@@ -11467,3 +11467,19 @@ touched. None is touched.
    contract 250P's worker has them: a place on a plan goes through `at`, and a
    distance beside it is feet turned to dots by the plan's scale. No colour test
    moves.
+
+## Call 253 (2026-11-28): the commit check can be run where the disk is short
+
+`tools/committed.sh` on the commit of call 242's "as built" stopped twice at
+linking: the model's 65 test programs, each linked with the data a debugger reads,
+did not fit in the 9 GB that were free beside two workers' builds.
+
+1. **`COMMITTED_LEAN=1` builds the workspace's own crates without that data.** The
+   commit laid out, the crates built, the tests run and what passes are the same;
+   what the workspace is built on is linked in as before. Left unset, the check is
+   as it was.
+2. **A linker's own words are not in the check's output** (it keeps only results
+   and errors' first lines). Not changed here; when it stops at linking, look at
+   the disk first.
+3. As run: `COMMITTED_LEAN=1 COMMITTED_FROM=<a build of the pushed head>
+   tools/committed.sh` on 56da8e1: PASS, 123 test runs.

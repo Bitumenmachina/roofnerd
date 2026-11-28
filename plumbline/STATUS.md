@@ -35,9 +35,10 @@ the build goes on without asking him, and what he is sent is the manual, changed
   sample whole house (`plumbline sixteen`) is 880d9fd3c364b5f7, as it has been, and
   prices at $393,981.66.
 - **The window's own tests, on the build of 20a15ea**: 110 pass.
-- **`tools/committed.sh` passed on 2b2b231**, the commit that holds the cut (120 test
-  runs from a clean copy of the commit, the window's crate among them). The commits
-  after it change records and tools only.
+- **`tools/committed.sh` passed on 56da8e1**, the commit that holds the files crate (123
+  test runs from a clean copy of the commit, the window's crate among them; run with
+  `COMMITTED_LEAN=1`, call 253, the disk being short). The commit after it changes a
+  tool and records only.
 - After the earlier program left the branch, the roofing crate's 122 tests were run
   again and pass (three of them read two of its files, now kept byte for byte in
   `crates/roofing/tests/engine/`). The two rewritten gates were each proved red and

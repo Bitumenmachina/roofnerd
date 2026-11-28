@@ -4,7 +4,7 @@
 # workspace there. A file the build needs that is in the folder and not in git, because an
 # ignore line caught it or it was never added, fails here and nowhere else.
 # Run from anywhere in the repository:  plumbline/tools/committed.sh [--quick]
-# (COMMIT=<commit> checks that one instead of the last.)
+# (COMMIT=<commit> checks that one instead of the last. COMMITTED_LEAN=1 where the disk is short: see below.)
 #   --quick  stop after cargo has found every crate of the workspace and the files the
 #            demonstrations read; do not build
 # It links in this folder's build of what the workspace is built on, and compiles the
@@ -56,6 +56,14 @@ rm -rf "$SCRATCH"/debug/.fingerprint/plumbline* "$SCRATCH"/debug/build/plumbline
 if [ -d "$SCRATCH/debug/deps" ]; then find "$SCRATCH/debug/deps" -maxdepth 1 \( -name 'plumbline*' -o -name 'libplumbline*' \) -delete; fi
 trap 'rm -rf "$T" "$SCRATCH"' EXIT
 export CARGO_TARGET_DIR="$SCRATCH"
-cargo test --workspace --offline 2>&1 | grep -E "^test result|^error|FAILED" > "$T/out.txt" || true
+# (COMMITTED_LEAN=1, where the disk is short: the workspace's own crates are built without the data a debugger
+# reads. The model's 65 test programs are several GB with it. The commit, the crates and the tests are the same.)
+LEAN=()
+if [ "${COMMITTED_LEAN:-}" = 1 ]; then
+  for c in $(cargo metadata --offline --no-deps --format-version 1 | python3 -c 'import json,sys; print(" ".join(p["name"] for p in json.load(sys.stdin)["packages"]))'); do
+    LEAN+=(--config "profile.dev.package.$c.debug=false")
+  done
+fi
+cargo test --workspace --offline ${LEAN[@]+"${LEAN[@]}"} 2>&1 | grep -E "^test result|^error|FAILED" > "$T/out.txt" || true
 if grep -qE "^error|FAILED" "$T/out.txt" || ! grep -q "^test result" "$T/out.txt"; then cat "$T/out.txt"; echo "committed: FAIL. The last commit does not build and pass its tests from what is in it."; exit 1; fi
 echo "committed: PASS. The last commit builds and passes its tests from what is in it ($(grep -c '^test result: ok' "$T/out.txt") test runs)."
