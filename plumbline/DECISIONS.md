@@ -11483,3 +11483,45 @@ did not fit in the 9 GB that were free beside two workers' builds.
    the disk first.
 3. As run: `COMMITTED_LEAN=1 COMMITTED_FROM=<a build of the pushed head>
    tools/committed.sh` on 56da8e1: PASS, 123 test runs.
+
+## Call 254 (2026-11-28): part A, second round: the tools do not move for a selection; a basis is not written where the rows above it are the basis
+
+The layout builder handed part A back a second time (its notes:
+`W-240A-report.md`, kept with the review). Tests of the window's crate pass (115),
+the gates pass, and the pictures at rest are quiet. Three things are not accepted,
+and one place is ruled. No expectation of a demonstration moves by this call.
+
+1. **The tools do not move for a selection.** To let two demonstrations reach rows
+   low in the panel for a thing (moneyw's "Priced by net area", fieldw's "Type"), the
+   builder gave that panel its old height to the foot of the window whenever it
+   stands, and stood the tools beside it: at 1600 wide the tools go from one row to
+   two, and slide left, each time a thing is selected. That is taken back. The panel
+   for a thing ends above the tools, as part A first built it; the tools are where
+   they were before the click. A row low in that panel is reached as a person reaches
+   it, with the wheel over that panel. The kit learns it: the program's list of what
+   a panel has scrolled out of sight (`away`) is written for the panel for a thing as
+   it is for the left panel, and says the place to turn the wheel over; `on` turns it
+   there. moneyw and fieldw press the rows they pressed. Coming onto the plan, the
+   house is still centred in what both panels leave (call 252 point 1).
+2. **A cost line's extension does not repeat its two rows in words.** In the panel
+   for a thing each cost line shows its unit cost, its quantity and its extension,
+   and under every extension the words "quantity × unit cost". Where the extension
+   is the product of the two rows above it and nothing else, those words are not
+   written: the rows are what it is made of, and the same four words under every
+   line are what quietw's measure of things said twice (M5) found. Any other basis
+   (waste, a whole number bought, a least charge) is written as before. The measure
+   stands as written. The estimate window is not changed.
+3. **scanw's cause is found before anything is mended.** "Scan file" was neither on
+   screen nor on the list of what is scrolled away, with "More below" showing. When
+   the kit cannot find a control it now also prints what the program lists as
+   scrolled away and which way (words for whoever reads the log; nothing a
+   demonstration checks). The cause is then mended in the program.
+4. **layoutsw looks for the message where the program says it is.** Call 240 point 7
+   moved the message card from under the view buttons to above the tools; layoutsw
+   reads a fixed dot at the old place. Its place is asked of the program (the map's
+   line for a message), by call 250's rule; what it looks for there (the blue of a
+   plain message) is not moved.
+
+Seen in the builder's work picture and owed to part B1, not to this round: the
+quantity "1" written again under "Quantity 1 EA", and "made-up price" under each
+unit cost, in every cost line of the panel.
