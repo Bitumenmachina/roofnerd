@@ -91,3 +91,28 @@ demonstration has been run by `tools/window-run.sh all` on your last frozen buil
 and passes or stands in your report with what moved; the three gates pass; the
 report has the four "before any code" answers, the results, the pictures and what
 is not right.
+
+## What part A paid for (calls 248, 250, 252, 254): hold to these
+
+- **The middle of the view is the middle of the window.** A fit moves the pose (where
+  the eye is and what it looks at), never the camera's own middle: every hand and
+  every script reasons from the pose.
+- **The tools do not move for a selection, a message or typing.** The panel for a
+  thing ends above them. A row low in a panel is reached with the wheel over that
+  panel; the map's `away` line says where to turn it. Never make a panel taller, or
+  move a control, so that a script can reach a row.
+- **A selected thing is never under its own panel**, and with a drawing tool in hand
+  no card stands over the drawing.
+- **What goes by itself draws only what it changes.** A message that goes after a
+  time must not draw the estimate window again: on this renderer a redraw across a
+  click loses the click.
+- **Two inks.** Lettering that can be used reads at 4.5 to 1 on the glass as
+  pictured; a control that cannot be used keeps the fainter ink and is under no
+  contrast rule.
+- **A place in a demonstration is asked of the program** (a place in the model, a
+  line of the map), never a dot of the window.
+- **When a demonstration fails, find the cause before mending anything**, and say
+  which it is: the program's, a place, or an ink. "Cause not found" is not a
+  hand-back.
+- At most three demonstrations to one call of `tools/window-run.sh`; results are
+  reported with the build they ran on.
