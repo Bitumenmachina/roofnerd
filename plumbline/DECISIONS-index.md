@@ -281,3 +281,5 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 11293 | Call 249. A window run of many gives way between two of its demonstrations (2026-11-28) |
 | 11315 | Call 250 (2026-11-28): a place on the house in a demonstration is a place in the model, not a dot of the window; part A's moved lines ruled |
 | 11364 | Call 251 (2026-11-28): Patrick's ruling: the name is BuildOS, and nothing waits on him |
+| 11379 | Call 242, as built (242M): what a file is, and the reading and writing of every kind, in one crate (2026-11-28) |
+| 11433 | Call 252 (2026-11-28): part A's runs on its own framing: what is the program's, what is an ink, and what is a dot |

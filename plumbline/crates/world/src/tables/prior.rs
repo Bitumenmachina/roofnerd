@@ -103,7 +103,7 @@ pub(super) fn is_total_row(description: &str, quantity: Option<f64>, unit_cost: 
 /// Bring an estimate made before into the job, as an element called `name`, to be set
 /// against the job's own lines by `compare`. Returns its path and what was read.
 pub fn prior_in(job: &mut Job, name: &str, rows: &[Vec<String>], numbers: Option<&[usize]>, how: Entered) -> Result<(String, Brought), String> {
-    let cols = columns(rows, &PRIOR_COLUMNS, &["description"]).ok_or_else(|| "this is not an estimate this program can read: within its first rows it has no row of headings with a column for what each line is (Description or Item)".to_string())?;
+    let cols = columns(rows, &PRIOR_COLUMNS, &PRIOR_NEEDED).ok_or_else(|| "this is not an estimate this program can read: within its first rows it has no row of headings with a column for what each line is (Description or Item)".to_string())?;
     if !(cols.has("amount") || (cols.has("quantity") && cols.has("unit cost"))) {
         return Err("the estimate has no column for what each line comes to (Amount or Total), nor both a quantity and a unit cost".into());
     }
@@ -315,4 +315,18 @@ pub fn compare(job: &mut Job) -> Vec<Compared> {
         });
     }
     out
+}
+
+/// The headings this table's reader needs, whole: a table is read as this kind when a row among its first has them all.
+pub(super) const PRIOR_NEEDED: [&str; 1] = ["description"];
+
+/// Whether a table's rows have the headings a prior estimate's reader needs. The reader's own test, run without reading the rows in.
+pub fn prior_headings(rows: &[Vec<String>]) -> bool {
+    columns(rows, &PRIOR_COLUMNS, &PRIOR_NEEDED).is_some()
+}
+
+/// Whether a table that a prior estimate's reader reads has a column for a quantity or for an amount: a table that has one is an
+/// estimate made before, and is said so before it is said to be a price list (call 242 point 1).
+pub fn prior_has_quantity_or_amount(rows: &[Vec<String>]) -> bool {
+    columns(rows, &PRIOR_COLUMNS, &PRIOR_NEEDED).is_some_and(|c| c.has("quantity") || c.has("amount"))
 }

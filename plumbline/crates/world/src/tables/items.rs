@@ -127,7 +127,7 @@ pub fn items_out(job: &mut Job) -> Vec<Vec<String>> {
 pub fn items_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>) -> Result<Brought, String> {
     use crate::units::Len;
     use crate::Item;
-    let cols = columns(rows, &ITEM_COLUMNS, &["item", "kind", "width", "depth", "height"]).ok_or_else(|| {
+    let cols = columns(rows, &ITEM_COLUMNS, &ITEM_NEEDED).ok_or_else(|| {
         "this is not an item library this program can read: within its first rows it has no row of headings with Item, Kind, Width, Depth and Height".to_string()
     })?;
     all_or_nothing(job, |job| {
@@ -366,7 +366,7 @@ pub fn items_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>) 
 /// done, and the names of the items left as the job has them. A library a person
 /// brings in themselves is `items_in`: there a changed row is meant.
 pub fn items_in_missing(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>) -> Result<(Brought, Vec<String>), String> {
-    let cols = columns(rows, &ITEM_COLUMNS, &["item", "kind", "width", "depth", "height"]).ok_or_else(|| "this is not an item library this program can read".to_string())?;
+    let cols = columns(rows, &ITEM_COLUMNS, &ITEM_NEEDED).ok_or_else(|| "this is not an item library this program can read".to_string())?;
     let have: std::collections::HashSet<String> = {
         let mut q = job.world.query::<(&Node, &crate::Item)>();
         q.iter(&job.world).map(|(n, _)| check::plain_name(&n.name)).collect()
@@ -382,4 +382,12 @@ pub fn items_in_missing(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[u
         their_numbers.push(row_number(numbers, i));
     }
     items_in(job, &wanted, Some(&their_numbers)).map(|brought| (brought, kept))
+}
+
+/// The headings this table's reader needs, whole: a table is read as this kind when a row among its first has them all.
+pub(super) const ITEM_NEEDED: [&str; 5] = ["item", "kind", "width", "depth", "height"];
+
+/// Whether a table's rows have the headings an item library's reader needs. The reader's own test, run without reading the rows in.
+pub fn items_headings(rows: &[Vec<String>]) -> bool {
+    columns(rows, &ITEM_COLUMNS, &ITEM_NEEDED).is_some()
 }

@@ -248,14 +248,9 @@ pub fn assemblies_out(job: &mut Job) -> Vec<Vec<String>> {
 pub fn assemblies_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>) -> Result<Brought, String> {
     use crate::components::{Cost, CostCode, Recipe};
     let head = rows.first().ok_or("the table is empty")?;
-    let wanted: Vec<String> = ASSEMBLY_HEADINGS.iter().map(|h| heading(h)).collect();
-    let before: Vec<String> = assembly_headings_before().iter().map(|h| heading(h)).collect();
-    let got: Vec<String> = head.iter().map(|h| heading(h)).collect();
-    // A library written before a line carried its division has one heading fewer.
-    let with_division = got.len() >= wanted.len() && got[..wanted.len()] == wanted[..];
-    if !with_division && !(got.len() >= before.len() && got[..before.len()] == before[..]) {
+    let Some(with_division) = assembly_head(head) else {
         return Err(format!("this is not an assembly library this program wrote: its headings have to be, in order: {}", ASSEMBLY_HEADINGS.join(", ")));
-    }
+    };
     all_or_nothing(job, |job| {
         let mut out = Brought { rows: rows.len() - 1, ..Brought::default() };
         // Rows gathered by assembly, in the order each is first named.
@@ -331,4 +326,19 @@ pub fn assemblies_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usiz
         }
         Ok(out)
     })
+}
+
+/// Whether a row of headings is an assembly library's, as this program wrote it (and if so whether with the division): its headings in order, with the division's or
+/// (a library written before a line carried its division) without. A library written before a line carried its division has one heading fewer.
+fn assembly_head(head: &[String]) -> Option<bool> {
+    let wanted: Vec<String> = ASSEMBLY_HEADINGS.iter().map(|h| heading(h)).collect();
+    let before: Vec<String> = assembly_headings_before().iter().map(|h| heading(h)).collect();
+    let got: Vec<String> = head.iter().map(|h| heading(h)).collect();
+    let with_division = got.len() >= wanted.len() && got[..wanted.len()] == wanted[..];
+    if with_division || (got.len() >= before.len() && got[..before.len()] == before[..]) { Some(with_division) } else { None }
+}
+
+/// Whether a table's rows have the headings an assembly library's reader needs: its first row, the headings, in order.
+pub fn assemblies_headings(rows: &[Vec<String>]) -> bool {
+    rows.first().is_some_and(|head| assembly_head(head).is_some())
 }

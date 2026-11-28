@@ -13,44 +13,7 @@ pub(super) fn scale_words(d: &plans::Drawing, feet_per_unit: f64) -> String {
     }
 }
 
-pub(super) fn page_unit(sort: plumbline_plans::Sort) -> &'static str {
-    match sort {
-        plumbline_plans::Sort::Pdf => "points",
-        plumbline_plans::Sort::Dxf => "drawing units",
-        _ => "dots",
-    }
-}
-
-/// A CAD drawing's curves are straight pieces here, so its count is of pieces, not of what the drawing holds.
-pub(super) fn pieces_said(sort: plumbline_plans::Sort, n: usize) -> String {
-    if sort == plumbline_plans::Sort::Dxf { format!("{n} straight pieces to snap to") } else { lines_said(n) }
-}
-
-pub(super) fn lines_said(n: usize) -> String {
-    match n {
-        0 => "no lines to snap to".to_string(),
-        1 => "1 straight line to snap to".to_string(),
-        n => format!("{n} straight lines to snap to"),
-    }
-}
-
-/// A plan file's path as the job keeps it: from the folder the job is in.
-pub(super) fn from_the_jobs_folder(job: &str, file: &str) -> Result<String, String> {
-    use std::path::{Component, Path, PathBuf};
-    let folder = Path::new(job).parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
-    let folder = folder.canonicalize().map_err(|e| format!("cannot find the job's folder: {e}"))?;
-    let file = Path::new(file).canonicalize().map_err(|e| format!("cannot find {file}: {e}"))?;
-    let (a, b): (Vec<Component>, Vec<Component>) = (folder.components().collect(), file.components().collect());
-    let shared = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
-    let mut out = PathBuf::new();
-    for _ in shared..a.len() {
-        out.push("..");
-    }
-    for part in &b[shared..] {
-        out.push(part);
-    }
-    out.to_str().map(str::to_string).ok_or_else(|| "the plan file's path is not text this program can keep".to_string())
-}
+pub(super) use plumbline_files::said::{lines_said, page_unit, pieces_said};
 
 /// Each drawing in the job: its file and page, its scale, and whether the file is still
 /// the one the drawing was made from. The file is read again here, so what it cannot
@@ -240,38 +203,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
                 None => 1,
                 Some(p) => p.parse::<usize>().map_err(|_| format!("--page {p:?} is not a page number"))?,
             };
-            let bytes = std::fs::read(&given).map_err(|e| format!("cannot read {given}: {e}"))?;
-            // A closed format is refused by name, whatever the file is called (call 221 point 7).
-            if let Some(why) = plumbline_plans::dxf::closed_format(&bytes, &given) {
-                return Err(why);
-            }
-            // Kept in the job by its path from the job's folder, so the two can be moved together.
-            let kept = from_the_jobs_folder(path, &given)?;
-            if plumbline_plans::sort_of(&bytes) == Some(plumbline_plans::Sort::Dxf) {
-                if page != 1 {
-                    return Err(format!("{given}: a CAD drawing has one page; page {page} was asked for"));
-                }
-                cad::bring_in(&mut job, &kept, storey, name, &bytes, status, &source).map_err(|why| format!("{given}: {why}"))?
-            } else {
-            let read = plumbline_plans::read(&bytes, page).map_err(|why| format!("{given}: {why}"))?;
-            let made = plans::add(&mut job, storey, name, plans::Read { file: &kept, page, bytes: bytes.len() as u64, checksum: &plumbline_plans::checksum(&bytes), size: read.size }, ed::Entered { status, source: &source })?;
-            let mut out = format!("{made}: drawing {name:?}: page {page} of {} of {kept} ({}), {} by {} {}, {}; no scale yet", read.pages, read.sort.said(), view::num(read.size[0]), view::num(read.size[1]), page_unit(read.sort), lines_said(read.lines.len()));
-            for lost in &read.lost {
-                out.push_str(&format!("\n  not read: {lost}"));
-            }
-            // The marks of a marked-up PDF are kept with the sheet (call 227 point 7), and said; a page with none is as it was.
-            if read.sort == plumbline_plans::Sort::Pdf {
-                match plumbline_plans::marks::read(&bytes, page) {
-                    Ok(got) if !got.marks.is_empty() => {
-                        plumbline_world::marks::set_shapes(&mut job, &made, marks::shapes(&marks::file_name(&given), page, &got))?;
-                        out.push_str(&marks::kept_said(&got));
-                    }
-                    Ok(got) => out.push_str(&marks::kept_said(&got)),
-                    Err(why) => out.push_str(&format!("\n  not read: its marks could not be read: {why}")),
-                }
-            }
-            out
-            }
+            plumbline_files::bring::plan(&mut job, path, storey, name, &given, page, status, &source)?
         }
         ("calibrate", [drawing]) => {
             let (status, source) = how(&status, &source)?;
@@ -763,7 +695,6 @@ pub(super) fn new_roof(args: &[String]) -> Result<(), String> {
 
 /// `plan-set <file> <level> <out.pdf> [--scale ..] [--paper ..] [--date ..] [--list]` (call 168).
 pub(super) fn plan_set_verb(args: &[String]) -> Result<(), String> {
-    use plumbline_world::paper::size;
     let (mut plain, mut scale, mut paper, mut date, mut list) = (Vec::new(), None, None, None, false);
     let mut i = 1;
     while i < args.len() {
@@ -790,65 +721,11 @@ pub(super) fn plan_set_verb(args: &[String]) -> Result<(), String> {
     let [path, level, out] = plain.as_slice() else {
         return Err(format!("plan-set takes the job's file, the level and the PDF to write\n{}", usage()));
     };
-    let opts = plumbline_world::plan_set::Options {
-        scale: match scale {
-            None => None,
-            Some(t) => Some(size::scale(&t).ok_or_else(|| format!("{t:?} is not a scale this program draws a plan set at: 1/8, 3/16, 1/4, 3/8 or 1/2 inch to the foot"))?),
-        },
-        paper: match paper {
-            None => None,
-            Some(t) => Some(size::paper(&t).ok_or_else(|| format!("{t:?} is not a paper this program writes a plan set on: ARCH A, ARCH B, ARCH C or ARCH D"))?),
-        },
-        date: match date {
-            None => None,
-            Some(t) => Some(plumbline_world::plan_set::day(&t)?),
-        },
-    };
-    // A plan set is a PDF, and its name ends as a PDF's does (call 179 D6).
-    if !out.to_ascii_lowercase().ends_with(".pdf") {
-        return Err(format!("{out} does not end in .pdf: a plan set is written as a PDF. Name it {out}.pdf, or any name that ends .pdf"));
-    }
-    // What is written out is never written over a job.
-    if let (Ok(a), Ok(b)) = (std::fs::canonicalize(path), std::fs::canonicalize(out)) {
-        if a == b {
-            return Err(format!("{out} is the job itself: a plan set is not written over it. Give it a name of its own"));
-        }
-    }
-    if std::fs::read_to_string(out).ok().is_some_and(|text| file::load(&text).is_ok()) {
-        return Err(format!("{out} is a job: a plan set is not written over a job. Give it a name that is not in use"));
-    }
-    // A file that is there is written over only if it is a plan set or another PDF, and that is said.
-    let over = match std::fs::read(out) {
-        Ok(old) if old.starts_with(b"%PDF") => Some(()),
-        Ok(_) => return Err(format!("{out} is there and is not a PDF: it is not written over. Give the plan set a name that is not in use")),
-        Err(_) => None,
-    };
+    let opts = plumbline_files::write::plan_set_options(scale, paper, date)?;
+    let over = plumbline_files::write::plan_set_refuse(path, out)?;
     let (mut job, _) = read(path)?;
-    let set = plumbline_world::plan_set::plan_set(&mut job, level, &opts)?;
-    std::fs::write(out, set.pdf()).map_err(|e| format!("cannot write {out}: {e}"))?;
-    if over.is_some() {
-        say!("wrote over the plan set that was there");
-    }
-    say!("wrote {out}: {}, {}, {} paper, {}", count(set.pages.len(), "page", "pages"), set.pages.iter().map(|p| p.show.name()).collect::<Vec<_>>().join(", "), set.paper.name, plumbline_world::paper::size::scale_said(set.scale));
-    for (show, why) in &set.not_written {
-        say!("not written: {}: {why}", show.name());
-    }
-    let unlettered = set.unlettered();
-    if !unlettered.is_empty() {
-        let n: usize = unlettered.iter().map(|u| u.2).sum();
-        say!("{} could not be lettered as written: {}", count(n, "letter", "letters"), unlettered.iter().map(|(c, p, _)| format!("{c} as {}", p.map_or("?".to_string(), |p| p.to_string()))).collect::<Vec<_>>().join(", "));
-    }
-    let faults = set.faults();
-    if !faults.is_empty() {
-        say!("{} not right on the pages as written:", count(faults.len(), "thing is", "things are"));
-        for f in &faults {
-            say!("  {f}");
-        }
-    }
-    if list {
-        say!();
-        let _ = std::io::stdout().write_all(set.list().as_bytes());
-    }
+    let said = plumbline_files::write::plan_set(&mut job, level, out, &opts, over, list)?;
+    let _ = std::io::stdout().write_all(said.as_bytes());
     Ok(())
 }
 

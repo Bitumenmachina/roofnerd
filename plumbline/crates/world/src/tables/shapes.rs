@@ -33,7 +33,7 @@ pub fn shapes_from_rows(rows: &[Vec<String>], numbers: Option<&[usize]>) -> Resu
 pub(super) fn read_shapes(rows: &[Vec<String>], numbers: Option<&[usize]>, a_job_brings_them: bool) -> Result<(Vec<crate::building::shape::Shape>, Vec<(usize, String)>), String> {
     use crate::building::forms::Made;
     use crate::building::shape::{Piece, Shape};
-    let cols = columns(rows, &SHAPE_COLUMNS, &["shape", "made", "across from", "across to", "back from", "back to", "up from", "up to"]).ok_or_else(|| {
+    let cols = columns(rows, &SHAPE_COLUMNS, &SHAPE_NEEDED).ok_or_else(|| {
         "this is not a shape table this program can read: within its first rows it has no row of headings with Shape, Made of, Across from, Across to, Back from, Back to, Up from and Up to".to_string()
     })?;
     // Each shape's rows in the order they stand, by the shape's name in small letters.
@@ -173,7 +173,7 @@ pub fn shapes_out_counted(job: &mut Job) -> (Vec<Vec<String>>, Vec<String>) {
 pub fn shapes_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>) -> Result<Brought, String> {
     use crate::building::shape;
     let (shapes, not_used) = read_shapes(rows, numbers, true)?;
-    let cols = columns(rows, &SHAPE_COLUMNS, &["shape", "made", "across from", "across to", "back from", "back to", "up from", "up to"]);
+    let cols = columns(rows, &SHAPE_COLUMNS, &SHAPE_NEEDED);
     all_or_nothing(job, |job| {
         let mut out = Brought { rows: rows.len().saturating_sub(cols.as_ref().map(|c| c.row + 1).unwrap_or(0)), columns_not_used: cols.as_ref().map(|c| c.not_used.clone()).unwrap_or_default(), above: cols.as_ref().map(|c| c.row).unwrap_or(0), not_used, ..Brought::default() };
         for s in shapes {
@@ -212,4 +212,12 @@ pub fn shapes_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>)
         }
         Ok(out)
     })
+}
+
+/// The headings this table's reader needs, whole: a table is read as this kind when a row among its first has them all.
+pub(super) const SHAPE_NEEDED: [&str; 8] = ["shape", "made", "across from", "across to", "back from", "back to", "up from", "up to"];
+
+/// Whether a table's rows have the headings a table of shapes' reader needs. The reader's own test, run without reading the rows in.
+pub fn shapes_headings(rows: &[Vec<String>]) -> bool {
+    columns(rows, &SHAPE_COLUMNS, &SHAPE_NEEDED).is_some()
 }

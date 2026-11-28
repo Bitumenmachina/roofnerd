@@ -150,3 +150,15 @@ pub fn bring_in(job: &mut Job, given: &[Given], starter: bool) -> Result<Whole, 
         )),
     }
 }
+
+/// How many of these tab names are tables of the program's (`TABS`, by name, capitals not mattering).
+pub fn tabs_named(names: &[String]) -> usize {
+    names.iter().filter(|n| TABS.iter().any(|t| t.eq_ignore_ascii_case(n.trim()))).count()
+}
+
+/// Whether tabs of these names are a database's: two or more are named as the tables of the program, whatever other tabs there are
+/// (an owner's database with a tab of notes is still theirs: `bring_in` names the tab and leaves it alone). With one it is a
+/// workbook with a table in it, said by that table (call 247 point 3).
+pub fn is_database(names: &[String]) -> bool {
+    tabs_named(names) >= 2
+}

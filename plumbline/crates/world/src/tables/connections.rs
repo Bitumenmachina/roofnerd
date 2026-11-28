@@ -118,7 +118,7 @@ pub fn connections_out(job: &mut Job) -> Vec<Vec<String>> {
 /// things set down from an item follow it, and a run that is left standing off its connection is counted (call 211). An item the
 /// job has not got is not used: its rows say so. An item whose rows are not in the table keeps its own.
 pub fn connections_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>) -> Result<Brought, String> {
-    let cols = columns(rows, &CONNECTION_COLUMNS, &["item", "connection", "takes", "across", "back", "up", "faces"]).ok_or_else(|| {
+    let cols = columns(rows, &CONNECTION_COLUMNS, &CONNECTION_NEEDED).ok_or_else(|| {
         "this is not a connections table this program can read: within its first rows it has no row of headings with Item, Connection, Takes, Across, Back, Up and Faces".to_string()
     })?;
     // Each item's rows, in the order they stand, by the item's plain name.
@@ -224,7 +224,7 @@ pub fn connections_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usi
 /// some keeps them (pressing it a second time writes over nothing a person changed, as `items_in_missing` does for items). Returns
 /// what was done, and the names of the items left as the job has them.
 pub fn connections_in_missing(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>) -> Result<(Brought, Vec<String>), String> {
-    let cols = columns(rows, &CONNECTION_COLUMNS, &["item", "connection", "takes", "across", "back", "up", "faces"]).ok_or_else(|| "this is not a connections table this program can read".to_string())?;
+    let cols = columns(rows, &CONNECTION_COLUMNS, &CONNECTION_NEEDED).ok_or_else(|| "this is not a connections table this program can read".to_string())?;
     let held: std::collections::HashSet<String> = {
         let mut q = job.world.query::<(&Node, &crate::ItemConnections)>();
         q.iter(&job.world).map(|(n, _)| check::plain_name(&n.name)).collect()
@@ -270,4 +270,12 @@ pub fn connections_in_missing(job: &mut Job, rows: &[Vec<String>], numbers: Opti
     }
     brought.not_used.sort();
     Ok((brought, kept))
+}
+
+/// The headings this table's reader needs, whole: a table is read as this kind when a row among its first has them all.
+pub(super) const CONNECTION_NEEDED: [&str; 7] = ["item", "connection", "takes", "across", "back", "up", "faces"];
+
+/// Whether a table's rows have the headings a table of connections' reader needs. The reader's own test, run without reading the rows in.
+pub fn connections_headings(rows: &[Vec<String>]) -> bool {
+    columns(rows, &CONNECTION_COLUMNS, &CONNECTION_NEEDED).is_some()
 }

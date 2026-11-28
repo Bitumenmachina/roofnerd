@@ -490,9 +490,7 @@ fn clash_said(before: &Option<Vec<clash::Clash>>, after: &Option<Vec<clash::Clas
 /// number in its file, `name` what the file is called (it is written into each measurement's source). All of it or none of it:
 /// on any refusal the job is as it was and every refusal comes back, each named by its row.
 pub fn bring(job: &mut Job, table: &[Vec<String>], numbers: &[usize], name: &str, anyway: bool) -> Result<Brought, Vec<String>> {
-    let head = table
-        .iter()
-        .position(|r| column(r, "Reference").is_some() && column(r, "As found").is_some())
+    let head = field_sheet_head(table)
         .ok_or_else(|| vec!["this is not a field sheet: no row of it has the headings Reference and As found".to_string()])?;
     let heading = &table[head];
     let (c_ref, c_found) = (column(heading, "Reference").unwrap_or(0), column(heading, "As found").unwrap_or(0));
@@ -623,4 +621,14 @@ pub fn bring(job: &mut Job, table: &[Vec<String>], numbers: &[usize], name: &str
     .map_err(|why| vec![why])?;
     let list = vif::vif(job);
     Ok(Brought { done, blank, questions_left: list.questions.len(), riding: list.riding, riding_status: list.riding_status })
+}
+
+/// The row of a table that has the headings Reference and As found: a field sheet's.
+fn field_sheet_head(table: &[Vec<String>]) -> Option<usize> {
+    table.iter().position(|r| column(r, "Reference").is_some() && column(r, "As found").is_some())
+}
+
+/// Whether a table's rows are a filled field sheet's: a row of it has the headings Reference and As found.
+pub fn field_sheet_headings(table: &[Vec<String>]) -> bool {
+    field_sheet_head(table).is_some()
 }

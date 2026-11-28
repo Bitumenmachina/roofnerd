@@ -11375,3 +11375,95 @@ Patrick, asked what only he could give: "Use BuildOS nothing waits on me".
    place (a hand estimate, a marked PDF, real scans, each sanitized) is still his
    to place when he chooses; item 13 stays pending until there is one, and the
    production ruling is asked once, after the tag.
+
+### Call 242, as built (242M): what a file is, and the reading and writing of every kind, in one crate (2026-11-28)
+
+Built by a worker on another model under contract 242M, in a working copy of its
+own; accepted by the lead on the lead's own run. It is the model's half of call 237
+step 6: the window's sheets (contract 240B2) call it and spell no file themselves.
+
+1. **What moved.** A new crate, `crates/files` (`plumbline-files`): `kind.rs` (what
+   a file is said to be, and every kind whose reader would take it), `bring.rs`
+   (every kind brought in), `write.rs` (every kind written out), `cad.rs` and
+   `marks.rs` (the CAD drawing and the measured marks, as the command line had
+   them), `said.rs` (the sentences). The command line's verbs for bringing in and
+   writing out are now calls into it (`crates/cli/src/tables_cmd.rs`, `cad.rs`,
+   `marks.rs`, `drawing.rs`, `main.rs`): 1,425 lines out of the command line, 188
+   in. Left at the command line, being views and not files: `layers`, `layer`,
+   `marks` as a list, `page --png`.
+2. **The proof it is a move.** Line for line (`moveproof242.py`, the lead's own
+   run): of 2,529 lines that left the command line 2,457 are in the new crate as
+   they were; the 72 gone and the lines that are new are each accounted for (the
+   `use` lines, the brackets, and what point 3 lists). The proof was shown red on
+   one changed figure. The lead's whole check on the tree laid over the pushed
+   head: 1,349 tests of seven crates pass (the model 759, the command line 94, the
+   workbook 7, the BIM file 131, the roof 122, the plans 231, the files 5, now 6);
+   all 70 command-line demonstrations pass; the gates, the licences and the port
+   map pass; the sample whole house is 880d9fd3c364b5f7, as it was.
+3. **What is not a move, each a thing a person can meet.**
+   - A new verb, `plumbline kind <file>`, and its demonstration `demos/kind.sh`
+     (statement `demos/kind.md`, with call 247's five rulings as built).
+   - Each table's reader and its headings test now use one list of the headings
+     it needs (`*_NEEDED` in `crates/world/src/tables/`, `field_sheet_headings`,
+     `database::tabs_named` and `is_database`). No reader takes or refuses a file
+     it did not before.
+   - Where a write fails, the sentence that used to be printed before the write
+     is no longer printed (the estimate as CSV; the database as a folder): the
+     reason for the failure is all that is said. Nothing is said of a file that
+     was not written.
+   - A file whose inside is not what its ending says is refused in one form of
+     words: "the file is not what its ending says: it is a ...".
+   - A plan whose marks cannot be read says how many, also when none can be
+     counted: "a plan, with no measured marks (3 not read)".
+4. **The lead's one change: a designer's model is told by what it holds, not by
+   how the file joins it.** The worker told a designer's model from a maker's by
+   one relation of the file (a wall or a slab held on a level by containment). A
+   file may as rightly make its walls part of the level, and such a house would
+   have been called only "a maker's model". The test is now that the file has a
+   level, and a wall or a floor slab that is a thing and not a kind of thing
+   (`IFCWALLTYPE` and `IFCSLABTYPE` do not count), anywhere. A sixth test holds
+   the three cases; the made-up house and the made-up fixtures are said as
+   `demos/kind.md` has them. Whichever is said first, the person may say the
+   other.
+5. **What `taken_by` gives for a workbook with two or more named tabs is only "my
+   database"**: no single table's reader takes a workbook of several. Kept.
+6. **Owed, and where.** The window calls none of it yet: part B2 (contract
+   240B2), after B1. `STATUS.md` step 6 says so.
+
+## Call 252 (2026-11-28): part A's runs on its own framing: what is the program's, what is an ink, and what is a dot
+
+The layout builder (contract 240A) ran the demonstrations that name no fixed dot,
+on its tree, and found five things. The lead rules each before any expectation is
+touched. None is touched.
+
+1. **Two mended in the program, taken.** `moneyw` could not reach "Priced by net
+   area": the panel for a thing had been cut short above the tools and the row was
+   scrolled out of it. While something is typed into that panel it stands its old
+   height. `movew` clicked a selected wall that lay under its own panel: coming
+   onto the plan the house is centred in what the left panel and the panel for a
+   thing leave. Both are what a person would have met.
+2. **`fieldw` finds no Verify row in the estimate window.** It passed on the
+   build of 20a15ea and only records have changed on the branch since: it is part
+   A's until shown otherwise. The cause is to be found (the map and the model's
+   glue were changed) and mended in the program.
+3. **`tracew` traces a wall off its place: a click meant for the plan lands on
+   something over it.** Ruled for the mend: while a drawing tool is in hand, no
+   card stands over the drawing as framed. The fit leaves out every card that is
+   on screen with a tool in hand (the card of fields, the one place for a
+   message), or the card stands where the fit already left room. A person
+   tracing does not have a wall end under a card either.
+4. **Two inks, not one.** Call 248, point 6, took faint lettering to 4.5 to 1,
+   and the builder darkened the one faint ink; `layoutsw` then found the list
+   that cannot be opened no longer told from a live title (56 where it wants 60).
+   The expectation stands. Lettering that is faint and live reaches 4.5 to 1. A
+   control that cannot be used keeps the ink it had: it is told from a live one
+   by being that much fainter. The published rule says the same, checked at its
+   source (WCAG 2.2, 1.4.3 Contrast (Minimum), the exception headed Incidental:
+   text that is part of "an inactive user interface component" has "no contrast
+   requirement"; 1.4.11 leaves out "inactive components" likewise). `quietw`'s
+   measure of contrast is of live lettering.
+5. **`roomlinew`'s test of a colour beside a line, `planw`'s ends of a dimension,
+   `pricew`'s first picture: places named as dots.** They are call 250's, and
+   contract 250P's worker has them: a place on a plan goes through `at`, and a
+   distance beside it is feet turned to dots by the plan's scale. No colour test
+   moves.

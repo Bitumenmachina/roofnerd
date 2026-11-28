@@ -22,7 +22,7 @@ pub fn cabinet_rules_from_rows(rows: &[Vec<String>], numbers: Option<&[usize]>) 
 
 pub(super) fn read_cabinet_rules(rows: &[Vec<String>], numbers: Option<&[usize]>, shapes: &[Shape]) -> Result<(Vec<crate::building::cabinet::Rule>, Vec<(usize, String)>), String> {
     use crate::building::cabinet::Rule;
-    let cols = columns(rows, &CABINET_COLUMNS, &["code", "reads", "depth"]).ok_or_else(|| {
+    let cols = columns(rows, &CABINET_COLUMNS, &CABINET_NEEDED).ok_or_else(|| {
         "this is not a table of cabinet rules this program can read: within its first rows it has no row of headings with Code, Number reads and Depth".to_string()
     })?;
     let mut rules: Vec<Rule> = Vec::new();
@@ -86,7 +86,7 @@ pub fn cabinet_rules_out(job: &mut Job) -> Vec<Vec<String>> {
 pub fn cabinet_rules_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>) -> Result<Brought, String> {
     use crate::building::cabinet;
     let (rules, not_used) = read_cabinet_rules(rows, numbers, &job.shapes)?;
-    let cols = columns(rows, &CABINET_COLUMNS, &["code", "reads", "depth"]);
+    let cols = columns(rows, &CABINET_COLUMNS, &CABINET_NEEDED);
     all_or_nothing(job, |job| {
         let mut out = Brought { rows: rows.len().saturating_sub(cols.as_ref().map(|c| c.row + 1).unwrap_or(0)), columns_not_used: cols.as_ref().map(|c| c.not_used.clone()).unwrap_or_default(), above: cols.as_ref().map(|c| c.row).unwrap_or(0), not_used, ..Brought::default() };
         for rule in rules {
@@ -123,7 +123,7 @@ pub fn cabinet_rules_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[u
 /// The program's own cabinet rules brought in (`starter`): a rule for letters the job has not is added, and one it has, the program's or the
 /// job's own, is kept as it is. The program's own are always in force, so this changes nothing unless the table is another's.
 pub fn cabinet_rules_in_missing(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>) -> Result<(Brought, Vec<String>), String> {
-    let cols = columns(rows, &CABINET_COLUMNS, &["code", "reads", "depth"]).ok_or_else(|| "this is not a table of cabinet rules this program can read".to_string())?;
+    let cols = columns(rows, &CABINET_COLUMNS, &CABINET_NEEDED).ok_or_else(|| "this is not a table of cabinet rules this program can read".to_string())?;
     let have: Vec<String> = crate::building::cabinet::effective(&job.cabinet_rules).into_iter().map(|r| r.code).collect();
     let (mut wanted, mut their_numbers, mut kept) = (Vec::new(), Vec::new(), Vec::new());
     for (i, row) in rows.iter().enumerate() {
@@ -174,4 +174,12 @@ pub fn cabinet_rule_away(job: &mut Job, code: &str) -> Result<(bool, String), St
             format!("the rule for {letters} was taken away: no rule reads {letters} now. {stay}")
         },
     ))
+}
+
+/// The headings this table's reader needs, whole: a table is read as this kind when a row among its first has them all.
+pub(super) const CABINET_NEEDED: [&str; 3] = ["code", "reads", "depth"];
+
+/// Whether a table's rows have the headings a table of cabinet rules' reader needs. The reader's own test, run without reading the rows in.
+pub fn cabinet_rules_headings(rows: &[Vec<String>]) -> bool {
+    columns(rows, &CABINET_COLUMNS, &CABINET_NEEDED).is_some()
 }

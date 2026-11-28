@@ -1,0 +1,523 @@
+//! A file brought into a job: the body of each verb that brings one in, moved here from the command line (call 242 point 2) so
+//! that the command line and the window call the one function. A function takes the job, the file, what kind it is and what
+//! the verb's flags say, and gives back what is said and whether the job changed. It writes no job: whoever calls it saves.
+
+use std::fmt::Write as _;
+
+use plumbline_world::editing as ed;
+use plumbline_world::value::Status;
+use plumbline_world::{plans, view, Job};
+
+use crate::cad;
+use crate::kind::Kind;
+use crate::marks;
+use crate::said::{brought_body, brought_said, count, from_the_jobs_folder, lines_said, page_unit};
+
+/// What a verb was given beside its files: each flag by its name, and the verb's own words (they are in what is said when a
+/// flag is one the verb does not take).
+#[derive(Clone, Debug, Default)]
+pub struct Flags {
+    /// `import` or `export`.
+    pub cmd: String,
+    /// What was asked for, as it was typed: `items`, `cabinet-rules`, `sub`.
+    pub what: String,
+    pub pairs: Vec<(String, Option<String>)>,
+}
+
+impl Flags {
+    pub fn new(cmd: &str, what: &str) -> Flags {
+        Flags { cmd: cmd.to_string(), what: what.to_string(), pairs: Vec::new() }
+    }
+    pub fn push(&mut self, name: &str, value: Option<&str>) {
+        self.pairs.push((name.to_string(), value.map(str::to_string)));
+    }
+    pub fn get(&self, name: &str) -> Option<&str> {
+        self.pairs.iter().find(|(f, _)| f == name).and_then(|(_, v)| v.as_deref())
+    }
+    pub fn has(&self, name: &str) -> bool {
+        self.pairs.iter().any(|(f, _)| f == name)
+    }
+    /// A flag the verb does not take is refused by name.
+    pub fn only(&self, allowed: &[&str]) -> Result<(), String> {
+        match self.pairs.iter().find(|(f, _)| !allowed.contains(&f.as_str())) {
+            Some((f, _)) => Err(format!("{} {} does not take {f}", self.cmd, self.what)),
+            None => Ok(()),
+        }
+    }
+    /// How sure what is brought in is, and where it came from, when the table does not say.
+    pub fn how(&self) -> Result<Option<(Status, String)>, String> {
+        Ok(match (self.get("--status"), self.get("--source")) {
+            (None, None) => None,
+            (Some(status), Some(source)) => {
+                let status = match status {
+                    "Known" => Status::Known,
+                    "Assumed" => Status::Assumed,
+                    other => return Err(format!("--status {other:?}: what is brought in is Known or Assumed")),
+                };
+                if source.trim().is_empty() {
+                    return Err("--source says where it came from; it is empty".into());
+                }
+                Some((status, source.to_string()))
+            }
+            _ => return Err("--status and --source go together: how sure it is, and where it came from".into()),
+        })
+    }
+}
+
+/// What bringing a file in said, and whether the job is changed (and is to be saved).
+#[derive(Clone, Debug)]
+pub struct Done {
+    pub said: String,
+    pub changed: bool,
+}
+
+macro_rules! say {
+    ($out:expr) => {{
+        let _ = writeln!($out);
+    }};
+    ($out:expr, $($arg:tt)*) => {{
+        let _ = writeln!($out, $($arg)*);
+    }};
+}
+
+/// A file of a kind brought into a job. `job_file` is the job's own file as it is said (a folder is taken from it), `file` the
+/// file brought in (`starter` where a kind has one the program ships with), `kind` what it is.
+pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &Flags) -> Result<Done, String> {
+    use plumbline_world::tables;
+    let (path, other) = (job_file, file);
+    let what = flags.what.as_str();
+    let mut told = String::new();
+    // How sure what is brought in is, and where it came from, when the table does not say.
+    let how = flags.how()?;
+    let table = |sheet: Option<&str>| -> Result<plumbline_sheets::Sheet, String> {
+        // "starter" in place of an assembly library's file is the one the program ships with.
+        let starter = matches!(what, "assemblies" | "items" | "connections" | "cabinet-rules") && other == "starter" && !std::path::Path::new(other).exists();
+        let shipped = match what {
+            "items" => plumbline_world::tables::STARTER_ITEMS,
+            "connections" => plumbline_world::tables::STARTER_CONNECTIONS,
+            "cabinet-rules" => plumbline_world::tables::STARTER_CABINET_RULES,
+            _ => plumbline_world::tables::STARTER_LIBRARY,
+        };
+        let bytes = if starter { shipped.as_bytes().to_vec() } else { std::fs::read(other).map_err(|e| format!("cannot read {other}: {e}"))? };
+        plumbline_sheets::read(&bytes, sheet).map_err(|why| format!("{other}: {why}"))
+    };
+    match kind {
+        Kind::MyDatabase => {
+            flags.only(&[])?;
+            let said = database_in(job, other)?;
+            told.push_str(&said);
+            Ok(Done { said: told, changed: true })
+        }
+        Kind::Assemblies => {
+            flags.only(&["--sheet"])?;
+            let sheet = table(flags.get("--sheet"))?;
+            let brought = tables::assemblies_in(&mut job, &sheet.rows, Some(&sheet.numbers)).map_err(|why| format!("{other}: {why}"))?;
+            told.push_str(&brought_said(other, &sheet, &brought));
+            Ok(Done { said: told, changed: true })
+        }
+        // The item library: the things that can be placed, by trade, as a table a
+        // person can open, change and bring back in.
+        Kind::FieldSheet => {
+            flags.only(&["--anyway"])?;
+            let sheet = table(None)?;
+            let name = std::path::Path::new(other).file_name().and_then(|n| n.to_str()).unwrap_or(other);
+            let brought = plumbline_world::fieldsheet::bring(&mut job, &sheet.rows, &sheet.numbers, name, flags.has("--anyway")).map_err(|why| why.join("\n"))?;
+            // A sheet with nothing filled changes nothing, and the job is not written again.
+            let changed = !brought.done.is_empty();
+            let mut said = String::new();
+            for d in &brought.done {
+                for line in d.lines() {
+                    said.push_str(&line);
+                    said.push('\n');
+                }
+            }
+            said.push_str(&brought.closing());
+            said.push('\n');
+            told.push_str(&said);
+            Ok(Done { said: told, changed })
+        }
+        Kind::Connections => {
+            flags.only(&["--sheet"])?;
+            let sheet = table(flags.get("--sheet"))?;
+            // The ones the program ships with are given to an item that has none and leave an item's own as they are.
+            let shipped = other == "starter" && !std::path::Path::new(other).exists();
+            let (brought, kept) = if shipped {
+                tables::connections_in_missing(&mut job, &sheet.rows, Some(&sheet.numbers)).map_err(|why| format!("{other}: {why}"))?
+            } else {
+                (tables::connections_in(&mut job, &sheet.rows, Some(&sheet.numbers)).map_err(|why| format!("{other}: {why}"))?, Vec::new())
+            };
+            told.push_str(&brought_said(other, &sheet, &brought));
+            if !kept.is_empty() {
+                say!(told, "  items that have connections already, and keep them: {}", kept.len());
+            }
+            Ok(Done { said: told, changed: true })
+        }
+        Kind::CabinetRules => {
+            flags.only(&["--sheet"])?;
+            let sheet = table(flags.get("--sheet"))?;
+            // The program's own rules are always in force: `starter` keeps whatever the job holds for their letters.
+            let shipped = other == "starter" && !std::path::Path::new(other).exists();
+            let (brought, kept) = if shipped {
+                tables::cabinet_rules_in_missing(&mut job, &sheet.rows, Some(&sheet.numbers)).map_err(|why| format!("{other}: {why}"))?
+            } else {
+                (tables::cabinet_rules_in(&mut job, &sheet.rows, Some(&sheet.numbers)).map_err(|why| format!("{other}: {why}"))?, Vec::new())
+            };
+            told.push_str(&brought_said(other, &sheet, &brought));
+            if !kept.is_empty() {
+                say!(told, "  the program's own rules are in force already, and are left as the job has them: {}", kept.len());
+            }
+            Ok(Done { said: told, changed: true })
+        }
+        Kind::Shapes => {
+            flags.only(&["--sheet"])?;
+            let sheet = table(flags.get("--sheet"))?;
+            let brought = tables::shapes_in(&mut job, &sheet.rows, Some(&sheet.numbers)).map_err(|why| format!("{other}: {why}"))?;
+            told.push_str(&brought_said(other, &sheet, &brought));
+            Ok(Done { said: told, changed: true })
+        }
+        Kind::Items => {
+            flags.only(&["--sheet"])?;
+            let sheet = table(flags.get("--sheet"))?;
+            // The library the program ships with adds what the job has not got and
+            // writes over nothing the job has (J25A-18); a person's own file changes
+            // the items it names.
+            let shipped = other == "starter" && !std::path::Path::new(other).exists();
+            let (brought, kept) = if shipped {
+                tables::items_in_missing(&mut job, &sheet.rows, Some(&sheet.numbers)).map_err(|why| format!("{other}: {why}"))?
+            } else {
+                (tables::items_in(&mut job, &sheet.rows, Some(&sheet.numbers)).map_err(|why| format!("{other}: {why}"))?, Vec::new())
+            };
+            told.push_str(&brought_said(other, &sheet, &brought));
+            if !kept.is_empty() {
+                say!(told, "  in the job already, and left as the job has them: {}", kept.len());
+            }
+            Ok(Done { said: told, changed: true })
+        }
+        Kind::DesignersModel => {
+            flags.only(&["--status", "--source", "--only"])?;
+            let (status, source) = how.clone().ok_or("say how sure the model is and where it came from: --status, --source")?;
+            // What of the model is brought in (call 210): all of it, or only its runs and what they serve.
+            let choice = match flags.get("--only") {
+                None => plumbline_ifc::Bring::Whole,
+                Some("runs") => plumbline_ifc::Bring::RunsOnly,
+                Some(other) => return Err(format!("--only {other:?}: the choice is runs (the model's ducts, pipes, conduit and cable, their fittings, and the fixtures and equipment they serve; its walls, floors and the rest are not asked for)")),
+            };
+            let bytes = std::fs::read(other).map_err(|e| format!("cannot read {other}: {e}"))?;
+            let called = std::path::Path::new(other).file_name().and_then(|s| s.to_str()).unwrap_or("the model");
+            // The word that makes the choice at the command line is said where the model's own words offer it.
+            let with_the_word = |said: String| said.replace("choose only its runs and the equipment they serve", "choose only its runs and the equipment they serve (--only runs)").replace("can be brought in alone, without its walls and floors", "can be brought in alone, without its walls and floors (--only runs)");
+            let b = plumbline_ifc::import_choosing(&mut job, &bytes, called, plumbline_world::editing::Entered { status, source: &source }, choice).map_err(|why| format!("{other}: {}", with_the_word(why)))?;
+            let mut out = format!("{other} ({}): brought in{}\n", b.schema, if choice == plumbline_ifc::Bring::RunsOnly { ", only its runs and what they serve" } else { "" });
+            // One of a thing is said as one: "1 door", not "1 doors" (J17B-19).
+            for (what, n) in &b.made {
+                let _ = writeln!(out, "    {n} {}", if *n == 1 { plumbline_ifc::one_of(what) } else { what });
+            }
+            let _ = writeln!(out, "  not brought in: {}", count(b.left_out.iter().map(|l| l.1).sum(), "thing", "things"));
+            for line in b.left_out_said() {
+                let _ = writeln!(out, "    {line}");
+            }
+            if let Some(said) = b.not_asked_said() {
+                let _ = writeln!(out, "  {said}");
+            }
+            for note in &b.notes {
+                let _ = writeln!(out, "  note: {}", with_the_word(note.clone()));
+            }
+            // What it was done for (call 210 point 4): the clashes the things brought in make, where they are listed.
+            let said = b.clashes_said();
+            if !said.is_empty() {
+                let _ = writeln!(out, "  clashes:");
+                for line in said {
+                    let _ = writeln!(out, "    {}", line.replace("they are in the clash list, with the job's own", &format!("they are listed with the job's own by `plumbline clashes {path}`")));
+                }
+            }
+            told.push_str(&out);
+            Ok(Done { said: told, changed: true })
+        }
+        Kind::Scan => {
+            use plumbline_plans::scan::{Units, Up};
+            flags.only(&["--level", "--units", "--up", "--cut"])?;
+            let level = flags.get("--level").ok_or("say which level the scan is of: --level <level>")?.to_string();
+            // What the person said of the unit: nothing, or m or ft. Where nothing is said, a LAS or LAZ file's own word is
+            // taken and said, and meters where it has none (call 230).
+            let said_units = match flags.get("--units") {
+                None => None,
+                Some("m") => Some(Units::Metres),
+                Some("ft") => Some(Units::Feet),
+                Some(other) => return Err(format!("--units {other:?}: a scan is in m or ft")),
+            };
+            let up = match flags.get("--up") {
+                None | Some("z") => Up::Z,
+                Some("y") => Up::Y,
+                Some(other) => return Err(format!("--up {other:?}: up is z or y")),
+            };
+            let cut_at = match flags.get("--cut") {
+                None => 4.0,
+                Some(text) => {
+                    let (len, unit) = plumbline_world::units::parse_length(text).map_err(|why| format!("--cut {text:?}: {why}"))?;
+                    len.feet(unit).map_err(|why| format!("--cut {text:?}: {why}"))?
+                }
+            };
+            let bytes = std::fs::read(other).map_err(|e| format!("cannot read {other}: {e}"))?;
+            let units = plumbline_plans::scan::units_to_use(&bytes, said_units).map_err(|why| format!("{other}: {why}"))?;
+            let kind = plumbline_plans::scan::kind_of(&bytes);
+            let called = std::path::Path::new(other).file_stem().and_then(|s| s.to_str()).unwrap_or("scan").to_string();
+            let folder = std::path::Path::new(path).parent().map(|p| p.to_path_buf()).unwrap_or_default();
+            let ext = kind.map_or("ply", |k| match k {
+                plumbline_plans::scan::Kind::Ply => "ply",
+                plumbline_plans::scan::Kind::Las => "las",
+                plumbline_plans::scan::Kind::Laz => "laz",
+                plumbline_plans::scan::Kind::E57 => "e57",
+            });
+            // The one way a scan is brought in, here and in the window (call 153).
+            let brought = plumbline_plans::scan::bring_in(&bytes, other, &called, &plumbline_plans::scan::Said { units, up: Some(up), cut_at }, &mut |s| {
+                plumbline_world::plans::lay_scan_sheet_of(&mut job, &level, &folder, s.called, ext, s.taken, s.cut_at, s.png, s.checksum, s.size, s.cut.size, s.cut.dots, s.cut.corner)
+            })?;
+            let (made, taken, cut, floor, ceiling, leaned, scan_points) = (brought.laid.clone(), brought.taken.clone(), &brought.cut, brought.floor, brought.ceiling, brought.leaned, brought.points);
+            let ft_in = |x: f64| plumbline_world::units::feet_as_ft_in(x, 16);
+            let drawn = job.find(&made).ok_or("the drawing is not in the job")?;
+            let kept = job.world.get::<plumbline_world::plans::Drawing>(drawn).and_then(|d| d.file.value.clone()).unwrap_or_default();
+            job.derive();
+            let mut out = format!("{made}: scan {called:?}: {} points, {taken} (--units ft or --up y says otherwise)\n", view::figure(scan_points as f64, 0));
+            // To the inch: a scan's points are each a little out, and its edge with them.
+            let about = |x: f64| plumbline_world::units::feet_as_ft_in((x * 12.0).round() / 12.0, 16);
+            if let Some(k) = kind.filter(|k| *k != plumbline_plans::scan::Kind::Ply) {
+                let _ = writeln!(out, "  read as {} {} file", if k == plumbline_plans::scan::Kind::E57 { "an" } else { "a" }, k.said());
+            }
+            for note in &brought.file_said {
+                let _ = writeln!(out, "  {note}");
+            }
+            if let Some(lo) = brought.moved {
+                let _ = writeln!(out, "  the file puts the scan {} east and {} north of its zero (a map grid's), farther than a job can lie: that is taken off, and the sheet lies with the scan's southwest corner at the job's zero", plumbline_world::units::length_said(lo[0]), plumbline_world::units::length_said(lo[1]));
+            }
+            let _ = writeln!(out, "  on plan, where it is cut, it is about {} by {}", about(cut.extent[0]), about(cut.extent[1]));
+            if let Some(lean) = leaned.filter(|l| *l * 120.0 >= 0.125) {
+                let _ = writeln!(out, "  it leaned {} in 10 ft and was levelled by its own floor (level it where it was cleaned for a truer sheet)", plumbline_world::units::show_length(&plumbline_world::units::Len::One((lean * 120.0 * 16.0).round() / 16.0), "in"));
+            }
+            match (floor, ceiling) {
+                (Some(f), Some(c)) => {
+                    let _ = writeln!(out, "  floor to ceiling reads about {} on the scan (it is not given to the level: measure the level's height with it if you take it)", about(c - f));
+                }
+                (Some(_), None) => {
+                    let _ = writeln!(out, "  its floor shows and no ceiling does: no height read");
+                }
+                _ => {
+                    let _ = writeln!(out, "  no floor shows in it: it is cut {} above its lowest point", ft_in(cut_at));
+                }
+            }
+            let _ = writeln!(out, "  cut {} above the floor: {} points drawn on {kept}, {} by {} dots at {} to the foot", ft_in(cut_at), view::figure(cut.points as f64, 0), cut.size[0], cut.size[1], view::num(cut.dots));
+            if cut.strays > 0 {
+                let _ = writeln!(out, "  left off the sheet: {} stray points at that height, each alone in its square foot of plan", view::figure(cut.strays as f64, 0));
+            }
+            let _ = writeln!(out, "  it is a drawing under {level}, to scale and in the scan's own place, Assumed: trace over it as over any sheet");
+            for lost in &brought.lost {
+                let _ = writeln!(out, "  not kept: {lost}");
+            }
+            told.push_str(&out);
+            Ok(Done { said: told, changed: true })
+        }
+        Kind::MakersModel => {
+            flags.only(&["--as"])?;
+            let as_kind = match flags.get("--as") {
+                Some("equipment") => Some(plumbline_world::Kind::Equipment),
+                Some("fixture") => Some(plumbline_world::Kind::Fixture),
+                Some("furnishing") => Some(plumbline_world::Kind::Furnishing),
+                Some(other) => return Err(format!("--as {other:?}: a thing of no stated kind is equipment, a fixture or a furnishing")),
+                None => None,
+            };
+            let bytes = std::fs::read(other).map_err(|e| format!("cannot read {other}: {e}"))?;
+            let called = std::path::Path::new(other).file_name().and_then(|s| s.to_str()).unwrap_or(other).to_string();
+            let brought = plumbline_ifc::maker_model(&mut job, &bytes, &called, as_kind).map_err(|why| format!("{other}: {why}"))?;
+            let lines = brought.said(&called, path);
+            if brought.made.is_empty() {
+                return Err(format!("{other}: no item was made\n{}", lines.join("\n")));
+            }
+            for line in lines {
+                say!(told, "{line}");
+            }
+            Ok(Done { said: told, changed: true })
+        }
+        Kind::MakerSheet => {
+            flags.only(&["--page", "--as", "--name"])?;
+            let page = match flags.get("--page") {
+                Some(p) => p.parse::<usize>().ok().filter(|n| *n >= 1).ok_or_else(|| format!("--page {p:?} is not a page number"))?,
+                None => 1,
+            };
+            let bytes = std::fs::read(other).map_err(|e| format!("cannot read {other}: {e}"))?;
+            let words = plumbline_plans::words(&bytes, page).map_err(|why| format!("{other}: {why}"))?;
+            let called = std::path::Path::new(other).file_name().and_then(|s| s.to_str()).unwrap_or(other).to_string();
+            if words.is_empty() {
+                return Err(format!("{other}, page {page}: there are no words on it to read. A scanned sheet is a picture of words: enter the item's sizes by hand"));
+            }
+            let lines: Vec<(String, f64)> = words.into_iter().map(|w| (w.text, w.size)).collect();
+            let sheet = plumbline_world::spec::read(&lines);
+            let name = flags.get("--name").map(str::to_string).or_else(|| sheet.name.as_ref().map(|f| f.value.clone())).unwrap_or_else(|| called.clone());
+            let (kind, why) = match flags.get("--as") {
+                Some("equipment") => (plumbline_world::Kind::Equipment, "as you said".to_string()),
+                Some("fixture") => (plumbline_world::Kind::Fixture, "as you said".to_string()),
+                Some("furnishing") => (plumbline_world::Kind::Furnishing, "as you said".to_string()),
+                Some(other) => return Err(format!("--as {other:?}: an item is equipment, a fixture or a furnishing")),
+                None => match plumbline_world::spec::kind_said(&name) {
+                    Some((kind, word)) => (kind, format!("its name says \u{201c}{word}\u{201d}; --as says otherwise")),
+                    None => return Err(format!("{other}: \u{201c}{name}\u{201d} does not say what kind of thing it is. Say which with --as equipment, --as fixture or --as furnishing")),
+                },
+            };
+            let made = plumbline_world::spec::item_of(&sheet, &called, page, kind);
+            let path_made = plumbline_world::editing::item(&mut job, &name, made.item.clone()).map_err(|why| format!("{other}: {why}"))?;
+            say!(told, "{path_made}: {name}, {} ({why}), from {called}, page {page}", kind.a());
+            if !made.read.is_empty() {
+                say!(told, "  read off the sheet, each Assumed until it is checked against the thing:");
+                for (what, value, line, note) in &made.read {
+                    say!(told, "    ~ {what:<7} {value:<22} \u{201c}{line}\u{201d}{}", note.as_ref().map(|n| format!("  ({n})")).unwrap_or_default());
+                }
+            }
+            if !made.missing.is_empty() {
+                say!(told, "  not on the sheet, and Unknown until entered:");
+                for what in &made.missing {
+                    say!(told, "    ? {what}");
+                }
+                if made.missing.iter().any(|m| matches!(*m, "width" | "depth" | "height")) {
+                    say!(told, "  Without all three sizes it has no shape: placed, it is not drawn solid and not tested for clashes. Enter one with: plumbline measure {path} {path_made} <width|depth|height> \"34 in\" --source \"<where from>\"");
+                }
+            }
+            Ok(Done { said: told, changed: true })
+        }
+        Kind::MeasuredMarks => {
+            flags.only(&["--page", "--counts"])?;
+            let page = marks::page_of(flags.get("--page"))?;
+            let (said, changed) = marks::import(&mut job, other, page, flags.has("--counts"))?;
+            told.push_str(&said);
+            Ok(Done { said: told, changed })
+        }
+        Kind::PriorEstimate => {
+            flags.only(&["--sheet", "--name", "--status", "--source"])?;
+            let (status, source) = how.clone().ok_or("say how sure the prior estimate is and where it came from: --status, --source")?;
+            let sheet = table(flags.get("--sheet"))?;
+            let name = match flags.get("--name") {
+                Some(n) => n.to_string(),
+                None => std::path::Path::new(other).file_stem().and_then(|s| s.to_str()).unwrap_or("prior estimate").to_string(),
+            };
+            let (made, brought) = tables::prior_in(&mut job, &name, &sheet.rows, Some(&sheet.numbers), plumbline_world::editing::Entered { status, source: &source }).map_err(|why| format!("{other}: {why}"))?;
+            say!(told, "{made}: {name}");
+            told.push_str(&brought_said(other, &sheet, &brought));
+            Ok(Done { said: told, changed: true })
+        }
+        Kind::PriceList => {
+            flags.only(&["--sheet", "--supplier", "--add", "--status", "--source"])?;
+            let sheet = table(flags.get("--sheet"))?;
+            let entered = how.as_ref().map(|(status, source)| plumbline_world::editing::Entered { status: *status, source });
+            let brought = tables::prices_in(&mut job, &sheet.rows, Some(&sheet.numbers), flags.get("--supplier"), flags.has("--add"), entered).map_err(|why| format!("{other}: {why}"))?;
+            told.push_str(&brought_said(other, &sheet, &brought));
+            Ok(Done { said: told, changed: true })
+        }
+        Kind::Plan | Kind::Job => Err(format!("{} {} is not brought in by this", flags.cmd, flags.what)),
+    }
+}
+
+/// A plan file (a PDF, a picture, a CAD drawing) brought into the job as a drawing under a level: the sheet to trace over, kept by
+/// its path from the job's folder. `page` counts from 1. Returns what is said. (`drawing` at the command line; call 242.)
+#[allow(clippy::too_many_arguments)]
+pub fn plan(mut job: &mut Job, path: &str, storey: &str, name: &str, given: &str, page: usize, status: Status, source: &str) -> Result<String, String> {
+            let bytes = std::fs::read(&given).map_err(|e| format!("cannot read {given}: {e}"))?;
+            // A closed format is refused by name, whatever the file is called (call 221 point 7).
+            if let Some(why) = plumbline_plans::dxf::closed_format(&bytes, &given) {
+                return Err(why);
+            }
+            // Kept in the job by its path from the job's folder, so the two can be moved together.
+            let kept = from_the_jobs_folder(path, &given)?;
+            Ok(if plumbline_plans::sort_of(&bytes) == Some(plumbline_plans::Sort::Dxf) {
+                if page != 1 {
+                    return Err(format!("{given}: a CAD drawing has one page; page {page} was asked for"));
+                }
+                cad::bring_in(&mut job, &kept, storey, name, &bytes, status, &source).map_err(|why| format!("{given}: {why}"))?
+            } else {
+            let read = plumbline_plans::read(&bytes, page).map_err(|why| format!("{given}: {why}"))?;
+            let made = plans::add(&mut job, storey, name, plans::Read { file: &kept, page, bytes: bytes.len() as u64, checksum: &plumbline_plans::checksum(&bytes), size: read.size }, ed::Entered { status, source: &source })?;
+            let mut out = format!("{made}: drawing {name:?}: page {page} of {} of {kept} ({}), {} by {} {}, {}; no scale yet", read.pages, read.sort.said(), view::num(read.size[0]), view::num(read.size[1]), page_unit(read.sort), lines_said(read.lines.len()));
+            for lost in &read.lost {
+                out.push_str(&format!("\n  not read: {lost}"));
+            }
+            // The marks of a marked-up PDF are kept with the sheet (call 227 point 7), and said; a page with none is as it was.
+            if read.sort == plumbline_plans::Sort::Pdf {
+                match plumbline_plans::marks::read(&bytes, page) {
+                    Ok(got) if !got.marks.is_empty() => {
+                        plumbline_world::marks::set_shapes(&mut job, &made, marks::shapes(&marks::file_name(&given), page, &got))?;
+                        out.push_str(&marks::kept_said(&got));
+                    }
+                    Ok(got) => out.push_str(&marks::kept_said(&got)),
+                    Err(why) => out.push_str(&format!("\n  not read: its marks could not be read: {why}")),
+                }
+            }
+            out
+            })
+}
+
+/// My database brought in, whole: a workbook's tabs, the tables of a folder, or the one the program comes with (`starter`).
+fn database_in(job: &mut plumbline_world::Job, other: &str) -> Result<String, String> {
+    use plumbline_world::database::{self, Given};
+    let starter = other == "starter" && !std::path::Path::new(other).exists();
+    let (given, from): (Vec<Given>, String) = if starter {
+        let mut given = Vec::new();
+        for (name, text) in database::starter_files() {
+            let sheet = plumbline_sheets::read(text.as_bytes(), None).map_err(|why| format!("the starter {name}: {why}"))?;
+            given.push(Given { name: name.to_string(), rows: sheet.rows, numbers: sheet.numbers, lost: Vec::new() });
+        }
+        (given, "the starter database".to_string())
+    } else if std::path::Path::new(other).is_dir() {
+        let mut files: Vec<std::path::PathBuf> = std::fs::read_dir(other).map_err(|e| format!("cannot read {other}: {e}"))?.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.is_file()).collect();
+        files.sort();
+        let mut given = Vec::new();
+        for file in files {
+            let name = file.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string();
+            let called = file.file_name().and_then(|s| s.to_str()).unwrap_or("").to_string();
+            if !called.to_lowercase().ends_with(".csv") {
+                // A file that is not a table is named with the tabs it is not read as.
+                given.push(Given { name: called, rows: Vec::new(), numbers: Vec::new(), lost: Vec::new() });
+                continue;
+            }
+            let bytes = std::fs::read(&file).map_err(|e| format!("cannot read {}: {e}", file.display()))?;
+            let sheet = plumbline_sheets::read(&bytes, None).map_err(|why| format!("{called}: {why}"))?;
+            given.push(Given { name, rows: sheet.rows, numbers: sheet.numbers, lost: sheet.lost });
+        }
+        let from = format!("{other} (a folder, {})", count(given.len(), "file", "files"));
+        (given, from)
+    } else {
+        let bytes = std::fs::read(other).map_err(|e| format!("cannot read {other}: {e}"))?;
+        if plumbline_sheets::sort_of(&bytes) != Some(plumbline_sheets::Sort::Xlsx) {
+            return Err(format!("{other} is one table: my database is a workbook with a tab for each table, or a folder of tables. For one table, import items, shapes, connections, assemblies or prices"));
+        }
+        let given: Vec<Given> = plumbline_sheets::read_tabs(&bytes).map_err(|why| format!("{other}: {why}"))?.into_iter().map(|s| Given { name: s.name, rows: s.rows, numbers: s.numbers, lost: s.lost }).collect();
+        let from = format!("{other} (a workbook, {})", count(given.len(), "tab", "tabs"));
+        (given, from)
+    };
+    let whole = database::bring_in(job, &given, starter).map_err(|why| format!("{other}: {why}"))?;
+    let mut out = format!("{from}: brought in whole\n");
+    let mut added = 0usize;
+    // What a workbook says of every tab alike (how its cells are shown) is said once, after the tabs, and not under each (call 226 point 3).
+    let mut said_once: Vec<String> = Vec::new();
+    for t in &whole.tabs {
+        let _ = writeln!(out, "the tab {}: {} under its headings", t.name, count(t.brought.rows, "row", "rows"));
+        let (alike, own): (Vec<String>, Vec<String>) = t.lost.iter().cloned().partition(|l| l.starts_with("how its cells are shown"));
+        for l in alike {
+            if !said_once.contains(&l) {
+                said_once.push(l);
+            }
+        }
+        out.push_str(&brought_body(&t.brought, &own));
+        if t.kept > 0 {
+            let _ = writeln!(out, "  in the job already, and left as the job has them: {}", t.kept);
+        }
+        added += t.brought.done.len();
+    }
+    for l in &said_once {
+        let _ = writeln!(out, "not read: {l}");
+    }
+    // A tab the program has no table for is named as it was typed, in the quotes a name goes in, and not as a program writes a string.
+    for name in &whole.not_read {
+        let _ = writeln!(out, "not read: the tab \"{name}\": this program has no table of that name");
+    }
+    for name in &whole.absent {
+        let _ = writeln!(out, "no tab for {name}: what the job has is left as it is");
+    }
+    let _ = writeln!(out, "in all: {} set; no row refused", added);
+    Ok(out)
+}

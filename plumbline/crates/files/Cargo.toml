@@ -1,0 +1,13 @@
+[package]
+name = "plumbline-files"
+description = "What a file is, and the one place files come into a job and go out of it"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+plumbline-world = { path = "../world" }
+plumbline-plans = { path = "../plans" }
+plumbline-sheets = { path = "../sheets" }
+plumbline-ifc = { path = "../ifc" }

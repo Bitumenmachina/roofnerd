@@ -102,6 +102,9 @@ fn run(args: &[String]) -> Result<(), String> {
     if cmd == "marks" {
         return marks::list(args);
     }
+    if cmd == "kind" {
+        return kind_verb(args);
+    }
     if cmd == "plan-set" {
         return plan_set_verb(args);
     }

@@ -88,7 +88,7 @@ pub(super) fn dollars(x: f64, by: &str) -> String {
 /// list that has neither is refused. With `add`, a row for a material the job does not
 /// have adds the material. `numbers` gives each row's number in its file.
 pub fn prices_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>, supplier: Option<&str>, add: bool, how: Option<Entered>) -> Result<Brought, String> {
-    let cols = columns(rows, &PRICE_COLUMNS, &["material", "price"]).ok_or_else(|| {
+    let cols = columns(rows, &PRICE_COLUMNS, &PRICE_NEEDED).ok_or_else(|| {
         "this is not a price list this program can read: within its first rows it has no row of headings with a column for what is priced (Material, Item or Description) and one for the price (Price, Unit price or Cost)".to_string()
     })?;
     if !cols.has("unit") {
@@ -448,4 +448,12 @@ pub fn prices_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>,
         }
         Ok(out)
     })
+}
+
+/// The headings this table's reader needs, whole: a table is read as this kind when a row among its first has them all.
+pub(super) const PRICE_NEEDED: [&str; 2] = ["material", "price"];
+
+/// Whether a table's rows have the headings a price list's reader needs. The reader's own test, run without reading the rows in.
+pub fn prices_headings(rows: &[Vec<String>]) -> bool {
+    columns(rows, &PRICE_COLUMNS, &PRICE_NEEDED).is_some()
 }
