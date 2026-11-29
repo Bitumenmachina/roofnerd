@@ -11619,9 +11619,11 @@ machine only.
    `gableendw` asks for 45 degrees to the left and 89, where its holds brought
    the view when it passed. No check of the script is changed. Run by the lead on
    the pushed head's build: PASS (the view came to within 6 degrees both times;
-   Gable 40.00 SF and Gable 204.00 SF read). **Owed:** the red proof, queued (the
-   script as it was, and the mended one, with each frame counting for half as
-   long, which is the slower run made on purpose). `gableendw` is the only
+   Gable 40.00 SF and Gable 204.00 SF read). **The red proof** (each frame made to count for half as long, which is the
+   slower run made on purpose): the script as it was fails twice in its shed-roof
+   session with the sentence the worker's runs gave ("the north wall's panel does
+   not say Gable 204.00 SF, Assumed: no line"); the mended script passes on its
+   first run (the view within 4 degrees of each turn asked for). `gableendw` is the only
    demonstration that counted holds of an arrow to reach a view a pick depends on.
 4. **Call 250, as built so far** (the places worker's part): about 100 places in
    the model in 19 scripts and 78 places on the plan in 8 are asked of the
