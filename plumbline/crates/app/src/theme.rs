@@ -104,6 +104,9 @@ pub fn accent_wash() -> Color { hex(0xE8F0FE) }
 pub fn amber() -> Color { hex(0x704306) }
 pub fn amber_wash() -> Color { hex(0xFFF3D1) }
 pub fn red() -> Color { hex(0xA82B20) }
+/// The red the model and the plan DRAW in (a demolished wall's outline, a run's broken centerline): the red it always was. `red()` is the lettering's,
+/// darkened to 4.5 to 1 on the glass (call 248, point 6); a line drawn on the model is not lettering and keeps its own.
+pub fn drawn_red() -> Color { hex(0xB93227) }
 /// A room line's ink: dark blue, in its own colour so it is never taken for a wall (call 161).
 pub fn room_line() -> Color { hex(0x0B2A8C) }
 /// Existing work is washed toward this pale gray (call 149).

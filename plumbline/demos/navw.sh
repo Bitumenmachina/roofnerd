@@ -255,13 +255,13 @@ for i in 1 2 3 4 5; do xdotool mousemove $(( fx - 100 * i / 5 )) "$fy"; sleep 0.
 xdotool mouseup 1; echo "$((fx - 100)) $fy" > "$T/flick-end.txt"; sleep 8; rest; rec flicked
 # Step 6: a turn with the right button, from a place on the front wall; then the same with Shift and the left button.
 tap f; rest; rec turn0
-model_to 9.1 0 13.7; drawn_for 2 1.5; xdotool mousedown 3; drawn_for 2 1.5
-for i in 1 2 3 4 5 6 7 8; do xdotool mousemove $(( 800 - 160 * i / 8 )) $(( 520 - 40 * i / 8 )); drawn_for 2 0.6; done
+model_to 9.1 0 13.7; echo "$PX $PY" > "$T/pivot-dot.txt"; drawn_for 2 1.5; xdotool mousedown 3; drawn_for 2 1.5
+for i in 1 2 3 4 5 6 7 8; do xdotool mousemove $(( PX - 160 * i / 8 )) $(( PY - 40 * i / 8 )); drawn_for 2 0.6; done   # the drag is from the place pointed at, as far as it always was
 sleep 1.5; rest; shot; rec turnR
 xdotool mouseup 3; drawn_for 2 3; rest; rec turnRend
 tap f; rest; rec turn1
-model_to 9.1 0 13.7; drawn_for 2 1.5; xdotool keydown shift; sleep 0.8; xdotool mousedown 1; drawn_for 2 1.5
-for i in 1 2 3 4 5 6 7 8; do xdotool mousemove $(( 800 - 160 * i / 8 )) $(( 520 - 40 * i / 8 )); drawn_for 2 0.6; done
+model_to 9.1 0 13.7; echo "$PX $PY" > "$T/pivot-dot.txt"; drawn_for 2 1.5; xdotool keydown shift; sleep 0.8; xdotool mousedown 1; drawn_for 2 1.5
+for i in 1 2 3 4 5 6 7 8; do xdotool mousemove $(( PX - 160 * i / 8 )) $(( PY - 40 * i / 8 )); drawn_for 2 0.6; done   # the drag is from the place pointed at, as far as it always was
 sleep 1.5; rest; shot; rec turnS
 xdotool mouseup 1; drawn_for 2 0.8; xdotool keyup shift; sleep 3; rest; rec turnSend
 touch "$T/end-d"
@@ -518,7 +518,9 @@ if "d" in only:
         return n
     pics = sorted(glob.glob(f"{out}/d/*-model.png"))
     if len(pics) >= 3:
-        base_n, right_n, shift_n = blue(pics[0], (800, 520)), blue(pics[1], (800, 520)), blue(pics[2], (800, 520))
+        # The box is about the place the turns were made about, as the script itself pointed at it (call 256: the dot that `model_to` logged).
+        pivot = tuple(float(v) for v in open(f"{td}/pivot-dot.txt").read().split())
+        base_n, right_n, shift_n = blue(pics[0], pivot), blue(pics[1], pivot), blue(pics[2], pivot)
         check("6  the place it turns about is marked while it turns (blue dots round it: panning, right button, Shift and left)", f"{base_n}, {right_n}, {shift_n}", right_n > base_n + 40 and shift_n > base_n + 40, "marked in both turns, not in the pan")
 
 if "e" in only:

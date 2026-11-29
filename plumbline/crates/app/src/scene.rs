@@ -121,6 +121,9 @@ pub struct Orbit {
     pub k: f32,
     /// What the view was framing before the glass was allowed for: the middle of the job (or of the sheet under it), for the plan to centre on.
     pub fit_centre: Vec3,
+    /// What the view was carried over by for the plan (the house brought to the free middle, the card of fields made room for): taken back when
+    /// the plan is left, so that going to the plan and back does not move the 3D view (call 255: what is asked changes only what is asked).
+    pub plan_delta: Vec3,
 }
 
 pub const HOME_YAW: f32 = -0.66;
@@ -128,7 +131,7 @@ pub const HOME_PITCH: f32 = 0.27;
 
 impl Orbit {
     pub fn new() -> Orbit {
-        Orbit { target: Vec3::ZERO, yaw: HOME_YAW, pitch: HOME_PITCH, distance: 120.0, now: (Vec3::ZERO, HOME_YAW, HOME_PITCH, 120.0), home: (Vec3::ZERO, 120.0), wish: HOME_PITCH, flight: None, arrow_click: -10.0, view_h: 960.0, k: 1.0, fit_centre: Vec3::ZERO }
+        Orbit { target: Vec3::ZERO, yaw: HOME_YAW, pitch: HOME_PITCH, distance: 120.0, now: (Vec3::ZERO, HOME_YAW, HOME_PITCH, 120.0), home: (Vec3::ZERO, 120.0), wish: HOME_PITCH, flight: None, arrow_click: -10.0, view_h: 960.0, k: 1.0, fit_centre: Vec3::ZERO, plan_delta: Vec3::ZERO }
     }
     /// Where the view is going, as a pose.
     pub fn pose(&self) -> crate::nav::Pose {
@@ -703,6 +706,14 @@ pub fn rebuild(
             let carried = shift_pose(crate::nav::Pose { target: orbit.target, yaw: HOME_YAW, pitch: HOME_PITCH, distance: orbit.distance }, free_offset(&*doc, orbit.k, false), orbit.view_h, false);
             orbit.target = carried.target;
             orbit.home = (orbit.target, orbit.distance);
+            // On the plan the same framing is made for the plan: the middle of the sheet or the house in what the glass leaves free, with room for the
+            // card of a tool's fields; and leaving the plan takes the view back to the 3D framing (`plan_delta`).
+            if doc.plan && !doc.walk {
+                let on_plan = shift_pose(crate::nav::Pose { target: orbit.fit_centre, yaw: 0.0, pitch: crate::nav::STRAIGHT_DOWN, distance: orbit.distance }, free_offset(&*doc, orbit.k, true), orbit.view_h, true);
+                orbit.plan_delta = Vec3::new(on_plan.target.x - orbit.home.0.x, 0.0, on_plan.target.z - orbit.home.0.z);
+                orbit.target.x = on_plan.target.x;
+                orbit.target.z = on_plan.target.z;
+            }
             // As the job opens the eye is set where it frames it. After that no view
             // jumps (R21-21: a file brought in, a drawing added or a scale set cut to
             // the new framing): the eye keeps its place in the building, carried
@@ -1246,11 +1257,11 @@ pub fn build_house(
                     // the plan its outline, in 3D the edges of its body.
                     if on_plan_view {
                         for i in 0..4 {
-                            build.drawing.lines.push((outline[i], outline[(i + 1) % 4], theme::red(), true));
+                            build.drawing.lines.push((outline[i], outline[(i + 1) % 4], theme::drawn_red(), true));
                         }
                     } else {
                         for (a, b) in edges {
-                            build.drawing.lines.push((a, b, theme::red(), true));
+                            build.drawing.lines.push((a, b, theme::drawn_red(), true));
                         }
                     }
                 } else {
@@ -1343,7 +1354,7 @@ pub fn build_house(
                     // has it on; in red, the mark of what is Unknown, only under "Known, Assumed, Unknown" (call 209 point 6: a red
                     // dashed line that no switch owned and no word explained; red is also what a hot water system is drawn in). With
                     // Sizes on it wears the model's words, "hot water, size not known" (`panels::size_tags`), and the sheet lists it so.
-                    (None, None) => build.drawing.runs.extend(frame.iter().map(|(a, b)| (*a, *b, if show.certainty { theme::red() } else { theme::ink_soft() }, true))),
+                    (None, None) => build.drawing.runs.extend(frame.iter().map(|(a, b)| (*a, *b, if show.certainty { theme::drawn_red() } else { theme::ink_soft() }, true))),
                 }
                 build.drawing.frames.push((p.path.clone(), frame));
             }
@@ -1535,7 +1546,7 @@ pub fn build_house(
             // In the view of how sure each thing is, a line says how sure it is and not
             // what it is: an orange hip read as Assumed there (J25B-15).
             let (colour, broken) = if line.length.is_none() {
-                (theme::red(), true)
+                (theme::drawn_red(), true)
             } else if show.certainty {
                 (theme::status_ink(line.status), false)
             } else {
@@ -1781,22 +1792,14 @@ pub fn shift_pose(mut p: crate::nav::Pose, off: Vec2, height: f32, plan: bool) -
 /// (the Job panel), at the top (the bars) and at the foot (the tools and the card of the tool in hand); with `panel`, at the right the panel for a
 /// thing as well.
 pub fn free_offset(doc: &Doc, k: f32, panel: bool) -> Vec2 {
-    let (left, top, right, bottom) = crate::panels::glass_edges(doc);
+    let (left, top, right, mut bottom) = crate::panels::glass_edges(doc);
+    // On the plan room is always left for the card of a tool's fields, whether or not a tool is in hand yet: nothing then moves when a tool is
+    // taken or put down, and no click through `at` on the framed plan lands on the card (call 250, point 3).
+    if panel && !crate::panels::strip_stands(doc) {
+        bottom += 46.0 + 8.0;
+    }
     let right = if panel && !doc.show.away[1] && !doc.fit.folded[1] && doc.bench.is_none() { right + RIGHT_W + theme::GAP } else { right };
     Vec2::new((left - right) * k / 2.0, (top - bottom) * k / 2.0)
-}
-
-/// A tool taken in hand on the plan brings its card of fields over the tools (or puts it away): the plan eases over by half that card's height, so
-/// that the card does not stand over the drawing (call 250, point 3: a click through `at` on the framed plan must land on the plan). Coming onto
-/// the plan with the tool is `set_view`'s, which counts the card already.
-pub fn plan_room_for_the_card(doc: Res<Doc>, mut orbit: ResMut<Orbit>, mut was: Local<(bool, bool)>) {
-    let (strip, plan) = (crate::panels::strip_stands(&doc), doc.plan && !doc.walk);
-    if was.1 && plan && was.0 != strip {
-        let by = (if strip { -1.0 } else { 1.0 }) * (46.0 + 8.0) * orbit.k / 2.0;
-        let there = shift_pose(crate::nav::Pose { target: orbit.target, yaw: 0.0, pitch: crate::nav::STRAIGHT_DOWN, distance: orbit.distance }, Vec2::new(0.0, by), orbit.view_h, true);
-        orbit.target = there.target;
-    }
-    *was = (strip, plan);
 }
 
 /// The window's height and the lettering's scale, for the fits.

@@ -127,7 +127,7 @@ fn main() {
         .add_systems(Startup, (scene::setup, glass::setup, setup).chain())
         .add_systems(Startup, game_time)
         .add_systems(Last, closing)
-        .add_systems(Update, (glass::resize, scene::track_view, scene::plan_room_for_the_card))
+        .add_systems(Update, (glass::resize, scene::track_view))
         .init_gizmo_group::<scene::Pen<0, 0>>()
         .init_gizmo_group::<scene::Pen<1, 0>>()
         .init_gizmo_group::<scene::Pen<2, 0>>()
@@ -339,6 +339,12 @@ pub fn set_view(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot, plan: bool, w
         }
         doc.plan_level = None;
     }
+    // Leaving the plan takes back what the plan was carried over by.
+    if !plan && doc.plan {
+        let back = orbit.plan_delta;
+        orbit.target -= back;
+        orbit.plan_delta = Vec3::ZERO;
+    }
     doc.plan = plan;
     doc.walk = walk;
     // Coming onto the plan, the house is brought to the middle of the part of the window the glass leaves free (call 248, point 5), where the view
@@ -354,6 +360,8 @@ pub fn set_view(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot, plan: bool, w
             if near {
                 let off = scene::free_offset(doc, orbit.k, true);
                 let at = scene::shift_pose(nav::Pose { target: Vec3::new(centre.x, orbit.target.y, centre.z), yaw: 0.0, pitch: nav::STRAIGHT_DOWN, distance: orbit.distance }, off, orbit.view_h, true);
+                let moved = at.target - orbit.target;
+                orbit.plan_delta += moved;
                 orbit.target = at.target;
             }
         }
