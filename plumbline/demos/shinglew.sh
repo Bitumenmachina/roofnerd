@@ -36,11 +36,15 @@ cat > "$T/session.sh" <<SESSION
 #!/bin/bash
 export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
 . "$PWD/demos/window.sh"
+export MODEL_ORIGIN="20 14"               # the middle of the roof on plan: 42 by 30 ft
 open_window "$J"
 sleep 8; park
+# Call 250: the patch the pictures are read at, from a place on the south plane (9.5 ft east, 4 ft in from its eave, 11.5 ft up: 9 + 5 * 6 / 12) to a place on the
+# south face under the eave (19.9 ft east, 6.7 ft up), from the view as opened.
+place_box patch 9.5 4 11.5 19.9 -1 6.7
 on "Starter assemblies"; sleep 5
 shot                                    # 01 the roof as opened, the starter assemblies in
-click 760 470; sleep 4                  # a plane of the roof, on the model
+at_model 9.5 4 11.5; sleep 4              # a plane of the roof, on the model
 on "Whole roof"; sleep 4; park
 shot                                    # 02 the whole roof picked: its own figures
 on "Assembly"; sleep 4; park
@@ -82,12 +86,13 @@ echo "== The roof is dressed as it is priced (call 141): bare before, shingled a
 # As measured on a run of these steps: bare (138, 149, 157), blue over red; shingled
 # (104, 106, 102), darker and with no blue to it. A roof drawn bare after it is priced
 # fails the second test (call 141 found it so).
-python3 -I - "$OUT" <<'PY'
+python3 -I - "$OUT" "$T" <<'PY'
 import sys
 from PIL import Image
 out = sys.argv[1]
+BOX = tuple(map(int, open(f"{sys.argv[2]}/box-patch").read().split()))   # the same patch of the south plane, before and after (call 250)
 def mean(name):
-    im = Image.open(f"{out}/{name}-model.png").convert("RGB").crop((760, 470, 960, 540))
+    im = Image.open(f"{out}/{name}-model.png").convert("RGB").crop(BOX)
     px = list(im.getdata())
     return tuple(round(sum(p[i] for p in px) / len(px)) for i in range(3))
 bare, shingled = mean("03"), mean("04")

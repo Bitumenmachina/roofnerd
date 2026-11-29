@@ -20,6 +20,7 @@
 //! order given, in the words on the screen: a demonstration checks what a person was
 //! told, and not only what the saved job holds.
 
+use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use bevy::ui::{ComputedUiTargetCamera, UiGlobalTransform};
 use bevy::camera::RenderTarget;
@@ -48,6 +49,85 @@ pub fn frames(mut n: Local<u64>, mut file: Local<Option<Option<String>>>) {
     count_frame(file.as_deref(), &mut n);
 }
 
+/// What the window says of how it is laid out (call 240): the boxes of what floats over the model, the size and colour of every
+/// piece of lettering, which controls are tools and in which group, and the keys.
+#[derive(SystemParam)]
+#[allow(clippy::type_complexity)]
+pub struct Quiet<'w, 's> {
+    floats: Query<'w, 's, (&'static ComputedNode, &'static UiGlobalTransform, &'static ComputedUiTargetCamera, &'static InheritedVisibility), With<crate::theme::Floating>>,
+    tools: Query<'w, 's, (&'static Named, &'static crate::theme::ToolMark, &'static InheritedVisibility)>,
+    words: Query<'w, 's, (&'static ComputedNode, &'static UiGlobalTransform, &'static ComputedUiTargetCamera, &'static InheritedVisibility, &'static ChildOf), With<crate::theme::ToolWord>>,
+    parents: Query<'w, 's, &'static Named>,
+    keyed: Query<'w, 's, (&'static Named, &'static crate::theme::Keyed)>,
+    key_labels: Query<'w, 's, (&'static Text, &'static ComputedNode, &'static UiGlobalTransform, &'static ComputedUiTargetCamera, &'static InheritedVisibility), With<crate::theme::KeyLabel>>,
+    marks: Query<'w, 's, (&'static crate::theme::SureMark, &'static ComputedNode, &'static UiGlobalTransform, &'static ComputedUiTargetCamera, &'static InheritedVisibility)>,
+    cards: Query<'w, 's, (&'static ComputedNode, &'static UiGlobalTransform, &'static ComputedUiTargetCamera, &'static InheritedVisibility), With<crate::theme::MessageCard>>,
+    texts: Query<'w, 's, (&'static Text, &'static ComputedNode, &'static UiGlobalTransform, &'static ComputedUiTargetCamera, &'static InheritedVisibility, Option<&'static CalculatedClip>, &'static TextFont, &'static TextColor)>,
+}
+
+/// The lines of the map that say how the window is laid out: `float`, `type`, `tool`, `toolword`, `keyof` and `keylabel` (call 240).
+fn quiet_lines(q: &Quiet, ui_camera: Entity, corner: IVec2, s: f32) -> String {
+    let mut out = String::new();
+    let place = |node: &ComputedNode, at: &UiGlobalTransform| {
+        let (c, size) = (at.translation * node.inverse_scale_factor * s, node.size * node.inverse_scale_factor * s);
+        (c.x - size.x / 2.0 + corner.x as f32, c.y - size.y / 2.0 + corner.y as f32, size.x, size.y)
+    };
+    for (node, at, target, visible) in &q.floats {
+        if visible.get() && node.size.x > 0.0 && target.get() == Some(ui_camera) {
+            let (x, y, w, h) = place(node, at);
+            out.push_str(&format!("float\tmodel\t{x:.0}\t{y:.0}\t{w:.0}\t{h:.0}\n"));
+        }
+    }
+    for (named, tool, visible) in &q.tools {
+        if visible.get() {
+            out.push_str(&format!("tool\t{}\t{}\n", named.name, tool.0));
+        }
+    }
+    for (node, at, target, visible, parent) in &q.words {
+        if visible.get() && node.size.x > 0.0 && target.get() == Some(ui_camera) {
+            if let Ok(name) = q.parents.get(parent.parent()) {
+                let (x, y, w, h) = place(node, at);
+                out.push_str(&format!("toolword\t{}\t{x:.0}\t{y:.0}\t{w:.0}\t{h:.0}\n", name.name));
+            }
+        }
+    }
+    for (named, key) in &q.keyed {
+        out.push_str(&format!("keyof\t{}\t{}\n", named.name, key.0));
+    }
+    for (text, node, at, target, visible) in &q.key_labels {
+        if visible.get() && node.size.x > 0.0 && target.get() == Some(ui_camera) {
+            let (x, y, w, h) = place(node, at);
+            out.push_str(&format!("keylabel\t{}\t{x:.0}\t{y:.0}\t{w:.0}\t{h:.0}\n", text.0));
+        }
+    }
+    for (mark, node, at, target, visible) in &q.marks {
+        if visible.get() && node.size.x > 0.0 && target.get() == Some(ui_camera) {
+            let (x, y, w, h) = place(node, at);
+            out.push_str(&format!("mark\tmodel\t{:?}\t{x:.0}\t{y:.0}\t{w:.0}\t{h:.0}\n", mark.0));
+        }
+    }
+    for (node, at, target, visible) in &q.cards {
+        if visible.get() && node.size.x > 0.0 && target.get() == Some(ui_camera) {
+            let (x, y, w, h) = place(node, at);
+            out.push_str(&format!("message\tmodel\t{x:.0}\t{y:.0}\t{w:.0}\t{h:.0}\n"));
+        }
+    }
+    for (words, node, at, target, visible, clip, font, colour) in &q.texts {
+        if !visible.get() || node.size.x <= 0.0 || words.0.trim().is_empty() || clip.is_some_and(|c| !c.contains_point(at.translation)) || target.get() != Some(ui_camera) {
+            continue;
+        }
+        let (x, y, w, h) = place(node, at);
+        let size = match font.font_size {
+            FontSize::Px(px) => px,
+            _ => 0.0,
+        };
+        let c = colour.0.to_srgba();
+        let hex = format!("{:02X}{:02X}{:02X}", (c.red * 255.0).round() as u8, (c.green * 255.0).round() as u8, (c.blue * 255.0).round() as u8);
+        out.push_str(&format!("type\tmodel\t{size}\t{hex}\t{x:.0}\t{y:.0}\t{w:.0}\t{h:.0}\t{}\n", words.0.replace(['\t', '\n'], " ")));
+    }
+    out
+}
+
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
 pub fn write(
     doc: Res<Doc>,
@@ -62,7 +142,7 @@ pub fn write(
     glass_pictures: Query<&RenderTarget, With<crate::glass::Behind>>,
     images: Res<Assets<Image>>,
     camera: Query<(&Camera, &GlobalTransform, &Projection), With<MainCamera>>,
-    texts: Query<(&Text, &ComputedNode, &UiGlobalTransform, &ComputedUiTargetCamera, &InheritedVisibility, Option<&CalculatedClip>)>,
+    quiet: Quiet,
     mut last: Local<String>,
     mut file: Local<Option<Option<String>>>,
     mut said: Local<String>,
@@ -98,7 +178,7 @@ pub fn write(
     // The panels are drawn in units the lettering's step scales: a place on the screen is those units times the scale.
     let s = ui.0.max(0.1);
     let mut found: Vec<(&str, String, f32, f32, f32, f32)> = Vec::new();
-    let mut away: Vec<(String, &str)> = Vec::new();
+    let mut away: Vec<(String, &str, f32, f32)> = Vec::new();
     for (name, node, place, target, visible, clip) in &named {
         if !visible.get() || node.size.x <= 0.0 {
             continue;
@@ -109,13 +189,17 @@ pub fn write(
         if let Some(c) = clip.filter(|c| !c.contains_point(place.translation)) {
             // Where it has gone is said apart, so that a script can do what a person
             // does: turn the wheel over the panel, the way it lies, until it shows.
-            if target.get() == Some(cameras.ui) && place.translation.x * node.inverse_scale_factor < crate::scene::LEFT_W + 2.0 * crate::theme::GAP {
+            // The left panel's rows, and the panel for a thing's (call 254): each says where the wheel is turned over its panel.
+            let x_units = place.translation.x * node.inverse_scale_factor;
+            let (in_left, in_right) = (x_units < crate::scene::LEFT_W + 2.0 * crate::theme::GAP, x_units > model.1.x / s - (crate::scene::RIGHT_W + 2.0 * crate::theme::GAP));
+            if target.get() == Some(cameras.ui) && (in_left || in_right) {
                 // Below the bottom of what cuts it off, it is further down; else further up.
                 let below = match c {
                     CalculatedClip::Rects(rects) => rects.iter().any(|r| r.world_to_clip_local.transform_point2(place.translation).y > r.rect.max.y),
                     _ => true,
                 };
-                away.push((name.name.clone(), if below { "down" } else { "up" }));
+                let panel_x = if in_left { (crate::theme::GAP + crate::scene::LEFT_W / 2.0) * s } else { model.1.x - (crate::theme::GAP + crate::scene::RIGHT_W / 2.0) * s };
+                away.push((name.name.clone(), if below { "down" } else { "up" }, panel_x + model.0.x as f32, model.1.y / 2.0 + model.0.y as f32));
             }
             continue;
         }
@@ -136,7 +220,7 @@ pub fn write(
     // The words on both windows that are in sight, as they read: `text<TAB>model or sheet<TAB>the words<TAB>x<TAB>y`. A demonstration that counts what a
     // panel says (a word that stood twice, a line that is there) reads these.
     let mut words: Vec<(&str, String, f32, f32)> = Vec::new();
-    for (words_of, node, place, target, visible, clip) in &texts {
+    for (words_of, node, place, target, visible, clip, _, _) in &quiet.texts {
         if !visible.get() || node.size.x <= 0.0 || words_of.0.trim().is_empty() {
             continue;
         }
@@ -203,10 +287,10 @@ pub fn write(
         out.push_str(&format!("state\tLevel\t{level}\n"));
     }
     out.push_str(&boxes);
-    away.sort();
+    away.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(b.1)));
     away.dedup_by(|a, b| a.0 == b.0);
-    for (name, way) in &away {
-        out.push_str(&format!("away\t{name}\t{way}\n"));
+    for (name, way, x, y) in &away {
+        out.push_str(&format!("away\t{name}\t{way}\t{x:.0}\t{y:.0}\n"));
     }
     // The plan, once the view is straight down: its zero, and pixels to the foot.
     if let (true, Ok((camera, eye, Projection::Orthographic(_)))) = (doc.plan, camera.single()) {
@@ -371,6 +455,7 @@ pub fn write(
         out.push_str(&format!("tabs\t{}\t{}\n", row.0.len(), crate::sheet::tab_lines(&row.0, sheet.1.x, s)));
     }
     out.push_str(&sizes);
+    out.push_str(&quiet_lines(&quiet, cameras.ui, model.0, s));
     out.push_str(&spoken);
     if out != *last {
         // Written whole, then put in place, so a script never reads half of it.

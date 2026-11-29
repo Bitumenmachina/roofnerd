@@ -44,10 +44,11 @@ cat > "$T/session.sh" <<SESSION
 #!/bin/bash
 export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
 . "$PWD/demos/window.sh"
+export MODEL_ORIGIN="20 13"               # the middle of the roof on plan: 40 by 26 ft
 open_window "$J"
 sleep 8; park
 on "Starter assemblies"; sleep 5         # thirty assemblies, no prices
-click 760 470; sleep 4                   # a plane of the roof, on the model
+at_model 10 3.3 10.4; sleep 4              # a plane of the roof, on the model (call 250: the south plane, 10 ft east, 3.3 ft in from its eave, 10.4 ft up: 9 + 3.3 * 5 / 12)
 on "Assembly"; sleep 4
 shot                                     # 01 the assemblies that go on a roof plane
 on "Assembly Asphalt shingle roof"; sleep 6

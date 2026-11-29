@@ -195,7 +195,9 @@ def blue(name, east=24.0, north0=0.25, north1=15.75):
             if (p[0] * 299 + p[1] * 587 + p[2] * 114) / 1000 < 130 and p[2] - p[0] > 50:
                 n += 1
                 break
-    side = [px[x + dx, y] for y in rows for dx in (-4, 4)]
+    # Call 250: "either side of it" is 0.167 ft (4 dots at the 23.95 pixels to the foot the plan stood at), turned to dots by the plan's own scale.
+    side_dots = round(0.167 * k)
+    side = [px[x + dx, y] for y in rows for dx in (-side_dots, side_dots)]
     return n / len(rows), sum(p[0] - p[2] for p in side) / len(side)
 for what, name, east, want in (("the room line (03) is dark blue", "03", 24.0, True), ("with Kitchen (04), still", "04", 24.0, True), ("before the tool (01): no blue", "01", 24.0, False), ("6 ft west of the line (03): no blue", "03", 18.0, False)):
     share, pink = blue(name, east)

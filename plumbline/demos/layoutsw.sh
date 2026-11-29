@@ -115,6 +115,7 @@ sheet "Open another layout"; sleep 3; park
 cp "$T/map.txt" "$T/map-grey.txt"
 sheet "Layout addition-12"; sleep 5; park
 shot                                     # 09 refused: Save first (Ctrl+S); nothing opened; the list grey
+cp "$T/map.txt" "$T/map-card.txt"        # where the program says the message card is, at this moment of picture 09 (call 254, point 4)
 xdotool key F2; drawn_for 3 4                  # saved: the kept copy, which is the program's own to write
 sheet "Layout addition-12"; sleep 14; park
 cp "$T/map.txt" "$T/map-reopened.txt"
@@ -297,5 +298,7 @@ echo "    addition-12.json, addition-16.json and nothing-yet.json are unchanged 
 echo
 echo
 echo "== A thing to do first is blue (call 178) =="
-python3 -W ignore -I "$PWD/demos/cardcolour.py" "$OUT/09-model.png" blue
+CARD_BOX="$(awk -F'\t' '$1=="message" {printf "%d,%d,%d,%d", $3 - 8, $4 - 8, $3 + $5 + 8, $4 + $6 + 8; exit}' "$T/map-card.txt")"
+[ -n "$CARD_BOX" ] || { echo "FAIL: the map has no message card at picture 09"; exit 1; }
+CARD_BOX="${CARD_BOX_OFF:-$CARD_BOX}" python3 -W ignore -I "$PWD/demos/cardcolour.py" "$OUT/09-model.png" blue
 echo "  PASS: in the window, the Layouts tab kept A as another layout under a title it offered (a copy of A with that title, written beside it by the window and set beside A), and again under A's own title (each column headed by its file's name too); Set beside another layout listed the jobs in the folder by their titles and not notes.json, and set Addition 16 ft beside A: Kitchen 182.125 SF and 244.125 SF (+62 SF), job cost \$5,777.00 and \$7,137.00 (+\$1,360.00), the row 'left out of the job cost' there, every row the command line's; Open another layout opened the kept copy in the window, said Save first (Ctrl+S) with a change not saved and opened A when saved; no job file but the copies changed"

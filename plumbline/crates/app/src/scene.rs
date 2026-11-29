@@ -116,6 +116,11 @@ pub struct Orbit {
     pub flight: Option<crate::nav::Flight>,
     /// When the north arrow was last clicked (real seconds), for telling a double-click.
     pub arrow_click: f32,
+    /// The window's height and the lettering's scale, kept by `track_view`: what a fit to the free part of the window needs (call 248, point 5).
+    pub view_h: f32,
+    pub k: f32,
+    /// What the view was framing before the glass was allowed for: the middle of the job (or of the sheet under it), for the plan to centre on.
+    pub fit_centre: Vec3,
 }
 
 pub const HOME_YAW: f32 = -0.66;
@@ -123,7 +128,7 @@ pub const HOME_PITCH: f32 = 0.27;
 
 impl Orbit {
     pub fn new() -> Orbit {
-        Orbit { target: Vec3::ZERO, yaw: HOME_YAW, pitch: HOME_PITCH, distance: 120.0, now: (Vec3::ZERO, HOME_YAW, HOME_PITCH, 120.0), home: (Vec3::ZERO, 120.0), wish: HOME_PITCH, flight: None, arrow_click: -10.0 }
+        Orbit { target: Vec3::ZERO, yaw: HOME_YAW, pitch: HOME_PITCH, distance: 120.0, now: (Vec3::ZERO, HOME_YAW, HOME_PITCH, 120.0), home: (Vec3::ZERO, 120.0), wish: HOME_PITCH, flight: None, arrow_click: -10.0, view_h: 960.0, k: 1.0, fit_centre: Vec3::ZERO }
     }
     /// Where the view is going, as a pose.
     pub fn pose(&self) -> crate::nav::Pose {
@@ -139,6 +144,12 @@ impl Orbit {
         // would run the view a quarter of the way on the first frame, and the flight would then take it back.
         self.flight = Some(crate::nav::Flight::new(self.pose_now(), to));
         self.wish = to.pitch;
+    }
+    /// Fly to a thing and end with it in the middle of the free part of the window: the glass stands at the edges, the panel for the thing at
+    /// the right (call 248, point 5). The middle of the view stays the middle of the window (the pointer's ray, the wheel and a drag all
+    /// rest on that); it is the pose that is carried over by what the glass takes.
+    pub fn fly_to_thing(&mut self, to: crate::nav::Pose, plan: bool, off: Vec2) {
+        self.fly(shift_pose(to, off, self.view_h, plan));
     }
     pub fn go_home(&mut self) {
         self.target = self.home.0;
@@ -687,6 +698,10 @@ pub fn rebuild(
                 Some(_) => to_view(origin, [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0, 0.0]),
                 None => Vec3::new(0.0, top as f32 * 0.42, 0.0),
             };
+            // The house is framed in the free part of the window, not the whole of it (call 248, point 5).
+            orbit.fit_centre = orbit.target;
+            let carried = shift_pose(crate::nav::Pose { target: orbit.target, yaw: HOME_YAW, pitch: HOME_PITCH, distance: orbit.distance }, free_offset(&*doc, orbit.k, false), orbit.view_h, false);
+            orbit.target = carried.target;
             orbit.home = (orbit.target, orbit.distance);
             // As the job opens the eye is set where it frames it. After that no view
             // jumps (R21-21: a file brought in, a drawing added or a scale set cut to
@@ -1749,6 +1764,51 @@ pub fn sun_study(doc: Res<Doc>, mut last: Local<Option<(u32, u32)>>, mut light: 
     }
 }
 
+/// A pose carried over so that what it looks at stands `off` dots (right and down) from the middle of the window: the camera looks at a point the
+/// other way by what `off` covers of the ground there (a plan: a dot covers `distance * PLAN_HEIGHT / height` feet).
+pub fn shift_pose(mut p: crate::nav::Pose, off: Vec2, height: f32, plan: bool) -> crate::nav::Pose {
+    let wpp = if plan { p.distance * PLAN_HEIGHT / height.max(1.0) } else { 2.0 * (LENS / 2.0).tan() * stand_off(p.pitch, p.distance) / height.max(1.0) };
+    let (sy, cy) = p.yaw.sin_cos();
+    let (sp, cp) = p.pitch.sin_cos();
+    let back = Vec3::new(sy * cp, sp, cy * cp);
+    let right = Vec3::new(cy, 0.0, -sy);
+    let up = right.cross(-back);
+    p.target += -right * off.x * wpp + up * off.y * wpp;
+    p
+}
+
+/// How far the middle of what the glass leaves free is from the middle of the window, in dots (right and down): the glass stands at the left
+/// (the Job panel), at the top (the bars) and at the foot (the tools and the card of the tool in hand); with `panel`, at the right the panel for a
+/// thing as well.
+pub fn free_offset(doc: &Doc, k: f32, panel: bool) -> Vec2 {
+    let (left, top, right, bottom) = crate::panels::glass_edges(doc);
+    let right = if panel && !doc.show.away[1] && !doc.fit.folded[1] && doc.bench.is_none() { right + RIGHT_W + theme::GAP } else { right };
+    Vec2::new((left - right) * k / 2.0, (top - bottom) * k / 2.0)
+}
+
+/// A tool taken in hand on the plan brings its card of fields over the tools (or puts it away): the plan eases over by half that card's height, so
+/// that the card does not stand over the drawing (call 250, point 3: a click through `at` on the framed plan must land on the plan). Coming onto
+/// the plan with the tool is `set_view`'s, which counts the card already.
+pub fn plan_room_for_the_card(doc: Res<Doc>, mut orbit: ResMut<Orbit>, mut was: Local<(bool, bool)>) {
+    let (strip, plan) = (crate::panels::strip_stands(&doc), doc.plan && !doc.walk);
+    if was.1 && plan && was.0 != strip {
+        let by = (if strip { -1.0 } else { 1.0 }) * (46.0 + 8.0) * orbit.k / 2.0;
+        let there = shift_pose(crate::nav::Pose { target: orbit.target, yaw: 0.0, pitch: crate::nav::STRAIGHT_DOWN, distance: orbit.distance }, Vec2::new(0.0, by), orbit.view_h, true);
+        orbit.target = there.target;
+    }
+    *was = (strip, plan);
+}
+
+/// The window's height and the lettering's scale, for the fits.
+pub fn track_view(mut orbit: ResMut<Orbit>, ui: Res<UiScale>, window: Query<&Window, With<PrimaryWindow>>) {
+    let Ok(window) = window.single() else { return };
+    let (h, k) = (window.height().max(1.0), ui.0.max(0.1));
+    if orbit.view_h != h || orbit.k != k {
+        orbit.view_h = h;
+        orbit.k = k;
+    }
+}
+
 /// Ease the camera toward where it is going, and set the lens for the view it is in.
 pub fn place_camera(mut orbit: ResMut<Orbit>, doc: Res<Doc>, time: Res<Time>,  mut camera: Query<(&mut Transform, &mut Projection, Option<&mut DistanceFog>, &mut Tonemapping), (With<MainCamera>, Without<Sky>)>, mut sun: Query<&mut DirectionalLight, With<KeyLight>>, mut cascades: Query<&mut bevy::light::CascadeShadowConfig, With<KeyLight>>, mut sky: Query<(&mut Transform, &mut Visibility), (With<Sky>, Without<MainCamera>)>) {
     // A plan is a drawing, not a view: it has no shadows to hide what is on the floor.
@@ -2117,7 +2177,9 @@ pub fn frame(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot) {
     match selected {
         Some((path, (centre, radius))) => {
             let distance = if doc.plan { plan_distance_for(radius) } else { crate::nav::framing_distance(radius, 0.5) };
-            orbit.fly(crate::nav::Pose { target: centre, yaw: orbit.yaw, pitch: orbit.pitch.min(0.4), distance });
+            let plan = doc.plan;
+            let off = free_offset(doc, orbit.k, true);
+            orbit.fly_to_thing(crate::nav::Pose { target: centre, yaw: orbit.yaw, pitch: orbit.pitch.min(0.4), distance }, plan, off);
             let name = snap.selected.as_ref().map(|e| e.name.clone()).filter(|n| !n.is_empty()).unwrap_or(path);
             doc.say(Tone::Done, format!("{} in view.", crate::panels::pretty(&name)));
         }
@@ -2668,8 +2730,17 @@ pub fn orbit_input(mut orbit: ResMut<Orbit>, mut feel: ResMut<Feel>, buttons: Re
                 if let (true, Some(to)) = (again, grab.filter(near_the_job)) {
                     // A thing that is selected and was clicked: the flight ends in front of the face clicked, the thing filling about half
                     // the window. Bare ground (or anything else): it closes on the place, as it did.
-                    let pose = grabbed_model.then(|| doc.selected.clone()).flatten().and_then(|path| framed(&doc, &snap, &path, to, hit_normal.get(), &orbit)).unwrap_or(crate::nav::Pose { target: to, yaw: orbit.yaw, pitch: orbit.pitch, distance: (orbit.distance * 0.45).clamp(10.0, 6000.0) });
-                    orbit.fly(pose);
+                    let of_a_thing = grabbed_model.then(|| doc.selected.clone()).flatten().and_then(|path| framed(&doc, &snap, &path, to, hit_normal.get(), &orbit));
+                    match of_a_thing {
+                        Some(pose) => {
+                            let off = free_offset(&doc, orbit.k, true);
+                            orbit.fly_to_thing(pose, doc.plan, off)
+                        }
+                        None => {
+                            let close = crate::nav::Pose { target: to, yaw: orbit.yaw, pitch: orbit.pitch, distance: (orbit.distance * 0.45).clamp(10.0, 6000.0) };
+                            orbit.fly(close)
+                        }
+                    }
                     feel.hold = None;
                     feel.last_press = None;
                 }

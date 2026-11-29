@@ -48,7 +48,7 @@ export APP="$APP" T="$T" OUT="$3" ICD="$ICD" LOG="$2"
 . "$PWD/demos/window.sh"
 open_window "$1"
 # Two steps of the wheel over the floor plan: the wheel closes in on what the pointer is on.
-closer() { xdotool mousemove 760 420; drawn_for 2 2; xdotool click 4; drawn_for 2 2; xdotool click 4; drawn_for 2 6; }
+closer() { xdotool mousemove \$(plan_px \$1 \$2); drawn_for 2 2; xdotool click 4; drawn_for 2 2; xdotool click 4; drawn_for 2 6; }
 xdotool key t; drawn_for 3 4
 on "Add level"; sleep 2; typed "Ground, 0 ft, 8 ft"    # Add level
 SESSION
@@ -72,24 +72,24 @@ on "Drawing usda-7213, page 4"          # the drawing, selected: what was not re
 park
 shot                                    # 01 the sheet under the plan: no scale yet
 esc
-closer
+closer 35.32 36.84                         # (call 250: a place on the sheet, in feet of the plan as shown)
 tool "Wall" "6 in, 8 ft"                # Wall
-click 600 450
+at 24.48 34.81
 shot                                    # 02 refused: nothing is traced over a sheet with no scale
 esc
 on "Set scale"                          # Set scale, from one dimension
-click 512 664                           # the west end of the 41'-3" dimension
-click 1060 667                          # its east end
+at 18.52 20.32                           # the west end of the 41'-3" dimension
+at 55.64 20.11                          # its east end
 typed "41' 3\"" yes                     # 03 the dimension, typed as the sheet gives it
-closer                                  # the sheet is to scale now, and was framed again
+closer 39.2 40.89                       # the sheet is to scale now, and was framed again
 park
 shot                                    # 04 to scale
 tool "Wall"                              # Wall
-click 511 592                           # the southwest outside corner, by eye
-len 972 592 "41' 3\"" yes               # 05 east, the overall dimension, being typed
-len 1060 402 "23' 11\""                 # north
-len 707 274 "41' 3\""                   # west
-xdotool mousemove 512 591; drawn_for 2 3
+at 20.48 27.96                           # the southwest outside corner, by eye
+len \$(plan_px 55.14 27.96) "41' 3\"" yes               # 05 east, the overall dimension, being typed
+len \$(plan_px 61.75 42.24) "23' 11\""                 # north
+len \$(plan_px 35.21 51.87) "41' 3\""                   # west
+xdotool mousemove \$(plan_px 20.55 28.04); drawn_for 2 3
 shot                                    # 06 about to close on the first corner
 hold_button 1; drawn_for 3 4
 esc; esc
@@ -116,18 +116,18 @@ echo "== A vector plan: the made-up plan, its own lines snapped to =="
 on "Add drawing"; sleep 2; typed "$T/made-up-plan.pdf" # Add drawing
 sleep 8
 on "Set scale"                          # Set scale, from one dimension
-xdotool mousemove 543 691; drawn_for 2 3
+xdotool mousemove \$(plan_px 13.02 8.78); drawn_for 2 3
 shot                                    # made-up/01 the pointer on the end of the PDF's own dimension line
-click 543 691
-click 1057 691
+at 13.02 8.78
+at 66.18 8.78
 typed "30 ft"
 park
 tool "Wall" "6 in, 8 ft"                # Wall
-click 542 650                           # near each corner of the outline, in turn
-click 1058 656
-click 1064 308
-click 536 302
-xdotool mousemove 542 650; drawn_for 2 3
+at 7.18 7.23                           # near each corner of the outline, in turn
+at 36.82 6.89
+at 37.17 26.88
+at 6.83 27.23
+xdotool mousemove \$(plan_px 7.18 7.23); drawn_for 2 3
 shot                                    # made-up/02 about to close on the first corner
 hold_button 1; drawn_for 3 4
 esc; esc

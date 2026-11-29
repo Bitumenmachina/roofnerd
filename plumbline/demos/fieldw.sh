@@ -61,7 +61,7 @@ on "Level height"                       # Level height: Measure
 laser "8'10\"1/2" Tab                   # floor to floor, as the laser types it, ended by Tab
 shot                                    # 04 the level height Known, the floor above moved, the price changed
 sheet "Clashes"                         # the sheet's Clashes tab
-click 600 480                           # the duct, on the plan
+at 5.76 8                           # the duct, on the plan
 shot                                    # 05 the duct's values, and two clashes to verify
 on "Type"                               # Type: Check
 laser "same" Return

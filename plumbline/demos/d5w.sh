@@ -43,6 +43,7 @@ cat > "$T/session.sh" <<SESSION
 #!/bin/bash
 export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
 . "$PWD/demos/window.sh"
+export MODEL_ORIGIN="20 15"               # the middle of the house on plan: 40 by 30 ft
 open_window "$J"
 wheel() { xdotool mousemove 2000 600; drawn_for 2 1; for i in \$(seq 1 \$1); do xdotool click \$2; sleep 0.3; done; sleep 3; xdotool mousemove 800 860; drawn_for 2 1; focus; }
 shot                                                    # 01 as opened
@@ -67,7 +68,7 @@ sheet_at "Stretch-out of Headwall flashing on headwall"; sleep 2   # down to the
 xdotool type --delay 300 "30 in"; drawn_for 3 2
 shot                                                    # 08 a stretch-out being typed on its line
 xdotool key Return; drawn_for 3 4
-xdotool mousemove 900 470; drawn_for 2 1; xdotool click 1; drawn_for 2 4          # the south plane, in the model
+model_to 17.1 2.4 11.2; drawn_for 2 1; xdotool click 1; drawn_for 2 4          # the south plane, in the model (call 250: 17.1 ft east, 2.4 ft in from its eave, 11.2 ft up: 10 + 2.4 * 6 / 12)
 park
 on "Material"; sleep 2; xdotool type --delay 300 "Copper, 20 oz"; drawn_for 3 2
 shot                                                    # 09 its material being typed

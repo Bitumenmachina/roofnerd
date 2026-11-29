@@ -46,66 +46,66 @@ xdotool key t; drawn_for 3 4
 shot                                    # 01 the empty job on plan: nothing to draw on yet
 on "Add level"; sleep 2; typed "Ground, 0 ft, 9 ft"   # Add level
 tool "Wall" "6 in, 9 ft" yes            # 02 Wall: what it draws with, being typed
-click 600 600                           # the first corner
-len 900 605 "24 ft" yes                 # 03 east: a length being typed
-len 922 400 "16 ft"                     # north
-len 600 385 "24 ft"                     # west
-xdotool mousemove 603 597; drawn_for 2 2
+at -15.05 -9.03                           # the first corner
+len \$(plan_px 7.52 -9.4) "24 ft" yes                 # 03 east: a length being typed
+len \$(plan_px 9.18 6.02) "16 ft"                     # north
+len \$(plan_px -15.05 7.15) "24 ft"                     # west
+xdotool mousemove \$(plan_px -14.82 -8.8); drawn_for 2 2
 shot                                    # 04 about to close on the first corner
 xdotool click 1; drawn_for 2 4
 esc
-click 760 602                           # the middle of the south wall
-len 760 400 "16 ft"                     # a partition north from it
+at -3.01 -9.18                           # the middle of the south wall
+len \$(plan_px -3.01 6.02) "16 ft"                     # a partition north from it
 esc; esc
 tool "Door" "3 ft, 7 ft, 0 ft"          # Door
-click 680 600                           # in the south wall
-click 760 500                           # in the partition
+at -9.03 -9.03                           # in the south wall
+at -3.01 -1.5                           # in the partition
 esc
 tool "Window" "4 ft, 3 ft, 3 ft"        # Window
-click 919 500                           # in the east wall
-click 680 387                           # two in the north wall
-click 860 387
+at 8.95 -1.5                           # in the east wall
+at -9.03 7                           # two in the north wall
+at 4.51 7
 esc
 park
 shot                                    # 05 walls, doors and windows
 tool "Duct" "6 in, 8 ft, Supply Air"    # Duct
-click 630 570
+at -12.79 -6.77
 len 760 572 "8 ft"
 len 737 400 "12 ft"
 esc; esc
 tool "Pipe" "3/4 in, 1 ft, Domestic Cold Water"   # Pipe
-click 780 585
+at -1.5 -7.9
 len 780 400 "14 ft"
 esc; esc
 tool "Fixture" "Lavatory, 2 x 1.5 x 3, 0 ft"      # Fixture
-xdotool mousemove 781 398; drawn_for 2 2
+xdotool mousemove \$(plan_px -1.43 6.17); drawn_for 2 2
 shot                                    # 06 about to stand it on the pipe's end
 xdotool click 1; drawn_for 2 3
 esc
 tool "Equipment" "Air handler, 2 x 2 x 4, 0 ft"   # Equipment
-click 631 571                           # on the duct's start
+at -12.71 -6.85                           # on the duct's start
 esc
 park
 shot                                    # 07 everything drawn
 xdotool key z; drawn_for 3 4
 shot                                    # 08 the last step undone: the equipment is gone
 xdotool key y; drawn_for 3 4                  # and done again
-click 760 450                           # the partition, selected
+at -3.01 2.26                           # the partition, selected
 on "Move"                               # Move what is selected
-click 760 493                           # from its middle
+at -3.01 -0.98                           # from its middle
 len 900 494 "1 ft"                      # a foot east
 park
 shot                                    # 09 the partition a foot east, its door with it
 tool "Wall"                              # Wall again: a stray one, to be removed
-click 1000 700
+at 15.05 -16.55
 len 1100 702 "5 ft"
 esc; esc
-click 1030 700                          # the stray wall, selected
+at 17.3 -16.55                          # the stray wall, selected
 shot                                    # 10 the stray wall selected
 xdotool key Delete; drawn_for 3 4
 park
 shot                                    # 11 removed
-click 860 387                           # the second window in the north wall: on plan, a click on it selects it
+at 4.51 7                           # the second window in the north wall: on plan, a click on it selects it
 shot                                    # 12 the window selected, not its wall
 xdotool key Delete; drawn_for 3 4
 park

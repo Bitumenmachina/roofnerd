@@ -51,6 +51,7 @@ cat > "$T/session.sh" <<SESSION
 #!/bin/bash
 export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
 . "$PWD/demos/window.sh"
+export MODEL_ORIGIN="12 8"                # the middle of the house on plan (the roof's edge is 1 ft out: 24 by 16 ft is 26 by 18)
 # A wheel notch, held as long as a frame; and a drag with a button, in steps a frame
 # can see, held still at its end for \$6 seconds before it is let go (0: let go moving).
 # Lead's ruling, 2026-11-24: the wheel's ease was not finished when the picture was taken (4 s, then 110 dots on a build that settles at
@@ -72,15 +73,19 @@ flick() {
   xdotool mouseup 1; drawn_for 2 6
 }
 open_window "$J"
+# The door (call 250): 5.8 ft east (its middle is 6 ft, offset 6 ft), on the wall's outer face (0.25 ft south of the wall's line), 3.2 ft up; and a place on
+# the south plane of the roof, 14.6 ft east, 4.8 ft north, 12.9 ft up (9 ft + (4.8 + 1 ft) * 8 / 12), both from the view as opened.
+place_xy 5.8 -0.25 3.2; DX=\$PX; DY=\$PY; echo "\$DX \$DY" > "\$T/door-dot"
+place_xy 14.6 4.8 12.9; echo "\$PX \$PY" > "\$T/roof-dot"
 park; shot                              # 01 as opened
 on "Show Roof"; park; shot              # 02 the roof switched off
 on "Show Roof"; park; shot              # 03 and on again
-xdotool mousemove 805 640; drawn_for 2 1.5
+xdotool mousemove \$DX \$DY; drawn_for 2 1.5
 wheel 4 3; park; shot                   # 04 three notches in, at the door
 xdotool mousemove 1400 500; drawn_for 2 1.5
 wheel 5 3; park; shot                   # 05 the wheel over the right panel: the model has not moved
-drag 3 805 640 655 600 2; park; shot    # 06 a turn about the door
-drag 1 805 640 1005 560 3; park; shot   # 07 the ground slid: the door went with the hand
+drag 3 \$DX \$DY 655 600 2; park; shot    # 06 a turn about the door
+drag 1 \$DX \$DY 1005 560 3; park; shot   # 07 the ground slid: the door went with the hand
 xdotool mousemove 1005 560; drawn_for 2 1.5
 double_press; drawn_for 2 6
 park; shot                              # 08 a double-click on the door: flown to it
@@ -95,10 +100,13 @@ for n in 01 02 03 04 05 06 07 08 09; do [ -s "$OUT/$n-model.png" ] || { echo "FA
 
 echo
 echo "== What the pictures show =="
-python3 - "$OUT" <<'PY'
+python3 - "$OUT" "$T" <<'PY'
 import sys
 from PIL import Image
-out = sys.argv[1]
+out, td = sys.argv[1], sys.argv[2]
+DX, DY = map(int, open(f"{td}/door-dot").read().split())     # the door, where the session put the pointer on it (call 250)
+RX, RY = map(int, open(f"{td}/roof-dot").read().split())     # a place on the roof
+DS = f"({DX}, {DY})"
 pic = lambda n: Image.open(f"{out}/{n:02d}-model.png").convert("RGB")
 # Call 184, step 2 (the sun is where it would be at ten in the morning in April, not a fixed lamp
 # at the viewer's left): what the program draws is lit differently, and the colours these tests
@@ -125,7 +133,7 @@ def fail(why):
 
 p = {n: pic(n) for n in range(1, 10)}
 # The roof is there, is switched off, and is back.
-at = (900, 330)
+at = (RX, RY)
 if not roof(p[1].getpixel(at)): fail(f"01: no roof at {at}: {p[1].getpixel(at)}")
 if roof(p[2].getpixel(at)): fail("02: the roof is still drawn after its switch was put off")
 if not roof(p[3].getpixel(at)): fail("03: the roof did not come back")
@@ -135,18 +143,18 @@ print("    the roof: there, switched off, and back")
 # a notch arrives as two lines (PLUMBLINE_TRACE=1 prints what the wheel sent: "wheel:
 # Line 2"), so three notches are six lines: 0.9 to the sixth is 0.531 of the way off,
 # and the door is 1 / 0.531 = 1.88 times as wide. The place under the pointer,
-# (805, 640), is as far along the door as it was.
-r1, r4 = run(p[1], 805, 640), run(p[4], 805, 640)
-if not r1: fail(f"01: the door is not at (805, 640): {p[1].getpixel((805, 640))}")
-if not r4: fail(f"04: after the wheel the door is not under the pointer: {p[4].getpixel((805, 640))}")
+# the door's dot, is as far along the door as it was.
+r1, r4 = run(p[1], DX, DY), run(p[4], DX, DY)
+if not r1: fail(f"01: the door is not at {DS}: {p[1].getpixel((DX, DY))}")
+if not r4: fail(f"04: after the wheel the door is not under the pointer: {p[4].getpixel((DX, DY))}")
 w1, w4 = r1[1] - r1[0] + 1, r4[1] - r4[0] + 1
-along1, along4 = (805 - r1[0]) / w1, (805 - r4[0]) / w4
+along1, along4 = (DX - r1[0]) / w1, (DX - r4[0]) / w4
 print(f"    the wheel at the door: {w1} dots wide, then {w4} ({w4 / w1:.2f} times; 1.88 by hand); the pointer {along1:.2f} of the way along it, then {along4:.2f}")
 if not 1.74 <= w4 / w1 <= 2.02: fail("the door did not grow by what six lines of the wheel give")
 if abs(along4 - along1) > 0.08: fail("the place under the pointer did not stay under it")
 
 # The wheel over a panel moved nothing on the model.
-r5 = run(p[5], 805, 640)
+r5 = run(p[5], DX, DY)
 # (An edge is steadied over several frames and can sit a dot either way.)
 if not r5 or abs(r5[0] - r4[0]) > 2 or abs(r5[1] - r4[1]) > 2: fail(f"05: the model moved when the wheel was over a panel: {r4} then {r5}")
 print(f"    the wheel over the right panel: the door is where it was ({r4} then {r5})")
@@ -154,16 +162,16 @@ print(f"    the wheel over the right panel: the door is where it was ({r4} then 
 # A turn about the door: the door is still under where the pointer went down.
 # A full window height of drag is a full turn: 150 dots to the left of 960 is 56
 # degrees, so the door is seen from well round to the other side and is narrower.
-r6 = run(p[6], 805, 640)
-if not r6: fail(f"06: after the turn the door is not where the turn began: {p[6].getpixel((805, 640))}")
+r6 = run(p[6], DX, DY)
+if not r6: fail(f"06: after the turn the door is not where the turn began: {p[6].getpixel((DX, DY))}")
 w5, w6 = r5[1] - r5[0] + 1, r6[1] - r6[0] + 1
 if abs(w6 - w5) < 0.12 * w5: fail(f"06: the turn turned nothing: the door is {w5} dots wide, then {w6}")
-print(f"    a turn with the right button: the door is still at (805, 640), {w5} dots wide then {w6}")
+print(f"    a turn with the right button: the door is still at {DS}, {w5} dots wide then {w6}")
 
-# The ground slid with the hand: the place grabbed went from (805, 640) to (1005, 560).
+# The ground slid with the hand: the place grabbed went from the door's dot to (1005, 560).
 if not door(p[7].getpixel((1005, 560))): fail(f"07: the door did not go with the hand to (1005, 560): {p[7].getpixel((1005, 560))}")
-if door(p[7].getpixel((805, 640))): fail("07: the door is still where it was")
-print("    a drag with the left button: the door went with the hand, (805, 640) to (1005, 560)")
+if door(p[7].getpixel((DX, DY))): fail("07: the door is still where it was")
+print(f"    a drag with the left button: the door went with the hand, {DS} to (1005, 560)")
 
 # A double-click on it: it is flown to, and is in the middle of the window.
 if not door(p[8].getpixel((800, 480))): fail(f"08: the door is not in the middle of the window after the double-click: {p[8].getpixel((800, 480))}")

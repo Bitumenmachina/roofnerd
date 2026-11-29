@@ -1,0 +1,585 @@
+#!/usr/bin/env bash
+# Quiet, with room (DECISIONS.md calls 239 and 240; VISUAL.md section G; demos/quietw.md, which is this
+# demonstration written first). The window's own account of itself is measured, so that "busy" and "cramped" are figures:
+# what floats over the model and how much of the window it covers, how many things can be pressed, every piece of lettering
+# with its size and colour, each tool's box and word and the gaps between them, the keys, what lies over the selected wall,
+# and whether anything runs past its card or the window, on four screens and at every step of lettering.
+#
+# The program writes that account to the map when PLUMBLINE_MAP is set (crates/app/src/map.rs): `float`, `type`, `tool`,
+# `toolword`, `keyof`, `keylabel` lines beside the ones that were there.
+# A line that part A owes and does not reach fails the script. A line that part B owes is printed with its figure and the
+# words "not yet: part B", never as passed. Lines 8 and 9 are not on the screen: they are the test in crates/app/src/theme.rs.
+#
+# Sessions (each on its own virtual display):
+#   r  2560x1440: the model window is 1600 by 960; the job at rest; then a wall selected and the Wall tool in hand
+#   w  1366x768: the same at work
+#   a  2560x1440: the box house entered Assumed, its east wall selected on the plan (call 248, M1 to M3)
+#   n  2560x1440: a job whose file is not there yet
+#   s  1366x768: at rest, and at each step of lettering
+#   l  2560x1440: 1600 by 960 at each step of lettering (and the estimate window's row of tabs at the largest)
+#   m  1920x1080: at rest and at the largest lettering
+#   x  2560x1440 with the model window drawn out to 2560 wide: at rest and at the largest lettering
+# Run from the repository root:  [PLUMBLINE_BIN=<folder>] [ONLY="r n s l m x"] demos/quietw.sh [pictures]
+set -euo pipefail
+cd "$(dirname "$0")/.."
+for tool in xvfb-run xdotool python3; do
+  command -v "$tool" >/dev/null || { echo "demos/quietw.sh needs $tool, which is not installed"; exit 2; }
+done
+ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
+[ -e "$ICD" ] || { echo "demos/quietw.sh needs a Vulkan driver; none at $ICD (set VK_ICD_FILENAMES)"; exit 2; }
+if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet; fi
+P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"; APP="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline-app"
+OUT="${1:-$PWD/demos/captured/quiet}"; mkdir -p "$OUT"
+ONLY="${ONLY:-r a w n s l m x}"
+if [ -n "${STATE:-}" ]; then T="$STATE"; mkdir -p "$T"; else T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT; fi
+wants() { case " $ONLY " in *" $1 "*) return 0;; *) return 1;; esac; }
+J="$T/house.json"
+[ -s "$J" ] || "$P" sixteen "$J" >/dev/null
+NEW="$T/Elm Court house.json"; rm -f "$NEW"
+# The box house of demos/movew.sh, entered Assumed (call 248, M1 to M3): the east wall is 16 ft long and 9 ft tall; its face is 144.00 SF, its
+# length 16.00 LF, its cost 144 x $3 = $432.00, each Assumed; no overhead is set, so the price has no figure.
+BOX="$T/box.json"
+if [ ! -s "$BOX" ]; then
+  K=(--status Assumed --source "made-up plan")
+  made() { grep -oE '[a-z]+-[0-9]+' <<<"$1" | head -1; }
+  "$P" new "$BOX" "Box house, made up" >/dev/null
+  BS="$(made "$("$P" level "$BOX" ground --elevation "0 ft" --height "9 ft" "${K[@]}")")"
+  BWT="$(made "$("$P" type "$BOX" wall "wall 6 in" --thickness "6 in" "${K[@]}")")"
+  read -r BSOUTH BEAST BNORTH BWEST <<<"$("$P" wall "$BOX" "$BS" "$BWT" --points "0,0 24,0 24,16 0,16" --closed --height "9 ft" "${K[@]}" | grep -oE 'wall-[0-9]+' | tr '\n' ' ')"
+  for w in $BSOUTH $BEAST $BNORTH $BWEST; do
+    "$P" line "$BOX" "$w" "Wall" face_area --cost-type subcontract >/dev/null
+    "$P" set "$BOX" "$w" unit_cost '$3/SF' --line "Wall" "${K[@]}" >/dev/null
+  done
+  "$P" show "$BOX" "$BEAST" > "$T/box-east.txt" 2>&1 || true
+  "$P" vif "$J" | head -3 > "$T/vif-sample.txt" 2>&1 || true
+fi
+
+cat > "$T/kit.sh" <<'KIT'
+geom() {
+  local id; id="$(xdotool search --name "BuildOS: $1" | head -1)"
+  eval "$(xdotool getwindowgeometry --shell "$id")"; echo "$X $Y $WIDTH $HEIGHT"
+}
+# The pointer parked on the model, inside the window at every size (the kit's park is at 1000 800, outside a window 696 high).
+park() { xdotool mousemove 900 330; drawn_for 2 1; }
+settle() { sleep "${1:-8}"; }
+keep_map() { cp "$PLUMBLINE_MAP" "$T/m-$NAME-$1.txt"; geom model > "$T/gm-$NAME-$1.txt"; geom sheet > "$T/gs-$NAME-$1.txt" 2>/dev/null || true; }
+resize_model() { xdotool windowsize "$(xdotool search --name 'BuildOS: model' | head -1)" "$1" "$2"; settle 10; }
+# The lettering a step larger, then the map and a picture of it.
+# It waits until the program says the lettering is the step wanted (a step is a redraw of everything, and slow).
+WANT=0
+bigger() {
+  xdotool windowraise "$(xdotool search --name 'BuildOS: model' | head -1)"; drawn_for 2 1
+  WANT=$((WANT + 1)); on "Larger lettering"
+  local n=0
+  while [ "$n" -lt 60 ] && ! awk -F'\t' -v w="$WANT" '$1=="lettering" && $2==w {f=1} END {exit !f}' "$PLUMBLINE_MAP"; do sleep 3; n=$((n + 1)); done
+  drawn_for 4 6; park; keep_map "$1"; shot
+}
+KIT
+
+session() {   # $1 name, $2 screen WxH; the steps are in $T/steps-$1.sh
+  rm -f "$T/map.txt" "$T/map.txt.said" "$T/missing.txt"
+  cat > "$T/session-$1.sh" <<WRAP
+#!/bin/bash
+export APP="$APP" T="$T" OUT="$OUT/$1" ICD="$ICD" NAME="$1" JOB="$J" NEWJOB="$NEW" BOX="$BOX" P="$P"
+mkdir -p "\$OUT"; rm -f "\$OUT"/*.png
+. "$PWD/demos/window.sh"
+. "$T/kit.sh"
+. "$T/steps-$1.sh"
+touch "$T/end-$1"
+WRAP
+  chmod +x "$T/session-$1.sh"; rm -f "$T/end-$1"
+  timeout 1500 xvfb-run -a -s "-screen 0 ${2}x24" "$T/session-$1.sh" || true
+  if [ -s "$T/missing.txt" ]; then echo "FAIL: session $1 stopped: a control it was to click was not on screen"; cat "$T/missing.txt"; exit 1; fi
+  if grep -q "panicked" "$T/app.log" 2>/dev/null; then echo "FAIL: the program panicked"; grep -A3 panicked "$T/app.log" | head; exit 1; fi
+  [ -e "$T/end-$1" ] || { echo "FAIL: session $1 did not reach its end"; exit 1; }
+  echo "  session $1 done"
+}
+
+cat > "$T/steps-r.sh" <<'STEPS'
+export PLUMBLINE_SETTINGS="$T/settings-r.txt"; rm -f "$PLUMBLINE_SETTINGS"
+open_window "$JOB"
+park; keep_map rest; shot
+# At work: a wall of the house selected (clicked on the face above the house's near corner, which the map gives), then the Wall tool in hand.
+read -r HX HY < <(awk -F'\t' '$1=="house" {printf "%d %d\n", $2, $3; exit}' "$PLUMBLINE_MAP")
+if [ -z "${HX:-}" ]; then echo "no house line in the map: no wall to select" >> "$T/missing.txt"; fi
+xdotool windowraise "$(xdotool search --name 'BuildOS: model' | head -1)"; drawn_for 2 1
+for off in "130 -90" "-130 -90" "60 -60" "-60 -60" "200 -120"; do
+  set -- $off
+  click $((HX + $1)) $((HY + $2)); park
+  awk -F'\t' '$1=="selected" {f=1} END {exit !f}' "$PLUMBLINE_MAP" && break
+done
+keep_map picked; shot
+on "Wall"; park; keep_map work; shot
+close_window
+STEPS
+cat > "$T/steps-w.sh" <<'STEPS'
+export PLUMBLINE_SETTINGS="$T/settings-w.txt"; rm -f "$PLUMBLINE_SETTINGS"
+open_window "$JOB"
+park; keep_map rest; shot
+# At work: a wall of the house selected (clicked on the face above the house's near corner, which the map gives), then the Wall tool in hand.
+read -r HX HY < <(awk -F'\t' '$1=="house" {printf "%d %d\n", $2, $3; exit}' "$PLUMBLINE_MAP")
+if [ -z "${HX:-}" ]; then echo "no house line in the map: no wall to select" >> "$T/missing.txt"; fi
+xdotool windowraise "$(xdotool search --name 'BuildOS: model' | head -1)"; drawn_for 2 1
+for off in "130 -90" "-130 -90" "60 -60" "-60 -60" "200 -120"; do
+  set -- $off
+  click $((HX + $1)) $((HY + $2)); park
+  awk -F'\t' '$1=="selected" {f=1} END {exit !f}' "$PLUMBLINE_MAP" && break
+done
+keep_map picked; shot
+on "Wall"; park; keep_map work; shot
+close_window
+STEPS
+cat > "$T/steps-a.sh" <<'STEPS'
+export PLUMBLINE_SETTINGS="$T/settings-a.txt"; rm -f "$PLUMBLINE_SETTINGS"
+open_window "$BOX"
+xdotool key t; drawn_for 3 6
+park
+at 24 8                                 # the east wall, selected
+park; keep_map work; shot
+close_window
+STEPS
+cat > "$T/steps-n.sh" <<'STEPS'
+export PLUMBLINE_SETTINGS="$T/settings-n.txt"; rm -f "$PLUMBLINE_SETTINGS"
+open_window "$NEWJOB"
+park; keep_map rest; shot
+close_window
+STEPS
+cat > "$T/steps-s.sh" <<'STEPS'
+export PLUMBLINE_SETTINGS="$T/settings-s.txt"; rm -f "$PLUMBLINE_SETTINGS"
+open_window "$JOB"
+park; keep_map rest; shot
+bigger l1; bigger l2; bigger l3
+close_window
+STEPS
+cat > "$T/steps-l.sh" <<'STEPS'
+export PLUMBLINE_SETTINGS="$T/settings-l.txt"; rm -f "$PLUMBLINE_SETTINGS"
+open_window "$JOB"
+park; keep_map rest; shot
+bigger l1; bigger l2; bigger l3
+close_window
+STEPS
+cat > "$T/steps-m.sh" <<'STEPS'
+export PLUMBLINE_SETTINGS="$T/settings-m.txt"; rm -f "$PLUMBLINE_SETTINGS"
+open_window "$JOB"
+park; keep_map rest; shot
+bigger l1; bigger l2; bigger l3
+close_window
+STEPS
+cat > "$T/steps-x.sh" <<'STEPS'
+export PLUMBLINE_SETTINGS="$T/settings-x.txt"; rm -f "$PLUMBLINE_SETTINGS"
+open_window "$JOB"
+resize_model 2560 1380
+park; keep_map rest; shot
+bigger l1; bigger l2; bigger l3
+close_window
+STEPS
+
+wants r && session r 2560x1440
+wants a && session a 2560x1440
+wants n && session n 2560x1440
+wants w && session w 1366x768
+wants s && session s 1366x768
+wants l && session l 2560x1440
+wants m && session m 1920x1080
+wants x && session x 2560x1440
+
+cat > "$T/measure.py" <<'PY'
+import glob, os, re, sys
+
+T = sys.argv[1]
+OUT = sys.argv[2] if len(sys.argv) > 2 else None
+EASTTXT = sys.argv[3] if len(sys.argv) > 3 else None
+VIFTXT = sys.argv[4] if len(sys.argv) > 4 else None
+FAILED = []
+OWED = {1: "A", 3: "A", 4: "A", 5: "A", 6: "A", 7: "A", 11: "A", 12: "A", 13: "A", 14: "A", 15: "A", 2: "B", 10: "B", 16: "B"}
+RED = {"A82B20"}
+
+def load(path):
+    m = {"win": None, "floats": [], "types": [], "ctl": {}, "size": {}, "tools": {}, "toolwords": [], "keyof": [], "keylabels": [], "selected": None, "marks": [], "messages": [], "tabs": None, "lettering": None, "sheetwin": None}
+    for line in open(path):
+        f = line.rstrip("\n").split("\t")
+        k = f[0]
+        try:
+            if k == "window" and f[1] == "model": m["win"] = tuple(float(v) for v in f[2:6])
+            elif k == "window" and f[1] == "sheet": m["sheetwin"] = tuple(float(v) for v in f[2:6])
+            elif k == "float": m["floats"].append(tuple(float(v) for v in f[2:6]))
+            elif k == "type": m["types"].append((float(f[2]), f[3], float(f[4]), float(f[5]), float(f[6]), float(f[7]), f[8]))
+            elif k == "model": m["ctl"][f[1]] = (float(f[2]), float(f[3]))
+            elif k == "size" and f[1] == "model": m["size"][f[2]] = (float(f[3]), float(f[4]))
+            elif k == "tool": m["tools"][f[1]] = f[2]
+            elif k == "toolword": m["toolwords"].append((f[1], float(f[2]), float(f[3]), float(f[4]), float(f[5])))
+            elif k == "keyof": m["keyof"].append((f[1], f[2]))
+            elif k == "keylabel": m["keylabels"].append((f[1], float(f[2]), float(f[3])))
+            elif k == "selected": m["selected"] = (f[1],) + tuple(float(v) for v in f[2:6])
+            elif k == "mark": m["marks"].append((f[2],) + tuple(float(v) for v in f[3:7]))
+            elif k == "message": m["messages"].append(tuple(float(v) for v in f[2:6]))
+            elif k == "tabs": m["tabs"] = (int(f[1]), int(f[2]))
+            elif k == "lettering": m["lettering"] = (f[1], float(f[2]))
+        except (ValueError, IndexError):
+            pass
+    return m
+
+def rel(m, b):
+    wx, wy = m["win"][0], m["win"][1]
+    return (b[0] - wx, b[1] - wy, b[2], b[3])
+
+def union_area(boxes, W, H):
+    boxes = [(max(0, x), max(0, y), min(W, x + w), min(H, y + h)) for x, y, w, h in boxes]
+    boxes = [b for b in boxes if b[2] > b[0] and b[3] > b[1]]
+    xs = sorted({b[0] for b in boxes} | {b[2] for b in boxes})
+    total = 0.0
+    for a, b in zip(xs, xs[1:]):
+        iv = sorted((y0, y1) for x0, y0, x1, y1 in boxes if x0 <= a and x1 >= b)
+        cover, end = 0.0, -1e9
+        for y0, y1 in iv:
+            y0 = max(y0, end)
+            if y1 > y0: cover += y1 - y0; end = y1
+        total += cover * (b - a)
+    return total
+
+def controls(m):
+    """Every pressable control as a box (left, top, w, h), in window dots. Cards and the panel switches' boxes included."""
+    out = []
+    wx, wy = m["win"][0], m["win"][1]
+    for name, (cx, cy) in m["ctl"].items():
+        w, h = m["size"].get(name, (0, 0))
+        out.append((name, cx - wx - w / 2, cy - wy - h / 2, w, h))
+    return out
+
+def inside(b, f, slack=1.5, vertical=True):
+    ok = b[0] >= f[0] - slack and b[0] + b[2] <= f[0] + f[2] + slack
+    if vertical: ok = ok and b[1] >= f[1] - slack and b[1] + b[3] <= f[1] + f[3] + slack
+    return ok
+
+def report(n, what, figure, passed, note=""):
+    owed = OWED.get(n)
+    if owed == "B":
+        state = "not yet: part B"
+    elif passed:
+        state = "PASS"
+    else:
+        state = "FAIL"; FAILED.append(n)
+    print(f"  G{n:<2} {state:<16} {what}: {figure}{(' ' + note) if note else ''}")
+
+def view(name):
+    p = os.path.join(T, name)
+    return load(p) if os.path.exists(p) else None
+
+def at_rest(label, m):
+    W, H = m["win"][2], m["win"][3]
+    s = m["lettering"][1] if m["lettering"] else 1.0
+    floats = [rel(m, f) for f in m["floats"]]
+    print(f"{label}: window {W:.0f} by {H:.0f}, lettering x{s:.2f}")
+    # G1
+    covered = union_area(floats, W, H)
+    free = 100.0 * (1 - covered / (W * H))
+    need = 74.0
+    if int(W) != 1600: print(f"  G1  (at {W:.0f} wide part A owes no figure; part B owes 85 %): {free:.1f} % free"); need = 0.0
+    else: report(1, "the window not covered by what floats", f"{free:.1f} % free ({len(floats)} floating boxes)", free >= need, f"(part A: at least {need:.0f} %; part B: 90 % at 1600 by 960, 85 % at 1366 by 768)")
+    # G2
+    pressable = [c for c in controls(m) if not c[0].endswith(" card")]
+    ntools = len(m["tools"])
+    report(2, "things that can be pressed in view", f"{len(pressable)} ({ntools} of them tools)", len(pressable) <= 24, "(at most 24; 16 on a new job)")
+    # G3 and G4
+    tools_words = {w[0] for w in m["toolwords"]}
+    sizes = sorted({t[0] for t in m["types"]})
+    key_text = {k[0] for k in m["keylabels"]}
+    smallest = min((t[0] for t in m["types"]), default=0)
+    only = []
+    small_only = []
+    for name, x, y, w, h in pressable:
+        wx0, wy0 = m["win"][0], m["win"][1]
+        inner = [(t[0], t[6]) for t in m["types"] if x <= t[2] - wx0 + t[4] / 2 <= x + w and y <= t[3] - wy0 + t[5] / 2 <= y + h]
+        if len(inner) == 1:
+            only.append((inner[0][0], name, name.split(" #")[0] in m["tools"]))
+            if inner[0][0] < (12 if name.split(" #")[0] in m["tools"] else 13): small_only.append(f"{name} {inner[0][0]:g}")
+    min_only = min((o[0] for o in only if not o[2]), default=0)
+    min_tool = min((o[0] for o in only if o[2]), default=0)
+    ok3 = smallest >= 11 and min_only >= 13 and (min_tool >= 12 or not any(o[2] for o in only))
+    report(3, "smallest lettering in view; smallest control's only word; a tool's", f"{smallest:g}; {min_only:g}; {min_tool:g}" + (" [" + "; ".join(small_only[:6]) + "]" if small_only else ""), ok3, "(at least 11; 13; 12)")
+    plain = sorted({t[0] for t in m["types"] if t[6] not in tools_words and t[0] <= 30})
+    allowed = {11.0, 13.0, 15.0, 20.0}
+    odd = [x for x in plain if x not in allowed]
+    report(4, "different sizes of lettering in view (not a tool's word)", f"{len(plain)}: {', '.join(f'{x:g}' for x in plain)}", len(plain) <= 4 and not odd, "(at most 4, of 11 13 15 20; a tool's word 12)")
+    # G5 to G7 (the tools)
+    boxes = {}
+    for word, wx0, wy0, ww, wh in m["toolwords"]:
+        best = None
+        for name, x, y, w, h in controls(m):
+            if name.split(" #")[0] != word or not w: continue
+            d = abs(x + w / 2 - (wx0 - m["win"][0] + ww / 2)) + abs(y + h / 2 - (wy0 - m["win"][1] + wh / 2))
+            if best is None or d < best[0]: best = (d, name, x, y, w, h)
+        if best and best[0] < 60: boxes[word] = (best[2], best[3], best[4], best[5], ww)
+    small = [(n, round(b[2]), round(b[3])) for n, b in boxes.items() if b[2] < 56 or b[3] < 52]
+    tight = [(n, round(b[4]), round(b[2])) for n, b in boxes.items() if b[4] + 12 > b[2]]
+    mn_w = min((b[2] for b in boxes.values()), default=0); mn_h = min((b[3] for b in boxes.values()), default=0)
+    report(5, "smallest tool box; words wider than box less 12", f"{mn_w:.0f} by {mn_h:.0f}; {len(tight)} too wide" + (f" ({', '.join(f'{n} {w}>{b - 12}' for n, w, b in tight[:4])})" if tight else ""), not small and not tight and len(boxes) >= 5, f"({len(boxes)} tools found; at least 56 by 52, word inside by 6 each side)")
+    rows = {}
+    for n, b in boxes.items(): rows.setdefault(round(b[1] / 8), []).append((b[0], b[0] + b[2], n))
+    within, between = [], []
+    for row in rows.values():
+        row.sort()
+        for a, b in zip(row, row[1:]):
+            gap = b[0] - a[1]
+            (within if m["tools"].get(a[2]) == m["tools"].get(b[2]) else between).append(gap)
+    wmin = min(within) if within else 0; bmin = min(between) if between else 99
+    report(6, "gap between tools in a group; between groups", f"{wmin:.0f}; {bmin:.0f}", wmin >= 6 - 0.6 and bmin >= 16 - 0.6, "(at least 6; 16)")
+    groups = sorted({g for g in m["tools"].values()})
+    report(7, "groups of tools", f"{len(groups)} ({', '.join(groups)})", len(groups) <= 3, "(at most 3)")
+    # G10
+    tall = max((f[3] for f in floats), default=0)
+    report(10, "tallest floating thing", f"{tall:.0f}", tall <= 64, "(at most 64)")
+    # G13
+    report(13, "key labels drawn at rest", f"{len(m['keylabels'])} (and {len(m['keyof'])} keys held on controls for the map)", len(m["keylabels"]) == 0, "(0)")
+    # G15
+    cut = []
+    for name, x, y, w, h in controls(m):
+        if name.endswith(" card"): continue
+        if x < -1.5 or y < -1.5 or x + w > W + 1.5 or y + h > H + 1.5: cut.append(name + " (window)")
+        else:
+            home = [f for f in floats if f[0] - 1 <= x + w / 2 <= f[0] + f[2] + 1 and f[1] - 1 <= y + h / 2 <= f[1] + f[3] + 1]
+            if home:
+                f = min(home, key=lambda f: f[2] * f[3])
+                if not inside((x, y, w, h), f, 1.5, f[3] <= 140): cut.append(f"{name} [{x:.0f},{y:.0f},{w:.0f}x{h:.0f} in {f[0]:.0f},{f[1]:.0f},{f[2]:.0f}x{f[3]:.0f}]")
+    for t in m["types"]:
+        x, y, w, h = t[2] - m["win"][0], t[3] - m["win"][1], t[4], t[5]
+        # the text's own box: the map gives its top left
+        if x < -1.5 or x + w > W + 1.5 or y + h > H + 1.5: cut.append("'" + t[6][:24] + "' (window)"); continue
+        home = [f for f in floats if f[0] <= x + w / 2 <= f[0] + f[2] and f[1] <= y + h / 2 <= f[1] + f[3]]
+        if home:
+            f = min(home, key=lambda f: f[2] * f[3])
+            if not inside((x, y, w, h), f, 1.5, f[3] <= 140): cut.append("'" + t[6][:24] + "'")
+    report(15, "controls or figures running past their card or the window", f"{len(cut)}" + (": " + "; ".join(cut[:8]) if cut else ""), not cut, "(0)")
+    # G11 the price
+    price = None
+    for t in sorted(m["types"], key=lambda t: t[3]):
+        if re.fullmatch(r"\$[\d,]+(\.\d\d)?", t[6]) and t[3] - m["win"][1] < 80: price = t[6]; break
+    if price:
+        n = sum(1 for t in m["types"] if price in t[6])
+        report(11, f"places the price {price} is written", f"{n}", n == 1, "(1)")
+    else:
+        report(11, "places the price is written", "no price figure found at the top", False)
+    # G12 red words
+    worst, where = 0, ""
+    for f in floats:
+        words = sum(len(t[6].split()) for t in m["types"] if t[1] in RED and f[0] <= t[2] - m["win"][0] + t[4] / 2 <= f[0] + f[2] and f[1] <= t[3] - m["win"][1] + t[5] / 2 <= f[1] + f[3])
+        if words > worst: worst, where = words, f"at {f[0]:.0f},{f[1]:.0f} {f[2]:.0f}x{f[3]:.0f}"
+    report(12, "most red words in one panel or card", f"{worst} {where}", worst <= 2, "(at most 2)")
+    return m
+
+def work(m):
+    W, H = m["win"][2], m["win"][3]
+    floats = [rel(m, f) for f in m["floats"]]
+    covered = union_area(floats, W, H)
+    print(f"at work: window {W:.0f} by {H:.0f}")
+    print(f"  G1  not yet: part B  at work, the window not covered by what floats: {100.0 * (1 - covered / (W * H)):.1f} % free (part B: at least 75 %)")
+    sel = m["selected"]
+    if not sel:
+        report(14, "area of any floating thing over the selected wall's box", "nothing is selected (the script could not select a wall)", False); return
+    cx, cy, w, h = sel[1] - m["win"][0], sel[2] - m["win"][1], sel[3], sel[4]
+    box = (cx - w / 2, cy - h / 2, w, h)
+    over = 0.0; which = ""
+    for f in floats:
+        ix = min(box[0] + box[2], f[0] + f[2]) - max(box[0], f[0]); iy = min(box[1] + box[3], f[1] + f[3]) - max(box[1], f[1])
+        if ix > 0 and iy > 0 and ix * iy > over: over = ix * iy; which = f"{f[2]:.0f}x{f[3]:.0f} at {f[0]:.0f},{f[1]:.0f}"
+    report(14, "area of any floating thing over the selected wall's box", f"{over:.0f} px2 ({which or 'none'}; the wall's box {box[2]:.0f}x{box[3]:.0f} at {box[0]:.0f},{box[1]:.0f})", over == 0, "(0)")
+
+def steps(prefix, label):
+    for tag in ("l1", "l2", "l3"):
+        m = view(f"m-{prefix}-{tag}.txt")
+        if not m: continue
+        W, H = m["win"][2], m["win"][3]
+        s = m["lettering"][1] if m["lettering"] else 1.0
+        floats = [rel(m, f) for f in m["floats"]]
+        cut = []
+        for name, x, y, w, h in controls(m):
+            if name.endswith(" card"): continue
+            if x < -1.5 or y < -1.5 or x + w > W + 1.5 or y + h > H + 1.5: cut.append(name + " (window)")
+            else:
+                home = [f for f in floats if f[0] - 1 <= x + w / 2 <= f[0] + f[2] + 1 and f[1] - 1 <= y + h / 2 <= f[1] + f[3] + 1]
+                if home:
+                    f = min(home, key=lambda f: f[2] * f[3])
+                    if not inside((x, y, w, h), f, 1.5, f[3] <= 140): cut.append(name)
+        for t in m["types"]:
+            x, y, w, h = t[2] - m["win"][0], t[3] - m["win"][1], t[4], t[5]
+            if x < -1.5 or x + w > W + 1.5 or y + h > H + 1.5: cut.append("'" + t[6][:24] + "' (window)"); continue
+            home = [f for f in floats if f[0] <= x + w / 2 <= f[0] + f[2] and f[1] <= y + h / 2 <= f[1] + f[3]]
+            if home:
+                f = min(home, key=lambda f: f[2] * f[3])
+                if not inside((x, y, w, h), f, 1.5, f[3] <= 140): cut.append("'" + t[6][:24] + "'")
+        report(15, f"{label}, lettering x{s:.2f}: controls or figures cut", f"{len(cut)}" + (": " + "; ".join(cut[:6]) if cut else ""), not cut, "(0)")
+        if m["tabs"]:
+            tabs, lines = m["tabs"]
+            report(16, f"{label}, lettering x{s:.2f}: the estimate window's tabs and the lines they take", f"{tabs} tabs on {lines} lines (sheet {m['sheetwin'][2]:.0f} wide)" if m["sheetwin"] else f"{tabs} tabs on {lines} lines", tabs <= 5 and lines == 1, "(at most 5, on 1 line)")
+
+print("== Quiet, with room: the window measured ==")
+for name, label in (("r", "1600x960"), ("s", "1366x768"), ("m", "1920x1080"), ("x", "2560-wide")):
+    m = view(f"m-{name}-rest.txt")
+    if m:
+        print()
+        at_rest(f"At rest, {label} (session {name})", m)
+for tag in ("r", "w"):
+    m = view(f"m-{tag}-work.txt")
+    if m:
+        print(); print("(session " + tag + ")"); work(m)
+m = view("m-n-rest.txt")
+if m:
+    print()
+    print("A new job:")
+    pressable = [c for c in controls(m) if not c[0].endswith(" card")]
+    report(2, "things that can be pressed in view on the new job", f"{len(pressable)}", len(pressable) <= 16, "(at most 16)")
+    W, H = m["win"][2], m["win"][3]
+    floats = [rel(m, f) for f in m["floats"]]
+    worst, where = 0, ""
+    for f in floats:
+        words = sum(len(t[6].split()) for t in m["types"] if t[1] in RED and f[0] <= t[2] - m["win"][0] + t[4] / 2 <= f[0] + f[2] and f[1] <= t[3] - m["win"][1] + t[5] / 2 <= f[1] + f[3])
+        if words > worst: worst, where = words, f"at {f[0]:.0f},{f[1]:.0f} {f[2]:.0f}x{f[3]:.0f}"
+    report(12, "most red words in one panel or card, on the new job", f"{worst} {where}", worst <= 2, "(at most 2)")
+    sizes = sorted({t[0] for t in m["types"] if t[0] <= 30})
+    report(4, "sizes of lettering on the new job", ", ".join(f"{x:g}" for x in sizes), True)
+for prefix, label in (("s", "1366x768"), ("l", "1600x960"), ("m", "1920x1080"), ("x", "2560 wide")):
+    steps(prefix, label)
+
+# ---------------------------------------------------------------- call 248: M1 to M8 (part A owes every one)
+def reportM(n, what, figure, passed, note=""):
+    state = "PASS" if passed else "FAIL"
+    if not passed: FAILED.append(n)
+    print(f"  {n:<3} {state:<5} {what}: {figure}{(' ' + note) if note else ''}")
+
+def pic(session, number):
+    try:
+        from PIL import Image
+        return Image.open(os.path.join(OUT, session, f"{number:02d}-model.png")).convert("RGB")
+    except Exception as e:
+        return None
+
+def rel_type(m, t):
+    return (t[2] - m["win"][0], t[3] - m["win"][1], t[4], t[5])
+
+def near(c, d, tol=60):
+    return abs(c[0] - d[0]) + abs(c[1] - d[1]) + abs(c[2] - d[2]) <= tol
+
+def lum(c):
+    f = lambda v: (v / 12.92) if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+    r, g, b = [f(v / 255.0) for v in c[:3]]
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+def ratio(a, b):
+    x, y = lum(a), lum(b)
+    return (max(x, y) + 0.05) / (min(x, y) + 0.05)
+
+print()
+print("== Call 248: marks, the price, one message, the name, the contrast (M1 to M8) ==")
+m = view("m-a-work.txt")
+if m:
+    img = pic("a", 1)
+    wx, wy = m["win"][0], m["win"][1]
+    marks = [(st, x - wx, y - wy, w, h) for st, x, y, w, h in m["marks"]]
+    figures = [t for t in m["types"] if re.search(r"\d", t[6]) and re.search(r"(SF|LF|EA|\$|ft|in\b)", t[6])]
+    rows = []
+    for t in figures:
+        x, y, w, h = rel_type(m, t)
+        for st, mx, my, mw, mh in marks:
+            gap = x - (mx + mw)
+            if 0 <= gap <= 16 and abs((y + h / 2) - (my + mh / 2)) <= 10:
+                rows.append((t[6], st, gap, (mx, my, mw, mh), (x, y, w, h)))
+    shown = "; ".join(f"{w} <- {st} ({g:.0f} px)" for w, st, g, *_ in rows[:8])
+    print("  the model's own statuses for the east wall (plumbline show):")
+    try:
+        for line in open(EASTTXT):
+            if re.match(r"\s+[=~?]", line) or re.match(r"\s+(=\s+)?[~?]", line): print("    " + line.rstrip())
+    except Exception: pass
+    print("  every figure in the picture's panels with a mark before it: " + (shown or "none"))
+    n_assumed = sum(1 for r in rows if r[1] == "Assumed")
+    reportM("M1", "marks before figures in the wall's panel (Assumed, within 16 px left of the figure)", f"{n_assumed} ({len(marks)} marks in view)", n_assumed >= 3, "(at least 3)")
+    # M2: the picture's own dots
+    if img:
+        dots_in = []; dots_out = []
+        for w, st, g, (mx, my, mw, mh), (fx, fy, fw, fh) in rows:
+            colour = (217, 160, 43) if st == "Assumed" else (214, 88, 76)
+            c = sum(1 for yy in range(int(my), int(my + mh)) for xx in range(int(mx), int(mx + mw)) if 0 <= xx < img.width and 0 <= yy < img.height and near(img.getpixel((xx, yy)), colour, 90))
+            dots_in.append(c)
+            bad = sum(1 for yy in range(int(fy), int(fy + fh)) for xx in range(int(fx), int(fx + fw)) if 0 <= xx < img.width and 0 <= yy < img.height and (near(img.getpixel((xx, yy)), (217, 160, 43), 50) or near(img.getpixel((xx, yy)), (214, 88, 76), 50) or near(img.getpixel((xx, yy)), (138, 85, 8), 40) or near(img.getpixel((xx, yy)), (185, 50, 39), 40)))
+            dots_out.append(bad)
+        reportM("M2", "dots of the mark's colour in each mark; amber or red dots in each figure's lettering", f"{dots_in}; {dots_out}", bool(dots_in) and all(c > 0 for c in dots_in) and all(c == 0 for c in dots_out), "(more than 0 in every mark; 0 in every figure)")
+    else:
+        reportM("M2", "the picture", "not found", False)
+    # M3: what stands before "no figure" in the top bar
+    nof = [t for t in m["types"] if t[6].strip() == "no figure" and t[3] - wy < 60]
+    ok3 = False; said3 = "no 'no figure' in the top bar"
+    if nof:
+        x, y, w, h = rel_type(m, nof[0])
+        before = [st for st, mx, my, mw, mh in marks if 0 <= x - (mx + mw) <= 16 and abs((y + h / 2) - (my + mh / 2)) <= 10]
+        ok3 = before == ["Unknown"]; said3 = f"before 'no figure': {before or 'nothing'}"
+    reportM("M3", "the top bar's 'no figure' on the job entered Assumed", said3, ok3, "(the open red circle: Unknown)")
+else:
+    reportM("M1", "the box house entered Assumed", "session a did not run", False)
+
+m = view("m-r-rest.txt")
+if m:
+    top = sorted([t for t in m["types"] if t[3] - m["win"][1] < 60 and t[2] - m["win"][0] > m["win"][2] / 2], key=lambda t: t[2])
+    said = " | ".join(t[6] for t in top)
+    want = "85 to verify, $17,060.62 riding"
+    reportM("M4", "the top bar beside the price on the sample house", said, any(t[6] == want for t in top) and any(t[6].strip().lower() == "price" for t in top), f"(the word Price, then the price, then \"{want}\")")
+    nm = [t for t in m["types"] if t[3] - m["win"][1] < 60 and t[2] - m["win"][0] < 400 and t[0] == 15.0]
+    name = nm[0][6] if nm else ""
+    wide = nm[0][4] if nm else 0
+    reportM("M7", "the job's name in the top bar", f"'{name}' ({wide:.0f} px of {m['win'][2] * 0.4:.0f})", bool(nm) and (("\u2026" not in name) == (wide <= m["win"][2] * 0.4)) , "(whole where narrower than two fifths of the window; an ellipsis past that)")
+
+def places(m):
+    cards = len(m["messages"])
+    last = sum(1 for t in m["types"] if t[3] - m["win"][1] > m["win"][3] - 40 and t[2] - m["win"][0] < m["win"][2] / 2 and len(t[6].split()) >= 2)
+    return cards, last
+
+def twice(m):
+    seen = {}
+    for t in m["types"]:
+        words = t[6].split()
+        if len(words) >= 4: seen.setdefault(" ".join(words), []).append(t)
+    # a run of four words or more written in two places (a sentence written wholly in two texts, or one inside another)
+    out = []
+    keys = list(seen)
+    for i, a in enumerate(keys):
+        if len(seen[a]) > 1: out.append(a)
+        for b in keys[i + 1:]:
+            if a in b or b in a: out.append(min(a, b, key=len))
+    return out
+
+for tag, label in (("r-rest", "at rest, 1600"), ("r-work", "at work, 1600"), ("n-rest", "on the new job")):
+    m = view(f"m-{tag}.txt")
+    if not m: continue
+    cards, last = places(m)
+    dup = twice(m)
+    reportM("M5", f"places a message stands, {label}: card, status line; runs of four words written twice", f"{cards} + {last} = {cards + last}; {len(dup)}" + (": " + "; ".join(d[:50] for d in dup[:3]) if dup else ""), cards + last <= 1 and not dup, "(1 at most; 0)")
+
+m = view("m-w-work.txt")
+if m and m["selected"]:
+    reportM("M6", "at work at 1366 by 768: see G14 above", "as G14", "G14" not in FAILED)
+
+for tag, label, session in (("r-rest", "at rest", "r"), ("n-rest", "on the new job", "n")):
+    m = view(f"m-{tag}.txt"); img = pic(session, 1)
+    if not (m and img): continue
+    worst = (99, ""); green = 0
+    floats = [rel(m, f) for f in m["floats"]]
+    for t in m["types"]:
+        x, y, w, h = rel_type(m, t)
+        if t[0] > 30 or not any(f[0] <= x + w / 2 <= f[0] + f[2] and f[1] <= y + h / 2 <= f[1] + f[3] for f in floats): continue
+        box = [img.getpixel((xx, yy)) for yy in range(max(0, int(y)), min(img.height, int(y + h))) for xx in range(max(0, int(x)), min(img.width, int(x + w)))]
+        if not box: continue
+        bg = tuple(sorted(c[i] for c in box)[len(box) // 2] for i in range(3))
+        fg = tuple(int(t[1][i:i + 2], 16) for i in (0, 2, 4))
+        c = ratio(fg, bg)
+        if c < worst[0]: worst = (c, f"'{t[6][:24]}' {t[1]}")
+        green += sum(1 for p in box if p[1] > p[0] + 25 and p[1] > p[2] + 10 and p[0] < 110)
+    reportM("M8", f"contrast of each piece of lettering against the glass beside it ({label}): the least; dots of green", f"{worst[0]:.2f} to 1 at {worst[1]}; {green}", worst[0] >= 4.5 and green == 0, "(4.5 to 1 at the least; 0)")
+print()
+print("Lines 8 and 9 (colour) are the test in crates/app/src/theme.rs; run `cargo test -p plumbline-app contrast`.")
+if FAILED:
+    print("FAILED lines part A owes:", ", ".join((f"G{n}" if isinstance(n, int) else n) for n in sorted(set(FAILED), key=str)))
+    sys.exit(1)
+print("every line part A owes reached its figure")
+PY
+echo
+# The pictures a second pass would wipe: kept where KEEP says, when it is set.
+if [ -n "${KEEP:-}" ]; then mkdir -p "$KEEP"; cp -r "$OUT"/. "$KEEP"/; fi
+python3 -I "$T/measure.py" "$T" "$OUT" "$T/box-east.txt" "$T/vif-sample.txt"

@@ -76,14 +76,15 @@ if wants a; then
 echo
 echo "== Session a: the vanity twice and the heater twice; the sheet's Building list and Estimate; the heater priced as Bought and set =="
 cat > "$T/steps-a.sh" <<'STEPS'
+export MODEL_ORIGIN="0 0"                 # a job with a level and nothing drawn: the view's origin is the job's zero (call 250: the places below are on the ground, in feet east and north of it)
 open_window "$JOB"
 sleep 8; park
 on "Starter assemblies"; sleep 5
 on "Starter tool chest"; sleep 5
 on_at "Item Vanity, 36 in"; sleep 4
-click 560 760; sleep 5
+at_model -38 -26.7 0; sleep 5
 on "Item Vanity, 36 in"; sleep 4
-click 900 760; sleep 5
+at_model -22.7 -38.5 0; sleep 5
 esc; park
 xdotool key F2; drawn_for 3 3
 shot; keep_map 01                           # 01 two vanities set down: the top bar says 2 not priced
@@ -93,9 +94,9 @@ shot; keep_map 02                           # 02 the sheet's Building list: 2 fu
 sheet "Estimate"; sleep 4; park
 shot; keep_map 03                           # 03 the sheet's Estimate: 2 furnishings are set down and not priced
 on_at "Item Water heater, 50 gal"; sleep 4
-click 560 640; sleep 5
+at_model -29.5 -10.8 0; sleep 5
 on "Item Water heater, 50 gal"; sleep 4
-click 900 640; sleep 5
+at_model -10.8 -25.3 0; sleep 5
 esc; park
 xdotool key F2; drawn_for 3 3
 cp "$JOB" "$T/a-heaters.json"

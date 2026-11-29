@@ -36,12 +36,13 @@ cat > "$T/session.sh" <<SESSION
 #!/bin/bash
 export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
 . "$PWD/demos/window.sh"
+export MODEL_ORIGIN="0 0"                 # a job with a level and nothing drawn: the view's origin is the job's zero
 open_window "$J"
 sleep 8; park
 on "Starter tool chest"; sleep 5
 shot                                     # 01 the items, trade by trade, each with Change
 on "Item Vanity, 36 in"; sleep 4         # in hand
-click 700 500; sleep 5                   # set down on the floor
+at_model -2.6 12.2 0; sleep 5          # set down on the floor (call 250: on the ground 2.6 ft west and 12.2 ft north of the job's zero)
 esc; park
 shot                                     # 02 a vanity on the floor: a cabinet under a worktop
 on "Change item Vanity, 36 in"; sleep 5  # the item itself, opened on the right

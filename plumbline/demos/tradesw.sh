@@ -63,16 +63,31 @@ cat > "$T/session.sh" <<SESSION
 #!/bin/bash
 export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
 . "$PWD/demos/window.sh"
+export MODEL_ORIGIN="20 14"               # the middle of the house on plan: 40 by 28 ft
 open_window "$J"
 park
+# Call 250: the patches the pictures are read at, each from places of the model, from the view as it stands at the picture (the view moves when the ground is
+# taken away and when one level is looked into). On the south wall's outer face (0.25 ft south of the wall's line): WALL (the second storey, 13.5 to 16.6 ft
+# east), FRAME (2.1 to 35.1 ft east), FOUND as the stone above the ground (3.2 to 8.9 ft east, 2.5 to 4.6 ft up); ROOF on the south plane of the roof
+# (19 ft at the eave, 6 in 12, from the line 1 ft south of the wall); SHADOW on the ground; ROOFBOX and FLOORBOX the two broad patches (roof, and the wall) of the frame.
+place_box wall 13.47 -0.25 9.17 16.62 -0.25 11.04
+place_box roof 22.11 8.18 23.59 27.06 9.71 24.35
+place_box shadow -8.71 18.87 0 -6.05 20.58 0
+place_box frame 2.07 -0.25 10.53 35.07 -0.25 11.69
+place_box found1 3.23 -0.25 2.46 8.94 -0.25 4.58
+place_box roofbox -2.64 5.64 22.32 42.17 6.52 22.76
+place_box floorbox -1.47 -0.25 16.82 25.05 -0.25 15.04
 shot                                    # 01 as it opens: dressed in what is priced
 on "Show Finishes"; sleep 6; park
 shot                                    # 02 the finish off: the weather barrier, and flashing at the openings
 on "Show Finishes"; on "Show Framing"; sleep 6; park
 shot                                    # 03 the walls as their frames
 on "Show Framing"; on "Show Ground"; sleep 6; park
+place_box shadow4 -13.08 6.24 0 -10.87 7.66 0     # the view is 6 ft lower with the ground away: the same dots are other places
+place_box found4 3.23 -0.25 -3.54 8.94 -0.25 -1.42    # the foundation wall under the ground
 shot                                    # 04 the ground away: the foundation under the house
 on "Show Ground"; on "Level first floor"; sleep 10; park
+place_box roof5 24.93 12.14 25.57 28.22 12.07 25.54   # the view looks down at 49 degrees with one level in: where the roof was
 shot                                    # 05 the first floor alone, looked down into
 close_window
 SESSION
@@ -98,6 +113,7 @@ tags() { grep -P '^model\tTag ' "\$PLUMBLINE_MAP" > "\$T/tags-\$STEP.txt" || : >
 # (call 232, point 5(b): each tag's box is kept too, for the count of wires drawn to leave out)
 boxes() { grep -P '^size\tmodel\tTag ' "\$PLUMBLINE_MAP" > "\$T/boxes-\$STEP.txt" || : > "\$T/boxes-\$STEP.txt"; }
 trade() { STEP="\$1"; on "\$1"; sleep 9; park; sleep 3; }
+export MODEL_ORIGIN="20 14"               # the middle of the house on plan: 40 by 28 ft
 open_window "$J2"
 park
 STEP=opened; grep -P '^state' "\$PLUMBLINE_MAP" > "\$T/state-opened.txt"; tags
@@ -158,6 +174,7 @@ trade Plumbing
 STEP=far
 for i in 1 2 3 4 5; do xdotool mousemove 800 450; sleep 0.4; xdotool click 5; drawn_for 2 1.2; done
 sleep 8; park
+place_box vent 9.68 23.45 23.6 27.69 17.31 23.6   # call 250: the vent (2 in, 18.5 ft east, 22 ft north, from 11.5 to 23.6 ft up): the patch at its top end, seen from far off
 shot                                    # 10 far off: the runs are as wide as two dots
 trade All
 on "Frame"; sleep 10                    # the view comes back to the house
@@ -194,6 +211,7 @@ import sys
 from PIL import Image
 out = sys.argv[1]
 td = sys.argv[2]
+box = lambda name: tuple(map(int, open(f"{td}/box-{name}").read().split()))     # a patch of the picture, from places of the model (call 250)
 def pixels(n, box):
     im = Image.open(f"{out}/{n:02d}-model.png").convert("RGB").crop(box)
     return [im.getpixel((x, y)) for x in range(im.width) for y in range(im.height)]
@@ -210,7 +228,7 @@ def check(what, got, good, want):
 # April and the shadow lies to the left, so the place sampled is (390, 690) to (420, 710). On 01
 # it reads (141, 144, 146), on 04 with the ground away (186, 198, 211): the same test, the
 # shadow's place moved with the sun.
-WALL, ROOF, SHADOW, FRAME = (860, 540, 900, 580), (880, 290, 920, 310), (390, 690, 420, 710), (700, 480, 1100, 600)
+WALL, ROOF, SHADOW, FRAME = box("wall"), box("roof"), box("shadow"), box("frame")
 cedar = lambda c: c[0] - c[2] > 24                      # warm: the siding
 wrapped = lambda c: c[2] >= c[0] and c[0] > 130         # pale and cool: the weather barrier
 # Call 184, step 2: in the new light the siding is lit to (169, 130, 95), which the old test
@@ -235,23 +253,22 @@ f3 = framed(3)
 check("03 the frame: lumber over the walls, with gaps between", round(f3, 2), 0.30 < f3 < 0.90, "between 0.30 and 0.90 lumber")
 check("   on 01 none of the wall is lumber", round(f1, 2), f1 < 0.10, "under 0.10")
 # 04, Ground off: the house's shadow has nothing to fall on.
-s4 = mean(4, SHADOW)
+s4 = mean(4, box("shadow4"))
 check("04 the ground away: no shadow where the shadow fell", s4, s4[0] > 170, "the backdrop, lighter than 170")
 check("   on 01 the shadow is there", s1, s1[0] < 160, "the shadow, darker than 160")
 # 04 again: under the house there is a foundation to see. Below the stone the south
 # foundation wall is cast concrete: one flat gray, where on 01 the same place is the
 # stone above the ground, all joints.
-FOUND = (720, 670, 800, 730)
 def spread(n, box):
     g = [sum(p) / 3 for p in pixels(n, box)]
     m = sum(g) / len(g)
     return round((sum((x - m) ** 2 for x in g) / len(g)) ** 0.5, 1)
-c4, d4, d1 = mean(4, FOUND), spread(4, FOUND), spread(1, FOUND)
+c4, d4, d1 = mean(4, box("found4")), spread(4, box("found4")), spread(1, box("found1"))
 check("04 the ground away: the foundation wall is concrete, gray", c4, max(c4) - min(c4) < 10 and 100 < c4[0] < 170, "a gray between 100 and 170")
 check("   and flat, as cast (how far its shade spreads)", d4, d4 < 8, "under 8")
 check("   on 01 the same place is stone, all joints", d1, d1 > 15, "over 15")
 # 05, the first floor alone: where the roof was there is none.
-r5 = mean(5, ROOF)
+r5 = mean(5, box("roof5"))
 check("05 the first floor alone: no roof where the roof was", r5, r5[0] > 150, "lighter than 150")
 check("   on 01 the roof is there", r1, r1[0] < 120, "the roofing, darker than 120")
 
@@ -289,8 +306,9 @@ def kinds(n, step=None, masked=True):
         if not (0.30 < s < 0.85 and v > 0.35):
             continue
         if 60 <= h < 200: c["pipe"] += 1
-        elif 200 <= h < 260: c["duct"] += 1
-        elif 15 <= h < 60: c["wire"] += 1
+        # The bands are the colours the program draws the trades in (call 250, point 4): electrical is violet, HVAC blue; amber is how sure a value is.
+        elif 200 <= h < 240: c["duct"] += 1
+        elif 240 <= h < 290: c["wire"] += 1
     return c
 pl, hv, el = kinds(7, "Plumbing"), kinds(8, "HVAC"), kinds(9)
 print("    (call 232, point 5(b) the wire-coloured dots: plumbing %d with the tags' boxes left out, %d without; HVAC %d, %d; as opened, no tags: %d, %d)" % (pl["wire"], kinds(7, "Plumbing", False)["wire"], hv["wire"], kinds(8, "HVAC", False)["wire"], kinds(1, "opened")["wire"], kinds(1, "opened", False)["wire"]))
@@ -351,7 +369,7 @@ check("   one tag for the pieces of a run end to end (3/4 in cold water)", len(c
 # The frame drawn. Lumber-coloured ink over the roof where the rafters are, and across the floor where
 # the joists are. 03 is the walls as their frames on this house with no rafters or joists named (the
 # first part of this run): its roof is the roofing, and what it has across the floor is studs.
-ROOFBOX, FLOORBOX = (560, 300, 1100, 380), (640, 455, 1000, 500)
+ROOFBOX, FLOORBOX = box("roofbox"), box("floorbox")      # (the view of the framing, 10, is the view as it opens, 03 and 01: the same patches)
 def lum(n, box):
     px = pixels(n, box); return round(sum(1 for p in px if lumber(p)) / len(px), 3)
 r10, r3, f10, f3b = lum(10, ROOFBOX), lum(3, ROOFBOX), lum(10, FLOORBOX), lum(3, FLOORBOX)
@@ -359,7 +377,8 @@ check("10 the frame: lumber across the roof where the rafters are", (r10, r3), r
 check("   and across the floor where the joists are", (f10, f3b), f10 > 0.90 and f3b < 0.60, "over 0.90 here, under 0.60 on 03 (studs only)")
 
 # A run is never thinner than two dots: the vent (2 in, green) seen from far off, row by row.
-def vent_widths(n, box=(730, 392, 820, 414)):
+def vent_widths(n, box=None):
+    box = box or globals()["box"]("vent")
     im = Image.open(f"{out}/{n:02d}-model.png").convert("RGB")
     widths = []
     for y in range(box[1], box[3]):

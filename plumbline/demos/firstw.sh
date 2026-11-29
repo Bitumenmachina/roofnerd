@@ -49,7 +49,7 @@ export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
 . "$PWD/demos/window.sh"
 open_window "$J"
 # Two steps of the wheel over the floor plan: the wheel closes in on what the pointer is on.
-closer() { xdotool mousemove 760 420; drawn_for 2 2; xdotool click 4; drawn_for 2 2; xdotool click 4; drawn_for 2 6; }
+closer() { xdotool mousemove \$(plan_px \$1 \$2); drawn_for 2 2; xdotool click 4; drawn_for 2 2; xdotool click 4; drawn_for 2 6; }
 # A place so many feet east and north of the first corner.
 from_corner() { at "\$(awk -v a="\$E0" -v d="\$1" 'BEGIN { print a + d }')" "\$(awk -v a="\$N0" -v d="\$2" 'BEGIN { print a + d }')"; }
 shot                                    # 01 a new job: Next steps says where to start
@@ -57,20 +57,20 @@ on "Plan"; sleep 4
 on "Add level"; sleep 2; typed "Ground, 0 ft, 8 ft"
 on "Add drawing"; sleep 2; typed "$T/usda-7213.pdf, 4"
 sleep 30                                # a scanned sheet takes a while to read
-closer
+closer 35.32 36.84                      # (call 250: a place on the sheet, in feet of the plan as shown)
 on "Set scale"
-click 512 664                           # the west end of the 41'-3" dimension
-click 1060 667                          # its east end
+at 18.52 20.32                          # the west end of the 41'-3" dimension
+at 55.64 20.11                          # its east end
 typed "41' 3\""
-closer                                  # the sheet is to scale now, and was framed again
+closer 39.2 40.89                       # the sheet is to scale now, and was framed again
 park
 shot                                    # 02 the sheet, to scale
 tool "Wall" "6 in, 8 ft"
-click 511 592                           # the southwest outside corner, by eye
-read -r E0 N0 <<<"\$(plan_ft 511 592)"  # where that is on the plan, in feet
-len 972 592 "41' 3\""                   # east, the overall dimension
-len 1060 402 "23' 11\""                 # north
-len 707 274 "41' 3\""                   # west
+at 20.48 27.96                          # the southwest outside corner, by eye
+read -r E0 N0 <<<"20.48 27.96"          # where that is on the plan, in feet
+len \$(plan_px 55.14 27.96) "41' 3\""     # east, the overall dimension
+len \$(plan_px 61.75 42.24) "23' 11\""   # north
+len \$(plan_px 35.21 51.87) "41' 3\""   # west
 from_corner 0 0                         # and closed on the first corner
 esc; esc
 park

@@ -347,6 +347,8 @@ pub struct Doc {
     /// The rest of a long card is open (its "More"): a card is four lines, and says the
     /// rest only when asked (call 178).
     pub card_more: bool,
+    /// The message is a tool's own instruction, which its strip of fields says: no card says it again (call 248, point 4).
+    pub hint_only: bool,
     /// The element the pointer is over.
     pub hover: Option<String>,
     /// What the last action did, or why it was refused.
@@ -520,6 +522,7 @@ impl Doc {
     pub fn say(&mut self, tone: Tone, message: impl Into<String>) {
         self.card_away = false;
         self.card_more = false;
+        self.hint_only = false;
         // Something half typed that was let go is said first, once (J18-6).
         match self.lost.take() {
             Some(lost) => {

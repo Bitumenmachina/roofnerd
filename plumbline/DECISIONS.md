@@ -11573,3 +11573,60 @@ cause.
 5. **`scanw`'s other state** (the wheel turned over the left panel forty times and
    the Bring in rows did not come into view) is looked for again once point 1 is
    in; if it is still met, the cause is read from the map at the failure.
+
+## Call 256 (2026-11-29): a turn of the view is asked of the program; the layout work is committed as it stands, not accepted, so that it is kept
+
+Patrick asked what was being done and said he was worried about drift, lost context
+and effort spent without progress, with a warning of limits in front of him. The
+layout work (part A, three rounds) and the places worker's scripts were on this
+machine only.
+
+1. **The work is committed and pushed as it stands, and is not accepted.** A
+   working copy does not outlast the session it was made in; the branch does
+   ("anything meant to survive is written to disk in the turn it is produced").
+   What this commit holds: part A of contract 240A as its builder has it on its
+   third round (calls 248, 250, 252, 254, 255), the places worker's scripts
+   (contract 250P), and the lead's two changes of expectation ruled in calls 250
+   and 255 (`tradesw.sh`'s colour bands, `cardcolour.py`'s inks). What was run on
+   it is the builder's own: 115 tests of the window's crate, the three gates,
+   and, each on a build of these sources or of the round before, `quietw`,
+   `moneyw`, `movew`, `layoutsw`, `scanw`, `tracew`, `fieldw`, `quantityw`,
+   `twoplansw`, `bringw`, `itemneww`, `itemlibw` passing; `renow` failing one
+   line on its first run (how strongly a wall of new work is marked in picture
+   11). **Not run on it:** `tools/committed.sh`, the lead's own run of all 45
+   window demonstrations, a judge's reading of its pictures. Those are the
+   acceptance, and are owed before STATUS.md says step 5b part A is done. The
+   manual's pictures are of the commit before this work and are stale for the
+   window's layout until they are retaken.
+2. **`gableendw`'s failure in the places worker's runs has its cause.** The
+   script turned the view by holding the Left arrow, three times and six. A held
+   arrow turns the view by the time its frames count for, and the camera counts
+   no frame for more than a tenth of a second (`scene.rs`, `let dt =
+   time.delta_secs().min(0.1)`). Measured from the view's record of a passing
+   run: a frame takes about half a second, a hold of 1.2 seconds is two frames,
+   and each hold turned the view 14.9 degrees, seven times of seven: 44.7 degrees
+   for the west end and 89.4 for the north wall (a quarter turn; the script's
+   comment said half way round, and the lead's first mend, written from that
+   comment and not from a measurement, failed twice and was taken back). Where a
+   frame takes a little longer a hold is one frame and every turn is half: the
+   view stops short of the north wall and the click meant for its gable picks
+   the roof's edge (the worker's picture shows "rake 1 at 4" selected).
+3. **A turn is asked of the program** (call 250's rule, for a turn as for a
+   place). The kit gains `view_turn`, `turn_to DEGREES` and `turn_by DEGREES`:
+   after each press the view's turn is read from the program's own record, the
+   arrow is held while the way is far and tapped while it is near, to within 6
+   degrees; a view that does not come there stops the run with a sentence.
+   `gableendw` asks for 45 degrees to the left and 89, where its holds brought
+   the view when it passed. No check of the script is changed. Run by the lead on
+   the pushed head's build: PASS (the view came to within 6 degrees both times;
+   Gable 40.00 SF and Gable 204.00 SF read). **Owed:** the red proof, queued (the
+   script as it was, and the mended one, with each frame counting for half as
+   long, which is the slower run made on purpose). `gableendw` is the only
+   demonstration that counted holds of an arrow to reach a view a pick depends on.
+4. **Call 250, as built so far** (the places worker's part): about 100 places in
+   the model in 19 scripts and 78 places on the plan in 8 are asked of the
+   program in feet; the proof table is within 3 dots (worst 2.2, `benchw`); a red
+   run was shown on `glassw`. The lead's own runs on the pushed head's build:
+   `gableendw`, `glassw`, `planw`, `navw`, `roomlinew`, `tradesw`, all PASS on
+   the first run. Left as dots, with the reason beside each: the pointer's place
+   for a wheel or a hold, the parked pointer, regions of a picture.

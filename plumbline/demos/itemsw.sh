@@ -60,11 +60,12 @@ cat > "$T/session.sh" <<SESSION
 #!/bin/bash
 export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
 . "$PWD/demos/window.sh"
+export MODEL_ORIGIN="6 4"                 # the middle of the slab on plan: 12 by 8 ft
 open_window "$J"
 on "Maker's sheet"; typed "vanity.pdf"; park
 shot                                    # 01 the item made from the sheet, and listed under Items
 on "Item Harbor Vanity 36"; sleep 2
-click 800 500; park
+at_model 5.2 3 0; park                   # (call 250: on the slab, 5.2 ft east and 3 ft north)
 shot                                    # 02 one set down on the slab, and selected
 on "BIM model"; park
 shot                                    # 03 the BIM model written, and what is in it said

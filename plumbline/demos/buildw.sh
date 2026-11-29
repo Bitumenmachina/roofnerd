@@ -49,36 +49,36 @@ on "Add level"; sleep 2; typed "Ground, 0 ft, 8 ft"    # Add level
 on "Add drawing"; sleep 2; typed "$T/made-up-plan.pdf" # Add drawing
 sleep 8
 on "Set scale"                          # Set scale, from one dimension
-click 543 691                           # the ends of the PDF's own dimension line
-click 1057 691
+at 13.02 8.78                           # the ends of the PDF's own dimension line
+at 66.18 8.78
 typed "30 ft"
 tool "Wall" "6 in, 8 ft"                # Wall
-click 542 650                           # near each corner of the outline, in turn
-click 1058 656
-click 1064 308
-click 536 302
-click 542 650                           # and the first again
+at 7.18 7.23                           # near each corner of the outline, in turn
+at 36.82 6.89
+at 37.17 26.88
+at 6.83 27.23
+at 7.18 7.23                           # and the first again
 esc; esc
 tool "Wall"                              # Wall again: the partition, end to end
-click 751 656
-click 745 302
+at 19.18 6.89
+at 18.84 27.23
 esc; esc
 shot                                    # 01 the walls traced over the plan
 tool "Floor" "4 in"                     # Floor
-click 900 420                           # anywhere on the level
+at 27.75 20.45                           # anywhere on the level
 esc
 shot                                    # 02 the floor: the outline the walls enclose
 on "Room"                               # Room
-click 643 479; sleep 2; typed "West room"
-click 904 479; sleep 2; typed "East room"
+at 12.98 17.06; sleep 2; typed "West room"
+at 27.98 17.06; sleep 2; typed "East room"
 esc
 shot                                    # 03 two rooms, each with its floor inside the walls
 tool "Roof" "6:12, 8 ft"                # Roof
-click 542 650                           # the footprint's corners, in turn
-click 1058 656
-click 1064 308
-click 536 302
-xdotool mousemove 542 650; drawn_for 2 3
+at 7.18 7.23                           # the footprint's corners, in turn
+at 36.82 6.89
+at 37.17 26.88
+at 6.83 27.23
+xdotool mousemove \$(plan_px 7.18 7.23); drawn_for 2 3
 shot                                    # 04 about to close the footprint on its first corner
 hold_button 1; drawn_for 3 6
 shot                                    # 05 the roof on the plan

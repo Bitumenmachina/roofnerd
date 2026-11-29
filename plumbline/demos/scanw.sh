@@ -163,6 +163,7 @@ park; sleep 8
 cp "$T/map.txt" "\$T/map-brought.txt"
 plan_line > "$T/plan.txt"
 shot                                    # 04 the scan laid under the plan, to scale
+cp "$T/map.txt" "\$T/map-card04.txt"        # where the program says the card is at this picture (call 255, point 2)
 on "Undo"; sleep 4
 park; sleep 3
 shot                                    # 05 taken back
@@ -199,6 +200,7 @@ on "File made-up-room.ply"; sleep 10
 park; sleep 4
 cp "$T/map.txt" "\$T/map-wrong.txt"
 shot                                    # 11 refused, with the sentence about the other measure
+cp "$T/map.txt" "\$T/map-card11.txt"        # where the program says the card is at this picture (call 255, point 2)
 on "Put the message away"; sleep 3      # the mark at the card's corner
 cp "$T/map.txt" "\$T/map-away.txt"
 shot                                    # 12 the card put away: the plan clear
@@ -209,6 +211,7 @@ on "File big-house.ply"; sleep 20
 park; sleep 6
 cp "$T/map.txt" "\$T/map-big.txt"
 shot                                    # 13 a warning, the sentence first
+cp "$T/map.txt" "\$T/map-card13.txt"        # where the program says the card is at this picture (call 255, point 2)
 # The same scan again: it is already in, under the plan.
 on "Scan file"; sleep 3
 on "Measured in meters"; sleep 2
@@ -216,6 +219,7 @@ on "File big-house.ply"; sleep 14
 park; sleep 4
 cp "$T/map.txt" "\$T/map-twice.txt"
 shot                                    # 14 already in
+cp "$T/map.txt" "\$T/map-card14.txt"        # where the program says the card is at this picture (call 255, point 2)
 xdotool key Escape; drawn_for 3 3             # Esc, with no tool in hand, puts the card away
 cp "$T/map.txt" "\$T/map-esc.txt"
 shot                                    # 15 away again
@@ -390,6 +394,16 @@ if bad:
 PY
 echo
 echo "== Colour says what a message is, and a message put away is put away (call 178) =="
-python3 -W ignore -I "$PWD/demos/cardcolour.py" "$OUT/04-model.png" green "$OUT/11-model.png" red "$OUT/13-model.png" amber "$OUT/14-model.png" amber
+card_of() { awk -F'\t' '$1=="message" {printf "%d,%d,%d,%d", $3 - 8, $4 - 8, $3 + $5 + 8, $4 + $6 + 8; exit}' "$1"; }
+# 04 was green and is now plain (a done message is in ink): read in its box if the card stood; if it had gone by itself, the map must list Last message.
+box="$(card_of "$T/map-card04.txt")"
+if [ -n "$box" ]; then CARD_BOX="$box" python3 -W ignore -I "$PWD/demos/cardcolour.py" "$OUT/04-model.png" plain
+elif grep -q $'^model\tLast message\t' "$T/map-card04.txt"; then echo "    card in 04: gone by itself; the map lists Last message as wanted"
+else echo "FAIL: at picture 04 the map has neither the card nor Last message"; exit 1; fi
+for pair in 11:red 13:amber 14:amber; do
+  n="${pair%%:*}"; box="$(card_of "$T/map-card$n.txt")"
+  [ -n "$box" ] || { echo "FAIL: the map has no message card at picture $n"; exit 1; }
+  CARD_BOX="$box" python3 -W ignore -I "$PWD/demos/cardcolour.py" "$OUT/$n-model.png" "${pair##*:}" || exit 1
+done
 python3 -W ignore -I "$PWD/demos/barempty.py" "$OUT/11-model.png" "$OUT/12-model.png" "$OUT/15-model.png"
 echo "  PASS: in the window, Scan file listed the scans in this job's folder with its two choices (meters, feet), a click on a row brought the scan in as a sheet under the plan, to scale and in its own place, said how big it came in, that which way is up was read from it and what was not kept, with no tmp, .ply, y up or z up said or on the map; Undo took it back and Redo laid it again; a wall traced over it is saved Assumed from it; a second scan, on its side as far as the program could tell, said so, and the button It is lying on its side: stand it up brought it in again turned (24 ft by 10 ft, 9 ft high), once"

@@ -119,12 +119,13 @@ if [ -z "${CHECK_ONLY:-}" ]; then
   "$P" import items "$J" "$T/a/stool.csv" >/dev/null
 fi
 cat > "$T/steps-a.sh" <<'STEPS'
+export MODEL_ORIGIN="0 0"                 # a job with a level and nothing drawn: the view's origin is the job's zero (call 250: the places below are on the ground, in feet east and north of it)
 open_window "$JOB"
 sleep 8; park
 on_at "Item Vanity, 36 in"; sleep 4
-click 560 760; sleep 5
+at_model -38 -26.7 0; sleep 5
 on_at "Item Harbor Stool"; sleep 4
-click 900 760; sleep 5
+at_model -22.7 -38.5 0; sleep 5
 esc; park
 xdotool key F2; drawn_for 3 3
 shot; keep_map 01                           # 01 the vanity and the stool set down (the stool has no size to draw)

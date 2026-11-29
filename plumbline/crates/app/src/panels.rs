@@ -16,7 +16,7 @@ use bevy::window::PrimaryWindow;
 use crate::model::{to_view, Doc, Entry, Snapshot, Tone};
 use crate::scene::{facing, MainCamera, LEFT_W, RIGHT_W, STATUS_H, TOP_H};
 use crate::sheet::SheetScroll;
-use crate::theme::{self, button, chip, heading, keycap, named, status_chip, swatch, text, Fonts, Named, Weight};
+use crate::theme::{self, button, heading, keycap, named, swatch, text, Fonts, Named, Weight};
 use plumbline_world::building::{Shape, SystemTakeoff};
 use plumbline_world::value::Status;
 use plumbline_world::{units, view, Discipline, Kind};
@@ -120,12 +120,12 @@ pub fn wordmark(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
 }
 
 pub fn tally_chips(p: &mut ChildSpawnerCommands, fonts: &Fonts, tally: (usize, usize, usize)) {
-    chip(p, fonts, &format!("{} known", view::figure(tally.0 as f64, 0)), theme::ink_soft(), theme::panel_alt());
+    theme::chip(p, fonts, &format!("{} known", view::figure(tally.0 as f64, 0)), theme::ink_soft(), theme::panel_alt());
     if tally.1 > 0 {
-        chip(p, fonts, &format!("{} assumed", view::figure(tally.1 as f64, 0)), theme::amber(), theme::amber_wash());
+        theme::chip(p, fonts, &format!("{} assumed", view::figure(tally.1 as f64, 0)), theme::amber(), theme::amber_wash());
     }
     if tally.2 > 0 {
-        chip(p, fonts, &format!("{} unknown", view::figure(tally.2 as f64, 0)), theme::red(), theme::red_wash());
+        theme::chip(p, fonts, &format!("{} unknown", view::figure(tally.2 as f64, 0)), theme::red(), theme::red_wash());
     }
 }
 
@@ -308,7 +308,9 @@ pub fn one_line(message: &str, most: usize) -> String {
 /// What the bar along the foot says: nothing while a card says it in full, and nothing once
 /// the card has been put away (call 178). A short plain "done" is the bar's alone.
 pub fn bar_message(doc: &Doc, most: usize) -> String {
-    if doc.card_away || message_card_up(doc) {
+    // While the card says it, the bar does not say it again; once the card has gone the bar keeps the last message in one line, so that it
+    // can be read again (call 240, point 7).
+    if message_card_up(doc) || doc.hint_only {
         return String::new();
     }
     pretty(&one_line(&doc.message, most))
@@ -316,7 +318,7 @@ pub fn bar_message(doc: &Doc, most: usize) -> String {
 
 pub fn tone_ink(tone: Tone) -> (Color, Color) {
     match tone {
-        Tone::Done => (theme::green(), theme::ink_soft()),
+        Tone::Done => (theme::ink_soft(), theme::ink_soft()),
         Tone::Warned => (theme::amber(), theme::amber()),
         Tone::Ask => (theme::accent(), theme::accent()),
         Tone::Refused => (theme::red(), theme::red()),
@@ -365,7 +367,7 @@ pub(crate) fn glass_card(mut node: Node) -> impl Bundle {
         Some(glass) => (MaterialNode(glass), BackgroundColor(Color::NONE)),
         None => (MaterialNode(Handle::default()), BackgroundColor(theme::frost())),
     };
-    (node, tinted, frosted, BorderColor::all(theme::frost_edge()), theme::panel_shadow())
+    (node, tinted, frosted, BorderColor::all(theme::frost_edge()), theme::panel_shadow(), theme::Floating)
 }
 
 /// What a click with the left button on this does.
@@ -398,9 +400,7 @@ pub fn rebuild(mut commands: Commands, doc: Res<Doc>, snap: Res<Snapshot>, plans
         if on[1] {
             right(root, fonts, &doc, &snap, &plans, scrolls.inspector);
         }
-        if on[2] {
-            build_bar(root, fonts, &doc, &snap);
-        }
+        bottom_stack(root, fonts, &doc, &snap, on[2]);
         top_bar(root, fonts, &doc, &snap);
         views(root, fonts, &doc);
         north_card(root, fonts, &doc);
@@ -438,35 +438,64 @@ fn panels_on(doc: &Doc) -> [bool; 3] {
     // A panel the window is too narrow for is folded away by itself, and comes back as the window widens (call 222); one asked for
     // with its switch, or one something is being typed in, stands over the model all the same.
     let held = |i: usize, forced: bool| !doc.fit.folded[i] || doc.fit.opened[i] || forced;
+    // The panel for a thing is there when a thing is selected (or the bench is open on one, or something is being typed in it), and goes
+    // when nothing is: with nothing selected it only repeated the estimate (call 240, point 1). Its switch puts it away for good.
+    let a_thing = doc.selected.is_some() || doc.bench.is_some();
     // On the bench (call 195) no tool is offered: the tools are put away and come back with the house.
-    [(!doc.show.away[0] || in_left) && held(0, in_left), (!doc.show.away[1] || in_right) && held(1, in_right), (!doc.show.away[2] || in_tools || doc.draw.tool.is_some()) && doc.bench.is_none()]
+    [(!doc.show.away[0] || in_left) && held(0, in_left), (!doc.show.away[1] || in_right) && (a_thing || in_right) && held(1, in_right), (!doc.show.away[2] || in_tools || doc.draw.tool.is_some()) && doc.bench.is_none()]
 }
 
-/// How the main window is laid out now: which panels are in it, how far in from each side the cards over the model begin, and how
-/// many lines the tools are on. A panel folded by the window's width gives its room back to the model; one put away with its switch
-/// keeps its room, as it always did (call 222).
+/// How the main window is laid out now: which panels are in it, how far in from the left the tools begin, and how many lines the tools are
+/// on. A panel folded by the window's width gives its room back to the model; one put away with its switch keeps its room, as it always did
+/// (call 222). The panel for a thing is held clear of the dock (it ends above it) and of the view buttons (it begins under them), so it takes
+/// no room from either (call 240): `right_in` is nothing.
 pub fn layout(doc: &Doc) -> crate::screen::Layout {
     let shown = panels_on(doc);
-    let gone = [doc.fit.folded[0] && !shown[0], doc.fit.folded[1] && !shown[1]];
+    let gone = [doc.fit.folded[0] && !shown[0], true];
     let left_in = if gone[0] { 0.0 } else { LEFT_W };
-    let right_in = if gone[1] { 0.0 } else { RIGHT_W };
+    // While the panel for a thing stands it has its old height, to the foot of the window, and the tools stand to the left of it: every row of it
+    // is on screen and reached as it always was (call 248: a control keeps its name and its way; fieldw and moneyw press rows low in it).
+    let right_in = 0.0;
     let known = doc.fit.width > 0.0;
     let width = if known { doc.fit.width } else { crate::screen::MODEL_FULL.0 as f32 };
     let inset = |x: f32| if x == 0.0 { theme::GAP } else { x + 2.0 * theme::GAP };
     let bar = width - inset(left_in) - inset(right_in);
-    crate::screen::Layout { shown, left_in, right_in, bar, tight: known && width < crate::screen::TIGHT_BELOW, lines: if bar >= crate::screen::BAR_SQUEEZE_AT { 0 } else { crate::screen::bar_plan(bar).len() } }
+    let lines = crate::screen::bar_plan(bar).len();
+    crate::screen::Layout { shown, left_in, right_in, bar, tight: known && width < crate::screen::TIGHT_BELOW, lines: if lines <= 1 { 0 } else { lines } }
+}
+
+/// How far in from each edge of the window the glass stands, in the panels' own units: what the view fits a thing into the middle of the rest of
+/// (call 248, point 5): `(left, top, right, bottom)`. The Job panel while it stands; the top bars; nothing at the right (the panel for a thing
+/// comes with a selection, and the view does not move for it: a flight to a thing puts it in the middle of what that panel leaves, `Orbit::fly_to_thing`); the tools and, over them, the card of the tool in hand.
+pub fn glass_edges(doc: &Doc) -> (f32, f32, f32, f32) {
+    let l = layout(doc);
+    let left = if !l.shown[0] { theme::GAP } else { l.left_in + 2.0 * theme::GAP };
+    let bottom = if panels_on(doc)[2] { STATUS_H + 3.0 * theme::GAP + bar_height(doc) } else { STATUS_H + 2.0 * theme::GAP };
+    (left, 6.0 * theme::GAP, theme::GAP, bottom)
+}
+
+/// The window's width in the panels' own units (the full width until it is known).
+fn bar_width(doc: &Doc) -> f32 {
+    if doc.fit.width > 0.0 { doc.fit.width } else { crate::screen::MODEL_FULL.0 as f32 }
+}
+
+/// The card of the tool's fields stands over the tools: a tool is in hand, or its fields or a length are being typed.
+pub fn strip_stands(doc: &Doc) -> bool {
+    doc.draw.tool.is_some() || matches!(doc.entry, Some((Entry::Settings(_) | Entry::Length | Entry::Distance | Entry::Room | Entry::Cabinets, _)))
 }
 
 /// How tall the tools' bar is now.
 pub fn bar_height(doc: &Doc) -> f32 {
-    crate::screen::bar_height(layout(doc).bar)
+    // The dock, and over it the card of the tool in hand (its fields), which the view keeps clear of too (call 240).
+    let strip = if strip_stands(doc) { 46.0 + 8.0 } else { 0.0 };
+    crate::screen::bar_height(layout(doc).bar) + strip
 }
 
 /// How the model is looked at, in a small cluster of its own over the model's top right:
 /// 3D, Plan, Walk, and Frame to bring the whole job back into view. (They were in the
 /// top bar, which they crowded until the tally ran off its end.)
 fn views(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
-    let mut node = Node { top: px(TOP_H), right: px(layout(doc).right_in), padding: UiRect::all(px(6.0)), align_items: AlignItems::Center, column_gap: px(6.0), ..default() };
+    let mut node = Node { top: px(TOP_H), right: px(layout(doc).right_in), padding: UiRect::all(px(4.0)), align_items: AlignItems::Center, column_gap: px(2.0), ..default() };
     node.border_radius = BorderRadius::all(px(theme::BUTTON_RADIUS + 6.0));
     p.spawn(docked(node)).with_children(|bar| {
         for (label, key, plan, walk) in [("3D", "", false, false), ("Plan", "T", true, false), ("Walk", "V", false, true)] {
@@ -475,7 +504,7 @@ fn views(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
                 continue;
             }
             let on = doc.plan == plan && doc.walk == walk;
-            button(bar, fonts, label, key, on).observe(move |press: On<PointerClick>, mut doc: ResMut<Doc>, mut orbit: ResMut<crate::scene::Orbit>, snap: Res<Snapshot>| {
+            theme::flat_button(bar, fonts, label, key, on).observe(move |press: On<PointerClick>, mut doc: ResMut<Doc>, mut orbit: ResMut<crate::scene::Orbit>, snap: Res<Snapshot>| {
                 if press.button == PointerButton::Primary {
                     let changed = (doc.plan, doc.walk) != (plan, walk);
                     let was_on_foot = doc.walk;
@@ -489,16 +518,16 @@ fn views(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
                 }
             });
         }
-        on_click(&mut button(bar, fonts, "Frame", "F", false), |doc| doc.press(KeyCode::KeyF));
+        on_click(&mut theme::flat_button(bar, fonts, "Frame", "F", false), |doc| doc.press(KeyCode::KeyF));
         // The view leans over as the wheel brings it down, and rights itself going out (call 218, point 3).
-        on_click(&mut button(bar, fonts, "Tilt as I dive", "", doc.tilt_dive), |doc| {
+        on_click(&mut theme::flat_button(bar, fonts, "Tilt as I dive", "", doc.tilt_dive), |doc| {
             doc.tilt_dive = !doc.tilt_dive;
             let said = if doc.tilt_dive { "Tilt as I dive is on: the view leans over as the wheel brings it down, and rights itself going out." } else { "Tilt as I dive is off: the wheel keeps the angle you left the view at." };
             doc.say(Tone::Done, said);
             doc.touch();
         });
         // Where the sun is (call 184, step 2): its card opens beneath.
-        on_click(&mut button(bar, fonts, "Sun", "", doc.sun.open), |doc| {
+        on_click(&mut theme::flat_button(bar, fonts, "Sun", "", doc.sun.open), |doc| {
             doc.sun.open = !doc.sun.open;
             doc.touch();
         });
@@ -559,7 +588,6 @@ fn north_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
                 }
             });
         });
-        keycap(card, fonts, "Home");
     });
 }
 
@@ -642,114 +670,91 @@ pub fn bar_keeps(width: f32, scale: f32) -> Keeps {
     Keeps { counts: w >= crate::screen::TIGHT_BELOW, word: w >= crate::screen::BARE_BELOW, sure: w >= 800.0, riding: w >= 740.0 }
 }
 
-/// Along the top: the job, Save, Undo and Redo, and at all times the price and how
-/// much of the job is not yet sure.
+/// Along the top, small, with no box round anything on it (call 240, point 8): at the left the job's name, Undo and Redo, and whether the job is
+/// saved as a word; at the right the price, once, with a mark before it for how sure it is, and how many things there are to verify. What the
+/// price leaves out is said once beside it. The counts, the dollars riding and the word of how sure are in the estimate window and one press away.
 fn top_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
-    // In a narrow window the keys beside Save, Undo and Redo are left off and the job's name is cut shorter: what stays whole is the
-    // price and whether the job is saved (call 222).
     let tight = layout(doc).tight;
-    let keeps = bar_keeps(if doc.fit.width > 0.0 { doc.fit.width } else { crate::screen::MODEL_FULL.0 as f32 }, 1.0);
-    // Two cards, each as wide as what is on it, with the model between them: one strip
-    // across the whole window read as a bar the model was docked under (J22B-3, A1).
-    let card = |shrinks: bool| glass_card(Node { height: percent(100.0), padding: UiRect::horizontal(px(12.0)), align_items: AlignItems::Center, column_gap: px(8.0), overflow: Overflow::clip(), flex_shrink: if shrinks { 1.0 } else { 0.0 }, min_width: px(0.0), ..default() });
-    p.spawn((Node { position_type: PositionType::Absolute, top: px(theme::GAP), left: px(theme::GAP), right: px(theme::GAP), height: px(TOP_H), justify_content: JustifyContent::SpaceBetween, column_gap: px(theme::GAP), ..default() }, Pickable::IGNORE)).with_children(|row| {
+    // Two cards, each as wide as what is on it, with the model between them: one strip across the whole window read as a bar the model was
+    // docked under (J22B-3, A1).
+    let card = |shrinks: bool| glass_card(Node { height: px(40.0), padding: UiRect::horizontal(px(14.0)), align_items: AlignItems::Center, column_gap: px(10.0), overflow: Overflow::clip(), flex_shrink: if shrinks { 1.0 } else { 0.0 }, min_width: px(0.0), ..default() });
+    p.spawn((Node { position_type: PositionType::Absolute, top: px(theme::GAP), left: px(theme::GAP), right: px(theme::GAP), height: px(40.0), justify_content: JustifyContent::SpaceBetween, column_gap: px(theme::GAP), ..default() }, Pickable::IGNORE)).with_children(|row| {
     row.spawn(card(false)).with_children(|bar| {
-        wordmark(bar, fonts);
-        divider(bar);
-        // A long title is cut and says it is cut; it is whole on the right. Cut at 44
-        // letters: at 26 a job's name was cut with half the bar empty beside it.
-        bar.spawn(Node { flex_shrink: 0.0, ..default() }).with_child((theme::name(fonts, one_line(&snap.title, if tight { 16 } else { 44 }), 13.0, Weight::Semibold, theme::ink()), TextLayout::no_wrap()));
-        divider(bar);
-        on_click(&mut button(bar, fonts, "Save", &if tight { String::new() } else { crate::screen::command_key('s') }, false), |doc| doc.press(KeyCode::F2));
-        on_click(&mut button(bar, fonts, "Undo", &if tight { String::new() } else { crate::screen::command_key('z') }, false), |doc| doc.press(KeyCode::KeyZ));
-        on_click(&mut button(bar, fonts, "Redo", &if tight { String::new() } else { crate::screen::command_key('y') }, false), |doc| doc.press(KeyCode::KeyY));
+        // The mark of the program: a plumb line, no word.
+        bar.spawn(Node { flex_direction: FlexDirection::Column, align_items: AlignItems::Center, flex_shrink: 0.0, ..default() }).with_children(|bob| {
+            bob.spawn((Node { width: px(2.0), height: px(11.0), ..default() }, BackgroundColor(theme::accent())));
+            bob.spawn((Node { width: px(8.0), height: px(8.0), border_radius: BorderRadius::all(px(4.0)), ..default() }, BackgroundColor(theme::accent())));
+        });
+        // The job's name whole, up to two fifths of the window's width; past that it ends in an ellipsis and the whole of it is said when the
+        // pointer rests on it (call 248, point 9). A letter of the name at 15 is about 8.4 dots.
+        let wide = if doc.fit.width > 0.0 { doc.fit.width } else { crate::screen::MODEL_FULL.0 as f32 };
+        // (In a narrow window the bar gives way as it always did, and what is never given up is the price, whether the job is saved and the count to
+        // verify: the name is held shorter below 900 wide, the dollars riding go below 1100, the word Price goes below 900.)
+        let share = if wide < 900.0 { 0.28 } else { 0.4 };
+        let letters = ((wide * share / 8.4) as usize).max(12);
+        let cut = snap.title.chars().count() > letters;
+        let mut name = bar.spawn(Node { flex_shrink: 0.0, ..default() });
+        name.with_child((theme::name(fonts, if cut { one_line(&snap.title, letters) } else { snap.title.clone() }, 15.0, Weight::Semibold, theme::ink()), TextLayout::no_wrap()));
+        if cut {
+            name.insert(theme::Keyed(snap.title.clone()));
+        }
+        let key = |l: char| if tight { String::new() } else { crate::screen::command_key(l) };
+        on_click(&mut theme::plain_button(bar, fonts, "Undo", &key('z')), |doc| doc.press(KeyCode::KeyZ));
+        on_click(&mut theme::plain_button(bar, fonts, "Redo", &key('y')), |doc| doc.press(KeyCode::KeyY));
+        // Whether the job is saved, as one word that is also the way to save it. The name on the map is the one it always had: Save.
+        let (said, ink) = if doc.edited { ("Not saved", theme::ink()) } else { ("Saved", theme::ink()) };
+        let mut save = bar.spawn((theme::rounded(Node { align_items: AlignItems::Center, padding: UiRect::axes(px(8.0), px(4.0)), min_height: px(28.0), flex_shrink: 0.0, ..default() }, theme::BUTTON_RADIUS), BackgroundColor(Color::NONE), theme::Washed(Color::NONE), named("Save"), theme::Keyed(crate::screen::command_key('s'))));
+        save.with_child((text(fonts, said, 13.0, Weight::Medium, ink), TextLayout::no_wrap(), Pickable::IGNORE));
+        on_click(&mut save, |doc| doc.press(KeyCode::F2));
     });
     row.spawn(card(true)).with_children(|bar| {
-        // The price, in the colour of how sure it is.
-        // A job with nothing priced has no price yet, which is not a price in doubt.
+        // The price, once, in ink, with the mark of how sure it is before it. A job with nothing priced has no price yet, which is not a price
+        // in doubt.
         let priced = snap.estimate.as_ref().is_some_and(|e| !e.lines.is_empty() || !e.allowance_on.is_empty());
         let (price, status) = match (&snap.estimate, priced) {
             (Some(e), true) => crate::sheet::dollars(Some(&e.price)),
             _ => ("nothing priced yet".to_string(), Status::Known),
         };
-        bar.spawn(Node { align_items: AlignItems::Baseline, column_gap: px(7.0), flex_shrink: 0.0, ..default() }).with_children(|b| {
-            if keeps.word {
-                b.spawn((text(fonts, "PRICE", 11.0, Weight::Semibold, theme::ink_faint()), TextLayout::no_wrap()));
+        bar.spawn(Node { align_items: AlignItems::Center, column_gap: px(7.0), flex_shrink: 0.0, ..default() }).with_children(|b| {
+            // A dollar figure without its name is not a builder's figure: job cost and price are two (call 248, point 1).
+            if bar_width(doc) >= 900.0 {
+                b.spawn((text(fonts, "Price", 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap()));
             }
-            b.spawn((text(fonts, price, if priced { 16.0 } else { 12.0 }, if priced { Weight::Semibold } else { Weight::Regular }, if priced { theme::status_ink(status) } else { theme::ink_faint() }), TextLayout::no_wrap()));
+            if priced {
+                theme::sure_mark(b, status);
+            }
+            b.spawn((text(fonts, price, if priced { 15.0 } else { 13.0 }, if priced { Weight::Semibold } else { Weight::Regular }, if priced { theme::figure_ink(status) } else { theme::ink_faint() }), TextLayout::no_wrap()));
         });
-        // How sure the price is, in a word, unless what follows says why in more: the
-        // bar holds only so much, and the price is already in that colour (the save
-        // mark was pushed off the end of the bar when a line with no price was added).
-        let says_why = snap.estimate.as_ref().is_some_and(|e| !e.job_cost.left_out.is_empty()) || snap.pricing.as_ref().is_some_and(|p| p.allowances_alone().is_some());
-        if !says_why && keeps.sure {
-            status_chip(bar, fonts, status);
+        // What the price leaves out, said once: how many things are built and in no line of it (J19-48), and how many lines it leaves out for want
+        // of a figure (J22A-9). One open red circle, and the words in ink.
+        let built = snap.pricing.as_ref().map(|p| p.not_priced.iter().map(|x| x.1).sum::<usize>()).filter(|n| *n > 0);
+        let unpriced = snap.estimate.as_ref().map(|e| e.job_cost.left_out.len()).filter(|n| *n > 0);
+        if built.is_some() || unpriced.is_some() {
+            bar.spawn(Node { align_items: AlignItems::Center, column_gap: px(6.0), flex_shrink: 0.0, ..default() }).with_children(|b| {
+                theme::sure_mark(b, Status::Unknown);
+                if let Some(n) = built {
+                    b.spawn((text(fonts, format!("{n} not priced"), 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap()));
+                }
+                if let Some(n) = unpriced {
+                    b.spawn((text(fonts, format!("{} unpriced", plumbline_world::view::so_many(n, "line")), 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap()));
+                }
+            });
         }
-        // In a tight bar whether the job is saved comes straight after the price: what follows may be cut off at the bar's end.
-        if tight {
-            if doc.edited {
-                chip(bar, fonts, "Not saved", theme::amber(), theme::amber_wash());
-            } else {
-                chip(bar, fonts, "Saved", theme::green(), theme::panel());
-            }
-        }
-        // Beside the price: how many things are built and in no line of it (J19-48).
-        if let Some(n) = snap.pricing.as_ref().map(|p| p.not_priced.iter().map(|x| x.1).sum::<usize>()).filter(|n| *n > 0) {
-            chip(bar, fonts, &format!("{n} not priced"), theme::red(), theme::red_wash());
-        }
-        // And how many lines the price leaves out for want of a figure: a wall given
-        // an assembly with no prices stopped counting as "not priced" and the bar
-        // said nothing of its seven lines (J22A-9).
-        if let Some(n) = snap.estimate.as_ref().map(|e| e.job_cost.left_out.len()).filter(|n| *n > 0) {
-            chip(bar, fonts, &format!("{} unpriced", plumbline_world::view::so_many(n, "line")), theme::red(), theme::red_wash());
-        }
-        // What is priced by an allowance alone is carried in the price, and noted as
-        // an allowance beside it (call 114; it was kept out of the price, J22A-10).
-        if let Some((_, Some(sum))) = snap.pricing.as_ref().and_then(|p| p.allowances_alone()) {
-            chip(bar, fonts, &format!("{} in allowances", plumbline_world::view::money(sum)), theme::amber(), theme::amber_wash());
-        }
-        // What there is to verify in the field, and the dollars riding on it.
+        // What there is to verify in the field, as a word in amber that opens the list.
         let questions = snap.verify.questions.len();
         if questions > 0 {
-            let said = match snap.verify.riding.filter(|_| keeps.riding) {
+            // One control, in ink: how many questions, and the dollars that ride on them; it opens Verify in field.
+            let said = match snap.verify.riding.filter(|_| bar_width(doc) >= 1100.0) {
                 Some(x) => format!("{questions} to verify, ${} riding", view::figure(x, 2)),
                 None => format!("{questions} to verify"),
             };
-            let mut go = button(bar, fonts, &said, "", doc.tab == crate::model::Tab::Verify);
-            go.insert(named("To verify"));
+            let on = doc.tab == crate::model::Tab::Verify;
+            let mut go = bar.spawn((theme::rounded(Node { align_items: AlignItems::Center, padding: UiRect::axes(px(8.0), px(4.0)), min_height: px(28.0), flex_shrink: 0.0, ..default() }, theme::BUTTON_RADIUS), BackgroundColor(if on { theme::accent_glass() } else { Color::NONE }), theme::Washed(if on { theme::accent_glass() } else { Color::NONE }), named("To verify")));
+            go.with_child((text(fonts, said, 13.0, Weight::Medium, theme::ink()), TextLayout::no_wrap(), Pickable::IGNORE));
             on_click(&mut go, |doc| {
                 doc.tab = crate::model::Tab::Verify;
                 doc.redraw();
             });
-        }
-        // How many values are known, assumed and unknown: here while there is room.
-        // With the not-priced, unpriced, allowance and verify notes all four on the bar it
-        // ran off the window's edge and took the save mark with it (J25A-15); the
-        // estimate window's bar carries the same count, and Show has it by the thing.
-        let notes = [
-            snap.pricing.as_ref().is_some_and(|p| p.not_priced.iter().map(|x| x.1).sum::<usize>() > 0),
-            snap.estimate.as_ref().is_some_and(|e| !e.job_cost.left_out.is_empty()),
-            snap.pricing.as_ref().is_some_and(|p| matches!(p.allowances_alone(), Some((_, Some(_))))),
-            questions > 0,
-        ];
-        divider(bar);
-        // Saved or not comes before the counts: where the bar runs out of room it is
-        // the counts that are cut, never the one thing a person must be able to read
-        // before closing ("Not sav", J27A-6, with a price, an allowance and the verify
-        // note on the bar).
-        // (The job's title is at the left of this bar. The name of the file it is kept
-        // in is not said here: it is not a builder's word, and it crowded the tally off
-        // the end of the bar, J18-4.)
-        if tight {
-            // Said already, beside the price.
-        } else if doc.edited {
-            chip(bar, fonts, "Not saved", theme::amber(), theme::amber_wash());
-        } else {
-            chip(bar, fonts, "Saved", theme::green(), theme::panel());
-        }
-        if notes.iter().filter(|n| **n).count() < 3 && !tight && keeps.counts {
-            divider(bar);
-            tally_chips(bar, fonts, snap.tally);
         }
     });
     });
@@ -757,22 +762,35 @@ fn top_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
 
 /// Along the bottom: what the last action did, where the pointer is, and the view.
 fn status_line(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
-    let first = bar_message(doc, BAR_HOLDS);
-    let (dot, ink) = if first.is_empty() { (theme::ink_faint(), theme::ink_soft()) } else { tone_ink(doc.tone) };
+    // The last message in the status line is in quiet ink with no mark of its tone: a message put away is put away (call 178, item 4; scanw's
+    // barempty reads this bar for any tone's colour). Its tone is told by the card while the card is up.
+    let (dot, ink) = (theme::ink_faint(), theme::ink_soft());
+    let square = false;
     // What was done, on a card as long as its words; where the pointer is and the view,
     // on another at the right. The model is seen between them (J22B-3, A1).
     let card = |shrinks: bool| glass_card(Node { height: percent(100.0), padding: UiRect::horizontal(px(12.0)), align_items: AlignItems::Center, column_gap: px(9.0), overflow: Overflow::clip(), flex_shrink: if shrinks { 1.0 } else { 0.0 }, min_width: px(0.0), ..default() });
     p.spawn((Node { position_type: PositionType::Absolute, bottom: px(theme::GAP), left: px(theme::GAP), right: px(theme::GAP), height: px(STATUS_H), justify_content: JustifyContent::SpaceBetween, column_gap: px(theme::GAP), ..default() }, Pickable::IGNORE)).with_children(|row| {
         // With nothing said there is no card: a small square alone said nothing (call 209 point 7: it was the mark of how the last thing
         // went, standing by itself). The room is kept, so the cards at the right stay at the right.
-        if first.is_empty() {
-            row.spawn(Node { flex_grow: 1.0, ..default() });
-        } else {
-            row.spawn(card(true)).with_children(|bar| {
-                bar.spawn((Node { width: px(7.0), height: px(7.0), flex_shrink: 0.0, ..default() }, BackgroundColor(dot)));
-                bar.spawn(Node { flex_shrink: 1.0, min_width: px(0.0), overflow: Overflow::clip(), ..default() }).with_child((text(fonts, first, 12.0, Weight::Regular, ink), TextLayout::no_wrap()));
+        let said = if message_exists(doc) { pretty(&one_line(&doc.message, BAR_HOLDS)) } else { String::new() };
+        if !said.is_empty() {
+            // The last message, kept in one line while its card is not up; pressed, the card comes back (call 240, point 7). Both are spawned
+            // whenever there is a message; which shows is set in place by `message_display`.
+            let mut last = row.spawn((card(true), named("Last message"), theme::Washed(Color::NONE), theme::LastMessage));
+            last.insert(Node { display: if message_card_up(doc) { Display::None } else { Display::Flex }, height: percent(100.0), padding: UiRect::horizontal(px(12.0)), align_items: AlignItems::Center, column_gap: px(9.0), overflow: Overflow::clip(), flex_shrink: 1.0, min_width: px(0.0), border: UiRect::all(px(1.0)), border_radius: BorderRadius::all(px(theme::PANEL_RADIUS)), ..default() });
+            last.with_children(|bar| {
+                if square {
+                    bar.spawn((Node { width: px(7.0), height: px(7.0), flex_shrink: 0.0, ..default() }, BackgroundColor(dot), Pickable::IGNORE));
+                }
+                bar.spawn((Node { flex_shrink: 1.0, min_width: px(0.0), overflow: Overflow::clip(), ..default() }, Pickable::IGNORE)).with_child((text(fonts, said, 13.0, Weight::Regular, ink), TextLayout::no_wrap(), Pickable::IGNORE));
+            });
+            on_click(&mut last, |doc| {
+                doc.card_away = false;
+                doc.touch();
             });
         }
+        // The room is kept, so the cards at the right stay at the right whichever shows.
+        row.spawn(Node { flex_grow: 1.0, ..default() });
         row.spawn(Node { column_gap: px(theme::GAP), flex_shrink: 0.0, ..default() }).with_children(|row| {
         // Every panel has a switch (the fixed rule; J24B-40: only Next steps could be
         // put away). Off, the panel is gone and the model has its room.
@@ -780,7 +798,8 @@ fn status_line(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
             let on = panels_on(doc);
             for (i, name) in ["Job", "Details", "Tools"].into_iter().enumerate() {
                 bar.spawn((text(fonts, name, 12.0, Weight::Medium, theme::ink_soft()), Pickable::IGNORE));
-                switch_at(bar, on[i], format!("Show panel {name}"), false, move |doc| {
+                let reads_on = on[i] || (i == 1 && !doc.show.away[1] && !doc.fit.folded[1]);
+                switch_at(bar, reads_on, format!("Show panel {name}"), false, move |doc| {
                     // A panel the window is too narrow for stands over the model when its switch is put on, and goes again when it is
                     // put off (call 222).
                     if i < 2 && doc.fit.folded[i] && !panels_on(doc)[i] {
@@ -826,7 +845,8 @@ fn status_line(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
             // the pointer off the model the card is the one word, and not a rule with
             // nothing to its left (J24B-3).
             bar.spawn(Node { flex_shrink: 0.0, ..default() }).with_child(text(fonts, if doc.bench.is_some() { "Bench" } else if doc.walk { "On foot" } else if doc.plan { "Plan" } else { "3D" }, 12.0, Weight::Medium, theme::ink_soft()));
-            bar.spawn(Node { flex_shrink: 0.0, ..default() }).with_child((text(fonts, "", 12.0, Weight::Regular, theme::ink_soft()), TextLayout::no_wrap(), PointerText));
+            // A width of its own, so that the controls beside it do not slide as the pointer comes onto the model and leaves it.
+            bar.spawn(Node { flex_shrink: 0.0, width: px(312.0), ..default() }).with_child((text(fonts, "", 12.0, Weight::Regular, theme::ink_soft()), TextLayout::no_wrap(), PointerText));
         });
         });
     });
@@ -834,7 +854,16 @@ fn status_line(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
 
 /// A row of the left panel that does something when it is clicked.
 fn row(p: &mut ChildSpawnerCommands, on: bool, name: String, act: impl Fn(&mut Doc) + Send + Sync + 'static, build: impl FnOnce(&mut ChildSpawnerCommands)) {
-    let mut e = p.spawn((Node { align_items: AlignItems::Center, column_gap: px(7.0), padding: UiRect::axes(px(6.0), px(3.0)), min_height: px(24.0), flex_shrink: 0.0, ..default() }, BackgroundColor(if on { theme::accent_wash() } else { Color::NONE }), Named { name, scrolls: true }));
+    row_keyed(p, on, name, "", act, build)
+}
+
+/// The same, with the key that does what a click on it does: held on the row and said when the pointer rests on it, not drawn (call 240, point 3).
+fn row_keyed(p: &mut ChildSpawnerCommands, on: bool, name: String, key: &str, act: impl Fn(&mut Doc) + Send + Sync + 'static, build: impl FnOnce(&mut ChildSpawnerCommands)) {
+    let rest = if on { theme::accent_wash() } else { Color::NONE };
+    let mut e = p.spawn((Node { align_items: AlignItems::Center, column_gap: px(7.0), padding: UiRect::axes(px(6.0), px(3.0)), min_height: px(24.0), flex_shrink: 0.0, ..default() }, BackgroundColor(rest), theme::Washed(rest), Named { name, scrolls: true }));
+    if !key.is_empty() {
+        e.insert(theme::Keyed(key.to_string()));
+    }
     e.with_children(build);
     on_click(&mut e, act);
 }
@@ -920,7 +949,7 @@ fn pick_list(f: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, entry: Entr
     files.sort_by_key(|n| n.to_lowercase());
     let called = |p: &std::path::Path| p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "this computer".to_string());
     let said = called(&here);
-    f.spawn((text(fonts, if here == home { "THIS JOB'S FOLDER".to_string() } else { format!("IN {}", said.to_uppercase()) }, 11.0, Weight::Semibold, theme::ink_faint()), TextLayout::no_wrap()));
+    f.spawn((text(fonts, if here == home { "This job's folder".to_string() } else { format!("In {said}") }, 11.0, Weight::Semibold, theme::ink_faint()), TextLayout::no_wrap()));
     // A row of the list: a mark for what it is (a folder's tab, or nothing), its name as
     // a person reads it, and at the right what kind of thing it is, in a word. A
     // file's name is shown without its ending, and nothing is a path (VISUAL.md A8;
@@ -1210,10 +1239,10 @@ fn steps(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot
     let next = all.iter().position(|s| !s.done);
     let mut head = p.spawn((Node { align_items: AlignItems::Center, column_gap: px(6.0), margin: UiRect { top: px(4.0), bottom: px(4.0), ..default() }, padding: UiRect::bottom(px(3.0)), border: UiRect::bottom(px(1.0)), flex_shrink: 0.0, ..default() }, BorderColor::all(theme::hairline()), Named { name: "Next steps".into(), scrolls: true }));
     head.with_children(|h| {
-        h.spawn((text(fonts, "NEXT STEPS", 11.0, Weight::Semibold, theme::ink_soft()), Pickable::IGNORE));
+        h.spawn((text(fonts, "Next steps", 13.0, Weight::Semibold, theme::ink_soft()), Pickable::IGNORE));
         h.spawn(Node { flex_grow: 1.0, ..default() });
         h.spawn((text(fonts, format!("{done} of {} done", all.len()), 11.0, Weight::Regular, theme::ink_faint()), Pickable::IGNORE));
-        h.spawn((text(fonts, if doc.steps_open { "Hide" } else { "Show" }, 11.0, Weight::Medium, theme::accent()), Pickable::IGNORE));
+        h.spawn((text(fonts, if doc.steps_open { "Hide" } else { "Show" }, 13.0, Weight::Medium, theme::accent()), Pickable::IGNORE));
     });
     on_click(&mut head, |doc| {
         doc.steps_open = !doc.steps_open;
@@ -1229,11 +1258,11 @@ fn steps(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot
     for (i, step) in all.iter().enumerate() {
         let now = next == Some(i);
         p.spawn((Node { column_gap: px(7.0), padding: UiRect::axes(px(6.0), px(2.0)), align_items: AlignItems::FlexStart, flex_shrink: 0.0, ..default() }, BackgroundColor(if now { theme::accent_wash() } else { Color::NONE }))).with_children(|r| {
-            r.spawn(Node { margin: UiRect::top(px(3.0)), ..default() }).with_children(|m| tick(m, step.done, if step.done { theme::green() } else if now { theme::accent() } else { theme::ink_faint() }));
+            r.spawn(Node { margin: UiRect::top(px(3.0)), ..default() }).with_children(|m| tick(m, step.done, if step.done { theme::ink_soft() } else if now { theme::accent() } else { theme::ink_faint() }));
             r.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(2.0), flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), ..default() }).with_children(|c| {
                 c.spawn(text(fonts, step.what, 11.5, if now { Weight::Semibold } else { Weight::Regular }, if step.done { theme::ink_faint() } else { theme::ink() }));
                 if now {
-                    c.spawn(text(fonts, step.how.clone(), 11.0, Weight::Regular, theme::ink_soft()));
+                    c.spawn(text(fonts, step.how.clone(), 13.0, Weight::Regular, theme::ink_soft()));
                 }
             });
         });
@@ -1367,7 +1396,7 @@ fn left(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot,
             if name == "Sizes" && !on && !see_in(doc) {
                 said.push_str(" The work inside is tagged when the house is seen through (X) or its frame is shown.");
             }
-            row(c, false, format!("Show {name}"), move |doc| {
+            row_keyed(c, false, format!("Show {name}"), key, move |doc| {
                 act(doc);
                 doc.say(Tone::Done, said.clone());
             }, |r| {
@@ -1379,9 +1408,6 @@ fn left(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot,
                     r.spawn((text(fonts, count.to_string(), 11.0, Weight::Regular, theme::ink_faint()), Pickable::IGNORE));
                 }
                 r.spawn(Node { flex_grow: 1.0, ..default() });
-                if !key.is_empty() {
-                    keycap(r, fonts, key);
-                }
                 switch(r, on);
             });
         };
@@ -1539,7 +1565,7 @@ fn left(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot,
             } else {
                 // The scale in the colour of how sure it is, as every figure is.
                 match l.scale_said() {
-                    Some(said) => (said, theme::status_ink(l.drawing.status())),
+                    Some(said) => (said, theme::figure_ink(l.drawing.status())),
                     None => ("no scale yet".to_string(), theme::red()),
                 }
             };
@@ -1612,11 +1638,11 @@ fn left(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot,
                     }
                 };
                 row(c, !t.path.is_empty() && doc.selected.as_deref() == Some(t.path.as_str()), format!("System {}", t.name), act, |r| {
-                    swatch(r, if t.path.is_empty() { theme::status_ink(t.flag) } else { theme::system_colour(&t.classification) });
+                    swatch(r, if t.path.is_empty() { theme::figure_ink(t.flag) } else { theme::system_colour(&t.classification) });
                     // The name takes what room the row has and goes to a second line when
                     // it is long ("Domestic Cold Water" pushed its switch out of the panel).
-                    r.spawn((Node { flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), ..default() }, Pickable::IGNORE)).with_child((text(fonts, t.name.clone(), 12.0, Weight::Medium, if t.path.is_empty() { theme::status_ink(t.flag) } else { theme::ink() }), Pickable::IGNORE));
-                    r.spawn((text(fonts, total(&t.runs), 11.0, Weight::Regular, if t.runs.members == 0 { theme::ink_faint() } else { theme::status_ink(t.runs.status) }), TextLayout::no_wrap(), Pickable::IGNORE));
+                    r.spawn((Node { flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), ..default() }, Pickable::IGNORE)).with_child((text(fonts, t.name.clone(), 12.0, Weight::Medium, if t.path.is_empty() { theme::figure_ink(t.flag) } else { theme::ink() }), Pickable::IGNORE));
+                    r.spawn((text(fonts, total(&t.runs), 11.0, Weight::Regular, if t.runs.members == 0 { theme::ink_faint() } else { theme::figure_ink(t.runs.status) }), TextLayout::no_wrap(), Pickable::IGNORE));
                     // A system has a switch of its own: its runs and what is on it, drawn or not.
                     if !t.path.is_empty() {
                         let system = t.path.clone();
@@ -1676,7 +1702,7 @@ fn left(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot,
                 if trade != Some(*division) {
                     trade = Some(*division);
                     let said = plumbline_world::Division::of_number(*division).map(|d| format!("{} {}", d.number(), d.title())).unwrap_or_else(|| "No trade said".to_string());
-                    c.spawn(Node { padding: UiRect { left: px(6.0), right: px(6.0), top: px(5.0), bottom: px(1.0) }, flex_shrink: 0.0, ..default() }).with_child((text(fonts, said.to_uppercase(), 11.0, Weight::Semibold, theme::ink_faint()), TextLayout::no_wrap()));
+                    c.spawn(Node { padding: UiRect { left: px(6.0), right: px(6.0), top: px(5.0), bottom: px(1.0) }, flex_shrink: 0.0, ..default() }).with_child((text(fonts, said.clone(), 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap()));
                 }
                 let (item, called) = (path.clone(), name.clone());
                 let in_hand = doc.placing.as_deref() == Some(path.as_str());
@@ -1835,20 +1861,27 @@ fn mark(p: &mut ChildSpawnerCommands, what: &str, ink: Color) {
     });
 }
 
-/// One button of the build bar: its mark, its word, and its number key.
-fn tool_button<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, label: &str, key: &str, on: bool) -> EntityCommands<'a> {
+/// One tool of the dock: its mark and its word at 12, at least 56 by 52, the word whole with six dots clear each side. No outline and no fill at
+/// rest; a wash under the pointer; in hand, the accent wash and a bar of two dots under the word. Its number key is held on it and said when the
+/// pointer rests on it, not drawn (call 240, points 2 and 3).
+fn tool_button<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, label: &str, key: &str, on: bool, group: &'static str) -> EntityCommands<'a> {
     let ink = if on { theme::accent() } else { theme::ink() };
+    let rest = if on { theme::accent_glass() } else { Color::NONE };
     let mut e = p.spawn((
-        Node { width: px(52.0), height: px(44.0), border_radius: BorderRadius::all(px(theme::BUTTON_RADIUS)), flex_direction: FlexDirection::Column, align_items: AlignItems::Center, justify_content: JustifyContent::Center, row_gap: px(2.0), border: UiRect::all(px(1.0)), flex_shrink: 1.0, min_width: px(44.0), ..default() },
-        BackgroundColor(if on { theme::accent_wash() } else { theme::panel() }),
-        BorderColor::all(if on { theme::accent() } else { theme::rule() }),
+        Node { min_width: px(crate::screen::TOOL_MIN_W), height: px(crate::screen::TOOL_H), padding: UiRect::horizontal(px(6.0)), border_radius: BorderRadius::all(px(theme::BUTTON_RADIUS)), flex_direction: FlexDirection::Column, align_items: AlignItems::Center, justify_content: JustifyContent::Center, row_gap: px(4.0), flex_shrink: 0.0, ..default() },
+        BackgroundColor(rest),
+        theme::Washed(rest),
         named(label),
+        theme::ToolMark(group),
     ));
+    if !key.is_empty() {
+        e.insert(theme::Keyed(format!("{label} \u{b7} {key}")));
+    }
     e.with_children(|b| {
         mark(b, label, ink);
-        b.spawn((text(fonts, label, 11.0, Weight::Medium, ink), TextLayout::no_wrap(), Pickable::IGNORE));
-        if !key.is_empty() {
-            b.spawn((Node { position_type: PositionType::Absolute, top: px(1.0), right: px(3.0), ..default() }, Pickable::IGNORE)).with_child((text(fonts, key, 11.0, Weight::Medium, theme::ink_faint()), Pickable::IGNORE));
+        b.spawn((theme::tool_text(fonts, label, ink), Pickable::IGNORE));
+        if on {
+            b.spawn((Node { position_type: PositionType::Absolute, left: px(10.0), right: px(10.0), bottom: px(3.0), height: px(2.0), border_radius: BorderRadius::all(px(1.0)), ..default() }, BackgroundColor(theme::accent()), Pickable::IGNORE));
         }
     });
     e
@@ -1860,15 +1893,15 @@ fn tool_button<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, label: &str, 
 /// The width of the card's left column: the longest heading ("Marks on the plan", in capitals) fits in it with room over.
 const CARD_HEAD_W: f32 = 140.0;
 
-fn cabinets_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &Snapshot, doc: &Doc) {
+fn cabinets_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &Snapshot, _doc: &Doc) {
     let corner = |c: &&String| c.starts_with("BLB") || c.starts_with("LS");
     let straight: Vec<&String> = snap.boxes.iter().filter(|c| !corner(c)).collect();
     let corners: Vec<&String> = snap.boxes.iter().filter(corner).collect();
     let appliances: Vec<String> = snap.items.iter().filter(|i| i.4 == 11).map(|i| format!("[{}]", i.1)).collect();
-    p.spawn((docked(Node { left: px(layout(doc).left_in), right: px(layout(doc).right_in), bottom: px(STATUS_H + bar_height(doc) + 10.0), flex_direction: FlexDirection::Column, row_gap: px(3.0), padding: UiRect::axes(px(12.0), px(8.0)), ..default() }), theme::named("Cabinets card"))).with_children(|c| {
+    p.spawn((glass_card(Node { flex_direction: FlexDirection::Column, row_gap: px(4.0), padding: UiRect::axes(px(14.0), px(10.0)), width: percent(100.0), max_width: px(1100.0), ..default() }), theme::named("Cabinets card"))).with_children(|c| {
         let line = |c: &mut ChildSpawnerCommands, head: &str, body: String| {
             c.spawn(Node { column_gap: px(8.0), ..default() }).with_children(|r| {
-                r.spawn(Node { width: px(CARD_HEAD_W), flex_shrink: 0.0, ..default() }).with_child((text(fonts, head.to_uppercase(), 11.0, Weight::Semibold, theme::ink_faint()), TextLayout::no_wrap()));
+                r.spawn(Node { width: px(CARD_HEAD_W), flex_shrink: 0.0, ..default() }).with_child((text(fonts, head, 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap()));
                 r.spawn(Node { flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), ..default() }).with_child(text(fonts, body, 11.0, Weight::Regular, theme::ink()));
             });
         };
@@ -1888,21 +1921,42 @@ fn cabinets_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &Snapshot, d
     });
 }
 
-/// Along the bottom of the model: the tool in hand with its fields and what to do with
-/// it, over every tool there is, grouped by what it builds.
+/// Along the bottom of the model, in one column centred over it: the cards for what is being done (the boxes a cabinet run can be made of, the
+/// fields of the tool in hand), and under them the tools themselves, as small as what they hold. The message comes above all of it (call 240,
+/// point 7). Nothing in it is wider than what it says.
+fn bottom_stack(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot, tools_on: bool) {
+    let message = message_exists(doc);
+    if !tools_on && !message {
+        return;
+    }
+    let l = layout(doc);
+    let inset = |x: f32| if x == 0.0 { theme::GAP } else { x + 2.0 * theme::GAP };
+    p.spawn((Node { position_type: PositionType::Absolute, left: px(inset(l.left_in)), right: px(inset(l.right_in)), bottom: px(STATUS_H + 2.0 * theme::GAP), flex_direction: FlexDirection::Column, align_items: AlignItems::Center, row_gap: px(8.0), ..default() }, Pickable::IGNORE)).with_children(|stack| {
+        if message {
+            message_card(stack, fonts, doc);
+        }
+        if tools_on {
+            build_bar(stack, fonts, doc, snap);
+        }
+    });
+}
+
+/// What the tool in hand asks (its fields, each typed into where it stands) and what to do with it, on a card of its own over the tools; and
+/// every tool, in three groups, on as many lines as the room asks. A line of help only on a new, empty job.
 fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
     use crate::tools::{self, Tool};
     // The boxes a run can be made of, and their key, over the bar while Cabinets is in hand.
     if doc.draw.tool == Some(Tool::Cabinets) || matches!(doc.entry, Some((Entry::Cabinets, _))) {
         cabinets_card(p, fonts, snap, doc);
     }
-    p.spawn(docked(Node { left: px(layout(doc).left_in), right: px(layout(doc).right_in), bottom: px(STATUS_H), height: px(bar_height(doc)), flex_direction: FlexDirection::Column, ..default() })).with_children(|bar| {
-        // The tool in hand: its fields, each typed into where it stands.
-        let typing = match doc.entry {
-            Some((Entry::Settings(tool), _)) => Some(tool),
-            _ => None,
-        };
-        bar.spawn((Node { height: px(46.0), padding: UiRect::horizontal(px(12.0)), align_items: AlignItems::Center, column_gap: px(10.0), border: UiRect::bottom(px(1.0)), overflow: Overflow::clip(), flex_shrink: 0.0, ..default() }, BorderColor::all(theme::rule()))).with_children(|strip| {
+    let typing = match doc.entry {
+        Some((Entry::Settings(tool), _)) => Some(tool),
+        _ => None,
+    };
+    let in_hand = typing.or(doc.draw.tool);
+    let faced = doc.draw.faced.as_ref().is_some_and(|run| !run.centre && run.seen.iter().any(|s| matches!(s, crate::plans::Seen::Face { .. })) && crate::tools::run_stands_any(snap, run));
+    if in_hand.is_some() || faced {
+        p.spawn(glass_card(Node { min_height: px(46.0), width: if in_hand.is_some() { percent(100.0) } else { Val::Auto }, max_width: px(980.0), padding: UiRect::axes(px(14.0), px(6.0)), align_items: AlignItems::Center, column_gap: px(12.0), overflow: Overflow::clip(), ..default() })).with_children(|strip| {
             let Some(tool) = typing.or(doc.draw.tool) else {
                 // The walls last laid by a scan's face can still be turned to the other side with the tool put
                 // down, while they stand as they were laid (call 193, D).
@@ -1910,7 +1964,6 @@ fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
                     strip.spawn((text(fonts, "The walls just laid by the scan's face", 12.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap()));
                     on_click(&mut button(strip, fonts, "Other side", "", false), |doc| crate::tools::other_side(doc));
                 }
-                strip.spawn(text(fonts, "Pick a tool below to draw, or click anything on the model to select it.", 11.5, Weight::Regular, theme::ink_faint()));
                 return;
             };
             strip.spawn((text(fonts, tool.name(), 13.0, Weight::Semibold, theme::accent()), TextLayout::no_wrap()));
@@ -1939,7 +1992,7 @@ fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
                 let over_a_scan = snap.drawings.iter().any(|l| Some(&l.storey) == doc.show.storey.as_ref() && crate::plans::is_scan(l));
                 let by_face = doc.draw.face_choice.unwrap_or(over_a_scan);
                 strip.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(2.0), flex_shrink: 0.0, ..default() }).with_children(|c| {
-                    c.spawn((text(fonts, "SET BY", 11.0, Weight::Semibold, theme::ink_faint()), TextLayout::no_wrap(), Pickable::IGNORE));
+                    c.spawn((text(fonts, "Set by", 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
                     c.spawn(Node { column_gap: px(4.0), ..default() }).with_children(|b| {
                         on_click(&mut button(b, fonts, "Centerline", "", !by_face), |doc| crate::tools::set_by(doc, false));
                         on_click(&mut button(b, fonts, "Face", "", by_face), |doc| crate::tools::set_by(doc, true));
@@ -1969,7 +2022,7 @@ fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
                     }
                 }
                 strip.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(2.0), flex_shrink: 0.0, ..default() }).with_children(|c| {
-                    c.spawn((text(fonts, "COUNTERTOP", 11.0, Weight::Semibold, theme::ink_faint()), TextLayout::no_wrap(), Pickable::IGNORE));
+                    c.spawn((text(fonts, "Countertop", 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
                     switch_at(c, !doc.draw.without_top, "Countertop".to_string(), false, |doc| {
                         doc.draw.without_top = !doc.draw.without_top;
                         doc.touch();
@@ -1993,54 +2046,39 @@ fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
                 Some((Entry::Cabinets, _)) => "A box by its code, an appliance by its name in square brackets. Enter sets the run. Esc cancels.".to_string(),
                 _ => tool.how().to_string(),
             };
-            strip.spawn(Node { flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), ..default() }).with_child(text(fonts, hint, 11.5, Weight::Regular, theme::ink_soft()));
+            strip.spawn(Node { flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), ..default() }).with_child(text(fonts, hint, 13.0, Weight::Regular, theme::ink_soft()));
         });
-        // Every tool, in three groups. Where the bar is too narrow for them side by side they go on as many lines as they need (call 222):
-        // every tool is on the bar at every width, none squeezed to a sliver or pushed off its end.
-        let wrapped = layout(doc);
-        let lines = if wrapped.lines > 0 { crate::screen::bar_plan(wrapped.bar) } else { Vec::new() };
-        bar.spawn(if lines.is_empty() {
-            Node { flex_grow: 1.0, padding: UiRect::horizontal(px(6.0)), align_items: AlignItems::Center, column_gap: px(8.0), overflow: Overflow::clip(), ..default() }
-        } else {
-            Node { flex_grow: 1.0, flex_direction: FlexDirection::Column, padding: UiRect::horizontal(px(6.0)), overflow: Overflow::clip(), ..default() }
-        }).with_children(|all| {
-            let in_hand = typing.or(doc.draw.tool);
-            let group = |all: &mut ChildSpawnerCommands, name: &str, tools: &[Tool], delete: bool| {
-                // A group may be narrower than its buttons side by side (`min_width` 0), so that
-                // the buttons shrink to fit the bar instead of pushing the last of them off its
-                // end: with the Cabinets tool the bar's Delete was pushed off (call 156).
-                all.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(1.0), flex_shrink: 1.0, min_width: px(0.0), ..default() }).with_children(|g| {
-                    g.spawn((text(fonts, name.to_uppercase(), 11.0, Weight::Semibold, theme::ink_faint()), TextLayout::no_wrap()));
-                    g.spawn(Node { column_gap: px(2.0), min_width: px(0.0), ..default() }).with_children(|r| {
-                        for tool in tools.iter().copied() {
-                            on_click(&mut tool_button(r, fonts, tool.name(), tool.key(), in_hand == Some(tool)), move |doc| tools::start(doc, tool));
-                        }
-                        if delete {
-                            on_click(&mut tool_button(r, fonts, "Delete", "Del", false), |doc| doc.press(KeyCode::Delete));
-                        }
-                    });
-                });
-            };
-            if lines.is_empty() {
-                group(all, "Building", &Tool::BUILDING, false);
-                divider(all);
-                group(all, "Mechanical, electrical, plumbing", &Tool::MEP, false);
-                divider(all);
-                group(all, "Edit", &[Tool::Move], true);
-            } else {
-                for line in &lines {
-                    all.spawn(Node { height: px(crate::screen::LINE_H), align_items: AlignItems::Center, column_gap: px(crate::screen::GROUP_GAP), flex_shrink: 0.0, ..default() }).with_children(|row| {
-                        for (g, from, to) in line.iter().copied() {
-                            match g {
-                                0 => group(row, "Building", &Tool::BUILDING[from..to], false),
-                                1 => group(row, "Mechanical, electrical, plumbing", &Tool::MEP[from..to], false),
-                                _ => group(row, "Edit", &[Tool::Move][from.min(1)..to.min(1)], to >= 2),
-                            }
-                        }
-                    });
+    }
+    // Every tool, in three groups. Where the room is too narrow for them side by side they go on as many lines as they need inside the dock
+    // (call 222; call 240, point 2): every tool is on it at every width, none shrunk to a sliver or cut at its end.
+    let wrapped = layout(doc);
+    let lines = crate::screen::bar_plan(wrapped.bar);
+    p.spawn(glass_card(Node { flex_direction: FlexDirection::Column, padding: UiRect::axes(px(crate::screen::DOCK_PAD_X), px(crate::screen::DOCK_PAD_Y)), row_gap: px(crate::screen::TOOL_GAP), max_width: percent(100.0), ..default() })).with_children(|dock| {
+        let group = |row: &mut ChildSpawnerCommands, name: &'static str, tools: &[Tool], delete: bool| {
+            row.spawn(Node { column_gap: px(crate::screen::TOOL_GAP), flex_shrink: 0.0, ..default() }).with_children(|r| {
+                for tool in tools.iter().copied() {
+                    on_click(&mut tool_button(r, fonts, tool.name(), tool.key(), in_hand == Some(tool), name), move |doc| tools::start(doc, tool));
                 }
-            }
-        });
+                if delete {
+                    on_click(&mut tool_button(r, fonts, "Delete", "Del", false, name), |doc| doc.press(KeyCode::Delete));
+                }
+            });
+        };
+        for line in &lines {
+            dock.spawn(Node { align_items: AlignItems::Center, column_gap: px(crate::screen::GROUP_GAP), flex_shrink: 0.0, ..default() }).with_children(|row| {
+                for (n, (g, from, to)) in line.iter().copied().enumerate() {
+                    // A hairline stands between two groups, so that the eye sees them (call 248, point 8).
+                    if n > 0 {
+                        row.spawn((Node { width: px(1.0), height: px(28.0), margin: UiRect::horizontal(px(-8.0)), flex_shrink: 0.0, ..default() }, BackgroundColor(theme::glass_rule()), Pickable::IGNORE));
+                    }
+                    match g {
+                        0 => group(row, "Building", &Tool::BUILDING[from..to], false),
+                        1 => group(row, "Systems", &Tool::MEP[from..to], false),
+                        _ => group(row, "Edit", &[Tool::Move][from.min(1)..to.min(1)], to >= 2),
+                    }
+                }
+            });
+        }
     });
 }
 
@@ -2367,7 +2405,7 @@ fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
                     Named { name: format!("Dimension {} {}", dim.what, dim.words), scrolls: false },
                 ))
                 .with_children(|t| {
-                    t.spawn((Node { width: px(6.0), height: px(6.0), border_radius: BorderRadius::all(px(3.0)), flex_shrink: 0.0, ..default() }, BackgroundColor(theme::status_ink(dim.status)), Pickable::IGNORE));
+                    t.spawn((Node { width: px(6.0), height: px(6.0), border_radius: BorderRadius::all(px(3.0)), flex_shrink: 0.0, ..default() }, BackgroundColor(theme::figure_ink(dim.status)), Pickable::IGNORE));
                     quiet(t, fonts, theme::spoken(&dim.words), 12.0, Weight::Semibold, theme::ink());
                 });
             }
@@ -2388,7 +2426,7 @@ fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
                 Pickable::IGNORE,
                 Label { at, facing: None, rank: 2 },
             ))
-            .with_children(|l| quiet(l, fonts, units::feet_as_ft_in(length, 16), 11.0, Weight::Medium, if line.status == Status::Known { theme::line_colour(line.kind) } else { theme::status_ink(line.status) }));
+            .with_children(|l| quiet(l, fonts, units::feet_as_ft_in(length, 16), 11.0, Weight::Medium, if line.status == Status::Known { theme::line_colour(line.kind) } else { theme::figure_ink(line.status) }));
         }
         // On the plan of a level each wall carries its length, as a drawing carries
         // its dimensions (call 117: a plan with no dimension on it cannot be checked
@@ -2422,7 +2460,7 @@ fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
                         Pickable::IGNORE,
                         Label { at: to_view(doc.origin, mid), facing: None, rank: 3 },
                     ))
-                    .with_children(|l| quiet(l, fonts, units::feet_as_ft_in(length, 16), 11.0, Weight::Regular, theme::status_ink(placed.status)));
+                    .with_children(|l| quiet(l, fonts, units::feet_as_ft_in(length, 16), 11.0, Weight::Regular, theme::figure_ink(placed.status)));
                 }
             }
         }
@@ -2470,7 +2508,7 @@ fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
                 pill(o, Label { at: to_view(doc.origin, [point[0], point[1], floor + 0.1]), facing: None, rank: 3 }, false, |l| {
                     quiet(l, fonts, pretty(&el.name), 12.0, Weight::Semibold, theme::ink());
                     if let Some(area) = area.filter(|a| a.number.is_some()) {
-                        quiet(l, fonts, amount(area.number, 0, "SF"), 11.5, Weight::Regular, theme::status_ink(area.status));
+                        quiet(l, fonts, amount(area.number, 0, "SF"), 11.5, Weight::Regular, theme::figure_ink(area.status));
                     }
                 });
             }
@@ -2494,7 +2532,7 @@ fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
             pill_sized(o, Label { at: at + normal * 0.15, facing: Some(normal), rank: if selected { 0 } else { 1 } }, if selected { 0.0 } else { across * 2.0 }, selected, |l| {
                 quiet(l, fonts, plane.short(), 12.0, Weight::Semibold, main);
                 match plane.area {
-                    Some(area) => quiet(l, fonts, amount(Some(area), 0, "SF"), 12.0, Weight::Medium, if selected || plane.area_status == Status::Known { main } else { theme::status_ink(plane.area_status) }),
+                    Some(area) => quiet(l, fonts, amount(Some(area), 0, "SF"), 12.0, Weight::Medium, if selected || plane.area_status == Status::Known { main } else { theme::figure_ink(plane.area_status) }),
                     None => quiet(l, fonts, "no area", 12.0, Weight::Medium, if selected { main } else { theme::red() }),
                 }
                 if let Some(pitch) = plane.pitch {
@@ -2502,7 +2540,7 @@ fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
                 }
                 // The flag stays on a selected facet too: a light mark on the blue.
                 if plane.worst() != Status::Known {
-                    let dot = if selected { theme::amber_wash() } else { theme::status_ink(plane.worst()) };
+                    let dot = if selected { theme::amber_wash() } else { theme::figure_ink(plane.worst()) };
                     l.spawn((Node { width: px(6.0), height: px(6.0), ..default() }, BackgroundColor(if selected && plane.worst() == Status::Unknown { theme::red_wash() } else { dot }), Pickable::IGNORE));
                 }
             });
@@ -2586,11 +2624,17 @@ fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
         // What went well is said in full too when the bar cannot hold it: the bar cut
         // "Brought in 30 starter assemblies ... then Assembl" at its edge, and the
         // rest could be read nowhere (J22A-4, J22B-30).
-        if message_card_up(doc) {
-            o.spawn((Node { position_type: PositionType::Absolute, top: px(TOP_H + 2.0 * theme::GAP + 54.0), left: px(layout(doc).left_in + 3.0 * theme::GAP), right: px(layout(doc).right_in + 3.0 * theme::GAP), flex_direction: FlexDirection::Column, align_items: AlignItems::Center, ..default() }, Pickable::IGNORE)).with_children(|mid| {
+    });
+}
+
+/// What the last action said, on a card of the same glass, centred above the tools: never over what is selected (the selection is in the
+/// middle of the window, this is at its foot). It goes by itself after a few seconds and the last message is read again from the status line
+/// (call 240, point 7). How it went is a bar of the tone's colour down its left edge and the colour of its first line.
+fn message_card(mid: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
+    {
                 let ink = match doc.tone {
                     Tone::Refused => theme::red(),
-                    Tone::Done => theme::green(),
+                    Tone::Done => theme::ink(),
                     Tone::Ask => theme::accent(),
                     Tone::Warned => theme::amber(),
                 };
@@ -2599,11 +2643,13 @@ fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
                     None => (MaterialNode(Handle::default()), BackgroundColor(theme::frost())),
                 };
                 mid.spawn((
-                    Node { max_width: px(640.0), column_gap: px(10.0), padding: UiRect::axes(px(12.0), px(10.0)), border: UiRect::all(px(1.0)), border_radius: BorderRadius::all(px(theme::PANEL_RADIUS - 4.0)), ..default() },
+                    Node { display: if message_card_up(doc) { Display::Flex } else { Display::None }, max_width: px(640.0), column_gap: px(10.0), padding: UiRect::axes(px(12.0), px(10.0)), border: UiRect::all(px(1.0)), border_radius: BorderRadius::all(px(theme::PANEL_RADIUS - 4.0)), ..default() },
                     tinted,
                     frosted,
                     BorderColor::all(theme::frost_edge()),
                     theme::message_shadow(),
+                    theme::Floating,
+                    theme::MessageCard,
                     Pickable::IGNORE,
                 ))
                 .with_children(|card| {
@@ -2646,15 +2692,76 @@ fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
                         });
                     });
                 });
-            });
-        }
-    });
+    }
 }
 
 /// The card over the model that says in full what the bar cannot hold, and anything that
 /// went wrong. It can be put away by its mark or by Esc (call 169, the fixed rule).
+/// There is a message to say (its card is spawned, and the status line's control for it, and `message_display` shows the one or the other).
+pub fn message_exists(doc: &Doc) -> bool {
+    !doc.hint_only && !doc.message.trim().is_empty()
+}
+
+/// Which of the two shows: the card above the tools while it is up, else the status line's control. Set on the nodes in place, with nothing taken
+/// down (call 255, point 1).
+pub fn message_display(doc: Res<Doc>, mut cards: Query<&mut Node, (With<theme::MessageCard>, Without<theme::LastMessage>)>, mut last: Query<&mut Node, (With<theme::LastMessage>, Without<theme::MessageCard>)>) {
+    let up = message_card_up(&doc);
+    for mut node in &mut cards {
+        let want = if up { Display::Flex } else { Display::None };
+        if node.display != want {
+            node.display = want;
+        }
+    }
+    for mut node in &mut last {
+        let want = if up { Display::None } else { Display::Flex };
+        if node.display != want {
+            node.display = want;
+        }
+    }
+}
+
 pub fn message_card_up(doc: &Doc) -> bool {
-    !doc.card_away && (doc.tone != Tone::Done || doc.message.chars().count() > BAR_HOLDS || doc.message.lines().count() > 1 || doc.scan_side.is_some())
+    // Every message is said once, on the card, and goes by itself (call 240, point 7); a card put away, or one that has gone, is read again
+    // from the status line.
+    // With a drawing tool in hand a plain confirmation does not stand over the drawing: it is in the status line (call 250, tracew).
+    !doc.card_away && !doc.hint_only && !doc.message.trim().is_empty() && !(doc.draw.tool.is_some() && plain(doc))
+}
+
+/// A plain confirmation ("Saved.", "Opened.") goes by itself after a few seconds; a message that refuses, asks, or says something was left out
+/// or not read stays until its mark or Esc puts it away or the person's next act on the model does (call 248, point 4: import loss is
+/// reported, never silent, and a card that leaves is silent to a person who looked away).
+fn plain(doc: &Doc) -> bool {
+    let said = doc.message.to_lowercase();
+    doc.tone == Tone::Done && doc.message.lines().count() <= 1 && !["left out", "not read", "not been read", "could not", "cannot", "lost", "missing"].iter().any(|w| said.contains(w))
+}
+
+/// A message is up for a few seconds and then goes by itself, kept in the status line (call 240, point 7). One with a button on it (a scan
+/// lying on its side) or opened to its last lines stays until it is answered or put away.
+pub fn message_goes(mut doc: ResMut<Doc>, buttons: Res<ButtonInput<MouseButton>>, mut seen: Local<(String, Option<std::time::Instant>, (u64, Option<String>, bool))>) {
+    if doc.card_away || doc.message.trim().is_empty() || doc.hint_only {
+        seen.1 = None;
+        return;
+    }
+    let acts = (doc.draw.edits as u64, doc.selected.clone(), doc.draw.tool.is_some());
+    if seen.0 != doc.message || seen.1.is_none() {
+        seen.0 = doc.message.clone();
+        seen.1 = Some(std::time::Instant::now());
+        seen.2 = acts;
+        return;
+    }
+    // Anything that has a button on it, or is opened to its last lines, stays until it is answered or put away.
+    if doc.card_more || doc.scan_side.is_some() {
+        return;
+    }
+    let by_itself = plain(&doc) && seen.1.is_some_and(|at| at.elapsed().as_secs_f32() > 8.0) && !buttons.any_pressed([MouseButton::Left, MouseButton::Right, MouseButton::Middle]);
+    // The person's next act on the model puts a message that stayed away: an edit, another thing picked, a tool taken or put down.
+    let next_act = seen.2 != acts;
+    if by_itself || next_act {
+        // What goes by itself changes only itself (call 255, point 1): the flag is set and `message_display` hides the card and shows the status
+        // line's control; no panel is taken down, so a press that spans the moment is not lost.
+        doc.bypass_change_detection().card_away = true;
+        seen.1 = None;
+    }
 }
 
 /// What a wall's panel says of its gable, where the model gives it one: the figure as written, its unit and its status (call 192).
@@ -2668,9 +2775,10 @@ pub fn gable_stat<'a>(snap: &'a Snapshot, el: &view::ElementRows) -> Option<(Str
 
 pub fn stat(p: &mut ChildSpawnerCommands, fonts: &Fonts, label: &str, value: String, unit: &str, status: Status) {
     p.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(2.0), flex_grow: 1.0, flex_basis: px(0.0), ..default() }).with_children(|s| {
-        s.spawn(text(fonts, label.to_uppercase(), 11.0, Weight::Semibold, theme::ink_faint()));
-        s.spawn(Node { align_items: AlignItems::Baseline, column_gap: px(4.0), ..default() }).with_children(|v| {
-            v.spawn(text(fonts, value, 17.0, Weight::Semibold, theme::status_ink(status)));
+        s.spawn(text(fonts, label, 11.0, Weight::Medium, theme::ink_soft()));
+        s.spawn(Node { align_items: AlignItems::Center, column_gap: px(6.0), ..default() }).with_children(|v| {
+            theme::sure_mark(v, status);
+            v.spawn(text(fonts, value, 15.0, Weight::Semibold, theme::figure_ink(status)));
             if !unit.is_empty() {
                 v.spawn(text(fonts, unit, 11.0, Weight::Medium, theme::ink_soft()));
             }
@@ -2681,8 +2789,11 @@ pub fn stat(p: &mut ChildSpawnerCommands, fonts: &Fonts, label: &str, value: Str
 /// A small figure under a label, three to a row: what the price is made of.
 fn small_stat(p: &mut ChildSpawnerCommands, fonts: &Fonts, label: &str, value: String, status: Status) {
     p.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(1.0), flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), ..default() }).with_children(|s| {
-        s.spawn((text(fonts, label.to_uppercase(), 11.0, Weight::Semibold, theme::ink_faint()), TextLayout::no_wrap()));
-        s.spawn((text(fonts, value, 12.5, Weight::Semibold, theme::status_ink(status)), TextLayout::no_wrap()));
+        s.spawn((text(fonts, label, 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap()));
+        s.spawn(Node { align_items: AlignItems::Center, column_gap: px(5.0), ..default() }).with_children(|v| {
+            theme::sure_mark(v, status);
+            v.spawn((text(fonts, value, 13.0, Weight::Semibold, theme::figure_ink(status)), TextLayout::no_wrap()));
+        });
     });
 }
 
@@ -2697,10 +2808,12 @@ fn property<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, label: &str, val
     // builder to guess what 5:12 was of (call 96).
     let value = if label.to_lowercase().starts_with("edge ") && value.ends_with(":12") { format!("{value} pitch") } else { value };
     let long = value.chars().count() > 24;
+    // "The line "..." " says in words what the cost line below it says: said once (call 248, M5).
+    let basis = if basis.to_lowercase().starts_with("the line \"") { "its cost line, below" } else { basis };
     // A cost code not set is how the job is filed, not a doubt about the building: it
     // is said in quiet ink with no mark (call 118). Its status in the job is as it was.
     let quiet = status == Status::Unknown && label.eq_ignore_ascii_case("cost code");
-    let ink = if quiet { theme::ink_faint() } else { theme::status_ink(status) };
+    let ink = if quiet { theme::ink_faint() } else { theme::figure_ink(status) };
     let mut row = p.spawn((Node { flex_direction: FlexDirection::Column, padding: UiRect::vertical(px(4.0)), row_gap: px(2.0), border: UiRect::bottom(px(1.0)), flex_shrink: 0.0, ..default() }, BorderColor::all(theme::rule())));
     if !act.is_empty() {
         row.insert(Named { name: theme::spoken(label), scrolls: true });
@@ -2708,16 +2821,22 @@ fn property<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, label: &str, val
     row.with_children(|r| {
         r.spawn((Node { align_items: AlignItems::Center, column_gap: px(8.0), ..default() }, Pickable::IGNORE)).with_children(|top| {
             top.spawn((text(fonts, label, 12.0, Weight::Regular, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
-            if !quiet {
-                status_chip(top, fonts, status);
-            }
             top.spawn(Node { flex_grow: 1.0, ..default() });
+            // The mark of how sure stands right before the figure it is of (call 248, point 2).
+            if !quiet && !long {
+                theme::sure_mark(top, status);
+            }
             if !long {
                 top.spawn((text(fonts, value.clone(), 12.0, if quiet { Weight::Regular } else { Weight::Medium }, ink), TextLayout::no_wrap(), Pickable::IGNORE));
             }
         });
         if long {
-            r.spawn((text(fonts, value, 12.0, Weight::Medium, ink), Pickable::IGNORE));
+            r.spawn((Node { align_items: AlignItems::Center, column_gap: px(6.0), ..default() }, Pickable::IGNORE)).with_children(|v| {
+                if !quiet {
+                    theme::sure_mark(v, status);
+                }
+                v.spawn((text(fonts, value, 12.0, Weight::Medium, ink), Pickable::IGNORE));
+            });
         }
         if !basis.is_empty() || !act.is_empty() {
             r.spawn((Node { align_items: AlignItems::FlexStart, column_gap: px(8.0), ..default() }, Pickable::IGNORE)).with_children(|foot| {
@@ -2730,7 +2849,7 @@ fn property<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, label: &str, val
             });
         }
         if !note.is_empty() {
-            r.spawn((text(fonts, note, 11.0, Weight::Regular, theme::status_ink(status)), Pickable::IGNORE));
+            r.spawn((text(fonts, note, 13.0, Weight::Regular, theme::ink_soft()), Pickable::IGNORE));
         }
     });
     row
@@ -2913,7 +3032,12 @@ fn actions(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
 
 /// Down the right: what is selected, as fields and buttons; with nothing selected, the job.
 fn right(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot, plans: &crate::plans::Plans, scrolled: f32) {
-    p.spawn(docked(Node { top: px(TOP_H), right: px(0.0), max_height: Val::Vh(88.0), width: px(RIGHT_W), flex_direction: FlexDirection::Column, padding: UiRect::vertical(px(6.0)), ..default() })).with_children(|card| {
+    // The panel for a thing begins under the view buttons and ends above the tools, as tall as its content and no taller (call 240): the
+    // outer box only says how much room there is, and takes no press.
+    let tools_room = if panels_on(doc)[2] { bar_height(doc) + 8.0 } else { 0.0 };
+    let sun = if doc.sun.open { 124.0 } else { 0.0 };
+    p.spawn((Node { position_type: PositionType::Absolute, top: px(TOP_H + 2.0 * theme::GAP + 56.0 + sun), bottom: px(STATUS_H + 3.0 * theme::GAP + tools_room), right: px(theme::GAP), width: px(RIGHT_W), flex_direction: FlexDirection::Column, ..default() }, Pickable::IGNORE)).with_children(|outer| {
+    outer.spawn(glass_card(Node { max_height: percent(100.0), width: percent(100.0), flex_direction: FlexDirection::Column, padding: UiRect::vertical(px(6.0)), ..default() })).with_children(|card| {
     card.spawn((
         Node { flex_direction: FlexDirection::Column, flex_grow: 1.0, flex_shrink: 1.0, min_height: px(0.0), padding: UiRect::axes(px(14.0), px(4.0)), overflow: Overflow::scroll_y(), ..default() },
         ScrollPosition(Vec2::new(0.0, scrolled)),
@@ -2946,6 +3070,7 @@ fn right(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot
         c.spawn(Node { margin: UiRect::top(px(12.0)), flex_shrink: 0.0, ..default() }).with_child(text(fonts, "Drag slides the ground with your hand. Right-drag turns the view about what is under the pointer. The wheel closes on what is under the pointer. Double-click flies to a thing.", 11.0, Weight::Regular, theme::ink_faint()));
     });
     more_below(card, fonts, 0);
+    });
     });
 }
 
@@ -3253,7 +3378,7 @@ fn drawing(p: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &Snapshot, plans: 
     };
     heading(p, fonts, "Scale");
     match l.scale_said() {
-        Some(said) => line(p, said, theme::status_ink(l.drawing.status())),
+        Some(said) => line(p, said, theme::figure_ink(l.drawing.status())),
         None => line(p, "No scale yet. Click Set scale, then the two ends of one dimension on it. Nothing is traced over this drawing until then.".to_string(), theme::red()),
     }
     if let Some(s) = &l.drawing.scale {
@@ -3282,7 +3407,7 @@ fn drawing(p: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &Snapshot, plans: 
 }
 
 fn title_block(p: &mut ChildSpawnerCommands, fonts: &Fonts, kind: &str, name: &str, under: String) {
-    p.spawn(text(fonts, kind.to_uppercase(), 11.0, Weight::Semibold, theme::ink_faint()));
+    p.spawn(text(fonts, kind, 11.0, Weight::Medium, theme::ink_soft()));
     p.spawn(Node { margin: UiRect::top(px(2.0)), ..default() }).with_child(theme::name(fonts, name, 17.0, Weight::Semibold, theme::ink()));
     if !under.is_empty() {
         p.spawn(Node { margin: UiRect::top(px(2.0)), ..default() }).with_child(text(fonts, under, 11.5, Weight::Regular, theme::ink_faint()));
@@ -3302,8 +3427,8 @@ fn listed(p: &mut ChildSpawnerCommands, fonts: &Fonts, colour: Option<Color>, na
                 n.spawn((text(fonts, count, 12.0, Weight::Regular, theme::ink_faint()), TextLayout::no_wrap()));
             }
         });
-        status_chip(r, fonts, status);
-        r.spawn((text(fonts, figure, 12.5, Weight::Medium, theme::status_ink(status)), TextLayout::no_wrap()));
+        theme::sure_mark(r, status);
+        r.spawn((text(fonts, figure, 12.5, Weight::Medium, theme::figure_ink(status)), TextLayout::no_wrap()));
     });
 }
 
@@ -3318,10 +3443,10 @@ fn summary(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
     if let Some(est) = snap.estimate.as_ref().filter(|e| !e.lines.is_empty() || !e.allowance_on.is_empty()) {
         let (price, status) = crate::sheet::dollars(Some(&est.price));
         p.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(1.0), margin: UiRect::top(px(10.0)), flex_shrink: 0.0, ..default() }).with_children(|s| {
-            s.spawn(text(fonts, "PRICE", 11.0, Weight::Semibold, theme::ink_faint()));
+            s.spawn(text(fonts, "Price", 11.0, Weight::Medium, theme::ink_soft()));
             s.spawn(Node { align_items: AlignItems::Center, column_gap: px(8.0), ..default() }).with_children(|v| {
-                v.spawn((text(fonts, price, 26.0, Weight::Semibold, theme::status_ink(status)), TextLayout::no_wrap()));
-                status_chip(v, fonts, status);
+                theme::sure_mark(v, status);
+                v.spawn((text(fonts, price, 20.0, Weight::Semibold, theme::figure_ink(status)), TextLayout::no_wrap()));
             });
         });
         let part = |d: &plumbline_world::Derived| crate::sheet::dollars(Some(d));
@@ -3430,7 +3555,7 @@ fn summary(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
         heading(p, fonts, "Open items");
         for (status, what, why) in &snap.notes {
             p.spawn((Node { flex_direction: FlexDirection::Column, padding: UiRect::vertical(px(5.0)), row_gap: px(2.0), border: UiRect::bottom(px(1.0)), flex_shrink: 0.0, ..default() }, BorderColor::all(theme::rule()))).with_children(|r| {
-                r.spawn(Node { ..default() }).with_children(|c| status_chip(c, fonts, *status));
+                r.spawn(Node { ..default() }).with_children(|c| theme::sure_mark(c, *status));
                 // The mark says how sure; the words are in ink. (In the mark's colour
                 // the list was a column of red and amber sentences: J24B-22, A6.)
                 r.spawn(text(fonts, what.clone(), 12.0, Weight::Medium, theme::ink()));
@@ -3463,14 +3588,14 @@ pub fn takeoff(p: &mut ChildSpawnerCommands, fonts: &Fonts, t: &SystemTakeoff) {
             p.spawn((Node { flex_direction: FlexDirection::Column, padding: UiRect::vertical(px(6.0)), row_gap: px(2.0), border: UiRect::bottom(px(1.0)), ..default() }, BorderColor::all(theme::rule()))).with_children(|r| {
                 r.spawn(Node { align_items: AlignItems::Center, column_gap: px(8.0), ..default() }).with_children(|top| {
                     swatch(top, theme::system_colour(&t.classification));
-                    top.spawn((text(fonts, format!("{}, {}", theme::kind_name(line.kind), line.size), 12.5, Weight::Medium, theme::status_ink(line.size_status)), TextLayout::no_wrap()));
+                    top.spawn((text(fonts, format!("{}, {}", theme::kind_name(line.kind), line.size), 12.5, Weight::Medium, theme::figure_ink(line.size_status)), TextLayout::no_wrap()));
                     top.spawn(Node { flex_grow: 1.0, ..default() });
-                    top.spawn((text(fonts, total(&line.length), 12.5, Weight::Medium, theme::status_ink(line.length.status)), TextLayout::no_wrap()));
+                    top.spawn((text(fonts, total(&line.length), 12.5, Weight::Medium, theme::figure_ink(line.length.status)), TextLayout::no_wrap()));
                 });
                 r.spawn(Node { align_items: AlignItems::Center, column_gap: px(8.0), ..default() }).with_children(|under| {
                     under.spawn(text(fonts, format!("{} straight pieces", line.length.members), 11.0, Weight::Regular, theme::ink_faint()));
                     under.spawn(Node { flex_grow: 1.0, ..default() });
-                    status_chip(under, fonts, line.size_status.max(line.length.status));
+                    theme::sure_mark(under, line.size_status.max(line.length.status));
                 });
             });
         }
@@ -3595,7 +3720,9 @@ fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
         for (what, why) in finish {
             p.spawn((Node { flex_direction: FlexDirection::Column, padding: UiRect::vertical(px(4.0)), border: UiRect::bottom(px(1.0)), ..default() }, BorderColor::all(theme::rule()))).with_children(|r| {
                 r.spawn(text(fonts, what, 12.5, Weight::Medium, theme::ink()));
-                r.spawn(text(fonts, why, 11.0, Weight::Regular, theme::ink_faint()));
+                // "The line "..."" says again in words what the cost line below says: said once, there (call 248, M5).
+                let why = if why.to_lowercase().starts_with("the line \"") { "Priced on its cost line, below.".to_string() } else { why };
+                r.spawn(text(fonts, why, 13.0, Weight::Regular, theme::ink_soft()));
             });
         }
     }
@@ -3608,7 +3735,7 @@ fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
         };
         p.spawn(Node { padding: UiRect::bottom(px(3.0)), ..default() }).with_children(|r| {
             column(r, String::new(), 22.0, Weight::Regular, theme::ink_faint());
-            for name in ["EAST", "NORTH", "HEIGHT"] {
+            for name in ["East", "North", "Height"] {
                 column(r, name.into(), 96.0, Weight::Semibold, theme::ink_faint());
             }
         });
@@ -3648,7 +3775,7 @@ fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
                     // Each step keeps its flag, and under it what it rests on.
                     c.spawn(Node { align_items: AlignItems::Center, column_gap: px(8.0), ..default() }).with_children(|r| {
                         r.spawn(text(fonts, pretty(what), 12.0, if row.derived { Weight::Medium } else { Weight::Regular }, if row.derived { theme::ink() } else { theme::ink_soft() }));
-                        status_chip(r, fonts, row.status);
+                        theme::sure_mark(r, row.status);
                         r.spawn(Node { flex_grow: 1.0, ..default() });
                         // A quantity is shown to the places it is priced at: 2.9630 CY
                         // at $450.00 is $1,333.35, and 2.96 is not (J21-18).
@@ -3656,10 +3783,14 @@ fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
                             Some(x) if view::priced_places(x, &row.unit) == 4 => format!("{} {}", view::figure(x, 4), row.unit),
                             _ => shown(row),
                         };
-                        r.spawn(text(fonts, said, 12.0, Weight::Medium, theme::status_ink(row.status)));
+                        r.spawn(text(fonts, said, 12.0, Weight::Medium, theme::figure_ink(row.status)));
                     });
                     let basis = if row.note.is_empty() { row.basis.clone() } else { format!("{}  ({})", row.basis, row.note) };
-                    if !basis.is_empty() {
+                    // The extension of a cost line is the plain product of the quantity and the unit cost shown above it: its basis says so again
+                    // in words under each line, and is not written (call 254, point 2). Any other basis is written as before. (The words are
+                    // compared here because the row carries no kind of its own for it.)
+                    let is_the_plain_product = pretty(what).to_lowercase() == "extension" && row.note.is_empty() && theme::spoken(&row.basis).to_lowercase() == "quantity \u{d7} unit cost";
+                    if !basis.is_empty() && !is_the_plain_product {
                         c.spawn(text(fonts, basis, 11.0, Weight::Regular, theme::ink_faint()));
                     }
                 }
@@ -3855,7 +3986,7 @@ pub fn more_below(card: &mut ChildSpawnerCommands, fonts: &Fonts, which: usize) 
         Named { name: "More below".to_string(), scrolls: false },
     ));
     strip.with_children(|m| {
-        m.spawn((text(fonts, "more below", 11.0, Weight::Semibold, theme::ink_soft()), Pickable::IGNORE));
+        m.spawn((text(fonts, "more below", 13.0, Weight::Medium, theme::ink_soft()), Pickable::IGNORE));
         // A small arrowhead, drawn: two strokes.
         m.spawn((Node { width: px(6.0), height: px(6.0), border: UiRect { right: px(1.5), bottom: px(1.5), ..default() }, margin: UiRect::bottom(px(3.0)), ..default() }, BorderColor::all(theme::ink_soft()), UiTransform { rotation: Rot2::degrees(45.0), ..default() }, Pickable::IGNORE));
     });
@@ -3994,6 +4125,24 @@ fn scrolls_to(which: usize, by: f32, limit: f32) {
 mod bar_tests {
     use super::*;
 
+    /// Call 248, point 5: the view fits into the window less the glass standing at its edges: the Job panel at the left while it stands, the
+    /// panel for a thing at the right while one is selected, the top bars, and the tools with the card of the tool in hand.
+    #[test]
+    fn the_glass_at_the_edges_is_what_the_view_is_fitted_inside() {
+        let mut doc = crate::build_doc("/nonexistent/glass-edges.json".to_string(), None).expect("a new job");
+        doc.fit = crate::screen::Fit { width: 1600.0, folded: crate::screen::folded(1600.0), opened: [false; 2], lettering: 0 };
+        let (l, t, r, b) = glass_edges(&doc);
+        assert_eq!((l, t, r), (LEFT_W + 2.0 * theme::GAP, 6.0 * theme::GAP, theme::GAP), "nothing selected: no panel at the right");
+        assert!(b > STATUS_H + 3.0 * theme::GAP + crate::screen::TOOL_H, "the dock is at the foot: {b}");
+        doc.selected = Some("wall-0001".to_string());
+        assert_eq!(glass_edges(&doc).2, theme::GAP, "a thing selected: the view does not move for its panel");
+        let before = glass_edges(&doc).3;
+        doc.draw.tool = Some(crate::tools::Tool::Wall);
+        assert!(glass_edges(&doc).3 > before, "a tool in hand: its card stands over the dock");
+        doc.show.away[0] = true;
+        assert_eq!(glass_edges(&doc).0, theme::GAP, "the Job panel put away: nothing at the left");
+    }
+
     #[test]
     fn the_price_bar_gives_way_in_the_order_the_ruling_gives_and_nothing_comes_back_as_it_narrows() {
         let kept = |k: Keeps| [k.counts, k.word, k.sure, k.riding];
@@ -4013,5 +4162,97 @@ mod bar_tests {
         }
         // Larger lettering narrows the room the same as a narrower window does.
         assert_eq!(kept(bar_keeps(1600.0, 1.5)), kept(bar_keeps(1600.0 / 1.5, 1.0)));
+    }
+}
+
+// ---------------------------------------------------------------- what the pointer is over (call 240, points 2 and 3)
+
+/// What is under the pointer, with everything it lies in: a control's box is under the pointer when any of its pieces are.
+fn under_the_pointer(hover: &bevy::picking::hover::HoverMap, parents: &Query<&ChildOf>) -> std::collections::HashSet<Entity> {
+    let mut set = std::collections::HashSet::new();
+    for hit in hover.values().flat_map(|m| m.keys()) {
+        let mut at = *hit;
+        set.insert(at);
+        while let Ok(up) = parents.get(at) {
+            at = up.parent();
+            set.insert(at);
+        }
+    }
+    set
+}
+
+/// Under the pointer a wash lies on a control that has no box of its own (a little ink), or a little deeper on one that has a fill; the moment
+/// the pointer leaves, the control is as it was. Only a control that was under the pointer is touched.
+pub fn hover_wash(hover: Res<bevy::picking::hover::HoverMap>, parents: Query<&ChildOf>, mut washed: Query<&mut BackgroundColor, With<theme::Washed>>, mut was: Local<std::collections::HashMap<Entity, Color>>) {
+    let under = under_the_pointer(&hover, &parents);
+    was.retain(|entity, original| {
+        if under.contains(entity) {
+            return true;
+        }
+        if let Ok(mut background) = washed.get_mut(*entity) {
+            background.0 = *original;
+        }
+        false
+    });
+    for entity in &under {
+        if was.contains_key(entity) {
+            continue;
+        }
+        if let Ok(mut background) = washed.get_mut(*entity) {
+            let original = background.0;
+            was.insert(*entity, original);
+            background.0 = if original.alpha() == 0.0 { theme::hover_wash() } else { original.with_alpha((original.alpha() + 0.14).min(1.0)) };
+        }
+    }
+}
+
+/// The small label of a key, by its control, said when the pointer has rested on the control for half a second (call 240, point 3).
+#[derive(Component)]
+pub struct KeyTip;
+
+#[allow(clippy::too_many_arguments)]
+pub fn key_tip(
+    mut commands: Commands,
+    cameras: Option<Res<Cameras>>,
+    fonts: Res<Fonts>,
+    hover: Res<bevy::picking::hover::HoverMap>,
+    parents: Query<&ChildOf>,
+    keyed: Query<(Entity, &theme::Keyed, &ComputedNode, &bevy::ui::UiGlobalTransform)>,
+    mut tip: Query<(Entity, &mut Node, &mut Visibility, &Children), With<KeyTip>>,
+    mut words: Query<&mut Text>,
+    mut resting: Local<(Option<Entity>, Option<std::time::Instant>)>,
+) {
+    let Some(cameras) = cameras else { return };
+    let Ok((_, mut node, mut shown, kids)) = tip.single_mut() else {
+        commands.spawn((Node { position_type: PositionType::Absolute, padding: UiRect::axes(px(8.0), px(4.0)), border: UiRect::all(px(1.0)), border_radius: BorderRadius::all(px(theme::SMALL_RADIUS)), ..default() }, BackgroundColor(theme::hex(0x16191D)), BorderColor::all(Color::NONE), Visibility::Hidden, GlobalZIndex(60), UiTargetCamera(cameras.ui), Pickable::IGNORE, KeyTip)).with_child((text(&fonts, "", 11.0, Weight::Medium, Color::WHITE), Pickable::IGNORE));
+        return;
+    };
+    let under = under_the_pointer(&hover, &parents);
+    let over = keyed.iter().filter(|(e, ..)| under.contains(e)).map(|(e, k, n, t)| (e, k.0.clone(), n.size() * n.inverse_scale_factor, t.translation * n.inverse_scale_factor)).next();
+    match over {
+        Some((entity, key, size, at)) => {
+            if resting.0 != Some(entity) {
+                *resting = (Some(entity), Some(std::time::Instant::now()));
+            }
+            if resting.1.is_some_and(|since| since.elapsed().as_secs_f32() >= 0.5) {
+                for i in 0..kids.len() {
+                    if let Ok(mut t) = words.get_mut(kids[i]) {
+                        if t.0 != key {
+                            t.0 = key.clone();
+                        }
+                    }
+                }
+                // Below the control, or above it where the control is at the foot of the window.
+                node.left = px((at.x - 24.0).max(4.0));
+                node.top = px(if at.y > 500.0 { at.y - size.y / 2.0 - 30.0 } else { at.y + size.y / 2.0 + 6.0 });
+                *shown = Visibility::Inherited;
+            }
+        }
+        None => {
+            *resting = (None, None);
+            if *shown != Visibility::Hidden {
+                *shown = Visibility::Hidden;
+            }
+        }
     }
 }

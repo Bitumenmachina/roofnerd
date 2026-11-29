@@ -68,8 +68,8 @@ export APP="$APP" T="$T" OUT="$OUT/$2" ICD="$ICD"
 . "$PWD/demos/window.sh"
 # A turn is about the place under the pointer (Google Earth's rule): about the middle
 # of the roof it carries the eye round the house; about a near eave, half a turn puts
-# the eye over the far corner, looking at roof. turn_at X Y says where the pointer is.
-turn_at() { xdotool mousemove \$1 \$2; drawn_for 2 1.5; xdotool mousedown 3; drawn_for 2 1.2; for i in \$(seq 1 \$5); do xdotool mousemove_relative -- \$3 \$4; sleep 0.3; done; sleep 1; xdotool mouseup 3; drawn_for 2 8; }
+# the eye over the far corner, looking at roof. turn_at E N U (a place of the model, in feet, call 250) says where the pointer is, and the three after it how far the hand goes.
+turn_at() { model_to \$1 \$2 \$3; drawn_for 2 1.5; xdotool mousedown 3; drawn_for 2 1.2; for i in \$(seq 1 \$6); do xdotool mousemove_relative -- \$4 \$5; sleep 0.3; done; sleep 1; xdotool mouseup 3; drawn_for 2 8; }
 turn() { xdotool mousemove 750 450; drawn_for 2 0.6; xdotool mousedown 3; drawn_for 2 0.6; for i in \$(seq 1 \$3); do xdotool mousemove_relative -- \$1 \$2; sleep 0.3; done; xdotool mouseup 3; drawn_for 2 5; }
 nearer() { xdotool mousemove 750 450; drawn_for 2 0.6; for i in \$(seq 1 \$1); do xdotool click 4; drawn_for 2 0.5; done; sleep 5; }
 open_window "$1"
@@ -85,12 +85,19 @@ SESSION
 echo
 echo "== One cladding to a wall: brick south, lap siding east; turned round, shingles over stone north, stucco west =="
 session "$J" one-each '
+export MODEL_ORIGIN="12 8"           # the middle of the house on plan (the roof edge is 1 ft out)
+place_box south 9.4 -0.25 2.35 14.5 -0.25 4.4     # call 250: the south wall right of its door, as opened
+place_box west -0.25 14 0.15 -0.25 3.3 8          # and its west wall
 shot                        # 01 as opened: the south wall in brick, the west in stucco
-turn_at 797 330 26 0 17     # most of half way round, about the middle of the roof (not its ridge line: a line of sight there can pass over it), from the view as opened
+turn_at 9.8 5.4 13.3 26 0 17     # most of half way round, about the middle of the roof (not its ridge line: a line of sight there can pass over it), from the view as opened
 park
+# call 250: from the view as turned: the north wall (on its outer face, 16.25 ft north) in shingles, the stone under them, and the east wall (24.25 ft east) and the ground by it
+place_box shingles 22.1 16.25 5.29 18.38 16.25 6.58
+place_box stone 21.11 16.25 0.13 15.83 16.25 0.34
+place_box lap 24.7 -2.2 0 24.25 15.05 8.9
 shot                        # 02 the north wall in shingles over a stone wainscot, the east in white lap siding
-turn_at 797 330 -26 0 17    # and back
-click 930 600               # the south wall, right of its door, picked
+turn_at 9.8 5.4 13.3 -26 0 17    # and back
+at_model 9.8 -0.25 7.3      # the south wall, right of its door, picked (call 250: 9.8 ft east, 7.3 ft up, from the view as the two turns left it)
 park
 shot                        # 03 its Finish, in the panel: what it is dressed in and the line that says so
 esc
@@ -102,12 +109,15 @@ shot                        # 04 lower and nearer: the courses, the corner, the 
 echo
 echo "== The sample whole house, priced in all sixteen divisions: dressed in what is priced on it =="
 session "$T/priced.json" priced '
+export MODEL_ORIGIN="20 14"           # the middle of the house on plan: 40 by 28 ft
+place_box wall 2.18 -0.25 15.05 6.17 -0.25 17.73   # call 250: a wall of the house, and its roof, as opened
+place_box roof 12 7.64 23.3 22.2 10.3 24.7
 shot                        # 01 as opened
 turn 0 -10 5
 nearer 2
 shot                        # 02 lower and nearer: lap siding over a stone wainscot, double-hung windows, the entry door
 xdotool key f; drawn_for 3 8      # the whole job in view, then the eye raised over it
-turn_at 797 262 0 30 8
+turn_at 19.6 13.8 26.4 0 30 8
 park
 shot                        # 03 from above: the seams run up each plane
 '
@@ -125,10 +135,11 @@ echo "  8 pictures of the model saved under $OUT (and the sheet beside each)"
 
 echo
 echo "== What the pictures hold, measured: the walls are the colors of what is priced on them =="
-python3 - "$OUT" <<'PY'
+python3 - "$OUT" "$T" <<'PY'
 import sys
 from PIL import Image
-out = sys.argv[1]
+out, td = sys.argv[1], sys.argv[2]
+box = lambda name: tuple(map(int, open(f"{td}/box-{name}").read().split()))     # a patch of the picture, from places of the model (call 250)
 def mean(name, box):
     im = Image.open(f"{out}/{name}-model.png").convert("RGB").crop(box)
     px = list(im.getdata())
@@ -141,8 +152,8 @@ def check(what, got, test, want):
     print("    %-62s %s  %s" % (what, got, "as wanted" if good else "FAIL: wanted " + want))
 # The made-up house as opened: its south wall, right of the door, is red brick; its
 # west wall is stucco, a pale warm gray.
-check("one-each: the south wall, right of its door", mean("one-each/01", (880, 560, 980, 640)), lambda c: c[0] - c[1] > 40 and c[0] - c[2] > 40, "red well over green and blue (brick)")
-check("one-each: the west wall", mean("one-each/01", (480, 520, 600, 640)), lambda c: abs(c[0] - c[1]) < 25 and c[0] > 150, "pale and nearly gray (stucco)")
+check("one-each: the south wall, right of its door", mean("one-each/01", box("south")), lambda c: c[0] - c[1] > 40 and c[0] - c[2] > 40, "red well over green and blue (brick)")
+check("one-each: the west wall", mean("one-each/01", box("west")), lambda c: abs(c[0] - c[1]) < 25 and c[0] > 150, "pale and nearly gray (stucco)")
 # Turned round: the north wall is cedar shingles (warm, red well over blue) over a
 # stone wainscot (gray, no warmer than the shingles by half), and the east wall is
 # white lap siding (pale, no colour to it). Measured, because this picture once
@@ -152,7 +163,7 @@ check("one-each: the west wall", mean("one-each/01", (480, 520, 600, 640)), lamb
 # lap siding in the shade (160, 162, 163). On the picture that showed the inside of
 # the roof the three were its dark gray, and on one where the turn threw the house
 # out of view they were the ground, (186, 182, 175): each fails the shingles' test.)
-shingles, stone, lap = mean("one-each/02", (560, 620, 680, 680)), mean("one-each/02", (600, 790, 760, 830)), mean("one-each/02", (400, 560, 470, 640))
+shingles, stone, lap = mean("one-each/02", box("shingles")), mean("one-each/02", box("stone")), mean("one-each/02", box("lap"))
 # The north wall is measured as a share of the house, not a box: on this renderer the
 # turn lands a hundred pixels apart from run to run, and a box at one place fell on the
 # white siding by the corner while the wall was dressed right (2026-11-19, twice). Cedar
@@ -171,7 +182,7 @@ check("one-each: the same, as opened (cedar, brick)", (share("one-each/01", hous
 check("one-each: the wainscot under it", stone, lambda c: c[0] - c[2] < 25 and 80 < c[0] < 190, "gray (stone)")
 check("one-each: the east wall", lap, lambda c: abs(c[0] - c[2]) < 25 and c[0] > 140, "pale and nearly gray (white lap siding)")
 # The sample house: priced, its walls are cedar siding; unpriced, the same place is bare.
-p, b = mean("priced/01", (700, 460, 760, 520)), mean("bare/01", (700, 460, 760, 520))
+p, b = mean("priced/01", box("wall")), mean("bare/01", box("wall"))
 # This wall is out of the sun, lit by the sky alone since the house has had a sun and
 # a sky (DECISIONS.md call 68): cedar there measures (132, 114, 98), red 34 over blue,
 # and the bare wall (156, 158, 159), with no colour to it at all. Each test is set
@@ -188,7 +199,7 @@ check("bare: the same place with nothing priced", b, plain, "pale, no cladding")
 check("the cedar test on the bare wall fails", b, lambda c: not cedar(c), "the bare wall not to pass for cedar")
 check("the bare test on the cedar wall fails", p, lambda c: not plain(c), "the cedar wall not to pass for bare")
 # Its roof: priced, dark standing seam; unpriced, the light gray of a bare plane.
-p, b = mean("priced/01", (760, 290, 860, 330)), mean("bare/01", (760, 290, 860, 330))
+p, b = mean("priced/01", box("roof")), mean("bare/01", box("roof"))
 check("priced: its roof", p, lambda c: c[0] < 120, "dark (standing seam)")
 check("bare: its roof", b, lambda c: c[0] > 130, "the light gray of a bare plane")
 sys.exit(0 if ok else 1)

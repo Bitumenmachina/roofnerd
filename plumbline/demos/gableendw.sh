@@ -151,7 +151,7 @@ shot                                                      # 01 the street corner
 cp "\$PLUMBLINE_MAP" "\$T/map-01.txt"
 [ -n "\$(gable_at \$WEST)" ] || fail "the map has no gable for the west wall"
 [ -z "\$(gable_at \$SOUTH)" ] || fail "the map has a gable for the south wall"
-turn_left; turn_left; turn_left; park; sleep 4
+turn_by -45; park; sleep 4                                # to the left, to the west end: where three holds of the Left arrow brought the view when this passed (44.7 degrees), now asked of the program
 shot                                                      # 02 the street at the west end
 cp "\$PLUMBLINE_MAP" "\$T/map-02.txt"
 read -r gx gy <<<"\$(gable_at \$WEST)"
@@ -189,10 +189,11 @@ export APP="$APP" T="$T" OUT="$T/pu" ICD="$ICD" LOG="$T/app-u.log"
 . "$PWD/demos/window.sh"
 . "$T/lib.sh"
 mkdir -p "\$OUT"
+export MODEL_ORIGIN="12 8"                # the middle of the house on plan (the roof's edge is 1 ft out)
 open_window "$JG"
 panels_away; park; sleep 6
 # On the siding between the door and the window, from the street corner.
-click 900 620; park; sleep 4
+at_model 10.3 -0.25 2.4; park; sleep 4   # (call 250: 10.3 ft east and 2.4 ft up on the south wall's outer face)
 on "Show panel Details"; park; sleep 6
 shot                                                      # the south wall picked, its panel open
 cp "\$PLUMBLINE_MAP" "\$T/map-u.txt"; tail -1 "\$PLUMBLINE_MAP.said" > "\$T/said-u.txt"
@@ -219,8 +220,9 @@ mkdir -p "\$OUT"
 open_window "$JS"
 panels_away; park; sleep 6
 shot                                                      # 01 the street corner
-# From the north: the view turned half way round, by the Left arrow held six times.
-for i in 1 2 3 4 5 6; do turn_left; done
+# From the north: a quarter turn to the left, where six holds of the Left arrow brought the view when this passed (89.4 degrees),
+# now asked of the program: counted in holds it came short in some runs and the roof's edge was picked.
+turn_by -89
 park; sleep 4
 cp "\$PLUMBLINE_MAP" "\$T/map-s2.txt"
 read -r gx gy <<<"\$(awk -F'\t' -v w="\$NORTH" '\$1=="gable" && \$2==w {print \$3, \$4}' "\$T/map-s2.txt")"

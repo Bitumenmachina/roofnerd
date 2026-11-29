@@ -470,9 +470,11 @@ fn begin(doc: &mut Doc, tool: Tool, ask: bool) {
         let again = doc.draw.settings.contains_key(tool.name());
         doc.open_form(Entry::Settings(tool), shown, 0);
         doc.say(Tone::Done, if again { format!("{}: this is what it will place. Type over anything to change it. Enter, then click on the plan.", tool.name()) } else { format!("{}: type each value, Tab to the next. Enter, then click on the plan.", tool.name()) });
+        doc.hint_only = true;
     } else {
         doc.draw.tool = Some(tool);
         doc.say(Tone::Done, format!("{} in hand.", tool.name()));
+        doc.hint_only = true;
     }
     doc.redraw();
 }

@@ -1,14 +1,21 @@
 # What a message card's colour says (call 178 item 5): the colour of its bar and first line, read
-# off the picture the window saved. Green: done. Blue: a question, or the next thing to type.
-# Amber: a caution. Red: refused or wrong. Usage: cardcolour.py <picture> <word> [<picture> <word> ...]
-import sys
+# off the picture the window saved. Blue: a question, or the next thing to type. Amber: a caution.
+# Red: refused or wrong. Plain: done, said in ink with no bar of colour (call 248: green is off the
+# glass; call 255, point 2). The inks are the ones the window draws them in (theme.rs: accent, amber,
+# red, as call 248 point 6 darkened them to read at 4.5 to 1); how near a dot must be is not changed.
+# Usage: CARD_BOX=x0,y0,x1,y1 cardcolour.py <picture> <word> [<picture> <word> ...]
+# CARD_BOX is the card's box at the moment of the picture, from the `message` line of the program's map.
+import os, sys
 from PIL import Image
-INKS = {"green": (0x1F, 0x7A, 0x4D), "blue": (0x1D, 0x4E, 0xD8), "amber": (0xA9, 0x69, 0x0A), "red": (0xB9, 0x32, 0x27)}
+INKS = {"blue": (0x1A, 0x44, 0xC2), "amber": (0x70, 0x43, 0x06), "red": (0xA8, 0x2B, 0x20)}
 def read(path):
     # The card's bar is a column of its colour, 4 pixels wide and as tall as the card: the longest
     # vertical run of each ink in one column is read (a button's blue edge, or the red of a dashed
     # wall on the plan below, is not a run that long).
-    im = Image.open(path).convert("RGB").crop((270, 110, 1230, 330))
+    # Where the card is, is asked of the program (call 250; call 254, point 4): no box, no reading.
+    if not os.environ.get("CARD_BOX"): sys.exit("FAIL: cardcolour.py was not told where the card is (CARD_BOX, from the map's message line)")
+    box = tuple(int(v) for v in os.environ["CARD_BOX"].split(","))
+    im = Image.open(path).convert("RGB").crop(box)
     w, h = im.size
     px = im.load()
     best = {k: 0 for k in INKS}
@@ -22,7 +29,7 @@ def read(path):
                 else:
                     run[k] = 0
     top = max(best, key=best.get)
-    return (top if best[top] >= 20 else "none"), best
+    return (top if best[top] >= 20 else "plain"), best
 ok = True
 a = sys.argv[1:]
 for path, want in zip(a[::2], a[1::2]):

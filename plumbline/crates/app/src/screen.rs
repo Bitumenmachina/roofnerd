@@ -108,47 +108,68 @@ pub fn folded(width: f32) -> [bool; 2] {
     [width < JOB_FOLDS_BELOW, width < DETAILS_FOLDS_BELOW]
 }
 
-/// The tools' bar keeps the old squeeze of its buttons when it is this wide or wider;
-/// narrower, the tools go onto as many lines as they need.
-pub const BAR_SQUEEZE_AT: f32 = 960.0;
-/// A tool's button is this wide, and the buttons stand this far apart.
-const TOOL_W: f32 = 52.0;
-const TOOL_GAP: f32 = 2.0;
+/// A tool is at least this wide and this tall, with its word at 12 dots, whole, six dots clear of each edge; tools stand six apart within a
+/// group and sixteen between groups (call 240, point 2; VISUAL.md G5 and G6). A tool grows to its word and never shrinks.
+pub const TOOL_MIN_W: f32 = 56.0;
+pub const TOOL_H: f32 = 52.0;
+pub const TOOL_GAP: f32 = 6.0;
 /// Space between one group of tools and the next on a line.
-pub const GROUP_GAP: f32 = 14.0;
-/// The bar's side padding, and what each line of tools takes down: its heading and the buttons.
-const BAR_PAD: f32 = 12.0;
-pub const LINE_H: f32 = 58.0;
-/// The line of fields at the head of the bar.
-const STRIP_H: f32 = 46.0;
+pub const GROUP_GAP: f32 = 16.0;
+/// The dock's side padding and its padding above and below, and the dots between two lines of tools.
+pub const DOCK_PAD_X: f32 = 8.0;
+pub const DOCK_PAD_Y: f32 = 6.0;
 /// How many tools each group holds: the building's, the mechanical, electrical and plumbing, and edit.
 pub const GROUPS: [usize; 3] = [8, 8, 2];
 
-/// The tools laid on lines for a bar this wide: each line holds pieces of groups, as
-/// `(group, first, last + 1)`. A group that fits on the line it comes to stays whole; one
-/// that does not goes on to the next, and one wider than a line is cut where the line ends.
+/// What a tool's box is wide: its word at 12 dots (about 6.9 a letter, the estimate is a little over) and six dots each side, never less than
+/// the least. The word is never cut: the box is as wide as the word asks.
+pub fn tool_width(label: &str) -> f32 {
+    (label.chars().count() as f32 * 6.9 + 2.0 * 6.0 + 1.0).ceil().max(TOOL_MIN_W)
+}
+
+/// The names of the tools in a group, in the order the dock lays them.
+pub fn group_names(group: usize) -> Vec<&'static str> {
+    use crate::tools::Tool;
+    match group {
+        0 => Tool::BUILDING.iter().map(|t| t.name()).collect(),
+        1 => Tool::MEP.iter().map(|t| t.name()).collect(),
+        _ => vec!["Move", "Delete"],
+    }
+}
+
+/// How wide `from..to` of a group stands.
+fn span(group: usize, from: usize, to: usize) -> f32 {
+    let names = group_names(group);
+    let words: f32 = names[from..to.min(names.len())].iter().map(|n| tool_width(n)).sum();
+    words + (to - from).saturating_sub(1) as f32 * TOOL_GAP
+}
+
+/// The tools laid on lines for a bar this wide: each line holds pieces of groups, as `(group, first, last + 1)`. A group that fits on the line it
+/// comes to stays whole; one that does not goes on to the next, and one wider than a line is cut where the line ends. Where every tool fits one
+/// line there is one.
 pub fn bar_plan(width: f32) -> Vec<Vec<(usize, usize, usize)>> {
-    let room = (width - BAR_PAD).max(TOOL_W);
-    let wide = |n: usize| n as f32 * (TOOL_W + TOOL_GAP) - TOOL_GAP;
-    let most = (((room + TOOL_GAP) / (TOOL_W + TOOL_GAP)).floor() as usize).max(1);
+    let room = (width - 2.0 * DOCK_PAD_X).max(TOOL_MIN_W);
     let mut lines: Vec<Vec<(usize, usize, usize)>> = vec![Vec::new()];
     let mut used = 0.0_f32;
     for (g, count) in GROUPS.iter().copied().enumerate() {
         let mut from = 0;
         while from < count {
-            let left = count - from;
             let gap = if used > 0.0 { GROUP_GAP } else { 0.0 };
-            if used + gap + wide(left) <= room {
+            if used + gap + span(g, from, count) <= room {
                 lines.last_mut().expect("a line").push((g, from, count));
-                used += gap + wide(left);
+                used += gap + span(g, from, count);
                 from = count;
             } else if used > 0.0 {
                 lines.push(Vec::new());
                 used = 0.0;
             } else {
-                let take = left.min(most);
+                // A group wider than the line: as many of its tools as the line holds, the rest on the next.
+                let mut take = 1;
+                while from + take < count && span(g, from, from + take + 1) <= room {
+                    take += 1;
+                }
                 lines.last_mut().expect("a line").push((g, from, from + take));
-                used = wide(take);
+                used = span(g, from, from + take);
                 from += take;
                 if from < count {
                     lines.push(Vec::new());
@@ -160,13 +181,10 @@ pub fn bar_plan(width: f32) -> Vec<Vec<(usize, usize, usize)>> {
     lines
 }
 
-/// How tall the tools' bar is for a bar this wide: as it always was, or taller by a line
-/// for each line the tools go on.
+/// How tall the dock of tools is for a bar this wide: a line of tools, or more where they go on more lines.
 pub fn bar_height(width: f32) -> f32 {
-    if width >= BAR_SQUEEZE_AT {
-        return crate::scene::BUILD_H;
-    }
-    STRIP_H + bar_plan(width).len() as f32 * LINE_H
+    let lines = bar_plan(width).len() as f32;
+    lines * TOOL_H + (lines - 1.0) * TOOL_GAP + 2.0 * DOCK_PAD_Y + 2.0
 }
 
 // ---------------------------------------------------------------- lettering
@@ -856,9 +874,8 @@ mod tests {
             assert_eq!(seen, GROUPS, "every tool once at {width}");
             // And no line is wider than the bar holds.
             for line in &plan {
-                let buttons: usize = line.iter().map(|(_, from, to)| to - from).sum();
-                let wide = buttons as f32 * (TOOL_W + TOOL_GAP) - TOOL_GAP + GROUP_GAP * (line.len() as f32 - 1.0);
-                assert!(wide <= (width as f32 - BAR_PAD).max(TOOL_W) + 0.01, "{width}: a line {wide} wide");
+                let wide: f32 = line.iter().map(|(g, from, to)| span(*g, *from, *to)).sum::<f32>() + GROUP_GAP * (line.len() as f32 - 1.0);
+                assert!(wide <= (width as f32 - 2.0 * DOCK_PAD_X).max(TOOL_MIN_W) + 0.01, "{width}: a line {wide} wide");
             }
         }
     }
@@ -870,20 +887,27 @@ mod tests {
         assert_eq!(GROUPS[2], 2, "Move and Delete");
     }
 
+    /// Call 240, point 2: a tool is 56 by 52 at the least with its word whole and six clear each side, six dots between tools and sixteen between groups;
+    /// where the eighteen do not fit one line they go on a second inside the dock, and none is shrunk or cut.
     #[test]
-    fn the_bar_is_taller_by_a_line_for_each_line_the_tools_go_on_and_as_it_was_where_it_is_wide() {
-        assert_eq!(bar_height(964.0), crate::scene::BUILD_H);
-        assert_eq!(bar_height(BAR_SQUEEZE_AT), crate::scene::BUILD_H);
+    fn the_dock_is_one_line_where_the_tools_fit_and_a_line_more_where_they_do_not() {
+        assert_eq!(tool_width("Wall"), TOOL_MIN_W);
+        assert!(tool_width("Equipment") >= 9.0 * 6.0 + 12.0, "the longest word has six dots each side");
+        let one: f32 = (0..3).map(|g| span(g, 0, GROUPS[g])).sum::<f32>() + 2.0 * GROUP_GAP + 2.0 * DOCK_PAD_X;
+        assert_eq!(bar_plan(one).len(), 1, "all eighteen on one line at {one}");
+        assert_eq!(bar_plan(one - 1.0).len(), 2);
+        assert_eq!(bar_height(one), TOOL_H + 2.0 * DOCK_PAD_Y + 2.0);
+        assert_eq!(bar_height(one - 1.0), 2.0 * TOOL_H + TOOL_GAP + 2.0 * DOCK_PAD_Y + 2.0);
         let mut last = 0.0;
-        for width in [900.0_f32, 700.0, 500.0, 420.0] {
+        for width in [1300.0_f32, 1000.0, 700.0, 500.0, 420.0] {
             let h = bar_height(width);
             assert!(h >= last, "{width}: {h} after {last}");
             last = h;
         }
-        assert!(bar_height(960.0 - 1.0) >= crate::scene::BUILD_H);
-        // Two lines at a thousand less forty: the building tools and the mechanical beside one another do not fit, and the third group rides on.
-        assert_eq!(bar_plan(900.0).len(), 2);
-        assert_eq!(bar_height(900.0), STRIP_H + 2.0 * LINE_H);
+        // At 1366 wide with the Job panel in, the room is 1366 less the panel and the gaps: two lines.
+        assert_eq!(bar_plan(1366.0 - crate::scene::LEFT_W - 3.0 * crate::theme::GAP).len(), 2);
+        // At 1600 it is one.
+        assert_eq!(bar_plan(1600.0 - crate::scene::LEFT_W - 3.0 * crate::theme::GAP).len(), 1);
     }
 
     // ------------------------------------------------ the lettering
@@ -1133,37 +1157,44 @@ mod tests {
         doc
     }
 
+    /// Call 240, point 1: with nothing selected there is no panel for a thing, so the Details panel is not drawn at any width; the Job panel and
+    /// the tools are as they were, and the room the Details panel used to keep is not taken from the tools (the panel is held clear of the dock).
     #[test]
-    fn at_the_old_size_the_layout_is_the_old_layout() {
+    fn at_the_old_size_the_layout_has_no_panel_for_a_thing_when_nothing_is_selected() {
         for width in [0.0_f32, 1600.0, 2000.0] {
             let mut doc = doc_at(width);
             if width == 0.0 {
                 doc.fit = Fit::default();
             }
             let l = crate::panels::layout(&doc);
-            assert_eq!((l.shown, l.left_in, l.right_in, l.tight, l.lines), ([true; 3], crate::scene::LEFT_W, crate::scene::RIGHT_W, false, 0), "{width}");
+            assert_eq!((l.shown, l.left_in, l.right_in, l.tight), ([true, false, true], crate::scene::LEFT_W, 0.0, false), "{width}");
         }
-        // A panel put away with its switch keeps its room, as it always did.
+        // With a thing selected the panel is there, and still takes no room from the dock.
         let mut doc = doc_at(1600.0);
-        doc.show.away[1] = true;
+        doc.selected = Some("wall-0001".to_string());
         let l = crate::panels::layout(&doc);
-        assert_eq!((l.shown[1], l.right_in), (false, crate::scene::RIGHT_W));
+        assert_eq!((l.shown, l.right_in), ([true, true, true], 0.0), "the tools do not move for a thing selected (call 254)");
+        // A panel put away with its switch is not there, selected or not.
+        doc.show.away[1] = true;
+        assert!(!crate::panels::layout(&doc).shown[1]);
     }
 
     #[test]
     fn a_narrow_window_gives_the_models_room_back_and_a_panel_asked_for_stands_over_it() {
-        let doc = doc_at(1300.0);
+        let mut doc = doc_at(1300.0);
+        doc.selected = Some("wall-0001".to_string());
         let l = crate::panels::layout(&doc);
         assert_eq!((l.shown[0], l.shown[1], l.shown[2]), (true, false, true));
         assert_eq!((l.left_in, l.right_in), (crate::scene::LEFT_W, 0.0));
         let mut doc = doc_at(900.0);
+        doc.selected = Some("wall-0001".to_string());
         let l = crate::panels::layout(&doc);
         assert_eq!((l.shown[0], l.shown[1]), (false, false));
         assert_eq!((l.left_in, l.right_in), (0.0, 0.0));
         assert!(l.tight);
         doc.fit.opened[1] = true;
         let l = crate::panels::layout(&doc);
-        assert_eq!((l.shown[1], l.right_in), (true, crate::scene::RIGHT_W));
+        assert_eq!(l.shown[1], true);
         // Something being typed in a folded panel brings it, so that nothing is typed out of sight.
         let mut doc = doc_at(900.0);
         doc.entry = Some((crate::model::Entry::Pitch, String::new()));
@@ -1171,13 +1202,12 @@ mod tests {
     }
 
     #[test]
-    fn both_panels_open_in_a_narrow_window_put_the_tools_on_more_lines() {
+    fn the_job_panel_open_in_a_narrow_window_puts_the_tools_on_more_lines() {
         let mut doc = doc_at(1200.0);
         doc.fit.opened = [true, true];
         let l = crate::panels::layout(&doc);
         assert!(l.lines >= 2, "{l:?}");
-        assert!(l.bar < BAR_SQUEEZE_AT);
-        assert!(crate::panels::bar_height(&doc) > crate::scene::BUILD_H);
+        assert!(crate::panels::bar_height(&doc) > TOOL_H + 2.0 * DOCK_PAD_Y + 2.0);
     }
 
     #[test]

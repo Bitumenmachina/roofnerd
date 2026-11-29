@@ -67,14 +67,16 @@ absent() { if has "$1" "$2"; then echo "FAIL: on the map at step $1, and not to 
 # What `start` does: the tool chest in, the vanity set down twice on the ground in front of the house, saved.
 COMMON="$T/common.sh"
 cat > "$COMMON" <<'COMMON'
+# Call 250: the two vanities are set down on the ground in front of the house, at (-3.5, 6.4) and (12.1, -5.7) ft east and north (the view's origin is the middle of the house on plan, 40 by 28 ft).
+export MODEL_ORIGIN="20 14"
 start() {
   open_window "$1"
   sleep 8; park
   on "Starter tool chest"; sleep 5
   on_at "Item Vanity, 36 in"; sleep 4
-  click 560 760; sleep 5
+  at_model -3.5 6.4 0; sleep 5
   on "Item Vanity, 36 in"; sleep 4
-  click 900 760; sleep 5
+  at_model 12.1 -5.7 0; sleep 5
   esc; park
   xdotool key F2; drawn_for 3 3
 }
@@ -259,7 +261,7 @@ shot; keep_map 01                           # 01 three rows, the picture as the 
 on "Undo"; sleep 6; park
 shot; keep_map 02                           # 02 Undo: four rows again
 on_right "Back to the house"; sleep 12; park
-xdotool mousemove 560 780; drawn_for 2 2
+model_to -4.6 4.3 0; drawn_for 2 2          # (call 250: the ground just in front of the first vanity, 4.6 ft west and 4.3 ft north of the job's zero)
 for i in 1 2 3; do xdotool click 4; drawn_for 2 2; done; sleep 6; park
 shot; keep_map 03                           # 03 back in the house, one vanity close up: the panel on its front
 xdotool key F2; drawn_for 3 3

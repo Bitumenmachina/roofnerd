@@ -35,14 +35,16 @@ cp "$JA" "$JB"
 # The two sessions share what puts the house in the state the bench starts from.
 cat > "$T/common.sh" <<'COMMON'
 # The tool chest in, the vanity set down twice on the ground in front of the house, saved.
+# Call 250: the two vanities are set down on the ground in front of the house, at (-3.5, 6.4) and (12.1, -5.7) ft east and north (the view's origin is the middle of the house on plan, 40 by 28 ft).
+export MODEL_ORIGIN="20 14"
 start() {
   open_window "$1"
   sleep 8; park
   on "Starter tool chest"; sleep 5
   on_at "Item Vanity, 36 in"; sleep 4
-  click 560 760; sleep 5
+  at_model -3.5 6.4 0; sleep 5
   on "Item Vanity, 36 in"; sleep 4
-  click 900 760; sleep 5
+  at_model 12.1 -5.7 0; sleep 5
   esc; park
   xdotool key F2; drawn_for 3 3
 }
@@ -75,9 +77,9 @@ typed "48 in"; sleep 8; park
 shot; keep_map 03                          # 03 48 in wide, said, and how many follow
 # Orbit, wheel and drag work as they do on the house: the wheel closes on what is under the pointer,
 # a right-drag turns the view about it, and Back to the house still goes to the view that was left.
-xdotool mousemove 800 520; drawn_for 2 2
+model_to 19.6 13.1 1.85; drawn_for 2 2     # (call 250: on the vanity alone on the bench, the middle of its south face: 19.6 ft east, 13.1 ft north, 1.85 ft up; the item stands at the view's origin)
 for i in 1 2 3; do xdotool click 4; drawn_for 2 2; done; sleep 4; keep_map 03w
-xdotool mousemove 800 520; drawn_for 2 2; xdotool mousedown 3; drawn_for 2 1
+model_to 19.6 13.1 1.85; drawn_for 2 2; xdotool mousedown 3; drawn_for 2 1
 for i in 1 2 3 4 5; do xdotool mousemove_relative -- 40 0; sleep 1; done; xdotool mouseup 3; drawn_for 2 6; park; keep_map 03d
 shot                                       # 03b zoomed and turned: still the one item, alone
 on_right "Back to the house"; sleep 12; park

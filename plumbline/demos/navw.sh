@@ -52,50 +52,11 @@ BEFORE="$(sha256sum "$J")"
 
 # What the checks need to know of the camera: where a point of the job lies on the screen, from the eye and what it looks at that the
 # program writes. (The lens is 40 degrees from top to bottom, the window 1600 by 960 on this display.)
-cat > "$T/nav.py" <<'PY'
-import math, sys
-FOV = 0.698_131_7
-W, H = 1600.0, 960.0
-ORIGIN = (20.0, 14.0)            # the middle of the building on plan: the view's origin
-def parse(line):
-    f = line.rstrip("\n").split("\t")
-    return dict(t=float(f[1]), eye=tuple(map(float, f[2].split())), at=tuple(map(float, f[3].split())), d=float(f[4]), tilt=float(f[5]), turn=float(f[6]), flying=(f[7] == "flying"), real=float(f[8]) if len(f) > 8 else 0.0)
-def views(path):
-    try:
-        return [parse(l) for l in open(path) if l.startswith("view\t")]
-    except OSError:
-        return []
-def last(path):
-    v = views(path)
-    return v[-1] if v else None
-def sub(a, b): return (a[0]-b[0], a[1]-b[1], a[2]-b[2])
-def dot(a, b): return a[0]*b[0] + a[1]*b[1] + a[2]*b[2]
-def cross(a, b): return (a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0])
-def norm(a):
-    l = math.sqrt(dot(a, a)); return (a[0]/l, a[1]/l, a[2]/l)
-def basis(v):
-    f = norm(sub(v["at"], v["eye"])); up = (0, 0, -1) if v["tilt"] > 85.9 else (0, 1, 0)
-    r = norm(cross(f, up)); u = cross(r, f); return f, r, u
-def project(v, p):
-    f, r, u = basis(v); d = sub(p, v["eye"]); z = dot(d, f)
-    if z <= 0: return None
-    t = math.tan(FOV / 2)
-    return ((dot(d, r) / (z * t * W / H) + 1) / 2 * W, (1 - dot(d, u) / (z * t)) / 2 * H)
-def ray(v, px, py):
-    f, r, u = basis(v); t = math.tan(FOV / 2)
-    nx, ny = px / W * 2 - 1, 1 - py / H * 2
-    return v["eye"], norm(tuple(f[i] + r[i]*nx*t*W/H + u[i]*ny*t for i in range(3)))
-def ray_box(o, d, lo, hi):
-    t0, t1 = 0.0, 1e9
-    for i in range(3):
-        if abs(d[i]) < 1e-12:
-            if o[i] < lo[i] or o[i] > hi[i]: return None
-        else:
-            a, b = (lo[i]-o[i])/d[i], (hi[i]-o[i])/d[i]
-            if a > b: a, b = b, a
-            t0, t1 = max(t0, a), min(t1, b)
-    return t0 if t0 <= t1 else None
-def view_of(x, y, z): return (x - ORIGIN[0], z, -(y - ORIGIN[1]))
+# The camera's arithmetic (project, ray, the view's origin) is the kit's (demos/window.sh, place_lib): one arithmetic for where a place of the
+# model lies on the screen. The view's origin is the middle of the building on plan.
+export MODEL_ORIGIN="20 14"
+. "$PWD/demos/window.sh"
+{ place_lib; cat <<'PY'
 # The kitchen receptacle: the middle of its base at (8, 27.65) ft, 3.4 ft up, 3 in by 1 3/16 in (0.25 by 0.1 ft) by 0.4 ft.
 RC = view_of(8.0, 27.65, 3.4)
 RBOX = ((RC[0]-0.125, RC[1], RC[2]-0.05), (RC[0]+0.125, RC[1]+0.4, RC[2]+0.05))
@@ -113,6 +74,7 @@ if __name__ == "__main__":
     elif what == "door":
         p = project(v, DOOR); print(round(p[0]), round(p[1]))
 PY
+} > "$T/nav.py"
 
 session() {   # $1 name, $2 PLUMBLINE_FRAME or "", the steps are in $T/steps-$1.sh; the pictures go in $OUT/$1
   [ -z "${CHECK_ONLY:-}" ] || return 0
@@ -293,12 +255,12 @@ for i in 1 2 3 4 5; do xdotool mousemove $(( fx - 100 * i / 5 )) "$fy"; sleep 0.
 xdotool mouseup 1; echo "$((fx - 100)) $fy" > "$T/flick-end.txt"; sleep 8; rest; rec flicked
 # Step 6: a turn with the right button, from a place on the front wall; then the same with Shift and the left button.
 tap f; rest; rec turn0
-xdotool mousemove 800 520; drawn_for 2 1.5; xdotool mousedown 3; drawn_for 2 1.5
+model_to 9.1 0 13.7; drawn_for 2 1.5; xdotool mousedown 3; drawn_for 2 1.5
 for i in 1 2 3 4 5 6 7 8; do xdotool mousemove $(( 800 - 160 * i / 8 )) $(( 520 - 40 * i / 8 )); drawn_for 2 0.6; done
 sleep 1.5; rest; shot; rec turnR
 xdotool mouseup 3; drawn_for 2 3; rest; rec turnRend
 tap f; rest; rec turn1
-xdotool mousemove 800 520; drawn_for 2 1.5; xdotool keydown shift; sleep 0.8; xdotool mousedown 1; drawn_for 2 1.5
+model_to 9.1 0 13.7; drawn_for 2 1.5; xdotool keydown shift; sleep 0.8; xdotool mousedown 1; drawn_for 2 1.5
 for i in 1 2 3 4 5 6 7 8; do xdotool mousemove $(( 800 - 160 * i / 8 )) $(( 520 - 40 * i / 8 )); drawn_for 2 0.6; done
 sleep 1.5; rest; shot; rec turnS
 xdotool mouseup 1; drawn_for 2 0.8; xdotool keyup shift; sleep 3; rest; rec turnSend
@@ -365,10 +327,10 @@ open_window "$JOB"; rest
 park; rest
 # The wheel does not take the eye through a wall's face, or through the ground: from the whole house, the pointer on the front wall
 # and in to the end; then, back at the whole house, the pointer on bare ground and in to the end (See through is off).
-indive() {   # $1 name, $2 where the pointer is (x y)
+indive() {   # $1 name, $2 $3 $4 where the pointer is: a place of the model, feet east, north and up (call 250)
   local i d
   tap Escape; tap f; rest
-  xdotool mousemove $2; drawn_for 2 2
+  model_to $2 $3 $4; drawn_for 2 2
   for i in $(seq 1 14); do
     d=$(field 5)
     if awk "BEGIN{exit !($d<=0.68)}"; then break; fi
@@ -376,8 +338,8 @@ indive() {   # $1 name, $2 where the pointer is (x y)
   done
   rec "$1"; shot
 }
-indive wall "800 560"
-indive ground "330 700"
+indive wall 9.1 0 11.3          # the south wall's face, 9.1 ft east, 11.3 ft up
+indive ground -11.2 22.6 0     # bare ground, 11.2 ft west of the house and 22.6 ft north of its south wall
 touch "$T/end-h"
 close_window
 STEPS

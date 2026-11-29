@@ -36,6 +36,7 @@ cat > "$T/session.sh" <<SESSION
 #!/bin/bash
 export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
 . "$PWD/demos/window.sh"
+export MODEL_ORIGIN="0 0"                 # a job with a level and nothing drawn: the view's origin is the job's zero
 field() { xdotool type --delay 250 -- "\$1"; drawn_for 3 1; xdotool key "\${2:-Tab}"; drawn_for 3 2; }
 open_window "$J"
 sleep 8; park
@@ -47,7 +48,7 @@ park
 shot                                     # 02 added, and open on the right: sizes Assumed, no trade said
 on_right "Trade 11"; sleep 5                # Division 11 Equipment
 on_at "Item Wall oven, 27 in" 4; sleep 4 # in hand
-click 700 500; sleep 6                   # set down on the floor
+at_model -2.6 12.2 0; sleep 6          # set down on the floor (call 250: on the ground 2.6 ft west and 12.2 ft north of the job's zero)
 esc; park
 on_at "Change item Wall oven, 27 in" 4; sleep 5
 on_right "Delete item" 4; sleep 5        # refused: one is set down from it

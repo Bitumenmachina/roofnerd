@@ -46,11 +46,16 @@ cat > "$T/session.sh" <<SESSION
 #!/bin/bash
 export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
 . "$PWD/demos/window.sh"
+export MODEL_ORIGIN="12 8"                # the middle of the house on plan (the roof's edge is 1 ft out)
 open_window "$J"
+# Call 250: the south wall between its door (4.5 to 7.5 ft) and its window (16.5 to 19.5 ft), on its outer face (0.25 ft south of the wall's line): a place to click
+# (11.4 ft east, 3.5 ft up) and the patch the pictures are read at (from 9.4 ft east and 2.35 ft up to 14.5 ft east and 4.4 ft up), from the view as opened.
+place_box wall 9.4 -0.25 2.35 14.5 -0.25 4.4
+place_xy 11.4 -0.25 3.5; WX=\$PX; WY=\$PY
 shot                                    # 01 as opened: a bare house
 on "Starter assemblies"; park
 shot                                    # 02 the starter assemblies brought in
-click 920 600                           # the south wall, between its door and its window
+click \$WX \$WY                          # the south wall, between its door and its window
 on "Assembly"; park
 shot                                    # 03 the assemblies that go on a wall, listed
 on "Assembly Exterior wall, 2x6, lap siding"; park
@@ -118,10 +123,11 @@ says "the house is dressed in it" "($SOUTH): brick veneer, on its south face (th
 
 echo
 echo "== What the pictures hold, measured =="
-python3 - "$OUT" <<'PY'
+python3 - "$OUT" "$T" <<'PY'
 import sys
 from PIL import Image
 out = sys.argv[1]
+BOX = tuple(map(int, open(f"{sys.argv[2]}/box-wall").read().split()))   # the patch of the south wall (call 250)
 def mean(name, box):
     px = list(Image.open(f"{out}/{name}-model.png").convert("RGB").crop(box).getdata())
     return tuple(round(sum(p[i] for p in px) / len(px)) for i in range(3))
@@ -131,7 +137,7 @@ for name, what, test, want in [
     ("04", "lap siding", lambda c: abs(c[0] - c[2]) < 45 and c[0] > 150, "pale: lap siding in its own color"),
     ("05", "brick veneer", lambda c: c[0] - c[1] > 30 and c[0] - c[2] > 30, "red well over green and blue"),
 ]:
-    c = mean(name, (880, 560, 980, 640))
+    c = mean(name, BOX)
     good = test(c); ok = ok and good
     print("    picture %s, the south wall (%s): %s  %s" % (name, what, c, "as wanted" if good else "FAIL: wanted " + want))
 sys.exit(0 if ok else 1)

@@ -92,15 +92,18 @@ pub fn message_shadow() -> BoxShadow {
 pub fn rule() -> Color { hex(0xE7E9E6) }
 pub fn hairline() -> Color { hex(0xC9CDD0) }
 pub fn ink() -> Color { hex(0x16191D) }
-pub fn ink_soft() -> Color { hex(0x4E5661) }
+pub fn ink_soft() -> Color { hex(0x3F4750) }
 /// The faintest ink for words a person must read (call 178): a contrast of over 5 to 1 on
 /// the panels, not the 3.6 to 1 of the hint ink it was.
-pub fn ink_faint() -> Color { hex(0x5C6570) }
-pub fn accent() -> Color { hex(0x1D4ED8) }
+pub fn ink_faint() -> Color { hex(0x4A525C) }
+/// The ink of a control that cannot be used (a list that cannot be opened while changes are not saved): the faint ink it had before call 248, told
+/// from a live control by being fainter, and under no contrast rule (call 250, point 4).
+pub fn ink_disabled() -> Color { hex(0x5C6570) }
+pub fn accent() -> Color { hex(0x1A44C2) }
 pub fn accent_wash() -> Color { hex(0xE8F0FE) }
-pub fn amber() -> Color { hex(0xA9690A) }
+pub fn amber() -> Color { hex(0x704306) }
 pub fn amber_wash() -> Color { hex(0xFFF3D1) }
-pub fn red() -> Color { hex(0xB93227) }
+pub fn red() -> Color { hex(0xA82B20) }
 /// A room line's ink: dark blue, in its own colour so it is never taken for a wall (call 161).
 pub fn room_line() -> Color { hex(0x0B2A8C) }
 /// Existing work is washed toward this pale gray (call 149).
@@ -111,7 +114,7 @@ pub fn plan_new_fill() -> Color { hex(0x5C636C) }
 /// What comes down: a faint red, seen through (call 149).
 pub fn demolition_tone() -> Color { Color::srgba(0.86, 0.20, 0.18, 0.30) }
 pub fn red_wash() -> Color { hex(0xFDE7E4) }
-pub fn green() -> Color { hex(0x1F7A4D) }
+pub fn green() -> Color { hex(0x165F3B) }
 
 /// The building under the roof and the roof's own trim. They are there to give the roof
 /// something to sit on; they are not elements of the job.
@@ -453,7 +456,30 @@ pub fn typed(fonts: &Fonts, s: impl Into<String>, size: f32, weight: Weight, col
         Weight::Medium => fonts.medium.clone(),
         Weight::Semibold => fonts.semibold.clone(),
     };
-    (Text::new(s), TextFont { font: FontSource::Handle(font), font_size: FontSize::Px(size.max(MIN_TYPE)), ..default() }, TextColor(colour))
+    (Text::new(s), TextFont { font: FontSource::Handle(font), font_size: FontSize::Px(step(size)), ..default() }, TextColor(colour))
+}
+
+/// The four sizes of lettering (call 240, point 4; VISUAL.md G4): 11 for a caption, 13 for a word of a control or a sentence, 15 for a
+/// thing's name or a price, 20 for the one key figure. (A tool's word is 12, set by `tool_text`; the start screen's large lettering is outside
+/// the scale.) Whatever size a place asks for is taken to the nearest of the four, so that no panel carries a fifth: 11.5, 12, 12.5 and 13.5
+/// are 13 (a sentence is never a caption), 14 to 17 are 15, and 22 to 26 are 20.
+pub fn step(size: f32) -> f32 {
+    if size >= 40.0 {
+        size
+    } else if size <= 11.25 {
+        MIN_TYPE
+    } else if size <= 13.75 {
+        13.0
+    } else if size <= 17.5 {
+        15.0
+    } else {
+        20.0
+    }
+}
+
+/// A tool's word: 12 px, the one size outside the four (call 240, point 2).
+pub fn tool_text(fonts: &Fonts, s: impl Into<String>, colour: Color) -> impl Bundle {
+    (Text::new(s), TextFont { font: FontSource::Handle(fonts.medium.clone()), font_size: FontSize::Px(12.0), ..default() }, TextColor(colour), TextLayout::no_wrap(), ToolWord)
 }
 
 pub fn text(fonts: &Fonts, s: impl Into<String>, size: f32, weight: Weight, colour: Color) -> impl Bundle {
@@ -463,7 +489,7 @@ pub fn text(fonts: &Fonts, s: impl Into<String>, size: f32, weight: Weight, colo
         Weight::Semibold => fonts.semibold.clone(),
     };
     let features: FontFeatures = FontFeatures::builder().enable(FontFeatureTag::TABULAR_FIGURES).build();
-    (Text::new(spoken(&s.into())), TextFont { font: FontSource::Handle(font), font_size: FontSize::Px(size.max(MIN_TYPE)), font_features: features, ..default() }, TextColor(colour))
+    (Text::new(spoken(&s.into())), TextFont { font: FontSource::Handle(font), font_size: FontSize::Px(step(size)), font_features: features, ..default() }, TextColor(colour))
 }
 
 /// A card on the glass: a whiter sheet with round corners and a faint edge.
@@ -498,12 +524,40 @@ pub fn status_chip(p: &mut ChildSpawnerCommands, fonts: &Fonts, status: Status) 
 /// A keyboard key, drawn as a key.
 pub fn keycap(p: &mut ChildSpawnerCommands, fonts: &Fonts, key: &str) {
     p.spawn((rounded(Node { padding: UiRect::axes(px(4.0), px(0.0)), border: UiRect::all(px(1.0)), min_width: px(16.0), justify_content: JustifyContent::Center, flex_shrink: 0.0, ..default() }, 4.0), BackgroundColor(Color::srgba(0.07, 0.09, 0.12, 0.05)), BorderColor::all(control_edge()), Pickable::IGNORE))
-        .with_child((text(fonts, key, 11.0, Weight::Medium, ink_soft()), Pickable::IGNORE));
+        .with_child((text(fonts, key, 11.0, Weight::Medium, ink_soft()), KeyLabel, Pickable::IGNORE));
 }
 
-/// A section heading inside a panel: small capitals over a hairline.
+/// A key's label drawn on the glass: what a script that measures the window counts (call 240).
+#[derive(Component)]
+pub struct KeyLabel;
+
+/// The key that does what a control does, kept on the control whether or not it is drawn (call 240): the map writes it under the
+/// control's name, so that a script still finds it.
+#[derive(Component, Clone)]
+pub struct Keyed(pub String);
+
+/// A thing floating over the model: a box of glass. The map writes its box (call 240).
+#[derive(Component)]
+pub struct Floating;
+
+/// A tool of the bar, and the group it stands in; its word is marked `ToolWord` (call 240).
+#[derive(Component, Clone)]
+pub struct ToolMark(pub &'static str);
+
+#[derive(Component)]
+pub struct ToolWord;
+
+/// A section heading inside a panel: a few words at 13, in sentence case, over a hairline (call 240, point 4: capitals at 11 were fifteen of
+/// the busiest words in the window).
 pub fn heading(p: &mut ChildSpawnerCommands, fonts: &Fonts, label: &str) {
-    p.spawn((Node { margin: UiRect { top: px(12.0), bottom: px(4.0), ..default() }, padding: UiRect::bottom(px(3.0)), border: UiRect::bottom(px(1.0)), flex_shrink: 0.0, ..default() }, BorderColor::all(glass_rule()))).with_child(text(fonts, label.to_uppercase(), 11.0, Weight::Semibold, ink_soft()));
+    p.spawn((Node { margin: UiRect { top: px(16.0), bottom: px(6.0), ..default() }, padding: UiRect::bottom(px(4.0)), border: UiRect::bottom(px(1.0)), flex_shrink: 0.0, ..default() }, BorderColor::all(glass_rule()))).with_child(text(fonts, sentence_case(label), 13.0, Weight::Semibold, ink_soft()));
+}
+
+/// A heading as a sentence: its first letter a capital and the rest as it was written; a heading written wholly in capitals is lowered first
+/// ("BY DIVISION" is "By division"). A code inside a sentence ("LF") is left.
+pub fn sentence_case(label: &str) -> String {
+    let all_caps = !label.chars().any(|c| c.is_lowercase()) && label.chars().filter(|c| c.is_alphabetic()).count() > 3;
+    capital(&if all_caps { label.to_lowercase() } else { label.to_string() })
 }
 
 /// What a script that drives the window calls something that can be clicked: the word
@@ -529,13 +583,85 @@ pub fn button<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, label: &str, k
         BorderColor::all(if on { accent() } else { control_edge() }),
         named(label),
     ));
+    // The key is held on the control and said when the pointer rests on it; it is not drawn on the glass (call 240, point 3).
+    if !key.is_empty() {
+        e.insert(Keyed(key.to_string()));
+    }
+    e.insert(Washed(if on { accent_glass() } else { control() }));
     e.with_children(|b| {
-        b.spawn((text(fonts, label, 12.0, Weight::Medium, if on { accent() } else { ink() }), TextLayout::no_wrap(), Pickable::IGNORE));
-        if !key.is_empty() {
-            keycap(b, fonts, key);
-        }
+        b.spawn((text(fonts, label, 13.0, Weight::Medium, if on { accent() } else { ink() }), TextLayout::no_wrap(), Pickable::IGNORE));
     });
     e
+}
+
+/// A word that does something, with no box round it (call 240, point 8): ink, a wash under the pointer, and nothing else at rest.
+pub fn plain_button<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, label: &str, key: &str) -> EntityCommands<'a> {
+    let mut e = p.spawn((rounded(Node { align_items: AlignItems::Center, padding: UiRect::axes(px(8.0), px(4.0)), min_height: px(28.0), flex_shrink: 0.0, ..default() }, BUTTON_RADIUS), BackgroundColor(Color::NONE), named(label), Washed(Color::NONE)));
+    if !key.is_empty() {
+        e.insert(Keyed(key.to_string()));
+    }
+    e.with_children(|b| {
+        b.spawn((text(fonts, label, 13.0, Weight::Medium, ink()), TextLayout::no_wrap(), Pickable::IGNORE));
+    });
+    e
+}
+
+/// A word that does something, with no box at rest; the one in force has the accent's wash and the accent's ink (call 248, point 7).
+pub fn flat_button<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, label: &str, key: &str, on: bool) -> EntityCommands<'a> {
+    let rest = if on { accent_glass() } else { Color::NONE };
+    let mut e = p.spawn((rounded(Node { align_items: AlignItems::Center, padding: UiRect::axes(px(10.0), px(4.0)), min_height: px(28.0), flex_shrink: 0.0, ..default() }, BUTTON_RADIUS), BackgroundColor(rest), named(label), Washed(rest)));
+    if !key.is_empty() {
+        e.insert(Keyed(key.to_string()));
+    }
+    e.with_children(|b| {
+        b.spawn((text(fonts, label, 13.0, Weight::Medium, if on { accent() } else { ink() }), TextLayout::no_wrap(), Pickable::IGNORE));
+    });
+    e
+}
+
+/// What a control is when nothing is on it; the pointer over it lays the hover wash on it (call 240, point 2).
+#[derive(Component, Clone, Copy)]
+pub struct Washed(pub Color);
+
+/// The wash under the pointer: a sixteenth of ink.
+pub fn hover_wash() -> Color {
+    Color::srgba(0.086, 0.098, 0.114, 0.07)
+}
+
+/// How sure a figure is, as a mark before it (call 240, point 5; VISUAL.md A6 as G amends it): none for Known; a circle half filled in amber for
+/// Assumed; an open circle in red for Unknown. The figure itself stays in ink. A shape as well as a colour, so that the colour is never alone.
+pub fn sure_mark(p: &mut ChildSpawnerCommands, status: Status) {
+    match status {
+        Status::Known => {}
+        Status::Assumed => {
+            p.spawn((Node { width: px(10.0), height: px(10.0), border: UiRect::all(px(1.5)), border_radius: BorderRadius::all(px(5.0)), flex_shrink: 0.0, overflow: Overflow::clip(), ..default() }, BorderColor::all(mark_amber()), SureMark(status), Pickable::IGNORE))
+                .with_child((Node { width: px(4.0), height: px(10.0), ..default() }, BackgroundColor(mark_amber()), Pickable::IGNORE));
+        }
+        Status::Unknown => {
+            p.spawn((Node { width: px(10.0), height: px(10.0), border: UiRect::all(px(1.5)), border_radius: BorderRadius::all(px(5.0)), flex_shrink: 0.0, ..default() }, BorderColor::all(mark_red()), SureMark(status), Pickable::IGNORE));
+        }
+    }
+}
+
+/// A mark of how sure a figure is, drawn; the map says where each stands (call 248, M1).
+#[derive(Component, Clone, Copy)]
+pub struct SureMark(pub Status);
+
+/// The card that says a message; the map says where it stands (call 248, M5).
+#[derive(Component)]
+pub struct MessageCard;
+
+/// The status line's control that brings the last message back; shown while the card is not (call 255, point 1).
+#[derive(Component)]
+pub struct LastMessage;
+
+/// The marks' own colours (they are shapes, not lettering): the amber and the red of the model's certainty.
+pub fn mark_amber() -> Color { hex(0xD9A02B) }
+pub fn mark_red() -> Color { hex(0xD6584C) }
+
+/// The ink a figure is set in on the model window: always ink. How sure it is, is the mark before it (call 240, point 5).
+pub fn figure_ink(_status: Status) -> Color {
+    ink()
 }
 
 /// A field: its name over it, and in it its value, or what is being typed with the caret
@@ -548,7 +674,7 @@ pub fn field<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, label: &str, va
     let state = if state == 3 { 1 } else { state };
     let mut e = p.spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(2.0), flex_shrink: 0.0, ..default() }, named(label)));
     e.with_children(|f| {
-        f.spawn((text(fonts, label.to_uppercase(), 11.0, Weight::Semibold, ink_faint()), TextLayout::no_wrap(), Pickable::IGNORE));
+        f.spawn((text(fonts, label, 11.0, Weight::Medium, ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
         let edge = match state {
             1 => accent(),
             2 => red(),
@@ -613,13 +739,13 @@ pub fn system_colour(classification: &str) -> Color {
         "Supply Air" => hex(0x6FA8DC),
         "Return Air" => hex(0xEC4899),
         "Exhaust Air" => hex(0xA3A635),
-        "Refrigerant" => hex(0x8B5CF6),
+        "Refrigerant" => hex(0xDB2777),
         "Domestic Cold Water" => hex(0x06B6D4),
-        "Domestic Hot Water" => hex(0xEF4444),
+        "Domestic Hot Water" => hex(0xBE185D),
         "Sanitary" => hex(0x8B5E34),
         "Vent" => hex(0x65A30D),
-        "Power" => hex(0xEAB308),
-        "Lighting" => hex(0xF59E0B),
+        "Power" => hex(0x7C3AED),
+        "Lighting" => hex(0xA78BFA),
         _ => hex(0x64748B),
     }
 }
@@ -639,7 +765,7 @@ pub fn discipline_colour(d: plumbline_world::Discipline) -> Color {
     match d {
         Architecture => hex(0x94A3B8),
         Mechanical => hex(0x6FA8DC),
-        Electrical => hex(0xEAB308),
+        Electrical => hex(0x7C3AED),
         Plumbing => hex(0x06B6D4),
     }
 }
@@ -730,6 +856,8 @@ pub fn capital(s: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use plumbline_world::Discipline;
+
     #[test]
     fn a_capital_is_put_on_any_name_a_person_can_type() {
         assert_eq!(super::capital("vanity with a panel"), "Vanity with a panel");
@@ -740,6 +868,119 @@ mod tests {
     }
 
     use super::*;
+
+    /// WCAG's relative luminance of a colour.
+    fn luminance(c: Color) -> f32 {
+        let c = c.to_srgba();
+        let lin = |v: f32| if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) };
+        0.2126 * lin(c.red) + 0.7152 * lin(c.green) + 0.0722 * lin(c.blue)
+    }
+
+    fn contrast(a: Color, b: Color) -> f32 {
+        let (x, y) = (luminance(a), luminance(b));
+        (x.max(y) + 0.05) / (x.min(y) + 0.05)
+    }
+
+    /// A colour's hue in degrees, and how bright and how strong it is (0 to 1 each).
+    fn hue(c: Color) -> (f32, f32, f32) {
+        let c = c.to_srgba();
+        let (hi, lo) = (c.red.max(c.green).max(c.blue), c.red.min(c.green).min(c.blue));
+        let d = hi - lo;
+        if d <= 0.0 {
+            return (0.0, hi, 0.0);
+        }
+        let h = if hi == c.red { ((c.green - c.blue) / d).rem_euclid(6.0) } else if hi == c.green { (c.blue - c.red) / d + 2.0 } else { (c.red - c.green) / d + 4.0 };
+        (h * 60.0, hi, d / hi)
+    }
+
+    /// The names of the colour functions of this file that lettering is set in, each with its colour. Every colour function that a piece of
+    /// lettering in the window's crate takes is here (the next test reads the sources and says if one is missing).
+    fn lettering() -> Vec<(&'static str, Color)> {
+        vec![("ink", ink()), ("ink_soft", ink_soft()), ("ink_faint", ink_faint()), ("accent", accent()), ("amber", amber()), ("red", red()), ("green", green())]
+    }
+
+    /// Call 248, point 6 and VISUAL.md G8: every colour lettering is set in reaches 4.5 to 1 on the glass. The glass is the glass as the
+    /// pictures show it where it reads least light (the frost over a pale scene, about #D4D5D5, which the design judge measured the faint ink
+    /// against: 4.06 to 1), not the lightest white: the first test of this name took the lightest, and passed while the window failed (call 240
+    /// part A: green 3.87, the faint and soft inks 4.18 to 4.38).
+    #[test]
+    fn every_colour_of_lettering_on_the_glass_reads_at_4_5_to_1() {
+        let glass = hex(0xD4D5D5);
+        let mut weak = Vec::new();
+        for (name, ink) in lettering() {
+            let got = contrast(ink, glass);
+            if got < 4.5 {
+                weak.push(format!("{name} is {got:.2} to 1"));
+            }
+        }
+        assert!(weak.is_empty(), "on the glass as pictured (#D4D5D5), at least 4.5 to 1 is asked: {}", weak.join("; "));
+    }
+
+    /// The list above is every colour function lettering is set in: the sources of the window's crate are read, and a colour function taken by a
+    /// `text(`, `typed(`, `name(`, `quiet(` or `words(` that is not in the list is named.
+    #[test]
+    fn the_list_of_lettering_colours_is_every_colour_lettering_is_set_in() {
+        let known: Vec<&str> = lettering().iter().map(|(n, _)| *n).collect();
+        // The colour functions of this file, and what each one is for: the others (`kind_name`, `spoken`, `capital`, `pitch_text`) are words.
+        let colour_fns = ["ink", "ink_soft", "ink_faint", "ink_disabled", "accent", "amber", "red", "green", "clash", "status_ink", "figure_ink", "line_colour", "discipline_colour", "certainty", "system_colour", "clash_to_verify", "panel", "wall", "floor_colour", "plan_door", "plan_window", "room_line", "demolition_tone", "roof_edge"];
+        let mut missing = std::collections::BTreeSet::new();
+        for (file, source) in [("panels.rs", include_str!("panels.rs")), ("sheet.rs", include_str!("sheet.rs")), ("second.rs", include_str!("second.rs")), ("scene.rs", include_str!("scene.rs")), ("tools.rs", include_str!("tools.rs")), ("bring.rs", include_str!("bring.rs")), ("bench.rs", include_str!("bench.rs"))] {
+            for line in source.lines() {
+                if !["text(", "typed(", "name(", "quiet(", "words("].iter().any(|w| line.contains(w)) || ["layer(", "listed(", "swatch("].iter().any(|w| line.contains(w)) {
+                    continue;
+                }
+                let mut rest = line;
+                while let Some(at) = rest.find("theme::") {
+                    rest = &rest[at + 7..];
+                    let end = rest.find('(').unwrap_or(0);
+                    let f = &rest[..end];
+                    // (`status_ink` and `figure_ink` are ink or the sheet's own colour; `line_colour` letters the size tags on the model, which lie on their own pills, not on the glass.)
+                    if colour_fns.contains(&f) && !known.contains(&f) && !["status_ink", "figure_ink", "line_colour", "ink_disabled"].contains(&f) {
+                        missing.insert(format!("{f} (in {file})"));
+                    }
+                }
+            }
+        }
+        assert!(missing.is_empty(), "lettering is set in colours the contrast test does not name: {missing:?}");
+    }
+
+    /// Call 240, point 6 and VISUAL.md G8: the colours that carry meaning on the glass are the accent, amber (Assumed) and red (Unknown). No
+    /// trade is drawn in a hue within 18 degrees of amber or red, so that a hot-water pipe or a power run is never read as a doubt or a
+    /// clash. (A dark brown, as waste is drawn, is not a bright amber: only colours at least 60 % bright are held to it.)
+    #[test]
+    fn no_trade_is_drawn_in_the_hue_of_assumed_or_unknown() {
+        let apart = |a: f32, b: f32| {
+            let d = (a - b).abs() % 360.0;
+            d.min(360.0 - d)
+        };
+        let (amber_hue, red_hue) = (hue(amber()).0, hue(red()).0);
+        let mut trades: Vec<(String, Color)> = ["Supply Air", "Return Air", "Exhaust Air", "Refrigerant", "Domestic Cold Water", "Domestic Hot Water", "Sanitary", "Vent", "Power", "Lighting", "something not named"].iter().map(|n| (n.to_string(), system_colour(n))).collect();
+        for d in [Discipline::Architecture, Discipline::Mechanical, Discipline::Electrical, Discipline::Plumbing] {
+            trades.push((discipline_name(d).to_string(), discipline_colour(d)));
+        }
+        for (name, colour) in trades {
+            let (h, bright, strong) = hue(colour);
+            if bright < 0.6 || strong < 0.3 {
+                continue;
+            }
+            assert!(apart(h, amber_hue) > 18.0, "{name} is drawn at hue {h:.0}, within 18 degrees of Assumed's amber ({amber_hue:.0})");
+            assert!(apart(h, red_hue) > 18.0, "{name} is drawn at hue {h:.0}, within 18 degrees of Unknown's red ({red_hue:.0})");
+        }
+    }
+
+    /// Call 240, point 4: every size the window asks for is one of four, and the start screen's large lettering is left as it is.
+    #[test]
+    fn lettering_comes_in_four_sizes_and_a_sentence_is_never_a_caption() {
+        for asked in [11.0_f32, 11.5, 12.0, 12.5, 13.0, 13.5, 14.0, 14.5, 15.0, 16.0, 17.0, 22.0, 23.0, 26.0] {
+            assert!([11.0, 13.0, 15.0, 20.0].contains(&step(asked)), "{asked} is taken to {}", step(asked));
+        }
+        assert_eq!((step(11.5), step(12.0), step(12.5), step(13.5)), (13.0, 13.0, 13.0, 13.0));
+        assert_eq!((step(14.0), step(17.0), step(23.0)), (15.0, 15.0, 20.0));
+        assert_eq!(step(96.0), 96.0);
+        assert_eq!(sentence_case("By division"), "By division");
+        assert_eq!(sentence_case("BY DIVISION"), "By division");
+        assert_eq!(sentence_case("Cost LF"), "Cost LF");
+    }
 
     #[test]
     fn what_is_written_on_screen_is_in_words_not_in_the_files_shorthand() {

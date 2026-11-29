@@ -59,21 +59,22 @@ shot                                     # 02 the plan as opened: nothing marked
 at 12 4; sleep 3                         # the partition
 on "To demolish"; sleep 4; park
 shot                                     # 03 the partition picked, its WORK row: "To demolish" lit
-click 1000 800; sleep 3
+at 18.24 -1.99; sleep 3
 shot                                     # 04 nothing picked: the partition a faint red ghost
 at 6 0; sleep 3                          # the south wall
 on "Existing"; sleep 4; park
 shot                                     # 05 refused, the wall carries a line: two buttons in the row's place, the sentence on the card
+cp "$T/map.txt" "\$T/map-card05.txt"        # where the program says the card is at this picture (call 255, point 2)
 on "Keep its lines"; sleep 4; park
 shot                                     # 06 "Keep its lines" pressed: "Existing" lit, the line kept
-click 1000 800; sleep 3
+at 18.24 -1.99; sleep 3
 cp "$T/map.txt" "$T/map-keys.txt"
 shot                                     # 07 nothing picked: the south wall washed pale, the ghost still there; the two key rows under Show
 on "Show Demolition"; sleep 4
-click 1000 800; sleep 3
+at 18.24 -1.99; sleep 3
 shot                                     # 08 Demolition off: the house as the work leaves it
 on "Show Demolition"; sleep 4
-click 1000 800; sleep 3
+at 18.24 -1.99; sleep 3
 shot                                     # 09 Demolition on again: the ghost is back
 on "3D"; sleep 8; park
 shot                                     # 10 the same house in 3D: the south wall in halftone, the ghost
@@ -154,7 +155,7 @@ shot                                      # 02 three picked: "and 2 more", the t
 on "Existing"; sleep 4; park              # the south wall carries a line: asked
 on "Keep its lines"; sleep 4; park
 shot                                      # 03 all three marked existing, in one step
-click 1000 800; sleep 3
+at 18.24 -1.99; sleep 3
 cp "$T/map.txt" "$T/map-1.txt"
 on "Undo"; sleep 4; park                  # one Undo takes the whole mark back
 cp "$T/map.txt" "$T/map-2.txt"
@@ -178,13 +179,13 @@ on "Existing"; sleep 4; park
 on "Keep its lines"; sleep 4; park
 shot                                      # 10 five marked in one step
 on "Undo"; sleep 4; park                  # one Undo takes all five back
-click 1000 800; sleep 3
+at 18.24 -1.99; sleep 3
 at 6 16; sleep 3
 shift_at 0 8; sleep 2
 on "Delete"; sleep 4; park                # Delete acts on both, in one step
 shot                                      # 11 two walls gone
 on "Undo"; sleep 4; park
-click 1000 800; sleep 3
+at 18.24 -1.99; sleep 3
 at 6 0; sleep 3
 on_right "Take line off: Brick veneer"; sleep 4; park
 shot                                      # 12 the line is off the south wall
@@ -271,5 +272,7 @@ python3 -W ignore -I "$PWD/demos/renow-pictures.py" "$OUT" "$T/px.txt"
 echo
 echo
 echo "== A question is blue (call 178) =="
-python3 -W ignore -I "$PWD/demos/cardcolour.py" "$OUT/05-model.png" blue
+CARD_BOX="$(awk -F'\t' '$1=="message" {printf "%d,%d,%d,%d", $3 - 8, $4 - 8, $3 + $5 + 8, $4 + $6 + 8; exit}' "$T/map-card05.txt")"
+[ -n "$CARD_BOX" ] || { echo "FAIL: the map has no message card at picture 05"; exit 1; }
+CARD_BOX="$CARD_BOX" python3 -W ignore -I "$PWD/demos/cardcolour.py" "$OUT/05-model.png" blue
 echo "  PASS: in the window, on the plan, the partition was marked to demolish and a south wall existing, each lit in its WORK row and said in words; Demolition off took the ghost away and on brought it back; the saved job has the partition to demolish and the room it leaves at 364.25 SF; the pictures show the existing wall lighter and the partition a red ghost"

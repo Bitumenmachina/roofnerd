@@ -67,13 +67,22 @@ cat > "$T/session.sh" <<SESSION
 #!/bin/bash
 export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
 . "$PWD/demos/window.sh"
+export MODEL_ORIGIN="6 4"                 # the middle of the slab on plan: 12 by 8 ft
 open_window "$J"
+# Call 250. The vanity's south face is on the line 0 ft north; it reaches from 5.5 to 8.5 ft east and 2.875 ft up (middle 7 ft east, 0.875 ft north, 36 by 21 by 34 1/2 in).
+# Taken up at the middle of that face, 7 ft east and 1.35 ft up, and carried by the hand to a place 2 ft east of it (9 ft east, 0.15 ft north, the same height); the patch
+# of the face the pictures are read at (6.2 to 7.8 ft east, 0.73 to 1.92 ft up), and the same patch where the face comes to be after the carry (7.95 to 9.65 ft east),
+# all from the view as opened.
+place_xy 7 0 1.35; GX=\$PX; GY=\$PY
+place_xy 9 0.15 1.35; HX=\$PX; HY=\$PY
+place_box face 6.2 0 1.92 7.8 0 0.73
+place_box moved 7.95 0 1.97 9.65 0 0.77
 park; shot                              # 01 as opened: the vanity (wood) stands into the water closet (white)
-click 1010 440; park; shot              # 02 the vanity selected: it is in the water closet, and is drawn red
-xdotool mousemove 1010 440; drawn_for 2 1.5; xdotool mousedown 1; drawn_for 2 1.5
-xdotool mousemove 1012 440; drawn_for 2 1; xdotool mousemove 1015 439; drawn_for 2 4
+click \$GX \$GY; park; shot              # 02 the vanity selected: it is in the water closet, and is drawn red
+xdotool mousemove \$GX \$GY; drawn_for 2 1.5; xdotool mousedown 1; drawn_for 2 1.5
+xdotool mousemove \$(( GX + 2 )) \$GY; drawn_for 2 1; xdotool mousemove \$(( GX + 5 )) \$(( GY - 1 )); drawn_for 2 4
 shot                                    # 03 in the hand, a tenth of a foot on: still in it, still red
-for i in 1 2 3 4 5 6 7 8; do xdotool mousemove \$(( 1015 + 75 * i / 8 )) \$(( 439 - 19 * i / 8 )); drawn_for 2 0.7; done
+for i in 1 2 3 4 5 6 7 8; do xdotool mousemove \$(( GX + 5 + (HX - GX - 5) * i / 8 )) \$(( GY - 1 + (HY - GY + 1) * i / 8 )); drawn_for 2 0.7; done
 sleep 4; xdotool mouseup 1; drawn_for 2 5
 shot                                    # 04 let go a foot and a half east: clear, and its own colour
 xdotool key F2; drawn_for 3 5
@@ -90,10 +99,13 @@ for n in 01 02 03 04 05; do [ -s "$OUT/$n-model.png" ] || { echo "FAIL: no pictu
 
 echo
 echo "== What the pictures show =="
-python3 - "$OUT" <<'PY'
+python3 - "$OUT" "$T" <<'PY'
 import sys
 from PIL import Image
-out = sys.argv[1]
+out, td = sys.argv[1], sys.argv[2]
+face = tuple(map(int, open(f"{td}/box-face").read().split()))     # the vanity's south face, as opened (call 250)
+moved = tuple(map(int, open(f"{td}/box-moved").read().split()))   # the same face, carried east
+GX, GY = (face[0] + face[2]) // 2, (face[1] + face[3]) // 2        # a dot on it, for the words of a failure
 pic = lambda n: Image.open(f"{out}/{n:02d}-model.png").convert("RGB")
 red = lambda c: c[0] > c[1] + 45 and c[0] > c[2] + 45          # drawn in the clash's red
 wood = lambda c: c[0] > c[1] > c[2] and c[0] - c[2] > 40 and not red(c)
@@ -102,11 +114,9 @@ def most(im, box, test):                                        # how much of a 
     dots = [im.getpixel((x, y)) for x in range(x0, x1, 3) for y in range(y0, y1, 3)]
     return sum(1 for d in dots if test(d)) / len(dots)
 def fail(why): print("FAIL:", why); sys.exit(1)
-face = (975, 410, 1045, 470)        # the vanity's south face, as opened
-if most(pic(1), face, wood) < 0.6: fail(f"01: the vanity is not drawn in its wood: {pic(1).getpixel((1010, 440))}")
-if most(pic(2), face, red) < 0.6: fail(f"02: selected and in the water closet, the vanity is not drawn red: {pic(2).getpixel((1010, 440))}")
-if most(pic(3), face, red) < 0.6: fail(f"03: in the hand and still in the water closet, the vanity is not red: {pic(3).getpixel((1010, 440))}")
-moved = (1055, 392, 1120, 450)      # the same face, carried 75 dots right and 19 up
+if most(pic(1), face, wood) < 0.6: fail(f"01: the vanity is not drawn in its wood: {pic(1).getpixel((GX, GY))}")
+if most(pic(2), face, red) < 0.6: fail(f"02: selected and in the water closet, the vanity is not drawn red: {pic(2).getpixel((GX, GY))}")
+if most(pic(3), face, red) < 0.6: fail(f"03: in the hand and still in the water closet, the vanity is not red: {pic(3).getpixel((GX, GY))}")
 if most(pic(4), moved, red) > 0.1: fail("04: clear of the water closet, the vanity is still drawn red")
 if most(pic(5), face, red) < 0.6: fail("05: undone, the vanity is not back in the water closet and red")
 print("    01 wood; 02 selected, red; 03 in the hand and still in it, red; 04 let go clear, not red; 05 undone, red again")

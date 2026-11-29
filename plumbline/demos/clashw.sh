@@ -63,17 +63,17 @@ sheet "Clashes"                         # the sheet's Clashes tab
 park
 shot                                    # 01 two clashes listed, and marked on the plan
 on "Fitting"                            # Fitting, where runs meet
-xdotool mousemove 736 672; drawn_for 2 2      # the duct's corner, (10, 2)
+xdotool mousemove \$(plan_px 10 2); drawn_for 2 2      # the duct's corner, (10, 2)
 shot                                    # 02 about to put a fitting on the corner
 hold_button 1; drawn_for 3 4
 park
 shot                                    # 03 an elbow
-click 608 672                           # where the branch meets the duct's side, (6, 2)
+at 6 2                           # where the branch meets the duct's side, (6, 2)
 park
 shot                                    # 04 a tee, and the duct cut there
 esc
 on "Connect"                            # Connect a run to what it ends at
-click 480 672                           # the duct's end in the air handler, (2, 2)
+at 2 2                           # the duct's end in the air handler, (2, 2)
 esc
 park
 shot                                    # 05 joined: one clash left

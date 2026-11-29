@@ -866,7 +866,7 @@ fn layouts(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
                 ));
                 let (title, from) = (title.clone(), stem.clone());
                 e.with_children(|r| {
-                    r.spawn((text(fonts, title, 12.5, Weight::Medium, if grey { theme::ink_faint() } else { theme::ink() }), Pickable::IGNORE));
+                    r.spawn((text(fonts, title, 12.5, Weight::Medium, if grey { theme::ink_disabled() } else { theme::ink() }), Pickable::IGNORE));
                     if alike {
                         r.spawn((text(fonts, from, 11.0, Weight::Regular, theme::ink_faint()), Pickable::IGNORE));
                     }

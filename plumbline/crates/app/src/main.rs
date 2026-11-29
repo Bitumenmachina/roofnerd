@@ -127,7 +127,7 @@ fn main() {
         .add_systems(Startup, (scene::setup, glass::setup, setup).chain())
         .add_systems(Startup, game_time)
         .add_systems(Last, closing)
-        .add_systems(Update, glass::resize)
+        .add_systems(Update, (glass::resize, scene::track_view, scene::plan_room_for_the_card))
         .init_gizmo_group::<scene::Pen<0, 0>>()
         .init_gizmo_group::<scene::Pen<1, 0>>()
         .init_gizmo_group::<scene::Pen<2, 0>>()
@@ -148,6 +148,7 @@ fn main() {
         )
         // The frames drawn, beside the map, for a script that waits on the window and not on the clock (call 237).
         .add_systems(Update, map::frames.after(map::write))
+        .add_systems(Update, (panels::hover_wash, panels::key_tip, panels::message_goes, panels::message_display).after(panels::rebuild))
         .run();
 }
 
@@ -217,6 +218,7 @@ pub fn build_doc_with(path: String, roof_arg: Option<String>, taken: Option<Stri
         together: Vec::new(),
         card_away: false,
         card_more: false,
+        hint_only: false,
         hover: None,
         message,
         tone,
@@ -339,6 +341,23 @@ pub fn set_view(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot, plan: bool, w
     }
     doc.plan = plan;
     doc.walk = walk;
+    // Coming onto the plan, the house is brought to the middle of the part of the window the glass leaves free (call 248, point 5), where the view
+    // was still on the house; a view a hand has taken elsewhere is left where it is.
+    if plan && !walk {
+        let centre = match snap.extent {
+            Some((lo, hi, _)) => Some(model::to_view(doc.origin, [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0, 0.0])),
+            // A job with a scan or a sheet under it and nothing built yet: what the view framed.
+            None => Some(orbit.fit_centre),
+        };
+        if let Some(centre) = centre {
+            let near = (orbit.target.x - centre.x).abs() + (orbit.target.z - centre.z).abs() < orbit.home.1 * 0.5;
+            if near {
+                let off = scene::free_offset(doc, orbit.k, true);
+                let at = scene::shift_pose(nav::Pose { target: Vec3::new(centre.x, orbit.target.y, centre.z), yaw: 0.0, pitch: nav::STRAIGHT_DOWN, distance: orbit.distance }, off, orbit.view_h, true);
+                orbit.target = at.target;
+            }
+        }
+    }
     // A drawing under the plan lies over the floor on plan and under it in 3D.
     doc.redraw();
 }
