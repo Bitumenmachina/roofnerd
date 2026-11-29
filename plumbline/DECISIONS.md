@@ -11632,3 +11632,64 @@ machine only.
    `gableendw`, `glassw`, `planw`, `navw`, `roomlinew`, `tradesw`, all PASS on
    the first run. Left as dots, with the reason beside each: the pointer's place
    for a wheel or a hold, the parked pointer, regions of a picture.
+
+## Call 257 (2026-11-29): part A's pictures judged by another model; what part A still owes, and what goes to part B1
+
+The builder handed part A back a third time (committed as it stands, 6e08b01). A
+judge on another model, which did not build it, read the eight pictures against the
+contract and calls 240 to 255 (`research/judgment-240A-pictures.md`: 24 findings).
+Its sum: a person sees the difference at a glance (the panel that repeated the
+estimate is gone at rest, the tools are larger and unboxed, no key labels, figures in
+ink with a mark; the model keeps 76 % of the window at rest where it kept 56 %) and
+on a second look it is still busy (the Job panel, the compass card, three bands at
+the foot, as many things to press as before). Part A alone is not the answer to
+"busy and cramped", and is not shown to Patrick as one. What is decided:
+
+**Part A's own, mended before part A is accepted (contract 240A4, a new worker):**
+
+1. **On the plan at 1366 wide the view's row stands over a corner of the drawing with
+   a tool in hand** (finding 3; calls 248 point 5, 252 point 3). The plan's fit
+   counts every card that stands at the top and the foot at the width it is drawn at.
+2. **The pictures are retaken as the contract says** (findings 4, 5): the window at
+   1366 by 768 exactly, its work picture with a thing selected and its panel open;
+   the east wall on the plan with its panel as a picture of its own.
+3. **No row is cut and no word stands over a word** (finding 10; contract line 9).
+   Where a panel has more below, what is above "more below" ends at a whole row, and
+   the strip has its own ground.
+4. **"Work" is a heading in sentence case at 13**, not capitals at 11 (finding 13).
+5. **A control that cannot be used keeps the fainter ink** (finding 15; call 252
+   point 4): Undo with nothing to undo, Redo with nothing to redo.
+6. **The way to save says Save.** (findings 9, 19.) With changes not saved the
+   control reads "Save", in ink, as Undo and Redo do; with none it reads "Saved" in
+   the fainter ink, as a control that cannot be used (there is nothing to save). On
+   the map it is "Save", as it always was. "Not saved" is no longer written there;
+   a demonstration that read "Not saved" in the top bar reads "Save". The message
+   that refuses another layout says what it refused and names no key: "Save this
+   job first, then open the other layout."
+7. **The mark of how sure stands before the figure it is about, everywhere** (finding
+   14): in a cost line as on the headline figures; the label on the plan carries the
+   same mark, not a square.
+8. **The tools are 64 high in one row** (finding 7: 66).
+9. **A compound word is set without space round its hyphen** (finding 21: "Double -
+   hung", "made - up price", "floor - to - floor"). Its cause is found first (the
+   face's hyphen, the way a line is broken, or a space written); then mended.
+
+**Part B1's (added to contract 240B1), since the Job panel, the view's cluster and
+the foot are laid out there:** the model's share of the window and the count of
+things to press (findings 1, 2: G1 and G2 in full are B1's, as `quietw.md` has it);
+the tools in one row at 1366 once the Job panel no longer narrows them (finding 6);
+the three bands at the foot (8); the panels' depth over the white paper of a plan
+(11); a selection kept while a tool that draws a new thing is in hand (12: decided
+there, with the demonstrations that select and then press a tool read first); the
+dots beside switches that are not a trade's layer (16); the label over a selected
+thing (17); the tools' pictures (18); where a new job's first instruction stands
+(20); "Show" by the scroll bar (22).
+
+**Words** (the lead's; done in B1 where the controls are laid out again, with every
+script that presses them): the control that brings the whole job into view is
+"Whole job", not "Frame" (a builder reads Frame as framing, and a Framing switch
+stands beside it); its name on the map changes with it.
+
+The judge could not tell from stills whether a message fades or stays, nor the two
+larger sizes of window; the first is `quietw`'s and `scanw`'s to show, the second is
+owed a picture each in 240A4.

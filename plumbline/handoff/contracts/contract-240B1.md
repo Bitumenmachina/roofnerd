@@ -116,3 +116,11 @@ is not right.
   hand-back.
 - At most three demonstrations to one call of `tools/window-run.sh`; results are
   reported with the build they ran on.
+
+## From the judgment of part A's pictures (call 257): these are B1's
+
+`research/judgment-240A-pictures.md` findings 1, 2, 6, 8, 11, 12, 16, 17, 18, 20, 22
+and the word "Whole job" for "Frame" (its name on the map changes with it, and every
+script that presses it). G1 and G2 in full are measured on B1's pictures: 90 % of the
+window at rest at 1600 by 960, 85 % at 1366 by 768, 75 % with a thing selected; at
+most 24 things to press at rest and 16 on a new job.

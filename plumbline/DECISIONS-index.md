@@ -287,3 +287,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 11487 | Call 254 (2026-11-28): part A, second round: the tools do not move for a selection; a basis is not written where the rows above it are the basis |
 | 11529 | Call 255 (2026-11-29): what goes by itself changes only itself; a card's inks are the window's; the places worker's scripts are laid under part A |
 | 11577 | Call 256 (2026-11-29): a turn of the view is asked of the program; the layout work is committed as it stands, not accepted, so that it is kept |
+| 11636 | Call 257 (2026-11-29): part A's pictures judged by another model; what part A still owes, and what goes to part B1 |
