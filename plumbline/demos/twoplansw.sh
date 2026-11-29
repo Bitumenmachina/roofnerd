@@ -423,7 +423,7 @@ if "e" in ONLY:
     t = [r for r in rows(nr, "text") if r[1] == "model"]
     words = [r[2] for r in t]
     ok(any(w == "$468,050.22" for w in words), "14b: at 720 wide the price is on the bar")
-    ok("Saved" in words or "Not saved" in words, "14b: and whether the job is saved")
+    ok("Saved" in words or "Save" in words, "14b: and whether the job is saved")
     ok(any(re.match(r"\d+ to verify", w) for w in words), f"14b: and the count to verify: {[w for w in words if 'verify' in w]}")
     ok(not any("known" in w or "assumed" in w or "unknown" in w for w in words if w[:1].isdigit() or w[:1] == "3"), "14b: the counts of Known, Assumed and Unknown have given way")
 print()

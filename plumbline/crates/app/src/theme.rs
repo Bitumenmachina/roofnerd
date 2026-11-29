@@ -97,8 +97,10 @@ pub fn ink_soft() -> Color { hex(0x3F4750) }
 /// the panels, not the 3.6 to 1 of the hint ink it was.
 pub fn ink_faint() -> Color { hex(0x4A525C) }
 /// The ink of a control that cannot be used (a list that cannot be opened while changes are not saved): the faint ink it had before call 248, told
-/// from a live control by being fainter, and under no contrast rule (call 250, point 4).
-pub fn ink_disabled() -> Color { hex(0x5C6570) }
+/// from a live control by being fainter (call 250, point 4). It is held to 4.5 to 1 on the glass as pictured all the same, because the quiet
+/// demonstration measures every piece of lettering in the window, a control that cannot be used included (it read 4.26 to 1 at 5C6570: call 257,
+/// point 5).
+pub fn ink_disabled() -> Color { hex(0x565E68) }
 pub fn accent() -> Color { hex(0x1A44C2) }
 pub fn accent_wash() -> Color { hex(0xE8F0FE) }
 pub fn amber() -> Color { hex(0x704306) }
@@ -491,8 +493,18 @@ pub fn text(fonts: &Fonts, s: impl Into<String>, size: f32, weight: Weight, colo
         Weight::Medium => fonts.medium.clone(),
         Weight::Semibold => fonts.semibold.clone(),
     };
-    let features: FontFeatures = FontFeatures::builder().enable(FontFeatureTag::TABULAR_FIGURES).build();
-    (Text::new(spoken(&s.into())), TextFont { font: FontSource::Handle(font), font_size: FontSize::Px(step(size)), font_features: features, ..default() }, TextColor(colour))
+    let said = spoken(&s.into());
+    // Tabular figures keep a column of figures in line, but the face's tabular hyphen is half again as wide as its ordinary one: "Double-hung"
+    // was set "Double - hung". A string with a compound word in it is set without them (call 257, point 9).
+    let features: FontFeatures = if tabular(&said) { FontFeatures::builder().enable(FontFeatureTag::TABULAR_FIGURES).build() } else { FontFeatures::default() };
+    (Text::new(said), TextFont { font: FontSource::Handle(font), font_size: FontSize::Px(step(size)), font_features: features, ..default() }, TextColor(colour))
+}
+
+/// Whether a string is set with tabular figures: it has a figure in it and no hyphen between two letters (a compound word).
+pub fn tabular(s: &str) -> bool {
+    let c: Vec<char> = s.chars().collect();
+    let compound = c.windows(3).any(|w| w[0].is_alphabetic() && w[1] == '-' && w[2].is_alphabetic());
+    s.chars().any(|ch| ch.is_ascii_digit()) && !compound
 }
 
 /// A card on the glass: a whiter sheet with round corners and a faint edge.
@@ -599,12 +611,18 @@ pub fn button<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, label: &str, k
 
 /// A word that does something, with no box round it (call 240, point 8): ink, a wash under the pointer, and nothing else at rest.
 pub fn plain_button<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, label: &str, key: &str) -> EntityCommands<'a> {
+    plain_button_in(p, fonts, label, key, ink())
+}
+
+/// A plain button in the ink given: the fainter ink (`ink_disabled`) for one that cannot be used now (call 257, point 5). It is a control still,
+/// with its name on the map, and a press says why nothing happened.
+pub fn plain_button_in<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, label: &str, key: &str, colour: Color) -> EntityCommands<'a> {
     let mut e = p.spawn((rounded(Node { align_items: AlignItems::Center, padding: UiRect::axes(px(8.0), px(4.0)), min_height: px(28.0), flex_shrink: 0.0, ..default() }, BUTTON_RADIUS), BackgroundColor(Color::NONE), named(label), Washed(Color::NONE)));
     if !key.is_empty() {
         e.insert(Keyed(key.to_string()));
     }
     e.with_children(|b| {
-        b.spawn((text(fonts, label, 13.0, Weight::Medium, ink()), TextLayout::no_wrap(), Pickable::IGNORE));
+        b.spawn((text(fonts, label, 13.0, Weight::Medium, colour), TextLayout::no_wrap(), Pickable::IGNORE));
     });
     e
 }
@@ -859,6 +877,16 @@ pub fn capital(s: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    /// Call 257, point 9: the face's tabular hyphen is wider than its ordinary one, so a string with a compound word in it is set without
+    /// tabular figures; a column of figures keeps them.
+    #[test]
+    fn a_compound_word_is_set_without_the_wide_tabular_hyphen() {
+        assert!(!super::tabular("Double-hung"), "no figure: not tabular");
+        assert!(!super::tabular("2 floor-to-floor heights"), "a compound word in a sentence with a figure");
+        assert!(super::tabular("$1,234.50"), "a figure");
+        assert!(super::tabular("-4' 0\""), "a minus before a figure is not a compound word");
+    }
+
     use plumbline_world::Discipline;
 
     #[test]

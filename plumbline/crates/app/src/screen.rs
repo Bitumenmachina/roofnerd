@@ -117,7 +117,7 @@ pub const TOOL_GAP: f32 = 6.0;
 pub const GROUP_GAP: f32 = 16.0;
 /// The dock's side padding and its padding above and below, and the dots between two lines of tools.
 pub const DOCK_PAD_X: f32 = 8.0;
-pub const DOCK_PAD_Y: f32 = 6.0;
+pub const DOCK_PAD_Y: f32 = 5.0;
 /// How many tools each group holds: the building's, the mechanical, electrical and plumbing, and edit.
 pub const GROUPS: [usize; 3] = [8, 8, 2];
 

@@ -1629,7 +1629,7 @@ pub fn keep_layout(doc: &mut Doc, title: &str) {
 /// in this window in place of this one. With changes not saved it opens nothing (call 161).
 pub fn open_layout(doc: &mut Doc, name: &str) {
     if doc.edited {
-        doc.say(Tone::Ask, format!("Save first ({}).", crate::screen::command_key('s')));
+        doc.say(Tone::Ask, "Save this job first, then open the other layout.");
         doc.touch();
         return;
     }
@@ -1959,7 +1959,7 @@ pub fn select_all_on_level(doc: &mut Doc, path: &str, kind: Kind) {
     doc.together = same;
     doc.selected = Some(path.to_string());
     let what = theme::kind_name(kind).to_lowercase();
-    doc.say(Tone::Done, format!("Selected all {n} {what}{} on {name}. WORK and Delete act on all of them; Esc lets go.{unmarked}", if n == 1 { "" } else { "s" }));
+    doc.say(Tone::Done, format!("Selected all {n} {what}{} on {name}. Work and Delete act on all of them; Esc lets go.{unmarked}", if n == 1 { "" } else { "s" }));
     doc.touch();
 }
 

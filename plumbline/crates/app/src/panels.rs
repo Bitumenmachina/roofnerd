@@ -474,6 +474,12 @@ pub fn glass_edges(doc: &Doc) -> (f32, f32, f32, f32) {
     (left, 6.0 * theme::GAP, theme::GAP, bottom)
 }
 
+/// Where the view's row ends, down from the window's top, in the panels' own units: its top (`TOP_H` and the gap the glass floats at), its
+/// padding and one control, and a gap clear below.
+pub fn views_foot() -> f32 {
+    TOP_H + 2.0 * theme::GAP + 4.0 + 28.0 + 4.0 + theme::GAP
+}
+
 /// The window's width in the panels' own units (the full width until it is known).
 fn bar_width(doc: &Doc) -> f32 {
     if doc.fit.width > 0.0 { doc.fit.width } else { crate::screen::MODEL_FULL.0 as f32 }
@@ -699,10 +705,13 @@ fn top_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
             name.insert(theme::Keyed(snap.title.clone()));
         }
         let key = |l: char| if tight { String::new() } else { crate::screen::command_key(l) };
-        on_click(&mut theme::plain_button(bar, fonts, "Undo", &key('z')), |doc| doc.press(KeyCode::KeyZ));
-        on_click(&mut theme::plain_button(bar, fonts, "Redo", &key('y')), |doc| doc.press(KeyCode::KeyY));
-        // Whether the job is saved, as one word that is also the way to save it. The name on the map is the one it always had: Save.
-        let (said, ink) = if doc.edited { ("Not saved", theme::ink()) } else { ("Saved", theme::ink()) };
+        // Undo with nothing to undo, and Redo with nothing to redo, keep the fainter ink; they are still pressed, and say so (call 257, point 5).
+        let ink_of = |can: bool| if can { theme::ink() } else { theme::ink_disabled() };
+        on_click(&mut theme::plain_button_in(bar, fonts, "Undo", &key('z'), ink_of(!doc.draw.history.labels(false).is_empty())), |doc| doc.press(KeyCode::KeyZ));
+        on_click(&mut theme::plain_button_in(bar, fonts, "Redo", &key('y'), ink_of(!doc.draw.history.labels(true).is_empty())), |doc| doc.press(KeyCode::KeyY));
+        // Whether the job is saved, as one word that is also the way to save it: "Save" in ink while there is something to save, "Saved" in the
+        // fainter ink when there is not (call 257, point 6). The name on the map is the one it always had: Save.
+        let (said, ink) = if doc.edited { ("Save", theme::ink()) } else { ("Saved", theme::ink_disabled()) };
         let mut save = bar.spawn((theme::rounded(Node { align_items: AlignItems::Center, padding: UiRect::axes(px(8.0), px(4.0)), min_height: px(28.0), flex_shrink: 0.0, ..default() }, theme::BUTTON_RADIUS), BackgroundColor(Color::NONE), theme::Washed(Color::NONE), named("Save"), theme::Keyed(crate::screen::command_key('s'))));
         save.with_child((text(fonts, said, 13.0, Weight::Medium, ink), TextLayout::no_wrap(), Pickable::IGNORE));
         on_click(&mut save, |doc| doc.press(KeyCode::F2));
@@ -2405,7 +2414,7 @@ fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
                     Named { name: format!("Dimension {} {}", dim.what, dim.words), scrolls: false },
                 ))
                 .with_children(|t| {
-                    t.spawn((Node { width: px(6.0), height: px(6.0), border_radius: BorderRadius::all(px(3.0)), flex_shrink: 0.0, ..default() }, BackgroundColor(theme::figure_ink(dim.status)), Pickable::IGNORE));
+                    theme::sure_mark(t, dim.status);
                     quiet(t, fonts, theme::spoken(&dim.words), 12.0, Weight::Semibold, theme::ink());
                 });
             }
@@ -2608,10 +2617,9 @@ fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
             pill(o, Label { at: at + Vec3::Y * 0.6, facing: None, rank: 0 }, true, |l| {
                 quiet(l, fonts, placed.name.clone(), 12.0, Weight::Semibold, Color::WHITE);
                 if let Some((figure, status)) = figure {
+                    // The same mark as in the panels, before the figure it is of (call 257, point 7).
+                    theme::sure_mark(l, status);
                     quiet(l, fonts, figure, 12.0, Weight::Medium, Color::WHITE.with_alpha(0.9));
-                    if status != Status::Known {
-                        l.spawn((Node { width: px(6.0), height: px(6.0), ..default() }, BackgroundColor(if status == Status::Unknown { theme::red_wash() } else { theme::amber_wash() }), Pickable::IGNORE));
-                    }
                 }
             });
         }
@@ -2900,7 +2908,7 @@ fn actions(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
         let now = snap.work.get(&el.path).copied().unwrap_or(WorkStatus::New);
         let asked = doc.marking.as_ref().filter(|(path, _)| *path == el.path).map(|(_, status)| *status);
         p.spawn(Node { margin: UiRect::top(px(8.0)), column_gap: px(4.0), row_gap: px(4.0), flex_wrap: FlexWrap::Wrap, align_items: AlignItems::Center, flex_shrink: 0.0, ..default() }).with_children(|r| {
-            r.spawn((text(fonts, "WORK", 11.0, Weight::Semibold, theme::ink_faint()), TextLayout::no_wrap(), Pickable::IGNORE));
+            r.spawn((text(fonts, "Work", 13.0, Weight::Semibold, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
             match asked {
                 Some(status) => {
                     on_click(&mut button(r, fonts, "Take its lines off", "", false), move |doc| crate::tools::mark_work(doc, status, ItsLines::Clear));
@@ -3649,7 +3657,7 @@ fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
     let kind = if el.rows.iter().any(|r| r.label == "drawn as") { "Item" } else { theme::kind_name(el.kind) };
     title_block(p, fonts, kind, &el.name, under);
     if !doc.together.is_empty() {
-        p.spawn(Node { margin: UiRect::top(px(6.0)), ..default() }).with_child(text(fonts, "WORK (Existing, To demolish, New work) and Delete act on all that are selected. Every other button acts on this one only. Esc lets go of them all.", 11.5, Weight::Regular, theme::ink_soft()));
+        p.spawn(Node { margin: UiRect::top(px(6.0)), ..default() }).with_child(text(fonts, "Work (Existing, To demolish, New work) and Delete act on all that are selected. Every other button acts on this one only. Esc lets go of them all.", 11.5, Weight::Regular, theme::ink_soft()));
     }
     if el.kind == Kind::RoomLine {
         p.spawn(Node { margin: UiRect::top(px(6.0)), ..default() }).with_child(text(fonts, "Parts two rooms where no wall stands. It is not built and not priced.", 12.0, Weight::Regular, theme::ink_soft()));
@@ -3775,8 +3783,9 @@ fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
                     // Each step keeps its flag, and under it what it rests on.
                     c.spawn(Node { align_items: AlignItems::Center, column_gap: px(8.0), ..default() }).with_children(|r| {
                         r.spawn(text(fonts, pretty(what), 12.0, if row.derived { Weight::Medium } else { Weight::Regular }, if row.derived { theme::ink() } else { theme::ink_soft() }));
-                        theme::sure_mark(r, row.status);
                         r.spawn(Node { flex_grow: 1.0, ..default() });
+                        // The mark of how sure stands before the figure it is of, as everywhere else (call 257, point 7).
+                        theme::sure_mark(r, row.status);
                         // A quantity is shown to the places it is priced at: 2.9630 CY
                         // at $450.00 is $1,333.35, and 2.96 is not (J21-18).
                         let said = match row.number {
@@ -4103,6 +4112,75 @@ pub fn scroll_panels(
     each(0, &mut s.inspector, inspector.single_mut().ok());
     each(1, &mut s.sheet, sheet.single_mut().ok());
     each(2, &mut s.browser, browser.single_mut().ok());
+}
+
+/// A panel with more below ends its rows at a whole row (call 257, point 3). The scroll area ends where the card's room leaves it, part way
+/// through a row, and the row there was cut across its letters. While more lies below, the area is made no taller than the foot of the last
+/// row that fits above the "more below" strip; at the foot of the panel, or where all of it fits, it has its full room.
+#[allow(clippy::type_complexity)]
+pub fn whole_rows(
+    windows: Query<&Window, With<PrimaryWindow>>,
+    ui: Res<UiScale>,
+    mut areas: Query<(Entity, &mut Node, &ComputedNode, &bevy::ui::UiGlobalTransform, &ScrollPosition, Option<&Children>), Or<(With<BrowserScroll>, With<InspectorScroll>)>>,
+    boxes: Query<(&ComputedNode, &bevy::ui::UiGlobalTransform, Option<&Children>), Without<Thumb>>,
+    mut room: Local<(std::collections::HashMap<Entity, f32>, (f32, f32))>,
+) {
+    // Where the room is measured from: the window's height and the lettering's step. When either changes, what was measured is let go.
+    let sign = windows.single().map(|w| (w.height(), ui.0)).unwrap_or((0.0, 1.0));
+    if room.1 != sign {
+        room.1 = sign;
+        room.0.clear();
+    }
+    let live: Vec<Entity> = areas.iter().map(|a| a.0).collect();
+    room.0.retain(|e, _| live.contains(e));
+    // The foot of every row of the panel, down from the top of the area, as the panel is laid out now.
+    fn feet(children: &Children, boxes: &Query<(&ComputedNode, &bevy::ui::UiGlobalTransform, Option<&Children>), Without<Thumb>>, top: f32, out: &mut Vec<f32>) {
+        for child in children.iter() {
+            let Ok((node, place, below)) = boxes.get(child) else { continue };
+            let k = node.inverse_scale_factor;
+            let tall = node.size.y * k;
+            if tall <= 0.0 {
+                continue;
+            }
+            match below {
+                Some(inner) if tall > 110.0 => feet(inner, boxes, top, out),
+                _ => out.push((place.translation.y + node.size.y / 2.0) * k - top),
+            }
+        }
+    }
+    for (entity, mut node, computed, place, scroll, children) in &mut areas {
+        let k = computed.inverse_scale_factor;
+        let (seen, whole) = (computed.size.y * k, computed.content_size.y * k);
+        if seen <= 0.0 || whole <= 0.0 {
+            continue;
+        }
+        let cut = node.max_height != Val::Auto;
+        // Its full room is what it measures when it is not held in: it overflows, and nothing has been cut from it.
+        if !cut && whole > seen + 0.5 && !room.0.contains_key(&entity) {
+            room.0.insert(entity, seen);
+        }
+        let Some(full) = room.0.get(&entity).copied() else { continue };
+        let more = whole - full - scroll.0.y > 12.0;
+        let want = if more {
+            let mut at = Vec::new();
+            if let Some(children) = children {
+                feet(children, &boxes, (place.translation.y - computed.size.y / 2.0) * k, &mut at);
+            }
+            // The strip under it takes its own 22.
+            let room_here = full - 22.0;
+            at.into_iter().filter(|f| *f <= room_here).fold(None, |most: Option<f32>, f| Some(most.map_or(f, |m| m.max(f)))).map(|f| (f + 2.0).min(room_here))
+        } else {
+            None
+        };
+        let wanted = want.map_or(Val::Auto, Val::Px);
+        let same = match (node.max_height, wanted) {
+            (Val::Px(a), Val::Px(b)) => (a - b).abs() < 0.5,
+            (a, b) => a == b,
+        };
+        if !same {
+            node.max_height = wanted;
+        }
+    }
 }
 
 /// Where each panel's scrolling is going (the wheel sets it; the panel eases to it).

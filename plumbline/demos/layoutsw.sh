@@ -10,7 +10,7 @@
 # name too. Both are taken away; "Set beside another layout" lists the jobs in the folder by
 # their titles (notes.json is not one); Addition 16 ft is picked and set beside A; taken away.
 # "Open another layout" lists the jobs; the kept copy is picked and opened in this window; with
-# a change made and not saved, "Open another layout" says "Save first (Ctrl+S)" and opens
+# a change made and not saved, "Open another layout" says "Save this job first, then open the other layout." and opens
 # nothing; saved, it opens A again. The window's tables are read from what it writes of the
 # screen and set against `plumbline options` row by row; A's file and the two others never
 # change, byte for byte; the kept copy is A's, with its title.
@@ -114,7 +114,7 @@ on "Starter tool chest"; sleep 6              # a change not saved
 sheet "Open another layout"; sleep 3; park
 cp "$T/map.txt" "$T/map-grey.txt"
 sheet "Layout addition-12"; sleep 5; park
-shot                                     # 09 refused: Save first (Ctrl+S); nothing opened; the list grey
+shot                                     # 09 refused: Save this job first, then open the other layout.; nothing opened; the list grey
 cp "$T/map.txt" "$T/map-card.txt"        # where the program says the message card is, at this moment of picture 09 (call 254, point 4)
 xdotool key F2; drawn_for 3 4                  # saved: the kept copy, which is the program's own to write
 sheet "Layout addition-12"; sleep 14; park
@@ -141,7 +141,7 @@ says "$T/said.txt" "Kept a copy of this job as Addition 12 ft, beside it, and se
 says "$T/said.txt" "Set Addition 16 ft beside this job: the table is on the sheet, under Layouts. Nothing is written to either file."
 says "$T/said.txt" "Took Addition 16 ft away from beside this job. Its file is as it was."
 says "$T/said.txt" "Opened Addition 12 ft B. The other layouts are as they were; set one beside this to compare."
-says "$T/said.txt" "Save first (Ctrl+S)."
+says "$T/said.txt" "Save this job first, then open the other layout."
 says "$T/said.txt" "Opened Addition 12 ft. The other layouts are as they were; set one beside this to compare."
 if grep -qiE 'tmp|\.json|beside::|Entry|layout_name' "$T/said.txt"; then echo "FAIL: the window said a file's ending or a program word"; grep -iE 'tmp|\.json|Entry' "$T/said.txt"; exit 1; fi
 
@@ -301,4 +301,4 @@ echo "== A thing to do first is blue (call 178) =="
 CARD_BOX="$(awk -F'\t' '$1=="message" {printf "%d,%d,%d,%d", $3 - 8, $4 - 8, $3 + $5 + 8, $4 + $6 + 8; exit}' "$T/map-card.txt")"
 [ -n "$CARD_BOX" ] || { echo "FAIL: the map has no message card at picture 09"; exit 1; }
 CARD_BOX="${CARD_BOX_OFF:-$CARD_BOX}" python3 -W ignore -I "$PWD/demos/cardcolour.py" "$OUT/09-model.png" blue
-echo "  PASS: in the window, the Layouts tab kept A as another layout under a title it offered (a copy of A with that title, written beside it by the window and set beside A), and again under A's own title (each column headed by its file's name too); Set beside another layout listed the jobs in the folder by their titles and not notes.json, and set Addition 16 ft beside A: Kitchen 182.125 SF and 244.125 SF (+62 SF), job cost \$5,777.00 and \$7,137.00 (+\$1,360.00), the row 'left out of the job cost' there, every row the command line's; Open another layout opened the kept copy in the window, said Save first (Ctrl+S) with a change not saved and opened A when saved; no job file but the copies changed"
+echo "  PASS: in the window, the Layouts tab kept A as another layout under a title it offered (a copy of A with that title, written beside it by the window and set beside A), and again under A's own title (each column headed by its file's name too); Set beside another layout listed the jobs in the folder by their titles and not notes.json, and set Addition 16 ft beside A: Kitchen 182.125 SF and 244.125 SF (+62 SF), job cost \$5,777.00 and \$7,137.00 (+\$1,360.00), the row 'left out of the job cost' there, every row the command line's; Open another layout opened the kept copy in the window, said Save this job first, then open the other layout. with a change not saved and opened A when saved; no job file but the copies changed"

@@ -1792,7 +1792,12 @@ pub fn shift_pose(mut p: crate::nav::Pose, off: Vec2, height: f32, plan: bool) -
 /// (the Job panel), at the top (the bars) and at the foot (the tools and the card of the tool in hand); with `panel`, at the right the panel for a
 /// thing as well.
 pub fn free_offset(doc: &Doc, k: f32, panel: bool) -> Vec2 {
-    let (left, top, right, mut bottom) = crate::panels::glass_edges(doc);
+    let (left, mut top, right, mut bottom) = crate::panels::glass_edges(doc);
+    // On the plan the view's row (3D, Plan, Walk ...) stands over the top right of the drawing, under the price: the drawing is fitted under its
+    // foot, so that it never stands over a corner of the plan with a tool in hand (call 257, point 1).
+    if panel && doc.plan {
+        top = top.max(crate::panels::views_foot());
+    }
     // On the plan room is always left for the card of a tool's fields, whether or not a tool is in hand yet: nothing then moves when a tool is
     // taken or put down, and no click through `at` on the framed plan lands on the card (call 250, point 3).
     if panel && !crate::panels::strip_stands(doc) {
