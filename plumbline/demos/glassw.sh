@@ -82,8 +82,10 @@ on "Show Roof"; park; shot              # 02 the roof switched off
 on "Show Roof"; park; shot              # 03 and on again
 xdotool mousemove \$DX \$DY; drawn_for 2 1.5
 wheel 4 3; park; shot                   # 04 three notches in, at the door
-xdotool mousemove 1400 500; drawn_for 2 1.5
-wheel 5 3; park; shot                   # 05 the wheel over the right panel: the model has not moved
+# The pointer over a panel that stands at rest: the Job panel, at its Roof switch, where the program says that is (call 257:
+# no panel for a thing stands at the right at rest since part A, and the dot 1400 500 is bare model now).
+xdotool mousemove \$(found model "Show Roof"); drawn_for 2 1.5
+wheel 5 3; park; shot                   # 05 the wheel over the Job panel: the model has not moved
 drag 3 \$DX \$DY 655 600 2; park; shot    # 06 a turn about the door
 drag 1 \$DX \$DY 1005 560 3; park; shot   # 07 the ground slid: the door went with the hand
 xdotool mousemove 1005 560; drawn_for 2 1.5
