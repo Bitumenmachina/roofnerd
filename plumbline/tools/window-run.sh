@@ -13,7 +13,10 @@
 set -u
 cd "$(dirname "$0")/.." || exit 1
 LOCK="${BUILDOS_LOCK:-/tmp/buildos-window.lock}"
-OUT=target/window-run; FROZEN=target/frozen
+# Two calls in one working copy (the lead's and a worker's) each keep their own frozen programs, and WINDOW_RUN_OUT gives a caller its own
+# results: on 2026-11-29 a second call froze its programs over the first's while the first was running, and a call without
+# WINDOW_RUN_KEEP emptied the other's results.
+OUT="${WINDOW_RUN_OUT:-target/window-run}"; FROZEN="target/frozen/$$"
 is_window() { grep -q 'plumbline-app\|open_window\|xvfb\|xdotool' "$1"; }
 names=()
 if [ "${1:-}" = all ]; then
@@ -30,14 +33,16 @@ mkdir -p "$OUT" "$FROZEN"; cp "$SRC/plumbline" "$SRC/plumbline-app" "$FROZEN/" |
 # demonstration of tools/check.sh is finished before a window demonstration starts ($LOCK.busy, believed for 20 minutes).
 waiting() { [ -n "$(find "$LOCK.waiting" -newermt '-40 seconds' 2>/dev/null)" ]; }
 busy() { [ -n "$(find "$LOCK.busy" -newermt '-20 minutes' 2>/dev/null)" ]; }
-while [ -e "$LOCK" ] || waiting; do sleep 15; done
-trap 'rm -f "$LOCK"' EXIT
-touch "$LOCK"
+# The lock is taken in one step (made only if it is not there), so two calls that looked at the same moment cannot both hold it.
+held=0
+take() { while waiting || ! ( set -C; : > "$LOCK" ) 2>/dev/null; do sleep 15; done; held=1; }
+trap '[ $held = 0 ] || rm -f "$LOCK"; rm -rf "$FROZEN"' EXIT
+take
 bad=0
 for n in "${names[@]}"; do
   # A command that waits on the lock is let in between two demonstrations of one call: the lock is put down until it has had its turn
   # (a call naming eighteen held it for three hours on 2026-11-28 and a worker's check with it: call 249).
-  if waiting; then rm -f "$LOCK"; while waiting; do sleep 15; done; touch "$LOCK"; fi
+  if waiting; then rm -f "$LOCK"; held=0; take; fi
   r=FAIL
   for run in 1 2; do
     while pgrep -x rustc >/dev/null || pgrep -x cargo >/dev/null || busy; do sleep 10; done
