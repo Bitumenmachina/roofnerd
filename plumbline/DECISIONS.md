@@ -11525,3 +11525,51 @@ and one place is ruled. No expectation of a demonstration moves by this call.
 Seen in the builder's work picture and owed to part B1, not to this round: the
 quantity "1" written again under "Quantity 1 EA", and "made-up price" under each
 unit cost, in every cost line of the panel.
+
+## Call 255 (2026-11-29): what goes by itself changes only itself; a card's inks are the window's; the places worker's scripts are laid under part A
+
+Part A's third round stopped part way (the builder's notes, `W-240A-report.md`):
+`quietw` passes every line with call 254's two mends in, `moneyw` and `movew` pass
+with the tools still, and three demonstrations lose a click at no fixed step
+(`scanw`, `tracew`, and `fieldw` before its mend). The lead read the code for the
+cause.
+
+1. **The cause of the lost clicks, and its mend.** Every panel of the model window
+   is taken down and put up again whenever the job changes. Part A added things
+   that happen by themselves: a plain message goes after eight seconds. Its going
+   was made to put every panel up again, so a press that began before it and ended
+   after it met a button that was no longer the one pressed. `scanw` loses the
+   press on a scan file eight seconds after "Scan file" spoke; a person would lose
+   it the same way. The builder's first mend (only the model window's panels are
+   put up again) leaves it so in the model window. **What goes by itself changes
+   only itself**: the message card, and the "Last message" control that stands for
+   it in the status line, are both there from the time the message is said; the
+   card going shows one and hides the other; no panel is put up again for it, and
+   nothing is by a clock alone. It holds for anything else timed: the label of a
+   key after the pointer rests, a view that eases.
+2. **A card is read in the inks the window draws.** Call 248 (point 6) darkened the
+   accent, the amber and the red so that lettering reads at 4.5 to 1, and took
+   green off the glass: a done message is said in ink with no bar of colour.
+   `demos/cardcolour.py` looked for the old four. It now looks for blue #1A44C2,
+   amber #704306 and red #A82B20, as near as before (14 in each of the three), and
+   reads a card with no such bar as "plain"; it reads the card's own box, given by
+   the script from the map's line for a message, and refuses to read without one.
+   Where `scanw` wanted green on a scan brought in, it wants plain: the card in its
+   box with no bar of colour, or, where it has by then gone by itself, "Last
+   message" in the status line of the map copied with that picture (only a plain
+   message goes by itself). `layoutsw` and `renow` want blue, `scanw` red and amber,
+   as they did.
+3. **`tradesw`'s colour bands** are changed as call 250 (point 4) ruled: pipe 60 to
+   200, duct 200 to 240, wire 240 to 290; the counts wanted are as they were.
+4. **The places worker's scripts (contract 250P) are laid into the working copy
+   under part A** before they are committed: the worker could prove them only on
+   the framing they were written for, and part A's framing is where they are
+   needed. Read by the lead: 28 files of `demos/`, places only; no threshold,
+   count, colour test or sentence is changed (every changed line that carries a
+   check was read). Its own runs on the pushed head's build: 23 pass, three pass on
+   a second run (`fixes209w`, `navw`, `roomlinew`: each fails some first runs
+   unedited too), and `gableendw` fails in its shed-roof session, edited or not.
+   That last is owed a cause. The lead's own runs come before they are committed.
+5. **`scanw`'s other state** (the wheel turned over the left panel forty times and
+   the Bring in rows did not come into view) is looked for again once point 1 is
+   in; if it is still met, the cause is read from the map at the failure.
