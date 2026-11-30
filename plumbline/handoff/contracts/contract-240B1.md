@@ -1,6 +1,8 @@
 # Contract 240B1: quiet, with room, part B1, the layout (window builder)
 
-**Not issued until part A (contract 240A) is accepted; the lead names the commit.**
+**Issued on commit 23cd6c7 (call 258): part A as mended, with the lead's own run of every
+window demonstration on it under way. If that run finds a fault of part A, the lead sends
+it to you as a mend to make first.**
 You are the one window builder, in /home/user/roofnerd. Read `CLAUDE.md` whole, then
 `plumbline/DECISIONS.md` calls 239, 240 (with its "as built" for part A) and 242
 (points 3, 4, 6 and 7), `plumbline/VISUAL.md` section G, `demos/quietw.md`, and
@@ -28,7 +30,8 @@ or 242 says otherwise than the judgment, the call is right. Notes as you go to
 
 1. **The job's cluster** (top left, 40 high): the job's name, which opens the job's
    menu (Bring in, Write out, Save, Save a copy, Messages, Keys, Help with the
-   first-job guide, Lettering); Undo and Redo; "Saved" or "Not saved" as a word.
+   first-job guide, Lettering); Undo and Redo; the way to save as call 257 point 6 has it ("Save" in
+   ink with changes to save, "Saved" in the fainter ink with none).
 2. **The price's cluster** (top right, 40 high): the price once, with its cents;
    "N to verify", which opens Verify in field in the estimate window; the counts of
    Known, Assumed and Unknown when the pointer rests on the price.
@@ -41,7 +44,9 @@ or 242 says otherwise than the judgment, the call is right. Notes as you go to
    every layer's switch in three groups (Building; Systems; On the model) with the
    presets as one row at its head and the plans under the tracing as rows of their
    own (Set scale and Line up beside a plan's row); **the Layers sheet can be pinned
-   open**; 3D and Plan; Walk; fit; the compass; View (Sun, Tilt as I dive).
+   open**; 3D and Plan; Walk; "Whole job" (today's Frame: call 257; its name on the map
+   changes with it, and every script that presses it); the compass; View (Sun, Tilt
+   as I dive).
 5. **The tools in two levels**: Wall, Door, Window, Floor, Room, Roof by name; then
    "Cabinets and items" and "Systems", each opening upward and showing the tool
    last used from it; then Move and Delete. Room line is a choice in Room's fields
@@ -124,3 +129,18 @@ and the word "Whole job" for "Frame" (its name on the map changes with it, and e
 script that presses it). G1 and G2 in full are measured on B1's pictures: 90 % of the
 window at rest at 1600 by 960, 85 % at 1366 by 768, 75 % with a thing selected; at
 most 24 things to press at rest and 16 on a new job.
+
+## From part A's last mends (call 258): also B1's
+
+- **On the plan at 1366 by 768 with a tool in hand, no part of the drawing stands
+  under a card**: coming onto the plan, the view backs off until the whole job
+  stands in the part of the window the glass leaves free (it never comes nearer than
+  it was). Today the south of the sample house runs under the tool's strip and the
+  two rows of tools at that size.
+- **A panel that ends at a whole row** (`panels::whole_rows`) is kept only if its
+  foot does not step while the panel scrolls: show it in a strip of pictures across
+  one turn of the wheel, or give the panel a fixed height and let the rows end at a
+  whole row inside it.
+- Run window demonstrations with `WINDOW_RUN_OUT=target/window-run-b1` (your own
+  results; the lead's runs share the machine and the lock), at most three names a
+  call (`all` is not used), and leave the machine ten minutes after each call.

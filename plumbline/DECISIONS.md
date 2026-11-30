@@ -11693,3 +11693,44 @@ stands beside it); its name on the map changes with it.
 The judge could not tell from stills whether a message fades or stays, nor the two
 larger sizes of window; the first is `quietw`'s and `scanw`'s to show, the second is
 owed a picture each in 240A4.
+
+## Call 258 (2026-11-30): part A's last mends as handed back; part B1 issued on them
+
+The worker of contract 240A4 handed back all nine points of call 257 (committed as
+it stands, 23cd6c7). Read by the lead, with its pictures:
+
+1. **A control that cannot be used is lettered in #565E68**, darker than the #5C6570
+   call 252 gave it. The lettering measure of `quietw` (M8, 4.5 to 1) reads every
+   piece of lettering and failed Undo and Redo at 4.26 to 1; the worker darkened the
+   ink and left the measure alone. Accepted: in the picture of a new job Undo and
+   Redo are plainly fainter than Save beside them, and no control needs to be let
+   off the measure. The greyed titles of the estimate window wear the same ink.
+2. **A panel with more below ends at a whole row** by a system that cuts the
+   scrolling part to the last whole row each frame. At rest it is right (pictures).
+   While the panel scrolls its foot steps by a row; whether that reads as a jump is
+   not known from stills. Accepted for now; part B1, which lays the panels out
+   again, keeps it only if it shows the foot does not step, or gives the panel a
+   fixed height (added to contract 240B1).
+3. **On the plan at 1366 by 768 the drawing is clear of the view's row** (the fit
+   counts it). With a tool in hand the south of the sample house still runs under
+   the tool's strip and the two rows of tools: the fit does not back the view off.
+   That is B1's, where the foot of the window is laid out again (added to its
+   contract with the rule: the view backs off until the whole job stands in the
+   free part, and never comes nearer).
+4. **Found by the worker and not part A's:** bringing in the starter tool chest
+   records no step for Undo (B2's, with the files); the estimate window's sentence
+   "Save first (Ctrl+S), then pick." still names a key (part C's: "Save this job
+   first, then pick.").
+5. **`glassw` step 05** put the pointer at a fixed dot where the panel for a thing
+   stood at rest before part A; the wheel there now moves the model, as it should.
+   The step puts the pointer over the Job panel, at its Roof switch, where the
+   program says that is. The check is as it was.
+6. **Part B1 (contract 240B1) is issued on 23cd6c7**, before the lead's run of every
+   window demonstration on it has ended: seven have passed on first runs (`navw`,
+   `glassw`, `tradesw`, `pricew`, `fixes197w`, `twoplansw`, `screensw`), the rest
+   take some five hours more, and B1 is weeks of the owner's waiting if each step
+   waits on the last. The risk is named: a fault of part A found by that run goes
+   to B1's builder as a mend to make first. The lead's run goes on from a separate
+   working copy on a frozen copy of the programs, so that B1's builds and edits do
+   not touch it. Part A is not called done in STATUS.md until that run, the commit
+   check and the manual's pictures are done.
