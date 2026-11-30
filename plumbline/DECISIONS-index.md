@@ -289,3 +289,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 11577 | Call 256 (2026-11-29): a turn of the view is asked of the program; the layout work is committed as it stands, not accepted, so that it is kept |
 | 11636 | Call 257 (2026-11-29): part A's pictures judged by another model; what part A still owes, and what goes to part B1 |
 | 11697 | Call 258 (2026-11-30): part A's last mends as handed back; part B1 issued on them |
+| 11737 | Call 259 (2026-11-30): four tests of the Job panel and the standing Details panel, now that part B1 takes those panels away |

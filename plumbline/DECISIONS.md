@@ -11733,3 +11733,30 @@ it stands, 23cd6c7). Read by the lead, with its pictures:
    working copy on a frozen copy of the programs, so that B1's builds and edits do
    not touch it. Part A is not called done in STATUS.md until that run, the commit
    check and the manual's pictures are done.
+
+## Call 259 (2026-11-30): four tests of the Job panel and the standing Details panel, now that part B1 takes those panels away
+
+Part B1 (calls 240 point 6 and 242; contract 240B1, point 10: "the three panel
+switches and the standing Job and Details panels are gone") leaves four tests of the
+window's crate failing, each a test of what is taken away. The builder did not edit
+them and asked. A test is not deleted to get green; each keeps what it was guarding
+and states it of the layout as it now is, with its figures taken from the layout's
+own constants and not written as numbers:
+
+1. `the_glass_at_the_edges_is_what_the_view_is_fitted_inside`: still that the view
+   is fitted inside what the glass leaves free. The edges it expects are the new
+   ones: the margin at the left and the right, the job's cluster (and the next-step
+   line while it stands) at the top.
+2. `a_narrow_window_gives_the_models_room_back_and_a_panel_asked_for_stands_over_it`:
+   still that a narrow window keeps the model's room. Of the new layout: there is
+   no Job panel at any width; a thing selected has its panel at every width, and
+   with it the model keeps the share call 240 gives it (75 % at 1366 by 768).
+3. `at_the_old_size_the_layout_has_no_panel_for_a_thing_when_nothing_is_selected`:
+   the same sentence; the left edge it expects is the margin.
+4. `the_job_panel_open_in_a_narrow_window_puts_the_tools_on_more_lines`: what it
+   guarded was that tools which do not fit in one line take more lines and are not
+   cut. It becomes that, of the window's width alone (no panel narrows the tools
+   now): at a width too narrow for the tools in one line they take more lines, and
+   at 1366 they are one line. The figure the builder reports at 1200 wide (room 616
+   for tools 740 wide, and "lines 0") is explained or mended first: tools that do
+   not fit and are counted as no line is the fault this test exists to catch.
