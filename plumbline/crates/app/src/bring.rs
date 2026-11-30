@@ -143,7 +143,7 @@ pub fn bring(doc: &mut Doc, what: Bring, typed: &str) {
                 if made.item.division.is_none() {
                     out.push_str("\nIts trade is not said yet: pick it under Trade, on the right, with the item selected.");
                 }
-                out.push_str("\nIt is in the tool chest, on the left: click it there, then click where one stands.");
+                out.push_str("\nIt is in the tool chest (Cabinets and items, then All items): click it there, then click where one stands.");
                 Ok((out, !made.missing.is_empty()))
             }
             Bring::Model => {
@@ -213,7 +213,7 @@ pub fn dropped(doc: &mut Doc, file: &str) {
         bring(doc, Bring::Scan, file);
     } else if lower.ends_with(".csv") || lower.ends_with(".xlsx") || lower.ends_with(".xlsm") || lower.ends_with(".xls") {
         doc.dropped = Some(file.to_string());
-        doc.say(Tone::Ask, format!("{} is a table. Say what it is: click Price list, Assemblies, Prior estimate or Tool chest file, under Bring in on the left.", Path::new(file).file_name().and_then(|f| f.to_str()).unwrap_or(file)));
+        doc.say(Tone::Ask, format!("{} is a table. Say what it is: click Price list, Assemblies, Prior estimate or Tool chest file, in the job's menu, under Bring in.", Path::new(file).file_name().and_then(|f| f.to_str()).unwrap_or(file)));
         doc.touch();
     } else {
         crate::plans::add(doc, file);
@@ -248,11 +248,11 @@ pub fn starter_items(doc: &mut Doc) {
         n => format!(" {n} are in the job already and were left as they are here: what was changed on them is kept."),
     };
     match done {
-        Ok((b, _)) if b.done.is_empty() => doc.say(Tone::Done, "The starter tool chest is already in this job, and each item was left as it is here. They are under Tool chest, on the left: click one, then click where one stands."),
+        Ok((b, _)) if b.done.is_empty() => doc.say(Tone::Done, "The starter tool chest is already in this job, and each item was left as it is here. They are in the tool chest (Cabinets and items, then All items): click one, then click where one stands."),
         Ok((b, kept)) => {
             doc.job.derive();
             doc.edit("brought in the starter tool chest");
-            doc.say(Tone::Done, format!("Brought in {} starter items, trade by trade, at typical sizes: each size is Assumed until the product is chosen.{} They are in the tool chest, on the left: click one, then click where one stands; Change opens it to be changed.", b.done.len(), left(&kept)));
+            doc.say(Tone::Done, format!("Brought in {} starter items, trade by trade, at typical sizes: each size is Assumed until the product is chosen.{} They are in the tool chest (Cabinets and items, then All items): click one, then click where one stands; Change opens it to be changed.", b.done.len(), left(&kept)));
         }
         Err(why) => crate::tools::cant(doc, "bring in the starter tool chest", why),
     }

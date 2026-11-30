@@ -81,6 +81,13 @@ pub fn panel_shadow() -> BoxShadow {
         ShadowStyle { color: Color::srgba(0.05, 0.07, 0.10, 0.24), x_offset: px(0.0), y_offset: px(12.0), spread_radius: px(-4.0), blur_radius: px(32.0) },
     ])
 }
+/// The same over the paper of a plan: a deeper near shadow, so that the glass stands off the drawing.
+pub fn panel_shadow_on_paper() -> BoxShadow {
+    BoxShadow(vec![
+        ShadowStyle { color: Color::srgba(0.05, 0.07, 0.10, 0.30), x_offset: px(0.0), y_offset: px(2.0), spread_radius: px(0.0), blur_radius: px(5.0) },
+        ShadowStyle { color: Color::srgba(0.05, 0.07, 0.10, 0.30), x_offset: px(0.0), y_offset: px(14.0), spread_radius: px(-4.0), blur_radius: px(34.0) },
+    ])
+}
 /// Under a message over the model: nearer than a panel, so its shadow is deeper.
 pub fn message_shadow() -> BoxShadow {
     BoxShadow(vec![

@@ -1,0 +1,789 @@
+//! The clusters of the model window (contract 240B1; DECISIONS.md calls 240, 242, 257 and 258): small floating things that hold the job's
+//! menu, the price, the next step, the view, the tools, and the sheets they open. What is here is state of looking only and is never saved with
+//! a job.
+//!
+//! A control that lives in a menu that is shut has a *way* on the map (call 242, point 3): `way<TAB>control<TAB>opener`. The kit's `on` presses
+//! the opener, waits for a drawn frame, then presses the control, as a person does.
+
+use bevy::prelude::*;
+use plumbline_world::value::Status;
+use plumbline_world::{view, Kind};
+
+use crate::model::{Doc, Entry, Snapshot, Tone};
+use crate::panels::{glass_card, on_click};
+use crate::theme::{self, named, text, Fonts, Named, Weight};
+
+/// How far in from the window's edge the clusters stand, and how tall a cluster is.
+pub const MARGIN: f32 = 16.0;
+pub const CLUSTER_H: f32 = 40.0;
+/// The widths the sheets are drawn at.
+pub const MENU_W: f32 = 288.0;
+pub const SHEET_W: f32 = 340.0;
+pub const ITEMS_W: f32 = 320.0;
+
+/// A menu or a sheet that can be open over the model.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Menu {
+    /// The job's menu, opened by the job's name.
+    Job,
+    /// Bring in: one row for each kind of file.
+    Bring,
+    /// Write out: one row for each kind of file that goes out.
+    Write,
+    /// The ten steps of the first job.
+    Steps,
+    /// What was said, newest first.
+    Messages,
+    /// Every key, and what it does.
+    Keys,
+    /// The levels, top down, each with its switch and height; All levels first and Add level at the foot.
+    Levels,
+    /// Every layer's switch, in three groups, with the presets at the head and the plans under the tracing.
+    Layers,
+    /// How the model is looked at: the sun, and the tilt of the dive.
+    View,
+    /// The tool chest: every item, at the left.
+    Items,
+    /// The tools of "Cabinets and items", opening upward from the dock.
+    Cabinets,
+    /// The tools of "Systems", opening upward from the dock.
+    Systems,
+    /// On a job with nothing drawn, the rest of the tools in one flyout.
+    More,
+}
+
+/// The tools of the two groups, in the order they are laid.
+pub const ITEMS: [crate::tools::Tool; 3] = [crate::tools::Tool::Cabinets, crate::tools::Tool::Thing(Kind::Fixture), crate::tools::Tool::Thing(Kind::Equipment)];
+pub const SYSTEMS: [crate::tools::Tool; 6] = [crate::tools::Tool::Run(Kind::Duct), crate::tools::Tool::Run(Kind::Pipe), crate::tools::Tool::Run(Kind::Conduit), crate::tools::Tool::Run(Kind::Cable), crate::tools::Tool::Fitting, crate::tools::Tool::Join];
+
+impl Menu {
+    pub const ALL: [Menu; 13] = [Menu::Job, Menu::Bring, Menu::Write, Menu::Steps, Menu::Messages, Menu::Keys, Menu::Levels, Menu::Layers, Menu::View, Menu::Items, Menu::Cabinets, Menu::Systems, Menu::More];
+    /// The name on the map of the control that opens it.
+    pub fn opener(self) -> &'static str {
+        match self {
+            Menu::Job => "Job menu",
+            Menu::Bring => "Bring in",
+            Menu::Write => "Write out",
+            Menu::Steps => "Next steps",
+            Menu::Messages => "Messages",
+            Menu::Keys => "Keys",
+            Menu::Levels => "Levels",
+            Menu::Layers => "Layers",
+            Menu::View => "View",
+            Menu::Items => "All items",
+            Menu::Cabinets => "Cabinets and items",
+            Menu::Systems => "Systems",
+            Menu::More => "More tools",
+        }
+    }
+}
+
+/// What has come to a job that began empty (call 242, point 6: a new job shows less, and grows). Each is kept once it has come.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Came {
+    /// Undo and Redo: the first thing done.
+    pub undo: bool,
+    /// The layers: the first thing to show.
+    pub layers: bool,
+    /// The price: the first thing priced.
+    pub price: bool,
+    /// Walk and the compass: the first wall.
+    pub walk: bool,
+    /// Move, Delete and the two groups of tools: the first thing drawn.
+    pub more: bool,
+}
+
+/// What the clusters have open and what has been put away: never saved.
+#[derive(Clone, Debug, Default)]
+pub struct Glass {
+    pub menu: Option<Menu>,
+    /// The next step has been put away (it is under Help).
+    pub guide_away: bool,
+    /// Every floating thing is put away (Tab); the model has the window.
+    pub hidden: bool,
+    pub came: Came,
+    /// What was said, oldest first, the last thirty.
+    pub said: Vec<String>,
+    /// The layers' sheet is pinned open: it stays while the others come and go.
+    pub pinned: bool,
+    /// The tool last used from each group of the dock, which the group's button then shows.
+    pub last_items: Option<crate::tools::Tool>,
+    pub last_systems: Option<crate::tools::Tool>,
+    /// The Move tool in hand is to leave the thing where it is and make a copy that far away (Copy, in the panel for a thing).
+    pub copying: bool,
+    /// The rows of the panel for a thing that are open: Price, Where it came from, Work (closed at first; kept while the program runs).
+    pub rows_open: [bool; 3],
+}
+
+impl Glass {
+    /// A message is kept for the list of Messages.
+    pub fn keep(&mut self, message: &str) {
+        let one = message.lines().next().unwrap_or("").trim();
+        if one.is_empty() || self.said.last().is_some_and(|last| last == one) {
+            return;
+        }
+        self.said.push(one.to_string());
+        if self.said.len() > 30 {
+            self.said.remove(0);
+        }
+    }
+}
+
+/// The menu that is open, whatever was pressed: a value being typed that belongs to a sheet brings the sheet, so that nothing is typed out of
+/// sight (as the panels did).
+pub fn open_menu(doc: &Doc) -> Option<Menu> {
+    match doc.entry.as_ref().map(|e| e.0) {
+        Some(Entry::BringIn(_) | Entry::Drawing) => Some(Menu::Bring),
+        Some(Entry::Storey) => Some(Menu::Levels),
+        Some(Entry::NewItem) => Some(Menu::Items),
+        _ => doc.glass.menu,
+    }
+}
+
+/// The controls each menu holds, by their names on the map: a control of a menu that is shut is reached through its opener.
+pub fn names_in(menu: Menu, doc: &Doc, snap: &Snapshot) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    match menu {
+        Menu::Job => out.extend(["Bring in", "Write out", "Save job", "Save a copy", "Messages", "Keys", "Help", "Smaller lettering", "Larger lettering"].map(String::from)),
+        Menu::Bring => {
+            out.extend(["Add drawing", "Starter assemblies", "Starter tool chest"].map(String::from));
+            out.extend(crate::model::Bring::ALL.map(|what| what.name().to_string()));
+        }
+        Menu::Write => out.extend(crate::model::WriteOut::ALL.map(|what| what.name().to_string())),
+        Menu::Steps | Menu::Messages | Menu::Keys => {}
+        Menu::Levels => {
+            if snap.storeys.len() > 1 {
+                out.push("All levels".into());
+            }
+            for storey in &snap.storeys {
+                out.push(format!("Level {}", storey.name));
+                out.push(format!("Show level {}", storey.name));
+            }
+            out.push("Add level".into());
+        }
+        Menu::Layers => {
+            out.extend(crate::trades::TRADES.map(String::from));
+            out.extend(crate::panels::layers_state(doc, snap).into_iter().map(|(name, _, _)| format!("Show {name}")));
+            // What is shown on the model itself, which every job has (Clashes only where there are some).
+            out.extend(["Show See through", "Show Sizes", "Show Known, Assumed, Unknown", "Show Clashes"].map(String::from));
+            for l in snap.drawings.iter().filter(|l| doc.show.storey.as_deref().is_none_or(|s| s == l.storey)) {
+                out.push(format!("Drawing {}", l.name));
+            }
+            if snap.drawings.iter().any(|l| doc.show.storey.as_deref().is_none_or(|s| s == l.storey)) {
+                out.extend(["Set scale", "Line up"].map(String::from));
+            }
+            for system in &snap.systems {
+                out.push(format!("System {}", system.takeoff.name));
+                if !system.takeoff.path.is_empty() {
+                    out.push(format!("Show system {}", system.takeoff.name));
+                }
+            }
+            out.push("Pin the layers".into());
+        }
+        Menu::View => {
+            out.extend(["Sun", "Tilt as I dive"].map(String::from));
+            if doc.sun.open {
+                out.extend(["Earlier", "Later", "Month before", "Month after"].map(String::from));
+            }
+        }
+        Menu::Items => {
+            out.push("New item".into());
+            for (_, name, _, _, _) in &snap.items {
+                out.push(format!("Item {name}"));
+                out.push(format!("Change item {name}"));
+            }
+        }
+        Menu::Cabinets => {
+            out.extend(ITEMS.map(|t| t.name().to_string()));
+            out.push("All items".into());
+        }
+        Menu::Systems => out.extend(SYSTEMS.map(|t| t.name().to_string())),
+        Menu::More => {
+            out.extend(ITEMS.map(|t| t.name().to_string()));
+            out.extend(SYSTEMS.map(|t| t.name().to_string()));
+            out.push("All items".into());
+        }
+    }
+    out
+}
+
+/// The control that opens a menu, and the menu that control is in: "Price list" is in the Bring in sheet, opened by "Bring in", which is in the job's
+/// menu, opened by "Job menu". The kit follows each in turn.
+fn opener_of(menu: Menu) -> &'static str {
+    match menu {
+        Menu::Job => Menu::Job.opener(),
+        // Each sheet is opened by the row of the job's menu that has its name; "Help" opens the steps.
+        Menu::Bring => "Bring in",
+        Menu::Write => "Write out",
+        Menu::Steps => "Help",
+        Menu::Messages => "Messages",
+        Menu::Keys => "Keys",
+        Menu::Levels => "Levels",
+        Menu::Layers => "Layers",
+        Menu::View => "View",
+        // The list of items is opened by the foot of the flyout of "Cabinets and items".
+        Menu::Items => "All items",
+        Menu::Cabinets => "Cabinets and items",
+        Menu::Systems => "Systems",
+        Menu::More => "More tools",
+    }
+}
+
+/// Every control that is in a menu that is shut, with the control that opens that menu: the map's `way` rows.
+pub fn ways(doc: &Doc, snap: &Snapshot) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    let open = open_menu(doc);
+    let came = doc.glass.came.more;
+    for menu in Menu::ALL {
+        // Skipped: a sheet that is open, the layers' sheet while it is pinned, and the group of tools the dock does not have (it has either the two
+        // groups or "More tools").
+        let there = match menu {
+            Menu::Cabinets | Menu::Systems => !came,
+            Menu::More => came,
+            Menu::Layers => open == Some(Menu::Layers) || doc.glass.pinned,
+            _ => open == Some(menu),
+        };
+        if there {
+            continue;
+        }
+        for name in names_in(menu, doc, snap) {
+            // The sun's own controls are reached through its row once the sheet is open.
+            let opener = if matches!(name.as_str(), "Earlier" | "Later" | "Month before" | "Month after") && !doc.sun.open { "Sun" } else { opener_of(menu) };
+            // Pinned layers are in view without a way.
+            out.push((name, opener.to_string()));
+        }
+    }
+    out.extend(selection_ways(doc, snap));
+    out
+}
+
+/// The controls of the panel for a thing that are inside a row that is closed, and the row that opens them.
+fn selection_ways(doc: &Doc, snap: &Snapshot) -> Vec<(String, String)> {
+    let Some(el) = &snap.selected else { return Vec::new() };
+    if matches!(el.kind, Kind::System | Kind::Drawing) {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    let mut add = |names: Vec<String>, row: usize, opener: &str| {
+        if !doc.glass.rows_open[row] {
+            out.extend(names.into_iter().map(|n| (n, opener.to_string())));
+        }
+    };
+    let mut price: Vec<String> = ["Assembly", "Unit cost", "Add cost line", "Material", "Labor on or off"].map(String::from).to_vec();
+    if let Some((_, unit)) = el.kind.priced_by() {
+        price.push(format!("Allowance, $/{unit}"));
+    }
+    let mut lines: Vec<&str> = Vec::new();
+    for row in &el.rows {
+        if let Some((_, line)) = row.label.split_once(": ") {
+            if !lines.contains(&line) {
+                lines.push(line);
+            }
+        }
+    }
+    price.extend(lines.iter().map(|l| format!("Take line off: {l}")));
+    add(price, 0, "Price");
+    add(snap.takes.iter().map(|(what, _)| theme::spoken(&crate::panels::pretty(what))).collect(), 1, "Where it came from");
+    add(["Existing", "To demolish", "New work", "Take its lines off", "Keep its lines", "Pitch", "Steeper", "Flatter", "Move eave", "Eave out 6 in", "Eave in 6 in", "Gable", "Whole roof", "Turn a quarter", "Select all on this level"].map(String::from).to_vec(), 2, "Work");
+    out
+}
+
+/// The menu opened by its opener, or put away by it when it is open.
+pub fn toggle(doc: &mut Doc, menu: Menu) {
+    doc.glass.menu = if doc.glass.menu == Some(menu) { None } else { Some(menu) };
+    doc.touch();
+}
+
+/// What has come to the job, kept once it has come (call 242, point 6). Run each frame; the window is drawn again only when something came.
+pub fn grow(mut doc: ResMut<Doc>, snap: Res<Snapshot>, mut was: Local<(bool, bool, bool)>) {
+    // A sheet that was opened to ask for something goes when the asking is done: a file picked or given up, a level added, an item taken in hand.
+    let asking = (matches!(doc.entry, Some((Entry::BringIn(_) | Entry::Drawing, _))), matches!(doc.entry, Some((Entry::Storey, _))), doc.placing.is_some());
+    let done = (was.0 && !asking.0 && doc.glass.menu == Some(Menu::Bring)) || (was.1 && !asking.1 && doc.glass.menu == Some(Menu::Levels)) || (!was.2 && asking.2 && doc.glass.menu == Some(Menu::Items));
+    *was = asking;
+    if done {
+        doc.glass.menu = None;
+        doc.touch();
+    }
+    let walls = snap.fabric.iter().any(|(_, el)| el.kind == Kind::Wall);
+    let priced = snap.estimate.as_ref().is_some_and(|e| !e.lines.is_empty() || !e.allowance_on.is_empty());
+    let was = doc.glass.came;
+    let now = Came {
+        undo: was.undo || doc.draw.edits > 0 || !doc.draw.history.labels(false).is_empty() || !doc.draw.history.labels(true).is_empty(),
+        // The first thing to show: something drawn, or a plan laid under the tracing (its scale and line-up are in the layers' sheet).
+        layers: was.layers || !snap.drawn.is_empty() || !snap.drawings.is_empty(),
+        price: was.price || priced,
+        walk: was.walk || walls,
+        more: was.more || !snap.fabric.is_empty() || !snap.drawn.is_empty(),
+    };
+    if now != was {
+        doc.glass.came = now;
+        doc.touch();
+    }
+}
+
+// ---------------------------------------------------------------- the job's cluster
+
+/// A small arrowhead that says a control opens something: two strokes, `up` for what opens upward.
+pub fn caret(p: &mut ChildSpawnerCommands, up: bool, colour: Color) {
+    p.spawn((Node { width: px(6.0), height: px(6.0), border: UiRect { right: px(1.5), bottom: px(1.5), ..default() }, margin: UiRect { bottom: px(if up { -3.0 } else { 3.0 }), ..default() }, flex_shrink: 0.0, ..default() }, BorderColor::all(colour), UiTransform { rotation: Rot2::degrees(if up { 225.0 } else { 45.0 }), ..default() }, Pickable::IGNORE));
+}
+
+/// The job's name, which opens the job's menu; Undo and Redo once something has been done; and the way to save (call 257, point 6).
+pub fn job_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
+    let tight = crate::panels::layout(doc).tight;
+    let key = |l: char| if tight { String::new() } else { crate::screen::command_key(l) };
+    let wide = crate::panels::bar_width(doc);
+    // The job's name whole, up to two fifths of the window's width; past that it ends in an ellipsis and the whole of it is said when the pointer
+    // rests on it (call 248, point 9). A letter of the name at 15 is about 8.4 dots.
+    let share = if wide < 900.0 { 0.28 } else { 0.4 };
+    let letters = ((wide * share / 8.4) as usize).max(12);
+    let cut = snap.title.chars().count() > letters;
+    p.spawn(glass_card(Node { position_type: PositionType::Absolute, top: px(MARGIN), left: px(MARGIN), height: px(CLUSTER_H), padding: UiRect::horizontal(px(6.0)), align_items: AlignItems::Center, column_gap: px(2.0), ..default() })).with_children(|bar| {
+        let mut name = bar.spawn((theme::rounded(Node { flex_shrink: 0.0, padding: UiRect::axes(px(8.0), px(4.0)), align_items: AlignItems::Center, column_gap: px(7.0), min_height: px(28.0), ..default() }, theme::BUTTON_RADIUS), BackgroundColor(Color::NONE), theme::Washed(Color::NONE), named(Menu::Job.opener())));
+        name.with_children(|n| {
+            n.spawn((theme::name(fonts, if cut { crate::panels::one_line(&snap.title, letters) } else { snap.title.clone() }, 15.0, Weight::Semibold, theme::ink()), TextLayout::no_wrap(), Pickable::IGNORE));
+            caret(n, false, theme::ink_soft());
+        });
+        if cut {
+            name.insert(theme::Keyed(snap.title.clone()));
+        }
+        on_click(&mut name, |doc| toggle(doc, Menu::Job));
+        if doc.glass.came.undo {
+            // Undo with nothing to undo, and Redo with nothing to redo, keep the fainter ink; they are still pressed, and say so (call 257, point 5).
+            let ink_of = |can: bool| if can { theme::ink() } else { theme::ink_disabled() };
+            on_click(&mut theme::plain_button_in(bar, fonts, "Undo", &key('z'), ink_of(!doc.draw.history.labels(false).is_empty())), |doc| doc.press(KeyCode::KeyZ));
+            on_click(&mut theme::plain_button_in(bar, fonts, "Redo", &key('y'), ink_of(!doc.draw.history.labels(true).is_empty())), |doc| doc.press(KeyCode::KeyY));
+        }
+        // Whether the job is saved, as one word that is also the way to save it: "Save" in ink while there is something to save, "Saved" in the
+        // fainter ink when there is not (call 257, point 6). The name on the map is the one it always had: Save.
+        let (said, ink) = if doc.edited { ("Save", theme::ink()) } else { ("Saved", theme::ink_disabled()) };
+        let mut save = bar.spawn((theme::rounded(Node { align_items: AlignItems::Center, padding: UiRect::axes(px(8.0), px(4.0)), min_height: px(28.0), flex_shrink: 0.0, ..default() }, theme::BUTTON_RADIUS), BackgroundColor(Color::NONE), theme::Washed(Color::NONE), named("Save"), theme::Keyed(crate::screen::command_key('s'))));
+        save.with_child((text(fonts, said, 13.0, Weight::Medium, ink), TextLayout::no_wrap(), Pickable::IGNORE));
+        on_click(&mut save, |doc| doc.press(KeyCode::F2));
+    });
+}
+
+// ---------------------------------------------------------------- the price's cluster
+
+/// The price once, with its cents and the mark of how sure it is; what it leaves out, said once; and how many things are to verify, which opens
+/// Verify in field in the estimate window. The counts of Known, Assumed and Unknown are said when the pointer rests on the price.
+pub fn price_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
+    if !doc.glass.came.price {
+        return;
+    }
+    p.spawn(glass_card(Node { position_type: PositionType::Absolute, top: px(MARGIN), right: px(MARGIN), height: px(CLUSTER_H), padding: UiRect::horizontal(px(14.0)), align_items: AlignItems::Center, column_gap: px(10.0), overflow: Overflow::clip(), min_width: px(0.0), ..default() })).with_children(|bar| {
+        let priced = snap.estimate.as_ref().is_some_and(|e| !e.lines.is_empty() || !e.allowance_on.is_empty());
+        let (price, status) = match (&snap.estimate, priced) {
+            (Some(e), true) => crate::sheet::dollars(Some(&e.price)),
+            _ => ("nothing priced yet".to_string(), Status::Known),
+        };
+        let (known, assumed, unknown) = snap.tally;
+        let counts = format!("{} Known, {} Assumed, {} Unknown", view::figure(known as f64, 0), view::figure(assumed as f64, 0), view::figure(unknown as f64, 0));
+        bar.spawn((Node { align_items: AlignItems::Center, column_gap: px(7.0), flex_shrink: 0.0, ..default() }, theme::Keyed(counts))).with_children(|b| {
+            // A dollar figure without its name is not a builder's figure: job cost and price are two (call 248, point 1).
+            if crate::panels::bar_width(doc) >= 900.0 {
+                b.spawn((text(fonts, "Price", 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
+            }
+            if priced {
+                theme::sure_mark(b, status);
+            }
+            b.spawn((text(fonts, price, if priced { 15.0 } else { 13.0 }, if priced { Weight::Semibold } else { Weight::Regular }, if priced { theme::figure_ink(status) } else { theme::ink_faint() }), TextLayout::no_wrap(), Pickable::IGNORE));
+        });
+        // What the price leaves out, said once: how many things are built and in no line of it (J19-48), and how many lines it leaves out for want
+        // of a figure (J22A-9). One open red circle, and the words in ink.
+        let built = snap.pricing.as_ref().map(|p| p.not_priced.iter().map(|x| x.1).sum::<usize>()).filter(|n| *n > 0);
+        let unpriced = snap.estimate.as_ref().map(|e| e.job_cost.left_out.len()).filter(|n| *n > 0);
+        if built.is_some() || unpriced.is_some() {
+            bar.spawn(Node { align_items: AlignItems::Center, column_gap: px(6.0), flex_shrink: 0.0, ..default() }).with_children(|b| {
+                theme::sure_mark(b, Status::Unknown);
+                if let Some(n) = built {
+                    b.spawn((text(fonts, format!("{n} not priced"), 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap()));
+                }
+                if let Some(n) = unpriced {
+                    b.spawn((text(fonts, format!("{} unpriced", view::so_many(n, "line")), 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap()));
+                }
+            });
+        }
+        let questions = snap.verify.questions.len();
+        if questions > 0 {
+            // One control, in ink: how many questions, and the dollars that ride on them; it opens Verify in field.
+            let said = match snap.verify.riding.filter(|_| crate::panels::bar_width(doc) >= 1100.0) {
+                Some(x) => format!("{questions} to verify, ${} riding", view::figure(x, 2)),
+                None => format!("{questions} to verify"),
+            };
+            let on = doc.tab == crate::model::Tab::Verify;
+            let mut go = bar.spawn((theme::rounded(Node { align_items: AlignItems::Center, padding: UiRect::axes(px(8.0), px(4.0)), min_height: px(28.0), flex_shrink: 0.0, ..default() }, theme::BUTTON_RADIUS), BackgroundColor(if on { theme::accent_glass() } else { Color::NONE }), theme::Washed(if on { theme::accent_glass() } else { Color::NONE }), named("To verify")));
+            go.with_child((text(fonts, said, 13.0, Weight::Medium, theme::ink()), TextLayout::no_wrap(), Pickable::IGNORE));
+            on_click(&mut go, |doc| {
+                doc.tab = crate::model::Tab::Verify;
+                doc.redraw();
+            });
+        }
+    });
+}
+
+// ---------------------------------------------------------------- the next step
+
+/// The one thing to do next, as one line under the job's cluster, with how far the first job is; pressed, the ten steps; a mark puts it away, and
+/// afterwards the steps are under Help (call 242, point 6).
+pub fn next_step(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
+    if doc.glass.guide_away {
+        return;
+    }
+    let all = crate::panels::steps_of(doc, snap);
+    let done = all.iter().filter(|s| s.done).count();
+    let Some(next) = all.iter().position(|s| !s.done) else { return };
+    p.spawn(glass_card(Node { position_type: PositionType::Absolute, top: px(MARGIN + CLUSTER_H + 8.0), left: px(MARGIN), height: px(32.0), padding: UiRect::horizontal(px(6.0)), align_items: AlignItems::Center, column_gap: px(2.0), max_width: percent(60.0), overflow: Overflow::clip(), ..default() })).with_children(|bar| {
+        let mut line = bar.spawn((theme::rounded(Node { padding: UiRect::axes(px(8.0), px(3.0)), align_items: AlignItems::Center, min_height: px(24.0), flex_shrink: 1.0, min_width: px(0.0), ..default() }, theme::BUTTON_RADIUS), BackgroundColor(Color::NONE), theme::Washed(Color::NONE), named(Menu::Steps.opener())));
+        line.with_child((text(fonts, format!("Next: {} \u{b7} {} of {}", all[next].what, done, all.len()), 13.0, Weight::Medium, theme::ink()), TextLayout::no_wrap(), Pickable::IGNORE));
+        on_click(&mut line, |doc| toggle(doc, Menu::Steps));
+        let mut away = bar.spawn((theme::rounded(Node { padding: UiRect::axes(px(8.0), px(3.0)), align_items: AlignItems::Center, min_height: px(24.0), flex_shrink: 0.0, ..default() }, theme::BUTTON_RADIUS), BackgroundColor(Color::NONE), theme::Washed(Color::NONE), named("Put the next step away")));
+        away.with_child((text(fonts, "\u{d7}", 13.0, Weight::Medium, theme::ink_soft()), Pickable::IGNORE));
+        on_click(&mut away, |doc| {
+            doc.glass.guide_away = true;
+            if doc.glass.menu == Some(Menu::Steps) {
+                doc.glass.menu = None;
+            }
+            doc.say(Tone::Done, "The next step is put away. It is under Help, in the job's menu.");
+            doc.touch();
+        });
+    });
+}
+
+// ---------------------------------------------------------------- sheets
+
+/// A sheet over the model: a card of glass at the job's corner, with its title, and under it what it holds, which scrolls when there is more than
+/// fits. `scrolled` is where the scroll stands.
+fn sheet_at_job(p: &mut ChildSpawnerCommands, fonts: &Fonts, name: &str, title: &str, top: f32, width: f32, scrolled: f32, build: impl FnOnce(&mut ChildSpawnerCommands)) {
+    p.spawn((glass_card(Node { position_type: PositionType::Absolute, top: px(top), left: px(MARGIN), width: px(width), max_height: Val::Vh(78.0), flex_direction: FlexDirection::Column, padding: UiRect::vertical(px(8.0)), ..default() }), named(name))).with_children(|card| {
+        if !title.is_empty() {
+            card.spawn(Node { padding: UiRect { left: px(14.0), right: px(14.0), bottom: px(6.0), top: px(2.0) }, flex_shrink: 0.0, ..default() }).with_child((text(fonts, title, 15.0, Weight::Semibold, theme::ink()), Pickable::IGNORE));
+        }
+        card.spawn((
+            Node { flex_direction: FlexDirection::Column, flex_grow: 1.0, flex_shrink: 1.0, min_height: px(0.0), padding: UiRect::axes(px(8.0), px(0.0)), overflow: Overflow::scroll_y(), ..default() },
+            ScrollPosition(Vec2::new(0.0, scrolled)),
+            crate::panels::BrowserScroll,
+        ))
+        .with_children(|c| {
+            c.spawn(crate::panels::thumb(2));
+            build(c);
+        });
+        crate::panels::more_below(card, fonts, 2);
+    });
+}
+
+/// One row of a menu: its word, and what it does; the row's name on the map is `name`.
+fn menu_row(c: &mut ChildSpawnerCommands, fonts: &Fonts, name: &str, word: &str, hint: &str, act: impl Fn(&mut Doc) + Send + Sync + 'static) {
+    crate::panels::row(c, false, name.to_string(), act, |r| {
+        r.spawn((text(fonts, word, 13.0, Weight::Medium, theme::ink()), TextLayout::no_wrap(), Pickable::IGNORE));
+        if !hint.is_empty() {
+            r.spawn(Node { flex_grow: 1.0, ..default() });
+            r.spawn((text(fonts, hint, 11.0, Weight::Regular, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
+        }
+    });
+}
+
+/// The job's menu, under the job's cluster, and the sheets it opens.
+pub fn menus(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot, plans: &crate::plans::Plans, scrolled: f32) {
+    let open = open_menu(doc);
+    // The layers' sheet stays while it is pinned, and then does not scroll when another sheet is open (one scroll at a time).
+    if doc.glass.pinned && open != Some(Menu::Layers) {
+        // It keeps its wheel unless another sheet that scrolls is open with it.
+        let other = matches!(open, Some(Menu::Job | Menu::Bring | Menu::Write | Menu::Steps | Menu::Messages | Menu::Keys | Menu::Levels | Menu::View | Menu::Items));
+        layers_sheet(p, fonts, doc, snap, plans, if other { 0.0 } else { scrolled }, !other);
+    }
+    let Some(menu) = open else { return };
+    let top = MARGIN + CLUSTER_H + 6.0;
+    match menu {
+        Menu::Job => sheet_at_job(p, fonts, "Job menu sheet", "", top, MENU_W, scrolled, |c| {
+            menu_row(c, fonts, "Bring in", "Bring in", "plans, prices, models", |doc| {
+                doc.glass.menu = Some(Menu::Bring);
+                doc.touch();
+            });
+            menu_row(c, fonts, "Write out", "Write out", "estimate, models", |doc| {
+                doc.glass.menu = Some(Menu::Write);
+                doc.touch();
+            });
+            menu_row(c, fonts, "Save job", "Save", &crate::screen::command_key('s'), |doc| doc.press(KeyCode::F2));
+            menu_row(c, fonts, "Save a copy", "Save a copy", "under another title", |doc| {
+                doc.glass.menu = None;
+                crate::tools::ask_layout_name(doc);
+                doc.tab = crate::model::Tab::Layouts;
+                doc.touch();
+            });
+            menu_row(c, fonts, "Messages", "Messages", "what was said", |doc| {
+                doc.glass.menu = Some(Menu::Messages);
+                doc.touch();
+            });
+            menu_row(c, fonts, "Keys", "Keys", "", |doc| {
+                doc.glass.menu = Some(Menu::Keys);
+                doc.touch();
+            });
+            menu_row(c, fonts, "Help", "Help", "the first job", |doc| {
+                doc.glass.menu = Some(Menu::Steps);
+                doc.touch();
+            });
+            c.spawn((Node { height: px(1.0), margin: UiRect::vertical(px(4.0)), flex_shrink: 0.0, ..default() }, BackgroundColor(theme::glass_rule()), Pickable::IGNORE));
+            c.spawn(Node { align_items: AlignItems::Center, column_gap: px(8.0), padding: UiRect::axes(px(6.0), px(2.0)), flex_shrink: 0.0, ..default() }).with_children(|r| {
+                r.spawn((text(fonts, "Lettering", 13.0, Weight::Medium, theme::ink_soft()), Pickable::IGNORE));
+                for (label, name, by) in [("Smaller", "Smaller lettering", -1_i8), ("Larger", "Larger lettering", 1_i8)] {
+                    let mut e = theme::flat_button(r, fonts, label, "", false);
+                    e.insert(Named { name: name.to_string(), scrolls: true });
+                    on_click(&mut e, move |doc| crate::screen::lettering_step(doc, by));
+                }
+            });
+        }),
+        Menu::Bring => sheet_at_job(p, fonts, "Bring in sheet", "Bring in", top, SHEET_W, scrolled, |c| {
+            if doc.entry.as_ref().is_some_and(|e| matches!(e.0, Entry::BringIn(_) | Entry::Drawing)) {
+                crate::panels::picker(c, fonts, doc);
+            } else {
+                crate::panels::bring_block(c, fonts, doc);
+            }
+        }),
+        Menu::Write => sheet_at_job(p, fonts, "Write out sheet", "Write out", top, SHEET_W, scrolled, |c| crate::panels::write_block(c, fonts)),
+        Menu::Steps => sheet_at_job(p, fonts, "Next steps sheet", "The first job", top + if doc.glass.guide_away { 0.0 } else { 38.0 }, SHEET_W + 40.0, scrolled, |c| steps_rows(c, fonts, doc, snap)),
+        Menu::Messages => sheet_at_job(p, fonts, "Messages sheet", "What was said", top, SHEET_W + 40.0, scrolled, |c| {
+            if doc.glass.said.is_empty() {
+                c.spawn((text(fonts, "Nothing has been said yet.", 13.0, Weight::Regular, theme::ink_soft()), Pickable::IGNORE));
+            }
+            for said in doc.glass.said.iter().rev() {
+                c.spawn(Node { padding: UiRect::axes(px(6.0), px(4.0)), border: UiRect::bottom(px(1.0)), flex_shrink: 0.0, ..default() }).with_child((text(fonts, crate::panels::pretty(said), 13.0, Weight::Regular, theme::ink()), Pickable::IGNORE));
+            }
+        }),
+        Menu::Levels => sheet_at_view(p, fonts, "Levels sheet", "Levels", if doc.glass.pinned { SHEET_W + 8.0 } else { 0.0 }, SHEET_W, true, scrolled, |c| crate::panels::levels_block(c, fonts, doc, snap)),
+        Menu::Layers => layers_sheet(p, fonts, doc, snap, plans, scrolled, true),
+        Menu::View => sheet_at_view(p, fonts, "View sheet", "View", if doc.glass.pinned { SHEET_W + 8.0 } else { 0.0 }, SHEET_W, true, scrolled, |c| view_rows(c, fonts, doc)),
+        Menu::Items => sheet_at_job(p, fonts, "Tool chest sheet", "Tool chest", MARGIN + CLUSTER_H + 8.0 + if doc.glass.guide_away { 0.0 } else { 40.0 }, ITEMS_W, scrolled, |c| {
+            let mut close = theme::flat_button(c, fonts, "Close", "", false);
+            close.insert(Named { name: "Close tool chest".into(), scrolls: true });
+            on_click(&mut close, |doc| {
+                doc.glass.menu = None;
+                doc.touch();
+            });
+            crate::panels::chest_block(c, fonts, doc, snap);
+        }),
+        Menu::Cabinets | Menu::Systems | Menu::More => {}
+        Menu::Keys => sheet_at_job(p, fonts, "Keys sheet", "Keys", top, SHEET_W + 40.0, scrolled, |c| {
+            for (key, what) in KEYS {
+                c.spawn(Node { column_gap: px(10.0), padding: UiRect::axes(px(6.0), px(3.0)), flex_shrink: 0.0, ..default() }).with_children(|r| {
+                    r.spawn(Node { width: px(96.0), flex_shrink: 0.0, ..default() }).with_child((text(fonts, *key, 13.0, Weight::Medium, theme::ink()), TextLayout::no_wrap(), Pickable::IGNORE));
+                    r.spawn(Node { flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), ..default() }).with_child((text(fonts, *what, 13.0, Weight::Regular, theme::ink_soft()), Pickable::IGNORE));
+                });
+            }
+        }),
+    }
+}
+
+/// The keys of the model window, as the Keys sheet lists them.
+const KEYS: &[(&str, &str)] = &[
+    ("1 to 6", "Wall, Door, Window, Floor, Room, Roof"),
+    ("7 to 0", "Duct, Pipe, Conduit, Cable"),
+    ("P, M and G", "A roof plane's pitch, eave and gable"),
+    ("Delete", "Delete what is selected"),
+    ("Esc", "Let go of the tool, the selection, or the message"),
+    ("T", "Plan, and back to 3D"),
+    ("V", "Walk, and back out"),
+    ("F", "Bring the whole job into view"),
+    ("X", "See through the house"),
+    ("Drag", "Slides the ground with your hand"),
+    ("Right-drag", "Turns the view about what is under the pointer"),
+    ("Wheel", "Closes on what is under the pointer"),
+    ("Double-click", "Flies to a thing"),
+    ("Tab", "Put every panel away, and bring them back"),
+    ("Shift and Tab", "The next plane of the roof"),
+    ("Q", "Turn a thing set down a quarter"),
+    ("C", "Pick an assembly for what is selected"),
+    ("U", "Type a unit cost"),
+    ("B", "Type an allowance"),
+    ("F2", "Save the job"),
+    ("Ctrl and Z", "Undo"),
+    ("Ctrl and Y", "Redo"),
+    ("F12", "Take a picture of both windows"),
+];
+
+/// The ten steps of the first job, each with how it is done where it is the next.
+fn steps_rows(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
+    let all = crate::panels::steps_of(doc, snap);
+    let next = all.iter().position(|s| !s.done);
+    for (i, step) in all.iter().enumerate() {
+        let now = next == Some(i);
+        c.spawn((Node { column_gap: px(7.0), padding: UiRect::axes(px(6.0), px(3.0)), align_items: AlignItems::FlexStart, flex_shrink: 0.0, border_radius: BorderRadius::all(px(6.0)), ..default() }, BackgroundColor(if now { theme::accent_wash() } else { Color::NONE }), Pickable::IGNORE)).with_children(|r| {
+            r.spawn(Node { margin: UiRect::top(px(3.0)), ..default() }).with_children(|m| crate::panels::tick(m, step.done, if step.done { theme::ink_soft() } else if now { theme::accent() } else { theme::ink_faint() }));
+            r.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(2.0), flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), ..default() }).with_children(|col| {
+                col.spawn((text(fonts, step.what, 13.0, if now { Weight::Semibold } else { Weight::Regular }, if step.done { theme::ink_faint() } else { theme::ink() }), Pickable::IGNORE));
+                if now {
+                    col.spawn((text(fonts, step.how.clone(), 13.0, Weight::Regular, theme::ink_soft()), Pickable::IGNORE));
+                }
+            });
+        });
+    }
+}
+
+/// A press on the model, off every sheet, puts a menu away.
+pub fn close_on_outside_click(buttons: Res<ButtonInput<MouseButton>>, mut doc: ResMut<Doc>) {
+    if doc.glass.menu.is_none() || !buttons.just_pressed(MouseButton::Left) {
+        return;
+    }
+    if crate::scene::OVER_PANEL.load(std::sync::atomic::Ordering::Relaxed) {
+        return;
+    }
+    doc.glass.menu = None;
+    doc.touch();
+}
+
+// ---------------------------------------------------------------- the view's cluster and its sheets
+
+/// The sheets of the view's cluster open upward from it, at the window's right.
+fn sheet_at_view(p: &mut ChildSpawnerCommands, fonts: &Fonts, name: &str, title: &str, right_off: f32, width: f32, scrolls: bool, scrolled: f32, build: impl FnOnce(&mut ChildSpawnerCommands)) {
+    p.spawn((glass_card(Node { position_type: PositionType::Absolute, bottom: px(MARGIN + CLUSTER_H + 8.0), right: px(MARGIN + right_off), width: px(width), max_height: Val::Vh(70.0), flex_direction: FlexDirection::Column, padding: UiRect::vertical(px(8.0)), ..default() }), named(name))).with_children(|card| {
+        if !title.is_empty() {
+            card.spawn(Node { padding: UiRect { left: px(14.0), right: px(14.0), bottom: px(6.0), top: px(2.0) }, flex_shrink: 0.0, ..default() }).with_child((text(fonts, title, 15.0, Weight::Semibold, theme::ink()), Pickable::IGNORE));
+        }
+        let mut area = card.spawn(Node { flex_direction: FlexDirection::Column, flex_grow: 1.0, flex_shrink: 1.0, min_height: px(0.0), padding: UiRect::axes(px(8.0), px(0.0)), overflow: if scrolls { Overflow::scroll_y() } else { Overflow::clip() }, ..default() });
+        if scrolls {
+            area.insert((ScrollPosition(Vec2::new(0.0, scrolled)), crate::panels::BrowserScroll));
+        }
+        area.with_children(|c| {
+            if scrolls {
+                c.spawn(crate::panels::thumb(2));
+            }
+            build(c);
+        });
+        if scrolls {
+            crate::panels::more_below(card, fonts, 2);
+        }
+    });
+}
+
+/// The layers' sheet: the presets as one row at the head; Building, Systems and On the model, each layer with its switch; and the plans under the
+/// tracing as rows of their own with Set scale and Line up. It can be pinned open (Q37's working assumption: "every layer has a switch that
+/// reads on or off at a glance" is the chip's words and this sheet, which stays while it is pinned).
+fn layers_sheet(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot, plans: &crate::plans::Plans, scrolled: f32, scrolls: bool) {
+    sheet_at_view(p, fonts, "Layers sheet", "", 0.0, SHEET_W, scrolls, scrolled, |c| {
+        c.spawn(Node { align_items: AlignItems::Center, padding: UiRect { left: px(6.0), right: px(6.0), bottom: px(4.0), top: px(2.0) }, flex_shrink: 0.0, ..default() }).with_children(|h| {
+            h.spawn((text(fonts, "Layers", 15.0, Weight::Semibold, theme::ink()), Pickable::IGNORE));
+            h.spawn(Node { flex_grow: 1.0, ..default() });
+            let mut pin = theme::flat_button(h, fonts, if doc.glass.pinned { "Pinned" } else { "Pin" }, "", doc.glass.pinned);
+            pin.insert(Named { name: "Pin the layers".into(), scrolls: true });
+            on_click(&mut pin, |doc| {
+                doc.glass.pinned = !doc.glass.pinned;
+                doc.touch();
+            });
+        });
+        crate::panels::show_block(c, fonts, doc, snap);
+        c.spawn(Node { margin: UiRect { top: px(12.0), bottom: px(2.0), ..default() }, padding: UiRect::horizontal(px(6.0)), flex_shrink: 0.0, ..default() }).with_child((text(fonts, "Plans", 13.0, Weight::Semibold, theme::ink_soft()), Pickable::IGNORE));
+        crate::panels::drawings_block(c, fonts, doc, snap, plans);
+    });
+}
+
+/// What the view's own sheet holds: where the sun is, and whether the view leans over as it dives.
+fn view_rows(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
+    crate::panels::row(c, doc.sun.open, "Sun".into(), |doc| {
+        doc.sun.open = !doc.sun.open;
+        doc.touch();
+    }, |r| {
+        r.spawn((text(fonts, "Sun", 13.0, Weight::Medium, theme::ink()), Pickable::IGNORE));
+        r.spawn(Node { flex_grow: 1.0, ..default() });
+        r.spawn((text(fonts, "the light on the house", 11.0, Weight::Regular, theme::ink_soft()), Pickable::IGNORE));
+    });
+    crate::panels::sun_card(c, fonts, doc);
+    crate::panels::row(c, false, "Tilt as I dive".into(), |doc| {
+        doc.tilt_dive = !doc.tilt_dive;
+        let said = if doc.tilt_dive { "Tilt as I dive is on: the view leans over as the wheel brings it down, and rights itself going out." } else { "Tilt as I dive is off: the wheel keeps the angle you left the view at." };
+        doc.say(Tone::Done, said);
+        doc.touch();
+    }, |r| {
+        r.spawn((text(fonts, "Tilt as I dive", 13.0, Weight::Medium, theme::ink()), Pickable::IGNORE));
+        r.spawn(Node { flex_grow: 1.0, ..default() });
+        crate::panels::switch(r, doc.tilt_dive);
+    });
+}
+
+/// What the Layers chip says: nothing off, or what is off by name (up to two) or by count.
+pub fn layers_said(doc: &Doc, snap: &Snapshot) -> String {
+    let off: Vec<&str> = crate::panels::layers_state(doc, snap).into_iter().filter(|(_, on, _)| !on).map(|(name, _, _)| name).collect();
+    match off.len() {
+        0 => "Layers".to_string(),
+        1 | 2 if bar_wide(doc) => format!("Layers: {} off", off.join(", ")),
+        n => format!("Layers: {n} off"),
+    }
+}
+
+fn bar_wide(doc: &Doc) -> bool {
+    crate::panels::bar_width(doc) >= 1440.0
+}
+
+/// A chip of the view's cluster that opens a sheet: a word, and an arrowhead that says it opens upward.
+fn chip<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, name: &str, label: &str, open: bool) -> EntityCommands<'a> {
+    let rest = if open { theme::accent_glass() } else { Color::NONE };
+    let ink = if open { theme::accent() } else { theme::ink() };
+    let mut e = p.spawn((theme::rounded(Node { align_items: AlignItems::Center, column_gap: px(7.0), padding: UiRect::axes(px(10.0), px(4.0)), min_height: px(28.0), flex_shrink: 0.0, ..default() }, theme::BUTTON_RADIUS), BackgroundColor(rest), theme::Washed(rest), named(name)));
+    e.with_children(|b| {
+        b.spawn((text(fonts, label, 13.0, Weight::Medium, ink), TextLayout::no_wrap(), Pickable::IGNORE));
+        caret(b, true, ink);
+    });
+    e
+}
+
+/// The view's cluster, at the window's right foot: the level, the layers, 3D and Plan and Walk, Whole job, the compass, and View. A new job shows the
+/// level and 3D and Plan; the layers come with the first thing to show, Walk and the compass with the first wall (call 242, point 6).
+pub fn view_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
+    let open = open_menu(doc);
+    let compact = !bar_wide(doc);
+    p.spawn(glass_card(Node { height: px(CLUSTER_H), padding: UiRect::horizontal(px(6.0)), align_items: AlignItems::Center, column_gap: px(2.0), flex_shrink: 0.0, ..default() })).with_children(|bar| {
+        // The level the tools draw on, and the levels: "Level: first floor".
+        let level = doc.show.storey.as_ref().and_then(|p| snap.storeys.iter().find(|s| &s.path == p)).map(|s| s.name.clone()).or_else(|| if snap.storeys.len() == 1 { snap.storeys.first().map(|s| s.name.clone()) } else { None });
+        let said = match (&level, snap.storeys.is_empty()) {
+            (Some(name), _) if compact => name.clone(),
+            (Some(name), _) => format!("Level: {name}"),
+            (None, true) => if compact { "Levels".to_string() } else { "Level: none yet".to_string() },
+            (None, false) => if compact { "All levels".to_string() } else { "Level: all".to_string() },
+        };
+        on_click(&mut chip(bar, fonts, Menu::Levels.opener(), &said, open == Some(Menu::Levels)), |doc| toggle(doc, Menu::Levels));
+        if doc.glass.came.layers {
+            let said = layers_said(doc, snap);
+            on_click(&mut chip(bar, fonts, Menu::Layers.opener(), &said, open == Some(Menu::Layers) || doc.glass.pinned), |doc| toggle(doc, Menu::Layers));
+        }
+        crate::panels::view_buttons(bar, fonts, doc, doc.glass.came.walk, doc.glass.came.more);
+        if doc.glass.came.walk {
+            crate::panels::north_card(bar, fonts, doc);
+        }
+        // On a job with nothing drawn there is nothing to bring into view and no light to study: View comes with the first thing drawn.
+        if doc.glass.came.more {
+            on_click(&mut chip(bar, fonts, Menu::View.opener(), "View", open == Some(Menu::View)), |doc| toggle(doc, Menu::View));
+        }
+    });
+}
+
+// ---------------------------------------------------------------- the tools' flyouts
+
+/// The flyout of a group of tools, opening upward over the dock: its tools, and for "Cabinets and items" the foot of it, "All items", which opens
+/// the tool chest at the left. On a job with nothing drawn, one flyout holds every tool of both groups.
+pub fn flyout(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, menu: Menu) {
+    use crate::tools::{self, Tool};
+    let in_hand = doc.draw.tool;
+    let (first, second): (&[Tool], &[Tool]) = match menu {
+        Menu::Cabinets => (&ITEMS, &[]),
+        Menu::Systems => (&SYSTEMS, &[]),
+        _ => (&ITEMS, &SYSTEMS),
+    };
+    p.spawn(glass_card(Node { flex_direction: FlexDirection::Column, row_gap: px(6.0), padding: UiRect::axes(px(crate::screen::DOCK_PAD_X), px(crate::screen::DOCK_PAD_Y)), align_items: AlignItems::Center, max_width: percent(100.0), ..default() })).with_children(|f| {
+        for row in [first, second] {
+            if row.is_empty() {
+                continue;
+            }
+            f.spawn(Node { column_gap: px(crate::screen::TOOL_GAP), flex_wrap: FlexWrap::Wrap, flex_shrink: 0.0, ..default() }).with_children(|r| {
+                for tool in row.iter().copied() {
+                    on_click(&mut crate::panels::tool_button(r, fonts, tool.name(), tool.key(), in_hand == Some(tool), "More"), move |doc| tools::start(doc, tool));
+                }
+            });
+        }
+        if menu != Menu::Systems {
+            let mut all = theme::flat_button(f, fonts, "All items", "", false);
+            on_click(&mut all, |doc| {
+                doc.glass.menu = Some(Menu::Items);
+                doc.touch();
+            });
+        }
+    });
+}

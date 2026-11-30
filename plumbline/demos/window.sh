@@ -90,9 +90,17 @@ found() {
 away() { awk -F'\t' -v n="$1" '$1=="away" && $2==n {print $3}' "$PLUMBLINE_MAP" 2>/dev/null | head -1; }
 # Where to turn the wheel for it: a place inside the panel that clips it, as the program says (the left panel's 120 400 when it says nothing).
 away_at() { local at; at="$(awk -F'\t' -v n="$1" '$1=="away" && $2==n && $4!="" {print $4, $5}' "$PLUMBLINE_MAP" 2>/dev/null | head -1)"; echo "${at:-120 400}"; }
+# The way to a control that is in a menu that is shut (call 242, point 3): the program writes `way<TAB>control<TAB>opener` for each, and `on` presses
+# the opener (itself reached the same way, if it must be), waits for a drawn frame, and then presses the control, as a person does. A control with
+# no way that is not in view is still the failure `found` writes.
+way_of() { awk -F'\t' -v n="$1" '$1=="way" && $2==n {print $3}' "$PLUMBLINE_MAP" 2>/dev/null | head -1; }
 on() {
-  local at n=0 way
+  local at n=0 way opener
   [ -n "$(where model "$1")" ] || sleep 3
+  if [ -z "$(where model "$1")" ]; then
+    opener="$(way_of "$1")"
+    if [ -n "$opener" ]; then echo "the way to $1 is through $opener" >&2; on "$opener"; drawn_for 3 1; fi
+  fi
   while [ -z "$(where model "$1")" ] && [ "$n" -lt 40 ]; do
     way="$(away "$1")"; [ -n "$way" ] || break
     xdotool mousemove $(away_at "$1"); drawn_for 1 0.5; xdotool click "$([ "$way" = down ] && echo 5 || echo 4)"; drawn_for 2 2; n=$((n + 1))
@@ -115,6 +123,8 @@ sheet_at() {
 # A row of the model window's left panel brought on screen with the wheel, then clicked.
 on_at() {
   local n=0
+  # The program says where a control is that is in a menu that is shut (its way) or scrolled out of a panel (its away): `on` does what a person does.
+  if [ -n "$(where model "$1")" ] || [ -n "$(way_of "$1")" ] || [ -n "$(away "$1")" ]; then on "$1"; return; fi
   while [ -z "$(where model "$1")" ] && [ "$n" -lt 30 ]; do xdotool mousemove 120 600; drawn_for 1 0.5; xdotool click "${2:-5}"; drawn_for 2 1.5; n=$((n + 1)); done
   on "$1"
 }
@@ -122,6 +132,7 @@ on_at() {
 # over that panel until the control is on screen, down unless a second word says up (4).
 on_right() {
   local n=0
+  if [ -n "$(where model "$1")" ] || [ -n "$(way_of "$1")" ] || [ -n "$(away "$1")" ]; then on "$1"; return; fi
   while [ -z "$(where model "$1")" ] && [ "$n" -lt 30 ]; do xdotool mousemove 1450 500; drawn_for 1 0.5; xdotool click "${2:-5}"; drawn_for 2 1.5; n=$((n + 1)); done
   on "$1"
 }

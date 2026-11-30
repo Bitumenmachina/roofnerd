@@ -45,6 +45,7 @@
 
 mod bench;
 mod bring;
+mod clusters;
 mod dress;
 mod map;
 mod model;
@@ -149,6 +150,7 @@ fn main() {
         // The frames drawn, beside the map, for a script that waits on the window and not on the clock (call 237).
         .add_systems(Update, map::frames.after(map::write))
         .add_systems(Update, (panels::hover_wash, panels::key_tip, panels::message_goes, panels::message_display).after(panels::rebuild))
+        .add_systems(Update, (clusters::close_on_outside_click.after(scene::orbit_input), clusters::grow.after(model::refresh)).before(panels::rebuild))
         .run();
 }
 
@@ -200,7 +202,7 @@ pub fn build_doc_with(path: String, roof_arg: Option<String>, taken: Option<Stri
     let (tone, message) = if taken.is_some() {
         (Tone::Done, "Took the recovered work. It is not saved yet: Save keeps it.".to_string())
     } else if fresh {
-        (Tone::Done, format!("A new job. Next steps, on the left, says where to start. Save keeps it as {}.", std::path::Path::new(&path).file_stem().and_then(|s| s.to_str()).unwrap_or("this job")))
+        (Tone::Done, format!("A new job. Next steps, at the top left, says where to start. Save keeps it as {}.", std::path::Path::new(&path).file_stem().and_then(|s| s.to_str()).unwrap_or("this job")))
     } else if report.stale.is_empty() {
         (Tone::Done, "Opened.".to_string())
     } else { (Tone::Warned, format!("Opened. Figures in the file did not match its geometry for {} and were worked out again.", report.stale.join(", "))) };
@@ -210,7 +212,7 @@ pub fn build_doc_with(path: String, roof_arg: Option<String>, taken: Option<Stri
     let draw = tools::Draw { last_text: file::save(&mut job), ..default() };
     // Work from before the program stopped, beside this job and newer than it (call 222, point 6).
     let recovered = if taken.is_none() && !screen::old_ways() { screen::find_recovery(std::path::Path::new(&path)) } else { None };
-    let doc = Doc {
+    let mut doc = Doc {
         job,
         path: PathBuf::from(path),
         roof,
@@ -278,7 +280,11 @@ pub fn build_doc_with(path: String, roof_arg: Option<String>, taken: Option<Stri
         fit: screen::Fit::default(),
         second: second::Second::default(),
         recovered,
+        glass: Default::default(),
     };
+    // What the program said on opening is the first of what was said.
+    let first = doc.message.clone();
+    doc.glass.keep(&first);
     Ok(doc)
 }
 
@@ -358,6 +364,7 @@ pub fn set_view(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot, plan: bool, w
         if let Some(centre) = centre {
             let near = (orbit.target.x - centre.x).abs() + (orbit.target.z - centre.z).abs() < orbit.home.1 * 0.5;
             if near {
+                scene::plan_back_off(doc, orbit, snap);
                 let off = scene::free_offset(doc, orbit.k, true);
                 let at = scene::shift_pose(nav::Pose { target: Vec3::new(centre.x, orbit.target.y, centre.z), yaw: 0.0, pitch: nav::STRAIGHT_DOWN, distance: orbit.distance }, off, orbit.view_h, true);
                 let moved = at.target - orbit.target;
@@ -1323,7 +1330,11 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
         }
         doc.touch();
     }
-    if keys.just_pressed(KeyCode::Escape) && doc.bench.is_some() {
+    if keys.just_pressed(KeyCode::Escape) && doc.glass.menu.is_some() {
+        // A menu or a sheet that is open is put away first; the next Esc is the one for the tool, the selection and the message.
+        doc.glass.menu = None;
+        doc.touch();
+    } else if keys.just_pressed(KeyCode::Escape) && doc.bench.is_some() {
         // On the bench Esc goes back to the house and takes nothing else with it: the item stays selected, and a
         // second Esc is the one that lets go of it. (A value being typed has had its Esc already; a tool cannot be in hand.)
         bench::leave(doc, &mut orbit, &snap);
@@ -1337,13 +1348,19 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
         doc.card_away = true;
         doc.touch();
     }
-    if keys.just_pressed(KeyCode::Tab) {
-        // The next plane of the roof on show, in job order. With no roof, nothing.
+    if keys.just_pressed(KeyCode::Tab) && (keys.pressed(KeyCode::ShiftLeft) || keys.pressed(KeyCode::ShiftRight)) {
+        // Shift and Tab: the next plane of the roof on show, in job order. With no roof, nothing.
         let planes: Vec<String> = snap.planes.iter().map(|p| p.path.clone()).collect();
         if !planes.is_empty() {
             let at = doc.selected.as_ref().and_then(|s| planes.iter().position(|p| p == s)).map(|i| (i + 1) % planes.len()).unwrap_or(0);
             doc.select(&planes[at]);
         }
+    } else if keys.just_pressed(KeyCode::Tab) {
+        // Tab puts every floating thing away, so that the model has the window, and brings them back (contract 240B1). A value being typed has
+        // had its Tab already (it goes on to the next field).
+        doc.glass.hidden = !doc.glass.hidden;
+        doc.glass.menu = None;
+        doc.touch();
     }
     if keys.just_pressed(KeyCode::KeyC) {
         // Open the list of assemblies that go on what is selected, to pick one from
@@ -1364,7 +1381,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                     doc.choosing = true;
                     doc.say(Tone::Done, format!("Pick an assembly for this {a} from the list on the right."));
                 } else {
-                    tools::cant(doc, "give an assembly", format!("this job has no assembly that goes on a {a}. Under Bring in, on the left, Starter assemblies brings in a set for a whole house"));
+                    tools::cant(doc, "give an assembly", format!("this job has no assembly that goes on a {a}. In the job's menu, under Bring in, Starter assemblies brings in a set for a whole house"));
                 }
             }
         }

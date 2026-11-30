@@ -29,7 +29,7 @@ use bevy::window::PrimaryWindow;
 use plumbline_world::building::Shape;
 use crate::model::{to_view, Doc, Snapshot};
 use crate::panels::Cameras;
-use crate::scene::{MainCamera, STATUS_H, TOP_H};
+use crate::scene::MainCamera;
 use crate::theme::Named;
 
 /// One more frame drawn: the count goes up, and with a map asked for it is written whole beside it (`<file>.frames`), so that a script waits for
@@ -62,6 +62,7 @@ pub struct Quiet<'w, 's> {
     key_labels: Query<'w, 's, (&'static Text, &'static ComputedNode, &'static UiGlobalTransform, &'static ComputedUiTargetCamera, &'static InheritedVisibility), With<crate::theme::KeyLabel>>,
     marks: Query<'w, 's, (&'static crate::theme::SureMark, &'static ComputedNode, &'static UiGlobalTransform, &'static ComputedUiTargetCamera, &'static InheritedVisibility)>,
     cards: Query<'w, 's, (&'static ComputedNode, &'static UiGlobalTransform, &'static ComputedUiTargetCamera, &'static InheritedVisibility), With<crate::theme::MessageCard>>,
+    scrolls: Query<'w, 's, (&'static ComputedNode, &'static UiGlobalTransform, &'static ComputedUiTargetCamera), Or<(With<crate::panels::BrowserScroll>, With<crate::panels::InspectorScroll>)>>,
     texts: Query<'w, 's, (&'static Text, &'static ComputedNode, &'static UiGlobalTransform, &'static ComputedUiTargetCamera, &'static InheritedVisibility, Option<&'static CalculatedClip>, &'static TextFont, &'static TextColor)>,
 }
 
@@ -189,17 +190,21 @@ pub fn write(
         if let Some(c) = clip.filter(|c| !c.contains_point(place.translation)) {
             // Where it has gone is said apart, so that a script can do what a person
             // does: turn the wheel over the panel, the way it lies, until it shows.
-            // The left panel's rows, and the panel for a thing's (call 254): each says where the wheel is turned over its panel.
-            let x_units = place.translation.x * node.inverse_scale_factor;
-            let (in_left, in_right) = (x_units < crate::scene::LEFT_W + 2.0 * crate::theme::GAP, x_units > model.1.x / s - (crate::scene::RIGHT_W + 2.0 * crate::theme::GAP));
-            if target.get() == Some(cameras.ui) && (in_left || in_right) {
+            // The sheet or the panel for a thing that clips it says where the wheel is turned (call 254): the middle of the scrolling panel whose
+            // box holds the control across the window.
+            let held = place.translation.x * node.inverse_scale_factor * s;
+            let panel = quiet.scrolls.iter().find(|(pn, pt, ptarget)| ptarget.get() == Some(cameras.ui) && {
+                let (c, half) = (pt.translation * pn.inverse_scale_factor * s, pn.size * pn.inverse_scale_factor * s / 2.0);
+                held >= c.x - half.x && held <= c.x + half.x
+            });
+            if let (true, Some((pn, pt, _))) = (target.get() == Some(cameras.ui), panel) {
                 // Below the bottom of what cuts it off, it is further down; else further up.
                 let below = match c {
                     CalculatedClip::Rects(rects) => rects.iter().any(|r| r.world_to_clip_local.transform_point2(place.translation).y > r.rect.max.y),
                     _ => true,
                 };
-                let panel_x = if in_left { (crate::theme::GAP + crate::scene::LEFT_W / 2.0) * s } else { model.1.x - (crate::theme::GAP + crate::scene::RIGHT_W / 2.0) * s };
-                away.push((name.name.clone(), if below { "down" } else { "up" }, panel_x + model.0.x as f32, model.1.y / 2.0 + model.0.y as f32));
+                let centre = pt.translation * pn.inverse_scale_factor * s;
+                away.push((name.name.clone(), if below { "down" } else { "up" }, centre.x + model.0.x as f32, centre.y + model.0.y as f32));
             }
             continue;
         }
@@ -207,7 +212,7 @@ pub fn write(
         let at = in_units * s;
         let on_model = target.get() == Some(cameras.ui);
         // What has scrolled off its panel is not on screen.
-        if name.scrolls && on_model && (in_units.y < TOP_H + 2.0 * crate::theme::GAP || in_units.y > model.1.y / s - STATUS_H - 2.0 * crate::theme::GAP) {
+        if name.scrolls && on_model && (in_units.y < 8.0 || in_units.y > model.1.y / s - 8.0) {
             continue;
         }
         // The sheet's tables scroll under its heading and its tabs, over its foot.
@@ -287,6 +292,10 @@ pub fn write(
         out.push_str(&format!("state\tLevel\t{level}\n"));
     }
     out.push_str(&boxes);
+    // The controls that are in a menu that is shut, and the control that opens it (call 242, point 3): `way<TAB>Larger lettering<TAB>Job menu`.
+    for (control, opener) in crate::clusters::ways(&doc, &snap) {
+        out.push_str(&format!("way\t{control}\t{opener}\n"));
+    }
     away.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(b.1)));
     away.dedup_by(|a, b| a.0 == b.0);
     for (name, way, x, y) in &away {

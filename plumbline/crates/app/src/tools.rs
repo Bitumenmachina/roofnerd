@@ -396,6 +396,14 @@ fn begin(doc: &mut Doc, tool: Tool, ask: bool) {
         doc.touch();
         return;
     }
+    // A menu or a flyout is put away by taking a tool; the group the tool is in shows it as the last used.
+    doc.glass.menu = None;
+    if crate::clusters::ITEMS.contains(&tool) {
+        doc.glass.last_items = Some(tool);
+    }
+    if crate::clusters::SYSTEMS.contains(&tool) {
+        doc.glass.last_systems = Some(tool);
+    }
     // A tool taken in hand again starts afresh: "Other side" is for the walls just laid, not for an older run.
     doc.draw.faced = None;
     doc.draw.picked.clear();
@@ -982,8 +990,18 @@ pub fn pick(doc: &mut Doc, at: [f64; 2], source: Option<String>) {
             doc.draw.picked.clear();
             doc.draw.tool = None;
             doc.draw.swallow = true;
+            // Copy it, from the panel for a thing, is this tool with the thing left where it is: the model's own copy, that far away (call 219).
+            let copying = std::mem::take(&mut doc.glass.copying);
             Some(match doc.selected.clone() {
                 None => Err("nothing is selected".to_string()),
+                Some(sel) if copying => ed::copy_by(&mut doc.job, &sel, east, north, how(traced)).map(|copied| {
+                    let mut said = copied.said();
+                    for left in &copied.left_behind {
+                        said.push('\n');
+                        said.push_str(left);
+                    }
+                    said
+                }),
                 // A wall takes with it what lies on its line (calls 170, 179 B and 180): the
                 // walls that meet it, its floor's edge, its footing, the wall above and the
                 // roof's edge. What went and what was left is the model's own account of it

@@ -37,7 +37,7 @@ use plumbline_world::{Discipline, Kind};
 pub const TOP_H: f32 = 44.0;
 pub const STATUS_H: f32 = 26.0;
 pub const LEFT_W: f32 = 252.0;
-pub const RIGHT_W: f32 = 344.0;
+pub const RIGHT_W: f32 = 320.0;
 pub const BUILD_H: f32 = 104.0;
 /// How much of a scan's cut shows over the plan paper: light, so a traced wall reads over it (call 193, G).
 pub const SCAN_CUT_ALPHA: f32 = 0.35;
@@ -1803,8 +1803,35 @@ pub fn free_offset(doc: &Doc, k: f32, panel: bool) -> Vec2 {
     if panel && !crate::panels::strip_stands(doc) {
         bottom += 46.0 + 8.0;
     }
-    let right = if panel && !doc.show.away[1] && !doc.fit.folded[1] && doc.bench.is_none() { right + RIGHT_W + theme::GAP } else { right };
+    let right = if panel && doc.bench.is_none() { right + RIGHT_W + theme::GAP } else { right };
     Vec2::new((left - right) * k / 2.0, (top - bottom) * k / 2.0)
+}
+
+/// The band of the window the glass leaves free for a plan, as dots from the top and from the foot: the clusters and the next step at the top, and at
+/// the foot the tools with room for the card of a tool's fields, whether or not a tool is in hand yet (call 258, point 3).
+pub fn free_band(doc: &Doc, k: f32) -> (f32, f32) {
+    let (_, mut top, _, mut bottom) = crate::panels::glass_edges(doc);
+    top = top.max(crate::panels::views_foot());
+    if !crate::panels::strip_stands(doc) {
+        bottom += 46.0 + 8.0;
+    }
+    (top * k, bottom * k)
+}
+
+/// Coming onto the plan, the view backs off until the whole job stands in the part of the window the glass leaves free: it never comes nearer than
+/// it was (call 258, point 3: the south of the sample house ran under the tool's strip at 1366 by 768).
+pub fn plan_back_off(doc: &Doc, orbit: &mut Orbit, snap: &Snapshot) {
+    let Some((lo, hi, _)) = snap.extent else { return };
+    let (top, bottom) = free_band(doc, orbit.k);
+    let free = orbit.view_h - top - bottom;
+    if free < 120.0 {
+        return;
+    }
+    let depth = (hi[1] - lo[1]) as f32 * 1.1;
+    let needed = depth / free * orbit.view_h / PLAN_HEIGHT;
+    if needed > orbit.distance {
+        orbit.distance = needed;
+    }
 }
 
 /// The window's height and the lettering's scale, for the fits.
@@ -1982,7 +2009,7 @@ pub fn room_for_card(doc: Res<Doc>, snap: Res<Snapshot>, mut orbit: ResMut<Orbit
     // The card and the bars are drawn in units the lettering's step scales (call 222): their edges are those units times the scale.
     let k = ui.0.max(0.1);
     let top = (TOP_H + 80.0) * k;
-    let bottom = h - (STATUS_H + crate::panels::bar_height(&doc) + 10.0 + 2.0 * crate::theme::GAP) * k - card_h * k - 14.0 * k;
+    let bottom = h - (crate::clusters::MARGIN + crate::panels::bar_height(&doc) + 10.0) * k - card_h * k - 14.0 * k;
     if bottom - top < 120.0 {
         return;
     }

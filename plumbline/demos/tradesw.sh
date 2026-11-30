@@ -177,7 +177,7 @@ sleep 8; park
 place_box vent 9.68 23.45 23.6 27.69 17.31 23.6   # call 250: the vent (2 in, 18.5 ft east, 22 ft north, from 11.5 to 23.6 ft up): the patch at its top end, seen from far off
 shot                                    # 10 far off: the runs are as wide as two dots
 trade All
-on "Frame"; sleep 10                    # the view comes back to the house
+on "Whole job"; sleep 10                    # the view comes back to the house
 # Each clash says its room, on the model and on the sheet.
 STEP=clashes; on "Show Clashes"; sleep 8; park
 tags; boxes

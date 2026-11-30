@@ -7,8 +7,8 @@
 #
 # The program writes that account to the map when PLUMBLINE_MAP is set (crates/app/src/map.rs): `float`, `type`, `tool`,
 # `toolword`, `keyof`, `keylabel` lines beside the ones that were there.
-# A line that part A owes and does not reach fails the script. A line that part B owes is printed with its figure and the
-# words "not yet: part B", never as passed. Lines 8 and 9 are not on the screen: they are the test in crates/app/src/theme.rs.
+# A line that part B1 owes (every line but G16, the estimate window's tabs) and does not reach its figure fails the script. G16 is part C's: it is
+# printed with its figure and the words "not yet: part C", never as passed. Lines 8 and 9 are not on the screen: they are the test in crates/app/src/theme.rs.
 #
 # Sessions (each on its own virtual display):
 #   r  2560x1440: the model window is 1600 by 960; the job at rest; then a wall selected and the Wall tool in hand
@@ -191,7 +191,7 @@ OUT = sys.argv[2] if len(sys.argv) > 2 else None
 EASTTXT = sys.argv[3] if len(sys.argv) > 3 else None
 VIFTXT = sys.argv[4] if len(sys.argv) > 4 else None
 FAILED = []
-OWED = {1: "A", 3: "A", 4: "A", 5: "A", 6: "A", 7: "A", 11: "A", 12: "A", 13: "A", 14: "A", 15: "A", 2: "B", 10: "B", 16: "B"}
+OWED = {16: "C"}   # part B1 owes every line but 16, the estimate window's tabs (part C)
 RED = {"A82B20"}
 
 def load(path):
@@ -253,8 +253,8 @@ def inside(b, f, slack=1.5, vertical=True):
 
 def report(n, what, figure, passed, note=""):
     owed = OWED.get(n)
-    if owed == "B":
-        state = "not yet: part B"
+    if owed == "C":
+        state = "not yet: part C"
     elif passed:
         state = "PASS"
     else:
@@ -273,9 +273,8 @@ def at_rest(label, m):
     # G1
     covered = union_area(floats, W, H)
     free = 100.0 * (1 - covered / (W * H))
-    need = 74.0
-    if int(W) != 1600: print(f"  G1  (at {W:.0f} wide part A owes no figure; part B owes 85 %): {free:.1f} % free"); need = 0.0
-    else: report(1, "the window not covered by what floats", f"{free:.1f} % free ({len(floats)} floating boxes)", free >= need, f"(part A: at least {need:.0f} %; part B: 90 % at 1600 by 960, 85 % at 1366 by 768)")
+    need = 90.0 if W >= 1600 and W < 1700 else 85.0
+    report(1, "the window not covered by what floats", f"{free:.1f} % free ({len(floats)} floating boxes)", free >= need, f"(at least {need:.0f} %: 90 at 1600 by 960, 85 at 1366 by 768)")
     # G2
     pressable = [c for c in controls(m) if not c[0].endswith(" card")]
     ntools = len(m["tools"])
@@ -372,7 +371,8 @@ def work(m):
     floats = [rel(m, f) for f in m["floats"]]
     covered = union_area(floats, W, H)
     print(f"at work: window {W:.0f} by {H:.0f}")
-    print(f"  G1  not yet: part B  at work, the window not covered by what floats: {100.0 * (1 - covered / (W * H)):.1f} % free (part B: at least 75 %)")
+    free = 100.0 * (1 - covered / (W * H))
+    report(1, "at work, the window not covered by what floats", f"{free:.1f} % free", free >= 75.0, "(at least 75 %)")
     sel = m["selected"]
     if not sel:
         report(14, "area of any floating thing over the selected wall's box", "nothing is selected (the script could not select a wall)", False); return
@@ -575,9 +575,9 @@ for tag, label, session in (("r-rest", "at rest", "r"), ("n-rest", "on the new j
 print()
 print("Lines 8 and 9 (colour) are the test in crates/app/src/theme.rs; run `cargo test -p plumbline-app contrast`.")
 if FAILED:
-    print("FAILED lines part A owes:", ", ".join((f"G{n}" if isinstance(n, int) else n) for n in sorted(set(FAILED), key=str)))
+    print("FAILED lines part B1 owes:", ", ".join((f"G{n}" if isinstance(n, int) else n) for n in sorted(set(FAILED), key=str)))
     sys.exit(1)
-print("every line part A owes reached its figure")
+print("every line part B1 owes reached its figure (G16 is part C's)")
 PY
 echo
 # The pictures a second pass would wipe: kept where KEEP says, when it is set.

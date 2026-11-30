@@ -111,7 +111,7 @@ esc; esc; park
 xdotool key F2; drawn_for 3 4                  # save
 cp "$J" "$T/after.json"
 on "3D"; sleep 8
-on "Frame"; sleep 8
+on "Whole job"; sleep 8
 on "Show See through"; sleep 6; park          # the walls as glass, so what stands inside them is seen
 shot                                     # 09 the same, in 3D
 on "Undo"; sleep 5; park

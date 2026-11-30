@@ -463,6 +463,8 @@ pub struct Doc {
     pub second: crate::second::Second,
     /// Work found beside the job that was never saved, offered on opening (call 222, point 6).
     pub recovered: crate::screen::Offer,
+    /// Which menu or sheet of the window's clusters is open, and what has been put away or has come (contract 240B1): ways of looking, never saved.
+    pub glass: crate::clusters::Glass,
 }
 
 impl Doc {
@@ -541,6 +543,8 @@ impl Doc {
                 self.tone = Tone::Warned;
             }
         }
+        let said = self.message.clone();
+        self.glass.keep(&said);
         // A refusal is not a step: only what was done is what a step is remembered by.
         if tone != Tone::Refused || self.draw.edits != self.draw.seen {
             self.draw.said = Some(self.message.clone());
