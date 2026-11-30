@@ -11728,8 +11728,7 @@ it stands, 23cd6c7). Read by the lead, with its pictures:
 6. **Part B1 (contract 240B1) is issued on 23cd6c7**, before the lead's run of every
    window demonstration on it has ended: seven have passed on first runs (`navw`,
    `glassw`, `tradesw`, `pricew`, `fixes197w`, `twoplansw`, `screensw`), the rest
-   take some five hours more, and B1 is weeks of the owner's waiting if each step
-   waits on the last. The risk is named: a fault of part A found by that run goes
+   take some five hours more, and nothing B1 starts with depends on them. The risk is named: a fault of part A found by that run goes
    to B1's builder as a mend to make first. The lead's run goes on from a separate
    working copy on a frozen copy of the programs, so that B1's builds and edits do
    not touch it. Part A is not called done in STATUS.md until that run, the commit
