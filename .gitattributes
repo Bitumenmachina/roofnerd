@@ -1,0 +1,26 @@
+# Text is kept with LF line endings in the repository and in every working copy, on any
+# system: the scripts are bash, and several tests read a file byte for byte.
+* text=auto eol=lf
+*.sh text eol=lf
+*.rs text eol=lf
+
+# Never converted, never shown as a text change.
+*.jpg binary
+*.png binary
+*.tif binary
+*.pdf binary
+*.otf binary
+*.xlsx binary
+*.ply binary
+*.las binary
+*.laz binary
+*.e57 binary
+
+# Written by a tool, not by hand (plumbline/tools/index.sh, plumbline/tools/manual.py).
+plumbline/DECISIONS-index.md linguist-generated
+plumbline/manual/index.html linguist-generated
+
+# The record of the work, not the program.
+plumbline/research/** linguist-documentation
+plumbline/handoff/** linguist-documentation
+plumbline/STATUS-history.md linguist-documentation

@@ -442,6 +442,8 @@ inside one frame is lost, so the kit holds each one. F2 saves.
    limit can cut one off mid-run, and the eighteenth was cut off once.
 7. Say what changed in the call's "as built" entry, and bring STATUS.md to what is so
    now, with what is not right. `tools/committed.sh`, then commit and push to the branch.
+   `CONTRIBUTING.md` has how a commit is made: one thing a commit, a first line of 72
+   characters or fewer that says what it does (the hook refuses a longer one).
 
 **What the first builder got wrong, so you do not.** Seventeen judgments went to the
 command line and the arithmetic and one, cut short, to the window a person uses. The

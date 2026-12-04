@@ -11792,3 +11792,52 @@ What is done to stop:
 As built: STATUS.md row 5b, "What was run", "What is not right" and a new section
 "Where it stopped, and how it is carried on"; no code, number, format or
 expectation changed by the lead in this call.
+
+## Call 261 (2026-12-04): the repository put in order before it is taken down: the READMEs, CLAUDE.md, and how a commit is made
+
+Patrick, 2026-12-04: CLAUDE.md and the README files are to be clean so that whoever
+builds next does not bring old trouble back; and the repository is to follow good
+practice from git's side: "shouldn't have to ask to have clean code".
+
+1. **CLAUDE.md** (commit 4f3a81c): his fixed rules as they were. The lead's sections
+   are of the tree as it is: what to read first, how the window demonstrations are
+   run, where each thing is changed, what the second builder got wrong, how work not
+   accepted is committed.
+2. **The READMEs.** An agent on another model read every line of five of them against
+   the tree and found about forty statements no longer so (`plumbline/README.md`
+   seventeen, `handoff/README.md` fourteen, `research/README.md` five,
+   `divisions/README.md` two; the root one clean); the same agent mended four files
+   under a contract (those files only; no figure but what it counted), and the lead
+   read its changes. The window's tour says at its head that it describes a layout
+   part built and not judged.
+3. **What lay about is put where it belongs.** The three briefs of 2026-11-11 go
+   from the top of `plumbline/` to `handoff/briefs/`, as written. Part B1's
+   hand-over (its builder's notes, two working scripts) is one folder,
+   `handoff/240B1/`, and goes when B1 is accepted; the scripts are out of `demos/`,
+   where only demonstrations are (this takes back call 260, point 3, which named
+   them in the README).
+4. **Git's side.** `.gitattributes`: text is LF in every working copy, on any
+   system; pictures, PDFs and fonts are never converted; what a tool writes and what
+   is record are marked as such. `.editorconfig`. Seven demonstrations that could not
+   be run by name are given the run bit. `CONTRIBUTING.md` says how a commit is made.
+   **A commit's first line is 72 characters or fewer and the line under it is
+   blank**: `.githooks/commit-msg` refuses otherwise (proved: a line of 86 refused, a
+   second line not blank refused, a right one taken). Earlier first lines stay as
+   they are: history is not rewritten.
+5. **A check made tighter.** `tools/index.sh --check` also fails when the README has
+   two rows for one demonstration or a row for one that is gone (the audit found two
+   pairs). Proved red on a second row and on a row for a script that is not there,
+   and green on the README as mended. It reads the list under "Run it" only: the
+   install steps above it show two demonstrations as examples.
+6. **Two sentences on screen** said what is no longer so in the layout in the tree
+   and are put right (the words are the lead's to choose): "no roof plane is
+   selected. Click one, or press Shift and Tab." (Tab now puts the glass away);
+   "Whole job shows the job from outside. On foot there is no outside: press V to
+   come out first." (the control is Whole job, call 257). The window's 116 tests
+   pass; no demonstration reads either sentence.
+7. **Left, because each is Patrick's to ask for** (STATUS.md, "What is not right"):
+   five other branches on the remote; `main` holding the earlier program; no tag;
+   the size of the history; a check run by the host on each push.
+
+As built: the files named above; no number, no file format and no expectation of a
+test or a demonstration changed.

@@ -47,16 +47,18 @@ cargo run -p plumbline-app          # a new job, job.json, in the model window a
 (plumbline is on the branch named there until it is merged; the repository's default
 branch holds the earlier program only.)
 
-The window opens on an empty job with **Next steps** down its left side: add a level,
-add a drawing and set its scale, draw the walls, and so on to a price. To try it on a
-real plan, `tools/fetch-plans.sh` fetches a public-domain USDA farmhouse plan into
-`plans/` (it needs the network once); in the window, Add drawing takes its name.
+The window opens on an empty job with the next step in one line at the top left, under
+the job's name: add a level, add a drawing and set its scale, draw the walls, and so on
+to a price. Click it to see all ten steps. To try it on a real plan,
+`tools/fetch-plans.sh` fetches a public-domain USDA farmhouse plan into `plans/` (it
+needs the network once); in the window, Add drawing (in the job's menu, under Bring in)
+lists it to pick.
 
 To run the demonstrations as well (each is a script that drives the real program and
 checks what it did; the ones ending in `w` drive the window on a virtual display):
 
 ```
-sudo apt-get install -y xvfb xdotool python3 python3-pil python3-openpyxl
+sudo apt-get install -y xvfb xdotool python3 python3-pil python3-openpyxl python3-numpy
 demos/d1.sh                # one of the command-line ones
 demos/pricew.sh            # one of the window ones; its pictures land in demos/captured/price
 ```
@@ -71,9 +73,7 @@ Where things stand is in [STATUS.md](STATUS.md). The model is in [SPEC.md](SPEC.
 | LICENSES.md | Every linked crate and its license; every candidate's license |
 | QUESTIONS.md | Open questions for the owner and the assumption in use meanwhile |
 | PROPOSALS.md | Work outside a deliverable. Not built until accepted. |
-| HANDOFF_REBASE.md | The task that re-based the building model on BIMCraft, and the rules it was done under (done; STATUS.md has the account) |
-| HANDOFF_DRAW.md | The task of drawing and editing in the window, its fence, and where it stands |
-| HANDOFF_CLASH.md | The task of fittings, connections and clash detection, and where it stands |
+| handoff/briefs/ | The three briefs of 2026-11-11 the first work was done from, kept as they were written. They describe the tree of that day and are not how the work is done now |
 | VISUAL.md | The visual standard: what every screen and every picture of the house is held to, line by line |
 | PORTMAP.md | Each public item of the building model: ported from where, or ours and how that was checked |
 
@@ -137,8 +137,6 @@ demos/scan.sh              # a scan of a room (a PLY point cloud) brought in as 
 demos/scan-files.sh        # a scanner's own files (call 230): a made-up room 12 ft by 10 ft as a PLY, a LAS, a LAZ and an E57 makes the same sheet to trace, Assumed; the file's own unit offered and said; a map-grid place taken to the zero and said; a kind not read refused by name; the files are made by demos/scan-files/make.py
 demos/findwalls.sh         # walls, doors, windows and what stands short found in a scan, said in full and laid only on the word (call 173): two faces make a wall and its thickness, a wall seen from one side needs a type named, what is not seen is taken as wall and said, nothing is found without a ceiling; the house turned 17 degrees the same; and what call 179 asked of it (needs numpy: `tools/made-up-scan.py --scene list` names each made-up house and its right answer): a scan too thin or read the wrong way is said and nothing is found or laid on its word, a wall hidden behind cabinets is found and said not seen, whether the walls close is said, a bank of cabinets to the ceiling is laid only with `--take`, two ceiling heights and a slope are read, a wall is never laid leaning, a wall that cannot be laid is named and the rest laid (`--anyway` lays what is not likely a house); and what call 188 asked of it after three real phone scans (the scene `phone`: rough, bowed, off plumb, uneven and scanned in passes): a bowed wall is found and its bow said, a wall scanned in passes is found once and how many faces were joined is said, a house on its side is said by the shape of its floor and ceiling, a large scan says how it is going and is thinned first, and a left-out face of 6 ft or more is offered by its number as likely a wall and laid only with `--take`; and what call 189 asked of it (`--by-ceiling`: the walls found the way the published Cloud2BIM method finds them, by the points near the ceiling, where furniture does not reach, laid on the plan as how dense they are, their outlines made straight, opposite faces paired into walls, each wall's face then read for openings: the same words, the same doubts, the same laying)
 demos/planwalls.sh         # walls, doors and windows found on a drawn plan (a PDF with lines of its own; call 181): the program's own plan set is brought into an empty job, scaled from one dimension and its walls asked for: pairs of lines a wall's thickness apart make a wall, a line across ends it, evenly spaced lines (a stair, boards) are not walls, a pair that meets nothing is in doubt and laid only with `--take`, a break in both lines is a door or (with lines across it) a window and is laid only where `--doors` and `--windows` give the heights, dimension lines, lettering, the border and the title block are left out and counted, a second laying is refused, everything laid is Assumed and sourced to the sheet; and, from sheets of its own (call 186), what a judge broke: a dashed pair (a beam) is no wall, a pier between a door and a window is part of its wall, a wall drawn in its layers is one wall and a line beside a wall's face is no second wall, a house drawn with single lines is told so, faces that run past a jamb do not end the wall, what the page cuts off and a picture on it are said, a head is above the floor and its sill, a sheet not lined up and a name that is no drawing are said, and a scale no drawing is made at is cautioned; and, from sheets drawn with what three real city sheets showed (call 188, items 6 to 9), a sheet of more than one drawing says so and lays none until `--plan <n>` or `--within` says which is the plan, a wall drawn with its faces twice is found once and says how many pairs of lines were joined, a shower's glass inside a room is no window and a tag is no opening, and the sheet's own dimension strings are listed (`--dimensions`) and offered to scale by (`--scale-by <n>`, Assumed, its source the string; strings that disagree are said); needs python3 (standard library only); and what the judge of call 191 found: --plan takes one drawing's walls and no others, a gap wider than 8 ft with nothing drawn in it is two walls, much of a sheet in doubt lays nothing unasked, a Known scale is kept unless --anyway, laid walls are named when the scale changes
-demos/findwalls.sh         # walls, doors, windows and what stands short found in a scan, said in full and laid only on the word (call 173): two faces make a wall and its thickness, a wall seen from one side needs a type named, what is not seen is taken as wall and said, nothing is found without a ceiling; the house turned 17 degrees the same; and what call 179 asked of it (needs numpy: `tools/made-up-scan.py --scene list` names each made-up house and its right answer): a scan too thin or read the wrong way is said and nothing is found or laid on its word, a wall hidden behind cabinets is found and said not seen, whether the walls close is said, a bank of cabinets to the ceiling is laid only with `--take`, two ceiling heights and a slope are read, a wall is never laid leaning, a wall that cannot be laid is named and the rest laid (`--anyway` lays what is not likely a house)
-demos/planwalls.sh         # walls, doors and windows found on a drawn plan (a PDF with lines of its own; call 181): the program's own plan set is brought into an empty job, scaled from one dimension and its walls asked for: pairs of lines a wall's thickness apart make a wall, a line across ends it, evenly spaced lines (a stair, boards) are not walls, a pair that meets nothing is in doubt and laid only with `--take`, a break in both lines is a door or (with lines across it) a window and is laid only where `--doors` and `--windows` give the heights, dimension lines, lettering, the border and the title block are left out and counted, a second laying is refused, everything laid is Assumed and sourced to the sheet; needs python3 (standard library only)
 demos/movew.sh             # a wall moved in the window: its floor, footing and roof go with it and the card says so, one Undo takes it all back, a move across a wall is refused; pictures in demos/captured/movew
 demos/tracew.sh            # a wall traced over a scan, set by the scan's face (call 190), in the window: a made-up house scan is brought in, its sheet's straight lines are places to click, the Wall tool is on Face over it and lays each wall with its body on the side away from the room (center 3 in off the line clicked for a 6 in type) and says which side it took, Other side lays them on the other, a partition seen on both faces is laid between them with the scan's thickness said beside the type's, a click with no face near stays where it was put and says so, Centerline lays the same clicks on the faces; opened again without the scan's file the faces are still found; pictures in demos/captured/tracew; needs python3 with PIL and numpy
 demos/lightw.sh            # the same views of the whole house for a before and after of the light (SUN=1 for the Sun control); pictures in demos/captured/light
@@ -148,8 +146,6 @@ demos/glassw.sh            # moving round the model, measured: the wheel closes 
 demos/navw.sh              # how the window moves, read as curves (call 218): the wheel from the lot to a receptacle with the place held under the pointer, the tilt as it dives, a pan, Shift and the left button, a flight that frames the door, F, the north arrow, Page Up and Page Down, plan to 3D; seven sessions (ONLY="a b c d e f g"); pictures and strips in demos/captured/navw
 demos/screensw.sh          # any screen, and work never lost (call 222, part A): three screens, the model window drawn in and out, what a person set kept, larger lettering, a program stopped dead and its work taken back; seven sessions (ONLY="a b c d e f g"); pictures in demos/captured/screensw
 demos/waysw.sh             # the way on the map (call 242, point 3; demos/waysw.md): a control in a menu that is shut has a `way` row (control, opener) on the map and the kit's `on` presses the opener, waits for a drawn frame and then the control (Larger lettering through the job's menu); a control with no way that is not in view still fails with the kit's message; pictures in demos/captured/ways
-demos/b1shots.sh          # part B1's working script, not a demonstration (call 260): pictures of the new layout at rest, at work and on a new job, in demos/captured/b1; goes when part B1 is accepted
-demos/b1scroll.sh         # part B1's working script, not a demonstration (call 260): a panel scrolled a step at a time, to see whether its foot steps; goes when part B1 is accepted
 demos/quietw.sh            # quiet, with room (calls 239, 240; demos/quietw.md): the window measured from its own map, VISUAL.md G1 to G16: what floats and how much of the window it covers, the lettering by size, the tools by box and gap, keys, price, red words, what lies over the selected wall, what is cut, at four screens and every step of lettering; sessions r a w n s l m x (ONLY="r a w n s l m x"); part B1 owes every line but G16 (the estimate window's tabs, part C: printed as not yet); pictures in demos/captured/quiet
 demos/twoplansw.sh         # a plan in the second window (call 222, part C; call 224): Estimate and Plan, one plan or two, each with its own wheel, drag, level and layers; what is selected in one marked in the other; looking, never drawing; kept between runs; the estimate's tabs on two lines; six sessions (ONLY="a b c g d e"); pictures in demos/captured/twoplansw
 demos/carryw.sh            # a vanity picked up in the model and carried clear of a clash, red while it is in it; pictures in demos/captured/carry
@@ -228,14 +224,19 @@ cargo run -p plumbline -- new job.json "A job"
 cargo run -p plumbline-app -- job.json
 ```
 
+The window on this branch is part way through being laid out again, and that work is
+not finished (STATUS.md, row 5b, says where it stands). What follows is the window as
+it is in the tree today. It has not been judged.
+
 The model fills the window. What is on screen with it is a layer of frosted glass
 panels floating over it (the scene behind each one, blurred, under a tint), each with
 round corners and a shadow:
 
 * **At the top left**: the job's name, which opens the job's menu (Bring in, Write out,
-  Save, Save a copy, Messages, Keys, Help, Lettering), Undo and Redo once something has
-  been done, and Save; under it, while the first job is not done, one line: the next
-  step ("Next: Add doors and windows, 3 of 10"), which opens the ten steps.
+  Save, Save a copy, Messages, Keys, Help, Smaller and Larger lettering), Undo and Redo
+  once something has been done, and Save, which reads Saved when there is nothing to
+  save; under it, while the first job is not done, one line: the next
+  step ("Next: Add doors and windows · 3 of 10"), which opens the ten steps.
 * **At the top right**: the job's price in the color of how sure it is, what is to
   verify and the dollars riding on it.
 * **At the foot, right**: the view's cluster: the level (Levels: each level with its
@@ -282,11 +283,12 @@ drawing set's: a floor of the building is a level.
 With nothing in the job, click any tool: it asks for the first level (its name, the
 elevation of its floor, and floor-to-floor, like `Ground`, `0 ft`, `9 ft`). Then:
 
-* Click a tool. The first time, its fields open over the build bar (a wall: thickness
+* Click a tool. The first time, its fields open over the tools (a wall: thickness
   and height). Type each, Tab or a comma to the next, Enter to take the tool in hand. It
   draws with nothing until they are typed. Click a field later to change it.
 * Click to place points. The pointer snaps to ends, middles, crossings, the square and
-  the angle guides, and otherwise to the inch; the line at the bottom says which. With
+  the angle guides, and otherwise to the inch; a small strip over the tools, at their
+  left, says where the pointer is and what it is on ("On an end", "Square to it"). With
   one point placed, type a length (`24 ft`) and Enter: it goes that far toward the
   pointer. Esc ends the chain; Esc again puts the tool down.
 * A door or a window is one click on a wall. A fixture or equipment is one click.
@@ -300,7 +302,7 @@ elevation of its floor, and floor-to-floor, like `Ground`, `0 ft`, `9 ft`). Then
   elbow; three, a tee; a branch on a run's side cuts the run and makes a tee). Connect:
   one click where a run ends at a fixture or a piece of equipment.
 * Ctrl+Z undoes and Ctrl+Y redoes (Z and Y alone do too). Ctrl+S or F2 saves.
-* Under Show: each trade, See through, Known, Assumed, Unknown (everything drawn in the
+* Under Layers: each trade, See through, Known, Assumed, Unknown (everything drawn in the
   color of how sure it is), and Clashes (each clash marked on the model in red). The
   sheet's Clashes tab lists what is in the same space as what and what passes through a
   wall or a floor.
@@ -308,15 +310,17 @@ elevation of its floor, and floor-to-floor, like `Ground`, `0 ft`, `9 ft`). Then
 ## Trace a plan
 
 The plan you were given goes under the level it is a plan of: a PDF (drawn or scanned),
-a PNG or a JPEG. Under Drawings, on the left:
+a PNG or a JPEG.
 
-* **Add drawing**: type the file's name, and its page if it is not the first
-  (`plans/a-1.pdf, 2`). Or drop the file on the window. The sheet appears under the plan
-  and says it has no scale yet. Nothing can be traced over it until it has one.
-* **Set scale**: click the two ends of a dimension on the sheet, then type what the
-  dimension says (`41' 3"`). The sheet is now to scale. On a PDF that was drawn, not
+* **Add drawing**, in the job's menu under Bring in: pick the file from the list, and
+  for a PDF of more than one page, pick the page. Or drop the file on the window. The
+  sheet appears under the plan and says it has no scale yet. Nothing can be traced over
+  it until it has one.
+* **Set scale**, under Layers once a drawing is on the level: click the two ends of a
+  dimension on the sheet, then type what the dimension says (`41' 3"`). The sheet is now to scale. On a PDF that was drawn, not
   scanned, the pointer snaps to the sheet's own lines.
-* **Line up**: click a place on the sheet, then the place on the plan it is.
+* **Line up**, under Layers as well: click a place on the sheet, then the place on the
+  plan it is.
 * Then draw over it with the tools above. What is traced is flagged Assumed and says
   which drawing it was traced from. A length typed off a dimension goes that far, to a
   ten-thousandth of a foot.
@@ -361,7 +365,8 @@ with a unit and says which way it runs, or writes three in a row. Equipment, fix
 and furnishings (casework, furniture: Division 12) are the three kinds of thing an
 item can be; the name says which, or `--as` does. A scanned sheet is a picture of
 words and is refused with that reason. In the window it is Bring in, Maker's sheet,
-and the item appears under Items: click it, then click where one stands.
+and the item goes into the tool chest (Cabinets and items, then All items): click it
+there, then click where one stands.
 
 ## Send it out
 
@@ -376,8 +381,11 @@ plumbline export gltf job.json house.glb  # the house as one file to look at in 
 plumbline export bcf job.json issues.bcfzip [--holes]  # the clashes as an issue list (BCF 2.1) another program opens: each issue names its two things by the ids the IFC file gives them, with a view of the place; --holes adds each hole to cut
 ```
 
-In the window the same six are under **Write out**, one click each: the file is
-written beside the job under the job's own name (`job.ifc`, `job estimate.xlsx`, ...).
+In the window, **Write out** in the job's menu holds eight, one click each: "BIM model",
+"Estimate workbook", "Estimate list", "For suppliers", "For subcontractors", "For the
+PM", "Tool chest, to keep" and "Field list". The file is written beside the job
+under the job's own name (`job.ifc`, `job estimate.xlsx`, ...). glTF and the issue
+list (BCF) are written from the command line only.
 
 In the workbook, change a quantity or a price and the amounts, the recap and the price
 follow: the formulas are the program's own arithmetic, to the cent. Each lens is the one
@@ -390,22 +398,22 @@ place for. A scan of the building (a PLY point cloud, as a phone's LiDAR scanner
 
 An assembly is everything priced on one thing: a wall's framing, sheathing, siding,
 gypsum board and paint, each line in its own division. The program ships with a
-starter set, 30 assemblies for a house's walls, floors, rooms, roofs, doors, windows
-and runs, with a line in every one of the sixteen divisions and **no prices**: those
-are yours. Eighteen of its lines are labor (framing a wall, hanging siding, setting a
-window), each with **no production rate and no wage**: on the sheet such a line reads
+starter set, 42 assemblies and 202 lines for a house's footings, walls, floors, rooms,
+roofs, doors, windows, beams and posts, runs and what is set down, with a line in
+every one of the sixteen divisions and **no prices**: those are yours. Twenty-nine of
+its lines are labor (framing a wall, hanging siding, setting a window), each with
+**no production rate and no wage**: on the sheet such a line reads
 "no production rate"; click that and type how fast your crew does it (`40 SF/hr`, or
 `0.5 hr/EA`), then its price by the hour.
 
 In the window: under **Bring in**, click **Starter assemblies**. Click a wall, then
 **Assembly**, and pick one from the list. Its lines are on the sheet's Estimate tab,
-each with a field for its price; the recap, the sixteen divisions and the price on
-the top bar follow as you type. Pick another assembly for the same wall and it
-changes: lines the two share keep their prices, and the status line says what came
-off.
+each with a field for its price; the recap, the sixteen divisions and the price at
+the top right follow as you type. Pick another assembly for the same wall and it
+changes: lines the two share keep their prices, and the message over the tools says
+what came off.
 
-The starter assemblies carry material and subcontract lines and no labor. To put a
-line of your own on anything, labor included: click the thing, then **Add cost
+To put a line of your own on anything, labor included: click the thing, then **Add cost
 line**. Type what it is; click what it is priced by in the list under the field (the
 thing's own takeoff: net area, plan length...); and type its cost type. In-house
 work is by the hour, so its cost type carries how fast it goes: `labor at 40 SF/hr`.
@@ -455,7 +463,8 @@ plumbline vif job.json
 The verify-in-field list: every thing with a value that can be measured or checked on
 site and is not Known, and every clash that rests on one, with the dollars of the
 estimate riding on each, largest first. In the window it is the sheet's **Verify in
-field** tab, and the top bar says how many there are and what rides on them; a click on
+field** tab, and the price at the top right says how many there are and what rides on
+them; a click on
 a row selects the thing in the model window, where its values say Measure or Check.
 
 ## Measure on site
@@ -467,7 +476,7 @@ plumbline measure job.json duct-0011 "line on the plan" same --source "JM on sit
 ```
 
 What is traced is Assumed until someone measures it. In the window, select a thing (a
-level by its row on the left, anything else on the model); each of its values on the
+level by its row under Levels, at the lower right; anything else on the model); each of its values on the
 right says **Measure** or **Check**. Click the value and type what the tape reads, or
 shoot it with a laser in keyboard mode: the reading lands where it is asked for, and
 the Tab or Enter the laser sends ends it. `same` says the value was looked at and is as

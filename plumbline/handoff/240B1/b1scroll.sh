@@ -2,7 +2,7 @@
 # Scratch (contract 240B1, call 258 point 2): a panel that ends at a whole row is kept only if its foot does not step while the panel scrolls.
 # The Layers sheet (the longest) and the thing's panel on a wall are scrolled a notch at a time; the foot of the card is read from the map each time.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet; fi
 P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"; APP="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline-app"

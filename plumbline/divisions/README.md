@@ -59,7 +59,7 @@ take one division out of a job and put it back: that is PROPOSALS.md 21, not bui
 - Concrete footing, in place, by the CY (4 lines)
 - Foundation wall, 8 in concrete, formed and placed, by the SF (4 lines)
 
-**In the model:** Strip footings (a kind of their own, `Kind::Footing`) and foundation walls as walls on a level under the first floor; the slab is the first floor's floor. A wall priced as concrete is drawn as concrete. Ground switch under Show.
+**In the model:** Strip footings (a kind of their own, `Kind::Footing`) and foundation walls as walls on a level under the first floor; the slab is the first floor's floor. A wall priced as concrete is drawn as concrete. Ground switch under Layers.
 
 **What the program knows, and where from:** Footing concrete is length x width x depth / 27 CY (call 70); where one footing stops on the run of another (a T, a cross), the part inside the other is taken off (J20-1, J21-1 to -4, closed). A wall knows its thickness and a floor its thickness and perimeter, and a line's formula can come out in CY (`net_area * thickness`, call 130), worked from each figure as it was worked out rather than as written to four places (call 133). The starter library takes off strip footings, foundation walls and basement walls with forms, concrete, bars, anchor bolts, dampproofing and a drain (call 132), each code rule on its line as Assumed with its 2021 IRC section; `demos/foundation.sh` checks every figure against one worked by hand. Quantities are still rounded to four places before pricing (J20-3; Q29 is Patrick's). **Not yet:** pad or stepped footings, corner bars, laps counted splice by splice, excavation by the CY (the model has no grade). **A slab by its own thickness** (call 145): "Slab on grade, by its thickness" buys its concrete (`plan_area * thickness`, 5 % over), its gravel base (`plan_area * base`, 4 in by 2021 IRC R506.2.2), a 10 mil vapor retarder (R506.2.3, 10 % for the laps) and its edge forms (`perimeter * thickness`) from the floor's own figures; the older "Slab on grade, 4 in" buys 4 in whatever the floor is, and is kept for the jobs priced with it; `demos/slab.sh`.
 
@@ -280,7 +280,7 @@ take one division out of a job and put it back: that is PROPOSALS.md 21, not bui
 - Kitchen appliances, by the EA
 - Laundry appliances, by the EA
 
-**In the model:** Placed things: a piece of equipment as a box of its size, or as one of ten forms where its name says.
+**In the model:** Placed things: a piece of equipment as a box of its size, or as one of twenty-seven forms where its name says.
 
 **In the starter assemblies the program ships with** (no prices in them; `plumbline import assemblies <job> starter`):
 

@@ -390,7 +390,7 @@ pub fn view_said(doc: &Doc, snap: &Snapshot, plan: bool, key: bool) -> String {
 
 /// The selected plane's roof and the edge of the footprint it rises from.
 fn selected_edge(doc: &mut Doc) -> Result<(String, usize), String> {
-    let sel = doc.selected.clone().ok_or("no roof plane is selected. Click one, or press Tab.")?;
+    let sel = doc.selected.clone().ok_or("no roof plane is selected. Click one, or press Shift and Tab.")?;
     let e = doc.job.find(&sel).ok_or("the selection is no longer in the job")?;
     let kind = doc.job.kind(&sel);
     if !kind.is_some_and(|k| k.is_area() || k.is_run()) {
@@ -1324,7 +1324,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
     if keys.just_pressed(KeyCode::KeyF) {
         // Frame says what it did, and on foot says why it did nothing (J22B-5, J22B-7).
         if doc.walk {
-            doc.say(Tone::Refused, "Frame brings the whole job into view from outside. On foot there is no outside: press V to come out first.");
+            doc.say(Tone::Refused, "Whole job shows the job from outside. On foot there is no outside: press V to come out first.");
         } else {
             scene::frame(doc, &mut orbit, &snap);
         }

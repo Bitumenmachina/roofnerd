@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# The first line of a commit says what the commit does, in 72 characters or fewer, and
+# the line under it is blank: that is what every list of commits shows. Merges, reverts
+# and fixups keep the first line git gives them.
+first="$(sed -n '1p' "$1")"
+case "$first" in Merge\ *|Revert\ *|fixup!\ *|squash!\ *) exit 0 ;; esac
+[ -n "$first" ] || { echo "commit refused: the first line is empty"; exit 1; }
+[ "${#first}" -le 72 ] || { echo "commit refused: the first line is ${#first} characters; 72 at most (say the rest under a blank line)"; exit 1; }
+second="$(sed -n '2p' "$1")"
+[ -z "$second" ] || { echo "commit refused: the second line is not blank"; exit 1; }

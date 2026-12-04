@@ -5,18 +5,47 @@ then these sat in a scratch folder outside it. Nothing here is real job data: th
 surveys are of public programs and of the engine's own source, and the judges worked
 on made-up jobs.
 
-| File | What it is |
-|---|---|
-| `window-survey.md` | How Google Earth, Cesium and building programs move, scroll and layer glass, with the numbers taken (DECISIONS.md call 63 summarises it) |
-| `engine-survey.md` | What the engine (Bevy 0.20.1) gives for glass, light, sky, shadows and picking, by file and line of its source |
-| `judgment-19-brief.md`, `judgment-19-notes.md` | The nineteenth judgment (the rebuilt window): what the judge was asked and its 51 notes as written. STATUS.md has the report and where each note stands |
-| `judgment-20-brief.md`, `judgment-20-notes.md` | The twentieth judgment (foundation, framing, waterproofing, interior woodwork, the typed-length fix). **Stopped part way** on 2026-11-13 to save the session's limits: nine findings written, and a test job laid out with what the judge expected to find and had not yet looked at. None of it is fixed. STATUS.md lists them |
-| `judgment-24a-brief.md`, `judgment-24a-notes.md` | The twenty-fourth judgment, part A (a veteran's first day and the money path, in the window), on d20ac60. STATUS.md has the report and where each of its 19 findings stands |
-| `judgment-24b-brief.md`, `judgment-24b-notes.md`, `judgment-24b-words.md` | The twenty-fourth judgment, part B (the look and the words), on d20ac60: 60 findings, about 640 words listed, 76 marked |
-| `judgment-25a-brief.md` | The twenty-fifth judgment, part A (the item library and the money path where it changed, in the window), on 9868569: what the judge was asked. Its notes are added when its report is in |
-| `judgment-25b-brief.md`, `judgment-25b-notes.md`, `judgment-25b-words.md` | The twenty-fifth judgment, part B (the look and the words), on 9868569: 42 findings and a line-by-line table; about 860 words listed, 69 marked |
-| `judgment-26a-brief.md`, `judgment-26a-notes.md` | The twenty-sixth judgment, part A (a veteran's first day and the money path), on c0d5922: **cut off by a restart of the machine** with five findings written and no verdict |
-| `item-libraries-survey.md` | rgeometry, plexus and fornjot, read from their own pages for Patrick's question about an item workbench (DECISIONS.md call 105, QUESTIONS.md Q27) |
+Judges and reviewers find; they do not decide. What was decided about a judgment's
+findings is a call in `../DECISIONS.md` (`../DECISIONS-index.md` finds it).
+
+## What is here, by name
+
+Counted with `ls` on 2026-12-04: 144 files and the folder `sweep/`.
+
+| Files | How many | What they are |
+|---|---:|---|
+| `judgment-*` | 52 | What a judge was asked and what it found. 31 are the numbered judgments, 19 to 27 (`judgment-<n>-brief.md`, `-notes.md`, and `-words.md` for a judgment of the words on screen) and `judgment-240A-pictures.md`; the rest are named by the call or the date they judged |
+| `worker-report-*` | 54 | A worker's notes on its contract, written as it went (`../handoff/contracts/` has the contracts) |
+| `review-*` | 10 | Reviews by other eyes: the 21st review (brief and notes), the reviews of 2026-11-25, and `review-1126-repo.html`, the review of the repository behind call 237 |
+| `*survey*` | 7 | What others do and what the engine gives, read from their own pages and source |
+| `pictures-read-*` | 4 | Notes on pictures of the window, read one by one, from a run of the window demonstrations |
+| `trades-use-*` | 4 | How each group of trades would use the program |
+| `renovation-*` | 3 | How renovation work is taken off and priced |
+| the rest | 10 | One subject each: `bcf.md`, `gltf.md`, `pdf-marks.md`, `scan-files.md`, `connection-places.md`, `device-sizes.md`, `how-a-renovation-is-done.md`, `lidar-renovation.md`, `roofnerd-port.md`, `real-files-first-run.md` |
+
+`sweep/` is the sweep of 2026-11-22 (DECISIONS.md call 174): nine reviewers, each
+briefed as one person who opens the building, and a tenth on what is published at
+the edge of the craft. Its `README.md` says more.
+
+## Read first
+
+- `judgment-design-1126.md`: the design judge's measures of the screens (call 239),
+  which `../VISUAL.md` section G is written from. STATUS.md cites it.
+- `judgment-240A-pictures.md`: a judge's reading of part A's pictures, 24 findings
+  (call 257). STATUS.md cites it.
+- `window-survey.md`: how Google Earth, Cesium and building programs move, scroll
+  and layer glass, with the numbers taken (DECISIONS.md call 63 summarises it).
+- `engine-survey.md`: what the engine (Bevy 0.20.1) gives for glass, light, sky,
+  shadows and picking, by file and line of its source.
+
+## The earlier judgments
+
+The reports of the nineteenth, twentieth and twenty-fourth judgments, and where each
+of their findings stood, are in `../STATUS-history.md` under their own headings
+("Nineteenth judgment: the report", "Twentieth judgment: stopped part way", "The
+twenty-fourth judgment, part A" and "part B"). The twentieth was stopped part way on
+2026-11-13 with nine findings written. The twenty-sixth, part A, was cut off by a
+restart of the machine with five findings written and no verdict.
 
 Paths in these files that begin `/tmp/claude-0/` are the scratch folder of the session
 that wrote them and do not exist on another machine. `../divisions/README.md` is the
