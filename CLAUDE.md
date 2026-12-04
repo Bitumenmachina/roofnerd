@@ -14,7 +14,10 @@ stay, and the second can show plans**; the order of work) and call 220 (the main
 to remember). His of 2026-11-26 are folded in (call 239: the look is reviewed as the
 function is, and by other eyes than the builder's; call 237: the repository was not
 acceptable as it stood; it is cleaned before anything new is built; **one manual,
-changed in place, takes the place of pictures piling up**).
+changed in place, takes the place of pictures piling up**). His of 2026-11-28 (call 251: the name is
+BuildOS; nothing is brought to him until the release candidate is tagged) and of
+2026-12-04 (call 260: the work was stopped, to be carried on from a fresh copy of the
+branch) are folded in.
 
 ## What this is
 
@@ -118,8 +121,8 @@ branch `main`, whole, and left this branch on 2026-11-26 (call 237).
 - **Quiet, with room** (call 239). The window is not busy and its tools are not
   cramped: the model keeps most of the window, a first screen shows the few things a
   person needs first and the rest is one step away, and a tool can be read at a
-  glance. `plumbline/VISUAL.md` is to hold the numbers, written from the review call
-  239 orders and not before it. Function does not buy the look and
+  glance. `plumbline/VISUAL.md` section G holds the numbers (sixteen lines, from the
+  review call 239 ordered; `plumbline/demos/quietw.md` is their check). Function does not buy the look and
   the look does not buy function: both are owed, and a window job is not accepted
   until an agent that did not build it has read its pictures against the standard.
 - **It looks real.** Physically based materials, soft shadows, light that reads as a
@@ -172,6 +175,9 @@ The order is Patrick's; how each step is done is yours.
    rebuild after call 62") has the plan, part by part, and where it stands. This comes
    before the release candidate: items 9 to 12 of the deliverable are judged on the
    rebuilt window.
+
+Where the work stands in this order, and the steps it is in now (the cleaning of call
+237, the layout of calls 239 and 240), is `plumbline/STATUS.md`.
 
 ## The deliverable: a release candidate
 
@@ -271,7 +277,7 @@ frame can be lost; the scripts hold each one longer than a frame.
 `plumbline/refs/` holds Patrick's brief and the first handoff. It is local-only; if it is
 empty on a clone, the rules above still stand.
 
-## Who holds what (Patrick asked, 2026-11-17, as the model that built this runs out)
+## Who holds what (Patrick asked, 2026-11-17)
 
 Four seats. One mind does not sit in two of them on the same piece of work.
 
@@ -284,7 +290,8 @@ changes, its section and its picture are replaced in place; nothing is added bes
 them, and `demos/captured/` is not kept in the repository (a demonstration writes
 its pictures there for whoever runs it to read). When a question is his
 (`plumbline/QUESTIONS.md`) a ruling from him is a few words and ends days of a
-working assumption. Put the question to him early and plainly; do not build round it.
+working assumption. Since call 251 nothing is brought to him until the release candidate is tagged: the
+question is written there plainly with its working assumption, and the build goes on.
 
 **The lead: one session at a time, the strongest model on hand.** It holds what
 breaks everything else when it is wrong, and it is never delegated:
@@ -308,33 +315,36 @@ Assumed); a shape for a thing or a detail of the house, one file each; the wordi
 pass against a list the lead has decided; running the window demonstrations and
 reading their pictures; mechanical changes (the rename to BuildOS, splitting a long
 file); an installer; a reader or a writer for a file behind a table the lead has
-fixed; a survey of what others do, from their own pages.
+fixed; a survey of what others do, from their own pages. At most two agents work at a time
+(call 187).
 
 **Judges: never the mind that built it.** They try to break it cold and write as
 they go. They find; they do not decide.
 
 **Where the cost went, so it is not paid again.** Most of the lead's effort on this
 branch was not judgment: it was waiting on window runs at a frame a second, reading
-contact sheets, and keeping the record. All of that is a worker's. **This
-environment and its pictures are the evidence** (Patrick, calls 174 and 217: "please
+contact sheets, and keeping the record. All of that is a worker's. **The machine the work is run on and its pictures are the evidence** (Patrick, calls 174 and 217: "please
 stop saying this needs a machine the environment with screenshots are fine"): another
 machine is not spoken of to him, in a reply, a page or a record. Feel is judged here by
 measuring the view's path frame by frame and by strips of pictures across a move.
 
 ## For whoever builds next
 
-Patrick asked for this section and named Opus 5.5 as the model that builds next. It is
-how to use the program and how to change it without breaking what it promises.
+Patrick asked for this section. Whoever builds next starts from a fresh copy of the
+branch and remembers nothing of the session before: the repository is the memory
+(call 260). This is how to use the program and how to change it without breaking what
+it promises.
 
 **Read, in this order, before touching anything.** This file. Then
-`plumbline/STATUS.md`, whole: it is short, and says where the work stands and what is
-owed, in order. Then `plumbline/divisions/README.md` and `plumbline/research/README.md`.
-In `plumbline/STATUS-history.md`: "Self-review, written cold", "Eighteenth judgment: what it
-found" and "The rebuild after call 62" say what was wrong, what an estimator hit, and
-what was half built. Then `plumbline/DECISIONS.md` call 62 (Patrick's words and how
-each clause was read) and `plumbline/QUESTIONS.md` Q22. The two surveys the rebuild
-rests on (what Google Earth, Cesium and building tools do, with numbers; what the
-engine gives, with file and line) are summarised in call 63 of DECISIONS.md.
+`plumbline/STATUS.md`, whole: it is short, it says what is so, what was run on which
+commit and what is not right, and its section "Where it stopped, and how it is carried
+on" is the next work, in order. Then `plumbline/DECISIONS.md` calls 256 to 260 (how the
+last work was left). Then `plumbline/divisions/README.md` and
+`plumbline/research/README.md`. For why the window is as it is: call 62 (Patrick's
+words and how each clause was read), call 63 (the two surveys the rebuild rests on),
+calls 239 and 240 (busy and cramped; the numbers in `plumbline/VISUAL.md` section G),
+and `plumbline/QUESTIONS.md` Q22. `plumbline/STATUS-history.md` is the story before
+2026-11-26 and is read only when a call or a script points into it.
 
 **Use it.**
 
@@ -346,31 +356,44 @@ engine gives, with file and line) are summarised in call 63 of DECISIONS.md.
     cargo run -p plumbline-app -- /tmp/h.json        # the two windows
     demos/spec.sh                                    # a demonstration: a script that drives the real program and checks it
 
-There is no screen on a cloud machine. The window is driven on a virtual display
-with a real pointer and keyboard, and seen by taking pictures and **reading them**:
+The window demonstrations drive the window on a virtual display with a real pointer
+and keyboard, whether or not the machine has a screen, and the window is seen by
+taking pictures and **reading them**:
 
-    xvfb-run -a -s "-screen 0 2500x980x24" demos/pricew.sh    # pictures land in demos/captured/price
+    tools/window-run.sh pricew        # one to three names a call; pictures land in demos/captured/price
+
+`tools/window-run.sh` freezes a copy of the two programs for its call, holds a lock
+while it runs, waits for cargo to be gone, runs each demonstration alone, runs one that
+fails a second time, and writes what passed to `target/window-run/results.txt`
+(`WINDOW_RUN_OUT` names another folder when two working copies share a machine). Every
+other cargo command goes through `tools/quiet.sh`, which waits for the lock. **No
+build runs on the machine while a timed window demonstration is running, in any
+working copy and at any priority**: on 2026-11-26 builds in the idle class beside them
+cost three demonstrations their clicks and a day's window evidence, and a commit's
+checks beside one probably cost another a click. Pictures of a demonstration are not
+used until its run has ended.
 
 `demos/window.sh` is the kit every window demonstration uses: `open_window`, `on
-"Wall"` (click the control with that name), `sheet "Estimate"`, `typed`, `click X Y`,
-`shot` (F12 saves a picture of both windows), `park`, `at`/`plan_px` (a place on the
-plan to a place on screen). Every message the window gives is written, in the words
-on the screen, to `$T/map.txt.said`: check what a person was told there
-(`demos/moneyw.sh` does), not only what the saved job holds. Controls are found by name through a map the program
+"Wall"` (click the control with that name), `sheet "Estimate"`, `typed`, `shot` (F12
+saves a picture of both windows), `park`. **A place on the house is asked of the
+program, never written as a dot of the window** (call 250): `place_xy`, `place_dot`,
+`at_model`, `model_to`, `found model "<name>"`. **A turn of the view is asked the same
+way** (call 256): `turn_to DEGREES`, `turn_by DEGREES`, never a count of key holds.
+Every message the window gives is written, in the words on the screen, to
+`$T/map.txt.said`: check what a person was told there (`demos/moneyw.sh` does), not
+only what the saved job holds. Controls are found by name through a map the program
 writes when `PLUMBLINE_MAP` is set (`crates/app/src/map.rs`): **keep every control's
-name when restyling it, or every script that clicks it breaks.** The renderer is
+name when restyling it, or every script that clicks it breaks.** A control inside a
+menu that is shut has a `way` row on the map and the kit's `on` opens the menu first
+(`clusters::ways`; `demos/waysw.md`). A control on a thing that does not scroll (a
+cluster, the dock) is given `Named { scrolls: false }`; with `scrolls: true` the map
+leaves it out as "scrolled off its panel" and no script can click it. The renderer is
 software and slow (about a frame a second at worst): a click that begins and ends
-inside one frame is lost, so the kit holds each one. F2 saves. **No build runs on the
-machine while a timed window demonstration is running, in any working copy and at
-any priority**: on 2026-11-26 builds in the idle class beside them cost three
-demonstrations their clicks and a day's window evidence. `tools/window-run.sh` holds
-a lock while it runs and waits for cargo to be gone; every other cargo command goes
-through `tools/quiet.sh`, which waits for the lock.
+inside one frame is lost, so the kit holds each one. F2 saves.
 
 **Where each thing is changed.**
 
 | To change | Go to |
-|---|---|
 | a colour, a size of type, a corner, a shadow, a word on a button | `crates/app/src/theme.rs` |
 | what panels there are and what is in them | `crates/app/src/panels.rs` (model window), `crates/app/src/sheet.rs` (estimate window) |
 | the camera, the light, how the house is drawn, what a click on the model does | `crates/app/src/scene.rs` |
@@ -387,7 +410,8 @@ through `tools/quiet.sh`, which waits for the lock.
 | a price list as rows; a price set by name | `crates/world/src/pricelist.rs`; call 207 |
 | measured marks on a PDF read as quantities | `crates/plans/src/marks.rs`, `crates/world/src/marks.rs`; call 227 |
 | the field's sheet written out and its measurements brought back | `crates/world/src/fieldsheet.rs`; call 234 |
-| which panels are on screen, and their switches at the lower right | `crates/app/src/panels.rs` (`panels_on`, `status_line`); a panel's "more below" strip: `more_below` |
+| the job's menu, the price, the next step, the view's cluster and the sheets that open from them (part B1 of the layout, not accepted: STATUS.md) | `crates/app/src/clusters.rs`; the way to a control inside a shut menu: `ways`; call 242 |
+| what floats over the model and where it stands (the layout, the dock of tools, a thing's panel) | `crates/app/src/panels.rs` (`layout`, `glass_edges`, `panels_on`); a panel's "more below" strip: `more_below` |
 | a footing (a strip footing is held as a wall is, and is never counted as one) | `crates/world/src/building/faults.rs` and `figures.rs` (search `Kind::Footing`), `editing/put.rs` (`footings`); DECISIONS.md call 70 |
 | how a wall's frame is laid out; what a framing line names | `crates/world/src/building/framing.rs`; drawn in `scene.rs` behind the Framing switch; call 71 |
 | bringing a file in from the window | `crates/app/src/bring.rs`, `crates/app/src/plans.rs` |
@@ -419,66 +443,62 @@ through `tools/quiet.sh`, which waits for the lock.
 7. Say what changed in the call's "as built" entry, and bring STATUS.md to what is so
    now, with what is not right. `tools/committed.sh`, then commit and push to the branch.
 
-**What the last builder got wrong, so you do not.** Seventeen judgments went to the
+**What the first builder got wrong, so you do not.** Seventeen judgments went to the
 command line and the arithmetic and one, cut short, to the window a person uses. The
 window demonstrations typed sizes the one way that worked, so they never met what the
 first estimator met in his first hour: a tool that throws typing away and places a
 different size without a word (J18-1, J18-2). Walk the path a stranger walks, not the
-path you know. And the look was built to a written rule and judged against that rule
-rather than against whether anyone would want to open it. Patrick's test is his own
-eyes: when he says he does not see it, it is not there.
+path you know. When a demonstration is written, make it accept what a tool offers at
+least once, not only type over it: the first digit of a typed length was once thrown
+away on exactly that path. And the look was built to a written rule and judged against
+that rule rather than against whether anyone would want to open it. Patrick's test is
+his own eyes: when he says he does not see it, it is not there.
 
-**A control on a bar that does not scroll** (the top bar, the status line) is given
-`Named { scrolls: false }`. With `scrolls: true` the map leaves it out as "scrolled
-off its panel" and no script can click it (the three panel switches were built that
-way first and were on screen and not on the map).
+**What the second builder got wrong, so you do not** (the lead's own review,
+2026-12-04; call 260 and STATUS.md have the particulars).
 
-**Running several window demonstrations in a row.** Each one builds the program
-before it starts, so work in the tree changes the program under a long run (it broke
-three of four in one afternoon). Copy `target/debug/plumbline` and `plumbline-app` to
-a scratch folder and run with `PLUMBLINE_BIN=<that folder>`: the demonstration uses
-that program as it is, builds nothing, and says so. Even then, do not commit a
-demonstration's pictures until its run has ended: a set taken half way was committed
-once and had to be set right. A build beside a timed demonstration can still cost it
-a click.
+- **The next part was issued before the last was accepted.** Part B1 of the layout
+  was handed out while part A's acceptance run was still going; two faults of part A
+  then lay under B1's edits. One part is accepted (run by the lead, judged, the commit
+  check passed) before the next is issued.
+- **A worker's work was committed without its diff being read for what it took
+  away.** One test was dropped, two were renamed with other expectations, and a check
+  was given allowances, with no call. Before a worker's work is committed, the lead
+  reads its diff for tests removed or renamed and for a check, a gate or an
+  expectation made easier, and each is written down with its reason or taken back.
+- **Rounds without an acceptance.** Part A went three rounds and a round of mends and
+  was never accepted. When a part comes back a second time not accepted, it is made
+  smaller before it is sent back.
+- **The record outran the result.** A call says what was decided and why, in as few
+  lines as carry it. STATUS.md stays short. Neither is the work.
+- **The lead ran out of room with most of its allowance unused.** A listing, a log or
+  a diff is cut to what is needed before it is read; a long folder is never listed
+  whole; window runs and the reading of their pictures are a worker's.
+
+**Work that is not accepted is still committed and pushed at each stable point** (it
+builds and its tests pass), with "Checkpoint, not accepted" as the first words of the
+commit, so that nothing lives on one machine only. STATUS.md says which commit was last
+run by the lead and which last passed `tools/committed.sh`; nothing after those is
+evidence.
 
 **Before saying BIMCraft lacks something, search all of it.** `grep -rln <word>
 crates` and read the whole list. The framing layout was first written up as "ours"
 on a list of file names cut short by `head`; BIMCraft's `crates/core/src/timber.rs`
 has it. `tools/portmap.sh` checks every "finds nothing" claim and caught a second.
 
-**What Patrick asked to see, and what is still not there** (QUESTIONS.md Q23,
-DECISIONS.md calls 69 to 74): one snapshot of each of seven trades. All seven now
-have something in the model, each drawn only where the estimate prices it, each with
-a switch under Show: electrical, plumbing and HVAC as before; **foundation** (strip
-footings, a kind of their own, and foundation walls; the Ground switch; the made-up
-whole house has one, priced by what is drawn); **framing** (a wall with a framing
-line as its frame; the Framing switch); **waterproofing** (the weather barrier and
-opening flashing with the Finishes switch off); **interior woodwork** (base in each
-room with base priced). The manual has a picture of each. Since then joists and rafters are
-counted and priced (call 165) and cabinets are set by code and by rule (calls 157,
-215); still lacking are roof underlayment and roof flashing, interior casing, pad
-footings, joists and rafters drawn, and a tool to draw a footing in the window. **The four new layers have one window demonstration** (`demos/tradesw.sh`: the
-Ground, Finishes and Framing switches and a level looked into, each measured, and
-the concrete of the foundation wall with the ground away; it does not yet measure
-the flashing, the base or the footing itself), **and
-the twenty-first judgment (2026-11-16) walked them to the end**: its findings and
-where each stood are in STATUS-history.md. What is owed next is in STATUS.md: the
-look and the words were last judged on 2026-11-16 and failed, and its table of
-thirteen says where each item is today.
+**The seven trades Patrick asked to see** (QUESTIONS.md Q23, DECISIONS.md calls 69 to
+74): electrical, plumbing, HVAC, foundation, framing, waterproofing and interior
+woodwork each have something in the model, drawn only where the estimate prices it,
+each with a switch under Show. `demos/tradesw.sh` is their window demonstration.
+`plumbline/divisions/README.md` says what each division has today, and STATUS.md what
+is not right.
 
-**A tool's sizes accepted, then a length typed** is the path every first wall takes,
-and no demonstration walked it until `planw` was repaired: it found the first digit
-of the length thrown away (STATUS-history.md, 2026-11-13). When a demonstration is written,
-make it accept what is offered at least once, not only type over it.
-
-**Small things that cost time.** Disk is a fixed allowance: `target/` grows past 12
-GB; delete `target/debug/incremental` and scratch targets when a link fails. Each
-frozen copy of the program kept for `PLUMBLINE_BIN` is half a gigabyte: delete the
-old ones (the machine was restarted once at 92 % full). The
-harness refuses `rm -rf` on a shell variable: use the literal path. IfcOpenShell is
-LGPL and is only ever run as an outside checker (`tools/ifc-check.py`), never linked.
-The default branch `main` has none of this (it holds the earlier program). The same
-commits are pushed to two branches, `claude/hopeful-cannon-kng8eo` and
+**Small things that cost time.** `target/` grows past 12 GB: delete
+`target/debug/incremental` and scratch targets when a link fails or the disk is short
+(`COMMITTED_LEAN=1 tools/committed.sh` is the commit check for a short disk, call 253).
+A removal names the literal path, not a shell variable. IfcOpenShell is LGPL and is
+only ever run as an outside checker (`tools/ifc-check.py`), never linked. The default
+branch `main` has none of this (it holds the earlier program). The same commits are
+pushed to two branches, `claude/hopeful-cannon-kng8eo` and
 `claude/nifty-tesla-qmn44n`; the README's clone line names the second, which is the
 one Patrick was first given.
