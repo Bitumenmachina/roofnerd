@@ -1930,10 +1930,17 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
     if matches!(open, Some(crate::clusters::Menu::Cabinets | crate::clusters::Menu::Systems | crate::clusters::Menu::More)) {
         crate::clusters::flyout(p, fonts, doc, open.unwrap_or(crate::clusters::Menu::More));
     }
+    // Where the room is less than the tools (a large lettering, a narrow window) the tools go on more lines, by group and then inside a group.
+    let wraps = layout(doc).lines > 1;
     p.spawn(glass_card(Node { padding: UiRect::axes(px(crate::screen::DOCK_PAD_X), px(crate::screen::DOCK_PAD_Y)), column_gap: px(crate::screen::GROUP_GAP), row_gap: px(crate::screen::TOOL_GAP), align_items: AlignItems::Center, flex_wrap: FlexWrap::Wrap, justify_content: JustifyContent::Center, max_width: percent(100.0), ..default() })).with_children(|dock| {
         let group = |row: &mut ChildSpawnerCommands, build: &dyn Fn(&mut ChildSpawnerCommands)| {
             // A group wider than the room goes on a second line inside itself, so that no tool is ever cut at the dock's edge.
-            row.spawn(Node { column_gap: px(crate::screen::TOOL_GAP), row_gap: px(crate::screen::TOOL_GAP), flex_wrap: FlexWrap::Wrap, flex_shrink: 1.0, min_width: px(0.0), max_width: percent(100.0), ..default() }).with_children(|r| build(r));
+            let mut node = Node { column_gap: px(crate::screen::TOOL_GAP), row_gap: px(crate::screen::TOOL_GAP), flex_shrink: 0.0, ..default() };
+            if wraps {
+                node.flex_wrap = FlexWrap::Wrap;
+                node.max_width = px((layout(doc).bar - 2.0 * crate::screen::DOCK_PAD_X).max(crate::screen::TOOL_MIN_W));
+            }
+            row.spawn(node).with_children(|r| build(r));
         };
         group(dock, &|r| {
             for tool in [Tool::Wall, Tool::Door, Tool::Window, Tool::Floor, Tool::Room, Tool::Roof] {
@@ -4197,16 +4204,19 @@ mod bar_tests {
     fn the_glass_at_the_edges_is_what_the_view_is_fitted_inside() {
         let mut doc = crate::build_doc("/nonexistent/glass-edges.json".to_string(), None).expect("a new job");
         doc.fit = crate::screen::Fit { width: 1600.0, folded: crate::screen::folded(1600.0), opened: [false; 2], lettering: 0 };
+        let m = crate::clusters::MARGIN;
         let (l, t, r, b) = glass_edges(&doc);
-        assert_eq!((l, t, r), (LEFT_W + 2.0 * theme::GAP, 6.0 * theme::GAP, theme::GAP), "nothing selected: no panel at the right");
-        assert!(b > STATUS_H + 3.0 * theme::GAP + crate::screen::TOOL_H, "the dock is at the foot: {b}");
+        assert_eq!((l, r), (m, m), "nothing selected: the margin at the left and the right, no panel");
+        // The job's cluster, and the next-step line while it stands, are at the top.
+        assert_eq!(t, m + crate::clusters::CLUSTER_H + 8.0 + 40.0, "the cluster and the next-step line at the top");
+        assert!(b >= m + crate::screen::TOOL_H, "the dock is at the foot: {b}");
+        doc.glass.guide_away = true;
+        assert_eq!(glass_edges(&doc).1, m + crate::clusters::CLUSTER_H + 8.0, "the next step put away: the cluster alone");
         doc.selected = Some("wall-0001".to_string());
-        assert_eq!(glass_edges(&doc).2, theme::GAP, "a thing selected: the view does not move for its panel");
+        assert_eq!(glass_edges(&doc).2, m, "a thing selected: the view does not move for its panel");
         let before = glass_edges(&doc).3;
         doc.draw.tool = Some(crate::tools::Tool::Wall);
         assert!(glass_edges(&doc).3 > before, "a tool in hand: its card stands over the dock");
-        doc.show.away[0] = true;
-        assert_eq!(glass_edges(&doc).0, theme::GAP, "the Job panel put away: nothing at the left");
     }
 
     #[test]

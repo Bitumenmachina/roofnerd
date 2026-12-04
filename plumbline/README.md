@@ -147,6 +147,9 @@ demos/gableendw.sh         # the gable drawn (call 192, the window's half): the 
 demos/glassw.sh            # moving round the model, measured: the wheel closes on the pointer, a turn is about it, a flick carries on; pictures in demos/captured/glass
 demos/navw.sh              # how the window moves, read as curves (call 218): the wheel from the lot to a receptacle with the place held under the pointer, the tilt as it dives, a pan, Shift and the left button, a flight that frames the door, F, the north arrow, Page Up and Page Down, plan to 3D; seven sessions (ONLY="a b c d e f g"); pictures and strips in demos/captured/navw
 demos/screensw.sh          # any screen, and work never lost (call 222, part A): three screens, the model window drawn in and out, what a person set kept, larger lettering, a program stopped dead and its work taken back; seven sessions (ONLY="a b c d e f g"); pictures in demos/captured/screensw
+demos/waysw.sh             # the way on the map (call 242, point 3; demos/waysw.md): a control in a menu that is shut has a `way` row (control, opener) on the map and the kit's `on` presses the opener, waits for a drawn frame and then the control (Larger lettering through the job's menu); a control with no way that is not in view still fails with the kit's message; pictures in demos/captured/ways
+demos/b1shots.sh          # part B1's working script, not a demonstration (call 260): pictures of the new layout at rest, at work and on a new job, in demos/captured/b1; goes when part B1 is accepted
+demos/b1scroll.sh         # part B1's working script, not a demonstration (call 260): a panel scrolled a step at a time, to see whether its foot steps; goes when part B1 is accepted
 demos/quietw.sh            # quiet, with room (calls 239, 240; demos/quietw.md): the window measured from its own map, VISUAL.md G1 to G16: what floats and how much of the window it covers, the lettering by size, the tools by box and gap, keys, price, red words, what lies over the selected wall, what is cut, at four screens and every step of lettering; sessions r a w n s l m x (ONLY="r a w n s l m x"); part B1 owes every line but G16 (the estimate window's tabs, part C: printed as not yet); pictures in demos/captured/quiet
 demos/twoplansw.sh         # a plan in the second window (call 222, part C; call 224): Estimate and Plan, one plan or two, each with its own wheel, drag, level and layers; what is selected in one marked in the other; looking, never drawing; kept between runs; the estimate's tabs on two lines; six sessions (ONLY="a b c g d e"); pictures in demos/captured/twoplansw
 demos/carryw.sh            # a vanity picked up in the model and carried clear of a clash, red while it is in it; pictures in demos/captured/carry
@@ -229,28 +232,32 @@ The model fills the window. What is on screen with it is a layer of frosted glas
 panels floating over it (the scene behind each one, blurred, under a tint), each with
 round corners and a shadow:
 
-* **Along the top**: the job, Save, Undo, Redo, and at all times the job's price in the
-  color of how sure it is, what is to verify and the dollars riding on it.
-* **Over the model's top right**: the view (3D, Plan, Walk) and Frame, which brings the
-  whole job back into view.
-* **Down the left**: Next steps (what this job needs next, read from the job), the
-  levels, Show (a switch for the ground, the finishes, the framing, each trade, the
-  roof, see-through, how sure, the clashes), the systems, the drawings, Bring in
-  (price lists, assemblies, a prior estimate, an IFC model, a maker's sheet), Items
-  (things to place, made from makers' sheets), and Write out (the BIM model, the
-  estimate, the lenses). A level and a system each have a switch of their own. Click
-  a level and it is shown alone, looked down into.
-* **Along the bottom**: the build bar. Every tool is a button with its mark: Building
-  (Wall, Door, Window, Floor, Room, Roof), Mechanical, electrical, plumbing (Duct, Pipe,
-  Conduit, Cable, Fitting, Equipment, Fixture, Connect) and Edit (Move, Delete). The
-  number keys 1 to 9 and 0 take the first ten in hand when no tool is in hand. With a
-  tool in hand a number is the start of a length (once a line has its start) and never
-  another tool: click the tool you want, or press Esc first.
-* **Over the build bar**: the sizes of the tool picked. They are shown every time a
-  tool is picked, filled with what it will place; type over any of them, and Enter
-  takes the tool in hand.
-* **Down the right**: what is selected, as fields and buttons. A value that can be
-  measured says Measure or Check.
+* **At the top left**: the job's name, which opens the job's menu (Bring in, Write out,
+  Save, Save a copy, Messages, Keys, Help, Lettering), Undo and Redo once something has
+  been done, and Save; under it, while the first job is not done, one line: the next
+  step ("Next: Add doors and windows, 3 of 10"), which opens the ten steps.
+* **At the top right**: the job's price in the color of how sure it is, what is to
+  verify and the dollars riding on it.
+* **At the foot, right**: the view's cluster: the level (Levels: each level with its
+  switch and height, Add level), Layers (every switch, in Building, Systems and On the
+  model, the plans under the tracing with Set scale and Line up; it can be pinned open),
+  3D, Plan, Walk, Whole job (brings the whole job back into view), the compass, and View
+  (the sun, Tilt as I dive).
+* **At the foot**: the tools, in two levels. Wall, Door, Window, Floor, Room and Roof by
+  name; "Cabinets and items" and "Systems", which open upward and show the tool last used
+  from them (Cabinets, Fixture, Equipment; Duct, Pipe, Conduit, Cable, Fitting, Connect);
+  Move and Delete. All items, at the foot of "Cabinets and items", opens the tool chest at
+  the left. The number keys 1 to 9 and 0 take the first ten in hand when no tool is in
+  hand. With a tool in hand a number is the start of a length (once a line has its start)
+  and never another tool: click the tool you want, or press Esc first. Room line is a
+  choice in Room's fields.
+* **Over the tools**: the sizes of the tool picked, in one strip. They are shown every
+  time a tool is picked, filled with what it will place; type over any of them, and
+  Enter takes the tool in hand.
+* **At the right**: what is selected, when something is: its kind and name, Move, Copy
+  and Delete, its key figures, one main button (Measure, or Price it) and rows that open:
+  Price, Where it came from, Work.
+* **Tab** puts every floating thing away and brings them back.
 
 **Moving round the model** is by the pointer, the way a map is moved:
 

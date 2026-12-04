@@ -5,7 +5,8 @@ nothing is added below, and what is no longer so is taken out. How it came to be
 is the calls in `DECISIONS.md` (`DECISIONS-index.md` finds one). Everything this file
 held before 2026-11-26 is `STATUS-history.md`.
 
-**As of 2026-11-28, the lead. It is not a release candidate and it is not tagged.**
+**As of 2026-12-04, the lead. It is not a release candidate and it is not tagged.**
+The work stopped here at Patrick's word, to be carried on from a fresh copy of this branch (call 260); "Where it stopped" below is the first read.
 
 ## Where the work is
 
@@ -20,7 +21,7 @@ the build goes on without asking him, and what he is sent is the manual, changed
 | 3 | The manual; `demos/captured/` let go | **Done, and it goes on**: `manual/index.html` (written by `tools/manual.py` from `manual/manual.md`, this file and `manual/pictures/`) is published to Patrick as one artifact, `https://claude.ai/artifact/DTAkAoTGMcTYEkVAXdHLYt` (to change it: `tools/manual.py take` the new pictures, `tools/manual.py build`, `tools/manual.py page <file>`, and publish that file with the pictures to the same address). Seventeen pictures, each stamped with the commit it is of: all seventeen are of the build of 20a15ea, from the lead's run. `demos/captured/` is no longer kept in the repository. |
 | 4 | The documents put right | **Done.** Four lists are written by tools and checked by the commit hook (`DECISIONS-index.md`, the README's demonstrations, the table in `LICENSES.md`, the manual's page). `TRY-IT.md` is gone: the manual takes its place. |
 | 5 | The earlier program off the branch; the commit hook BuildOS's own | **Done.** It is on `main`, whole. |
-| 5b | **Design review, and the window laid out again** (calls 239, 240) | **Judged; being built.** A design judge on another model measured the screens and searched what shipping programs do (`research/judgment-design-1126.md`): Patrick is right, and it is now in figures. `VISUAL.md` section G has sixteen numbered lines; `demos/quietw.md` is the check, to be proved red first. Part A (contract 240A) came back part done and is **not accepted** (call 248): at rest the house keeps 77 % of the window where it kept 55 %, and the tools are larger and spaced; a second judge on another model read its pictures (`research/judgment-quiet-A-1128.md`) and the lead ruled eleven points, among them the dollars riding kept beside the price, the marks of how sure proved on a job entered Assumed, one place for a message, the view fitted into the free part of the window, and lettering that reaches 4.5 to 1. The builder built the list: `quietw` passes every line part A owes and call 248's eight (its run; the lead's own run is owed), and the wheel, the flight and the tilt of `navw` pass unedited. What fails is of one kind: a demonstration that names a fixed dot of the window as where the door or a wall stands, now that the house is framed in the free part. Call 250 rules it: such a dot becomes a place in the model, asked of the program, proved first on the framing the scripts were written for (contract 250P, a worker's, before part A is accepted). The builder then ran the demonstrations that name no dot: two faults a person would have met were mended in the program (a row out of reach in a thing's panel; a selected wall under its own panel), two more were found and mended (a message going by itself drew both windows again and cost a click; a plain message stood as a card over a drawing in hand), and a control that cannot be used keeps its fainter ink (call 252). It came back a second time and is still **not accepted** (call 254): the builder had made the tools move each time a thing is selected, which is taken back; a cost line's extension is not to repeat its two rows in words; and `scanw` failed with its cause not then found. **Third round, committed as it stands so that it is kept, and still not accepted (calls 255, 256):** the lost clicks had one cause (a message going by itself drew the whole window again; now only the message changes), and with it mended the builder's own runs of `scanw`, `tracew`, `fieldw`, `quietw`, `moneyw`, `movew` and `layoutsw` pass; `renow` fails one line on its first run. The places worker's scripts (call 250) are in the same commit; the lead ran six of them and all passed, and `gableendw`'s failure has its cause and its mend (a turn of the view is asked of the program; the red proof is owed). **Not run on this commit, and owed before part A is done:** `tools/committed.sh`, the lead's own run of all 45 window demonstrations, a judge's reading of the pictures, and the manual's pictures retaken (they are of the layout before this work). Part B is designed (call 242): B1 the layout (the job's menu, the level and layers in the view's cluster, the tools in two levels), then B2 the files. Part C, the estimate window, is designed (call 243): the sixteen divisions, their items and an item's places as one table that opens; four tabs. The outside designer's prompt is `handoff/design-review-prompt.md`; one reading is put to Patrick (`QUESTIONS.md` Q37). |
+| 5b | **Design review, and the window laid out again** (calls 239, 240) | **Part A is built and judged and its acceptance run is two faults short of done; part B1 is part built and stopped mid-work. Neither is accepted.** A design judge on another model measured the screens (`research/judgment-design-1126.md`); `VISUAL.md` section G has sixteen numbered lines and `demos/quietw.md` is the check. **Part A** (contracts 240A, 250P, 240A4; calls 248 to 258): the house keeps about 76 % of the window at rest where it kept 56 %, the tools are 64 high and spaced, a place on screen is asked of the program and so is a turn of the view (call 256), and a judge on another model read its pictures (`research/judgment-240A-pictures.md`, 24 findings; nine were part A's and are mended, call 257; the rest are B1's). The lead's own run of the window demonstrations on the build of 23cd6c7: **25 of the 27 run pass** (see below); `cabinetsw` and `draww` each fail twice with causes not found; 17 are not yet run. Owed before part A is called done: those two causes, the 17, `tools/committed.sh`, and the manual's pictures retaken (they are of the layout before this work). **Part B1** (contract `handoff/contracts/contract-240B1.md`, issued on 23cd6c7, call 258): the Job panel is gone; the job's menu, the price and the view each stand as a small cluster, the tools are in two levels, a thing's panel is in rows, Tab puts the glass away (Shift and Tab steps the roof plane). Stages 1 to 4 of 5 are written; the tree builds and the window's 116 tests pass (the four tests of the removed panels rewritten as call 259 rules). Its builder was stopped part way by a usage limit; its notes, written as it went, are `handoff/W-240B1-report.md`. On its own run before its last mends `quietw` passed every line at rest (the model keeps 92.9 % at 1600, 88.6 % at 1366, 24 things to press) and failed at larger lettering (a control cut); the mends for that are in the tree and **not run**. Stage 5 (every window demonstration on the new layout, its pictures, a judge, the lead's own run) is not begun. Then part B2, the files in the window (contract 240B2), and part C, the estimate window (call 243). |
 | 6 | The window takes every kind of file the command line takes | **The model's half is built and accepted (call 242, as built); the window's half is not.** What a file is, and the reading and writing of every kind, are in one crate, `crates/files`, which the command line now calls: a move proved line for line, with the whole check passing on it. `plumbline kind <file>` says what a file is (`demos/kind.sh`). Bring in as one list of the job's files and Write out as one list (`demos/filesw.md`, part B2, contract 240B2) follow the layout's part B1. |
 | 7 | The eleven files over 2,000 lines cut | **Eight are cut and accepted** (call 245): the model's, the plans', the BIM file's and the command line's, as a move proved line for line, with the whole check passing on the cut tree. The window's three (`panels.rs`, `scene.rs`, `tools.rs`) are cut after the layout work, which is rewriting them. |
 | 8 | The name BuildOS through the code | **Designed (call 246), not begun.** Last, alone: the folder, the crates, the two commands and the environment names change by one script; no byte of anything the program writes moves (the sample house's checksum is the proof); a gate for the name. Contract 246N is written. |
@@ -34,7 +35,17 @@ the build goes on without asking him, and what he is sent is the manual, changed
   pass and none says FAIL; the three gates, the port map and the licence check pass; the
   sample whole house (`plumbline sixteen`) is 880d9fd3c364b5f7, as it has been, and
   prices at $393,981.66.
-- **The window's own tests, on the build of 20a15ea**: 110 pass.
+- **The window demonstrations on part A, the build of 23cd6c7** (the lead's own run, 2026-11-29 and 30, one at a
+  time, nothing beside them): pass on the first run `navw glassw tradesw pricew fixes197w twoplansw screensw quietw
+  renow gableendw planw scanw tracew moneyw movew layoutsw fieldw bringw buildw carryw clashw d4w d5w`; pass on the
+  second run `benchw roomlinew`; **fail twice** `cabinetsw` ("code B24 dark pixels at its middle: with the run 37,
+  before it 0, 6 ft west 2: wanted at least 6, none, none": two dark pixels where there should be none) and `draww`
+  (the saved job has six walls and 101 LF where five and 96 were drawn: a wall of 5 LF that nobody meant). **Not
+  run:** `dressw firstw fixes209w foundw gablew itemlibw itemneww itemsw lightw pagew quantityw roofw shapebenchw
+  shinglew toolsw trimw turnw`.
+- **Part B1 as it stands in the tree** (its builder's runs, not the lead's): it builds; the window's 116 tests
+  pass; `waysw` passed; `quietw` as said in row 5b. Nothing else was run on it. `tools/committed.sh` has not been
+  run on any commit after 56da8e1.
 - **`tools/committed.sh` passed on 56da8e1**, the commit that holds the files crate (123
   test runs from a clean copy of the commit, the window's crate among them; run with
   `COMMITTED_LEAN=1`, call 253, the disk being short). The commit after it changes a
@@ -98,6 +109,15 @@ build it.
 
 ## What is not right
 
+- **Part A's two failures have no cause yet** (`cabinetsw`, `draww`; above). Until each has one, neither the
+  demonstration nor the program is touched to make it pass.
+- `roomlinew` passes only on a second run: one check reads 20 against "more than 20". It was so before this
+  work; it is at its edge and is not loosened.
+- **The tree holds part B1 half done** (the window a person opens today is B1's layout, not judged, with one
+  known fault at larger lettering). The last commit that holds a window run by the lead is 23cd6c7.
+- A scroll area cut to whole rows (`panels::whole_rows`, call 258) has not been judged in motion.
+- `demos/b1shots.sh` and `demos/b1scroll.sh` are part B1's working scripts; they go when B1 is accepted.
+- The manual's pictures and its published page are of the layout before part A.
 - The window is behind the command line (step 6).
 - **The window is busy and its tools are cramped** (Patrick, call 239). At 1600 by 960
   the panels and bars cover a little over half the window; about ninety controls are
@@ -116,6 +136,21 @@ build it.
   itself: a person traces and the finder helps.
 - Designed and not built: an issue list (BCF) read back; a mesh brought in; glTF with
   each thing as its own shape; the sixteen division harnesses (`PROPOSALS.md` 21).
+
+## Where it stopped, and how it is carried on
+
+Everything is in this branch; nothing that matters was left on the machine it was built on.
+
+1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 260.
+2. Build and look: `cargo test --workspace`, then `cargo run -p plumbline -- sixteen /tmp/h.json` and
+   `cargo run -p plumbline-app -- /tmp/h.json`. The window that opens is part B1's layout as its builder left it.
+3. Part A: find the cause of `cabinetsw` and of `draww` on 23cd6c7 (`git worktree add <folder> 23cd6c7`, build
+   there, `tools/window-run.sh cabinetsw draww`); run the 17 not yet run; then `tools/committed.sh`.
+4. Part B1: hand `handoff/contracts/contract-240B1.md` and `handoff/W-240B1-report.md` to a builder on another
+   model, from stage 4's open points (`quietw` at larger lettering) into stage 5; then a judge on its pictures,
+   the lead's own run, and the manual's pictures.
+5. Then, in order: part B2, part C, step 7 (the three long files), step 8 (the name), step 9 (items 9 to 12
+   judged again), the tag, and the production ruling asked of Patrick.
 
 ## What only Patrick can give (nothing waits on it)
 

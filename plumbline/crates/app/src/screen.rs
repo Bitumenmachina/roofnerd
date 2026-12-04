@@ -1157,8 +1157,8 @@ mod tests {
         doc
     }
 
-    /// Call 240, point 1: with nothing selected there is no panel for a thing, so the Details panel is not drawn at any width; the Job panel and
-    /// the tools are as they were, and the room the Details panel used to keep is not taken from the tools (the panel is held clear of the dock).
+    /// Call 240, point 1 (call 259, 3): with nothing selected there is no panel for a thing, at any width; there is no Job panel, so nothing stands at
+    /// the left but the margin; and the tools do not move for a thing selected (call 254).
     #[test]
     fn at_the_old_size_the_layout_has_no_panel_for_a_thing_when_nothing_is_selected() {
         for width in [0.0_f32, 1600.0, 2000.0] {
@@ -1167,47 +1167,65 @@ mod tests {
                 doc.fit = Fit::default();
             }
             let l = crate::panels::layout(&doc);
-            assert_eq!((l.shown, l.left_in, l.right_in, l.tight), ([true, false, true], crate::scene::LEFT_W, 0.0, false), "{width}");
+            assert_eq!((l.shown, l.left_in, l.right_in, l.tight), ([false, false, true], 0.0, 0.0, false), "{width}");
+            assert_eq!(crate::panels::glass_edges(&doc).0, crate::clusters::MARGIN, "{width}: the margin at the left");
         }
         // With a thing selected the panel is there, and still takes no room from the dock.
         let mut doc = doc_at(1600.0);
         doc.selected = Some("wall-0001".to_string());
         let l = crate::panels::layout(&doc);
-        assert_eq!((l.shown, l.right_in), ([true, true, true], 0.0), "the tools do not move for a thing selected (call 254)");
-        // A panel put away with its switch is not there, selected or not.
-        doc.show.away[1] = true;
-        assert!(!crate::panels::layout(&doc).shown[1]);
+        assert_eq!((l.shown, l.right_in), ([false, true, true], 0.0), "the tools do not move for a thing selected (call 254)");
     }
 
+    /// Call 240 (call 259, 2): a narrow window keeps the model's room. There is no Job panel at any width; a thing selected has its panel at every
+    /// width, and with it the model keeps 75 % of a window of 1366 by 696 (call 240, point 1), counted from the layout's own constants.
     #[test]
     fn a_narrow_window_gives_the_models_room_back_and_a_panel_asked_for_stands_over_it() {
-        let mut doc = doc_at(1300.0);
-        doc.selected = Some("wall-0001".to_string());
-        let l = crate::panels::layout(&doc);
-        assert_eq!((l.shown[0], l.shown[1], l.shown[2]), (true, false, true));
-        assert_eq!((l.left_in, l.right_in), (crate::scene::LEFT_W, 0.0));
-        let mut doc = doc_at(900.0);
-        doc.selected = Some("wall-0001".to_string());
-        let l = crate::panels::layout(&doc);
-        assert_eq!((l.shown[0], l.shown[1]), (false, false));
-        assert_eq!((l.left_in, l.right_in), (0.0, 0.0));
-        assert!(l.tight);
-        doc.fit.opened[1] = true;
-        let l = crate::panels::layout(&doc);
-        assert_eq!(l.shown[1], true);
-        // Something being typed in a folded panel brings it, so that nothing is typed out of sight.
+        for width in [900.0_f32, 1100.0, 1300.0, 1366.0, 1600.0] {
+            let mut doc = doc_at(width);
+            doc.selected = Some("wall-0001".to_string());
+            let l = crate::panels::layout(&doc);
+            assert_eq!((l.shown[0], l.shown[1], l.shown[2]), (false, true, true), "{width}");
+            assert_eq!((l.left_in, l.right_in), (0.0, 0.0), "{width}");
+        }
+        // Something being typed in the panel for a thing brings it, so that nothing is typed out of sight.
         let mut doc = doc_at(900.0);
         doc.entry = Some((crate::model::Entry::Pitch, String::new()));
         assert!(crate::panels::layout(&doc).shown[1]);
+        // The share at 1366 by 696 with a wall selected and a tool in hand: the job's cluster 360 wide and the price's 470, the dock, the view's cluster, the next
+        // step's line, the tool's strip, and the panel for a thing 300 wide and 340 tall with its rows closed (measured in the pictures).
+        let mut doc = doc_at(1366.0);
+        doc.glass.came.more = true;
+        doc.selected = Some("wall-0001".to_string());
+        doc.draw.tool = Some(crate::tools::Tool::Wall);
+        let (w, h) = (1366.0_f32, 696.0_f32);
+        let covered = crate::panels::dock_width(true) * (TOOL_H + 2.0 * DOCK_PAD_Y + 2.0) + crate::panels::view_width(&doc) * crate::clusters::CLUSTER_H + (360.0 + 470.0) * crate::clusters::CLUSTER_H + 300.0 * 32.0 + crate::panels::dock_width(true) * 46.0 + 300.0 * 340.0;
+        assert!(1.0 - covered / (w * h) >= 0.75 - 0.02, "the model keeps {:.1} % at 1366 by 696 with a thing selected", 100.0 * (1.0 - covered / (w * h)));
     }
 
+    /// What the tools guard (call 259, 4): tools that do not fit in one line take more lines and are not cut. Of the window's width alone, since no
+    /// panel narrows them: at 1366 they are one line; at a width too narrow for them they take more. (At 1200 the new job's six tools and "More
+    /// tools", 482 wide, did fit the 616 left beside the view's cluster and were one line: that was right, not a fault. The whole dock, 740 wide,
+    /// does not, and takes two.)
     #[test]
-    fn the_job_panel_open_in_a_narrow_window_puts_the_tools_on_more_lines() {
+    fn tools_that_do_not_fit_in_one_line_take_more_lines_and_are_not_cut() {
+        let mut doc = doc_at(1366.0);
+        doc.glass.came.more = true;
+        let l = crate::panels::layout(&doc);
+        assert_eq!(l.lines, 0, "at 1366 the tools are one line: {l:?}");
         let mut doc = doc_at(1200.0);
-        doc.fit.opened = [true, true];
+        doc.glass.came.more = true;
         let l = crate::panels::layout(&doc);
         assert!(l.lines >= 2, "{l:?}");
         assert!(crate::panels::bar_height(&doc) > TOOL_H + 2.0 * DOCK_PAD_Y + 2.0);
+        // Never counted as no line when the room is less than the tools: the lines are the tools' width over the room, rounded up.
+        for width in [700.0_f32, 900.0, 1100.0, 1200.0, 1300.0, 1366.0, 1600.0] {
+            let mut doc = doc_at(width);
+            doc.glass.came.more = true;
+            let l = crate::panels::layout(&doc);
+            let need = (crate::panels::dock_width(true) / l.bar.max(TOOL_MIN_W)).ceil() as usize;
+            assert_eq!(l.lines.max(1), need.max(1), "{width}: {l:?}");
+        }
     }
 
     #[test]

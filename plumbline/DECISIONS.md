@@ -11760,3 +11760,35 @@ own constants and not written as numbers:
    at 1366 they are one line. The figure the builder reports at 1200 wide (room 616
    for tools 740 wide, and "lines 0") is explained or mended first: tools that do
    not fit and are counted as no line is the fault this test exists to catch.
+
+## Call 260 (2026-12-04): the work stops here, to be carried on from a fresh copy of the branch
+
+Patrick, 2026-12-04: the session's room ran out while most of its allowance was
+unused; he asked for a stopping point so that the branch can be taken down and the
+work carried on from there. This replaces call 251's "run to the finish" for this
+session only; the order of work and every other ruling stand.
+
+What is done to stop:
+
+1. **The tree is committed as it stands, marked "Checkpoint, not accepted".** It
+   holds part B1 as its builder left it when a usage limit stopped that builder
+   part way through stage 4: it builds and the window's 116 tests pass; its last
+   mends (the job's menu under the next-step line; the dock's groups wrapping only
+   when the tools take more than one line) were not run in the window. The lead
+   read the builder's last edits and its scripts before committing them.
+2. **The builder's notes go into the repository** (`handoff/W-240B1-report.md`), as
+   they were written, so that whoever takes B1 up has what was tried and what
+   failed. They are a worker's notes, not a record of what is so: STATUS.md is.
+3. **`demos/b1shots.sh` and `demos/b1scroll.sh` are kept, named in the README as
+   part B1's working scripts,** and go when B1 is accepted. They are not
+   demonstrations and prove nothing.
+4. **Part A's acceptance run is recorded as far as it went** (STATUS.md): 25 of 27
+   pass on the build of 23cd6c7; `cabinetsw` and `draww` fail twice each; 17 are
+   not run. Issuing B1 before the run ended (call 258) had the risk named there,
+   and it has come: two faults of part A are now under B1's edits. They are looked
+   for on 23cd6c7 first, then on the head. No expectation is moved.
+5. **Nothing is tagged.** It is not a release candidate.
+
+As built: STATUS.md row 5b, "What was run", "What is not right" and a new section
+"Where it stopped, and how it is carried on"; no code, number, format or
+expectation changed by the lead in this call.

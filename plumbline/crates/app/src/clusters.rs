@@ -493,7 +493,8 @@ pub fn menus(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
         layers_sheet(p, fonts, doc, snap, plans, if other { 0.0 } else { scrolled }, !other);
     }
     let Some(menu) = open else { return };
-    let top = MARGIN + CLUSTER_H + 6.0;
+    // Under the next-step line while it stands, so that a sheet never lies over another floating thing.
+    let top = MARGIN + CLUSTER_H + 8.0 + if doc.glass.guide_away { 0.0 } else { 40.0 };
     match menu {
         Menu::Job => sheet_at_job(p, fonts, "Job menu sheet", "", top, MENU_W, scrolled, |c| {
             menu_row(c, fonts, "Bring in", "Bring in", "plans, prices, models", |doc| {
@@ -541,7 +542,7 @@ pub fn menus(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
             }
         }),
         Menu::Write => sheet_at_job(p, fonts, "Write out sheet", "Write out", top, SHEET_W, scrolled, |c| crate::panels::write_block(c, fonts)),
-        Menu::Steps => sheet_at_job(p, fonts, "Next steps sheet", "The first job", top + if doc.glass.guide_away { 0.0 } else { 38.0 }, SHEET_W + 40.0, scrolled, |c| steps_rows(c, fonts, doc, snap)),
+        Menu::Steps => sheet_at_job(p, fonts, "Next steps sheet", "The first job", top, SHEET_W + 40.0, scrolled, |c| steps_rows(c, fonts, doc, snap)),
         Menu::Messages => sheet_at_job(p, fonts, "Messages sheet", "What was said", top, SHEET_W + 40.0, scrolled, |c| {
             if doc.glass.said.is_empty() {
                 c.spawn((text(fonts, "Nothing has been said yet.", 13.0, Weight::Regular, theme::ink_soft()), Pickable::IGNORE));
