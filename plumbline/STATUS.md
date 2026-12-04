@@ -115,6 +115,14 @@ build it.
   work; it is at its edge and is not loosened.
 - **The tree holds part B1 half done** (the window a person opens today is B1's layout, not judged, with one
   known fault at larger lettering). The last commit that holds a window run by the lead is 23cd6c7.
+- **Found on the lead's own review of 2026-12-04, and not yet traced:** (1) part A's builder dropped one test
+  of the window's crate (`the_bar_is_taller_by_a_line_for_each_line_the_tools_go_on_and_as_it_was_where_it_is_wide`)
+  and renamed two with other expectations, in the commit a6e1cbe, and no call names them; (2) `demos/quietw.sh`
+  took allowances in the same commit (0.6 px on a gap, 1.5 px on what counts as cut) that neither
+  `demos/quietw.md` nor a call states. Each is either written down with its reason or taken back before part A
+  is accepted.
+- `CLAUDE.md`'s table of where each thing is changed names `status_line`, which is gone, and does not name
+  `crates/app/src/clusters.rs`; it is brought up when part B1 is accepted.
 - A scroll area cut to whole rows (`panels::whole_rows`, call 258) has not been judged in motion.
 - `demos/b1shots.sh` and `demos/b1scroll.sh` are part B1's working scripts; they go when B1 is accepted.
 - The manual's pictures and its published page are of the layout before part A.
@@ -125,7 +133,8 @@ build it.
   twice; the Details panel repeats the estimate window. `VISUAL.md` now has the numbers (section G); the
   window does not yet meet them. Step 5b.
 - Three source files are over 2,000 lines, all the window's (step 7):
-  `crates/app/src/panels.rs` 4,017; `scene.rs` 3,248; `tools.rs` 2,330. Three
+  `crates/app/src/panels.rs` 4,334; `scene.rs` 3,353; `tools.rs` 2,350 (each longer than
+  when step 7 was ordered: parts A and B1 added to them). Three
   functions are over 900 lines each and were not cut inside (call 245).
 - The repository's history is 1.76 GB, most of it pictures. History is not rewritten
   (call 237). Pictures are no longer kept in the repository but for the manual's
