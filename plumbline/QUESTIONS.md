@@ -512,9 +512,22 @@ asked for.
 Your rule: every layer of the job has a switch that reads on or off at a glance.
 Today that is twelve switches standing in the left panel, which is part of what
 makes the window busy. The design judgment proposes one chip in the corner that
-says what is off by name ("Layers: Framing off", or "3 off"), which opens a
+says how many are off ("Layers: 2 off"; call 264), which opens a
 sheet with every layer's switch; the sheet can be pinned open for someone who
 wants the switches standing. **Working assumption: that keeps your rule**, and
 part B of the new layout is built that way. If you want the switches standing
 always, say so and they stay as a slim strip. **Nothing waits on this.**
 
+
+## Q38. Is a box held to the whole dot it is laid on? (2026-12-05, call 264)
+
+The quiet check's line N1 holds the dock of tools to one tool's height: 64 units
+times the lettering. At the first step of lettering that is 73.60 dots; the window
+lays every box on a whole dot and the dock is 74. Every tool is on one line there;
+the line fails by four tenths of a dot. Taking the figure up to the whole dot was
+refused by the permission check as easing a check, and it has not been done another
+way. **Working assumption: the line stands as written and shows failing at that one
+step**; nothing else waits on it. A word from you settles it: "whole dot" (the
+figure is taken up to the dot a box is laid on, which is what the window can draw),
+or "as written" (the dock is made a dot lower at that step so that it is under
+73.60).

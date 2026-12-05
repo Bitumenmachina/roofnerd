@@ -11989,3 +11989,42 @@ Keys, What was said, The first job), the Layers list and its switches, the View
 menu, a thing being moved. Their pictures are taken after the builder's piece and
 the judge reads them then.
 
+
+**As built, piece 3a (points 1 to 6; checkpoint a98e33d, not accepted).** The dock is
+one line at every size: what the room does not hold folds into More tools, the two
+groups first, then the building tools from the last; Move and Delete stay once the
+job holds something (`panels::dock_plan_for`, `dock_line`; the folded tools have
+`way` rows, so a script that names one still reaches it). The dock stands at the
+left margin. A tool that opens a list has its caret beside its word and is 20 wider
+for it. The price cluster keeps the dollars riding at every size and takes a second
+line under 1,100 units of room. The view cluster reads "All levels" or the level's
+name and "Layers" or "Layers: 2 off" at every size (`clusters::level_said`,
+`layers_said`). What a person sees changed: at 1366 wide at the default lettering
+Cabinets and items and Systems are in More tools; at 1366 at the largest lettering
+only More tools, Move and Delete stand on the dock. The quiet check gained N1 to N3,
+each shown failing on the program as it stood; two tests were added and none
+removed (118 in the window's crate).
+
+**Open after piece 3a.**
+
+- *N1 at the first step of lettering.* N1 expects the dock's box to be 64 units
+  times the lettering: 73.60 dots at x1.15. The window lays a box on a whole dot and
+  the box is 74. Every tool's top is equal there and the dock is one line; the line
+  fails by four tenths of a dot at that step on all four screens and passes at the
+  other three steps. The builder tried to take the figure up to the whole dot; the
+  permission check refused that as easing a check, the builder stopped, and the lead
+  has not made that change either. N1 stands as written and shows failing until
+  Patrick says whether the figure a box is held to is the whole dot it is laid on.
+  QUESTIONS.md Q38.
+- *Point 4, the rest.* With the dock one line the job's menu still scrolled at
+  1366 by 696 at the largest lettering while a message showed (rows need about 370
+  dots; 311 were left). Ruled: while the job's menu is open the card of what was
+  said stands aside and comes back when the menu shuts; what was said is still
+  written and still held in What was said. Piece 3b builds it, with a line of the
+  quiet check (N4) first.
+- *Layout code no longer used.* `layout().lines`, `panels::bar_height`,
+  `bar_keeps` and `Keeps`, and `screen::bar_plan` and `screen::bar_height` describe
+  docks the window no longer has, and four tests still state them (the wrap; the
+  dollars riding given up at 720 wide). They pass and say nothing true of the
+  window. They come out, each test named with this call as its reason, in one
+  commit of their own after B1 is accepted; they are not touched inside a piece.

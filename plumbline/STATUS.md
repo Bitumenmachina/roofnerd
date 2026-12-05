@@ -21,7 +21,7 @@ the build goes on without asking him, and what he is sent is the manual, changed
 | 3 | The manual; `demos/captured/` let go | **Done, and it goes on**: `manual/index.html` (written by `tools/manual.py` from `manual/manual.md`, this file and `manual/pictures/`) is published to Patrick as one artifact, `https://claude.ai/artifact/DTAkAoTGMcTYEkVAXdHLYt` (to change it: `tools/manual.py take` the new pictures, `tools/manual.py build`, `tools/manual.py page <file>`, and publish that file with the pictures to the same address). Seventeen pictures, each stamped with the commit it is of: all seventeen are of the build of 20a15ea, from the lead's run. `demos/captured/` is no longer kept in the repository. |
 | 4 | The documents put right | **Done.** Three lists are written by tools and checked by the commit hook (`DECISIONS-index.md`, the table in `LICENSES.md`, the manual's page); the hook also checks that the README has one row for each demonstration and none for one that is gone. `TRY-IT.md` is gone: the manual takes its place. |
 | 5 | The earlier program off the branch; the commit hook BuildOS's own | **Done.** It is on `main`, whole. |
-| 5b | **Design review, and the window laid out again** (calls 239, 240) | **Part A is built and judged and its acceptance run is two faults short of done; part B1 is part built and stopped mid-work. Neither is accepted.** A design judge on another model measured the screens (`research/judgment-design-1126.md`); `VISUAL.md` section G has sixteen numbered lines and `demos/quietw.md` is the check. **Part A** (contracts 240A, 250P, 240A4; calls 248 to 258): the house keeps about 76 % of the window at rest where it kept 56 %, the tools are 64 high and spaced, a place on screen is asked of the program and so is a turn of the view (call 256), and a judge on another model read its pictures (`research/judgment-240A-pictures.md`, 24 findings; nine were part A's and are mended, call 257; the rest are B1's). The lead's own run of the window demonstrations on the build of 23cd6c7: **25 of the 27 run pass** (see below); `cabinetsw` and `draww` each fail twice with causes not found; 17 are not yet run. Owed before part A is called done: those two causes, the 17, `tools/committed.sh`, and the manual's pictures retaken (they are of the layout before this work). **Part B1** (contract `handoff/contracts/contract-240B1.md`, issued on 23cd6c7, call 258): the Job panel is gone; the job's menu, the price and the view each stand as a small cluster, the tools are in two levels, a thing's panel is in rows, Tab puts the glass away (Shift and Tab steps the roof plane). Stages 1 to 4 of 5 are written; the tree builds and the window's 116 tests pass (the four tests of the removed panels rewritten as call 259 rules). Its builder was stopped part way by a usage limit; its notes, written as it went, are `handoff/240B1/report.md`. On its own run before its last mends `quietw` passed every line at rest (the model keeps 92.9 % at 1600, 88.6 % at 1366, 24 things to press) and failed at larger lettering (a control cut); the mends for that are in the tree and **not run**. Stage 5 (every window demonstration on the new layout, its pictures, a judge, the lead's own run) is not begun. Then part B2, the files in the window (contract 240B2), and part C, the estimate window (call 243). |
+| 5b | **Design review, and the window laid out again** (calls 239, 240) | **Parts A and B1 are built, are being mended in small pieces, and are not accepted; they are accepted together on the head (call 262).** A design judge measured the screens (`research/judgment-design-1126.md`); `VISUAL.md` section G has sixteen numbered lines and `demos/quietw.md` is the check, which now measures each box exactly with no allowance (call 263). **Part A** (calls 248 to 258): the house keeps most of the window at rest, the tools are 64 high and spaced, a place on screen and a turn of the view are asked of the program. **Part B1** (contract `handoff/contracts/contract-240B1.md`, notes in `handoff/240B1/report.md`): the Job panel is gone; the job's menu, the price and the view each stand as a small cluster; the dock of tools is one line at every size and folds what does not fit into More tools; a thing's panel is in rows; Tab puts the glass away. The two faults of part A's run have their causes and are mended (call 263). A look judge on another model read B1's pictures (`research/judgment-look-1205.md`, 55 points, ruled in call 264): points 1 to 6 are built (checkpoint a98e33d), points 7 to 10 are the builder's next pieces. **Owed before acceptance:** the rest of call 264's mends; the sheets and the Layers list read by a judge; the 35 window demonstrations not yet run on this layout; the lead's own run of all 45; `tools/committed.sh`; the manual's pictures retaken (they are of the layout before this work). Then part B2, the files in the window (contract 240B2), and part C, the estimate window (call 243). |
 | 6 | The window takes every kind of file the command line takes | **The model's half is built and accepted (call 242, as built); the window's half is not.** What a file is, and the reading and writing of every kind, are in one crate, `crates/files`, which the command line now calls: a move proved line for line, with the whole check passing on it. `plumbline kind <file>` says what a file is (`demos/kind.sh`). Bring in as one list of the job's files and Write out as one list (`demos/filesw.md`, part B2, contract 240B2) follow the layout's part B1. |
 | 7 | The eleven files over 2,000 lines cut | **Eight are cut and accepted** (call 245): the model's, the plans', the BIM file's and the command line's, as a move proved line for line, with the whole check passing on the cut tree. The window's three (`panels.rs`, `scene.rs`, `tools.rs`) are cut after the layout work, which is rewriting them. |
 | 8 | The name BuildOS through the code | **Designed (call 246), not begun.** Last, alone: the folder, the crates, the two commands and the environment names change by one script; no byte of anything the program writes moves (the sample house's checksum is the proof); a gate for the name. Contract 246N is written. |
@@ -35,17 +35,17 @@ the build goes on without asking him, and what he is sent is the manual, changed
   pass and none says FAIL; the three gates, the port map and the licence check pass; the
   sample whole house (`plumbline sixteen`) is 880d9fd3c364b5f7, as it has been, and
   prices at $393,981.66.
-- **The window demonstrations on part A, the build of 23cd6c7** (the lead's own run, 2026-11-29 and 30, one at a
-  time, nothing beside them): pass on the first run `navw glassw tradesw pricew fixes197w twoplansw screensw quietw
-  renow gableendw planw scanw tracew moneyw movew layoutsw fieldw bringw buildw carryw clashw d4w d5w`; pass on the
-  second run `benchw roomlinew`; **fail twice** `cabinetsw` ("code B24 dark pixels at its middle: with the run 37,
-  before it 0, 6 ft west 2: wanted at least 6, none, none": two dark pixels where there should be none) and `draww`
-  (the saved job has six walls and 101 LF where five and 96 were drawn: a wall of 5 LF that nobody meant). **Not
-  run:** `dressw firstw fixes209w foundw gablew itemlibw itemneww itemsw lightw pagew quantityw roofw shapebenchw
-  shinglew toolsw trimw turnw`.
-- **Part B1 as it stands in the tree** (its builder's runs, not the lead's): it builds; the window's 116 tests
-  pass; `waysw` passed; `quietw` as said in row 5b. Nothing else was run on it. `tools/committed.sh` has not been
-  run on any commit after 56da8e1.
+- **The window demonstrations on part A, the build of 23cd6c7** (the lead's own run, 2026-11-29 and 30): 25 of
+  the 27 run passed; `cabinetsw` and `draww` failed twice, and their causes are found and mended (call 263). That
+  run was of the layout before B1 and is not evidence for the head.
+- **On the head's layout, the builder's runs, not the lead's** (2026-12-05, one at a time, nothing beside them):
+  pass `waysw toolsw draww cabinetsw moneyw` on the tree of a98e33d; pass `pricew firstw bringw buildw fieldw` on
+  the tree of 23473e5, before the dock was made one line. `quietw` on a98e33d: every line passes but N1, which
+  fails at the first step of lettering only (see "What is not right"). The window's crate: 118 tests pass.
+  **Not run on this layout:** `benchw carryw clashw d4w d5w dressw fixes197w fixes209w foundw gableendw gablew
+  glassw itemlibw itemneww itemsw layoutsw lightw movew navw pagew planw quantityw renow roofw roomlinew scanw
+  screensw shapebenchw shinglew tracew tradesw trimw turnw twoplansw`. The lead has run nothing on this layout
+  yet. `tools/committed.sh` has not been run on any commit after 56da8e1.
 - **`tools/committed.sh` passed on 56da8e1**, the commit that holds the files crate (123
   test runs from a clean copy of the commit, the window's crate among them; run with
   `COMMITTED_LEAN=1`, call 253, the disk being short). The commit after it changes a
@@ -121,9 +121,15 @@ build it.
 - `handoff/240B1/` holds part B1's hand-over while it is unfinished (its builder's notes and two working
   scripts, which prove nothing); the folder goes when B1 is accepted.
 - **The look judge on B1's layout** (`research/judgment-look-1205.md`, call 264): quiet at the default
-  lettering; at larger lettering the dock wraps into ragged rows over the house, figures drop out of the price
-  cluster and the view cluster changes its words. Ten mends are the builder's next piece. The sheets and the
-  Layers list were not judged (no pictures yet).
+  lettering. Built since and not yet judged again: the dock on one line, the dollars riding kept, one wording in
+  the view cluster. Owed: a thing not on show still selected; an empty strip over the dock; a message cut with
+  dots; the job's menu scrolling at the smallest screen at the largest lettering; the small things. The sheets
+  and the Layers list were not judged (no pictures yet).
+- **The quiet check's line N1 fails at the first step of lettering** by four tenths of a dot: it holds the dock
+  to 73.60 dots and the window lays a box on a whole dot, 74. The dock is one line there. The line is left as
+  written (`QUESTIONS.md` Q38; call 264, "Open after piece 3a").
+- **Layout code the window no longer uses**, kept alive by four tests that state docks it no longer has (call
+  264, "Open after piece 3a"). It comes out in a commit of its own after B1 is accepted.
 - **The estimate window cuts words at the largest lettering** and the job's name at the default (call 264;
   part C's). The scene and the glass still read flat (a piece of its own after the acceptance).
 - The manual's pictures and its published page are of the layout before part A.
@@ -155,7 +161,7 @@ build it.
 
 Everything is in this branch; nothing that matters was left on the machine it was built on.
 
-1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 263.
+1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 264.
 2. Build and look: `cargo test --workspace`, then `cargo run -p plumbline -- sixteen /tmp/h.json` and
    `cargo run -p plumbline-app -- /tmp/h.json`. The window that opens is part B1's layout as its builder left it.
 3. Parts A and B1 are accepted together, on the head (call 262): `quietw` on every line B1 owes, with no
@@ -170,7 +176,7 @@ Everything is in this branch; nothing that matters was left on the machine it wa
 
 A sanitized hand estimate in `refs/` (item 13); a sanitized PDF with his own measured
 marks (`QUESTIONS.md` Q36); a real LAZ and a real E57, sanitized; the production
-ruling, after the tag.
+ruling, after the tag; a word on `QUESTIONS.md` Q38 (a box and the whole dot).
 
 ## How the work is run
 
