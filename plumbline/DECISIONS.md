@@ -12184,3 +12184,56 @@ listed under "What to keep".
 
 **Not judged.** The menus of More tools, Cabinets and items and Systems open; a
 clash; a thing moved in 3D; anything in motion.
+
+## Call 268 (2026-12-05): what the older window demonstrations met on the new layout, ruled
+
+A worker is running the 33 window demonstrations that had not been run on the
+layout of part B1 (the build of 292812b; its table is
+`handoff/240B1/runs-1205.md`). Where one fails because the layout moved a thing
+and the demonstration reached for the old place, the reach is mended under call
+266. These are the ones that were the lead's to decide. No expected figure of
+money, quantity or word moves in any of them.
+
+1. **The bench keeps the Items list** (`benchw`, `fixes197w`: "Cabinets and
+   items" not on screen). The program's fault, not the scripts'. `benchw` has
+   said since call 195 that on the bench "the Items list and the panel stay",
+   so that another item is put on the bench by its Change without going back to
+   the house. Part B1 opens the Items list from the dock, and the dock is away
+   on the bench, so the list went with it. Mended in the program (piece 4b):
+   the scripts are not changed.
+2. **A check reads a place asked of the program** (`fixes209w`). Its "no card
+   stands with nothing said" read a fixed box at the lower left, where the old
+   card stood; the dock stands there now. The meaning stays; the box becomes
+   the card's own, taken from the map at a moment when a card stands (call
+   250's rule for a place on the house, held for a place on the glass too),
+   and the map must have no message row when nothing is said.
+3. **A thing's panel stands while the thing is selected** (`gableendw`, and any
+   other that pressed "Show panel Details" to bring a selected thing's panel
+   up). The press comes out: the panel is there. Where the press put the panel
+   away for a picture of the house, Tab clears the glass (call 266). "Show
+   Finishes" and the other switches the Job panel held are reached by name: the
+   kit's `on` opens the Layers list by the map's way to it.
+4. **A flight brings a thing to the middle of the ground the glass leaves
+   clear, not the middle of the window** (`glassw` 08: the door flown to stood
+   left of the thing's panel). Right as built (`nav.rs` has said "the middle of
+   the clear part of the window" since call 218; with a thing's panel standing
+   at the right the two middles now differ). The check asks the program where
+   the door is drawn after the flight and holds it to the middle of the clear
+   part, the panel's edge taken from the map; it no longer reads a written dot.
+5. **The tone of a card is told by its round mark and its words** (`layoutsw`
+   09: "plain, wanted blue"). The card is blue; the check looked for a run of
+   its ink 20 dots tall, which was the old card's edge. The mark is 10 across
+   at the default lettering. `demos/cardcolour.py` takes a run of 8, inside
+   the card's own box from the map; it still refuses a button's edge (one or
+   two dots tall) and a card with no ink of a tone. This is an expectation
+   moved, written here before it is: what is asked of the window (a thing to
+   do first is blue, call 178) is unchanged.
+6. **`navw`**: not ruled; its row is not written yet.
+
+**Two workers and one lock.** A window call waiting behind another window call
+is not let in between demonstrations (only a command under `tools/quiet.sh`
+is), so one worker's calls made one after another kept the other's out for
+three hours. Until the tool is changed: a worker with a long list leaves a
+minute between calls when another worker's call is waiting. To change in
+`tools/window-run.sh` after acceptance: a waiting window call is let in at the
+end of a call.

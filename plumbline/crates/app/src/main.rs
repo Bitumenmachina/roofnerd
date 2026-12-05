@@ -149,6 +149,7 @@ fn main() {
         )
         // The frames drawn, beside the map, for a script that waits on the window and not on the clock (call 237).
         .add_systems(Update, map::frames.after(map::write))
+        .add_systems(Update, panels::let_go_of_the_undrawn.after(scene::rebuild))
         .add_systems(Update, (panels::hover_wash, panels::key_tip, panels::message_goes, panels::message_display, clusters::measure_view_cluster).after(panels::rebuild))
         .add_systems(Update, (clusters::close_on_outside_click.after(scene::orbit_input), clusters::grow.after(model::refresh)).before(panels::rebuild))
         .run();

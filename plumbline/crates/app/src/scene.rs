@@ -208,6 +208,8 @@ pub struct Drawing {
     pub reach: f32,
     /// What was on show, and whether it was a plan, when this was drawn: what is listed above is the picture only while it is what is on show now.
     pub drawn_for: Option<(crate::model::Show, bool)>,
+    /// The job's geometry it was drawn for (a thing placed since is not in it yet).
+    pub drawn_geometry: u64,
 }
 
 /// The few solids everything round or square is made of.
@@ -872,6 +874,7 @@ pub fn build_house(
     drawing.fittings.clear();
     drawing.openings.clear();
     drawing.drawn_for = Some((show.clone(), view.plan));
+    drawing.drawn_geometry = doc.geometry;
     drawing.walls.clear();
     drawing.frames.clear();
     drawing.surfaces.clear();

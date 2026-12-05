@@ -139,7 +139,8 @@ pub fn open_menu(doc: &Doc) -> Option<Menu> {
         Some(Entry::BringIn(_) | Entry::Drawing) => Some(Menu::Bring),
         Some(Entry::Storey) => Some(Menu::Levels),
         Some(Entry::NewItem) => Some(Menu::Items),
-        _ => doc.glass.menu,
+        // On the bench (call 195, 268) the tool chest stays beside the item, so that another item's Change puts it on the bench; the dock is away there.
+        _ => doc.glass.menu.or(doc.bench.is_some().then_some(Menu::Items)),
     }
 }
 
@@ -616,12 +617,20 @@ pub fn menus(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
         Menu::Levels => sheet_at_view(p, fonts, doc, snap, "Levels sheet", "Levels", if doc.glass.pinned { SHEET_W + 8.0 } else { 0.0 }, SHEET_W, true, scrolled, |c| crate::panels::levels_block(c, fonts, doc, snap)),
         Menu::Layers => layers_sheet(p, fonts, doc, snap, plans, scrolled, true),
         Menu::View => sheet_at_view(p, fonts, doc, snap, "View sheet", "View", if doc.glass.pinned { SHEET_W + 8.0 } else { 0.0 }, SHEET_W, true, scrolled, |c| view_rows(c, fonts, doc)),
-        Menu::Items => sheet_at_job(p, fonts, "Tool chest sheet", "Tool chest", (top, bottom), ITEMS_W, scrolled, |c| {
-            let mut close = theme::flat_button(c, fonts, "Close", "", false);
-            close.insert(Named { name: "Close tool chest".into(), scrolls: true });
-            on_click(&mut close, |doc| {
-                doc.glass.menu = None;
-                doc.touch();
+        Menu::Items => sheet_at_job(p, fonts, "Tool chest sheet", "", (top, bottom), ITEMS_W, scrolled, |c| {
+            // The title, and at its right the mark that puts the sheet away, as the message card has (call 267, point 5): no button named Close stands in the list.
+            c.spawn(Node { align_items: AlignItems::Center, padding: UiRect { left: px(6.0), right: px(6.0), bottom: px(4.0), top: px(2.0) }, flex_shrink: 0.0, ..default() }).with_children(|h| {
+                h.spawn((text(fonts, "Tool chest", 15.0, Weight::Semibold, theme::ink()), Pickable::IGNORE));
+                h.spawn(Node { flex_grow: 1.0, ..default() });
+                // (On the bench the chest stays beside the item and cannot be put away.)
+                if doc.bench.is_none() {
+                    let mut away = theme::flat_button(h, fonts, "\u{00D7}", "", false);
+                    away.insert(Named { name: "Put the tool chest away".into(), scrolls: true });
+                    on_click(&mut away, |doc| {
+                        doc.glass.menu = None;
+                        doc.touch();
+                    });
+                }
             });
             crate::panels::chest_block(c, fonts, doc, snap);
         }),
@@ -801,9 +810,10 @@ fn chip<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, name: &str, label: &
 pub struct ViewCluster;
 
 /// Measures the view's cluster as it stands and says so to the layout, which folds the dock against what is really left beside it (call 267, point 1).
-pub fn measure_view_cluster(mut doc: ResMut<Doc>, cluster: Query<&ComputedNode, With<ViewCluster>>, ui: Res<UiScale>) {
+pub fn measure_view_cluster(mut doc: ResMut<Doc>, cluster: Query<&ComputedNode, With<ViewCluster>>) {
     let Some(node) = cluster.iter().next() else { return };
-    let units = node.size.x * node.inverse_scale_factor / ui.0.max(0.1);
+    // The node's size over its target's scale (which already holds the lettering's scale) is its width in the panels' own units.
+    let units = node.size.x * node.inverse_scale_factor;
     if units > 1.0 && (doc.glass.view_real - units).abs() > 0.5 {
         doc.glass.view_real = units;
         doc.touch();

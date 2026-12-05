@@ -1833,7 +1833,7 @@ pub(crate) fn tool_button_as<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts,
     let ink = if on { theme::accent() } else { theme::ink() };
     let rest = if on { theme::accent_glass() } else { Color::NONE };
     let mut e = p.spawn((
-        Node { min_width: px(if opens { opening_width(label) } else { crate::screen::TOOL_MIN_W }), height: px(crate::screen::TOOL_H), padding: UiRect::horizontal(px(6.0)), border_radius: BorderRadius::all(px(theme::BUTTON_RADIUS)), flex_direction: FlexDirection::Column, align_items: AlignItems::Center, justify_content: JustifyContent::Center, row_gap: px(4.0), flex_shrink: 0.0, ..default() },
+        Node { min_width: px(if opens { opening_width(label) } else { crate::screen::TOOL_MIN_W }), height: px(crate::screen::TOOL_H), padding: UiRect::horizontal(px(6.0)), border_radius: BorderRadius::all(px(theme::BUTTON_RADIUS)), flex_direction: FlexDirection::Row, flex_wrap: FlexWrap::Wrap, align_items: AlignItems::Center, align_content: AlignContent::Center, justify_content: JustifyContent::Center, column_gap: px(6.0), flex_shrink: 0.0, ..default() },
         BackgroundColor(rest),
         theme::Washed(rest),
         named(label),
@@ -1844,13 +1844,13 @@ pub(crate) fn tool_button_as<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts,
     }
     e.with_children(|b| {
         mark(b, mark_of, ink);
-        // The word and, when the tool opens a list, its caret in one row: the same distance from every word, whatever the word's width (call 267, point 6).
-        b.spawn((Node { align_items: AlignItems::Center, column_gap: px(6.0), flex_shrink: 0.0, ..default() }, Pickable::IGNORE)).with_children(|r| {
-            r.spawn((theme::tool_text(fonts, label, ink), Pickable::IGNORE));
-            if opens {
-                r.spawn(Node { width: px(8.0), height: px(8.0), align_items: AlignItems::Center, justify_content: JustifyContent::Center, margin: UiRect::top(px(-2.0)), ..default() }).with_children(|c| crate::clusters::caret(c, true, ink));
-            }
-        });
+        // The picture is on a line of its own, then the word and, when the tool opens a list, its caret at the same distance from every word whatever its width
+        // (call 267, point 6). The word stays a direct child of the tool, which is how the map finds it.
+        b.spawn((Node { width: percent(100.0), height: px(4.0), flex_shrink: 0.0, ..default() }, Pickable::IGNORE));
+        b.spawn((theme::tool_text(fonts, label, ink), Pickable::IGNORE));
+        if opens {
+            b.spawn(Node { width: px(8.0), height: px(8.0), align_items: AlignItems::Center, justify_content: JustifyContent::Center, margin: UiRect::top(px(-2.0)), ..default() }).with_children(|c| crate::clusters::caret(c, true, ink));
+        }
         if on {
             b.spawn((Node { position_type: PositionType::Absolute, left: px(10.0), right: px(10.0), bottom: px(3.0), height: px(2.0), border_radius: BorderRadius::all(px(1.0)), ..default() }, BackgroundColor(theme::accent()), Pickable::IGNORE));
         }
@@ -2309,11 +2309,11 @@ pub fn selection_not_drawn(doc: &Doc, snap: &Snapshot, drawing: &crate::scene::D
     opening && drawing.drawn_for.as_ref().is_some_and(|(show, plan)| *show == doc.show && *plan == doc.plan) && !drawing.openings.iter().any(|(p, _, _)| p == path)
 }
 
-/// The thing selected is let go, with its panel, once it is not drawn. NOT REGISTERED in main.rs (call 264, point 7, taken out of piece 3c's schedule: N6 still failed
-/// after one mend, the west window staying selected in the plan cut at the foundation); the function and its test stay for the piece of its own.
-#[allow(dead_code)]
+/// The thing selected is let go, with its panel, once it is not drawn (call 264, point 7; call 267, point 3). An opening is drawn by its wall and has no
+/// placement: it is not drawn when the picture, drawn for this very show, holds no hole of it.
 pub fn let_go_of_the_undrawn(mut doc: ResMut<Doc>, snap: Res<Snapshot>, drawing: Res<crate::scene::Drawing>) {
-    if !selection_not_drawn(&doc, &snap, &drawing) {
+    // Only against a picture of the job as it is now: a thing set down a moment ago is not in the old one.
+    if drawing.drawn_geometry != doc.geometry || snap.revision != doc.revision || !selection_not_drawn(&doc, &snap, &drawing) {
         return;
     }
     doc.selected = None;
@@ -3553,6 +3553,20 @@ pub fn first_words(line: &str, most: usize) -> String {
     out
 }
 
+/// What a shut row says of what it opens to (call 267, point 4): the first line of it, cut at the first comma or full stop (a stop is one followed by a space
+/// or the end, so "3.5 in" stays whole), and, where that is still longer than `most` letters, cut between words. Never dots.
+pub fn first_line(line: &str, most: usize) -> String {
+    let chars: Vec<char> = line.trim().chars().collect();
+    let mut end = chars.len();
+    for (i, c) in chars.iter().enumerate() {
+        if *c == ',' || (*c == '.' && chars.get(i + 1).is_none_or(|n| n.is_whitespace())) {
+            end = i;
+            break;
+        }
+    }
+    first_words(&chars[..end].iter().collect::<String>(), most)
+}
+
 /// A row that opens, with a figure (`said`) or the first words of what it holds (`note`) beside its caret.
 fn disclosure_noted(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, which: usize, word: &str, name: &str, said: Option<(String, Status)>, note: Option<String>, forced: bool, build: impl FnOnce(&mut ChildSpawnerCommands)) {
     let open = doc.glass.rows_open[which] || forced;
@@ -3965,7 +3979,7 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
         }
     });
     let finish = plumbline_world::finish::said_of(&snap.dress, &el.path, el.kind);
-    let first = finish.first().map(|(what, _)| first_words(&pretty(what), 22));
+    let first = finish.first().map(|(what, _)| first_line(&pretty(what), 28));
     disclosure_noted(p, fonts, doc, 1, "Where it came from", "Where it came from", None, first, where_typing, |p| {
         // What it is dressed in, and what priced on it says so (call 58).
         if !finish.is_empty() {
@@ -4504,6 +4518,21 @@ mod bar_tests {
         assert_eq!(first_words("Siding", 22), "Siding");
         assert_eq!(first_words("", 22), "");
         assert_eq!(first_words("Extraordinarilylongwordthatcannotfit here", 10), "");
+    }
+
+    /// Call 267, point 4: a shut row says the first line of what it opens to, cut at the first comma or full stop, and between words if still too long (here 28
+    /// letters). By hand: "Lap siding, cedar, on 7 in exposure" has its comma after "Lap siding" (10 letters): "Lap siding". "Cedar shakes. Stained two coats"
+    /// has its stop after "Cedar shakes" (12): "Cedar shakes". "Brick" has neither and is 5 letters: "Brick". "" is nothing, and the row shows no words, as it shows
+    /// none today for a value with no source. And "Standing seam metal roof panels in two colours" has neither, is 45 letters: cut between words at 28 it is
+    /// "Standing seam metal roof" (24; adding " panels" makes 31). A figure's stop is not a stop: "Siding 3.5 in, cedar" is "Siding 3.5 in".
+    #[test]
+    fn a_shut_row_says_the_first_line_cut_at_a_comma_or_a_stop() {
+        assert_eq!(first_line("Lap siding, cedar, on 7 in exposure", 28), "Lap siding");
+        assert_eq!(first_line("Cedar shakes. Stained two coats", 28), "Cedar shakes");
+        assert_eq!(first_line("Brick", 28), "Brick");
+        assert_eq!(first_line("", 28), "");
+        assert_eq!(first_line("Standing seam metal roof panels in two colours", 28), "Standing seam metal roof");
+        assert_eq!(first_line("Siding 3.5 in, cedar", 28), "Siding 3.5 in");
     }
 
     /// Call 267, point 1: the dock folds against the room it really has beside the view's cluster, at every step of lettering, keeping 12 between them. At 1366
