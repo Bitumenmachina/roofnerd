@@ -12081,3 +12081,34 @@ finding and is mended in the program.
 **As built.** `demos/quietw.sh`, `work(m, picked)`: line 14 reads the picked view's
 map and the work view's; its words say which view each figure is from.
 `demos/quietw.md` says the same under "What call 265 changed".
+
+## Call 266 (2026-12-05): the panel switches that went with the new layout; a thing's panel stands aside for a move
+
+The layout's contract (240B1, point 10) took away the three switches "Show panel
+Job", "Show panel Details" and "Show panel Tools" with the standing panels they
+switched, and gave Tab, which puts all the glass away and brings it back. Five
+window demonstrations still press those switches, 21 times (`gableendw`, `lightw`,
+`movew`, `screensw`, `trimw`). `movew` was the first run on the new layout and
+stopped there.
+
+**Decided.**
+
+1. *Where a script pressed the switches to clear the window for a picture* (all
+   three together, or one of them for the same end), it presses Tab, and Tab again
+   before it next needs a control. That is a change of reach: no figure and no
+   expected word of any script moves. A press that served another end is listed to
+   the lead with its line and is not changed without a ruling.
+2. *A thing's panel stands aside while that thing is being moved.* `movew` put the
+   panel away because four feet east of the wall the pointer would be under it, and
+   a place under a panel is not a place on the plan. That was a fault a person met
+   too: a thing could not be set down where its own panel stood. While a move is in
+   hand (the button down on the thing, or the Move tool's second place being
+   chosen) the thing's panel is not drawn and takes no click; it comes back when the
+   move ends. `VISUAL.md` line 14 already asks it: nothing floats over the place
+   under a tool. `movew`'s line 105 goes, and the demonstration then proves the
+   rule, since its drag ends where the panel stood.
+3. *A thing's panel has no switch of its own.* It stands while a thing is selected;
+   Escape lets the thing go and the panel with it; Tab puts all glass away. Whether
+   that keeps "every panel has a switch that reads on or off at a glance" is
+   Patrick's (`QUESTIONS.md` Q39); the working assumption is that it does, as the
+   panel is the selection's and has no life apart from it.

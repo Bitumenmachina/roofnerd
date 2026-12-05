@@ -531,3 +531,13 @@ step**; nothing else waits on it. A word from you settles it: "whole dot" (the
 figure is taken up to the dot a box is laid on, which is what the window can draw),
 or "as written" (the dock is made a dot lower at that step so that it is under
 73.60).
+
+## Q39. Does a thing's panel need a switch of its own? (2026-12-05, call 266)
+
+In the new layout the panel of a selected thing stands while the thing is selected.
+Escape lets the thing go and its panel with it; Tab puts all the glass away; the
+panel stands aside by itself while the thing is being moved. It has no switch that
+puts it away while the thing stays selected. **Working assumption: that keeps your
+rule** that every panel can be put away and reads on or off at a glance, because
+the panel belongs to the selection. If you want a fold on it, say so. **Nothing
+waits on this.**
