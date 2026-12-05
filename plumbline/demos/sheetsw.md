@@ -43,3 +43,11 @@ Pictures: `demos/captured/sheets/<view>/NN-model.png` (view `1600` or `1366`), n
 
 A line that fails on the program as it stands is a finding and is reported as printed. It is not weakened, and the
 program is not mended in the piece that wrote this.
+
+## What call 267 point 5 added
+
+Line "tool chest (1600 and 1366): no button named Close stands in it; its put-away mark does". From the map taken with the tool chest open: the sheet is the rect
+"Tool chest sheet"; a control stands in it when the middle of its rect is inside the sheet's. By hand: before the mend the list opens with a flat button "Close"
+(named "Close tool chest"), so a control named Close tool chest stands in the sheet and "Put the tool chest away" does not exist: the line reads FAIL with
+"a button named Close stands in it; its put-away mark does not stand in it". After: no Close, and the round-less mark "×" at the title's right is named
+"Put the tool chest away" and stands inside the sheet: PASS. (The map's name for the old button was "Close tool chest"; the sheet's own name is the sheet.)

@@ -141,6 +141,15 @@ for view, label, strip in (("1600", "1600 by 960, default lettering", True), ("1
         if s is None or sheet in s["rect"]:
             wrong.append("it is not gone after Escape")
         line(not wrong, f"{key} ({view}): " + ("title drawn, every control whole in the window" + (", no 'more below' strip" if strip else "") + ", gone on Escape" if not wrong else "; ".join(wrong[:3])))
+    # Call 267, point 5: the tool chest has no button named Close in its list; the sheet is put away by its mark, which stands in it.
+    o = load(os.path.join(T, f"m-{view}-chest-open.txt"))
+    if o and "Tool chest sheet" in o["rect"]:
+        box = o["rect"]["Tool chest sheet"]
+        stands = lambda n: n in o["rect"] and box[0] <= o["rect"][n][0] + o["rect"][n][2] / 2 <= box[0] + box[2] and box[1] <= o["rect"][n][1] + o["rect"][n][3] / 2 <= box[1] + box[3]
+        wrong = (["a button named Close stands in it"] if stands("Close") or stands("Close tool chest") else []) + ([] if stands("Put the tool chest away") else ["its put-away mark does not stand in it"])
+        line(not wrong, f"tool chest ({view}): " + ("no button named Close stands in it; its put-away mark does" if not wrong else "; ".join(wrong)))
+    else:
+        line(False, f"tool chest ({view}): not opened")
     m = load(os.path.join(T, f"m-{view}-move.txt"))
     line(bool(m) and any(t == MOVE for _, t in m["types"]), f"a move part way ({view}): " + ("the Move tool's card is up" if m and any(t == MOVE for _, t in m["types"]) else "the map does not say a move is in hand"))
 print()
