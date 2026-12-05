@@ -631,6 +631,36 @@ for prefix, tag, m in sized():
 wrong = [f"{c}: " + "; ".join(f"'{w}' at {', '.join(at[:3])}{' ...' if len(at) > 3 else ''}" for w, at in ws.items()) for c, ws in said.items() if len(ws) != 1]
 reportM("N3", "one wording in the view cluster: the level control and the layers control read the same at every screen and step", ("; ".join(wrong) if wrong else "; ".join(f"{c} '{next(iter(ws))}'" for c, ws in said.items() if ws)), not wrong and all(said.values()), "(one word each)")
 
+# N4: the job's menu shows every row: where quietw has it open, no "more below" strip, and the last row (Lettering) whole inside the sheet. Exact.
+opened, short = 0, []
+for path in sorted(glob.glob(os.path.join(T, "m-*.txt"))):
+    m = load(path)
+    sheet = m["rect"].get("Job menu sheet")
+    if not sheet or not m["win"]: continue
+    opened += 1
+    tag = os.path.basename(path)[2:-4]
+    if "More below" in m["rect"]: short.append(f"{tag}: a 'more below' strip stands in the menu")
+    last = [t for t in m["types"] if t[6] == "Lettering"]
+    if not last: short.append(f"{tag}: the Lettering row is not on screen (the sheet is {sheet[2]:.0f} by {sheet[3]:.0f})")
+    elif not (last[0][2] >= sheet[0] and last[0][3] >= sheet[1] and last[0][2] + last[0][4] <= sheet[0] + sheet[2] and last[0][3] + last[0][5] <= sheet[1] + sheet[3]):
+        short.append(f"{tag}: the Lettering row runs past the sheet")
+reportM("N4", "the job's menu shows every row: no 'more below' strip, and its last row (Lettering) whole inside the sheet", f"{opened} views with the menu open; " + ("; ".join(short[:4]) if short else "every row whole"), opened >= 8 and not short, "(exact)")
+
+# N5: no word of the card of what was said, of the control that brings it back, or of the next-step line ends in dots.
+dotted, seen = [], 0
+for path in sorted(glob.glob(os.path.join(T, "m-*.txt"))):
+    m = load(path)
+    if not m["win"]: continue
+    homes = [tuple(b) for b in m["messages"]]
+    if "Last message" in m["rect"]: homes.append(m["rect"]["Last message"])
+    nexts = [t for t in m["types"] if t[6].startswith("Next:")]
+    for t in m["types"]:
+        inside_ = any(h[0] <= t[2] + t[4] / 2 <= h[0] + h[2] and h[1] <= t[3] + t[5] / 2 <= h[1] + h[3] for h in homes) or any(abs(t[3] - n[3]) < 12 and t[2] >= n[2] - 20 and t[2] <= n[2] + n[4] + 60 for n in nexts)
+        if inside_:
+            seen += 1
+            if t[6].rstrip().endswith("...") or t[6].rstrip().endswith("\u2026"): dotted.append(f"{os.path.basename(path)[2:-4]}: '{t[6][-40:]}'")
+reportM("N5", "no word of a message, or of the next-step line, ends in dots", f"{seen} pieces of lettering read; " + ("; ".join(dotted[:4]) if dotted else "none cut"), seen >= 10 and not dotted, "(exact)")
+
 print()
 print("Lines 8 and 9 (colour) are the test in crates/app/src/theme.rs; run `cargo test -p plumbline-app contrast`.")
 if FAILED:

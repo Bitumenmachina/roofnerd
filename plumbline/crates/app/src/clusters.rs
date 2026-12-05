@@ -454,9 +454,9 @@ pub fn next_step(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &
     let all = crate::panels::steps_of(doc, snap);
     let done = all.iter().filter(|s| s.done).count();
     let Some(next) = all.iter().position(|s| !s.done) else { return };
-    p.spawn(glass_card(Node { position_type: PositionType::Absolute, top: px(MARGIN + CLUSTER_H + 8.0), left: px(MARGIN), height: px(32.0), padding: UiRect::horizontal(px(6.0)), align_items: AlignItems::Center, column_gap: px(2.0), max_width: percent(60.0), overflow: Overflow::clip(), ..default() })).with_children(|bar| {
+    p.spawn(glass_card(Node { position_type: PositionType::Absolute, top: px(MARGIN + CLUSTER_H + 8.0), left: px(MARGIN), min_height: px(32.0), padding: UiRect::axes(px(6.0), px(0.0)), align_items: AlignItems::Center, column_gap: px(2.0), max_width: percent(60.0), overflow: Overflow::clip(), ..default() })).with_children(|bar| {
         let mut line = bar.spawn((theme::rounded(Node { padding: UiRect::axes(px(8.0), px(3.0)), align_items: AlignItems::Center, min_height: px(24.0), flex_shrink: 1.0, min_width: px(0.0), ..default() }, theme::BUTTON_RADIUS), BackgroundColor(Color::NONE), theme::Washed(Color::NONE), named(Menu::Steps.opener())));
-        line.with_child((text(fonts, format!("Next: {} \u{b7} {} of {}", all[next].what, done, all.len()), 13.0, Weight::Medium, theme::ink()), TextLayout::no_wrap(), Pickable::IGNORE));
+        line.with_child((text(fonts, format!("Next: {} \u{b7} {} of {}", all[next].what, done, all.len()), 13.0, Weight::Medium, theme::ink()), Pickable::IGNORE));
         on_click(&mut line, |doc| toggle(doc, Menu::Steps));
         let mut away = bar.spawn((theme::rounded(Node { padding: UiRect::axes(px(8.0), px(3.0)), align_items: AlignItems::Center, min_height: px(24.0), flex_shrink: 0.0, ..default() }, theme::BUTTON_RADIUS), BackgroundColor(Color::NONE), theme::Washed(Color::NONE), named("Put the next step away")));
         away.with_child((text(fonts, "\u{d7}", 13.0, Weight::Medium, theme::ink_soft()), Pickable::IGNORE));
@@ -507,6 +507,13 @@ fn menu_row(c: &mut ChildSpawnerCommands, fonts: &Fonts, name: &str, word: &str,
     });
 }
 
+/// Where the job's sheets stand, down from the window's top and up from its foot: under the next-step line while it stands, so that a sheet never
+/// lies over another floating thing, and ending 8 above the tools, whatever the lettering (what is longer than the room scrolls). What was said and
+/// the chip that reads the pointer stand aside while a sheet is open, so nothing else is reserved (call 264, points 4 and 8).
+pub fn sheet_room(doc: &Doc) -> (f32, f32) {
+    (MARGIN + CLUSTER_H + 8.0 + if doc.glass.guide_away { 0.0 } else { 40.0 }, crate::panels::glass_edges(doc).3 + 8.0)
+}
+
 /// The job's menu, under the job's cluster, and the sheets it opens.
 pub fn menus(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot, plans: &crate::plans::Plans, scrolled: f32) {
     let open = open_menu(doc);
@@ -517,17 +524,9 @@ pub fn menus(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
         layers_sheet(p, fonts, doc, snap, plans, if other { 0.0 } else { scrolled }, !other);
     }
     let Some(menu) = open else { return };
-    // Under the next-step line while it stands, so that a sheet never lies over another floating thing.
-    let top = MARGIN + CLUSTER_H + 8.0 + if doc.glass.guide_away { 0.0 } else { 40.0 };
-    // And ending above the tools, whatever the lettering: what is longer than the room between them scrolls.
-    let mut bottom = crate::panels::glass_edges(doc).3 + 8.0;
-    // ... and above what stands on the tools: the card of what was said (or the control that brings it back), and the chip that reads the pointer.
-    if crate::panels::message_exists(doc) {
-        bottom += if crate::panels::message_card_up(doc) { 56.0 } else { 36.0 };
-    }
-    if doc.plan || doc.draw.tool.is_some() || doc.bench.is_some() || doc.walk {
-        bottom += 36.0;
-    }
+    let (top, bottom) = sheet_room(doc);
+    // Nothing else stands over the tools while one of these sheets is open: what was said and the chip that reads the pointer stand aside (call 264,
+    // points 4 and 8), so the sheet's room runs down to the tools, with 8 clear. Levels, Layers and View do not use this room.
     match menu {
         Menu::Job => sheet_at_job(p, fonts, "Job menu sheet", "", (top, bottom), MENU_W, scrolled, |c| {
             menu_row(c, fonts, "Bring in", "Bring in", "plans, prices, models", |doc| {

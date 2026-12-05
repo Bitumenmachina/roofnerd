@@ -25,6 +25,9 @@ use plumbline_world::{units, view, Discipline, Kind};
 pub struct MainUi;
 #[derive(Component)]
 pub struct PointerText;
+/// The chip that says where the pointer is: it stands only while it has a place to say (call 264, point 8).
+#[derive(Component)]
+pub struct PointerChip;
 #[derive(Component)]
 pub struct InspectorScroll;
 
@@ -300,6 +303,44 @@ pub fn one_line(message: &str, most: usize) -> String {
         _ => cut,
     };
     format!("{}…", whole.trim_end_matches(|c: char| c.is_whitespace() || c == ',' || c == ';' || c == ':'))
+}
+
+/// A message in at most two lines of `per_line` letters, broken between words and never ended in dots (call 264, point 9). What does not fit the two
+/// is not lost: the whole message stays in "What was said".
+pub fn said_in_lines(message: &str, per_line: usize) -> Vec<String> {
+    let first = message.lines().next().unwrap_or("").trim();
+    let mut lines: Vec<String> = Vec::new();
+    let mut now = String::new();
+    for word in first.split_whitespace() {
+        let grown = if now.is_empty() { word.chars().count() } else { now.chars().count() + 1 + word.chars().count() };
+        if grown > per_line && !now.is_empty() {
+            lines.push(std::mem::take(&mut now));
+            if lines.len() == 2 {
+                break;
+            }
+        }
+        if !now.is_empty() {
+            now.push(' ');
+        }
+        now.push_str(word);
+    }
+    if lines.len() < 2 && !now.is_empty() {
+        lines.push(now);
+    }
+    lines
+}
+
+/// A sheet of the job's menu is open (the menu, Bring in, Write out, the first job, What was said, Keys, the tool chest): they share one place and
+/// one room over the tools.
+pub fn job_sheet_open(doc: &Doc) -> bool {
+    use crate::clusters::Menu;
+    matches!(crate::clusters::open_menu(doc), Some(Menu::Job | Menu::Bring | Menu::Write | Menu::Steps | Menu::Messages | Menu::Keys | Menu::Items))
+}
+
+/// What was said stands aside while such a sheet is open (call 264, point 4): not drawn, whole in "What was said", and back when the sheet shuts if
+/// its time has not run out.
+pub fn said_aside(doc: &Doc) -> bool {
+    job_sheet_open(doc)
 }
 
 /// What the bar along the foot says: nothing while a card says it in full, and nothing once
@@ -1851,13 +1892,22 @@ fn toast(stack: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
         return;
     }
     message_card(stack, fonts, doc);
-    let said = pretty(&one_line(&doc.message, 80));
-    let mut last = stack.spawn((glass_card(Node { display: if message_card_up(doc) { Display::None } else { Display::Flex }, height: px(28.0), padding: UiRect::horizontal(px(12.0)), align_items: AlignItems::Center, overflow: Overflow::clip(), flex_shrink: 1.0, min_width: px(0.0), max_width: px(560.0), ..default() }), named("Last message"), theme::Washed(Color::NONE), theme::LastMessage));
-    last.with_child((text(fonts, said, 13.0, Weight::Regular, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
+    let said: Vec<String> = said_in_lines(&doc.message, 78).iter().map(|l| pretty(l)).collect();
+    let mut last = stack.spawn((glass_card(Node { display: if message_card_up(doc) || said_aside(doc) { Display::None } else { Display::Flex }, flex_direction: FlexDirection::Column, justify_content: JustifyContent::Center, min_height: px(28.0), padding: UiRect::axes(px(12.0), px(4.0)), align_items: AlignItems::FlexStart, overflow: Overflow::clip(), flex_shrink: 1.0, min_width: px(0.0), max_width: px(560.0), ..default() }), named("Last message"), theme::Washed(Color::NONE), theme::LastMessage));
+    last.with_children(|c| {
+        for line in said {
+            c.spawn((text(fonts, line, 13.0, Weight::Regular, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
+        }
+    });
     on_click(&mut last, |doc| {
         doc.card_away = false;
         doc.touch();
     });
+}
+
+/// The chip that reads the pointer stands while it has a place to read and no sheet of the job's menu is over the model.
+pub fn chip_stands(doc: &Doc) -> bool {
+    doc.pointer.is_some() && !job_sheet_open(doc)
 }
 
 /// Where the pointer is on the model, in a small chip over the tools' left, while a tool is in hand or the plan is looked at.
@@ -1865,7 +1915,8 @@ fn pointer_chip(stack: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
     if !(doc.plan || doc.draw.tool.is_some() || doc.bench.is_some() || doc.walk) {
         return;
     }
-    stack.spawn(glass_card(Node { align_self: AlignSelf::FlexStart, height: px(28.0), padding: UiRect::horizontal(px(12.0)), align_items: AlignItems::Center, column_gap: px(9.0), flex_shrink: 0.0, ..default() })).with_children(|bar| {
+    // It stands only with a place to say: a chip that says only "Plan" is a bar with nothing in it (call 264, point 8).
+    stack.spawn((glass_card(Node { display: if chip_stands(doc) { Display::Flex } else { Display::None }, align_self: AlignSelf::FlexStart, height: px(28.0), padding: UiRect::horizontal(px(12.0)), align_items: AlignItems::Center, column_gap: px(9.0), flex_shrink: 0.0, ..default() }), PointerChip)).with_children(|bar| {
         bar.spawn(Node { flex_shrink: 0.0, ..default() }).with_child((text(fonts, if doc.bench.is_some() { "Bench" } else if doc.walk { "On foot" } else if doc.plan { "Plan" } else { "3D" }, 11.0, Weight::Medium, theme::ink_soft()), Pickable::IGNORE));
         // A width of its own, so that the chip does not slide as the pointer comes onto the model and leaves it.
         bar.spawn(Node { flex_shrink: 0.0, width: px(250.0), ..default() }).with_child((text(fonts, "", 11.0, Weight::Regular, theme::ink_soft()), TextLayout::no_wrap(), PointerText, Pickable::IGNORE));
@@ -2601,7 +2652,7 @@ pub(crate) fn message_card(mid: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &
                     None => (MaterialNode(Handle::default()), BackgroundColor(theme::frost())),
                 };
                 mid.spawn((
-                    Node { display: if message_card_up(doc) { Display::Flex } else { Display::None }, max_width: px(640.0), column_gap: px(10.0), padding: UiRect::axes(px(12.0), px(10.0)), border: UiRect::all(px(1.0)), border_radius: BorderRadius::all(px(theme::PANEL_RADIUS - 4.0)), ..default() },
+                    Node { display: if message_card_up(doc) && !said_aside(doc) { Display::Flex } else { Display::None }, max_width: px(640.0), column_gap: px(10.0), padding: UiRect::axes(px(12.0), px(10.0)), border: UiRect::all(px(1.0)), border_radius: BorderRadius::all(px(theme::PANEL_RADIUS - 4.0)), ..default() },
                     tinted,
                     frosted,
                     BorderColor::all(theme::frost_edge()),
@@ -2664,14 +2715,15 @@ pub fn message_exists(doc: &Doc) -> bool {
 /// down (call 255, point 1).
 pub fn message_display(doc: Res<Doc>, mut cards: Query<&mut Node, (With<theme::MessageCard>, Without<theme::LastMessage>)>, mut last: Query<&mut Node, (With<theme::LastMessage>, Without<theme::MessageCard>)>) {
     let up = message_card_up(&doc);
+    let aside = said_aside(&doc);
     for mut node in &mut cards {
-        let want = if up { Display::Flex } else { Display::None };
+        let want = if up && !aside { Display::Flex } else { Display::None };
         if node.display != want {
             node.display = want;
         }
     }
     for mut node in &mut last {
-        let want = if up { Display::None } else { Display::Flex };
+        let want = if up || aside { Display::None } else { Display::Flex };
         if node.display != want {
             node.display = want;
         }
@@ -3989,7 +4041,13 @@ pub fn place_labels(doc: Res<Doc>, camera: Query<(&Camera, &GlobalTransform), Wi
 }
 
 /// Where the pointer is on the model, to the sixteenth, in the status bar.
-pub fn write_pointer(doc: Res<Doc>, mut out: Query<&mut Text, With<PointerText>>) {
+pub fn write_pointer(doc: Res<Doc>, mut out: Query<&mut Text, With<PointerText>>, mut chip: Query<&mut Node, With<PointerChip>>) {
+    let want = if chip_stands(&doc) { Display::Flex } else { Display::None };
+    for mut node in &mut chip {
+        if node.display != want {
+            node.display = want;
+        }
+    }
     let Ok(mut text) = out.single_mut() else { return };
     // With a tool in hand, what the next pick would snap to is said beside where it is.
     let snapped = doc.draw.found.as_ref().map(|f| f.kind.name()).filter(|n| !n.is_empty()).map(|n| format!("     {n}")).unwrap_or_default();
@@ -4276,6 +4334,71 @@ mod bar_tests {
         let before = glass_edges(&doc).3;
         doc.draw.tool = Some(crate::tools::Tool::Wall);
         assert!(glass_edges(&doc).3 > before, "a tool in hand: its card stands over the dock");
+    }
+
+    /// Call 264, points 4, 8 and 9, figures by hand. The sheet's room: the window's foot less the dock (TOOL_H + 2 x DOCK_PAD_Y + 2) less the margin and 8
+    /// is where it ends, with the card of what was said up or not: the same number. A bare chip does not stand without a place; a word is broken
+    /// between words, in two lines, never with dots; the tool's card stands only with a tool or a typed value in hand.
+    #[test]
+    fn what_was_said_stands_aside_for_the_job_sheets_and_a_bare_strip_is_not_drawn() {
+        let mut doc = crate::build_doc("/nonexistent/aside.json".to_string(), None).expect("a new job");
+        doc.fit = crate::screen::Fit { width: 1366.0, folded: crate::screen::folded(1366.0), opened: [false; 2], lettering: 0 };
+        doc.say(Tone::Warned, "Something was left out of the file, and the card has to say what.");
+        assert!(message_card_up(&doc), "a warning stands on the card");
+        let without = crate::clusters::sheet_room(&doc);
+        assert!(!said_aside(&doc), "no sheet: the card is drawn");
+        doc.glass.menu = Some(crate::clusters::Menu::Job);
+        assert!(said_aside(&doc) && job_sheet_open(&doc), "the job's menu open: the card stands aside");
+        assert_eq!(crate::clusters::sheet_room(&doc), without, "the room is the same with the card up or not: nothing is reserved for it");
+        assert_eq!(without.1, glass_edges(&doc).3 + 8.0, "ends 8 above the dock");
+        assert!(message_exists(&doc), "it is still there to come back, and in What was said");
+        for menu in [crate::clusters::Menu::Bring, crate::clusters::Menu::Write, crate::clusters::Menu::Steps, crate::clusters::Menu::Messages, crate::clusters::Menu::Keys, crate::clusters::Menu::Items] {
+            doc.glass.menu = Some(menu);
+            assert!(said_aside(&doc), "{menu:?} shares the place");
+        }
+        doc.glass.menu = Some(crate::clusters::Menu::View);
+        assert!(!said_aside(&doc), "the view's sheets are another place");
+        doc.glass.menu = None;
+        assert!(!said_aside(&doc), "the menu shut: it comes back");
+        // The chip that reads the pointer holds nothing without a place.
+        doc.plan = true;
+        doc.pointer = None;
+        assert!(!chip_stands(&doc), "no place to read: no bar saying only Plan");
+        doc.pointer = Some([1.0, 2.0, 0.0]);
+        assert!(chip_stands(&doc));
+        doc.glass.menu = Some(crate::clusters::Menu::Job);
+        assert!(!chip_stands(&doc), "a sheet open: it stands aside");
+        // The strip over the dock: only with a tool in hand or a value being typed; the dock's height agrees.
+        doc.glass.menu = None;
+        doc.draw.tool = None;
+        doc.entry = None;
+        assert!(!strip_stands(&doc));
+        let bare = dock_height(&doc);
+        assert_eq!(bare, crate::screen::TOOL_H + 2.0 * crate::screen::DOCK_PAD_Y + 2.0);
+        doc.draw.tool = Some(crate::tools::Tool::Wall);
+        assert!(strip_stands(&doc));
+        assert_eq!(dock_height(&doc), bare + 54.0);
+    }
+
+    /// The first words of a new job are 69 letters: one line of 78; at 40 the break falls after "at the" (38 letters), the rest is the second line (30); at 20
+    /// after "not yet" (18), then "saved. Next, at the" (19), and the rest is not drawn on the chip (it is whole in What was said); no line ends in dots.
+    #[test]
+    fn a_message_is_broken_between_words_in_two_lines_and_never_cut_with_dots() {
+        let said = "A new job, not yet saved. Next, at the top left, says where to start.";
+        assert_eq!(said.chars().count(), 69);
+        assert_eq!(said_in_lines(said, 78), vec![said.to_string()], "it fits one line of 78: one line");
+        let two = said_in_lines(said, 40);
+        assert_eq!(two, vec!["A new job, not yet saved. Next, at the".to_string(), "top left, says where to start.".to_string()]);
+        let three = said_in_lines(said, 20);
+        assert_eq!(three.len(), 2, "two lines at most");
+        assert_eq!(three[0], "A new job, not yet");
+        assert_eq!(three[1], "saved. Next, at the");
+        for l in said_in_lines(&"word ".repeat(80), 78) {
+            assert!(!l.ends_with("...") && !l.ends_with('\u{2026}'));
+        }
+        assert!(said_in_lines("", 78).is_empty());
+        let doc = crate::build_doc("/nonexistent/first-words.json".to_string(), None).expect("a new job");
+        assert_eq!(doc.message, "A new job, not yet saved. Next, at the top left, says where to start.", "a new job's first words");
     }
 
     /// Call 264, point 1, the figures worked by hand (tool widths: a word of n letters is n x 6.9 + 13 dots, at least 56, and a tool that opens a list

@@ -202,7 +202,7 @@ pub fn build_doc_with(path: String, roof_arg: Option<String>, taken: Option<Stri
     let (tone, message) = if taken.is_some() {
         (Tone::Done, "Took the recovered work. It is not saved yet: Save keeps it.".to_string())
     } else if fresh {
-        (Tone::Done, format!("A new job. Next steps, at the top left, says where to start. Save keeps it as {}.", std::path::Path::new(&path).file_stem().and_then(|s| s.to_str()).unwrap_or("this job")))
+        (Tone::Done, "A new job, not yet saved. Next, at the top left, says where to start.".to_string())
     } else if report.stale.is_empty() {
         (Tone::Done, "Opened.".to_string())
     } else { (Tone::Warned, format!("Opened. Figures in the file did not match its geometry for {} and were worked out again.", report.stale.join(", "))) };

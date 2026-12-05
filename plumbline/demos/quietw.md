@@ -106,3 +106,13 @@ Three lines, written before the mend (call 264, points 1, 5 and 6; printed as N1
   line where one line is too short.
 - **N3, one wording in the view cluster.** The level control reads the same at every screen and every step for the same state of the job (the sample house: the
   words are "All levels"), and the layers control too ("Layers", or "Layers: 2 off" with the count when any is off).
+
+- **N4, the job's menu shows every row.** At every screen and step of lettering where quietw has the job's menu open, the menu has no "more below" strip and its last
+  row, Lettering, stands whole inside the sheet. Exact. Worked by hand for 1366 by 696 dots at the largest lettering (x1.50), the menu's rows (seven rows of 24 units,
+  the rule, the Lettering row and the sheet's own padding, about 247 units) come to about 370 dots; the room under the next-step line (156 dots from the top) down to the
+  dock (96 dots high, the margin 24 and 8 clear: 696 - 24 - 96 - 12 = 564) is 408 dots when the card of what was said stands aside, and 408 - 84 = 324 when the card is
+  drawn: the rows do not fit with the card, and do without it.
+- **N5, no word of a message is cut with dots.** No piece of lettering of the card of what was said, of the control that brings it back, or of the next-step line ends in
+  "..." or in the one-character ellipsis. Exact. Worked by hand: the job's first words were "A new job. Next steps, at the top left, says where to start. Save keeps it as
+  Elm Court house." 92 letters, more than the 80 the control that brings the message back holds, so it ended "...as" and an ellipsis; the new words, "A new job, not yet
+  saved. Next, at the top left, says where to start." are 68.
