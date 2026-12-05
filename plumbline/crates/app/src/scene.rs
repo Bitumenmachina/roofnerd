@@ -2009,7 +2009,7 @@ pub fn room_for_card(doc: Res<Doc>, snap: Res<Snapshot>, mut orbit: ResMut<Orbit
     // The card and the bars are drawn in units the lettering's step scales (call 222): their edges are those units times the scale.
     let k = ui.0.max(0.1);
     let top = (TOP_H + 80.0) * k;
-    let bottom = h - (crate::clusters::MARGIN + crate::panels::bar_height(&doc) + 10.0) * k - card_h * k - 14.0 * k;
+    let bottom = h - (crate::clusters::MARGIN + crate::panels::dock_height(&doc) + 10.0) * k - card_h * k - 14.0 * k;
     if bottom - top < 120.0 {
         return;
     }

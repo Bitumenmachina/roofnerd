@@ -86,3 +86,23 @@ Since call 263 the map also gives each control's box as the program laid it out
 (`rect`: left, top, width, height, to a hundredth of a dot), and the rows above to a
 hundredth. Every line here is measured from those and with no allowance: a gap of 6
 is 6.00 or more, and a thing is inside its panel when its box is.
+
+## What call 264 added
+
+Three lines, written before the mend (call 264, points 1, 5 and 6; printed as N1 to N3 with M1 to M8).
+
+- **N1, the dock is one line.** At every screen and every step of lettering, every tool on the dock has the same top (to the hundredth of a dot the map
+  writes, so equal) and the dock's box is one tool high: 52 (the tool) + 5 + 5 (the dock's padding) + 2 (its edge) = 64 units, times the lettering's step.
+  Worked by hand for 1366 wide at the largest lettering (x1.50): the window is 1366 / 1.5 = 910.7 units wide; what the tools have is that less two margins
+  of 16, the view's cluster of 540 and 12 between: 910.7 - 32 - 540 - 12 = 326.7. Six dots are kept clear, so 320.7 is the room for a line. A tool is its
+  word at 6.9 a letter plus 13, never under 56, and a tool that opens a list 20 more for its caret. All the dock: 366 (the six) + 246 (Cabinets and items
+  158, Systems 82, 6 between) + 118 (Move 56, Delete 56, 6 between) + 34 (two gaps of 17) + 18 (edges) = 782: over. More tools (102) in place of the two:
+  638: over. Fewer of the six: with one of them 328, over; with none, 102 + 118 + 17 + 18 = 255, which fits. So at 1366 and x1.50 the line holds
+  More tools, Move and Delete, and the six and the two groups are in More tools. At 1366 and the default lettering the room is 1366 - 32 - 540 - 12 = 782, and six are kept clear: 776. The
+  whole dock (782) is over, so Cabinets and items and Systems are in More tools, and the six, More tools, Move and Delete (638) stand. At the first step (x1.15) the
+  room is 603.8 less 6 = 597.8: 638 is over, and the six less Roof (304 + 102 + 118 + 34 + 18 = 576) fit.
+- **N2, the dollars riding stay.** Where the price cluster at the default lettering holds a figure of dollars riding ("$17,060.62 riding"), it holds the same
+  figure at each step of lettering. The cluster gives up its words and its counts as the room narrows; it does not give up a figure of dollars, and takes a second
+  line where one line is too short.
+- **N3, one wording in the view cluster.** The level control reads the same at every screen and every step for the same state of the job (the sample house: the
+  words are "All levels"), and the layers control too ("Layers", or "Layers: 2 off" with the count when any is off).

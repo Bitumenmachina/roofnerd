@@ -199,6 +199,8 @@ pub fn names_in(menu: Menu, doc: &Doc, snap: &Snapshot) -> Vec<String> {
         }
         Menu::Systems => out.extend(SYSTEMS.map(|t| t.name().to_string())),
         Menu::More => {
+            // What the room left no place for on the dock stands first (call 264, point 1).
+            out.extend(crate::panels::BUILDING_SIX[crate::panels::dock_plan(doc).building..].iter().map(|t| t.name().to_string()));
             out.extend(ITEMS.map(|t| t.name().to_string()));
             out.extend(SYSTEMS.map(|t| t.name().to_string()));
             out.push("All items".into());
@@ -233,13 +235,14 @@ fn opener_of(menu: Menu) -> &'static str {
 pub fn ways(doc: &Doc, snap: &Snapshot) -> Vec<(String, String)> {
     let mut out = Vec::new();
     let open = open_menu(doc);
-    let came = doc.glass.came.more;
+    // "Cabinets and items" and "Systems" stand on the dock, or are in "More tools" (a new job, or a room too small for both).
+    let stand = crate::panels::dock_plan(doc).groups_stand;
     for menu in Menu::ALL {
         // Skipped: a sheet that is open, the layers' sheet while it is pinned, and the group of tools the dock does not have (it has either the two
         // groups or "More tools").
         let there = match menu {
-            Menu::Cabinets | Menu::Systems => !came,
-            Menu::More => came,
+            Menu::Cabinets | Menu::Systems => !stand,
+            Menu::More => stand,
             Menu::Layers => open == Some(Menu::Layers) || doc.glass.pinned,
             _ => open == Some(menu),
         };
@@ -371,7 +374,15 @@ pub fn price_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sna
     if !doc.glass.came.price {
         return;
     }
-    p.spawn(glass_card(Node { position_type: PositionType::Absolute, top: px(MARGIN), right: px(MARGIN), height: px(CLUSTER_H), padding: UiRect::horizontal(px(14.0)), align_items: AlignItems::Center, column_gap: px(10.0), overflow: Overflow::clip(), min_width: px(0.0), ..default() })).with_children(|bar| {
+    // The dollars riding are never left out (call 264, point 5): where the line is too short for them the cluster takes a second line.
+    let two = crate::panels::bar_width(doc) < 1100.0;
+    let node = if two {
+        Node { position_type: PositionType::Absolute, top: px(MARGIN), right: px(MARGIN), padding: UiRect::axes(px(14.0), px(3.0)), flex_direction: FlexDirection::Column, align_items: AlignItems::FlexEnd, overflow: Overflow::clip(), min_width: px(0.0), ..default() }
+    } else {
+        Node { position_type: PositionType::Absolute, top: px(MARGIN), right: px(MARGIN), height: px(CLUSTER_H), padding: UiRect::horizontal(px(14.0)), align_items: AlignItems::Center, column_gap: px(10.0), overflow: Overflow::clip(), min_width: px(0.0), ..default() }
+    };
+    p.spawn(glass_card(node)).with_children(|card| {
+        let first = |bar: &mut ChildSpawnerCommands| {
         let priced = snap.estimate.as_ref().is_some_and(|e| !e.lines.is_empty() || !e.allowance_on.is_empty());
         let (price, status) = match (&snap.estimate, priced) {
             (Some(e), true) => crate::sheet::dollars(Some(&e.price)),
@@ -404,10 +415,12 @@ pub fn price_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sna
                 }
             });
         }
+        };
+        let second = |bar: &mut ChildSpawnerCommands| {
         let questions = snap.verify.questions.len();
         if questions > 0 {
             // One control, in ink: how many questions, and the dollars that ride on them; it opens Verify in field.
-            let said = match snap.verify.riding.filter(|_| crate::panels::bar_width(doc) >= 1100.0) {
+            let said = match snap.verify.riding {
                 Some(x) => format!("{questions} to verify, ${} riding", view::figure(x, 2)),
                 None => format!("{questions} to verify"),
             };
@@ -418,6 +431,14 @@ pub fn price_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sna
                 doc.tab = crate::model::Tab::Verify;
                 doc.redraw();
             });
+        }
+        };
+        if two {
+            card.spawn(Node { align_items: AlignItems::Center, column_gap: px(10.0), min_height: px(28.0), flex_shrink: 0.0, ..default() }).with_children(|row| first(row));
+            second(card);
+        } else {
+            first(card);
+            second(card);
         }
     });
 }
@@ -713,17 +734,20 @@ fn view_rows(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
 }
 
 /// What the Layers chip says: nothing off, or what is off by name (up to two) or by count.
-pub fn layers_said(doc: &Doc, snap: &Snapshot) -> String {
-    let off: Vec<&str> = crate::panels::layers_state(doc, snap).into_iter().filter(|(_, on, _)| !on).map(|(name, _, _)| name).collect();
-    match off.len() {
-        0 => "Layers".to_string(),
-        1 | 2 if bar_wide(doc) => format!("Layers: {} off", off.join(", ")),
-        n => format!("Layers: {n} off"),
+/// What the level control reads, at every size (call 264, point 6): the level's name, "All levels", or "Levels" while there is none.
+pub fn level_said(doc: &Doc, snap: &Snapshot) -> String {
+    let level = doc.show.storey.as_ref().and_then(|p| snap.storeys.iter().find(|s| &s.path == p)).map(|s| s.name.clone()).or_else(|| if snap.storeys.len() == 1 { snap.storeys.first().map(|s| s.name.clone()) } else { None });
+    match (level, snap.storeys.is_empty()) {
+        (Some(name), _) => name,
+        (None, true) => "Levels".to_string(),
+        (None, false) => "All levels".to_string(),
     }
 }
 
-fn bar_wide(doc: &Doc) -> bool {
-    crate::panels::bar_width(doc) >= 1440.0
+pub fn layers_said(doc: &Doc, snap: &Snapshot) -> String {
+    // One wording at every size (call 264, point 6): "Layers", or how many are off.
+    let off = crate::panels::layers_state(doc, snap).into_iter().filter(|(_, on, _)| !on).count();
+    if off == 0 { "Layers".to_string() } else { format!("Layers: {off} off") }
 }
 
 /// A chip of the view's cluster that opens a sheet: a word, and an arrowhead that says it opens upward.
@@ -742,16 +766,8 @@ fn chip<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, name: &str, label: &
 /// level and 3D and Plan; the layers come with the first thing to show, Walk and the compass with the first wall (call 242, point 6).
 pub fn view_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
     let open = open_menu(doc);
-    let compact = !bar_wide(doc);
     p.spawn(glass_card(Node { height: px(CLUSTER_H), padding: UiRect::horizontal(px(6.0)), align_items: AlignItems::Center, column_gap: px(2.0), flex_shrink: 0.0, ..default() })).with_children(|bar| {
-        // The level the tools draw on, and the levels: "Level: first floor".
-        let level = doc.show.storey.as_ref().and_then(|p| snap.storeys.iter().find(|s| &s.path == p)).map(|s| s.name.clone()).or_else(|| if snap.storeys.len() == 1 { snap.storeys.first().map(|s| s.name.clone()) } else { None });
-        let said = match (&level, snap.storeys.is_empty()) {
-            (Some(name), _) if compact => name.clone(),
-            (Some(name), _) => format!("Level: {name}"),
-            (None, true) => if compact { "Levels".to_string() } else { "Level: none yet".to_string() },
-            (None, false) => if compact { "All levels".to_string() } else { "Level: all".to_string() },
-        };
+        let said = level_said(doc, snap);
         on_click(&mut chip(bar, fonts, Menu::Levels.opener(), &said, open == Some(Menu::Levels)), |doc| toggle(doc, Menu::Levels));
         if doc.glass.came.layers {
             let said = layers_said(doc, snap);
@@ -775,13 +791,14 @@ pub fn view_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap
 pub fn flyout(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, menu: Menu) {
     use crate::tools::{self, Tool};
     let in_hand = doc.draw.tool;
-    let (first, second): (&[Tool], &[Tool]) = match menu {
-        Menu::Cabinets => (&ITEMS, &[]),
-        Menu::Systems => (&SYSTEMS, &[]),
-        _ => (&ITEMS, &SYSTEMS),
+    let folded: &[Tool] = &crate::panels::BUILDING_SIX[crate::panels::dock_plan(doc).building..];
+    let (zeroth, first, second): (&[Tool], &[Tool], &[Tool]) = match menu {
+        Menu::Cabinets => (&[], &ITEMS, &[]),
+        Menu::Systems => (&[], &SYSTEMS, &[]),
+        _ => (folded, &ITEMS, &SYSTEMS),
     };
     p.spawn(glass_card(Node { flex_direction: FlexDirection::Column, row_gap: px(6.0), padding: UiRect::axes(px(crate::screen::DOCK_PAD_X), px(crate::screen::DOCK_PAD_Y)), align_items: AlignItems::Center, max_width: percent(100.0), ..default() })).with_children(|f| {
-        for row in [first, second] {
+        for row in [zeroth, first, second] {
             if row.is_empty() {
                 continue;
             }
@@ -799,4 +816,25 @@ pub fn flyout(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, menu: Menu
             });
         }
     });
+}
+
+#[cfg(test)]
+mod view_words {
+    use super::*;
+
+    /// Call 264, point 6: the view cluster's two words are the same at every size of window and of lettering for the same state of the job.
+    #[test]
+    fn the_level_and_layers_controls_read_the_same_at_every_size() {
+        let mut doc = crate::build_doc("/nonexistent/view-words.json".to_string(), None).expect("a new job");
+        let snap = Snapshot::default();
+        let mut level = Vec::new();
+        let mut layers = Vec::new();
+        for width in [700.0_f32, 911.0, 1050.0, 1188.0, 1366.0, 1440.0, 1600.0, 2560.0] {
+            doc.fit = crate::screen::Fit { width, folded: crate::screen::folded(width), opened: [false; 2], lettering: 0 };
+            level.push(level_said(&doc, &snap));
+            layers.push(layers_said(&doc, &snap));
+        }
+        assert!(level.iter().all(|w| w == "Levels"), "no level yet: {level:?}");
+        assert!(layers.iter().all(|w| w == "Layers"), "none off: {layers:?}");
+    }
 }

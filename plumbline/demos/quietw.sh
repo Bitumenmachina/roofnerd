@@ -573,6 +573,64 @@ for tag, label, session in (("r-rest", "at rest", "r"), ("n-rest", "on the new j
         if c < worst[0]: worst = (c, f"'{t[6][:24]}' {t[1]}")
         green += sum(1 for p in box if p[1] > p[0] + 25 and p[1] > p[2] + 10 and p[0] < 110)
     reportM("M8", f"contrast of each piece of lettering against the glass beside it ({label}): the least; dots of green", f"{worst[0]:.2f} to 1 at {worst[1]}; {green}", worst[0] >= 4.5 and green == 0, "(4.5 to 1 at the least; 0)")
+# ---------------------------------------------------------------- call 264: the dock is one line; the dollars riding stay; one wording
+def sized(tags=("rest", "l1", "l2", "l3")):
+    for prefix in ("s", "l", "m", "x"):
+        for tag in tags:
+            m = view(f"m-{prefix}-{tag}.txt")
+            if m and m["win"]: yield prefix, tag, m
+
+# N1: every tool on the dock has the same top, exactly, and the dock's box is one tool high (52 + 5 + 5 + 2 = 64 units, times the lettering).
+checked, bad = 0, []
+for path in sorted(glob.glob(os.path.join(T, "m-*-rest.txt")) + glob.glob(os.path.join(T, "m-*-l[123].txt"))):
+    m = load(path)
+    if not m["tools"] or not m["win"] or not m["rect"]: continue
+    s = m["lettering"][1] if m["lettering"] else 1.0
+    tops = {n: m["rect"][n][1] for n in m["tools"] if n in m["rect"]}
+    if not tops: continue
+    checked += 1
+    tag = os.path.basename(path)[2:-4]
+    if len(set(tops.values())) != 1:
+        bad.append(f"{tag}: {len(set(tops.values()))} different tops ({', '.join(f'{n} {t:.2f}' for n, t in list(tops.items())[:4])} ...)")
+    first = m["rect"][next(iter(tops))]
+    cx, cy = first[0] + first[2] / 2, first[1] + first[3] / 2
+    home = [f for f in m["floats"] if f[0] <= cx <= f[0] + f[2] and f[1] <= cy <= f[1] + f[3]]
+    dock = min(home, key=lambda f: f[2] * f[3]) if home else None
+    if dock and dock[3] > 64.0 * s + 0.01:
+        bad.append(f"{tag}: the dock's box is {dock[3]:.2f} high (one tool is {64.0 * s:.2f})")
+reportM("N1", "the dock is one line: every tool has the same top and the dock's box is one tool high, at every screen and step of lettering", f"{checked} views; " + ("; ".join(bad[:4]) if bad else "all one line"), checked >= 8 and not bad, "(same top, exactly; one tool high)")
+
+# N2: the dollars riding at the default lettering are in the price cluster at every step of lettering.
+riding = re.compile(r"\$[\d,]+\.\d\d riding")
+def riding_in(m):
+    return sorted({mm.group(0) for t in m["types"] for mm in [riding.search(t[6])] if mm})
+lost = []; held = 0
+for prefix in ("s", "l", "m", "x"):
+    base = view(f"m-{prefix}-rest.txt")
+    if not base: continue
+    want = riding_in(base)
+    if not want: continue
+    held += 1
+    for tag in ("l1", "l2", "l3"):
+        m = view(f"m-{prefix}-{tag}.txt")
+        if m and riding_in(m) != want:
+            lost.append(f"{prefix} {tag} x{m['lettering'][1] if m['lettering'] else 1:.2f}: " + (", ".join(riding_in(m)) or "no figure of dollars riding"))
+reportM("N2", "the dollars riding stay in the price cluster at every step of lettering", f"{held} screens hold a figure at the default" + ("; gone at " + "; ".join(lost[:4]) if lost else "; the same figure at every step"), held >= 3 and not lost, "(the same figure)")
+
+# N3: the words of the level control and of the layers control are the same at every screen and step for the same state of the job.
+def words_of(m, control):
+    r = m["rect"].get(control)
+    if not r: return None
+    inside_ = [t for t in m["types"] if r[0] <= t[2] + t[4] / 2 <= r[0] + r[2] and r[1] <= t[3] + t[5] / 2 <= r[1] + r[3]]
+    return " ".join(t[6] for t in sorted(inside_, key=lambda t: t[2]))
+said = {"Levels": {}, "Layers": {}}
+for prefix, tag, m in sized():
+    for control in said:
+        w = words_of(m, control)
+        if w is not None: said[control].setdefault(w, []).append(f"{prefix}-{tag}")
+wrong = [f"{c}: " + "; ".join(f"'{w}' at {', '.join(at[:3])}{' ...' if len(at) > 3 else ''}" for w, at in ws.items()) for c, ws in said.items() if len(ws) != 1]
+reportM("N3", "one wording in the view cluster: the level control and the layers control read the same at every screen and step", ("; ".join(wrong) if wrong else "; ".join(f"{c} '{next(iter(ws))}'" for c, ws in said.items() if ws)), not wrong and all(said.values()), "(one word each)")
+
 print()
 print("Lines 8 and 9 (colour) are the test in crates/app/src/theme.rs; run `cargo test -p plumbline-app contrast`.")
 if FAILED:

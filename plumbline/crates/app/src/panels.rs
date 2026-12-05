@@ -443,6 +443,65 @@ pub fn dock_width(came: bool) -> f32 {
     building + rest + 2.0 * crate::screen::DOCK_PAD_X + 2.0
 }
 
+/// What stands on the dock's one line (call 264, point 1): how many of the six building tools stand by name (the rest are in "More tools"), whether
+/// "Cabinets and items" and "Systems" stand by name (else they are in "More tools"), and whether Move and Delete stand (they do once the job has
+/// something in it). The dock never takes a second line: what does not fit is folded into "More tools".
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DockPlan {
+    pub building: usize,
+    pub groups_stand: bool,
+    pub edit: bool,
+}
+
+/// The six tools of a first takeoff, in the order the dock lays them.
+pub const BUILDING_SIX: [crate::tools::Tool; 6] = [crate::tools::Tool::Wall, crate::tools::Tool::Door, crate::tools::Tool::Window, crate::tools::Tool::Floor, crate::tools::Tool::Room, crate::tools::Tool::Roof];
+
+/// What a tool that opens a list is wide: its word, and room for its caret at the word's right (the box stays symmetrical about the word).
+pub fn opening_width(label: &str) -> f32 {
+    crate::screen::tool_width(label) + 20.0
+}
+
+/// How wide the dock's line is with this on it, in the panels' own units.
+pub fn dock_line(building: usize, groups_stand: bool, edit: bool) -> f32 {
+    use crate::screen::{tool_width as w, TOOL_GAP};
+    let mut parts: Vec<f32> = Vec::new();
+    if building > 0 {
+        parts.push(BUILDING_SIX[..building].iter().map(|t| w(t.name())).sum::<f32>() + (building as f32 - 1.0) * TOOL_GAP);
+    }
+    parts.push(if groups_stand { opening_width("Cabinets and items") + opening_width("Systems") + TOOL_GAP } else { opening_width("More tools") });
+    if edit {
+        parts.push(w("Move") + w("Delete") + TOOL_GAP);
+    }
+    // Between two groups: the gap, the hairline and the gap again.
+    parts.iter().sum::<f32>() + (parts.len() as f32 - 1.0) * (2.0 * crate::screen::GROUP_GAP - 15.0) + 2.0 * crate::screen::DOCK_PAD_X + 2.0
+}
+
+/// Which tools stand on the dock's line in a room this wide (units), for a job that has or has not come to its first thing drawn. Everything stands if
+/// it fits; else "Cabinets and items" and "Systems" go into "More tools"; else the building tools go there from the last, one at a time. Move and
+/// Delete stay once they have come.
+pub fn dock_plan_for(room: f32, came: bool) -> DockPlan {
+    let room = room.max(crate::screen::TOOL_MIN_W) - 6.0;
+    if came && dock_line(6, true, true) <= room {
+        return DockPlan { building: 6, groups_stand: true, edit: true };
+    }
+    let mut n = 6;
+    while n > 0 && dock_line(n, false, came) > room {
+        n -= 1;
+    }
+    DockPlan { building: n, groups_stand: false, edit: came }
+}
+
+/// The dock's plan now.
+pub fn dock_plan(doc: &Doc) -> DockPlan {
+    dock_plan_for(layout(doc).bar, doc.glass.came.more)
+}
+
+/// How tall the dock is now: one line, and over it the card of the tool in hand (its fields), which the view keeps clear of too (call 240).
+pub fn dock_height(doc: &Doc) -> f32 {
+    let strip = if strip_stands(doc) { 46.0 + 8.0 } else { 0.0 };
+    crate::screen::TOOL_H + 2.0 * crate::screen::DOCK_PAD_Y + 2.0 + strip
+}
+
 /// How the main window is laid out now: which panels are in it, how wide the room is that the tools have beside the view's cluster, and how many
 /// lines the tools are on (0: one).
 pub fn layout(doc: &Doc) -> crate::screen::Layout {
@@ -461,7 +520,7 @@ pub fn layout(doc: &Doc) -> crate::screen::Layout {
 pub fn glass_edges(doc: &Doc) -> (f32, f32, f32, f32) {
     let m = crate::clusters::MARGIN;
     let top = m + crate::clusters::CLUSTER_H + 8.0 + if doc.glass.guide_away { 0.0 } else { 40.0 };
-    let bottom = m + 8.0 + if panels_on(doc)[2] { bar_height(doc) } else { crate::clusters::CLUSTER_H };
+    let bottom = m + 8.0 + if panels_on(doc)[2] { dock_height(doc) } else { crate::clusters::CLUSTER_H };
     (m, top, m, bottom)
 }
 
@@ -480,7 +539,9 @@ pub fn strip_stands(doc: &Doc) -> bool {
     doc.draw.tool.is_some() || matches!(doc.entry, Some((Entry::Settings(_) | Entry::Length | Entry::Distance | Entry::Room | Entry::Cabinets, _)))
 }
 
-/// How tall the tools' bar is now.
+/// How tall the tools' bar would be on as many lines as the room asks: the count the dock used to wrap by (call 264 took the wrap away; `dock_height` is what the
+/// window uses, and a test still states this one).
+#[allow(dead_code)]
 pub fn bar_height(doc: &Doc) -> f32 {
     // The dock, and over it the card of the tool in hand (its fields), which the view keeps clear of too (call 240).
     let strip = if strip_stands(doc) { 46.0 + 8.0 } else { 0.0 };
@@ -1708,7 +1769,7 @@ pub(crate) fn tool_button_as<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts,
     let ink = if on { theme::accent() } else { theme::ink() };
     let rest = if on { theme::accent_glass() } else { Color::NONE };
     let mut e = p.spawn((
-        Node { min_width: px(crate::screen::TOOL_MIN_W), height: px(crate::screen::TOOL_H), padding: UiRect::horizontal(px(6.0)), border_radius: BorderRadius::all(px(theme::BUTTON_RADIUS)), flex_direction: FlexDirection::Column, align_items: AlignItems::Center, justify_content: JustifyContent::Center, row_gap: px(4.0), flex_shrink: 0.0, ..default() },
+        Node { min_width: px(if opens { opening_width(label) } else { crate::screen::TOOL_MIN_W }), height: px(crate::screen::TOOL_H), padding: UiRect::horizontal(px(6.0)), border_radius: BorderRadius::all(px(theme::BUTTON_RADIUS)), flex_direction: FlexDirection::Column, align_items: AlignItems::Center, justify_content: JustifyContent::Center, row_gap: px(4.0), flex_shrink: 0.0, ..default() },
         BackgroundColor(rest),
         theme::Washed(rest),
         named(label),
@@ -1721,7 +1782,9 @@ pub(crate) fn tool_button_as<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts,
         mark(b, mark_of, ink);
         b.spawn((theme::tool_text(fonts, label, ink), Pickable::IGNORE));
         if opens {
-            b.spawn(Node { position_type: PositionType::Absolute, right: px(6.0), top: px(7.0), ..default() }).with_children(|c| crate::clusters::caret(c, true, ink));
+            // Beside its word, on the word's line, at its right (the box has room kept for it at both sides of the word).
+            let half = label.chars().count() as f32 * 6.9 / 2.0;
+            b.spawn(Node { position_type: PositionType::Absolute, left: percent(50.0), margin: UiRect { left: px(half + 6.0), ..default() }, bottom: px(13.0), width: px(8.0), height: px(8.0), align_items: AlignItems::Center, justify_content: JustifyContent::Center, ..default() }).with_children(|c| crate::clusters::caret(c, true, ink));
         }
         if on {
             b.spawn((Node { position_type: PositionType::Absolute, left: px(10.0), right: px(10.0), bottom: px(3.0), height: px(2.0), border_radius: BorderRadius::all(px(1.0)), ..default() }, BackgroundColor(theme::accent()), Pickable::IGNORE));
@@ -1769,8 +1832,7 @@ pub(crate) fn cabinets_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &
 /// small as what it holds. The tools do not move for a selection, a message or typing: the column is made upward from the foot.
 pub(crate) fn bottom_stack(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot, tools_on: bool) {
     p.spawn((Node { position_type: PositionType::Absolute, left: px(crate::clusters::MARGIN), right: px(crate::clusters::MARGIN), bottom: px(crate::clusters::MARGIN), flex_direction: FlexDirection::Row, align_items: AlignItems::FlexEnd, column_gap: px(12.0), ..default() }, Pickable::IGNORE)).with_children(|row| {
-        row.spawn((Node { flex_grow: 1.0, flex_basis: px(0.0), ..default() }, Pickable::IGNORE));
-        row.spawn((Node { flex_direction: FlexDirection::Column, align_items: AlignItems::Center, row_gap: px(8.0), flex_shrink: 1.0, min_width: px(0.0), max_width: percent(100.0), ..default() }, Pickable::IGNORE)).with_children(|stack| {
+        row.spawn((Node { flex_direction: FlexDirection::Column, align_items: AlignItems::FlexStart, row_gap: px(8.0), flex_shrink: 1.0, min_width: px(0.0), max_width: percent(100.0), ..default() }, Pickable::IGNORE)).with_children(|stack| {
             toast(stack, fonts, doc);
             pointer_chip(stack, fonts, doc);
             if tools_on {
@@ -1925,38 +1987,30 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
     // Every tool, in two levels (contract 240B1): the six of a first takeoff by name, then "Cabinets and items" and "Systems", each opening upward
     // and showing the tool last used from it, then Move and Delete. On a job with nothing drawn there are the six and one "More tools"; the rest
     // comes with the first thing drawn.
-    let came = doc.glass.came.more;
     let open = crate::clusters::open_menu(doc);
     if matches!(open, Some(crate::clusters::Menu::Cabinets | crate::clusters::Menu::Systems | crate::clusters::Menu::More)) {
         crate::clusters::flyout(p, fonts, doc, open.unwrap_or(crate::clusters::Menu::More));
     }
-    // Where the room is less than the tools (a large lettering, a narrow window) the tools go on more lines, by group and then inside a group.
-    let wraps = layout(doc).lines > 1;
-    p.spawn(glass_card(Node { padding: UiRect::axes(px(crate::screen::DOCK_PAD_X), px(crate::screen::DOCK_PAD_Y)), column_gap: px(if wraps { crate::screen::TOOL_GAP } else { crate::screen::GROUP_GAP }), row_gap: px(crate::screen::TOOL_GAP), align_items: AlignItems::Center, flex_wrap: FlexWrap::Wrap, justify_content: JustifyContent::Center, max_width: percent(100.0), ..default() })).with_children(|dock| {
+    // One line, always (call 264, point 1): what the room does not hold stands in "More tools", which opens upward over the dock.
+    let plan = dock_plan(doc);
+    p.spawn(glass_card(Node { padding: UiRect::axes(px(crate::screen::DOCK_PAD_X), px(crate::screen::DOCK_PAD_Y)), column_gap: px(crate::screen::GROUP_GAP), align_items: AlignItems::Center, flex_shrink: 0.0, ..default() })).with_children(|dock| {
         let group = |row: &mut ChildSpawnerCommands, build: &dyn Fn(&mut ChildSpawnerCommands)| {
-            // Where the room is less than the tools, each tool is its own piece and the line breaks wherever the room ends, so that no tool is
-            // ever cut at the dock's edge and the lines are no more than the room asks (a group left whole took a line of its own, and a third).
-            if wraps {
-                build(row);
-            } else {
-                row.spawn(Node { column_gap: px(crate::screen::TOOL_GAP), flex_shrink: 0.0, ..default() }).with_children(|r| build(r));
-            }
+            row.spawn(Node { column_gap: px(crate::screen::TOOL_GAP), flex_shrink: 0.0, ..default() }).with_children(|r| build(r));
         };
-        group(dock, &|r| {
-            for tool in [Tool::Wall, Tool::Door, Tool::Window, Tool::Floor, Tool::Room, Tool::Roof] {
-                // Room line is a choice in Room's fields; the strip says which of the two is in hand, and Room's button is lit for either.
-                let on = in_hand == Some(tool) || (tool == Tool::Room && in_hand == Some(Tool::RoomLine));
-                on_click(&mut tool_button(r, fonts, tool.name(), tool.key(), on, "Building"), move |doc| tools::start(doc, tool));
-            }
-        });
         let hairline = |row: &mut ChildSpawnerCommands| {
-            if wraps {
-                return;
-            }
             row.spawn((Node { width: px(1.0), height: px(28.0), margin: UiRect::horizontal(px(-8.0)), flex_shrink: 0.0, ..default() }, BackgroundColor(theme::glass_rule()), Pickable::IGNORE));
         };
-        hairline(dock);
-        if came {
+        if plan.building > 0 {
+            group(dock, &|r| {
+                for tool in BUILDING_SIX[..plan.building].iter().copied() {
+                    // Room line is a choice in Room's fields; the strip says which of the two is in hand, and Room's button is lit for either.
+                    let on = in_hand == Some(tool) || (tool == Tool::Room && in_hand == Some(Tool::RoomLine));
+                    on_click(&mut tool_button(r, fonts, tool.name(), tool.key(), on, "Building"), move |doc| tools::start(doc, tool));
+                }
+            });
+            hairline(dock);
+        }
+        if plan.groups_stand {
             group(dock, &|r| {
                 use crate::clusters::Menu;
                 let (items, systems) = (crate::clusters::ITEMS, crate::clusters::SYSTEMS);
@@ -1967,6 +2021,14 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
                 on_click(&mut tool_button_as(r, fonts, "Cabinets and items", last_items.name(), "", on_items, "More", true), |doc| crate::clusters::toggle(doc, Menu::Cabinets));
                 on_click(&mut tool_button_as(r, fonts, "Systems", last_systems.name(), "", on_systems, "More", true), |doc| crate::clusters::toggle(doc, Menu::Systems));
             });
+        } else {
+            group(dock, &|r| {
+                let folded = &BUILDING_SIX[plan.building..];
+                let on = open == Some(crate::clusters::Menu::More) || in_hand.is_some_and(|t| crate::clusters::ITEMS.contains(&t) || crate::clusters::SYSTEMS.contains(&t) || folded.contains(&t));
+                on_click(&mut tool_button_as(r, fonts, "More tools", "Cabinets", "", on, "More", true), |doc| crate::clusters::toggle(doc, crate::clusters::Menu::More));
+            });
+        }
+        if plan.edit {
             hairline(dock);
             group(dock, &|r| {
                 on_click(&mut tool_button(r, fonts, "Move", "", in_hand == Some(Tool::Move) && !doc.glass.copying, "Edit"), move |doc| {
@@ -1974,11 +2036,6 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
                     tools::start(doc, Tool::Move);
                 });
                 on_click(&mut tool_button(r, fonts, "Delete", "Del", false, "Edit"), |doc| doc.press(KeyCode::Delete));
-            });
-        } else {
-            group(dock, &|r| {
-                let on = open == Some(crate::clusters::Menu::More) || in_hand.is_some_and(|t| crate::clusters::ITEMS.contains(&t) || crate::clusters::SYSTEMS.contains(&t));
-                on_click(&mut tool_button_as(r, fonts, "More tools", "Cabinets", "", on, "More", true), |doc| crate::clusters::toggle(doc, crate::clusters::Menu::More));
             });
         }
     });
@@ -3852,7 +3909,7 @@ pub fn place_labels(doc: Res<Doc>, camera: Query<(&Camera, &GlobalTransform), Wi
     // The window's own dots, and the panels' edges in them: the panels are drawn in units that the lettering's step scales (call 222).
     let (width, height) = window.single().map(|w| (w.width(), w.height())).unwrap_or((1600.0, 900.0));
     let (k, lay) = (ui.0.max(0.1), layout(&doc));
-    let (left_px, right_px, bar_px) = (lay.left_in * k, lay.right_in * k, bar_height(&doc) * k);
+    let (left_px, right_px, bar_px) = (lay.left_in * k, lay.right_in * k, dock_height(&doc) * k);
     for (entity, label, _, _, computed, detail) in &labels {
         // A thing's name is written over it only while it is a fit size on the screen (call 218, point 2). On plan the drawing
         // keeps its words as it always did.
@@ -3886,7 +3943,7 @@ pub fn place_labels(doc: Res<Doc>, camera: Query<(&Camera, &GlobalTransform), Wi
             Some(d) => {
                 let dots = crate::nav::dots_across(d.feet, eye.translation().distance(label.at), height) / k;
                 let lo = Vec2::new(lay.left_in + 20.0, TOP_H + 70.0) + half;
-                let hi = Vec2::new(width - lay.right_in - 20.0, height_ui - bar_height(&doc) - STATUS_H - 20.0) - half;
+                let hi = Vec2::new(width - lay.right_in - 20.0, height_ui - dock_height(&doc) - STATUS_H - 20.0) - half;
                 // The name stands a quarter foot above the thing: it is the thing's size plus that gap that may lie out of the window.
                 let reach = dots * (1.0 + 0.25 / d.feet.max(0.01));
                 crate::nav::pull_in(at, reach, lo, hi)
@@ -3901,7 +3958,7 @@ pub fn place_labels(doc: Res<Doc>, camera: Query<(&Camera, &GlobalTransform), Wi
     wanted.sort_by(|a, b| a.1.cmp(&b.1).then(crate::nav::larger_first((a.5, a.6, a.2), (b.5, b.6, b.2))));
     // Those that would lie over one another are settled: the one first in the order keeps its place; another that is covered moves along its own run to the
     // nearest place where it lies over none that is kept, and is dropped only when its run has no such place (call 232, point 5a).
-    let (lo, hi) = (Vec2::new(lay.left_in + 20.0, TOP_H + 70.0), Vec2::new(width / k - lay.right_in - 20.0, height / k - bar_height(&doc) - STATUS_H - 20.0));
+    let (lo, hi) = (Vec2::new(lay.left_in + 20.0, TOP_H + 70.0), Vec2::new(width / k - lay.right_in - 20.0, height / k - dock_height(&doc) - STATUS_H - 20.0));
     let wants: Vec<(Vec2, Vec2, Vec<Vec2>)> = wanted.iter().map(|w| (w.3, w.4, w.7.clone())).collect();
     let placed = crate::nav::settle(&wants, lo, hi);
     let mut kept: Vec<(Entity, Vec2, Vec2)> = Vec::new();
@@ -4219,6 +4276,34 @@ mod bar_tests {
         let before = glass_edges(&doc).3;
         doc.draw.tool = Some(crate::tools::Tool::Wall);
         assert!(glass_edges(&doc).3 > before, "a tool in hand: its card stands over the dock");
+    }
+
+    /// Call 264, point 1, the figures worked by hand (tool widths: a word of n letters is n x 6.9 + 13 dots, at least 56, and a tool that opens a list
+    /// 20 more for its caret; between groups 17 dots; 8 each side and 2 for the dock's edge): the six building tools 6 x 56 + 5 x 6 = 366; Cabinets
+    /// and items 158, Systems 82, and 6 between = 246; More tools 102; Move and Delete 56 + 56 + 6 = 118. All of it: 366 + 246 + 118 + 2 x 17 + 18 = 782.
+    /// More tools in place of the two: 366 + 102 + 118 + 34 + 18 = 638. With one building tool (56) in all: 56 + 102 + 118 + 34 + 18 = 328.
+    #[test]
+    fn the_dock_folds_what_the_room_does_not_hold_into_more_tools_and_keeps_move_and_delete() {
+        assert_eq!(dock_line(6, true, true), 782.0);
+        assert_eq!(dock_line(6, false, true), 638.0);
+        assert_eq!(dock_line(1, false, true), 328.0);
+        // Room six short of the line is what the plan asks for.
+        assert_eq!(dock_plan_for(788.0, true), DockPlan { building: 6, groups_stand: true, edit: true });
+        assert_eq!(dock_plan_for(787.0, true), DockPlan { building: 6, groups_stand: false, edit: true }, "one short: the two groups go into More tools");
+        assert_eq!(dock_plan_for(644.0, true), DockPlan { building: 6, groups_stand: false, edit: true });
+        assert_eq!(dock_plan_for(640.0, true), DockPlan { building: 5, groups_stand: false, edit: true }, "304 + 102 + 118 + 34 + 18 = 576 fits; six do not");
+        assert_eq!(dock_plan_for(334.0, true), DockPlan { building: 1, groups_stand: false, edit: true });
+        assert_eq!(dock_plan_for(327.0, true), DockPlan { building: 0, groups_stand: false, edit: true }, "Wall alone would be 328 + 6 over");
+        // A job with nothing drawn: the six and More tools, no Move and Delete; narrower, the six fold from the last.
+        assert_eq!(dock_plan_for(782.0, false), DockPlan { building: 6, groups_stand: false, edit: false });
+        // Never a second line, and Move and Delete are never folded away once they have come.
+        for room in (100..=1600).step_by(7) {
+            let plan = dock_plan_for(room as f32, true);
+            assert!(plan.edit, "room {room}");
+            assert!(plan.building == 6 || !plan.groups_stand, "room {room}: {plan:?}");
+            let line = dock_line(plan.building, plan.groups_stand, plan.edit);
+            assert!(line <= room as f32 - 6.0 || (plan.building == 0 && !plan.groups_stand), "room {room}: the line {line} is wider than the room");
+        }
     }
 
     #[test]
