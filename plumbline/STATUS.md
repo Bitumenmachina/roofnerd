@@ -120,6 +120,12 @@ build it.
 - A scroll area cut to whole rows (`panels::whole_rows`, call 258) has not been judged in motion.
 - `handoff/240B1/` holds part B1's hand-over while it is unfinished (its builder's notes and two working
   scripts, which prove nothing); the folder goes when B1 is accepted.
+- **The look judge on B1's layout** (`research/judgment-look-1205.md`, call 264): quiet at the default
+  lettering; at larger lettering the dock wraps into ragged rows over the house, figures drop out of the price
+  cluster and the view cluster changes its words. Ten mends are the builder's next piece. The sheets and the
+  Layers list were not judged (no pictures yet).
+- **The estimate window cuts words at the largest lettering** and the job's name at the default (call 264;
+  part C's). The scene and the glass still read flat (a piece of its own after the acceptance).
 - The manual's pictures and its published page are of the layout before part A.
 - The window is behind the command line (step 6).
 - **The window is busy and its tools are cramped** (Patrick, call 239). At 1600 by 960

@@ -294,3 +294,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 11796 | Call 261 (2026-12-04): the repository put in order before it is taken down: the READMEs, CLAUDE.md, and how a commit is made |
 | 11845 | Call 262 (2026-12-05): the work goes on here; parts A and B1 are accepted together, on the head; git's open points ruled |
 | 11874 | Call 263 (2026-12-05): the quiet check measures each box exactly and has no allowance; the causes of `draww` and `cabinetsw` |
+| 11921 | Call 264 (2026-12-05): the look judge on part B1's layout: fifty-five points, ruled |

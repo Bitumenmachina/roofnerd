@@ -11918,3 +11918,74 @@ said, a true overlap of two floats; `clusters::menus` now ends a sheet above tha
 card. `quietw` then passed every line B1 owes, and `waysw` passed (the builder's
 runs, on the working copy after 2904e7d).
 
+## Call 264 (2026-12-05): the look judge on part B1's layout: fifty-five points, ruled
+
+`research/judgment-look-1205.md` (a judge on another model, 31 pictures of `quietw`
+and `waysw`). The lead read the pictures at rest and at the largest lettering. What
+is so: at the default lettering the window is quiet at every size and the model
+keeps it; that is kept. As the lettering grows, the layout breaks.
+
+**Mended now, in part B1 (the builder's next piece).**
+1. The dock is one line at every size and lettering and never wraps (L34, L35, L37,
+   L41, L42, L46). What does not fit goes into More tools, which a new job already
+   has; Move and Delete stay on the line; the gap between groups stays. The wrap
+   mended in call 263 goes with it.
+2. The dock stands at the left margin, on one left edge with the job cluster above
+   it (L1). Centred, it would meet the view cluster in a narrow window.
+3. A caret stands on its tool, beside the word, not loose above its corner (L2, L32).
+4. With the dock one line the job's menu shows every row without scrolling at each
+   size `quietw` measures (L36); if it cannot, the builder gives the figures.
+5. The dollars riding are never dropped from the price cluster (L38, L43): where a
+   line is too short the cluster takes a second line. A figure that goes with the
+   size of the lettering is a figure silently left out.
+6. One wording in the view cluster at every size (L6, L18, L47): the level control
+   reads the level's name or "All levels"; the layers control reads "Layers", or
+   "Layers: 2 off" with the count when any is off.
+7. A thing not on show is not selected (L13): when the level or the layers on show
+   change so that the selected thing is no longer drawn, it is let go and its panel
+   put away. Delete could otherwise take a thing nobody can see.
+8. A strip that holds nothing is not drawn (L14, L26: the bare "Plan" over the dock).
+9. A message is never cut with dots; it takes a second line (L30). The new job's
+   first words become: "A new job, not yet saved. Next, at the top left, says where
+   to start." A script that expects the old words is changed by the lead, under
+   this call.
+10. Small things of the same panels (L10, L11, L15, L20, L48): mended where each is
+    a line or two; listed back where it is more.
+
+**Asked of the builder before a ruling.** L9 and L19: a thing's panel shows Cost and
+Price with one figure. What each is in the code is reported first; the same figure
+is not shown twice under two names.
+
+**Part C's (the estimate window), into its contract.** L17, L23, L28, L29, L33, L39,
+L44, L49, L53: the job's name cut in the header at the default lettering; at the
+largest lettering words of the recap cut mid-word and "255 unknown" cut at the
+edge; a figure of dollars without its sign. The worst of the fifty-five, and not
+B1's. Until part C it is in STATUS.md under what is not right.
+
+**Part B2's (files in the window).** L31: a builder with a set of drawings is told to
+add a level before anything can be brought in. A drawing brought into a job with no
+level makes the first level itself (Assumed, and said), and the first step of the
+first job is the drawings.
+
+**A piece of its own, after the acceptance: the look of the scene and the glass.**
+L3, L7, L8, L16, L22, L24, L25: the panels read flat and nearly opaque, without
+depth; the ground reads as a tiled test floor; thin icons; small dimensions and a
+heavy grid on the plan; wall corners that do not join on the plan of a box entered
+by hand. These move pixels many demonstrations read, so they are not mixed into the
+acceptance of the layout.
+
+**Step 9's, with the veteran's takeoff.** L12, L21: taking the Wall tool in 3D with
+every level on show goes to the plan of the foundation. It was so before B1; which
+level a tool draws on when all are on show is ruled there, on the path a stranger
+walks.
+
+**Kept as they are.** L4 ("Next: Verify in field · 9 of 10") and L5 ("85 to verify,
+$17,060.62 riding"): short, an estimator's words, and a second look explains them.
+L51 (clusters far apart in a very wide window), L54 (the job's menu stays open
+after Larger, so that it can be pressed again), L45, L50, L52, L55 (said to be good).
+
+**Not judged, and owed a second look:** the sheets (Bring in, Write out, Tool chest,
+Keys, What was said, The first job), the Layers list and its switches, the View
+menu, a thing being moved. Their pictures are taken after the builder's piece and
+the judge reads them then.
+
