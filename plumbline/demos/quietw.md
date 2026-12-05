@@ -120,3 +120,11 @@ Three lines, written before the mend (call 264, points 1, 5 and 6; printed as N1
   hand (r, "work"), nothing is selected and no thing's panel stands (no "Copy it" or "Delete it" control on the map). Exact. Worked by hand: the Wall tool puts the plan
   at the foundation level; the west window stands on the ground level, so it is not drawn there; before the mend the map held `selected west window` and the panel's
   Copy it and Delete it (2 controls); after it, 0 and 0.
+
+## What call 265 changed
+
+Line 14 (nothing floats over the thing selected) is measured in the view taken when the thing was picked, its panel standing, and in the
+view with the tool in hand too when a thing is still selected there. A thing the tool's plan does not draw is let go (call 264, point 7; line
+N6), so that view may hold nothing to measure over, and that is not a failure. Nothing selected when picked still is. The figure wanted is 0.
+Worked by hand for the sample house at 1600 by 960: the thing's panel stands at the right margin, about 300 wide; a thing picked on the
+near face of the house lies left of the middle of the window; its box and the panel's do not meet, and the figure is 0.

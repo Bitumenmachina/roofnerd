@@ -206,6 +206,8 @@ pub struct Drawing {
     pub walls: Vec<[Vec3; 4]>,
     /// How far from the middle the ground's grid reaches, in feet.
     pub reach: f32,
+    /// What was on show, and whether it was a plan, when this was drawn: what is listed above is the picture only while it is what is on show now.
+    pub drawn_for: Option<(crate::model::Show, bool)>,
 }
 
 /// The few solids everything round or square is made of.
@@ -637,12 +639,9 @@ pub fn widen_runs(camera: Query<(&Camera, &GlobalTransform, &Projection), With<M
     }
 }
 
-/// Whether a placement's trade, level and system are on show.
+/// Whether a placement's trade, level and system are on show: the one rule (`panels::show_in`), here and wherever a window asks whether a thing is drawn.
 fn panels_show(show: &crate::model::Show, p: &plumbline_world::building::Placement) -> bool {
-    show.discipline(p.discipline)
-        && show.storey.as_ref().is_none_or(|s| p.storey.as_ref() == Some(s))
-        && !p.storey.as_ref().is_some_and(|s| show.off_levels.contains(s))
-        && !p.system.as_ref().is_some_and(|s| show.off_systems.contains(s))
+    crate::panels::show_in(show, p)
 }
 
 /// Draw the building again from the snapshot whenever what is drawn has changed.
@@ -872,6 +871,7 @@ pub fn build_house(
     drawing.ghosts.clear();
     drawing.fittings.clear();
     drawing.openings.clear();
+    drawing.drawn_for = Some((show.clone(), view.plan));
     drawing.walls.clear();
     drawing.frames.clear();
     drawing.surfaces.clear();
@@ -956,7 +956,7 @@ pub fn build_house(
     for p in on_show_list {
         // Its trade's switch, the level on show, its level's own switch, its system's. (On the bench the item
         // stands alone and none of them is its own.)
-        if !on_bench && (!show.discipline(p.discipline) || show.storey.as_ref().is_some_and(|s| p.storey.as_ref() != Some(s)) || p.storey.as_ref().is_some_and(|s| show.off_levels.contains(s)) || p.system.as_ref().is_some_and(|s| show.off_systems.contains(s))) {
+        if !on_bench && !panels_show(&show, p) {
             continue;
         }
         // A beam and a post are the frame's: drawn with Framing (call 177). A pad footing

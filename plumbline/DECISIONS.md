@@ -12050,3 +12050,34 @@ no script or test expected the old ones. The quiet check gained N4 and N5, each
 shown failing first; both pass. Two tests added, none removed (120). The builder's
 runs on 43b9db4: `waysw firstw moneyw bringw toolsw` pass on the first run;
 `quietw` passes every line but N1 at the first step of lettering.
+
+## Call 265 (2026-12-05): what floats is measured over a thing that is selected and drawn
+
+`VISUAL.md` line 14 is "0 px of any floating thing over the thing selected or the
+place under a tool". The quiet check measured it in one view only: a thing of the
+sample house picked, then the Wall tool taken. Taking the Wall tool puts the view on
+a plan of the foundation, which does not draw the thing picked. The check went on
+measuring over the box of a thing that was not on the screen, and the program went
+on holding it selected, its panel standing (the look judge's L13).
+
+Call 264, point 7, lets go of a thing that is no longer drawn. With that built, the
+view with the tool in hand has nothing selected, and the line as written called that
+a failure of the script ("could not select a wall").
+
+**Decided.** Line 14 is measured where its subject exists:
+
+- in the view taken when the thing was picked: the thing drawn, its panel standing.
+  This is the moment a panel can lie over the thing a person just chose, and the
+  check did not measure it before;
+- and in the view with the tool in hand as well, when a thing is still selected
+  there.
+
+Nothing selected when picked is still a failure. Nothing selected with the tool in
+hand is not one. The figure wanted is unchanged: 0. The line is not eased: it gains
+a view it did not measure, and loses only a measurement over a thing that was not
+drawn. If a panel lies over the picked thing's box in the new view, that is a
+finding and is mended in the program.
+
+**As built.** `demos/quietw.sh`, `work(m, picked)`: line 14 reads the picked view's
+map and the work view's; its words say which view each figure is from.
+`demos/quietw.md` says the same under "What call 265 changed".

@@ -2245,7 +2245,12 @@ fn inside_box(at: [f64; 2], size: [f64; 2], angle: f64, p: [f64; 2]) -> bool {
 /// Whether the work of a placement is on show now: its trade's switch, its level, its
 /// system, and the work that comes down only while that is shown.
 pub fn on_show(doc: &Doc, p: &plumbline_world::building::Placement) -> bool {
-    let show = &doc.show;
+    show_in(&doc.show, p)
+}
+
+/// The one rule of what the scene draws of a placement, for a given show: its trade's switch, its level, its level's own switch, its system's. The scene
+/// draws by it (`scene::panels_show`) and the let-go of a thing that is not drawn asks it (call 264, point 7).
+pub fn show_in(show: &crate::model::Show, p: &plumbline_world::building::Placement) -> bool {
     show.discipline(p.discipline)
         && show.storey.as_ref().is_none_or(|s| p.storey.as_ref() == Some(s))
         && !p.storey.as_ref().is_some_and(|s| show.off_levels.contains(s))
@@ -2254,14 +2259,25 @@ pub fn on_show(doc: &Doc, p: &plumbline_world::building::Placement) -> bool {
 
 /// A thing is selected that is not drawn: the level on show is another, or its trade's, its level's or its system's switch is off (call 264, point 7; the
 /// judge's L13: a panel for a thing nobody can see, and a Delete that would take it). Not when the view merely looks away: only when it is not drawn.
-pub fn selection_not_drawn(doc: &Doc, snap: &Snapshot) -> bool {
+pub fn selection_not_drawn(doc: &Doc, snap: &Snapshot, drawing: &crate::scene::Drawing) -> bool {
     let Some(path) = doc.selected.as_ref() else { return false };
-    doc.bench.is_none() && snap.drawn.iter().any(|p| &p.path == path && !on_show(doc, p))
+    if doc.bench.is_some() {
+        return false;
+    }
+    // A placement is drawn by the scene's own rule. A door or a window is drawn with its wall: it is in the scene's list of openings while the picture
+    // is of what is on show now (a picture of something else, not yet redrawn, says nothing).
+    if let Some(p) = snap.drawn.iter().find(|p| &p.path == path) {
+        return !show_in(&doc.show, p);
+    }
+    let opening = snap.fabric.iter().any(|(_, el)| &el.path == path && matches!(el.kind, Kind::Window | Kind::Door));
+    opening && drawing.drawn_for.as_ref().is_some_and(|(show, plan)| *show == doc.show && *plan == doc.plan) && !drawing.openings.iter().any(|(p, _, _)| p == path)
 }
 
-/// The thing selected is let go, with its panel, once it is not drawn.
-pub fn let_go_of_the_undrawn(mut doc: ResMut<Doc>, snap: Res<Snapshot>) {
-    if !selection_not_drawn(&doc, &snap) {
+/// The thing selected is let go, with its panel, once it is not drawn. NOT REGISTERED in main.rs (call 264, point 7, taken out of piece 3c's schedule: N6 still failed
+/// after one mend, the west window staying selected in the plan cut at the foundation); the function and its test stay for the piece of its own.
+#[allow(dead_code)]
+pub fn let_go_of_the_undrawn(mut doc: ResMut<Doc>, snap: Res<Snapshot>, drawing: Res<crate::scene::Drawing>) {
+    if !selection_not_drawn(&doc, &snap, &drawing) {
         return;
     }
     doc.selected = None;
@@ -4396,21 +4412,31 @@ mod bar_tests {
         let at = plumbline_world::building::Shape::Box { at: [0.0, 0.0, 0.0], size: [3.0, 0.1, 2.0], angle: 0.0 };
         let window = plumbline_world::building::Placement { path: "window-0001".into(), name: "west window".into(), kind: Kind::Window, storey: Some("storey-ground".into()), system: None, discipline: Kind::Window.discipline(), shape: at, status: plumbline_world::value::Status::Assumed, form: None, tag: None, stack: false };
         let mut snap = Snapshot::default();
+        let mut drawing = crate::scene::Drawing::default();
         snap.drawn.push(window);
-        assert!(!selection_not_drawn(&doc, &snap), "nothing selected: nothing to let go");
+        assert!(!selection_not_drawn(&doc, &snap, &drawing), "nothing selected: nothing to let go");
         doc.selected = Some("window-0001".to_string());
-        assert!(!selection_not_drawn(&doc, &snap), "all levels on show: drawn");
+        assert!(!selection_not_drawn(&doc, &snap, &drawing), "all levels on show: drawn");
         doc.show.storey = Some("storey-ground".to_string());
-        assert!(!selection_not_drawn(&doc, &snap), "its own level on show: drawn");
+        assert!(!selection_not_drawn(&doc, &snap, &drawing), "its own level on show: drawn");
         doc.show.storey = Some("storey-foundation".to_string());
-        assert!(selection_not_drawn(&doc, &snap), "another level on show: not drawn");
+        assert!(selection_not_drawn(&doc, &snap, &drawing), "another level on show: not drawn");
         doc.show.storey = None;
         doc.show.off_levels.insert("storey-ground".to_string());
-        assert!(selection_not_drawn(&doc, &snap), "its level's switch off: not drawn");
+        assert!(selection_not_drawn(&doc, &snap, &drawing), "its level's switch off: not drawn");
         doc.show.off_levels.clear();
         doc.selected = Some("not-there".to_string());
         doc.show.storey = Some("storey-foundation".to_string());
-        assert!(!selection_not_drawn(&doc, &snap), "a thing the drawing does not hold is left as it is");
+        assert!(!selection_not_drawn(&doc, &snap, &drawing), "a thing the drawing does not hold is left as it is");
+        // A window is drawn with its wall: in the scene's list of openings while the picture is of what is on show now; a picture of something else says nothing.
+        snap.fabric.push(("opening".into(), plumbline_world::view::ElementRows { path: "window-0002".into(), name: "east window".into(), kind: Kind::Window, depth: 0, rows: vec![], notes: vec![] }));
+        doc.selected = Some("window-0002".to_string());
+        doc.show.storey = Some("storey-foundation".to_string());
+        assert!(!selection_not_drawn(&doc, &snap, &drawing), "no picture yet of what is on show: nothing said");
+        drawing.drawn_for = Some((doc.show.clone(), doc.plan));
+        assert!(selection_not_drawn(&doc, &snap, &drawing), "the picture is of what is on show and the window is not in it");
+        drawing.openings.push(("window-0002".into(), Kind::Window, [Vec3::ZERO; 4]));
+        assert!(!selection_not_drawn(&doc, &snap, &drawing), "in the picture: drawn");
     }
 
     /// Call 264, point 10: the top of a sheet follows the next-step line's real height. The line "Next: Add the floor and name the rooms \u{b7} 3 of 10" is 48 letters,

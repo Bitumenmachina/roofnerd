@@ -367,23 +367,30 @@ def at_rest(label, m):
     report(12, "most red words in one panel or card", f"{worst} {where}", worst <= 2, "(at most 2)")
     return m
 
-def work(m):
+def work(m, picked):
     W, H = m["win"][2], m["win"][3]
     floats = [rel(m, f) for f in m["floats"]]
     covered = union_area(floats, W, H)
     print(f"at work: window {W:.0f} by {H:.0f}")
     free = 100.0 * (1 - covered / (W * H))
     report(1, "at work, the window not covered by what floats", f"{free:.1f} % free", free >= 75.0, "(at least 75 %)")
-    sel = m["selected"]
-    if not sel:
+    # Call 265: what floats is measured over the thing selected in a view where a thing is selected and drawn. That is the view taken when it
+    # was picked, its panel standing; and the view with the tool in hand too, where the thing is still drawn there and so still selected. A
+    # thing the tool's plan does not draw is let go (call 264, point 7), and that view has no thing to measure over.
+    if not picked or not picked["selected"]:
         report(14, "area of any floating thing over the selected wall's box", "nothing is selected (the script could not select a wall)", False); return
-    cx, cy, w, h = sel[1] - m["win"][0], sel[2] - m["win"][1], sel[3], sel[4]
-    box = (cx - w / 2, cy - h / 2, w, h)
-    over = 0.0; which = ""
-    for f in floats:
-        ix = min(box[0] + box[2], f[0] + f[2]) - max(box[0], f[0]); iy = min(box[1] + box[3], f[1] + f[3]) - max(box[1], f[1])
-        if ix > 0 and iy > 0 and ix * iy > over: over = ix * iy; which = f"{f[2]:.0f}x{f[3]:.0f} at {f[0]:.0f},{f[1]:.0f}"
-    report(14, "area of any floating thing over the selected wall's box", f"{over:.0f} px2 ({which or 'none'}; the wall's box {box[2]:.0f}x{box[3]:.0f} at {box[0]:.0f},{box[1]:.0f})", over == 0, "(0)")
+    worst = 0.0; said = []
+    for label, v in [("when picked", picked)] + ([("with the tool in hand", m)] if m["selected"] else []):
+        sel = v["selected"]
+        cx, cy, w, h = sel[1] - v["win"][0], sel[2] - v["win"][1], sel[3], sel[4]
+        box = (cx - w / 2, cy - h / 2, w, h)
+        over = 0.0; which = ""
+        for f in [rel(v, f) for f in v["floats"]]:
+            ix = min(box[0] + box[2], f[0] + f[2]) - max(box[0], f[0]); iy = min(box[1] + box[3], f[1] + f[3]) - max(box[1], f[1])
+            if ix > 0 and iy > 0 and ix * iy > over: over = ix * iy; which = f"{f[2]:.0f}x{f[3]:.0f} at {f[0]:.0f},{f[1]:.0f}"
+        worst = max(worst, over)
+        said.append(f"{label}: {over:.0f} px2 ({which or 'none'}; the thing's box {box[2]:.0f}x{box[3]:.0f} at {box[0]:.0f},{box[1]:.0f})")
+    report(14, "area of any floating thing over the selected wall's box", "; ".join(said), worst == 0, "(0)")
 
 def steps(prefix, label):
     for tag in ("l1", "l2", "l3"):
@@ -422,7 +429,7 @@ for name, label in (("r", "1600x960"), ("s", "1366x768"), ("m", "1920x1080"), ("
 for tag in ("r", "w"):
     m = view(f"m-{tag}-work.txt")
     if m:
-        print(); print("(session " + tag + ")"); work(m)
+        print(); print("(session " + tag + ")"); work(m, view(f"m-{tag}-picked.txt"))
 m = view("m-n-rest.txt")
 if m:
     print()
