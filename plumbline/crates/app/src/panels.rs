@@ -2252,6 +2252,23 @@ pub fn on_show(doc: &Doc, p: &plumbline_world::building::Placement) -> bool {
         && !p.system.as_ref().is_some_and(|s| show.off_systems.contains(s))
 }
 
+/// A thing is selected that is not drawn: the level on show is another, or its trade's, its level's or its system's switch is off (call 264, point 7; the
+/// judge's L13: a panel for a thing nobody can see, and a Delete that would take it). Not when the view merely looks away: only when it is not drawn.
+pub fn selection_not_drawn(doc: &Doc, snap: &Snapshot) -> bool {
+    let Some(path) = doc.selected.as_ref() else { return false };
+    doc.bench.is_none() && snap.drawn.iter().any(|p| &p.path == path && !on_show(doc, p))
+}
+
+/// The thing selected is let go, with its panel, once it is not drawn.
+pub fn let_go_of_the_undrawn(mut doc: ResMut<Doc>, snap: Res<Snapshot>) {
+    if !selection_not_drawn(&doc, &snap) {
+        return;
+    }
+    doc.selected = None;
+    doc.together.clear();
+    doc.touch();
+}
+
 /// Whether what is inside the house can be seen: the house as glass, its frame, or the
 /// ground away. A tag on work behind a solid wall would hang in front of the wall.
 fn see_in(doc: &Doc) -> bool {
@@ -2662,7 +2679,8 @@ pub(crate) fn message_card(mid: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &
                     Pickable::IGNORE,
                 ))
                 .with_children(|card| {
-                    card.spawn((Node { width: px(4.0), flex_shrink: 0.0, border_radius: BorderRadius::all(px(2.0)), ..default() }, BackgroundColor(ink), Pickable::IGNORE));
+                    // The mark of its tone is a small round dot (an upright bar read as a text cursor: the judge's L11).
+                    card.spawn((Node { width: px(10.0), height: px(10.0), margin: UiRect::top(px(4.0)), align_self: AlignSelf::FlexStart, flex_shrink: 0.0, border_radius: BorderRadius::all(px(5.0)), ..default() }, BackgroundColor(ink), Pickable::IGNORE));
                     card.spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(3.0), flex_shrink: 1.0, ..default() }, Pickable::IGNORE)).with_children(|c| {
                         // Four lines, the first being what happened; More opens the rest (call 178).
                         let total = doc.message.lines().count();
@@ -2693,7 +2711,7 @@ pub(crate) fn message_card(mid: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &
                     });
                     // The mark at the card's corner that puts it away (call 169).
                     card.spawn(Node { align_self: AlignSelf::FlexStart, flex_shrink: 0.0, ..default() }).with_children(|corner| {
-                        let mut e = button(corner, fonts, "\u{00D7}", "", false);
+                        let mut e = theme::flat_button(corner, fonts, "\u{00D7}", "", false);
                         e.insert(Named { name: "Put the message away".to_string(), scrolls: false });
                         on_click(&mut e, |doc| {
                             doc.card_away = true;
@@ -3457,14 +3475,46 @@ fn named_flat<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, label: &str, n
 /// A row that opens: its word, what it comes to at the right, and an arrowhead; closed at first. What is under it is drawn while it is open (or
 /// while something is being typed that belongs to it). The row's name on the map is its word.
 fn disclosure(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, which: usize, word: &str, said: Option<(String, Status)>, forced: bool, build: impl FnOnce(&mut ChildSpawnerCommands)) {
+    disclosure_noted(p, fonts, doc, which, word, word, said, None, forced, build)
+}
+
+/// What the header over a thing's cost lines says: "Cost lines: 3", or "Cost lines" with none (the allowance stands in the row above). It is cost, with no
+/// overhead or profit in it, so it is never "Price" (call 264, L9; the control's name on the map is still "Price").
+pub fn cost_lines_said(lines: usize) -> String {
+    if lines == 0 { "Cost lines".to_string() } else { format!("Cost lines: {lines}") }
+}
+
+/// The first words of a line, up to `most` letters, ended between words and never with dots: what a row says of what it holds when it is shut (call 264,
+/// point 10, L10). The whole of it is in the sheet the row opens.
+pub fn first_words(line: &str, most: usize) -> String {
+    let mut out = String::new();
+    for word in line.split_whitespace() {
+        let grown = if out.is_empty() { word.chars().count() } else { out.chars().count() + 1 + word.chars().count() };
+        if grown > most {
+            break;
+        }
+        if !out.is_empty() {
+            out.push(' ');
+        }
+        out.push_str(word);
+    }
+    out
+}
+
+/// A row that opens, with a figure (`said`) or the first words of what it holds (`note`) beside its caret.
+fn disclosure_noted(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, which: usize, word: &str, name: &str, said: Option<(String, Status)>, note: Option<String>, forced: bool, build: impl FnOnce(&mut ChildSpawnerCommands)) {
     let open = doc.glass.rows_open[which] || forced;
-    let mut head = p.spawn((Node { align_items: AlignItems::Center, column_gap: px(8.0), min_height: px(36.0), margin: UiRect::top(px(6.0)), padding: UiRect::axes(px(6.0), px(4.0)), border: UiRect::top(px(1.0)), flex_shrink: 0.0, ..default() }, BorderColor::all(theme::glass_rule()), BackgroundColor(Color::NONE), theme::Washed(Color::NONE), Named { name: word.to_string(), scrolls: true }));
+    let mut head = p.spawn((Node { align_items: AlignItems::Center, column_gap: px(8.0), min_height: px(36.0), margin: UiRect::top(px(6.0)), padding: UiRect::axes(px(6.0), px(4.0)), border: UiRect::top(px(1.0)), flex_shrink: 0.0, ..default() }, BorderColor::all(theme::glass_rule()), BackgroundColor(Color::NONE), theme::Washed(Color::NONE), Named { name: name.to_string(), scrolls: true }));
     head.with_children(|r| {
         r.spawn((text(fonts, word, 13.0, Weight::Semibold, theme::ink()), TextLayout::no_wrap(), Pickable::IGNORE));
         r.spawn((Node { flex_grow: 1.0, ..default() }, Pickable::IGNORE));
         if let Some((figure, status)) = said {
             theme::sure_mark(r, status);
             r.spawn((text(fonts, figure, 13.0, Weight::Medium, theme::figure_ink(status)), TextLayout::no_wrap(), Pickable::IGNORE));
+        }
+        // Shut, the row says what is in it, in its first words (the sheet it opens holds the whole).
+        if let Some(note) = note.filter(|n| !n.is_empty() && !open) {
+            r.spawn((text(fonts, note, 12.0, Weight::Regular, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
         }
         crate::clusters::caret(r, open, theme::ink_soft());
     });
@@ -3809,8 +3859,10 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
     let typing = doc.entry.as_ref().map(|e| e.0);
     let price_typing = doc.choosing || matches!(typing, Some(Entry::Pitch | Entry::Move | Entry::Allowance | Entry::UnitCost | Entry::Quantity | Entry::StretchOut | Entry::Rate | Entry::Division | Entry::Material | Entry::Line));
     let where_typing = matches!(typing, Some(Entry::Measure));
-    let price_said = snap.pricing.as_ref().and_then(|pr| pr.elements.iter().find(|e| e.path == el.path)).and_then(|e| e.detail.as_ref().or(e.allowance.as_ref())).and_then(|d| d.value.map(|x| (view::money(x), d.status)));
-    disclosure(p, fonts, doc, 0, "Price", price_said, price_typing, |p| {
+    // The thing's money is said once, in the row above (Cost or Allowance): this header names the lines under it, and says no figure (call 264, L9).
+    let cost_lines = costed.iter().filter_map(|r| r.label.split_once(": ").map(|x| x.1)).collect::<std::collections::BTreeSet<_>>().len();
+    let header = cost_lines_said(cost_lines);
+    disclosure_noted(p, fonts, doc, 0, &header, "Price", None, None, price_typing, |p| {
         actions(p, fonts, doc, snap, el, 0);
         if !costed.is_empty() {
             heading(p, fonts, "Cost lines");
@@ -3860,9 +3912,10 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
             }
         }
     });
-    disclosure(p, fonts, doc, 1, "Where it came from", None, where_typing, |p| {
+    let finish = plumbline_world::finish::said_of(&snap.dress, &el.path, el.kind);
+    let first = finish.first().map(|(what, _)| first_words(&pretty(what), 22));
+    disclosure_noted(p, fonts, doc, 1, "Where it came from", "Where it came from", None, first, where_typing, |p| {
         // What it is dressed in, and what priced on it says so (call 58).
-        let finish = plumbline_world::finish::said_of(&snap.dress, &el.path, el.kind);
         if !finish.is_empty() {
             heading(p, fonts, "Finish");
             for (what, why) in finish {
@@ -4334,6 +4387,70 @@ mod bar_tests {
         let before = glass_edges(&doc).3;
         doc.draw.tool = Some(crate::tools::Tool::Wall);
         assert!(glass_edges(&doc).3 > before, "a tool in hand: its card stands over the dock");
+    }
+
+    /// Call 264, point 7: a thing selected on a level is let go when the level on show is another, and not before; nothing selected, nothing to let go.
+    #[test]
+    fn a_thing_that_is_not_drawn_is_not_selected() {
+        let mut doc = crate::build_doc("/nonexistent/let-go.json".to_string(), None).expect("a new job");
+        let at = plumbline_world::building::Shape::Box { at: [0.0, 0.0, 0.0], size: [3.0, 0.1, 2.0], angle: 0.0 };
+        let window = plumbline_world::building::Placement { path: "window-0001".into(), name: "west window".into(), kind: Kind::Window, storey: Some("storey-ground".into()), system: None, discipline: Kind::Window.discipline(), shape: at, status: plumbline_world::value::Status::Assumed, form: None, tag: None, stack: false };
+        let mut snap = Snapshot::default();
+        snap.drawn.push(window);
+        assert!(!selection_not_drawn(&doc, &snap), "nothing selected: nothing to let go");
+        doc.selected = Some("window-0001".to_string());
+        assert!(!selection_not_drawn(&doc, &snap), "all levels on show: drawn");
+        doc.show.storey = Some("storey-ground".to_string());
+        assert!(!selection_not_drawn(&doc, &snap), "its own level on show: drawn");
+        doc.show.storey = Some("storey-foundation".to_string());
+        assert!(selection_not_drawn(&doc, &snap), "another level on show: not drawn");
+        doc.show.storey = None;
+        doc.show.off_levels.insert("storey-ground".to_string());
+        assert!(selection_not_drawn(&doc, &snap), "its level's switch off: not drawn");
+        doc.show.off_levels.clear();
+        doc.selected = Some("not-there".to_string());
+        doc.show.storey = Some("storey-foundation".to_string());
+        assert!(!selection_not_drawn(&doc, &snap), "a thing the drawing does not hold is left as it is");
+    }
+
+    /// Call 264, point 10: the top of a sheet follows the next-step line's real height. The line "Next: Add the floor and name the rooms \u{b7} 3 of 10" is 48 letters,
+    /// about 331 dots at 6.9 a letter. In a window 1366 wide the room is 1366 x 0.6 - 56 = 763: one line. In one 400 wide it is 240 - 56 = 184 and 331 / 184 rounds up
+    /// to two. One line stands 32 high; two stand 32 + 17 = 49; the sheet's top is 8 under the line: 17 lower with two.
+    #[test]
+    fn the_top_of_a_sheet_follows_the_next_step_lines_real_height() {
+        let words = "Next: Add the floor and name the rooms \u{b7} 3 of 10";
+        assert_eq!(words.chars().count(), 48);
+        assert_eq!(crate::clusters::next_step_lines(words, 1366.0), 1);
+        assert_eq!(crate::clusters::next_step_lines(words, 400.0), 2);
+        assert_eq!(crate::clusters::next_step_height(1), 32.0);
+        assert_eq!(crate::clusters::next_step_height(2), 49.0);
+        let mut doc = crate::build_doc("/nonexistent/next-top.json".to_string(), None).expect("a new job");
+        doc.fit = crate::screen::Fit { width: 1366.0, folded: crate::screen::folded(1366.0), opened: [false; 2], lettering: 0 };
+        let (one, _) = crate::clusters::sheet_room_for(&doc, 1);
+        let (two, _) = crate::clusters::sheet_room_for(&doc, 2);
+        assert_eq!(one, crate::clusters::MARGIN + crate::clusters::CLUSTER_H + 8.0 + 32.0 + 8.0);
+        assert_eq!(two - one, 17.0, "a second line moves the sheet down by its height");
+        assert_eq!(crate::clusters::sheet_room(&doc).0, one, "the old room is the one-line room");
+        doc.glass.guide_away = true;
+        assert_eq!(crate::clusters::sheet_room_for(&doc, 2).0, crate::clusters::MARGIN + crate::clusters::CLUSTER_H + 8.0, "put away: no line to lie under");
+    }
+
+    /// Call 264, point 10 (L10): a row says its first words, ended between words and never with dots: "Lap siding, painted white" at 22 letters is "Lap siding, painted" (19).
+    #[test]
+    fn a_shut_row_says_the_first_words_of_what_it_holds_cut_at_a_word() {
+        assert_eq!(first_words("Lap siding, painted white", 22), "Lap siding, painted");
+        assert_eq!(first_words("Siding", 22), "Siding");
+        assert_eq!(first_words("", 22), "");
+        assert_eq!(first_words("Extraordinarilylongwordthatcannotfit here", 10), "");
+    }
+
+    /// Call 264, L9: the header over a thing's cost lines says how many there are, and no figure: three lines, none, and none with an allowance standing.
+    #[test]
+    fn the_header_over_the_cost_lines_says_their_count_and_no_price() {
+        assert_eq!(cost_lines_said(3), "Cost lines: 3");
+        assert_eq!(cost_lines_said(1), "Cost lines: 1");
+        assert_eq!(cost_lines_said(0), "Cost lines", "no lines, the allowance stands in the row above");
+        assert!(!cost_lines_said(3).contains("Price") && !cost_lines_said(3).contains('$'));
     }
 
     /// Call 264, points 4, 8 and 9, figures by hand. The sheet's room: the window's foot less the dock (TOOL_H + 2 x DOCK_PAD_Y + 2) less the margin and 8

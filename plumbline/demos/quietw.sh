@@ -662,6 +662,17 @@ for path in sorted(glob.glob(os.path.join(T, "m-*.txt"))):
 reportM("N5", "no word of a message, or of the next-step line, ends in dots", f"{seen} pieces of lettering read; " + ("; ".join(dotted[:4]) if dotted else "none cut"), seen >= 10 and not dotted, "(exact)")
 
 print()
+# N6: no panel stands for a thing that is not drawn (call 264, point 7; the judge's L13). The west window is selected and the Wall tool taken, which
+# puts the plan at the foundation level: the window is not drawn, so nothing is selected and the panel with Copy it and Delete it is not up.
+m = view("m-r-work.txt")
+if m:
+    standing = [n for n in ("Copy it", "Delete it") if n in m["rect"]]
+    held = m["selected"][0] if m["selected"] else None
+    reportM("N6", "no panel stands for a thing that is not drawn: with the west window selected and then the Wall tool in hand, nothing is selected and no thing's panel stands",
+            "nothing selected, no panel" if held is None and not standing else f"'{held}' is selected; the panel's {', '.join(standing) or 'rows'} stand", held is None and not standing, "(exact)")
+else:
+    reportM("N6", "no panel stands for a thing that is not drawn", "the work view was not taken", False, "(exact)")
+
 print("Lines 8 and 9 (colour) are the test in crates/app/src/theme.rs; run `cargo test -p plumbline-app contrast`.")
 if FAILED:
     print("FAILED lines part B1 owes:", ", ".join((f"G{n}" if isinstance(n, int) else n) for n in sorted(set(FAILED), key=str)))

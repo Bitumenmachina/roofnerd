@@ -447,16 +447,37 @@ pub fn price_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sna
 
 /// The one thing to do next, as one line under the job's cluster, with how far the first job is; pressed, the ten steps; a mark puts it away, and
 /// afterwards the steps are under Help (call 242, point 6).
+/// The next-step line's words, or none once it is put away or every step is done.
+pub fn next_step_text(doc: &Doc, snap: &Snapshot) -> Option<String> {
+    if doc.glass.guide_away {
+        return None;
+    }
+    let all = crate::panels::steps_of(doc, snap);
+    let done = all.iter().filter(|s| s.done).count();
+    let next = all.iter().position(|s| !s.done)?;
+    Some(format!("Next: {} \u{b7} {} of {}", all[next].what, done, all.len()))
+}
+
+/// How many lines the next-step line takes: the room it has is 60% of the window less its padding (6 each side), the line's own (8 each side) and the mark
+/// that puts it away (about 28), and a letter of its lettering is about 6.9 wide. One line when it fits; a second before a word is lost.
+pub fn next_step_lines(words: &str, window: f32) -> usize {
+    let room = (window * 0.6 - 12.0 - 16.0 - 28.0).max(60.0);
+    ((words.chars().count() as f32 * 6.9) / room).ceil().max(1.0) as usize
+}
+
+/// How tall the next-step line stands: 32, and 17 more for each line after the first.
+pub fn next_step_height(lines: usize) -> f32 {
+    32.0 + 17.0 * (lines.max(1) - 1) as f32
+}
+
 pub fn next_step(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
     if doc.glass.guide_away {
         return;
     }
-    let all = crate::panels::steps_of(doc, snap);
-    let done = all.iter().filter(|s| s.done).count();
-    let Some(next) = all.iter().position(|s| !s.done) else { return };
+    let Some(words) = next_step_text(doc, snap) else { return };
     p.spawn(glass_card(Node { position_type: PositionType::Absolute, top: px(MARGIN + CLUSTER_H + 8.0), left: px(MARGIN), min_height: px(32.0), padding: UiRect::axes(px(6.0), px(0.0)), align_items: AlignItems::Center, column_gap: px(2.0), max_width: percent(60.0), overflow: Overflow::clip(), ..default() })).with_children(|bar| {
         let mut line = bar.spawn((theme::rounded(Node { padding: UiRect::axes(px(8.0), px(3.0)), align_items: AlignItems::Center, min_height: px(24.0), flex_shrink: 1.0, min_width: px(0.0), ..default() }, theme::BUTTON_RADIUS), BackgroundColor(Color::NONE), theme::Washed(Color::NONE), named(Menu::Steps.opener())));
-        line.with_child((text(fonts, format!("Next: {} \u{b7} {} of {}", all[next].what, done, all.len()), 13.0, Weight::Medium, theme::ink()), Pickable::IGNORE));
+        line.with_child((text(fonts, words, 13.0, Weight::Medium, theme::ink()), Pickable::IGNORE));
         on_click(&mut line, |doc| toggle(doc, Menu::Steps));
         let mut away = bar.spawn((theme::rounded(Node { padding: UiRect::axes(px(8.0), px(3.0)), align_items: AlignItems::Center, min_height: px(24.0), flex_shrink: 0.0, ..default() }, theme::BUTTON_RADIUS), BackgroundColor(Color::NONE), theme::Washed(Color::NONE), named("Put the next step away")));
         away.with_child((text(fonts, "\u{d7}", 13.0, Weight::Medium, theme::ink_soft()), Pickable::IGNORE));
@@ -511,7 +532,12 @@ fn menu_row(c: &mut ChildSpawnerCommands, fonts: &Fonts, name: &str, word: &str,
 /// lies over another floating thing, and ending 8 above the tools, whatever the lettering (what is longer than the room scrolls). What was said and
 /// the chip that reads the pointer stand aside while a sheet is open, so nothing else is reserved (call 264, points 4 and 8).
 pub fn sheet_room(doc: &Doc) -> (f32, f32) {
-    (MARGIN + CLUSTER_H + 8.0 + if doc.glass.guide_away { 0.0 } else { 40.0 }, crate::panels::glass_edges(doc).3 + 8.0)
+    sheet_room_for(doc, 1)
+}
+
+/// The same with the next-step line on `lines` lines: the top of a sheet follows the line's real height, so that a line on two lines never lies over a sheet.
+pub fn sheet_room_for(doc: &Doc, lines: usize) -> (f32, f32) {
+    (MARGIN + CLUSTER_H + 8.0 + if doc.glass.guide_away { 0.0 } else { next_step_height(lines) + 8.0 }, crate::panels::glass_edges(doc).3 + 8.0)
 }
 
 /// The job's menu, under the job's cluster, and the sheets it opens.
@@ -524,7 +550,8 @@ pub fn menus(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
         layers_sheet(p, fonts, doc, snap, plans, if other { 0.0 } else { scrolled }, !other);
     }
     let Some(menu) = open else { return };
-    let (top, bottom) = sheet_room(doc);
+    let lines = next_step_text(doc, snap).map_or(1, |w| next_step_lines(&w, crate::panels::bar_width(doc)));
+    let (top, bottom) = sheet_room_for(doc, lines);
     // Nothing else stands over the tools while one of these sheets is open: what was said and the chip that reads the pointer stand aside (call 264,
     // points 4 and 8), so the sheet's room runs down to the tools, with 8 clear. Levels, Layers and View do not use this room.
     match menu {

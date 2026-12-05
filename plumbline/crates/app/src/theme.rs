@@ -706,7 +706,8 @@ pub fn field<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, label: &str, va
         let edge = match state {
             1 => accent(),
             2 => red(),
-            _ => control_edge(),
+            // An edge that reads as a field's (the judge's L15): the theme's hairline, not the faint edge a button has.
+            _ => hairline(),
         };
         f.spawn((rounded(Node { width: px(width), height: px(24.0), padding: UiRect::horizontal(px(6.0)), border: UiRect::all(px(if state == 1 { 1.5 } else { 1.0 })), align_items: AlignItems::Center, overflow: Overflow::clip(), ..default() }, SMALL_RADIUS), BackgroundColor(if state == 1 { panel() } else { control() }), BorderColor::all(edge), Pickable::IGNORE)).with_children(|b| {
             let empty = value.is_empty();

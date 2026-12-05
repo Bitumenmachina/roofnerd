@@ -116,3 +116,7 @@ Three lines, written before the mend (call 264, points 1, 5 and 6; printed as N1
   "..." or in the one-character ellipsis. Exact. Worked by hand: the job's first words were "A new job. Next steps, at the top left, says where to start. Save keeps it as
   Elm Court house." 92 letters, more than the 80 the control that brings the message back holds, so it ended "...as" and an ellipsis; the new words, "A new job, not yet
   saved. Next, at the top left, says where to start." are 68.
+- **N6, no panel stands for a thing that is not drawn** (call 264, point 7; the judge's L13). In the view quietw takes with the west window selected and then the Wall tool in
+  hand (r, "work"), nothing is selected and no thing's panel stands (no "Copy it" or "Delete it" control on the map). Exact. Worked by hand: the Wall tool puts the plan
+  at the foundation level; the west window stands on the ground level, so it is not drawn there; before the mend the map held `selected west window` and the panel's
+  Copy it and Delete it (2 controls); after it, 0 and 0.
