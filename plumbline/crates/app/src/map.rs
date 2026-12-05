@@ -76,7 +76,7 @@ fn quiet_lines(q: &Quiet, ui_camera: Entity, corner: IVec2, s: f32) -> String {
     for (node, at, target, visible) in &q.floats {
         if visible.get() && node.size.x > 0.0 && target.get() == Some(ui_camera) {
             let (x, y, w, h) = place(node, at);
-            out.push_str(&format!("float\tmodel\t{x:.0}\t{y:.0}\t{w:.0}\t{h:.0}\n"));
+            out.push_str(&format!("float\tmodel\t{x:.2}\t{y:.2}\t{w:.2}\t{h:.2}\n"));
         }
     }
     for (named, tool, visible) in &q.tools {
@@ -88,7 +88,7 @@ fn quiet_lines(q: &Quiet, ui_camera: Entity, corner: IVec2, s: f32) -> String {
         if visible.get() && node.size.x > 0.0 && target.get() == Some(ui_camera) {
             if let Ok(name) = q.parents.get(parent.parent()) {
                 let (x, y, w, h) = place(node, at);
-                out.push_str(&format!("toolword\t{}\t{x:.0}\t{y:.0}\t{w:.0}\t{h:.0}\n", name.name));
+                out.push_str(&format!("toolword\t{}\t{x:.2}\t{y:.2}\t{w:.2}\t{h:.2}\n", name.name));
             }
         }
     }
@@ -98,13 +98,13 @@ fn quiet_lines(q: &Quiet, ui_camera: Entity, corner: IVec2, s: f32) -> String {
     for (text, node, at, target, visible) in &q.key_labels {
         if visible.get() && node.size.x > 0.0 && target.get() == Some(ui_camera) {
             let (x, y, w, h) = place(node, at);
-            out.push_str(&format!("keylabel\t{}\t{x:.0}\t{y:.0}\t{w:.0}\t{h:.0}\n", text.0));
+            out.push_str(&format!("keylabel\t{}\t{x:.2}\t{y:.2}\t{w:.2}\t{h:.2}\n", text.0));
         }
     }
     for (mark, node, at, target, visible) in &q.marks {
         if visible.get() && node.size.x > 0.0 && target.get() == Some(ui_camera) {
             let (x, y, w, h) = place(node, at);
-            out.push_str(&format!("mark\tmodel\t{:?}\t{x:.0}\t{y:.0}\t{w:.0}\t{h:.0}\n", mark.0));
+            out.push_str(&format!("mark\tmodel\t{:?}\t{x:.2}\t{y:.2}\t{w:.2}\t{h:.2}\n", mark.0));
         }
     }
     for (node, at, target, visible) in &q.cards {
@@ -124,7 +124,7 @@ fn quiet_lines(q: &Quiet, ui_camera: Entity, corner: IVec2, s: f32) -> String {
         };
         let c = colour.0.to_srgba();
         let hex = format!("{:02X}{:02X}{:02X}", (c.red * 255.0).round() as u8, (c.green * 255.0).round() as u8, (c.blue * 255.0).round() as u8);
-        out.push_str(&format!("type\tmodel\t{size}\t{hex}\t{x:.0}\t{y:.0}\t{w:.0}\t{h:.0}\t{}\n", words.0.replace(['\t', '\n'], " ")));
+        out.push_str(&format!("type\tmodel\t{size}\t{hex}\t{x:.2}\t{y:.2}\t{w:.2}\t{h:.2}\t{}\n", words.0.replace(['\t', '\n'], " ")));
     }
     out
 }
@@ -266,6 +266,10 @@ pub fn write(
         let called = if count == 1 { name.clone() } else { format!("{name} #{count}") };
         out.push_str(&format!("{window}\t{called}\t{}\t{}\n", x.round(), y.round()));
         sizes.push_str(&format!("size\t{window}\t{called}\t{}\t{}\n", w.round(), h.round()));
+        // The same control's box as it is laid out, to a hundredth of a dot: `rect<TAB>window<TAB>name<TAB>left<TAB>top<TAB>width<TAB>height`.
+        // A centre and a size each rounded to a whole dot put an edge half a dot off, and a check of a gap or of what is cut
+        // then needed an allowance; it reads this row and needs none (call 263).
+        sizes.push_str(&format!("rect\t{window}\t{called}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\n", x - w / 2.0, y - h / 2.0, w, h));
     }
     // What each switch of the Show list reads, so that a script can check what a button of
     // a trade set (call 177): `state<TAB>Ground<TAB>off`. And the level on show alone.

@@ -1932,15 +1932,15 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
     }
     // Where the room is less than the tools (a large lettering, a narrow window) the tools go on more lines, by group and then inside a group.
     let wraps = layout(doc).lines > 1;
-    p.spawn(glass_card(Node { padding: UiRect::axes(px(crate::screen::DOCK_PAD_X), px(crate::screen::DOCK_PAD_Y)), column_gap: px(crate::screen::GROUP_GAP), row_gap: px(crate::screen::TOOL_GAP), align_items: AlignItems::Center, flex_wrap: FlexWrap::Wrap, justify_content: JustifyContent::Center, max_width: percent(100.0), ..default() })).with_children(|dock| {
+    p.spawn(glass_card(Node { padding: UiRect::axes(px(crate::screen::DOCK_PAD_X), px(crate::screen::DOCK_PAD_Y)), column_gap: px(if wraps { crate::screen::TOOL_GAP } else { crate::screen::GROUP_GAP }), row_gap: px(crate::screen::TOOL_GAP), align_items: AlignItems::Center, flex_wrap: FlexWrap::Wrap, justify_content: JustifyContent::Center, max_width: percent(100.0), ..default() })).with_children(|dock| {
         let group = |row: &mut ChildSpawnerCommands, build: &dyn Fn(&mut ChildSpawnerCommands)| {
-            // A group wider than the room goes on a second line inside itself, so that no tool is ever cut at the dock's edge.
-            let mut node = Node { column_gap: px(crate::screen::TOOL_GAP), row_gap: px(crate::screen::TOOL_GAP), flex_shrink: 0.0, ..default() };
+            // Where the room is less than the tools, each tool is its own piece and the line breaks wherever the room ends, so that no tool is
+            // ever cut at the dock's edge and the lines are no more than the room asks (a group left whole took a line of its own, and a third).
             if wraps {
-                node.flex_wrap = FlexWrap::Wrap;
-                node.max_width = px((layout(doc).bar - 2.0 * crate::screen::DOCK_PAD_X).max(crate::screen::TOOL_MIN_W));
+                build(row);
+            } else {
+                row.spawn(Node { column_gap: px(crate::screen::TOOL_GAP), flex_shrink: 0.0, ..default() }).with_children(|r| build(r));
             }
-            row.spawn(node).with_children(|r| build(r));
         };
         group(dock, &|r| {
             for tool in [Tool::Wall, Tool::Door, Tool::Window, Tool::Floor, Tool::Room, Tool::Roof] {
@@ -1950,6 +1950,9 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
             }
         });
         let hairline = |row: &mut ChildSpawnerCommands| {
+            if wraps {
+                return;
+            }
             row.spawn((Node { width: px(1.0), height: px(28.0), margin: UiRect::horizontal(px(-8.0)), flex_shrink: 0.0, ..default() }, BackgroundColor(theme::glass_rule()), Pickable::IGNORE));
         };
         hairline(dock);
@@ -4001,7 +4004,6 @@ pub struct PanelBoxes<'w, 's> {
 /// where the wheel sent it), with a thumb at its edge that shows where it is.
 #[allow(clippy::type_complexity)]
 pub fn scroll_panels(
-    ui: Res<UiScale>,
     scroll: Res<AccumulatedMouseScroll>,
     time: Res<Time>,
     windows: Query<(&Window, Has<PrimaryWindow>)>,

@@ -109,20 +109,14 @@ build it.
 
 ## What is not right
 
-- **Part A's two failures have no cause yet** (`cabinetsw`, `draww`; above). Until each has one, neither the
-  demonstration nor the program is touched to make it pass.
+- **Part A's two failures have their causes** (call 263). `draww`: the script named the pointer as a fixed
+  dot of the window, so its move was not due east and a foot came up 0.002 ft short; the script now asks the
+  program for the place. `cabinetsw`: the comparison window 6 ft west of the run stands on the K of the
+  Kitchen's own name; the window is being moved clear of it, and "none" stays. Neither was the program's.
 - `roomlinew` passes only on a second run: one check reads 20 against "more than 20". It was so before this
   work; it is at its edge and is not loosened.
 - **The tree holds part B1 half done** (the window a person opens today is B1's layout, not judged, with one
   known fault at larger lettering). The last commit that holds a window run by the lead is 23cd6c7.
-- **Found on the lead's own review of 2026-12-04, and not yet traced:** (1) part A's builder dropped one test
-  of the window's crate (`the_bar_is_taller_by_a_line_for_each_line_the_tools_go_on_and_as_it_was_where_it_is_wide`)
-  and renamed two with other expectations, in the commit a6e1cbe, and no call names them; (2) `demos/quietw.sh`
-  took allowances in the same commit (0.6 px on a gap, 1.5 px on what counts as cut) that neither
-  `demos/quietw.md` nor a call states. Each is either written down with its reason or taken back before part A
-  is accepted.
-- `CLAUDE.md`'s table of where each thing is changed names `status_line`, which is gone, and does not name
-  `crates/app/src/clusters.rs`; it is brought up when part B1 is accepted.
 - A scroll area cut to whole rows (`panels::whole_rows`, call 258) has not been judged in motion.
 - `handoff/240B1/` holds part B1's hand-over while it is unfinished (its builder's notes and two working
   scripts, which prove nothing); the folder goes when B1 is accepted.
@@ -142,10 +136,10 @@ build it.
   (one fixed name each, about 3 MB together), and the README's clone line takes only
   the newest commit.
 - The folder, the crates and the two commands are still named plumbline (step 8).
-- **As a repository to be shown** (the lead's review of 2026-12-04, call 261): the remote has five branches
-  besides the two worked on, and `main` still holds the earlier program; no commit is tagged; most first lines
-  of commits before call 261 run past 72 characters and cannot be shortened without rewriting history; there
-  is no check run by the host on a push. Each is Patrick's to ask for and none is touched without his word.
+- **As a repository to be shown** (calls 261 and 262): history is not rewritten, so first lines of commits
+  before call 261 stay long; the five other branches and `main` are left until the release candidate (then
+  removed if merged, and `main` takes this work by a pull request); a check run by the host on each push is
+  added once the head is accepted. No commit is tagged yet.
 - Neither wall finder turns a real phone scan, or a crowded plan, into walls by
   itself: a person traces and the finder helps.
 - Designed and not built: an issue list (BCF) read back; a mesh brought in; glTF with
@@ -155,14 +149,14 @@ build it.
 
 Everything is in this branch; nothing that matters was left on the machine it was built on.
 
-1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 260.
+1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 263.
 2. Build and look: `cargo test --workspace`, then `cargo run -p plumbline -- sixteen /tmp/h.json` and
    `cargo run -p plumbline-app -- /tmp/h.json`. The window that opens is part B1's layout as its builder left it.
-3. Part A: find the cause of `cabinetsw` and of `draww` on 23cd6c7 (`git worktree add <folder> 23cd6c7`, build
-   there, `tools/window-run.sh cabinetsw draww`); run the 17 not yet run; then `tools/committed.sh`.
-4. Part B1: hand `handoff/contracts/contract-240B1.md` and `handoff/240B1/report.md` to a builder on another
-   model, from stage 4's open points (`quietw` at larger lettering) into stage 5; then a judge on its pictures,
-   the lead's own run, and the manual's pictures.
+3. Parts A and B1 are accepted together, on the head (call 262): `quietw` on every line B1 owes, with no
+   allowance (call 263: the map gives each box exactly); every window demonstration on the lead's own run,
+   three names a call; a judge on another model on its pictures; `tools/committed.sh`; the manual's pictures
+   retaken. The builder works in small pieces (`handoff/contracts/contract-240B1.md`, `handoff/240B1/report.md`).
+4. A piece that comes back a second time not accepted is made smaller before it is sent back.
 5. Then, in order: part B2, part C, step 7 (the three long files), step 8 (the name), step 9 (items 9 to 12
    judged again), the tag, and the production ruling asked of Patrick.
 

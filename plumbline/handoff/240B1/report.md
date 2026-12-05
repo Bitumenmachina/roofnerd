@@ -53,3 +53,35 @@ Build dir: SCRATCH/tgt-mine. Window results: plumbline/target/window-run-b1.
 - 05:55 LEAD'S RULINGS (call 259) taken: the four tests rewritten in panels.rs/screen.rs as the call says (figures from MARGIN, CLUSTER_H, dock_width, view_width). On (4): the "lines 0 at 1200, room 616, tools 740" I reported was NOT the fault: that test's doc is a NEW job (glass.came.more false), whose dock is the six tools and "More tools", 482 wide, which fits 616 (one line is right). The whole dock (740) at 1200 gives lines=2; the new test sets came.more and asserts 1 line at 1366, >=2 at 1200, and lines == ceil(dock/room) at seven widths.
   waysw: README row + demos/waysw.md written, waysw.sh now asserts. README's window tour rewritten (it described the Job panel). "Frame": only presses were cabinetsw.sh:114 and tradesw.sh:180 (edited); mentions left as they are: README (rewritten), manual/index.html:76 and manual/manual.md:29 (manual is the lead's), DECISIONS/STATUS-history (history).
   quietw run 05:16-05:32 on build6: every line passes but G15 at larger lettering: the job's menu lay over the next-step line (menu now under it) and my dock-group wrap broke the dock at x1.15 (now wraps only when layout().lines>1). Test run 05:40: 115 passed 1 failed (my share estimate), fixed.
+
+## Piece 1 (2026-12-05), notes as they came
+
+Allowances in demos/quietw.sh (from part A, no call): all taken out (0.6 on the gap; 1.5 on "cut"; the window-edge 1.5). Runs without them
+(target/window-run-b1/quietw.1.log, quietw.2.log, on the head plus my changes):
+- Window-edge allowance: no case needs it. Nothing the map gives lies outside the window by less than a whole dot.
+- Gap between tools (G6): fails "6; 17 (at least 6; 16)" on all four screens: the map gives each control's CENTRE and SIZE as whole
+  dots, each rounded separately (map.rs, `x.round()` and `w.round()`), and the script works left = centre - size/2, so an odd-width
+  tool (Window, Door, Wall) has a left edge on a half dot and a true gap of 6 reads 5.5. 0.5 would cover exactly that.
+- "Cut" (G15): "Last message [460,844,79x28 in 459,844,79x28]" at 1600x960, the same at the other screens: the chip is its own float; the map's
+  `float` row writes its left edge with `{:.0}`, the control row writes centre and size rounded; width 79 is odd, so the two disagree by
+  one dot. 1.0 would cover exactly that. Nothing else needed the 1.5.
+I tried to put 0.5 and 1.0 back (narrower than before): the permission check refused the edit as a change to what a check counts, so I did not.
+The file stays with every allowance out; quietw therefore reports G6 and one "Last message" on each screen, both the rounding above, and
+nothing else. The lead rules. (A map that wrote exact edges would remove the need; scripts click on the whole-dot centres, so I did not change it.)
+
+Mended in the program (quietw at larger lettering): the dock's three groups took three lines when the lines were counted as two (a group
+left whole took its own line, and a group beside another wrapped inside itself), so Delete ran below the window at 1366 x1.15 and x1.30:
+panels.rs `build_bar`: when the tools take more than one line each tool is its own piece and the line breaks where the room ends.
+At 1366 x1.50 the job's menu and its sheets stood over the tools (Help, Keys, Messages "cut"): clusters.rs `sheet_at_job` now
+stands in a wrapper between the bars above and the tools below, and what is longer scrolls. quietw.1.log (call 3): G15 clean at every step.
+
+draww (run on the head, the lead saw it fail twice): the walls were five and 96 LF this time; the failure was the rooms,
+162.7831 and 193.7169 for 162.75 and 193.75. Cause in the script's reach: `len 900 494 "1 ft"` moved the partition by a foot along the line from where it was
+picked to a pointer written as a dot; the plan stands a few dots from where it did, so the line was not due east (the shift was 1 ft x cos 3.7 degrees,
+0.0021 ft short). Mended in how the pointer is named: `len $(plan_px 2.5 -0.98) "1 ft"`, the same place down the plan as the pick.
+PASS draww (run 1) 06:32 to 06:43.
+
+cabinetsw: "code B24 ... 6 ft west 2" in both runs of f6db43a: picture demos/captured/cabinetsw/05-model.png. The patch 6 ft west of the run
+(x 28.15 to 29.35 ft, n 8.25 to 8.75) reaches the K of the Kitchen's own label ("Kitchen 182 SF", written at the room's middle): two dark dots of the K's
+upper arm (x 878, 879; y 455) fall in the window's lowest row. The label is where it was; the check's window is 0.1 ft from the K, so
+whether it touches is a matter of one dot of the label's text against the window. Not the run, not a stray box. Left as it is: the figures are the lead's.

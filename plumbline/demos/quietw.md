@@ -81,3 +81,8 @@ New lines on the map only; nothing already there changes: the size of the letter
 of each piece of text in view; which controls are key labels; which control is a
 tool, and its group; whether a box floats. The builder says in its report what it
 added.
+
+Since call 263 the map also gives each control's box as the program laid it out
+(`rect`: left, top, width, height, to a hundredth of a dot), and the rows above to a
+hundredth. Every line here is measured from those and with no allowance: a gap of 6
+is 6.00 or more, and a thing is inside its panel when its box is.

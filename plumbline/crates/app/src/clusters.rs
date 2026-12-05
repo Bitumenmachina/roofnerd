@@ -454,8 +454,10 @@ pub fn next_step(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &
 
 /// A sheet over the model: a card of glass at the job's corner, with its title, and under it what it holds, which scrolls when there is more than
 /// fits. `scrolled` is where the scroll stands.
-fn sheet_at_job(p: &mut ChildSpawnerCommands, fonts: &Fonts, name: &str, title: &str, top: f32, width: f32, scrolled: f32, build: impl FnOnce(&mut ChildSpawnerCommands)) {
-    p.spawn((glass_card(Node { position_type: PositionType::Absolute, top: px(top), left: px(MARGIN), width: px(width), max_height: Val::Vh(78.0), flex_direction: FlexDirection::Column, padding: UiRect::vertical(px(8.0)), ..default() }), named(name))).with_children(|card| {
+fn sheet_at_job(p: &mut ChildSpawnerCommands, fonts: &Fonts, name: &str, title: &str, (top, bottom): (f32, f32), width: f32, scrolled: f32, build: impl FnOnce(&mut ChildSpawnerCommands)) {
+    // The sheet takes the height its rows ask, and no more than lies between the bars above it and the tools below.
+    p.spawn((Node { position_type: PositionType::Absolute, top: px(top), bottom: px(bottom), left: px(MARGIN), width: px(width), flex_direction: FlexDirection::Column, ..default() }, Pickable::IGNORE)).with_children(|room| {
+    room.spawn((glass_card(Node { max_height: percent(100.0), flex_direction: FlexDirection::Column, padding: UiRect::vertical(px(8.0)), ..default() }), named(name))).with_children(|card| {
         if !title.is_empty() {
             card.spawn(Node { padding: UiRect { left: px(14.0), right: px(14.0), bottom: px(6.0), top: px(2.0) }, flex_shrink: 0.0, ..default() }).with_child((text(fonts, title, 15.0, Weight::Semibold, theme::ink()), Pickable::IGNORE));
         }
@@ -469,6 +471,7 @@ fn sheet_at_job(p: &mut ChildSpawnerCommands, fonts: &Fonts, name: &str, title: 
             build(c);
         });
         crate::panels::more_below(card, fonts, 2);
+    });
     });
 }
 
@@ -495,8 +498,10 @@ pub fn menus(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
     let Some(menu) = open else { return };
     // Under the next-step line while it stands, so that a sheet never lies over another floating thing.
     let top = MARGIN + CLUSTER_H + 8.0 + if doc.glass.guide_away { 0.0 } else { 40.0 };
+    // And ending above the tools, whatever the lettering: what is longer than the room between them scrolls.
+    let bottom = crate::panels::glass_edges(doc).3 + 8.0;
     match menu {
-        Menu::Job => sheet_at_job(p, fonts, "Job menu sheet", "", top, MENU_W, scrolled, |c| {
+        Menu::Job => sheet_at_job(p, fonts, "Job menu sheet", "", (top, bottom), MENU_W, scrolled, |c| {
             menu_row(c, fonts, "Bring in", "Bring in", "plans, prices, models", |doc| {
                 doc.glass.menu = Some(Menu::Bring);
                 doc.touch();
@@ -534,16 +539,16 @@ pub fn menus(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
                 }
             });
         }),
-        Menu::Bring => sheet_at_job(p, fonts, "Bring in sheet", "Bring in", top, SHEET_W, scrolled, |c| {
+        Menu::Bring => sheet_at_job(p, fonts, "Bring in sheet", "Bring in", (top, bottom), SHEET_W, scrolled, |c| {
             if doc.entry.as_ref().is_some_and(|e| matches!(e.0, Entry::BringIn(_) | Entry::Drawing)) {
                 crate::panels::picker(c, fonts, doc);
             } else {
                 crate::panels::bring_block(c, fonts, doc);
             }
         }),
-        Menu::Write => sheet_at_job(p, fonts, "Write out sheet", "Write out", top, SHEET_W, scrolled, |c| crate::panels::write_block(c, fonts)),
-        Menu::Steps => sheet_at_job(p, fonts, "Next steps sheet", "The first job", top, SHEET_W + 40.0, scrolled, |c| steps_rows(c, fonts, doc, snap)),
-        Menu::Messages => sheet_at_job(p, fonts, "Messages sheet", "What was said", top, SHEET_W + 40.0, scrolled, |c| {
+        Menu::Write => sheet_at_job(p, fonts, "Write out sheet", "Write out", (top, bottom), SHEET_W, scrolled, |c| crate::panels::write_block(c, fonts)),
+        Menu::Steps => sheet_at_job(p, fonts, "Next steps sheet", "The first job", (top, bottom), SHEET_W + 40.0, scrolled, |c| steps_rows(c, fonts, doc, snap)),
+        Menu::Messages => sheet_at_job(p, fonts, "Messages sheet", "What was said", (top, bottom), SHEET_W + 40.0, scrolled, |c| {
             if doc.glass.said.is_empty() {
                 c.spawn((text(fonts, "Nothing has been said yet.", 13.0, Weight::Regular, theme::ink_soft()), Pickable::IGNORE));
             }
@@ -554,7 +559,7 @@ pub fn menus(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
         Menu::Levels => sheet_at_view(p, fonts, "Levels sheet", "Levels", if doc.glass.pinned { SHEET_W + 8.0 } else { 0.0 }, SHEET_W, true, scrolled, |c| crate::panels::levels_block(c, fonts, doc, snap)),
         Menu::Layers => layers_sheet(p, fonts, doc, snap, plans, scrolled, true),
         Menu::View => sheet_at_view(p, fonts, "View sheet", "View", if doc.glass.pinned { SHEET_W + 8.0 } else { 0.0 }, SHEET_W, true, scrolled, |c| view_rows(c, fonts, doc)),
-        Menu::Items => sheet_at_job(p, fonts, "Tool chest sheet", "Tool chest", MARGIN + CLUSTER_H + 8.0 + if doc.glass.guide_away { 0.0 } else { 40.0 }, ITEMS_W, scrolled, |c| {
+        Menu::Items => sheet_at_job(p, fonts, "Tool chest sheet", "Tool chest", (top, bottom), ITEMS_W, scrolled, |c| {
             let mut close = theme::flat_button(c, fonts, "Close", "", false);
             close.insert(Named { name: "Close tool chest".into(), scrolls: true });
             on_click(&mut close, |doc| {
@@ -564,7 +569,7 @@ pub fn menus(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
             crate::panels::chest_block(c, fonts, doc, snap);
         }),
         Menu::Cabinets | Menu::Systems | Menu::More => {}
-        Menu::Keys => sheet_at_job(p, fonts, "Keys sheet", "Keys", top, SHEET_W + 40.0, scrolled, |c| {
+        Menu::Keys => sheet_at_job(p, fonts, "Keys sheet", "Keys", (top, bottom), SHEET_W + 40.0, scrolled, |c| {
             for (key, what) in KEYS {
                 c.spawn(Node { column_gap: px(10.0), padding: UiRect::axes(px(6.0), px(3.0)), flex_shrink: 0.0, ..default() }).with_children(|r| {
                     r.spawn(Node { width: px(96.0), flex_shrink: 0.0, ..default() }).with_child((text(fonts, *key, 13.0, Weight::Medium, theme::ink()), TextLayout::no_wrap(), Pickable::IGNORE));

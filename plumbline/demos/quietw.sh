@@ -195,7 +195,7 @@ OWED = {16: "C"}   # part B1 owes every line but 16, the estimate window's tabs 
 RED = {"A82B20"}
 
 def load(path):
-    m = {"win": None, "floats": [], "types": [], "ctl": {}, "size": {}, "tools": {}, "toolwords": [], "keyof": [], "keylabels": [], "selected": None, "marks": [], "messages": [], "tabs": None, "lettering": None, "sheetwin": None}
+    m = {"win": None, "floats": [], "types": [], "ctl": {}, "size": {}, "rect": {}, "tools": {}, "toolwords": [], "keyof": [], "keylabels": [], "selected": None, "marks": [], "messages": [], "tabs": None, "lettering": None, "sheetwin": None}
     for line in open(path):
         f = line.rstrip("\n").split("\t")
         k = f[0]
@@ -206,6 +206,7 @@ def load(path):
             elif k == "type": m["types"].append((float(f[2]), f[3], float(f[4]), float(f[5]), float(f[6]), float(f[7]), f[8]))
             elif k == "model": m["ctl"][f[1]] = (float(f[2]), float(f[3]))
             elif k == "size" and f[1] == "model": m["size"][f[2]] = (float(f[3]), float(f[4]))
+            elif k == "rect" and f[1] == "model": m["rect"][f[2]] = tuple(float(v) for v in f[3:7])
             elif k == "tool": m["tools"][f[1]] = f[2]
             elif k == "toolword": m["toolwords"].append((f[1], float(f[2]), float(f[3]), float(f[4]), float(f[5])))
             elif k == "keyof": m["keyof"].append((f[1], f[2]))
@@ -241,12 +242,12 @@ def controls(m):
     """Every pressable control as a box (left, top, w, h), in window dots. Cards and the panel switches' boxes included."""
     out = []
     wx, wy = m["win"][0], m["win"][1]
-    for name, (cx, cy) in m["ctl"].items():
-        w, h = m["size"].get(name, (0, 0))
-        out.append((name, cx - wx - w / 2, cy - wy - h / 2, w, h))
+    for name in m["ctl"]:
+        left, top, w, h = m["rect"][name]      # the box as the program laid it out, not a centre and a size each rounded to a dot (call 263)
+        out.append((name, left - wx, top - wy, w, h))
     return out
 
-def inside(b, f, slack=1.5, vertical=True):
+def inside(b, f, slack=0, vertical=True):
     ok = b[0] >= f[0] - slack and b[0] + b[2] <= f[0] + f[2] + slack
     if vertical: ok = ok and b[1] >= f[1] - slack and b[1] + b[3] <= f[1] + f[3] + slack
     return ok
@@ -322,7 +323,7 @@ def at_rest(label, m):
             gap = b[0] - a[1]
             (within if m["tools"].get(a[2]) == m["tools"].get(b[2]) else between).append(gap)
     wmin = min(within) if within else 0; bmin = min(between) if between else 99
-    report(6, "gap between tools in a group; between groups", f"{wmin:.0f}; {bmin:.0f}", wmin >= 6 - 0.6 and bmin >= 16 - 0.6, "(at least 6; 16)")
+    report(6, "gap between tools in a group; between groups", f"{wmin:.0f}; {bmin:.0f}", wmin >= 6 and bmin >= 16, "(at least 6; 16)")
     groups = sorted({g for g in m["tools"].values()})
     report(7, "groups of tools", f"{len(groups)} ({', '.join(groups)})", len(groups) <= 3, "(at most 3)")
     # G10
@@ -334,20 +335,20 @@ def at_rest(label, m):
     cut = []
     for name, x, y, w, h in controls(m):
         if name.endswith(" card"): continue
-        if x < -1.5 or y < -1.5 or x + w > W + 1.5 or y + h > H + 1.5: cut.append(name + " (window)")
+        if x < 0 or y < 0 or x + w > W + 0 or y + h > H + 0: cut.append(name + " (window)")
         else:
             home = [f for f in floats if f[0] - 1 <= x + w / 2 <= f[0] + f[2] + 1 and f[1] - 1 <= y + h / 2 <= f[1] + f[3] + 1]
             if home:
                 f = min(home, key=lambda f: f[2] * f[3])
-                if not inside((x, y, w, h), f, 1.5, f[3] <= 140): cut.append(f"{name} [{x:.0f},{y:.0f},{w:.0f}x{h:.0f} in {f[0]:.0f},{f[1]:.0f},{f[2]:.0f}x{f[3]:.0f}]")
+                if not inside((x, y, w, h), f, 0, f[3] <= 140): cut.append(f"{name} [{x:.0f},{y:.0f},{w:.0f}x{h:.0f} in {f[0]:.0f},{f[1]:.0f},{f[2]:.0f}x{f[3]:.0f}]")
     for t in m["types"]:
         x, y, w, h = t[2] - m["win"][0], t[3] - m["win"][1], t[4], t[5]
         # the text's own box: the map gives its top left
-        if x < -1.5 or x + w > W + 1.5 or y + h > H + 1.5: cut.append("'" + t[6][:24] + "' (window)"); continue
+        if x < 0 or x + w > W + 0 or y + h > H + 0: cut.append("'" + t[6][:24] + "' (window)"); continue
         home = [f for f in floats if f[0] <= x + w / 2 <= f[0] + f[2] and f[1] <= y + h / 2 <= f[1] + f[3]]
         if home:
             f = min(home, key=lambda f: f[2] * f[3])
-            if not inside((x, y, w, h), f, 1.5, f[3] <= 140): cut.append("'" + t[6][:24] + "'")
+            if not inside((x, y, w, h), f, 0, f[3] <= 140): cut.append("'" + t[6][:24] + "'")
     report(15, "controls or figures running past their card or the window", f"{len(cut)}" + (": " + "; ".join(cut[:8]) if cut else ""), not cut, "(0)")
     # G11 the price
     price = None
@@ -394,19 +395,19 @@ def steps(prefix, label):
         cut = []
         for name, x, y, w, h in controls(m):
             if name.endswith(" card"): continue
-            if x < -1.5 or y < -1.5 or x + w > W + 1.5 or y + h > H + 1.5: cut.append(name + " (window)")
+            if x < 0 or y < 0 or x + w > W + 0 or y + h > H + 0: cut.append(name + " (window)")
             else:
                 home = [f for f in floats if f[0] - 1 <= x + w / 2 <= f[0] + f[2] + 1 and f[1] - 1 <= y + h / 2 <= f[1] + f[3] + 1]
                 if home:
                     f = min(home, key=lambda f: f[2] * f[3])
-                    if not inside((x, y, w, h), f, 1.5, f[3] <= 140): cut.append(name)
+                    if not inside((x, y, w, h), f, 0, f[3] <= 140): cut.append(name)
         for t in m["types"]:
             x, y, w, h = t[2] - m["win"][0], t[3] - m["win"][1], t[4], t[5]
-            if x < -1.5 or x + w > W + 1.5 or y + h > H + 1.5: cut.append("'" + t[6][:24] + "' (window)"); continue
+            if x < 0 or x + w > W + 0 or y + h > H + 0: cut.append("'" + t[6][:24] + "' (window)"); continue
             home = [f for f in floats if f[0] <= x + w / 2 <= f[0] + f[2] and f[1] <= y + h / 2 <= f[1] + f[3]]
             if home:
                 f = min(home, key=lambda f: f[2] * f[3])
-                if not inside((x, y, w, h), f, 1.5, f[3] <= 140): cut.append("'" + t[6][:24] + "'")
+                if not inside((x, y, w, h), f, 0, f[3] <= 140): cut.append("'" + t[6][:24] + "'")
         report(15, f"{label}, lettering x{s:.2f}: controls or figures cut", f"{len(cut)}" + (": " + "; ".join(cut[:6]) if cut else ""), not cut, "(0)")
         if m["tabs"]:
             tabs, lines = m["tabs"]

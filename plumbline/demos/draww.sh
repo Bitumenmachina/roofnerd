@@ -93,7 +93,7 @@ xdotool key y; drawn_for 3 4                  # and done again
 at -3.01 2.26                           # the partition, selected
 on "Move"                               # Move what is selected
 at -3.01 -0.98                           # from its middle
-len 900 494 "1 ft"                      # a foot east
+len \$(plan_px 2.5 -0.98) "1 ft"            # a foot east: the pointer due east of where it was picked, at the same place down the plan
 park
 shot                                    # 09 the partition a foot east, its door with it
 tool "Wall"                              # Wall again: a stray one, to be removed

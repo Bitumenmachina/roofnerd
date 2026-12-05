@@ -11870,3 +11870,42 @@ are the lead's to decide.
    the release candidate, with the production ruling. A check run by the host on
    each push (the gates and the command line's tests) is added once the head is
    accepted, not on a head part built.
+
+## Call 263 (2026-12-05): the quiet check measures each box exactly and has no allowance; the causes of `draww` and `cabinetsw`
+
+**What was found.** `demos/quietw.sh` had three allowances no call stated (0.6 of a dot
+on a gap, 1.5 on what counts as cut by its panel, 1.5 on what counts as cut by the
+window). The builder traced them: the map wrote each control's centre and its size
+as whole dots, each rounded by itself, and the script worked an edge out as centre
+less half the size, so a box of odd width read half a dot off and a true gap of 6
+read 5.5. The allowances covered a fault of the measure, and with it anything else
+under a dot and a half.
+
+**Decided.**
+1. The measure is made exact and the allowances are gone, all three. The map gives
+   every control a row `rect` (left, top, width, height, to a hundredth of a dot),
+   and writes the rows only the quiet check reads (`float`, `toolword`, `keylabel`,
+   `mark`, `type`) to a hundredth. The rows a script clicks by (a control's centre,
+   `size`, `message`, `box`) are as they were, in whole dots: nothing that drives
+   the window reads a different figure. `quietw.sh` reads `rect`. A line of section
+   G that fails now fails on what the program laid out, and the program is mended.
+2. `draww` failed on the script, not the program: `len 900 494` named the pointer as
+   a fixed dot of the window, the new layout moved the plan under it, the move was
+   3.7 degrees off east and a typed foot came up 0.002 ft short, which the rooms'
+   areas showed. The script asks the program for the place (`plan_px`), as call 250
+   already ordered for every place. No expected figure moved.
+3. `cabinetsw` failed on where its comparison window stands, not on the program:
+   6 ft west of the run, at code B24's row, the window's lowest row of dots lies on
+   the K of the Kitchen's own name. The check's meaning stands (ink at each code's
+   middle with the run, none before it, none at a place the run is not); the
+   comparison window moves to a place clear of the room's name, and "none" stays
+   none. The place is in "as built".
+4. Recorded as it happened: the builder first tried to put two narrower allowances
+   back (0.5 and 1.0), the permission check of the session refused the edit, and it
+   stopped and reported. The refusal was right and nothing was done around it:
+   point 1 is a different mend.
+
+**As built.** `crates/app/src/map.rs` (the `rect` row; five rows to a hundredth),
+`demos/quietw.sh` (`controls()` reads `rect`; the three allowances out),
+`demos/draww.sh` (one place asked of the program). The window's 116 tests pass.
+
