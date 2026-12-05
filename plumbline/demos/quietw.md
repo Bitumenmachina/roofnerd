@@ -128,3 +128,19 @@ view with the tool in hand too when a thing is still selected there. A thing the
 N6), so that view may hold nothing to measure over, and that is not a failure. Nothing selected when picked still is. The figure wanted is 0.
 Worked by hand for the sample house at 1600 by 960: the thing's panel stands at the right margin, about 300 wide; a thing picked on the
 near face of the house lies left of the middle of the window; its box and the panel's do not meet, and the figure is 0.
+
+## What call 267 added
+
+- **N7, no two floating things lie over each other** (call 267, point 1; the judge's M30, M31, M49, P43). At every view quietw takes (every screen, every step of
+  lettering, at rest, picked, at work, with the job's menu open), the boxes of the floating things (the map's `float` rows) are pairwise apart: no area in common.
+  Boxes that only share an edge do not overlap. Exact. Each box is named by a control standing in it (Job menu: the job's cluster; To verify: the price cluster;
+  Next steps: the next-step line; Copy it: a thing's panel; Levels or Layers: the view cluster; Wall, Move or More tools: the dock; the mark that puts the card
+  away: the card of what was said), and a sheet by its own name on the map. **Not counted:** a sheet against the cluster it opens from (the job's menu, Bring in,
+  Write out, the first job's steps, What was said, Keys and the tool chest against the job's cluster; the Layers, Levels and View sheets against the view's
+  cluster), because they are that cluster's own and stand flush to it. Nothing else is left out: a sheet IS counted against the next-step line, the dock, the
+  card of what was said and a thing's panel; what the program stands aside on purpose (the card and the pointer chip while a job sheet is open) is not drawn
+  and so not on the map. Worked by hand at 1366 at the largest lettering (x1.50): the dock's line is 782 units, 1173 dots; the room beside the view cluster is
+  1366 - 2 x 24 - 12 - the cluster's real width; where the dock is wider than the room by 25 dots, its box and the cluster's share a strip 25 dots wide and the full
+  height of the dock: area 25 x 96 = 2400 dots2, and the line names the pair and 25.00 x 96.00. A price cluster 40 units high over a panel that starts at 64 units
+  on one line: 64 - (16 + 40) = 8 apart; on two lines the cluster is 40 + 17 = 57 high and the panel must start at 16 + 57 + 8 = 81.
+

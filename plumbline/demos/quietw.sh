@@ -680,6 +680,45 @@ if m:
 else:
     reportM("N6", "no panel stands for a thing that is not drawn", "the work view was not taken", False, "(exact)")
 
+# N7: no two floating things lie over each other (call 267, point 1). At every view taken, the boxes of the floating things (the map's float rows)
+# are pairwise apart: no area in common (boxes that only share an edge do not overlap). Not counted: a sheet against the cluster it opens from.
+def float_names(m):
+    boxes = []
+    sheets = {n: b for n, b in m["rect"].items() if n.endswith(" sheet")}
+    for f in m["floats"]:
+        f = rel(m, f)
+        name = None
+        for n, b in sheets.items():
+            if all(abs(f[i] - b[i]) < 1.5 for i in range(4)): name = n
+        if name is None:
+            for n, label in (("Job menu", "job cluster"), ("To verify", "price cluster"), ("Next steps", "next-step line"), ("Copy it", "thing's panel"), ("Where it came from", "thing's panel"),
+                             ("Levels", "view cluster"), ("Layers", "view cluster"), ("Put the message away", "card of what was said"), ("Last message", "last message"),
+                             ("Wall", "dock"), ("More tools", "dock"), ("Move", "dock")):
+                b = m["rect"].get(n)
+                if b and f[0] - 0.5 <= b[0] + b[2] / 2 <= f[0] + f[2] + 0.5 and f[1] - 0.5 <= b[1] + b[3] / 2 <= f[1] + f[3] + 0.5: name = label; break
+        boxes.append((name or f"float at {f[0]:.0f},{f[1]:.0f}", f))
+    return boxes
+
+def own(a, b):   # a sheet and the cluster it opens from are not counted against each other
+    jobs = ("Job menu sheet", "Bring in sheet", "Write out sheet", "Next steps sheet", "Messages sheet", "Keys sheet", "Tool chest sheet")
+    views = ("Layers sheet", "Levels sheet", "View sheet")
+    for x, y in ((a, b), (b, a)):
+        if (x in jobs and y == "job cluster") or (x in views and y == "view cluster"): return True
+    return False
+
+crossed, seen7 = [], 0
+for path in sorted(glob.glob(os.path.join(T, "m-*.txt"))):
+    m = load(path)
+    if not m["win"]: continue
+    boxes = float_names(m); seen7 += 1
+    for i in range(len(boxes)):
+        for j in range(i + 1, len(boxes)):
+            (na, a_), (nb, b_) = boxes[i], boxes[j]
+            w = min(a_[0] + a_[2], b_[0] + b_[2]) - max(a_[0], b_[0]); h = min(a_[1] + a_[3], b_[1] + b_[3]) - max(a_[1], b_[1])
+            if w > 0.005 and h > 0.005 and not own(na, nb):
+                crossed.append(f"{os.path.basename(path)[2:-4]}: {na} and {nb} by {w:.2f} x {h:.2f}")
+reportM("N7", "no two floating things lie over each other, at every screen and step", f"{seen7} views; " + ("; ".join(crossed) if crossed else "none"), seen7 >= 20 and not crossed, "(exact)")
+
 print("Lines 8 and 9 (colour) are the test in crates/app/src/theme.rs; run `cargo test -p plumbline-app contrast`.")
 if FAILED:
     print("FAILED lines part B1 owes:", ", ".join((f"G{n}" if isinstance(n, int) else n) for n in sorted(set(FAILED), key=str)))

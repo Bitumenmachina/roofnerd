@@ -113,6 +113,9 @@ pub struct Glass {
     pub copying: bool,
     /// The rows of the panel for a thing that are open: Price, Where it came from, Work (closed at first; kept while the program runs).
     pub rows_open: [bool; 3],
+    /// How wide the view's cluster really stands, in the panels' own units, as the last layout measured it (0: not yet measured): the dock folds against
+    /// the room this leaves (call 267, point 1).
+    pub view_real: f32,
 }
 
 impl Glass {
@@ -377,7 +380,7 @@ pub fn price_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sna
     // The dollars riding are never left out (call 264, point 5): where the line is too short for them the cluster takes a second line.
     let two = crate::panels::bar_width(doc) < 1100.0;
     let node = if two {
-        Node { position_type: PositionType::Absolute, top: px(MARGIN), right: px(MARGIN), padding: UiRect::axes(px(14.0), px(3.0)), flex_direction: FlexDirection::Column, align_items: AlignItems::FlexEnd, overflow: Overflow::clip(), min_width: px(0.0), ..default() }
+        Node { position_type: PositionType::Absolute, top: px(MARGIN), right: px(MARGIN), min_height: px(CLUSTER_H), padding: UiRect::axes(px(14.0), px(3.0)), flex_direction: FlexDirection::Column, align_items: AlignItems::FlexEnd, overflow: Overflow::clip(), min_width: px(0.0), ..default() }
     } else {
         Node { position_type: PositionType::Absolute, top: px(MARGIN), right: px(MARGIN), height: px(CLUSTER_H), padding: UiRect::horizontal(px(14.0)), align_items: AlignItems::Center, column_gap: px(10.0), overflow: Overflow::clip(), min_width: px(0.0), ..default() }
     };
@@ -610,9 +613,9 @@ pub fn menus(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
                 c.spawn(Node { padding: UiRect::axes(px(6.0), px(4.0)), border: UiRect::bottom(px(1.0)), flex_shrink: 0.0, ..default() }).with_child((text(fonts, crate::panels::pretty(said), 13.0, Weight::Regular, theme::ink()), Pickable::IGNORE));
             }
         }),
-        Menu::Levels => sheet_at_view(p, fonts, "Levels sheet", "Levels", if doc.glass.pinned { SHEET_W + 8.0 } else { 0.0 }, SHEET_W, true, scrolled, |c| crate::panels::levels_block(c, fonts, doc, snap)),
+        Menu::Levels => sheet_at_view(p, fonts, doc, snap, "Levels sheet", "Levels", if doc.glass.pinned { SHEET_W + 8.0 } else { 0.0 }, SHEET_W, true, scrolled, |c| crate::panels::levels_block(c, fonts, doc, snap)),
         Menu::Layers => layers_sheet(p, fonts, doc, snap, plans, scrolled, true),
-        Menu::View => sheet_at_view(p, fonts, "View sheet", "View", if doc.glass.pinned { SHEET_W + 8.0 } else { 0.0 }, SHEET_W, true, scrolled, |c| view_rows(c, fonts, doc)),
+        Menu::View => sheet_at_view(p, fonts, doc, snap, "View sheet", "View", if doc.glass.pinned { SHEET_W + 8.0 } else { 0.0 }, SHEET_W, true, scrolled, |c| view_rows(c, fonts, doc)),
         Menu::Items => sheet_at_job(p, fonts, "Tool chest sheet", "Tool chest", (top, bottom), ITEMS_W, scrolled, |c| {
             let mut close = theme::flat_button(c, fonts, "Close", "", false);
             close.insert(Named { name: "Close tool chest".into(), scrolls: true });
@@ -668,7 +671,7 @@ fn steps_rows(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Sna
     for (i, step) in all.iter().enumerate() {
         let now = next == Some(i);
         c.spawn((Node { column_gap: px(7.0), padding: UiRect::axes(px(6.0), px(3.0)), align_items: AlignItems::FlexStart, flex_shrink: 0.0, border_radius: BorderRadius::all(px(6.0)), ..default() }, BackgroundColor(if now { theme::accent_wash() } else { Color::NONE }), Pickable::IGNORE)).with_children(|r| {
-            r.spawn(Node { margin: UiRect::top(px(3.0)), ..default() }).with_children(|m| crate::panels::tick(m, step.done, if step.done { theme::ink_soft() } else if now { theme::accent() } else { theme::ink_faint() }));
+            r.spawn(Node { margin: UiRect::top(px(3.0)), ..default() }).with_children(|m| crate::panels::step_mark(m, step.done, if step.done { theme::ink_soft() } else if now { theme::accent() } else { theme::ink_faint() }));
             r.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(2.0), flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), ..default() }).with_children(|col| {
                 col.spawn((text(fonts, step.what, 13.0, if now { Weight::Semibold } else { Weight::Regular }, if step.done { theme::ink_faint() } else { theme::ink() }), Pickable::IGNORE));
                 if now {
@@ -694,8 +697,12 @@ pub fn close_on_outside_click(buttons: Res<ButtonInput<MouseButton>>, mut doc: R
 // ---------------------------------------------------------------- the view's cluster and its sheets
 
 /// The sheets of the view's cluster open upward from it, at the window's right.
-fn sheet_at_view(p: &mut ChildSpawnerCommands, fonts: &Fonts, name: &str, title: &str, right_off: f32, width: f32, scrolls: bool, scrolled: f32, build: impl FnOnce(&mut ChildSpawnerCommands)) {
-    p.spawn((glass_card(Node { position_type: PositionType::Absolute, bottom: px(MARGIN + CLUSTER_H + 8.0), right: px(MARGIN + right_off), width: px(width), max_height: Val::Vh(70.0), flex_direction: FlexDirection::Column, padding: UiRect::vertical(px(8.0)), ..default() }), named(name))).with_children(|card| {
+fn sheet_at_view(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot, name: &str, title: &str, right_off: f32, width: f32, scrolls: bool, scrolled: f32, build: impl FnOnce(&mut ChildSpawnerCommands)) {
+    // The room it has: down to the view's cluster and up to the bars at the top (the price's cluster, at its real height); it scrolls only when what it holds is
+    // longer than that (call 267, point 2).
+    let top = MARGIN + crate::panels::price_cluster_h(doc, snap.verify.questions.len()) + 8.0;
+    p.spawn((Node { position_type: PositionType::Absolute, top: px(top), bottom: px(MARGIN + CLUSTER_H + 8.0), right: px(MARGIN + right_off), width: px(width), flex_direction: FlexDirection::Column, justify_content: JustifyContent::FlexEnd, ..default() }, Pickable::IGNORE)).with_children(|room| {
+    room.spawn((glass_card(Node { width: percent(100.0), max_height: percent(100.0), flex_direction: FlexDirection::Column, padding: UiRect::vertical(px(8.0)), ..default() }), named(name))).with_children(|card| {
         if !title.is_empty() {
             card.spawn(Node { padding: UiRect { left: px(14.0), right: px(14.0), bottom: px(6.0), top: px(2.0) }, flex_shrink: 0.0, ..default() }).with_child((text(fonts, title, 15.0, Weight::Semibold, theme::ink()), Pickable::IGNORE));
         }
@@ -713,13 +720,14 @@ fn sheet_at_view(p: &mut ChildSpawnerCommands, fonts: &Fonts, name: &str, title:
             crate::panels::more_below(card, fonts, 2);
         }
     });
+    });
 }
 
 /// The layers' sheet: the presets as one row at the head; Building, Systems and On the model, each layer with its switch; and the plans under the
 /// tracing as rows of their own with Set scale and Line up. It can be pinned open (Q37's working assumption: "every layer has a switch that
 /// reads on or off at a glance" is the chip's words and this sheet, which stays while it is pinned).
 fn layers_sheet(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot, plans: &crate::plans::Plans, scrolled: f32, scrolls: bool) {
-    sheet_at_view(p, fonts, "Layers sheet", "", 0.0, SHEET_W, scrolls, scrolled, |c| {
+    sheet_at_view(p, fonts, doc, snap, "Layers sheet", "", 0.0, SHEET_W, scrolls, scrolled, |c| {
         c.spawn(Node { align_items: AlignItems::Center, padding: UiRect { left: px(6.0), right: px(6.0), bottom: px(4.0), top: px(2.0) }, flex_shrink: 0.0, ..default() }).with_children(|h| {
             h.spawn((text(fonts, "Layers", 15.0, Weight::Semibold, theme::ink()), Pickable::IGNORE));
             h.spawn(Node { flex_grow: 1.0, ..default() });
@@ -788,11 +796,25 @@ fn chip<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, name: &str, label: &
     e
 }
 
+/// The view's cluster's card, so that its real width can be measured.
+#[derive(Component)]
+pub struct ViewCluster;
+
+/// Measures the view's cluster as it stands and says so to the layout, which folds the dock against what is really left beside it (call 267, point 1).
+pub fn measure_view_cluster(mut doc: ResMut<Doc>, cluster: Query<&ComputedNode, With<ViewCluster>>, ui: Res<UiScale>) {
+    let Some(node) = cluster.iter().next() else { return };
+    let units = node.size.x * node.inverse_scale_factor / ui.0.max(0.1);
+    if units > 1.0 && (doc.glass.view_real - units).abs() > 0.5 {
+        doc.glass.view_real = units;
+        doc.touch();
+    }
+}
+
 /// The view's cluster, at the window's right foot: the level, the layers, 3D and Plan and Walk, Whole job, the compass, and View. A new job shows the
 /// level and 3D and Plan; the layers come with the first thing to show, Walk and the compass with the first wall (call 242, point 6).
 pub fn view_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
     let open = open_menu(doc);
-    p.spawn(glass_card(Node { height: px(CLUSTER_H), padding: UiRect::horizontal(px(6.0)), align_items: AlignItems::Center, column_gap: px(2.0), flex_shrink: 0.0, ..default() })).with_children(|bar| {
+    p.spawn((glass_card(Node { height: px(CLUSTER_H), padding: UiRect::horizontal(px(6.0)), align_items: AlignItems::Center, column_gap: px(2.0), flex_shrink: 0.0, ..default() }), ViewCluster)).with_children(|bar| {
         let said = level_said(doc, snap);
         on_click(&mut chip(bar, fonts, Menu::Levels.opener(), &said, open == Some(Menu::Levels)), |doc| toggle(doc, Menu::Levels));
         if doc.glass.came.layers {

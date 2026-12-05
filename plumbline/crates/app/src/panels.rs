@@ -471,9 +471,16 @@ pub(crate) fn panels_on(doc: &Doc) -> [bool; 3] {
     [false, a_thing || in_right, doc.bench.is_none()]
 }
 
+/// How tall the price's cluster stands: one line (CLUSTER_H), or, below 1100 units wide with a question to verify, two lines (3 + 28 + 28 + 3 = 62). What
+/// stands under it (a thing's panel) begins 8 under its real bottom (call 267, point 1).
+pub fn price_cluster_h(doc: &Doc, questions: usize) -> f32 {
+    if doc.glass.came.price && bar_width(doc) < 1100.0 && questions > 0 { 62.0 } else { crate::clusters::CLUSTER_H }
+}
+
 /// How wide the view's cluster is, in the panels' own units: what the tools leave it at their right.
 pub fn view_width(doc: &Doc) -> f32 {
-    if bar_width(doc) < 1440.0 { 540.0 } else { 690.0 }
+    // As the last layout measured it; before that, a figure for the width of the window.
+    if doc.glass.view_real > 0.0 { doc.glass.view_real } else if bar_width(doc) < 1440.0 { 540.0 } else { 690.0 }
 }
 
 /// How wide the dock of tools is on one line: the six of a first takeoff, and then either the two groups, Move and Delete, or "More tools".
@@ -768,8 +775,10 @@ pub(crate) fn row_keyed(p: &mut ChildSpawnerCommands, on: bool, name: String, ke
 /// did not. (About the proportions of the switch everyone knows, at this text's size.)
 pub(crate) fn switch(p: &mut ChildSpawnerCommands, on: bool) {
     p.spawn((
-        Node { width: px(30.0), height: px(17.0), padding: UiRect::all(px(2.0)), border_radius: BorderRadius::all(px(9.0)), justify_content: if on { JustifyContent::FlexEnd } else { JustifyContent::FlexStart }, align_items: AlignItems::Center, flex_shrink: 0.0, ..default() },
-        BackgroundColor(if on { theme::accent() } else { Color::srgba(0.07, 0.09, 0.12, 0.18) }),
+        Node { width: px(30.0), height: px(17.0), padding: UiRect::all(px(1.0)), border: UiRect::all(px(1.0)), border_radius: BorderRadius::all(px(9.0)), justify_content: if on { JustifyContent::FlexEnd } else { JustifyContent::FlexStart }, align_items: AlignItems::Center, flex_shrink: 0.0, ..default() },
+        BackgroundColor(if on { theme::accent() } else { Color::srgba(0.07, 0.09, 0.12, 0.22) }),
+        // An edge that reads on the glass: the off switch is a pill with a line round it, not the absence of blue (call 267, P19).
+        BorderColor::all(if on { theme::accent() } else { Color::srgba(0.07, 0.09, 0.12, 0.55) }),
         Pickable::IGNORE,
     ))
     .with_child((Node { width: px(13.0), height: px(13.0), border_radius: BorderRadius::all(px(7.0)), ..default() }, BackgroundColor(Color::WHITE), BoxShadow(vec![ShadowStyle { color: Color::srgba(0.0, 0.0, 0.0, 0.25), x_offset: px(0.0), y_offset: px(1.0), spread_radius: px(0.0), blur_radius: px(2.0) }]), Pickable::IGNORE));
@@ -1055,6 +1064,20 @@ pub(crate) fn spot(p: &mut ChildSpawnerCommands, colour: Color) {
 }
 
 /// A box that is ticked or not.
+/// A step of the first job: done is a tick (a round mark with a check in it); still to do, an open ring (call 267, point 6).
+pub(crate) fn step_mark(p: &mut ChildSpawnerCommands, done: bool, colour: Color) {
+    if !done {
+        tick(p, false, colour);
+        return;
+    }
+    p.spawn((theme::rounded(Node { width: px(13.0), height: px(13.0), flex_shrink: 0.0, justify_content: JustifyContent::Center, align_items: AlignItems::Center, ..default() }, 7.0), BackgroundColor(colour), Pickable::IGNORE)).with_child((
+        Node { width: px(4.0), height: px(8.0), border: UiRect { right: px(1.5), bottom: px(1.5), ..default() }, margin: UiRect::bottom(px(1.5)), ..default() },
+        BorderColor::all(Color::WHITE),
+        UiTransform { rotation: Rot2::degrees(45.0), ..default() },
+        Pickable::IGNORE,
+    ));
+}
+
 pub(crate) fn tick(p: &mut ChildSpawnerCommands, on: bool, colour: Color) {
     // Round, like everything on the glass (VISUAL.md A4; J22B-1: the marks were square).
     p.spawn((theme::rounded(Node { width: px(11.0), height: px(11.0), border: UiRect::all(px(1.5)), flex_shrink: 0.0, ..default() }, 6.0), BackgroundColor(if on { colour } else { Color::NONE }), BorderColor::all(colour), Pickable::IGNORE));
@@ -1821,12 +1844,13 @@ pub(crate) fn tool_button_as<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts,
     }
     e.with_children(|b| {
         mark(b, mark_of, ink);
-        b.spawn((theme::tool_text(fonts, label, ink), Pickable::IGNORE));
-        if opens {
-            // Beside its word, on the word's line, at its right (the box has room kept for it at both sides of the word).
-            let half = label.chars().count() as f32 * 6.9 / 2.0;
-            b.spawn(Node { position_type: PositionType::Absolute, left: percent(50.0), margin: UiRect { left: px(half + 6.0), ..default() }, bottom: px(13.0), width: px(8.0), height: px(8.0), align_items: AlignItems::Center, justify_content: JustifyContent::Center, ..default() }).with_children(|c| crate::clusters::caret(c, true, ink));
-        }
+        // The word and, when the tool opens a list, its caret in one row: the same distance from every word, whatever the word's width (call 267, point 6).
+        b.spawn((Node { align_items: AlignItems::Center, column_gap: px(6.0), flex_shrink: 0.0, ..default() }, Pickable::IGNORE)).with_children(|r| {
+            r.spawn((theme::tool_text(fonts, label, ink), Pickable::IGNORE));
+            if opens {
+                r.spawn(Node { width: px(8.0), height: px(8.0), align_items: AlignItems::Center, justify_content: JustifyContent::Center, margin: UiRect::top(px(-2.0)), ..default() }).with_children(|c| crate::clusters::caret(c, true, ink));
+            }
+        });
         if on {
             b.spawn((Node { position_type: PositionType::Absolute, left: px(10.0), right: px(10.0), bottom: px(3.0), height: px(2.0), border_radius: BorderRadius::all(px(1.0)), ..default() }, BackgroundColor(theme::accent()), Pickable::IGNORE));
         }
@@ -1894,10 +1918,22 @@ fn toast(stack: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
     message_card(stack, fonts, doc);
     let said: Vec<String> = said_in_lines(&doc.message, 78).iter().map(|l| pretty(l)).collect();
     let mut last = stack.spawn((glass_card(Node { display: if message_card_up(doc) || said_aside(doc) { Display::None } else { Display::Flex }, flex_direction: FlexDirection::Column, justify_content: JustifyContent::Center, min_height: px(28.0), padding: UiRect::axes(px(12.0), px(4.0)), align_items: AlignItems::FlexStart, overflow: Overflow::clip(), flex_shrink: 1.0, min_width: px(0.0), max_width: px(560.0), ..default() }), named("Last message"), theme::Washed(Color::NONE), theme::LastMessage));
+    // The same look as the card: the round mark of its tone, then the words (call 267, point 6).
+    let ink = match doc.tone {
+        Tone::Refused => theme::red(),
+        Tone::Done => theme::ink(),
+        Tone::Ask => theme::accent(),
+        Tone::Warned => theme::amber(),
+    };
     last.with_children(|c| {
-        for line in said {
-            c.spawn((text(fonts, line, 13.0, Weight::Regular, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
-        }
+        c.spawn((Node { align_items: AlignItems::Center, column_gap: px(8.0), ..default() }, Pickable::IGNORE)).with_children(|r| {
+            r.spawn((Node { width: px(10.0), height: px(10.0), flex_shrink: 0.0, border_radius: BorderRadius::all(px(5.0)), ..default() }, BackgroundColor(ink), Pickable::IGNORE));
+            r.spawn((Node { flex_direction: FlexDirection::Column, ..default() }, Pickable::IGNORE)).with_children(|l| {
+                for line in said {
+                    l.spawn((text(fonts, line, 13.0, Weight::Regular, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
+                }
+            });
+        });
     });
     on_click(&mut last, |doc| {
         doc.card_away = false;
@@ -3082,7 +3118,7 @@ pub(crate) fn right(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap
     // The panel for a thing begins under the price's cluster and ends above the tools, as tall as its content and no taller (call 240): the outer
     // box only says how much room there is, and takes no press. It does not end higher for the tool's fields: nothing moves for a tool in hand.
     let tools_room = if panels_on(doc)[2] { crate::screen::TOOL_H + 2.0 * crate::screen::DOCK_PAD_Y + 2.0 } else { crate::clusters::CLUSTER_H };
-    p.spawn((Node { position_type: PositionType::Absolute, top: px(crate::clusters::MARGIN + crate::clusters::CLUSTER_H + 8.0), bottom: px(crate::clusters::MARGIN + 8.0 + tools_room), right: px(crate::clusters::MARGIN), width: px(if bar_width(doc) < 1440.0 { 300.0 } else { RIGHT_W }), flex_direction: FlexDirection::Column, ..default() }, Pickable::IGNORE)).with_children(|outer| {
+    p.spawn((Node { position_type: PositionType::Absolute, top: px(crate::clusters::MARGIN + price_cluster_h(doc, snap.verify.questions.len()) + 8.0), bottom: px(crate::clusters::MARGIN + 8.0 + tools_room), right: px(crate::clusters::MARGIN), width: px(if bar_width(doc) < 1440.0 { 300.0 } else { RIGHT_W }), flex_direction: FlexDirection::Column, ..default() }, Pickable::IGNORE)).with_children(|outer| {
     outer.spawn(glass_card(Node { max_height: percent(100.0), width: percent(100.0), flex_direction: FlexDirection::Column, padding: UiRect::vertical(px(6.0)), ..default() })).with_children(|card| {
     card.spawn((
         Node { flex_direction: FlexDirection::Column, flex_grow: 1.0, flex_shrink: 1.0, min_height: px(0.0), padding: UiRect::axes(px(14.0), px(4.0)), overflow: Overflow::scroll_y(), ..default() },
@@ -4468,6 +4504,53 @@ mod bar_tests {
         assert_eq!(first_words("Siding", 22), "Siding");
         assert_eq!(first_words("", 22), "");
         assert_eq!(first_words("Extraordinarilylongwordthatcannotfit here", 10), "");
+    }
+
+    /// Call 267, point 1: the dock folds against the room it really has beside the view's cluster, at every step of lettering, keeping 12 between them. At 1366
+    /// dots wide, the steps x1.00, x1.15, x1.30, x1.50 give windows 1366, 1188, 1051 and 911 units wide; the view's cluster measured 580 units; the room is the
+    /// window less 2 x 16 for the margins, less 580, less 12: 742, 564, 427, 287; whatever tools stand, the dock's line is within that room less the 6 kept, and
+    /// the dock and the cluster are 12 apart at the least.
+    #[test]
+    fn the_dock_folds_against_the_view_clusters_real_width_at_every_step_of_lettering() {
+        let mut doc = crate::build_doc("/nonexistent/dock-room.json".to_string(), None).expect("a new job");
+        doc.glass.came.more = true;
+        doc.glass.view_real = 580.0;
+        let mut last_room = f32::MAX;
+        for step in 0..4u8 {
+            let k = crate::screen::lettering_scale(step);
+            doc.fit = crate::screen::Fit { width: 1366.0 / k, folded: crate::screen::folded(1366.0 / k), opened: [false; 2], lettering: step };
+            let room = layout(&doc).bar;
+            assert_eq!(room, 1366.0 / k - 2.0 * crate::clusters::MARGIN - 580.0 - 12.0, "step {step}: the room beside the cluster, less the 12 kept");
+            assert!(room < last_room, "step {step}: larger lettering leaves less room");
+            last_room = room;
+            let plan = dock_plan(&doc);
+            let line = dock_line(plan.building, plan.groups_stand, plan.edit);
+            if plan.building > 0 || plan.groups_stand {
+                assert!(line <= room, "step {step}: the dock's line {line} is within the room {room}");
+            }
+        }
+        // The measured width is what folds it: a wider cluster leaves less.
+        doc.fit = crate::screen::Fit { width: 1051.0, folded: crate::screen::folded(1051.0), opened: [false; 2], lettering: 2 };
+        let narrow = layout(&doc).bar;
+        doc.glass.view_real = 640.0;
+        assert_eq!(narrow - layout(&doc).bar, 60.0, "60 more units of cluster take 60 from the dock's room");
+    }
+
+    /// Call 267, point 1: a thing's panel begins 8 under the price's cluster's real bottom. One line: 16 + 40 + 8 = 64; on two lines (below 1100 units wide, with a
+    /// question to verify): 16 + 62 + 8 = 86.
+    #[test]
+    fn a_things_panel_begins_under_the_price_clusters_real_bottom() {
+        let mut doc = crate::build_doc("/nonexistent/panel-top.json".to_string(), None).expect("a new job");
+        doc.glass.came.price = true;
+        let mut questions = 0;
+        doc.fit = crate::screen::Fit { width: 1600.0, folded: crate::screen::folded(1600.0), opened: [false; 2], lettering: 0 };
+        assert_eq!(crate::clusters::MARGIN + price_cluster_h(&doc, questions) + 8.0, 64.0, "one line");
+        doc.fit = crate::screen::Fit { width: 911.0, folded: crate::screen::folded(911.0), opened: [false; 2], lettering: 3 };
+        assert_eq!(crate::clusters::MARGIN + price_cluster_h(&doc, questions) + 8.0, 64.0, "narrow, nothing to verify: the cluster has one row");
+        questions = 3;
+        assert_eq!(crate::clusters::MARGIN + price_cluster_h(&doc, questions) + 8.0, 86.0, "two lines: under the second");
+        doc.fit = crate::screen::Fit { width: 1100.0, folded: crate::screen::folded(1100.0), opened: [false; 2], lettering: 0 };
+        assert_eq!(crate::clusters::MARGIN + price_cluster_h(&doc, questions) + 8.0, 64.0, "1100 units: one line again");
     }
 
     /// Call 264, L9: the header over a thing's cost lines says how many there are, and no figure: three lines, none, and none with an allowance standing.
