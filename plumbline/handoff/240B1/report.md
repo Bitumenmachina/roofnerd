@@ -108,3 +108,8 @@ cabinetsw table (the script's own `dark`, plan read off picture 05 as zero (204.
 - Built: L10 first words, L11 round dot and boxless x, L15 field edge hairline, sheet top follows next-step height, "Cost lines: N" header (map name "Price"). Unit tests 124 (120 before, +4).
 - Runs: quietw (14:37) fails N1 and N6 only. toolsw movew and moneyw pricew fieldw were started 15:0x; results in target/window-run-b1/results.txt.
 - Final for 3c: let-go unregistered (N6 FAIL after one mend; point 7 its own piece). quietw 14:37: FAILED N1, N6 only; G14 PASS. toolsw PASS (15:10). movew FAIL twice: "not on screen in the model window: Show panel Details" (demos/movew.sh:105; the program has no control of that name now). moneyw PASS, pricew PASS, fieldw PASS (15:21 to 15:36). Tests 124 (120 + 4). Pictures: not taken; the command that launched pics.sh (which first removed the window lock file by hand) was refused by the permission check and not retried.
+
+## Piece 3d (call 264, 266)
+- demos/sheetsw.sh, sheetsw.md, README row written. Run 1: 20 of 22 PASS; FAIL layers (1600) 'more below' strip stands in the Layers sheet (finding, not mended); FAIL job (1366) was the script's own (Larger lettering leaves the menu open): fixed with an Escape; clean rerun pending/see results.txt.
+- movew line 105 (`on "Show panel Details"`) removed, comment updated (call 266); the `esc` kept. movew PASS (16:11 to 16:15) on the binaries as they stand: the thing's panel is not in the way, so no program change was made (the move_in_hand mend written first was taken out again).
+- Clean sheetsw rerun (16:16 to 16:31, run 1): 21 of 22 PASS; only FAIL layers (1600): a 'more below' strip stands in it (finding for the lead). The job (1366) line now PASSES.

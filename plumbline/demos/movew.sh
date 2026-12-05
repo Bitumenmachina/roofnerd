@@ -99,10 +99,9 @@ park
 shot                                    # 07 refused, in the model's words
 xdotool key F2; drawn_for 3 4; cp "$J" "$T/refused.json"
 # 8: the east wall pressed on and dragged: the button down on it, the pointer glided four feet east, the button up. The
-# right-hand panel is put away first: four feet east of this wall the pointer would be over it, and a place under a panel is
-# not a place on the plan.
+# thing's panel stands aside while a move is in hand (call 266), so that four feet east of this wall the pointer is not over it
+# and a place under a panel is not a place on the plan.
 esc
-on "Show panel Details"
 at 24 8                                 # the east wall, selected again
 on "Move"
 read -r px0 py0 <<<"\$(plan_px 24 8)"

@@ -12112,3 +12112,11 @@ stopped there.
    that keeps "every panel has a switch that reads on or off at a glance" is
    Patrick's (`QUESTIONS.md` Q39); the working assumption is that it does, as the
    panel is the selection's and has no life apart from it.
+
+**As found (call 266, point 2).** With its old step taken out, `movew` passes on
+the program as it stands: in the new layout the thing's panel is not where that
+drag ends. The stand-aside is therefore not built, and no program change was made.
+The ruling stands for the day a demonstration or a judge meets a thing that cannot
+be set down under its own panel; until one does, it is not a fault that has been
+shown. `movew` changed by one line of reach (the press of "Show panel Details" is
+gone); no figure and no expected word of it moved.
