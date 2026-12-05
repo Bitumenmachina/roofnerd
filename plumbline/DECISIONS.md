@@ -12028,3 +12028,25 @@ removed (118 in the window's crate).
   dollars riding given up at 720 wide). They pass and say nothing true of the
   window. They come out, each test named with this call as its reason, in one
   commit of their own after B1 is accepted; they are not touched inside a piece.
+
+**Ruled after the builder's answer: Cost and Price in a thing's panel (L9, L19).**
+Both rows showed one field, the thing's cost (`view::pricing`, "detail": the sum of
+its cost lines' extensions, or its allowance), with no overhead or profit in it. A
+builder reads "Price" as what the client pays, and that is not what the figure is. A
+thing's panel says its money once: the row "Cost $X" (or "Allowance $X") stays, and
+the header of the list under it reads "Cost lines: 3" with the count, or "Cost lines"
+where the allowance stands. The control keeps its name on the map. Built in piece 3c.
+
+**As built, piece 3b (points 4, 8 and 9; checkpoint 43b9db4, not accepted).** While
+a sheet of the job cluster is open (the job's menu, Bring in, Write out, the first
+job's steps, What was said, Keys, the tool chest) the card of what was said and its
+return control stand aside, and the sheet's room runs to 8 above the dock
+(`panels::said_aside`, `clusters::sheet_room`). The bare strip over the dock was the
+pointer's chip; it is drawn only when it has a place to say (`chip_stands`). A
+message takes a second line between words and is never cut with dots
+(`said_in_lines`); the next-step line may take a second line. A new job's first
+words are "A new job, not yet saved. Next, at the top left, says where to start.";
+no script or test expected the old ones. The quiet check gained N4 and N5, each
+shown failing first; both pass. Two tests added, none removed (120). The builder's
+runs on 43b9db4: `waysw firstw moneyw bringw toolsw` pass on the first run;
+`quietw` passes every line but N1 at the first step of lettering.
