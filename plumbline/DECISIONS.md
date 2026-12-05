@@ -11841,3 +11841,32 @@ practice from git's side: "shouldn't have to ask to have clean code".
 
 As built: the files named above; no number, no file format and no expectation of a
 test or a demonstration changed.
+
+## Call 262 (2026-12-05): the work goes on here; parts A and B1 are accepted together, on the head; git's open points ruled
+
+Patrick, 2026-12-05: go on fixing the program; the points call 261 left for him
+are the lead's to decide.
+
+1. **One acceptance, on the head.** Part B1 lays the window out again over part A,
+   so every window demonstration must pass on B1's layout whatever part A's own run
+   showed. Part A is not accepted apart: its two failures (`cabinetsw`, `draww`) and
+   its 17 not run are looked for on the head, with B1's stage 5. Accepted means: the
+   lead's own run of every window demonstration, `quietw` on every line B1 owes, a
+   judge on another model on its pictures, `tools/committed.sh`, the manual retaken.
+2. **B1 is finished in small pieces**, one worker at a time on the window: first
+   `quietw`, `waysw`, `cabinetsw` and `draww`; then the rest in batches of six.
+3. **The dropped test is traced** (call 261 owed it):
+   `the_bar_is_taller_by_a_line...` guarded that the tools' bar is as it was where
+   the window is wide, never shorter as the window narrows, and two lines where the
+   tools do not fit. `tools_that_do_not_fit_in_one_line_take_more_lines_and_are_not_cut`
+   states the same of the dock (one line at 1366, two or more at 1200, the bar
+   taller, the lines the tools' width over the room at seven widths). The guard
+   stands; nothing is taken back. **`quietw`'s allowances** are the worker's first
+   item: a measured case for each, or it comes out.
+4. **Git.** History is not rewritten: the record cites commits by their names
+   throughout, and the README's clone line already takes only the newest commit.
+   The five other branches are left until the release candidate, then removed if
+   what they hold is in this branch. `main` takes this work by a pull request at
+   the release candidate, with the production ruling. A check run by the host on
+   each push (the gates and the command line's tests) is added once the head is
+   accepted, not on a head part built.
