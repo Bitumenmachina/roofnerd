@@ -93,15 +93,17 @@ for line in open(sys.argv[2]):
 print(total, pieces)
 PY
 }
-# How different the lower left corner of the model window is from the ground beside it: a card there is not the ground.
-corner_card() { python3 -I - "$1" <<'PY'
+# How different the place where a card stood is from the ground beside it: a card there is not the ground.
+# (call 268, point 2) The place is the card's own box, taken from the map's `message` row at a moment when a card stands; the dock of tools
+# stands at the lower left now, and a box written as a corner of the window lands on it.
+corner_card() { python3 -I - "$1" $2 $3 $4 $5 <<'PY'
 import sys
 from PIL import Image
 import numpy as np
 a = np.asarray(Image.open(sys.argv[1]).convert("L")).astype(float)
-h, w = a.shape
-card = a[h - 38:h - 12, 10:52]     # where the little square's card stood
-beside = a[h - 38:h - 12, 70:112]  # the same size of what is beside it
+x, y, w, h = (int(float(v)) for v in sys.argv[2:6])
+card = a[y:y + h, x:x + w]            # where the card stood
+beside = a[y:y + h, x + w + 20:x + 2 * w + 20]  # the same size of what is beside it
 print(f"{abs(card.mean() - beside.mean()):.1f} {card.std():.1f}")
 PY
 }
@@ -196,8 +198,14 @@ lacks "$T/said-b-01.txt" "export estimate"
 lacks "$T/said-b-01.txt" '`'
 echo
 echo "== 7. The lone square at the lower left of the model window: nothing is there when nothing is said there =="
-read -r diff sd <<<"$(corner_card "$OUT/b/01-model.png")"
-echo "    the corner at the lower left differs from the ground beside it by $diff of 255 (spread $sd): no card"
+# (call 268, point 2) The card's box from the map at picture 01, where a card stands; the first later picture whose map has no message row is
+# the moment nothing is said; the box is read there, and the map must have no message row then.
+box="$(awk -F'\t' '$1=="message" {printf "%d %d %d %d", $3, $4, $5, $6; exit}' "$T/map-b-01.txt")"
+[ -n "$box" ] || { echo "FAIL: the map has no message card at picture 01, so there is no card's place to read"; exit 1; }
+quiet=""; for n in 02 03 04 05 06; do grep -q $'^message\t' "$T/map-b-$n.txt" || { quiet="$n"; break; }; done
+[ -n "$quiet" ] || { echo "FAIL: every later picture's map still has a message card"; exit 1; }
+read -r diff sd <<<"$(corner_card "$OUT/b/$quiet-model.png" $box)"
+echo "    where the card stood (picture $quiet, no message on the map) differs from the ground beside it by $diff of 255 (spread $sd): no card"
 python3 -I -c "import sys; sys.exit(0 if float('$diff') < 12.0 and float('$sd') < 12.0 else 1)" || { echo "FAIL: something is still drawn at the lower left with nothing said there"; exit 1; }
 echo
 echo "== 6. The red dashed line: a pipe with no size. Not red until the certainty layer is on; under the Plumbing switch; listed so =="

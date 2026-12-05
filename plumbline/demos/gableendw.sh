@@ -111,7 +111,7 @@ cat > "$T/lib.sh" <<'LIB'
 st() { awk -F'\t' -v n="$1" '$1=="state" && $2==n {print $3}' "$PLUMBLINE_MAP"; }
 gable_at() { awk -F'\t' -v w="$1" '$1=="gable" && $2==w {print $3, $4}' "$PLUMBLINE_MAP"; }
 panel_said() { awk -F'\t' -v w="$1" '$1=="gable_panel" && $2==w {print $3 " " $4}' "$PLUMBLINE_MAP"; }
-panels_away() { on "Show panel Job"; on "Show panel Details"; on "Show panel Tools"; }
+panels_away() { strike Tab; }   # (call 266) one press of Tab puts all the glass away; Tab again brings it back
 turn_left() { focus; xdotool keydown Left; sleep 1.2; xdotool keyup Left; sleep 8; }
 # Press a control where it settles (the foot of the window shifts the panel switches when the pointer is over the model).
 press() {
@@ -128,10 +128,10 @@ press() {
 }
 finishes_switch() {
   local n=0
-  press "Show panel Job"; sleep 6
-  while [ -z "$(where model 'Show Finishes')" ] && [ -z "$(away 'Show Finishes')" ] && [ "$n" -lt 20 ]; do sleep 3; n=$((n + 1)); done
+  # (call 268, point 3) The Job panel is gone: "Show Finishes" is pressed by name, the kit opens the Layers list by the map's way to it.
+  while [ -z "$(where model 'Show Finishes')" ] && [ -z "$(way_of 'Show Finishes')" ] && [ -z "$(away 'Show Finishes')" ] && [ "$n" -lt 20 ]; do sleep 3; n=$((n + 1)); done
   on "Show Finishes"; sleep 3
-  press "Show panel Job"; sleep 5; park; sleep 4
+  park; sleep 4
 }
 LIB
 
@@ -158,9 +158,9 @@ read -r gx gy <<<"\$(gable_at \$WEST)"
 echo "pick the west wall in its gable at \$gx \$gy" >> "\$T/log.txt"
 click \$gx \$gy; park
 sleep 4
-on "Show panel Details"; park; sleep 6
+park; sleep 6                                             # (call 268, point 3) the panel stands while the wall is selected: no press to bring it up
 shot                                                      # 03 the west wall picked, its panel open
-on "Show panel Details"; park; sleep 4
+strike Tab; park; sleep 4                                 # (call 268) Tab puts the glass away or brings it back: here, back, before the next control
 cp "\$PLUMBLINE_MAP" "\$T/map-03.txt"
 echo "the west wall's panel says: \$(panel_said \$WEST)" >> "\$T/log.txt"
 finishes_switch; [ "\$(st Finishes)" = off ] || fail "Finishes does not read off"
@@ -194,7 +194,7 @@ open_window "$JG"
 panels_away; park; sleep 6
 # On the siding between the door and the window, from the street corner.
 at_model 10.3 -0.25 2.4; park; sleep 4   # (call 250: 10.3 ft east and 2.4 ft up on the south wall's outer face)
-on "Show panel Details"; park; sleep 6
+park; sleep 6                                             # (call 268, point 3) the panel stands while the wall is selected
 shot                                                      # the south wall picked, its panel open
 cp "\$PLUMBLINE_MAP" "\$T/map-u.txt"; tail -1 "\$PLUMBLINE_MAP.said" > "\$T/said-u.txt"
 close_window
@@ -229,7 +229,7 @@ read -r gx gy <<<"\$(awk -F'\t' -v w="\$NORTH" '\$1=="gable" && \$2==w {print \$
 shot                                                      # 02 from the north
 echo "pick the north wall in its gable at \$gx \$gy" >> "\$T/log-s.txt"
 click \$gx \$gy; park; sleep 4
-on "Show panel Details"; park; sleep 6
+park; sleep 6                                             # (call 268, point 3) the panel stands while the wall is selected
 shot                                                      # 03 the north wall picked, its panel open
 cp "\$PLUMBLINE_MAP" "\$T/map-s3.txt"
 close_window

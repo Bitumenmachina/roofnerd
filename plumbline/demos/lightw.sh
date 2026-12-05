@@ -26,7 +26,7 @@ export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
 export MODEL_ORIGIN="20 14"               # the middle of the house on plan: 40 by 28 ft
 wheel() { local i; for i in \$(seq 1 "\$2"); do xdotool click "\$1"; drawn_for 2 2; done; sleep 6; }
 open_window "$J"
-on "Show panel Job"; on "Show panel Details"; on "Show panel Tools"
+strike Tab                                # (call 266) one press of Tab puts all the glass away
 park
 shot                                    # 01 the whole house from the street
 model_to 7.3 0 6.8; drawn_for 2 2; wheel 4 5   # (call 250: a window of the south wall, first floor: 7.3 ft east, 6.8 ft up)
@@ -42,6 +42,7 @@ park
 shot                                    # 04 the plan
 xdotool key t; drawn_for 3 8
 if [ -n "${SUN:-}" ]; then
+  strike Tab                            # (call 266) the glass back before the next control is pressed
   on "Sun"
   park
   shot                                  # 05 the sun in the morning (the card open: a mid-morning in spring)

@@ -90,8 +90,12 @@ drag 3 \$DX \$DY 655 600 2; park; shot    # 06 a turn about the door
 drag 1 \$DX \$DY 1005 560 3; park; shot   # 07 the ground slid: the door went with the hand
 xdotool mousemove 1005 560; drawn_for 2 1.5
 double_press; drawn_for 2 6
-park; shot                              # 08 a double-click on the door: flown to it
-flick 800 480 100; park; shot           # 09 a flick to the left, let go moving
+park
+# (call 268, point 4) Where the door is drawn after the flight is asked of the program (it is not at the window's middle: the flight brings it to the
+# middle of the ground the thing's panel leaves clear), and the map is kept for the panel's edge.
+place_xy 5.8 -0.25 3.2; echo "\$PX \$PY" > "\$T/door-dot-8"; cp "\$PLUMBLINE_MAP" "\$T/map-08.txt"
+shot                                    # 08 a double-click on the door: flown to it
+flick \$PX \$PY 100; park; shot          # 09 a flick to the left, let go moving, from the door's place (call 268)
 xdotool key F2; drawn_for 3 4
 close_window
 SESSION
@@ -108,6 +112,7 @@ from PIL import Image
 out, td = sys.argv[1], sys.argv[2]
 DX, DY = map(int, open(f"{td}/door-dot").read().split())     # the door, where the session put the pointer on it (call 250)
 RX, RY = map(int, open(f"{td}/roof-dot").read().split())     # a place on the roof
+D8X, D8Y = map(int, open(f"{td}/door-dot-8").read().split())  # the door's place after the flight, asked of the program (call 268)
 DS = f"({DX}, {DY})"
 pic = lambda n: Image.open(f"{out}/{n:02d}-model.png").convert("RGB")
 # Call 184, step 2 (the sun is where it would be at ten in the morning in April, not a fixed lamp
@@ -175,21 +180,28 @@ if not door(p[7].getpixel((1005, 560))): fail(f"07: the door did not go with the
 if door(p[7].getpixel((DX, DY))): fail("07: the door is still where it was")
 print(f"    a drag with the left button: the door went with the hand, {DS} to (1005, 560)")
 
-# A double-click on it: it is flown to, and is in the middle of the window.
-if not door(p[8].getpixel((800, 480))): fail(f"08: the door is not in the middle of the window after the double-click: {p[8].getpixel((800, 480))}")
-r7, r8 = run(p[7], 1005, 560), run(p[8], 800, 480)
-print(f"    a double-click on the door: it is selected, as a click selects, and in the middle of the window, {r8[1] - r8[0] + 1} dots wide where it was {r7[1] - r7[0] + 1}")
+# A double-click on it: it is flown to, and is in the middle of the ground the glass leaves clear (call 268, point 4: nav.rs, call 218): from the
+# window's left edge to the left edge of the thing's panel, the panel's rect from the map's float rows (the one that reaches the window's right edge
+# and is tall; the clusters at the top and the foot are short). The door's place is asked of the program, and the pixel there must be the door's.
+if not door(p[8].getpixel((D8X, D8Y))): fail(f"08: the door is not drawn where the program says it is ({D8X}, {D8Y}) after the double-click: {p[8].getpixel((D8X, D8Y))}")
+r7, r8 = run(p[7], 1005, 560), run(p[8], D8X, D8Y)
+panels = [(float(f[2]), float(f[3]), float(f[4]), float(f[5])) for f in (l.split("\t") for l in open(f"{td}/map-08.txt").read().splitlines()) if f[0] == "float" and len(f) >= 6]
+tall = [x for (x, y, w, h) in panels if x + w >= p[8].width - 40 and h > 150]
+if not tall: fail("08: the map has no thing's panel at the right, so there is no clear part to be the middle of")
+clear_middle, door_middle = min(tall) / 2.0, (r8[0] + r8[1]) / 2.0
+if abs(door_middle - clear_middle) > 40: fail(f"08: the door's middle is at {door_middle:.0f}, the middle of the clear part of the window is {clear_middle:.0f} (more than 40 dots off)")
+print(f"    a double-click on the door: it is selected, as a click selects, and in the middle of the clear part of the window (door {door_middle:.0f}, clear part {clear_middle:.0f}), {r8[1] - r8[0] + 1} dots wide where it was {r7[1] - r7[0] + 1}")
 if (r8[1] - r8[0]) <= (r7[1] - r7[0]) * 1.3: fail("08: the view did not close on the door")
 
 # A flick: the hand went 100 dots to the left and let go moving; the door went further.
-# The place grabbed was (800, 480): where is it now? As far along the door as it was.
-along8 = (800 - r8[0]) / (r8[1] - r8[0] + 1)
-row = [x for x in range(p[9].width) if door(p[9].getpixel((x, 480)))]
+# The place grabbed was the door's place after the flight (D8X, D8Y: call 268): where is it now? As far along the door as it was.
+along8 = (D8X - r8[0]) / (r8[1] - r8[0] + 1)
+row = [x for x in range(p[9].width) if door(p[9].getpixel((x, D8Y)))]
 if not row: fail("09: the door is not on the row it was flicked along")
 a, b = row[0], row[-1]
 now = a + along8 * (b - a + 1)
-print(f"    a flick of 100 dots to the left: the place grabbed is now at {now:.0f}, {700 - now:.0f} dots past where the hand let go")
-if now > 700 - 10: fail("09: the view stopped dead when it was let go")
+print(f"    a flick of 100 dots to the left: the place grabbed is now at {now:.0f}, {D8X - 100 - now:.0f} dots past where the hand let go")
+if now > D8X - 100 - 10: fail("09: the view stopped dead when it was let go")
 PY
 [ "$(sha256sum "$J")" = "$BEFORE" ] || { echo "FAIL: looking round the model changed the job"; exit 1; }
 echo "    the job is unchanged: nothing was selected, moved or let go of by any of it"

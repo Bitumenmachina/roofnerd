@@ -29,7 +29,9 @@ def read(path):
                 else:
                     run[k] = 0
     top = max(best, key=best.get)
-    return (top if best[top] >= 20 else "plain"), best
+    # (call 268, point 5) The run asked is 8, not 20: the card's round mark is 10 across at the default lettering, a button's
+    # edge is one or two tall; the box is still the card's own, from the map.
+    return (top if best[top] >= 8 else "plain"), best
 ok = True
 a = sys.argv[1:]
 for path, want in zip(a[::2], a[1::2]):
