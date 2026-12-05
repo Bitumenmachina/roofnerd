@@ -93,3 +93,11 @@ float than its own card. G6 passed (including between groups) in these runs. Men
 return control (36), and above the pointer chip (36). Round 2: PASS quietw (run 1) 08:57-09:13, PASS waysw (run 1) 09:13-09:16 (target/window-run-b1/results.txt).
 Unused `ui` was in my `scroll_panels` (the pointer test moved to PanelBoxes): parameter removed. Menu::Items top is the same expression as `top`: unchanged.
 cabinetsw table (the script's own `dark`, plan read off picture 05 as zero (204.5, 652.5), 23.95/ft, which reproduces the logged 35/13/47/37/56/37 and west 2): see handback.
+
+## Piece 3b (call 264, points 4 rest, 8, 9)
+- Red proof on post-3a binaries: N4 FAIL (s-l3: 'more below' strip, Lettering row off the sheet 432x312); N5 FAIL (n-rest: "...Save keeps it as…").
+- Mended: job sheets stand over nothing (`job_sheet_open`, `said_aside`, `clusters::sheet_room`); pointer chip only with a place (`chip_stands`); `said_in_lines` (two lines, no dots); next-step line wraps; new job's first words "A new job, not yet saved. Next, at the top left, says where to start."
+- Tests: +2 (120 passed, was 118), none removed or renamed.
+- Runs on 43b9db4 + changes: quietw FAIL on N1 only (74.00 vs 73.60 at x1.15, as ruled), N4 and N5 PASS; waysw PASS; firstw PASS. moneyw bringw toolsw were still running at handback.
+- Old first words expected by no script or test (comments only: demos/bringw.sh:40, demos/firstw.sh:55).
+- Run 2 ended: moneyw PASS, bringw PASS, toolsw PASS (each run 1).
