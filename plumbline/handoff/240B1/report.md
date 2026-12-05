@@ -101,3 +101,9 @@ cabinetsw table (the script's own `dark`, plan read off picture 05 as zero (204.
 - Runs on 43b9db4 + changes: quietw FAIL on N1 only (74.00 vs 73.60 at x1.15, as ruled), N4 and N5 PASS; waysw PASS; firstw PASS. moneyw bringw toolsw were still running at handback.
 - Old first words expected by no script or test (comments only: demos/bringw.sh:40, demos/firstw.sh:55).
 - Run 2 ended: moneyw PASS, bringw PASS, toolsw PASS (each run 1).
+
+## Piece 3c (call 264, points 7 and 10) -- interim
+- N6 red proof: on the 3b binaries (ONLY=r quietw, frozen 13:53): FAIL, 'west window' selected, Copy it and Delete it stand. After one mend (one rule `panels::show_in`, openings by `Drawing.drawn_for`/`openings`): N6 still FAIL (14:37 run). `let_go_of_the_undrawn` is therefore NOT registered in main.rs (function and test stay); point 7 is a piece of its own.
+- Diagnostic: r/work level foundation, west window (an opening, not a placement) still selected; w/work south wall let go correctly. G14 changed by the lead (call 265) now PASS.
+- Built: L10 first words, L11 round dot and boxless x, L15 field edge hairline, sheet top follows next-step height, "Cost lines: N" header (map name "Price"). Unit tests 124 (120 before, +4).
+- Runs: quietw (14:37) fails N1 and N6 only. toolsw movew and moneyw pricew fieldw were started 15:0x; results in target/window-run-b1/results.txt.
