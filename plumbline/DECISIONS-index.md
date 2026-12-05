@@ -297,3 +297,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 11921 | Call 264 (2026-12-05): the look judge on part B1's layout: fifty-five points, ruled |
 | 12054 | Call 265 (2026-12-05): what floats is measured over a thing that is selected and drawn |
 | 12085 | Call 266 (2026-12-05): the panel switches that went with the new layout; a thing's panel stands aside for a move |
+| 12124 | Call 267 (2026-12-05): the look judge's second read: 104 points, ruled |

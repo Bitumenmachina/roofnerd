@@ -161,7 +161,7 @@ build it.
 
 Everything is in this branch; nothing that matters was left on the machine it was built on.
 
-1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 266.
+1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 267.
 2. Build and look: `cargo test --workspace`, then `cargo run -p plumbline -- sixteen /tmp/h.json` and
    `cargo run -p plumbline-app -- /tmp/h.json`. The window that opens is part B1's layout as its builder left it.
 3. Parts A and B1 are accepted together, on the head (call 262): `quietw` on every line B1 owes, with no

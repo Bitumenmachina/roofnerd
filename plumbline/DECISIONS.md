@@ -12120,3 +12120,67 @@ The ruling stands for the day a demonstration or a judge meets a thing that cann
 be set down under its own panel; until one does, it is not a fault that has been
 shown. `movew` changed by one line of reach (the press of "Show panel Details" is
 gone); no figure and no expected word of it moved.
+
+## Call 267 (2026-12-05): the look judge's second read: 104 points, ruled
+
+`research/judgment-look-1205b.md`: a judge on another model read today's pictures
+against call 264's mends (M1 to M56) and read the sheets and lists that had never
+been judged (P1 to P48, from `demos/sheetsw.sh`). Nearly every mend of call 264 is
+seen in the pictures. What it found beyond them is ruled here.
+
+**Mended now, in part B1** (the builder's pieces 4a and 4b; each has its check first).
+
+1. *No two floating things lie over each other* (M30, M31, M49, P43): at one and
+   two steps of larger lettering the dock runs into the view cluster by up to 25
+   dots, and at 1366 at the largest lettering the price cluster lies over a thing's
+   panel. The quiet check had no line for it. It gains one (N7: at every screen and
+   step, no floating thing's box meets another's; a sheet open from a cluster is
+   that cluster's own and is not counted against it), and the dock folds against
+   the room it really has.
+2. *The Layers list shows whole at 1600 by 960* (`sheetsw`'s one failing line): it
+   takes the room it has before it scrolls.
+3. *A door or window that is no longer drawn is let go* (M15, P28; call 264 point
+   7, `quietw` N6): the let-go, off since its time box, is made right for a thing a
+   wall draws, and switched on again.
+4. *"Where it came from"* (M22, M23, P45): the shut row said the finish's first
+   words, cut mid-phrase ("Lap siding, cedar, on"). It says what the row holds when
+   opened, by its first line, cut at a comma or a stop where one is in reach and at
+   a word otherwise.
+5. *The tool chest* (P8, P35): "Close" stands as a row and reads as an item. It
+   becomes the sheet's mark for putting it away, where the other sheets have
+   theirs. Why the sample house's chest shows no item is reported before anything
+   else is changed.
+6. *Small things*: one look for the card of what was said, short or long (M6); the
+   caret the same distance from its word on every tool (M2, M55); a step of the
+   first job that is done reads as done, by a tick, and one still to do by an open
+   ring (P16, P39); the off switch has an edge that reads on the glass (P19).
+
+**The wording pass, before item 9 is judged** (one piece, a list the lead decides,
+since scripts expect some of these words): "Tool chest" against "Cabinets and
+items" for one shelf (P9); "Pin" (P22); "Architecture" as a layer (P22); "Tilt as
+I dive" and the wheel that "closes on" a thing (P12, P25); Keys without Ctrl+S
+(P11); "Add a drawing (walls drawn without one)" (P17); "Estimate workbook" beside
+"Estimate list" (P7); the chips at the head of Layers that do not say what they do
+(P21); the Lettering row that does not say its step (P2).
+
+**Part B2's** (the files in the window, contract 240B2): Bring in and Write out as
+ragged clouds of boxed chips with no kind of file named and no way back seen (P3
+to P7, P34). They become rows, one a kind, each naming its files.
+
+**Part C's**: the estimate window's cut words and the job's name (M19, M37, M42,
+P47).
+
+**A piece of its own after acceptance, with the look piece of call 264**: what is
+being moved is not seen, no ghost and no distance, and four layers stack at the
+lower left while a tool is in hand, its prompt said twice (P29, P30, P44, P46);
+the glass still near opaque except at 1366 (M11, M56); two looks of plan grid
+(M17, M45); the ground as a tiled floor (M41); a label laid across the wall it
+names (M46).
+
+**Kept.** Names are shown as they are written (M10, M16, M28, M47, P27: "west
+window", "foundation"): they are the builder's own, and the sample's are not
+changed. The dock 64 high beside a view cluster 40 high (M3). What the judge
+listed under "What to keep".
+
+**Not judged.** The menus of More tools, Cabinets and items and Systems open; a
+clash; a thing moved in 3D; anything in motion.
