@@ -85,3 +85,11 @@ cabinetsw: "code B24 ... 6 ft west 2" in both runs of f6db43a: picture demos/cap
 (x 28.15 to 29.35 ft, n 8.25 to 8.75) reaches the K of the Kitchen's own label ("Kitchen 182 SF", written at the room's middle): two dark dots of the K's
 upper arm (x 878, 879; y 455) fall in the window's lowest row. The label is where it was; the check's window is 0.1 ft from the K, so
 whether it touches is a matter of one dot of the label's text against the window. Not the run, not a stray box. Left as it is: the figures are the lead's.
+
+## Piece 1b (2026-12-05)
+quietw with exact `rect` edges and zero allowance: round 1 (08:15-08:47, two runs) failed one line only, G15 at 1366 x1.50: "More below" cut. Map (m-s-l3): the sheet 24,156 432x206
+(bottom 362); More below rect 40,316 400x33; the card of what was said (float 67,320 390x71) lay under the sheet and held the strip's centre, so the strip stood in a smaller
+float than its own card. G6 passed (including between groups) in these runs. Mend: clusters.rs `menus`, the bottom of a sheet is now above the card of what was said (56) or its
+return control (36), and above the pointer chip (36). Round 2: PASS quietw (run 1) 08:57-09:13, PASS waysw (run 1) 09:13-09:16 (target/window-run-b1/results.txt).
+Unused `ui` was in my `scroll_panels` (the pointer test moved to PanelBoxes): parameter removed. Menu::Items top is the same expression as `top`: unchanged.
+cabinetsw table (the script's own `dark`, plan read off picture 05 as zero (204.5, 652.5), 23.95/ft, which reproduces the logged 35/13/47/37/56/37 and west 2): see handback.

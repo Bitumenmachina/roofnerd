@@ -11908,4 +11908,13 @@ under a dot and a half.
 **As built.** `crates/app/src/map.rs` (the `rect` row; five rows to a hundredth),
 `demos/quietw.sh` (`controls()` reads `rect`; the three allowances out),
 `demos/draww.sh` (one place asked of the program). The window's 116 tests pass.
+`demos/cabinetsw.sh`: the code check's comparison window stands 8 ft west of the run
+(east 26.15 to 27.35), not 6. The builder counted the ink in the picture for 3 to 9
+ft: only 8 is clear in all six rows (the room's name lies from 3 to 7 at B24's row,
+the card of what was set at 9 at B18's). The run-patch check keeps its 6 ft; it
+passes there. With exact edges and no allowance `quietw` failed one line, G15 at
+1366 by 768 with lettering at one and a half: a sheet lay over the card of what was
+said, a true overlap of two floats; `clusters::menus` now ends a sheet above that
+card. `quietw` then passed every line B1 owes, and `waysw` passed (the builder's
+runs, on the working copy after 2904e7d).
 

@@ -243,13 +243,14 @@ echo "== The pictures, measured =="
 # of the wall, which on this plan lies under the right panel): the same window counted in the
 # picture before and the picture after.
 # As measured on a run of these steps (plan 23.95 pixels to the foot):
-#   codes (dark pixels at each box's middle, with the run / before / 6 ft west): B18 28/0/0, Dishwasher 20/0/0,
+#   codes (dark pixels at each box's middle, with the run / before / 8 ft west): B18 28/0/0, Dishwasher 20/0/0,
 #   SB36 32/0/0, B24 21/0/0, DB18 38/0/0, B36 24/0/0
 #   the wall's 16' 0" window: 70 non-paper pixels before the run (04), 0 light pixels over the run (05), 236 in picture 04 (control)
 #   run patches: 01 gaps 0 and 0; 05 gaps 281 and 283; 11 gaps 1 and 2; 05 6 ft west gaps 6 and 5
 # Each check is proved able to fail: the run check on the before picture (01) and on the patches
-# moved 6 ft west of the run in picture 05; the code check on picture 01 and on windows 6 ft west
-# in picture 05; the dimension check on the other place in each picture.
+# moved 6 ft west of the run in picture 05; the code check on picture 01 and on windows 8 ft west
+# in picture 05 (8 and not 6, call 263: from 3 to 7 ft west the row of B24 lies on the room's own name, "Kitchen 182 SF",
+# east 27.9 to 32.0 at north 7.8 to 8.3; 9 ft west the row of B18 lies under the card of what was set); the dimension check on the other place in each picture.
 python3 -I - "$OUT" "$T" <<'PY'
 import sys
 from PIL import Image
@@ -310,11 +311,11 @@ counts = {}
 for code, n in middles.items():
     after = dark("05", 34.15, 35.35, n - 0.25, n + 0.25)
     before = dark("01", 34.15, 35.35, n - 0.25, n + 0.25)
-    west = dark("05", 28.15, 29.35, n - 0.25, n + 0.25)
+    west = dark("05", 26.15, 27.35, n - 0.25, n + 0.25)
     counts[code] = (after, before, west)
     good = after >= 6 and before == 0 and west == 0
     ok = ok and good
-    print("    code %-10s dark pixels at its middle: with the run %3d, before it %3d, 6 ft west %3d: %s" % (code, after, before, west, "as wanted" if good else "FAIL: wanted at least 6, none, none"))
+    print("    code %-10s dark pixels at its middle: with the run %3d, before it %3d, 8 ft west %3d: %s" % (code, after, before, west, "as wanted" if good else "FAIL: wanted at least 6, none, none"))
 # (3) the east wall's dimension is not over the run. Its figure "16' 0"" stands at (34.85, 8.1)
 # when the run is not yet there (picture 04, the boxes typed): a window 1.3 ft wide and 0.35 ft
 # along the wall there has pixels that are not paper (luminance under 235, at least 6). Over the

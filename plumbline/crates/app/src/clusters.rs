@@ -499,7 +499,14 @@ pub fn menus(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
     // Under the next-step line while it stands, so that a sheet never lies over another floating thing.
     let top = MARGIN + CLUSTER_H + 8.0 + if doc.glass.guide_away { 0.0 } else { 40.0 };
     // And ending above the tools, whatever the lettering: what is longer than the room between them scrolls.
-    let bottom = crate::panels::glass_edges(doc).3 + 8.0;
+    let mut bottom = crate::panels::glass_edges(doc).3 + 8.0;
+    // ... and above what stands on the tools: the card of what was said (or the control that brings it back), and the chip that reads the pointer.
+    if crate::panels::message_exists(doc) {
+        bottom += if crate::panels::message_card_up(doc) { 56.0 } else { 36.0 };
+    }
+    if doc.plan || doc.draw.tool.is_some() || doc.bench.is_some() || doc.walk {
+        bottom += 36.0;
+    }
     match menu {
         Menu::Job => sheet_at_job(p, fonts, "Job menu sheet", "", (top, bottom), MENU_W, scrolled, |c| {
             menu_row(c, fonts, "Bring in", "Bring in", "plans, prices, models", |doc| {
