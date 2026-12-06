@@ -115,10 +115,9 @@ press() {
 }
 trim_switch() {
   local n=0
-  press "Show panel Job"; sleep 6
-  while [ -z "\$(where model 'Show Trim')" ] && [ -z "\$(away 'Show Trim')" ] && [ "\$n" -lt 20 ]; do sleep 3; n=\$((n + 1)); done
+  # (call 269, point 4) the switch is under Layers: pressed by name, the kit opens the way to it.
   on "Show Trim"; sleep 3
-  press "Show panel Job"; sleep 5; park; sleep 4
+  park; sleep 4
 }
 # Where a piece lies on screen, from the map: kind, thing.
 seg() { awk -F'\t' -v k="\$1" -v o="\$2" '\$1=="trim" && \$2==k && \$3==o {print \$4, \$5, \$6, \$7}' "\$PLUMBLINE_MAP"; }
@@ -129,14 +128,15 @@ open_window "$J"
 [ "\$(st Trim)" = on ] || fail "Trim does not read on as the job opens"
 [ "\$(grep -c -P '^trim\t' "\$PLUMBLINE_MAP")" = 27 ] || fail "the map lists \$(grep -c -P '^trim\t' "\$PLUMBLINE_MAP") pieces, not 27"
 # 00 the Show list, scrolled to its Trim switch
-n=0
-while [ -z "\$(where model 'Show Trim')" ] && [ "\$n" -lt 30 ]; do xdotool mousemove 120 600; drawn_for 2 0.5; xdotool click 5; drawn_for 2 2; n=\$((n + 1)); done
+on "Layers"; sleep 4; park               # (call 269, point 4) the Show list is the Layers list: opened, as a person opens it
 [ -n "\$(where model 'Show Trim')" ] || fail "the Show list has no Trim switch"
 shot                                    # 01 the Show list, its Trim switch and the count
-on "Show panel Job"; on "Show panel Details"; on "Show panel Tools"
+on "Layers"; sleep 3; park               # (call 269, point 4) the list put away again
+strike Tab                              # (call 266) one press of Tab puts all the glass away
 park; sleep 6
 shot                                    # 02 from the street corner, with trim
 cp "\$PLUMBLINE_MAP" "\$T/map-01.txt"   # the map of the street view
+strike Tab                              # (call 266) the glass back before the next control is pressed
 trim_switch; [ "\$(st Trim)" = off ] || fail "Trim does not read off after the switch"
 shot                                    # 03 the same, Trim off
 trim_switch; [ "\$(st Trim)" = on ] || fail "Trim does not read on after the switch again"
@@ -199,8 +199,8 @@ export APP="$APP" T="$T" OUT="$OUT0" ICD="$ICD" LOG="$T/app0.log"
 . "$PWD/demos/window.sh"
 open_window "$J0"
 [ -z "\$(grep -P '^count\tTrim' "\$PLUMBLINE_MAP")" ] || echo "a job with no trim line priced reads a Trim count" >> "\$T/fails0.txt"
-[ -z "\$(where model 'Show Trim')" ] || echo "a job with no trim line priced offers a Trim switch" >> "\$T/fails0.txt"
-on "Show panel Job"; on "Show panel Details"; on "Show panel Tools"
+[ -z "\$(where model 'Show Trim')" ] && [ -z "\$(way_of 'Show Trim')" ] || echo "a job with no trim line priced offers a Trim switch" >> "\$T/fails0.txt"
+strike Tab                              # (call 266) one press of Tab puts all the glass away
 park; sleep 6
 shot                                    # the street view, no trim priced (picture 10 of this demonstration)
 close_window
@@ -382,7 +382,7 @@ for n in 1 2 3; do
 export APP="$APP" T="$T" OUT="$OUTH" ICD="$ICD" LOG="$T/app-h$n.log"
 . "$PWD/demos/window.sh"
 open_window "$T/h$n.json"
-on "Show panel Job"; on "Show panel Details"; on "Show panel Tools"
+strike Tab                              # (call 266) one press of Tab puts all the glass away
 park; sleep 6
 cp "\$PLUMBLINE_MAP" "$T/map-h$n.txt"
 shot                                    # the street view

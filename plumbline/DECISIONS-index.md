@@ -299,3 +299,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 12085 | Call 266 (2026-12-05): the panel switches that went with the new layout; a thing's panel stands aside for a move |
 | 12124 | Call 267 (2026-12-05): the look judge's second read: 104 points, ruled |
 | 12188 | Call 268 (2026-12-05): what the older window demonstrations met on the new layout, ruled |
+| 12241 | Call 269 (2026-12-06): the rest of the older window demonstrations on the new layout, ruled |

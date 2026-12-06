@@ -15,6 +15,9 @@ def read(path):
     # Where the card is, is asked of the program (call 250; call 254, point 4): no box, no reading.
     if not os.environ.get("CARD_BOX"): sys.exit("FAIL: cardcolour.py was not told where the card is (CARD_BOX, from the map's message line)")
     box = tuple(int(v) for v in os.environ["CARD_BOX"].split(","))
+    # (call 269, point 3) Only the card's left 32 dots are read: its round mark stands there, and blue words further along
+    # (a stroke of a letter is 8 to 14 tall) are not a card's tone.
+    box = (box[0], box[1], min(box[2], box[0] + 32), box[3])
     im = Image.open(path).convert("RGB").crop(box)
     w, h = im.size
     px = im.load()

@@ -12237,3 +12237,35 @@ three hours. Until the tool is changed: a worker with a long list leaves a
 minute between calls when another worker's call is waiting. To change in
 `tools/window-run.sh` after acceptance: a waiting window call is let in at the
 end of a call.
+
+## Call 269 (2026-12-06): the rest of the older window demonstrations on the new layout, ruled
+
+The runner ran all 33 on the build of 292812b (`handoff/240B1/runs-1205.md`):
+19 pass as they were, six pass after the reach mends of calls 266 and 268, two
+fail for the program's fault (call 268 point 1, with the builder), six were
+left for the lead. Ruled, each written before an expectation moves:
+
+1. **`navw` check 9, the north arrow.** It asked 44 dots across and clear of a
+   left panel at 262. Call 240 put the compass in the view's cluster, which
+   stands 40 tall, and took the left panel away; the arrow is a disc 32 across.
+   The check now asks: 32 or more across at the default lettering, and inside
+   the view cluster's box from the map. That it is there, named, and turns the
+   view north on a click is asked as before.
+2. **`screensw`, what is kept between runs.** The layout has no switch that puts
+   one panel away, and Tab's clearing of the glass is of the moment: a window
+   always opens with its tools (a first-time user never opens to bare glass).
+   Kept: each window's place and size, the lettering, the second window's
+   plan. The demonstration presses Tab before it closes and asks, on opening
+   again and on another job, lettering 1 and the tools shown. The line "panels
+   put away" in a settings list written before today is read and not acted on;
+   `show.away` goes with the dead layout code after acceptance.
+3. **`cardcolour.py`.** At a run of 8 (call 268 point 5) blue words in a plain
+   card could read as a blue card. Only the card's left 32 dots are read, where
+   its round mark stands. Proved both ways on two made-up cards (a blue mark
+   reads blue; a dark mark with a blue stroke 13 tall further along reads
+   plain, and asked as blue it fails).
+4. **`renow`, `scanw`, `twoplansw`, `trimw`: reach, not the program.** A switch
+   under Layers is pressed by name (the kit opens the way); a count shown in
+   the Layers list is read with the list open; `scanw`'s list of what can be
+   picked takes the rows the map now writes for them. Nothing they check is
+   changed. A worker's, read by the lead before it is committed.
