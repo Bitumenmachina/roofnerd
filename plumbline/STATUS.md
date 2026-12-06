@@ -115,6 +115,15 @@ build it.
 
 ## What is not right
 
+- **The layout was judged on 2026-12-06** (`research/judgment-layout-1206.md`, ruled in call 274): quiet and roomy
+  at rest at the default lettering; four faults the judge weighs as blocking, owed in this order after acceptance:
+  - **The dock loses its drawing tools at larger lettering**: at 1366 wide, down to "More tools, Move, Delete",
+    while the view's cluster keeps eight things on the line. The first piece after acceptance.
+  - **A roof plane's tag reads "4 97 SF 8:12"**: the plane's number runs into its area. Mended next, with the
+    cable's label.
+  - **The estimate window at larger lettering cuts the recap's words, and shows red on every unpriced line**
+    (16 red words in one card). Part C's, with the tabs on two lines.
+  The 28 lesser findings go to the look piece and the wording pass as call 274 sorts them.
 - **"Bearing" is under "Where it came from"** (call 271): Behind the wall (bearing, and what is in the wall) stands
   inside that row of a wall's panel, which opens shut. A man who wants to say a wall is bearing does not look there.
   Goes with the look piece after acceptance; the map is to write a way to a control inside a shut row.
@@ -175,7 +184,7 @@ build it.
 
 Everything is in this branch; nothing that matters was left on the machine it was built on.
 
-1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 272.
+1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 274.
 2. Build and look: `cargo test --workspace`, then `cargo run -p plumbline -- sixteen /tmp/h.json` and
    `cargo run -p plumbline-app -- /tmp/h.json`. The window that opens is part B1's layout as its builder left it.
 3. Parts A and B1 are accepted together, on the head (call 262): `quietw` on every line B1 owes, with no

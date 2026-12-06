@@ -303,3 +303,5 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 12273 | Call 270 (2026-12-06): piece 4b read; what "offered" means to `benchw` |
 | 12296 | Call 271 (2026-12-06): the runner's call 269 round read; `trimw` and `renow` |
 | 12318 | Call 272 (2026-12-06): Q38 settled "as written": the dock's box is a whole dot under the figure |
+| 12334 | Call 273 (2026-12-06): back from the bench, the sheet that stood open stands again |
+| 12352 | Call 274 (2026-12-06): the layout's pictures judged; what the lead rules |

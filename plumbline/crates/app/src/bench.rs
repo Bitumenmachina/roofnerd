@@ -39,6 +39,8 @@ pub struct Left {
     pub pitch: f32,
     pub distance: f32,
     pub home: (Vec3, f32),
+    /// The sheet that stood open over the house (the tool chest an item was picked from, most often): it stands again on the way back (call 273).
+    pub sheet: Option<crate::clusters::Menu>,
 }
 
 /// The window is on the bench: the item (by path) and the view that was left.
@@ -244,7 +246,8 @@ pub fn enter(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot, item: &str) {
     doc.choosing = false;
     doc.marking = None;
     // A sheet left open is put away: on the bench the tool chest stands by itself (`clusters::open_menu`), and Esc is then the one for the bench.
-    doc.glass.menu = None;
+    // Which it was is kept with the view that is left, and it stands again on the way back (call 273).
+    let sheet = doc.glass.menu.take();
     doc.together.clear();
     doc.selected = Some(item.to_string());
     if doc.bench.as_ref().is_none_or(|b| b.item != item) {
@@ -255,7 +258,7 @@ pub fn enter(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot, item: &str) {
     let left = match &doc.bench {
         Some(b) => b.left.clone(),
         None => {
-            let left = Left { plan: doc.plan, walk: doc.walk, target: orbit.target, yaw: orbit.yaw, pitch: orbit.pitch, distance: orbit.distance, home: orbit.home };
+            let left = Left { plan: doc.plan, walk: doc.walk, target: orbit.target, yaw: orbit.yaw, pitch: orbit.pitch, distance: orbit.distance, home: orbit.home, sheet };
             // The bench is looked at in 3D, from outside: a plan or a walk is left by the road every change of view takes.
             crate::set_view(doc, orbit, snap, false, false);
             left
@@ -298,6 +301,7 @@ pub fn leave(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot) {
     orbit.pitch = left.pitch;
     orbit.distance = left.distance;
     orbit.home = left.home;
+    doc.glass.menu = left.sheet;
     doc.say(Tone::Done, "Back to the house.");
     doc.redraw();
 }
@@ -501,6 +505,28 @@ mod tests {
             all.push(at(dim.b));
         }
         assert!(all.iter().all(|p| p.x > -0.55 && p.x < 0.5 && p.y > -0.85 && p.y < 0.55), "{all:?}");
+    }
+
+    /// Call 273: the tool chest an item was picked from stands open over the house; on the bench no sheet is held open (the chest stands there by
+    /// itself and Esc is the bench's); back in the house the chest stands open again. With no sheet open before, none is open after.
+    #[test]
+    fn the_sheet_that_stood_open_stands_again_after_the_bench() {
+        let (mut doc, vanity, _) = doc_with_items();
+        let snap = Snapshot::default();
+        let mut orbit = Orbit::new();
+        doc.glass.menu = Some(crate::clusters::Menu::Items);
+        enter(&mut doc, &mut orbit, &snap, &vanity);
+        assert_eq!(doc.glass.menu, None, "on the bench no sheet is held open");
+        assert_eq!(crate::clusters::open_menu(&doc), Some(crate::clusters::Menu::Items), "the chest stands by itself there");
+        leave(&mut doc, &mut orbit, &snap);
+        assert_eq!(doc.glass.menu, Some(crate::clusters::Menu::Items), "the chest stands again");
+        enter(&mut doc, &mut orbit, &snap, &vanity);
+        leave(&mut doc, &mut orbit, &snap);
+        assert_eq!(doc.glass.menu, Some(crate::clusters::Menu::Items));
+        doc.glass.menu = None;
+        enter(&mut doc, &mut orbit, &snap, &vanity);
+        leave(&mut doc, &mut orbit, &snap);
+        assert_eq!(doc.glass.menu, None, "nothing was open, nothing is");
     }
 
     #[test]

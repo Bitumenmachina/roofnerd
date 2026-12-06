@@ -12330,3 +12330,65 @@ As built: `panels::dock_box`, the dock's `height` in `build_bar`, test
 `the_docks_box_is_a_whole_dot_and_never_over_one_tool_as_written` (128 tests
 of the window's crate). Shown in the window by the lead's run of `quietw`,
 which is next; until then this is a checkpoint.
+
+## Call 273 (2026-12-06): back from the bench, the sheet that stood open stands again
+
+The lead's run of `benchw` on 79a3936 failed twice at its last check: the
+house before and after the bench differed (mean 3.33 of 255 against a limit
+of 3.0). Read as pictures: before, the tool chest stood open (the item was
+picked from it); after, it was gone. Piece 4b puts an open sheet away on the
+way to the bench so that Esc is the bench's, and nothing brought it back.
+The program says "goes back to where you were", and that is what it now
+does: **the sheet that stood open over the house is kept with the view that
+is left, and stands again on the way back.** The check and its limit are as
+they were.
+
+As built: `bench::Left.sheet`, `bench::enter`, `bench::leave`; test
+`the_sheet_that_stood_open_stands_again_after_the_bench`. The lead's run of
+the rest goes on, on the programs of 79a3936; `benchw`, `fixes197w`,
+`shapebenchw`, `itemsw`, `quietw` and `sheetsw` are run again on the build
+with this change, and STATUS.md says which ran on which.
+
+## Call 274 (2026-12-06): the layout's pictures judged; what the lead rules
+
+A judge on another model read 95 pictures of the lead's run on 79a3936
+against `VISUAL.md` sections A and G and Patrick's words. Its notes are
+`research/judgment-layout-1206.md`: 61 findings, four faults it weighs as
+blocking, 28 to be fixed, 28 notes. At rest and at the default lettering it
+found the window quiet and roomy (the model keeps 92.6 % of the window at
+1600 and 89 % at 1366). What is ruled:
+
+1. **The dock at larger lettering (findings 1 and 25) is a fault of this
+   layout and is the first piece after acceptance.** At 1366 wide the dock
+   gives up its drawing tools one by one as the lettering grows, down to
+   "More tools, Move, Delete", while the view's cluster keeps eight things on
+   the same line. The view's cluster gives up room before the dock gives up
+   Wall, Door or Window, and the opener is not called "More tools" when it
+   holds them all. It gets a line in the quiet check. It is not mended
+   inside the acceptance run: it is new behaviour of the view's cluster and
+   is built as its own small piece, on accepted ground.
+2. **A roof plane's tag reads "4 97 SF 8:12" (finding 48): mended next,
+   with the cable's label.** A plane's number runs into its area and reads
+   as 497 SF. A figure that can be misread comes before any other wording.
+3. **The estimate window (findings 17 and 53; G12, G15, G16 there) is part
+   C's.** Recap words cut at larger lettering, red on every unpriced line,
+   ten tabs on two lines: part C is not built, and these go into its
+   contract as lines it must pass.
+4. **G3, G8 and G14 in a thing's panel and in hand (11-dot sentences; a
+   message in Assumed's colour; the picked wall's tag over the wall): the
+   look piece.** The tag over the picked wall does count against G14.
+5. **Words: the lead's, in the wording pass.** "Take off" for removing a
+   cost line becomes a word that is not the estimator's takeoff; one way of
+   writing a length on a screen; "not priced" and "unpriced" made one; a
+   plan's file name is the person's own and stays; a quantity is shown to
+   the places its unit is bought in, not "143.1084 SF"; the keys sheet and
+   the job menu name the same key for Save. "Tool chest" stays: it was
+   chosen (the things a builder keeps to set down) and nothing better is
+   offered.
+6. **A new job's first step** ("Add a level", with the plans two steps
+   away) goes to the first-job piece (order of work, step 6).
+
+So the judge's blocking faults are owed, in this order, after acceptance:
+the dock at larger lettering; the two labels; then part C with its lines.
+Item 11 of the release candidate (the visual judge passes every screen)
+stays failed until a judge passes them.
