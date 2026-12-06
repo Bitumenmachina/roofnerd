@@ -17,8 +17,9 @@ that operates the real program with a pointer and a keyboard, and checks the res
 Two windows open. The **model window** shows the house. The **estimate window** shows
 the price. Each change in one window shows in the other.
 
-To start an empty job, give the name of a file that does not exist. The panel
-**Next steps** tells you what to do first.
+To start an empty job, give the name of a file that does not exist. The line
+**Next:** at the top left tells you what to do first. Press it to read **The first
+job**, step by step.
 
 [picture: two-windows | The model window and the estimate window, open on the sample house.]
 
@@ -26,13 +27,23 @@ Proven by `demos/dressw.sh` and `demos/pricew.sh`.
 
 ## 2. The model window
 
-- The **view bar** is at the top: **3D**, **Plan**, **Walk**, **Frame**, **Sun**.
-- The **Job** panel is at the left: Next steps, Levels, Show, Drawings, Bring in,
-  Write out.
-- The **Details** panel is at the right. It shows the thing that you selected.
-- The **Tools** bar is at the bottom: Building, then Mechanical, Electrical and
-  Plumbing, then Edit.
-- Three switches at the lower right put each panel away and bring it back.
+- The **job's menu** is at the top left: the name of the job with a small arrow, then
+  **Undo**, **Redo** and **Save**. Press the name to open the list: **Bring in**,
+  **Write out**, **Save job**, **Save a copy**, **Messages** (what was said), **Keys**,
+  **Help** and the size of the lettering.
+- The **price** is at the top right: the price, what it leaves out, and how many
+  things are to verify with the dollars that ride on them. Press the count to open the
+  field list.
+- Under the job's name, **Next:** names the next step.
+- The **tools** stand on one line at the foot: **Wall**, **Door**, **Window**,
+  **Floor**, **Room**, **Roof**, then **Cabinets and items** and **Systems**, then
+  **Move** and **Delete**. In a narrow window the two groups are in **More tools**.
+- The **view's controls** are at the right foot: the level, **Layers**, **3D**,
+  **Plan**, **Walk**, **Whole job**, the north arrow and **View**. **Walk** and the
+  north arrow come with the first wall.
+- When you select a thing, its **panel** opens at the right, in rows: **Cost lines**,
+  **Where it came from** and **Work**. Press a row to open it.
+- **Tab** puts every panel away and brings them back.
 
 On a small screen the panels fold. The size of the lettering has four steps. The
 program keeps the place and the size of each window for the next start.
@@ -50,11 +61,12 @@ Proven by `demos/glassw.sh` and `demos/screensw.sh`.
   whole lot to one hinge.
 - **Drag**: the ground moves with your hand. A flick continues and slows down.
 - **Right drag**, or **Shift and drag**, or the **arrow keys**: tilt and turn.
-- **Double-click** a thing: the view flies to it. **F** frames the selected thing.
+- **Double-click** a thing: the view flies to it. **Whole job** (or **F**) brings the
+  whole job into view.
 - **North arrow**: one click turns the view north-up. A double-click looks straight
   down.
 - **Page Up** and **Page Down** go from level to level. **T** goes between plan and 3D.
-- **Tilt as I dive** is a switch on the view bar.
+- **Tilt as I dive** is a switch in the **View** list at the right foot.
 
 No view jumps. Each move starts slowly and stops slowly.
 
@@ -64,10 +76,12 @@ Proven by `demos/navw.sh`. The script reads the path of the view frame by frame.
 
 ## 4. Bring in a plan and set its scale
 
-1. On the Job panel, select **Add drawing**. Pick the file from the list. Pick the page.
-2. Select **Set scale**. Click the two ends of one dimension on the drawing. Type the
-   length that the dimension shows.
-3. To put a second drawing in line with the first, select **Line up**.
+1. In the job's menu, select **Bring in**, then **Add drawing**. Pick the file from the
+   list. Pick the page.
+2. Select **Layers**, then **Set scale** (under **Plans**). Click the two ends of one
+   dimension on the drawing. Type the length that the dimension shows.
+3. To put a second drawing in line with the first, select **Line up** in the same
+   place.
 
 The program takes a PDF (drawn or scanned), a PNG, a JPEG and a scan (PLY) from the
 window. Where a PDF has drawn lines, the pointer catches them.
@@ -78,14 +92,15 @@ Proven by `demos/planw.sh` and `demos/firstw.sh` (a plan in the public domain).
 
 ## 5. Trace the house
 
-1. Select **Add level**. Give the height to the next level.
+1. Select the level at the right foot, then **Add level**. Give the height to the next
+   level.
 2. Select the **Wall** tool. The tool shows the sizes that it will make. Accept them or
    type other sizes. Click each corner. To make a wall of an exact length, type the
    length and press Enter.
 3. Select **Door** or **Window**. Click on a wall.
 4. Select **Floor**, then **Room**. Click in a closed room and give it a name.
 5. Select **Roof**. Click the corners of the footprint. Set the pitch.
-6. Select **3D** on the view bar. The house stands on the tracing.
+6. Select **3D** at the right foot. The house stands on the tracing.
 
 Each traced value is **Assumed** and says where it came from. **Undo** takes back one
 step.
@@ -97,7 +112,8 @@ Proven by `demos/draww.sh`, `demos/planw.sh` and `demos/firstw.sh`.
 
 ## 6. Enter a field measurement
 
-1. Select the thing. Its values are in the Details panel.
+1. Select the thing. Its panel opens at the right; the values are in it (a level's
+   are under **Where it came from**).
 2. Select **Measure** beside a value. Type the measured length, or shoot it with a
    laser in keyboard mode. The laser types the number at the cursor.
 3. The value is now **Known**. Its source is your measurement.
@@ -118,10 +134,10 @@ Proven by `demos/fieldw.sh` and `demos/field-sheet.sh`.
 - A clash between **Known** things is a **finding**.
 - In the estimate window, the tab **Clashes** lists them. The tab **Verify in field**
   lists each question, where it is, and the dollars that depend on it. The largest
-  dollars are first.
+  dollars are first. The count at the top right of the model window opens the same list.
 - Pick up a thing and move it (section 9). Its clashes light and clear while it moves.
 
-[picture: clash | Clashes marked on the house. The Show panel says how many are findings and how many are questions for the field.]
+[picture: clash | Clashes marked on the house. The Layers list says how many are findings and how many are questions for the field.]
 
 Proven by `demos/clashw.sh`, `demos/tradesw.sh`, `demos/clash.sh` and `demos/vif.sh`.
 
@@ -133,7 +149,7 @@ Proven by `demos/clashw.sh`, `demos/tradesw.sh`, `demos/clash.sh` and `demos/vif
   stretch-out on the line.
 - You can switch labor on or off for each line.
 - **Overhead** and **Profit** are fields. Type a new percent.
-- **Price list** (on the Job panel) brings in a supplier's list. The window shows
+- **Price list** (in the job's menu, under **Bring in**) brings in a supplier's list. The window shows
   three suppliers side by side.
 - A price per SF or LF grows into line items for the same condition. The detail rolls
   up again to the same line.
@@ -144,18 +160,19 @@ Proven by `demos/moneyw.sh`, `demos/pricew.sh`, `demos/d4w.sh` and `demos/d5w.sh
 
 ## 9. Items: place, move, and the bench
 
-1. On the Job panel, select **Starter tool chest**. The items of each trade come in.
-   An item from a maker's sheet comes in with **Maker's sheet**.
-2. Select **Fixture** or **Equipment**. Pick the item. Click where it goes.
+1. In the job's menu, select **Bring in**, then **Starter tool chest**. The items of each
+   trade come in. An item from a maker's sheet comes in with **Maker's sheet**.
+2. Select **Cabinets and items**, then **Fixture** or **Equipment**. Pick the item.
+   Click where it goes. **All items**, at the foot of that list, opens the tool chest.
 3. Select **Move**. Pick up the thing and put it down in its new place. A wall that
    you move takes the walls that meet it.
-4. Open an item on **the bench** to see it alone: its sizes, its shape, where it
+4. Select an item, then **Bench** in its panel, to see it alone: its sizes, its shape, where it
    connects, and how it is priced.
 
 Each size of an item from a sheet is Assumed and names the line of the sheet. A size
 that the sheet does not give is Unknown.
 
-[picture: items | An item of the tool chest: each size is Assumed and says where it came from.]
+[picture: items | The tool chest at the left and an item's panel at the right; each size is Assumed and says where it came from.]
 [picture: move | A wall moved. The message says what followed it.]
 [picture: bench | An item on the bench.]
 
@@ -164,11 +181,12 @@ and `demos/shapebenchw.sh`.
 
 ## 10. Kitchens, renovation and layouts
 
-- **Cabinets**: select the Cabinets tool. Click a wall. Type the codes of the boxes
+- **Cabinets**: select **Cabinets and items**, then **Cabinets**. Click a wall. Type the codes of the boxes
   (for example `B15 B30 SB36`). The run stands along the wall with its countertop.
-- **Renovation**: select a wall. Mark it **Existing** or **To demolish**. The lists
+- **Renovation**: select a wall. In **Work** in its panel, mark it **Existing**,
+  **To demolish** or **New work**. The lists
   show what to build, what stays and what comes down.
-- **Room line**: divides an open plan into two rooms with no wall.
+- **Room line**: (a choice in the **Room** tool) divides an open plan into two rooms with no wall.
 - **Layouts**: keep the job as another layout, change it, and set the two side by side
   with their prices.
 
@@ -180,12 +198,15 @@ Proven by `demos/cabinetsw.sh`, `demos/renow.sh`, `demos/roomlinew.sh` and
 
 ## 11. See each trade
 
-The **Show** part of the Job panel has one switch for each layer: Foundation, Framing,
-Outside, Plumbing, HVAC, Electrical, Inside, Ground, Finishes, Roof, See through,
-Sizes. Each switch reads on or off at a glance. A trade is drawn only where the
-estimate prices it.
+**Layers** at the right foot opens a list with one switch for each layer. At its head
+are one-press sets: **All**, **Foundation**, **Framing**, **Outside**, **Plumbing**,
+**HVAC**, **Electrical**, **Inside**. Under **Building** are Ground, Finishes, Trim,
+Framing, Architecture and Roof. Under **Systems** are Mechanical, Electrical and
+Plumbing, and each run of them. Under **On the model** are See through, Sizes, Known,
+Assumed, Unknown and Clashes. Each switch reads on or off at a glance. **Pin** keeps
+the list open. A trade is drawn only where the estimate prices it.
 
-**Sun** on the view bar sets the month and the hour.
+**Sun**, in the **View** list, sets the month and the hour.
 
 [picture: trades-framing | The frame of the walls, with the finishes switched off.]
 [picture: trades-hvac | The ducts, with the house see-through.]
@@ -196,7 +217,7 @@ Proven by `demos/tradesw.sh`, `demos/dressw.sh`, `demos/trimw.sh` and `demos/lig
 
 The window brings in these files, each picked from a list:
 
-| File | Button on the Job panel |
+| File | Row under Bring in (job's menu) |
 |---|---|
 | Plan: PDF, PNG, JPEG | Add drawing |
 | Scan: PLY | Scan file |
@@ -206,9 +227,9 @@ The window brings in these files, each picked from a list:
 | A maker's sheet: PDF | Maker's sheet |
 | Items by trade: CSV | Tool chest file |
 
-The window writes out the BIM model (IFC), the estimate as a workbook with live
-formulas, the estimate as CSV, and one sheet each for suppliers, subcontractors and
-the project manager.
+In the job's menu, **Write out** writes the BIM model (IFC), the estimate as a workbook
+with live formulas, the estimate as a list (CSV), and one workbook each for suppliers,
+subcontractors and the project manager, the tool chest and the field list.
 
 The command line does more today. The window does not have these yet:
 

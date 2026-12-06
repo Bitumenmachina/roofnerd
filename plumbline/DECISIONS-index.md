@@ -305,3 +305,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 12318 | Call 272 (2026-12-06): Q38 settled "as written": the dock's box is a whole dot under the figure |
 | 12334 | Call 273 (2026-12-06): back from the bench, the sheet that stood open stands again |
 | 12352 | Call 274 (2026-12-06): the layout's pictures judged; what the lead rules |
+| 12396 | Call 275 (2026-12-06): parts A and B1 of the layout are accepted, with what is owed named |

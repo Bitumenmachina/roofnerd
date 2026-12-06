@@ -12392,3 +12392,60 @@ So the judge's blocking faults are owed, in this order, after acceptance:
 the dock at larger lettering; the two labels; then part C with its lines.
 Item 11 of the release candidate (the visual judge passes every screen)
 stays failed until a judge passes them.
+
+## Call 275 (2026-12-06): parts A and B1 of the layout are accepted, with what is owed named
+
+**What was asked of them** (call 262): accepted together, on the head, when
+every window demonstration passes on the lead's own run; `quietw` passes
+every line with no allowance; a judge on another model has read the
+pictures and the lead has ruled; `tools/committed.sh` passes; the manual's
+pictures are retaken; STATUS.md is true.
+
+**What was run, by the lead, one at a time with nothing beside it.**
+
+- All 48 window demonstrations on the programs of 79a3936 (2026-12-06,
+  13:46 to 22:10 UTC; `target/window-run-lead/results.txt`). 46 passed on
+  their first run. `roomlinew` passed on its second: one check reads 20
+  where it asks for more than 20, as it did before this work (STATUS.md,
+  "What is not right"; not loosened). `benchw` failed twice, and that was
+  the program's: the sheet that stood open when a man went to the bench was
+  gone when he came back (call 273, mended in 6bef074).
+- On the programs of 6bef074, the three demonstrations that go to the
+  bench and three that watch the layout: `benchw fixes197w shapebenchw
+  itemsw quietw sheetsw`. All six pass on their first run. `quietw` passes
+  all 84 of its lines, N1 at every step of lettering among them (call 272
+  shown in the window).
+- 6bef074 changed one thing, in `bench.rs` (what `enter` keeps and `leave`
+  gives back). No other demonstration goes to the bench (searched: the word
+  is in `itemlibw` only as a file's name), so the other 42 stand as run on
+  79a3936 and are not run again.
+- The window's crate: 129 tests pass. `tools/committed.sh` passes on
+  49042dc (123 test runs from a clean copy of the commit, lean, call 253);
+  49042dc is 6bef074 and records.
+- The judge (`research/judgment-layout-1206.md`) and the ruling: call 274.
+
+**The call.** Parts A and B1 are accepted as the ground the window is built
+on from here. That is what "accepted" means and all it means: the layout
+holds, its checks are true and pass, and work stands on it instead of
+beside it. It does not mean the window is right. The judge weighs four
+faults as blocking and the lead agrees they are faults; they are owed, in
+call 274's order, as the first work on this ground, each a small piece
+accepted before the next is issued:
+
+1. the dock at larger lettering (with a new line in the quiet check);
+2. the roof plane's tag and the cable's label;
+3. the estimate window's cut words, its red and its tabs: part C.
+
+Why accept with them owed, against the judge's weighting: holding
+acceptance would keep every mend a "checkpoint, not accepted" on ground
+nobody has signed for, which is how part A went three rounds and was never
+accepted (CLAUDE.md, the second builder's review). Each of the four is new
+behaviour or another part's work, not a failure of what A and B1 were asked
+to be. Item 11 of the release candidate stays failed.
+
+**What follows at once, each in a commit of its own:** the layout code the
+window no longer uses comes out with its four tests (call 264); the
+hand-over folder `handoff/240B1/` goes; `tools/window-run.sh` lets a
+waiting window call in at the end of a call; the map writes a way to a
+control inside a shut row of a thing's panel. Then the pieces above, the
+wording pass, the look piece, part B2, part C, and steps 7 to 9.
