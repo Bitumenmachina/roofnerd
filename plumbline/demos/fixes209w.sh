@@ -184,6 +184,9 @@ sheet "Building"; sleep 4; park
 shot; keep_map 05                           # 05 the sheet's Building list for the house
 sheet "Plumbing"; sleep 4; park
 shot; keep_map 06                           # 06 the sheet's Plumbing tab: the hot water to the kitchen sink, listed
+# (call 268, point 2) A moment when nothing is said: wait until the map has no message row, then take the picture and its map together.
+n=0; while grep -q "^message" "$PLUMBLINE_MAP" && [ "$n" -lt 40 ]; do sleep 3; n=$((n + 1)); done
+shot; keep_map 07                           # 07 nothing said: the place where the card stood
 keep_said end
 close_window
 STEPS
@@ -198,12 +201,11 @@ lacks "$T/said-b-01.txt" "export estimate"
 lacks "$T/said-b-01.txt" '`'
 echo
 echo "== 7. The lone square at the lower left of the model window: nothing is there when nothing is said there =="
-# (call 268, point 2) The card's box from the map at picture 01, where a card stands; the first later picture whose map has no message row is
-# the moment nothing is said; the box is read there, and the map must have no message row then.
+# (call 268, point 2) The card's box from the map at picture 01, where a card stands; picture 07 is taken when the map has no message row (the step waits for it); the box is read there, and the map must have no message row then.
 box="$(awk -F'\t' '$1=="message" {printf "%d %d %d %d", $3, $4, $5, $6; exit}' "$T/map-b-01.txt")"
 [ -n "$box" ] || { echo "FAIL: the map has no message card at picture 01, so there is no card's place to read"; exit 1; }
-quiet=""; for n in 02 03 04 05 06; do grep -q $'^message\t' "$T/map-b-$n.txt" || { quiet="$n"; break; }; done
-[ -n "$quiet" ] || { echo "FAIL: every later picture's map still has a message card"; exit 1; }
+quiet=07; [ -s "$OUT/b/$quiet-model.png" ] && [ "$OUT/b/$quiet-model.png" -nt "$T/stamp-b" ] || { echo "FAIL: no picture 07 (nothing said) from this run"; exit 1; }
+if grep -q $'^message\t' "$T/map-b-$quiet.txt"; then echo "FAIL: the map still has a message card at picture 07, where nothing is to be said"; exit 1; fi
 read -r diff sd <<<"$(corner_card "$OUT/b/$quiet-model.png" $box)"
 echo "    where the card stood (picture $quiet, no message on the map) differs from the ground beside it by $diff of 255 (spread $sd): no card"
 python3 -I -c "import sys; sys.exit(0 if float('$diff') < 12.0 and float('$sd') < 12.0 else 1)" || { echo "FAIL: something is still drawn at the lower left with nothing said there"; exit 1; }
@@ -245,6 +247,7 @@ cat > "$T/steps-c.sh" <<'STEPS'
 open_window "$JOB"
 sleep 8; park
 on_at "Change item Water heater, 50 gal"; sleep 6; park
+on "Where it came from"; sleep 4; park      # (call 266) the panel is in rows: the Price row is in this row, which is opened as a person opens it
 shot; keep_map 01                           # 01 the item's panel: Priced as; the Price row and what it says
 keep_said end
 close_window

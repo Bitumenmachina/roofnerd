@@ -1833,7 +1833,7 @@ pub(crate) fn tool_button_as<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts,
     let ink = if on { theme::accent() } else { theme::ink() };
     let rest = if on { theme::accent_glass() } else { Color::NONE };
     let mut e = p.spawn((
-        Node { min_width: px(if opens { opening_width(label) } else { crate::screen::TOOL_MIN_W }), height: px(crate::screen::TOOL_H), padding: UiRect::horizontal(px(6.0)), border_radius: BorderRadius::all(px(theme::BUTTON_RADIUS)), flex_direction: FlexDirection::Row, flex_wrap: FlexWrap::Wrap, align_items: AlignItems::Center, align_content: AlignContent::Center, justify_content: JustifyContent::Center, column_gap: px(6.0), flex_shrink: 0.0, ..default() },
+        Node { min_width: px(if opens { opening_width(label) } else { crate::screen::TOOL_MIN_W }), height: px(crate::screen::TOOL_H), padding: UiRect::horizontal(px(6.0)), border_radius: BorderRadius::all(px(theme::BUTTON_RADIUS)), flex_direction: FlexDirection::Column, align_items: AlignItems::Center, justify_content: JustifyContent::Center, row_gap: px(4.0), flex_shrink: 0.0, ..default() },
         BackgroundColor(rest),
         theme::Washed(rest),
         named(label),
@@ -1844,13 +1844,14 @@ pub(crate) fn tool_button_as<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts,
     }
     e.with_children(|b| {
         mark(b, mark_of, ink);
-        // The picture is on a line of its own, then the word and, when the tool opens a list, its caret at the same distance from every word whatever its width
-        // (call 267, point 6). The word stays a direct child of the tool, which is how the map finds it.
-        b.spawn((Node { width: percent(100.0), height: px(4.0), flex_shrink: 0.0, ..default() }, Pickable::IGNORE));
-        b.spawn((theme::tool_text(fonts, label, ink), Pickable::IGNORE));
-        if opens {
-            b.spawn(Node { width: px(8.0), height: px(8.0), align_items: AlignItems::Center, justify_content: JustifyContent::Center, margin: UiRect::top(px(-2.0)), ..default() }).with_children(|c| crate::clusters::caret(c, true, ink));
-        }
+        // The word is the width of the word, and the caret of a tool that opens a list hangs 6 off its right edge: the same distance from every word, whatever its
+        // width, and the box stays symmetrical about the word (call 267, point 6). The word's holder is a direct child of the tool, which is how the map finds it.
+        b.spawn((Node { flex_shrink: 0.0, ..default() }, theme::ToolWord, Pickable::IGNORE)).with_children(|w| {
+            w.spawn((theme::tool_text(fonts, label, ink), Pickable::IGNORE));
+            if opens {
+                w.spawn((Node { position_type: PositionType::Absolute, left: percent(100.0), margin: UiRect::left(px(6.0)), top: px(4.0), width: px(8.0), height: px(8.0), align_items: AlignItems::Center, justify_content: JustifyContent::Center, ..default() }, Pickable::IGNORE)).with_children(|c| crate::clusters::caret(c, true, ink));
+            }
+        });
         if on {
             b.spawn((Node { position_type: PositionType::Absolute, left: px(10.0), right: px(10.0), bottom: px(3.0), height: px(2.0), border_radius: BorderRadius::all(px(1.0)), ..default() }, BackgroundColor(theme::accent()), Pickable::IGNORE));
         }
@@ -2305,7 +2306,9 @@ pub fn selection_not_drawn(doc: &Doc, snap: &Snapshot, drawing: &crate::scene::D
     if let Some(p) = snap.drawn.iter().find(|p| &p.path == path) {
         return !show_in(&doc.show, p);
     }
-    let opening = snap.fabric.iter().any(|(_, el)| &el.path == path && matches!(el.kind, Kind::Window | Kind::Door));
+    // (The sheet's fabric lists walls, floors and rooms only: a window or a door is known by the job's own record of what it is.)
+    let opening = snap.fabric.iter().any(|(_, el)| &el.path == path && matches!(el.kind, Kind::Window | Kind::Door))
+        || doc.job.order.iter().any(|&e| doc.job.world.get::<plumbline_world::Node>(e).is_some_and(|n| &n.path == path) && doc.job.world.get::<Kind>(e).is_some_and(|k| matches!(k, Kind::Window | Kind::Door)));
     opening && drawing.drawn_for.as_ref().is_some_and(|(show, plan)| *show == doc.show && *plan == doc.plan) && !drawing.openings.iter().any(|(p, _, _)| p == path)
 }
 

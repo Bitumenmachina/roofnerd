@@ -243,6 +243,8 @@ pub fn enter(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot, item: &str) {
     doc.placing = None;
     doc.choosing = false;
     doc.marking = None;
+    // A sheet left open is put away: on the bench the tool chest stands by itself (`clusters::open_menu`), and Esc is then the one for the bench.
+    doc.glass.menu = None;
     doc.together.clear();
     doc.selected = Some(item.to_string());
     if doc.bench.as_ref().is_none_or(|b| b.item != item) {
