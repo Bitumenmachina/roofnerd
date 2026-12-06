@@ -59,6 +59,7 @@ open_window "$J"
 on "Plan"; sleep 8; park
 plan_line > "$T/plan.txt"
 shot                                     # 01 the plan as opened: one room, no line
+on "Room"; sleep 2                       # (call 266) Room line is a choice in Room's fields: Room first, as a person does
 on "Room line"; sleep 3; park           # Room line in hand
 shot                                     # 02 the tool in hand: its hint says what it is for
 at 24 0; sleep 2                         # one end: the south wall's end
@@ -74,6 +75,7 @@ at 6 12; sleep 2; typed "Den"
 park
 shot                                     # 05 it has no area yet, and the card says what to do
 esc
+on "Room"; sleep 2                       # (call 266) Room first: Room line is in its fields
 on "Room line"; sleep 3
 at 6 4; sleep 2                          # a short line inside Living: it runs from no wall to no wall
 at 6 6; sleep 4; park
