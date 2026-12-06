@@ -544,6 +544,14 @@ pub fn dock_plan(doc: &Doc) -> DockPlan {
     dock_plan_for(layout(doc).bar, doc.glass.came.more)
 }
 
+/// The dock's own box, in the panels' units, at a step of lettering: one tool's height as written (the tool, the dock's padding over and under it and
+/// its two edges: 64 units), taken down to the whole dot under it. A box is laid on whole dots, and 64 units at the first step of lettering is 73.60
+/// dots: left to itself the box was laid 74 high, over the figure (quietw N1). It is given 73 (Q38 settled "as written", call 272).
+pub fn dock_box(step: u8) -> f32 {
+    let k = crate::screen::lettering_scale(step);
+    ((crate::screen::TOOL_H + 2.0 * crate::screen::DOCK_PAD_Y + 2.0) * k).floor() / k
+}
+
 /// How tall the dock is now: one line, and over it the card of the tool in hand (its fields), which the view keeps clear of too (call 240).
 pub fn dock_height(doc: &Doc) -> f32 {
     let strip = if strip_stands(doc) { 46.0 + 8.0 } else { 0.0 };
@@ -2079,7 +2087,7 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
     }
     // One line, always (call 264, point 1): what the room does not hold stands in "More tools", which opens upward over the dock.
     let plan = dock_plan(doc);
-    p.spawn(glass_card(Node { padding: UiRect::axes(px(crate::screen::DOCK_PAD_X), px(crate::screen::DOCK_PAD_Y)), column_gap: px(crate::screen::GROUP_GAP), align_items: AlignItems::Center, flex_shrink: 0.0, ..default() })).with_children(|dock| {
+    p.spawn(glass_card(Node { height: px(dock_box(doc.fit.lettering)), padding: UiRect::axes(px(crate::screen::DOCK_PAD_X), px(crate::screen::DOCK_PAD_Y)), column_gap: px(crate::screen::GROUP_GAP), align_items: AlignItems::Center, flex_shrink: 0.0, ..default() })).with_children(|dock| {
         let group = |row: &mut ChildSpawnerCommands, build: &dyn Fn(&mut ChildSpawnerCommands)| {
             row.spawn(Node { column_gap: px(crate::screen::TOOL_GAP), flex_shrink: 0.0, ..default() }).with_children(|r| build(r));
         };
@@ -4590,6 +4598,18 @@ mod bar_tests {
         assert_eq!(cost_lines_said(1), "Cost lines: 1");
         assert_eq!(cost_lines_said(0), "Cost lines", "no lines, the allowance stands in the row above");
         assert!(!cost_lines_said(3).contains("Price") && !cost_lines_said(3).contains('$'));
+    }
+
+    /// Call 272, by hand: 64 units at the four steps of lettering (1, 1.15, 1.3, 1.5) is 64, 73.60, 83.20 and 96 dots; the dock's box is 64, 73, 83
+    /// and 96: a whole dot, and never over the figure as written.
+    #[test]
+    fn the_docks_box_is_a_whole_dot_and_never_over_one_tool_as_written() {
+        for (step, dots) in [(0u8, 64.0f32), (1, 73.0), (2, 83.0), (3, 96.0)] {
+            let k = crate::screen::lettering_scale(step);
+            let laid = dock_box(step) * k;
+            assert!((laid - dots).abs() < 0.001, "step {step}: {laid} dots, not {dots}");
+            assert!(laid <= 64.0 * k + 0.001, "step {step}: {laid} is over {}", 64.0 * k);
+        }
     }
 
     /// Call 264, points 4, 8 and 9, figures by hand. The sheet's room: the window's foot less the dock (TOOL_H + 2 x DOCK_PAD_Y + 2) less the margin and 8

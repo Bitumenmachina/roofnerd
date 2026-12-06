@@ -521,6 +521,9 @@ always, say so and they stay as a slim strip. **Nothing waits on this.**
 
 ## Q38. Is a box held to the whole dot it is laid on? (2026-12-05, call 264)
 
+**Settled by the lead, 2026-12-06 (call 272): "as written".** The dock's box is given a whole dot under the
+figure (73 at the first step of lettering); the check is as it was. What follows is the question as it stood.
+
 The quiet check's line N1 holds the dock of tools to one tool's height: 64 units
 times the lettering. At the first step of lettering that is 73.60 dots; the window
 lays every box on a whole dot and the dock is 74. Every tool is on one line there;

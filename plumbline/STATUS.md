@@ -42,7 +42,7 @@ the build goes on without asking him, and what he is sent is the manual, changed
   The builder's, on the tree of 1c09e2d with piece 4b (calls 267, 268, 270): pass `sheetsw fixes197w moneyw movew
   waysw`, and on builds before piece 4b's last edit `toolsw draww cabinetsw pricew firstw bringw fieldw`;
   `quietw` passes every line but N1 (the first step of lettering only: the dock's box 74.00 high against a tool's
-  73.60, Q38). The window's crate: 127 tests pass.
+  73.60; mended since, call 272, not yet run). The window's crate: 128 tests pass.
   A runner's, on the build of 292812b, of the 33 never run on this layout (the table is
   `handoff/240B1/runs-1205.md`): 19 pass as they were (`carryw clashw d4w d5w dressw foundw gablew itemlibw itemneww
   itemsw pagew planw quantityw roofw shapebenchw shinglew tracew tradesw turnw`); 6 pass after their reach was
@@ -139,9 +139,9 @@ build it.
   the view cluster. Owed: a thing not on show still selected; an empty strip over the dock; a message cut with
   dots; the job's menu scrolling at the smallest screen at the largest lettering; the small things. The sheets
   and the Layers list were not judged (no pictures yet).
-- **The quiet check's line N1 fails at the first step of lettering** by four tenths of a dot: it holds the dock
-  to 73.60 dots and the window lays a box on a whole dot, 74. The dock is one line there. The line is left as
-  written (`QUESTIONS.md` Q38; call 264, "Open after piece 3a").
+- **The quiet check's line N1 failed at the first step of lettering** by four tenths of a dot (the dock laid 74
+  dots high against 73.60). The dock's box is now given a whole dot under the figure (call 272, Q38 settled);
+  the unit test passes, and it is **not yet shown in the window**: the lead's run of `quietw` is next.
 - **Layout code the window no longer uses**, kept alive by four tests that state docks it no longer has (call
   264, "Open after piece 3a"). It comes out in a commit of its own after B1 is accepted.
 - **The estimate window cuts words at the largest lettering** and the job's name at the default (call 264;
@@ -175,7 +175,7 @@ build it.
 
 Everything is in this branch; nothing that matters was left on the machine it was built on.
 
-1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 271.
+1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 272.
 2. Build and look: `cargo test --workspace`, then `cargo run -p plumbline -- sixteen /tmp/h.json` and
    `cargo run -p plumbline-app -- /tmp/h.json`. The window that opens is part B1's layout as its builder left it.
 3. Parts A and B1 are accepted together, on the head (call 262): `quietw` on every line B1 owes, with no
@@ -190,7 +190,7 @@ Everything is in this branch; nothing that matters was left on the machine it wa
 
 A sanitized hand estimate in `refs/` (item 13); a sanitized PDF with his own measured
 marks (`QUESTIONS.md` Q36); a real LAZ and a real E57, sanitized; the production
-ruling, after the tag; a word on `QUESTIONS.md` Q38 (a box and the whole dot).
+ruling, after the tag.
 
 ## How the work is run
 

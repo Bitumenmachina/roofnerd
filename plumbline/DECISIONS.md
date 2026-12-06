@@ -12314,3 +12314,19 @@ demonstration had no page.
 
 As built: `demos/trimw.sh`, `demos/renow.sh`. Neither is rerun yet; the
 lead's run of every window demonstration is next.
+
+## Call 272 (2026-12-06): Q38 settled "as written": the dock's box is a whole dot under the figure
+
+Q38 asked whether the quiet check's N1 (the dock is one tool high: 64 units
+times the lettering) is held to the dot a box is laid on. Patrick has said
+these calls are the lead's. **The line stands as written and the program
+meets it**: the dock's box is given its height, 64 units times the lettering
+taken down to the whole dot (64, 73, 83, 96 dots at the four steps), where it
+had been left to its contents and was laid 74 high at the first step against
+73.60. The tools inside are unchanged; the six tenths of a dot come out of
+the dock's padding. `quietw.sh` is not touched.
+
+As built: `panels::dock_box`, the dock's `height` in `build_bar`, test
+`the_docks_box_is_a_whole_dot_and_never_over_one_tool_as_written` (128 tests
+of the window's crate). Shown in the window by the lead's run of `quietw`,
+which is next; until then this is a checkpoint.
