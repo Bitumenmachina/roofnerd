@@ -12269,3 +12269,26 @@ left for the lead. Ruled, each written before an expectation moves:
    the Layers list is read with the list open; `scanw`'s list of what can be
    picked takes the rows the map now writes for them. Nothing they check is
    changed. A worker's, read by the lead before it is committed.
+
+## Call 270 (2026-12-06): piece 4b read; what "offered" means to `benchw`
+
+The builder's piece 4b came back (its notes: `handoff/240B1/report.md`). Its
+diff was read from `cb2e43b`: no test removed or renamed, `quietw.sh` and
+`sheetsw.sh` added to only. Checkpointed, not accepted.
+
+1. **`benchw`: a tool is offered when it stands on screen, or is one press
+   away in a list whose opener stands on screen.** Since call 240 Duct and
+   Pipe are in the Systems list, and the check read controls on screen only.
+   It now reads the map's `way` rows as the kit's `on` does. On the bench the
+   same test is asked the other way, so the bench is held to more than
+   before: no tool on screen and none one press away.
+2. **The caret of a dock tool stays as it was before piece 4a.** Two tries at
+   hanging it off the word were not right (a wrapped row; a holder that hid
+   the word from the map). Call 267 point 6's caret goes to the look piece
+   after acceptance.
+3. **An empty tool chest says nothing.** The sample house brings no items, so
+   the sheet opens blank. It is to say how it is filled (Bring in, Starter
+   tool chest; New item). Recorded under what is not right; it goes with the
+   wording pass.
+
+As built: `demos/benchw.sh` (`offered`). No number and no file format changes.

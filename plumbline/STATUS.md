@@ -38,17 +38,19 @@ the build goes on without asking him, and what he is sent is the manual, changed
 - **The window demonstrations on part A, the build of 23cd6c7** (the lead's own run, 2026-11-29 and 30): 25 of
   the 27 run passed; `cabinetsw` and `draww` failed twice, and their causes are found and mended (call 263). That
   run was of the layout before B1 and is not evidence for the head.
-- **On the head's layout, workers' runs, not the lead's** (2026-12-05, one at a time, nothing beside them).
-  The builder's, on the tree of 292812b: pass `waysw toolsw draww cabinetsw moneyw pricew firstw bringw fieldw movew`;
-  `sheetsw` (new: every sheet opened at two sizes) passes all but "layers (1600)", mended since and passing on the
-  builder's run of piece 4a; `quietw` passes every line but N1 (the first step of lettering only, Q38) and N6
-  (the let-go is off). The window's crate: 126 tests pass.
-  A runner's, on the build of 292812b, of the 33 never run on this layout: as of 22:45, 21 run; pass `carryw clashw
-  d4w d5w dressw foundw gablew itemlibw itemneww itemsw`; fail twice `benchw fixes197w` (the bench lost its Items
-  list: the program's, call 268), `fixes209w gableendw glassw layoutsw lightw` (each reached for the old layout;
-  ruled in call 268, mended in the scripts, not yet rerun), `navw` (not yet read); `pagew planw quantityw` running;
-  `renow roofw roomlinew scanw screensw shapebenchw shinglew tracew tradesw trimw turnw twoplansw` not yet run.
-  The table is `handoff/240B1/runs-1205.md`. Piece 4a's window runs on its final build have not ended.
+- **On the head's layout, workers' runs, not the lead's** (2026-12-05 and 06, one at a time, nothing beside them).
+  The builder's, on the tree of 1c09e2d with piece 4b (calls 267, 268, 270): pass `sheetsw fixes197w moneyw movew
+  waysw`, and on builds before piece 4b's last edit `toolsw draww cabinetsw pricew firstw bringw fieldw`;
+  `quietw` passes every line but N1 (the first step of lettering only: the dock's box 74.00 high against a tool's
+  73.60, Q38). The window's crate: 127 tests pass.
+  A runner's, on the build of 292812b, of the 33 never run on this layout (the table is
+  `handoff/240B1/runs-1205.md`): 19 pass as they were (`carryw clashw d4w d5w dressw foundw gablew itemlibw itemneww
+  itemsw pagew planw quantityw roofw shapebenchw shinglew tracew tradesw turnw`); 6 pass after their reach was
+  mended (`lightw gableendw glassw layoutsw fixes209w roomlinew`, calls 266 and 268; `roomlinew` on its second run);
+  `fixes197w` was the program's (the bench lost its Items list) and passes on the builder's run since; `benchw`
+  got past that and then asked for Duct on screen, where it is now in the Systems list (call 270, mended in the
+  script, not rerun); `navw screensw renow scanw twoplansw trimw` were ruled in call 269 and are being mended and
+  rerun.
   **The lead has run nothing on this layout yet. `tools/committed.sh` has not been run on any commit after 56da8e1.**
 - **`tools/committed.sh` passed on 56da8e1**, the commit that holds the files crate (123
   test runs from a clean copy of the commit, the window's crate among them; run with
@@ -113,6 +115,8 @@ build it.
 
 ## What is not right
 
+- **An empty tool chest says nothing** (call 270): the sample house brings no items, so the tool chest opens
+  blank. It is to say how it is filled (Bring in, Starter tool chest; New item). Goes with the wording pass.
 - **A cable's label reads as a pipe's** (the lead, reading `tradesw`'s pictures of 2026-12-06): with Sizes on,
   the electrical runs say "0.4 in power" and "0.4 in lighting". An electrician writes the cable (14/2 NM), not
   its thickness. Goes with the wording pass (call 267's list); what the estimate prices is not touched.
@@ -168,7 +172,7 @@ build it.
 
 Everything is in this branch; nothing that matters was left on the machine it was built on.
 
-1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 269.
+1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 270.
 2. Build and look: `cargo test --workspace`, then `cargo run -p plumbline -- sixteen /tmp/h.json` and
    `cargo run -p plumbline-app -- /tmp/h.json`. The window that opens is part B1's layout as its builder left it.
 3. Parts A and B1 are accepted together, on the head (call 262): `quietw` on every line B1 owes, with no

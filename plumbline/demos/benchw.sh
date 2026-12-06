@@ -147,11 +147,15 @@ def rows(name):
     return out
 def has(m, window, name):
     return any(r[0] == name for r in m.get(window, []))
+# (call 270) A tool is offered when it stands on screen, or when it is one press away in a list whose opener stands on screen (the map's
+# `way` row: control, opener). Since call 240 Duct and Pipe are in the Systems list. On the bench neither is so for any tool.
+def offered(m, name):
+    return has(m, "model", name) or any(r[0] == name and has(m, "model", r[1]) for r in m.get("way", []))
 m1, m2 = rows("01"), rows("02")
 tools = ["Wall", "Door", "Window", "Duct", "Pipe", "Move"]
 for t in tools:
-    assert has(m1, "model", t), f"the house view should offer the {t} tool"
-    assert not has(m2, "model", t), f"the bench offers the {t} tool"
+    assert offered(m1, t), f"the house view should offer the {t} tool"
+    assert not offered(m2, t), f"the bench offers the {t} tool"
 print("    the tools (" + ", ".join(tools) + ") are on the map in the house and none is on the bench")
 assert has(m2, "model", "Item Vanity, 36 in") and has(m2, "model", "Rename item") and has(m2, "model", "Back to the house"), "the Items list and the panel stay, with the way back"
 assert not has(m2, "model", "Bench") and has(m1, "model", "Bench") and not has(m1, "model", "Back to the house")
