@@ -1844,14 +1844,12 @@ pub(crate) fn tool_button_as<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts,
     }
     e.with_children(|b| {
         mark(b, mark_of, ink);
-        // The word is the width of the word, and the caret of a tool that opens a list hangs 6 off its right edge: the same distance from every word, whatever its
-        // width, and the box stays symmetrical about the word (call 267, point 6). The word's holder is a direct child of the tool, which is how the map finds it.
-        b.spawn((Node { flex_shrink: 0.0, ..default() }, theme::ToolWord, Pickable::IGNORE)).with_children(|w| {
-            w.spawn((theme::tool_text(fonts, label, ink), Pickable::IGNORE));
-            if opens {
-                w.spawn((Node { position_type: PositionType::Absolute, left: percent(100.0), margin: UiRect::left(px(6.0)), top: px(4.0), width: px(8.0), height: px(8.0), align_items: AlignItems::Center, justify_content: JustifyContent::Center, ..default() }, Pickable::IGNORE)).with_children(|c| crate::clusters::caret(c, true, ink));
-            }
-        });
+        b.spawn((theme::tool_text(fonts, label, ink), Pickable::IGNORE));
+        if opens {
+            // Beside its word, on the word's line, at its right (the box has room kept for it at both sides of the word).
+            let half = label.chars().count() as f32 * 6.9 / 2.0;
+            b.spawn(Node { position_type: PositionType::Absolute, left: percent(50.0), margin: UiRect { left: px(half + 6.0), ..default() }, bottom: px(13.0), width: px(8.0), height: px(8.0), align_items: AlignItems::Center, justify_content: JustifyContent::Center, ..default() }).with_children(|c| crate::clusters::caret(c, true, ink));
+        }
         if on {
             b.spawn((Node { position_type: PositionType::Absolute, left: px(10.0), right: px(10.0), bottom: px(3.0), height: px(2.0), border_radius: BorderRadius::all(px(1.0)), ..default() }, BackgroundColor(theme::accent()), Pickable::IGNORE));
         }

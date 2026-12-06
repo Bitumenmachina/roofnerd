@@ -818,8 +818,10 @@ pub fn measure_view_cluster(mut doc: ResMut<Doc>, cluster: Query<&ComputedNode, 
     // The node's size over its target's scale (which already holds the lettering's scale) is its width in the panels' own units.
     // What the dock must leave is the cluster's width and DOCK_SLACK more: the dock's line is worked from a letter's width estimated at 6.9, and the
     // widest sets of tools stood up to 15 units wider than that (quietw N7, 2026-12-06).
-    let units = node.size.x * node.inverse_scale_factor + DOCK_SLACK;
-    if units > 1.0 && (doc.glass.view_real - units).abs() > 0.5 {
+    // (A card just spawned has no size yet: that is not a width.)
+    let width = node.size.x * node.inverse_scale_factor;
+    let units = width + DOCK_SLACK;
+    if width > 1.0 && (doc.glass.view_real - units).abs() > 0.5 {
         doc.glass.view_real = units;
         doc.touch();
     }
