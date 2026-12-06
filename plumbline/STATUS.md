@@ -113,6 +113,9 @@ build it.
 
 ## What is not right
 
+- **A cable's label reads as a pipe's** (the lead, reading `tradesw`'s pictures of 2026-12-06): with Sizes on,
+  the electrical runs say "0.4 in power" and "0.4 in lighting". An electrician writes the cable (14/2 NM), not
+  its thickness. Goes with the wording pass (call 267's list); what the estimate prices is not touched.
 - **Part A's two failures have their causes** (call 263). `draww`: the script named the pointer as a fixed
   dot of the window, so its move was not due east and a foot came up 0.002 ft short; the script now asks the
   program for the place. `cabinetsw`: the comparison window 6 ft west of the run stands on the K of the
