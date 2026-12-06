@@ -12292,3 +12292,25 @@ diff was read from `cb2e43b`: no test removed or renamed, `quietw.sh` and
    wording pass.
 
 As built: `demos/benchw.sh` (`offered`). No number and no file format changes.
+
+## Call 271 (2026-12-06): the runner's call 269 round read; `trimw` and `renow`
+
+The runner's round came back (`handoff/240B1/runs-1205.md`): `navw`,
+`screensw`, `twoplansw` and `scanw` pass on the build of 292812b. Its diffs
+were read: beyond `navw` check 9 and `screensw`'s kept lines (call 269) no
+check, figure, limit or wanted word is touched. `screensw.md` is new: the
+demonstration had no page.
+
+1. **`trimw`: pictures 02 and 03 are taken alike.** 02 was taken with the
+   glass away and 03 with it back, so whole pictures differed. After the
+   switch is pressed the Layers list and the glass are put away, 03 is taken,
+   and the glass comes back. What is compared and its limits are as they were.
+2. **`renow`: "Where it came from" is pressed before "Bearing".** Behind the
+   wall stands inside that row of the wall's panel, and the row opens shut.
+3. **Not right, recorded:** a man who wants to say a wall is bearing does not
+   look under "Where it came from"; and a control inside a shut row of a
+   thing's panel has no `way` on the map. Both go to the pieces after
+   acceptance (the look; the map).
+
+As built: `demos/trimw.sh`, `demos/renow.sh`. Neither is rerun yet; the
+lead's run of every window demonstration is next.

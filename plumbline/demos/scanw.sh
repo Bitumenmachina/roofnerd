@@ -276,7 +276,8 @@ echo "    the message card has its mark; the mark puts it away, and so does Esc 
 if grep -qiE 'tmp|\.ply|y up|z up|vertex|binary|point cloud|mesh' "$SAID"; then echo "FAIL: what the window said has a software word or a path in it"; grep -iE 'tmp|\.ply|y up|z up|vertex|binary|point cloud|mesh' "$SAID"; exit 1; fi
 for m in map-list map-brought map-side map-stood; do
   [ -s "$T/$m.txt" ] || { echo "FAIL: the session kept no $m"; exit 1; }
-  if grep -vE $'^(size\t)?model\tFile ' "$T/$m.txt" | grep -qiE 'tmp|\.ply|y up|z up'; then echo "FAIL: the map ($m) has a software word or a path in it"; grep -vE $'^(size\t)?model\tFile ' "$T/$m.txt" | grep -iE 'tmp|\.ply|y up|z up'; exit 1; fi
+  # (call 269, point 4) the map now also writes `rect model File ...` rows for what can be picked: the file names are the person's own, as in the `size` rows
+  if grep -vE $'^(size\t|rect\t)?model\tFile ' "$T/$m.txt" | grep -qiE 'tmp|\.ply|y up|z up'; then echo "FAIL: the map ($m) has a software word or a path in it"; grep -vE $'^(size\t|rect\t)?model\tFile ' "$T/$m.txt" | grep -iE 'tmp|\.ply|y up|z up'; exit 1; fi
 done
 echo "    nothing said and nothing on the map has tmp, .ply, y up or z up in it (4 maps, $(wc -l < "$SAID") lines said)"
 grep -q $'^model\tMeasured in meters\t' "$T/map-list.txt" && grep -q $'^model\tMeasured in feet\t' "$T/map-list.txt" || { echo "FAIL: the scan list's two choices are not on the map"; exit 1; }

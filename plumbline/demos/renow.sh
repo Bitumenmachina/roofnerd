@@ -109,7 +109,8 @@ if grep -qE -- '--clear|--keep' "$T/said.txt"; then echo "FAIL: the window gave 
 if grep -qE '([Ww]all [0-9]+) \(([Ww]all [0-9]+)\)' "$T/said.txt"; then echo "FAIL: a wall is named twice in what the window said"; grep -E '([Ww]all [0-9]+) \(([Ww]all [0-9]+)\)' "$T/said.txt"; exit 1; fi
 # The two key rows under Show, once anything is marked (call 161), from the map at picture 07:
 # "Existing, shown pale" and, with its switch, "Demolition, shown red".
-grep -q $'^model\tShow Existing, shown pale\t' "$T/map-keys.txt" && grep -q $'^model\tShow Demolition\t' "$T/map-keys.txt" || { echo "FAIL: the two key rows (Existing, Demolition) are not under Show"; grep -E 'Show|Key' "$T/map-keys.txt"; exit 1; }
+# (call 269, point 4) the switches are under Layers: a control in a shut menu is a `way` row on the map, as one on screen is a `model` row.
+grep -qE $'^(model|way)\tShow Existing, shown pale\t' "$T/map-keys.txt" && grep -qE $'^(model|way)\tShow Demolition\t' "$T/map-keys.txt" || { echo "FAIL: the two key rows (Existing, Demolition) are not under Show"; grep -E 'Show|Key' "$T/map-keys.txt"; exit 1; }
 echo "    under Show: Existing, shown pale and Demolition, shown red, each with its switch (call 178)"
 
 echo
@@ -166,6 +167,7 @@ at 12 4; sleep 3                          # the partition alone
 on "To demolish"; sleep 4; park
 cp "$T/map.txt" "$T/map-3.txt"
 shot                                      # 05 the partition to demolish: Living and its receptacles said
+on "Where it came from"; sleep 3          # (call 271) Behind the wall stands inside this row of the wall's panel
 on "Bearing"; sleep 4; park               # the wall the work opens: asked, and said from the panel
 shot                                      # 06 Behind the wall: bearing, and what a bearing wall needs
 on "In the wall"; sleep 3
@@ -220,7 +222,7 @@ says "$SAID2" "Took \"Brick veneer\" off wall "
 says "$SAID2" "Its quantity, 60 SF, is Assumed: entered on screen"
 # "Existing, shown pale" is under Show only once something is marked existing; the Demolition
 # switch only once something comes down.
-key() { grep -q $'^model\t'"$2"$'\t' "$1"; }
+key() { grep -qE $'^(model|way)\t'"$2"$'\t' "$1"; }   # (call 269, point 4) on screen or in the Layers list
 ! key "$T/map-0.txt" "Show Existing, shown pale" && ! key "$T/map-0.txt" "Show Demolition" || { echo "FAIL: a key row is there with nothing marked"; exit 1; }
 key "$T/map-1.txt" "Show Existing, shown pale" || { echo "FAIL: no Existing key row with three marked existing"; exit 1; }
 ! key "$T/map-2.txt" "Show Existing, shown pale" || { echo "FAIL: the Existing key row is still there after Undo"; exit 1; }

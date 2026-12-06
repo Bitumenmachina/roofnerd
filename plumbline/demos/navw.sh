@@ -567,8 +567,13 @@ if "f" in only:
     check("9  clicked once: north-up, degrees", f"{wrap(no['turn']):.2f}", abs(wrap(no["turn"])) < 1.0, "within a degree")
     ah = mapline("f", "home", "arrow")
     across = float(ah[0][3]) if ah else 0.0
-    ax = [float(x.split("\t")[2]) for x in open(f"{td}/m-f-home.txt") if x.startswith("model\tNorth arrow\t")]
-    check("9  the north arrow's width in dots, and its left edge against the left panel's right edge (262)", f"{across:.0f}; {ax[0] - across / 2:.0f}" if ax else "none", across >= 44 and bool(ax) and ax[0] - across / 2 >= 262, "44 or more, clear of the panel")
+    rows = [x.rstrip("\n").split("\t") for x in open(f"{td}/m-f-home.txt")]
+    ax = [(float(r[2]), float(r[3])) for r in rows if r[:2] == ["model", "North arrow"]]
+    # (call 269, point 1) The arrow is a disc in the view's cluster: 32 or more across at the default lettering, and its middle and both edges inside the
+    # cluster's box, the float row of the map that holds its middle.
+    box = [tuple(float(v) for v in r[2:6]) for r in rows if r[:2] == ["float", "model"] and len(r) >= 6 and ax and r[2] and float(r[2]) <= ax[0][0] <= float(r[2]) + float(r[4]) and float(r[3]) <= ax[0][1] <= float(r[3]) + float(r[5])]
+    inside = bool(ax and box and box[0][0] <= ax[0][0] - across / 2 and ax[0][0] + across / 2 <= box[0][0] + box[0][2] and box[0][1] <= ax[0][1] - across / 2 and ax[0][1] + across / 2 <= box[0][1] + box[0][3])
+    check("9  the north arrow's width in dots, and its place against the view cluster's box (x, y, w, h)", f"{across:.0f}; {box[0] if box else 'no cluster holds it'}" if ax else "none", across >= 32 and inside, "32 or more, inside the view cluster")
     arrow = mapline("f", "quarter", "arrow")
     needle = float(arrow[0][1]) if arrow else -1
     check("9  after a quarter turn of the view the needle is a quarter turn off, degrees (view turn, needle)", f"{qu['turn']:.1f}, {needle:.1f}", abs(abs(wrap(qu["turn"])) - 90) < 15 and abs(((needle - qu['turn']) + 180) % 360 - 180) < 3.0, "a quarter, and the same as the view's turn")

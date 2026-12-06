@@ -138,7 +138,10 @@ shot                                    # 02 from the street corner, with trim
 cp "\$PLUMBLINE_MAP" "\$T/map-01.txt"   # the map of the street view
 strike Tab                              # (call 266) the glass back before the next control is pressed
 trim_switch; [ "\$(st Trim)" = off ] || fail "Trim does not read off after the switch"
+[ -n "\$(where model 'Show Trim')" ] && { on "Layers"; sleep 3; }   # (call 271) the list and the glass put away, as picture 02 was taken
+strike Tab; park; sleep 6
 shot                                    # 03 the same, Trim off
+strike Tab                              # the glass back before the next control is pressed
 trim_switch; [ "\$(st Trim)" = on ] || fail "Trim does not read on after the switch again"
 # 03: the eave and the nearest corner, close: the foot of the nearest corner board lowest on screen, its top where the eave meets it
 read -r cx cy <<<"\$(awk -F'\t' '\$1=="trim" && \$2=="corner boards" {y=(\$5>\$7)?\$5:\$7; if (y>best) {best=y; top=(\$5<\$7)?\$5:\$7; x=(\$5<\$7)?\$4:\$6}} END {printf "%d %d", x, top}' "\$T/map-01.txt")"

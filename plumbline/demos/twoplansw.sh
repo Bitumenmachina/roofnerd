@@ -146,7 +146,9 @@ sheet "Plan 2 layers"; sleep 3; keep_map layers-open; shot
 S2="$(mcol shown 2 3)"; S1="$(mcol shown 1 3)"; SM="$(mcol shown model 3)"
 sheet "Plan 2 Plumbing"; sleep 10
 sheet "Plan 2 layers"; sleep 3; park
-note layers "$S1 $S2 $SM $(mcol shown 1 3) $(mcol shown 2 3) $(mcol shown model 3)|$(grep -cE '^text	model	94	' "$PLUMBLINE_MAP" || true)"
+# (call 269, point 4) the model window's Plumbing count stands in the Layers list: read with the list open, then put away.
+on "Layers"; sleep 4; park; N94="$(grep -cE '^text	model	94	' "$PLUMBLINE_MAP" || true)"; on "Layers"; sleep 3; park
+note layers "$S1 $S2 $SM $(mcol shown 1 3) $(mcol shown 2 3) $(mcol shown model 3)|$N94"
 keep_map layers-off; shot
 # 9. the catches: the pointer brought to the end of a wall in the left plan
 read -r EX EY <<<"$(px 1 0 0)"

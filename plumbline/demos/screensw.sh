@@ -96,9 +96,10 @@ export PLUMBLINE_SETTINGS="$T/settings-d.txt"; rm -f "$PLUMBLINE_SETTINGS"
 open_window "$JOB"
 M="$(xdotool search --name 'BuildOS: model' | head -1)"; S="$(xdotool search --name 'BuildOS: sheet' | head -1)"
 xdotool windowsize "$M" 1300 800; xdotool windowmove "$M" 60 40; xdotool windowmove "$S" 1500 100; xdotool windowsize "$S" 900 700; settle 8
-on "Show panel Tools"; on "Larger lettering"; settle 8; park; shot; keep_map set
+on "Larger lettering"; settle 8; park; shot; keep_map set
 geom model > "$T/gm-d-set.txt"; geom sheet > "$T/gs-d-set.txt"
 sleep 3; cp "$PLUMBLINE_SETTINGS" "$T/settings-d-written.txt"
+strike Tab                                 # (call 269, point 2) the glass put away before the window is closed: Tab is of the moment and is not kept
 close_window
 open_window "$JOB"; park; shot; keep_map again
 close_window
@@ -276,8 +277,8 @@ if "d" in ONLY:
     a, b = g(f"{T}/gs-d-set.txt"), g(f"{T}/gs-d-again.txt")
     ok(a == b and a is not None, f"kept: the estimate window is as left {a} then {b}")
     md, mo, mr = m(f"{T}/m-d-again.txt"), m(f"{T}/m-d-other.txt"), m(f"{T}/m-d-removed.txt")
-    ok(md["panel"].get("Tools") == "away" and md["lettering"][0] == 1, f"kept: Tools away and lettering 1 after opening again: {md['panel'].get('Tools')} {md.get('lettering')}")
-    ok(mo["panel"].get("Tools") == "away" and mo["lettering"][0] == 1, "kept: the same on another job")
+    ok(md["panel"].get("Tools") == "shown" and md["lettering"][0] == 1, f"kept: lettering 1 kept and the tools shown after opening again (Tab is not kept): {md['panel'].get('Tools')} {md.get('lettering')}")
+    ok(mo["panel"].get("Tools") == "shown" and mo["lettering"][0] == 1, "kept: the same on another job: lettering 1 kept and the tools shown")
     ok(g(f"{T}/gm-d-other.txt") == g(f"{T}/gm-d-set.txt"), "kept: the window is where it was on another job")
     ok(mr["panel"].get("Tools") == "shown" and mr["lettering"][0] == 0 and g(f"{T}/gm-d-removed.txt")[2:] == (1600, 960), f"settings removed: as first opened {g(f'{T}/gm-d-removed.txt')}")
 if "e" in ONLY:

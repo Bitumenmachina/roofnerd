@@ -49,8 +49,8 @@ the build goes on without asking him, and what he is sent is the manual, changed
   mended (`lightw gableendw glassw layoutsw fixes209w roomlinew`, calls 266 and 268; `roomlinew` on its second run);
   `fixes197w` was the program's (the bench lost its Items list) and passes on the builder's run since; `benchw`
   got past that and then asked for Duct on screen, where it is now in the Systems list (call 270, mended in the
-  script, not rerun); `navw screensw renow scanw twoplansw trimw` were ruled in call 269 and are being mended and
-  rerun.
+  script, not rerun); `navw screensw twoplansw scanw` were ruled in call 269, mended in their reach and pass; `trimw` and `renow`
+  failed twice on the runner's own mends and are mended again in the scripts (call 271), not rerun.
   **The lead has run nothing on this layout yet. `tools/committed.sh` has not been run on any commit after 56da8e1.**
 - **`tools/committed.sh` passed on 56da8e1**, the commit that holds the files crate (123
   test runs from a clean copy of the commit, the window's crate among them; run with
@@ -115,6 +115,9 @@ build it.
 
 ## What is not right
 
+- **"Bearing" is under "Where it came from"** (call 271): Behind the wall (bearing, and what is in the wall) stands
+  inside that row of a wall's panel, which opens shut. A man who wants to say a wall is bearing does not look there.
+  Goes with the look piece after acceptance; the map is to write a way to a control inside a shut row.
 - **An empty tool chest says nothing** (call 270): the sample house brings no items, so the tool chest opens
   blank. It is to say how it is filled (Bring in, Starter tool chest; New item). Goes with the wording pass.
 - **A cable's label reads as a pipe's** (the lead, reading `tradesw`'s pictures of 2026-12-06): with Sizes on,
@@ -172,7 +175,7 @@ build it.
 
 Everything is in this branch; nothing that matters was left on the machine it was built on.
 
-1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 270.
+1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 271.
 2. Build and look: `cargo test --workspace`, then `cargo run -p plumbline -- sixteen /tmp/h.json` and
    `cargo run -p plumbline-app -- /tmp/h.json`. The window that opens is part B1's layout as its builder left it.
 3. Parts A and B1 are accepted together, on the head (call 262): `quietw` on every line B1 owes, with no
