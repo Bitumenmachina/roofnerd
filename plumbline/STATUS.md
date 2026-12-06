@@ -121,7 +121,7 @@ build it.
   wall's width, where it is pink, and work the figure by hand.
 - A scroll area cut to whole rows (`panels::whole_rows`, call 258) has not been judged in motion.
 - **Layout code the window no longer uses**, kept alive by four tests that state docks it no longer has (call
-  264). It comes out in a commit of its own, next. `handoff/240B1/` (part B1's hand-over) goes with it.
+  264). It comes out in a commit of its own, next.
 - **The estimate window cuts words at the largest lettering** and the job's name at the default (call 264;
   part C's). The scene and the glass still read flat (a piece of its own after the acceptance).
 - The window is behind the command line (step 6).
@@ -155,8 +155,8 @@ Everything is in this branch; nothing that matters was left on the machine it wa
 1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 275.
 2. Build and look: `cargo test --workspace`, then `cargo run -p plumbline -- sixteen /tmp/h.json` and
    `cargo run -p plumbline-app -- /tmp/h.json`. The window that opens is the accepted layout (call 275).
-3. Housekeeping, each a commit of its own: the unused layout code and its four tests out; `handoff/240B1/`
-   out; `tools/window-run.sh` lets a waiting window call in at the end of a call; the map writes a way to a
+3. Housekeeping, each a commit of its own: the unused layout code and its four tests out;
+   `tools/window-run.sh` lets a waiting window call in at the end of a call; the map writes a way to a
    control inside a shut row of a thing's panel.
 4. The faults owed, one small piece at a time, each accepted (the lead's run, a judge, the commit check)
    before the next is issued: the dock at larger lettering; the roof plane's tag and the cable's label; the

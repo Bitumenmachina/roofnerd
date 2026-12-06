@@ -18,8 +18,6 @@ so, and `../README.md` says what the program does.
 - `briefs/`: the three briefs of 2026-11-11 the first work was done from (the re-base
   on BIMCraft, drawing in the window, fittings and clashes), kept as they were written.
   They describe the tree of that day.
-- `240B1/`: part B1's hand-over while it is unfinished: its builder's notes and two
-  working scripts. The folder goes when part B1 is accepted.
 
 ## The seats, as they were run
 - **The lead** (one session): writes each decision in `DECISIONS.md` and each
