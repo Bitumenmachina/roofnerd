@@ -34,9 +34,20 @@ mkdir -p "$OUT" "$FROZEN"; cp "$SRC/plumbline" "$SRC/plumbline-app" "$FROZEN/" |
 waiting() { [ -n "$(find "$LOCK.waiting" -newermt '-40 seconds' 2>/dev/null)" ]; }
 busy() { [ -n "$(find "$LOCK.busy" -newermt '-20 minutes' 2>/dev/null)" ]; }
 # The lock is taken in one step (made only if it is not there), so two calls that looked at the same moment cannot both hold it.
-held=0
-take() { while waiting || ! ( set -C; : > "$LOCK" ) 2>/dev/null; do sleep 15; done; held=1; }
-trap '[ $held = 0 ] || rm -f "$LOCK"; rm -rf "$FROZEN"' EXIT
+# Window calls take it in the order they came: each waits with a ticket ($LOCK.queue/<when>.<its process>), and the lock goes to the oldest
+# ticket whose call is still alive. Without it, calls made one after another (a long run done in parts) took the lock back before a call
+# that had waited through the last one looked again, and that call never ran (call 277).
+held=0; mine=""; mkdir -p "$LOCK.queue"
+first() {
+  local t
+  for t in $(ls "$LOCK.queue" 2>/dev/null | sort); do
+    if kill -0 "${t##*.}" 2>/dev/null; then [ "$LOCK.queue/$t" = "$mine" ]; return; fi
+    rm -f "$LOCK.queue/$t"
+  done
+  return 0
+}
+take() { mine="$LOCK.queue/$(date +%s%N).$$"; : > "$mine"; while waiting || ! first || ! ( set -C; : > "$LOCK" ) 2>/dev/null; do sleep 15; done; rm -f "$mine"; mine=""; held=1; }
+trap '[ $held = 0 ] || rm -f "$LOCK"; [ -z "$mine" ] || rm -f "$mine"; rm -rf "$FROZEN"' EXIT
 take
 bad=0
 for n in "${names[@]}"; do
