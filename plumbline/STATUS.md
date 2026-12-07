@@ -41,10 +41,14 @@ the build goes on without asking him, and what he is sent is the manual, changed
   program's fault (a sheet that stood open was gone after the bench), mended in 6bef074 (call 273). On the
   programs of 6bef074: `benchw fixes197w shapebenchw itemsw quietw sheetsw` all pass on their first run, and
   `quietw` passes all 84 lines. 6bef074 changed only what the bench keeps and gives back, and no other
-  demonstration goes to the bench, so the other 42 stand as run on 79a3936. The window's crate: 129 tests pass.
-- **`tools/committed.sh` passed on 49042dc** (2026-12-06: 123 test runs from a clean copy of the commit, the
-  window's crate among them; run with `COMMITTED_LEAN=1`, call 253, the disk being short). 49042dc is 6bef074
-  and records. Commits after it change records, the manual and its pictures only, until STATUS says otherwise.
+  demonstration goes to the bench, so the other 42 stand as run on 79a3936.
+- **Since the acceptance** (2026-12-07): the layout code the window no longer used is out with the tests that
+  stated only it (call 276), window calls take the lock in the order they came, and the map gives the way to
+  Bearing (call 277). On the programs of that tree (50ae526): `renow quietw screensw` pass on their first
+  run; the window's crate: 125 tests pass.
+- **`tools/committed.sh` passed on 50ae526** (2026-12-07: 123 test runs from a clean copy of the commit, the
+  window's crate among them; run with `COMMITTED_LEAN=1`, call 253, the disk being short). Commits after it
+  change records and the quiet check's written lines only, until STATUS says otherwise.
 - After the earlier program left the branch, the roofing crate's 122 tests were run
   again and pass (three of them read two of its files, now kept byte for byte in
   `crates/roofing/tests/engine/`). The two rewritten gates were each proved red and
@@ -109,7 +113,7 @@ build it.
   The 28 lesser findings go to the look piece and the wording pass as call 274 sorts them.
 - **"Bearing" is under "Where it came from"** (call 271): Behind the wall (bearing, and what is in the wall) stands
   inside that row of a wall's panel, which opens shut. A man who wants to say a wall is bearing does not look there.
-  Goes with the look piece after acceptance; the map is to write a way to a control inside a shut row.
+  Goes with the look piece. The map gives the way to it through that row (call 277).
 - **An empty tool chest says nothing** (call 270): the sample house brings no items, so the tool chest opens
   blank. It is to say how it is filled (Bring in, Starter tool chest; New item). Goes with the wording pass.
 - **A cable's label reads as a pipe's** (the lead, reading `tradesw`'s pictures of 2026-12-06): with Sizes on,
@@ -120,8 +124,8 @@ build it.
   layout work; the figure is at its edge and the check is not loosened. Owed: measure the pink inside the
   wall's width, where it is pink, and work the figure by hand.
 - A scroll area cut to whole rows (`panels::whole_rows`, call 258) has not been judged in motion.
-- **Layout code the window no longer uses**, kept alive by four tests that state docks it no longer has (call
-  264). It comes out in a commit of its own, next.
+- The window's crate builds with five warnings of code never used (`sheet_room`, `BUILD_H`, `green`,
+  `plain_button`, a field never read). Each is looked at and taken out or put to use in the look piece.
 - **The estimate window cuts words at the largest lettering** and the job's name at the default (call 264;
   part C's). The scene and the glass still read flat (a piece of its own after the acceptance).
 - The window is behind the command line (step 6).
@@ -152,17 +156,15 @@ build it.
 
 Everything is in this branch; nothing that matters was left on the machine it was built on.
 
-1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 275.
+1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 278.
 2. Build and look: `cargo test --workspace`, then `cargo run -p plumbline -- sixteen /tmp/h.json` and
    `cargo run -p plumbline-app -- /tmp/h.json`. The window that opens is the accepted layout (call 275).
-3. Housekeeping, each a commit of its own: the unused layout code and its four tests out;
-   `tools/window-run.sh` lets a waiting window call in at the end of a call; the map writes a way to a
-   control inside a shut row of a thing's panel.
-4. The faults owed, one small piece at a time, each accepted (the lead's run, a judge, the commit check)
-   before the next is issued: the dock at larger lettering; the roof plane's tag and the cable's label; the
+3. The faults owed, one small piece at a time, each accepted (the lead's run, a judge, the commit check)
+   before the next is issued: the dock at larger lettering (call 278, `demos/quietw.md` N8, written and not
+   built); the roof plane's tag and the cable's label; the
    wording pass (calls 267 and 274); the look piece (section G lines 3, 8 and 14; "Bearing").
-5. A piece that comes back a second time not accepted is made smaller before it is sent back.
-6. Then, in order: part B2, part C, step 7 (the three long files), step 8 (the name), step 9 (items 9 to 12
+4. A piece that comes back a second time not accepted is made smaller before it is sent back.
+5. Then, in order: part B2, part C, step 7 (the three long files), step 8 (the name), step 9 (items 9 to 12
    judged again), the tag, and the production ruling asked of Patrick.
 
 ## What only Patrick can give (nothing waits on it)

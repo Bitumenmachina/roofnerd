@@ -12523,3 +12523,38 @@ Two small things owed from the acceptance (call 275).
    the wall has those questions, and `renow` reaches Bearing by the way
    again, as a person does: he sees the row, opens it, and finds it. Where
    Bearing should stand is the look piece's (STATUS.md).
+
+## Call 278 (2026-12-07): the dock at larger lettering: the view's cluster folds first
+
+The first fault owed on the accepted layout (call 274, point 1; call 275).
+At 1366 wide the dock lost its drawing tools as the lettering grew: four of
+six at the first step, Wall and Door at the second, none at the largest,
+while the view's cluster kept eight things on the same line. Worked from
+the pictures: the cluster is about 550 units wide, wider than the six
+building tools together (366).
+
+**The rule.** The dock's tools are the work; the cluster's extras have other
+ways. When the dock cannot stand all six building tools by name beside the
+cluster as it is in full, the cluster folds: **Walk, Whole job and the north
+arrow leave its line and stand as rows of the View list**, under the same
+names, with a way on the map. The level, Layers, 3D, Plan and View stay.
+Whether it folds is worked from the cluster's full width only (measured when
+it last stood in full, estimated before that), so it cannot flicker: folding
+does not change the answer to "would the dock hold six beside the full
+cluster". The dock's plan is then worked against the cluster as it stands.
+At the first step of lettering at 1600 by 960 nothing changes.
+
+**The opener's word.** Where the dock holds no building tool by name, its
+opener reads "Tools", not "More tools": it holds them all. Its name on the
+map stays "More tools" (scripts press it by that name).
+
+**The check, first:** `demos/quietw.md` line N8, with the arithmetic by
+hand: at 1366 at x1.50 the cluster may be no more than 372.67 units for
+Wall, Door and Window to stand. If one fold is not enough to reach that, the
+builder stops and says so, and the lead decides the next fold; nothing is
+shrunk, cut or put on a second line to get there.
+
+**Not in this piece:** whether the cluster should fold at 1366 at the first
+step so that "Cabinets and items" and "Systems" stand by name there as at
+1600 (the judge's finding 2), and the picture on "More tools". Both go to
+the look piece.

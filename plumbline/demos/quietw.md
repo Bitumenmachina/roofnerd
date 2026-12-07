@@ -144,3 +144,20 @@ near face of the house lies left of the middle of the window; its box and the pa
   height of the dock: area 25 x 96 = 2400 dots2, and the line names the pair and 25.00 x 96.00. A price cluster 40 units high over a panel that starts at 64 units
   on one line: 64 - (16 + 40) = 8 apart; on two lines the cluster is 40 + 17 = 57 high and the panel must start at 16 + 57 + 8 = 81.
 
+
+## What call 278 added
+
+- **N8, the dock keeps its drawing tools before the view's cluster keeps its extras** (call 278; the judge's findings 1 and 25 of 2026-12-06). At both
+  screens and every step of lettering, with the sample house at rest:
+  (a) **Wall, Door and Window stand on the dock by name**: each has a `model` row on the map with a box inside the dock's, not a `way` row. Wanted: 3 of 3, in
+  each of the eight views.
+  (b) **Where fewer than six building tools stand by name, the view's cluster is folded**: it holds no Walk, no Whole job and no north arrow on its line (no
+  `model` row for them inside the cluster's box), and each of the three has a `way` row through **View**. Wanted: no view where a drawing tool is in More
+  tools while the cluster still shows one of the three.
+  (c) **At the first step of lettering nothing is folded that was not**: at 1600 by 960 the cluster shows all it has and the dock all it has, as before.
+  Worked by hand at 1366 at the largest lettering (x1.50): the window is 1366 / 1.5 = 910.67 units. The dock with Wall, Door, Window, More tools, Move and
+  Delete is `dock_line(3, false, true)`: 3 x 56 + 2 x 6 = 180; More tools 82 + 20 = 102; Move and Delete 56 + 56 + 6 = 118; two joints of 17 = 34; the sides
+  and edges 2 x 8 + 2 = 18; in all 452, and it asks a room of 452 + 6 = 458. The room is 910.67 - 2 x 24 - 12 - (the cluster's real width + 20), so the
+  cluster's real width may be no more than 910.67 - 60 - 458 - 20 = 372.67 units. The cluster as it stood (level, Layers, 3D, Plan, Walk, Whole job, north
+  arrow, View) measures about 550 in the pictures of 2026-12-06: the room was 280, and the dock held More tools, Move and Delete only (255 of 274): **(a)
+  fails on the program as it was, 0 of 3, and must** (red). At x1.30 (1050.77 units) the room was 420.77 and the dock held Wall and Door: 2 of 3, red too.

@@ -308,3 +308,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 12396 | Call 275 (2026-12-06): parts A and B1 of the layout are accepted, with what is owed named |
 | 12453 | Call 276 (2026-12-07): the layout code the window no longer uses comes out, with the tests that stated it |
 | 12501 | Call 277 (2026-12-07): window calls take the lock in the order they came; the way to Bearing |
+| 12527 | Call 278 (2026-12-07): the dock at larger lettering: the view's cluster folds first |
