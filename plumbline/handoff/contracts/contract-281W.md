@@ -23,6 +23,14 @@ search "On foot. W A S D"), and any script line that reads those words follows.
 - `demos/*.sh`, `demos/*.md`: only the words of call 281's table where a script
   or its text names one. Nothing else in any script.
 
+- **One change outside the window's crate (call 284, point 2):** a conduit's
+  tag says it is one, **2 in conduit, power** (its size, the word "conduit",
+  a comma, what it carries; with no system, "2 in conduit"; its size not
+  known, "conduit, power, size not known"). `crates/world/src/building/to_draw.rs`,
+  only where a run's tag is made; a test beside `crates/world/tests/call279.rs`
+  written first and proved red; one wanted tag added in `demos/tradesw.sh`
+  where the cable's stands. A pipe's, a duct's and a cable's tags do not move.
+
 Nothing else: no other crate, no gate, no check, no other document. The command
 line's words do not change (`crates/world`, `crates/cli`, `crates/files`).
 

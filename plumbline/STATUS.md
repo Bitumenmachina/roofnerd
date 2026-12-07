@@ -50,9 +50,14 @@ the build goes on without asking him, and what he is sent is the manual, changed
   trimw cabinetsw fixes197w` each pass on their first run, three names a call, nothing beside them. A judge on
   another model read sixteen of that run's pictures (`research/judgment-dock-1207.md`, ruled in call 282). The
   other 39 window demonstrations stand as run on 79a3936 and 6bef074.
-- **`tools/committed.sh` passed on a4c0247** (2026-12-07: 123 test runs from a clean copy of the commit, the
-  window's crate among them; a4c0247 adds only the judge's notes to e2da58d; run with `COMMITTED_LEAN=1`, call 253, the disk being short). Commits
-  after it change records and one line of `tools/window-run.sh` only, until STATUS says otherwise.
+- **The two tags (calls 279, 284), the lead's own run on programs built from 0d05d11** (2026-12-07): the
+  window's crate, 130 tests pass; the model's `call279` (2) and `call177` (6) pass; `pricew tradesw dressw
+  glassw moneyw quietw` each pass on their first run. A judge on another model read that run's two pictures
+  (`research/judgment-tags-1207.md`, ruled in call 284).
+- **`tools/committed.sh` passed on bbe3628** (2026-12-07: 124 test runs from a clean copy of the commit, the
+  window's crate among them; the commits between 0d05d11 and it change records only; run with
+  `COMMITTED_LEAN=1`, call 253, the disk being short). Commits after it change records only, until STATUS
+  says otherwise.
 - After the earlier program left the branch, the roofing crate's 122 tests were run
   again and pass (three of them read two of its files, now kept byte for byte in
   `crates/roofing/tests/engine/`). The two rewritten gates were each proved red and
@@ -107,9 +112,8 @@ build it.
 
 - **The accepted layout has four faults its judge weighs as blocking** (`research/judgment-layout-1206.md`,
   ruled in call 274; accepted with them owed, call 275). The first, the dock losing its drawing tools at larger
-  lettering, is mended (call 282). Owed, in this order, each a small piece accepted before the next:
-  - **A roof plane's tag reads "4 97 SF 8:12"**: the plane's number runs into its area. Mended next, with the
-    cable's label.
+  lettering, is mended (call 282), and the second, a roof plane's tag whose number ran into its area (call
+  284: it reads "Plane 4", "97 SF", "8:12"). Owed:
   - **The estimate window at larger lettering cuts the recap's words, and shows red on every unpriced line**
     (16 red words in one card). Part C's, with the tabs on two lines.
   The 28 lesser findings go to the look piece and the wording pass as call 274 sorts them.
@@ -118,9 +122,12 @@ build it.
   Goes with the look piece. The map gives the way to it through that row (call 277).
 - **An empty tool chest says nothing** (call 270): the sample house brings no items, so the tool chest opens
   blank. It is to say how it is filled (Bring in, Starter tool chest; New item). Goes with the wording pass.
-- **A cable's label reads as a pipe's** (the lead, reading `tradesw`'s pictures of 2026-12-06): with Sizes on,
-  the electrical runs say "0.4 in power" and "0.4 in lighting". An electrician writes the cable (14/2 NM), not
-  its thickness. Goes with the wording pass (call 267's list); what the estimate prices is not touched.
+- **The tags' judge** (`research/judgment-tags-1207.md`, ruled in call 284). A cable's tag no longer gives a
+  thickness: it says what it carries and that its size is not known (the model does not hold a cable's
+  conductors). Owed: the service conduit's tag, "2 in power", reads as a cable's size and is to say **2 in
+  conduit, power** (with the wording pass, piece W1); each straight piece of a cable wears its own tag, so
+  the electrical view repeats itself, some tags stand beside their runs, and power and lighting are two
+  purples told apart by a dot (the look piece).
 - **The smallest windows at the largest lettering** (surveyed 2026-12-07, `research/survey-small-1207.md`;
   decided in call 283; nothing built yet). At 720 by 520 at the two larger steps no building tool can be
   taken in hand (the open list of tools begins far above the window), the view's cluster lies over the dock
@@ -183,14 +190,14 @@ build it.
 
 Everything is in this branch; nothing that matters was left on the machine it was built on.
 
-1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 283.
+1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 284.
 2. Build and look: `cargo test --workspace`, then `cargo run -p plumbline -- sixteen /tmp/h.json` and
    `cargo run -p plumbline-app -- /tmp/h.json`. The window that opens is the accepted layout (call 275).
 3. The faults owed, one small piece at a time, each accepted (the lead's run, a judge, the commit check)
-   before the next is issued: the two tags (call 279, contract 279T, checks in `demos/tagsw.md`); the smallest
-   windows at the largest lettering (call 283: piece L, contract 283L, then piece C, contract 283C);
+   before the next is issued: the smallest windows at the largest lettering (call 283: piece L, contract
+   283L, then piece C, contract 283C);
    the wording pass, piece W1 (call 281, contract 281W), then W2; the look piece (section G lines 3, 8 and
-   14; "Bearing"; what call 282 sent it).
+   14; "Bearing"; what calls 282 and 284 sent it).
 4. A piece that comes back a second time not accepted is made smaller before it is sent back.
 5. Then, in order: part B2, part C, step 7 (the three long files), step 8 (the name), step 9 (items 9 to 12
    judged again), the tag, and the production ruling asked of Patrick.

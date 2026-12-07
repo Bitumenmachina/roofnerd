@@ -12832,3 +12832,51 @@ dock at 720 by 520 go away with piece L (those steps are not shown there).
 
 **Order.** The two tags (call 279) are accepted first. Then piece L (contract
 283L), then piece C (contract 283C), then the wording pass.
+
+## Call 284 (2026-12-07): the two tags are accepted; their judge's findings ruled
+
+**As built (call 279).** Commit `0d05d11` (the builder's, under contract 279T).
+A roof plane's tag reads its name with its word, **Plane 4**, then its area,
+then its pitch, ten dots apart (it read "4 97 SF"), and is named on the map
+(`Tag Plane 4, 97 SF, 8:12`); a plane given a name of its own keeps it. A
+cable's tag says what it carries and that its size is not known (**power, size
+not known**), where it gave the jacket's thickness as a pipe's size ("0.4 in
+power"): the model holds the jacket so that a cable takes room and clashes, and
+does not hold its conductors. Behaviour that changed: those two tags, and
+nothing else; no quantity, no price, no file. The one expectation that moved
+is the wanted tag of `tradesw`, as call 279 decided. `demos/tagsw.md` said the
+sample has four cables; it has four cable runs drawn as sixteen pieces, and
+says so now (`a1283d7`).
+
+**What was run by the lead**, on programs built from `0d05d11`: 130 tests of
+the window's crate; `call279` (2) and `call177` (6) of the model; `pricew`
+(the map's tags `Tag Plane 1, 184 SF, 8:12` and `Tag Plane 4, 97 SF, 8:12`, as
+the hand figures), `tradesw`, `dressw`, `glassw`, `moneyw`, `quietw`, each on
+its first run. `quietw` says every line it owes reached its figure (G16 is part C's). `tools/committed.sh`: PASS on `bbe3628` (124 test runs). The lead read the two
+pictures; a judge on another model read them cold
+(`research/judgment-tags-1207.md`, T1 to T13).
+
+**The judge, ruled.**
+1. **T1 to T6:** the planes' tags and the cables' tags pass. Nothing to do.
+2. **T7 (to be fixed): the service conduit's tag, "2 in power", reads as a
+   cable's size.** A conduit's tag says it is one: **2 in conduit, power**
+   (its size, the word, then what it carries). One line where a run's tag is
+   made, a test beside call 279's, and a wanted tag in `tradesw`; it goes with
+   the wording pass, piece W1, as its one change outside the window's crate.
+3. **T8, T9, T10 (the look piece):** each straight piece of a cable wears its
+   own tag, so the electrical view repeats itself twelve times; some tags stand
+   beside their runs; power and lighting are two purples told apart only by a
+   dot. One tag a run, standing on it, and two colours that can be told apart
+   go to the look piece, with a hand figure first.
+4. **T11:** "3 not priced" and "3 lines unpriced" are two counts (things in the
+   house; lines of the estimate); call 281 already gives them their words
+   (piece W1).
+5. **T12:** the switch "Known, Assumed, Unknown" names the program's three
+   states by Patrick's fixed rules. It stands.
+6. **T13:** nothing is cut or covered. The minor notes (a roof's planes
+   numbered 4 and 1 in view; no key to the colours of ridge, hip and eave on a
+   bare roof): the look piece.
+
+**Accepted:** the two tags. The order after them: the smallest windows, piece
+L (contract 283L), then piece C; the wording pass (call 281, with point 2);
+the look piece.
