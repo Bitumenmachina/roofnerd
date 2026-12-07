@@ -1969,20 +1969,26 @@ pub(crate) fn cabinets_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &
     });
 }
 
-/// Along the bottom of the model, in one row (contract 240B1): at its right the view's cluster; in the room left of it, centred, one column: the
-/// message (or the control that brings the last one back), where the pointer is, the fields of the tool in hand and the tools themselves, each as
-/// small as what it holds. The tools do not move for a selection, a message or typing: the column is made upward from the foot.
+/// Along the bottom of the model, two lines (call 283, piece C). Above, one column from the left: the message (or the control that brings the last
+/// one back), where the pointer is, and the card of the tool in hand, on a line of its own the width of the window. Below, one row, where they
+/// stood before: the tools at the left, each as small as what it holds, and the view's cluster at the right. The tools do not move for a selection,
+/// a message, typing or a tool taken in hand: the foot is made upward from the window's edge.
 pub(crate) fn bottom_stack(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot, tools_on: bool) {
-    p.spawn((Node { position_type: PositionType::Absolute, left: px(crate::clusters::MARGIN), right: px(crate::clusters::MARGIN), bottom: px(crate::clusters::MARGIN), flex_direction: FlexDirection::Row, align_items: AlignItems::FlexEnd, column_gap: px(12.0), ..default() }, Pickable::IGNORE)).with_children(|row| {
-        row.spawn((Node { flex_direction: FlexDirection::Column, align_items: AlignItems::FlexStart, row_gap: px(8.0), flex_shrink: 1.0, min_width: px(0.0), max_width: percent(100.0), ..default() }, Pickable::IGNORE)).with_children(|stack| {
-            toast(stack, fonts, doc);
-            pointer_chip(stack, fonts, doc);
-            if tools_on {
-                build_bar(stack, fonts, doc, snap);
-            }
+    p.spawn((Node { position_type: PositionType::Absolute, left: px(crate::clusters::MARGIN), right: px(crate::clusters::MARGIN), bottom: px(crate::clusters::MARGIN), flex_direction: FlexDirection::Column, align_items: AlignItems::FlexStart, row_gap: px(8.0), ..default() }, Pickable::IGNORE)).with_children(|foot| {
+        toast(foot, fonts, doc);
+        pointer_chip(foot, fonts, doc);
+        if tools_on {
+            build_bar(foot, fonts, doc, snap, true);
+        }
+        foot.spawn((Node { align_self: AlignSelf::Stretch, flex_direction: FlexDirection::Row, align_items: AlignItems::FlexEnd, column_gap: px(12.0), ..default() }, Pickable::IGNORE)).with_children(|row| {
+            row.spawn((Node { flex_direction: FlexDirection::Column, align_items: AlignItems::FlexStart, flex_shrink: 1.0, min_width: px(0.0), max_width: percent(100.0), ..default() }, Pickable::IGNORE)).with_children(|stack| {
+                if tools_on {
+                    build_bar(stack, fonts, doc, snap, false);
+                }
+            });
+            row.spawn((Node { flex_grow: 1.0, flex_basis: px(0.0), ..default() }, Pickable::IGNORE));
+            crate::clusters::view_cluster(row, fonts, doc, snap);
         });
-        row.spawn((Node { flex_grow: 1.0, flex_basis: px(0.0), ..default() }, Pickable::IGNORE));
-        crate::clusters::view_cluster(row, fonts, doc, snap);
     });
 }
 
@@ -2036,125 +2042,140 @@ fn pointer_chip(stack: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
     });
 }
 
-/// What the tool in hand asks (its fields, each typed into where it stands) and what to do with it, on a card of its own over the tools; and
-/// every tool, in three groups, on as many lines as the room asks. A line of help only on a new, empty job.
-pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
+/// `above`: what stands on the foot's upper line (call 283, piece C): what the tool in hand asks (its fields, each typed into where it stands) and
+/// what to do with it, on a card of its own the width of the window, and a group's list of tools, opening upward over the dock. Else the dock:
+/// every tool, in three groups, on one line.
+pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot, above: bool) {
     use crate::tools::{self, Tool};
-    // The boxes a run can be made of, and their key, over the bar while Cabinets is in hand.
-    if doc.draw.tool == Some(Tool::Cabinets) || matches!(doc.entry, Some((Entry::Cabinets, _))) {
-        cabinets_card(p, fonts, snap, doc);
-    }
     let typing = match doc.entry {
         Some((Entry::Settings(tool), _)) => Some(tool),
         _ => None,
     };
     let in_hand = typing.or(doc.draw.tool);
-    let faced = doc.draw.faced.as_ref().is_some_and(|run| !run.centre && run.seen.iter().any(|s| matches!(s, crate::plans::Seen::Face { .. })) && crate::tools::run_stands_any(snap, run));
-    if in_hand.is_some() || faced {
-        p.spawn(glass_card(Node { min_height: px(46.0), width: if in_hand.is_some() { percent(100.0) } else { Val::Auto }, max_width: px(980.0), padding: UiRect::axes(px(14.0), px(6.0)), align_items: AlignItems::Center, column_gap: px(12.0), overflow: Overflow::clip(), ..default() })).with_children(|strip| {
-            let Some(tool) = typing.or(doc.draw.tool) else {
-                // The walls last laid by a scan's face can still be turned to the other side with the tool put
-                // down, while they stand as they were laid (call 193, D).
-                if doc.draw.faced.as_ref().is_some_and(|run| !run.centre && run.seen.iter().any(|s| matches!(s, crate::plans::Seen::Face { .. })) && crate::tools::run_stands_any(snap, run)) {
-                    strip.spawn((text(fonts, "The walls just laid by the scan's face", 12.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap()));
-                    on_click(&mut button(strip, fonts, "Other side", "", false), |doc| crate::tools::other_side(doc));
-                }
-                return;
-            };
-            strip.spawn((text(fonts, tool.name(), 13.0, Weight::Semibold, theme::accent()), TextLayout::no_wrap()));
-            let set = doc.draw.settings.get(tool.name());
-            for (i, (label, like)) in tool.fields().iter().enumerate() {
-                let rest = set.and_then(|s| s.get(i)).cloned().unwrap_or_default();
-                let width = if *label == "System" || label.starts_with("What") { 170.0 } else { 96.0 };
-                on_click(&mut form_field(strip, fonts, doc, typing.is_some(), i, label, like, &rest, width), move |doc| {
-                    // What is typed so far stays; the caret moves to the field clicked.
-                    let values = match doc.entry.clone() {
-                        Some((Entry::Settings(t), typed)) if t == tool => {
-                            let mut values = doc.form.clone();
-                            let at = doc.form_at;
-                            values[at] = typed;
-                            values
+    let open = crate::clusters::open_menu(doc);
+    if above {
+        // The boxes a run can be made of, and their key, over the bar while Cabinets is in hand.
+        if doc.draw.tool == Some(Tool::Cabinets) || matches!(doc.entry, Some((Entry::Cabinets, _))) {
+            cabinets_card(p, fonts, snap, doc);
+        }
+        let faced = doc.draw.faced.as_ref().is_some_and(|run| !run.centre && run.seen.iter().any(|s| matches!(s, crate::plans::Seen::Face { .. })) && crate::tools::run_stands_any(snap, run));
+        if in_hand.is_some() || faced {
+            // The card is as wide as its parts ask, to the window less its margins and to 980 at most; parts that do not fit on one line go down a
+            // line whole (call 283, piece C). Its line is the width of the window, so that it is the room, not the dock, that sets how wide it can be.
+            p.spawn((Node { align_self: AlignSelf::Stretch, ..default() }, Pickable::IGNORE)).with_children(|line| {
+                line.spawn(glass_card(Node { min_height: px(46.0), max_width: px(980.0), flex_shrink: 1.0, padding: UiRect::axes(px(14.0), px(6.0)), align_items: AlignItems::Center, flex_wrap: FlexWrap::Wrap, column_gap: px(12.0), row_gap: px(6.0), overflow: Overflow::clip(), ..default() })).with_children(|strip| {
+                    let Some(tool) = typing.or(doc.draw.tool) else {
+                        // The walls last laid by a scan's face can still be turned to the other side with the tool put
+                        // down, while they stand as they were laid (call 193, D).
+                        if doc.draw.faced.as_ref().is_some_and(|run| !run.centre && run.seen.iter().any(|s| matches!(s, crate::plans::Seen::Face { .. })) && crate::tools::run_stands_any(snap, run)) {
+                            strip.spawn((text(fonts, "The walls just laid by the scan's face", 12.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap()));
+                            on_click(&mut button(strip, fonts, "Other side", "", false), |doc| crate::tools::other_side(doc));
                         }
-                        _ => doc.draw.settings.get(tool.name()).cloned().unwrap_or_else(|| vec![String::new(); tool.takes()]),
+                        return;
                     };
-                    doc.open_form(Entry::Settings(tool), values, i);
-                });
-            }
-            // How a wall is set to the line clicked (call 190): by its center, or by its face. Over a
-            // scan's sheet it is on Face to begin with; anywhere else on Centerline. After walls were
-            // laid by a scan's face, "Other side" lays them on the other.
-            if tool == Tool::Wall {
-                let over_a_scan = snap.drawings.iter().any(|l| Some(&l.storey) == doc.show.storey.as_ref() && crate::plans::is_scan(l));
-                let by_face = doc.draw.face_choice.unwrap_or(over_a_scan);
-                strip.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(2.0), flex_shrink: 0.0, ..default() }).with_children(|c| {
-                    c.spawn((text(fonts, "Set by", 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
-                    c.spawn(Node { column_gap: px(4.0), ..default() }).with_children(|b| {
-                        on_click(&mut button(b, fonts, "Centerline", "", !by_face), |doc| crate::tools::set_by(doc, false));
-                        on_click(&mut button(b, fonts, "Face", "", by_face), |doc| crate::tools::set_by(doc, true));
-                        if doc.draw.faced.as_ref().is_some_and(|run| !run.centre && run.seen.iter().any(|s| matches!(s, crate::plans::Seen::Face { .. }))) {
-                            on_click(&mut button(b, fonts, "Other side", "", false), |doc| crate::tools::other_side(doc));
-                        }
-                    });
-                });
-            }
-            // A run of cabinet boxes (call 156): where along the wall it starts and the boxes'
-            // codes, typed side by side; and the switch for the countertop over them.
-            if tool == Tool::Cabinets {
-                if matches!(doc.entry, Some((Entry::Cabinets, _))) {
-                    for (i, (label, like, width)) in [("Starts at", "1 ft", 96.0), ("Boxes", "B18 SB36 B24", 250.0)].into_iter().enumerate() {
-                        on_click(&mut form_field(strip, fonts, doc, true, i, label, like, "", width), move |doc| {
+                    strip.spawn((text(fonts, tool.name(), 13.0, Weight::Semibold, theme::accent()), TextLayout::no_wrap()));
+                    let set = doc.draw.settings.get(tool.name());
+                    for (i, (label, like)) in tool.fields().iter().enumerate() {
+                        let rest = set.and_then(|s| s.get(i)).cloned().unwrap_or_default();
+                        let width = if *label == "System" || label.starts_with("What") { 170.0 } else { 96.0 };
+                        on_click(&mut form_field(strip, fonts, doc, typing.is_some(), i, label, like, &rest, width), move |doc| {
+                            // What is typed so far stays; the caret moves to the field clicked.
                             let values = match doc.entry.clone() {
-                                Some((Entry::Cabinets, typed)) => {
+                                Some((Entry::Settings(t), typed)) if t == tool => {
                                     let mut values = doc.form.clone();
                                     let at = doc.form_at;
                                     values[at] = typed;
                                     values
                                 }
-                                _ => vec![String::new(); 2],
+                                _ => doc.draw.settings.get(tool.name()).cloned().unwrap_or_else(|| vec![String::new(); tool.takes()]),
                             };
-                            doc.open_form(Entry::Cabinets, values, i);
+                            doc.open_form(Entry::Settings(tool), values, i);
                         });
                     }
-                }
-                strip.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(2.0), flex_shrink: 0.0, ..default() }).with_children(|c| {
-                    c.spawn((text(fonts, "Countertop", 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
-                    switch_at(c, !doc.draw.without_top, "Countertop".to_string(), false, |doc| {
-                        doc.draw.without_top = !doc.draw.without_top;
-                        doc.touch();
+                    // How a wall is set to the line clicked (call 190): by its center, or by its face. Over a
+                    // scan's sheet it is on Face to begin with; anywhere else on Centerline. After walls were
+                    // laid by a scan's face, "Other side" lays them on the other.
+                    if tool == Tool::Wall {
+                        let over_a_scan = snap.drawings.iter().any(|l| Some(&l.storey) == doc.show.storey.as_ref() && crate::plans::is_scan(l));
+                        let by_face = doc.draw.face_choice.unwrap_or(over_a_scan);
+                        strip.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(2.0), flex_shrink: 0.0, ..default() }).with_children(|c| {
+                            c.spawn((text(fonts, "Set by", 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
+                            c.spawn(Node { column_gap: px(4.0), ..default() }).with_children(|b| {
+                                on_click(&mut button(b, fonts, "Centerline", "", !by_face), |doc| crate::tools::set_by(doc, false));
+                                on_click(&mut button(b, fonts, "Face", "", by_face), |doc| crate::tools::set_by(doc, true));
+                                if doc.draw.faced.as_ref().is_some_and(|run| !run.centre && run.seen.iter().any(|s| matches!(s, crate::plans::Seen::Face { .. }))) {
+                                    on_click(&mut button(b, fonts, "Other side", "", false), |doc| crate::tools::other_side(doc));
+                                }
+                            });
+                        });
+                    }
+                    // A run of cabinet boxes (call 156): where along the wall it starts and the boxes'
+                    // codes, typed side by side; and the switch for the countertop over them.
+                    if tool == Tool::Cabinets {
+                        if matches!(doc.entry, Some((Entry::Cabinets, _))) {
+                            for (i, (label, like, width)) in [("Starts at", "1 ft", 96.0), ("Boxes", "B18 SB36 B24", 250.0)].into_iter().enumerate() {
+                                on_click(&mut form_field(strip, fonts, doc, true, i, label, like, "", width), move |doc| {
+                                    let values = match doc.entry.clone() {
+                                        Some((Entry::Cabinets, typed)) => {
+                                            let mut values = doc.form.clone();
+                                            let at = doc.form_at;
+                                            values[at] = typed;
+                                            values
+                                        }
+                                        _ => vec![String::new(); 2],
+                                    };
+                                    doc.open_form(Entry::Cabinets, values, i);
+                                });
+                            }
+                        }
+                        strip.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(2.0), flex_shrink: 0.0, ..default() }).with_children(|c| {
+                            c.spawn((text(fonts, "Countertop", 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
+                            switch_at(c, !doc.draw.without_top, "Countertop".to_string(), false, |doc| {
+                                doc.draw.without_top = !doc.draw.without_top;
+                                doc.touch();
+                            });
+                        });
+                    }
+                    // What is typed at the pointer while drawing: a length, a dimension, a name.
+                    if let Some((field @ (Entry::Length | Entry::Distance | Entry::Room), typed)) = &doc.entry {
+                        let (label, width) = match field {
+                            Entry::Length => (if tool == Tool::Move { "How far" } else { "Length" }, 110.0),
+                            Entry::Distance => ("Dimension", 110.0),
+                            _ => ("Room name", 170.0),
+                        };
+                        theme::field(strip, fonts, label, typed, "", 1, width);
+                    }
+                    // Room line is a choice in Room's fields: it parts two rooms where no wall stands (it keeps its name and its key).
+                    if matches!(tool, Tool::Room | Tool::RoomLine) {
+                        on_click(&mut button(strip, fonts, "Room line", "", tool == Tool::RoomLine), |doc| tools::start(doc, Tool::RoomLine));
+                    }
+                    let hint = match &doc.entry {
+                        Some((Entry::Settings(_), _)) => "Tab to the next. Enter, then click on the plan. Esc cancels.".to_string(),
+                        Some((Entry::Length, _)) => "Toward the pointer, like 24 ft or 12' 6\". Enter sets it.".to_string(),
+                        Some((Entry::Distance, _)) => "As the drawing says it, like 41' 3\" or 30 ft. Enter sets it.".to_string(),
+                        Some((Entry::Room, _)) => "Like Kitchen. Enter adds the room.".to_string(),
+                        Some((Entry::Cabinets, _)) => "A box by its code, an appliance by its name in square brackets. Enter sets the run. Esc cancels.".to_string(),
+                        _ => tool.how().to_string(),
+                    };
+                    // The hint breaks its words beside the other parts, but is never narrower than 240 units, or than its words on one line where they
+                    // are less: with less left beside them it goes down a line and takes the card's width (call 283, piece C). Its least width is held
+                    // by a copy of its words on one line, out of sight and of no height, that is no wider than 240.
+                    strip.spawn(Node { flex_direction: FlexDirection::Column, flex_grow: 1.0, flex_shrink: 1.0, flex_basis: px(0.0), ..default() }).with_children(|h| {
+                        h.spawn(text(fonts, hint.clone(), 13.0, Weight::Regular, theme::ink_soft()));
+                        h.spawn((Node { max_width: px(240.0), height: px(0.0), overflow: Overflow::clip(), ..default() }, Visibility::Hidden, Pickable::IGNORE)).with_child((text(fonts, hint, 13.0, Weight::Regular, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
                     });
                 });
-            }
-            // What is typed at the pointer while drawing: a length, a dimension, a name.
-            if let Some((field @ (Entry::Length | Entry::Distance | Entry::Room), typed)) = &doc.entry {
-                let (label, width) = match field {
-                    Entry::Length => (if tool == Tool::Move { "How far" } else { "Length" }, 110.0),
-                    Entry::Distance => ("Dimension", 110.0),
-                    _ => ("Room name", 170.0),
-                };
-                theme::field(strip, fonts, label, typed, "", 1, width);
-            }
-            // Room line is a choice in Room's fields: it parts two rooms where no wall stands (it keeps its name and its key).
-            if matches!(tool, Tool::Room | Tool::RoomLine) {
-                on_click(&mut button(strip, fonts, "Room line", "", tool == Tool::RoomLine), |doc| tools::start(doc, Tool::RoomLine));
-            }
-            let hint = match &doc.entry {
-                Some((Entry::Settings(_), _)) => "Tab to the next. Enter, then click on the plan. Esc cancels.".to_string(),
-                Some((Entry::Length, _)) => "Toward the pointer, like 24 ft or 12' 6\". Enter sets it.".to_string(),
-                Some((Entry::Distance, _)) => "As the drawing says it, like 41' 3\" or 30 ft. Enter sets it.".to_string(),
-                Some((Entry::Room, _)) => "Like Kitchen. Enter adds the room.".to_string(),
-                Some((Entry::Cabinets, _)) => "A box by its code, an appliance by its name in square brackets. Enter sets the run. Esc cancels.".to_string(),
-                _ => tool.how().to_string(),
-            };
-            strip.spawn(Node { flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), ..default() }).with_child(text(fonts, hint, 13.0, Weight::Regular, theme::ink_soft()));
-        });
+            });
+        }
+        // A group's list of tools, opening upward over the dock (contract 240B1).
+        if matches!(open, Some(crate::clusters::Menu::Cabinets | crate::clusters::Menu::Systems | crate::clusters::Menu::More)) {
+            crate::clusters::flyout(p, fonts, doc, open.unwrap_or(crate::clusters::Menu::More));
+        }
+        return;
     }
     // Every tool, in two levels (contract 240B1): the six of a first takeoff by name, then "Cabinets and items" and "Systems", each opening upward
     // and showing the tool last used from it, then Move and Delete. On a job with nothing drawn there are the six and one "More tools"; the rest
     // comes with the first thing drawn.
-    let open = crate::clusters::open_menu(doc);
-    if matches!(open, Some(crate::clusters::Menu::Cabinets | crate::clusters::Menu::Systems | crate::clusters::Menu::More)) {
-        crate::clusters::flyout(p, fonts, doc, open.unwrap_or(crate::clusters::Menu::More));
-    }
     // One line, always (call 264, point 1): what the room does not hold stands in "More tools", which opens upward over the dock.
     let plan = dock_plan(doc);
     p.spawn(glass_card(Node { height: px(dock_box(doc.fit.shown())), padding: UiRect::axes(px(crate::screen::DOCK_PAD_X), px(crate::screen::DOCK_PAD_Y)), column_gap: px(crate::screen::GROUP_GAP), align_items: AlignItems::Center, flex_shrink: 0.0, ..default() })).with_children(|dock| {

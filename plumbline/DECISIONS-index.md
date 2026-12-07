@@ -318,3 +318,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 12884 | Call 285 (2026-12-07): lettering no larger than the window has room for is accepted (call 283, piece L) |
 | 12937 | Call 286 (2026-12-07): Patrick: the work stays in the cloud; the record and the manual kept current; pictures read from each user's seat |
 | 12973 | Call 287 (2026-12-07): the manual's pictures read from five seats; what is ruled on it |
+| 13042 | Call 288 (2026-12-07): the card of the tool in hand: Door's card at the large window is as wide as its parts ask (K7 restated before the lead's run) |

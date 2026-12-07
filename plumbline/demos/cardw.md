@@ -49,8 +49,12 @@ in hand with `on`, and Esc puts it down. For each of the nine, from the map:
 - **K6** no `float` box lies over another.
 
 And once, a screen of 2560 by 1440 (the window is 1600 by 960), the first step:
-- **K7** the card's box for Wall, for Door and for Fixture is within 2 dots, each
-  way and each size, of the box on the programs of before (taken in the red run).
+- **K7** the card's box for Wall, for Door and for Fixture has its left, its top
+  and its height within 2 dots of the box on the programs of before (taken in the
+  red run); its width is within 2 dots of before, or it is narrower and the card
+  ends 15 dots (14 units of padding and its edge) after its last piece of
+  lettering, within 2 dots (call 288: before, Door's card was stretched to the
+  width of the column it shared with the dock, 785 where its parts ask 751).
 
 **Red proof**, on the programs of before (`SCRATCH/278L/bin`), kept in
 `SCRATCH/283C/`: at 1024 by 768 at the fourth step Wall fails K2 (Height's label

@@ -13039,3 +13039,30 @@ number or an expectation.
 piece M (beside W1's survey: neither builds) → W1 → the clash's label → W2 → the
 look piece → B2 → part C → steps 7 to 9 → the tag.
 
+## Call 288 (2026-12-07): the card of the tool in hand: Door's card at the large window is as wide as its parts ask (K7 restated before the lead's run)
+
+Call 283 gave piece C two rules that meet at one place: "as wide as its parts ask"
+and "where the card stands whole today it is as today" (K7 of `demos/cardw.md`:
+within 2 dots, each way and each size, at 1600 by 960 at the first step). The
+builder's run: Wall's card and Fixture's are to the dot as before (794 by 56, 838
+by 54); **Door's is 751 wide and was 785**, same left, same top, same height. The
+builder reported it and eased nothing. The lead read the maps of both runs: before,
+the card took the width of the column it shared with the dock and Door's parts
+asked less than that column, so its card had 34 dots of nothing after its hint;
+now it ends 14 units after its hint, as Wall's and Fixture's did before and do now
+(the three end 15 dots after their last lettering: 810 and 795, 767 and 752, 854
+and 839). Nothing lined up with the dock before either (the dock there is 815 wide,
+Wall's card 794).
+
+**Decided:** "as wide as its parts ask" is the rule; the 34 dots were not a thing
+anyone was shown on purpose. **K7 is restated, not eased:** the card's left, top
+and height are within 2 dots of the programs of before; its width is within 2 dots
+of before, or it is narrower **and** the card ends 14 units and its edge (15 dots at
+the first step) after its last piece of lettering, within 2 dots. A card wider
+than before, or narrower with room left after its last part, is red. The check is
+`demos/cardw.sh`'s; the lead changed it and `demos/cardw.md`, and tried it on the
+maps the builder kept from its run before running it.
+On the builder's kept maps the three lines pass (each card ends 15 dots after its
+last lettering); on a copy of Door's map with its card made 770 wide the line is
+red ("after its last lettering 34.0").
+
