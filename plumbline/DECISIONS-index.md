@@ -309,3 +309,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 12453 | Call 276 (2026-12-07): the layout code the window no longer uses comes out, with the tests that stated it |
 | 12501 | Call 277 (2026-12-07): window calls take the lock in the order they came; the way to Bearing |
 | 12527 | Call 278 (2026-12-07): the dock at larger lettering: the view's cluster folds first |
+| 12576 | Call 279 (2026-12-07): a roof plane's tag says "Plane", and a cable's tag does not read its jacket |

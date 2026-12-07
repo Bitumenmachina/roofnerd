@@ -12572,3 +12572,34 @@ seen at 1024 by 768). (3) The hand figure in `quietw.md` took the margin as
 not 372.67: the text is corrected, no expectation moves. The View list stays
 open after the north arrow is pressed (its second click looks straight
 down) and shuts after Walk and Whole job: kept as built.
+
+## Call 279 (2026-12-07): a roof plane's tag says "Plane", and a cable's tag does not read its jacket
+
+Two tags a man reads a wrong thing off (`research/judgment-layout-1206.md`
+finding 48, blocking; the lead's reading of `tradesw`, STATUS). Written
+before it is built; `demos/tagsw.md` has the checks.
+
+**A roof plane's tag.** It read "4 97 SF 8:12": the plane's number one
+space before its area, so "497 SF". It reads **Plane 4**, then **97 SF**,
+then **8:12**: the plane is called by its word (the model's own name for
+it, "plane 4", with a capital; a plane given a name keeps the name), and
+the three parts stand apart, the area no nearer the name than 8 units. On
+the map the tag is `Tag Plane 4, 97 SF, 8:12`, so a script can find it and
+read it; it had no name there.
+
+**A cable's tag.** With Sizes on, a cable read "0.4 in power": the
+thickness of its jacket, which is what the model holds so that a cable
+takes room and can clash. No electrician reads a cable by that; a cable's
+size is its conductors (12/2, 14/2), which the model does not hold. So a
+cable's tag is worked without its jacket: **"power, size not known"**,
+"lighting, size not known", and on no system "cable, size not known" (the
+words `run_tag` already has for a run with no size). Nothing else of the
+cable changes: its jacket still draws, clashes and is in its panel as
+Assumed with its source, and the estimate prices what it priced. A cable
+that holds its conductors is a field the model does not have yet; it goes
+to `PROPOSALS.md` 41.
+
+**Expectations that move:** `demos/tradesw.sh`, the electrical tag wanted
+with Sizes on: "0.4 in power" becomes "power, size not known". The
+model's test of `run_tag` (`call177.rs`) does not move: what `run_tag`
+says of a size it is given is unchanged; a cable is no longer given one.

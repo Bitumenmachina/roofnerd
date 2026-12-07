@@ -119,6 +119,13 @@ build it.
 - **A cable's label reads as a pipe's** (the lead, reading `tradesw`'s pictures of 2026-12-06): with Sizes on,
   the electrical runs say "0.4 in power" and "0.4 in lighting". An electrician writes the cable (14/2 NM), not
   its thickness. Goes with the wording pass (call 267's list); what the estimate prices is not touched.
+- **Seen in the manual's pictures of 2026-12-06 and not mended** (the worker that retook them; each goes to the
+  wording pass unless said): a value left Assumed reads "found as drawn (checked on site)" beside Measure on
+  the Elevation row (`field/04`: looked at first, it may be a wrong word on a number); the estimate window's
+  foot shows a bare dot where a message would stand; "Next: Verify in field · 9 of 10" stands beside "85 to
+  verify" (two counts of one list); a Drawing's panel shows Cost lines, Where it came from and Work as empty
+  rows; the bring-in message says "(IFC4)"; Write out's "Field list" is the verify-in-field list as a
+  workbook, not the field's sheet of call 234 (which is still command line only).
 - `roomlinew` passes only on a second run (so again on the lead's run of 2026-12-06): its check that the room
   line lies over the pink of the wall that came down reads 20 against "more than 20". It was so before the
   layout work; the figure is at its edge and the check is not loosened. Owed: measure the pink inside the

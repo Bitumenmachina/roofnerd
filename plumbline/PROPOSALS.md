@@ -384,3 +384,13 @@ call 62 asks of the feel (a thing shown before the click, live sizes at the
 pointer, one search box) and what call 216 asks of the code (sound on another
 machine, one window that follows its size, input that touch can feed). Their
 order is Q30.
+
+## 41. A cable holds its conductors (2026-12-07, from call 279)
+
+A cable in the model is a jacket's thickness, so that it takes room and can
+clash. An electrician reads and buys a cable by its conductors and its kind
+(12/2 NM-B, 14/3, 6/3 SER). Proposed: a cable's type holds them as a value
+(Known, Assumed or Unknown, with its source), its tag reads them ("12/2
+power"), and the estimate's line can name them. Until then a cable's tag
+says "size not known" (call 279). Scope is Patrick's.
+
