@@ -290,7 +290,15 @@ fn selection_ways(doc: &Doc, snap: &Snapshot) -> Vec<(String, String)> {
     }
     price.extend(lines.iter().map(|l| format!("Take line off: {l}")));
     add(price, 0, "Price");
-    add(snap.takes.iter().map(|(what, _)| theme::spoken(&crate::panels::pretty(what))).collect(), 1, "Where it came from");
+    // Where it came from holds what a wall may be hiding too (Bearing, and what is in the wall): they are reached through the row (call 277).
+    let mut came: Vec<String> = snap.takes.iter().map(|(what, _)| theme::spoken(&crate::panels::pretty(what))).collect();
+    if el.rows.iter().any(|r| r.label == plumbline_world::hidden::BEARING) {
+        came.extend(["Bearing", "Not bearing"].map(String::from));
+    }
+    if el.rows.iter().any(|r| r.label == plumbline_world::hidden::IN_THE_WALL) {
+        came.push("In the wall".to_string());
+    }
+    add(came, 1, "Where it came from");
     add(["Existing", "To demolish", "New work", "Take its lines off", "Keep its lines", "Pitch", "Steeper", "Flatter", "Move eave", "Eave out 6 in", "Eave in 6 in", "Gable", "Whole roof", "Turn a quarter", "Select all on this level"].map(String::from).to_vec(), 2, "Work");
     out
 }

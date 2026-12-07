@@ -167,7 +167,7 @@ at 12 4; sleep 3                          # the partition alone
 on "To demolish"; sleep 4; park
 cp "$T/map.txt" "$T/map-3.txt"
 shot                                      # 05 the partition to demolish: Living and its receptacles said
-on "Where it came from"; sleep 3          # (call 271) Behind the wall stands inside this row of the wall's panel
+# (call 277) Bearing stands inside the row "Where it came from", which opens shut: the map gives the way and the kit opens the row, as a person does.
 on "Bearing"; sleep 4; park               # the wall the work opens: asked, and said from the panel
 shot                                      # 06 Behind the wall: bearing, and what a bearing wall needs
 on "In the wall"; sleep 3
