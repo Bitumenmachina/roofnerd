@@ -31,6 +31,12 @@ search "On foot. W A S D"), and any script line that reads those words follows.
   written first and proved red; one wanted tag added in `demos/tradesw.sh`
   where the cable's stands. A pipe's, a duct's and a cable's tags do not move.
 
+- **One sentence more (call 285, point 4):** in `crates/app/src/screen.rs` the
+  message "Lettering shown smaller to fit this window." becomes "Lettering
+  shown smaller to fit this window. It comes back when the window is larger."
+  `demos/lettersw.sh` and `demos/lettersw.md` name the message: where they
+  count it, they count the whole of the new one.
+
 Nothing else: no other crate, no gate, no check, no other document. The command
 line's words do not change (`crates/world`, `crates/cli`, `crates/files`).
 

@@ -54,8 +54,12 @@ the build goes on without asking him, and what he is sent is the manual, changed
   window's crate, 130 tests pass; the model's `call279` (2) and `call177` (6) pass; `pricew tradesw dressw
   glassw moneyw quietw` each pass on their first run. A judge on another model read that run's two pictures
   (`research/judgment-tags-1207.md`, ruled in call 284).
-- **`tools/committed.sh` passed on bbe3628** (2026-12-07: 124 test runs from a clean copy of the commit, the
-  window's crate among them; the commits between 0d05d11 and it change records only; run with
+- **Lettering no larger than the window has room for (calls 283, 285), the lead's own run on programs built
+  from 1fdd332** (2026-12-07): the window's crate, 133 tests pass; `lettersw` (all 14 lines) `waysw screensw
+  quietw` each pass on their first run. A judge on another model read six of that run's pictures
+  (`research/judgment-letters-1207.md`, ruled in call 285).
+- **`tools/committed.sh` passed on 95d0c8a** (2026-12-07: 124 test runs from a clean copy of the commit, the
+  window's crate among them; the commits between 1fdd332 and it change records only; run with
   `COMMITTED_LEAN=1`, call 253, the disk being short). Commits after it change records only, until STATUS
   says otherwise.
 - After the earlier program left the branch, the roofing crate's 122 tests were run
@@ -128,16 +132,20 @@ build it.
   conduit, power** (with the wording pass, piece W1); each straight piece of a cable wears its own tag, so
   the electrical view repeats itself, some tags stand beside their runs, and power and lighting are two
   purples told apart by a dot (the look piece).
-- **The smallest windows at the largest lettering** (surveyed 2026-12-07, `research/survey-small-1207.md`;
-  decided in call 283; nothing built yet). At 720 by 520 at the two larger steps no building tool can be
-  taken in hand (the open list of tools begins far above the window), the view's cluster lies over the dock
-  and the chips of the top lie over each other. At 1024 by 768 at the two larger steps the window at rest and
-  its lists are right, and the card of the tool in hand is cut: Wall loses "Set by" and its hint, Door its
-  sill height, Fixture its size. Two pieces, in this order, after the two tags: **L**, the lettering shown is
-  never larger than the window has room for, 680 by 424 units (contract 283L, check `demos/lettersw.md`);
-  **C**, the card on a line of its own, breaking by whole parts (contract 283C, check `demos/cardw.md`).
-  Not looked at: the least window at the second step (by arithmetic it has not room either; piece L keeps it
-  at the first), and a level name longer than "foundation" in the folded cluster (the look piece).
+- **The card of the tool in hand is cut in a small window** (surveyed 2026-12-07,
+  `research/survey-small-1207.md`; decided in call 283; not built yet). At 1024 by 768 at the two larger
+  steps Wall loses "Set by" and its hint, Door its sill height, Fixture its size; at 720 by 520 at the first
+  step Wall's card is cut at "Set by" and a long message is cut mid-sentence (the lettering's judge, L2 and
+  L1). Piece **C** is next: the card on a line of its own, breaking by whole parts (contract 283C, check
+  `demos/cardw.md`). The other half of the smallest windows is mended and accepted (call 285): the lettering
+  shown is never larger than the window has room for, 680 by 424 units, so the least window keeps the first
+  step and says why. Not looked at: a level name longer than "foundation" in the folded cluster (the look
+  piece).
+- **The lettering's judge, sent on** (`research/judgment-letters-1207.md`, ruled in call 285): the message
+  when the lettering is shown smaller is to say that the size chosen comes back (with the wording pass);
+  Larger where there is no room should read as not to be had before it is pressed, "All items" does not read
+  as something to press, dimensions crowd each other on a small plan, the job's name is cut where there is
+  room for it (the look piece).
 - **The dock's judge, sent to the look piece** (call 282): at 1600 wide the dock's openers read by name, "More
   tools", by name, "More tools" as the lettering grows, and at 1366 at the second step the cluster folds with
   room to spare (one rule; whether the fold should ask for the whole dock); `quietw`'s pictures at the larger
@@ -190,14 +198,14 @@ build it.
 
 Everything is in this branch; nothing that matters was left on the machine it was built on.
 
-1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 284.
+1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 285.
 2. Build and look: `cargo test --workspace`, then `cargo run -p plumbline -- sixteen /tmp/h.json` and
    `cargo run -p plumbline-app -- /tmp/h.json`. The window that opens is the accepted layout (call 275).
 3. The faults owed, one small piece at a time, each accepted (the lead's run, a judge, the commit check)
-   before the next is issued: the smallest windows at the largest lettering (call 283: piece L, contract
-   283L, then piece C, contract 283C);
+   before the next is issued: the card of the tool in hand (call 283, piece C, contract 283C; its red proof
+   runs on programs built from 1fdd332);
    the wording pass, piece W1 (call 281, contract 281W), then W2; the look piece (section G lines 3, 8 and
-   14; "Bearing"; what calls 282 and 284 sent it).
+   14; "Bearing"; what calls 282, 284 and 285 sent it).
 4. A piece that comes back a second time not accepted is made smaller before it is sent back.
 5. Then, in order: part B2, part C, step 7 (the three long files), step 8 (the name), step 9 (items 9 to 12
    judged again), the tag, and the production ruling asked of Patrick.

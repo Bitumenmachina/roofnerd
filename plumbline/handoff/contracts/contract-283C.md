@@ -40,7 +40,7 @@ first step) it is as it is today.
 ## Order of work
 
 1. `demos/cardw.sh` from the check; run on the programs of before (the programs
-   piece L was accepted on; the lead names the folder when this is issued): the
+   piece L was accepted on, built from `1fdd332`: `SCRATCH/283LL/bin`): the
    red proof and K7's boxes, kept in `SCRATCH/283C/`.
 2. The foot's two lines and the card.
 3. `cargo test -p plumbline-app`.

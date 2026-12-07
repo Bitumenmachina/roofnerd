@@ -12880,3 +12880,56 @@ pictures; a judge on another model read them cold
 **Accepted:** the two tags. The order after them: the smallest windows, piece
 L (contract 283L), then piece C; the wording pass (call 281, with point 2);
 the look piece.
+
+## Call 285 (2026-12-07): lettering no larger than the window has room for is accepted (call 283, piece L)
+
+**As built.** Commit `1fdd332` (the builder's, under contract 283L). The step of
+lettering shown is the step chosen or the largest under it at which the model
+window is at least 680 by 424 units (`screen::shown_step`, the two floors
+`ROOM_W` and `ROOM_H`); the first step is always let. A thousandth of a unit is
+let for the rounding of the scale (884 dots at x1.30 is 680 units and reads
+680.00003). Larger where the next step has no room changes nothing and says "No
+room for larger lettering in a window this size. Make the window larger first.";
+Larger and Smaller step from the step shown. A window made smaller than its
+lettering has room for shows the largest step that fits and says once "Lettering
+shown smaller to fit this window."; the step chosen is what the settings keep
+(written as before) and comes back without a word. The map's `lettering` row is
+the step shown, its scale, then the step chosen. Behaviour that changed: in a
+window with less room than a step asks, that step is no longer shown (720 by
+520 keeps the first step, where it went to all four and broke). No check that
+stood before changed; tests that build a `Fit` gained its new field.
+
+**What was run by the lead**, on programs built from `1fdd332`: 133 tests of
+the window's crate; `lettersw` (all 14 lines, the figures of `demos/lettersw.md`:
+the open list's top at 28 dots, the dock and the cluster 34 dots apart at 1020
+by 636), `waysw`, `screensw`, `quietw`, each on its first run.
+`tools/committed.sh`: PASS on `95d0c8a` (124 test runs). The red proof is the builder's, on the programs
+of before: ten of the fourteen lines red. The lead read three pictures; a judge
+on another model read six cold (`research/judgment-letters-1207.md`, L1 to L14).
+
+**The judge, ruled.**
+1. **L6, L11:** the largest lettering in the least window it is let in is clean;
+   the refusal is plain and says what to do. Nothing to do.
+2. **L2 (piece C, as call 283 worked out):** at 720 by 520 at the first step
+   Wall's card is cut at "Set by". `demos/cardw.md` has this window among its
+   three; the red run of piece C will show it.
+3. **L1:** a long message is cut mid-sentence at 720 by 520. Piece C gives the
+   messages the window's width; if it is still cut after it, the look piece.
+4. **L10 (to be fixed, a word):** "Lettering shown smaller to fit this window."
+   does not say that the size chosen is kept. It becomes **"Lettering shown
+   smaller to fit this window. It comes back when the window is larger."**, with
+   the wording pass, piece W1.
+5. **L12 (the look piece):** where Larger has no room it should read as not to
+   be had before it is pressed, as any control that would do nothing should.
+6. **L5:** in the least window the model keeps about half the window. That is
+   the least window at the first step, as it has been; the look piece weighs it
+   with section G's numbers.
+7. **L7:** an open list of tools stands over the chips of its corner (call 280).
+   It stands.
+8. **Beside this piece, to the look piece:** L4 (dimensions crowding each other
+   on a small plan), L8 ("All items" does not read as something to press), L14
+   (the job's name cut where there is room for it). **L9** (an empty tool chest
+   says nothing) is owed already (call 270). L3, L13: nothing.
+
+**Accepted:** piece L, as the ground piece C is built on. The programs piece C's
+red proof runs on are those of this acceptance.

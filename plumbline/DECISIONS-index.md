@@ -315,3 +315,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 12688 | Call 282 (2026-12-07): the dock at larger lettering is accepted; its judge's findings ruled |
 | 12765 | Call 283 (2026-12-07): lettering no larger than the window has room for; the tool's card on a line of its own |
 | 12836 | Call 284 (2026-12-07): the two tags are accepted; their judge's findings ruled |
+| 12884 | Call 285 (2026-12-07): lettering no larger than the window has room for is accepted (call 283, piece L) |
