@@ -394,3 +394,25 @@ clash. An electrician reads and buys a cable by its conductors and its kind
 power"), and the estimate's line can name them. Until then a cable's tag
 says "size not known" (call 279). Scope is Patrick's.
 
+## 42. A sheet for the homeowner (2026-12-07, from call 287)
+
+The window and its three lenses (supplier, subcontractor, PM) speak the builder's
+words. A homeowner reading a screen over the builder's shoulder does not know
+"riding", "to verify" or "findings". Proposed: a fourth thing written out, for the
+owner: the house, the price by part of the house in plain words, and the open
+questions as questions ("the height of the first floor has not been measured yet").
+Not built; scope is Patrick's (`QUESTIONS.md` Q40).
+
+## 43. A measurement says who took it, with what, and when (2026-12-07, from call 287)
+
+A value made Known by a measurement says "measured on site". An engineer or a
+builder checking it wants the person, the tool (tape, laser) and the day. Proposed:
+three fields on a measurement, asked once a visit and kept on each value it makes
+Known. Not built.
+
+## 44. A second dimension checks a plan's scale (2026-12-07, from call 287)
+
+A plan's scale is set from one dimension. Proposed: a second dimension, typed the
+same way, is compared with what the scale gives, and the difference is said in
+inches and as a share; the scale is not moved by it. Not built.
+

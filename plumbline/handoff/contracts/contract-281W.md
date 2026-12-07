@@ -85,3 +85,20 @@ line's words do not change (`crates/world`, `crates/cli`, `crates/files`).
 that changed; every script and test line that took a new word, word for word;
 each window run, pass or fail (a fail with the last lines of its log); the
 pictures, a line each; anything that reads wrong to a first-time user.
+
+## Added by call 287 (the seats read of the manual's pictures)
+
+The survey is made from the builder's seat first, then the trade's whose work a
+screen shows. Beside what is above it lists, changing nothing:
+- every count on the two windows that has no noun ("3,575 known / 140 assumed / 255
+  unknown", a tab's "Roof 4", "Layers: 1 off"), with what it counts;
+- every place "none" or "no figure" shows, with what is so in the job when it does
+  ("Labor none", "Fabrication none" in the recap; "Price no figure" beside a thing's
+  own cost);
+- the words the seats read named: "blocks", "Drawn as", "snap", "On an end", "Tool
+  put down.", "Opened.", and where each is made;
+- a clash's label on the house: its words today for three clashes, and where it is
+  made (the words are decided here; the change to the label is a piece of its own).
+The lead decides the words from the list before any is changed.
+`research/seats-manual-1207.md` has the findings (S1 to S123).
+

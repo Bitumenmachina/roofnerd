@@ -544,3 +544,12 @@ puts it away while the thing stays selected. **Working assumption: that keeps yo
 rule** that every panel can be put away and reads on or off at a glance, because
 the panel belongs to the selection. If you want a fold on it, say so. **Nothing
 waits on this.**
+
+## Q40. Is the homeowner handed something of his own? (2026-12-07, call 287)
+
+Read from the homeowner's seat (you asked for the seats on 2026-12-07), the window's
+money words are not his. **Working assumption: the window keeps the builder's and
+the estimator's words**, as your fixed rule says, and the homeowner is not asked to
+read it; a sheet written for him is proposed (`PROPOSALS.md` 42) and not built.
+**Nothing waits on this.**
+
