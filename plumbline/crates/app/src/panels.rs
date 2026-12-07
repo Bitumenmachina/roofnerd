@@ -2157,7 +2157,7 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
     }
     // One line, always (call 264, point 1): what the room does not hold stands in "More tools", which opens upward over the dock.
     let plan = dock_plan(doc);
-    p.spawn(glass_card(Node { height: px(dock_box(doc.fit.lettering)), padding: UiRect::axes(px(crate::screen::DOCK_PAD_X), px(crate::screen::DOCK_PAD_Y)), column_gap: px(crate::screen::GROUP_GAP), align_items: AlignItems::Center, flex_shrink: 0.0, ..default() })).with_children(|dock| {
+    p.spawn(glass_card(Node { height: px(dock_box(doc.fit.shown())), padding: UiRect::axes(px(crate::screen::DOCK_PAD_X), px(crate::screen::DOCK_PAD_Y)), column_gap: px(crate::screen::GROUP_GAP), align_items: AlignItems::Center, flex_shrink: 0.0, ..default() })).with_children(|dock| {
         let group = |row: &mut ChildSpawnerCommands, build: &dyn Fn(&mut ChildSpawnerCommands)| {
             row.spawn(Node { column_gap: px(crate::screen::TOOL_GAP), flex_shrink: 0.0, ..default() }).with_children(|r| build(r));
         };
@@ -4537,7 +4537,7 @@ mod bar_tests {
     #[test]
     fn the_glass_at_the_edges_is_what_the_view_is_fitted_inside() {
         let mut doc = crate::build_doc("/nonexistent/glass-edges.json".to_string(), None).expect("a new job");
-        doc.fit = crate::screen::Fit { width: 1600.0, folded: crate::screen::folded(1600.0), opened: [false; 2], lettering: 0 };
+        doc.fit = crate::screen::Fit { width: 1600.0, folded: crate::screen::folded(1600.0), opened: [false; 2], lettering: 0, window: None };
         let m = crate::clusters::MARGIN;
         let (l, t, r, b) = glass_edges(&doc);
         assert_eq!((l, r), (m, m), "nothing selected: the margin at the left and the right, no panel");
@@ -4599,7 +4599,7 @@ mod bar_tests {
         assert_eq!(crate::clusters::next_step_height(1), 32.0);
         assert_eq!(crate::clusters::next_step_height(2), 49.0);
         let mut doc = crate::build_doc("/nonexistent/next-top.json".to_string(), None).expect("a new job");
-        doc.fit = crate::screen::Fit { width: 1366.0, folded: crate::screen::folded(1366.0), opened: [false; 2], lettering: 0 };
+        doc.fit = crate::screen::Fit { width: 1366.0, folded: crate::screen::folded(1366.0), opened: [false; 2], lettering: 0, window: None };
         let (one, _) = crate::clusters::sheet_room_for(&doc, 1);
         let (two, _) = crate::clusters::sheet_room_for(&doc, 2);
         assert_eq!(one, crate::clusters::MARGIN + crate::clusters::CLUSTER_H + 8.0 + 32.0 + 8.0);
@@ -4645,7 +4645,7 @@ mod bar_tests {
         let mut last_room = f32::MAX;
         for step in 0..4u8 {
             let k = crate::screen::lettering_scale(step);
-            doc.fit = crate::screen::Fit { width: 1366.0 / k, folded: crate::screen::folded(1366.0 / k), opened: [false; 2], lettering: step };
+            doc.fit = crate::screen::Fit { width: 1366.0 / k, folded: crate::screen::folded(1366.0 / k), opened: [false; 2], lettering: step, window: None };
             let room = layout(&doc).bar;
             assert_eq!(room, 1366.0 / k - 2.0 * crate::clusters::MARGIN - 580.0 - 12.0, "step {step}: the room beside the cluster, less the 12 kept");
             assert!(room < last_room, "step {step}: larger lettering leaves less room");
@@ -4657,7 +4657,7 @@ mod bar_tests {
             }
         }
         // The measured width is what folds it: a wider cluster leaves less.
-        doc.fit = crate::screen::Fit { width: 1051.0, folded: crate::screen::folded(1051.0), opened: [false; 2], lettering: 2 };
+        doc.fit = crate::screen::Fit { width: 1051.0, folded: crate::screen::folded(1051.0), opened: [false; 2], lettering: 2, window: None };
         let narrow = layout(&doc).bar;
         doc.glass.view_real = 640.0;
         assert_eq!(narrow - layout(&doc).bar, 60.0, "60 more units of cluster take 60 from the dock's room");
@@ -4670,13 +4670,13 @@ mod bar_tests {
         let mut doc = crate::build_doc("/nonexistent/panel-top.json".to_string(), None).expect("a new job");
         doc.glass.came.price = true;
         let mut questions = 0;
-        doc.fit = crate::screen::Fit { width: 1600.0, folded: crate::screen::folded(1600.0), opened: [false; 2], lettering: 0 };
+        doc.fit = crate::screen::Fit { width: 1600.0, folded: crate::screen::folded(1600.0), opened: [false; 2], lettering: 0, window: None };
         assert_eq!(crate::clusters::MARGIN + price_cluster_h(&doc, questions) + 8.0, 64.0, "one line");
-        doc.fit = crate::screen::Fit { width: 911.0, folded: crate::screen::folded(911.0), opened: [false; 2], lettering: 3 };
+        doc.fit = crate::screen::Fit { width: 911.0, folded: crate::screen::folded(911.0), opened: [false; 2], lettering: 3, window: None };
         assert_eq!(crate::clusters::MARGIN + price_cluster_h(&doc, questions) + 8.0, 64.0, "narrow, nothing to verify: the cluster has one row");
         questions = 3;
         assert_eq!(crate::clusters::MARGIN + price_cluster_h(&doc, questions) + 8.0, 86.0, "two lines: under the second");
-        doc.fit = crate::screen::Fit { width: 1100.0, folded: crate::screen::folded(1100.0), opened: [false; 2], lettering: 0 };
+        doc.fit = crate::screen::Fit { width: 1100.0, folded: crate::screen::folded(1100.0), opened: [false; 2], lettering: 0, window: None };
         assert_eq!(crate::clusters::MARGIN + price_cluster_h(&doc, questions) + 8.0, 64.0, "1100 units: one line again");
     }
 
@@ -4707,7 +4707,7 @@ mod bar_tests {
     #[test]
     fn what_was_said_stands_aside_for_the_job_sheets_and_a_bare_strip_is_not_drawn() {
         let mut doc = crate::build_doc("/nonexistent/aside.json".to_string(), None).expect("a new job");
-        doc.fit = crate::screen::Fit { width: 1366.0, folded: crate::screen::folded(1366.0), opened: [false; 2], lettering: 0 };
+        doc.fit = crate::screen::Fit { width: 1366.0, folded: crate::screen::folded(1366.0), opened: [false; 2], lettering: 0, window: None };
         doc.say(Tone::Warned, "Something was left out of the file, and the card has to say what.");
         assert!(message_card_up(&doc), "a warning stands on the card");
         let without = crate::clusters::sheet_room(&doc);

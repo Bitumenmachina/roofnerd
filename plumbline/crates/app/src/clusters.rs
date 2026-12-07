@@ -934,7 +934,7 @@ mod view_words {
         let mut level = Vec::new();
         let mut layers = Vec::new();
         for width in [700.0_f32, 911.0, 1050.0, 1188.0, 1366.0, 1440.0, 1600.0, 2560.0] {
-            doc.fit = crate::screen::Fit { width, folded: crate::screen::folded(width), opened: [false; 2], lettering: 0 };
+            doc.fit = crate::screen::Fit { width, folded: crate::screen::folded(width), opened: [false; 2], lettering: 0, window: None };
             level.push(level_said(&doc, &snap));
             layers.push(layers_said(&doc, &snap));
         }
@@ -949,7 +949,7 @@ mod fold_tests {
     use crate::panels::{dock_line, dock_plan, opener_word, view_folds, DockPlan};
 
     fn at(doc: &mut Doc, width: f32, step: u8) {
-        doc.fit = crate::screen::Fit { width, folded: crate::screen::folded(width), opened: [false; 2], lettering: step };
+        doc.fit = crate::screen::Fit { width, folded: crate::screen::folded(width), opened: [false; 2], lettering: step, window: None };
     }
 
     /// Call 278: the view's cluster folds when the dock could not stand all six building tools by name beside it in full. By hand: a tool is 56 units

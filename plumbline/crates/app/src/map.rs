@@ -456,7 +456,8 @@ pub fn write(
     }
     // The dock is one line always (call 264); the row keeps its shape for the scripts that read it, and says 0 as it did for one line (call 276).
     out.push_str(&format!("tools\tlines\t0\t{}\n", lay.bar.round()));
-    out.push_str(&format!("lettering\t{}\t{:.2}\n", doc.fit.lettering, s));
+    // The step shown and its scale, as scripts read them, then the step chosen (call 283).
+    out.push_str(&format!("lettering\t{}\t{:.2}\t{}\n", doc.fit.shown(), s, doc.fit.lettering));
     // The picture behind the glass, against the window's own size: it is the window's size over six, each way.
     if let (Ok(RenderTarget::Image(behind)), Some((window, _))) = (glass_pictures.single(), windows.iter().find(|(_, primary)| *primary)) {
         if let Some(picture) = images.get(&behind.handle) {

@@ -134,6 +134,19 @@ pub fn lettering_scale(step: u8) -> f32 {
     LETTERING[(step as usize).min(LETTERING.len() - 1)]
 }
 
+/// The least the model window is ever laid out in, in units, each way (call 283, decided 1): the margins, the shortest dock, the gap and the
+/// folded view's cluster come to 680 wide; the margin, the open list of tools at its longest and what stands under it come to 424 high.
+pub const ROOM_W: f32 = 680.0;
+pub const ROOM_H: f32 = 424.0;
+
+/// The step of lettering shown, for the step chosen and the model window's size in dots: the step chosen, or the largest under it at which the
+/// window is at least `ROOM_W` by `ROOM_H` units, whichever is smaller. The first step is always let (the least window has room for it).
+pub fn shown_step(chosen: u8, width: f32, height: f32) -> u8 {
+    let chosen = chosen.min(LETTERING.len() as u8 - 1);
+    // A thousandth of a unit is let for the rounding of the scale (884 dots at x1.30 is 680 units, and reads 680.00003).
+    (1..=chosen).rev().find(|&step| width / lettering_scale(step) + 1e-3 >= ROOM_W && height / lettering_scale(step) + 1e-3 >= ROOM_H).unwrap_or(0)
+}
+
 // ---------------------------------------------------------------- the keys
 
 /// Ctrl is held, or Command (the key beside the space bar on a Mac keyboard) is: either does what Ctrl does.
@@ -378,13 +391,23 @@ pub struct Fit {
     /// A folded panel the person asked for with its switch: it stands over the model until
     /// the window is wide enough to hold it, or the switch is put off.
     pub opened: [bool; 2],
-    /// The step of lettering the person chose.
+    /// The step of lettering the person chose: what is kept between runs. What is shown is `shown()`.
     pub lettering: u8,
+    /// The model window's size in dots, once it is known: what the step shown is fitted to (call 283). None, and the step chosen is shown.
+    pub window: Option<(f32, f32)>,
 }
 
 impl Fit {
+    /// The step of lettering shown: the step chosen, or the largest the window has room for (call 283).
+    pub fn shown(&self) -> u8 {
+        match self.window {
+            Some((width, height)) => shown_step(self.lettering, width, height),
+            None => self.lettering.min(LETTERING.len() as u8 - 1),
+        }
+    }
+    /// The scale of the step shown: what every word and control is drawn at.
     pub fn scale(&self) -> f32 {
-        lettering_scale(self.lettering)
+        lettering_scale(self.shown())
     }
 }
 
@@ -470,7 +493,8 @@ pub fn put_windows(mut kept: ResMut<Kept>, mut doc: ResMut<Doc>, monitors: Query
     if kept.waited == 0 {
         doc.fit.lettering = kept.read.lettering;
         doc.show.away = kept.read.away;
-        scale.0 = lettering_scale(doc.fit.lettering);
+        // The step shown: `follow` fits it to the window in this same frame.
+        scale.0 = doc.fit.scale();
         let read = kept.read.second.clone();
         doc.second.load(&read);
     }
@@ -551,28 +575,49 @@ pub fn keep_least(mut windows: Query<(&mut Window, Has<PrimaryWindow>)>) {
 /// the units its panels are drawn in, carried to what folds. What changes from one to the
 /// next is drawn again.
 pub fn follow(mut doc: ResMut<Doc>, windows: Query<&Window, With<PrimaryWindow>>, mut scale: ResMut<UiScale>) {
-    let want = doc.fit.scale();
+    let Ok(window) = windows.single() else {
+        let want = doc.fit.scale();
+        if scale.0 != want {
+            scale.0 = want;
+        }
+        return;
+    };
+    // The step shown is the step chosen or the largest the window has room for (call 283).
+    let dots = (window.width(), window.height());
+    let was_shown = doc.fit.shown();
+    let shown = shown_step(doc.fit.lettering, dots.0, dots.1);
+    let want = lettering_scale(shown);
     if scale.0 != want {
         scale.0 = want;
     }
-    let Ok(window) = windows.single() else { return };
-    let width = window.width() / want;
+    let width = dots.0 / want;
     let was = crate::panels::layout(&doc);
     let (fit, kept_open) = {
         let fit = &doc.fit;
         let now = folded(width);
         // A panel that is no longer folded needs no asking to stand: its asking is done.
         let opened = [fit.opened[0] && now[0], fit.opened[1] && now[1]];
-        (Fit { width, folded: now, opened, lettering: fit.lettering }, opened != fit.opened || now != fit.folded || (width - fit.width).abs() > 0.5)
+        (Fit { width, folded: now, opened, lettering: fit.lettering, window: Some(dots) }, opened != fit.opened || now != fit.folded || (width - fit.width).abs() > 0.5 || fit.window != Some(dots))
     };
     if kept_open {
         doc.bypass_change_detection().fit = fit;
+        // A window made smaller than the lettering chosen has room for says so, once, as the step shown first drops under the step chosen; the
+        // step chosen comes back without a word when there is room again.
+        if shown < was_shown && was_shown == doc.fit.lettering {
+            doc.say(Tone::Done, "Lettering shown smaller to fit this window.");
+        }
         // Drawn again only when what is drawn is not as it was: a width that changes no
         // panel and no line of the tools is not a reason to draw it all.
-        if crate::panels::layout(&doc) != was {
+        if shown != was_shown || crate::panels::layout(&doc) != was {
             doc.touch();
         }
     }
+}
+
+/// What is kept of the open job's window state, before the windows' places are put in: the panels put away, the step of lettering chosen (not
+/// the step shown: call 283) and what the second window shows.
+pub fn settings_of(doc: &Doc) -> Settings {
+    Settings { model: None, sheet: None, away: doc.show.away, lettering: doc.fit.lettering, second: doc.second.kept() }
 }
 
 /// What is kept: each window's place and size, the panels put away and the lettering,
@@ -582,8 +627,7 @@ pub fn keep(time: Res<Time<Real>>, mut kept: ResMut<Kept>, doc: Res<Doc>, window
         return;
     }
     let Some(path) = kept.path.clone() else { return };
-    let now = Settings { model: None, sheet: None, away: doc.show.away, lettering: doc.fit.lettering, second: doc.second.kept() };
-    let mut now = now;
+    let mut now = settings_of(&doc);
     for (window, primary) in &windows {
         let k = window.scale_factor().max(0.1);
         let at = match window.position {
@@ -632,12 +676,15 @@ pub fn recover(time: Res<Time<Real>>, mut kept: ResMut<Kept>, mut doc: ResMut<Do
     }
 }
 
-/// The lettering one step larger or smaller; at the end of its steps it says so.
+/// The lettering one step larger or smaller, from the step shown; at the end of its steps it says so, and a step larger than the window has room
+/// for changes nothing and says so (call 283).
 pub fn lettering_step(doc: &mut Doc, by: i8) {
-    let now = doc.fit.lettering as i16;
+    let now = doc.fit.shown() as i16;
     let next = (now + by as i16).clamp(0, LETTERING.len() as i16 - 1);
     if next == now {
         doc.say(Tone::Done, if by > 0 { "The lettering is as large as it goes." } else { "The lettering is as small as it goes." });
+    } else if by > 0 && doc.fit.window.is_some_and(|(width, height)| shown_step(next as u8, width, height) < next as u8) {
+        doc.say(Tone::Done, "No room for larger lettering in a window this size. Make the window larger first.");
     } else {
         doc.fit.lettering = next as u8;
         doc.say(Tone::Done, format!("Lettering set one step {}.", if by > 0 { "larger" } else { "smaller" }));
@@ -816,6 +863,74 @@ mod tests {
         // The word on a button, in 12-dot letters, is 13.8 dots at the first step: a tenth to a quarter taller.
         let taller = 12.0 * lettering_scale(1) / 12.0;
         assert!((1.1..=1.25).contains(&taller), "{taller}");
+    }
+
+    /// Call 283, decided 1; `demos/lettersw.md`, the table by hand, its ten rows exact: the step shown is the step chosen or the largest under it
+    /// at which the model window is at least 680 by 424 units, whichever is smaller; the first step is always let.
+    #[test]
+    fn the_lettering_shown_is_never_larger_than_the_window_has_room_for() {
+        assert_eq!((ROOM_W, ROOM_H), (680.0, 424.0));
+        // (window wide, window high, step chosen, step shown); steps count from 0 (the 1st is 0, the 4th is 3).
+        let rows: [(f32, f32, u8, u8); 10] = [
+            (720.0, 520.0, 3, 0),
+            (800.0, 520.0, 3, 1),
+            (900.0, 520.0, 3, 1),
+            (884.0, 552.0, 3, 2),
+            (1019.0, 636.0, 3, 2),
+            (1020.0, 635.0, 3, 2),
+            (1020.0, 636.0, 3, 3),
+            (1024.0, 696.0, 3, 3),
+            (1024.0, 696.0, 1, 1),
+            (720.0, 520.0, 0, 0),
+        ];
+        for (w, h, chosen, shown) in rows {
+            assert_eq!(shown_step(chosen, w, h), shown, "a window of {w} by {h} with the step {chosen} chosen");
+            let fit = Fit { lettering: chosen, window: Some((w, h)), ..Fit::default() };
+            assert_eq!((fit.shown(), fit.scale()), (shown, lettering_scale(shown)), "the fit of a window of {w} by {h}");
+        }
+        // Before the window is known, the step chosen is shown.
+        assert_eq!(Fit { lettering: 3, ..Fit::default() }.shown(), 3);
+    }
+
+    /// Call 283: what is kept is the step chosen. A window with room for the third step only, the fourth chosen: the third is shown and the
+    /// settings' text holds the fourth.
+    #[test]
+    fn what_is_kept_is_the_step_chosen() {
+        let mut doc = crate::build_doc("/nonexistent/screen-test.json".to_string(), None).expect("a new job");
+        doc.fit = Fit { lettering: 3, window: Some((900.0, 600.0)), ..Fit::default() };
+        assert_eq!(doc.fit.shown(), 2);
+        let text = settings_of(&doc).text();
+        assert!(text.contains("lettering = 3\n"), "{text}");
+        assert_eq!(Settings::parse(&text).lettering, 3);
+    }
+
+    /// Call 283: Larger where the next step has no room changes nothing and says so; Larger and Smaller step from the step shown.
+    #[test]
+    fn larger_where_the_next_step_has_no_room_changes_nothing_and_says_so() {
+        let mut doc = crate::build_doc("/nonexistent/screen-test.json".to_string(), None).expect("a new job");
+        doc.fit = Fit { lettering: 0, window: Some((720.0, 520.0)), ..Fit::default() };
+        lettering_step(&mut doc, 1);
+        assert_eq!((doc.fit.lettering, doc.fit.shown()), (0, 0));
+        assert_eq!(doc.message, "No room for larger lettering in a window this size. Make the window larger first.");
+        // 1019 by 636: the third step has room, the fourth not.
+        doc.fit = Fit { lettering: 2, window: Some((1019.0, 636.0)), ..Fit::default() };
+        lettering_step(&mut doc, 1);
+        assert_eq!((doc.fit.lettering, doc.fit.shown()), (2, 2));
+        assert_eq!(doc.message, "No room for larger lettering in a window this size. Make the window larger first.");
+        // The fourth chosen, the third shown (900 by 600): Larger has no room; Smaller steps from the third, to the second.
+        doc.fit = Fit { lettering: 3, window: Some((900.0, 600.0)), ..Fit::default() };
+        lettering_step(&mut doc, 1);
+        assert_eq!((doc.fit.lettering, doc.fit.shown()), (3, 2));
+        lettering_step(&mut doc, -1);
+        assert_eq!((doc.fit.lettering, doc.fit.shown()), (1, 1));
+        assert_eq!(doc.message, "Lettering set one step smaller.");
+        // Where there is room, as before.
+        doc.fit = Fit { lettering: 2, window: Some((1020.0, 636.0)), ..Fit::default() };
+        lettering_step(&mut doc, 1);
+        assert_eq!((doc.fit.lettering, doc.fit.shown()), (3, 3));
+        assert_eq!(doc.message, "Lettering set one step larger.");
+        lettering_step(&mut doc, 1);
+        assert_eq!(doc.message, "The lettering is as large as it goes.");
     }
 
     // ------------------------------------------------ settings
@@ -1045,7 +1160,7 @@ mod tests {
 
     fn doc_at(width: f32) -> Doc {
         let mut doc = crate::build_doc("/nonexistent/screen-test.json".to_string(), None).expect("a new job");
-        doc.fit = Fit { width, folded: folded(width), opened: [false; 2], lettering: 0 };
+        doc.fit = Fit { width, folded: folded(width), opened: [false; 2], lettering: 0, window: None };
         doc
     }
 
