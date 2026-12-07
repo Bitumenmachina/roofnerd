@@ -17,7 +17,10 @@ acceptable as it stood; it is cleaned before anything new is built; **one manual
 changed in place, takes the place of pictures piling up**). His of 2026-11-28 (call 251: the name is
 BuildOS; nothing is brought to him until the release candidate is tagged) and of
 2026-12-04 (call 260: the work was stopped, to be carried on from a fresh copy of the
-branch) are folded in.
+branch) are folded in. His of 2026-12-07 are folded in (call 286: the work stays
+in the cloud; at each major change the repository, the README, the manual and its
+pictures are brought to what is so; **pictures are read from the seats of the people
+who will use it**).
 
 ## What this is
 
@@ -134,7 +137,11 @@ branch `main`, whole, and left this branch on 2026-11-26 (call 237).
   estimate prices.
 - **See it as a person would.** Walk the program cold, as someone opening it for the
   first time, and read every screen as they would. A figure proven by a script is not
-  a screen a builder can use.
+  a screen a builder can use. **And as each person who will use it would** (call 286):
+  a picture is read from the seat of the trade whose work is on it (the electrician,
+  the plumber, the HVAC man, the framer, the roofer, the mason, the finish carpenter),
+  the builder's, the engineer's, the architect's and the homeowner's, and what each
+  cannot find, cannot read or would not trust is written under that seat's name.
 - **New features go to `plumbline/PROPOSALS.md`.** Product scope is Patrick's.
 - **Judges and every other subagent run on Opus or Sonnet**, never on the model that
   builds.
@@ -245,6 +252,9 @@ Each of these was paid for at least once.
   report. Every change to an existing behaviour or number is named in the call's
   "as built" entry in DECISIONS.md.
 - **Anything meant to survive is written to disk in the turn it is produced.**
+- **At each major change the record is brought to what is so** (call 286): the
+  README, STATUS.md, the manual's section and its picture, in the commits of that
+  change, pushed. A picture older than the change it shows is retaken.
 - **Report by updating STATUS.md** at each stopping point: what is so now, what was
   run on which commit and what it showed, what is next, what is not right. It is
   rewritten, not added to: what is no longer so comes out, and the story of how it
@@ -319,7 +329,8 @@ fixed; a survey of what others do, from their own pages. At most two agents work
 (call 187).
 
 **Judges: never the mind that built it.** They try to break it cold and write as
-they go. They find; they do not decide.
+they go. They find; they do not decide. A judge of pictures is given its seats by name
+(call 286) and says whose each finding is.
 
 **Where the cost went, so it is not paid again.** Most of the lead's effort on this
 branch was not judgment: it was waiting on window runs at a frame a second, reading

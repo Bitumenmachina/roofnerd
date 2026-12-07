@@ -126,6 +126,13 @@ build it.
   Goes with the look piece. The map gives the way to it through that row (call 277).
 - **An empty tool chest says nothing** (call 270): the sample house brings no items, so the tool chest opens
   blank. It is to say how it is filled (Bring in, Starter tool chest; New item). Goes with the wording pass.
+- **Read from five seats, the manual does not serve three of them** (`research/seats-manual-1207.md`, 123
+  findings, ruled in call 287). The engineer, the electrician, the plumber, the roofer and the finish
+  carpenter have no picture of their own work in it. The same sample house shows 85, 87 and 89 "to verify"
+  on different pictures with nothing to say what each demonstration had done to it; **whether every one of
+  those figures follows from its job has not been checked** (piece M checks it). Counts stand with no noun
+  ("3,575 known"), "Labor none" reads as a zero, a clash's label says a room and not what meets what, and
+  colours carry two meanings with no key.
 - **The tags' judge** (`research/judgment-tags-1207.md`, ruled in call 284). A cable's tag no longer gives a
   thickness: it says what it carries and that its size is not known (the model does not hold a cable's
   conductors). Owed: the service conduit's tag, "2 in power", reads as a cable's size and is to say **2 in
@@ -198,14 +205,17 @@ build it.
 
 Everything is in this branch; nothing that matters was left on the machine it was built on.
 
-1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 285.
+1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 287 (286 is Patrick's of 2026-12-07: the cloud, the record kept current, pictures read from each user's seat; 287 is what the first read from the seats found in the manual's pictures and where each group goes).
 2. Build and look: `cargo test --workspace`, then `cargo run -p plumbline -- sixteen /tmp/h.json` and
    `cargo run -p plumbline-app -- /tmp/h.json`. The window that opens is the accepted layout (call 275).
 3. The faults owed, one small piece at a time, each accepted (the lead's run, a judge, the commit check)
    before the next is issued: the card of the tool in hand (call 283, piece C, contract 283C; its red proof
    runs on programs built from 1fdd332);
-   the wording pass, piece W1 (call 281, contract 281W), then W2; the look piece (section G lines 3, 8 and
-   14; "Bearing"; what calls 282, 284 and 285 sent it).
+   the manual's piece M (call 287: a section and a picture each for foundation, structure, electrical,
+   plumbing, roofing and outside trim; each picture's figures shown to follow from its job), beside the
+   survey of the wording pass; the wording pass, piece W1 (calls 281 and 287, contract 281W); a clash's
+   label that names what meets what (call 287); W2; the look piece (section G lines 3, 8 and 14; "Bearing";
+   what calls 282, 284, 285 and 287 sent it).
 4. A piece that comes back a second time not accepted is made smaller before it is sent back.
 5. Then, in order: part B2, part C, step 7 (the three long files), step 8 (the name), step 9 (items 9 to 12
    judged again), the tag, and the production ruling asked of Patrick.

@@ -12933,3 +12933,109 @@ on another model read six cold (`research/judgment-letters-1207.md`, L1 to L14).
 
 **Accepted:** piece L, as the ground piece C is built on. The programs piece C's
 red proof runs on are those of this acceptance.
+
+## Call 286 (2026-12-07): Patrick: the work stays in the cloud; the record and the manual kept current; pictures read from each user's seat
+
+**Patrick, 2026-12-07, in his words:** "Being in the field all week being on cloud is
+where we will stay and not move to desktop yet but when major changes and updates
+happen please keep repo / readme / git. / user manual and updated screenshots in that
+manual. Also please ensure your reviewing screenshots from alternate perspectives as
+those specific trade users or builder , engineer , architect or homeowner".
+
+**How each clause is read.**
+1. **The cloud.** The work goes on in the cloud workspace, on this branch, as it has
+   since call 260. Nothing is prepared for another place until he says so.
+2. **The record at each major change.** When a piece is accepted or a thing a person
+   sees changes: the README where it speaks of that thing, STATUS.md, the manual's
+   section and its picture (retaken when it is older than the change), committed and
+   pushed, and the manual published again at its one address. This is what calls 237
+   and 238 asked; it is now owed at each acceptance, not at the end of a run of them.
+3. **The seats.** A picture is read from the seats of the people who will use the
+   program, each by name: **the trade whose work is on the picture** (the
+   electrician, the plumber, the HVAC man, the framer, the roofer, the mason, the
+   finish carpenter), **the builder** (the general contractor and his estimator),
+   **the engineer**, **the architect**, **the homeowner**. For each seat: what that
+   person looks for first, whether it is there and can be read, what they would not
+   trust, what word is not theirs. Every judge of pictures is given its seats in its
+   brief and names the seat on each finding. A piece's judge takes the seats that
+   bear on the piece and always the trade on the screen; the whole set of the
+   manual's pictures is read from all the seats now, and again when items 9 to 12 are
+   judged before the tag.
+
+**What is done on it now.** CLAUDE.md has the three folded in (its head, "See it as a
+person would", the judges' seat, "How the work is done"). A reader on another model
+reads the manual's seventeen pictures from the seats (`research/seats-manual-1207.md`);
+what it finds is ruled in a call of its own and goes to the wording pass and the
+look piece, or is mended before them where a seat cannot do its work at all. The
+judge of the card of the tool in hand (call 283, piece C) is the first piece judge
+given seats.
+
+## Call 287 (2026-12-07): the manual's pictures read from five seats; what is ruled on it
+
+A reader on another model read the manual's seventeen pictures from the seats call
+286 names (`research/seats-manual-1207.md`, S1 to S123: the trade 37, the builder 29,
+the architect 25, the homeowner 18, the engineer 14). It read no source and no
+record, so some of what it found is known. Ruled in groups; nothing here changes a
+number or an expectation.
+
+1. **One house, four statements (S1, S30, S37, S94; the clashes 11 and 12, S45).**
+   The manual's pictures come from different demonstrations, each of which has done
+   something to the sample house before its picture (things placed that are not
+   priced, a value measured), so "85 to verify" and "89 to verify" stand side by side
+   with nothing to say why. A reader cannot tell that from a fault, and neither can
+   the lead until it is checked. **Owed, the manual piece (M, below):** each picture's
+   figures are worked from the job its demonstration saved, at the command line, and
+   shown to follow from what was done; the manual says under a picture what job it is
+   and what had been done to it. A figure that does not follow is a fault and is the
+   lead's.
+2. **Seats with nothing to look at.** The engineer (nothing that carries load: the
+   frame with what a wall carries and stands on, the foundation), the electrician and
+   the plumber (their runs with sizes, alone on the screen), the roofer (the roof's
+   planes with area and pitch), the finish carpenter (outside trim, doors and
+   windows), the homeowner (inside the house). The program has each of these but the
+   last and the manual shows none: Patrick said so of the trades on 2026-11-26.
+   **Piece M:** the manual gains a section and one current picture for each of
+   foundation, structure, electrical, plumbing, roofing, outside trim, taken from the
+   demonstrations that already stand there; the picture of the traced house is
+   retaken where the tracing has its openings and its roof (S13, S14, S16). A
+   worker's, after piece C is accepted; no new picture without its section.
+3. **Counts with no noun, and "none" that reads as zero (S2, S3, S7, S30).** "3,575
+   known / 140 assumed / 255 unknown" (of what), "Roof 4", "Labor none", "3 not
+   priced" beside "3 lines unpriced" (call 281 has the last). **Piece W1**, the
+   builder's seat: its survey lists every count on the two windows with the noun it
+   lacks, and what "none" and "no figure" stand for where they show (S86, S100: "Price
+   no figure" beside a wall's "Cost $432.00"); the lead decides the words from that
+   list. What a recap line leaves out it says.
+4. **Words that are not the reader's (S71, S77, S96, S114, S123 and the like).**
+   "blocks", "Drawn as", "snap", "On an end", "Tool put down.", "Opened.": piece W1's
+   list. "Bench" stands (call 195: a shop's word). "IFC4" stands where a file's kind
+   is named, as "PDF" does. The homeowner's trouble with "riding", "to verify" and
+   "findings" (S8, S25, S49): **the window speaks the builder's and the estimator's
+   words** (the fixed rule); what a homeowner is handed is a sheet written for him,
+   which the program does not have. `PROPOSALS.md` 42, `QUESTIONS.md` Q40.
+5. **A clash's label says where and not what meets what (S41 to S44).** The trade
+   cannot tell whether it is his. **A piece of its own, after W1:** a clash's label
+   on the house names the two things that meet, in the trade's words, and a clash
+   with the roof says the roof (not "outside any room"). The words are W1's; where
+   the label is made is the model's and the lead's.
+6. **Colours with two meanings and no key; plans with no scale, no north that can
+   be read, no room names, no key to the line types; dashes and bands not keyed
+   (S11, S15, S27, S56, S88, S101, S105, S116 to S118).** **The look piece**, read
+   from the architect's and the trade's seats: one meaning a colour, the key where
+   the switch is (the Layers list), a plan that says its scale and its north. Call
+   284 sent it the two telling colours already.
+7. **What a change does to what carries load (S91, S108, S112); who measured, with
+   what, and when (S55); one dimension setting a plan's scale with nothing to check
+   it (S70).** The first: the program says what a moved wall carried (calls 176,
+   184) and the picture does not show it; piece M's structure picture shows it, and
+   if the window does not say it there, that is a fault for the lead. The other two
+   are new things: `PROPOSALS.md` 43 (a measurement says who, with what and when)
+   and 44 (a second dimension checks a plan's scale).
+8. **Not ruled one by one:** the rest of the 123 are particulars of the groups
+   above and go with them to W1 (words, nouns), the look piece (what is cut, small
+   or crowded) and piece M (what a picture fails to show).
+
+**The order, changed by this:** the card of the tool in hand (piece C) → the manual
+piece M (beside W1's survey: neither builds) → W1 → the clash's label → W2 → the
+look piece → B2 → part C → steps 7 to 9 → the tag.
+
