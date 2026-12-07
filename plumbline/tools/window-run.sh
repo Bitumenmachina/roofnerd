@@ -23,7 +23,9 @@ if [ "${1:-}" = all ]; then
   for f in demos/*.sh; do n=$(basename "$f" .sh); case $n in window|field-job) continue;; esac; is_window "$f" && names+=("$n"); done
 else names=("$@"); fi
 [ ${#names[@]} -gt 0 ] || { sed -n 2,11p "$0"; exit 2; }
-for n in "${names[@]}"; do [ -f "demos/$n.sh" ] || { echo "no demonstration demos/$n.sh"; exit 2; }; done
+# WINDOW_RUN_FROM names another folder of scripts (a worker's survey kept outside the repository), so that it too takes its turn and holds the lock.
+FROM="${WINDOW_RUN_FROM:-demos}"
+for n in "${names[@]}"; do [ -f "$FROM/$n.sh" ] || { echo "no demonstration $FROM/$n.sh"; exit 2; }; done
 SRC="${PLUMBLINE_BIN:-${CARGO_TARGET_DIR:-target}/debug}"
 [ -x "$SRC/plumbline" ] && [ -x "$SRC/plumbline-app" ] || { echo "no built programs in $SRC: build first"; exit 2; }
 mkdir -p "$OUT" "$FROZEN"; cp "$SRC/plumbline" "$SRC/plumbline-app" "$FROZEN/" || exit 1
@@ -58,7 +60,7 @@ for n in "${names[@]}"; do
   for run in 1 2; do
     while pgrep -x rustc >/dev/null || pgrep -x cargo >/dev/null || busy; do sleep 10; done
     s=$(date -u +%H:%M)
-    if PLUMBLINE_BIN="$PWD/$FROZEN" timeout "${WINDOW_RUN_LIMIT:-5400}" xvfb-run -a -s "-screen 0 2500x980x24" bash "demos/$n.sh" > "$OUT/$n.$run.log" 2>&1; then r=PASS; else r=FAIL; fi
+    if PLUMBLINE_BIN="$PWD/$FROZEN" timeout "${WINDOW_RUN_LIMIT:-5400}" xvfb-run -a -s "-screen 0 2500x980x24" bash "$FROM/$n.sh" > "$OUT/$n.$run.log" 2>&1; then r=PASS; else r=FAIL; fi
     echo "$r $n (run $run) $s to $(date -u +%H:%M)" | tee -a "$OUT/results.txt"
     [ $r = PASS ] && break
   done

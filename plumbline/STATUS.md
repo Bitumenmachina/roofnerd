@@ -5,8 +5,8 @@ nothing is added below, and what is no longer so is taken out. How it came to be
 is the calls in `DECISIONS.md` (`DECISIONS-index.md` finds one). Everything this file
 held before 2026-11-26 is `STATUS-history.md`.
 
-**As of 2026-12-06, the lead. It is not a release candidate and it is not tagged.**
-Parts A and B1 of the window's layout are accepted (call 275), with four faults owed on them; "Where it stopped" below is the first read and the next work.
+**As of 2026-12-07, the lead. It is not a release candidate and it is not tagged.**
+Parts A and B1 of the window's layout are accepted (call 275). Of the four faults owed on them the first, the dock at larger lettering, is mended and accepted (call 282); "Where it stopped" below is the first read and the next work.
 
 ## Where the work is
 
@@ -21,7 +21,7 @@ the build goes on without asking him, and what he is sent is the manual, changed
 | 3 | The manual; `demos/captured/` let go | **Done, and it goes on**: `manual/index.html` (written by `tools/manual.py` from `manual/manual.md`, this file and `manual/pictures/`) is published to Patrick as one artifact, `https://claude.ai/artifact/DTAkAoTGMcTYEkVAXdHLYt` (to change it: `tools/manual.py take` the new pictures, `tools/manual.py build`, `tools/manual.py page <file>`, and publish that file with the pictures to the same address). Seventeen pictures, each stamped with the commit it is of: all seventeen are of the build of 20a15ea, from the lead's run. `demos/captured/` is no longer kept in the repository. |
 | 4 | The documents put right | **Done.** Three lists are written by tools and checked by the commit hook (`DECISIONS-index.md`, the table in `LICENSES.md`, the manual's page); the hook also checks that the README has one row for each demonstration and none for one that is gone. `TRY-IT.md` is gone: the manual takes its place. |
 | 5 | The earlier program off the branch; the commit hook BuildOS's own | **Done.** It is on `main`, whole. |
-| 5b | **Design review, and the window laid out again** (calls 239, 240) | **Parts A and B1 are accepted (call 275) as the ground the window is built on; the window is not yet right.** `VISUAL.md` section G has sixteen numbered lines and `demos/quietw.md` is the check, which measures each box exactly with no allowance (call 263) and passes all 84 of its lines. **Part A** (calls 248 to 258): the house keeps most of the window at rest, the tools are 64 high and spaced, a place on screen and a turn of the view are asked of the program. **Part B1** (contract `handoff/contracts/contract-240B1.md`): the Job panel is gone; the job's menu, the price and the view each stand as a small cluster; the dock of tools is one line at every size and folds what does not fit into More tools; a thing's panel is in rows; Tab puts the glass away. A judge on another model read its pictures (`research/judgment-layout-1206.md`, ruled in call 274): quiet and roomy at rest at the default lettering, with four faults it weighs as blocking, **owed first, in order** ("What is not right"). Then part B2, the files in the window (contract 240B2), and part C, the estimate window (call 243). |
+| 5b | **Design review, and the window laid out again** (calls 239, 240) | **Parts A and B1 are accepted (call 275) as the ground the window is built on; the window is not yet right.** `VISUAL.md` section G has sixteen numbered lines and `demos/quietw.md` is the check, which measures each box exactly with no allowance (call 263) and passes all 87 of its lines. **Part A** (calls 248 to 258): the house keeps most of the window at rest, the tools are 64 high and spaced, a place on screen and a turn of the view are asked of the program. **Part B1** (contract `handoff/contracts/contract-240B1.md`): the Job panel is gone; the job's menu, the price and the view each stand as a small cluster; the dock of tools is one line at every size and folds what does not fit into More tools; a thing's panel is in rows; Tab puts the glass away. A judge on another model read its pictures (`research/judgment-layout-1206.md`, ruled in call 274): quiet and roomy at rest at the default lettering, with four faults it weighs as blocking, **owed first, in order** ("What is not right"); the first, the dock at larger lettering, is mended and accepted (calls 278, 280, 282). Then part B2, the files in the window (contract 240B2), and part C, the estimate window (call 243). |
 | 6 | The window takes every kind of file the command line takes | **The model's half is built and accepted (call 242, as built); the window's half is not.** What a file is, and the reading and writing of every kind, are in one crate, `crates/files`, which the command line now calls: a move proved line for line, with the whole check passing on it. `plumbline kind <file>` says what a file is (`demos/kind.sh`). Bring in as one list of the job's files and Write out as one list (`demos/filesw.md`, part B2, contract 240B2) follow the layout's part B1. |
 | 7 | The eleven files over 2,000 lines cut | **Eight are cut and accepted** (call 245): the model's, the plans', the BIM file's and the command line's, as a move proved line for line, with the whole check passing on the cut tree. The window's three (`panels.rs`, `scene.rs`, `tools.rs`) are cut after the layout work, which is rewriting them. |
 | 8 | The name BuildOS through the code | **Designed (call 246), not begun.** Last, alone: the folder, the crates, the two commands and the environment names change by one script; no byte of anything the program writes moves (the sample house's checksum is the proof); a gate for the name. Contract 246N is written. |
@@ -44,11 +44,15 @@ the build goes on without asking him, and what he is sent is the manual, changed
   demonstration goes to the bench, so the other 42 stand as run on 79a3936.
 - **Since the acceptance** (2026-12-07): the layout code the window no longer used is out with the tests that
   stated only it (call 276), window calls take the lock in the order they came, and the map gives the way to
-  Bearing (call 277). On the programs of that tree (50ae526): `renow quietw screensw` pass on their first
-  run; the window's crate: 125 tests pass.
-- **`tools/committed.sh` passed on 50ae526** (2026-12-07: 123 test runs from a clean copy of the commit, the
-  window's crate among them; run with `COMMITTED_LEAN=1`, call 253, the disk being short). Commits after it
-  change records and the quiet check's written lines only, until STATUS says otherwise.
+  Bearing (call 277). On the programs of that tree (50ae526): `renow quietw screensw` pass on their first run.
+- **The dock at larger lettering (calls 278, 280, 282), the lead's own run on the programs of e2da58d**
+  (2026-12-07): the window's crate, 129 tests pass; `quietw` (all 87 lines) `waysw toolsw screensw navw sheetsw
+  trimw cabinetsw fixes197w` each pass on their first run, three names a call, nothing beside them. A judge on
+  another model read sixteen of that run's pictures (`research/judgment-dock-1207.md`, ruled in call 282). The
+  other 39 window demonstrations stand as run on 79a3936 and 6bef074.
+- **`tools/committed.sh` passed on a4c0247** (2026-12-07: 123 test runs from a clean copy of the commit, the
+  window's crate among them; a4c0247 adds only the judge's notes to e2da58d; run with `COMMITTED_LEAN=1`, call 253, the disk being short). Commits
+  after it change records and one line of `tools/window-run.sh` only, until STATUS says otherwise.
 - After the earlier program left the branch, the roofing crate's 122 tests were run
   again and pass (three of them read two of its files, now kept byte for byte in
   `crates/roofing/tests/engine/`). The two rewritten gates were each proved red and
@@ -102,10 +106,8 @@ build it.
 ## What is not right
 
 - **The accepted layout has four faults its judge weighs as blocking** (`research/judgment-layout-1206.md`,
-  ruled in call 274; accepted with them owed, call 275). Owed first, in this order, each a small piece accepted
-  before the next:
-  - **The dock loses its drawing tools at larger lettering**: at 1366 wide, down to "More tools, Move, Delete",
-    while the view's cluster keeps eight things on the line. The first piece, with a new line in the quiet check.
+  ruled in call 274; accepted with them owed, call 275). The first, the dock losing its drawing tools at larger
+  lettering, is mended (call 282). Owed, in this order, each a small piece accepted before the next:
   - **A roof plane's tag reads "4 97 SF 8:12"**: the plane's number runs into its area. Mended next, with the
     cable's label.
   - **The estimate window at larger lettering cuts the recap's words, and shows red on every unpriced line**
@@ -119,7 +121,21 @@ build it.
 - **A cable's label reads as a pipe's** (the lead, reading `tradesw`'s pictures of 2026-12-06): with Sizes on,
   the electrical runs say "0.4 in power" and "0.4 in lighting". An electrician writes the cable (14/2 NM), not
   its thickness. Goes with the wording pass (call 267's list); what the estimate prices is not touched.
-- **A window too short for the dock's list of tools** (call 280): under about 406 units high (the least window, 720 by 520, at the two larger steps of lettering) the open list's head is cut at the window's top. The mend is a list that scrolls in its room, as the job's sheets do; owed with the look piece.
+- **The smallest windows at the largest lettering** (calls 280 and 282; a piece of its own after the two tags):
+  at 1024 by 768 at the largest lettering the card of the tool in hand is no wider than the short dock, so
+  Wall's Height field is cut and its hint is gone (the dock's judge, D14); under about 406 units high (the
+  least window, 720 by 520, at the two larger steps) the open list of tools is cut at its head and does not
+  scroll; and by arithmetic the least window at the largest lettering (480 units wide) has not room for the
+  dock beside the folded cluster. Nobody has looked at that last one: a worker surveys these sizes first
+  (`handoff/contracts/contract-283V.md`), then the mend is designed.
+- **The dock's judge, sent to the look piece** (call 282): at 1600 wide the dock's openers read by name, "More
+  tools", by name, "More tools" as the lettering grows, and at 1366 at the second step the cluster folds with
+  room to spare (one rule; whether the fold should ask for the whole dock); `quietw`'s pictures at the larger
+  steps are taken with the job's menu open; nothing on the line says Walk is under View when folded; the
+  north row's word is not in line with the rows above it; the price's card is two lines tall at the larger steps.
+- **Whether the cluster folds is worked from its width as last measured in full** (call 278): after the level
+  chip's words change while it is folded, that width is stale and the fold can be a step late until the
+  cluster next stands in full.
 - **Seen in the manual's pictures of 2026-12-06 and not mended** (the worker that retook them; each goes to the
   wording pass unless said): a value left Assumed reads "found as drawn (checked on site)" beside Measure on
   the Elevation row (`field/04`: looked at first, it may be a wrong word on a number); the estimate window's
@@ -164,13 +180,14 @@ build it.
 
 Everything is in this branch; nothing that matters was left on the machine it was built on.
 
-1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 278.
+1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 282.
 2. Build and look: `cargo test --workspace`, then `cargo run -p plumbline -- sixteen /tmp/h.json` and
    `cargo run -p plumbline-app -- /tmp/h.json`. The window that opens is the accepted layout (call 275).
 3. The faults owed, one small piece at a time, each accepted (the lead's run, a judge, the commit check)
-   before the next is issued: the dock at larger lettering (call 278, `demos/quietw.md` N8, written and not
-   built); the roof plane's tag and the cable's label; the
-   wording pass (calls 267 and 274); the look piece (section G lines 3, 8 and 14; "Bearing").
+   before the next is issued: the two tags (call 279, contract 279T, checks in `demos/tagsw.md`); the smallest
+   windows at the largest lettering (surveyed first: contract 283V; then a call and a contract of its own);
+   the wording pass, piece W1 (call 281, contract 281W), then W2; the look piece (section G lines 3, 8 and
+   14; "Bearing"; what call 282 sent it).
 4. A piece that comes back a second time not accepted is made smaller before it is sent back.
 5. Then, in order: part B2, part C, step 7 (the three long files), step 8 (the name), step 9 (items 9 to 12
    judged again), the tag, and the production ruling asked of Patrick.

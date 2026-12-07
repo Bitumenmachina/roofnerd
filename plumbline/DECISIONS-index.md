@@ -312,3 +312,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 12576 | Call 279 (2026-12-07): a roof plane's tag says "Plane", and a cable's tag does not read its jacket |
 | 12607 | Call 280 (2026-12-07): an open list of tools stands nearest; the mend's file list widened |
 | 12638 | Call 281 (2026-12-07): the wording pass, cut in two, and the words decided |
+| 12688 | Call 282 (2026-12-07): the dock at larger lettering is accepted; its judge's findings ruled |

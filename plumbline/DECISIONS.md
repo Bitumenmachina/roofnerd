@@ -12684,3 +12684,80 @@ in and Write out on the files crate and takes its words from there. The
 estimate window's "unpriced", its foot's bare dot and its cut words are part
 C's. A Drawing's panel with empty rows, and the chips at the head of Layers
 that do not say what they do, go to the look piece.
+
+## Call 282 (2026-12-07): the dock at larger lettering is accepted; its judge's findings ruled
+
+**As built (call 278, with its mend and call 280).** Commits `e7db6b7` and
+`e2da58d`. The view's cluster folds where the dock cannot stand the six building
+tools by name beside the cluster in full: Walk, Whole job and the north arrow
+(its row reads **North up**) stand as rows of the View list under the same names
+on the map, and do what they did. Whether it folds is worked from the cluster's
+width as last measured in full (an estimate before the first measure), so it
+cannot flicker; **that width can be stale** after the level chip's words change
+while folded, which can leave the cluster folded or full one step late until it
+next stands in full. Where the dock holds no building tool by name its opener
+reads **Tools** (its name on the map stays "More tools"). An open list of tools
+stands over the chips of its corner (call 280). Behaviour that changed: at 1366
+wide the cluster folds from the second step of lettering (the dock then holds
+6, 6, 5, 3 building tools at the four steps, where it held 6, 4, 2, 0); at 1600
+it folds from the third (6, 6, 6, 5). Nothing changes at 1600 at the first step.
+No number, meaning or file of the job changed.
+
+**What was run, by the lead, on the programs of `e2da58d`:**
+the window's crate, 129 tests pass. Nine window demonstrations, three names a call
+with nothing beside them, each passing on its first run: `quietw` (all 87 of its
+lines, N8 (a), (b) and (c) among them), `waysw` (sessions c and d with it),
+`toolsw`, `screensw`, `navw`, `sheetsw`, `trimw`, `cabinetsw`, `fixes197w`. The run
+was cut twice (a time limit; then the machine was restarted): the demonstrations
+cut were run again from their start on the same frozen programs. The commit
+check, `tools/committed.sh` (lean, call 253): PASS on `a4c0247`, which adds only the
+judge's notes to `e2da58d` (123 test runs from a clean copy of the commit).
+
+**The judge** (another model, sixteen pictures of that run;
+`research/judgment-dock-1207.md`: 22 findings, one it weighs blocking, six to be
+fixed, fifteen notes). It found the dock's line right at 1366 at the first three
+steps and at 1600, the View list reading well with North up, and "Tools" clear.
+Ruled:
+
+1. **D14, D15 (blocking, and older than this piece): with a tool in hand at 1024
+   by 768 at the largest lettering, the tool's card is no wider than the short
+   dock; its Height field is cut and its hint is gone.** Until call 278 no
+   drawing tool could be reached at that size at all, so this is the first
+   picture of it. It is not the dock's fault and does not hold the dock's
+   acceptance; it is mended as a piece of its own, **the smallest windows at the
+   largest lettering**, with call 280's list that does not scroll: after the two
+   tags, before the wording pass.
+2. **D5, D1, D7 (to be fixed): at 1600 the dock's openers read by name, then
+   "More tools", then by name again, then "More tools" as the lettering grows;
+   at 1366 at the second step the cluster folds with room to spare beside the
+   dock.** Both come from one rule (the fold asks only after the six tools, not
+   the openers' names, and asks of the cluster in full). The rule stands as
+   call 278 wrote it; whether the fold should ask for the whole dock goes to the
+   look piece, with a hand figure for each size first.
+3. **D3 (to be fixed, the check's pictures, not the program):** `quietw` takes its
+   pictures at the larger steps with the job's menu still open from pressing
+   Larger. The menu staying open so a person can press again is right. The look
+   piece decides whether the check's at-rest lines are measured at every step
+   with the menu shut; that would make the check harder, never easier.
+4. **D9, D13 (a hint that Walk is under View; a way back from on foot on the
+   line), D8, D12, D20 (the north row's word not in line with the others; the
+   View list wider than its words; the open tools list 4 dots under the job's
+   card), the price's card two lines tall at the larger steps:** the look piece.
+5. **D10:** "V to come Out." is the judge's misreading; the program says "V to
+   come out." "look round" becomes **look around** (US), added to piece W1 of
+   call 281. D11 is in W1 already.
+6. D2, D4, D6, D16 to D19, D21, D22: read, nothing to do.
+
+**Accepted:** the dock at larger lettering, as the ground the next piece is built
+on. Item 11 of the release candidate stays failed until a judge passes every
+screen. The order after it: the two tags (call 279); the smallest windows at the
+largest lettering (point 1); the wording pass (call 281); the look piece.
+
+**Also.** `tools/window-run.sh` takes a script from another folder when
+`WINDOW_RUN_FROM` names one, so that a worker's survey kept outside the
+repository takes its turn and holds the lock like any window run. Unset, it
+runs as it did. The smallest windows are surveyed before their mend is designed
+(`handoff/contracts/contract-283V.md`): by the lead's arithmetic the least
+window, 720 by 520, at the largest lettering is 480 units wide, and the folded
+cluster (370) and the shortest dock (about 243) do not stand side by side in it.
+Nobody has looked at it; the mend is not designed on a guess.

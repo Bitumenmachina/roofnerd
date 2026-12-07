@@ -1,7 +1,7 @@
 # Contract 281W: the wording pass, piece W1 (words only)
 
 For one builder, on a model that is not the lead's. Issued only after the two
-tags (call 279) are accepted. The lead accepts by reading the diff, the report
+tags (call 279) and the smallest windows (call 282, point 1) are accepted. The lead accepts by reading the diff, the report
 and the pictures, then by its own window run and a judge.
 
 ## What is decided (do not redesign it)
@@ -9,11 +9,15 @@ and the pictures, then by its own window run and a judge.
 `DECISIONS.md` call 281, whole: the table of words, the expectations that move,
 what is looked at first, what is sent elsewhere.
 
+One word more, from call 282 (point 5): in the message a person is given when the
+view goes on foot, "look round" becomes **look around** (`crates/app/src/main.rs`,
+search "On foot. W A S D"), and any script line that reads those words follows.
+
 ## Files you may change
 
 - `crates/app/src/` : only the strings in call 281's table, where each stands
   (`panels.rs`, `clusters.rs`, `theme.rs`, `screen.rs` for the lettering step's
-  word), and the one test the call names. A unit test for a word that can be
+  word, `main.rs` for "look around"), and the one test the call names. A unit test for a word that can be
   tested without a window (the Next chip's words, the price cluster's two
   counts at 1 and at 2, the lettering step's word at each of the four steps).
 - `demos/*.sh`, `demos/*.md`: only the words of call 281's table where a script
