@@ -121,13 +121,16 @@ build it.
 - **A cable's label reads as a pipe's** (the lead, reading `tradesw`'s pictures of 2026-12-06): with Sizes on,
   the electrical runs say "0.4 in power" and "0.4 in lighting". An electrician writes the cable (14/2 NM), not
   its thickness. Goes with the wording pass (call 267's list); what the estimate prices is not touched.
-- **The smallest windows at the largest lettering** (calls 280 and 282; a piece of its own after the two tags):
-  at 1024 by 768 at the largest lettering the card of the tool in hand is no wider than the short dock, so
-  Wall's Height field is cut and its hint is gone (the dock's judge, D14); under about 406 units high (the
-  least window, 720 by 520, at the two larger steps) the open list of tools is cut at its head and does not
-  scroll; and by arithmetic the least window at the largest lettering (480 units wide) has not room for the
-  dock beside the folded cluster. Nobody has looked at that last one: a worker surveys these sizes first
-  (`handoff/contracts/contract-283V.md`), then the mend is designed.
+- **The smallest windows at the largest lettering** (surveyed 2026-12-07, `research/survey-small-1207.md`;
+  decided in call 283; nothing built yet). At 720 by 520 at the two larger steps no building tool can be
+  taken in hand (the open list of tools begins far above the window), the view's cluster lies over the dock
+  and the chips of the top lie over each other. At 1024 by 768 at the two larger steps the window at rest and
+  its lists are right, and the card of the tool in hand is cut: Wall loses "Set by" and its hint, Door its
+  sill height, Fixture its size. Two pieces, in this order, after the two tags: **L**, the lettering shown is
+  never larger than the window has room for, 680 by 424 units (contract 283L, check `demos/lettersw.md`);
+  **C**, the card on a line of its own, breaking by whole parts (contract 283C, check `demos/cardw.md`).
+  Not looked at: the least window at the second step (by arithmetic it has not room either; piece L keeps it
+  at the first), and a level name longer than "foundation" in the folded cluster (the look piece).
 - **The dock's judge, sent to the look piece** (call 282): at 1600 wide the dock's openers read by name, "More
   tools", by name, "More tools" as the lettering grows, and at 1366 at the second step the cluster folds with
   room to spare (one rule; whether the fold should ask for the whole dock); `quietw`'s pictures at the larger
@@ -180,12 +183,12 @@ build it.
 
 Everything is in this branch; nothing that matters was left on the machine it was built on.
 
-1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 282.
+1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 283.
 2. Build and look: `cargo test --workspace`, then `cargo run -p plumbline -- sixteen /tmp/h.json` and
    `cargo run -p plumbline-app -- /tmp/h.json`. The window that opens is the accepted layout (call 275).
 3. The faults owed, one small piece at a time, each accepted (the lead's run, a judge, the commit check)
    before the next is issued: the two tags (call 279, contract 279T, checks in `demos/tagsw.md`); the smallest
-   windows at the largest lettering (surveyed first: contract 283V; then a call and a contract of its own);
+   windows at the largest lettering (call 283: piece L, contract 283L, then piece C, contract 283C);
    the wording pass, piece W1 (call 281, contract 281W), then W2; the look piece (section G lines 3, 8 and
    14; "Bearing"; what call 282 sent it).
 4. A piece that comes back a second time not accepted is made smaller before it is sent back.

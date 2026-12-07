@@ -12761,3 +12761,74 @@ runs as it did. The smallest windows are surveyed before their mend is designed
 window, 720 by 520, at the largest lettering is 480 units wide, and the folded
 cluster (370) and the shortest dock (about 243) do not stand side by side in it.
 Nobody has looked at it; the mend is not designed on a guess.
+
+## Call 283 (2026-12-07): lettering no larger than the window has room for; the tool's card on a line of its own
+
+The survey call 282 ordered is in (`research/survey-small-1207.md`). Two different
+faults, so two pieces, the first accepted before the second is issued.
+
+**What is so.** At 720 by 520 at the third and fourth steps (554 by 400 and 480
+by 347 units) no building tool can be taken in hand, the view's cluster lies over
+the dock, and the chips of the top lie over each other. At 1024 by 768 the window
+at rest and every list are right at both steps, and the card of the tool in hand
+is cut: it is as wide as the short dock, its hint is squeezed to nothing and
+makes it 170 units tall.
+
+**Decided, 1: the lettering shown is never larger than the window has room for
+(piece L).** A window of 480 by 347 units cannot hold the job's pill, the price,
+the next step, the dock and the view's cluster and leave the model most of the
+window, whatever is folded: the fixed rule "quiet, with room" fails there by
+arithmetic, and a third layout for it would be built to be judged and never
+used. So the window is never laid out in fewer than **680 by 424 units**:
+- 680 wide: the margins (16 + 16), the shortest dock (243), the gap (12), the
+  folded cluster with the longest level name of the sample house (381) and 12 to
+  spare. 1024 at the fourth step is 682.67 and stands, by the survey.
+- 424 high: the margin (16), the open list of tools at its longest (317.3) and
+  what stands under it (88) come to 421.3. 696 at the fourth step is 464 and
+  stands, by the survey.
+- The step shown is the step chosen, or the largest step under it at which the
+  model window is at least that many units each way, whichever is smaller. The
+  first step is always let (the least window, 720 by 520, has room for it).
+- **Larger** where the next step has no room changes nothing and says
+  **"No room for larger lettering in a window this size. Make the window larger
+  first."** Larger and Smaller step from the step shown.
+- A window made smaller than its lettering has room for shows the largest step
+  that fits and says once **"Lettering shown smaller to fit this window."** The
+  step chosen is kept (the settings file is as it was) and comes back, without a
+  word, when the window has room again.
+- The estimate window follows the model window's step, as it does today. Its own
+  room at each step is not measured in this piece.
+- The map's `lettering` row holds the step shown and its scale, as scripts read
+  it today, and after them the step chosen.
+
+By this rule: 720 by 520 keeps the first step; 800 by 520 goes to the second;
+1024 by 696 and 1366 by 696 go to the fourth; 1280 by 648 goes to the fourth
+(853 by 432). Nothing that a check runs today changes: every lettering check
+stands in a window with room. The check is `demos/lettersw.md`, written first.
+
+**Decided, 2: the card of the tool in hand stands on a line of its own and
+breaks by whole parts (piece C).** Today the card shares the foot's left column,
+which the view's cluster squeezes, and its hint has no width of its own.
+- The foot becomes two lines: the messages, the pointer's strip and the card
+  above; the dock and the view's cluster side by side below, where they are now.
+- The card is as wide as its parts ask, never wider than the window less its
+  margins and never wider than 980 units. A part is the tool's name, a field with
+  its label, "Set by" with its buttons, the entry field, a button, the hint. A
+  part is never cut, and none but the hint is ever squeezed. Where the parts do
+  not fit on one line they go down a line whole. The hint may break its words
+  beside the other parts, but is never narrower than 240 units: where less is
+  left for it, it goes down a line and takes the card's width.
+- The dock does not move when a tool is taken in hand.
+- Where the card stands whole today (1600 by 960 at the first step) it is as it
+  is today.
+The check is `demos/cardw.md`, written first, at 1024 by 768 at the third and
+fourth steps and at 720 by 520 at the first (where by arithmetic the card is cut
+today as well: the column there is 304 units).
+
+**Not in either piece.** A level name longer than the sample house's makes the
+folded cluster wider than 381 units; whether the level's chip cuts a long name
+is the look piece's. The lists of View, Levels and Layers covering part of the
+dock at 720 by 520 go away with piece L (those steps are not shown there).
+
+**Order.** The two tags (call 279) are accepted first. Then piece L (contract
+283L), then piece C (contract 283C), then the wording pass.
