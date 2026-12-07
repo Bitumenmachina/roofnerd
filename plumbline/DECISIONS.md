@@ -12558,3 +12558,17 @@ shrunk, cut or put on a second line to get there.
 step so that "Cabinets and items" and "Systems" stand by name there as at
 1600 (the judge's finding 2), and the picture on "More tools". Both go to
 the look piece.
+
+**On the builder's first return (2026-12-07), decided before the mend.** One
+fold is enough: the folded cluster measures 370 units at every step. Three
+things the builder left to the lead: (1) in the View list the north arrow
+stood as a disc with no word; it reads **North up** beside the disc (what a
+click on it does; a plan is "north up"). Its name on the map stays "North
+arrow". (2) The folded path was proven by the map and by tests, not pressed:
+`demos/waysw.md` points 4 and 5 are written first (Walk, Whole job and the
+north arrow pressed through View at 1366 at the largest lettering; "Tools"
+seen at 1024 by 768). (3) The hand figure in `quietw.md` took the margin as
+24 (its size in dots at x1.50); in units it is 16 and the limit is 388.67,
+not 372.67: the text is corrected, no expectation moves. The View list stays
+open after the north arrow is pressed (its second click looks straight
+down) and shuts after Walk and Whole job: kept as built.

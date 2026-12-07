@@ -480,7 +480,36 @@ pub fn price_cluster_h(doc: &Doc, questions: usize) -> f32 {
 /// How wide the view's cluster is, in the panels' own units: what the tools leave it at their right.
 pub fn view_width(doc: &Doc) -> f32 {
     // As the last layout measured it; before that, a figure for the width of the window.
-    if doc.glass.view_real > 0.0 { doc.glass.view_real } else if bar_width(doc) < 1440.0 { 540.0 } else { 690.0 }
+    if doc.glass.view_real > 0.0 { doc.glass.view_real } else { view_estimate(doc) }
+}
+
+/// How wide the view's cluster is taken to be before it has been measured, in units: a figure for the width of the window.
+pub fn view_estimate(doc: &Doc) -> f32 {
+    if bar_width(doc) < 1440.0 { 540.0 } else { 690.0 }
+}
+
+/// The room the dock has beside a view's cluster this wide (units, with its slack): the window less the two margins, the cluster and the 12 kept
+/// between them.
+pub fn room_beside(doc: &Doc, cluster: f32) -> f32 {
+    bar_width(doc) - 2.0 * crate::clusters::MARGIN - cluster - 12.0
+}
+
+/// Whether the view's cluster folds (call 278): Walk, Whole job and the north arrow leave its line for the View list when the dock could not stand
+/// all six building tools by name beside the cluster as it is in full. Worked from the full width only (measured when the cluster last stood in
+/// full, estimated before that), never from the folded width, so that folding cannot change the answer and the cluster cannot flicker. Only once
+/// View has come (the first thing drawn): the three have nowhere else to stand before.
+pub fn view_folds(doc: &Doc) -> bool {
+    if !doc.glass.came.more {
+        return false;
+    }
+    let full = if doc.glass.view_full > 0.0 { doc.glass.view_full } else { view_estimate(doc) };
+    dock_plan_for(room_beside(doc, full), true).building < BUILDING_SIX.len()
+}
+
+/// What the dock's opener of the folded tools reads (call 278): "Tools" where no building tool stands by name (it holds them all), else
+/// "More tools". Its name on the map is "More tools" either way.
+pub fn opener_word(plan: DockPlan) -> &'static str {
+    if plan.building == 0 { "Tools" } else { "More tools" }
 }
 
 /// What stands on the dock's one line (call 264, point 1): how many of the six building tools stand by name (the rest are in "More tools"), whether
@@ -555,7 +584,7 @@ pub fn layout(doc: &Doc) -> crate::screen::Layout {
     let shown = panels_on(doc);
     let known = doc.fit.width > 0.0;
     let width = if known { doc.fit.width } else { crate::screen::MODEL_FULL.0 as f32 };
-    let bar = width - 2.0 * crate::clusters::MARGIN - view_width(doc) - 12.0;
+    let bar = room_beside(doc, view_width(doc));
     crate::screen::Layout { shown, left_in: 0.0, right_in: 0.0, bar, tight: known && width < crate::screen::TIGHT_BELOW }
 }
 
@@ -587,32 +616,80 @@ pub fn strip_stands(doc: &Doc) -> bool {
 
 /// How the model is looked at: 3D, Plan, Walk, and Whole job to bring the whole job back into view, as the buttons of the view's cluster (contract
 /// 240B1). Walk comes with the first wall; one already on foot keeps its button. (Tilt as I dive and Sun are in the View sheet.)
-pub(crate) fn view_buttons(bar: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, walk_ok: bool, whole_ok: bool) {
+/// With the cluster folded (call 278) Walk and Whole job are not on its line: they are rows of the View list (`walk_row`, `whole_row`).
+pub(crate) fn view_buttons(bar: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, walk_ok: bool, whole_ok: bool, folded: bool) {
     for (label, key, plan, walk) in [("3D", "", false, false), ("Plan", "T", true, false), ("Walk", "V", false, true)] {
         // The bench is looked at in 3D only: a plan or a walk is for the house (call 195).
         if doc.bench.is_some() && (plan || walk) {
             continue;
         }
-        if walk && !walk_ok && !doc.walk {
+        if walk && ((!walk_ok && !doc.walk) || folded) {
             continue;
         }
         let on = doc.plan == plan && doc.walk == walk;
-        theme::flat_button(bar, fonts, label, key, on).observe(move |press: On<PointerClick>, mut doc: ResMut<Doc>, mut orbit: ResMut<crate::scene::Orbit>, snap: Res<Snapshot>| {
-            if press.button == PointerButton::Primary {
-                let changed = (doc.plan, doc.walk) != (plan, walk);
-                let was_on_foot = doc.walk;
-                crate::set_view(&mut doc, &mut orbit, &snap, plan, walk);
-                // The view says where it went (VISUAL.md A9; on and off foot say their own).
-                if changed && !walk && !was_on_foot {
-                    let said = crate::view_said(&doc, &snap, plan, false);
-                    doc.say(Tone::Done, said);
-                }
-            }
-        });
+        let mut e = theme::flat_button(bar, fonts, label, key, on);
+        on_view(&mut e, plan, walk, false);
     }
-    if whole_ok {
+    if whole_ok && !folded {
         on_click(&mut theme::flat_button(bar, fonts, "Whole job", "F", false), |doc| doc.press(KeyCode::KeyF));
     }
+}
+
+/// What a press on 3D, Plan or Walk does: the view goes there and says where it went. From a row of the View list (`shut`), the list is put away too.
+fn on_view(e: &mut EntityCommands, plan: bool, walk: bool, shut: bool) {
+    e.observe(move |press: On<PointerClick>, mut doc: ResMut<Doc>, mut orbit: ResMut<crate::scene::Orbit>, snap: Res<Snapshot>| {
+        if press.button == PointerButton::Primary {
+            let changed = (doc.plan, doc.walk) != (plan, walk);
+            let was_on_foot = doc.walk;
+            crate::set_view(&mut doc, &mut orbit, &snap, plan, walk);
+            // The view says where it went (VISUAL.md A9; on and off foot say their own).
+            if changed && !walk && !was_on_foot {
+                let said = crate::view_said(&doc, &snap, plan, false);
+                doc.say(Tone::Done, said);
+            }
+            if shut {
+                doc.glass.menu = None;
+                doc.touch();
+            }
+        }
+    });
+}
+
+/// Walk, the cluster folded (call 278): a row of the View list, under its own name and key, that does what the button does, and puts the list away.
+/// There when the button would be: Walk has come, or the view is on foot; never on the bench.
+pub(crate) fn walk_row(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
+    if doc.bench.is_some() || (!doc.glass.came.walk && !doc.walk) {
+        return;
+    }
+    let mut e = row_spawn(p, doc.walk && !doc.plan, "Walk".into(), "V");
+    e.with_children(|r| {
+        r.spawn((text(fonts, "Walk", 13.0, Weight::Medium, theme::ink()), Pickable::IGNORE));
+    });
+    on_view(&mut e, false, true, true);
+}
+
+/// Whole job, the cluster folded (call 278): a row of the View list that does what the button does (the key F), and puts the list away.
+pub(crate) fn whole_row(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
+    if !doc.glass.came.more {
+        return;
+    }
+    row_keyed(p, false, "Whole job".into(), "F", |doc| {
+        doc.glass.menu = None;
+        doc.press(KeyCode::KeyF);
+    }, |r| {
+        r.spawn((text(fonts, "Whole job", 13.0, Weight::Medium, theme::ink()), Pickable::IGNORE));
+    });
+}
+
+/// The north arrow, the cluster folded (call 278): the same disc, doing the same, as a row of the View list. The list stays open, so that a second
+/// click on the disc (straight down) finds it where the first did. There when the disc would be on the cluster.
+pub(crate) fn north_row(p: &mut ChildSpawnerCommands, doc: &Doc) {
+    if !doc.glass.came.walk || doc.bench.is_some() || doc.walk {
+        return;
+    }
+    p.spawn(Node { align_items: AlignItems::Center, padding: UiRect::axes(px(2.0), px(3.0)), min_height: px(24.0), flex_shrink: 0.0, ..default() }).with_children(|r| {
+        north_disc(r, true);
+    });
 }
 
 /// The north arrow, a small disc in the view's cluster (call 218, point 7; contract 240B1): it turns as the view turns and leans as it tilts, its
@@ -621,13 +698,18 @@ pub(crate) fn north_card(p: &mut ChildSpawnerCommands, _fonts: &Fonts, doc: &Doc
     if doc.bench.is_some() || doc.walk {
         return;
     }
+    north_disc(p, false);
+}
+
+/// The disc itself, on the cluster's line or (`in_list`) in the View list, which scrolls.
+fn north_disc(p: &mut ChildSpawnerCommands, in_list: bool) {
     let mut disc = p.spawn((
         Node { width: px(32.0), height: px(32.0), border: UiRect::all(px(1.5)), border_radius: BorderRadius::all(px(16.0)), align_items: AlignItems::Center, justify_content: JustifyContent::Center, flex_shrink: 0.0, margin: UiRect::horizontal(px(4.0)), ..default() },
         BackgroundColor(theme::control()),
         BorderColor::all(theme::control_edge()),
         UiTransform::default(),
         NorthDisc,
-        named("North arrow"),
+        theme::Named { name: "North arrow".into(), scrolls: in_list },
     ));
     // Told by presses, as the double-click on the model is, and by the program's own clock: a click needs its press and its release on one
     // thing, and the first click draws the panels again, which can put a new disc under the second press before it is let go (the second
@@ -733,13 +815,19 @@ pub(crate) fn row(p: &mut ChildSpawnerCommands, on: bool, name: String, act: imp
 
 /// The same, with the key that does what a click on it does: held on the row and said when the pointer rests on it, not drawn (call 240, point 3).
 pub(crate) fn row_keyed(p: &mut ChildSpawnerCommands, on: bool, name: String, key: &str, act: impl Fn(&mut Doc) + Send + Sync + 'static, build: impl FnOnce(&mut ChildSpawnerCommands)) {
+    let mut e = row_spawn(p, on, name, key);
+    e.with_children(build);
+    on_click(&mut e, act);
+}
+
+/// The row itself, with nothing in it and nothing done on a click yet.
+pub(crate) fn row_spawn<'a>(p: &'a mut ChildSpawnerCommands, on: bool, name: String, key: &str) -> EntityCommands<'a> {
     let rest = if on { theme::accent_wash() } else { Color::NONE };
     let mut e = p.spawn((Node { align_items: AlignItems::Center, column_gap: px(7.0), padding: UiRect::axes(px(6.0), px(3.0)), min_height: px(24.0), flex_shrink: 0.0, ..default() }, BackgroundColor(rest), theme::Washed(rest), Named { name, scrolls: true }));
     if !key.is_empty() {
         e.insert(theme::Keyed(key.to_string()));
     }
-    e.with_children(build);
-    on_click(&mut e, act);
+    e
 }
 
 /// A switch: a pill with a knob at its right when it is on (in the accent) and at its
@@ -1802,13 +1890,19 @@ pub(crate) fn tool_button<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, la
 /// tool last used from it (contract 240B1).
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn tool_button_as<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, label: &str, mark_of: &str, key: &str, on: bool, group: &'static str, opens: bool) -> EntityCommands<'a> {
+    tool_button_named(p, fonts, label, label, mark_of, key, on, group, opens)
+}
+
+/// The same, reading `label` on screen under another name on the map (the dock's opener reads "Tools" and is "More tools" on the map: call 278).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn tool_button_named<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, name: &str, label: &str, mark_of: &str, key: &str, on: bool, group: &'static str, opens: bool) -> EntityCommands<'a> {
     let ink = if on { theme::accent() } else { theme::ink() };
     let rest = if on { theme::accent_glass() } else { Color::NONE };
     let mut e = p.spawn((
         Node { min_width: px(if opens { opening_width(label) } else { crate::screen::TOOL_MIN_W }), height: px(crate::screen::TOOL_H), padding: UiRect::horizontal(px(6.0)), border_radius: BorderRadius::all(px(theme::BUTTON_RADIUS)), flex_direction: FlexDirection::Column, align_items: AlignItems::Center, justify_content: JustifyContent::Center, row_gap: px(4.0), flex_shrink: 0.0, ..default() },
         BackgroundColor(rest),
         theme::Washed(rest),
-        named(label),
+        named(name),
         theme::ToolMark(group),
     ));
     if !key.is_empty() {
@@ -2083,7 +2177,7 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
             group(dock, &|r| {
                 let folded = &BUILDING_SIX[plan.building..];
                 let on = open == Some(crate::clusters::Menu::More) || in_hand.is_some_and(|t| crate::clusters::ITEMS.contains(&t) || crate::clusters::SYSTEMS.contains(&t) || folded.contains(&t));
-                on_click(&mut tool_button_as(r, fonts, "More tools", "Cabinets", "", on, "More", true), |doc| crate::clusters::toggle(doc, crate::clusters::Menu::More));
+                on_click(&mut tool_button_named(r, fonts, "More tools", opener_word(plan), "Cabinets", "", on, "More", true), |doc| crate::clusters::toggle(doc, crate::clusters::Menu::More));
             });
         }
         if plan.edit {

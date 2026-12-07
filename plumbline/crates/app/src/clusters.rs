@@ -116,6 +116,9 @@ pub struct Glass {
     /// How wide the view's cluster really stands, in the panels' own units, as the last layout measured it (0: not yet measured): the dock folds against
     /// the room this leaves (call 267, point 1).
     pub view_real: f32,
+    /// How wide the view's cluster stood when it last stood in full, measured as `view_real` is (0: not yet): whether it folds is worked from this
+    /// alone (call 278), so that folding cannot change it.
+    pub view_full: f32,
 }
 
 impl Glass {
@@ -185,6 +188,16 @@ pub fn names_in(menu: Menu, doc: &Doc, snap: &Snapshot) -> Vec<String> {
             out.push("Pin the layers".into());
         }
         Menu::View => {
+            // The cluster folded (call 278): Walk, Whole job and the north arrow are rows of this list, where they would stand on the cluster.
+            if crate::panels::view_folds(doc) {
+                if doc.bench.is_none() && (doc.glass.came.walk || doc.walk) {
+                    out.push("Walk".into());
+                }
+                out.push("Whole job".into());
+                if doc.bench.is_none() && doc.glass.came.walk && !doc.walk {
+                    out.push("North arrow".into());
+                }
+            }
             out.extend(["Sun", "Tilt as I dive"].map(String::from));
             if doc.sun.open {
                 out.extend(["Earlier", "Later", "Month before", "Month after"].map(String::from));
@@ -763,6 +776,12 @@ fn layers_sheet(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &S
 
 /// What the view's own sheet holds: where the sun is, and whether the view leans over as it dives.
 fn view_rows(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
+    // The cluster folded (call 278): what left its line stands first here, in the order it stood there.
+    if crate::panels::view_folds(doc) {
+        crate::panels::walk_row(c, fonts, doc);
+        crate::panels::whole_row(c, fonts, doc);
+        crate::panels::north_row(c, doc);
+    }
     crate::panels::row(c, doc.sun.open, "Sun".into(), |doc| {
         doc.sun.open = !doc.sun.open;
         doc.touch();
@@ -818,11 +837,14 @@ pub const DOCK_SLACK: f32 = 20.0;
 
 /// The view's cluster's card, so that its real width can be measured.
 #[derive(Component)]
-pub struct ViewCluster;
+pub struct ViewCluster {
+    /// Built folded (call 278): its width is not the full width.
+    pub folded: bool,
+}
 
 /// Measures the view's cluster as it stands and says so to the layout, which folds the dock against what is really left beside it (call 267, point 1).
-pub fn measure_view_cluster(mut doc: ResMut<Doc>, cluster: Query<&ComputedNode, With<ViewCluster>>) {
-    let Some(node) = cluster.iter().next() else { return };
+pub fn measure_view_cluster(mut doc: ResMut<Doc>, cluster: Query<(&ComputedNode, &ViewCluster)>) {
+    let Some((node, built)) = cluster.iter().next() else { return };
     // The node's size over its target's scale (which already holds the lettering's scale) is its width in the panels' own units.
     // What the dock must leave is the cluster's width and DOCK_SLACK more: the dock's line is worked from a letter's width estimated at 6.9, and the
     // widest sets of tools stood up to 15 units wider than that (quietw N7, 2026-12-06).
@@ -833,21 +855,28 @@ pub fn measure_view_cluster(mut doc: ResMut<Doc>, cluster: Query<&ComputedNode, 
         doc.glass.view_real = units;
         doc.touch();
     }
+    // Standing in full, it is also the width the fold is worked from (call 278); folded, that width is left as it was.
+    if width > 1.0 && !built.folded && (doc.glass.view_full - units).abs() > 0.5 {
+        doc.glass.view_full = units;
+        doc.touch();
+    }
 }
 
 /// The view's cluster, at the window's right foot: the level, the layers, 3D and Plan and Walk, Whole job, the compass, and View. A new job shows the
 /// level and 3D and Plan; the layers come with the first thing to show, Walk and the compass with the first wall (call 242, point 6).
 pub fn view_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
     let open = open_menu(doc);
-    p.spawn((glass_card(Node { height: px(CLUSTER_H), padding: UiRect::horizontal(px(6.0)), align_items: AlignItems::Center, column_gap: px(2.0), flex_shrink: 0.0, ..default() }), ViewCluster)).with_children(|bar| {
+    // Folded (call 278): Walk, Whole job and the north arrow are rows of the View list.
+    let folded = crate::panels::view_folds(doc);
+    p.spawn((glass_card(Node { height: px(CLUSTER_H), padding: UiRect::horizontal(px(6.0)), align_items: AlignItems::Center, column_gap: px(2.0), flex_shrink: 0.0, ..default() }), ViewCluster { folded })).with_children(|bar| {
         let said = level_said(doc, snap);
         on_click(&mut chip(bar, fonts, Menu::Levels.opener(), &said, open == Some(Menu::Levels)), |doc| toggle(doc, Menu::Levels));
         if doc.glass.came.layers {
             let said = layers_said(doc, snap);
             on_click(&mut chip(bar, fonts, Menu::Layers.opener(), &said, open == Some(Menu::Layers) || doc.glass.pinned), |doc| toggle(doc, Menu::Layers));
         }
-        crate::panels::view_buttons(bar, fonts, doc, doc.glass.came.walk, doc.glass.came.more);
-        if doc.glass.came.walk {
+        crate::panels::view_buttons(bar, fonts, doc, doc.glass.came.walk, doc.glass.came.more, folded);
+        if doc.glass.came.walk && !folded {
             crate::panels::north_card(bar, fonts, doc);
         }
         // On a job with nothing drawn there is nothing to bring into view and no light to study: View comes with the first thing drawn.
@@ -909,5 +938,109 @@ mod view_words {
         }
         assert!(level.iter().all(|w| w == "Levels"), "no level yet: {level:?}");
         assert!(layers.iter().all(|w| w == "Layers"), "none off: {layers:?}");
+    }
+}
+
+#[cfg(test)]
+mod fold_tests {
+    use super::*;
+    use crate::panels::{dock_line, dock_plan, opener_word, view_folds, DockPlan};
+
+    fn at(doc: &mut Doc, width: f32, step: u8) {
+        doc.fit = crate::screen::Fit { width, folded: crate::screen::folded(width), opened: [false; 2], lettering: step };
+    }
+
+    /// Call 278: the view's cluster folds when the dock could not stand all six building tools by name beside it in full. By hand: a tool is 56 units
+    /// (four to six letters at 6.9, 12 of sides and 1, is under 56), so the six are 6 x 56 + 5 x 6 = 366; "More tools" is 10 x 6.9 + 13 = 82, and 20 for
+    /// its caret, 102; Move and Delete 56 + 56 + 6 = 118; two joints of 2 x 16 - 15 = 17; the sides 2 x 8 and 2: 366 + 102 + 118 + 34 + 18 = 638, and the
+    /// dock keeps 6 more: a room of 644. The room is the window less 2 x 16 of margins, the cluster and 12. The full cluster measured 550 and is taken
+    /// with its 20 of slack, 570: the six stand where the window is 644 + 32 + 570 + 12 = 1258 units or more. At 1366 dots the steps x1.00, x1.15,
+    /// x1.30, x1.50 give 1366, 1187.83, 1050.77, 910.67 units: full, folded, folded, folded. At 1600: 1600, 1391.30, 1230.77, 1066.67: full, full,
+    /// folded, folded (nothing changes at the first step at 1600).
+    #[test]
+    fn the_view_cluster_folds_where_the_dock_cannot_stand_six_beside_it_in_full() {
+        assert_eq!(dock_line(6, false, true), 638.0);
+        let mut doc = crate::build_doc("/nonexistent/fold.json".to_string(), None).expect("a new job");
+        doc.glass.came.walk = true;
+        doc.glass.came.more = true;
+        doc.glass.view_full = 570.0;
+        for (dots, wanted) in [(1366.0_f32, [false, true, true, true]), (1600.0, [false, false, true, true])] {
+            for step in 0..4u8 {
+                at(&mut doc, dots / crate::screen::lettering_scale(step), step);
+                assert_eq!(view_folds(&doc), wanted[step as usize], "{dots} dots at step {step}");
+            }
+        }
+        // The edge, by hand: 1258 units stands six beside the full cluster; a hundredth less does not.
+        at(&mut doc, 1258.0, 0);
+        assert!(!view_folds(&doc));
+        at(&mut doc, 1257.99, 0);
+        assert!(view_folds(&doc));
+        // Before View has come (nothing drawn) there is no list to fold into: it never folds.
+        doc.glass.came.more = false;
+        at(&mut doc, 910.67, 3);
+        assert!(!view_folds(&doc));
+    }
+
+    /// Call 278: whether it folds is worked from the full width alone, so it cannot flicker: the folded width (view_real, measured as it stands) changes
+    /// nothing. Folded at 1366 at x1.15 (1187.83 units), a cluster of 375 with its 20 is 395, and the dock's room is 1187.83 - 32 - 395 - 12 = 748.83: the
+    /// six stand (638 + 6 = 644), the two groups do not (they ask 782 + 6). Before it has been measured in full, the estimate stands for it: 540 under
+    /// 1440 units, which folds at 910.67 (room 326.67) and not at 1366 (room 782).
+    #[test]
+    fn folding_does_not_change_whether_it_folds() {
+        let mut doc = crate::build_doc("/nonexistent/fold-steady.json".to_string(), None).expect("a new job");
+        doc.glass.came.walk = true;
+        doc.glass.came.more = true;
+        doc.glass.view_full = 570.0;
+        at(&mut doc, 1366.0 / 1.15, 1);
+        for real in [0.0_f32, 395.0, 570.0, 900.0] {
+            doc.glass.view_real = real;
+            assert!(view_folds(&doc), "folded whatever the cluster now measures ({real})");
+        }
+        doc.glass.view_real = 395.0;
+        assert_eq!(dock_plan(&doc), DockPlan { building: 6, groups_stand: false, edit: true }, "folded, the six stand by name");
+        at(&mut doc, 1366.0, 0);
+        for real in [0.0_f32, 395.0, 570.0] {
+            doc.glass.view_real = real;
+            assert!(!view_folds(&doc), "in full whatever the cluster now measures ({real})");
+        }
+        doc.glass.view_full = 0.0;
+        assert!(!view_folds(&doc), "not yet measured: the estimate, 540, leaves 782 at 1366");
+        at(&mut doc, 910.67, 3);
+        assert!(view_folds(&doc), "not yet measured: the estimate leaves 326.67 at 910.67");
+    }
+
+    /// Call 278: folded, Walk, Whole job and the north arrow are rows of the View list, reached through View (a way row each); in full, none is.
+    #[test]
+    fn folded_the_three_are_reached_through_view() {
+        let mut doc = crate::build_doc("/nonexistent/fold-ways.json".to_string(), None).expect("a new job");
+        let snap = Snapshot::default();
+        doc.glass.came.walk = true;
+        doc.glass.came.more = true;
+        doc.glass.view_full = 570.0;
+        let through = |doc: &Doc| -> Vec<String> { ways(doc, &snap).into_iter().filter(|(c, o)| o == "View" && matches!(c.as_str(), "Walk" | "Whole job" | "North arrow")).map(|(c, _)| c).collect() };
+        at(&mut doc, 910.67, 3);
+        assert_eq!(through(&doc), ["Walk", "Whole job", "North arrow"]);
+        // On foot there is no north arrow, on the cluster or in the list; Walk stays.
+        doc.walk = true;
+        assert_eq!(through(&doc), ["Walk", "Whole job"]);
+        doc.walk = false;
+        // The list open: its rows are in view, no way.
+        doc.glass.menu = Some(Menu::View);
+        assert!(through(&doc).is_empty());
+        doc.glass.menu = None;
+        at(&mut doc, 1366.0, 0);
+        assert!(through(&doc).is_empty(), "in full: on the cluster's line");
+        assert!(!names_in(Menu::View, &doc, &snap).iter().any(|n| n == "Walk"));
+    }
+
+    /// Call 278: where the dock holds no building tool by name its opener reads "Tools" (it holds them all); else "More tools". The map's name is
+    /// "More tools" either way (`build_bar`).
+    #[test]
+    fn the_openers_word_is_tools_where_no_building_tool_stands() {
+        assert_eq!(opener_word(DockPlan { building: 0, groups_stand: false, edit: true }), "Tools");
+        assert_eq!(opener_word(DockPlan { building: 0, groups_stand: false, edit: false }), "Tools");
+        for building in 1..=6 {
+            assert_eq!(opener_word(DockPlan { building, groups_stand: false, edit: true }), "More tools");
+        }
     }
 }

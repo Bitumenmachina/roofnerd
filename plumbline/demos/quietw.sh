@@ -719,6 +719,54 @@ for path in sorted(glob.glob(os.path.join(T, "m-*.txt"))):
                 crossed.append(f"{os.path.basename(path)[2:-4]}: {na} and {nb} by {w:.2f} x {h:.2f}")
 reportM("N7", "no two floating things lie over each other, at every screen and step", f"{seen7} views; " + ("; ".join(crossed) if crossed else "none"), seen7 >= 20 and not crossed, "(exact)")
 
+# N8: the dock keeps its drawing tools before the view's cluster keeps its extras (call 278; demos/quietw.md, "What call 278 added"). At both screens
+# (1366 by 768, 1600 by 960) and every step of lettering, the sample house at rest. The cluster's box is the float that holds Layers; the dock's the
+# float that holds Move. (a) Wall, Door and Window each have a model row inside the dock's box, not a way row: 3 of 3 in each of the eight views.
+# (b) where fewer than six building tools stand by name, no Walk, Whole job or North arrow inside the cluster's box, and each has a way row through View.
+# (c) at 1600 by 960 at rest and at the first step of lettering: Walk, Whole job and North arrow inside the cluster, none through View, and the six on the dock.
+def ways_of(path):
+    out = {}
+    for line in open(path):
+        f = line.rstrip("\n").split("\t")
+        if f[0] == "way" and len(f) >= 3: out[f[1]] = f[2]
+    return out
+
+def box_holding(m, name):
+    b = m["rect"].get(name)
+    if not b: return None
+    cx, cy = b[0] + b[2] / 2, b[1] + b[3] / 2
+    home = [f for f in m["floats"] if f[0] <= cx <= f[0] + f[2] and f[1] <= cy <= f[1] + f[3]]
+    return min(home, key=lambda f: f[2] * f[3]) if home else None
+
+def inside(b, box):
+    return bool(b and box) and box[0] <= b[0] and box[1] <= b[1] and b[0] + b[2] <= box[0] + box[2] and b[1] + b[3] <= box[1] + box[3]
+
+SIX = ("Wall", "Door", "Window", "Floor", "Room", "Roof")
+EXTRAS = ("Walk", "Whole job", "North arrow")
+short8, unfolded8, changed8, seen8, said8 = [], [], [], 0, []
+for prefix, label in (("s", "1366"), ("l", "1600")):
+    for tag in ("rest", "l1", "l2", "l3"):
+        path = os.path.join(T, f"m-{prefix}-{tag}.txt")
+        if not os.path.exists(path): continue
+        m = load(path); ways = ways_of(path)
+        if not m["win"]: continue
+        seen8 += 1
+        dock, cluster = box_holding(m, "Move"), box_holding(m, "Layers")
+        on_dock = [n for n in SIX if inside(m["rect"].get(n), dock) and n not in ways]
+        three = [n for n in ("Wall", "Door", "Window") if n in on_dock]
+        shown = [n for n in EXTRAS if inside(m["rect"].get(n), cluster)]
+        through = [n for n in EXTRAS if ways.get(n) == "View"]
+        said8.append(f"{label} {tag}: {len(three)} of 3, {len(on_dock)} of 6 on the dock; cluster {cluster[2]:.0f} wide with {', '.join(shown) or 'none of the three'}" if cluster else f"{label} {tag}: no cluster")
+        if len(three) < 3: short8.append(f"{label} {tag}: {len(three)} of 3 ({', '.join(three) or 'none'})")
+        if len(on_dock) < 6 and (shown or len(through) < 3):
+            unfolded8.append(f"{label} {tag}: {len(on_dock)} of 6 on the dock while the cluster shows {', '.join(shown) or 'none'} and View holds {', '.join(through) or 'none'}")
+        if prefix == "l" and tag in ("rest", "l1") and (len(shown) < 3 or through or len(on_dock) < 6):
+            changed8.append(f"{label} {tag}: the cluster shows {', '.join(shown) or 'none'}, View holds {', '.join(through) or 'none'}, the dock {len(on_dock)} of 6")
+print("  N8 by view: " + "; ".join(said8))
+reportM("N8", "(a) Wall, Door and Window stand on the dock by name, at both screens and every step", f"{seen8} views; " + ("; ".join(short8) if short8 else "3 of 3 in each"), seen8 >= 8 and not short8, "(3 of 3 in each of the eight views)")
+reportM("N8", "(b) where fewer than six building tools stand by name, the cluster is folded: no Walk, Whole job or north arrow on its line, each through View", "; ".join(unfolded8) if unfolded8 else "none", seen8 >= 8 and not unfolded8, "(none)")
+reportM("N8", "(c) at 1600 by 960 at rest and at the first step of lettering nothing is folded: the cluster shows all three, the dock all six", "; ".join(changed8) if changed8 else "as before", seen8 >= 8 and not changed8, "(as before)")
+
 print("Lines 8 and 9 (colour) are the test in crates/app/src/theme.rs; run `cargo test -p plumbline-app contrast`.")
 if FAILED:
     print("FAILED lines part B1 owes:", ", ".join((f"G{n}" if isinstance(n, int) else n) for n in sorted(set(FAILED), key=str)))
