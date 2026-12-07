@@ -13143,3 +13143,84 @@ The table is corrected from the map; no line of the check moved.
 
 **Accepted:** piece C. The smallest windows (call 283) are closed, with C1 owed
 in W1.
+
+## Call 290 (2026-12-07): the words the survey found: what "none" and "no figure" mean, a message is never cut, and where each group goes
+
+The survey before the wording pass is `research/survey-words-1207.md` (six tables,
+read from source by a worker on another model; nothing was run). Ruled in groups.
+Words are the lead's to choose (CLAUDE.md); none of this waits on anyone.
+
+1. **Three facts, three words** (table 2). The window says "none" and "no figure"
+   for three different things. From here on:
+   - **no lines**: a total of money over nothing: no line that is switched on is
+     of that cost type, that division or that column, and none is left out. "Labor
+     no lines", a division's "no lines", a column's total "no lines". It is not
+     $0.00 and does not read as it.
+   - **no figure**: there is work and a figure could not be worked (a line with no
+     price or no quantity; a sum that leaves all its members out). It stays, red.
+     "3 lines, none" over a thing's cost lines becomes "3 lines, no figure"; the
+     recap's "no line with a cost type comes to a figure" ends "no figure".
+   - **not entered**: a thing the person is to type and has not. Overhead and
+     Profit with no percentage read "not entered", and the Price then reads
+     **needs overhead and profit** (or the one that is missing), not "no figure":
+     a job with a cost of $393,981.66 and no percentages was reading "Price no
+     figure" beside a wall's "Cost $432.00". Which percentage has not been entered
+     is asked of the model by one function beside the place the price is worked;
+     the window does not read it out of a sentence. No number moves.
+   - **none** is kept for a count of things there are none of ("Runs none"), and a
+     supplier's column with nothing quoted reads **no quote**.
+   - "unknown" is the status's own word and stands.
+   "Pitch none" on a roof plane is looked at first, by the builder, before any
+   word there is touched: whether the row is missing or Known to be none.
+2. **"Tool put down." becomes "Tool put away."**, an item's "{item} put down."
+   becomes "{item} put away.", and "Esc again to put the tool down" follows. In
+   this program a thing "set down" is a thing placed in the house; a tool goes
+   back in the chest.
+3. **The three chips of what is known** read "3,575 values known", "140
+   assumed", "255 unknown": the count is of values (every size, pitch, maker and
+   place the job holds), not of the estimate's lines, and the first chip says so.
+4. **A field is as wide as its example** (table 6; call 289, C1). A tool's "Size L
+   x W x H, ft" field is 120 units (its room 106; the example asks 98 to 106); a
+   "System" field is 180; the New item's Kind example becomes "fixture or
+   equipment". Fixture's parts are then 495 units, so in `demos/cardw.md` its hint
+   stays beside at 1024 by 696 at the third step (755.4 - 495 - 12 = 248.4) and
+   **K7's box for Fixture is 862 wide** (838 and 24), left, top and height as they
+   are. A line **K8** is written first and proved red on the programs of before:
+   in each of the four windows the example in Fixture's size field is whole (its
+   lettering no wider than the field's room).
+5. **A message is never cut** (table 5). Call 264, point 9, said so and gave it a
+   second line; fourteen messages the window writes are longer than two lines
+   hold, ten of them at every size, and what is lost is the sentence that says
+   what to click next. **The strip takes as many lines as the message needs, to
+   four**; a message four lines do not hold ends its fourth with "The rest is
+   under What was said." The test
+   `a_message_is_broken_between_words_in_two_lines_and_never_cut_with_dots` is
+   written again to this rule before the change (two lines becomes four; never
+   dots stands). It is a piece of its own, **S**, after W1, with the clash's
+   label: it is behaviour, not words. The long sentences are not rewritten now;
+   the judge of words (item 9) reads them whole first.
+6. **A clash's label** (table 4; call 287, group 5), the words, built in piece S:
+   **"{one} and {the other}, in {room}"**, the two things by their kind in a
+   builder's words as the Clashes tab has them ("duct and pipe, in utility"; two
+   of a kind, "two pipes, in utility"). Where no room holds the place the label
+   is the pair alone: "outside any room" said that a search had failed, over a
+   roof. The dot's colour and the dollars stay where they are.
+7. **Counts under a tab and beside a layer** (table 1: "Roof 4" is planes,
+   "Mechanical 51" drawn pieces, "Building 59" four kinds of thing together). The
+   rule: a count is shown with a noun that is true of everything it counts, or is
+   not shown. The estimate window's tabs are part C's; the Layers rows go with the
+   look piece. Neither is W1's.
+8. **Words that cross into the model's messages**, a piece of their own after W2
+   (**W3**), because the command line says them too and its demonstrations read
+   them: "to snap to" (a takeoff program's word; a traced wall *catches* a drawn
+   line: "1,240 drawn lines to catch") and a shape's "blocks" (a mason's block is
+   a thing he lays; a shape has *parts*). The file's own column names do not
+   move.
+9. **Standing:** "Drawn as" (it says what it changes: how the item is drawn in
+   the house, and no price); the pointer's "On an end" and its six fellows;
+   "Opened." gains the job's name where the name is at hand there ("Opened Sample
+   whole house."), and stays as it is where it is not.
+
+**Order:** piece M (running) → W1 (contract 281W, with this call's points 1 to 4
+and 9) → piece S (points 5 and 6) → W2 → W3 → the look piece → B2 → part C → steps
+7 to 9 → the tag.

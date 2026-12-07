@@ -144,6 +144,12 @@ build it.
   conduit, power** (with the wording pass, piece W1); each straight piece of a cable wears its own tag, so
   the electrical view repeats itself, some tags stand beside their runs, and power and lighting are two
   purples told apart by a dot (the look piece).
+- **Fourteen messages lose their last sentence** (surveyed 2026-12-07, `research/survey-words-1207.md`
+  table 5; call 290, point 5): the strip holds two lines of 78 letters and ten messages are longer at every
+  size of window; what is lost is what to click next. Piece S. **"Price no figure" where no overhead or
+  profit has been entered**, "none" for a total over no lines, counts with no noun ("Mechanical 51" is
+  drawn pieces, "Roof 4" planes), and a clash's label that says only its room: call 290 says the words and
+  which piece takes each (W1, S, part C, the look piece).
 - **The smallest windows are mended and accepted** (calls 285 and 289): the lettering shown is never larger
   than the window has room for (680 by 424 units), and the card of the tool in hand stands on a line of its
   own, whole, breaking by whole parts (`demos/cardw.md`). What its judge left, and where each goes (call
@@ -210,7 +216,7 @@ build it.
 
 Everything is in this branch; nothing that matters was left on the machine it was built on.
 
-1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 289 (286 is Patrick's of 2026-12-07: the cloud, the record kept current, pictures read from each user's seat; 287 is what the first read from the seats found in the manual's pictures and where each group goes; 289 accepts the card of the tool in hand and says where what its judge left goes).
+1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 290 (286 is Patrick's of 2026-12-07: the cloud, the record kept current, pictures read from each user's seat; 287 is what the first read from the seats found in the manual's pictures and where each group goes; 289 accepts the card of the tool in hand and says where what its judge left goes; 290 rules the survey of words: what "none", "no figure" and "not entered" mean, a message is never cut, a clash's label, and which piece takes each).
 2. Build and look: `cargo test --workspace`, then `cargo run -p plumbline -- sixteen /tmp/h.json` and
    `cargo run -p plumbline-app -- /tmp/h.json`. The window that opens is the accepted layout (call 275).
 3. The faults owed, one small piece at a time, each accepted (the lead's run, a judge, the commit check)
@@ -218,9 +224,10 @@ Everything is in this branch; nothing that matters was left on the machine it wa
    the manual's piece M (call 287: a section and a picture each for foundation, structure, electrical,
    plumbing, roofing and outside trim; each picture's figures shown to follow from its job; any picture
    that shows a tool in hand retaken; contract 287M; its pictures are of the programs of 4e59eab), beside the
-   survey of the wording pass; the wording pass, piece W1 (calls 281, 287 and 289, contract 281W; after it all the manual's
-   pictures are retaken); a clash's
-   label that names what meets what (call 287); W2; the look piece (section G lines 3, 8 and 14; "Bearing";
+   survey of the wording pass; the wording pass, piece W1 (calls 281, 287, 289 and 290, contract 281W; its survey is
+   `research/survey-words-1207.md`; after it all the manual's pictures are retaken); piece S (call 290: a
+   message takes the lines it needs and is never cut; a clash's label names what meets what); W2; W3
+   ("snap" and a shape's "blocks", through the model's messages); the look piece (section G lines 3, 8 and 14; "Bearing";
    what calls 282, 284, 285, 287 and 289 sent it).
 4. A piece that comes back a second time not accepted is made smaller before it is sent back.
 5. Then, in order: part B2, part C, step 7 (the three long files), step 8 (the name), step 9 (items 9 to 12

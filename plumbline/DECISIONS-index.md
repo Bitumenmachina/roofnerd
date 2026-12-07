@@ -320,3 +320,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 12973 | Call 287 (2026-12-07): the manual's pictures read from five seats; what is ruled on it |
 | 13042 | Call 288 (2026-12-07): the card of the tool in hand: Door's card at the large window is as wide as its parts ask (K7 restated before the lead's run) |
 | 13070 | Call 289 (2026-12-07): the card of the tool in hand on a line of its own is accepted (call 283, piece C) |
+| 13147 | Call 290 (2026-12-07): the words the survey found: what "none" and "no figure" mean, a message is never cut, and where each group goes |

@@ -49,6 +49,10 @@ in hand with `on`, and Esc puts it down. For each of the nine, from the map:
 - **K5** the dock's box has the left, the top and the height it had before the tool
   was taken in hand;
 - **K6** no `float` box lies over another.
+- **K8** (call 290; Fixture, in each of the four windows) the example in the field
+  "Size L x W x H, ft" is whole: its lettering (the `type` row of the example) is no
+  wider than the field's room, 106 units. On the programs of before the room is 82
+  and the line is red.
 
 And once, a screen of 2560 by 1440 (the window is 1600 by 960), the first step:
 - **K7** the card's box for Wall, for Door and for Fixture has its left, its top

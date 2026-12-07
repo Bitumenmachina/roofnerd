@@ -117,3 +117,41 @@ The lead decides the words from the list before any is changed.
   shows the roof from above. T again for 3D." loses its last word at every size.
   The survey lists every message the window gives that two such lines do not hold,
   with where it is made; the lead says each shorter.
+
+## Added by call 290 (the survey, ruled). This section governs where it and an older one differ
+
+Read `DECISIONS.md` call 290, points 1 to 4 and 9, whole: they are decided.
+`research/survey-words-1207.md` says where each word is made (tables 2, 3 and 6;
+its line numbers are of `4e59eab`). W1 is these and what stands above; it is
+**not** the messages too long for the strip, the clash's label, the tabs' and
+layers' counts, "snap" or "blocks" (call 290, points 5 to 8: other pieces).
+
+- **Before any change, added to `first.md`:** (3) what the recap's Overhead and
+  Profit rows, the price over the model and the price on the sheet each read
+  today in three jobs: no percentages entered; overhead entered and profit not;
+  no job cost. (4) "Pitch none" (`crates/app/src/panels.rs`, where a plane's
+  pitch row is written): is the row missing, or Known to be none? Change nothing
+  there; report.
+- **Point 1.** The words by the survey's rows: 2.1, 2.5 and 2.10 "none" becomes
+  "no lines" (a supplier's column: "no quote"); 2.3 ends "no figure"; 2.15 "N
+  lines, none" becomes "N lines, no figure"; 2.7 as the call says. For 2.7 one
+  public function is added in `crates/world/src/view.rs`, beside where the price
+  is worked, that says which of the two percentages has never been entered; its
+  test is written first; it changes no number and nothing the command line
+  prints. 2.11, 2.12, 2.13, 2.17, 2.18 and 2.19 do not move.
+- **Points 2, 3 and 9** are strings (`main.rs`, `panels.rs`, `clusters.rs`,
+  `second.rs`). If the job's name is not at hand where "Opened." is said, leave it
+  and say so.
+- **Point 4.** The widths are chosen where a field's width is (`panels.rs`,
+  search `170.0`): 120 for a label beginning "Size", 180 for "System". In
+  `demos/cardw.sh` Fixture's box in `BEFORE` becomes 862 wide and K8 is added as
+  `demos/cardw.md` now words it; K8 is run red on `SCRATCH/283CL/bin` before the
+  change and its red lines are in the report. If Fixture's card is not within 2
+  dots of 862, stop and report what it measures.
+- **Done when** gains: `cardw lettersw toolsw` pass; `demos/quietw` passes with
+  the three chips' new words (if a chip no longer fits its place, stop and report
+  the measured widths, as the rule above says).
+- `demos/cardw.md`'s table "By hand" takes Fixture's new figures and nothing else:
+  its parts 495 units; left for the hint 143.7 at 1024 by 696 at the fourth step
+  (on a line of its own), 248.4 at the third (beside), 181 at 720 by 520 (on a
+  line of its own); the card 862 wide at 1600 by 960.
