@@ -13,16 +13,18 @@ Units are dots divided by the step. From the survey's maps (`research/survey-sma
 a line of fields is 40 units high (a label of 11 over a field), a line of the hint
 16.2, the card's padding 6 above and below, 14 at each side, 12 between parts.
 
-Wall's parts on one line: the name 27, Thickness 96, Height 96, "Set by" with
-Centerline and Face about 200, three gaps of 12, the sides 28: about **483 units**.
-Door's and Fixture's are no more than 560 (Fixture: 45 + 170 + 170 + 96, gaps 48,
-sides 28: 557).
+The parts on one line, with the card's sides, as the map has them in a window of
+1600 by 960 (the card less the hint and one gap; call 289 put these right: the
+first hand figures were about 483 for Wall and 557 for Fixture, and were too
+many): Wall's **427 units**, Door's **384**, Fixture's **471**. The hint is held
+to 354 units at most.
 
-| Window | Step | Units inside the margins | The parts | Left for the hint | So |
-|---|---|---|---|---|---|
-| 1024 x 696 | x1.50 | 650.7 | one line | 650.7 - 483 - 12 = 155.7: under 240 | hint on a line of its own |
-| 1024 x 696 | x1.30 | 755.7 | one line | 260.7 for Wall; under 240 for Fixture (186.7) | beside for Wall, below for Fixture |
-| 720 x 520 | x1.00 | 688 | one line | 193 for Wall: under 240 | hint on a line of its own |
+| Window | Step | Units inside the margins | Left for the hint (the units less the parts less 12) | So |
+|---|---|---|---|---|
+| 1024 x 696 | x1.50 | 650.7 | Wall 211.7, Door 254.7, Fixture 167.7 | beside for Door; on a line of its own for Wall and Fixture (under 240) |
+| 1024 x 696 | x1.30 | 755.4 | Wall 316.4, Door 359.4 (held to 354), Fixture 272.4 | beside for all three |
+| 720 x 520 | x1.00 | 688 | Wall 249, Door 292, Fixture 205 | beside for Wall and Door; on a line of its own for Fixture |
+| 1600 x 960 | x1.00 | 1568 | 354 for each | beside; the card 794, 751 and 838 wide |
 
 The card's height: one line of parts and the hint beside them is 6 + 40 + 6 = 52;
 with the hint below on one or two lines, 52 + 6 + 16.2 or 32.4 = 74.2 or 90.4.
