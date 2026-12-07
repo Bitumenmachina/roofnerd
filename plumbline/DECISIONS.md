@@ -12449,3 +12449,77 @@ hand-over folder `handoff/240B1/` goes; `tools/window-run.sh` lets a
 waiting window call in at the end of a call; the map writes a way to a
 control inside a shut row of a thing's panel. Then the pieces above, the
 wording pass, the look piece, part B2, part C, and steps 7 to 9.
+
+## Call 276 (2026-12-07): the layout code the window no longer uses comes out, with the tests that stated it
+
+Call 264 named it and said when: after B1 is accepted, in a commit of its
+own. It is accepted (call 275). What comes out describes docks and a price
+bar the window has not had since calls 240 and 264: the dock that wrapped
+onto a second line, the eighteen tools in three groups, the price bar that
+gave way word by word.
+
+**Code out:** `screen::bar_plan`, `screen::bar_height`, `screen::span`,
+`screen::GROUPS`, `screen::group_names`, `screen::BARE_BELOW`;
+`panels::bar_height`,
+`panels::Keeps`, `panels::bar_keeps`; the field `Layout::lines` and its
+arithmetic in `panels::layout`. Nothing the window draws or measures reads
+any of them.
+
+**Tests out, each because it states one of those and nothing true of the
+window** (call 264 counted four; four go whole, and a fifth is cut to the
+part of it that still holds):
+
+1. `the_tools_are_every_one_on_the_bar_at_every_width_and_none_twice`:
+   states `bar_plan`. The dock's one line is stated by `dock_plan_for`'s
+   tests and by the quiet check's N1 and N7.
+2. `the_groups_are_the_tools_there_are`: states `GROUPS` (8, 8, 2), the
+   three groups of the dock that wrapped.
+3. `tools_that_do_not_fit_in_one_line_take_more_lines_and_are_not_cut`:
+   states `Layout::lines` and `panels::bar_height`. The dock takes no
+   second line (call 264, point 1).
+4. `the_price_bar_gives_way_in_the_order_the_ruling_gives_and_nothing_comes_back_as_it_narrows`:
+   states `bar_keeps`. The price cluster keeps the dollars riding at every
+   width (quiet check N2), which is the opposite of what this test said.
+5. `the_dock_is_one_line_where_the_tools_fit_and_a_line_more_where_they_do_not`:
+   its lines on `bar_plan` and `bar_height` go. Its two lines on a tool's
+   width (Wall is the least width; the longest word has six dots each side)
+   are true of the window and stay, as
+   `a_tool_is_as_wide_as_its_word_and_never_under_the_least`, word for word.
+
+**One test's figure made truer.** `panels::dock_width` (740: the dock's
+width before its two openers had their carets) was left with one reader, a
+test of how much of the window the model keeps at 1366 by 696 with a wall
+selected. It goes, and that test takes the dock's line as the window lays
+it, `dock_line(6, true, true)`, 782: more is counted as covered, not less,
+and the test is the stricter for it. It still passes.
+
+**Kept on purpose.** The map's row `tools  lines  0  <room>` keeps its
+shape (a script reads it): the dock is one line always, so it says 0 as it
+did for one line. `show.away` and the kept settings are not touched: what
+is kept between runs is a file people have. No number a person sees moves.
+
+## Call 277 (2026-12-07): window calls take the lock in the order they came; the way to Bearing
+
+Two small things owed from the acceptance (call 275).
+
+1. **`tools/window-run.sh`: the lock goes to the call that has waited
+   longest.** A long run done in parts (one call after another) took the
+   lock back the moment its last call ended, and a second caller's call,
+   which looks every fifteen seconds, never got it. Each call now waits
+   with a ticket (`$LOCK.queue/<when>.<its process>`); the lock goes to the
+   oldest ticket whose call is alive; a dead call's ticket is cleared.
+   Nothing else of the lock changes: a build that waits is still let in
+   between two demonstrations, and each demonstration still runs alone.
+   **Proved red and green** with four stand-in demonstrations that only
+   wait twenty seconds, a lock of their own and three calls one after
+   another with a fourth started five seconds in: on the script as it was
+   the order was a, b, c, d (the waiting call last); on the new one a, d,
+   b, c.
+2. **The map gives the way to Bearing, Not bearing and In the wall.** They
+   stand inside the row "Where it came from" of a wall's panel, which
+   opens shut, and the map gave no way to them: `renow` stopped at "not on
+   screen: Bearing" (the red, call 271) and was mended by pressing the row
+   by name. `clusters::selection_ways` now names them under that row where
+   the wall has those questions, and `renow` reaches Bearing by the way
+   again, as a person does: he sees the row, opens it, and finds it. Where
+   Bearing should stand is the look piece's (STATUS.md).

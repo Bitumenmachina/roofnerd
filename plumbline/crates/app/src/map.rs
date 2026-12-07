@@ -454,7 +454,8 @@ pub fn write(
         let why = if lay.shown[i] { "shown" } else if i < 2 && doc.fit.folded[i] && !doc.show.away[i] { "folded" } else { "away" };
         out.push_str(&format!("panel\t{name}\t{why}\n"));
     }
-    out.push_str(&format!("tools\tlines\t{}\t{}\n", lay.lines, lay.bar.round()));
+    // The dock is one line always (call 264); the row keeps its shape for the scripts that read it, and says 0 as it did for one line (call 276).
+    out.push_str(&format!("tools\tlines\t0\t{}\n", lay.bar.round()));
     out.push_str(&format!("lettering\t{}\t{:.2}\n", doc.fit.lettering, s));
     // The picture behind the glass, against the window's own size: it is the window's size over six, each way.
     if let (Ok(RenderTarget::Image(behind)), Some((window, _))) = (glass_pictures.single(), windows.iter().find(|(_, primary)| *primary)) {

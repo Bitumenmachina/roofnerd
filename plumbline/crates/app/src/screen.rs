@@ -8,7 +8,7 @@
 //!
 //! What is here that needs no screen is plain arithmetic and plain text, and is tested
 //! without one: where two windows go on a screen of a given size (`place`, `fit`), which
-//! panels fold at which width (`folded`), how the tools wrap (`bar_plan`), the settings
+//! panels fold at which width (`folded`), the settings
 //! read and written (`Settings`), and the recovery copy (`Keeper`, `find_recovery`).
 //! The systems that carry them to the windows are below.
 
@@ -100,8 +100,6 @@ pub const JOB_FOLDS_BELOW: f32 = 1100.0;
 /// Narrower than this the top bar drops the keys beside Save, Undo and Redo and cuts the
 /// job's name short, so that the price and "Not saved" are never the part cut off.
 pub const TIGHT_BELOW: f32 = 1300.0;
-/// Narrower than this the price's own caption is left off too.
-pub const BARE_BELOW: f32 = 900.0;
 
 /// Which of the Job and Details panels are folded away at this width: `[job, details]`.
 pub fn folded(width: f32) -> [bool; 2] {
@@ -118,73 +116,11 @@ pub const GROUP_GAP: f32 = 16.0;
 /// The dock's side padding and its padding above and below, and the dots between two lines of tools.
 pub const DOCK_PAD_X: f32 = 8.0;
 pub const DOCK_PAD_Y: f32 = 5.0;
-/// How many tools each group holds: the building's, the mechanical, electrical and plumbing, and edit.
-pub const GROUPS: [usize; 3] = [8, 8, 2];
 
 /// What a tool's box is wide: its word at 12 dots (about 6.9 a letter, the estimate is a little over) and six dots each side, never less than
 /// the least. The word is never cut: the box is as wide as the word asks.
 pub fn tool_width(label: &str) -> f32 {
     (label.chars().count() as f32 * 6.9 + 2.0 * 6.0 + 1.0).ceil().max(TOOL_MIN_W)
-}
-
-/// The names of the tools in a group, in the order the dock lays them.
-pub fn group_names(group: usize) -> Vec<&'static str> {
-    use crate::tools::Tool;
-    match group {
-        0 => Tool::BUILDING.iter().map(|t| t.name()).collect(),
-        1 => Tool::MEP.iter().map(|t| t.name()).collect(),
-        _ => vec!["Move", "Delete"],
-    }
-}
-
-/// How wide `from..to` of a group stands.
-fn span(group: usize, from: usize, to: usize) -> f32 {
-    let names = group_names(group);
-    let words: f32 = names[from..to.min(names.len())].iter().map(|n| tool_width(n)).sum();
-    words + (to - from).saturating_sub(1) as f32 * TOOL_GAP
-}
-
-/// The tools laid on lines for a bar this wide: each line holds pieces of groups, as `(group, first, last + 1)`. A group that fits on the line it
-/// comes to stays whole; one that does not goes on to the next, and one wider than a line is cut where the line ends. Where every tool fits one
-/// line there is one.
-pub fn bar_plan(width: f32) -> Vec<Vec<(usize, usize, usize)>> {
-    let room = (width - 2.0 * DOCK_PAD_X).max(TOOL_MIN_W);
-    let mut lines: Vec<Vec<(usize, usize, usize)>> = vec![Vec::new()];
-    let mut used = 0.0_f32;
-    for (g, count) in GROUPS.iter().copied().enumerate() {
-        let mut from = 0;
-        while from < count {
-            let gap = if used > 0.0 { GROUP_GAP } else { 0.0 };
-            if used + gap + span(g, from, count) <= room {
-                lines.last_mut().expect("a line").push((g, from, count));
-                used += gap + span(g, from, count);
-                from = count;
-            } else if used > 0.0 {
-                lines.push(Vec::new());
-                used = 0.0;
-            } else {
-                // A group wider than the line: as many of its tools as the line holds, the rest on the next.
-                let mut take = 1;
-                while from + take < count && span(g, from, from + take + 1) <= room {
-                    take += 1;
-                }
-                lines.last_mut().expect("a line").push((g, from, from + take));
-                used = span(g, from, from + take);
-                from += take;
-                if from < count {
-                    lines.push(Vec::new());
-                    used = 0.0;
-                }
-            }
-        }
-    }
-    lines
-}
-
-/// How tall the dock of tools is for a bar this wide: a line of tools, or more where they go on more lines.
-pub fn bar_height(width: f32) -> f32 {
-    let lines = bar_plan(width).len() as f32;
-    lines * TOOL_H + (lines - 1.0) * TOOL_GAP + 2.0 * DOCK_PAD_Y + 2.0
 }
 
 // ---------------------------------------------------------------- lettering
@@ -463,7 +399,6 @@ pub struct Layout {
     /// How wide the tools' bar is.
     pub bar: f32,
     pub tight: bool,
-    pub lines: usize,
 }
 
 /// What a `Doc` holds of the work found beside it: set when the job is opened, answered
@@ -860,54 +795,11 @@ mod tests {
         assert_eq!(details, [true, true, true, true, false, false]);
     }
 
+    /// Call 240, point 2: a tool is 56 by 52 at the least with its word whole and six clear each side.
     #[test]
-    fn the_tools_are_every_one_on_the_bar_at_every_width_and_none_twice() {
-        for width in (420..=1100).step_by(20) {
-            let plan = bar_plan(width as f32);
-            let mut seen = [0usize; 3];
-            for line in &plan {
-                for (g, from, to) in line {
-                    assert!(from < to && *to <= GROUPS[*g], "{width}: {g} {from}..{to}");
-                    seen[*g] += to - from;
-                }
-            }
-            assert_eq!(seen, GROUPS, "every tool once at {width}");
-            // And no line is wider than the bar holds.
-            for line in &plan {
-                let wide: f32 = line.iter().map(|(g, from, to)| span(*g, *from, *to)).sum::<f32>() + GROUP_GAP * (line.len() as f32 - 1.0);
-                assert!(wide <= (width as f32 - 2.0 * DOCK_PAD_X).max(TOOL_MIN_W) + 0.01, "{width}: a line {wide} wide");
-            }
-        }
-    }
-
-    #[test]
-    fn the_groups_are_the_tools_there_are() {
-        assert_eq!(GROUPS[0], crate::tools::Tool::BUILDING.len());
-        assert_eq!(GROUPS[1], crate::tools::Tool::MEP.len());
-        assert_eq!(GROUPS[2], 2, "Move and Delete");
-    }
-
-    /// Call 240, point 2: a tool is 56 by 52 at the least with its word whole and six clear each side, six dots between tools and sixteen between groups;
-    /// where the eighteen do not fit one line they go on a second inside the dock, and none is shrunk or cut.
-    #[test]
-    fn the_dock_is_one_line_where_the_tools_fit_and_a_line_more_where_they_do_not() {
+    fn a_tool_is_as_wide_as_its_word_and_never_under_the_least() {
         assert_eq!(tool_width("Wall"), TOOL_MIN_W);
         assert!(tool_width("Equipment") >= 9.0 * 6.0 + 12.0, "the longest word has six dots each side");
-        let one: f32 = (0..3).map(|g| span(g, 0, GROUPS[g])).sum::<f32>() + 2.0 * GROUP_GAP + 2.0 * DOCK_PAD_X;
-        assert_eq!(bar_plan(one).len(), 1, "all eighteen on one line at {one}");
-        assert_eq!(bar_plan(one - 1.0).len(), 2);
-        assert_eq!(bar_height(one), TOOL_H + 2.0 * DOCK_PAD_Y + 2.0);
-        assert_eq!(bar_height(one - 1.0), 2.0 * TOOL_H + TOOL_GAP + 2.0 * DOCK_PAD_Y + 2.0);
-        let mut last = 0.0;
-        for width in [1300.0_f32, 1000.0, 700.0, 500.0, 420.0] {
-            let h = bar_height(width);
-            assert!(h >= last, "{width}: {h} after {last}");
-            last = h;
-        }
-        // At 1366 wide with the Job panel in, the room is 1366 less the panel and the gaps: two lines.
-        assert_eq!(bar_plan(1366.0 - crate::scene::LEFT_W - 3.0 * crate::theme::GAP).len(), 2);
-        // At 1600 it is one.
-        assert_eq!(bar_plan(1600.0 - crate::scene::LEFT_W - 3.0 * crate::theme::GAP).len(), 1);
     }
 
     // ------------------------------------------------ the lettering
@@ -1199,33 +1091,8 @@ mod tests {
         doc.selected = Some("wall-0001".to_string());
         doc.draw.tool = Some(crate::tools::Tool::Wall);
         let (w, h) = (1366.0_f32, 696.0_f32);
-        let covered = crate::panels::dock_width(true) * (TOOL_H + 2.0 * DOCK_PAD_Y + 2.0) + crate::panels::view_width(&doc) * crate::clusters::CLUSTER_H + (360.0 + 470.0) * crate::clusters::CLUSTER_H + 300.0 * 32.0 + crate::panels::dock_width(true) * 46.0 + 300.0 * 340.0;
+        let covered = crate::panels::dock_line(6, true, true) * (TOOL_H + 2.0 * DOCK_PAD_Y + 2.0) + crate::panels::view_width(&doc) * crate::clusters::CLUSTER_H + (360.0 + 470.0) * crate::clusters::CLUSTER_H + 300.0 * 32.0 + crate::panels::dock_line(6, true, true) * 46.0 + 300.0 * 340.0;
         assert!(1.0 - covered / (w * h) >= 0.75 - 0.02, "the model keeps {:.1} % at 1366 by 696 with a thing selected", 100.0 * (1.0 - covered / (w * h)));
-    }
-
-    /// What the tools guard (call 259, 4): tools that do not fit in one line take more lines and are not cut. Of the window's width alone, since no
-    /// panel narrows them: at 1366 they are one line; at a width too narrow for them they take more. (At 1200 the new job's six tools and "More
-    /// tools", 482 wide, did fit the 616 left beside the view's cluster and were one line: that was right, not a fault. The whole dock, 740 wide,
-    /// does not, and takes two.)
-    #[test]
-    fn tools_that_do_not_fit_in_one_line_take_more_lines_and_are_not_cut() {
-        let mut doc = doc_at(1366.0);
-        doc.glass.came.more = true;
-        let l = crate::panels::layout(&doc);
-        assert_eq!(l.lines, 0, "at 1366 the tools are one line: {l:?}");
-        let mut doc = doc_at(1200.0);
-        doc.glass.came.more = true;
-        let l = crate::panels::layout(&doc);
-        assert!(l.lines >= 2, "{l:?}");
-        assert!(crate::panels::bar_height(&doc) > TOOL_H + 2.0 * DOCK_PAD_Y + 2.0);
-        // Never counted as no line when the room is less than the tools: the lines are the tools' width over the room, rounded up.
-        for width in [700.0_f32, 900.0, 1100.0, 1200.0, 1300.0, 1366.0, 1600.0] {
-            let mut doc = doc_at(width);
-            doc.glass.came.more = true;
-            let l = crate::panels::layout(&doc);
-            let need = (crate::panels::dock_width(true) / l.bar.max(TOOL_MIN_W)).ceil() as usize;
-            assert_eq!(l.lines.max(1), need.max(1), "{width}: {l:?}");
-        }
     }
 
     #[test]

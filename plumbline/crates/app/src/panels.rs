@@ -483,14 +483,6 @@ pub fn view_width(doc: &Doc) -> f32 {
     if doc.glass.view_real > 0.0 { doc.glass.view_real } else if bar_width(doc) < 1440.0 { 540.0 } else { 690.0 }
 }
 
-/// How wide the dock of tools is on one line: the six of a first takeoff, and then either the two groups, Move and Delete, or "More tools".
-pub fn dock_width(came: bool) -> f32 {
-    let w = crate::screen::tool_width;
-    let building: f32 = ["Wall", "Door", "Window", "Floor", "Room", "Roof"].iter().map(|n| w(n)).sum::<f32>() + 5.0 * crate::screen::TOOL_GAP;
-    let rest = if came { w("Cabinets and items") + w("Systems") + crate::screen::TOOL_GAP + w("Move") + w("Delete") + crate::screen::TOOL_GAP + 2.0 * crate::screen::GROUP_GAP } else { w("More tools") + crate::screen::GROUP_GAP };
-    building + rest + 2.0 * crate::screen::DOCK_PAD_X + 2.0
-}
-
 /// What stands on the dock's one line (call 264, point 1): how many of the six building tools stand by name (the rest are in "More tools"), whether
 /// "Cabinets and items" and "Systems" stand by name (else they are in "More tools"), and whether Move and Delete stand (they do once the job has
 /// something in it). The dock never takes a second line: what does not fit is folded into "More tools".
@@ -558,15 +550,13 @@ pub fn dock_height(doc: &Doc) -> f32 {
     crate::screen::TOOL_H + 2.0 * crate::screen::DOCK_PAD_Y + 2.0 + strip
 }
 
-/// How the main window is laid out now: which panels are in it, how wide the room is that the tools have beside the view's cluster, and how many
-/// lines the tools are on (0: one).
+/// How the main window is laid out now: which panels are in it, and how wide the room is that the tools have beside the view's cluster.
 pub fn layout(doc: &Doc) -> crate::screen::Layout {
     let shown = panels_on(doc);
     let known = doc.fit.width > 0.0;
     let width = if known { doc.fit.width } else { crate::screen::MODEL_FULL.0 as f32 };
     let bar = width - 2.0 * crate::clusters::MARGIN - view_width(doc) - 12.0;
-    let lines = (dock_width(doc.glass.came.more) / bar.max(crate::screen::TOOL_MIN_W)).ceil() as usize;
-    crate::screen::Layout { shown, left_in: 0.0, right_in: 0.0, bar, tight: known && width < crate::screen::TIGHT_BELOW, lines: if lines <= 1 { 0 } else { lines } }
+    crate::screen::Layout { shown, left_in: 0.0, right_in: 0.0, bar, tight: known && width < crate::screen::TIGHT_BELOW }
 }
 
 /// How far in from each edge of the window the glass stands, in the panels' own units: what the view fits a thing into the middle of the rest of
@@ -593,16 +583,6 @@ pub(crate) fn bar_width(doc: &Doc) -> f32 {
 /// The card of the tool's fields stands over the tools: a tool is in hand, or its fields or a length are being typed.
 pub fn strip_stands(doc: &Doc) -> bool {
     doc.draw.tool.is_some() || matches!(doc.entry, Some((Entry::Settings(_) | Entry::Length | Entry::Distance | Entry::Room | Entry::Cabinets, _)))
-}
-
-/// How tall the tools' bar would be on as many lines as the room asks: the count the dock used to wrap by (call 264 took the wrap away; `dock_height` is what the
-/// window uses, and a test still states this one).
-#[allow(dead_code)]
-pub fn bar_height(doc: &Doc) -> f32 {
-    // The dock, and over it the card of the tool in hand (its fields), which the view keeps clear of too (call 240).
-    let strip = if strip_stands(doc) { 46.0 + 8.0 } else { 0.0 };
-    let lines = layout(doc).lines.max(1) as f32;
-    lines * crate::screen::TOOL_H + (lines - 1.0) * crate::screen::TOOL_GAP + 2.0 * crate::screen::DOCK_PAD_Y + 2.0 + strip
 }
 
 /// How the model is looked at: 3D, Plan, Walk, and Whole job to bring the whole job back into view, as the buttons of the view's cluster (contract
@@ -744,22 +724,6 @@ pub(crate) fn sun_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
         c.spawn(text(fonts, where_it_is, 11.0, Weight::Regular, theme::ink_soft()));
         c.spawn(text(fonts, format!("Worked for a site {} degrees north: the job holds no site yet.", crate::scene::SITE_LATITUDE as u32), 11.0, Weight::Regular, theme::ink_faint()));
     });
-}
-
-/// What the price bar keeps as the window narrows (call 224, point 2). The order it gives way in: the counts of Known, Assumed and Unknown first,
-/// then the word "PRICE", then the word of how sure the price is, then the dollars riding on what is to verify. The price, whether the job is saved and the
-/// count to verify are never given up. `width` is the window's, in dots, and `scale` the lettering's.
-#[derive(Clone, Copy, PartialEq, Debug)]
-pub struct Keeps {
-    pub counts: bool,
-    pub word: bool,
-    pub sure: bool,
-    pub riding: bool,
-}
-
-pub fn bar_keeps(width: f32, scale: f32) -> Keeps {
-    let w = width / scale.max(0.1);
-    Keeps { counts: w >= crate::screen::TIGHT_BELOW, word: w >= crate::screen::BARE_BELOW, sure: w >= 800.0, riding: w >= 740.0 }
 }
 
 /// A row of the left panel that does something when it is clicked.
@@ -4703,27 +4667,6 @@ mod bar_tests {
             let line = dock_line(plan.building, plan.groups_stand, plan.edit);
             assert!(line <= room as f32 - 6.0 || (plan.building == 0 && !plan.groups_stand), "room {room}: the line {line} is wider than the room");
         }
-    }
-
-    #[test]
-    fn the_price_bar_gives_way_in_the_order_the_ruling_gives_and_nothing_comes_back_as_it_narrows() {
-        let kept = |k: Keeps| [k.counts, k.word, k.sure, k.riding];
-        assert_eq!(kept(bar_keeps(1600.0, 1.0)), [true, true, true, true], "wide: all of it");
-        assert_eq!(kept(bar_keeps(1200.0, 1.0)), [false, true, true, true], "counts first");
-        assert_eq!(kept(bar_keeps(850.0, 1.0)), [false, false, true, true], "then the word PRICE");
-        assert_eq!(kept(bar_keeps(780.0, 1.0)), [false, false, false, true], "then how sure");
-        assert_eq!(kept(bar_keeps(720.0, 1.0)), [false, false, false, false], "then what is riding");
-        // Narrowing never brings back what has gone.
-        let mut was = [true; 4];
-        for w in (720..=2000).rev().step_by(10) {
-            let now = kept(bar_keeps(w as f32, 1.0));
-            for i in 0..4 {
-                assert!(!now[i] || was[i], "width {w}: item {i} came back");
-            }
-            was = now;
-        }
-        // Larger lettering narrows the room the same as a narrower window does.
-        assert_eq!(kept(bar_keeps(1600.0, 1.5)), kept(bar_keeps(1600.0 / 1.5, 1.0)));
     }
 }
 
