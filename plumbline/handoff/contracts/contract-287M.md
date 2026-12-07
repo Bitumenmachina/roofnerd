@@ -74,3 +74,17 @@ never touched by hand.
 The lead has read Part 1's table and every new picture; a judge on another model
 has read the new pictures from the seats each is for; the hook's checks pass; the
 manual is published again at its one address.
+
+## Added by call 289 (the card of the tool in hand is accepted)
+
+The programs are those of that acceptance, built from `4e59eab` and frozen in
+`SCRATCH/283CL/bin` (`PLUMBLINE_BIN` names that folder for `tools/window-run.sh`;
+the command line there is `SCRATCH/283CL/bin/plumbline`).
+
+**Part 3: a picture that shows a tool in hand.** The card of the tool in hand
+changed in that piece. Look at each of the manual's seventeen pictures; any that
+shows a tool in hand (its card stands over the dock, with its fields) is retaken
+from its demonstration on these programs with `tools/manual.py take`, and the
+list of which were retaken, and which were looked at and left, is written in the
+hand-back. The other pictures are not retaken here: all of them are after the
+wording pass.

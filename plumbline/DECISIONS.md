@@ -13066,3 +13066,80 @@ On the builder's kept maps the three lines pass (each card ends 15 dots after it
 last lettering); on a copy of Door's map with its card made 770 wide the line is
 red ("after its last lettering 34.0").
 
+
+## Call 289 (2026-12-07): the card of the tool in hand on a line of its own is accepted (call 283, piece C)
+
+**As built** (`8f25fb0`, the builder's work; contract 283C). The foot of the model
+window is one column made upward from the window's edge. Below, where they stood:
+the dock at the left and the view's cluster at the right. Above, on lines the
+width of the window: the message, the pointer's strip, the card of the tool in
+hand, and a group's open list of tools. The card is as wide as its parts ask, to
+the window less its margins and to 980 units; parts that do not fit go down a line
+whole; the hint breaks its words beside the other parts but is never under 240
+units (or its own words on one line), and with less left it goes down a line and
+takes the card's width. **Changed for a person:** in a window under about 1,100
+dots wide, or at the two larger sizes of lettering, the card is no longer squeezed
+to the dock's width with its fields cut and its hint gone (it stood 170 units
+tall; it is now 52 to 77); at a large window Door's card is 34 dots narrower
+(call 288). No word changed, no control's name, no number. `panels::build_bar`
+takes `above`; `form_field` was not touched.
+
+**What was run, by the lead, on programs built from `4e59eab`** (frozen in
+`SCRATCH/283CL/bin`; the tree clean): `cargo test -p plumbline-app`, 133 pass.
+The window demonstrations, one to three a call with nothing beside them: `cardw`
+(all 61 lines), `quietw`, `waysw`, `toolsw`, `screensw`, `lettersw` and `moneyw`
+each pass on their first run. `navw` failed its first run on one figure and passed
+its second: diving in on bare ground the eye stopped 0.729 ft from the place, where
+the line wants under 0.7; the second run read 0.667. Nothing of the card is on that
+path (no tool is in hand in it); it is written here as it happened and the line
+stands as it is.
+The red proof is the builder's, on the programs built from `1fdd332`: 27 of the 61
+lines red (K2, K3 and K4 for each tool in each of the three small windows). The
+lead read three pictures; a judge on another model read twelve cold from three
+seats, the estimator at his desk, the man in the field, the architect
+(`research/judgment-card-1207.md`, C1 to C13). `tools/committed.sh`: passed on 052d280 (124 test runs from a clean copy of the commit, the window's crate among them).
+
+**The hand figures, put right.** `demos/cardw.md` took Wall's parts as about 483
+units; on the map they are 427 (Door's 384, Fixture's 471), so its table said
+"below" where the hint stands beside (Wall at 720 by 520: 688 - 427 - 12 = 249).
+The table is corrected from the map; no line of the check moved.
+
+**The judge, ruled.**
+1. **C4, C8, C9:** the card reads in order with nothing of its own cut; the dock
+   and the cluster are whole, reachable and never under it; at a large window it
+   is as it was. Nothing to do.
+2. **C1 (owed, with the wording pass W1):** Fixture's field "Size L x W x H, ft"
+   cuts its own example ("2 × 1.5 × 3" in a field of 96 units) at every size.
+   It was so before this piece and the card does not cut it; a field is to be as
+   wide as its example. W1 changes that field's width, and K7's box for Fixture
+   is written again there, by a call, since the card grows by what the field does.
+3. **C2, C3 (the look piece):** in a small window, with the card on two lines, the
+   foot of the window stands over the lower part of the plan, and the house is
+   not moved clear of it. The fit of the house is to leave the foot's room; no
+   view jumps to do it.
+4. **C6 (the look piece, with what call 282 sent):** the short dock ("Tools") does
+   not show which tool is in hand; only the card's name does.
+5. **C7 (the look piece):** a key's tip ("Wall · 1") left at the window's foot
+   after a press, cut by the edge. **C5:** "cancels." alone on a second line; it
+   stands.
+6. **Beside this piece, sent on already:** C10 (dimensions crowding: call 285,
+   L4), C11 (the job's name cut: L14). **C12:** "Height AFF" is the trade's own
+   (above finished floor); it stands.
+7. **Empty glass:** where the hint is below, the card is as wide as the room and
+   its right part is empty (the builder said so; the judge did not count it a
+   fault). The look piece.
+8. **L1 (call 285, point 3), looked at again on this run:** the long message at
+   720 by 520 is still cut ("... T again for"). It is not for want of width. A
+   message is said in two lines of 78 letters, broken between words (call 264,
+   point 9); this one is 156 letters that do not break into two such lines, so its
+   last word is lost at every size of window. It is a matter of words: W1 says it
+   shorter, and W1's survey lists every message the window gives that two lines
+   do not hold.
+9. **The manual's pictures** (call 286). At the window the manual is pictured in
+   (1600 by 960, the first step) Wall's card and Fixture's are to the dot as they
+   were and Door's is 34 dots narrower. Piece M retakes any of the seventeen that
+   shows a tool in hand; all of them are retaken after W1, when the words on them
+   change.
+
+**Accepted:** piece C. The smallest windows (call 283) are closed, with C1 owed
+in W1.

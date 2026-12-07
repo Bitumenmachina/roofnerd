@@ -102,3 +102,18 @@ screen shows. Beside what is above it lists, changing nothing:
 The lead decides the words from the list before any is changed.
 `research/seats-manual-1207.md` has the findings (S1 to S123).
 
+## Added by call 289 (the judge of the card of the tool in hand)
+
+- **A field is as wide as its example.** Fixture's field "Size L x W x H, ft" shows
+  "2 × 1.5 × 3" in a field of 96 units and cuts it, at every size of window
+  (`crates/app/src/panels.rs`, where a field's width is chosen by its label). The
+  field is made as wide as its example asks. The card grows by what the field
+  does, so the line K7 of `demos/cardw.md` for Fixture (its box at 1600 by 960) is
+  written again by the lead, in a call, before the change is run; no other line of
+  that check moves.
+- **A message two lines do not hold.** A message is said in two lines of 78 letters
+  broken between words (call 264, point 9). "On plan: First floor, north is up. A
+  plan is of one level: Page Up and Page Down go to the others, and All levels
+  shows the roof from above. T again for 3D." loses its last word at every size.
+  The survey lists every message the window gives that two such lines do not hold,
+  with where it is made; the lead says each shorter.
