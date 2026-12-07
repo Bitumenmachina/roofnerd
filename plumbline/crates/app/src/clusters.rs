@@ -780,7 +780,7 @@ fn view_rows(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
     if crate::panels::view_folds(doc) {
         crate::panels::walk_row(c, fonts, doc);
         crate::panels::whole_row(c, fonts, doc);
-        crate::panels::north_row(c, doc);
+        crate::panels::north_row(c, fonts, doc);
     }
     crate::panels::row(c, doc.sun.open, "Sun".into(), |doc| {
         doc.sun.open = !doc.sun.open;
@@ -899,7 +899,9 @@ pub fn flyout(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, menu: Menu
         Menu::Systems => (&[], &SYSTEMS, &[]),
         _ => (folded, &ITEMS, &SYSTEMS),
     };
-    p.spawn(glass_card(Node { flex_direction: FlexDirection::Column, row_gap: px(6.0), padding: UiRect::axes(px(crate::screen::DOCK_PAD_X), px(crate::screen::DOCK_PAD_Y)), align_items: AlignItems::Center, max_width: percent(100.0), ..default() })).with_children(|f| {
+    // Open, the list is the nearest thing in its corner: over the job's cluster and the Next chip, and it takes the press (call 280); above every
+    // cluster, below the key's tip (60).
+    p.spawn((glass_card(Node { flex_direction: FlexDirection::Column, row_gap: px(6.0), padding: UiRect::axes(px(crate::screen::DOCK_PAD_X), px(crate::screen::DOCK_PAD_Y)), align_items: AlignItems::Center, max_width: percent(100.0), ..default() }), GlobalZIndex(30))).with_children(|f| {
         for row in [zeroth, first, second] {
             if row.is_empty() {
                 continue;

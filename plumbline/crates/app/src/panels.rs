@@ -681,15 +681,19 @@ pub(crate) fn whole_row(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) 
     });
 }
 
-/// The north arrow, the cluster folded (call 278): the same disc, doing the same, as a row of the View list. The list stays open, so that a second
-/// click on the disc (straight down) finds it where the first did. There when the disc would be on the cluster.
-pub(crate) fn north_row(p: &mut ChildSpawnerCommands, doc: &Doc) {
+/// The north arrow, the cluster folded (call 278): the same disc, doing the same, as a row of the View list, with the words "North up" beside it
+/// (what a click does; a plan is "north up"). The row is the thing named "North arrow" and takes the press, on the disc or on the words. The
+/// list stays open, so that a second click (straight down) finds it where the first did. There when the disc would be on the cluster.
+pub(crate) fn north_row(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
     if !doc.glass.came.walk || doc.bench.is_some() || doc.walk {
         return;
     }
-    p.spawn(Node { align_items: AlignItems::Center, padding: UiRect::axes(px(2.0), px(3.0)), min_height: px(24.0), flex_shrink: 0.0, ..default() }).with_children(|r| {
+    let mut row = p.spawn((Node { align_items: AlignItems::Center, column_gap: px(7.0), padding: UiRect::axes(px(2.0), px(3.0)), min_height: px(24.0), flex_shrink: 0.0, ..default() }, Named { name: "North arrow".into(), scrolls: true }));
+    row.with_children(|r| {
         north_disc(r, true);
+        r.spawn((text(fonts, "North up", 13.0, Weight::Medium, theme::ink()), Pickable::IGNORE));
     });
+    row.observe(north_press);
 }
 
 /// The north arrow, a small disc in the view's cluster (call 218, point 7; contract 240B1): it turns as the view turns and leans as it tilts, its
@@ -701,7 +705,30 @@ pub(crate) fn north_card(p: &mut ChildSpawnerCommands, _fonts: &Fonts, doc: &Doc
     north_disc(p, false);
 }
 
-/// The disc itself, on the cluster's line or (`in_list`) in the View list, which scrolls.
+/// A press on the north arrow, on the cluster's disc or on its row in the View list.
+/// Told by presses, as the double-click on the model is, and by the program's own clock: a click needs its press and its release on one
+/// thing, and the first click draws the panels again, which can put a new disc under the second press before it is let go (the second
+/// click was then lost and the view only turned north: the north arrow's double-click, call 222 part C).
+fn north_press(press: On<PointerPress>, mut doc: ResMut<Doc>, mut orbit: ResMut<crate::scene::Orbit>, time: Res<Time>) {
+    if press.button != PointerButton::Primary || doc.plan {
+        return;
+    }
+    let now = time.elapsed_secs();
+    // (Kept in the view's own state: the panels are drawn again after a press, and a note kept in the arrow would be lost.)
+    let twice = crate::nav::again(orbit.arrow_click, now, time.delta_secs());
+    orbit.arrow_click = now;
+    let mut to = orbit.pose();
+    to.yaw += crate::nav::turn_between(to.yaw, 0.0);
+    if twice {
+        to.pitch = crate::nav::STRAIGHT_DOWN;
+    }
+    orbit.fly(to);
+    doc.say(Tone::Done, if twice { "Looking straight down, north up." } else { "North is up." });
+    doc.touch();
+}
+
+/// The disc itself, on the cluster's line (named "North arrow", and pressed) or (`in_list`) in the View list's row, which is the named thing
+/// there and takes the press.
 fn north_disc(p: &mut ChildSpawnerCommands, in_list: bool) {
     let mut disc = p.spawn((
         Node { width: px(32.0), height: px(32.0), border: UiRect::all(px(1.5)), border_radius: BorderRadius::all(px(16.0)), align_items: AlignItems::Center, justify_content: JustifyContent::Center, flex_shrink: 0.0, margin: UiRect::horizontal(px(4.0)), ..default() },
@@ -709,28 +736,13 @@ fn north_disc(p: &mut ChildSpawnerCommands, in_list: bool) {
         BorderColor::all(theme::control_edge()),
         UiTransform::default(),
         NorthDisc,
-        theme::Named { name: "North arrow".into(), scrolls: in_list },
     ));
-    // Told by presses, as the double-click on the model is, and by the program's own clock: a click needs its press and its release on one
-    // thing, and the first click draws the panels again, which can put a new disc under the second press before it is let go (the second
-    // click was then lost and the view only turned north: the north arrow's double-click, call 222 part C).
-    disc.observe(|press: On<PointerPress>, mut doc: ResMut<Doc>, mut orbit: ResMut<crate::scene::Orbit>, time: Res<Time>| {
-        if press.button != PointerButton::Primary || doc.plan {
-            return;
-        }
-        let now = time.elapsed_secs();
-        // (Kept in the view's own state: the panels are drawn again after a press, and a note kept in the arrow would be lost.)
-        let twice = crate::nav::again(orbit.arrow_click, now, time.delta_secs());
-        orbit.arrow_click = now;
-        let mut to = orbit.pose();
-        to.yaw += crate::nav::turn_between(to.yaw, 0.0);
-        if twice {
-            to.pitch = crate::nav::STRAIGHT_DOWN;
-        }
-        orbit.fly(to);
-        doc.say(Tone::Done, if twice { "Looking straight down, north up." } else { "North is up." });
-        doc.touch();
-    });
+    if in_list {
+        disc.insert(Pickable::IGNORE);
+    } else {
+        disc.insert(theme::Named { name: "North arrow".into(), scrolls: false });
+        disc.observe(north_press);
+    }
     disc.with_children(|d| {
         // 29 dots across inside the edge, its middle at 14.5.
         d.spawn((Node { position_type: PositionType::Absolute, width: px(29.0), height: px(29.0), ..default() }, UiTransform::default(), NorthRotor, Pickable::IGNORE)).with_children(|r| {
