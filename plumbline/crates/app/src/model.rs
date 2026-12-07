@@ -732,6 +732,12 @@ impl PlaneInfo {
     pub fn short(&self) -> String {
         self.name.strip_prefix("plane ").unwrap_or(&self.name).to_string()
     }
+    /// What the plane is called on its tag (call 279): the model's own name, "plane 4", with
+    /// its word and a capital, "Plane 4", so its number is never read into the area beside
+    /// it; a plane with a name of its own keeps it.
+    pub fn tag_name(&self) -> String {
+        if self.name.starts_with("plane ") { format!("Plane {}", self.short()) } else { self.name.clone() }
+    }
 }
 
 pub struct LineInfo {
@@ -1198,4 +1204,22 @@ fn casing_by_the_each(job: &mut plumbline_world::Job) -> std::collections::HashS
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn plane(name: &str) -> PlaneInfo {
+        PlaneInfo { path: "plane-1".into(), name: name.into(), pitch: Some(8.0), pitch_status: Status::Known, area: Some(97.0), area_status: Status::Known, condition: None, solid: None }
+    }
+
+    /// Call 279: a plane's tag calls it by its word, so "4 97 SF" is never read as "497 SF".
+    #[test]
+    fn a_planes_tag_says_plane_and_its_number() {
+        assert_eq!(plane("plane 4").tag_name(), "Plane 4");
+        assert_eq!(plane("plane 12").tag_name(), "Plane 12");
+        // A plane given a name of its own keeps it.
+        assert_eq!(plane("Porch roof").tag_name(), "Porch roof");
+    }
 }

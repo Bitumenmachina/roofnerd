@@ -53,6 +53,7 @@ open_window "$J"
 place_box wall 9.4 -0.25 2.35 14.5 -0.25 4.4
 place_xy 11.4 -0.25 3.5; WX=\$PX; WY=\$PY
 shot                                    # 01 as opened: a bare house
+grep -P '^model\tTag ' "\$PLUMBLINE_MAP" > "\$T/tags-01.txt" || : > "\$T/tags-01.txt"   # the roof's tags as it opened (call 279, demos/tagsw.md)
 on "Starter assemblies"; park
 shot                                    # 02 the starter assemblies brought in
 click \$WX \$WY                          # the south wall, between its door and its window
@@ -86,6 +87,19 @@ for n in 01 02 03 04 05 06 07 08; do
   [ "$OUT/$n-model.png" -nt "$T/before.json" ] && [ "$OUT/$n-sheet.png" -nt "$T/before.json" ] || { echo "FAIL: no picture $n of both windows from this run"; exit 1; }
 done
 echo "  16 pictures saved to $OUT (model and sheet, after each of 8 steps)"
+
+echo
+echo "== The roof planes' tags as it opened (call 279, demos/tagsw.md) =="
+# A hip roof over 26 ft by 18 ft at 8:12: the slope factor is the root of 1 + (8/12)^2, 1.20185. Each end is a
+# triangle 18 wide and 9 deep, 81 SF on plan, 97 SF on the slope; each side (468 - 162) / 2 = 153 SF on plan, 184 SF.
+WANT=$'Tag Plane 1, 184 SF, 8:12\nTag Plane 4, 97 SF, 8:12'
+HAVE="$(grep -cFx -f <(printf '%s\n' "$WANT") <(cut -f2 "$T/tags-01.txt" | sort -u) || :)"
+echo "    the map's tags: $(cut -f2 "$T/tags-01.txt" | paste -sd ';' -)"
+echo "    wanted rows on the map: ${HAVE:-0} of 2"
+[ "${HAVE:-0}" = 2 ] || { echo "FAIL: the roof planes' tags are not on the map as \"Tag Plane 1, 184 SF, 8:12\" and \"Tag Plane 4, 97 SF, 8:12\""; exit 1; }
+BARE="$(cut -f2 "$T/tags-01.txt" | grep -cP '^Tag [0-9]+ ' || :)"
+echo "    rows named Tag, a bare number and a space: ${BARE:-0}"
+[ "${BARE:-0}" = 0 ] || { echo "FAIL: a tag on the map is a bare number before its area"; exit 1; }
 
 echo
 echo "== What the session left in the saved job =="

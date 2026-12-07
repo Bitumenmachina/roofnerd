@@ -348,7 +348,7 @@ def wears(step, n, words, floor=0.45):
 wears("Plumbing", 7, "3 in waste stack")
 wears("Plumbing", 7, "3/4 in cold water")
 wears("HVAC", 8, "16 x 8 supply")
-wears("Electrical", 9, "0.4 in power")
+wears("Electrical", 9, "power, size not known")
 wears("Foundation", 11, "footing 24 in x 12 in")
 wears("Foundation", 11, "Pad 36 x 36")
 wears("Framing", 10, "LVL 3 1/2 x 11 7/8")

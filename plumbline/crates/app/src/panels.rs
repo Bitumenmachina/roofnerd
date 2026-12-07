@@ -2687,14 +2687,33 @@ pub(crate) fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
             let selected = doc.selected.as_deref() == Some(plane.path.as_str());
             let (main, soft) = if selected { (Color::WHITE, Color::WHITE.with_alpha(0.82)) } else { (theme::ink(), theme::ink_soft()) };
             let across = positions.iter().fold(0.0_f32, |m, q| m.max(q.distance(at)));
-            pill_sized(o, Label { at: at + normal * 0.15, facing: Some(normal), rank: if selected { 0 } else { 1 } }, if selected { 0.0 } else { across * 2.0 }, selected, |l| {
-                quiet(l, fonts, plane.short(), 12.0, Weight::Semibold, main);
+            // Call 279: "Plane 4", then "97 SF", then "8:12", standing apart (it read "4 97 SF", so "497 SF"); and named
+            // on the map as the size tags are, so a script can find it and read it.
+            let name = plane.tag_name();
+            let area = plane.area.map(|a| amount(Some(a), 0, "SF")).unwrap_or_else(|| "no area".to_string());
+            let pitch = plane.pitch.map(theme::pitch_text);
+            let words = [Some(name.clone()), Some(area.clone()), pitch.clone()].into_iter().flatten().collect::<Vec<_>>().join(", ");
+            let mut tag = o.spawn((
+                Node { position_type: PositionType::Absolute, left: px(-2000.0), top: px(-2000.0), padding: UiRect::axes(px(8.0), px(2.0)), column_gap: px(10.0), align_items: AlignItems::Center, border: UiRect::all(px(1.0)), border_radius: BorderRadius::all(px(10.0)), ..default() },
+                UiTransform { translation: Val2::percent(-50.0, -50.0), ..default() },
+                BackgroundColor(if selected { theme::accent() } else { theme::panel().with_alpha(0.90) }),
+                BorderColor::all(if selected { theme::accent() } else { theme::frost_edge() }),
+                theme::card_shadow(),
+                Pickable::IGNORE,
+                Label { at: at + normal * 0.15, facing: Some(normal), rank: if selected { 0 } else { 1 } },
+                Named { name: format!("Tag {words}"), scrolls: false },
+            ));
+            if !selected {
+                tag.insert(Detail { feet: across * 2.0, keep_in_view: false, layer: true, drop: 0.0, tag: false, section: 0.0, alts: Vec::new() });
+            }
+            tag.with_children(|l| {
+                quiet(l, fonts, name, 12.0, Weight::Semibold, main);
                 match plane.area {
-                    Some(area) => quiet(l, fonts, amount(Some(area), 0, "SF"), 12.0, Weight::Medium, if selected || plane.area_status == Status::Known { main } else { theme::figure_ink(plane.area_status) }),
-                    None => quiet(l, fonts, "no area", 12.0, Weight::Medium, if selected { main } else { theme::red() }),
+                    Some(_) => quiet(l, fonts, area, 12.0, Weight::Medium, if selected || plane.area_status == Status::Known { main } else { theme::figure_ink(plane.area_status) }),
+                    None => quiet(l, fonts, area, 12.0, Weight::Medium, if selected { main } else { theme::red() }),
                 }
-                if let Some(pitch) = plane.pitch {
-                    quiet(l, fonts, theme::pitch_text(pitch), 11.5, Weight::Regular, soft);
+                if let Some(pitch) = pitch {
+                    quiet(l, fonts, pitch, 11.5, Weight::Regular, soft);
                 }
                 // The flag stays on a selected facet too: a light mark on the blue.
                 if plane.worst() != Status::Known {

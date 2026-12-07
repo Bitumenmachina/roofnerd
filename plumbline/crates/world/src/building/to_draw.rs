@@ -455,7 +455,10 @@ pub fn placements(job: &mut Job) -> (Vec<Placement>, Vec<(String, String)>) {
                     Shape::Run { a, b, round, rect } if kind.is_segment() => {
                         let upright = (a[0] - b[0]).hypot(a[1] - b[1]) < 1.0e-6 && (a[2] - b[2]).abs() > 1.0e-6;
                         let stack = upright && class == Some("Sanitary") && round.is_some_and(|d| d >= 0.25 - 1.0e-6);
-                        let tag = run_tag(type_name, *round, *rect, class);
+                        // A cable is not read by its jacket (call 279): the size it is held at is
+                        // what makes it take room and clash, and a cable's size is its
+                        // conductors, which the model does not hold. So it is given no size.
+                        let tag = if kind == Kind::Cable { run_tag(Some("cable"), None, None, class) } else { run_tag(type_name, *round, *rect, class) };
                         (tag.map(|t| if stack { format!("{t} stack") } else { t }), stack)
                     }
                     _ if type_name.is_some() => (type_name.map(str::to_string), false),
