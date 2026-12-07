@@ -119,6 +119,7 @@ build it.
 - **A cable's label reads as a pipe's** (the lead, reading `tradesw`'s pictures of 2026-12-06): with Sizes on,
   the electrical runs say "0.4 in power" and "0.4 in lighting". An electrician writes the cable (14/2 NM), not
   its thickness. Goes with the wording pass (call 267's list); what the estimate prices is not touched.
+- **A window too short for the dock's list of tools** (call 280): under about 406 units high (the least window, 720 by 520, at the two larger steps of lettering) the open list's head is cut at the window's top. The mend is a list that scrolls in its room, as the job's sheets do; owed with the look piece.
 - **Seen in the manual's pictures of 2026-12-06 and not mended** (the worker that retook them; each goes to the
   wording pass unless said): a value left Assumed reads "found as drawn (checked on site)" beside Measure on
   the Elevation row (`field/04`: looked at first, it may be a wrong word on a number); the estimate window's

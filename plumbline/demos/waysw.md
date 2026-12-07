@@ -37,7 +37,7 @@ do what they did, pressed as a person presses them.
      Sun and Tilt as I dive; the list stands whole on the screen;
    - the list shut again, `on "Walk"` puts the view on foot (the map says so), and
      `on "3D"` brings it back;
-   - `turn_by 40`, then `on "North arrow"`: the view's bearing reads north-up (0, as
+   - `turn_to 40` (it was written `turn_by 40`; the view opens turned about 43 degrees the other way, so a turn by 40 lands near north and proves nothing: call 280), then `on "North arrow"`: the view's bearing reads north-up (0, as
      `turn_to` reads it) where it read 40 before;
    - `on "Whole job"`: the window says the same line the key F gave at the start.
 5. **Session d: 1024 by 768 at the largest lettering.** The window is 1024 / 1.5 =

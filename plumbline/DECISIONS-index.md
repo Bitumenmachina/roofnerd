@@ -310,3 +310,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 12501 | Call 277 (2026-12-07): window calls take the lock in the order they came; the way to Bearing |
 | 12527 | Call 278 (2026-12-07): the dock at larger lettering: the view's cluster folds first |
 | 12576 | Call 279 (2026-12-07): a roof plane's tag says "Plane", and a cable's tag does not read its jacket |
+| 12607 | Call 280 (2026-12-07): an open list of tools stands nearest; the mend's file list widened |

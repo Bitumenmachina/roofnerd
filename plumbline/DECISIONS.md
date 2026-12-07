@@ -12603,3 +12603,34 @@ to `PROPOSALS.md` 41.
 with Sizes on: "0.4 in power" becomes "power, size not known". The
 model's test of `run_tag` (`call177.rs`) does not move: what `run_tag`
 says of a size it is given is unchanged; a cable is no longer given one.
+
+## Call 280 (2026-12-07): an open list of tools stands nearest; the mend's file list widened
+
+On the mend builder's return (contract 278E). Three things, decided before the
+second issue of the mend.
+
+1. **The contract's file list was wrong, not the builder.** The north arrow's row
+   cannot write a word without the lettering it is handed, and the one place that
+   calls it is in `clusters.rs`. That call site is allowed (the row is handed the
+   lettering); nothing else in `clusters.rs` but point 3's line.
+2. **`demos/waysw.md` point 4 said `turn_by 40`; it now says `turn_to 40`.** The
+   view opens turned about 43 degrees the other way, so a turn by 40 lands near
+   north and the north arrow's check proves nothing. The check is made harder,
+   not easier: the bearing must read off north before the press.
+3. **Found by point 5, and older than call 278:** at 1024 by 768 at the largest
+   lettering the list the dock's opener opens reaches up behind the "Next" chip;
+   the chip stands over the list's first row and takes the press meant for Wall
+   (on the build before call 278 no drawing tool could be reached there at all).
+   **An open list of tools is the nearest thing in its corner: it stands over the
+   job's cluster and the Next chip and takes the press.** A list a person has just
+   opened is what they are reading; the chip comes back when the list shuts.
+   Nothing is shrunk, moved or put on a second line. Where the list does not
+   reach the chips nothing changes on screen.
+
+**Not mended, and said in STATUS.md:** a window too short for the list even so
+(under about 406 units high: the least window, 720 by 520, at the two larger
+steps of lettering) cuts the list's head at the window's top. The mend is a list
+that scrolls in its room, as the job's sheets do; it is owed with the look piece.
+
+**No expectation moves.** `demos/waysw.md` point 5 stands as written (Wall in
+hand through the opener); it is what found the fault.

@@ -70,3 +70,27 @@ what is there; if it truly is not there, stop and report what is missing.
 - The two pictures, a few lines each: every word in the open View list from the top;
   what the dock and the cluster show at 1024 by 768, and anything wrong there.
 - Tests added (names); tests changed (there should be none).
+
+## Second issue (2026-12-07, call 280)
+
+The first return stopped rightly at the file list. It is widened by exactly this:
+
+- `crates/app/src/clusters.rs`: (a) the one call of `north_row` (it is handed the
+  lettering); (b) in `flyout`, the list's card is given its place in the stack so
+  that, open, it stands over the job's cluster and the Next chip and takes the
+  press (above every cluster, below the key's tip, which is at 60). Nothing else
+  in that file.
+- `crates/app/src/panels.rs`: `north_row` and `north_disc` as before (the row is
+  the named thing in the list and takes the press; the disc on the cluster's line
+  is unchanged).
+- `demos/waysw.sh`: as you left it. `turn_to 40` is accepted (`demos/waysw.md` now
+  says so); your extra evidence lines stay.
+
+Then, on a build with both: `cargo test -p plumbline-app`; `waysw`; `quietw toolsw`;
+`cabinetsw fixes197w` (each opens a list from the dock at the usual size: nothing
+may change there). Pictures to `SCRATCH/278E/pics/`: the View list open while
+folded (with **North up**), the Tools list open at 1024 by 768 (every tool's mark
+and word in view, nothing over them), and the dock's list open at 1600 by 960
+from `cabinetsw` or `fixes197w` (as it was). If the frosted card looks different once
+it is raised (its blur, its shadow, its edge), say so with the picture; do not
+mend that beyond the one line. Same rules, same report.
