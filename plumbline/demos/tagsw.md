@@ -31,6 +31,7 @@ before that line fails ("none").
 ## The model (`crates/world/tests`, one test)
 
 The sample whole house's placements (`building::placements`): every cable's tag is
-"power, size not known" or "lighting, size not known" (the sample has four: two
-power, two lighting), and no cable's tag has "in" for a size; a pipe's and a duct's
+"power, size not known" or "lighting, size not known" (the sample has four cable
+runs, two power and two lighting, each drawn as four straight pieces: sixteen
+pieces, eight of each), and no cable's tag has "in" for a size; a pipe's and a duct's
 tags are as they were ("3/4 in cold water", "16 x 8 supply" are still among them).
