@@ -12634,3 +12634,53 @@ that scrolls in its room, as the job's sheets do; it is owed with the look piece
 
 **No expectation moves.** `demos/waysw.md` point 5 stands as written (Wall in
 hand through the opener); it is what found the fault.
+
+## Call 281 (2026-12-07): the wording pass, cut in two, and the words decided
+
+Calls 267 and 274 left a list of words to the lead. It is cut in two pieces,
+and what is not words is sent where it belongs.
+
+**Piece W1: words only** (contract `handoff/contracts/contract-281W.md`). No
+number, no meaning, no file changes. Each is the word on the screen; a control's
+name on the map follows its word unless said.
+
+| Where | Was | Is |
+| a cost line's row, in a thing's panel | Take off | **Remove line** (an estimator's takeoff is the measuring; this takes a line off) |
+| the Layers sheet's head | Pin / Pinned | **Keep open** / **Kept open** |
+| the layer of the building itself | Architecture | **Architectural** (as the drawing set says it; the model's own name for it does not change) |
+| the View list | Tilt as I dive | **Tilt as I zoom in** (and any other "dive" a person reads becomes "zoom in") |
+| the first job's list, walls drawn and no drawing | Add a drawing (walls drawn without one) | **Add a drawing (optional: walls are drawn)** |
+| the Next chip | Next: Verify in field · 9 of 10 | **Next: Verify in field · 9 of 10 done** (the count is of steps done; beside "85 to verify" it read as nine verified) |
+| the price's cluster | 3 not priced; 2 lines unpriced | **3 things not priced**; **2 lines not priced** (one word for one fact; "thing" singular at one) |
+| the Keys sheet | F2: Save the job | the key the job's menu names for Save, then "or F2" |
+| the job's menu, the Lettering row | Lettering | **Lettering: regular**, **large**, **larger**, **largest** (the four steps) |
+| the tool chest, empty | (blank) | **No items yet. Bring in the Starter tool chest (the job's menu, Bring in), or make one with New item.** |
+
+"Tool chest" stays (call 274). A plan's file name is the person's own and stays.
+
+**Expectations that move with these words, and only by them:** the test of the
+Next chip's height (`panels.rs`, the 48-letter line of call 264 point 10) takes
+the new words and its figure is worked again by hand in its comment;
+`demos/navw.sh` and `demos/waysw.md`/`waysw.sh` where they name "Tilt as I dive";
+any script line that reads one of the words above from the window. Each is
+listed, word for word, in the builder's report.
+
+**Looked at first, changed only by a call:** the Elevation row that reads "found
+as drawn (checked on site)" beside Measure (`manual/pictures/field-04`). If the
+value is Known and Measure is there to measure it again, nothing is wrong and
+the row needs no word. If a value that is Assumed says it was checked on site,
+that is a wrong word on a number and comes back to the lead before any other
+piece.
+
+**Piece W2: how a length and a quantity are written** (one way of writing a
+length; a quantity to the places its unit is bought in, not "143.1084 SF").
+Not issued until W1's builder has listed, changing nothing, every place the
+window writes a length or a quantity and by which function. The rule is then a
+call of its own: it is how a number is shown, and that is the lead's.
+
+**Sent elsewhere.** Write out's words ("Estimate workbook" beside "Estimate
+list", "Field list", "(IFC4)" in a message) go to part B2, which rebuilds Bring
+in and Write out on the files crate and takes its words from there. The
+estimate window's "unpriced", its foot's bare dot and its cut words are part
+C's. A Drawing's panel with empty rows, and the chips at the head of Layers
+that do not say what they do, go to the look piece.

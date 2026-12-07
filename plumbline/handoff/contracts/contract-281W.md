@@ -1,0 +1,69 @@
+# Contract 281W: the wording pass, piece W1 (words only)
+
+For one builder, on a model that is not the lead's. Issued only after the two
+tags (call 279) are accepted. The lead accepts by reading the diff, the report
+and the pictures, then by its own window run and a judge.
+
+## What is decided (do not redesign it)
+
+`DECISIONS.md` call 281, whole: the table of words, the expectations that move,
+what is looked at first, what is sent elsewhere.
+
+## Files you may change
+
+- `crates/app/src/` : only the strings in call 281's table, where each stands
+  (`panels.rs`, `clusters.rs`, `theme.rs`, `screen.rs` for the lettering step's
+  word), and the one test the call names. A unit test for a word that can be
+  tested without a window (the Next chip's words, the price cluster's two
+  counts at 1 and at 2, the lettering step's word at each of the four steps).
+- `demos/*.sh`, `demos/*.md`: only the words of call 281's table where a script
+  or its text names one. Nothing else in any script.
+
+Nothing else: no other crate, no gate, no check, no other document. The command
+line's words do not change (`crates/world`, `crates/cli`, `crates/files`).
+
+## Rules
+
+- **First, before any change:** (1) look at the Elevation row as call 281 says
+  (the code that writes the row, and what the value is in `demos/fieldw.sh` when
+  the row reads so); report which of the two cases it is; change nothing there.
+  (2) List, changing nothing, every place the window writes a length or a
+  quantity for a person and the function that writes it (file, line, one
+  example of what it prints): this is piece W2's survey. Write both to
+  `SCRATCH/281W/first.md` before you build.
+- No test, check line or expectation is removed, renamed, skipped or made
+  easier, but for the words call 281 names. A script that reads an old word
+  takes the new word and nothing more. If something else fails, stop and report.
+- A control's name on the map follows its new word (so `on "Remove line"`), and
+  every other control keeps its name. Say in your report every name that changed.
+- If a new word does not fit its place (it is cut, or pushes a thing out of its
+  line, or a line of `quietw` fails), **stop and report the measured widths**; do
+  not shorten the word, shrink the type or put it on two lines.
+- Every word must pass `tools/gate-language.sh` (run it from the repository root).
+- Every cargo command goes through `tools/quiet.sh`, with
+  `CARGO_TARGET_DIR=SCRATCH/tgt-mine --offline` (SCRATCH is
+  `/tmp/claude-0/-home-user-roofnerd/ca6a484f-c0e5-523e-99ce-c9d574b09f03/scratchpad`).
+  No build runs while a window demonstration runs. Never touch
+  `/tmp/buildos-window.lock` or its queue by hand.
+- Window runs: freeze your build into `SCRATCH/281W/bin/` and run, from
+  `plumbline/`, `WINDOW_RUN_OUT=target/window-run-281W PLUMBLINE_BIN=SCRATCH/281W/bin
+  tools/window-run.sh <up to three names>`. Pictures are read after a run ends.
+- Do not commit, do not push. If something you need is refused or not allowed
+  here, stop and report it; do not work around it and do not ask anyone to do it
+  for you.
+
+## Done when
+
+1. `cargo test -p plumbline-app` passes (what there is, and yours).
+2. `quietw waysw navw` pass; then `sheetsw screensw moneyw`; then `fieldw
+   itemlibw firstw` (the first job's list is in `firstw`; the tool chest in
+   `itemlibw`).
+3. You have read, as a person, one picture of each changed word and copied them
+   to `SCRATCH/281W/pics/`.
+
+## Report (short, your final message)
+
+`first.md`'s two findings in a few lines; what changed by file; every map name
+that changed; every script and test line that took a new word, word for word;
+each window run, pass or fail (a fail with the last lines of its log); the
+pictures, a line each; anything that reads wrong to a first-time user.
