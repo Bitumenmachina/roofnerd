@@ -168,3 +168,7 @@ the ink of Unknown, and nothing else that reads "none" moves; "to put it down"
 after "Tool put away." becomes "to put it away". A script or test that reads one
 of these words takes the new word and nothing more. Then freeze again and run the
 whole "Done when" list from its first call.
+
+## Accepted
+
+Call 294 (2026-12-08), on programs built from `be71502`. What its judge found goes to W2a, the look piece and part C as that call says.

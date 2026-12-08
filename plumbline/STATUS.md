@@ -5,8 +5,8 @@ nothing is added below, and what is no longer so is taken out. How it came to be
 is the calls in `DECISIONS.md` (`DECISIONS-index.md` finds one). Everything this file
 held before 2026-11-26 is `STATUS-history.md`.
 
-**As of 2026-12-07, the lead. It is not a release candidate and it is not tagged.**
-Parts A and B1 of the window's layout are accepted (call 275). Of the four faults owed on them two are mended and accepted (the dock at larger lettering, call 282; the roof plane's tag, call 284), and so are the smallest windows (the lettering, call 285; the card of the tool in hand, call 289); "Where it stopped" below is the first read and the next work.
+**As of 2026-12-08, the lead. It is not a release candidate and it is not tagged.**
+Parts A and B1 of the window's layout are accepted (call 275). Of the four faults owed on them two are mended and accepted (the dock at larger lettering, call 282; the roof plane's tag, call 284), and so are the smallest windows (the lettering, call 285; the card of the tool in hand, call 289), and the first piece of the wording pass, W1 (call 294: what the price needs, "no lines", "not entered", "Remove line", and twenty more); "Where it stopped" below is the first read and the next work.
 
 ## Where the work is
 
@@ -64,9 +64,15 @@ the build goes on without asking him, and what he is sent is the manual, changed
   ground stopped 0.729 ft off, where the line wants under 0.7) and passed its second (0.667); no tool is in
   hand on that path. A judge on another model read twelve of that run's pictures from three seats
   (`research/judgment-card-1207.md`, ruled in call 289).
-- **`tools/committed.sh`: passed on 052d280 (124 test runs from a clean copy of the commit, the window's crate among them)** (2026-12-07; run with `passed on 052d280 (124 test runs from a clean copy of the commit, the window's crate among them)_LEAN=1`, call 253, the disk being
-  short; the commits between 4e59eab and it change records only). Commits after it change records only,
-  until STATUS says otherwise.
+- **The wording pass, piece W1 (call 294), the lead's own run on programs built from be71502** (2026-12-08):
+  the window's crate, 135 tests pass; the model's `call279`, `call284`, `call290`; the three gates. Twenty-one
+  window demonstrations, each alone, each on its first run: `quietw waysw navw sheetsw screensw moneyw fieldw
+  itemlibw firstw cardw` (65 lines) `lettersw toolsw`, and six whose scripts read a changed word, `renow
+  tradesw fixes197w d5w fixes209w twoplansw`. A judge on another model read the run's pictures from named
+  seats, in two readings (`research/judgment-words-1208.md`, ruled in call 294).
+- **`tools/committed.sh`: passed on be71502 (126 test runs from a clean copy of the commit, the window's
+  crate among them)** (2026-12-08; run with `COMMITTED_LEAN=1`, call 253, the disk being short). Commits
+  after it change records and the manual's pictures only, until STATUS says otherwise.
 - After the earlier program left the branch, the roofing crate's 122 tests were run
   again and pass (three of them read two of its files, now kept byte for byte in
   `crates/roofing/tests/engine/`). The two rewritten gates were each proved red and
@@ -129,18 +135,17 @@ build it.
 - **"Bearing" is under "Where it came from"** (call 271): Behind the wall (bearing, and what is in the wall) stands
   inside that row of a wall's panel, which opens shut. A man who wants to say a wall is bearing does not look there.
   Goes with the look piece. The map gives the way to it through that row (call 277).
-- **An empty tool chest says nothing** (call 270): the sample house brings no items, so the tool chest opens
-  blank. It is to say how it is filled (Bring in, Starter tool chest; New item). Goes with the wording pass.
 - **Read from the seats of the people who will use it** (`research/seats-manual-1207.md`, 123 findings,
   ruled in call 287). Mended in the manual (call 291): each trade now has a section and a picture of its
   own work, and each picture of the sample house says which job it is of, so 85, 87 and 89 "to verify" say
-  why (every figure the command line can give follows from its job). Still so: counts stand with no noun,
-  "Labor none" reads as a zero (W1 is mending both), a clash's label says a room and not what meets what
-  (piece S), and colours carry two meanings with no key (the look piece).
+  why (every figure the command line can give follows from its job). Mended in the window (call 294): a total over nothing reads
+  "no lines", and the price's counts say what they count. Still so: the counts under a tab and beside a layer
+  stand with no noun (part C, the look piece), a clash's label says a room and not what meets what (piece S),
+  and colours carry two meanings with no key (the look piece).
 - **The tags' judge** (`research/judgment-tags-1207.md`, ruled in call 284). A cable's tag no longer gives a
   thickness: it says what it carries and that its size is not known (the model does not hold a cable's
-  conductors). Owed: the service conduit's tag, "2 in power", reads as a cable's size and is to say **2 in
-  conduit, power** (with the wording pass, piece W1); each straight piece of a cable wears its own tag, so
+  conductors). The service conduit's tag reads **2 in conduit, power** (call 294). Owed: each straight piece of a
+  cable wears its own tag, so
   the electrical view repeats itself, some tags stand beside their runs, and power and lighting are two
   purples told apart by a dot (the look piece).
 - **Found by the judge of the manual's trade pictures** (`research/judgment-manual-1208.md`, call 291): a trim
@@ -151,22 +156,18 @@ build it.
   frame; the panel, the meter and the devices are not on the electrical view (the look piece).
 - **Fourteen messages lose their last sentence** (surveyed 2026-12-07, `research/survey-words-1207.md`
   table 5; call 290, point 5): the strip holds two lines of 78 letters and ten messages are longer at every
-  size of window; what is lost is what to click next. Piece S. **"Price no figure" where no overhead or
-  profit has been entered**, "none" for a total over no lines, counts with no noun ("Mechanical 51" is
-  drawn pieces, "Roof 4" planes), and a clash's label that says only its room: call 290 says the words and
-  which piece takes each (W1, S, part C, the look piece).
+  size of window; what is lost is what to click next. Piece S, with the capital the strip
+  gives a second line (call 293) and a clash's label that says only its room. Counts with no noun ("Mechanical
+  51" is drawn pieces, "Roof 4" planes): part C and the look piece (call 290).
 - **The smallest windows are mended and accepted** (calls 285 and 289): the lettering shown is never larger
   than the window has room for (680 by 424 units), and the card of the tool in hand stands on a line of its
   own, whole, breaking by whole parts (`demos/cardw.md`). What its judge left, and where each goes (call
-  289): Fixture's field "Size L x W x H, ft" cuts its own example at every size, and a long message loses
-  its last word at every size (156 letters that do not break into two lines of 78): both the wording pass,
-  W1. In a small window the foot of the window stands over the lower part of the plan and the house is not
+  289): Fixture's field "Size L x W x H, ft" now shows its example whole (call 294; `cardw` K8); a long message
+  loses its last word at every size (156 letters that do not break into two lines of 78): piece S. In a small window the foot of the window stands over the lower part of the plan and the house is not
   moved clear of it; the short dock does not show which tool is in hand; a key's tip is cut by the window's
   edge; where the hint is below, the card's right part is empty glass; a level name longer than
   "foundation" in the folded cluster has not been looked at: all the look piece.
-- **The lettering's judge, sent on** (`research/judgment-letters-1207.md`, ruled in call 285): the message
-  when the lettering is shown smaller is to say that the size chosen comes back (with the wording pass);
-  Larger where there is no room should read as not to be had before it is pressed, "All items" does not read
+- **The lettering's judge, sent on** (`research/judgment-letters-1207.md`, ruled in call 285): Larger where there is no room should read as not to be had before it is pressed, "All items" does not read
   as something to press, dimensions crowd each other on a small plan, the job's name is cut where there is
   room for it (the look piece).
 - **The dock's judge, sent to the look piece** (call 282): at 1600 wide the dock's openers read by name, "More
@@ -180,10 +181,20 @@ build it.
 - **Seen in the manual's pictures of 2026-12-06 and not mended** (the worker that retook them; each goes to the
   wording pass unless said): a value left Assumed reads "found as drawn (checked on site)" beside Measure on
   the Elevation row (`field/04`: looked at first, it may be a wrong word on a number); the estimate window's
-  foot shows a bare dot where a message would stand; "Next: Verify in field · 9 of 10" stands beside "85 to
-  verify" (two counts of one list); a Drawing's panel shows Cost lines, Where it came from and Work as empty
+  foot shows a bare dot where a message would stand; a Drawing's panel shows Cost lines, Where it came from and Work as empty
   rows; the bring-in message says "(IFC4)"; Write out's "Field list" is the verify-in-field list as a
   workbook, not the field's sheet of call 234 (which is still command line only).
+- **The judge of W1's words, sent on** (`research/judgment-words-1208.md`, ruled in call 294). To the next
+  wording piece, W2a: the Lettering row reads "Lettering: large" beside its button "Larger" (it is to read
+  "Lettering: 2 of 4"); "Keys" is the one row of the job's menu with no words beside it; "Vanity, 36 in in
+  hand" (to begin "In hand: Vanity, 36 in."); Esc on a tool's card says "Cancelled." where the framer reads his
+  tool leaving his hand ("Wall put away."); "Take its lines off" and "Took ... off" beside "Remove line";
+  "The sheet 1 lines"; "Ctrl+S" beside "Ctrl and Z"; under a Price that needs both, the reason names only
+  overhead. No picture shows "Remove line" or New item's example "fixture or equipment": W2a takes one of
+  each. A quantity to four decimals ("143.1084 SF"): W2b.
+  To the look piece: "Kept open" does not read plainly as a switch. To part C: "cost code: unknown / not
+  coded", "no quantity" beside "unknown" for one fact, and the recap's counts cut at larger lettering
+  ("Material 238 li").
 - `roomlinew` passes only on a second run (so again on the lead's run of 2026-12-06): its check that the room
   line lies over the pink of the wall that came down reads 20 against "more than 20". It was so before the
   layout work; the figure is at its edge and the check is not loosened. Owed: measure the pink inside the
@@ -221,17 +232,18 @@ build it.
 
 Everything is in this branch; nothing that matters was left on the machine it was built on.
 
-1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 292 (286 is Patrick's of 2026-12-07: the cloud, the record kept current, pictures read from each user's seat; 287 is what the first read from the seats found in the manual's pictures and where each group goes; 289 accepts the card of the tool in hand and says where what its judge left goes; 290 rules the survey of words: what "none", "no figure" and "not entered" mean, a message is never cut, a clash's label, and which piece takes each; 291 accepts the manual's trade sections and says what their judge found in the program; 292 rules the two places the wording pass stopped).
+1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 294 (286 is Patrick's of 2026-12-07: the cloud, the record kept current, pictures read from each user's seat; 287 is what the first read from the seats found in the manual's pictures and where each group goes; 289 accepts the card of the tool in hand and says where what its judge left goes; 290 rules the survey of words: what "none", "no figure" and "not entered" mean, a message is never cut, a clash's label, and which piece takes each; 291 accepts the manual's trade sections and says what their judge found in the program; 292 and 293 rule the three places the wording pass stopped; 294 accepts its first piece, W1, lists every word that changed and says where what its judge found goes).
 2. Build and look: `cargo test --workspace`, then `cargo run -p plumbline -- sixteen /tmp/h.json` and
    `cargo run -p plumbline-app -- /tmp/h.json`. The window that opens is the accepted layout (call 275).
 3. The faults owed, one small piece at a time, each accepted (the lead's run, a judge, the commit check)
    before the next is issued:
-   the wording pass, piece W1 (calls 281, 287, 289 and 290, contract 281W; its survey is
-   `research/survey-words-1207.md`; after it all the manual's pictures are retaken); piece S (call 290: a
-   message takes the lines it needs and is never cut; a clash's label names what meets what); piece T (call 291: a trim line's size read where it is written
-   "5/4 x 6"; pads, posts and beams in the takeoff; a pad footing's concrete); W2; W3
+   all the manual's pictures retaken on the programs of W1 (call 294); piece S (calls 290 and 293, contract
+   290S, demonstration `demos/saidw.md`: a message takes the lines it needs, to four, and is never cut; a
+   clash's label names what meets what); W2a (the words the judge of W1 found, call 294); piece T (call 291: a trim line's size read where it is written
+   "5/4 x 6"; pads, posts and beams in the takeoff; a pad footing's concrete); W2b (lengths and quantities
+   written one way); W3
    ("snap" and a shape's "blocks", through the model's messages); the look piece (section G lines 3, 8 and 14; "Bearing";
-   what calls 282, 284, 285, 287, 289 and 291 sent it).
+   what calls 282, 284, 285, 287, 289, 291 and 294 sent it).
 4. A piece that comes back a second time not accepted is made smaller before it is sent back.
 5. Then, in order: part B2, part C, step 7 (the three long files), step 8 (the name), step 9 (items 9 to 12
    judged again), the tag, and the production ruling asked of Patrick.

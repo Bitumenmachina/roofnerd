@@ -13338,3 +13338,146 @@ it is undone. `demos/lettersw.sh` and `lettersw.md` take that word.
 Seen in the same picture, older than W1, sent to piece S: the strip gives the
 second line of any message a capital first letter ("Larger."): `pretty` is put
 on every line where it belongs on the first.
+
+## Call 294: the wording pass, piece W1, is accepted (2026-12-08)
+
+Contract 281W as calls 281, 284, 285, 289, 290, 292 and 293 left it. Built by a
+worker on another model; run by the lead; judged from named seats; the commit
+check passed.
+
+**What was run, on programs built from `be71502`.** The window's crate: 135
+tests. The model's `call279`, `call284`, `call290`. The three gates. Window
+demonstrations, each alone, all on their first run: `quietw waysw navw`,
+`sheetsw screensw moneyw`, `fieldw itemlibw firstw`, `cardw` (65 lines)
+`lettersw toolsw`, and, because their scripts read a changed word and were not on
+the contract's list, `renow tradesw fixes197w` and `d5w fixes209w twoplansw`: twenty-one, none on a second run. `tools/committed.sh` passed on `be71502` (126
+test runs). The first window call was stopped by the machine's two-hour limit
+after six demonstrations had passed and was carried on from the seventh; nothing
+was run twice to get a pass.
+
+**As built: every word that changed.**
+
+| Where | Was | Is |
+|---|---|---|
+| the price, over the model and on its card, where a percentage was never typed | "no figure" | "needs overhead and profit", "needs overhead", "needs profit" |
+| the recap's Price cell, the same case | "no figure" | "needs both", "needs overhead", "needs profit" |
+| the recap's Overhead and Profit boxes, never typed | "not set" | "not entered" (a box typed and emptied still reads "not set") |
+| a money total over nothing (recap rows, columns, divisions) | "none" | "no lines"; "no figure" where its lines are all left out |
+| a supplier's column with nothing quoted | "none" | "no quote" |
+| a roof plane with no pitch | "Pitch none", as Known | "Pitch not entered", as Unknown |
+| a cost line's button | "Take line off" | "Remove line" |
+| the price's counts | "N not priced", "N lines unpriced" | "N things not priced", "N lines not priced" |
+| the header's first count | "N known" | "N values known" |
+| a tool let go with Esc | "Tool put down." | "Tool put away."; "Esc again to put the tool away." |
+| an item from the tool chest | "...to put it down"; "{item} put down." | "Click it here again to put it away."; "{item} put away." |
+| the Layers panel | "Pin" / "Pinned" | "Keep open" / "Kept open" |
+| the layer | "Architecture" | "Architectural" |
+| the View menu | "Tilt as I dive" | "Tilt as I zoom in" |
+| on foot | "...to look round" | "...to look around" |
+| the job's menu, Lettering | "Lettering" alone | "Lettering: regular", "large", "larger", "largest" |
+| lettering shown smaller | "Lettering shown smaller to fit this window." | "Lettering shown smaller to fit. A larger window brings it back." (call 293) |
+| the Keys sheet, Save | "F2" | "Ctrl+S or F2" |
+| the first job's step, walls drawn and no drawing | "Add a drawing (walls drawn without one)" | "Add a drawing (optional: walls are drawn)" |
+| the Next chip | "Next: ... · 9 of 10" | "Next: ... · 9 of 10 done" |
+| New item, the Kind field's example | "equipment, fixture or furnishing" | "fixture or equipment" |
+| the empty tool chest | an empty list | "No items yet. Bring in the Starter tool chest (the job's menu, Bring in), or make one with New item." |
+| a conduit's tag on the house | its size alone | "2 in conduit, power" |
+| the Fixture card | Size 170 wide, System 170 | Size 120, System 180: the example "like 2 × 1.5 × 3" is whole (K8) |
+
+"Opened." is as it was (call 292). What the command line prints is byte for byte
+as before.
+
+**Names on the map that changed** (a script that clicks one takes the new name):
+"Take line off: {line}" is "Remove line: {line}"; "Pin the layers" is "Keep the
+layers open"; "Show Architecture" is "Show Architectural"; "Tilt as I dive" is
+"Tilt as I zoom in".
+
+**Expectations that took a new value, each from a call above.** `cardw`: K8 added
+(red on the programs of before at all four windows: the example 92.3 to 93.0 wide
+in a room of 82), the Fixture card's box before 862 wide, the table by hand.
+`quietw`: M3 reads "needs overhead and profit"; N4 reads a row that begins
+"Lettering: ". `lettersw`: the message of call 293. `sheetsw`: the menu's title
+"Lettering: {step}". `renow`: clicks "Remove line: Brick veneer". `navw`: clicks
+"Tilt as I zoom in". `tradesw`: the conduit's tag. The window's crate: the test
+of the Next chip uses the 53-letter line with "done"; two tests added; none
+removed. The model: `call284.rs`, `call290.rs` added; one public function,
+`view::percent_not_entered`. No test was removed, renamed or eased (the lead read
+both of the worker's diffs for it).
+
+**The judge** (`research/judgment-words-1208.md`, seats named, in two readings: the first
+sampled about forty pictures and could not find eight of the words, so a second
+judge was sent for those eight; 38 findings). Seen right and whole from its seat: "Pitch not entered" (the roofer),
+the two counts of what is not priced (the builder), "2 in conduit, power" (the
+electrician), "look around" (the homeowner), "Tool put away." and "put it away"
+(the framer, the finish carpenter), "values known" (the engineer), the lettering
+message on one line, "no lines", the Next chip. Ruled:
+
+1. **W15, the Lettering row** ("Lettering: large" beside the button "Larger": the
+   man with poor eyes cannot tell the step from the button). True. The row will
+   read **"Lettering: 2 of 4"** (1 of 4 is the regular size), with Smaller and
+   Larger as they are. In piece W2a.
+2. **W16.** "Keys" is the one row of the job's menu with no words beside it: it
+   takes **"what each key does"**. Save's "Ctrl+S" there stands; "or F2" is on the
+   Keys sheet. W2a.
+3. **W3.** "Vanity, 36 in in hand" (a size, then "in"): the message will begin
+   **"In hand: {item}."** W2a.
+4. **W8, W19.** Esc on a tool's card, before the tool is in hand, says
+   "Cancelled."; the same key a moment later says "Tool put away." To the framer
+   both are his tool leaving his hand: where Esc shuts a tool's card it will say
+   **"{Tool} put away."** "Cancelled." stays for a value half typed. W2a.
+5. **W9.** "The sheet 1 lines" and "143.1084 SF": the first W2a, the second W2b.
+6. **W5.** "Kept open" reads as a state but not plainly as a switch: the look
+   piece (a switch reads on or off at a glance).
+7. **W10, W23.** "cost code: unknown / not coded"; "no quantity" beside "unknown"
+   for one fact on the estimate: part C.
+8. **W1, W2, W12, W21: stand.** "Surface unknown", "Pitch not entered" and "Cost
+   no figure" are three facts (call 290: not known; to be typed here; cannot be
+   worked). The price strip's "no figure" has its reason on the price's card. The
+   ten steps are listed when the chip is clicked. A drawing is called by its
+   file's name because that is what the person picked.
+9. **W17, W21's capital** on a second line: piece S (call 293).
+10. **W18 was the brief's error, not the window's**: the example "fixture or
+    equipment" is in New item's Kind field; the Fixture card's "What it is, like
+    Lavatory" is right.
+
+11. **The second reading.** Found on the lead's pictures, whole and right from its
+    seat: "needs overhead and profit" and, in the recap, "needs both", "not
+    entered", "no figure" (`quiet/a`); "no quote" (`d5/04`); "Tilt as I zoom in"
+    (`navw/b`); "Add a drawing (optional: walls are drawn)", the Keys sheet's
+    "Ctrl+S or F2" and the empty tool chest's words (`sheets/1600`). **Not on any
+    picture: "Remove line"** (its button is below the cut of every panel
+    pictured; `renow` clicks the control of that name and the line comes off) **and
+    New item's example "fixture or equipment"** (in the source; no demonstration
+    of this run pictures the empty form). Neither is called shown: each gets its
+    picture in W2a.
+12. **W29: the old verb stands beside the new.** "Take its lines off", "Keep its
+    lines" and "Took "Brick veneer" off wall 1" say "take off", which call 281
+    took from the cost line's button because it is the estimator's word for a
+    takeoff. They become **"Remove its lines"** and **"Removed "{line}" from
+    {thing}"**. W2a.
+13. **W26.** Under a Price that "needs both" the reason names only overhead: it
+    is to name both. **W32:** "Ctrl+S" beside "Ctrl and Z": keys are written one
+    way, "Ctrl+Z". **The Keys sheet's "Wheel: Closes on what is under the
+    pointer"** is "Zooms in on", as the View menu now says. **W34:** "No items
+    yet." over a house that has fixtures in it: "No items in the tool chest yet."
+    **W37:** a second Esc with nothing in hand says "Cancelled." again; it is to
+    say nothing new. **W30:** the price strip's "no figure" and "nothing priced
+    yet": looked at first (they may be two states). All W2a.
+14. **W27, for part C:** a supplier's total that is the lowest of the three
+    because two lines are not quoted says so only in a red "2 of 4" and a
+    sentence under the table. It is said, and it is not said where the eye lands.
+15. **W36 stands:** New item's "Kind" (equipment, fixture, furnishing) and the
+    Fixture card's "What it is" (a lavatory) are two fields.
+
+**W2 is cut in two** (a piece is kept small): **W2a**, the words this judge found
+(rulings 1 to 5, 11 to 13), each with its picture; then **W2b**, lengths and
+quantities written one way.
+
+**Seen by the lead beside it, sent on.** At larger lettering the recap's counts
+are cut ("Material 238 li"): part C, with the recap's other cut.
+
+**After this.** All of the manual's pictures are retaken on these programs. Then
+piece S (contract 290S; its demonstration `demos/saidw.md` is written; where a
+message needs more than four lines the strip shows three and its fourth line is
+"The rest is under What was said.", which is how "ends its fourth with" of call
+290 is to be read), W2a, piece T, W2b, W3, the look piece, part B2, part C, steps 7 to 9.
