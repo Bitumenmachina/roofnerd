@@ -291,6 +291,22 @@ pub fn run_tag(type_name: Option<&str>, round: Option<f64>, rect: Option<(f64, f
     }
 }
 
+/// A conduit's tag says it is one (call 284, point 2): its size, the word, a comma, what it carries ("2 in conduit, power"); on no system, "2 in
+/// conduit"; its size not known, "conduit, power, size not known". "2 in power" read as a cable's size.
+fn conduit_tag(round: Option<f64>, rect: Option<(f64, f64)>, classification: Option<&str>) -> String {
+    let size = match (round, rect) {
+        (Some(d), _) => Some(format!("{} in", inches_said(d))),
+        (None, Some((w, d))) => Some(format!("{} x {}", inches_said(w), inches_said(d))),
+        _ => None,
+    };
+    match (size, classification.and_then(trade_word)) {
+        (Some(size), Some(word)) => format!("{size} conduit, {word}"),
+        (Some(size), None) => format!("{size} conduit"),
+        (None, Some(word)) => format!("conduit, {word}, size not known"),
+        (None, None) => "conduit, size not known".to_string(),
+    }
+}
+
 /// Every element of this module's kinds that has a shape, placed in space, and every one
 /// that has none with the reason. A window draws the first list and has to say the second:
 /// an element that cannot be drawn does not just go missing from the picture.
@@ -458,7 +474,11 @@ pub fn placements(job: &mut Job) -> (Vec<Placement>, Vec<(String, String)>) {
                         // A cable is not read by its jacket (call 279): the size it is held at is
                         // what makes it take room and clash, and a cable's size is its
                         // conductors, which the model does not hold. So it is given no size.
-                        let tag = if kind == Kind::Cable { run_tag(Some("cable"), None, None, class) } else { run_tag(type_name, *round, *rect, class) };
+                        let tag = match kind {
+                            Kind::Cable => run_tag(Some("cable"), None, None, class),
+                            Kind::Conduit => Some(conduit_tag(*round, *rect, class)),
+                            _ => run_tag(type_name, *round, *rect, class),
+                        };
                         (tag.map(|t| if stack { format!("{t} stack") } else { t }), stack)
                     }
                     _ if type_name.is_some() => (type_name.map(str::to_string), false),

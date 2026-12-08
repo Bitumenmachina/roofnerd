@@ -37,7 +37,7 @@ J="$T/house.json"
 [ -s "$J" ] || "$P" sixteen "$J" >/dev/null
 NEW="$T/Elm Court house.json"; rm -f "$NEW"
 # The box house of demos/movew.sh, entered Assumed (call 248, M1 to M3): the east wall is 16 ft long and 9 ft tall; its face is 144.00 SF, its
-# length 16.00 LF, its cost 144 x $3 = $432.00, each Assumed; no overhead is set, so the price has no figure.
+# length 16.00 LF, its cost 144 x $3 = $432.00, each Assumed; no overhead is set, so the price needs overhead and profit.
 BOX="$T/box.json"
 if [ ! -s "$BOX" ]; then
   K=(--status Assumed --source "made-up plan")
@@ -512,14 +512,14 @@ if m:
         reportM("M2", "dots of the mark's colour in each mark; amber or red dots in each figure's lettering", f"{dots_in}; {dots_out}", bool(dots_in) and all(c > 0 for c in dots_in) and all(c == 0 for c in dots_out), "(more than 0 in every mark; 0 in every figure)")
     else:
         reportM("M2", "the picture", "not found", False)
-    # M3: what stands before "no figure" in the top bar
-    nof = [t for t in m["types"] if t[6].strip() == "no figure" and t[3] - wy < 60]
-    ok3 = False; said3 = "no 'no figure' in the top bar"
+    # M3: what stands before "needs overhead and profit" in the top bar (call 290: it read "no figure")
+    nof = [t for t in m["types"] if t[6].strip() == "needs overhead and profit" and t[3] - wy < 60]
+    ok3 = False; said3 = "no 'needs overhead and profit' in the top bar"
     if nof:
         x, y, w, h = rel_type(m, nof[0])
         before = [st for st, mx, my, mw, mh in marks if 0 <= x - (mx + mw) <= 16 and abs((y + h / 2) - (my + mh / 2)) <= 10]
-        ok3 = before == ["Unknown"]; said3 = f"before 'no figure': {before or 'nothing'}"
-    reportM("M3", "the top bar's 'no figure' on the job entered Assumed", said3, ok3, "(the open red circle: Unknown)")
+        ok3 = before == ["Unknown"]; said3 = f"before 'needs overhead and profit': {before or 'nothing'}"
+    reportM("M3", "the top bar's 'needs overhead and profit' on the job entered Assumed", said3, ok3, "(the open red circle: Unknown)")
 else:
     reportM("M1", "the box house entered Assumed", "session a did not run", False)
 
@@ -647,7 +647,7 @@ for path in sorted(glob.glob(os.path.join(T, "m-*.txt"))):
     opened += 1
     tag = os.path.basename(path)[2:-4]
     if "More below" in m["rect"]: short.append(f"{tag}: a 'more below' strip stands in the menu")
-    last = [t for t in m["types"] if t[6] == "Lettering"]
+    last = [t for t in m["types"] if t[6].startswith("Lettering: ")]   # the row says its step (call 281)
     if not last: short.append(f"{tag}: the Lettering row is not on screen (the sheet is {sheet[2]:.0f} by {sheet[3]:.0f})")
     elif not (last[0][2] >= sheet[0] and last[0][3] >= sheet[1] and last[0][2] + last[0][4] <= sheet[0] + sheet[2] and last[0][3] + last[0][5] <= sheet[1] + sheet[3]):
         short.append(f"{tag}: the Lettering row runs past the sheet")

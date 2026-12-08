@@ -91,7 +91,7 @@ import os, sys
 
 T = sys.argv[1]
 SHEETS = [  # key, the sheet's name on the map, the lettering of its title
-    ("job", "Job menu sheet", "Lettering"), ("bring", "Bring in sheet", "Bring in"), ("write", "Write out sheet", "Write out"),
+    ("job", "Job menu sheet", "Lettering: {step}"), ("bring", "Bring in sheet", "Bring in"), ("write", "Write out sheet", "Write out"),
     ("chest", "Tool chest sheet", "Tool chest"), ("keys", "Keys sheet", "Keys"), ("said", "Messages sheet", "What was said"),
     ("steps", "Next steps sheet", "The first job"), ("layers", "Layers sheet", "Layers"), ("view", "View sheet", "View"),
     ("levels", "Levels sheet", "Levels")]
@@ -129,6 +129,7 @@ for view, label, strip in (("1600", "1600 by 960, default lettering", True), ("1
             line(False, f"{key} ({view}): not opened (no '{sheet}' on the map)")
             continue
         box, win, wrong = o["rect"][sheet], (0.0, 0.0, o["win"][2], o["win"][3]), []
+        title = title.replace("{step}", "regular" if view == "1600" else "largest")   # the Lettering row says its step (call 281)
         if not any(inside(b, box) and t == title for b, t in o["types"]):
             wrong.append(f"title '{title}' not drawn inside the sheet")
         for name, b in o["rect"].items():

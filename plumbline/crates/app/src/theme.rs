@@ -782,7 +782,7 @@ pub fn system_colour(classification: &str) -> Color {
 pub fn discipline_name(d: plumbline_world::Discipline) -> &'static str {
     use plumbline_world::Discipline::*;
     match d {
-        Architecture => "Architecture",
+        Architecture => "Architectural",
         Mechanical => "Mechanical",
         Electrical => "Electrical",
         Plumbing => "Plumbing",

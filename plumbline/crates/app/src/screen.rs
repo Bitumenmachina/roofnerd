@@ -129,6 +129,11 @@ pub fn tool_width(label: &str) -> f32 {
 /// program has always been; each step after is a seventh to a sixth larger than the last.
 pub const LETTERING: [f32; 4] = [1.0, 1.15, 1.3, 1.5];
 
+/// The Lettering row's words at each step (call 281): "Lettering: regular", "large", "larger", "largest" (a step past the last is the last).
+pub fn lettering_said(step: u8) -> &'static str {
+    ["Lettering: regular", "Lettering: large", "Lettering: larger", "Lettering: largest"][(step as usize).min(LETTERING.len() - 1)]
+}
+
 /// The scale a step stands for (a step past the last is the last).
 pub fn lettering_scale(step: u8) -> f32 {
     LETTERING[(step as usize).min(LETTERING.len() - 1)]
@@ -604,7 +609,7 @@ pub fn follow(mut doc: ResMut<Doc>, windows: Query<&Window, With<PrimaryWindow>>
         // A window made smaller than the lettering chosen has room for says so, once, as the step shown first drops under the step chosen; the
         // step chosen comes back without a word when there is room again.
         if shown < was_shown && was_shown == doc.fit.lettering {
-            doc.say(Tone::Done, "Lettering shown smaller to fit this window.");
+            doc.say(Tone::Done, "Lettering shown smaller to fit this window. It comes back when the window is larger.");
         }
         // Drawn again only when what is drawn is not as it was: a width that changes no
         // panel and no line of the tools is not a reason to draw it all.

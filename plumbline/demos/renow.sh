@@ -189,7 +189,7 @@ shot                                      # 11 two walls gone
 on "Undo"; sleep 4; park
 at 18.24 -1.99; sleep 3
 at 6 0; sleep 3
-on_right "Take line off: Brick veneer"; sleep 4; park
+on_right "Remove line: Brick veneer"; sleep 4; park
 shot                                      # 12 the line is off the south wall
 on "Undo"; sleep 4; park                  # put back, by one Undo
 on "Add cost line"; sleep 3

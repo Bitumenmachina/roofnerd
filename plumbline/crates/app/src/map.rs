@@ -281,7 +281,7 @@ pub fn write(
             ("Finishes", show.finishes),
             ("Framing", show.framing),
             ("Trim", show.trim),
-            ("Architecture", show.architecture),
+            ("Architectural", show.architecture),
             ("Roof", show.roof),
             ("Mechanical", show.mechanical),
             ("Electrical", show.electrical),

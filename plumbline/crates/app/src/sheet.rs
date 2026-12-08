@@ -962,6 +962,32 @@ pub fn dollars(d: Option<&plumbline_world::Derived>) -> (String, Status) {
     }
 }
 
+/// Overhead or profit as it is said: "not entered" where the person has never typed it (call 290, point 1; asked of the model, `view::percent_not_entered`),
+/// else its dollars as `dollars` says them.
+pub fn percent_said(d: &plumbline_world::Derived, never_entered: bool) -> (String, Status) {
+    if never_entered && d.value.is_none() { ("not entered".into(), Status::Unknown) } else { dollars(Some(d)) }
+}
+
+/// The price as it is said in each place it stands (call 290, point 1): its figure; over a job cost, where what it lacks is a percentage never entered,
+/// what it needs ("needs overhead and profit", "needs overhead", "needs profit"); else "no figure".
+pub fn price_said(est: &view::Estimate) -> (String, Status) {
+    if est.price.value.is_none() && est.job_cost.value.is_some() {
+        let (overhead, profit) = view::percent_not_entered(est.markup.as_ref());
+        let lacks = |v: Option<&plumbline_world::Val<f64>>| v.is_none_or(|v| v.value.is_none());
+        let (no_overhead, no_profit) = (lacks(est.markup.as_ref().map(|m| &m.overhead)), lacks(est.markup.as_ref().map(|m| &m.profit)));
+        // Only where every percentage that has no figure is one never entered: one entered as not known is not a box left empty.
+        if (!no_overhead || overhead) && (!no_profit || profit) {
+            match (no_overhead, no_profit) {
+                (true, true) => return ("needs overhead and profit".into(), Status::Unknown),
+                (true, false) => return ("needs overhead".into(), Status::Unknown),
+                (false, true) => return ("needs profit".into(), Status::Unknown),
+                (false, false) => {}
+            }
+        }
+    }
+    dollars(Some(&est.price))
+}
+
 /// How many things are set down and have nothing priced on them, from the model's own count of what is not priced
 /// (`Pricing::not_priced`, the figure the top bar gives): "2 furnishings are set down and not priced."
 fn set_down_said(snap: &Snapshot) -> Option<String> {
@@ -1026,9 +1052,9 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                             words(c2, fonts, more, 11.5, Weight::Regular, theme::status_ink(Status::Unknown));
                         }
                     });
-                    // Lines of this cost type with no figure are not "none" (J23-4).
+                    // Lines of this cost type with no figure are not "no lines" (J23-4; call 290: it read "none").
                     if c.total.left_out.is_empty() {
-                        cell(r, 130.0, true, |c2| words(c2, fonts, "none", 12.5, Weight::Regular, theme::ink_faint()));
+                        cell(r, 130.0, true, |c2| words(c2, fonts, "no lines", 12.5, Weight::Regular, theme::ink_faint()));
                     } else {
                         cell(r, 118.0, true, |c2| words(c2, fonts, format!("{} to price", view::so_many(c.total.left_out.len(), "line")), 11.5, Weight::Regular, theme::ink_faint()));
                         cell(r, 130.0, true, |c2| words(c2, fonts, "no figure", 12.5, Weight::Medium, theme::status_ink(Status::Unknown)));
@@ -1047,11 +1073,16 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
         }
         match est.job_cost.value {
             Some(x) => line(t, "Job cost".to_string(), match (est.allowance_on.is_empty(), est.job_cost.members - est.allowances.members) { (true, n) => lines_of(n), (false, 0) => "allowances only".to_string(), (false, n) => format!("{} and allowances", lines_of(n)) }, rests(est.job_cost.assumed), view::money(x), est.job_cost.status, true),
-            None => line(t, "Job cost".to_string(), "no line with a cost type comes to a figure".to_string(), String::new(), "none".to_string(), Status::Unknown, true),
+            None => line(t, "Job cost".to_string(), "no line with a cost type comes to a figure".to_string(), String::new(), "no figure".to_string(), Status::Unknown, true),
         }
         let rate = |v: Option<&plumbline_world::Val<f64>>| v.and_then(|v| v.value.map(|x| format!("at {} %", view::rate(x)))).unwrap_or_default();
+        let never = view::percent_not_entered(est.markup.as_ref());
         for (name, d, at, strong) in [("Overhead", &est.overhead, rate(est.markup.as_ref().map(|m| &m.overhead)), false), ("Profit", &est.profit, rate(est.markup.as_ref().map(|m| &m.profit)), false), ("Price", &est.price, String::new(), true)] {
-            let (said, status) = money(d);
+            let (said, status) = match name {
+                "Overhead" => percent_said(d, never.0),
+                "Profit" => percent_said(d, never.1),
+                _ => price_said(est),
+            };
             let field = match name {
                 "Overhead" => Some((Entry::Overhead, KeyCode::KeyO)),
                 "Profit" => Some((Entry::Profit, KeyCode::KeyR)),
@@ -1146,7 +1177,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
     table(p, fonts, "By division", format!("{with_work} of 16 with work in them{aside}"), |t| {
         for d in &est.divisions {
             row(t, false, None, |r| {
-                // "none" is no work in it; "no figure" is work in it and none of it priced
+                // "no lines" is no work in it; "no figure" is work in it and none of it priced
                 // yet, with how many lines wait for a price (the same two words as the
                 // command line, the workbook and the PM's lens).
                 let (waits, has_work) = (d.total.left_out.len(), d.total.members > 0 || !d.total.left_out.is_empty());
@@ -1164,7 +1195,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                 cell(r, 130.0, true, |c| match d.total.value {
                     Some(x) => words(c, fonts, view::money(x), 12.5, Weight::Semibold, theme::status_ink(d.total.status)),
                     None if waits > 0 => words(c, fonts, "no figure", 12.5, Weight::Medium, theme::status_ink(Status::Unknown)),
-                    None => words(c, fonts, "none", 12.5, Weight::Regular, theme::ink_faint()),
+                    None => words(c, fonts, "no lines", 12.5, Weight::Regular, theme::ink_faint()),
                 });
             });
         }
@@ -1444,7 +1475,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                         words(c, fonts, match col { Column::Material => "MATERIAL", Column::Labor => "LABOR", Column::General => "SUB, GENERAL" }, 11.0, Weight::Semibold, theme::ink_faint());
                         match total.and_then(|t| t.value.map(|x| (x, t.status))) {
                             Some((x, status)) => words(c, fonts, view::money(x), 12.5, Weight::Semibold, theme::status_ink(status)),
-                            None => words(c, fonts, "none", 12.5, Weight::Semibold, theme::ink_faint()),
+                            None => words(c, fonts, if total.is_some_and(|t| !t.left_out.is_empty()) { "no figure" } else { "no lines" }, 12.5, Weight::Semibold, theme::ink_faint()),
                         }
                     });
                 });
@@ -1479,10 +1510,12 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
             row(t, false, None, |r| {
                 cell(r, 7.0, false, |_| {});
                 cell(r, 0.0, false, |c| words(c, fonts, "Total", 12.5, Weight::Semibold, theme::ink()));
-                for total in &totals {
+                for (i, total) in totals.iter().enumerate() {
+                    // A supplier with nothing quoted reads "no quote"; the generic column, as every column of money (call 290).
+                    let none = if i > 0 { "no quote" } else if total.left_out.is_empty() { "no lines" } else { "no figure" };
                     cell(r, width, true, |c| match total.value {
                         Some(x) => words(c, fonts, view::money(x), 12.5, Weight::Semibold, theme::status_ink(total.status)),
-                        None => words(c, fonts, "none", 12.5, Weight::Semibold, theme::ink_faint()),
+                        None => words(c, fonts, none, 12.5, Weight::Semibold, theme::ink_faint()),
                     });
                 }
             });
@@ -1568,7 +1601,7 @@ fn money(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot
                 });
                 cell(r, 130.0, true, |c| match total.value {
                     Some(x) => words(c, fonts, view::money(x), 13.5, Weight::Semibold, theme::status_ink(total.status)),
-                    None => words(c, fonts, "none", 13.5, Weight::Semibold, theme::ink_faint()),
+                    None => words(c, fonts, if total.left_out.is_empty() { "no lines" } else { "no figure" }, 13.5, Weight::Semibold, theme::ink_faint()),
                 });
             });
             for (path, why) in &total.left_out {

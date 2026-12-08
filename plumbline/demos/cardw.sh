@@ -126,8 +126,9 @@ HINTS = ["Tab to the next. Enter, then click on the plan. Esc cancels.",
          "Click the start, then each corner. Type a length to go that far. Shift keeps it square. Esc ends.",
          "Click the place on a wall.", "Click where it stands."]
 # K7: the card's box at 2560 by 1440 (the window 1600 by 960, the first step) on the programs of before (built from 1fdd332), taken in the
-# red run of 2026-12-07 (x, y, w, h in dots; kept outside the repository with its maps).
-BEFORE = {"Wall": (16.0, 816.0, 794.0, 56.0), "Door": (16.0, 818.0, 785.0, 54.0), "Fixture": (16.0, 818.0, 838.0, 54.0)}
+# red run of 2026-12-07 (x, y, w, h in dots; kept outside the repository with its maps). Fixture's is 862 wide (call 290, point 4: its size field
+# 120 units, 24 more than the 838 of before).
+BEFORE = {"Wall": (16.0, 816.0, 794.0, 56.0), "Door": (16.0, 818.0, 785.0, 54.0), "Fixture": (16.0, 818.0, 862.0, 54.0)}
 lines = []
 def line(name, what, ok, seen): lines.append((name, ok)); print(f"LINE {name} {'PASS' if ok else 'FAIL'}: {what}: {seen}")
 def nearest(m, words, near, size=None, colour=None):
@@ -148,6 +149,17 @@ for S, s, size, step_row in (("F", "f", "1024 696", "3 1.50 3"), ("T", "t", "102
         name = nearest(m, tool, (w[0] + w[2] / 2, w[1] + w[3], 0, 0), 13.0, ACCENT)
         card = smallest([f for f in m["floats"] if name and holds(f, name[2])])
         if s == "w": cards[tool] = card
+        if tool == "Fixture":
+            # K8 (call 290): the example in the field "Size L x W x H, ft" is whole: its lettering no wider than the field's room, 106 units (the
+            # field's box less 6 units of padding and 1 of edge a side). On the programs of before the room is 82.
+            field = m["rect"].get("Size L x W x H, ft field")
+            ex = [t for t in m["types"] if t[3] == "like 2 x 1.5 x 3"]
+            ex = min(ex, key=lambda t: (t[2][0] - field[0]) ** 2 + (t[2][1] - field[1]) ** 2) if ex and field else None
+            room = None if field is None else field[2] / k - 14.0
+            wide = None if ex is None else ex[2][2] / k
+            line(f"{n}-K8", "the example in Size L x W x H, ft whole: its lettering no wider than the field's room, 106 units",
+                 room is not None and wide is not None and abs(room - 106.0) <= 0.5 and wide <= room + 0.05,
+                 f"the example {'not on the map' if wide is None else f'{wide:.1f}'} units; the field's room {'not on the map' if room is None else f'{room:.1f}'} units")
         if s == "w":
             b = BEFORE.get(tool)
             if b is None:

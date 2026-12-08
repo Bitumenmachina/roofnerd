@@ -1373,6 +1373,17 @@ fn total_of(parts: &[(String, &Derived)]) -> MoneyTotal {
 }
 
 /// The estimate sheet and its recap.
+/// Which of the two percentages, overhead and profit, has never been entered (call 290, point 1): a job with no markup has had neither, and one
+/// of the two typed leaves the other as the blank it was given ("not entered", `Job::set`). One entered as not known has been entered. It
+/// changes no number: it says why the price, worked below, has no figure, for a window to say "not entered".
+pub fn percent_not_entered(markup: Option<&Markup>) -> (bool, bool) {
+    let never = |v: &Val<f64>| v.value.is_none() && v.status == Status::Unknown && v.source == "not entered";
+    match markup {
+        None => (true, true),
+        Some(m) => (never(&m.overhead), never(&m.profit)),
+    }
+}
+
 pub fn estimate(job: &mut Job) -> Estimate {
     // What is priced by an allowance alone (the one rule for it is `Pricing`'s).
     let allowance_on: Vec<(String, String, Derived)> = pricing(job).elements.into_iter().filter(|e| e.detail.is_none()).filter_map(|e| e.allowance.map(|a| (e.path, e.name, a))).collect();

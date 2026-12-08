@@ -61,7 +61,7 @@ the desktop keeps).**
 (`xdotool windowsize`).
 1. The row reads **`lettering 2 1.30 3`** (by hand: 900 / 1.50 = 600 wide, no room;
    900 / 1.30 = 692.3 wide and 600 / 1.30 = 461.5 high, room). Said, once:
-   **"Lettering shown smaller to fit this window."**
+   **"Lettering shown smaller to fit this window. It comes back when the window is larger."**
 2. The window made 1366 by 696 again: `3 1.50 3`; nothing more is said.
 3. What is kept between runs is the step chosen: a test of the window's crate
    (a window with room for the third step only, the fourth chosen: the settings'

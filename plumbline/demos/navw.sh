@@ -8,9 +8,9 @@
 # one across the flight.
 #
 # Eight sessions in the window, each on its own run of the program (each under ten minutes), then the checks:
-#   a  out to the lot, tilted to 60 degrees, dived to the kitchen receptacle with Tilt as I dive on, the pictures of the strip
+#   a  out to the lot, tilted to 60 degrees, dived to the kitchen receptacle with Tilt as I zoom in on, the pictures of the strip
 #                                                                                  (steps 1 to 4)
-#   b  the same dive with Tilt as I dive off                                       (step 4)
+#   b  the same dive with Tilt as I zoom in off                                       (step 4)
 #   c  a dive and the wheel back out: the tilt rights itself                      (step 4)
 #   g  Plan and back to 3D (T); Page Down and Page Up                                (step 10 and plan to 3D)
 #   d  a pan at a 30 degree tilt, let go moving; a turn with the right button and the same with Shift and the left, the place marked
@@ -186,7 +186,7 @@ STEPS
 cat > "$T/steps-b.sh" <<'STEPS'
 . "$T/dive.sh"
 open_window "$JOB"; rest
-on "Show See through"; on "Tilt as I dive"; park; rest
+on "Show See through"; on "Tilt as I zoom in"; park; rest
 xdotool mousemove 800 450; drawn_for 2 1
 for i in $(seq 1 14); do xdotool click --repeat 3 --delay 150 5; rest; d=$(field 5); if awk "BEGIN{exit !($d>=270)}"; then break; fi; done
 tilt_to 60; rec start; mark start; shot
@@ -400,7 +400,7 @@ def dive(s):
 
 for s in ("a", "b"):
     if s not in only: continue
-    print(f"  session {s}: {'Tilt as I dive on' if s == 'a' else 'Tilt as I dive off'}")
+    print(f"  session {s}: {'Tilt as I zoom in on' if s == 'a' else 'Tilt as I zoom in off'}")
     out_v, start, end = vf(s, "out"), vf(s, "start"), vf(s, "p%d" % int(open(f"{td}/clicks-{s}.txt").read()))
     if s == "a":
         # 1 out to the lot

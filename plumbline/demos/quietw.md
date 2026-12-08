@@ -49,7 +49,7 @@ within what is said, or the script is wrong and is put right before it is truste
 |---|---|---|
 | M1 | On the job entered Assumed: the east wall is 16 ft long and 9 ft tall, so its face is 16 x 9 = 144.00 SF, its length 16.00 LF, its cost 144 x $3 = $432.00. Each is Assumed in the model. The marks the map says stand before those three figures in the wall's panel | 3 at the least, each the half-filled amber circle, each within 16 px to the left of its figure; the builder lists the model's status of every figure the panel shows, and every Assumed or Unknown one has its mark |
 | M2 | In the picture of that screen, inside each mark's box: dots of the mark's colour; in each figure's own lettering: dots of amber or red | more than 0 in every mark; 0 in every figure |
-| M3 | On the same job the price has no figure (no overhead or profit is set): what stands before "no figure" in the top bar | the open red circle of Unknown |
+| M3 | On the same job the price has no figure (no overhead or profit is set): what stands before "needs overhead and profit" in the top bar (call 290; it read "no figure") | the open red circle of Unknown |
 | M4 | On the sample house at rest: what the top bar says beside the price | "85 to verify, $17,060.62 riding" (the figures `plumbline vif` gives), and the word Price before the price |
 | M5 | The count of places a message stands, at rest, at work and on the new job; and any run of four words or more written in two places in view | 1 place at the most; 0 runs written twice |
 | M6 | At work at 1366 by 768 as at 1600 by 960: line 14 | 0 |

@@ -34,7 +34,7 @@ do what they did, pressed as a person presses them.
      controls in view;
    - `on "View"` opens the list: a picture, read as a person: the rows from the top
      are Walk, Whole job, the north disc with the words **North up** beside it, then
-     Sun and Tilt as I dive; the list stands whole on the screen;
+     Sun and Tilt as I zoom in; the list stands whole on the screen;
    - the list shut again, `on "Walk"` puts the view on foot (the map says so), and
      `on "3D"` brings it back;
    - `turn_to 40` (it was written `turn_by 40`; the view opens turned about 43 degrees the other way, so a turn by 40 lands near north and proves nothing: call 280), then `on "North arrow"`: the view's bearing reads north-up (0, as

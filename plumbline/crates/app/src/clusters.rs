@@ -185,7 +185,7 @@ pub fn names_in(menu: Menu, doc: &Doc, snap: &Snapshot) -> Vec<String> {
                     out.push(format!("Show system {}", system.takeoff.name));
                 }
             }
-            out.push("Pin the layers".into());
+            out.push("Keep the layers open".into());
         }
         Menu::View => {
             // The cluster folded (call 278): Walk, Whole job and the north arrow are rows of this list, where they would stand on the cluster.
@@ -198,7 +198,7 @@ pub fn names_in(menu: Menu, doc: &Doc, snap: &Snapshot) -> Vec<String> {
                     out.push("North arrow".into());
                 }
             }
-            out.extend(["Sun", "Tilt as I dive"].map(String::from));
+            out.extend(["Sun", "Tilt as I zoom in"].map(String::from));
             if doc.sun.open {
                 out.extend(["Earlier", "Later", "Month before", "Month after"].map(String::from));
             }
@@ -301,7 +301,7 @@ fn selection_ways(doc: &Doc, snap: &Snapshot) -> Vec<(String, String)> {
             }
         }
     }
-    price.extend(lines.iter().map(|l| format!("Take line off: {l}")));
+    price.extend(lines.iter().map(|l| format!("Remove line: {l}")));
     add(price, 0, "Price");
     // Where it came from holds what a wall may be hiding too (Bearing, and what is in the wall): they are reached through the row (call 277).
     let mut came: Vec<String> = snap.takes.iter().map(|(what, _)| theme::spoken(&crate::panels::pretty(what))).collect();
@@ -410,7 +410,7 @@ pub fn price_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sna
         let first = |bar: &mut ChildSpawnerCommands| {
         let priced = snap.estimate.as_ref().is_some_and(|e| !e.lines.is_empty() || !e.allowance_on.is_empty());
         let (price, status) = match (&snap.estimate, priced) {
-            (Some(e), true) => crate::sheet::dollars(Some(&e.price)),
+            (Some(e), true) => crate::sheet::price_said(e),
             _ => ("nothing priced yet".to_string(), Status::Known),
         };
         let (known, assumed, unknown) = snap.tally;
@@ -433,10 +433,10 @@ pub fn price_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sna
             bar.spawn(Node { align_items: AlignItems::Center, column_gap: px(6.0), flex_shrink: 0.0, ..default() }).with_children(|b| {
                 theme::sure_mark(b, Status::Unknown);
                 if let Some(n) = built {
-                    b.spawn((text(fonts, format!("{n} not priced"), 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap()));
+                    b.spawn((text(fonts, not_priced_said(n, "thing"), 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap()));
                 }
                 if let Some(n) = unpriced {
-                    b.spawn((text(fonts, format!("{} unpriced", view::so_many(n, "line")), 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap()));
+                    b.spawn((text(fonts, not_priced_said(n, "line"), 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap()));
                 }
             });
         }
@@ -480,7 +480,17 @@ pub fn next_step_text(doc: &Doc, snap: &Snapshot) -> Option<String> {
     let all = crate::panels::steps_of(doc, snap);
     let done = all.iter().filter(|s| s.done).count();
     let next = all.iter().position(|s| !s.done)?;
-    Some(format!("Next: {} \u{b7} {} of {}", all[next].what, done, all.len()))
+    Some(next_said(all[next].what, done, all.len()))
+}
+
+/// The next-step line's words: the step, and how many of the steps are done (call 281: "9 of 10" beside "85 to verify" read as nine verified).
+pub fn next_said(what: &str, done: usize, of: usize) -> String {
+    format!("Next: {what} \u{b7} {done} of {of} done")
+}
+
+/// What the price leaves out, counted with its noun, one word for one fact (call 281): "3 things not priced", "1 thing not priced", "2 lines not priced".
+pub fn not_priced_said(n: usize, noun: &str) -> String {
+    format!("{} not priced", view::so_many(n, noun))
 }
 
 /// How many lines the next-step line takes: the room it has is 60% of the window less its padding (6 each side), the line's own (8 each side) and the mark
@@ -610,7 +620,7 @@ pub fn menus(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
             });
             c.spawn((Node { height: px(1.0), margin: UiRect::vertical(px(4.0)), flex_shrink: 0.0, ..default() }, BackgroundColor(theme::glass_rule()), Pickable::IGNORE));
             c.spawn(Node { align_items: AlignItems::Center, column_gap: px(8.0), padding: UiRect::axes(px(6.0), px(2.0)), flex_shrink: 0.0, ..default() }).with_children(|r| {
-                r.spawn((text(fonts, "Lettering", 13.0, Weight::Medium, theme::ink_soft()), Pickable::IGNORE));
+                r.spawn((text(fonts, crate::screen::lettering_said(doc.fit.shown()), 13.0, Weight::Medium, theme::ink_soft()), Pickable::IGNORE));
                 for (label, name, by) in [("Smaller", "Smaller lettering", -1_i8), ("Larger", "Larger lettering", 1_i8)] {
                     let mut e = theme::flat_button(r, fonts, label, "", false);
                     e.insert(Named { name: name.to_string(), scrolls: true });
@@ -657,14 +667,19 @@ pub fn menus(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
         }),
         Menu::Cabinets | Menu::Systems | Menu::More => {}
         Menu::Keys => sheet_at_job(p, fonts, "Keys sheet", "Keys", (top, bottom), SHEET_W + 40.0, scrolled, |c| {
-            for (key, what) in KEYS {
+            for (key, what) in keys_said(std::env::consts::OS) {
                 c.spawn(Node { column_gap: px(10.0), padding: UiRect::axes(px(6.0), px(3.0)), flex_shrink: 0.0, ..default() }).with_children(|r| {
-                    r.spawn(Node { width: px(96.0), flex_shrink: 0.0, ..default() }).with_child((text(fonts, *key, 13.0, Weight::Medium, theme::ink()), TextLayout::no_wrap(), Pickable::IGNORE));
-                    r.spawn(Node { flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), ..default() }).with_child((text(fonts, *what, 13.0, Weight::Regular, theme::ink_soft()), Pickable::IGNORE));
+                    r.spawn(Node { width: px(96.0), flex_shrink: 0.0, ..default() }).with_child((text(fonts, key, 13.0, Weight::Medium, theme::ink()), TextLayout::no_wrap(), Pickable::IGNORE));
+                    r.spawn(Node { flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), ..default() }).with_child((text(fonts, what, 13.0, Weight::Regular, theme::ink_soft()), Pickable::IGNORE));
                 });
             }
         }),
     }
+}
+
+/// The keys as the Keys sheet lists them: Save by the key the job's menu names for it, then "or F2" (call 281).
+pub fn keys_said(os: &str) -> Vec<(String, &'static str)> {
+    KEYS.iter().map(|(key, what)| (if *key == "F2" { format!("{} or F2", crate::screen::key_said(os, 's')) } else { key.to_string() }, *what)).collect()
 }
 
 /// The keys of the model window, as the Keys sheet lists them.
@@ -761,8 +776,8 @@ fn layers_sheet(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &S
         c.spawn(Node { align_items: AlignItems::Center, padding: UiRect { left: px(6.0), right: px(6.0), bottom: px(4.0), top: px(2.0) }, flex_shrink: 0.0, ..default() }).with_children(|h| {
             h.spawn((text(fonts, "Layers", 15.0, Weight::Semibold, theme::ink()), Pickable::IGNORE));
             h.spawn(Node { flex_grow: 1.0, ..default() });
-            let mut pin = theme::flat_button(h, fonts, if doc.glass.pinned { "Pinned" } else { "Pin" }, "", doc.glass.pinned);
-            pin.insert(Named { name: "Pin the layers".into(), scrolls: true });
+            let mut pin = theme::flat_button(h, fonts, if doc.glass.pinned { "Kept open" } else { "Keep open" }, "", doc.glass.pinned);
+            pin.insert(Named { name: "Keep the layers open".into(), scrolls: true });
             on_click(&mut pin, |doc| {
                 doc.glass.pinned = !doc.glass.pinned;
                 doc.touch();
@@ -791,13 +806,13 @@ fn view_rows(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
         r.spawn((text(fonts, "the light on the house", 11.0, Weight::Regular, theme::ink_soft()), Pickable::IGNORE));
     });
     crate::panels::sun_card(c, fonts, doc);
-    crate::panels::row(c, false, "Tilt as I dive".into(), |doc| {
+    crate::panels::row(c, false, "Tilt as I zoom in".into(), |doc| {
         doc.tilt_dive = !doc.tilt_dive;
-        let said = if doc.tilt_dive { "Tilt as I dive is on: the view leans over as the wheel brings it down, and rights itself going out." } else { "Tilt as I dive is off: the wheel keeps the angle you left the view at." };
+        let said = if doc.tilt_dive { "Tilt as I zoom in is on: the view leans over as the wheel brings it down, and rights itself going out." } else { "Tilt as I zoom in is off: the wheel keeps the angle you left the view at." };
         doc.say(Tone::Done, said);
         doc.touch();
     }, |r| {
-        r.spawn((text(fonts, "Tilt as I dive", 13.0, Weight::Medium, theme::ink()), Pickable::IGNORE));
+        r.spawn((text(fonts, "Tilt as I zoom in", 13.0, Weight::Medium, theme::ink()), Pickable::IGNORE));
         r.spawn(Node { flex_grow: 1.0, ..default() });
         crate::panels::switch(r, doc.tilt_dive);
     });

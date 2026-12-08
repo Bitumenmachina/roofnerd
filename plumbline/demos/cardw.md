@@ -16,15 +16,15 @@ a line of fields is 40 units high (a label of 11 over a field), a line of the hi
 The parts on one line, with the card's sides, as the map has them in a window of
 1600 by 960 (the card less the hint and one gap; call 289 put these right: the
 first hand figures were about 483 for Wall and 557 for Fixture, and were too
-many): Wall's **427 units**, Door's **384**, Fixture's **471**. The hint is held
+many): Wall's **427 units**, Door's **384**, Fixture's **495** (call 290: its size field 120 units, 24 more than the 471 of before). The hint is held
 to 354 units at most.
 
 | Window | Step | Units inside the margins | Left for the hint (the units less the parts less 12) | So |
 |---|---|---|---|---|
-| 1024 x 696 | x1.50 | 650.7 | Wall 211.7, Door 254.7, Fixture 167.7 | beside for Door; on a line of its own for Wall and Fixture (under 240) |
-| 1024 x 696 | x1.30 | 755.4 | Wall 316.4, Door 359.4 (held to 354), Fixture 272.4 | beside for all three |
-| 720 x 520 | x1.00 | 688 | Wall 249, Door 292, Fixture 205 | beside for Wall and Door; on a line of its own for Fixture |
-| 1600 x 960 | x1.00 | 1568 | 354 for each | beside; the card 794, 751 and 838 wide |
+| 1024 x 696 | x1.50 | 650.7 | Wall 211.7, Door 254.7, Fixture 143.7 | beside for Door; on a line of its own for Wall and Fixture (under 240) |
+| 1024 x 696 | x1.30 | 755.4 | Wall 316.4, Door 359.4 (held to 354), Fixture 248.4 | beside for all three |
+| 720 x 520 | x1.00 | 688 | Wall 249, Door 292, Fixture 181 | beside for Wall and Door; on a line of its own for Fixture |
+| 1600 x 960 | x1.00 | 1568 | 354 for each | beside; the card 794, 751 and 862 wide |
 
 The card's height: one line of parts and the hint beside them is 6 + 40 + 6 = 52;
 with the hint below on one or two lines, 52 + 6 + 16.2 or 32.4 = 74.2 or 90.4.

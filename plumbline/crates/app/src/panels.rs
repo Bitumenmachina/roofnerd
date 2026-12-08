@@ -120,7 +120,7 @@ pub fn wordmark(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
 }
 
 pub fn tally_chips(p: &mut ChildSpawnerCommands, fonts: &Fonts, tally: (usize, usize, usize)) {
-    theme::chip(p, fonts, &format!("{} known", view::figure(tally.0 as f64, 0)), theme::ink_soft(), theme::panel_alt());
+    theme::chip(p, fonts, &format!("{} values known", view::figure(tally.0 as f64, 0)), theme::ink_soft(), theme::panel_alt());
     if tally.1 > 0 {
         theme::chip(p, fonts, &format!("{} assumed", view::figure(tally.1 as f64, 0)), theme::amber(), theme::amber_wash());
     }
@@ -1201,7 +1201,7 @@ pub(crate) fn steps_of(doc: &Doc, snap: &Snapshot) -> Vec<Step> {
             done: scaled || (walls && snap.drawings.is_empty()),
             // Ticked with no drawing added, the step read as a thing done that was
             // not (J22B-47): it says what happened instead.
-            what: if walls && snap.drawings.is_empty() { "Add a drawing (walls drawn without one)" } else { "Add a drawing and set its scale" },
+            what: if walls && snap.drawings.is_empty() { "Add a drawing (optional: walls are drawn)" } else { "Add a drawing and set its scale" },
             how: if snap.drawings.is_empty() { "In the job's menu press Bring in, then Add drawing, and pick the plan from the list (PDF, PNG or JPEG), or drop the file on this window.".into() } else { "Press Layers, then Set scale, then click the two ends of one dimension on the drawing, and type the dimension.".into() },
         },
         Step { done: walls, what: "Draw the walls", how: "Click Wall in the bar at the bottom, or press 1. Type its thickness and height, then click each corner.".into() },
@@ -1698,7 +1698,7 @@ pub(crate) fn chest_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc
         // kept like a database is one a row can be added to: J25A).
         if matches!(doc.entry, Some((Entry::NewItem, _))) {
             c.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(4.0), padding: UiRect::axes(px(6.0), px(4.0)), flex_shrink: 0.0, ..default() }).with_children(|f| {
-                for (i, (label, like)) in [("Name", "Wall oven, 27 in"), ("Kind", "equipment, fixture or furnishing"), ("Width", "27 in"), ("Depth", "24 in"), ("Height", "29 in")].into_iter().enumerate() {
+                for (i, (label, like)) in [("Name", "Wall oven, 27 in"), ("Kind", "fixture or equipment"), ("Width", "27 in"), ("Depth", "24 in"), ("Height", "29 in")].into_iter().enumerate() {
                     on_click(&mut form_field(f, fonts, doc, true, i, label, like, "", LEFT_W - 30.0), move |doc| {
                         if let Some((Entry::NewItem, typed)) = doc.entry.clone() {
                             let mut values = doc.form.clone();
@@ -1737,7 +1737,7 @@ pub(crate) fn chest_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc
                     }
                     if doc.placing.as_deref() == Some(item.as_str()) {
                         doc.placing = None;
-                        doc.say(Tone::Done, format!("{called} put down."));
+                        doc.say(Tone::Done, format!("{called} put away."));
                     } else {
                         doc.placing = Some(item.clone());
                         // A thing is set down on the plan or in 3D, whichever is on
@@ -1777,9 +1777,15 @@ pub(crate) fn chest_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc
                         });
                 });
             }
+        } else {
+            // An empty tool chest says how one is filled (call 281).
+            c.spawn(Node { padding: UiRect::axes(px(6.0), px(4.0)), flex_shrink: 0.0, ..default() }).with_child((text(fonts, CHEST_EMPTY, 12.0, Weight::Regular, theme::ink_soft()), Pickable::IGNORE));
         }
 
 }
+
+/// What an empty tool chest says (call 281).
+pub const CHEST_EMPTY: &str = "No items yet. Bring in the Starter tool chest (the job's menu, Bring in), or make one with New item.";
 
 /// The write rows, as the Job panel held them and as the sheet that holds them now draws them.
 pub(crate) fn write_block(c: &mut ChildSpawnerCommands, fonts: &Fonts) {
@@ -2077,7 +2083,8 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
                     let set = doc.draw.settings.get(tool.name());
                     for (i, (label, like)) in tool.fields().iter().enumerate() {
                         let rest = set.and_then(|s| s.get(i)).cloned().unwrap_or_default();
-                        let width = if *label == "System" || label.starts_with("What") { 170.0 } else { 96.0 };
+                        // A field is as wide as its example (call 290, point 4): a size 120, a system 180.
+                        let width = if *label == "System" { 180.0 } else if label.starts_with("What") { 170.0 } else if label.starts_with("Size") { 120.0 } else { 96.0 };
                         on_click(&mut form_field(strip, fonts, doc, typing.is_some(), i, label, like, &rest, width), move |doc| {
                             // What is typed so far stays; the caret moves to the field clicked.
                             let values = match doc.entry.clone() {
@@ -3739,7 +3746,7 @@ pub(crate) fn summary(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
     // What the job comes to, first: the price, what it is made of, and the job cost
     // division by division (call 118). Every figure is the estimate's own.
     if let Some(est) = snap.estimate.as_ref().filter(|e| !e.lines.is_empty() || !e.allowance_on.is_empty()) {
-        let (price, status) = crate::sheet::dollars(Some(&est.price));
+        let (price, status) = crate::sheet::price_said(est);
         p.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(1.0), margin: UiRect::top(px(10.0)), flex_shrink: 0.0, ..default() }).with_children(|s| {
             s.spawn(text(fonts, "Price", 11.0, Weight::Medium, theme::ink_soft()));
             s.spawn(Node { align_items: AlignItems::Center, column_gap: px(8.0), ..default() }).with_children(|v| {
@@ -3747,16 +3754,16 @@ pub(crate) fn summary(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
                 v.spawn((text(fonts, price, 20.0, Weight::Semibold, theme::figure_ink(status)), TextLayout::no_wrap()));
             });
         });
-        let part = |d: &plumbline_world::Derived| crate::sheet::dollars(Some(d));
+        let never = view::percent_not_entered(est.markup.as_ref());
         let job_cost = match est.job_cost.value {
             Some(x) => (view::money(x), est.job_cost.status),
             None => ("no figure".to_string(), Status::Unknown),
         };
         p.spawn(Node { margin: UiRect::top(px(8.0)), column_gap: px(10.0), flex_shrink: 0.0, ..default() }).with_children(|r| {
             small_stat(r, fonts, "Job cost", job_cost.0, job_cost.1);
-            let (s, st) = part(&est.overhead);
+            let (s, st) = crate::sheet::percent_said(&est.overhead, never.0);
             small_stat(r, fonts, "Overhead", s, st);
-            let (s, st) = part(&est.profit);
+            let (s, st) = crate::sheet::percent_said(&est.profit, never.1);
             small_stat(r, fonts, "Profit", s, st);
         });
         heading(p, fonts, "By division");
@@ -4060,12 +4067,12 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
             }
             for line in lines {
                 p.spawn((Node { flex_direction: FlexDirection::Column, padding: UiRect::axes(px(8.0), px(6.0)), margin: UiRect::bottom(px(6.0)), row_gap: px(4.0), border: UiRect::all(px(1.0)), flex_shrink: 0.0, ..default() }, BackgroundColor(theme::panel_alt()), BorderColor::all(theme::rule()))).with_children(|c| {
-                    // The line's name, and at the end of its row "Take off" (call 178).
+                    // The line's name, and at the end of its row "Remove line" (call 178; call 281: it was "Take off").
                     let (path, name, description) = (el.path.clone(), el.name.clone(), line.to_string());
                     c.spawn(Node { align_items: AlignItems::Center, column_gap: px(8.0), margin: UiRect::bottom(px(2.0)), ..default() }).with_children(|head| {
                         head.spawn((text(fonts, line, 12.5, Weight::Semibold, theme::ink()), Node { flex_grow: 1.0, flex_shrink: 1.0, ..default() }));
-                        let mut e = button(head, fonts, "Take off", "", false);
-                        e.insert(Named { name: format!("Take line off: {line}"), scrolls: true });
+                        let mut e = button(head, fonts, "Remove line", "", false);
+                        e.insert(Named { name: format!("Remove line: {line}"), scrolls: true });
                         on_click(&mut e, move |doc| crate::tools::take_line_off(doc, &path, &name, &description));
                     });
                     for row in costed.iter().filter(|r| r.label.split_once(": ").is_some_and(|x| x.1 == line)) {
@@ -4608,13 +4615,14 @@ mod bar_tests {
         assert!(!selection_not_drawn(&doc, &snap, &drawing), "in the picture: drawn");
     }
 
-    /// Call 264, point 10: the top of a sheet follows the next-step line's real height. The line "Next: Add the floor and name the rooms \u{b7} 3 of 10" is 48 letters,
-    /// about 331 dots at 6.9 a letter. In a window 1366 wide the room is 1366 x 0.6 - 56 = 763: one line. In one 400 wide it is 240 - 56 = 184 and 331 / 184 rounds up
-    /// to two. One line stands 32 high; two stand 32 + 17 = 49; the sheet's top is 8 under the line: 17 lower with two.
+    /// Call 264, point 10: the top of a sheet follows the next-step line's real height. The line "Next: Add the floor and name the rooms \u{b7} 3 of 10 done" (call
+    /// 281: "done" added) is 53 letters, about 365.7 dots at 6.9 a letter. In a window 1366 wide the room is 1366 x 0.6 - 56 = 763: one line. In one 400 wide it is
+    /// 240 - 56 = 184 and 365.7 / 184 = 1.99 rounds up to two. One line stands 32 high; two stand 32 + 17 = 49; the sheet's top is 8 under the line: 17 lower with two.
     #[test]
     fn the_top_of_a_sheet_follows_the_next_step_lines_real_height() {
-        let words = "Next: Add the floor and name the rooms \u{b7} 3 of 10";
-        assert_eq!(words.chars().count(), 48);
+        let words = "Next: Add the floor and name the rooms \u{b7} 3 of 10 done";
+        assert_eq!(crate::clusters::next_said("Add the floor and name the rooms", 3, 10), words);
+        assert_eq!(words.chars().count(), 53);
         assert_eq!(crate::clusters::next_step_lines(words, 1366.0), 1);
         assert_eq!(crate::clusters::next_step_lines(words, 400.0), 2);
         assert_eq!(crate::clusters::next_step_height(1), 32.0);
@@ -4699,6 +4707,54 @@ mod bar_tests {
         assert_eq!(crate::clusters::MARGIN + price_cluster_h(&doc, questions) + 8.0, 86.0, "two lines: under the second");
         doc.fit = crate::screen::Fit { width: 1100.0, folded: crate::screen::folded(1100.0), opened: [false; 2], lettering: 0, window: None };
         assert_eq!(crate::clusters::MARGIN + price_cluster_h(&doc, questions) + 8.0, 64.0, "1100 units: one line again");
+    }
+
+    /// Call 281: the words of the Next chip, of the price's two counts, of the Lettering row and of Save on the Keys sheet; and the empty tool chest's.
+    #[test]
+    fn the_words_of_call_281_as_a_person_reads_them() {
+        assert_eq!(crate::clusters::next_said("Verify in field", 9, 10), "Next: Verify in field \u{b7} 9 of 10 done");
+        assert_eq!(crate::clusters::not_priced_said(1, "thing"), "1 thing not priced");
+        assert_eq!(crate::clusters::not_priced_said(3, "thing"), "3 things not priced");
+        assert_eq!(crate::clusters::not_priced_said(1, "line"), "1 line not priced");
+        assert_eq!(crate::clusters::not_priced_said(2, "line"), "2 lines not priced");
+        let steps: Vec<&str> = (0..4).map(crate::screen::lettering_said).collect();
+        assert_eq!(steps, ["Lettering: regular", "Lettering: large", "Lettering: larger", "Lettering: largest"]);
+        assert_eq!(crate::screen::lettering_said(9), "Lettering: largest", "a step past the last is the last");
+        let save = |os| crate::clusters::keys_said(os).into_iter().find(|k| k.1 == "Save the job").map(|k| k.0);
+        assert_eq!(save("linux").as_deref(), Some("Ctrl+S or F2"));
+        assert_eq!(save("macos").as_deref(), Some("Cmd+S or F2"));
+        assert_eq!(crate::clusters::keys_said("linux").len(), 23, "every key is still listed");
+        assert!(CHEST_EMPTY.starts_with("No items yet."));
+    }
+
+    /// Call 290, points 1 and 9: overhead and profit never typed read "not entered", the price what it needs; a job opened says its name.
+    #[test]
+    fn a_percentage_never_entered_and_the_price_that_needs_it() {
+        use plumbline_world::{Markup, Status as S};
+        let mut job = plumbline_world::sample::house_priced();
+        assert_eq!(crate::opened_said(&job), "Opened Sample whole house (not a real job).");
+        let est = view::estimate(&mut job);
+        assert_eq!(crate::sheet::price_said(&est).0, crate::sheet::dollars(Some(&est.price)).0, "a price with a figure is said as before");
+        let root = job.root();
+        job.world.entity_mut(root).remove::<Markup>();
+        let est = view::estimate(&mut job);
+        assert_eq!(crate::sheet::price_said(&est).0, "needs overhead and profit");
+        assert_eq!(crate::sheet::percent_said(&est.overhead, true).0, "not entered");
+        let path = job.world.get::<plumbline_world::Node>(root).map(|n| n.path.clone()).unwrap();
+        job.set(&path, "overhead", Some("10"), S::Known, "made-up").unwrap();
+        let est = view::estimate(&mut job);
+        assert_eq!(crate::sheet::price_said(&est).0, "needs profit");
+        assert_eq!(crate::sheet::percent_said(&est.profit, view::percent_not_entered(est.markup.as_ref()).1).0, "not entered");
+        assert_eq!(crate::sheet::percent_said(&est.overhead, view::percent_not_entered(est.markup.as_ref()).0).0, crate::sheet::dollars(Some(&est.overhead)).0);
+        // Profit entered as not known: it is not a box left empty, and the price has no figure.
+        job.set(&path, "profit", None, S::Unknown, "the owner has not said").unwrap();
+        let est = view::estimate(&mut job);
+        assert_eq!(crate::sheet::price_said(&est).0, "no figure");
+        // No job cost: the price has no figure, whatever is entered.
+        let mut none = plumbline_world::sample::sample();
+        let est = view::estimate(&mut none);
+        assert!(est.job_cost.value.is_none());
+        assert_eq!(crate::sheet::price_said(&est).0, "no figure");
     }
 
     /// Call 264, L9: the header over a thing's cost lines says how many there are, and no figure: three lines, none, and none with an allowance standing.
