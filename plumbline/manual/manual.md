@@ -66,7 +66,7 @@ Proven by `demos/glassw.sh` and `demos/screensw.sh`.
 - **North arrow**: one click turns the view north-up. A double-click looks straight
   down.
 - **Page Up** and **Page Down** go from level to level. **T** goes between plan and 3D.
-- **Tilt as I dive** is a switch in the **View** list at the right foot.
+- **Tilt as I zoom in** is a switch in the **View** list at the right foot.
 
 No view jumps. Each move starts slowly and stops slowly.
 
@@ -137,7 +137,7 @@ Proven by `demos/fieldw.sh` and `demos/field-sheet.sh`.
   dollars are first. The count at the top right of the model window opens the same list.
 - Pick up a thing and move it (section 9). Its clashes light and clear while it moves.
 
-[picture: clash | Clashes marked on the house. The Layers list says how many are findings and how many are questions for the field. The job: the sample whole house with an LVL beam on two 6x6 posts, each on a pad footing, and a joist line on each floor and a rafter line on the roof with no price yet, all added at the command line (`demos/tradesw.sh`). That is why it reads 3 not priced, 89 to verify, $27,058.62 riding and 12 clashes, where the house as made reads none not priced, 85, $17,060.62 and 11.]
+[picture: clash | Clashes marked on the house. The Layers list says how many are findings and how many are questions for the field. The job: the sample whole house with an LVL beam on two 6x6 posts, each on a pad footing, and a joist line on each floor and a rafter line on the roof with no price yet, all added at the command line (`demos/tradesw.sh`). That is why it reads 3 things not priced, 89 to verify, $27,058.62 riding and 12 clashes, where the house as made reads none not priced, 85, $17,060.62 and 11.]
 
 Proven by `demos/clashw.sh`, `demos/tradesw.sh`, `demos/clash.sh` and `demos/vif.sh`.
 
@@ -174,7 +174,7 @@ that the sheet does not give is Unknown.
 
 [picture: items | The tool chest at the left and an item's panel at the right; each size is Assumed and says where it came from.]
 [picture: move | A wall moved. The message says what followed it.]
-[picture: bench | An item on the bench. The job: the sample whole house with the starter tool chest brought in and this vanity set down twice in front of the house, in the window (`demos/benchw.sh`). The two vanities are priced by nothing and their places are Assumed: that is why it reads 2 not priced and 87 to verify, where the house as made reads 85.]
+[picture: bench | An item on the bench. The job: the sample whole house with the starter tool chest brought in and this vanity set down twice in front of the house, in the window (`demos/benchw.sh`). The two vanities are priced by nothing and their places are Assumed: that is why it reads 2 things not priced and 87 to verify, where the house as made reads 85.]
 
 Proven by `demos/itemlibw.sh`, `demos/itemneww.sh`, `demos/movew.sh`, `demos/benchw.sh`
 and `demos/shapebenchw.sh`.
@@ -191,7 +191,7 @@ and `demos/shapebenchw.sh`.
   with their prices.
 
 [picture: cabinets | A run of cabinet boxes along a kitchen wall.]
-[picture: renovation | A renovation: existing walls pale, a wall to demolish marked.]
+[picture: renovation | A renovation: a wall marked existing is washed pale; a wall to demolish is a red dashed ghost.]
 
 Proven by `demos/cabinetsw.sh`, `demos/renow.sh`, `demos/roomlinew.sh` and
 `demos/layoutsw.sh`.
@@ -201,15 +201,15 @@ Proven by `demos/cabinetsw.sh`, `demos/renow.sh`, `demos/roomlinew.sh` and
 **Layers** at the right foot opens a list with one switch for each layer. At its head
 are one-press sets: **All**, **Foundation**, **Framing**, **Outside**, **Plumbing**,
 **HVAC**, **Electrical**, **Inside**. Under **Building** are Ground, Finishes, Trim,
-Framing, Architecture and Roof. Under **Systems** are Mechanical, Electrical and
+Framing, Architectural and Roof. Under **Systems** are Mechanical, Electrical and
 Plumbing, and each run of them. Under **On the model** are See through, Sizes, Known,
-Assumed, Unknown and Clashes. Each switch reads on or off at a glance. **Pin** keeps
+Assumed, Unknown and Clashes. Each switch reads on or off at a glance. **Keep open** keeps
 the list open. A trade is drawn only where the estimate prices it.
 
 **Sun**, in the **View** list, sets the month and the hour.
 
-[picture: trades-framing | The frame of the walls, with the finishes switched off. The job: the sample whole house as `plumbline sixteen` makes it, opened, nothing changed.]
-[picture: trades-hvac | The ducts, with the house see-through. The job: the sample whole house with an LVL beam on two 6x6 posts, each on a pad footing, and a joist line on each floor and a rafter line on the roof with no price yet, all added at the command line (`demos/tradesw.sh`). That is why it reads 3 not priced, 89 to verify, $27,058.62 riding and 12 clashes, where the house as made reads none not priced, 85, $17,060.62 and 11.]
+[picture: trades-framing | The frame of the walls, with the Framing layer switched on. The job: the sample whole house as `plumbline sixteen` makes it, opened, nothing changed.]
+[picture: trades-hvac | The ducts, with the house see-through. The job: the sample whole house with an LVL beam on two 6x6 posts, each on a pad footing, and a joist line on each floor and a rafter line on the roof with no price yet, all added at the command line (`demos/tradesw.sh`). That is why it reads 3 things not priced, 89 to verify, $27,058.62 riding and 12 clashes, where the house as made reads none not priced, 85, $17,060.62 and 11.]
 
 Proven by `demos/tradesw.sh`, `demos/dressw.sh`, `demos/trimw.sh` and `demos/lightw.sh`.
 
@@ -224,7 +224,7 @@ cost lines (the concrete by the CY) and where each size came from.
 At the command line, `plumbline takeoff <job>` gives the footings in LF and in CY of
 concrete. A pad footing is not in that list yet.
 
-[picture: trades-foundation | The foundation alone: the footings, the foundation walls and a pad footing, each with its size, the house above as glass. One of the two pads is in sight. The job: the sample whole house with an LVL beam on two 6x6 posts, each on a pad footing, and a joist line on each floor and a rafter line on the roof with no price yet, all added at the command line (`demos/tradesw.sh`). That is why it reads 3 not priced, 89 to verify, $27,058.62 riding and 12 clashes, where the house as made reads none not priced, 85, $17,060.62 and 11.]
+[picture: trades-foundation | The foundation alone: the footings, the foundation walls and a pad footing, each with its size, the house above as glass. One of the two pads is in sight. The job: the sample whole house with an LVL beam on two 6x6 posts, each on a pad footing, and a joist line on each floor and a rafter line on the roof with no price yet, all added at the command line (`demos/tradesw.sh`). That is why it reads 3 things not priced, 89 to verify, $27,058.62 riding and 12 clashes, where the house as made reads none not priced, 85, $17,060.62 and 11.]
 
 Proven by `demos/tradesw.sh`.
 
@@ -239,14 +239,14 @@ Select a wall, then **Where it came from** in its panel: **Bearing** says whethe
 wall carries load. At the command line, `plumbline show <job> <wall>` says what stands
 on the wall and what it stands on.
 
-[picture: trades-structure | The frame of the house: studs, joists and rafters, with the beam and its two posts tagged with their sizes. Studs, joists and rafters carry no size on the house. The job: the sample whole house with an LVL beam on two 6x6 posts, each on a pad footing, and a joist line on each floor and a rafter line on the roof with no price yet, all added at the command line (`demos/tradesw.sh`). That is why it reads 3 not priced, 89 to verify, $27,058.62 riding and 12 clashes, where the house as made reads none not priced, 85, $17,060.62 and 11.]
+[picture: trades-structure | The frame of the house: studs, joists and rafters, with the beam and its two posts tagged with their sizes. Studs, joists and rafters carry no size on the house. The job: the sample whole house with an LVL beam on two 6x6 posts, each on a pad footing, and a joist line on each floor and a rafter line on the roof with no price yet, all added at the command line (`demos/tradesw.sh`). That is why it reads 3 things not priced, 89 to verify, $27,058.62 riding and 12 clashes, where the house as made reads none not priced, 85, $17,060.62 and 11.]
 
 Proven by `demos/tradesw.sh` and `demos/renow.sh`.
 
 ## 14. Electrical
 
 Select **Layers**, then **Electrical**. The power and lighting runs are drawn alone and
-the rest of the house is glass. Each run carries its size: **2 in power** for a
+the rest of the house is glass. Each run carries its size: **2 in conduit, power** for a
 conduit, **power, size not known** for a cable: the job holds how thick a cable's jacket
 is, so that it takes room and can clash, and not its conductors, which is the size an
 electrician reads. The Layers list gives
@@ -255,7 +255,7 @@ the length of each system in LF: **Power** and **Lighting**.
 At the command line, `plumbline takeoff` gives each run by size, the pieces and the LF,
 and the fixtures by count.
 
-[picture: trades-electrical | The power and lighting runs alone, each tagged with its size. The job: the sample whole house with an LVL beam on two 6x6 posts, each on a pad footing, and a joist line on each floor and a rafter line on the roof with no price yet, all added at the command line (`demos/tradesw.sh`). That is why it reads 3 not priced, 89 to verify, $27,058.62 riding and 12 clashes, where the house as made reads none not priced, 85, $17,060.62 and 11.]
+[picture: trades-electrical | The power and lighting runs alone, each tagged with its size. The job: the sample whole house with an LVL beam on two 6x6 posts, each on a pad footing, and a joist line on each floor and a rafter line on the roof with no price yet, all added at the command line (`demos/tradesw.sh`). That is why it reads 3 things not priced, 89 to verify, $27,058.62 riding and 12 clashes, where the house as made reads none not priced, 85, $17,060.62 and 11.]
 
 Proven by `demos/tradesw.sh`.
 
@@ -270,7 +270,7 @@ list gives the length of each system in LF: **Cold water**, **Hot water**,
 At the command line, `plumbline takeoff` gives each system by pipe size, the pieces
 and the LF.
 
-[picture: trades-plumbing | The pipes alone, each tagged with its size and what it carries. The job: the sample whole house with an LVL beam on two 6x6 posts, each on a pad footing, and a joist line on each floor and a rafter line on the roof with no price yet, all added at the command line (`demos/tradesw.sh`). That is why it reads 3 not priced, 89 to verify, $27,058.62 riding and 12 clashes, where the house as made reads none not priced, 85, $17,060.62 and 11.]
+[picture: trades-plumbing | The pipes alone, each tagged with its size and what it carries. The job: the sample whole house with an LVL beam on two 6x6 posts, each on a pad footing, and a joist line on each floor and a rafter line on the roof with no price yet, all added at the command line (`demos/tradesw.sh`). That is why it reads 3 things not priced, 89 to verify, $27,058.62 riding and 12 clashes, where the house as made reads none not priced, 85, $17,060.62 and 11.]
 
 Proven by `demos/tradesw.sh`.
 
@@ -298,7 +298,7 @@ cost lines.
 At the command line, `plumbline trim <job> --pieces` lists each piece of outside trim
 (each eave and rake, each corner board, each casing) with its length.
 
-[picture: trades-outside | The house as it will be built: lap siding over a stone wainscot, the windows and the door with their casings, the corner boards and the eaves. The job: the sample whole house with an LVL beam on two 6x6 posts, each on a pad footing, and a joist line on each floor and a rafter line on the roof with no price yet, all added at the command line (`demos/tradesw.sh`). That is why it reads 3 not priced, 89 to verify, $27,058.62 riding and 12 clashes, where the house as made reads none not priced, 85, $17,060.62 and 11.]
+[picture: trades-outside | The house as it will be built: lap siding over a stone wainscot, the windows and the door with their casings, the corner boards and the eaves. The job: the sample whole house with an LVL beam on two 6x6 posts, each on a pad footing, and a joist line on each floor and a rafter line on the roof with no price yet, all added at the command line (`demos/tradesw.sh`). That is why it reads 3 things not priced, 89 to verify, $27,058.62 riding and 12 clashes, where the house as made reads none not priced, 85, $17,060.62 and 11.]
 
 Proven by `demos/tradesw.sh` and `demos/trimw.sh`.
 

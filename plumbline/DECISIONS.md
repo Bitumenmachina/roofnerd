@@ -13481,3 +13481,59 @@ piece S (contract 290S; its demonstration `demos/saidw.md` is written; where a
 message needs more than four lines the strip shows three and its fourth line is
 "The rest is under What was said.", which is how "ends its fourth with" of call
 290 is to be read), W2a, piece T, W2b, W3, the look piece, part B2, part C, steps 7 to 9.
+
+## Call 295: the manual's pictures are of the accepted programs; what each seat found, and where it goes (2026-12-08)
+
+**What was done.** A worker on another model retook all twenty-three of the
+manual's pictures on the programs of be71502, the accepted programs of W1
+(call 294): seven from the lead's runs of the day, sixteen from its own (`dressw
+planw benchw bringw cabinetsw movew tradesw pricew`, each passed on its first
+run). `manual/taken.tsv` stamps every one be71502. It changed the manual's text
+only where a word on a picture had changed: "Tilt as I zoom in", "Keep open",
+"Architectural", "2 in conduit, power", "3 things not priced" in seven captions
+and "2 things not priced" in one; and two captions that did not say what their
+picture shows (the framing picture has the finishes on; the renovation picture
+is a pale wall and a red dashed one). The lead read the diff (the manual's
+folder and nothing else) and looked at the pictures.
+
+**What each seat found** is `research/seats-manual-1208.md`, written under each
+seat's name (call 286). Ruled:
+
+1. **The electrician, the plumber, the HVAC man, the framer, the mason, the
+   roofer: each reads too little of his own work on it.** Most cable runs read
+   "power, size not known"; there is no receptacle, switch or panel to find; no
+   air handler or condenser is marked; fixtures are faint and carry no name;
+   studs, joists and rafters carry no size or spacing and "joists: direction
+   not said" does not say which floor; a pad carries no thickness and a footing
+   no depth; the roof's total, its eave, hip and ridge are not on the screen
+   with the roof. This is one piece, **piece R (what each trade reads on its
+   own work)**, after W3 and before the look piece: its demonstration is
+   written first, with what the model already holds for each (nothing is made
+   up to fill a tag: what the model does not hold reads "not entered" and the
+   sample house is given what a set of drawings would give).
+2. **The estimator: "9 things not priced" does not say which, and after a wall
+   moves the card does not say what the move cost.** Part B2, where the price's
+   card is opened: looked at first, the list may already be one step away.
+3. **Keys.** The roof's edge colours, the pale and the dashed wall of a
+   renovation, the runs on a plan in the second window: no key. The look piece
+   (call 287 sent it the first of these).
+4. **The finish carpenter: every item reads "furnishing", base cabinets among
+   them.** The word is the division's (12, Furnishings) and it stands on the
+   estimate; in the Items list a cabinet is to be found as a cabinet. W2a looks
+   at it first: if it is a word, it is W2a's; if it is how the list is sorted,
+   it is the look piece's.
+5. **Bring-in: "1 stair: nothing here to bring it in as" does not say where
+   the stair was.** W3, with the model's other messages.
+6. **Stand:** "Labor: no lines" (call 290); "3,575 values known" (it is a count
+   of values and says so); cabinet codes on a plan (that is how a cabinet plan
+   is read); "3 of 10 done" (the card opens the ten).
+7. **The look piece also takes:** a plan cut at the right edge of the second
+   window; the pointer's place "E 0' 1 1/8" N 0' 0 3/8"" with no word of what
+   it is; the two points a scale was set from, not shown afterwards.
+
+**Not a new feature.** Airflow, circuits and reinforcing are not in the model;
+nothing here adds them (`PROPOSALS.md` is where they would be asked).
+
+**As built.** No program changed. `manual/manual.md`, twenty-three pictures,
+`manual/taken.tsv`, `manual/index.html`; STATUS.md step 3 and the order of work
+(piece R added after W3).

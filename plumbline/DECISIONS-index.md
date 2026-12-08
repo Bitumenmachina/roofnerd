@@ -325,3 +325,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 13291 | Call 292 (2026-12-08): the wording pass, two stops ruled: "Opened." stays; the recap's Price cell says "needs both" |
 | 13329 | Call 293: the lettering message stays on one line (2026-12-08) |
 | 13342 | Call 294: the wording pass, piece W1, is accepted (2026-12-08) |
+| 13485 | Call 295: the manual's pictures are of the accepted programs; what each seat found, and where it goes (2026-12-08) |
