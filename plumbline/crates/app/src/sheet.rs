@@ -646,7 +646,7 @@ fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
                     // A finding (both Known) is marked red here as it is on the model;
                     // a question for the field keeps its own colour (J22B-17).
                     cell(r, 7.0, false, |x| if c.status == Status::Known { mark(x, theme::red()) } else { dot(x, c.status) });
-                    cell(r, 0.0, false, |x| named(x, fonts, format!("{} and {}", c.a_name, c.b_name), theme::ink(), format!("{} and {}", theme::kind_name(c.a_kind).to_lowercase(), theme::kind_name(c.b_kind).to_lowercase()), theme::ink_faint()));
+                    cell(r, 0.0, false, |x| named(x, fonts, format!("{} and {}", c.a_name, c.b_name), theme::ink(), theme::clash_pair(c.a_kind, c.b_kind), theme::ink_faint()));
                     if depth.is_some() {
                         let by = c.by.map(|by| format!("{:.2} in", by * 12.0 + 0.0)).unwrap_or("not worked out".into());
                         cell(r, 120.0, true, |x| words(x, fonts, by, 12.5, Weight::Medium, theme::status_ink(c.status)));

@@ -305,9 +305,11 @@ pub fn one_line(message: &str, most: usize) -> String {
     format!("{}…", whole.trim_end_matches(|c: char| c.is_whitespace() || c == ',' || c == ';' || c == ':'))
 }
 
-/// A message in at most two lines of `per_line` letters, broken between words and never ended in dots (call 264, point 9). What does not fit the two
-/// is not lost: the whole message stays in "What was said".
-pub fn said_in_lines(message: &str, per_line: usize) -> Vec<String> {
+/// A message in at most `most` lines of `per_line` letters, broken between words and never ended in dots (call 264, point 9; call 290, point 5:
+/// four on the strip). A message that needs more gives its first `most - 1` lines and, as the last, where the rest is: the whole message stays
+/// in "What was said".
+pub const SAID_REST: &str = "The rest is under What was said.";
+pub fn said_in_lines(message: &str, per_line: usize, most: usize) -> Vec<String> {
     let first = message.lines().next().unwrap_or("").trim();
     let mut lines: Vec<String> = Vec::new();
     let mut now = String::new();
@@ -315,17 +317,18 @@ pub fn said_in_lines(message: &str, per_line: usize) -> Vec<String> {
         let grown = if now.is_empty() { word.chars().count() } else { now.chars().count() + 1 + word.chars().count() };
         if grown > per_line && !now.is_empty() {
             lines.push(std::mem::take(&mut now));
-            if lines.len() == 2 {
-                break;
-            }
         }
         if !now.is_empty() {
             now.push(' ');
         }
         now.push_str(word);
     }
-    if lines.len() < 2 && !now.is_empty() {
+    if !now.is_empty() {
         lines.push(now);
+    }
+    if most > 0 && lines.len() > most {
+        lines.truncate(most - 1);
+        lines.push(SAID_REST.to_string());
     }
     lines
 }
@@ -607,6 +610,34 @@ pub fn views_foot() -> f32 {
 /// The window's width in the panels' own units (the full width until it is known).
 pub(crate) fn bar_width(doc: &Doc) -> f32 {
     if doc.fit.width > 0.0 { doc.fit.width } else { crate::screen::MODEL_FULL.0 as f32 }
+}
+
+/// The strip of what was said (`toast`, "Last message"): its height for so many lines, in the panels' units. A line of 13-unit lettering is 16
+/// units, the strip's padding 4 over and under and its two edges 2; never less than 28 (measured on the map: one line 28, two 42).
+pub fn strip_h(lines: usize) -> f32 {
+    (10.0 + 16.0 * lines as f32).max(28.0)
+}
+
+/// How much higher the foot of the panel for a thing ends so that it stands clear of the strip of what was said (call 290, point 3): the strip
+/// grows upward, to four lines, over the chip of where the pointer is and the card of the tool in hand, and at a window narrow enough for the
+/// strip to reach under the panel the panel ends above it. Nothing when no message stands, or when the strip, as wide as its longest line
+/// (about 6.5 units a letter at 13, with its mark and padding 44), ends short of the panel. Worked from the job as it is when the panels are
+/// made, whether the card or the strip shows then: the one stands where the other does, and nothing moves when the card goes.
+pub fn said_clear(doc: &Doc) -> f32 {
+    if !message_exists(doc) {
+        return 0.0;
+    }
+    let lines = said_in_lines(&doc.message, 78, 4);
+    let longest = lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f32;
+    let reach = crate::clusters::MARGIN + (44.0 + 6.5 * longest).min(560.0);
+    let panel_left = bar_width(doc) - crate::clusters::MARGIN - if bar_width(doc) < 1440.0 { 300.0 } else { RIGHT_W };
+    if reach <= panel_left {
+        return 0.0;
+    }
+    // Under the strip, in the foot's column: the chip of where the pointer is (wherever it can stand) and the card of the tool in hand.
+    let chip = if doc.plan || doc.draw.tool.is_some() || doc.bench.is_some() || doc.walk { 28.0 + 8.0 } else { 0.0 };
+    let card = if strip_stands(doc) { 46.0 + 8.0 } else { 0.0 };
+    chip + card + strip_h(lines.len()) + 8.0
 }
 
 /// The card of the tool's fields stands over the tools: a tool is in hand, or its fields or a length are being typed.
@@ -2005,7 +2036,8 @@ fn toast(stack: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
         return;
     }
     message_card(stack, fonts, doc);
-    let said: Vec<String> = said_in_lines(&doc.message, 78).iter().map(|l| pretty(l)).collect();
+    // Up to four lines (call 290, point 5); only the first is given its capital (call 293): a second line goes on the sentence as it is.
+    let said: Vec<String> = said_in_lines(&doc.message, 78, 4).into_iter().enumerate().map(|(i, l)| if i == 0 { pretty(&l) } else { l }).collect();
     let mut last = stack.spawn((glass_card(Node { display: if message_card_up(doc) || said_aside(doc) { Display::None } else { Display::Flex }, flex_direction: FlexDirection::Column, justify_content: JustifyContent::Center, min_height: px(28.0), padding: UiRect::axes(px(12.0), px(4.0)), align_items: AlignItems::FlexStart, overflow: Overflow::clip(), flex_shrink: 1.0, min_width: px(0.0), max_width: px(560.0), ..default() }), named("Last message"), theme::Washed(Color::NONE), theme::LastMessage));
     // The same look as the card: the round mark of its tone, then the words (call 267, point 6).
     let ink = match doc.tone {
@@ -2753,13 +2785,13 @@ pub(crate) fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
         if house {
             size_tags(o, fonts, doc, snap);
         }
-        // Each clash's mark says the room it is in (call 177), the model's: the place is
+        // Each clash's mark says what meets what, by kind, and the room it is in (call 177; call 290, point 6), the model's: the place is
         // east, north and up in the sheet, and here it is in which room.
         if house && (matches!(doc.tab, crate::model::Tab::Clashes | crate::model::Tab::Verify) || doc.show.clashes) {
             if let Some(Ok(found)) = &snap.clashes {
                 for c in found.in_the_same_space() {
                     let room = found.found.iter().position(|x| std::ptr::eq(x, c)).and_then(|i| snap.clash_rooms.0.get(i)).cloned().unwrap_or_default();
-                    let words = if room == "outside any room" { room.clone() } else { format!("in {room}") };
+                    let words = theme::clash_mark(c.a_kind, c.b_kind, &room);
                     let colour = if c.status == Status::Known { theme::clash() } else { theme::clash_to_verify() };
                     o.spawn((
                         Node { position_type: PositionType::Absolute, left: px(-2000.0), top: px(-2000.0), padding: UiRect::axes(px(6.0), px(1.0)), column_gap: px(4.0), align_items: AlignItems::Center, border_radius: BorderRadius::all(px(8.0)), ..default() },
@@ -3243,7 +3275,8 @@ pub(crate) fn actions(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
 pub(crate) fn right(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot, plans: &crate::plans::Plans, scrolled: f32) {
     // The panel for a thing begins under the price's cluster and ends above the tools, as tall as its content and no taller (call 240): the outer
     // box only says how much room there is, and takes no press. It does not end higher for the tool's fields: nothing moves for a tool in hand.
-    let tools_room = if panels_on(doc)[2] { crate::screen::TOOL_H + 2.0 * crate::screen::DOCK_PAD_Y + 2.0 } else { crate::clusters::CLUSTER_H };
+    // It ends above the strip of what was said where the strip would reach under it (call 290, point 3: the strip covers nothing).
+    let tools_room = (if panels_on(doc)[2] { crate::screen::TOOL_H + 2.0 * crate::screen::DOCK_PAD_Y + 2.0 } else { crate::clusters::CLUSTER_H }) + said_clear(doc);
     p.spawn((Node { position_type: PositionType::Absolute, top: px(crate::clusters::MARGIN + price_cluster_h(doc, snap.verify.questions.len()) + 8.0), bottom: px(crate::clusters::MARGIN + 8.0 + tools_room), right: px(crate::clusters::MARGIN), width: px(if bar_width(doc) < 1440.0 { 300.0 } else { RIGHT_W }), flex_direction: FlexDirection::Column, ..default() }, Pickable::IGNORE)).with_children(|outer| {
     outer.spawn(glass_card(Node { max_height: percent(100.0), width: percent(100.0), flex_direction: FlexDirection::Column, padding: UiRect::vertical(px(6.0)), ..default() })).with_children(|card| {
     card.spawn((
@@ -4827,22 +4860,26 @@ mod bar_tests {
     }
 
     /// The first words of a new job are 69 letters: one line of 78; at 40 the break falls after "at the" (38 letters), the rest is the second line (30); at 20
-    /// after "not yet" (18), then "saved. Next, at the" (19), and the rest is not drawn on the chip (it is whole in What was said); no line ends in dots.
+    /// four lines (call 290, point 5): "A new job, not yet" (18), "saved. Next, at the" (19), "top left, says where" (20), "to start." (9). A message four
+    /// lines do not hold gives its first three and, as the fourth, "The rest is under What was said." (the whole of it is there): 80 times "word " at 78
+    /// is three lines of fifteen "word"s (74 letters) and that line. No line ends in dots.
     #[test]
-    fn a_message_is_broken_between_words_in_two_lines_and_never_cut_with_dots() {
+    fn a_message_is_broken_between_words_in_four_lines_and_never_cut_with_dots() {
         let said = "A new job, not yet saved. Next, at the top left, says where to start.";
         assert_eq!(said.chars().count(), 69);
-        assert_eq!(said_in_lines(said, 78), vec![said.to_string()], "it fits one line of 78: one line");
-        let two = said_in_lines(said, 40);
+        assert_eq!(said_in_lines(said, 78, 4), vec![said.to_string()], "it fits one line of 78: one line");
+        let two = said_in_lines(said, 40, 4);
         assert_eq!(two, vec!["A new job, not yet saved. Next, at the".to_string(), "top left, says where to start.".to_string()]);
-        let three = said_in_lines(said, 20);
-        assert_eq!(three.len(), 2, "two lines at most");
-        assert_eq!(three[0], "A new job, not yet");
-        assert_eq!(three[1], "saved. Next, at the");
-        for l in said_in_lines(&"word ".repeat(80), 78) {
+        let four = said_in_lines(said, 20, 4);
+        assert_eq!(four, vec!["A new job, not yet".to_string(), "saved. Next, at the".to_string(), "top left, says where".to_string(), "to start.".to_string()], "four lines at 20");
+        let long = said_in_lines(&"word ".repeat(80), 78, 4);
+        let fifteen = vec!["word"; 15].join(" ");
+        assert_eq!(fifteen.chars().count(), 74);
+        assert_eq!(long, vec![fifteen.clone(), fifteen.clone(), fifteen, "The rest is under What was said.".to_string()], "three lines of fifteen, then where the rest is");
+        for l in long.iter().chain(four.iter()) {
             assert!(!l.ends_with("...") && !l.ends_with('\u{2026}'));
         }
-        assert!(said_in_lines("", 78).is_empty());
+        assert!(said_in_lines("", 78, 4).is_empty());
         let doc = crate::build_doc("/nonexistent/first-words.json".to_string(), None).expect("a new job");
         assert_eq!(doc.message, "A new job, not yet saved. Next, at the top left, says where to start.", "a new job's first words");
     }

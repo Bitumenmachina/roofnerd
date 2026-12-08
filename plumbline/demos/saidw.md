@@ -72,6 +72,12 @@ and checks only that each added line adds the same amount (the line's height, ab
 17 units at 13-unit lettering) and that the strip's top is no higher than the foot
 of whatever stands over it (S4).
 
+Measured (the worker of contract 290S, 2026-12-08, on the programs of the change): a line of
+the strip is 16 units, not 17; one line is held at the strip's least height, 28 units, two
+more than its lettering and padding ask (10 + 16), so one, three and four lines stand 28, 58
+and 74 units high at the first step (at x1.50: 28.0, 57.3, 73.3; at x1.30: 28.5, 58.5, 73.8,
+the dots rounded). The script counts the lines over one from 26.
+
 ### The clash marks of the made-up whole house (`plumbline sixteen`)
 
 Eleven are in the same space (`plumbline clashes`). By kind, as the Clashes tab

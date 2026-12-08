@@ -196,6 +196,66 @@ pub fn kind_name(kind: Kind) -> &'static str {
     }
 }
 
+/// Two or more of a kind, as `kind_name` writes one: "Pipes", "Pieces of equipment" (call 290, point 6). A row for every kind.
+pub fn kinds_name(kind: Kind) -> &'static str {
+    match kind {
+        Kind::Eave => "Eaves",
+        Kind::Rake => "Rakes",
+        Kind::Ridge => "Ridges",
+        Kind::Hip => "Hips",
+        Kind::Valley => "Valleys",
+        Kind::PitchBreak => "Pitch changes",
+        Kind::Headwall => "Headwalls",
+        Kind::RoofPlane => "Roof planes",
+        Kind::LowSlopeArea => "Low-slope areas",
+        Kind::Parapet => "Parapets",
+        Kind::Roof => "Roofs",
+        Kind::Job => "Jobs",
+        Kind::Condition => "Conditions",
+        Kind::Storey => "Levels",
+        Kind::Wall => "Walls",
+        Kind::Door => "Doors",
+        Kind::Window => "Windows",
+        Kind::Floor => "Floors",
+        Kind::Footing => "Footings",
+        Kind::Beam => "Beams",
+        Kind::Post => "Posts",
+        Kind::PadFooting => "Pad footings",
+        Kind::System => "Systems",
+        Kind::Duct => "Ducts",
+        Kind::Pipe => "Pipes",
+        Kind::Conduit => "Conduits",
+        Kind::Cable => "Cables",
+        Kind::Equipment => "Pieces of equipment",
+        Kind::Fixture => "Fixtures",
+        Kind::Furnishing => "Furnishings",
+        Kind::Type => "Types",
+        Kind::Fitting => "Fittings",
+        Kind::Room => "Rooms",
+        Kind::RoomLine => "Room lines",
+        Kind::Material => "Materials",
+        Kind::Drawing => "Drawings",
+        Kind::Prior => "Prior estimates",
+    }
+}
+
+/// The two things of a clash by their kinds, in lower case: "duct and pipe"; two of a kind, "two pipes" (call 290, point 6). What the Clashes
+/// tab writes under each row and what the clash's mark on the house begins with.
+pub fn clash_pair(a: Kind, b: Kind) -> String {
+    if a == b {
+        format!("two {}", kinds_name(a).to_lowercase())
+    } else {
+        format!("{} and {}", kind_name(a).to_lowercase(), kind_name(b).to_lowercase())
+    }
+}
+
+/// The words on a clash's mark on the house: the pair and the room the model gives, "duct and pipe, in utility"; where the model gives
+/// "outside any room", the pair alone (call 290, point 6).
+pub fn clash_mark(a: Kind, b: Kind, room: &str) -> String {
+    let pair = clash_pair(a, b);
+    if room.is_empty() || room == "outside any room" { pair } else { format!("{pair}, in {room}") }
+}
+
 pub fn status_ink(status: Status) -> Color {
     match status {
         Status::Known => ink(),
@@ -896,6 +956,18 @@ mod tests {
     }
 
     use plumbline_world::Discipline;
+
+    /// Call 290, point 6 (demos/saidw.md): a clash's mark says what meets what, by kind, and the room the model gives; the pair alone where the
+    /// model gives "outside any room".
+    #[test]
+    fn a_clash_mark_says_what_meets_what_and_in_which_room() {
+        use plumbline_world::Kind;
+        assert_eq!(super::clash_mark(Kind::Duct, Kind::Pipe, "utility"), "duct and pipe, in utility");
+        assert_eq!(super::clash_mark(Kind::Pipe, Kind::Pipe, "kitchen"), "two pipes, in kitchen");
+        assert_eq!(super::clash_mark(Kind::Equipment, Kind::Equipment, "utility"), "two pieces of equipment, in utility");
+        assert_eq!(super::clash_mark(Kind::Duct, Kind::Pipe, "outside any room"), "duct and pipe");
+        assert_eq!(super::clash_pair(Kind::Pipe, Kind::Cable), "pipe and cable");
+    }
 
     #[test]
     fn a_capital_is_put_on_any_name_a_person_can_type() {
