@@ -13586,3 +13586,52 @@ a long strip (piece S2 looks at both).
 **Second round, smaller** (the same builder): the mark's words, `saidw.sh`
 brought to the restated lines, and one window call, `saidw tradesw clashw`.
 Then the lead's run.
+
+## Call 297: Patrick, 2026-12-08: the screens are wordy and read like a machine wrote them; the words are to be construction's, confirmed against existing construction software for each trade
+
+**His words.** "When you are reviewing this it still seems very wordy on the screen
+like AI speak can you ensure that language on all screens and information is
+uniform to Construciton , use online search of existing Construciton software for
+each trade to confirm".
+
+**He is right, and the lead's reviews missed it.** The wording passes so far
+polished sentences; they did not ask whether a sentence should be there. A
+message of this program runs to 250 letters ("Added the item "Base cabinet": its
+sizes are Assumed, as typed, until they are checked against its maker's sheet.
+Its trade is not said yet: pick it under Trade, on the right. ...") where an
+estimating program says "Item added". And the rule "no software term" was kept
+by coining phrases no estimator uses ("What was said", "Bring in", "Write out",
+"set down", "Keep open") where the trade's own programs already have a word.
+That is the drift `CLAUDE.md` names: inventing what already has a name.
+
+**How it is read.**
+1. **Short.** A label is a word or two. A message is one short line, said the
+   way an estimating program says it; it does not explain itself, teach, or say
+   where a thing came from unless asked (the depth is one step away: the
+   value's own panel already says Known, Assumed or Unknown and its source).
+2. **The trade's established word.** A word that the estimating, takeoff and
+   coordination programs of a trade put on their own screens is a builder's or
+   estimator's word, and is used here in place of a coined one. The survey
+   decides which, from the makers' own pages, never from memory.
+3. **Uniform.** One thing has one word on every screen, in the window, the
+   estimate window, the files written out and the command line.
+4. **Flag, never fabricate is not shortened away.** Known, Assumed, Unknown and
+   what a total leaves out stay on the screen; they are said in a word or a
+   mark, not a sentence.
+
+**What is done.**
+- Two surveys by workers on another model, from the makers' own pages: (a) the
+  estimating, takeoff, builder's and coordination programs; (b) the programs of
+  each trade (electrical, plumbing and HVAC, roofing, framing and lumber,
+  concrete and masonry, drywall and finishes, cabinets and millwork) and what
+  a homeowner is shown. Each gives the words on the screens, quoted, with the
+  page each came from, and how long a label and a message run.
+- Then a list of every word and message this program shows, each beside the
+  surveyed word and a short form; the lead decides the vocabulary in one call.
+- The wording pieces W2a, W2b and W3 are replaced by that work: the vocabulary
+  first, then the messages cut to a line, each a small piece with its
+  demonstration, judged from the seats.
+
+**Piece S goes on to its acceptance** (its runs are under way): that a message
+is never cut is still right; with short messages the strip seldom needs more
+than a line.

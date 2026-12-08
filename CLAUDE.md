@@ -20,7 +20,9 @@ BuildOS; nothing is brought to him until the release candidate is tagged) and of
 branch) are folded in. His of 2026-12-07 are folded in (call 286: the work stays
 in the cloud; at each major change the repository, the README, the manual and its
 pictures are brought to what is so; **pictures are read from the seats of the people
-who will use it**).
+who will use it**). His of 2026-12-08 is folded in (call 297: **the screens were wordy
+and read as a machine's; the words are construction's, short, and confirmed against
+existing construction software for each trade**).
 
 ## What this is
 
@@ -107,7 +109,13 @@ branch `main`, whole, and left this branch on 2026-11-26 (call 237).
   are written the way trades write them: SF, LF, EA, SQ, LS, LB, sheets, rolls, boxes, M.
   No software term appears anywhere a user sees. **US construction language is a known
   language and the builder of this program chooses the words.** A wording question is
-  never put to Patrick: decide it, write the call down, and go on.
+  never put to Patrick: decide it, write the call down, and go on. **Short, and the
+  trade's own** (call 297): a label is a word or two; a message is one short line and
+  does not explain itself; a word that the estimating, takeoff and coordination
+  programs of a trade put on their own screens is the word used here, in place of a
+  coined one, and it is confirmed from the makers' own pages
+  (`plumbline/research/survey-words-*.md`), never from memory. One thing has one word
+  on every screen. Known, Assumed and Unknown stay, as a word or a mark.
 - **Teach by doing.** A new user completes a first takeoff from a PDF without a manual.
   Every number can show what it is made of and where it came from. Depth is on demand:
   macro to micro means zooming into the same job, never changing screens.
