@@ -13785,3 +13785,37 @@ run on the window, a judge from named seats on another model, the commit check):
 
 The sizes each trade writes (a cable, a pipe, a stud) are piece R's, confirmed
 from makers' sheets and standards.
+
+## Call 300: Patrick, 2026-12-08: local-only is client data on the machine; it was never about using other tools
+
+**His words**, in answer to the lead's caution that a CAD program whose geometry
+is worked on a hosted service was barred by the local-only rule: "The local only
+is client data on the machine it was never about using other tools".
+
+**How it is read.**
+
+1. What the rule protects is a client's: the job, its quantities, its costs. They
+   stay on the machine the program runs on and are sent nowhere. That does not
+   move.
+2. The rule bars no tool. A tool may be used in building the program, beside the
+   program, or by the program, wherever nothing of a client's passes to it. A
+   catalog item's shape made from a maker's public sheet is not a client's; a
+   client's house is.
+3. "Needs a network" is therefore not, alone, a reason to turn a tool down. The
+   question asked of a tool is what is sent, to whom, and whether a client's job
+   could ever be in it. The licence rule is a separate rule and is unchanged:
+   copyleft code is read, and run beside as a separate program, never linked.
+
+**What does not change today.** The program opens no connection, and
+`tools/gate-egress.sh` holds it there; no gate is loosened by this call. A piece
+that has the program reach a tool over a connection writes its own call first:
+what is sent, that none of it is a client's, and how the gate is narrowed to that
+one thing and proved red on anything else.
+
+**As built.** `CLAUDE.md`: the rule's line reworded to this reading, and the
+ruling named at the head. No code, no number, no test, no gate moved. The lead's
+sentence to Patrick ("which your local-only rule forbids", of a hosted geometry
+service) was wrong as a reading of his rule and is withdrawn; the survey of eight
+CAD projects he sent (`research/survey-cad-repos-1208.md`, running) is told to say
+what each sends and to whom, not to rule one out for using a network.
+

@@ -22,7 +22,9 @@ in the cloud; at each major change the repository, the README, the manual and it
 pictures are brought to what is so; **pictures are read from the seats of the people
 who will use it**). His of 2026-12-08 is folded in (call 297: **the screens were wordy
 and read as a machine's; the words are construction's, short, and confirmed against
-existing construction software for each trade**).
+existing construction software for each trade**). His of later that day is folded
+in (call 300: **local-only is client data on the machine; it was never about using
+other tools**).
 
 ## What this is
 
@@ -88,10 +90,15 @@ branch `main`, whole, and left this branch on 2026-11-26 (call 237).
   number; it reads the same. `refs/`, `fixtures/` and `evidence/` are ignored by git.
   Anything placed in `refs/` is sanitized first: the model this is built with keeps data
   for 30 days.
-- **Local-only is about job data and costs when people use the program.** The program
-  sends no job data and no costs anywhere. A harness is a thing beside the program;
-  the program itself never opens a connection, and gives a harness its own division
-  and nothing else. The code lives in the cloud, on this branch.
+- **Local-only is client data on the machine** (Patrick, call 300: "it was never
+  about using other tools"). A client's job data and costs stay on the machine the
+  program runs on and are sent nowhere. Other tools are used freely: in building the
+  program, beside it, and by it, wherever nothing of a client's passes to them. A
+  harness is a thing beside the program and is given its own division and nothing
+  else. Today the program opens no connection and `tools/gate-egress.sh` holds it
+  there; a piece that has the program reach a tool over a connection writes its call
+  first, saying what is sent and that none of it is a client's. The code lives in the
+  cloud, on this branch.
 - **Flag, never fabricate.** Every value is Known, Assumed or Unknown and says where it
   came from. What a division's harness writes arrives Assumed, with the harness
   named as its source, and is never Known on a harness's say-so (call 76). Nothing is silently zero, silently dropped, or shown as Known when it rests
