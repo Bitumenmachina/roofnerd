@@ -165,14 +165,6 @@ fn game_time(mut time: ResMut<Time<Virtual>>) {
 }
 
 /// A job opened as a window holds it: read from its file (or new, where there is none yet).
-/// What is said as a job is opened: its name, where it has one ("Opened Sample whole house (not a real job)."; call 290, point 9), or "Opened."
-pub fn opened_said(job: &plumbline_world::Job) -> String {
-    match job.world.get::<plumbline_world::JobInfo>(job.root()).map(|i| i.title.trim().trim_end_matches('.')).filter(|t| !t.is_empty()) {
-        Some(title) => format!("Opened {title}."),
-        None => "Opened.".to_string(),
-    }
-}
-
 pub fn build_doc(path: String, roof_arg: Option<String>) -> Result<Doc, String> {
     build_doc_with(path, roof_arg, None)
 }
@@ -213,8 +205,8 @@ pub fn build_doc_with(path: String, roof_arg: Option<String>, taken: Option<Stri
     } else if fresh {
         (Tone::Done, "A new job, not yet saved. Next, at the top left, says where to start.".to_string())
     } else if report.stale.is_empty() {
-        (Tone::Done, opened_said(&job))
-    } else { (Tone::Warned, format!("{} Figures in the file did not match its geometry for {} and were worked out again.", opened_said(&job), report.stale.join(", "))) };
+        (Tone::Done, "Opened.".to_string())
+    } else { (Tone::Warned, format!("Opened. Figures in the file did not match its geometry for {} and were worked out again.", report.stale.join(", "))) };
     let has_roof = roof.is_some();
     let has_lines = job.order.iter().any(|e| job.world.get::<plumbline_world::Cost>(*e).is_some_and(|c| !c.lines.is_empty()));
     // The job as it was opened: what the first step undone goes back to.

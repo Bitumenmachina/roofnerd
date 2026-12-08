@@ -16,7 +16,7 @@ J="$T/house.json"; "$P" sixteen "$J" >/dev/null
 # What every session has beside the kit: the map's lettering row, what was said, a press waited for.
 cat > "$T/kit.sh" <<'KIT'
 NOROOM="No room for larger lettering in a window this size. Make the window larger first."
-SHOWN="Lettering shown smaller to fit this window. It comes back when the window is larger."
+SHOWN="Lettering shown smaller to fit. A larger window brings it back."
 win() { xdotool search --name 'BuildOS: model' | head -1; }
 row() { grep $'^lettering\t' "$PLUMBLINE_MAP" 2>/dev/null | head -1 | cut -f2- | tr '\t' ' '; }
 lines() { if [ -f "$PLUMBLINE_MAP.said" ]; then wc -l < "$PLUMBLINE_MAP.said"; else echo 0; fi; }
@@ -247,7 +247,7 @@ line("c0", "the window is 1019 by 636", got("C WINDOW") == "1019 636", got("C WI
 line("c1", "Larger twice: 2 1.30 2; a third: still 2 1.30 2, 'No room' said",
      got("C ROW 2") == "2 1.30 2" and got("C1 ROW") == "2 1.30 2" and got("C1 NOROOM") == "1", f"{got('C ROW 2')}, then {got('C1 ROW')}; no room said {got('C1 NOROOM')}")
 line("d0", "at 1366 by 696, Larger three times: 3 1.50 3", got("D WINDOW") == "1366 696" and got("D0 ROW") == "3 1.50 3", f"window {got('D WINDOW')}; {got('D0 ROW')}")
-line("d1", "the window made 900 by 600: 2 1.30 3, 'Lettering shown smaller to fit this window. It comes back when the window is larger.' said once",
+line("d1", "the window made 900 by 600: 2 1.30 3, 'Lettering shown smaller to fit. A larger window brings it back.' said once",
      got("D1 WINDOW") == "900 600" and got("D1 ROW") == "2 1.30 3" and got("D1 SHOWN") == "1", f"window {got('D1 WINDOW')}; {got('D1 ROW')}; said {got('D1 SHOWN')}")
 line("d2", "made 1366 by 696 again: 3 1.50 3, nothing more said", got("D2 WINDOW") == "1366 696" and got("D2 ROW") == "3 1.50 3" and got("D2 NEW") == "0",
      f"window {got('D2 WINDOW')}; {got('D2 ROW')}; said since {got('D2 NEW')}")

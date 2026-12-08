@@ -323,7 +323,7 @@ if "a" in ONLY:
     # 12. the tab and the scroll
     b = {(r[2]): int(float(r[4])) for r in rows(f"{T}/m-a-estimate-before.txt", "text") if r[1] == "sheet"}
     a = {(r[2]): int(float(r[4])) for r in rows(f"{T}/m-a-estimate-after.txt", "text") if r[1] == "sheet"}
-    same = [k for k in b if k in a and not k.startswith("Opened")]   # the message names the job now (call 290)
+    same = [k for k in b if k in a and k not in ("Opened.",)]
     moved = [k for k in same if abs(a[k] - b[k]) > 2]
     ok(len(same) > 20 and not moved, f"12: back on the estimate, the open tab and the list stand as left ({len(same)} words compared, {len(moved)} moved: {moved[:3]})")
     ok(any(r[2].startswith("plane ") for r in rows(f"{T}/m-a-estimate-after.txt", "text")), "12: the Roof tab is the one open (its planes are listed)")

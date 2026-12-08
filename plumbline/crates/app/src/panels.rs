@@ -1747,7 +1747,7 @@ pub(crate) fn chest_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc
                         if doc.walk {
                             doc.go = Some((doc.plan, false));
                         }
-                        doc.say(Tone::Done, format!("{called} in hand: click where one stands. Click it here again to put it down."));
+                        doc.say(Tone::Done, format!("{called} in hand: click where one stands. Click it here again to put it away."));
                     }
                     doc.redraw();
                 }, |r| {
@@ -3746,7 +3746,7 @@ pub(crate) fn summary(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
     // What the job comes to, first: the price, what it is made of, and the job cost
     // division by division (call 118). Every figure is the estimate's own.
     if let Some(est) = snap.estimate.as_ref().filter(|e| !e.lines.is_empty() || !e.allowance_on.is_empty()) {
-        let (price, status) = crate::sheet::price_said(est);
+        let (price, status) = crate::sheet::price_said(est, false);
         p.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(1.0), margin: UiRect::top(px(10.0)), flex_shrink: 0.0, ..default() }).with_children(|s| {
             s.spawn(text(fonts, "Price", 11.0, Weight::Medium, theme::ink_soft()));
             s.spawn(Node { align_items: AlignItems::Center, column_gap: px(8.0), ..default() }).with_children(|v| {
@@ -3754,16 +3754,16 @@ pub(crate) fn summary(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
                 v.spawn((text(fonts, price, 20.0, Weight::Semibold, theme::figure_ink(status)), TextLayout::no_wrap()));
             });
         });
-        let never = view::percent_not_entered(est.markup.as_ref());
+        let part = |d: &plumbline_world::Derived| crate::sheet::dollars(Some(d));
         let job_cost = match est.job_cost.value {
             Some(x) => (view::money(x), est.job_cost.status),
             None => ("no figure".to_string(), Status::Unknown),
         };
         p.spawn(Node { margin: UiRect::top(px(8.0)), column_gap: px(10.0), flex_shrink: 0.0, ..default() }).with_children(|r| {
             small_stat(r, fonts, "Job cost", job_cost.0, job_cost.1);
-            let (s, st) = crate::sheet::percent_said(&est.overhead, never.0);
+            let (s, st) = part(&est.overhead);
             small_stat(r, fonts, "Overhead", s, st);
-            let (s, st) = crate::sheet::percent_said(&est.profit, never.1);
+            let (s, st) = part(&est.profit);
             small_stat(r, fonts, "Profit", s, st);
         });
         heading(p, fonts, "By division");
@@ -3992,7 +3992,8 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
             if el.kind.is_area() {
                 match find("pitch") {
                     Some(row) => stat(r, fonts, "Pitch", theme::trade(&row.text), "", row.status),
-                    None => stat(r, fonts, "Pitch", "none".into(), "", Status::Known),
+                    // A plane with no pitch has none entered, not a pitch Known to be none (call 292, point 4).
+                    None => stat(r, fonts, "Pitch", "not entered".into(), "", Status::Unknown),
                 }
             } else if lead.len() == 1 && el.kind.is_run() {
                 let row = find("true_length");
@@ -4727,34 +4728,37 @@ mod bar_tests {
         assert!(CHEST_EMPTY.starts_with("No items yet."));
     }
 
-    /// Call 290, points 1 and 9: overhead and profit never typed read "not entered", the price what it needs; a job opened says its name.
+    /// Call 290, point 1, and call 292, points 2 and 3: with overhead and profit never typed the price says what it needs, in full over the model and on
+    /// the price's card, "needs both" in the recap's cell; the rows' dollars read "no figure".
     #[test]
     fn a_percentage_never_entered_and_the_price_that_needs_it() {
         use plumbline_world::{Markup, Status as S};
         let mut job = plumbline_world::sample::house_priced();
-        assert_eq!(crate::opened_said(&job), "Opened Sample whole house (not a real job).");
         let est = view::estimate(&mut job);
-        assert_eq!(crate::sheet::price_said(&est).0, crate::sheet::dollars(Some(&est.price)).0, "a price with a figure is said as before");
+        for short in [false, true] {
+            assert_eq!(crate::sheet::price_said(&est, short).0, crate::sheet::dollars(Some(&est.price)).0, "a price with a figure is said as before");
+        }
         let root = job.root();
         job.world.entity_mut(root).remove::<Markup>();
         let est = view::estimate(&mut job);
-        assert_eq!(crate::sheet::price_said(&est).0, "needs overhead and profit");
-        assert_eq!(crate::sheet::percent_said(&est.overhead, true).0, "not entered");
+        assert_eq!(crate::sheet::price_said(&est, false).0, "needs overhead and profit");
+        assert_eq!(crate::sheet::price_said(&est, true).0, "needs both");
+        assert_eq!(crate::sheet::dollars(Some(&est.overhead)).0, "no figure");
         let path = job.world.get::<plumbline_world::Node>(root).map(|n| n.path.clone()).unwrap();
         job.set(&path, "overhead", Some("10"), S::Known, "made-up").unwrap();
         let est = view::estimate(&mut job);
-        assert_eq!(crate::sheet::price_said(&est).0, "needs profit");
-        assert_eq!(crate::sheet::percent_said(&est.profit, view::percent_not_entered(est.markup.as_ref()).1).0, "not entered");
-        assert_eq!(crate::sheet::percent_said(&est.overhead, view::percent_not_entered(est.markup.as_ref()).0).0, crate::sheet::dollars(Some(&est.overhead)).0);
+        assert_eq!(crate::sheet::price_said(&est, false).0, "needs profit");
+        assert_eq!(crate::sheet::price_said(&est, true).0, "needs profit");
+        assert_eq!(crate::sheet::dollars(Some(&est.profit)).0, "no figure");
         // Profit entered as not known: it is not a box left empty, and the price has no figure.
         job.set(&path, "profit", None, S::Unknown, "the owner has not said").unwrap();
         let est = view::estimate(&mut job);
-        assert_eq!(crate::sheet::price_said(&est).0, "no figure");
+        assert_eq!(crate::sheet::price_said(&est, false).0, "no figure");
         // No job cost: the price has no figure, whatever is entered.
         let mut none = plumbline_world::sample::sample();
         let est = view::estimate(&mut none);
         assert!(est.job_cost.value.is_none());
-        assert_eq!(crate::sheet::price_said(&est).0, "no figure");
+        assert_eq!(crate::sheet::price_said(&est, false).0, "no figure");
     }
 
     /// Call 264, L9: the header over a thing's cost lines says how many there are, and no figure: three lines, none, and none with an allowance standing.

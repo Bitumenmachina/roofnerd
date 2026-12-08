@@ -609,7 +609,7 @@ pub fn follow(mut doc: ResMut<Doc>, windows: Query<&Window, With<PrimaryWindow>>
         // A window made smaller than the lettering chosen has room for says so, once, as the step shown first drops under the step chosen; the
         // step chosen comes back without a word when there is room again.
         if shown < was_shown && was_shown == doc.fit.lettering {
-            doc.say(Tone::Done, "Lettering shown smaller to fit this window. It comes back when the window is larger.");
+            doc.say(Tone::Done, "Lettering shown smaller to fit. A larger window brings it back.");
         }
         // Drawn again only when what is drawn is not as it was: a width that changes no
         // panel and no line of the tools is not a reason to draw it all.

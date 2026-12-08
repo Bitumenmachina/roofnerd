@@ -962,15 +962,10 @@ pub fn dollars(d: Option<&plumbline_world::Derived>) -> (String, Status) {
     }
 }
 
-/// Overhead or profit as it is said: "not entered" where the person has never typed it (call 290, point 1; asked of the model, `view::percent_not_entered`),
-/// else its dollars as `dollars` says them.
-pub fn percent_said(d: &plumbline_world::Derived, never_entered: bool) -> (String, Status) {
-    if never_entered && d.value.is_none() { ("not entered".into(), Status::Unknown) } else { dollars(Some(d)) }
-}
-
 /// The price as it is said in each place it stands (call 290, point 1): its figure; over a job cost, where what it lacks is a percentage never entered,
-/// what it needs ("needs overhead and profit", "needs overhead", "needs profit"); else "no figure".
-pub fn price_said(est: &view::Estimate) -> (String, Status) {
+/// what it needs ("needs overhead and profit", "needs overhead", "needs profit"); else "no figure". `short`: the recap's cell of 130 units, under the two
+/// rows that name them, says "needs both" (call 292, point 2).
+pub fn price_said(est: &view::Estimate, short: bool) -> (String, Status) {
     if est.price.value.is_none() && est.job_cost.value.is_some() {
         let (overhead, profit) = view::percent_not_entered(est.markup.as_ref());
         let lacks = |v: Option<&plumbline_world::Val<f64>>| v.is_none_or(|v| v.value.is_none());
@@ -978,7 +973,7 @@ pub fn price_said(est: &view::Estimate) -> (String, Status) {
         // Only where every percentage that has no figure is one never entered: one entered as not known is not a box left empty.
         if (!no_overhead || overhead) && (!no_profit || profit) {
             match (no_overhead, no_profit) {
-                (true, true) => return ("needs overhead and profit".into(), Status::Unknown),
+                (true, true) => return ((if short { "needs both" } else { "needs overhead and profit" }).into(), Status::Unknown),
                 (true, false) => return ("needs overhead".into(), Status::Unknown),
                 (false, true) => return ("needs profit".into(), Status::Unknown),
                 (false, false) => {}
@@ -1078,11 +1073,9 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
         let rate = |v: Option<&plumbline_world::Val<f64>>| v.and_then(|v| v.value.map(|x| format!("at {} %", view::rate(x)))).unwrap_or_default();
         let never = view::percent_not_entered(est.markup.as_ref());
         for (name, d, at, strong) in [("Overhead", &est.overhead, rate(est.markup.as_ref().map(|m| &m.overhead)), false), ("Profit", &est.profit, rate(est.markup.as_ref().map(|m| &m.profit)), false), ("Price", &est.price, String::new(), true)] {
-            let (said, status) = match name {
-                "Overhead" => percent_said(d, never.0),
-                "Profit" => percent_said(d, never.1),
-                _ => price_said(est),
-            };
+            let (said, status) = if name == "Price" { price_said(est, true) } else { money(d) };
+            // The box where the percentage is typed says it has never been entered (call 292, point 3); the row's dollars say "no figure".
+            let unset = if (name == "Overhead" && never.0) || (name == "Profit" && never.1) { "not entered" } else { "not set" };
             let field = match name {
                 "Overhead" => Some((Entry::Overhead, KeyCode::KeyO)),
                 "Profit" => Some((Entry::Profit, KeyCode::KeyR)),
@@ -1099,7 +1092,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                             Some((f, typed)) if *f == field => Some(typed.as_str()),
                             _ => None,
                         };
-                        editable(c, fonts, format!("{name} percent"), if at.is_empty() { "not set".to_string() } else { at.clone() }, if at.is_empty() { theme::status_ink(Status::Unknown) } else { theme::ink_soft() }, typed, move |doc| doc.press(key));
+                        editable(c, fonts, format!("{name} percent"), if at.is_empty() { unset.to_string() } else { at.clone() }, if at.is_empty() { theme::status_ink(Status::Unknown) } else { theme::ink_soft() }, typed, move |doc| doc.press(key));
                         // What the percentage is taken on, said where it is read:
                         // profit is on the job cost and the overhead together, and an
                         // estimator who takes it on cost alone expects another figure

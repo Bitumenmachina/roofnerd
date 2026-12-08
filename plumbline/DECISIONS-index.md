@@ -323,3 +323,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 13147 | Call 290 (2026-12-07): the words the survey found: what "none" and "no figure" mean, a message is never cut, and where each group goes |
 | 13228 | Call 291 (2026-12-08): the manual shows each trade its own work: piece M accepted, and what its judge found in the program |
 | 13291 | Call 292 (2026-12-08): the wording pass, two stops ruled: "Opened." stays; the recap's Price cell says "needs both" |
+| 13329 | Call 293: the lettering message stays on one line (2026-12-08) |

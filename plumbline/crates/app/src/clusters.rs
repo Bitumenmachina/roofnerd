@@ -410,7 +410,7 @@ pub fn price_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sna
         let first = |bar: &mut ChildSpawnerCommands| {
         let priced = snap.estimate.as_ref().is_some_and(|e| !e.lines.is_empty() || !e.allowance_on.is_empty());
         let (price, status) = match (&snap.estimate, priced) {
-            (Some(e), true) => crate::sheet::price_said(e),
+            (Some(e), true) => crate::sheet::price_said(e, false),
             _ => ("nothing priced yet".to_string(), Status::Known),
         };
         let (known, assumed, unknown) = snap.tally;

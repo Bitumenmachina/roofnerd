@@ -13325,3 +13325,16 @@ eased; the window's crate 135 tests, the model's call279, call284, call290 pass)
    264; nothing to change.
 7. **Seen beside it, sent on:** the recap cuts "$2,160.00 of it rests on
    something assumed" at its left: part C (the estimate window).
+
+## Call 293: the lettering message stays on one line (2026-12-08)
+
+The builder of W1 stopped on it, as its contract says. "Lettering shown smaller
+to fit this window. It comes back when the window is larger." is 84 letters; in
+the 900 by 600 window it is said in, the strip breaks at 78 and its last word
+stands alone on a second line. It reads **"Lettering shown smaller to fit. A
+larger window brings it back."** (63 letters, one line): what happened, and how
+it is undone. `demos/lettersw.sh` and `lettersw.md` take that word.
+
+Seen in the same picture, older than W1, sent to piece S: the strip gives the
+second line of any message a capital first letter ("Larger."): `pretty` is put
+on every line where it belongs on the first.
