@@ -23,11 +23,11 @@ After the change:
    card of a tool in hand, the Next chip, the view's cluster and the panels keep
    their room, and the strip stays whole inside the window, in each of the four
    windows of `cardw` (1024x696 at x1.50 and x1.30, 720x520, 1600x960).
-5. **A clash's mark on the house reads "{one} and {the other}, in {room}"**, the
-   two things by their kind in lower case, as the Clashes tab writes the pair
-   under each row ("duct and pipe, in utility"); two of a kind are "two pipes, in
-   kitchen"; where no room holds the place, the pair alone ("duct and pipe").
-   The dot's colour stays.
+5. **A clash's mark on the house reads "{one} and {the other}"**, the two things
+   by their kind in lower case, as the Clashes tab writes the pair under each row
+   ("duct and pipe"); two of a kind are "two pipes". The room is not on the mark
+   (call 296): the mark stands at the place, and the room is in the Clashes tab's
+   column Where. The dot's colour stays.
 
 ## The figures, by hand
 
@@ -68,9 +68,9 @@ the message whole.
 
 One line of the strip is 28 units high today (its least height). The script reads
 the height of "Last message" from the map with one, three and four lines standing
-and checks only that each added line adds the same amount (the line's height, about
-17 units at 13-unit lettering) and that the strip's top is no higher than the foot
-of whatever stands over it (S4).
+and checks that it stands 28, 58 and 74 units high (10 and 16 a line, and never
+under 28), each to within one dot of the window, and that the strip's top is no
+higher than the foot of whatever stands over it (S4).
 
 Measured (the worker of contract 290S, 2026-12-08, on the programs of the change): a line of
 the strip is 16 units, not 17; one line is held at the strip's least height, 28 units, two
@@ -98,31 +98,37 @@ writes each pair:
 | waste from tub 2, piece 1 of 3; first-floor lights, piece 2 of 4 | pipe and cable |
 
 So, whatever the rooms: 2 "duct and pipe", 3 "fixture and pipe", 3 "equipment and
-pipe", 2 "two pipes", 1 "pipe and cable": eleven marks, none reading "in ..."
-alone and none reading "outside any room". The room of each is the one the
-Clashes tab gives in its column "Where" for the same row; the script reads both
-from the map (the tab's rows and the marks' names) and checks that each mark's
-room is its row's.
+pipe", 2 "two pipes", 1 "pipe and cable": eleven clashes. Each has its cross on
+the house. A mark is drawn only where it has room (marks are never drawn over
+one another: the rule is of before this piece), so fewer than eleven marks
+stand at once; each that stands reads its row's pair and nothing else. The
+script reads both from the map (the tab's rows and the marks' names).
 
 ## The lines the script checks
 
 - **S1** message A stands: the strip's lines are the three above, letter for letter.
 - **S2** message B stands: four lines, as above; the last is "click where one stands."
-- **S3** message C: the strip's lines are the message from `map.txt.said` broken at
-  78; no line is missing; the second and third lines begin with the letter the
-  message has there (lower case where it is lower case).
+- **S3** message C, on the bench: the tool chest stands open there, and the strip
+  stands aside for an open list (call 268), so there is no strip; What was said
+  holds C whole, as `map.txt.said` has it. (That nothing on the bench shows what
+  was just said is not right: call 296 sends it on.)
 - **S4** in each of the four windows, with B standing: the strip is whole inside
   the window; it overlaps no other glass (the map's edges); the dock and the Next
-  chip are where they were with a one-line message standing.
+  chip are where they were with a one-line message standing, to within one dot of
+  the window (call 296: at x1.30 the dock's row moves one dot as the strip's
+  height changes, on the programs of before as well); the strip is 28, 58 and 74
+  units high with one, three and four lines, each to within one dot.
 - **S5** a name of 70 letters: the fourth line is "The rest is under What was
   said."; What was said (the job's menu) holds the whole message.
 - **S6** nothing said ends in "..." or "…" on the strip, in any of the above.
-- **S7** the whole house, Clashes on: eleven marks; by pair 2, 3, 3, 2, 1 as the
-  table; each mark's room is its row's on the Clashes tab; none is "outside any
-  room".
+- **S7** the whole house, Clashes on: the Clashes tab has eleven rows, by pair 2,
+  3, 3, 2, 1 as the table; every mark that stands on the house reads the pair of
+  its row and nothing else (no comma, no room); at least five stand from far and
+  seven from near (what stood with the longer words of this piece's first round;
+  shorter words take no more room).
 - **S8** the made-up roof sample with a run laid over the roof where no room is
   (the script lays two crossing runs above the ridge with `plumbline run`): the
   mark is the pair alone, with no comma and no room.
 
 **Red proof**, on the programs of before (`SCRATCH/281WL/bin`): S1 (two lines, the
-third missing), S2, S3, S5, S7 and S8 are red; S6 is green there too.
+third missing), S2, S5, S7 and S8 are red; S3 and S6 are green there too.

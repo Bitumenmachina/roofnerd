@@ -78,3 +78,19 @@ figures. Controls keep their names on the map.
   what reads wrong to a first-time user; what you refused.
 
 No commit, no push. Change nothing else you find: report it.
+
+## Second round (call 296)
+
+The first round was not accepted. Call 296 rules its stops; `demos/saidw.md` and
+`demos/tradesw.sh` line 16 are restated by the lead and are not the worker's to
+change. What is built now, and nothing else:
+
+1. A clash's mark on the house is the pair alone (`theme::clash_pair`): no comma,
+   no room. `theme::clash_mark` and its room go; its test takes the pair's words.
+2. `demos/saidw.sh` is brought to the restated lines S3, S4 and S7 of
+   `demos/saidw.md`.
+3. One window call, `saidw tradesw clashw`, on programs frozen from the change;
+   each passes on its first or second run. `cargo test -p plumbline-app` and
+   `tools/gate-language.sh` pass.
+
+The files allowed and the stop rules are the first round's.

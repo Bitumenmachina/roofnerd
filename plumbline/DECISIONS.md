@@ -13537,3 +13537,52 @@ nothing here adds them (`PROPOSALS.md` is where they would be asked).
 **As built.** No program changed. `manual/manual.md`, twenty-three pictures,
 `manual/taken.tsv`, `manual/index.html`; STATUS.md step 3 and the order of work
 (piece R added after W3).
+
+## Call 296: piece S, first round not accepted; five stops ruled; the mark is the pair alone (2026-12-08)
+
+**What came back** (the builder's report: `research/worker-report-call290S.md`;
+checkpoint 2e37969). The strip takes up to four lines and is never cut, the
+right panel's foot gives way to it, the fourth line of a longer message is "The
+rest is under What was said.", and a clash's mark says what meets what. 136
+tests of the window's crate pass; `quietw cardw screensw lettersw toolsw clashw
+moneyw` each passed on the builder's first run. Not accepted: `tradesw` failed
+twice (it stopped there, rightly, and did not touch it) and five lines of its
+own `saidw` stayed red. Ruled:
+
+1. **A clash's mark on the house is the pair alone: "duct and pipe", "two
+   pipes".** Call 290 had "{one} and {the other}, in {room}". On the pictures the
+   longer words cost marks: marks are never drawn over one another, and of
+   eleven clashes five stood from far and seven from near where six and nine
+   stood before. The mark stands at the place, so the room is the part the eye
+   already has; what meets what is the part it does not. The room stays in the
+   Clashes tab's column Where. `demos/saidw.md` point 5 and line S7 are
+   restated.
+2. **`tradesw` line 16 is restated**, by the lead, to these words: each mark is
+   "{one} and {the other}" or "two {of a kind}" and nothing after. It is no
+   easier than it was: it was "in {room}" or "outside any room".
+3. **The bench shows no strip, and that is so on the programs of before.** The
+   tool chest stands open on the bench and the strip stands aside for an open
+   list (call 268), so nothing there shows what was just said; it is under What
+   was said only. Line S3 was written by the lead without knowing it and now
+   checks what is so. The fault is real and is its own small piece, **S2**,
+   after this one: with a list open at the left, what was said stands at the
+   foot beside the list.
+4. **The dock's row moves one dot at x1.30 when the strip's height changes, on
+   the programs of before as well.** Lines S4 hold to within one dot of the
+   window, which is the grain a picture has; the one dot is written in STATUS
+   and goes to the look piece (the foot row laid out apart from the strip).
+5. **The strip's height is 28, 58 and 74 units** for one, three and four lines
+   (10 and 16 a line, never under 28); the lead's "about 17 a line" was wrong.
+   The line checks each height to within one dot, in place of a difference of
+   two heights with its own allowance.
+
+**Seen by the builder, sent on.** At 1024 by 696 and at 720 by 520 an item's
+panel is left two or three rows while a four-line message stands (the judge
+reads it from the seats); a cross whose mark has no room carries no words (the
+look piece: the pair under the pointer); a message's card can still lie under
+the right panel at the smallest windows, and the view's lists could reach over
+a long strip (piece S2 looks at both).
+
+**Second round, smaller** (the same builder): the mark's words, `saidw.sh`
+brought to the restated lines, and one window call, `saidw tradesw clashw`.
+Then the lead's run.

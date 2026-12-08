@@ -391,11 +391,11 @@ def vent_widths(n, box=None):
 vw = vent_widths(15)
 check("15 far off: a 2 in vent is at least two dots wide on every row", (min(vw) if vw else 0, len(vw)), len(vw) >= 6 and min(vw) >= 2, "at least 6 rows, none under 2 dots")
 
-# A clash says its room: tags on its marks.
+# A clash says what meets what (calls 290 and 296): tags on its marks.
 cl = [t for t in tags("clashes") if t[0].startswith("clash ")]
 import re
 cl = [re.sub(r" #\d+$", "", t[0]) for t in cl]
-check("16 the clashes' marks each say a room (or that it is outside any)", cl[:4], len(cl) >= 2 and all(t.startswith("clash in ") or t == "clash outside any room" for t in cl), "at least two, each \"in <room>\" or \"outside any room\"")
+check("16 the clashes' marks each say what meets what", cl[:4], len(cl) >= 2 and all(re.fullmatch(r"clash (two [a-z ]+|[a-z ]+ and [a-z ]+)", t) for t in cl), "at least two, each \"<one> and <the other>\" or \"two <of a kind>\", and nothing after")
 sys.exit(0 if ok else 1)
 PY
 
