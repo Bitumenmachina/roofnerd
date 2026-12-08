@@ -13287,3 +13287,41 @@ cable reads "size not known").
 
 **Order:** W1 (running) → piece S → piece T → W2 → W3 → the look piece → B2 → part
 C → steps 7 to 9 → the tag.
+
+## Call 292 (2026-12-08): the wording pass, two stops ruled: "Opened." stays; the recap's Price cell says "needs both"
+
+The builder of W1 stopped as its contract says, after its first window call, on a
+line of `quietw` and on a word that does not fit. Its work to that point is the
+checkpoint `111cd1d` (read by the lead: no test removed or renamed, no check
+eased; the window's crate 135 tests, the model's call279, call284, call290 pass).
+
+1. **"Opened." stays as it was.** Call 290, point 9, gave it the job's name. With
+   the name the message repeats what the job's menu shows beside it, and
+   `quietw`'s line M5 (no run of four words written twice while a message stands)
+   is red, twice. The line is right and the word was wrong: point 9's addition is
+   withdrawn. `demos/twoplansw.sh` goes back to the word it read.
+2. **The recap's Price cell reads "needs both"** where neither percentage has been
+   entered ("needs overhead", "needs profit" where one has). The cell is 130 units
+   and "needs overhead and profit" asks about 160; the two rows above it name the
+   two. Over the model and on the price's card, where there is room and no rows
+   beside it, it reads "needs overhead and profit" in full. Nothing is shortened
+   elsewhere and no type is made smaller.
+3. **One fact, one word, in the Overhead and Profit rows.** The box where the
+   percentage is typed read "not set" beside the row's "not entered". The box
+   reads **not entered** (it is the percentage that is not entered) and the row's
+   dollars read **no figure** (there is a job cost and the figure cannot be
+   worked): each is the word call 290 gave that fact.
+4. **A roof plane's "Pitch none" reads "Pitch not entered", in the ink of
+   Unknown.** The builder looked first, as asked: the row is missing, not Known to
+   be none, and the model's own words are "no pitch entered". A missing pitch
+   drawn as Known was a figure shown as Known that is not (the roofer read it as a
+   flat roof). Only a roof plane's pitch; "Runs none" and the Job panel's counts
+   stand.
+5. **"Click it here again to put it down"** follows "Tool put away.": **"to put it
+   away"**.
+6. **Confirmed as the builder did it:** a column's total reads "no lines" where
+   nothing is in the column and "no figure" where its lines are all left out
+   (call 290's meanings, applied). Survey row 2.15 is not in the source since call
+   264; nothing to change.
+7. **Seen beside it, sent on:** the recap cuts "$2,160.00 of it rests on
+   something assumed" at its left: part C (the estimate window).

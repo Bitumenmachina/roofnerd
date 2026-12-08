@@ -155,3 +155,16 @@ layers' counts, "snap" or "blocks" (call 290, points 5 to 8: other pieces).
   its parts 495 units; left for the hint 143.7 at 1024 by 696 at the fourth step
   (on a line of its own), 248.4 at the third (beside), 181 at 720 by 520 (on a
   line of its own); the card 862 wide at 1600 by 960.
+
+## Added by call 292 (two stops ruled). This section governs where it and an older one differ
+
+Read `DECISIONS.md` call 292, whole. In short: "Opened." goes back to what it was
+(and `demos/twoplansw.sh` to the word it read); the recap's Price cell reads
+"needs both" / "needs overhead" / "needs profit" while the price over the model
+and on the price's card keep the full words; in the Overhead and Profit rows the
+box reads "not entered" and the row's dollars read "no figure" (your own new tests
+follow; say which lines); a roof plane's "Pitch none" reads "Pitch not entered" in
+the ink of Unknown, and nothing else that reads "none" moves; "to put it down"
+after "Tool put away." becomes "to put it away". A script or test that reads one
+of these words takes the new word and nothing more. Then freeze again and run the
+whole "Done when" list from its first call.
