@@ -227,18 +227,16 @@ for S, s, size, step_row in (("W", "w", "1600 960", "0 1.00 0"), ("F", "f", "102
     line(f"{s}-S1", "message A: the strip's lines are the three of the hand figures, letter for letter", lA == A, " | ".join(lA) or "no strip")
     line(f"{s}-S2", "message B: four lines as the hand figures; the last is \"click where one stands.\"", lB == B, " | ".join(lB) or "no strip")
     k = (m1 or mA or mB or {}).get("step") or 1.0
-    # The strip's height: each added line adds the same (one line of 13-unit lettering, about 17 units).
+    # The strip's height (S4, call 296): 28, 58 and 74 units with one, three and four lines (10 and 16 a line, never under 28), each to within
+    # one dot of the window (1/step units).
     if b1 and bA and bB:
-        h1, h3, h4 = b1[3] / k, bA[3] / k, bB[3] / k
-        per2, per1 = (h3 - h1) / 2, h4 - h3
-        heights.append(f"{s}: one line {h1:.1f}, three {h3:.1f}, four {h4:.1f} units (step x{k:.2f}); a line {per2:.2f} and {per1:.2f}")
-        # One line is held at the strip's least height, 28 units, 2 more than its lettering and padding ask (10 + 16): measured on the map
-        # (one 28, three 58, four 74 at the first step), so the lines added over one are counted from 26.
-        per2 = (h3 - 26.0) / 2
-        line(f"{s}-S4h", "the strip's height: each added line adds the same", len(l1) == 1 and len(lA) == 3 and len(lB) == 4 and abs(h1 - 28.0) <= 1.0 / k + 0.05 and abs(per2 - per1) <= 1.0 / k + 0.05,
-             f"one {h1:.1f}, three {h3:.1f}, four {h4:.1f} units; lines {len(l1)}, {len(lA)}, {len(lB)}; a line {per2:.2f} (three over one) and {per1:.2f} (four over three)")
+        hs = (b1[3] / k, bA[3] / k, bB[3] / k)
+        heights.append(f"{s}: one line {hs[0]:.1f}, three {hs[1]:.1f}, four {hs[2]:.1f} units (step x{k:.2f})")
+        ok = len(l1) == 1 and len(lA) == 3 and len(lB) == 4 and all(abs(h - w) <= 1.0 / k + 1e-6 for h, w in zip(hs, (28.0, 58.0, 74.0)))
+        line(f"{s}-S4h", "the strip 28, 58 and 74 units high with one, three and four lines, each to within one dot", ok,
+             f"{hs[0]:.2f}, {hs[1]:.2f}, {hs[2]:.2f} units (one dot {1.0 / k:.2f}); lines {len(l1)}, {len(lA)}, {len(lB)}")
     else:
-        line(f"{s}-S4h", "the strip's height: each added line adds the same", False, f"strip boxes: one {box(b1)}, A {box(bA)}, B {box(bB)}")
+        line(f"{s}-S4h", "the strip 28, 58 and 74 units high with one, three and four lines, each to within one dot", False, f"strip boxes: one {box(b1)}, A {box(bA)}, B {box(bB)}")
     # S4: with B standing, the strip is whole inside the window and overlaps no other glass; the dock and the Next steps line are where they
     # were with one line standing. The same with A standing (the Cabinets card over the dock).
     for tag, m, b in (("A", mA, bA), ("B", mB, bB)):
@@ -252,19 +250,22 @@ for S, s, size, step_row in (("W", "w", "1600 960", "0 1.00 0"), ("F", "f", "102
     if m1 and mB:
         d1, dB = dock_of(m1), dock_of(mB)
         n1, nB = m1["rect"].get("Next steps"), mB["rect"].get("Next steps")
-        ok = d1 is not None and same(d1, dB, 0.5) and (n1 is None and nB is None or same(n1, nB, 0.5))
-        line(f"{s}-S4d", "with B standing, the dock and the Next steps line where they were with one line", ok, f"dock {box(d1)} then {box(dB)}; Next steps {box(n1)} then {box(nB)}")
+        # To within one dot of the window (call 296: at x1.30 the dock's row moves one dot as the strip's height changes, before this piece too).
+        ok = d1 is not None and same(d1, dB, 1.0) and (n1 is None and nB is None or same(n1, nB, 1.0))
+        line(f"{s}-S4d", "with B standing, the dock and the Next steps line where they were with one line, to within one dot", ok, f"dock {box(d1)} then {box(dB)}; Next steps {box(n1)} then {box(nB)}")
     else:
-        line(f"{s}-S4d", "with B standing, the dock and the Next steps line where they were with one line", False, "a map is missing")
+        line(f"{s}-S4d", "with B standing, the dock and the Next steps line where they were with one line, to within one dot", False, "a map is missing")
 
-# S3: message C, the bench on the vanity, as said whole, broken by the rule.
+# S3: message C, on the bench: the tool chest stands open there and the strip stands aside for an open list (call 268, 296): no strip; What
+# was said holds C whole, as map.txt.said has it (from "On the bench: Vanity, 36 in" to its last sentence).
 said = open(os.path.join(out, "w", "said.txt")).read().splitlines() if os.path.exists(os.path.join(out, "w", "said.txt")) else []
 c = [l for l in said if l.startswith("On the bench: Vanity, 36 in")]
-bC, lC = strip(load(os.path.join(out, "w", "m-W-C.txt")))
-seen_lines += lC
-want = broken(c[-1]) if c else None
-line("w-S3", "message C: the strip's lines are the message as said, broken at 78; the second and third begin with the message's own letter",
-     want is not None and lC == want, f"said: {c[-1] if c else 'not said'}; strip: {' | '.join(lC) or 'no strip'}")
+mC = load(os.path.join(out, "w", "m-W-C.txt"))
+bC, lC = strip(mC)
+on_bench = mC is not None and "Back to the house" in mC["rect"]
+whole_c = bool(c) and c[-1].endswith("Back to the house, or Esc, goes back to where you were.") and "Nothing of the house is drawn here." in c[-1]
+line("w-S3", "message C on the bench: no strip (the tool chest stands open); What was said holds C whole", on_bench and bC is None and whole_c,
+     f"on the bench: {on_bench}; strip: {' | '.join(lC) if bC else 'none'}; said: {c[-1] if c else 'not said'}")
 # S5: a name of 70 letters: the fourth line is where the rest is; What was said holds the whole message.
 bL, lL = strip(load(os.path.join(out, "w", "m-W-L.txt")))
 seen_lines += lL
@@ -279,7 +280,8 @@ line("w-S5m", "What was said, opened, holds the whole message", held, f"{'held w
 dots = [l for l in seen_lines if l.endswith("...") or l.endswith("…")]
 line("S6", "no line of the strip ends in dots", not dots, f"{len(seen_lines)} lines read; " + ("; ".join(dots) or "none in dots"))
 
-# S7: the whole house, Clashes on: eleven marks, by pair as the table; each mark's room is its row's on the Clashes tab; none outside any room.
+# S7 (call 296): the whole house, Clashes on: the Clashes tab has eleven rows, by pair 2, 3, 3, 2, 1; every mark that stands reads the pair of
+# its row and nothing else (no comma, no room); at least five stand from far and seven from near.
 KINDS = ["duct", "pipe", "conduit", "cable", "equipment", "fixture", "furnishing", "wall", "floor", "door", "window", "footing", "beam", "post", "pad footing", "roof plane", "fitting"]
 PLURAL = ["ducts", "pipes", "conduits", "cables", "pieces of equipment", "fixtures", "furnishings", "walls", "floors", "doors", "windows", "footings", "beams", "posts", "pad footings", "roof planes", "fittings"]
 pair_re = re.compile(r"^(two (" + "|".join(PLURAL) + r")|(" + "|".join(KINDS) + r") and (" + "|".join(KINDS) + r"))$")
@@ -287,33 +289,21 @@ def marks(m):
     out = []
     for n in (m or {}).get("names", []):
         if not n.startswith("Tag clash "): continue
-        w = re.sub(r" #\d+$", "", n[len("Tag clash "):])
-        out.append(w)
+        out.append(re.sub(r" #\d+$", "", n[len("Tag clash "):]))
     return out
 WANT = Counter({"duct and pipe": 2, "fixture and pipe": 3, "equipment and pipe": 3, "two pipes": 2, "pipe and cable": 1})
-for tag in ("K", "Kn"):
-    mK = load(os.path.join(out, "w", f"m-W-{tag}.txt"))
-    ms = marks(mK)
-    if tag == "Kn":
-        print(f"NEAR: {len(ms)} marks on the window: " + "; ".join(ms)); continue
-    pairs = Counter(w.split(", in ")[0] for w in ms)
-    line("w-S7", "the whole house, Clashes on: eleven marks; by pair 2, 3, 3, 2, 1 as the table", len(ms) == 11 and pairs == WANT, f"{len(ms)} marks: " + "; ".join(f"{k} {v}" for k, v in sorted(pairs.items())))
-    line("w-S7o", "no mark reads \"outside any room\"", ms and not any("outside any room" in w for w in ms), "; ".join(ms) or "no marks")
-    # The tab's rows: the pair line under each row of "In the same space", and its Where (the room, before the colon), on the same row.
-    ts = (mK or {}).get("texts", [])
-    top = min((t[2] for t in ts if t[0] == "In the same space"), default=None)
-    end = min((t[2] for t in ts if t[0].startswith("Set against") and top is not None and t[2] > top), default=1e9)
-    rows = []
-    if top is not None:
-        wheres = [t for t in ts if top < t[2] < end and re.match(r"^[^:]+: -?\d", t[0])]
-        for t in ts:
-            if top < t[2] < end and pair_re.match(t[0]):
-                wh = min(wheres, key=lambda u: abs(u[2] - t[2]), default=None)
-                room = wh[0].split(": ")[0] if wh else "?"
-                # Where the model gives "outside any room" the mark is the pair alone (demos/saidw.md, point 5).
-                rows.append(t[0] if room == "outside any room" else f"{t[0]}, in {room}")
-    line("w-S7r", "each mark's room is its row's on the Clashes tab (the marks and the rows, as pairs and rooms, are the same)", bool(rows) and Counter(rows) == Counter(ms),
-         f"rows: {'; '.join(sorted(rows)) or 'none read'} | marks: {'; '.join(sorted(ms))}")
+mK = load(os.path.join(out, "w", "m-W-K.txt"))
+ts = (mK or {}).get("texts", [])
+top = min((t[2] for t in ts if t[0] == "In the same space"), default=None)
+end = min((t[2] for t in ts if t[0].startswith("Set against") and top is not None and t[2] > top), default=1e9)
+rows = Counter(t[0] for t in ts if top is not None and top < t[2] < end and pair_re.match(t[0]))
+line("w-S7", "the Clashes tab has eleven rows, by pair 2, 3, 3, 2, 1 as the table", rows == WANT, f"{sum(rows.values())} rows: " + "; ".join(f"{k} {v}" for k, v in sorted(rows.items())))
+for tag, least, where in (("K", 5, "far"), ("Kn", 7, "near")):
+    ms = marks(load(os.path.join(out, "w", f"m-W-{tag}.txt")))
+    bad = [w for w in ms if not pair_re.match(w) or w not in rows]
+    over = [w for w, n in Counter(ms).items() if n > rows.get(w, 0)]
+    line(f"w-S7{where}", f"from {where}: at least {least} marks stand, each its row's pair and nothing else", len(ms) >= least and not bad and not over,
+         f"{len(ms)} marks: {'; '.join(ms) or 'none'}; not a row's pair: {'; '.join(bad) or 'none'}; more than the rows: {'; '.join(over) or 'none'}")
 # S8: the roof sample, two runs crossing above the ridge where no room is: the mark is the pair alone.
 mR = load(os.path.join(out, "r", "m-R.txt"))
 ms = marks(mR)

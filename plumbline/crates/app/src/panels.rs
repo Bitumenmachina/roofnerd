@@ -2785,13 +2785,12 @@ pub(crate) fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
         if house {
             size_tags(o, fonts, doc, snap);
         }
-        // Each clash's mark says what meets what, by kind, and the room it is in (call 177; call 290, point 6), the model's: the place is
-        // east, north and up in the sheet, and here it is in which room.
+        // Each clash's mark says what meets what, by kind, and nothing else (call 296): it stands at the place, and the room is in the Clashes
+        // tab's column Where.
         if house && (matches!(doc.tab, crate::model::Tab::Clashes | crate::model::Tab::Verify) || doc.show.clashes) {
             if let Some(Ok(found)) = &snap.clashes {
                 for c in found.in_the_same_space() {
-                    let room = found.found.iter().position(|x| std::ptr::eq(x, c)).and_then(|i| snap.clash_rooms.0.get(i)).cloned().unwrap_or_default();
-                    let words = theme::clash_mark(c.a_kind, c.b_kind, &room);
+                    let words = theme::clash_pair(c.a_kind, c.b_kind);
                     let colour = if c.status == Status::Known { theme::clash() } else { theme::clash_to_verify() };
                     o.spawn((
                         Node { position_type: PositionType::Absolute, left: px(-2000.0), top: px(-2000.0), padding: UiRect::axes(px(6.0), px(1.0)), column_gap: px(4.0), align_items: AlignItems::Center, border_radius: BorderRadius::all(px(8.0)), ..default() },
