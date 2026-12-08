@@ -13819,3 +13819,69 @@ service) was wrong as a reading of his rule and is withdrawn; the survey of eigh
 CAD projects he sent (`research/survey-cad-repos-1208.md`, running) is told to say
 what each sends and to whom, not to rule one out for using a network.
 
+## Call 301: Patrick, 2026-12-08: use what is needed, code and all; think from what people need and how the program fits that
+
+**His words**, after the lead filed shape detail and STEP import as proposals
+waiting for his word: "Codebase is yours missing the idea that we can use what is
+needed code and all for those things think about what people need and how we fit
+that".
+
+**How it is read.**
+
+1. The lead was treating other people's tools as things to learn from. They are
+   things to use: their code where the licence allows it to be linked, and the
+   tools themselves beside the program where it does not. The permissive-only rule
+   is his fixed rule and he did not lift it: copyleft code is still never linked,
+   and is run beside as a separate program (as IfcOpenShell is).
+2. Proposals 45 and 46 do not wait for his word. How and when is the lead's call.
+3. The measure is what a person at each seat needs, not what a tool can do.
+
+**What people need, and where the program stands** (the lead's reading; the study
+below checks it against sources).
+
+- The estimator and the builder are handed files: drawings (PDF, DWG), a
+  designer's model (IFC, SketchUp, Revit), makers' products (a sheet, and a model
+  as STEP, DWG or SketchUp), prices (CSV, Excel). They need every one of them to
+  come in without redrawing, and the estimate, the model and the clashes to go
+  out in what the next person opens. Read today: PDF, images, DXF, scans, IFC,
+  CSV, Excel. Not read: STEP, glTF, OBJ, a clash list as BCF.
+- A trade needs its item to be the product: its sizes, where it connects, and a
+  look it recognises. Today an item is boxes and rounds.
+- The field hand needs none of this on his screen. A maker's model arrives as one
+  item; a shape's rows are in Edit item.
+- A homeowner needs a model that opens without the program.
+- A division's harness (calls 75, 76) needs a door: verbs, an answer that says
+  sound or not and what moved in dollars, a picture back, and the grammar of what
+  it may write.
+
+**How the program fits.** It is where a house is priced and coordinated. It is
+not where a part is designed, and it does not grow a CAD program inside itself.
+A part comes from where parts are made: the maker's own model, or a part written
+as code in a tool beside the program (build123d, OpenSCAD, FreeCAD, SolidCraft),
+whose script is kept beside the item as its readable source. A catalog item is
+not a client's, so call 300 lets any tool make it. What the program links is
+what it must do itself with nothing beside it: read the model in, draw it, clash
+it, write it out.
+
+**The pieces, in a second lane beside the wording pieces** (the model's and the
+command line's side first, no window; each accepted before the next):
+
+- F0, now: a study and a trial, in scratch. What files each seat is handed, from
+  sources; which permissively licensed crate reads and writes each; `truck`
+  reading a STEP file made by build123d into a drawn solid with its sizes; what
+  it costs to link (licences, build time, size).
+- F1: a maker's model as an item from STEP, glTF and OBJ (proposal 46, widened),
+  sizes Assumed and sourced to the file, loss said.
+- F2: the harness's door (proposal 21's first step): the command line's verbs
+  over a local pipe, each answer with a check.
+- F3: a shape's rows that cut, drill, ease, turn and sweep (proposal 45), on the
+  kernel F0 chooses.
+- F4: out for the next person: the model as glTF, the clashes as BCF.
+
+None of F1 to F4 is added to the release candidate's thirteen items; they are
+built as the second lane has room, and the order of the wording pieces does not
+move.
+
+**As built.** PROPOSALS.md 45 and 46: "waits for Patrick's word" struck, this
+call named. Nothing else moved.
+

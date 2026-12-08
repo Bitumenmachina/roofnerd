@@ -331,3 +331,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 13639 | Call 298: piece S is accepted: what was said is never cut; a clash's mark says what meets what (2026-12-08) |
 | 13712 | Call 299: the vocabulary: one thing, one word, the trade's (2026-12-08) |
 | 13789 | Call 300: Patrick, 2026-12-08: local-only is client data on the machine; it was never about using other tools |
+| 13822 | Call 301: Patrick, 2026-12-08: use what is needed, code and all; think from what people need and how the program fits that |

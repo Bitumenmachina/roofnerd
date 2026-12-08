@@ -438,8 +438,10 @@ It needs solid cutting, which the program does not have. Two permissive kernels
 were found: `truck` (Apache-2.0) and SolidCore (Apache-2.0, called experimental by
 its own page); `manifold` (Apache-2.0) cuts meshes and has Rust bindings whose
 licences are not yet read. Which, if any, is a call to be made with one open in
-front of us. New scope and new rows in a table that is written out: it waits for
-Patrick's word.
+front of us.
+
+**2026-12-08: taken up** (call 301, Patrick: "we can use what is needed code and
+all"): piece F3, on the kernel piece F0 chooses.
 
 Beside it, for proposal 21 (a division's harness): three habits of the programs
 built for agents are worth taking when the harness's door is built. Every step
@@ -455,4 +457,6 @@ more often than as IFC. The program reads a maker's IFC model into an item (call
 214) and not STEP. `truck-stepio` (Apache-2.0) and `ruststep` (Apache-2.0; its own
 page says not for production) read STEP in Rust. Proposed: STEP under Import, made
 into an item as a maker's IFC model is, its sizes Assumed and sourced to the file,
-loss reported. New import: it waits for Patrick's word.
+loss reported.
+
+**2026-12-08: taken up** (call 301), widened to glTF and OBJ: piece F1.
