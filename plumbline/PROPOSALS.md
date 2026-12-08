@@ -416,3 +416,43 @@ A plan's scale is set from one dimension. Proposed: a second dimension, typed th
 same way, is compared with what the scale gives, and the difference is said in
 inches and as a share; the scale is not moved by it. Not built.
 
+
+## 45. Detail in an item's shape: a cut, a hole, an eased edge, a turned form (2026-12-08, from Patrick: "I like the detail of 123, I think it's important that the code is human readable")
+
+An item's shape is rows of `library/shapes.csv`: boxes and rounds between figures
+worked from its width, depth and height. That is readable and it rebuilds when a
+size changes, but it cannot make a hinge's knuckle, a faucet's spout or a lever: the
+CAD programs where a part is text (build123d, OpenSCAD, KCL;
+`research/survey-cad-repos-1208.md`) get their detail from a handful of operations
+the table lacks.
+
+Proposed: the same table, more kinds of row, no scripting language. A row that
+cuts (a box or a round taken out of what is above it), a hole (a round cut, with a
+countersink), an eased edge (a radius or a chamfer on named edges), a turned form
+(an outline spun about an axis: a spout, a newel, a trap), a swept form (an outline
+along a line: a handrail, a moulding). Each still worked from the item's own sizes,
+each written with its units. The starter shapes gain detail row by row; a shape of
+before reads as it did.
+
+It needs solid cutting, which the program does not have. Two permissive kernels
+were found: `truck` (Apache-2.0) and SolidCore (Apache-2.0, called experimental by
+its own page); `manifold` (Apache-2.0) cuts meshes and has Rust bindings whose
+licences are not yet read. Which, if any, is a call to be made with one open in
+front of us. New scope and new rows in a table that is written out: it waits for
+Patrick's word.
+
+Beside it, for proposal 21 (a division's harness): three habits of the programs
+built for agents are worth taking when the harness's door is built. Every step
+answers with whether the result is sound and what is wrong (SolidCraft's `valid`,
+`problems`, and an `expect` on a volume or a size); a picture comes back after a
+change unless it is turned off (FreeCAD MCP); the grammar of what may be written
+is itself a file the agent is given (Sculta).
+
+## 46. A maker's STEP model as an item (2026-12-08, from the same survey)
+
+Makers of fixtures, appliances and equipment publish their products as STEP files
+more often than as IFC. The program reads a maker's IFC model into an item (call
+214) and not STEP. `truck-stepio` (Apache-2.0) and `ruststep` (Apache-2.0; its own
+page says not for production) read STEP in Rust. Proposed: STEP under Import, made
+into an item as a maker's IFC model is, its sizes Assumed and sourced to the file,
+loss reported. New import: it waits for Patrick's word.
