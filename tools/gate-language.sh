@@ -14,7 +14,13 @@
 #   4. The window says no file word (call 178): a job is named by its title; a
 #      table brought in is counted in what it holds, never in rows; a file's
 #      name is said without its ending.
-# Comment lines are not read by any of the four.
+#   5. A retired word is not said (call 299): `tools/words-retired.txt` lists,
+#      a line each, where a word is retired (`app`: the window's crate; `all`:
+#      every crate) and the word, as a lower-case pattern. Only what is inside
+#      quotation marks is read, whatever its case. `plumbline/VOCABULARY.md` has
+#      the word that took each one's place. A word goes on the list when the
+#      piece that takes it off the screens is accepted.
+# Comment lines are not read by any of the five.
 #
 # Until 2026-11-26 rules 1 to 3 read the earlier program (roofnerd), which stood
 # at the root of this branch, and rule 4 alone read BuildOS. That program left
@@ -31,9 +37,12 @@ if [ "${1:-}" = "--self-test" ]; then
   printf 'fn g(n: u32) { println!("{n} line(s) left"); }\n' > "$T/a/src/three.rs"
   printf 'fn h() { said = format!("Wrote {name}"); }\n'   > "$T/app/src/four.rs"
   printf '// authorized, INF, line(s): a comment is not read\nfn ok(s: u32) -> Option<u32> { Some(s) }\n' > "$T/a/src/clean.rs"
-  SRC="$T"; APP="$T/app/src"; SELF=1
+  printf 'fn k() { label("Open the Tool chest"); }\n// "tool chest" in a comment is not read\nfn tool_chest() {}\n' > "$T/app/src/five.rs"
+  printf 'fn m() { say("tool chest"); }\n'                > "$T/a/src/six.rs"
+  printf '# a comment\napp\ttool chest\n'                > "$T/retired.txt"
+  SRC="$T"; APP="$T/app/src"; RETIRED="$T/retired.txt"; SELF=1
 else
-  APP=plumbline/crates/app/src; SELF=0
+  APP=plumbline/crates/app/src; RETIRED=tools/words-retired.txt; SELF=0
 fi
 [ -d "$SRC" ] || { echo "language gate"; echo "  no $SRC here: nothing was read"; echo "FAIL"; exit 1; }
 mapfile -t FILES < <(find "$SRC" -path '*/src/*' -name '*.rs' -not -path '*/target/*' | sort)
@@ -60,10 +69,27 @@ if hits=$(grep -rnE -e 'scan file' -e 'count\([^;]*"rows?"' -e '\(\{f\}\)' -e '(
   echo "  a file word on a screen of the window:"; echo "$hits" | sed 's/^/    /'; fail=1; fired="$fired 4"
 else echo "  no file word on a screen of the window"; fi
 
+hits=""; nwords=0
+if [ -f "$RETIRED" ]; then
+  while IFS=$'\t' read -r scope re; do
+    case "$scope" in ''|'#'*) continue ;; esac
+    [ -n "$re" ] || continue
+    nwords=$((nwords + 1))
+    if [ "$scope" = app ]; then mapfile -t F5 < <(printf '%s\n' "${FILES[@]}" | grep '/app/src/'); else F5=("${FILES[@]}"); fi
+    [ ${#F5[@]} -gt 0 ] || continue
+    h=$(awk -F'"' -v re="$re" '$0 !~ /^[[:space:]]*(\/\/|\/\*|\*)/ { for (i = 2; i <= NF; i += 2) if (tolower($i) ~ re) { print FILENAME ":" FNR ": " $i; break } }' "${F5[@]}")
+    [ -n "$h" ] && hits="$hits$h"$'\n'
+  done < "$RETIRED"
+fi
+if [ -n "$hits" ]; then
+  echo "  a retired word said to a person (plumbline/VOCABULARY.md has the word in its place):"; printf '%s' "$hits" | sed 's/^/    /'; fail=1; fired="$fired 5"
+else echo "  no retired word ($nwords on the list)"; fi
+
 if [ $SELF = 1 ]; then
+  five=$(printf '%s' "$hits" | grep -c .)
   rm -rf "$T"
-  [ "$fired" = " 1 2 3 4" ] && { echo "self-test: each of the four rules fired on its own line, and the comment and Some(s) did not: PASS"; exit 0; }
-  echo "self-test: FAIL (fired:$fired; wanted 1 2 3 4)"; exit 1
+  [ "$fired" = " 1 2 3 4 5" ] && [ "$five" = 1 ] && { echo "self-test: each of the five rules fired on its own line; the comment, Some(s), a name of the code and a crate outside a word's reach did not: PASS"; exit 0; }
+  echo "self-test: FAIL (fired:$fired; wanted 1 2 3 4 5; rule 5 fired on $five lines, wanted 1)"; exit 1
 fi
 [ $fail -eq 0 ] && echo "PASS" || echo "FAIL"
 exit $fail

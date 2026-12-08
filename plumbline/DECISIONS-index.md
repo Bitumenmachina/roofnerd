@@ -329,3 +329,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 13541 | Call 296: piece S, first round not accepted; five stops ruled; the mark is the pair alone (2026-12-08) |
 | 13590 | Call 297: Patrick, 2026-12-08: the screens are wordy and read like a machine wrote them; the words are to be construction's, confirmed against existing construction software for each trade |
 | 13639 | Call 298: piece S is accepted: what was said is never cut; a clash's mark says what meets what (2026-12-08) |
+| 13712 | Call 299: the vocabulary: one thing, one word, the trade's (2026-12-08) |

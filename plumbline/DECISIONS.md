@@ -13708,3 +13708,80 @@ was before this piece.
 **After this.** Call 297's work (the vocabulary, then the messages cut to a
 line) comes first, because it changes what piece S2 and the look piece have to
 hold. Then S2, piece T, piece R, the look piece, part B2, part C, steps 7 to 9.
+
+## Call 299: the vocabulary: one thing, one word, the trade's (2026-12-08)
+
+Call 297 asked for it. **`VOCABULARY.md` is the decision**: eight rules and one
+table, the thing, its word, the words it takes the place of, and where the word
+was confirmed. It rests on three surveys of what other programs put on their own
+screens (`research/survey-words-estimating-1208.md`, `survey-words-trades-1208.md`,
+`survey-words-confirm-1208.md`) and two inventories of what this program says
+(`research/words-labels-1208.md`, about 700 labels, twenty-five things under two
+names; `research/words-messages-1208.md`, 2,638 messages, 1,301 over 80 letters,
+251 that only teach). The inventories' proposed words are a worker's and decide
+nothing; where the table has a word, the table governs.
+
+**The rules, in short.** A label is one to three words and nothing is written
+under a button. A field shows "e.g." and an example. A message is one line of
+twelve words or fewer, the thing first, and does not teach; twenty where it
+carries a figure with its Known, Assumed or Unknown or says what a total
+excludes, and neither is ever dropped. An empty value is "None", "Unknown" or
+"Not entered" (call 290's three meanings, now three words in place of eleven).
+
+**The words that change most.** Bring in → Import; Write out → Export; Tool
+chest, All items → Catalog; Starter → Sample; set down → placed; cost line →
+Line item; left out → Excluded; Messages, What was said → Activity log; Keys →
+Shortcuts; Next steps, The first job → Getting started; Lettering → Text size;
+Keep open → Pin; put away → Hide; let go → Cancel; Whole job → Zoom to fit;
+Show → Layers; Sizes → Dimensions; Line up → Align; Room line → Room divider;
+Drawn as → Shape; Priced as → Assembly; Layouts → Alternates; set beside →
+Compare; Bench → Edit item; Verify in field, Field list → VIF; Riding on it →
+Cost impact; finding → Clash; In the same space, Set against → Hard, Clearance;
+the Building tab → Takeoff; For suppliers → Supplier report; Maker's sheet →
+Spec sheet.
+
+**What stays.** Stretch-out, Recap, Measured on site, Known, Assumed, Unknown,
+every name of a tool and a part of a house. "See through" stays: no program's
+word for it was read on its maker's page.
+
+**How sure each word is, said.** The first two surveys read makers' pages. In
+the third, most makers' pages would not open and a word was seen in a search
+result of the maker's page only; the table says so on each such row. Where no
+program shares a word (the size of the text, one item opened alone) the word is
+plain English and the table says that too. "VIF" is on no program's screen that
+was found; it is the drawings' own note and the mission's word, and it stays.
+
+**What a piece under this call may not change.** A number. A meaning. A word
+written into a file that is read back (a column heading, a tab of a workbook, a
+row's kind in a table), unless the reader takes the old word and the new, and
+that change is the lead's own (rule 8). The name of a command or of one of its
+options. Anything a test or a demonstration expects other than the words this
+table changes: a script's or a test's expected words follow the table, word for
+word, and nothing else in it moves.
+
+**The gate.** `tools/gate-language.sh` has a fifth rule: a word on
+`tools/words-retired.txt` is not said inside quotation marks, in the window's
+crate or in every crate as its line says. Proved red: with "tool chest" on the
+list it fired on three lines of `panels.rs`; its self-test fires on one line and
+not on a comment, a name of the code, or a crate outside the word's reach. The
+list is empty today and the gate is green. A word goes on the list when the piece
+that takes it off the screens is accepted; a piece's builder works with its words
+on the list, which is its finish line.
+
+**The pieces, in order, each accepted before the next is issued** (the lead's
+run on the window, a judge from named seats on another model, the commit check):
+
+1. V1: the job's menu and the sheets that open from it (Import, Export,
+   Catalog, Activity log, Shortcuts, Getting started, Text size, Layers'
+   sheet): `clusters.rs` and the two lists of `model.rs`.
+2. V2: the dock, the tools and their cards, the view's cluster.
+3. V3: a thing's panel, the items, Edit item.
+4. V4: the estimate window.
+5. V5: the model's and the command line's words (line item, placed, Unknown,
+   excluded, imported, exported, sample), with the words written into files
+   under rule 8.
+6. V6 on: the messages cut to a line, the window's first, then the model's and
+   the command line's.
+
+The sizes each trade writes (a cable, a pipe, a stud) are piece R's, confirmed
+from makers' sheets and standards.

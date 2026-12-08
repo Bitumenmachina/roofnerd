@@ -1,0 +1,6 @@
+# Words retired from the screens (plumbline/DECISIONS.md call 299).
+# One a line: where (app = the window's crate, all = every crate), a tab, the
+# word as a lower-case pattern. tools/gate-language.sh reads what is inside
+# quotation marks against each. plumbline/VOCABULARY.md has the word that took
+# each one's place. A word goes on this list when the piece that takes it off
+# the screens is accepted.
