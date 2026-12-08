@@ -260,17 +260,18 @@ build it.
 
 Everything is in this branch; nothing that matters was left on the machine it was built on.
 
-1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 298 (286 is Patrick's of 2026-12-07: the cloud, the record kept current, pictures read from each user's seat; 287 is what the first read from the seats found in the manual's pictures and where each group goes; 289 accepts the card of the tool in hand and says where what its judge left goes; 290 rules the survey of words: what "none", "no figure" and "not entered" mean, a message is never cut, a clash's label, and which piece takes each; 291 accepts the manual's trade sections and says what their judge found in the program; 292 and 293 rule the three places the wording pass stopped; 294 accepts its first piece, W1, lists every word that changed and says where what its judge found goes; 295 rules what each seat found in the manual's pictures; 296 and 298 are piece S, its first round and its acceptance; **297 is Patrick's of 2026-12-08: the screens were wordy and read as a machine's, and the words are to be construction's, short, confirmed against existing construction software**).
+1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 299 (286 is Patrick's of 2026-12-07: the cloud, the record kept current, pictures read from each user's seat; 287 is what the first read from the seats found in the manual's pictures and where each group goes; 289 accepts the card of the tool in hand and says where what its judge left goes; 290 rules the survey of words: what "none", "no figure" and "not entered" mean, a message is never cut, a clash's label, and which piece takes each; 291 accepts the manual's trade sections and says what their judge found in the program; 292 and 293 rule the three places the wording pass stopped; 294 accepts its first piece, W1, lists every word that changed and says where what its judge found goes; 295 rules what each seat found in the manual's pictures; 296 and 298 are piece S, its first round and its acceptance; **297 is Patrick's of 2026-12-08: the screens were wordy and read as a machine's, and the words are to be construction's, short, confirmed against existing construction software**; 299 is the vocabulary that answers it, and its pieces).
 2. Build and look: `cargo test --workspace`, then `cargo run -p plumbline -- sixteen /tmp/h.json` and
    `cargo run -p plumbline-app -- /tmp/h.json`. The window that opens is the accepted layout (call 275).
 3. The faults owed, one small piece at a time, each accepted (the lead's run, a judge, the commit check)
    before the next is issued:
-   **call 297's work first** (it takes the place of W2a, W2b and W3): the lead decides the vocabulary in
-   one call, one thing one word, from `research/words-labels-1208.md`, `research/words-messages-1208.md`
-   and the two surveys of other programs' words; then the labels are changed in slices (the job's menu; the
-   dock and its tools; layers and the view; a thing's panel and the items; the estimate window), each slice
-   renaming the names the scripts click and run on the window and judged before the next; then the messages
-   are cut to a line, never losing a figure, a Known, Assumed or Unknown, or what a total left out.
+   **call 297's work first** (it takes the place of W2a, W2b and W3). The vocabulary is decided:
+   `VOCABULARY.md`, one thing one word (call 299), and `tools/gate-language.sh` refuses a word on
+   `tools/words-retired.txt`. Its pieces, each run on the window and judged before the next: V1 the job's
+   menu and its sheets (contract `handoff/contracts/contract-299V1.md`, demonstration `demos/vocab1w.md`:
+   **with its builder, nothing of it accepted**); V2 the dock, the tools, the view; V3 a thing's panel, the
+   items, Edit item; V4 the estimate window; V5 the model's and the command line's words; V6 on, the
+   messages cut to a line, never losing a figure, a Known, Assumed or Unknown, or what a total excludes.
    Then piece S2 (calls 296 and 298: what was said, shown while a list is open at the left, as on the
    bench; the estimate window's foot never cut; a way from the strip to the list); piece T (call 291: a
    trim line's size read where it is written "5/4 x 6"; pads, posts and beams in the takeoff; a pad
