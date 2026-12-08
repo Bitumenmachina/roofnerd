@@ -221,10 +221,10 @@ footing, foundation wall and pad footing carries its size: **footing 24 in x 12 
 **foundation wall, 8 in concrete**, **Pad 36 x 36**. Select one to open its panel: its
 cost lines (the concrete by the CY) and where each size came from.
 
-At the command line, `plumbline takeoff` gives the footings in LF and `plumbline show`
-gives each one's concrete.
+At the command line, `plumbline takeoff <job>` gives the footings in LF and in CY of
+concrete. A pad footing is not in that list yet.
 
-[picture: trades-foundation | The foundation alone: the footings, the foundation walls and a pad footing, each with its size, the house above as glass. The job: the sample whole house with an LVL beam on two 6x6 posts, each on a pad footing, and a joist line on each floor and a rafter line on the roof with no price yet, all added at the command line (`demos/tradesw.sh`). That is why it reads 3 not priced, 89 to verify, $27,058.62 riding and 12 clashes, where the house as made reads none not priced, 85, $17,060.62 and 11.]
+[picture: trades-foundation | The foundation alone: the footings, the foundation walls and a pad footing, each with its size, the house above as glass. One of the two pads is in sight. The job: the sample whole house with an LVL beam on two 6x6 posts, each on a pad footing, and a joist line on each floor and a rafter line on the roof with no price yet, all added at the command line (`demos/tradesw.sh`). That is why it reads 3 not priced, 89 to verify, $27,058.62 riding and 12 clashes, where the house as made reads none not priced, 85, $17,060.62 and 11.]
 
 Proven by `demos/tradesw.sh`.
 
@@ -239,7 +239,7 @@ Select a wall, then **Where it came from** in its panel: **Bearing** says whethe
 wall carries load. At the command line, `plumbline show <job> <wall>` says what stands
 on the wall and what it stands on.
 
-[picture: trades-structure | The frame of the house: studs, joists, rafters, the beam on its two posts, each sized. The job: the sample whole house with an LVL beam on two 6x6 posts, each on a pad footing, and a joist line on each floor and a rafter line on the roof with no price yet, all added at the command line (`demos/tradesw.sh`). That is why it reads 3 not priced, 89 to verify, $27,058.62 riding and 12 clashes, where the house as made reads none not priced, 85, $17,060.62 and 11.]
+[picture: trades-structure | The frame of the house: studs, joists and rafters, with the beam and its two posts tagged with their sizes. Studs, joists and rafters carry no size on the house. The job: the sample whole house with an LVL beam on two 6x6 posts, each on a pad footing, and a joist line on each floor and a rafter line on the roof with no price yet, all added at the command line (`demos/tradesw.sh`). That is why it reads 3 not priced, 89 to verify, $27,058.62 riding and 12 clashes, where the house as made reads none not priced, 85, $17,060.62 and 11.]
 
 Proven by `demos/tradesw.sh` and `demos/renow.sh`.
 
@@ -247,7 +247,9 @@ Proven by `demos/tradesw.sh` and `demos/renow.sh`.
 
 Select **Layers**, then **Electrical**. The power and lighting runs are drawn alone and
 the rest of the house is glass. Each run carries its size: **2 in power** for a
-conduit, **power, size not known** where the size is not given. The Layers list gives
+conduit, **power, size not known** for a cable: the job holds how thick a cable's jacket
+is, so that it takes room and can clash, and not its conductors, which is the size an
+electrician reads. The Layers list gives
 the length of each system in LF: **Power** and **Lighting**.
 
 At the command line, `plumbline takeoff` gives each run by size, the pieces and the LF,
@@ -278,7 +280,7 @@ Each plane of the roof carries its name, its area in SF and its pitch on the hou
 **Plane 1 184 SF 8:12**. Select a plane to open its panel: its cost lines and where
 its pitch came from. The eaves, hips and ridge are drawn in their own colours.
 
-At the command line, `plumbline takeoff` gives the roof's planes in SF and SQ, its
+At the command line, `plumbline takeoff <job>` gives the whole roof in SF and SQ, its
 pitch, and the eaves, hips and ridge in LF.
 
 [picture: roof-planes | A hip roof at 8:12: each plane in sight with its area and pitch. The job: a small made-up house (`demos/pricew.sh`), walls 24 by 16 ft and a hip roof 26 by 18 ft at 8:12, opened, nothing changed. Its four planes are 184, 97, 184 and 97 SF; 562 SF, 5.62 SQ in all.]

@@ -13224,3 +13224,66 @@ Words are the lead's to choose (CLAUDE.md); none of this waits on anyone.
 **Order:** piece M (running) → W1 (contract 281W, with this call's points 1 to 4
 and 9) → piece S (points 5 and 6) → W2 → W3 → the look piece → B2 → part C → steps
 7 to 9 → the tag.
+
+## Call 291 (2026-12-08): the manual shows each trade its own work: piece M accepted, and what its judge found in the program
+
+**As built** (contract 287M; a worker on another model; checkpoint `d39daeb`). The
+manual gains six sections, each with one picture taken on the programs of `4e59eab`:
+12 the foundation, 13 the structure, 14 electrical, 15 plumbing, 16 the roof, 17
+outside trim, doors and windows (Bring in and write out is now 18, Two plans 19).
+Under every picture of the sample house is the job it is of and what had been done
+to it. Of the seventeen older pictures one showed a tool in hand (cabinets) and was
+retaken; sixteen were looked at and left. No program, demonstration, test or number
+changed.
+
+**The figures** (`SCRATCH/287M/figures.md`, read by the lead). Every figure on a
+picture that the command line can give follows from its job. The house reads three
+ways because three jobs are pictured: as `sixteen` makes it (85 to verify,
+$17,060.62 riding, 11 clashes); with the beam, posts, pads and the unpriced joist
+and rafter lines `demos/tradesw.sh` adds (3 not priced, 89, $27,058.62, 12); and
+with the two unpriced vanities `demos/benchw.sh` sets down (2 not priced, 87). Call
+287's first group is closed: nothing was wrong but that no picture said so. Not
+worked, for want of a verb that gives them: the counts on the estimate window's
+tabs and beside the layers (call 290, point 7).
+
+**Read by** the lead (the table, the six pictures) and by a judge on another model
+from ten seats, who also tried each command the new sections name
+(`research/judgment-manual-1208.md`, M1 to M18).
+
+**Mended in the manual by the lead, from the judge:** M1 (the structure's caption
+said every member was sized; the beam and posts are); M4 (one pad of the two is in
+sight); M6 and M11 (what `takeoff` gives: the footings in LF and CY, the whole roof
+in SF and SQ; not each footing's concrete by `show`, not each plane); M8 (why a
+cable reads "size not known").
+
+**Found in the program, and where each goes:**
+1. **A trim line's size is not read where it is written "5/4 x 6"** (M13, tried
+   by the lead): corner boards and casing are drawn 3 1/2 in by 3/4 in and the
+   command says "the line names no size", where "1x8" is read. It is in no
+   quantity or price, as the command says; it is in what is drawn. **`takeoff`
+   lists no pad footing, no post and no beam** (M6, tried by the lead), and **a
+   pad footing has no concrete line** where a strip footing has (M3). A piece of
+   the model's, **T**, after piece S.
+2. **In the trade demonstration's house the post stops a foot above its pad**
+   (M5: the post's base Assumed at the floor, the pad's top a foot below it), and
+   nothing says so. With the window's half of what a wall carries and stands on
+   (call 176; call 287, group 7).
+3. **The look piece:** when tags are thinned, a size that is not known is tagged
+   before one that is (M9: three hot-water pieces of unknown size carry no tag
+   while known ones do; a picture must not hide an Unknown); the beam and its
+   posts cannot be found in the frame (M2); the roof's edges have no key and the
+   house shows no SQ (M11, M12); the panel, the meter and the devices are not on
+   the electrical view (M7); the stone has no tag (M16).
+4. **Standing:** the trade pictures give sizes and lengths and no dollars by
+   trade (M18): the dollars are the estimate's By division. Colours not yet
+   chosen read to a homeowner as chosen (M15): with PROPOSALS 42. M14's details
+   a trim man misses (water table, sills) are what the made-up house does not
+   have.
+5. **The cabinets picture** (M17) shows the card before a wall is clicked, so the
+   fields its words name are not on it; "wall 6" is the model's word. Retaken,
+   with every picture, after W1; the word goes to W2's list.
+
+**Accepted:** piece M.
+
+**Order:** W1 (running) → piece S → piece T → W2 → W3 → the look piece → B2 → part
+C → steps 7 to 9 → the tag.
