@@ -13635,3 +13635,76 @@ That is the drift `CLAUDE.md` names: inventing what already has a name.
 **Piece S goes on to its acceptance** (its runs are under way): that a message
 is never cut is still right; with short messages the strip seldom needs more
 than a line.
+
+## Call 298: piece S is accepted: what was said is never cut; a clash's mark says what meets what (2026-12-08)
+
+**Run by the lead on 91728b7** (the two programs frozen from it; the commits
+after it to 28a04c8 are records). The window's crate builds and its 136 tests
+pass; the three gates pass. Twelve window demonstrations, each on its first run:
+`saidw` (36 lines, none red) `quietw cardw screensw lettersw toolsw clashw
+tradesw moneyw scanw firstw benchw`. `tools/committed.sh` passed on 28a04c8
+(126 test runs from a clean copy of the commit). A judge on another model read
+the run's pictures from seven named seats: `research/judgment-said-1208.md`,
+twenty-five findings. On what the piece set out to do it found nothing wrong:
+each message on the strip is what was said, letter for letter; none is cut or
+ended in dots; no line begins with a capital the message does not have; nothing
+covers the strip and it covers nothing, in the four windows.
+
+**As built** (every behaviour that changed):
+
+| What | Was | Is |
+|---|---|---|
+| The strip of what was said | two lines of 78 letters; the rest not shown | up to four lines; a message that needs more shows three and "The rest is under What was said." |
+| A second, third, fourth line | began with a capital | begins with the message's own letter |
+| The strip's height | one height for two lines | 28, 58 and 74 units for one, three and four lines |
+| The panel at the right, while a message stands that would reach under it | the strip lay under the panel | the panel's foot gives way upward; it shows fewer rows and "more below" |
+| A clash's mark on the house | "in utility", "outside any room" | the pair alone: "duct and pipe", "two pipes" (call 296) |
+| The Clashes tab's second line, two of a kind | "pipe and pipe" | "two pipes" |
+
+One test of the window's crate was rewritten to the four lines
+(`a_message_is_broken_between_words_in_four_lines_and_never_cut_with_dots`) and
+one added (`a_clash_is_said_by_the_kinds_that_meet`); `demos/tradesw.sh` line 16
+was restated by call 296. `demos/saidw.sh` and `demos/saidw.md` are new. The
+manual's clash picture and its seven trade pictures are retaken on these
+programs.
+
+**The lead's error, said.** The brief to the judge listed the large window's
+pictures in the wrong order; the judge read each for what it showed. No picture
+showed the Clashes tab with the room beside each pair: that the tab has eleven
+rows by pair is checked by the script, and the room in its column Where is as it
+was before this piece.
+
+**The judge's findings, ruled.**
+
+1. **J1: the estimate window's foot still cuts a message with dots, and writes
+   it in red.** So it is, and was before this piece. Piece S2.
+2. **J9: on the bench nothing shows what was just said** (call 296). Piece S2.
+3. **J12: at the smaller windows a four-line message pushes the panel up until
+   the thing the message points at is under "more below".** The cure is call
+   297's: a message of one line does not push anything. No change here.
+4. **J5, J6, J25: "The rest is under What was said." does not say where that
+   is, reads as part of the sentence above it, and the strip gives no way to the
+   list.** The words go with call 297's vocabulary (the list takes the trade's
+   name); the way from the strip to the list is piece S2's.
+5. **J19: without the room a mark does not say level or room.** Call 296
+   stands: the longer words cost marks. The clash under the pointer, or picked,
+   is to say its pair, its room and its level: the look piece.
+6. **J16, J17, J18: a mark with no cross in sight; two crosses by one mark; a
+   cross with no mark.** The look piece: a mark is tied to its cross, and a
+   cross with no mark says its pair under the pointer.
+7. **J20: red and orange dots with no key.** The look piece (keys, calls 287 and
+   295).
+8. **J21: "pipe" does not say which service; "fixture" and "equipment" are
+   shared words.** Piece R.
+9. **J13, J14: five things stacked at the foot with a tool in hand; the place
+   chip over a dimension.** The look piece (section G).
+10. **J3, J4: a last line of one word; lines of uneven length.** They are
+    broken between words at 78 letters, which stands; with call 297 few messages
+    reach a second line.
+11. **J10, J11:** marks on the bench with no key (the look piece); a vanity
+    called "furnishing" (call 295, point 4).
+12. **J2, J15, J7, J8, J22, J23, J24:** noted; nothing to do.
+
+**After this.** Call 297's work (the vocabulary, then the messages cut to a
+line) comes first, because it changes what piece S2 and the look piece have to
+hold. Then S2, piece T, piece R, the look piece, part B2, part C, steps 7 to 9.

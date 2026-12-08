@@ -94,3 +94,10 @@ change. What is built now, and nothing else:
    `tools/gate-language.sh` pass.
 
 The files allowed and the stop rules are the first round's.
+
+## Accepted (call 298, 2026-12-08)
+
+Run by the lead on programs built from 91728b7: 136 tests of the window's crate,
+the three gates, twelve window demonstrations each on its first run; judged from
+seven seats (`research/judgment-said-1208.md`); `tools/committed.sh` passed on
+28a04c8. What the judge found and where each goes is call 298.
