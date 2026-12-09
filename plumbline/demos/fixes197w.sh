@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The window's six points of call 197, and what came with them (contract 197W): things set down listed in the
 # sheet window (point 10), the Cabinets card (11), a corner refused in a run (12), a mark asked for and left (13),
-# the view swung round the house (14), a maker's sheet's trade (15), an assembly changed for another saying what it
+# the view swung round the house (14), a spec sheet's trade (15), an assembly changed for another saying what it
 # rewrote (16, call 200 point 5), the window calling the model's `item_size` (17) and "Priced as" on an item (18,
 # call 196). The steps and their figures are in STATUS.md, "The window's six points of call 197: a demonstration".
 #
@@ -11,7 +11,7 @@
 #      price typed on one of its lines
 #   b  the same job, the same from the bench; and a size typed on the vanity (the model's `item_size`)
 #   c  a room 14 ft by 10 ft: the Cabinets card; boxes typed before a run is started; the run; a corner refused; a mark
-#      asked for and left; a maker's sheet made into an item
+#      asked for and left; a spec sheet made into an item
 #   d  the wall of demos/change-assembly.sh changed for the wall over a stone wainscot, in the window
 #   d2 the same with the siding's quantity typed by hand first
 #   e  the trim demonstration's house from the home view: a swing begun on the ground, and one begun on a wall's corner
@@ -112,7 +112,7 @@ n=0
 while [ -z "$(awk -F'\t' '$1=="sheet" && $2 ~ /^Quantity of Water heater, 50 gal on Water heater/ {print $2; exit}' "$PLUMBLINE_MAP")" ] && [ "$n" -lt 40 ]; do xdotool mousemove 2000 600; drawn_for 2 0.5; xdotool click 5; drawn_for 2 1.5; n=$((n + 1)); done
 sleep 2; shot; keep_map 06b                 # 07 the heater's lines in view
 # There is no field on the sheet for the price of a line made of a material: its price is the price list's. The window's way to a
-# price for the heater is Bring in, Price list: a list of one row, the heater under the name the price list knows it by.
+# price for the heater is Import, Price list: a list of one row, the heater under the name the price list knows it by.
 on "Price list"; typed "list.csv"; park
 keep_said 08
 shot; keep_map 08                           # 08 the price list brought in
@@ -293,7 +293,7 @@ keep_said 09
 park; shot                                  # 09 the door was not marked
 xdotool key F2; drawn_for 3 4
 cp "$JOB" "$T/c-after.json"
-# A maker's sheet with no trade in it made into an item.
+# A spec sheet with no trade in it made into an item.
 on "Spec sheet"; typed "vanity.pdf"; park
 keep_said 10
 shot                                        # 10 the item, and that its trade is not said yet

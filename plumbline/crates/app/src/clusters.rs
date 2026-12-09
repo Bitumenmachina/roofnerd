@@ -637,12 +637,12 @@ pub fn menus(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
         }),
         Menu::Write => sheet_at_job(p, fonts, "Export sheet", "Export", (top, bottom), SHEET_W, scrolled, |c| crate::panels::write_block(c, fonts)),
         Menu::Steps => sheet_at_job(p, fonts, "Getting started sheet", "Getting started", (top, bottom), SHEET_W + 40.0, scrolled, |c| steps_rows(c, fonts, doc, snap)),
-        Menu::Messages => sheet_at_job(p, fonts, "Activity log sheet", "Activity log", (top, bottom), SHEET_W + 40.0, scrolled, |c| {
+        Menu::Messages => sheet_at_job(p, fonts, "Activity log sheet", ACTIVITY_LOG, (top, bottom), SHEET_W + 40.0, scrolled, |c| {
             if doc.glass.said.is_empty() {
-                c.spawn((text(fonts, "No activity.", 13.0, Weight::Regular, theme::ink_soft()), Pickable::IGNORE));
+                c.spawn((text(fonts, NO_ACTIVITY, 13.0, Weight::Regular, theme::ink_soft()), Pickable::IGNORE));
             }
-            for said in doc.glass.said.iter().rev() {
-                c.spawn(Node { padding: UiRect::axes(px(6.0), px(4.0)), border: UiRect::bottom(px(1.0)), flex_shrink: 0.0, ..default() }).with_child((text(fonts, crate::panels::pretty(said), 13.0, Weight::Regular, theme::ink()), Pickable::IGNORE));
+            for said in activity_lines(&doc.glass.said) {
+                c.spawn(Node { padding: UiRect::axes(px(6.0), px(4.0)), border: UiRect::bottom(px(1.0)), flex_shrink: 0.0, ..default() }).with_child((text(fonts, said, 13.0, Weight::Regular, theme::ink()), Pickable::IGNORE));
             }
         }),
         Menu::Levels => sheet_at_view(p, fonts, doc, snap, "Levels sheet", "Levels", if doc.glass.pinned { SHEET_W + 8.0 } else { 0.0 }, SHEET_W, true, scrolled, |c| crate::panels::levels_block(c, fonts, doc, snap)),
@@ -933,6 +933,39 @@ pub fn flyout(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, menu: Menu
             });
         }
     });
+}
+
+/// The Activity log sheet's title, and what it reads with nothing in it (demos/vocab1w.md, line 6).
+const ACTIVITY_LOG: &str = "Activity log";
+const NO_ACTIVITY: &str = "No activity.";
+
+/// The lines of the Activity log, newest first, in the words shown.
+fn activity_lines(said: &[String]) -> Vec<String> {
+    said.iter().rev().map(|s| crate::panels::pretty(s)).collect()
+}
+
+/// What the Activity log sheet reads, top down: its title, then its lines, or "No activity." with none.
+#[cfg(test)]
+fn activity_log_reads(said: &[String]) -> Vec<String> {
+    let mut out = vec![ACTIVITY_LOG.to_string()];
+    if said.is_empty() {
+        out.push(NO_ACTIVITY.to_string());
+    }
+    out.extend(activity_lines(said));
+    out
+}
+
+#[cfg(test)]
+mod activity_log {
+    use super::*;
+
+    /// demos/vocab1w.md, line 6: a log with nothing in it reads "Activity log" and "No activity."; one with lines reads them newest first.
+    #[test]
+    fn an_empty_log_reads_no_activity() {
+        assert_eq!(activity_log_reads(&[]), ["Activity log", "No activity."]);
+        let said = ["Opened.".to_string(), "Text size: 2 of 4.".to_string()];
+        assert_eq!(activity_log_reads(&said), ["Activity log", "Text size: 2 of 4.", "Opened."]);
+    }
 }
 
 #[cfg(test)]

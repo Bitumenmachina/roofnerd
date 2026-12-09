@@ -51,7 +51,7 @@ shot                                     # 03 its sizes, its trade, what it is d
 on "Drawn as Box"; sleep 5
 park
 shot                                     # 04 drawn as its box, and so is the one on the floor
-on "Catalog"; sleep 6         # written out beside the job
+on "Catalog (CSV)"; sleep 6   # exported beside the job
 park
 shot                                     # 05 said, with where it is and what to do with it
 xdotool key F2; drawn_for 3 3                  # save

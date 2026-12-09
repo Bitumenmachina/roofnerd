@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# In the window: a maker's sheet brought in and made into an item; one of it set down
+# In the window: a spec sheet brought in and made into an item; one of it set down
 # on a slab with a click; and everything that goes out of a job written out with a
 # click each: the BIM model (IFC4), the estimate as a workbook and as CSV, and the
 # three lenses. Then the job and the six files are read back.
@@ -26,7 +26,7 @@ J="$T/job.json"
 K=(--status Known --source "made-up plan")
 made() { sed -E 's/^([a-z]+-[0-9]+).*/\1/' <<<"$1" | head -1; }
 
-echo "== The job: a level and a slab 12 ft by 8 ft; and beside it, a maker's sheet for a vanity =="
+echo "== The job: a level and a slab 12 ft by 8 ft; and beside it, a spec sheet for a vanity =="
 python3 - "$T/vanity.pdf" <<'PY'
 import sys
 lines = [("24", "Harbor Vanity 36"), ("12", "Manufacturer: Northfield Millwork"), ("11", "Model: NV-3621"), ("11", 'Overall dimensions: 36" W x 21" D x 34-1/2" H'), ("11", "Shipping weight: 96 lb")]
@@ -55,7 +55,7 @@ FT="$(made "$("$P" type "$J" floor "slab 4 in" --thickness "4 in" "${K[@]}")")"
 "$P" check "$J" >/dev/null
 
 echo
-echo "== The session: Maker's sheet; the item, then a click on the slab; each thing written out; save =="
+echo "== The session: Spec sheet; the item, then a click on the slab; each thing written out; save =="
 cat > "$T/session.sh" <<SESSION
 #!/bin/bash
 export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
@@ -133,4 +133,4 @@ for lens in ("supplier report", "subcontractor report", "PM report"):
 print("    the three lenses open")
 PY
 echo
-echo "PASS: in the window, a maker's sheet became an item, one was set down with a click, and the BIM model, the workbook, the CSV and the three lenses were each written with a click"
+echo "PASS: in the window, a spec sheet became an item, one was set down with a click, and the BIM model, the workbook, the CSV and the three lenses were each written with a click"

@@ -25,22 +25,22 @@ These ten are a test of the window's crate (`screen.rs`), exact.
 
 **Session a, a screen of 720 by 520 (the window is 720 by 520).**
 1. As opened: the map's row `lettering<TAB>0<TAB>1.00<TAB>0`.
-2. `on "Larger lettering"`: the row is still `lettering 0 1.00 0`; the messages
-   (`map.said`) hold, once, **"No room for larger lettering in a window this size.
-   Make the window larger first."**, and no "Lettering set one step larger."
+2. `on "Larger text"`: the row is still `lettering 0 1.00 0`; the messages
+   (`map.said`) hold, once, **"No room for larger text. Enlarge the window."**, and
+   no "Text size: 2 of 4."
 3. The job's menu shut (Esc), at rest in Plan: the dock's box and the view's
    cluster's box (`float` rows) do not lie over each other; no `float` box lies
    over another; every `float` box is whole inside 720 by 520.
 4. `on "Wall"`: Wall is in hand: the card's name is on the map
    (`type model 13 1A44C2 ... Wall`). Esc.
-5. `on "Smaller lettering"`: the row is still `0 1.00 0`; said: "The lettering is
-   as small as it goes."
+5. `on "Smaller text"`: the row is still `0 1.00 0`; said: "Text size: 1 of 4,
+   the smallest."
 
 **Session b, a screen of 1020 by 708 (the window is 1020 by 636: 708 less the 72
 the desktop keeps).**
-1. `on "Larger lettering"` three times: after each the row reads `1 1.15 1`, then
+1. `on "Larger text"` three times: after each the row reads `1 1.15 1`, then
    `2 1.30 2`, then `3 1.50 3`; "No room" is never said. A fourth press: still
-   `3 1.50 3`, said "The lettering is as large as it goes."
+   `3 1.50 3`, said "Text size: 4 of 4, the largest."
 2. The menu shut, at rest in Plan on the level "foundation" (the longest name the
    sample house has): the dock and the view's cluster stand side by side, the
    cluster's left edge at least 12 units (18 dots) right of the dock's right edge
@@ -52,16 +52,16 @@ the desktop keeps).**
    the list of items stands (its heading is on the map).
 
 **Session c, a screen of 1019 by 708 (the window is 1019 by 636).**
-1. `on "Larger lettering"` twice: `2 1.30 2`. A third press: still `2 1.30 2`, and
-   "No room for larger lettering…" is said.
+1. `on "Larger text"` twice: `2 1.30 2`. A third press: still `2 1.30 2`, and
+   "No room for larger text…" is said.
 
 **Session d, the window made smaller under its lettering.** A screen of 1366 by
-768 (the window is 1366 by 696). `on "Larger lettering"` three times: `3 1.50 3`
+768 (the window is 1366 by 696). `on "Larger text"` three times: `3 1.50 3`
 (910.7 by 464 units). The menu shut. Then the window is made 900 by 600
 (`xdotool windowsize`).
 1. The row reads **`lettering 2 1.30 3`** (by hand: 900 / 1.50 = 600 wide, no room;
    900 / 1.30 = 692.3 wide and 600 / 1.30 = 461.5 high, room). Said, once:
-   **"Lettering shown smaller to fit. A larger window brings it back."**
+   **"Text shown smaller to fit the window."**
 2. The window made 1366 by 696 again: `3 1.50 3`; nothing more is said.
 3. What is kept between runs is the step chosen: a test of the window's crate
    (a window with room for the third step only, the fourth chosen: the settings'

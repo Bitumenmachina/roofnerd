@@ -638,7 +638,7 @@ for prefix, tag, m in sized():
 wrong = [f"{c}: " + "; ".join(f"'{w}' at {', '.join(at[:3])}{' ...' if len(at) > 3 else ''}" for w, at in ws.items()) for c, ws in said.items() if len(ws) != 1]
 reportM("N3", "one wording in the view cluster: the level control and the layers control read the same at every screen and step", ("; ".join(wrong) if wrong else "; ".join(f"{c} '{next(iter(ws))}'" for c, ws in said.items() if ws)), not wrong and all(said.values()), "(one word each)")
 
-# N4: the job's menu shows every row: where quietw has it open, no "more below" strip, and the last row (Lettering) whole inside the sheet. Exact.
+# N4: the job's menu shows every row: where quietw has it open, no "more below" strip, and the last row (Text size) whole inside the sheet. Exact.
 opened, short = 0, []
 for path in sorted(glob.glob(os.path.join(T, "m-*.txt"))):
     m = load(path)
@@ -648,10 +648,10 @@ for path in sorted(glob.glob(os.path.join(T, "m-*.txt"))):
     tag = os.path.basename(path)[2:-4]
     if "More below" in m["rect"]: short.append(f"{tag}: a 'more below' strip stands in the menu")
     last = [t for t in m["types"] if t[6].startswith("Text size: ")]   # the row says its step (call 281)
-    if not last: short.append(f"{tag}: the Lettering row is not on screen (the sheet is {sheet[2]:.0f} by {sheet[3]:.0f})")
+    if not last: short.append(f"{tag}: the Text size row is not on screen (the sheet is {sheet[2]:.0f} by {sheet[3]:.0f})")
     elif not (last[0][2] >= sheet[0] and last[0][3] >= sheet[1] and last[0][2] + last[0][4] <= sheet[0] + sheet[2] and last[0][3] + last[0][5] <= sheet[1] + sheet[3]):
-        short.append(f"{tag}: the Lettering row runs past the sheet")
-reportM("N4", "the job's menu shows every row: no 'more below' strip, and its last row (Lettering) whole inside the sheet", f"{opened} views with the menu open; " + ("; ".join(short[:4]) if short else "every row whole"), opened >= 8 and not short, "(exact)")
+        short.append(f"{tag}: the Text size row runs past the sheet")
+reportM("N4", "the job's menu shows every row: no 'more below' strip, and its last row (Text size) whole inside the sheet", f"{opened} views with the menu open; " + ("; ".join(short[:4]) if short else "every row whole"), opened >= 8 and not short, "(exact)")
 
 # N5: no word of the card of what was said, of the control that brings it back, or of the next-step line ends in dots.
 dotted, seen = [], 0

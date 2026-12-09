@@ -70,14 +70,16 @@ shut "Getting started sheet"
 close_window
 STEPS
 
-# Session h: the made-up whole house, 1600 by 960: Activity log with nothing said, Layers (Pin, Pinned) and View (Sun, Tilt on zoom).
+# Session h: the made-up whole house, 1600 by 960: Activity log as the job opens, Layers (Pin, Pinned) and View (Sun, Tilt on zoom).
 cat > "$T/steps-h.sh" <<'STEPS'
 export PLUMBLINE_SETTINGS="$T/settings-h.txt"; rm -f "$PLUMBLINE_SETTINGS"
 open_window "$JOB"
 park
 echo "H WINDOW: $(window_size)"
 echo "H SAID AT START: $(lines)"
-# Activity log on a job where nothing was said (a new job says it is new; this one, opened, says nothing).
+echo "H FIRST SAID: $(head -1 "$PLUMBLINE_MAP.said" 2>/dev/null || true)"
+# Activity log on a job just opened: it holds the one line said at opening ("No activity." is held by the window crate's test
+# clusters::activity_log::an_empty_log_reads_no_activity: no person reaches a log with nothing in it).
 press "Activity log"; drawn_for 4 4; park; drawn_for 2 2
 keep_map log0
 shut "Activity log sheet"
@@ -204,16 +206,17 @@ IMPORT = ["Price list", "Assemblies", "Estimate", "IFC model", "Spec sheet", "Ca
 t, rows = title_and_rows("import", "Import sheet")
 others = [r for r in (rows or []) if r not in ("Add drawing", "Starter assemblies", "Starter tool chest")]
 line("v4", "Import: titled Import; its rows for what is not a drawing " + ", ".join(IMPORT), t == ["Import"] and others == IMPORT, f"title {t}; rows {rows}")
-EXPORT = ["IFC", "Estimate (Excel)", "Estimate (CSV)", "Supplier report", "Subcontractor report", "PM report", "Catalog", "VIF list"]
+EXPORT = ["IFC", "Estimate (Excel)", "Estimate (CSV)", "Supplier report", "Subcontractor report", "PM report", "Catalog (CSV)", "VIF list"]
 t, rows = title_and_rows("export", "Export sheet")
 line("v5", "Export: titled Export; its rows " + ", ".join(EXPORT), t == ["Export"] and rows == EXPORT, f"title {t}; rows {rows}")
-# 6. Activity log: newest first, "Text size: 1 of 4, the smallest."; on a job where nothing was said, "No activity."
+# 6. Activity log: newest first, "Text size: 1 of 4, the smallest."; on a job just opened, the one line said at opening.
 mm = mapped("w", "log")
 said = texts_in(mm, mm["rect"]["Activity log sheet"]) if mm and "Activity log sheet" in mm["rect"] else None
 line("v6", "Activity log: titled Activity log, newest first \"Text size: 1 of 4, the smallest.\"", said is not None and said[:2] == ["Activity log", "Text size: 1 of 4, the smallest."], said)
 m0 = mapped("h", "log0")
 empty = texts_in(m0, m0["rect"]["Activity log sheet"]) if m0 and "Activity log sheet" in m0["rect"] else None
-line("v6b", "on a job where nothing was said: \"No activity.\"", got("H SAID AT START") == "0" and empty == ["Activity log", "No activity."], f"said at the start {got('H SAID AT START')}; {empty}")
+first = got("H FIRST SAID") or ""
+line("v6b", "on a job just opened: the one line said at opening, by the words on the screen", got("H SAID AT START") == "1" and first != "" and empty == ["Activity log", first], f"said at the start {got('H SAID AT START')} ({first!r}); {empty}")
 # 7. Keyboard shortcuts: twenty-three rows, a key and one to three words each, as the table.
 mk = mapped("w", "keys")
 key = (mk or {}).get("keyof", {}).get("Save", "?")

@@ -8,9 +8,9 @@
 # one across the flight.
 #
 # Eight sessions in the window, each on its own run of the program (each under ten minutes), then the checks:
-#   a  out to the lot, tilted to 60 degrees, dived to the kitchen receptacle with Tilt as I zoom in on, the pictures of the strip
+#   a  out to the lot, tilted to 60 degrees, dived to the kitchen receptacle with Tilt on zoom on, the pictures of the strip
 #                                                                                  (steps 1 to 4)
-#   b  the same dive with Tilt as I zoom in off                                       (step 4)
+#   b  the same dive with Tilt on zoom off                                             (step 4)
 #   c  a dive and the wheel back out: the tilt rights itself                      (step 4)
 #   g  Plan and back to 3D (T); Page Down and Page Up                                (step 10 and plan to 3D)
 #   d  a pan at a 30 degree tilt, let go moving; a turn with the right button and the same with Shift and the left, the place marked

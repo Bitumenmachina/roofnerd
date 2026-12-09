@@ -388,7 +388,7 @@ plumbline export bcf job.json issues.bcfzip [--holes]  # the clashes as an issue
 
 In the window, **Export** in the job's menu holds eight, one click each: "IFC",
 "Estimate (Excel)", "Estimate (CSV)", "Supplier report", "Subcontractor report", "PM
-report", "Catalog" and "VIF list". The file is written beside the job
+report", "Catalog (CSV)" and "VIF list". The file is written beside the job
 under the job's own name (`job.ifc`, `job estimate.xlsx`, ...). glTF and the issue
 list (BCF) are written from the command line only.
 

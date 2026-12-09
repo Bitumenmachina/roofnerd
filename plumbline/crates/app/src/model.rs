@@ -66,7 +66,7 @@ impl WriteOut {
             WriteOut::Supplier => "Supplier report",
             WriteOut::Subcontractor => "Subcontractor report",
             WriteOut::Pm => "PM report",
-            WriteOut::Items => "Catalog",
+            WriteOut::Items => "Catalog (CSV)",
             WriteOut::Field => "VIF list",
         }
     }

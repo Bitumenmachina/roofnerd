@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # A scan of a house as it stands, brought in from the window and traced over (DECISIONS.md
 # call 128, the window's half of it; the command line's is demos/scan.sh). A job with one
-# level is opened; under Bring in, Scan file is pressed and the scan is brought in by a click
+# level is opened; under Import, Scan is pressed and the scan is brought in by a click
 # on its row in the list (call 161: not Enter; nobody types where a file lies): it lies under
 # the plan as a sheet, to scale and in the scan's own place. Undo takes it back and Redo lays
 # it again. Then one wall is drawn over it with the Wall tool and the job is saved. A second
@@ -143,7 +143,7 @@ PY
 touch "$T/started"
 
 echo
-echo "== The session: Scan file pressed, the scan brought in by a click on its row; Undo and Redo; a wall traced over it; save; the scan on its side, stood up =="
+echo "== The session: Scan pressed, the scan brought in by a click on its row; Undo and Redo; a wall traced over it; save; the scan on its side, stood up =="
 cat > "$T/session.sh" <<SESSION
 #!/bin/bash
 export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
@@ -152,7 +152,7 @@ open_window "$J"
 on "Plan"; sleep 5
 park
 shot                                    # 01 the level on its plan, nothing under it
-on "Scan"; sleep 3                 # Bring in: Scan file
+on "Scan"; sleep 3                 # Import: Scan
 cp "$T/map.txt" "\$T/map-list.txt"
 shot                                    # 02 the list of scans in this job's folder, the two choices at its head
 on "Measured in feet"; sleep 2          # a choice is lit when chosen ...
@@ -407,4 +407,4 @@ for pair in 11:red 13:amber 14:amber; do
   CARD_BOX="$box" python3 -W ignore -I "$PWD/demos/cardcolour.py" "$OUT/$n-model.png" "${pair##*:}" || exit 1
 done
 python3 -W ignore -I "$PWD/demos/barempty.py" "$OUT/11-model.png" "$OUT/12-model.png" "$OUT/15-model.png"
-echo "  PASS: in the window, Scan file listed the scans in this job's folder with its two choices (meters, feet), a click on a row brought the scan in as a sheet under the plan, to scale and in its own place, said how big it came in, that which way is up was read from it and what was not kept, with no tmp, .ply, y up or z up said or on the map; Undo took it back and Redo laid it again; a wall traced over it is saved Assumed from it; a second scan, on its side as far as the program could tell, said so, and the button It is lying on its side: stand it up brought it in again turned (24 ft by 10 ft, 9 ft high), once"
+echo "  PASS: in the window, Scan listed the scans in this job's folder with its two choices (meters, feet), a click on a row brought the scan in as a sheet under the plan, to scale and in its own place, said how big it came in, that which way is up was read from it and what was not kept, with no tmp, .ply, y up or z up said or on the map; Undo took it back and Redo laid it again; a wall traced over it is saved Assumed from it; a second scan, on its side as far as the program could tell, said so, and the button It is lying on its side: stand it up brought it in again turned (24 ft by 10 ft, 9 ft high), once"

@@ -8,12 +8,12 @@ or a sheet keeps its name, and the program says how it is reached. It is
 
 The sample whole house opened cold at 1600 by 960 (`plumbline sixteen`).
 
-1. With the job's menu shut the map carries `way<TAB>Larger lettering<TAB>Job menu` and
-   `way<TAB>Smaller lettering<TAB>Job menu` (2 rows at least), and "Larger lettering" is
+1. With the job's menu shut the map carries `way<TAB>Larger text<TAB>Job menu` and
+   `way<TAB>Smaller text<TAB>Job menu` (2 rows at least), and "Larger text" is
    not among the controls in view.
-2. `on "Larger lettering"` presses "Job menu", waits for a drawn frame, then presses
-   "Larger lettering": the map's `lettering` line then reads step 1. `on "Smaller
-   lettering"` brings it back to step 0.
+2. `on "Larger text"` presses "Job menu", waits for a drawn frame, then presses
+   "Larger text": the map's `lettering` line then reads step 1. `on "Smaller
+   text"` brings it back to step 0.
 3. **Red proof.** `on "No such control"` (no way, not in view) stops the session and
    writes the kit's own message, "not on screen in the model window: No such control",
    with the list of what is on screen.
@@ -26,7 +26,7 @@ do what they did, pressed as a person presses them.
 
 4. **Session c: 1366 by 768, the sample house.** First, at the lettering it opens
    with, the key F is pressed and what the window says is kept (the line "Whole job"
-   gives). Then "Larger lettering" three times: the window is 1366 / 1.5 = 910.67
+   gives). Then "Larger text" three times: the window is 1366 / 1.5 = 910.67
    units, under the 1258 at which six tools stand beside the full cluster, so the
    cluster is folded. Wanted, exact:
    - the map has `way<TAB>Walk<TAB>View`, `way<TAB>Whole job<TAB>View` and
@@ -34,7 +34,7 @@ do what they did, pressed as a person presses them.
      controls in view;
    - `on "View"` opens the list: a picture, read as a person: the rows from the top
      are Walk, Whole job, the north disc with the words **North up** beside it, then
-     Sun and Tilt as I zoom in; the list stands whole on the screen;
+     Sun and Tilt on zoom; the list stands whole on the screen;
    - the list shut again, `on "Walk"` puts the view on foot (the map says so), and
      `on "3D"` brings it back;
    - `turn_to 40` (it was written `turn_by 40`; the view opens turned about 43 degrees the other way, so a turn by 40 lands near north and proves nothing: call 280), then `on "North arrow"`: the view's bearing reads north-up (0, as

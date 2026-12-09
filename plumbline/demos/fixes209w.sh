@@ -3,8 +3,8 @@
 # first (BEFORE=1: the same steps, the pictures kept as they are and nothing checked) and then on the program as built:
 #   1  the estimate window's list of what is set down reads the model's count: a thing with no size is counted and said not to
 #      be drawn; a fitting is not a thing set down
-#   3  what the window says when the building is written out: where the estimate is written out (Estimate workbook, under
-#      Write out), and no command's name
+#   3  what the window says when the building is written out: where the estimate is written out (Estimate (Excel), under
+#      Export), and no command's name
 #   6  the red dashed line on the sample house's north wall with Clashes off: a pipe with no size, drawn as its centerline; it is
 #      quiet ink under the Plumbing switch, red only under "Known, Assumed, Unknown", and listed "size unknown" on the sheet
 #   7  the lone square at the lower left of the model window: gone when nothing is said there
@@ -13,7 +13,7 @@
 #   (8, the top bar counting the building apart from the tool chest, needs the model's function of contract 209M: not built here.)
 #
 # Three sessions, each its own run of the program on its own made-up job:
-#   a  an empty job with a level, the starter tool chest and a stool whose size the maker's sheet does not give: a vanity and the stool
+#   a  an empty job with a level, the starter tool chest and a stool whose size the spec sheet does not give: a vanity and the stool
 #      set down; the sheet's Building list and Estimate                                           (point 1)
 #   b  the made-up whole house: the BIM model written out; the Plan; the certainty layer; Plumbing off (points 3, 6, 7, and 1 for fittings)
 #   c  the starter tool chest, the water heater given a price: its panel                          (points 9 and 10)
@@ -110,7 +110,7 @@ PY
 
 # ---------------------------------------------------------------------------------------------------------------------
 if wants a; then
-echo "== The job: an empty job with a level, the starter tool chest, and a stool whose size the maker's sheet does not give =="
+echo "== The job: an empty job with a level, the starter tool chest, and a stool whose size the spec sheet does not give =="
 mkdir -p "$T/a"; J="$T/a/set.json"
 if [ -z "${CHECK_ONLY:-}" ]; then
   rm -f "$J"

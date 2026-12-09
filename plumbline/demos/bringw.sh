@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # What people already have, brought into a job from the window: a model from another
 # trade (IFC), a supplier's price list (XLSX) and an estimate made before (CSV), each by
-# its button under "Bring in". The job is new: its file is not there when the program
+# its button under "Import". The job is new: its file is not there when the program
 # starts, and is written when it is saved.
 # Then the saved job is set against the same three brought in at the command line.
 # Run from the repository root:  demos/bringw.sh [folder for the pictures]
@@ -37,17 +37,17 @@ cat > "$T/session.sh" <<SESSION
 export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
 . "$PWD/demos/window.sh"
 open_window "$J"
-shot                                    # 01 a new job: nothing in it, and Next steps says where to start
-on "IFC model"; sleep 2               # Bring in: a model
+shot                                    # 01 a new job: nothing in it, and Getting started says where to start
+on "IFC model"; sleep 2               # Import: a model
 typed "made-up-house.ifc" yes           # 02 its file's name, typed where it is asked for
 sleep 6
 park
 shot                                    # 03 the model's walls, floor and runs; what was not brought in is said over the model
-on "Price list"; sleep 2                # Bring in: a supplier's price list
+on "Price list"; sleep 2                # Import: a supplier's price list
 typed "tinners-yard.xlsx, Tinners Yard"
 sleep 4
 shot                                    # 04 the prices set, and the two rows not used, each with why
-on "Estimate"; sleep 2            # Bring in: an estimate made before
+on "Estimate"; sleep 2            # Import: an estimate made before
 typed "prior-estimate.csv"
 sleep 4
 shot                                    # 05 the estimate, kept beside the job

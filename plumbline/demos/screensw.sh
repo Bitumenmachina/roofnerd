@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Any screen, and work never lost (DECISIONS.md call 222, part A; STATUS.md "Any screen, and work
 # never lost: a demonstration"). Three screens, a window drawn in and out, what a person set kept,
-# larger lettering, and work that survives a program stopped dead. The program writes each window's
+# larger text, and work that survives a program stopped dead. The program writes each window's
 # place and size, the screen, which panels are in and why, the lines the tools are on, the size of
 # every control and the glass picture's size to the map; the checks read those, and the window
 # geometry is also asked of the display itself (xdotool), which does not take the program's word.
@@ -12,7 +12,7 @@
 #   c  screen 1366x768: every control inside its window                                    (step 3)
 #   d  kept: moved, resized, a panel away, the lettering a step larger; closed, opened again, opened
 #      on another job, the file removed                                                    (step 5)
-#   e  larger lettering: the Wall button taller by the step, nothing cut off              (step 6)
+#   e  larger text: the Wall button taller by the step, nothing cut off              (step 6)
 #   g  "Leave it": the job as last saved, the recovered work left beside it until Save           (step 7)
 #   f  work never lost: a wall and a door, not saved; stopped dead; opened again; taken; left; saved
 #                                                                                         (step 7)

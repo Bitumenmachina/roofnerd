@@ -5,7 +5,7 @@
 # f (1024 by 768, the fourth step), t (1024 by 768, the third step) and s (720 by 520, the first step). In each, on the made-up whole house:
 # F2 (one line, "Saved."), the Cabinets tool taken and boxes typed before a run is started (message A, three lines), and a new item typed in
 # (message B, four lines); the map is kept with each standing on the strip. In w besides: the Clashes tab and the marks on the house, far
-# and near (S7); a new item with a name of 70 letters (S5) and What was said opened; the bench opened on "Vanity, 36 in" (message C).
+# and near (S7); a new item with a name of 80 letters (S5) and Activity log opened; the bench opened on "Vanity, 36 in" (message C).
 # And r (2560 by 1440): the made-up roof sample with two runs crossing above its ridge, where no room is (S8).
 # Every line of the check is printed (LINE w-S1 PASS ...); the script fails at its end if any line is red, so that the red proof on the
 # programs of before reads line by line.
@@ -93,9 +93,9 @@ session_steps() {   # $1 the letter, capital; $2 how many presses of Larger
   message_a "$1"
   message_b "$1"
   if [ "$1" = W ]; then
-    # S5: a name of 70 letters; then What was said, opened from the job's menu.
+    # S5: a name of 80 letters; then Activity log, opened from the job's menu.
     esc; park
-    new_item "Base cabinet with two drawers over one door, maple, for the island end"; sleep 8; strip_up
+    new_item "Base cabinet with two drawers over one door, soft maple, for the west island end"; sleep 8; strip_up
     keep_map W-L; shot
     press "Activity log"; sleep 5; park
     keep_map W-M; shot
@@ -196,8 +196,8 @@ def strip(m):
     if b is None: return None, []
     rows = sorted([t for t in m["types"] if t[0] == 13.0 and inside(b, t[2], 1.0)], key=lambda t: t[2][1])
     return b, [t[3] for t in rows]
-# The rule of the strip, in Python: lines of 78 letters at most, broken between words; four at most, a fifth and more is "The rest is under
-# What was said." in place of the fourth.
+# The rule of the strip, in Python: lines of 78 letters at most, broken between words; four at most, a fifth and more is "More in Activity
+# log." in place of the fourth.
 def broken(said, per=78, most=4):
     lines, now = [], ""
     for w in said.split():
@@ -216,7 +216,7 @@ B = ["Added the item \"Base cabinet\": its sizes are Assumed, as typed, until th
      "Trade, on the right. It is under Items, on the left: click it there, then",
      "click where one stands."]
 REST = "More in Activity log."
-LONG = "Base cabinet with two drawers over one door, maple, for the island end"
+LONG = "Base cabinet with two drawers over one door, soft maple, for the west island end"
 seen_lines = []
 heights = []
 for S, s, size, step_row in (("W", "w", "1600 960", "0 1.00 0"), ("F", "f", "1024 696", "3 1.50 3"), ("T", "t", "1024 696", "2 1.30 2"), ("S", "s", "720 520", "0 1.00 0")):
@@ -237,7 +237,7 @@ for S, s, size, step_row in (("W", "w", "1600 960", "0 1.00 0"), ("F", "f", "102
              f"{hs[0]:.2f}, {hs[1]:.2f}, {hs[2]:.2f} units (one dot {1.0 / k:.2f}); lines {len(l1)}, {len(lA)}, {len(lB)}")
     else:
         line(f"{s}-S4h", "the strip 28, 58 and 74 units high with one, three and four lines, each to within one dot", False, f"strip boxes: one {box(b1)}, A {box(bA)}, B {box(bB)}")
-    # S4: with B standing, the strip is whole inside the window and overlaps no other glass; the dock and the Next steps line are where they
+    # S4: with B standing, the strip is whole inside the window and overlaps no other glass; the dock and the Getting started line are where they
     # were with one line standing. The same with A standing (the Cabinets card over the dock).
     for tag, m, b in (("A", mA, bA), ("B", mB, bB)):
         if m is None or b is None or m["win"] is None:
@@ -256,8 +256,8 @@ for S, s, size, step_row in (("W", "w", "1600 960", "0 1.00 0"), ("F", "f", "102
     else:
         line(f"{s}-S4d", "with B standing, the dock and the Getting started line where they were with one line, to within one dot", False, "a map is missing")
 
-# S3: message C, on the bench: the tool chest stands open there and the strip stands aside for an open list (call 268, 296): no strip; What
-# was said holds C whole, as map.txt.said has it (from "On the bench: Vanity, 36 in" to its last sentence).
+# S3: message C, on the bench: the tool chest stands open there and the strip stands aside for an open list (call 268, 296): no strip; Activity
+# log holds C whole, as map.txt.said has it (from "On the bench: Vanity, 36 in" to its last sentence).
 said = open(os.path.join(out, "w", "said.txt")).read().splitlines() if os.path.exists(os.path.join(out, "w", "said.txt")) else []
 c = [l for l in said if l.startswith("On the bench: Vanity, 36 in")]
 mC = load(os.path.join(out, "w", "m-W-C.txt"))
@@ -266,11 +266,11 @@ on_bench = mC is not None and "Back to the house" in mC["rect"]
 whole_c = bool(c) and c[-1].endswith("Back to the house, or Esc, goes back to where you were.") and "Nothing of the house is drawn here." in c[-1]
 line("w-S3", "message C on the bench: no strip (the tool chest stands open); Activity log holds C whole", on_bench and bC is None and whole_c,
      f"on the bench: {on_bench}; strip: {' | '.join(lC) if bC else 'none'}; said: {c[-1] if c else 'not said'}")
-# S5: a name of 70 letters: the fourth line is where the rest is; What was said holds the whole message.
+# S5: a name of 80 letters: the fourth line is where the rest is; Activity log holds the whole message.
 bL, lL = strip(load(os.path.join(out, "w", "m-W-L.txt")))
 seen_lines += lL
 whole = [l for l in said if l.startswith(f"Added the item \"{LONG}\"")]
-line("w-S5", "a name of 70 letters: four lines, the fourth \"More in Activity log.\"", len(lL) == 4 and lL[-1] == REST and whole and lL == broken(whole[-1]),
+line("w-S5", "a name of 80 letters: four lines, the fourth \"More in Activity log.\"", len(lL) == 4 and lL[-1] == REST and whole and lL == broken(whole[-1]),
      f"{len(lL)} lines: {' | '.join(lL) or 'no strip'}; said: {len(whole[-1]) if whole else 'not'} letters")
 mM = load(os.path.join(out, "w", "m-W-M.txt"))
 texts = [t[3] for t in mM["types"]] if mM else []

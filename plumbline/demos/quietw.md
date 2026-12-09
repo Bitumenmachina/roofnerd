@@ -108,8 +108,8 @@ Three lines, written before the mend (call 264, points 1, 5 and 6; printed as N1
   words are "All levels"), and the layers control too ("Layers", or "Layers: 2 off" with the count when any is off).
 
 - **N4, the job's menu shows every row.** At every screen and step of lettering where quietw has the job's menu open, the menu has no "more below" strip and its last
-  row, Lettering, stands whole inside the sheet. Exact. Worked by hand for 1366 by 696 dots at the largest lettering (x1.50), the menu's rows (seven rows of 24 units,
-  the rule, the Lettering row and the sheet's own padding, about 247 units) come to about 370 dots; the room under the next-step line (156 dots from the top) down to the
+  row, Text size, stands whole inside the sheet. Exact. Worked by hand for 1366 by 696 dots at the largest lettering (x1.50), the menu's rows (seven rows of 24 units,
+  the rule, the Text size row and the sheet's own padding, about 247 units) come to about 370 dots; the room under the next-step line (156 dots from the top) down to the
   dock (96 dots high, the margin 24 and 8 clear: 696 - 24 - 96 - 12 = 564) is 408 dots when the card of what was said stands aside, and 408 - 84 = 324 when the card is
   drawn: the rows do not fit with the card, and do without it.
 - **N5, no word of a message is cut with dots.** No piece of lettering of the card of what was said, of the control that brings it back, or of the next-step line ends in
@@ -134,9 +134,9 @@ near face of the house lies left of the middle of the window; its box and the pa
 - **N7, no two floating things lie over each other** (call 267, point 1; the judge's M30, M31, M49, P43). At every view quietw takes (every screen, every step of
   lettering, at rest, picked, at work, with the job's menu open), the boxes of the floating things (the map's `float` rows) are pairwise apart: no area in common.
   Boxes that only share an edge do not overlap. Exact. Each box is named by a control standing in it (Job menu: the job's cluster; To verify: the price cluster;
-  Next steps: the next-step line; Copy it: a thing's panel; Levels or Layers: the view cluster; Wall, Move or More tools: the dock; the mark that puts the card
-  away: the card of what was said), and a sheet by its own name on the map. **Not counted:** a sheet against the cluster it opens from (the job's menu, Bring in,
-  Write out, the first job's steps, What was said, Keys and the tool chest against the job's cluster; the Layers, Levels and View sheets against the view's
+  Getting started: the next-step line; Copy it: a thing's panel; Levels or Layers: the view cluster; Wall, Move or More tools: the dock; the mark that puts the card
+  away: the card of what was said), and a sheet by its own name on the map. **Not counted:** a sheet against the cluster it opens from (the job's menu, Import,
+  Export, Getting started, Activity log, Shortcuts and the tool chest against the job's cluster; the Layers, Levels and View sheets against the view's
   cluster), because they are that cluster's own and stand flush to it. Nothing else is left out: a sheet IS counted against the next-step line, the dock, the
   card of what was said and a thing's panel; what the program stands aside on purpose (the card and the pointer chip while a job sheet is open) is not drawn
   and so not on the map. Worked by hand at 1366 at the largest lettering (x1.50): the dock's line is 782 units, 1173 dots; the room beside the view cluster is

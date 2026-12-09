@@ -40,12 +40,39 @@ begun; 159 letters, three lines):
     where the run starts, on the room's side, then type the boxes, like B18 SB36    (76)
     B24.                                                                            (4)
 
-B. A new item added, named "Base cabinet" (252 letters, four lines):
+B. A new item added, named "Base cabinet" (249 letters, four lines):
 
     Added the item "Base cabinet": its sizes are Assumed, as typed, until they are  (78)
-    checked against its maker's sheet. Its trade is not said yet: pick it under     (75)
+    checked against its spec sheet. Its trade is not said yet: pick it under        (72)
     Trade, on the right. It is under Items, on the left: click it there, then       (73)
     click where one stands.                                                         (23)
+
+What "spec sheet" moved (2026-12-09; it was "maker's sheet", and B was 252). The
+message is `Added the item "{name}"` and a tail that does not change with the
+name. By pieces, a word with the space before it:
+
+- `Added the item "Base cabinet":` is 5 + 4 + 5 + 1 + 14 + 1 = 30 (the name, 12,
+  in its two marks, and the colon).
+- ` its sizes are Assumed, as typed, until they are checked against its spec
+  sheet.` is 4 + 6 + 4 + 9 + 3 + 7 + 6 + 5 + 4 + 8 + 8 + 4 + 5 + 7 = 80. With
+  " maker's sheet." it was 8 + 7 = 15 where " spec sheet." is 5 + 7 = 12: three
+  fewer.
+- ` Its trade is not said yet: pick it under Trade, on the right.` is 4 + 6 + 3
+  + 4 + 5 + 5 + 5 + 3 + 6 + 7 + 3 + 4 + 7 = 62.
+- ` It is under Items, on the left: click it there, then click where one
+  stands.` is 3 + 3 + 6 + 7 + 3 + 4 + 6 + 6 + 3 + 7 + 5 + 6 + 6 + 4 + 8 = 77.
+
+30 + 80 + 62 + 77 = 249. Less the name, 249 - 12 = 237: the message is 237
+letters and its name, so 249 with "Base cabinet", 307 with a name of 70 and 317
+with a name of 80.
+
+The lines, at 78 (a word goes to the next line when the line with it would pass
+78): line 1 ends at "are", 78, as before ("checked" would make 86). Line 2,
+"checked against its spec sheet. Its trade is not said yet: pick it under", is
+7 + 8 + 4 + 5 + 7 + 4 + 6 + 3 + 4 + 5 + 5 + 5 + 3 + 6 = 72 (it was 75); "Trade,"
+would make 79, so the words fall on the line they fell on before. Lines 3 and 4
+are as before, 73 and 23. 78 + 72 + 73 + 23 and the three spaces between the
+lines = 249. B stands as before: four lines, the last "click where one stands."
 
 C. The bench opened on "Vanity, 36 in" (its sizes as the starter tool chest has
 them; the script reads the message whole from `map.txt.said` and breaks it by the
@@ -56,13 +83,39 @@ same rule in Python, then checks the strip's lines against that; with sizes of
 ### A message of more than four lines
 
 No message the window writes today needs a fifth line at typical values (the
-longest, B, is 252 letters of 312). The rule is proven in the window's crate:
+longest, B, is 249 letters of 312). The rule is proven in the window's crate:
 `said_in_lines` of 80 times "word " (400 letters) at 78 gives four lines, the
 first three of fifteen "word"s each (74 letters), the fourth exactly "More in
-Activity log."; and in the window by naming a new item with a name of 70
-letters (the script types one), which makes B 310 letters or more: the strip's
-fourth line is then "More in Activity log." and What was said holds
-the message whole.
+Activity log."; and in the window by naming a new item with a name of 80
+letters (the script types one), which makes B 317 letters: the strip's fourth
+line is then "More in Activity log." and Activity log holds the message whole.
+
+The name of 70 letters this was first written with no longer does it: with "spec
+sheet" its message is 307 letters and falls on four lines:
+
+    Added the item "Base cabinet with two drawers over one door, maple, for the     (75)
+    island end": its sizes are Assumed, as typed, until they are checked against    (76)
+    its spec sheet. Its trade is not said yet: pick it under Trade, on the right.   (77)
+    It is under Items, on the left: click it there, then click where one stands.    (76)
+
+The name is now
+
+    Base cabinet with two drawers over one door, soft maple, for the west island end
+
+4 + 8 + 5 + 4 + 8 + 5 + 4 + 6 + 5 + 7 + 4 + 4 + 5 + 7 + 4 = 80 letters (each
+word with the space before it, the first without), and the message 237 + 80 =
+317. Its lines at 78, a word at a time:
+
+    Added the item "Base cabinet with two drawers over one door, soft maple, for    (76)
+    the west island end": its sizes are Assumed, as typed, until they are checked   (77)
+    against its spec sheet. Its trade is not said yet: pick it under Trade, on the  (78)
+    right. It is under Items, on the left: click it there, then click where one     (75)
+    stands.                                                                         (7)
+
+Line 1: "the" would make 80. Line 2: `end":` is five letters; "against" would make
+85. Line 3: "right." would make 85. Line 4: "stands." would make 83. 76 + 77 + 78
++ 75 + 7 and four spaces = 317. Five lines: the strip shows the first three and,
+for the fourth, "More in Activity log."
 
 ### The strip's height
 
@@ -109,7 +162,7 @@ script reads both from the map (the tab's rows and the marks' names).
 - **S1** message A stands: the strip's lines are the three above, letter for letter.
 - **S2** message B stands: four lines, as above; the last is "click where one stands."
 - **S3** message C, on the bench: the tool chest stands open there, and the strip
-  stands aside for an open list (call 268), so there is no strip; What was said
+  stands aside for an open list (call 268), so there is no strip; Activity log
   holds C whole, as `map.txt.said` has it. (That nothing on the bench shows what
   was just said is not right: call 296 sends it on.)
 - **S4** in each of the four windows, with B standing: the strip is whole inside
@@ -118,8 +171,8 @@ script reads both from the map (the tab's rows and the marks' names).
   the window (call 296: at x1.30 the dock's row moves one dot as the strip's
   height changes, on the programs of before as well); the strip is 28, 58 and 74
   units high with one, three and four lines, each to within one dot.
-- **S5** a name of 70 letters: the fourth line is "More in Activity
-  log."; What was said (the job's menu) holds the whole message.
+- **S5** a name of 80 letters: the fourth line is "More in Activity
+  log."; Activity log (the job's menu) holds the whole message.
 - **S6** nothing said ends in "..." or "…" on the strip, in any of the above.
 - **S7** the whole house, Clashes on: the Clashes tab has eleven rows, by pair 2,
   3, 3, 2, 1 as the table; every mark that stands on the house reads the pair of
