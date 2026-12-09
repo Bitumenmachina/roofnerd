@@ -22,11 +22,16 @@ He opens the job's menu on a new job, 1600x960, the text at its first size.
 4. **Import** opens a sheet titled Import. Its rows for what is not a drawing:
    Price list, Assemblies, Estimate, IFC model, Spec sheet, Catalog, Scan.
 5. **Export** opens a sheet titled Export. Its rows: IFC, Estimate (Excel),
-   Estimate (CSV), Supplier report, Subcontractor report, PM report, Catalog,
-   VIF list.
+   Estimate (CSV), Supplier report, Subcontractor report, PM report, Catalog
+   (CSV) or Catalog (Excel) as the file it writes is, VIF list. (Corrected
+   2026-12-09: with "Catalog" in both sheets a script could not say which it
+   meant, and Export's other rows already say the kind of file.)
 6. **Activity log** opens a sheet titled Activity log, and it holds, newest
-   first, "Text size: 1 of 4, the smallest." On a job where nothing was said it
-   reads "No activity."
+   first, "Text size: 1 of 4, the smallest." On a job just opened it holds the
+   one line said at opening. (Corrected 2026-12-09: the first writing had it
+   read "No activity." on a job where nothing was said. No person can reach
+   that: a job says a line as it opens. The words stay for a log with nothing
+   in it and are held by a test of the window's crate.)
 7. **Shortcuts** opens a sheet titled Keyboard shortcuts: twenty-three rows, a
    key and one to three words each, as the table below. No row's words are more
    than three.
