@@ -277,8 +277,9 @@ Everything is in this branch; nothing that matters was left on the machine it wa
    person could reach (corrected in the md); old words in the demonstrations' own pages; and
    `navw` (failed one run), `tracew`, `itemlibw`, `turnw`, `fixes197w` never seen to pass on it. The
    mend is built and pushed as a checkpoint too, 124c544, not accepted: the window's 137 tests pass on
-   it; on programs frozen from it the mend's worker saw `vocab1w`, `saidw` and `itemlibw` pass and the
-   lead `bringw` (each a first run); `turnw` and `itemsw` were running when this was written. The
+   it; on programs frozen from it the mend's worker saw `vocab1w`, `saidw`, `itemlibw`, `turnw` and
+   `itemsw` pass and the lead `bringw` (each a first run). Left by the mend: "the job's tool chest"
+   in the message after Export (`bring.rs`), which is V3's word. The
    manual's pictures `bring-in` and `items` are of 124c544; its other twenty-one are older than V1's
    words (the next-step line still ends "done" in them) and are retaken at V1's acceptance. After
    the mend: the lead's own run of `vocab1w` and of every demonstration whose script e0b6103 changed
