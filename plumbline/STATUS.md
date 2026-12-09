@@ -78,7 +78,9 @@ the build goes on without asking him, and what he is sent is the manual, changed
 - **`tools/committed.sh`: passed on 28a04c8 (126 test runs from a clean copy of the commit, the window's
   crate among them)** (2026-12-08; run with `COMMITTED_LEAN=1`, call 253, the disk being short; it wants
   more than 3 GB free). The window's programs last changed in 91728b7; the commits after it change records,
-  research and the manual's pictures only. Nothing after 28a04c8 is evidence.
+  research and the manual's pictures only. They changed again in e0b6103 (piece V1, **a checkpoint, not
+  accepted**: the window's 136 tests pass on it; the lead has run no window demonstration on it and the
+  commit check has not been run on it). Nothing after 28a04c8 is evidence.
 - After the earlier program left the branch, the roofing crate's 122 tests were run
   again and pass (three of them read two of its files, now kept byte for byte in
   `crates/roofing/tests/engine/`). The two rewritten gates were each proved red and
@@ -260,7 +262,7 @@ build it.
 
 Everything is in this branch; nothing that matters was left on the machine it was built on.
 
-1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 299 (286 is Patrick's of 2026-12-07: the cloud, the record kept current, pictures read from each user's seat; 287 is what the first read from the seats found in the manual's pictures and where each group goes; 289 accepts the card of the tool in hand and says where what its judge left goes; 290 rules the survey of words: what "none", "no figure" and "not entered" mean, a message is never cut, a clash's label, and which piece takes each; 291 accepts the manual's trade sections and says what their judge found in the program; 292 and 293 rule the three places the wording pass stopped; 294 accepts its first piece, W1, lists every word that changed and says where what its judge found goes; 295 rules what each seat found in the manual's pictures; 296 and 298 are piece S, its first round and its acceptance; **297 is Patrick's of 2026-12-08: the screens were wordy and read as a machine's, and the words are to be construction's, short, confirmed against existing construction software**; 299 is the vocabulary that answers it, and its pieces).
+1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 301 (300 and 301 are Patrick's of 2026-12-08: local-only is client data on the machine and bars no tool; use what is needed, code and all, and fit what people need; 286 is Patrick's of 2026-12-07: the cloud, the record kept current, pictures read from each user's seat; 287 is what the first read from the seats found in the manual's pictures and where each group goes; 289 accepts the card of the tool in hand and says where what its judge left goes; 290 rules the survey of words: what "none", "no figure" and "not entered" mean, a message is never cut, a clash's label, and which piece takes each; 291 accepts the manual's trade sections and says what their judge found in the program; 292 and 293 rule the three places the wording pass stopped; 294 accepts its first piece, W1, lists every word that changed and says where what its judge found goes; 295 rules what each seat found in the manual's pictures; 296 and 298 are piece S, its first round and its acceptance; **297 is Patrick's of 2026-12-08: the screens were wordy and read as a machine's, and the words are to be construction's, short, confirmed against existing construction software**; 299 is the vocabulary that answers it, and its pieces).
 2. Build and look: `cargo test --workspace`, then `cargo run -p plumbline -- sixteen /tmp/h.json` and
    `cargo run -p plumbline-app -- /tmp/h.json`. The window that opens is the accepted layout (call 275).
 3. The faults owed, one small piece at a time, each accepted (the lead's run, a judge, the commit check)
@@ -269,7 +271,17 @@ Everything is in this branch; nothing that matters was left on the machine it wa
    `VOCABULARY.md`, one thing one word (call 299), and `tools/gate-language.sh` refuses a word on
    `tools/words-retired.txt`. Its pieces, each run on the window and judged before the next: V1 the job's
    menu and its sheets (contract `handoff/contracts/contract-299V1.md`, demonstration `demos/vocab1w.md`:
-   **with its builder, nothing of it accepted**); V2 the dock, the tools, the view; V3 a thing's panel, the
+   **built and pushed as a checkpoint, e0b6103, not accepted**. Its builder left five things open and
+   they are the mend, `handoff/contracts/contract-299V1-mend.md`: two rows named Catalog; `saidw` red
+   because "spec sheet" is three letters shorter than the words it replaced; a line of `vocab1w.md` no
+   person could reach (corrected in the md); old words in the demonstrations' own pages; and
+   `navw` (failed one run), `tracew`, `itemlibw`, `turnw`, `fixes197w` never seen to pass on it. The
+   mend was with a worker when this was written: look for a commit after c838b4d that names it. After
+   the mend: the lead's own run of `vocab1w` and of every demonstration whose script e0b6103 changed
+   (`git show --stat e0b6103 -- demos`), three names a call; a judge from the seats (estimator,
+   builder, framer, electrician, plumber, homeowner, first-time user); `tools/committed.sh`; the
+   acceptance call with every word, was and is, and the three report workbooks' new file names; the
+   manual's pictures that show the job's menu, Import and Export retaken); V2 the dock, the tools, the view; V3 a thing's panel, the
    items, Edit item; V4 the estimate window; V5 the model's and the command line's words; V6 on, the
    messages cut to a line, never losing a figure, a Known, Assumed or Unknown, or what a total excludes.
    Then piece S2 (calls 296 and 298: what was said, shown while a list is open at the left, as on the
@@ -278,6 +290,14 @@ Everything is in this branch; nothing that matters was left on the machine it wa
    footing's concrete); piece R (call 295: what each trade
    reads on its own work); the look piece (section G lines 3, 8 and 14; "Bearing";
    what calls 282, 284, 285, 287, 289, 291, 294, 295, 296 and 298 sent it).
+   **A second lane, beside these** (call 301; the model's and the command line's side first; none of it
+   is one of the thirteen): F0 a study of the files each seat is handed and a trial of `truck` reading
+   STEP made by build123d (`research/study-files-and-kernels-1208.md`: **done, and read in call 302**: makers hand out Revit
+   families and DWG, not STEP; `truck-stepio` fails on arcs and is not used; `monstertruck` read every
+   trial part); F1 a maker's model as an item, in call 302's order (a trial on makers' own files first, then DWG
+   and OBJ before STEP); F2 the harness's door; F3 a
+   shape's rows that cut, drill, ease, turn and sweep; F4 the model as glTF and the clashes as BCF.
+   `research/survey-cad-repos-1208.md` is the eight CAD projects Patrick sent, read at their own pages.
 4. A piece that comes back a second time not accepted is made smaller before it is sent back.
 5. Then, in order: part B2, part C, step 7 (the three long files), step 8 (the name), step 9 (items 9 to 12
    judged again), the tag, and the production ruling asked of Patrick.
