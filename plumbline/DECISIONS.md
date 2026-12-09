@@ -13932,3 +13932,20 @@ made by build123d beside the program, none a real maker's).
 
 **As built.** PROPOSALS.md 46 carries this finding. No code moved.
 
+## Call 303: Patrick, 2026-12-09: the work goes in gates, one at a time, each waiting for his go-ahead
+
+**His words:** "Let's continue in gates where you pick most important thing next
+and run one at a time then wait for go ahead we are at 79% all models".
+
+**How it is read.** The allowance the work is built with is near its limit. The
+lead picks the most important thing next, does that one thing, says what it
+showed, and stops until he says go. This takes the place, for now, of running to
+the finish without him (calls 217 and 251). What is most important is still the
+lead's call, and the order of work does not move. A gate is chosen to cost the
+allowance little: machine time (window runs, the commit check) before a
+worker's or a judge's time.
+
+**The first gates.** 1: the lead's own run of every window demonstration the
+first vocabulary slice changed, on programs of 124c544's code. 2: its judge from
+the seats, the commit check, and the acceptance call or what is sent back.
+

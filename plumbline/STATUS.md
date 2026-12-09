@@ -260,6 +260,9 @@ build it.
 
 ## Where it stopped, and how it is carried on
 
+**The work goes in gates (call 303, Patrick, 2026-12-09):** one thing, the most important next, then
+stop and wait for his go-ahead. The allowance is near its limit: machine time before a worker's.
+
 Everything is in this branch; nothing that matters was left on the machine it was built on.
 
 1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 301 (300 and 301 are Patrick's of 2026-12-08: local-only is client data on the machine and bars no tool; use what is needed, code and all, and fit what people need; 286 is Patrick's of 2026-12-07: the cloud, the record kept current, pictures read from each user's seat; 287 is what the first read from the seats found in the manual's pictures and where each group goes; 289 accepts the card of the tool in hand and says where what its judge left goes; 290 rules the survey of words: what "none", "no figure" and "not entered" mean, a message is never cut, a clash's label, and which piece takes each; 291 accepts the manual's trade sections and says what their judge found in the program; 292 and 293 rule the three places the wording pass stopped; 294 accepts its first piece, W1, lists every word that changed and says where what its judge found goes; 295 rules what each seat found in the manual's pictures; 296 and 298 are piece S, its first round and its acceptance; **297 is Patrick's of 2026-12-08: the screens were wordy and read as a machine's, and the words are to be construction's, short, confirmed against existing construction software**; 299 is the vocabulary that answers it, and its pieces).
