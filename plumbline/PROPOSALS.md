@@ -460,3 +460,7 @@ into an item as a maker's IFC model is, its sizes Assumed and sourced to the fil
 loss reported.
 
 **2026-12-08: taken up** (call 301), widened to glTF and OBJ: piece F1.
+
+**2026-12-09** (call 302): the first line of this proposal is wrong. Of eight
+makers' pages opened, none offers STEP; six offer a Revit family and three DWG.
+F1 takes DWG and OBJ first. `truck-stepio` fails on arcs and is not used.

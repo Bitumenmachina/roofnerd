@@ -13885,3 +13885,50 @@ move.
 **As built.** PROPOSALS.md 45 and 46: "waits for Patrick's word" struck, this
 call named. Nothing else moved.
 
+## Call 302: piece F0 is read: what makers hand out is Revit and DWG, not STEP; `truck` is not used to read STEP (2026-12-09)
+
+The study and the trial of call 301 are `research/study-files-and-kernels-1208.md`
+(a worker on another model; eight makers' download pages opened; every trial part
+made by build123d beside the program, none a real maker's).
+
+**What it found.**
+
+1. Of eight makers' pages (appliances, windows, HVAC, water heaters, plumbing,
+   lighting, connectors), six offer a Revit family, three DWG, two DXF, two PDF,
+   one each IFC, SketchUp, OBJ, 3DS, STL; none offers STEP. The lead's line in
+   call 301 and in proposal 46, that makers publish STEP more often than IFC, was
+   written from memory and is wrong for a house's products. It is withdrawn.
+2. `truck-stepio` 0.3.0 read a box and a box with a hole, and on every part with
+   an arc of less than a full circle it either took memory without limit until it
+   was stopped (the hinge leaf, a box with rounded corners) or gave a wrong shape
+   with no error (a half round bar at 1% of its volume). It is not used.
+   `monstertruck` 0.4.3 (Apache-2.0; a fork of truck, one maintainer, published
+   since March 2026; no C code in its tree) read every trial part: box to 0.01 mm,
+   volume within 0.2% at a 0.1 mm tolerance. Its solid cut held at a tolerance of
+   0.01 and gave an error at 0.05. `csgrs` and `manifold-rust` were not tried.
+3. No permissive reader takes a Revit family's shape (`rvt` reads its facts and
+   preview) or SketchUp. `cadkit-dwg` (MIT or Apache-2.0, 2026) reads DWG.
+4. The lead's hand figure for the box with a hole was 5 mm3 off:
+   255,000,000 - pi x 50 x 50 x 850 = 248,324,115.61 mm3.
+
+**Decided.**
+
+- A reader that gives a wrong shape without a word is the worst thing it can do.
+  Whatever reads a model: the item it makes says its box and its volume, every
+  size is Assumed and sourced to the file, a reader's error is said in its own
+  words, and nothing falls back to another reading silently. A reader is run
+  with a limit on memory and time.
+- F1 is put in this order: (a) a trial on makers' own published files, kept in
+  the scratch folder and never in the repository: `cadkit-dwg` on a DWG, `rvt`
+  on a Revit family, `gltf` and `tobj` on OBJ, `monstertruck` on a STEP from a
+  hardware maker; (b) what reads becomes "a maker's model as an item", DWG and
+  OBJ before STEP; (c) for a Revit family and SketchUp the window says in one
+  line what to ask for instead (IFC, OBJ, DXF), and DWG to DXF by a converter
+  the user runs beside is said where the reader fails.
+- F3's kernel is not chosen: `monstertruck-solid` leads; `manifold-rust` and
+  `csgrs` are tried on the same cuts first.
+- F4's BCF is written by the program itself (a zip of XML); no crate found is
+  fit to link.
+
+**As built.** PROPOSALS.md 46 carries this finding. No code moved.
+
