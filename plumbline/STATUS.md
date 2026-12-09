@@ -276,7 +276,11 @@ Everything is in this branch; nothing that matters was left on the machine it wa
    because "spec sheet" is three letters shorter than the words it replaced; a line of `vocab1w.md` no
    person could reach (corrected in the md); old words in the demonstrations' own pages; and
    `navw` (failed one run), `tracew`, `itemlibw`, `turnw`, `fixes197w` never seen to pass on it. The
-   mend was with a worker when this was written: look for a commit after c838b4d that names it. After
+   mend is built and pushed as a checkpoint too, 124c544, not accepted: the window's 137 tests pass on
+   it; on programs frozen from it the mend's worker saw `vocab1w`, `saidw` and `itemlibw` pass and the
+   lead `bringw` (each a first run); `turnw` and `itemsw` were running when this was written. The
+   manual's pictures `bring-in` and `items` are of 124c544; its other twenty-one are older than V1's
+   words (the next-step line still ends "done" in them) and are retaken at V1's acceptance. After
    the mend: the lead's own run of `vocab1w` and of every demonstration whose script e0b6103 changed
    (`git show --stat e0b6103 -- demos`), three names a call; a judge from the seats (estimator,
    builder, framer, electrician, plumber, homeowner, first-time user); `tools/committed.sh`; the
