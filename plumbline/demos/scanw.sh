@@ -152,7 +152,7 @@ open_window "$J"
 on "Plan"; sleep 5
 park
 shot                                    # 01 the level on its plan, nothing under it
-on "Scan file"; sleep 3                 # Bring in: Scan file
+on "Scan"; sleep 3                 # Bring in: Scan file
 cp "$T/map.txt" "\$T/map-list.txt"
 shot                                    # 02 the list of scans in this job's folder, the two choices at its head
 on "Measured in feet"; sleep 2          # a choice is lit when chosen ...
@@ -181,7 +181,7 @@ park
 shot                                    # 08 the wall, traced over the scan
 xdotool key F2; drawn_for 3 4                 # save
 cp "$J" "$T/first.json"
-on "Scan file"; sleep 3                 # a second scan, the one on its side
+on "Scan"; sleep 3                 # a second scan, the one on its side
 on "File lying-room.ply"; sleep 14      # brought in by its row, as the first was
 park; sleep 6
 cp "$T/map.txt" "\$T/map-side.txt"
@@ -194,7 +194,7 @@ xdotool key F2; drawn_for 3 4                 # save
 cp "$J" "$T/last.json"
 # A scan in the wrong measure (call 169). The first scan is written in meters: chosen as feet it
 # is a house of 8 ft with a ceiling under 3 ft, and nothing of it is 4 ft above its floor.
-on "Scan file"; sleep 3
+on "Scan"; sleep 3
 on "Measured in feet"; sleep 2
 on "File made-up-room.ply"; sleep 10
 park; sleep 4
@@ -205,7 +205,7 @@ on "Put the message away"; sleep 3      # the mark at the card's corner
 cp "$T/map.txt" "\$T/map-away.txt"
 shot                                    # 12 the card put away: the plan clear
 # The third scan is written in feet: chosen as meters it is 197 ft long.
-on "Scan file"; sleep 3
+on "Scan"; sleep 3
 on "Measured in meters"; sleep 2
 on "File big-house.ply"; sleep 20
 park; sleep 6
@@ -213,7 +213,7 @@ cp "$T/map.txt" "\$T/map-big.txt"
 shot                                    # 13 a warning, the sentence first
 cp "$T/map.txt" "\$T/map-card13.txt"        # where the program says the card is at this picture (call 255, point 2)
 # The same scan again: it is already in, under the plan.
-on "Scan file"; sleep 3
+on "Scan"; sleep 3
 on "Measured in meters"; sleep 2
 on "File big-house.ply"; sleep 14
 park; sleep 4
@@ -238,7 +238,7 @@ echo
 echo "== What the window said =="
 SAID="$T/map.txt.said"
 N="$(cat "$T/points.txt")"
-says "$SAID" "Brought in the scan \"made-up-room\": $N points, measured in meters, Assumed." "Scan"
+says "$SAID" "Imported the scan \"made-up-room\": $N points, measured in meters, Assumed." "Scan"
 says "$SAID" "Which way is up was read from the scan." "Scan"
 says "$SAID" "On plan, where it is cut, it is about 24' 0\" by 16' 0\"." "Scan"
 says "$SAID" "Floor to ceiling reads about 9' 0\" on the scan." "Scan"
@@ -262,8 +262,8 @@ says "$SAID" "Stood up. " "the scan stood up"
 says "$SAID" "about 196' 10\" by 131' 3\"" "the 60 ft house read as meters"
 says "$SAID" "It is already in, under the plan. Undo takes it out." "the same scan twice"
 # (what the window said is one line to a message, its lines joined with " | ": the sentence begins the message)
-BIG="$(grep -F 'Brought in the scan "big-house"' "$SAID" | head -1)"
-case "$BIG" in "$SENT | Brought in the scan"*) ;; *) echo "FAIL: the sentence is not first in the warning for the 197 ft house"; echo "$BIG" | cut -c1-200; exit 1;; esac
+BIG="$(grep -F 'Imported the scan "big-house"' "$SAID" | head -1)"
+case "$BIG" in "$SENT | Imported the scan"*) ;; *) echo "FAIL: the sentence is not first in the warning for the 197 ft house"; echo "$BIG" | cut -c1-200; exit 1;; esac
 echo "    the warning for a house over 150 ft puts the sentence first"
 grep -q $'^model\tPut the message away\t' "$T/map-wrong.txt" || { echo "FAIL: the card has no mark to put it away"; exit 1; }
 ! grep -q $'^model\tPut the message away\t' "$T/map-away.txt" || { echo "FAIL: the card is still up after its mark was pressed"; exit 1; }

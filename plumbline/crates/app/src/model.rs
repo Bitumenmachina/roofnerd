@@ -60,14 +60,14 @@ impl WriteOut {
     pub const ALL: [WriteOut; 8] = [WriteOut::Model, WriteOut::Workbook, WriteOut::Rows, WriteOut::Supplier, WriteOut::Subcontractor, WriteOut::Pm, WriteOut::Items, WriteOut::Field];
     pub fn name(self) -> &'static str {
         match self {
-            WriteOut::Model => "BIM model",
-            WriteOut::Workbook => "Estimate workbook",
-            WriteOut::Rows => "Estimate list",
-            WriteOut::Supplier => "For suppliers",
-            WriteOut::Subcontractor => "For subcontractors",
-            WriteOut::Pm => "For the PM",
-            WriteOut::Items => "Tool chest, to keep",
-            WriteOut::Field => "Field list",
+            WriteOut::Model => "IFC",
+            WriteOut::Workbook => "Estimate (Excel)",
+            WriteOut::Rows => "Estimate (CSV)",
+            WriteOut::Supplier => "Supplier report",
+            WriteOut::Subcontractor => "Subcontractor report",
+            WriteOut::Pm => "PM report",
+            WriteOut::Items => "Catalog",
+            WriteOut::Field => "VIF list",
         }
     }
     /// What it is called in the middle of a sentence (J19-40: the button's name put
@@ -75,13 +75,13 @@ impl WriteOut {
     pub fn said(self) -> &'static str {
         match self {
             WriteOut::Model => "BIM model",
-            WriteOut::Workbook => "estimate workbook",
-            WriteOut::Rows => "estimate as a list",
-            WriteOut::Supplier => "workbook for suppliers",
-            WriteOut::Subcontractor => "workbook for subcontractors",
-            WriteOut::Pm => "workbook for the PM",
-            WriteOut::Items => "tool chest",
-            WriteOut::Field => "field list",
+            WriteOut::Workbook => "estimate (Excel)",
+            WriteOut::Rows => "estimate (CSV)",
+            WriteOut::Supplier => "supplier report",
+            WriteOut::Subcontractor => "subcontractor report",
+            WriteOut::Pm => "PM report",
+            WriteOut::Items => "catalog",
+            WriteOut::Field => "VIF list",
         }
     }
     /// What is added to the job's name to name the file.
@@ -90,9 +90,9 @@ impl WriteOut {
             WriteOut::Model => ".ifc",
             WriteOut::Workbook => " estimate.xlsx",
             WriteOut::Rows => " estimate.csv",
-            WriteOut::Supplier => " for suppliers.xlsx",
-            WriteOut::Subcontractor => " for subcontractors.xlsx",
-            WriteOut::Pm => " for the PM.xlsx",
+            WriteOut::Supplier => " supplier report.xlsx",
+            WriteOut::Subcontractor => " subcontractor report.xlsx",
+            WriteOut::Pm => " PM report.xlsx",
             WriteOut::Items => " items.csv",
             WriteOut::Field => " field list.xlsx",
         }
@@ -107,8 +107,8 @@ impl Bring {
             Bring::Assemblies => "assemblies",
             Bring::Prior => "estimate",
             Bring::Model => "model",
-            Bring::Sheet => "maker's sheet",
-            Bring::Items => "tool chest file",
+            Bring::Sheet => "spec sheet",
+            Bring::Items => "catalog",
             Bring::Scan => "scan",
         }
     }
@@ -117,11 +117,11 @@ impl Bring {
         match self {
             Bring::Prices => "Price list",
             Bring::Assemblies => "Assemblies",
-            Bring::Prior => "Prior estimate",
-            Bring::Model => "Designer's model",
-            Bring::Sheet => "Maker's sheet",
-            Bring::Items => "Tool chest file",
-            Bring::Scan => "Scan file",
+            Bring::Prior => "Estimate",
+            Bring::Model => "IFC model",
+            Bring::Sheet => "Spec sheet",
+            Bring::Items => "Catalog",
+            Bring::Scan => "Scan",
         }
     }
     /// What it is called in the middle of a sentence.
@@ -129,10 +129,10 @@ impl Bring {
         match self {
             Bring::Prices => "price list",
             Bring::Assemblies => "assemblies",
-            Bring::Prior => "prior estimate",
-            Bring::Model => "designer's model",
-            Bring::Sheet => "maker's sheet",
-            Bring::Items => "tool chest file",
+            Bring::Prior => "estimate",
+            Bring::Model => "IFC model",
+            Bring::Sheet => "spec sheet",
+            Bring::Items => "catalog",
             Bring::Scan => "scan",
         }
     }
@@ -586,7 +586,7 @@ impl Doc {
                 Entry::KeepShape => "The shape was not kept: its name was let go.",
                 Entry::Line => "The cost line was not added: its fields were let go.",
                 Entry::Drawing => "The drawing was not added: its file was let go.",
-                Entry::BringIn(_) => "Nothing was brought in: the file's name was let go.",
+                Entry::BringIn(_) => "Nothing was imported: the file's name was let go.",
                 // A tool's sizes are kept as they were last taken in hand; a value half
                 // typed elsewhere is said to be let go.
                 Entry::Settings(_) => return,

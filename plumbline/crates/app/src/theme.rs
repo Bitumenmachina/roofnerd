@@ -192,7 +192,7 @@ pub fn kind_name(kind: Kind) -> &'static str {
         Kind::RoomLine => "Room line",
         Kind::Material => "Material",
         Kind::Drawing => "Drawing",
-        Kind::Prior => "Prior estimate",
+        Kind::Prior => "Estimate",
     }
 }
 
@@ -235,7 +235,7 @@ pub fn kinds_name(kind: Kind) -> &'static str {
         Kind::RoomLine => "Room lines",
         Kind::Material => "Materials",
         Kind::Drawing => "Drawings",
-        Kind::Prior => "Prior estimates",
+        Kind::Prior => "Estimates",
     }
 }
 

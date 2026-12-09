@@ -51,7 +51,7 @@ The window opens on an empty job with the next step in one line at the top left,
 the job's name: add a level, add a drawing and set its scale, draw the walls, and so on
 to a price. Click it to see all ten steps. To try it on a real plan,
 `tools/fetch-plans.sh` fetches a public-domain USDA farmhouse plan into `plans/` (it
-needs the network once); in the window, Add drawing (in the job's menu, under Bring in)
+needs the network once); in the window, Add drawing (in the job's menu, under Import)
 lists it to pick.
 
 To run the demonstrations as well (each is a script that drives the real program and
@@ -151,6 +151,7 @@ demos/cardw.sh             # the card of the tool in hand on a line of its own (
 demos/saidw.sh             # what was said is never cut, and a clash says what meets what (call 290, points 5 and 6; demos/saidw.md): the strip of what was said up to four lines, a longer message three and "The rest is under What was said.", the capital on the first line only, the strip over no other glass in the four windows of cardw; a clash's mark "duct and pipe, in utility", the pair alone outside any room; sessions w f t s r; pictures in demos/captured/said
 demos/quietw.sh            # quiet, with room (calls 239, 240; demos/quietw.md): the window measured from its own map, VISUAL.md G1 to G16: what floats and how much of the window it covers, the lettering by size, the tools by box and gap, keys, price, red words, what lies over the selected wall, what is cut, at four screens and every step of lettering; sessions r a w n s l m x (ONLY="r a w n s l m x"); part B1 owes every line but G16 (the estimate window's tabs, part C: printed as not yet); pictures in demos/captured/quiet
 demos/sheetsw.sh           # every sheet opens whole (call 264, piece 3d; demos/sheetsw.md): the job's menu, Bring in, Write out, the tool chest, Keys, What was said, the first job, Layers, View and Levels, each pressed by its name, its title drawn, every control inside it whole in the window, no "more below" strip at 1600 by 960, shut again by Escape; then a wall moved part way; two views (1600 by 960, and 1366 by 696 at the largest lettering); pictures in demos/captured/sheets
+demos/vocab1w.sh           # the job's menu in the trade's words (call 299, piece V1; demos/vocab1w.md): its rows Import, Export, Save, Save as, Activity log, Shortcuts, Getting started, Smaller text and Larger text, none of the words they replace; Text size said as a count; the sheets Import, Export, Activity log, Keyboard shortcuts and Getting started; Pin on Layers; whole at 720 by 520; pictures in demos/captured/vocab1
 demos/twoplansw.sh         # a plan in the second window (call 222, part C; call 224): Estimate and Plan, one plan or two, each with its own wheel, drag, level and layers; what is selected in one marked in the other; looking, never drawing; kept between runs; the estimate's tabs on two lines; six sessions (ONLY="a b c g d e"); pictures in demos/captured/twoplansw
 demos/carryw.sh            # a vanity picked up in the model and carried clear of a clash, red while it is in it; pictures in demos/captured/carry
 demos/itemsw.sh            # in the window: a maker's sheet made into an item, one set down with a click, and the BIM model, workbook, CSV and lenses written out; pictures in demos/captured/items
@@ -236,8 +237,8 @@ The model fills the window. What is on screen with it is a layer of frosted glas
 panels floating over it (the scene behind each one, blurred, under a tint), each with
 round corners and a shadow:
 
-* **At the top left**: the job's name, which opens the job's menu (Bring in, Write out,
-  Save, Save a copy, Messages, Keys, Help, Smaller and Larger lettering), Undo and Redo
+* **At the top left**: the job's name, which opens the job's menu (Import, Export,
+  Save, Save as, Activity log, Shortcuts, Getting started, Smaller and Larger text), Undo and Redo
   once something has been done, and Save, which reads Saved when there is nothing to
   save; under it, while the first job is not done, one line: the next
   step ("Next: Add doors and windows · 3 of 10"), which opens the ten steps.
@@ -247,7 +248,7 @@ round corners and a shadow:
   switch and height, Add level), Layers (every switch, in Building, Systems and On the
   model, the plans under the tracing with Set scale and Line up; it can be pinned open),
   3D, Plan, Walk, Whole job (brings the whole job back into view), the compass, and View
-  (the sun, Tilt as I dive).
+  (the sun, Tilt on zoom).
 * **At the foot**: the tools, in two levels. Wall, Door, Window, Floor, Room and Roof by
   name; "Cabinets and items" and "Systems", which open upward and show the tool last used
   from them (Cabinets, Fixture, Equipment; Duct, Pipe, Conduit, Cable, Fitting, Connect);
@@ -316,7 +317,7 @@ elevation of its floor, and floor-to-floor, like `Ground`, `0 ft`, `9 ft`). Then
 The plan you were given goes under the level it is a plan of: a PDF (drawn or scanned),
 a PNG or a JPEG.
 
-* **Add drawing**, in the job's menu under Bring in: pick the file from the list, and
+* **Add drawing**, in the job's menu under Import: pick the file from the list, and
   for a PDF of more than one page, pick the page. Or drop the file on the window. The
   sheet appears under the plan and says it has no scale yet. Nothing can be traced over
   it until it has one.
@@ -368,7 +369,7 @@ Unknown and is listed to be entered. A size is taken only where the sheet writes
 with a unit and says which way it runs, or writes three in a row. Equipment, fixtures
 and furnishings (casework, furniture: Division 12) are the three kinds of thing an
 item can be; the name says which, or `--as` does. A scanned sheet is a picture of
-words and is refused with that reason. In the window it is Bring in, Maker's sheet,
+words and is refused with that reason. In the window it is Import, Spec sheet,
 and the item goes into the tool chest (Cabinets and items, then All items): click it
 there, then click where one stands.
 
@@ -385,9 +386,9 @@ plumbline export gltf job.json house.glb  # the house as one file to look at in 
 plumbline export bcf job.json issues.bcfzip [--holes]  # the clashes as an issue list (BCF 2.1) another program opens: each issue names its two things by the ids the IFC file gives them, with a view of the place; --holes adds each hole to cut
 ```
 
-In the window, **Write out** in the job's menu holds eight, one click each: "BIM model",
-"Estimate workbook", "Estimate list", "For suppliers", "For subcontractors", "For the
-PM", "Tool chest, to keep" and "Field list". The file is written beside the job
+In the window, **Export** in the job's menu holds eight, one click each: "IFC",
+"Estimate (Excel)", "Estimate (CSV)", "Supplier report", "Subcontractor report", "PM
+report", "Catalog" and "VIF list". The file is written beside the job
 under the job's own name (`job.ifc`, `job estimate.xlsx`, ...). glTF and the issue
 list (BCF) are written from the command line only.
 
@@ -410,7 +411,7 @@ its lines are labor (framing a wall, hanging siding, setting a window), each wit
 "no production rate"; click that and type how fast your crew does it (`40 SF/hr`, or
 `0.5 hr/EA`), then its price by the hour.
 
-In the window: under **Bring in**, click **Starter assemblies**. Click a wall, then
+In the window: under **Import**, click **Starter assemblies**. Click a wall, then
 **Assembly**, and pick one from the list. Its lines are on the sheet's Estimate tab,
 each with a field for its price; the recap, the sixteen divisions and the price at
 the top right follow as you type. Pick another assembly for the same wall and it

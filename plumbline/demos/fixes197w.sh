@@ -294,7 +294,7 @@ park; shot                                  # 09 the door was not marked
 xdotool key F2; drawn_for 3 4
 cp "$JOB" "$T/c-after.json"
 # A maker's sheet with no trade in it made into an item.
-on "Maker's sheet"; typed "vanity.pdf"; park
+on "Spec sheet"; typed "vanity.pdf"; park
 keep_said 10
 shot                                        # 10 the item, and that its trade is not said yet
 close_window

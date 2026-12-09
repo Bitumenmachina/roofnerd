@@ -41,8 +41,8 @@ window_size() { awk -F'\t' '$1=="window" && $2=="model" {print $5, $6}' "$PLUMBL
 keep_map() { sleep 2; cp "$PLUMBLINE_MAP" "$OUT/m-$1.txt"; }
 wait_row() { local n=0; while [ "$n" -lt 60 ] && [ "$(row | cut -d' ' -f1)" != "$1" ]; do sleep 3; n=$((n + 1)); done; drawn_for 4 6; }
 press() { xdotool windowraise "$(win)"; drawn_for 2 1; on "$1"; }
-larger_to() { press "Larger lettering"; wait_row "$1"; }
-shut_menu() { local n=0; while [ -n "$(where model 'Smaller lettering')" ] && [ "$n" -lt 3 ]; do esc; n=$((n + 1)); done; }
+larger_to() { press "Larger text"; wait_row "$1"; }
+shut_menu() { local n=0; while [ -n "$(where model 'Smaller text')" ] && [ "$n" -lt 3 ]; do esc; n=$((n + 1)); done; }
 # A list of the tool chest left open (it is a sheet of the job's menu, and what was said stands aside while one is open): one Esc puts it away.
 # (Its sheet is named on the map; "New item" alone is not enough to tell it is open: the list scrolled to an item leaves it out.)
 # One Esc, and the map waited on (up to 12 s) before a second is thought of: a second Esc, sent while the map still shows the sheet, lets go of
@@ -97,7 +97,7 @@ session_steps() {   # $1 the letter, capital; $2 how many presses of Larger
     esc; park
     new_item "Base cabinet with two drawers over one door, maple, for the island end"; sleep 8; strip_up
     keep_map W-L; shot
-    press "Messages"; sleep 5; park
+    press "Activity log"; sleep 5; park
     keep_map W-M; shot
     esc; park
     # Message C: the starter tool chest in, the vanity put on the bench.
@@ -205,17 +205,17 @@ def broken(said, per=78, most=4):
         if g > per and now: lines.append(now); now = ""
         now = w if not now else now + " " + w
     if now: lines.append(now)
-    return lines if len(lines) <= most else lines[:most - 1] + ["The rest is under What was said."]
+    return lines if len(lines) <= most else lines[:most - 1] + ["More in Activity log."]
 lines = []
 def line(name, what, ok, seen): lines.append((name, ok)); print(f"LINE {name} {'PASS' if ok else 'FAIL'}: {what}: {seen}")
 A = ["No run is started yet, so the boxes typed were not set. Click the wall's face",
      "where the run starts, on the room's side, then type the boxes, like B18 SB36",
      "B24."]
 B = ["Added the item \"Base cabinet\": its sizes are Assumed, as typed, until they are",
-     "checked against its maker's sheet. Its trade is not said yet: pick it under",
+     "checked against its spec sheet. Its trade is not said yet: pick it under",
      "Trade, on the right. It is under Items, on the left: click it there, then",
      "click where one stands."]
-REST = "The rest is under What was said."
+REST = "More in Activity log."
 LONG = "Base cabinet with two drawers over one door, maple, for the island end"
 seen_lines = []
 heights = []
@@ -249,12 +249,12 @@ for S, s, size, step_row in (("W", "w", "1600 960", "0 1.00 0"), ("F", "f", "102
              f"strip {box(b)} in window {box(m['win'])}; glass over it: {'; '.join(bad) or 'none'}")
     if m1 and mB:
         d1, dB = dock_of(m1), dock_of(mB)
-        n1, nB = m1["rect"].get("Next steps"), mB["rect"].get("Next steps")
+        n1, nB = m1["rect"].get("Getting started"), mB["rect"].get("Getting started")
         # To within one dot of the window (call 296: at x1.30 the dock's row moves one dot as the strip's height changes, before this piece too).
         ok = d1 is not None and same(d1, dB, 1.0) and (n1 is None and nB is None or same(n1, nB, 1.0))
-        line(f"{s}-S4d", "with B standing, the dock and the Next steps line where they were with one line, to within one dot", ok, f"dock {box(d1)} then {box(dB)}; Next steps {box(n1)} then {box(nB)}")
+        line(f"{s}-S4d", "with B standing, the dock and the Getting started line where they were with one line, to within one dot", ok, f"dock {box(d1)} then {box(dB)}; Getting started {box(n1)} then {box(nB)}")
     else:
-        line(f"{s}-S4d", "with B standing, the dock and the Next steps line where they were with one line, to within one dot", False, "a map is missing")
+        line(f"{s}-S4d", "with B standing, the dock and the Getting started line where they were with one line, to within one dot", False, "a map is missing")
 
 # S3: message C, on the bench: the tool chest stands open there and the strip stands aside for an open list (call 268, 296): no strip; What
 # was said holds C whole, as map.txt.said has it (from "On the bench: Vanity, 36 in" to its last sentence).
@@ -264,18 +264,18 @@ mC = load(os.path.join(out, "w", "m-W-C.txt"))
 bC, lC = strip(mC)
 on_bench = mC is not None and "Back to the house" in mC["rect"]
 whole_c = bool(c) and c[-1].endswith("Back to the house, or Esc, goes back to where you were.") and "Nothing of the house is drawn here." in c[-1]
-line("w-S3", "message C on the bench: no strip (the tool chest stands open); What was said holds C whole", on_bench and bC is None and whole_c,
+line("w-S3", "message C on the bench: no strip (the tool chest stands open); Activity log holds C whole", on_bench and bC is None and whole_c,
      f"on the bench: {on_bench}; strip: {' | '.join(lC) if bC else 'none'}; said: {c[-1] if c else 'not said'}")
 # S5: a name of 70 letters: the fourth line is where the rest is; What was said holds the whole message.
 bL, lL = strip(load(os.path.join(out, "w", "m-W-L.txt")))
 seen_lines += lL
 whole = [l for l in said if l.startswith(f"Added the item \"{LONG}\"")]
-line("w-S5", "a name of 70 letters: four lines, the fourth \"The rest is under What was said.\"", len(lL) == 4 and lL[-1] == REST and whole and lL == broken(whole[-1]),
+line("w-S5", "a name of 70 letters: four lines, the fourth \"More in Activity log.\"", len(lL) == 4 and lL[-1] == REST and whole and lL == broken(whole[-1]),
      f"{len(lL)} lines: {' | '.join(lL) or 'no strip'}; said: {len(whole[-1]) if whole else 'not'} letters")
 mM = load(os.path.join(out, "w", "m-W-M.txt"))
 texts = [t[3] for t in mM["types"]] if mM else []
 held = bool(whole) and (whole[-1] in texts or whole[-1] in " ".join(texts))
-line("w-S5m", "What was said, opened, holds the whole message", held, f"{'held whole' if held else 'not whole'} ({len(texts)} pieces of lettering on the window)")
+line("w-S5m", "Activity log, opened, holds the whole message", held, f"{'held whole' if held else 'not whole'} ({len(texts)} pieces of lettering on the window)")
 # S6: nothing on the strip ends in dots.
 dots = [l for l in seen_lines if l.endswith("...") or l.endswith("…")]
 line("S6", "no line of the strip ends in dots", not dots, f"{len(seen_lines)} lines read; " + ("; ".join(dots) or "none in dots"))

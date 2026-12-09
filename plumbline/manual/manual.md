@@ -28,9 +28,9 @@ Proven by `demos/dressw.sh` and `demos/pricew.sh`.
 ## 2. The model window
 
 - The **job's menu** is at the top left: the name of the job with a small arrow, then
-  **Undo**, **Redo** and **Save**. Press the name to open the list: **Bring in**,
-  **Write out**, **Save job**, **Save a copy**, **Messages** (what was said), **Keys**,
-  **Help** and the size of the lettering.
+  **Undo**, **Redo** and **Save**. Press the name to open the list: **Import**,
+  **Export**, **Save**, **Save as**, **Activity log**, **Shortcuts**,
+  **Getting started** and the text size.
 - The **price** is at the top right: the price, what it leaves out, and how many
   things are to verify with the dollars that ride on them. Press the count to open the
   field list.
@@ -66,7 +66,7 @@ Proven by `demos/glassw.sh` and `demos/screensw.sh`.
 - **North arrow**: one click turns the view north-up. A double-click looks straight
   down.
 - **Page Up** and **Page Down** go from level to level. **T** goes between plan and 3D.
-- **Tilt as I zoom in** is a switch in the **View** list at the right foot.
+- **Tilt on zoom** is a switch in the **View** list at the right foot.
 
 No view jumps. Each move starts slowly and stops slowly.
 
@@ -76,7 +76,7 @@ Proven by `demos/navw.sh`. The script reads the path of the view frame by frame.
 
 ## 4. Bring in a plan and set its scale
 
-1. In the job's menu, select **Bring in**, then **Add drawing**. Pick the file from the
+1. In the job's menu, select **Import**, then **Add drawing**. Pick the file from the
    list. Pick the page.
 2. Select **Layers**, then **Set scale** (under **Plans**). Click the two ends of one
    dimension on the drawing. Type the length that the dimension shows.
@@ -149,7 +149,7 @@ Proven by `demos/clashw.sh`, `demos/tradesw.sh`, `demos/clash.sh` and `demos/vif
   stretch-out on the line.
 - You can switch labor on or off for each line.
 - **Overhead** and **Profit** are fields. Type a new percent.
-- **Price list** (in the job's menu, under **Bring in**) brings in a supplier's list. The window shows
+- **Price list** (in the job's menu, under **Import**) brings in a supplier's list. The window shows
   three suppliers side by side.
 - A price per SF or LF grows into line items for the same condition. The detail rolls
   up again to the same line.
@@ -160,8 +160,8 @@ Proven by `demos/moneyw.sh`, `demos/pricew.sh`, `demos/d4w.sh` and `demos/d5w.sh
 
 ## 9. Items: place, move, and the bench
 
-1. In the job's menu, select **Bring in**, then **Starter tool chest**. The items of each
-   trade come in. An item from a maker's sheet comes in with **Maker's sheet**.
+1. In the job's menu, select **Import**, then **Starter tool chest**. The items of each
+   trade come in. An item from a maker's sheet comes in with **Spec sheet**.
 2. Select **Cabinets and items**, then **Fixture** or **Equipment**. Pick the item.
    Click where it goes. **All items**, at the foot of that list, opens the tool chest.
 3. Select **Move**. Pick up the thing and put it down in its new place. A wall that
@@ -203,7 +203,7 @@ are one-press sets: **All**, **Foundation**, **Framing**, **Outside**, **Plumbin
 **HVAC**, **Electrical**, **Inside**. Under **Building** are Ground, Finishes, Trim,
 Framing, Architectural and Roof. Under **Systems** are Mechanical, Electrical and
 Plumbing, and each run of them. Under **On the model** are See through, Sizes, Known,
-Assumed, Unknown and Clashes. Each switch reads on or off at a glance. **Keep open** keeps
+Assumed, Unknown and Clashes. Each switch reads on or off at a glance. **Pin** keeps
 the list open. A trade is drawn only where the estimate prices it.
 
 **Sun**, in the **View** list, sets the month and the hour.
@@ -306,17 +306,17 @@ Proven by `demos/tradesw.sh` and `demos/trimw.sh`.
 
 The window brings in these files, each picked from a list:
 
-| File | Row under Bring in (job's menu) |
+| File | Row under Import (job's menu) |
 |---|---|
 | Plan: PDF, PNG, JPEG | Add drawing |
-| Scan: PLY | Scan file |
-| Another trade's or a designer's model: IFC | Designer's model |
+| Scan: PLY | Scan |
+| Another trade's or a designer's model: IFC | IFC model |
 | Supplier's price list: CSV, XLSX | Price list |
-| Assemblies and a prior estimate: CSV, XLSX | Assemblies, Prior estimate |
-| A maker's sheet: PDF | Maker's sheet |
-| Items by trade: CSV | Tool chest file |
+| Assemblies and a prior estimate: CSV, XLSX | Assemblies, Estimate |
+| A maker's sheet: PDF | Spec sheet |
+| Items by trade: CSV | Catalog |
 
-In the job's menu, **Write out** writes the BIM model (IFC), the estimate as a workbook
+In the job's menu, **Export** writes the BIM model (IFC), the estimate as a workbook
 with live formulas, the estimate as a list (CSV), and one workbook each for suppliers,
 subcontractors and the project manager, the tool chest and the field list.
 

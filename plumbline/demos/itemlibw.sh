@@ -51,7 +51,7 @@ shot                                     # 03 its sizes, its trade, what it is d
 on "Drawn as Box"; sleep 5
 park
 shot                                     # 04 drawn as its box, and so is the one on the floor
-on "Tool chest, to keep"; sleep 6         # written out beside the job
+on "Catalog"; sleep 6         # written out beside the job
 park
 shot                                     # 05 said, with where it is and what to do with it
 xdotool key F2; drawn_for 3 3                  # save
@@ -70,7 +70,7 @@ echo "  10 pictures saved to $OUT (model and sheet, after each of 5 steps)"
 echo
 echo "== What the program said as it went =="
 LOG="$(cat "$T/map.txt.said")"
-says "the starter" "Brought in 57 starter items, trade by trade, at typical sizes: each size is Assumed until the product is chosen." "$LOG"
+says "the starter" "Imported 57 starter items, trade by trade, at typical sizes: each size is Assumed until the product is chosen." "$LOG"
 says "one set down" "Set one down on Ground." "$LOG"
 says "what it is drawn as" "Vanity, 36 in is drawn as a box, wherever one stands." "$LOG"
 says "the library written out" "Wrote “bench items”, beside the job: the job's tool chest, 57 items under their headings." "$LOG"

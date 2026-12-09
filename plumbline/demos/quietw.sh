@@ -69,7 +69,7 @@ resize_model() { xdotool windowsize "$(xdotool search --name 'BuildOS: model' | 
 WANT=0
 bigger() {
   xdotool windowraise "$(xdotool search --name 'BuildOS: model' | head -1)"; drawn_for 2 1
-  WANT=$((WANT + 1)); on "Larger lettering"
+  WANT=$((WANT + 1)); on "Larger text"
   local n=0
   while [ "$n" -lt 60 ] && ! awk -F'\t' -v w="$WANT" '$1=="lettering" && $2==w {f=1} END {exit !f}' "$PLUMBLINE_MAP"; do sleep 3; n=$((n + 1)); done
   drawn_for 4 6; park; keep_map "$1"; shot
@@ -647,7 +647,7 @@ for path in sorted(glob.glob(os.path.join(T, "m-*.txt"))):
     opened += 1
     tag = os.path.basename(path)[2:-4]
     if "More below" in m["rect"]: short.append(f"{tag}: a 'more below' strip stands in the menu")
-    last = [t for t in m["types"] if t[6].startswith("Lettering: ")]   # the row says its step (call 281)
+    last = [t for t in m["types"] if t[6].startswith("Text size: ")]   # the row says its step (call 281)
     if not last: short.append(f"{tag}: the Lettering row is not on screen (the sheet is {sheet[2]:.0f} by {sheet[3]:.0f})")
     elif not (last[0][2] >= sheet[0] and last[0][3] >= sheet[1] and last[0][2] + last[0][4] <= sheet[0] + sheet[2] and last[0][3] + last[0][5] <= sheet[1] + sheet[3]):
         short.append(f"{tag}: the Lettering row runs past the sheet")
@@ -691,7 +691,7 @@ def float_names(m):
         for n, b in sheets.items():
             if all(abs(f[i] - b[i]) < 1.5 for i in range(4)): name = n
         if name is None:
-            for n, label in (("Job menu", "job cluster"), ("To verify", "price cluster"), ("Next steps", "next-step line"), ("Copy it", "thing's panel"), ("Where it came from", "thing's panel"),
+            for n, label in (("Job menu", "job cluster"), ("To verify", "price cluster"), ("Getting started", "next-step line"), ("Copy it", "thing's panel"), ("Where it came from", "thing's panel"),
                              ("Levels", "view cluster"), ("Layers", "view cluster"), ("Put the message away", "card of what was said"), ("Last message", "last message"),
                              ("Wall", "dock"), ("More tools", "dock"), ("Move", "dock")):
                 b = m["rect"].get(n)
@@ -700,7 +700,7 @@ def float_names(m):
     return boxes
 
 def own(a, b):   # a sheet and the cluster it opens from are not counted against each other
-    jobs = ("Job menu sheet", "Bring in sheet", "Write out sheet", "Next steps sheet", "Messages sheet", "Keys sheet", "Tool chest sheet")
+    jobs = ("Job menu sheet", "Import sheet", "Export sheet", "Getting started sheet", "Activity log sheet", "Shortcuts sheet", "Tool chest sheet")
     views = ("Layers sheet", "Levels sheet", "View sheet")
     for x, y in ((a, b), (b, a)):
         if (x in jobs and y == "job cluster") or (x in views and y == "view cluster"): return True

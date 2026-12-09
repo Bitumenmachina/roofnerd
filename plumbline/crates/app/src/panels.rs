@@ -308,7 +308,7 @@ pub fn one_line(message: &str, most: usize) -> String {
 /// A message in at most `most` lines of `per_line` letters, broken between words and never ended in dots (call 264, point 9; call 290, point 5:
 /// four on the strip). A message that needs more gives its first `most - 1` lines and, as the last, where the rest is: the whole message stays
 /// in "What was said".
-pub const SAID_REST: &str = "The rest is under What was said.";
+pub const SAID_REST: &str = "More in Activity log.";
 pub fn said_in_lines(message: &str, per_line: usize, most: usize) -> Vec<String> {
     let first = message.lines().next().unwrap_or("").trim();
     let mut lines: Vec<String> = Vec::new();
@@ -1118,12 +1118,12 @@ pub(crate) fn picker(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
             });
         }
         Some((Entry::BringIn(what), ref typed)) => {
-            heading(c, fonts, &format!("Bring in: {}", what.name().to_lowercase()));
+            heading(c, fonts, &format!("Import: {}", what.said()));
             c.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(4.0), padding: UiRect::axes(px(6.0), px(4.0)), flex_shrink: 0.0, ..default() }).with_children(|f| {
                 let hint = match what {
                     crate::model::Bring::Prices => "Click the price list (a table or a workbook) to bring it in, or drop it on this window.",
                     crate::model::Bring::Model => "Click the model to bring it in, or drop it on this window.",
-                    crate::model::Bring::Sheet => "Click the maker's sheet (a PDF) to make it an item to place, or drop it on this window.",
+                    crate::model::Bring::Sheet => "Click the spec sheet (a PDF) to make it an item to place, or drop it on this window.",
                     crate::model::Bring::Scan => "Click the scan of the house to bring it in, or drop it on this window. It is laid under the plan on show, to trace over.",
                     _ => "Click it (a table or a workbook) to bring it in, or drop it on this window.",
                 };
@@ -1233,7 +1233,7 @@ pub(crate) fn steps_of(doc: &Doc, snap: &Snapshot) -> Vec<Step> {
             // Ticked with no drawing added, the step read as a thing done that was
             // not (J22B-47): it says what happened instead.
             what: if walls && snap.drawings.is_empty() { "Add a drawing (optional: walls are drawn)" } else { "Add a drawing and set its scale" },
-            how: if snap.drawings.is_empty() { "In the job's menu press Bring in, then Add drawing, and pick the plan from the list (PDF, PNG or JPEG), or drop the file on this window.".into() } else { "Press Layers, then Set scale, then click the two ends of one dimension on the drawing, and type the dimension.".into() },
+            how: if snap.drawings.is_empty() { "In the job's menu press Import, then Add drawing, and pick the plan from the list (PDF, PNG or JPEG), or drop the file on this window.".into() } else { "Press Layers, then Set scale, then click the two ends of one dimension on the drawing, and type the dimension.".into() },
         },
         Step { done: walls, what: "Draw the walls", how: "Click Wall in the bar at the bottom, or press 1. Type its thickness and height, then click each corner.".into() },
         Step {
@@ -1248,7 +1248,7 @@ pub(crate) fn steps_of(doc: &Doc, snap: &Snapshot) -> Vec<Step> {
         Step { done: floors && rooms, what: "Add the floor and name the rooms", how: if floors { "Click Room, click inside a room, and type its name.".into() } else { "Click Floor, then anywhere on the level. Then Room, for each room.".into() } },
         Step { done: !snap.planes.is_empty(), what: "Add the roof", how: "Click Roof. Type its pitch and eave height, then click each corner of its outline and the first again.".into() },
         Step { done: services, what: "Run the ducts, pipes and wiring", how: "Click Duct, Pipe, Conduit or Cable, then click along its run. Equipment and Fixture stand where you click.".into() },
-        Step { done: priced, what: "Price it", how: if lined { "Cost lines are on, with no price yet. On the sheet's Estimate tab click a line's unit cost and type it; or click the thing here and press U. Bring in, Price list brings a supplier's prices.".into() } else { "In the job's menu, under Bring in, Starter assemblies gives the job a set to price with. Then click a wall or a roof plane, Assembly, and pick one; or Allowance for a price per SF. The sheet window shows the estimate.".into() } },
+        Step { done: priced, what: "Price it", how: if lined { "Cost lines are on, with no price yet. On the sheet's Estimate tab click a line's unit cost and type it; or click the thing here and press U. Import, Price list brings a supplier's prices.".into() } else { "In the job's menu, under Import, Starter assemblies gives the job a set to price with. Then click a wall or a roof plane, Assembly, and pick one; or Allowance for a price per SF. The sheet window shows the estimate.".into() } },
         Step { done: priced && unsure == 0, what: "Verify in field", how: format!("{unsure} to verify. The sheet's Verify in field tab lists them by the dollars riding on each. Click one, click a value marked Measure, and type what the tape or laser reads.") },
         Step { done: !doc.edited && walls, what: "Save", how: format!("Click Save, or press {}.", crate::screen::command_key('s')) },
     ]
@@ -1816,7 +1816,7 @@ pub(crate) fn chest_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc
 }
 
 /// What an empty tool chest says (call 281).
-pub const CHEST_EMPTY: &str = "No items yet. Bring in the Starter tool chest (the job's menu, Bring in), or make one with New item.";
+pub const CHEST_EMPTY: &str = "No items yet. Import the Starter tool chest (Job menu, Import), or make one with New item.";
 
 /// The write rows, as the Job panel held them and as the sheet that holds them now draws them.
 pub(crate) fn write_block(c: &mut ChildSpawnerCommands, fonts: &Fonts) {
@@ -1991,7 +1991,7 @@ pub(crate) fn cabinets_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &
             });
         };
         if snap.boxes.is_empty() {
-            c.spawn(text(fonts, "This job has no cabinet boxes to set. Bring the starter tool chest in first (in the job's menu, Bring in, Starter tool chest). Esc cancels.", 11.0, Weight::Regular, theme::ink_soft()));
+            c.spawn(text(fonts, "This job has no cabinet boxes to set. Bring the starter tool chest in first (in the job's menu, Import, Starter tool chest). Esc cancels.", 11.0, Weight::Regular, theme::ink_soft()));
             return;
         }
         line(c, "Boxes", straight.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(" "));
@@ -3231,7 +3231,7 @@ pub(crate) fn actions(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
     if matches!(doc.entry, Some((Entry::Material, _))) {
         heading(p, fonts, "Materials of the job");
         if snap.materials.is_empty() {
-            p.spawn(Node { padding: UiRect::bottom(px(4.0)), ..default() }).with_child(text(fonts, "This job has no materials yet. Bring in, Price list brings a supplier's, each with its price.", 11.0, Weight::Regular, theme::ink_faint()));
+            p.spawn(Node { padding: UiRect::bottom(px(4.0)), ..default() }).with_child(text(fonts, "This job has no materials yet. Import, Price list brings a supplier's, each with its price.", 11.0, Weight::Regular, theme::ink_faint()));
         }
         for name in snap.materials.iter().take(60) {
             let pick = name.clone();
@@ -3390,7 +3390,7 @@ pub(crate) fn item_bench(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
         let mut goes: Vec<&String> = snap.assemblies.iter().filter(|a| kind.is_some_and(|k| a.1.contains(&k))).map(|a| &a.0).collect();
         goes.sort();
         if goes.is_empty() {
-            hint(p, "This job has no assembly that goes on this kind of thing. In the job's menu, under Bring in, Starter assemblies brings in a set.");
+            hint(p, "This job has no assembly that goes on this kind of thing. In the job's menu, under Import, Starter assemblies brings in a set.");
         } else {
             hint(p, "Click one: each of this item set down takes its lines.");
         }
@@ -3773,7 +3773,7 @@ fn listed(p: &mut ChildSpawnerCommands, fonts: &Fonts, colour: Option<Color>, na
 pub(crate) fn summary(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
     title_block(p, fonts, "Job", &snap.title, String::new());
     if snap.storeys.is_empty() && snap.totals.is_none() {
-        p.spawn(Node { margin: UiRect::top(px(10.0)), ..default() }).with_child(text(fonts, "Nothing is drawn yet. Next steps, at the top left, says where to start.", 12.0, Weight::Regular, theme::ink_soft()));
+        p.spawn(Node { margin: UiRect::top(px(10.0)), ..default() }).with_child(text(fonts, "Nothing is drawn yet. Getting started, at the top left, says where to start.", 12.0, Weight::Regular, theme::ink_soft()));
     }
     // What the job comes to, first: the price, what it is made of, and the job cost
     // division by division (call 118). Every figure is the estimate's own.
@@ -4186,7 +4186,7 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
                 match snap.takes.iter().find(|t| t.0 == row.label) {
                     None => {
                         // A price is not typed here yet: it is the price list's, and is changed by bringing a price list in (call 209 point 10).
-                        let note = if row.label == "price" || row.label.starts_with("quote: ") { "Not typed here: it is what the price list says. To change it, bring in a price list with the new price (Bring in, Price list)." } else { "" };
+                        let note = if row.label == "price" || row.label.starts_with("quote: ") { "Not typed here: it is what the price list says. To change it, import a price list with the new price (Import, Price list)." } else { "" };
                         property(p, fonts, &pretty(&row.label), shown(row), row.status, &row.basis, note, "");
                     }
                     Some((what, length)) => {
@@ -4648,14 +4648,14 @@ mod bar_tests {
         assert!(!selection_not_drawn(&doc, &snap, &drawing), "in the picture: drawn");
     }
 
-    /// Call 264, point 10: the top of a sheet follows the next-step line's real height. The line "Next: Add the floor and name the rooms \u{b7} 3 of 10 done" (call
-    /// 281: "done" added) is 53 letters, about 365.7 dots at 6.9 a letter. In a window 1366 wide the room is 1366 x 0.6 - 56 = 763: one line. In one 400 wide it is
-    /// 240 - 56 = 184 and 365.7 / 184 = 1.99 rounds up to two. One line stands 32 high; two stand 32 + 17 = 49; the sheet's top is 8 under the line: 17 lower with two.
+    /// Call 264, point 10: the top of a sheet follows the next-step line's real height. The line "Next: Add the floor and name the rooms \u{b7} 3 of 10" (call
+    /// 281 added "done"; call 299 took it off) is 48 letters, about 331.2 dots at 6.9 a letter. In a window 1366 wide the room is 1366 x 0.6 - 56 = 763: one line. In one 400 wide it is
+    /// 240 - 56 = 184 and 331.2 / 184 = 1.8 rounds up to two. One line stands 32 high; two stand 32 + 17 = 49; the sheet's top is 8 under the line: 17 lower with two.
     #[test]
     fn the_top_of_a_sheet_follows_the_next_step_lines_real_height() {
-        let words = "Next: Add the floor and name the rooms \u{b7} 3 of 10 done";
+        let words = "Next: Add the floor and name the rooms \u{b7} 3 of 10";
         assert_eq!(crate::clusters::next_said("Add the floor and name the rooms", 3, 10), words);
-        assert_eq!(words.chars().count(), 53);
+        assert_eq!(words.chars().count(), 48);
         assert_eq!(crate::clusters::next_step_lines(words, 1366.0), 1);
         assert_eq!(crate::clusters::next_step_lines(words, 400.0), 2);
         assert_eq!(crate::clusters::next_step_height(1), 32.0);
@@ -4710,7 +4710,7 @@ mod bar_tests {
             doc.fit = crate::screen::Fit { width: 1366.0 / k, folded: crate::screen::folded(1366.0 / k), opened: [false; 2], lettering: step, window: None };
             let room = layout(&doc).bar;
             assert_eq!(room, 1366.0 / k - 2.0 * crate::clusters::MARGIN - 580.0 - 12.0, "step {step}: the room beside the cluster, less the 12 kept");
-            assert!(room < last_room, "step {step}: larger lettering leaves less room");
+            assert!(room < last_room, "step {step}: larger text leaves less room");
             last_room = room;
             let plan = dock_plan(&doc);
             let line = dock_line(plan.building, plan.groups_stand, plan.edit);
@@ -4745,15 +4745,15 @@ mod bar_tests {
     /// Call 281: the words of the Next chip, of the price's two counts, of the Lettering row and of Save on the Keys sheet; and the empty tool chest's.
     #[test]
     fn the_words_of_call_281_as_a_person_reads_them() {
-        assert_eq!(crate::clusters::next_said("Verify in field", 9, 10), "Next: Verify in field \u{b7} 9 of 10 done");
+        assert_eq!(crate::clusters::next_said("Verify in field", 9, 10), "Next: Verify in field \u{b7} 9 of 10");
         assert_eq!(crate::clusters::not_priced_said(1, "thing"), "1 thing not priced");
         assert_eq!(crate::clusters::not_priced_said(3, "thing"), "3 things not priced");
         assert_eq!(crate::clusters::not_priced_said(1, "line"), "1 line not priced");
         assert_eq!(crate::clusters::not_priced_said(2, "line"), "2 lines not priced");
         let steps: Vec<&str> = (0..4).map(crate::screen::lettering_said).collect();
-        assert_eq!(steps, ["Lettering: regular", "Lettering: large", "Lettering: larger", "Lettering: largest"]);
-        assert_eq!(crate::screen::lettering_said(9), "Lettering: largest", "a step past the last is the last");
-        let save = |os| crate::clusters::keys_said(os).into_iter().find(|k| k.1 == "Save the job").map(|k| k.0);
+        assert_eq!(steps, ["Text size: 1 of 4", "Text size: 2 of 4", "Text size: 3 of 4", "Text size: 4 of 4"]);
+        assert_eq!(crate::screen::lettering_said(9), "Text size: 4 of 4", "a step past the last is the last");
+        let save = |os| crate::clusters::keys_said(os).into_iter().find(|k| k.1 == "Save").map(|k| k.0);
         assert_eq!(save("linux").as_deref(), Some("Ctrl+S or F2"));
         assert_eq!(save("macos").as_deref(), Some("Cmd+S or F2"));
         assert_eq!(crate::clusters::keys_said("linux").len(), 23, "every key is still listed");
@@ -4829,7 +4829,7 @@ mod bar_tests {
         assert!(said_aside(&doc) && job_sheet_open(&doc), "the job's menu open: the card stands aside");
         assert_eq!(crate::clusters::sheet_room(&doc), without, "the room is the same with the card up or not: nothing is reserved for it");
         assert_eq!(without.1, glass_edges(&doc).3 + 8.0, "ends 8 above the dock");
-        assert!(message_exists(&doc), "it is still there to come back, and in What was said");
+        assert!(message_exists(&doc), "it is still there to come back, and in Activity log");
         for menu in [crate::clusters::Menu::Bring, crate::clusters::Menu::Write, crate::clusters::Menu::Steps, crate::clusters::Menu::Messages, crate::clusters::Menu::Keys, crate::clusters::Menu::Items] {
             doc.glass.menu = Some(menu);
             assert!(said_aside(&doc), "{menu:?} shares the place");
@@ -4874,7 +4874,7 @@ mod bar_tests {
         let long = said_in_lines(&"word ".repeat(80), 78, 4);
         let fifteen = vec!["word"; 15].join(" ");
         assert_eq!(fifteen.chars().count(), 74);
-        assert_eq!(long, vec![fifteen.clone(), fifteen.clone(), fifteen, "The rest is under What was said.".to_string()], "three lines of fifteen, then where the rest is");
+        assert_eq!(long, vec![fifteen.clone(), fifteen.clone(), fifteen, "More in Activity log.".to_string()], "three lines of fifteen, then where the rest is");
         for l in long.iter().chain(four.iter()) {
             assert!(!l.ends_with("...") && !l.ends_with('\u{2026}'));
         }

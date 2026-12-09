@@ -15,7 +15,7 @@ After the change:
 1. **The strip takes the lines the message needs, to four.** Lines are broken
    between words at 78 letters, as now. Nothing ends in dots.
 2. **A message four lines do not hold** shows its first three lines and its fourth
-   line is **"The rest is under What was said."** (the whole message is there, as
+   line is **"More in Activity log."** (the whole message is there, as
    now).
 3. **Only the first line of a message begins with the capital it is given**: a
    second line that begins "larger." is written "larger." (call 293).
@@ -58,10 +58,10 @@ same rule in Python, then checks the strip's lines against that; with sizes of
 No message the window writes today needs a fifth line at typical values (the
 longest, B, is 252 letters of 312). The rule is proven in the window's crate:
 `said_in_lines` of 80 times "word " (400 letters) at 78 gives four lines, the
-first three of fifteen "word"s each (74 letters), the fourth exactly "The rest is
-under What was said."; and in the window by naming a new item with a name of 70
+first three of fifteen "word"s each (74 letters), the fourth exactly "More in
+Activity log."; and in the window by naming a new item with a name of 70
 letters (the script types one), which makes B 310 letters or more: the strip's
-fourth line is then "The rest is under What was said." and What was said holds
+fourth line is then "More in Activity log." and What was said holds
 the message whole.
 
 ### The strip's height
@@ -118,8 +118,8 @@ script reads both from the map (the tab's rows and the marks' names).
   the window (call 296: at x1.30 the dock's row moves one dot as the strip's
   height changes, on the programs of before as well); the strip is 28, 58 and 74
   units high with one, three and four lines, each to within one dot.
-- **S5** a name of 70 letters: the fourth line is "The rest is under What was
-  said."; What was said (the job's menu) holds the whole message.
+- **S5** a name of 70 letters: the fourth line is "More in Activity
+  log."; What was said (the job's menu) holds the whole message.
 - **S6** nothing said ends in "..." or "…" on the strip, in any of the above.
 - **S7** the whole house, Clashes on: the Clashes tab has eleven rows, by pair 2,
   3, 3, 2, 1 as the table; every mark that stands on the house reads the pair of

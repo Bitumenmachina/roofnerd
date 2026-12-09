@@ -62,14 +62,14 @@ export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
 . "$PWD/demos/window.sh"
 export MODEL_ORIGIN="6 4"                 # the middle of the slab on plan: 12 by 8 ft
 open_window "$J"
-on "Maker's sheet"; typed "vanity.pdf"; park
+on "Spec sheet"; typed "vanity.pdf"; park
 shot                                    # 01 the item made from the sheet, and listed under Items
 on "Item Harbor Vanity 36"; sleep 2
 at_model 5.2 3 0; park                   # (call 250: on the slab, 5.2 ft east and 3 ft north)
 shot                                    # 02 one set down on the slab, and selected
-on "BIM model"; park
+on "IFC"; park
 shot                                    # 03 the BIM model written, and what is in it said
-on "Estimate workbook"; on "Estimate list"; on "For suppliers"; on "For subcontractors"; on "For the PM"; park
+on "Estimate (Excel)"; on "Estimate (CSV)"; on "Supplier report"; on "Subcontractor report"; on "PM report"; park
 shot                                    # 04 the last of the six written
 xdotool key F2; drawn_for 3 5
 close_window
@@ -105,7 +105,7 @@ PY
 
 echo
 echo "== What was written out, beside the job =="
-for f in "job.ifc" "job estimate.xlsx" "job estimate.csv" "job for suppliers.xlsx" "job for subcontractors.xlsx" "job for the PM.xlsx"; do
+for f in "job.ifc" "job estimate.xlsx" "job estimate.csv" "job supplier report.xlsx" "job subcontractor report.xlsx" "job PM report.xlsx"; do
   [ -s "$T/$f" ] || { echo "FAIL: not written: $f"; ls "$T"; exit 1; }
   printf '    %s (%s bytes)\n' "$f" "$(stat -c %s "$T/$f")"
 done
@@ -128,7 +128,7 @@ print("    the workbook opens; its sheets:", ", ".join(names))
 head = next(csv.reader(open(f"{t}/job estimate.csv")))
 assert "Division" in head and "Amount" in head, head
 print("    the CSV's headings:", ", ".join(head[:6]), "...")
-for lens in ("for suppliers", "for subcontractors", "for the PM"):
+for lens in ("supplier report", "subcontractor report", "PM report"):
     assert openpyxl.load_workbook(f"{t}/job {lens}.xlsx").sheetnames, lens
 print("    the three lenses open")
 PY

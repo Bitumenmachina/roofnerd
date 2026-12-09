@@ -4,3 +4,12 @@
 # quotation marks against each. plumbline/VOCABULARY.md has the word that took
 # each one's place. A word goes on this list when the piece that takes it off
 # the screens is accepted.
+app	bring in
+app	write out
+app	what was said
+app	keep open|kept open
+app	next steps|the first job
+app	lettering[: ]+(regular|large|set|shown|is as)|(smaller|larger) lettering
+app	save a copy|save job
+app	maker's sheet|designer's model|for the pm|for suppliers|for subcontractors
+app	estimate workbook|estimate list|tool chest file|tool chest, to keep|scan file|prior estimate

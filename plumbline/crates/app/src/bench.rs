@@ -628,7 +628,7 @@ mod tests {
         let (said, status, source) = size(&mut doc, "width");
         assert_eq!(said.as_deref(), Some("48 in"));
         assert_eq!(status, Status::Assumed, "{source}");
-        assert_eq!(source, "typed in the window; not yet checked against its maker's sheet");
+        assert_eq!(source, plumbline_world::editing::ITEM_SIZE_TYPED);
         assert!(doc.message.contains("48 in") && doc.message.contains("2 things set down from it follow"), "{}", doc.message);
         assert!(doc.message.contains("Assumed") && doc.message.contains("type 48 in again"), "{}", doc.message);
         assert!(doc.message.contains("still reads 36 in") && doc.message.contains("Rename item"), "{}", doc.message);

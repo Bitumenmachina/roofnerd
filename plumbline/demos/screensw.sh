@@ -96,7 +96,7 @@ export PLUMBLINE_SETTINGS="$T/settings-d.txt"; rm -f "$PLUMBLINE_SETTINGS"
 open_window "$JOB"
 M="$(xdotool search --name 'BuildOS: model' | head -1)"; S="$(xdotool search --name 'BuildOS: sheet' | head -1)"
 xdotool windowsize "$M" 1300 800; xdotool windowmove "$M" 60 40; xdotool windowmove "$S" 1500 100; xdotool windowsize "$S" 900 700; settle 8
-on "Larger lettering"; settle 8; park; shot; keep_map set
+on "Larger text"; settle 8; park; shot; keep_map set
 geom model > "$T/gm-d-set.txt"; geom sheet > "$T/gs-d-set.txt"
 sleep 3; cp "$PLUMBLINE_SETTINGS" "$T/settings-d-written.txt"
 strike Tab                                 # (call 269, point 2) the glass put away before the window is closed: Tab is of the moment and is not kept
@@ -114,8 +114,8 @@ cat > "$T/steps-e.sh" <<'STEPS'
 export PLUMBLINE_SETTINGS="$T/settings-e.txt"; rm -f "$PLUMBLINE_SETTINGS"
 open_window "$JOB"
 park; keep_map step0; shot
-on "Larger lettering"; settle 10; park; keep_map step1; shot
-on "Larger lettering"; settle 10; park; keep_map step2; shot
+on "Larger text"; settle 10; park; keep_map step1; shot
+on "Larger text"; settle 10; park; keep_map step2; shot
 close_window
 STEPS
 # --- f: work never lost

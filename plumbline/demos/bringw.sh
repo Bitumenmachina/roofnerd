@@ -38,7 +38,7 @@ export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
 . "$PWD/demos/window.sh"
 open_window "$J"
 shot                                    # 01 a new job: nothing in it, and Next steps says where to start
-on "Designer's model"; sleep 2               # Bring in: a model
+on "IFC model"; sleep 2               # Bring in: a model
 typed "made-up-house.ifc" yes           # 02 its file's name, typed where it is asked for
 sleep 6
 park
@@ -47,7 +47,7 @@ on "Price list"; sleep 2                # Bring in: a supplier's price list
 typed "tinners-yard.xlsx, Tinners Yard"
 sleep 4
 shot                                    # 04 the prices set, and the two rows not used, each with why
-on "Prior estimate"; sleep 2            # Bring in: an estimate made before
+on "Estimate"; sleep 2            # Bring in: an estimate made before
 typed "prior-estimate.csv"
 sleep 4
 shot                                    # 05 the estimate, kept beside the job

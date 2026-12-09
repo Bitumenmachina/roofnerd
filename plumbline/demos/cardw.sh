@@ -22,8 +22,8 @@ window_size() { awk -F'\t' '$1=="window" && $2=="model" {print $5, $6}' "$PLUMBL
 keep_map() { cp "$PLUMBLINE_MAP" "$OUT/m-$1.txt"; }
 wait_row() { local n=0; while [ "$n" -lt 60 ] && [ "$(row | cut -d' ' -f1)" != "$1" ]; do sleep 3; n=$((n + 1)); done; drawn_for 4 6; }
 press() { xdotool windowraise "$(win)"; drawn_for 2 1; on "$1"; }
-larger_to() { press "Larger lettering"; wait_row "$1"; }
-shut_menu() { local n=0; while [ -n "$(where model 'Smaller lettering')" ] && [ "$n" -lt 3 ]; do esc; n=$((n + 1)); done; }
+larger_to() { press "Larger text"; wait_row "$1"; }
+shut_menu() { local n=0; while [ -n "$(where model 'Smaller text')" ] && [ "$n" -lt 3 ]; do esc; n=$((n + 1)); done; }
 # The tool in hand, read from the card's own lettering: its name at 13 in the accent colour.
 held() { awk -F'\t' -v t="$1" '$1=="type" && $2=="model" && $3=="13" && $4=="1A44C2" && $NF==t {print $NF}' "$PLUMBLINE_MAP" | head -1; }
 # Each tool taken in hand from the dock as a person does (the model window raised first: on a small screen the estimate window stands over it), the map kept before and after, a picture, and put down with Esc.

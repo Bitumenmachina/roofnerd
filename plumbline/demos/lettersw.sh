@@ -15,8 +15,8 @@ J="$T/house.json"; "$P" sixteen "$J" >/dev/null
 
 # What every session has beside the kit: the map's lettering row, what was said, a press waited for.
 cat > "$T/kit.sh" <<'KIT'
-NOROOM="No room for larger lettering in a window this size. Make the window larger first."
-SHOWN="Lettering shown smaller to fit. A larger window brings it back."
+NOROOM="No room for larger text. Enlarge the window."
+SHOWN="Text shown smaller to fit the window."
 win() { xdotool search --name 'BuildOS: model' | head -1; }
 row() { grep $'^lettering\t' "$PLUMBLINE_MAP" 2>/dev/null | head -1 | cut -f2- | tr '\t' ' '; }
 lines() { if [ -f "$PLUMBLINE_MAP.said" ]; then wc -l < "$PLUMBLINE_MAP.said"; else echo 0; fi; }
@@ -30,9 +30,9 @@ wait_row() { local n=0; while [ "$n" -lt 60 ] && [ "$(row | cut -d' ' -f1)" != "
 wait_said() { local n=0; while [ "$n" -lt 30 ] && [ "$(lines)" -le "$1" ]; do sleep 2; n=$((n + 1)); done; drawn_for 4 6; }
 # A control of the lettering pressed as a person presses it, the model window raised first.
 press() { xdotool windowraise "$(win)"; drawn_for 2 1; on "$1"; }
-larger_to() { press "Larger lettering"; wait_row "$1"; }
+larger_to() { press "Larger text"; wait_row "$1"; }
 # The job's menu shut (Escape, while its lettering controls are in view).
-shut_menu() { local n=0; while [ -n "$(where model 'Smaller lettering')" ] && [ "$n" -lt 3 ]; do esc; n=$((n + 1)); done; }
+shut_menu() { local n=0; while [ -n "$(where model 'Smaller text')" ] && [ "$n" -lt 3 ]; do esc; n=$((n + 1)); done; }
 # The model window made a size, and waited for until the program says it is that size.
 resize_to() {
   xdotool windowsize "$(win)" "$1" "$2"
@@ -67,12 +67,12 @@ open_window "$JOB"
 park
 echo "A WINDOW: $(window_size)"
 echo "A1 ROW: $(row)"
-b="$(lines)"; press "Larger lettering"; wait_said "$b"; sleep 6; drawn_for 4 4; park
+b="$(lines)"; press "Larger text"; wait_said "$b"; sleep 6; drawn_for 4 4; park
 echo "A2 ROW: $(row)"
 echo "A2 NOROOM: $(said_count "$NOROOM")"
-echo "A2 LARGER: $(said_count 'Lettering set one step larger.')"
+echo "A2 LARGER: $(said_count 'Text size: 2 of 4.')"
 # Two presses more (the red proof's three): on the programs of before they take the lettering to the third step.
-for i in 1 2; do b="$(lines)"; press "Larger lettering"; wait_said "$b"; sleep 6; drawn_for 4 4; done
+for i in 1 2; do b="$(lines)"; press "Larger text"; wait_said "$b"; sleep 6; drawn_for 4 4; done
 echo "A3 ROW AFTER THREE PRESSES: $(row)"
 shut_menu
 focus; strike t 4; view_rest; park; drawn_for 4 4
@@ -82,7 +82,7 @@ on "Wall"; drawn_for 4 4; park
 awk -F'\t' '$1=="type" && $2=="model" && $3=="13" && $4=="1A44C2" && $NF=="Wall" {print "A4 IN HAND: " $NF}' "$PLUMBLINE_MAP" | head -1
 keep_map a4; shot
 esc; park
-b="$(lines)"; press "Smaller lettering"; wait_said "$b"; park
+b="$(lines)"; press "Smaller text"; wait_said "$b"; park
 echo "A5 ROW: $(row)"
 echo "A5 SAID: $(last_said)"
 close_window
@@ -95,7 +95,7 @@ open_window "$JOB"
 park
 echo "B WINDOW: $(window_size)"
 for i in 1 2 3; do larger_to "$i"; echo "B1 ROW $i: $(row)"; done
-b="$(lines)"; press "Larger lettering"; wait_said "$b"; sleep 6
+b="$(lines)"; press "Larger text"; wait_said "$b"; sleep 6
 echo "B1 ROW 4: $(row)"
 echo "B1 SAID 4: $(last_said)"
 echo "B1 NOROOM: $(said_count "$NOROOM")"
@@ -128,7 +128,7 @@ park
 echo "C WINDOW: $(window_size)"
 larger_to 1; larger_to 2
 echo "C ROW 2: $(row)"
-b="$(lines)"; press "Larger lettering"; wait_said "$b"; sleep 6; drawn_for 4 4
+b="$(lines)"; press "Larger text"; wait_said "$b"; sleep 6; drawn_for 4 4
 echo "C1 ROW: $(row)"
 echo "C1 NOROOM: $(said_count "$NOROOM")"
 close_window
@@ -208,7 +208,7 @@ def rest(name, m, tag):
     return dock, cluster, bad, out_, seen
 
 line("a1", "as opened at 720 by 520, the row reads 0 1.00 0", got("A1 ROW") == "0 1.00 0", got("A1 ROW"))
-line("a2", "Larger: still 0 1.00 0, 'No room' said once, 'set one step larger' never",
+line("a2", "Larger: still 0 1.00 0, 'No room' said once, 'Text size: 2 of 4.' never",
      got("A2 ROW") == "0 1.00 0" and got("A2 NOROOM") == "1" and got("A2 LARGER") == "0", f"{got('A2 ROW')}; no room said {got('A2 NOROOM')}; larger said {got('A2 LARGER')}")
 m = load(os.path.join(out, "a", "m-a3.txt"))
 r = rest("a3", m, "at rest in Plan")
@@ -217,12 +217,12 @@ if r:
     line("a3", "at rest in Plan, after three presses of Larger: dock and cluster apart, no box over another, each whole in 720 by 520",
          got("A3 PLAN") == "at rest" and dock is not None and cluster is not None and not bad and not out_, f"row {got('A3 ROW AFTER THREE PRESSES')}; plan {got('A3 PLAN')}; {seen}")
 line("a4", "Wall in hand (its name at 13 in 1A44C2)", got("A4 IN HAND") == "Wall", got("A4 IN HAND"))
-line("a5", "Smaller: still 0 1.00 0, 'The lettering is as small as it goes.'",
-     got("A5 ROW") == "0 1.00 0" and got("A5 SAID") == "The lettering is as small as it goes.", f"{got('A5 ROW')}; said {got('A5 SAID')}")
+line("a5", "Smaller: still 0 1.00 0, 'Text size: 1 of 4, the smallest.'",
+     got("A5 ROW") == "0 1.00 0" and got("A5 SAID") == "Text size: 1 of 4, the smallest.", f"{got('A5 ROW')}; said {got('A5 SAID')}")
 line("b0", "the window is 1020 by 636", got("B WINDOW") == "1020 636", got("B WINDOW"))
 b1 = [got(f"B1 ROW {i}") for i in (1, 2, 3, 4)]
 line("b1", "Larger three times: 1 1.15 1, 2 1.30 2, 3 1.50 3; a fourth: 3 1.50 3 and 'as large as it goes'; 'No room' never",
-     b1 == ["1 1.15 1", "2 1.30 2", "3 1.50 3", "3 1.50 3"] and got("B1 SAID 4") == "The lettering is as large as it goes." and got("B1 NOROOM") == "0", f"{b1}; said {got('B1 SAID 4')}; no room said {got('B1 NOROOM')}")
+     b1 == ["1 1.15 1", "2 1.30 2", "3 1.50 3", "3 1.50 3"] and got("B1 SAID 4") == "Text size: 4 of 4, the largest." and got("B1 NOROOM") == "0", f"{b1}; said {got('B1 SAID 4')}; no room said {got('B1 NOROOM')}")
 m = load(os.path.join(out, "b", "m-b2.txt"))
 r = rest("b2", m, "at rest in Plan on foundation")
 if r:
@@ -247,7 +247,7 @@ line("c0", "the window is 1019 by 636", got("C WINDOW") == "1019 636", got("C WI
 line("c1", "Larger twice: 2 1.30 2; a third: still 2 1.30 2, 'No room' said",
      got("C ROW 2") == "2 1.30 2" and got("C1 ROW") == "2 1.30 2" and got("C1 NOROOM") == "1", f"{got('C ROW 2')}, then {got('C1 ROW')}; no room said {got('C1 NOROOM')}")
 line("d0", "at 1366 by 696, Larger three times: 3 1.50 3", got("D WINDOW") == "1366 696" and got("D0 ROW") == "3 1.50 3", f"window {got('D WINDOW')}; {got('D0 ROW')}")
-line("d1", "the window made 900 by 600: 2 1.30 3, 'Lettering shown smaller to fit. A larger window brings it back.' said once",
+line("d1", "the window made 900 by 600: 2 1.30 3, 'Text shown smaller to fit the window.' said once",
      got("D1 WINDOW") == "900 600" and got("D1 ROW") == "2 1.30 3" and got("D1 SHOWN") == "1", f"window {got('D1 WINDOW')}; {got('D1 ROW')}; said {got('D1 SHOWN')}")
 line("d2", "made 1366 by 696 again: 3 1.50 3, nothing more said", got("D2 WINDOW") == "1366 696" and got("D2 ROW") == "3 1.50 3" and got("D2 NEW") == "0",
      f"window {got('D2 WINDOW')}; {got('D2 ROW')}; said since {got('D2 NEW')}")

@@ -129,9 +129,9 @@ pub fn tool_width(label: &str) -> f32 {
 /// program has always been; each step after is a seventh to a sixth larger than the last.
 pub const LETTERING: [f32; 4] = [1.0, 1.15, 1.3, 1.5];
 
-/// The Lettering row's words at each step (call 281): "Lettering: regular", "large", "larger", "largest" (a step past the last is the last).
+/// The text size row's words at each step (call 281; call 299): "Text size: 1 of 4" to "Text size: 4 of 4" (a step past the last is the last).
 pub fn lettering_said(step: u8) -> &'static str {
-    ["Lettering: regular", "Lettering: large", "Lettering: larger", "Lettering: largest"][(step as usize).min(LETTERING.len() - 1)]
+    ["Text size: 1 of 4", "Text size: 2 of 4", "Text size: 3 of 4", "Text size: 4 of 4"][(step as usize).min(LETTERING.len() - 1)]
 }
 
 /// The scale a step stands for (a step past the last is the last).
@@ -609,7 +609,7 @@ pub fn follow(mut doc: ResMut<Doc>, windows: Query<&Window, With<PrimaryWindow>>
         // A window made smaller than the lettering chosen has room for says so, once, as the step shown first drops under the step chosen; the
         // step chosen comes back without a word when there is room again.
         if shown < was_shown && was_shown == doc.fit.lettering {
-            doc.say(Tone::Done, "Lettering shown smaller to fit. A larger window brings it back.");
+            doc.say(Tone::Done, "Text shown smaller to fit the window.");
         }
         // Drawn again only when what is drawn is not as it was: a width that changes no
         // panel and no line of the tools is not a reason to draw it all.
@@ -687,12 +687,12 @@ pub fn lettering_step(doc: &mut Doc, by: i8) {
     let now = doc.fit.shown() as i16;
     let next = (now + by as i16).clamp(0, LETTERING.len() as i16 - 1);
     if next == now {
-        doc.say(Tone::Done, if by > 0 { "The lettering is as large as it goes." } else { "The lettering is as small as it goes." });
+        doc.say(Tone::Done, if by > 0 { "Text size: 4 of 4, the largest." } else { "Text size: 1 of 4, the smallest." });
     } else if by > 0 && doc.fit.window.is_some_and(|(width, height)| shown_step(next as u8, width, height) < next as u8) {
-        doc.say(Tone::Done, "No room for larger lettering in a window this size. Make the window larger first.");
+        doc.say(Tone::Done, "No room for larger text. Enlarge the window.");
     } else {
         doc.fit.lettering = next as u8;
-        doc.say(Tone::Done, format!("Lettering set one step {}.", if by > 0 { "larger" } else { "smaller" }));
+        doc.say(Tone::Done, format!("Text size: {} of {}.", next + 1, LETTERING.len()));
     }
     doc.touch();
 }
@@ -916,26 +916,26 @@ mod tests {
         doc.fit = Fit { lettering: 0, window: Some((720.0, 520.0)), ..Fit::default() };
         lettering_step(&mut doc, 1);
         assert_eq!((doc.fit.lettering, doc.fit.shown()), (0, 0));
-        assert_eq!(doc.message, "No room for larger lettering in a window this size. Make the window larger first.");
+        assert_eq!(doc.message, "No room for larger text. Enlarge the window.");
         // 1019 by 636: the third step has room, the fourth not.
         doc.fit = Fit { lettering: 2, window: Some((1019.0, 636.0)), ..Fit::default() };
         lettering_step(&mut doc, 1);
         assert_eq!((doc.fit.lettering, doc.fit.shown()), (2, 2));
-        assert_eq!(doc.message, "No room for larger lettering in a window this size. Make the window larger first.");
+        assert_eq!(doc.message, "No room for larger text. Enlarge the window.");
         // The fourth chosen, the third shown (900 by 600): Larger has no room; Smaller steps from the third, to the second.
         doc.fit = Fit { lettering: 3, window: Some((900.0, 600.0)), ..Fit::default() };
         lettering_step(&mut doc, 1);
         assert_eq!((doc.fit.lettering, doc.fit.shown()), (3, 2));
         lettering_step(&mut doc, -1);
         assert_eq!((doc.fit.lettering, doc.fit.shown()), (1, 1));
-        assert_eq!(doc.message, "Lettering set one step smaller.");
+        assert_eq!(doc.message, "Text size: 2 of 4.");
         // Where there is room, as before.
         doc.fit = Fit { lettering: 2, window: Some((1020.0, 636.0)), ..Fit::default() };
         lettering_step(&mut doc, 1);
         assert_eq!((doc.fit.lettering, doc.fit.shown()), (3, 3));
-        assert_eq!(doc.message, "Lettering set one step larger.");
+        assert_eq!(doc.message, "Text size: 4 of 4.");
         lettering_step(&mut doc, 1);
-        assert_eq!(doc.message, "The lettering is as large as it goes.");
+        assert_eq!(doc.message, "Text size: 4 of 4, the largest.");
     }
 
     // ------------------------------------------------ settings

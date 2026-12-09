@@ -22,7 +22,7 @@ keep() { cp "$PLUMBLINE_MAP" "$T/m-$NAME-$1.txt"; }
 WANT=0
 bigger() {
   xdotool windowraise "$(xdotool search --name 'BuildOS: model' | head -1)"; drawn_for 2 1
-  WANT=$((WANT + 1)); on "Larger lettering"
+  WANT=$((WANT + 1)); on "Larger text"
   local n=0
   while [ "$n" -lt 60 ] && ! awk -F'\t' -v w="$WANT" '$1=="lettering" && $2==w {f=1} END {exit !f}' "$PLUMBLINE_MAP"; do sleep 3; n=$((n + 1)); done
   drawn_for 4 6
@@ -30,7 +30,7 @@ bigger() {
 open_window "$JOB"
 park
 if [ "$STEPS_LARGEST" = 1 ]; then bigger; bigger; bigger; fi
-xdotool key Escape; drawn_for 3 4   # "Larger lettering" is a row of the job's menu, and the menu is left open
+xdotool key Escape; drawn_for 3 4   # "Larger text" is a row of the job's menu, and the menu is left open
 park; keep rest
 # key, the control's name, the sheet's name on the map
 while IFS='|' read -r key opener; do
@@ -38,12 +38,12 @@ while IFS='|' read -r key opener; do
   xdotool key Escape; drawn_for 3 4; keep "$key-shut"
 done <<'LIST'
 job|Job menu
-bring|Bring in
-write|Write out
+bring|Import
+write|Export
 chest|All items
-keys|Keys
-said|Messages
-steps|Next steps
+keys|Shortcuts
+said|Activity log
+steps|Getting started
 layers|Layers
 view|View
 levels|Levels
@@ -91,9 +91,9 @@ import os, sys
 
 T = sys.argv[1]
 SHEETS = [  # key, the sheet's name on the map, the lettering of its title
-    ("job", "Job menu sheet", "Lettering: {step}"), ("bring", "Bring in sheet", "Bring in"), ("write", "Write out sheet", "Write out"),
-    ("chest", "Tool chest sheet", "Tool chest"), ("keys", "Keys sheet", "Keys"), ("said", "Messages sheet", "What was said"),
-    ("steps", "Next steps sheet", "The first job"), ("layers", "Layers sheet", "Layers"), ("view", "View sheet", "View"),
+    ("job", "Job menu sheet", "Text size: {step}"), ("bring", "Import sheet", "Import"), ("write", "Export sheet", "Export"),
+    ("chest", "Tool chest sheet", "Tool chest"), ("keys", "Shortcuts sheet", "Keyboard shortcuts"), ("said", "Activity log sheet", "Activity log"),
+    ("steps", "Getting started sheet", "Getting started"), ("layers", "Layers sheet", "Layers"), ("view", "View sheet", "View"),
     ("levels", "Levels sheet", "Levels")]
 MOVE = "Click a point on it, then where that point goes; or press on it and drag."
 bad = 0
@@ -129,7 +129,7 @@ for view, label, strip in (("1600", "1600 by 960, default lettering", True), ("1
             line(False, f"{key} ({view}): not opened (no '{sheet}' on the map)")
             continue
         box, win, wrong = o["rect"][sheet], (0.0, 0.0, o["win"][2], o["win"][3]), []
-        title = title.replace("{step}", "regular" if view == "1600" else "largest")   # the Lettering row says its step (call 281)
+        title = title.replace("{step}", "1 of 4" if view == "1600" else "4 of 4")   # the Text size row says its step (call 281)
         if not any(inside(b, box) and t == title for b, t in o["types"]):
             wrong.append(f"title '{title}' not drawn inside the sheet")
         for name, b in o["rect"].items():

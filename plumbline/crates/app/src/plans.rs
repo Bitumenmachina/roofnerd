@@ -236,7 +236,7 @@ pub fn read(mut doc: ResMut<Doc>, mut plans: ResMut<Plans>, mut images: ResMut<A
                 // if that is still up (call 190): it is the card a person is reading just then.
                 if from_scan {
                     let name = laid(&mut doc.job).iter().find(|l| l.path == path).map(|l| l.name.clone()).unwrap_or_default();
-                    let head = format!("Brought in the scan {name:?}");
+                    let head = format!("Imported the scan {name:?}");
                     if doc.message.starts_with(&head) {
                         let line = match faces.len() {
                             0 => "No straight line 2 ft long or more shows on its sheet: trace it by eye.".to_string(),

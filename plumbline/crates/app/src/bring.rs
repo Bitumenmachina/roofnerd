@@ -53,7 +53,7 @@ fn said(file: &str, what: Bring, lost: &[String], b: &Brought) -> (String, bool)
         Bring::Items => ("item", "items"),
         _ => ("line", "lines"),
     };
-    let mut out = format!("Brought in the {} \u{201c}{}\u{201d}: {} read, {} set on the job.", what.said(), titled(file), count(b.rows, one, many), b.done.len());
+    let mut out = format!("Imported the {} \u{201c}{}\u{201d}: {} read, {} set on the job.", what.said(), titled(file), count(b.rows, one, many), b.done.len());
     for d in b.done.iter().take(6) {
         out.push_str(&format!("\n{d}"));
     }
@@ -148,10 +148,10 @@ pub fn bring(doc: &mut Doc, what: Bring, typed: &str) {
             }
             Bring::Model => {
                 let b = plumbline_ifc::import(&mut doc.job, &bytes, &file, how)?;
-                let mut out = format!("Brought in the designer's model \u{201c}{}\u{201d} ({}): {}.", titled(&file), b.schema, b.made.iter().map(|(what, n)| format!("{n} {}", if *n == 1 { what.strip_suffix('s').unwrap_or(what) } else { what })).collect::<Vec<_>>().join(", "));
+                let mut out = format!("Imported the IFC model \u{201c}{}\u{201d} ({}): {}.", titled(&file), b.schema, b.made.iter().map(|(what, n)| format!("{n} {}", if *n == 1 { what.strip_suffix('s').unwrap_or(what) } else { what })).collect::<Vec<_>>().join(", "));
                 let left: usize = b.left_out.iter().map(|l| l.1).sum();
                 if left > 0 {
-                    out.push_str(&format!("\nNot brought in: {}", count(left, "thing", "things")));
+                    out.push_str(&format!("\nNot imported: {}", count(left, "thing", "things")));
                     for (what, n, why) in &b.left_out {
                         out.push_str(&format!("\n{n} x {what}: {why}"));
                     }
@@ -173,7 +173,7 @@ pub fn bring(doc: &mut Doc, what: Bring, typed: &str) {
                     Bring::Assemblies => tables::assemblies_in(&mut doc.job, &sheet.rows, Some(&sheet.numbers)),
                     Bring::Items => tables::items_in(&mut doc.job, &sheet.rows, Some(&sheet.numbers)),
                     _ => {
-                        let called = path.file_stem().and_then(|s| s.to_str()).unwrap_or("prior estimate").to_string();
+                        let called = path.file_stem().and_then(|s| s.to_str()).unwrap_or("estimate").to_string();
                         tables::prior_in(&mut doc.job, &called, &sheet.rows, Some(&sheet.numbers), how).map(|(_, b)| b)
                     }
                 }
@@ -194,7 +194,7 @@ pub fn bring(doc: &mut Doc, what: Bring, typed: &str) {
             // What was not used or not read has to be seen: it is said over the model.
             doc.say(if to_see { Tone::Warned } else { Tone::Done }, out);
         }
-        Err(why) => crate::tools::cant(doc, &format!("bring in the {}", what.said()), why),
+        Err(why) => crate::tools::cant(doc, &format!("import the {}", what.said()), why),
     }
     doc.redraw();
 }
@@ -213,7 +213,7 @@ pub fn dropped(doc: &mut Doc, file: &str) {
         bring(doc, Bring::Scan, file);
     } else if lower.ends_with(".csv") || lower.ends_with(".xlsx") || lower.ends_with(".xlsm") || lower.ends_with(".xls") {
         doc.dropped = Some(file.to_string());
-        doc.say(Tone::Ask, format!("{} is a table. Say what it is: click Price list, Assemblies, Prior estimate or Tool chest file, in the job's menu, under Bring in.", Path::new(file).file_name().and_then(|f| f.to_str()).unwrap_or(file)));
+        doc.say(Tone::Ask, format!("{} is a table. Say what it is: click Price list, Assemblies, Estimate or Catalog, in the job's menu, under Import.", Path::new(file).file_name().and_then(|f| f.to_str()).unwrap_or(file)));
         doc.touch();
     } else {
         crate::plans::add(doc, file);
@@ -229,10 +229,10 @@ pub fn starter(doc: &mut Doc) {
         Ok(b) if b.done.is_empty() => doc.say(Tone::Done, "The starter assemblies are already in this job. Click a wall, a floor, a room or a roof plane, then Assembly."),
         Ok(b) => {
             doc.job.derive();
-            doc.edit("brought in the starter assemblies");
-            doc.say(Tone::Done, format!("Brought in {} starter assemblies: walls, floors, rooms, roofs, doors, windows and runs, with no prices. Click one of those on the model, then Assembly.", b.done.len()));
+            doc.edit("imported the starter assemblies");
+            doc.say(Tone::Done, format!("Imported {} starter assemblies: walls, floors, rooms, roofs, doors, windows and runs, with no prices. Click one of those on the model, then Assembly.", b.done.len()));
         }
-        Err(why) => crate::tools::cant(doc, "bring in the starter assemblies", why),
+        Err(why) => crate::tools::cant(doc, "import the starter assemblies", why),
     }
     doc.touch();
 }
@@ -251,10 +251,10 @@ pub fn starter_items(doc: &mut Doc) {
         Ok((b, _)) if b.done.is_empty() => doc.say(Tone::Done, "The starter tool chest is already in this job, and each item was left as it is here. They are in the tool chest (Cabinets and items, then All items): click one, then click where one stands."),
         Ok((b, kept)) => {
             doc.job.derive();
-            doc.edit("brought in the starter tool chest");
-            doc.say(Tone::Done, format!("Brought in {} starter items, trade by trade, at typical sizes: each size is Assumed until the product is chosen.{} They are in the tool chest (Cabinets and items, then All items): click one, then click where one stands; Change opens it to be changed.", b.done.len(), left(&kept)));
+            doc.edit("imported the starter tool chest");
+            doc.say(Tone::Done, format!("Imported {} starter items, trade by trade, at typical sizes: each size is Assumed until the product is chosen.{} They are in the tool chest (Cabinets and items, then All items): click one, then click where one stands; Change opens it to be changed.", b.done.len(), left(&kept)));
         }
-        Err(why) => crate::tools::cant(doc, "bring in the starter tool chest", why),
+        Err(why) => crate::tools::cant(doc, "import the starter tool chest", why),
     }
     doc.touch();
 }
@@ -303,7 +303,7 @@ pub fn write_out(doc: &mut Doc, what: crate::model::WriteOut) {
             WriteOut::Items => {
                 let rows = tables::items_out(&mut doc.job);
                 wrote(plumbline_sheets::csv(&rows).as_bytes())?;
-                Ok(format!("Wrote {shown}, beside the job: the job's tool chest, {} under their headings. Open it, change a size or add an item, and bring it back in with Tool chest file, under Bring in.", count(rows.len().saturating_sub(1), "item", "items")))
+                Ok(format!("Wrote {shown}, beside the job: the job's tool chest, {} under their headings. Open it, change a size or add an item, and bring it back in with Catalog, under Import.", count(rows.len().saturating_sub(1), "item", "items")))
             }
             WriteOut::Rows => {
                 let sheets = export::estimate_out(&mut doc.job, false);
@@ -334,7 +334,7 @@ pub fn write_out(doc: &mut Doc, what: crate::model::WriteOut) {
             }
             doc.say(Tone::Done, out)
         }
-        Err(why) => crate::tools::cant(doc, &format!("write out the {}", what.said()), why),
+        Err(why) => crate::tools::cant(doc, &format!("export the {}", what.said()), why),
     }
     doc.touch();
 }
@@ -383,7 +383,7 @@ fn scan_file(doc: &mut Doc, name: &str, units: plumbline_plans::scan::Units, up:
     use plumbline_plans::scan::Said;
     doc.scan_side = None;
     if name.is_empty() {
-        crate::tools::cant(doc, "bring in the scan", "no file was named. Pick the scan from the list, or drop the file on this window.");
+        crate::tools::cant(doc, "import the scan", "no file was named. Pick the scan from the list, or drop the file on this window.");
         doc.touch();
         return;
     }
@@ -392,7 +392,7 @@ fn scan_file(doc: &mut Doc, name: &str, units: plumbline_plans::scan::Units, up:
         doc.show.storey = plumbline_world::building::storey_totals(&mut doc.job).into_iter().min_by(|a, b| a.elevation.unwrap_or(f64::MAX).total_cmp(&b.elevation.unwrap_or(f64::MAX))).map(|s| s.path);
     }
     let Some(level) = doc.show.storey.clone() else {
-        crate::tools::cant(doc, "bring in the scan", "this job has no level for it to be a scan of. Add a level first.");
+        crate::tools::cant(doc, "import the scan", "this job has no level for it to be a scan of. Add a level first.");
         doc.touch();
         return;
     };
@@ -421,7 +421,7 @@ fn scan_file(doc: &mut Doc, name: &str, units: plumbline_plans::scan::Units, up:
         // read from it. Nobody is asked for an axis (call 161).
         // The card is four lines: what was brought in, its size, what to do if the size is
         // wrong, and (when it is in doubt) which way is up; the rest is under More (call 178).
-        let mut head = format!("Brought in the scan {called:?}: {} points, measured in {}, Assumed.\n", figure(brought.points), if units == plumbline_plans::scan::Units::Feet { "feet" } else { "meters" });
+        let mut head = format!("Imported the scan {called:?}: {} points, measured in {}, Assumed.\n", figure(brought.points), if units == plumbline_plans::scan::Units::Feet { "feet" } else { "meters" });
         let _ = std::fmt::Write::write_fmt(&mut head, format_args!("On plan, where it is cut, it is about {} by {}.", about(cut.extent[0]), about(cut.extent[1])));
         let mut out = String::new();
         let mut to_see = false;
@@ -483,7 +483,7 @@ fn scan_file(doc: &mut Doc, name: &str, units: plumbline_plans::scan::Units, up:
             }
             doc.framed = false;
             doc.frame_on = laid.and_then(|path| crate::plans::corners_of(&mut doc.job, &path));
-            doc.edit("brought in a scan");
+            doc.edit("imported a scan");
             // The button is there only when the way up was guessed and may be wrong, and
             // only while this is the last thing done.
             if doubtful && up.is_none() {
@@ -494,8 +494,8 @@ fn scan_file(doc: &mut Doc, name: &str, units: plumbline_plans::scan::Units, up:
         Err(why) if why.contains("there is already something called") => {
             doc.say(Tone::Warned, "It is already in, under the plan. Undo takes it out.");
         }
-        Err(why) if why.contains("no point of it is at that height") => crate::tools::cant(doc, "bring in the scan", format!("{why}. {OTHER_MEASURE}")),
-        Err(why) => crate::tools::cant(doc, "bring in the scan", why),
+        Err(why) if why.contains("no point of it is at that height") => crate::tools::cant(doc, "import the scan", format!("{why}. {OTHER_MEASURE}")),
+        Err(why) => crate::tools::cant(doc, "import the scan", why),
     }
     doc.redraw();
 }
@@ -504,7 +504,7 @@ fn scan_file(doc: &mut Doc, name: &str, units: plumbline_plans::scan::Units, up:
 /// not in a building model and that the estimate is written out as a workbook; the window says where that button is. (A sentence
 /// that still names the command line's verb is said in the same words: no command's name is on a screen.)
 pub fn where_written(why: &str) -> String {
-    const WHERE: &str = "Estimate workbook, under Write out";
+    const WHERE: &str = "Estimate (Excel), under Export";
     let why = why.replace("write it out with `export estimate`", &format!("write it out with {WHERE}"));
     // The model's sentence since call 209 ends "it is written out as a workbook" (`crates/ifc/src/write.rs`).
     if why.contains("written out as a workbook") && !why.contains(WHERE) {
@@ -521,10 +521,10 @@ mod tests {
     fn the_estimate_written_out_says_where_and_names_no_command() {
         // The model's sentence as it is now, and as call 209 point 3 words it: either way the window says where, and no command.
         let was = where_written("the estimate is not part of a building model: write it out with `export estimate`");
-        assert_eq!(was, "the estimate is not part of a building model: write it out with Estimate workbook, under Write out");
+        assert_eq!(was, "the estimate is not part of a building model: write it out with Estimate (Excel), under Export");
         // (The sentence here is the model's own, word for word; the test first held a guess at it, and the guess was wrong.)
         let now = where_written("the estimate is not part of a building model: it is written out as a workbook");
-        assert_eq!(now, "the estimate is not part of a building model: it is written out as a workbook (Estimate workbook, under Write out)");
+        assert_eq!(now, "the estimate is not part of a building model: it is written out as a workbook (Estimate (Excel), under Export)");
         // Said once: a sentence that already says where is left as it is.
         assert_eq!(where_written(&now), now);
         // Any other sentence is left alone.

@@ -57,7 +57,7 @@ shot                                     # 02 set down, and in the wall: said, a
 xdotool key q; drawn_for 3 7                   # a quarter turn
 park
 shot                                     # 03 its 4 in now toward the wall: clear
-on_at "Tool chest, to keep"; sleep 6      # the library written out beside the job
+on_at "Catalog"; sleep 6      # the library written out beside the job
 python3 - "$T/job/turned items.csv" <<'PY'
 import csv, sys
 rows = list(csv.reader(open(sys.argv[1], newline="")))
@@ -66,7 +66,7 @@ assert rows[at][4] == "15 in", rows[at]
 rows[at][4] = "20 in"                    # a 42-circuit panel is wider
 csv.writer(open(sys.argv[1], "w", newline=""), lineterminator="\n").writerows(rows)
 PY
-on_at "Tool chest file" 4; sleep 3          # Bring in: the list as changed
+on_at "Catalog" 4; sleep 3          # Bring in: the list as changed
 typed "turned items.csv"; sleep 6
 park
 shot                                     # 04 changed, and the one set down is now that size

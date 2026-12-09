@@ -62,11 +62,11 @@ impl Menu {
     pub fn opener(self) -> &'static str {
         match self {
             Menu::Job => "Job menu",
-            Menu::Bring => "Bring in",
-            Menu::Write => "Write out",
-            Menu::Steps => "Next steps",
-            Menu::Messages => "Messages",
-            Menu::Keys => "Keys",
+            Menu::Bring => "Import",
+            Menu::Write => "Export",
+            Menu::Steps => "Getting started",
+            Menu::Messages => "Activity log",
+            Menu::Keys => "Shortcuts",
             Menu::Levels => "Levels",
             Menu::Layers => "Layers",
             Menu::View => "View",
@@ -151,7 +151,7 @@ pub fn open_menu(doc: &Doc) -> Option<Menu> {
 pub fn names_in(menu: Menu, doc: &Doc, snap: &Snapshot) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     match menu {
-        Menu::Job => out.extend(["Bring in", "Write out", "Save job", "Save a copy", "Messages", "Keys", "Help", "Smaller lettering", "Larger lettering"].map(String::from)),
+        Menu::Job => out.extend(["Import", "Export", "Save", "Save as", "Activity log", "Shortcuts", "Getting started", "Smaller text", "Larger text"].map(String::from)),
         Menu::Bring => {
             out.extend(["Add drawing", "Starter assemblies", "Starter tool chest"].map(String::from));
             out.extend(crate::model::Bring::ALL.map(|what| what.name().to_string()));
@@ -185,7 +185,7 @@ pub fn names_in(menu: Menu, doc: &Doc, snap: &Snapshot) -> Vec<String> {
                     out.push(format!("Show system {}", system.takeoff.name));
                 }
             }
-            out.push("Keep the layers open".into());
+            out.push("Pin".into());
         }
         Menu::View => {
             // The cluster folded (call 278): Walk, Whole job and the north arrow are rows of this list, where they would stand on the cluster.
@@ -198,7 +198,7 @@ pub fn names_in(menu: Menu, doc: &Doc, snap: &Snapshot) -> Vec<String> {
                     out.push("North arrow".into());
                 }
             }
-            out.extend(["Sun", "Tilt as I zoom in"].map(String::from));
+            out.extend(["Sun", "Tilt on zoom"].map(String::from));
             if doc.sun.open {
                 out.extend(["Earlier", "Later", "Month before", "Month after"].map(String::from));
             }
@@ -231,12 +231,12 @@ pub fn names_in(menu: Menu, doc: &Doc, snap: &Snapshot) -> Vec<String> {
 fn opener_of(menu: Menu) -> &'static str {
     match menu {
         Menu::Job => Menu::Job.opener(),
-        // Each sheet is opened by the row of the job's menu that has its name; "Help" opens the steps.
-        Menu::Bring => "Bring in",
-        Menu::Write => "Write out",
-        Menu::Steps => "Help",
-        Menu::Messages => "Messages",
-        Menu::Keys => "Keys",
+        // Each sheet is opened by the row of the job's menu that has its name.
+        Menu::Bring => "Import",
+        Menu::Write => "Export",
+        Menu::Steps => "Getting started",
+        Menu::Messages => "Activity log",
+        Menu::Keys => "Shortcuts",
         Menu::Levels => "Levels",
         Menu::Layers => "Layers",
         Menu::View => "View",
@@ -485,7 +485,7 @@ pub fn next_step_text(doc: &Doc, snap: &Snapshot) -> Option<String> {
 
 /// The next-step line's words: the step, and how many of the steps are done (call 281: "9 of 10" beside "85 to verify" read as nine verified).
 pub fn next_said(what: &str, done: usize, of: usize) -> String {
-    format!("Next: {what} \u{b7} {done} of {of} done")
+    format!("Next: {what} \u{b7} {done} of {of}")
 }
 
 /// What the price leaves out, counted with its noun, one word for one fact (call 281): "3 things not priced", "1 thing not priced", "2 lines not priced".
@@ -521,7 +521,7 @@ pub fn next_step(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &
             if doc.glass.menu == Some(Menu::Steps) {
                 doc.glass.menu = None;
             }
-            doc.say(Tone::Done, "The next step is put away. It is under Help, in the job's menu.");
+            doc.say(Tone::Done, "The next step is put away. It is under Getting started, in the job's menu.");
             doc.touch();
         });
     });
@@ -591,55 +591,55 @@ pub fn menus(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
     // points 4 and 8), so the sheet's room runs down to the tools, with 8 clear. Levels, Layers and View do not use this room.
     match menu {
         Menu::Job => sheet_at_job(p, fonts, "Job menu sheet", "", (top, bottom), MENU_W, scrolled, |c| {
-            menu_row(c, fonts, "Bring in", "Bring in", "plans, prices, models", |doc| {
+            menu_row(c, fonts, "Import", "Import", "", |doc| {
                 doc.glass.menu = Some(Menu::Bring);
                 doc.touch();
             });
-            menu_row(c, fonts, "Write out", "Write out", "estimate, models", |doc| {
+            menu_row(c, fonts, "Export", "Export", "", |doc| {
                 doc.glass.menu = Some(Menu::Write);
                 doc.touch();
             });
-            menu_row(c, fonts, "Save job", "Save", &crate::screen::command_key('s'), |doc| doc.press(KeyCode::F2));
-            menu_row(c, fonts, "Save a copy", "Save a copy", "under another title", |doc| {
+            menu_row(c, fonts, "Save", "Save", &crate::screen::command_key('s'), |doc| doc.press(KeyCode::F2));
+            menu_row(c, fonts, "Save as", "Save as", "", |doc| {
                 doc.glass.menu = None;
                 crate::tools::ask_layout_name(doc);
                 doc.tab = crate::model::Tab::Layouts;
                 doc.touch();
             });
-            menu_row(c, fonts, "Messages", "Messages", "what was said", |doc| {
+            menu_row(c, fonts, "Activity log", "Activity log", "", |doc| {
                 doc.glass.menu = Some(Menu::Messages);
                 doc.touch();
             });
-            menu_row(c, fonts, "Keys", "Keys", "", |doc| {
+            menu_row(c, fonts, "Shortcuts", "Shortcuts", "", |doc| {
                 doc.glass.menu = Some(Menu::Keys);
                 doc.touch();
             });
-            menu_row(c, fonts, "Help", "Help", "the first job", |doc| {
+            menu_row(c, fonts, "Getting started", "Getting started", "", |doc| {
                 doc.glass.menu = Some(Menu::Steps);
                 doc.touch();
             });
             c.spawn((Node { height: px(1.0), margin: UiRect::vertical(px(4.0)), flex_shrink: 0.0, ..default() }, BackgroundColor(theme::glass_rule()), Pickable::IGNORE));
             c.spawn(Node { align_items: AlignItems::Center, column_gap: px(8.0), padding: UiRect::axes(px(6.0), px(2.0)), flex_shrink: 0.0, ..default() }).with_children(|r| {
                 r.spawn((text(fonts, crate::screen::lettering_said(doc.fit.shown()), 13.0, Weight::Medium, theme::ink_soft()), Pickable::IGNORE));
-                for (label, name, by) in [("Smaller", "Smaller lettering", -1_i8), ("Larger", "Larger lettering", 1_i8)] {
+                for (label, name, by) in [("Smaller", "Smaller text", -1_i8), ("Larger", "Larger text", 1_i8)] {
                     let mut e = theme::flat_button(r, fonts, label, "", false);
                     e.insert(Named { name: name.to_string(), scrolls: true });
                     on_click(&mut e, move |doc| crate::screen::lettering_step(doc, by));
                 }
             });
         }),
-        Menu::Bring => sheet_at_job(p, fonts, "Bring in sheet", "Bring in", (top, bottom), SHEET_W, scrolled, |c| {
+        Menu::Bring => sheet_at_job(p, fonts, "Import sheet", "Import", (top, bottom), SHEET_W, scrolled, |c| {
             if doc.entry.as_ref().is_some_and(|e| matches!(e.0, Entry::BringIn(_) | Entry::Drawing)) {
                 crate::panels::picker(c, fonts, doc);
             } else {
                 crate::panels::bring_block(c, fonts, doc);
             }
         }),
-        Menu::Write => sheet_at_job(p, fonts, "Write out sheet", "Write out", (top, bottom), SHEET_W, scrolled, |c| crate::panels::write_block(c, fonts)),
-        Menu::Steps => sheet_at_job(p, fonts, "Next steps sheet", "The first job", (top, bottom), SHEET_W + 40.0, scrolled, |c| steps_rows(c, fonts, doc, snap)),
-        Menu::Messages => sheet_at_job(p, fonts, "Messages sheet", "What was said", (top, bottom), SHEET_W + 40.0, scrolled, |c| {
+        Menu::Write => sheet_at_job(p, fonts, "Export sheet", "Export", (top, bottom), SHEET_W, scrolled, |c| crate::panels::write_block(c, fonts)),
+        Menu::Steps => sheet_at_job(p, fonts, "Getting started sheet", "Getting started", (top, bottom), SHEET_W + 40.0, scrolled, |c| steps_rows(c, fonts, doc, snap)),
+        Menu::Messages => sheet_at_job(p, fonts, "Activity log sheet", "Activity log", (top, bottom), SHEET_W + 40.0, scrolled, |c| {
             if doc.glass.said.is_empty() {
-                c.spawn((text(fonts, "Nothing has been said yet.", 13.0, Weight::Regular, theme::ink_soft()), Pickable::IGNORE));
+                c.spawn((text(fonts, "No activity.", 13.0, Weight::Regular, theme::ink_soft()), Pickable::IGNORE));
             }
             for said in doc.glass.said.iter().rev() {
                 c.spawn(Node { padding: UiRect::axes(px(6.0), px(4.0)), border: UiRect::bottom(px(1.0)), flex_shrink: 0.0, ..default() }).with_child((text(fonts, crate::panels::pretty(said), 13.0, Weight::Regular, theme::ink()), Pickable::IGNORE));
@@ -666,7 +666,7 @@ pub fn menus(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
             crate::panels::chest_block(c, fonts, doc, snap);
         }),
         Menu::Cabinets | Menu::Systems | Menu::More => {}
-        Menu::Keys => sheet_at_job(p, fonts, "Keys sheet", "Keys", (top, bottom), SHEET_W + 40.0, scrolled, |c| {
+        Menu::Keys => sheet_at_job(p, fonts, "Shortcuts sheet", "Keyboard shortcuts", (top, bottom), SHEET_W + 40.0, scrolled, |c| {
             for (key, what) in keys_said(std::env::consts::OS) {
                 c.spawn(Node { column_gap: px(10.0), padding: UiRect::axes(px(6.0), px(3.0)), flex_shrink: 0.0, ..default() }).with_children(|r| {
                     r.spawn(Node { width: px(96.0), flex_shrink: 0.0, ..default() }).with_child((text(fonts, key, 13.0, Weight::Medium, theme::ink()), TextLayout::no_wrap(), Pickable::IGNORE));
@@ -686,27 +686,27 @@ pub fn keys_said(os: &str) -> Vec<(String, &'static str)> {
 const KEYS: &[(&str, &str)] = &[
     ("1 to 6", "Wall, Door, Window, Floor, Room, Roof"),
     ("7 to 0", "Duct, Pipe, Conduit, Cable"),
-    ("P, M and G", "A roof plane's pitch, eave and gable"),
-    ("Delete", "Delete what is selected"),
-    ("Esc", "Let go of the tool, the selection, or the message"),
-    ("T", "Plan, and back to 3D"),
-    ("V", "Walk, and back out"),
-    ("F", "Bring the whole job into view"),
-    ("X", "See through the house"),
-    ("Drag", "Slides the ground with your hand"),
-    ("Right-drag", "Turns the view about what is under the pointer"),
-    ("Wheel", "Closes on what is under the pointer"),
-    ("Double-click", "Flies to a thing"),
-    ("Tab", "Put every panel away, and bring them back"),
-    ("Shift and Tab", "The next plane of the roof"),
-    ("Q", "Turn a thing set down a quarter"),
-    ("C", "Pick an assembly for what is selected"),
-    ("U", "Type a unit cost"),
-    ("B", "Type an allowance"),
-    ("F2", "Save the job"),
-    ("Ctrl and Z", "Undo"),
-    ("Ctrl and Y", "Redo"),
-    ("F12", "Take a picture of both windows"),
+    ("P, M and G", "Pitch, eave, gable"),
+    ("Delete", "Delete"),
+    ("Esc", "Cancel"),
+    ("T", "Plan or 3D"),
+    ("V", "Walk"),
+    ("F", "Zoom to fit"),
+    ("X", "See through"),
+    ("Drag", "Pan"),
+    ("Right-drag", "Orbit"),
+    ("Wheel", "Zoom"),
+    ("Double-click", "Fly to"),
+    ("Tab", "Hide panels"),
+    ("Shift+Tab", "Next roof plane"),
+    ("Q", "Rotate"),
+    ("C", "Assembly"),
+    ("U", "Unit cost"),
+    ("B", "Allowance"),
+    ("F2", "Save"),
+    ("Ctrl+Z", "Undo"),
+    ("Ctrl+Y", "Redo"),
+    ("F12", "Save picture"),
 ];
 
 /// The ten steps of the first job, each with how it is done where it is the next.
@@ -776,8 +776,8 @@ fn layers_sheet(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &S
         c.spawn(Node { align_items: AlignItems::Center, padding: UiRect { left: px(6.0), right: px(6.0), bottom: px(4.0), top: px(2.0) }, flex_shrink: 0.0, ..default() }).with_children(|h| {
             h.spawn((text(fonts, "Layers", 15.0, Weight::Semibold, theme::ink()), Pickable::IGNORE));
             h.spawn(Node { flex_grow: 1.0, ..default() });
-            let mut pin = theme::flat_button(h, fonts, if doc.glass.pinned { "Kept open" } else { "Keep open" }, "", doc.glass.pinned);
-            pin.insert(Named { name: "Keep the layers open".into(), scrolls: true });
+            let mut pin = theme::flat_button(h, fonts, if doc.glass.pinned { "Pinned" } else { "Pin" }, "", doc.glass.pinned);
+            pin.insert(Named { name: "Pin".into(), scrolls: true });
             on_click(&mut pin, |doc| {
                 doc.glass.pinned = !doc.glass.pinned;
                 doc.touch();
@@ -802,17 +802,15 @@ fn view_rows(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
         doc.touch();
     }, |r| {
         r.spawn((text(fonts, "Sun", 13.0, Weight::Medium, theme::ink()), Pickable::IGNORE));
-        r.spawn(Node { flex_grow: 1.0, ..default() });
-        r.spawn((text(fonts, "the light on the house", 11.0, Weight::Regular, theme::ink_soft()), Pickable::IGNORE));
     });
     crate::panels::sun_card(c, fonts, doc);
-    crate::panels::row(c, false, "Tilt as I zoom in".into(), |doc| {
+    crate::panels::row(c, false, "Tilt on zoom".into(), |doc| {
         doc.tilt_dive = !doc.tilt_dive;
-        let said = if doc.tilt_dive { "Tilt as I zoom in is on: the view leans over as the wheel brings it down, and rights itself going out." } else { "Tilt as I zoom in is off: the wheel keeps the angle you left the view at." };
+        let said = if doc.tilt_dive { "Tilt on zoom is on: the view leans over as the wheel brings it down, and rights itself going out." } else { "Tilt on zoom is off: the wheel keeps the angle you left the view at." };
         doc.say(Tone::Done, said);
         doc.touch();
     }, |r| {
-        r.spawn((text(fonts, "Tilt as I zoom in", 13.0, Weight::Medium, theme::ink()), Pickable::IGNORE));
+        r.spawn((text(fonts, "Tilt on zoom", 13.0, Weight::Medium, theme::ink()), Pickable::IGNORE));
         r.spawn(Node { flex_grow: 1.0, ..default() });
         crate::panels::switch(r, doc.tilt_dive);
     });

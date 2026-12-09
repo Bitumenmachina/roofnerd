@@ -79,7 +79,7 @@ echo "  10 pictures saved to $OUT (model and sheet, after each of 5 steps)"
 echo
 echo "== What the program said as it went =="
 LOG="$(cat "$T/map.txt.said")"
-says "added" "Added the item \"Wall oven, 27 in\": its sizes are Assumed, as typed, until they are checked against its maker's sheet." "$LOG"
+says "added" "Added the item \"Wall oven, 27 in\": its sizes are Assumed, as typed, until they are checked against its spec sheet." "$LOG"
 says "its trade" "Wall oven, 27 in is an item of Division 11 Equipment" "$LOG"
 says "one set down" "Set one down on Ground." "$LOG"
 says "not deleted from under it" "Can't delete the item: one is set down from Wall oven, 27 in: take it out of the job first" "$LOG"

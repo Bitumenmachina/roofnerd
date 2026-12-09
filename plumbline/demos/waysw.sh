@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The way on the map (call 242, point 3; demos/waysw.md; contract 240B1, before any code, point 2), and the kit's `on` following it, shown on one control.
-# With the job's menu shut, `on "Larger lettering"` presses the opener "Job menu", waits for a drawn frame, presses the control.
+# With the job's menu shut, `on "Larger text"` presses the opener "Job menu", waits for a drawn frame, presses the control.
 # The red proof: a control with no way that is not in view still fails with the kit's present message.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -28,12 +28,12 @@ export PLUMBLINE_SETTINGS="$T/settings-a.txt"; rm -f "$PLUMBLINE_SETTINGS"
 open_window "$JOB"
 park
 echo "WAYROWS: $(grep -c $'^way\t' "$PLUMBLINE_MAP")"; grep $'^way\t' "$PLUMBLINE_MAP" | head -5
-[ -z "$(where model 'Larger lettering')" ] && echo "SHUT: Larger lettering is not in view, the menu is shut"
+[ -z "$(where model 'Larger text')" ] && echo "SHUT: Larger text is not in view, the menu is shut"
 shot
-on "Larger lettering"; drawn_for 4 6; park
+on "Larger text"; drawn_for 4 6; park
 echo "LETTERING after Larger: $(awk -F'\t' '$1=="lettering" {print $2}' "$PLUMBLINE_MAP")"
 shot
-on "Smaller lettering"; drawn_for 4 6; park
+on "Smaller text"; drawn_for 4 6; park
 echo "LETTERING after Smaller: $(awk -F'\t' '$1=="lettering" {print $2}' "$PLUMBLINE_MAP")"
 close_window
 STEPS
@@ -73,7 +73,7 @@ said() { tail -1 "$PLUMBLINE_MAP.said" 2>/dev/null; }
 # The lettering a step larger, waited for until the program says it is that step (a step is a redraw of everything, and slow).
 larger() {
   xdotool windowraise "$(xdotool search --name 'BuildOS: model' | head -1)"; drawn_for 2 1
-  on "Larger lettering"
+  on "Larger text"
   local n=0
   while [ "$n" -lt 60 ] && ! awk -F'\t' -v w="$1" '$1=="lettering" && $2==w {f=1} END {exit !f}' "$PLUMBLINE_MAP"; do sleep 3; n=$((n + 1)); done
   drawn_for 4 6
@@ -83,7 +83,7 @@ park
 focus; strike f 4; view_rest; park
 echo "F SAID: $(said)"
 larger 1; larger 2; larger 3
-[ -z "$(where model 'Smaller lettering')" ] || esc
+[ -z "$(where model 'Smaller text')" ] || esc
 park
 echo "WINDOW: $(awk -F'\t' '$1=="window" && $2=="model" {print $5, $6}' "$PLUMBLINE_MAP"); LETTERING: $(awk -F'\t' '$1=="lettering" {print $2, $3}' "$PLUMBLINE_MAP")"
 echo "VIEWWAYS: $(grep -cE $'^way\t(Walk|Whole job|North arrow)\tView$' "$PLUMBLINE_MAP") of 3"; grep -E $'^way\t(Walk|Whole job|North arrow)\t' "$PLUMBLINE_MAP"
@@ -120,7 +120,7 @@ cat > "$T/steps-d.sh" <<'STEPS'
 export PLUMBLINE_SETTINGS="$T/settings-d.txt"; rm -f "$PLUMBLINE_SETTINGS"
 larger() {
   xdotool windowraise "$(xdotool search --name 'BuildOS: model' | head -1)"; drawn_for 2 1
-  on "Larger lettering"
+  on "Larger text"
   local n=0
   while [ "$n" -lt 60 ] && ! awk -F'\t' -v w="$1" '$1=="lettering" && $2==w {f=1} END {exit !f}' "$PLUMBLINE_MAP"; do sleep 3; n=$((n + 1)); done
   drawn_for 4 6
@@ -128,7 +128,7 @@ larger() {
 open_window "$JOB"
 park
 larger 1; larger 2; larger 3
-[ -z "$(where model 'Smaller lettering')" ] || esc
+[ -z "$(where model 'Smaller text')" ] || esc
 park
 echo "WINDOW: $(awk -F'\t' '$1=="window" && $2=="model" {print $5, $6}' "$PLUMBLINE_MAP"); LETTERING: $(awk -F'\t' '$1=="lettering" {print $2, $3}' "$PLUMBLINE_MAP")"
 grep -E $'^way\tWall\t' "$PLUMBLINE_MAP" | sed 's/^/WALLWAY: /'
@@ -155,7 +155,7 @@ session_at d 1024x768 | tee "$T/d.log"
 if [ -e "$T/missing-b.txt" ]; then cp "$T/missing-b.txt" "$T/missing.txt"; else rm -f "$T/missing.txt"; fi
 # What is asserted (the lines above are the evidence)
 grep -q "^WAYROWS: [2-9]" "$T/a.log" || { echo "FAIL: the map has no way rows for the lettering"; exit 1; }
-grep -q "^SHUT: " "$T/a.log" || { echo "FAIL: Larger lettering was in view with the job's menu shut"; exit 1; }
+grep -q "^SHUT: " "$T/a.log" || { echo "FAIL: Larger text was in view with the job's menu shut"; exit 1; }
 grep -q "^LETTERING after Larger: 1" "$T/a.log" && grep -q "^LETTERING after Smaller: 0" "$T/a.log" || { echo "FAIL: the lettering did not follow the way"; exit 1; }
 grep -q "not on screen in the model window: No such control" "$T/missing.txt" || { echo "FAIL: a control with no way did not fail with the kit's message"; exit 1; }
 # Sessions c and d (demos/waysw.md points 4 and 5)

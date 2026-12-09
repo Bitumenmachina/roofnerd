@@ -186,7 +186,7 @@ STEPS
 cat > "$T/steps-b.sh" <<'STEPS'
 . "$T/dive.sh"
 open_window "$JOB"; rest
-on "Show See through"; on "Tilt as I zoom in"; park; rest
+on "Show See through"; on "Tilt on zoom"; park; rest
 xdotool mousemove 800 450; drawn_for 2 1
 for i in $(seq 1 14); do xdotool click --repeat 3 --delay 150 5; rest; d=$(field 5); if awk "BEGIN{exit !($d>=270)}"; then break; fi; done
 tilt_to 60; rec start; mark start; shot
@@ -400,7 +400,7 @@ def dive(s):
 
 for s in ("a", "b"):
     if s not in only: continue
-    print(f"  session {s}: {'Tilt as I zoom in on' if s == 'a' else 'Tilt as I zoom in off'}")
+    print(f"  session {s}: {'Tilt on zoom on' if s == 'a' else 'Tilt on zoom off'}")
     out_v, start, end = vf(s, "out"), vf(s, "start"), vf(s, "p%d" % int(open(f"{td}/clicks-{s}.txt").read()))
     if s == "a":
         # 1 out to the lot

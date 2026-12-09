@@ -169,7 +169,7 @@ mkdir -p "$T/b"; J="$T/b/house.json"
 cat > "$T/steps-b.sh" <<'STEPS'
 open_window "$JOB"
 sleep 8; park
-on_at "BIM model"; sleep 12; park
+on_at "IFC"; sleep 12; park
 keep_said 01
 shot; keep_map 01                           # 01 the building written out: what the window says is not in it, and where the estimate is; the lower left
 on "Plan"; sleep 10; park
@@ -196,7 +196,7 @@ for n in 01 02 03 04 05 06; do [ "$OUT/b/$n-model.png" -nt "$T/stamp-b" ] && [ "
 echo
 echo "== 3. The building written out: where the estimate is written out, and no command's name =="
 grep -F "Not in it" "$T/said-b-01.txt" | head -1 | cut -c1-400 | sed 's/^/    | /'
-says "$T/said-b-01.txt" "Estimate workbook, under Write out"
+says "$T/said-b-01.txt" "Estimate (Excel), under Export"
 lacks "$T/said-b-01.txt" "export estimate"
 lacks "$T/said-b-01.txt" '`'
 echo
@@ -262,7 +262,7 @@ echo "    the words \"Priced as\" alone, as a heading or a button, on the panel:
 [ "$n" = 1 ] || { echo "FAIL: \"Priced as\" stands $n times"; exit 1; }
 echo
 echo "== 10. The item's Price row says where its price comes from and how it is changed =="
-shown_text c-01 model "Not typed here: it is what the price list says. To change it, bring in a price list with the new price (Bring in, Price list)."
+shown_text c-01 model "Not typed here: it is what the price list says. To change it, import a price list with the new price (Import, Price list)."
 shown_text c-01 model "a made-up list"
 fi
 fi
