@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The bench (DECISIONS.md call 195, step A): one item looked at alone, in the window.
-# The made-up whole house, the starter tool chest brought in, "Vanity, 36 in" set down
+# The made-up whole house, the sample catalog brought in, "Vanity, 36 in" set down
 # twice; the vanity opened with Change and put on the bench; its width typed on its
 # panel; back to the house with the button and with Esc; undone; a water heater (never
 # set down) put on the bench; and the same typing done again without the bench, to
@@ -40,7 +40,7 @@ export MODEL_ORIGIN="20 14"
 start() {
   open_window "$1"
   sleep 8; park
-  on "Starter tool chest"; sleep 5
+  on "Sample catalog"; sleep 5
   on_at "Item Vanity, 36 in"; sleep 4
   at_model -3.5 6.4 0; sleep 5
   on "Item Vanity, 36 in"; sleep 4

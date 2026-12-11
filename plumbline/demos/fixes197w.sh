@@ -6,7 +6,7 @@
 # call 196). The steps and their figures are in STATUS.md, "The window's six points of call 197: a demonstration".
 #
 # Six sessions, each its own run of the program on its own made-up job:
-#   a  an empty job with a level: the starter assemblies and tool chest, "Vanity, 36 in" twice and the starter water
+#   a  an empty job with a level: the sample assemblies and tool chest, "Vanity, 36 in" twice and the starter water
 #      heater twice; the sheet's Building list and Estimate; the heater priced as "Bought and set" from its panel; a
 #      price typed on one of its lines
 #   b  the same job, the same from the bench; and a size typed on the vanity (the model's `item_size`)
@@ -79,8 +79,8 @@ cat > "$T/steps-a.sh" <<'STEPS'
 export MODEL_ORIGIN="0 0"                 # a job with a level and nothing drawn: the view's origin is the job's zero (call 250: the places below are on the ground, in feet east and north of it)
 open_window "$JOB"
 sleep 8; park
-on "Starter assemblies"; sleep 5
-on "Starter tool chest"; sleep 5
+on "Sample assemblies"; sleep 5
+on "Sample catalog"; sleep 5
 on_at "Item Vanity, 36 in"; sleep 4
 at_model -38 -26.7 0; sleep 5
 on "Item Vanity, 36 in"; sleep 4
@@ -175,7 +175,7 @@ fi
 if wants b; then
 echo
 echo "== Session b: the heater priced as Bought and set from the bench; a size typed on the vanity =="
-# The job of session b: the first job with the starter assemblies and chest, two vanities and two heaters (made at the command line
+# The job of session b: the first job with the sample assemblies and chest, two vanities and two heaters (made at the command line
 # here: it is session a's path, walked there through the buttons).
 J="$T/b/set.json"
 "$P" new "$J" "Set down (not a real job)" >/dev/null

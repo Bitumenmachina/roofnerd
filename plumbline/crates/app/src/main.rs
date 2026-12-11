@@ -1411,7 +1411,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                     doc.choosing = true;
                     doc.say(Tone::Done, format!("Pick an assembly for this {a} from the list on the right."));
                 } else {
-                    tools::cant(doc, "give an assembly", format!("this job has no assembly that goes on a {a}. In the job's menu, under Import, Starter assemblies brings in a set for a whole house"));
+                    tools::cant(doc, "give an assembly", format!("this job has no assembly that goes on a {a}. In the job's menu, under Import, Sample assemblies imports a set for a whole house"));
                 }
             }
         }

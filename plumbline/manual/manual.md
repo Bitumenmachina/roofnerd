@@ -76,7 +76,7 @@ Proven by `demos/navw.sh`. The script reads the path of the view frame by frame.
 
 ## 4. Bring in a plan and set its scale
 
-1. In the job's menu, select **Import**, then **Add drawing**. Pick the file from the
+1. In the job's menu, select **Import**, then **Drawing**. Pick the file from the
    list. Pick the page.
 2. Select **Layers**, then **Set scale** (under **Plans**). Click the two ends of one
    dimension on the drawing. Type the length that the dimension shows.
@@ -160,7 +160,7 @@ Proven by `demos/moneyw.sh`, `demos/pricew.sh`, `demos/d4w.sh` and `demos/d5w.sh
 
 ## 9. Items: place, move, and the bench
 
-1. In the job's menu, select **Import**, then **Starter tool chest**. The items of each
+1. In the job's menu, select **Import**, then **Sample catalog**. The items of each
    trade come in. An item from a maker's sheet comes in with **Spec sheet**.
 2. Select **Cabinets and items**, then **Fixture** or **Equipment**. Pick the item.
    Click where it goes. **All items**, at the foot of that list, opens the tool chest.
@@ -174,7 +174,7 @@ that the sheet does not give is Unknown.
 
 [picture: items | The tool chest at the left and an item's panel at the right; each size is Assumed and says where it came from.]
 [picture: move | A wall moved. The message says what followed it.]
-[picture: bench | An item on the bench. The job: the sample whole house with the starter tool chest brought in and this vanity set down twice in front of the house, in the window (`demos/benchw.sh`). The two vanities are priced by nothing and their places are Assumed: that is why it reads 2 things not priced and 87 to verify, where the house as made reads 85.]
+[picture: bench | An item on the bench. The job: the sample whole house with the sample catalog imported and this vanity set down twice in front of the house, in the window (`demos/benchw.sh`). The two vanities are priced by nothing and their places are Assumed: that is why it reads 2 things not priced and 87 to verify, where the house as made reads 85.]
 
 Proven by `demos/itemlibw.sh`, `demos/itemneww.sh`, `demos/movew.sh`, `demos/benchw.sh`
 and `demos/shapebenchw.sh`.
@@ -308,7 +308,7 @@ The window brings in these files, each picked from a list:
 
 | File | Row under Import (job's menu) |
 |---|---|
-| Plan: PDF, PNG, JPEG | Add drawing |
+| Plan: PDF, PNG, JPEG | Drawing |
 | Scan: PLY | Scan |
 | Another trade's or a designer's model: IFC | IFC model |
 | Supplier's price list: CSV, XLSX | Price list |

@@ -153,7 +153,7 @@ pub fn names_in(menu: Menu, doc: &Doc, snap: &Snapshot) -> Vec<String> {
     match menu {
         Menu::Job => out.extend(["Import", "Export", "Save", "Save as", "Activity log", "Shortcuts", "Getting started", "Smaller text", "Larger text"].map(String::from)),
         Menu::Bring => {
-            out.extend(["Add drawing", "Starter assemblies", "Starter tool chest"].map(String::from));
+            out.extend(["Drawing", "Sample assemblies", "Sample catalog"].map(String::from));
             out.extend(crate::model::Bring::ALL.map(|what| what.name().to_string()));
         }
         Menu::Write => out.extend(crate::model::WriteOut::ALL.map(|what| what.name().to_string())),

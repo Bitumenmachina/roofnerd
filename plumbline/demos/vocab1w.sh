@@ -67,6 +67,10 @@ if [ -n "$(where model 'Getting started #2')" ]; then press "Getting started #2"
 drawn_for 4 4; park; drawn_for 2 2
 keep_map steps; shot
 shut "Getting started sheet"
+# Drawing, clicked: the list's heading and the line said (call 306, J2).
+b="$(lines)"; press "Drawing"; wait_said "$b"; park; drawn_for 2 2
+keep_map drawing; echo "W DRAWING SAID: $(last_said)"; shot
+esc; park; drawn_for 2 2
 close_window
 STEPS
 
@@ -204,8 +208,16 @@ def title_and_rows(name, sheet):
     return texts_in(mm, mm["rect"][sheet])[:1], controls_in(mm, sheet)
 IMPORT = ["Price list", "Assemblies", "Estimate", "IFC model", "Spec sheet", "Catalog", "Scan"]
 t, rows = title_and_rows("import", "Import sheet")
-others = [r for r in (rows or []) if r not in ("Add drawing", "Starter assemblies", "Starter tool chest")]
-line("v4", "Import: titled Import; its rows for what is not a drawing " + ", ".join(IMPORT), t == ["Import"] and others == IMPORT, f"title {t}; rows {rows}")
+FIRST = ["Drawing", "Sample assemblies", "Sample catalog"]
+line("v4", "Import: titled Import; its rows " + ", ".join(FIRST + IMPORT), t == ["Import"] and rows == FIRST + IMPORT, f"title {t}; rows {rows}")
+mi = mapped("w", "import")
+seen_i = (set(plain(n) for n in mi["names"]) | set(plain(n) for n in mi["rect"]) | set(w for w, _ in mi["ways"]) | set(t[3] for t in mi["types"])) if mi else set()
+oldi = sorted(w for w in seen_i if w in ("Add drawing", "Add a drawing", "Starter assemblies", "Starter tool chest"))
+line("v4b", "none of Add drawing, Starter assemblies, Starter tool chest on the map", mi is not None and not oldi, oldi or "none")
+md = mapped("w", "drawing")
+heads = [t[3] for t in md["types"] if t[3] in ("Import: Drawing", "Add drawing")] if md else None
+line("v4c", "Drawing clicked: the list's heading reads \"Import: Drawing\" and the program says \"Drawing: pick the plan from the list, or drop the file on this window.\"",
+     heads == ["Import: Drawing"] and got("W DRAWING SAID") == "Drawing: pick the plan from the list, or drop the file on this window.", f"heading {heads}; said {got('W DRAWING SAID')!r}")
 EXPORT = ["IFC", "Estimate (Excel)", "Estimate (CSV)", "Supplier report", "Subcontractor report", "PM report", "Catalog (CSV)", "VIF list"]
 t, rows = title_and_rows("export", "Export sheet")
 line("v5", "Export: titled Export; its rows " + ", ".join(EXPORT), t == ["Export"] and rows == EXPORT, f"title {t}; rows {rows}")
@@ -247,6 +259,9 @@ title = texts_in(ms, ms["rect"]["Getting started sheet"])[:1] if ms and "Getting
 nxt = [t[3] for t in ms["types"] if t[3].startswith("Next: ")] if ms else []
 ok = title == ["Getting started"] and len(nxt) >= 1 and all(re.fullmatch(r"Next: .+ · \d+ of \d+", n) and not n.endswith("done") for n in nxt)
 line("v8", "Getting started: titled so; the next-step line reads \"Next: {step} · {n} of {m}\", not ending in done", ok, f"title {title}; line {nxt}")
+allw = [t[3] for t in ms["types"]] if ms else []
+line("v8b", "Getting started: the second step reads \"Import a drawing and set its scale\", and \"Add a drawing\" is not on the screen",
+     "Import a drawing and set its scale" in allw and not [w for w in allw if "Add a drawing" in w or "Add drawing" in w], [w for w in allw if "drawing" in w.lower()])
 # 9. Layers: Pin, then Pinned; Tilt on zoom a switch; nothing written under Sun.
 ml, mp, mv = mapped("h", "layers"), mapped("h", "pinned"), mapped("h", "view")
 def words_of(mm, name): return texts_in(mm, mm["rect"][name]) if mm and name in mm["rect"] else None

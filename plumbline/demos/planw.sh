@@ -66,7 +66,7 @@ cp "$J" "$T/before.json"
 # it was 619): its ends were at (480, 696) and (1099, 699) and are at (512, 664) and
 # (1060, 667).)
 { preamble "$J" "$T/app1.log" "$OUT"; cat <<SESSION
-on "Add drawing"; sleep 2; typed "$T/usda-7213.pdf, 4" # Add drawing: the file, and its page
+on "Drawing"; sleep 2; typed "$T/usda-7213.pdf, 4" # Drawing: the file, and its page
 sleep 30                                # a scanned sheet takes a while to read
 on "Drawing usda-7213, page 4"          # the drawing, selected: what was not read from it
 park
@@ -113,7 +113,7 @@ echo "== A vector plan: the made-up plan, its own lines snapped to =="
 # (1061, 653), (1061, 305) and (539, 305), and its dimension line runs from (539, 688) to
 # (1061, 688). Every click below is a few pixels off the place it is for.
 { preamble "$V" "$T/app2.log" "$OUT/made-up"; cat <<SESSION
-on "Add drawing"; sleep 2; typed "$T/made-up-plan.pdf" # Add drawing
+on "Drawing"; sleep 2; typed "$T/made-up-plan.pdf" # Drawing
 sleep 8
 on "Set scale"                          # Set scale, from one dimension
 xdotool mousemove \$(plan_px 13.02 8.78); drawn_for 2 3

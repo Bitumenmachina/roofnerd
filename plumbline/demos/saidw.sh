@@ -100,9 +100,9 @@ session_steps() {   # $1 the letter, capital; $2 how many presses of Larger
     press "Activity log"; sleep 5; park
     keep_map W-M; shot
     esc; park
-    # Message C: the starter tool chest in, the vanity put on the bench.
+    # Message C: the sample catalog in, the vanity put on the bench.
     esc; park
-    press "Starter tool chest"; sleep 6; park
+    press "Sample catalog"; sleep 6; park
     on_at "Change item Vanity, 36 in"; sleep 5
     # On the bench the tool chest stays open beside the item (clusters::open_menu, call 195, 268): it is not put away, and Esc there would
     # leave the bench. Whether the strip stands there is what S3 reads.

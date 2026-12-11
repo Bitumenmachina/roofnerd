@@ -42,8 +42,8 @@ sleep 8; park
 # Call 250: the patch the pictures are read at, from a place on the south plane (9.5 ft east, 4 ft in from its eave, 11.5 ft up: 9 + 5 * 6 / 12) to a place on the
 # south face under the eave (19.9 ft east, 6.7 ft up), from the view as opened.
 place_box patch 9.5 4 11.5 19.9 -1 6.7
-on "Starter assemblies"; sleep 5
-shot                                    # 01 the roof as opened, the starter assemblies in
+on "Sample assemblies"; sleep 5
+shot                                    # 01 the roof as opened, the sample assemblies in
 at_model 9.5 4 11.5; sleep 4              # a plane of the roof, on the model
 on "Whole roof"; sleep 4; park
 shot                                    # 02 the whole roof picked: its own figures

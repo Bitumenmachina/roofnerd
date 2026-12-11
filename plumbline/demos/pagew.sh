@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # A plan and its page picked from a list (DECISIONS.md calls 94 and 98): in a new job,
-# Add drawing lists what is where the job is kept; USDA Plan No. 7213 (public domain; a
+# Drawing lists what is where the job is kept; USDA Plan No. 7213 (public domain; a
 # scan of four pages) is clicked, its pages are listed, and page 4 is clicked. Nothing
 # is typed but the level. The words of the list are a builder's: a name without its
 # ending, what it is in a word, no path.
@@ -33,7 +33,7 @@ printf 'item,unit,price\nmade-up item,EA,1.00\n' > "$T/job/price lists/made-up.c
 touch "$T/started"
 says() { grep -qF -- "$2" <<<"$3" || { echo "FAIL: $1: not said: $2"; echo "$3" | head -60; exit 1; }; printf '    %s\n' "$2"; }
 
-echo "== The session: a new job; a level; Add drawing; the plan clicked; page 4 clicked; save =="
+echo "== The session: a new job; a level; Drawing; the plan clicked; page 4 clicked; save =="
 cat > "$T/session.sh" <<SESSION
 #!/bin/bash
 export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
@@ -41,7 +41,7 @@ export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
 open_window "$J"
 sleep 8; park
 on "Add level"; sleep 2; typed "Ground, 0 ft, 8 ft"
-on "Add drawing"; sleep 4
+on "Drawing"; sleep 4
 shot                                    # 01 the list: the plan by its name, a folder, the way back out
 on "File usda-7213.pdf"; sleep 5        # the plan, clicked
 shot                                    # 02 its four pages, at the head of the list

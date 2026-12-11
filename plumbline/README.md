@@ -51,7 +51,7 @@ The window opens on an empty job with the next step in one line at the top left,
 the job's name: add a level, add a drawing and set its scale, draw the walls, and so on
 to a price. Click it to see all ten steps. To try it on a real plan,
 `tools/fetch-plans.sh` fetches a public-domain USDA farmhouse plan into `plans/` (it
-needs the network once); in the window, Add drawing (in the job's menu, under Import)
+needs the network once); in the window, Drawing (in the job's menu, under Import)
 lists it to pick.
 
 To run the demonstrations as well (each is a script that drives the real program and
@@ -126,7 +126,7 @@ demos/moneyw.sh            # what the window says when money is at stake: a roof
 demos/roofw.sh             # a roof priced once in the window: an assembly given to one plane goes on all four, a price typed once prices every plane, a rate said in squares
 demos/pagew.sh             # a plan and its page picked from a list in the window, with two clicks and nothing typed
 demos/gablew.sh            # priced work taken off in the window: a wall's assembly changed, a hip made a gable; what went, and the job cost before and after
-demos/itemlibw.sh          # the item library in the window: starter items by trade, one set down, an item opened and changed, the library written out and read back
+demos/itemlibw.sh          # the item library in the window: sample items by trade, one set down, an item opened and changed, the library written out and read back
 demos/turnw.sh             # a panelboard set down into a wall on plan, turned a quarter to clear it, and widened in the library where it stands
 demos/itemneww.sh          # an item typed into the job's library in the window, given its trade, renamed with what stands, kept from deletion while one stands, and another taken out
 demos/benchw.sh            # the bench (call 195, step A): an item opened and put on a floor of its own, alone, drawn as it is set down, with its width, depth and height dimensioned; no tool offered; a size typed on its panel is Assumed and says how many set down from it follow; back to the house by the button and by Esc to the view that was left; the water heater, never set down, the same way; the saved job the same to the byte as without the bench
@@ -157,7 +157,7 @@ demos/twoplansw.sh         # a plan in the second window (call 222, part C; call
 demos/carryw.sh            # a vanity picked up in the model and carried clear of a clash, red while it is in it; pictures in demos/captured/carry
 demos/itemsw.sh            # in the window: a maker's sheet made into an item, one set down with a click, and the BIM model, workbook, CSV and lenses written out; pictures in demos/captured/items
 demos/toolsw.sh            # a tool shows the sizes it will place and typing is never thrown away; pictures in demos/captured/tools
-demos/pricew.sh            # the same in the window: Starter assemblies, an assembly picked from the list and changed, a price typed on the sheet
+demos/pricew.sh            # the same in the window: Sample assemblies, an assembly picked from the list and changed, a price typed on the sheet
 demos/dress.sh             # what the house is dressed in, read from what is priced on it: each wall, the roof, a window and a door, with the line that says so
 demos/dressw.sh            # the same in the window: one cladding to a wall, the priced sample house, and the same house bare; pictures in demos/captured/dress
 demos/vif.sh               # the verify-in-field list: each question, what to measure, and the dollars riding on it, before and after measuring
@@ -318,7 +318,7 @@ elevation of its floor, and floor-to-floor, like `Ground`, `0 ft`, `9 ft`). Then
 The plan you were given goes under the level it is a plan of: a PDF (drawn or scanned),
 a PNG or a JPEG.
 
-* **Add drawing**, in the job's menu under Import: pick the file from the list, and
+* **Drawing**, in the job's menu under Import: pick the file from the list, and
   for a PDF of more than one page, pick the page. Or drop the file on the window. The
   sheet appears under the plan and says it has no scale yet. Nothing can be traced over
   it until it has one.
@@ -412,7 +412,7 @@ its lines are labor (framing a wall, hanging siding, setting a window), each wit
 "no production rate"; click that and type how fast your crew does it (`40 SF/hr`, or
 `0.5 hr/EA`), then its price by the hour.
 
-In the window: under **Import**, click **Starter assemblies**. Click a wall, then
+In the window: under **Import**, click **Sample assemblies**. Click a wall, then
 **Assembly**, and pick one from the list. Its lines are on the sheet's Estimate tab,
 each with a field for its price; the recap, the sixteen divisions and the price at
 the top right follow as you type. Pick another assembly for the same wall and it

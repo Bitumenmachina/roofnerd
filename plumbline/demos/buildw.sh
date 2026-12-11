@@ -46,7 +46,7 @@ export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
 open_window "$J"
 xdotool key t; drawn_for 3 4
 on "Add level"; sleep 2; typed "Ground, 0 ft, 8 ft"    # Add level
-on "Add drawing"; sleep 2; typed "$T/made-up-plan.pdf" # Add drawing
+on "Drawing"; sleep 2; typed "$T/made-up-plan.pdf" # Drawing
 sleep 8
 on "Set scale"                          # Set scale, from one dimension
 at 13.02 8.78                           # the ends of the PDF's own dimension line

@@ -1083,7 +1083,7 @@ pub(crate) fn picker(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
     };
     match doc.entry {
         Some((Entry::Drawing, _)) => {
-            heading(c, fonts, "Add drawing");
+            heading(c, fonts, "Import: Drawing");
             c.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(4.0), padding: UiRect::axes(px(6.0), px(4.0)), flex_shrink: 0.0, ..default() }).with_children(|f| {
                 let typed = doc.entry.as_ref().map(|e| e.1.clone()).unwrap_or_default();
                 // The plan picked, when it has more than one page: its pages, each a
@@ -1232,8 +1232,8 @@ pub(crate) fn steps_of(doc: &Doc, snap: &Snapshot) -> Vec<Step> {
             done: scaled || (walls && snap.drawings.is_empty()),
             // Ticked with no drawing added, the step read as a thing done that was
             // not (J22B-47): it says what happened instead.
-            what: if walls && snap.drawings.is_empty() { "Add a drawing (optional: walls are drawn)" } else { "Add a drawing and set its scale" },
-            how: if snap.drawings.is_empty() { "In the job's menu press Import, then Add drawing, and pick the plan from the list (PDF, PNG or JPEG), or drop the file on this window.".into() } else { "Press Layers, then Set scale, then click the two ends of one dimension on the drawing, and type the dimension.".into() },
+            what: if walls && snap.drawings.is_empty() { "Import a drawing (optional: walls are drawn)" } else { "Import a drawing and set its scale" },
+            how: if snap.drawings.is_empty() { "In the job's menu press Import, then Drawing, and pick the plan from the list (PDF, PNG or JPEG), or drop the file on this window.".into() } else { "Press Layers, then Set scale, then click the two ends of one dimension on the drawing, and type the dimension.".into() },
         },
         Step { done: walls, what: "Draw the walls", how: "Click Wall in the bar at the bottom, or press 1. Type its thickness and height, then click each corner.".into() },
         Step {
@@ -1248,7 +1248,7 @@ pub(crate) fn steps_of(doc: &Doc, snap: &Snapshot) -> Vec<Step> {
         Step { done: floors && rooms, what: "Add the floor and name the rooms", how: if floors { "Click Room, click inside a room, and type its name.".into() } else { "Click Floor, then anywhere on the level. Then Room, for each room.".into() } },
         Step { done: !snap.planes.is_empty(), what: "Add the roof", how: "Click Roof. Type its pitch and eave height, then click each corner of its outline and the first again.".into() },
         Step { done: services, what: "Run the ducts, pipes and wiring", how: "Click Duct, Pipe, Conduit or Cable, then click along its run. Equipment and Fixture stand where you click.".into() },
-        Step { done: priced, what: "Price it", how: if lined { "Cost lines are on, with no price yet. On the sheet's Estimate tab click a line's unit cost and type it; or click the thing here and press U. Import, Price list brings a supplier's prices.".into() } else { "In the job's menu, under Import, Starter assemblies gives the job a set to price with. Then click a wall or a roof plane, Assembly, and pick one; or Allowance for a price per SF. The sheet window shows the estimate.".into() } },
+        Step { done: priced, what: "Price it", how: if lined { "Cost lines are on, with no price yet. On the sheet's Estimate tab click a line's unit cost and type it; or click the thing here and press U. Import, Price list brings a supplier's prices.".into() } else { "In the job's menu, under Import, Sample assemblies gives the job a set to price with. Then click a wall or a roof plane, Assembly, and pick one; or Allowance for a price per SF. The sheet window shows the estimate.".into() } },
         Step { done: priced && unsure == 0, what: "Verify in field", how: format!("{unsure} to verify. The sheet's Verify in field tab lists them by the dollars riding on each. Click one, click a value marked Measure, and type what the tape or laser reads.") },
         Step { done: !doc.edited && walls, what: "Save", how: format!("Click Save, or press {}.", crate::screen::command_key('s')) },
     ]
@@ -1607,9 +1607,9 @@ pub(crate) fn drawings_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &
             });
         }
         // Set scale and Line up stand under the plans' rows, once, for the plan in hand: the one selected, else the first (they were beside the
-        // Add drawing button, which is a way of bringing a plan in and is in the Bring in sheet).
+        // Drawing button, which is a way of bringing a plan in and is in the Bring in sheet).
         if on_show.is_empty() {
-            c.spawn(Node { padding: UiRect::axes(px(6.0), px(3.0)), flex_shrink: 0.0, ..default() }).with_child((text(fonts, "No plan under this level. Bring one in from the job's menu.", 13.0, Weight::Regular, theme::ink_soft()), Pickable::IGNORE));
+            c.spawn(Node { padding: UiRect::axes(px(6.0), px(3.0)), flex_shrink: 0.0, ..default() }).with_child((text(fonts, "No plan under this level. Import one (Job menu, Import).", 13.0, Weight::Regular, theme::ink_soft()), Pickable::IGNORE));
         } else {
             c.spawn(Node { padding: UiRect::axes(px(6.0), px(3.0)), column_gap: px(4.0), row_gap: px(4.0), flex_wrap: FlexWrap::Wrap, flex_shrink: 0.0, ..default() }).with_children(|b| {
                 on_click(&mut button(b, fonts, "Set scale", "", doc.draw.tool == Some(Tool::Scale)), |doc| tools::start(doc, Tool::Scale));
@@ -1630,20 +1630,20 @@ pub(crate) fn bring_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc
             _ => {
                 c.spawn(Node { padding: UiRect::axes(px(6.0), px(3.0)), column_gap: px(4.0), row_gap: px(4.0), flex_wrap: FlexWrap::Wrap, flex_shrink: 0.0, ..default() }).with_children(|b| {
                     // A plan to trace over (a PDF or a picture): the first thing a job brings in.
-                    on_click(&mut button(b, fonts, "Add drawing", "", false), |doc| {
+                    on_click(&mut button(b, fonts, "Drawing", "", false), |doc| {
                         doc.browse = None;
                         doc.open(Entry::Drawing, "");
-                        doc.say(Tone::Done, "Add drawing: pick the plan from the list, or drop the file on this window.");
+                        doc.say(Tone::Done, "Drawing: pick the plan from the list, or drop the file on this window.");
                         set_goal(2, 0.0);
                     });
                     // The set of assemblies the program ships with: no file to find.
-                    on_click(&mut button(b, fonts, "Starter assemblies", "", false), |doc| {
+                    on_click(&mut button(b, fonts, "Sample assemblies", "", false), |doc| {
                         crate::bring::starter(doc);
                         doc.glass.menu = None;
                         doc.touch();
                     });
                     // And the set of things to place: fixtures, equipment, furnishings.
-                    on_click(&mut button(b, fonts, "Starter tool chest", "", false), |doc| {
+                    on_click(&mut button(b, fonts, "Sample catalog", "", false), |doc| {
                         crate::bring::starter_items(doc);
                         doc.glass.menu = None;
                         doc.touch();
@@ -1673,7 +1673,7 @@ pub(crate) fn systems_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &D
     use crate::tools::{self, Tool};
     let _ = (&tools::start, Tool::Wall);
         // Each system has its own switch. They come after the drawings: a job with
-        // eight systems pushed Add drawing, the second step of a first job, below the
+        // eight systems pushed Drawing, the second step of a first job, below the
         // foot of the panel (J22B-29).
         if !snap.systems.is_empty() {
             for system in &snap.systems {
@@ -1816,7 +1816,7 @@ pub(crate) fn chest_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc
 }
 
 /// What an empty tool chest says (call 281).
-pub const CHEST_EMPTY: &str = "No items yet. Import the Starter tool chest (Job menu, Import), or make one with New item.";
+pub const CHEST_EMPTY: &str = "No items yet. Import the Sample catalog (Job menu, Import), or make one with New item.";
 
 /// The write rows, as the Job panel held them and as the sheet that holds them now draws them.
 pub(crate) fn write_block(c: &mut ChildSpawnerCommands, fonts: &Fonts) {
@@ -1991,7 +1991,7 @@ pub(crate) fn cabinets_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &
             });
         };
         if snap.boxes.is_empty() {
-            c.spawn(text(fonts, "This job has no cabinet boxes to set. Bring the starter tool chest in first (in the job's menu, Import, Starter tool chest). Esc cancels.", 11.0, Weight::Regular, theme::ink_soft()));
+            c.spawn(text(fonts, "This job has no cabinet boxes to set. Import the sample catalog first (Job menu, Import, Sample catalog). Esc cancels.", 11.0, Weight::Regular, theme::ink_soft()));
             return;
         }
         line(c, "Boxes", straight.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(" "));
@@ -3390,7 +3390,7 @@ pub(crate) fn item_bench(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
         let mut goes: Vec<&String> = snap.assemblies.iter().filter(|a| kind.is_some_and(|k| a.1.contains(&k))).map(|a| &a.0).collect();
         goes.sort();
         if goes.is_empty() {
-            hint(p, "This job has no assembly that goes on this kind of thing. In the job's menu, under Import, Starter assemblies brings in a set.");
+            hint(p, "This job has no assembly that goes on this kind of thing. In the job's menu, under Import, Sample assemblies imports a set.");
         } else {
             hint(p, "Click one: each of this item set down takes its lines.");
         }

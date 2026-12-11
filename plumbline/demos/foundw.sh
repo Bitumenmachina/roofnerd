@@ -36,15 +36,15 @@ read -r W_S _ <<<"$("$P" wall "$J" "$L" "$WT" --points "0,0 40,0 40,28 0,28" --c
 cp "$J" "$T/before.json"
 
 echo
-echo "== The session: Starter assemblies; the ground away; the south footing and the south wall each given its assembly; the estimate; save =="
+echo "== The session: Sample assemblies; the ground away; the south footing and the south wall each given its assembly; the estimate; save =="
 cat > "$T/session.sh" <<SESSION
 #!/bin/bash
 export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
 . "$PWD/demos/window.sh"
 open_window "$J"
 shot                                    # 01 as opened: the foundation under the ground
-on "Starter assemblies"; park
-shot                                    # 02 the starter assemblies brought in
+on "Sample assemblies"; park
+shot                                    # 02 the sample assemblies brought in
 on "Show Ground"; park; sleep 4
 shot                                    # 03 the ground away: the footings under the walls
 on "Plan"; sleep 8
@@ -90,4 +90,4 @@ says "$T/ws.txt" "Foundation wall, poured concrete"
 says "$T/ws.txt" "with waste: Wall concrete 4.1481 CY"
 says "$T/ws.txt" "quantity: Anchor bolts, 1/2 in, with nut and washer 8 EA"
 says "$T/ws.txt" "? quantity: Dampproofing, outside face unknown"
-echo "  PASS: in the window, the starter assemblies came in with one click, the ground was taken away, a footing and a wall were picked on the plan and each given its assembly from the list, and the saved job has the figures worked by hand"
+echo "  PASS: in the window, the sample assemblies came in with one click, the ground was taken away, a footing and a wall were picked on the plan and each given its assembly from the list, and the saved job has the figures worked by hand"

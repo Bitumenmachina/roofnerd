@@ -110,7 +110,7 @@ cp "$T/map.txt" "$T/map-open-list.txt"
 shot                                     # 07 the jobs again, to open one in this window
 sheet "Layout addition-12-ft-b"; sleep 14; park
 shot                                     # 08 the kept copy is open in this window
-on "Starter tool chest"; sleep 6              # a change not saved
+on "Sample catalog"; sleep 6              # a change not saved
 sheet "Open another layout"; sleep 3; park
 cp "$T/map.txt" "$T/map-grey.txt"
 sheet "Layout addition-12"; sleep 5; park

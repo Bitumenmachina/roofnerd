@@ -220,19 +220,19 @@ pub fn dropped(doc: &mut Doc, file: &str) {
     }
 }
 
-/// The starter assemblies the program ships with, brought into the job: whole assemblies
+/// The sample assemblies the program ships with, brought into the job: whole assemblies
 /// for a house's walls, floors, rooms, roof, openings and runs, with a line in every one
 /// of the sixteen divisions and no price on any of them.
 pub fn starter(doc: &mut Doc) {
     let done = plumbline_sheets::read(tables::STARTER_LIBRARY.as_bytes(), None).and_then(|sheet| tables::assemblies_in(&mut doc.job, &sheet.rows, Some(&sheet.numbers)));
     match done {
-        Ok(b) if b.done.is_empty() => doc.say(Tone::Done, "The starter assemblies are already in this job. Click a wall, a floor, a room or a roof plane, then Assembly."),
+        Ok(b) if b.done.is_empty() => doc.say(Tone::Done, "The sample assemblies are already in this job. Click a wall, a floor, a room or a roof plane, then Assembly."),
         Ok(b) => {
             doc.job.derive();
-            doc.edit("imported the starter assemblies");
-            doc.say(Tone::Done, format!("Imported {} starter assemblies: walls, floors, rooms, roofs, doors, windows and runs, with no prices. Click one of those on the model, then Assembly.", b.done.len()));
+            doc.edit("imported the sample assemblies");
+            doc.say(Tone::Done, format!("Imported {} sample assemblies: walls, floors, rooms, roofs, doors, windows and runs, with no prices. Click one of those on the model, then Assembly.", b.done.len()));
         }
-        Err(why) => crate::tools::cant(doc, "import the starter assemblies", why),
+        Err(why) => crate::tools::cant(doc, "import the sample assemblies", why),
     }
     doc.touch();
 }
@@ -248,13 +248,13 @@ pub fn starter_items(doc: &mut Doc) {
         n => format!(" {n} are in the job already and were left as they are here: what was changed on them is kept."),
     };
     match done {
-        Ok((b, _)) if b.done.is_empty() => doc.say(Tone::Done, "The starter tool chest is already in this job, and each item was left as it is here. They are in the tool chest (Cabinets and items, then All items): click one, then click where one stands."),
+        Ok((b, _)) if b.done.is_empty() => doc.say(Tone::Done, "The sample catalog is already in this job, and each item was left as it is here. They are in the tool chest (Cabinets and items, then All items): click one, then click where one stands."),
         Ok((b, kept)) => {
             doc.job.derive();
-            doc.edit("imported the starter tool chest");
-            doc.say(Tone::Done, format!("Imported {} starter items, trade by trade, at typical sizes: each size is Assumed until the product is chosen.{} They are in the tool chest (Cabinets and items, then All items): click one, then click where one stands; Change opens it to be changed.", b.done.len(), left(&kept)));
+            doc.edit("imported the sample catalog");
+            doc.say(Tone::Done, format!("Imported {} sample items, trade by trade, at typical sizes: each size is Assumed until the product is chosen.{} They are in the tool chest (Cabinets and items, then All items): click one, then click where one stands; Change opens it to be changed.", b.done.len(), left(&kept)));
         }
-        Err(why) => crate::tools::cant(doc, "import the starter tool chest", why),
+        Err(why) => crate::tools::cant(doc, "import the sample catalog", why),
     }
     doc.touch();
 }

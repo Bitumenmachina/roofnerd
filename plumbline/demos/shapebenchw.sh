@@ -8,7 +8,7 @@
 #
 # Four sessions in the window, each on its own run of the program and each from the job the one before left (so that each
 # can be run in ten minutes), then the command line:
-#   a  the made-up whole house and the starter tool chest, "Vanity, 36 in" set down twice; the bench; its three blocks; a click on
+#   a  the made-up whole house and the sample catalog, "Vanity, 36 in" set down twice; the bench; its three blocks; a click on
 #      the third; a figure typed on a starter shape (refused); "Keep as a new shape"                     (steps 1 to 3)
 #   b  a block added, its six figures typed; the panel on the vanity's front measured in the picture; a figure above the box
 #      refused                                                                                           (steps 4 and 5)
@@ -72,7 +72,7 @@ export MODEL_ORIGIN="20 14"
 start() {
   open_window "$1"
   sleep 8; park
-  on "Starter tool chest"; sleep 5
+  on "Sample catalog"; sleep 5
   on_at "Item Vanity, 36 in"; sleep 4
   at_model -3.5 6.4 0; sleep 5
   on "Item Vanity, 36 in"; sleep 4

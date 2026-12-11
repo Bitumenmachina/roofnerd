@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Pricing from the window with the starter assemblies: a made-up house with nothing
-# priced is opened; the starter assemblies are brought in with one click; a wall is given
+# Pricing from the window with the sample assemblies: a made-up house with nothing
+# priced is opened; the sample assemblies are brought in with one click; a wall is given
 # an assembly from the list of those that go on a wall, then changed to another; a price
 # is typed on the sheet; and the saved job is read back.
 # Run from the repository root:  demos/pricew.sh [folder for the pictures]
@@ -41,7 +41,7 @@ read -r SOUTH EAST NORTH WEST <<<"$("$P" wall "$J" "$S" "$WT" --points "0,0 24,0
 cp "$J" "$T/before.json"
 
 echo
-echo "== The session: Starter assemblies; the south wall; Assembly; lap siding, then brick; a price on the sheet; save =="
+echo "== The session: Sample assemblies; the south wall; Assembly; lap siding, then brick; a price on the sheet; save =="
 cat > "$T/session.sh" <<SESSION
 #!/bin/bash
 export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
@@ -54,8 +54,8 @@ place_box wall 9.4 -0.25 2.35 14.5 -0.25 4.4
 place_xy 11.4 -0.25 3.5; WX=\$PX; WY=\$PY
 shot                                    # 01 as opened: a bare house
 grep -P '^model\tTag ' "\$PLUMBLINE_MAP" > "\$T/tags-01.txt" || : > "\$T/tags-01.txt"   # the roof's tags as it opened (call 279, demos/tagsw.md)
-on "Starter assemblies"; park
-shot                                    # 02 the starter assemblies brought in
+on "Sample assemblies"; park
+shot                                    # 02 the sample assemblies brought in
 click \$WX \$WY                          # the south wall, between its door and its window
 on "Assembly"; park
 shot                                    # 03 the assemblies that go on a wall, listed
@@ -156,4 +156,4 @@ for name, what, test, want in [
     print("    picture %s, the south wall (%s): %s  %s" % (name, what, c, "as wanted" if good else "FAIL: wanted " + want))
 sys.exit(0 if ok else 1)
 PY
-echo "  PASS: the starter assemblies were brought in with one click, a wall was given one from the list and changed to another, a price and a production rate were typed on the sheet, and the saved job has the brick assembly's lines, the price and its division"
+echo "  PASS: the sample assemblies were brought in with one click, a wall was given one from the list and changed to another, a price and a production rate were typed on the sheet, and the saved job has the brick assembly's lines, the price and its division"

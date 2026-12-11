@@ -55,7 +55,7 @@ from_corner() { at "\$(awk -v a="\$E0" -v d="\$1" 'BEGIN { print a + d }')" "\$(
 shot                                    # 01 a new job: Next steps says where to start
 on "Plan"; sleep 4
 on "Add level"; sleep 2; typed "Ground, 0 ft, 8 ft"
-on "Add drawing"; sleep 2; typed "$T/usda-7213.pdf, 4"
+on "Drawing"; sleep 2; typed "$T/usda-7213.pdf, 4"
 sleep 30                                # a scanned sheet takes a while to read
 closer 35.32 36.84                      # (call 250: a place on the sheet, in feet of the plan as shown)
 on "Set scale"

@@ -203,13 +203,13 @@ cat > "$T/steps-g.sh" <<'STEPS'
 # the same drawing added with the second window never opened, and with it opened and used: the two jobs are the same, byte for byte
 cp "$JOB" "$T/g1.json"
 JOB="$T/g1.json"; open_window "$JOB"
-on "Add drawing"; sleep 2; typed "$T/made-up-plan.pdf"; sleep 8
+on "Drawing"; sleep 2; typed "$T/made-up-plan.pdf"; sleep 8
 xdotool key F2; drawn_for 3 5; close_window
 sleep 2
 cp "$T/g1.json" "$T/g1-saved.json"
 cp "$T/house.json" "$T/g2.json"
 JOB="$T/g2.json"; open_window "$JOB"
-on "Add drawing"; sleep 2; typed "$T/made-up-plan.pdf"; sleep 8
+on "Drawing"; sleep 2; typed "$T/made-up-plan.pdf"; sleep 8
 sheet "Window Plan"; sleep 10
 sheet "Two plans"; sleep 10
 sheet "Plan 1 shows"; sleep 3
