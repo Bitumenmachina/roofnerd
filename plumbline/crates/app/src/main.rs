@@ -582,6 +582,8 @@ struct Burst {
     after_entry: bool,
     /// The burst going on has been said to be unused.
     said: bool,
+    /// The line as it stood when boxes typed before a run were last answered (call 305).
+    boxes_said: String,
     /// More keys came after the key that ended an entry, in the same frame: a second
     /// reading, not used, and not yet said.
     trailing: bool,
@@ -594,6 +596,22 @@ struct Burst {
 const BURST_GAP: f64 = 0.12;
 /// A burst is over this long after its last character: seconds.
 const BURST_TAIL: f64 = 0.35;
+
+/// What is said when cabinet boxes are typed before the run has a wall to start on (call 197, point 11; call 305).
+const BOXES_NO_RUN: &str = "No run is started yet, so the boxes typed were not set. Click the wall's face where the run starts, on the room's side, then type the boxes, like B18 SB36 B24.";
+
+/// A key struck with the Cabinets tool in hand and no run started is a box being typed (B18, SB36, W3030) when it is a
+/// letter, a number or the space between two boxes: at a hand's pace as in a burst, it is never a key of the window
+/// (call 305: B opened an allowance on the wall that was selected, and the box's number went into it).
+fn box_before_a_run(tool: Option<tools::Tool>, field_open: bool, key: &Key) -> bool {
+    tool == Some(tools::Tool::Cabinets)
+        && !field_open
+        && match key {
+            Key::Space => true,
+            Key::Character(c) => !c.is_empty() && c.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == ' '),
+            _ => false,
+        }
+}
 
 #[allow(clippy::too_many_arguments)]
 fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut commands: Commands, mut doc: ResMut<Doc>, mut orbit: ResMut<Orbit>, snap: Res<Snapshot>, mut typed: MessageReader<KeyboardInput>, mut struck: MessageReader<KeyboardInput>, time: Res<Time<Real>>, mut burst: Local<Burst>, keys: Res<ButtonInput<KeyCode>>, primary: Query<Entity, With<PrimaryWindow>>, sheet: Query<Entity, With<sheet::SheetWindow>>) {
@@ -640,12 +658,16 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
     let mut at_once: Vec<KeyCode> = Vec::new();
     let mut chord: Vec<KeyCode> = Vec::new();
     let ctrl = screen::command_held(&keys);
+    // Cabinet boxes typed before a run is started (call 305).
+    let mut boxes = false;
     for event in struck.read() {
         if !event.state.is_pressed() {
             continue;
         }
         if ctrl && doc.entry.is_none() {
             chord.push(event.key_code);
+        } else if box_before_a_run(doc.draw.tool, doc.entry.is_some(), &event.logical_key) {
+            boxes = true;
         } else if matches!(event.logical_key, Key::Character(_) | Key::Space) {
             alone.push(event.key_code);
         } else {
@@ -657,6 +679,13 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
             burst.until = now + BURST_TAIL;
         }
         burst.last = now;
+    }
+    // Said once for the boxes typed, however many keys they were: again only when something else has been said since, or
+    // the card was put away.
+    if boxes && (doc.card_away || doc.message != burst.boxes_said) {
+        doc.say(Tone::Refused, BOXES_NO_RUN);
+        burst.boxes_said = doc.message.clone();
+        doc.touch();
     }
     let in_burst = now < burst.until;
     if !in_burst {
@@ -1083,7 +1112,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                 doc.say(Tone::Warned, format!("{first}\nA second reading came straight after that one and was not used. One reading to a value: click the next value, then shoot."));
             } else if doc.draw.tool == Some(tools::Tool::Cabinets) {
                 // Boxes typed before the run has a wall to start on (call 197, point 11): said in the cabinetmaker's words.
-                doc.say(Tone::Refused, "No run is started yet, so the boxes typed were not set. Click the wall's face where the run starts, on the room's side, then type the boxes, like B18 SB36 B24.");
+                doc.say(Tone::Refused, BOXES_NO_RUN);
             } else {
                 doc.say(Tone::Refused, "A reading came in with no value picked to take it, and was not used. Click the value first (in the panel on the right), then shoot or type.");
             }
@@ -1475,4 +1504,34 @@ fn shared_lines_said(rewritten: &[plumbline_world::Rewritten], left: &[plumbline
         }
     }
     out
+}
+
+#[cfg(test)]
+mod boxes_before_a_run {
+    use super::*;
+
+    fn letter(s: &str) -> Key {
+        Key::Character(s.into())
+    }
+
+    // Call 305: with the Cabinets tool in hand and no run started, the keys of a box (B18, SB36 B24) are boxes, one at
+    // a time as a hand types them; with a field open, with another tool or with none they are what they were.
+    #[test]
+    fn the_keys_of_a_box_are_boxes_only_with_cabinets_in_hand_and_no_field_open() {
+        let cabinets = Some(tools::Tool::Cabinets);
+        for key in [letter("B"), letter("b"), letter("1"), letter("8"), letter("S"), letter("W"), Key::Space] {
+            assert!(box_before_a_run(cabinets, false, &key), "{key:?} is a box's key");
+            assert!(!box_before_a_run(cabinets, true, &key), "{key:?} goes to the field that is open");
+            assert!(!box_before_a_run(Some(tools::Tool::Wall), false, &key), "{key:?} with the wall tool is not a box");
+            assert!(!box_before_a_run(None, false, &key), "{key:?} with no tool in hand is not a box");
+        }
+        for key in [letter("="), letter("-"), letter("."), Key::Enter, Key::Escape, Key::Tab, Key::F2] {
+            assert!(!box_before_a_run(cabinets, false, &key), "{key:?} is not a box's key");
+        }
+    }
+
+    #[test]
+    fn the_line_said_is_the_cabinetmakers() {
+        assert_eq!(BOXES_NO_RUN, "No run is started yet, so the boxes typed were not set. Click the wall's face where the run starts, on the room's side, then type the boxes, like B18 SB36 B24.");
+    }
 }

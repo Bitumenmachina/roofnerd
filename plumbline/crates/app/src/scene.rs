@@ -2700,7 +2700,9 @@ pub fn orbit_input(mut orbit: ResMut<Orbit>, mut feel: ResMut<Feel>, buttons: Re
     // A flight in the air carries the view until a hand takes it over: a press or the wheel over the model, or a key that
     // moves the view. The view then stays where the flight had got to (never a frame back) and the hand goes on from there.
     if let Some(mut flight) = orbit.flight {
-        let keyed = doc.entry.is_none() && keys.any_pressed([KeyCode::KeyW, KeyCode::KeyA, KeyCode::KeyS, KeyCode::KeyD, KeyCode::KeyE, KeyCode::KeyQ, KeyCode::ArrowUp, KeyCode::ArrowDown, KeyCode::ArrowLeft, KeyCode::ArrowRight]);
+        // (With the Cabinets tool in hand and no run started the letters are a box being typed, call 305: only the arrows move the view.)
+        let letters = !doc.boxes_in_hand() && keys.any_pressed([KeyCode::KeyW, KeyCode::KeyA, KeyCode::KeyS, KeyCode::KeyD, KeyCode::KeyE, KeyCode::KeyQ]);
+        let keyed = doc.entry.is_none() && (letters || keys.any_pressed([KeyCode::ArrowUp, KeyCode::ArrowDown, KeyCode::ArrowLeft, KeyCode::ArrowRight]));
         let by_hand = (inside && (buttons.any_just_pressed([left, MouseButton::Middle, MouseButton::Right]) || scroll.delta.y != 0.0)) || keyed;
         if by_hand {
             let now = orbit.pose_now();
@@ -2929,7 +2931,8 @@ pub fn orbit_input(mut orbit: ResMut<Orbit>, mut feel: ResMut<Feel>, buttons: Re
     let (ahead, across) = (-toward, if doc.walk { -right } else { right });
     let mut step = Vec3::ZERO;
     for (key, way) in [(KeyCode::KeyW, ahead), (KeyCode::KeyS, -ahead), (KeyCode::KeyD, across), (KeyCode::KeyA, -across), (KeyCode::KeyE, Vec3::Y), (KeyCode::KeyQ, Vec3::NEG_Y)] {
-        if keys.pressed(key) {
+        // A box typed with the Cabinets tool in hand (SB36, W3030) is not a walk over the ground (call 305).
+        if keys.pressed(key) && !doc.boxes_in_hand() {
             step += way;
         }
     }

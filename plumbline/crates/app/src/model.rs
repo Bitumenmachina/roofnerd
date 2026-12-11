@@ -521,6 +521,12 @@ impl Doc {
         self.revision += 1;
         self.geometry += 1;
     }
+    /// The Cabinets tool is in hand and no field is open: a letter or a number struck is a box being typed, and is not a
+    /// key of the window or of the view (call 305).
+    pub fn boxes_in_hand(&self) -> bool {
+        self.draw.tool == Some(crate::tools::Tool::Cabinets) && self.entry.is_none()
+    }
+
     pub fn say(&mut self, tone: Tone, message: impl Into<String>) {
         self.card_away = false;
         self.card_more = false;
