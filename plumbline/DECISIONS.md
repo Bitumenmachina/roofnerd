@@ -14162,3 +14162,79 @@ and the hand checks.
 `demos/maker-shape/`: one OBJ written by hand, two STEP files made for the
 trial of call 302 by a modelling program run beside this one, and one of them
 cut short.
+
+## Call 308: V1b is accepted: Import's first three buttons are Drawing, Sample assemblies, Sample catalog (2026-12-11)
+
+Contract 299V1b (call 306, point 2), built by a worker on another model,
+checkpoint 87ff592.
+
+**What was run.** The lead read the worker's diff for anything taken away:
+nothing was; `vocab1w`'s line v4 was made harder (every row of the sheet by
+name and in order, where it named seven), and v4b, v4c and v8b were added. The
+window's crate: 139 tests pass. The three gates pass, and the new retired line
+was seen red on an old word and green again. The lead's own run, on programs
+frozen from 87ff592, of the sixteen window demonstrations the piece changed,
+each alone: `vocab1w firstw itemlibw saidw fixes197w pricew buildw planw
+benchw foundw layoutsw pagew roofw shapebenchw shinglew twoplansw`, sixteen of
+sixteen on a first run. (While `firstw` ran, a helper script of the worker
+fetching makers' files for call 307 took about 10 GB of memory and was killed
+by the machine; `firstw` passed. The worker was told to run nothing on fetched
+files.) `tools/committed.sh` passed on 835da7a (126 test runs), on its second run: the
+first ended failed without a word while another build was writing in the
+build folder it links from and the disk had 4.4 GB free; which of its steps
+stopped is not known, and the second run, with every step traced and nothing
+beside it, passed. A
+judge on another model read the run's pictures of the Import sheet, the list a
+drawing is picked from and Getting started from seven named seats (builder,
+estimator, electrician, plumber or HVAC, finish carpenter, architect,
+homeowner): `research/judgment-vocab1b-1211.md`, thirteen entries, none that
+blocks.
+
+**What the judge found, and where each goes.**
+
+- The three buttons read right from every seat and are told from Assemblies
+  and Catalog by the word Sample.
+- B2, the sample stands before the thing it is a sample of and three buttons
+  from it; B5, "Enter brings it in"; B6, the one file called a drawing, a plan
+  and a picture; B7 and B8, lines past twelve words: **piece V1c**
+  (`handoff/contracts/contract-299V1c.md`, `demos/vocab1cw.md`): the sheet's
+  order, the list's words, and the kinds beside a file's name (PDF, Image,
+  CSV, Excel, IFC, Scan).
+- B12, "Verify in field" as the ninth step: V4a, already written.
+- B1, a sample button does not say what a click does: a label carries no line
+  of explanation (`VOCABULARY.md` rule 1), and the line said after the click
+  says how many were imported and that nothing is priced. Left.
+- B3, Import's buttons do not name the kind of file: they name what comes in,
+  and the list names each file's kind beside it (V1c). Left.
+- B4, B4b, B11: read and left. B9 and B13 (four and five word labels; a long
+  how-line): V6. B10 (the list's small grey lettering): the look piece.
+
+**Decided.** V1b is accepted. The next issue is one job of four small pieces
+of words, each with its own page written first and its own check, accepted
+together on one run of the window: V1c, V4a (VIF and cost impact), V4b
+(Alternates, Compare), V4c (the Takeoff tab). Four pieces in one issue is the
+lead's choice against the cost of the window's runs (an acceptance run is one
+to four hours of the machine, and each piece changes only words inside
+quotation marks); if the job comes back not accepted it is cut to its pieces.
+
+**As built.** `panels.rs`: the buttons "Add drawing" → "Drawing", "Starter
+assemblies" → "Sample assemblies", "Starter tool chest" → "Sample catalog";
+the list's heading "Add drawing" → "Import: Drawing"; said on its click "Add
+drawing: pick the plan ..." → "Drawing: pick the plan ..."; Getting started's
+second step "Add a drawing and set its scale" → "Import a drawing and set its
+scale" (and "(optional: walls are drawn)" the same way), its how-line "then
+Add drawing" → "then Drawing", and in the step Price it "Starter assemblies
+gives" → "Sample assemblies gives" (not on the contract's list; the same
+word); "No plan under this level. Bring one in from the job's menu." → "No
+plan under this level. Import one (Job menu, Import)."; the empty catalog's
+line and the cabinet tool's line name "Sample catalog"; the hint and the
+refusal that name "Sample assemblies". `clusters.rs`: the three names on the
+map. `bring.rs`: "starter assemblies" → "sample assemblies", "the starter tool
+chest" → "the sample catalog", "starter items" → "sample items" in what is
+said and in the edit's name. `tools/words-retired.txt` gained one line. `tools/committed.sh`
+now says the line it stopped at when a step fails (seen red on a copy with a
+failing step put in; the check itself is no easier). No
+test's expectation moved; sixteen demonstrations click or read the new words;
+`itemlibw` expects "Imported 57 sample items". Left for later pieces: "tool
+chest" as the list's name and "starter shape" (V3, V5); the command line's
+"starter" (V5).

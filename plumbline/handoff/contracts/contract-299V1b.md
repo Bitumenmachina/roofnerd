@@ -90,3 +90,9 @@ that fails twice is reported with its red lines, not mended by loosening).
 Report: the files changed, every word was → is with its file and line, every
 test or expectation moved, each demonstration's result and run number, and
 anything you saw that is not right and did not touch.
+
+## Accepted (call 308, 2026-12-11)
+
+Checkpoint 87ff592. The lead's run of its sixteen window demonstrations, each alone, each on a first run;
+139 tests of the window's crate; the three gates; `tools/committed.sh` on 835da7a; judged from seven seats
+(`research/judgment-vocab1b-1211.md`). What the judge found is ruled in call 308.

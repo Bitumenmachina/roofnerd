@@ -18,7 +18,7 @@ the build goes on without asking him, and what he is sent is the manual, changed
 |---|---|---|
 | 1 | The lead's checks in the repository | **Done.** `tools/check.sh`, `tools/window-run.sh`, `tools/quiet.sh`, `tools/index.sh`. |
 | 2 | Window demonstrations made sure; all forty-five run with nothing beside them | **Done.** The kit is in (20a15ea): a press waits until the window has drawn. The lead's own run of all forty-five, one at a time with nothing beside it, has ended: all forty-five pass ("The window" below). Two had failed on their own stale expectations, were put right (call 241) and pass. |
-| 3 | The manual; `demos/captured/` let go | **Done, and it goes on**: `manual/index.html` (written by `tools/manual.py` from `manual/manual.md`, this file and `manual/pictures/`) is published to Patrick as one artifact, `https://claude.ai/artifact/DTAkAoTGMcTYEkVAXdHLYt` (to change it: `tools/manual.py take` the new pictures, `tools/manual.py build`, `tools/manual.py page <file>`, and publish that file with the pictures to the same address). Twenty-three pictures, each stamped with the commit it is of (`manual/taken.tsv`): fifteen are of the programs of be71502 (the wording pass W1; each read from the seat of the trade on it: `research/seats-manual-1208.md`, ruled in call 295) and eight, the clash and the seven trade pictures, of 91728b7 (piece S). `demos/captured/` is no longer kept in the repository. |
+| 3 | The manual; `demos/captured/` let go | **Done, and it goes on**: `manual/index.html` (written by `tools/manual.py` from `manual/manual.md`, this file and `manual/pictures/`) is published to Patrick as one artifact, `https://claude.ai/artifact/DTAkAoTGMcTYEkVAXdHLYt` (to change it: `tools/manual.py take` the new pictures, `tools/manual.py build`, `tools/manual.py page <file>`, and publish that file with the pictures to the same address). Twenty-three pictures, each stamped with the commit it is of (`manual/taken.tsv`, which is the count: seven are of 87ff592 today, the rest older than V1's words and being retaken); each was read from the seat of the trade on it (`research/seats-manual-1208.md`, ruled in call 295). `demos/captured/` is no longer kept in the repository. |
 | 4 | The documents put right | **Done.** Three lists are written by tools and checked by the commit hook (`DECISIONS-index.md`, the table in `LICENSES.md`, the manual's page); the hook also checks that the README has one row for each demonstration and none for one that is gone. `TRY-IT.md` is gone: the manual takes its place. |
 | 5 | The earlier program off the branch; the commit hook BuildOS's own | **Done.** It is on `main`, whole. |
 | 5b | **Design review, and the window laid out again** (calls 239, 240) | **Parts A and B1 are accepted (call 275) as the ground the window is built on; the window is not yet right.** `VISUAL.md` section G has sixteen numbered lines and `demos/quietw.md` is the check, which measures each box exactly with no allowance (call 263) and passes all 87 of its lines. **Part A** (calls 248 to 258): the house keeps most of the window at rest, the tools are 64 high and spaced, a place on screen and a turn of the view are asked of the program. **Part B1** (contract `handoff/contracts/contract-240B1.md`): the Job panel is gone; the job's menu, the price and the view each stand as a small cluster; the dock of tools is one line at every size and folds what does not fit into More tools; a thing's panel is in rows; Tab puts the glass away. A judge on another model read its pictures (`research/judgment-layout-1206.md`, ruled in call 274): quiet and roomy at rest at the default lettering, with four faults it weighs as blocking, **owed first, in order** ("What is not right"); the first, the dock at larger lettering, is mended and accepted (calls 278, 280, 282). Then part B2, the files in the window (contract 240B2), and part C, the estimate window (call 243). |
@@ -85,9 +85,18 @@ the build goes on without asking him, and what he is sent is the manual, changed
   lines red of seven on 124c544's programs. `saidw` and `fixes197w` passed, first run, on the build before
   the view's letters were mended (the last change of the fix). A judge on another model read the change
   (`research/judgment-boxes-1211.md`).
-- **`tools/committed.sh`: passed on 07fc88b (126 test runs from a clean copy of the commit, the window's
+- **V1b, Import's first three buttons (call 308), the lead's own run on programs of 87ff592's code**
+  (2026-12-11): the window's crate, 139 tests pass; the three gates, the new retired line seen red; sixteen
+  window demonstrations, each alone, each on its first run: `vocab1w firstw itemlibw saidw fixes197w pricew
+  buildw planw benchw foundw layoutsw pagew roofw shapebenchw shinglew twoplansw`. A judge on another model
+  read the pictures from seven named seats (`research/judgment-vocab1b-1211.md`, ruled in call 308).
+- **The reader trial on makers' own files (call 307)** (2026-12-11): the lead's build and run in scratch,
+  each reader under a limit of memory and time; `research/trial-makers-files-1211.md` has what each gave.
+- **`tools/committed.sh`: passed on 835da7a (126 test runs from a clean copy of the commit, the window's
   crate among them)** (2026-12-11; run with `COMMITTED_LEAN=1`, call 253, the disk being short; it wants
-  more than 3 GB free). Nothing after 07fc88b is evidence.
+  more than 3 GB free). Its first run on that commit ended failed without a word, beside another build;
+  the second, alone, passed, and the check now names the step it stops at (call 308). Nothing after
+  835da7a is evidence.
 - After the earlier program left the branch, the roofing crate's 122 tests were run
   again and pass (three of them read two of its files, now kept byte for byte in
   `crates/roofing/tests/engine/`). The two rewritten gates were each proved red and
@@ -141,8 +150,10 @@ build it.
 ## What is not right
 
 - **The words on the screens are part way to the vocabulary** (calls 297, 299, 306). Right today: the
-  job's menu, its sheets' titles, Export's rows. Not right, by the judge from the seats
-  (`research/judgment-vocab1-1211.md`): the Import sheet's three buttons (V1b, next); the price's caption
+  job's menu, its sheets' titles, Export's rows, Import's buttons (call 308). Not right, by the judges
+  from the seats (`research/judgment-vocab1-1211.md`, `research/judgment-vocab1b-1211.md`): Import's
+  order (a sample stands before the thing it is a sample of), "Enter brings it in" and the one file
+  called a drawing, a plan and a picture in the list a file is picked from (V1c, next); the price's caption
   "to verify ... riding", the tabs Layouts, Building and Verify in field (V4); Whole job, Cabinets and
   items, Sizes (V2); the long lines (V6). No Known, Assumed or Unknown mark stands beside a dollar
   figure of the recap (call 306, point 5).
@@ -285,15 +296,17 @@ Everything is in this branch; nothing that matters was left on the machine it wa
    **call 297's work first** (it takes the place of W2a, W2b and W3). The vocabulary is decided:
    `VOCABULARY.md`, one thing one word (call 299), and `tools/gate-language.sh` refuses a word on
    `tools/words-retired.txt`. Its pieces, each run on the window and judged before the next: V1 the job's
-   menu and its sheets: **accepted (call 306) for what it changed**; the Import sheet is not right until
-   V1b. **V1b is next** (`handoff/contracts/contract-299V1b.md`; `demos/vocab1w.md` lines 4 and 8): the
-   Import sheet's three buttons become Drawing, Sample assemblies, Sample catalog, with the sentences
-   that name them; about seventeen demonstrations click them and are run again. **Then V4, moved ahead
-   of V2** (call 306): the estimate window, with the price's caption and the step that say "to verify"
-   and "riding" (they become VIF and cost impact together, or one screen says two words);
-   `research/words-sheet-1211.md` is the survey its contract is written from. The manual's pictures
-   `bring-in` and `items` are of 124c544; its other twenty-one are older than V1's words and are retaken
-   after V1b from its runs. Then V2 the dock, the tools, the view; V3 a thing's panel, the
+   menu and its sheets: **accepted (call 306)**. V1b, Import's first three buttons (Drawing, Sample assemblies, Sample
+   catalog): **accepted (call 308)**. **Next, one issue of four small pieces of words, each with its page
+   and its contract written, accepted together on one run of the window and cut to its pieces if it comes
+   back not accepted** (call 308): V1c (Import's order; the list a file is picked from: `demos/vocab1cw.md`),
+   V4a (VIF and cost impact, on the price, the step and the tab: `demos/vocab4w.md`), V4b (Alternates and
+   Compare for Layouts: `demos/vocab4bw.md`), V4c (the Takeoff tab for Building: `demos/vocab4cw.md`);
+   contracts `handoff/contracts/contract-299V1c.md`, `-299V4a.md`, `-299V4b.md`, `-299V4c.md`;
+   `research/words-sheet-1211.md` is the survey V4 is written from. Then the rest of V4 (the estimate's
+   columns and empty lines; a clash's words; "rests on Assumed" beside the price). The manual's pictures:
+   `manual/taken.tsv` says the commit each is of; those not of 87ff592 are older than V1's words and are
+   retaken from the lead's runs. Then V2 the dock, the tools, the view; V3 a thing's panel, the
    items, Edit item; V4 the estimate window; V5 the model's and the command line's words; V6 on, the
    messages cut to a line, never losing a figure, a Known, Assumed or Unknown, or what a total excludes.
    Then piece S2 (calls 296 and 298: what was said, shown while a list is open at the left, as on the
@@ -306,8 +319,11 @@ Everything is in this branch; nothing that matters was left on the machine it wa
    is one of the thirteen): F0 a study of the files each seat is handed and a trial of `truck` reading
    STEP made by build123d (`research/study-files-and-kernels-1208.md`: **done, and read in call 302**: makers hand out Revit
    families and DWG, not STEP; `truck-stepio` fails on arcs and is not used; `monstertruck` read every
-   trial part); F1 a maker's model as an item, in call 302's order (a trial on makers' own files first, then DWG
-   and OBJ before STEP); F2 the harness's door; F3 a
+   trial part); F1 a maker's model as an item: the trial on makers' own files is **done and read (call 307;
+   `research/trial-makers-files-1211.md`)**; **F1b, an OBJ or a STEP file imported as an item, is with a
+   worker** (`handoff/contracts/contract-301F1b.md`, `demos/maker-shape.md`; not in the tree until the
+   lead has read and run it); DWG after it (F1c), a Revit family answered with what to ask its maker
+   for; F2 the harness's door; F3 a
    shape's rows that cut, drill, ease, turn and sweep; F4 the model as glTF and the clashes as BCF.
    `research/survey-cad-repos-1208.md` is the eight CAD projects Patrick sent, read at their own pages.
 4. A piece that comes back a second time not accepted is made smaller before it is sent back.
