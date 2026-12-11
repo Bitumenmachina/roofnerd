@@ -85,16 +85,21 @@ numbers left as they are: a file to prove the unit, not a thing anyone makes.)
 15. `two-boxes.obj` with the three bytes a Windows editor puts first (a copy
     the script makes): the reply of step 12, figure for figure: 110 in, 10 in,
     10 in. (N4: the first point was lost and every face read one point off.)
-16. A box 10 x 10 x 10 written with a fourth number, 2, on one of its points
-    (a file the script writes), `--unit in`: width 10 in, depth 10 in, height
-    10 in, and the reply says 1 point carries a weight that is not used. (N5:
-    the point was divided by it and the width read 5 in. In an OBJ file the
+16. A wedge of four points, (0, 0, 0), (0, 10, 0), (0, 0, 10) and (10, 0, 0),
+    its four faces, the last point written with a fourth number, 2 (a file
+    the script writes), `--unit in`: width 10 in, depth 10 in, height 10 in,
+    and the reply says 1 point carries a weight that is not used. (N5: the
+    point was divided by it and the width read 5 in. In an OBJ file the
     fourth number is a weight for curves; a face does not use it.)
 17. `hinge-leaf-m.step`, the hinge leaf of step 6 stated in metres (every
-    length a thousandth of the millimetre file's): the sizes of step 6, width
-    3.937 in, depth 1.7717 in, height within 0.004 in of 0.3937 in, and each
-    size's source says curves are read to within 0.1 mm. (N8: a curve was
-    read to within 0.1 of the file's own unit, which in metres is 3.9 in.)
+    length a thousandth of the millimetre file's): each of its three sizes
+    within 0.004 in of the hand figure (width 3.937 in, depth 1.7717 in,
+    height 0.3937 in), checked as numbers, and each size's source says curves
+    are read to within 0.1 mm. (N8: a curve was read to within 0.1 of the
+    file's own unit, which in metres is 3.9 in. A curve is cut into flats at
+    different places at different scales, so a size on a curve is the hand
+    figure to within what is promised, 0.1 mm, which is 0.004 in, and not to
+    the last figure shown: call 312, as ruled after the build.)
 18. `base-box.step` under the name `base-box.obj`, and `two-boxes.obj` under
     the name `two-boxes.step` (copies the script makes): each is refused in
     the words `plumbline kind` gives it, "the file is not what its ending

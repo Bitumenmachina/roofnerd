@@ -14412,3 +14412,17 @@ build.
 
 **As built.** No code by this call. The page's five steps, the contract, the
 judge's notes, `tools/check.sh` (the new crate's tests, in 29a0d7c).
+
+**Ruled after the build, before the expectation moved (the same day).** The
+worker built the nine points and stopped on one figure of step 17: the metre
+hinge leaf's depth shows 1.7716 in where the page said 1.7717 in. The
+reading is 44.998 mm against 45 mm: inside the 0.1 mm the source line
+promises. The page was wrong to hold a size on a curve to its last shown
+figure: the reader cuts a curve into flats at different places at different
+scales. **Step 17 checks each of the three sizes as a number within 0.004 in
+(0.1 mm) of the hand figure**, as step 6 already checks the height. Nothing
+is rounded to make it agree and no tolerance is widened: 0.004 in is the
+promise. And step 16's body is a wedge whose one far point carries the
+weight, so that the number moves (5 in before, 10 in after): on the box the
+page first gave, the other points still reached 10 in and only the words
+were red.
