@@ -206,18 +206,22 @@ def title_and_rows(name, sheet):
     mm = mapped("w", name)
     if not mm or sheet not in mm["rect"]: return None, None
     return texts_in(mm, mm["rect"][sheet])[:1], controls_in(mm, sheet)
-IMPORT = ["Price list", "Assemblies", "Estimate", "IFC model", "Spec sheet", "Catalog", "Scan"]
 t, rows = title_and_rows("import", "Import sheet")
-FIRST = ["Drawing", "Sample assemblies", "Sample catalog"]
-line("v4", "Import: titled Import; its rows " + ", ".join(FIRST + IMPORT), t == ["Import"] and rows == FIRST + IMPORT, f"title {t}; rows {rows}")
+IMPORT = ["Drawing", "Scan", "IFC model", "Spec sheet", "Price list", "Estimate", "Assemblies", "Sample assemblies", "Catalog", "Sample catalog"]
+line("v4", "Import: titled Import; its rows " + ", ".join(IMPORT), t == ["Import"] and rows == IMPORT, f"title {t}; rows {rows}")
 mi = mapped("w", "import")
 seen_i = (set(plain(n) for n in mi["names"]) | set(plain(n) for n in mi["rect"]) | set(w for w, _ in mi["ways"]) | set(t[3] for t in mi["types"])) if mi else set()
 oldi = sorted(w for w in seen_i if w in ("Add drawing", "Add a drawing", "Starter assemblies", "Starter tool chest"))
 line("v4b", "none of Add drawing, Starter assemblies, Starter tool chest on the map", mi is not None and not oldi, oldi or "none")
 md = mapped("w", "drawing")
 heads = [t[3] for t in md["types"] if t[3] in ("Import: Drawing", "Add drawing")] if md else None
-line("v4c", "Drawing clicked: the list's heading reads \"Import: Drawing\" and the program says \"Drawing: pick the plan from the list, or drop the file on this window.\"",
-     heads == ["Import: Drawing"] and got("W DRAWING SAID") == "Drawing: pick the plan from the list, or drop the file on this window.", f"heading {heads}; said {got('W DRAWING SAID')!r}")
+line("v4c", "Drawing clicked: the list's heading reads \"Import: Drawing\" and the program says \"Drawing: pick from the list, or drop the file here.\"",
+     heads == ["Import: Drawing"] and got("W DRAWING SAID") == "Drawing: pick from the list, or drop the file here.", f"heading {heads}; said {got('W DRAWING SAID')!r}")
+words_d = [t[3] for t in md["types"]] if md else []
+line("v4d", "the list reads \"Pick a drawing (PDF or image), or drop it here.\", \"No drawing here. Look in a folder, or go back.\" and \"Enter imports. Esc cancels.\"",
+     md is not None and all(w in words_d for w in ("Pick a drawing (PDF or image), or drop it here.", "No drawing here. Look in a folder, or go back.", "Enter imports. Esc cancels.")), words_d)
+old_d = sorted(w for w in words_d if any(o in w for o in ("brings it in", "picture", "Pick the plan", "No plan here")))
+line("v4e", "nothing on the map with the list open holds brings it in, picture, Pick the plan or No plan here", md is not None and not old_d, old_d or "none")
 EXPORT = ["IFC", "Estimate (Excel)", "Estimate (CSV)", "Supplier report", "Subcontractor report", "PM report", "Catalog (CSV)", "VIF list"]
 t, rows = title_and_rows("export", "Export sheet")
 line("v5", "Export: titled Export; its rows " + ", ".join(EXPORT), t == ["Export"] and rows == EXPORT, f"title {t}; rows {rows}")

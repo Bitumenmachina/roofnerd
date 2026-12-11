@@ -153,8 +153,12 @@ pub fn names_in(menu: Menu, doc: &Doc, snap: &Snapshot) -> Vec<String> {
     match menu {
         Menu::Job => out.extend(["Import", "Export", "Save", "Save as", "Activity log", "Shortcuts", "Getting started", "Smaller text", "Larger text"].map(String::from)),
         Menu::Bring => {
-            out.extend(["Drawing", "Sample assemblies", "Sample catalog"].map(String::from));
-            out.extend(crate::model::Bring::ALL.map(|what| what.name().to_string()));
+            use crate::model::Bring;
+            out.push("Drawing".into());
+            out.extend([Bring::Scan, Bring::Model, Bring::Sheet, Bring::Prices, Bring::Prior, Bring::Assemblies].map(|what| what.name().to_string()));
+            out.push("Sample assemblies".into());
+            out.push(Bring::Items.name().into());
+            out.push("Sample catalog".into());
         }
         Menu::Write => out.extend(crate::model::WriteOut::ALL.map(|what| what.name().to_string())),
         Menu::Steps | Menu::Messages | Menu::Keys => {}
@@ -446,11 +450,11 @@ pub fn price_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sna
         if questions > 0 {
             // One control, in ink: how many questions, and the dollars that ride on them; it opens Verify in field.
             let said = match snap.verify.riding {
-                Some(x) => format!("{questions} to verify, ${} riding", view::figure(x, 2)),
-                None => format!("{questions} to verify"),
+                Some(x) => format!("{questions} VIF, ${} cost impact", view::figure(x, 2)),
+                None => format!("{questions} VIF"),
             };
             let on = doc.tab == crate::model::Tab::Verify;
-            let mut go = bar.spawn((theme::rounded(Node { align_items: AlignItems::Center, padding: UiRect::axes(px(8.0), px(4.0)), min_height: px(28.0), flex_shrink: 0.0, ..default() }, theme::BUTTON_RADIUS), BackgroundColor(if on { theme::accent_glass() } else { Color::NONE }), theme::Washed(if on { theme::accent_glass() } else { Color::NONE }), named("To verify")));
+            let mut go = bar.spawn((theme::rounded(Node { align_items: AlignItems::Center, padding: UiRect::axes(px(8.0), px(4.0)), min_height: px(28.0), flex_shrink: 0.0, ..default() }, theme::BUTTON_RADIUS), BackgroundColor(if on { theme::accent_glass() } else { Color::NONE }), theme::Washed(if on { theme::accent_glass() } else { Color::NONE }), named("VIF")));
             go.with_child((text(fonts, said, 13.0, Weight::Medium, theme::ink()), TextLayout::no_wrap(), Pickable::IGNORE));
             on_click(&mut go, |doc| {
                 doc.tab = crate::model::Tab::Verify;

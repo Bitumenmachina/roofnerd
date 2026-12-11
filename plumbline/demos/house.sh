@@ -70,7 +70,7 @@ sheet "Plumbing"                                        # the sheet's Plumbing t
 park
 shot                                                    # 04 hot water, with its run of no size
 xdotool key Escape; drawn_for 3 1; xdotool key x; drawn_for 3 2; xdotool key Prior; drawn_for 3 8
-sheet "Building"                                        # the sheet's Building tab
+sheet "Takeoff"                                        # the sheet's Takeoff tab
 shot                                                    # 05 the first floor alone
 xdotool key t; drawn_for 3 9
 shot                                                    # 06 the first floor on plan

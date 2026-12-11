@@ -152,6 +152,7 @@ demos/saidw.sh             # what was said is never cut, and a clash says what m
 demos/quietw.sh            # quiet, with room (calls 239, 240; demos/quietw.md): the window measured from its own map, VISUAL.md G1 to G16: what floats and how much of the window it covers, the lettering by size, the tools by box and gap, keys, price, red words, what lies over the selected wall, what is cut, at four screens and every step of lettering; sessions r a w n s l m x (ONLY="r a w n s l m x"); part B1 owes every line but G16 (the estimate window's tabs, part C: printed as not yet); pictures in demos/captured/quiet
 demos/sheetsw.sh           # every sheet opens whole (call 264, piece 3d; demos/sheetsw.md): the job's menu, Bring in, Write out, the tool chest, Keys, What was said, the first job, Layers, View and Levels, each pressed by its name, its title drawn, every control inside it whole in the window, no "more below" strip at 1600 by 960, shut again by Escape; then a wall moved part way; two views (1600 by 960, and 1366 by 696 at the largest lettering); pictures in demos/captured/sheets
 demos/vocab1w.sh           # the job's menu in the trade's words (call 299, piece V1; demos/vocab1w.md): its rows Import, Export, Save, Save as, Activity log, Shortcuts, Getting started, Smaller text and Larger text, none of the words they replace; Text size said as a count; the sheets Import, Export, Activity log, Keyboard shortcuts and Getting started; Pin on Layers; whole at 720 by 520; pictures in demos/captured/vocab1
+demos/vocab4w.sh           # the estimate window in the trade's words, piece a (call 299, contract 299V4a; demos/vocab4w.md): the VIF list tab and table, Cost impact, the price's caption "85 VIF, $17,060.62 cost impact", Getting started's step Clear the VIF list, none of Verify in field, to verify or riding; the figures unmoved; pictures in demos/captured/vocab4
 demos/boxesw.sh            # cabinet boxes typed by hand before a run is started (call 305; demos/boxesw.md): S, B, 3, 6 and Enter, a key at a time, with a wall selected: the cabinet line is said once, no allowance is opened or set, the view does not walk, and the saved job's estimate is the estimate of before
 demos/twoplansw.sh         # a plan in the second window (call 222, part C; call 224): Estimate and Plan, one plan or two, each with its own wheel, drag, level and layers; what is selected in one marked in the other; looking, never drawing; kept between runs; the estimate's tabs on two lines; six sessions (ONLY="a b c g d e"); pictures in demos/captured/twoplansw
 demos/carryw.sh            # a vanity picked up in the model and carried clear of a clash, red while it is in it; pictures in demos/captured/carry
@@ -196,7 +197,7 @@ demos/renow.sh             # the same renovation marked in the window (call 149)
 demos/roomline.sh          # an open plan: a room line parts two rooms with no wall (call 152)
 demos/roomlinew.sh         # a room line drawn in the window (call 153)
 demos/options.sh           # two layouts of one house side by side, and what each costs (call 154)
-demos/layoutsw.sh          # layouts made and compared in the window (calls 156, 161)
+demos/layoutsw.sh          # alternates saved and compared in the window (calls 156, 161)
 demos/cabinets.sh          # a kitchen from the tool chest: a run of cabinet boxes by their codes, and a countertop (call 155)
 demos/cabinetsw.sh         # a run of cabinet boxes set in the window (call 156)
 demos/lists.sh             # lists by what is built, kept and taken down, and by trade (call 158)
@@ -468,9 +469,9 @@ plumbline vif job.json
 
 The verify-in-field list: every thing with a value that can be measured or checked on
 site and is not Known, and every clash that rests on one, with the dollars of the
-estimate riding on each, largest first. In the window it is the sheet's **Verify in
-field** tab, and the price at the top right says how many there are and what rides on
-them; a click on
+estimate riding on each, largest first. In the window it is the sheet's **VIF
+list** tab, and the price at the top right says how many there are and their cost
+impact; a click on
 a row selects the thing in the model window, where its values say Measure or Check.
 
 ## Measure on site

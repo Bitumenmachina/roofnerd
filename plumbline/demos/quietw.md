@@ -50,7 +50,7 @@ within what is said, or the script is wrong and is put right before it is truste
 | M1 | On the job entered Assumed: the east wall is 16 ft long and 9 ft tall, so its face is 16 x 9 = 144.00 SF, its length 16.00 LF, its cost 144 x $3 = $432.00. Each is Assumed in the model. The marks the map says stand before those three figures in the wall's panel | 3 at the least, each the half-filled amber circle, each within 16 px to the left of its figure; the builder lists the model's status of every figure the panel shows, and every Assumed or Unknown one has its mark |
 | M2 | In the picture of that screen, inside each mark's box: dots of the mark's colour; in each figure's own lettering: dots of amber or red | more than 0 in every mark; 0 in every figure |
 | M3 | On the same job the price has no figure (no overhead or profit is set): what stands before "needs overhead and profit" in the top bar (call 290; it read "no figure") | the open red circle of Unknown |
-| M4 | On the sample house at rest: what the top bar says beside the price | "85 to verify, $17,060.62 riding" (the figures `plumbline vif` gives), and the word Price before the price |
+| M4 | On the sample house at rest: what the top bar says beside the price | "85 VIF, $17,060.62 cost impact" (the figures `plumbline vif` gives), and the word Price before the price |
 | M5 | The count of places a message stands, at rest, at work and on the new job; and any run of four words or more written in two places in view | 1 place at the most; 0 runs written twice |
 | M6 | At work at 1366 by 768 as at 1600 by 960: line 14 | 0 |
 | M7 | The job's name in the top bar | whole (no ellipsis) where it is narrower than two fifths of the window |
@@ -133,7 +133,7 @@ near face of the house lies left of the middle of the window; its box and the pa
 
 - **N7, no two floating things lie over each other** (call 267, point 1; the judge's M30, M31, M49, P43). At every view quietw takes (every screen, every step of
   lettering, at rest, picked, at work, with the job's menu open), the boxes of the floating things (the map's `float` rows) are pairwise apart: no area in common.
-  Boxes that only share an edge do not overlap. Exact. Each box is named by a control standing in it (Job menu: the job's cluster; To verify: the price cluster;
+  Boxes that only share an edge do not overlap. Exact. Each box is named by a control standing in it (Job menu: the job's cluster; VIF: the price cluster;
   Getting started: the next-step line; Copy it: a thing's panel; Levels or Layers: the view cluster; Wall, Move or More tools: the dock; the mark that puts the card
   away: the card of what was said), and a sheet by its own name on the map. **Not counted:** a sheet against the cluster it opens from (the job's menu, Import,
   Export, Getting started, Activity log, Shortcuts and the tool chest against the job's cluster; the Layers, Levels and View sheets against the view's

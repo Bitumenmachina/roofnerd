@@ -32,8 +32,8 @@ Proven by `demos/dressw.sh` and `demos/pricew.sh`.
   **Export**, **Save**, **Save as**, **Activity log**, **Shortcuts**,
   **Getting started** and the text size.
 - The **price** is at the top right: the price, what it leaves out, and how many
-  things are to verify with the dollars that ride on them. Press the count to open the
-  field list.
+  VIF, with their cost impact. Press the count to open the
+  VIF list.
 - Under the job's name, **Next:** names the next step.
 - The **tools** stand on one line at the foot: **Wall**, **Door**, **Window**,
   **Floor**, **Room**, **Roof**, then **Cabinets and items** and **Systems**, then
@@ -132,8 +132,8 @@ Proven by `demos/fieldw.sh` and `demos/field-sheet.sh`.
 
 - A clash between **Assumed** things is a **question for the field**.
 - A clash between **Known** things is a **finding**.
-- In the estimate window, the tab **Clashes** lists them. The tab **Verify in field**
-  lists each question, where it is, and the dollars that depend on it. The largest
+- In the estimate window, the tab **Clashes** lists them. The tab **VIF list**
+  lists each question, where it is, and its cost impact. The largest
   dollars are first. The count at the top right of the model window opens the same list.
 - Pick up a thing and move it (section 9). Its clashes light and clear while it moves.
 
@@ -179,7 +179,7 @@ that the sheet does not give is Unknown.
 Proven by `demos/itemlibw.sh`, `demos/itemneww.sh`, `demos/movew.sh`, `demos/benchw.sh`
 and `demos/shapebenchw.sh`.
 
-## 10. Kitchens, renovation and layouts
+## 10. Kitchens, renovation and alternates
 
 - **Cabinets**: select **Cabinets and items**, then **Cabinets**. Click a wall. Type the codes of the boxes
   (for example `B15 B30 SB36`). The run stands along the wall with its countertop.
@@ -187,8 +187,8 @@ and `demos/shapebenchw.sh`.
   **To demolish** or **New work**. The lists
   show what to build, what stays and what comes down.
 - **Room line**: (a choice in the **Room** tool) divides an open plan into two rooms with no wall.
-- **Layouts**: keep the job as another layout, change it, and set the two side by side
-  with their prices.
+- **Alternates**: select **Save as alternate**, change it, and select **Compare**
+  to see the two with their prices.
 
 [picture: cabinets | A run of cabinet boxes along a kitchen wall.]
 [picture: renovation | A renovation: a wall marked existing is washed pale; a wall to demolish is a red dashed ghost.]

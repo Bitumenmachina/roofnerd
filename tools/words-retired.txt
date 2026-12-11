@@ -14,3 +14,7 @@ app	save a copy|save job
 app	maker's sheet|designer's model|for the pm|for suppliers|for subcontractors
 app	estimate workbook|estimate list|tool chest file|tool chest, to keep|scan file|prior estimate
 app	add drawing|add a drawing|starter assemblies|starter tool chest|bring one in
+app	brings it in|picture of it|another plan|pick the plan|no plan here|no plan under
+app	verify in field|to verify|riding
+app	another layout|other layout|layouts beside|under layouts|layout title|this layout|that layout|set beside
+app	set down on|all of that type|and its type

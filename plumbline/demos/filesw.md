@@ -79,7 +79,7 @@ the command line does the thing to one copy and the window to the other.
 8. **The field's sheet out and back.** The sample house. Export Field sheet. Check:
    byte for byte `export field-sheet`'s. Fill three rows as `demos/field-sheet.sh` does,
    Import Field sheet. Check: the saved job is `import field-sheet`'s; three values are
-   Known, and the count of questions on the Verify in field tab falls by what the
+   Known, and the count of questions on the VIF list tab falls by what the
    command line says.
 9. **The issue list, the 3D file and the plan as CAD.** The sample house. Export
    each. Check: each file is byte for byte `export bcf`, `export gltf` and `export dxf

@@ -89,7 +89,7 @@ esc; park
 xdotool key F2; drawn_for 3 3
 shot; keep_map 01                           # 01 two vanities set down: the top bar says 2 things not priced
 cp "$JOB" "$T/a-vanities.json"
-sheet "Building"; sleep 4; park
+sheet "Takeoff"; sleep 4; park
 shot; keep_map 02                           # 02 the sheet's Building list: 2 furnishings on the level
 sheet "Estimate"; sleep 4; park
 shot; keep_map 03                           # 03 the sheet's Estimate: 2 furnishings are set down and not priced
@@ -135,7 +135,7 @@ python3 -I - "$T/map-a-02.txt" "$T/map-a-03.txt" <<'PY'
 import sys
 b = [l.split("\t") for l in open(sys.argv[1]) if l.startswith("sheet\t")]
 e = [l.split("\t") for l in open(sys.argv[2]) if l.startswith("sheet\t")]
-want = "Set down on Ground: 2 furnishings"
+want = "Placed on Ground: 2 furnishings"
 if not any(r[1] == want for r in b):
     sys.exit("FAIL: the sheet's Building list has no row %r: %s" % (want, [r[1] for r in b][:20]))
 print("    the Building list reads: %s" % want)

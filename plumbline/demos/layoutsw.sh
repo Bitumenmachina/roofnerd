@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Layouts, made and compared in the window (DECISIONS.md calls 156 and 161; the command line's half
+# Alternates, made and compared in the window (DECISIONS.md calls 156 and 161; the command line's half
 # is demos/options.sh and its figures are worked by hand in STATUS.md, "Two layouts side by
 # side"). Three jobs are made with the command line in one folder (A, "Addition 12 ft", B,
 # "Addition 16 ft", and a third, left empty), and a file that is no job (notes.json) lies beside
-# them. A is opened in the window. On the sheet's Layouts tab "Keep this as another layout" is
-# pressed: the title offered is the job's own with "B", Enter keeps it, and the window writes
+# them. A is opened in the window. On the sheet's Alternates tab "Save as alternate" is
+# pressed: the title offered is the job's own with "B", Enter saves it, and the window writes
 # the copy beside A (no file is copied by this script) and sets it beside A. It is kept again
-# under A's own title, so that two layouts have one title and each column is headed by its file's
-# name too. Both are taken away; "Set beside another layout" lists the jobs in the folder by
-# their titles (notes.json is not one); Addition 16 ft is picked and set beside A; taken away.
-# "Open another layout" lists the jobs; the kept copy is picked and opened in this window; with
-# a change made and not saved, "Open another layout" says "Save this job first, then open the other layout." and opens
+# under A's own title, so that two alternates have one title and each column is headed by its file's
+# name too. Both are removed; "Compare" lists the jobs in the folder by
+# their titles (notes.json is not one); Addition 16 ft is picked and compared with A; removed.
+# "Open alternate" lists the jobs; the kept copy is picked and opened in this window; with
+# a change made and not saved, "Open alternate" says "Save first, then open the alternate." and opens
 # nothing; saved, it opens A again. The window's tables are read from what it writes of the
 # screen and set against `plumbline options` row by row; A's file and the two others never
 # change, byte for byte; the kept copy is A's, with its title.
@@ -75,49 +75,50 @@ says "$T/cli.txt" "job cost ~\$5,777.00 ~\$7,137.00 +\$1,360.00"
 cp "$T/jobs/addition-12.json" "$T/before.json"
 
 echo
-echo "== The session: A open; Keep this as another layout, twice; take them away; Set beside another layout (Addition 16 ft); Open another layout =="
+echo "== The session: A open; Save as alternate, twice; remove them; Compare (Addition 16 ft); Open alternate =="
 cat > "$T/session.sh" <<SESSION
 #!/bin/bash
 export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
 . "$PWD/demos/window.sh"
 open_window "$T/jobs/addition-12.json"
-sheet "Layouts"; park
-shot                                     # 01 the Layouts tab, nothing set beside this job
-sheet "Keep this as another layout"; sleep 3; park
+sheet "Alternates"; park
+cp "$T/map.txt" "$T/map-tab.txt"
+shot                                     # 01 the Alternates tab, nothing compared
+sheet "Save as alternate"; sleep 3; park
 cp "$T/map.txt" "$T/map-ask.txt"
 shot                                     # 02 the title asked for: this job's, and B
-xdotool key Return; drawn_for 3 10; park       # Enter keeps what is offered
+xdotool key Return; drawn_for 3 10; park       # Enter saves what is offered
 cp "$T/map.txt" "$T/table-kept.txt"
 cp "$T/jobs/addition-12-ft-b.json" "$T/b.kept"
-shot                                     # 03 the copy kept and set beside this job
-sheet "Keep this as another layout"; sleep 3
-xdotool type --delay 250 "Addition 12 ft"; drawn_for 3 1   # A's own title: two layouts with one title
+shot                                     # 03 the alternate saved and compared
+sheet "Save as alternate"; sleep 3
+xdotool type --delay 250 "Addition 12 ft"; drawn_for 3 1   # A's own title: two alternates with one title
 xdotool key Return; drawn_for 3 10; park
 cp "$T/map.txt" "$T/table-alike.txt"
-shot                                     # 04 three layouts, two with one title: each column headed by its file as well
-sheet "Take it away"; sleep 5
-sheet "Take it away"; sleep 6; park      # both taken away
-sheet "Set beside another layout"; sleep 3; park
+shot                                     # 04 three jobs, two with one title: each column headed by its file as well
+sheet "Remove"; sleep 5
+sheet "Remove"; sleep 6; park      # both removed
+sheet "Compare"; sleep 3; park
 cp "$T/map.txt" "$T/map-beside-list.txt"
 shot                                     # 05 the jobs in this job's folder, by their titles
-sheet "Layout addition-16"; sleep 6; park
+sheet "Alternate addition-16"; sleep 6; park
 cp "$T/map.txt" "$T/table.txt"
-shot                                     # 06 A and Addition 16 ft side by side
-sheet "Take it away"; sleep 6; park
+shot                                     # 06 A and Addition 16 ft compared
+sheet "Remove"; sleep 6; park
 cp "$T/map.txt" "$T/away.txt"
-sheet "Open another layout"; sleep 3; park
+sheet "Open alternate"; sleep 3; park
 cp "$T/map.txt" "$T/map-open-list.txt"
 shot                                     # 07 the jobs again, to open one in this window
-sheet "Layout addition-12-ft-b"; sleep 14; park
+sheet "Alternate addition-12-ft-b"; sleep 14; park
 shot                                     # 08 the kept copy is open in this window
 on "Sample catalog"; sleep 6              # a change not saved
-sheet "Open another layout"; sleep 3; park
+sheet "Open alternate"; sleep 3; park
 cp "$T/map.txt" "$T/map-grey.txt"
-sheet "Layout addition-12"; sleep 5; park
-shot                                     # 09 refused: Save this job first, then open the other layout.; nothing opened; the list grey
+sheet "Alternate addition-12"; sleep 5; park
+shot                                     # 09 refused: Save first, then open the alternate.; nothing opened; the list grey
 cp "$T/map.txt" "$T/map-card.txt"        # where the program says the message card is, at this moment of picture 09 (call 254, point 4)
 xdotool key F2; drawn_for 3 4                  # saved: the kept copy, which is the program's own to write
-sheet "Layout addition-12"; sleep 14; park
+sheet "Alternate addition-12"; sleep 14; park
 cp "$T/map.txt" "$T/map-reopened.txt"
 shot                                     # 10 A open again
 close_window
@@ -135,14 +136,14 @@ echo "  20 pictures saved to $OUT (model and sheet, after each of 10 steps)"
 echo
 echo "== What the window said =="
 cp "$T/map.txt.said" "$T/said.txt"
-says "$T/said.txt" "Keep this as another layout: type its title, then Enter. Esc lets go."
-says "$T/said.txt" "Kept a copy of this job as Addition 12 ft B, beside it, and set it beside this one: the table is on the sheet, under Layouts."
-says "$T/said.txt" "Kept a copy of this job as Addition 12 ft, beside it, and set it beside this one"
-says "$T/said.txt" "Set Addition 16 ft beside this job: the table is on the sheet, under Layouts. Nothing is written to either file."
-says "$T/said.txt" "Took Addition 16 ft away from beside this job. Its file is as it was."
-says "$T/said.txt" "Opened Addition 12 ft B. The other layouts are as they were; set one beside this to compare."
-says "$T/said.txt" "Save this job first, then open the other layout."
-says "$T/said.txt" "Opened Addition 12 ft. The other layouts are as they were; set one beside this to compare."
+says "$T/said.txt" "Save as: type a title, then Enter."
+says "$T/said.txt" "Saved alternate Addition 12 ft B. Compared on Alternates."
+says "$T/said.txt" "Saved alternate Addition 12 ft. Compared on Alternates."
+says "$T/said.txt" "Comparing Addition 16 ft. Neither file changed."
+says "$T/said.txt" "Removed Addition 16 ft. Its file is as it was."
+says "$T/said.txt" "Opened Addition 12 ft B."
+says "$T/said.txt" "Save first, then open the alternate."
+says "$T/said.txt" "Opened Addition 12 ft."
 if grep -qiE 'tmp|\.json|beside::|Entry|layout_name' "$T/said.txt"; then echo "FAIL: the window said a file's ending or a program word"; grep -iE 'tmp|\.json|Entry' "$T/said.txt"; exit 1; fi
 
 echo
@@ -176,18 +177,18 @@ def names(f):
     out = []
     for line in open(f):
         p = line.rstrip("\n").split("\t")
-        if len(p) >= 4 and p[0] == "sheet" and p[1].startswith("Layout "):
-            out.append(p[1][len("Layout "):])
+        if len(p) >= 4 and p[0] == "sheet" and p[1].startswith("Alternate "):
+            out.append(p[1][len("Alternate "):])
     return sorted(out)
 beside, opening = names(t + "/map-beside-list.txt"), names(t + "/map-open-list.txt")
-print("    Set beside another layout lists: %s" % beside)
-print("    Open another layout lists:       %s" % opening)
+print("    Compare lists:        %s" % beside)
+print("    Open alternate lists: %s" % opening)
 if "notes" in beside or "notes" in opening:
     sys.exit("FAIL: notes.json is no job and is in a list")
 if beside != ["addition-12-ft", "addition-12-ft-b", "addition-16", "nothing-yet"] and beside != ["addition-12-ft", "addition-12-ft-b", "addition-16", "nothing-yet"]:
     sys.exit("FAIL: the list is not the jobs in the folder but this one")
 if opening != beside:
-    sys.exit("FAIL: Open another layout does not list the same jobs")
+    sys.exit("FAIL: Open alternate does not list the same jobs")
 print("    only files that are jobs, and not the one open")
 PY
 
@@ -200,14 +201,14 @@ def rows(path):
     out = []
     for line in open(path):
         parts = line.rstrip("\n").split("\t")
-        if len(parts) >= 4 and parts[0] == "sheet" and parts[1].startswith("Layouts row | "):
-            out.append(" ".join(parts[1][len("Layouts row | "):].replace(" | ", " ").split()))
+        if len(parts) >= 4 and parts[0] == "sheet" and parts[1].startswith("Alternates row | "):
+            out.append(" ".join(parts[1][len("Alternates row | "):].replace(" | ", " ").split()))
     return out
 def heading(path):
     for line in open(path):
         parts = line.rstrip("\n").split("\t")
-        if len(parts) >= 4 and parts[0] == "sheet" and parts[1].startswith("Layouts heading | "):
-            return parts[1][len("Layouts heading | "):]
+        if len(parts) >= 4 and parts[0] == "sheet" and parts[1].startswith("Alternates heading | "):
+            return parts[1][len("Alternates heading | "):]
 def cli_rows(text):
     return [" ".join(l.split()) for l in text.splitlines() if l.strip() and not l.startswith("flags:") and " less " not in l]
 # 1. A and its kept copy: every row the same, and the row that says what the job cost leaves out.
@@ -224,13 +225,13 @@ cli = cli_rows(open(t + "/cli-kept.txt").read())
 if [c for c in cli if c not in kept] or [k for k in kept if k not in cli]:
     sys.exit("FAIL: the sheet and the command line differ\n  only on the command line: %s\n  only on the sheet: %s" % ([c for c in cli if c not in kept], [k for k in kept if k not in cli]))
 print("    all %d rows are the command line's rows, word for word" % len(kept))
-# 2. Two layouts with one title: each column headed by its title and its file's name.
+# 2. Two alternates with one title: each column headed by its title and its file's name.
 head = heading(t + "/table-alike.txt")
-print("    three layouts: " + head)
+print("    three jobs: " + head)
 want = "Addition 12 ft (addition-12) | Addition 12 ft B (addition-12-ft-b) | Addition 12 ft (addition-12-ft) | Addition 12 ft (addition-12-ft) less Addition 12 ft (addition-12)"
 if head != want:
     sys.exit("FAIL: the heading under like titles is not each title and its file's name: wanted\n  " + want)
-print("    where two layouts have one title, each column carries its file's name")
+print("    where two jobs have one title, each column carries its file's name")
 # 3. A and Addition 16 ft: the figures worked by hand, and the command line's rows.
 shown, away = rows(t + "/table.txt"), rows(t + "/away.txt")
 head = heading(t + "/table.txt")
@@ -248,8 +249,8 @@ if missing or extra:
     sys.exit("FAIL: the sheet and the command line differ\n  only on the command line: %s\n  only on the sheet: %s" % (missing, extra))
 print("    all %d rows are the command line's rows, word for word" % len(shown))
 if away:
-    sys.exit("FAIL: after Take it away the table is still on the sheet: %s" % away)
-print("    after Take it away: no row of the table is on the sheet")
+    sys.exit("FAIL: after Remove the table is still on the sheet: %s" % away)
+print("    after Remove: no row of the table is on the sheet")
 PY
 
 echo
@@ -271,7 +272,7 @@ def row_y(name, mapfile=mapfile):
         p = line.rstrip("\n").split("\t")
         if len(p) >= 4 and p[0] == "sheet" and p[1] == name:
             return int(float(p[3]))
-sixteen, twelve, sixteen7 = row_y("Layout addition-16"), row_y("Layout addition-12"), row_y("Layout addition-16", mapfile7)
+sixteen, twelve, sixteen7 = row_y("Alternate addition-16"), row_y("Alternate addition-12"), row_y("Alternate addition-16", mapfile7)
 if sixteen is None or twelve is None or sixteen7 is None:
     sys.exit("FAIL: the rows are not on the map")
 def darkest(name, y):
@@ -292,6 +293,37 @@ sys.exit(0 if ok else 1)
 PY
 
 echo
+echo "== The words (demos/vocab4bw.md): b1, b2, b8 and b12, from what the window writes of the screen =="
+python3 -I - "$T" <<'PY'
+import glob, re, sys
+t = sys.argv[1]
+def sheet_texts(path):
+    return [" ".join(l.rstrip("\n").split("\t")[2].split()) for l in open(path) if l.startswith("text\tsheet\t")]
+def sheet_names(path):
+    return [re.sub(r" #\d+$", "", l.split("\t")[1]) for l in open(path) if l.startswith("sheet\t")]
+bad = []
+def line(name, what, ok, seen):
+    print("LINE %s %s: %s: %s" % (name, "PASS" if ok else "FAIL", what, seen))
+    if not ok: bad.append(name)
+tab = sheet_texts(t + "/map-tab.txt"); names = sheet_names(t + "/map-tab.txt")
+line("b1", "the tab and the card's title read Alternates, with nothing written under it", tab.count("Alternates") == 2 and not any(w.startswith("Try a job") for w in tab) and "Alternates" in names, [w for w in tab if "lternate" in w or w.startswith("Try")])
+line("b2", "the three buttons read Save as alternate, Compare, Open alternate", all(n in names for n in ("Save as alternate", "Compare", "Open alternate")), [n for n in names if n in ("Save as alternate", "Compare", "Open alternate")])
+kept = sheet_texts(t + "/table-kept.txt")
+key = "~ Assumed ? Unknown (no mark) Known"
+line("b8", "the table's title reads Compare alternates, its count 2 alternates, the key stands alone", "Compare alternates" in kept and "2 alternates" in kept and key in kept and not any(w.startswith("Flags") for w in kept), [w for w in kept if "lternates" in w or "Assumed" in w or w.startswith("Flags")])
+old = re.compile(r"layout|set beside|take it away|lets go", re.I)
+found = []
+for f in sorted(glob.glob(t + "/map*.txt") + glob.glob(t + "/table*.txt") + [t + "/away.txt", t + "/said.txt"]):
+    try: lines = open(f).read().splitlines()
+    except OSError: continue
+    for l in lines:
+        if f.endswith("said.txt") or l.split("\t")[0] in ("text", "sheet", "type", "way", "ways"):
+            if old.search(l): found.append("%s: %s" % (f.rsplit("/", 1)[-1], l[:100]))
+line("b12", "none of layout, Layouts, set beside, Take it away or lets go on either map or in what was said", not found, found[:4] or "none")
+if bad: sys.exit("FAIL: " + ", ".join(bad))
+PY
+
+echo
 echo "== No file was written over: A and the two others are byte for byte as they were =="
 for f in addition-12 addition-16 nothing-yet; do cmp "$T/jobs/$f.json" "$T/$f.before"; done
 echo "    addition-12.json, addition-16.json and nothing-yet.json are unchanged (the kept copy was written by the window, and saved again with the starter items: its own to change)"
@@ -301,4 +333,4 @@ echo "== A thing to do first is blue (call 178) =="
 CARD_BOX="$(awk -F'\t' '$1=="message" {printf "%d,%d,%d,%d", $3 - 8, $4 - 8, $3 + $5 + 8, $4 + $6 + 8; exit}' "$T/map-card.txt")"
 [ -n "$CARD_BOX" ] || { echo "FAIL: the map has no message card at picture 09"; exit 1; }
 CARD_BOX="${CARD_BOX_OFF:-$CARD_BOX}" python3 -W ignore -I "$PWD/demos/cardcolour.py" "$OUT/09-model.png" blue
-echo "  PASS: in the window, the Layouts tab kept A as another layout under a title it offered (a copy of A with that title, written beside it by the window and set beside A), and again under A's own title (each column headed by its file's name too); Set beside another layout listed the jobs in the folder by their titles and not notes.json, and set Addition 16 ft beside A: Kitchen 182.125 SF and 244.125 SF (+62 SF), job cost \$5,777.00 and \$7,137.00 (+\$1,360.00), the row 'left out of the job cost' there, every row the command line's; Open another layout opened the kept copy in the window, said Save this job first, then open the other layout. with a change not saved and opened A when saved; no job file but the copies changed"
+echo "  PASS: in the window, the Alternates tab saved A as an alternate under a title it offered (a copy of A with that title, written beside it by the window and set beside A), and again under A's own title (each column headed by its file's name too); Set beside another layout listed the jobs in the folder by their titles and not notes.json, and set Addition 16 ft beside A: Kitchen 182.125 SF and 244.125 SF (+62 SF), job cost \$5,777.00 and \$7,137.00 (+\$1,360.00), the row 'left out of the job cost' there, every row the command line's; Open another layout opened the kept copy in the window, said Save this job first, then open the other layout. with a change not saved and opened A when saved; no job file but the copies changed"

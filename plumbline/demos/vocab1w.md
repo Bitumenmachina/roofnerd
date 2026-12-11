@@ -27,7 +27,8 @@ He opens the job's menu on a new job, 1600x960, the text at its first size.
    not a drawing" and left these three in the words VOCABULARY.md retires; the
    judge from the seats found them, J2 and J18.) He clicks Drawing: the list's
    heading reads "Import: Drawing" and the program says "Drawing: pick the plan
-   from the list, or drop the file on this window."
+   from the list, or drop the file on this window." (Piece c, `demos/vocab1cw.md`,
+   has the order of the rows and these lines now.)
 5. **Export** opens a sheet titled Export. Its rows: IFC, Estimate (Excel),
    Estimate (CSV), Supplier report, Subcontractor report, PM report, Catalog
    (CSV) or Catalog (Excel) as the file it writes is, VIF list. (Corrected

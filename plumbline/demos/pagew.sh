@@ -64,7 +64,7 @@ echo "  6 pictures saved to $OUT (model and sheet, after each of 3 steps)"
 echo
 echo "== What the program said as it went =="
 LOG="$(cat "$T/map.txt.said")"
-says "the plan picked" "Picked usda-7213: it has 4 pages. Pick the page to trace over from the list." "$LOG"
+says "the plan picked" "Picked usda-7213: 4 pages. Pick a page." "$LOG"
 says "the page laid under" "The drawing usda-7213, page 4" "$LOG"
 # Nothing said has the file's ending or where it lies in it.
 if grep -qE "usda-7213\.pdf|$T" <<<"$LOG"; then echo "FAIL: a message says the file's ending or where it lies"; echo "$LOG"; exit 1; fi

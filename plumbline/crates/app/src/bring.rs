@@ -298,7 +298,7 @@ pub fn write_out(doc: &mut Doc, what: crate::model::WriteOut) {
                 let n = rows.len() - 1;
                 let tab = plumbline_sheets::Tab { name: "Field list".into(), rows: rows.iter().map(|r| r.iter().map(|c| if c.is_empty() { plumbline_sheets::Cell::Empty } else { plumbline_sheets::Cell::Text(c.clone()) }).collect()).collect(), head: 1, widths: vec![6.0, 14.0, 24.0, 44.0, 52.0, 30.0] };
                 wrote(&plumbline_sheets::xlsx(&[tab])?)?;
-                Ok(if n == 0 { format!("Wrote {shown}, beside the job: nothing is to verify in the field, so it has its headings and no rows.") } else { format!("Wrote {shown}, beside the job: {n} to verify in the field, the most dollars first, each with where it is, what to do, a box to tick and a blank for what was found. Print it, take it to the job, and type what was measured back in here.") })
+                Ok(if n == 0 { format!("Wrote {shown}, beside the job: the VIF list is empty, so it has its headings and no rows.") } else { format!("Wrote {shown}, beside the job: {n} VIF, the most dollars first, each with where it is, what to do, a box to tick and a blank for what was found. Print it, take it to the job, and type what was measured back in here.") })
             }
             WriteOut::Items => {
                 let rows = tables::items_out(&mut doc.job);
@@ -315,7 +315,7 @@ pub fn write_out(doc: &mut Doc, what: crate::model::WriteOut) {
                 let (sheets, said) = match what {
                     WriteOut::Supplier => (export::lens_out(&mut doc.job, Lens::Supplier), "the materials to quote, with none of our prices"),
                     WriteOut::Subcontractor => (export::lens_out(&mut doc.job, Lens::Subcontractor), "the subcontract scope, with none of our prices"),
-                    WriteOut::Pm => (export::lens_out(&mut doc.job, Lens::Pm), "the lines, the budget and what is to verify, with no overhead, profit or price"),
+                    WriteOut::Pm => (export::lens_out(&mut doc.job, Lens::Pm), "the lines, the budget and the VIF list, with no overhead, profit or price"),
                     _ => (export::estimate_out(&mut doc.job, true), "the estimate, its amounts, recap and price as formulas"),
                 };
                 let (bytes, formulas) = plumbline_sheets::workbook(&sheets)?;

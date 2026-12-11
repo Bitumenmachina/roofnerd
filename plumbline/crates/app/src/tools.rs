@@ -1533,7 +1533,7 @@ pub fn cabinets_entered(doc: &mut Doc, values: &[String]) {
 /// sheet's Layouts tab (call 156). The file is read and never written.
 pub fn set_beside(doc: &mut Doc, name: &str) {
     if doc.beside.len() >= 2 {
-        return cant(doc, "set it beside this job", "two other layouts are set beside it already, the most. Take one away first");
+        return cant(doc, "compare it", "two alternates are compared, the most. Remove one first");
     }
     let path = crate::plans::folder_of(&doc.path).join(name);
     let read = std::fs::read_to_string(&path).map_err(|e| format!("{name} cannot be read: {e}")).and_then(|text| file::load(&text).map_err(|why| format!("{name}: {why}")));
@@ -1542,10 +1542,10 @@ pub fn set_beside(doc: &mut Doc, name: &str) {
             let title = job.world.get::<plumbline_world::JobInfo>(job.root()).map(|i| i.title.clone()).unwrap_or_default();
             doc.beside.push(crate::model::Beside { file: name.to_string(), job });
             doc.choosing_layout = false;
-            doc.say(Tone::Done, format!("Set {title} beside this job: the table is on the sheet, under Layouts. Nothing is written to either file."));
+            doc.say(Tone::Done, format!("Comparing {title}. Neither file changed."));
             doc.touch();
         }
-        Err(why) => cant(doc, "set it beside this job", why),
+        Err(why) => cant(doc, "compare it", why),
     }
 }
 
@@ -1596,7 +1596,7 @@ pub fn ask_layout_name(doc: &mut Doc) {
     let title = doc.job.world.get::<plumbline_world::JobInfo>(doc.job.root()).map(|i| i.title.clone()).unwrap_or_default();
     doc.open(Entry::LayoutName, format!("{} B", title.trim()));
     doc.fresh = true;
-    doc.say(Tone::Done, "Keep this as another layout: type its title, then Enter. Esc lets go.");
+    doc.say(Tone::Done, "Save as: type a title, then Enter.");
 }
 
 /// Keep a copy of this job, as it is on screen now, beside it under `title`, and set it
@@ -1606,10 +1606,10 @@ pub fn keep_layout(doc: &mut Doc, title: &str) {
     let title = title.trim();
     if title.is_empty() {
         doc.open(Entry::LayoutName, "");
-        return cant(doc, "keep this as another layout", "it needs a title: type one, then Enter");
+        return cant(doc, "save the alternate", "it needs a title: type one, then Enter");
     }
     if doc.beside.len() >= 2 {
-        return cant(doc, "keep this as another layout", "two other layouts are set beside this job already, the most. Take one away first");
+        return cant(doc, "save the alternate", "two alternates are compared, the most. Remove one first");
     }
     let name = format!("{}.json", plumbline_world::job::slug(title));
     let folder = crate::plans::folder_of(&doc.path);
@@ -1617,7 +1617,7 @@ pub fn keep_layout(doc: &mut Doc, title: &str) {
     if to.exists() || doc.path.file_name().is_some_and(|n| n.to_string_lossy() == name) {
         doc.open(Entry::LayoutName, title);
         doc.fresh = true;
-        return cant(doc, "keep this as another layout", format!("a job is kept here under that title already. Give this layout another title"));
+        return cant(doc, "save the alternate", "a job here has that title already. Type another");
     }
     let made = file::load(&file::save(&mut doc.job)).map(|(job, _)| job);
     match made {
@@ -1631,14 +1631,14 @@ pub fn keep_layout(doc: &mut Doc, title: &str) {
                 Ok(()) => match file::load(&text) {
                     Ok((job, _)) => {
                         doc.beside.push(crate::model::Beside { file: name.clone(), job });
-                        doc.say(Tone::Done, format!("Kept a copy of this job as {title}, beside it, and set it beside this one: the table is on the sheet, under Layouts. Open another layout opens it to be changed; this job's own file is as it was."));
+                        doc.say(Tone::Done, format!("Saved alternate {title}. Compared on Alternates."));
                     }
-                    Err(why) => cant(doc, "keep this as another layout", why),
+                    Err(why) => cant(doc, "save the alternate", why),
                 },
-                Err(e) => cant(doc, "keep this as another layout", format!("{} {}", crate::panels::plain_stem(&name), crate::plans::why_not_opened(&e))),
+                Err(e) => cant(doc, "save the alternate", format!("{} {}", crate::panels::plain_stem(&name), crate::plans::why_not_opened(&e))),
             }
         }
-        Err(why) => cant(doc, "keep this as another layout", why),
+        Err(why) => cant(doc, "save the alternate", why),
     }
     doc.touch();
 }
@@ -1647,7 +1647,7 @@ pub fn keep_layout(doc: &mut Doc, title: &str) {
 /// in this window in place of this one. With changes not saved it opens nothing (call 161).
 pub fn open_layout(doc: &mut Doc, name: &str) {
     if doc.edited {
-        doc.say(Tone::Ask, "Save this job first, then open the other layout.");
+        doc.say(Tone::Ask, "Save first, then open the alternate.");
         doc.touch();
         return;
     }
@@ -1661,10 +1661,10 @@ pub fn open_layout(doc: &mut Doc, name: &str) {
             next.shots = doc.shots;
             // The sheet stays on the Layouts tab, where it was asked for.
             next.tab = doc.tab;
-            next.say(Tone::Done, format!("Opened {title}. The other layouts are as they were; set one beside this to compare."));
+            next.say(Tone::Done, format!("Opened {title}."));
             *doc = next;
         }
-        Err(why) => cant(doc, "open that layout", why),
+        Err(why) => cant(doc, "open that alternate", why),
     }
     doc.touch();
 }
@@ -1675,7 +1675,7 @@ pub fn take_layout_away(doc: &mut Doc, which: usize) {
     if which < doc.beside.len() {
         let gone = doc.beside.remove(which);
         let title = gone.job.world.get::<plumbline_world::JobInfo>(gone.job.root()).map(|i| i.title.clone()).filter(|t| !t.is_empty()).unwrap_or_else(|| crate::panels::plain_stem(&gone.file));
-        doc.say(Tone::Done, format!("Took {title} away from beside this job. Its file is as it was."));
+        doc.say(Tone::Done, format!("Removed {title}. Its file is as it was."));
         doc.touch();
     }
 }

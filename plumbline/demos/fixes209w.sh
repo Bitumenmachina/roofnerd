@@ -131,8 +131,8 @@ at_model -22.7 -38.5 0; sleep 5
 esc; park
 xdotool key F2; drawn_for 3 3
 shot; keep_map 01                           # 01 the vanity and the stool set down (the stool has no size to draw)
-sheet "Building"; sleep 4; park
-shot; keep_map 02                           # 02 the sheet's Building list: what is set down on the level
+sheet "Takeoff"; sleep 4; park
+shot; keep_map 02                           # 02 the sheet's Takeoff list: what is placed on the level
 sheet "Estimate"; sleep 4; park
 shot; keep_map 03                           # 03 the sheet's Estimate: the same two
 keep_said end
@@ -148,9 +148,16 @@ python3 -I - "$T/map-a-02.txt" <<'PY'
 import sys
 rows = [l.rstrip("\n").split("\t") for l in open(sys.argv[1])]
 names = [r[2] for r in rows if r[0] == "sheet"] + [r[1] for r in rows if r[0] == "sheet"]
-want = "Set down on Ground: 2 furnishings"
-assert any(r[0] == "sheet" and r[1] == want for r in rows), f"the Building list has no row {want!r}: {[r[1] for r in rows if r[0] == 'sheet'][:20]}"
-print(f"    the Building list reads: {want}")
+want = "Placed on Ground: 2 furnishings"
+assert any(r[0] == "sheet" and r[1] == want for r in rows), f"the Takeoff list has no row {want!r}: {[r[1] for r in rows if r[0] == 'sheet'][:20]}"
+print(f"    the Takeoff list reads: {want}")
+# c1 and c6 (demos/vocab4cw.md): the tab is named Takeoff and none is named Building; no old word on this window's map.
+names_c = [r[1] for r in rows if r[0] == "sheet"]
+assert "Takeoff" in names_c and "Building" not in names_c, f"c1: the tabs: {[n for n in names_c if n in ('Takeoff', 'Building')]}"
+# (the made-up job is itself titled "Set down (not a real job)": its title is not a word of the program)
+old_c = [r for r in rows if r[0] in ("sheet", "text") and "Set down (not a real job)" not in r and any(w in "\t".join(r[1:]) for w in ("Set down", "and its type", "all of that type"))]
+assert not old_c, f"c6: an old word is on the map: {old_c[:2]}"
+print("    c1, c6: the tab reads Takeoff, none reads Building; no Set down, and its type or all of that type on the map")
 PY
 shown_text a-02 sheet "1 furnishing cannot be drawn: its size is not known."
 shown_text a-02 sheet "Vanity, 36 in, Harbor Stool"
@@ -180,7 +187,7 @@ on_at "Show Known, Assumed, Unknown"; sleep 4
 on_at "Show Plumbing"; sleep 6; park
 shot; keep_map 04                           # 04 the plumbing switched off: the pipe with no size goes with it
 on_at "Show Plumbing"; sleep 4
-sheet "Building"; sleep 4; park
+sheet "Takeoff"; sleep 4; park
 shot; keep_map 05                           # 05 the sheet's Building list for the house
 sheet "Plumbing"; sleep 4; park
 shot; keep_map 06                           # 06 the sheet's Plumbing tab: the hot water to the kitchen sink, listed
@@ -224,7 +231,7 @@ echo "== 1 (fittings). What is set down on the house's levels counts no fitting 
 python3 -I - "$T/map-b-05.txt" <<'PY'
 import sys
 rows = [l.rstrip("\n").split("\t") for l in open(sys.argv[1])]
-names = [r[1] for r in rows if r[0] == "sheet" and r[1].startswith("Set down on")]
+names = [r[1] for r in rows if r[0] == "sheet" and r[1].startswith("Placed on")]
 print("    " + "; ".join(names))
 assert names and not any("fitting" in n for n in names), "a fitting is listed as set down"
 PY

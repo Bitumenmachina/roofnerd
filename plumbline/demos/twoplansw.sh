@@ -411,7 +411,7 @@ if "e" in ONLY:
     for step in range(4):
         path = f"{T}/m-e-tabs{step}.txt"
         win = [r for r in rows(path, "window") if r[1] == "sheet"]
-        tabs = [r for r in rows(path, "sheet") if r[1] in ("Estimate", "Budget", "Verify in field", "Clashes", "Layouts", "Building", "Roof", "Mechanical", "Electrical", "Plumbing")]
+        tabs = [r for r in rows(path, "sheet") if r[1] in ("Estimate", "Budget", "VIF list", "Clashes", "Alternates", "Takeoff", "Roof", "Mechanical", "Electrical", "Plumbing")]
         exp = rows(path, "tabs")
         if win and tabs:
             wx, wy, ww, wh = [float(x) for x in win[0][2:6]]
@@ -426,7 +426,7 @@ if "e" in ONLY:
     words = [r[2] for r in t]
     ok(any(w == "$468,050.22" for w in words), "14b: at 720 wide the price is on the bar")
     ok("Saved" in words or "Save" in words, "14b: and whether the job is saved")
-    ok(any(re.match(r"\d+ to verify", w) for w in words), f"14b: and the count to verify: {[w for w in words if 'verify' in w]}")
+    ok(any(re.match(r"\d+ VIF", w) for w in words), f"14b: and the VIF count: {[w for w in words if 'VIF' in w]}")
     ok(not any("known" in w or "assumed" in w or "unknown" in w for w in words if w[:1].isdigit() or w[:1] == "3"), "14b: the counts of Known, Assumed and Unknown have given way")
 print()
 if bad:

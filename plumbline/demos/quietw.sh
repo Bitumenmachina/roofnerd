@@ -527,7 +527,7 @@ m = view("m-r-rest.txt")
 if m:
     top = sorted([t for t in m["types"] if t[3] - m["win"][1] < 60 and t[2] - m["win"][0] > m["win"][2] / 2], key=lambda t: t[2])
     said = " | ".join(t[6] for t in top)
-    want = "85 to verify, $17,060.62 riding"
+    want = "85 VIF, $17,060.62 cost impact"
     reportM("M4", "the top bar beside the price on the sample house", said, any(t[6] == want for t in top) and any(t[6].strip().lower() == "price" for t in top), f"(the word Price, then the price, then \"{want}\")")
     nm = [t for t in m["types"] if t[3] - m["win"][1] < 60 and t[2] - m["win"][0] < 400 and t[0] == 15.0]
     name = nm[0][6] if nm else ""
@@ -607,8 +607,8 @@ for path in sorted(glob.glob(os.path.join(T, "m-*-rest.txt")) + glob.glob(os.pat
         bad.append(f"{tag}: the dock's box is {dock[3]:.2f} high (one tool is {64.0 * s:.2f})")
 reportM("N1", "the dock is one line: every tool has the same top and the dock's box is one tool high, at every screen and step of lettering", f"{checked} views; " + ("; ".join(bad[:4]) if bad else "all one line"), checked >= 8 and not bad, "(same top, exactly; one tool high)")
 
-# N2: the dollars riding at the default lettering are in the price cluster at every step of lettering.
-riding = re.compile(r"\$[\d,]+\.\d\d riding")
+# N2: the cost impact at the default lettering are in the price cluster at every step of lettering.
+riding = re.compile(r"\$[\d,]+\.\d\d cost impact")
 def riding_in(m):
     return sorted({mm.group(0) for t in m["types"] for mm in [riding.search(t[6])] if mm})
 lost = []; held = 0
@@ -621,8 +621,8 @@ for prefix in ("s", "l", "m", "x"):
     for tag in ("l1", "l2", "l3"):
         m = view(f"m-{prefix}-{tag}.txt")
         if m and riding_in(m) != want:
-            lost.append(f"{prefix} {tag} x{m['lettering'][1] if m['lettering'] else 1:.2f}: " + (", ".join(riding_in(m)) or "no figure of dollars riding"))
-reportM("N2", "the dollars riding stay in the price cluster at every step of lettering", f"{held} screens hold a figure at the default" + ("; gone at " + "; ".join(lost[:4]) if lost else "; the same figure at every step"), held >= 3 and not lost, "(the same figure)")
+            lost.append(f"{prefix} {tag} x{m['lettering'][1] if m['lettering'] else 1:.2f}: " + (", ".join(riding_in(m)) or "no figure of dollars of cost impact"))
+reportM("N2", "the cost impact stays in the price cluster at every step of lettering", f"{held} screens hold a figure at the default" + ("; gone at " + "; ".join(lost[:4]) if lost else "; the same figure at every step"), held >= 3 and not lost, "(the same figure)")
 
 # N3: the words of the level control and of the layers control are the same at every screen and step for the same state of the job.
 def words_of(m, control):
@@ -691,7 +691,7 @@ def float_names(m):
         for n, b in sheets.items():
             if all(abs(f[i] - b[i]) < 1.5 for i in range(4)): name = n
         if name is None:
-            for n, label in (("Job menu", "job cluster"), ("To verify", "price cluster"), ("Getting started", "next-step line"), ("Copy it", "thing's panel"), ("Where it came from", "thing's panel"),
+            for n, label in (("Job menu", "job cluster"), ("VIF", "price cluster"), ("Getting started", "next-step line"), ("Copy it", "thing's panel"), ("Where it came from", "thing's panel"),
                              ("Levels", "view cluster"), ("Layers", "view cluster"), ("Put the message away", "card of what was said"), ("Last message", "last message"),
                              ("Wall", "dock"), ("More tools", "dock"), ("Move", "dock")):
                 b = m["rect"].get(n)

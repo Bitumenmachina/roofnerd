@@ -64,7 +64,7 @@ cat > "$T/session.sh" <<SESSION
 export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
 . "$PWD/demos/window.sh"
 open_window "$J"
-sheet "Verify in field"                 # what there is to verify, by the dollars riding on each
+sheet "VIF list"                        # what there is to verify, by the dollars riding on each
 sheet "Verify Main roof"                # the roof's row: the roof is selected in the model window
 shot                                    # 01 the roof on the list with \$71.55 riding; its values say Measure and Check
 on "Eave height"                        # Eave height: Measure

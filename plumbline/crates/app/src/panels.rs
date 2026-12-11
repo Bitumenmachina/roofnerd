@@ -1030,11 +1030,11 @@ fn pick_list(f: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, entry: Entr
             match (entry, pages_of(&path)) {
                 (Entry::Drawing, Some(n)) if n > 1 => {
                     doc.open(entry, format!("{lies}{then}"));
-                    doc.say(Tone::Done, format!("Picked {stem}: it has {n} pages. Pick the page to trace over from the list."));
+                    doc.say(Tone::Done, format!("Picked {stem}: {n} pages. Pick a page."));
                 }
                 _ => {
                     doc.open(entry, format!("{lies}{then}"));
-                    doc.say(Tone::Done, format!("Picked {stem}. Enter brings it in."));
+                    doc.say(Tone::Done, format!("Picked {stem}. Enter imports."));
                 }
             }
         }));
@@ -1058,11 +1058,11 @@ fn plain_name(name: &str) -> (String, &'static str) {
     let (stem, ending) = name.rsplit_once('.').unwrap_or((name, ""));
     let kind = match ending.to_lowercase().as_str() {
         "pdf" => "PDF",
-        "png" | "jpg" | "jpeg" => "picture",
-        "csv" => "table",
-        "xlsx" => "workbook",
-        "ifc" => "BIM model",
-        "ply" => "scan",
+        "png" | "jpg" | "jpeg" => "Image",
+        "csv" => "CSV",
+        "xlsx" => "Excel",
+        "ifc" => "IFC",
+        "ply" => "Scan",
         _ => "",
     };
     (stem.to_string(), kind)
@@ -1079,7 +1079,7 @@ pub(crate) fn picker(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
     let type_it = |f: &mut ChildSpawnerCommands, typed: &str, more: &str| {
         f.spawn(Node { height: px(4.0), ..default() });
         theme::field(f, fonts, "Or type its name", typed, "", 1, LEFT_W - 30.0);
-        f.spawn(text(fonts, format!("{more}Enter brings it in. Esc cancels."), 11.0, Weight::Regular, theme::ink_faint()));
+        f.spawn(text(fonts, format!("{more}Enter imports. Esc cancels."), 11.0, Weight::Regular, theme::ink_faint()));
     };
     match doc.entry {
         Some((Entry::Drawing, _)) => {
@@ -1093,7 +1093,7 @@ pub(crate) fn picker(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
                 match pages {
                     Some((file, n)) => {
                         let stem = plain_name(file.rsplit('/').next().unwrap_or(&file)).0;
-                        f.spawn(text(fonts, format!("{stem} has {n} pages. Pick the one to trace over."), 11.0, Weight::Regular, theme::ink_faint()));
+                        f.spawn(text(fonts, format!("{stem}: {n} pages. Pick one."), 11.0, Weight::Regular, theme::ink_faint()));
                         for page in 1..=n.min(80) {
                             let file = file.clone();
                             row(f, false, format!("Page {page}"), move |doc| {
@@ -1107,13 +1107,13 @@ pub(crate) fn picker(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
                         if n > 80 {
                             f.spawn(text(fonts, "More pages than fit in this list: type the page's number after the comma in the field below, then Enter.", 11.0, Weight::Regular, theme::ink_faint()));
                         }
-                        f.spawn((text(fonts, "OR ANOTHER PLAN", 11.0, Weight::Semibold, theme::ink_faint()), TextLayout::no_wrap()));
+                        f.spawn((text(fonts, "OR ANOTHER DRAWING", 11.0, Weight::Semibold, theme::ink_faint()), TextLayout::no_wrap()));
                     }
                     None => {
-                        f.spawn(text(fonts, "Pick the plan (a PDF or a picture of it), or drop it on this window.", 11.0, Weight::Regular, theme::ink_faint()));
+                        f.spawn(text(fonts, "Pick a drawing (PDF or image), or drop it here.", 11.0, Weight::Regular, theme::ink_faint()));
                     }
                 }
-                pick_list(f, fonts, doc, Entry::Drawing, &[".pdf", ".png", ".jpg", ".jpeg"], ", 1", "plan");
+                pick_list(f, fonts, doc, Entry::Drawing, &[".pdf", ".png", ".jpg", ".jpeg"], ", 1", "drawing");
                 type_it(f, &typed, "");
             });
         }
@@ -1233,7 +1233,7 @@ pub(crate) fn steps_of(doc: &Doc, snap: &Snapshot) -> Vec<Step> {
             // Ticked with no drawing added, the step read as a thing done that was
             // not (J22B-47): it says what happened instead.
             what: if walls && snap.drawings.is_empty() { "Import a drawing (optional: walls are drawn)" } else { "Import a drawing and set its scale" },
-            how: if snap.drawings.is_empty() { "In the job's menu press Import, then Drawing, and pick the plan from the list (PDF, PNG or JPEG), or drop the file on this window.".into() } else { "Press Layers, then Set scale, then click the two ends of one dimension on the drawing, and type the dimension.".into() },
+            how: if snap.drawings.is_empty() { "In the job's menu press Import, then Drawing, and pick the drawing from the list (PDF, PNG or JPEG), or drop the file on this window.".into() } else { "Press Layers, then Set scale, then click the two ends of one dimension on the drawing, and type the dimension.".into() },
         },
         Step { done: walls, what: "Draw the walls", how: "Click Wall in the bar at the bottom, or press 1. Type its thickness and height, then click each corner.".into() },
         Step {
@@ -1249,7 +1249,7 @@ pub(crate) fn steps_of(doc: &Doc, snap: &Snapshot) -> Vec<Step> {
         Step { done: !snap.planes.is_empty(), what: "Add the roof", how: "Click Roof. Type its pitch and eave height, then click each corner of its outline and the first again.".into() },
         Step { done: services, what: "Run the ducts, pipes and wiring", how: "Click Duct, Pipe, Conduit or Cable, then click along its run. Equipment and Fixture stand where you click.".into() },
         Step { done: priced, what: "Price it", how: if lined { "Cost lines are on, with no price yet. On the sheet's Estimate tab click a line's unit cost and type it; or click the thing here and press U. Import, Price list brings a supplier's prices.".into() } else { "In the job's menu, under Import, Sample assemblies gives the job a set to price with. Then click a wall or a roof plane, Assembly, and pick one; or Allowance for a price per SF. The sheet window shows the estimate.".into() } },
-        Step { done: priced && unsure == 0, what: "Verify in field", how: format!("{unsure} to verify. The sheet's Verify in field tab lists them by the dollars riding on each. Click one, click a value marked Measure, and type what the tape or laser reads.") },
+        Step { done: priced && unsure == 0, what: "Clear the VIF list", how: format!("{unsure} VIF. The sheet's VIF list tab lists them by cost impact. Click one, click a value marked Measure, and type what the tape or laser reads.") },
         Step { done: !doc.edited && walls, what: "Save", how: format!("Click Save, or press {}.", crate::screen::command_key('s')) },
     ]
 }
@@ -1563,7 +1563,7 @@ pub(crate) fn show_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
                 // Each on a line of its own: side by side, the second mark was left at
                 // the end of the first line with its words below it.
                 c.spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(2.0), padding: UiRect::new(px(22.0), px(8.0), px(0.0), px(4.0)), ..default() }, Pickable::IGNORE)).with_children(|l| {
-                    for (colour, n, what) in [(theme::clash(), sure, if sure == 1 { "finding" } else { "findings" }), (theme::clash_to_verify(), found - sure, "to verify in the field")] {
+                    for (colour, n, what) in [(theme::clash(), sure, if sure == 1 { "finding" } else { "findings" }), (theme::clash_to_verify(), found - sure, "VIF")] {
                         if n > 0 {
                             l.spawn((Node { column_gap: px(6.0), align_items: AlignItems::Center, ..default() }, Pickable::IGNORE)).with_children(|r| {
                                 spot(r, colour);
@@ -1609,7 +1609,7 @@ pub(crate) fn drawings_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &
         // Set scale and Line up stand under the plans' rows, once, for the plan in hand: the one selected, else the first (they were beside the
         // Drawing button, which is a way of bringing a plan in and is in the Bring in sheet).
         if on_show.is_empty() {
-            c.spawn(Node { padding: UiRect::axes(px(6.0), px(3.0)), flex_shrink: 0.0, ..default() }).with_child((text(fonts, "No plan under this level. Import one (Job menu, Import).", 13.0, Weight::Regular, theme::ink_soft()), Pickable::IGNORE));
+            c.spawn(Node { padding: UiRect::axes(px(6.0), px(3.0)), flex_shrink: 0.0, ..default() }).with_child((text(fonts, "No drawing under this level. Import one (Job menu, Import).", 13.0, Weight::Regular, theme::ink_soft()), Pickable::IGNORE));
         } else {
             c.spawn(Node { padding: UiRect::axes(px(6.0), px(3.0)), column_gap: px(4.0), row_gap: px(4.0), flex_wrap: FlexWrap::Wrap, flex_shrink: 0.0, ..default() }).with_children(|b| {
                 on_click(&mut button(b, fonts, "Set scale", "", doc.draw.tool == Some(Tool::Scale)), |doc| tools::start(doc, Tool::Scale));
@@ -1617,6 +1617,22 @@ pub(crate) fn drawings_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &
             });
         }
 
+}
+
+/// A button of the Import sheet that asks for a file of one kind.
+fn bring_button(b: &mut ChildSpawnerCommands, fonts: &Fonts, what: crate::model::Bring) {
+    on_click(&mut button(b, fonts, what.name(), "", false), move |doc| {
+        // A table dropped on the window and waiting to be told what it is.
+        match doc.dropped.take() {
+            Some(file) if !matches!(what, crate::model::Bring::Model | crate::model::Bring::Sheet | crate::model::Bring::Scan) => crate::bring::bring(doc, what, &file),
+            _ => {
+                doc.browse = None;
+                doc.open(Entry::BringIn(what), "");
+                doc.say(Tone::Done, format!("{}: click the file in the list to bring it in, or drop it on this window.", what.name()));
+                set_goal(2, 0.0);
+            }
+        }
+    });
 }
 
 /// The bring rows, as the Job panel held them and as the sheet that holds them now draws them.
@@ -1633,35 +1649,25 @@ pub(crate) fn bring_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc
                     on_click(&mut button(b, fonts, "Drawing", "", false), |doc| {
                         doc.browse = None;
                         doc.open(Entry::Drawing, "");
-                        doc.say(Tone::Done, "Drawing: pick the plan from the list, or drop the file on this window.");
+                        doc.say(Tone::Done, "Drawing: pick from the list, or drop the file here.");
                         set_goal(2, 0.0);
                     });
+                    for what in [crate::model::Bring::Scan, crate::model::Bring::Model, crate::model::Bring::Sheet, crate::model::Bring::Prices, crate::model::Bring::Prior, crate::model::Bring::Assemblies] {
+                        bring_button(b, fonts, what);
+                    }
                     // The set of assemblies the program ships with: no file to find.
                     on_click(&mut button(b, fonts, "Sample assemblies", "", false), |doc| {
                         crate::bring::starter(doc);
                         doc.glass.menu = None;
                         doc.touch();
                     });
+                    bring_button(b, fonts, crate::model::Bring::Items);
                     // And the set of things to place: fixtures, equipment, furnishings.
                     on_click(&mut button(b, fonts, "Sample catalog", "", false), |doc| {
                         crate::bring::starter_items(doc);
                         doc.glass.menu = None;
                         doc.touch();
                     });
-                    for what in crate::model::Bring::ALL {
-                        on_click(&mut button(b, fonts, what.name(), "", false), move |doc| {
-                            // A table dropped on the window and waiting to be told what it is.
-                            match doc.dropped.take() {
-                                Some(file) if !matches!(what, crate::model::Bring::Model | crate::model::Bring::Sheet | crate::model::Bring::Scan) => crate::bring::bring(doc, what, &file),
-                                _ => {
-                                    doc.browse = None;
-                                    doc.open(Entry::BringIn(what), "");
-                                    doc.say(Tone::Done, format!("{}: click the file in the list to bring it in, or drop it on this window.", what.name()));
-                                    set_goal(2, 0.0);
-                                }
-                            }
-                        });
-                    }
                 });
             }
         }
@@ -4735,7 +4741,7 @@ mod bar_tests {
         doc.fit = crate::screen::Fit { width: 1600.0, folded: crate::screen::folded(1600.0), opened: [false; 2], lettering: 0, window: None };
         assert_eq!(crate::clusters::MARGIN + price_cluster_h(&doc, questions) + 8.0, 64.0, "one line");
         doc.fit = crate::screen::Fit { width: 911.0, folded: crate::screen::folded(911.0), opened: [false; 2], lettering: 3, window: None };
-        assert_eq!(crate::clusters::MARGIN + price_cluster_h(&doc, questions) + 8.0, 64.0, "narrow, nothing to verify: the cluster has one row");
+        assert_eq!(crate::clusters::MARGIN + price_cluster_h(&doc, questions) + 8.0, 64.0, "narrow, no VIF: the cluster has one row");
         questions = 3;
         assert_eq!(crate::clusters::MARGIN + price_cluster_h(&doc, questions) + 8.0, 86.0, "two lines: under the second");
         doc.fit = crate::screen::Fit { width: 1100.0, folded: crate::screen::folded(1100.0), opened: [false; 2], lettering: 0, window: None };
@@ -4745,7 +4751,7 @@ mod bar_tests {
     /// Call 281: the words of the Next chip, of the price's two counts, of the Lettering row and of Save on the Keys sheet; and the empty tool chest's.
     #[test]
     fn the_words_of_call_281_as_a_person_reads_them() {
-        assert_eq!(crate::clusters::next_said("Verify in field", 9, 10), "Next: Verify in field \u{b7} 9 of 10");
+        assert_eq!(crate::clusters::next_said("Clear the VIF list", 9, 10), "Next: Clear the VIF list \u{b7} 9 of 10");
         assert_eq!(crate::clusters::not_priced_said(1, "thing"), "1 thing not priced");
         assert_eq!(crate::clusters::not_priced_said(3, "thing"), "3 things not priced");
         assert_eq!(crate::clusters::not_priced_said(1, "line"), "1 line not priced");

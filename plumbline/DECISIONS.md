@@ -14321,3 +14321,51 @@ opens a window.
 
 **As built.** No code in this tree. `demos/maker-shape.md` (the shown sizes;
 step 7's words; steps 11 to 13), the fix contract, the judge's notes.
+
+## Call 311: four pieces of words are read and checkpointed; what moved in their checks (2026-12-11)
+
+**What it was.** One worker built V1c (the Import sheet), V4a (VIF and cost
+impact), V4b (Alternates) and V4c (Takeoff) on 87ff592's program
+(`handoff/contracts/contract-299V1c.md`, `-299V4a.md`, `-299V4b.md`,
+`-299V4c.md`). The lead read every changed line of its diff before it was
+committed, for a test dropped or renamed and for a check made easier.
+
+**Read, and so.**
+
+- No test is dropped or renamed. Two lines in `panels.rs`'s tests follow the
+  words: `next_said("Clear the VIF list", 9, 10)` and a message's
+  "no VIF". 139 tests in the window's crate, the lead's own run.
+- Names on the map that scripts click by moved with the words: "To verify" is
+  "VIF"; "Layout {name}" is "Alternate {name}"; "Layouts heading" and
+  "Layouts row" are "Alternates heading" and "Alternates row"; "Set down on
+  {level}" is "Placed on {level}". Every script that used one follows
+  (`quietw`, `layoutsw`, `fixes209w`, `fixes197w`, `twoplansw`, `pagew`,
+  `moneyw`, `fieldw`, `vocab1w`, `house.sh`): each changed line is a word
+  followed, and nothing else.
+- `demos/vocab4w.sh` line a6 leaves out the text inside a row of the list.
+  Those are the model's sentences ("Where it stands is still to verify.") and
+  `demos/vocab4w.md` gave them to V5 before the script was written: the
+  script is the page. Line a4 compares the heading without letter case,
+  because the window sets a column's heading in capitals: so.
+- `demos/fixes209w.sh` line c6 leaves out one string, the made-up job's own
+  title "Set down (not a real job)". A job's title is the user's word: so.
+- **On the Alternates table the window shows "None" and "Unknown" where the
+  model writes "none" and "no figure", and the row's name on the map keeps
+  the model's.** A script that reads the map reads the model's word, not the
+  screen's. Taken for the checkpoint, and not as it stays: V5 moves the
+  model's words, and then the map and the screen say one thing. Until then
+  `layoutsw` checks the figure by the map and the picture is read for the
+  word.
+- The line under the table that explained "none" and "no figure" is gone
+  with the words it explained; the flags it led with are still shown.
+- Left for their own pieces, as the worker reported: "finding(s)" in the
+  clash panel (V4e), "click the file in the list to bring it in" (V5), the
+  manual's heading "verify-in-field list" (the manual's pass, V6).
+
+**Decided.** Committed as a checkpoint, not accepted. Acceptance is the
+lead's run of every changed demonstration on programs frozen from the
+checkpoint, a judgment of its pictures from named seats, and the commit
+check.
+
+**As built.** Words on screen only; no number, file or format moved. Four
+lines more in `tools/words-retired.txt`, each seen red by the worker.

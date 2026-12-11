@@ -12,14 +12,14 @@ $34,670.39, price $468,050.22. The estimate window at 880 by 960.
 
 ## What is checked, with the figures
 
-1. **Four tabs on one line**, none cut, at the largest lettering: Estimate, Verify
-   in field (85), Clashes (11), Lists. Lists opened has six rows: Building, Roof,
-   Mechanical, Electrical, Plumbing, Layouts. `sheet "Building"` with Lists closed
+1. **Four tabs on one line**, none cut, at the largest lettering: Estimate, VIF
+   list (85), Clashes (11), Lists. Lists opened has six rows: Building, Roof,
+   Mechanical, Electrical, Plumbing, Alternates. `sheet "Building"` with Lists closed
    still reaches Building (the way on the map), and what it shows has the rows it
    has today (the script counts them before and after from a build of the commit
    before).
 2. **The head**: the price is written once in the estimate window, $468,050.22;
-   "85 to verify" pressed shows Verify in field.
+   "85 VIF" pressed shows the VIF list.
 3. **At rest**: sixteen division rows, their figures as below, adding to
    $393,981.66; 56 item rows; no row of a place. The division rows and the items
    under each:

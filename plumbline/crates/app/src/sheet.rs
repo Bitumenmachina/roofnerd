@@ -230,15 +230,15 @@ pub fn rebuild(mut commands: Commands, doc: Res<Doc>, snap: Res<Snapshot>, fonts
             let mut all = vec![(Tab::Estimate, "Estimate".to_string(), snap.estimate.as_ref().map(|e| e.lines.len() + e.allowance_on.len()).unwrap_or(0))];
             // The budget: the job priced from its allowances and from its lines, compared.
             all.push((Tab::Money, "Budget".to_string(), snap.pricing.as_ref().map(|p| p.elements.len()).unwrap_or(0)));
-            all.push((Tab::Verify, "Verify in field".to_string(), snap.verify.questions.len()));
+            all.push((Tab::Verify, "VIF list".to_string(), snap.verify.questions.len()));
             // The count is of what is in the same space, the same count the model window's
             // Clashes switch gives (J19-20: one said 87 and the other 21, with nothing to
             // say that 66 of the 87 were holes to cut, which the tab lists apart).
             all.push((Tab::Clashes, "Clashes".to_string(), snap.clashes.as_ref().and_then(|c| c.as_ref().ok()).map(|c| c.in_the_same_space().len()).unwrap_or(0)));
             // Layouts: this job beside others of it. Always offered, with how many are set.
-            all.push((Tab::Layouts, "Layouts".to_string(), doc.beside.len()));
+            all.push((Tab::Layouts, "Alternates".to_string(), doc.beside.len()));
             // What is set down is listed under Building too (call 197, point 10): a job with only things set down has the tab.
-            all.push((Tab::Building, "Building".to_string(), snap.fabric.len() + snap.storeys.iter().map(|s| s.set_down.count()).sum::<usize>()));
+            all.push((Tab::Building, "Takeoff".to_string(), snap.fabric.len() + snap.storeys.iter().map(|s| s.set_down.count()).sum::<usize>()));
             all.push((Tab::Roof, "Roof".to_string(), snap.planes.len()));
             for d in [Discipline::Mechanical, Discipline::Electrical, Discipline::Plumbing] {
                 all.push((Tab::Of(d), theme::discipline_name(d).to_string(), snap.counts.iter().find(|c| c.0 == d).map(|c| c.1).unwrap_or(0)));
@@ -461,23 +461,23 @@ fn lines(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot
 /// The walls and floors, storey by storey.
 fn building(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
     if snap.storeys.is_empty() {
-        nothing(p, fonts, "This job has no levels: no walls or floors are entered.");
+        nothing(p, fonts, "No levels.");
     }
     for storey in &snap.storeys {
         let figure = |el: &view::ElementRows, name: &str| el.rows.iter().find(|r| r.label == name).map(|r| (r.number, r.status)).unwrap_or((None, Status::Unknown));
         let here: Vec<&view::ElementRows> = snap.fabric.iter().filter(|(s, _)| *s == storey.path).map(|(_, el)| el).collect();
-        let at = storey.elevation.map(|e| format!("floor at {}", units::feet_as_ft_in(e, 16))).unwrap_or("height unknown".into());
+        let at = storey.elevation.map(|e| format!("floor at {}", units::feet_as_ft_in(e, 16))).unwrap_or("height Unknown".into());
         let some = view::so_many;
         table(p, fonts, &pretty(&storey.name), format!("{at}  ·  {}, {}", some(storey.doors, "door"), some(storey.windows, "window")), |t| {
             // A level with nothing on it yet (the level a roof sits on, a level just
             // added) says so in one line: a table of "none" in the colour of something
             // not known read as a fault.
             if here.is_empty() && storey.footings.members == 0 {
-                t.spawn(Node { padding: UiRect::axes(px(16.0), px(10.0)), ..default() }).with_child(text(fonts, "No walls, floors or rooms are drawn on this level.", 12.5, Weight::Regular, theme::ink_soft()));
+                t.spawn(Node { padding: UiRect::axes(px(16.0), px(10.0)), ..default() }).with_child(text(fonts, "Nothing drawn on this level.", 12.5, Weight::Regular, theme::ink_soft()));
                 set_down(t, fonts, snap, &storey.path, &pretty(&storey.name));
                 return;
             }
-            header_row(t, fonts, &[("", 7.0, false), ("Wall or floor, and its type", 0.0, false), ("Length", 100.0, true), ("Face, one side", 110.0, true), ("Openings", 100.0, true), ("Net, one side", 110.0, true)]);
+            header_row(t, fonts, &[("", 7.0, false), ("Wall or floor", 0.0, false), ("Length", 100.0, true), ("Face, one side", 110.0, true), ("Openings", 100.0, true), ("Net, one side", 110.0, true)]);
             let rooms: Vec<&view::ElementRows> = here.iter().copied().filter(|el| el.kind == Kind::Room).collect();
             for el in here.iter().copied().filter(|el| el.kind != Kind::Room) {
                 let selected = doc.selected.as_deref() == Some(el.path.as_str());
@@ -523,7 +523,7 @@ fn building(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
             if storey.footings.members > 0 {
                 t.spawn((Node { align_items: AlignItems::Center, column_gap: px(12.0), padding: UiRect::axes(px(16.0), px(0.0)), min_height: px(34.0), ..default() }, BackgroundColor(theme::panel_alt()))).with_children(|r| {
                     cell(r, 7.0, false, |c| dot(c, storey.footing_volume.status.max(storey.footings.status)));
-                    cell(r, 0.0, false, |c| words(c, fonts, format!("Footings, {}: their length, and their concrete", storey.footings.members), 12.5, Weight::Semibold, theme::ink()));
+                    cell(r, 0.0, false, |c| words(c, fonts, format!("Footings, {}", storey.footings.members), 12.5, Weight::Semibold, theme::ink()));
                     cell(r, 100.0, true, |c| words(c, fonts, total(&storey.footings), 12.5, Weight::Semibold, theme::status_ink(storey.footings.status)));
                     cell(r, 110.0, true, |_| {});
                     cell(r, 100.0, true, |_| {});
@@ -536,7 +536,7 @@ fn building(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                 for of in &storey.walls_by_type {
                     t.spawn((Node { align_items: AlignItems::Center, column_gap: px(12.0), padding: UiRect::axes(px(16.0), px(0.0)), min_height: px(28.0), ..default() }, BackgroundColor(theme::panel_alt()))).with_children(|r| {
                         cell(r, 7.0, false, |c| dot(c, of.net.status.max(of.length.status)));
-                        cell(r, 0.0, false, |c| words(c, fonts, format!("{}, all of that type", of.name), 12.0, Weight::Medium, theme::ink_soft()));
+                        cell(r, 0.0, false, |c| words(c, fonts, format!("{}, total", of.name), 12.0, Weight::Medium, theme::ink_soft()));
                         cell(r, 100.0, true, |c| words(c, fonts, total(&of.length), 12.0, Weight::Medium, theme::status_ink(of.length.status)));
                         cell(r, 110.0, true, |c| words(c, fonts, total(&of.face), 12.0, Weight::Medium, theme::status_ink(of.face.status)));
                         cell(r, 100.0, true, |_| {});
@@ -589,11 +589,11 @@ fn set_down(t: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &Snapshot, level:
     if set.kinds.is_empty() {
         return;
     }
-    header_row(t, fonts, &[("", 7.0, false), ("Set down on this level", 0.0, false)]);
+    header_row(t, fonts, &[("", 7.0, false), ("Placed on this level", 0.0, false)]);
     for k in &set.kinds {
         let said = k.kind.so_many(k.count);
         let names = k.names.join(", ");
-        t.spawn((Node { align_items: AlignItems::Center, column_gap: px(12.0), padding: UiRect::axes(px(16.0), px(6.0)), min_height: px(31.0), border: UiRect::bottom(px(1.0)), ..default() }, BorderColor::all(theme::rule()), theme::named(format!("Set down on {level_name}: {said}")))).with_children(|r| {
+        t.spawn((Node { align_items: AlignItems::Center, column_gap: px(12.0), padding: UiRect::axes(px(16.0), px(6.0)), min_height: px(31.0), border: UiRect::bottom(px(1.0)), ..default() }, BorderColor::all(theme::rule()), theme::named(format!("Placed on {level_name}: {said}")))).with_children(|r| {
             cell(r, 7.0, false, |c| dot(c, k.status));
             r.spawn(Node { flex_direction: FlexDirection::Column, flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), ..default() }).with_children(|c| {
                 c.spawn(text(fonts, said, 12.5, Weight::Medium, theme::ink()));
@@ -630,7 +630,7 @@ fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
             parts.push(format!("{found} {}", if found == 1 { "finding" } else { "findings" }));
         }
         if field > 0 {
-            parts.push(format!("{field} to verify in the field"));
+            parts.push(format!("{field} VIF"));
         }
         let count = parts.join("  ·  ");
         table(p, fonts, title, count, |t| {
@@ -675,7 +675,7 @@ fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
     }
     if !holes.is_empty() {
         let field = holes.iter().filter(|c| c.status != Status::Known).count();
-        let count = if field == 0 { holes.len().to_string() } else { format!("{}  ·  {field} to verify in the field", holes.len()) };
+        let count = if field == 0 { holes.len().to_string() } else { format!("{}  ·  {field} VIF", holes.len()) };
         table(p, fonts, "Through a wall or a floor: holes to cut", count, |t| {
             header_row(t, fonts, &[("", 7.0, false), ("What", 0.0, false), ("Where: room; east, north, up", 290.0, true)]);
             for c in holes {
@@ -733,16 +733,16 @@ fn verify(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsho
     let money = view::money;
     let lines = |n: usize| view::so_many(n, "line");
     if list.questions.is_empty() {
-        return nothing(p, fonts, "Nothing to verify: every value that can be measured is Known, and no clash is a question.");
+        return nothing(p, fonts, "No VIF: every value that can be measured is Known, and no clash is a question.");
     }
-    let riding = match list.riding {
-        Some(x) => format!("{} riding  ·  {} of the estimate, each counted once", money(x), lines(list.riding_lines)),
-        None => "nothing priced rides on these yet".to_string(),
+    let impact = match list.riding {
+        Some(x) => format!("{} cost impact  ·  {} of the estimate, each counted once", money(x), lines(list.riding_lines)),
+        None => "no cost impact yet: nothing here is priced".to_string(),
     };
     // What rides on a question and has no price yet is in no figure here, and is said.
-    let riding = if list.riding_unpriced == 0 { riding } else { format!("{riding}  ·  {} more with no price yet", lines(list.riding_unpriced)) };
-    table(p, fonts, "Verify in field", format!("{}  ·  {riding}", list.questions.len()), |t| {
-        header_row(t, fonts, &[("", 7.0, false), ("Riding on it", 118.0, true), ("What", 0.0, false), ("Where", 150.0, false)]);
+    let impact = if list.riding_unpriced == 0 { impact } else { format!("{impact}  ·  {} more with no price yet", lines(list.riding_unpriced)) };
+    table(p, fonts, "VIF list", format!("{}  ·  {impact}", list.questions.len()), |t| {
+        header_row(t, fonts, &[("", 7.0, false), ("Cost impact", 118.0, true), ("What", 0.0, false), ("Where", 150.0, false)]);
         for q in &list.questions {
             // A clash's row goes to the run or the thing in it, not to the wall.
             let go = q.clash.as_ref().map(|c| c.other.clone()).unwrap_or_else(|| q.path.clone());
@@ -788,26 +788,25 @@ fn verify(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsho
 /// any file.
 fn layouts(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
     p.spawn(theme::card(Node { flex_direction: FlexDirection::Column, padding: UiRect::axes(px(16.0), px(14.0)), row_gap: px(10.0), flex_shrink: 0.0, ..default() })).with_children(|c| {
-        c.spawn(text(fonts, "Layouts", 14.0, Weight::Semibold, theme::ink()));
-        c.spawn(text(fonts, "Try a job two ways and set the layouts side by side. Keep this job as another layout, change either one, and set them side by side: each is a job kept in this job's folder. Rooms are matched by name. Setting side by side writes nothing; keeping a layout writes only the new one.", 12.0, Weight::Regular, theme::ink_soft()));
+        c.spawn(text(fonts, "Alternates", 14.0, Weight::Semibold, theme::ink()));
         c.spawn(Node { column_gap: px(8.0), row_gap: px(6.0), flex_wrap: FlexWrap::Wrap, align_items: AlignItems::Center, ..default() }).with_children(|b| {
-            let mut e = theme::button(b, fonts, "Keep this as another layout", "", matches!(doc.entry, Some((Entry::LayoutName, _))));
+            let mut e = theme::button(b, fonts, "Save as alternate", "", matches!(doc.entry, Some((Entry::LayoutName, _))));
             e.observe(|press: On<PointerClick>, mut doc: ResMut<Doc>| {
                 if press.button == PointerButton::Primary {
                     crate::tools::ask_layout_name(&mut doc);
                 }
             });
             if doc.beside.len() < 2 {
-                let mut e = theme::button(b, fonts, "Set beside another layout", "", doc.choosing_layout);
+                let mut e = theme::button(b, fonts, "Compare", "", doc.choosing_layout);
                 e.observe(|press: On<PointerClick>, mut doc: ResMut<Doc>| {
                     if press.button == PointerButton::Primary {
                         crate::tools::choose_layout(&mut doc, false);
                     }
                 });
             } else {
-                b.spawn(text(fonts, "Two other layouts are set beside this one, which is the most. Take one away to set another.", 12.0, Weight::Regular, theme::ink_faint()));
+                b.spawn(text(fonts, "Two alternates are compared, the most. Remove one first.", 12.0, Weight::Regular, theme::ink_faint()));
             }
-            let mut e = theme::button(b, fonts, "Open another layout", "", doc.opening_layout);
+            let mut e = theme::button(b, fonts, "Open alternate", "", doc.opening_layout);
             e.observe(|press: On<PointerClick>, mut doc: ResMut<Doc>| {
                 if press.button == PointerButton::Primary {
                     crate::tools::choose_layout(&mut doc, true);
@@ -816,9 +815,9 @@ fn layouts(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
         });
         // The title a kept layout is given, typed here: this job's title and "B" offered.
         if let Some((Entry::LayoutName, typed)) = &doc.entry {
-            c.spawn(text(fonts, "ITS TITLE (A COPY OF THIS JOB IS KEPT UNDER IT, BESIDE THIS ONE)", 11.0, Weight::Semibold, theme::ink_faint()));
-            theme::field(c, fonts, "Layout title", typed, "", if doc.fresh { 3 } else { 1 }, 360.0);
-            c.spawn(text(fonts, "Enter keeps it and sets it beside this job. Esc lets go.", 11.0, Weight::Regular, theme::ink_faint()));
+            c.spawn(text(fonts, "ALTERNATE TITLE", 11.0, Weight::Semibold, theme::ink_faint()));
+            theme::field(c, fonts, "Title", typed, "", if doc.fresh { 3 } else { 1 }, 360.0);
+            c.spawn(text(fonts, "Enter saves. Esc cancels.", 11.0, Weight::Regular, theme::ink_faint()));
         }
         // Each layout set beside this job, with its own way to take it away.
         for (i, beside) in doc.beside.iter().enumerate() {
@@ -827,11 +826,11 @@ fn layouts(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
             // titles are alike (call 169).
             let alike = snap.layouts.as_ref().is_some_and(|t| t.titles.iter().enumerate().any(|(j, other)| j != i + 1 && *other == title));
             c.spawn(Node { column_gap: px(10.0), align_items: AlignItems::Center, ..default() }).with_children(|r| {
-                r.spawn(text(fonts, format!("Beside this one: {title}"), 12.5, Weight::Medium, theme::ink()));
+                r.spawn(text(fonts, format!("Compared: {title}"), 12.5, Weight::Medium, theme::ink()));
                 if alike {
                     r.spawn(text(fonts, crate::panels::plain_stem(&beside.file), 11.0, Weight::Regular, theme::ink_faint()));
                 }
-                let mut e = theme::button(r, fonts, "Take it away", "", false);
+                let mut e = theme::button(r, fonts, "Remove", "", false);
                 e.observe(move |press: On<PointerClick>, mut doc: ResMut<Doc>| {
                     if press.button == PointerButton::Primary {
                         crate::tools::take_layout_away(&mut doc, i);
@@ -844,12 +843,12 @@ fn layouts(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
         let setting = doc.choosing_layout && doc.beside.len() < 2;
         if setting || doc.opening_layout {
             let files: Vec<&(String, String)> = doc.jobs_here.iter().filter(|(n, _)| setting && !doc.beside.iter().any(|b| b.file == *n) || doc.opening_layout).collect();
-            c.spawn(text(fonts, if setting { "PICK THE LAYOUT, FROM THIS JOB'S FOLDER" } else { "PICK THE JOB TO OPEN, FROM THIS JOB'S FOLDER" }, 11.0, Weight::Semibold, theme::ink_faint()));
+            c.spawn(text(fonts, if setting { "PICK AN ALTERNATE" } else { "PICK A JOB" }, 11.0, Weight::Semibold, theme::ink_faint()));
             if doc.opening_layout && doc.edited {
-                c.spawn(text(fonts, format!("This job has changes that are not saved: Save first ({}), then pick.", crate::screen::command_key('s')), 12.0, Weight::Regular, theme::amber()));
+                c.spawn(text(fonts, format!("Unsaved changes. Save first ({}).", crate::screen::command_key('s')), 12.0, Weight::Regular, theme::amber()));
             }
             if files.is_empty() {
-                c.spawn(text(fonts, "No other job is kept here. Keep this one as another layout, then pick it.", 12.0, Weight::Regular, theme::ink_faint()));
+                c.spawn(text(fonts, "No other job here. Save as alternate first.", 12.0, Weight::Regular, theme::ink_faint()));
             }
             // With changes not saved nothing in the list can be opened: it is grey.
             let grey = doc.opening_layout && doc.edited;
@@ -862,7 +861,7 @@ fn layouts(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
                 let mut e = c.spawn((
                     Node { align_items: AlignItems::Center, column_gap: px(8.0), padding: UiRect::axes(px(8.0), px(4.0)), min_height: px(26.0), border: UiRect::bottom(px(1.0)), flex_shrink: 0.0, ..default() },
                     BorderColor::all(theme::rule()),
-                    theme::Named { name: format!("Layout {stem}"), scrolls: true },
+                    theme::Named { name: format!("Alternate {stem}"), scrolls: true },
                 ));
                 let (title, from) = (title.clone(), stem.clone());
                 e.with_children(|r| {
@@ -885,7 +884,7 @@ fn layouts(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
         }
     });
     let Some(options) = snap.layouts.as_ref().filter(|_| !doc.beside.is_empty()) else {
-        return nothing(p, fonts, "No other layout is set beside this one. Press Keep this as another layout, or Set beside another layout and pick a job.");
+        return nothing(p, fonts, "No alternates compared. Save as alternate, or Compare.");
     };
     let last = options.titles.len().saturating_sub(1);
     // Where two layouts have one title, each column is headed by its title and its file's
@@ -898,10 +897,10 @@ fn layouts(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
     let (col_w, diff_w) = if options.titles.len() >= 3 { (130.0, 170.0) } else { (150.0, 190.0) };
     let diff_head = format!("{} less {}", heads.get(last).cloned().unwrap_or_default(), heads.first().cloned().unwrap_or_default());
     let flagged = "~ Assumed   ? Unknown   (no mark) Known";
-    p.spawn(text(fonts, format!("Flags: {flagged}. A figure a layout has none of reads none; one with no value reads no figure, and its difference is not worked."), 11.0, Weight::Regular, theme::ink_faint()));
-    table(p, fonts, "This job and the layouts beside it", format!("{} layouts", options.titles.len()), |t| {
+    p.spawn(text(fonts, flagged, 11.0, Weight::Regular, theme::ink_faint()));
+    table(p, fonts, "Compare alternates", format!("{} alternates", options.titles.len()), |t| {
         // The heading: each layout under its job's title, and the last less the first.
-        let mut head = format!("Layouts heading | {}", heads.join(" | "));
+        let mut head = format!("Alternates heading | {}", heads.join(" | "));
         head.push_str(&format!(" | {diff_head}"));
         let mut e = t.spawn((Node { align_items: AlignItems::Center, column_gap: px(12.0), padding: UiRect::axes(px(16.0), px(8.0)), border: UiRect::bottom(px(1.0)), ..default() }, BackgroundColor(theme::panel_alt()), BorderColor::all(theme::hairline()), theme::Named { name: head, scrolls: true }));
         e.with_children(|r| {
@@ -934,14 +933,16 @@ fn layouts(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
             group = Some(r.group);
             let figures: Vec<String> = r.figures.iter().map(|f| f.said(r.unit)).collect();
             let diff = r.difference_said();
-            let name = format!("Layouts row | {} | {} | {diff}", r.label.trim(), figures.join(" | "));
+            let name = format!("Alternates row | {} | {} | {diff}", r.label.trim(), figures.join(" | "));
             let mut e = t.spawn((Node { align_items: AlignItems::Center, column_gap: px(12.0), padding: UiRect::axes(px(16.0), px(0.0)), min_height: px(29.0), border: UiRect::bottom(px(1.0)), flex_shrink: 0.0, ..default() }, BorderColor::all(theme::rule()), theme::Named { name, scrolls: true }));
             e.with_children(|row| {
                 let bold = matches!(r.label.as_str(), "job cost" | "all rooms");
                 cell(row, 0.0, false, |c| words(c, fonts, r.label.trim(), 12.5, if bold { Weight::Semibold } else { Weight::Regular }, theme::ink()));
                 for f in &figures {
                     let ink = if f == "none" || f == "no figure" { theme::ink_faint() } else { theme::ink() };
-                    cell(row, col_w, true, |c| words(c, fonts, f.clone(), 12.5, Weight::Regular, ink));
+                    // The model's words for an empty figure, in the vocabulary's (VOCABULARY.md rule 5); the row's name on the map keeps the model's.
+                    let shown = match f.as_str() { "none" => "None".to_string(), "no figure" => "Unknown".to_string(), other => other.to_string() };
+                    cell(row, col_w, true, |c| words(c, fonts, shown, 12.5, Weight::Regular, ink));
                 }
                 let ink = if diff == "same" || diff == "not worked" { theme::ink_faint() } else { theme::ink() };
                 cell(row, diff_w, true, |c| words(c, fonts, diff.clone(), 12.5, Weight::Medium, ink));
