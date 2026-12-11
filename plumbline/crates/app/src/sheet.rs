@@ -804,7 +804,7 @@ fn layouts(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
                     }
                 });
             } else {
-                b.spawn(text(fonts, "Two alternates are compared, the most. Remove one first.", 12.0, Weight::Regular, theme::ink_faint()));
+                b.spawn(text(fonts, "This job and 2 alternates is the most. Remove one first.", 12.0, Weight::Regular, theme::ink_faint()));
             }
             let mut e = theme::button(b, fonts, "Open alternate", "", doc.opening_layout);
             e.observe(|press: On<PointerClick>, mut doc: ResMut<Doc>| {

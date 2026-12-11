@@ -21,7 +21,7 @@ the script expects it:
 | b3 | "Save as alternate" clicked: said "Save as: type a title, then Enter."; the field's label reads "Title"; under it "Enter saves. Esc cancels." |
 | b4 | Enter on the title offered: said "Saved alternate Addition 12 ft B. Compared on Alternates." |
 | b5 | Each alternate compared has a row "Compared: {title}" and a button "Remove". |
-| b6 | With two compared, a third is refused: the said line ends "Two alternates are compared, the most. Remove one first." |
+| b6 | With two compared, a third is refused: the said line ends "this job and 2 alternates is the most. Remove one first." and the card reads "This job and 2 alternates is the most. Remove one first." (call 315: it read "Two alternates are compared, the most" above three columns) |
 | b7 | "Compare" clicked and "Addition 16 ft" picked: said "Comparing Addition 16 ft. Neither file changed." |
 | b8 | The table's title reads "Compare alternates" and its count "this job and {n} alternates" ("1 alternate" for one; call 313: the count was of the columns, this job among them, and read 3 beside "two, the most"); the key "~ Assumed   ? Unknown   (no mark) Known" stands alone, with no sentence after it. |
 | b8b | "Remove" clicked on a compared row: said "{title}: no longer compared. Not deleted." (call 313). Both lists to pick from are headed "PICK AN ALTERNATE". |

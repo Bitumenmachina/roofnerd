@@ -1533,7 +1533,7 @@ pub fn cabinets_entered(doc: &mut Doc, values: &[String]) {
 /// sheet's Layouts tab (call 156). The file is read and never written.
 pub fn set_beside(doc: &mut Doc, name: &str) {
     if doc.beside.len() >= 2 {
-        return cant(doc, "compare it", "two alternates are compared, the most. Remove one first");
+        return cant(doc, "compare it", "this job and 2 alternates is the most. Remove one first");
     }
     let path = crate::plans::folder_of(&doc.path).join(name);
     let read = std::fs::read_to_string(&path).map_err(|e| format!("{name} cannot be read: {e}")).and_then(|text| file::load(&text).map_err(|why| format!("{name}: {why}")));
@@ -1609,7 +1609,7 @@ pub fn keep_layout(doc: &mut Doc, title: &str) {
         return cant(doc, "save the alternate", "it needs a title: type one, then Enter");
     }
     if doc.beside.len() >= 2 {
-        return cant(doc, "save the alternate", "two alternates are compared, the most. Remove one first");
+        return cant(doc, "save the alternate", "this job and 2 alternates is the most. Remove one first");
     }
     let name = format!("{}.json", plumbline_world::job::slug(title));
     let folder = crate::plans::folder_of(&doc.path);

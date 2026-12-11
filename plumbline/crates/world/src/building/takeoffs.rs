@@ -391,9 +391,9 @@ impl SetDown {
         let mut out: Vec<String> = self.kinds.iter().map(|k| format!("{}: {}", k.kind.so_many(k.count), k.names.join(", "))).collect();
         let bare: Vec<&SetDownKind> = self.kinds.iter().filter(|k| k.not_priced > 0).collect();
         if !bare.is_empty() {
-            let n = self.not_priced();
             let kinds: Vec<String> = bare.iter().map(|k| k.kind.so_many(k.not_priced)).collect();
-            out.push(format!("{} {} set down and not priced.", kinds.join(", "), if n == 1 { "is" } else { "are" }));
+            // The Estimate tab's words (call 315): one thing, one word in every place.
+            out.push(format!("{} placed, not priced.", kinds.join(", ")));
         }
         let undrawn: Vec<&SetDownKind> = self.kinds.iter().filter(|k| k.not_drawn > 0).collect();
         if !undrawn.is_empty() {

@@ -14572,3 +14572,47 @@ for each of U1 and U3 red first; the judge confirms them; then the whole
 check and the commit check, and the piece is accepted or not on those.
 
 **As built.** See call 317.
+
+## Call 315: the seven word fixes read again; two lines more; the four pieces of words (2026-12-11)
+
+**What it was.** The seven fixes of call 313, made by the lead (0c6d393),
+run by the lead on programs of that commit, and read again from the seven
+seats (`research/seats-words-1211d.md`).
+
+**Found.** Right: W62, W35, W1, W82, and the title of W59 and the heading of
+W61. Not right, two:
+
+- W59, the rest of it: above three columns headed "this job and 2
+  alternates" the card still says "Two alternates are compared, the most.
+  Remove one first." A builder counts three columns and reads "two, the
+  most" against them, twice now. **So. The line counts what is on the
+  screen: "This job and 2 alternates is the most. Remove one first."**, on
+  the card and where a third is refused. `demos/vocab4bw.md` b6 moves with
+  it.
+- W68, the rest of it (and X2): the Estimate tab says "2 furnishings placed,
+  not priced." and the Takeoff tab, under "Placed on this level", says "2
+  furnishings are set down and not priced." One thing, two words, in one
+  window. The second is the model's sentence
+  (`building/takeoffs.rs`, `SetDown::said`), which the command line's
+  takeoff prints too. **So. The model's sentence is the Estimate tab's:
+  "{kinds} placed, not priced."** Two expectations of
+  `crates/world/tests/call205b.rs` move with the words and nothing else of
+  them does; no count moves.
+
+**Left, and where.** "No alternates here. Save as alternate first." is in no
+picture: the demonstration's folder always has another job. It is a line of
+source read by the lead, and is to be pictured with V4d's run. A job's file
+name beside its title where two titles are alike is call 169, kept. "Set
+down" in an item's panel and its messages ("everything set down from it
+follows"), the source "set down by hand in the model", "Nothing is set down
+on this level." and the model's refusals: pieces V3 and V5, with the rest of
+those words, so that each is changed once with its tests. X1 ("Import a
+drawing (optional: walls are drawn)"): V2, with the steps.
+
+**Decided.** The lead makes the two, reruns the demonstrations that show
+them, and the piece is accepted or not on those runs, the whole check and
+the commit check. The seats are not asked a third time for two lines: the
+lead reads the two pictures, and the judge of V4d's run reads this tab again
+with its own.
+
+**As built.** Below, when it is.

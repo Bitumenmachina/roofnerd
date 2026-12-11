@@ -346,3 +346,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 14430 | Call 313: the four pieces of words are read from seven seats; seven things in them are put right (2026-12-11) |
 | 14494 | Call 314: the import's nine fixes held; a line the OBJ reader does not know was dropped without a word (2026-12-11) |
 | 14531 | Call 316: the import's five fixes held; a mark that does not show is not a line (2026-12-11) |
+| 14576 | Call 315: the seven word fixes read again; two lines more; the four pieces of words (2026-12-11) |

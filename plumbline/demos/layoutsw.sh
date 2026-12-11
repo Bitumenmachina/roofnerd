@@ -293,7 +293,7 @@ sys.exit(0 if ok else 1)
 PY
 
 echo
-echo "== The words (demos/vocab4bw.md): b1, b2, b8 and b12, from what the window writes of the screen =="
+echo "== The words (demos/vocab4bw.md): b1, b2, b6, b8 and b12, from what the window writes of the screen =="
 python3 -I - "$T" <<'PY'
 import glob, re, sys
 t = sys.argv[1]
@@ -311,6 +311,9 @@ line("b2", "the three buttons read Save as alternate, Compare, Open alternate", 
 kept = sheet_texts(t + "/table-kept.txt")
 key = "~ Assumed ? Unknown (no mark) Known"
 line("b8", "the table's title reads Compare alternates, its count this job and 1 alternate, the key stands alone", "Compare alternates" in kept and "this job and 1 alternate" in kept and key in kept and not any(w.startswith("Flags") for w in kept), [w for w in kept if "lternates" in w or "Assumed" in w or w.startswith("Flags")])
+alike = sheet_texts(t + "/table-alike.txt")
+most = "This job and 2 alternates is the most. Remove one first."
+line("b6", "with two compared the card reads: " + most, most in alike and "this job and 2 alternates" in alike and not any("compared, the most" in w for w in alike), [w for w in alike if "the most" in w] or "no such line")
 old = re.compile(r"layout|set beside|take it away|lets go", re.I)
 found = []
 for f in sorted(glob.glob(t + "/map*.txt") + glob.glob(t + "/table*.txt") + [t + "/away.txt", t + "/said.txt"]):
