@@ -95,7 +95,7 @@ open_window "$J"
 on "Plan"; sleep 5
 park
 shot                                    # 01 the level on its plan, nothing under it
-on "Scan"; sleep 3
+on "3D scan"; sleep 3
 on "File house.ply"; sleep 40           # the scan comes in; its sheet's faces are read on a thread
 park; sleep 6
 cp "\$T/map.txt" "\$T/map-brought.txt"
@@ -138,7 +138,7 @@ on "Undo"; sleep 4
 esc; esc
 # The upper level: the scan again, Centerline chosen, the same clicks.
 on "Level upper"; sleep 5
-on "Scan"; sleep 3
+on "3D scan"; sleep 3
 on "File house.ply"; sleep 40
 park; sleep 6
 cp "\$T/map.txt" "\$T/map-upper.txt"
@@ -358,7 +358,7 @@ cat > "$T/session2.sh" <<SESSION
 #!/bin/bash
 export APP="$APP" T="$T" OUT="$OUT/more" ICD="$ICD" LOG="$T/app2.log"
 . "$PWD/demos/window.sh"
-scan_in() { on "Scan"; sleep 3; on "File house.ply"; sleep 40; park; sleep 6; }
+scan_in() { on "3D scan"; sleep 3; on "File house.ply"; sleep 40; park; sleep 6; }
 open_window "$J2"
 on "Plan"; sleep 5
 park
@@ -432,7 +432,7 @@ esc; esc
 # F: the attic, a scan of a house with two partitions, each with a 3 ft doorway; one traced from near its south end to near
 # its north, across the doorway (5 to 8 ft north)
 on "Level attic"; sleep 5
-on "Scan"; sleep 3; on "File rooms3.ply"; sleep 40; park; sleep 6
+on "3D scan"; sleep 3; on "File rooms3.ply"; sleep 40; park; sleep 6
 tool "Wall" "6 in, 9 ft"
 click \$(plan_px 9.8 0.4)
 click \$(plan_px 10.2 17.6)

@@ -121,7 +121,7 @@ impl Bring {
             Bring::Model => "IFC model",
             Bring::Sheet => "Spec sheet",
             Bring::Items => "Catalog",
-            Bring::Scan => "Scan",
+            Bring::Scan => "3D scan",
         }
     }
     /// What it is called in the middle of a sentence.

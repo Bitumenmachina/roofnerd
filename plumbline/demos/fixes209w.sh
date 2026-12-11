@@ -161,7 +161,7 @@ print("    c1, c6: the tab reads Takeoff, none reads Building; no Set down, and 
 PY
 shown_text a-02 sheet "1 furnishing cannot be drawn: its size is not known."
 shown_text a-02 sheet "Vanity, 36 in, Harbor Stool"
-shown_text a-03 sheet "2 furnishings are set down and not priced."
+shown_text a-03 sheet "2 furnishings placed, not priced."
 echo "    (the model's own, takeoff, says:)"
 grep -F -A3 "Set down on this level" "$T/a-takeoff.txt" | sed 's/^/    | /'
 fi

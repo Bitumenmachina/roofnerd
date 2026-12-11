@@ -207,7 +207,7 @@ def title_and_rows(name, sheet):
     if not mm or sheet not in mm["rect"]: return None, None
     return texts_in(mm, mm["rect"][sheet])[:1], controls_in(mm, sheet)
 t, rows = title_and_rows("import", "Import sheet")
-IMPORT = ["Drawing", "Scan", "IFC model", "Spec sheet", "Price list", "Estimate", "Assemblies", "Sample assemblies", "Catalog", "Sample catalog"]
+IMPORT = ["Drawing", "3D scan", "IFC model", "Spec sheet", "Price list", "Estimate", "Assemblies", "Sample assemblies", "Catalog", "Sample catalog"]
 line("v4", "Import: titled Import; its rows " + ", ".join(IMPORT), t == ["Import"] and rows == IMPORT, f"title {t}; rows {rows}")
 mi = mapped("w", "import")
 seen_i = (set(plain(n) for n in mi["names"]) | set(plain(n) for n in mi["rect"]) | set(w for w, _ in mi["ways"]) | set(t[3] for t in mi["types"])) if mi else set()

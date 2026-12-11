@@ -309,7 +309,7 @@ The window brings in these files, each picked from a list:
 | File | Row under Import (job's menu) |
 |---|---|
 | Plan: PDF, PNG, JPEG | Drawing |
-| Scan: PLY | Scan |
+| 3D scan: PLY | 3D scan |
 | Another trade's or a designer's model: IFC | IFC model |
 | Supplier's price list: CSV, XLSX | Price list |
 | Assemblies and a prior estimate: CSV, XLSX | Assemblies, Estimate |

@@ -23,7 +23,8 @@ the script expects it:
 | b5 | Each alternate compared has a row "Compared: {title}" and a button "Remove". |
 | b6 | With two compared, a third is refused: the said line ends "Two alternates are compared, the most. Remove one first." |
 | b7 | "Compare" clicked and "Addition 16 ft" picked: said "Comparing Addition 16 ft. Neither file changed." |
-| b8 | The table's title reads "Compare alternates" and its count "{n} alternates"; the key "~ Assumed   ? Unknown   (no mark) Known" stands alone, with no sentence after it. |
+| b8 | The table's title reads "Compare alternates" and its count "this job and {n} alternates" ("1 alternate" for one; call 313: the count was of the columns, this job among them, and read 3 beside "two, the most"); the key "~ Assumed   ? Unknown   (no mark) Known" stands alone, with no sentence after it. |
+| b8b | "Remove" clicked on a compared row: said "{title}: no longer compared. Not deleted." (call 313). Both lists to pick from are headed "PICK AN ALTERNATE". |
 | b9 | With nothing compared the tab reads "No alternates compared. Save as alternate, or Compare." |
 | b10 | "Open alternate" clicked and one picked: said "Opened Addition 12 ft B." |
 | b11 | With a change not saved, "Open alternate": said "Save first, then open the alternate." and nothing opens. |

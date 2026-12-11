@@ -1675,7 +1675,7 @@ pub fn take_layout_away(doc: &mut Doc, which: usize) {
     if which < doc.beside.len() {
         let gone = doc.beside.remove(which);
         let title = gone.job.world.get::<plumbline_world::JobInfo>(gone.job.root()).map(|i| i.title.clone()).filter(|t| !t.is_empty()).unwrap_or_else(|| crate::panels::plain_stem(&gone.file));
-        doc.say(Tone::Done, format!("Removed {title}. Its file is as it was."));
+        doc.say(Tone::Done, format!("{title}: no longer compared. Not deleted."));
         doc.touch();
     }
 }

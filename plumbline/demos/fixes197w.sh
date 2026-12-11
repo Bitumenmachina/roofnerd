@@ -92,7 +92,7 @@ cp "$JOB" "$T/a-vanities.json"
 sheet "Takeoff"; sleep 4; park
 shot; keep_map 02                           # 02 the sheet's Building list: 2 furnishings on the level
 sheet "Estimate"; sleep 4; park
-shot; keep_map 03                           # 03 the sheet's Estimate: 2 furnishings are set down and not priced
+shot; keep_map 03                           # 03 the sheet's Estimate: 2 furnishings placed, not priced
 on_at "Item Water heater, 50 gal"; sleep 4
 at_model -29.5 -10.8 0; sleep 5
 on "Item Water heater, 50 gal"; sleep 4
@@ -139,7 +139,7 @@ want = "Placed on Ground: 2 furnishings"
 if not any(r[1] == want for r in b):
     sys.exit("FAIL: the sheet's Building list has no row %r: %s" % (want, [r[1] for r in b][:20]))
 print("    the Building list reads: %s" % want)
-want = "2 furnishings are set down and not priced."
+want = "2 furnishings placed, not priced."
 if not any(r[1] == want for r in e):
     sys.exit("FAIL: the sheet's Estimate does not say %r: %s" % (want, [r[1] for r in e][:20]))
 print("    the Estimate reads: %s" % want)

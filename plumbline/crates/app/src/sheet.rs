@@ -843,12 +843,12 @@ fn layouts(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
         let setting = doc.choosing_layout && doc.beside.len() < 2;
         if setting || doc.opening_layout {
             let files: Vec<&(String, String)> = doc.jobs_here.iter().filter(|(n, _)| setting && !doc.beside.iter().any(|b| b.file == *n) || doc.opening_layout).collect();
-            c.spawn(text(fonts, if setting { "PICK AN ALTERNATE" } else { "PICK A JOB" }, 11.0, Weight::Semibold, theme::ink_faint()));
+            c.spawn(text(fonts, "PICK AN ALTERNATE", 11.0, Weight::Semibold, theme::ink_faint()));
             if doc.opening_layout && doc.edited {
                 c.spawn(text(fonts, format!("Unsaved changes. Save first ({}).", crate::screen::command_key('s')), 12.0, Weight::Regular, theme::amber()));
             }
             if files.is_empty() {
-                c.spawn(text(fonts, "No other job here. Save as alternate first.", 12.0, Weight::Regular, theme::ink_faint()));
+                c.spawn(text(fonts, "No alternates here. Save as alternate first.", 12.0, Weight::Regular, theme::ink_faint()));
             }
             // With changes not saved nothing in the list can be opened: it is grey.
             let grey = doc.opening_layout && doc.edited;
@@ -898,7 +898,7 @@ fn layouts(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
     let diff_head = format!("{} less {}", heads.get(last).cloned().unwrap_or_default(), heads.first().cloned().unwrap_or_default());
     let flagged = "~ Assumed   ? Unknown   (no mark) Known";
     p.spawn(text(fonts, flagged, 11.0, Weight::Regular, theme::ink_faint()));
-    table(p, fonts, "Compare alternates", format!("{} alternates", options.titles.len()), |t| {
+    table(p, fonts, "Compare alternates", format!("this job and {}", view::so_many(options.titles.len().saturating_sub(1), "alternate")), |t| {
         // The heading: each layout under its job's title, and the last less the first.
         let mut head = format!("Alternates heading | {}", heads.join(" | "));
         head.push_str(&format!(" | {diff_head}"));
@@ -985,7 +985,7 @@ pub fn price_said(est: &view::Estimate, short: bool) -> (String, Status) {
 }
 
 /// How many things are set down and have nothing priced on them, from the model's own count of what is not priced
-/// (`Pricing::not_priced`, the figure the top bar gives): "2 furnishings are set down and not priced."
+/// (`Pricing::not_priced`, the figure the top bar gives): "2 furnishings placed, not priced."
 fn set_down_said(snap: &Snapshot) -> Option<String> {
     let p = snap.pricing.as_ref()?;
     let set: Vec<&(Kind, usize)> = p.not_priced.iter().filter(|(k, _)| k.is_placed()).collect();
@@ -994,7 +994,7 @@ fn set_down_said(snap: &Snapshot) -> Option<String> {
         return None;
     }
     let kinds: Vec<String> = set.iter().map(|(k, n)| k.so_many(*n)).collect();
-    Some(format!("{} {} set down and not priced.", kinds.join(", "), if n == 1 { "is" } else { "are" }))
+    Some(format!("{} placed, not priced.", kinds.join(", ")))
 }
 
 /// The estimate sheet: every cost line under its element with its amount in one of three

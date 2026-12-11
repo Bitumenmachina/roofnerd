@@ -21,7 +21,8 @@ He opens the job's menu on a new job, 1600x960, the text at its first size.
    "Text size: 1 of 4, the smallest."
 4. **Import** opens a sheet titled Import. Its first three rows: Drawing,
    Sample assemblies, Sample catalog. Its rows after them: Price list,
-   Assemblies, Estimate, IFC model, Spec sheet, Catalog, Scan. None of "Add
+   Assemblies, Estimate, IFC model, Spec sheet, Catalog, 3D scan ("Scan"
+   until call 313). None of "Add
    drawing", "Starter assemblies", "Starter tool chest" is on the map. (Added
    2026-12-11, call 306: the first writing named only the rows "for what is
    not a drawing" and left these three in the words VOCABULARY.md retires; the

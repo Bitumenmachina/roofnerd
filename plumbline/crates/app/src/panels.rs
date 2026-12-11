@@ -120,7 +120,7 @@ pub fn wordmark(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
 }
 
 pub fn tally_chips(p: &mut ChildSpawnerCommands, fonts: &Fonts, tally: (usize, usize, usize)) {
-    theme::chip(p, fonts, &format!("{} values known", view::figure(tally.0 as f64, 0)), theme::ink_soft(), theme::panel_alt());
+    theme::chip(p, fonts, &format!("{} {} known", view::figure(tally.0 as f64, 0), if tally.0 == 1 { "value" } else { "values" }), theme::ink_soft(), theme::panel_alt());
     if tally.1 > 0 {
         theme::chip(p, fonts, &format!("{} assumed", view::figure(tally.1 as f64, 0)), theme::amber(), theme::amber_wash());
     }
@@ -1062,7 +1062,7 @@ fn plain_name(name: &str) -> (String, &'static str) {
         "csv" => "CSV",
         "xlsx" => "Excel",
         "ifc" => "IFC",
-        "ply" => "Scan",
+        "ply" => "3D scan",
         _ => "",
     };
     (stem.to_string(), kind)
@@ -1249,7 +1249,7 @@ pub(crate) fn steps_of(doc: &Doc, snap: &Snapshot) -> Vec<Step> {
         Step { done: !snap.planes.is_empty(), what: "Add the roof", how: "Click Roof. Type its pitch and eave height, then click each corner of its outline and the first again.".into() },
         Step { done: services, what: "Run the ducts, pipes and wiring", how: "Click Duct, Pipe, Conduit or Cable, then click along its run. Equipment and Fixture stand where you click.".into() },
         Step { done: priced, what: "Price it", how: if lined { "Cost lines are on, with no price yet. On the sheet's Estimate tab click a line's unit cost and type it; or click the thing here and press U. Import, Price list brings a supplier's prices.".into() } else { "In the job's menu, under Import, Sample assemblies gives the job a set to price with. Then click a wall or a roof plane, Assembly, and pick one; or Allowance for a price per SF. The sheet window shows the estimate.".into() } },
-        Step { done: priced && unsure == 0, what: "Clear the VIF list", how: format!("{unsure} VIF. The sheet's VIF list tab lists them by cost impact. Click one, click a value marked Measure, and type what the tape or laser reads.") },
+        Step { done: priced && unsure == 0, what: "Clear the VIF list", how: format!("{unsure} VIF. Open the VIF list in the Estimate window: sorted by cost impact. Click one, click a value marked Measure, and type what the tape or laser reads.") },
         Step { done: !doc.edited && walls, what: "Save", how: format!("Click Save, or press {}.", crate::screen::command_key('s')) },
     ]
 }

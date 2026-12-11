@@ -140,7 +140,7 @@ says "$T/said.txt" "Save as: type a title, then Enter."
 says "$T/said.txt" "Saved alternate Addition 12 ft B. Compared on Alternates."
 says "$T/said.txt" "Saved alternate Addition 12 ft. Compared on Alternates."
 says "$T/said.txt" "Comparing Addition 16 ft. Neither file changed."
-says "$T/said.txt" "Removed Addition 16 ft. Its file is as it was."
+says "$T/said.txt" "Addition 16 ft: no longer compared. Not deleted."
 says "$T/said.txt" "Opened Addition 12 ft B."
 says "$T/said.txt" "Save first, then open the alternate."
 says "$T/said.txt" "Opened Addition 12 ft."
@@ -310,7 +310,7 @@ line("b1", "the tab and the card's title read Alternates, with nothing written u
 line("b2", "the three buttons read Save as alternate, Compare, Open alternate", all(n in names for n in ("Save as alternate", "Compare", "Open alternate")), [n for n in names if n in ("Save as alternate", "Compare", "Open alternate")])
 kept = sheet_texts(t + "/table-kept.txt")
 key = "~ Assumed ? Unknown (no mark) Known"
-line("b8", "the table's title reads Compare alternates, its count 2 alternates, the key stands alone", "Compare alternates" in kept and "2 alternates" in kept and key in kept and not any(w.startswith("Flags") for w in kept), [w for w in kept if "lternates" in w or "Assumed" in w or w.startswith("Flags")])
+line("b8", "the table's title reads Compare alternates, its count this job and 1 alternate, the key stands alone", "Compare alternates" in kept and "this job and 1 alternate" in kept and key in kept and not any(w.startswith("Flags") for w in kept), [w for w in kept if "lternates" in w or "Assumed" in w or w.startswith("Flags")])
 old = re.compile(r"layout|set beside|take it away|lets go", re.I)
 found = []
 for f in sorted(glob.glob(t + "/map*.txt") + glob.glob(t + "/table*.txt") + [t + "/away.txt", t + "/said.txt"]):

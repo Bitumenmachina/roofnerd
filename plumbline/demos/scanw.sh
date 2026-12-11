@@ -152,7 +152,7 @@ open_window "$J"
 on "Plan"; sleep 5
 park
 shot                                    # 01 the level on its plan, nothing under it
-on "Scan"; sleep 3                 # Import: Scan
+on "3D scan"; sleep 3                 # Import: Scan
 cp "$T/map.txt" "\$T/map-list.txt"
 shot                                    # 02 the list of scans in this job's folder, the two choices at its head
 on "Measured in feet"; sleep 2          # a choice is lit when chosen ...
@@ -181,7 +181,7 @@ park
 shot                                    # 08 the wall, traced over the scan
 xdotool key F2; drawn_for 3 4                 # save
 cp "$J" "$T/first.json"
-on "Scan"; sleep 3                 # a second scan, the one on its side
+on "3D scan"; sleep 3                 # a second scan, the one on its side
 on "File lying-room.ply"; sleep 14      # brought in by its row, as the first was
 park; sleep 6
 cp "$T/map.txt" "\$T/map-side.txt"
@@ -194,7 +194,7 @@ xdotool key F2; drawn_for 3 4                 # save
 cp "$J" "$T/last.json"
 # A scan in the wrong measure (call 169). The first scan is written in meters: chosen as feet it
 # is a house of 8 ft with a ceiling under 3 ft, and nothing of it is 4 ft above its floor.
-on "Scan"; sleep 3
+on "3D scan"; sleep 3
 on "Measured in feet"; sleep 2
 on "File made-up-room.ply"; sleep 10
 park; sleep 4
@@ -205,7 +205,7 @@ on "Put the message away"; sleep 3      # the mark at the card's corner
 cp "$T/map.txt" "\$T/map-away.txt"
 shot                                    # 12 the card put away: the plan clear
 # The third scan is written in feet: chosen as meters it is 197 ft long.
-on "Scan"; sleep 3
+on "3D scan"; sleep 3
 on "Measured in meters"; sleep 2
 on "File big-house.ply"; sleep 20
 park; sleep 6
@@ -213,7 +213,7 @@ cp "$T/map.txt" "\$T/map-big.txt"
 shot                                    # 13 a warning, the sentence first
 cp "$T/map.txt" "\$T/map-card13.txt"        # where the program says the card is at this picture (call 255, point 2)
 # The same scan again: it is already in, under the plan.
-on "Scan"; sleep 3
+on "3D scan"; sleep 3
 on "Measured in meters"; sleep 2
 on "File big-house.ply"; sleep 14
 park; sleep 4
