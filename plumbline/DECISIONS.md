@@ -14738,9 +14738,29 @@ page, written first, with the figures worked by hand.
    (`view::price_needs`, `view::PriceNeeds`), and the Estimate tab, the top
    bar, the second window and the compare ask it. No word of those three
    moves.
-5. Three jobs side by side leave a narrow cell: the window shows "needs
-   both" there, as the Recap does (call 292); the command line and the
-   row's name on the map keep the whole words.
-6. The price's row is bold in the window, as the job cost's is.
+5. A cell of the compare is 130 or 150 units wide and "needs overhead and
+   profit" is wider than both. The lead's first run showed it: with two
+   jobs the words were cut at the cell's left edge ("eeds overhead and
+   profit") while every line of the check passed, reading the words off the
+   map. **So. In a cell with no row near it that names the two, the two
+   together are the markup: "needs markup"** (`VOCABULARY.md`, "Overhead
+   and profit together": Markup, as Buildertrend, Procore and CoConstruct
+   have it), with two jobs and with three; one missing is "needs overhead"
+   or "needs profit". The command line and the row's name on the map keep
+   the whole words; the Estimate tab's "needs overhead and profit" and the
+   Recap's "needs both" (calls 290, 292) are as they were, and whether
+   every one of them should say markup is V4d's to weigh with the tab's
+   other words.
+6. The price's row is bold in the window, as the job cost's is, and what a
+   price needs is in Unknown's colour, as on the Estimate tab.
+7. **The window's map says what is cut at its side**: `cut<TAB>model or
+   sheet<TAB>the words<TAB>x<TAB>y` for every piece of text in sight whose
+   left or right end is not. (A list cuts a row at its top or foot as it
+   scrolls, and that is no fault.) A check that reads words off the map
+   could not see a word cut on the glass; `layoutsw` now fails if any word
+   of the estimate window is cut at its side in its three tables, and the
+   line is to be proved red on a program with the long words back in the
+   cell. The dollar sign cut at the Recap's edge (call 313, W40) is read
+   the same way in V4d.
 
 **As built.** Below, when it is.

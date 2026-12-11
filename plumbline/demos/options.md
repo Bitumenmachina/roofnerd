@@ -48,9 +48,11 @@ the job cost", in `plumbline options` and in the Alternates tab's Compare.
    job's file is byte for byte as it was.
 7. In the window (`layoutsw`): the Compare table's rows are the command
    line's rows, the price among them, read from the screen against
-   `plumbline options` on the same files. Where three jobs stand side by
-   side the cell is narrow and reads "needs both", as the Recap's does
-   (call 292).
+   `plumbline options` on the same files. A cell of the table is narrower
+   than "needs overhead and profit": where both are missing it reads "needs
+   markup" (the trade's word for the two together, `VOCABULARY.md`), with
+   two jobs and with three, and no word or figure of the table is cut at
+   the side of its cell.
 
 What a price waits on is said in one place for every screen that shows a
 price: the model says it, and the Estimate tab, the top bar and this row ask

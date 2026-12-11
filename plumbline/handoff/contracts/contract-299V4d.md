@@ -90,7 +90,13 @@ words stand: grep each old word through the crate, and say every place).
     (`demos/smallw.sh` has how) and read both: the "$" of "${x} of it
     Assumed" is on the screen in both places it stands. If it is still cut
     with the shorter words, do not move the layout: say so in the report with
-    the picture's path, and the lead rules it.
+    the picture's path, and the lead rules it. **The window's map now says
+    what is cut at its side** (call 318, point 7): a row `cut<TAB>sheet<TAB>the
+    words<TAB>x<TAB>y` for each piece of text whose left or right end is out
+    of sight. `vocab4w` gains a line for each of the two sizes: no `cut` row
+    of the sheet on the Estimate tab begins with "$" or holds a figure; and
+    your report lists every `cut` row of the sheet you saw on the Estimate
+    and Budget tabs, whatever its words.
 
 ## What is not this piece's
 

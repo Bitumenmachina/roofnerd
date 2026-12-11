@@ -932,8 +932,8 @@ fn layouts(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
             }
             group = Some(r.group);
             let figures: Vec<String> = r.figures.iter().map(|f| f.said(r.unit)).collect();
-            // Three jobs side by side leave a narrow cell: what a price waits on is said short there, as the Recap says it (call 292).
-            let narrow: Vec<Option<&str>> = r.figures.iter().map(|f| match f { view::OptionFigure::Needs(n) if r.figures.len() > 2 => Some(n.said(true)), _ => None }).collect();
+            // A cell is 130 or 150 units wide and "needs overhead and profit" is wider than both: what a price waits on is said in a cell's words.
+            let narrow: Vec<Option<&str>> = r.figures.iter().map(|f| match f { view::OptionFigure::Needs(n) => Some(n.said_in_a_cell()), _ => None }).collect();
             let diff = r.difference_said();
             let name = format!("Alternates row | {} | {} | {diff}", r.label.trim(), figures.join(" | "));
             let mut e = t.spawn((Node { align_items: AlignItems::Center, column_gap: px(12.0), padding: UiRect::axes(px(16.0), px(0.0)), min_height: px(29.0), border: UiRect::bottom(px(1.0)), flex_shrink: 0.0, ..default() }, BorderColor::all(theme::rule()), theme::Named { name, scrolls: true }));

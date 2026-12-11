@@ -142,3 +142,10 @@ fn no_other_row_of_the_compare_moves_and_no_job_is_changed() {
     );
     assert_eq!((file::save(&mut a), file::save(&mut b)), before);
 }
+
+#[test]
+fn said_in_a_cell_the_two_together_are_the_markup() {
+    assert_eq!(PriceNeeds::OverheadAndProfit.said_in_a_cell(), "needs markup");
+    assert_eq!(PriceNeeds::Overhead.said_in_a_cell(), "needs overhead");
+    assert_eq!(PriceNeeds::Profit.said_in_a_cell(), "needs profit");
+}

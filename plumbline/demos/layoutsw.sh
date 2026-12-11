@@ -318,8 +318,12 @@ key = "~ Assumed ? Unknown (no mark) Known"
 line("b8", "the table's title reads Compare alternates, its count this job and 1 alternate, the key stands alone", "Compare alternates" in kept and "this job and 1 alternate" in kept and key in kept and not any(w.startswith("Flags") for w in kept), [w for w in kept if "lternates" in w or "Assumed" in w or w.startswith("Flags")])
 alike = sheet_texts(t + "/table-alike.txt")
 most = "This job and 2 alternates is the most. Remove one first."
-line("p1", "three jobs side by side: what a price waits on is said short, needs both, in each cell (call 318)", alike.count("needs both") == 3 and "needs overhead and profit" not in alike, [w for w in alike if w.startswith("needs")] or "no such words")
-line("p2", "two jobs side by side: it is said whole", kept.count("needs overhead and profit") == 2 and "needs both" not in kept, [w for w in kept if w.startswith("needs")] or "no such words")
+line("p1", "three jobs side by side: what a price waits on is said in a cell's words, needs markup, in each cell (call 318)", alike.count("needs markup") == 3 and "needs overhead and profit" not in alike, [w for w in alike if w.startswith("needs")] or "no such words")
+line("p2", "two jobs side by side: the same words", kept.count("needs markup") == 2 and "needs overhead and profit" not in kept, [w for w in kept if w.startswith("needs")] or "no such words")
+def cut(path):
+    return [" ".join(l.rstrip("\n").split("\t")[2].split()) for l in open(path) if l.startswith("cut\tsheet\t")]
+cuts = {f: cut(t + "/" + f) for f in ("table-kept.txt", "table-alike.txt", "table.txt")}
+line("p3", "no word or figure of the estimate window is cut at the side of its cell, with one alternate, with two, and with another job", not any(cuts.values()), {f: c for f, c in cuts.items() if c} or "none cut")
 line("b6", "with two compared the card reads: " + most, most in alike and "this job and 2 alternates" in alike and not any("compared, the most" in w for w in alike), [w for w in alike if "the most" in w] or "no such line")
 old = re.compile(r"layout|set beside|take it away|lets go", re.I)
 found = []

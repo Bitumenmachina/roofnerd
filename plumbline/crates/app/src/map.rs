@@ -224,7 +224,9 @@ pub fn write(
     }
     // The words on both windows that are in sight, as they read: `text<TAB>model or sheet<TAB>the words<TAB>x<TAB>y`. A demonstration that counts what a
     // panel says (a word that stood twice, a line that is there) reads these.
-    let mut words: Vec<(&str, String, f32, f32)> = Vec::new();
+    // And the words that are cut at the left or the right edge of what holds them: `cut<TAB>model or sheet<TAB>the words<TAB>x<TAB>y`. A list cuts a
+    // row at its top or foot as it scrolls, and that is no fault; nothing is meant to cut a word or a figure at its side (calls 313 and 318).
+    let mut words: Vec<(&str, String, f32, f32, bool)> = Vec::new();
     for (words_of, node, place, target, visible, clip, _, _) in &quiet.texts {
         if !visible.get() || node.size.x <= 0.0 || words_of.0.trim().is_empty() {
             continue;
@@ -235,12 +237,19 @@ pub fn write(
         let on_model = target.get() == Some(cameras.ui);
         let at = place.translation * node.inverse_scale_factor * s;
         let corner = if on_model { model.0 } else { sheet.0 };
-        words.push((if on_model { "model" } else { "sheet" }, words_of.0.replace(['\t', '\n'], " "), at.x + corner.x as f32, at.y + corner.y as f32));
+        let half = node.size.x / 2.0;
+        // Its middle is in sight (above); it is cut where a point one dot inside its left or its right end is not.
+        let end = |sign: f32| place.translation + Vec2::new(sign * (half - 1.0).max(0.0), 0.0);
+        let cut = clip.is_some_and(|c| !c.contains_point(end(-1.0)) || !c.contains_point(end(1.0)));
+        words.push((if on_model { "model" } else { "sheet" }, words_of.0.replace(['\t', '\n'], " "), at.x + corner.x as f32, at.y + corner.y as f32, cut));
     }
     words.sort_by(|a, b| a.0.cmp(b.0).then(a.3.total_cmp(&b.3)).then(a.2.total_cmp(&b.2)).then(a.1.cmp(&b.1)));
     let mut spoken = String::new();
-    for (window, w, x, y) in &words {
+    for (window, w, x, y, _) in &words {
         spoken.push_str(&format!("text\t{window}\t{w}\t{}\t{}\n", x.round(), y.round()));
+    }
+    for (window, w, x, y, _) in words.iter().filter(|w| w.4) {
+        spoken.push_str(&format!("cut\t{window}\t{w}\t{}\t{}\n", x.round(), y.round()));
     }
     // The box of a card laid over the model (the Cabinets card): `box<TAB>name<TAB>left<TAB>top<TAB>right<TAB>bottom`, so that a script
     // can ask whether it lies over what is drawn (call 197, point 11).

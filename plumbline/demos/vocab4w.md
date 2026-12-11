@@ -73,9 +73,11 @@ What a person sees on the Estimate tab, 1600x960, the text at its first size:
 - **d9** (a new, empty job) The Estimate tab reads "No line items or
   allowances in this job."
 
-(d6 to d8 are written from the source, not yet read off the window: the lead
-reads them there before the piece is issued, and corrects them here if the
-window says otherwise for a reason that is right.)
+(d7 and d8 were read off the window by the lead on 2026-12-11, on job u made
+with the command line: the Recap's Material row reads "1 line to price" and
+"no figure" today, Job cost "no figure", and the line under the Recap begins
+"Left out of the job cost: ". d6 stands in Line items, below what the tab
+shows when it opens: the script turns the wheel to it.)
 
 Not this piece's: "needs overhead" and its like on the Price (call 292); the
 words the model writes into a row; the Clashes tab.

@@ -1403,6 +1403,16 @@ impl PriceNeeds {
             PriceNeeds::Profit => "needs profit",
         }
     }
+
+    /// As it is said in a table's cell with no row near it that names the two (the compare, call 318): the two together are the markup
+    /// (`VOCABULARY.md`, "Overhead and profit together").
+    pub fn said_in_a_cell(self) -> &'static str {
+        match self {
+            PriceNeeds::OverheadAndProfit => "needs markup",
+            PriceNeeds::Overhead => "needs overhead",
+            PriceNeeds::Profit => "needs profit",
+        }
+    }
 }
 
 /// What the price waits on, said in one place for every screen that shows a price (call 318): only where the price has no figure over a job
