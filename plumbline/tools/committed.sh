@@ -10,6 +10,8 @@
 # It links in this folder's build of what the workspace is built on, and compiles the
 # workspace's own crates afresh in a build folder of its own, which it removes.
 set -euo pipefail
+# A step that fails says which one: on 2026-12-11 a run ended failed without a word (DECISIONS.md call 308).
+trap 'echo "committed: FAIL. It stopped at line $LINENO: $BASH_COMMAND"' ERR
 ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 HERE="$ROOT/plumbline"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
