@@ -14096,3 +14096,69 @@ words it counts; one test added ("No activity."). `tools/words-retired.txt`
 gained nine lines and the language gate passes. Two names stand twice on the
 map and are told apart by number: Save, Getting started. Left for later
 pieces: "the job's tool chest" in the line after Export (V3).
+
+## Call 307: the trial on makers' own files is read; OBJ and STEP become items first, DWG after (2026-12-11)
+
+Piece F1a of call 302. A worker fetched makers' own published files into the
+scratch folder (never the repository) and wrote a small program for each
+reader; the lead built it and ran it, one file at a time, under a limit on
+memory and time. `research/trial-makers-files-1211.md` has the files, the
+pages they came from, the crates with their licences, what each reader gave,
+and the hand checks.
+
+**What it showed.**
+
+1. `monstertruck` 0.4.3 read both of a hinge maker's STEP files (2.5 MB and 1.3
+   MB, 968 and 488 faces, every face of each) in 7 s each. Each box is 2438.4
+   mm long, which is the 8 ft the maker's page says, and reaches 31.750 and
+   50.800 mm from the pin: half of the page's open widths 63.50 and 101.60.
+   Volume agrees with a hand figure for one leaf and its pin within 1.3% and
+   0.5%.
+2. `cadkit-dwg` 0.5.8 read an appliance maker's two DWG files and the unit
+   each states. From the older (AC1018) it gave a box of 629 x 610 x 378 mm,
+   and 610 mm is the 24 in of the product's number. The newer (AC1027) holds
+   its body as MESH entities the reader does not model; it said so in its own
+   warning and gave no box.
+3. `tobj` 4.0.5 read both OBJ files and their boxes. An OBJ file states no
+   unit: one box reads 76.199 across, which is 30 in only if the file is in
+   centimetres.
+4. `rvt` 0.29.0 gave a Revit family's name, category and preview picture and
+   no shape, as its own page says.
+5. No maker's own page was found to offer glTF.
+6. Nothing was read wrong without a word.
+
+**Decided.**
+
+1. **F1b: a maker's OBJ or STEP model is imported as an item**, by the door
+   call 214 made for IFC (`import maker-model`) and clause by clause as that
+   call: one item, its three sizes the extent of its body, Assumed and naming
+   the file; maker and model Unknown; drawn as a box, the body's own shape not
+   kept. `handoff/contracts/contract-301F1b.md`; `demos/maker-shape.md` has
+   every reply with its figures by hand, on made-up files in
+   `demos/maker-shape/`.
+2. **A file that does not say its unit is not given one.** An OBJ comes in
+   with its three sizes Unknown, the reply giving the body as it lies in the
+   file and how to say the unit; with the unit said, the sizes are Assumed and
+   their source says the person said the unit, not the file.
+3. **A file of these kinds does not say what the thing is**, so the person
+   says it (fixture, equipment, furnishing) and without that the file is
+   refused with the way to say it. Which way is up is taken as z and said in
+   the reply; a file that stands on y is said so by the person.
+4. **The reader runs apart, under a limit** of time and memory (call 302), and
+   a reader stopped at a limit is said in one line.
+5. **DWG after**, not before as call 302 had it. A demonstration needs a
+   made-up file, a DWG is not text, and no permissive writer of one was found:
+   OBJ and STEP can be checked from the first day on files written here. DWG
+   is piece F1c, once a made-up DWG can be written by a program run beside
+   (and if none can, its check is the lead's run on a maker's file in scratch,
+   said plainly as that).
+6. **A Revit family**: as call 302 said, the program says in one line what to
+   ask the maker for instead. Its name, category and preview can be read;
+   whether an item is made of those alone is `PROPOSALS.md`'s, not built.
+7. **glTF** stays for what the program writes out (F4); no reader of it is
+   built until a maker's file is found.
+
+**As built.** No code moved. The made-up files of the demonstration are in
+`demos/maker-shape/`: one OBJ written by hand, two STEP files made for the
+trial of call 302 by a modelling program run beside this one, and one of them
+cut short.

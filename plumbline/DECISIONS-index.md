@@ -337,3 +337,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 13953 | Call 304: Patrick, 2026-12-11: no gates; run everything |
 | 13966 | Call 305: a cabinet box typed by hand is never a key of the window (2026-12-11) |
 | 14019 | Call 306: the first vocabulary slice is judged; what it changed is accepted, and the rest is sent on by name (2026-12-11) |
+| 14100 | Call 307: the trial on makers' own files is read; OBJ and STEP become items first, DWG after (2026-12-11) |

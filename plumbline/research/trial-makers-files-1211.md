@@ -112,3 +112,47 @@ the DXF's header extents are placeholders; the STEP files state mm.
 ## Memory incident (added after the coordinator's message)
 
 Around 07:17 UTC my own helper `tools/rz.py` (Python, scratch folder) was cutting one member out of the 6.3 GB OBJ catalogue zip by range requests. A bad size read (the server answered a HEAD request with 404, so the file size was wrong) made it ask for far too large a range, and the machine reported a process killed for memory in that command's output. That one was mine; I stopped the leftover `rz.py` with pkill and changed the size read to a range request. I did not run anything of mine at 07:23: from about 07:20 I only ran curl for page and crate fetches, short Python text filters on small web pages, and `tar` on five small `.crate` files. I cannot say that the 10 GB process at 07:23 was not a leftover of mine, but I know of none running then. I will do nothing further with Python or any program on fetched files.
+
+## What the readers gave (the lead's run, 2026-12-11)
+
+The trial built on the first try (release, 2 min 38 s; one unused import warned)
+and each program was run on one file at a time under a 4 GB limit on memory and
+a limit on time. The whole output is kept in the scratch folder
+(`scratch/301F1a/out.txt`); what it says:
+
+| file | reader | time | what it gave |
+|---|---|---|---|
+| `1107_HINGE.STEP` | monstertruck 0.4.3 | 7 s | 2 closed shells, 968 faces (the file has 968), 90,764 triangles at 0.1; box 2438.4000 x 5.7150 x 34.6075; the file states mm; volume 127,977.9 |
+| `1713_HINGE.STEP` | monstertruck 0.4.3 | 7 s | 2 closed shells, 488 faces (the file has 488), 122,604 triangles; box 2438.4000 x 7.8740 x 54.7370, mm; volume 253,487.6 |
+| `MS24_dwg.dwg` (AC1018) | cadkit-dwg 0.5.8 | under 1 s | units stated by the file (mm); one insert of a block of 3 meshes, 112 triangles; box 629 x 610 x 378 |
+| `vs24_3d_dwg.dwg` (AC1027) | cadkit-dwg 0.5.8 | under 1 s | units stated (inch); 9 inserts and 2 MESH entities it does not model, said in its own warning ("2 MESH entities mapped to Unknown"); no box |
+| `VW30B.obj` | tobj 4.0.5 | under 1 s | 2 objects, 559 vertices, 488 triangles; box 75.2544 x 76.1990 x 48.4903, unit not stated |
+| `CW24-S.obj` | tobj 4.0.5 | under 1 s | 2 objects, 528 vertices, 696 triangles; box 58.1801 x 13.9700 x 39.4018, unit not stated |
+| `ID-30F.rfa` (Revit 2014) | rvt 0.29.0 | under 1 s | the family's name, its category (Generic Models), a preview picture of 4,660 bytes; no shape ("No building elements were exported; output is scaffold-only") |
+| `WWD30.rfa` (Revit 2015) | rvt 0.29.0 | under 1 s | name, category (Furniture), a preview of 1,808 bytes; no shape |
+
+**Checked by hand against the maker's page** (the hinge maker's table, read
+again on 2026-12-11: 1107 is 0.050 in thick, pin 0.120 in, open width 2.500 in
+(63.50 mm); 1713 is 0.060 in thick, pin 0.187 in, open width 4.000 in (101.60
+mm); "All files are for our 8' long hinges"):
+
+- Length: 8 ft is 2438.4 mm. Both boxes read 2438.4000.
+- Width: each box runs from the knuckle's far side to the leaf's edge, and its
+  far edge stands at 31.750 and 50.800 from the pin's centre: half of 63.50 and
+  half of 101.60. The model is one leaf.
+- Knuckle: 5.715 mm (0.225 in) against pin 3.05 + two thicknesses 2.54 = 5.59;
+  7.874 mm (0.310 in) against 4.75 + 3.04 = 7.79. The table does not give the
+  knuckle's outside, so this is near and not a check.
+- Volume, one leaf with knuckles on half its length and the pin: 1107 is
+  (31.75 - 2.86) x 1.27 x 2438.4 = 89,470, plus pi x (2.857^2 - 1.525^2) x
+  2438.4 / 2 = 22,360, plus pi x 1.525^2 x 2438.4 = 17,815: 129,645 mm3 by
+  hand, 127,978 read (1.3% under). 1713 the same way: 173,690 + 37,760 +
+  43,210 = 254,660 by hand, 253,488 read (0.5% under). The hand figure leaves
+  out the knuckle's curl and the gaps, so agreement within about 1% is what it
+  can show.
+- The DWG's 610 mm is 24.0 in, the product's nominal width by its number. The
+  OBJ's 76.199 is 30.0 in only if the file is in centimetres; the file does
+  not say so, and the program must not.
+
+Nothing was read wrong without a word. Where a reader could not model what a
+file holds (the newer DWG's MESH, a Revit family's shape) it said so itself.
