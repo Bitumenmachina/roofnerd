@@ -123,7 +123,8 @@ pub fn bring_body(job: &mut Job, job_file: &str, file: &str, format: Format, fla
     } else if body.unread > 0 {
         // A line the reader does not know: a point may have been lost and every face after it read one point off (call 314, T1).
         let first = body.unread_first.clone().unwrap_or_default();
-        Some(format!("{} of the file {} not read (the first, {first}), so its sizes are not given", many(body.unread, "line", "lines"), if body.unread == 1 { "was" } else { "were" }))
+        // "the first" is said only where there are more than one (call 316, U5).
+        Some(if body.unread == 1 { format!("1 line of the file was not read ({first}), so its sizes are not given") } else { format!("{} of the file were not read (the first, {first}), so its sizes are not given", many(body.unread, "line", "lines")) })
     } else if unit.is_none() {
         Some(format!("the file states no unit: its body is {} x {} x {} in the file's own numbers (x, y, z). Say the unit with --unit in, ft, mm, cm or m", figure(extent[0]), figure(extent[1]), figure(extent[2])))
     } else if body.unmeshed > 0 {

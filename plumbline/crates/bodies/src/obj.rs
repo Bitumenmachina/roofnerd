@@ -82,18 +82,22 @@ pub fn read(path: &Path) -> Result<Body, String> {
 }
 
 /// The file with every point's line cut to its first three numbers; the points with a fourth number alone that is not 1, counted; and the lines
-/// not read, counted, the first kept. A line is split at a line feed, and its carriage return is not part of it.
+/// not read, counted, the first kept. A line ends at a line feed, at a carriage return, or at the two together (call 316, U3), and is given the
+/// reader ended by a line feed. A line with no character that shows is an empty line (U1): it can hold no point.
 fn prepare(bytes: &[u8]) -> Prepared {
     let mut out = Vec::with_capacity(bytes.len());
     let (mut weighted, mut unread) = (0usize, 0usize);
     let mut unread_first = None;
-    for (at, line) in bytes.split_inclusive(|b| *b == b'\n').enumerate() {
-        let body = trim_end(line);
+    for (at, body) in lines(bytes).into_iter().enumerate() {
+        if !shows(body) {
+            out.push(b'\n');
+            continue;
+        }
         let lead = body.iter().take_while(|b| **b == b' ' || **b == b'\t').count();
         let trimmed = &body[lead..];
         let word_end = trimmed.iter().position(|b| *b == b' ' || *b == b'\t').unwrap_or(trimmed.len());
         let word = &trimmed[..word_end];
-        let mut not_read = !(trimmed.is_empty() || trimmed[0] == b'#' || WORDS.contains(&word));
+        let mut not_read = !(trimmed[0] == b'#' || WORDS.contains(&word));
         let mut cut: Option<(String, bool)> = None;
         if word == b"v" {
             if let Ok(text) = std::str::from_utf8(trimmed) {
@@ -119,35 +123,71 @@ fn prepare(bytes: &[u8]) -> Prepared {
         match cut {
             Some((point, weight)) => {
                 out.extend_from_slice(point.as_bytes());
-                out.extend_from_slice(&line[body.len()..]);
                 if weight && !not_read {
                     weighted += 1;
                 }
             }
-            None => out.extend_from_slice(line),
+            None => out.extend_from_slice(body),
         }
+        out.push(b'\n');
     }
     Prepared { text: out, weighted, unread, unread_first }
 }
 
-/// A line less its line feed and carriage return.
-fn trim_end(line: &[u8]) -> &[u8] {
-    let mut end = line.len();
-    while end > 0 && (line[end - 1] == b'\n' || line[end - 1] == b'\r') {
-        end -= 1;
+/// The file's lines, each less its end. A line ends at a line feed, at a carriage return, or at the two together. The end-of-file mark old
+/// DOS programs write (Ctrl-Z) and a byte of nothing are taken off a line's end.
+fn lines(bytes: &[u8]) -> Vec<&[u8]> {
+    let mut found = Vec::new();
+    let (mut start, mut at) = (0usize, 0usize);
+    while at < bytes.len() {
+        if bytes[at] == b'\n' || bytes[at] == b'\r' {
+            found.push(&bytes[start..at]);
+            if bytes[at] == b'\r' && bytes.get(at + 1) == Some(&b'\n') {
+                at += 1;
+            }
+            start = at + 1;
+        }
+        at += 1;
     }
-    &line[..end]
+    if start < bytes.len() {
+        found.push(&bytes[start..]);
+    }
+    for line in &mut found {
+        let mut end = line.len();
+        while end > 0 && (line[end - 1] == 0x1a || line[end - 1] == 0) {
+            end -= 1;
+        }
+        *line = &line[..end];
+    }
+    found
+}
+
+/// A character that puts nothing on a screen: a space of any kind, a control character, a mark of no width.
+fn unseen(c: char) -> bool {
+    c.is_whitespace() || c.is_control() || matches!(c, '\u{200b}'..='\u{200f}' | '\u{2060}' | '\u{feff}')
+}
+
+/// Whether a line has any character that shows. Bytes that are not text show (as the mark of a character that could not be read).
+fn shows(line: &[u8]) -> bool {
+    String::from_utf8_lossy(line).chars().any(|c| !unseen(c))
 }
 
 /// A line not read, as a person is shown it: its number, and at most 40 characters of it in quotes. The three bytes a Windows editor writes
-/// first are not shown as a character (they show as nothing), and are said; any other character that does not show is shown as `?`.
+/// first are not shown as a character (they show as nothing), and are said; any other character that does not show is shown as `?` where it
+/// is a control character, left out where it has no width, and said (call 316, U2).
 fn quoted(number: usize, line: &[u8]) -> String {
     let text = String::from_utf8_lossy(line);
     let mark = text.contains('\u{feff}');
-    let shown: Vec<char> = text.chars().filter(|c| *c != '\u{feff}').map(|c| if c.is_control() { '?' } else { c }).collect();
+    let other = text.chars().any(|c| c != ' ' && c != '\t' && c != '\u{feff}' && unseen(c));
+    let shown: Vec<char> = text.chars().filter(|c| !matches!(c, '\u{200b}'..='\u{200f}' | '\u{2060}' | '\u{feff}')).map(|c| if c == '\t' { ' ' } else if c.is_control() { '?' } else { c }).collect();
     let cut = shown.len() > 40;
     let words: String = shown.into_iter().take(40).collect();
-    format!("line {number}: \"{words}{}\"{}", if cut { "..." } else { "" }, if mark { ", with the three bytes a Windows editor writes at a file's head in it" } else { "" })
+    let said = match (mark, other) {
+        (true, _) => ", with the three bytes a Windows editor writes at a file's head in it",
+        (false, true) => ", with a character in it that does not show",
+        (false, false) => "",
+    };
+    format!("line {number}: \"{words}{}\"{said}", if cut { "..." } else { "" })
 }
 
 /// The reader's words, as a person is told them: one plain line first, then its own message in brackets.

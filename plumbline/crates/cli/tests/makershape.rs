@@ -439,3 +439,68 @@ fn t5_a_file_whose_ending_lies_is_told_what_to_do() {
     let (_, kind) = run(&dir, &["kind", &step_as_obj]);
     assert!(!kind.contains("save it again"), "{kind}");
 }
+
+// ---------------------------------------------------------------- the fourth judgment (call 316)
+
+/// Width, depth and height each 10 in, Assumed, and no word of a line not read.
+fn ten_each(said: &str, name: &str) {
+    for size in ["~ width", "~ depth", "~ height"] {
+        assert!(line_of(said, size).contains("10 in"), "{name} {size}: {said}");
+    }
+    assert!(!said.contains("not read ("), "{name}: {said}");
+    assert!(!said.contains("was not read") && !said.contains("were not read"), "{name}: {said}");
+}
+
+#[test]
+fn u1_a_line_with_no_character_that_shows_is_an_empty_line() {
+    let dir = folder("u1");
+    let points = "v 0 0 0\nv 0 10 0\nv 0 0 10\nv 10 0 0\n";
+    // The end-of-file mark of old DOS programs, a form feed, a vertical tab, a byte of nothing, a next-line mark, a space of no width,
+    // a no-break space: each on a line of its own after the faces.
+    for (name, mark) in [("ctrlz.obj", "\u{1a}"), ("ff.obj", "\u{c}"), ("vtab.obj", "\u{b}"), ("nul.obj", "\u{0}"), ("nel.obj", "\u{85}"), ("zw.obj", "\u{200b}"), ("nbsp.obj", "\u{a0}")] {
+        let file = write(&dir, name, format!("{points}{WEDGE_FACES}{mark}\n").as_bytes());
+        let (ok, said) = import_at(&dir, &file, &["--as", "fixture", "--unit", "in", "--name", name]);
+        assert!(ok, "{name}: {said}");
+        ten_each(&said, name);
+    }
+    // The mark at the end of the last line of text, with no line end after it.
+    let file = write(&dir, "tail.obj", format!("{points}f 1 2 3\nf 1 2 4\nf 1 3 4\nf 2 3 4\u{1a}").as_bytes());
+    let (ok, said) = import_at(&dir, &file, &["--as", "fixture", "--unit", "in", "--name", "Tail"]);
+    assert!(ok, "{said}");
+    ten_each(&said, "tail.obj");
+    // A point behind such a character is still a line not read: the point is lost, and no size is given.
+    let file = write(&dir, "behind.obj", format!("v 0 0 0\nv 0 10 0\nv 0 0 10\n\u{a0}v 500 0 0\nv 1 0 0\n{WEDGE_FACES}").as_bytes());
+    let (ok, said) = import_at(&dir, &file, &["--as", "fixture", "--unit", "in", "--name", "Behind"]);
+    assert!(ok, "{said}");
+    not_read(&said, "1 line of the file was not read", "line 4");
+    // U2: the quote says a character in it does not show.
+    assert!(line_of(&said, "? width").contains("with a character in it that does not show"), "{said}");
+}
+
+#[test]
+fn u3_a_carriage_return_alone_ends_a_line() {
+    let dir = folder("u3");
+    let file = write(&dir, "cr.obj", b"v 0 0 0\rv 0 10 0\rv 0 0 10\rv 10 0 0\rf 1 2 3\rf 1 2 4\rf 1 3 4\rf 2 3 4\r");
+    let (ok, said) = import_at(&dir, &file, &["--as", "fixture", "--unit", "in"]);
+    assert!(ok, "{said}");
+    ten_each(&said, "cr.obj");
+    // A line not read in such a file is counted by its own lines.
+    let file = write(&dir, "cr-upper.obj", b"v 0 0 0\rv 0 10 0\rv 0 0 10\rV 500 0 0\rv 1 0 0\rf 1 2 3\rf 1 2 4\rf 1 3 4\rf 2 3 4\r");
+    let (ok, said) = import_at(&dir, &file, &["--as", "fixture", "--unit", "in", "--name", "Upper"]);
+    assert!(ok, "{said}");
+    not_read(&said, "1 line of the file was not read", "line 4: \"V 500 0 0\"");
+}
+
+#[test]
+fn u5_the_first_is_said_only_where_there_are_more_lines_than_one() {
+    let dir = folder("u5");
+    let file = write(&dir, "one.obj", format!("v 0 0 0\nv 0 10 0\nv 0 0 10\nV 500 0 0\nv 1 0 0\n{WEDGE_FACES}").as_bytes());
+    let (ok, said) = import_at(&dir, &file, &["--as", "fixture", "--unit", "in"]);
+    assert!(ok, "{said}");
+    assert!(line_of(&said, "? width").contains("1 line of the file was not read (line 4: \"V 500 0 0\")"), "{said}");
+    assert!(!said.contains("the first"), "{said}");
+    let file = write(&dir, "two.obj", format!("v 0 0 0\nv 0 10 0\nv 0 0 10\nv 10 0 0\nQ 1\nR 2\n{WEDGE_FACES}").as_bytes());
+    let (ok, said) = import_at(&dir, &file, &["--as", "fixture", "--unit", "in", "--name", "Two"]);
+    assert!(ok, "{said}");
+    assert!(line_of(&said, "? width").contains("2 lines of the file were not read (the first, line 5: \"Q 1\")"), "{said}");
+}

@@ -14527,3 +14527,48 @@ own files, which the builder did not make, run by the lead; then the whole
 check and the commit check, and the piece is accepted or not on those.
 
 **As built.** No code by this call. `demos/maker-shape.md` step 19.
+
+## Call 316: the import's five fixes held; a mark that does not show is not a line (2026-12-11)
+
+**What it was.** T1 to T5 of call 314, built by the worker, the patch read
+by the lead (no test removed; two expected strings moved with T4's words),
+run by the lead in this tree (44, 10 and 118 tests in the three packages;
+`demos/maker-shape.sh`, 19 steps; `maker-model.sh`; `kind.sh`; the judge's
+four files, each in with three sizes Unknown and the count said) and
+checkpointed (7ba47fc). The judge read them a fourth time
+(`research/judgment-makershape-1211d.md`). Call 315 is kept for the word
+set (call 313 names it).
+
+**Found.** T1 to T5 held; steps 1 to 18 as they were; no size Assumed or
+Known where a point was lost; every refusal left the job as it was. One to
+fix, four small:
+
+- U1: a sound file that ends with the end-of-file mark old DOS programs
+  write (one byte, Ctrl-Z), or has a form feed or another character that
+  does not show on a line of its own, loses its three sizes, and the line
+  quoted is `"?"`. Honest, and no use to a builder. **So. A line with no
+  character that shows is an empty line.** It can hold no point, so nothing
+  is lost by passing it. The same mark at the end of a line of text is taken
+  off the line.
+- U2: a line quoted with a character in it that does not show (a no-break
+  space) looks like a sound line. **So.** The quote says "with a character
+  in it that does not show", as it does for the three bytes.
+- U3, first part: a file whose lines end with a carriage return alone (old
+  Mac) is refused as having no faces. **So. A carriage return alone ends a
+  line**, as it does with a line feed after it.
+- U5, first part: "(the first, line 4: ...)" where there is one line. **So.**
+  One line: "(line 4: ...)". More: "(the first, line 4: ...)".
+
+**Left, and why.** U3's other two (a line continued with a backslash, and a
+point with fewer than three numbers, are refused in the words of a number
+that could not be read) and U4 (a file with a byte that is not text is
+refused as "could not be read"): each is a refusal, the job untouched, no
+size given; the words go with the reader's other words in piece V5. U5's
+second part (a point's line with words after its numbers is a line not
+read) is T3 as ruled.
+
+**Decided.** The lead makes these four, with a test and a step of the page
+for each of U1 and U3 red first; the judge confirms them; then the whole
+check and the commit check, and the piece is accepted or not on those.
+
+**As built.** See call 317.

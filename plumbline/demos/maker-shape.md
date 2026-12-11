@@ -113,9 +113,20 @@ numbers left as they are: a file to prove the unit, not a thing anyone makes.)
     height are Unknown, and the reply says 1 line was not read and quotes
     it, `V 500 0 0`, with its line number. (Call 314, T1: the line was
     passed over, the faces read one point off, and the width came in as
-    1 in, Assumed, where the file says 500 in.)
+    1 in, Assumed, where the file says 500 in.) Where one line is not
+    read the reply says "1 line of the file was not read (line 4: ...)";
+    "the first" is said only where there are more (call 316, U5).
+20. The wedge of step 16 without its fourth number, and after its faces a
+    line that holds one byte, the end-of-file mark old DOS programs write
+    (Ctrl-Z), `--unit in`: 10 in x 10 in x 10 in, Assumed, as the wedge is
+    without the mark, and no word of a line not read. (Call 316, U1: the
+    three sizes were Unknown and the line quoted was `"?"`.)
+21. The same wedge with every line ended by a carriage return alone, as an
+    old Mac program writes: 10 in x 10 in x 10 in, Assumed. (Call 316, U3:
+    the file was refused as having no faces.)
 
 Red before the piece: 1, 2, 3, 5, 6 (the program says of each file that it is
 not a kind it reads). Green after. Red before the fixes of call 310: 7 (the
 refusal's words), 11, 12, 13. Red before the fixes of call 312: 14 to 18. Red before
-the fix of call 314: 19.
+the fix of call 314: 19. Red before the fixes of call 316: 20, 21, and
+19's words.
