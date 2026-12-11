@@ -66,7 +66,7 @@ pub fn read(path: &Path, said: Option<Unit>) -> std::result::Result<Body, String
         return Err("the file has a point that is not a number the program holds (not a number, or beyond any size): export it again from the program that made it".to_string());
     }
     let triangles = whole.faces().triangle_iter().count();
-    Ok(Body { format: Format::Step, lo, hi, unit, unit_unread, triangles, solids, faces, unmeshed, unused: 0, weighted: 0 })
+    Ok(Body { format: Format::Step, lo, hi, unit, unit_unread, triangles, solids, faces, unmeshed, unused: 0, weighted: 0, unread: 0, unread_first: None })
 }
 
 /// What a refusal says of a file the reader could not take: one plain line first, and the reader's own message in brackets, cut to the words
@@ -266,10 +266,23 @@ pub fn unit_in(text: &str) -> (Option<Unit>, Option<String>) {
         // A context that lists no length unit, in a file that states none, is a file that states no unit (N3).
         return if any_length_unit || not_followed { (None, Some("names a length unit that could not be found".to_string())) } else { (None, None) };
     }
-    // Two units that differ, in one context or in two.
-    let first = said_unit(&found[0]);
-    if let Some(other) = found.iter().map(said_unit).find(|s| *s != first) {
-        return (None, Some(format!("names two different length units ({first} and {other})")));
+    // Units that differ, in one context or in two: every one named, in the file's order, each once (call 314, T2).
+    let mut differ: Vec<String> = Vec::new();
+    for word in found.iter().map(said_unit) {
+        if !differ.contains(&word) {
+            differ.push(word);
+        }
+    }
+    if differ.len() > 1 {
+        let count = match differ.len() {
+            2 => "two".to_string(),
+            3 => "three".to_string(),
+            4 => "four".to_string(),
+            5 => "five".to_string(),
+            n => n.to_string(),
+        };
+        let last = differ.pop().unwrap_or_default();
+        return (None, Some(format!("names {count} different length units ({} and {last})", differ.join(", "))));
     }
     if not_followed {
         return (None, Some("names a length unit that could not be found".to_string()));

@@ -5,24 +5,52 @@
 //! file (N4); and a point is given the reader as its first three numbers (N5). A fourth number alone is a weight for curves, which a face
 //! does not use (the reader would divide the point by it): it is not used, and a point that carries one that is not 1 is counted. More numbers
 //! than four after a point (a colour, with or without a fourth) are not read.
+//!
+//! A line the reader does not know (call 314, T1) is not passed over in silence: a line that is not empty, not a comment and does not begin
+//! with a word OBJ has is counted, the first kept with its line number, and a body with any has no sizes. The reader would pass over such a
+//! line, and a point written `V` or with the three bytes in the middle of a file is then lost and every face after it reads one point off.
+//! A point whose fourth word is not a number (`x`, `nan`, `inf`) is such a line too (T3).
 
 use std::path::Path;
 
 use crate::{without_mark, Body, Format};
 
+/// The words an OBJ line begins with: its points, faces and groups, its materials, and the words of its curves and surfaces.
+const WORDS: &[&[u8]] = &[
+    b"v", b"vt", b"vn", b"vp", b"f", b"l", b"p", b"o", b"g", b"s", b"mtllib", b"usemtl", b"usemap", b"cstype", b"deg", b"bmat", b"step", b"curv", b"curv2", b"surf", b"parm", b"trim", b"hole", b"scrv", b"sp", b"end", b"con", b"mg", b"bevel", b"c_interp", b"d_interp", b"lod", b"shadow_obj", b"trace_obj", b"ctech", b"stech", b"maplib", b"call", b"csh",
+];
+
+/// The file as the reader is given it, and what was found on the way.
+struct Prepared {
+    text: Vec<u8>,
+    /// Points with a fourth number, alone, that is not 1.
+    weighted: usize,
+    /// Lines not read, and the first of them as a person is shown it: `line 4: "V 500 0 0"`.
+    unread: usize,
+    unread_first: Option<String>,
+}
+
 pub fn read(path: &Path) -> Result<Body, String> {
     let bytes = std::fs::read(path).map_err(|_| said(tobj::LoadError::OpenFileFailed))?;
-    let (text, weighted) = points_of_three(without_mark(&bytes));
+    let Prepared { text, weighted, unread, unread_first } = prepare(without_mark(&bytes));
     let options = tobj::LoadOptions { triangulate: true, single_index: true, ignore_points: true, ignore_lines: true };
     // The materials a file names are read beside it, as `tobj::load_obj` reads them; none of them is used.
-    let (models, _materials) = tobj::load_obj_buf(&mut std::io::Cursor::new(&text), &options, |mat_path| {
+    let loaded = tobj::load_obj_buf(&mut std::io::Cursor::new(&text), &options, |mat_path| {
         let full_path = match path.parent() {
             Some(parent) => parent.join(mat_path),
             None => mat_path.to_owned(),
         };
         tobj::load_mtl(full_path)
-    })
-    .map_err(said)?;
+    });
+    let (models, _materials) = match loaded {
+        Ok(read) => read,
+        // A face that names a point the file does not have, in a file with a line not read: the line is the cause (a point written so that it
+        // was not read), and the body comes in without sizes, saying so.
+        Err(tobj::LoadError::FaceVertexOutOfBounds | tobj::LoadError::FaceTexCoordOutOfBounds | tobj::LoadError::FaceNormalOutOfBounds | tobj::LoadError::FaceColorOutOfBounds) if unread > 0 => {
+            return Ok(Body { format: Format::Obj, lo: [0.0; 3], hi: [0.0; 3], unit: None, unit_unread: None, triangles: 0, solids: 0, faces: 0, unmeshed: 0, unused: 0, weighted, unread, unread_first });
+        }
+        Err(why) => return Err(said(why)),
+    };
     let (mut lo, mut hi) = ([f64::MAX; 3], [f64::MIN; 3]);
     let (mut vertices, mut triangles, mut objects) = (0usize, 0usize, 0usize);
     let mut not_a_number = false;
@@ -50,39 +78,76 @@ pub fn read(path: &Path) -> Result<Body, String> {
         return Err("the file has no faces, so there is no body to size: export it again from the program that made it, as a model with faces (no face line found)".to_string());
     }
     let unused = unused_points(&text);
-    Ok(Body { format: Format::Obj, lo, hi, unit: None, unit_unread: None, triangles, solids: objects, faces: 0, unmeshed: 0, unused, weighted })
+    Ok(Body { format: Format::Obj, lo, hi, unit: None, unit_unread: None, triangles, solids: objects, faces: 0, unmeshed: 0, unused, weighted, unread, unread_first })
 }
 
-/// The file with every point's line cut to its first three numbers, and how many points carried a fourth number alone (a weight) that is not 1.
-/// A line that goes on to the next (ending in a backslash) is left as it is.
-fn points_of_three(bytes: &[u8]) -> (Vec<u8>, usize) {
+/// The file with every point's line cut to its first three numbers; the points with a fourth number alone that is not 1, counted; and the lines
+/// not read, counted, the first kept. A line is split at a line feed, and its carriage return is not part of it.
+fn prepare(bytes: &[u8]) -> Prepared {
     let mut out = Vec::with_capacity(bytes.len());
-    let mut weighted = 0usize;
-    for line in bytes.split_inclusive(|b| *b == b'\n') {
-        let cut = std::str::from_utf8(line).ok().and_then(|text| {
-            let body = text.trim_end_matches(['\r', '\n']);
-            let trimmed = body.trim_start();
-            if !(trimmed.starts_with("v ") || trimmed.starts_with("v\t")) || body.ends_with('\\') {
-                return None;
+    let (mut weighted, mut unread) = (0usize, 0usize);
+    let mut unread_first = None;
+    for (at, line) in bytes.split_inclusive(|b| *b == b'\n').enumerate() {
+        let body = trim_end(line);
+        let lead = body.iter().take_while(|b| **b == b' ' || **b == b'\t').count();
+        let trimmed = &body[lead..];
+        let word_end = trimmed.iter().position(|b| *b == b' ' || *b == b'\t').unwrap_or(trimmed.len());
+        let word = &trimmed[..word_end];
+        let mut not_read = !(trimmed.is_empty() || trimmed[0] == b'#' || WORDS.contains(&word));
+        let mut cut: Option<(String, bool)> = None;
+        if word == b"v" {
+            if let Ok(text) = std::str::from_utf8(trimmed) {
+                let words: Vec<&str> = text.split_whitespace().collect();
+                if words.len() >= 5 && !body.ends_with(b"\\") {
+                    match words[4].parse::<f64>() {
+                        Ok(w) if w.is_finite() => cut = Some((format!("v {} {} {}", words[1], words[2], words[3]), words.len() == 5 && w != 1.0)),
+                        // A fourth word that is not a number the program holds: the line is not read (T3). The point keeps its place.
+                        _ => {
+                            not_read = true;
+                            cut = Some((format!("v {} {} {}", words[1], words[2], words[3]), false));
+                        }
+                    }
+                }
             }
-            let words: Vec<&str> = trimmed.split_whitespace().collect();
-            if words.len() < 5 {
-                return None;
+        }
+        if not_read {
+            unread += 1;
+            if unread_first.is_none() {
+                unread_first = Some(quoted(at + 1, body));
             }
-            Some((format!("v {} {} {}", words[1], words[2], words[3]), words.len() == 5 && words[4].parse::<f64>().map(|w| w != 1.0).unwrap_or(false), &text[body.len()..]))
-        });
+        }
         match cut {
-            Some((point, weight, end)) => {
+            Some((point, weight)) => {
                 out.extend_from_slice(point.as_bytes());
-                out.extend_from_slice(end.as_bytes());
-                if weight {
+                out.extend_from_slice(&line[body.len()..]);
+                if weight && !not_read {
                     weighted += 1;
                 }
             }
             None => out.extend_from_slice(line),
         }
     }
-    (out, weighted)
+    Prepared { text: out, weighted, unread, unread_first }
+}
+
+/// A line less its line feed and carriage return.
+fn trim_end(line: &[u8]) -> &[u8] {
+    let mut end = line.len();
+    while end > 0 && (line[end - 1] == b'\n' || line[end - 1] == b'\r') {
+        end -= 1;
+    }
+    &line[..end]
+}
+
+/// A line not read, as a person is shown it: its number, and at most 40 characters of it in quotes. The three bytes a Windows editor writes
+/// first are not shown as a character (they show as nothing), and are said; any other character that does not show is shown as `?`.
+fn quoted(number: usize, line: &[u8]) -> String {
+    let text = String::from_utf8_lossy(line);
+    let mark = text.contains('\u{feff}');
+    let shown: Vec<char> = text.chars().filter(|c| *c != '\u{feff}').map(|c| if c.is_control() { '?' } else { c }).collect();
+    let cut = shown.len() > 40;
+    let words: String = shown.into_iter().take(40).collect();
+    format!("line {number}: \"{words}{}\"{}", if cut { "..." } else { "" }, if mark { ", with the three bytes a Windows editor writes at a file's head in it" } else { "" })
 }
 
 /// The reader's words, as a person is told them: one plain line first, then its own message in brackets.

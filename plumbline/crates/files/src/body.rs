@@ -92,7 +92,7 @@ pub fn bring_body(job: &mut Job, job_file: &str, file: &str, format: Format, fla
         (None, None) => (None, String::new()),
     };
     // A body more than a job can hold, in the unit read or said, is a unit to check (call 312, N9).
-    if let (Some(u), None) = (unit, &body.unit_unread) {
+    if let (Some(u), None, 0) = (unit, &body.unit_unread, body.unread) {
         let longest = body.extent().into_iter().fold(0.0_f64, f64::max);
         if longest * u.inches() > plumbline_world::check::MAX_COORDINATE_FT * 12.0 {
             return Err(format!("{file}: no item was made: its body is {} {} at its longest, more than a job can hold (1,000,000 ft); check the unit", whole(longest), u.short()));
@@ -120,6 +120,10 @@ pub fn bring_body(job: &mut Job, job_file: &str, file: &str, format: Format, fla
     // Why the sizes cannot be given, where they cannot.
     let why_not: Option<String> = if let Some(said) = &body.unit_unread {
         Some(format!("the file {said}, so its sizes are not given"))
+    } else if body.unread > 0 {
+        // A line the reader does not know: a point may have been lost and every face after it read one point off (call 314, T1).
+        let first = body.unread_first.clone().unwrap_or_default();
+        Some(format!("{} of the file {} not read (the first, {first}), so its sizes are not given", many(body.unread, "line", "lines"), if body.unread == 1 { "was" } else { "were" }))
     } else if unit.is_none() {
         Some(format!("the file states no unit: its body is {} x {} x {} in the file's own numbers (x, y, z). Say the unit with --unit in, ft, mm, cm or m", figure(extent[0]), figure(extent[1]), figure(extent[2])))
     } else if body.unmeshed > 0 {
@@ -200,11 +204,13 @@ pub fn bring_body(job: &mut Job, job_file: &str, file: &str, format: Format, fla
         let _ = writeln!(told, "  Without all three sizes it has no shape: placed, it is not drawn solid and not tested for clashes. Enter one with: plumbline measure {job_file} {path} <width|depth|height> \"34 in\" --source \"<where from>\"");
     }
     match format {
+        Format::Obj if body.triangles == 0 && body.unread > 0 => {}
         Format::Obj => notes.push(format!("{} read", many(body.triangles, "triangle", "triangles"))),
         Format::Step => notes.push(format!("{}, {} read", many(body.solids, "solid", "solids"), many(body.faces, "face", "faces"))),
     }
     if body.weighted > 0 {
-        notes.push(format!("{} a weight that is not used", if body.weighted == 1 { "1 point carries".to_string() } else { format!("{} points carry", body.weighted) }));
+        // Call 314, T4: a builder's words, not "a weight".
+        notes.push(format!("{} a fourth number, which is not used", if body.weighted == 1 { "1 point has".to_string() } else { format!("{} points have", body.weighted) }));
     }
     if body.unused > 0 {
         notes.push(format!("{} no face uses {} left out of the extent", many(body.unused, "point", "points"), if body.unused == 1 { "is" } else { "are" }));

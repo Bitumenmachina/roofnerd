@@ -234,13 +234,14 @@ fn n5_a_points_fourth_number_is_not_used_and_is_said() {
     for size in ["~ width", "~ depth", "~ height"] {
         assert!(line_of(&said, size).contains("10 in"), "{said}");
     }
-    assert!(said.contains("1 point carries a weight that is not used"), "{said}");
+    // Call 314, T4: the words were "1 point carries a weight that is not used".
+    assert!(said.contains("1 point has a fourth number, which is not used"), "{said}");
     // A colour after a point is not read, and is not a weight.
     let c = " 0.5 0.5 0.5 1";
     let file = write(&dir, "colour.obj", format!("v 0 0 0{c}\nv 10 0 0{c}\nv 10 10 0{c}\nv 0 10 0{c}\nv 0 0 10{c}\nv 10 0 10{c}\nv 10 10 10{c}\nv 0 10 10{c}\n{faces}").as_bytes());
     let (ok, said) = import_at(&dir, &file, &["--as", "fixture", "--unit", "in", "--name", "Colour"]);
     assert!(ok, "{said}");
-    assert!(line_of(&said, "~ width").contains("10 in") && !said.contains("weight that is not used"), "{said}");
+    assert!(line_of(&said, "~ width").contains("10 in") && !said.contains("fourth number"), "{said}");
 }
 
 #[test]
@@ -344,4 +345,97 @@ fn n9_a_body_more_than_a_job_can_hold_is_refused_naming_the_file_and_the_unit() 
     let file = write(&dir, "long.obj", format!("v 0 0 0\nv 10000000 0 0\nv 10000000 10 0\nv 0 10 0\n{faces}").as_bytes());
     let (ok, said) = import_at(&dir, &file, &["--as", "fixture", "--unit", "in"]);
     assert!(ok, "{said}");
+}
+
+// ---------------------------------------------------------------- the third judgment (call 314, contract 301F1b-fix3)
+
+const WEDGE_FACES: &str = "f 1 2 3\nf 1 2 4\nf 1 3 4\nf 2 3 4\n";
+
+/// Each size Unknown, each saying how many lines were not read and quoting the first with its line number.
+fn not_read(said: &str, lines: &str, first: &str) {
+    for size in ["? width", "? depth", "? height"] {
+        let why = line_of(said, size);
+        assert!(why.contains(lines) && why.contains(first), "{size}: {said}");
+    }
+    assert!(!said.contains("~ width") && !said.contains("~ depth") && !said.contains("~ height"), "{said}");
+}
+
+#[test]
+fn t1_a_line_obj_does_not_have_leaves_the_sizes_unknown_and_is_quoted_with_its_line_number() {
+    let dir = folder("t1");
+    // Step 19: the wedge's far point written with a capital, and a fifth point after it so that every face still finds a point.
+    let file = write(&dir, "upper.obj", format!("v 0 0 0\nv 0 10 0\nv 0 0 10\nV 500 0 0\nv 1 0 0\n{WEDGE_FACES}").as_bytes());
+    let (ok, said) = import_at(&dir, &file, &["--as", "fixture", "--unit", "in"]);
+    assert!(ok, "{said}");
+    not_read(&said, "1 line of the file was not read", "line 4: \"V 500 0 0\"");
+    // The same with the three bytes a Windows editor writes first standing in the middle of the file (two files joined), and with no space.
+    for (name, far) in [("mark.obj", "\u{feff}v -500 0 0"), ("nospace.obj", "v-500 0 0"), ("vv.obj", "vv -500 0 0")] {
+        let file = write(&dir, name, format!("v 0 0 0\nv 0 10 0\nv 0 0 10\n{far}\nv 1 1 1\n{WEDGE_FACES}").as_bytes());
+        let (ok, said) = import_at(&dir, &file, &["--as", "fixture", "--unit", "in", "--name", name]);
+        assert!(ok, "{name}: {said}");
+        not_read(&said, "1 line of the file was not read", "line 4");
+    }
+    // A point lost so that a face names a point the file does not have: not refused for that, the line is the cause.
+    let file = write(&dir, "short.obj", format!("v 0 0 0\nv 0 10 0\nv 0 0 10\n\u{feff}v 100 0 0\n{WEDGE_FACES}").as_bytes());
+    let (ok, said) = import_at(&dir, &file, &["--as", "fixture", "--unit", "in", "--name", "Short"]);
+    assert!(ok, "{said}");
+    not_read(&said, "1 line of the file was not read", "line 4");
+    // Two lines, the first quoted, cut to 40 characters.
+    let long = format!("xyz {}", "9".repeat(60));
+    let file = write(&dir, "two.obj", format!("v 0 0 0\nv 0 10 0\nv 0 0 10\nv 10 0 0\n{long}\nQ 1\n{WEDGE_FACES}").as_bytes());
+    let (ok, said) = import_at(&dir, &file, &["--as", "fixture", "--unit", "in", "--name", "Two lines"]);
+    assert!(ok, "{said}");
+    not_read(&said, "2 lines of the file were not read", &format!("line 5: \"{}", &long[..40]));
+    assert!(!said.contains(&long[..41]), "{said}");
+    // Words OBJ has, comments, empty lines and a line that begins with a tab are read as before.
+    let file = write(&dir, "words.obj", format!("# a note\n\nmtllib none.mtl\no wedge\ng part\ns off\nusemtl steel\nv 0 0 0\nv 0 10 0\nv 0 0 10\nv 10 0 0\nvt 0 0\nvn 0 0 1\ncstype bspline\n\t{WEDGE_FACES}").as_bytes());
+    let (ok, said) = import_at(&dir, &file, &["--as", "fixture", "--unit", "in", "--name", "Words"]);
+    assert!(ok, "{said}");
+    assert!(line_of(&said, "~ width").contains("10 in") && !said.contains("not read ("), "{said}");
+    assert!(!said.contains("was not read") && !said.contains("were not read"), "{said}");
+}
+
+#[test]
+fn t2_every_unit_a_context_names_is_named_each_once() {
+    let dir = folder("t2");
+    let text = std::fs::read_to_string(demo("base-box-inch.step")).unwrap();
+    let cm = "#9998 = ( LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.CENTI.,.METRE.) );\n";
+    let three = text.replace("((#351,#347,#348))", "((#351,#346,#9998,#346,#347,#348))").replacen("#346 = ", &format!("{cm}#346 = "), 1);
+    let file = write(&dir, "three.step", three.as_bytes());
+    let (ok, said) = import_at(&dir, &file, &["--as", "furnishing"]);
+    assert!(ok, "{said}");
+    assert!(line_of(&said, "? width").contains("names three different length units (inches, millimetres and centimetres)"), "{said}");
+}
+
+#[test]
+fn t3_a_fourth_word_that_is_not_a_number_is_a_line_not_read() {
+    let dir = folder("t3");
+    for (name, fourth) in [("x.obj", "x"), ("nan.obj", "nan"), ("inf.obj", "inf")] {
+        let file = write(&dir, name, format!("v 0 0 0\nv 0 10 0\nv 0 0 10\nv 10 0 0 {fourth}\n{WEDGE_FACES}").as_bytes());
+        let (ok, said) = import_at(&dir, &file, &["--as", "fixture", "--unit", "in", "--name", name]);
+        assert!(ok, "{name}: {said}");
+        not_read(&said, "1 line of the file was not read", &format!("line 4: \"v 10 0 0 {fourth}\""));
+        assert!(!said.contains("fourth number"), "{name}: {said}");
+    }
+}
+
+#[test]
+fn t4_points_with_a_fourth_number_are_counted_in_a_builders_words() {
+    let dir = folder("t4");
+    let file = write(&dir, "all.obj", format!("v 0 0 0 2\nv 0 10 0 2\nv 0 0 10 2\nv 10 0 0 2\n{WEDGE_FACES}").as_bytes());
+    let (ok, said) = import_at(&dir, &file, &["--as", "fixture", "--unit", "in"]);
+    assert!(ok, "{said}");
+    assert!(said.contains("4 points have a fourth number, which is not used") && !said.contains("carry a weight"), "{said}");
+    // (The reply's standing line "its weight, its material, its price ... are not read" is the item's weight, not a point's.)
+}
+
+#[test]
+fn t5_a_file_whose_ending_lies_is_told_what_to_do() {
+    let dir = folder("t5");
+    let step_as_obj = write(&dir, "base-box.obj", &std::fs::read(demo("base-box.step")).unwrap());
+    let (ok, said) = import_at(&dir, &step_as_obj, &["--as", "fixture", "--unit", "in"]);
+    assert!(!ok);
+    assert!(said.trim_end().ends_with("save it again as an OBJ or a STEP file, or give it the ending of what it is"), "{said}");
+    let (_, kind) = run(&dir, &["kind", &step_as_obj]);
+    assert!(!kind.contains("save it again"), "{kind}");
 }

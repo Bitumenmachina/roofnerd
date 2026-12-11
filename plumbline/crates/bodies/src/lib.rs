@@ -140,6 +140,12 @@ pub struct Body {
     /// OBJ: points that carry a fourth number alone, a weight for curves, that is not 1: the weight is not used (call 312, N5).
     #[serde(default)]
     pub weighted: usize,
+    /// OBJ: lines that are not empty, not a comment and do not begin with a word OBJ has (call 314, T1); a body with any has no sizes.
+    #[serde(default)]
+    pub unread: usize,
+    /// The first of them, as a person is shown it: `line 4: "V 500 0 0"`.
+    #[serde(default)]
+    pub unread_first: Option<String>,
 }
 
 impl Body {
