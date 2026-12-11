@@ -1,0 +1,33 @@
+# How the files of `demos/maker-dwg/` were made
+
+Every file is made up: a box 24 in by 18 in by 34.5 in (610 x 457 x 876 mm;
+2 x 1.5 x 2.875 ft), drawn the several ways a DWG can hold a thing. None is a
+maker's file. They were made on 2026-12-11 for the trial of call 320
+(`research/trial-dwg-1211.md`), in scratch, by two tools run beside the
+program:
+
+1. `gen.py` and `gen2.py` (here) write each body as a DXF file with ezdxf
+   1.3.4 (MIT).
+2. `dxf2dwg -y --as <year> -o <name>.dwg <name>.dxf`, of LibreDWG 0.15, writes
+   the DWG. LibreDWG is GPL: it was built and run in scratch as a program of
+   its own, is not in this repository, is not linked, and is not needed to
+   run the demonstration. The files it wrote are made-up boxes.
+
+| file here | made from | `--as` |
+|---|---|---|
+| `box-faces-in.dwg` | `g1-3dface-in.dxf` (gen.py) | r2000 |
+| `box-faces-mm.dwg` | `g2-3dface-mm.dxf` (gen.py) | r2018 |
+| `box-faces-ft.dwg` | `box-faces-ft.dxf` (gen2.py) | r2007 |
+| `box-mesh-nounit.dwg` | `c1-pface-nounit.dxf` (gen.py) | r2010 |
+| `box-in-block-x2.dwg` | `e-block-x2-in.dxf` (gen.py) | r2013 |
+| `two-boxes.dwg` | `f1-two-pface-in.dxf` (gen.py) | r2004 |
+| `box-and-sheet.dwg` | `box-and-sheet.dxf` (gen2.py) | r2010 |
+| `solid-body.dwg` | `d-3dsolid-in.dxf` (gen.py) | r2018 |
+| `mesh-ac1015.dwg` | `a1-pface-in.dxf` (gen.py) | r2000 |
+| `drawing-only.dwg` | `drawing-only.dxf` (gen2.py) | r2013 |
+| `nothing-read.dwg` | `a2-mesh-in.dxf` (gen.py): a kind of mesh the writer could not write, so the file holds nothing | r2010 |
+| `cut-short.dwg` | `head -c 2000 box-faces-mm.dwg` | |
+
+In `gen.py`, each point of a mesh is given its mesh as its owner: without
+that the writer writes the points as another kind and a reader finds an
+empty mesh.

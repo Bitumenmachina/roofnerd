@@ -20,6 +20,7 @@ Counted with `ls` on 2026-12-04: 144 files and the folder `sweep/`.
 | `*survey*` | 7 | What others do and what the engine gives, read from their own pages and source |
 | `pictures-read-*` | 4 | Notes on pictures of the window, read one by one, from a run of the window demonstrations |
 | `trades-use-*` | 4 | How each group of trades would use the program |
+| `trial-*`, `study-*` | 3 | A trial run in scratch before a piece is designed, and what it showed: `study-files-and-kernels-1208.md` (the files each seat is handed; STEP readers), `trial-makers-files-1211.md` (makers' own files), `trial-dwg-1211.md` (a made-up DWG written and read back, six years of the format) |
 | `renovation-*` | 3 | How renovation work is taken off and priced |
 | the rest | 10 | One subject each: `bcf.md`, `gltf.md`, `pdf-marks.md`, `scan-files.md`, `connection-places.md`, `device-sizes.md`, `how-a-renovation-is-done.md`, `lidar-renovation.md`, `roofnerd-port.md`, `real-files-first-run.md` |
 

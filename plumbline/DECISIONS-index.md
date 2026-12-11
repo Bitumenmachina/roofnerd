@@ -350,3 +350,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 14660 | Call 317: an OBJ or a STEP file imported as an item is accepted (2026-12-11) |
 | 14716 | Call 318: each alternate's price stands in the compare (2026-12-11) |
 | 14871 | Call 319: piece T is designed: posts, beams and pad footings in the takeoff; "5/4 x 6" read (2026-12-11) |
+| 14903 | Call 320: a maker's DWG model as an item is designed; what its trial showed (2026-12-11) |

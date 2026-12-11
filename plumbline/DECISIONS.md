@@ -14899,3 +14899,66 @@ hand; `handoff/contracts/contract-319T.md` is the worker's.
    those files.
 
 **As built.** Below, when it is.
+
+## Call 320: a maker's DWG model as an item is designed; what its trial showed (2026-12-11)
+
+**What it was.** Makers hand out DWG more than any open kind (call 302), and
+the program said of a DWG that it is not a kind it reads. Call 317 left it
+next, with a trial first: can a made-up DWG be written here, and does
+`cadkit-dwg` (MIT OR Apache-2.0) read it right?
+
+**The trial** (`research/trial-dwg-1211.md`; a worker, in scratch; the lead
+read three of the files with the trial's reader and had the same figures).
+A made-up box, 24 in by 18 in by 34.5 in, was written as DXF by ezdxf and as
+DWG by LibreDWG's `dxf2dwg`, in the six years of the format a maker saves in
+(2000, 2004, 2007, 2010, 2013, 2018), and read by `cadkit-dwg` 0.5.8.
+
+- A box of six 3D faces: read right in all six years, in inches, in
+  millimetres, in feet, and with no unit stated (said as not stated).
+- A mesh of faces: right from 2004 on. **In a 2000 file it read as
+  24 x 18 x 0, four of its eight points, with no warning.** LibreDWG's own
+  reading of that file fails too; which of the writer and the reader is
+  short is not known.
+- A block set in the model at twice its width: read at 48 wide.
+- A solid: named, not read, and warned of. No points.
+- A file cut to 2,000 bytes: refused in 3 ms with a plain error.
+- What stands on a sheet for printing comes back apart from the model.
+- A drawing of lines has an extent like any other: two views side by side
+  read 64 wide for a thing 24 wide.
+
+**Decided.** `demos/maker-dwg.md` is the page, with its figures by hand and
+twelve made-up files in `demos/maker-dwg/`;
+`handoff/contracts/contract-320F1c.md` is the worker's.
+
+1. A DWG is a third kind of maker's model under the verb OBJ and STEP have
+   (`import maker-model`), read apart under the same limits, by
+   `cadkit-dwg`. Every size arrives Assumed and sourced to the file; maker
+   and model are Unknown; nothing of OBJ or STEP moves.
+2. **Sizes come from bodies in the model only**: 3D faces, meshes, and
+   blocks that hold them, where and at the size they are set. A sheet for
+   printing is left out and said.
+3. The unit is the file's (inches, feet, millimetres, centimetres, metres);
+   a file that states none is given one by the person or its sizes are
+   Unknown, as an OBJ file.
+4. **A file with a solid gives no size**: the three are Unknown and the
+   reply says a solid in a DWG is not read and to export a mesh or STEP. A
+   size from the part that was read would be short without a word.
+5. **A mesh in a file saved as AutoCAD 2000 gives no size**, and the reply
+   says to save it as 2004 or later. This is held until a mesh in a 2000
+   file written by a drawing program itself has been read here and found
+   right; a trial owed, on a maker's published file kept in scratch.
+6. **A drawing with no body is refused**, saying it is a drawing and not a
+   model; so is a file nothing is read from, and a damaged one. The job is
+   untouched.
+7. The made-up files were written by a GPL program (LibreDWG) built and run
+   beside, in scratch. It is not in the repository, is not linked, and is
+   not needed by the demonstration; what it wrote is made-up boxes, and
+   `demos/maker-dwg/how/` says how. The fixed rule stands as it was.
+8. Not this piece: DXF, a DWG written out, a DWG of plans to trace over, the
+   window's entry under Bring in (with OBJ and STEP's, after the words' lane
+   leaves those files).
+
+STATUS.md's line on lane F follows in the commit that carries the words'
+piece now in the tree (the manual's page is built from both).
+
+**As built.** Below, when it is.
