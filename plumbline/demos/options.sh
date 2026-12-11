@@ -21,7 +21,7 @@ refused() { if "$@" > "$T/out.txt" 2>&1; then echo "FAIL: this was taken: $*"; c
 made() { grep -oE '[a-z]+-[0-9]+' <<<"$1" | head -1; }
 # A row of the table: its label, then every figure on it, in one line (spaces squeezed).
 row() { grep -F -- "$2" "$1" | head -1 | tr -s ' ' | sed 's/^ //'; }
-has() { local r; r="$(row "$1" "$2")"; [ "$r" = "$3" ] || { echo "FAIL: the row \"$2\" reads: $r"; echo "       it should read: $3"; cat "$1"; exit 1; }; printf '    %s\n' "$3"; }
+has() { local r; r="$(row "$1" "$2" || true)"; [ "$r" = "$3" ] || { echo "FAIL: the row \"$2\" reads: $r"; echo "       it should read: $3"; cat "$1"; exit 1; }; printf '    %s\n' "$3"; }
 
 # A layout: the house, its east wall to demolish, an addition $3 ft out from it, two rooms
 # and a room line, the addition's walls priced at $12/SF and the Kitchen's floor at $8/SF.
@@ -111,6 +111,35 @@ has "$T/same.txt" "left out of the job cost" "left out of the job cost none 1 li
 has "$T/same.txt" " 9 Finishes" "9 Finishes ~\$1,457.00 no figure not worked"
 
 echo
+echo "== 5b. Each one's price (call 318, demos/options.md): what it needs, then the figures worked by hand =="
+# As the jobs stand, overhead and profit are entered on none: a price is never \$0.00 and never the job cost.
+has "$T/two.txt" "price" "price needs overhead and profit needs overhead and profit not worked"
+has "$T/three.txt" "price" "price needs overhead and profit needs overhead and profit no figure not worked"
+# Copies of A and B, so that the files compared above stay as they were. Overhead 10 and profit 8
+# on A: 5,777.00 + 577.70 + 508.38 = 6,863.08. On B: 7,137.00 + 713.70 + 628.06 = 8,478.76.
+cp "$T/a.json" "$T/pa.json"; cp "$T/b.json" "$T/pb.json"
+JA="$("$P" show "$T/pa.json" | grep -oE 'job-[0-9]+' | head -1)"
+"$P" set "$T/pa.json" "$JA" overhead 10 --status Known --source "made-up markup" >/dev/null
+"$P" set "$T/pa.json" "$JA" profit 8 --status Known --source "made-up markup" >/dev/null
+"$P" options "$T/pa.json" "$T/pb.json" > "$T/price1.txt"
+has "$T/price1.txt" "price" "price ~\$6,863.08 needs overhead and profit not worked"
+"$P" set "$T/pb.json" "$JA" overhead 10 --status Known --source "made-up markup" >/dev/null
+"$P" options "$T/pa.json" "$T/pb.json" > "$T/price2.txt"
+has "$T/price2.txt" "price" "price ~\$6,863.08 needs profit not worked"
+"$P" set "$T/pb.json" "$JA" profit 8 --status Known --source "made-up markup" >/dev/null
+"$P" options "$T/pa.json" "$T/pb.json" "$T/c.json" > "$T/price3.txt"
+has "$T/price3.txt" "price" "price ~\$6,863.08 ~\$8,478.76 no figure not worked"
+"$P" options "$T/pa.json" "$T/pb.json" > "$T/price4.txt"
+cat "$T/price4.txt"
+has "$T/price4.txt" "price" "price ~\$6,863.08 ~\$8,478.76 +\$1,615.68"
+# Every other row is as it was before a percentage was entered, figure for figure.
+diff <(grep -v '^price ' "$T/two.txt" | tr -s ' ') <(grep -v '^price ' "$T/price4.txt" | tr -s ' ') || { echo "FAIL: a row other than the price moved when overhead and profit were entered"; exit 1; }
+echo "    every other row is as it was"
+# The estimate of each job gives the same price: one arithmetic for one number.
+"$P" estimate "$T/pa.json" | tr -s ' ' > "$T/epa.txt"; says "$T/epa.txt" "~\$6,863.08"
+"$P" estimate "$T/pb.json" | tr -s ' ' > "$T/epb.txt"; says "$T/epb.txt" "~\$8,478.76"
+
+echo
 echo "== 6. One file, or four, is refused in one sentence =="
 refused "$P" options "$T/a.json"
 says "$T/out.txt" "options sets two or three layouts side by side, each a job file; 1 was given"
@@ -129,4 +158,4 @@ echo "== 7. Nothing was written: each file is byte for byte as it was =="
 cmp "$T/a.json" "$T/a.before"; cmp "$T/b.json" "$T/b.before"; cmp "$T/c.json" "$T/c.before"; cmp "$T/d.json" "$T/d.before"
 echo "    a.json, b.json, c.json and d.json are unchanged"
 echo
-echo "  PASS: two layouts of an addition were set side by side to the figures worked by hand (Kitchen +62 SF, new walls +8 LF, job cost +\$1,360.00), a third that is empty read none and no figure with no difference worked, one file or four was refused, and no file was changed"
+echo "  PASS: two layouts of an addition were set side by side to the figures worked by hand (Kitchen +62 SF, new walls +8 LF, job cost +\$1,360.00), a third that is empty read none and no figure with no difference worked, each one's price was the estimate's own (+\$1,615.68) or said what it needs, one file or four was refused, and no file was changed"

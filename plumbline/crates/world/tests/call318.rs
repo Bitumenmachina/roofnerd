@@ -1,0 +1,144 @@
+//! Each alternate's price stands in the compare (call 318), to the figures worked by hand
+//! in `demos/options.md`: the price the estimate has, what it waits on where a percentage
+//! was never entered, and no figure where the job has no job cost. No other row moves.
+
+#[allow(dead_code)]
+mod common;
+use common::addition_layout;
+use plumbline_world::view::{self, options, OptionFigure, PriceNeeds};
+use plumbline_world::*;
+
+fn root(job: &mut Job) -> String {
+    let mut q = job.world.query::<(&Node, &Kind)>();
+    q.iter(&job.world).find(|(_, k)| **k == Kind::Job).map(|(n, _)| n.path.clone()).unwrap()
+}
+
+fn markup(job: &mut Job, overhead: Option<&str>, profit: Option<&str>) {
+    let root = root(job);
+    if let Some(x) = overhead {
+        job.set(&root, "overhead", Some(x), Status::Known, "made-up markup").unwrap();
+    }
+    if let Some(x) = profit {
+        job.set(&root, "profit", Some(x), Status::Known, "made-up markup").unwrap();
+    }
+}
+
+fn price(table: &view::Options) -> &view::OptionRow {
+    table.rows.iter().find(|r| r.label == "price").expect("the compare has a row named price")
+}
+
+#[test]
+fn the_price_row_stands_under_the_job_cost_and_what_it_leaves_out() {
+    let (mut a, mut b) = (addition_layout("Addition 12 ft", 36.0), addition_layout("Addition 16 ft", 40.0));
+    let table = options(&mut [&mut a, &mut b]);
+    let labels: Vec<&str> = table.rows.iter().map(|r| r.label.as_str()).collect();
+    let at = labels.iter().position(|l| *l == "job cost").unwrap();
+    assert_eq!(&labels[at..at + 3], ["job cost", "left out of the job cost", "price"]);
+    assert_eq!(price(&table).group, view::OptionGroup::Cost);
+    assert_eq!(price(&table).unit, "$");
+}
+
+#[test]
+fn with_neither_percentage_entered_each_price_says_what_it_needs() {
+    let (mut a, mut b) = (addition_layout("Addition 12 ft", 36.0), addition_layout("Addition 16 ft", 40.0));
+    let table = options(&mut [&mut a, &mut b]);
+    let row = price(&table);
+    assert_eq!(row.figures, [OptionFigure::Needs(PriceNeeds::OverheadAndProfit), OptionFigure::Needs(PriceNeeds::OverheadAndProfit)]);
+    assert_eq!(row.figures[0].said(row.unit), "needs overhead and profit");
+    assert_eq!(row.difference, None);
+    assert_eq!(row.difference_said(), "not worked");
+}
+
+#[test]
+fn with_both_entered_the_prices_are_the_hand_figures() {
+    let (mut a, mut b) = (addition_layout("Addition 12 ft", 36.0), addition_layout("Addition 16 ft", 40.0));
+    markup(&mut a, Some("10"), Some("8"));
+    markup(&mut b, Some("10"), Some("8"));
+    let table = options(&mut [&mut a, &mut b]);
+    let row = price(&table);
+    // 5,777.00 + 577.70 + 508.38 and 7,137.00 + 713.70 + 628.06; Assumed, as the job costs are.
+    assert_eq!(row.figures, [OptionFigure::Is(6863.08, Status::Assumed), OptionFigure::Is(8478.76, Status::Assumed)]);
+    assert_eq!(row.figures[0].said(row.unit), "~$6,863.08");
+    assert_eq!(row.figures[1].said(row.unit), "~$8,478.76");
+    assert_eq!(row.difference_said(), "+$1,615.68");
+    // Each is the estimate's own price: this adds up nothing of its own.
+    assert_eq!(view::estimate(&mut a).price.value, Some(6863.08));
+    assert_eq!(view::estimate(&mut b).price.value, Some(8478.76));
+}
+
+#[test]
+fn entered_on_one_job_only_and_one_percentage_only() {
+    let (mut a, mut b) = (addition_layout("Addition 12 ft", 36.0), addition_layout("Addition 16 ft", 40.0));
+    markup(&mut a, Some("10"), Some("8"));
+    let table = options(&mut [&mut a, &mut b]);
+    let row = price(&table);
+    assert_eq!(row.figures, [OptionFigure::Is(6863.08, Status::Assumed), OptionFigure::Needs(PriceNeeds::OverheadAndProfit)]);
+    assert_eq!(row.difference_said(), "not worked");
+    // Overhead entered on B and profit not.
+    markup(&mut b, Some("10"), None);
+    let table = options(&mut [&mut a, &mut b]);
+    assert_eq!(price(&table).figures[1], OptionFigure::Needs(PriceNeeds::Profit));
+    assert_eq!(price(&table).figures[1].said("$"), "needs profit");
+    // Profit entered and overhead not, on a job of its own.
+    let mut c = addition_layout("Addition 12 ft", 36.0);
+    markup(&mut c, None, Some("8"));
+    let table = options(&mut [&mut a, &mut c]);
+    assert_eq!(price(&table).figures[1].said("$"), "needs overhead");
+}
+
+#[test]
+fn a_percentage_entered_as_not_known_is_no_figure_and_waits_on_nothing() {
+    let (mut a, mut b) = (addition_layout("Addition 12 ft", 36.0), addition_layout("Addition 16 ft", 40.0));
+    markup(&mut a, Some("10"), Some("8"));
+    markup(&mut b, Some("10"), None);
+    let root = root(&mut b);
+    b.set(&root, "profit", None, Status::Unknown, "the owner has not said").unwrap();
+    let table = options(&mut [&mut a, &mut b]);
+    assert_eq!(price(&table).figures[1], OptionFigure::NoFigure);
+    assert_eq!(view::price_needs(&view::estimate(&mut b)), None);
+}
+
+#[test]
+fn a_job_with_nothing_in_it_has_no_figure_for_a_price() {
+    let (mut a, mut b, mut c) = (addition_layout("Addition 12 ft", 36.0), addition_layout("Addition 16 ft", 40.0), Job::new("Nothing drawn yet", "test", "2026-12-11"));
+    c.derive();
+    markup(&mut a, Some("10"), Some("8"));
+    markup(&mut b, Some("10"), Some("8"));
+    let table = options(&mut [&mut a, &mut b, &mut c]);
+    let row = price(&table);
+    assert_eq!(row.figures[2], OptionFigure::NoFigure);
+    assert_eq!(row.figures[2].said(row.unit), "no figure");
+    assert_eq!(row.difference_said(), "not worked");
+}
+
+#[test]
+fn said_short_only_where_both_are_missing() {
+    assert_eq!(PriceNeeds::OverheadAndProfit.said(true), "needs both");
+    assert_eq!(PriceNeeds::OverheadAndProfit.said(false), "needs overhead and profit");
+    assert_eq!(PriceNeeds::Overhead.said(true), "needs overhead");
+    assert_eq!(PriceNeeds::Profit.said(true), "needs profit");
+}
+
+#[test]
+fn no_other_row_of_the_compare_moves_and_no_job_is_changed() {
+    let (mut a, mut b) = (addition_layout("Addition 12 ft", 36.0), addition_layout("Addition 16 ft", 40.0));
+    let before = (file::save(&mut a), file::save(&mut b));
+    let table = options(&mut [&mut a, &mut b]);
+    let said: Vec<String> = table.rows.iter().filter(|r| r.label != "price").map(|r| format!("{} | {} | {} | {}", r.label.trim(), r.figures[0].said(r.unit), r.figures[1].said(r.unit), r.difference_said())).collect();
+    assert_eq!(
+        said,
+        [
+            "Living | ~368.125 SF | ~368.125 SF | same",
+            "Kitchen | ~182.125 SF | ~244.125 SF | +62 SF",
+            "all rooms | ~550.25 SF | ~612.25 SF | +62 SF",
+            "walls, new (with temporary) | ~40 LF | ~48 LF | +8 LF",
+            "walls, existing to remain | 64 LF | 64 LF | same",
+            "walls, to demolish | 16 LF | 16 LF | same",
+            "job cost | ~$5,777.00 | ~$7,137.00 | +$1,360.00",
+            "left out of the job cost | none | none | same",
+            "6 Wood and Plastics | ~$4,320.00 | ~$5,184.00 | +$864.00",
+            "9 Finishes | ~$1,457.00 | ~$1,953.00 | +$496.00",
+        ]
+    );
+    assert_eq!((file::save(&mut a), file::save(&mut b)), before);
+}

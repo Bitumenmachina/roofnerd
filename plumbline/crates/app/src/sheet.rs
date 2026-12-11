@@ -932,16 +932,18 @@ fn layouts(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
             }
             group = Some(r.group);
             let figures: Vec<String> = r.figures.iter().map(|f| f.said(r.unit)).collect();
+            // Three jobs side by side leave a narrow cell: what a price waits on is said short there, as the Recap says it (call 292).
+            let narrow: Vec<Option<&str>> = r.figures.iter().map(|f| match f { view::OptionFigure::Needs(n) if r.figures.len() > 2 => Some(n.said(true)), _ => None }).collect();
             let diff = r.difference_said();
             let name = format!("Alternates row | {} | {} | {diff}", r.label.trim(), figures.join(" | "));
             let mut e = t.spawn((Node { align_items: AlignItems::Center, column_gap: px(12.0), padding: UiRect::axes(px(16.0), px(0.0)), min_height: px(29.0), border: UiRect::bottom(px(1.0)), flex_shrink: 0.0, ..default() }, BorderColor::all(theme::rule()), theme::Named { name, scrolls: true }));
             e.with_children(|row| {
-                let bold = matches!(r.label.as_str(), "job cost" | "all rooms");
+                let bold = matches!(r.label.as_str(), "job cost" | "all rooms" | "price");
                 cell(row, 0.0, false, |c| words(c, fonts, r.label.trim(), 12.5, if bold { Weight::Semibold } else { Weight::Regular }, theme::ink()));
-                for f in &figures {
-                    let ink = if f == "none" || f == "no figure" { theme::ink_faint() } else { theme::ink() };
+                for (f, narrow) in figures.iter().zip(&narrow) {
+                    let ink = if f == "none" || f == "no figure" { theme::ink_faint() } else if f.starts_with("needs ") { theme::status_ink(Status::Unknown) } else { theme::ink() };
                     // The model's words for an empty figure, in the vocabulary's (VOCABULARY.md rule 5); the row's name on the map keeps the model's.
-                    let shown = match f.as_str() { "none" => "None".to_string(), "no figure" => "Unknown".to_string(), other => other.to_string() };
+                    let shown = match (f.as_str(), narrow) { (_, Some(short)) => short.to_string(), ("none", _) => "None".to_string(), ("no figure", _) => "Unknown".to_string(), (other, _) => other.to_string() };
                     cell(row, col_w, true, |c| words(c, fonts, shown, 12.5, Weight::Regular, ink));
                 }
                 let ink = if diff == "same" || diff == "not worked" { theme::ink_faint() } else { theme::ink() };
@@ -967,19 +969,9 @@ pub fn dollars(d: Option<&plumbline_world::Derived>) -> (String, Status) {
 /// what it needs ("needs overhead and profit", "needs overhead", "needs profit"); else "no figure". `short`: the recap's cell of 130 units, under the two
 /// rows that name them, says "needs both" (call 292, point 2).
 pub fn price_said(est: &view::Estimate, short: bool) -> (String, Status) {
-    if est.price.value.is_none() && est.job_cost.value.is_some() {
-        let (overhead, profit) = view::percent_not_entered(est.markup.as_ref());
-        let lacks = |v: Option<&plumbline_world::Val<f64>>| v.is_none_or(|v| v.value.is_none());
-        let (no_overhead, no_profit) = (lacks(est.markup.as_ref().map(|m| &m.overhead)), lacks(est.markup.as_ref().map(|m| &m.profit)));
-        // Only where every percentage that has no figure is one never entered: one entered as not known is not a box left empty.
-        if (!no_overhead || overhead) && (!no_profit || profit) {
-            match (no_overhead, no_profit) {
-                (true, true) => return ((if short { "needs both" } else { "needs overhead and profit" }).into(), Status::Unknown),
-                (true, false) => return ("needs overhead".into(), Status::Unknown),
-                (false, true) => return ("needs profit".into(), Status::Unknown),
-                (false, false) => {}
-            }
-        }
+    // What it waits on is the model's to say (`view::price_needs`, call 318).
+    if let Some(n) = view::price_needs(est) {
+        return (n.said(short).into(), Status::Unknown);
     }
     dollars(Some(&est.price))
 }

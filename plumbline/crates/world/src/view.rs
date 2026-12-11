@@ -1384,6 +1384,48 @@ pub fn percent_not_entered(markup: Option<&Markup>) -> (bool, bool) {
     }
 }
 
+/// What a price waits on (calls 290 and 318): a percentage that was never entered.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PriceNeeds {
+    OverheadAndProfit,
+    Overhead,
+    Profit,
+}
+
+impl PriceNeeds {
+    /// As it is said where a price would stand: "needs overhead and profit", "needs overhead", "needs profit". `short`: in a narrow cell
+    /// under rows or beside columns that name the two, "needs both" (call 292, point 2).
+    pub fn said(self, short: bool) -> &'static str {
+        match self {
+            PriceNeeds::OverheadAndProfit if short => "needs both",
+            PriceNeeds::OverheadAndProfit => "needs overhead and profit",
+            PriceNeeds::Overhead => "needs overhead",
+            PriceNeeds::Profit => "needs profit",
+        }
+    }
+}
+
+/// What the price waits on, said in one place for every screen that shows a price (call 318): only where the price has no figure over a job
+/// cost that has one, and every percentage that has no figure is one never entered. One entered as not known is not a box left empty: the
+/// price then has no figure and waits on nothing a person has yet to type.
+pub fn price_needs(est: &Estimate) -> Option<PriceNeeds> {
+    if est.price.value.is_some() || est.job_cost.value.is_none() {
+        return None;
+    }
+    let (overhead, profit) = percent_not_entered(est.markup.as_ref());
+    let lacks = |v: Option<&Val<f64>>| v.is_none_or(|v| v.value.is_none());
+    let (no_overhead, no_profit) = (lacks(est.markup.as_ref().map(|m| &m.overhead)), lacks(est.markup.as_ref().map(|m| &m.profit)));
+    if (no_overhead && !overhead) || (no_profit && !profit) {
+        return None;
+    }
+    match (no_overhead, no_profit) {
+        (true, true) => Some(PriceNeeds::OverheadAndProfit),
+        (true, false) => Some(PriceNeeds::Overhead),
+        (false, true) => Some(PriceNeeds::Profit),
+        (false, false) => None,
+    }
+}
+
 pub fn estimate(job: &mut Job) -> Estimate {
     // What is priced by an allowance alone (the one rule for it is `Pricing`'s).
     let allowance_on: Vec<(String, String, Derived)> = pricing(job).elements.into_iter().filter(|e| e.detail.is_none()).filter_map(|e| e.allowance.map(|a| (e.path, e.name, a))).collect();
@@ -1558,6 +1600,8 @@ pub enum OptionFigure {
     /// It has the thing and the thing has no figure.
     NoFigure,
     Is(f64, Status),
+    /// A price over a job cost that has a figure, waiting on a percentage never entered (call 318).
+    Needs(PriceNeeds),
 }
 
 /// Which part of the table a row belongs to.
@@ -1594,6 +1638,7 @@ impl OptionFigure {
         match self {
             OptionFigure::None => "none".to_string(),
             OptionFigure::NoFigure => "no figure".to_string(),
+            OptionFigure::Needs(n) => n.said(false).to_string(),
             OptionFigure::Is(x, _) if unit == "lines" => match *x as usize {
                 0 => "none".to_string(),
                 1 => "1 line".to_string(),
@@ -1703,6 +1748,20 @@ pub fn options(jobs: &mut [&mut Job]) -> Options {
     // What each job cost leaves out, so two job costs are not set side by side as if both
     // were whole (call 157): the lines the estimate has no figure for.
     push(OptionGroup::Cost, "left out of the job cost".into(), "lines", estimates.iter().map(|e| OptionFigure::Is(e.job_cost.left_out.len() as f64, Status::Known)).collect());
+    // The price, as the estimate has it (call 318): an owner is quoted the price, not the job cost. Where it waits on a percentage it says which.
+    push(
+        OptionGroup::Cost,
+        "price".into(),
+        "$",
+        estimates
+            .iter()
+            .map(|e| match (e.price.value, price_needs(e)) {
+                (Some(x), _) => OptionFigure::Is(x, e.price.status),
+                (None, Some(n)) => OptionFigure::Needs(n),
+                (None, None) => OptionFigure::NoFigure,
+            })
+            .collect(),
+    );
     for (i, d) in Division::ALL.iter().enumerate() {
         let totals: Vec<&MoneyTotal> = estimates.iter().map(|e| &e.divisions[i].total).collect();
         if totals.iter().any(|t| t.members > 0 || !t.left_out.is_empty()) {

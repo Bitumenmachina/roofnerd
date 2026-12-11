@@ -216,6 +216,11 @@ kept = rows(t + "/table-kept.txt")
 print("    the kept copy's heading: " + heading(t + "/table-kept.txt"))
 if heading(t + "/table-kept.txt") != "Addition 12 ft | Addition 12 ft B | Addition 12 ft B less Addition 12 ft":
     sys.exit("FAIL: the heading is not the two titles and the last less the first")
+# Each one's price (call 318): neither job has overhead or profit entered, and the row says so.
+price = [r for r in kept if r.startswith("price ")]
+if price != ["price needs overhead and profit needs overhead and profit not worked"]:
+    sys.exit("FAIL: the table's price row reads: %s" % price)
+print("    " + price[0])
 if not any(r.startswith("left out of the job cost") for r in kept):
     sys.exit("FAIL: the table has no row 'left out of the job cost': %s" % kept)
 print("    " + [r for r in kept if r.startswith("left out of the job cost")][0])
@@ -313,6 +318,8 @@ key = "~ Assumed ? Unknown (no mark) Known"
 line("b8", "the table's title reads Compare alternates, its count this job and 1 alternate, the key stands alone", "Compare alternates" in kept and "this job and 1 alternate" in kept and key in kept and not any(w.startswith("Flags") for w in kept), [w for w in kept if "lternates" in w or "Assumed" in w or w.startswith("Flags")])
 alike = sheet_texts(t + "/table-alike.txt")
 most = "This job and 2 alternates is the most. Remove one first."
+line("p1", "three jobs side by side: what a price waits on is said short, needs both, in each cell (call 318)", alike.count("needs both") == 3 and "needs overhead and profit" not in alike, [w for w in alike if w.startswith("needs")] or "no such words")
+line("p2", "two jobs side by side: it is said whole", kept.count("needs overhead and profit") == 2 and "needs both" not in kept, [w for w in kept if w.startswith("needs")] or "no such words")
 line("b6", "with two compared the card reads: " + most, most in alike and "this job and 2 alternates" in alike and not any("compared, the most" in w for w in alike), [w for w in alike if "the most" in w] or "no such line")
 old = re.compile(r"layout|set beside|take it away|lets go", re.I)
 found = []
