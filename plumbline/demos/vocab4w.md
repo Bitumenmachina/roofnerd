@@ -37,3 +37,45 @@ Not this piece's: the words the model writes into the list's rows (what to do,
 where) and into files (the field sheet's headings, a workbook's sheet names):
 they are the model's, piece V5. The columns "What" and "Where": the columns'
 piece. "finding": the clashes' piece.
+
+## Piece d: line items, the recap, and an empty value's word (contract 299V4d)
+
+A row of the estimate is a line item, the summed estimate the Recap; a thing
+out of a total is Excluded; an empty value reads None, Unknown, Not entered,
+Not priced, No quote or Off, and nothing else. Before this piece the window
+said "The recap", "The sheet", "cost line", "no figure", "no lines", "to
+price", "left out".
+
+Two jobs, both made up. **h**: the sample whole house, as above. **u**: a new
+job with one wall 20 ft long and 9 ft high, drawn in the window, with one line
+item added to it by hand, "Housewrap", quantity the wall's area, no unit cost
+(the way `demos/moneyw.sh` leaves a line without its price). By hand: 20 ft x
+9 ft = 180 SF, and with no unit cost the line has no dollars: every sum it is
+in is Unknown, never $0.00.
+
+What a person sees on the Estimate tab, 1600x960, the text at its first size:
+
+- **d1** (h) The tables are titled, top to bottom: "Recap", "By division",
+  "By item", "Line items", "Quotes".
+- **d2** (h) The first column of Line items and of Quotes is headed "Item".
+- **d3** (h) The count beside "Line items" ends "line items", and the count
+  beside "By item" reads "{n} items from {m} line items", {m} the same number.
+- **d4** (h) The price reads $468,050.22 in both windows, as before the piece.
+- **d5** (h) On neither window's map, in any letter case, with the Estimate
+  tab open and then the Budget tab: "the recap" as a title, "the sheet" as a
+  title, "cost line", "no figure", "no lines", "none entered", "to price",
+  "left out", "leaves out", "rests on something", "side by side".
+- **d6** (u) The line's unit cost reads "Not priced" and its total "Unknown".
+- **d7** (u) The Recap's Material row reads "1 line item not priced" and
+  "Unknown"; Job cost reads "Unknown"; no cell of the Recap reads "$0.00".
+- **d8** (u) Under the Recap, the line that names what is out of the job cost
+  begins "Excluded from job cost: ".
+- **d9** (a new, empty job) The Estimate tab reads "No line items or
+  allowances in this job."
+
+(d6 to d8 are written from the source, not yet read off the window: the lead
+reads them there before the piece is issued, and corrects them here if the
+window says otherwise for a reason that is right.)
+
+Not this piece's: "needs overhead" and its like on the Price (call 292); the
+words the model writes into a row; the Clashes tab.
