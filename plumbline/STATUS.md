@@ -29,8 +29,8 @@ the build goes on without asking him, and what he is sent is the manual, changed
 
 ## What was run, and on which commit
 
-- **The command line's side, on 35229be** (the lead's own run, 2026-12-11, `tools/check.sh` with the port map): 1,429 tests
-  of the eight crates pass (the model 763, the command line 121, the workbook 7, the BIM
+- **The command line's side, on f0224a4** (the lead's own run, 2026-12-11, `tools/check.sh` with the port map): 1,439 tests
+  of the eight crates pass (the model 773, the command line 121, the workbook 7, the BIM
   file 131, the roof 122, the plans 231, the files 10, the bodies 44); all 71 command-line
   demonstrations pass and none says FAIL; the three gates, the port map and the licence check
   pass; the sample whole house (`plumbline sixteen`) is 880d9fd3c364b5f7, as it has been, and
@@ -102,10 +102,19 @@ the build goes on without asking him, and what he is sent is the manual, changed
   (2026-12-11): the bodies' crate 44 tests, the files' 10, the command line's 121; `demos/maker-shape.sh`
   (21 steps), `maker-model.sh`, `kind.sh`. A judge on another model read it four times and confirmed the
   last mends (`research/judgment-makershape-1211.md`, `b`, `c`, `d`).
-- **`tools/committed.sh`: passed on 35229be (133 test runs from a clean copy of the commit, the window's
+- **Each alternate's price on Compare alternates (call 318), the lead's own runs** (2026-12-11), each
+  demonstration alone, each on its first run. On the programs of f0224a4: `layoutsw` (its lines p1 to p4:
+  "needs markup" in each cell with two jobs and with three, nothing cut at a cell's side, and ~$6,863.08 in
+  the row after overhead and profit were typed in the window). On the programs of 0271792 (the window's code
+  is the same): `layoutsw quietw moneyw`; on 6f05e3f, `pricew`. `demos/options.sh` to the figures worked by
+  hand, and red on the programs of before. The world, command line and window crates, 1,033 tests pass. A
+  judge on another model tried to break it at the command line and read its pictures from four named seats,
+  twice (`research/judgment-compare-price-1211.md`): no price wrong; its one finding of weight mended and
+  confirmed.
+- **`tools/committed.sh`: passed on f0224a4 (134 test runs from a clean copy of the commit, the window's
   crate among them)** (2026-12-11; run with `COMMITTED_LEAN=1`, call 253, the disk being short; it wants
   more than 3 GB free; it is run with no window run and no other build going: it does not hold the
-  window's lock between its steps). Nothing after 35229be is evidence.
+  window's lock between its steps). Nothing after f0224a4 is evidence.
 - After the earlier program left the branch, the roofing crate's 122 tests were run
   again and pass (three of them read two of its files, now kept byte for byte in
   `crates/roofing/tests/engine/`). The two rewritten gates were each proved red and
@@ -165,8 +174,10 @@ build it.
   columns and empty lines, and a dollar sign cut at a cell's edge (V4d); a clash's words (V4e); Whole job,
   Cabinets and items, Sizes, "Import a drawing (optional: walls are drawn)" (V2); "set down" in a thing's
   panel, its messages and its source (V3, V5); the long lines (V6). No Known, Assumed or Unknown mark stands
-  beside a dollar figure of the recap (call 306, point 5). **Compare alternates gives each job's cost and
-  not its price** (call 318: being built). "No alternates here. Save as alternate first." is in no picture
+  beside a dollar figure of the recap (call 306, point 5). What a price waits on has three wordings ("needs
+  markup" on the compare, "needs overhead and profit" on the Estimate tab, "needs both" in the Recap): one,
+  "needs markup", is decided and is V5's (call 318, point 10); the compare does not say where markup is
+  entered, and a homeowner does not tell job cost from price on it (point 11). "No alternates here. Save as alternate first." is in no picture
   yet (V4d's run). **The manual's pictures are of 87ff592 and show the words before call 315's**; they are
   retaken once, after V4d and V4e.
 - **The accepted layout has four faults its judge weighs as blocking** (`research/judgment-layout-1206.md`,
@@ -310,9 +321,9 @@ Everything is in this branch; nothing that matters was left on the machine it wa
    `tools/words-retired.txt`. Its pieces, each run on the window and judged before the next: V1 the job's
    menu and its sheets: **accepted (call 306)**. V1b, Import's first three buttons (Drawing, Sample assemblies, Sample
    catalog): **accepted (call 308)**. V1c, V4a, V4b and V4c (Import's order and its list; VIF and cost impact; Alternates and
-   Compare; the Takeoff tab): **accepted (call 315)**. **Next: each alternate's price on the compare (call
-   318; `demos/options.md` is its page), then V4d (the Estimate tab's columns and empty lines:
-   `handoff/contracts/contract-299V4d.md`) and V4e (a clash's words), one at a time**;
+   Compare; the Takeoff tab): **accepted (call 315)**. Each alternate's price on the compare: **accepted (call
+   318)**. **Next: V4d (the Estimate tab's columns and empty lines:
+   `handoff/contracts/contract-299V4d.md`), then V4e (a clash's words), one at a time**;
    `research/words-sheet-1211.md` is the survey V4 is written from. The manual's pictures:
    `manual/taken.tsv` says the commit each is of; all are retaken once after V4d and V4e. Then V2 the dock, the tools, the view; V3 a thing's panel, the
    items, Edit item; V4 the estimate window; V5 the model's and the command line's words; V6 on, the

@@ -14,7 +14,7 @@ Counted with `ls` on 2026-12-04: 144 files and the folder `sweep/`.
 
 | Files | How many | What they are |
 |---|---:|---|
-| `judgment-*` | 53 | What a judge was asked and what it found. 31 are the numbered judgments, 19 to 27 (`judgment-<n>-brief.md`, `-notes.md`, and `-words.md` for a judgment of the words on screen) and `judgment-240A-pictures.md`; the rest are named by the call or the date they judged |
+| `judgment-*` | 70 | What a judge was asked and what it found. 31 are the numbered judgments, 19 to 27 (`judgment-<n>-brief.md`, `-notes.md`, and `-words.md` for a judgment of the words on screen) and `judgment-240A-pictures.md`; the rest are named by the call or the date they judged |
 | `worker-report-*` | 54 | A worker's notes on its contract, written as it went (`../handoff/contracts/` has the contracts) |
 | `review-*` | 10 | Reviews by other eyes: the 21st review (brief and notes), the reviews of 2026-11-25, and `review-1126-repo.html`, the review of the repository behind call 237 |
 | `*survey*` | 7 | What others do and what the engine gives, read from their own pages and source |

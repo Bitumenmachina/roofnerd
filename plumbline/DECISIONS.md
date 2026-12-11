@@ -14817,4 +14817,53 @@ fix and five small, ruled here.
     with its file's name beside its title: only where two jobs have one
     title (call 315), and it is how they are told apart.
 
-**As built.** Below, when it is.
+**The second reading** (the same judge, on the programs of f0224a4 and the
+two new pictures; under "Second reading" in the same file). The mend holds:
+the row under the price names it and says "1 line"; every figure is as it
+was and agrees with the estimate to the cent; nothing is cut; each of the
+four seats reads "left out of job cost and price" rightly. Nothing blocks.
+Standing, as ruled in points 10 and 11: where markup is entered; the three
+wordings (V5); a homeowner does not tell job cost from price on this table.
+New and small: the price's own cell is still a plain figure over a job
+cost that leaves a line out, and its difference is worked over it, as the
+job cost's has been since call 157; no picture of the window shows that
+case. Left: the count is the next row down and names the price.
+
+**As built, and accepted** (2026-12-11).
+
+- The model (`crates/world/src/view.rs`): `PriceNeeds` and `price_needs`
+  (moved from the window's `price_said`, which now asks them);
+  `OptionFigure::Needs`; in `options`, the row "price" under "job cost",
+  and under it the row "left out of job cost and price". **Changed for a
+  person:** that row was "left out of the job cost" and stood above where
+  the price now is (call 157's row, renamed and moved; its figures are the
+  ones it had). No figure of money moved: the sample whole house is
+  880d9fd3c364b5f7 as it was.
+- The window (`crates/app/src/sheet.rs`): the Compare's price row bold; a
+  cell that says what a price needs in Unknown's colour and in a cell's
+  words ("needs markup", "needs overhead", "needs profit"). The Estimate
+  tab, the top bar and the second window say what they said.
+- The map (`crates/app/src/map.rs`): a `cut` row for every piece of text
+  in sight whose left or right end is not.
+- Tests: `crates/world/tests/call318.rs`, new, ten. In `call157.rs` one
+  test finds its row by the new name. One test of this call was renamed
+  before the call was accepted, with point 8
+  (`the_price_row_stands_under_the_job_cost_and_over_what_both_leave_out`).
+  None removed, none skipped.
+- Demonstrations: `demos/options.sh` steps 5b and 5c (and its `has` now
+  says FAIL with the row when a row is missing, where it stopped without a
+  word); `demos/layoutsw.sh` lines p1 to p4, an eleventh step with markup
+  typed in the window, and the cost rows read from the top down by their
+  place on the glass. `demos/options.md` is the page.
+- Proved red: `options.sh` on the programs of before the price (step 5b)
+  and of before the row moved (step 5); `layoutsw` p1 to p3 on a program
+  with the long words back in the cell, twice; p3 again, unplanned, on the
+  first name tried for the row.
+- Run by the lead, 2026-12-11. On the programs of f0224a4: `layoutsw`,
+  passing on its first run. On the programs of 0271792 (the window's code
+  is the same in both): `layoutsw quietw moneyw`, each on its first run;
+  on 6f05e3f, `pricew` too. `tools/check.sh` on f0224a4: 1,439 tests (the
+  model 773), 71 command-line demonstrations, the gates, the licences, the
+  port map. `tools/committed.sh` on f0224a4: the status page has it.
+- Owed from this call: one wording where both are missing, "needs markup",
+  on every screen (point 10; piece V5).

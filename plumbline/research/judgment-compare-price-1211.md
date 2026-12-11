@@ -86,3 +86,33 @@ Should fix: 5 (F1 partial price with no word on its row; W1 where markup is ente
 Small: 5 (F2 "no figure" with no reason; F3 none/none difference; "not worked" wording; file-name slugs in headings; the red read as an error by a homeowner)
 
 Does anything stand in the way of accepting the piece? No figure is wrong, and every price agrees to the cent with `plumbline estimate`. F1 is the one to weigh before accepting: a price over a job cost that leaves lines out is shown, with its difference worked, and nothing on its row says it is not the price of the job. The estimate says that with "!", and the compare drops it.
+
+## Second reading (commit f0224a4, program scratchpad/318/bin3/plumbline; pictures pics5/11-sheet.png and pics5/04-sheet.png)
+
+### Command line
+- F1 case, `options k1.json klo.json`: the rows are now job cost $7,991.25 / ~$6,480.00 / -$1,511.25; price $9,493.61 / ~$7,698.24 / -$1,795.37; **left out of job cost and price** none / 1 line / +1 line. The count stands directly under the price and names it. The figures are unchanged and still equal `plumbline estimate` (9,493.61; ~7,698.24; and kd 9,642.94, al1 ~5,407.88, kfrac 10,655.51 also unchanged).
+- Reversed (klo then k1): +$1,511.25, +$1,795.37, -1 line. Right.
+- Three jobs, with the empty one last: price "no figure", not worked; left out none/1 line/none, "same" (last against first, both none). Right as the rule stands.
+- Empty against empty with markup: no figure, no figure, not worked; none, none, same.
+- al, al1, kunk: "needs overhead and profit", ~$5,407.88, "no figure"; none x3. Right.
+- Every other row unmoved: I diffed bin2 against bin3 on `options k.json a.json`. The only changes are column padding (the new label is wider) and the left-out row renamed and moved under the price. No figure moved.
+- Files: sha256 of every job before and after all the bin3 runs is the same.
+
+### Does the mend answer F1 for a builder quoting from the price row?
+Yes, for anyone who reads the table: the line under the price now says "1 line" and names the price. What is left (small, not a block): the price's own cell still shows a bare "~$7,698.24", and the difference -$1,795.37 is still worked over a partial price. It reads as a real difference between alternates unless the next row is read. The job cost row has always done this (call 157), so it is consistent. I count F1 as **answered**. One residual, small: there is no window picture of the left-out case, so "1 line" under a priced figure is shown only at the command line.
+
+### Pictures
+**11-sheet.png** (this job with overhead 10 and profit 8 typed, against Addition 16 ft with neither): price ~$6,863.08 against "needs markup" (red), with the difference "not worked". ~$6,863.08 matches the hand figure in demos/options.md (5,777.00 + 577.70 + 508.38). Under it, "left out of job cost and price  None  None  same". Nothing is cut. **04-sheet.png** (three jobs): "needs markup" x3, then "left out of job cost and price  None x3  same". The label fits its column, and nothing is cut.
+
+- **Builder:** 11 is what he quotes from. The 12 ft price is there, with its ~, and he can see that the 16 ft one still needs markup. The row under it tells him the price leaves nothing out. "left out of job cost and price" reads rightly. W1 stands: nothing says where markup is typed.
+- **Estimator:** 11 shows her the markup took on one job and not the other, and she can see what to do next. She reads the new row's name rightly. In 11 the ~ on ~$6,863.08 is right: the job cost is Assumed.
+- **Homeowner:** in 11 he now sees a price, ~$6,863.08, which is better. But the price is in regular-weight figures like the job cost, and the job cost (~$5,777.00) still comes first. Nothing tells him which of the two he pays, so W3 stands. "left out of job cost and price: None" reads to him as "nothing missing", which is right. In 11 the price difference "not worked" sits beside a figure, and he does not know why there is no difference (W3, and the "not worked" wording, stand).
+- **Architect:** in 11 he can see that one alternate is priced and the other is not, and he understands why the difference is not worked. The new row's name is clear to him.
+
+Nothing on either picture is cut, wrong or newly misleading. The renamed row is two words longer and still fits.
+
+### Second count
+- Answered: F1 (the count now stands under the price and names it); the missing picture (11 shows a figure beside "needs markup").
+- Still stands: W1 (where markup is entered), W2 (three words for one thing), W3 (the homeowner cannot tell job cost from price): 3 should fix. The 5 small from the first reading stand.
+- New: 1 small. The price difference is still worked over a partial job cost, and there is no window picture of that case.
+- Blocks: 0. Nothing stands in the way of accepting the piece.

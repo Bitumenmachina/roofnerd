@@ -188,7 +188,9 @@ and `demos/shapebenchw.sh`.
   show what to build, what stays and what comes down.
 - **Room line**: (a choice in the **Room** tool) divides an open plan into two rooms with no wall.
 - **Alternates**: select **Save as alternate**, change it, and select **Compare**
-  to see the two with their prices.
+  to see the two side by side: rooms, walls, job cost, price, and what the
+  price leaves out. A price reads "needs markup" until overhead and profit
+  are entered on the Estimate tab.
 
 [picture: cabinets | A run of cabinet boxes along a kitchen wall.]
 [picture: renovation | A renovation: a wall marked existing is washed pale; a wall to demolish is a red dashed ghost.]
