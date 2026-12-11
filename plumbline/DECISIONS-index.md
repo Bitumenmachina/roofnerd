@@ -334,3 +334,5 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 13822 | Call 301: Patrick, 2026-12-08: use what is needed, code and all; think from what people need and how the program fits that |
 | 13888 | Call 302: piece F0 is read: what makers hand out is Revit and DWG, not STEP; `truck` is not used to read STEP (2026-12-09) |
 | 13935 | Call 303: Patrick, 2026-12-09: the work goes in gates, one at a time, each waiting for his go-ahead |
+| 13953 | Call 304: Patrick, 2026-12-11: no gates; run everything |
+| 13966 | Call 305: a cabinet box typed by hand is never a key of the window (2026-12-11) |

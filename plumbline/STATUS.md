@@ -260,10 +260,9 @@ build it.
 
 ## Where it stopped, and how it is carried on
 
-**The work goes in gates (call 303, Patrick, 2026-12-09):** one thing, the most important next, then
-stop and wait for his go-ahead. The allowance is near its limit: machine time before a worker's.
+**The work runs without gates again (call 304, Patrick, 2026-12-11: "no gates needed run everything").**
 
-**Gate 1, done (2026-12-09): the lead's own run of every window demonstration V1 changed**, each
+**The lead's own run (2026-12-09) of every window demonstration V1 changed**, each
 alone, on programs frozen from 124c544's code (the head's code; the commits since are records).
 Twenty named: `bringw`, `navw`, `quietw`, `screensw`, `lettersw`, `cardw`, `waysw`, `sheetsw`,
 `tracew`, `fixes197w`, `fixes209w`, `scanw`, `itemneww`, `vocab1w`, `itemlibw`, `turnw`, `itemsw`,

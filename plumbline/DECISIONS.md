@@ -13949,3 +13949,49 @@ worker's or a judge's time.
 first vocabulary slice changed, on programs of 124c544's code. 2: its judge from
 the seats, the commit check, and the acceptance call or what is sent back.
 
+
+## Call 304: Patrick, 2026-12-11: no gates; run everything
+
+**His words:** "You may continue no gates needed run everything".
+
+**How it is read.** Call 303's rule (one thing, then wait for his go-ahead) is
+lifted. The work runs to the finish without him again, as calls 217 and 251 had
+it: the lead makes the calls, a question goes to QUESTIONS.md with its working
+assumption, and nothing is brought to him until the release candidate is tagged.
+What call 303 taught stays as a habit and not as a stop: machine time before a
+worker's or a judge's, and at most two agents at a time (call 187).
+
+**As built.** STATUS.md's gate paragraph comes out. No code moved.
+
+## Call 305: a cabinet box typed by hand is never a key of the window (2026-12-11)
+
+**What was found.** `saidw` failed a first run twice in five on 2026-12-09: the
+boxes it typed before a run was started were not answered with the cabinet
+line. The cause is in the program, and the demonstrations passed for a reason a
+person never meets. The window told a laser's burst from a hand by the time
+between keys; on this slow renderer a script's keys land in one frame and are
+a burst, and the cabinet line (call 197, point 11) was said only to a burst. At
+a hand's pace each key was a key of the window: with the Cabinets tool in hand
+and no run started, B opened an allowance on whatever was selected, the box's
+number went into it, and Enter set it. `demos/boxesw.sh`, written first, shows
+it on the programs of 124c544: B, 1, 8, Enter by hand with a wall selected
+said "Wall 1: allowance set to $18.00" and the saved job's estimate carried it
+(lines B1, B3, B4, B5 red). With nothing selected the answer was "nothing is
+selected" and the tool-key line, and never the cabinet line. This is J18-1's
+class of fault: the demonstration typed the one way that worked.
+
+**Decided.** With the Cabinets tool in hand and no field open, a letter, a
+number or a space is a box being typed, at any pace. It is never a key of the
+window: no tool is taken, no allowance or unit cost is opened, nothing is
+switched. The window says the cabinet line of call 197, in the same words,
+once for the boxes typed; it says it again only when something else has been
+said since or the card was put away. Esc, Enter, Tab, F2 and the keys held
+with Ctrl act as they did. A person who wants a letter's shortcut with
+Cabinets in hand puts the tool away first (Esc), as the tool-key line already
+tells him for a number. The words do not change.
+
+**What this changes that a person sees.** With Cabinets in hand and no run
+started: F no longer frames the view, B, U, L, C and the other letters no
+longer act on what is selected, and a number no longer says the tool-key
+line; each is answered with the cabinet line. Nothing else moves; no number,
+no file.

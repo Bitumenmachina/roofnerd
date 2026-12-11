@@ -19,8 +19,15 @@ He opens the job's menu on a new job, 1600x960, the text at its first size.
    4". He clicks Larger: the row reads "Text size: 2 of 4" and the program says
    "Text size: 2 of 4." He clicks Smaller: "Text size: 1 of 4." Smaller again:
    "Text size: 1 of 4, the smallest."
-4. **Import** opens a sheet titled Import. Its rows for what is not a drawing:
-   Price list, Assemblies, Estimate, IFC model, Spec sheet, Catalog, Scan.
+4. **Import** opens a sheet titled Import. Its first three rows: Drawing,
+   Sample assemblies, Sample catalog. Its rows after them: Price list,
+   Assemblies, Estimate, IFC model, Spec sheet, Catalog, Scan. None of "Add
+   drawing", "Starter assemblies", "Starter tool chest" is on the map. (Added
+   2026-12-11, call 306: the first writing named only the rows "for what is
+   not a drawing" and left these three in the words VOCABULARY.md retires; the
+   judge from the seats found them, J2 and J18.) He clicks Drawing: the list's
+   heading reads "Import: Drawing" and the program says "Drawing: pick the plan
+   from the list, or drop the file on this window."
 5. **Export** opens a sheet titled Export. Its rows: IFC, Estimate (Excel),
    Estimate (CSV), Supplier report, Subcontractor report, PM report, Catalog
    (CSV) or Catalog (Excel) as the file it writes is, VIF list. (Corrected
@@ -37,6 +44,8 @@ He opens the job's menu on a new job, 1600x960, the text at its first size.
    than three.
 8. **Getting started** opens a sheet titled Getting started. The line under the
    price reads "Next: {step} · {n} of {m}" and does not end in "done".
+   Its second step reads "Import a drawing and set its scale" (it read "Add a
+   drawing ..."; call 306, J34).
 9. **Layers**: the switch that keeps the sheet on screen reads Pin, and Pinned
    once clicked. "Tilt on zoom" is a switch. Nothing is written under Sun.
 10. The same menu at 720x520: every row is whole inside the sheet, none cut.
