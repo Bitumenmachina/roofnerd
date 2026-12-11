@@ -6,15 +6,32 @@ use std::path::Path;
 use monstertruck_io::step::load::Table;
 use monstertruck_meshing::prelude::*;
 
-use crate::{Body, Format, Unit};
+use crate::{without_mark, Body, Format, Unit};
 
-/// The size of a mesh's longest side, in the file's own unit: a curve is read to within it.
-pub const MESH: f64 = 0.1;
+/// How near a curve is read, in millimetres of the thing (call 312, N8).
+pub const MESH_MM: f64 = 0.1;
 
-pub fn read(path: &Path) -> std::result::Result<Body, String> {
+/// The mesh where the file's unit is not known: 0.1 of the file's own unit (no size is given from it).
+const MESH_UNKNOWN: f64 = 0.1;
+
+/// The size of a mesh's longest side in the file's own numbers: 0.1 mm of the thing in the unit, where it is known.
+pub fn mesh_in(unit: Option<Unit>) -> f64 {
+    match unit {
+        Some(u) => MESH_MM / (u.inches() * 25.4),
+        None => MESH_UNKNOWN,
+    }
+}
+
+/// `said`: the unit the person said, for a file that states none.
+pub fn read(path: &Path, said: Option<Unit>) -> std::result::Result<Body, String> {
     let bytes = std::fs::read(path).map_err(|e| format!("cannot read the file: {e}"))?;
-    let text = String::from_utf8_lossy(&bytes).to_string();
+    let text = String::from_utf8_lossy(without_mark(&bytes)).to_string();
     let (unit, unit_unread) = unit_in(&text);
+    let mesh = mesh_in(match (unit, &unit_unread) {
+        (Some(u), _) => Some(u),
+        (None, None) => said,
+        (None, Some(_)) => None,
+    });
     let table = Table::from_step(&text).map_err(|e| broken(&format!("{e:?}")))?;
     let mut whole = PolygonMesh::default();
     let (mut solids, mut faces, mut unmeshed) = (0usize, 0usize, 0usize);
@@ -24,7 +41,7 @@ pub fn read(path: &Path) -> std::result::Result<Body, String> {
         faces += shell.faces.len() + report.lost(monstertruck_io::step::load::LossCategory::Face);
         // A face that points to nothing, or one that could not be meshed: the extent may be short.
         unmeshed += report.total_lost();
-        let meshed = shell.robust_triangulation(MESH);
+        let meshed = shell.robust_triangulation(mesh);
         unmeshed += meshed.faces.iter().filter(|f| f.surface.is_none()).count();
         let mut poly = meshed.to_polygon();
         poly.put_together_same_attrs(TOLERANCE * 50.0).remove_degenerate_faces().remove_unused_attrs();
@@ -49,7 +66,7 @@ pub fn read(path: &Path) -> std::result::Result<Body, String> {
         return Err("the file has a point that is not a number the program holds (not a number, or beyond any size): export it again from the program that made it".to_string());
     }
     let triangles = whole.faces().triangle_iter().count();
-    Ok(Body { format: Format::Step, lo, hi, unit, unit_unread, triangles, solids, faces, unmeshed, unused: 0 })
+    Ok(Body { format: Format::Step, lo, hi, unit, unit_unread, triangles, solids, faces, unmeshed, unused: 0, weighted: 0 })
 }
 
 /// What a refusal says of a file the reader could not take: one plain line first, and the reader's own message in brackets, cut to the words
@@ -164,7 +181,7 @@ fn one_unit(id: u64, all: &HashMap<u64, String>) -> Option<One> {
     if upper.contains("CONVERSION_BASED_UNIT") {
         let name = statement.split('\'').nth(1).unwrap_or("").trim().to_ascii_lowercase();
         let (metres, word) = match name.as_str() {
-            "inch" | "in" => (0.0254, "inches"),
+            "inch" | "inches" | "in" => (0.0254, "inches"),
             "foot" | "feet" | "ft" => (0.3048, "feet"),
             other => return Some(One::Not(if other.is_empty() { "a unit with no name".to_string() } else { other.to_string() })),
         };
@@ -227,25 +244,29 @@ pub fn unit_in(text: &str) -> (Option<Unit>, Option<String>) {
     if contexts.is_empty() {
         return if any_length_unit { (None, Some("names a length unit that could not be found".to_string())) } else { (None, None) };
     }
+    // Every length unit each context lists is followed (call 312, N1): one context that lists two that differ is two units, as two contexts are.
+    // A reference to a statement the file does not have cannot be followed, and could be a length unit.
     let mut found: Vec<One> = Vec::new();
     let mut not_followed = false;
     for list in &contexts {
-        let mut got = None;
+        let before = found.len();
         for id in list {
-            if let Some(one) = one_unit(*id, &all) {
-                got = Some(one);
-                break;
+            if !all.contains_key(id) {
+                not_followed = true;
+            } else if let Some(one) = one_unit(*id, &all) {
+                found.push(one);
             }
         }
-        match got {
-            Some(one) => found.push(one),
-            None => not_followed = true,
+        // A context that lists no length unit, where the file states one, does not lead to it.
+        if found.len() == before && any_length_unit {
+            not_followed = true;
         }
     }
     if found.is_empty() {
+        // A context that lists no length unit, in a file that states none, is a file that states no unit (N3).
         return if any_length_unit || not_followed { (None, Some("names a length unit that could not be found".to_string())) } else { (None, None) };
     }
-    // Two contexts that name different units.
+    // Two units that differ, in one context or in two.
     let first = said_unit(&found[0]);
     if let Some(other) = found.iter().map(said_unit).find(|s| *s != first) {
         return (None, Some(format!("names two different length units ({first} and {other})")));

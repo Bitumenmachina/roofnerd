@@ -10,7 +10,7 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
-use plumbline_bodies::{read_apart, Format, Limits, Program, Unit};
+use plumbline_bodies::{read_apart_said, Format, Limits, Program, Unit};
 use plumbline_world::units::{self, Len};
 use plumbline_world::value::{Status, Val};
 use plumbline_world::{editing as ed, Item, Job, Kind, Node};
@@ -25,6 +25,22 @@ fn round4(x: f64) -> f64 {
 fn figure(x: f64) -> String {
     let s = format!("{:.4}", round4(x));
     s.trim_end_matches('0').trim_end_matches('.').to_string()
+}
+
+/// A whole number with its thousands marked; beyond a thousand million million, said as more than that.
+fn whole(x: f64) -> String {
+    if !(x < 1.0e15) {
+        return "more than 1,000,000,000,000,000".to_string();
+    }
+    let digits = format!("{:.0}", x.round());
+    let mut out = String::new();
+    for (i, c) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i) % 3 == 0 {
+            out.push(',');
+        }
+        out.push(c);
+    }
+    out
 }
 
 fn many(n: usize, one: &str, more: &str) -> String {
@@ -45,10 +61,10 @@ pub fn bring_body(job: &mut Job, job_file: &str, file: &str, format: Format, fla
         Some(word) => Some(Unit::from_word(word).ok_or_else(|| format!("--unit {word:?}: the unit is in, ft, mm, cm or m"))?),
         None => None,
     };
-    let up_is_y = match flags.get("--up") {
-        Some("y") => true,
-        Some("z") => false,
-        Some(other) => return Err(format!("--up {other:?}: up is z or y")),
+    let up_is_y = match flags.get("--up").map(|w| (w, w.trim().to_ascii_lowercase())) {
+        Some((_, w)) if w == "y" => true,
+        Some((_, w)) if w == "z" => false,
+        Some((other, _)) => return Err(format!("--up {other:?}: up is z or y")),
         None => false,
     };
     let called = Path::new(file).file_name().and_then(|s| s.to_str()).unwrap_or(file).to_string();
@@ -59,7 +75,7 @@ pub fn bring_body(job: &mut Job, job_file: &str, file: &str, format: Format, fla
     };
 
     let program = Program::this_one()?;
-    let body = read_apart(&program, Path::new(file), format, Limits::default()).map_err(|why| format!("{file}: {why}"))?;
+    let body = read_apart_said(&program, Path::new(file), format, Limits::default(), said_unit).map_err(|why| format!("{file}: {why}"))?;
 
     // The unit: the file's where it states one, else the person's, else none.
     if said_unit.is_some() && (body.unit.is_some() || body.unit_unread.is_some()) {
@@ -75,6 +91,13 @@ pub fn bring_body(job: &mut Job, job_file: &str, file: &str, format: Format, fla
         (None, Some(u)) => (Some(u), format!("the unit ({}) was said by the person, not by the file", u.short())),
         (None, None) => (None, String::new()),
     };
+    // A body more than a job can hold, in the unit read or said, is a unit to check (call 312, N9).
+    if let (Some(u), None) = (unit, &body.unit_unread) {
+        let longest = body.extent().into_iter().fold(0.0_f64, f64::max);
+        if longest * u.inches() > plumbline_world::check::MAX_COORDINATE_FT * 12.0 {
+            return Err(format!("{file}: no item was made: its body is {} {} at its longest, more than a job can hold (1,000,000 ft); check the unit", whole(longest), u.short()));
+        }
+    }
 
     // The names the tool chest has already.
     let taken: std::collections::HashSet<String> = {
@@ -117,7 +140,8 @@ pub fn bring_body(job: &mut Job, job_file: &str, file: &str, format: Format, fla
                     vals.push(Val::unknown("in", &why));
                     continue;
                 }
-                let curves = if format == Format::Step { format!("; curves read to within {} {}", figure(plumbline_bodies::STEP_MESH), u.short()) } else { String::new() };
+                // A STEP body is read to 0.1 mm of the thing, whatever unit the file states (call 312, N8).
+                let curves = if format == Format::Step { format!("; curves read to within {} mm", figure(plumbline_bodies::STEP_MESH_MM)) } else { String::new() };
                 let source = format!("{called}: the extent of its body, {how} (the file's {}); {unit_by}{curves}", letter(i));
                 read.push((what.to_string(), units::show_length(&Len::One(v), "in"), source.clone()));
                 vals.push(Val { value: Some(Len::One(v)), unit: "in".to_string(), status: Status::Assumed, source });
@@ -178,6 +202,9 @@ pub fn bring_body(job: &mut Job, job_file: &str, file: &str, format: Format, fla
     match format {
         Format::Obj => notes.push(format!("{} read", many(body.triangles, "triangle", "triangles"))),
         Format::Step => notes.push(format!("{}, {} read", many(body.solids, "solid", "solids"), many(body.faces, "face", "faces"))),
+    }
+    if body.weighted > 0 {
+        notes.push(format!("{} a weight that is not used", if body.weighted == 1 { "1 point carries".to_string() } else { format!("{} points carry", body.weighted) }));
     }
     if body.unused > 0 {
         notes.push(format!("{} no face uses {} left out of the extent", many(body.unused, "point", "points"), if body.unused == 1 { "is" } else { "are" }));

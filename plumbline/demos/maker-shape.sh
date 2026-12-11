@@ -13,6 +13,7 @@
 #  8. base-box.step again, same name: refused by name; the job byte for byte what it was.
 #  9. A level made and "Base box" placed: takeoff counts 1 furnishing; estimate and check run.
 # 10. The saved job is read back and written again byte for byte (check says so).
+# 11 to 13 (call 310) and 14 to 18 (call 312): the page has each, with its figures.
 # Also: --unit on a file that states its unit is refused with the reason.
 # The program shows an item's size in decimals of an inch (23.622 in, which is 23 5/8 to the sixteenth), not in sixteenths: the checks say what it shows.
 # Run from the repository root:  demos/maker-shape.sh   Every step fails the script if the program does not say what it expects.
@@ -172,4 +173,79 @@ says "$T/13.txt" "~ width   10 in"
 says "$T/13.txt" "~ depth   20 in"
 says "$T/13.txt" "? height  its body is flat in that direction (the file's z)"
 says "$T/13.txt" "Without all three sizes it has no shape"
+
+echo "== 14. One context listing the inch and the millimetre: no size, and both named =="
+J="$T/j14.json"; newjob "$J"
+sed 's/((#351,#347,#348))/((#351,#346,#347,#348))/' "$F/base-box-inch.step" > "$T/inch-mm.step"
+sed 's/((#351,#347,#348))/((#346,#351,#347,#348))/' "$F/base-box-inch.step" > "$T/mm-inch.step"
+grep -qF '((#351,#346,#347,#348))' "$T/inch-mm.step" && grep -qF '((#346,#351,#347,#348))' "$T/mm-inch.step" || { echo "FAIL: the copies were not made"; exit 1; }
+"$P" import maker-model "$J" "$T/inch-mm.step" --as furnishing > "$T/14.txt"
+cat "$T/14.txt"
+says "$T/14.txt" "? width   the file names two different length units (inches and millimetres)"
+says "$T/14.txt" "? depth   the file names two different length units (inches and millimetres)"
+says "$T/14.txt" "? height  the file names two different length units (inches and millimetres)"
+lacks "$T/14.txt" "~ width"
+lacks "$T/14.txt" "the file states inches"
+"$P" import maker-model "$J" "$T/mm-inch.step" --as furnishing > "$T/14b.txt"
+says "$T/14b.txt" "? width   the file names two different length units (millimetres and inches)"
+lacks "$T/14b.txt" "~ width"
+lacks "$T/14b.txt" "the file states millimetres"
+
+echo "== 15. two-boxes.obj with the three bytes a Windows editor writes first: 110 x 10 x 10 in, as in step 12 =="
+J="$T/j15.json"; newjob "$J"
+# The copy leaves out the file's notes and names its first object after its points, so that the three bytes stand before a point.
+{ printf '\357\273\277'; awk '/^#/ || $0 == "o left" { next } /^f / && !named { print "o left"; named = 1 } { print }' "$F/two-boxes.obj"; } > "$T/two-boxes-bom.obj"
+head -c 10 "$T/two-boxes-bom.obj" | od -An -c | grep -qF '357 273 277   v' || { echo "FAIL: the copy does not begin with the three bytes and a point"; exit 1; }
+"$P" import maker-model "$J" "$T/two-boxes-bom.obj" --as fixture --unit in > "$T/15.txt"
+cat "$T/15.txt"
+says "$T/15.txt" "the file holds 2 objects, and the sizes are of the box round all of them"
+says "$T/15.txt" "~ width   110 in"
+says "$T/15.txt" "~ depth   10 in"
+says "$T/15.txt" "~ height  10 in"
+lacks "$T/15.txt" "no face uses"
+"$P" kind "$T/two-boxes-bom.obj" > "$T/15k.txt"
+says "$T/15k.txt" "two-boxes-bom.obj: a maker's model"
+
+echo "== 16. A wedge of four points, the last with a fourth number, 2: 10 x 10 x 10 in, and the weight said not used =="
+J="$T/j16.json"; newjob "$J"
+printf 'v 0 0 0\nv 0 10 0\nv 0 0 10\nv 10 0 0 2\nf 1 2 3\nf 1 2 4\nf 1 3 4\nf 2 3 4\n' > "$T/weight.obj"
+"$P" import maker-model "$J" "$T/weight.obj" --as fixture --unit in > "$T/16.txt"
+cat "$T/16.txt"
+says "$T/16.txt" "~ width   10 in"
+says "$T/16.txt" "~ depth   10 in"
+says "$T/16.txt" "~ height  10 in"
+says "$T/16.txt" "1 point carries a weight that is not used"
+
+echo "== 17. The hinge leaf stated in metres: the sizes of step 6, curves read to within 0.1 mm =="
+J="$T/j17.json"; newjob "$J"
+"$P" import maker-model "$J" "$F/hinge-leaf-m.step" --as furnishing > "$T/17.txt"
+cat "$T/17.txt"
+says "$T/17.txt" "the file states metres"
+# Each size on a curve is the hand figure to within what is promised, 0.1 mm = 0.004 in, checked as a number (call 312, as ruled after the build).
+for SIZE in "width 3.937" "depth 1.7717" "height 0.3937"; do
+  set -- $SIZE
+  V="$(grep -oE "~ $1 +[0-9.]+ in" "$T/17.txt" | grep -oE '[0-9.]+' || true)"
+  [ -n "$V" ] || { echo "FAIL: no $1 is read"; exit 1; }
+  awk -v v="$V" -v h="$2" 'BEGIN { d = v - h; if (d < 0) d = -d; exit !(d <= 0.004) }' || { echo "FAIL: the leaf's $1 $V in is not within 0.004 in of $2"; exit 1; }
+  printf '    ~ %s %s in (within 0.004 in of %s)\n' "$1" "$V" "$2"
+done
+[ "$(grep -c '~ .*curves read to within 0.1 mm' "$T/17.txt")" = 3 ] || { echo "FAIL: not every size says curves are read to within 0.1 mm"; exit 1; }
+printf '    each of the three sizes: curves read to within 0.1 mm\n'
+lacks "$T/17.txt" "0.1 m;"
+
+echo "== 18. A file that is not what its ending says: refused in the words kind gives it, and never as IFC =="
+J="$T/j18.json"; newjob "$J"
+cp "$J" "$T/before18.json"
+cp "$F/base-box.step" "$T/base-box.obj"
+cp "$F/two-boxes.obj" "$T/two-boxes.step"
+for X in base-box.obj two-boxes.step; do
+  if "$P" import maker-model "$J" "$T/$X" --as fixture --unit in > "$T/18-$X.txt" 2>&1; then echo "FAIL: $X was taken"; exit 1; fi
+  cat "$T/18-$X.txt"
+  "$P" kind "$T/$X" > "$T/18k-$X.txt"
+  W="$(sed -n 's/.*: not read: //p' "$T/18k-$X.txt")"
+  case "$W" in "the file is not what its ending says"*) ;; *) echo "FAIL: kind does not say of $X that it is not what its ending says"; cat "$T/18k-$X.txt"; exit 1;; esac
+  says "$T/18-$X.txt" "$W"
+  lacks "$T/18-$X.txt" "IFC"
+  same "$J" "$T/before18.json"
+done
 echo "maker-shape: all steps passed"

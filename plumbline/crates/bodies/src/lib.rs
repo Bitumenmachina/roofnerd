@@ -9,8 +9,9 @@
 //! stopped at a limit is said in one line that names the limit.
 //!
 //! Readers: `tobj` 4.0.5 (MIT) for OBJ; `monstertruck-io` 0.4.3 (Apache-2.0, feature `step`) with `-meshing`, `-topology` and `-mesh` for
-//! STEP, as the trial of call 307 used them. A STEP solid is meshed at 0.1 of the file's unit; a curved face's extent is that of its
-//! mesh, within that figure.
+//! STEP, as the trial of call 307 used them. A STEP solid is meshed to 0.1 mm of the thing, in the file's own unit (call 312, N8: 0.1 of the
+//! file's unit was 3.9 in in a file stated in metres); a curved face's extent is that of its mesh, within that figure. Where the unit is not
+//! known (not stated, and not said by the person; or stated and not read) the mesh is 0.1 of the file's own unit, and no size is given.
 
 #![deny(unsafe_code)]
 
@@ -20,10 +21,15 @@ pub mod apart;
 mod obj;
 mod step;
 
-/// The size of the mesh a STEP body is read to, in the file's own unit: a curve is read to within it.
-pub const STEP_MESH: f64 = step::MESH;
+/// How near a STEP body's curve is read, in millimetres of the thing, whatever unit the file states.
+pub const STEP_MESH_MM: f64 = step::MESH_MM;
 
-pub use apart::{child_main, read_apart, Limits, Program};
+pub use apart::{child_main, read_apart, read_apart_said, Limits, Program};
+
+/// A file less the three bytes a Windows editor writes first (EF BB BF), which are not part of it (call 312, N4).
+pub fn without_mark(bytes: &[u8]) -> &[u8] {
+    bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes)
+}
 
 /// What a file of a body may be.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -67,11 +73,11 @@ pub enum Unit {
 }
 
 impl Unit {
-    /// The unit a person names: in, ft, mm, cm or m.
+    /// The unit a person names: in, ft, mm, cm or m, in any letter case; inch, inches, foot and feet besides (call 312, N6).
     pub fn from_word(word: &str) -> Option<Unit> {
-        match word {
-            "in" => Some(Unit::In),
-            "ft" => Some(Unit::Ft),
+        match word.trim().to_ascii_lowercase().as_str() {
+            "in" | "inch" | "inches" => Some(Unit::In),
+            "ft" | "foot" | "feet" => Some(Unit::Ft),
             "mm" => Some(Unit::Mm),
             "cm" => Some(Unit::Cm),
             "m" => Some(Unit::M),
@@ -131,6 +137,9 @@ pub struct Body {
     pub unmeshed: usize,
     /// OBJ: points no face names, left out of the extent.
     pub unused: usize,
+    /// OBJ: points that carry a fourth number alone, a weight for curves, that is not 1: the weight is not used (call 312, N5).
+    #[serde(default)]
+    pub weighted: usize,
 }
 
 impl Body {
@@ -158,6 +167,7 @@ pub fn format_of(path: &str, bytes: &[u8]) -> Option<Format> {
 
 /// Whether the first bytes are those of a STEP file.
 pub fn written_as_step(bytes: &[u8]) -> bool {
+    let bytes = without_mark(bytes);
     let head = &bytes[..bytes.len().min(512)];
     String::from_utf8_lossy(head).trim_start().to_ascii_uppercase().starts_with("ISO-10303-21")
 }
@@ -168,6 +178,7 @@ pub fn step_schema(bytes: &[u8]) -> Option<String> {
     if !written_as_step(bytes) {
         return None;
     }
+    let bytes = without_mark(bytes);
     // The header is at the front; it ends at ENDSEC.
     let head = String::from_utf8_lossy(&bytes[..bytes.len().min(8192)]).to_string();
     let upper = head.to_ascii_uppercase();
@@ -180,6 +191,7 @@ pub fn step_schema(bytes: &[u8]) -> Option<String> {
 
 /// Whether a file is OBJ in the way a reader looks first: it has a vertex line.
 pub fn looks_like_obj(bytes: &[u8]) -> bool {
+    let bytes = without_mark(bytes);
     let head = &bytes[..bytes.len().min(1 << 20)];
     String::from_utf8_lossy(head).lines().any(|l| {
         let l = l.trim_start();
@@ -189,8 +201,13 @@ pub fn looks_like_obj(bytes: &[u8]) -> bool {
 
 /// Read a body in this process: the reading itself, with no limit. A caller that has a person's file reads it with `read_apart`.
 pub fn read_here(path: &Path, format: Format) -> Result<Body, String> {
+    read_here_said(path, format, None)
+}
+
+/// Read a body in this process, with the unit the person said where the file states none: a STEP file's curves are then read to 0.1 mm in it.
+pub fn read_here_said(path: &Path, format: Format, said: Option<Unit>) -> Result<Body, String> {
     match format {
         Format::Obj => obj::read(path),
-        Format::Step => step::read(path),
+        Format::Step => step::read(path, said),
     }
 }

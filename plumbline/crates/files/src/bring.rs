@@ -323,6 +323,13 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
                 std::fs::File::open(other).and_then(|f| f.take(1 << 20).read_to_end(&mut head)).map_err(|e| format!("cannot read {other}: {e}"))?;
                 head
             };
+            // A file whose ending is that of a body and which is not written as its ending says is refused in the words `kind` gives it, and
+            // never sent down the IFC road (call 312, N7). A STEP file of an IFC schema is a model and goes on.
+            let ending = std::path::Path::new(other).extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).unwrap_or_default();
+            let ifc_schema = plumbline_bodies::step_schema(&head).is_some_and(|s| s.to_ascii_uppercase().starts_with("IFC"));
+            if matches!(ending.as_str(), "obj" | "step" | "stp") && !ifc_schema {
+                crate::kind::answers_of_bytes(other, &head).map_err(|why| format!("{other}: not read: {why}"))?;
+            }
             if let Some(format) = plumbline_bodies::format_of(other, &head) {
                 return crate::body::bring_body(&mut job, path, other, format, flags);
             }

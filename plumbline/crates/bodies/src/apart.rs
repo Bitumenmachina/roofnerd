@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-use crate::{read_here, Body, Format};
+use crate::{read_here_said, Body, Format, Unit};
 
 /// The limits a reading is held to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -65,8 +65,17 @@ impl Program {
 
 /// Read a body in a process of its own, under `limits`. A reader stopped at a limit is said in one line that names the limit.
 pub fn read_apart(program: &Program, path: &Path, format: Format, limits: Limits) -> Result<Body, String> {
+    read_apart_said(program, path, format, limits, None)
+}
+
+/// `read_apart`, with the unit the person said for a file that states none (the reader is given it as its third word).
+pub fn read_apart_said(program: &Program, path: &Path, format: Format, limits: Limits, said: Option<Unit>) -> Result<Body, String> {
     let mut command = Command::new(&program.exe);
-    command.args(&program.lead).arg(format.word()).arg(path).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    command.args(&program.lead).arg(format.word()).arg(path);
+    if let Some(unit) = said {
+        command.arg(unit.short());
+    }
+    command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
     // A limit on the address space counts every thread's stack and every allocator arena: a few of each, so that the limit is the file's and not
     // the machine's number of cores.
     command.env("RAYON_NUM_THREADS", "8").env("MALLOC_ARENA_MAX", "4");
@@ -141,7 +150,7 @@ fn set_memory_limit(_command: &mut Command, _bytes: u64) -> Result<(), String> {
     Err("a limit on the reader's memory cannot be set on this system, so the file is not read".to_string())
 }
 
-/// What the reader's process does: `args` are what follows the lead, `<obj|step> <file>`. Writes the body to the standard output as one
+/// What the reader's process does: `args` are what follows the lead, `<obj|step> <file> [the unit the person said]`. Writes the body to the standard output as one
 /// line, and returns the exit code (0), or says why not on the standard error and returns 1.
 pub fn child_main(args: &[String]) -> i32 {
     let (Some(word), Some(file)) = (args.first(), args.get(1)) else {
@@ -152,7 +161,17 @@ pub fn child_main(args: &[String]) -> i32 {
         eprintln!("the reader reads obj or step, not {word}");
         return 2;
     };
-    match read_here(Path::new(file), format) {
+    let said = match args.get(2) {
+        Some(word) => match Unit::from_word(word) {
+            Some(unit) => Some(unit),
+            None => {
+                eprintln!("the reader takes in, ft, mm, cm or m, not {word}");
+                return 2;
+            }
+        },
+        None => None,
+    };
+    match read_here_said(Path::new(file), format, said) {
         Ok(body) => match serde_json::to_string(&body) {
             Ok(line) => {
                 println!("{line}");

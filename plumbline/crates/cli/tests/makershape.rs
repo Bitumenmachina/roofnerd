@@ -146,3 +146,202 @@ fn a_point_no_face_uses_is_said() {
     assert!(said.contains("1 point no face uses is left out of the extent"), "{said}");
     assert!(line_of(&said, "~ width").contains("1 in"), "{said}");
 }
+
+// ---------------------------------------------------------------- the second judgment (call 312, contract 301F1b-fix2)
+
+/// A made-up file written into the test's folder.
+fn write(dir: &Path, name: &str, bytes: &[u8]) -> String {
+    let file = dir.join(name);
+    std::fs::write(&file, bytes).unwrap();
+    file.to_str().unwrap().to_string()
+}
+
+fn import_at(dir: &Path, file: &str, more: &[&str]) -> (bool, String) {
+    let mut args = vec!["import", "maker-model", "j.json", file];
+    args.extend_from_slice(more);
+    run(dir, &args)
+}
+
+/// The height of an item, in inches, as the reply shows it.
+fn inches_of(said: &str, start: &str) -> f64 {
+    let line = line_of(said, start);
+    line.split_whitespace().nth(2).unwrap().parse::<f64>().unwrap_or_else(|_| panic!("no figure in {line:?}"))
+}
+
+#[test]
+fn n1_one_context_listing_two_different_length_units_gives_no_size_and_names_both() {
+    let dir = folder("n1");
+    let text = std::fs::read_to_string(demo("base-box-inch.step")).unwrap();
+    for (name, list, both) in [("inch-mm.step", "((#351,#346,#347,#348))", "(inches and millimetres)"), ("mm-inch.step", "((#346,#351,#347,#348))", "(millimetres and inches)")] {
+        let file = write(&dir, name, text.replace("((#351,#347,#348))", list).as_bytes());
+        let (ok, said) = import_at(&dir, &file, &["--as", "furnishing"]);
+        assert!(ok, "{said}");
+        for size in ["? width", "? depth", "? height"] {
+            assert!(line_of(&said, size).contains(&format!("names two different length units {both}")), "{said}");
+        }
+        assert!(!said.contains("~ width"), "{said}");
+        assert!(!said.contains("the file states inches") && !said.contains("the file states millimetres"), "{said}");
+    }
+}
+
+#[test]
+fn n4_an_obj_file_with_the_three_bytes_a_windows_editor_writes_first_reads_as_without_them() {
+    let dir = folder("n4");
+    // two-boxes.obj with its notes left out and its first object named after its points, so that the three bytes stand before a point.
+    let mut text = String::new();
+    let mut named = false;
+    for line in std::fs::read_to_string(demo("two-boxes.obj")).unwrap().lines() {
+        if line.starts_with('#') || line == "o left" {
+            continue;
+        }
+        if line.starts_with("f ") && !named {
+            text.push_str("o left\n");
+            named = true;
+        }
+        text.push_str(line);
+        text.push('\n');
+    }
+    assert!(text.starts_with("v 0 0 0\n"));
+    let mut marked = b"\xEF\xBB\xBF".to_vec();
+    marked.extend_from_slice(text.as_bytes());
+    let file = write(&dir, "two-boxes-bom.obj", &marked);
+    let (ok, said) = import_at(&dir, &file, &["--as", "fixture", "--unit", "in"]);
+    assert!(ok, "{said}");
+    assert!(said.contains("the file holds 2 objects, and the sizes are of the box round all of them"), "{said}");
+    assert!(line_of(&said, "~ width").contains("110 in"), "{said}");
+    assert!(line_of(&said, "~ depth").contains("10 in"), "{said}");
+    assert!(line_of(&said, "~ height").contains("10 in"), "{said}");
+    assert!(!said.contains("no face uses"), "{said}");
+    // And a STEP file so marked.
+    let mut step = b"\xEF\xBB\xBF".to_vec();
+    step.extend_from_slice(&std::fs::read(demo("base-box.step")).unwrap());
+    let file = write(&dir, "base-box-bom.step", &step);
+    let (ok, said) = import_at(&dir, &file, &["--as", "furnishing"]);
+    assert!(ok, "{said}");
+    assert!(said.contains("the file states millimetres") && line_of(&said, "~ width").contains("23.622 in"), "{said}");
+    let (_, kind) = run(&dir, &["kind", &file]);
+    assert!(kind.contains("base-box-bom.step: a maker's model"), "{kind}");
+}
+
+#[test]
+fn n5_a_points_fourth_number_is_not_used_and_is_said() {
+    let dir = folder("n5");
+    let faces = "f 1 2 3\nf 1 3 4\nf 5 6 7\nf 5 7 8\nf 1 2 6\nf 1 6 5\nf 4 3 7\nf 4 7 8\n";
+    // A wedge of four points, the last written with a fourth number, 2 (call 312, as ruled after the build): divided by it, the width read 5 in.
+    let file = write(&dir, "weight.obj", b"v 0 0 0\nv 0 10 0\nv 0 0 10\nv 10 0 0 2\nf 1 2 3\nf 1 2 4\nf 1 3 4\nf 2 3 4\n");
+    let (ok, said) = import_at(&dir, &file, &["--as", "fixture", "--unit", "in"]);
+    assert!(ok, "{said}");
+    for size in ["~ width", "~ depth", "~ height"] {
+        assert!(line_of(&said, size).contains("10 in"), "{said}");
+    }
+    assert!(said.contains("1 point carries a weight that is not used"), "{said}");
+    // A colour after a point is not read, and is not a weight.
+    let c = " 0.5 0.5 0.5 1";
+    let file = write(&dir, "colour.obj", format!("v 0 0 0{c}\nv 10 0 0{c}\nv 10 10 0{c}\nv 0 10 0{c}\nv 0 0 10{c}\nv 10 0 10{c}\nv 10 10 10{c}\nv 0 10 10{c}\n{faces}").as_bytes());
+    let (ok, said) = import_at(&dir, &file, &["--as", "fixture", "--unit", "in", "--name", "Colour"]);
+    assert!(ok, "{said}");
+    assert!(line_of(&said, "~ width").contains("10 in") && !said.contains("weight that is not used"), "{said}");
+}
+
+#[test]
+fn n8_a_step_file_in_metres_is_read_to_within_a_tenth_of_a_millimetre() {
+    let dir = folder("n8");
+    let (ok, said) = import(&dir, "hinge-leaf-m.step", &["--as", "furnishing"]);
+    assert!(ok, "{said}");
+    assert!(said.contains("the file states metres"), "{said}");
+    // Each size on a curve is the hand figure to within what is promised, 0.1 mm = 0.004 in, as a number (call 312, as ruled after the build).
+    for (size, hand) in [("~ width", 3.937), ("~ depth", 1.7717), ("~ height", 0.3937)] {
+        let got = inches_of(&said, size);
+        assert!((got - hand).abs() <= 0.004, "{size} {got} in is not within 0.004 in of {hand}: {said}");
+    }
+    for size in ["~ width", "~ depth", "~ height"] {
+        assert!(line_of(&said, size).contains("curves read to within 0.1 mm"), "{said}");
+    }
+    // A file in inches says the same tenth of a millimetre, not a tenth of an inch.
+    let (ok, said) = import(&dir, "base-box-inch.step", &["--as", "furnishing", "--name", "Inch box"]);
+    assert!(ok, "{said}");
+    assert!(line_of(&said, "~ width").contains("curves read to within 0.1 mm") && !said.contains("0.1 in"), "{said}");
+}
+
+#[test]
+fn n7_a_file_that_is_not_what_its_ending_says_is_refused_in_the_words_kind_gives_it() {
+    let dir = folder("n7");
+    let before = std::fs::read(dir.join("j.json")).unwrap();
+    let step_as_obj = write(&dir, "base-box.obj", &std::fs::read(demo("base-box.step")).unwrap());
+    let obj_as_step = write(&dir, "two-boxes.step", &std::fs::read(demo("two-boxes.obj")).unwrap());
+    for file in [&step_as_obj, &obj_as_step] {
+        let (ok, said) = import_at(&dir, file, &["--as", "fixture", "--unit", "in"]);
+        assert!(!ok, "{said}");
+        let (_, kind) = run(&dir, &["kind", file]);
+        let why = kind.trim().split(": not read: ").nth(1).unwrap_or_else(|| panic!("{kind}"));
+        assert!(why.starts_with("the file is not what its ending says"), "{kind}");
+        assert!(said.contains(why), "{said}\nagainst {kind}");
+        assert!(!said.contains("IFC") && !said.contains("no faces"), "{said}");
+        assert_eq!(before, std::fs::read(dir.join("j.json")).unwrap());
+    }
+}
+
+#[test]
+fn n2_a_step_unit_named_inches_is_the_inch() {
+    let dir = folder("n2");
+    let text = std::fs::read_to_string(demo("base-box-inch.step")).unwrap().replace("CONVERSION_BASED_UNIT('INCH',", "CONVERSION_BASED_UNIT('INCHES',");
+    let file = write(&dir, "inches.step", text.as_bytes());
+    let (ok, said) = import_at(&dir, &file, &["--as", "furnishing"]);
+    assert!(ok, "{said}");
+    assert!(said.contains("the file states inches") && line_of(&said, "~ width").contains("600 in"), "{said}");
+}
+
+#[test]
+fn n3_a_step_file_that_states_no_unit_says_so_and_takes_the_persons_unit() {
+    let dir = folder("n3");
+    let text = std::fs::read_to_string(demo("base-box.step"))
+        .unwrap()
+        .replace("#346 = ( LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.) );", "#346 = ( NAMED_UNIT(*) PLANE_ANGLE_UNIT() SI_UNIT($,.RADIAN.) );")
+        .replace("((#346,#347,#348))", "((#347,#348))");
+    let file = write(&dir, "no-unit.step", text.as_bytes());
+    let (ok, said) = import_at(&dir, &file, &["--as", "furnishing"]);
+    assert!(ok, "{said}");
+    assert!(said.contains("no unit stated") && line_of(&said, "? width").contains("the file states no unit"), "{said}");
+    assert!(said.contains("600 x 500 x 850 in the file's own numbers"), "{said}");
+    assert!(!said.contains("could not be found"), "{said}");
+    let (ok, said) = import_at(&dir, &file, &["--as", "furnishing", "--unit", "mm", "--name", "Said in mm"]);
+    assert!(ok, "{said}");
+    assert!(line_of(&said, "~ width").contains("23.622 in"), "{said}");
+    assert!(line_of(&said, "~ width").contains("the unit (mm) was said by the person, not by the file"), "{said}");
+    assert!(line_of(&said, "~ width").contains("curves read to within 0.1 mm"), "{said}");
+}
+
+#[test]
+fn n6_unit_and_up_take_their_word_in_any_letter_case() {
+    let dir = folder("n6");
+    let (ok, said) = import(&dir, "range-hood.obj", &["--as", "equipment", "--unit", "CM", "--up", "Y"]);
+    assert!(ok, "{said}");
+    assert!(line_of(&said, "~ width").contains("30 in") && line_of(&said, "~ height").contains("18 in"), "{said}");
+    assert!(said.contains("taken as standing on y"), "{said}");
+    for (word, name) in [("inches", "Hood in inches"), ("IN", "Hood IN"), ("Feet", "Hood in feet")] {
+        let (ok, said) = import(&dir, "range-hood.obj", &["--as", "equipment", "--unit", word, "--name", name]);
+        assert!(ok, "{word}: {said}");
+    }
+    let (ok, said) = import(&dir, "range-hood.obj", &["--as", "equipment", "--unit", "yd", "--name", "Hood in yards"]);
+    assert!(!ok && said.contains("the unit is in, ft, mm, cm or m"), "{said}");
+}
+
+#[test]
+fn n9_a_body_more_than_a_job_can_hold_is_refused_naming_the_file_and_the_unit() {
+    let dir = folder("n9");
+    let before = std::fs::read(dir.join("j.json")).unwrap();
+    let faces = "f 1 2 3\nf 1 3 4\n";
+    for (name, far) in [("huge.obj", "1e30"), ("far.obj", "20000000")] {
+        let file = write(&dir, name, format!("v 0 0 0\nv {far} 0 0\nv {far} 10 0\nv 0 10 0\n{faces}").as_bytes());
+        let (ok, said) = import_at(&dir, &file, &["--as", "fixture", "--unit", "in"]);
+        assert!(!ok, "{said}");
+        assert!(said.contains(name), "{said}");
+        assert!(said.contains("more than a job can hold (1,000,000 ft)") && said.contains(" in ") && said.contains("check the unit"), "{said}");
+        assert!(!said.contains("the new item width"), "{said}");
+        assert_eq!(before, std::fs::read(dir.join("j.json")).unwrap());
+    }
+    // 10,000,000 in is 833,333 ft: a job holds it.
+    let file = write(&dir, "long.obj", format!("v 0 0 0\nv 10000000 0 0\nv 10000000 10 0\nv 0 10 0\n{faces}").as_bytes());
+    let (ok, said) = import_at(&dir, &file, &["--as", "fixture", "--unit", "in"]);
+    assert!(ok, "{said}");
+}

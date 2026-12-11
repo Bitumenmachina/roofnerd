@@ -89,3 +89,15 @@ fn a_step_file_of_an_ifc_schema_is_read_as_a_model_of_that_kind() {
     assert_eq!(words(kind::of(file.to_str().unwrap()).unwrap()), ["a maker's model"]);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn a_body_file_with_the_three_bytes_a_windows_editor_writes_first_is_said_to_be_what_it_is_without_them() {
+    for file in ["demos/maker-shape/two-boxes.obj", "demos/maker-shape/base-box.step"] {
+        let plain = std::fs::read(at(file)).unwrap();
+        let mut marked = b"\xEF\xBB\xBF".to_vec();
+        marked.extend_from_slice(&plain);
+        assert_eq!(words(kind::of_bytes(file, &marked).unwrap()), ["a maker's model"], "{file}");
+    }
+    // An OBJ file whose first line, marked, is its first point.
+    assert_eq!(words(kind::of_bytes("one.obj", b"\xEF\xBB\xBFv 0 0 0\nf 1 1 1\n").unwrap()), ["a maker's model"]);
+}
