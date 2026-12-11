@@ -14867,3 +14867,35 @@ case. Left: the count is the next row down and names the price.
   port map. `tools/committed.sh` on f0224a4: the status page has it.
 - Owed from this call: one wording where both are missing, "needs markup",
   on every screen (point 10; piece V5).
+
+## Call 319: piece T is designed: posts, beams and pad footings in the takeoff; "5/4 x 6" read (2026-12-11)
+
+**What it was** (call 291, point 1, from the judge of the manual's trade
+pictures; tried again by the lead on the programs of f0224a4). `takeoff`
+lists a level's walls and its strip footings and their concrete, and says
+nothing of a beam, a post or a pad footing, which the model holds and
+`show` gives figures for. A trim line written "5/4 x 6" is drawn 3 1/2 in
+by 3/4 in and says it names no size, where "5/4x6" is read.
+
+**Decided.** `demos/structure-takeoff.md` is the page, with the figures by
+hand; `handoff/contracts/contract-319T.md` is the worker's.
+
+1. A level's takeoff gains, only where the level has the thing: "pad
+   footings N", "pad footing concrete X CY", "posts N", "beams N, LF". They
+   stand after the strip footings' two lines. Each is a sum of figures the
+   model already derives for each thing; nothing new is worked out.
+2. **A pad's concrete is its own line and is not added to the strip
+   footings'.** They are formed and priced apart, and the library's two
+   assemblies are apart.
+3. A sum that cannot take one of its members in says which, as the strip
+   footings' does. It is never 0 and never short without a word.
+4. A nominal lumber size is read with spaces round its x. The size a trim
+   piece is drawn at moves for such a line (1 in by 5 1/2 in, where it was
+   the common size); **no quantity, price, saved job or written file
+   moves**, and the tests and demonstrations that said such a line "names
+   no size" follow these words.
+5. The model and the command line are this piece. The two windows read the
+   same sums; their rows are a window piece after the words' lane has left
+   those files.
+
+**As built.** Below, when it is.

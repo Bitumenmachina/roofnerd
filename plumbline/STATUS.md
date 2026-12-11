@@ -329,7 +329,7 @@ Everything is in this branch; nothing that matters was left on the machine it wa
    items, Edit item; V4 the estimate window; V5 the model's and the command line's words; V6 on, the
    messages cut to a line, never losing a figure, a Known, Assumed or Unknown, or what a total excludes.
    Then piece S2 (calls 296 and 298: what was said, shown while a list is open at the left, as on the
-   bench; the estimate window's foot never cut; a way from the strip to the list); piece T (call 291: a
+   bench; the estimate window's foot never cut; a way from the strip to the list); piece T (**designed, call 319**: its page is `demos/structure-takeoff.md`, its contract `handoff/contracts/contract-319T.md`; call 291: a
    trim line's size read where it is written "5/4 x 6"; pads, posts and beams in the takeoff; a pad
    footing's concrete); piece R (call 295: what each trade
    reads on its own work); the look piece (section G lines 3, 8 and 14; "Bearing";

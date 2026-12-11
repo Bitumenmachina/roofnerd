@@ -1,0 +1,89 @@
+# Posts, beams and pad footings in the takeoff; a size written "5/4 x 6" (demos/structure-takeoff.sh; DECISIONS.md calls 291 and 319)
+
+Written before the piece is built. Every job here is made up.
+
+## What is wrong today (the lead's run, 2026-12-11, on the programs of f0224a4)
+
+A job with a beam, a post and a pad footing on its ground level, and a strip
+footing round it: `plumbline takeoff` lists the walls, "footings 4  80.00
+LF" and "~ footing concrete  4.12 CY", and says nothing of the beam, the
+post or the pad. `plumbline show` gives the pad its form area and its
+volume, so the model has them; the takeoff does not carry them. A framer
+and a concrete man each take off from that list.
+
+A trim line named "Corner boards, 5/4 x 6 cedar" is drawn 3 1/2 in by 3/4
+in and says "the line names no size", where "5/4x6" (no spaces) is read as 1
+in by 5 1/2 in. The sample whole house's own trim lines are written with
+the spaces.
+
+## The job, made with the command line from empty
+
+"Post and beam (not a real job)". A ground level at 0 ft, 9 ft high. Four
+walls of a 24 ft by 16 ft box, 6 in thick, Known. A strip footing under
+them, type "Footing 20 x 10" (20 in wide, Assumed), 10 in deep, on the same
+four lines. A beam type "LVL 3 1/2 x 11 7/8" (Assumed), one beam from 12,0
+to 12,16, its top at 9 ft. A post type "6x6 post" (5 1/2 in by 5 1/2 in,
+Assumed), two posts 8 ft high at 12,4 and 12,12. A pad type "Pad 36 x 36"
+(3 ft by 3 ft, Assumed), two pads 12 in thick at 12,4 and 12,12, their tops
+1 ft below the floor.
+
+## By hand
+
+| | |
+|---|---|
+| strip footings | 4, 24 + 16 + 24 + 16 = **80.00 LF** (as today) |
+| strip footing concrete | 80 ft x 20/12 ft x 10/12 ft = 111.11 CF = **4.12 CY**, Assumed (as today) |
+| pad footings | **2** |
+| one pad's concrete | 3 ft x 3 ft x 1 ft = 9 CF = 0.3333 CY |
+| pad footing concrete | 18 CF = 0.6667 CY, shown **0.67 CY**, Assumed (the type's width and depth are Assumed) |
+| posts | **2** |
+| beams | 1, **16.00 LF** |
+
+The strip footing's concrete and the pads' are two lines and are not added
+together: one is formed in a trench and one in a box, and they are priced
+apart (the starter assemblies "Footing" and "Pad footing, formed").
+
+## What is shown
+
+1. `plumbline takeoff` on the job, under its ground level, after the
+   footings' two lines and before the floors:
+
+       footings 4         80.00 LF
+     ~ footing concrete   4.12 CY
+       pad footings 2
+     ~ pad footing concrete 0.67 CY
+       posts 2
+       beams 1            16.00 LF
+
+   (the columns as the takeoff already sets them; the first two lines as
+   they are today, to the character).
+2. A level with no pad, post or beam prints none of the four lines: the
+   sample whole house's takeoff (`plumbline sixteen`, then `takeoff`) is
+   byte for byte what it is today, and its file is 880d9fd3c364b5f7.
+3. One pad marked to demolish and one existing to remain: the lines say so
+   the way the walls' and the strip footings' do (call 158), and nothing is
+   counted twice.
+4. A pad whose thickness is entered as not known: the concrete line says
+   what it leaves out, by the pad's name, as the strip footing's line does
+   for a footing whose depth is not known; it is never 0 CY and never the
+   sum of the others without a word.
+5. The figures are the model's: `takeoff`'s 0.67 CY is the sum of the two
+   `volume` figures `show` gives the pads, and a line "Concrete" by
+   `volume` priced on each pad comes to the same CY on the estimate. One
+   arithmetic.
+6. A trim line "Corner boards, 5/4 x 6 cedar" on a wall: its pieces read
+   "1 in by 5 1/2 in" and say the size is the line's own, not "the line
+   names no size". "Exterior casing, 5/4 x 4 cedar": 1 in by 3 1/2 in. "1 x
+   8": 3/4 in by 7 1/4 in. A line that names no size ("Corner boards,
+   cedar") still says so and is still drawn 3 1/2 in by 3/4 in. "24 x 36
+   window casing" names no lumber size and reads none.
+7. No quantity and no price of any job moves with point 6: the pieces'
+   lengths, the line's LF and its dollars are what they were
+   (`demos/sixteen-trim.sh` passes untouched).
+
+## Not this piece's
+
+The window's Takeoff tab and the left panel's list gain the four rows in a
+later window piece (the level's sums are the model's, and both windows read
+them). The post that stops a foot above its pad and says nothing (call 291,
+point 2). Joists and rafters.
