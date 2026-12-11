@@ -19,8 +19,11 @@ pub(super) fn tables(args: &[String]) -> Result<(), String> {
             "--counts" => flags.push("--counts", None),
             "--holes" => flags.push("--holes", None),
             "--anyway" => flags.push("--anyway", None),
-            f @ ("--sheet" | "--supplier" | "--status" | "--source" | "--name" | "--page" | "--as" | "--level" | "--units" | "--up" | "--cut" | "--division" | "--system" | "--only") => {
+            f @ ("--sheet" | "--supplier" | "--status" | "--source" | "--name" | "--page" | "--as" | "--level" | "--units" | "--unit" | "--up" | "--cut" | "--division" | "--system" | "--only") => {
                 let v = args.get(i + 1).ok_or_else(|| format!("{f} needs a value after it"))?;
+                if f == "--as" && v.starts_with("--") {
+                    return Err("--as takes a word after it: fixture, equipment or furnishing".to_string());
+                }
                 if flags.has(f) {
                     return Err(format!("{f} is given twice"));
                 }

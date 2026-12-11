@@ -316,6 +316,24 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
             Ok(Done { said: told, changed: true })
         }
         Kind::MakersModel => {
+            // An OBJ file, or a STEP file whose schema is not IFC, is a body (call 307); anything else is read as an IFC model.
+            let head = {
+                use std::io::Read as _;
+                let mut head = Vec::new();
+                std::fs::File::open(other).and_then(|f| f.take(1 << 20).read_to_end(&mut head)).map_err(|e| format!("cannot read {other}: {e}"))?;
+                head
+            };
+            if let Some(format) = plumbline_bodies::format_of(other, &head) {
+                return crate::body::bring_body(&mut job, path, other, format, flags);
+            }
+            for f in ["--unit", "--up"] {
+                if flags.has(f) {
+                    return Err(format!("{f} is for an OBJ file or a STEP file: a model written as IFC states its own unit and which way is up"));
+                }
+            }
+            if flags.has("--name") {
+                return Err("--name is for an OBJ file or a STEP file: a model written as IFC names its own things".to_string());
+            }
             flags.only(&["--as"])?;
             let as_kind = match flags.get("--as") {
                 Some("equipment") => Some(plumbline_world::Kind::Equipment),

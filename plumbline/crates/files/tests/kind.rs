@@ -60,3 +60,32 @@ fn a_model_with_a_level_and_a_wall_is_a_designers_however_the_file_joins_them() 
     let no_level = model("#2=IFCWALL('0000000000000000000002',$,'Wall',$,$,$,$,$,$);\n");
     assert_eq!(words(kind::answers_of_bytes("made-up.ifc", &no_level).unwrap().said), ["a maker's model"]);
 }
+
+#[test]
+fn an_obj_file_and_a_step_file_that_is_not_ifc_are_a_makers_model() {
+    assert_eq!(words(kind::of(&at("demos/maker-shape/range-hood.obj")).unwrap()), ["a maker's model"]);
+    assert_eq!(words(kind::of(&at("demos/maker-shape/base-box.step")).unwrap()), ["a maker's model"]);
+    assert_eq!(words(kind::of(&at("demos/maker-shape/cut-short.step")).unwrap()), ["a maker's model"]);
+}
+
+#[test]
+fn a_file_with_the_ending_of_a_body_and_none_of_its_inside_is_not_read() {
+    let dir = std::env::temp_dir().join(format!("kind-body-test-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (obj, step) = (dir.join("notes.obj"), dir.join("notes.step"));
+    std::fs::write(&obj, "just some words\n").unwrap();
+    std::fs::write(&step, "just some words\n").unwrap();
+    assert!(kind::of(obj.to_str().unwrap()).unwrap_err().contains("not what its ending says"));
+    assert!(kind::of(step.to_str().unwrap()).unwrap_err().contains("not what its ending says"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_step_file_of_an_ifc_schema_is_read_as_a_model_of_that_kind() {
+    let dir = std::env::temp_dir().join(format!("kind-ifc-step-test-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("product.step");
+    std::fs::copy(at("demos/maker-model/nl-2018.ifc"), &file).unwrap();
+    assert_eq!(words(kind::of(file.to_str().unwrap()).unwrap()), ["a maker's model"]);
+    let _ = std::fs::remove_dir_all(&dir);
+}

@@ -16,6 +16,7 @@ plumbline-plans = { path = "../plans" }
 plumbline-sheets = { path = "../sheets" }
 plumbline-ifc = { path = "../ifc" }
 plumbline-files = { path = "../files" }
+plumbline-bodies = { path = "../bodies" }
 
 [dev-dependencies]
 # For the tests only: a job file is edited as data. Already linked by plumbline-world.

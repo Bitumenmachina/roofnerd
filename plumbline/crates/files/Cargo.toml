@@ -11,3 +11,4 @@ plumbline-world = { path = "../world" }
 plumbline-plans = { path = "../plans" }
 plumbline-sheets = { path = "../sheets" }
 plumbline-ifc = { path = "../ifc" }
+plumbline-bodies = { path = "../bodies" }

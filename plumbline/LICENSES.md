@@ -16,11 +16,12 @@ Unlicense; the only exception clause accepted is `WITH LLVM-exception`).
 `GPL-3.0 AND (MIT OR Apache-2.0)`, which has to fail.
 
 <!-- written by tools/licenses.sh --write; not edited by hand -->
-The table has 438 rows for 421 crates; 15 are linked in more than one version (`constant_time_eq`, `fearless_simd`, `foldhash`, `hashbrown`, `itertools`, `linux-raw-sys`, `miniz_oxide`, `read-fonts`, `rstar`, `rustc-hash`, `rustix`, `skrifa`, `syn`, `thiserror`, `thiserror-impl`).
+The table has 475 rows for 456 crates; 16 are linked in more than one version (`approx`, `constant_time_eq`, `fearless_simd`, `foldhash`, `hashbrown`, `itertools`, `linux-raw-sys`, `miniz_oxide`, `read-fonts`, `rstar`, `rustc-hash`, `rustix`, `skrifa`, `syn`, `thiserror`, `thiserror-impl`).
 
 Direct dependencies, by crate of this workspace (the rest come in through these):
 
 - `plumbline-app`: `bevy` =0.20.1
+- `plumbline-bodies`: `libc` =0.2.191, `monstertruck-io` =0.4.3, `monstertruck-meshing` =0.4.3, `serde_json` 1, `serde` 1, `tobj` =4.0.5
 - `plumbline-ifc`: `serde_json` 1, `zip` 9.0
 - `plumbline-plans`: `e57` 0.11, `hayro-cmap` 0.1.1, `hayro` 0.9.0, `image` 0.25, `laz` 0.14, `tiff` 0.11
 - `plumbline-roofing`: `cavalier_contours` 0.4.0, `geo` 0.29.3, `serde_json` 1, `serde` 1
@@ -29,10 +30,12 @@ Direct dependencies, by crate of this workspace (the rest come in through these)
 
 | Crate | Version | License |
 |---|---|---|
+| Inflector | 0.11.4 | BSD-2-Clause |
 | ab_glyph_rasterizer | 0.1.10 | Apache-2.0 |
 | accesskit_winit | 0.33.2 | Apache-2.0 |
 | accesskit | 0.24.1 | MIT OR Apache-2.0 |
 | adler2 | 2.0.1 | 0BSD OR MIT OR Apache-2.0 |
+| ahash | 0.8.17 | MIT OR Apache-2.0 |
 | aho-corasick | 1.1.5 | Unlicense OR MIT |
 | alloc-no-stdlib | 2.0.4 | BSD-3-Clause |
 | alloc-stdlib | 0.2.4 | BSD-3-Clause |
@@ -42,7 +45,9 @@ Direct dependencies, by crate of this workspace (the rest come in through these)
 | anstyle-parse | 1.0.0 | MIT OR Apache-2.0 |
 | anstyle-query | 1.1.5 | MIT OR Apache-2.0 |
 | anstyle | 1.0.14 | MIT OR Apache-2.0 |
+| approx | 0.4.0 | Apache-2.0 |
 | approx | 0.5.1 | Apache-2.0 |
+| array-macro | 2.1.8 | MIT OR Apache-2.0 |
 | arrayvec | 0.7.8 | MIT OR Apache-2.0 |
 | as-raw-xcb-connection | 1.0.1 | MIT OR Apache-2.0 |
 | ash | 0.38.0+1.3.281 | MIT OR Apache-2.0 |
@@ -124,6 +129,7 @@ Direct dependencies, by crate of this workspace (the rest come in through these)
 | bitvec | 1.1.1 | MIT |
 | blake3 | 1.8.7 | CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception |
 | blocking | 1.7.0 | Apache-2.0 OR MIT |
+| branches | 0.5.1 | MIT |
 | brotli-decompressor | 5.0.3 | BSD-3-Clause/MIT |
 | brotli | 8.0.4 | BSD-3-Clause AND MIT |
 | bumpalo | 3.20.3 | MIT OR Apache-2.0 |
@@ -137,6 +143,9 @@ Direct dependencies, by crate of this workspace (the rest come in through these)
 | cc | 1.11.1 | MIT OR Apache-2.0 |
 | cfg-if | 1.0.5 | MIT OR Apache-2.0 |
 | cfg_aliases | 0.2.2 | MIT |
+| cgmath | 0.18.0 | Apache-2.0 |
+| chacha20 | 0.10.2 | MIT OR Apache-2.0 |
+| chrono | 0.4.46 | MIT OR Apache-2.0 |
 | codepage | 0.1.3 | Apache-2.0 OR MIT |
 | codespan-reporting | 0.13.1 | Apache-2.0 |
 | colorchoice | 1.0.5 | MIT OR Apache-2.0 |
@@ -162,6 +171,7 @@ Direct dependencies, by crate of this workspace (the rest come in through these)
 | ctrlc | 3.5.2 | MIT/Apache-2.0 |
 | cursor-icon | 1.2.0 | MIT OR Apache-2.0 OR Zlib |
 | debug_unsafe | 0.1.4 | MIT OR Apache-2.0 |
+| derive-new | 0.7.0 | MIT |
 | derive_more-impl | 2.1.1 | MIT |
 | derive_more | 2.1.1 | MIT |
 | displaydoc | 0.2.7 | MIT OR Apache-2.0 |
@@ -237,6 +247,7 @@ Direct dependencies, by crate of this workspace (the rest come in through these)
 | i_overlay | 1.9.4 | MIT |
 | i_shape | 1.6.0 | MIT |
 | i_tree | 0.8.3 | MIT |
+| iana-time-zone | 0.1.65 | MIT OR Apache-2.0 |
 | icu_collections | 2.4.0 | Unicode-3.0 |
 | icu_locale_core | 2.4.0 | Unicode-3.0 |
 | icu_locale_fallback_data | 2.4.0 | Unicode-3.0 |
@@ -256,6 +267,7 @@ Direct dependencies, by crate of this workspace (the rest come in through these)
 | itertools | 0.14.0 | MIT OR Apache-2.0 |
 | itertools | 0.15.0 | MIT OR Apache-2.0 |
 | itoa | 1.0.19 | MIT OR Apache-2.0 |
+| katexit | 0.1.5 | MIT OR Apache-2.0 |
 | ktx2 | 0.5.0 | Apache-2.0 |
 | kurbo | 0.13.1 | Apache-2.0 OR MIT |
 | lalrpop-util | 0.23.2 | Apache-2.0 OR MIT |
@@ -282,16 +294,29 @@ Direct dependencies, by crate of this workspace (the rest come in through these)
 | logos | 0.16.1 | MIT OR Apache-2.0 |
 | log | 0.4.35 | MIT OR Apache-2.0 |
 | matchers | 0.2.0 | MIT |
+| matext4cgmath | 0.1.0 | Apache-2.0 |
 | memchr | 2.8.3 | Unlicense OR MIT |
 | memmap2 | 0.9.12 | MIT OR Apache-2.0 |
 | miniz_oxide | 0.8.9 | MIT OR Zlib OR Apache-2.0 |
 | miniz_oxide | 0.9.1 | MIT OR Zlib OR Apache-2.0 |
+| monstertruck-assembly | 0.4.3 | Apache-2.0 |
+| monstertruck-core | 0.4.3 | Apache-2.0 |
+| monstertruck-derive | 0.4.3 | Apache-2.0 |
+| monstertruck-geometry | 0.4.3 | Apache-2.0 |
+| monstertruck-io | 0.4.3 | Apache-2.0 |
+| monstertruck-meshing | 0.4.3 | Apache-2.0 |
+| monstertruck-mesh | 0.4.3 | Apache-2.0 |
+| monstertruck-modeling | 0.4.3 | Apache-2.0 |
+| monstertruck-topology | 0.4.3 | Apache-2.0 |
+| monstertruck-traits | 0.4.3 | Apache-2.0 |
 | moxcms | 0.8.1 | BSD-3-Clause OR Apache-2.0 |
 | multiversion_no_op | 1.0.0 | Apache-2.0 OR MIT |
 | mutants | 0.0.3 | MIT |
 | naga-types | 30.0.1 | MIT OR Apache-2.0 |
 | naga | 30.0.1 | MIT OR Apache-2.0 |
 | nix | 0.31.3 | MIT |
+| nom-language | 0.1.0 | MIT |
+| nom | 8.0.0 | MIT |
 | nonmax | 0.5.5 | MIT OR Apache-2.0 |
 | nu-ansi-term | 0.50.3 | MIT |
 | num-complex | 0.4.6 | MIT OR Apache-2.0 |
@@ -323,6 +348,11 @@ Direct dependencies, by crate of this workspace (the rest come in through these)
 | polycool | 0.4.0 | MIT OR Apache-2.0 |
 | potential_utf | 0.1.6 | Unicode-3.0 |
 | presser | 0.3.1 | MIT OR Apache-2.0 |
+| proc-macro-crate | 3.5.0 | MIT OR Apache-2.0 |
+| proc-macro-error-attr2 | 2.0.0 | MIT OR Apache-2.0 |
+| proc-macro-error-attr | 1.0.4 | MIT OR Apache-2.0 |
+| proc-macro-error2 | 2.0.1 | MIT OR Apache-2.0 |
+| proc-macro-error | 1.0.4 | MIT OR Apache-2.0 |
 | proc-macro2 | 1.0.107 | MIT OR Apache-2.0 |
 | profiling | 1.0.18 | MIT OR Apache-2.0 |
 | pxfm | 0.1.30 | BSD-3-Clause OR Apache-2.0 |
@@ -337,11 +367,13 @@ Direct dependencies, by crate of this workspace (the rest come in through these)
 | raw-window-handle | 0.6.2 | MIT OR Apache-2.0 OR Zlib |
 | rayon-core | 1.13.0 | MIT OR Apache-2.0 |
 | rayon | 1.12.0 | MIT OR Apache-2.0 |
+| rclite | 0.4.2 | MIT OR Apache-2.0 |
 | read-fonts | 0.41.0 | MIT OR Apache-2.0 |
 | read-fonts | 0.46.0 | MIT OR Apache-2.0 |
 | rectangle-pack | 0.4.2 | MIT/Apache-2.0 |
 | regex-automata | 0.4.18 | MIT OR Apache-2.0 |
 | regex-syntax | 0.8.11 | MIT OR Apache-2.0 |
+| regex | 1.13.1 | MIT OR Apache-2.0 |
 | renderdoc-sys | 1.1.0 | MIT OR Apache-2.0 |
 | robust | 1.2.0 | MIT OR Apache-2.0 |
 | ron | 0.12.3 | MIT OR Apache-2.0 |
@@ -384,8 +416,11 @@ Direct dependencies, by crate of this workspace (the rest come in through these)
 | stackfuture | 0.3.1 | MIT |
 | static_aabb2d_index | 2.1.0 | MIT OR Apache-2.0 |
 | static_assertions | 1.1.0 | MIT OR Apache-2.0 |
+| step-p21-derive | 0.1.1 | Apache-2.0 |
+| step-p21 | 0.1.1 | Apache-2.0 |
 | swash | 0.2.10 | Apache-2.0 OR MIT |
 | synstructure | 0.14.0 | MIT |
+| syn | 1.0.109 | MIT OR Apache-2.0 |
 | syn | 2.0.119 | MIT OR Apache-2.0 |
 | syn | 3.0.10 | MIT OR Apache-2.0 |
 | sys-locale | 0.3.2 | MIT OR Apache-2.0 |
@@ -398,6 +433,7 @@ Direct dependencies, by crate of this workspace (the rest come in through these)
 | thread_local | 1.1.10 | MIT OR Apache-2.0 |
 | tiff | 0.11.3 | MIT |
 | tinystr | 0.8.5 | Unicode-3.0 |
+| tobj | 4.0.5 | MIT |
 | toml_datetime | 1.1.3+spec-1.1.0 | MIT OR Apache-2.0 |
 | toml_edit | 0.25.19+spec-1.1.0 | MIT OR Apache-2.0 |
 | toml_parser | 1.1.5+spec-1.1.0 | MIT OR Apache-2.0 |
@@ -426,6 +462,7 @@ Direct dependencies, by crate of this workspace (the rest come in through these)
 | vello_cpu | 0.3.0 | Apache-2.0 OR MIT |
 | version_check | 0.9.5 | MIT/Apache-2.0 |
 | weak-table | 0.4.0 | MIT |
+| web-time | 1.1.0 | MIT OR Apache-2.0 |
 | weezl | 0.1.12 | MIT OR Apache-2.0 |
 | wesl-core | 0.1.0 | MIT OR Apache-2.0 |
 | wesl-macros | 0.6.0 | MIT OR Apache-2.0 |
@@ -448,6 +485,7 @@ Direct dependencies, by crate of this workspace (the rest come in through these)
 | x11rb | 0.13.2 | MIT OR Apache-2.0 |
 | xkbcommon-dl | 0.4.2 | MIT |
 | xkeysym | 0.2.1 | MIT OR Apache-2.0 OR Zlib |
+| xxhash-rust | 0.8.21 | BSL-1.0 |
 | yazi | 0.2.2 | Apache-2.0 OR MIT |
 | yoke-derive | 0.8.4 | Unicode-3.0 |
 | yoke | 0.8.4 | Unicode-3.0 |

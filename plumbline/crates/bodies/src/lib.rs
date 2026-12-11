@@ -1,0 +1,196 @@
+//! The extent of a maker's body, read from an OBJ file or from a STEP file (DECISIONS.md call 307, piece F1b).
+//!
+//! A reader here gives what the file holds and no more: the extent of the body along the file's three axes in the file's own numbers,
+//! the unit the file states (a STEP file states its length unit; an OBJ file states none and none is given it), counts of what was read
+//! (triangles; solids and faces) and, where it fails, its own words. It never tries a second reading.
+//!
+//! **A reader runs apart** (call 302): `read_apart` starts the reading as a process of its own with a limit on time and on memory, so that
+//! a part that takes memory without bound (the first STEP reader tried did, on a hinge) stops that process and not the program. A reader
+//! stopped at a limit is said in one line that names the limit.
+//!
+//! Readers: `tobj` 4.0.5 (MIT) for OBJ; `monstertruck-io` 0.4.3 (Apache-2.0, feature `step`) with `-meshing`, `-topology` and `-mesh` for
+//! STEP, as the trial of call 307 used them. A STEP solid is meshed at 0.1 of the file's unit; a curved face's extent is that of its
+//! mesh, within that figure.
+
+#![deny(unsafe_code)]
+
+use std::path::Path;
+
+pub mod apart;
+mod obj;
+mod step;
+
+/// The size of the mesh a STEP body is read to, in the file's own unit: a curve is read to within it.
+pub const STEP_MESH: f64 = step::MESH;
+
+pub use apart::{child_main, read_apart, Limits, Program};
+
+/// What a file of a body may be.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum Format {
+    Obj,
+    Step,
+}
+
+impl Format {
+    /// The word the reader process is given.
+    pub fn word(self) -> &'static str {
+        match self {
+            Format::Obj => "obj",
+            Format::Step => "step",
+        }
+    }
+    pub fn from_word(word: &str) -> Option<Format> {
+        match word {
+            "obj" => Some(Format::Obj),
+            "step" => Some(Format::Step),
+            _ => None,
+        }
+    }
+    /// What it is called in a reply.
+    pub fn said(self) -> &'static str {
+        match self {
+            Format::Obj => "OBJ",
+            Format::Step => "STEP",
+        }
+    }
+}
+
+/// A unit of length a file may state or a person may say.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum Unit {
+    In,
+    Ft,
+    Mm,
+    Cm,
+    M,
+}
+
+impl Unit {
+    /// The unit a person names: in, ft, mm, cm or m.
+    pub fn from_word(word: &str) -> Option<Unit> {
+        match word {
+            "in" => Some(Unit::In),
+            "ft" => Some(Unit::Ft),
+            "mm" => Some(Unit::Mm),
+            "cm" => Some(Unit::Cm),
+            "m" => Some(Unit::M),
+            _ => None,
+        }
+    }
+    /// How many inches one of it is.
+    pub fn inches(self) -> f64 {
+        match self {
+            Unit::In => 1.0,
+            Unit::Ft => 12.0,
+            Unit::Mm => 1.0 / 25.4,
+            Unit::Cm => 1.0 / 2.54,
+            Unit::M => 1.0 / 0.0254,
+        }
+    }
+    /// As trades write it.
+    pub fn short(self) -> &'static str {
+        match self {
+            Unit::In => "in",
+            Unit::Ft => "ft",
+            Unit::Mm => "mm",
+            Unit::Cm => "cm",
+            Unit::M => "m",
+        }
+    }
+    /// In words.
+    pub fn said(self) -> &'static str {
+        match self {
+            Unit::In => "inches",
+            Unit::Ft => "feet",
+            Unit::Mm => "millimetres",
+            Unit::Cm => "centimetres",
+            Unit::M => "metres",
+        }
+    }
+}
+
+/// What a reader found in a file.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Body {
+    pub format: Format,
+    /// The lowest and the highest point of the body along the file's x, y and z, in the file's own numbers.
+    pub lo: [f64; 3],
+    pub hi: [f64; 3],
+    /// The length unit the file states, where it states one this reads.
+    pub unit: Option<Unit>,
+    /// What the file says of its length unit where it is not one this reads, as a sentence that begins "the file": "states a length unit that is
+    /// not read (kilometres)", "names two different length units (millimetres and metres)".
+    pub unit_unread: Option<String>,
+    pub triangles: usize,
+    /// STEP: closed shells read, and the faces of them. OBJ: objects that have faces, and no faces.
+    pub solids: usize,
+    pub faces: usize,
+    /// STEP: faces that could not be read, a face that points to nothing among them, or worked out. The extent of a body with any is not to be
+    /// vouched for.
+    pub unmeshed: usize,
+    /// OBJ: points no face names, left out of the extent.
+    pub unused: usize,
+}
+
+impl Body {
+    /// How far the body runs along each of the file's axes, in the file's own numbers.
+    pub fn extent(&self) -> [f64; 3] {
+        [self.hi[0] - self.lo[0], self.hi[1] - self.lo[1], self.hi[2] - self.lo[2]]
+    }
+}
+
+/// The format a file is, from its ending and its first bytes: an OBJ by `.obj`, a STEP by `.step` or `.stp` or by the way it is written
+/// (`ISO-10303-21;` first). `None`: neither. A STEP file of an IFC schema is a model of a building or a product, not a body: it is `None`
+/// here and the model reader takes it.
+pub fn format_of(path: &str, bytes: &[u8]) -> Option<Format> {
+    let ending = Path::new(path).extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).unwrap_or_default();
+    if ending == "obj" {
+        return Some(Format::Obj);
+    }
+    match step_schema(bytes) {
+        Some(schema) if schema.to_ascii_uppercase().starts_with("IFC") => None,
+        Some(_) => Some(Format::Step),
+        None if matches!(ending.as_str(), "step" | "stp") && written_as_step(bytes) => Some(Format::Step),
+        None => None,
+    }
+}
+
+/// Whether the first bytes are those of a STEP file.
+pub fn written_as_step(bytes: &[u8]) -> bool {
+    let head = &bytes[..bytes.len().min(512)];
+    String::from_utf8_lossy(head).trim_start().to_ascii_uppercase().starts_with("ISO-10303-21")
+}
+
+/// The schema a STEP file names in its header (`FILE_SCHEMA(('IFC4'))` gives `IFC4`); none where the file is not written as a STEP file or its
+/// header names none.
+pub fn step_schema(bytes: &[u8]) -> Option<String> {
+    if !written_as_step(bytes) {
+        return None;
+    }
+    // The header is at the front; it ends at ENDSEC.
+    let head = String::from_utf8_lossy(&bytes[..bytes.len().min(8192)]).to_string();
+    let upper = head.to_ascii_uppercase();
+    let at = upper.find("FILE_SCHEMA")?;
+    let rest = &head[at..];
+    let open = rest.find('\'')?;
+    let close = rest[open + 1..].find('\'')?;
+    Some(rest[open + 1..open + 1 + close].trim().to_string())
+}
+
+/// Whether a file is OBJ in the way a reader looks first: it has a vertex line.
+pub fn looks_like_obj(bytes: &[u8]) -> bool {
+    let head = &bytes[..bytes.len().min(1 << 20)];
+    String::from_utf8_lossy(head).lines().any(|l| {
+        let l = l.trim_start();
+        l.starts_with("v ") || l.starts_with("v\t")
+    })
+}
+
+/// Read a body in this process: the reading itself, with no limit. A caller that has a person's file reads it with `read_apart`.
+pub fn read_here(path: &Path, format: Format) -> Result<Body, String> {
+    match format {
+        Format::Obj => obj::read(path),
+        Format::Step => step::read(path),
+    }
+}

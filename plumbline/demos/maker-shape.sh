@@ -1,0 +1,175 @@
+#!/usr/bin/env bash
+# A maker's OBJ or STEP model imported as an item (call 307, piece F1b, contract 301F1b). At the command line. Written to demos/maker-shape.md,
+# whose figures are worked by hand; every file is made up and kept in demos/maker-shape/. By hand (a length as the program shows one, to the
+# sixteenth of an inch):
+#  1. `kind` says "a maker's model" of range-hood.obj and of base-box.step.
+#  2. range-hood.obj, --as equipment --unit cm --up y: 76.2 / 2.54 = 30 wide, 50.8 / 2.54 = 20 deep (z), 45.72 / 2.54 = 18 high (y); each Assumed,
+#     naming the file, "the extent of its body" and that the unit was said by the person; 12 triangles; maker and model Unknown.
+#  3. The same, no --unit, as "Hood, no unit": the three sizes Unknown; the body as it lies, 76.2 x 45.72 x 50.8; how to say the unit.
+#  4. No --as: refused; the job byte for byte what it was.
+#  5. base-box.step, 600 x 500 x 850 mm: 23.622 = 23 5/8, 19.685 = 19 11/16, 33.465 = 33 7/16 in; 1 solid, 6 faces.
+#  6. hinge-leaf.step, 100 x 45 x 10 mm: 3.937 = 3 15/16, 1.772 = 1 3/4, 0.394 = 3/8 in; 12 faces.
+#  7. cut-short.step: refused in the reader's own words; the job byte for byte what it was.
+#  8. base-box.step again, same name: refused by name; the job byte for byte what it was.
+#  9. A level made and "Base box" placed: takeoff counts 1 furnishing; estimate and check run.
+# 10. The saved job is read back and written again byte for byte (check says so).
+# Also: --unit on a file that states its unit is refused with the reason.
+# The program shows an item's size in decimals of an inch (23.622 in, which is 23 5/8 to the sixteenth), not in sixteenths: the checks say what it shows.
+# Run from the repository root:  demos/maker-shape.sh   Every step fails the script if the program does not say what it expects.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet -p plumbline; fi
+P="${PLUMBLINE_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/plumbline"
+F="$PWD/demos/maker-shape"
+T="$(mktemp -d)"
+trap 'rm -rf "$T"' EXIT
+A=(--status Assumed --source "made-up job")
+says() { grep -qF -- "$2" "$1" || { echo "FAIL: it does not say: $2"; cat "$1"; exit 1; }; printf '    %s\n' "$2"; }
+lacks() { if grep -qF -- "$2" "$1"; then echo "FAIL: it says what it should not: $2"; cat "$1"; exit 1; fi; printf '    (not said: %s)\n' "$2"; }
+same() { cmp "$1" "$2" || { echo "FAIL: the job changed"; exit 1; }; printf '    the job is the same, byte for byte\n'; }
+newjob() { "$P" new "$1" "A job (not a real one)" >/dev/null; }
+
+echo "== 1. What each file is said to be =="
+"$P" kind "$F/range-hood.obj" "$F/base-box.step" > "$T/1.txt"
+cat "$T/1.txt"
+says "$T/1.txt" "range-hood.obj: a maker's model"
+says "$T/1.txt" "base-box.step: a maker's model"
+
+echo "== 2. The OBJ, said to be cm and to stand on y: 30 x 20 x 18 in, each Assumed =="
+J="$T/j.json"; newjob "$J"
+"$P" import maker-model "$J" "$F/range-hood.obj" --as equipment --unit cm --up y > "$T/2.txt"
+cat "$T/2.txt"
+says "$T/2.txt" "range-hood, a piece of equipment (as you said)"
+says "$T/2.txt" "~ width   30 in"
+says "$T/2.txt" "~ depth   20 in"
+says "$T/2.txt" "~ height  18 in"
+says "$T/2.txt" "range-hood.obj: the extent of its body, across"
+says "$T/2.txt" "the unit (cm) was said by the person, not by the file"
+says "$T/2.txt" "12 triangles read"
+says "$T/2.txt" "? maker   not said in the model"
+says "$T/2.txt" "? model   not said in the model"
+says "$T/2.txt" "no connection is read from this kind of file"
+says "$T/2.txt" "drawn as a box of its sizes, and the body's own shape was not kept"
+says "$T/2.txt" "nothing is placed"
+"$P" show "$J" > "$T/show.txt"
+lacks "$T/show.txt" "[level]"
+lacks "$T/show.txt" "[equipment]"
+"$P" items "$J" "range-hood" > "$T/items.txt"
+says "$T/items.txt" "range-hood.obj"
+
+echo "== 3. The same with no unit, as another item: the sizes Unknown, nothing guessed =="
+"$P" import maker-model "$J" "$F/range-hood.obj" --as equipment --name "Hood, no unit" > "$T/3.txt"
+cat "$T/3.txt"
+says "$T/3.txt" "Hood, no unit, a piece of equipment (as you said)"
+says "$T/3.txt" "? width"
+says "$T/3.txt" "the file states no unit"
+says "$T/3.txt" "76.2 x 45.72 x 50.8 in the file's own numbers"
+says "$T/3.txt" "--unit in, ft, mm, cm or m"
+says "$T/3.txt" "taken as standing on z"
+says "$T/3.txt" "it is not drawn until it has sizes"
+lacks "$T/3.txt" "~ width"
+
+echo "== 4. No --as: refused, saying how; the job is byte for byte what it was =="
+cp "$J" "$T/before.json"
+if "$P" import maker-model "$J" "$F/range-hood.obj" --name "Another hood" > "$T/4.txt" 2>&1; then echo "FAIL: a file of this kind was taken without being told what it is"; exit 1; fi
+cat "$T/4.txt"
+says "$T/4.txt" "does not say what the thing is"
+says "$T/4.txt" "--as fixture, --as equipment or --as furnishing"
+same "$J" "$T/before.json"
+
+echo "== 5. The STEP box, millimetres stated: 23 5/8 x 19 11/16 x 33 7/16 in =="
+J="$T/j5.json"; newjob "$J"
+"$P" import maker-model "$J" "$F/base-box.step" --as furnishing --name "Base box" > "$T/5.txt"
+cat "$T/5.txt"
+says "$T/5.txt" "Base box, a furnishing (as you said)"
+says "$T/5.txt" "~ width   23.622 in"
+says "$T/5.txt" "~ depth   19.685 in"
+says "$T/5.txt" "~ height  33.4646 in"
+says "$T/5.txt" "base-box.step: the extent of its body"
+says "$T/5.txt" "the file states millimetres"
+says "$T/5.txt" "1 solid, 6 faces read"
+says "$T/5.txt" "? maker   not said in the model"
+"$P" items "$J" "Base box" > "$T/5i.txt"
+says "$T/5i.txt" "23.622 in wide, 19.685 in deep, 33.465 in high"
+
+echo "== 6. The part with arcs: read, 12 faces =="
+"$P" import maker-model "$J" "$F/hinge-leaf.step" --as furnishing > "$T/6.txt"
+cat "$T/6.txt"
+says "$T/6.txt" "hinge-leaf, a furnishing (as you said)"
+says "$T/6.txt" "~ width   3.937 in"
+says "$T/6.txt" "~ depth   1.7717 in"
+says "$T/6.txt" "curves read to within 0.1 mm"
+H="$(grep -oE '~ height  [0-9.]+ in' "$T/6.txt" | grep -oE '[0-9.]+')"
+awk -v h="$H" 'BEGIN { d = h - 0.3937; if (d < 0) d = -d; exit !(d <= 0.004) }' || { echo "FAIL: the leaf's height $H in is not within 0.004 in of 0.3937"; exit 1; }
+printf '    ~ height  %s in (within 0.004 in of 0.3937)\n' "$H"
+says "$T/6.txt" "1 solid, 12 faces read"
+
+echo "== 7. A STEP file cut short: refused in the reader's own words; the job as it was =="
+cp "$J" "$T/before7.json"
+if "$P" import maker-model "$J" "$F/cut-short.step" --as furnishing > "$T/7.txt" 2>&1; then echo "FAIL: a file cut short was taken"; exit 1; fi
+cat "$T/7.txt"
+says "$T/7.txt" "the file is not a whole STEP file, or it is damaged: export it again from the program that made it ("
+lacks "$T/7.txt" "monstertruck"
+lacks "$T/7.txt" "Parse("
+same "$J" "$T/before7.json"
+
+echo "== 8. The box again under the same name: refused by name; the job as it was =="
+if "$P" import maker-model "$J" "$F/base-box.step" --as furnishing --name "Base box" > "$T/8.txt" 2>&1; then echo "FAIL: the same name was taken twice"; exit 1; fi
+cat "$T/8.txt"
+says "$T/8.txt" "refused: Base box"
+says "$T/8.txt" "already has an item of that name"
+same "$J" "$T/before7.json"
+
+echo "== A unit said for a file that states its own is refused, with the reason =="
+if "$P" import maker-model "$J" "$F/base-box.step" --as furnishing --name "Base box two" --unit in > "$T/u.txt" 2>&1; then echo "FAIL: --unit was taken on a file that states its unit"; exit 1; fi
+says "$T/u.txt" "--unit is for a file that states no unit, and this one states millimetres"
+same "$J" "$T/before7.json"
+
+echo "== 9. A level made and Base box placed: takeoff counts it; estimate and check run =="
+L="$("$P" level "$J" "Level 1" --elevation "0 ft" --height "9 ft" "${A[@]}" | grep -oE 'level-[0-9]+' | head -1)"
+IT="$(grep -oE '^type-[0-9]+' "$T/5.txt" | head -1)"
+"$P" place "$J" "$L" "$IT" --at "10,20" "${A[@]}" > "$T/place.txt"
+"$P" takeoff "$J" > "$T/take.txt"
+cat "$T/take.txt"
+says "$T/take.txt" "furnishing"
+"$P" estimate "$J" > "$T/est.txt"
+"$P" check "$J" > "$T/check.txt"
+
+echo "== 10. The saved job is read back and written again byte for byte (check says so) =="
+cat "$T/check.txt"
+says "$T/check.txt" "saving it back writes the same file"
+echo "== 11. A STEP file stated in inches the usual way (the millimetre statement first): 600 x 500 x 850 in =="
+J="$T/j11.json"; newjob "$J"
+"$P" import maker-model "$J" "$F/base-box-inch.step" --as furnishing --name "Inch box" > "$T/11.txt"
+cat "$T/11.txt"
+says "$T/11.txt" "the file states inches"
+says "$T/11.txt" "~ width   600 in"
+says "$T/11.txt" "~ depth   500 in"
+says "$T/11.txt" "~ height  850 in"
+lacks "$T/11.txt" "states millimetres"
+# The same file with its two unit statements in the other order.
+MM='#346 = ( LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.) );'
+grep -vF -- "$MM" "$F/base-box-inch.step" > "$T/turned.step"
+awk -v mm="$MM" '/^ENDSEC;/ && !done && seen { print mm; done = 1 } /^DATA;/ { seen = 1 } { print }' "$T/turned.step" > "$T/turned2.step"
+"$P" import maker-model "$J" "$T/turned2.step" --as furnishing --name "Inch box, turned" > "$T/11b.txt"
+says "$T/11b.txt" "the file states inches"
+says "$T/11b.txt" "~ width   600 in"
+
+echo "== 12. Two objects in one OBJ file: said, and the sizes are of the box round both =="
+J="$T/j12.json"; newjob "$J"
+"$P" import maker-model "$J" "$F/two-boxes.obj" --as fixture --unit in > "$T/12.txt"
+cat "$T/12.txt"
+says "$T/12.txt" "the file holds 2 objects, and the sizes are of the box round all of them"
+says "$T/12.txt" "~ width   110 in"
+says "$T/12.txt" "~ depth   10 in"
+says "$T/12.txt" "~ height  10 in"
+
+echo "== 13. A flat sheet: width and depth kept, height Unknown and the file's z named =="
+J="$T/j13.json"; newjob "$J"
+"$P" import maker-model "$J" "$F/flat-sheet.obj" --as fixture --unit in > "$T/13.txt"
+cat "$T/13.txt"
+says "$T/13.txt" "~ width   10 in"
+says "$T/13.txt" "~ depth   20 in"
+says "$T/13.txt" "? height  its body is flat in that direction (the file's z)"
+says "$T/13.txt" "Without all three sizes it has no shape"
+echo "maker-shape: all steps passed"

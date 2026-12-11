@@ -1,0 +1,22 @@
+[package]
+name = "plumbline-bodies"
+description = "The extent of a maker's body, read from an OBJ or a STEP file, in a process of its own under a limit"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+# An OBJ file: MIT.
+tobj = "=4.0.5"
+# A STEP file: Apache-2.0. The same five crates, at the same version, as the trial of call 307.
+monstertruck-io = { version = "=0.4.3", default-features = false, features = ["step"] }
+monstertruck-meshing = "=0.4.3"
+# The limit on the memory of the process the reader runs in (MIT OR Apache-2.0; already linked by others).
+libc = "=0.2.191"
+
+[[bin]]
+name = "plumbline-body-reader"
+path = "src/bin/plumbline-body-reader.rs"

@@ -123,7 +123,7 @@ pub fn taken_by(path: &str) -> Result<Vec<Said>, String> {
 pub fn answers(path: &str) -> Result<Answers, String> {
     let ending = ending_of(path);
     // A file is opened only for an ending the program reads.
-    if !matches!(ending.as_str(), "pdf" | "png" | "jpg" | "jpeg" | "tif" | "tiff" | "dxf" | "ply" | "las" | "laz" | "e57" | "ifc" | "csv" | "xlsx" | "json") {
+    if !matches!(ending.as_str(), "pdf" | "png" | "jpg" | "jpeg" | "tif" | "tiff" | "dxf" | "ply" | "las" | "laz" | "e57" | "ifc" | "obj" | "step" | "stp" | "csv" | "xlsx" | "json") {
         return Ok(Answers::same(Vec::new()));
     }
     let bytes = std::fs::read(path).map_err(|e| format!("cannot read {path}: {e}"))?;
@@ -187,10 +187,19 @@ pub fn answers_of_bytes(path: &str, bytes: &[u8]) -> Result<Answers, String> {
                 None => Err("it is not a scan file of a kind this program reads (PLY, LAS, LAZ or E57)".to_string()),
             }
         }
-        "ifc" => {
-            let model = plumbline_ifc::step::parse(bytes)?;
-            Ok(Answers::same(if has_a_level_and_a_wall_or_floor(&model) { vec![said(Kind::DesignersModel), said(Kind::MakersModel)] } else { vec![said(Kind::MakersModel)] }))
+        "ifc" => ifc_answers(bytes),
+        // A maker's body (call 307): an OBJ file, or a STEP file whose schema is not IFC. A STEP file of an IFC schema is a model like any other.
+        "obj" => {
+            if !plumbline_bodies::looks_like_obj(bytes) {
+                return Err("the file is not what its ending says: it has no vertex line (v x y z), which an OBJ file has".to_string());
+            }
+            Ok(Answers::same(vec![said(Kind::MakersModel)]))
         }
+        "step" | "stp" => match plumbline_bodies::step_schema(bytes) {
+            Some(schema) if schema.to_ascii_uppercase().starts_with("IFC") => ifc_answers(bytes),
+            _ if plumbline_bodies::written_as_step(bytes) => Ok(Answers::same(vec![said(Kind::MakersModel)])),
+            _ => Err("the file is not what its ending says: it is not written as a STEP file (ISO-10303-21 first)".to_string()),
+        },
         "csv" | "xlsx" => table_answers(bytes, ending == "xlsx"),
         "json" => {
             let text = std::str::from_utf8(bytes).map_err(|_| "it is not text".to_string())?;
@@ -198,6 +207,12 @@ pub fn answers_of_bytes(path: &str, bytes: &[u8]) -> Result<Answers, String> {
         }
         _ => Ok(Answers::same(Vec::new())),
     }
+}
+
+/// A model written as IFC: a designer's model where it has a level and a wall or a floor, and a maker's model besides.
+fn ifc_answers(bytes: &[u8]) -> Result<Answers, String> {
+    let model = plumbline_ifc::step::parse(bytes)?;
+    Ok(Answers::same(if has_a_level_and_a_wall_or_floor(&model) { vec![said(Kind::DesignersModel), said(Kind::MakersModel)] } else { vec![said(Kind::MakersModel)] }))
 }
 
 /// The answers for a table, by each table's own reader. A particular table whose reader finds every heading it needs is said alone, the

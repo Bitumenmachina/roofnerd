@@ -1,0 +1,197 @@
+//! A maker's model that is an OBJ file or a STEP file that is not an IFC model, imported as an item (call 307, piece F1b; the design is
+//! call 214's, clause by clause, for IFC). The item is made by the road an IFC maker's model takes (`editing::item`), so that it is in the
+//! saved job what an item from an IFC model is: its three sizes the extent of its body, each Assumed and naming the file; maker and model
+//! Unknown, "not said in the model"; no connection rows; drawn as a box of its sizes.
+//!
+//! A file of these kinds does not say what the thing is, so the person says it (`--as`). An OBJ file states no unit and none is given it:
+//! the person says it (`--unit`) and the sizes are Assumed, their source saying the person said it; without, the three sizes are Unknown.
+//! Which way is up is taken as z and said; `--up y` is for a file that stands on y. The body is read apart, under a limit (call 302).
+
+use std::fmt::Write as _;
+use std::path::Path;
+
+use plumbline_bodies::{read_apart, Format, Limits, Program, Unit};
+use plumbline_world::units::{self, Len};
+use plumbline_world::value::{Status, Val};
+use plumbline_world::{editing as ed, Item, Job, Kind, Node};
+
+use crate::bring::{Done, Flags};
+
+fn round4(x: f64) -> f64 {
+    (x * 1.0e4).round() / 1.0e4 + 0.0
+}
+
+/// A number as it lies in a file: no more figures than there are.
+fn figure(x: f64) -> String {
+    let s = format!("{:.4}", round4(x));
+    s.trim_end_matches('0').trim_end_matches('.').to_string()
+}
+
+fn many(n: usize, one: &str, more: &str) -> String {
+    format!("{n} {}", if n == 1 { one } else { more })
+}
+
+/// Bring the file in as an item. `job_file` is the job's file as it is said, for the line that enters a size; `file` is the file.
+pub fn bring_body(job: &mut Job, job_file: &str, file: &str, format: Format, flags: &Flags) -> Result<Done, String> {
+    flags.only(&["--as", "--unit", "--up", "--name"])?;
+    let kind = match flags.get("--as") {
+        Some("equipment") => Kind::Equipment,
+        Some("fixture") => Kind::Fixture,
+        Some("furnishing") => Kind::Furnishing,
+        Some(other) => return Err(format!("--as {other:?}: a thing of no stated kind is equipment, a fixture or a furnishing")),
+        None => return Err(format!("{file}: a file of this kind does not say what the thing is. Say which with --as fixture, --as equipment or --as furnishing")),
+    };
+    let said_unit = match flags.get("--unit") {
+        Some(word) => Some(Unit::from_word(word).ok_or_else(|| format!("--unit {word:?}: the unit is in, ft, mm, cm or m"))?),
+        None => None,
+    };
+    let up_is_y = match flags.get("--up") {
+        Some("y") => true,
+        Some("z") => false,
+        Some(other) => return Err(format!("--up {other:?}: up is z or y")),
+        None => false,
+    };
+    let called = Path::new(file).file_name().and_then(|s| s.to_str()).unwrap_or(file).to_string();
+    let name = match flags.get("--name") {
+        Some(n) if n.trim().is_empty() => return Err("--name is empty: an item needs a name".to_string()),
+        Some(n) => n.trim().to_string(),
+        None => Path::new(file).file_stem().and_then(|s| s.to_str()).unwrap_or(file).to_string(),
+    };
+
+    let program = Program::this_one()?;
+    let body = read_apart(&program, Path::new(file), format, Limits::default()).map_err(|why| format!("{file}: {why}"))?;
+
+    // The unit: the file's where it states one, else the person's, else none.
+    if said_unit.is_some() && (body.unit.is_some() || body.unit_unread.is_some()) {
+        let stated = match (body.unit, &body.unit_unread) {
+            (Some(u), _) => format!("this one states {}", u.said()),
+            (None, Some(said)) => format!("the file {said}"),
+            _ => String::new(),
+        };
+        return Err(format!("{file}: --unit is for a file that states no unit, and {stated}"));
+    }
+    let (unit, unit_by) = match (body.unit, said_unit) {
+        (Some(u), _) => (Some(u), format!("the file states {}", u.said())),
+        (None, Some(u)) => (Some(u), format!("the unit ({}) was said by the person, not by the file", u.short())),
+        (None, None) => (None, String::new()),
+    };
+
+    // The names the tool chest has already.
+    let taken: std::collections::HashSet<String> = {
+        let mut q = job.world.query::<(&Node, &Item)>();
+        q.iter(&job.world).map(|(n, _)| plumbline_world::check::plain_name(&n.name)).collect()
+    };
+    if taken.contains(&plumbline_world::check::plain_name(&name)) {
+        return Err(format!("{file}: no item was made\n  refused: {name}: the catalog already has an item of that name; it is left as it is"));
+    }
+
+    // The three axes of the item: across x, front to back y, up z; or, for a file that stands on y, up y and front to back z.
+    let axes: [(usize, &str, &str); 3] = if up_is_y { [(0, "width", "across"), (2, "depth", "front to back"), (1, "height", "up")] } else { [(0, "width", "across"), (1, "depth", "front to back"), (2, "height", "up")] };
+    let letter = |i: usize| ["x", "y", "z"][i];
+    let extent = body.extent();
+    let mut told = String::new();
+    let mut read: Vec<(String, String, String)> = Vec::new();
+    let mut unknown: Vec<(String, String)> = Vec::new();
+    let mut notes: Vec<String> = Vec::new();
+
+    // Why the sizes cannot be given, where they cannot.
+    let why_not: Option<String> = if let Some(said) = &body.unit_unread {
+        Some(format!("the file {said}, so its sizes are not given"))
+    } else if unit.is_none() {
+        Some(format!("the file states no unit: its body is {} x {} x {} in the file's own numbers (x, y, z). Say the unit with --unit in, ft, mm, cm or m", figure(extent[0]), figure(extent[1]), figure(extent[2])))
+    } else if body.unmeshed > 0 {
+        Some(format!("{} of its {} could not be read, so the extent of its body is not to be vouched for", many(body.unmeshed.min(body.faces).max(1), "face", "faces"), many(body.faces, "face", "faces")))
+    } else {
+        None
+    };
+
+    let mut vals: Vec<Val<Len>> = Vec::new();
+    for (i, what, how) in axes {
+        match (&why_not, unit) {
+            (None, Some(u)) => {
+                let v = round4(extent[i] * u.inches());
+                if v <= 0.0 {
+                    // A flat body keeps the two sizes it has: this one comes to nothing.
+                    let why = format!("its body is flat in that direction (the file's {})", letter(i));
+                    unknown.push((what.to_string(), why.clone()));
+                    vals.push(Val::unknown("in", &why));
+                    continue;
+                }
+                let curves = if format == Format::Step { format!("; curves read to within {} {}", figure(plumbline_bodies::STEP_MESH), u.short()) } else { String::new() };
+                let source = format!("{called}: the extent of its body, {how} (the file's {}); {unit_by}{curves}", letter(i));
+                read.push((what.to_string(), units::show_length(&Len::One(v), "in"), source.clone()));
+                vals.push(Val { value: Some(Len::One(v)), unit: "in".to_string(), status: Status::Assumed, source });
+            }
+            (why, _) => {
+                let why = why.clone().unwrap_or_default();
+                unknown.push((what.to_string(), why.clone()));
+                vals.push(Val::unknown("in", &why));
+            }
+        }
+    }
+    let has_shape = vals.iter().all(|v| v.value.is_some());
+    let mut vals = vals.into_iter();
+    let (width, depth, height) = (vals.next().unwrap(), vals.next().unwrap(), vals.next().unwrap());
+    let missing = |what: &str, unknown: &mut Vec<(String, String)>| {
+        unknown.push((what.to_string(), "not said in the model".to_string()));
+        Val::unknown("", "not said in the model")
+    };
+    let maker = missing("maker", &mut unknown);
+    let model = missing("model", &mut unknown);
+    let item = Item { category: kind, maker, model, width, depth, height, weight: None, sheet: called.clone(), division: None, form: Some("box".to_string()), priced_as: None };
+    let path = ed::item(job, &name, item).map_err(|why| format!("{file}: {why}"))?;
+
+    // The reply.
+    let stated = match (body.unit, said_unit) {
+        _ if body.unit_unread.is_some() => format!("the file {}", body.unit_unread.clone().unwrap_or_default()),
+        (Some(u), _) => format!("the file states {}", u.said()),
+        (None, Some(u)) => format!("no unit stated; {} as you said", u.said()),
+        (None, None) => "no unit stated".to_string(),
+    };
+    let _ = writeln!(told, "{called}: a maker's model ({}, {stated}): 1 item made", format.said());
+    let _ = writeln!(told, "{path}: {name}, {} (as you said), from {called}", kind.a());
+    // Which way is up was taken, and said before the sizes it decides.
+    let _ = writeln!(told, "  {}", if up_is_y {
+        "taken as standing on y, as you said: across x, up y, front to back z".to_string()
+    } else {
+        "taken as standing on z: across x, front to back y, up z (say --up y for a file that stands on y)".to_string()
+    });
+    if body.solids > 1 {
+        let what = if format == Format::Obj { "objects" } else { "solids" };
+        let _ = writeln!(told, "  the file holds {} {what}, and the sizes are of the box round all of them", body.solids);
+    }
+    if !read.is_empty() {
+        let _ = writeln!(told, "  read off the model, each Assumed until it is checked against the thing:");
+        for (what, value, from) in &read {
+            let _ = writeln!(told, "    ~ {what:<7} {value:<22} {from}");
+        }
+    }
+    if !unknown.is_empty() {
+        let _ = writeln!(told, "  not in the model, or not read, and Unknown until entered:");
+        for (what, why) in &unknown {
+            let _ = writeln!(told, "    ? {what:<7} {why}");
+        }
+    }
+    if !has_shape {
+        let _ = writeln!(told, "  Without all three sizes it has no shape: placed, it is not drawn solid and not tested for clashes. Enter one with: plumbline measure {job_file} {path} <width|depth|height> \"34 in\" --source \"<where from>\"");
+    }
+    match format {
+        Format::Obj => notes.push(format!("{} read", many(body.triangles, "triangle", "triangles"))),
+        Format::Step => notes.push(format!("{}, {} read", many(body.solids, "solid", "solids"), many(body.faces, "face", "faces"))),
+    }
+    if body.unused > 0 {
+        notes.push(format!("{} no face uses {} left out of the extent", many(body.unused, "point", "points"), if body.unused == 1 { "is" } else { "are" }));
+    }
+    notes.push("no connection is read from this kind of file".to_string());
+    if has_shape {
+        notes.push("it is drawn as a box of its sizes, and the body's own shape was not kept".to_string());
+    } else {
+        notes.push("it is not drawn until it has sizes".to_string());
+    }
+    notes.push("nothing is placed".to_string());
+    notes.push("its weight, its material, its price and what it is classified as are not read".to_string());
+    for n in notes {
+        let _ = writeln!(told, "  {n}");
+    }
+    Ok(Done { said: told, changed: true })
+}

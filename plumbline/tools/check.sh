@@ -13,7 +13,7 @@ cd "$(dirname "$0")/.." || exit 1
 HOUSE=880d9fd3c364b5f7   # sha256 of `plumbline sixteen`, first 16: it moves only with a decision written first
 OUT=target/check; rm -rf "$OUT"; mkdir -p "$OUT"
 T="${CARGO_TARGET_DIR:-target}"
-crates="plumbline-world plumbline plumbline-sheets plumbline-ifc plumbline-roofing plumbline-plans plumbline-files"
+crates="plumbline-world plumbline plumbline-sheets plumbline-ifc plumbline-roofing plumbline-plans plumbline-files plumbline-bodies"
 [ "${1:-}" = --window ] && crates="$crates plumbline-app"
 export CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0
 clean() { find "$T/debug/deps" -maxdepth 1 -type f -executable ! -name '*.so' ! -name 'plumbline-*' -size +20M -delete 2>/dev/null; }

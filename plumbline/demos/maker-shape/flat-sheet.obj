@@ -1,0 +1,9 @@
+# A made-up flat sheet, 10 by 20 at z 0, written by hand. No maker's file.
+# The file does not say its unit.
+o sheet
+v 0 0 0
+v 10 0 0
+v 10 20 0
+v 0 20 0
+f 1 2 3
+f 1 3 4
