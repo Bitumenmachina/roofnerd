@@ -88,7 +88,8 @@ numbers left as they are: a file to prove the unit, not a thing anyone makes.)
 16. A wedge of four points, (0, 0, 0), (0, 10, 0), (0, 0, 10) and (10, 0, 0),
     its four faces, the last point written with a fourth number, 2 (a file
     the script writes), `--unit in`: width 10 in, depth 10 in, height 10 in,
-    and the reply says 1 point carries a weight that is not used. (N5: the
+    and the reply says 1 point has a fourth number, which is not used (call
+    314, T4: it said "carries a weight"). (N5: the
     point was divided by it and the width read 5 in. In an OBJ file the
     fourth number is a weight for curves; a face does not use it.)
 17. `hinge-leaf-m.step`, the hinge leaf of step 6 stated in metres (every
@@ -105,6 +106,16 @@ numbers left as they are: a file to prove the unit, not a thing anyone makes.)
     the words `plumbline kind` gives it, "the file is not what its ending
     says", and neither refusal speaks of IFC. (N7.)
 
+19. A wedge as in step 16 with its far point written `V 500 0 0` (a capital,
+    which OBJ does not have), the three other points and four faces as they
+    were, and a fifth point (1, 0, 0) after it so that every face still
+    finds a point (a file the script writes), `--unit in`: width, depth and
+    height are Unknown, and the reply says 1 line was not read and quotes
+    it, `V 500 0 0`, with its line number. (Call 314, T1: the line was
+    passed over, the faces read one point off, and the width came in as
+    1 in, Assumed, where the file says 500 in.)
+
 Red before the piece: 1, 2, 3, 5, 6 (the program says of each file that it is
 not a kind it reads). Green after. Red before the fixes of call 310: 7 (the
-refusal's words), 11, 12, 13. Red before the fixes of call 312: 14 to 18.
+refusal's words), 11, 12, 13. Red before the fixes of call 312: 14 to 18. Red before
+the fix of call 314: 19.

@@ -37,7 +37,7 @@ first, with where it was confirmed.
 |---|---|---|---|
 | A file comes into the job | Import; "Imported" | Bring in, Brought in, Add drawing | Buildertrend, Buildxact, Procore, Navisworks, CoConstruct, PlanSwift |
 | A file goes out | Export; "Exported" | Write out, Wrote, Written out | Buildertrend, Procore, Togal, Houzz Pro, Buildxact, Solibri |
-| The kinds of file | PDF, Image, CSV, Excel, IFC, Scan | picture, table, workbook, BIM model | "Export Excel", "Import from Excel" (Togal, PlanSwift) |
+| The kinds of file | PDF, Image, CSV, Excel, IFC, 3D scan | picture, table, workbook, BIM model, Scan alone on a button | "Export Excel", "Import from Excel" (Togal, PlanSwift); "3D Scanner" (Scaniverse's and Polycam's own listings); Autodesk Revit's tool is "Point Cloud", the BIM desk's word (call 313) |
 | Keep the job | Save; Save as | Save job, Save a copy | Buildertrend, Procore |
 | The library of things to place and price | Catalog | Tool chest, All items, Cabinets and items | Buildertrend, Procore, CoConstruct, JobTread, Buildxact |
 | One thing in the catalog | Item | | Accubid, McCormick, STACK, Houzz Pro |
@@ -84,6 +84,7 @@ first, with where it was confirmed.
 | A run through a wall or a floor | Penetration ("Penetrations") | Through a wall or a floor, holes to cut | Procore "Deck Penetration (Sleeves)"; Autodesk's marketplace "MEP Sleeve" |
 | A run inside a floor or a wall along its length | Embedded | Laid in | the trade's (`research/survey-words-clash-1211.md` says where, and that no program's page was found) |
 | A clash of two Known things; one that waits on the field | Known; VIF | finding | the program's own three words |
+| What is not known yet, listed under a tab | Open items | | the trade's own (an open-items list); kept by call 313 |
 | A question for the field | VIF ("VIF list", "12 VIF") | Verify in field, Field list, to verify in the field | the drawings' own note; no program was found to use another word |
 | Dollars that turn on a VIF | Cost impact | Riding on it | Procore "Cost Impact" |
 | Where a value came from | Source | Where it came from | |

@@ -14426,3 +14426,104 @@ promise. And step 16's body is a wedge whose one far point carries the
 weight, so that the number moves (5 in before, 10 in after): on the box the
 page first gave, the other points still reached 10 in and only the words
 were red.
+
+## Call 313: the four pieces of words are read from seven seats; seven things in them are put right (2026-12-11)
+
+**What it was.** The lead's run of every changed demonstration on the
+checkpoint's programs (3ad2cad): `vocab1w`, `vocab4w`, `layoutsw`, `pagew`,
+`fixes209w`, `fixes197w`, `quietw`, `moneyw`, `fieldw`, each on its first run,
+and `demos/house.sh`. Then a judge on another model read some fifty-five of
+their pictures from seven named seats and then `VOCABULARY.md`
+(`research/seats-words-1211c.md`: 83 findings, 2 that block).
+
+**Found, and what is so.** Most of the 83 are in words these four pieces did
+not touch and that have their own pieces; each is carried there and none is
+lost (below). In these four pieces:
+
+- W59, blocks: "Two alternates are compared, the most" stood beside a table
+  counted "3 alternates" under a tab that read 2. **So.** The table counts
+  this job as one of its columns. Its count reads "this job and 2
+  alternates".
+- W62: "Removed Addition 12 ft. Its file is as it was." reads as a job
+  deleted. **So.** "Addition 12 ft: no longer compared. Not deleted."
+- W61: one list was headed "PICK AN ALTERNATE" from Compare and "PICK A JOB"
+  from Open alternate. **So.** Both read "PICK AN ALTERNATE"; with none, "No
+  alternates here. Save as alternate first."
+- W35: Getting started's ninth step said "The sheet's VIF list tab". The
+  second window is the Estimate window (`VOCABULARY.md`). **So.** "Open the
+  VIF list in the Estimate window: sorted by cost impact."
+- W68: under "PLACED ON THIS LEVEL" the line read "2 furnishings are set down
+  and not priced." **So.** "2 furnishings placed, not priced." in the
+  window. (The command line says the model's sentence still: V5.)
+- W1: under Import, "Scan" beside "Drawing": a builder with a scanned plan
+  in his hand has two buttons that could take it. **So.** The button and
+  the kind of file read **"3D scan"**. The makers of the phone programs
+  call theirs a "3D Scanner" (Scaniverse's and Polycam's own listings);
+  Autodesk Revit's tool for the same file is "Point Cloud", the BIM desk's
+  word and not the field's, and Polycam uses both. In a sentence it stays
+  "the scan". `VOCABULARY.md` has the row.
+- W82: "1 values known". **So.** "1 value known".
+
+**Carried, each to its piece.** W40 (a dollar sign cut off at a cell's edge
+in the Recap, and "rests on something assumed"): V4d, whose contract now
+says the figure is shown whole. W46 to W48 and W56 (the Clashes tab): V4e.
+"Cabinets and items", "Whole job", "Sizes", Mechanical beside HVAC, "values"
+(W15, W20, W21): V2 and V3, where the vocabulary already retires them. The
+sentences the model writes into a row (W27, W28, W37, "and 6 more for the
+same reason", the four-line message after a reading, one stool said three
+times under Open items): V5 and piece S2. "Open items" is the trade's own
+and stays; the vocabulary gets its row. W19 and W29 ("VIF", "cost impact"
+unexplained to a homeowner): the words are Procore's and stay; the manual
+says them once in full.
+
+**Not words, and owed** (W57, W58): Alternates compares the job cost, and
+the figure a builder signs and a homeowner asks for is the price. The table
+is the model's (`plumbline options`). A piece of the lead's: the price of
+each alternate in the compare, with its difference. `STATUS.md` has it
+under what is not right.
+
+**Decided.** Not accepted on this reading. The seven are built by the lead
+(they are strings and the scripts that hold them), the changed
+demonstrations are run again on the new programs, and the judge reads the
+new pictures of the seven. The manual's pictures are retaken once, when V4d
+and V4e are in: until then `manual/taken.tsv` says each is of 87ff592 and
+STATUS says which words on them are old.
+
+**As built.** See call 315.
+
+## Call 314: the import's nine fixes held; a line the OBJ reader does not know was dropped without a word (2026-12-11)
+
+**What it was.** The nine points of call 312, built, read by the lead (no
+test removed, renamed or eased), run by the lead in this tree (44, 10 and 113
+tests in the three packages; `demos/maker-shape.sh`, 18 steps;
+`maker-model.sh`; `kind.sh`) and checkpointed (f9c14d5). The judge read them
+a third time (`research/judgment-makershape-1211c.md`).
+
+**Found.** N1 to N9 all held, with the figures of steps 1 to 13 unchanged.
+One to fix, five small:
+
+- T1: a line of an OBJ file that the reader does not know (a point written
+  `V` or `vv`, or with no space; the three bytes of a Windows editor in the
+  middle of a file made of two) is passed over, and every face after it
+  reads one point off: 1 in where the file says 500 in, Assumed, without a
+  word. **So.** Such a file is not an OBJ file as OBJ is written, and it is
+  still not to be read wrong in silence. **A line that is not empty, not a
+  comment and does not begin with a word OBJ has is counted. Where there is
+  one, the three sizes are Unknown, and the reply says how many lines were
+  not read and quotes the first with its line number**, as it does today
+  for faces that could not be read. Nothing is guessed and the file is not
+  refused: a maker's program may write a word of its own that has nothing to
+  do with the body, and the person is told and enters the sizes.
+- T2 (three units named as two), T3 (a fourth number that is not a number),
+  T4 ("carries a weight" is not a builder's word: "has a fourth number,
+  which is not used"), T5 (the refusal of a file whose ending lies says what
+  to look for and not what to do: "save it again as an OBJ or a STEP file,
+  or give it the ending of what it is"): so, each small, built with T1.
+- T6 is N11, left.
+
+**Decided.** One more round, T1 to T5, made as small as it is
+(`handoff/contracts/contract-301F1b-fix3.md`). It is checked by the judge's
+own files, which the builder did not make, run by the lead; then the whole
+check and the commit check, and the piece is accepted or not on those.
+
+**As built.** No code by this call. `demos/maker-shape.md` step 19.
