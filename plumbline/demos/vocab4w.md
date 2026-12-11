@@ -79,3 +79,28 @@ window says otherwise for a reason that is right.)
 
 Not this piece's: "needs overhead" and its like on the Price (call 292); the
 words the model writes into a row; the Clashes tab.
+
+## Piece e: the Clashes tab (contract 299V4e)
+
+Before this piece the tab said "In the same space", "Set against", "holes to
+cut", "Laid in a floor or a wall" and "finding". The job is the sample whole
+house. By the command line on the same job (`plumbline clashes`, programs of
+87ff592): 11 in the same space, of them 5 between Known things and 6 for the
+field; 10 set against by no more than 2 in (8 and 2); 47 through a wall or a
+floor (27 and 20); 18 laid in a floor or a wall (11 and 7). The piece moves
+none of these.
+
+What a person sees on the Clashes tab, 1600x960, the text at its first size:
+
+- **e1** The tables are titled, top to bottom: "Hard clashes", "Within
+  tolerance, not clashes", "Penetrations", "Embedded, no hole", "Not tested".
+- **e2** Beside "Hard clashes": 11, "5 Known" and "6 VIF".
+- **e3** Beside "Penetrations": 47 and "20 VIF".
+- **e4** The columns of Hard clashes are headed "Items", "Overlap" and
+  "Location (E, N, up)".
+- **e5** On neither window's map, in any letter case, with the Clashes tab
+  open: "finding", "in the same space", "set against", "set into it", "in each
+  other", "holes to cut", "laid in a floor", "Where:".
+- **e6** The model window's Clashes switch says Known and VIF beside its
+  counts, and not "finding".
+- **e7** The price reads $468,050.22 in both windows, as before the piece.

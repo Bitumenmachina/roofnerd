@@ -78,7 +78,12 @@ first, with where it was confirmed.
 | A supplier's price | Quote ("No quote") | | Buildxact |
 | What goes to a supplier, a subcontractor, the PM | Supplier report, Subcontractor report, PM report | For suppliers, lens | "Reports": ten of twenty-two programs |
 | Two things in one place | Clash | finding, In the same space | Navisworks, BIMcollab, Revizto, Trimble Connect, Solibri |
-| The two kinds of clash | Hard; Clearance | In the same space; Set against | Navisworks |
+| Two things in the same space | Hard ("Hard clashes") | In the same space | Navisworks |
+| Two things nearer than a distance asked for | Clearance | | Navisworks |
+| An overlap too small to count | Within tolerance | Set against, Set into it | Navisworks "tolerance" |
+| A run through a wall or a floor | Penetration ("Penetrations") | Through a wall or a floor, holes to cut | Procore "Deck Penetration (Sleeves)"; Autodesk's marketplace "MEP Sleeve" |
+| A run inside a floor or a wall along its length | Embedded | Laid in | the trade's (`research/survey-words-clash-1211.md` says where, and that no program's page was found) |
+| A clash of two Known things; one that waits on the field | Known; VIF | finding | the program's own three words |
 | A question for the field | VIF ("VIF list", "12 VIF") | Verify in field, Field list, to verify in the field | the drawings' own note; no program was found to use another word |
 | Dollars that turn on a VIF | Cost impact | Riding on it | Procore "Cost Impact" |
 | Where a value came from | Source | Where it came from | |

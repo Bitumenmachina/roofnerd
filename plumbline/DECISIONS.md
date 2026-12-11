@@ -14238,3 +14238,34 @@ test's expectation moved; sixteen demonstrations click or read the new words;
 `itemlibw` expects "Imported 57 sample items". Left for later pieces: "tool
 chest" as the list's name and "starter shape" (V3, V5); the command line's
 "starter" (V5).
+
+## Call 309: the Clashes tab's words; "Set against" was not a clearance (2026-12-11)
+
+Written while the four pieces of call 308 are with a worker, so that the next
+issue is ready when they are accepted.
+
+**What was found.** `VOCABULARY.md` (call 299) put "Set against" under
+Clearance. The table it names was read from the program on the sample house:
+things that stand against or are joined to another "by no more than 2.00 in:
+not a clash". That is an overlap too small to count, which Navisworks calls
+tolerance; a clearance is a distance asked for and not kept, and the window
+has no table for it today. The row was written from the table's title and not
+from what the table holds.
+
+**Decided.** The Clashes tab's tables are "Hard clashes", "Within tolerance,
+not clashes", "Penetrations", "Embedded, no hole" and "Not tested"; a clash of
+two Known things is counted "Known" and one for the field "VIF" (in place of
+"finding"); the columns are "Items", "Overlap" and "Location (E, N, up)".
+`research/survey-words-clash-1211.md` has each word at its maker's page, and
+says that "Embedded" is the trade's and was found on no program's page.
+`VOCABULARY.md` is put right in this commit: five rows take the place of one.
+The window's words change with piece V4e
+(`handoff/contracts/contract-299V4e.md`, `demos/vocab4w.md` piece e); piece
+V4d (`contract-299V4d.md`, piece d) is the Estimate tab: Line items, Recap,
+Excluded, and an empty value's word. Left as they are, with the reason: "needs
+overhead", "needs profit" and "needs both" on the Price (call 292: the price
+says what it waits on, which "Not entered" on a price would not).
+
+**As built.** No code. `VOCABULARY.md`; the two contracts; two sections of
+`demos/vocab4w.md`, three of whose lines (d6 to d8) are written from the
+source and are read off the window before piece d is issued.

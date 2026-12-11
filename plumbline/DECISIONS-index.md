@@ -339,3 +339,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 14019 | Call 306: the first vocabulary slice is judged; what it changed is accepted, and the rest is sent on by name (2026-12-11) |
 | 14100 | Call 307: the trial on makers' own files is read; OBJ and STEP become items first, DWG after (2026-12-11) |
 | 14166 | Call 308: V1b is accepted: Import's first three buttons are Drawing, Sample assemblies, Sample catalog (2026-12-11) |
+| 14242 | Call 309: the Clashes tab's words; "Set against" was not a clearance (2026-12-11) |
