@@ -6,19 +6,25 @@ written by hand; `base-box.step` and `hinge-leaf.step` were made for the trial
 of call 302 by a modelling program run beside this one, at made-up sizes;
 `cut-short.step` is the first 2,600 bytes of `base-box.step`.
 
-A length of an item is shown as the program shows one today (to the sixteenth
-of an inch, as `demos/maker-model.sh` reads "3 15/16 in"). By hand:
+An item's size is shown as the program shows one today: in decimals of an
+inch, as stored, to four places with the noughts cut (call 310: this page first
+said sixteenths, which is how the program writes a placed thing's place and a
+connection, not an item's size; an item's size written as the trade writes it
+is its own piece, owed). By hand:
 
 | file | the body, in the file | in inches | shown |
 |---|---|---|---|
 | `range-hood.obj`, said to be cm and to stand on y | 76.2 across, 45.72 high, 50.8 front to back | 76.2 / 2.54 = 30; 50.8 / 2.54 = 20; 45.72 / 2.54 = 18 | width 30 in, depth 20 in, height 18 in |
-| `base-box.step`, mm stated | 600 x 500 x 850 | 23.622; 19.685; 33.465 | width 23 5/8 in, depth 19 11/16 in, height 33 7/16 in |
-| `hinge-leaf.step`, mm stated | 100 x 45 x 10 | 3.937; 1.772; 0.394 | width 3 15/16 in, depth 1 3/4 in, height 3/8 in |
+| `base-box.step`, mm stated | 600 x 500 x 850 | 600 / 25.4 = 23.6220; 500 / 25.4 = 19.6850; 850 / 25.4 = 33.4646 | width 23.622 in, depth 19.685 in, height 33.4646 in |
+| `hinge-leaf.step`, mm stated | 100 x 45 x 10 | 100 / 25.4 = 3.9370; 45 / 25.4 = 1.7717; 10 / 25.4 = 0.3937 | width 3.937 in, depth 1.7717 in, height within 0.004 in of 0.3937 in |
+| `base-box-inch.step`, inches stated the usual way (a millimetre statement first, as the base the inch is given in) | 600 x 500 x 850 | no conversion: 600; 500; 850 | width 600 in, depth 500 in, height 850 in |
+| `two-boxes.obj`, said to be inches | two boxes of 10, one from x 0 to 10, one from x 100 to 110 | the box round both: 110; 10; 10 | width 110 in, depth 10 in, height 10 in |
+| `flat-sheet.obj`, said to be inches | a sheet 10 by 20 at z 0 | 10; 20; nothing up | width 10 in, depth 20 in, height Unknown |
 
-(23.622 lies between 23 9/16 = 23.5625 and 23 5/8 = 23.625: nearer 5/8. 19.685
-between 19 5/8 = 19.625 and 19 11/16 = 19.6875: nearer 11/16. 33.465 between 33
-7/16 = 33.4375 and 33 1/2: nearer 7/16. 1.772 between 1 3/4 and 1 13/16 =
-1.8125: nearer 3/4. 0.394 between 3/8 = 0.375 and 7/16 = 0.4375: nearer 3/8.)
+(The hinge leaf's height runs across a rounded edge, and a curve is read to
+within 0.1 of the file's unit: 0.1 mm is 0.004 in. The size's source says so.
+`base-box-inch.step` is `base-box.step` with its unit stated as inches and its
+numbers left as they are: a file to prove the unit, not a thing anyone makes.)
 
 ## What a person does, and what he must be told
 
@@ -39,16 +45,19 @@ between 19 5/8 = 19.625 and 19 11/16 = 19.6875: nearer 11/16. 33.465 between 33
    say what the thing is and how to say it (fixture, equipment, furnishing).
    The job is byte for byte what it was.
 5. `import maker-model <job> base-box.step --as furnishing --name "Base box"`:
-   one item "Base box", a furnishing, width 23 5/8 in, depth 19 11/16 in,
-   height 33 7/16 in, Assumed, naming the file and "the extent of its body";
+   one item "Base box", a furnishing, width 23.622 in, depth 19.685 in,
+   height 33.4646 in, Assumed, naming the file and "the extent of its body";
    the reply says the file states millimetres and counts what was read (1
    solid, 6 faces).
 6. `import maker-model <job> hinge-leaf.step --as furnishing`: one item
-   "hinge-leaf", width 3 15/16 in, depth 1 3/4 in, height 3/8 in (the part
+   "hinge-leaf", width 3.937 in, depth 1.7717 in, height within 0.004 in of
+   0.3937 in, its source saying curves are read to within 0.1 mm (the part
    with arcs on which the first reader tried in call 302 took memory without
    limit: it is read, 12 faces).
-7. `cut-short.step`: refused in the reader's own words, named as the reader's;
-   the job is byte for byte what it was.
+7. `cut-short.step`: refused in one plain line that says the file is not a
+   whole STEP file or is damaged and to export it again, with the reader's own
+   words after it in brackets (no name of a library, nothing of the program's
+   insides); the job is byte for byte what it was.
 8. `base-box.step` a second time under the same name: refused by name, the job
    byte for byte what it was.
 9. A level made and "Base box" placed: `takeoff` counts 1 furnishing placed on
@@ -56,5 +65,18 @@ between 19 5/8 = 19.625 and 19 11/16 = 19.6875: nearer 11/16. 33.465 between 33
 10. The saved job is read back and written again byte for byte; nothing in its
     format is new: the items are rows as an IFC maker's model makes them.
 
+11. `base-box-inch.step --as furnishing --name "Inch box"`: width 600 in,
+    depth 500 in, height 850 in, and the reply says the file states inches.
+    The same file with its two unit statements in the other order says the
+    same. (Call 310, M1: the first unit statement in the text was taken, which
+    in a file stated in inches is the millimetre the inch is given in.)
+12. `two-boxes.obj --as fixture --unit in`: width 110 in, depth 10 in, height
+    10 in, and the reply says the file holds 2 objects and the sizes are of
+    the box round both.
+13. `flat-sheet.obj --as fixture --unit in`: width 10 in and depth 20 in,
+    Assumed; height Unknown, saying the body is flat in that direction (the
+    file's z); without all three sizes it has no shape, and that is said.
+
 Red before the piece: 1, 2, 3, 5, 6 (the program says of each file that it is
-not a kind it reads). Green after.
+not a kind it reads). Green after. Red before the fixes of call 310: 7 (the
+refusal's words), 11, 12, 13.

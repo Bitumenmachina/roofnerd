@@ -14269,3 +14269,55 @@ says what it waits on, which "Not entered" on a price would not).
 **As built.** No code. `VOCABULARY.md`; the two contracts; two sections of
 `demos/vocab4w.md`, three of whose lines (d6 to d8) are written from the
 source and are read off the window before piece d is issued.
+
+## Call 310: the OBJ and STEP import is judged and sent back; a file stated in inches was read as millimetres (2026-12-11)
+
+Contract 301F1b, built by a worker on another model in its own copy of the
+tree; not in this tree and not accepted.
+
+**What was run.** The lead read the patch for anything taken away: nothing
+was (the reading of an IFC model was moved into a function, unchanged; no
+test removed or altered). The lead built the command line's program from the
+worker's copy and ran `demos/maker-shape.sh`: steps 1 to 10 pass. The
+worker's own run: 1,369 tests in the eight packages that are not the
+window's, the three gates, `tools/licenses.sh`, `tools/portmap.sh`. A judge
+on another model tried to break it from five seats (estimator, finish
+carpenter, plumber or HVAC man, architect, first-time user):
+`research/judgment-makershape-1211.md`, eighteen findings.
+
+**What the judge found, and what is so.**
+
+- **M1 blocks, and is so** (the lead read the code): the file's unit was
+  taken from the first length-unit statement in its text. A STEP file stated
+  in inches gives the inch in millimetres, and the millimetre statement
+  usually stands first: such a file's sizes came in 25.4 times too small,
+  Assumed, their source saying "the file states millimetres". The unit is the
+  one the shape's context names.
+- M3 (an unread unit printed as the file's own statement), M5 (several bodies
+  made one box without a word), M6 (a flat body lost the two sizes it had),
+  M7, M11 and M16 (refusals that name a library or print the program's
+  insides and do not say what to do), M4, M8 and M15 (a line-only file
+  counted as a body; a point that is not a number, and a face that points to
+  nothing, dropped without a word), M13, M9, M12: so, and fixed in the same
+  round (`handoff/contracts/contract-301F1b-fix.md`, eleven points).
+- M2 and M14, an item's size in decimals ("23.622 in") where a placed
+  thing's place is written `1' 11 5/8"`: so. `demos/maker-shape.md` said
+  sixteenths from a line of another demonstration that is a connection's
+  size, not an item's; the program shows every item's size in decimals today,
+  an IFC maker's model's among them. **The page is changed to what the
+  program shows, by this call**, and an item's size written as the trade
+  writes it is owed as its own piece, the lead's, because it moves what
+  every item shows.
+- M10, M17, M18: read and left, each with its reason in the fix contract.
+
+**Decided.** Not accepted. One round of fixes, each with a test red before;
+then the lead's run in this tree after the four pieces of words are
+checkpointed, a second judgment of the fixes, the commit check. Also by this
+call: the hinge leaf's height is checked as a number within 0.004 in of the
+hand figure (a curve is read to within 0.1 mm, and the size's source says
+so), where the first script held the program's own string. When the window
+takes these files, its program answers the reader's hidden verb before it
+opens a window.
+
+**As built.** No code in this tree. `demos/maker-shape.md` (the shown sizes;
+step 7's words; steps 11 to 13), the fix contract, the judge's notes.
