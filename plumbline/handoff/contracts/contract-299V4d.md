@@ -83,6 +83,15 @@ words stand: grep each old word through the crate, and say every place).
     about a test moves), `demos/*.sh` and `demos/*.md` (grep each old word),
     `manual/manual.md` (then `python3 tools/manual.py build`), `README.md`.
 
+13. **A figure is shown whole** (call 313, the seats' W40): today the Recap's
+    "$518.40 of it rests on something assumed" loses its "$" at the left edge
+    of its cell. After point 7 the line is shorter. Take a picture of the
+    Recap at the window's opening size and at the smallest window
+    (`demos/smallw.sh` has how) and read both: the "$" of "${x} of it
+    Assumed" is on the screen in both places it stands. If it is still cut
+    with the shorter words, do not move the layout: say so in the report with
+    the picture's path, and the lead rules it.
+
 ## What is not this piece's
 
 "needs overhead", "needs profit", "needs both", "needs overhead and profit"
