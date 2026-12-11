@@ -14369,3 +14369,46 @@ check.
 
 **As built.** Words on screen only; no number, file or format moved. Four
 lines more in `tools/words-retired.txt`, each seen red by the worker.
+
+## Call 312: the import's fixes are judged a second time; two more ways a size could be wrong without a word (2026-12-11)
+
+**What it was.** The eleven fixes of call 310, applied in this tree and
+checkpointed (29a0d7c) after `tools/check.sh` passed on it (1,401 tests in the
+eight non-window packages, the new crate's among them by a line added to the
+check; 71 command-line demonstrations; gates, licences, port map; the sample
+house as it was). A second judge, on another model, from five seats
+(`research/judgment-makershape-1211b.md`).
+
+**Found.** Nothing that blocks. M1 held for the inch, the foot, the metre and
+the centimetre in either order of statements; a name that disagrees with its
+measure reads Unknown. Eleven of the eighteen held, five stand as ruled, one
+in part. Twelve new, two to fix:
+
+- N1: one context that lists two length units took the first listed. One
+  file read 600 in or 23.622 in by the order of a list, each time saying
+  "the file states". **So, and M1's harm again.** Every unit a context lists
+  is followed; two that differ leave the sizes Unknown.
+- N4: the three bytes a Windows editor writes first lost an OBJ file its
+  first point, and every face read one point off: 10 in where the file says
+  100 in, without a word. **So.** They are not part of the file.
+- N5: a point's fourth number divided the point. **So**: in an OBJ file it
+  is a weight for curves and a face does not use it. It is not used, and the
+  reply says how many points carry one.
+- N8: curves were read to within 0.1 of the file's own unit, as the first
+  fix contract asked: 0.1 mm in a millimetre file, 3.9 in in a metre file.
+  **The contract was wrong and it was the lead's.** 0.1 mm of the thing,
+  whatever the file's unit.
+- N7, N2, N3, N6, N9: so, each small, each built in the same round
+  (`handoff/contracts/contract-301F1b-fix2.md`, nine points).
+- N10 (the reader's own words in brackets carry "tokenizing" and "vertex"):
+  left to the command line's pass of words, V5, where every reply of the
+  command line is read. N11 (a point called flat): left; the size is Unknown
+  and says why. N0 was the brief's.
+
+**Decided.** Not accepted yet. One round, nine points, each red before; then
+the lead's `tools/check.sh`, a third reading of these nine by a judge, the
+commit check. `demos/maker-shape.md` has steps 14 to 18, written before the
+build.
+
+**As built.** No code by this call. The page's five steps, the contract, the
+judge's notes, `tools/check.sh` (the new crate's tests, in 29a0d7c).

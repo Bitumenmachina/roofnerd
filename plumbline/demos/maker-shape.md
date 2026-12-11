@@ -77,6 +77,29 @@ numbers left as they are: a file to prove the unit, not a thing anyone makes.)
     Assumed; height Unknown, saying the body is flat in that direction (the
     file's z); without all three sizes it has no shape, and that is said.
 
+14. `base-box-inch.step` with its one context listing both the inch and the
+    millimetre (a copy the script makes, in either order): no size is given.
+    Width, depth and height are Unknown, and the reply says the file names two
+    different length units and names them. (Call 312, N1: the first one listed
+    was taken, so one file read 600 in or 23.622 in by the order of a list.)
+15. `two-boxes.obj` with the three bytes a Windows editor puts first (a copy
+    the script makes): the reply of step 12, figure for figure: 110 in, 10 in,
+    10 in. (N4: the first point was lost and every face read one point off.)
+16. A box 10 x 10 x 10 written with a fourth number, 2, on one of its points
+    (a file the script writes), `--unit in`: width 10 in, depth 10 in, height
+    10 in, and the reply says 1 point carries a weight that is not used. (N5:
+    the point was divided by it and the width read 5 in. In an OBJ file the
+    fourth number is a weight for curves; a face does not use it.)
+17. `hinge-leaf-m.step`, the hinge leaf of step 6 stated in metres (every
+    length a thousandth of the millimetre file's): the sizes of step 6, width
+    3.937 in, depth 1.7717 in, height within 0.004 in of 0.3937 in, and each
+    size's source says curves are read to within 0.1 mm. (N8: a curve was
+    read to within 0.1 of the file's own unit, which in metres is 3.9 in.)
+18. `base-box.step` under the name `base-box.obj`, and `two-boxes.obj` under
+    the name `two-boxes.step` (copies the script makes): each is refused in
+    the words `plumbline kind` gives it, "the file is not what its ending
+    says", and neither refusal speaks of IFC. (N7.)
+
 Red before the piece: 1, 2, 3, 5, 6 (the program says of each file that it is
 not a kind it reads). Green after. Red before the fixes of call 310: 7 (the
-refusal's words), 11, 12, 13.
+refusal's words), 11, 12, 13. Red before the fixes of call 312: 14 to 18.

@@ -342,3 +342,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 14242 | Call 309: the Clashes tab's words; "Set against" was not a clearance (2026-12-11) |
 | 14273 | Call 310: the OBJ and STEP import is judged and sent back; a file stated in inches was read as millimetres (2026-12-11) |
 | 14325 | Call 311: four pieces of words are read and checkpointed; what moved in their checks (2026-12-11) |
+| 14373 | Call 312: the import's fixes are judged a second time; two more ways a size could be wrong without a word (2026-12-11) |
