@@ -97,3 +97,7 @@ network. If a tool refuses something, report it; do not go round it.
   changed; each script changed and the line; what the gate fired on; each window
   call, its names and results; anything you could not do. Say plainly what you
   did not run.
+
+## Accepted (call 306, 2026-12-11)
+
+For what it changed: the menu's rows, its sheets' titles, Export's rows, Import's seven rows below the buttons. The Import sheet's three buttons were not in the demonstration and are contract 299V1b. The lead's run: twenty window demonstrations on 124c544's programs; judged from seven seats (`research/judgment-vocab1-1211.md`); `tools/committed.sh` passed on 07fc88b.

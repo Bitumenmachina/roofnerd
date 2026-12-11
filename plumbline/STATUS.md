@@ -75,12 +75,19 @@ the build goes on without asking him, and what he is sent is the manual, changed
   `saidw` (36 lines) `quietw cardw screensw lettersw toolsw clashw tradesw moneyw scanw firstw benchw`. A
   judge on another model read the run's pictures from seven named seats (`research/judgment-said-1208.md`,
   twenty-five findings, ruled in call 298).
-- **`tools/committed.sh`: passed on 28a04c8 (126 test runs from a clean copy of the commit, the window's
-  crate among them)** (2026-12-08; run with `COMMITTED_LEAN=1`, call 253, the disk being short; it wants
-  more than 3 GB free). The window's programs last changed in 91728b7; the commits after it change records,
-  research and the manual's pictures only. They changed again in e0b6103 (piece V1, **a checkpoint, not
-  accepted**: the window's 136 tests pass on it; the lead has run no window demonstration on it and the
-  commit check has not been run on it). Nothing after 28a04c8 is evidence.
+- **V1, the job's menu in the trade's words (call 306), the lead's own run on programs of 124c544's code**
+  (2026-12-09): twenty window demonstrations, each alone: `bringw navw quietw screensw lettersw cardw waysw
+  sheetsw tracew fixes197w fixes209w scanw itemneww vocab1w itemlibw turnw itemsw firstw moneyw` on a first
+  run, `saidw` on its second (call 305 is why). A judge on another model read `demos/captured/vocab1/` from
+  seven named seats (`research/judgment-vocab1-1211.md`, ruled in call 306).
+- **Call 305, a cabinet box typed by hand, on programs of 07fc88b** (2026-12-11): the window's crate, 139
+  tests pass; the three gates; `boxesw` and `cabinetsw`, each alone, each on its first run; `boxesw` six
+  lines red of seven on 124c544's programs. `saidw` and `fixes197w` passed, first run, on the build before
+  the view's letters were mended (the last change of the fix). A judge on another model read the change
+  (`research/judgment-boxes-1211.md`).
+- **`tools/committed.sh`: passed on 07fc88b (126 test runs from a clean copy of the commit, the window's
+  crate among them)** (2026-12-11; run with `COMMITTED_LEAN=1`, call 253, the disk being short; it wants
+  more than 3 GB free). Nothing after 07fc88b is evidence.
 - After the earlier program left the branch, the roofing crate's 122 tests were run
   again and pass (three of them read two of its files, now kept byte for byte in
   `crates/roofing/tests/engine/`). The two rewritten gates were each proved red and
@@ -133,6 +140,12 @@ build it.
 
 ## What is not right
 
+- **The words on the screens are part way to the vocabulary** (calls 297, 299, 306). Right today: the
+  job's menu, its sheets' titles, Export's rows. Not right, by the judge from the seats
+  (`research/judgment-vocab1-1211.md`): the Import sheet's three buttons (V1b, next); the price's caption
+  "to verify ... riding", the tabs Layouts, Building and Verify in field (V4); Whole job, Cabinets and
+  items, Sizes (V2); the long lines (V6). No Known, Assumed or Unknown mark stands beside a dollar
+  figure of the recap (call 306, point 5).
 - **The accepted layout has four faults its judge weighs as blocking** (`research/judgment-layout-1206.md`,
   ruled in call 274; accepted with them owed, call 275). The first, the dock losing its drawing tools at larger
   lettering, is mended (call 282), and the second, a roof plane's tag whose number ran into its area (call
@@ -262,19 +275,6 @@ build it.
 
 **The work runs without gates again (call 304, Patrick, 2026-12-11: "no gates needed run everything").**
 
-**The lead's own run (2026-12-09) of every window demonstration V1 changed**, each
-alone, on programs frozen from 124c544's code (the head's code; the commits since are records).
-Twenty named: `bringw`, `navw`, `quietw`, `screensw`, `lettersw`, `cardw`, `waysw`, `sheetsw`,
-`tracew`, `fixes197w`, `fixes209w`, `scanw`, `itemneww`, `vocab1w`, `itemlibw`, `turnw`, `itemsw`,
-`firstw`, `moneyw` passed on a first run; `saidw` failed its first run and passed its second. None
-failed twice. **Not right:** in `saidw`'s failed run the cabinet boxes the script typed did not
-arrive (step S1: the tool's opening line stood where the "No run is started yet" line should have),
-and the builder saw the same once: two in five runs that day, against a first-run pass when piece S
-was accepted. Whether the script types too soon or the window drops typing is not known. **Gate 2
-(proposed, not begun, waits for the go-ahead):** that question first, by machine time only (`saidw`
-alone, several times, on these programs and on the programs of before V1); then the judge from the
-seats, the commit check, and V1 accepted or sent back.
-
 Everything is in this branch; nothing that matters was left on the machine it was built on.
 
 1. Read `CLAUDE.md`, then this file, then `DECISIONS.md` calls 256 to 301 (300 and 301 are Patrick's of 2026-12-08: local-only is client data on the machine and bars no tool; use what is needed, code and all, and fit what people need; 286 is Patrick's of 2026-12-07: the cloud, the record kept current, pictures read from each user's seat; 287 is what the first read from the seats found in the manual's pictures and where each group goes; 289 accepts the card of the tool in hand and says where what its judge left goes; 290 rules the survey of words: what "none", "no figure" and "not entered" mean, a message is never cut, a clash's label, and which piece takes each; 291 accepts the manual's trade sections and says what their judge found in the program; 292 and 293 rule the three places the wording pass stopped; 294 accepts its first piece, W1, lists every word that changed and says where what its judge found goes; 295 rules what each seat found in the manual's pictures; 296 and 298 are piece S, its first round and its acceptance; **297 is Patrick's of 2026-12-08: the screens were wordy and read as a machine's, and the words are to be construction's, short, confirmed against existing construction software**; 299 is the vocabulary that answers it, and its pieces).
@@ -285,23 +285,15 @@ Everything is in this branch; nothing that matters was left on the machine it wa
    **call 297's work first** (it takes the place of W2a, W2b and W3). The vocabulary is decided:
    `VOCABULARY.md`, one thing one word (call 299), and `tools/gate-language.sh` refuses a word on
    `tools/words-retired.txt`. Its pieces, each run on the window and judged before the next: V1 the job's
-   menu and its sheets (contract `handoff/contracts/contract-299V1.md`, demonstration `demos/vocab1w.md`:
-   **built and pushed as a checkpoint, e0b6103, not accepted**. Its builder left five things open and
-   they are the mend, `handoff/contracts/contract-299V1-mend.md`: two rows named Catalog; `saidw` red
-   because "spec sheet" is three letters shorter than the words it replaced; a line of `vocab1w.md` no
-   person could reach (corrected in the md); old words in the demonstrations' own pages; and
-   `navw` (failed one run), `tracew`, `itemlibw`, `turnw`, `fixes197w` never seen to pass on it. The
-   mend is built and pushed as a checkpoint too, 124c544, not accepted: the window's 137 tests pass on
-   it; on programs frozen from it the mend's worker saw `vocab1w`, `saidw`, `itemlibw`, `turnw` and
-   `itemsw` pass and the lead `bringw` (each a first run). Left by the mend: "the job's tool chest"
-   in the message after Export (`bring.rs`), which is V3's word. The
-   manual's pictures `bring-in` and `items` are of 124c544; its other twenty-one are older than V1's
-   words (the next-step line still ends "done" in them) and are retaken at V1's acceptance. After
-   the mend: the lead's own run of `vocab1w` and of every demonstration whose script e0b6103 changed
-   (`git show --stat e0b6103 -- demos`), three names a call; a judge from the seats (estimator,
-   builder, framer, electrician, plumber, homeowner, first-time user); `tools/committed.sh`; the
-   acceptance call with every word, was and is, and the three report workbooks' new file names; the
-   manual's pictures that show the job's menu, Import and Export retaken); V2 the dock, the tools, the view; V3 a thing's panel, the
+   menu and its sheets: **accepted (call 306) for what it changed**; the Import sheet is not right until
+   V1b. **V1b is next** (`handoff/contracts/contract-299V1b.md`; `demos/vocab1w.md` lines 4 and 8): the
+   Import sheet's three buttons become Drawing, Sample assemblies, Sample catalog, with the sentences
+   that name them; about seventeen demonstrations click them and are run again. **Then V4, moved ahead
+   of V2** (call 306): the estimate window, with the price's caption and the step that say "to verify"
+   and "riding" (they become VIF and cost impact together, or one screen says two words);
+   `research/words-sheet-1211.md` is the survey its contract is written from. The manual's pictures
+   `bring-in` and `items` are of 124c544; its other twenty-one are older than V1's words and are retaken
+   after V1b from its runs. Then V2 the dock, the tools, the view; V3 a thing's panel, the
    items, Edit item; V4 the estimate window; V5 the model's and the command line's words; V6 on, the
    messages cut to a line, never losing a figure, a Known, Assumed or Unknown, or what a total excludes.
    Then piece S2 (calls 296 and 298: what was said, shown while a list is open at the left, as on the

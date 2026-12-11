@@ -52,3 +52,7 @@ item 5 pass on your frozen programs (a second run that passes is said as a
 second run). Your last message is the report: each word and figure changed
 (was, is, file, line); the working for item 2; what the Export row writes and
 how you know; each window call and its results; what you did not do.
+
+## Accepted (call 306, 2026-12-11)
+
+With contract 299V1, on the same runs.

@@ -13995,3 +13995,104 @@ started: F no longer frames the view, B, U, L, C and the other letters no
 longer act on what is selected, and a number no longer says the tool-key
 line; each is answered with the cabinet line. Nothing else moves; no number,
 no file.
+
+**As built (2026-12-11, commit 07fc88b).** `box_before_a_run` and the `boxes`
+flag in `keys` (`main.rs`); `Doc::boxes_in_hand` (`model.rs`); `orbit_input`
+(`scene.rs`): W, A, S, D, Q and E do not walk the view while a box is typed
+(the arrows still turn it). Two tests added (139 in the window's crate). No
+test removed, renamed or eased. `demos/boxesw.sh` (S held across two frames,
+B, 3, 6, Enter, with a wall selected): six of its seven lines red on the
+programs of 124c544 (an allowance of $36.00 set on the wall; the plan walked
+1,064 dots), all green on this commit's programs, first run. `cabinetsw`
+passed on them, first run; `saidw` and `fixes197w` passed, first run, on the
+build before the view's letters were mended. `tools/committed.sh` passed on
+07fc88b (126 test runs). A judge on another model read the change
+(`research/judgment-boxes-1211.md`): K1, the view's letters still walked: a
+fault, mended. K2, the demonstration's line for an open field could not go
+red: mended, and seen red. A third the lead found reading the red run: the
+view's line passed on the old programs because S was let go inside one slow
+frame: the key is now held. K3: saying it once is held by the
+demonstration's lines B1 and B4 and by no test of the crate. K4: = - . [ ]
+still act with Cabinets in hand; no box holds one. K5: the burst's own branch
+stays for a burst of other characters. **Accepted.**
+
+## Call 306: the first vocabulary slice is judged; what it changed is accepted, and the rest is sent on by name (2026-12-11)
+
+**What was run.** The lead's own run of the twenty window demonstrations V1
+changed, each alone, on programs of 124c544's code (2026-12-09): nineteen
+passed on a first run; `saidw` failed its first and passed its second, and
+call 305 is why. A judge on another model read `demos/captured/vocab1/` from
+seven seats (estimator, builder, framer, electrician, plumber, homeowner,
+first-time user): `research/judgment-vocab1-1211.md`, sixty-two entries.
+
+**What the judge found that is so.** The menu's rows and the Export sheet match
+`VOCABULARY.md` and read right from every seat. Three findings it says block:
+the Import sheet still holds "Add drawing", "Starter assemblies" and "Starter
+tool chest" (J2, J18), and the price's caption reads "85 to verify, $17,060.62
+riding" (J39). The first two are the lead's miss, not the builder's: the
+demonstration named Import's rows "for what is not a drawing" and left the
+three buttons out, and the builder built what was written.
+
+**Decided.**
+
+1. **V1 is accepted for what it changed**: the menu's nine rows, the titles of
+   its sheets, Export's rows, Import's seven rows below the buttons, Activity
+   log, Keyboard shortcuts, Getting started's name and its line under the
+   price, the count of the text's size, Pin and Pinned. The Import sheet is
+   not right until V1b.
+2. **V1b, next and small** (`handoff/contracts/contract-299V1b.md`): the three
+   buttons become Drawing, Sample assemblies, Sample catalog; the sentences
+   that name or answer them follow by that word; Getting started's second
+   step reads "Import a drawing and set its scale"; "Bring one in from the
+   job's menu" becomes "Import one (Job menu, Import)" (J34, J43).
+   `demos/vocab1w.md` lines 4 and 8 hold it. Import's rows name no kind of
+   file (J19, J20): each takes several, and the list that opens shows only
+   the files it can take; Export's rows name the kind because one estimate is
+   written two ways.
+3. **The price's caption goes with the tab it opens.** "to verify" and "riding"
+   are the words of the Verify in field tab, the next step's line and the
+   step itself (J35, J39, J40, J50). Changed alone, the caption would say VIF
+   over a tab that says Verify in field. They change together in V4 (the
+   estimate window), and **V4 is moved ahead of V2**: it is what an estimator
+   reads most.
+4. **Sent on by name, each to the piece that owns its screen.** V2 (the dock,
+   the tools, the view's cluster): "Whole job", "Cabinets and items", "More
+   tools", "Sizes", the switches' "Show ..." names, "Put the next step away",
+   the tilt lines, "Fly to", "Save picture" (J4, J7, J8, J9, J17, J29, J41,
+   J42, J45). V4: the tabs "Layouts" and "Building", "values", the recap's
+   "lines", "By division 16 of 16 with work in them", the title cut before
+   "(not a real job)" (J6, J13, J14, J50 to J55). V6 (messages cut to a line):
+   the line said at opening, "This job has no levels: ...", the steps'
+   how-lines, "Opened." (J3, J15, J16, J33, J48, J61).
+5. **Not a word.** No Known, Assumed or Unknown mark stands beside a dollar
+   figure of the recap (J56). That is the fixed rule's (flag, never
+   fabricate), not new scope: V4 shows beside the Price what the model
+   already says of what it rests on; if the model does not say it, that is a
+   call of its own before V4 is issued. At 720 by 520 the dock
+   folds Roof into More tools (J57): as call 283 decided, and the way to it is
+   on the map. An activity log that holds only changes to the text's size
+   (J26) is V6's: what is worth a line.
+6. J1 is not a fault: `tools/words-retired.txt` is at the repository's root,
+   and the judge was pointed at `plumbline/tools/`.
+
+**As built (V1: commits e0b6103 and 124c544; the commit check passed on
+07fc88b, which holds them).** Was, then is. The menu's rows: Bring in, Import;
+Write out, Export; Save job, Save; Save a copy, Save as; What was said,
+Activity log; Keys, Shortcuts (its sheet: Keyboard shortcuts); Next steps and
+The first job, Getting started; Lettering, Text size ("Text size: n of 4";
+Smaller text, Larger text). Keep open and Kept open, Pin and Pinned. The line
+under the price: "Next: {step} · {n} of {m}", no "done". Export's rows: IFC,
+Estimate (Excel), Estimate (CSV), Supplier report, Subcontractor report, PM
+report, Catalog (CSV), VIF list. Import's rows: Price list, Assemblies,
+Estimate, IFC model, Spec sheet, Catalog, Scan. "Brought in" in the window's
+own messages, "Imported". **Three file names the window writes changed**: the
+workbooks end " supplier report.xlsx", " subcontractor report.xlsx" and " PM
+report.xlsx" (they ended "for suppliers", "for subcontractors", "for the
+PM"); nothing reads them back by name. The name a brought-in estimate falls
+back to is "estimate" (it was "prior estimate"). Tests: none removed or
+renamed; `bench.rs`'s test of a typed size now holds the model's own constant
+in place of a copy of its words; a count of letters moved 53 to 48 with the
+words it counts; one test added ("No activity."). `tools/words-retired.txt`
+gained nine lines and the language gate passes. Two names stand twice on the
+map and are told apart by number: Save, Getting started. Left for later
+pieces: "the job's tool chest" in the line after Export (V3).
