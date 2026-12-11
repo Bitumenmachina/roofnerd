@@ -1,6 +1,7 @@
 //! Each alternate's price stands in the compare (call 318), to the figures worked by hand
 //! in `demos/options.md`: the price the estimate has, what it waits on where a percentage
-//! was never entered, and no figure where the job has no job cost. No other row moves.
+//! was never entered, and no figure where the job has no job cost. The count of lines left
+//! out stands under the price and names both (point 8); no other row moves.
 
 #[allow(dead_code)]
 mod common;
@@ -28,12 +29,12 @@ fn price(table: &view::Options) -> &view::OptionRow {
 }
 
 #[test]
-fn the_price_row_stands_under_the_job_cost_and_what_it_leaves_out() {
+fn the_price_row_stands_under_the_job_cost_and_over_what_both_leave_out() {
     let (mut a, mut b) = (addition_layout("Addition 12 ft", 36.0), addition_layout("Addition 16 ft", 40.0));
     let table = options(&mut [&mut a, &mut b]);
     let labels: Vec<&str> = table.rows.iter().map(|r| r.label.as_str()).collect();
     let at = labels.iter().position(|l| *l == "job cost").unwrap();
-    assert_eq!(&labels[at..at + 3], ["job cost", "left out of the job cost", "price"]);
+    assert_eq!(&labels[at..at + 3], ["job cost", "price", "left out of job cost and price"]);
     assert_eq!(price(&table).group, view::OptionGroup::Cost);
     assert_eq!(price(&table).unit, "$");
 }
@@ -135,7 +136,7 @@ fn no_other_row_of_the_compare_moves_and_no_job_is_changed() {
             "walls, existing to remain | 64 LF | 64 LF | same",
             "walls, to demolish | 16 LF | 16 LF | same",
             "job cost | ~$5,777.00 | ~$7,137.00 | +$1,360.00",
-            "left out of the job cost | none | none | same",
+            "left out of job cost and price | none | none | same",
             "6 Wood and Plastics | ~$4,320.00 | ~$5,184.00 | +$864.00",
             "9 Finishes | ~$1,457.00 | ~$1,953.00 | +$496.00",
         ]
@@ -148,4 +149,30 @@ fn said_in_a_cell_the_two_together_are_the_markup() {
     assert_eq!(PriceNeeds::OverheadAndProfit.said_in_a_cell(), "needs markup");
     assert_eq!(PriceNeeds::Overhead.said_in_a_cell(), "needs overhead");
     assert_eq!(PriceNeeds::Profit.said_in_a_cell(), "needs profit");
+}
+
+/// A price over a job cost that leaves a line out is the price of the lines in it, not of the
+/// job (call 318, point 8): the row right under the price counts what both leave out.
+#[test]
+fn what_a_price_leaves_out_is_counted_right_under_it() {
+    let (mut a, mut b) = (addition_layout("Addition 12 ft", 36.0), addition_layout("Addition 12 ft, living floor open", 36.0));
+    markup(&mut a, Some("10"), Some("8"));
+    markup(&mut b, Some("10"), Some("8"));
+    let living = {
+        let mut q = b.world.query::<(&Node, &Kind)>();
+        q.iter(&b.world).find(|(n, k)| **k == Kind::Room && n.name == "Living").map(|(n, _)| n.path.clone()).unwrap()
+    };
+    b.add_line(&living, "Flooring", "floor_area", Some(Class::Material), false).unwrap();
+    b.derive();
+    let table = options(&mut [&mut a, &mut b]);
+    let labels: Vec<&str> = table.rows.iter().map(|r| r.label.as_str()).collect();
+    let at = labels.iter().position(|l| *l == "price").unwrap();
+    assert_eq!(labels[at + 1], "left out of job cost and price");
+    let left = &table.rows[at + 1];
+    assert_eq!(left.figures.iter().map(|f| f.said(left.unit)).collect::<Vec<_>>(), ["none", "1 line"]);
+    assert_eq!(left.difference_said(), "+1 line");
+    // The price is still the estimate's own figure for the lines that are in it: 5,777.00 x 1.10 x 1.08.
+    let price = price(&table);
+    assert_eq!(price.figures.iter().map(|f| f.said(price.unit)).collect::<Vec<_>>(), ["~$6,863.08", "~$6,863.08"]);
+    assert!(!labels.contains(&"left out of the job cost"));
 }

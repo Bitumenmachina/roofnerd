@@ -1755,9 +1755,6 @@ pub fn options(jobs: &mut [&mut Job]) -> Options {
         push(OptionGroup::Walls, label.into(), "LF", walls.iter().map(|w| from_sum(&sum_of("LF", &w[at]))).collect());
     }
     push(OptionGroup::Cost, "job cost".into(), "$", estimates.iter().map(|e| match e.job_cost.value { Some(x) => OptionFigure::Is(x, e.job_cost.status), None => OptionFigure::NoFigure }).collect());
-    // What each job cost leaves out, so two job costs are not set side by side as if both
-    // were whole (call 157): the lines the estimate has no figure for.
-    push(OptionGroup::Cost, "left out of the job cost".into(), "lines", estimates.iter().map(|e| OptionFigure::Is(e.job_cost.left_out.len() as f64, Status::Known)).collect());
     // The price, as the estimate has it (call 318): an owner is quoted the price, not the job cost. Where it waits on a percentage it says which.
     push(
         OptionGroup::Cost,
@@ -1772,6 +1769,9 @@ pub fn options(jobs: &mut [&mut Job]) -> Options {
             })
             .collect(),
     );
+    // What each job cost leaves out, and so each price over it: the lines the estimate has no figure for (call 157). It stands
+    // under both and names both, so that neither is set beside another as if it were whole (call 318, point 8).
+    push(OptionGroup::Cost, "left out of job cost and price".into(), "lines", estimates.iter().map(|e| OptionFigure::Is(e.job_cost.left_out.len() as f64, Status::Known)).collect());
     for (i, d) in Division::ALL.iter().enumerate() {
         let totals: Vec<&MoneyTotal> = estimates.iter().map(|e| &e.divisions[i].total).collect();
         if totals.iter().any(|t| t.members > 0 || !t.left_out.is_empty()) {

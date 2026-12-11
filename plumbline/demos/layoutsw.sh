@@ -121,17 +121,25 @@ xdotool key F2; drawn_for 3 4                  # saved: the kept copy, which is 
 sheet "Alternate addition-12"; sleep 14; park
 cp "$T/map.txt" "$T/map-reopened.txt"
 shot                                     # 10 A open again
+sheet "Estimate"; sleep 3; park          # overhead and profit typed on A's Recap, where they stand (call 318, point 9)
+sheet_at "Overhead percent" 4; sleep 2; xdotool type --delay 300 "10"; drawn_for 3 2; xdotool key Return; drawn_for 3 4
+sheet_at "Profit percent"; sleep 2; xdotool type --delay 300 "8"; drawn_for 3 2; xdotool key Return; drawn_for 3 4
+sheet "Alternates"; sleep 3; park
+sheet "Compare"; sleep 3; park
+sheet "Alternate addition-16"; sleep 6; park
+cp "$T/map.txt" "$T/table-priced.txt"
+shot                                     # 11 A with its markup against Addition 16 ft without: a price, and what the other needs
 close_window
 SESSION
 chmod +x "$T/session.sh"
 timeout 2400 xvfb-run -a -s "-screen 0 2500x980x24" "$T/session.sh" || true
 if [ -s "$T/missing.txt" ]; then echo "FAIL: the session stopped: a control it was to click was not on screen"; cat "$T/missing.txt"; exit 1; fi
 if grep -q "panicked" "$T/app.log"; then echo "FAIL: the program panicked"; grep -A3 panicked "$T/app.log" | head; exit 1; fi
-for n in 01 02 03 04 05 06 07 08 09 10; do
+for n in 01 02 03 04 05 06 07 08 09 10 11; do
   [ "$OUT/$n-model.png" -nt "$T/before.json" ] && [ "$OUT/$n-sheet.png" -nt "$T/before.json" ] || { echo "FAIL: no picture $n of both windows from this run"; exit 1; }
 done
-[ -s "$T/map-reopened.txt" ] || { echo "FAIL: the session did not run to its end"; exit 1; }
-echo "  20 pictures saved to $OUT (model and sheet, after each of 10 steps)"
+[ -s "$T/table-priced.txt" ] || { echo "FAIL: the session did not run to its end"; exit 1; }
+echo "  22 pictures saved to $OUT (model and sheet, after each of 11 steps)"
 
 echo
 echo "== What the window said =="
@@ -204,6 +212,14 @@ def rows(path):
         if len(parts) >= 4 and parts[0] == "sheet" and parts[1].startswith("Alternates row | "):
             out.append(" ".join(parts[1][len("Alternates row | "):].replace(" | ", " ").split()))
     return out
+# The same rows from the top of the table down (the map lists a window's controls by name; a row's place is its last figure).
+def rows_down(path):
+    out = []
+    for line in open(path):
+        parts = line.rstrip("\n").split("\t")
+        if len(parts) >= 4 and parts[0] == "sheet" and parts[1].startswith("Alternates row | "):
+            out.append((float(parts[3]), " ".join(parts[1][len("Alternates row | "):].replace(" | ", " ").split())))
+    return [r for _, r in sorted(out)]
 def heading(path):
     for line in open(path):
         parts = line.rstrip("\n").split("\t")
@@ -221,9 +237,12 @@ price = [r for r in kept if r.startswith("price ")]
 if price != ["price needs overhead and profit needs overhead and profit not worked"]:
     sys.exit("FAIL: the table's price row reads: %s" % price)
 print("    " + price[0])
-if not any(r.startswith("left out of the job cost") for r in kept):
-    sys.exit("FAIL: the table has no row 'left out of the job cost': %s" % kept)
-print("    " + [r for r in kept if r.startswith("left out of the job cost")][0])
+# What the job cost and the price leave out is counted in the row right under the price (call 318, point 8).
+left = "left out of job cost and price none none same"
+down = rows_down(t + "/table-kept.txt")
+if left not in down or down.index(left) != down.index(price[0]) + 1 or down.index(price[0]) != down.index("job cost ~$5,777.00 ~$5,777.00 same") + 1:
+    sys.exit("FAIL: from the top down the cost rows are not job cost, price, '%s': %s" % (left, down))
+print("    " + left)
 if any(not (r.endswith("same") or r.endswith("none none same") or r.endswith("not worked")) for r in kept):
     sys.exit("FAIL: the copy is A with another title: every row reads same\n  " + "\n  ".join(kept))
 cli = cli_rows(open(t + "/cli-kept.txt").read())
@@ -256,6 +275,22 @@ print("    all %d rows are the command line's rows, word for word" % len(shown))
 if away:
     sys.exit("FAIL: after Remove the table is still on the sheet: %s" % away)
 print("    after Remove: no row of the table is on the sheet")
+# 4. Overhead 10 and profit 8 typed on A's Estimate tab, A compared with Addition 16 ft, which has neither (call 318, point 9).
+# By hand: 5,777.00 + 577.70 = 6,354.70; profit 508.376; price 6,863.076, so ~$6,863.08. No other row moves.
+priced = rows(t + "/table-priced.txt")
+for want in ("job cost ~$5,777.00 ~$7,137.00 +$1,360.00", "price ~$6,863.08 needs overhead and profit not worked", "left out of job cost and price none none same"):
+    if want not in priced:
+        sys.exit("FAIL: with A's markup entered the sheet has no row reading: %s\n  it has: %s" % (want, "\n  ".join(priced)))
+    print("    " + want)
+down = rows_down(t + "/table-priced.txt")
+at = down.index("job cost ~$5,777.00 ~$7,137.00 +$1,360.00")
+if down[at:at + 3] != ["job cost ~$5,777.00 ~$7,137.00 +$1,360.00", "price ~$6,863.08 needs overhead and profit not worked", "left out of job cost and price none none same"]:
+    sys.exit("FAIL: from the top down the cost rows are not job cost, price, and what both leave out: %s" % down[at:at + 3])
+print("    from the top down: job cost, price, what both leave out")
+moved = [r for r in priced if not r.startswith("price ") and r not in shown] + [r for r in shown if not r.startswith("price ") and r not in priced]
+if moved:
+    sys.exit("FAIL: a row other than the price moved when overhead and profit were typed: %s" % moved)
+print("    every other row is as it was before the markup was typed")
 PY
 
 echo
@@ -322,8 +357,10 @@ line("p1", "three jobs side by side: what a price waits on is said in a cell's w
 line("p2", "two jobs side by side: the same words", kept.count("needs markup") == 2 and "needs overhead and profit" not in kept, [w for w in kept if w.startswith("needs")] or "no such words")
 def cut(path):
     return [" ".join(l.rstrip("\n").split("\t")[2].split()) for l in open(path) if l.startswith("cut\tsheet\t")]
-cuts = {f: cut(t + "/" + f) for f in ("table-kept.txt", "table-alike.txt", "table.txt")}
-line("p3", "no word or figure of the estimate window is cut at the side of its cell, with one alternate, with two, and with another job", not any(cuts.values()), {f: c for f, c in cuts.items() if c} or "none cut")
+cuts = {f: cut(t + "/" + f) for f in ("table-kept.txt", "table-alike.txt", "table.txt", "table-priced.txt")}
+priced = sheet_texts(t + "/table-priced.txt")
+line("p4", "with overhead 10 and profit 8 typed on this job: its price is a figure, ~$6,863.08, once; the other job's cell reads needs markup; no $0.00", priced.count("~$6,863.08") == 1 and priced.count("needs markup") == 1 and "$0.00" not in " ".join(priced), [w for w in priced if w.startswith("needs") or w == "~$6,863.08" or "$0.00" in w] or "no such words")
+line("p3", "no word or figure of the estimate window is cut at the side of its cell, with one alternate, with two, with another job, and with a price in the row", not any(cuts.values()), {f: c for f, c in cuts.items() if c} or "none cut")
 line("b6", "with two compared the card reads: " + most, most in alike and "this job and 2 alternates" in alike and not any("compared, the most" in w for w in alike), [w for w in alike if "the most" in w] or "no such line")
 old = re.compile(r"layout|set beside|take it away|lets go", re.I)
 found = []

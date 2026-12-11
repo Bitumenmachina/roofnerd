@@ -14763,4 +14763,58 @@ page, written first, with the figures worked by hand.
    cell. The dollar sign cut at the Recap's edge (call 313, W40) is read
    the same way in V4d.
 
+**Judged** (2026-12-11, on the programs of 0271792; an agent that did not
+build it, at the command line and from four seats: the builder, the
+estimator, the homeowner, the architect;
+`research/judgment-compare-price-1211.md`). No price was wrong: every one
+agreed to the cent with the hand figure and with `plumbline estimate`
+(percentages of 0, 100 and 1000, decimals, half cents, one percentage
+entered and not the other, one entered as not known, an empty job, an
+allowance only, Known against Assumed, three jobs, one job twice, the order
+reversed); no job file was changed by a compare; nothing was cut. Five to
+fix and five small, ruled here.
+
+8. **A price over a job cost that leaves a line out read as the price of
+   the job** (the judge's F1). The estimate says under such a price "it
+   leaves out 1 line ... it is the price of the lines in the job cost, not
+   of the job"; on the compare the count of lines left out stood above the
+   price and named the job cost only. **The row moves under the price and
+   names both: "left out of job cost and price".** The cost group reads job
+   cost, price, and then what both leave out. Its figures are the ones it
+   had. (This renames a row of call 157 and moves it: the tests and the
+   demonstrations that find it by its name follow the name. The first
+   name tried, "left out of the job cost and the price", was cut at the
+   side of the first column with three jobs, and point 7's line said so on
+   its first run; the name was shortened and nothing was widened.)
+9. **No picture showed a figure in the price's row** (the judge's fifth).
+   `layoutsw` gains a step: overhead 10 and profit 8 typed on the Estimate
+   tab of the job in the window (and not saved), the compare opened against
+   Addition 16 ft, which has neither, and the picture read. By hand, on the
+   job cost of ~$5,777.00: overhead $577.70, cost and overhead $6,354.70,
+   profit $508.376, price $6,863.076, so **~$6,863.08** against "needs
+   markup", difference "not worked"; no other row moves, and the job's
+   file is as it was.
+10. **One need, three wordings** ("needs markup" in a cell, "needs overhead
+    and profit" on the Estimate tab and the command line, "needs both" in
+    the Recap). One thing has one word: **where both are missing the words
+    are "needs markup", everywhere.** It is not done in this call: the
+    short form stands in the top bar and the Recap, where two more letters
+    have to be seen to fit at every size before they are shipped, and the
+    words are the model's since point 4. It is piece V5's, with this
+    decision made.
+11. **Left as they are, and why.** "needs markup" does not say where markup
+    is entered: a cell has no room, the Estimate tab's Recap says it in
+    full beside the two fields, and the estimator is the seat that enters
+    it. The homeowner reads the bold job cost as the price while markup is
+    not entered, and the red as a fault: a compare without its markup is an
+    estimator's unfinished sheet and is red for that reason; with markup
+    entered the price is the bold figure under it (point 9's picture). A
+    percentage entered as not known gives "no figure" without its reason on
+    the compare: the Estimate tab gives the reason. Two rows where neither
+    job has anything read "not worked" in one and "same" in the other
+    (walls with none, lines left out with none): older than this call, the
+    model's words, piece V5's, with "not worked" itself. A column headed
+    with its file's name beside its title: only where two jobs have one
+    title (call 315), and it is how they are told apart.
+
 **As built.** Below, when it is.

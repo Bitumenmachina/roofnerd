@@ -304,7 +304,7 @@ fn a_room_line_that_reaches_nothing_is_said() {
     assert!(said[0].contains("its end at 6,8 meets no wall"), "{said:?}");
 }
 
-/// `options`: the "left out of the job cost" row, with each layout's count of lines the estimate
+/// `options`: the "left out of job cost and price" row (its name since call 318), with each layout's count of lines the estimate
 /// leaves out; none reads none; the last less the first.
 #[test]
 fn options_say_what_each_job_cost_leaves_out() {
@@ -318,7 +318,7 @@ fn options_say_what_each_job_cost_leaves_out() {
     };
     let (mut a, mut b) = (make(true), make(false));
     let table = options(&mut [&mut a, &mut b]);
-    let row = table.rows.iter().find(|r| r.label == "left out of the job cost").unwrap();
+    let row = table.rows.iter().find(|r| r.label == "left out of job cost and price").unwrap();
     assert_eq!(row.figures, [OptionFigure::Is(0.0, Status::Known), OptionFigure::Is(1.0, Status::Known)]);
     assert_eq!(row.figures.iter().map(|f| f.said(row.unit)).collect::<Vec<_>>(), ["none", "1 line"]);
     assert_eq!(row.difference_said(), "+1 line");
