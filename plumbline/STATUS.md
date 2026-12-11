@@ -5,8 +5,8 @@ nothing is added below, and what is no longer so is taken out. How it came to be
 is the calls in `DECISIONS.md` (`DECISIONS-index.md` finds one). Everything this file
 held before 2026-11-26 is `STATUS-history.md`.
 
-**As of 2026-12-08, the lead. It is not a release candidate and it is not tagged.**
-Parts A and B1 of the window's layout are accepted (call 275). Of the four faults owed on them two are mended and accepted (the dock at larger lettering, call 282; the roof plane's tag, call 284), and so are the smallest windows (the lettering, call 285; the card of the tool in hand, call 289), the first piece of the wording pass, W1 (call 294), and piece S (call 298: what was said is never cut; a clash's mark says what meets what). **Patrick's ruling of 2026-12-08 (call 297) is the work now**: the screens were wordy and read as a machine's; the words are to be construction's, short, and confirmed against existing construction software. "Where it stopped" below is the first read and the next work.
+**As of 2026-12-11, the lead. It is not a release candidate and it is not tagged.**
+Parts A and B1 of the window's layout are accepted (call 275). Of the four faults owed on them two are mended and accepted (the dock at larger lettering, call 282; the roof plane's tag, call 284), and so are the smallest windows (the lettering, call 285; the card of the tool in hand, call 289), the first piece of the wording pass, W1 (call 294), and piece S (call 298: what was said is never cut; a clash's mark says what meets what). **Patrick's ruling of 2026-12-08 (call 297) is the work now**: the screens were wordy and read as a machine's; the words are to be construction's, short, and confirmed against existing construction software. Of that work the job's menu (V1, call 306), Import's buttons (V1b, call 308) and four pieces of words (V1c, V4a, V4b, V4c: Import's order and its list, VIF list and cost impact, Alternates and Compare, the Takeoff tab; call 315) are accepted, and so is the first import of the second lane: a maker's OBJ or STEP file as an item, at the command line (call 317). "Where it stopped" below is the first read and the next work.
 
 ## Where the work is
 
@@ -29,11 +29,11 @@ the build goes on without asking him, and what he is sent is the manual, changed
 
 ## What was run, and on which commit
 
-- **The command line's side, on the tree with the files crate** (the lead's own run, 2026-11-28, `tools/check.sh` with the port map): 1,350 tests
-  of the seven crates pass (the model 759, the command line 94, the workbook 7, the BIM
-  file 131, the roof 122, the plans 231, the files 6); all 70 command-line demonstrations
-  pass and none says FAIL; the three gates, the port map and the licence check pass; the
-  sample whole house (`plumbline sixteen`) is 880d9fd3c364b5f7, as it has been, and
+- **The command line's side, on 35229be** (the lead's own run, 2026-12-11, `tools/check.sh` with the port map): 1,429 tests
+  of the eight crates pass (the model 763, the command line 121, the workbook 7, the BIM
+  file 131, the roof 122, the plans 231, the files 10, the bodies 44); all 71 command-line
+  demonstrations pass and none says FAIL; the three gates, the port map and the licence check
+  pass; the sample whole house (`plumbline sixteen`) is 880d9fd3c364b5f7, as it has been, and
   prices at $393,981.66.
 - **The window, on the accepted layout: the lead's own run of all 48 demonstrations** (2026-12-06, one at a
   time, nothing beside them; `tools/window-run.sh`, three names a call). On the programs of 79a3936: 46 passed
@@ -92,11 +92,20 @@ the build goes on without asking him, and what he is sent is the manual, changed
   read the pictures from seven named seats (`research/judgment-vocab1b-1211.md`, ruled in call 308).
 - **The reader trial on makers' own files (call 307)** (2026-12-11): the lead's build and run in scratch,
   each reader under a limit of memory and time; `research/trial-makers-files-1211.md` has what each gave.
-- **`tools/committed.sh`: passed on 835da7a (126 test runs from a clean copy of the commit, the window's
+- **Four pieces of words, V1c, V4a, V4b and V4c, with the nine lines the seats' two readings added (calls
+  311, 313, 315), the lead's own runs** (2026-12-11), each demonstration alone, each on its first run. On the
+  programs of 0c6d393: `vocab1w vocab4w layoutsw pagew fixes209w scanw fixes197w quietw moneyw fieldw`. On the
+  programs of 531963a (the last two lines in): `twoplansw tracew layoutsw fixes209w vocab4w`. The window's
+  crate, 139 tests pass. A judge on another model read the first run's pictures from seven named seats, twice
+  (`research/seats-words-1211c.md`, `seats-words-1211d.md`); the lead read the last two lines' pictures.
+- **A maker's OBJ or STEP file imported as an item (calls 307 to 317), the lead's own run on 63a0dde**
+  (2026-12-11): the bodies' crate 44 tests, the files' 10, the command line's 121; `demos/maker-shape.sh`
+  (21 steps), `maker-model.sh`, `kind.sh`. A judge on another model read it four times and confirmed the
+  last mends (`research/judgment-makershape-1211.md`, `b`, `c`, `d`).
+- **`tools/committed.sh`: passed on 35229be (133 test runs from a clean copy of the commit, the window's
   crate among them)** (2026-12-11; run with `COMMITTED_LEAN=1`, call 253, the disk being short; it wants
-  more than 3 GB free). Its first run on that commit ended failed without a word, beside another build;
-  the second, alone, passed, and the check now names the step it stops at (call 308). Nothing after
-  835da7a is evidence.
+  more than 3 GB free; it is run with no window run and no other build going: it does not hold the
+  window's lock between its steps). Nothing after 35229be is evidence.
 - After the earlier program left the branch, the roofing crate's 122 tests were run
   again and pass (three of them read two of its files, now kept byte for byte in
   `crates/roofing/tests/engine/`). The two rewritten gates were each proved red and
@@ -118,7 +127,7 @@ be gone; every other cargo command goes through `tools/quiet.sh`.
 
 **What the window cannot do that the command line can** (step 6): bring in a CAD
 drawing (DXF), a TIFF, a scanner's own files (LAS, LAZ, E57), the measured marks on a
-PDF, a maker's model, the database, the field's sheet; write out the issue list (BCF),
+PDF, a maker's model (IFC, OBJ or STEP), the database, the field's sheet; write out the issue list (BCF),
 the house as glTF, the field's sheet, the database, the cabinet rules. It brings in
 PDF, PNG, JPEG, CSV, XLSX, IFC and PLY.
 
@@ -149,14 +158,17 @@ build it.
 
 ## What is not right
 
-- **The words on the screens are part way to the vocabulary** (calls 297, 299, 306). Right today: the
-  job's menu, its sheets' titles, Export's rows, Import's buttons (call 308). Not right, by the judges
-  from the seats (`research/judgment-vocab1-1211.md`, `research/judgment-vocab1b-1211.md`): Import's
-  order (a sample stands before the thing it is a sample of), "Enter brings it in" and the one file
-  called a drawing, a plan and a picture in the list a file is picked from (V1c, next); the price's caption
-  "to verify ... riding", the tabs Layouts, Building and Verify in field (V4); Whole job, Cabinets and
-  items, Sizes (V2); the long lines (V6). No Known, Assumed or Unknown mark stands beside a dollar
-  figure of the recap (call 306, point 5).
+- **The words on the screens are part way to the vocabulary** (calls 297, 299, 306, 308, 315). Right today: the
+  job's menu, its sheets' titles, Export's rows, Import's buttons, their order and the list a file is picked
+  from, VIF list and cost impact, Alternates and Compare, the Takeoff tab. Not right, by the judges from the
+  seats (`research/seats-words-1211c.md`, `seats-words-1211d.md`, and the two before them): the estimate's
+  columns and empty lines, and a dollar sign cut at a cell's edge (V4d); a clash's words (V4e); Whole job,
+  Cabinets and items, Sizes, "Import a drawing (optional: walls are drawn)" (V2); "set down" in a thing's
+  panel, its messages and its source (V3, V5); the long lines (V6). No Known, Assumed or Unknown mark stands
+  beside a dollar figure of the recap (call 306, point 5). **Compare alternates gives each job's cost and
+  not its price** (call 318: being built). "No alternates here. Save as alternate first." is in no picture
+  yet (V4d's run). **The manual's pictures are of 87ff592 and show the words before call 315's**; they are
+  retaken once, after V4d and V4e.
 - **The accepted layout has four faults its judge weighs as blocking** (`research/judgment-layout-1206.md`,
   ruled in call 274; accepted with them owed, call 275). The first, the dock losing its drawing tools at larger
   lettering, is mended (call 282), and the second, a roof plane's tag whose number ran into its area (call
@@ -297,16 +309,12 @@ Everything is in this branch; nothing that matters was left on the machine it wa
    `VOCABULARY.md`, one thing one word (call 299), and `tools/gate-language.sh` refuses a word on
    `tools/words-retired.txt`. Its pieces, each run on the window and judged before the next: V1 the job's
    menu and its sheets: **accepted (call 306)**. V1b, Import's first three buttons (Drawing, Sample assemblies, Sample
-   catalog): **accepted (call 308)**. **Next, one issue of four small pieces of words, each with its page
-   and its contract written, accepted together on one run of the window and cut to its pieces if it comes
-   back not accepted** (call 308): V1c (Import's order; the list a file is picked from: `demos/vocab1cw.md`),
-   V4a (VIF and cost impact, on the price, the step and the tab: `demos/vocab4w.md`), V4b (Alternates and
-   Compare for Layouts: `demos/vocab4bw.md`), V4c (the Takeoff tab for Building: `demos/vocab4cw.md`);
-   contracts `handoff/contracts/contract-299V1c.md`, `-299V4a.md`, `-299V4b.md`, `-299V4c.md`;
-   `research/words-sheet-1211.md` is the survey V4 is written from. Then the rest of V4 (the estimate's
-   columns and empty lines; a clash's words; "rests on Assumed" beside the price). The manual's pictures:
-   `manual/taken.tsv` says the commit each is of; those not of 87ff592 are older than V1's words and are
-   retaken from the lead's runs. Then V2 the dock, the tools, the view; V3 a thing's panel, the
+   catalog): **accepted (call 308)**. V1c, V4a, V4b and V4c (Import's order and its list; VIF and cost impact; Alternates and
+   Compare; the Takeoff tab): **accepted (call 315)**. **Next: each alternate's price on the compare (call
+   318; `demos/options.md` is its page), then V4d (the Estimate tab's columns and empty lines:
+   `handoff/contracts/contract-299V4d.md`) and V4e (a clash's words), one at a time**;
+   `research/words-sheet-1211.md` is the survey V4 is written from. The manual's pictures:
+   `manual/taken.tsv` says the commit each is of; all are retaken once after V4d and V4e. Then V2 the dock, the tools, the view; V3 a thing's panel, the
    items, Edit item; V4 the estimate window; V5 the model's and the command line's words; V6 on, the
    messages cut to a line, never losing a figure, a Known, Assumed or Unknown, or what a total excludes.
    Then piece S2 (calls 296 and 298: what was said, shown while a list is open at the left, as on the
@@ -320,9 +328,9 @@ Everything is in this branch; nothing that matters was left on the machine it wa
    STEP made by build123d (`research/study-files-and-kernels-1208.md`: **done, and read in call 302**: makers hand out Revit
    families and DWG, not STEP; `truck-stepio` fails on arcs and is not used; `monstertruck` read every
    trial part); F1 a maker's model as an item: the trial on makers' own files is **done and read (call 307;
-   `research/trial-makers-files-1211.md`)**; **F1b, an OBJ or a STEP file imported as an item, is with a
-   worker** (`handoff/contracts/contract-301F1b.md`, `demos/maker-shape.md`; not in the tree until the
-   lead has read and run it); DWG after it (F1c), a Revit family answered with what to ask its maker
+   `research/trial-makers-files-1211.md`)**; **F1b, an OBJ or a STEP file imported as an item, is accepted (call 317;
+   `demos/maker-shape.md`)**; a DWG next (F1c: a trial first, in scratch, of whether a made-up DWG can be
+   written here and read by `cadkit-dwg`), a Revit family answered with what to ask its maker
    for; F2 the harness's door; F3 a
    shape's rows that cut, drill, ease, turn and sweep; F4 the model as glTF and the clashes as BCF.
    `research/survey-cad-repos-1208.md` is the eight CAD projects Patrick sent, read at their own pages.

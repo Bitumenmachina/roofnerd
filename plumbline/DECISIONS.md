@@ -14615,4 +14615,132 @@ the commit check. The seats are not asked a third time for two lines: the
 lead reads the two pictures, and the judge of V4d's run reads this tab again
 with its own.
 
+**As built, and accepted.** The two lines: `sheet.rs` and `tools.rs`, "Two
+alternates are compared, the most. Remove one first." → "This job and 2
+alternates is the most. Remove one first." (the card, and where a third is
+refused, by click and by key); `building/takeoffs.rs`, `SetDown::said`,
+"{kinds} is/are set down and not priced." → "{kinds} placed, not priced.",
+which the Takeoff tab and the command line's `takeoff` both print; two
+expected strings of `crates/world/tests/call205b.rs` moved with it and no
+count did; `demos/layoutsw.sh` reads the card's line off the screen (b6).
+
+The seven of call 313, as built in 0c6d393 (`panels.rs`, `sheet.rs`,
+`tools.rs`, `model.rs`): the compare's count "this job and N alternates";
+"{title}: no longer compared. Not deleted."; one heading, "PICK AN
+ALTERNATE", and "No alternates here. Save as alternate first."; the ninth
+step "Open the VIF list in the Estimate window: sorted by cost impact.";
+"2 furnishings placed, not priced." on the Estimate tab; Import's button
+and the kind beside a file "3D scan"; "1 value known". The scripts that
+read those words moved with them (`fixes197w`, `fixes209w`, `layoutsw`,
+`scanw`, `tracew`, `vocab1w`) and no check was made easier: each reads the
+new word where it read the old.
+
+**What was run.** The lead's own runs, each demonstration alone, each
+passing on its first run. On the programs of 0c6d393: `vocab1w vocab4w
+layoutsw pagew fixes209w scanw fixes197w quietw moneyw fieldw`. On the
+programs of 531963a (the two lines in; the head differs from it by a page):
+`twoplansw tracew layoutsw fixes209w vocab4w`. The window's crate, 139
+tests, and the model's `call205b`, 7, pass with the two lines. The seats
+read the first run's pictures twice (`research/seats-words-1211c.md`,
+`seats-words-1211d.md`); the lead read the two lines' pictures on the
+second run: the card's line stands above its three columns, and the
+Takeoff tab says "2 furnishings placed, not priced." under "Placed on this
+level". `tools/check.sh` passes on 35229be (1,429 tests of the eight
+crates, 71 command-line demonstrations, the gates, the licences, the port
+map; the sample house as it was). `tools/committed.sh` passes on 35229be (133 test
+runs from a clean copy of the commit).
+
+**V1c, V4a, V4b and V4c are accepted**, with the seven and the two. Owed
+from them, each named where it goes: the price on the compare (call 318);
+the empty picker's line pictured (V4d's run); W40 (V4d); "set down" in a
+thing's panel, its messages and its source, and the model's "none" and "no
+figure" (V3, V5); X1 (V2). The manual's pictures still show the words of
+87ff592 and are retaken once, after V4d and V4e.
+
+## Call 317: an OBJ or a STEP file imported as an item is accepted (2026-12-11)
+
+Piece F1b of the second lane (calls 301, 307; contract 301F1b;
+`demos/maker-shape.md`), built by a worker on another model and read four
+times by a judge on another (`research/judgment-makershape-1211.md`, `b`,
+`c`, `d`; calls 310, 312, 314, 316), with the lead's mends of call 316
+confirmed by that judge: "nothing stands in the way".
+
+**What was run.** The lead read each of the worker's diffs whole for
+anything taken away: no test was removed; expected strings moved only with
+words ruled in a call. On 63a0dde, the lead's own run: the bodies' crate 44
+tests, the files' 10, the command line's 121; `demos/maker-shape.sh` (21
+steps), `maker-model.sh`, `kind.sh`. `tools/check.sh` passes on 63a0dde and
+on 35229be. `tools/committed.sh` passes on 35229be (133 test runs).
+
+**As built.** A new crate, `crates/bodies` (`plumbline-bodies`): an OBJ is
+read with `tobj` (MIT) and a STEP file with `monstertruck` (Apache-2.0);
+`truck-stepio` is not used (call 302). The reader is run apart
+from the program, under a limit of memory and time, so that a file that
+would exhaust either is refused and the job is as it was. `plumbline kind`
+says "a maker's model" of both; `plumbline import maker-model <job> <file>
+--as <equipment|fixture|furnishing> [--unit <in|ft|mm|cm|m>] [--up y]
+[--name]` makes one
+item, places nothing, and says what it read. The item's width, depth and
+height are the extent of the body, each Assumed, each naming the file and
+whether the unit was the file's or said by the person. Every way a size could be wrong without a word, found over the four
+readings, now ends one of three ways. Read right, and said: inches stated
+the usual way, over a millimetre base (600 x 500 x 850 in, where it was
+once read as millimetres); the three bytes a Windows editor writes first;
+a line ended by a carriage return alone; the end-of-file mark of old DOS
+programs; more than one object (the extent is of all); a fourth number on
+a point (said not used). No size, Unknown, with the reason: no unit stated
+or said; two units in one context; a flat body (the flat side only); a
+line the reader does not know, quoted with its number, and a character in
+it that does not show said to be there. Refused, the job as it was: a unit
+said against the file's own; a file that is not what its ending says, in
+the words `kind` gives it; a file cut short; the same name twice; no
+`--as`.
+The saved job's form is unchanged, and a job with such an item is read
+back and written again byte for byte. No number of any existing job moves:
+the sample house is 880d9fd3c364b5f7, as it was.
+
+**Owed, and where.** The window's Import does not offer it yet (part B2,
+with the other kinds the window lacks). An item's size is shown in
+decimals of an inch, as every item's is; a size written as the trade
+writes it is its own piece. The reader's refusals carry its own words in
+brackets ("tokenizing", "vertex"), a line continued with a backslash and a
+point with fewer than three numbers are refused in the words of a number
+not read, and a byte that is not text is "could not be read": piece V5,
+with the reader's other words. A lone carriage return inside a comment
+starts a live line (it follows the ruling; kept). The body's own shape is
+not kept: the item is drawn as a box of its extent, and says so. `kind`
+reads a file's head only. Next in the lane: F1c, a DWG.
+
+**Decided.** F1b is accepted.
+
+## Call 318: each alternate's price stands in the compare (2026-12-11)
+
+**What it was.** Compare alternates set two or three jobs side by side by
+job cost (call 154). An owner is quoted the price, and the seats said so
+(call 313: "the price is not on the compare"). `demos/options.md` is the
+page, written first, with the figures worked by hand.
+
+**Decided.**
+
+1. A row "price" stands in the cost group, under "job cost" and "left out of
+   the job cost", at the command line (`plumbline options`) and in the
+   window. It is each job's own `Estimate::price`: the compare works out
+   nothing of its own but the difference, as for every other row.
+2. Where a job has a job cost and its price waits on a percentage never
+   entered, the cell says which, in the words the Estimate tab already uses
+   (call 290): "needs overhead and profit", "needs overhead", "needs
+   profit". The difference is then "not worked". A price is never $0.00 and
+   never the job cost.
+3. A job with no job cost, or with a percentage entered as not known, has
+   "no figure" for a price, as its job cost's row does.
+4. **What a price waits on is said in one place.** It was worked out in the
+   window (`sheet::price_said`). It is the model's now
+   (`view::price_needs`, `view::PriceNeeds`), and the Estimate tab, the top
+   bar, the second window and the compare ask it. No word of those three
+   moves.
+5. Three jobs side by side leave a narrow cell: the window shows "needs
+   both" there, as the Recap does (call 292); the command line and the
+   row's name on the map keep the whole words.
+6. The price's row is bold in the window, as the job cost's is.
+
 **As built.** Below, when it is.
