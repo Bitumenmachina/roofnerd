@@ -372,3 +372,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 15820 | Call 339: T3 is closed at this round; three writings are kept as they are (2026-12-12) |
 | 15868 | Call 340: the DWG and OBJ reader's fourth mend is judged; it stands, and lane F closes here until the tag (2026-12-12) |
 | 15896 | Call 341: the Estimate tab's second wording piece (contract 299V4f) is read by the lead as handed back (2026-12-12) |
+| 15946 | Call 342: T3 and the DWG and OBJ reader are accepted on 61b1024; the work stops here on Patrick's word (2026-12-12) |

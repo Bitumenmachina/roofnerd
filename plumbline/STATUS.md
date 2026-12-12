@@ -29,14 +29,14 @@ the build goes on without asking him, and what he is sent is the manual, changed
 
 ## What was run, and on which commit
 
-- **The command line's side, on 7b8b81d** (the lead's own run, 2026-12-12, `tools/check.sh` with the port map): 1,499
-  tests of the eight crates pass (the model 785, the command line 133, the workbook 7, the BIM file 131, the
-  roof 122, the plans 231, the files 10, the bodies 80); all 73 command-line demonstrations pass; the three
+- **The command line's side, on 61b1024** (the lead's own run, 2026-12-12, `tools/check.sh` with the port map): 1,510
+  tests of the eight crates pass (the model 791, the command line 133, the workbook 7, the BIM file 131, the
+  roof 122, the plans 231, the files 11, the bodies 84); all 73 command-line demonstrations pass; the three
   gates, the port map and the licence check pass; the sample whole house is 880d9fd3c364b5f7, as it has been.
-  **The commit's check (`tools/committed.sh`) passed on 7b8b81d** (138 test runs, alone, with
+  **The commit's check (`tools/committed.sh`) passed on 61b1024** (139 test runs, alone, with
   `CARGO_INCREMENTAL=0`; two runs before it ended for want of disk: one build of the window is 7 GB and
-  about 4.5 GB is free). **V4d, piece T and piece T2 are accepted on it (call 338).** The DWG reader's third
-  mend, which it also holds, is not. Nothing after 7b8b81d is accepted.
+  about 4.5 GB is free). **T3 with its mend and the DWG and OBJ reader with its four mends are accepted on it (call 342)**, after V4d,
+  piece T and piece T2 (call 338, on 7b8b81d). V4f, which it also holds, is not: no judge has read it.
 - **The command line's side, on f0224a4** (the lead's own run, 2026-12-11, `tools/check.sh` with the port map): 1,439 tests
   of the eight crates pass (the model 773, the command line 121, the workbook 7, the BIM
   file 131, the roof 122, the plans 231, the files 10, the bodies 44); all 71 command-line
@@ -119,10 +119,10 @@ the build goes on without asking him, and what he is sent is the manual, changed
   judge on another model tried to break it at the command line and read its pictures from four named seats,
   twice (`research/judgment-compare-price-1211.md`): no price wrong; its one finding of weight mended and
   confirmed.
-- **`tools/committed.sh`: passed on 7b8b81d (138 test runs from a clean copy of the commit, the window's
+- **`tools/committed.sh`: passed on 61b1024 (139 test runs from a clean copy of the commit, the window's
   crate among them)** (2026-12-12; run with `COMMITTED_LEAN=1 CARGO_INCREMENTAL=0`, call 253, the disk being
   short; it wants more than 4 GB free; it is run with no window run and no other build going: it does not
-  hold the window's lock between its steps). Nothing after 7b8b81d is accepted.
+  hold the window's lock between its steps). Nothing after 61b1024 is evidence.
 - After the earlier program left the branch, the roofing crate's 122 tests were run
   again and pass (three of them read two of its files, now kept byte for byte in
   `crates/roofing/tests/engine/`). The two rewritten gates were each proved red and
@@ -316,7 +316,13 @@ build it.
 
 ## Where it stopped, and how it is carried on
 
-**As left on 2026-12-12, 14:10 UTC (head 187bf5a and the records after it). Read this block first.**
+**As left on 2026-12-12, 20:30 UTC (61b1024 and the record commit after it). Read this block first.**
+
+- **The work is stopped on Patrick's word (call 342)**: "go ahead and stop once the checks pass". The whole
+  check and the commit's check passed on 61b1024. No worker and no judge is started until he says the work
+  goes on.
+- **Accepted on 61b1024 (call 342)**: T3 with its mend (the sizes a trim line names) and the DWG and OBJ
+  reader with its four mends. The paragraph below that calls them checkpoints is how they stood before.
 
 - **Accepted on 7b8b81d (call 338)**: V4d (the Estimate tab's words), piece T (the structural takeoff)
   and piece T2 (the sizes a trim line names).
@@ -334,8 +340,10 @@ build it.
   called damaged; lines in an OBJ are passed over without a word.
 - **Handed back, a checkpoint, not accepted**: V4f (call 341). The lead read its diff (no test removed or
   renamed, no check made easier) and ran `cargo test -p plumbline-app` (140 pass) and the three gates on
-  it. Owed: the lead's own window runs of `vocab4w moneyw pricew roofw renow` and the reading of their
-  pictures, a judge from the seats, the whole check and the commit's check. Not
+  it. The lead's own window runs of `vocab4w moneyw pricew roofw renow` each passed on a first run on its
+  programs, and the whole check and the commit's check pass on 61b1024, which holds it. **Owed, and the
+  first thing when the work goes on: a judge from the seats** (`handoff/judge-brief-299V4f.md`; the pictures
+  are retaken first, call 342). Not
   shown by any demonstration: a supplier who quoted and whose total cannot be worked reading "Unknown" in
   the Quotes totals row. **Not built, papers written first**: V4e
   (`contract-299V4e.md`); V5a (`contract-329V5a.md`, `demos/words5a.md`).

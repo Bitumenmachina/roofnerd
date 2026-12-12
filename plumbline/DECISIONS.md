@@ -15942,3 +15942,32 @@ placed and not priced are named once under the Recap (were named twice);
 "Excluded" is "Not in" with the total's name; "Remove line" is "Remove
 line item"; the Budget tab's count reads "1 item"; a reason under a line
 item in a thing's panel wraps. No figure of money moves.
+
+## Call 342: T3 and the DWG and OBJ reader are accepted on 61b1024; the work stops here on Patrick's word (2026-12-12)
+
+Patrick, 2026-12-12: "go ahead and stop once the checks pass". A day's
+work had used what he sees used in two or three, and the model has to
+last him the week.
+
+On 61b1024, the lead's own runs: `tools/check.sh` PASS (1,510 tests of
+the eight crates, 73 command-line demonstrations, the gates, the
+licences, the port map, the sample whole house 880d9fd3c364b5f7 as it
+was); `tools/committed.sh` PASS (139 test runs, alone).
+
+**Decided.**
+
+1. **T3 with its mend is accepted** (calls 333, 337, 339), as call 339
+   said it would be on these two checks.
+2. **The DWG and OBJ reader with its four mends (F1c) is accepted**
+   (calls 320 to 335, 340), as call 340 said. Lane F stays closed until
+   the tag.
+3. **V4f is not accepted.** It is built, the two checks pass on the
+   commit that holds it, and the lead's own window runs of `vocab4w`,
+   `moneyw`, `pricew`, `roofw` and `renow` each passed on a first run
+   on its programs. It has not been read by a judge from the seats, and
+   the look is judged as the money is (call 239). The judge's brief is
+   `handoff/judge-brief-299V4f.md`; the pictures were in scratch and are
+   retaken by `tools/window-run.sh vocab4w moneyw pricew` and
+   `tools/window-run.sh roofw renow` before the judge is issued.
+4. **No worker and no judge is started** until Patrick says the work
+   goes on. The order of call 336 stands for when it does.
