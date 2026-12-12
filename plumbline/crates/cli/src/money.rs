@@ -29,6 +29,8 @@ pub(super) fn takeoff(job: &mut plumbline_world::Job) -> String {
     let mut gone: Vec<String> = plumbline_world::components::demolished(&mut job.world).into_iter().collect();
     gone.sort();
     let under = job.children();
+    // Each thing's name by its path, for a total that says what it leaves out (call 319).
+    let names: std::collections::HashMap<String, String> = view::elements(job).into_iter().map(|e| (e.path, e.name)).collect();
     for s in building::storey_totals(job) {
         let _ = writeln!(out, "\n{}  ({})", s.name, s.path);
         let stands = |by: &Option<view::WorkSplit>| if by.is_some() { " as it stands" } else { "" };
@@ -56,6 +58,34 @@ pub(super) fn takeoff(job: &mut plumbline_world::Job) -> String {
             parts(&mut out, &b.footings, Some(("footing", "footings")));
             let _ = writeln!(out, "  {} footing concrete   {}{}", s.footing_volume.status.flag(), said(&s.footing_volume), stands(&b.footing_volume));
             parts(&mut out, &b.footing_volume, None);
+        }
+        // Its pad footings, posts and beams, where it has any (call 319): each from the figures the model gives each of them.
+        // The pads' concrete is not added to the strip footings': it is formed in a box and priced apart. A total that leaves
+        // a pad out says which, by name.
+        let left_out = |sum: &view::Sum| -> String {
+            if sum.missing.is_empty() || sum.members == 0 {
+                return String::new();
+            }
+            let named: Vec<String> = sum.missing.iter().map(|p| names.get(p).map(|n| format!("{n} ({p})")).unwrap_or_else(|| p.clone())).collect();
+            format!(": {}", named.join(", "))
+        };
+        if s.pad_volume.members > 0 {
+            let _ = writeln!(out, "    pad footings {}{}", s.pad_volume.members, if b.pads.is_some() { " as they stand" } else { "" });
+            if let Some(d) = &b.pads {
+                let _ = writeln!(out, "      pad footings: {}", counted(d, "EA"));
+            }
+            let _ = writeln!(out, "  {} pad footing concrete {}{}{}", s.pad_volume.status.flag(), said(&s.pad_volume), left_out(&s.pad_volume), stands(&b.pad_volume));
+            parts(&mut out, &b.pad_volume, None);
+        }
+        if s.posts > 0 {
+            let _ = writeln!(out, "    posts {}{}", s.posts, if b.posts.is_some() { " as they stand" } else { "" });
+            if let Some(d) = &b.posts {
+                let _ = writeln!(out, "      posts: {}", counted(d, "EA"));
+            }
+        }
+        if s.beams.members > 0 {
+            let _ = writeln!(out, "  {} beams {:<12} {}{}{}", s.beams.status.flag(), s.beams.members, said(&s.beams), left_out(&s.beams), stands(&b.beams));
+            parts(&mut out, &b.beams, Some(("beam", "beams")));
         }
         let _ = writeln!(out, "  {} floors {:<11} {}{}", s.floors.status.flag(), s.floors.members, said(&s.floors), stands(&b.floors));
         parts(&mut out, &b.floors, Some(("floor", "floors")));

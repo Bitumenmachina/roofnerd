@@ -1,0 +1,197 @@
+//! Call 319: a level's pad footings, posts and beams in its takeoff, and a nominal size written with spaces ("5/4 x 6") read as
+//! "5/4x6" is. Every job here is made up. The figures are worked by hand in demos/structure-takeoff.md.
+
+use plumbline_world::building::{storey_totals, StoreyTotals};
+use plumbline_world::editing as ed;
+use plumbline_world::trim::{self, PieceKind as PK};
+use plumbline_world::value::Status;
+use plumbline_world::*;
+
+fn known() -> ed::Entered<'static> {
+    ed::Entered { status: Status::Known, source: "made-up survey" }
+}
+fn assumed() -> ed::Entered<'static> {
+    ed::Entered { status: Status::Assumed, source: "drawn size, not an engineer's" }
+}
+fn near(a: f64, b: f64) -> bool {
+    (a - b).abs() < 1e-6
+}
+fn figure(job: &mut Job, path: &str, name: &str) -> Derived {
+    let e = job.find(path).unwrap();
+    job.world.get::<Measure>(e).unwrap().0[name].clone()
+}
+
+/// The page's job: "Post and beam". A ground level at 0 ft, 9 ft high; four Known walls of a 24 by 16 box, 6 in; a strip footing
+/// "Footing 20 x 10" (20 in, Assumed) 10 in deep under them; a beam "LVL 3 1/2 x 11 7/8" from 12,0 to 12,16, its top at 9 ft; two
+/// posts "6x6 post" 8 ft high at 12,4 and 12,12; two pads "Pad 36 x 36" (3 ft by 3 ft, Assumed) 12 in thick at 12,4 and 12,12,
+/// their tops 1 ft below the floor.
+struct Yard {
+    job: Job,
+    beam: String,
+    posts: Vec<String>,
+    pads: Vec<String>,
+}
+
+fn yard() -> Yard {
+    let mut job = Job::new("Post and beam (not a real job)", "test", "2026-12-12");
+    let level = ed::storey(&mut job, "ground", "0 ft", "9 ft", known()).unwrap();
+    let w6 = ed::wall_type(&mut job, "wall 6 in", "6 in", known()).unwrap();
+    let ring = [[0.0, 0.0], [24.0, 0.0], [24.0, 16.0], [0.0, 16.0]];
+    ed::walls(&mut job, &level, &w6, &ring, true, ed::Top::Height("9 ft"), known()).unwrap();
+    let ft = ed::footing_type(&mut job, "Footing 20 x 10", "20 in", assumed()).unwrap();
+    ed::footings(&mut job, &level, &ft, &ring, true, "10 in", known()).unwrap();
+    let lvl = ed::framing_type(&mut job, "LVL 3 1/2 x 11 7/8", Kind::Beam, "3.5 in", Some("11.875 in"), None, assumed()).unwrap();
+    let beam = ed::beams(&mut job, &level, &lvl, &[[12.0, 0.0], [12.0, 16.0]], "9 ft", known()).unwrap().remove(0);
+    let post = ed::framing_type(&mut job, "6x6 post", Kind::Post, "5.5 in", Some("5.5 in"), None, assumed()).unwrap();
+    let posts = [[12.0, 4.0], [12.0, 12.0]].map(|at| ed::post(&mut job, &level, &post, at, Some("8 ft"), None, known()).unwrap()).to_vec();
+    let pad = ed::framing_type(&mut job, "Pad 36 x 36", Kind::PadFooting, "3 ft", Some("3 ft"), None, assumed()).unwrap();
+    let pads = [[12.0, 4.0], [12.0, 12.0]].map(|at| ed::pad(&mut job, &level, &pad, at, "12 in", "-1 ft", known()).unwrap()).to_vec();
+    job.derive();
+    Yard { job, beam, posts, pads }
+}
+
+fn the_level(job: &mut Job) -> StoreyTotals {
+    let mut all = storey_totals(job);
+    assert_eq!(all.len(), 1);
+    all.remove(0)
+}
+
+#[test]
+fn the_pages_job_counts_its_pads_posts_and_beam_from_their_own_figures() {
+    let mut y = yard();
+    let s = the_level(&mut y.job);
+    // As before: 4 strip footings, 80.00 LF; 80 x 20/12 x 10/12 = 111.11 CF = 4.1152 CY, Assumed.
+    assert_eq!(s.footings.members, 4);
+    assert!(near(s.footings.value.unwrap(), 80.0));
+    assert!((s.footing_volume.value.unwrap() - 111.111_111 / 27.0).abs() < 1e-4);
+    assert_eq!(s.footing_volume.status, Status::Assumed);
+    // Two pads, each 3 x 3 x 1 = 9 CF = 1/3 CY: 18 CF = 2/3 CY, Assumed with the type; never added to the strip footings'.
+    assert_eq!(s.pad_volume.members, 2);
+    assert!(near(s.pad_volume.value.unwrap(), 0.6666), "{:?}", s.pad_volume.value);
+    assert_eq!(format!("{:.2}", s.pad_volume.value.unwrap()), "0.67");
+    assert_eq!((s.pad_volume.unit, s.pad_volume.status), ("CY", Status::Assumed));
+    assert!(s.pad_volume.missing.is_empty());
+    // One arithmetic: the sum of the two pads' own volume figures.
+    let own: f64 = y.pads.clone().iter().map(|p| figure(&mut y.job, p, "volume").value.unwrap()).sum();
+    assert!(near(s.pad_volume.value.unwrap(), own));
+    // Two posts; one beam, 16.00 LF, Known (its line is), the beam's own length figure.
+    assert_eq!(s.posts, 2);
+    assert_eq!(s.beams.members, 1);
+    assert!(near(s.beams.value.unwrap(), 16.0));
+    assert_eq!((s.beams.unit, s.beams.status), ("LF", Status::Known));
+    let length = figure(&mut y.job, &y.beam, "length").value.unwrap();
+    assert!(near(s.beams.value.unwrap(), length));
+    // Nothing is marked: no line is given three ways.
+    assert!(s.by_work.pad_volume.is_none() && s.by_work.beams.is_none() && s.by_work.pads.is_none() && s.by_work.posts.is_none());
+    // The walls are walls only: four, 80 LF; no post, pad or beam among them.
+    assert_eq!(s.walls.members, 4);
+}
+
+#[test]
+fn a_level_with_none_of_the_three_has_none() {
+    let mut job = Job::new("Box (not a real job)", "test", "2026-12-12");
+    let level = ed::storey(&mut job, "ground", "0 ft", "9 ft", known()).unwrap();
+    let w6 = ed::wall_type(&mut job, "wall 6 in", "6 in", known()).unwrap();
+    ed::walls(&mut job, &level, &w6, &[[0.0, 0.0], [24.0, 0.0], [24.0, 16.0], [0.0, 16.0]], true, ed::Top::Height("9 ft"), known()).unwrap();
+    job.derive();
+    let s = the_level(&mut job);
+    assert_eq!((s.pad_volume.members, s.posts, s.beams.members), (0, 0, 0));
+    // Having none is Known: a level with no pad has, for certain, no pad. And no total is shown as a zero.
+    assert_eq!((s.pad_volume.value, s.beams.value), (None, None));
+    assert_eq!((s.pad_volume.status, s.beams.status), (Status::Known, Status::Known));
+    assert!(s.by_work.pad_volume.is_none() && s.by_work.beams.is_none() && s.by_work.pads.is_none() && s.by_work.posts.is_none());
+}
+
+#[test]
+fn a_pad_of_unknown_thickness_is_left_out_by_name_and_is_never_zero() {
+    let mut y = yard();
+    let e = y.job.find(&y.pads[1]).unwrap();
+    let mut stood = y.job.world.get::<Stood>(e).unwrap().clone();
+    stood.height.value = None;
+    stood.height.status = Status::Unknown;
+    stood.height.source = "not dug yet".into();
+    y.job.put(&y.pads[1], stood).unwrap();
+    y.job.derive();
+    assert_eq!(figure(&mut y.job, &y.pads[1], "volume").value, None);
+    let s = the_level(&mut y.job);
+    assert_eq!(s.pad_volume.members, 2);
+    assert_eq!(s.pad_volume.value, None, "a total that leaves a pad out is not a total");
+    assert_eq!(s.pad_volume.missing, vec![y.pads[1].clone()]);
+    assert_eq!(s.pad_volume.status, Status::Unknown);
+    // The strip footings' figures do not move.
+    assert!((s.footing_volume.value.unwrap() - 111.111_111 / 27.0).abs() < 1e-4);
+}
+
+#[test]
+fn pads_posts_and_beams_are_given_three_ways_and_nothing_twice() {
+    let mut y = yard();
+    // One pad and one post existing to remain, the other pad and the beam to demolish.
+    ed::mark(&mut y.job, &[y.pads[0].clone(), y.posts[0].clone()], WorkStatus::Existing, ed::ItsLines::Ask, known()).unwrap();
+    ed::mark(&mut y.job, &[y.pads[1].clone(), y.beam.clone()], WorkStatus::Demolish, ed::ItsLines::Ask, known()).unwrap();
+    y.job.derive();
+    let s = the_level(&mut y.job);
+    // The whole is as it stands, as before.
+    assert!(near(s.pad_volume.value.unwrap(), 0.6666));
+    assert_eq!(s.posts, 2);
+    assert!(near(s.beams.value.unwrap(), 16.0));
+    let pads = s.by_work.pad_volume.as_ref().unwrap();
+    assert_eq!((pads.to_build.members, pads.existing.members, pads.demolish.members), (0, 1, 1));
+    assert!(near(pads.existing.value.unwrap(), 0.3333) && near(pads.demolish.value.unwrap(), 0.3333));
+    assert!(near(pads.existing.value.unwrap() + pads.demolish.value.unwrap(), s.pad_volume.value.unwrap()));
+    assert_eq!(s.by_work.pads, Some([0, 1, 1]));
+    assert_eq!(s.by_work.posts, Some([1, 1, 0]));
+    let beams = s.by_work.beams.as_ref().unwrap();
+    assert_eq!((beams.to_build.members, beams.existing.members, beams.demolish.members), (0, 0, 1));
+    assert!(near(beams.demolish.value.unwrap(), 16.0));
+    // Nothing counted twice: the three add up to the line.
+    let three: usize = pads.parts().iter().map(|(_, x)| x.members).sum();
+    assert_eq!(three, s.pad_volume.members);
+    // The strip footings were not marked: they are not given three ways.
+    assert!(s.by_work.footings.is_none());
+}
+
+/// A box with a window and a door, and one trim line: the pieces the line is drawn as.
+fn pieces_of(desc: &str, on: &str) -> Vec<trim::Piece> {
+    let mut job = Job::new("Trim (not a real job)", "test", "2026-12-12");
+    let level = ed::storey(&mut job, "ground", "0 ft", "9 ft", assumed()).unwrap();
+    let w6 = ed::wall_type(&mut job, "w6", "6 in", assumed()).unwrap();
+    let walls = ed::walls(&mut job, &level, &w6, &[[0.0, 0.0], [24.0, 0.0], [24.0, 16.0], [0.0, 16.0]], true, ed::Top::Height("9 ft"), assumed()).unwrap();
+    let wt = ed::opening_type(&mut job, "window 3 ft", Kind::Window, "3 ft", "5 ft", assumed()).unwrap();
+    let win = ed::opening(&mut job, &walls[0], Kind::Window, &wt, ed::OnWall::Offset("18 ft"), "2.5 ft", assumed()).unwrap();
+    match on {
+        "wall" => job.add_line(&walls[0], desc, "corner_board_length", Some(Class::Material), false).unwrap(),
+        _ => job.add_line(&win, desc, "casing_length", Some(Class::Material), false).unwrap(),
+    };
+    job.derive();
+    let kind = if on == "wall" { PK::CornerBoard } else { PK::Casing };
+    let ps: Vec<trim::Piece> = trim::pieces(&mut job).into_iter().filter(|p| p.kind == kind).collect();
+    assert!(!ps.is_empty(), "{desc}: no piece");
+    ps
+}
+
+#[test]
+fn a_size_written_with_spaces_is_read_as_the_size_without_them() {
+    let inch = 1.0 / 12.0;
+    // Point 6: thickness and width, and what the piece says it is drawn from.
+    for (desc, on, t, w, token) in [
+        ("Corner boards, 5/4 x 6 cedar", "wall", 1.0, 5.5, "\"5/4x6\""),
+        ("Corner boards, 5/4x6 cedar", "wall", 1.0, 5.5, "\"5/4x6\""),
+        ("Exterior casing, 5/4 x 4 cedar", "opening", 1.0, 3.5, "\"5/4x4\""),
+        ("Exterior casing, 1 x 8", "opening", 0.75, 7.25, "\"1x8\""),
+        ("Corner boards, 2 x 6", "wall", 1.5, 5.5, "\"2x6\""),
+        ("Corner boards, 1 × 6 cedar", "wall", 0.75, 5.5, "\"1x6\""),
+        ("Corner boards, 5/4 x6 cedar", "wall", 1.0, 5.5, "\"5/4x6\""),
+    ] {
+        for p in pieces_of(desc, on) {
+            assert!(near(p.thickness, t * inch) && near(p.width, w * inch), "{desc}: {p:?}");
+            assert!(p.sized_from.contains(token) && p.sized_from.contains("from the line's own words") && !p.sized_from.contains("names no size"), "{desc}: {}", p.sized_from);
+        }
+    }
+    // Nothing else is newly read: a line that names no size, a size that is not lumber, a part written with spaces inside it.
+    for (desc, on) in [("Corner boards, cedar", "wall"), ("24 x 36 window casing", "opening"), ("Corner boards, 5 / 4 x 6 cedar", "wall"), ("Corner boards, 3 x 6", "wall")] {
+        for p in pieces_of(desc, on) {
+            assert!(near(p.width, 3.5 * inch) && near(p.thickness, 0.75 * inch), "{desc}: {p:?}");
+            assert!(p.sized_from.contains("the line names no size"), "{desc}: {}", p.sized_from);
+        }
+    }
+}

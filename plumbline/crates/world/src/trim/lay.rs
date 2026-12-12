@@ -163,25 +163,41 @@ pub fn inches_said(ft: f64) -> String {
 }
 
 /// A nominal softwood size in the words of a line ("1x6", "5/4x4"): the token as written, and its actual thickness and width in
-/// inches (the American softwood standard's finished sizes).
+/// inches (the American softwood standard's finished sizes). Written with spaces on either side of the x (or of the sign ×), "5/4 x
+/// 6", "1 x 8", it is read as "5/4x6" and "1x8" are, and said that way (call 319); nothing else is newly read: a part written with
+/// spaces inside it ("5 / 4 x 6") is not a size.
 fn named_size(desc: &str) -> Option<(String, f64, f64)> {
     let s: Vec<char> = desc.to_lowercase().chars().collect();
     for (i, &c) in s.iter().enumerate() {
         if c != 'x' && c != '\u{d7}' {
             continue;
         }
-        let mut a = i;
+        // The spaces between the x and each part, where it is written with them.
+        let mut l = i;
+        while l > 0 && s[l - 1] == ' ' {
+            l -= 1;
+        }
+        let mut r = i + 1;
+        while r < s.len() && s[r] == ' ' {
+            r += 1;
+        }
+        let mut a = l;
         while a > 0 && (s[a - 1].is_ascii_digit() || s[a - 1] == '/') {
             a -= 1;
         }
-        let mut b = i + 1;
+        let mut b = r;
         while b < s.len() && s[b].is_ascii_digit() {
             b += 1;
         }
-        if a == i || b == i + 1 || (a > 0 && s[a - 1].is_alphabetic()) {
+        if a == l || b == r || (a > 0 && s[a - 1].is_alphabetic()) {
             continue;
         }
-        let (left, right): (String, String) = (s[a..i].iter().collect(), s[i + 1..b].iter().collect());
+        // Where the x was written with a space before it, the part before is not the end of a figure written with spaces in it
+        // ("5 / 4 x 6", "1 1 x 6"): that is not read.
+        if l < i && a > 1 && s[a - 1] == ' ' && (s[a - 2].is_ascii_digit() || s[a - 2] == '/') {
+            continue;
+        }
+        let (left, right): (String, String) = (s[a..l].iter().collect(), s[r..b].iter().collect());
         let thickness = match left.as_str() {
             "1" => 0.75,
             "5/4" => 1.0,

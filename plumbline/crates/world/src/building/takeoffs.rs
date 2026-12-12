@@ -338,6 +338,13 @@ pub struct StoreyTotals {
     /// Its strip footings: their length, and the concrete in them. Never in the walls.
     pub footings: Sum,
     pub footing_volume: Sum,
+    /// Its pad footings: how many (`members`) and the concrete in them, the sum of each pad's own `volume` figure (call 319). Never
+    /// added to the strip footings' concrete: one is formed in a trench and one in a box, and they are priced apart.
+    pub pad_volume: Sum,
+    /// How many posts stand on it (call 319).
+    pub posts: usize,
+    /// Its beams: how many (`members`) and their length, the sum of each beam's own `length` figure (call 319).
+    pub beams: Sum,
     /// What of the above is not new work, given three ways (call 158): to build,
     /// existing to remain, to demolish. Empty where nothing on the level is marked.
     pub by_work: StoreyByWork,
@@ -415,6 +422,12 @@ pub struct StoreyByWork {
     pub floors: Option<WorkSplit>,
     pub footings: Option<WorkSplit>,
     pub footing_volume: Option<WorkSplit>,
+    /// The pads' concrete and the beams' length (call 319).
+    pub pad_volume: Option<WorkSplit>,
+    pub beams: Option<WorkSplit>,
+    /// Pad footings, and posts: how many to build, existing to remain, to demolish (call 319).
+    pub pads: Option<[usize; 3]>,
+    pub posts: Option<[usize; 3]>,
     /// Doors, and windows: how many to build, existing to remain, to demolish.
     pub doors: Option<[usize; 3]>,
     pub windows: Option<[usize; 3]>,
@@ -457,10 +470,12 @@ pub fn storey_totals(job: &mut Job) -> Vec<StoreyTotals> {
     let mut out = Vec::new();
     for &s in &order {
         let (Some(sn), Some(Kind::Storey)) = (w.get::<Node>(s), w.get::<Kind>(s)) else { continue };
-        let mut figures: [Vec<(String, Option<f64>, Status)>; 7] = Default::default();
-        let (mut doors, mut windows) = (0, 0);
-        let mut places: [Vec<usize>; 7] = Default::default();
+        // 7 is the pads' concrete, 8 the beams' length (call 319).
+        let mut figures: [Vec<(String, Option<f64>, Status)>; 9] = Default::default();
+        let (mut doors, mut windows, mut posts) = (0, 0, 0);
+        let mut places: [Vec<usize>; 9] = Default::default();
         let (mut door_places, mut window_places) = ([0usize; 3], [0usize; 3]);
+        let (mut pad_places, mut post_places) = ([0usize; 3], [0usize; 3]);
         // Each wall type met, in order: its path, and its walls' three figures.
         #[allow(clippy::type_complexity)]
         let mut of_type: Vec<(String, [Vec<(String, Option<f64>, Status)>; 3])> = Vec::new();
@@ -496,6 +511,19 @@ pub fn storey_totals(job: &mut Job) -> Vec<StoreyTotals> {
                     places[6].push(place);
                     figures[5].push(figure("plan_length"));
                     figures[6].push(figure("volume"));
+                }
+                Kind::PadFooting => {
+                    places[7].push(place);
+                    pad_places[place] += 1;
+                    figures[7].push(figure("volume"));
+                }
+                Kind::Post => {
+                    posts += 1;
+                    post_places[place] += 1;
+                }
+                Kind::Beam => {
+                    places[8].push(place);
+                    figures[8].push(figure("length"));
                 }
                 Kind::Floor => {
                     places[3].push(place);
@@ -549,6 +577,9 @@ pub fn storey_totals(job: &mut Job) -> Vec<StoreyTotals> {
             windows,
             footings: view::sum_of_what_is_there("LF", &figures[5]),
             footing_volume: view::sum_of_what_is_there("CY", &figures[6]),
+            pad_volume: view::sum_of_what_is_there("CY", &figures[7]),
+            posts,
+            beams: view::sum_of_what_is_there("LF", &figures[8]),
             set_down,
             by_work: StoreyByWork {
                 walls: view::split_by_work("LF", &figures[0], &places[0]),
@@ -557,6 +588,10 @@ pub fn storey_totals(job: &mut Job) -> Vec<StoreyTotals> {
                 floors: view::split_by_work("SF", &figures[3], &places[3]),
                 footings: view::split_by_work("LF", &figures[5], &places[5]),
                 footing_volume: view::split_by_work("CY", &figures[6], &places[6]),
+                pad_volume: view::split_by_work("CY", &figures[7], &places[7]),
+                beams: view::split_by_work("LF", &figures[8], &places[8]),
+                pads: (pad_places[1] + pad_places[2] > 0).then_some(pad_places),
+                posts: (post_places[1] + post_places[2] > 0).then_some(post_places),
                 doors: (door_places[1] + door_places[2] > 0).then_some(door_places),
                 windows: (window_places[1] + window_places[2] > 0).then_some(window_places),
             },
