@@ -151,3 +151,36 @@ fn a_block_is_shown_as_autocad_shows_it_and_a_body_none_of_which_is_shown_is_ref
     assert!(said.trim_end().ends_with("all-hidden.dwg: nothing in the file is shown (left out, on layers not shown: 6 faces)"), "{said}");
     assert_eq!(std::fs::read(dir.join("j.json")).unwrap(), before);
 }
+
+#[test]
+fn no_wrong_size_is_given_as_right() {
+    let dir = folder("no-wrong-size");
+    let before = std::fs::read(dir.join("j.json")).unwrap();
+    for name in ["row-damaged.dwg", "row-damaged-2000.dwg"] {
+        let (ok, said) = import(&dir, name, &["--as", "fixture"]);
+        assert!(!ok, "{said}");
+        assert!(said.trim_end().ends_with(&format!("{name}: the file is damaged (it fails its own check): save it again from the program that made it")), "{said}");
+        assert_eq!(std::fs::read(dir.join("j.json")).unwrap(), before, "{name} changed the job");
+    }
+    let (ok, said) = import(&dir, "row.dwg", &["--as", "fixture"]);
+    assert!(ok, "{said}");
+    assert!(line_of(&said, "~ width").contains("299 in") && line_of(&said, "~ depth").contains("1 in") && line_of(&said, "~ height").contains("1 in"), "{said}");
+    assert!(said.contains("the file holds 150 bodies, and the sizes are of the box round all of them"), "{said}");
+    for (name, left) in [("box-and-stray-face.dwg", "left out of its sizes: 1 face of no size"), ("box-and-stray-point.dwg", "left out of its sizes: 1 point no face uses")] {
+        let (ok, said) = import(&dir, name, &["--as", "fixture"]);
+        assert!(ok, "{said}");
+        assert!(line_of(&said, "~ width").contains("24 in") && line_of(&said, "~ depth").contains("18 in") && line_of(&said, "~ height").contains("34 1/2 in"), "{said}");
+        assert!(said.contains(left), "{said}");
+    }
+    let (ok, said) = import(&dir, "two-face-boxes.dwg", &["--as", "fixture"]);
+    assert!(ok, "{said}");
+    assert!(line_of(&said, "~ width").contains("124 in"), "{said}");
+    assert!(said.contains("the file holds 2 bodies, and the sizes are of the box round all of them"), "{said}");
+    let (ok, said) = import(&dir, "box-and-xref.dwg", &["--as", "fixture"]);
+    assert!(ok, "{said}");
+    for what in ["? width", "? depth", "? height"] {
+        assert!(line_of(&said, what).ends_with("1 xref not read: bind it in the CAD program and save"), "{said}");
+    }
+    assert!(!said.contains("~ width") && !said.contains("the sizes are of the box round all of them"), "{said}");
+    assert_eq!(size_in_job(&dir, "box-and-xref", "width")["status"], "Unknown");
+}

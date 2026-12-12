@@ -9,10 +9,16 @@
 //! reader's own box is not used: it takes in lines, circles and texts. Lines, circles, texts and the like are counted by kind, left
 //! out, and said.
 //!
+//! **What is no part of the thing is left out and said** (call 325): a point of a mesh that no face uses, and a face whose corners are
+//! all one point. **Loose 3D faces that share a corner are one body**, the corner as the file gives it after the blocks' turns and
+//! stretches, to the four places of an inch the sizes are kept at; the bodies are the meshes and block sets as before and such groups of
+//! loose faces. **An xref** (a block whose body is in another file) that shows is a body not read. **A file that fails its own check**
+//! is refused.
+//!
 //! **A kind the reader names and does not read** is a note (`NOTES`), left out with the lines and counted, or could be part of the
 //! body: the file then has no size to give, and the kind is said.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use cadkit_core::{Document, Entity, EntityKind, LengthUnit, ModelKind, ReadOptions, Transform, Vec3};
@@ -92,6 +98,11 @@ fn damage(code: &str) -> bool {
     code != "unsupported_entity" && (code.contains("error") || code.contains("missing") || code.contains("truncated") || code.contains("out_of_file") || code == "no_model_space")
 }
 
+/// A warning of the reader that says the file fails its own check (call 325): a part of it is not as it was written.
+fn fails_check(code: &str) -> bool {
+    matches!(code.strip_prefix("dwg.").unwrap_or(code), "crc_mismatch" | "checksum_mismatch")
+}
+
 /// The year a DWG was saved in, by its first six bytes, in AutoCAD's own name for it.
 pub fn saved_as(bytes: &[u8]) -> Option<&'static str> {
     Some(match bytes.get(..6)? {
@@ -164,6 +175,19 @@ struct Walk<'a> {
     meshes: usize,
     /// The top-level things of the model that gave a point: a mesh, a block set; the loose 3D faces are one (`usize::MAX`).
     gave: HashSet<usize>,
+    /// The top-level things of the model that gave a mesh's point: a body each, as before call 325.
+    mesh_tops: HashSet<usize>,
+    /// The 3D faces read, each to the first face it shares a corner with (call 325): the groups are bodies.
+    face_of: Vec<usize>,
+    /// A corner, to the four places of an inch the sizes are kept at, and the first face that had it.
+    corners: HashMap<[u64; 3], usize>,
+    /// Inches in one of the file's units (1 where it states none, or one not read): the place a corner is kept to.
+    inches: f64,
+    /// Faces whose corners are all one point, and points of a mesh no face uses: left out of the sizes (call 325).
+    no_size: usize,
+    unused: usize,
+    /// Xrefs that show: bodies not read (call 325).
+    xrefs: usize,
     drawn: Counts,
     not_read: Counts,
     /// Bodies on a layer that is off or frozen, or made not to show, and blocks set so: left out of the sizes (call 322).
@@ -181,6 +205,38 @@ impl<'a> Walk<'a> {
         }
         self.points += 1;
         self.gave.insert(top);
+    }
+
+    /// The face a group of faces sharing corners is known by.
+    fn group(&mut self, mut f: usize) -> usize {
+        while self.face_of[f] != f {
+            self.face_of[f] = self.face_of[self.face_of[f]];
+            f = self.face_of[f];
+        }
+        f
+    }
+
+    /// A 3D face read, its corners where the sizes take them: joined to every face it shares a corner with.
+    fn loose_face(&mut self, corners: &[[f64; 3]]) {
+        let me = self.face_of.len();
+        self.face_of.push(me);
+        for c in corners {
+            let key = c.map(|x| ((x * self.inches * 1.0e4).round() + 0.0).to_bits());
+            match self.corners.get(&key).copied() {
+                Some(other) => {
+                    let (a, b) = (self.group(me), self.group(other));
+                    self.face_of[a] = b;
+                }
+                None => {
+                    self.corners.insert(key, me);
+                }
+            }
+        }
+    }
+
+    /// The groups of loose faces sharing corners.
+    fn face_groups(&mut self) -> usize {
+        (0..self.face_of.len()).filter(|&f| self.group(f) == f).count()
     }
 
     /// `inherited`: inside a block, the layer of the block set, which a thing on layer 0 takes (as AutoCAD draws it).
@@ -236,14 +292,22 @@ impl<'a> Walk<'a> {
         }
         match &e.kind {
             EntityKind::Face { points, filled: false } => {
+                // A face whose corners are all one point has no size and is no part of the thing (call 325).
+                if points.windows(2).all(|w| w[0] == w[1]) {
+                    self.no_size += 1;
+                    return;
+                }
                 self.faces += 1;
-                // The 3D faces that stand loose in the model are one body together.
+                // Which top-level thing gave the point, for the blocks counted; the bodies are the groups of faces sharing corners.
                 let top = if in_block { top } else { usize::MAX };
                 self.triangles += points.len().saturating_sub(2);
+                let mut corners = Vec::with_capacity(points.len());
                 for p in points {
                     let q = tf.apply_point(*p);
                     self.point(top, [q.x, q.y, q.z]);
+                    corners.push([q.x, q.y, q.z]);
                 }
+                self.loose_face(&corners);
             }
             EntityKind::Face { filled: true, .. } => self.drawn.add("2D solid", "2D solids"),
             EntityKind::Mesh { vertices, faces } => {
@@ -255,9 +319,32 @@ impl<'a> Walk<'a> {
                 self.meshes += 1;
                 self.work += vertices.len() as u64;
                 self.triangles += faces.iter().map(|f| f.len().saturating_sub(2)).sum::<usize>();
-                for p in vertices {
+                // The points the faces use (call 325): a point no face uses is left out; a face whose corners are all one point has no size,
+                // and the points only it uses go with it.
+                let mut named = vec![false; vertices.len()];
+                let mut used = vec![false; vertices.len()];
+                for f in faces {
+                    let corners: Vec<usize> = f.iter().map(|&i| i as usize).filter(|&i| i < vertices.len()).collect();
+                    for &i in &corners {
+                        named[i] = true;
+                    }
+                    if corners.windows(2).all(|w| vertices[w[0]] == vertices[w[1]]) {
+                        self.no_size += 1;
+                        continue;
+                    }
+                    for &i in &corners {
+                        used[i] = true;
+                    }
+                }
+                self.unused += named.iter().filter(|n| !**n).count();
+                let mut gave = false;
+                for (p, _) in vertices.iter().zip(&used).filter(|(_, u)| **u) {
                     let q = tf.apply_point(*p);
                     self.point(top, [q.x, q.y, q.z]);
+                    gave = true;
+                }
+                if gave {
+                    self.mesh_tops.insert(top);
                 }
             }
             EntityKind::Insert { block, position, scale, rotation, normal, columns, rows, column_spacing, row_spacing } => {
@@ -265,6 +352,12 @@ impl<'a> Walk<'a> {
                     self.not_read.add("block that could not be found", "blocks that could not be found");
                     return;
                 };
+                // An xref's body is in another file: what shows of it is not read (call 325).
+                if def.is_xref {
+                    self.xrefs += 1;
+                    self.not_read.add("xref", "xrefs");
+                    return;
+                }
                 if self.stack.len() >= MAX_DEPTH || self.stack.iter().any(|b| *b == def.name) {
                     self.not_read.add("block that could not be followed", "blocks that could not be followed");
                     return;
@@ -367,6 +460,10 @@ pub fn read(path: &Path) -> Result<Body, String> {
         return Err(format!("the file is a DWG saved in a year that is not read ({code}): save it as AutoCAD 2000 or later"));
     };
     let doc = cadkit_dwg::read(&bytes, &ReadOptions::new()).map_err(|e| refused(&e))?;
+    // A file that fails its own check is not as it was written: no size is given from it (call 325).
+    if doc.warnings.iter().any(|w| fails_check(&w.code)) {
+        return Err("the file is damaged (it fails its own check): save it again from the program that made it".to_string());
+    }
     let (unit, unit_unread) = unit_of(doc.units.unit);
 
     let mut walk = Walk {
@@ -378,6 +475,13 @@ pub fn read(path: &Path) -> Result<Body, String> {
         faces: 0,
         meshes: 0,
         gave: HashSet::new(),
+        mesh_tops: HashSet::new(),
+        face_of: Vec::new(),
+        corners: HashMap::new(),
+        inches: unit.map_or(1.0, Unit::inches),
+        no_size: 0,
+        unused: 0,
+        xrefs: 0,
         drawn: Counts::default(),
         not_read: Counts::default(),
         hidden: Counts::default(),
@@ -430,12 +534,20 @@ pub fn read(path: &Path) -> Result<Body, String> {
     if walk.lo.iter().chain(&walk.hi).any(|x| !x.is_finite()) {
         return Err("the file has a point that is not a number the program holds (not a number, or beyond any size): save it again from the program that made it".to_string());
     }
-    let bodies = walk.gave.len();
+    let bodies = walk.mesh_tops.len() + walk.face_groups();
     // The blocks set in the model that gave the body a point.
     let model = doc.model_space().map(|m| m.entities.as_slice()).unwrap_or(&[]);
     let blocks = walk.gave.iter().filter(|i| matches!(model.get(**i).map(|e| &e.kind), Some(EntityKind::Insert { .. }))).count();
     let old_meshes = if early(&bytes) { walk.meshes } else { 0 };
     let unread = walk.not_read.total();
+    // What is no part of the thing, said after what is not the thing.
+    let mut left_out = walk.drawn.said();
+    if walk.no_size > 0 {
+        left_out.push(format!("{} of no size", if walk.no_size == 1 { "1 face".to_string() } else { format!("{} faces", walk.no_size) }));
+    }
+    if walk.unused > 0 {
+        left_out.push(format!("{} no face uses", if walk.unused == 1 { "1 point".to_string() } else { format!("{} points", walk.unused) }));
+    }
     Ok(Body {
         format: Format::Dwg,
         lo: walk.lo,
@@ -450,6 +562,6 @@ pub fn read(path: &Path) -> Result<Body, String> {
         weighted: 0,
         unread,
         unread_first: if unread == 0 { None } else { Some(joined(&walk.not_read.said())) },
-        dwg: Some(Dwg { saved_as: year.to_string(), meshes: walk.meshes, blocks, sheets, left_out: walk.drawn.said(), old_meshes, hidden: walk.hidden.said() }),
+        dwg: Some(Dwg { saved_as: year.to_string(), meshes: walk.meshes, blocks, sheets, left_out, old_meshes, hidden: walk.hidden.said(), xrefs: walk.xrefs }),
     })
 }

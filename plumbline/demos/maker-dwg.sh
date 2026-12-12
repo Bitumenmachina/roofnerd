@@ -10,6 +10,8 @@
 #  11. solid-body.dwg, 12. mesh-ac1015.dwg: Unknown.  13 to 15: refused, the job untouched.
 #  20. box-with-notes.dwg: 24 x 18 x 34.5 (the box round everything is 60 x 60 x 50).  21. turned: 18 x 24 x 34.5.
 #  22. block in block: 18 x 48 x 34.5.  23. tilted, up along x: 34.5 x 24 x 18.
+#  29. row.dwg: 149 x 2 + 1 = 299 x 1 x 1, 150 bodies.  30, 31: the file fails its own check, refused.  32, 33: 24 x 18 x 34.5, the stray
+#  face or point left out.  34. two-face-boxes.dwg: 124 x 18 x 34.5, 2 bodies.  35. box-and-xref.dwg: Unknown, the xref not read.
 # 34.5 in is shown by the program as 34 1/2 in (an exact sixteenth is shown as a fraction, as every length is shown today); the checks say what it shows.
 # Run from the repository's plumbline folder:  demos/maker-dwg.sh   Every step fails the script if the program does not say what it expects.
 set -euo pipefail
@@ -271,4 +273,59 @@ echo "== 28. all-hidden.dwg: a body none of which is shown: refused, nothing wri
 refused "$J" "$F/all-hidden.dwg" "$T/28.txt" --as fixture
 says "$T/28.txt" "nothing in the file is shown (left out, on layers not shown: 6 faces)"
 clean "$T/28.txt"
+echo "== 29. row.dwg: 150 cubes of loose faces, none touching: 299 x 1 x 1 in, 150 bodies =="
+"$P" import maker-model "$J" "$F/row.dwg" --as fixture > "$T/29.txt"
+cat "$T/29.txt"
+says "$T/29.txt" "~ width   299 in"
+says "$T/29.txt" "~ depth   1 in"
+says "$T/29.txt" "~ height  1 in"
+says "$T/29.txt" "the file holds 150 bodies, and the sizes are of the box round all of them"
+
+echo "== 30. row-damaged.dwg: one bit turned, the file fails its own check: refused, nothing written =="
+refused "$J" "$F/row-damaged.dwg" "$T/30.txt" --as fixture
+says "$T/30.txt" "the file is damaged (it fails its own check): save it again from the program that made it"
+lacks "$T/30.txt" "302 in"
+clean "$T/30.txt"
+
+echo "== 31. row-damaged-2000.dwg: the same, saved as AutoCAD 2000: refused in the same words =="
+refused "$J" "$F/row-damaged-2000.dwg" "$T/31.txt" --as fixture
+says "$T/31.txt" "the file is damaged (it fails its own check): save it again from the program that made it"
+lacks "$T/31.txt" "340 in"
+
+echo "== 32. box-and-stray-face.dwg: a face of no size far off is no part of the thing: 24 x 18 x 34 1/2 in =="
+"$P" import maker-model "$J" "$F/box-and-stray-face.dwg" --as fixture > "$T/32.txt"
+cat "$T/32.txt"
+says "$T/32.txt" "~ width   24 in"
+says "$T/32.txt" "~ depth   18 in"
+says "$T/32.txt" "~ height  34 1/2 in"
+says "$T/32.txt" "left out of its sizes: 1 face of no size"
+lacks "$T/32.txt" "5000"
+
+echo "== 33. box-and-stray-point.dwg: a point of the mesh no face uses: 24 x 18 x 34 1/2 in =="
+"$P" import maker-model "$J" "$F/box-and-stray-point.dwg" --as fixture > "$T/33.txt"
+cat "$T/33.txt"
+says "$T/33.txt" "~ width   24 in"
+says "$T/33.txt" "~ depth   18 in"
+says "$T/33.txt" "~ height  34 1/2 in"
+says "$T/33.txt" "left out of its sizes: 1 point no face uses"
+lacks "$T/33.txt" "500 in"
+
+echo "== 34. two-face-boxes.dwg: two boxes of loose faces: 124 x 18 x 34 1/2 in, 2 bodies =="
+"$P" import maker-model "$J" "$F/two-face-boxes.dwg" --as fixture > "$T/34.txt"
+cat "$T/34.txt"
+says "$T/34.txt" "~ width   124 in"
+says "$T/34.txt" "~ depth   18 in"
+says "$T/34.txt" "~ height  34 1/2 in"
+says "$T/34.txt" "the file holds 2 bodies, and the sizes are of the box round all of them"
+
+echo "== 35. box-and-xref.dwg: an xref, its body in another file: the sizes are not known =="
+"$P" import maker-model "$J" "$F/box-and-xref.dwg" --as fixture > "$T/35.txt"
+cat "$T/35.txt"
+says "$T/35.txt" "box-and-xref.dwg: a maker's model (DWG saved as AutoCAD 2010"
+says "$T/35.txt" "? width   1 xref not read: bind it in the CAD program and save"
+says "$T/35.txt" "? depth   1 xref not read: bind it in the CAD program and save"
+says "$T/35.txt" "? height  1 xref not read: bind it in the CAD program and save"
+lacks "$T/35.txt" "~ width"
+lacks "$T/35.txt" "and the sizes are of the box round all of them"
+clean "$T/35.txt"
 echo "maker-dwg: all steps passed"

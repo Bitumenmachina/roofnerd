@@ -232,3 +232,45 @@ fn a_block_on_a_frozen_layer_is_left_out_whole() {
 fn a_body_none_of_which_is_shown_is_refused() {
     assert_eq!(refused("all-hidden.dwg"), "nothing in the file is shown (left out, on layers not shown: 6 faces)");
 }
+
+#[test]
+fn loose_faces_that_share_no_corner_are_bodies_of_their_own() {
+    // 150 cubes of 1 in, one every 2 in: 149 x 2 + 1 = 299 in across (call 325).
+    let b = read("row.dwg");
+    near(b.extent(), [299.0, 1.0, 1.0]);
+    assert_eq!((b.solids, b.faces), (150, 900));
+    let b = read("two-face-boxes.dwg");
+    near(b.extent(), [124.0, 18.0, 34.5]);
+    assert_eq!((b.solids, b.faces), (2, 12));
+}
+
+#[test]
+fn a_file_that_fails_its_own_check_is_refused() {
+    for name in ["row-damaged.dwg", "row-damaged-2000.dwg"] {
+        assert_eq!(refused(name), "the file is damaged (it fails its own check): save it again from the program that made it", "{name}");
+    }
+}
+
+#[test]
+fn a_face_of_no_size_is_left_out_and_said() {
+    let b = read("box-and-stray-face.dwg");
+    near(b.extent(), [24.0, 18.0, 34.5]);
+    assert_eq!((b.solids, b.faces), (1, 6));
+    assert_eq!(b.dwg.unwrap().left_out, vec!["1 face of no size"]);
+}
+
+#[test]
+fn a_point_of_a_mesh_no_face_uses_is_left_out_and_said() {
+    let b = read("box-and-stray-point.dwg");
+    near(b.extent(), [24.0, 18.0, 34.5]);
+    assert_eq!(b.unused, 0, "the OBJ count is not used for a DWG");
+    let d = b.dwg.unwrap();
+    assert_eq!((d.meshes, d.left_out.clone()), (1, vec!["1 point no face uses".to_string()]));
+}
+
+#[test]
+fn an_xref_that_shows_is_a_body_not_read() {
+    let b = read("box-and-xref.dwg");
+    assert_eq!((b.unread, b.unread_first.as_deref()), (1, Some("1 xref")));
+    assert_eq!(b.dwg.unwrap().xrefs, 1);
+}

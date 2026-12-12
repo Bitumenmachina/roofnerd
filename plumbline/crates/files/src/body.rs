@@ -122,8 +122,11 @@ pub fn bring_body(job: &mut Job, job_file: &str, file: &str, format: Format, fla
     let why_not: Option<String> = if let Some(said) = &body.unit_unread {
         Some(format!("the file {said}, so its sizes are not given"))
     } else if format == Format::Dwg && body.unread > 0 {
-        // A thing named and not read that could be part of the body (call 320): no size is given from part of a thing.
-        Some(format!("{} not read: export the model as STEP or OBJ", body.unread_first.clone().unwrap_or_default()))
+        // A thing named and not read that could be part of the body (call 320): no size is given from part of a thing. Xrefs alone are
+        // brought into the file by binding them (call 325).
+        let first = body.unread_first.clone().unwrap_or_default();
+        let xrefs = dwg.as_ref().map_or(0, |d| d.xrefs);
+        Some(if xrefs == body.unread { format!("{first} not read: bind {} in the CAD program and save", if xrefs == 1 { "it" } else { "them" }) } else { format!("{first} not read: export the model as STEP or OBJ") })
     } else if let Some(d) = dwg.as_ref().filter(|d| d.old_meshes > 0) {
         // Call 320, decided 5: a mesh in a 2000 file read short in the trial with no word.
         Some(format!("a mesh in a DWG saved as {} is not vouched for: save it as AutoCAD 2004 or later", d.saved_as))
@@ -202,7 +205,12 @@ pub fn bring_body(job: &mut Job, job_file: &str, file: &str, format: Format, fla
             Format::Step => "solids",
             Format::Dwg => "bodies",
         };
-        let _ = writeln!(told, "  the file holds {} {what}, and the sizes are of the box round all of them", body.solids);
+        // Of a DWG, the box round all of them is said only where a size is given (call 325).
+        if format == Format::Dwg && read.is_empty() {
+            let _ = writeln!(told, "  the file holds {} {what}", body.solids);
+        } else {
+            let _ = writeln!(told, "  the file holds {} {what}, and the sizes are of the box round all of them", body.solids);
+        }
     }
     if !read.is_empty() {
         let _ = writeln!(told, "  read off the model, each Assumed until it is checked against the thing:");
@@ -224,7 +232,7 @@ pub fn bring_body(job: &mut Job, job_file: &str, file: &str, format: Format, fla
         Format::Obj => notes.push(format!("{} read", many(body.triangles, "triangle", "triangles"))),
         Format::Step => notes.push(format!("{}, {} read", many(body.solids, "solid", "solids"), many(body.faces, "face", "faces"))),
         Format::Dwg => {
-            let d = dwg.clone().unwrap_or(plumbline_bodies::Dwg { saved_as: String::new(), meshes: 0, blocks: 0, sheets: 0, left_out: Vec::new(), old_meshes: 0, hidden: Vec::new() });
+            let d = dwg.clone().unwrap_or(plumbline_bodies::Dwg { saved_as: String::new(), meshes: 0, blocks: 0, sheets: 0, left_out: Vec::new(), old_meshes: 0, hidden: Vec::new(), xrefs: 0 });
             let mut read_parts = Vec::new();
             if body.faces > 0 {
                 read_parts.push(many(body.faces, "face", "faces"));

@@ -154,8 +154,8 @@ pub struct Body {
     /// body, by count, as a person is told them: `1 solid`, `1 solid and 2 regions`.
     #[serde(default)]
     pub unread_first: Option<String>,
-    /// DWG: what only a DWG says (call 320). For a DWG, `solids` is the bodies set in the model (a mesh, a block set that holds a body;
-    /// the 3D faces standing loose are one), `faces` the 3D faces read, `unread` the things named and not read that could be part of the
+    /// DWG: what only a DWG says (call 320). For a DWG, `solids` is the bodies set in the model (a mesh, a block set that holds a mesh,
+    /// and each group of 3D faces that share a corner: call 325), `faces` the 3D faces read, `unread` the things named and not read that could be part of the
     /// body (a body with any has no sizes), and `unread_first` those things as a person is told them ("1 solid").
     #[serde(default)]
     pub dwg: Option<Dwg>,
@@ -172,13 +172,17 @@ pub struct Dwg {
     pub blocks: usize,
     /// Sheets for printing that held something: left out.
     pub sheets: usize,
-    /// What is not the thing and was left out of the sizes, by count, in the order it is said: "2 lines".
+    /// What is not the thing and was left out of the sizes, by count, in the order it is said: "2 lines"; then what is no part of the thing
+    /// (call 325): "1 face of no size", "2 points no face uses".
     pub left_out: Vec<String>,
     /// Meshes in a file of a year whose meshes are not vouched for (AutoCAD 2000 and before): a body with any has no sizes.
     pub old_meshes: usize,
     /// Bodies on layers that are off or frozen, or made not to show, and blocks set so: left out of the sizes, by count (call 322).
     #[serde(default)]
     pub hidden: Vec<String>,
+    /// Xrefs that show, among the things not read (call 325): where they are all that is not read, the advice is to bind them.
+    #[serde(default)]
+    pub xrefs: usize,
 }
 
 impl Body {
