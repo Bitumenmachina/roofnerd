@@ -15090,3 +15090,47 @@ Apache-2.0) and nothing else. No test that was there is changed.
 `handoff/contracts/contract-320F1c-fix.md` is the mend. **This commit is a
 checkpoint, not accepted**: step 25 of the page is red on it. A judge reads
 the piece cold after the mend.
+
+## Call 323: the DWG mend comes back; a block on a layer that is off, and a body none of which is shown (2026-12-12)
+
+**What it was.** The worker of contract 320F1c-fix handed back
+(`research/worker-report-320F1c.md`, second part): the five mends of call
+322, by its own run 197 tests of the three crates passing and
+`demos/maker-dwg.sh` green through step 25. The lead read the diff: no test
+that was there is removed or renamed; four asserts moved to the words call
+322 ruled, each now stricter than it was (a whole sentence where part of
+one was asked).
+
+**Found by the lead in the reading.** The mend leaves a block out whole
+when the layer it is set on is off or frozen. AutoCAD does not: a block
+set on a **frozen** layer does not show at all, but a block set on a layer
+that is only **switched off** still shows its parts that are on layers of
+their own; only its parts on layer 0, which take the block's layer, go
+(Autodesk's help: a layer is turned off, not frozen, where the parts are
+to show without the whole; `research/trial-dwg-1211.md`, last section, has
+the pages). A maker's block set on a symbols layer that is off, its body
+on a layer of its own, would be refused as a drawing by the mend.
+
+**Decided.**
+
+1. A block is shown as AutoCAD shows it. Set on a frozen layer, or made
+   not to show: left out whole, counted as a block. Set on a layer that is
+   only off: its parts on layer 0 are left out and counted, its parts on
+   their own layers follow their own layers.
+2. The worker's step past the contract stands: a thing that could be part
+   of the body and is not shown is left out and counted with what is not
+   shown, and does not cost the file its sizes.
+3. A file with a body and none of it shown is refused, and says so in its
+   own words: "nothing in the file is shown (left out, on layers not
+   shown: 6 faces)". The worker's "the file is a drawing, not a model: no
+   body (...)" called a file a drawing that has nothing drawn in it. Where
+   there are lines as well, the drawing's refusal stands with what was
+   left out after it.
+4. Three made-up files and steps 26 to 28 of the page:
+   `block-on-off-layer.dwg`, `block-on-frozen-layer.dwg`, `all-hidden.dwg`
+   (twenty-one files now). The program of the first round reads the first
+   two as 60 in each way and takes the third.
+
+`handoff/contracts/contract-320F1c-fix2.md` is the second mend, smaller
+than the first: one rule in the reader, one sentence, three steps. Still a
+checkpoint, not accepted; the judge reads it after.

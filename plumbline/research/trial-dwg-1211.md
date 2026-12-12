@@ -98,3 +98,29 @@ What follows from them (call 320, as amended):
   at twice its width and turned (18 x 48 x 34.5), and tilted with its up along x
   (34.5 x 24 x 18, as the arbitrary axis algorithm of the DXF reference gives by
   hand). The reader's own box had each right.
+
+## A block on a layer that is off, and on one that is frozen (2026-12-12)
+
+Looked up for call 323, from Autodesk's own pages as a web search returned
+their words (the pages were not opened whole):
+
+- Autodesk's help, "To Define the Properties of a Layer" (AutoCAD
+  Architecture; help.autodesk.com/cloudhelp/2018/CHT/AutoCAD-Architecture/files/GUID-40795C0B-53A1-4696-88E0-5D3A078D6280.htm):
+  a layer is turned off, not frozen, where the subcomponents are to be
+  visible without the main component; a frozen layer is not displayed,
+  plotted or regenerated.
+- Autodesk's forum, "Turning Off Layer Doesn't Hide Objects"
+  (forums.autodesk.com/t5/autocad-forum/turning-off-layer-doesn-t-hide-objects/m-p/5936668):
+  a block's parts drawn on a layer other than the block's and other than
+  layer 0 show though the block's layer is turned off; only what is on
+  layer 0 inside the block goes with it; freezing the block's layer hides
+  the whole.
+- Autodesk's forum, "Issues with freezing layers within blocks"
+  (forums.autodesk.com/t5/autocad-forum/issues-with-freezing-layers-within-blocks/m-p/11546629):
+  the same.
+
+Made up and read with the program of the first round (it has no rule for
+what is not shown): `block-on-off-layer.dwg` 60 in each way,
+`block-on-frozen-layer.dwg` 60 in each way, `all-hidden.dwg` taken as 24 x
+18 x 34 1/2. By AutoCAD's rule they are 24 x 18 x 34 1/2, 24 x 18 x 34 1/2,
+and nothing shown.

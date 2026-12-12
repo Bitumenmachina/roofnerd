@@ -31,6 +31,9 @@ first wrote 34.5 in). By hand:
 | `box-in-block-tilted.dwg` | AutoCAD 2004, inches stated | a block holding the box, set on its side: its up along the model's x | as AutoCAD lays such a block (below): 34.5; 24; 18 | width 34 1/2 in, depth 24 in, height 18 in |
 | `block-tilted-away.dwg` | AutoCAD 2010, inches stated | the box of six 3D faces at the origin, and a block holding the same box set on its side (its up along the model's x) at (10, 5, 40) along its own three directions | the tilted box lies from (40, 10, 5) to (74.5, 34, 23) (below); the box round both: 74.5; 34; 34.5 | width 74 1/2 in, depth 34 in, height 34 1/2 in |
 | `box-and-hidden.dwg` | AutoCAD 2013, inches stated | the box of six 3D faces; a box 60 x 60 x 60 on a frozen layer; a face out to x 100 on a layer switched off | what is shown only: 24; 18; 34.5 | width 24 in, depth 18 in, height 34 1/2 in |
+| `block-on-off-layer.dwg` | AutoCAD 2010, inches stated | one block set on a layer switched off; in the block, the box of six 3D faces on a layer of its own that is on, and a box 60 x 60 x 60 on layer 0 | the box on its own layer shows; what is on layer 0 takes the block's layer and does not: 24; 18; 34.5 | width 24 in, depth 18 in, height 34 1/2 in |
+| `block-on-frozen-layer.dwg` | AutoCAD 2018, inches stated | the box of six 3D faces; a block set on a frozen layer, holding a box 60 x 60 x 60 on a layer of its own that is on | a block on a frozen layer does not show, whatever its parts are on: 24; 18; 34.5 | width 24 in, depth 18 in, height 34 1/2 in |
+| `all-hidden.dwg` | AutoCAD 2013, inches stated | the box of six 3D faces alone, on a frozen layer | nothing shown | no item |
 | `solid-body.dwg` | AutoCAD 2018, inches stated | one solid (the kind a modelling program makes; its points are not written in the open) | not read | width, depth, height Unknown |
 | `mesh-ac1015.dwg` | AutoCAD 2000, inches stated | one mesh of six faces, 24 x 18 x 34.5 | not vouched for | width, depth, height Unknown |
 | `drawing-only.dwg` | AutoCAD 2013, inches stated | a plan and a front view side by side: 8 lines and 1 circle, no body | none | no item |
@@ -67,9 +70,16 @@ the box at the origin would be 44.5 x 29 x 58 where it is 74.5 x 34 x 34.5.
 (A second reader, ezdxf, gives the same corners.)
 
 **What is not shown is not the thing.** A body on a layer that is off or
-frozen, or made not to show, is left out of the sizes and counted, and a
-block set on such a layer is left out whole: a maker keeps a clearance or a
-door's swing on a layer of its own.
+frozen, or made not to show, is left out of the sizes and counted: a maker
+keeps a clearance or a door's swing on a layer of its own. A block is
+shown as AutoCAD shows it. Set on a frozen layer, or made not to show, the
+block is left out whole and counted as a block. Set on a layer that is
+only switched off, its parts on layer 0 take that layer and are left out,
+and its parts on layers of their own show or not by their own layers
+(Autodesk's help says a layer is switched off, not frozen, where the parts
+are to show without the whole; `research/trial-dwg-1211.md` has the pages).
+A file with a body and none of it shown is refused, and the refusal says
+what was left out.
 
 **What the reader names and does not read** is one of two things. A thing
 that could be part of the body (a solid, a region, a surface, the newer
@@ -163,6 +173,14 @@ counted.
     height 34 1/2 in; the reply says the file holds 2 bodies.
 25. `box-and-hidden.dwg --as fixture`: width 24 in, depth 18 in, height
     34 1/2 in. The reply says 7 faces on layers not shown were left out.
+26. `block-on-off-layer.dwg --as fixture`: width 24 in, depth 18 in,
+    height 34 1/2 in. The reply says "left out, on layers not shown: 6
+    faces".
+27. `block-on-frozen-layer.dwg --as fixture`: width 24 in, depth 18 in,
+    height 34 1/2 in. The reply says "left out, on layers not shown: 1
+    block".
+28. `all-hidden.dwg`: refused, nothing written: "nothing in the file is
+    shown (left out, on layers not shown: 6 faces)".
 
 Red before the piece: 1 (the program says a DWG is not a kind it reads), and
 so every step after it. Green after.

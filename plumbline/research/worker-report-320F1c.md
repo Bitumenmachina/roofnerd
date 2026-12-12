@@ -92,3 +92,68 @@ The first line of `crates/bodies/src/lib.rs` still says "an OBJ file or a STEP
 file". The reader program's own line "the reader reads obj or step, not ..."
 is as it was. Five warnings in the window's crate and one of a crate to come
 were there before.
+
+## Second part: the mend of contract 320F1c-fix (handed back 2026-12-12)
+
+Written by the lead from the worker's hand-back (a worker cannot write a
+file here). The worker's own words are kept where they are figures or
+sentences of the program.
+
+**Its results, by its own run in its copy of the tree.**
+
+- Tests of the three crates (`plumbline-bodies`, `plumbline-files`,
+  `plumbline`): 197 passed, 0 failed (175 before the piece; 193 after the
+  first round). Three tests added in `crates/bodies/tests/dwg.rs` (17 now),
+  one in `crates/cli/tests/makerdwg.rs` (5 now).
+- `cargo build -p plumbline-app` passes.
+- `demos/maker-dwg.sh`: every step, 24 and 25 among them (step 24: 74 1/2 x
+  34 x 34 1/2 in, 2 bodies, the placement not touched; step 25: 24 x 18 x
+  34 1/2 in and "left out, on layers not shown: 7 faces"). Red at step 1 on
+  the programs of before.
+- `demos/maker-shape.sh` and `demos/kind.sh` pass. The three gates,
+  `tools/licenses.sh` and `tools/portmap.sh` pass.
+
+**What it mended.**
+
+1. What is not shown: a thing made not to show, or on a layer that is off
+   or frozen. Inside a block, a thing on layer 0 takes the layer of the
+   block it is set in. A face, a mesh or a block not shown is left out and
+   counted; a block is left out whole (call 323 rules otherwise for a layer
+   that is only off). A not-shown thing that could be part of the body is
+   left out and counted and does not cost the sizes (its own step past the
+   contract; call 323 point 2 lets it stand). A file whose bodies are all
+   not shown is refused (call 323 point 3 gives it its own sentence). The
+   reader's answer gains `Dwg.hidden`, with a default; no saved job moves.
+2. More notes in the one table, with `note_words(name)` and a test at the
+   table: MULTILEADER and MLEADER (leader); ARC_DIMENSION and
+   LARGE_RADIAL_DIMENSION (dimension); HELIX (spiral); LIGHT, CAMERA, SUN;
+   GEOPOSITIONMARKER (position marker, its word); SECTIONOBJECT (section
+   plane, its word); PDFUNDERLAY, DWFUNDERLAY, DGNUNDERLAY (underlay).
+3. The lines that named only OBJ and STEP name DWG.
+
+**Each sentence that changed.**
+
+| was | now |
+|---|---|
+| not the thing, and left out of its sizes: ... | left out of its sizes: ... |
+| 1 sheet for printing was left out: what is on it is not the thing | 1 layout sheet left out |
+| 1 solid is in the file, and a solid in a DWG is not read: export the model as a mesh or as STEP | 1 solid not read: export the model as STEP or OBJ |
+| {things} could be part of the body and was not read: export the model as a mesh or as STEP | {things} not read: export the model as STEP or OBJ |
+| mesh of the newer kind | mesh object |
+| ...it is not written as a DWG file (AC10 and two digits first) | ...it is not written as a DWG file |
+
+New: "left out, on layers not shown: 7 faces"; the drawing's refusal with
+what was left out after it.
+
+**Files it changed.** `crates/bodies/src/dwg.rs`, `lib.rs`, `apart.rs`,
+`bin/plumbline-body-reader.rs`; `crates/files/src/body.rs`, `kind.rs`;
+`crates/bodies/tests/dwg.rs`, `crates/cli/tests/makerdwg.rs`;
+`demos/maker-dwg.sh`.
+
+**Not right, and not touched (its words).** A line, circle or polyline
+drawn with a thickness is still counted with the lines. The doc comment of
+`Body.unread_first` describes OBJ's use only (in the second mend).
+
+**The lead's reading** (call 323): no test removed or renamed; four asserts
+moved to the ruled words, each stricter. The lead's own run of it is owed
+(a window run held the machine when it came back).
