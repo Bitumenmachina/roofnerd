@@ -66,6 +66,15 @@ part comes out of this file. The lead keeps it.
   read "not worked" in one and "same" in the other (call 318, point 11).
 - The compare's row names (the model's): "left out of job cost and price"
   is "Excluded ..." on the Estimate tab after V4d; one word for one thing.
+- **The model's reasons under the Recap**, read by the lead off the
+  pictures of V4d's run (2026-12-12), each a sentence that explains itself
+  and one that says a thing twice: "overhead has not been entered; enter a
+  percentage, 0 if there is none" (and the same of profit, and a third
+  time under Price); "the line is made of the element's material, and the
+  element does not say what it is made of" ("element" is not a builder's
+  word); "the line has no production rate (no production rate entered) and
+  no price (no price entered)". One short line each, the trade's words
+  (Rate, not production rate: `VOCABULARY.md`).
 
 ## V6: messages cut to a line; the manual's pass
 
