@@ -182,3 +182,56 @@ Written by the lead from the worker's hand-back.
   `demos/maker-dwg.sh`.
 - Not right, not touched (its words): thickness, as before; no file shows a
   block on layer 0 inside a block on a layer that is only off.
+
+## Fourth part: contract 320F1c-fix3 (the wrong sizes of call 325), handed back 2026-12-12
+
+Written by the lead from the worker's text. The worker's results are its
+own; the lead's run is in `DECISIONS.md`.
+
+**What it changed.** `crates/bodies/src/dwg.rs`: a file whose reading warns
+of a failed check (an object's or a section's) is refused before anything
+is walked; a mesh's point goes into the sizes only if a face uses it, the
+others counted; a 3D face, or a face of a mesh, whose corners are all one
+point is left out and counted; loose 3D faces are joined into bodies by
+their corners (after the blocks' turns and stretches, in inches at four
+places); an insert whose block is an xref is a thing not read ("xref",
+"xrefs"), or "1 block" where its layer is frozen or it is made not to show.
+`crates/bodies/src/lib.rs`: the DWG's facts gain a count of xrefs (not in
+the saved job). `crates/files/src/body.rs`: where every thing not read is
+an xref the reason is "1 xref not read: bind it in the CAD program and
+save" ("bind them" for more); "the file holds N bodies" alone where no
+size is given, for a DWG. Five new tests in `crates/bodies/tests/dwg.rs`,
+one in `crates/cli/tests/makerdwg.rs`; steps 29 to 35 in
+`demos/maker-dwg.sh`. No test removed, renamed or made easier; steps 1 to
+28 untouched.
+
+**What it ran, by its own account.** Red first, on the reader of before
+with the new steps: steps 1 to 28 pass, twenty checks of steps 29 to 35
+fail (302 in, 340 in, 5000 in, 500 in, no line of bodies, no word of the
+xref). Green after: `demos/maker-dwg.sh` passes through step 35; the whole
+output of steps 1 to 28 is the same as before, so no earlier step gained or
+lost the line of bodies. `cargo test -p plumbline-bodies -p
+plumbline-files -p plumbline`: 207 passed, 0 failed (201 and 6 new). The
+three gates, the licences and the port map (477 items) pass;
+`demos/maker-shape.sh` passes; `demos/kind.sh` not run.
+
+**The real files under the check.** None trips it: the two makers' files,
+the three AutoCAD 2000 samples, the Release 11 sample, the three Release 14
+samples. Their replies are as before but for the sample of a solid and a
+region, which now says "the file holds 2 bodies" alone. Of the 35 files in
+`demos/maker-dwg/` only the two damaged rows are refused by it.
+
+**The judge's cut sweeps, run again.** The counts of cuts still read as
+whole are the judge's own, unchanged: 3 of 144, 4 of 180, 6 of 311, 5 of
+316, 6 of 321, 235 of 863 (the 2007 file), and of the rows 1 of 201, 1 of
+201, 31 of 201 (2007), 1 of 202, 1 of 201. No cut gives a wrong size: each
+item made gives the hand figure or Unknown; every other cut is refused. The
+file's own check does not catch a file cut short: the reader does not warn
+on those cuts.
+
+**Not right, not touched.** An xref on a layer that is only off is counted
+as an xref not read (sizes Unknown), not walked; no file tests it. A mesh
+with points and no faces now gives no point to the sizes, and alone is
+refused as nothing read; no file tests it. The line of bodies without sizes
+is the DWG's only: OBJ and STEP still say the longer line where no size is
+given. Two things that touch at a corner are one body, as ruled.

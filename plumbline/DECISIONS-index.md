@@ -356,3 +356,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 15094 | Call 323: the DWG mend comes back; a block on a layer that is off, and a body none of which is shown (2026-12-12) |
 | 15153 | Call 324: piece T comes back built; its five points ruled (2026-12-12) |
 | 15190 | Call 325: the DWG piece is judged cold; three wrong sizes, and what is ruled (2026-12-12) |
+| 15246 | Call 326: piece T is judged cold; no wrong money, and how a size is read (2026-12-12) |

@@ -15242,3 +15242,42 @@ first is in).
 The page has the seven files and steps 29 to 35, by hand, written before
 the mend (`demos/maker-dwg.md`); the files are the judge's, made up, with
 its scripts beside them.
+
+## Call 326: piece T is judged cold; no wrong money, and how a size is read (2026-12-12)
+
+**What it was.** The lead's own run of piece T on the tree of 835c8a6: the
+model's and the command line's tests, 905 passed and none failed. A judge
+that did not build it then read it cold beside the programs of before
+(`research/judgment-takeoff-1212.md`). No quantity or dollar moved on any
+job; the new lines matched every hand figure; every total that left
+something out said so and named it. Seven findings.
+
+**What is ruled.**
+
+1. *A size with feet after it is not lumber* (finding 1): "2 x 4 ft panel"
+   names a sheet. Feet after the second figure (ft, feet, foot or the mark)
+   and the words name no size, written with spaces or without. Inches after
+   it stay read as today.
+2. *A second size in the words is said* (finding 2): the first is drawn and
+   the piece's source ends "; the line also names 5/4x6".
+3. *A size the trade writes that is not drawn says so* (finding 6): "1x2 is
+   not a size this draws", where the first figure is 4 or less and the
+   second 12 or less. The sizes drawn are not added to in this piece: the
+   softwood standard's table is brought whole, from its source, in a later
+   one (`STATUS.md`).
+4. *Temporary work counted as work to build* (finding 3) is the rule walls
+   and strip footings already follow and is not this piece's. It is true
+   that shoring is built; that the word is lost is not right, and
+   `STATUS.md` holds it for the renovation's words.
+5. *Parts shown that do not add to the total shown* (finding 4) and *four
+   places a thing* (finding 5) stand. Each thing's quantity is held to four
+   places and priced at that; a line is the sum of what its things hold;
+   each figure shown is rounded on its own. The takeoff's line and the
+   estimate agree to the cent, which is the rule that matters.
+6. *The smaller ones* (finding 7) are the program of before's and go on
+   `STATUS.md`'s list for the command line: `type pad --round` offered and
+   refused; a pad's `show` with nine places and "above ... -2.17"; "plan
+   area unknown" where only the thickness is; three sentences.
+
+Points 1 to 3 are contract 319T-fix; the page has them as points 8 to 10,
+by hand, written first.

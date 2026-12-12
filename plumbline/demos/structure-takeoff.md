@@ -85,6 +85,28 @@ apart (the starter assemblies "Footing" and "Pad footing, formed").
    lengths, the line's LF and its dollars are what they were
    (`demos/sixteen-trim.sh` passes untouched).
 
+## What the judge found (call 326): three points more
+
+A cold judge (`research/judgment-takeoff-1212.md`) found no wrong money and
+three things in how a size is read. By hand, each on a corner-board line of
+a wall:
+
+8. "Corner boards, 2 x 4 ft panel", "2 x 4' panel" and "2x4 ft panel": a
+   size with feet after it is a sheet's, not lumber's. Each is drawn 3 1/2
+   in by 3/4 in and says "the line names no size". Today the first two are
+   drawn as a 2x4 (new with this piece) and the third was already.
+9. "Corner boards, 1 x 4 over 5/4 x 6": drawn 3/4 in by 3 1/2 in from "1x4",
+   and the piece's source ends "; the line also names 5/4x6". Today the
+   second size is passed over without a word.
+10. "Corner boards, 1 x 2 cedar" and "6/4 x 6": a size the trade writes
+    that is not one of the sizes drawn. Drawn 3 1/2 in by 3/4 in, saying
+    "1x2 is not a size this draws" ("6/4x6 is not a size this draws") in
+    place of "the line names no size". This is said where the first figure
+    is 4 or less and the second 12 or less; "24 x 36 window casing" and "6
+    x 5/4" still name no size.
+
+No quantity and no price moves with any of the three.
+
 ## Not this piece's
 
 The window's Takeoff tab and the left panel's list gain the four rows in a
