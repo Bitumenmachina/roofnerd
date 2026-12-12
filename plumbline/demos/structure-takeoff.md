@@ -143,6 +143,31 @@ more in how a size is read. By hand, each on a corner-board line of a wall:
 
 No quantity and no price moves with any of the four.
 
+## What the third judge found (call 333): three writings more (piece T3)
+
+`research/judgment-takeoff-1212c.md`. Each is a size drawn, or named, that
+the words do not say. By hand, on a corner-board line of a one-wall job
+(`trim --pieces`):
+
+15. **Of three figures in a row the first two are the size.** "Corner
+    boards, 2 x 2 x 8" is a 2x2 eight feet long: its line says "2x2 is not
+    a size this draws" and holds "2x8" nowhere. "1 x 2 x 8": "1x2 is not a
+    size this draws", and no "2x8". "2 by 2 by 8" reads as "2 x 2 x 8"
+    does. "2 x 4 x 8": 1 1/2 in by 3 1/2 in from "2x4", and it does not
+    also name 4x8. "1 x 6 x 8": 3/4 in by 5 1/2 in from "1x6", as today.
+    "1x6 over 1x8" still also names 1x8: two sizes, not three figures in a
+    row. Today "2 x 2 x 8" is drawn 7 1/4 in wide from "2x8".
+16. **More written on a figure, the other ways it is written.** "1 x 6,5",
+    "1 x 6 - 1/2", "1 x 6 -1/2", "1 x 6 1 / 2" and "1 x 6 / 4" name no
+    size ("the line names no size"). "1x6, 5.5 in", "1x6 - 2 pieces" and
+    "1x6 / painted" are still 1x6. Today the five are drawn as 1x6.
+17. **A whole number written before the first figure.** "1-1/4 x 6" and
+    "1 1/4 x 6" name no size. "5/4 x 6" is still 1 in by 5 1/2 in. Today
+    "1-1/4 x 6" says "1/4x6 is not a size this draws", which the words
+    never say.
+
+No quantity and no price moves with any of the three.
+
 ## Not this piece's
 
 The window's Takeoff tab and the left panel's list gain the four rows in a

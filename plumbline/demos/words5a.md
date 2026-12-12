@@ -15,15 +15,18 @@ of c9e9435.
 ## The rules (call 329)
 
 1. A reason is said in the fewest words that name what is missing: "no price",
-   "no rate", "no quantity", "no cost type", "no job cost", "overhead not
-   entered". It does not say "the line has", does not say what to do, and does
+   "no production rate", "quantity Unknown", "no cost type", "job cost
+   Unknown", "overhead not entered". It does not say "the line has", does not say what to do, and does
    not say what follows from it.
 2. Where a value's source says only that nothing was entered ("no price
    entered", "no production rate entered", "not entered"), the reason does not
    repeat it. Any other source is kept, in brackets: "no price (asked for, not
    received)". The sources themselves are data and are not changed.
-3. A labor rate of work is a **rate** (`VOCABULARY.md`), not a production rate.
-4. What a total does not hold it **excludes** (`VOCABULARY.md`), and a line of
+3. A labor rate of work is a **production rate** where no unit stands beside
+   it (`VOCABULARY.md`, call 332: with $60/hr entered, "no rate" read as
+   false to the builder, whose rate is his dollars an hour).
+4. What a total does not hold is **not in** it ("not in the price"; call
+   332: "excluded" on a bid is work the bidder will not do), and a line of
    the estimate is a **line item**.
 5. A job saved before this piece opens as it did: a figure read from the file
    is the same as the one worked again when its number, unit, status, formula
@@ -47,23 +50,23 @@ Nothing is priced, and no overhead or profit is entered.
 | where | today | after |
 |---|---|---|
 | under "Dumpster" | `? the line has no price (no price entered)` | `? no price` |
-| under "Frame the partition" | `? the line has no production rate (no production rate entered) and no price (no price entered)` | `? no rate, no price` |
+| under "Frame the partition" | `? the line has no production rate (no production rate entered) and no price (no price entered)` | `? no production rate, no price` |
 | under "Hand line", its second line | `? no cost type: it is in no column and no row of the recap` | `? no cost type` |
 | Overhead | `Overhead no figure ? overhead has not been entered; enter a percentage, 0 if there is none` | `Overhead no figure ? overhead not entered` |
 | Profit | `Profit no figure ? profit has not been entered; enter a percentage, 0 if there is none` | `Profit no figure ? profit not entered` |
-| Price | `PRICE no figure ? there is no job cost: no line with a cost type and no allowance comes to a figure` | `PRICE no figure ? no job cost` |
+| Price | `PRICE no figure ? there is no job cost: no line with a cost type and no allowance comes to a figure` | `PRICE no figure ? job cost Unknown` |
 | excluded from the job cost | `? job-0001: "Dumpster": the line has no price (no price entered)` | `? job-0001: "Dumpster": no price` |
-| the same | `? wall-0004: "Frame the partition": the line has no production rate (no production rate entered) and no price (no price entered)` | `? wall-0004: "Frame the partition": no rate, no price` |
+| the same | `? wall-0004: "Frame the partition": the line has no production rate (no production rate entered) and no price (no price entered)` | `? wall-0004: "Frame the partition": no production rate, no price` |
 | the same | `? wall-0004: "Hand line": the line has no cost type, so it is in no row of the recap` | `? wall-0004: "Hand line": no cost type` |
 
 And nowhere in what `estimate` prints: "the line has", "has not been entered",
-"enter a percentage", "there is no job cost", "production rate".
+"enter a percentage", "there is no job cost", "production rate entered".
 
-## Step 2: the labor line is given $60/hr (Assumed) and still has no rate
+## Step 2: the labor line is given $60/hr (Assumed) and still has no production rate
 
 | today | after |
 |---|---|
-| `"Frame the partition": the line has no production rate (no production rate entered), so no hours to price` | `"Frame the partition": no rate` |
+| `"Frame the partition": the line has no production rate (no production rate entered), so no hours to price` | `"Frame the partition": no production rate` |
 
 ## Step 3: the dumpsters are priced at $650 each
 
@@ -98,7 +101,7 @@ the other has been typed or not.
 
 | today | after |
 |---|---|
-| `! it leaves out 8 lines, named below: it is the price of the lines in the job cost, not of the job` | `! excludes 8 line items, named below` |
+| `! it leaves out 8 lines, named below: it is the price of the lines in the job cost, not of the job` | `! 8 line items not in the price, named below` |
 
 ## Step 6: a second wall, B: 0,10 to 20,10, with nothing priced on it
 
@@ -131,8 +134,8 @@ of a demonstration that already exists (the survey
 | `the element is made of "Zinc, 0.7 mm", and the job has no material of that name` | `no material named "Zinc, 0.7 mm" in the job` |
 | `it is priced from the price list under "NAME", and the price list has no price for that item yet` | `no price for "NAME" in the price list` |
 | `the element's assembly is not known (SOURCE), so what its lines come to is not` | `assembly Unknown (SOURCE)` |
-| `the line has no quantity to price: a figure it is worked out from is not known` | `no quantity` |
-| `the line has no quantity to price: REASON` | `no quantity: REASON` |
+| `the line has no quantity to price: a figure it is worked out from is not known` | `quantity Unknown` |
+| `the line has no quantity to price: REASON` | `quantity Unknown: REASON` |
 | `OVERHEAD-OR-PROFIT is not known (SOURCE)` (a source other than rule 2's) | `overhead Unknown (SOURCE)`, `profit Unknown (SOURCE)` |
 | `profit is taken on the job cost and the overhead together, and the overhead has no figure: REASON` | `REASON` (the overhead's own) |
 | `the detail is not whole: its one line cannot be extended. "NAME": REASON` | `detail incomplete: "NAME": REASON` (and what follows it for more lines keeps its form, in rule 4's words) |
@@ -141,6 +144,15 @@ of a demonstration that already exists (the survey
 | `it comes to less than half a cent and would be written as $0.00` | `under half a cent` |
 | `the line has no figure at any price: REASON` | `REASON` |
 | the command line's `not priced at all: 2 things that could be (2 pieces of equipment)` | `not priced: 2 pieces of equipment` |
+
+## Read from the seats before it was built (call 332)
+
+The judge of the Estimate tab's words read this page's "after" column from
+eight seats (`research/judgment-estimate-words-1212.md`, part 3). Four
+reasons were changed for it: "no rate" (false to a builder once $60/hr is
+entered) is "no production rate"; "no job cost" (a homeowner read "costs
+nothing") is "job cost Unknown"; "no quantity" is "quantity Unknown", the
+word the window's own cell has; "excludes" is "not in the price".
 
 ## What is not this piece's
 

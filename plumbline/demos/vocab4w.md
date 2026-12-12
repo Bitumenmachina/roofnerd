@@ -115,3 +115,49 @@ What a person sees on the Clashes tab, 1600x960, the text at its first size:
 - **e6** The model window's Clashes switch says Known and VIF beside its
   counts, and not "finding".
 - **e7** The price reads $468,050.22 in both windows, as before the piece.
+
+## Piece f: what eight seats found on the Estimate tab (contract 299V4f, call 332)
+
+`research/judgment-estimate-words-1212.md`. One state is said one way on
+every table of the tab, an empty value's word starts with a capital, and a
+line item that is in the job and not priced is "not in" a total, never
+"excluded" from it. Words and counts the model already holds; no number
+moves.
+
+Jobs **h** and **u** as in piece d. In **u** at d11 there are two line items
+in one division, both Material, one priced and one not, and (d6) "Housewrap"
+in no division, not priced.
+
+What a person sees on the Estimate tab, 1600x960, the text at its first size:
+
+- **f1** (u, at d11) The Recap's Material row reads the count By division
+  reads for the same line items: with one priced and two not, "1 priced, 2
+  not", whole in its cell, and its dollars as By division shows a row that
+  is part priced. It does not read "1 line item".
+- **f2** (u, at d11) Over Line items, that division's heading reads "1
+  priced, 1 not" beside its dollars.
+- **f3** (u, at d6) By division has a row "No division" that reads "1 not
+  priced"; the count of divisions with work is as before.
+- **f4** (u) The mark under Housewrap that read "Not entered" reads
+  "Division not entered".
+- **f5** (h) By item has the heads "Item", "Places", "Quantity", "Unit
+  cost", "Total", over the columns they name.
+- **f6** (h, u) On the Estimate tab's map, and on the Roof tab's, no value
+  reads "unknown" with a small first letter, and the Roof tab's planes read
+  "Not priced", not "none priced yet".
+- **f7** (h) The two furnishings that are placed and not priced are named
+  by one line under the Recap, not two.
+- **f8** (u) A thing's panel offers "Remove line item" beside "Add line
+  item"; the Budget tab's count of one reads "1 item".
+- **f9** (u) The line under the Recap begins "Not in job cost: " (d8 read
+  "Excluded from job cost: "; call 332 moves it), and no map of either
+  window holds "excluded" in any letter case.
+- **f10** (u, given three suppliers, one of them with a quote for the
+  line item's material and two without) Quotes has three supplier columns;
+  the cell of a supplier with no quote reads "No quote", and no cell of a
+  supplier reads "Unknown" where a quote was never given. A picture is
+  taken of it.
+- **f11** (u) In a thing's panel, the reason under a line item is whole:
+  it wraps and is not cut at the panel's right edge.
+- **f12** (h) The price reads $468,050.22 in both windows, as before the
+  piece.

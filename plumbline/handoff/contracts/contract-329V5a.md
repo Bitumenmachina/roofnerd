@@ -60,7 +60,7 @@ sentence back; its line numbers are of e1f37b3).
 5. `tools/words-retired.txt` gains lines for the retired sentences as they
    stand in what the program prints ("the line has no", "has not been
    entered", "enter a percentage", "there is no job cost", "does not say
-   what it is made of", "is priced on"), each seen red once on a temporary
+   what it is made of", "is priced on", "it leaves out"), each seen red once on a temporary
    file. If a line would fire on words this piece does not change, leave
    that pattern off and say so.
 6. `demos/words5a.sh`: every line of steps 1 to 6 red on the program of

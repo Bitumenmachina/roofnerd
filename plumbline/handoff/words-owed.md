@@ -139,3 +139,23 @@ four marked V5 below. When that mend is accepted this section comes out.
   sizes are of the box round all of them" (call 325 point 6 mended the
   DWG's line only); a width of millions of inches is written with no
   thousands mark.
+
+## From the eight seats' reading of the Estimate tab (call 332)
+
+Not V4f's, and owed to the piece named:
+
+- "line" for "line item": the VIF list ("1 line", "60 lines of the
+  estimate"), the top bar ("1 line not priced"), the Budget tab ("2 of its
+  2 lines"). V5 and V2.
+- "no dollars" (VIF), "with no price yet" (messages), "unit cost: unknown"
+  (Open items) for Not priced. V5.
+- A division said four ways: "Not entered", "NO DIVISION", "cost code:
+  unknown", "not coded" (Open items). V5.
+- "at 40 SF/hr" beside "at 0.02 hr/SF"; "32 EA" beside "32.00 EA"; "piece"
+  and "sheet" as units. V5.
+- The window's "Rate" label where no unit stands beside it: "Production
+  rate" (`VOCABULARY.md` row 77). V3.
+- "unknown" with a small first letter in a thing's panel; "Cost Unknown"
+  beside "unit cost unknown". V3.
+- The Budget tab's cut run names on the map. V6.
+- "order", "factor", "extension" in a line item's detail. V3.

@@ -15548,3 +15548,94 @@ which was accepted in call 317.
    read" advising the export and not the bind; six one-face meshes counted
    as six bodies; loose faces 0.00002 apart counted as two; unit codes 22
    and 25 (`handoff/words-owed.md` and `STATUS.md`).
+
+## Call 332: the Estimate tab's words are read from eight seats; the piece stands, and what the seats found is the next small piece (2026-12-12)
+
+An Opus judge that did not build V4d read the pictures of its seven window
+demonstrations (programs of bd15e7f) from the estimator's, the builder's,
+the framer's, the roofer's, the mason's, the supplier's, the architect's and
+the homeowner's seats (`research/judgment-estimate-words-1212.md`): no
+retired word on any picture or map, every count adds, no cut row holds a
+figure. 2 blocks, 17 to fix, 12 small.
+
+**Decided.**
+
+1. **V4d stands on its contract** and is accepted when the whole check and
+   the commit's check pass on a head that holds it.
+2. *E2 does not stand.* By item read "Unknown" in pictures 06 and 07 of
+   `pricew` and Line items "5.40 hr" in picture 08 because the production
+   rate is typed between them (`demos/pricew.sh` lines 69 to 77): before it
+   the hours are Unknown, and both tables read one figure of the model.
+3. *E1 stands and is older than the piece*: the Recap's row of a cost type,
+   and a division's heading over Line items, count and show only the priced
+   line items where some are not. They say it as By division does: "N
+   priced, M not".
+4. **Piece V4f** (`handoff/contracts/contract-299V4f.md`; `demos/vocab4w.md`
+   piece f, written first) takes E1, E3, E4, E5, E6 and R1, B3, S1, "Remove
+   line", "1 items", the cut reasons of a thing's lines, and the word of
+   point 5. Words and counts the model already holds; no number moves.
+5. **"Excluded" is not used of a line item that is in the job and not
+   priced** (the architect and the homeowner read it as work not in the
+   bid, which is what "Exclusions" means on a bid form). The word is "Not
+   in", with the total's name: "Not in job cost", "not in the price".
+   `VOCABULARY.md` row 75 is changed; d8's expectation ("Excluded from job
+   cost: ") moves to "Not in job cost: " in piece V4f.
+6. **A labor rate of work is a "production rate"** wherever no unit stands
+   beside it ("no rate" read as false to the builder once $60/hr was in).
+   `VOCABULARY.md` row 77 is changed. `demos/words5a.md` (V5a, not built)
+   is changed before it is built: "no production rate", "job cost Unknown",
+   "quantity Unknown", "8 line items not in the price, named below".
+7. **Order**: V4d accepted, then V4f, V4e, V5a, one at a time; the manual's
+   pictures are retaken once after them.
+8. **Kept, and written in `handoff/words-owed.md`**: "line" for "line item"
+   outside the Estimate tab (the VIF list, the top bar, the Budget tab);
+   "no dollars", "with no price yet", "unit cost: unknown"; a division said
+   four ways in Open items; "at 40 SF/hr" beside "at 0.02 hr/SF"; "32 EA"
+   beside "32.00 EA"; "piece" and "sheet" as units; the Budget tab's cut
+   names; "unknown" in a thing's panel (piece V3).
+
+## Call 333: the sizes a trim line's words name are judged; pieces T and T2 stand; three writings more are a later piece (2026-12-12)
+
+A Sonnet judge that did not build T2 worked each answer by hand and ran the
+programs of d98592f against those of c9e9435
+(`research/judgment-takeoff-1212c.md`): points 11 to 14 behave as ruled;
+with fifteen priced lines of the sample house reworded, the estimate, the
+takeoff, the lines, the CSV, the saved job and the workbook are the same
+between the two, and every length and place of the pieces. Six findings,
+none of money.
+
+**Decided.**
+
+1. **Pieces T and T2 stand** and are accepted when the whole check and the
+   commit's check pass on a head that holds them.
+2. *A size drawn that the words do not say* (findings 1, 2 and 5) is a
+   fault of the kind call 328 mended, and "by" widened one of them. **Piece
+   T3** (`handoff/contracts/contract-319T3.md`; `demos/structure-takeoff.md`
+   points 15 to 17, written first): of three figures in a row ("2 x 2 x
+   8", "2 by 2 by 8") the first two are the size and the third is no part
+   of one; a figure with more written on it after a comma, a spaced hyphen
+   or a spaced slash ("6,5", "6 - 1/2", "6 -1/2", "6 1 / 2", "6 / 4") is no
+   size; a first figure with a whole number written before it ("1-1/4 x
+   6", "1 1/4 x 6") is no size. It is drawing and words; no quantity or
+   price reads a size from a line's words.
+3. **Expectations that may move in T3, written here first**: a line that
+   holds a size read from the last two of three figures; "1/4x6 is not a
+   size this draws" for "1-1/4 x 6" moves to "the line names no size".
+4. **Kept** (findings 3, 4 and 6; `STATUS.md` says them): a plain size with
+   a fraction after it ("1x6 1/2 in reveal") and a plural ("1x6's") name no
+   size and are drawn at the size the kind is given, and the words say so;
+   "1by6" and "1-by-6" are not read.
+
+## Call 334: a file named .dwg that is not one, on the plan's road (2026-12-12)
+
+Call 331 point 5 has the plan's road ask of a file's first bytes what the
+reader asks. The worker stopped, rightly, where that moved an expectation
+call 331 had not named: `demos/dxf.sh` step 6 refuses a file of plain words
+named `.dwg` with "To trace over it, save it as a DXF", which tells a
+person to save as a drawing a thing that is not one.
+
+**Decided.** On the plan's road a file whose name ends `.dwg` and whose
+first bytes are not a DWG's is refused with what `kind` says of it: "the
+file is not what its ending says: it is not written as a DWG file". That
+one line of `demos/dxf.sh` moves to it; the job is still as it was after
+it. A DWG under another ending keeps its sentence.

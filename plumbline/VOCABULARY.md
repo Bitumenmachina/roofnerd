@@ -72,9 +72,9 @@ first, with where it was confirmed.
 | Overhead and profit together | Markup; O&P | | Buildertrend, Procore, CoConstruct; RSMeans "O&P" |
 | The three sums | Job cost, Price, Total | All in, Comes to | |
 | A sum carried before detail | Allowance | | CoConstruct, JobTread |
-| Not in a total | Excluded | Left out | Procore's bid form, "Exclusions", "Include/Exclude" (search result) |
+| Not in a total | Not in, with the total's name ("Not in job cost", "not in the price") | Excluded, Left out | Plain words (call 332). "Exclusions" on Procore's bid form is work the bidder will not do, so "Excluded" is not used of a line item that is in the job and not yet priced |
 | A length of formed metal's girth | Stretch-out | | the trade's; Patrick's |
-| A labor rate of work | Rate | production rate | The EDGE "Production Rate" |
+| A labor rate of work | Production rate; "Rate" only as a column head with its unit beside it ("at 40 SF/hr") | rate, alone, in a sentence | The EDGE "Production Rate" (call 332: "no rate" read as the dollars an hour) |
 | A supplier's price | Quote ("No quote") | | Buildxact |
 | What goes to a supplier, a subcontractor, the PM | Supplier report, Subcontractor report, PM report | For suppliers, lens | "Reports": ten of twenty-two programs |
 | Two things in one place | Clash | finding, In the same space | Navisworks, BIMcollab, Revizto, Trimble Connect, Solibri |
