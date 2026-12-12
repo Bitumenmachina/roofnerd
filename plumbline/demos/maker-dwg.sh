@@ -12,6 +12,8 @@
 #  22. block in block: 18 x 48 x 34.5.  23. tilted, up along x: 34.5 x 24 x 18.
 #  29. row.dwg: 149 x 2 + 1 = 299 x 1 x 1, 150 bodies.  30, 31: the file fails its own check, refused.  32, 33: 24 x 18 x 34.5, the stray
 #  face or point left out.  34. two-face-boxes.dwg: 124 x 18 x 34.5, 2 bodies.  35. box-and-xref.dwg: Unknown, the xref not read.
+#  36. tiny.dwg: 0.00004 in each way, under a ten-thousandth: Unknown.  37. box-faces-in.dwg as box.pdf and box: 24 x 18 x 34.5.
+#  41, 42: 24 x 18 x 34.5.  44. 0.6667 yd x 36, 6.096 dm x 100/25.4, 1.999996 US survey ft x 12.000024: 24; and so on to 18 and 34.5.
 # 34.5 in is shown by the program as 34 1/2 in (an exact sixteenth is shown as a fraction, as every length is shown today); the checks say what it shows.
 # Run from the repository's plumbline folder:  demos/maker-dwg.sh   Every step fails the script if the program does not say what it expects.
 set -euo pipefail
@@ -328,4 +330,96 @@ says "$T/35.txt" "? height  1 xref not read: bind it in the CAD program and save
 lacks "$T/35.txt" "~ width"
 lacks "$T/35.txt" "and the sizes are of the box round all of them"
 clean "$T/35.txt"
+echo "== 36. tiny.dwg: a box 0.00004 in each way: under a ten-thousandth, no size, and not flat =="
+"$P" import maker-model "$J" "$F/tiny.dwg" --as fixture > "$T/36.txt"
+cat "$T/36.txt"
+says "$T/36.txt" "1 item made"
+says "$T/36.txt" "? width   its body is under 0.0001 in in that direction (the file's x)"
+says "$T/36.txt" "? depth   its body is under 0.0001 in in that direction (the file's y)"
+says "$T/36.txt" "? height  its body is under 0.0001 in in that direction (the file's z)"
+lacks "$T/36.txt" "flat"
+
+echo "== 37. A DWG by another name, and by none: told and read as a .dwg is =="
+cp "$F/box-faces-in.dwg" "$T/box.pdf"
+cp "$F/box-faces-in.dwg" "$T/box"
+for f in box.pdf box; do
+  "$P" kind "$T/$f" > "$T/37k-$f.txt"
+  cat "$T/37k-$f.txt"
+  says "$T/37k-$f.txt" "$f: a maker's model"
+  lacks "$T/37k-$f.txt" "closed format"
+  lacks "$T/37k-$f.txt" "not a kind BuildOS reads"
+  "$P" import maker-model "$J" "$T/$f" --as fixture --name "Box by the name $f" > "$T/37-$f.txt"
+  cat "$T/37-$f.txt"
+  says "$T/37-$f.txt" "~ width   24 in"
+  says "$T/37-$f.txt" "~ depth   18 in"
+  says "$T/37-$f.txt" "~ height  34 1/2 in"
+  lacks "$T/37-$f.txt" "IFC"
+done
+
+echo "== 38. old.dwg: a DWG saved before Release 13: kind and the import refuse it in one sentence =="
+printf 'AC1009\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0' > "$T/old.dwg"
+"$P" kind "$T/old.dwg" > "$T/38k.txt"
+cat "$T/38k.txt"
+says "$T/38k.txt" "old.dwg: not read: the file is a DWG saved before AutoCAD Release 13, which is not read: save it as AutoCAD 2004 or later"
+refused "$J" "$T/old.dwg" "$T/38.txt" --as fixture
+says "$T/38.txt" "old.dwg: the file is a DWG saved before AutoCAD Release 13, which is not read: save it as AutoCAD 2004 or later"
+lacks "$T/38.txt" "AC1009"
+
+echo "== 39. sheet-only.dwg: the body on a layout sheet, nothing in model space: refused, nothing written =="
+refused "$J" "$F/sheet-only.dwg" "$T/39.txt" --as fixture
+says "$T/39.txt" "nothing is in model space (1 layout sheet left out): put the body in model space in the CAD program and save"
+lacks "$T/39.txt" "save it again"
+
+echo "== 40. lines-and-sheet-body.dwg: a line in model space, the body on a sheet: refused, the sheet said =="
+refused "$J" "$F/lines-and-sheet-body.dwg" "$T/40.txt" --as fixture
+says "$T/40.txt" "the file is a drawing, not a model: 1 line, and no body (1 layout sheet left out)"
+
+echo "== 41. hidden-face.dwg: a face hidden in the CAD program is left out as hidden: 24 x 18 x 34 1/2 in =="
+"$P" import maker-model "$J" "$F/hidden-face.dwg" --as fixture > "$T/41.txt"
+cat "$T/41.txt"
+says "$T/41.txt" "~ width   24 in"
+says "$T/41.txt" "~ depth   18 in"
+says "$T/41.txt" "~ height  34 1/2 in"
+says "$T/41.txt" "left out, hidden: 1 face"
+lacks "$T/41.txt" "on layers not shown"
+
+echo "== 42. box-and-empty-mesh.dwg: a mesh with no points is of no size: 24 x 18 x 34 1/2 in, Assumed =="
+"$P" import maker-model "$J" "$F/box-and-empty-mesh.dwg" --as fixture > "$T/42.txt"
+cat "$T/42.txt"
+says "$T/42.txt" "~ width   24 in"
+says "$T/42.txt" "~ depth   18 in"
+says "$T/42.txt" "~ height  34 1/2 in"
+says "$T/42.txt" "left out of its sizes: 1 mesh of no size"
+lacks "$T/42.txt" "with no points"
+
+echo "== 43. mesh-ac1015.dwg: a mesh not vouched for is not said read =="
+"$P" import maker-model "$J" "$F/mesh-ac1015.dwg" --as fixture --name "mesh-ac1015 again" > "$T/43.txt"
+cat "$T/43.txt"
+says "$T/43.txt" "1 mesh, not vouched for"
+lacks "$T/43.txt" "1 mesh read"
+says "$T/43.txt" "? width   a mesh in a DWG saved as AutoCAD 2000 is not vouched for: save it as AutoCAD 2004 or later"
+says "$T/43.txt" "? depth   a mesh in a DWG saved as AutoCAD 2000"
+says "$T/43.txt" "? height  a mesh in a DWG saved as AutoCAD 2000"
+
+echo "== 44. box-yd.dwg, box-dm.dwg, box-usft.dwg: yards, decimetres and US survey feet are read: 24 x 18 x 34 1/2 in =="
+for pair in "box-yd:yards" "box-dm:decimetres" "box-usft:US survey feet"; do
+  f="${pair%%:*}"; u="${pair#*:}"
+  "$P" import maker-model "$J" "$F/$f.dwg" --as fixture > "$T/44-$f.txt"
+  cat "$T/44-$f.txt"
+  says "$T/44-$f.txt" "~ width   24 in"
+  says "$T/44-$f.txt" "~ depth   18 in"
+  says "$T/44-$f.txt" "~ height  34 1/2 in"
+  says "$T/44-$f.txt" "$f.dwg: the extent of its body, across (the file's x); the file states $u"
+  says "$T/44-$f.txt" "$f.dwg: the extent of its body, up (the file's z); the file states $u"
+  lacks "$T/44-$f.txt" "a length unit that is not read"
+done
+
+echo "== 45. cut-past-model.dwg: cut after its model: Unknown, and the damage's advice =="
+"$P" import maker-model "$J" "$F/cut-past-model.dwg" --as fixture > "$T/45.txt"
+cat "$T/45.txt"
+says "$T/45.txt" "1 item made"
+says "$T/45.txt" "? width   1 damaged part of the file not read: save it again from the program that made it"
+says "$T/45.txt" "? depth   1 damaged part of the file not read: save it again from the program that made it"
+says "$T/45.txt" "? height  1 damaged part of the file not read: save it again from the program that made it"
+lacks "$T/45.txt" "export the model as STEP or OBJ"
 echo "maker-dwg: all steps passed"

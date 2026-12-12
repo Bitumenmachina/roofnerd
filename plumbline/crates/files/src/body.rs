@@ -126,7 +126,15 @@ pub fn bring_body(job: &mut Job, job_file: &str, file: &str, format: Format, fla
         // brought into the file by binding them (call 325).
         let first = body.unread_first.clone().unwrap_or_default();
         let xrefs = dwg.as_ref().map_or(0, |d| d.xrefs);
-        Some(if xrefs == body.unread { format!("{first} not read: bind {} in the CAD program and save", if xrefs == 1 { "it" } else { "them" }) } else { format!("{first} not read: export the model as STEP or OBJ") })
+        // Damaged parts alone take the damage's advice (call 327, point 10).
+        let damaged = dwg.as_ref().map_or(0, |d| d.damaged);
+        Some(if xrefs == body.unread {
+            format!("{first} not read: bind {} in the CAD program and save", if xrefs == 1 { "it" } else { "them" })
+        } else if damaged == body.unread {
+            format!("{first} not read: save it again from the program that made it")
+        } else {
+            format!("{first} not read: export the model as STEP or OBJ")
+        })
     } else if let Some(d) = dwg.as_ref().filter(|d| d.old_meshes > 0) {
         // Call 320, decided 5: a mesh in a 2000 file read short in the trial with no word.
         Some(format!("a mesh in a DWG saved as {} is not vouched for: save it as AutoCAD 2004 or later", d.saved_as))
@@ -149,8 +157,13 @@ pub fn bring_body(job: &mut Job, job_file: &str, file: &str, format: Format, fla
             (None, Some(u)) => {
                 let v = round4(extent[i] * u.inches());
                 if v <= 0.0 {
-                    // A flat body keeps the two sizes it has: this one comes to nothing.
-                    let why = format!("its body is flat in that direction (the file's {})", letter(i));
+                    // A flat body keeps the two sizes it has: this one comes to nothing. A body with extent under the four places sizes are held
+                    // at is not flat (call 327, point 12).
+                    let why = if extent[i] > 0.0 {
+                        format!("its body is under 0.0001 in in that direction (the file's {})", letter(i))
+                    } else {
+                        format!("its body is flat in that direction (the file's {})", letter(i))
+                    };
                     unknown.push((what.to_string(), why.clone()));
                     vals.push(Val::unknown("in", &why));
                     continue;
@@ -232,23 +245,31 @@ pub fn bring_body(job: &mut Job, job_file: &str, file: &str, format: Format, fla
         Format::Obj => notes.push(format!("{} read", many(body.triangles, "triangle", "triangles"))),
         Format::Step => notes.push(format!("{}, {} read", many(body.solids, "solid", "solids"), many(body.faces, "face", "faces"))),
         Format::Dwg => {
-            let d = dwg.clone().unwrap_or(plumbline_bodies::Dwg { saved_as: String::new(), meshes: 0, blocks: 0, sheets: 0, left_out: Vec::new(), old_meshes: 0, hidden: Vec::new(), xrefs: 0 });
+            let d = dwg.clone().unwrap_or(plumbline_bodies::Dwg { saved_as: String::new(), meshes: 0, blocks: 0, sheets: 0, left_out: Vec::new(), old_meshes: 0, hidden: Vec::new(), xrefs: 0, hidden_self: Vec::new(), damaged: 0 });
             let mut read_parts = Vec::new();
             if body.faces > 0 {
                 read_parts.push(many(body.faces, "face", "faces"));
             }
-            if d.meshes > 0 {
+            // A mesh not vouched for is not said read (call 327, point 9).
+            if d.meshes > 0 && d.old_meshes == 0 {
                 read_parts.push(many(d.meshes, "mesh", "meshes"));
             }
+            let blocks = if d.blocks > 0 { format!(", in {} set in the model", many(d.blocks, "block", "blocks")) } else { String::new() };
             if !read_parts.is_empty() {
-                let blocks = if d.blocks > 0 { format!(", in {} set in the model", many(d.blocks, "block", "blocks")) } else { String::new() };
                 notes.push(format!("{} read{blocks}", plumbline_bodies::joined(&read_parts)));
+            }
+            if d.old_meshes > 0 {
+                notes.push(format!("{}, not vouched for{}", many(d.meshes, "mesh", "meshes"), if read_parts.is_empty() { blocks.as_str() } else { "" }));
             }
             if !d.left_out.is_empty() {
                 notes.push(format!("left out of its sizes: {}", plumbline_bodies::joined(&d.left_out)));
             }
             if !d.hidden.is_empty() {
                 notes.push(format!("left out, on layers not shown: {}", plumbline_bodies::joined(&d.hidden)));
+            }
+            // Hidden in the CAD program by its own mark (call 327, point 7).
+            if !d.hidden_self.is_empty() {
+                notes.push(format!("left out, hidden: {}", plumbline_bodies::joined(&d.hidden_self)));
             }
             if d.sheets > 0 {
                 notes.push(format!("{} left out", many(d.sheets, "layout sheet", "layout sheets")));

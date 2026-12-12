@@ -83,7 +83,7 @@ pub fn closed_format(bytes: &[u8], name: &str) -> Option<String> {
         } else {
             String::new()
         };
-        return Some(format!("{name} is an AutoCAD drawing (DWG{version}). DWG is a closed format this program cannot read. Open it in the CAD program and save it as a DXF (Save As, DXF), then bring that in"));
+        return Some(format!("{name} is an AutoCAD drawing (DWG{version}). To trace over it, save it as a DXF in the CAD program (Save As, DXF) and bring that in"));
     }
     let ole = bytes.starts_with(&[0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1]);
     if (ole && has(&wide("BasicFileInfo"))) || (ole && (ends(".rvt") || ends(".rfa") || ends(".rte"))) || ends(".rvt") || ends(".rfa") {

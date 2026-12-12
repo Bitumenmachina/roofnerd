@@ -118,6 +118,14 @@ pub fn saved_as(bytes: &[u8]) -> Option<&'static str> {
     })
 }
 
+/// A DWG saved before Release 13 (call 327, point 4): its code is below AC1012. A code the reader does not know at all is not one.
+pub fn before_release_13(bytes: &[u8]) -> bool {
+    written_as_dwg(bytes) && std::str::from_utf8(&bytes[2..6]).ok().and_then(|n| n.parse::<u32>().ok()).is_some_and(|n| n < 1012)
+}
+
+/// The refusal of a DWG saved before Release 13, as the import and `kind` say it (call 327, points 2 and 4).
+pub const BEFORE_RELEASE_13: &str = "the file is a DWG saved before AutoCAD Release 13, which is not read: save it as AutoCAD 2004 or later";
+
 /// Whether the first bytes are a DWG's: "AC10" and two digits.
 pub fn written_as_dwg(bytes: &[u8]) -> bool {
     matches!(bytes.get(..6), Some([b'A', b'C', b'1', b'0', a, b]) if a.is_ascii_digit() && b.is_ascii_digit())
@@ -190,8 +198,14 @@ struct Walk<'a> {
     xrefs: usize,
     drawn: Counts,
     not_read: Counts,
-    /// Bodies on a layer that is off or frozen, or made not to show, and blocks set so: left out of the sizes (call 322).
+    /// Bodies on a layer that is off or frozen, and blocks set so: left out of the sizes (call 322).
     hidden: Counts,
+    /// Bodies, and blocks, hidden in the CAD program by their own mark, not their layer: left out and said apart (call 327, point 7).
+    hidden_self: Counts,
+    /// Meshes with no points: of no size, left out and said with the faces of no size (call 327, point 8).
+    empty_meshes: usize,
+    /// Parts of the file the reader says it could not read, among the things not read (call 327, point 10).
+    damaged: usize,
     work: u64,
     stack: Vec<String>,
     too_much: bool,
@@ -286,7 +300,8 @@ impl<'a> Walk<'a> {
                 _ => None,
             };
             if let Some((one, more)) = words {
-                self.hidden.add(&one, &more);
+                // Its own mark, not its layer (call 327, point 7).
+                if !e.visible { self.hidden_self.add(&one, &more) } else { self.hidden.add(&one, &more) }
                 return;
             }
         }
@@ -312,8 +327,8 @@ impl<'a> Walk<'a> {
             EntityKind::Face { filled: true, .. } => self.drawn.add("2D solid", "2D solids"),
             EntityKind::Mesh { vertices, faces } => {
                 if vertices.is_empty() {
-                    // A mesh whose points did not come (the trial: points of another kind are not read): the body may be short.
-                    self.not_read.add("mesh with no points", "meshes with no points");
+                    // A mesh with no points is nothing, as a face of no size is (call 327, point 8).
+                    self.empty_meshes += 1;
                     return;
                 }
                 self.meshes += 1;
@@ -424,18 +439,18 @@ fn unit_of(unit: LengthUnit) -> (Option<Unit>, Option<String>) {
         LengthUnit::Kilometer => not("kilometres"),
         LengthUnit::Microinch => not("millionths of an inch"),
         LengthUnit::Mil => not("thousandths of an inch"),
-        LengthUnit::Yard => not("yards"),
+        LengthUnit::Yard => (Some(Unit::Yd), None),
         LengthUnit::Angstrom => not("angstroms"),
         LengthUnit::Nanometer => not("nanometres"),
         LengthUnit::Micrometer => not("micrometres"),
-        LengthUnit::Decimeter => not("decimetres"),
+        LengthUnit::Decimeter => (Some(Unit::Dm), None),
         LengthUnit::Decameter => not("decametres"),
         LengthUnit::Hectometer => not("hectometres"),
         LengthUnit::Gigameter => not("gigametres"),
         LengthUnit::AstronomicalUnit => not("astronomical units"),
         LengthUnit::LightYear => not("light years"),
         LengthUnit::Parsec => not("parsecs"),
-        LengthUnit::UsSurveyFoot => not("US survey feet"),
+        LengthUnit::UsSurveyFoot => (Some(Unit::UsFt), None),
         #[allow(unreachable_patterns)]
         _ => not("a unit of another kind"),
     }
@@ -454,6 +469,9 @@ pub fn read(path: &Path) -> Result<Body, String> {
     let bytes = std::fs::read(path).map_err(|e| format!("cannot read the file: {e}"))?;
     if !written_as_dwg(&bytes) {
         return Err("the file is not written as a DWG file".to_string());
+    }
+    if before_release_13(&bytes) {
+        return Err(BEFORE_RELEASE_13.to_string());
     }
     let Some(year) = saved_as(&bytes) else {
         let code = String::from_utf8_lossy(&bytes[..6]).to_string();
@@ -485,6 +503,9 @@ pub fn read(path: &Path) -> Result<Body, String> {
         drawn: Counts::default(),
         not_read: Counts::default(),
         hidden: Counts::default(),
+        hidden_self: Counts::default(),
+        empty_meshes: 0,
+        damaged: 0,
         work: 0,
         stack: Vec::new(),
         too_much: false,
@@ -507,6 +528,7 @@ pub fn read(path: &Path) -> Result<Body, String> {
     for _ in 0..damaged.len() {
         walk.not_read.add("damaged part of the file", "damaged parts of the file");
     }
+    walk.damaged = damaged.len();
 
     let sheet_words = match sheets {
         0 => String::new(),
@@ -514,17 +536,31 @@ pub fn read(path: &Path) -> Result<Body, String> {
         n => format!(" ({n} layout sheets left out)"),
     };
     // Nothing read: no point, nothing drawn, nothing left out as not shown, and nothing named but the parts the reader says it could not read.
-    if walk.points == 0 && walk.drawn.total() == 0 && walk.hidden.total() == 0 && walk.not_read.total() == damaged.len() {
-        return Err(format!("nothing in the file was read{sheet_words}: save it again from the program that made it"));
+    if walk.points == 0 && walk.drawn.total() == 0 && walk.hidden.total() == 0 && walk.hidden_self.total() == 0 && walk.not_read.total() == damaged.len() {
+        // Nothing in model space and the body on a sheet: put it in model space (call 327, point 5).
+        return Err(if sheets > 0 {
+            format!("nothing is in model space{sheet_words}: put the body in model space in the CAD program and save")
+        } else {
+            "nothing in the file was read: save it again from the program that made it".to_string()
+        });
     }
     if walk.points == 0 && walk.not_read.total() == 0 {
-        // Bodies all on layers not shown leave no body: refused as a drawing, saying what was left out (call 322).
-        let hidden = if walk.hidden.total() == 0 { String::new() } else { format!(" (left out, on layers not shown: {})", joined(&walk.hidden.said())) };
+        // Bodies all on layers not shown, or hidden, leave no body: refused as a drawing, saying what was left out, each list it has
+        // (call 322; call 327, point 7).
+        let mut lists = Vec::new();
+        if walk.hidden.total() > 0 {
+            lists.push(format!("left out, on layers not shown: {}", joined(&walk.hidden.said())));
+        }
+        if walk.hidden_self.total() > 0 {
+            lists.push(format!("left out, hidden: {}", joined(&walk.hidden_self.said())));
+        }
+        let hidden = if lists.is_empty() { String::new() } else { format!(" ({})", lists.join("; ")) };
         // A body none of which is shown, and nothing drawn: nothing is shown (call 323).
         return Err(if walk.drawn.total() == 0 {
             format!("nothing in the file is shown{hidden}")
         } else {
-            format!("the file is a drawing, not a model: {}, and no body{hidden}", joined(&walk.drawn.said()))
+            // A body on a sheet is said (call 327, point 6).
+            format!("the file is a drawing, not a model: {}, and no body{hidden}{sheet_words}", joined(&walk.drawn.said()))
         });
     }
     if walk.points == 0 {
@@ -545,6 +581,9 @@ pub fn read(path: &Path) -> Result<Body, String> {
     if walk.no_size > 0 {
         left_out.push(format!("{} of no size", if walk.no_size == 1 { "1 face".to_string() } else { format!("{} faces", walk.no_size) }));
     }
+    if walk.empty_meshes > 0 {
+        left_out.push(format!("{} of no size", if walk.empty_meshes == 1 { "1 mesh".to_string() } else { format!("{} meshes", walk.empty_meshes) }));
+    }
     if walk.unused > 0 {
         left_out.push(format!("{} no face uses", if walk.unused == 1 { "1 point".to_string() } else { format!("{} points", walk.unused) }));
     }
@@ -562,6 +601,6 @@ pub fn read(path: &Path) -> Result<Body, String> {
         weighted: 0,
         unread,
         unread_first: if unread == 0 { None } else { Some(joined(&walk.not_read.said())) },
-        dwg: Some(Dwg { saved_as: year.to_string(), meshes: walk.meshes, blocks, sheets, left_out, old_meshes, hidden: walk.hidden.said(), xrefs: walk.xrefs }),
+        dwg: Some(Dwg { saved_as: year.to_string(), meshes: walk.meshes, blocks, sheets, left_out, old_meshes, hidden: walk.hidden.said(), xrefs: walk.xrefs, hidden_self: walk.hidden_self.said(), damaged: walk.damaged }),
     })
 }

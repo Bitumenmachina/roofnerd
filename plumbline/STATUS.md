@@ -331,7 +331,7 @@ Everything is in this branch; nothing that matters was left on the machine it wa
    items, Edit item; V4 the estimate window; V5 the model's and the command line's words; V6 on, the
    messages cut to a line, never losing a figure, a Known, Assumed or Unknown, or what a total excludes.
    Then piece S2 (calls 296 and 298: what was said, shown while a list is open at the left, as on the
-   bench; the estimate window's foot never cut; a way from the strip to the list); piece T (**in the tree as a checkpoint, not accepted (835c8a6): the lead's run of the model's and the command line's tests is 905 passed, none failed; a judge read it cold and found no wrong money (call 326, `research/judgment-takeoff-1212.md`); three points on how a size is read are mended (`handoff/contracts/contract-319T-fix.md`; a panel in feet names no size, a second size is said, a size not drawn is named) and in the tree, with one expectation moved to the rule (call 328); the lead's run of its demonstrations and the checks are owed**: its page is `demos/structure-takeoff.md`, its contract `handoff/contracts/contract-319T.md`; call 291: a
+   bench; the estimate window's foot never cut; a way from the strip to the list); piece T (**in the tree as a checkpoint, not accepted (835c8a6): the lead's run of the model's and the command line's tests is 905 passed, none failed; a judge read it cold and found no wrong money (call 326, `research/judgment-takeoff-1212.md`); three points on how a size is read are mended (`handoff/contracts/contract-319T-fix.md`; a panel in feet names no size, a second size is said, a size not drawn is named) and in the tree (a430ffe), with one expectation moved to the rule (call 328); by the lead's run its tests (909 in the model and the command line) and its eight demonstrations pass; the whole check and the commit's check are owed**: its page is `demos/structure-takeoff.md`, its contract `handoff/contracts/contract-319T.md`; call 291: a
    trim line's size read where it is written "5/4 x 6"; pads, posts and beams in the takeoff; a pad
    footing's concrete. Not right and held: no entry says a drawn thing's size is not known (`PROPOSALS.md` 47); the takeoff's older lines say how many are missing from a total and not which; temporary work is counted as work to build and the word is lost; the softwood standard's sizes drawn are not whole (1x2, 2x2, 4x4, 6/4); a fraction after the x is read by its whole part ("1 x 5/4" draws as 1x5), and a size not drawn written before one that is drawn is not said; at the command line `type pad --round` is offered and refused, a pad's `show` gives nine places and "above ... -2.17", and "plan area unknown" where only the thickness is); piece R (call 295: what each trade
    reads on its own work); the look piece (section G lines 3, 8 and 14; "Bearing";
@@ -354,11 +354,12 @@ Everything is in this branch; nothing that matters was left on the machine it wa
    read 302 in and 340 in), a mesh's point that no face uses and a face of no size set the width (500 in,
    5000 in for a box 24 in wide); two bodies of loose faces are not said to be two; an xref is not said.
    The page has them as steps 29 to 35, red today; `handoff/contracts/contract-320F1c-fix3.md` is the
-   mend of the sizes, **in the tree as a checkpoint: the lead's run of the three crates' 207 tests is green;
-   its run of the page's 35 steps is owed**. **The words are ruled sentence by sentence (call 327)** and
-   are the second mend, `handoff/contracts/contract-320F1c-fix4.md`: the page has them as steps 36 to 45
-   with nine more made-up files (thirty-seven in all), red today; then a second judgment, the whole
-   check and the commit's check;
+   mend of the sizes. **The words are ruled sentence by sentence (call 327)** and mended
+   (`handoff/contracts/contract-320F1c-fix4.md`; the page's steps 36 to 45 with nine more made-up
+   files, thirty-seven in all). **Both mends are in the tree as checkpoints, not accepted: by the lead's
+   run on the main tree 1,227 tests pass in the five crates they touch, and the page's 45 steps, the
+   DXF page, the OBJ and STEP page and `kind.sh` pass**; a second judgment, the whole check and the
+   commit's check are owed;
    then a Revit family answered with what to ask its maker for; F2 the harness's door; F3 a
    shape's rows that cut, drill, ease, turn and sweep; F4 the model as glTF and the clashes as BCF.
    `research/survey-cad-repos-1208.md` is the eight CAD projects Patrick sent, read at their own pages.

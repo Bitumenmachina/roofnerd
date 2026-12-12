@@ -328,7 +328,7 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
             let ending = std::path::Path::new(other).extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).unwrap_or_default();
             let ifc_schema = plumbline_bodies::step_schema(&head).is_some_and(|s| s.to_ascii_uppercase().starts_with("IFC"));
             // A DWG that is not written as one is refused the same way, and told to be saved again as a DWG (call 320).
-            if ending == "dwg" {
+            if ending == "dwg" && !plumbline_bodies::written_as_dwg(&head) {
                 crate::kind::answers_of_bytes(other, &head).map_err(|why| format!("{other}: not read: {why}; save it again as a DWG file, or give it the ending of what it is"))?;
             }
             if matches!(ending.as_str(), "obj" | "step" | "stp") && !ifc_schema {

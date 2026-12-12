@@ -235,3 +235,57 @@ with points and no faces now gives no point to the sizes, and alone is
 refused as nothing read; no file tests it. The line of bodies without sizes
 is the DWG's only: OBJ and STEP still say the longer line where no size is
 given. Two things that touch at a corner are one body, as ruled.
+
+## Fifth part: contract 320F1c-fix4 (the words of call 327), handed back 2026-12-12
+
+In the worker's copy with a build folder of its own; no demonstration run
+while a window demonstration ran.
+
+**Changed.** `crates/bodies/src/dwg.rs`: the sentence for a DWG saved before
+Release 13, refused before the year is looked up (a code not known keeps
+its words); "nothing is in model space (1 layout sheet left out): ..." where
+nothing is read and there is a sheet; the drawing refusal ends with its
+sheets; a count of things hidden by their own mark, apart from what a layer
+leaves out; a mesh with no points counted and said "1 mesh of no size"; the
+count of damaged parts kept; yards, decimetres and US survey feet read.
+`crates/bodies/src/lib.rs`: three units with 36, 100/25.4 and 12.000024,
+the centimetre written 10/25.4; `format_of` takes a file that begins as a
+DWG under any ending. `crates/files/src/body.rs`: the damage's advice where
+only damaged parts are unread; "under 0.0001 in in that direction"; "N
+mesh(es), not vouched for"; "left out, hidden: ...". `crates/files/src/kind.rs`:
+a file of an ending not known is opened for its first six bytes only; a DWG
+under any ending is answered as one; one saved before Release 13 is "not
+read" in the import's sentence. `crates/files/src/bring.rs`: the check
+through `kind` for a `.dwg` runs only for a file not written as one.
+`crates/plans/src/dxf.rs`: the one sentence. `demos/maker-dwg.sh` steps 36
+to 45; `demos/dxf.sh` step 6's three lines. Tests: the Release 12 line
+moved (call 327 point 4); six added in `crates/bodies/tests/dwg.rs`, two in
+`crates/cli/tests/makerdwg.rs` (one holds the two readers to one figure for
+in, ft, mm, cm, m, yd, dm and US survey ft).
+
+**Red, then green.** On the program of fix3 every step from 36 to 45 failed
+as the page says after "Today", and steps 1 to 35 had no failure. With the
+mend the script passes through step 45. Steps 1 to 35, compared output to
+output: one line differs, step 12's "1 mesh read" now "1 mesh, not vouched
+for" (point 9), on which the step holds nothing. One of its own new checks
+was too broad and it narrowed it before the green run (step 44 looked for
+"not read" anywhere; it looks for "a length unit that is not read").
+
+**Its checks.** 446 tests pass in the four crates (215 in the three of the
+DWG road: 207 and 8). `dxf.sh`, `maker-shape.sh`, `kind.sh` pass; the three
+gates, the licences and the port map (477 items) pass. No other test or
+step held a changed sentence.
+
+**The real files in scratch** (by number, sizes and counts only): no size
+changed. One sample of AutoCAD 2000 says "1 face read" and "1 mesh, not
+vouched for" where it said "1 face and 1 mesh read". The Release 11 sample
+is "not read" to `kind` and to the import in the one new sentence.
+
+**Its choices, kept (call 327, as built).** The centimetre as 10/25.4; the
+joined form of a refusal with both left-out lists; "yd", "dm", "US survey
+ft" as the short words.
+
+**Not right, and not touched.** A file holding only a face of no size or an
+empty mesh is refused as "nothing in the file was read" without naming it.
+A DWG saved before Release 13 under an `.obj` or `.step` ending has the OBJ
+and STEP advice added to its sentence.

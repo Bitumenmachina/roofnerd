@@ -143,7 +143,7 @@ fn a_year_not_read_and_a_file_not_written_as_a_dwg_are_refused() {
     std::fs::create_dir_all(&dir).unwrap();
     let old = dir.join("old.dwg");
     std::fs::write(&old, b"AC1009\0\0\0\0\0\0\0\0").unwrap();
-    assert_eq!(read_here(&old, Format::Dwg).unwrap_err(), "the file is a DWG saved in a year that is not read (AC1009): save it as AutoCAD 2000 or later");
+    assert_eq!(read_here(&old, Format::Dwg).unwrap_err(), "the file is a DWG saved before AutoCAD Release 13, which is not read: save it as AutoCAD 2004 or later");
     let text = dir.join("plan.dwg");
     std::fs::write(&text, "A plan, written as text.\n").unwrap();
     assert_eq!(read_here(&text, Format::Dwg).unwrap_err(), "the file is not written as a DWG file");
@@ -273,4 +273,54 @@ fn an_xref_that_shows_is_a_body_not_read() {
     let b = read("box-and-xref.dwg");
     assert_eq!((b.unread, b.unread_first.as_deref()), (1, Some("1 xref")));
     assert_eq!(b.dwg.unwrap().xrefs, 1);
+}
+
+#[test]
+fn a_code_the_reader_does_not_know_keeps_its_words() {
+    let dir = std::env::temp_dir().join(format!("bodies-dwg-code-test-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let odd = dir.join("odd.dwg");
+    std::fs::write(&odd, b"AC1040\0\0\0\0\0\0\0\0").unwrap();
+    assert_eq!(read_here(&odd, Format::Dwg).unwrap_err(), "the file is a DWG saved in a year that is not read (AC1040): save it as AutoCAD 2000 or later");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_body_only_on_a_sheet_is_refused_and_the_sheet_said() {
+    assert_eq!(refused("sheet-only.dwg"), "nothing is in model space (1 layout sheet left out): put the body in model space in the CAD program and save");
+    assert_eq!(refused("lines-and-sheet-body.dwg"), "the file is a drawing, not a model: 1 line, and no body (1 layout sheet left out)");
+}
+
+#[test]
+fn a_thing_hidden_by_its_own_mark_is_counted_apart_from_its_layer() {
+    let b = read("hidden-face.dwg");
+    near(b.extent(), [24.0, 18.0, 34.5]);
+    let d = b.dwg.unwrap();
+    assert_eq!((d.hidden_self.clone(), d.hidden.len()), (vec!["1 face".to_string()], 0));
+}
+
+#[test]
+fn a_mesh_with_no_points_is_of_no_size() {
+    let b = read("box-and-empty-mesh.dwg");
+    near(b.extent(), [24.0, 18.0, 34.5]);
+    assert_eq!(b.unread, 0);
+    let d = b.dwg.unwrap();
+    assert_eq!((d.meshes, d.left_out), (0, vec!["1 mesh of no size".to_string()]));
+}
+
+#[test]
+fn yards_decimetres_and_us_survey_feet_are_read() {
+    for (name, unit) in [("box-yd.dwg", Unit::Yd), ("box-dm.dwg", Unit::Dm), ("box-usft.dwg", Unit::UsFt)] {
+        let b = read(name);
+        assert_eq!((b.unit, b.unit_unread.clone()), (Some(unit), None), "{name}");
+        let e = b.extent();
+        near([e[0] * unit.inches(), e[1] * unit.inches(), e[2] * unit.inches()], [24.0, 18.0, 34.5]);
+    }
+}
+
+#[test]
+fn a_damaged_part_alone_is_counted_as_damage() {
+    let b = read("cut-past-model.dwg");
+    assert_eq!((b.unread, b.unread_first.as_deref()), (1, Some("1 damaged part of the file")));
+    assert_eq!(b.dwg.unwrap().damaged, 1);
 }

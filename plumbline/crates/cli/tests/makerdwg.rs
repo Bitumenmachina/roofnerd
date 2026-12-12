@@ -184,3 +184,64 @@ fn no_wrong_size_is_given_as_right() {
     assert!(!said.contains("~ width") && !said.contains("the sizes are of the box round all of them"), "{said}");
     assert_eq!(size_in_job(&dir, "box-and-xref", "width")["status"], "Unknown");
 }
+
+#[test]
+fn the_two_readers_hold_one_figure_for_each_unit_both_read() {
+    use plumbline_bodies::Unit;
+    // Autodesk's codes for each unit (the plan reader's table, call 327 point 11).
+    for (unit, code) in [(Unit::In, 1), (Unit::Ft, 2), (Unit::Mm, 4), (Unit::Cm, 5), (Unit::M, 6), (Unit::Yd, 10), (Unit::Dm, 14), (Unit::UsFt, 21)] {
+        let plan = plumbline_plans::dxf::units_of(code).unwrap_or_else(|| panic!("the plan reader has no code {code}"));
+        assert_eq!(unit.inches(), plan.inches, "{} against {}", unit.said(), plan.name);
+    }
+}
+
+#[test]
+fn the_words_of_call_327() {
+    let dir = folder("words-327");
+    let (ok, said) = import(&dir, "tiny.dwg", &["--as", "fixture"]);
+    assert!(ok, "{said}");
+    for (what, axis) in [("? width", "x"), ("? depth", "y"), ("? height", "z")] {
+        assert!(line_of(&said, what).ends_with(&format!("its body is under 0.0001 in in that direction (the file's {axis})")), "{said}");
+    }
+    for name in ["box.pdf", "box"] {
+        let copy = dir.join(name);
+        std::fs::copy(demo("box-faces-in.dwg"), &copy).unwrap();
+        let (_, kind) = run(&dir, &["kind", copy.to_str().unwrap()]);
+        assert!(kind.trim_end().ends_with(&format!("{name}: a maker's model")), "{kind}");
+        let label = format!("Box by the name {name}");
+        let (ok, said) = run(&dir, &["import", "maker-model", "j.json", copy.to_str().unwrap(), "--as", "fixture", "--name", &label]);
+        assert!(ok, "{said}");
+        assert!(line_of(&said, "~ width").contains("24 in") && line_of(&said, "~ depth").contains("18 in") && line_of(&said, "~ height").contains("34 1/2 in"), "{said}");
+    }
+    let before = std::fs::read(dir.join("j.json")).unwrap();
+    let old = dir.join("old.dwg");
+    std::fs::write(&old, b"AC1009\0\0\0\0\0\0\0\0").unwrap();
+    let words = "the file is a DWG saved before AutoCAD Release 13, which is not read: save it as AutoCAD 2004 or later";
+    let (_, kind) = run(&dir, &["kind", old.to_str().unwrap()]);
+    assert!(kind.trim_end().ends_with(&format!("old.dwg: not read: {words}")), "{kind}");
+    let (ok, said) = run(&dir, &["import", "maker-model", "j.json", old.to_str().unwrap(), "--as", "fixture"]);
+    assert!(!ok && said.trim_end().ends_with(&format!("old.dwg: {words}")), "{said}");
+    for (name, words) in [
+        ("sheet-only.dwg", "nothing is in model space (1 layout sheet left out): put the body in model space in the CAD program and save"),
+        ("lines-and-sheet-body.dwg", "the file is a drawing, not a model: 1 line, and no body (1 layout sheet left out)"),
+    ] {
+        let (ok, said) = import(&dir, name, &["--as", "fixture"]);
+        assert!(!ok && said.trim_end().ends_with(&format!("{name}: {words}")), "{said}");
+    }
+    assert_eq!(std::fs::read(dir.join("j.json")).unwrap(), before);
+    let (ok, said) = import(&dir, "hidden-face.dwg", &["--as", "fixture"]);
+    assert!(ok && said.contains("left out, hidden: 1 face") && !said.contains("on layers not shown"), "{said}");
+    let (ok, said) = import(&dir, "box-and-empty-mesh.dwg", &["--as", "fixture"]);
+    assert!(ok && line_of(&said, "~ width").contains("24 in") && said.contains("left out of its sizes: 1 mesh of no size"), "{said}");
+    let (ok, said) = import(&dir, "mesh-ac1015.dwg", &["--as", "fixture"]);
+    assert!(ok && said.contains("1 mesh, not vouched for") && !said.contains("1 mesh read"), "{said}");
+    for (name, unit) in [("box-yd.dwg", "yards"), ("box-dm.dwg", "decimetres"), ("box-usft.dwg", "US survey feet")] {
+        let (ok, said) = import(&dir, name, &["--as", "fixture"]);
+        assert!(ok, "{said}");
+        assert!(line_of(&said, "~ width").contains("24 in") && line_of(&said, "~ depth").contains("18 in") && line_of(&said, "~ height").contains("34 1/2 in"), "{said}");
+        assert!(line_of(&said, "~ width").ends_with(&format!("the file states {unit}")), "{said}");
+    }
+    let (ok, said) = import(&dir, "cut-past-model.dwg", &["--as", "fixture"]);
+    assert!(ok, "{said}");
+    assert!(line_of(&said, "? width").ends_with("1 damaged part of the file not read: save it again from the program that made it"), "{said}");
+}

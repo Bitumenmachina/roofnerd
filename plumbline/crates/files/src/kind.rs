@@ -122,9 +122,13 @@ pub fn taken_by(path: &str) -> Result<Vec<Said>, String> {
 /// Both answers for the file at `path`.
 pub fn answers(path: &str) -> Result<Answers, String> {
     let ending = ending_of(path);
-    // A file is opened only for an ending the program reads.
+    // A file is opened only for an ending the program reads; for any other, its first six bytes are read, and no more, to know a DWG by
+    // how it begins (call 327, point 1). A file that cannot be opened, or is shorter, is not a kind the program reads.
     if !matches!(ending.as_str(), "pdf" | "png" | "jpg" | "jpeg" | "tif" | "tiff" | "dxf" | "ply" | "las" | "laz" | "e57" | "ifc" | "obj" | "step" | "stp" | "dwg" | "csv" | "xlsx" | "json") {
-        return Ok(Answers::same(Vec::new()));
+        use std::io::Read as _;
+        let mut head = [0u8; 6];
+        let begins = std::fs::File::open(path).and_then(|mut f| f.read_exact(&mut head)).is_ok();
+        return if begins && plumbline_bodies::written_as_dwg(&head) { dwg_answers(&head) } else { Ok(Answers::same(Vec::new())) };
     }
     let bytes = std::fs::read(path).map_err(|e| format!("cannot read {path}: {e}"))?;
     answers_of_bytes(path, &bytes)
@@ -147,6 +151,10 @@ pub fn answers_of_bytes(path: &str, bytes: &[u8]) -> Result<Answers, String> {
         Ok((pages, sort))
     };
     let one = |words: String| Ok(Answers::same(vec![Said { kind: Kind::Plan, words }]));
+    // A file that begins as a DWG does is one, whatever it is called (call 327, point 1).
+    if plumbline_bodies::written_as_dwg(bytes) {
+        return dwg_answers(bytes);
+    }
     match ending.as_str() {
         "pdf" => {
             plan_of(Sort::Pdf)?;
@@ -201,12 +209,7 @@ pub fn answers_of_bytes(path: &str, bytes: &[u8]) -> Result<Answers, String> {
             _ => Err("the file is not what its ending says: it is not written as a STEP file (ISO-10303-21 first)".to_string()),
         },
         // A maker's DWG model (call 320): a file that begins as a DWG does.
-        "dwg" => {
-            if !plumbline_bodies::written_as_dwg(bytes) {
-                return Err("the file is not what its ending says: it is not written as a DWG file".to_string());
-            }
-            Ok(Answers::same(vec![said(Kind::MakersModel)]))
-        }
+        "dwg" => Err("the file is not what its ending says: it is not written as a DWG file".to_string()),
         "csv" | "xlsx" => table_answers(bytes, ending == "xlsx"),
         "json" => {
             let text = std::str::from_utf8(bytes).map_err(|_| "it is not text".to_string())?;
@@ -214,6 +217,15 @@ pub fn answers_of_bytes(path: &str, bytes: &[u8]) -> Result<Answers, String> {
         }
         _ => Ok(Answers::same(Vec::new())),
     }
+}
+
+/// A file that begins as a DWG does: a maker's model, read no further than how it begins; one saved before Release 13 is refused in the
+/// import's words (call 327, point 2).
+fn dwg_answers(bytes: &[u8]) -> Result<Answers, String> {
+    if plumbline_bodies::before_release_13(bytes) {
+        return Err(plumbline_bodies::BEFORE_RELEASE_13.to_string());
+    }
+    Ok(Answers::same(vec![said(Kind::MakersModel)]))
 }
 
 /// A model written as IFC: a designer's model where it has a level and a wall or a floor, and a maker's model besides.

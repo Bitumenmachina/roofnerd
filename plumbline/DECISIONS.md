@@ -15366,6 +15366,24 @@ DWG's): added to V5's list. "bind them" for more than one xref is the
 worker's and is kept. An xref on a layer that is only off is counted as an
 xref not read, sizes Unknown: the safe side, kept.
 
+**As built, a checkpoint (the worker's hand-back, 2026-12-12;
+`research/worker-report-320F1c.md`, fifth part).** All twelve as ruled.
+Three things the worker chose and the lead keeps: where a refusal has both
+lists it reads "(left out, on layers not shown: 6 faces; left out, hidden:
+1 face)"; the short words of the three new units, used only in the refusal
+of a body larger than a job can hold, are "yd", "dm" and "US survey ft";
+an old DWG is refused in the reader's own sentence with nothing added.
+**One number changed:** the bodies reader's centimetre is written 10/25.4
+where it was 1/2.54, the plan reader's figure, so that the test of one
+figure for each unit holds to the last digit; the two differ in the last
+digit a machine keeps, and no size held at four places moves (every step of
+the OBJ, STEP and DWG pages replies as before). Step 12's reply gained
+point 9's line ("1 mesh, not vouched for" where it said "1 mesh read"); the
+step holds nothing on that line. Seen and kept: a file holding only a face
+of no size or an empty mesh is refused as "nothing in the file was read"
+and the thing is not named; a DWG saved before Release 13 under an `.obj`
+or `.step` ending has the OBJ and STEP advice added to its sentence.
+
 ## Call 328: "3 x 6" is named as a size not drawn; one expectation moves (2026-12-12)
 
 **What it was.** The worker of contract 319T-fix handed back points 8 to 10

@@ -25,7 +25,7 @@ mod step;
 /// How near a STEP body's curve is read, in millimetres of the thing, whatever unit the file states.
 pub const STEP_MESH_MM: f64 = step::MESH_MM;
 
-pub use dwg::{joined, note_words, saved_as, written_as_dwg, NOTES};
+pub use dwg::{before_release_13, joined, note_words, saved_as, written_as_dwg, BEFORE_RELEASE_13, NOTES};
 pub use apart::{child_main, read_apart, read_apart_said, Limits, Program};
 
 /// A file less the three bytes a Windows editor writes first (EF BB BF), which are not part of it (call 312, N4).
@@ -69,7 +69,8 @@ impl Format {
     }
 }
 
-/// A unit of length a file may state or a person may say.
+/// A unit of length a file may state or a person may say. Yards, decimetres and US survey feet a DWG file may state, and a person does
+/// not say (call 327, point 11).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Unit {
     In,
@@ -77,6 +78,9 @@ pub enum Unit {
     Mm,
     Cm,
     M,
+    Yd,
+    Dm,
+    UsFt,
 }
 
 impl Unit {
@@ -91,14 +95,18 @@ impl Unit {
             _ => None,
         }
     }
-    /// How many inches one of it is.
+    /// How many inches one of it is: Autodesk's table, the figures the plan reader holds (`units_of` in `crates/plans/src/dxf.rs`; call
+    /// 327, point 11: one figure for each unit both read).
     pub fn inches(self) -> f64 {
         match self {
             Unit::In => 1.0,
             Unit::Ft => 12.0,
             Unit::Mm => 1.0 / 25.4,
-            Unit::Cm => 1.0 / 2.54,
+            Unit::Cm => 10.0 / 25.4,
             Unit::M => 1.0 / 0.0254,
+            Unit::Yd => 36.0,
+            Unit::Dm => 100.0 / 25.4,
+            Unit::UsFt => 12.000024,
         }
     }
     /// As trades write it.
@@ -109,6 +117,9 @@ impl Unit {
             Unit::Mm => "mm",
             Unit::Cm => "cm",
             Unit::M => "m",
+            Unit::Yd => "yd",
+            Unit::Dm => "dm",
+            Unit::UsFt => "US survey ft",
         }
     }
     /// In words.
@@ -119,6 +130,9 @@ impl Unit {
             Unit::Mm => "millimetres",
             Unit::Cm => "centimetres",
             Unit::M => "metres",
+            Unit::Yd => "yards",
+            Unit::Dm => "decimetres",
+            Unit::UsFt => "US survey feet",
         }
     }
 }
@@ -177,12 +191,19 @@ pub struct Dwg {
     pub left_out: Vec<String>,
     /// Meshes in a file of a year whose meshes are not vouched for (AutoCAD 2000 and before): a body with any has no sizes.
     pub old_meshes: usize,
-    /// Bodies on layers that are off or frozen, or made not to show, and blocks set so: left out of the sizes, by count (call 322).
+    /// Bodies on layers that are off or frozen, and blocks set so: left out of the sizes, by count (call 322).
     #[serde(default)]
     pub hidden: Vec<String>,
     /// Xrefs that show, among the things not read (call 325): where they are all that is not read, the advice is to bind them.
     #[serde(default)]
     pub xrefs: usize,
+    /// Bodies, and blocks, hidden in the CAD program by their own mark (not their layer): left out, by count (call 327, point 7).
+    #[serde(default)]
+    pub hidden_self: Vec<String>,
+    /// Damaged parts of the file, among the things not read (call 327, point 10): where they are all that is not read, the advice is the
+    /// damage's.
+    #[serde(default)]
+    pub damaged: usize,
 }
 
 impl Body {
@@ -192,16 +213,20 @@ impl Body {
     }
 }
 
-/// The format a file is, from its ending and its first bytes: a DWG by `.dwg` and its first bytes ("AC10" and two digits), an OBJ by `.obj`, a STEP by `.step` or `.stp` or by the way it is written
+/// The format a file is, from its ending and its first bytes: a DWG by its first bytes ("AC10" and two digits) under any ending and under
+/// none (call 327, point 1), and a `.dwg` not written so is none; an OBJ by `.obj`, a STEP by `.step` or `.stp` or by the way it is written
 /// (`ISO-10303-21;` first). `None`: neither. A STEP file of an IFC schema is a model of a building or a product, not a body: it is `None`
 /// here and the model reader takes it.
 pub fn format_of(path: &str, bytes: &[u8]) -> Option<Format> {
     let ending = Path::new(path).extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).unwrap_or_default();
-    if ending == "obj" {
-        return Some(Format::Obj);
+    if written_as_dwg(bytes) {
+        return Some(Format::Dwg);
     }
     if ending == "dwg" {
-        return written_as_dwg(bytes).then_some(Format::Dwg);
+        return None;
+    }
+    if ending == "obj" {
+        return Some(Format::Obj);
     }
     match step_schema(bytes) {
         Some(schema) if schema.to_ascii_uppercase().starts_with("IFC") => None,
