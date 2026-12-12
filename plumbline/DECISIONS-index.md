@@ -359,3 +359,6 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 15246 | Call 326: piece T is judged cold; no wrong money, and how a size is read (2026-12-12) |
 | 15285 | Call 327: the DWG reader's words, ruled sentence by sentence (2026-12-12) |
 | 15387 | Call 328: "3 x 6" is named as a size not drawn; one expectation moves (2026-12-12) |
+| 15410 | Call 329: the reasons under the Recap are cut to a line; an older job opens as it did (2026-12-12) |
+| 15462 | Call 330: the takeoff's mend is judged a second time; four points more, as a piece of their own (2026-12-12) |
+| 15495 | Call 331: the DWG piece is judged a second time; a smaller third mend, and the OBJ road keeps its numbers whole (2026-12-12) |

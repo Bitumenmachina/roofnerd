@@ -80,7 +80,18 @@ part comes out of this file. The lead keeps it.
   a line's sentence is saved in the job file with its figure and written
   into the workbook and the CSV, so new words would make every older job
   open saying its figures have changed; and "(no price entered)" is a
-  value's stored source, in the starter library's rows too.
+  value's stored source, in the starter library's rows too. **Ruled in
+  call 329 and issued as piece V5a** (`demos/words5a.md`); this point comes
+  out when V5a is accepted. Left for V5 after it: "no price" and "no
+  figure" in a cell (V5b), the command line's "left out", a reason shown
+  under a row that already says it.
+- The DWG reader (call 331, kept): its own words in brackets where a file
+  that is not a DWG begins like one ("password-encrypted DWG data
+  sections", "section-locator records"); "1 xref and 1 solid not read:
+  export the model as STEP or OBJ" does not say the bind; unit code 22 is
+  "a unit of another kind".
+- The trim pieces' "1x2 is not a size this draws, and a drawing size is in
+  no quantity or price": long for a line (call 330, finding 6).
 
 ## V6: messages cut to a line; the manual's pass
 

@@ -299,6 +299,63 @@ The sentence a DWG is refused with as a plan is `demos/dxf.sh` step 6
 Red before the mend: 36 to 45. Green after. Steps 1 to 35 say what they
 said.
 
+## What the second judge found (call 331): five steps more
+
+A second cold judge (`research/judgment-dwg-1212b.md`) found the first
+judge's wrong sizes gone (2,760 damaged files, none taken with a wrong
+size) and these. Three more made-up files, forty in all.
+
+| file | what is in it | by hand |
+|---|---|---|
+| `face-set-at-no-size.dwg` | the box of six faces, and a block holding one 10 by 10 face, set at (5000, 0, 0) at a scale of 0 each way | the face is one point once it is set: 24 x 18 x 34.5 in, 1 body |
+| `mesh-in-a-row.dwg` | a block holding the box as one mesh, set as a row of 3, 30 apart | 24 + 30 + 30 = 84 x 18 x 34.5 in, 3 bodies |
+| `mesh-face-no-point.dwg` | the box as one mesh, one face of it naming point 99 of a mesh of 8 | the mesh is damaged: no size is given from it |
+
+46. `face-set-at-no-size.dwg --as fixture`: width 24 in, depth 18 in, height
+    34 1/2 in, Assumed. The reply says "left out of its sizes: 1 face of no
+    size" and has no line of bodies. **A face is of no size as it stands in
+    the model, after every block it is in is set.** Today: width 5000 in,
+    "the file holds 2 bodies".
+47. `mesh-in-a-row.dwg --as fixture`: width 84 in, depth 18 in, height 34
+    1/2 in, Assumed, and "the file holds 3 bodies, and the sizes are of the
+    box round all of them". **A mesh set more than once is a body each
+    time**, as loose faces are. Today the sizes are right and the line is
+    missing.
+48. `mesh-face-no-point.dwg --as fixture`: an item is made; width, depth
+    and height are Unknown, "1 damaged part of the file not read: save it
+    again from the program that made it" (call 327, point 10). **A mesh
+    with a face that names a point it does not hold is a damaged part.**
+    Today: 24 x 18 x 34 1/2 in and "1 mesh read", the face dropped without
+    a word.
+49. The script writes `box-faces-in.dwg` with its first six bytes as
+    "AC1099" (a year no program has written), named `later.dwg`. `kind`
+    says what the import says, and the import says: "the file is a DWG
+    saved in a year that is not read (AC1099): save it as AutoCAD 2004 or
+    later". Nothing is written. **`kind` says of every DWG the reader
+    refuses by its first six bytes what the import says, and the year
+    advised is one year everywhere: 2004.** Today `kind` says "a maker's
+    model" and the import advises 2000.
+50. The script writes a file `not-a.dwg` that holds the words "AC10AB and
+    words" and a file that begins "AC1009", and brings each in as a plan
+    (`drawing`, on a level). The first: "the file is not what its ending
+    says: it is not written as a DWG file", as `kind` says of it. The
+    second: "... is an AutoCAD drawing (DWG, before Release 13). To trace
+    over it, save it as a DXF in the CAD program (Save As, DXF) and bring
+    that in". **The plan's road asks the same question of the first bytes
+    as the other two, and names a year as the reader does** ("Release 13",
+    "Release 14"). Today the first is called an AutoCAD drawing and the
+    second "(DWG, version AC1009)".
+
+Red before the mend: 46 to 50. Green after. Steps 1 to 45 say what they
+said.
+
+**Files cut short, counted** (call 325, point 7; the second judge's sweeps
+on the programs of c9e9435): no cut gave a wrong size. A file cut by up to
+about 128 bytes off its end still reads whole with right sizes (128 of the
+last 200 cuts of the 2004, 2010 and 2018 files and of the 2013 file of
+blocks; 213 cuts of the 2007 file); the 2000 file's cuts off its end come
+in with sizes Unknown. What is lost in those bytes is not the model.
+
 ## Not in this piece
 
 A DXF file. A DWG written out. A DWG of plans brought in as a plan to trace

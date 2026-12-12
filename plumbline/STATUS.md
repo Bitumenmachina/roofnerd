@@ -325,15 +325,19 @@ Everything is in this branch; nothing that matters was left on the machine it wa
    318)**. **V4d (the Estimate tab's columns and empty lines:
    `handoff/contracts/contract-299V4d.md`) is in the tree as a checkpoint, not accepted** (call 321: its
    139 tests and the gates pass; one line of `vocab4w` was red, a count cut in its cell, and is ruled; the
-   worker mends it, then the lead's window runs and a judge); then V4e (a clash's words), one at a time;
+   worker mends it, then the lead's window runs and a judge; mended at bd15e7f, and on its programs
+   `vocab4w`, `moneyw`, `pricew`, `renow` and `fixes197w` pass alone on their first runs, `shapebenchw` and
+   `roofw` are running; the seats' reading, the whole check and the commit's check are owed); then V4e (a
+   clash's words), one at a time; then **V5a, the model's reasons under the Recap cut to a line** (call
+   329: `demos/words5a.md`, `handoff/contracts/contract-329V5a.md`; not built);
    `research/words-sheet-1211.md` is the survey V4 is written from. The manual's pictures:
    `manual/taken.tsv` says the commit each is of; all are retaken once after V4d and V4e. Then V2 the dock, the tools, the view; V3 a thing's panel, the
    items, Edit item; V4 the estimate window; V5 the model's and the command line's words; V6 on, the
    messages cut to a line, never losing a figure, a Known, Assumed or Unknown, or what a total excludes.
    Then piece S2 (calls 296 and 298: what was said, shown while a list is open at the left, as on the
-   bench; the estimate window's foot never cut; a way from the strip to the list); piece T (**in the tree as a checkpoint, not accepted (835c8a6): the lead's run of the model's and the command line's tests is 905 passed, none failed; a judge read it cold and found no wrong money (call 326, `research/judgment-takeoff-1212.md`); three points on how a size is read are mended (`handoff/contracts/contract-319T-fix.md`; a panel in feet names no size, a second size is said, a size not drawn is named) and in the tree (a430ffe), with one expectation moved to the rule (call 328); by the lead's run its tests (909 in the model and the command line) and its eight demonstrations pass; the whole check and the commit's check are owed**: its page is `demos/structure-takeoff.md`, its contract `handoff/contracts/contract-319T.md`; call 291: a
+   bench; the estimate window's foot never cut; a way from the strip to the list); piece T (**in the tree as a checkpoint, not accepted (835c8a6): the lead's run of the model's and the command line's tests is 905 passed, none failed; a judge read it cold and found no wrong money (call 326, `research/judgment-takeoff-1212.md`); three points on how a size is read are mended (`handoff/contracts/contract-319T-fix.md`; a panel in feet names no size, a second size is said, a size not drawn is named) and in the tree (a430ffe), with one expectation moved to the rule (call 328); by the lead's run its tests (909 in the model and the command line) and its eight demonstrations pass; a second judge read the mend cold and found it as written, with no dollar, length or saved byte moved (call 330, `research/judgment-takeoff-1212b.md`); the whole check and the commit's check are owed, and four points more on a size's reading are a piece of their own, T2 (`handoff/contracts/contract-319T2.md`, the page's points 11 to 14, not built)**: its page is `demos/structure-takeoff.md`, its contract `handoff/contracts/contract-319T.md`; call 291: a
    trim line's size read where it is written "5/4 x 6"; pads, posts and beams in the takeoff; a pad
-   footing's concrete. Not right and held: no entry says a drawn thing's size is not known (`PROPOSALS.md` 47); the takeoff's older lines say how many are missing from a total and not which; temporary work is counted as work to build and the word is lost; the softwood standard's sizes drawn are not whole (1x2, 2x2, 4x4, 6/4); a fraction after the x is read by its whole part ("1 x 5/4" draws as 1x5), and a size not drawn written before one that is drawn is not said; at the command line `type pad --round` is offered and refused, a pad's `show` gives nine places and "above ... -2.17", and "plan area unknown" where only the thickness is); piece R (call 295: what each trade
+   footing's concrete. Not right and held: no entry says a drawn thing's size is not known (`PROPOSALS.md` 47); the takeoff's older lines say how many are missing from a total and not which; temporary work is counted as work to build and the word is lost; the softwood standard's sizes drawn are not whole (1x2, 2x2, 4x4, 6/4); a fraction or a decimal written on a figure is cut off ("1 x 5/4" draws as 1x5, "1 x 6.5" as 1x6) and a size not drawn is not said beside one that is (both are T2's); a part number ("model 2x4-100") draws a 2x4; a line "Base 1 x 6" on a window is drawn as casing; at the command line `type pad --round` is offered and refused, a pad's `show` gives nine places and "above ... -2.17", and "plan area unknown" where only the thickness is); piece R (call 295: what each trade
    reads on its own work); the look piece (section G lines 3, 8 and 14; "Bearing";
    what calls 282, 284, 285, 287, 289, 291, 294, 295, 296 and 298 sent it).
    **A second lane, beside these** (call 301; the model's and the command line's side first; none of it
@@ -358,8 +362,17 @@ Everything is in this branch; nothing that matters was left on the machine it wa
    (`handoff/contracts/contract-320F1c-fix4.md`; the page's steps 36 to 45 with nine more made-up
    files, thirty-seven in all). **Both mends are in the tree as checkpoints, not accepted: by the lead's
    run on the main tree 1,227 tests pass in the five crates they touch, and the page's 45 steps, the
-   DXF page, the OBJ and STEP page and `kind.sh` pass**; a second judgment, the whole check and the
-   commit's check are owed;
+   DXF page, the OBJ and STEP page and `kind.sh` pass**. **A second judge read it cold (call 331,
+   `research/judgment-dwg-1212b.md`): of 2,760 damaged files none was taken with a wrong size, and
+   five points stand** (a face set at no size by its block gives a width of 5000 in; a mesh set in a
+   row is not counted as bodies; a mesh face naming a point it does not hold is dropped without a
+   word; `kind` and the plan's road answer some files otherwise than the import; and, on the OBJ
+   road, a model at a site's coordinates is given a wrong size as right). They are a smaller third
+   mend (`handoff/contracts/contract-320F1c-fix5.md`, the page's steps 46 to 50 and the OBJ page's
+   step 22, not built). Files cut short, counted: no cut gave a wrong size, and a file cut by up to
+   about 128 bytes off its end still reads whole and right. Not right and kept: six one-face meshes
+   are six bodies; loose faces 0.00002 apart are two; a DWG under an IFC's, a PDF's or a job's
+   ending is refused in that road's words; the whole check and the commit's check are owed;
    then a Revit family answered with what to ask its maker for; F2 the harness's door; F3 a
    shape's rows that cut, drill, ease, turn and sweep; F4 the model as glTF and the clashes as BCF.
    `research/survey-cad-repos-1208.md` is the eight CAD projects Patrick sent, read at their own pages.

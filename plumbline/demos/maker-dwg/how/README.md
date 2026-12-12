@@ -49,6 +49,13 @@ program:
 | `box-yd.dwg`, `box-dm.dwg` | `t7-unit-yd.dxf`, `t7-unit-dm.dxf` (judge-g1.py) | r2010 |
 | `lines-and-sheet-body.dwg`, `box-and-empty-mesh.dwg`, `box-usft.dwg` | the DXF of the same name (gen6.py, 2026-12-12, for call 327) | r2010 |
 | `cut-past-model.dwg` | `head -c 5225 box-faces-in.dwg` | |
+| `face-set-at-no-size.dwg` | `p4c` of judge2-g.py, the block's scale (group codes 41, 42, 43) then written as 0 in the DXF by hand: the DXF library does not write a scale of 0 | r2010 |
+| `mesh-in-a-row.dwg` | `b5-mesh-array3.dxf` (judge2-g.py) | r2010 |
+| `mesh-face-no-point.dwg` | `m1-index-out.dxf` (judge2-g.py) | r2010 |
+
+`judge2-g.py` is the script of the judge of call 331
+(`research/judgment-dwg-1212b.md`), kept as it ran it; it makes more files
+than the three kept here.
 
 The four `judge-*.py` are the scripts of the judge of call 325
 (`research/judgment-dwg-1212.md`), kept as it ran them, on 2026-12-12; they

@@ -124,9 +124,17 @@ numbers left as they are: a file to prove the unit, not a thing anyone makes.)
 21. The same wedge with every line ended by a carriage return alone, as an
     old Mac program writes: 10 in x 10 in x 10 in, Assumed. (Call 316, U3:
     the file was refused as having no faces.)
+22. `box-far-from-origin.obj --as fixture --unit m`: a box 0.6103 m by
+    0.4572 m by 0.8763 m whose corner stands at (500000, 4500000, 0), as a
+    model keeps a site's own coordinates. By hand 0.6103 / 0.0254 =
+    24.0276 in, 0.4572 / 0.0254 = 18 in, 0.8763 / 0.0254 = 34.5 in: width
+    24.0276 in, depth 18 in, height 34 1/2 in, Assumed. (Call 331, point 1:
+    width 24.6063 in and depth 19.685 in, given as right. The OBJ reader
+    kept each number to seven figures and the size was lost among the
+    figures of where the thing stands.)
 
 Red before the piece: 1, 2, 3, 5, 6 (the program says of each file that it is
 not a kind it reads). Green after. Red before the fixes of call 310: 7 (the
 refusal's words), 11, 12, 13. Red before the fixes of call 312: 14 to 18. Red before
 the fix of call 314: 19. Red before the fixes of call 316: 20, 21, and
-19's words.
+19's words. Red before the fix of call 331: 22.

@@ -1,0 +1,5255 @@
+{
+  "header": {
+    "id": "plumbline/words-not-a-real-job",
+    "ifcxVersion": "ifcx_alpha",
+    "dataVersion": "1.0.0",
+    "author": "plumbline",
+    "timestamp": "2026-12-12"
+  },
+  "imports": [],
+  "schemas": {
+    "pl::allowance": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::class": {
+      "value": {
+        "dataType": "String"
+      }
+    },
+    "pl::condition": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::connectors": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::cost": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::drawing": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::fitting": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::floor": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::floor_type": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::footprint": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::height": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::in_system": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::item": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::job": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::level": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::line_quantities": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::markup": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::material": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::measure": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::opening": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::opening_type": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::outline": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::pitch": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::placed": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::priced": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::prior": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::recipe": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::room": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::room_line": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::run": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::schedule": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::segment": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::segment_type": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::solve": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::solved": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::supply": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::system": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::taper": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::wall": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::wall_type": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::work": {
+      "value": {
+        "dataType": "Object"
+      }
+    }
+  },
+  "data": [
+    {
+      "path": "job-0001",
+      "children": {
+        "Asphalt shingle roof": "condition-0018",
+        "Asphalt shingle roof, whole roof": "condition-0039",
+        "Basement wall, poured concrete, with a drain": "condition-0038",
+        "Bath, tile floor": "condition-0014",
+        "Beam, engineered lumber": "condition-0043",
+        "Bought and set": "condition-0046",
+        "Cable run": "condition-0033",
+        "Conduit run": "condition-0032",
+        "Duct run": "condition-0028",
+        "Electrical device": "condition-0034",
+        "Electrical equipment": "condition-0035",
+        "Entry door": "condition-0025",
+        "Exterior wall, 2x6, brick veneer": "condition-0010",
+        "Exterior wall, 2x6, lap siding": "condition-0008",
+        "Exterior wall, 2x6, lap siding over a stone wainscot": "condition-0009",
+        "Exterior wall, 2x6, stucco": "condition-0011",
+        "Foundation wall, poured concrete": "condition-0037",
+        "Framed floor": "condition-0007",
+        "General conditions": "condition-0005",
+        "Ground": "level-0002",
+        "Gutter": "condition-0022",
+        "Hip cap": "condition-0021",
+        "Interior door": "condition-0026",
+        "Interior partition, 2x4": "condition-0012",
+        "Kitchen": "condition-0015",
+        "Laundry or utility room": "condition-0016",
+        "Low-slope roof, tapered insulation, single-ply membrane": "condition-0040",
+        "Mechanical equipment": "condition-0031",
+        "Pad footing, formed": "condition-0045",
+        "Pipe run": "condition-0029",
+        "Plumbing fixture": "condition-0030",
+        "Post": "condition-0044",
+        "Rake trim": "condition-0023",
+        "Residential elevator": "condition-0027",
+        "Ridge, steel beam and cap": "condition-0020",
+        "Room, hardwood floor": "condition-0013",
+        "Sauna or other built room": "condition-0017",
+        "Slab on grade, 4 in": "condition-0006",
+        "Slab on grade, by its thickness": "condition-0041",
+        "Standing seam roof": "condition-0019",
+        "Strip footing, formed, two #4 bars": "condition-0036",
+        "Take down a partition": "condition-0042",
+        "Window": "condition-0024",
+        "w6": "type-0003"
+      },
+      "attributes": {
+        "pl::class": "Job",
+        "pl::cost": {
+          "code": {
+            "value": null,
+            "status": "Unknown",
+            "source": "not coded"
+          },
+          "lines": [
+            {
+              "description": "Dumpster",
+              "quantity": "2",
+              "unit_cost": {
+                "value": 650.0,
+                "unit": "$/EA",
+                "status": "Known",
+                "source": "made-up"
+              },
+              "class": "General"
+            }
+          ]
+        },
+        "pl::job": {
+          "title": "Words (not a real job)",
+          "length_unit": "ft",
+          "next_id": 48
+        },
+        "pl::line_quantities": {
+          "Dumpster": {
+            "quantity": {
+              "value": 2.0,
+              "unit": "EA",
+              "status": "Known",
+              "formula": "2",
+              "inputs": []
+            },
+            "extension": {
+              "value": 1300.0,
+              "unit": "$",
+              "status": "Known",
+              "formula": "quantity × unit_cost",
+              "inputs": [
+                "job-0001#pl::cost"
+              ]
+            }
+          }
+        },
+        "pl::markup": {
+          "overhead": {
+            "value": 10.0,
+            "unit": "%",
+            "status": "Known",
+            "source": "made-up"
+          },
+          "profit": {
+            "value": 8.0,
+            "unit": "%",
+            "status": "Known",
+            "source": "made-up"
+          }
+        },
+        "pl::priced": {
+          "detail": {
+            "value": 1300.0,
+            "unit": "$",
+            "status": "Known",
+            "formula": "its cost line's extension",
+            "inputs": [
+              "job-0001#pl::line_quantities"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "level-0002",
+      "children": {
+        "wall 1": "wall-0004",
+        "wall 2": "wall-0047"
+      },
+      "attributes": {
+        "pl::class": "Storey",
+        "pl::level": {
+          "elevation": {
+            "value": 0.0,
+            "unit": "ft",
+            "status": "Known",
+            "source": "made-up"
+          },
+          "height": {
+            "value": 9.0,
+            "unit": "ft",
+            "status": "Known",
+            "source": "made-up"
+          }
+        }
+      }
+    },
+    {
+      "path": "type-0003",
+      "attributes": {
+        "pl::class": "Type",
+        "pl::wall_type": {
+          "thickness": {
+            "value": 6.0,
+            "unit": "in",
+            "status": "Known",
+            "source": "made-up"
+          }
+        }
+      }
+    },
+    {
+      "path": "wall-0004",
+      "attributes": {
+        "pl::class": "Wall",
+        "pl::condition": {
+          "value": "Interior partition, 2x4",
+          "status": "Known",
+          "source": "the plans"
+        },
+        "pl::cost": {
+          "code": {
+            "value": null,
+            "status": "Unknown",
+            "source": "not coded"
+          },
+          "lines": [
+            {
+              "description": "Studs, 2x4 at 16 in",
+              "quantity": "studs",
+              "waste": {
+                "value": 10.0,
+                "unit": "%",
+                "status": "Assumed",
+                "source": "culls, corners and blocking: the estimator's allowance"
+              },
+              "unit_cost": {
+                "value": null,
+                "unit": "$/EA",
+                "status": "Unknown",
+                "source": "no price entered"
+              },
+              "class": "Material",
+              "division": 6
+            },
+            {
+              "description": "Plates, 2x4",
+              "quantity": "plate_length",
+              "waste": {
+                "value": 10.0,
+                "unit": "%",
+                "status": "Assumed",
+                "source": "cuts and laps at the corners and joints"
+              },
+              "order": {
+                "unit": "piece",
+                "factor": {
+                  "value": 16.0,
+                  "unit": "LF/piece",
+                  "status": "Assumed",
+                  "source": "a 16 ft plate: the lengths a yard stocks vary"
+                },
+                "round_up": true
+              },
+              "unit_cost": {
+                "value": null,
+                "unit": "$/piece",
+                "status": "Unknown",
+                "source": "no price entered"
+              },
+              "class": "Material",
+              "division": 6
+            },
+            {
+              "description": "Headers, two plies",
+              "quantity": "2 * header_length",
+              "unit_cost": {
+                "value": null,
+                "unit": "$/LF",
+                "status": "Unknown",
+                "source": "no price entered"
+              },
+              "class": "Material",
+              "division": 6
+            },
+            {
+              "description": "Rough sills, 2x4",
+              "quantity": "sill_length",
+              "unit_cost": {
+                "value": null,
+                "unit": "$/LF",
+                "status": "Unknown",
+                "source": "no price entered"
+              },
+              "class": "Material",
+              "division": 6
+            },
+            {
+              "description": "Gypsum board, both sides",
+              "quantity": "2 * net_area",
+              "waste": {
+                "value": 10.0,
+                "unit": "%",
+                "status": "Assumed",
+                "source": "cuts at openings, corners and ends: the estimator's allowance; no standard sets it"
+              },
+              "order": {
+                "unit": "sheet",
+                "factor": {
+                  "value": 32.0,
+                  "unit": "SF/sheet",
+                  "status": "Known",
+                  "source": "a 4 ft by 8 ft sheet"
+                },
+                "round_up": true
+              },
+              "unit_cost": {
+                "value": null,
+                "unit": "$/sheet",
+                "status": "Unknown",
+                "source": "no price entered"
+              },
+              "class": "Material",
+              "division": 9
+            },
+            {
+              "description": "Paint, both sides",
+              "quantity": "2 * net_area",
+              "unit_cost": {
+                "value": null,
+                "unit": "$/SF",
+                "status": "Unknown",
+                "source": "no price entered"
+              },
+              "class": "Material",
+              "division": 9
+            },
+            {
+              "description": "Frame the partition",
+              "quantity": "face_area",
+              "order": {
+                "unit": "hr",
+                "factor": {
+                  "value": null,
+                  "unit": "SF/hr",
+                  "status": "Unknown",
+                  "source": "no production rate entered"
+                },
+                "round_up": false
+              },
+              "unit_cost": {
+                "value": 60.0,
+                "unit": "$/hr",
+                "status": "Assumed",
+                "source": "made-up crew"
+              },
+              "class": "Labor",
+              "division": 6
+            },
+            {
+              "description": "Hand line",
+              "quantity": "3",
+              "unit_cost": {
+                "value": null,
+                "unit": "$/EA",
+                "status": "Unknown",
+                "source": "no price entered"
+              }
+            }
+          ]
+        },
+        "pl::line_quantities": {
+          "Frame the partition": {
+            "quantity": {
+              "value": 180.0,
+              "unit": "SF",
+              "status": "Known",
+              "formula": "face_area",
+              "inputs": [
+                "wall-0004#pl::measure"
+              ]
+            },
+            "order": {
+              "value": null,
+              "unit": "hr",
+              "status": "Unknown",
+              "formula": "quantity ÷ factor",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition"
+              ],
+              "note": "no production rate (no production rate entered)"
+            },
+            "extension": {
+              "value": null,
+              "unit": "$",
+              "status": "Unknown",
+              "formula": "order × unit_cost",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition"
+              ],
+              "note": "the line has no production rate (no production rate entered), so no hours to price"
+            }
+          },
+          "Gypsum board, both sides": {
+            "quantity": {
+              "value": 360.0,
+              "unit": "SF",
+              "status": "Known",
+              "formula": "2 × net_area",
+              "inputs": [
+                "wall-0004#pl::measure"
+              ]
+            },
+            "with_waste": {
+              "value": 396.0,
+              "unit": "SF",
+              "status": "Assumed",
+              "formula": "quantity × (1 + waste ÷ 100)",
+              "inputs": [
+                "wall-0004#pl::cost"
+              ]
+            },
+            "order": {
+              "value": 13.0,
+              "unit": "sheet",
+              "status": "Assumed",
+              "formula": "with_waste ÷ factor, rounded up to a whole sheet",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition"
+              ]
+            },
+            "extension": {
+              "value": null,
+              "unit": "$",
+              "status": "Unknown",
+              "formula": "order × unit_cost",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition"
+              ],
+              "note": "the line has no price (no price entered)"
+            }
+          },
+          "Hand line": {
+            "quantity": {
+              "value": 3.0,
+              "unit": "EA",
+              "status": "Known",
+              "formula": "3",
+              "inputs": []
+            },
+            "extension": {
+              "value": null,
+              "unit": "$",
+              "status": "Unknown",
+              "formula": "quantity × unit_cost",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition"
+              ],
+              "note": "the line has no price (no price entered)"
+            }
+          },
+          "Headers, two plies": {
+            "quantity": {
+              "value": 0.0,
+              "unit": "LF",
+              "status": "Known",
+              "formula": "2 × header_length",
+              "inputs": [
+                "wall-0004#pl::measure"
+              ]
+            },
+            "extension": {
+              "value": null,
+              "unit": "$",
+              "status": "Unknown",
+              "formula": "quantity × unit_cost",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition"
+              ],
+              "note": "the line has no price (no price entered)"
+            }
+          },
+          "Paint, both sides": {
+            "quantity": {
+              "value": 360.0,
+              "unit": "SF",
+              "status": "Known",
+              "formula": "2 × net_area",
+              "inputs": [
+                "wall-0004#pl::measure"
+              ]
+            },
+            "extension": {
+              "value": null,
+              "unit": "$",
+              "status": "Unknown",
+              "formula": "quantity × unit_cost",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition"
+              ],
+              "note": "the line has no price (no price entered)"
+            }
+          },
+          "Plates, 2x4": {
+            "quantity": {
+              "value": 60.0,
+              "unit": "LF",
+              "status": "Known",
+              "formula": "plate_length",
+              "inputs": [
+                "wall-0004#pl::measure"
+              ]
+            },
+            "with_waste": {
+              "value": 66.0,
+              "unit": "LF",
+              "status": "Assumed",
+              "formula": "quantity × (1 + waste ÷ 100)",
+              "inputs": [
+                "wall-0004#pl::cost"
+              ]
+            },
+            "order": {
+              "value": 5.0,
+              "unit": "piece",
+              "status": "Assumed",
+              "formula": "with_waste ÷ factor, rounded up to a whole piece",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition"
+              ]
+            },
+            "extension": {
+              "value": null,
+              "unit": "$",
+              "status": "Unknown",
+              "formula": "order × unit_cost",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition"
+              ],
+              "note": "the line has no price (no price entered)"
+            }
+          },
+          "Rough sills, 2x4": {
+            "quantity": {
+              "value": 0.0,
+              "unit": "LF",
+              "status": "Known",
+              "formula": "sill_length",
+              "inputs": [
+                "wall-0004#pl::measure"
+              ]
+            },
+            "extension": {
+              "value": null,
+              "unit": "$",
+              "status": "Unknown",
+              "formula": "quantity × unit_cost",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition"
+              ],
+              "note": "the line has no price (no price entered)"
+            }
+          },
+          "Studs, 2x4 at 16 in": {
+            "quantity": {
+              "value": 16.0,
+              "unit": "EA",
+              "status": "Assumed",
+              "formula": "studs, rounded up to a whole number",
+              "inputs": [
+                "wall-0004#pl::measure"
+              ]
+            },
+            "with_waste": {
+              "value": 18.0,
+              "unit": "EA",
+              "status": "Assumed",
+              "formula": "quantity × (1 + waste ÷ 100), rounded up to a whole number",
+              "inputs": [
+                "wall-0004#pl::cost"
+              ]
+            },
+            "extension": {
+              "value": null,
+              "unit": "$",
+              "status": "Unknown",
+              "formula": "with_waste × unit_cost",
+              "inputs": [
+                "wall-0004#pl::cost",
+                "wall-0004#pl::condition"
+              ],
+              "note": "the line has no price (no price entered)"
+            }
+          }
+        },
+        "pl::measure": {
+          "face_area": {
+            "value": 180.0,
+            "unit": "SF",
+            "status": "Known",
+            "formula": "plan_length × height",
+            "inputs": [
+              "wall-0004#pl::wall"
+            ]
+          },
+          "header_length": {
+            "value": 0.0,
+            "unit": "LF",
+            "status": "Known",
+            "formula": "a header over each opening, jack to jack",
+            "inputs": [
+              "wall-0004#pl::wall",
+              "wall-0004#pl::cost"
+            ]
+          },
+          "height": {
+            "value": 9.0,
+            "unit": "ft",
+            "status": "Known",
+            "formula": "height",
+            "inputs": [
+              "wall-0004#pl::wall"
+            ]
+          },
+          "net_area": {
+            "value": 180.0,
+            "unit": "SF",
+            "status": "Known",
+            "formula": "face_area − opening_area",
+            "inputs": [
+              "wall-0004#pl::wall"
+            ]
+          },
+          "opening_area": {
+            "value": 0.0,
+            "unit": "SF",
+            "status": "Known",
+            "formula": "the openings in this wall (it has none)",
+            "inputs": []
+          },
+          "plan_length": {
+            "value": 20.0,
+            "unit": "LF",
+            "status": "Known",
+            "formula": "length of the wall's line on the plan",
+            "inputs": [
+              "wall-0004#pl::wall"
+            ]
+          },
+          "plate_length": {
+            "value": 60.0,
+            "unit": "LF",
+            "status": "Known",
+            "formula": "its bottom plate and two top plates",
+            "inputs": [
+              "wall-0004#pl::wall",
+              "wall-0004#pl::cost"
+            ]
+          },
+          "sill_length": {
+            "value": 0.0,
+            "unit": "LF",
+            "status": "Known",
+            "formula": "a rough sill under each window",
+            "inputs": [
+              "wall-0004#pl::wall",
+              "wall-0004#pl::cost"
+            ]
+          },
+          "studs": {
+            "value": 16.0,
+            "unit": "EA",
+            "status": "Assumed",
+            "formula": "every stud, king, jack and cripple of its frame, one stud each; a corner's and an intersection's extra studs not counted",
+            "inputs": [
+              "wall-0004#pl::wall",
+              "wall-0004#pl::cost"
+            ]
+          },
+          "thickness": {
+            "value": 0.5,
+            "unit": "ft",
+            "status": "Known",
+            "formula": "the thickness its type gives",
+            "inputs": [
+              "wall-0004#pl::wall",
+              "type-0003#pl::wall_type"
+            ]
+          }
+        },
+        "pl::priced": {
+          "detail": {
+            "value": null,
+            "unit": "$",
+            "status": "Unknown",
+            "formula": "its 8 cost lines' extensions, added up",
+            "inputs": [
+              "wall-0004#pl::line_quantities"
+            ],
+            "note": "the detail is not whole: 8 of its 8 lines cannot be extended. \"Studs, 2x4 at 16 in\": the line has no price (no price entered), and 7 more"
+          },
+          "detail_rate": {
+            "value": null,
+            "unit": "$/SF",
+            "status": "Unknown",
+            "formula": "detail ÷ net_area",
+            "inputs": [
+              "wall-0004#pl::measure",
+              "wall-0004#pl::line_quantities"
+            ],
+            "note": "the detail is not whole: 8 of its 8 lines cannot be extended. \"Studs, 2x4 at 16 in\": the line has no price (no price entered), and 7 more"
+          }
+        },
+        "pl::wall": {
+          "type": {
+            "value": "type-0003",
+            "status": "Known",
+            "source": "made-up"
+          },
+          "line": {
+            "value": [[0.0, 0.0], [20.0, 0.0]],
+            "unit": "ft",
+            "status": "Known",
+            "source": "made-up"
+          },
+          "height": {
+            "value": 9.0,
+            "unit": "ft",
+            "status": "Known",
+            "source": "made-up"
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0005",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Job"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Building permit",
+                "quantity": "1",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "General",
+                "division": 1
+              },
+              {
+                "description": "Temporary power and toilets",
+                "quantity": "1",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "General",
+                "division": 1
+              },
+              {
+                "description": "Dumpsters",
+                "quantity": "1",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "General",
+                "division": 1
+              },
+              {
+                "description": "Final cleaning",
+                "quantity": "1",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "General",
+                "division": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0006",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Floor"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Excavation and grading",
+                "quantity": "plan_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Subcontract",
+                "division": 2
+              },
+              {
+                "description": "Gravel base, 4 in",
+                "quantity": "plan_area",
+                "order": {
+                  "unit": "CY",
+                  "factor": {
+                    "value": 81.0,
+                    "unit": "SF/CY",
+                    "status": "Known",
+                    "source": "27 CF to the CY, 4 in thick"
+                  },
+                  "round_up": true
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/CY",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 2
+              },
+              {
+                "description": "Vapor barrier under the slab",
+                "quantity": "plan_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 3
+              },
+              {
+                "description": "Welded wire reinforcing",
+                "quantity": "plan_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 3
+              },
+              {
+                "description": "Concrete, 4 in slab",
+                "quantity": "plan_area",
+                "order": {
+                  "unit": "CY",
+                  "factor": {
+                    "value": 81.0,
+                    "unit": "SF/CY",
+                    "status": "Known",
+                    "source": "27 CF to the CY, 4 in thick"
+                  },
+                  "round_up": true
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/CY",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 3
+              },
+              {
+                "description": "Place and finish concrete",
+                "quantity": "plan_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Subcontract",
+                "division": 3
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0007",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Floor"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Floor framing",
+                "quantity": "plan_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Subfloor",
+                "quantity": "plan_area",
+                "order": {
+                  "unit": "sheet",
+                  "factor": {
+                    "value": 32.0,
+                    "unit": "SF/sheet",
+                    "status": "Known",
+                    "source": "a 4 ft by 8 ft sheet"
+                  },
+                  "round_up": true
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/sheet",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Floor joists, 2x10 at 16 in",
+                "quantity": "joists",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Rim joist",
+                "quantity": "rim_length",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Frame the floor and lay the subfloor",
+                "quantity": "plan_area",
+                "order": {
+                  "unit": "hr",
+                  "factor": {
+                    "value": null,
+                    "unit": "SF/hr",
+                    "status": "Unknown",
+                    "source": "no production rate entered"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/hr",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Labor",
+                "division": 6
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0008",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Wall"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Studs, 2x6 at 16 in",
+                "quantity": "studs",
+                "waste": {
+                  "value": 10.0,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "culls, corners and blocking: the estimator's allowance"
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Plates, 2x6",
+                "quantity": "plate_length",
+                "waste": {
+                  "value": 10.0,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "cuts and laps at the corners and joints"
+                },
+                "order": {
+                  "unit": "piece",
+                  "factor": {
+                    "value": 16.0,
+                    "unit": "LF/piece",
+                    "status": "Assumed",
+                    "source": "a 16 ft plate: the lengths a yard stocks vary"
+                  },
+                  "round_up": true
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/piece",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Headers, two plies",
+                "quantity": "2 * header_length",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Rough sills, 2x6",
+                "quantity": "sill_length",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Wall sheathing",
+                "quantity": "face_area + gable_area",
+                "order": {
+                  "unit": "sheet",
+                  "factor": {
+                    "value": 32.0,
+                    "unit": "SF/sheet",
+                    "status": "Known",
+                    "source": "a 4 ft by 8 ft sheet"
+                  },
+                  "round_up": true
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/sheet",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Weather barrier",
+                "quantity": "net_area + gable_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              },
+              {
+                "description": "Batt insulation",
+                "quantity": "net_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              },
+              {
+                "description": "Lap siding",
+                "quantity": "net_area + gable_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              },
+              {
+                "description": "Corner boards",
+                "quantity": "corner_board_length",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Gypsum board, hung and finished",
+                "quantity": "net_area",
+                "waste": {
+                  "value": 10.0,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "cuts at openings, corners and ends: the estimator's allowance; no standard sets it"
+                },
+                "order": {
+                  "unit": "sheet",
+                  "factor": {
+                    "value": 32.0,
+                    "unit": "SF/sheet",
+                    "status": "Known",
+                    "source": "a 4 ft by 8 ft sheet"
+                  },
+                  "round_up": true
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/sheet",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 9
+              },
+              {
+                "description": "Paint, two coats",
+                "quantity": "net_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 9
+              },
+              {
+                "description": "Frame and sheathe the wall",
+                "quantity": "face_area",
+                "order": {
+                  "unit": "hr",
+                  "factor": {
+                    "value": null,
+                    "unit": "SF/hr",
+                    "status": "Unknown",
+                    "source": "no production rate entered"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/hr",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Labor",
+                "division": 6
+              },
+              {
+                "description": "Hang the siding",
+                "quantity": "net_area + gable_area",
+                "order": {
+                  "unit": "hr",
+                  "factor": {
+                    "value": null,
+                    "unit": "SF/hr",
+                    "status": "Unknown",
+                    "source": "no production rate entered"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/hr",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Labor",
+                "division": 7
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0009",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Wall"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Studs, 2x6 at 16 in",
+                "quantity": "studs",
+                "waste": {
+                  "value": 10.0,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "culls, corners and blocking: the estimator's allowance"
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Plates, 2x6",
+                "quantity": "plate_length",
+                "waste": {
+                  "value": 10.0,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "cuts and laps at the corners and joints"
+                },
+                "order": {
+                  "unit": "piece",
+                  "factor": {
+                    "value": 16.0,
+                    "unit": "LF/piece",
+                    "status": "Assumed",
+                    "source": "a 16 ft plate: the lengths a yard stocks vary"
+                  },
+                  "round_up": true
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/piece",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Headers, two plies",
+                "quantity": "2 * header_length",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Rough sills, 2x6",
+                "quantity": "sill_length",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Wall sheathing",
+                "quantity": "face_area + gable_area",
+                "order": {
+                  "unit": "sheet",
+                  "factor": {
+                    "value": 32.0,
+                    "unit": "SF/sheet",
+                    "status": "Known",
+                    "source": "a 4 ft by 8 ft sheet"
+                  },
+                  "round_up": true
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/sheet",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Weather barrier",
+                "quantity": "net_area + gable_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              },
+              {
+                "description": "Batt insulation",
+                "quantity": "net_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              },
+              {
+                "description": "Lap siding",
+                "quantity": "net_area - net_area_below_wainscot + gable_area",
+                "inputs": {
+                  "wainscot": {
+                    "value": 3.0,
+                    "unit": "ft",
+                    "status": "Assumed",
+                    "source": "the 3 ft in the name of the stone line"
+                  }
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              },
+              {
+                "description": "Corner boards",
+                "quantity": "corner_board_length_above_wainscot",
+                "inputs": {
+                  "wainscot": {
+                    "value": 3.0,
+                    "unit": "ft",
+                    "status": "Assumed",
+                    "source": "the 3 ft in the name of the stone line"
+                  }
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Stone veneer wainscot, 3 ft",
+                "quantity": "net_length",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Subcontract",
+                "division": 4
+              },
+              {
+                "description": "Gypsum board, hung and finished",
+                "quantity": "net_area",
+                "waste": {
+                  "value": 10.0,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "cuts at openings, corners and ends: the estimator's allowance; no standard sets it"
+                },
+                "order": {
+                  "unit": "sheet",
+                  "factor": {
+                    "value": 32.0,
+                    "unit": "SF/sheet",
+                    "status": "Known",
+                    "source": "a 4 ft by 8 ft sheet"
+                  },
+                  "round_up": true
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/sheet",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 9
+              },
+              {
+                "description": "Paint, two coats",
+                "quantity": "net_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 9
+              },
+              {
+                "description": "Frame and sheathe the wall",
+                "quantity": "face_area",
+                "order": {
+                  "unit": "hr",
+                  "factor": {
+                    "value": null,
+                    "unit": "SF/hr",
+                    "status": "Unknown",
+                    "source": "no production rate entered"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/hr",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Labor",
+                "division": 6
+              },
+              {
+                "description": "Hang the siding",
+                "quantity": "net_area - net_area_below_wainscot + gable_area",
+                "inputs": {
+                  "wainscot": {
+                    "value": 3.0,
+                    "unit": "ft",
+                    "status": "Assumed",
+                    "source": "the 3 ft in the name of the stone line"
+                  }
+                },
+                "order": {
+                  "unit": "hr",
+                  "factor": {
+                    "value": null,
+                    "unit": "SF/hr",
+                    "status": "Unknown",
+                    "source": "no production rate entered"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/hr",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Labor",
+                "division": 7
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0010",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Wall"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Studs, 2x6 at 16 in",
+                "quantity": "studs",
+                "waste": {
+                  "value": 10.0,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "culls, corners and blocking: the estimator's allowance"
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Plates, 2x6",
+                "quantity": "plate_length",
+                "waste": {
+                  "value": 10.0,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "cuts and laps at the corners and joints"
+                },
+                "order": {
+                  "unit": "piece",
+                  "factor": {
+                    "value": 16.0,
+                    "unit": "LF/piece",
+                    "status": "Assumed",
+                    "source": "a 16 ft plate: the lengths a yard stocks vary"
+                  },
+                  "round_up": true
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/piece",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Headers, two plies",
+                "quantity": "2 * header_length",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Rough sills, 2x6",
+                "quantity": "sill_length",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Wall sheathing",
+                "quantity": "face_area + gable_area",
+                "order": {
+                  "unit": "sheet",
+                  "factor": {
+                    "value": 32.0,
+                    "unit": "SF/sheet",
+                    "status": "Known",
+                    "source": "a 4 ft by 8 ft sheet"
+                  },
+                  "round_up": true
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/sheet",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Weather barrier",
+                "quantity": "net_area + gable_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              },
+              {
+                "description": "Batt insulation",
+                "quantity": "net_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              },
+              {
+                "description": "Brick veneer",
+                "quantity": "net_area + gable_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Subcontract",
+                "division": 4
+              },
+              {
+                "description": "Brick ties and flashing",
+                "quantity": "net_area + gable_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 4
+              },
+              {
+                "description": "Gypsum board, hung and finished",
+                "quantity": "net_area",
+                "waste": {
+                  "value": 10.0,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "cuts at openings, corners and ends: the estimator's allowance; no standard sets it"
+                },
+                "order": {
+                  "unit": "sheet",
+                  "factor": {
+                    "value": 32.0,
+                    "unit": "SF/sheet",
+                    "status": "Known",
+                    "source": "a 4 ft by 8 ft sheet"
+                  },
+                  "round_up": true
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/sheet",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 9
+              },
+              {
+                "description": "Paint, two coats",
+                "quantity": "net_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 9
+              },
+              {
+                "description": "Frame and sheathe the wall",
+                "quantity": "face_area",
+                "order": {
+                  "unit": "hr",
+                  "factor": {
+                    "value": null,
+                    "unit": "SF/hr",
+                    "status": "Unknown",
+                    "source": "no production rate entered"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/hr",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Labor",
+                "division": 6
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0011",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Wall"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Studs, 2x6 at 16 in",
+                "quantity": "studs",
+                "waste": {
+                  "value": 10.0,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "culls, corners and blocking: the estimator's allowance"
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Plates, 2x6",
+                "quantity": "plate_length",
+                "waste": {
+                  "value": 10.0,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "cuts and laps at the corners and joints"
+                },
+                "order": {
+                  "unit": "piece",
+                  "factor": {
+                    "value": 16.0,
+                    "unit": "LF/piece",
+                    "status": "Assumed",
+                    "source": "a 16 ft plate: the lengths a yard stocks vary"
+                  },
+                  "round_up": true
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/piece",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Headers, two plies",
+                "quantity": "2 * header_length",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Rough sills, 2x6",
+                "quantity": "sill_length",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Wall sheathing",
+                "quantity": "face_area + gable_area",
+                "order": {
+                  "unit": "sheet",
+                  "factor": {
+                    "value": 32.0,
+                    "unit": "SF/sheet",
+                    "status": "Known",
+                    "source": "a 4 ft by 8 ft sheet"
+                  },
+                  "round_up": true
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/sheet",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Weather barrier",
+                "quantity": "net_area + gable_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              },
+              {
+                "description": "Batt insulation",
+                "quantity": "net_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              },
+              {
+                "description": "Stucco, three coat",
+                "quantity": "net_area + gable_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Subcontract",
+                "division": 9
+              },
+              {
+                "description": "Gypsum board, hung and finished",
+                "quantity": "net_area",
+                "waste": {
+                  "value": 10.0,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "cuts at openings, corners and ends: the estimator's allowance; no standard sets it"
+                },
+                "order": {
+                  "unit": "sheet",
+                  "factor": {
+                    "value": 32.0,
+                    "unit": "SF/sheet",
+                    "status": "Known",
+                    "source": "a 4 ft by 8 ft sheet"
+                  },
+                  "round_up": true
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/sheet",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 9
+              },
+              {
+                "description": "Paint, two coats",
+                "quantity": "net_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 9
+              },
+              {
+                "description": "Frame and sheathe the wall",
+                "quantity": "face_area",
+                "order": {
+                  "unit": "hr",
+                  "factor": {
+                    "value": null,
+                    "unit": "SF/hr",
+                    "status": "Unknown",
+                    "source": "no production rate entered"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/hr",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Labor",
+                "division": 6
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0012",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Wall"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Studs, 2x4 at 16 in",
+                "quantity": "studs",
+                "waste": {
+                  "value": 10.0,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "culls, corners and blocking: the estimator's allowance"
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Plates, 2x4",
+                "quantity": "plate_length",
+                "waste": {
+                  "value": 10.0,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "cuts and laps at the corners and joints"
+                },
+                "order": {
+                  "unit": "piece",
+                  "factor": {
+                    "value": 16.0,
+                    "unit": "LF/piece",
+                    "status": "Assumed",
+                    "source": "a 16 ft plate: the lengths a yard stocks vary"
+                  },
+                  "round_up": true
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/piece",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Headers, two plies",
+                "quantity": "2 * header_length",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Rough sills, 2x4",
+                "quantity": "sill_length",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Gypsum board, both sides",
+                "quantity": "2 * net_area",
+                "waste": {
+                  "value": 10.0,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "cuts at openings, corners and ends: the estimator's allowance; no standard sets it"
+                },
+                "order": {
+                  "unit": "sheet",
+                  "factor": {
+                    "value": 32.0,
+                    "unit": "SF/sheet",
+                    "status": "Known",
+                    "source": "a 4 ft by 8 ft sheet"
+                  },
+                  "round_up": true
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/sheet",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 9
+              },
+              {
+                "description": "Paint, both sides",
+                "quantity": "2 * net_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 9
+              },
+              {
+                "description": "Frame the partition",
+                "quantity": "face_area",
+                "order": {
+                  "unit": "hr",
+                  "factor": {
+                    "value": null,
+                    "unit": "SF/hr",
+                    "status": "Unknown",
+                    "source": "no production rate entered"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/hr",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Labor",
+                "division": 6
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0013",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Room"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Hardwood flooring",
+                "quantity": "floor_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 9
+              },
+              {
+                "description": "Base and trim",
+                "quantity": "base_run",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Ceiling, gypsum board and paint",
+                "quantity": "floor_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 9
+              },
+              {
+                "description": "Install base and trim",
+                "quantity": "base_run",
+                "order": {
+                  "unit": "hr",
+                  "factor": {
+                    "value": null,
+                    "unit": "LF/hr",
+                    "status": "Unknown",
+                    "source": "no production rate entered"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/hr",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Labor",
+                "division": 6
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0014",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Room"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Tile flooring",
+                "quantity": "floor_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 9
+              },
+              {
+                "description": "Base and trim",
+                "quantity": "base_run",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Ceiling, gypsum board and paint",
+                "quantity": "floor_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 9
+              },
+              {
+                "description": "Toilet and bath accessories",
+                "quantity": "1",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 10
+              },
+              {
+                "description": "Install base and trim",
+                "quantity": "base_run",
+                "order": {
+                  "unit": "hr",
+                  "factor": {
+                    "value": null,
+                    "unit": "LF/hr",
+                    "status": "Unknown",
+                    "source": "no production rate entered"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/hr",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Labor",
+                "division": 6
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0015",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Room"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Hardwood flooring",
+                "quantity": "floor_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 9
+              },
+              {
+                "description": "Base and trim",
+                "quantity": "base_run",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Ceiling, gypsum board and paint",
+                "quantity": "floor_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 9
+              },
+              {
+                "description": "Kitchen appliances",
+                "quantity": "1",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 11
+              },
+              {
+                "description": "Cabinets",
+                "quantity": "1",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 12
+              },
+              {
+                "description": "Countertops",
+                "quantity": "1",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 12
+              },
+              {
+                "description": "Install base and trim",
+                "quantity": "base_run",
+                "order": {
+                  "unit": "hr",
+                  "factor": {
+                    "value": null,
+                    "unit": "LF/hr",
+                    "status": "Unknown",
+                    "source": "no production rate entered"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/hr",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Labor",
+                "division": 6
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0016",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Room"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Tile flooring",
+                "quantity": "floor_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 9
+              },
+              {
+                "description": "Base and trim",
+                "quantity": "base_run",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Ceiling, gypsum board and paint",
+                "quantity": "floor_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 9
+              },
+              {
+                "description": "Closet shelving",
+                "quantity": "1",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 10
+              },
+              {
+                "description": "Laundry appliances",
+                "quantity": "1",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 11
+              },
+              {
+                "description": "Install base and trim",
+                "quantity": "base_run",
+                "order": {
+                  "unit": "hr",
+                  "factor": {
+                    "value": null,
+                    "unit": "LF/hr",
+                    "status": "Unknown",
+                    "source": "no production rate entered"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/hr",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Labor",
+                "division": 6
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0017",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Room"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Prefabricated room, set in place",
+                "quantity": "1",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Subcontract",
+                "division": 13
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0018",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "RoofPlane"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Roof sheathing",
+                "quantity": "surface_area",
+                "order": {
+                  "unit": "sheet",
+                  "factor": {
+                    "value": 32.0,
+                    "unit": "SF/sheet",
+                    "status": "Known",
+                    "source": "a 4 ft by 8 ft sheet"
+                  },
+                  "round_up": true
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/sheet",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Underlayment",
+                "quantity": "surface_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              },
+              {
+                "description": "Asphalt shingles",
+                "quantity": "surface_area",
+                "order": {
+                  "unit": "SQ",
+                  "factor": {
+                    "value": 100.0,
+                    "unit": "SF/SQ",
+                    "status": "Known",
+                    "source": "a square is 100 SF"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SQ",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              },
+              {
+                "description": "Sheathe the roof",
+                "quantity": "surface_area",
+                "order": {
+                  "unit": "hr",
+                  "factor": {
+                    "value": null,
+                    "unit": "SF/hr",
+                    "status": "Unknown",
+                    "source": "no production rate entered"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/hr",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Labor",
+                "division": 6
+              },
+              {
+                "description": "Lay underlayment and shingles",
+                "quantity": "surface_area",
+                "order": {
+                  "unit": "hr",
+                  "factor": {
+                    "value": null,
+                    "unit": "SF/hr",
+                    "status": "Unknown",
+                    "source": "no production rate entered"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/hr",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Labor",
+                "division": 7
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0019",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "RoofPlane"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Roof sheathing",
+                "quantity": "surface_area",
+                "order": {
+                  "unit": "sheet",
+                  "factor": {
+                    "value": 32.0,
+                    "unit": "SF/sheet",
+                    "status": "Known",
+                    "source": "a 4 ft by 8 ft sheet"
+                  },
+                  "round_up": true
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/sheet",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Underlayment",
+                "quantity": "surface_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              },
+              {
+                "description": "Standing seam roofing",
+                "quantity": "surface_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Subcontract",
+                "division": 7
+              },
+              {
+                "description": "Sheathe the roof",
+                "quantity": "surface_area",
+                "order": {
+                  "unit": "hr",
+                  "factor": {
+                    "value": null,
+                    "unit": "SF/hr",
+                    "status": "Unknown",
+                    "source": "no production rate entered"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/hr",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Labor",
+                "division": 6
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0020",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Ridge"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Steel ridge beam",
+                "quantity": "true_length",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 5
+              },
+              {
+                "description": "Ridge cap and vent",
+                "quantity": "true_length",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0021",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Hip"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Hip cap",
+                "quantity": "true_length",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0022",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Eave"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Gutter",
+                "quantity": "true_length",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              },
+              {
+                "description": "Fascia",
+                "quantity": "true_length",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Soffit",
+                "quantity": "true_length * overhang",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Downspouts",
+                "quantity": "downspouts",
+                "inputs": {
+                  "downspouts": {
+                    "value": null,
+                    "unit": "EA",
+                    "status": "Unknown",
+                    "source": "how many is the job's to say: give the count"
+                  }
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0023",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Rake"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Rake fascia",
+                "quantity": "true_length",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Rake soffit",
+                "quantity": "true_length * overhang",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0024",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Window"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Window unit",
+                "quantity": "1",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 8
+              },
+              {
+                "description": "Flashing and sealant at the window",
+                "quantity": "1",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              },
+              {
+                "description": "Casing and trim at the window",
+                "quantity": "1",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Exterior casing",
+                "quantity": "casing_length",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Window treatment",
+                "quantity": "1",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 12
+              },
+              {
+                "description": "Set the window",
+                "quantity": "1",
+                "order": {
+                  "unit": "hr",
+                  "factor": {
+                    "value": null,
+                    "unit": "hr/EA",
+                    "status": "Unknown",
+                    "source": "no production rate entered"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/hr",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Labor",
+                "division": 8
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0025",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Door"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Entry door, prehung",
+                "quantity": "1",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 8
+              },
+              {
+                "description": "Door hardware",
+                "quantity": "1",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 8
+              },
+              {
+                "description": "Casing and trim at the door",
+                "quantity": "1",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Exterior casing",
+                "quantity": "casing_length",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Hang the door",
+                "quantity": "1",
+                "order": {
+                  "unit": "hr",
+                  "factor": {
+                    "value": null,
+                    "unit": "hr/EA",
+                    "status": "Unknown",
+                    "source": "no production rate entered"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/hr",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Labor",
+                "division": 8
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0026",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Door"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Interior door, prehung",
+                "quantity": "1",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 8
+              },
+              {
+                "description": "Door hardware",
+                "quantity": "1",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 8
+              },
+              {
+                "description": "Casing and trim at the door",
+                "quantity": "1",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Hang the door",
+                "quantity": "1",
+                "order": {
+                  "unit": "hr",
+                  "factor": {
+                    "value": null,
+                    "unit": "hr/EA",
+                    "status": "Unknown",
+                    "source": "no production rate entered"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/hr",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Labor",
+                "division": 8
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0027",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Equipment"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Residential elevator, installed",
+                "quantity": "1",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Subcontract",
+                "division": 14
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0028",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Duct"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Ductwork, installed",
+                "quantity": "true_length",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Subcontract",
+                "division": 15
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0029",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Pipe"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Piping, installed",
+                "quantity": "true_length",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Subcontract",
+                "division": 15
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0030",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Fixture"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Fixture, set and connected",
+                "quantity": "1",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Subcontract",
+                "division": 15
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0031",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Equipment"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Equipment, set and connected",
+                "quantity": "1",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Subcontract",
+                "division": 15
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0032",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Conduit"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Conduit, installed",
+                "quantity": "true_length",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Subcontract",
+                "division": 16
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0033",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Cable"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Cable, pulled",
+                "quantity": "true_length",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Subcontract",
+                "division": 16
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0034",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Fixture"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Device, set and connected",
+                "quantity": "1",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Subcontract",
+                "division": 16
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0035",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Equipment"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Electrical equipment, set and connected",
+                "quantity": "1",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Subcontract",
+                "division": 16
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0036",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Footing"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Trench for the footing",
+                "quantity": "plan_length",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Subcontract",
+                "division": 2
+              },
+              {
+                "description": "Footing forms, both sides",
+                "quantity": "2 * plan_length * depth",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Subcontract",
+                "division": 3
+              },
+              {
+                "description": "Footing concrete",
+                "quantity": "volume",
+                "waste": {
+                  "value": 5.0,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "NRMCA CIP 31: order 4% to 10% over the plan quantity"
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/CY",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 3
+              },
+              {
+                "description": "Footing bars, #4, continuous",
+                "quantity": "bars * plan_length",
+                "inputs": {
+                  "bars": {
+                    "value": 2.0,
+                    "status": "Assumed",
+                    "source": "two #4 bars, the assembly's own detail; the plan's footing detail decides"
+                  }
+                },
+                "waste": {
+                  "value": 12.5,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "laps: 30 in on each 20 ft #4 Grade 60 bar, IRC Table R608.5.4(1)"
+                },
+                "order": {
+                  "unit": "lb",
+                  "factor": {
+                    "value": 0.668,
+                    "unit": "lb/LF",
+                    "status": "Known",
+                    "source": "#4 bar, 0.668 lb/ft (ASTM A615)"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/lb",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 3
+              },
+              {
+                "description": "Place the footing concrete",
+                "quantity": "volume",
+                "order": {
+                  "unit": "hr",
+                  "factor": {
+                    "value": null,
+                    "unit": "CY/hr",
+                    "status": "Unknown",
+                    "source": "no production rate entered"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/hr",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Labor",
+                "division": 3
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0037",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Wall"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Wall forms, both faces",
+                "quantity": "2 * face_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Subcontract",
+                "division": 3
+              },
+              {
+                "description": "Wall concrete",
+                "quantity": "net_area * thickness",
+                "waste": {
+                  "value": 5.0,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "NRMCA CIP 31: order 4% to 10% over the plan quantity"
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/CY",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 3
+              },
+              {
+                "description": "Horizontal bars, #4",
+                "quantity": "rows * plan_length",
+                "inputs": {
+                  "rows": {
+                    "value": 2.0,
+                    "status": "Assumed",
+                    "source": "IRC Table R404.1.2(1): a wall 8 ft or less, one #4 within 12 in of the top and one near mid-height"
+                  }
+                },
+                "waste": {
+                  "value": 12.5,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "laps: 30 in on each 20 ft #4 Grade 60 bar, IRC Table R608.5.4(1)"
+                },
+                "order": {
+                  "unit": "lb",
+                  "factor": {
+                    "value": 0.668,
+                    "unit": "lb/LF",
+                    "status": "Known",
+                    "source": "#4 bar, 0.668 lb/ft (ASTM A615)"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/lb",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 3
+              },
+              {
+                "description": "Vertical bars, #4",
+                "quantity": "(plan_length / spacing + 1) * height",
+                "inputs": {
+                  "spacing": {
+                    "value": 48.0,
+                    "unit": "in",
+                    "status": "Assumed",
+                    "source": "the most IRC Tables R404.1.2(2) to (8) allow; the wall's height, backfill and soil decide"
+                  }
+                },
+                "order": {
+                  "unit": "lb",
+                  "factor": {
+                    "value": 0.668,
+                    "unit": "lb/LF",
+                    "status": "Known",
+                    "source": "#4 bar, 0.668 lb/ft (ASTM A615)"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/lb",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 3
+              },
+              {
+                "description": "Anchor bolts, 1/2 in, with nut and washer",
+                "quantity": "(plan_length - 2 * end) / spacing + 1",
+                "inputs": {
+                  "end": {
+                    "value": 12.0,
+                    "unit": "in",
+                    "status": "Assumed",
+                    "source": "IRC 2021 R403.1.6: one within 12 in of each end of each plate piece"
+                  },
+                  "spacing": {
+                    "value": 6.0,
+                    "unit": "ft",
+                    "status": "Assumed",
+                    "source": "IRC 2021 R403.1.6: not more than 6 ft apart"
+                  }
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 3
+              },
+              {
+                "description": "Dampproofing, outside face",
+                "quantity": "plan_length * below_grade",
+                "inputs": {
+                  "below_grade": {
+                    "value": null,
+                    "unit": "ft",
+                    "status": "Unknown",
+                    "source": "from the top of the footing to finished grade (IRC R406.1); not on the plan"
+                  }
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Subcontract",
+                "division": 7
+              },
+              {
+                "description": "Form and place the wall",
+                "quantity": "2 * face_area",
+                "order": {
+                  "unit": "hr",
+                  "factor": {
+                    "value": null,
+                    "unit": "SF/hr",
+                    "status": "Unknown",
+                    "source": "no production rate entered"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/hr",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Labor",
+                "division": 3
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0038",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Wall"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Wall forms, both faces",
+                "quantity": "2 * face_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Subcontract",
+                "division": 3
+              },
+              {
+                "description": "Wall concrete",
+                "quantity": "net_area * thickness",
+                "waste": {
+                  "value": 5.0,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "NRMCA CIP 31: order 4% to 10% over the plan quantity"
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/CY",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 3
+              },
+              {
+                "description": "Horizontal bars, #4",
+                "quantity": "rows * plan_length",
+                "inputs": {
+                  "rows": {
+                    "value": 2.0,
+                    "status": "Assumed",
+                    "source": "IRC Table R404.1.2(1): a wall 8 ft or less, one #4 within 12 in of the top and one near mid-height"
+                  }
+                },
+                "waste": {
+                  "value": 12.5,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "laps: 30 in on each 20 ft #4 Grade 60 bar, IRC Table R608.5.4(1)"
+                },
+                "order": {
+                  "unit": "lb",
+                  "factor": {
+                    "value": 0.668,
+                    "unit": "lb/LF",
+                    "status": "Known",
+                    "source": "#4 bar, 0.668 lb/ft (ASTM A615)"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/lb",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 3
+              },
+              {
+                "description": "Vertical bars, #4",
+                "quantity": "(plan_length / spacing + 1) * height",
+                "inputs": {
+                  "spacing": {
+                    "value": 48.0,
+                    "unit": "in",
+                    "status": "Assumed",
+                    "source": "the most IRC Tables R404.1.2(2) to (8) allow; the wall's height, backfill and soil decide"
+                  }
+                },
+                "order": {
+                  "unit": "lb",
+                  "factor": {
+                    "value": 0.668,
+                    "unit": "lb/LF",
+                    "status": "Known",
+                    "source": "#4 bar, 0.668 lb/ft (ASTM A615)"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/lb",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 3
+              },
+              {
+                "description": "Anchor bolts, 1/2 in, with nut and washer",
+                "quantity": "(plan_length - 2 * end) / spacing + 1",
+                "inputs": {
+                  "end": {
+                    "value": 12.0,
+                    "unit": "in",
+                    "status": "Assumed",
+                    "source": "IRC 2021 R403.1.6: one within 12 in of each end of each plate piece"
+                  },
+                  "spacing": {
+                    "value": 6.0,
+                    "unit": "ft",
+                    "status": "Assumed",
+                    "source": "IRC 2021 R403.1.6: not more than 6 ft apart"
+                  }
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 3
+              },
+              {
+                "description": "Dampproofing, outside face",
+                "quantity": "plan_length * below_grade",
+                "inputs": {
+                  "below_grade": {
+                    "value": null,
+                    "unit": "ft",
+                    "status": "Unknown",
+                    "source": "from the top of the footing to finished grade (IRC R406.1); not on the plan"
+                  }
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Subcontract",
+                "division": 7
+              },
+              {
+                "description": "Foundation drain, perforated pipe in gravel",
+                "quantity": "plan_length",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Subcontract",
+                "division": 2
+              },
+              {
+                "description": "Form and place the wall",
+                "quantity": "2 * face_area",
+                "order": {
+                  "unit": "hr",
+                  "factor": {
+                    "value": null,
+                    "unit": "SF/hr",
+                    "status": "Unknown",
+                    "source": "no production rate entered"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/hr",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Labor",
+                "division": 3
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0039",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Roof"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Roof sheathing",
+                "quantity": "surface_area",
+                "waste": {
+                  "value": 10.0,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "cuts at the hips and valleys: the estimator's allowance; no standard sets it"
+                },
+                "order": {
+                  "unit": "sheet",
+                  "factor": {
+                    "value": 32.0,
+                    "unit": "SF/sheet",
+                    "status": "Known",
+                    "source": "a 4 ft by 8 ft sheet"
+                  },
+                  "round_up": true
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/sheet",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Underlayment, synthetic",
+                "quantity": "squares",
+                "waste": {
+                  "value": 10.0,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "its 2 in side and 4 in end laps (IRC 2021 R905.1.1, one layer at 4:12 and steeper)"
+                },
+                "order": {
+                  "unit": "roll",
+                  "factor": {
+                    "value": 10.0,
+                    "unit": "SQ/roll",
+                    "status": "Assumed",
+                    "source": "a 10 SQ synthetic roll; the product bought decides"
+                  },
+                  "round_up": true
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/roll",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              },
+              {
+                "description": "Ice barrier, eaves and valleys",
+                "quantity": "eave_length * eave_width + valley_length * valley_width",
+                "inputs": {
+                  "eave_width": {
+                    "value": 3.0,
+                    "unit": "ft",
+                    "status": "Assumed",
+                    "source": "one 36 in course; IRC 2021 R905.1.2 asks at least 24 in inside the exterior wall line where ice damming is known: check it against the overhang"
+                  },
+                  "valley_width": {
+                    "value": 3.0,
+                    "unit": "ft",
+                    "status": "Assumed",
+                    "source": "a 36 in strip down each valley: the trade's practice, not a code figure"
+                  }
+                },
+                "order": {
+                  "unit": "roll",
+                  "factor": {
+                    "value": 200.0,
+                    "unit": "SF/roll",
+                    "status": "Assumed",
+                    "source": "a 36 in by 66.7 ft roll; the product bought decides"
+                  },
+                  "round_up": true
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/roll",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              },
+              {
+                "description": "Field shingles",
+                "quantity": "squares",
+                "waste": {
+                  "value": 15.0,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "about 10 % on a gable, 12 to 15 % on a hip, 15 to 20 % cut up: the trade's published ranges; no standard sets it"
+                },
+                "order": {
+                  "unit": "bundle",
+                  "factor": {
+                    "value": 3.0,
+                    "unit": "bundle/SQ",
+                    "status": "Assumed",
+                    "source": "3 bundles to the square: two makers' architectural shingles"
+                  },
+                  "round_up": true
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/bundle",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              },
+              {
+                "description": "Starter strip",
+                "quantity": "eave_length + rake_length",
+                "waste": {
+                  "value": 5.0,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "cuts at the corners: the estimator's allowance"
+                },
+                "order": {
+                  "unit": "bundle",
+                  "factor": {
+                    "value": 105.0,
+                    "unit": "LF/bundle",
+                    "status": "Assumed",
+                    "source": "105 LF to the bundle (one maker's; another's is 120)"
+                  },
+                  "round_up": true
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/bundle",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              },
+              {
+                "description": "Hip and ridge cap",
+                "quantity": "hip_length + ridge_length",
+                "waste": {
+                  "value": 5.0,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "cuts at the ends: the estimator's allowance"
+                },
+                "order": {
+                  "unit": "bundle",
+                  "factor": {
+                    "value": 20.0,
+                    "unit": "LF/bundle",
+                    "status": "Assumed",
+                    "source": "20 LF to the bundle, the low end of 20 to 35 by product: bought over, not under"
+                  },
+                  "round_up": true
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/bundle",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              },
+              {
+                "description": "Drip edge",
+                "quantity": "eave_length + rake_length",
+                "order": {
+                  "unit": "piece",
+                  "factor": {
+                    "value": 9.8333,
+                    "unit": "LF/piece",
+                    "status": "Assumed",
+                    "source": "a 10 ft piece lapped 2 in (IRC 2021 R905.2.8.5: at eaves and rakes, lapped 2 in; the 10 ft piece is the trade's)"
+                  },
+                  "round_up": true
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/piece",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              },
+              {
+                "description": "Ridge vent",
+                "quantity": "ridge_length",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              },
+              {
+                "description": "Open valley flashing",
+                "quantity": "valley_length",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              },
+              {
+                "description": "Headwall flashing",
+                "quantity": "headwall_length",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              },
+              {
+                "description": "Pipe boots",
+                "quantity": "boots",
+                "inputs": {
+                  "boots": {
+                    "value": null,
+                    "status": "Unknown",
+                    "source": "the roof's pipes and vents are not drawn: count them on the plan or on the roof"
+                  }
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              },
+              {
+                "description": "Rafters, 2x8 at 24 in",
+                "quantity": "rafters",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Sheathe the roof",
+                "quantity": "surface_area",
+                "order": {
+                  "unit": "hr",
+                  "factor": {
+                    "value": null,
+                    "unit": "SF/hr",
+                    "status": "Unknown",
+                    "source": "no production rate entered"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/hr",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Labor",
+                "division": 6
+              },
+              {
+                "description": "Lay the roof",
+                "quantity": "squares",
+                "order": {
+                  "unit": "hr",
+                  "factor": {
+                    "value": null,
+                    "unit": "SQ/hr",
+                    "status": "Unknown",
+                    "source": "no production rate entered"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/hr",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Labor",
+                "division": 7
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0040",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "LowSlopeArea"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Tapered polyiso insulation",
+                "quantity": "board_feet",
+                "waste": {
+                  "value": 5.0,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "cuts along the valleys and at the edges: the estimator's allowance until the boards are laid out by letter (research/roofnerd-port.md, step 2)"
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/BF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              },
+              {
+                "description": "Cover board, 1/2 in",
+                "quantity": "surface_area",
+                "waste": {
+                  "value": 5.0,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "cuts at the edges and round the drains: the estimator's allowance"
+                },
+                "order": {
+                  "unit": "sheet",
+                  "factor": {
+                    "value": 32.0,
+                    "unit": "SF/sheet",
+                    "status": "Assumed",
+                    "source": "a 4 ft by 8 ft board, as makers sell 1/2 in cover boards (HD polyiso and glass-mat gypsum alike); the product bought decides"
+                  },
+                  "round_up": true
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/sheet",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              },
+              {
+                "description": "TPO membrane, 60 mil",
+                "quantity": "surface_area",
+                "waste": {
+                  "value": 10.0,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "the laps at the seams and the turn-ups at the edges: the estimator's allowance; the maker's lap is on its sheet"
+                },
+                "order": {
+                  "unit": "roll",
+                  "factor": {
+                    "value": 1000.0,
+                    "unit": "SF/roll",
+                    "status": "Assumed",
+                    "source": "a 10 ft by 100 ft roll, 1,000 SF, as three makers' 60 mil TPO data sheets give it; the product bought decides"
+                  },
+                  "round_up": true
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/roll",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              },
+              {
+                "description": "Roof drain, set",
+                "quantity": "drains",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Subcontract",
+                "division": 15
+              },
+              {
+                "description": "Lay the insulation and membrane",
+                "quantity": "squares",
+                "order": {
+                  "unit": "hr",
+                  "factor": {
+                    "value": null,
+                    "unit": "SQ/hr",
+                    "status": "Unknown",
+                    "source": "no production rate entered"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/hr",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Labor",
+                "division": 7
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0041",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Floor"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Excavation and grading",
+                "quantity": "plan_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Subcontract",
+                "division": 2
+              },
+              {
+                "description": "Base course, gravel",
+                "quantity": "plan_area * base",
+                "inputs": {
+                  "base": {
+                    "value": 4.0,
+                    "unit": "in",
+                    "status": "Assumed",
+                    "source": "2021 IRC R506.2.2: a 4 in base course of clean graded sand, gravel or crushed stone; not required on well-drained soils: check it"
+                  }
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/CY",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 2
+              },
+              {
+                "description": "Vapor retarder, 10 mil",
+                "quantity": "plan_area",
+                "waste": {
+                  "value": 10.0,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "2021 IRC R506.2.3: 10 mil, ASTM E1745 Class A, joints lapped at least 6 in; the waste is the laps and turn-ups, the estimator's allowance"
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              },
+              {
+                "description": "Welded wire reinforcing",
+                "quantity": "plan_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 3
+              },
+              {
+                "description": "Slab edge forms",
+                "quantity": "perimeter * thickness",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Subcontract",
+                "division": 3
+              },
+              {
+                "description": "Slab concrete",
+                "quantity": "plan_area * thickness",
+                "waste": {
+                  "value": 5.0,
+                  "unit": "%",
+                  "status": "Assumed",
+                  "source": "NRMCA CIP 31: order 4% to 10% over the plan quantity"
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/CY",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 3
+              },
+              {
+                "description": "Place and finish the slab",
+                "quantity": "plan_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Subcontract",
+                "division": 3
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0042",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Wall"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Protect the floors, both sides",
+                "quantity": "2 * plan_length * strip",
+                "inputs": {
+                  "strip": {
+                    "value": 4.0,
+                    "unit": "ft",
+                    "status": "Assumed",
+                    "source": "a 4 ft run of floor protection each side: the estimator's allowance"
+                  }
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "General",
+                "division": 1
+              },
+              {
+                "description": "Dust barrier",
+                "quantity": "barrier * height",
+                "inputs": {
+                  "barrier": {
+                    "value": null,
+                    "unit": "ft",
+                    "status": "Unknown",
+                    "source": "where the work is closed off is the job's to say: give its length"
+                  }
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "General",
+                "division": 1
+              },
+              {
+                "description": "Take down the partition",
+                "quantity": "face_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Subcontract",
+                "division": 2
+              },
+              {
+                "description": "Haul off and dump",
+                "quantity": "net_area * thickness * swell",
+                "inputs": {
+                  "swell": {
+                    "value": 1.5,
+                    "status": "Assumed",
+                    "source": "broken board and framing lie loose at about half again their volume in place: the estimator's allowance; the hauler's box is what is paid for"
+                  }
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/CY",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Subcontract",
+                "division": 2
+              },
+              {
+                "description": "Patch the floor where it stood",
+                "quantity": "plan_length * thickness",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Subcontract",
+                "division": 9
+              },
+              {
+                "description": "Patch the ceiling where it stood",
+                "quantity": "plan_length * thickness",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Subcontract",
+                "division": 9
+              },
+              {
+                "description": "Patch the walls it met",
+                "quantity": "ends",
+                "inputs": {
+                  "ends": {
+                    "value": 2.0,
+                    "status": "Assumed",
+                    "source": "one patch at each end; a wall that ends free has one"
+                  }
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Subcontract",
+                "division": 9
+              },
+              {
+                "description": "Shore the floor above",
+                "quantity": "plan_length",
+                "order": {
+                  "unit": "hr",
+                  "factor": {
+                    "value": null,
+                    "unit": "LF/hr",
+                    "status": "Unknown",
+                    "source": "no production rate entered"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/hr",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Labor",
+                "division": 2,
+                "off": true
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0043",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Beam"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Beam, engineered lumber",
+                "quantity": "length",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/LF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Hangers and bearing hardware",
+                "quantity": "hardware",
+                "inputs": {
+                  "hardware": {
+                    "value": 2.0,
+                    "status": "Assumed",
+                    "source": "one hanger or bearing plate at each end of the beam: the engineer's connection detail decides"
+                  }
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Set the beam",
+                "quantity": "length",
+                "order": {
+                  "unit": "hr",
+                  "factor": {
+                    "value": null,
+                    "unit": "LF/hr",
+                    "status": "Unknown",
+                    "source": "no production rate entered"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/hr",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Labor",
+                "division": 6
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0044",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Post"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Post",
+                "quantity": "1",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Post cap and base",
+                "quantity": "hardware",
+                "inputs": {
+                  "hardware": {
+                    "value": 2.0,
+                    "status": "Assumed",
+                    "source": "a cap at the top and a base at the foot: the engineer's connection detail decides"
+                  }
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/EA",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 6
+              },
+              {
+                "description": "Set the post",
+                "quantity": "1",
+                "order": {
+                  "unit": "hr",
+                  "factor": {
+                    "value": null,
+                    "unit": "EA/hr",
+                    "status": "Unknown",
+                    "source": "no production rate entered"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/hr",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Labor",
+                "division": 6
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0045",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "PadFooting"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Pad concrete",
+                "quantity": "volume",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/CY",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 3
+              },
+              {
+                "description": "Pad forms",
+                "quantity": "form_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Subcontract",
+                "division": 3
+              },
+              {
+                "description": "Form, place and strip",
+                "quantity": "volume",
+                "order": {
+                  "unit": "hr",
+                  "factor": {
+                    "value": null,
+                    "unit": "CY/hr",
+                    "status": "Unknown",
+                    "source": "no production rate entered"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/hr",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Labor",
+                "division": 3
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0046",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Equipment",
+            "Fixture",
+            "Furnishing"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "The item itself",
+                "quantity": "1",
+                "class": "Material",
+                "of_material": true
+              },
+              {
+                "description": "Set in place",
+                "quantity": "1",
+                "order": {
+                  "unit": "hr",
+                  "factor": {
+                    "value": null,
+                    "unit": "hr/EA",
+                    "status": "Unknown",
+                    "source": "no production rate entered"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/hr",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Labor",
+                "division": 11
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "wall-0047",
+      "attributes": {
+        "pl::class": "Wall",
+        "pl::measure": {
+          "face_area": {
+            "value": 180.0,
+            "unit": "SF",
+            "status": "Known",
+            "formula": "plan_length × height",
+            "inputs": [
+              "wall-0047#pl::wall"
+            ]
+          },
+          "height": {
+            "value": 9.0,
+            "unit": "ft",
+            "status": "Known",
+            "formula": "height",
+            "inputs": [
+              "wall-0047#pl::wall"
+            ]
+          },
+          "net_area": {
+            "value": 180.0,
+            "unit": "SF",
+            "status": "Known",
+            "formula": "face_area − opening_area",
+            "inputs": [
+              "wall-0047#pl::wall"
+            ]
+          },
+          "opening_area": {
+            "value": 0.0,
+            "unit": "SF",
+            "status": "Known",
+            "formula": "the openings in this wall (it has none)",
+            "inputs": []
+          },
+          "plan_length": {
+            "value": 20.0,
+            "unit": "LF",
+            "status": "Known",
+            "formula": "length of the wall's line on the plan",
+            "inputs": [
+              "wall-0047#pl::wall"
+            ]
+          },
+          "thickness": {
+            "value": 0.5,
+            "unit": "ft",
+            "status": "Known",
+            "formula": "the thickness its type gives",
+            "inputs": [
+              "wall-0047#pl::wall",
+              "type-0003#pl::wall_type"
+            ]
+          }
+        },
+        "pl::wall": {
+          "type": {
+            "value": "type-0003",
+            "status": "Known",
+            "source": "made-up"
+          },
+          "line": {
+            "value": [[0.0, 10.0], [20.0, 10.0]],
+            "unit": "ft",
+            "status": "Known",
+            "source": "made-up"
+          },
+          "height": {
+            "value": 9.0,
+            "unit": "ft",
+            "status": "Known",
+            "source": "made-up"
+          }
+        }
+      }
+    }
+  ]
+}

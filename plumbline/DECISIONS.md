@@ -15406,3 +15406,134 @@ draws"; its size is held as it was.
 is read by its whole part ("1 x 5/4" draws as 1x5), as before this piece;
 where the first size written is not drawn and a later one is, the later one
 is drawn and the first is not said.
+
+## Call 329: the reasons under the Recap are cut to a line; an older job opens as it did (2026-12-12)
+
+**What it was.** The lead's reading of the Estimate tab on the programs of
+the Estimate tab's word piece (V4d): the window's own words are short now,
+and under the Recap stand the model's reasons, each a sentence that
+explains itself, some saying one thing twice: "overhead has not been
+entered; enter a percentage, 0 if there is none" (three times on one
+screen), "the line has no production rate (no production rate entered) and
+no price (no price entered)", "there is no job cost: no line with a cost
+type and no allowance comes to a figure". They are what Patrick's call 297
+was about, and they were held for the last word piece (V5). A survey
+(`research/survey-recap-sentences-1212.md`) found where each is written and
+held, and two things to rule first: a line's reason is saved in the job
+with its figure, and a figure of the file is compared with the figure
+worked again words and all, so new words would have every older job open
+saying its figures did not match; and "(no price entered)" is a value's
+source, held as data.
+
+**Decided.**
+
+1. **The order moves.** The reasons shown on the Estimate tab are cut now,
+   as piece V5a, after the Estimate tab's own words (V4d) and before the
+   dock (V2). The rest of V5 stays where it was.
+2. **The words**, sentence by sentence, are `demos/words5a.md`'s tables: a
+   reason names what is missing in the fewest words ("no price", "no rate,
+   no price", "no cost type", "no job cost", "overhead not entered",
+   "material not entered", "excludes 8 line items, named below", "not
+   priced: 1 wall"). Rate, Excluded and line item are `VOCABULARY.md`'s;
+   "Not entered" and "Unknown" are its rule 5's. Nothing that a total
+   excludes stops being named: only the words that name it are fewer.
+3. **A source that says only that nothing was entered is not repeated** in
+   a reason; any other source is kept in brackets. The sources are data and
+   stay as they are, in jobs and in the starter library.
+4. **Where both percentages are missing the price says both** ("overhead
+   and profit not entered"). It named the first only.
+5. **A figure read from a job is the same as the one worked again when its
+   number, unit, status, formula and inputs are.** The words of its reason
+   are not part of that comparison on opening. A reason carries no number
+   the five do not: a figure that gains or loses a reason for cause moves
+   in its number or its status. The saved job's format is unchanged, and a
+   job saved by the new program carries the new words.
+6. **Every expectation that holds one of the page's old sentences moves to
+   the new one, and nothing else of it moves.** The survey lists them
+   (about 45 lines of tests and demonstrations); the worker lists each as
+   moved. The workbook and the CSV carry the new words in their reason
+   column.
+
+Contract `handoff/contracts/contract-329V5a.md`; the page is written first.
+Not this piece's: the cells "no price" and "no figure" (V5b), the command
+line's own "left out", the window's showing a reason under a row that
+already says it (after V4e).
+
+## Call 330: the takeoff's mend is judged a second time; four points more, as a piece of their own (2026-12-12)
+
+**What it was.** A second cold judge of how a trim line's size is read
+(`research/judgment-takeoff-1212b.md`), on the programs of c9e9435 beside
+the programs of before the mend. Points 8 to 10 of the page do what they
+say; `estimate`, `takeoff`, the lines, the CSV, every piece's length and
+place and the saved job, byte for byte, are what they were. Six findings,
+none in a dollar; one is new with the mend ("3/4 x 6 3/4" quoted as "3/4x6
+is not a size this draws").
+
+**Decided.**
+
+1. **Piece T's mend stands as judged.** Piece T is accepted when the whole
+   check and the commit's check pass on a head that holds it; nothing found
+   stands in its way.
+2. **The four points are a piece of their own, T2** (the part came back a
+   second time, so it is made smaller): every size the words name is said
+   (finding 1); a figure with a decimal or a fraction written on it is not
+   a lumber size (findings 2 and 3); the foot and inch marks a phone types
+   are read (finding 4); "1 by 6" is 1x6 (finding 5). The page has them as
+   points 11 to 14, by hand, written first; contract
+   `handoff/contracts/contract-319T2.md`.
+3. **One expectation may move, and is written here first**: a test that
+   holds "1 x 5/4" or another writing of point 12 as a drawn size moves to
+   "the line names no size". (Call 328 kept "1 x 5/4" as 1x5 and wrote it
+   as not right; this is its mend.)
+4. **Kept and written in STATUS**: a part number ("model 2x4-100") draws a
+   2x4; "2x14" names no size (the softwood standard's table is brought
+   whole in a later piece); a line "Base 1 x 6" on a window is drawn as
+   casing, the kind going by the figure. **The sentence's length** ("...,
+   and a drawing size is in no quantity or price") is the model's and is
+   V5's (`handoff/words-owed.md`).
+
+## Call 331: the DWG piece is judged a second time; a smaller third mend, and the OBJ road keeps its numbers whole (2026-12-12)
+
+**What it was.** A second cold judge of piece F1c on the programs of
+c9e9435 (`research/judgment-dwg-1212b.md`): the page's 45 steps and the
+three pages beside it pass; of 2,760 files with a bit or two turned, none
+was taken with a wrong size or count; the first judge's F1, F2, F5, F7, F9,
+F10 and F11 are gone. Six findings stand, one of them on the OBJ road,
+which was accepted in call 317.
+
+**Decided.**
+
+1. *A wrong size on the OBJ road* (finding 1): a model that keeps a site's
+   own coordinates lost its size among their figures (24.0276 in read as
+   24.6063 in, given as right). A point is kept in double width from the
+   file to the size. `demos/maker-shape.md` step 22, by hand.
+2. *A face set at no size* (finding 2): a face is of no size as it stands
+   in the model, after its block is set. A sliver with length stays, as
+   call 325 ruled.
+3. *A mesh set in a row* (finding 3): a mesh set more than once is a body
+   each time.
+4. *A mesh face that names a point the mesh does not hold* (finding 6) is a
+   damaged part, in call 327's words for one; no size is given from the
+   file. It was dropped without a word.
+5. *One file, two answers* (finding 4): `kind` says of every DWG the reader
+   refuses by its first six bytes what the import says; the year advised is
+   2004 in every sentence; the plan's road asks the same question of the
+   first bytes and names a year as the reader does.
+6. *The count owed* (finding 5, call 325 point 7) is written on the page
+   and in `STATUS.md` from the judge's sweeps: no cut gave a wrong size; a
+   file cut by up to about 128 bytes off its end still reads whole and
+   right.
+7. **The piece came back a second time, so the mend is smaller**: points 1
+   to 5 and nothing else, `handoff/contracts/contract-320F1c-fix5.md`, the
+   page's steps 46 to 50 with three more made-up files (forty), written
+   first. Its judgment is of these points only.
+8. **Expectations that move, written here first**: a line that holds "save
+   it as AutoCAD 2000 or later" moves to 2004; the plan road's "AutoCAD
+   R13", "AutoCAD R14" and "(DWG, version AC...)" move to "Release 13",
+   "Release 14" and "(DWG, before Release 13)".
+9. **Kept, and written where it is owed**: the reader's own words in
+   brackets where a file that is not a DWG begins like one; a DWG under an
+   IFC's, a PDF's or a job's ending on those roads; "1 xref and 1 solid not
+   read" advising the export and not the bind; six one-face meshes counted
+   as six bodies; loose faces 0.00002 apart counted as two; unit codes 22
+   and 25 (`handoff/words-owed.md` and `STATUS.md`).

@@ -107,6 +107,42 @@ a wall:
 
 No quantity and no price moves with any of the three.
 
+## What the second judge found (call 330): four points more (piece T2)
+
+A second cold judge (`research/judgment-takeoff-1212b.md`) found points 8 to
+10 as written and no dollar, length or saved byte moved, and four things
+more in how a size is read. By hand, each on a corner-board line of a wall:
+
+11. **Every size the words name is said.** "Corner boards, 1x6 over 1x2":
+    drawn 3/4 in by 5 1/2 in from "1x6", and the source ends "; the line
+    also names 1x2". "1x2 over 1x6": the first size that is drawn is drawn
+    (1x6, 3/4 in by 5 1/2 in) and the source ends "; the line also names
+    1x2". "1x6 1x2 1x8": "; the line also names 1x2 and 1x8". "1x2 over
+    3x6" (neither drawn): 3 1/2 in by 3/4 in, "1x2 is not a size this
+    draws", and the source ends "; the line also names 3x6". Today a size
+    not drawn is passed over wherever another size is drawn.
+12. **A figure with more written on it is not a lumber size.** "1 x 6.5",
+    "1 x 6 1/2", "1 x 6-1/2", "1 x 6/4", "1 x 5/4", "3/4 x 6 3/4", "1.2 x
+    4" and "0.2 x 6": each is drawn 3 1/2 in by 3/4 in and says "the line
+    names no size". The rule: the second figure is not followed by a point
+    and a digit, by a slash and a digit, or by a space or a hyphen and a
+    fraction; the first figure has no digit and point before it. "Use 1 x
+    6. Paint." is still 1x6 (a full stop is not a decimal). Today the first
+    six draw a 1x6 or a 1x5 and quote it as the line's own words, the
+    seventh says "3/4x6 is not a size this draws", and the last two draw a
+    2x4 and a 2x6.
+13. **The marks a phone types.** "2 x 4 ′" and "2 x 4’ panel" (the prime
+    and the curled single mark) are feet: no size named. "1 x 6 ″" and
+    "1 x 6”" (the double prime and the curled double mark) are inches: 3/4
+    in by 5 1/2 in from "1x6". Today "2 x 4 ′" draws a 2x4.
+14. **"1 by 6" is 1x6.** "Corner boards, 1 by 6": 3/4 in by 5 1/2 in from
+    "1x6". "5/4 by 6": 1 in by 5 1/2 in from "5/4x6". "2 by 4 ft panel"
+    names no size (point 8). "stand by 6 boards" and "paint by 2 coats"
+    name no size: "by" is read only between two figures. Today "1 by 6"
+    names no size.
+
+No quantity and no price moves with any of the four.
+
 ## Not this piece's
 
 The window's Takeoff tab and the left panel's list gain the four rows in a
