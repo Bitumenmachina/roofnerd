@@ -322,8 +322,10 @@ Everything is in this branch; nothing that matters was left on the machine it wa
    menu and its sheets: **accepted (call 306)**. V1b, Import's first three buttons (Drawing, Sample assemblies, Sample
    catalog): **accepted (call 308)**. V1c, V4a, V4b and V4c (Import's order and its list; VIF and cost impact; Alternates and
    Compare; the Takeoff tab): **accepted (call 315)**. Each alternate's price on the compare: **accepted (call
-   318)**. **Next: V4d (the Estimate tab's columns and empty lines:
-   `handoff/contracts/contract-299V4d.md`), then V4e (a clash's words), one at a time**;
+   318)**. **V4d (the Estimate tab's columns and empty lines:
+   `handoff/contracts/contract-299V4d.md`) is in the tree as a checkpoint, not accepted** (call 321: its
+   139 tests and the gates pass; one line of `vocab4w` was red, a count cut in its cell, and is ruled; the
+   worker mends it, then the lead's window runs and a judge); then V4e (a clash's words), one at a time;
    `research/words-sheet-1211.md` is the survey V4 is written from. The manual's pictures:
    `manual/taken.tsv` says the commit each is of; all are retaken once after V4d and V4e. Then V2 the dock, the tools, the view; V3 a thing's panel, the
    items, Edit item; V4 the estimate window; V5 the model's and the command line's words; V6 on, the
@@ -340,8 +342,11 @@ Everything is in this branch; nothing that matters was left on the machine it wa
    families and DWG, not STEP; `truck-stepio` fails on arcs and is not used; `monstertruck` read every
    trial part); F1 a maker's model as an item: the trial on makers' own files is **done and read (call 307;
    `research/trial-makers-files-1211.md`)**; **F1b, an OBJ or a STEP file imported as an item, is accepted (call 317;
-   `demos/maker-shape.md`)**; a DWG next (F1c: a trial first, in scratch, of whether a made-up DWG can be
-   written here and read by `cadkit-dwg`), a Revit family answered with what to ask its maker
+   `demos/maker-shape.md`)**; **F1c, a DWG model imported as an item, is designed (call 320)**: its trial is
+   done (`research/trial-dwg-1211.md`: `cadkit-dwg` reads a box of 3D faces right in all six years of the
+   format, a mesh right from 2004 on and short and silent in a 2000 file, and no solid), its page is
+   `demos/maker-dwg.md` with twelve made-up files, its contract `handoff/contracts/contract-320F1c.md`;
+   a worker builds it next; then a Revit family answered with what to ask its maker
    for; F2 the harness's door; F3 a
    shape's rows that cut, drill, ease, turn and sweep; F4 the model as glTF and the clashes as BCF.
    `research/survey-cad-repos-1208.md` is the eight CAD projects Patrick sent, read at their own pages.

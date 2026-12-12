@@ -18,3 +18,4 @@ app	brings it in|picture of it|another plan|pick the plan|no plan here|no plan u
 app	verify in field|to verify|riding
 app	another layout|other layout|layouts beside|under layouts|layout title|this layout|that layout|set beside
 app	set down on|all of that type|and its type
+app	cost line|no figure|no lines|none entered|left out of|leaves out|rests on something|suppliers, side by side|no production rate

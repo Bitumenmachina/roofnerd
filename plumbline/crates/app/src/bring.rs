@@ -327,7 +327,7 @@ pub fn write_out(doc: &mut Doc, what: crate::model::WriteOut) {
     match done {
         Ok(mut out) => {
             if bare {
-                out.push_str(" The job has no lines yet: the file has its headings and nothing under them.");
+                out.push_str(" The job has no line items yet: the file has its headings and nothing under them.");
             }
             if again {
                 out.push_str(&format!(" It takes the place of the {shown} that was there."));

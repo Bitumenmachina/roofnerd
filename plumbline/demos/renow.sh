@@ -192,7 +192,7 @@ at 6 0; sleep 3
 on_right "Remove line: Brick veneer"; sleep 4; park
 shot                                      # 12 the line is off the south wall
 on "Undo"; sleep 4; park                  # put back, by one Undo
-on "Add cost line"; sleep 3
+on "Add line item"; sleep 3
 typed "Patch and match siding"; typed "60 SF"; typed "material" yes
 sleep 3; park
 shot                                      # 13 a measure typed as the quantity

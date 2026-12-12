@@ -590,7 +590,7 @@ impl Doc {
                 Entry::RenameItem => "The item keeps its name: the new one was let go.",
                 Entry::ShapeBlock => "The shape is as it was: what was typed was let go.",
                 Entry::KeepShape => "The shape was not kept: its name was let go.",
-                Entry::Line => "The cost line was not added: its fields were let go.",
+                Entry::Line => "The line item was not added: its fields were let go.",
                 Entry::Drawing => "The drawing was not added: its file was let go.",
                 Entry::BringIn(_) => "Nothing was imported: the file's name was let go.",
                 // A tool's sizes are kept as they were last taken in hand; a value half
@@ -1102,7 +1102,7 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
                     // one that is not there "has no figure".
                     let said = match r.number {
                         Some(_) => format!("{} of {}: {}", crate::panels::pretty(&r.label), el.name, crate::panels::shown(r)),
-                        None => format!("{} of {} has no figure", crate::panels::pretty(&r.label), el.name),
+                        None => format!("{} of {} is Unknown", crate::panels::pretty(&r.label), el.name),
                     };
                     // Figures of one thing with one reason are one row, with a count (call 178).
                     match same.iter_mut().find(|g| g.0 == el.path && g.1 == r.status && g.2 == r.note) {

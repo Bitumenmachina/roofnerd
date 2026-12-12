@@ -14991,3 +14991,48 @@ points and left one standing.
   a 2000 file until one is.
 
 **As built.** Below, when it is.
+
+## Call 321: the Estimate tab's words come back with one line red; what is ruled (2026-12-12)
+
+**What it was.** The worker of contract 299V4d handed back
+(`research/worker-report-299V4d.md`): the Estimate tab's words are changed
+as the contract has them, the window's 139 tests pass (run again by the
+lead on the same tree), the three gates pass, and `vocab4w` is red on one
+line. On the Recap, "1 line item not priced" is cut at the left of its
+cell, where "1 line to price" fitted. The machine was restarted during the
+worker's last run; nothing on disk was lost. The lead read the diff before
+this commit: no test is removed or renamed, and each expectation that moved
+(nine asserts, five window scripts) moved to the contract's words and
+nothing else.
+
+**Decided.**
+
+1. **The words are cut to the cell, not the cell widened to the words**
+   (call 297: short). In the Recap, a cost type's line items waiting for a
+   price read "N not priced": the row is a cost type and its heading counts
+   line items. In By division a row reads "N line items" where all are
+   priced, "N not priced" where none is, and **"N priced, W not"** where
+   some are. That last was "N lines, W to price", which read as W of the N;
+   N is the priced ones. No width moves.
+2. The retired words are retired through the whole window crate, as the
+   worker did: the gate reads the crate, and one thing has one word on
+   every screen. "Add cost line" is "Add line item" in the model window and
+   on the map; the five scripts that click or read it follow.
+3. The Budget tab's "left out:" is "Excluded:", with the Estimate tab's.
+4. The standard's d9 is read on job u with everything undone and the tab
+   open: an empty job offers no Estimate tab. `demos/vocab4w.md` says so.
+5. Two things the demonstration did not see are owed before acceptance, as
+   lines d10 and d11 of the standard: Quotes standing in the window (its
+   title and its "Item" column), and By division's "1 priced, 1 not" whole
+   in its cell.
+6. Owed too: d6 to d9 seen red on the programs of before, now that the
+   script opens the old button's shut row.
+7. Left for their own pieces, as the worker listed them: the model's "cost
+   line" in its messages and its price note (V5); the model window's "not
+   set", "like ..." hints and "In no division", the top bar's "1 line not
+   priced", the roof card's "no total" (V2, V3).
+
+**This commit is a checkpoint, not accepted**: the worker's tree as handed
+back, so that it lives on more than one machine. The lead's own window
+runs, the judge from the seats and the commit's check come after the
+worker's mend.

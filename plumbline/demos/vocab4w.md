@@ -66,12 +66,21 @@ What a person sees on the Estimate tab, 1600x960, the text at its first size:
   title, "cost line", "no figure", "no lines", "none entered", "to price",
   "left out", "leaves out", "rests on something", "side by side".
 - **d6** (u) The line's unit cost reads "Not priced" and its total "Unknown".
-- **d7** (u) The Recap's Material row reads "1 line item not priced" and
+- **d7** (u) The Recap's Material row reads "1 not priced" (call 321: it
+  was to read "1 line item not priced", which is cut in its cell) and
   "Unknown"; Job cost reads "Unknown"; no cell of the Recap reads "$0.00".
 - **d8** (u) Under the Recap, the line that names what is out of the job cost
   begins "Excluded from job cost: ".
-- **d9** (a new, empty job) The Estimate tab reads "No line items or
-  allowances in this job."
+- **d9** (job u with its price and its line item undone, the Estimate tab
+  still open: a new, empty job opens on Takeoff and offers no Estimate tab,
+  call 321) The Estimate tab reads "No line items or allowances in this
+  job."
+- **d10** (u) Quotes stands (job u is given a line item made of a material)
+  and its title reads "Quotes" and its first column "Item" (call 321: the
+  sample house has no such line item, so neither was seen in the window).
+- **d11** (u) With two line items in one division, one priced and one not,
+  that division's row in By division reads "1 priced, 1 not", whole in its
+  cell (call 321).
 
 (d7 and d8 were read off the window by the lead on 2026-12-11, on job u made
 with the command line: the Recap's Material row reads "1 line to price" and

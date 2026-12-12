@@ -354,7 +354,7 @@ STEPS
 session d "$J"
 for n in 01 02; do [ "$OUT/d/$n-model.png" -nt "$T/stamp-d" ] || { echo "FAIL: no picture $n from this run"; exit 1; }; done
 # By hand: 20 ft x 10 ft = 200 SF where the assembly writes net area; 175 SF was typed; at $4.00/SF it came to $700.00.
-says "$T/said-d-02.txt" "3 cost lines of the assembly it had came off: Lap siding, with a quantity of 175.00 SF"
+says "$T/said-d-02.txt" "3 line items of the assembly it had came off: Lap siding, with a quantity of 175.00 SF"
 says "$T/said-d-02.txt" "where the assembly writes"
 says "$T/said-d-02.txt" "(it came to \$700.00)"
 fi

@@ -720,19 +720,19 @@ pub fn new_line(doc: &mut Doc, values: &[String]) {
                 .map(|()| (on, class))
             })
         }
-        _ => Err("a cost line takes what it is, what it is priced by, and its cost type, like Siding labor, net area, labor at 40 SF/hr".to_string()),
+        _ => Err("a line item takes what it is, what it is priced by, and its cost type, like Siding labor, net area, labor at 40 SF/hr".to_string()),
     };
     match made {
         Ok((on, class)) => {
             doc.job.derive();
-            doc.edit("added a cost line");
+            doc.edit("added a line item");
             let typed = if plumbline_world::units::looks_like_measure(parts[1]) { format!(" Its quantity, {}, is Assumed: entered on screen, until it is measured.", parts[1]) } else { String::new() };
             doc.say(Tone::Done, format!("Added to {on}: {:?}, {}, with no price yet.{typed} Click its price on the sheet's Estimate tab and type it.", parts[0], class.title().to_lowercase()));
         }
         Err(why) => {
             // The form stays open, to be put right.
             doc.reopen_form(Entry::Line, values.to_vec(), values.iter().position(|v| v.trim().is_empty()).unwrap_or(1));
-            cant(doc, "add the cost line", why);
+            cant(doc, "add the line item", why);
         }
     }
     doc.redraw();
@@ -1954,7 +1954,7 @@ pub fn take_line_off(doc: &mut Doc, path: &str, name: &str, description: &str) {
             let stood = match was {
                 Some((Some(q), unit, Some(amount))) => format!("{} {unit}, {}", num(q), plumbline_world::view::money(amount)),
                 Some((Some(q), unit, None)) => format!("{} {unit}, with no price on it", num(q)),
-                _ => "with no figure on it".to_string(),
+                _ => "its total Unknown".to_string(),
             };
             doc.say(Tone::Done, format!("Took {description:?} off {name}: {stood}. Undo puts it back."));
             doc.redraw();
@@ -2343,8 +2343,8 @@ mod w197_tests {
         let rewritten = vec![plumbline_world::Rewritten { line: "Lap siding".into(), was: "200.00 SF".into(), now: "140.00 SF".into(), was_written: "net_area".into(), now_written: "net_area - net_area_below_wainscot".into() }];
         let left = vec![plumbline_world::Left { line: "Corner boards".into(), has: "18.00 LF".into(), has_written: "2 * height".into(), would: "14.00 LF".into(), would_written: "2 * (height - wainscot)".into(), why: plumbline_world::LeftAsIs::Entered }];
         let said = crate::shared_lines_said(&rewritten, &left);
-        assert!(said.contains("1 cost line it already had now reads as the new assembly's quantity, and kept its price, its waste and how it is ordered:\n  Lap siding: 200.00 SF to 140.00 SF (net_area to net_area - net_area_below_wainscot)"), "{said}");
-        assert!(said.contains("1 cost line it already had was left as it is:\n  Corner boards: left as entered, 18.00 LF (2 * height); the new assembly writes 2 * (height - wainscot), which comes to 14.00 LF"), "{said}");
+        assert!(said.contains("1 line item it already had now reads as the new assembly's quantity, and kept its price, its waste and how it is ordered:\n  Lap siding: 200.00 SF to 140.00 SF (net_area to net_area - net_area_below_wainscot)"), "{said}");
+        assert!(said.contains("1 line item it already had was left as it is:\n  Corner boards: left as entered, 18.00 LF (2 * height); the new assembly writes 2 * (height - wainscot), which comes to 14.00 LF"), "{said}");
         assert_eq!(crate::shared_lines_said(&[], &[]), "");
     }
 }

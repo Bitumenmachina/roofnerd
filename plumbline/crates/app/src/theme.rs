@@ -942,7 +942,7 @@ mod tests {
     /// tabular figures; a column of figures keeps them.
     #[test]
     fn a_compound_word_is_set_without_the_wide_tabular_hyphen() {
-        assert!(!super::tabular("Double-hung"), "no figure: not tabular");
+        assert!(!super::tabular("Double-hung"), "a word, not a figure: not tabular");
         assert!(!super::tabular("2 floor-to-floor heights"), "a compound word in a sentence with a figure");
         assert!(super::tabular("$1,234.50"), "a figure");
         assert!(super::tabular("-4' 0\""), "a minus before a figure is not a compound word");

@@ -79,7 +79,7 @@ sheet "Estimate"
 shot                                    # 03 nothing left to verify on the roof: the underlayment is Known
 sheet_at "Unit cost of Gypsum board, hung and finished on wall 1"; sleep 2   # the wall, by its line on the sheet
 esc
-on "Add cost line"; sleep 3             # labor on the wall
+on "Add line item"; sleep 3             # labor on the wall
 xdotool type --delay 250 "Hang the board"; drawn_for 3 1
 on "Priced by net area"; sleep 3
 xdotool type --delay 250 "labor at 40 SF/hr"; drawn_for 3 1

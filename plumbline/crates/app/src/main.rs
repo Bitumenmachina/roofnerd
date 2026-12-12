@@ -455,7 +455,7 @@ fn change(doc: &mut Doc, what: &str, change: impl FnOnce(&mut Doc, &str, usize) 
                 }
             }
             if !lost.is_empty() {
-                more.push_str(&format!("\nLost with them: the assembly or cost lines on {}", lost.join(", ")));
+                more.push_str(&format!("\nLost with them: the assembly or line items on {}", lost.join(", ")));
                 if let Some(went) = plumbline_world::view::went_with_said(&priced_before, &mut doc.job) {
                     more.push_str(&format!("\n{}", theme::capital(&went)));
                 }
@@ -796,7 +796,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                                 }
                                 if field == Entry::Line {
                                     let name = ["What it is", "What it is priced by", "Its cost type"].get(i).copied().unwrap_or("A field");
-                                    doc.say(Tone::Ask, format!("Cost line: {name} is still to be typed. Enter adds the line once all three are in."));
+                                    doc.say(Tone::Ask, format!("Line item: {name} is still to be typed. Enter adds the line once all three are in."));
                                 }
                                 if field == Entry::NewItem {
                                     let name = ["Its name", "Its kind", "Its width", "Its depth", "Its height"].get(i).copied().unwrap_or("A field");
@@ -955,7 +955,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                                 // what to do, and not only as a figure on the top bar (J24A-9;
                                 // whether it belongs in the price is QUESTIONS.md Q26).
                                 let bare = field == Entry::Allowance && doc.job.find(&sel).is_some_and(|e| doc.job.world.get::<plumbline_world::Cost>(e).is_none_or(|c| c.lines.is_empty()));
-                                let also = if bare { format!("{also} It is carried in the price as an allowance, and noted as one, until this is given cost lines (Assembly, or Add cost line).") } else { also };
+                                let also = if bare { format!("{also} It is carried in the price as an allowance, and noted as one, until this is given line items (Assembly, or Add line item).") } else { also };
                                 doc.say(Tone::Done, format!("{sel}: {}{of} set to {said}.{also}", if field == Entry::Rate { "production rate".to_string() } else { what.replace('_', " ") }));
                             }
                             Err(why) => {
@@ -1040,7 +1040,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                                         None => doc.say(Tone::Done, format!("{path}: {what} set to {said}.")),
                                     }
                                 } else {
-                                    doc.say(Tone::Warned, format!("{path}: material set to {:?}, which is not a material of this job. The lines made of it have no figure.", text.trim()));
+                                    doc.say(Tone::Warned, format!("{path}: material set to {:?}, which is not a material of this job. The line items made of it are Unknown.", text.trim()));
                                 }
                             }
                             Err(why) => tools::cant(doc, &format!("set the {what}"), why),
@@ -1206,10 +1206,10 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                     match (field, kind.and_then(|k| k.priced_by())) {
                         (Entry::Allowance, None) => Err(format!("a {} has no area or length an allowance could be a rate on", kind.map(|k| theme::kind_name(k).to_lowercase()).unwrap_or_default())),
                         (Entry::Allowance, Some(_)) => Ok(None),
-                        _ if lines.is_empty() => Err(format!("{sel} has no cost line to price. Give it an assembly first.")),
+                        _ if lines.is_empty() => Err(format!("{sel} has no line item to price. Give it an assembly first.")),
                         _ => match lines.iter().find(|l| !l.1) {
                             Some((line, _)) => Ok(Some(line.clone())),
-                            None => Err(format!("every cost line of {sel} has a price already. This prices the next line that has none; a price that is there is changed on the estimate sheet.")),
+                            None => Err(format!("every line item of {sel} has a price already. This prices the next line that has none; a price that is there is changed on the estimate sheet.")),
                         },
                     }
                 }
@@ -1432,7 +1432,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                     doc.edit("applied an assembly");
                     // Its lines are on the estimate: the sheet turns to it.
                     doc.tab = model::Tab::Estimate;
-                    let lines = |n: usize| plumbline_world::view::so_many(n, "cost line");
+                    let lines = |n: usize| plumbline_world::view::so_many(n, "line item");
                     // Each line that came off is named with whatever a person had entered on it and what it came to, in the model's
                     // words (`Took::tail`, call 206 point 1), the amount from the estimate as it stood before.
                     let named: Vec<String> = taken
@@ -1486,7 +1486,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
 /// reads as the new assembly's, with what it was and what it is, and each left as it was, in the words `plumbline apply --change` uses.
 fn shared_lines_said(rewritten: &[plumbline_world::Rewritten], left: &[plumbline_world::Left]) -> String {
     let mut out = String::new();
-    let lines = |n: usize| if n == 1 { "1 cost line".to_string() } else { format!("{n} cost lines") };
+    let lines = |n: usize| if n == 1 { "1 line item".to_string() } else { format!("{n} line items") };
     if !rewritten.is_empty() {
         out.push_str(&format!("\n{} it already had {} the new assembly's quantity, and kept its price, its waste and how it is ordered:", lines(rewritten.len()), if rewritten.len() == 1 { "now reads as" } else { "now read as" }));
         for r in rewritten {

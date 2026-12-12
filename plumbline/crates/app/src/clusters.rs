@@ -293,7 +293,7 @@ fn selection_ways(doc: &Doc, snap: &Snapshot) -> Vec<(String, String)> {
             out.extend(names.into_iter().map(|n| (n, opener.to_string())));
         }
     };
-    let mut price: Vec<String> = ["Assembly", "Unit cost", "Add cost line", "Material", "Labor on or off"].map(String::from).to_vec();
+    let mut price: Vec<String> = ["Assembly", "Unit cost", "Add line item", "Material", "Labor on or off"].map(String::from).to_vec();
     if let Some((_, unit)) = el.kind.priced_by() {
         price.push(format!("Allowance, $/{unit}"));
     }

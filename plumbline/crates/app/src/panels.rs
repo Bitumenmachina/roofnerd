@@ -1248,7 +1248,7 @@ pub(crate) fn steps_of(doc: &Doc, snap: &Snapshot) -> Vec<Step> {
         Step { done: floors && rooms, what: "Add the floor and name the rooms", how: if floors { "Click Room, click inside a room, and type its name.".into() } else { "Click Floor, then anywhere on the level. Then Room, for each room.".into() } },
         Step { done: !snap.planes.is_empty(), what: "Add the roof", how: "Click Roof. Type its pitch and eave height, then click each corner of its outline and the first again.".into() },
         Step { done: services, what: "Run the ducts, pipes and wiring", how: "Click Duct, Pipe, Conduit or Cable, then click along its run. Equipment and Fixture stand where you click.".into() },
-        Step { done: priced, what: "Price it", how: if lined { "Cost lines are on, with no price yet. On the sheet's Estimate tab click a line's unit cost and type it; or click the thing here and press U. Import, Price list brings a supplier's prices.".into() } else { "In the job's menu, under Import, Sample assemblies gives the job a set to price with. Then click a wall or a roof plane, Assembly, and pick one; or Allowance for a price per SF. The sheet window shows the estimate.".into() } },
+        Step { done: priced, what: "Price it", how: if lined { "Line items are on, with no price yet. On the sheet's Estimate tab click a line's unit cost and type it; or click the thing here and press U. Import, Price list brings a supplier's prices.".into() } else { "In the job's menu, under Import, Sample assemblies gives the job a set to price with. Then click a wall or a roof plane, Assembly, and pick one; or Allowance for a price per SF. The sheet window shows the estimate.".into() } },
         Step { done: priced && unsure == 0, what: "Clear the VIF list", how: format!("{unsure} VIF. Open the VIF list in the Estimate window: sorted by cost impact. Click one, click a value marked Measure, and type what the tape or laser reads.") },
         Step { done: !doc.edited && walls, what: "Save", how: format!("Click Save, or press {}.", crate::screen::command_key('s')) },
     ]
@@ -3052,7 +3052,7 @@ pub(crate) fn property<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, label
     let value = if label.to_lowercase().starts_with("edge ") && value.ends_with(":12") { format!("{value} pitch") } else { value };
     let long = value.chars().count() > 24;
     // "The line "..." " says in words what the cost line below it says: said once (call 248, M5).
-    let basis = if basis.to_lowercase().starts_with("the line \"") { "its cost line, below" } else { basis };
+    let basis = if basis.to_lowercase().starts_with("the line \"") { "its line item, below" } else { basis };
     // A cost code not set is how the job is filed, not a doubt about the building: it
     // is said in quiet ink with no mark (call 118). Its status in the job is as it was.
     let quiet = status == Status::Unknown && label.eq_ignore_ascii_case("cost code");
@@ -3176,9 +3176,9 @@ pub(crate) fn actions(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
         }
         if built {
             press(r, "Unit cost", "U", KeyCode::KeyU);
-            on_click(&mut button(r, fonts, "Add cost line", "", matches!(doc.entry, Some((Entry::Line, _)))), |doc| {
+            on_click(&mut button(r, fonts, "Add line item", "", matches!(doc.entry, Some((Entry::Line, _)))), |doc| {
                 doc.open_form(Entry::Line, vec![String::new(); 3], 0);
-                doc.say(Tone::Done, "Cost line: type what it is, what it is priced by, and its cost type. Enter on the last adds it.");
+                doc.say(Tone::Done, "Line item: type what it is, what it is priced by, and its cost type. Enter on the last adds it.");
             });
         }
         // Only what is built is made of a material, and carries labor of its own.
@@ -3195,7 +3195,7 @@ pub(crate) fn actions(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
     if matches!(doc.entry, Some((Entry::Line, _))) {
         let figures: Vec<&view::Row> = el.rows.iter().filter(|r| r.derived && r.number.is_some() && !r.unit.starts_with('$') && r.unit != "$").collect();
         let by = figures.first().map(|r| pretty(&r.label).to_lowercase()).unwrap_or_else(|| "1".to_string());
-        heading(p, fonts, &format!("A cost line on {}", el.name));
+        heading(p, fonts, &format!("A line item on {}", el.name));
         p.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(4.0), padding: UiRect::vertical(px(4.0)), flex_shrink: 0.0, ..default() }).with_children(|f| {
             for (i, (label, like)) in [("What it is", "Siding labor"), ("Priced by", by.as_str()), ("Cost type", "labor at 40 SF/hr")].into_iter().enumerate() {
                 on_click(&mut form_field(f, fonts, doc, true, i, label, like, "", RIGHT_W - 40.0), move |doc| {
@@ -3257,7 +3257,7 @@ pub(crate) fn actions(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
         heading(p, fonts, &format!("Assemblies for a {}", theme::kind_name(el.kind).to_lowercase()));
         p.spawn(Node { padding: UiRect::bottom(px(4.0)), ..default() }).with_child(text(
             fonts,
-            if has.is_some() { "Click one to change to it. Lines the two share keep their prices; the rest of the old one's come off." } else { "Click one. Its cost lines go on, each to be priced on the sheet." },
+            if has.is_some() { "Click one to change to it. Lines the two share keep their prices; the rest of the old one's come off." } else { "Click one. Its line items go on, each to be priced on the sheet." },
             11.0,
             Weight::Regular,
             theme::ink_faint(),
@@ -3697,7 +3697,7 @@ fn disclosure(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, which: usi
 /// What the header over a thing's cost lines says: "Cost lines: 3", or "Cost lines" with none (the allowance stands in the row above). It is cost, with no
 /// overhead or profit in it, so it is never "Price" (call 264, L9; the control's name on the map is still "Price").
 pub fn cost_lines_said(lines: usize) -> String {
-    if lines == 0 { "Cost lines".to_string() } else { format!("Cost lines: {lines}") }
+    if lines == 0 { "Line items".to_string() } else { format!("Line items: {lines}") }
 }
 
 /// The first words of a line, up to `most` letters, ended between words and never with dots: what a row says of what it holds when it is shut (call 264,
@@ -3795,7 +3795,7 @@ pub(crate) fn summary(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
         let part = |d: &plumbline_world::Derived| crate::sheet::dollars(Some(d));
         let job_cost = match est.job_cost.value {
             Some(x) => (view::money(x), est.job_cost.status),
-            None => ("no figure".to_string(), Status::Unknown),
+            None => ("Unknown".to_string(), Status::Unknown),
         };
         p.spawn(Node { margin: UiRect::top(px(8.0)), column_gap: px(10.0), flex_shrink: 0.0, ..default() }).with_children(|r| {
             small_stat(r, fonts, "Job cost", job_cost.0, job_cost.1);
@@ -3805,7 +3805,7 @@ pub(crate) fn summary(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
             small_stat(r, fonts, "Profit", s, st);
         });
         heading(p, fonts, "By division");
-        let said = |t: &view::MoneyTotal| t.value.map(view::money).unwrap_or_else(|| "no figure".to_string());
+        let said = |t: &view::MoneyTotal| t.value.map(view::money).unwrap_or_else(|| "Unknown".to_string());
         for d in est.divisions.iter().filter(|d| d.total.members > 0 || !d.total.left_out.is_empty()) {
             let status = if d.total.value.is_some() { d.total.status } else { Status::Unknown };
             listed(p, fonts, None, &format!("{}  {}", d.division.number(), d.division.title()), String::new(), said(&d.total), status);
@@ -4049,7 +4049,7 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
             p.spawn(Node { margin: UiRect::top(px(8.0)), column_gap: px(12.0), flex_shrink: 0.0, ..default() }).with_children(|r| {
                 match d.value {
                     Some(x) => stat(r, fonts, label, view::money(x), "", d.status),
-                    None => stat(r, fonts, label, "no figure".into(), "", Status::Unknown),
+                    None => stat(r, fonts, label, "Unknown".into(), "", Status::Unknown),
                 }
                 if let Some((x, rate)) = rate.and_then(|rate| rate.value.map(|x| (x, rate))) {
                     stat(r, fonts, "All in", view::money(x), rate.unit.trim_start_matches('$'), rate.status);
@@ -4096,7 +4096,7 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
     disclosure_noted(p, fonts, doc, 0, &header, "Price", None, None, price_typing, |p| {
         actions(p, fonts, doc, snap, el, 0);
         if !costed.is_empty() {
-            heading(p, fonts, "Cost lines");
+            heading(p, fonts, "Line items");
             let mut lines: Vec<&str> = Vec::new();
             for row in &costed {
                 let line = row.label.split_once(": ").map(|x| x.1).unwrap_or("");
@@ -4153,7 +4153,7 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
                 p.spawn((Node { flex_direction: FlexDirection::Column, padding: UiRect::vertical(px(4.0)), border: UiRect::bottom(px(1.0)), ..default() }, BorderColor::all(theme::rule()))).with_children(|r| {
                     r.spawn(text(fonts, what, 12.5, Weight::Medium, theme::ink()));
                     // "The line "..."" says again in words what the cost line below says: said once, there (call 248, M5).
-                    let why = if why.to_lowercase().starts_with("the line \"") { "Priced on its cost line, below.".to_string() } else { why };
+                    let why = if why.to_lowercase().starts_with("the line \"") { "Priced on its line item, below.".to_string() } else { why };
                     r.spawn(text(fonts, why, 13.0, Weight::Regular, theme::ink_soft()));
                 });
             }
@@ -4781,30 +4781,30 @@ mod bar_tests {
         let est = view::estimate(&mut job);
         assert_eq!(crate::sheet::price_said(&est, false).0, "needs overhead and profit");
         assert_eq!(crate::sheet::price_said(&est, true).0, "needs both");
-        assert_eq!(crate::sheet::dollars(Some(&est.overhead)).0, "no figure");
+        assert_eq!(crate::sheet::dollars(Some(&est.overhead)).0, "Unknown");
         let path = job.world.get::<plumbline_world::Node>(root).map(|n| n.path.clone()).unwrap();
         job.set(&path, "overhead", Some("10"), S::Known, "made-up").unwrap();
         let est = view::estimate(&mut job);
         assert_eq!(crate::sheet::price_said(&est, false).0, "needs profit");
         assert_eq!(crate::sheet::price_said(&est, true).0, "needs profit");
-        assert_eq!(crate::sheet::dollars(Some(&est.profit)).0, "no figure");
+        assert_eq!(crate::sheet::dollars(Some(&est.profit)).0, "Unknown");
         // Profit entered as not known: it is not a box left empty, and the price has no figure.
         job.set(&path, "profit", None, S::Unknown, "the owner has not said").unwrap();
         let est = view::estimate(&mut job);
-        assert_eq!(crate::sheet::price_said(&est, false).0, "no figure");
+        assert_eq!(crate::sheet::price_said(&est, false).0, "Unknown");
         // No job cost: the price has no figure, whatever is entered.
         let mut none = plumbline_world::sample::sample();
         let est = view::estimate(&mut none);
         assert!(est.job_cost.value.is_none());
-        assert_eq!(crate::sheet::price_said(&est, false).0, "no figure");
+        assert_eq!(crate::sheet::price_said(&est, false).0, "Unknown");
     }
 
     /// Call 264, L9: the header over a thing's cost lines says how many there are, and no figure: three lines, none, and none with an allowance standing.
     #[test]
     fn the_header_over_the_cost_lines_says_their_count_and_no_price() {
-        assert_eq!(cost_lines_said(3), "Cost lines: 3");
-        assert_eq!(cost_lines_said(1), "Cost lines: 1");
-        assert_eq!(cost_lines_said(0), "Cost lines", "no lines, the allowance stands in the row above");
+        assert_eq!(cost_lines_said(3), "Line items: 3");
+        assert_eq!(cost_lines_said(1), "Line items: 1");
+        assert_eq!(cost_lines_said(0), "Line items", "none, the allowance stands in the row above");
         assert!(!cost_lines_said(3).contains("Price") && !cost_lines_said(3).contains('$'));
     }
 
@@ -4827,7 +4827,7 @@ mod bar_tests {
     fn what_was_said_stands_aside_for_the_job_sheets_and_a_bare_strip_is_not_drawn() {
         let mut doc = crate::build_doc("/nonexistent/aside.json".to_string(), None).expect("a new job");
         doc.fit = crate::screen::Fit { width: 1366.0, folded: crate::screen::folded(1366.0), opened: [false; 2], lettering: 0, window: None };
-        doc.say(Tone::Warned, "Something was left out of the file, and the card has to say what.");
+        doc.say(Tone::Warned, "Something was excluded from the file, and the card has to say what.");
         assert!(message_card_up(&doc), "a warning stands on the card");
         let without = crate::clusters::sheet_room(&doc);
         assert!(!said_aside(&doc), "no sheet: the card is drawn");

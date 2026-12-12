@@ -399,7 +399,7 @@ change_steps d
 session d "$T/d/wall.json"
 for n in 01 02 03; do [ "$OUT/d/$n-model.png" -nt "$T/steps-d.sh" ] || { echo "FAIL: no picture $n from this run"; exit 1; }; done
 # 8 (point 16). Lap siding 200 - 20 x 3 = 140.00 SF; Hang the siding the same; Corner boards 2 x (10 - 3) = 14.00 LF.
-says "$T/said-d-03.txt" "3 cost lines it already had now read as the new assembly's quantity, and kept its price, its waste and how it is ordered:"
+says "$T/said-d-03.txt" "3 line items it already had now read as the new assembly's quantity, and kept its price, its waste and how it is ordered:"
 says "$T/said-d-03.txt" "Lap siding: 200.00 SF to 140.00 SF"
 says "$T/said-d-03.txt" "Hang the siding: 200.00 SF to 140.00 SF"
 says "$T/said-d-03.txt" "Corner boards: 20.00 LF to 14.00 LF"

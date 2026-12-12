@@ -411,7 +411,7 @@ roofs, doors, windows, beams and posts, runs and what is set down, with a line i
 every one of the sixteen divisions and **no prices**: those are yours. Twenty-nine of
 its lines are labor (framing a wall, hanging siding, setting a window), each with
 **no production rate and no wage**: on the sheet such a line reads
-"no production rate"; click that and type how fast your crew does it (`40 SF/hr`, or
+"Rate not entered"; click that and type how fast your crew does it (`40 SF/hr`, or
 `0.5 hr/EA`), then its price by the hour.
 
 In the window: under **Import**, click **Sample assemblies**. Click a wall, then
@@ -421,8 +421,8 @@ the top right follow as you type. Pick another assembly for the same wall and it
 changes: lines the two share keep their prices, and the message over the tools says
 what came off.
 
-To put a line of your own on anything, labor included: click the thing, then **Add cost
-line**. Type what it is; click what it is priced by in the list under the field (the
+To put a line of your own on anything, labor included: click the thing, then **Add line
+item**. Type what it is; click what it is priced by in the list under the field (the
 thing's own takeoff: net area, plan length...); and type its cost type. In-house
 work is by the hour, so its cost type carries how fast it goes: `labor at 40 SF/hr`.
 The line has no price until you type one on the sheet.

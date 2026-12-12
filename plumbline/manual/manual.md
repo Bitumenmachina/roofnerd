@@ -41,7 +41,7 @@ Proven by `demos/dressw.sh` and `demos/pricew.sh`.
 - The **view's controls** are at the right foot: the level, **Layers**, **3D**,
   **Plan**, **Walk**, **Whole job**, the north arrow and **View**. **Walk** and the
   north arrow come with the first wall.
-- When you select a thing, its **panel** opens at the right, in rows: **Cost lines**,
+- When you select a thing, its **panel** opens at the right, in rows: **Line items**,
   **Where it came from** and **Work**. Press a row to open it.
 - **Tab** puts every panel away and brings them back.
 
@@ -143,18 +143,18 @@ Proven by `demos/clashw.sh`, `demos/tradesw.sh`, `demos/clash.sh` and `demos/vif
 
 ## 8. The estimate window
 
-- The tab **Estimate** shows the recap and the 16 divisions. Other tabs show one
+- The tab **Estimate** shows the **Recap** and the 16 divisions. Other tabs show one
   division, the budget, the clashes and the field list.
 - Each line shows its quantity, its formula and its source. You can change the
   stretch-out on the line.
 - You can switch labor on or off for each line.
 - **Overhead** and **Profit** are fields. Type a new percent.
-- **Price list** (in the job's menu, under **Import**) brings in a supplier's list. The window shows
+- **Price list** (in the job's menu, under **Import**) brings in a supplier's list. **Quotes** shows
   three suppliers side by side.
 - A price per SF or LF grows into line items for the same condition. The detail rolls
   up again to the same line.
 
-[picture: estimate | The estimate window: the recap and the divisions. The job: the sample whole house as `plumbline sixteen` makes it, opened, nothing changed.]
+[picture: estimate | The estimate window: the Recap and the divisions. The job: the sample whole house as `plumbline sixteen` makes it, opened, nothing changed.]
 
 Proven by `demos/moneyw.sh`, `demos/pricew.sh`, `demos/d4w.sh` and `demos/d5w.sh`.
 
@@ -221,7 +221,7 @@ Select **Layers** at the right foot, then **Foundation**. The ground is taken aw
 footings and the foundation walls stand solid and the house above them is glass. Each
 footing, foundation wall and pad footing carries its size: **footing 24 in x 12 in**,
 **foundation wall, 8 in concrete**, **Pad 36 x 36**. Select one to open its panel: its
-cost lines (the concrete by the CY) and where each size came from.
+line items (the concrete by the CY) and where each size came from.
 
 At the command line, `plumbline takeoff <job>` gives the footings in LF and in CY of
 concrete. A pad footing is not in that list yet.
@@ -279,7 +279,7 @@ Proven by `demos/tradesw.sh`.
 ## 16. The roof
 
 Each plane of the roof carries its name, its area in SF and its pitch on the house:
-**Plane 1 184 SF 8:12**. Select a plane to open its panel: its cost lines and where
+**Plane 1 184 SF 8:12**. Select a plane to open its panel: its line items and where
 its pitch came from. The eaves, hips and ridge are drawn in their own colours.
 
 At the command line, `plumbline takeoff <job>` gives the whole roof in SF and SQ, its
@@ -295,7 +295,7 @@ Select **Layers**, then **Outside**. The house stands as it will be built: sidin
 stone, the roof, and the windows and doors with their casings and the corner boards.
 Each is drawn from what the estimate prices on it, and **Trim** in the Layers list
 switches the trim alone. Select a window or a door to open its panel: its size and its
-cost lines.
+line items.
 
 At the command line, `plumbline trim <job> --pieces` lists each piece of outside trim
 (each eave and rake, each corner board, each casing) with its length.

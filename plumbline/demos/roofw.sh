@@ -80,8 +80,8 @@ echo "== What the program said as it went =="
 # Every message the window gave, in the words on the screen (crates/app/src/map.rs).
 LOG="$(cat "$T/map.txt.said")"
 # Whichever plane the click landed on, the other three are named.
-grep -qE 'is now "Asphalt shingle roof": 5 cost lines added\. So are plane [1-4], plane [1-4] and plane [1-4]: the same lines on each\.' <<<"$LOG" || { echo "FAIL: the assembly was not said to go on the other three planes"; echo "$LOG"; exit 1; }
-echo "    the assembly: on the plane clicked, 5 cost lines; so are the other three, the same lines on each"
+grep -qE 'is now "Asphalt shingle roof": 5 line items added\. So are plane [1-4], plane [1-4] and plane [1-4]: the same lines on each\.' <<<"$LOG" || { echo "FAIL: the assembly was not said to go on the other three planes"; echo "$LOG"; exit 1; }
+echo "    the assembly: on the plane clicked, 5 line items; so are the other three, the same lines on each"
 says "the price" "Plane 1: unit cost of \"Asphalt shingles\" set to \$105.00. The same line on plane 2, plane 3 and plane 4 had none: they take it too." "$LOG"
 says "the rate" "Plane 1: production rate of \"Lay underlayment and shingles\" set to 2 hr/SQ. The same line on plane 2, plane 3 and plane 4 had none: they take it too." "$LOG"
 
