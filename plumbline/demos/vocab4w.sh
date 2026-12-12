@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The estimate window in the trade's words, piece a: VIF and cost impact (call 299, contract 299V4a; demos/vocab4w.md, which is the standard);
 # piece d: line items, the Recap and an empty value's word (contract 299V4d): the Estimate and Budget tabs of the house turned to their foot a
-# map at a time, the sheet window at its smallest, and a second session, job u, a new job with one wall drawn and one line item added by hand.
+# map at a time, the sheet window at its smallest, and a second session, job u, a new job with one wall drawn and one line item added by hand,
+# priced, then a lavatory given Bought and set (a line item made of a material: Quotes) and Div 7 typed on two line items (d10, d11).
 # One session, the made-up whole house at 1600 by 960, the text at its first size: the house opened (the price's caption, the next-step line, the
 # price in both windows), the VIF list tab opened by a click, Getting started opened, and the price's caption clicked to open the list from the
 # Estimate tab. The map is kept at each step. Every line of the check is printed (LINE a1 PASS ...); the script fails at its end if any line is red,
@@ -24,11 +25,16 @@ keep_map() { sleep 2; cp "$PLUMBLINE_MAP" "$OUT/m-$1.txt"; }
 press() { xdotool windowraise "$(win)"; drawn_for 2 1; on "$1"; }
 # A sheet put away with Escape, and waited on until its name is gone from the map (at most three presses).
 shut() { local n=0; while [ -n "$(where model "$1")" ] && [ "$n" -lt 3 ]; do esc; n=$((n + 1)); done; park; }
-# Piece d. The sheet turned down by the wheel, four notches a turn (less than the sheet shows at once), a map kept after each, until two turns read alike (its foot) or $2 turns.
+# The middle of the sheet window, as the map has it (window, sheet, x, y, w, h): the wheel is turned there, at any size of the window
+# (at its smallest, 880 by 420, a point at 600 down is below it).
+over_sheet() { awk -F'\t' '$1=="window" && $2=="sheet" {printf "%d %d", $3 + $5 / 2, $4 + $6 / 2; f=1} END {if (!f) printf "2000 600"}' "$PLUMBLINE_MAP" 2>/dev/null; }
+# Piece d. The sheet turned down by the wheel, $3 notches a turn (four if not given), a map kept after each, until two turns read alike (its foot) or $2
+# turns. A turn must move less than the sheet shows at once: four (about 384 px on this renderer) is less at the opening size, not at the
+# smallest (880 by 420, about 310 px shown), where two are turned (about 192 px).
 scroll_keep() {
   local i=1 last="" now
   while [ "$i" -le "$2" ]; do
-    xdotool mousemove 2000 600; drawn_for 1 0.5; xdotool click --repeat 4 --delay 60 5; drawn_for 2 2; sleep 1
+    xdotool mousemove $(over_sheet); drawn_for 1 0.5; xdotool click --repeat "${3:-4}" --delay 60 5; drawn_for 2 2; sleep 1
     now="$(grep -P '^text\tsheet\t' "$PLUMBLINE_MAP" | md5sum)"; keep_map "$1-$(printf %02d "$i")"
     [ "$now" = "$last" ] && break
     last="$now"; i=$((i + 1))
@@ -38,7 +44,7 @@ scroll_keep() {
 # The name of a control of the sheet that begins with $1, as the map has it (on screen or not).
 named_like() { awk -F'\t' -v n="$1" '$1=="sheet" && index($2, n) == 1 {print $2}' "$PLUMBLINE_MAP" 2>/dev/null | head -1; }
 # The sheet turned down until a control whose name begins with $1 is on screen.
-down_to() { local n=0; while [ -z "$(named_like "$1")" ] && [ "$n" -lt 60 ]; do xdotool mousemove 2000 600; drawn_for 1 0.5; xdotool click --repeat 4 --delay 60 5; drawn_for 2 2; n=$((n + 1)); done; sleep 2; }
+down_to() { local n=0; while [ -z "$(named_like "$1")" ] && [ "$n" -lt 60 ]; do xdotool mousemove $(over_sheet); drawn_for 1 0.5; xdotool click --repeat 4 --delay 60 5; drawn_for 2 2; n=$((n + 1)); done; sleep 2; }
 # The sheet window at its smallest (screen.rs, SHEET_LEAST: 880 by 420).
 smallest() { xdotool windowsize "$(xdotool search --name 'BuildOS: sheet' | head -1)" 880 420; sleep 10; drawn_for 3 3; park; }
 KIT
@@ -113,15 +119,46 @@ sheet "Budget"; sleep 4; park; drawn_for 2 2
 keep_map priced-bud; shot; echo "picture 04: the Budget tab, the line priced"
 sheet "Estimate"; sleep 4; park; drawn_for 2 2
 keep_map priced; shot; echo "picture 05: the Recap, the line priced"
+# d10, d11 (call 321): a lavatory set down 4 ft north of the wall and given "Bought and set" from the sample assemblies, so that a line item made
+# of a material stands (library/sixteen-divisions.csv: "The item itself", Material, 1 EA, no division, no unit cost; "Set in place", Labor,
+# Div 11, no rate). Div 7 typed on Housewrap and on The item itself in Line items. By hand: Div 7 then holds Housewrap, 180 SF x $2.10/SF =
+# $378.00 Assumed (priced), and The item itself, no unit cost (not priced): "1 priced, 1 not"; Div 11 holds Set in place: "1 not priced".
+# Neither new line item has a figure, so the Assumed part of the job is still $378.00 (ASSUMED below, at both sizes).
+focus; on "Sample assemblies"; sleep 5; park
+tool "Fixture" "Lavatory, 2 x 1.5 x 3, 0 ft"
+at 0 4
+esc; esc
+at 0 4
+on "Assembly"; sleep 4; park
+on "Assembly Bought and set"; sleep 6; park
+xdotool key F2; drawn_for 3 3
+for it in "Housewrap" "The item itself"; do
+  sheet "Budget"; sleep 4; park; drawn_for 2 2
+  sheet "Estimate"; sleep 4; park; drawn_for 2 2
+  down_to "Division of $it on "
+  sheet "$(named_like "Division of $it on ")"; sleep 2
+  xdotool type --delay 300 "7"; drawn_for 3 2; xdotool key Return; drawn_for 3 4
+  focus; park
+done
+xdotool key F2; drawn_for 3 3
+sheet "Budget"; sleep 4; park; drawn_for 2 2
+sheet "Estimate"; sleep 4; park; drawn_for 2 2
+keep_map mixed-00; shot; echo "picture 06: the Recap and By division, Div 7 with one line item priced and one not"
+scroll_keep mixed 40
+shot; echo "picture 07: the foot of the Estimate tab: Quotes"
 smallest
 sheet "Budget"; sleep 4; park; drawn_for 2 2
-keep_map small-bud; shot; echo "picture 06: the Budget tab, the sheet window at its smallest"
+keep_map small-bud; shot; echo "picture 08: the Budget tab, the sheet window at its smallest"
 sheet "Estimate"; sleep 4; park; drawn_for 2 2
-keep_map small; shot; echo "picture 07: the Recap, the sheet window at its smallest"
+keep_map small; shot; echo "picture 09: the Recap, the sheet window at its smallest"
+scroll_keep small 60 2
 xdotool key F2; drawn_for 3 3
-# d9: the price and the line item undone, the Estimate tab still open: the job has a wall and no line item.
-focus; xdotool key z; drawn_for 3 4; xdotool key z; drawn_for 3 4; park
-keep_map undone; shot; echo "picture 08: the line item undone, on the Estimate tab"
+# d9: everything done to the line items undone, one step at a time until the tab says the job has none (at most 12), the Estimate tab still
+# open: the job has a wall and no line item.
+focus; n=0
+while ! grep -qF "No line items or allowances in this job." "$PLUMBLINE_MAP" && [ "$n" -lt 12 ]; do xdotool key z; drawn_for 3 4; n=$((n + 1)); done
+park; echo "d9: $n steps undone"
+keep_map undone; shot; echo "picture 10: the line items undone, on the Estimate tab"
 close_window
 STEPS
 
@@ -222,7 +259,8 @@ def raw(session, name):
         elif f[0] in ("model", "sheet") and len(f) >= 4: m["named"].append((f[0], f[1], float(f[2]), float(f[3])))
     return m
 def series(session, prefix):
-    names = sorted(n[2:-4] for n in os.listdir(os.path.join(out, session)) if n.startswith(f"m-{prefix}-") and n.endswith(".txt")) if os.path.isdir(os.path.join(out, session)) else []
+    # Only the turns of the wheel, numbered: m-small-bud is not one of m-small's.
+    names = sorted(n[2:-4] for n in os.listdir(os.path.join(out, session)) if n.startswith(f"m-{prefix}-") and n.endswith(".txt") and n[len(prefix) + 3:-4].isdigit()) if os.path.isdir(os.path.join(out, session)) else []
     return [raw(session, n) for n in names]
 est, bud = series("h", "d-est"), series("h", "d-bud")
 # d1: the tables' titles, top to bottom, read off the map's "Count of {title}: {count}" as the wheel took the tab down.
@@ -237,9 +275,9 @@ for m in est:
 want = ["Recap", "By division", "By item", "Line items"] + (["Quotes"] if "Quotes" in titles or "Suppliers, side by side" in titles else [])
 line("d1", "the tables read, top to bottom: Recap, By division, By item, Line items, Quotes (where a line item is made of a material)", titles == want, f"{titles} over {len(est)} maps")
 # d2: the first column of Line items and of Quotes is headed Item (the screen letters a heading in capitals).
-def first_heads(after):
+def first_heads(after, ms=None):
     heads = []
-    for m in est:
+    for m in (est if ms is None else ms):
         sheet_text = [(w, x, y) for win, w, x, y in m["text"] if win == "sheet"]
         for w, x, y in sheet_text:
             if w == after:
@@ -275,20 +313,40 @@ def row_of(m, name):
 rec = [y for w, x, y in uw(ur) if w == "Recap"]; bdv = [y for w, x, y in uw(ur) if w == "By division"]
 recap_cells = [w for w, x, y in uw(ur) if rec and y > rec[0] and (not bdv or y < bdv[0])]
 mat, job = row_of(ur, "Material"), row_of(ur, "Job cost")
-line("d7", "the Recap's Material row reads \"1 line item not priced\" and \"Unknown\"; Job cost \"Unknown\"; no cell \"$0.00\"", "1 line item not priced" in mat and "Unknown" in mat and "Unknown" in job and "$0.00" not in recap_cells, f"Material {mat}; Job cost {job}; $0.00 in the Recap: {'$0.00' in recap_cells}")
+line("d7", "the Recap's Material row reads \"1 not priced\" and \"Unknown\"; Job cost \"Unknown\"; no cell \"$0.00\"", "1 not priced" in mat and "Unknown" in mat and "Unknown" in job and "$0.00" not in recap_cells, f"Material {mat}; Job cost {job}; $0.00 in the Recap: {'$0.00' in recap_cells}")
 exl = [w for w, x, y in uw(ur) if w.startswith("Excluded from job cost: ")]
 line("d8", "under the Recap the line of what is out of the job cost begins \"Excluded from job cost: \"", bool(exl), exl[:1] or [w for w, x, y in uw(ur) if "job cost:" in w.lower()][:2])
 line("d9", "no line item in the job (job u, its line item undone): the Estimate tab reads \"No line items or allowances in this job.\"", "No line items or allowances in this job." in [w for w, x, y in uw(ue)], [w for w, x, y in uw(ue) if "job" in w.lower()][:3])
+# d10, d11: job u with the lavatory given Bought and set and Div 7 typed on two line items, the tab from its top to its foot at the opening size
+# (mixed) and at the smallest (small).
+mixed, smalls = series("u", "mixed"), [raw("u", "small")] + series("u", "small")
+qt = sorted({n for m in mixed if m for win, n, x, y in m["named"] if win == "sheet" and n.startswith("Count of Quotes: ")})
+qh = first_heads("GENERIC", [m for m in mixed if m])
+line("d10", "Quotes stands on job u (a line item made of a material): its title reads \"Quotes\" and its first column \"Item\"", bool(qt) and bool(qh) and all(h == "ITEM" for h in qh), f"title {qt[:1] or 'not seen'}; first column {sorted(set(qh)) or 'not seen'}; over {len(mixed)} maps")
+def div_rows(ms, words):
+    seen = set()
+    for m in ms:
+        if not m: continue
+        st = [(w, x, y) for win, w, x, y in m["text"] if win == "sheet"]
+        for w, x, y in st:
+            if w == words: seen.add(" | ".join(w2 for _, w2 in sorted((x2, w2) for w2, x2, y2 in st if abs(y2 - y) < 6)))
+    return sorted(seen)
+def cut_of(ms, words): return sorted({f"{w} @ {x:.0f},{y:.0f}" for m in ms if m for win, w, x, y in m["cut"] if win == "sheet" and (w == words or words.startswith(w) or w.startswith(words[:5]))})
+r7o, r7s = div_rows(mixed, "1 priced, 1 not"), div_rows(smalls, "1 priced, 1 not")
+c7 = cut_of(mixed + smalls, "1 priced, 1 not")
+ok7 = lambda rows: any(r.split(" | ")[:1] == ["7"] for r in rows)
+line("d11", "Div 7, one line item priced and one not, reads \"1 priced, 1 not\" in By division, whole in its cell, at the opening size and at the smallest", ok7(r7o) and ok7(r7s) and not c7, f"opening {r7o[:1] or 'not seen'}; smallest {r7s[:1] or 'not seen'}; cut {c7 or 'none'}")
+print("SEEN (Div 11, one line item not priced): opening " + str(div_rows(mixed, "1 not priced")[:1]) + "; smallest " + str(div_rows(smalls, "1 not priced")[:1]) + "; cut " + str(cut_of(mixed + smalls, "1 not priced") or "none"))
 uest = open(os.path.join(out, "u-estimate.txt")).read()
 line("d-u", "job u as saved: Housewrap on the wall, 180 SF (20 ft x 9 ft by hand), and $378.00 once priced at $2.10/SF by hand", bool(re.search(r"Housewrap\s+~?180\.00 SF", uest)) and "378.00" in uest, [l.strip() for l in uest.splitlines() if "Housewrap" in l][:2])
 # Point 13: no cut piece of the sheet's words on the Estimate tab begins with "$" or holds a figure, at the opening size and at the smallest.
 def bad_cut(ms): return sorted({w for m in ms if m for win, w, _, _ in m["cut"] if win == "sheet" and (w.startswith("$") or re.search(r"\d", w))})
-op, sm = est + [raw("u", "recap"), raw("u", "line"), raw("u", "priced")], [raw("h", "d-small"), raw("u", "small")]
+op, sm = est + [raw("u", "recap"), raw("u", "line"), raw("u", "priced")] + mixed, [raw("h", "d-small")] + smalls
 line("d13a", "the opening size: no cut row of the sheet on the Estimate tab begins with \"$\" or holds a figure", all(m is not None for m in op) and not bad_cut(op), bad_cut(op)[:4] or "none")
 line("d13b", "the smallest sheet window: no cut row of the sheet on the Estimate tab begins with \"$\" or holds a figure", all(m is not None for m in sm) and not bad_cut(sm), bad_cut(sm)[:4] or "none")
 for label, ms in (("Estimate, opening size", op), ("Budget, opening size", bud + [raw("u", "priced-bud")]), ("Estimate, smallest", sm), ("Budget, smallest", [raw("u", "small-bud")])):
     print(f"CUT ({label}): " + (" | ".join(sorted({f"{w} @ {x:.0f},{y:.0f}" for m in ms if m for win, w, x, y in m["cut"] if win == "sheet"})) or "none"))
-for label, m in (("opening size", raw("u", "priced")), ("smallest", raw("u", "small")), ("Budget, opening size", raw("u", "priced-bud")), ("Budget, smallest", raw("u", "small-bud"))):
+for label, m in (("opening size", raw("u", "priced")), ("opening size, the lavatory's line items added", raw("u", "mixed-00")), ("smallest, the lavatory's line items added", raw("u", "small")), ("Budget, opening size", raw("u", "priced-bud")), ("Budget, smallest", raw("u", "small-bud"))):
     print(f"ASSUMED ({label}): " + str([w for win, w, x, y in (m["text"] if m else []) if win == "sheet" and "of it Assumed" in w]))
 if "END: session u reached its end" not in log: line("u-end", "session u reached its end", False, "it did not")
 if "END: session h reached its end" not in log: line("h-end", "the session reached its end", False, "it did not")

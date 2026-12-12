@@ -1046,7 +1046,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                     if c.total.left_out.is_empty() {
                         cell(r, 130.0, true, |c2| words(c2, fonts, "None", 12.5, Weight::Regular, theme::ink_faint()));
                     } else {
-                        cell(r, 118.0, true, |c2| words(c2, fonts, format!("{} not priced", view::so_many(c.total.left_out.len(), "line item")), 11.5, Weight::Regular, theme::ink_faint()));
+                        cell(r, 118.0, true, |c2| words(c2, fonts, format!("{} not priced", c.total.left_out.len()), 11.5, Weight::Regular, theme::ink_faint()));
                         cell(r, 130.0, true, |c2| words(c2, fonts, "Unknown", 12.5, Weight::Medium, theme::status_ink(Status::Unknown)));
                     }
                 }),
@@ -1176,8 +1176,8 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                 let counted = match (d.total.members, waits) {
                     (0, 0) => String::new(),
                     (n, 0) => lines(n),
-                    (0, w) => format!("{} not priced", lines(w)),
-                    (n, w) => format!("{}, {w} not priced", lines(n)),
+                    (0, w) => format!("{w} not priced"),
+                    (n, w) => format!("{n} priced, {w} not"),
                 };
                 cell(r, 118.0, true, |c| words(c, fonts, counted, 11.5, Weight::Regular, theme::ink_faint()));
                 cell(r, 130.0, true, |c| match d.total.value {
