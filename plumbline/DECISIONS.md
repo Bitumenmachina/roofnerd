@@ -15703,3 +15703,27 @@ said to be the box round all of it.
    nothing the road reads); three meshes apart in one block set once are
    one body, and the reply says "3 meshes read" (F5); "6 faces and 1 mesh
    read" where the mesh gave nothing (F7).
+
+## Call 336: the release candidate's path first; the two side lanes close at the round they are in (2026-12-12)
+
+The lead's own review, when Patrick asked how the work stood. Since
+f0224a4 nothing has been accepted. Two pieces that are not among the
+release candidate's thirteen items went round after round, each round
+finding real faults: the DWG reader (lane F, which call 301 keeps out of
+the thirteen) is on its fourth mend, the sizes a trim line's words name on
+their third. The window's pieces, which are the path to the tag, waited
+behind them, and the disk holds one build of the window at a time.
+
+**Decided.**
+
+1. The fourth DWG and OBJ mend (call 335) and T3 (call 333) are finished
+   and judged at the round they are in. What a judge finds after that is
+   written in `STATUS.md` as not right and waits for the tag, unless it is
+   a wrong size or a wrong dollar given as right.
+2. Nothing new is opened in lane F (F2, F3, F4, the Revit answer) or on
+   trim sizes before the tag.
+3. The order is the release candidate's path: V4d, T and T2 accepted; V4f,
+   V4e, V5a; the manual's pictures; V2, V3, V5, V6; S2; R; the look piece;
+   B2 and C; steps 7 to 9 of call 237; the tag.
+4. The commit's check is run with `CARGO_INCREMENTAL=0` and nothing
+   building beside it: two runs ended for want of disk.

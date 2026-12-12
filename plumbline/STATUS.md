@@ -29,6 +29,14 @@ the build goes on without asking him, and what he is sent is the manual, changed
 
 ## What was run, and on which commit
 
+- **The command line's side, on 7b8b81d** (the lead's own run, 2026-12-12, `tools/check.sh` with the port map): 1,499
+  tests of the eight crates pass (the model 785, the command line 133, the workbook 7, the BIM file 131, the
+  roof 122, the plans 231, the files 10, the bodies 80); all 73 command-line demonstrations pass; the three
+  gates, the port map and the licence check pass; the sample whole house is 880d9fd3c364b5f7, as it has been.
+  **The commit's check (`tools/committed.sh`) last passed on f0224a4.** On 7b8b81d it ended twice for want of
+  disk (the second run said so: "No space left on device", building with incremental data on; about 4.5 GB
+  is free and one build of the window is 7 GB); it is run with `CARGO_INCREMENTAL=0` and nothing beside it.
+  Nothing after f0224a4 is accepted.
 - **The command line's side, on f0224a4** (the lead's own run, 2026-12-11, `tools/check.sh` with the port map): 1,439 tests
   of the eight crates pass (the model 773, the command line 121, the workbook 7, the BIM
   file 131, the roof 122, the plans 231, the files 10, the bodies 44); all 71 command-line
@@ -308,6 +316,28 @@ build it.
   each thing as its own shape; the sixteen division harnesses (`PROPOSALS.md` 21).
 
 ## Where it stopped, and how it is carried on
+
+**As left on 2026-12-12, 14:10 UTC (head 187bf5a and the records after it). Read this block first.**
+
+- **Stand, and wait only on the commit's check on a head that holds them**: V4d (the Estimate tab's words,
+  call 332), pieces T and T2 (the structural takeoff and the sizes a trim line names, call 333). When
+  `COMMIT=7b8b81d COMMITTED_LEAN=1 CARGO_INCREMENTAL=0 tools/committed.sh` passes, they are accepted in one
+  call, with "As built" under calls 319, 321, 324, 326, 328, 330.
+- **In the tree as checkpoints, not accepted**: T3 (187bf5a; the lead's run passes; a narrow judge was
+  reading it: brief `handoff/contracts/contract-319T3.md`, call 333); the DWG reader's third mend (7b8b81d),
+  judged, with one wrong size found on the OBJ road (call 335).
+- **Not built, papers written first**: the fourth DWG and OBJ mend (`contract-320F1c-fix6.md`; a worker
+  had begun it in a working copy outside the repository: if that copy is gone, it is issued again from the
+  contract and nothing is lost but its hours); V4f (`contract-299V4f.md`, `demos/vocab4w.md` piece f); V4e
+  (`contract-299V4e.md`); V5a (`contract-329V5a.md`, `demos/words5a.md`).
+- **The order from here (call 336)**: the release candidate's path first. Accept V4d, T and T2; then V4f,
+  V4e, V5a, the manual's pictures once, V2, V3, V5, V6; piece S2; piece R; the look piece; layout parts B2
+  and C; steps 7 to 9 of call 237; the tag. The DWG and OBJ mend (fix6) and T3 are closed at the round they
+  are in and nothing new is opened in lane F or on trim sizes before the tag.
+- **What cost this stretch its time, so it is not paid again**: two pieces went round after round
+  (the DWG reader four mends, the trim sizes three) while the window's pieces waited; the disk holds one
+  build of the window, so window pieces go one at a time and no second build runs beside the commit's
+  check; a worker stopped at a usage limit and the session stood idle for five hours.
 
 **The work runs without gates again (call 304, Patrick, 2026-12-11: "no gates needed run everything").**
 

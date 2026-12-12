@@ -366,3 +366,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 15613 | Call 333: the sizes a trim line's words name are judged; pieces T and T2 stand; three writings more are a later piece (2026-12-12) |
 | 15653 | Call 334: a file named .dwg that is not one, on the plan's road (2026-12-12) |
 | 15667 | Call 335: the DWG mend is judged a third time; its points hold, and the OBJ road's mend gave a wrong size of its own (2026-12-12) |
+| 15707 | Call 336: the release candidate's path first; the two side lanes close at the round they are in (2026-12-12) |
