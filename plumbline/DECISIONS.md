@@ -15727,3 +15727,36 @@ behind them, and the disk holds one build of the window at a time.
    B2 and C; steps 7 to 9 of call 237; the tag.
 4. The commit's check is run with `CARGO_INCREMENTAL=0` and nothing
    building beside it: two runs ended for want of disk.
+
+## Call 337: T3 is judged; a count before a 5/4 size took the size away, and the mend is one condition (2026-12-12)
+
+`research/judgment-takeoff-1212d.md` (a Sonnet judge, cold, the program of
+d98592f against the program with T3 in). Points 15 and 16 hold as ruled;
+no money moved (twelve reworded trim lines on the sixteen-division house:
+estimate, takeoff, trim, lines, CSV, saved job and workbook the same).
+Four findings.
+
+**Decided.**
+
+1. **Finding 1 stands and is mended now**: it is the piece's own fault,
+   not a later finding (call 336). T3's rule called every whole number
+   before a fraction a mixed number, so "2 5/4x6 boards", "12 5/4x6" and
+   "3-5/4 x 6" lost a size the program of before read, and the board was
+   drawn 3/4 in thick for 1 in. The rule, as a carpenter writes: a mixed
+   number is a whole number and a fraction **less than one** ("1-1/4",
+   "2-1/2"). Lumber's thickness by the quarter (4/4, 5/4, 6/4, 8/4) is a
+   fraction of one or more, and a whole number before it is a count. So
+   the size is read again, as before T3.
+2. **Finding 2 stands and goes in the same condition**: "1 - 1/4 x 6" (a
+   hyphen with a space on each side) is a mixed number as "1-1/4 x 6" is,
+   and names no size. "2 - 1x6" is still 1x6.
+3. **Findings 3 and 4 are kept as they are** and wait for the tag (call
+   336): each is flagged on the line ("the line names no size") and is
+   mended by retyping; finding 4 is ruling 1 of call 333 doing what it
+   says. They are in `STATUS.md` as not right.
+4. **The lead makes the mend** (one condition in
+   `crates/world/src/trim/lay.rs`), with the page's points 18 and 19
+   written first (`demos/structure-takeoff.md`) and two tests added. The
+   judge that found it reruns its own lines on the mended program; that
+   reading closes T3. No expectation moves: the three T3 tests and points
+   15 to 17 stand as written.

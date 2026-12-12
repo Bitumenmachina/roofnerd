@@ -168,6 +168,27 @@ the words do not say. By hand, on a corner-board line of a one-wall job
 
 No quantity and no price moves with any of the three.
 
+## What the fourth judge found (call 337): the mend of point 17
+
+`research/judgment-takeoff-1212d.md`. Point 17 took a size away that the
+words do say, and left one writing of its own fault standing. By hand, on
+the same corner-board line:
+
+18. **A number before a thickness by the quarter is a count.** Lumber's
+    thickness by the quarter is written as a fraction of one or more: 4/4,
+    5/4, 6/4, 8/4. A whole number before it is no mixed number. "2 5/4x6
+    boards", "12 5/4x6" and "3-5/4 x 6" are 5/4x6: 1 in by 5 1/2 in, "from
+    the line's own words". A whole number before a fraction less than one
+    ("1-1/4 x 6", "1 1/4 x 6", "2-1/2 x 6") is still a mixed number and no
+    size. With T3 as handed back, "2 5/4x6 boards" is drawn 3 1/2 in by
+    3/4 in and says "the line names no size"; before T3 it was 5/4x6.
+19. **A hyphen with a space on each side.** "1 - 1/4 x 6" names no size,
+    as "1-1/4 x 6" does, and holds "1/4x6" nowhere. "2 - 1x6" is still
+    1x6, and "2 - 5/4x6" is 5/4x6. Today "1 - 1/4 x 6" says "1/4x6 is not
+    a size this draws".
+
+No quantity and no price moves with either.
+
 ## Not this piece's
 
 The window's Takeoff tab and the left panel's list gain the four rows in a
