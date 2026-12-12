@@ -47,3 +47,39 @@ copy and the lead's were building into one folder (the rule now in
 4. A size written "5/4 x 6" is quoted back in the short form "5/4x6".
 5. The script holds three checksum beginnings (the job, its takeoff, its
    estimate), the last two taken with the programs of before.
+
+
+## Second part: contract 319T-fix (call 326, points 8 to 10), handed back 2026-12-12
+
+In the worker's copy, at 835c8a6 plus its files; every crate's root touched
+before its first build into the lent build folder.
+
+**Changed.** `crates/world/src/trim/lay.rs`: `named_size` gives way to
+`written_sizes`, every size in the line's words in the order written, each
+with its drawn size where it has one. A size with feet after its second
+figure ("ft", "feet", "foot", or the mark ' and not '') is not listed. A
+size not drawn is listed only where its first figure is more than 0 and at
+most 4 (a fraction counts) and its second a whole number from 1 to 12. The
+first drawn size is drawn as before; any other drawn size is said at the
+end, "; the line also names 5/4x6"; where none is drawn the first written
+says "1x2 is not a size this draws" in place of "the line names no size".
+The table of drawn sizes is not added to. `crates/world/tests/call319.rs`:
+three tests appended (55 lines added, none removed).
+`demos/structure-takeoff.sh`: points 8 to 10 appended (49 lines added, none
+removed), each a corner-board line that also holds its price at 18.00 LF
+and $72.00.
+
+**Red, then green.** On the program of 835c8a6: point 8 drew "2 x 4 ft
+panel" as 2x4; point 9 said nothing of the second size; point 10 said "the
+line names no size". With the mend the script passes whole, points 1 to 7
+as they were.
+
+**Its checks.** Tests of the model and the command line: 907 passed, 1
+failed (the "3 x 6" line, left for the lead: call 328). `sixteen-trim.sh`
+and `trim.sh` pass. The sample house's takeoff, estimate and trim pieces
+are the same to the byte as from the program of before.
+
+**Seen and not touched.** A fraction after the x is read by its whole part
+("1 x 5/4" draws as 1x5, "2 x 3/4" as 2x3), as the program of before did.
+"1 x 6 in" is read as 1x6, as ruled. A size already drawn is not repeated
+in "also names".

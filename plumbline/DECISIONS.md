@@ -15365,3 +15365,26 @@ box round all of them" where no size is given (call 325 point 6 was the
 DWG's): added to V5's list. "bind them" for more than one xref is the
 worker's and is kept. An xref on a layer that is only off is counted as an
 xref not read, sizes Unknown: the safe side, kept.
+
+## Call 328: "3 x 6" is named as a size not drawn; one expectation moves (2026-12-12)
+
+**What it was.** The worker of contract 319T-fix handed back points 8 to 10
+of the takeoff page green (`research/worker-report-319T.md`, second part)
+with one test of piece T failing and left as it was: "Corner boards, 3 x 6"
+was held to say "the line names no size". Under call 326's third rule (a
+first figure of 4 or less, a second of 12 or less is written as lumber is)
+it now says "3x6 is not a size this draws".
+
+**Decided.** The rule stands and the expectation moves to it. Lumber is
+sold 3x6, so the new sentence is the truer one: the line does name a size,
+and it is one the table of drawn sizes does not hold. The piece is drawn at
+the drawing size as before (3 1/2 in by 3/4 in), in no quantity or price,
+and the test still holds that. **Expectation moved:**
+`crates/world/tests/call319.rs`, `a_size_written_with_spaces_is_read_as_the_size_without_them`,
+the "3 x 6" line, from "the line names no size" to "3x6 is not a size this
+draws"; its size is held as it was.
+
+**Seen by the worker, kept, and written in STATUS:** a fraction after the x
+is read by its whole part ("1 x 5/4" draws as 1x5), as before this piece;
+where the first size written is not drawn and a later one is, the later one
+is drawn and the first is not said.

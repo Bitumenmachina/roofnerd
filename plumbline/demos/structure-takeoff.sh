@@ -219,4 +219,53 @@ PY
 echo "    the sample whole house's estimate: as it was, to the byte"
 
 echo
+echo "== What the judge found (call 326). Each line is a corner-board line on the south wall of the 24 ft by 16 ft box of point 6: its"
+echo "   two boards, and what the line prices (by hand: 2 x 9 = 18.00 LF at \$4.00/LF = \$72.00, whatever its words) =="
+# board "<the line's words>": the line's pieces, one a row, in $T/board.txt; and its quantity and dollars checked against the hand figure.
+BASE="$T/board-base.json"
+"$P" new "$BASE" "Board words (not a real job)" >/dev/null
+BS="$(made "$("$P" level "$BASE" ground --elevation "0 ft" --height "9 ft" "${K[@]}")")"
+BW="$(made "$("$P" type "$BASE" wall "wall 6 in" --thickness "6 in" "${K[@]}")")"
+BSOUTH="$("$P" wall "$BASE" "$BS" "$BW" --points "0,0 24,0 24,16 0,16" --closed --height "9 ft" "${K[@]}" | grep -oE 'wall-[0-9]+' | head -1)"
+board() {
+    cp "$BASE" "$T/board.json"
+    "$P" line "$T/board.json" "$BSOUTH" "$1" corner_board_length --cost-type material --division 6 >/dev/null
+    "$P" set "$T/board.json" "$BSOUTH" unit_cost '$4.00/LF' --line "$1" "${K[@]}" >/dev/null
+    "$P" trim "$T/board.json" --pieces | grep -F "priced by \"$1\"" > "$T/board.txt" || true
+    "$P" export estimate "$T/board.json" "$T/board.csv" >/dev/null
+    python3 - "$T/board.csv" "$1" <<'PY2'
+import csv, sys
+rows = [r for r in csv.DictReader(open(sys.argv[1])) if r["Line"] == sys.argv[2]]
+got = (sum(float(r["Quantity"]) for r in rows), sum(float(r["Amount"]) for r in rows))
+if len(rows) != 1 or abs(got[0] - 18.0) > 1e-3 or abs(got[1] - 72.0) > 0.005:
+    print("FAIL: %r prices %r, not 18.00 LF and $72.00" % (sys.argv[2], got)); sys.exit(1)
+PY2
+    printf '  "%s": 18.00 LF, $72.00\n' "$1"
+}
+
+echo
+echo "== 8. A size with feet after it is a sheet's, not lumber's: drawn 3 1/2 in by 3/4 in, the line names no size =="
+for words in "Corner boards, 2 x 4 ft panel" "Corner boards, 2 x 4' panel" "Corner boards, 2x4 ft panel"; do
+    board "$words"
+    each "$T/board.txt" 2 "3 1/2 in wide, 3/4 in thick (drawn at 3 1/2 in by 3/4 in: the line names no size" "own words \"2x4\""
+done
+
+echo
+echo "== 9. Two sizes in the words: the first is drawn, 3/4 in by 3 1/2 in from \"1x4\", and the piece says the line also names 5/4x6 =="
+board "Corner boards, 1 x 4 over 5/4 x 6"
+each "$T/board.txt" 2 "3 1/2 in wide, 3/4 in thick (from the line's own words \"1x4\": 3/4 in by 3 1/2 in (the softwood standard's actual size); the line also names 5/4x6)"
+
+echo
+echo "== 10. A size the trade writes that is not one drawn: 3 1/2 in by 3/4 in, saying so in place of \"the line names no size\";"
+echo "   \"24 x 36 window casing\" and \"6 x 5/4\" still name no size =="
+board "Corner boards, 1 x 2 cedar"
+each "$T/board.txt" 2 "3 1/2 in wide, 3/4 in thick (drawn at 3 1/2 in by 3/4 in: 1x2 is not a size this draws" "names no size"
+board "Corner boards, 6/4 x 6"
+each "$T/board.txt" 2 "3 1/2 in wide, 3/4 in thick (drawn at 3 1/2 in by 3/4 in: 6/4x6 is not a size this draws" "names no size"
+board "24 x 36 window casing"
+each "$T/board.txt" 2 "drawn at 3 1/2 in by 3/4 in: the line names no size" "is not a size this draws"
+board "Corner boards, 6 x 5/4"
+each "$T/board.txt" 2 "drawn at 3 1/2 in by 3/4 in: the line names no size" "is not a size this draws"
+
+echo
 echo "demos/structure-takeoff.sh: every step passed"

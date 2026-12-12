@@ -188,10 +188,71 @@ fn a_size_written_with_spaces_is_read_as_the_size_without_them() {
         }
     }
     // Nothing else is newly read: a line that names no size, a size that is not lumber, a part written with spaces inside it.
-    for (desc, on) in [("Corner boards, cedar", "wall"), ("24 x 36 window casing", "opening"), ("Corner boards, 5 / 4 x 6 cedar", "wall"), ("Corner boards, 3 x 6", "wall")] {
+    for (desc, on) in [("Corner boards, cedar", "wall"), ("24 x 36 window casing", "opening"), ("Corner boards, 5 / 4 x 6 cedar", "wall")] {
         for p in pieces_of(desc, on) {
             assert!(near(p.width, 3.5 * inch) && near(p.thickness, 0.75 * inch), "{desc}: {p:?}");
             assert!(p.sized_from.contains("the line names no size"), "{desc}: {}", p.sized_from);
         }
+    }
+    // A size lumber is sold in and this does not draw is drawn at the drawing size as before, and is named (calls 326 and 328: it
+    // said "the line names no size").
+    for p in pieces_of("Corner boards, 3 x 6", "wall") {
+        assert!(near(p.width, 3.5 * inch) && near(p.thickness, 0.75 * inch), "{p:?}");
+        assert!(p.sized_from.contains("3x6 is not a size this draws"), "{}", p.sized_from);
+    }
+}
+
+#[test]
+fn a_size_in_feet_is_a_sheets_and_names_no_size() {
+    // Call 326, point 8: feet after the second figure, with a space or without, by word or by mark.
+    let inch = 1.0 / 12.0;
+    for desc in ["Corner boards, 2 x 4 ft panel", "Corner boards, 2 x 4' panel", "Corner boards, 2x4 ft panel", "Corner boards, 2 x 8 feet lattice", "Corner boards, 1 x 6 foot", "Corner boards, 2x4'"] {
+        for p in pieces_of(desc, "wall") {
+            assert!(near(p.width, 3.5 * inch) && near(p.thickness, 0.75 * inch), "{desc}: {p:?}");
+            assert!(p.sized_from.contains("the line names no size"), "{desc}: {}", p.sized_from);
+        }
+    }
+    // Inches after it are read as before.
+    for p in pieces_of("Corner boards, 1 x 6 in", "wall") {
+        assert!(near(p.width, 5.5 * inch) && near(p.thickness, 0.75 * inch), "{p:?}");
+    }
+}
+
+#[test]
+fn a_second_size_in_the_words_is_said() {
+    // Call 326, point 9: the first is drawn; each other, in the order written, joined by "and".
+    let inch = 1.0 / 12.0;
+    for p in pieces_of("Corner boards, 1 x 4 over 5/4 x 6", "wall") {
+        assert!(near(p.width, 3.5 * inch) && near(p.thickness, 0.75 * inch), "{p:?}");
+        assert!(p.sized_from.contains("from the line's own words \"1x4\"") && p.sized_from.ends_with("; the line also names 5/4x6"), "{}", p.sized_from);
+    }
+    for p in pieces_of("Corner boards, 1 x 4 over 5/4 x 6 and 2 x 8, or 1x4", "wall") {
+        assert!(p.sized_from.ends_with("; the line also names 5/4x6 and 2x8"), "{}", p.sized_from);
+    }
+    // A size in feet is not a second size.
+    for p in pieces_of("Corner boards, 1 x 4 on a 2 x 4 ft panel", "wall") {
+        assert!(!p.sized_from.contains("also names"), "{}", p.sized_from);
+    }
+}
+
+#[test]
+fn a_size_the_trade_writes_that_is_not_drawn_says_so() {
+    // Call 326, point 10: drawn 3 1/2 in by 3/4 in, said by its name in place of "the line names no size".
+    let inch = 1.0 / 12.0;
+    for (desc, token) in [("Corner boards, 1 x 2 cedar", "1x2"), ("Corner boards, 6/4 x 6", "6/4x6"), ("Corner boards, 4 x 4", "4x4"), ("Corner boards, 3/4 x 6", "3/4x6")] {
+        for p in pieces_of(desc, "wall") {
+            assert!(near(p.width, 3.5 * inch) && near(p.thickness, 0.75 * inch), "{desc}: {p:?}");
+            assert!(p.sized_from.contains(&format!("{token} is not a size this draws")) && !p.sized_from.contains("names no size"), "{desc}: {}", p.sized_from);
+        }
+    }
+    // Not written as lumber is, or in feet: still no size.
+    for (desc, on) in [("24 x 36 window casing", "opening"), ("Corner boards, 6 x 5/4", "wall"), ("Corner boards, 1 x 2 ft", "wall")] {
+        for p in pieces_of(desc, on) {
+            assert!(p.sized_from.contains("the line names no size"), "{desc}: {}", p.sized_from);
+        }
+    }
+    // Where one is drawn, one that is not is not said.
+    for p in pieces_of("Corner boards, 1 x 2 over 1 x 6", "wall") {
+        assert!(near(p.width, 5.5 * inch) && p.sized_from.contains("\"1x6\"") && !p.sized_from.contains("is not a size"), "{}", p.sized_from);
     }
 }

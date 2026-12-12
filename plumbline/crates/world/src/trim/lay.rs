@@ -162,12 +162,29 @@ pub fn inches_said(ft: f64) -> String {
     }
 }
 
-/// A nominal softwood size in the words of a line ("1x6", "5/4x4"): the token as written, and its actual thickness and width in
-/// inches (the American softwood standard's finished sizes). Written with spaces on either side of the x (or of the sign ×), "5/4 x
-/// 6", "1 x 8", it is read as "5/4x6" and "1x8" are, and said that way (call 319); nothing else is newly read: a part written with
-/// spaces inside it ("5 / 4 x 6") is not a size.
-fn named_size(desc: &str) -> Option<(String, f64, f64)> {
+/// A size written in the words of a line ("1x6", "5/4 x 4", "1 x 2"): the token in its short form, and, where it is one of the
+/// American softwood standard's sizes this draws, its actual thickness and width in inches.
+struct Written {
+    token: String,
+    drawn: Option<(f64, f64)>,
+}
+
+/// A figure written before the x: a whole number or a fraction ("5/4", "6/4", "3/4").
+fn figure(part: &str) -> Option<f64> {
+    match part.split_once('/') {
+        Some((n, d)) => Some(n.parse::<f64>().ok()? / d.parse::<f64>().ok().filter(|d| *d > 0.0)?),
+        None => part.parse::<f64>().ok(),
+    }
+}
+
+/// Every size written in the words of a line, in the order written. Written with spaces on either side of the x (or of the sign
+/// ×), "5/4 x 6", "1 x 8", it is read as "5/4x6" and "1x8" are, and said that way (call 319); a part written with spaces inside it
+/// ("5 / 4 x 6") is not a size. A size with feet after its second figure ("2 x 4 ft", "2x4'") is a sheet's, not lumber's, and is
+/// not listed (call 326). A size that is not one drawn is listed only where it is written as lumber is: its first figure 4 or
+/// less, its second 12 or less ("1 x 2", "6/4 x 6"; not "24 x 36").
+fn written_sizes(desc: &str) -> Vec<Written> {
     let s: Vec<char> = desc.to_lowercase().chars().collect();
+    let mut out = Vec::new();
     for (i, &c) in s.iter().enumerate() {
         if c != 'x' && c != '\u{d7}' {
             continue;
@@ -197,26 +214,44 @@ fn named_size(desc: &str) -> Option<(String, f64, f64)> {
         if l < i && a > 1 && s[a - 1] == ' ' && (s[a - 2].is_ascii_digit() || s[a - 2] == '/') {
             continue;
         }
+        // Feet after the second figure, with or without a space before them: "ft", "feet", "foot", or the mark ' (not '', which
+        // is inches).
+        let mut k = b;
+        while k < s.len() && s[k] == ' ' {
+            k += 1;
+        }
+        let word: String = s[k..].iter().take_while(|c| c.is_alphabetic()).collect();
+        let mark = k < s.len() && s[k] == '\'' && s.get(k + 1) != Some(&'\'');
+        if mark || matches!(word.as_str(), "ft" | "feet" | "foot") {
+            continue;
+        }
         let (left, right): (String, String) = (s[a..l].iter().collect(), s[r..b].iter().collect());
         let thickness = match left.as_str() {
-            "1" => 0.75,
-            "5/4" => 1.0,
-            "2" => 1.5,
-            _ => continue,
+            "1" => Some(0.75),
+            "5/4" => Some(1.0),
+            "2" => Some(1.5),
+            _ => None,
         };
         let width = match right.as_str() {
-            "3" => 2.5,
-            "4" => 3.5,
-            "5" => 4.5,
-            "6" => 5.5,
-            "8" => 7.25,
-            "10" => 9.25,
-            "12" => 11.25,
-            _ => continue,
+            "3" => Some(2.5),
+            "4" => Some(3.5),
+            "5" => Some(4.5),
+            "6" => Some(5.5),
+            "8" => Some(7.25),
+            "10" => Some(9.25),
+            "12" => Some(11.25),
+            _ => None,
         };
-        return Some((format!("{left}x{right}"), thickness, width));
+        let drawn = thickness.zip(width);
+        if drawn.is_none() {
+            let as_lumber = figure(&left).is_some_and(|x| x > 0.0 && x <= 4.0) && right.parse::<u32>().is_ok_and(|x| x > 0 && x <= 12);
+            if !as_lumber {
+                continue;
+            }
+        }
+        out.push(Written { token: format!("{left}x{right}"), drawn });
     }
-    None
+    out
 }
 
 fn size_for(kind: Kind, desc: Option<&str>, overhang: Option<f64>) -> Size {
@@ -227,21 +262,35 @@ fn size_for(kind: Kind, desc: Option<&str>, overhang: Option<f64>) -> Size {
         Kind::Casing => (CASING_WIDTH_FT, CASING_THICKNESS_FT),
     };
     let soffit = matches!(kind, Kind::Soffit | Kind::RakeSoffit);
-    match desc.and_then(named_size) {
-        Some((token, t_in, w_in)) => {
+    let written = desc.map(written_sizes).unwrap_or_default();
+    let drawn: Vec<(&str, f64, f64)> = written.iter().filter_map(|x| x.drawn.map(|(t, w)| (x.token.as_str(), t, w))).collect();
+    match drawn.first() {
+        Some(&(token, t_in, w_in)) => {
             let (t, w) = (t_in * IN, w_in * IN);
-            let said = if soffit {
+            let mut said = if soffit {
                 format!("its width is the overhang, {}, which its line prices; its thickness is {}, from the line's own words \"{token}\" (the softwood standard's actual size)", inches_said(dw), inches_said(t))
             } else {
                 format!("from the line's own words \"{token}\": {} by {} (the softwood standard's actual size)", inches_said(t), inches_said(w))
             };
+            // Any other size the words name is said, in the order written (call 326).
+            let mut others: Vec<&str> = Vec::new();
+            for &(other, _, _) in &drawn[1..] {
+                if other != token && !others.contains(&other) {
+                    others.push(other);
+                }
+            }
+            if !others.is_empty() {
+                said.push_str(&format!("; the line also names {}", others.join(" and ")));
+            }
             Size { width: if soffit { dw } else { w }, thickness: t, said }
         }
         None => {
+            // Something written as a size that is not one drawn is said by its name (call 326).
+            let why = written.first().map(|x| format!("{} is not a size this draws", x.token)).unwrap_or_else(|| "the line names no size".to_string());
             let said = if soffit {
-                format!("its width is the overhang, {}, which its line prices; its thickness is drawn at {}: the line names no size, and a drawing size is in no quantity or price", inches_said(dw), inches_said(dt))
+                format!("its width is the overhang, {}, which its line prices; its thickness is drawn at {}: {why}, and a drawing size is in no quantity or price", inches_said(dw), inches_said(dt))
             } else {
-                format!("drawn at {} by {}: the line names no size, and a drawing size is in no quantity or price", inches_said(dw), inches_said(dt))
+                format!("drawn at {} by {}: {why}, and a drawing size is in no quantity or price", inches_said(dw), inches_said(dt))
             };
             Size { width: dw, thickness: dt, said }
         }
