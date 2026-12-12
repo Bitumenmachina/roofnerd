@@ -15549,6 +15549,22 @@ which was accepted in call 317.
    as six bodies; loose faces 0.00002 apart counted as two; unit codes 22
    and 25 (`handoff/words-owed.md` and `STATUS.md`).
 
+**As built, a checkpoint (fix5), not accepted.** Points 1 to 5 and call
+334's line are in the tree. Otherwise than the contract said: the OBJ road
+does not switch its reader to double width (that made a point at 1e308
+finite, and a file with one is refused today); the reader's own pass stays
+the test of what is refused, and the size is then taken from the file's
+numbers read again in double width (`obj.rs` `extent_wide`), over the
+points a face of three or more corners names. A mesh is counted by where
+it is set (a block set once holding three meshes stays one body, as a
+maker's real file had it). Two expectations moved, both written first:
+"AutoCAD 2000 or later" to 2004 (`crates/bodies/tests/dwg.rs`), and
+`demos/dxf.sh`'s line for a file named .dwg that is not one (call 334).
+Seven tests added. The lead's run on the main tree: 1,239 tests of the
+model, the command line, the plans, the files and the bodies pass, none
+failed; `maker-dwg.sh` (50 steps), `maker-shape.sh` (22), `dxf.sh` and
+`kind.sh` pass. Not judged.
+
 ## Call 332: the Estimate tab's words are read from eight seats; the piece stands, and what the seats found is the next small piece (2026-12-12)
 
 An Opus judge that did not build V4d read the pictures of its seven window

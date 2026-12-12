@@ -373,13 +373,16 @@ Everything is in this branch; nothing that matters was left on the machine it wa
    run on the main tree 1,227 tests pass in the five crates they touch, and the page's 45 steps, the
    DXF page, the OBJ and STEP page and `kind.sh` pass**. **A second judge read it cold (call 331,
    `research/judgment-dwg-1212b.md`): of 2,760 damaged files none was taken with a wrong size, and
-   five points stand** (a face set at no size by its block gives a width of 5000 in; a mesh set in a
+   five points stood** (a face set at no size by its block gives a width of 5000 in; a mesh set in a
    row is not counted as bodies; a mesh face naming a point it does not hold is dropped without a
    word; `kind` and the plan's road answer some files otherwise than the import; and, on the OBJ
    road, a model at a site's coordinates is given a wrong size as right). They are a smaller third
    mend (`handoff/contracts/contract-320F1c-fix5.md`, the page's steps 46 to 50 and the OBJ page's
-   step 22: built by the worker but for one line of the plan's road, ruled in call 334 and being
-   finished; not yet in the tree). Files cut short, counted: no cut gave a wrong size, and a file cut by up to
+   step 22: **in the tree as a checkpoint, not accepted and not judged**: by the lead's run the
+   1,239 tests of the model, the command line, the plans, the files and the bodies pass, none
+   failed, and `maker-dwg.sh` (50 steps), `maker-shape.sh` (22), `dxf.sh` and `kind.sh` pass; a
+   file named .dwg that is not one is refused on the plan's road in the words `kind` gives, call
+   334). Files cut short, counted: no cut gave a wrong size, and a file cut by up to
    about 128 bytes off its end still reads whole and right. Not right and kept: six one-face meshes
    are six bodies; loose faces 0.00002 apart are two; a DWG under an IFC's, a PDF's or a job's
    ending is refused in that road's words; the whole check and the commit's check are owed;

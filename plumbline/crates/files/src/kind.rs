@@ -219,11 +219,11 @@ pub fn answers_of_bytes(path: &str, bytes: &[u8]) -> Result<Answers, String> {
     }
 }
 
-/// A file that begins as a DWG does: a maker's model, read no further than how it begins; one saved before Release 13 is refused in the
-/// import's words (call 327, point 2).
+/// A file that begins as a DWG does: a maker's model, read no further than how it begins; one the reader refuses by its first six bytes
+/// (saved before Release 13, or in a year not read) is refused in the import's words (call 327, point 2; call 331, point 5).
 fn dwg_answers(bytes: &[u8]) -> Result<Answers, String> {
-    if plumbline_bodies::before_release_13(bytes) {
-        return Err(plumbline_bodies::BEFORE_RELEASE_13.to_string());
+    if let Some(why) = plumbline_bodies::refused_by_first_bytes(bytes) {
+        return Err(why);
     }
     Ok(Answers::same(vec![said(Kind::MakersModel)]))
 }

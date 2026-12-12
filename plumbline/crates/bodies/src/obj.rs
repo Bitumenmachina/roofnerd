@@ -77,6 +77,11 @@ pub fn read(path: &Path) -> Result<Body, String> {
     if vertices == 0 || triangles == 0 {
         return Err("the file has no faces, so there is no body to size: export it again from the program that made it, as a model with faces (no face line found)".to_string());
     }
+    // The extent in double width, from the file's own numbers (call 331, point 1): the reader keeps a point in single width, and a body far
+    // from the origin lost its size among the figures of where it stands. The reader's numbers above stay the test of a point beyond any size.
+    if let Some((wide_lo, wide_hi)) = extent_wide(&text) {
+        (lo, hi) = (wide_lo, wide_hi);
+    }
     let unused = unused_points(&text);
     Ok(Body { format: Format::Obj, lo, hi, unit: None, unit_unread: None, triangles, solids: objects, faces: 0, unmeshed: 0, unused, weighted, unread, unread_first, dwg: None })
 }
@@ -203,6 +208,47 @@ fn said(why: tobj::LoadError) -> String {
 }
 
 /// How many points the file has that no face names: its `v` lines, less those a `f` line uses.
+/// The lowest and highest point, in double width, of the points a face of three or more corners names: the points the reader makes faces
+/// of. `None` where such a point's numbers cannot be read here, or there is none (the reader's own extent then stands).
+fn extent_wide(text: &[u8]) -> Option<([f64; 3], [f64; 3])> {
+    let mut points: Vec<Option<[f64; 3]>> = Vec::new();
+    let mut used: Vec<bool> = Vec::new();
+    for line in text.split(|b| *b == b'\n') {
+        let text = String::from_utf8_lossy(line);
+        let text = text.trim_start();
+        if text.starts_with("v ") || text.starts_with("v\t") {
+            let words: Vec<&str> = text[1..].split_whitespace().take(3).collect();
+            let numbers: Vec<f64> = words.iter().filter_map(|w| w.parse::<f64>().ok()).collect();
+            points.push(if numbers.len() == 3 { Some([numbers[0], numbers[1], numbers[2]]) } else { None });
+            used.push(false);
+        } else if text.starts_with("f ") || text.starts_with("f\t") {
+            let corners: Vec<usize> = text[1..]
+                .split_whitespace()
+                .filter_map(|token| token.split('/').next().unwrap_or("").parse::<i64>().ok())
+                .map(|i| if i < 0 { points.len() as i64 + i } else { i - 1 })
+                .filter(|&at| at >= 0 && (at as usize) < used.len())
+                .map(|at| at as usize)
+                .collect();
+            if corners.len() >= 3 {
+                for at in corners {
+                    used[at] = true;
+                }
+            }
+        }
+    }
+    let (mut lo, mut hi) = ([f64::MAX; 3], [f64::MIN; 3]);
+    let mut any = false;
+    for (point, _) in points.iter().zip(&used).filter(|(_, u)| **u) {
+        let p = (*point)?;
+        for i in 0..3 {
+            lo[i] = lo[i].min(p[i]);
+            hi[i] = hi[i].max(p[i]);
+        }
+        any = true;
+    }
+    any.then_some((lo, hi))
+}
+
 fn unused_points(text: &[u8]) -> usize {
     let mut points = 0usize;
     let mut used: Vec<bool> = Vec::new();

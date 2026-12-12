@@ -65,12 +65,19 @@ pub fn closed_format(bytes: &[u8], name: &str) -> Option<String> {
         return None;
     }
     let dwg = bytes.len() >= 6 && bytes.starts_with(b"AC10") && bytes[4].is_ascii_digit() && bytes[5].is_ascii_digit();
-    if dwg || (ends(".dwg") && !bytes.starts_with(b"%PDF")) {
-        let version = if dwg {
+    if ends(".dwg") && !dwg && !bytes.starts_with(b"%PDF") {
+        // Named a DWG and not written as one: what `kind` says of it (call 334).
+        return Some(format!("{name} is not read: the file is not what its ending says: it is not written as a DWG file"));
+    }
+    if dwg {
+        let version = {
             let code = String::from_utf8_lossy(&bytes[..6]).to_string();
+            // The year named as the model reader names it (call 331, point 5): "Release 13", and "before Release 13" for a code below it.
+            let before_13 = code[2..].parse::<u32>().is_ok_and(|n| n < 1012);
             let year = match code.as_str() {
-                "AC1012" => "AutoCAD R13",
-                "AC1014" => "AutoCAD R14",
+                _ if before_13 => "before Release 13",
+                "AC1012" => "AutoCAD Release 13",
+                "AC1014" => "AutoCAD Release 14",
                 "AC1015" => "AutoCAD 2000",
                 "AC1018" => "AutoCAD 2004",
                 "AC1021" => "AutoCAD 2007",
@@ -80,8 +87,6 @@ pub fn closed_format(bytes: &[u8], name: &str) -> Option<String> {
                 _ => "",
             };
             if year.is_empty() { format!(", version {code}") } else { format!(", {year}") }
-        } else {
-            String::new()
         };
         return Some(format!("{name} is an AutoCAD drawing (DWG{version}). To trace over it, save it as a DXF in the CAD program (Save As, DXF) and bring that in"));
     }

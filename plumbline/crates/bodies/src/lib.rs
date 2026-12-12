@@ -25,7 +25,7 @@ mod step;
 /// How near a STEP body's curve is read, in millimetres of the thing, whatever unit the file states.
 pub const STEP_MESH_MM: f64 = step::MESH_MM;
 
-pub use dwg::{before_release_13, joined, note_words, saved_as, written_as_dwg, BEFORE_RELEASE_13, NOTES};
+pub use dwg::{before_release_13, joined, note_words, refused_by_first_bytes, saved_as, written_as_dwg, BEFORE_RELEASE_13, NOTES};
 pub use apart::{child_main, read_apart, read_apart_said, Limits, Program};
 
 /// A file less the three bytes a Windows editor writes first (EF BB BF), which are not part of it (call 312, N4).

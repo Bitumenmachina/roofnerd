@@ -362,6 +362,6 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 15410 | Call 329: the reasons under the Recap are cut to a line; an older job opens as it did (2026-12-12) |
 | 15462 | Call 330: the takeoff's mend is judged a second time; four points more, as a piece of their own (2026-12-12) |
 | 15506 | Call 331: the DWG piece is judged a second time; a smaller third mend, and the OBJ road keeps its numbers whole (2026-12-12) |
-| 15552 | Call 332: the Estimate tab's words are read from eight seats; the piece stands, and what the seats found is the next small piece (2026-12-12) |
-| 15597 | Call 333: the sizes a trim line's words name are judged; pieces T and T2 stand; three writings more are a later piece (2026-12-12) |
-| 15629 | Call 334: a file named .dwg that is not one, on the plan's road (2026-12-12) |
+| 15568 | Call 332: the Estimate tab's words are read from eight seats; the piece stands, and what the seats found is the next small piece (2026-12-12) |
+| 15613 | Call 333: the sizes a trim line's words name are judged; pieces T and T2 stand; three writings more are a later piece (2026-12-12) |
+| 15645 | Call 334: a file named .dwg that is not one, on the plan's road (2026-12-12) |

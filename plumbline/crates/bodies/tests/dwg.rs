@@ -281,7 +281,7 @@ fn a_code_the_reader_does_not_know_keeps_its_words() {
     std::fs::create_dir_all(&dir).unwrap();
     let odd = dir.join("odd.dwg");
     std::fs::write(&odd, b"AC1040\0\0\0\0\0\0\0\0").unwrap();
-    assert_eq!(read_here(&odd, Format::Dwg).unwrap_err(), "the file is a DWG saved in a year that is not read (AC1040): save it as AutoCAD 2000 or later");
+    assert_eq!(read_here(&odd, Format::Dwg).unwrap_err(), "the file is a DWG saved in a year that is not read (AC1040): save it as AutoCAD 2004 or later");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -323,4 +323,37 @@ fn a_damaged_part_alone_is_counted_as_damage() {
     let b = read("cut-past-model.dwg");
     assert_eq!((b.unread, b.unread_first.as_deref()), (1, Some("1 damaged part of the file")));
     assert_eq!(b.dwg.unwrap().damaged, 1);
+}
+
+#[test]
+fn a_face_is_of_no_size_as_it_stands_after_its_block_is_set() {
+    let b = read("face-set-at-no-size.dwg");
+    near(b.extent(), [24.0, 18.0, 34.5]);
+    assert_eq!((b.solids, b.faces), (1, 6));
+    assert_eq!(b.dwg.unwrap().left_out, vec!["1 face of no size"]);
+}
+
+#[test]
+fn a_mesh_set_more_than_once_is_a_body_each_time() {
+    let b = read("mesh-in-a-row.dwg");
+    near(b.extent(), [84.0, 18.0, 34.5]);
+    assert_eq!(b.solids, 3);
+}
+
+#[test]
+fn a_mesh_face_that_names_a_point_the_mesh_does_not_hold_is_a_damaged_part() {
+    let b = read("mesh-face-no-point.dwg");
+    assert_eq!((b.unread, b.unread_first.as_deref()), (1, Some("1 damaged part of the file")));
+    assert_eq!(b.dwg.unwrap().damaged, 1);
+    // A whole mesh is not called damaged.
+    assert_eq!(read("two-boxes.dwg").unread, 0);
+}
+
+#[test]
+fn a_dwg_refused_by_its_first_bytes_is_refused_in_one_sentence_and_2004_is_advised() {
+    let words = "the file is a DWG saved in a year that is not read (AC1099): save it as AutoCAD 2004 or later";
+    assert_eq!(plumbline_bodies::refused_by_first_bytes(b"AC1099").as_deref(), Some(words));
+    assert_eq!(plumbline_bodies::refused_by_first_bytes(b"AC1009").as_deref(), Some(plumbline_bodies::BEFORE_RELEASE_13));
+    assert_eq!(plumbline_bodies::refused_by_first_bytes(b"AC1018"), None);
+    assert_eq!(plumbline_bodies::refused_by_first_bytes(b"ISO-10303-21;"), None);
 }

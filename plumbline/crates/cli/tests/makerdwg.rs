@@ -245,3 +245,50 @@ fn the_words_of_call_327() {
     assert!(ok, "{said}");
     assert!(line_of(&said, "? width").ends_with("1 damaged part of the file not read: save it again from the program that made it"), "{said}");
 }
+
+#[test]
+fn what_the_second_judge_found() {
+    let dir = folder("judge-331");
+    let (ok, said) = import(&dir, "face-set-at-no-size.dwg", &["--as", "fixture"]);
+    assert!(ok, "{said}");
+    assert!(line_of(&said, "~ width").contains("24 in") && said.contains("left out of its sizes: 1 face of no size") && !said.contains("the file holds"), "{said}");
+    let (ok, said) = import(&dir, "mesh-in-a-row.dwg", &["--as", "fixture"]);
+    assert!(ok && line_of(&said, "~ width").contains("84 in") && said.contains("the file holds 3 bodies, and the sizes are of the box round all of them"), "{said}");
+    let (ok, said) = import(&dir, "mesh-face-no-point.dwg", &["--as", "fixture"]);
+    assert!(ok && line_of(&said, "? width").ends_with("1 damaged part of the file not read: save it again from the program that made it"), "{said}");
+    let before = std::fs::read(dir.join("j.json")).unwrap();
+    let mut later = b"AC1099".to_vec();
+    later.extend_from_slice(&std::fs::read(demo("box-faces-in.dwg")).unwrap()[6..]);
+    let file = dir.join("later.dwg");
+    std::fs::write(&file, later).unwrap();
+    let words = "the file is a DWG saved in a year that is not read (AC1099): save it as AutoCAD 2004 or later";
+    let (_, kind) = run(&dir, &["kind", file.to_str().unwrap()]);
+    assert!(kind.trim_end().ends_with(&format!("later.dwg: not read: {words}")), "{kind}");
+    let (ok, said) = run(&dir, &["import", "maker-model", "j.json", file.to_str().unwrap(), "--as", "fixture"]);
+    assert!(!ok && said.trim_end().ends_with(&format!("later.dwg: {words}")), "{said}");
+    assert_eq!(std::fs::read(dir.join("j.json")).unwrap(), before);
+}
+
+#[test]
+fn the_plan_road_names_a_year_as_the_reader_does() {
+    use plumbline_plans::dxf::closed_format;
+    let mut old = b"AC1009".to_vec();
+    old.extend([0u8; 20]);
+    assert_eq!(closed_format(&old, "r12.dwg").unwrap(), "r12.dwg is an AutoCAD drawing (DWG, before Release 13). To trace over it, save it as a DXF in the CAD program (Save As, DXF) and bring that in");
+    for (code, year) in [(&b"AC1012"[..], "AutoCAD Release 13"), (b"AC1014", "AutoCAD Release 14"), (b"AC1018", "AutoCAD 2004")] {
+        let mut bytes = code.to_vec();
+        bytes.extend([0u8; 20]);
+        assert!(closed_format(&bytes, "x.bin").unwrap().contains(&format!("(DWG, {year})")), "{year}");
+    }
+}
+
+#[test]
+fn a_file_named_dwg_and_not_written_as_one_is_said_so_on_the_plan_road() {
+    use plumbline_plans::dxf::closed_format;
+    assert_eq!(closed_format(b"AC10AB and words", "not-a.dwg").unwrap(), "not-a.dwg is not read: the file is not what its ending says: it is not written as a DWG file");
+    let mut dwg = b"AC1018".to_vec();
+    dwg.extend([0u8; 20]);
+    assert!(closed_format(&dwg, "house.bin").unwrap().contains("is an AutoCAD drawing (DWG, AutoCAD 2004). To trace over it, save it as a DXF"));
+    assert!(closed_format(&dwg, "house.dwg").unwrap().contains("is an AutoCAD drawing (DWG, AutoCAD 2004)"));
+    assert!(closed_format(b"%PDF-1.4 plain", "plan.dwg").is_none(), "a PDF named .dwg is left to the PDF reader, as before");
+}

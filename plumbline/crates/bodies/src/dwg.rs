@@ -126,6 +126,23 @@ pub fn before_release_13(bytes: &[u8]) -> bool {
 /// The refusal of a DWG saved before Release 13, as the import and `kind` say it (call 327, points 2 and 4).
 pub const BEFORE_RELEASE_13: &str = "the file is a DWG saved before AutoCAD Release 13, which is not read: save it as AutoCAD 2004 or later";
 
+/// What the reader refuses a DWG for by its first six bytes, in the words the import and `kind` both say (call 327, point 2; call 331,
+/// point 5): saved before Release 13, or in a year it does not know. The year advised is 2004, the first in which all it reads is vouched
+/// for. `None` for a year that is read, or a file that does not begin as a DWG does.
+pub fn refused_by_first_bytes(bytes: &[u8]) -> Option<String> {
+    if !written_as_dwg(bytes) {
+        return None;
+    }
+    if before_release_13(bytes) {
+        return Some(BEFORE_RELEASE_13.to_string());
+    }
+    if saved_as(bytes).is_none() {
+        let code = String::from_utf8_lossy(&bytes[..6]).to_string();
+        return Some(format!("the file is a DWG saved in a year that is not read ({code}): save it as AutoCAD 2004 or later"));
+    }
+    None
+}
+
 /// Whether the first bytes are a DWG's: "AC10" and two digits.
 pub fn written_as_dwg(bytes: &[u8]) -> bool {
     matches!(bytes.get(..6), Some([b'A', b'C', b'1', b'0', a, b]) if a.is_ascii_digit() && b.is_ascii_digit())
@@ -183,8 +200,15 @@ struct Walk<'a> {
     meshes: usize,
     /// The top-level things of the model that gave a point: a mesh, a block set; the loose 3D faces are one (`usize::MAX`).
     gave: HashSet<usize>,
-    /// The top-level things of the model that gave a mesh's point: a body each, as before call 325.
-    mesh_tops: HashSet<usize>,
+    /// The meshes as they stand in the model (call 331, point 3): each mesh standing loose in the model is a body, and each placement of a
+    /// block that holds one (a block set twice, a row or a grid of it, a block set twice inside another): the top-level thing and the chain
+    /// of placements it is reached by.
+    mesh_bodies: HashSet<(usize, Vec<(usize, i32, i32)>)>,
+    /// The chain of block placements the walk is in: each block set, and its column and row.
+    placement: Vec<(usize, i32, i32)>,
+    /// The meshes whose faces name a point the mesh does not hold, by their handle (call 331, point 4), and those of them set in the model.
+    bad_meshes: HashSet<u64>,
+    bad_seen: HashSet<u64>,
     /// The 3D faces read, each to the first face it shares a corner with (call 325): the groups are bodies.
     face_of: Vec<usize>,
     /// A corner, to the four places of an inch the sizes are kept at, and the first face that had it.
@@ -307,8 +331,10 @@ impl<'a> Walk<'a> {
         }
         match &e.kind {
             EntityKind::Face { points, filled: false } => {
-                // A face whose corners are all one point has no size and is no part of the thing (call 325).
-                if points.windows(2).all(|w| w[0] == w[1]) {
+                // Where the face stands in the model, after every block it is in is set (call 331, point 2).
+                let corners: Vec<[f64; 3]> = points.iter().map(|p| tf.apply_point(*p)).map(|q| [q.x, q.y, q.z]).collect();
+                // A face whose corners are all one point, as it stands, has no size and is no part of the thing (call 325).
+                if corners.windows(2).all(|w| w[0] == w[1]) {
                     self.no_size += 1;
                     return;
                 }
@@ -316,11 +342,8 @@ impl<'a> Walk<'a> {
                 // Which top-level thing gave the point, for the blocks counted; the bodies are the groups of faces sharing corners.
                 let top = if in_block { top } else { usize::MAX };
                 self.triangles += points.len().saturating_sub(2);
-                let mut corners = Vec::with_capacity(points.len());
-                for p in points {
-                    let q = tf.apply_point(*p);
-                    self.point(top, [q.x, q.y, q.z]);
-                    corners.push([q.x, q.y, q.z]);
+                for c in &corners {
+                    self.point(top, *c);
                 }
                 self.loose_face(&corners);
             }
@@ -331,9 +354,16 @@ impl<'a> Walk<'a> {
                     self.empty_meshes += 1;
                     return;
                 }
+                // A face of it that names a point it does not hold: the mesh is a damaged part (call 331, point 4), counted once however
+                // often it is set.
+                if let Some(h) = e.id.filter(|h| self.bad_meshes.contains(h)) {
+                    self.bad_seen.insert(h);
+                }
                 self.meshes += 1;
                 self.work += vertices.len() as u64;
                 self.triangles += faces.iter().map(|f| f.len().saturating_sub(2)).sum::<usize>();
+                // The points as they stand in the model, after every block the mesh is in is set (call 331, point 2).
+                let placed: Vec<[f64; 3]> = vertices.iter().map(|p| tf.apply_point(*p)).map(|q| [q.x, q.y, q.z]).collect();
                 // The points the faces use (call 325): a point no face uses is left out; a face whose corners are all one point has no size,
                 // and the points only it uses go with it.
                 let mut named = vec![false; vertices.len()];
@@ -343,7 +373,7 @@ impl<'a> Walk<'a> {
                     for &i in &corners {
                         named[i] = true;
                     }
-                    if corners.windows(2).all(|w| vertices[w[0]] == vertices[w[1]]) {
+                    if corners.windows(2).all(|w| placed[w[0]] == placed[w[1]]) {
                         self.no_size += 1;
                         continue;
                     }
@@ -353,13 +383,13 @@ impl<'a> Walk<'a> {
                 }
                 self.unused += named.iter().filter(|n| !**n).count();
                 let mut gave = false;
-                for (p, _) in vertices.iter().zip(&used).filter(|(_, u)| **u) {
-                    let q = tf.apply_point(*p);
-                    self.point(top, [q.x, q.y, q.z]);
+                for (q, _) in placed.iter().zip(&used).filter(|(_, u)| **u) {
+                    self.point(top, *q);
                     gave = true;
                 }
+                // A mesh set more than once is a body each time (call 331, point 3).
                 if gave {
-                    self.mesh_tops.insert(top);
+                    self.mesh_bodies.insert((top, self.placement.clone()));
                 }
             }
             EntityKind::Insert { block, position, scale, rotation, normal, columns, rows, column_spacing, row_spacing } => {
@@ -382,7 +412,9 @@ impl<'a> Walk<'a> {
                     for c in 0..(*columns).max(1) {
                         let offset = Vec3::new(f64::from(c) * column_spacing, f64::from(r) * row_spacing, 0.0);
                         let local = Transform::from_insert_offset(*position, *scale, *rotation, *normal, def.base_point, offset);
+                        self.placement.push((e as *const Entity as usize, c as i32, r as i32));
                         self.list(&def.entities, &tf.compose(&local), Some(top), true, Some(layer));
+                        self.placement.pop();
                         self.work += 1;
                     }
                 }
@@ -456,6 +488,39 @@ fn unit_of(unit: LengthUnit) -> (Option<Unit>, Option<String>) {
     }
 }
 
+/// The polyface meshes, by handle, with a face that names a point the mesh does not hold (call 331, point 4). The reader keeps the corners a
+/// mesh holds and drops the others without a word, so the file's own records of the mesh are read for it: the points each mesh owns, and
+/// the corners each of its faces names. Only a file that has a polyface mesh is read so.
+fn bad_meshes(bytes: &[u8], doc: &Document) -> HashSet<u64> {
+    let lists = doc.models.iter().map(|m| &m.entities).chain(doc.blocks.iter().map(|b| &b.entities));
+    let polyface = |e: &Entity| matches!(e.kind, EntityKind::Mesh { .. }) && e.props.contains_key("dwg.polyface");
+    if !lists.into_iter().any(|list| list.iter().any(|e| polyface(e))) {
+        return HashSet::new();
+    }
+    let Ok(file) = cadkit_dwg::native::read_native(bytes, &ReadOptions::new()) else {
+        return HashSet::new();
+    };
+    use cadkit_dwg::native::ObjectData;
+    // The points each mesh owns (a polyface mesh's point is of type 0x0D, as the reader takes it).
+    let mut held: HashMap<u64, i64> = HashMap::new();
+    for o in file.objects.values() {
+        if let (ObjectData::Vertex(_), 0x0D, Some(owner)) = (&o.data, o.type_code, o.common.owner) {
+            *held.entry(owner).or_default() += 1;
+        }
+    }
+    let mut bad = HashSet::new();
+    for o in file.objects.values() {
+        if let (ObjectData::PfaceFace(f), Some(owner)) = (&o.data, o.common.owner) {
+            let n = held.get(&owner).copied().unwrap_or(0);
+            // A corner is numbered from 1, negative where its edge is not drawn, 0 where the face has fewer corners.
+            if n > 0 && f.indices.iter().any(|&i| i64::from(i).abs() > n) {
+                bad.insert(owner);
+            }
+        }
+    }
+    bad
+}
+
 /// What a refusal says of a file the reader could not take: one plain line, the reader's own words in brackets.
 fn refused(error: &cadkit_core::Error) -> String {
     let words = error.to_string().split_whitespace().collect::<Vec<_>>().join(" ");
@@ -470,12 +535,11 @@ pub fn read(path: &Path) -> Result<Body, String> {
     if !written_as_dwg(&bytes) {
         return Err("the file is not written as a DWG file".to_string());
     }
-    if before_release_13(&bytes) {
-        return Err(BEFORE_RELEASE_13.to_string());
+    if let Some(why) = refused_by_first_bytes(&bytes) {
+        return Err(why);
     }
     let Some(year) = saved_as(&bytes) else {
-        let code = String::from_utf8_lossy(&bytes[..6]).to_string();
-        return Err(format!("the file is a DWG saved in a year that is not read ({code}): save it as AutoCAD 2000 or later"));
+        return Err("the file is a DWG saved in a year that is not read".to_string());
     };
     let doc = cadkit_dwg::read(&bytes, &ReadOptions::new()).map_err(|e| refused(&e))?;
     // A file that fails its own check is not as it was written: no size is given from it (call 325).
@@ -493,7 +557,10 @@ pub fn read(path: &Path) -> Result<Body, String> {
         faces: 0,
         meshes: 0,
         gave: HashSet::new(),
-        mesh_tops: HashSet::new(),
+        mesh_bodies: HashSet::new(),
+        placement: Vec::new(),
+        bad_meshes: bad_meshes(&bytes, &doc),
+        bad_seen: HashSet::new(),
         face_of: Vec::new(),
         corners: HashMap::new(),
         inches: unit.map_or(1.0, Unit::inches),
@@ -524,6 +591,9 @@ pub fn read(path: &Path) -> Result<Body, String> {
         if damage(&w.code) {
             damaged.insert(w.object.map(|o| format!("object {o}")).unwrap_or_else(|| format!("warning {i}")));
         }
+    }
+    for h in &walk.bad_seen {
+        damaged.insert(format!("mesh {h}"));
     }
     for _ in 0..damaged.len() {
         walk.not_read.add("damaged part of the file", "damaged parts of the file");
@@ -570,7 +640,7 @@ pub fn read(path: &Path) -> Result<Body, String> {
     if walk.lo.iter().chain(&walk.hi).any(|x| !x.is_finite()) {
         return Err("the file has a point that is not a number the program holds (not a number, or beyond any size): save it again from the program that made it".to_string());
     }
-    let bodies = walk.mesh_tops.len() + walk.face_groups();
+    let bodies = walk.mesh_bodies.len() + walk.face_groups();
     // The blocks set in the model that gave the body a point.
     let model = doc.model_space().map(|m| m.entities.as_slice()).unwrap_or(&[]);
     let blocks = walk.gave.iter().filter(|i| matches!(model.get(**i).map(|e| &e.kind), Some(EntityKind::Insert { .. }))).count();

@@ -13,6 +13,8 @@
 #  29. row.dwg: 149 x 2 + 1 = 299 x 1 x 1, 150 bodies.  30, 31: the file fails its own check, refused.  32, 33: 24 x 18 x 34.5, the stray
 #  face or point left out.  34. two-face-boxes.dwg: 124 x 18 x 34.5, 2 bodies.  35. box-and-xref.dwg: Unknown, the xref not read.
 #  36. tiny.dwg: 0.00004 in each way, under a ten-thousandth: Unknown.  37. box-faces-in.dwg as box.pdf and box: 24 x 18 x 34.5.
+#  46. face-set-at-no-size.dwg: 24 x 18 x 34.5, the face set at no size left out.  47. mesh-in-a-row.dwg: 24 + 30 + 30 = 84 x 18 x 34.5, 3 bodies.
+#  48. mesh-face-no-point.dwg: damaged, Unknown.  49, 50: refused by the first bytes.
 #  41, 42: 24 x 18 x 34.5.  44. 0.6667 yd x 36, 6.096 dm x 100/25.4, 1.999996 US survey ft x 12.000024: 24; and so on to 18 and 34.5.
 # 34.5 in is shown by the program as 34 1/2 in (an exact sixteenth is shown as a fraction, as every length is shown today); the checks say what it shows.
 # Run from the repository's plumbline folder:  demos/maker-dwg.sh   Every step fails the script if the program does not say what it expects.
@@ -422,4 +424,58 @@ says "$T/45.txt" "? width   1 damaged part of the file not read: save it again f
 says "$T/45.txt" "? depth   1 damaged part of the file not read: save it again from the program that made it"
 says "$T/45.txt" "? height  1 damaged part of the file not read: save it again from the program that made it"
 lacks "$T/45.txt" "export the model as STEP or OBJ"
+echo "== 46. face-set-at-no-size.dwg: a face set at a scale of 0 is one point as it stands: 24 x 18 x 34 1/2 in, 1 body =="
+"$P" import maker-model "$J" "$F/face-set-at-no-size.dwg" --as fixture > "$T/46.txt"
+cat "$T/46.txt"
+says "$T/46.txt" "~ width   24 in"
+says "$T/46.txt" "~ depth   18 in"
+says "$T/46.txt" "~ height  34 1/2 in"
+says "$T/46.txt" "left out of its sizes: 1 face of no size"
+lacks "$T/46.txt" "the file holds"
+lacks "$T/46.txt" "5000"
+
+echo "== 47. mesh-in-a-row.dwg: a block of one mesh set as a row of 3, 30 apart: 84 x 18 x 34 1/2 in, 3 bodies =="
+"$P" import maker-model "$J" "$F/mesh-in-a-row.dwg" --as fixture > "$T/47.txt"
+cat "$T/47.txt"
+says "$T/47.txt" "~ width   84 in"
+says "$T/47.txt" "~ depth   18 in"
+says "$T/47.txt" "~ height  34 1/2 in"
+says "$T/47.txt" "the file holds 3 bodies, and the sizes are of the box round all of them"
+
+echo "== 48. mesh-face-no-point.dwg: a face names a point the mesh does not hold: a damaged part, no size =="
+"$P" import maker-model "$J" "$F/mesh-face-no-point.dwg" --as fixture > "$T/48.txt"
+cat "$T/48.txt"
+says "$T/48.txt" "1 item made"
+says "$T/48.txt" "? width   1 damaged part of the file not read: save it again from the program that made it"
+says "$T/48.txt" "? depth   1 damaged part of the file not read: save it again from the program that made it"
+says "$T/48.txt" "? height  1 damaged part of the file not read: save it again from the program that made it"
+lacks "$T/48.txt" "~ width"
+
+echo "== 49. later.dwg: a year no program has written (AC1099): kind says what the import says, 2004 advised =="
+{ printf 'AC1099'; tail -c +7 "$F/box-faces-in.dwg"; } > "$T/later.dwg"
+"$P" kind "$T/later.dwg" > "$T/49k.txt"
+cat "$T/49k.txt"
+says "$T/49k.txt" "later.dwg: not read: the file is a DWG saved in a year that is not read (AC1099): save it as AutoCAD 2004 or later"
+refused "$J" "$T/later.dwg" "$T/49.txt" --as fixture
+says "$T/49.txt" "later.dwg: the file is a DWG saved in a year that is not read (AC1099): save it as AutoCAD 2004 or later"
+lacks "$T/49.txt" "2000 or later"
+
+echo "== 50. The plan road: a DWG before Release 13 named by its year; a file named .dwg not written as one said so =="
+PJ="$T/plan.json"; newjob "$PJ"
+LV="$("$P" level "$PJ" "First Floor" --elevation "0 ft" --height "9 ft" --status Known --source "made up" | sed -E 's/^([a-z]+-[0-9]+).*/\1/' | head -1)"
+printf 'AC1009\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0' > "$T/r12.dwg"
+cp "$PJ" "$T/plan-before.json"
+if "$P" drawing "$PJ" "$LV" "An old plan" --file "$T/r12.dwg" "${A[@]}" > "$T/50b.txt" 2>&1; then echo "FAIL: r12.dwg was taken"; exit 1; fi
+cat "$T/50b.txt"
+says "$T/50b.txt" "is an AutoCAD drawing (DWG, before Release 13). To trace over it, save it as a DXF in the CAD program (Save As, DXF) and bring that in"
+lacks "$T/50b.txt" "AC1009"
+same "$PJ" "$T/plan-before.json"
+printf 'AC10AB and words' > "$T/not-a.dwg"
+"$P" kind "$T/not-a.dwg" > "$T/50k.txt"
+cat "$T/50k.txt"
+says "$T/50k.txt" "not-a.dwg: not read: the file is not what its ending says: it is not written as a DWG file"
+if "$P" drawing "$PJ" "$LV" "Not a plan" --file "$T/not-a.dwg" "${A[@]}" > "$T/50a.txt" 2>&1; then echo "FAIL: not-a.dwg was taken"; exit 1; fi
+cat "$T/50a.txt"
+says "$T/50a.txt" "the file is not what its ending says: it is not written as a DWG file"
+same "$PJ" "$T/plan-before.json"
 echo "maker-dwg: all steps passed"
