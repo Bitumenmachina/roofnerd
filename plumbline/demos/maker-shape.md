@@ -132,9 +132,37 @@ numbers left as they are: a file to prove the unit, not a thing anyone makes.)
     width 24.6063 in and depth 19.685 in, given as right. The OBJ reader
     kept each number to seven figures and the size was lost among the
     figures of where the thing stands.)
+23. `two-parts-faces-first.obj --as fixture --unit in`: two objects; the
+    first a box 24 by 18 by 34.5 at the origin, its points written before
+    its faces; the second a box 24 by 18 by 36 standing at x = 100, its six
+    faces written before its eight points. By hand, across 0 to 124, front
+    to back 0 to 18, up 0 to 36: width 124 in, depth 18 in, height 36 in,
+    "the file holds 2 objects", and no line of points no face uses. (Call
+    335: width 24 in, height 34 1/2 in and "8 points no face uses", given
+    as the box round both.)
+24. `far-faces-before-points.obj --as fixture --unit in`: step 22's box at
+    a site's coordinates, in inches (1234567.25 to 1234591.2776 across,
+    7654321.5 to 7654339.5 front to back, 100.125 to 134.625 up), every
+    face written before every point. By hand: width 24.0276 in, depth 18
+    in, height 34 1/2 in; no line of points no face uses. (Today width 24
+    in and "8 points no face uses".)
+25. `far-half-points-after.obj --as fixture --unit in`: the same box, its
+    four lower points, then its six faces, then its four upper points. By
+    hand the same three sizes; no line of points no face uses. (Today its
+    height is said to be flat, and "4 points no face uses".)
+26. `lines-only.obj --as fixture --unit in`: the same eight points and six
+    `l` lines of four points each, no face. Refused: "the file has no
+    faces, so there is no body to size", and nothing is written to the
+    job. (Today an item is made, 24 in wide, "12 triangles read".)
+27. `box-and-a-line.obj --as fixture --unit in`: step 24's box with its
+    points first, three points more at (0, 0, 0), (1, 1, 1) and (2, 0, 5),
+    and one `l` line through the three. By hand the box's three sizes, "12
+    triangles read" and "3 points no face uses are left out of the
+    extent". (Today "13 triangles read".)
 
 Red before the piece: 1, 2, 3, 5, 6 (the program says of each file that it is
 not a kind it reads). Green after. Red before the fixes of call 310: 7 (the
 refusal's words), 11, 12, 13. Red before the fixes of call 312: 14 to 18. Red before
 the fix of call 314: 19. Red before the fixes of call 316: 20, 21, and
-19's words. Red before the fix of call 331: 22.
+19's words. Red before the fix of call 331: 22. Red before the fix of call 335: 23 to 27
+(23 and 25 were right before call 331's fix and wrong after it).

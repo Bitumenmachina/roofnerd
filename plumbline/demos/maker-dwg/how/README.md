@@ -52,6 +52,11 @@ program:
 | `face-set-at-no-size.dwg` | `p4c` of judge2-g.py, the block's scale (group codes 41, 42, 43) then written as 0 in the DXF by hand: the DXF library does not write a scale of 0 | r2010 |
 | `mesh-in-a-row.dwg` | `b5-mesh-array3.dxf` (judge2-g.py) | r2010 |
 | `mesh-face-no-point.dwg` | `m1-index-out.dxf` (judge2-g.py) | r2010 |
+| `face-flattened-to-a-line.dwg` | `n1-scale-0xx` of judge3-dwg.py, its marker scale then written as 0 by judge3-zero.py: the DXF library does not write a scale of 0 | r2010 |
+
+`judge3-dwg.py` and `judge3-zero.py` are the scripts of the judge of call
+335 (`research/judgment-dwg-1212c.md`), kept as it ran them; the first makes
+more files than the one kept here.
 
 `judge2-g.py` is the script of the judge of call 331
 (`research/judgment-dwg-1212b.md`), kept as it ran it; it makes more files

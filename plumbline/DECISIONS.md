@@ -15642,6 +15642,14 @@ none of money.
    size and are drawn at the size the kind is given, and the words say so;
    "1by6" and "1-by-6" are not read.
 
+**As built, a checkpoint (T3), not accepted.** Points 15 to 17 are in the
+tree. One rule is narrower than written, and stands: a whole number is not
+"written before the first figure" when it ends a size before it ("1x3
+5/4x6" still names 5/4x6), and the rule is for a first figure that is a
+fraction ("1x6 1x2 1x8" keeps its three sizes). No expectation moved; four
+tests added. The eighty-five writings the judge recorded as held answer as
+they did.
+
 ## Call 334: a file named .dwg that is not one, on the plan's road (2026-12-12)
 
 Call 331 point 5 has the plan's road ask of a file's first bytes what the
@@ -15655,3 +15663,43 @@ first bytes are not a DWG's is refused with what `kind` says of it: "the
 file is not what its ending says: it is not written as a DWG file". That
 one line of `demos/dxf.sh` moves to it; the job is still as it was after
 it. A DWG under another ending keeps its sentence.
+
+## Call 335: the DWG mend is judged a third time; its points hold, and the OBJ road's mend gave a wrong size of its own (2026-12-12)
+
+An Opus judge that did not build it pressed the six points of calls 331 and
+334 on the programs of 7b8b81d (`research/judgment-dwg-1212c.md`): the DWG
+road's points 2 to 5 hold in every year, no good file is called damaged, no
+real file changed by a word. **Point 1's mend broke the OBJ road where it
+was right**: a file that writes a face before the points it names (the
+reader takes it) was sized from part of its body, 24 in for 124 in, and
+said to be the box round all of it.
+
+**Decided.**
+
+1. *Faces before their points* (F1, F2): the size in double width is taken
+   over the points the reader's own faces use; a face may name a point
+   written after it, and "points no face uses" is counted the same way.
+2. **The two readings are held against each other.** Where the size in
+   double width and the reader's own do not agree to what single width
+   holds, in any direction, that direction's size is Unknown and says why:
+   "the file's points were read two ways and do not agree". A size is
+   never given from one of two readings that differ.
+3. *Lines are not faces* (F6): an `l` line and a `p` point give no face,
+   no size and no count of triangles; a file of lines only holds no body
+   and is refused in the words a file with no faces is refused in today.
+4. *A thing set at a scale of 0* (F3): a face or a mesh set by a block at a
+   scale of 0 in any direction is flattened to nothing and is of no size
+   as it stands. (Call 325's sliver that stays is a face written thin in
+   the file, whose corners are the body's; a face a block's scale has
+   flattened is not one.)
+5. **A fourth, smaller mend**: points 1 to 4 and nothing else,
+   `handoff/contracts/contract-320F1c-fix6.md`; `demos/maker-shape.md`
+   steps 23 to 27 and `demos/maker-dwg.md` step 51, written first, with
+   six made-up files more. Its judgment is of these points only.
+6. **Kept, and written where it is owed** (`STATUS.md`,
+   `handoff/words-owed.md`): on the plan's road a PDF or a DXF named .dwg
+   is read as the PDF or DXF it begins as, while `kind` says only that it
+   is not a DWG (F4; call 334's sentence is for a file that begins as
+   nothing the road reads); three meshes apart in one block set once are
+   one body, and the reply says "3 meshes read" (F5); "6 faces and 1 mesh
+   read" where the mesh gave nothing (F7).

@@ -349,6 +349,21 @@ size) and these. Three more made-up files, forty in all.
 Red before the mend: 46 to 50. Green after. Steps 1 to 45 say what they
 said.
 
+## What the third judge found (call 335): one step more
+
+`research/judgment-dwg-1212c.md`. Steps 46 to 50 hold. One made-up file
+more, forty-one in all.
+
+51. `face-flattened-to-a-line.dwg --as fixture`: the base cabinet's six
+    faces, and a block holding one face 10 by 10 set at (5000, 0, 0) at a
+    scale of 0 across and 1 the other two ways: as it stands the face is a
+    line 10 in long, 5000 in from the cabinet. By hand: width 24 in, depth
+    18 in, height 34 1/2 in, one body (no line of bodies), and "left out of
+    its sizes: 1 face of no size". (Call 335: width 5000 in and "the file
+    holds 2 bodies".)
+
+Red before the mend: 51. Green after. Steps 1 to 50 say what they said.
+
 **Files cut short, counted** (call 325, point 7; the second judge's sweeps
 on the programs of c9e9435): no cut gave a wrong size. A file cut by up to
 about 128 bytes off its end still reads whole with right sizes (128 of the

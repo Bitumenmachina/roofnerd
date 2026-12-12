@@ -159,3 +159,11 @@ Not V4f's, and owed to the piece named:
   beside "unit cost unknown". V3.
 - The Budget tab's cut run names on the map. V6.
 - "order", "factor", "extension" in a line item's detail. V3.
+
+## From the third judgment of the DWG reader (call 335)
+
+- `kind` says of a PDF or a DXF named .dwg only that it is not a DWG; it
+  does not say what the file is, and the plan's road reads it.
+- "6 faces and 1 mesh read" where the mesh gave nothing.
+- Three meshes apart in one block set once: "3 meshes read, in 1 block set
+  in the model", and no line that the sizes are of the box round them.
