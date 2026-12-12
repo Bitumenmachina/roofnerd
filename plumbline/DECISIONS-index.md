@@ -370,3 +370,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 15732 | Call 337: T3 is judged; a count before a 5/4 size took the size away, and the mend is one condition (2026-12-12) |
 | 15765 | Call 338: V4d, piece T and piece T2 are accepted (2026-12-12) |
 | 15820 | Call 339: T3 is closed at this round; three writings are kept as they are (2026-12-12) |
+| 15868 | Call 340: the DWG and OBJ reader's fourth mend is judged; it stands, and lane F closes here until the tag (2026-12-12) |

@@ -15864,3 +15864,31 @@ a file of lines only is refused; a line is no triangle; a face flattened
 by a block at scale 0 gives no size. Kept, not mended: an `l` line that
 names a point the file lacks is passed over without a word; a block at a
 scale near 0 but not 0.
+
+## Call 340: the DWG and OBJ reader's fourth mend is judged; it stands, and lane F closes here until the tag (2026-12-12)
+
+`research/judgment-dwg-1212d.md` (a Sonnet judge, cold, the programs of
+the fourth mend against the third's). The four points of call 335 hold;
+no wrong size is given as right by the mend, no good file is refused or
+wrongly flagged by it, and no real file changed by a line. Five findings,
+all low.
+
+**Decided.**
+
+1. **F1c with its four mends stands** (calls 320, 322, 323, 325, 327, 331,
+   334, 335) and is accepted when the whole check and the commit's check
+   pass on a head that holds it (daa7e2c or later).
+2. **Finding 1 is kept as it is**: a block set at a scale near 0 but not 0
+   (1e-9) is a body, and the reply says "the file holds 2 bodies, and the
+   sizes are of the box round all of them". The size is Assumed and the
+   reply says what it is the size of; only an exact 0 is "no size" (call
+   335 point 4). It is in `STATUS.md` as not right.
+3. **Findings 2 to 5 are words or limits and wait for the tag** (call
+   336), in `handoff/words-owed.md`: the refusal of a file whose only body
+   is flattened, an OBJ face before its points across a `g` or `o` line
+   called damaged, a flattened mesh counted as read, lines passed over
+   without a word.
+4. **The two-readings sentence** was reached by no file the judge could
+   make; it stands as a guard, shown by its test.
+5. **Lane F is closed until the tag**: F2, F3, F4 and the Revit answer are
+   not begun (call 336).

@@ -326,8 +326,12 @@ build it.
   6" (a count before a size written with spaces) names no size where "12 5/4x6" is read; "2 -1/4 x 6" says
   "1/4x6 is not a size this draws"; "1x6 - 1/2 round", "1x6,5 pieces" and "8 x 1 x 6" name no size; the DWG reader's
   third mend (7b8b81d), judged, with one wrong size found on the OBJ road (call 335), and its fourth mend
-  (fix6), in the tree: by the lead's run 459 tests of four crates and the four pages pass; its last narrow
-  judgment is being read.
+  (fix6, daa7e2c): by the lead's run 459 tests of four crates and the four pages pass; judged a last time
+  and closed (call 340): it stands, and waits only on the whole check and the commit's check on a head that
+  holds it. Kept as they are until the tag: a block at a scale near 0 but not 0 is a body and widens the
+  box (the reply says the size is of the box round two bodies); a DWG whose only body is flattened is
+  refused as "nothing in the file was read"; an OBJ face before its points across a `g` or `o` line is
+  called damaged; lines in an OBJ are passed over without a word.
 - **Being built**: V4f (a worker has it, in the main tree). **Not built, papers written first**: V4e
   (`contract-299V4e.md`); V5a (`contract-329V5a.md`, `demos/words5a.md`).
 - **The order from here (call 336)**: the release candidate's path first. V4f,

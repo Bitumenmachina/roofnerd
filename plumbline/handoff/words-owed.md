@@ -158,3 +158,15 @@ Not V4f's, and owed to the piece named:
 - "6 faces and 1 mesh read" where the mesh gave nothing.
 - Three meshes apart in one block set once: "3 meshes read, in 1 block set
   in the model", and no line that the sizes are of the box round them.
+
+## From the last judgment of the DWG and OBJ reader (call 340)
+
+- A DWG whose only body is in a block set at a scale of 0 is refused with
+  "nothing in the file was read: save it again from the program that made
+  it". The file was read whole: the words are to say the thing is set at a
+  scale of 0 and has no size.
+- An OBJ face written before its points with a `g` or `o` line between is
+  refused as "damaged: a face names a point the file does not have". The
+  file holds the point, later.
+- "3 meshes read" counts a mesh flattened by a block at scale 0.
+- An `l` or `p` line is passed over without a word.
