@@ -75,6 +75,12 @@ part comes out of this file. The lead keeps it.
   word); "the line has no production rate (no production rate entered) and
   no price (no price entered)". One short line each, the trade's words
   (Rate, not production rate: `VOCABULARY.md`).
+  **Where each is written and held is surveyed**
+  (`research/survey-recap-sentences-1212.md`). To rule before a contract:
+  a line's sentence is saved in the job file with its figure and written
+  into the workbook and the CSV, so new words would make every older job
+  open saying its figures have changed; and "(no price entered)" is a
+  value's stored source, in the starter library's rows too.
 
 ## V6: messages cut to a line; the manual's pass
 
