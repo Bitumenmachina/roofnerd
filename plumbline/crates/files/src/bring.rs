@@ -327,6 +327,10 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
             // never sent down the IFC road (call 312, N7). A STEP file of an IFC schema is a model and goes on.
             let ending = std::path::Path::new(other).extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).unwrap_or_default();
             let ifc_schema = plumbline_bodies::step_schema(&head).is_some_and(|s| s.to_ascii_uppercase().starts_with("IFC"));
+            // A DWG that is not written as one is refused the same way, and told to be saved again as a DWG (call 320).
+            if ending == "dwg" {
+                crate::kind::answers_of_bytes(other, &head).map_err(|why| format!("{other}: not read: {why}; save it again as a DWG file, or give it the ending of what it is"))?;
+            }
             if matches!(ending.as_str(), "obj" | "step" | "stp") && !ifc_schema {
                 // What to do follows `kind`'s words (call 314, T5).
                 crate::kind::answers_of_bytes(other, &head).map_err(|why| format!("{other}: not read: {why}; save it again as an OBJ or a STEP file, or give it the ending of what it is"))?;

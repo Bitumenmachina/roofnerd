@@ -18,12 +18,14 @@
 use std::path::Path;
 
 pub mod apart;
+mod dwg;
 mod obj;
 mod step;
 
 /// How near a STEP body's curve is read, in millimetres of the thing, whatever unit the file states.
 pub const STEP_MESH_MM: f64 = step::MESH_MM;
 
+pub use dwg::{joined, saved_as, written_as_dwg, NOTES};
 pub use apart::{child_main, read_apart, read_apart_said, Limits, Program};
 
 /// A file less the three bytes a Windows editor writes first (EF BB BF), which are not part of it (call 312, N4).
@@ -36,6 +38,8 @@ pub fn without_mark(bytes: &[u8]) -> &[u8] {
 pub enum Format {
     Obj,
     Step,
+    /// A DWG file (call 320): AutoCAD's own kind of file.
+    Dwg,
 }
 
 impl Format {
@@ -44,12 +48,14 @@ impl Format {
         match self {
             Format::Obj => "obj",
             Format::Step => "step",
+            Format::Dwg => "dwg",
         }
     }
     pub fn from_word(word: &str) -> Option<Format> {
         match word {
             "obj" => Some(Format::Obj),
             "step" => Some(Format::Step),
+            "dwg" => Some(Format::Dwg),
             _ => None,
         }
     }
@@ -58,6 +64,7 @@ impl Format {
         match self {
             Format::Obj => "OBJ",
             Format::Step => "STEP",
+            Format::Dwg => "DWG",
         }
     }
 }
@@ -146,6 +153,28 @@ pub struct Body {
     /// The first of them, as a person is shown it: `line 4: "V 500 0 0"`.
     #[serde(default)]
     pub unread_first: Option<String>,
+    /// DWG: what only a DWG says (call 320). For a DWG, `solids` is the bodies set in the model (a mesh, a block set that holds a body;
+    /// the 3D faces standing loose are one), `faces` the 3D faces read, `unread` the things named and not read that could be part of the
+    /// body (a body with any has no sizes), and `unread_first` those things as a person is told them ("1 solid").
+    #[serde(default)]
+    pub dwg: Option<Dwg>,
+}
+
+/// What a DWG file says that the other two do not.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Dwg {
+    /// The year it was saved in, in AutoCAD's own name for it: "AutoCAD 2000".
+    pub saved_as: String,
+    /// Meshes read.
+    pub meshes: usize,
+    /// Blocks set in the model that hold a body.
+    pub blocks: usize,
+    /// Sheets for printing that held something: left out.
+    pub sheets: usize,
+    /// What is not the thing and was left out of the sizes, by count, in the order it is said: "2 lines".
+    pub left_out: Vec<String>,
+    /// Meshes in a file of a year whose meshes are not vouched for (AutoCAD 2000 and before): a body with any has no sizes.
+    pub old_meshes: usize,
 }
 
 impl Body {
@@ -155,13 +184,16 @@ impl Body {
     }
 }
 
-/// The format a file is, from its ending and its first bytes: an OBJ by `.obj`, a STEP by `.step` or `.stp` or by the way it is written
+/// The format a file is, from its ending and its first bytes: a DWG by `.dwg` and its first bytes ("AC10" and two digits), an OBJ by `.obj`, a STEP by `.step` or `.stp` or by the way it is written
 /// (`ISO-10303-21;` first). `None`: neither. A STEP file of an IFC schema is a model of a building or a product, not a body: it is `None`
 /// here and the model reader takes it.
 pub fn format_of(path: &str, bytes: &[u8]) -> Option<Format> {
     let ending = Path::new(path).extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).unwrap_or_default();
     if ending == "obj" {
         return Some(Format::Obj);
+    }
+    if ending == "dwg" {
+        return written_as_dwg(bytes).then_some(Format::Dwg);
     }
     match step_schema(bytes) {
         Some(schema) if schema.to_ascii_uppercase().starts_with("IFC") => None,
@@ -215,5 +247,7 @@ pub fn read_here_said(path: &Path, format: Format, said: Option<Unit>) -> Result
     match format {
         Format::Obj => obj::read(path),
         Format::Step => step::read(path, said),
+        // A DWG's points are read as they lie; the unit said is the import's to use.
+        Format::Dwg => dwg::read(path),
     }
 }

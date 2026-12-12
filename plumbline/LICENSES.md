@@ -16,12 +16,12 @@ Unlicense; the only exception clause accepted is `WITH LLVM-exception`).
 `GPL-3.0 AND (MIT OR Apache-2.0)`, which has to fail.
 
 <!-- written by tools/licenses.sh --write; not edited by hand -->
-The table has 475 rows for 456 crates; 16 are linked in more than one version (`approx`, `constant_time_eq`, `fearless_simd`, `foldhash`, `hashbrown`, `itertools`, `linux-raw-sys`, `miniz_oxide`, `read-fonts`, `rstar`, `rustc-hash`, `rustix`, `skrifa`, `syn`, `thiserror`, `thiserror-impl`).
+The table has 477 rows for 458 crates; 16 are linked in more than one version (`approx`, `constant_time_eq`, `fearless_simd`, `foldhash`, `hashbrown`, `itertools`, `linux-raw-sys`, `miniz_oxide`, `read-fonts`, `rstar`, `rustc-hash`, `rustix`, `skrifa`, `syn`, `thiserror`, `thiserror-impl`).
 
 Direct dependencies, by crate of this workspace (the rest come in through these):
 
 - `plumbline-app`: `bevy` =0.20.1
-- `plumbline-bodies`: `libc` =0.2.191, `monstertruck-io` =0.4.3, `monstertruck-meshing` =0.4.3, `serde_json` 1, `serde` 1, `tobj` =4.0.5
+- `plumbline-bodies`: `cadkit-core` =0.5.8, `cadkit-dwg` =0.5.8, `libc` =0.2.191, `monstertruck-io` =0.4.3, `monstertruck-meshing` =0.4.3, `serde_json` 1, `serde` 1, `tobj` =4.0.5
 - `plumbline-ifc`: `serde_json` 1, `zip` 9.0
 - `plumbline-plans`: `e57` 0.11, `hayro-cmap` 0.1.1, `hayro` 0.9.0, `image` 0.25, `laz` 0.14, `tiff` 0.11
 - `plumbline-roofing`: `cavalier_contours` 0.4.0, `geo` 0.29.3, `serde_json` 1, `serde` 1
@@ -137,6 +137,8 @@ Direct dependencies, by crate of this workspace (the rest come in through these)
 | bytemuck | 1.25.2 | Zlib OR Apache-2.0 OR MIT |
 | byteorder-lite | 0.1.0 | Unlicense OR MIT |
 | byteorder | 1.5.0 | Unlicense OR MIT |
+| cadkit-core | 0.5.8 | MIT OR Apache-2.0 |
+| cadkit-dwg | 0.5.8 | MIT OR Apache-2.0 |
 | calamine | 0.38.0 | MIT |
 | calloop | 0.13.0 | MIT |
 | cavalier_contours | 0.4.0 | MIT OR Apache-2.0 |

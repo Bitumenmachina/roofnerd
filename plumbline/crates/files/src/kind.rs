@@ -123,7 +123,7 @@ pub fn taken_by(path: &str) -> Result<Vec<Said>, String> {
 pub fn answers(path: &str) -> Result<Answers, String> {
     let ending = ending_of(path);
     // A file is opened only for an ending the program reads.
-    if !matches!(ending.as_str(), "pdf" | "png" | "jpg" | "jpeg" | "tif" | "tiff" | "dxf" | "ply" | "las" | "laz" | "e57" | "ifc" | "obj" | "step" | "stp" | "csv" | "xlsx" | "json") {
+    if !matches!(ending.as_str(), "pdf" | "png" | "jpg" | "jpeg" | "tif" | "tiff" | "dxf" | "ply" | "las" | "laz" | "e57" | "ifc" | "obj" | "step" | "stp" | "dwg" | "csv" | "xlsx" | "json") {
         return Ok(Answers::same(Vec::new()));
     }
     let bytes = std::fs::read(path).map_err(|e| format!("cannot read {path}: {e}"))?;
@@ -200,6 +200,13 @@ pub fn answers_of_bytes(path: &str, bytes: &[u8]) -> Result<Answers, String> {
             _ if plumbline_bodies::written_as_step(bytes) => Ok(Answers::same(vec![said(Kind::MakersModel)])),
             _ => Err("the file is not what its ending says: it is not written as a STEP file (ISO-10303-21 first)".to_string()),
         },
+        // A maker's DWG model (call 320): a file that begins as a DWG does.
+        "dwg" => {
+            if !plumbline_bodies::written_as_dwg(bytes) {
+                return Err("the file is not what its ending says: it is not written as a DWG file (AC10 and two digits first)".to_string());
+            }
+            Ok(Answers::same(vec![said(Kind::MakersModel)]))
+        }
         "csv" | "xlsx" => table_answers(bytes, ending == "xlsx"),
         "json" => {
             let text = std::str::from_utf8(bytes).map_err(|_| "it is not text".to_string())?;

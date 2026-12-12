@@ -1884,6 +1884,27 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fc652a48c352aef3ea3aed32080501cf3ef6ed5da78602a020c991775b0aff04"
 
 [[package]]
+name = "cadkit-core"
+version = "0.5.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b3c54ae05d7da73a394f760736b2d7b92f0d3a2540d58acc2b715a7a4cb0bdd0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "cadkit-dwg"
+version = "0.5.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d5b96656fe70e193546d457c45117386e59958e78ca4694d509c4a38ee01191a"
+dependencies = [
+ "cadkit-core",
+ "encoding_rs",
+]
+
+[[package]]
 name = "calamine"
 version = "0.38.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4611,6 +4632,8 @@ dependencies = [
 name = "plumbline-bodies"
 version = "0.1.0"
 dependencies = [
+ "cadkit-core",
+ "cadkit-dwg",
  "libc",
  "monstertruck-io",
  "monstertruck-meshing",

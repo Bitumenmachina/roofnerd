@@ -15036,3 +15036,57 @@ nothing else.
 back, so that it lives on more than one machine. The lead's own window
 runs, the judge from the seats and the commit's check come after the
 worker's mend.
+
+## Call 322: a DWG as an item comes back built; the lead's run, and what is ruled (2026-12-12)
+
+**What it was.** The worker of contract 320F1c handed back
+(`research/worker-report-320F1c.md`). The lead read its reader whole
+(`crates/bodies/src/dwg.rs`) and its other changes, brought them into the
+tree, and ran: the tests of the three crates, **193 passed, 0 failed** (175
+before); `demos/maker-dwg.sh`, `demos/maker-shape.sh` and `demos/kind.sh`,
+each green; the three gates, `tools/licenses.sh` and `tools/portmap.sh`,
+each PASS. The build gained `cadkit-dwg` and `cadkit-core` 0.5.8 (MIT OR
+Apache-2.0) and nothing else. No test that was there is changed.
+
+**Tried by the lead on files that are not in the repository** (scratch):
+
+| file | what the program said |
+|---|---|
+| a maker's 3D DWG of an appliance, saved as 2004, millimetres | 24.7638 in x 24.0157 in x 14.8819 in, Assumed; 3 meshes in 1 block; the 24.0157 is the product's nominal 24 in |
+| the same maker's newer file, saved as 2013 | sizes Unknown: 2 meshes of the newer kind not read |
+| three samples a drawing program saved as 2000 | one face among a drawing: 4 in x 2 in x 3 in and 12 kinds of thing left out, said; a solid: Unknown, said; a solid, a region, a face and a mesh: Unknown, said |
+| a sample saved as Release 11 | refused: a year that is not read |
+| three samples saved as Release 14 | two refused as drawings; one, a leader of the newer kind and no body, came in as an item with no sizes (point 3) |
+| made up: a tilted block set away from the origin, beside a body | 74 1/2 in x 34 in x 34 1/2 in, as worked by hand and as a second reader lays it |
+| made up: the box, with a bigger box on a frozen layer and a face on a layer switched off | **100 in x 60 in x 60 in; it is 24 in x 18 in x 34 1/2 in** (point 1) |
+
+**Decided.**
+
+1. **What is not shown is not the thing.** A body on a layer that is off or
+   frozen, or made not to show, is left out of the sizes, counted and said;
+   a block set on such a layer is left out whole. A maker keeps a clearance
+   or a door's swing on a layer of its own, and the worker had taken them
+   in. The page has the rule and the file (step 25).
+2. A tilted block's place lies along the block's own directions; the
+   worker's reading has it right (step 24, proved against a second reader).
+3. A leader of the newer kind, a light, a camera, an underlay and the like
+   are notes. The table of notes gains them.
+4. **The new sentences, cut** (call 297): "left out of its sizes: ..."; "1
+   layout sheet left out"; "1 solid not read: export the model as STEP or
+   OBJ" (the two kinds the program reads beside this one; "as a mesh" sat
+   badly beside "2 meshes not read"); the newer mesh is "mesh object",
+   AutoCAD's word; the refusal of a file that is not a DWG says so and no
+   more. The other sentences stand as the worker wrote them.
+5. The page said 34.5 in; the program shows a whole sixteenth as the trade
+   writes it, 34 1/2 in. The page follows the program.
+6. The worker's own choices stand: a mesh in a file saved as Release 13 or
+   14 is no more vouched for than one saved as 2000; a part the reader says
+   it could not read costs the file its sizes.
+7. **Not right, and not this piece's**: a line, a circle or a polyline drawn
+   with a thickness is a surface in the old way of drawing in 3D; it is
+   counted with the lines and left out, and said as a line. A file drawn
+   that way comes in short or is refused as a drawing.
+
+`handoff/contracts/contract-320F1c-fix.md` is the mend. **This commit is a
+checkpoint, not accepted**: step 25 of the page is red on it. A judge reads
+the piece cold after the mend.

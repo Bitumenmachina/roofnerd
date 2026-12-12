@@ -1,0 +1,387 @@
+//! A DWG file by `cadkit-dwg` 0.5.8 (call 320, piece F1c): one reading, no other tried, as the trial of call 320 ran it.
+//!
+//! **The model only.** What stands on a sheet for printing is not the thing: it is not read into the extent, and the sheets that held
+//! something are counted for the reply.
+//!
+//! **The sizes are of the bodies' points alone** (call 320, as amended): the 3D faces and the meshes in the model, and those inside a
+//! block set in the model (a block in a block too), each point moved by the placement the reader gives each block (its place, scale,
+//! turn and tilt, the tilt by the arbitrary axis algorithm of the DXF reference: `cadkit_core::Transform::from_insert_offset`). The
+//! reader's own box is not used: it takes in lines, circles and texts. Lines, circles, texts and the like are counted by kind, left
+//! out, and said.
+//!
+//! **A kind the reader names and does not read** is a note (`NOTES`), left out with the lines and counted, or could be part of the
+//! body: the file then has no size to give, and the kind is said.
+
+use std::collections::HashSet;
+use std::path::Path;
+
+use cadkit_core::{Document, Entity, EntityKind, LengthUnit, ModelKind, ReadOptions, Transform, Vec3};
+
+use crate::{Body, Dwg, Format, Unit};
+
+/// A kind the reader names and does not read is one of two things: a note, left out of the sizes with the lines and counted, or a thing
+/// that could be part of the body, which costs the file its sizes. These are the notes, by AutoCAD's own name for each, with the words a
+/// person is shown (one, more); every other kind named and not read could be part of the body.
+pub const NOTES: &[(&str, &str, &str)] = &[
+    ("ATTDEF", "label", "labels"),
+    ("ATTRIB", "label", "labels"),
+    ("SHAPE", "shape", "shapes"),
+    ("ACAD_TABLE", "table", "tables"),
+    ("OLE2FRAME", "pasted picture", "pasted pictures"),
+    ("MLINE", "multiline", "multilines"),
+    ("RAY", "construction line", "construction lines"),
+    ("XLINE", "construction line", "construction lines"),
+    ("TOLERANCE", "tolerance", "tolerances"),
+    ("VIEWPORT", "view", "views"),
+    ("IMAGE", "picture", "pictures"),
+    ("WIPEOUT", "wipeout", "wipeouts"),
+];
+
+/// What the reader reads and is not the thing, in the order it is said (one, more).
+const DRAWN: &[(&str, &str)] = &[
+    ("line", "lines"),
+    ("polyline", "polylines"),
+    ("arc", "arcs"),
+    ("circle", "circles"),
+    ("ellipse", "ellipses"),
+    ("spline", "splines"),
+    ("point", "points"),
+    ("text", "texts"),
+    ("dimension", "dimensions"),
+    ("leader", "leaders"),
+    ("hatch", "hatches"),
+    ("2D solid", "2D solids"),
+    ("area", "areas"),
+];
+
+/// A kind named and not read that could be part of the body, in a person's words (one, more): AutoCAD's own word where it has one.
+fn could_be_body_words(name: &str) -> (String, String) {
+    let (one, more) = match name {
+        "3DSOLID" => ("solid", "solids"),
+        "REGION" => ("region", "regions"),
+        "BODY" => ("body", "bodies"),
+        "MESH" => ("mesh of the newer kind", "meshes of the newer kind"),
+        "ACAD_PROXY_ENTITY" => ("proxy object", "proxy objects"),
+        n if n.ends_with("SURFACE") => ("surface", "surfaces"),
+        n => return (format!("thing named {n}"), format!("things named {n}")),
+    };
+    (one.to_string(), more.to_string())
+}
+
+/// A warning of the reader that says a part of the file was not read: such a part could have been part of the body.
+fn damage(code: &str) -> bool {
+    let code = code.strip_prefix("dwg.").unwrap_or(code);
+    code != "unsupported_entity" && (code.contains("error") || code.contains("missing") || code.contains("truncated") || code.contains("out_of_file") || code == "no_model_space")
+}
+
+/// The year a DWG was saved in, by its first six bytes, in AutoCAD's own name for it.
+pub fn saved_as(bytes: &[u8]) -> Option<&'static str> {
+    Some(match bytes.get(..6)? {
+        b"AC1012" => "AutoCAD Release 13",
+        b"AC1014" => "AutoCAD Release 14",
+        b"AC1015" => "AutoCAD 2000",
+        b"AC1018" => "AutoCAD 2004",
+        b"AC1021" => "AutoCAD 2007",
+        b"AC1024" => "AutoCAD 2010",
+        b"AC1027" => "AutoCAD 2013",
+        b"AC1032" => "AutoCAD 2018",
+        _ => return None,
+    })
+}
+
+/// Whether the first bytes are a DWG's: "AC10" and two digits.
+pub fn written_as_dwg(bytes: &[u8]) -> bool {
+    matches!(bytes.get(..6), Some([b'A', b'C', b'1', b'0', a, b]) if a.is_ascii_digit() && b.is_ascii_digit())
+}
+
+/// A year whose meshes are not vouched for (call 320, decided 5): a mesh in a file saved as AutoCAD 2000 read short with no warning in
+/// the trial, and the reader does not say which kind of mesh it has read; the two years before it are read by the same road.
+fn early(bytes: &[u8]) -> bool {
+    matches!(bytes.get(..6), Some(b"AC1012" | b"AC1014" | b"AC1015"))
+}
+
+/// Counts by kind, in the order they are said.
+#[derive(Default)]
+struct Counts(Vec<(String, String, usize)>);
+
+impl Counts {
+    fn add(&mut self, one: &str, more: &str) {
+        match self.0.iter_mut().find(|(o, _, _)| o == one) {
+            Some(row) => row.2 += 1,
+            None => self.0.push((one.to_string(), more.to_string(), 1)),
+        }
+    }
+    fn said(&self) -> Vec<String> {
+        let rank = |one: &str| DRAWN.iter().position(|(o, _)| *o == one).or_else(|| NOTES.iter().position(|(_, o, _)| *o == one).map(|i| DRAWN.len() + i)).unwrap_or(usize::MAX);
+        let mut rows: Vec<&(String, String, usize)> = self.0.iter().collect();
+        rows.sort_by_key(|(one, _, _)| rank(one));
+        rows.into_iter().map(|(one, more, n)| format!("{n} {}", if *n == 1 { one } else { more })).collect()
+    }
+    fn total(&self) -> usize {
+        self.0.iter().map(|r| r.2).sum()
+    }
+}
+
+/// Things said one after another: "a, b and c".
+pub fn joined(parts: &[String]) -> String {
+    match parts {
+        [] => String::new(),
+        [one] => one.clone(),
+        [init @ .., last] => format!("{} and {last}", init.join(", ")),
+    }
+}
+
+/// How much is gone through before the file is called more than is read at once: the reader's own budget for a walk.
+const MAX_WORK: u64 = 20_000_000;
+/// How deep blocks in blocks are followed.
+const MAX_DEPTH: usize = 32;
+
+struct Walk<'a> {
+    doc: &'a Document,
+    lo: [f64; 3],
+    hi: [f64; 3],
+    points: usize,
+    triangles: usize,
+    faces: usize,
+    meshes: usize,
+    /// The top-level things of the model that gave a point: a mesh, a block set; the loose 3D faces are one (`usize::MAX`).
+    gave: HashSet<usize>,
+    drawn: Counts,
+    not_read: Counts,
+    work: u64,
+    stack: Vec<String>,
+    too_much: bool,
+}
+
+impl<'a> Walk<'a> {
+    fn point(&mut self, top: usize, p: [f64; 3]) {
+        for i in 0..3 {
+            self.lo[i] = self.lo[i].min(p[i]);
+            self.hi[i] = self.hi[i].max(p[i]);
+        }
+        self.points += 1;
+        self.gave.insert(top);
+    }
+
+    fn list(&mut self, entities: &'a [Entity], tf: &Transform, top: Option<usize>, in_block: bool) {
+        for (i, e) in entities.iter().enumerate() {
+            if self.too_much {
+                return;
+            }
+            self.one(e, tf, top.unwrap_or(i), in_block);
+        }
+    }
+
+    fn one(&mut self, e: &'a Entity, tf: &Transform, top: usize, in_block: bool) {
+        self.work += 1;
+        if self.work > MAX_WORK {
+            self.too_much = true;
+            return;
+        }
+        match &e.kind {
+            EntityKind::Face { points, filled: false } => {
+                self.faces += 1;
+                // The 3D faces that stand loose in the model are one body together.
+                let top = if in_block { top } else { usize::MAX };
+                self.triangles += points.len().saturating_sub(2);
+                for p in points {
+                    let q = tf.apply_point(*p);
+                    self.point(top, [q.x, q.y, q.z]);
+                }
+            }
+            EntityKind::Face { filled: true, .. } => self.drawn.add("2D solid", "2D solids"),
+            EntityKind::Mesh { vertices, faces } => {
+                if vertices.is_empty() {
+                    // A mesh whose points did not come (the trial: points of another kind are not read): the body may be short.
+                    self.not_read.add("mesh with no points", "meshes with no points");
+                    return;
+                }
+                self.meshes += 1;
+                self.work += vertices.len() as u64;
+                self.triangles += faces.iter().map(|f| f.len().saturating_sub(2)).sum::<usize>();
+                for p in vertices {
+                    let q = tf.apply_point(*p);
+                    self.point(top, [q.x, q.y, q.z]);
+                }
+            }
+            EntityKind::Insert { block, position, scale, rotation, normal, columns, rows, column_spacing, row_spacing } => {
+                let Some(def) = self.doc.block(block) else {
+                    self.not_read.add("block that could not be found", "blocks that could not be found");
+                    return;
+                };
+                if self.stack.len() >= MAX_DEPTH || self.stack.iter().any(|b| *b == def.name) {
+                    self.not_read.add("block that could not be followed", "blocks that could not be followed");
+                    return;
+                }
+                self.stack.push(def.name.clone());
+                for r in 0..(*rows).max(1) {
+                    for c in 0..(*columns).max(1) {
+                        let offset = Vec3::new(f64::from(c) * column_spacing, f64::from(r) * row_spacing, 0.0);
+                        let local = Transform::from_insert_offset(*position, *scale, *rotation, *normal, def.base_point, offset);
+                        self.list(&def.entities, &tf.compose(&local), Some(top), true);
+                        self.work += 1;
+                    }
+                }
+                self.stack.pop();
+            }
+            EntityKind::Group { children, .. } => self.list(children, tf, Some(top), in_block),
+            EntityKind::Unknown { type_name } => {
+                let name = type_name.strip_prefix("dwg.").unwrap_or(type_name).to_ascii_uppercase();
+                match NOTES.iter().find(|(n, _, _)| *n == name) {
+                    Some((_, one, more)) => self.drawn.add(one, more),
+                    None => {
+                        let (one, more) = could_be_body_words(&name);
+                        self.not_read.add(&one, &more);
+                    }
+                }
+            }
+            EntityKind::Point { .. } => self.drawn.add("point", "points"),
+            EntityKind::Line { .. } => self.drawn.add("line", "lines"),
+            EntityKind::Polyline { .. } => self.drawn.add("polyline", "polylines"),
+            EntityKind::Circle { .. } => self.drawn.add("circle", "circles"),
+            EntityKind::Arc { .. } => self.drawn.add("arc", "arcs"),
+            EntityKind::Ellipse { .. } => self.drawn.add("ellipse", "ellipses"),
+            EntityKind::Spline { .. } => self.drawn.add("spline", "splines"),
+            EntityKind::Text { .. } | EntityKind::MText { .. } => self.drawn.add("text", "texts"),
+            EntityKind::Hatch { .. } => self.drawn.add("hatch", "hatches"),
+            EntityKind::Dimension { .. } => self.drawn.add("dimension", "dimensions"),
+            EntityKind::Polygon { .. } => self.drawn.add("area", "areas"),
+            EntityKind::Leader { .. } => self.drawn.add("leader", "leaders"),
+            EntityKind::Image { .. } => self.drawn.add("picture", "pictures"),
+            EntityKind::Viewport { .. } => self.drawn.add("view", "views"),
+            // A kind of a later reader: it could be part of the body.
+            #[allow(unreachable_patterns)]
+            other => {
+                let name = other.type_name().to_ascii_uppercase();
+                let (one, more) = could_be_body_words(&name);
+                self.not_read.add(&one, &more);
+            }
+        }
+    }
+}
+
+/// The unit the file states: `(Some(unit), None)` read; `(None, None)` none stated; `(None, Some(words))` one stated that is not read,
+/// as the file's own sentence after "the file".
+fn unit_of(unit: LengthUnit) -> (Option<Unit>, Option<String>) {
+    let not = |words: &str| (None, Some(format!("states a length unit that is not read ({words})")));
+    match unit {
+        LengthUnit::Unitless => (None, None),
+        LengthUnit::Inch => (Some(Unit::In), None),
+        LengthUnit::Foot => (Some(Unit::Ft), None),
+        LengthUnit::Millimeter => (Some(Unit::Mm), None),
+        LengthUnit::Centimeter => (Some(Unit::Cm), None),
+        LengthUnit::Meter => (Some(Unit::M), None),
+        LengthUnit::Mile => not("miles"),
+        LengthUnit::Kilometer => not("kilometres"),
+        LengthUnit::Microinch => not("millionths of an inch"),
+        LengthUnit::Mil => not("thousandths of an inch"),
+        LengthUnit::Yard => not("yards"),
+        LengthUnit::Angstrom => not("angstroms"),
+        LengthUnit::Nanometer => not("nanometres"),
+        LengthUnit::Micrometer => not("micrometres"),
+        LengthUnit::Decimeter => not("decimetres"),
+        LengthUnit::Decameter => not("decametres"),
+        LengthUnit::Hectometer => not("hectometres"),
+        LengthUnit::Gigameter => not("gigametres"),
+        LengthUnit::AstronomicalUnit => not("astronomical units"),
+        LengthUnit::LightYear => not("light years"),
+        LengthUnit::Parsec => not("parsecs"),
+        LengthUnit::UsSurveyFoot => not("US survey feet"),
+        #[allow(unreachable_patterns)]
+        _ => not("a unit of another kind"),
+    }
+}
+
+/// What a refusal says of a file the reader could not take: one plain line, the reader's own words in brackets.
+fn refused(error: &cadkit_core::Error) -> String {
+    let words = error.to_string().split_whitespace().collect::<Vec<_>>().join(" ");
+    match error {
+        cadkit_core::Error::LimitExceeded { .. } => format!("the file is more than is read at once: save the thing alone in a file of its own ({words})"),
+        _ => format!("the file is not a whole DWG file, or it is damaged: save it again from the program that made it ({words})"),
+    }
+}
+
+pub fn read(path: &Path) -> Result<Body, String> {
+    let bytes = std::fs::read(path).map_err(|e| format!("cannot read the file: {e}"))?;
+    if !written_as_dwg(&bytes) {
+        return Err("the file is not written as a DWG file (AC10 and two digits first)".to_string());
+    }
+    let Some(year) = saved_as(&bytes) else {
+        let code = String::from_utf8_lossy(&bytes[..6]).to_string();
+        return Err(format!("the file is a DWG saved in a year that is not read ({code}): save it as AutoCAD 2000 or later"));
+    };
+    let doc = cadkit_dwg::read(&bytes, &ReadOptions::new()).map_err(|e| refused(&e))?;
+    let (unit, unit_unread) = unit_of(doc.units.unit);
+
+    let mut walk = Walk {
+        doc: &doc,
+        lo: [f64::MAX; 3],
+        hi: [f64::MIN; 3],
+        points: 0,
+        triangles: 0,
+        faces: 0,
+        meshes: 0,
+        gave: HashSet::new(),
+        drawn: Counts::default(),
+        not_read: Counts::default(),
+        work: 0,
+        stack: Vec::new(),
+        too_much: false,
+    };
+    for model in doc.models.iter().filter(|m| m.kind == ModelKind::Model) {
+        walk.list(&model.entities, &Transform::identity(), None, false);
+    }
+    if walk.too_much {
+        return Err("the file is more than is read at once: save the thing alone in a file of its own".to_string());
+    }
+    // A sheet for printing that holds anything but its views of the model.
+    let sheets = doc.layouts().filter(|m| m.entities.iter().any(|e| !matches!(e.kind, EntityKind::Viewport { .. }))).count();
+    // A part of the file the reader says it could not read, counted once for each thing it names.
+    let mut damaged: HashSet<String> = HashSet::new();
+    for (i, w) in doc.warnings.iter().enumerate() {
+        if damage(&w.code) {
+            damaged.insert(w.object.map(|o| format!("object {o}")).unwrap_or_else(|| format!("warning {i}")));
+        }
+    }
+    for _ in 0..damaged.len() {
+        walk.not_read.add("damaged part of the file", "damaged parts of the file");
+    }
+
+    let sheet_words = if sheets == 0 { String::new() } else { format!(" ({} for printing left out)", if sheets == 1 { "1 sheet".to_string() } else { format!("{sheets} sheets") }) };
+    // Nothing read: no point, nothing drawn, and nothing named but the parts the reader says it could not read.
+    if walk.points == 0 && walk.drawn.total() == 0 && walk.not_read.total() == damaged.len() {
+        return Err(format!("nothing in the file was read{sheet_words}: save it again from the program that made it"));
+    }
+    if walk.points == 0 && walk.not_read.total() == 0 {
+        return Err(format!("the file is a drawing, not a model: {}, and no body", joined(&walk.drawn.said())));
+    }
+    if walk.points == 0 {
+        walk.lo = [0.0; 3];
+        walk.hi = [0.0; 3];
+    }
+    if walk.lo.iter().chain(&walk.hi).any(|x| !x.is_finite()) {
+        return Err("the file has a point that is not a number the program holds (not a number, or beyond any size): save it again from the program that made it".to_string());
+    }
+    let bodies = walk.gave.len();
+    // The blocks set in the model that gave the body a point.
+    let model = doc.model_space().map(|m| m.entities.as_slice()).unwrap_or(&[]);
+    let blocks = walk.gave.iter().filter(|i| matches!(model.get(**i).map(|e| &e.kind), Some(EntityKind::Insert { .. }))).count();
+    let old_meshes = if early(&bytes) { walk.meshes } else { 0 };
+    let unread = walk.not_read.total();
+    Ok(Body {
+        format: Format::Dwg,
+        lo: walk.lo,
+        hi: walk.hi,
+        unit,
+        unit_unread,
+        triangles: walk.triangles,
+        solids: bodies,
+        faces: walk.faces,
+        unmeshed: 0,
+        unused: 0,
+        weighted: 0,
+        unread,
+        unread_first: if unread == 0 { None } else { Some(joined(&walk.not_read.said())) },
+        dwg: Some(Dwg { saved_as: year.to_string(), meshes: walk.meshes, blocks, sheets, left_out: walk.drawn.said(), old_meshes }),
+    })
+}

@@ -1,0 +1,94 @@
+# Worker's report: contract 320F1c (a maker's DWG model as an item)
+
+Handed back 2026-12-12. Written down here by the lead from the worker's own
+text (the worker's report file was not written). The worker built in its own
+copy of the tree; nothing was committed by it. What the lead ran and ruled is
+call 322.
+
+## What the worker ran
+
+| check | result |
+|---|---|
+| `cargo test -p plumbline-bodies -p plumbline-files -p plumbline` | before 175 passed; after 193 passed, 0 failed |
+| `cargo build -p plumbline-app` | passes |
+| `demos/maker-dwg.sh` | every step passed; red at step 1 on the programs of before ("not a kind BuildOS reads") |
+| `demos/maker-shape.sh`, `demos/kind.sh` | passed |
+| the three gates, `tools/licenses.sh`, `tools/portmap.sh` | pass |
+
+18 new tests: 14 in `crates/bodies/tests/dwg.rs`, 4 in
+`crates/cli/tests/makerdwg.rs`. No test that was there is changed, removed or
+renamed. The build gained `cadkit-dwg` 0.5.8 and `cadkit-core` 0.5.8, both MIT
+OR Apache-2.0, and nothing else.
+
+## How it reads a DWG
+
+- The reader's answer gains one part, what only a DWG says (the year saved
+  as, meshes, blocks, sheets, what was left out, meshes of an early year). A
+  saved job is unchanged.
+- Its own walk of the model: sizes from the points of 3D faces and meshes
+  only, each block placed by the reader crate's own placement (which lays a
+  tilted block by AutoCAD's rule), a block in a block followed. The reader's
+  own box is not used.
+- The notes are one table (`NOTES` in `crates/bodies/src/dwg.rs`).
+- Bodies are counted as each mesh in the model, each block set that gives a
+  point, and the loose 3D faces together as one.
+
+## Every new sentence a person reads
+
+1. "(DWG saved as AutoCAD 2000, the file states inches)" in the first line of
+   the reply. Years named: Release 13, Release 14, 2000, 2004, 2007, 2010,
+   2013, 2018.
+2. "6 faces read", "1 mesh read", "6 faces read, in 1 block set in the model".
+3. "the file holds 2 bodies, and the sizes are of the box round all of them".
+4. "not the thing, and left out of its sizes: 2 lines, 1 circle, 1 text, 1
+   label and 1 construction line".
+5. "1 sheet for printing was left out: what is on it is not the thing".
+6. "1 solid is in the file, and a solid in a DWG is not read: export the model
+   as a mesh or as STEP".
+7. "{things} could be part of the body and was not read: export the model as a
+   mesh or as STEP" (region, body, surface, mesh of the newer kind, proxy
+   object, thing named X, mesh with no points, block that could not be found
+   or followed, damaged part of the file).
+8. "a mesh in a DWG saved as AutoCAD 2000 is not vouched for: save it as
+   AutoCAD 2004 or later".
+9. "the file is a drawing, not a model: 8 lines and 1 circle, and no body".
+10. "nothing in the file was read: save it again from the program that made
+    it".
+11. "the file is not a whole DWG file, or it is damaged: save it again from
+    the program that made it (the reader's words)".
+12. "the file is more than is read at once: save the thing alone in a file of
+    its own".
+13. "the file is a DWG saved in a year that is not read (AC1009): save it as
+    AutoCAD 2000 or later".
+14. In `kind`: "the file is not what its ending says: it is not written as a
+    DWG file (AC10 and two digits first)".
+15. On import of a file ending `.dwg` that is not one: "...; save it again as
+    a DWG file, or give it the ending of what it is".
+16. A unit stated and not read: "the file states a length unit that is not
+    read (yards)".
+
+## Where the page was not built as written
+
+- 34.5 in is shown "34 1/2 in": the program shows a length that is a whole
+  sixteenth that way today, and any other in decimals. No display code was
+  changed; the script and the tests check "34 1/2 in".
+- Step 13's refusal does not hold the words "no item was made", as a STEP
+  refusal does not; no item is made and the job is byte for byte.
+
+## The worker's own choices, for the lead
+
+- A mesh in a file saved as Release 13 or 14 is treated as one in a 2000 file.
+- A part of the file the reader warns it could not read costs the file its
+  sizes; a warning of a kind not read does not (that is the two cases of call
+  320).
+- Bodies on layers that are off or frozen are taken in.
+- A tilted block's place is given to the reader crate's placement as the file
+  has it; none of the four block files could show whether that is right for a
+  tilted block set away from the origin.
+
+## Not right, and not touched
+
+The first line of `crates/bodies/src/lib.rs` still says "an OBJ file or a STEP
+file". The reader program's own line "the reader reads obj or step, not ..."
+is as it was. Five warnings in the window's crate and one of a crate to come
+were there before.

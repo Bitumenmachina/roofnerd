@@ -47,7 +47,7 @@ pub fn read(path: &Path) -> Result<Body, String> {
         // A face that names a point the file does not have, in a file with a line not read: the line is the cause (a point written so that it
         // was not read), and the body comes in without sizes, saying so.
         Err(tobj::LoadError::FaceVertexOutOfBounds | tobj::LoadError::FaceTexCoordOutOfBounds | tobj::LoadError::FaceNormalOutOfBounds | tobj::LoadError::FaceColorOutOfBounds) if unread > 0 => {
-            return Ok(Body { format: Format::Obj, lo: [0.0; 3], hi: [0.0; 3], unit: None, unit_unread: None, triangles: 0, solids: 0, faces: 0, unmeshed: 0, unused: 0, weighted, unread, unread_first });
+            return Ok(Body { format: Format::Obj, lo: [0.0; 3], hi: [0.0; 3], unit: None, unit_unread: None, triangles: 0, solids: 0, faces: 0, unmeshed: 0, unused: 0, weighted, unread, unread_first, dwg: None });
         }
         Err(why) => return Err(said(why)),
     };
@@ -78,7 +78,7 @@ pub fn read(path: &Path) -> Result<Body, String> {
         return Err("the file has no faces, so there is no body to size: export it again from the program that made it, as a model with faces (no face line found)".to_string());
     }
     let unused = unused_points(&text);
-    Ok(Body { format: Format::Obj, lo, hi, unit: None, unit_unread: None, triangles, solids: objects, faces: 0, unmeshed: 0, unused, weighted, unread, unread_first })
+    Ok(Body { format: Format::Obj, lo, hi, unit: None, unit_unread: None, triangles, solids: objects, faces: 0, unmeshed: 0, unused, weighted, unread, unread_first, dwg: None })
 }
 
 /// The file with every point's line cut to its first three numbers; the points with a fourth number alone that is not 1, counted; and the lines

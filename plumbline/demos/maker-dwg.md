@@ -11,22 +11,26 @@ beside this one in scratch; none of those tools is in the repository or is
 needed to run this). The trial the piece rests on is
 `research/trial-dwg-1211.md`.
 
-An item's size is shown as the program shows one today: decimals of an inch
-to four places with the noughts cut. By hand:
+An item's size is shown as the program shows one today: a size that is a
+whole sixteenth of an inch as the trade writes it (34 1/2 in), any other in
+decimals of an inch to four places with the noughts cut (call 322: this page
+first wrote 34.5 in). By hand:
 
 | file | saved as | what is in it | in inches | shown |
 |---|---|---|---|---|
-| `box-faces-in.dwg` | AutoCAD 2000, inches stated | a box of six 3D faces, 24 x 18 x 34.5 | no conversion | width 24 in, depth 18 in, height 34.5 in |
+| `box-faces-in.dwg` | AutoCAD 2000, inches stated | a box of six 3D faces, 24 x 18 x 34.5 | no conversion | width 24 in, depth 18 in, height 34 1/2 in |
 | `box-faces-mm.dwg` | AutoCAD 2018, millimetres stated | a box of six 3D faces, 610 x 457 x 876 | 610 / 25.4 = 24.0157; 457 / 25.4 = 17.9921; 876 / 25.4 = 34.4882 | width 24.0157 in, depth 17.9921 in, height 34.4882 in |
-| `box-faces-ft.dwg` | AutoCAD 2007, feet stated | a box of six 3D faces, 2 x 1.5 x 2.875 | 2 x 12 = 24; 1.5 x 12 = 18; 2.875 x 12 = 34.5 | width 24 in, depth 18 in, height 34.5 in |
+| `box-faces-ft.dwg` | AutoCAD 2007, feet stated | a box of six 3D faces, 2 x 1.5 x 2.875 | 2 x 12 = 24; 1.5 x 12 = 18; 2.875 x 12 = 34.5 | width 24 in, depth 18 in, height 34 1/2 in |
 | `box-mesh-nounit.dwg` | AutoCAD 2010, no unit stated | one mesh of six faces, 24 x 18 x 34.5 | said to be inches: no conversion; said to be mm: 24 / 25.4 = 0.9449; 18 / 25.4 = 0.7087; 34.5 / 25.4 = 1.3583 | as said |
-| `box-in-block-x2.dwg` | AutoCAD 2013, inches stated | a block holding the box, set in the model once, stretched to twice its width | 24 x 2 = 48; 18; 34.5 | width 48 in, depth 18 in, height 34.5 in |
-| `two-boxes.dwg` | AutoCAD 2004, inches stated | two meshes, the box from x 0 to 24 and again from x 100 to 124 | the box round both: 124; 18; 34.5 | width 124 in, depth 18 in, height 34.5 in |
-| `box-and-sheet.dwg` | AutoCAD 2010, inches stated | the box in the model; on a sheet for printing, a face 1,000 x 700 | the model only: 24; 18; 34.5 | width 24 in, depth 18 in, height 34.5 in |
-| `box-with-notes.dwg` | AutoCAD 2018, inches stated | the box of six 3D faces, and round it 2 lines (one 60 long, one 50 up), a circle 60 across, a text, a label to fill in and a construction line | the faces only: 24; 18; 34.5 (the box round everything is 60 x 60 x 50) | width 24 in, depth 18 in, height 34.5 in |
-| `box-in-block-turned.dwg` | AutoCAD 2010, inches stated | a block holding the box, set at (10, 5, 0) and turned 90 degrees | turned a quarter: 18; 24; 34.5 | width 18 in, depth 24 in, height 34.5 in |
-| `block-in-block.dwg` | AutoCAD 2013, inches stated | the box in a block, that block in a second at twice its width, the second set in the model turned 90 degrees | 24 x 2 = 48, then turned a quarter: 18; 48; 34.5 | width 18 in, depth 48 in, height 34.5 in |
-| `box-in-block-tilted.dwg` | AutoCAD 2004, inches stated | a block holding the box, set on its side: its up along the model's x | as AutoCAD lays such a block (below): 34.5; 24; 18 | width 34.5 in, depth 24 in, height 18 in |
+| `box-in-block-x2.dwg` | AutoCAD 2013, inches stated | a block holding the box, set in the model once, stretched to twice its width | 24 x 2 = 48; 18; 34.5 | width 48 in, depth 18 in, height 34 1/2 in |
+| `two-boxes.dwg` | AutoCAD 2004, inches stated | two meshes, the box from x 0 to 24 and again from x 100 to 124 | the box round both: 124; 18; 34.5 | width 124 in, depth 18 in, height 34 1/2 in |
+| `box-and-sheet.dwg` | AutoCAD 2010, inches stated | the box in the model; on a sheet for printing, a face 1,000 x 700 | the model only: 24; 18; 34.5 | width 24 in, depth 18 in, height 34 1/2 in |
+| `box-with-notes.dwg` | AutoCAD 2018, inches stated | the box of six 3D faces, and round it 2 lines (one 60 long, one 50 up), a circle 60 across, a text, a label to fill in and a construction line | the faces only: 24; 18; 34.5 (the box round everything is 60 x 60 x 50) | width 24 in, depth 18 in, height 34 1/2 in |
+| `box-in-block-turned.dwg` | AutoCAD 2010, inches stated | a block holding the box, set at (10, 5, 0) and turned 90 degrees | turned a quarter: 18; 24; 34.5 | width 18 in, depth 24 in, height 34 1/2 in |
+| `block-in-block.dwg` | AutoCAD 2013, inches stated | the box in a block, that block in a second at twice its width, the second set in the model turned 90 degrees | 24 x 2 = 48, then turned a quarter: 18; 48; 34.5 | width 18 in, depth 48 in, height 34 1/2 in |
+| `box-in-block-tilted.dwg` | AutoCAD 2004, inches stated | a block holding the box, set on its side: its up along the model's x | as AutoCAD lays such a block (below): 34.5; 24; 18 | width 34 1/2 in, depth 24 in, height 18 in |
+| `block-tilted-away.dwg` | AutoCAD 2010, inches stated | the box of six 3D faces at the origin, and a block holding the same box set on its side (its up along the model's x) at (10, 5, 40) along its own three directions | the tilted box lies from (40, 10, 5) to (74.5, 34, 23) (below); the box round both: 74.5; 34; 34.5 | width 74 1/2 in, depth 34 in, height 34 1/2 in |
+| `box-and-hidden.dwg` | AutoCAD 2013, inches stated | the box of six 3D faces; a box 60 x 60 x 60 on a frozen layer; a face out to x 100 on a layer switched off | what is shown only: 24; 18; 34.5 | width 24 in, depth 18 in, height 34 1/2 in |
 | `solid-body.dwg` | AutoCAD 2018, inches stated | one solid (the kind a modelling program makes; its points are not written in the open) | not read | width, depth, height Unknown |
 | `mesh-ac1015.dwg` | AutoCAD 2000, inches stated | one mesh of six faces, 24 x 18 x 34.5 | not vouched for | width, depth, height Unknown |
 | `drawing-only.dwg` | AutoCAD 2013, inches stated | a plan and a front view side by side: 8 lines and 1 circle, no body | none | no item |
@@ -54,6 +58,19 @@ the block's x lies along the model's y, its y along the model's z, its z
 along the model's x; the box 24 x 18 x 34.5 is then 34.5 across x, 24
 across y, 18 up.
 
+**A tilted block's place is given along its own directions**, as the DXF
+reference has it. For an up of (1, 0, 0) those are the model's y, z and x,
+so a place of (10, 5, 40) is the model's (40, 10, 5): the box 24 x 18 x 34.5
+then lies from (40, 10, 5) to (74.5, 34, 23). Read as a place in the model
+it would lie from (10, 5, 40) to (44.5, 29, 58), and the box round it and
+the box at the origin would be 44.5 x 29 x 58 where it is 74.5 x 34 x 34.5.
+(A second reader, ezdxf, gives the same corners.)
+
+**What is not shown is not the thing.** A body on a layer that is off or
+frozen, or made not to show, is left out of the sizes and counted, and a
+block set on such a layer is left out whole: a maker keeps a clearance or a
+door's swing on a layer of its own.
+
 **What the reader names and does not read** is one of two things. A thing
 that could be part of the body (a solid, a region, a surface, the newer
 kind of mesh, and any kind not listed here as a note) costs the file its
@@ -68,7 +85,7 @@ counted.
    text file named `plan.dwg` (the script makes it): "the file is not what
    its ending says".
 2. A new job. `import maker-model <job> box-faces-in.dwg --as fixture`: one
-   item "box-faces-in", a fixture; width 24 in, depth 18 in, height 34.5 in,
+   item "box-faces-in", a fixture; width 24 in, depth 18 in, height 34 1/2 in,
    each Assumed, each naming the file and saying it is the extent of its
    body and that the file states inches. The reply says it is a DWG saved as
    AutoCAD 2000 and counts what was read (6 faces); maker and model Unknown,
@@ -79,7 +96,7 @@ counted.
    depth 17.9921 in, height 34.4882 in, Assumed; the reply says the file
    states millimetres and that it was saved as AutoCAD 2018.
 4. `box-faces-ft.dwg --as fixture --name "Box, feet"`: width 24 in, depth
-   18 in, height 34.5 in; the reply says the file states feet.
+   18 in, height 34 1/2 in; the reply says the file states feet.
 5. `box-mesh-nounit.dwg --as fixture --name "No unit"`: the item comes in
    with its three sizes Unknown; the reply says the file states no unit,
    gives the body as it lies in the file (24 x 18 x 34.5) and says how to say
@@ -94,15 +111,15 @@ counted.
 8. `box-in-block-x2.dwg --as furnishing`: width 48 in, depth 18 in, height
    34.5 in: a block set in the model is read where it is set and at the size
    it is set.
-9. `two-boxes.dwg --as fixture`: width 124 in, depth 18 in, height 34.5 in;
+9. `two-boxes.dwg --as fixture`: width 124 in, depth 18 in, height 34 1/2 in;
    the reply says the file holds 2 bodies and the sizes are of the box round
    both.
 10. `box-and-sheet.dwg --as fixture`: width 24 in, depth 18 in, height
     34.5 in. What is on a sheet for printing is not the thing and is not in
-    its sizes; the reply says 1 sheet was left out.
+    its sizes; the reply says 1 layout sheet was left out.
 11. `solid-body.dwg --as fixture`: the item comes in with its three sizes
     Unknown; the reply says 1 solid is in the file and a solid in a DWG is
-    not read, and to export the model as a mesh or as STEP. No size is given
+    not read, and to export the model as STEP or OBJ. No size is given
     from part of a thing.
 12. `mesh-ac1015.dwg --as fixture`: the item comes in with its three sizes
     Unknown; the reply says a mesh in a DWG saved as AutoCAD 2000 is not
@@ -136,11 +153,16 @@ counted.
     34.5 in, Assumed. The reply says what was left out of the sizes, by
     count: 2 lines, 1 circle, 1 text, 1 label, 1 construction line.
 21. `box-in-block-turned.dwg --as fixture`: width 18 in, depth 24 in,
-    height 34.5 in.
+    height 34 1/2 in.
 22. `block-in-block.dwg --as fixture`: width 18 in, depth 48 in, height
     34.5 in.
-23. `box-in-block-tilted.dwg --as fixture`: width 34.5 in, depth 24 in,
+23. `box-in-block-tilted.dwg --as fixture`: width 34 1/2 in, depth 24 in,
     height 18 in.
+
+24. `block-tilted-away.dwg --as fixture`: width 74 1/2 in, depth 34 in,
+    height 34 1/2 in; the reply says the file holds 2 bodies.
+25. `box-and-hidden.dwg --as fixture`: width 24 in, depth 18 in, height
+    34 1/2 in. The reply says 7 faces on layers not shown were left out.
 
 Red before the piece: 1 (the program says a DWG is not a kind it reads), and
 so every step after it. Green after.
