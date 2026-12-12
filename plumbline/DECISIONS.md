@@ -15816,3 +15816,23 @@ failed, and `structure-takeoff.sh` (nineteen points), `sixteen-trim.sh`
 and `trim.sh` pass. No expectation moved. Changed for a person: "2 5/4x6
 boards", "12 5/4x6" and "3-5/4 x 6" are 5/4x6 again; "1 - 1/4 x 6" names
 no size.
+
+## Call 339: T3 is closed at this round; three writings are kept as they are (2026-12-12)
+
+`research/judgment-takeoff-1212e.md`: the judge that found call 337's
+fault reran its lines and about fifty more on the mended program. No wrong
+size was given as "from the line's own words"; no quantity or dollar
+moved; findings 1 and 2 of the reading before are mended.
+
+**Decided.**
+
+1. **T3 with its mend stands** and is accepted when the whole check and
+   the commit's check pass on a head that holds it (671a46e or later).
+2. **Three writings are kept as they are until the tag** (call 336): a
+   count before a size written with spaces ("12 5/4 x 6" names no size,
+   where "12 5/4x6" is read); a mixed number with a hyphen touching one
+   side or with two spaces ("2 -1/4 x 6" says "1/4x6 is not a size this
+   draws"); a count before 4/4, 6/4 or 8/4 names a size not drawn. Each is
+   flagged on the line, drawn at the default, in no quantity or price, and
+   mended by retyping. They are in `STATUS.md` as not right.
+3. **Trim sizes are not opened again before the tag.**
