@@ -524,6 +524,13 @@ is not right.
 **Small things that cost time.** `target/` grows past 12 GB: delete
 `target/debug/incremental` and scratch targets when a link fails or the disk is short
 (`COMMITTED_LEAN=1 tools/committed.sh` is the commit check for a short disk, call 253).
+**Two working copies never build into one build folder**: cargo names a
+workspace crate's built files by its place in the workspace, not on the disk,
+and judges freshness by time, so a second copy takes the first's build as its
+own (on 2026-12-12 a lead's run failed on a worker's older `plumbline-bodies`
+that way; the reverse would have passed on code that was not there). Each copy
+has its own folder, or one copy uses a folder at a time and touches each
+crate's root before its first build.
 A removal names the literal path, not a shell variable. IfcOpenShell is LGPL and is
 only ever run as an outside checker (`tools/ifc-check.py`), never linked. The default
 branch `main` has none of this (it holds the earlier program). The same commits are
