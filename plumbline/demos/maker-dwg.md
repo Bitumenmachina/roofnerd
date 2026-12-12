@@ -232,6 +232,73 @@ the xref into a block reference").
 
 Red before the mend: 29 (the line of 150 bodies) to 35. Green after.
 
+## The words (call 327)
+
+The judge's words of call 325, ruled sentence by sentence in call 327.
+Nine more made-up files, and two the script makes:
+
+| file | what it holds | by hand |
+|---|---|---|
+| `tiny.dwg` | AutoCAD 2010, inches stated: a box 0.00004 in each way | under a ten-thousandth each way: no size |
+| `sheet-only.dwg` | AutoCAD 2010: the box 24 x 18 x 34.5 on a layout sheet, nothing in model space | no item |
+| `lines-and-sheet-body.dwg` | AutoCAD 2010: one line in model space, the box on a layout sheet | no item |
+| `hidden-face.dwg` | AutoCAD 2010, inches stated: the box in a block, and in the block a face 200 x 90 hidden in the CAD program | the box alone: 24; 18; 34.5 |
+| `box-and-empty-mesh.dwg` | AutoCAD 2010, inches stated: the box, and a mesh with no points | the box alone: 24; 18; 34.5 |
+| `box-yd.dwg` | AutoCAD 2010, yards stated: 0.6667 x 0.5 x 0.9583 | x 36: 24; 18; 34.5 |
+| `box-dm.dwg` | AutoCAD 2010, decimetres stated: 6.096 x 4.572 x 8.763 | x 100/25.4: 24; 18; 34.5 |
+| `box-usft.dwg` | AutoCAD 2010, US survey feet stated: 1.999996 x 1.499997 x 2.874994 | x 12.000024: 24; 18; 34.5 |
+| `cut-past-model.dwg` | the first 5,225 bytes of `box-faces-in.dwg` (5,325): cut after its model | no size vouched for |
+
+36. `tiny.dwg --as fixture`: an item is made; width, depth and height are
+    each Unknown, "its body is under 0.0001 in in that direction (the
+    file's x)", and y, and z. Today: "its body is flat in that direction".
+37. The script copies `box-faces-in.dwg` as `box.pdf` and as `box` (no
+    ending). `kind` says of each "a maker's model", as it says of the file
+    under its own name. `import maker-model` of each: width 24 in, depth 18
+    in, height 34 1/2 in. Today: `kind box.pdf` says "DWG is a closed
+    format this program cannot read"; `kind box` says "not a kind BuildOS
+    reads"; the import of each says "it is not an IFC file this can read".
+38. The script writes a file that begins "AC1009" (a DWG saved before
+    Release 13) as `old.dwg`. `kind` says "not read: the file is a DWG
+    saved before AutoCAD Release 13, which is not read: save it as AutoCAD
+    2004 or later". The import refuses in the same sentence and the job is
+    byte for byte what it was. Today: `kind` says "a maker's model"; the
+    import says "saved in a year that is not read (AC1009): save it as
+    AutoCAD 2000 or later".
+39. `sheet-only.dwg --as fixture`: refused, the job byte for byte: "nothing
+    is in model space (1 layout sheet left out): put the body in model
+    space in the CAD program and save". Today: "nothing in the file was
+    read (1 layout sheet left out): save it again from the program that
+    made it".
+40. `lines-and-sheet-body.dwg --as fixture`: refused, the job byte for
+    byte: "the file is a drawing, not a model: 1 line, and no body (1
+    layout sheet left out)". Today the sheet is not said.
+41. `hidden-face.dwg --as fixture`: width 24 in, depth 18 in, height 34 1/2
+    in. The reply says "left out, hidden: 1 face" and nowhere "on layers
+    not shown". Today: "left out, on layers not shown: 1 face".
+42. `box-and-empty-mesh.dwg --as fixture`: width 24 in, depth 18 in, height
+    34 1/2 in, Assumed. The reply says "left out of its sizes: 1 mesh of no
+    size". Today the three sizes are Unknown, "1 mesh with no points not
+    read: export the model as STEP or OBJ".
+43. `mesh-ac1015.dwg --as fixture` (step 12's file): the reply says "1
+    mesh, not vouched for" and nowhere "1 mesh read". The three sizes are
+    Unknown as in step 12.
+44. `box-yd.dwg`, `box-dm.dwg`, `box-usft.dwg`, each `--as fixture`: width
+    24 in, depth 18 in, height 34 1/2 in, Assumed. Each size's source ends
+    "the file states yards", "the file states decimetres", "the file
+    states US survey feet". Today the three sizes of each are Unknown,
+    "states a length unit that is not read".
+45. `cut-past-model.dwg --as fixture`: an item is made; the three sizes are
+    Unknown, "1 damaged part of the file not read: save it again from the
+    program that made it". Today the sentence ends "export the model as
+    STEP or OBJ".
+
+The sentence a DWG is refused with as a plan is `demos/dxf.sh` step 6
+(call 327 point 3).
+
+Red before the mend: 36 to 45. Green after. Steps 1 to 35 say what they
+said.
+
 ## Not in this piece
 
 A DXF file. A DWG written out. A DWG of plans brought in as a plan to trace

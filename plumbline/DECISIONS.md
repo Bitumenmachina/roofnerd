@@ -15281,3 +15281,87 @@ something out said so and named it. Seven findings.
 
 Points 1 to 3 are contract 319T-fix; the page has them as points 8 to 10,
 by hand, written first.
+
+## Call 327: the DWG reader's words, ruled sentence by sentence (2026-12-12)
+
+**What it was.** Call 325 point 8 left the judge's words (F7, F8, F10, F11)
+to a second mend. The first mend (contract 320F1c-fix3, sizes) is back and
+in the tree as a checkpoint: by the lead's run on the main tree 207 tests
+pass in the three crates; the lead's run of the page's 35 steps is owed and
+waits for the window runs to end. Each sentence below was read on the
+mended program first (`handoff/words-owed.md` has what each says today).
+
+**What is ruled** (contract 320F1c-fix4; the page's steps 36 to 45 are
+written first, `demos/maker-dwg.md`).
+
+1. *A DWG is known by how it begins, whatever it is called* (F8). `kind`
+   and `import maker-model` say one thing of one file: a file that begins
+   as a DWG does is told and read as a `.dwg` is, under any ending and
+   under none. (`kind` looks at the first six bytes of a file whose ending
+   it does not know, and at no more of it.) The precedent is call 221
+   point 7, which refuses a DWG as a plan whatever the file is called.
+2. *`kind` refuses what the import refuses by the file's first bytes*: a
+   DWG saved before Release 13 is "not read", in the import's words. A
+   drawing with no body and a file cut short are still "a maker's model"
+   to `kind`: it reads how a file begins, as it does for a STEP file, and
+   the import says what is in it. Written here as so, not as a fault.
+3. *A DWG as a plan* (the stale sentence in `crates/plans`): "{name} is an
+   AutoCAD drawing (DWG, AutoCAD 2004). To trace over it, save it as a DXF
+   in the CAD program (Save As, DXF) and bring that in". The program reads
+   a DWG as a maker's model and says nothing of that here: a plan is not
+   one. **Expectations moved:** `demos/dxf.sh` step 6, three lines, from
+   "DWG is a closed format this program cannot read ..." to the words
+   above. The test in `crates/plans/tests/dxf.rs` holds as written.
+4. *A file older than is read* (F10): "the file is a DWG saved before
+   AutoCAD Release 13, which is not read: save it as AutoCAD 2004 or
+   later". 2004 is the first year in which everything read is vouched for
+   (call 322), so it is the one year advised anywhere. **Expectation
+   moved:** `crates/bodies/tests/dwg.rs`, the Release 12 line. A year the
+   reader does not know at all keeps today's words.
+5. *A body only on a layout sheet* (F10): "nothing is in model space (1
+   layout sheet left out): put the body in model space in the CAD program
+   and save". "Model space" is Autodesk's word and the CAD user's. With no
+   sheet in the file the sentence stays "nothing in the file was read:
+   save it again from the program that made it".
+6. *A drawing whose body is on a sheet* (F10): the sheet is said, "the
+   file is a drawing, not a model: 1 line, and no body (1 layout sheet
+   left out)".
+7. *A thing hidden in the CAD program* (F11) is not "on layers not shown":
+   it is said "left out, hidden: 1 face". "Hide Objects" is Autodesk's
+   word for it (AutoCAD's help, HIDEOBJECTS). What is left out by its layer
+   keeps "left out, on layers not shown", so no step of call 323 moves.
+8. *A mesh with no points* (F11) is nothing, as a face of no size is: it
+   is left out and said with them, "left out of its sizes: 1 mesh of no
+   size", and no size goes Unknown for it.
+9. *A mesh not vouched for is not "read"* (F11): in a file of AutoCAD 2000
+   or earlier the line is "1 mesh, not vouched for" where it was "1 mesh
+   read".
+10. *A damaged part says the damage's advice* (F11): where a part of the
+    file is damaged and the file passes its own check, the reason ends
+    "save it again from the program that made it", never "export the model
+    as STEP or OBJ". A thing's name stays the file's own ("1 thing named
+    HELIX"): it is the word a CAD user searches by.
+11. *Yards, decimetres and US survey feet are read* (F11). The lengths are
+    Autodesk's table, the one the plan reader holds (`units_of` in
+    `crates/plans/src/dxf.rs`): a yard 36 in, a decimetre 100/25.4 in, a US
+    survey foot 12.000024 in. One table for one number: a test holds the
+    two readers to the same figure for each unit both read. The source
+    says the unit in the file's words ("the file states yards"). Miles,
+    kilometres and the units of machining and of the sky stay not read: no
+    product is drawn in them. `--unit` still takes in, ft, mm, cm and m
+    only.
+12. *A size under a ten-thousandth of an inch is not "flat"* (F7): where a
+    body has extent in a direction and it is under 0.00005 in, the size is
+    Unknown and says "its body is under 0.0001 in in that direction (the
+    file's x)". "Flat" stays for an extent of nothing. This is on the one
+    road all model files take, so an OBJ or a STEP says the same.
+
+**Not in this mend, and where each is kept.** "taken as standing on z ..."
+on every reply; "(as its sheet says; not yet checked)" of an item from a
+model file; "24 in" on the import and "2' 0\"" on the place; a width of
+millions of inches with no thousands mark: all V5's, in
+`handoff/words-owed.md`. OBJ and STEP still say "and the sizes are of the
+box round all of them" where no size is given (call 325 point 6 was the
+DWG's): added to V5's list. "bind them" for more than one xref is the
+worker's and is kept. An xref on a layer that is only off is counted as an
+xref not read, sizes Unknown: the safe side, kept.

@@ -354,8 +354,11 @@ Everything is in this branch; nothing that matters was left on the machine it wa
    read 302 in and 340 in), a mesh's point that no face uses and a face of no size set the width (500 in,
    5000 in for a box 24 in wide); two bodies of loose faces are not said to be two; an xref is not said.
    The page has them as steps 29 to 35, red today; `handoff/contracts/contract-320F1c-fix3.md` is the
-   mend of the sizes, **handed back green by the worker's run (207 tests, steps 1 to 35) and in the tree
-   for the lead's run**; its words follow in a second; then the whole check and the commit's check;
+   mend of the sizes, **in the tree as a checkpoint: the lead's run of the three crates' 207 tests is green;
+   its run of the page's 35 steps is owed**. **The words are ruled sentence by sentence (call 327)** and
+   are the second mend, `handoff/contracts/contract-320F1c-fix4.md`: the page has them as steps 36 to 45
+   with nine more made-up files (thirty-seven in all), red today; then a second judgment, the whole
+   check and the commit's check;
    then a Revit family answered with what to ask its maker for; F2 the harness's door; F3 a
    shape's rows that cut, drill, ease, turn and sweep; F4 the model as glTF and the clashes as BCF.
    `research/survey-cad-repos-1208.md` is the eight CAD projects Patrick sent, read at their own pages.

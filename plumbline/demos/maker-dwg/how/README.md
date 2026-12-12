@@ -6,7 +6,7 @@ maker's file. They were made on 2026-12-11 for the trial of call 320
 (`research/trial-dwg-1211.md`), in scratch, by two tools run beside the
 program:
 
-1. `gen.py`, `gen2.py`, `gen3.py`, `gen4.py` and `gen5.py` (here) write each body as a DXF file with ezdxf
+1. `gen.py`, `gen2.py`, `gen3.py`, `gen4.py`, `gen5.py` and `gen6.py` (here) write each body as a DXF file with ezdxf
    1.3.4 (MIT).
 2. `dxf2dwg -y --as <year> -o <name>.dwg <name>.dxf`, of LibreDWG 0.15, writes
    the DWG. LibreDWG is GPL: it was built and run in scratch as a program of
@@ -43,6 +43,12 @@ program:
 | `two-face-boxes.dwg` | `t26-two-face-boxes.dxf` (judge-g1.py) | r2010 |
 | `box-and-stray-point.dwg` | `t11-unused-point.dxf` (judge-g2.py) | r2010 |
 | `box-and-xref.dwg` | `t25-xref.dxf` (judge-g2.py); the other file it names does not exist | r2010 |
+| `tiny.dwg` | `t16-tiny.dxf` (judge-g1.py) | r2010 |
+| `sheet-only.dwg` | `t10-sheet-only.dxf` (judge-g1.py) | r2010 |
+| `hidden-face.dwg` | `t32-invisible-in-block.dxf` (judge-g1.py) | r2010 |
+| `box-yd.dwg`, `box-dm.dwg` | `t7-unit-yd.dxf`, `t7-unit-dm.dxf` (judge-g1.py) | r2010 |
+| `lines-and-sheet-body.dwg`, `box-and-empty-mesh.dwg`, `box-usft.dwg` | the DXF of the same name (gen6.py, 2026-12-12, for call 327) | r2010 |
+| `cut-past-model.dwg` | `head -c 5225 box-faces-in.dwg` | |
 
 The four `judge-*.py` are the scripts of the judge of call 325
 (`research/judgment-dwg-1212.md`), kept as it ran them, on 2026-12-12; they

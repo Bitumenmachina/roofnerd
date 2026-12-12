@@ -97,6 +97,9 @@ part comes out of this file. The lead keeps it.
 
 ## F1c's words (a second mend of the DWG reader, after contract 320F1c-fix3; call 325)
 
+Ruled in call 327 and with a worker as contract 320F1c-fix4, all but the
+four marked V5 below. When that mend is accepted this section comes out.
+
 - A body under 0.00005 in is said "flat in that direction" (F7).
 - `kind` and `import maker-model` call one DWG two ways by its ending;
   "DWG is a closed format this program cannot read" in `crates/plans`;
@@ -115,3 +118,7 @@ part comes out of this file. The lead keeps it.
   ...)" on every reply (the estimator's list).
 - For V5 (the model's): "(as its sheet says; not yet checked)" of an item
   from a model file; "24 in" on the import and "2' 0\"" on the place.
+- For V5: where no size is given an OBJ or a STEP still says "and the
+  sizes are of the box round all of them" (call 325 point 6 mended the
+  DWG's line only); a width of millions of inches is written with no
+  thousands mark.
