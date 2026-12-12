@@ -15802,3 +15802,17 @@ cannot be said from `obj.rs` alone. The contract is widened for that hook
 only to `crates/bodies/src/lib.rs` (one field on a body, absent in a body
 written before), `step.rs` and `crates/files/src/body.rs`, with a test in
 the files crate. Nothing a job saves changes.
+
+**As built, a checkpoint (call 337's mend), not accepted.** One condition
+in `crates/world/src/trim/lay.rs` (`written_sizes`): a whole number before
+a first figure that is a fraction makes a mixed number only where the
+fraction is less than one; a hyphen with a space on each side joins one as
+a bare hyphen does. Two tests added
+(`a_number_before_a_thickness_by_the_quarter_is_a_count`,
+`a_hyphen_with_a_space_on_each_side_joins_a_mixed_number`); the page's
+steps 18 and 19, red on the program of before and green on this one. By
+the lead's run the model's and the command line's 924 tests pass, none
+failed, and `structure-takeoff.sh` (nineteen points), `sixteen-trim.sh`
+and `trim.sh` pass. No expectation moved. Changed for a person: "2 5/4x6
+boards", "12 5/4x6" and "3-5/4 x 6" are 5/4x6 again; "1 - 1/4 x 6" names
+no size.

@@ -321,7 +321,11 @@ build it.
 - **Accepted on 7b8b81d (call 338)**: V4d (the Estimate tab's words), piece T (the structural takeoff)
   and piece T2 (the sizes a trim line names).
 - **In the tree as checkpoints, not accepted**: T3 (187bf5a), judged: a whole number before "5/4x6" took
-  the size away, and its mend is one condition (call 337, the page's points 18 and 19); the DWG reader's
+  the size away; its mend is one condition (call 337, the page's points 18 and 19), in the tree, the
+  lead's run passing (924 tests of the model and the command line, the three trim pages), and the judge
+  that found it is to rerun its lines. Kept from that judgment and not mended: "1x6 - 1/2 round", "1x6,5
+  pieces" and "5/4 x 6 - 1/2" name no size and are drawn at the default, saying so; "8 x 1 x 6" names no
+  size (the first two figures are read, call 333); the DWG reader's
   third mend (7b8b81d), judged, with one wrong size found on the OBJ road (call 335).
 - **Not built, papers written first**: the fourth DWG and OBJ mend (`contract-320F1c-fix6.md`; a worker
   had begun it in a working copy outside the repository: if that copy is gone, it is issued again from the

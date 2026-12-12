@@ -349,4 +349,24 @@ board "Corner boards, 5/4 x 6"
 each "$T/board.txt" 2 "5 1/2 in wide, 1 in thick (from the line's own words \"5/4x6\": 1 in by 5 1/2 in (the softwood standard's actual size))"
 
 echo
+echo "== What the fourth judge found (call 337) =="
+echo
+echo "== 18. A number before a thickness by the quarter is a count: the size is read; before a fraction less than one it is a mixed number =="
+for words in "Corner boards, 2 5/4x6 boards" "Corner boards, 12 5/4x6" "Corner boards, 3-5/4 x 6"; do
+    board "$words"
+    each "$T/board.txt" 2 "5 1/2 in wide, 1 in thick (from the line's own words \"5/4x6\": 1 in by 5 1/2 in (the softwood standard's actual size))"
+done
+board "Corner boards, 2-1/2 x 6"
+each "$T/board.txt" 2 "3 1/2 in wide, 3/4 in thick (drawn at 3 1/2 in by 3/4 in: the line names no size, and a drawing size is in no quantity or price)" "1/2x6"
+
+echo
+echo "== 19. A hyphen with a space on each side: \"1 - 1/4 x 6\" is no size; \"2 - 1x6\" is still 1x6 and \"2 - 5/4x6\" is 5/4x6 =="
+board "Corner boards, 1 - 1/4 x 6"
+each "$T/board.txt" 2 "3 1/2 in wide, 3/4 in thick (drawn at 3 1/2 in by 3/4 in: the line names no size, and a drawing size is in no quantity or price)" "1/4x6"
+board "Corner boards, 2 - 1x6"
+each "$T/board.txt" 2 "5 1/2 in wide, 3/4 in thick (from the line's own words \"1x6\": 3/4 in by 5 1/2 in (the softwood standard's actual size))"
+board "Corner boards, 2 - 5/4x6"
+each "$T/board.txt" 2 "5 1/2 in wide, 1 in thick (from the line's own words \"5/4x6\": 1 in by 5 1/2 in (the softwood standard's actual size))"
+
+echo
 echo "demos/structure-takeoff.sh: every step passed"

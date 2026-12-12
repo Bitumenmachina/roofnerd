@@ -378,6 +378,33 @@ fn a_whole_number_before_a_fraction_makes_no_size() {
 }
 
 #[test]
+fn a_number_before_a_thickness_by_the_quarter_is_a_count() {
+    // Call 337, point 18: 5/4 is a fraction of one or more, and a whole number before it is no mixed number.
+    let inch = 1.0 / 12.0;
+    for desc in ["Corner boards, 2 5/4x6 boards", "Corner boards, 12 5/4x6", "Corner boards, Item 12 5/4x6", "Corner boards, 3-5/4 x 6", "Corner boards, 2 - 5/4x6"] {
+        for p in pieces_of(desc, "wall") {
+            assert!(near(p.width, 5.5 * inch) && near(p.thickness, 1.0 * inch) && p.sized_from.contains("\"5/4x6\""), "{desc}: {}", p.sized_from);
+        }
+    }
+    // A fraction less than one after a whole number is still a mixed number.
+    for p in pieces_of("Corner boards, 2-1/2 x 6", "wall") {
+        assert!(near(p.width, 3.5 * inch) && p.sized_from.contains("the line names no size") && !p.sized_from.contains("1/2x6"), "{}", p.sized_from);
+    }
+}
+
+#[test]
+fn a_hyphen_with_a_space_on_each_side_joins_a_mixed_number() {
+    // Call 337, point 19.
+    let inch = 1.0 / 12.0;
+    for p in pieces_of("Corner boards, 1 - 1/4 x 6", "wall") {
+        assert!(near(p.width, 3.5 * inch) && p.sized_from.contains("the line names no size") && !p.sized_from.contains("1/4x6"), "{}", p.sized_from);
+    }
+    for p in pieces_of("Corner boards, 2 - 1x6", "wall") {
+        assert!(near(p.width, 5.5 * inch) && near(p.thickness, 0.75 * inch) && p.sized_from.contains("\"1x6\""), "{}", p.sized_from);
+    }
+}
+
+#[test]
 fn a_number_that_ends_a_size_is_not_a_whole_number_before_the_next() {
     // Call 333, point 3, and what the third judge found held: "1x2 1x6 1x3 5/4x6" names 1x2 and 5/4x6.
     for p in pieces_of("Corner boards, 1x2 1x6 1x3 5/4x6", "wall") {

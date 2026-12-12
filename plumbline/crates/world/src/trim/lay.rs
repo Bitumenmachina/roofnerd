@@ -184,7 +184,8 @@ fn figure(part: &str) -> Option<f64> {
 /// less, its second 12 or less ("1 x 2", "6/4 x 6"; not "24 x 36"). "by" with a space on each side is read as x ("1 by 6"); a
 /// figure with more written on it ("1 x 6.5", "1 x 6 1/2", "1 x 5/4", "1.2 x 4") is no size; the marks ′ and ’ are feet, as '
 /// is (call 330). Of three figures in a row ("2 x 2 x 8") the first two are the size; a figure written in the other ways that carry
-/// more ("6,5", "6 - 1/2", "6 / 4", "6 1 / 2") or a mixed number before the x ("1-1/4 x 6") is no size (call 333).
+/// more ("6,5", "6 - 1/2", "6 / 4", "6 1 / 2") or a mixed number before the x ("1-1/4 x 6") is no size (call 333). A whole
+/// number before a thickness by the quarter ("2 5/4x6") is a count, and the size is read (call 337).
 fn written_sizes(desc: &str) -> Vec<Written> {
     let s: Vec<char> = desc.to_lowercase().chars().collect();
     let mut out = Vec::new();
@@ -268,7 +269,17 @@ fn written_sizes(desc: &str) -> Vec<Written> {
             }
             j > 0 && matches!(s[j - 1], 'x' | '\u{d7}') || j >= 3 && s[j - 1] == 'y' && s[j - 2] == 'b' && s[j - 3] == ' '
         };
-        let mixed = s[a..l].contains(&'/') && a >= 2 && matches!(s[a - 1], '-' | ' ') && s[a - 2].is_ascii_digit() && !ends_a_size(a - 1);
+        // Only a fraction less than one makes a mixed number: lumber's thickness by the quarter (4/4, 5/4, 6/4, 8/4) is a
+        // fraction of one or more, and a whole number before it is a count ("2 5/4x6 boards", "3-5/4 x 6"). A hyphen with a
+        // space on each side joins a mixed number as a bare hyphen does ("1 - 1/4 x 6") (call 337).
+        let first: String = s[a..l].iter().collect();
+        let less_than_one = first.split_once('/').is_some_and(|(n, d)| match (n.parse::<u32>(), d.parse::<u32>()) {
+            (Ok(n), Ok(d)) => n < d,
+            _ => true,
+        });
+        let joined = a >= 2 && matches!(s[a - 1], '-' | ' ') && s[a - 2].is_ascii_digit() && !ends_a_size(a - 1)
+            || a >= 4 && s[a - 1] == ' ' && s[a - 2] == '-' && s[a - 3] == ' ' && s[a - 4].is_ascii_digit() && !ends_a_size(a - 3);
+        let mixed = less_than_one && joined;
         // Of three figures in a row joined by a sign ("2 x 2 x 8", "2 by 2 by 8"), the first two are the size: the second and the
         // third are never read as one (call 333).
         let third = {
