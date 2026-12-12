@@ -66,7 +66,7 @@ pub fn read(path: &Path, said: Option<Unit>) -> std::result::Result<Body, String
         return Err("the file has a point that is not a number the program holds (not a number, or beyond any size): export it again from the program that made it".to_string());
     }
     let triangles = whole.faces().triangle_iter().count();
-    Ok(Body { format: Format::Step, lo, hi, unit, unit_unread, triangles, solids, faces, unmeshed, unused: 0, weighted: 0, unread: 0, unread_first: None, dwg: None })
+    Ok(Body { format: Format::Step, lo, hi, unit, unit_unread, triangles, solids, faces, unmeshed, unused: 0, weighted: 0, unread: 0, unread_first: None, dwg: None, read_two_ways: [false; 3] })
 }
 
 /// What a refusal says of a file the reader could not take: one plain line first, and the reader's own message in brackets, cut to the words

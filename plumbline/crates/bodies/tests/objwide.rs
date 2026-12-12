@@ -16,3 +16,16 @@ fn a_body_far_from_the_origin_keeps_its_size() {
     }
     assert_eq!((body.lo[0], body.lo[1]), (500000.0, 4500000.0));
 }
+
+#[test]
+fn the_two_readings_agree_in_every_direction_for_the_made_up_files() {
+    // Call 335, ruling 2: the extent in double width and the reader's own agree, so no direction is marked read two ways.
+    let at = |name: &str| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../demos/maker-shape").join(name);
+    for name in ["box-far-from-origin.obj", "two-parts-faces-first.obj", "far-faces-before-points.obj", "far-half-points-after.obj", "box-and-a-line.obj"] {
+        let body = read_here(&at(name), Format::Obj).unwrap_or_else(|why| panic!("{name}: {why}"));
+        assert_eq!(body.read_two_ways, [false; 3], "{name}");
+    }
+    // A file of lines and no face gives no body at all, so no direction of it is marked (ruling 3).
+    let why = read_here(&at("lines-only.obj"), Format::Obj).unwrap_err();
+    assert!(why.starts_with("the file has no faces, so there is no body to size"), "{why}");
+}

@@ -217,6 +217,9 @@ struct Walk<'a> {
     inches: f64,
     /// Faces whose corners are all one point, and points of a mesh no face uses: left out of the sizes (call 325).
     no_size: usize,
+    /// How many of the blocks the walk is in are set at a scale of 0 in some direction (call 335, ruling 4): what is in them is flattened to
+    /// nothing as it stands, and every face of it is of no size.
+    flattened: usize,
     unused: usize,
     /// Xrefs that show: bodies not read (call 325).
     xrefs: usize,
@@ -333,8 +336,9 @@ impl<'a> Walk<'a> {
             EntityKind::Face { points, filled: false } => {
                 // Where the face stands in the model, after every block it is in is set (call 331, point 2).
                 let corners: Vec<[f64; 3]> = points.iter().map(|p| tf.apply_point(*p)).map(|q| [q.x, q.y, q.z]).collect();
-                // A face whose corners are all one point, as it stands, has no size and is no part of the thing (call 325).
-                if corners.windows(2).all(|w| w[0] == w[1]) {
+                // A face whose corners are all one point, as it stands, has no size and is no part of the thing (call 325); so is a face a
+                // block set at a scale of 0 has flattened (call 335, ruling 4).
+                if self.flattened > 0 || corners.windows(2).all(|w| w[0] == w[1]) {
                     self.no_size += 1;
                     return;
                 }
@@ -373,7 +377,7 @@ impl<'a> Walk<'a> {
                     for &i in &corners {
                         named[i] = true;
                     }
-                    if corners.windows(2).all(|w| placed[w[0]] == placed[w[1]]) {
+                    if self.flattened > 0 || corners.windows(2).all(|w| placed[w[0]] == placed[w[1]]) {
                         self.no_size += 1;
                         continue;
                     }
@@ -408,6 +412,8 @@ impl<'a> Walk<'a> {
                     return;
                 }
                 self.stack.push(def.name.clone());
+                let flat = scale.x == 0.0 || scale.y == 0.0 || scale.z == 0.0;
+                self.flattened += usize::from(flat);
                 for r in 0..(*rows).max(1) {
                     for c in 0..(*columns).max(1) {
                         let offset = Vec3::new(f64::from(c) * column_spacing, f64::from(r) * row_spacing, 0.0);
@@ -418,6 +424,7 @@ impl<'a> Walk<'a> {
                         self.work += 1;
                     }
                 }
+                self.flattened -= usize::from(flat);
                 self.stack.pop();
             }
             EntityKind::Group { children, .. } => self.list(children, tf, Some(top), in_block, if in_block { Some(layer) } else { inherited }),
@@ -565,6 +572,7 @@ pub fn read(path: &Path) -> Result<Body, String> {
         corners: HashMap::new(),
         inches: unit.map_or(1.0, Unit::inches),
         no_size: 0,
+        flattened: 0,
         unused: 0,
         xrefs: 0,
         drawn: Counts::default(),
@@ -671,6 +679,7 @@ pub fn read(path: &Path) -> Result<Body, String> {
         weighted: 0,
         unread,
         unread_first: if unread == 0 { None } else { Some(joined(&walk.not_read.said())) },
+        read_two_ways: [false; 3],
         dwg: Some(Dwg { saved_as: year.to_string(), meshes: walk.meshes, blocks, sheets, left_out, old_meshes, hidden: walk.hidden.said(), xrefs: walk.xrefs, hidden_self: walk.hidden_self.said(), damaged: walk.damaged }),
     })
 }

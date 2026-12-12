@@ -15836,3 +15836,31 @@ moved; findings 1 and 2 of the reading before are mended.
    flagged on the line, drawn at the default, in no quantity or price, and
    mended by retyping. They are in `STATUS.md` as not right.
 3. **Trim sizes are not opened again before the tag.**
+
+**As built, a checkpoint (fix6, call 335), not accepted.** In
+`crates/bodies/src/obj.rs`: the double-width reading resolves a face's
+positive corners after the whole file is read (a face may name a point
+written after it) and counts back negative ones at their line; the size
+and "points no face uses" come of one reading; `l` and `p` lines are not
+given to the reader, so they make no face; the two readings are held
+against each other to one step of single width, and a direction where
+they differ is Unknown with "the file's points were read two ways and do
+not agree" (a field on a body, `read_two_ways`, absent in a body written
+before; `crates/files/src/body.rs`, where `bring_body` now takes its
+reading through `bring_body_read` so a test can give a body). In
+`crates/bodies/src/dwg.rs`: a face or a mesh's face in a block set at a
+scale of exactly 0 in any direction is of no size, counted and said.
+Tests added, none changed: three in `obj.rs`, one in `tests/objwide.rs`,
+`crates/files/tests/readtwoways.rs`. The pages' steps 23 to 27
+(`maker-shape.sh`) and 51 (`maker-dwg.sh`), red on the programs of
+7b8b81d and green on these. By the lead's run, in the worker's working
+copy (7b8b81d and the mend): 459 tests of the bodies, the files, the
+command line and the plans pass, none failed; `maker-shape.sh` (27
+steps), `maker-dwg.sh` (51), `dxf.sh` and `kind.sh` pass. The worker's
+comparison: of 55 made-up and 13 real files, only the six new files'
+replies differ, each as the pages say. No expectation moved. Changed for
+a person: an OBJ whose faces come before their points has its whole size;
+a file of lines only is refused; a line is no triangle; a face flattened
+by a block at scale 0 gives no size. Kept, not mended: an `l` line that
+names a point the file lacks is passed over without a word; a block at a
+scale near 0 but not 0.

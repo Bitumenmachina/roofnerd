@@ -10,7 +10,7 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
-use plumbline_bodies::{read_apart_said, Format, Limits, Program, Unit};
+use plumbline_bodies::{read_apart_said, Body, Format, Limits, Program, Unit};
 use plumbline_world::units::{self, Len};
 use plumbline_world::value::{Status, Val};
 use plumbline_world::{editing as ed, Item, Job, Kind, Node};
@@ -49,6 +49,15 @@ fn many(n: usize, one: &str, more: &str) -> String {
 
 /// Bring the file in as an item. `job_file` is the job's file as it is said, for the line that enters a size; `file` is the file.
 pub fn bring_body(job: &mut Job, job_file: &str, file: &str, format: Format, flags: &Flags) -> Result<Done, String> {
+    bring_body_read(job, job_file, file, format, flags, |said_unit| {
+        let program = Program::this_one()?;
+        read_apart_said(&program, Path::new(file), format, Limits::default(), said_unit).map_err(|why| format!("{file}: {why}"))
+    })
+}
+
+/// Bring the file in as an item, its body read by `read` with the unit the person said: `bring_body` reads it apart; a test gives the body
+/// a reader would give.
+pub fn bring_body_read(job: &mut Job, job_file: &str, file: &str, format: Format, flags: &Flags, read: impl FnOnce(Option<Unit>) -> Result<Body, String>) -> Result<Done, String> {
     flags.only(&["--as", "--unit", "--up", "--name"])?;
     let kind = match flags.get("--as") {
         Some("equipment") => Kind::Equipment,
@@ -74,8 +83,7 @@ pub fn bring_body(job: &mut Job, job_file: &str, file: &str, format: Format, fla
         None => Path::new(file).file_stem().and_then(|s| s.to_str()).unwrap_or(file).to_string(),
     };
 
-    let program = Program::this_one()?;
-    let body = read_apart_said(&program, Path::new(file), format, Limits::default(), said_unit).map_err(|why| format!("{file}: {why}"))?;
+    let body = read(said_unit)?;
 
     // The unit: the file's where it states one, else the person's, else none.
     if said_unit.is_some() && (body.unit.is_some() || body.unit_unread.is_some()) {
@@ -154,6 +162,11 @@ pub fn bring_body(job: &mut Job, job_file: &str, file: &str, format: Format, fla
     let mut vals: Vec<Val<Len>> = Vec::new();
     for (i, what, how) in axes {
         match (&why_not, unit) {
+            (None, Some(_)) if body.read_two_ways[i] => {
+                let why = "the file's points were read two ways and do not agree".to_string();
+                unknown.push((what.to_string(), why.clone()));
+                vals.push(Val::unknown("in", &why));
+            }
             (None, Some(u)) => {
                 let v = round4(extent[i] * u.inches());
                 if v <= 0.0 {

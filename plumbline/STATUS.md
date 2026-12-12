@@ -325,10 +325,10 @@ build it.
   holds it. Kept as they are until the tag, each flagged on its line and in no quantity or price: "12 5/4 x
   6" (a count before a size written with spaces) names no size where "12 5/4x6" is read; "2 -1/4 x 6" says
   "1/4x6 is not a size this draws"; "1x6 - 1/2 round", "1x6,5 pieces" and "8 x 1 x 6" name no size; the DWG reader's
-  third mend (7b8b81d), judged, with one wrong size found on the OBJ road (call 335).
-- **Not built, papers written first**: the fourth DWG and OBJ mend (`contract-320F1c-fix6.md`; a worker
-  had begun it in a working copy outside the repository: if that copy is gone, it is issued again from the
-  contract and nothing is lost but its hours); V4f (`contract-299V4f.md`, `demos/vocab4w.md` piece f); V4e
+  third mend (7b8b81d), judged, with one wrong size found on the OBJ road (call 335), and its fourth mend
+  (fix6), in the tree: by the lead's run 459 tests of four crates and the four pages pass; its last narrow
+  judgment is being read.
+- **Being built**: V4f (a worker has it, in the main tree). **Not built, papers written first**: V4e
   (`contract-299V4e.md`); V5a (`contract-329V5a.md`, `demos/words5a.md`).
 - **The order from here (call 336)**: the release candidate's path first. V4f,
   V4e, V5a, the manual's pictures once, V2, V3, V5, V6; piece S2; piece R; the look piece; layout parts B2

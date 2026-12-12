@@ -15,6 +15,7 @@
 #  36. tiny.dwg: 0.00004 in each way, under a ten-thousandth: Unknown.  37. box-faces-in.dwg as box.pdf and box: 24 x 18 x 34.5.
 #  46. face-set-at-no-size.dwg: 24 x 18 x 34.5, the face set at no size left out.  47. mesh-in-a-row.dwg: 24 + 30 + 30 = 84 x 18 x 34.5, 3 bodies.
 #  48. mesh-face-no-point.dwg: damaged, Unknown.  49, 50: refused by the first bytes.
+#  51. face-flattened-to-a-line.dwg: a face set at a scale of 0 across is of no size: 24 x 18 x 34.5, one body.
 #  41, 42: 24 x 18 x 34.5.  44. 0.6667 yd x 36, 6.096 dm x 100/25.4, 1.999996 US survey ft x 12.000024: 24; and so on to 18 and 34.5.
 # 34.5 in is shown by the program as 34 1/2 in (an exact sixteenth is shown as a fraction, as every length is shown today); the checks say what it shows.
 # Run from the repository's plumbline folder:  demos/maker-dwg.sh   Every step fails the script if the program does not say what it expects.
@@ -478,4 +479,15 @@ if "$P" drawing "$PJ" "$LV" "Not a plan" --file "$T/not-a.dwg" "${A[@]}" > "$T/5
 cat "$T/50a.txt"
 says "$T/50a.txt" "the file is not what its ending says: it is not written as a DWG file"
 same "$PJ" "$T/plan-before.json"
+
+echo "== 51. face-flattened-to-a-line.dwg: a face set by a block at a scale of 0 across is of no size: the cabinet's 24 x 18 x 34 1/2 in =="
+J="$T/j51.json"; newjob "$J"
+"$P" import maker-model "$J" "$F/face-flattened-to-a-line.dwg" --as fixture > "$T/51.txt"
+cat "$T/51.txt"
+says "$T/51.txt" "~ width   24 in"
+says "$T/51.txt" "~ depth   18 in"
+says "$T/51.txt" "~ height  34 1/2 in"
+says "$T/51.txt" "left out of its sizes: 1 face of no size"
+lacks "$T/51.txt" "the file holds"
+lacks "$T/51.txt" "5000"
 echo "maker-dwg: all steps passed"

@@ -173,6 +173,10 @@ pub struct Body {
     /// body (a body with any has no sizes), and `unread_first` those things as a person is told them ("1 solid").
     #[serde(default)]
     pub dwg: Option<Dwg>,
+    /// OBJ: the directions (x, y, z) in which the file's points, read in double width, and the reader's own reading do not agree (call 335,
+    /// ruling 2): that direction's size is not given.
+    #[serde(default)]
+    pub read_two_ways: [bool; 3],
 }
 
 /// What a DWG file says that the other two do not.
