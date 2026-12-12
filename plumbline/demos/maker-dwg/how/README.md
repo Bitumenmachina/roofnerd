@@ -6,7 +6,7 @@ maker's file. They were made on 2026-12-11 for the trial of call 320
 (`research/trial-dwg-1211.md`), in scratch, by two tools run beside the
 program:
 
-1. `gen.py` and `gen2.py` (here) write each body as a DXF file with ezdxf
+1. `gen.py`, `gen2.py` and `gen3.py` (here) write each body as a DXF file with ezdxf
    1.3.4 (MIT).
 2. `dxf2dwg -y --as <year> -o <name>.dwg <name>.dxf`, of LibreDWG 0.15, writes
    the DWG. LibreDWG is GPL: it was built and run in scratch as a program of
@@ -22,6 +22,10 @@ program:
 | `box-in-block-x2.dwg` | `e-block-x2-in.dxf` (gen.py) | r2013 |
 | `two-boxes.dwg` | `f1-two-pface-in.dxf` (gen.py) | r2004 |
 | `box-and-sheet.dwg` | `box-and-sheet.dxf` (gen2.py) | r2010 |
+| `box-with-notes.dwg` | `box-with-notes.dxf` (gen3.py) | r2018 |
+| `box-in-block-turned.dwg` | `box-in-block-turned.dxf` (gen3.py) | r2010 |
+| `block-in-block.dwg` | `block-in-block.dxf` (gen3.py) | r2013 |
+| `box-in-block-tilted.dwg` | `box-in-block-tilted.dxf` (gen3.py) | r2004 |
 | `solid-body.dwg` | `d-3dsolid-in.dxf` (gen.py) | r2018 |
 | `mesh-ac1015.dwg` | `a1-pface-in.dxf` (gen.py) | r2000 |
 | `drawing-only.dwg` | `drawing-only.dxf` (gen2.py) | r2013 |

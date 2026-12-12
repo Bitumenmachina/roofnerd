@@ -14927,7 +14927,8 @@ DWG by LibreDWG's `dxf2dwg`, in the six years of the format a maker saves in
   read 64 wide for a thing 24 wide.
 
 **Decided.** `demos/maker-dwg.md` is the page, with its figures by hand and
-twelve made-up files in `demos/maker-dwg/`;
+sixteen made-up files in `demos/maker-dwg/` (twelve at first; four with the
+amendment below);
 `handoff/contracts/contract-320F1c.md` is the worker's.
 
 1. A DWG is a third kind of maker's model under the verb OBJ and STEP have
@@ -14960,5 +14961,33 @@ twelve made-up files in `demos/maker-dwg/`;
 
 STATUS.md's line on lane F follows in the commit that carries the words'
 piece now in the tree (the manual's page is built from both).
+
+**Amended the same night, before anything was built** (the lead; the notes
+are at the foot of `research/trial-dwg-1211.md`). Three files a drawing
+program itself saved in the 2000 format, samples that come with LibreDWG's
+source, were read in scratch with the trial's reader. They changed two
+points and left one standing.
+
+- **Point 2 is now: sizes come from the bodies' points alone.** A real file
+  carries its body among lines, dimensions, texts and labels (one sample:
+  3 faces and 2 blocks among 9 other things), and the reader's own box takes
+  all of it in. A made-up box with two lines, a circle and a text round it
+  reads 60 x 60 x 50 by the reader's box and is 24 x 18 x 34.5. So the
+  extent is worked from the faces and meshes, each moved by its block's
+  place, scale, turn and tilt; what is not a body is counted, left out and
+  said. A tilted block is laid by AutoCAD's own published rule (the
+  arbitrary axis algorithm of the DXF reference), not one of ours. Four
+  more made-up files prove it: sixteen in all.
+- **Point 4 is now two cases.** A kind the reader names and does not read
+  costs the file its sizes only where it could be part of the body (a
+  solid, a region, a surface, the newer mesh, any kind not listed as a
+  note). A note (a label to fill in, a table, a construction line and the
+  like) is left out with the lines. Without this nearly every real file
+  would come in with no size: the samples carry such notes.
+- **Point 5 stands.** A mesh of rows and columns in a real 2000 file was
+  read whole (12 points of 12). The made-up one that read short is the
+  other kind of mesh, and the reader does not say which kind it has read;
+  no real 2000 file with that kind was at hand. Neither is vouched for in
+  a 2000 file until one is.
 
 **As built.** Below, when it is.

@@ -68,3 +68,33 @@ Full per-file reader output: F/made/read-all.txt. Commands: F/made/how.sh and ge
 1. Yes. A made-up DWG that cadkit-dwg reads with the right extent and the right unit is written by: gen.py (ezdxf 1.3.4, R2000 DXF, vertex owner set to the polyline) then `dxf2dwg -y --as r2004 -o X.dwg X.dxf` (any of r2004, r2007, r2010, r2013, r2018 do) for a polyface box; or the box as six 3DFACE with `dxf2dwg --as` any version including r2000 (the safest: right in every version). Not r2000 for a polyface, not a MESH entity, not a 3DSOLID with a body.
 2. Sizes: 3DFACE (face), polyface mesh (r2004 and later, vertices must be written as VERTEX_PFACE), and INSERT of a block holding them (with the insert's scale applied). Not: 3DSOLID (Unknown, warning), MESH entity (none could be written; earlier trial: Unknown).
 3. A file cut short is refused with a plain error naming the offset ("page map: data ends early" / "no object map section"), in 2 to 3 ms, no document and no panic.
+
+## Read after the trial, by the lead (2026-12-12): a drawing program's own 2000 files
+
+Three sample files that come with LibreDWG 0.15's source (`test/test-data/2000/`:
+`entities-3d.dwg`, `Cone.dwg`, `TS1.dwg`), each saved by a drawing program in the
+2000 format (AC1015), read in scratch with the trial's reader and, as an outside
+check, turned to DXF by LibreDWG's `dwg2dxf`. None is in the repository.
+
+| file | what the reader gave |
+|---|---|
+| `entities-3d.dwg` | inches stated; the model: 3 faces, 2 blocks set (each at half size, turned 30 degrees), and an arc, a circle, a dimension, a line, a point, a polyline, a text, with an ATTDEF and a SHAPE named and not read (one warning, of the SHAPE); the reader's own box 8.1273 x 9.1273 x 5 takes all of it in |
+| `Cone.dwg` | one 3DSOLID, named, not read, warned of; no box |
+| `TS1.dwg` | 33 things in the model: 2 faces, 1 mesh, 1 block set, lines, dimensions, a hatch, and a 3DSOLID, a REGION, an ACAD_TABLE, an MLINE, an OLE2FRAME and a RAY named and not read (six warnings). The mesh is one of rows and columns, 3 by 4: 12 points by the outside check and 12 by the reader |
+
+What follows from them (call 320, as amended):
+
+- A real file carries its body among lines and notes, so the reader's own box is
+  not the thing's size. A made-up check: the box 24 x 18 x 34.5 with two lines, a
+  circle, a text, a label and a construction line round it reads 60 x 60 x 50 by
+  the reader's own box.
+- A kind named and not read is often a note (ATTDEF, SHAPE, ACAD_TABLE, MLINE,
+  OLE2FRAME, RAY). If each cost the file its sizes, these files would have none.
+- A mesh of rows and columns in a real 2000 file is read whole. The made-up mesh
+  that read short in a 2000 file (four points of eight, one face of six, no
+  warning, and nothing in what was read to show it short) is the other kind, a
+  mesh of faces; no real 2000 file with one was at hand.
+- Blocks made up and read: turned 90 degrees (18 x 24 x 34.5), a block in a block
+  at twice its width and turned (18 x 48 x 34.5), and tilted with its up along x
+  (34.5 x 24 x 18, as the arbitrary axis algorithm of the DXF reference gives by
+  hand). The reader's own box had each right.

@@ -20,16 +20,28 @@ of file to it and changes nothing of the two that are there.
      not read into the extent, and how many sheets held something is
      counted for the reply;
    - **what is a body**: a 3D face, a mesh of faces, and a block set in the
-     model that holds either, read where it is set and at the scale it is
-     set (the reader's own extent does this; the trial has the figures);
+     model that holds either (a block in a block too). **The extent is of
+     the bodies' points alone**, each moved as the drawing program moves
+     it: the block's place, scale, turn and tilt (the page has AutoCAD's
+     rule for a tilted block and a file's figures for each). **The
+     reader's own box is not used**: it takes in lines, circles and texts
+     (`box-with-notes.dwg`: 60 x 60 x 50 for a body 24 x 18 x 34.5). If the
+     crate gives a block's placement as a matrix, use it; if you work it
+     out, the four block files are its proof. Lines, arcs, circles,
+     polylines, texts, dimensions, hatches, points and the like are
+     counted by kind for the reply and left out;
    - **the unit** the file states: inches, feet, millimetres, centimetres,
      metres. No unit stated is `None`, as an OBJ file. Any other unit the
      file states is carried in `unit_unread` in words a person reads;
-   - **what is not read is counted and named**: a solid (3DSOLID, and
-     REGION, BODY, SURFACE where the reader names them) and any other thing
-     the reader names as unknown or warns of. Where there is any, the body
-     has no extent to give (the fields the two readers already use for "not
-     to be vouched for");
+   - **what the reader names and does not read** is one of two things
+     (the page's paragraph). **Could be part of the body**: 3DSOLID,
+     REGION, BODY, every SURFACE kind, MESH, and any unknown kind not on
+     the list of notes: where there is one, the body has no extent to give
+     (the fields the two readers already use for "not to be vouched for")
+     and the kind is carried for the reply. **A note**: ATTDEF, ATTRIB,
+     SHAPE, ACAD_TABLE, OLE2FRAME, MLINE, RAY, XLINE, TOLERANCE, VIEWPORT,
+     IMAGE, WIPEOUT: counted with the lines and left out. The list of
+     notes is a table in one place, with this sentence over it;
    - **a mesh in a file saved as AutoCAD 2000 (AC1015)** is not vouched
      for: no extent, and the reason carried for the reply (page, step 12);
    - **lines, arcs, circles, text and no body at all**: an error in one
@@ -53,7 +65,8 @@ of file to it and changes nothing of the two that are there.
    unit; `--unit` on a file that states one; no unit; the extent of its
    body; 2 bodies; maker and model; no connection; drawn as a box); the
    new sentences are the page's steps 2 (saved as AutoCAD 2000), 10 (a
-   sheet left out), 11 (a solid), 12 (a mesh of that year), 13, 14 and 15.
+   sheet left out), 11 (a solid), 12 (a mesh of that year), 13, 14, 15 and
+   20 (what was left out of the sizes, by count).
    **Short, a builder's words, one line each; no word of the program's
    insides, no name of a library, no "entity", "polyface", "layout",
    "parse".** Where you must choose a word, choose the one AutoCAD's own

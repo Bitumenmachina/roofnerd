@@ -23,6 +23,10 @@ to four places with the noughts cut. By hand:
 | `box-in-block-x2.dwg` | AutoCAD 2013, inches stated | a block holding the box, set in the model once, stretched to twice its width | 24 x 2 = 48; 18; 34.5 | width 48 in, depth 18 in, height 34.5 in |
 | `two-boxes.dwg` | AutoCAD 2004, inches stated | two meshes, the box from x 0 to 24 and again from x 100 to 124 | the box round both: 124; 18; 34.5 | width 124 in, depth 18 in, height 34.5 in |
 | `box-and-sheet.dwg` | AutoCAD 2010, inches stated | the box in the model; on a sheet for printing, a face 1,000 x 700 | the model only: 24; 18; 34.5 | width 24 in, depth 18 in, height 34.5 in |
+| `box-with-notes.dwg` | AutoCAD 2018, inches stated | the box of six 3D faces, and round it 2 lines (one 60 long, one 50 up), a circle 60 across, a text, a label to fill in and a construction line | the faces only: 24; 18; 34.5 (the box round everything is 60 x 60 x 50) | width 24 in, depth 18 in, height 34.5 in |
+| `box-in-block-turned.dwg` | AutoCAD 2010, inches stated | a block holding the box, set at (10, 5, 0) and turned 90 degrees | turned a quarter: 18; 24; 34.5 | width 18 in, depth 24 in, height 34.5 in |
+| `block-in-block.dwg` | AutoCAD 2013, inches stated | the box in a block, that block in a second at twice its width, the second set in the model turned 90 degrees | 24 x 2 = 48, then turned a quarter: 18; 48; 34.5 | width 18 in, depth 48 in, height 34.5 in |
+| `box-in-block-tilted.dwg` | AutoCAD 2004, inches stated | a block holding the box, set on its side: its up along the model's x | as AutoCAD lays such a block (below): 34.5; 24; 18 | width 34.5 in, depth 24 in, height 18 in |
 | `solid-body.dwg` | AutoCAD 2018, inches stated | one solid (the kind a modelling program makes; its points are not written in the open) | not read | width, depth, height Unknown |
 | `mesh-ac1015.dwg` | AutoCAD 2000, inches stated | one mesh of six faces, 24 x 18 x 34.5 | not vouched for | width, depth, height Unknown |
 | `drawing-only.dwg` | AutoCAD 2013, inches stated | a plan and a front view side by side: 8 lines and 1 circle, no body | none | no item |
@@ -31,6 +35,32 @@ to four places with the noughts cut. By hand:
 
 A DWG is drawn with z up: x is the width, y the depth, z the height, as a
 STEP file is taken.
+
+**The sizes are of the bodies alone**: the points of the 3D faces and the
+meshes in the model, and of those inside a block set in the model (and a
+block inside that one), each moved as the drawing program moves it: the
+block's place, its scale, its turn, and its tilt. Lines, arcs, circles,
+texts, dimensions and the like are not the thing: they are counted, left
+out of the sizes, and said. (Sample files a drawing program itself saved in
+the 2000 format, read after the trial, carry a body among a dozen such
+things; the box round everything in `box-with-notes.dwg` is 60 x 60 x 50.)
+
+**A tilted block** is laid as AutoCAD's own rule lays it (the "arbitrary
+axis algorithm" of the DXF reference: the block's up is the direction
+given; if that direction is within 1/64 of straight up or down, the block's
+x is the model's y crossed with it, otherwise the model's z crossed with
+it; the block's y is its up crossed with its x). For an up of (1, 0, 0):
+the block's x lies along the model's y, its y along the model's z, its z
+along the model's x; the box 24 x 18 x 34.5 is then 34.5 across x, 24
+across y, 18 up.
+
+**What the reader names and does not read** is one of two things. A thing
+that could be part of the body (a solid, a region, a surface, the newer
+kind of mesh, and any kind not listed here as a note) costs the file its
+sizes: they are Unknown and the kind is said. A note (a label to fill in,
+a table, a construction line, a multiline, a shape of a lettering font, a
+picture, a tolerance, a view on a sheet) is left out with the lines and
+counted.
 
 ## What a person does, and what he must be told
 
@@ -79,7 +109,10 @@ STEP file is taken.
     vouched for, and to save it as AutoCAD 2004 or later. (In the trial this
     file read as 24 x 18 x 0 with no warning: four of its eight points. Which
     of the writer and the reader is short is not known. The box of 3D faces
-    in a file of the same year, step 2, is read whole.)
+    in a file of the same year, step 2, is read whole. A mesh of rows and
+    columns in a 2000 file a drawing program itself saved was read whole,
+    12 points of 12; the reader does not say which kind of mesh it has
+    read, so neither kind is vouched for in a file of that year.)
 13. `drawing-only.dwg --as fixture`: refused. The file is a drawing, not a
     model: 8 lines and 1 circle, and no body. No item is made, and the job
     is byte for byte what it was. (Two views side by side are 64 wide; the
@@ -98,6 +131,16 @@ STEP file is taken.
     its format is new.
 19. The sample whole house is what it was (880d9fd3c364b5f7), and every
     step of `demos/maker-shape.sh` passes as it did.
+
+20. `box-with-notes.dwg --as fixture`: width 24 in, depth 18 in, height
+    34.5 in, Assumed. The reply says what was left out of the sizes, by
+    count: 2 lines, 1 circle, 1 text, 1 label, 1 construction line.
+21. `box-in-block-turned.dwg --as fixture`: width 18 in, depth 24 in,
+    height 34.5 in.
+22. `block-in-block.dwg --as fixture`: width 18 in, depth 48 in, height
+    34.5 in.
+23. `box-in-block-tilted.dwg --as fixture`: width 34.5 in, depth 24 in,
+    height 18 in.
 
 Red before the piece: 1 (the program says a DWG is not a kind it reads), and
 so every step after it. Green after.
