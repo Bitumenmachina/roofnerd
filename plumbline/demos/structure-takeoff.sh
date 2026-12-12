@@ -268,4 +268,48 @@ board "Corner boards, 6 x 5/4"
 each "$T/board.txt" 2 "drawn at 3 1/2 in by 3/4 in: the line names no size" "is not a size this draws"
 
 echo
+echo "== What the second judge found (call 330), each on the corner-board line of point 8's box =="
+echo
+echo "== 11. Every size the words name is said: the first drawn is drawn, each other after \"; the line also names\" =="
+board "Corner boards, 1x6 over 1x2"
+each "$T/board.txt" 2 "5 1/2 in wide, 3/4 in thick (from the line's own words \"1x6\": 3/4 in by 5 1/2 in (the softwood standard's actual size); the line also names 1x2)"
+board "Corner boards, 1x2 over 1x6"
+each "$T/board.txt" 2 "5 1/2 in wide, 3/4 in thick (from the line's own words \"1x6\": 3/4 in by 5 1/2 in (the softwood standard's actual size); the line also names 1x2)"
+board "Corner boards, 1x6 1x2 1x8"
+each "$T/board.txt" 2 "(the softwood standard's actual size); the line also names 1x2 and 1x8)"
+board "Corner boards, 1x2 over 3x6"
+each "$T/board.txt" 2 "3 1/2 in wide, 3/4 in thick (drawn at 3 1/2 in by 3/4 in: 1x2 is not a size this draws, and a drawing size is in no quantity or price; the line also names 3x6)"
+
+echo
+echo "== 12. A figure with more written on it is not a lumber size: 3 1/2 in by 3/4 in, the line names no size; \"Use 1 x 6. Paint.\" is 1x6 =="
+for words in "Corner boards, 1 x 6.5" "Corner boards, 1 x 6 1/2" "Corner boards, 1 x 6-1/2" "Corner boards, 1 x 6/4" "Corner boards, 1 x 5/4" "Corner boards, 3/4 x 6 3/4" "Corner boards, 1.2 x 4" "Corner boards, 0.2 x 6"; do
+    board "$words"
+    each "$T/board.txt" 2 "3 1/2 in wide, 3/4 in thick (drawn at 3 1/2 in by 3/4 in: the line names no size, and a drawing size is in no quantity or price)"
+done
+board "Corner boards, Use 1 x 6. Paint."
+each "$T/board.txt" 2 "5 1/2 in wide, 3/4 in thick (from the line's own words \"1x6\": 3/4 in by 5 1/2 in (the softwood standard's actual size))"
+
+echo
+echo "== 13. The marks a phone types: the prime and the curled single mark are feet, the double prime and the curled double mark inches =="
+for words in "Corner boards, 2 x 4 ′" "Corner boards, 2 x 4’ panel"; do
+    board "$words"
+    each "$T/board.txt" 2 "3 1/2 in wide, 3/4 in thick (drawn at 3 1/2 in by 3/4 in: the line names no size" "own words"
+done
+for words in "Corner boards, 1 x 6 ″" "Corner boards, 1 x 6”"; do
+    board "$words"
+    each "$T/board.txt" 2 "5 1/2 in wide, 3/4 in thick (from the line's own words \"1x6\": 3/4 in by 5 1/2 in"
+done
+
+echo
+echo "== 14. \"1 by 6\" is 1x6; \"by\" is read only between two figures =="
+board "Corner boards, 1 by 6"
+each "$T/board.txt" 2 "5 1/2 in wide, 3/4 in thick (from the line's own words \"1x6\": 3/4 in by 5 1/2 in"
+board "Corner boards, 5/4 by 6"
+each "$T/board.txt" 2 "5 1/2 in wide, 1 in thick (from the line's own words \"5/4x6\": 1 in by 5 1/2 in"
+for words in "Corner boards, 2 by 4 ft panel" "Corner boards, stand by 6 boards" "Corner boards, paint by 2 coats"; do
+    board "$words"
+    each "$T/board.txt" 2 "3 1/2 in wide, 3/4 in thick (drawn at 3 1/2 in by 3/4 in: the line names no size" "own words"
+done
+
+echo
 echo "demos/structure-takeoff.sh: every step passed"

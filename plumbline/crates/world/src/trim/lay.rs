@@ -181,20 +181,27 @@ fn figure(part: &str) -> Option<f64> {
 /// ×), "5/4 x 6", "1 x 8", it is read as "5/4x6" and "1x8" are, and said that way (call 319); a part written with spaces inside it
 /// ("5 / 4 x 6") is not a size. A size with feet after its second figure ("2 x 4 ft", "2x4'") is a sheet's, not lumber's, and is
 /// not listed (call 326). A size that is not one drawn is listed only where it is written as lumber is: its first figure 4 or
-/// less, its second 12 or less ("1 x 2", "6/4 x 6"; not "24 x 36").
+/// less, its second 12 or less ("1 x 2", "6/4 x 6"; not "24 x 36"). "by" with a space on each side is read as x ("1 by 6"); a
+/// figure with more written on it ("1 x 6.5", "1 x 6 1/2", "1 x 5/4", "1.2 x 4") is no size; the marks ′ and ’ are feet, as '
+/// is (call 330).
 fn written_sizes(desc: &str) -> Vec<Written> {
     let s: Vec<char> = desc.to_lowercase().chars().collect();
     let mut out = Vec::new();
     for (i, &c) in s.iter().enumerate() {
-        if c != 'x' && c != '\u{d7}' {
+        // The sign between the two figures: x, ×, or the word "by" with a space on each side of it (call 330).
+        let after = if c == 'x' || c == '\u{d7}' {
+            i + 1
+        } else if c == 'b' && s.get(i + 1) == Some(&'y') && i > 0 && s[i - 1] == ' ' && s.get(i + 2) == Some(&' ') {
+            i + 2
+        } else {
             continue;
-        }
-        // The spaces between the x and each part, where it is written with them.
+        };
+        // The spaces between the sign and each part, where it is written with them.
         let mut l = i;
         while l > 0 && s[l - 1] == ' ' {
             l -= 1;
         }
-        let mut r = i + 1;
+        let mut r = after;
         while r < s.len() && s[r] == ' ' {
             r += 1;
         }
@@ -214,14 +221,31 @@ fn written_sizes(desc: &str) -> Vec<Written> {
         if l < i && a > 1 && s[a - 1] == ' ' && (s[a - 2].is_ascii_digit() || s[a - 2] == '/') {
             continue;
         }
-        // Feet after the second figure, with or without a space before them: "ft", "feet", "foot", or the mark ' (not '', which
-        // is inches).
+        // A figure with more written on it is not a lumber size (call 330): the second followed by a point and a digit ("6.5"),
+        // a slash and a digit ("5/4"), or a space or a hyphen and a fraction ("6 1/2", "6-1/2"); the first with a digit and a
+        // point straight before it ("1.2", "0.2"). A full stop after the second ("1 x 6. Paint.") is not a decimal.
+        let digit = |k: usize| s.get(k).is_some_and(|c| c.is_ascii_digit());
+        let fraction = |k: usize| {
+            let mut k = k;
+            let start = k;
+            while digit(k) {
+                k += 1;
+            }
+            k > start && s.get(k) == Some(&'/') && digit(k + 1)
+        };
+        let more_after = matches!(s.get(b), Some('.') | Some('/')) && digit(b + 1) || matches!(s.get(b), Some(' ') | Some('-')) && fraction(b + 1);
+        let more_before = a >= 2 && s[a - 1] == '.' && s[a - 2].is_ascii_digit();
+        if more_after || more_before {
+            continue;
+        }
+        // Feet after the second figure, with or without a space before them: "ft", "feet", "foot", or a mark of feet: ', the
+        // prime ′ or the curled ’ a phone types (not two of them, which is inches). Inches after it (", ″, ”) are read as before.
         let mut k = b;
         while k < s.len() && s[k] == ' ' {
             k += 1;
         }
         let word: String = s[k..].iter().take_while(|c| c.is_alphabetic()).collect();
-        let mark = k < s.len() && s[k] == '\'' && s.get(k + 1) != Some(&'\'');
+        let mark = s.get(k).is_some_and(|m| matches!(m, '\'' | '\u{2032}' | '\u{2019}') && s.get(k + 1) != Some(m));
         if mark || matches!(word.as_str(), "ft" | "feet" | "foot") {
             continue;
         }
@@ -254,6 +278,22 @@ fn written_sizes(desc: &str) -> Vec<Written> {
     out
 }
 
+/// "; the line also names 1x2 and 1x8": every size written other than the one said first, in the order written, each once; nothing
+/// where there is none.
+fn also_names(written: &[Written], first: &str) -> String {
+    let mut others: Vec<&str> = Vec::new();
+    for x in written {
+        if x.token != first && !others.contains(&x.token.as_str()) {
+            others.push(&x.token);
+        }
+    }
+    if others.is_empty() {
+        String::new()
+    } else {
+        format!("; the line also names {}", others.join(" and "))
+    }
+}
+
 fn size_for(kind: Kind, desc: Option<&str>, overhang: Option<f64>) -> Size {
     let (dw, dt) = match kind {
         Kind::Fascia | Kind::RakeFascia => (FASCIA_WIDTH_FT, FASCIA_THICKNESS_FT),
@@ -272,25 +312,21 @@ fn size_for(kind: Kind, desc: Option<&str>, overhang: Option<f64>) -> Size {
             } else {
                 format!("from the line's own words \"{token}\": {} by {} (the softwood standard's actual size)", inches_said(t), inches_said(w))
             };
-            // Any other size the words name is said, in the order written (call 326).
-            let mut others: Vec<&str> = Vec::new();
-            for &(other, _, _) in &drawn[1..] {
-                if other != token && !others.contains(&other) {
-                    others.push(other);
-                }
-            }
-            if !others.is_empty() {
-                said.push_str(&format!("; the line also names {}", others.join(" and ")));
-            }
+            // Every other size the words name, drawn or not, is said, in the order written, each once (calls 326, 330).
+            said.push_str(&also_names(&written, token));
             Size { width: if soffit { dw } else { w }, thickness: t, said }
         }
         None => {
             // Something written as a size that is not one drawn is said by its name (call 326).
-            let why = written.first().map(|x| format!("{} is not a size this draws", x.token)).unwrap_or_else(|| "the line names no size".to_string());
+            // The others are said at the end, as where one is drawn (call 330).
+            let (why, also) = match written.first() {
+                Some(x) => (format!("{} is not a size this draws", x.token), also_names(&written, &x.token)),
+                None => ("the line names no size".to_string(), String::new()),
+            };
             let said = if soffit {
-                format!("its width is the overhang, {}, which its line prices; its thickness is drawn at {}: {why}, and a drawing size is in no quantity or price", inches_said(dw), inches_said(dt))
+                format!("its width is the overhang, {}, which its line prices; its thickness is drawn at {}: {why}, and a drawing size is in no quantity or price{also}", inches_said(dw), inches_said(dt))
             } else {
-                format!("drawn at {} by {}: {why}, and a drawing size is in no quantity or price", inches_said(dw), inches_said(dt))
+                format!("drawn at {} by {}: {why}, and a drawing size is in no quantity or price{also}", inches_said(dw), inches_said(dt))
             };
             Size { width: dw, thickness: dt, said }
         }

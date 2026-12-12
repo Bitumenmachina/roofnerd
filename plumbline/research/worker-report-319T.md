@@ -83,3 +83,31 @@ are the same to the byte as from the program of before.
 ("1 x 5/4" draws as 1x5, "2 x 3/4" as 2x3), as the program of before did.
 "1 x 6 in" is read as 1x6, as ruled. A size already drawn is not repeated
 in "also names".
+
+## Third part: contract 319T2 (call 330, the page's points 11 to 14), handed back 2026-12-12
+
+All four points red on the programs of before (c9e9435) and green after;
+no expectation moved, the one the contract allowed included (no test held
+"1 x 5/4" as a drawn size).
+
+**Changed**: `crates/world/src/trim/lay.rs` (`written_sizes`: "by" with a
+space each side is the sign between two figures; a figure with more written
+on it is no size (a point or a slash and a digit after the second figure, a
+space or a hyphen and a fraction after it, a digit and a point straight
+before the first); the prime and the curled single mark are feet, as `'`
+is, and two of one mark together are not. `size_for` with a new
+`also_names`: every other size written is said after "; the line also
+names", drawn or not, in the order written, each once; where none is drawn
+the first is "... is not a size this draws" and the others end the
+source). `crates/world/tests/call319.rs`: four tests added, none changed.
+`demos/structure-takeoff.sh`: points 11 to 14 added, points 1 to 10 as they
+were.
+
+**The worker's run**: the model's and the command line's tests, 915 passed,
+none failed; `structure-takeoff.sh`, `sixteen-trim.sh`, `trim.sh` pass;
+every line of points 11 to 14 also holds 18.00 LF and $72.00; the sample
+house's `takeoff`, `estimate` and `trim --pieces` the same to the byte.
+
+**Seen and not touched**: "1by6" with no spaces is not read (the ruling
+asks for spaces); the curled mark is also an apostrophe, so "1x6’s" reads
+as feet and names no size.

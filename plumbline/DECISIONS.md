@@ -15492,6 +15492,17 @@ is not a size this draws").
    and a drawing size is in no quantity or price") is the model's and is
    V5's (`handoff/words-owed.md`).
 
+**As built, a checkpoint (T2).** Contract 319T2 came back with points 11 to
+14 red on the programs of before and green after
+(`research/worker-report-319T.md`, third part). Changed behaviour, each a
+piece's size or the words of its source and no quantity or dollar: every
+other size the words name is said after "; the line also names", drawn or
+not; "1 x 6.5", "1 x 6 1/2", "1 x 6/4", "1 x 5/4", "1.2 x 4" and the like
+name no size (they drew a 1x6, a 1x5, a 2x4); "3/4 x 6 3/4" names no size
+(it said "3/4x6 is not a size this draws"); the prime and the curled mark
+after a size are feet; "1 by 6" is 1x6. No expectation moved. Seen and
+kept: "1by6" without spaces is not read; "1x6’s" reads as feet.
+
 ## Call 331: the DWG piece is judged a second time; a smaller third mend, and the OBJ road keeps its numbers whole (2026-12-12)
 
 **What it was.** A second cold judge of piece F1c on the programs of

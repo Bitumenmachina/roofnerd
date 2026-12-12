@@ -256,3 +256,68 @@ fn a_size_the_trade_writes_that_is_not_drawn_says_so() {
         assert!(near(p.width, 5.5 * inch) && p.sized_from.contains("\"1x6\"") && !p.sized_from.contains("is not a size"), "{}", p.sized_from);
     }
 }
+
+#[test]
+fn every_size_the_words_name_is_said() {
+    // Call 330, point 1: the first size drawn is drawn; every other, drawn or not, in the order written, each once.
+    let inch = 1.0 / 12.0;
+    for (desc, also) in [("Corner boards, 1x6 over 1x2", "; the line also names 1x2"), ("Corner boards, 1x2 over 1x6", "; the line also names 1x2"), ("Corner boards, 1x6 1x2 1x8", "; the line also names 1x2 and 1x8"), ("Corner boards, 1x6 over 1x2, or 1x2", "; the line also names 1x2")] {
+        for p in pieces_of(desc, "wall") {
+            assert!(near(p.width, 5.5 * inch) && near(p.thickness, 0.75 * inch), "{desc}: {p:?}");
+            assert!(p.sized_from.contains("from the line's own words \"1x6\"") && p.sized_from.ends_with(also), "{desc}: {}", p.sized_from);
+        }
+    }
+    // Neither drawn: the first is said not to be drawn, the others after it, at the end.
+    for p in pieces_of("Corner boards, 1x2 over 3x6", "wall") {
+        assert!(near(p.width, 3.5 * inch) && near(p.thickness, 0.75 * inch), "{p:?}");
+        assert!(p.sized_from.contains("1x2 is not a size this draws") && p.sized_from.ends_with("; the line also names 3x6"), "{}", p.sized_from);
+    }
+}
+
+#[test]
+fn a_figure_with_more_written_on_it_is_no_lumber_size() {
+    // Call 330, point 2: a decimal, a fraction after the second figure, or a digit and a point before the first.
+    let inch = 1.0 / 12.0;
+    for desc in ["Corner boards, 1 x 6.5", "Corner boards, 1 x 6 1/2", "Corner boards, 1 x 6-1/2", "Corner boards, 1 x 6/4", "Corner boards, 1 x 5/4", "Corner boards, 3/4 x 6 3/4", "Corner boards, 1.2 x 4", "Corner boards, 0.2 x 6"] {
+        for p in pieces_of(desc, "wall") {
+            assert!(near(p.width, 3.5 * inch) && near(p.thickness, 0.75 * inch), "{desc}: {p:?}");
+            assert!(p.sized_from.contains("the line names no size") && !p.sized_from.contains("also names"), "{desc}: {}", p.sized_from);
+        }
+    }
+    // A full stop is not a decimal.
+    for p in pieces_of("Corner boards, use 1 x 6. Paint.", "wall") {
+        assert!(near(p.width, 5.5 * inch) && p.sized_from.contains("\"1x6\""), "{}", p.sized_from);
+    }
+}
+
+#[test]
+fn the_marks_a_phone_types_are_feet_and_inches() {
+    // Call 330, point 3: ′ and ’ are feet; ″ and ” are inches.
+    let inch = 1.0 / 12.0;
+    for desc in ["Corner boards, 2 x 4 \u{2032}", "Corner boards, 2 x 4\u{2019} panel"] {
+        for p in pieces_of(desc, "wall") {
+            assert!(near(p.width, 3.5 * inch) && near(p.thickness, 0.75 * inch) && p.sized_from.contains("the line names no size"), "{desc}: {}", p.sized_from);
+        }
+    }
+    for desc in ["Corner boards, 1 x 6 \u{2033}", "Corner boards, 1 x 6\u{201d}"] {
+        for p in pieces_of(desc, "wall") {
+            assert!(near(p.width, 5.5 * inch) && near(p.thickness, 0.75 * inch) && p.sized_from.contains("\"1x6\""), "{desc}: {}", p.sized_from);
+        }
+    }
+}
+
+#[test]
+fn by_between_two_figures_is_x() {
+    // Call 330, point 4.
+    let inch = 1.0 / 12.0;
+    for (desc, t, w, token) in [("Corner boards, 1 by 6", 0.75, 5.5, "\"1x6\""), ("Corner boards, 5/4 BY 6", 1.0, 5.5, "\"5/4x6\"")] {
+        for p in pieces_of(desc, "wall") {
+            assert!(near(p.width, w * inch) && near(p.thickness, t * inch) && p.sized_from.contains(token), "{desc}: {}", p.sized_from);
+        }
+    }
+    for desc in ["Corner boards, 2 by 4 ft panel", "Corner boards, stand by 6 boards", "Corner boards, paint by 2 coats"] {
+        for p in pieces_of(desc, "wall") {
+            assert!(near(p.width, 3.5 * inch) && p.sized_from.contains("the line names no size"), "{desc}: {}", p.sized_from);
+        }
+    }
+}
