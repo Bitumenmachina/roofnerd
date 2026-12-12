@@ -312,4 +312,41 @@ for words in "Corner boards, 2 by 4 ft panel" "Corner boards, stand by 6 boards"
 done
 
 echo
+echo "== What the third judge found (call 333), each on the corner-board line of point 8's box =="
+echo
+echo "== 15. Of three figures in a row the first two are the size =="
+for words in "Corner boards, 2 x 2 x 8" "Corner boards, 2 by 2 by 8"; do
+    board "$words"
+    each "$T/board.txt" 2 "3 1/2 in wide, 3/4 in thick (drawn at 3 1/2 in by 3/4 in: 2x2 is not a size this draws, and a drawing size is in no quantity or price)" "2x8"
+done
+board "Corner boards, 1 x 2 x 8"
+each "$T/board.txt" 2 "3 1/2 in wide, 3/4 in thick (drawn at 3 1/2 in by 3/4 in: 1x2 is not a size this draws, and a drawing size is in no quantity or price)" "2x8"
+board "Corner boards, 2 x 4 x 8"
+each "$T/board.txt" 2 "3 1/2 in wide, 1 1/2 in thick (from the line's own words \"2x4\": 1 1/2 in by 3 1/2 in (the softwood standard's actual size))" "4x8"
+board "Corner boards, 1 x 6 x 8"
+each "$T/board.txt" 2 "5 1/2 in wide, 3/4 in thick (from the line's own words \"1x6\": 3/4 in by 5 1/2 in (the softwood standard's actual size))"
+board "Corner boards, 1x6 over 1x8"
+each "$T/board.txt" 2 "(the softwood standard's actual size); the line also names 1x8)"
+
+echo
+echo "== 16. More written on a figure, the other ways it is written: no size; a comma and a space, a hyphen and a whole number, a slash and a word are not =="
+for words in "Corner boards, 1 x 6,5" "Corner boards, 1 x 6 - 1/2" "Corner boards, 1 x 6 -1/2" "Corner boards, 1 x 6 1 / 2" "Corner boards, 1 x 6 / 4"; do
+    board "$words"
+    each "$T/board.txt" 2 "3 1/2 in wide, 3/4 in thick (drawn at 3 1/2 in by 3/4 in: the line names no size, and a drawing size is in no quantity or price)"
+done
+for words in "Corner boards, 1x6, 5.5 in" "Corner boards, 1x6 - 2 pieces" "Corner boards, 1x6 / painted"; do
+    board "$words"
+    each "$T/board.txt" 2 "5 1/2 in wide, 3/4 in thick (from the line's own words \"1x6\": 3/4 in by 5 1/2 in (the softwood standard's actual size))"
+done
+
+echo
+echo "== 17. A whole number written before the first figure: no size; \"5/4 x 6\" is still 1 in by 5 1/2 in =="
+for words in "Corner boards, 1-1/4 x 6" "Corner boards, 1 1/4 x 6"; do
+    board "$words"
+    each "$T/board.txt" 2 "3 1/2 in wide, 3/4 in thick (drawn at 3 1/2 in by 3/4 in: the line names no size, and a drawing size is in no quantity or price)" "1/4x6"
+done
+board "Corner boards, 5/4 x 6"
+each "$T/board.txt" 2 "5 1/2 in wide, 1 in thick (from the line's own words \"5/4x6\": 1 in by 5 1/2 in (the softwood standard's actual size))"
+
+echo
 echo "demos/structure-takeoff.sh: every step passed"

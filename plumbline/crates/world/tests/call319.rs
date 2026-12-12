@@ -321,3 +321,66 @@ fn by_between_two_figures_is_x() {
         }
     }
 }
+
+#[test]
+fn of_three_figures_in_a_row_the_first_two_are_the_size() {
+    // Call 333, point 1: the second and third figures are never read as one.
+    let inch = 1.0 / 12.0;
+    for (desc, token) in [("Corner boards, 2 x 2 x 8", "2x2"), ("Corner boards, 1 x 2 x 8", "1x2"), ("Corner boards, 2 by 2 by 8", "2x2"), ("Corner boards, 2x2x8", "2x2")] {
+        for p in pieces_of(desc, "wall") {
+            assert!(near(p.width, 3.5 * inch) && near(p.thickness, 0.75 * inch), "{desc}: {p:?}");
+            assert!(p.sized_from.contains(&format!("{token} is not a size this draws")) && !p.sized_from.contains("2x8"), "{desc}: {}", p.sized_from);
+        }
+    }
+    for (desc, t, w, token) in [("Corner boards, 2 x 4 x 8", 1.5, 3.5, "\"2x4\""), ("Corner boards, 1 x 6 x 8", 0.75, 5.5, "\"1x6\""), ("Corner boards, 1 by 6 by 8", 0.75, 5.5, "\"1x6\"")] {
+        for p in pieces_of(desc, "wall") {
+            assert!(near(p.width, w * inch) && near(p.thickness, t * inch) && p.sized_from.contains(token) && !p.sized_from.contains("also names"), "{desc}: {}", p.sized_from);
+        }
+    }
+    // Two sizes, not three figures in a row.
+    for p in pieces_of("Corner boards, 1x6 over 1x8", "wall") {
+        assert!(p.sized_from.ends_with("; the line also names 1x8"), "{}", p.sized_from);
+    }
+}
+
+#[test]
+fn more_written_on_a_figure_the_other_ways() {
+    // Call 333, point 2.
+    let inch = 1.0 / 12.0;
+    for desc in ["Corner boards, 1 x 6,5", "Corner boards, 1 x 6 - 1/2", "Corner boards, 1 x 6 -1/2", "Corner boards, 1 x 6 1 / 2", "Corner boards, 1 x 6 / 4", "Corner boards, 1x6 -3/4 round"] {
+        for p in pieces_of(desc, "wall") {
+            assert!(near(p.width, 3.5 * inch) && near(p.thickness, 0.75 * inch) && p.sized_from.contains("the line names no size"), "{desc}: {}", p.sized_from);
+        }
+    }
+    for desc in ["Corner boards, 1x6, 5.5 in", "Corner boards, 1x6 - 2 pieces", "Corner boards, 1x6 / painted"] {
+        for p in pieces_of(desc, "wall") {
+            assert!(near(p.width, 5.5 * inch) && near(p.thickness, 0.75 * inch) && p.sized_from.contains("\"1x6\""), "{desc}: {}", p.sized_from);
+        }
+    }
+}
+
+#[test]
+fn a_whole_number_before_a_fraction_makes_no_size() {
+    // Call 333, point 3.
+    let inch = 1.0 / 12.0;
+    for desc in ["Corner boards, 1-1/4 x 6", "Corner boards, 1 1/4 x 6", "Corner boards, 1 1/4x6"] {
+        for p in pieces_of(desc, "wall") {
+            assert!(near(p.width, 3.5 * inch) && p.sized_from.contains("the line names no size") && !p.sized_from.contains("1/4x6"), "{desc}: {}", p.sized_from);
+        }
+    }
+    for p in pieces_of("Corner boards, 5/4 x 6", "wall") {
+        assert!(near(p.width, 5.5 * inch) && near(p.thickness, 1.0 * inch), "{p:?}");
+    }
+    // A whole first figure is not a mixed number: two sizes side by side are both said.
+    for p in pieces_of("Corner boards, 1x6 1x2 1x8", "wall") {
+        assert!(p.sized_from.ends_with("; the line also names 1x2 and 1x8"), "{}", p.sized_from);
+    }
+}
+
+#[test]
+fn a_number_that_ends_a_size_is_not_a_whole_number_before_the_next() {
+    // Call 333, point 3, and what the third judge found held: "1x2 1x6 1x3 5/4x6" names 1x2 and 5/4x6.
+    for p in pieces_of("Corner boards, 1x2 1x6 1x3 5/4x6", "wall") {
+        assert!(p.sized_from.contains("\"1x6\"") && p.sized_from.ends_with("; the line also names 1x2 and 5/4x6"), "{}", p.sized_from);
+    }
+}

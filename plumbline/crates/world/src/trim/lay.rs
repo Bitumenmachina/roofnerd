@@ -183,7 +183,8 @@ fn figure(part: &str) -> Option<f64> {
 /// not listed (call 326). A size that is not one drawn is listed only where it is written as lumber is: its first figure 4 or
 /// less, its second 12 or less ("1 x 2", "6/4 x 6"; not "24 x 36"). "by" with a space on each side is read as x ("1 by 6"); a
 /// figure with more written on it ("1 x 6.5", "1 x 6 1/2", "1 x 5/4", "1.2 x 4") is no size; the marks ′ and ’ are feet, as '
-/// is (call 330).
+/// is (call 330). Of three figures in a row ("2 x 2 x 8") the first two are the size; a figure written in the other ways that carry
+/// more ("6,5", "6 - 1/2", "6 / 4", "6 1 / 2") or a mixed number before the x ("1-1/4 x 6") is no size (call 333).
 fn written_sizes(desc: &str) -> Vec<Written> {
     let s: Vec<char> = desc.to_lowercase().chars().collect();
     let mut out = Vec::new();
@@ -233,9 +234,63 @@ fn written_sizes(desc: &str) -> Vec<Written> {
             }
             k > start && s.get(k) == Some(&'/') && digit(k + 1)
         };
-        let more_after = matches!(s.get(b), Some('.') | Some('/')) && digit(b + 1) || matches!(s.get(b), Some(' ') | Some('-')) && fraction(b + 1);
+        // And the other ways it is written (call 333): a comma and a digit with no space between ("6,5"); a hyphen with spaces round
+        // it, or a space and a hyphen, and then a fraction ("6 - 1/2", "6 -1/2"); a slash with spaces round it and a digit ("6 /
+        // 4"); a space and a fraction written with spaces round its slash ("6 1 / 2"). A comma and a space ("1x6, 5.5 in"), a
+        // hyphen and a whole number ("1x6 - 2 pieces") and a slash and a word ("1x6 / painted") are not.
+        let at = |k: usize, c: char| s.get(k) == Some(&c);
+        let spaced_fraction = |k: usize| {
+            let mut k = k;
+            let start = k;
+            while digit(k) {
+                k += 1;
+            }
+            k > start && at(k, ' ') && at(k + 1, '/') && at(k + 2, ' ') && digit(k + 3)
+        };
+        let more_after = matches!(s.get(b), Some('.') | Some('/')) && digit(b + 1)
+            || matches!(s.get(b), Some(' ') | Some('-')) && fraction(b + 1)
+            || at(b, ',') && digit(b + 1)
+            || at(b, ' ') && at(b + 1, '-') && at(b + 2, ' ') && fraction(b + 3)
+            || at(b, ' ') && at(b + 1, '-') && fraction(b + 2)
+            || at(b, ' ') && at(b + 1, '/') && at(b + 2, ' ') && digit(b + 3)
+            || at(b, ' ') && spaced_fraction(b + 1);
         let more_before = a >= 2 && s[a - 1] == '.' && s[a - 2].is_ascii_digit();
-        if more_after || more_before {
+        // A whole number written before a first figure that is a fraction, with a hyphen or a space between ("1-1/4 x 6", "1 1/4
+        // x 6"): the figure is a mixed number, and the writing is no size (call 333). A number that ends a size before it is not
+        // a whole number standing alone: "1x3 5/4x6" holds 5/4x6.
+        let ends_a_size = |end: usize| {
+            let mut j = end;
+            while j > 0 && s[j - 1].is_ascii_digit() {
+                j -= 1;
+            }
+            while j > 0 && s[j - 1] == ' ' {
+                j -= 1;
+            }
+            j > 0 && matches!(s[j - 1], 'x' | '\u{d7}') || j >= 3 && s[j - 1] == 'y' && s[j - 2] == 'b' && s[j - 3] == ' '
+        };
+        let mixed = s[a..l].contains(&'/') && a >= 2 && matches!(s[a - 1], '-' | ' ') && s[a - 2].is_ascii_digit() && !ends_a_size(a - 1);
+        // Of three figures in a row joined by a sign ("2 x 2 x 8", "2 by 2 by 8"), the first two are the size: the second and the
+        // third are never read as one (call 333).
+        let third = {
+            let mut k = a;
+            while k > 0 && s[k - 1] == ' ' {
+                k -= 1;
+            }
+            let sign = if k > 0 && matches!(s[k - 1], 'x' | '\u{d7}') {
+                Some(k - 1)
+            } else if k >= 3 && s[k - 1] == 'y' && s[k - 2] == 'b' && s[k - 3] == ' ' && a > k {
+                Some(k - 2)
+            } else {
+                None
+            };
+            sign.is_some_and(|mut k| {
+                while k > 0 && s[k - 1] == ' ' {
+                    k -= 1;
+                }
+                k > 0 && s[k - 1].is_ascii_digit()
+            })
+        };
+        if more_after || more_before || mixed || third {
             continue;
         }
         // Feet after the second figure, with or without a space before them: "ft", "feet", "foot", or a mark of feet: ', the
