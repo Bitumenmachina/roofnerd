@@ -6,15 +6,6 @@ that sent it on (`DECISIONS.md`). A piece's contract is written from its
 part of this list and from `VOCABULARY.md`; when a piece is accepted its
 part comes out of this file. The lead keeps it.
 
-## V4d: the Estimate tab (contract-299V4d.md; a worker has it)
-
-- The estimate's columns and empty lines; "lines"; "By division 16 of 16
-  with work in them" (calls 306, 313).
-- A dollar sign cut at a cell's edge in the Recap, W40 (call 313); read by
-  the map's `cut` rows (call 318, point 7).
-- The empty picker's line, "No alternates here. Save as alternate first.",
-  pictured in its run (call 315).
-
 ## V4e: the Clashes tab (contract-299V4e.md)
 
 - "In the same space", "Set against", "holes to cut", "Laid in a floor or a
@@ -110,7 +101,7 @@ part comes out of this file. The lead keeps it.
 - The list's small grey lettering (call 308: B10): the look piece.
 - The compare does not say where markup is entered; a homeowner does not
   tell job cost from price on it (call 318, point 11): left, with reasons.
-- The manual's pictures are of 87ff592: retaken once, after V4d and V4e.
+- The manual's pictures are of 87ff592: retaken once, after V4f and V4e.
 
 ## F1c's words (a second mend of the DWG reader, after contract 320F1c-fix3; call 325)
 

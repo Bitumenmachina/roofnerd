@@ -33,10 +33,10 @@ the build goes on without asking him, and what he is sent is the manual, changed
   tests of the eight crates pass (the model 785, the command line 133, the workbook 7, the BIM file 131, the
   roof 122, the plans 231, the files 10, the bodies 80); all 73 command-line demonstrations pass; the three
   gates, the port map and the licence check pass; the sample whole house is 880d9fd3c364b5f7, as it has been.
-  **The commit's check (`tools/committed.sh`) last passed on f0224a4.** On 7b8b81d it ended twice for want of
-  disk (the second run said so: "No space left on device", building with incremental data on; about 4.5 GB
-  is free and one build of the window is 7 GB); it is run with `CARGO_INCREMENTAL=0` and nothing beside it.
-  Nothing after f0224a4 is accepted.
+  **The commit's check (`tools/committed.sh`) passed on 7b8b81d** (138 test runs, alone, with
+  `CARGO_INCREMENTAL=0`; two runs before it ended for want of disk: one build of the window is 7 GB and
+  about 4.5 GB is free). **V4d, piece T and piece T2 are accepted on it (call 338).** The DWG reader's third
+  mend, which it also holds, is not. Nothing after 7b8b81d is accepted.
 - **The command line's side, on f0224a4** (the lead's own run, 2026-12-11, `tools/check.sh` with the port map): 1,439 tests
   of the eight crates pass (the model 773, the command line 121, the workbook 7, the BIM
   file 131, the roof 122, the plans 231, the files 10, the bodies 44); all 71 command-line
@@ -119,10 +119,10 @@ the build goes on without asking him, and what he is sent is the manual, changed
   judge on another model tried to break it at the command line and read its pictures from four named seats,
   twice (`research/judgment-compare-price-1211.md`): no price wrong; its one finding of weight mended and
   confirmed.
-- **`tools/committed.sh`: passed on f0224a4 (134 test runs from a clean copy of the commit, the window's
-  crate among them)** (2026-12-11; run with `COMMITTED_LEAN=1`, call 253, the disk being short; it wants
-  more than 3 GB free; it is run with no window run and no other build going: it does not hold the
-  window's lock between its steps). Nothing after f0224a4 is evidence.
+- **`tools/committed.sh`: passed on 7b8b81d (138 test runs from a clean copy of the commit, the window's
+  crate among them)** (2026-12-12; run with `COMMITTED_LEAN=1 CARGO_INCREMENTAL=0`, call 253, the disk being
+  short; it wants more than 4 GB free; it is run with no window run and no other build going: it does not
+  hold the window's lock between its steps). Nothing after 7b8b81d is accepted.
 - After the earlier program left the branch, the roofing crate's 122 tests were run
   again and pass (three of them read two of its files, now kept byte for byte in
   `crates/roofing/tests/engine/`). The two rewritten gates were each proved red and
@@ -178,15 +178,15 @@ build it.
 - **The words on the screens are part way to the vocabulary** (calls 297, 299, 306, 308, 315). Right today: the
   job's menu, its sheets' titles, Export's rows, Import's buttons, their order and the list a file is picked
   from, VIF list and cost impact, Alternates and Compare, the Takeoff tab. Not right, by the judges from the
-  seats (`research/seats-words-1211c.md`, `seats-words-1211d.md`, and the two before them): the estimate's
-  columns and empty lines, and a dollar sign cut at a cell's edge (V4d); a clash's words (V4e); Whole job,
+  seats (`research/seats-words-1211c.md`, `seats-words-1211d.md`, and the two before them): what the
+  eight seats found on the Estimate tab (V4f, call 332); a clash's words (V4e); Whole job,
   Cabinets and items, Sizes, "Import a drawing (optional: walls are drawn)" (V2); "set down" in a thing's
   panel, its messages and its source (V3, V5); the long lines (V6). No Known, Assumed or Unknown mark stands
   beside a dollar figure of the recap (call 306, point 5). What a price waits on has three wordings ("needs
   markup" on the compare, "needs overhead and profit" on the Estimate tab, "needs both" in the Recap): one,
   "needs markup", is decided and is V5's (call 318, point 10); the compare does not say where markup is
   entered, and a homeowner does not tell job cost from price on it (point 11). "No alternates here. Save as alternate first." is in no picture
-  yet (V4d's run). Kept from the eight seats' reading and owed to later pieces (call 332): "line" for "line item"
+  yet. Kept from the eight seats' reading and owed to later pieces (call 332): "line" for "line item"
   on the VIF list, the top bar and the Budget tab; a division said four ways in Open items; "at 40 SF/hr"
   beside "at 0.02 hr/SF"; "32 EA" beside "32.00 EA". **The manual's pictures are of 87ff592 and show the words before call 315's**; they are
   retaken once, after V4d and V4e.
@@ -214,8 +214,7 @@ build it.
   the electrical view repeats itself, some tags stand beside their runs, and power and lighting are two
   purples told apart by a dot (the look piece).
 - **Found by the judge of the manual's trade pictures** (`research/judgment-manual-1208.md`, call 291): a trim
-  line written "5/4 x 6" is drawn 3 1/2 in by 3/4 in (its size is not read; it is in no quantity or price);
-  `takeoff` lists no pad footing, post or beam, and a pad footing has no concrete line (piece T). In the
+  line's size was not read and `takeoff` listed no pad footing, post or beam (mended: piece T, call 338). In the
   trade demonstration's house the post stops a foot above its pad and nothing says so. Three hot-water
   pieces of unknown size carry no tag while known ones do; the beam and its posts cannot be found in the
   frame; the panel, the meter and the devices are not on the electrical view (the look piece).
@@ -319,18 +318,16 @@ build it.
 
 **As left on 2026-12-12, 14:10 UTC (head 187bf5a and the records after it). Read this block first.**
 
-- **Stand, and wait only on the commit's check on a head that holds them**: V4d (the Estimate tab's words,
-  call 332), pieces T and T2 (the structural takeoff and the sizes a trim line names, call 333). When
-  `COMMIT=7b8b81d COMMITTED_LEAN=1 CARGO_INCREMENTAL=0 tools/committed.sh` passes, they are accepted in one
-  call, with "As built" under calls 319, 321, 324, 326, 328, 330.
-- **In the tree as checkpoints, not accepted**: T3 (187bf5a; the lead's run passes; a narrow judge was
-  reading it: brief `handoff/contracts/contract-319T3.md`, call 333); the DWG reader's third mend (7b8b81d),
-  judged, with one wrong size found on the OBJ road (call 335).
+- **Accepted on 7b8b81d (call 338)**: V4d (the Estimate tab's words), piece T (the structural takeoff)
+  and piece T2 (the sizes a trim line names).
+- **In the tree as checkpoints, not accepted**: T3 (187bf5a), judged: a whole number before "5/4x6" took
+  the size away, and its mend is one condition (call 337, the page's points 18 and 19); the DWG reader's
+  third mend (7b8b81d), judged, with one wrong size found on the OBJ road (call 335).
 - **Not built, papers written first**: the fourth DWG and OBJ mend (`contract-320F1c-fix6.md`; a worker
   had begun it in a working copy outside the repository: if that copy is gone, it is issued again from the
   contract and nothing is lost but its hours); V4f (`contract-299V4f.md`, `demos/vocab4w.md` piece f); V4e
   (`contract-299V4e.md`); V5a (`contract-329V5a.md`, `demos/words5a.md`).
-- **The order from here (call 336)**: the release candidate's path first. Accept V4d, T and T2; then V4f,
+- **The order from here (call 336)**: the release candidate's path first. V4f,
   V4e, V5a, the manual's pictures once, V2, V3, V5, V6; piece S2; piece R; the look piece; layout parts B2
   and C; steps 7 to 9 of call 237; the tag. The DWG and OBJ mend (fix6) and T3 are closed at the round they
   are in and nothing new is opened in lane F or on trim sizes before the tag.
@@ -355,7 +352,7 @@ Everything is in this branch; nothing that matters was left on the machine it wa
    catalog): **accepted (call 308)**. V1c, V4a, V4b and V4c (Import's order and its list; VIF and cost impact; Alternates and
    Compare; the Takeoff tab): **accepted (call 315)**. Each alternate's price on the compare: **accepted (call
    318)**. **V4d (the Estimate tab's columns and empty lines:
-   `handoff/contracts/contract-299V4d.md`) is in the tree as a checkpoint, not accepted** (call 321: its
+   `handoff/contracts/contract-299V4d.md`): accepted (call 338)** (call 321: its
    139 tests and the gates pass; one line of `vocab4w` was red, a count cut in its cell, and is ruled; the
    worker mends it, then the lead's window runs and a judge; mended at bd15e7f, and on its programs
    `vocab4w`, `moneyw`, `pricew`, `renow`, `fixes197w`, `shapebenchw` and `roofw` each pass alone on its
@@ -374,7 +371,7 @@ Everything is in this branch; nothing that matters was left on the machine it wa
    items, Edit item; V4 the estimate window; V5 the model's and the command line's words; V6 on, the
    messages cut to a line, never losing a figure, a Known, Assumed or Unknown, or what a total excludes.
    Then piece S2 (calls 296 and 298: what was said, shown while a list is open at the left, as on the
-   bench; the estimate window's foot never cut; a way from the strip to the list); piece T (**in the tree as a checkpoint, not accepted (835c8a6): the lead's run of the model's and the command line's tests is 905 passed, none failed; a judge read it cold and found no wrong money (call 326, `research/judgment-takeoff-1212.md`); three points on how a size is read are mended (`handoff/contracts/contract-319T-fix.md`; a panel in feet names no size, a second size is said, a size not drawn is named) and in the tree (a430ffe), with one expectation moved to the rule (call 328); by the lead's run its tests (909 in the model and the command line) and its eight demonstrations pass; a second judge read the mend cold and found it as written, with no dollar, length or saved byte moved (call 330, `research/judgment-takeoff-1212b.md`); the whole check and the commit's check are owed, and four points more on a size's reading are a piece of their own, T2 (`handoff/contracts/contract-319T2.md`, the page's points 11 to 14), in the tree as a checkpoint, not accepted: by the lead's run on the main tree the model's and the command line's tests are 915 passed, none failed, and `structure-takeoff.sh` (its fourteen points), `sixteen-trim.sh` and `trim.sh` pass; a third judge found the four points as ruled and no dollar, length or saved byte moved (call 333, `research/judgment-takeoff-1212c.md`): T and T2 stand, and three writings more are piece T3 (`handoff/contracts/contract-319T3.md`, the page's points 15 to 17: "2 x 2 x 8" was drawn as a 2x8, "1 x 6,5" and "1 x 6 - 1/2" as 1x6, "1-1/4 x 6" answered as 1/4x6), in the tree as a checkpoint, not accepted and not judged: by the lead's run the model's and the command line's 922 tests pass, none failed, and `structure-takeoff.sh` (its seventeen points), `sixteen-trim.sh` and `trim.sh` pass. The whole check passes on 7b8b81d (73 command-line demonstrations, every test, the gates, the port map, the sample house as it was); the commit's check on it is owed**: its page is `demos/structure-takeoff.md`, its contract `handoff/contracts/contract-319T.md`; call 291: a
+   bench; the estimate window's foot never cut; a way from the strip to the list); piece T and piece T2 (**accepted, call 338**: pad footings, posts and beams in the takeoff, and the size a trim line's own words name; judged cold three times, no wrong money; T3, three writings more, is in the tree as a checkpoint and is being mended, call 337): its page is `demos/structure-takeoff.md`, its contract `handoff/contracts/contract-319T.md`; call 291: a
    trim line's size read where it is written "5/4 x 6"; pads, posts and beams in the takeoff; a pad
    footing's concrete. Not right and held: no entry says a drawn thing's size is not known (`PROPOSALS.md` 47); the takeoff's older lines say how many are missing from a total and not which; temporary work is counted as work to build and the word is lost; the softwood standard's sizes drawn are not whole (1x2, 2x2, 4x4, 6/4); "1by6" written without spaces is not read and "1x6’s" reads as feet; a plain size with a fraction after it ("1x6 1/2 in reveal") names no size and says so (call 333); a part number ("model 2x4-100") draws a 2x4; a line "Base 1 x 6" on a window is drawn as casing; at the command line `type pad --round` is offered and refused, a pad's `show` gives nine places and "above ... -2.17", and "plan area unknown" where only the thickness is); piece R (call 295: what each trade
    reads on its own work); the look piece (section G lines 3, 8 and 14; "Bearing";

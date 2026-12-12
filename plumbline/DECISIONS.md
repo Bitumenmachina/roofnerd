@@ -14898,7 +14898,8 @@ hand; `handoff/contracts/contract-319T.md` is the worker's.
    same sums; their rows are a window piece after the words' lane has left
    those files.
 
-**As built.** Below, when it is.
+**As built, and accepted (call 338).** Pieces T and T2: calls 324, 326,
+328, 330 and 333 say what was built and what each judge found.
 
 ## Call 320: a maker's DWG model as an item is designed; what its trial showed (2026-12-11)
 
@@ -15760,3 +15761,44 @@ Four findings.
    judge that found it reruns its own lines on the mended program; that
    reading closes T3. No expectation moves: the three T3 tests and points
    15 to 17 stand as written.
+
+## Call 338: V4d, piece T and piece T2 are accepted (2026-12-12)
+
+**What was run.** On 7b8b81d, which holds all three: the whole check
+(`tools/check.sh` with the port map: 1,499 tests of the eight crates, 73
+command-line demonstrations, the three gates, the licences, the port map;
+the sample house 880d9fd3c364b5f7 as it was), and the commit's check
+(`tools/committed.sh`, 138 test runs from a clean copy of the commit, the
+window's crate among them; run alone with `CARGO_INCREMENTAL=0`, its third
+run: two ended for want of disk).
+
+**Accepted.**
+
+1. **V4d, the Estimate tab's words** (calls 321, 332;
+   `contract-299V4d.md`). The lead's window runs on the programs of
+   bd15e7f: `vocab4w moneyw pricew renow fixes197w shapebenchw roofw`, each
+   alone, each on its first run. Read from eight seats
+   (`research/judgment-estimate-words-1212.md`); what the seats found is
+   piece V4f.
+2. **Piece T, the structural takeoff** (calls 319, 324, 326, 328): pad
+   footings, posts and beams in `takeoff` with a pad's concrete; a trim
+   line's size read from its own words. Judged cold twice
+   (`research/judgment-takeoff-1212.md`, `-1212b.md`): no wrong money.
+3. **Piece T2, four more writings of a size** (calls 330, 333): judged
+   (`research/judgment-takeoff-1212c.md`), the four as ruled, no dollar,
+   length or saved byte moved.
+
+**Not accepted, though 7b8b81d holds it.** The DWG reader's third mend
+(calls 331, 335): its fourth mend is being built. T3 is after 7b8b81d
+(187bf5a) and is being mended (call 337).
+
+**As built.** Nothing by this call. What each piece changed is in its own
+calls' entries; no expectation moved but those written there (calls 328,
+332).
+
+**Under call 335, a ruling while fix6 is built (2026-12-12).** Its point 2
+(a direction where the two readings do not agree is Unknown, and says so)
+cannot be said from `obj.rs` alone. The contract is widened for that hook
+only to `crates/bodies/src/lib.rs` (one field on a body, absent in a body
+written before), `step.rs` and `crates/files/src/body.rs`, with a test in
+the files crate. Nothing a job saves changes.

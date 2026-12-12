@@ -350,21 +350,22 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 14660 | Call 317: an OBJ or a STEP file imported as an item is accepted (2026-12-11) |
 | 14716 | Call 318: each alternate's price stands in the compare (2026-12-11) |
 | 14871 | Call 319: piece T is designed: posts, beams and pad footings in the takeoff; "5/4 x 6" read (2026-12-11) |
-| 14903 | Call 320: a maker's DWG model as an item is designed; what its trial showed (2026-12-11) |
-| 14995 | Call 321: the Estimate tab's words come back with one line red; what is ruled (2026-12-12) |
-| 15040 | Call 322: a DWG as an item comes back built; the lead's run, and what is ruled (2026-12-12) |
-| 15094 | Call 323: the DWG mend comes back; a block on a layer that is off, and a body none of which is shown (2026-12-12) |
-| 15153 | Call 324: piece T comes back built; its five points ruled (2026-12-12) |
-| 15190 | Call 325: the DWG piece is judged cold; three wrong sizes, and what is ruled (2026-12-12) |
-| 15246 | Call 326: piece T is judged cold; no wrong money, and how a size is read (2026-12-12) |
-| 15285 | Call 327: the DWG reader's words, ruled sentence by sentence (2026-12-12) |
-| 15387 | Call 328: "3 x 6" is named as a size not drawn; one expectation moves (2026-12-12) |
-| 15410 | Call 329: the reasons under the Recap are cut to a line; an older job opens as it did (2026-12-12) |
-| 15462 | Call 330: the takeoff's mend is judged a second time; four points more, as a piece of their own (2026-12-12) |
-| 15506 | Call 331: the DWG piece is judged a second time; a smaller third mend, and the OBJ road keeps its numbers whole (2026-12-12) |
-| 15568 | Call 332: the Estimate tab's words are read from eight seats; the piece stands, and what the seats found is the next small piece (2026-12-12) |
-| 15613 | Call 333: the sizes a trim line's words name are judged; pieces T and T2 stand; three writings more are a later piece (2026-12-12) |
-| 15653 | Call 334: a file named .dwg that is not one, on the plan's road (2026-12-12) |
-| 15667 | Call 335: the DWG mend is judged a third time; its points hold, and the OBJ road's mend gave a wrong size of its own (2026-12-12) |
-| 15707 | Call 336: the release candidate's path first; the two side lanes close at the round they are in (2026-12-12) |
-| 15731 | Call 337: T3 is judged; a count before a 5/4 size took the size away, and the mend is one condition (2026-12-12) |
+| 14904 | Call 320: a maker's DWG model as an item is designed; what its trial showed (2026-12-11) |
+| 14996 | Call 321: the Estimate tab's words come back with one line red; what is ruled (2026-12-12) |
+| 15041 | Call 322: a DWG as an item comes back built; the lead's run, and what is ruled (2026-12-12) |
+| 15095 | Call 323: the DWG mend comes back; a block on a layer that is off, and a body none of which is shown (2026-12-12) |
+| 15154 | Call 324: piece T comes back built; its five points ruled (2026-12-12) |
+| 15191 | Call 325: the DWG piece is judged cold; three wrong sizes, and what is ruled (2026-12-12) |
+| 15247 | Call 326: piece T is judged cold; no wrong money, and how a size is read (2026-12-12) |
+| 15286 | Call 327: the DWG reader's words, ruled sentence by sentence (2026-12-12) |
+| 15388 | Call 328: "3 x 6" is named as a size not drawn; one expectation moves (2026-12-12) |
+| 15411 | Call 329: the reasons under the Recap are cut to a line; an older job opens as it did (2026-12-12) |
+| 15463 | Call 330: the takeoff's mend is judged a second time; four points more, as a piece of their own (2026-12-12) |
+| 15507 | Call 331: the DWG piece is judged a second time; a smaller third mend, and the OBJ road keeps its numbers whole (2026-12-12) |
+| 15569 | Call 332: the Estimate tab's words are read from eight seats; the piece stands, and what the seats found is the next small piece (2026-12-12) |
+| 15614 | Call 333: the sizes a trim line's words name are judged; pieces T and T2 stand; three writings more are a later piece (2026-12-12) |
+| 15654 | Call 334: a file named .dwg that is not one, on the plan's road (2026-12-12) |
+| 15668 | Call 335: the DWG mend is judged a third time; its points hold, and the OBJ road's mend gave a wrong size of its own (2026-12-12) |
+| 15708 | Call 336: the release candidate's path first; the two side lanes close at the round they are in (2026-12-12) |
+| 15732 | Call 337: T3 is judged; a count before a 5/4 size took the size away, and the mend is one condition (2026-12-12) |
+| 15765 | Call 338: V4d, piece T and piece T2 are accepted (2026-12-12) |
