@@ -35,7 +35,7 @@ Assumed), two posts 8 ft high at 12,4 and 12,12. A pad type "Pad 36 x 36"
 | strip footing concrete | 80 ft x 20/12 ft x 10/12 ft = 111.11 CF = **4.12 CY**, Assumed (as today) |
 | pad footings | **2** |
 | one pad's concrete | 3 ft x 3 ft x 1 ft = 9 CF = 0.3333 CY |
-| pad footing concrete | 18 CF = 0.6667 CY, shown **0.67 CY**, Assumed (the type's width and depth are Assumed) |
+| pad footing concrete | each pad's figure is held to 4 places as every quantity is, 0.3333 CY; the two are 0.6666 CY, shown **0.67 CY**, Assumed (the type's width and depth are Assumed) |
 | posts | **2** |
 | beams | 1, **16.00 LF** |
 
@@ -63,17 +63,21 @@ apart (the starter assemblies "Footing" and "Pad footing, formed").
 3. One pad marked to demolish and one existing to remain: the lines say so
    the way the walls' and the strip footings' do (call 158), and nothing is
    counted twice.
-4. A pad whose thickness is entered as not known: the concrete line says
-   what it leaves out, by the pad's name, as the strip footing's line does
-   for a footing whose depth is not known; it is never 0 CY and never the
-   sum of the others without a word.
+4. A pad whose thickness is not known: the concrete line is no total and
+   says what it leaves out, by the pad's name; it is never 0 CY and never
+   the sum of the others without a word. (Call 324: the program has no
+   entry yet that says a drawn thing's size is not known, so the script
+   writes it into a copy of the job file, which is the builder's own to
+   edit, and the program says of that copy that its figures do not agree
+   with what is drawn. The model's rule is held by the model's own test.
+   The takeoff's older lines say how many are missing and not yet which.)
 5. The figures are the model's: `takeoff`'s 0.67 CY is the sum of the two
-   `volume` figures `show` gives the pads, and a line "Concrete" by
-   `volume` priced on each pad comes to the same CY on the estimate. One
-   arithmetic.
+   `volume` figures `show` gives the pads (0.3333 CY each), and a line
+   "Concrete" by `volume` priced on each pad comes to the same CY on the
+   estimate, pad by pad. One arithmetic.
 6. A trim line "Corner boards, 5/4 x 6 cedar" on a wall: its pieces read
-   "1 in by 5 1/2 in" and say the size is the line's own, not "the line
-   names no size". "Exterior casing, 5/4 x 4 cedar": 1 in by 3 1/2 in. "1 x
+   "1 in by 5 1/2 in" and say the size is the line's own ("5/4x6", the
+   one way a lumber size is written back), not "the line names no size". "Exterior casing, 5/4 x 4 cedar": 1 in by 3 1/2 in. "1 x
    8": 3/4 in by 7 1/4 in. A line that names no size ("Corner boards,
    cedar") still says so and is still drawn 3 1/2 in by 3/4 in. "24 x 36
    window casing" names no lumber size and reads none.

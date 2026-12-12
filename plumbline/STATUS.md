@@ -331,9 +331,9 @@ Everything is in this branch; nothing that matters was left on the machine it wa
    items, Edit item; V4 the estimate window; V5 the model's and the command line's words; V6 on, the
    messages cut to a line, never losing a figure, a Known, Assumed or Unknown, or what a total excludes.
    Then piece S2 (calls 296 and 298: what was said, shown while a list is open at the left, as on the
-   bench; the estimate window's foot never cut; a way from the strip to the list); piece T (**designed, call 319**: its page is `demos/structure-takeoff.md`, its contract `handoff/contracts/contract-319T.md`; call 291: a
+   bench; the estimate window's foot never cut; a way from the strip to the list); piece T (**built by a worker and handed back; its five points ruled (call 324); the lead's own run, a judge and the checks are owed**: its page is `demos/structure-takeoff.md`, its contract `handoff/contracts/contract-319T.md`; call 291: a
    trim line's size read where it is written "5/4 x 6"; pads, posts and beams in the takeoff; a pad
-   footing's concrete); piece R (call 295: what each trade
+   footing's concrete. Not right and held: no entry says a drawn thing's size is not known (`PROPOSALS.md` 47); the takeoff's older lines say how many are missing from a total and not which); piece R (call 295: what each trade
    reads on its own work); the look piece (section G lines 3, 8 and 14; "Bearing";
    what calls 282, 284, 285, 287, 289, 291, 294, 295, 296 and 298 sent it).
    **A second lane, beside these** (call 301; the model's and the command line's side first; none of it
@@ -345,11 +345,16 @@ Everything is in this branch; nothing that matters was left on the machine it wa
    `demos/maker-shape.md`)**; **F1c, a DWG model imported as an item, is designed (call 320)**: its trial is
    done (`research/trial-dwg-1211.md`: `cadkit-dwg` reads a box of 3D faces right in all six years of the
    format, a mesh right from 2004 on and short and silent in a 2000 file, and no solid), its page is
-   `demos/maker-dwg.md` with twenty-one made-up files, its contract `handoff/contracts/contract-320F1c.md`;
+   `demos/maker-dwg.md` with twenty-eight made-up files, its contract `handoff/contracts/contract-320F1c.md`;
    **it is built and mended twice, in the tree as a checkpoint, not accepted (calls 322, 323)**: what is
    not shown in the file is left out as AutoCAD shows it; the lead's run of its 201 tests, three
    demonstrations (the page's 28 steps) and the gates is green, and a maker's own file kept in scratch
-   reads at its nominal 24 in; a judge is reading it cold; then the whole check and the commit's check;
+   reads at its nominal 24 in. **A judge read it cold and it gives a wrong size as right three ways (call
+   325, `research/judgment-dwg-1212.md`)**: a file damaged by one bit is taken as whole (a row 299 in long
+   read 302 in and 340 in), a mesh's point that no face uses and a face of no size set the width (500 in,
+   5000 in for a box 24 in wide); two bodies of loose faces are not said to be two; an xref is not said.
+   The page has them as steps 29 to 35, red today; `handoff/contracts/contract-320F1c-fix3.md` is the
+   mend of the sizes, its words follow in a second; then the whole check and the commit's check;
    then a Revit family answered with what to ask its maker for; F2 the harness's door; F3 a
    shape's rows that cut, drill, ease, turn and sweep; F4 the model as glTF and the clashes as BCF.
    `research/survey-cad-repos-1208.md` is the eight CAD projects Patrick sent, read at their own pages.

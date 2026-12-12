@@ -94,3 +94,24 @@ part comes out of this file. The lead keeps it.
 - The compare does not say where markup is entered; a homeowner does not
   tell job cost from price on it (call 318, point 11): left, with reasons.
 - The manual's pictures are of 87ff592: retaken once, after V4d and V4e.
+
+## F1c's words (a second mend of the DWG reader, after contract 320F1c-fix3; call 325)
+
+- A body under 0.00005 in is said "flat in that direction" (F7).
+- `kind` and `import maker-model` call one DWG two ways by its ending;
+  "DWG is a closed format this program cannot read" in `crates/plans`;
+  "not an IFC file ... no HEADER section" said of a DWG; `kind` says "a
+  maker's model" of a drawing, a cut file, a Release 12 file and a text
+  file that begins as a DWG does (F8).
+- "nothing in the file was read (1 layout sheet left out): save it again";
+  "a drawing, not a model: 1 line, and no body" with the body on a sheet;
+  "save it as AutoCAD 2000 or later" where Release 13 and 14 are read (F10).
+- "left out, on layers not shown" of a thing made not to show; "1 thing
+  named 3DFACE"; "1 mesh with no points not read: export ..."; "1 mesh
+  read" beside "not vouched for"; yards, decimetres and US survey feet not
+  read, with `--unit` refused; "11811023.622 in" with no thousands mark and
+  no word (F11).
+- "taken as standing on z: across x, front to back y, up z (say --up y
+  ...)" on every reply (the estimator's list).
+- For V5 (the model's): "(as its sheet says; not yet checked)" of an item
+  from a model file; "24 in" on the import and "2' 0\"" on the place.

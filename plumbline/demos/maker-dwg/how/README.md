@@ -36,6 +36,17 @@ program:
 | `drawing-only.dwg` | `drawing-only.dxf` (gen2.py) | r2013 |
 | `nothing-read.dwg` | `a2-mesh-in.dxf` (gen.py): a kind of mesh the writer could not write, so the file holds nothing | r2010 |
 | `cut-short.dwg` | `head -c 2000 box-faces-mm.dwg` | |
+| `row.dwg` | `row150.dxf` (judge-g3.py) | r2004 |
+| `row-damaged.dwg` | `row.dwg` with one bit turned by judge-flip.py (seed 63): byte 14,715, 0x05 to 0x85 | |
+| `row-damaged-2000.dwg` | `row150.dxf` written as r2000, one bit turned by judge-flip.py (seed 18): byte 12,008, 0x11 to 0x13 | |
+| `box-and-stray-face.dwg` | `t16-stray.dxf` (judge-g1.py) | r2010 |
+| `two-face-boxes.dwg` | `t26-two-face-boxes.dxf` (judge-g1.py) | r2010 |
+| `box-and-stray-point.dwg` | `t11-unused-point.dxf` (judge-g2.py) | r2010 |
+| `box-and-xref.dwg` | `t25-xref.dxf` (judge-g2.py); the other file it names does not exist | r2010 |
+
+The four `judge-*.py` are the scripts of the judge of call 325
+(`research/judgment-dwg-1212.md`), kept as it ran them, on 2026-12-12; they
+make more files than the seven kept here.
 
 In `gen.py`, each point of a mesh is given its mesh as its owner: without
 that the writer writes the points as another kind and a reader finds an

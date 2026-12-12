@@ -67,7 +67,10 @@ so a place of (10, 5, 40) is the model's (40, 10, 5): the box 24 x 18 x 34.5
 then lies from (40, 10, 5) to (74.5, 34, 23). Read as a place in the model
 it would lie from (10, 5, 40) to (44.5, 29, 58), and the box round it and
 the box at the origin would be 44.5 x 29 x 58 where it is 74.5 x 34 x 34.5.
-(A second reader, ezdxf, gives the same corners.)
+(A second reader, ezdxf, gives the same corners. The judge of call 325
+found ezdxf lays a block in a block stretched unevenly and turned only
+nearly; its own reader of the block's turns and stretches agreed with the
+program on sixty random files.)
 
 **What is not shown is not the thing.** A body on a layer that is off or
 frozen, or made not to show, is left out of the sizes and counted: a maker
@@ -184,6 +187,50 @@ counted.
 
 Red before the piece: 1 (the program says a DWG is not a kind it reads), and
 so every step after it. Green after.
+
+### What the judge found (call 325): seven files more, each made up
+
+A cold judge made these (`research/judgment-dwg-1212.md`); how is in
+`maker-dwg/how/README.md`. By hand:
+
+| file | what is in it | by hand |
+|---|---|---|
+| `row.dwg` | 150 cubes of 1 in, as loose 3D faces, one every 2 in along x; states inches | width 149 x 2 + 1 = 299 in, depth 1 in, height 1 in; 150 bodies |
+| `row-damaged.dwg` | `row.dwg` with one bit turned | not a whole file: the file's own check fails |
+| `row-damaged-2000.dwg` | the same row saved as AutoCAD 2000, one bit turned | the same |
+| `box-and-stray-face.dwg` | the box of six faces, and one 3D face whose four corners are all at (5000, 0, 0) | 24 x 18 x 34.5 in: a face of no size is no part of the thing |
+| `box-and-stray-point.dwg` | the box as one mesh, and a point of the mesh at (500, 0, 0) that no face uses | 24 x 18 x 34.5 in |
+| `two-face-boxes.dwg` | two boxes of loose faces, at x 0 to 24 and x 100 to 124 | width 124 in, depth 18 in, height 34.5 in; 2 bodies |
+| `box-and-xref.dwg` | the box, and an xref (a block whose body is in another file) set beside it | the sizes are not known: part of the thing may be in the other file |
+
+Loose faces that share a corner are one body; faces that share none with
+them are another. An xref is AutoCAD's own word, and Bind is its word for
+bringing one into the file (AutoCAD's help, "Bind converts the objects in
+the xref into a block reference").
+
+29. `row.dwg --as fixture`: width 299 in, depth 1 in, height 1 in, Assumed.
+    The reply says "the file holds 150 bodies, and the sizes are of the box
+    round all of them".
+30. `row-damaged.dwg --as fixture`: refused, nothing written, the job the
+    same byte for byte: "the file is damaged (it fails its own check): save
+    it again from the program that made it". Today it is taken, width 302
+    in.
+31. `row-damaged-2000.dwg --as fixture`: refused in the same words. Today
+    it is taken, width 340 in.
+32. `box-and-stray-face.dwg --as fixture`: width 24 in, depth 18 in, height
+    34 1/2 in. The reply says "left out of its sizes: 1 face of no size".
+    Today: width 5000 in.
+33. `box-and-stray-point.dwg --as fixture`: width 24 in, depth 18 in,
+    height 34 1/2 in. The reply says "left out of its sizes: 1 point no
+    face uses". Today: width 500 in.
+34. `two-face-boxes.dwg --as fixture`: width 124 in, depth 18 in, height 34
+    1/2 in, and "the file holds 2 bodies, and the sizes are of the box
+    round all of them". Today the line is not said.
+35. `box-and-xref.dwg --as fixture`: an item is made; width, depth and
+    height are each Unknown, "1 xref not read: bind it in the CAD program
+    and save". Today: 24 in, 18 in, 34 1/2 in and no word of the xref.
+
+Red before the mend: 29 (the line of 150 bodies) to 35. Green after.
 
 ## Not in this piece
 

@@ -15149,3 +15149,96 @@ tree and took that copy's older build of a crate as its own. `CLAUDE.md`
 has the rule now; nothing accepted rested on that folder.) Not proved by
 a file: a block on layer 0 inside a block on a layer that is only off.
 Still a checkpoint; the judge is next.
+
+## Call 324: piece T comes back built; its five points ruled (2026-12-12)
+
+**What it was.** The worker of contract 319T handed back
+(`research/worker-report-319T.md`): posts, beams and pad footings in the
+takeoff, and a lumber size written "5/4 x 6" read, green by its own run. The
+lead read the diff: no test that was there is removed or renamed, no
+expectation moved, no gate or check touched. It raised five points; each is
+the page's or the program's, and is ruled here.
+
+**What is ruled.**
+
+1. *No entry says a drawn thing's size is not known.* True, and wider than
+   pads: a wall, a footing, a post and a pad are each drawn with their sizes
+   Known or Assumed, and neither `set` nor `measure` takes "not known" for
+   them. The page's point 4 was written as if there were one; that was the
+   lead's error. The rule itself (a total that leaves a pad out is no total
+   and names the pad) is held by the model's own test, and the script shows
+   the takeoff's line on a copy of the job file with the thickness written
+   out of it by hand, saying that this is what it does. The page says so
+   now. The entry is `PROPOSALS.md` 47: on existing work a buried pad's
+   thickness is exactly what nobody knows.
+2. *The older lines name nobody.* The takeoff's lines of before say "no
+   total, 1 of 4 missing" and not which. The new lines name the thing. The
+   older lines are brought to the same in the next command-line mend (it
+   moves words only where something is missing); `STATUS.md` holds it.
+3. *0.6667 or 0.6666.* The model's. Every quantity is held to four places on
+   its own thing, a pad's concrete is 0.3333 CY, and the level's line is the
+   sum of what the pads hold: 0.6666 CY, shown 0.67. The page worked it as
+   18 CF over 27 and was wrong against that rule; it is corrected. The
+   worker's two new tests compared within 0.001; the lead holds them to
+   0.6666 and 0.3333 (a new test made tighter, none made easier).
+4. *"5/4x6".* A lumber size is written back one way, without spaces, however
+   the line wrote it. As built.
+5. *Three checksum beginnings in the script.* Kept: they are what "byte for
+   byte what it is today" means at points 2 and 7. They move only with a
+   written decision that moves the sample house's takeoff or estimate.
+
+## Call 325: the DWG piece is judged cold; three wrong sizes, and what is ruled (2026-12-12)
+
+**What it was.** A judge that did not build it read piece F1c cold on the
+programs of 59c4b54 (`research/judgment-dwg-1212.md`). What held is much:
+the page's 21 files word for word, sixty random files of blocks in blocks
+against its own reader, the layers of call 323 (the block on layer 0 inside
+a block on a layer only off, which had no file, among them). It found three
+ways a wrong size is given as right, two things not said, and words. The
+lead saw each of the five on today's program before ruling (width 302 in
+and 340 in for a row 299 in long; 5000 in; 500 in; no line of two bodies;
+no word of the xref). The outside checker passes every real file in scratch
+and fails the damaged ones, so a file's own check can be held to.
+
+**What is ruled.** The piece stays a checkpoint. The mend is cut in two,
+sizes first (contract 320F1c-fix3), words after (to be written when the
+first is in).
+
+1. *A file that fails its own check is refused* (F1): "the file is damaged
+   (it fails its own check): save it again from the program that made it".
+   Nothing is written. The reading crate's two warnings of a failed check
+   count as damage. If any whole, real file is found to trip it, the worker
+   stops and says so; the rule is not bent to pass it.
+2. *A point no face uses is left out of the sizes and said* (F2), as the OBJ
+   road does: "left out of its sizes: 1 point no face uses".
+3. *A face whose corners are all one point is left out and said* (F3): "1
+   face of no size". A sliver with length stays: its corners are the body's.
+4. *Bodies among loose faces are counted* (F4): faces that share a corner
+   are one body. Where there is more than one the reply says the line it
+   says for meshes. Where this adds the line to a file of an earlier step,
+   the worker names the step and the lead amends the page: the line is
+   true.
+5. *An xref is a body not read* (F5): the sizes go Unknown, as for a solid,
+   with "1 xref not read: bind it in the CAD program and save". The words
+   are Autodesk's (AutoCAD's help: "Bind converts the objects in the xref
+   into a block reference"). An xref on a frozen layer, or made not to
+   show, is left out and counted as a block is.
+6. *The line about the box round all bodies is said only where a size is
+   given* (F9).
+7. *A file cut short past its model* (F6) read as whole with right sizes in
+   every sweep. After point 1 the judge's sweeps are run again and what
+   still reads as whole is counted and written in `STATUS.md`; the page's
+   words stay "a file cut short is refused" only for the file it shows.
+8. *Words* (F7, F8, F10, F11) go to the second mend, listed in
+   `handoff/words-owed.md`: a tiny body called flat; `kind` and the import
+   calling one file two ways by its ending, and the stale "DWG is a closed
+   format this program cannot read"; the three smaller sentences; "left
+   out, on layers not shown" for a thing made not to show; a software name
+   ("3DFACE") in a reply; "1 mesh read" beside "not vouched for"; yards,
+   decimetres and US survey feet read. Two are the model's and V5's: "(as
+   its sheet says; not yet checked)" of an item from a model file, and one
+   size written "24 in" on the import and "2' 0\"" on the place.
+
+The page has the seven files and steps 29 to 35, by hand, written before
+the mend (`demos/maker-dwg.md`); the files are the judge's, made up, with
+its scripts beside them.

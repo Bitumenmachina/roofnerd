@@ -464,3 +464,14 @@ loss reported.
 **2026-12-09** (call 302): the first line of this proposal is wrong. Of eight
 makers' pages opened, none offers STEP; six offer a Revit family and three DWG.
 F1 takes DWG and OBJ first. `truck-stepio` fails on arcs and is not used.
+
+## 47. A drawn thing's size entered as not known (2026-12-12, from call 324)
+
+A wall, a footing, a post and a pad footing are drawn with each size Known or
+Assumed. On existing work some sizes are not known and should not be guessed:
+how thick a buried pad is, how deep a footing goes. Today the only way to say
+so is in the job file by hand. Proposed: `set` and the thing's panel take "not
+known" for a drawn thing's own sizes, the figures that rest on it go Unknown
+and say why, and the VIF list asks for it. Not built; the model already
+carries it (a pad of unknown thickness is left out of the level's concrete by
+name).

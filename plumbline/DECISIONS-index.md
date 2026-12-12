@@ -354,3 +354,5 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 14995 | Call 321: the Estimate tab's words come back with one line red; what is ruled (2026-12-12) |
 | 15040 | Call 322: a DWG as an item comes back built; the lead's run, and what is ruled (2026-12-12) |
 | 15094 | Call 323: the DWG mend comes back; a block on a layer that is off, and a body none of which is shown (2026-12-12) |
+| 15153 | Call 324: piece T comes back built; its five points ruled (2026-12-12) |
+| 15190 | Call 325: the DWG piece is judged cold; three wrong sizes, and what is ruled (2026-12-12) |
