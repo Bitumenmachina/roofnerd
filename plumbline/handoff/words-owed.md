@@ -170,3 +170,12 @@ Not V4f's, and owed to the piece named:
   file holds the point, later.
 - "3 meshes read" counts a mesh flattened by a block at scale 0.
 - An `l` or `p` line is passed over without a word.
+
+## From the Estimate tab's second wording piece (call 341)
+
+- Quotes says "{supplier} excludes ...": "excluded" left the Estimate
+  window in this piece and "excludes" did not.
+- The Recap's Job cost row reads "1 line item" while another line item is
+  not priced (the piece's point 1 covered the cost-type rows).
+- Takeoff totals read "none" and "no total, ..." in lower case.
+- Open items read "cost code: unknown" and "not coded".

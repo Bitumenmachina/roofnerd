@@ -15892,3 +15892,53 @@ all low.
    make; it stands as a guard, shown by its test.
 5. **Lane F is closed until the tag**: F2, F3, F4 and the Revit answer are
    not begun (call 336).
+
+## Call 341: the Estimate tab's second wording piece (contract 299V4f) is read by the lead as handed back (2026-12-12)
+
+The worker's diff was read whole before anything was run. No test was
+removed or renamed, no check was made easier, and one test was added.
+
+**Decided.**
+
+1. **`crates/app/src/clusters.rs`, one line, is inside the piece.** It is
+   the name "Remove line item: {line}" on the map's way row; point 8 of
+   the contract moved the control's name and the row has to carry the same
+   one, or no script reaches the button while its row is shut.
+2. **A made-up warning in one test of `panels.rs` was reworded** ("was
+   excluded from the file" to "was not in the file") because the retired
+   words are read in quoted strings of tests too. What the test checks is
+   as it was.
+3. **The retired-words line is `remove line($|:)`**, not the contract's
+   `remove line"`: the gate cuts each row at `"`, so the contract's
+   pattern could never fire. Seen red by the worker on a temporary file.
+4. **The page's f1 was the lead's miscount and is corrected**: at d11 job
+   u holds two Material line items, one priced and one not (d9 undid
+   d6's), so the Recap's Material row reads "1 priced, 1 not", as By
+   division reads. The page said "two not". The rule of f1 did not move.
+5. **f7 is read on a job of its own** (the sample house with two
+   armchairs placed): the sample house alone has nothing placed that is
+   not priced. f6's "Not priced" on a roof plane is read on a job of one
+   porch roof.
+6. **Point 10's change is not shown.** A supplier who quoted and whose
+   total cannot be worked reads "Unknown" in the Quotes totals row; the
+   demonstration's job does not make that, and f10 was green before the
+   piece. It is in `STATUS.md` as not shown.
+7. **Left for their own pieces**, as the worker found them: "{supplier}
+   excludes ..." on Quotes; the Recap's Job cost row reading "1 line
+   item" beside a line item not priced; "none" and "no total" in lower
+   case on Takeoff totals; "cost code: unknown" and "not coded" on Open
+   items. They are in `handoff/words-owed.md`.
+
+**As built, a checkpoint, not accepted.** On the lead's run of the tree:
+`cargo test -p plumbline-app` 140 passed, none failed; the three gates
+pass. Was, is: the Recap's cost-type rows and the Line items headings say
+"N priced, M not" where part is priced (were "N line items", and no
+count); By division counts and shows line items in no division whether
+priced or not (counted the priced only); "Not entered" under a line item
+is "Division not entered"; By item names its columns; an empty value on
+the Estimate window reads "Unknown" (was "unknown"); "none priced yet" is
+"Not priced" and "none with a figure" is "none priced"; furnishings
+placed and not priced are named once under the Recap (were named twice);
+"Excluded" is "Not in" with the total's name; "Remove line" is "Remove
+line item"; the Budget tab's count reads "1 item"; a reason under a line
+item in a thing's panel wraps. No figure of money moves.

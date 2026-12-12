@@ -3,6 +3,9 @@
 # piece d: line items, the Recap and an empty value's word (contract 299V4d): the Estimate and Budget tabs of the house turned to their foot a
 # map at a time, the sheet window at its smallest, and a second session, job u, a new job with one wall drawn and one line item added by hand,
 # priced, then a lavatory given Bought and set (a line item made of a material: Quotes) and Div 7 typed on two line items (d10, d11).
+# piece f: what eight seats found on the Estimate tab (contract 299V4f, call 332): job u's Line items and its panel read at d11, then a copy of
+# job u given three suppliers by a price list imported in the window and its lavatory a material (session q: Quotes, f10); and job f, the
+# made-up whole house with two furnishings set down and a porch roof added by the command line, nothing priced on them (session f: f6, f7).
 # One session, the made-up whole house at 1600 by 960, the text at its first size: the house opened (the price's caption, the next-step line, the
 # price in both windows), the VIF list tab opened by a click, Getting started opened, and the price's caption clicked to open the list from the
 # Estimate tab. The map is kept at each step. Every line of the check is printed (LINE a1 PASS ...); the script fails at its end if any line is red,
@@ -153,12 +156,62 @@ sheet "Estimate"; sleep 4; park; drawn_for 2 2
 keep_map small; shot; echo "picture 09: the Recap, the sheet window at its smallest"
 scroll_keep small 60 2
 xdotool key F2; drawn_for 3 3
+# Piece f, f10: job u as it stands at d11, kept for session q (three suppliers and Quotes), before the line items are undone below.
+mkdir -p "$T/q"; cp "$JOB" "$T/q/u.json"
 # d9: everything done to the line items undone, one step at a time until the tab says the job has none (at most 12), the Estimate tab still
 # open: the job has a wall and no line item.
 focus; n=0
 while ! grep -qF "No line items or allowances in this job." "$PLUMBLINE_MAP" && [ "$n" -lt 12 ]; do xdotool key z; drawn_for 3 4; n=$((n + 1)); done
 park; echo "d9: $n steps undone"
 keep_map undone; shot; echo "picture 10: the line items undone, on the Estimate tab"
+close_window
+STEPS
+
+cat > "$T/steps-f.sh" <<'STEPS'
+# Piece f, f6 and f7: job f, the made-up whole house with two armchairs set down, nothing priced on them (by the command line): the Estimate
+# tab at its top (the Recap and the lines under the price) and the Roof tab from its top to its foot.
+export PLUMBLINE_SETTINGS="$T/settings-f.txt"; rm -f "$PLUMBLINE_SETTINGS"
+open_window "$JOB"
+park; drawn_for 4 6
+sheet "Estimate"; sleep 4; park; drawn_for 2 2
+keep_map est; shot; echo "picture 01: the Recap, two furnishings set down and not priced"
+sheet "Roof"; sleep 4; park; drawn_for 2 2
+keep_map roof-00; shot; echo "picture 02: the Roof tab of the house"
+scroll_keep roof 10
+close_window
+STEPS
+
+cat > "$T/steps-r.sh" <<'STEPS'
+# Piece f, f6: job r, a new job with one porch roof of four planes and nothing priced on it (by the command line). The Roof tab shows the
+# job's first roof (doc.roof, taken up when the job opens), so the porch is given a job of its own.
+export PLUMBLINE_SETTINGS="$T/settings-r.txt"; rm -f "$PLUMBLINE_SETTINGS"
+open_window "$JOB"
+park; drawn_for 4 6
+sheet "Roof"; sleep 4; park; drawn_for 2 2
+keep_map roof; shot; echo "picture 01: the Roof tab, four planes with nothing priced on them"
+close_window
+STEPS
+
+cat > "$T/steps-q.sh" <<'STEPS'
+# Piece f, f10: job u as it stood at d11. A price list imported in the window (Job menu, Import, Price list): Harbor Supply quotes "Lavatory
+# set", $240.00/EA; Mesa Builders and Ridge Lumber quote only "Plain sealant", a material no line item is made of. The lavatory is given
+# "Lavatory set" as its material in its panel, so that "The item itself" is made of it. By hand: three supplier columns; Harbor Supply
+# $240.00 on the line item and its total; Mesa Builders and Ridge Lumber "No quote" on both, never "Unknown".
+export PLUMBLINE_SETTINGS="$T/settings-q.txt"; rm -f "$PLUMBLINE_SETTINGS"
+open_window "$JOB"
+park; drawn_for 4 6
+xdotool key t; drawn_for 3 4
+on "Price list"; typed "quotes.csv"; park
+keep_map list
+at 0 4
+on "Material"; sleep 2; xdotool type --delay 300 "Lavatory set"; drawn_for 3 2; xdotool key Return; drawn_for 3 4
+focus; park
+xdotool key F2; drawn_for 3 3
+sheet "Budget"; sleep 4; park; drawn_for 2 2
+sheet "Estimate"; sleep 4; park; drawn_for 2 2
+down_to "Count of Quotes"
+xdotool mousemove $(over_sheet); drawn_for 1 0.5; xdotool click --repeat 4 --delay 60 5; drawn_for 2 2; sleep 1
+keep_map quotes; shot; echo "picture 01: Quotes, three suppliers, one with a quote for the line item's material"
 close_window
 STEPS
 
@@ -184,11 +237,22 @@ WRAP
 echo "---- session h (2560 by 1440, the made-up whole house)"; session_at h 2560x1440 | tee "$T/h.log"
 U="$T/u.json"; "$P" new "$U" "One wall (not a real job)" >/dev/null
 echo "---- session u (2560 by 1440, a new job: one wall drawn, one line item added by hand)"; session_at u 2560x1440 "$U" | tee "$T/u.log"
-cat "$T/h.log" "$T/u.log" > "$OUT/sessions.log"
+# Job f (piece f): the made-up whole house, two armchairs set down on the first floor and a porch roof, by the command line; nothing priced on them.
+F="$T/f.json"; "$P" sixteen "$F" >/dev/null
+for xy in "12,10" "16,10"; do "$P" place "$F" level-0007 furnishing "Armchair" --at "$xy" --offset "0 ft" --size "3,3,3" --status Assumed --source "made up for the demonstration" >/dev/null; done
+"$P" estimate "$F" > "$OUT/f-estimate.txt" 2>&1 || true
+echo "---- session f (2560 by 1440, the made-up whole house with two armchairs not priced)"; session_at f 2560x1440 "$F" | tee "$T/f.log"
+R="$T/r.json"; "$P" new "$R" "Porch roof (not a real job)" >/dev/null
+"$P" roof "$R" "Porch" --points "0,0 10,0 10,8 0,8" --pitch 4:12 --eave-height "8 ft" --status Assumed --source "made up for the demonstration" >/dev/null
+echo "---- session r (2560 by 1440, a new job: one porch roof, nothing priced on it)"; session_at r 2560x1440 "$R" | tee "$T/r.log"
+# Job q (piece f, f10): job u as it stood at d11, and a price list of three made-up suppliers beside it.
+printf 'Material,Bought by,Price,Supplier,How sure,Where from\nLavatory set,EA,240,Harbor Supply,Assumed,a made-up quote\nPlain sealant,EA,6,Mesa Builders,Assumed,a made-up quote\nPlain sealant,EA,7,Ridge Lumber,Assumed,a made-up quote\n' > "$T/q/quotes.csv" 2>/dev/null || true
+if [ -f "$T/q/u.json" ]; then echo "---- session q (2560 by 1440, job u at d11 given three suppliers)"; session_at q 2560x1440 "$T/q/u.json" | tee "$T/q.log"; else echo "END: session q did not reach its end (job u was not kept at d11)" | tee "$T/q.log"; fi
+cat "$T/h.log" "$T/u.log" "$T/f.log" "$T/r.log" "$T/q.log" > "$OUT/sessions.log"
 # Job u as the window saved it, read back by the command line: the wall's face is 20 ft x 9 ft = 180 SF.
 "$P" estimate "$U" > "$OUT/u-estimate.txt" 2>&1 || true
 
-# What is asserted, line by line of demos/vocab4w.md piece a (the maps above are the evidence).
+# What is asserted, line by line of demos/vocab4w.md pieces a, d and f (the maps above are the evidence).
 python3 -I - "$OUT" <<'PY'
 import os, re, sys
 out = sys.argv[1]
@@ -314,8 +378,9 @@ rec = [y for w, x, y in uw(ur) if w == "Recap"]; bdv = [y for w, x, y in uw(ur) 
 recap_cells = [w for w, x, y in uw(ur) if rec and y > rec[0] and (not bdv or y < bdv[0])]
 mat, job = row_of(ur, "Material"), row_of(ur, "Job cost")
 line("d7", "the Recap's Material row reads \"1 not priced\" and \"Unknown\"; Job cost \"Unknown\"; no cell \"$0.00\"", "1 not priced" in mat and "Unknown" in mat and "Unknown" in job and "$0.00" not in recap_cells, f"Material {mat}; Job cost {job}; $0.00 in the Recap: {'$0.00' in recap_cells}")
-exl = [w for w, x, y in uw(ur) if w.startswith("Excluded from job cost: ")]
-line("d8", "under the Recap the line of what is out of the job cost begins \"Excluded from job cost: \"", bool(exl), exl[:1] or [w for w, x, y in uw(ur) if "job cost:" in w.lower()][:2])
+# (call 332 moved d8's words: "Excluded from job cost: " -> "Not in job cost: ")
+exl = [w for w, x, y in uw(ur) if w.startswith("Not in job cost: ")]
+line("d8", "under the Recap the line of what is out of the job cost begins \"Not in job cost: \"", bool(exl), exl[:1] or [w for w, x, y in uw(ur) if "job cost:" in w.lower()][:2])
 line("d9", "no line item in the job (job u, its line item undone): the Estimate tab reads \"No line items or allowances in this job.\"", "No line items or allowances in this job." in [w for w, x, y in uw(ue)], [w for w, x, y in uw(ue) if "job" in w.lower()][:3])
 # d10, d11: job u with the lavatory given Bought and set and Div 7 typed on two line items, the tab from its top to its foot at the opening size
 # (mixed) and at the smallest (small).
@@ -348,10 +413,81 @@ for label, ms in (("Estimate, opening size", op), ("Budget, opening size", bud +
     print(f"CUT ({label}): " + (" | ".join(sorted({f"{w} @ {x:.0f},{y:.0f}" for m in ms if m for win, w, x, y in m["cut"] if win == "sheet"})) or "none"))
 for label, m in (("opening size", raw("u", "priced")), ("opening size, the lavatory's line items added", raw("u", "mixed-00")), ("smallest, the lavatory's line items added", raw("u", "small")), ("Budget, opening size", raw("u", "priced-bud")), ("Budget, smallest", raw("u", "small-bud"))):
     print(f"ASSUMED ({label}): " + str([w for win, w, x, y in (m["text"] if m else []) if win == "sheet" and "of it Assumed" in w]))
+# ---- Piece f (demos/vocab4w.md, f1 to f12; contract 299V4f, call 332).
+def rows_at(m, window="sheet"):
+    # Every line of words on the map, as the words standing at one height, left to right.
+    st = [(w, x, y) for win, w, x, y in (m["text"] if m else []) if win == window]
+    out = []
+    for w, x, y in st:
+        out.append((y, [w2 for _, w2 in sorted((x2, w2) for w2, x2, y2 in st if abs(y2 - y) < 6)]))
+    return out
+m0 = raw("u", "mixed-00")
+mat = row_of(m0, "Material")
+div7 = next((r for y, r in rows_at(m0) if r[:1] == ["7"] and "Thermal and Moisture Protection" in r), [])
+count7 = next((w for w in div7 if re.fullmatch(r"\d+ priced, \d+ not|\d+ not priced|\d+ line items?", w)), None)
+countm = next((w for w in mat if re.fullmatch(r"\d+ priced, \d+ not|\d+ not priced|\d+ line items?", w)), None)
+cm = cut_of(mixed, countm or "-")
+# The page (demos/vocab4w.md f1) gives "1 priced, 2 not"; by hand the two Material line items at d11 are Housewrap (priced, Div 7) and The
+# item itself (not priced, Div 7): Div 7 reads "1 priced, 1 not" for the same two. The line is read as the page's rule says it, the count By
+# division reads for the same line items; the figure is printed for the lead (contract 299V4f, "If f1's count ...").
+line("f1", "the Recap's Material row reads the count By division reads for the same line items (Div 7), \"N priced, M not\", whole, and not \"1 line item\"", countm is not None and countm == count7 and bool(re.fullmatch(r"\d+ priced, \d+ not", countm)) and not cm, f"Material {mat}; Div 7 {div7}; cut {cm or 'none'}")
+print(f"SEEN (f1): the Material row reads {countm!r}; the page (vocab4w.md f1) gives \"1 priced, 2 not\"")
+heads = [r for m in mixed if m for y, r in rows_at(m) if r and r[0].startswith("DIVISION 7")]
+line("f2", "over Line items, Div 7's heading reads \"1 priced, 1 not\" beside its dollars", any("1 priced, 1 not" in r and any(w.startswith("$") for w in r) for r in heads), sorted({" | ".join(r) for r in heads})[:3])
+nd = [r for m in (ur, ul) for y, r in rows_at(m) if r[:1] == ["No division"]]
+bdc = [n for m in (ur, ul) if m for win, n, x, y in m["named"] if win == "sheet" and n.startswith("Count of By division: ")]
+line("f3", "(at d6) By division has a row \"No division\" that reads \"1 not priced\"; its count of divisions with work is \"0 of 16 with work\" as before", any("1 not priced" in r for r in nd) and bool(bdc) and all(c[len("Count of By division: "):].startswith("0 of 16 with work") for c in bdc), f"rows {sorted({' | '.join(r) for r in nd})[:2]}; count {sorted(set(bdc))[:1]}")
+lw = [w for w, x, y in uw(ul)]
+hy = [y for w, x, y in uw(ul) if w == "Division not entered"]
+alone = [w for w, x, y in uw(ul) if w == "Not entered" and any(abs(y - y0) < 30 for y0 in hy + ([fy] if fy is not None else []))]
+line("f4", "the mark under Housewrap reads \"Division not entered\", not \"Not entered\" alone", bool(hy) and not alone, f"Division not entered x{len(hy)}; Not entered beside it x{len(alone)}")
+want5 = ["ITEM", "PLACES", "QUANTITY", "UNIT COST", "TOTAL"]
+h5 = sorted({" | ".join(r) for m in est for y, r in rows_at(m) if "PLACES" in r})
+line("f5", "By item has the heads Item, Places, Quantity, Unit cost, Total, left to right (the screen letters a head in capitals)", any(r.split(" | ")[-5:] == want5 for r in h5), h5[:2] or "no row with PLACES")
+fe, froof = raw("f", "est"), [raw("f", "roof-00")] + series("f", "roof") + [raw("r", "roof")]
+small_unknown = sorted({f"{s}/{w}" for s, ms in (("h", est), ("u", mixed + [ur, ul]), ("f", [fe] + froof)) for m in ms if m for win, w, x, y in m["text"] + m["cut"] if win == "sheet" and w == "unknown"})
+roofw = [w for m in froof if m for win, w, x, y in m["text"] if win == "sheet"]
+line("f6", "on the Estimate tab (h, u) and the Roof tab (f, r) no value reads \"unknown\"; the Roof tab's planes read \"Not priced\", never \"none priced yet\"", all(m is not None for m in [fe] + froof) and not small_unknown and "Not priced" in roofw and "none priced yet" not in roofw, f"unknown: {small_unknown[:3] or 'none'}; Not priced x{roofw.count('Not priced')}; none priced yet x{roofw.count('none priced yet')}")
+furn = [w for win, w, x, y in (fe["text"] if fe else []) if win == "sheet" and "furnishing" in w]
+furn_named = [n for win, n, x, y in (fe["named"] if fe else []) if win == "sheet" and "furnishing" in n]
+line("f7", "(job f: two furnishings set down, not priced) one line under the Recap names them: the model's, and not the window's \"2 furnishings placed, not priced.\"", len(furn) == 1 and furn[0].startswith("Nothing is priced on 2 things that could be (2 furnishings)") and not furn_named, f"{furn}; named {furn_named}")
+mn = [n for win, n, x, y in (m0["named"] if m0 else []) if win == "model"]
+pb = raw("u", "priced-bud")
+cnt = [n for win, n, x, y in (pb["named"] if pb else []) if n.startswith("Count of Allowance against detail: ")]
+line("f8", "a thing's panel offers \"Remove line item\" beside \"Add line item\" (none \"Remove line\"); the Budget tab's count of one reads \"1 item\"", "Add line item" in mn and any(n.startswith("Remove line item: ") for n in mn) and not any(n.startswith("Remove line:") or n == "Remove line" for n in mn) and cnt == ["Count of Allowance against detail: 1 item"], f"{[n for n in mn if 'line' in n.lower()][:4]}; {cnt}")
+ex = []
+for session in ("h", "u", "f", "r", "q"):
+    d = os.path.join(out, session)
+    for n in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        if n.startswith("m-") and n.endswith(".txt"):
+            ex += [f"{session}/{n}: {l.strip()[:90]}" for l in open(os.path.join(d, n), encoding="utf-8", errors="replace") if "excluded" in l.lower()]
+line("f9", "under the Recap the line begins \"Not in job cost: \" and no map of either window, in any session, holds \"excluded\" in any letter case", bool(exl) and not ex, f"{exl[:1]}; excluded: {ex[:3] or 'none'}")
+mq = raw("q", "quotes")
+qrows = rows_at(mq)
+hq = next((r for y, r in qrows if "GENERIC" in r), [])
+sup = hq[hq.index("GENERIC") + 1:] if "GENERIC" in hq else []
+# The cells under the four columns of money (generic and the three suppliers), between the heads and "Line items in total", a row a height.
+qt = [(w, x, y) for win, w, x, y in (mq["text"] if mq else []) if win == "sheet"]
+gx = next((x for w, x, y in qt if w == "GENERIC"), None); gy = next((y for w, x, y in qt if w == "GENERIC"), None)
+ey = next((y for w, x, y in qt if w == "Line items in total"), None)
+band = sorted((y, x, w) for w, x, y in qt if None not in (gx, gy, ey) and gy + 6 < y < ey - 6 and x > gx - 60)
+cells, last = [], None
+for y, x, w in band:
+    if last is None or y - last > 6: cells.append([])
+    cells[-1].append((x, w)); last = y
+cells = [[w for _, w in sorted(r)][-3:] for r in cells if len(r) >= 4]
+flat = [c for r in cells for c in r]
+line("f10", "Quotes has three supplier columns; Harbor Supply $240.00, Mesa Builders and Ridge Lumber \"No quote\" on the line item and its total; no supplier's cell \"Unknown\"", sup == ["HARBOR SUPPLY", "MESA BUILDERS", "RIDGE LUMBER"] and len(cells) == 2 and all(r == ["$240.00", "No quote", "No quote"] for r in cells) and "Unknown" not in flat, f"heads {hq}; line item and total {cells}")
+seen11 = any(n == "Count of Line items: on Lavatory" for m in mixed if m for win, n, x, y in m["named"])
+cut11 = sorted({w[:60] for m in mixed + smalls if m for win, w, x, y in m["cut"] if "(the line" in w or "×" in w})
+line("f11", "in the Lavatory's Line items (its panel on the Estimate tab) the reason under a line item is whole: no row of it cut at the panel's right edge", seen11 and not cut11, f"panel seen {seen11}; cut {cut11 or 'none'}")
+line("f12", "the price reads $468,050.22 in both windows (h), and job f's is the same", price in words(rest, "model") and price in words(rest, "sheet") and price in [w for win, w, x, y in (fe["text"] if fe else []) if win == "sheet"], f"model {price in words(rest, 'model')}, sheet {price in words(rest, 'sheet')}, f {price in [w for win, w, x, y in (fe['text'] if fe else []) if win == 'sheet']}")
+if "END: session f reached its end" not in log: line("f-end", "session f reached its end", False, "it did not")
+if "END: session q reached its end" not in log: line("q-end", "session q reached its end", False, "it did not")
 if "END: session u reached its end" not in log: line("u-end", "session u reached its end", False, "it did not")
 if "END: session h reached its end" not in log: line("h-end", "the session reached its end", False, "it did not")
 red = [n for n, ok in lines if not ok]
 print(f"lines: {len(lines)}, red: {', '.join(red) or 'none'}")
 sys.exit(1 if red else 0)
 PY
-echo "PASS: the estimate window in the trade's words (demos/vocab4w.md, pieces a and d, every line)"
+echo "PASS: the estimate window in the trade's words (demos/vocab4w.md, pieces a, d and f, every line)"

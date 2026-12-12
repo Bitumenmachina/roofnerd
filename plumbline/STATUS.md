@@ -332,7 +332,12 @@ build it.
   box (the reply says the size is of the box round two bodies); a DWG whose only body is flattened is
   refused as "nothing in the file was read"; an OBJ face before its points across a `g` or `o` line is
   called damaged; lines in an OBJ are passed over without a word.
-- **Being built**: V4f (a worker has it, in the main tree). **Not built, papers written first**: V4e
+- **Handed back, a checkpoint, not accepted**: V4f (call 341). The lead read its diff (no test removed or
+  renamed, no check made easier) and ran `cargo test -p plumbline-app` (140 pass) and the three gates on
+  it. Owed: the lead's own window runs of `vocab4w moneyw pricew roofw renow` and the reading of their
+  pictures, a judge from the seats, the whole check and the commit's check. Not
+  shown by any demonstration: a supplier who quoted and whose total cannot be worked reading "Unknown" in
+  the Quotes totals row. **Not built, papers written first**: V4e
   (`contract-299V4e.md`); V5a (`contract-329V5a.md`, `demos/words5a.md`).
 - **The order from here (call 336)**: the release candidate's path first. V4f,
   V4e, V5a, the manual's pictures once, V2, V3, V5, V6; piece S2; piece R; the look piece; layout parts B2

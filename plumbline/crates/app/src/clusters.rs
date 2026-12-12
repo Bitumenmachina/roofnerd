@@ -305,7 +305,7 @@ fn selection_ways(doc: &Doc, snap: &Snapshot) -> Vec<(String, String)> {
             }
         }
     }
-    price.extend(lines.iter().map(|l| format!("Remove line: {l}")));
+    price.extend(lines.iter().map(|l| format!("Remove line item: {l}")));
     add(price, 0, "Price");
     // Where it came from holds what a wall may be hiding too (Bearing, and what is in the wall): they are reached through the row (call 277).
     let mut came: Vec<String> = snap.takes.iter().map(|(what, _)| theme::spoken(&crate::panels::pretty(what))).collect();

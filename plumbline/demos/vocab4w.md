@@ -70,7 +70,8 @@ What a person sees on the Estimate tab, 1600x960, the text at its first size:
   was to read "1 line item not priced", which is cut in its cell) and
   "Unknown"; Job cost reads "Unknown"; no cell of the Recap reads "$0.00".
 - **d8** (u) Under the Recap, the line that names what is out of the job cost
-  begins "Excluded from job cost: ".
+  begins "Not in job cost: " (call 332 moved it; it read "Excluded from job
+  cost: ").
 - **d9** (job u with its price and its line item undone, the Estimate tab
   still open: a new, empty job opens on Takeoff and offers no Estimate tab,
   call 321) The Estimate tab reads "No line items or allowances in this
@@ -125,14 +126,19 @@ line item that is in the job and not priced is "not in" a total, never
 moves.
 
 Jobs **h** and **u** as in piece d. In **u** at d11 there are two line items
-in one division, both Material, one priced and one not, and (d6) "Housewrap"
-in no division, not priced.
+in one division, both Material, one priced and one not; at d6 there is one,
+"Housewrap", in no division, not priced (d9 undoes it). Three more jobs:
+**f**, the sample house with two armchairs placed and not priced (the sample
+house alone has nothing placed that is not priced); **r**, a new job of one
+porch roof (the Roof tab shows a job's first roof); **q**, job u at d11 given
+three suppliers by a price list brought in at the window.
 
 What a person sees on the Estimate tab, 1600x960, the text at its first size:
 
 - **f1** (u, at d11) The Recap's Material row reads the count By division
-  reads for the same line items: with one priced and two not, "1 priced, 2
-  not", whole in its cell, and its dollars as By division shows a row that
+  reads for the same line items: with one priced and one not, "1 priced, 1
+  not" (call 341: this page first said "two not", counting the line item d9
+  had undone), whole in its cell, and its dollars as By division shows a row that
   is part priced. It does not read "1 line item".
 - **f2** (u, at d11) Over Line items, that division's heading reads "1
   priced, 1 not" beside its dollars.
@@ -142,10 +148,10 @@ What a person sees on the Estimate tab, 1600x960, the text at its first size:
   "Division not entered".
 - **f5** (h) By item has the heads "Item", "Places", "Quantity", "Unit
   cost", "Total", over the columns they name.
-- **f6** (h, u) On the Estimate tab's map, and on the Roof tab's, no value
+- **f6** (h, u, r) On the Estimate tab's map, and on the Roof tab's, no value
   reads "unknown" with a small first letter, and the Roof tab's planes read
   "Not priced", not "none priced yet".
-- **f7** (h) The two furnishings that are placed and not priced are named
+- **f7** (f) The two furnishings that are placed and not priced are named
   by one line under the Recap, not two.
 - **f8** (u) A thing's panel offers "Remove line item" beside "Add line
   item"; the Budget tab's count of one reads "1 item".
@@ -156,7 +162,9 @@ What a person sees on the Estimate tab, 1600x960, the text at its first size:
   line item's material and two without) Quotes has three supplier columns;
   the cell of a supplier with no quote reads "No quote", and no cell of a
   supplier reads "Unknown" where a quote was never given. A picture is
-  taken of it.
+  taken of it. (This line held before the piece. What the piece changed, a
+  supplier who quoted and whose total cannot be worked reading "Unknown" in
+  the totals row, is not made by this job and is not shown: call 341.)
 - **f11** (u) In a thing's panel, the reason under a line item is whole:
   it wraps and is not cut at the panel's right edge.
 - **f12** (h) The price reads $468,050.22 in both windows, as before the

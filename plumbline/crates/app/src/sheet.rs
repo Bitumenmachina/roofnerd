@@ -10,7 +10,7 @@ use bevy::picking::pointer::PointerButton;
 use bevy::prelude::*;
 
 use crate::model::{Doc, Entry, Snapshot, Tab, Tone};
-use crate::panels::{amount, pretty, shown, tone_ink, total, Cameras, Scrolls};
+use crate::panels::{pretty, tone_ink, total, Cameras, Scrolls};
 use crate::theme::{self, rounded, status_chip, swatch, text, Fonts, Weight};
 use plumbline_world::value::Status;
 use plumbline_world::{units, view, Discipline, Kind};
@@ -130,6 +130,33 @@ fn editable(c: &mut ChildSpawnerCommands, fonts: &Fonts, name: String, said: Str
             open(&mut doc);
         }
     });
+}
+
+/// An empty value's word on this window starts with a capital, as "Not priced" and "Not entered" do (call 332, contract 299V4f point 5):
+/// the model window's panels say "unknown" (piece V3's), this window "Unknown".
+fn capital_empty(said: String) -> String {
+    if said == "unknown" { "Unknown".to_string() } else { said }
+}
+
+/// A figure with its unit, as the panels write it (`panels::amount`), its empty value's word with a capital.
+fn amount(value: Option<f64>, decimals: usize, unit: &str) -> String {
+    capital_empty(crate::panels::amount(value, decimals, unit))
+}
+
+/// A row's value as the panels show it (`panels::shown`), its empty value's word with a capital.
+fn shown(row: &view::Row) -> String {
+    capital_empty(crate::panels::shown(row))
+}
+
+/// How many line items a total holds, said one way on every table of the Estimate tab (call 332, contract 299V4f points 1 and 2):
+/// all priced, "3 line items"; none priced, "2 not priced"; some of each, "1 priced, 2 not"; none at all, nothing.
+fn counted(priced: usize, waits: usize) -> String {
+    match (priced, waits) {
+        (0, 0) => String::new(),
+        (n, 0) => view::so_many(n, "line item"),
+        (0, w) => format!("{w} not priced"),
+        (n, w) => format!("{n} priced, {w} not"),
+    }
 }
 
 fn words(p: &mut ChildSpawnerCommands, fonts: &Fonts, s: impl Into<String>, size: f32, weight: Weight, colour: Color) {
@@ -380,7 +407,7 @@ fn planes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsho
                 });
                 cell(r, 80.0, true, |c| match plane.pitch {
                     Some(x) => words(c, fonts, theme::pitch_text(x), 12.5, Weight::Regular, theme::status_ink(plane.pitch_status)),
-                    None => words(c, fonts, "unknown", 12.5, Weight::Regular, theme::red()),
+                    None => words(c, fonts, "Unknown", 12.5, Weight::Regular, theme::red()),
                 });
                 cell(r, 120.0, true, |c| words(c, fonts, amount(plane.area, 2, "SF"), 12.5, Weight::Medium, theme::status_ink(plane.area_status)));
                 cell(r, 250.0, false, |c| match &plane.condition {
@@ -396,7 +423,7 @@ fn planes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsho
                             let name = said.what.said();
                             words(c, fonts, theme::capital(name), 12.5, Weight::Regular, theme::ink());
                         }
-                        None => words(c, fonts, "none priced yet", 12.5, Weight::Regular, theme::ink_faint()),
+                        None => words(c, fonts, "Not priced", 12.5, Weight::Regular, theme::ink_faint()),
                     },
                 });
             });
@@ -1032,7 +1059,8 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                         Some(more) => format!("{hours}, and {more}"),
                         None => hours,
                     };
-                    line(t, c.class.title().to_string(), format!("{}{hours}", lines_of(c.total.members)), rests(c.total.assumed), view::money(x), c.total.status, false);
+                    // Some of its line items priced and some not: said as By division says it (call 332, point 1), not as if the row were whole.
+                    line(t, c.class.title().to_string(), format!("{}{hours}", counted(c.total.members, c.total.left_out.len())), rests(c.total.assumed), view::money(x), c.total.status, false);
                 }
                 None => row(t, false, None, |r| {
                     cell(r, 7.0, false, |_| {});
@@ -1046,7 +1074,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                     if c.total.left_out.is_empty() {
                         cell(r, 130.0, true, |c2| words(c2, fonts, "None", 12.5, Weight::Regular, theme::ink_faint()));
                     } else {
-                        cell(r, 118.0, true, |c2| words(c2, fonts, format!("{} not priced", c.total.left_out.len()), 11.5, Weight::Regular, theme::ink_faint()));
+                        cell(r, 118.0, true, |c2| words(c2, fonts, counted(0, c.total.left_out.len()), 11.5, Weight::Regular, theme::ink_faint()));
                         cell(r, 130.0, true, |c2| words(c2, fonts, "Unknown", 12.5, Weight::Medium, theme::status_ink(Status::Unknown)));
                     }
                 }),
@@ -1058,7 +1086,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
             let things = view::so_many(est.allowance_on.len(), "thing");
             match est.allowances.value {
                 Some(x) => line(t, "Allowances".to_string(), format!("{things}, no line items yet"), rests(est.allowances.assumed), view::money(x), est.allowances.status, false),
-                None => line(t, "Allowances".to_string(), format!("{things}, none with a figure"), String::new(), "Unknown".to_string(), Status::Unknown, false),
+                None => line(t, "Allowances".to_string(), format!("{things}, none priced"), String::new(), "Unknown".to_string(), Status::Unknown, false),
             }
         }
         match est.job_cost.value {
@@ -1116,7 +1144,11 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                     }
                     t.spawn(Node { padding: UiRect { left: px(35.0), right: px(16.0), top: px(0.0), bottom: px(8.0) }, ..default() }).with_child(text(fonts, format!("{said}."), 11.5, Weight::Medium, theme::red()));
                 }
-                if let Some(said) = set_down_said(snap) {
+                // What is placed and not priced is named once (call 332, point 7). Two lines named it: the window's own ("2 furnishings
+                // placed, not priced.", `set_down_said`) and the model's ("Nothing is priced on 2 things that could be (2 furnishings) ...",
+                // `view::not_priced_said`). Where the model's line stands it names them, and the window's is not shown above it.
+                let model_names_them = snap.pricing.as_ref().and_then(|p| view::not_priced_said(&p.not_priced)).is_some();
+                if let Some(said) = set_down_said(snap).filter(|_| !model_names_them) {
                     t.spawn((Node { padding: UiRect { left: px(35.0), right: px(16.0), top: px(0.0), bottom: px(8.0) }, ..default() }, theme::named(said.clone()))).with_child(text(fonts, said, 11.5, Weight::Medium, theme::ink_soft()));
                 }
                 if let Some(said) = snap.pricing.as_ref().and_then(|p| view::not_priced_said(&p.not_priced)) {
@@ -1140,27 +1172,28 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
         for (i, (who, why)) in left.iter().enumerate().take(if left.len() > 4 { 3 } else { 4 }) {
             t.spawn(Node { padding: UiRect { left: px(35.0), right: px(16.0), top: px(2.0), bottom: px(4.0) }, column_gap: px(7.0), align_items: AlignItems::Center, ..default() }).with_children(|u| {
                 dot(u, Status::Unknown);
-                u.spawn(Node { flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), ..default() }).with_child(text(fonts, format!("{}{who}: {why}", if i == 0 { "Excluded from job cost: " } else { "" }), 11.5, Weight::Regular, theme::ink_soft()));
+                u.spawn(Node { flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), ..default() }).with_child(text(fonts, format!("{}{who}: {why}", if i == 0 { "Not in job cost: " } else { "" }), 11.5, Weight::Regular, theme::ink_soft()));
             });
         }
         if left.len() > 4 {
             t.spawn(Node { padding: UiRect { left: px(35.0), right: px(16.0), top: px(2.0), bottom: px(4.0) }, column_gap: px(7.0), align_items: AlignItems::Center, ..default() }).with_children(|u| {
                 dot(u, Status::Unknown);
-                u.spawn(text(fonts, format!("and {} more excluded, each marked below", left.len() - 3), 11.5, Weight::Medium, theme::ink_soft()));
+                u.spawn(text(fonts, format!("and {} more, each marked below", left.len() - 3), 11.5, Weight::Medium, theme::ink_soft()));
             });
         }
         for l in est.lines.iter().filter(|l| l.off) {
-            t.spawn(Node { padding: UiRect { left: px(35.0), right: px(16.0), top: px(2.0), bottom: px(4.0) }, ..default() }).with_child(text(fonts, format!("Off, excluded from every total: {}: {:?} ({})", l.path, l.description, money(&l.amount).0), 11.5, Weight::Regular, theme::ink_soft()));
+            t.spawn(Node { padding: UiRect { left: px(35.0), right: px(16.0), top: px(2.0), bottom: px(4.0) }, ..default() }).with_child(text(fonts, format!("Off, not in any total: {}: {:?} ({})", l.path, l.description, money(&l.amount).0), 11.5, Weight::Regular, theme::ink_soft()));
         }
     });
     // The job cost, division by division: all sixteen, and what is in none.
     // What is in none of the sixteen is said at the head, where the count is read: the
     // row that carries it is the seventeenth and can be below the bottom of the window.
     let with_work = est.divisions.iter().filter(|d| d.total.members > 0 || !d.total.left_out.is_empty()).count();
-    let aside = match est.no_division.members {
+    // Every line item in no division, priced or not (call 332, point 2: it counted the priced ones only).
+    let undivided = est.no_division.members + est.no_division.left_out.len();
+    let aside = match undivided {
         0 => String::new(),
-        1 => "; 1 line item in no division".to_string(),
-        n => format!("; {n} line items in no division"),
+        n => format!("; {} in no division", view::so_many(n, "line item")),
     };
     table(p, fonts, "By division", format!("{with_work} of 16 with work{aside}"), |t| {
         for d in &est.divisions {
@@ -1172,14 +1205,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                 cell(r, 7.0, false, |c| dot(c, if d.total.members > 0 { d.total.status } else if waits > 0 { Status::Unknown } else { Status::Known }));
                 cell(r, 24.0, true, |c| words(c, fonts, d.division.number().to_string(), 12.5, Weight::Medium, theme::ink_soft()));
                 cell(r, 0.0, false, |c| words(c, fonts, d.division.title(), 12.5, if has_work { Weight::Medium } else { Weight::Regular }, if has_work { theme::ink() } else { theme::ink_faint() }));
-                let lines = |n: usize| view::so_many(n, "line item");
-                let counted = match (d.total.members, waits) {
-                    (0, 0) => String::new(),
-                    (n, 0) => lines(n),
-                    (0, w) => format!("{w} not priced"),
-                    (n, w) => format!("{n} priced, {w} not"),
-                };
-                cell(r, 118.0, true, |c| words(c, fonts, counted, 11.5, Weight::Regular, theme::ink_faint()));
+                cell(r, 118.0, true, |c| words(c, fonts, counted(d.total.members, waits), 11.5, Weight::Regular, theme::ink_faint()));
                 cell(r, 130.0, true, |c| match d.total.value {
                     Some(x) => words(c, fonts, view::money(x), 12.5, Weight::Semibold, theme::status_ink(d.total.status)),
                     None if waits > 0 => words(c, fonts, "Unknown", 12.5, Weight::Medium, theme::status_ink(Status::Unknown)),
@@ -1187,12 +1213,12 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                 });
             });
         }
-        if est.no_division.members > 0 {
+        if undivided > 0 {
             row(t, false, None, |r| {
                 cell(r, 7.0, false, |c| dot(c, Status::Unknown));
                 cell(r, 24.0, true, |_| {});
                 cell(r, 0.0, false, |c| words(c, fonts, "No division", 12.5, Weight::Medium, theme::status_ink(Status::Unknown)));
-                cell(r, 80.0, true, |c| words(c, fonts, if est.no_division.members == 1 { "1 line item".to_string() } else { format!("{} line items", est.no_division.members) }, 11.5, Weight::Regular, theme::ink_faint()));
+                cell(r, 118.0, true, |c| words(c, fonts, counted(est.no_division.members, est.no_division.left_out.len()), 11.5, Weight::Regular, theme::ink_faint()));
                 cell(r, 130.0, true, |c| words(c, fonts, est.no_division.value.map(view::money).unwrap_or_else(|| "Unknown".to_string()), 12.5, Weight::Semibold, theme::status_ink(Status::Unknown)));
             });
         }
@@ -1233,6 +1259,9 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                             cell(r, 130.0, true, |c| words(c, fonts, view::money(x), 12.5, Weight::Semibold, theme::status_ink(status)));
                         }
                     });
+                    // The name of each column, under every division, as Line items has them (call 332, point 4: "$0.50", "2 places" and
+                    // "180.00 SF" stood unnamed).
+                    header_row(t, fonts, &[("", 7.0, false), ("Item", 0.0, false), ("Places", 62.0, true), ("Quantity", 104.0, true), ("Unit cost", 92.0, true), ("Total", 112.0, true)]);
                 }
                 row(t, false, None, |r| {
                     cell(r, 7.0, false, |c| dot(c, if it.amount.value.is_some() { it.amount.status } else { Status::Unknown }));
@@ -1259,7 +1288,9 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
     table(p, fonts, "Line items", view::so_many(est.lines.len(), "line item"), |t| {
         // The lines, division by division; then those in no division. Each division
         // names the columns under its own heading, so there is no row of them up here.
-        let mut ordered: Vec<(String, String, Status, Vec<&view::SheetLine>)> = Vec::new();
+        // Each heading: the division, how many of its line items are priced where only some are (call 332, point 1), what it comes to.
+        let mut ordered: Vec<(String, String, String, Status, Vec<&view::SheetLine>)> = Vec::new();
+        let part = |t: &view::MoneyTotal| if t.members > 0 && !t.left_out.is_empty() { counted(t.members, t.left_out.len()) } else { String::new() };
         for d in &est.divisions {
             let its: Vec<&view::SheetLine> = est.lines.iter().filter(|l| l.division == Some(d.division)).collect();
             if !its.is_empty() {
@@ -1270,20 +1301,23 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                     // command line say it (R21-11: it read "none", as if it had no work).
                     None => ("Unknown".to_string(), Status::Unknown),
                 };
-                ordered.push((format!("Division {}  {}", d.division.number(), d.division.title()), said, status, its));
+                ordered.push((format!("Division {}  {}", d.division.number(), d.division.title()), part(&d.total), said, status, its));
             }
         }
         let undivided: Vec<&view::SheetLine> = est.lines.iter().filter(|l| l.division.is_none()).collect();
         if !undivided.is_empty() {
-            ordered.push(("No division".to_string(), est.no_division.value.map(view::money).unwrap_or_else(|| "Unknown".to_string()), Status::Unknown, undivided));
+            ordered.push(("No division".to_string(), part(&est.no_division), est.no_division.value.map(view::money).unwrap_or_else(|| "Unknown".to_string()), Status::Unknown, undivided));
         }
-        for (heading, said, status, its) in &ordered {
+        for (heading, count, said, status, its) in &ordered {
         // The division and what it comes to, on a row of their own: beside the column
         // names the two were cut short ("THERMAL AND MOISTURE PROT", the total gone;
         // seen in the pictures of 2e6e56f).
         t.spawn((Node { align_items: AlignItems::Center, column_gap: px(12.0), padding: UiRect::axes(px(16.0), px(6.0)), border: UiRect::bottom(px(1.0)), ..default() }, BackgroundColor(theme::panel_alt()), BorderColor::all(theme::hairline()))).with_children(|r| {
             cell(r, 7.0, false, |_| {});
             cell(r, 0.0, false, |c| words(c, fonts, heading.to_uppercase(), 11.0, Weight::Semibold, if heading == "No division" { theme::status_ink(Status::Unknown) } else { theme::ink() }));
+            if !count.is_empty() {
+                cell(r, 118.0, true, |c| words(c, fonts, count.clone(), 11.5, Weight::Regular, theme::ink_faint()));
+            }
             cell(r, 130.0, true, |c| words(c, fonts, said.clone(), 12.5, Weight::Semibold, theme::status_ink(*status)));
         });
         // The name of each column, under every division: the top of the sheet is out
@@ -1327,7 +1361,8 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                         // Its division, said and changed here. A line with none says so.
                         {
                             let (path, line) = (path.clone(), line.clone());
-                            let said = l.division.map(|d| format!("Div {}", d.number())).unwrap_or_else(|| "Not entered".to_string());
+                            // Not entered, it names what is not (call 332, point 3).
+                            let said = l.division.map(|d| format!("Div {}", d.number())).unwrap_or_else(|| "Division not entered".to_string());
                             editable(under, fonts, format!("Division of {} on {}", l.description, l.element), said, if l.division.is_some() { theme::ink_soft() } else { theme::status_ink(Status::Unknown) }, typing(Entry::Division), move |doc| {
                                 doc.select(&path);
                                 doc.open(Entry::Division, "");
@@ -1499,8 +1534,10 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                 cell(r, 7.0, false, |_| {});
                 cell(r, 0.0, false, |c| words(c, fonts, "Total", 12.5, Weight::Semibold, theme::ink()));
                 for (i, total) in totals.iter().enumerate() {
-                    // A supplier with nothing quoted reads "No quote"; the generic column, as every column of money (call 290).
-                    let none = if i > 0 { "No quote" } else if total.left_out.is_empty() { "None" } else { "Unknown" };
+                    // A supplier who has quoted none of these reads "No quote"; one who quoted and whose total cannot be worked, "Unknown"
+                    // (call 332, point 10); the generic column, as every column of money (call 290).
+                    let quoted = i > 0 && est.suppliers.get(i - 1).is_some_and(|s| made.iter().any(|l| l.quotes.contains_key(s)));
+                    let none = if i > 0 { if quoted { "Unknown" } else { "No quote" } } else if total.left_out.is_empty() { "None" } else { "Unknown" };
                     cell(r, width, true, |c| match total.value {
                         Some(x) => words(c, fonts, view::money(x), 12.5, Weight::Semibold, theme::status_ink(total.status)),
                         None => words(c, fonts, none, 12.5, Weight::Semibold, theme::ink_faint()),
@@ -1533,7 +1570,7 @@ fn money(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot
         nothing(p, fonts, "Nothing in this job has an allowance or a line item. Select something in the model and press B to give it an allowance.");
         return;
     }
-    table(p, fonts, "Allowance against detail", format!("{} items", pricing.elements.len()), |t| {
+    table(p, fonts, "Allowance against detail", view::so_many(pricing.elements.len(), "item"), |t| {
         header_row(t, fonts, &[("", 7.0, false), ("What", 0.0, false), ("Priced by", 110.0, true), ("Allowance", 110.0, true), ("Detail", 110.0, true), ("Comes to", 90.0, true), ("Difference", 170.0, true)]);
         for e in &pricing.elements {
             let selected = doc.selected.as_deref() == Some(e.path.as_str());
@@ -1593,7 +1630,7 @@ fn money(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot
                 });
             });
             for (path, why) in &total.left_out {
-                t.spawn(Node { padding: UiRect { left: px(35.0), right: px(16.0), top: px(0.0), bottom: px(6.0) }, ..default() }).with_child(text(fonts, format!("Excluded: {path}: {why}"), 11.5, Weight::Regular, theme::ink_soft()));
+                t.spawn(Node { padding: UiRect { left: px(35.0), right: px(16.0), top: px(0.0), bottom: px(6.0) }, ..default() }).with_child(text(fonts, format!("Not in {}: {path}: {why}", name.to_lowercase()), 11.5, Weight::Regular, theme::ink_soft()));
             }
         };
         line(t, "Allowances", &pricing.allowance, "no allowance is priced");
@@ -1725,7 +1762,8 @@ fn cost_lines(p: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &Snapshot) {
                     cell(c, 120.0, true, |d| words(d, fonts, shown(r), 12.5, Weight::Medium, theme::status_ink(r.status)));
                     cell(c, 0.0, false, |d| {
                         status_chip(d, fonts, r.status);
-                        words(d, fonts, if r.note.is_empty() { r.basis.clone() } else { format!("{}  ({})", r.basis, r.note) }, 11.5, Weight::Regular, theme::ink_faint());
+                        // The reason wraps within the panel and is never cut at its right edge (call 332, point 11).
+                        d.spawn(Node { flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), padding: UiRect::vertical(px(4.0)), ..default() }).with_child(text(fonts, if r.note.is_empty() { r.basis.clone() } else { format!("{}  ({})", r.basis, r.note) }, 11.5, Weight::Regular, theme::ink_faint()));
                     });
                 });
             }
@@ -1740,6 +1778,19 @@ mod tests {
     /// The sample house's tabs: Estimate 4 digits, Budget, Verify in field, Clashes, Layouts, Building, Roof, Mechanical, Electrical, Plumbing.
     fn sample() -> Vec<(usize, usize)> {
         vec![(8, 3), (6, 2), (15, 2), (7, 2), (7, 1), (8, 2), (4, 2), (10, 2), (10, 2), (8, 2)]
+    }
+
+    /// Call 332, points 1, 2 and 5: one count of line items on every table of the Estimate tab, and an empty value's word with a capital.
+    #[test]
+    fn a_count_of_line_items_reads_one_way_and_an_empty_value_starts_with_a_capital() {
+        assert_eq!(counted(3, 0), "3 line items");
+        assert_eq!(counted(1, 0), "1 line item");
+        assert_eq!(counted(0, 2), "2 not priced");
+        assert_eq!(counted(1, 2), "1 priced, 2 not");
+        assert_eq!(counted(0, 0), "", "no line items: nothing is said");
+        assert_eq!(amount(None, 2, "SF"), "Unknown");
+        assert_eq!(amount(Some(180.0), 2, "SF"), "180.00 SF");
+        assert_eq!(capital_empty("unknown hr".to_string()), "unknown hr", "only the empty value's word alone is changed");
     }
 
     #[test]

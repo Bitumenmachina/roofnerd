@@ -4106,12 +4106,12 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
             }
             for line in lines {
                 p.spawn((Node { flex_direction: FlexDirection::Column, padding: UiRect::axes(px(8.0), px(6.0)), margin: UiRect::bottom(px(6.0)), row_gap: px(4.0), border: UiRect::all(px(1.0)), flex_shrink: 0.0, ..default() }, BackgroundColor(theme::panel_alt()), BorderColor::all(theme::rule()))).with_children(|c| {
-                    // The line's name, and at the end of its row "Remove line" (call 178; call 281: it was "Take off").
+                    // The line's name, and at the end of its row "Remove line item" (call 178; call 281: it was "Take off"; call 332: "Remove line").
                     let (path, name, description) = (el.path.clone(), el.name.clone(), line.to_string());
                     c.spawn(Node { align_items: AlignItems::Center, column_gap: px(8.0), margin: UiRect::bottom(px(2.0)), ..default() }).with_children(|head| {
                         head.spawn((text(fonts, line, 12.5, Weight::Semibold, theme::ink()), Node { flex_grow: 1.0, flex_shrink: 1.0, ..default() }));
-                        let mut e = button(head, fonts, "Remove line", "", false);
-                        e.insert(Named { name: format!("Remove line: {line}"), scrolls: true });
+                        let mut e = button(head, fonts, "Remove line item", "", false);
+                        e.insert(Named { name: format!("Remove line item: {line}"), scrolls: true });
                         on_click(&mut e, move |doc| crate::tools::take_line_off(doc, &path, &name, &description));
                     });
                     for row in costed.iter().filter(|r| r.label.split_once(": ").is_some_and(|x| x.1 == line)) {
@@ -4827,7 +4827,7 @@ mod bar_tests {
     fn what_was_said_stands_aside_for_the_job_sheets_and_a_bare_strip_is_not_drawn() {
         let mut doc = crate::build_doc("/nonexistent/aside.json".to_string(), None).expect("a new job");
         doc.fit = crate::screen::Fit { width: 1366.0, folded: crate::screen::folded(1366.0), opened: [false; 2], lettering: 0, window: None };
-        doc.say(Tone::Warned, "Something was excluded from the file, and the card has to say what.");
+        doc.say(Tone::Warned, "Something was not in the file, and the card has to say what.");
         assert!(message_card_up(&doc), "a warning stands on the card");
         let without = crate::clusters::sheet_room(&doc);
         assert!(!said_aside(&doc), "no sheet: the card is drawn");
