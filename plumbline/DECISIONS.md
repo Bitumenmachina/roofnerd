@@ -15134,3 +15134,18 @@ on a layer of its own, would be refused as a drawing by the mend.
 `handoff/contracts/contract-320F1c-fix2.md` is the second mend, smaller
 than the first: one rule in the reader, one sentence, three steps. Still a
 checkpoint, not accepted; the judge reads it after.
+
+**The second mend came back the same day** (`research/worker-report-320F1c.md`,
+third part): one rule in the reader (a block is left out whole only when
+its layer is frozen or it is made not to show), the refusal's sentence,
+steps 26 to 28, four tests. No test removed or renamed. **The lead's run,
+in the main tree's own build folder**: the three crates' tests, 201
+passed, 0 failed; `demos/maker-dwg.sh` through step 28, `demos/maker-shape.sh`
+and `demos/kind.sh` green on programs frozen from it; the three gates,
+the licences and the port map pass; the five real files in scratch read
+as they did, in the cut sentences. (The lead's first try of this run
+failed to build: it shared a build folder with a worker's copy of the
+tree and took that copy's older build of a crate as its own. `CLAUDE.md`
+has the rule now; nothing accepted rested on that folder.) Not proved by
+a file: a block on layer 0 inside a block on a layer that is only off.
+Still a checkpoint; the judge is next.

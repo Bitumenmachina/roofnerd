@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use plumbline_bodies::{format_of, read_apart, read_here, written_as_dwg, Body, Format, Limits, Program, Unit};
+use plumbline_bodies::{format_of, note_words, read_apart, read_here, written_as_dwg, Body, Format, Limits, Program, Unit};
 
 fn file(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../demos/maker-dwg").join(name)
@@ -146,7 +146,7 @@ fn a_year_not_read_and_a_file_not_written_as_a_dwg_are_refused() {
     assert_eq!(read_here(&old, Format::Dwg).unwrap_err(), "the file is a DWG saved in a year that is not read (AC1009): save it as AutoCAD 2000 or later");
     let text = dir.join("plan.dwg");
     std::fs::write(&text, "A plan, written as text.\n").unwrap();
-    assert!(read_here(&text, Format::Dwg).unwrap_err().contains("not written as a DWG file"));
+    assert_eq!(read_here(&text, Format::Dwg).unwrap_err(), "the file is not written as a DWG file");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -174,4 +174,61 @@ fn run_apart_the_dwg_reader_gives_what_it_gives_here_and_its_refusals() {
     assert!(why.starts_with("the file is not a whole DWG file, or it is damaged: "), "{why}");
     let why = read_apart(&reader, &file("drawing-only.dwg"), Format::Dwg, Limits::default()).unwrap_err();
     assert_eq!(why, "the file is a drawing, not a model: 8 lines and 1 circle, and no body");
+}
+
+#[test]
+fn a_tilted_block_set_away_from_the_origin_is_placed_along_its_own_directions() {
+    let b = read("block-tilted-away.dwg");
+    near(b.extent(), [74.5, 34.0, 34.5]);
+    near(b.lo, [0.0, 0.0, 0.0]);
+    assert_eq!(b.solids, 2);
+}
+
+#[test]
+fn what_is_not_shown_is_left_out_of_the_sizes_and_counted() {
+    let b = read("box-and-hidden.dwg");
+    near(b.extent(), [24.0, 18.0, 34.5]);
+    assert_eq!(b.unread, 0, "{:?}", b.unread_first);
+    let d = b.dwg.unwrap();
+    assert_eq!(d.hidden, vec!["7 faces"]);
+    assert_eq!(b.faces, 6);
+}
+
+#[test]
+fn each_kind_the_lead_listed_as_a_note_is_a_note_and_a_solid_is_not() {
+    for name in [
+        "ATTDEF", "ATTRIB", "SHAPE", "ACAD_TABLE", "OLE2FRAME", "MLINE", "RAY", "XLINE", "TOLERANCE", "VIEWPORT", "IMAGE", "WIPEOUT",
+        "MULTILEADER", "MLEADER", "ARC_DIMENSION", "LARGE_RADIAL_DIMENSION", "HELIX", "LIGHT", "CAMERA", "SUN", "GEOPOSITIONMARKER",
+        "SECTIONOBJECT", "PDFUNDERLAY", "DWFUNDERLAY", "DGNUNDERLAY",
+    ] {
+        assert!(note_words(name).is_some(), "{name} is not a note");
+    }
+    assert_eq!(note_words("MULTILEADER"), Some(("leader", "leaders")));
+    assert_eq!(note_words("HELIX"), Some(("spiral", "spirals")));
+    assert_eq!(note_words("PDFUNDERLAY"), Some(("underlay", "underlays")));
+    for name in ["3DSOLID", "REGION", "BODY", "MESH", "PLANESURFACE", "ACAD_PROXY_ENTITY", "SOMETHING_NEW"] {
+        assert!(note_words(name).is_none(), "{name} is a note");
+    }
+}
+
+#[test]
+fn a_block_on_a_layer_only_switched_off_shows_its_parts_on_layers_of_their_own() {
+    let b = read("block-on-off-layer.dwg");
+    near(b.extent(), [24.0, 18.0, 34.5]);
+    let d = b.dwg.unwrap();
+    assert_eq!(d.hidden, vec!["6 faces"]);
+}
+
+#[test]
+fn a_block_on_a_frozen_layer_is_left_out_whole() {
+    let b = read("block-on-frozen-layer.dwg");
+    near(b.extent(), [24.0, 18.0, 34.5]);
+    let d = b.dwg.unwrap();
+    assert_eq!(d.hidden, vec!["1 block"]);
+    assert_eq!(d.blocks, 0);
+}
+
+#[test]
+fn a_body_none_of_which_is_shown_is_refused() {
+    assert_eq!(refused("all-hidden.dwg"), "nothing in the file is shown (left out, on layers not shown: 6 faces)");
 }

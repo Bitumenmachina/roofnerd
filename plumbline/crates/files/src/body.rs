@@ -123,14 +123,7 @@ pub fn bring_body(job: &mut Job, job_file: &str, file: &str, format: Format, fla
         Some(format!("the file {said}, so its sizes are not given"))
     } else if format == Format::Dwg && body.unread > 0 {
         // A thing named and not read that could be part of the body (call 320): no size is given from part of a thing.
-        let what = body.unread_first.clone().unwrap_or_default();
-        let solids_only = what.ends_with(" solid") || what.ends_with(" solids");
-        let solids_only = solids_only && !what.contains(',') && !what.contains(" and ");
-        Some(if solids_only {
-            format!("{what} {} in the file, and a solid in a DWG is not read: export the model as a mesh or as STEP", if body.unread == 1 { "is" } else { "are" })
-        } else {
-            format!("{what} could be part of the body and {} not read: export the model as a mesh or as STEP", if body.unread == 1 { "was" } else { "were" })
-        })
+        Some(format!("{} not read: export the model as STEP or OBJ", body.unread_first.clone().unwrap_or_default()))
     } else if let Some(d) = dwg.as_ref().filter(|d| d.old_meshes > 0) {
         // Call 320, decided 5: a mesh in a 2000 file read short in the trial with no word.
         Some(format!("a mesh in a DWG saved as {} is not vouched for: save it as AutoCAD 2004 or later", d.saved_as))
@@ -231,7 +224,7 @@ pub fn bring_body(job: &mut Job, job_file: &str, file: &str, format: Format, fla
         Format::Obj => notes.push(format!("{} read", many(body.triangles, "triangle", "triangles"))),
         Format::Step => notes.push(format!("{}, {} read", many(body.solids, "solid", "solids"), many(body.faces, "face", "faces"))),
         Format::Dwg => {
-            let d = dwg.clone().unwrap_or(plumbline_bodies::Dwg { saved_as: String::new(), meshes: 0, blocks: 0, sheets: 0, left_out: Vec::new(), old_meshes: 0 });
+            let d = dwg.clone().unwrap_or(plumbline_bodies::Dwg { saved_as: String::new(), meshes: 0, blocks: 0, sheets: 0, left_out: Vec::new(), old_meshes: 0, hidden: Vec::new() });
             let mut read_parts = Vec::new();
             if body.faces > 0 {
                 read_parts.push(many(body.faces, "face", "faces"));
@@ -244,12 +237,13 @@ pub fn bring_body(job: &mut Job, job_file: &str, file: &str, format: Format, fla
                 notes.push(format!("{} read{blocks}", plumbline_bodies::joined(&read_parts)));
             }
             if !d.left_out.is_empty() {
-                notes.push(format!("not the thing, and left out of its sizes: {}", plumbline_bodies::joined(&d.left_out)));
+                notes.push(format!("left out of its sizes: {}", plumbline_bodies::joined(&d.left_out)));
             }
-            if d.sheets == 1 {
-                notes.push("1 sheet for printing was left out: what is on it is not the thing".to_string());
-            } else if d.sheets > 1 {
-                notes.push(format!("{} sheets for printing were left out: what is on them is not the thing", d.sheets));
+            if !d.hidden.is_empty() {
+                notes.push(format!("left out, on layers not shown: {}", plumbline_bodies::joined(&d.hidden)));
+            }
+            if d.sheets > 0 {
+                notes.push(format!("{} left out", many(d.sheets, "layout sheet", "layout sheets")));
             }
         }
     }

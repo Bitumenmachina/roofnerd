@@ -1,4 +1,4 @@
-//! The extent of a maker's body, read from an OBJ file or from a STEP file (DECISIONS.md call 307, piece F1b).
+//! The extent of a maker's body, read from an OBJ file, a STEP file or a DWG file (DECISIONS.md call 307, piece F1b; call 320, piece F1c).
 //!
 //! A reader here gives what the file holds and no more: the extent of the body along the file's three axes in the file's own numbers,
 //! the unit the file states (a STEP file states its length unit; an OBJ file states none and none is given it), counts of what was read
@@ -25,7 +25,7 @@ mod step;
 /// How near a STEP body's curve is read, in millimetres of the thing, whatever unit the file states.
 pub const STEP_MESH_MM: f64 = step::MESH_MM;
 
-pub use dwg::{joined, saved_as, written_as_dwg, NOTES};
+pub use dwg::{joined, note_words, saved_as, written_as_dwg, NOTES};
 pub use apart::{child_main, read_apart, read_apart_said, Limits, Program};
 
 /// A file less the three bytes a Windows editor writes first (EF BB BF), which are not part of it (call 312, N4).
@@ -150,7 +150,8 @@ pub struct Body {
     /// OBJ: lines that are not empty, not a comment and do not begin with a word OBJ has (call 314, T1); a body with any has no sizes.
     #[serde(default)]
     pub unread: usize,
-    /// The first of them, as a person is shown it: `line 4: "V 500 0 0"`.
+    /// OBJ: the first of them, as a person is shown it: `line 4: "V 500 0 0"`. DWG: the things named and not read that could be part of the
+    /// body, by count, as a person is told them: `1 solid`, `1 solid and 2 regions`.
     #[serde(default)]
     pub unread_first: Option<String>,
     /// DWG: what only a DWG says (call 320). For a DWG, `solids` is the bodies set in the model (a mesh, a block set that holds a body;
@@ -175,6 +176,9 @@ pub struct Dwg {
     pub left_out: Vec<String>,
     /// Meshes in a file of a year whose meshes are not vouched for (AutoCAD 2000 and before): a body with any has no sizes.
     pub old_meshes: usize,
+    /// Bodies on layers that are off or frozen, or made not to show, and blocks set so: left out of the sizes, by count (call 322).
+    #[serde(default)]
+    pub hidden: Vec<String>,
 }
 
 impl Body {

@@ -346,11 +346,11 @@ Everything is in this branch; nothing that matters was left on the machine it wa
    done (`research/trial-dwg-1211.md`: `cadkit-dwg` reads a box of 3D faces right in all six years of the
    format, a mesh right from 2004 on and short and silent in a 2000 file, and no solid), its page is
    `demos/maker-dwg.md` with twenty-one made-up files, its contract `handoff/contracts/contract-320F1c.md`;
-   **it is built and in the tree as a checkpoint, not accepted (call 322)**: the lead's run of its 193
-   tests, three demonstrations and the gates is green, and a maker's own file kept in scratch reads at its
-   nominal 24 in; one thing is wrong and being mended (a body on a layer that is off or frozen is taken
-   into the sizes); a judge after that; then a Revit family answered with what to ask its maker
-   for; F2 the harness's door; F3 a
+   **it is built and mended twice, in the tree as a checkpoint, not accepted (calls 322, 323)**: what is
+   not shown in the file is left out as AutoCAD shows it; the lead's run of its 201 tests, three
+   demonstrations (the page's 28 steps) and the gates is green, and a maker's own file kept in scratch
+   reads at its nominal 24 in; a judge is reading it cold; then the whole check and the commit's check;
+   then a Revit family answered with what to ask its maker for; F2 the harness's door; F3 a
    shape's rows that cut, drill, ease, turn and sweep; F4 the model as glTF and the clashes as BCF.
    `research/survey-cad-repos-1208.md` is the eight CAD projects Patrick sent, read at their own pages.
 4. A piece that comes back a second time not accepted is made smaller before it is sent back.

@@ -35,7 +35,25 @@ pub const NOTES: &[(&str, &str, &str)] = &[
     ("VIEWPORT", "view", "views"),
     ("IMAGE", "picture", "pictures"),
     ("WIPEOUT", "wipeout", "wipeouts"),
+    ("MULTILEADER", "leader", "leaders"),
+    ("MLEADER", "leader", "leaders"),
+    ("ARC_DIMENSION", "dimension", "dimensions"),
+    ("LARGE_RADIAL_DIMENSION", "dimension", "dimensions"),
+    ("HELIX", "spiral", "spirals"),
+    ("LIGHT", "light", "lights"),
+    ("CAMERA", "camera", "cameras"),
+    ("SUN", "sun", "suns"),
+    ("GEOPOSITIONMARKER", "position marker", "position markers"),
+    ("SECTIONOBJECT", "section plane", "section planes"),
+    ("PDFUNDERLAY", "underlay", "underlays"),
+    ("DWFUNDERLAY", "underlay", "underlays"),
+    ("DGNUNDERLAY", "underlay", "underlays"),
 ];
+
+/// The words for a kind named and not read that is a note (one, more); none for a kind that could be part of the body.
+pub fn note_words(name: &str) -> Option<(&'static str, &'static str)> {
+    NOTES.iter().find(|(n, _, _)| n.eq_ignore_ascii_case(name)).map(|(_, one, more)| (*one, *more))
+}
 
 /// What the reader reads and is not the thing, in the order it is said (one, more).
 const DRAWN: &[(&str, &str)] = &[
@@ -60,7 +78,7 @@ fn could_be_body_words(name: &str) -> (String, String) {
         "3DSOLID" => ("solid", "solids"),
         "REGION" => ("region", "regions"),
         "BODY" => ("body", "bodies"),
-        "MESH" => ("mesh of the newer kind", "meshes of the newer kind"),
+        "MESH" => ("mesh object", "mesh objects"),
         "ACAD_PROXY_ENTITY" => ("proxy object", "proxy objects"),
         n if n.ends_with("SURFACE") => ("surface", "surfaces"),
         n => return (format!("thing named {n}"), format!("things named {n}")),
@@ -148,6 +166,8 @@ struct Walk<'a> {
     gave: HashSet<usize>,
     drawn: Counts,
     not_read: Counts,
+    /// Bodies on a layer that is off or frozen, or made not to show, and blocks set so: left out of the sizes (call 322).
+    hidden: Counts,
     work: u64,
     stack: Vec<String>,
     too_much: bool,
@@ -163,20 +183,56 @@ impl<'a> Walk<'a> {
         self.gave.insert(top);
     }
 
-    fn list(&mut self, entities: &'a [Entity], tf: &Transform, top: Option<usize>, in_block: bool) {
+    /// `inherited`: inside a block, the layer of the block set, which a thing on layer 0 takes (as AutoCAD draws it).
+    fn list(&mut self, entities: &'a [Entity], tf: &Transform, top: Option<usize>, in_block: bool, inherited: Option<&'a str>) {
         for (i, e) in entities.iter().enumerate() {
             if self.too_much {
                 return;
             }
-            self.one(e, tf, top.unwrap_or(i), in_block);
+            self.one(e, tf, top.unwrap_or(i), in_block, inherited);
         }
     }
 
-    fn one(&mut self, e: &'a Entity, tf: &Transform, top: usize, in_block: bool) {
+    /// Whether a thing shows: it is not made not to show, and its layer is neither off nor frozen.
+    fn shown(&self, e: &Entity, layer: &str) -> bool {
+        e.visible && self.doc.layer(layer).is_none_or(|l| l.visible && !l.frozen)
+    }
+
+    /// Whether a layer is frozen: nothing set on it shows, not even the parts of a block that are on layers of their own.
+    fn frozen(&self, layer: &str) -> bool {
+        self.doc.layer(layer).is_some_and(|l| l.frozen)
+    }
+
+    fn one(&mut self, e: &'a Entity, tf: &Transform, top: usize, in_block: bool, inherited: Option<&'a str>) {
         self.work += 1;
         if self.work > MAX_WORK {
             self.too_much = true;
             return;
+        }
+        let layer: &'a str = match e.layer.as_deref() {
+            None | Some("0") if in_block => inherited.unwrap_or("0"),
+            None => "0",
+            Some(l) => l,
+        };
+        // What is not shown is not the thing (call 322): a body, or a block set, on a layer not shown is left out and counted.
+        if !self.shown(e, layer) {
+            let words = match &e.kind {
+                EntityKind::Face { filled: false, .. } => Some(("face".to_string(), "faces".to_string())),
+                EntityKind::Mesh { .. } => Some(("mesh".to_string(), "meshes".to_string())),
+                // A block on a frozen layer, or made not to show, is left out whole. On a layer that is only off, it is walked: its parts on
+                // layer 0 take that layer and are left out, its parts on layers of their own show by their own layers (call 323).
+                EntityKind::Insert { .. } if !e.visible || self.frozen(layer) => Some(("block".to_string(), "blocks".to_string())),
+                EntityKind::Insert { .. } => None,
+                EntityKind::Unknown { type_name } => {
+                    let name = type_name.strip_prefix("dwg.").unwrap_or(type_name).to_ascii_uppercase();
+                    if note_words(&name).is_none() { Some(could_be_body_words(&name)) } else { None }
+                }
+                _ => None,
+            };
+            if let Some((one, more)) = words {
+                self.hidden.add(&one, &more);
+                return;
+            }
         }
         match &e.kind {
             EntityKind::Face { points, filled: false } => {
@@ -218,17 +274,17 @@ impl<'a> Walk<'a> {
                     for c in 0..(*columns).max(1) {
                         let offset = Vec3::new(f64::from(c) * column_spacing, f64::from(r) * row_spacing, 0.0);
                         let local = Transform::from_insert_offset(*position, *scale, *rotation, *normal, def.base_point, offset);
-                        self.list(&def.entities, &tf.compose(&local), Some(top), true);
+                        self.list(&def.entities, &tf.compose(&local), Some(top), true, Some(layer));
                         self.work += 1;
                     }
                 }
                 self.stack.pop();
             }
-            EntityKind::Group { children, .. } => self.list(children, tf, Some(top), in_block),
+            EntityKind::Group { children, .. } => self.list(children, tf, Some(top), in_block, if in_block { Some(layer) } else { inherited }),
             EntityKind::Unknown { type_name } => {
                 let name = type_name.strip_prefix("dwg.").unwrap_or(type_name).to_ascii_uppercase();
-                match NOTES.iter().find(|(n, _, _)| *n == name) {
-                    Some((_, one, more)) => self.drawn.add(one, more),
+                match note_words(&name) {
+                    Some((one, more)) => self.drawn.add(one, more),
                     None => {
                         let (one, more) = could_be_body_words(&name);
                         self.not_read.add(&one, &more);
@@ -304,7 +360,7 @@ fn refused(error: &cadkit_core::Error) -> String {
 pub fn read(path: &Path) -> Result<Body, String> {
     let bytes = std::fs::read(path).map_err(|e| format!("cannot read the file: {e}"))?;
     if !written_as_dwg(&bytes) {
-        return Err("the file is not written as a DWG file (AC10 and two digits first)".to_string());
+        return Err("the file is not written as a DWG file".to_string());
     }
     let Some(year) = saved_as(&bytes) else {
         let code = String::from_utf8_lossy(&bytes[..6]).to_string();
@@ -324,12 +380,13 @@ pub fn read(path: &Path) -> Result<Body, String> {
         gave: HashSet::new(),
         drawn: Counts::default(),
         not_read: Counts::default(),
+        hidden: Counts::default(),
         work: 0,
         stack: Vec::new(),
         too_much: false,
     };
     for model in doc.models.iter().filter(|m| m.kind == ModelKind::Model) {
-        walk.list(&model.entities, &Transform::identity(), None, false);
+        walk.list(&model.entities, &Transform::identity(), None, false, None);
     }
     if walk.too_much {
         return Err("the file is more than is read at once: save the thing alone in a file of its own".to_string());
@@ -347,13 +404,24 @@ pub fn read(path: &Path) -> Result<Body, String> {
         walk.not_read.add("damaged part of the file", "damaged parts of the file");
     }
 
-    let sheet_words = if sheets == 0 { String::new() } else { format!(" ({} for printing left out)", if sheets == 1 { "1 sheet".to_string() } else { format!("{sheets} sheets") }) };
-    // Nothing read: no point, nothing drawn, and nothing named but the parts the reader says it could not read.
-    if walk.points == 0 && walk.drawn.total() == 0 && walk.not_read.total() == damaged.len() {
+    let sheet_words = match sheets {
+        0 => String::new(),
+        1 => " (1 layout sheet left out)".to_string(),
+        n => format!(" ({n} layout sheets left out)"),
+    };
+    // Nothing read: no point, nothing drawn, nothing left out as not shown, and nothing named but the parts the reader says it could not read.
+    if walk.points == 0 && walk.drawn.total() == 0 && walk.hidden.total() == 0 && walk.not_read.total() == damaged.len() {
         return Err(format!("nothing in the file was read{sheet_words}: save it again from the program that made it"));
     }
     if walk.points == 0 && walk.not_read.total() == 0 {
-        return Err(format!("the file is a drawing, not a model: {}, and no body", joined(&walk.drawn.said())));
+        // Bodies all on layers not shown leave no body: refused as a drawing, saying what was left out (call 322).
+        let hidden = if walk.hidden.total() == 0 { String::new() } else { format!(" (left out, on layers not shown: {})", joined(&walk.hidden.said())) };
+        // A body none of which is shown, and nothing drawn: nothing is shown (call 323).
+        return Err(if walk.drawn.total() == 0 {
+            format!("nothing in the file is shown{hidden}")
+        } else {
+            format!("the file is a drawing, not a model: {}, and no body{hidden}", joined(&walk.drawn.said()))
+        });
     }
     if walk.points == 0 {
         walk.lo = [0.0; 3];
@@ -382,6 +450,6 @@ pub fn read(path: &Path) -> Result<Body, String> {
         weighted: 0,
         unread,
         unread_first: if unread == 0 { None } else { Some(joined(&walk.not_read.said())) },
-        dwg: Some(Dwg { saved_as: year.to_string(), meshes: walk.meshes, blocks, sheets, left_out: walk.drawn.said(), old_meshes }),
+        dwg: Some(Dwg { saved_as: year.to_string(), meshes: walk.meshes, blocks, sheets, left_out: walk.drawn.said(), old_meshes, hidden: walk.hidden.said() }),
     })
 }

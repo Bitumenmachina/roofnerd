@@ -2,7 +2,7 @@
 //! time and on memory. The program waits for it, and stops it at the limit. A reader that takes memory without bound stops itself on the
 //! memory limit (the process is allowed no more address space than the limit) and the program goes on.
 //!
-//! The process is the program itself run as `<program> <lead...> <obj|step> <file>`: the caller says what to run (`Program`), and the program's
+//! The process is the program itself run as `<program> <lead...> <obj|step|dwg> <file>`: the caller says what to run (`Program`), and the program's
 //! `main` hands such a run to `child_main`. It writes the body as one line of text and exits 0, or says why not on its error output and
 //! exits 1.
 
@@ -150,7 +150,7 @@ fn set_memory_limit(_command: &mut Command, _bytes: u64) -> Result<(), String> {
     Err("a limit on the reader's memory cannot be set on this system, so the file is not read".to_string())
 }
 
-/// What the reader's process does: `args` are what follows the lead, `<obj|step> <file> [the unit the person said]`. Writes the body to the standard output as one
+/// What the reader's process does: `args` are what follows the lead, `<obj|step|dwg> <file> [the unit the person said]`. Writes the body to the standard output as one
 /// line, and returns the exit code (0), or says why not on the standard error and returns 1.
 pub fn child_main(args: &[String]) -> i32 {
     let (Some(word), Some(file)) = (args.first(), args.get(1)) else {
@@ -158,7 +158,7 @@ pub fn child_main(args: &[String]) -> i32 {
         return 2;
     };
     let Some(format) = Format::from_word(word) else {
-        eprintln!("the reader reads obj or step, not {word}");
+        eprintln!("the reader reads obj, step or dwg, not {word}");
         return 2;
     };
     let said = match args.get(2) {

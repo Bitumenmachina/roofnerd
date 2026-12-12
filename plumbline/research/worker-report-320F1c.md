@@ -157,3 +157,28 @@ drawn with a thickness is still counted with the lines. The doc comment of
 **The lead's reading** (call 323): no test removed or renamed; four asserts
 moved to the ruled words, each stricter. The lead's own run of it is owed
 (a window run held the machine when it came back).
+
+## Third part: the second mend, contract 320F1c-fix2 (handed back 2026-12-12)
+
+Written by the lead from the worker's hand-back.
+
+- Tests of the three crates, its own run: 201 passed, 0 failed (197 after
+  the first mend). Three tests added in `crates/bodies/tests/dwg.rs` (20
+  now), one in `crates/cli/tests/makerdwg.rs` (6 now).
+- `demos/maker-dwg.sh` through step 28: step 26 24 x 18 x 34 1/2 in and
+  "left out, on layers not shown: 6 faces"; step 27 the same sizes and "1
+  block"; step 28 refused, the job byte for byte what it was.
+  `demos/maker-shape.sh`, `demos/kind.sh`, the gates, the licences and the
+  port map pass.
+- The reader: a block set on a frozen layer, or made not to show, is left
+  out whole; on a layer only switched off it is walked, its parts on layer
+  0 taking that layer. A block counts among the blocks only if it gave the
+  sizes a point (it was so already).
+- One sentence changed: "the file is a drawing, not a model: no body (left
+  out, on layers not shown: ...)" is "nothing in the file is shown (left
+  out, on layers not shown: ...)".
+- Files: `crates/bodies/src/dwg.rs`, `lib.rs` (a doc comment),
+  `crates/bodies/tests/dwg.rs`, `crates/cli/tests/makerdwg.rs`,
+  `demos/maker-dwg.sh`.
+- Not right, not touched (its words): thickness, as before; no file shows a
+  block on layer 0 inside a block on a layer that is only off.

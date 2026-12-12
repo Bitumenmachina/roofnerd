@@ -63,10 +63,10 @@ fn a_solid_and_a_mesh_of_2000_leave_each_size_unknown_and_say_why() {
     let (ok, said) = import(&dir, "solid-body.dwg", &["--as", "fixture"]);
     assert!(ok, "{said}");
     for what in ["width", "depth", "height"] {
-        assert!(line_of(&said, &format!("? {what}")).ends_with("1 solid is in the file, and a solid in a DWG is not read: export the model as a mesh or as STEP"), "{said}");
+        assert!(line_of(&said, &format!("? {what}")).ends_with("1 solid not read: export the model as STEP or OBJ"), "{said}");
         let size = size_in_job(&dir, "solid-body", what);
         assert_eq!(size["status"], "Unknown", "{size}");
-        assert!(size["source"].as_str().unwrap().contains("a solid in a DWG is not read"), "{size}");
+        assert!(size["source"].as_str().unwrap().contains("1 solid not read"), "{size}");
     }
     let (ok, said) = import(&dir, "mesh-ac1015.dwg", &["--as", "fixture"]);
     assert!(ok, "{said}");
@@ -82,10 +82,10 @@ fn the_bodies_alone_are_sized_and_what_is_left_out_is_said() {
     let (ok, said) = import(&dir, "box-with-notes.dwg", &["--as", "fixture"]);
     assert!(ok, "{said}");
     assert!(line_of(&said, "~ width").contains("24 in") && line_of(&said, "~ depth").contains("18 in") && line_of(&said, "~ height").contains("34 1/2 in"), "{said}");
-    assert!(said.contains("not the thing, and left out of its sizes: 2 lines, 1 circle, 1 text, 1 label and 1 construction line"), "{said}");
+    assert!(said.contains("left out of its sizes: 2 lines, 1 circle, 1 text, 1 label and 1 construction line"), "{said}");
     let (ok, said) = import(&dir, "box-and-sheet.dwg", &["--as", "fixture"]);
     assert!(ok, "{said}");
-    assert!(said.contains("1 sheet for printing was left out: what is on it is not the thing"), "{said}");
+    assert!(said.contains("1 layout sheet left out"), "{said}");
     let (ok, said) = import(&dir, "two-boxes.dwg", &["--as", "fixture"]);
     assert!(ok, "{said}");
     assert!(said.contains("the file holds 2 bodies, and the sizes are of the box round all of them"), "{said}");
@@ -119,5 +119,35 @@ fn each_refusal_is_one_plain_line_and_the_job_is_as_it_was() {
     assert_eq!(std::fs::read(dir.join("j.json")).unwrap(), before);
     let (_, kind) = run(&dir, &["kind", &demo("box-faces-in.dwg"), text.to_str().unwrap()]);
     assert!(kind.contains("box-faces-in.dwg: a maker's model"), "{kind}");
-    assert!(kind.contains("plan.dwg: not read: the file is not what its ending says"), "{kind}");
+    assert!(kind.lines().any(|l| l.ends_with("plan.dwg: not read: the file is not what its ending says: it is not written as a DWG file")), "{kind}");
+}
+
+#[test]
+fn what_is_not_shown_is_left_out_and_counted() {
+    let dir = folder("hidden");
+    let (ok, said) = import(&dir, "box-and-hidden.dwg", &["--as", "fixture"]);
+    assert!(ok, "{said}");
+    assert!(line_of(&said, "~ width").contains("24 in") && line_of(&said, "~ depth").contains("18 in") && line_of(&said, "~ height").contains("34 1/2 in"), "{said}");
+    assert!(said.contains("left out, on layers not shown: 7 faces"), "{said}");
+    let (ok, said) = import(&dir, "block-tilted-away.dwg", &["--as", "fixture"]);
+    assert!(ok, "{said}");
+    assert!(line_of(&said, "~ width").contains("74 1/2 in") && line_of(&said, "~ depth").contains("34 in") && line_of(&said, "~ height").contains("34 1/2 in"), "{said}");
+}
+
+#[test]
+fn a_block_is_shown_as_autocad_shows_it_and_a_body_none_of_which_is_shown_is_refused() {
+    let dir = folder("blocks-hidden");
+    let (ok, said) = import(&dir, "block-on-off-layer.dwg", &["--as", "fixture"]);
+    assert!(ok, "{said}");
+    assert!(line_of(&said, "~ width").contains("24 in") && line_of(&said, "~ depth").contains("18 in") && line_of(&said, "~ height").contains("34 1/2 in"), "{said}");
+    assert!(said.contains("left out, on layers not shown: 6 faces"), "{said}");
+    let (ok, said) = import(&dir, "block-on-frozen-layer.dwg", &["--as", "fixture"]);
+    assert!(ok, "{said}");
+    assert!(line_of(&said, "~ width").contains("24 in") && line_of(&said, "~ height").contains("34 1/2 in"), "{said}");
+    assert!(said.contains("left out, on layers not shown: 1 block"), "{said}");
+    let before = std::fs::read(dir.join("j.json")).unwrap();
+    let (ok, said) = import(&dir, "all-hidden.dwg", &["--as", "fixture"]);
+    assert!(!ok, "{said}");
+    assert!(said.trim_end().ends_with("all-hidden.dwg: nothing in the file is shown (left out, on layers not shown: 6 faces)"), "{said}");
+    assert_eq!(std::fs::read(dir.join("j.json")).unwrap(), before);
 }

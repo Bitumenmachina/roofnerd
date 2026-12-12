@@ -203,7 +203,7 @@ pub fn answers_of_bytes(path: &str, bytes: &[u8]) -> Result<Answers, String> {
         // A maker's DWG model (call 320): a file that begins as a DWG does.
         "dwg" => {
             if !plumbline_bodies::written_as_dwg(bytes) {
-                return Err("the file is not what its ending says: it is not written as a DWG file (AC10 and two digits first)".to_string());
+                return Err("the file is not what its ending says: it is not written as a DWG file".to_string());
             }
             Ok(Answers::same(vec![said(Kind::MakersModel)]))
         }
