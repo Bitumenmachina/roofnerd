@@ -15971,3 +15971,45 @@ was); `tools/committed.sh` PASS (139 test runs, alone).
    `tools/window-run.sh roofw renow` before the judge is issued.
 4. **No worker and no judge is started** until Patrick says the work
    goes on. The order of call 336 stands for when it does.
+
+## Call 343: the work goes on; a real plan set is a reference for testing and nothing of it is public; the client-data gate runs whole on every clone (2026-12-14)
+
+Patrick, 2026-12-14, giving a plan set of a real job: "You may continue
+and use this as reference for testing as long as nothing is public
+facing". The stop of call 342 is lifted; the order of call 336 stands.
+
+**Decided.**
+
+1. **How the set is held.** It is in `plumbline/refs/plans/`, which git
+   does not take, under a name that is not the job's, so that no job
+   file, message or picture the program makes carries the job's name
+   from the file's. Its names and its job number are in the gate's
+   local list of terms. Nothing of it goes in the repository, a commit
+   message, the manual, a page or a search: no picture of a sheet or of
+   the window with a sheet in it, no dimension, no name. What a trial on
+   it finds is written as what the program did (walls found, a tool
+   that failed), in counts and in words that are nobody's.
+2. **Pictures of the window with this set in it stay in scratch** and
+   are read there. The manual's pictures stay the made-up house's.
+3. **The client-data gate had been passing without running.** With no
+   local-only folder on the clone it said PASS and stopped, so its two
+   checks that need nothing local (a drawing's sheet-and-detail
+   reference, a home path) never ran here. Placing the set armed it and
+   it fired 52 and 189 times, on nothing of a client's. Mended:
+   - the two checks run on every clone, with or without local folders
+     (a tightening);
+   - a sheet-over-detail reference wants a number after the stroke (it
+     took any letters and digits, so two piece names with a stroke
+     between them fired);
+   - the sample's own made-up references and three writings that are
+     no reference are named in `tools/clientdata-made-up.txt` and taken
+     out of a line before it is read; a reference not on the list fires
+     beside one that is;
+   - `/home/user` (every cloud workspace's account) and `/home/x` (made
+     up, in a test) name nobody and do not fire; any other name does.
+   Proven green on the tree, red on a planted file holding a name, a
+   reference and a home path, and green on a clone with no local folder.
+4. **Two made-up sources in tests were reworded** to the sample's own
+   made-up sheet, A-501 (they named a sheet numbered the way the real
+   set numbers its own, a letter and one figure, and no reference of
+   that form is to be excused by a test). What the two tests check is as it was; they pass.

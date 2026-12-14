@@ -293,7 +293,7 @@ fn what_was_entered_on_a_slope_or_a_rake_stays_on_that_slope_or_rake() {
     assert_eq!(west.len(), 2);
     let rake = west[0].clone();
     job.apply(&rake, "Copper flashing", "west rake detail").unwrap();
-    job.set_on_line(&rake, "stretch_out", None, Some("7 in"), Status::Known, "detail 4/A5").unwrap();
+    job.set_on_line(&rake, "stretch_out", None, Some("7 in"), Status::Known, "detail 4/A-501").unwrap();
     let report = solve::edit(&mut job, &roof_path, gable(2)).unwrap();
     assert!(report.removed.iter().all(|r| !r.1), "{report:?}");
     // Same path, still on the west side (x = 0), still with its line.

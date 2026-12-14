@@ -318,9 +318,11 @@ build it.
 
 **As left on 2026-12-12, 20:30 UTC (61b1024 and the record commit after it). Read this block first.**
 
-- **The work is stopped on Patrick's word (call 342)**: "go ahead and stop once the checks pass". The whole
-  check and the commit's check passed on 61b1024. No worker and no judge is started until he says the work
-  goes on.
+- **The work goes on (call 343, 2026-12-14)**, after the stop of call 342 (the whole check and the commit's
+  check passed on 61b1024). Patrick gave a real plan set as a reference for testing, nothing of it public:
+  it is in `plumbline/refs/plans/` (git does not take it) under a name that is not the job's, and no picture,
+  figure or name of it goes in the repository, the manual or a page. The client-data gate, which had been
+  passing without running its checks on this clone, now runs whole on every clone (call 343).
 - **Accepted on 61b1024 (call 342)**: T3 with its mend (the sizes a trim line names) and the DWG and OBJ
   reader with its four mends. The paragraph below that calls them checkpoints is how they stood before.
 

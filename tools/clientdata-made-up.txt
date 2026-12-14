@@ -1,0 +1,14 @@
+# What tools/gate-clientdata.sh takes out of a line before it looks for a
+# drawing's sheet-and-detail reference (call 343). Each line is a writing
+# known to be nobody's drawing; a line beginning # is not read. A reference
+# that is not here still fires. Add one only when it is made up, and say so.
+#
+# The sample house's own made-up detail sheet, in its sources and its pages:
+3/A-501
+4/A-501
+5/A-501
+# A cell formula in a decision, a stacked fraction's code in a DXF file, and
+# two drawer-base cabinet codes written with a stroke: no reference at all.
+A1*B1/12
+\S1/2;
+DB18/24

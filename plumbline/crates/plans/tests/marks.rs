@@ -201,7 +201,7 @@ fn a_figure_in_a_marks_own_text_is_read_in_the_forms_a_builder_writes() {
     assert_eq!(said("Wall 2x4 at 30 LF"), Some((30.0, "LF")));
     assert_eq!(said("4 EA"), Some((4.0, "EA")));
     // No unit, no figure: a detail's number is not a quantity.
-    assert_eq!(said("see 3/A5"), None);
+    assert_eq!(said("see 3/A-501"), None);
     assert_eq!(said("2x4"), None);
     assert_eq!(said(""), None);
     // A unit not held is named as written, never converted.

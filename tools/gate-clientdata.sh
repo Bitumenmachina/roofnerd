@@ -55,10 +55,13 @@ TERMS_FILE=fixtures/.clientdata-terms
 
 echo "client-data gate"
 
+# A TIGHTENING, stated (call 343). With no local-only tree this gate used to
+# say PASS and stop here, so on a clean clone the two checks that need nothing
+# local (a drawing reference, a home path) never ran, and the tree filled with
+# what they would have caught. They run on every clone now; only the figures
+# and the names, which are read out of the local trees, have nothing to read.
 if [ ! -d fixtures ] && [ ! -d refs ]; then
-  echo "  nothing local to protect (no fixtures/ or refs/ on this clone)"
-  echo "PASS"
-  exit 0
+  echo "  no fixtures/ or refs/ on this clone: no figures or names to keep in"
 fi
 
 # ── what to look for ───────────────────────────────────────────────────────
@@ -161,21 +164,41 @@ else
   # ordinary tokens, and a gate that fires on those is a gate switched off by
   # Friday. One part must carry letters AND digits, which is what keeps
   # `packages/app`, `SF/LF`, a quarter-inch scale and a date out of it.
-  DRAWING_REF='(^|[^A-Za-z0-9/.-])([0-9]{1,2}/[A-Z]{1,3}-?[0-9]{1,3}(\.[0-9]{1,2})?|[A-Z]{1,3}-?[0-9]{1,3}(\.[0-9]{1,2})?/[0-9A-Z]{1,6})([^A-Za-z0-9/.-]|$)'
-  hits=$(printf '%s\n' "$files" | while IFS= read -r f; do
+  #
+  # A NARROWING, stated (call 343), made the day the check first ran on this
+  # tree and fired 52 times on nothing of a client's. Two things were wrong
+  # with it. The sheet-over-detail form took any letters and digits after the
+  # stroke, so two piece names, two findings or two file kinds written with a
+  # stroke between them read as a reference; a detail is a number, and the form
+  # now wants one. And the made-up references this program's own sample and
+  # pages use, with three writings that are no reference at all, are named in
+  # tools/clientdata-made-up.txt and are taken out of a line before it is read:
+  # a reference that is not on that list still fires, beside one that is.
+  DRAWING_REF='(^|[^A-Za-z0-9/.-])([0-9]{1,2}/[A-Z]{1,3}-?[0-9]{1,3}(\.[0-9]{1,2})?|[A-Z]{1,3}-?[0-9]{1,3}(\.[0-9]{1,2})?/[0-9]{1,2})([^A-Za-z0-9/.-]|$)'
+  MADE_UP=tools/clientdata-made-up.txt
+  without_made_up() {
+    [ -f "$MADE_UP" ] || { cat; return; }
+    awk -v list="$MADE_UP" 'BEGIN { while ((getline l < list) > 0) if (l != "" && l !~ /^#/) k[++n] = l }
+      { s = $0; for (i = 1; i <= n; i++) while ((p = index(s, k[i])) > 0) s = substr(s, 1, p - 1) " " substr(s, p + length(k[i])); print s }'
+  }
+  hits=$(printf '%s\n' "$files" | grep -vxF "$MADE_UP" | while IFS= read -r f; do
     [ -f "$f" ] || continue
     grep -HnE "$DRAWING_REF" "$f" 2>/dev/null
-  done)
+  done | without_made_up | grep -E "$DRAWING_REF")
   if [ -n "$hits" ]; then
     report "a drawing sheet-and-detail reference is in the public tree"
     printf '%s\n' "$hits" | sed 's/^/      /' | head -5
   fi
 
   # Absolute home paths. Nobody else's machine has them and they name a person.
+  #
+  # A NARROWING, stated (call 343): /home/user is the account every cloud
+  # workspace this is built in has, and /home/x is a made-up one in a test;
+  # neither names anybody. Any other name after /home/ or /Users/ still fires.
   hits=$(printf '%s\n' "$files" | while IFS= read -r f; do
     [ -f "$f" ] || continue
     grep -HnE '/home/[A-Za-z0-9_.-]+|/Users/[A-Za-z0-9_.-]+' "$f" 2>/dev/null
-  done)
+  done | sed -E 's#/home/(user|x)([^A-Za-z0-9_.-]|$)# \2#g' | grep -E '/home/[A-Za-z0-9_.-]+|/Users/[A-Za-z0-9_.-]+')
   if [ -n "$hits" ]; then
     report "an absolute home path is in the public tree"
     printf '%s\n' "$hits" | sed 's/^/      /' | head -5

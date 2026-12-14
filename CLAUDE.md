@@ -89,7 +89,10 @@ branch `main`, whole, and left this branch on 2026-11-26 (call 237).
   margins, in code, tests, comments, demonstrations or commit messages. Invent the
   number; it reads the same. `refs/`, `fixtures/` and `evidence/` are ignored by git.
   Anything placed in `refs/` is sanitized first: the model this is built with keeps data
-  for 30 days.
+  for 30 days. A real plan set Patrick gave on 2026-12-14 is a reference for testing "as
+  long as nothing is public facing" (call 343): it stays in `plumbline/refs/plans/` under
+  a name that is not the job's, and no picture, figure or name of it goes in the
+  repository, a commit, the manual or a search.
 - **Local-only is client data on the machine** (Patrick, call 300: "it was never
   about using other tools"). A client's job data and costs stay on the machine the
   program runs on and are sent nowhere. Other tools are used freely: in building the
