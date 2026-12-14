@@ -176,4 +176,5 @@ What a person sees on the Estimate tab, 1600x960, the text at its first size:
   case.
 - **f14** (u, at d6; call 345) In By item, the unit cost of an item with
   no place priced reads "Not priced", as its line item's own mark does,
-  and no cell of By item reads "no price".
+  and no cell of the Estimate tab reads "no price" in any of the three
+  jobs. The cell is found under By item's own Unit cost head.

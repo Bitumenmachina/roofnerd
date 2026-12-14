@@ -481,9 +481,13 @@ line("f10", "Quotes has three supplier columns; Harbor Supply $240.00, Mesa Buil
 # f13 (call 345): the lines under the Quotes totals; f14: By item's unit cost of an item with no place priced.
 notin = sorted({w for w, x, y in qt if w.startswith("Not in ")})
 line("f13", "under the Quotes totals each line begins \"Not in Mesa Builders total: \" or \"Not in Ridge Lumber total: \", and none says \"excludes\"", len(notin) == 2 and notin[0].startswith("Not in Mesa Builders total: ") and notin[1].startswith("Not in Ridge Lumber total: ") and not any("exclude" in w.lower() for w, x, y in qt), [w[:48] for w in notin] or "no line beginning Not in")
-byitem = [r for m in est for y, r in rows_at(m) if len(r) >= 3 and r[-1] == "Unknown" and ("no price" in r or "Not priced" in r)]
-noprice = sorted({w for m in est if m for win, w, x, y in m["text"] if win == "sheet" and w == "no price"})
-line("f14", "By item's unit cost of an item with no place priced reads \"Not priced\", and no cell of the Estimate tab reads \"no price\"", any("Not priced" in r for r in byitem) and not noprice, f"{byitem[:2]}; no price x{len(noprice)}")
+# The job u's maps (the lavatory, nothing of it priced): a cell under the By item's own Unit cost head, which is the head on the row that has Places.
+byitem = []
+for m in mixed:
+    heads = [(x, y) for y, r in rows_at(m) if "PLACES" in r for w, x, y2 in ((w, x, y2) for win, w, x, y2 in m["text"] if win == "sheet") if w == "UNIT COST" and abs(y2 - y) < 6] if m else []
+    byitem += [w for win, w, x, y in (m["text"] if m else []) if win == "sheet" and w in ("Not priced", "no price") and any(abs(x - hx) < 12 and y > hy for hx, hy in heads)]
+noprice = sorted({w for m in est + mixed + [fe] if m for win, w, x, y in m["text"] if win == "sheet" and w == "no price"})
+line("f14", "By item's unit cost of an item with no place priced reads \"Not priced\", and no cell of the Estimate tab reads \"no price\"", "Not priced" in byitem and "no price" not in byitem and not noprice, f"under By item's Unit cost: {sorted(set(byitem))} x{len(byitem)}; no price x{len(noprice)}")
 seen11 = any(n == "Count of Line items: on Lavatory" for m in mixed if m for win, n, x, y in m["named"])
 cut11 = sorted({w[:60] for m in mixed + smalls if m for win, w, x, y in m["cut"] if "(the line" in w or "×" in w})
 line("f11", "in the Lavatory's Line items (its panel on the Estimate tab) the reason under a line item is whole: no row of it cut at the panel's right edge", seen11 and not cut11, f"panel seen {seen11}; cut {cut11 or 'none'}")
