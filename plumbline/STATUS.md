@@ -323,6 +323,10 @@ build it.
 
 **As it stands on 2026-12-14 (3dad164 is the last commit checked; the commits after it change records only). Read this block first.**
 
+- **Out with workers as this is written (2026-12-14)**: V4e, the Clashes tab's words
+  (`handoff/contracts/contract-299V4e.md`), by a worker editing this tree: **changes in the tree that are
+  not committed are that worker's and are not accepted**; and the window's path on the reference sheet
+  (call 344), a trial that changes nothing here. Each is read by the lead at its hand-back.
 - **The work goes on (call 343, 2026-12-14)**, after the stop of call 342 (the whole check and the commit's
   check passed on 61b1024). Patrick gave a real plan set as a reference for testing, nothing of it public:
   it is in `plumbline/refs/plans/` (git does not take it) under a name that is not the job's, and no picture,
