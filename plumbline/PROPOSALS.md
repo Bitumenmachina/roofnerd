@@ -475,3 +475,19 @@ known" for a drawn thing's own sizes, the figures that rest on it go Unknown
 and say why, and the VIF list asks for it. Not built; the model already
 carries it (a pad of unknown thickness is left out of the level's concrete by
 name).
+
+## 48. Standing, new and to be removed, read from a sheet (2026-12-14, from call 344)
+
+A renovation sheet tells its walls apart by how they are drawn (a hatch, a
+fill, a dashed line) and says which is which in a legend. Today a wall
+found on a sheet is a wall, and whether it stands, is new or comes out is
+typed by hand. Proposed: the finder offers the three by how a wall is
+drawn, Assumed, the person saying once which drawing is which.
+
+## 49. An elevation read (2026-12-14, from call 344)
+
+Floor to floor, a plate's height, a roof's pitch and what the house is
+clad in are on the elevations, and no part of the program reads one. A
+person reads them and types them. Proposed: a sheet brought in as an
+elevation, set to its scale, from which a height is taken with two
+clicks and arrives Assumed, sourced to the sheet.

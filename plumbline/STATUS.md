@@ -323,6 +323,14 @@ build it.
   it is in `plumbline/refs/plans/` (git does not take it) under a name that is not the job's, and no picture,
   figure or name of it goes in the repository, the manual or a page. The client-data gate, which had been
   passing without running its checks on this clone, now runs whole on every clone (call 343).
+- **The set tried at the command line (call 344, `research/trial-plan-set-1214.md`)**: the sheet comes in,
+  says what it did not read (all its lettering is drawn as outlines) and takes its scale exactly. **Not
+  right: `find-walls` misses the new room's outside walls on three sides, and a wall found in one box is not
+  found in another; the cause is not known.** A worker finds the cause and a made-up sheet that shows it;
+  the mend follows as its own small piece, before the tag. Next trial: the window's path on the sheet
+  (item 3 of the deliverable), by a worker, pictures in scratch. Not mended before the tag: a title block
+  read as walls when no box is given (in doubt, not laid); standing, new and to be removed are not read
+  from a sheet and no verb reads an elevation (`PROPOSALS.md` 48, 49).
 - **Accepted on 61b1024 (call 342)**: T3 with its mend (the sizes a trim line names) and the DWG and OBJ
   reader with its four mends. The paragraph below that calls them checkpoints is how they stood before.
 

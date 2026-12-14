@@ -179,3 +179,11 @@ Not V4f's, and owed to the piece named:
   not priced (the piece's point 1 covered the cost-type rows).
 - Takeoff totals read "none" and "no total, ..." in lower case.
 - Open items read "cost code: unknown" and "not coded".
+
+## From the trial on a real plan set (call 344)
+
+- `plumbline drawing <file> <level> ...` wants the level's path
+  ("level-0002"); its usage says `<level>` and a person types the level's
+  name, and is told "no element Ground floor".
+- A drawing brought in from far off its job is said by a long run of
+  `../` before the file's place.

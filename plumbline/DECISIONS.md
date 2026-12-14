@@ -16013,3 +16013,32 @@ facing". The stop of call 342 is lifted; the order of call 336 stands.
    made-up sheet, A-501 (they named a sheet numbered the way the real
    set numbers its own, a letter and one figure, and no reference of
    that form is to be excused by a test). What the two tests check is as it was; they pass.
+
+## Call 344: the real plan set at the command line: the sheet is read and scaled; three outside walls are not found, and the finder's answer moves with the box (2026-12-14)
+
+`research/trial-plan-set-1214.md` (the lead's own trial, programs of
+61b1024). The sheet comes in, says what it did not read, and takes its
+scale exactly. `find-walls` finds the new rooms' partitions and misses
+the new room's outside walls on three sides; a wall found in one box is
+not found in another.
+
+**Decided.**
+
+1. **A wall that is found or not by what else is in the box is a
+   fault, and it is mended before the tag.** It is cut in two, so that
+   a part is small (CLAUDE.md, "rounds without an acceptance"). First
+   the cause: a worker finds it on the real sheet, changes nothing in
+   the repository, and hands back the cause in words and a made-up
+   sheet that shows the same miss on the programs as they are. Then the
+   lead writes the demonstration from the made-up sheet and the
+   contract of the mend.
+2. **The window's path on this sheet is the next trial** (item 3 of
+   the deliverable): scale from one dimension, walls traced by hand to
+   the sheet's lines, the house standing. A worker drives it; its
+   pictures stay in scratch.
+3. **Not mended before the tag, and written in `STATUS.md`**: a title
+   block read as walls when no box is given (in doubt, not laid);
+   standing, new and to be removed not read from a sheet; no verb for
+   an elevation. The two last are features and go to `PROPOSALS.md`.
+4. **The two small things at the command line** (a level by its name;
+   a far drawing's place) go to `handoff/words-owed.md`.
