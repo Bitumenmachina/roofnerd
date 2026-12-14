@@ -36,7 +36,11 @@ the build goes on without asking him, and what he is sent is the manual, changed
   **The commit's check (`tools/committed.sh`) passed on 61b1024** (139 test runs, alone, with
   `CARGO_INCREMENTAL=0`; two runs before it ended for want of disk: one build of the window is 7 GB and
   about 4.5 GB is free). **T3 with its mend and the DWG and OBJ reader with its four mends are accepted on it (call 342)**, after V4d,
-  piece T and piece T2 (call 338, on 7b8b81d). V4f, which it also holds, is not: no judge has read it.
+  piece T and piece T2 (call 338, on 7b8b81d).
+- **On 3dad164** (the lead's own runs, 2026-12-14): `tools/check.sh` with the port map passes with the same
+  counts (1,510 tests; 73 command-line demonstrations; gates, licences, port map; the sample house as it
+  was), and **`tools/committed.sh` passes** (139 test runs, alone). **V4f with its mend is accepted on it
+  (call 347).** The commit after it (f60ab1d) and this one change records only.
 - **The command line's side, on f0224a4** (the lead's own run, 2026-12-11, `tools/check.sh` with the port map): 1,439 tests
   of the eight crates pass (the model 773, the command line 121, the workbook 7, the BIM
   file 131, the roof 122, the plans 231, the files 10, the bodies 44); all 71 command-line
@@ -122,7 +126,8 @@ the build goes on without asking him, and what he is sent is the manual, changed
 - **`tools/committed.sh`: passed on 61b1024 (139 test runs from a clean copy of the commit, the window's
   crate among them)** (2026-12-12; run with `COMMITTED_LEAN=1 CARGO_INCREMENTAL=0`, call 253, the disk being
   short; it wants more than 4 GB free; it is run with no window run and no other build going: it does not
-  hold the window's lock between its steps). Nothing after 61b1024 is evidence.
+  hold the window's lock between its steps). It passed again on 3dad164 (2026-12-14). Nothing after 3dad164
+  is evidence.
 - After the earlier program left the branch, the roofing crate's 122 tests were run
   again and pass (three of them read two of its files, now kept byte for byte in
   `crates/roofing/tests/engine/`). The two rewritten gates were each proved red and
@@ -316,7 +321,7 @@ build it.
 
 ## Where it stopped, and how it is carried on
 
-**As left on 2026-12-12, 20:30 UTC (61b1024 and the record commit after it). Read this block first.**
+**As it stands on 2026-12-14 (3dad164 is the last commit checked; the commits after it change records only). Read this block first.**
 
 - **The work goes on (call 343, 2026-12-14)**, after the stop of call 342 (the whole check and the commit's
   check passed on 61b1024). Patrick gave a real plan set as a reference for testing, nothing of it public:
@@ -355,22 +360,18 @@ build it.
   box (the reply says the size is of the box round two bodies); a DWG whose only body is flattened is
   refused as "nothing in the file was read"; an OBJ face before its points across a `g` or `o` line is
   called damaged; lines in an OBJ are passed over without a word.
-- **Handed back, a checkpoint, not accepted**: V4f (call 341). The lead read its diff (no test removed or
-  renamed, no check made easier) and ran `cargo test -p plumbline-app` (140 pass) and the three gates on
-  it. The lead's own window runs of `vocab4w moneyw pricew roofw renow` each passed on a first run on its
-  programs, and the whole check and the commit's check pass on 61b1024, which holds it. **Read from nine
-  seats (call 345, `research/judgment-estimate-words-1214.md`)**: nine of the thirteen points seen as the
-  contract says; one word blocked ("excludes" under the Quotes totals). **The lead's mend, a checkpoint,
-  not accepted**: that line reads "Not in {supplier} total: ..."; By item says "Not priced" where no place
-  of an item is priced; the retired word is the stem "exclude"; `vocab4w` gains f13 and f14. On the mended
-  tree `cargo test -p plumbline-app` passes (140) and the language gate passes; **its window runs
-  (`vocab4w moneyw pricew`) were going when this was written and are not evidence yet**, the judge has not
-  read its pictures, and neither whole check has been run on it. Not
+- **Accepted on 3dad164 (call 347)**: V4f, the Estimate tab's second wording piece (call 341), with the
+  lead's mend after it was read from nine seats (call 345, `research/judgment-estimate-words-1214.md`):
+  under the Quotes totals a line reads "Not in {supplier} total: ..." (it read "{supplier} excludes ...");
+  By item says "Not priced" where no place of an item is priced. The lead's window runs of `moneyw`,
+  `pricew` and `vocab4w` each passed on a first run on the mended programs (`vocab4w` after its new line f14
+  was pointed at the right job: it had failed twice for the check's fault, not the program's); the same
+  judge read the mend's pictures (blocks 0); the whole check and the commit's check pass on 3dad164. Not
   shown by any demonstration: a supplier who quoted and whose total cannot be worked reading "Unknown" in
   the Quotes totals row. **Not built, papers written first**: V4e
   (`contract-299V4e.md`); V5a (`contract-329V5a.md`, `demos/words5a.md`).
-- **The order from here (call 336)**: the release candidate's path first. V4f,
-  V4e, V5a, the manual's pictures once, V2, V3, V5, V6; piece S2; piece R; the look piece; layout parts B2
+- **The order from here (call 336)**: the release candidate's path first. V4e (with the window's
+  path on the reference sheet beside it, call 344), V5a, the manual's pictures once, V2, V3, V5, V6; piece S2; piece R; the look piece; layout parts B2
   and C; steps 7 to 9 of call 237; the tag. The DWG and OBJ mend (fix6) and T3 are closed at the round they
   are in and nothing new is opened in lane F or on trim sizes before the tag.
 - **What cost this stretch its time, so it is not paid again**: two pieces went round after round
@@ -401,11 +402,9 @@ Everything is in this branch; nothing that matters was left on the machine it wa
    first run; **a judge read their pictures from eight seats (call 332,
    `research/judgment-estimate-words-1212.md`): no retired word on any picture or map, every count
    adds; the piece stands**; the whole check and the commit's check
-   are owed); then **V4f, what the seats found** (`handoff/contracts/contract-299V4f.md`, `demos/vocab4w.md`
-   piece f; not built: the Recap's row of a cost type and a division's heading over Line items count only
-   the priced line items where some are not; a line item in no division and not priced is in no row of By
-   division; By item has no heads; "Excluded" reads to an architect and a homeowner as work not in the
-   bid and becomes "Not in job cost"; Quotes is in no picture with three suppliers); then V4e (a
+   passed on 61b1024); then **V4f, what the seats found: accepted (call 347, on 3dad164)**
+   (`handoff/contracts/contract-299V4f.md`, `demos/vocab4w.md` piece f, with the lead's mend of call
+   345); then V4e (a
    clash's words), one at a time; then **V5a, the model's reasons under the Recap cut to a line** (call
    329: `demos/words5a.md`, `handoff/contracts/contract-329V5a.md`; not built);
    `research/words-sheet-1211.md` is the survey V4 is written from. The manual's pictures:

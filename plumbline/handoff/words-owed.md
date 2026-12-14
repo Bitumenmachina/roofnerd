@@ -187,6 +187,8 @@ Not V4f's, and owed to the piece named:
 - "and N more, each marked below" after the first lines not in job cost.
 - "needs both" stands alone on the Price row.
 - The Roof tab's table of eaves, hips and ridges has no "Not priced".
+- Quotes: "Not in Generic total: ..." carries a long reason of the model's
+  (seen on the screen's map only; call 347).
 
 ## From the trial on a real plan set (call 344)
 

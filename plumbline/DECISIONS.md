@@ -16128,3 +16128,44 @@ cause.
    counted as dimension lines; several thin walls reported on one stretch
    on a whole sheet with no box. They are faults of the finder, not
    features to propose: STATUS.md holds them under what is not right.
+
+## Call 347: the Estimate tab's second wording piece (V4f) and its mend are accepted on 3dad164 (2026-12-14)
+
+Call 345's four conditions, each met:
+
+- **The lead's window runs, on programs built from the mended tree**:
+  `moneyw`, `pricew` and `vocab4w` each pass on a first run, `vocab4w`
+  with all its lines, f13 and f14 among them. The lead read the Quotes
+  table and By item on the pictures.
+- **The judge's second reading** (same judge, the mend's pictures;
+  `research/judgment-estimate-words-1214.md`, its second part): both
+  changes seen, nothing cut or pushed out of place, no form of "exclude"
+  and no "no price" as a value; blocks 0, should fix 0, small 1.
+- **`tools/check.sh` passes on 3dad164**: 1,510 tests of the eight
+  crates, 73 command-line demonstrations, the gates, the licences, the
+  port map; the sample house 880d9fd3c364b5f7, as it was.
+- **`tools/committed.sh` passes on 3dad164** (139 test runs, alone).
+
+**As built, and what moved.** In `crates/app/src/sheet.rs`: under the
+Quotes totals "{supplier} excludes {what}: {why}" is "Not in {supplier}
+total: {what}: {why}", and the generic column's is "Not in Generic
+total"; in By item the unit cost of an item with no place priced is "Not
+priced" (was "no price"). `tools/words-retired.txt`: the window's row
+holds the stem "exclude". `demos/vocab4w.sh` gains f13 and f14. No
+number, no file format and no other expectation moved.
+
+**One fault of the lead's own, in the check and not the program**: f14
+as first written looked for an item with nothing priced in the sample
+house's screens, where there is none, and `vocab4w` failed twice on the
+mended programs for it. It reads the job where a lavatory is set down
+and not priced, under By item's own Unit cost head (3dad164). The first
+run's screens, read again with it, passed every line before the whole
+run was made again.
+
+**Small, to `handoff/words-owed.md`**: the generic column's line carries
+a long reason of the model's and was on the screen's map only, below the
+fold of its picture.
+
+**Next (call 336's order)**: V4e, the Clashes tab's words; beside it the
+window's path on the reference sheet (call 344). At most two agents.
+
