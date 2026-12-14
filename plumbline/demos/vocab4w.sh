@@ -460,8 +460,8 @@ for session in ("h", "u", "f", "r", "q"):
     d = os.path.join(out, session)
     for n in sorted(os.listdir(d)) if os.path.isdir(d) else []:
         if n.startswith("m-") and n.endswith(".txt"):
-            ex += [f"{session}/{n}: {l.strip()[:90]}" for l in open(os.path.join(d, n), encoding="utf-8", errors="replace") if "excluded" in l.lower()]
-line("f9", "under the Recap the line begins \"Not in job cost: \" and no map of either window, in any session, holds \"excluded\" in any letter case", bool(exl) and not ex, f"{exl[:1]}; excluded: {ex[:3] or 'none'}")
+            ex += [f"{session}/{n}: {l.strip()[:90]}" for l in open(os.path.join(d, n), encoding="utf-8", errors="replace") if "exclude" in l.lower()]
+line("f9", "under the Recap the line begins \"Not in job cost: \" and no map of either window, in any session, holds \"exclude\" in any letter case (call 345: it looked for \"excluded\")", bool(exl) and not ex, f"{exl[:1]}; exclude: {ex[:3] or 'none'}")
 mq = raw("q", "quotes")
 qrows = rows_at(mq)
 hq = next((r for y, r in qrows if "GENERIC" in r), [])
@@ -478,6 +478,12 @@ for y, x, w in band:
 cells = [[w for _, w in sorted(r)][-3:] for r in cells if len(r) >= 4]
 flat = [c for r in cells for c in r]
 line("f10", "Quotes has three supplier columns; Harbor Supply $240.00, Mesa Builders and Ridge Lumber \"No quote\" on the line item and its total; no supplier's cell \"Unknown\"", sup == ["HARBOR SUPPLY", "MESA BUILDERS", "RIDGE LUMBER"] and len(cells) == 2 and all(r == ["$240.00", "No quote", "No quote"] for r in cells) and "Unknown" not in flat, f"heads {hq}; line item and total {cells}")
+# f13 (call 345): the lines under the Quotes totals; f14: By item's unit cost of an item with no place priced.
+notin = sorted({w for w, x, y in qt if w.startswith("Not in ")})
+line("f13", "under the Quotes totals each line begins \"Not in Mesa Builders total: \" or \"Not in Ridge Lumber total: \", and none says \"excludes\"", len(notin) == 2 and notin[0].startswith("Not in Mesa Builders total: ") and notin[1].startswith("Not in Ridge Lumber total: ") and not any("exclude" in w.lower() for w, x, y in qt), [w[:48] for w in notin] or "no line beginning Not in")
+byitem = [r for m in est for y, r in rows_at(m) if len(r) >= 3 and r[-1] == "Unknown" and ("no price" in r or "Not priced" in r)]
+noprice = sorted({w for m in est if m for win, w, x, y in m["text"] if win == "sheet" and w == "no price"})
+line("f14", "By item's unit cost of an item with no place priced reads \"Not priced\", and no cell of the Estimate tab reads \"no price\"", any("Not priced" in r for r in byitem) and not noprice, f"{byitem[:2]}; no price x{len(noprice)}")
 seen11 = any(n == "Count of Line items: on Lavatory" for m in mixed if m for win, n, x, y in m["named"])
 cut11 = sorted({w[:60] for m in mixed + smalls if m for win, w, x, y in m["cut"] if "(the line" in w or "×" in w})
 line("f11", "in the Lavatory's Line items (its panel on the Estimate tab) the reason under a line item is whole: no row of it cut at the panel's right edge", seen11 and not cut11, f"panel seen {seen11}; cut {cut11 or 'none'}")

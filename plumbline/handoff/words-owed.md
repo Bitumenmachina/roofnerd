@@ -173,12 +173,20 @@ Not V4f's, and owed to the piece named:
 
 ## From the Estimate tab's second wording piece (call 341)
 
-- Quotes says "{supplier} excludes ...": "excluded" left the Estimate
-  window in this piece and "excludes" did not.
 - The Recap's Job cost row reads "1 line item" while another line item is
   not priced (the piece's point 1 covered the cost-type rows).
 - Takeoff totals read "none" and "no total, ..." in lower case.
 - Open items read "cost code: unknown" and "not coded".
+
+## From the nine seats' reading of the Estimate tab (call 345)
+
+- A line item's breakdown says "order × unit cost" where the sheet's
+  other lines say "quantity × unit cost".
+- A division's heading over Line items says a count only when part of it
+  is priced.
+- "and N more, each marked below" after the first lines not in job cost.
+- "needs both" stands alone on the Price row.
+- The Roof tab's table of eaves, hips and ridges has no "Not priced".
 
 ## From the trial on a real plan set (call 344)
 

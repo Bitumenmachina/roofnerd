@@ -351,9 +351,14 @@ build it.
 - **Handed back, a checkpoint, not accepted**: V4f (call 341). The lead read its diff (no test removed or
   renamed, no check made easier) and ran `cargo test -p plumbline-app` (140 pass) and the three gates on
   it. The lead's own window runs of `vocab4w moneyw pricew roofw renow` each passed on a first run on its
-  programs, and the whole check and the commit's check pass on 61b1024, which holds it. **Owed, and the
-  first thing when the work goes on: a judge from the seats** (`handoff/judge-brief-299V4f.md`; the pictures
-  are retaken first, call 342). Not
+  programs, and the whole check and the commit's check pass on 61b1024, which holds it. **Read from nine
+  seats (call 345, `research/judgment-estimate-words-1214.md`)**: nine of the thirteen points seen as the
+  contract says; one word blocked ("excludes" under the Quotes totals). **The lead's mend, a checkpoint,
+  not accepted**: that line reads "Not in {supplier} total: ..."; By item says "Not priced" where no place
+  of an item is priced; the retired word is the stem "exclude"; `vocab4w` gains f13 and f14. On the mended
+  tree `cargo test -p plumbline-app` passes (140) and the language gate passes; **its window runs
+  (`vocab4w moneyw pricew`) were going when this was written and are not evidence yet**, the judge has not
+  read its pictures, and neither whole check has been run on it. Not
   shown by any demonstration: a supplier who quoted and whose total cannot be worked reading "Unknown" in
   the Quotes totals row. **Not built, papers written first**: V4e
   (`contract-299V4e.md`); V5a (`contract-329V5a.md`, `demos/words5a.md`).

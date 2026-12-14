@@ -169,3 +169,11 @@ What a person sees on the Estimate tab, 1600x960, the text at its first size:
   it wraps and is not cut at the panel's right edge.
 - **f12** (h) The price reads $468,050.22 in both windows, as before the
   piece.
+- **f13** (q; call 345) Under the Quotes totals, each line that names what
+  a column's total does not hold begins "Not in Mesa Builders total: " or
+  "Not in Ridge Lumber total: " (it read "Mesa Builders excludes "), and
+  no map of either window, in any session, holds "exclude" in any letter
+  case.
+- **f14** (u, at d6; call 345) In By item, the unit cost of an item with
+  no place priced reads "Not priced", as its line item's own mark does,
+  and no cell of By item reads "no price".

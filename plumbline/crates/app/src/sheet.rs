@@ -1275,7 +1275,8 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                     });
                     cell(r, 92.0, true, |c| match it.unit_cost {
                         Some(x) => words(c, fonts, format!("${}", view::rate(x)), 12.5, Weight::Regular, theme::ink_soft()),
-                        None => words(c, fonts, it.no_one_price_said(), 11.0, Weight::Regular, if it.priced_places == 0 { theme::status_ink(Status::Unknown) } else { theme::ink_faint() }),
+                        // No place of it priced: the line item's own words, "Not priced" (call 345: the model's "no price" stood here).
+                        None => words(c, fonts, if it.priced_places == 0 { "Not priced".to_string() } else { it.no_one_price_said() }, 11.0, Weight::Regular, if it.priced_places == 0 { theme::status_ink(Status::Unknown) } else { theme::ink_faint() }),
                     });
                     cell(r, 112.0, true, |c| match it.amount.value {
                         Some(x) => words(c, fonts, view::money(x), 12.5, Weight::Semibold, theme::status_ink(it.amount.status)),
@@ -1553,9 +1554,10 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                     cell(r, width, true, |c| words(c, fonts, format!("{} of {}", total.members, made.len()), 11.5, Weight::Regular, if short { theme::status_ink(Status::Unknown) } else { theme::ink_soft() }));
                 }
             });
-            for (s, total) in std::iter::once(("generic", &est.at_generic)).chain(est.at_supplier.iter().map(|(s, t)| (s.as_str(), t))) {
+            // What a column's total does not hold, said as the Recap says it, with the total's name (call 345: it read "{supplier} excludes").
+            for (s, total) in std::iter::once(("Generic", &est.at_generic)).chain(est.at_supplier.iter().map(|(s, t)| (s.as_str(), t))) {
                 for (who, why) in &total.left_out {
-                    t.spawn(Node { padding: UiRect { left: px(35.0), right: px(16.0), top: px(2.0), bottom: px(4.0) }, ..default() }).with_child(text(fonts, format!("{s} excludes {who}: {why}"), 11.5, Weight::Regular, theme::ink_soft()));
+                    t.spawn(Node { padding: UiRect { left: px(35.0), right: px(16.0), top: px(2.0), bottom: px(4.0) }, ..default() }).with_child(text(fonts, format!("Not in {s} total: {who}: {why}"), 11.5, Weight::Regular, theme::ink_soft()));
                 }
             }
         });

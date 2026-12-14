@@ -16042,3 +16042,45 @@ not found in another.
    an elevation. The two last are features and go to `PROPOSALS.md`.
 4. **The two small things at the command line** (a level by its name;
    a far drawing's place) go to `handoff/words-owed.md`.
+
+## Call 345: the Estimate tab's seats mend is read from nine seats; one word blocks and is mended by the lead (2026-12-14)
+
+`research/judgment-estimate-words-1214.md` (a Sonnet judge, cold, the
+pictures of the lead's runs on 61b1024). Of the thirteen points nine are
+seen as the contract says and the counts add by hand; nothing is cut at
+a cell's edge. One finding blocks, eight should be fixed, six are small.
+
+**Decided.**
+
+1. **"excludes" on Quotes blocks and is mended now.** Under the Quotes
+   totals the line read "{supplier} excludes {what}: {why}": the retired
+   word's own verb, which the gate's pattern ("excluded") let by. It
+   reads "Not in {supplier} total: {what}: {why}", as the Recap says
+   "Not in job cost" (call 332, point 9), and the generic column is
+   "Generic" with its capital. The retired word becomes the stem,
+   "exclude".
+2. **By item says "Not priced" where no place of an item is priced**, as
+   the line item's own mark does; it said "no price". One thing, one
+   word on one tab. The model's "no price" at the command line stands
+   until the model's words are done (V5).
+3. **Not a fault: By item "Unknown" beside a line item's "5.40 hr".**
+   The two pictures are of two moments: the production rate is typed
+   between them (`demos/pricew.sh`, pictures 07 and 08), and before it
+   the hours are not known.
+4. **Kept**: the top bar's "8 unknown" is a count beside "3 values
+   known" and "25 assumed". "unknown" in an Open item's sentence is the
+   model's and is V5's.
+5. **To V5a**, whose page gains them before it is issued: "Not in job
+   cost: " heads only the first of its lines; "Nothing is priced on N
+   things that could be" stands over "Not in job cost" in near the same
+   words; "Not in job cost" on a line that is only not priced, and over
+   a Job cost of "Unknown"; the furnishings sentence, which a homeowner
+   cannot read. To `handoff/words-owed.md`: "order × unit cost" beside
+   "quantity × unit cost"; a division's heading over Line items says a
+   count only when part is priced; "and N more, each marked below";
+   "needs both" alone on the Price row; no "Not priced" on the Roof
+   tab's table of eaves, hips and ridges.
+6. **V4f is accepted when** the mend's two lines of the demonstration
+   (f13, f14) pass on the lead's run with the rest of `vocab4w`,
+   `moneyw` and `pricew`, the judge has read the mend's pictures, and
+   the whole check and the commit's check pass on a head that holds it.

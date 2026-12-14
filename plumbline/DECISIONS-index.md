@@ -375,3 +375,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 15946 | Call 342: T3 and the DWG and OBJ reader are accepted on 61b1024; the work stops here on Patrick's word (2026-12-12) |
 | 15975 | Call 343: the work goes on; a real plan set is a reference for testing and nothing of it is public; the client-data gate runs whole on every clone (2026-12-14) |
 | 16017 | Call 344: the real plan set at the command line: the sheet is read and scaled; three outside walls are not found, and the finder's answer moves with the box (2026-12-14) |
+| 16046 | Call 345: the Estimate tab's seats mend is read from nine seats; one word blocks and is mended by the lead (2026-12-14) |

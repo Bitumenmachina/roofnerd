@@ -154,10 +154,25 @@ entered) is "no production rate"; "no job cost" (a homeowner read "costs
 nothing") is "job cost Unknown"; "no quantity" is "quantity Unknown", the
 word the window's own cell has; "excludes" is "not in the price".
 
+## Read from nine seats after the Estimate tab's second piece (call 345)
+
+`research/judgment-estimate-words-1214.md`. Four things of the Recap's
+note are this piece's, and its "after" column is checked against each
+before it is issued:
+
+- "Not in job cost: " heads only the first of its lines; each line of the
+  note says what it is a line of.
+- "Nothing is priced on N things that could be" stands over "Not in job
+  cost" and says nearly the same; one of the two says it.
+- "Not in job cost" is not said of a line item that is only not priced,
+  nor over a Job cost that reads "Unknown".
+- The furnishings sentence is one a homeowner can read.
+
 ## What is not this piece's
 
 "no price" and "no figure" in a cell of the command line's tables and "no
-price" in the By item table (the cells: V5b); "left out:" and "leaves out 7
+one price" in the By item table (the cells: V5b; where no place of an item
+is priced the window says "Not priced" since call 345); "left out:" and "leaves out 7
 lines, named above" at the command line (V5); a supplier "has not quoted"; the
 words of a source held as data ("no price entered", "no production rate
 entered" in the starter library's rows); the window's own lines on the Estimate
