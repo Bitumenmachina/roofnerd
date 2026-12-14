@@ -326,8 +326,15 @@ build it.
 - **The set tried at the command line (call 344, `research/trial-plan-set-1214.md`)**: the sheet comes in,
   says what it did not read (all its lettering is drawn as outlines) and takes its scale exactly. **Not
   right: `find-walls` misses the new room's outside walls on three sides, and a wall found in one box is not
-  found in another; the cause is not known.** A worker finds the cause and a made-up sheet that shows it;
-  the mend follows as its own small piece, before the tag. Next trial: the window's path on the sheet
+  found in another.** **The cause is known (call 346, `research/diagnosis-wall-finder-1214.md`)**: two lines
+  are a wall's faces only where they share six tenths of the longer joined line, so a wall whose face lies
+  end to end on one line with another wall's face, a door's leaf or a line across a bay's mouth is dropped,
+  and without a word. A made-up sheet shows the same misses (`demos/wallruns.md`, `demos/wallruns.py`; its
+  script comes with the mend). **Not mended.** The mend is one piece of two parts (say what is dropped;
+  then find the walls), after the next trial and before the tag. Also seen and not mended: a doorway read
+  short where a door's leaf is drawn on a face's line; a line a little inside a room paired with the wall's
+  inside face; lines drawn over one another in a filled band counted as dimension lines; several thin
+  walls reported on one stretch of a whole sheet with no box. Next trial: the window's path on the sheet
   (item 3 of the deliverable), by a worker, pictures in scratch. Not mended before the tag: a title block
   read as walls when no box is given (in doubt, not laid); standing, new and to be removed are not read
   from a sheet and no verb reads an elevation (`PROPOSALS.md` 48, 49).

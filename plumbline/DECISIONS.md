@@ -16084,3 +16084,47 @@ a cell's edge. One finding blocks, eight should be fixed, six are small.
    (f13, f14) pass on the lead's run with the rest of `vocab4w`,
    `moneyw` and `pricew`, the judge has read the mend's pictures, and
    the whole check and the commit's check pass on a head that holds it.
+
+## Call 346: why the wall finder missed the room's walls; the mend is two parts on a made-up sheet (2026-12-14)
+
+`research/diagnosis-wall-finder-1214.md` (an Opus worker, diagnosis only;
+nothing of the reference sheet is in it). The cause of call 344's fault is
+one rule: two lines are a wall's faces only where they share six tenths of
+the longer of the two joined lines (`alongside()`, `OVERLAP_SHARE`). A
+wall whose face lies end to end on one line with another wall's face, a
+door's leaf or a line across a bay's mouth falls under the share and is
+dropped, and nothing says so. A tighter box cuts the run-on line off,
+which is why the answer moved with the box. The filled bands are not the
+cause.
+
+**Decided.**
+
+1. **The made-up sheet is the check**: `demos/wallruns.md` and
+   `demos/wallruns.py`, one invented room that shows the same misses and
+   the same change with the box on the program of 61b1024 (4 walls on the
+   whole sheet, 3 in a box, the west wall among the 3 only). Its figures
+   are worked by hand on the page. The reference sheet is a second read,
+   in scratch, by the lead, in counts.
+2. **Part 1, said and not silent** (flag, never fabricate): a line beside
+   another within a wall's thickness for part of its length, not taken as
+   a face, is counted under its own reason in "not taken as walls". Today
+   it is counted under "no line beside them", which is false of it.
+3. **Part 2, the rule**: the walls of the page's table are found, whole
+   sheet and box alike, and a doorway with a leaf drawn on a face's line
+   is its drawn width. The worker's trial (`closed_short`: a stretch that
+   covers nine tenths of the shorter piece, whose two ends are met by
+   lines across) is not taken as it stands: on the reference sheet it put
+   three sound walls into doubt. The rule is the builder's to find inside
+   `drawn/parts.rs` and `drawn/finding.rs`; it is accepted when the page's
+   lines pass, the plans' 231 tests and the finder's other demonstrations
+   pass with no expectation moved, and on the reference sheet the three
+   walls are found and no wall found before is lost or newly in doubt.
+4. **Order**: after the window's path on the reference sheet (the
+   deliverable's item 3 is traced by hand; the finder is a help to it),
+   and before the tag, as call 344 said. One piece, part 1 first; if it
+   comes back a second time not accepted, part 2 is cut from it.
+5. **Not this piece's**: a line a little inside a room paired with the
+   wall's inside face; lines drawn over one another in a filled band
+   counted as dimension lines; several thin walls reported on one stretch
+   on a whole sheet with no box. They are faults of the finder, not
+   features to propose: STATUS.md holds them under what is not right.

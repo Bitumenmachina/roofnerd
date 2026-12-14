@@ -114,3 +114,22 @@ Blocks: 1 (Quotes line "<supplier> excludes <line>": q/01 and, on the map, u/m-m
 Should fix: 8 (unknown lowercase in Open items; no label on 2nd+ "Not in job cost" entries; Nothing-is-priced vs Not-in-job-cost stacked, price/04; "Not in job cost" under Job cost Unknown; "no price" vs "Not priced"; By item Unknown vs 5.40 hr; "order ×" vs "quantity ×"; homeowner can't read "Nothing is priced on N things that could be").
 Small: 6 (division heading count only when mixed; "and N more, each marked below" lists nowhere; "needs both" bare; Generic supplier; Roof tab eaves/hips without Not priced; "none priced" (point 6b) not on any picture).
 Standing in the way of accepting: the "excludes" verb in Quotes (q/01) is the retired word's own family on the Estimate tab; mend it (e.g. "No quote from Mesa Builders: Lavatory set") and the piece is acceptable on the rest; the rest are fixable in V5a.
+
+## Second reading: the mend of call 345, on pictures of the mended program (2026-12-14)
+
+# Judgment, mend after V4f (read: q/01, u/03, u/06, price/07, money/04 sheets; map texts grepped)
+
+Change 1 (Quotes line): SEEN in vocab4/q/01-sheet. "Not in Mesa Builders total: Lavatory: "The item itself": Mesa Builders has not quoted "Lavatory set"" and the same for Ridge Lumber. Each fits on one line, nothing cut, table above unmoved. Generic's line is on the map only ("Not in Generic total: Lavatory: ...", below the fold in u pictures): reads right in form.
+- Counter man: reads right, says whose total and what is left out; the supplier named once now. Fine.
+- Estimator/builder: "Not in Mesa Builders total" and Recap "Not in job cost" now one family of words: good.
+- Small (counter man, Generic line, map only): "Not in Generic total: ...: the line is made of the element's material, and the element does not say what it is made of": a long model reason, not a supplier matter (V5a).
+
+Change 2 (By item "Not priced"): SEEN in u/03 (Housewrap), price/07 (all unpriced rows, Brick ties etc.), money/04 (Hang the board). Same word as the line item's chip (u/03 Line items "Not priced"). Fits the Unit cost column, small red type, right-aligned, nothing cut or pushed. Estimator: reads right, one word now.
+
+Searches: "exclu" in any form: none on any map text of the mend pictures. "no price" as a cell value: none; "no price entered"/"no price (no price entered)" stand inside Open items and Recap reasons (u/06, q/01): the model's, later piece, noted once.
+
+Made worse: nothing found. Still standing from before (not this mend): second and later "Not in job cost" bullet unlabeled (u/06); lowercase "unknown" in Open items (q/01, u/03); "Frame and sheathe the wall" By item quantity "Unknown" (price/07); "needs both" bare (u/06).
+
+Seats not seen in these pictures: electrician, plumber, HVAC man (no such lines in them); framer (price/07 division 6 lines all Not priced: reads fine), roofer, homeowner (Recap reasons unchanged, still long).
+
+Count: blocks 0, should fix 0 (new), small 1.
