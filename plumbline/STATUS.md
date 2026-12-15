@@ -349,7 +349,13 @@ build it.
   2026-12-15)**: two workers, one in the window and one at the command line, take the whole addition of
   the five sheets from an empty job to the price by division, the clashes, the VIF list and every file
   out, and read it from each seat. It comes before V5a. Private: counts and plain words only come into
-  `research/`.
+  `research/`. **The command line's half has reported** (`research/trial-whole-set-1215-cli.md`, not yet
+  ruled): 11 of 16 divisions have lines and each lacks something this job needs; nothing prices until an
+  assembly is applied to each thing by hand; a supplier's list prices nothing on the starter's lines; the
+  new roof against the old wall is not carried; the finder marks nothing new, existing or to come down.
+  The window's half is running. The ruling and the order of mends is a call after it reports.
+  The lead's two runs of `navw` on the Whole job mend ran out of time in its first session with other
+  work beside them; it is owed alone, after the trial.
 - **The window's path was walked on the reference sheet (call 349, 2026-12-15)**: from an empty job, bring
   in, scale from one dimension, trace, door, window, floor, room, roof, save, the house in 3D: every step
   passed, with faults (`research/trial-window-reference-1215.md`, nothing of the set in it). **Not right,
