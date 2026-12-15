@@ -52,6 +52,10 @@ the build goes on without asking him, and what he is sent is the manual, changed
 - **On a3aed8c** (the lead's own runs, 2026-12-15): `tools/check.sh` with the port map passes (1,520 tests
   of the eight crates, 76 command-line demonstrations, the rest as above), and **`tools/committed.sh`
   passes** (141 test runs, alone). **The four small mends of the trial are accepted on it (call 364).**
+- **On a973e0f** (the lead's own runs, 2026-12-15): `tools/check.sh` with the port map passes (1,528 tests
+  of the eight crates, 77 command-line demonstrations, the rest as above), and **`tools/committed.sh`
+  passes** (143 test runs, alone). M2 is on it; its judge is running, and it is not accepted until the
+  judge's findings are ruled.
 - **The command line's side, on f0224a4** (the lead's own run, 2026-12-11, `tools/check.sh` with the port map): 1,439 tests
   of the eight crates pass (the model 773, the command line 121, the workbook 7, the BIM
   file 131, the roof 122, the plans 231, the files 10, the bodies 44); all 71 command-line
@@ -137,8 +141,8 @@ the build goes on without asking him, and what he is sent is the manual, changed
 - **`tools/committed.sh`: passed on 61b1024 (139 test runs from a clean copy of the commit, the window's
   crate among them)** (2026-12-12; run with `COMMITTED_LEAN=1 CARGO_INCREMENTAL=0`, call 253, the disk being
   short; it wants more than 4 GB free; it is run with no window run and no other build going: it does not
-  hold the window's lock between its steps). It passed again on 3dad164 (2026-12-14) on fda102c, on d015746 and on a3aed8c (2026-12-15). Nothing
-  after a3aed8c is evidence.
+  hold the window's lock between its steps). It passed again on 3dad164 (2026-12-14) on fda102c, on d015746, on a3aed8c and on a973e0f
+  (2026-12-15). Nothing after a973e0f is evidence.
 - After the earlier program left the branch, the roofing crate's 122 tests were run
   again and pass (three of them read two of its files, now kept byte for byte in
   `crates/roofing/tests/engine/`). The two rewritten gates were each proved red and
@@ -332,7 +336,7 @@ build it.
 
 ## Where it stopped, and how it is carried on
 
-**As it stands on 2026-12-15 (a3aed8c is the last commit checked; what is after it is not evidence). Read this block first.**
+**As it stands on 2026-12-15 (a973e0f is the last commit checked; what is after it is not evidence). Read this block first.**
 
 - **V4e, the Clashes tab's words, is accepted on fda102c (call 352, 2026-12-15)**: on its programs the
   four window runs (`vocab4w` 46 lines, `clashw`, `tradesw`, `saidw`) each passed on a first run, a judge
@@ -392,10 +396,15 @@ build it.
   program as it was): a made-up cottage of 26 things priced in nine commands, its siding 226, 180, 258
   and 180 SF as worked by hand, and its estimate the same line for line as a twin priced thing by
   thing. A job that says none of it is the same file as before. The lead's runs on its tree: the
-  model's 802 tests, the command line's 138, `pricedas`, `trim`, `mends1`, `export`, `database`. Owed:
-  the whole check and the commit's check on its commit; the window's half (M2W). **Not right, left**: a
+  model's 802 tests, the command line's 138, `pricedas`, `trim`, `mends1`, `export`, `database`; the
+  whole check and the commit's check pass on a973e0f. Owed: a judge (running) and the ruling on what it
+  finds; the window's half (M2W). **Not right, left**: a
   thing brought in from a BIM file, a copy and a wall cut in two do not take the rule; types and what a
   kind is priced as are not a tab of the database workbook.
+- **M3 is cut into five pieces (call 366)**: M3a, one road for the walls found on a drawn sheet (a
+  move out of the command line to where the window can call it; contract 366M3a; `demos/sheetroad.md`,
+  written first), then M2W, then M3b (found walls offered in the window), M3c (Face on a drawn sheet),
+  M3d (what the pointer holds), M3e (floor on a shell with a jog; a room saying where it is open).
 - **The window's path was walked on the reference sheet (call 349, 2026-12-15)**: from an empty job, bring
   in, scale from one dimension, trace, door, window, floor, room, roof, save, the house in 3D: every step
   passed, with faults (`research/trial-window-reference-1215.md`, nothing of the set in it). **Not right,

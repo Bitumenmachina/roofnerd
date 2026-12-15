@@ -396,3 +396,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 16926 | Call 363: a thing is priced as its type or its kind is; decided before it is built (2026-12-15) |
 | 16995 | Call 364: the four small mends are accepted (2026-12-15) |
 | 17007 | Call 365: priced as its type or its kind, as built; point 10 of call 363 withdrawn; a checkpoint (2026-12-15) |
+| 17059 | Call 366: M3 is cut into five pieces; the first is one road for a sheet's found walls (2026-12-15) |

@@ -17055,3 +17055,41 @@ after its rule was said: its things keep the assembly, and `show` no
 longer says "by its type" (the source holds the old name). The paper's
 p0 lists the kinds in another order than the program prints them; the
 script checks each count.
+
+## Call 366: M3 is cut into five pieces; the first is one road for a sheet's found walls (2026-12-15)
+
+M3 of call 357 (tracing a drawn sheet in the window) has five points
+and is not handed out as one: a piece that comes back twice is made
+smaller, and this one is made smaller first. Each is accepted before
+the next is issued.
+
+- **M3a, one road for the walls found on a drawn sheet** (the command
+  line and `crates/files`; a move, and nothing a person sees changes).
+  The finder is in `crates/plans` and laying found walls is in the
+  model (`plans::lay_found_as`), but what joins them (reading the job's
+  drawing, which drawing of the sheet, the box, which walls in doubt are
+  taken, a door's head and a window's sill) is inside the command line
+  (`crates/cli/src/found.rs`, `sheet_run`), so the window calls the
+  finder nowhere. It moves to `crates/files`, which was made for what
+  both call (call 242), and the window's crate takes `plumbline-files`.
+  The check is the program against itself as it was: every reply and
+  every job file of `find-walls` on three made-up sheets, byte for byte
+  (`demos/sheetroad.md`, written first), and a test that the road
+  called alone lays the job the command lays. Contract 366M3a.
+- **M3b, found walls offered in the window**: on a scaled drawn sheet
+  the Wall tool offers "Find walls"; what is found is drawn over the
+  sheet where it was found, sure walls solid and walls in doubt dashed;
+  the sure ones are taken in one step, the rest by choice; what is laid
+  is what `find-walls --lay` lays. The window keeps a sheet's filled
+  shapes for it.
+- **M3c, Face on a drawn sheet**: a click on one face of a found wall
+  lays the wall with its face there and its body toward the other face,
+  as a scan's two seen faces do; where the sheet draws no second face it
+  says so and the side is asked.
+- **M3d, what the pointer holds, shown at the pointer.**
+- **M3e, the Floor tool on a shell with a jog, and a room that does not
+  close saying where its loop is open** (the model first).
+
+M2's window half (M2W: "Priced as" in a drawing tool's card, and the
+estimate's unpriced line leading to it) comes after M3a and before M3b:
+M3a is not a window piece and waits on nothing.
