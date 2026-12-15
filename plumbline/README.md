@@ -314,8 +314,7 @@ elevation of its floor, and floor-to-floor, like `Ground`, `0 ft`, `9 ft`). Then
 * Ctrl+Z undoes and Ctrl+Y redoes (Z and Y alone do too). Ctrl+S or F2 saves.
 * Under Layers: each trade, See through, Known, Assumed, Unknown (everything drawn in the
   color of how sure it is), and Clashes (each clash marked on the model in red). The
-  sheet's Clashes tab lists what is in the same space as what and what passes through a
-  wall or a floor.
+  sheet's Clashes tab lists the hard clashes and the penetrations.
 
 ## Trace a plan
 

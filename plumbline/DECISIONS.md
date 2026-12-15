@@ -16169,3 +16169,44 @@ fold of its picture.
 **Next (call 336's order)**: V4e, the Clashes tab's words; beside it the
 window's path on the reference sheet (call 344). At most two agents.
 
+
+## Call 348: the Clashes tab's words (V4e) are read at hand-back; two mends by the lead before its runs (2026-12-15)
+
+The worker's diff was read line by line (contract 299V4e). It holds: the
+words of the contract and no others, in `sheet.rs` and at the Clashes
+switch in `panels.rs`; no test removed, renamed or eased; `tradesw.sh`
+reads the window's four tables by their new titles and the command
+line's by its own, as the contract names. Not accepted: the lead's own
+runs, the seats and the two whole checks are owed.
+
+**Decided here.**
+
+- **A script the worker missed.** `demos/saidw.sh` finds the first table
+  of the Clashes tab by its title on the screen. It reads "Hard clashes"
+  and "Within tolerance" (was "In the same space", "Set against"). The
+  eleven rows it counts and their pairs do not move. `saidw` is run by
+  the lead with the piece's three.
+- **Location is two lines** (the lead's mend; `sheet.rs`, the Clashes
+  tab's two tables that give a place): the room, and under it east,
+  north and up. On one line a long one lost its first letters at the
+  cell's left edge ("utside any room"), on this piece's pictures and
+  before it. The cell is 240 wide (was 290); Items takes what is freed.
+  `demos/vocab4w.md` e8 is its line, red on the programs of before.
+- **"in the same space" is left off the retired words, with "worked
+  out".** Both stand in sentences that are not this tab's: the move's
+  and the turn's ("...is in the same space as...", `scene.rs`, `main.rs`,
+  read by `turnw.sh` and a test), and "worked out" in the VIF tab, the
+  model's sentences and elsewhere. The contract allowed the second; the
+  first is the same case. The move's and the turn's sentence in the
+  tab's words ("clashes with") is owed: `handoff/words-owed.md`.
+- **The manual's two lines** say what the screen says: a clash between
+  Assumed things is VIF, between Known things Known.
+- e7 (the price in both windows) was green before the piece and after:
+  it is the line that says nothing moved, and stays.
+
+**Accepted when**: the window crate's tests and the gates pass on the
+lead's run; `vocab4w` (e1 to e8), `clashw`, `tradesw` and `saidw` pass on
+programs the lead built; the tab's pictures are read from seats by a
+judge that did not build it and what blocks is mended; `tools/check.sh`
+and `tools/committed.sh` pass on the commit. `VOCABULARY.md` is put
+right by the lead in the same commit.

@@ -378,3 +378,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 16046 | Call 345: the Estimate tab's seats mend is read from nine seats; one word blocks and is mended by the lead (2026-12-14) |
 | 16088 | Call 346: why the wall finder missed the room's walls; the mend is two parts on a made-up sheet (2026-12-14) |
 | 16132 | Call 347: the Estimate tab's second wording piece (V4f) and its mend are accepted on 3dad164 (2026-12-14) |
+| 16173 | Call 348: the Clashes tab's words (V4e) are read at hand-back; two mends by the lead before its runs (2026-12-15) |

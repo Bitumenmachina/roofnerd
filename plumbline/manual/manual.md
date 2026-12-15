@@ -130,14 +130,14 @@ Proven by `demos/fieldw.sh` and `demos/field-sheet.sh`.
 
 ## 7. Clashes and the verify-in-field list
 
-- A clash between **Assumed** things is a **question for the field**.
-- A clash between **Known** things is a **finding**.
+- A clash between **Assumed** things is **VIF**: a question for the field.
+- A clash between **Known** things is **Known**: the drawings clash.
 - In the estimate window, the tab **Clashes** lists them. The tab **VIF list**
   lists each question, where it is, and its cost impact. The largest
   dollars are first. The count at the top right of the model window opens the same list.
 - Pick up a thing and move it (section 9). Its clashes light and clear while it moves.
 
-[picture: clash | Clashes marked on the house. The Layers list says how many are findings and how many are questions for the field. The job: the sample whole house with an LVL beam on two 6x6 posts, each on a pad footing, and a joist line on each floor and a rafter line on the roof with no price yet, all added at the command line (`demos/tradesw.sh`). That is why it reads 3 things not priced, 89 to verify, $27,058.62 riding and 12 clashes, where the house as made reads none not priced, 85, $17,060.62 and 11.]
+[picture: clash | Clashes marked on the house. The Layers list says how many are Known and how many are VIF. The job: the sample whole house with an LVL beam on two 6x6 posts, each on a pad footing, and a joist line on each floor and a rafter line on the roof with no price yet, all added at the command line (`demos/tradesw.sh`). That is why it reads 3 things not priced, 89 to verify, $27,058.62 riding and 12 clashes, where the house as made reads none not priced, 85, $17,060.62 and 11.]
 
 Proven by `demos/clashw.sh`, `demos/tradesw.sh`, `demos/clash.sh` and `demos/vif.sh`.
 

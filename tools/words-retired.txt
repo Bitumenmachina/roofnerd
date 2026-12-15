@@ -20,3 +20,4 @@ app	another layout|other layout|layouts beside|under layouts|layout title|this l
 app	set down on|all of that type|and its type
 app	cost line|no figure|no lines|none entered|left out of|leaves out|rests on something|suppliers, side by side|no production rate
 app	exclude|none priced yet|none with a figure|remove line($|:)
+app	set against|set into it|in each other|holes to cut|laid in a floor|[0-9] findings?

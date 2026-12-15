@@ -197,3 +197,14 @@ Not V4f's, and owed to the piece named:
   name, and is told "no element Ground floor".
 - A drawing brought in from far off its job is said by a long run of
   `../` before the file's place.
+
+## From the Clashes tab's piece (call 348)
+
+- The move's and the turn's sentence says a thing "is in the same space as"
+  another (`scene.rs`, `main.rs`; `demos/turnw.sh` and a test read it). The
+  tab says "Hard clashes". One word for one thing: "clashes with". With it
+  "in the same space" joins the retired words.
+- "worked out" stands in the VIF tab ("The clashes are not on this list:
+  they could not be worked out"), in `panels.rs` and in the model's
+  sentences. The Clashes tab says "not run".
+

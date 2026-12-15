@@ -84,6 +84,9 @@ first, with where it was confirmed.
 | A run through a wall or a floor | Penetration ("Penetrations") | Through a wall or a floor, holes to cut | Procore "Deck Penetration (Sleeves)"; Autodesk's marketplace "MEP Sleeve" |
 | A run inside a floor or a wall along its length | Embedded | Laid in | the trade's (`research/survey-words-clash-1211.md` says where, and that no program's page was found) |
 | A clash of two Known things; one that waits on the field | Known; VIF | finding | the program's own three words |
+| How far two things are into each other | Overlap | In each other by, Set into it by | plain (call 348; `research/words-sheet-1211.md` A5) |
+| The two things of a clash, as a column | Items | What | plain |
+| A clash test that has not been made | Not run ("Clashes not run yet.") | not worked out | plain |
 | What is not known yet, listed under a tab | Open items | | the trade's own (an open-items list); kept by call 313 |
 | A question for the field | VIF ("VIF list", "12 VIF") | Verify in field, Field list, to verify in the field | the drawings' own note; no program was found to use another word |
 | Dollars that turn on a VIF | Cost impact | Riding on it | Procore "Cost Impact" |

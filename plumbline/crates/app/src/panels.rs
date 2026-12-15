@@ -1563,7 +1563,7 @@ pub(crate) fn show_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
                 // Each on a line of its own: side by side, the second mark was left at
                 // the end of the first line with its words below it.
                 c.spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(2.0), padding: UiRect::new(px(22.0), px(8.0), px(0.0), px(4.0)), ..default() }, Pickable::IGNORE)).with_children(|l| {
-                    for (colour, n, what) in [(theme::clash(), sure, if sure == 1 { "finding" } else { "findings" }), (theme::clash_to_verify(), found - sure, "VIF")] {
+                    for (colour, n, what) in [(theme::clash(), sure, "Known"), (theme::clash_to_verify(), found - sure, "VIF")] {
                         if n > 0 {
                             l.spawn((Node { column_gap: px(6.0), align_items: AlignItems::Center, ..default() }, Pickable::IGNORE)).with_children(|r| {
                                 spot(r, colour);

@@ -321,12 +321,16 @@ build it.
 
 ## Where it stopped, and how it is carried on
 
-**As it stands on 2026-12-14 (3dad164 is the last commit checked; the commits after it change records only). Read this block first.**
+**As it stands on 2026-12-15 (3dad164 is the last commit checked: the commits after it change records, and the last holds V4e, not accepted). Read this block first.**
 
-- **Out with workers as this is written (2026-12-14)**: V4e, the Clashes tab's words
-  (`handoff/contracts/contract-299V4e.md`), by a worker editing this tree: **changes in the tree that are
-  not committed are that worker's and are not accepted**; and the window's path on the reference sheet
-  (call 344), a trial that changes nothing here. Each is read by the lead at its hand-back.
+- **V4e, the Clashes tab's words, is handed back and not accepted (call 348, 2026-12-15)**: the worker's
+  diff was read and holds; the lead mended a script it missed (`saidw.sh`) and put a clash's Location on
+  two lines (a long room was cut off at the cell's left edge; `vocab4w` e8). Owed before it is accepted:
+  the lead's window runs (`vocab4w clashw tradesw saidw`), the seats, `tools/check.sh` and
+  `tools/committed.sh`. The manual's `clash` picture is older than the piece and still says "findings":
+  it is retaken with the rest, once.
+- **Out with a worker (2026-12-15)**: the window's path on the reference sheet (call 344), a trial that
+  changes nothing here; read by the lead at its hand-back.
 - **The work goes on (call 343, 2026-12-14)**, after the stop of call 342 (the whole check and the commit's
   check passed on 61b1024). Patrick gave a real plan set as a reference for testing, nothing of it public:
   it is in `plumbline/refs/plans/` (git does not take it) under a name that is not the job's, and no picture,

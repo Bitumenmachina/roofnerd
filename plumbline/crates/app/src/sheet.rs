@@ -641,12 +641,18 @@ fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
     use plumbline_world::building::clash::{Clash, NEVER_TESTED};
     let found = match &snap.clashes {
         Some(Ok(found)) => found,
-        Some(Err(why)) => return nothing(p, fonts, &format!("Clashes could not be worked out: {why}")),
-        None => return nothing(p, fonts, "Clashes have not been worked out."),
+        Some(Err(why)) => return nothing(p, fonts, &format!("Clashes not run: {why}")),
+        None => return nothing(p, fonts, "Clashes not run yet."),
     };
     // Where each is, to the room, first (call 177): the model's own, `clash::rooms_of`.
     let room_of = |c: &Clash| found.found.iter().position(|x| std::ptr::eq(x, c)).and_then(|i| snap.clash_rooms.0.get(i)).cloned().unwrap_or_default();
-    let where_said = |room: &str, at: [f64; 3]| format!("{room}: {}, {}, {}", units::feet_as_ft_in(at[0], 16), units::feet_as_ft_in(at[1], 16), units::feet_as_ft_in(at[2], 16));
+    // The room, and under it east, north and up (call 348: on one line a long room was cut off at its left edge).
+    let located = |x: &mut ChildSpawnerCommands, room: &str, at: [f64; 3]| {
+        x.spawn(Node { flex_direction: FlexDirection::Column, align_items: AlignItems::FlexEnd, padding: UiRect::vertical(px(5.0)), row_gap: px(1.0), ..default() }).with_children(|l| {
+            words(l, fonts, room, 12.0, Weight::Regular, theme::ink_soft());
+            words(l, fonts, format!("{}, {}, {}", units::feet_as_ft_in(at[0], 16), units::feet_as_ft_in(at[1], 16), units::feet_as_ft_in(at[2], 16)), 11.0, Weight::Regular, theme::ink_faint());
+        });
+    };
     let list = |p: &mut ChildSpawnerCommands, title: &str, rows: Vec<&Clash>, depth: Option<&str>| {
         // Between things that are Known a clash is a finding; where either rests on
         // something assumed it is a question for the field.
@@ -654,18 +660,18 @@ fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
         let found = rows.len() - field;
         let mut parts = vec![rows.len().to_string()];
         if found > 0 {
-            parts.push(format!("{found} {}", if found == 1 { "finding" } else { "findings" }));
+            parts.push(format!("{found} Known"));
         }
         if field > 0 {
             parts.push(format!("{field} VIF"));
         }
         let count = parts.join("  ·  ");
         table(p, fonts, title, count, |t| {
-            let mut columns = vec![("", 7.0, false), ("What", 0.0, false)];
+            let mut columns = vec![("", 7.0, false), ("Items", 0.0, false)];
             if let Some(by) = depth {
                 columns.push((by, 120.0, true));
             }
-            columns.push(("Where: room; east, north, up", 290.0, true));
+            columns.push(("Location (E, N, up)", 240.0, true));
             header_row(t, fonts, &columns);
             for c in rows {
                 let selected = doc.selected.as_deref() == Some(c.b.as_str()) || doc.selected.as_deref() == Some(c.a.as_str());
@@ -675,10 +681,10 @@ fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
                     cell(r, 7.0, false, |x| if c.status == Status::Known { mark(x, theme::red()) } else { dot(x, c.status) });
                     cell(r, 0.0, false, |x| named(x, fonts, format!("{} and {}", c.a_name, c.b_name), theme::ink(), theme::clash_pair(c.a_kind, c.b_kind), theme::ink_faint()));
                     if depth.is_some() {
-                        let by = c.by.map(|by| format!("{:.2} in", by * 12.0 + 0.0)).unwrap_or("not worked out".into());
+                        let by = c.by.map(|by| format!("{:.2} in", by * 12.0 + 0.0)).unwrap_or("Unknown".into());
                         cell(r, 120.0, true, |x| words(x, fonts, by, 12.5, Weight::Medium, theme::status_ink(c.status)));
                     }
-                    cell(r, 290.0, true, |x| words(x, fonts, where_said(&room_of(c), c.at), 12.0, Weight::Regular, theme::ink_soft()));
+                    cell(r, 240.0, true, |x| located(x, &room_of(c), c.at));
                 });
             }
         });
@@ -692,19 +698,19 @@ fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
     // apart (call 179, C5; the command line's "Laid in a floor or a wall").
     let laid = found.laid_in();
     if hard.is_empty() && holes.is_empty() {
-        nothing(p, fonts, &format!("Nothing is in the same space as anything else: {} things tested.", found.tested));
+        nothing(p, fonts, &format!("No hard clashes or penetrations: {} things tested.", found.tested));
     }
     if !hard.is_empty() {
-        list(p, "In the same space", hard, Some("In each other by"));
+        list(p, "Hard clashes", hard, Some("Overlap"));
     }
     if !against.is_empty() {
-        list(p, "Set against: not clashes", against, Some("Set into it by"));
+        list(p, "Within tolerance, not clashes", against, Some("Overlap"));
     }
     if !holes.is_empty() {
         let field = holes.iter().filter(|c| c.status != Status::Known).count();
         let count = if field == 0 { holes.len().to_string() } else { format!("{}  ·  {field} VIF", holes.len()) };
-        table(p, fonts, "Through a wall or a floor: holes to cut", count, |t| {
-            header_row(t, fonts, &[("", 7.0, false), ("What", 0.0, false), ("Where: room; east, north, up", 290.0, true)]);
+        table(p, fonts, "Penetrations", count, |t| {
+            header_row(t, fonts, &[("", 7.0, false), ("Items", 0.0, false), ("Location (E, N, up)", 240.0, true)]);
             for c in holes {
                 let hole = c.hole.and_then(|h| found.holes.get(h).map(|hole| (h, hole)));
                 let go = hole.and_then(|(_, h)| h.pieces.first().map(|p| p.0.clone())).unwrap_or_else(|| c.b.clone());
@@ -725,17 +731,17 @@ fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
                         None => named(x, fonts, format!("{} and {}", c.a_name, c.b_name), theme::ink(), "a hole to cut".to_string(), theme::ink_faint()),
                     });
                     let room = c.hole.and_then(|h| snap.clash_rooms.1.get(h)).cloned().unwrap_or_else(|| room_of(c));
-                    cell(r, 290.0, true, |x| words(x, fonts, where_said(&room, c.at), 12.0, Weight::Regular, theme::ink_soft()));
+                    cell(r, 240.0, true, |x| located(x, &room, c.at));
                 });
             }
         });
     }
     if !laid.is_empty() {
-        list(p, "Laid in a floor or a wall: no hole to cut", laid, None);
+        list(p, "Embedded, no hole", laid, None);
     }
     let count = match found.left_out.len() {
-        0 => "everything with a shape was; what follows never is".to_string(),
-        n => format!("{n} with no shape; and what follows never is"),
+        0 => "all shapes tested; these never are".to_string(),
+        n => format!("{n} with no shape; these never are"),
     };
     table(p, fonts, "Not tested", count, |t| {
         for (path, why) in &found.left_out {

@@ -294,8 +294,8 @@ def marks(m):
 WANT = Counter({"duct and pipe": 2, "fixture and pipe": 3, "equipment and pipe": 3, "two pipes": 2, "pipe and cable": 1})
 mK = load(os.path.join(out, "w", "m-W-K.txt"))
 ts = (mK or {}).get("texts", [])
-top = min((t[2] for t in ts if t[0] == "In the same space"), default=None)
-end = min((t[2] for t in ts if t[0].startswith("Set against") and top is not None and t[2] > top), default=1e9)
+top = min((t[2] for t in ts if t[0] == "Hard clashes"), default=None)
+end = min((t[2] for t in ts if t[0].startswith("Within tolerance") and top is not None and t[2] > top), default=1e9)
 rows = Counter(t[0] for t in ts if top is not None and top < t[2] < end and pair_re.match(t[0]))
 line("w-S7", "the Clashes tab has eleven rows, by pair 2, 3, 3, 2, 1 as the table", rows == WANT, f"{sum(rows.values())} rows: " + "; ".join(f"{k} {v}" for k, v in sorted(rows.items())))
 for tag, least, where in (("K", 5, "far"), ("Kn", 7, "near")):

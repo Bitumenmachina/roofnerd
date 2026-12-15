@@ -116,6 +116,10 @@ What a person sees on the Clashes tab, 1600x960, the text at its first size:
 - **e6** The model window's Clashes switch says Known and VIF beside its
   counts, and not "finding".
 - **e7** The price reads $468,050.22 in both windows, as before the piece.
+- **e8** Under Location each row gives its room and, on a line of its own
+  under it, east, north and up (call 348). Before, the two stood on one line
+  and a long one ("outside any room: 18' 6", 21' 10 5/8", 1' 2 3/8"") lost
+  its first letters at the cell's left edge.
 
 ## Piece f: what eight seats found on the Estimate tab (contract 299V4f, call 332)
 

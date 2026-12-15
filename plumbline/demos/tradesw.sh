@@ -406,7 +406,7 @@ echo "== The window's clash counts are the model's (calls 175, 177, 179 C5): in 
 "$P" clashes "$J2" > "$T/clashes.txt"
 window_count() { { grep -F "Count of $1" "$T/counts.txt" || true; } | head -1 | sed -E "s/.*Count of $1: ([0-9]+).*/\\1/"; }
 model_n() { grep -E "^$1" "$T/clashes.txt" | head -1 | grep -oE '\): [0-9]+|: [0-9]+' | tail -1 | grep -oE '[0-9]+'; }
-for pair in "In the same space|In the same space" "Set against: not clashes|Set against" "Through a wall or a floor: holes to cut|Through a wall or a floor" "Laid in a floor or a wall: no hole to cut|Laid in a floor or a wall"; do
+for pair in "Hard clashes|In the same space" "Within tolerance, not clashes|Set against" "Penetrations|Through a wall or a floor" "Embedded, no hole|Laid in a floor or a wall"; do
   win="${pair%%|*}"; mod="${pair##*|}"
   w="$(window_count "$win")"; m="$(model_n "$mod")"
   [ -n "$m" ] || { echo "FAIL: the command line gives no count for: $mod"; cat "$T/clashes.txt"; exit 1; }

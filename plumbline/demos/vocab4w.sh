@@ -74,6 +74,14 @@ sheet "Estimate"; sleep 4; park; drawn_for 2 2
 if [ -n "$(where model 'VIF')" ]; then press "VIF"; else press "To verify"; fi
 sleep 4; park; drawn_for 2 2
 keep_map caption
+# Piece e: the Clashes tab from its top to its foot, a map at each turn of the wheel (e1 to e6): the model window's Layers list is on the same maps.
+sheet "Clashes"; sleep 4; park; drawn_for 2 2
+keep_map e-cl-00; shot; echo "picture 03: the Clashes tab at its top"
+scroll_keep e-cl 200
+# e6: the Layers list, opened from the model window, with the Clashes tab open: its Clashes switch and the two counts under it.
+press "Layers"; drawn_for 4 4; park; drawn_for 2 2
+keep_map e-lay; shot; echo "picture 03b: the Layers list, the Clashes switch and its counts"
+shut "Layers sheet"
 # Piece d: the Estimate tab from its top to its foot, a map at each turn of the wheel (d1 to d5); the Budget tab the same way (d5).
 sheet "Estimate"; sleep 4; park; drawn_for 2 2
 keep_map d-est-00; shot; echo "picture 04: the Estimate tab at its top, the window as it opened"
@@ -252,7 +260,7 @@ cat "$T/h.log" "$T/u.log" "$T/f.log" "$T/r.log" "$T/q.log" > "$OUT/sessions.log"
 # Job u as the window saved it, read back by the command line: the wall's face is 20 ft x 9 ft = 180 SF.
 "$P" estimate "$U" > "$OUT/u-estimate.txt" 2>&1 || true
 
-# What is asserted, line by line of demos/vocab4w.md pieces a, d and f (the maps above are the evidence).
+# What is asserted, line by line of demos/vocab4w.md pieces a, d, e and f (the maps above are the evidence).
 python3 -I - "$OUT" <<'PY'
 import os, re, sys
 out = sys.argv[1]
@@ -312,6 +320,54 @@ ws = sorted(((y, x, w) for win, w, x, y in (lst["text"] if lst else []) if win =
 head = next((y for y, x, w in ws if w.lower() == "cost impact"), None)
 row = next((w for y, x, w in ws if head is not None and y > head and w.startswith("$")), None)
 line("a7b", "the first row of the VIF list carries the dollars `plumbline vif` gives its first question", first is not None and row == first, f"list {row}; plumbline vif {first}")
+# ---- Piece e (demos/vocab4w.md, e1 to e8; contract 299V4e, call 348).
+def raw_e(session, name):
+    path = os.path.join(out, session, f"m-{name}.txt")
+    if not os.path.exists(path): return None
+    m = {"text": [], "named": []}
+    for l in open(path, encoding="utf-8", errors="replace"):
+        f = l.rstrip("\n").split("\t")
+        if f[0] == "text" and len(f) >= 5: m["text"].append((f[1], re.sub(r"\s+", " ", f[2]).strip(), float(f[3]), float(f[4])))
+        elif f[0] in ("model", "sheet") and len(f) >= 4: m["named"].append((f[0], f[1], float(f[2]), float(f[3])))
+    return m
+cl_names = sorted(n[2:-4] for n in os.listdir(os.path.join(out, "h")) if n.startswith("m-e-cl-") and n.endswith(".txt") and n[len("m-e-cl-"):-4].isdigit()) if os.path.isdir(os.path.join(out, "h")) else []
+cl = [raw_e("h", n) for n in cl_names]
+tt, cc = [], {}
+for m in cl:
+    for win, n, x, y in sorted((r for r in m["named"] if r[0] == "sheet" and r[1].startswith("Count of ")), key=lambda r: r[3]):
+        t, _, c = n[len("Count of "):].partition(": ")
+        if t not in tt and t != "Open items": tt.append(t)
+        cc[t] = re.sub(r"\s*·\s*", " · ", c.strip())
+newtitles = ["Hard clashes", "Within tolerance, not clashes", "Penetrations", "Embedded, no hole", "Not tested"]
+line("e1", "the tables are titled, top to bottom: Hard clashes, Within tolerance, not clashes, Penetrations, Embedded, no hole, Not tested", tt == newtitles, f"{tt} over {len(cl)} maps")
+hcc = cc.get("Hard clashes", cc.get("In the same space", ""))
+line("e2", "beside Hard clashes: 11, \"5 Known\" and \"6 VIF\"", hcc == "11 · 5 Known · 6 VIF", repr(hcc))
+pen = cc.get("Penetrations", cc.get("Through a wall or a floor: holes to cut", ""))
+line("e3", "beside Penetrations: 47 and \"20 VIF\"", pen == "47 · 20 VIF", repr(pen))
+heads4 = None
+for m in cl:
+    ws = [(w, x, y) for win, w, x, y in m["text"] if win == "sheet"]
+    for w, x, y in ws:
+        if heads4 is None and w.upper() in ("OVERLAP", "IN EACH OTHER BY"):
+            heads4 = [w2 for x2, w2 in sorted((x2, w2) for w2, x2, y2 in ws if abs(y2 - y) < 6)]
+line("e4", "the columns of Hard clashes are headed \"Items\", \"Overlap\" and \"Location (E, N, up)\" (the screen letters a heading in capitals)", heads4 is not None and [h.upper() for h in heads4 if h] == ["ITEMS", "OVERLAP", "LOCATION (E, N, UP)"], heads4)
+olde = re.compile(r"finding|in the same space|set against|set into it|in each other|holes to cut|laid in a floor|where:", re.I)
+sayse = sorted({w for m in cl for win, w, _, _ in m["text"]} | {n for m in cl for win, n, _, _ in m["named"]})
+hite = [w for w in sayse if olde.search(w)]
+line("e5", "on neither window's map, with the Clashes tab open: \"finding\", \"in the same space\", \"set against\", \"set into it\", \"in each other\", \"holes to cut\", \"laid in a floor\", \"Where:\"", bool(cl) and not hite, hite[:4] or "none")
+lay = raw_e("h", "e-lay")
+mwe = [w for win, w, _, _ in (lay["text"] if lay else []) if win == "model"]
+line("e6", "the model window's Clashes switch says \"5 Known\" and \"6 VIF\", and not \"finding\"", "5 Known" in mwe and "6 VIF" in mwe and not [w for w in mwe if "finding" in w.lower()], [w for w in mwe if "Known" in w or "VIF" in w or "finding" in w.lower()][:5])
+e0 = cl[0] if cl else None
+# (The sheet window carries the price on the Estimate tab only: it is read there, on the first map of piece d, and in the model window on the Clashes tab.)
+d0 = raw_e("h", "d-est-00")
+line("e7", "the price reads $468,050.22 in both windows", bool(e0) and bool(d0) and price in [w for win, w, _, _ in e0["text"] if win == "model"] and price in [w for win, w, _, _ in d0["text"] if win == "sheet"], "model on the Clashes tab, sheet on the Estimate tab")
+# e8 (call 348): a row's Location is its room with the place under it, two lines; on one line a long room was cut off at its left edge.
+place_e = re.compile(r"^-?\d+' [^:]*, -?\d+' [^:]*, -?\d+' [^:]*$")
+joined_e = re.compile(r": -?\d+' [^:]*, -?\d+' ")
+se = [w for m in cl for win, w, _, _ in m["text"] if win == "sheet"]
+places_e, joins_e = [w for w in se if place_e.match(w)], [w for w in se if joined_e.search(w)]
+line("e8", "under Location each row gives its room and, on a line of its own under it, east, north and up", len(places_e) >= 11 and not joins_e, f"{len(places_e)} places alone, {len(joins_e)} on one line with a room: {joins_e[:1]}")
 # ---- Piece d (demos/vocab4w.md, d1 to d9; contract 299V4d point 13).
 def raw(session, name):
     path = os.path.join(out, session, f"m-{name}.txt")
@@ -500,4 +556,4 @@ red = [n for n, ok in lines if not ok]
 print(f"lines: {len(lines)}, red: {', '.join(red) or 'none'}")
 sys.exit(1 if red else 0)
 PY
-echo "PASS: the estimate window in the trade's words (demos/vocab4w.md, pieces a, d and f, every line)"
+echo "PASS: the estimate window in the trade's words (demos/vocab4w.md, pieces a, d, e and f, every line)"
