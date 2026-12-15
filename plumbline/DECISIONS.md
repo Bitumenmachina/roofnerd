@@ -17218,3 +17218,44 @@ lead's reading. M2W, the window's half, is judged from named seats
 when it is built, on this rule as a person meets it.
 
 Next, in this order (call 366): M3a, M2W, M3b to M3e.
+
+## Call 370: one road for a sheet's found walls, as built (2026-12-15)
+
+Contract 366M3a came back within its files. What joined the wall
+finder to laying its walls is out of the command line and in
+`crates/files/src/walls.rs` (283 lines: `sheet_of`, `load_sheet`,
+`strings_of`, `scale_by`, `find`, `lay` and what they give back); the
+command line's `sheet_run` reads its flags, calls the road and says the
+reply in the words it had. The window's crate takes `plumbline-files`
+and calls nothing of it yet. No reply, job file or number changed:
+`demos/sheetroad.sh` holds 57 comparisons of the program as it was
+against this one (replies, exits and job files byte for byte, on five
+made-up sheets), and was proved red on two doctored programs by the
+worker.
+
+**Two things the lead changed.**
+
+- The road's own test was in `crates/files` and looked for the command
+  in three folders, saying nothing and passing where it found none. A
+  check that can pass without checking is not one: it is now
+  `crates/cli/tests/sheetroad.rs`, held against the command cargo has
+  just built, and never skipped.
+- `demos/sheetroad.md` said "ten walls" of the band sheet, from memory.
+  `demos/bandwalls.md` has it: ten new walls, the standing house's two
+  (twelve laid), and two more in doubt. The paper is put right; no
+  expectation moved (the script was written to the program, old and
+  new alike).
+
+**The lead's runs on the tree**: the tests of files, the command line
+and plans (387); `sheetroad` 57 of 57 with the old program beside the
+new; `bandwalls`, `findwalls`, `planwalls`, `wallruns`, `planset`,
+`plan`, `mends1`, `dxf`, `scan-files`; the window's crate builds; the
+gates and licences. Owed before it is accepted: the whole check and
+the commit's check on its commit.
+
+**Owed to M3b, written here so it is not found twice**: `walls::lay`
+and `walls::scale_by` write the job's file as the command does; the
+window keeps a job in hand and saves when the person saves, so M3b
+parts the laying from the writing. The `--take` range and the
+`--doors`/`--windows` refusals stayed in the command line because
+their words name flags; the window says its own.

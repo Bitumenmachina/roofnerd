@@ -10,6 +10,7 @@ pub mod cad;
 pub mod kind;
 pub mod marks;
 pub mod said;
+pub mod walls;
 pub mod write;
 
 pub use bring::{bring, Done, Flags};

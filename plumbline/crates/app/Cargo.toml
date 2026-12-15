@@ -14,6 +14,7 @@ path = "src/main.rs"
 plumbline-world = { path = "../world" }
 plumbline-plans = { path = "../plans" }
 plumbline-sheets = { path = "../sheets" }
+plumbline-files = { path = "../files" }
 plumbline-ifc = { path = "../ifc" }
 # The engine, with audio and gamepads left off: they need system development packages
 # and an estimating program has no use for them. Wayland is left off too: it needs

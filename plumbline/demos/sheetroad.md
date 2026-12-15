@@ -10,8 +10,8 @@ to the letter.
 
 ## The sheets (all made up, drawn by scripts already in `demos/`)
 
-- A: the sheet of `demos/bandwalls.py` (walls as filled bands; ten walls, four openings,
-  a shelf and a counter's back in doubt).
+- A: the sheet of `demos/bandwalls.py` (walls as filled bands: ten new walls and four openings,
+  the standing house's two walls, and two more found in doubt).
 - B: the sheet of `demos/wallruns.py` (walls as pairs of lines).
 - C: the plan set the program writes itself (`plan-set`, as `demos/planwalls.sh` makes it).
 
@@ -27,11 +27,13 @@ written is compared byte for byte:
 - **s3** `find-walls ... --dimensions`: the same reply.
 - **s4** `find-walls ... --lay`: the same reply and the same job file.
 - **s5** `find-walls ... --lay --doors "6 ft 8 in" --windows "3 ft" "6 ft 8 in"`: the
-  same reply and the same job file. On sheet A, by hand: ten walls, and openings of 4 ft,
+  same reply and the same job file. On sheet A, by hand (`demos/bandwalls.md`): the ten new walls and
+  the standing house's two are laid, twelve; the two in doubt are not; openings of 4 ft,
   3 ft, 3 ft and 2 ft 6 in.
 - **s6** `find-walls ... --lay --take <a wall in doubt>` (sheet A: the shelf): the same.
 - **s7** the refusals: `--take 99`, `--plan 9`, a box wholly off the sheet: the same
   words and exit, and the job file untouched.
-- **s8** the road itself, called without the command line (a test in `crates/files`):
-  on sheet A the walls it finds are the ten, and the job it lays is, byte for byte, the
+- **s8** the road itself, called without the command line (a test beside the command
+  line's, so the command it is held against is the one just built): on sheet A it finds
+  the ten new walls, lays twelve and leaves two in doubt, and the job it lays is, byte for byte, the
   job `find-walls --lay` writes.

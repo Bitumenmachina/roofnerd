@@ -14,6 +14,7 @@ use std::io::Write as _;
 use plumbline_plans::found::{self, Found};
 use plumbline_plans::scan::{Units, Up};
 use plumbline_world::units;
+use plumbline_files::walls::{self, feet_word, level_height, name_of};
 use plumbline_world::{file, plans, Kind};
 
 /// A length to the nearest inch, as a tape reads it.
@@ -37,12 +38,6 @@ fn inches_word(feet: f64) -> String {
         _ => "",
     };
     format!("{whole}{f} in")
-}
-
-/// A long length as "12 ft" or "12 ft 3 in".
-fn feet_word(feet: f64) -> String {
-    let inches = (feet * 12.0).round() as i64;
-    if inches % 12 == 0 { format!("{} ft", inches / 12) } else { format!("{} ft {} in", inches / 12, inches % 12) }
 }
 
 fn plural(n: usize, one: &str, many: &str) -> String {
@@ -70,19 +65,6 @@ fn by_name(job: &mut plumbline_world::job::Job, name: &str, kind: Kind) -> Optio
     let mut q = job.world.query::<(&plumbline_world::Node, &Kind)>();
     let hits: Vec<String> = q.iter(&job.world).filter(|(n, k)| **k == kind && n.name.eq_ignore_ascii_case(name.trim())).map(|(n, _)| n.path.clone()).collect();
     (hits.len() == 1).then(|| hits[0].clone())
-}
-
-/// What a thing is called, by its path.
-fn name_of(job: &mut plumbline_world::job::Job, path: &str) -> String {
-    job.find(path).and_then(|e| job.world.get::<plumbline_world::Node>(e).map(|n| n.name.clone())).unwrap_or_else(|| path.to_string())
-}
-
-/// What the level says its height is, how sure that is and where it came from.
-fn level_height(job: &mut plumbline_world::job::Job, level: &str) -> Option<(f64, String, String)> {
-    let e = job.find(level)?;
-    let l = job.world.get::<plumbline_world::Level>(e)?;
-    let feet = l.height.value.as_ref()?.feet(&l.height.unit).ok()?;
-    Some((feet, format!("{:?}", l.height.status), l.height.source.clone()))
 }
 
 /// How high above the datum a level's floor is, in feet.
@@ -701,32 +683,6 @@ fn far_name(w: &drawn::Wall) -> &'static str {
     }
 }
 
-/// The sheet's file read from beside the job, and the page of it the drawing was made from, as the job has it.
-fn load_sheet(path: &str, d: &plans::Drawing, name: &str) -> Result<(Vec<u8>, plumbline_plans::Page), String> {
-    let file_name = d.file.value.clone().unwrap_or_default();
-    let folder = std::path::Path::new(path).parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(std::path::Path::new(".")).to_path_buf();
-    let bytes = std::fs::read(folder.join(&file_name)).map_err(|e| format!("cannot read the sheet's file for {name} ({e}): it is kept beside the job"))?;
-    if bytes.len() as u64 != d.bytes || plumbline_plans::checksum(&bytes) != d.checksum {
-        return Err(format!("the file of {name} HAS CHANGED since the drawing was made from it: what is found on it may no longer be what was scaled. Bring the sheet in again"));
-    }
-    let page = plumbline_plans::read_with(&bytes, d.page, Some(&d.layers_off)).map_err(|why| format!("{name}: {why}"))?;
-    if (page.size[0] - d.size[0]).abs() > 0.01 || (page.size[1] - d.size[1]).abs() > 0.01 {
-        return Err(format!("the page of {name} is not the size this drawing was made at: nothing is found on it"));
-    }
-    Ok((bytes, page))
-}
-
-/// The dimension strings in the order they are numbered: the longest dimension first, those of one length from the top of the sheet
-/// down and then from the left.
-fn dimension_order(dims: &drawn::Dimensions) -> Vec<usize> {
-    let mut order: Vec<usize> = (0..dims.strings.len()).collect();
-    order.sort_by(|&a, &b| {
-        let (x, y) = (&dims.strings[a], &dims.strings[b]);
-        y.feet.total_cmp(&x.feet).then(y.at[1].total_cmp(&x.at[1])).then(x.at[0].total_cmp(&y.at[0]))
-    });
-    order
-}
-
 /// A scale in words for any feet-to-the-point, whether or not the drawing has one yet.
 fn scale_in_words(d: &plans::Drawing, k: f64) -> String {
     let mut d2 = d.clone();
@@ -887,43 +843,35 @@ fn sheet_run(path: &str, mut job: plumbline_world::job::Job, drawing: &str, rest
             return Err(format!("--windows: a window's head is above the floor, and {} is not", inch(head)));
         }
     }
-    let (d, name, level) = {
-        let e = job.find(drawing).ok_or_else(|| format!("no element {drawing}"))?;
-        let d = job.world.get::<plans::Drawing>(e).cloned().ok_or_else(|| format!("{drawing} is not a drawing"))?;
-        let node = job.world.get::<plumbline_world::Node>(e).map(|n| (n.name.clone(), n.parent.clone().unwrap_or_default())).unwrap_or_default();
-        (d, node.0, node.1)
-    };
+    let walls::Sheet { drawing: d, name, level } = walls::sheet_of(&mut job, drawing)?;
     // The sheet's own dimension strings, listed and offered to scale by (call 188 item 9); they work on a sheet with no scale.
     let mut d = d;
     if dimensions || scale_by.is_some() {
-        let (bytes, page) = load_sheet(path, &d, &name)?;
-        let texts = plumbline_plans::strings_with(&bytes, d.page, Some(&d.layers_off)).map_err(|why| format!("{name}: {why}"))?;
-        let dims = drawn::dimension_strings(&page.lines, &page.dashed, &texts);
-        let order = dimension_order(&dims);
-        let mut said = dimensions_said(&dims, &order, texts.len(), d.feet_per_unit(), &d);
+        let strings = walls::strings_of(path, &d, &name)?;
+        let (dims, order) = (&strings.dims, &strings.order);
+        let mut said = dimensions_said(dims, order, strings.words, d.feet_per_unit(), &d);
         if let Some(n) = scale_by {
             if n == 0 || n > order.len() {
                 return Err(format!("--scale-by {n}: {} read on this sheet, numbered 1 to {}{}", count_said(order.len(), "dimension string was", "dimension strings were"), order.len(), if order.is_empty() { " (none: a dimension is typed by whoever reads it, and the sheet is scaled with calibrate)" } else { "" }));
             }
             let idx = order[n - 1];
             let st = &dims.strings[idx];
-            // A scale that is Known is not replaced by a string read off the sheet without the person's word (call 191 item 6).
-            let had = d.scale.as_ref().and_then(|sc| d.feet_per_unit().map(|k| (super::scale_words(&d, k), sc.distance.status, sc.distance.source.clone())));
-            if let Some((words, status, source)) = had.as_ref().filter(|h| h.1 == plumbline_world::Status::Known) {
-                if !anyway {
+            let before = d.clone();
+            let (done, had) = match walls::scale_by(path, &mut job, drawing, &before, &strings, n, anyway)? {
+                walls::Scaled::Kept(h) => {
+                    // A scale that is Known is not replaced by a string read off the sheet without the person's word (call 191 item 6).
                     let _ = std::io::stdout().write_all(said.as_bytes());
-                    return Err(format!("the scale of {name} is {words}, {status:?}, from {source}: string {n}, {}, would make it {}. A Known scale is not replaced by a string read off the sheet unless you say so: add --anyway to take the string (it is then Assumed)", st.text, scale_in_words(&d, st.feet / st.paper)));
+                    return Err(format!("the scale of {name} is {}, {:?}, from {}: string {n}, {}, would make it {}. A Known scale is not replaced by a string read off the sheet unless you say so: add --anyway to take the string (it is then Assumed)", super::scale_words(&before, h.feet_per_unit), h.status, h.source, st.text, scale_in_words(&before, st.feet / st.paper)));
                 }
-            }
-            let source = format!("the sheet's own dimension {} (string {n} of the {} read on it), by the line it stands by", st.text, order.len());
-            let how = plumbline_world::editing::Entered { status: plumbline_world::Status::Assumed, source: &source };
-            let done = plans::calibrate(&mut job, drawing, st.from, st.to, &format!("{} ft", st.feet), how)?;
-            std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
-            d = job.find(drawing).and_then(|e| job.world.get::<plans::Drawing>(e)).cloned().ok_or_else(|| format!("no element {drawing}"))?;
+                walls::Scaled::Done { done, drawing: now, had } => {
+                    d = now;
+                    (done, had)
+                }
+            };
             let scale_now = super::scale_words(&d, done.feet_per_unit);
             let _ = writeln!(said, "  scaled by string {n}, {}: {scale_now}, Assumed, its source the string; the job was written with it (nothing else is changed)", st.text);
-            if let Some((words, status, source)) = &had {
-                let _ = writeln!(said, "  it replaces the scale the sheet had, {words} ({status:?}, from {source}): the scale now is {scale_now}, Assumed");
+            if let Some(h) = &had {
+                let _ = writeln!(said, "  it replaces the scale the sheet had, {} ({:?}, from {}): the scale now is {scale_now}, Assumed", super::scale_words(&before, h.feet_per_unit), h.status, h.source);
             }
             if order.len() == 1 {
                 let _ = writeln!(said, "  caution: 1 dimension string: nothing else on the sheet to check it against");
@@ -944,60 +892,30 @@ fn sheet_run(path: &str, mut job: plumbline_world::job::Job, drawing: &str, rest
         }
         let _ = std::io::stdout().write_all(said.as_bytes());
     }
-    let k = d.feet_per_unit();
-    let Some(k) = k else {
-        return Err(format!("{name} has no scale yet: nothing is found on a sheet that is not scaled. Scale it from one dimension first (plumbline calibrate <file> {drawing} --from \"x,y\" --to \"x,y\" --distance \"30 ft\"), or from the sheet's own dimension strings where it holds them as words (plumbline find-walls <file> {drawing} --dimensions, then --scale-by <n>)"));
-    };
-    let (bytes, page) = load_sheet(path, &d, &name)?;
-    let scale = super::scale_words(&d, k);
-    let corner = d.to_plan([0.0, 0.0]).unwrap_or([0.0, 0.0]);
-    // Walls are laid where the sheet says they are. A sheet that has not been lined up with the job has only its own corner
-    // to say it by: said, and why (call 186).
-    let lined_up = d.lined_up.is_some();
     let level_name = name_of(&mut job, &level);
-    if !matches!(page.sort, plumbline_plans::Sort::Pdf | plumbline_plans::Sort::Dxf) || page.lines.is_empty() {
-        let mut out = format!("sheet {name:?}: it has no drawn lines of its own, so there are none to find walls in");
-        for why in &page.lost {
-            out.push_str(&format!("\n  not read: {why}"));
+    let seen = match walls::find(path, drawing, &d, &name, &walls::Ask { plan, within })? {
+        walls::Looked::NoLines { lost } => {
+            let mut out = format!("sheet {name:?}: it has no drawn lines of its own, so there are none to find walls in");
+            for why in &lost {
+                out.push_str(&format!("\n  not read: {why}"));
+            }
+            out.push_str("\n  nothing found: trace it by eye, or, if it is a scan of the building itself, find-walls takes a scan (a PLY point cloud)\n");
+            let _ = std::io::stdout().write_all(out.as_bytes());
+            return Ok(());
         }
-        out.push_str("\n  nothing found: trace it by eye, or, if it is a scan of the building itself, find-walls takes a scan (a PLY point cloud)\n");
-        let _ = std::io::stdout().write_all(out.as_bytes());
-        return Ok(());
-    }
-    // A CAD drawing has no paper and no border: what is drawn is all there is, and it is given a margin round it so that its own
-    // outermost walls are not taken for the edge of a sheet (a house drawn as one rectangle is that rectangle's walls).
-    let (lines, size, origin) = if page.sort == plumbline_plans::Sort::Dxf {
-        let pad = 0.2 * page.size[0].max(page.size[1]);
-        let moved: Vec<[[f64; 2]; 2]> = page.lines.iter().map(|[a, b]| [[a[0] + pad, a[1] + pad], [b[0] + pad, b[1] + pad]]).collect();
-        (moved, [page.size[0] + 2.0 * pad, page.size[1] + 2.0 * pad], [corner[0] - pad * k, corner[1] - pad * k])
-    } else {
-        (page.lines.clone(), page.size, corner)
+        walls::Looked::Seen(seen) => seen,
     };
-    // A CAD drawing's lines were moved by its margin; its page holds no filled shapes.
-    let fills: &[plumbline_plans::Fill] = if page.sort == plumbline_plans::Sort::Dxf { &[] } else { &page.fills };
-    // A box that lies wholly off the sheet is refused, and one that runs off it says so (call 361): "0 straight lines" reads as an empty sheet.
-    let mut runs_off = None;
-    if let Some([a, b]) = within {
-        let (lo, hi) = (origin, [origin[0] + size[0] * k, origin[1] + size[1] * k]);
-        let (blo, bhi) = ([a[0].min(b[0]), a[1].min(b[1])], [a[0].max(b[0]), a[1].max(b[1])]);
-        let sheet_is = format!("{} by {}", feet_word(hi[0] - lo[0]), feet_word(hi[1] - lo[1]));
-        if bhi[0] <= lo[0] || blo[0] >= hi[0] || bhi[1] <= lo[1] || blo[1] >= hi[1] {
-            return Err(format!("the box lies off the sheet, which is {sheet_is}: a corner is in feet on the plan, not in the sheet's points"));
-        }
-        if blo[0] < lo[0] - 1e-9 || blo[1] < lo[1] - 1e-9 || bhi[0] > hi[0] + 1e-9 || bhi[1] > hi[1] + 1e-9 {
-            runs_off = Some(format!("the box runs off the sheet, which is {sheet_is}: only the part on it is looked at"));
-        }
-    }
-    let found = drawn::find_in_filled(&lines, Some(k), size, origin, &drawn::Extra { dashed: &page.dashed, cuts: &page.cuts }, &drawn::Pick { plan, within }, fills)?;
-    let mut out = sheet_said(&found, &name, &scale, &page.lost, page.pictures);
-    if let Some(why) = &runs_off {
+    let (page, found, corner, lined_up, runs_off) = (&seen.page, &seen.found, seen.corner, seen.lined_up, &seen.runs_off);
+    let scale = super::scale_words(&d, seen.feet_per_unit);
+    let mut out = sheet_said(found, &name, &scale, &page.lost, page.pictures);
+    if let Some(why) = runs_off {
         out = out.replacen('\n', &format!("\n  {why}\n"), 1);
     }
     // The page's reader does not read words, and says so; this verb does read the sheet's dimension strings (call 188
     // item 9). Where it has read some, it says that, and not that a dimension is typed by whoever reads it.
     const WORDS_NOT_READ: &str = "  not read: the words and figures on the page are drawn and not read: a dimension is typed by whoever reads it\n";
     if out.contains(WORDS_NOT_READ) {
-        let read = plumbline_plans::strings_with(&bytes, d.page, Some(&d.layers_off)).map(|texts| drawn::dimension_strings(&page.lines, &page.dashed, &texts).strings.len()).unwrap_or(0);
+        let read = walls::strings_read(&seen, &d);
         if read > 0 {
             let said = format!("  the sheet's own dimensions: {} read from its words; say --dimensions to list them, and --scale-by <n> to scale the sheet by one (the other words and figures on the page are not read)\n", count_said(read, "dimension string is", "dimension strings are"));
             out = out.replacen(WORDS_NOT_READ, &said, 1);
@@ -1023,76 +941,39 @@ fn sheet_run(path: &str, mut job: plumbline_world::job::Job, drawing: &str, rest
         let _ = std::io::stdout().write_all(out.as_bytes());
         return Ok(());
     }
-    // Laying. A sheet of more than one drawing lays none until the person says which is the plan (call 188 item 6).
-    if found.drawings.len() >= 2 && found.chosen.is_none() {
-        let _ = std::io::stdout().write_all(out.as_bytes());
-        return Err(format!("nothing is laid: {} drawings on this sheet, and a roof plan's lines are not walls. Say which is the plan: --plan <1 to {}> (they are listed above), or bound the plan with --within \"x,y\" \"x,y\"", found.drawings.len(), found.drawings.len()));
-    }
-    for t in &take {
-        if *t == 0 || *t > found.walls.len() {
-            return Err(format!("--take {t}: {} found, numbered 1 to {}", count_said(found.walls.len(), "wall was", "walls were"), found.walls.len()));
+    // Laying.
+    let laid = match walls::lay(path, &mut job, &level, &name, found, &walls::Pick { take, doors, windows }) {
+        Ok(laid) => laid,
+        Err(walls::Stop::Plain(why)) => return Err(why),
+        Err(walls::Stop::AfterSaying(why)) => {
+            let _ = std::io::stdout().write_all(out.as_bytes());
+            return Err(why);
         }
-    }
-    let height = level_height(&mut job, &level).map(|h| h.0).ok_or_else(|| format!("{level_name} has no height: say how high it is before laying walls on it"))?;
-    if let Some((sill, head)) = windows {
-        if head <= sill {
-            return Err("--windows: the head is above the sill".into());
+    };
+    let walls::Laid { walls, laid_index, made, not_laid_doubt, solid_across, source, said_source } = laid;
+    match made {
+        None => {
+            let _ = writeln!(out, "  nothing is laid");
         }
-    }
-    let mut laid_index: Vec<usize> = Vec::new();
-    let mut walls: Vec<plans::FoundWall> = Vec::new();
-    let mut not_laid_doubt: Vec<usize> = Vec::new();
-    let mut solid_across = 0usize;
-    for (i, w) in found.walls.iter().enumerate() {
-        if w.doubt.is_some() && !take.contains(&(i + 1)) {
-            not_laid_doubt.push(i);
-            continue;
-        }
-        let mut openings = Vec::new();
-        for o in &w.openings {
-            match (o.window, doors, windows) {
-                (false, Some(head), _) => openings.push(plans::FoundOpening { window: false, from: o.from, to: o.to, sill: 0.0, head }),
-                (true, _, Some((sill, head))) => openings.push(plans::FoundOpening { window: true, from: o.from, to: o.to, sill, head }),
-                _ => solid_across += 1,
+        Some(made) => {
+            if let Some(why) = &not_lined_up {
+                let _ = writeln!(out, "  laid at the places said above, because {why}");
+            }
+            let _ = writeln!(out, "  laid on {level_name}: {}, {}, {}, each Assumed, source \"{source}\"{}; none is Known", count_said(made.walls.len(), "wall", "walls"), count_said(made.doors.len(), "door", "doors"), count_said(made.windows.len(), "window", "windows"), if said_source.is_some() { " (the doors' and windows' heights: \"said when the walls were found\")" } else { "" });
+            for (path, i) in made.walls.iter().zip(&made.of) {
+                let _ = writeln!(out, "    {path}: found wall {}, {} thick", laid_index[*i] + 1, thick(walls[*i].thickness));
+            }
+            for (_, name) in &made.types {
+                let _ = writeln!(out, "    made for them, Assumed: the type {name:?}");
+            }
+            // A wall the model would not take is named as the find named it, and the rest are laid.
+            for (i, why) in &made.skipped {
+                let _ = writeln!(out, "  not laid: wall {} of what was found: {}", laid_index[*i] + 1, why.replace("the new wall: ", "").replace("the new wall", "this wall"));
+            }
+            if solid_across > 0 {
+                let _ = writeln!(out, "  the walls stand across {} and are priced as if solid until the openings are set (say --doors \"<head>\" and --windows \"<sill>\" \"<head>\" when laying)", count_said(solid_across, "opening", "openings"));
             }
         }
-        walls.push(plans::FoundWall { from: w.from, to: w.to, thickness: w.thickness, measured: true, height: None, openings });
-        laid_index.push(i);
-    }
-    if walls.is_empty() {
-        let _ = writeln!(out, "  nothing is laid");
-    } else {
-        let source = format!("found on sheet {name}");
-        let said_source = if doors.is_some() || windows.is_some() { Some("said when the walls were found") } else { None };
-        let made = match plans::lay_found_as(&mut job, &level, &source, said_source, height, None, &walls) {
-            Ok(m) => m,
-            Err(why) => {
-                let _ = std::io::stdout().write_all(out.as_bytes());
-                return Err(why);
-            }
-        };
-        std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
-        if let Some(why) = &not_lined_up {
-            let _ = writeln!(out, "  laid at the places said above, because {why}");
-        }
-        let _ = writeln!(out, "  laid on {level_name}: {}, {}, {}, each Assumed, source \"{source}\"{}; none is Known", count_said(made.walls.len(), "wall", "walls"), count_said(made.doors.len(), "door", "doors"), count_said(made.windows.len(), "window", "windows"), if said_source.is_some() { " (the doors' and windows' heights: \"said when the walls were found\")" } else { "" });
-        for (path, i) in made.walls.iter().zip(&made.of) {
-            let _ = writeln!(out, "    {path}: found wall {}, {} thick", laid_index[*i] + 1, thick(walls[*i].thickness));
-        }
-        for (_, name) in &made.types {
-            let _ = writeln!(out, "    made for them, Assumed: the type {name:?}");
-        }
-        // A wall the model would not take is named as the find named it, and the rest are laid.
-        for (i, why) in &made.skipped {
-            let _ = writeln!(out, "  not laid: wall {} of what was found: {}", laid_index[*i] + 1, why.replace("the new wall: ", "").replace("the new wall", "this wall"));
-        }
-        let skipped_openings: usize = made.skipped.iter().map(|(i, _)| walls[*i].openings.len()).sum();
-        let across = solid_across.saturating_sub(0);
-        if across > 0 {
-            let _ = writeln!(out, "  the walls stand across {} and are priced as if solid until the openings are set (say --doors \"<head>\" and --windows \"<sill>\" \"<head>\" when laying)", count_said(across, "opening", "openings"));
-        }
-        let _ = skipped_openings;
-        let _ = laid_index.len();
     }
     for i in not_laid_doubt {
         let _ = writeln!(out, "  not laid: wall {} of what was found, in doubt: say --take {} with --lay if it is a wall", i + 1, i + 1);
