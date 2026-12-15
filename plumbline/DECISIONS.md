@@ -16543,3 +16543,196 @@ both workers' notes stay outside the repository. What comes into
 `research/` is counts and plain words. It is a private check, not the
 release candidate's evidence; what it finds is ruled in a call of its
 own and mended in order before the tag.
+
+## Call 356: the window's lock names its holder, and a dead holder's lock is nobody's (2026-12-15)
+
+**What happened.** The machine was started again under a worker's window
+run at about 16:22 UTC. The run's lock (`/tmp/buildos-window.lock`, an
+empty file) outlived it. `tools/window-run.sh` and `tools/quiet.sh` each
+wait while the file is there, so every later window run and every
+command sent through `tools/quiet.sh` waited for good: an hour of the
+whole-set trial's window half was lost to it (call 355). The standing
+rule that nobody makes or removes the lock by hand is right and stays;
+the fault is the tool's, which could not tell a holder from a file.
+
+**Decided and built** (the lead's; `tools/window-lock.inc`, sourced by the
+three tools that read the lock):
+
+- The lock holds its holder's process. A lock whose holder is no longer
+  alive is nobody's: `tools/quiet.sh` and `tools/check.sh` go on past it,
+  and the window call whose turn it is puts it down and takes its own.
+  Only the oldest living ticket of the queue comes that far, so two
+  calls cannot both take it.
+- A lock with nothing in it (one written before this) is nobody's once
+  it is a minute old.
+- A living holder's lock is held exactly as before. Nothing is eased for
+  a run that is going.
+
+**Its check, red first.** `tools/window-lock-check.sh` (eight lines, on a
+lock of its own, about a minute; `tools/check.sh` runs it): a command
+goes on past a dead holder's lock and past an old empty one, and waits
+on a living holder's and on an empty one just made; a window run takes a
+dead holder's lock, holds its own process in it while it runs and puts
+it down at its end; a window run waits on a living holder's lock and
+leaves it as it was. All eight pass. On the tool as it was, a command
+behind a dead holder's lock was still waiting when its twenty seconds
+ran out.
+
+**What changed in what was there**: the lock file now has one line in it.
+Nothing else reads it.
+
+## Call 357: what the whole-set trial found, and the order it is mended in (2026-12-15)
+
+Call 355's trial is done. Its two halves are
+`research/trial-whole-set-1215-cli.md` and
+`research/trial-whole-set-1215-window.md`, in counts and plain words.
+
+**What is so.** The program's pieces hold on a real set: a sheet comes in
+and takes its scale, walls trace to within an inch of the sheet's
+dimensions, the marks of new, existing and to-demolish split the
+takeoff, the estimate refuses a total it cannot stand behind and says
+what it leaves out, the VIF list is in dollars' order, a field
+measurement makes a value Known and moves the price, and the workbook,
+the BIM file and the tables go out and come back. **It does not yet take
+a builder from this set to a price.** A veteran estimator given a real
+set and the window alone (item 10 of the deliverable) would stop, in
+this order: at walls that stand off the drawn wall; at rooms that will
+not close and a floor that is refused; at a roof that is a hip only; and
+then at an estimate that is empty until an assembly is put on each thing
+one at a time, with no price a supplier's list can reach and no labor.
+The release candidate is further off than the order of call 336 took it
+to be. That order stands in its aim (the release candidate's path
+first) and is changed in its content: what stops a builder on a real set
+comes before the remaining word pieces.
+
+**Not checked by the lead yet, and how each is**: the findings are two
+workers'. The lead confirmed that `apply` takes one thing at a time, that
+Face is by design a scan's (call 190), and the lock. Every other fault is
+proven red on a made-up sheet or job by the demonstration its mend is
+written against, before anything is built; a fault that does not come
+red there is struck here with the reason.
+
+**The order.** One piece accepted before the next is issued; at most two
+agents; each has its demonstration first.
+
+1. **M1, the small sure ones** (command line and model, one worker): the
+   database workbook comes into a new job in one step (its tabs are
+   taken in the order they need each other, not the order they lie); the
+   PM list does not say "no price" over dollar amounts; `find-walls`
+   says when a box lies off the page; a unit is taken whatever its
+   letters' case; a pitch with a half prints as a roofer writes it.
+2. **M2, a thing is priced as its kind is** (the lead designs; the model,
+   then the window): what call 107 gave an item (priced as an assembly
+   that every one of it set down takes, those already down following) is
+   given to a wall type, a door, a window, a floor, a room, a roof and a
+   footing, and `apply` takes a kind as well as a thing. A job with the
+   starter library in it prices what is drawn as it is drawn; "nothing is
+   priced on N things" is answered in one step, not N. No number of a
+   job that has its assemblies moves.
+3. **M3, tracing a drawn sheet in the window**: Face on a drawn sheet (the
+   wall laid with its face on the line clicked, its body to the side the
+   sheet draws the other face on; where the sheet draws none, it says so
+   and asks the side); what the pointer holds shown at the pointer; the
+   found walls offered in the window to take or leave; the Floor tool on
+   a shell with a jog; a room that does not close saying where its loop
+   is open.
+4. **M4, the roof**: a gable in the window; an edge of a roof that lies
+   against a wall is a headwall and is flashed, not a rake (the model's
+   rule, the lead's).
+5. **M5, a price list reaches the lines**: the starter's lines name the
+   materials and items they are made of, so that a supplier's list
+   lands on them and three suppliers have something to sit beside (item
+   7 of the deliverable on a job that is not the made-up house).
+6. **M6, the window's missing hands**: the Export menu's six missing files
+   (part B2 of the layout, already owed); footing, beam, post and pad
+   tools; a door's kind and its width and place taken from the sheet.
+7. **M7, depth by division, as tables** (workers; everything arrives
+   Assumed): the wet room first (membrane, board, wall tile, base);
+   registers and grilles priced; masonry piers; then circuits. The
+   finder's faults that remain (a bay, counters read as walls) ride here
+   as its third pass; telling new from existing by line type is
+   `PROPOSALS.md` 48 and waits there.
+8. **M8, the clashes this job needed**: a door's swing; joists solid to a
+   run; a fixture is not in the way of its own counter.
+
+Then the word pieces as they stood (V5a, the manual's pictures once, V2,
+V3, V5, V6), pieces S2 and R, the look, the layout's parts, steps 7 to 9
+of call 237, and the tag. The set is walked whole again, both halves,
+after M4 and again before the tag.
+
+**Left as questions, the build going on** (`QUESTIONS.md` Q41, Q42): the
+program ships no prices and no production rates (working assumption: it
+ships none; they come from the estimator, a supplier's list, or a
+division's harness, and arrive Assumed); an elevation sheet is not read
+for heights or a pitch (working assumption: typed by the estimator and
+shown Assumed; reading an elevation is `PROPOSALS.md` 49).
+
+**Not taken up, and why**: the electrician's panel schedule and the HVAC
+man's loads are design, not takeoff; they stay out until Patrick asks
+for them. The command line re-reading the whole job on each call is
+slow for a script of three hundred calls and is not a builder's path;
+left.
+
+## Call 358: walls are read from a sheet the way they are drawn; the finder is put first (2026-12-15)
+
+Patrick, 2026-12-15, after the whole-set trial: "Do you see the issue now
+with pdf import that wall structure looks nothing like what is drawn".
+
+**It is so, and the lead had not looked.** The trial was read in its
+counts ("9 of 15 whole, 4 missed") and call 357 put the finder's faults
+eighth of eight, as a third pass. Laid over the sheet as a picture, what
+the finder gives is not the building: none of the main room's outside
+walls, lines run through the middle of rooms, counters and shelves taken
+as walls, walls found inside the standing house. And the house that
+comes of tracing by hand is a blank box under a hip roof beside bare
+partitions. A count of walls found says nothing of this; the picture
+says it at a glance. **From here a finder's work is accepted on its
+picture, found walls laid over the sheet, read by the lead**, as every
+other picture is.
+
+**Why, in the code.** The sheet draws its new walls as solid grey bands:
+filled shapes (68 of them in one shade on the plan sheet, by the
+drawing's own count). The reader keeps a filled shape's edges as loose
+lines and forgets that it was filled and in what shade
+(`crates/plans/src/lib.rs`: "A stroke is a line. So are the edges of a
+filled shape"). The finder then looks for pairs of lines that lie
+alongside each other, among seventeen thousand lines, and a wall's band
+cut at every door and mitred at every corner pairs badly while a
+counter's two long lines pair well. The strongest thing on the sheet,
+the one a person sees first, is thrown away before the finder starts.
+Three passes over the pairing (calls 188, 346, 353) could not bring it
+back.
+
+**Decided.** This is M0, before M1 of call 357, and the finder's "third
+pass" of M7 is struck.
+
+1. **The reader keeps a filled shape as a filled shape**: its outline,
+   its shade, and whether it is solid. Its edges stay lines to snap to,
+   as now. Nothing a job holds changes: a drawing is read again from its
+   file.
+2. **A solid band is a wall.** A filled shape, or filled shapes that
+   touch, of a wall's proportions (long, of even width, a wall's
+   thickness at the sheet's scale) is a wall's body: its long sides are
+   its faces, its width its thickness, said Assumed and sourced to the
+   sheet. An L or a T of fill is the walls that meet in it. A gap
+   between two bands in one line, of a door's or a window's width, is an
+   opening in one wall, offered as an opening and not as two walls.
+3. **Bands first, pairs after.** Where a sheet has solid bands of one
+   shade that make walls, they are the walls and are sound; pairs of
+   lines are looked for only where no band stands, and a pair inside a
+   room that bands enclose (a counter, a shelf) is in doubt, said so. A
+   sheet with no filled walls is found exactly as it is today: no
+   expectation of the 231 tests moves.
+4. **Its measure is the picture and two shares**, on a made-up sheet
+   drawn the way this one is (bands cut at openings, mitred corners, a
+   bay, counters as line pairs, a standing house hatched): of the area
+   drawn as wall, the share that found walls cover; of the found walls'
+   area, the share that lies on no drawn wall. The demonstration is
+   written first and is red on the finder as it is.
+5. **Hatched as standing, dashed as to come down** is `PROPOSALS.md` 48,
+   Patrick's to say. The reader keeping shade and fill is what it would
+   need, and nothing more of it is built here.
+
+**The house that comes of it** (a blank box, a hip, no bay, nothing of
+the standing house) is M3's and M4's, which follow in call 357's order;
+the dressing of a traced house is the look piece's.

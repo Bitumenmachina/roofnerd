@@ -345,17 +345,31 @@ build it.
   the lead's run; `demos/wholejobw.sh` is its demonstration (seven lines). Owed: `wholejobw` and `navw` on
   the lead's own runs, the whole check and the commit's check. **Not right, left**: a job begun empty with
   no sheet keeps its home on the empty plot when walls are added, so Whole job goes back to the plot.
-- **The reference set goes through the whole program, every trade (call 355, Patrick's question of
-  2026-12-15)**: two workers, one in the window and one at the command line, take the whole addition of
-  the five sheets from an empty job to the price by division, the clashes, the VIF list and every file
-  out, and read it from each seat. It comes before V5a. Private: counts and plain words only come into
-  `research/`. **The command line's half has reported** (`research/trial-whole-set-1215-cli.md`, not yet
-  ruled): 11 of 16 divisions have lines and each lacks something this job needs; nothing prices until an
-  assembly is applied to each thing by hand; a supplier's list prices nothing on the starter's lines; the
-  new roof against the old wall is not carried; the finder marks nothing new, existing or to come down.
-  The window's half is running. The ruling and the order of mends is a call after it reports.
-  The lead's two runs of `navw` on the Whole job mend ran out of time in its first session with other
-  work beside them; it is owed alone, after the trial.
+- **The reference set was taken through the whole program, every trade (calls 355, 357; Patrick's
+  question of 2026-12-15)**: two workers, one in the window and one at the command line, took the whole
+  addition of the five sheets from an empty job toward the price by division, the clashes, the VIF list
+  and every file out, and read it from each seat (`research/trial-whole-set-1215-cli.md`,
+  `research/trial-whole-set-1215-window.md`; counts and plain words, nothing of the set). **What is so**:
+  the pieces hold on a real set (scale, wall lengths within an inch, the marks of new and existing, an
+  estimate that says what it leaves out, VIF by dollars, a field measurement, the workbook and the BIM
+  file out and back), and **it does not yet take a builder from the set to a price**: walls stand off the
+  drawn wall (Face is a scan's only), three of four rooms did not close and the floor was refused, the
+  window's roof is a hip only, nothing prices until an assembly is put on each thing by hand, a
+  supplier's list reaches no line, no labor line has a rate, and every division that has lines lacks
+  something the job needs. **The order of mends is call 358's M0, then call 357's M1 to M8, before the remaining word
+  pieces**; each fault is proven red by its mend's demonstration first. The set is walked whole again
+  after M4 and before the tag.
+- **Walls found on a drawn sheet look nothing like what is drawn (Patrick, 2026-12-15; call 358)**: the
+  finder pairs loose lines, and the reader throws away that the walls are drawn as solid grey bands. M0,
+  before everything of call 357: the reader keeps a filled shape, a solid band is a wall, pairs of lines
+  only where no band stands; accepted on the picture of found walls over the sheet, read by the lead.
+  Not built: its demonstration and contract are next.
+- **The window's lock names its holder (call 356)**: a run killed with the lock in its hand (the machine
+  was started again under one on 2026-12-15) no longer holds every later window run and every
+  `tools/quiet.sh` command for good. `tools/window-lock-check.sh` (eight lines, in the whole check) passes;
+  red on the tool as it was.
+- **`navw` on the Whole job mend**: the lead's two runs ran out of time in its first session with other
+  work beside them; it is run alone next.
 - **The window's path was walked on the reference sheet (call 349, 2026-12-15)**: from an empty job, bring
   in, scale from one dimension, trace, door, window, floor, room, roof, save, the house in 3D: every step
   passed, with faults (`research/trial-window-reference-1215.md`, nothing of the set in it). **Not right,
@@ -410,7 +424,7 @@ build it.
   shown by any demonstration: a supplier who quoted and whose total cannot be worked reading "Unknown" in
   the Quotes totals row. **Not built, papers written first**: V5a (`contract-329V5a.md`, `demos/words5a.md`).
 - **The order from here (call 336)**: the release candidate's path first. V4e (with the window's
-  path on the reference sheet beside it, call 344), the reference set through the whole program (call 355), V5a, the manual's pictures once, V2, V3, V5, V6; piece S2; piece R; the look piece; layout parts B2
+  path on the reference sheet beside it, call 344), the reference set through the whole program (call 355) and its mends M1 to M8 (call 357), V5a, the manual's pictures once, V2, V3, V5, V6; piece S2; piece R; the look piece; layout parts B2
   and C; steps 7 to 9 of call 237; the tag. The DWG and OBJ mend (fix6) and T3 are closed at the round they
   are in and nothing new is opened in lane F or on trim sizes before the tag.
 - **What cost this stretch its time, so it is not paid again**: two pieces went round after round

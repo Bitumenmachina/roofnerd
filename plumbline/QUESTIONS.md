@@ -553,3 +553,22 @@ the estimator's words**, as your fixed rule says, and the homeowner is not asked
 read it; a sheet written for him is proposed (`PROPOSALS.md` 42) and not built.
 **Nothing waits on this.**
 
+
+## Q41. Does the program ship with prices and production rates? (2026-12-15, call 357)
+
+Taken through a real plan set whole, the program priced nothing until the
+estimator typed prices, and no labor line had a rate: the starter library has
+lines in every division and no dollars or hours in it. **Working assumption: it
+ships none.** A price or a rate the program made up would be shown beside a
+builder's own as if it were one; they come from the estimator, a supplier's
+list, or later a division's harness, and arrive Assumed with their source. What
+is mended is the road: a supplier's list must reach the starter's lines (call
+357, M5). If you want a starter price book in the box, say whose. **Nothing
+waits on this.**
+
+## Q42. Should an elevation sheet be read for heights and pitch? (2026-12-15, call 357)
+
+An elevation brought in is laid like a plan; nothing reads a plate height, an
+eave or a pitch off it. **Working assumption: the estimator types them from
+reading the sheet, and they show Assumed**, as an estimator does today with a
+scale. Reading an elevation is proposed (`PROPOSALS.md` 49) and not built. **Nothing waits on this.**

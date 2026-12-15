@@ -5,5 +5,7 @@
 # tools/window-run.sh holds the lock while it runs; every cargo command of a worker goes through here.
 LOCK="${BUILDOS_LOCK:-/tmp/buildos-window.lock}"
 # While it waits it says so ($LOCK.waiting), so that window runs called one after another let it in between two of them.
-while [ -e "$LOCK" ]; do touch "$LOCK.waiting"; sleep 15; done
+# A lock whose holder is gone is nobody's (tools/window-lock.inc, call 356).
+. "$(dirname "$0")/window-lock.inc"
+while lock_held "$LOCK"; do touch "$LOCK.waiting"; sleep 15; done
 exec "$@"

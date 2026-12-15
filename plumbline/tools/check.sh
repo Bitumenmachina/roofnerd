@@ -18,7 +18,7 @@ crates="plumbline-world plumbline plumbline-sheets plumbline-ifc plumbline-roofi
 export CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0
 clean() { find "$T/debug/deps" -maxdepth 1 -type f -executable ! -name '*.so' ! -name 'plumbline-*' -size +20M -delete 2>/dev/null; }
 bad=0
-LOCK="${BUILDOS_LOCK:-/tmp/buildos-window.lock}"; trap 'rm -f "$LOCK.busy"' EXIT
+LOCK="${BUILDOS_LOCK:-/tmp/buildos-window.lock}"; . tools/window-lock.inc; trap 'rm -f "$LOCK.busy"' EXIT
 {
   echo "on $(git rev-parse --short HEAD)$(git diff --quiet HEAD -- . || echo ' with changes not committed'), $(date -u +%F' '%H:%M) UTC"
   for c in $crates; do
@@ -40,13 +40,14 @@ LOCK="${BUILDOS_LOCK:-/tmp/buildos-window.lock}"; trap 'rm -f "$LOCK.busy"' EXIT
     case $n in window|field-job) continue;; esac
     grep -q 'plumbline-app\|open_window\|xvfb\|xdotool' "$f" && continue
     # Not beside a timed window demonstration: wait for the lock, say this one is running, and give way if a window run took the lock meanwhile.
-    while :; do tools/quiet.sh true; touch "$LOCK.busy"; [ -e "$LOCK" ] || break; rm -f "$LOCK.busy"; done
+    while :; do tools/quiet.sh true; touch "$LOCK.busy"; lock_held "$LOCK" || break; rm -f "$LOCK.busy"; done
     if timeout 900 bash "$f" > "$OUT/$n.log" 2>&1 && ! grep -q 'FAIL' "$OUT/$n.log"; then pass=$((pass+1)); else fail="$fail $n"; fi
     rm -f "$LOCK.busy"
   done
   echo "command-line demonstrations: $pass passed; failed:${fail:- none}"; [ -z "$fail" ] || bad=1
   for g in gate-language.sh gate-egress.sh "gate-clientdata.sh --all"; do ( cd .. && bash tools/$g >/dev/null 2>&1 ) && echo "$g: pass" || { echo "$g: FAIL"; bad=1; }; done
   bash tools/licenses.sh >/dev/null 2>&1 && echo "licences: pass" || { echo "licences: FAIL"; bad=1; }
+  bash tools/window-lock-check.sh >/dev/null 2>&1 && echo "window lock: pass" || { echo "window lock: FAIL"; bad=1; }
   if [ -n "${BIMCRAFT:-}" ]; then bash tools/portmap.sh >/dev/null 2>&1 && echo "port map: pass" || { echo "port map: FAIL"; bad=1; }; else echo "port map: not run (BIMCRAFT does not name BIMCraft's source)"; fi
   "$PLUMBLINE_BIN/plumbline" sixteen "$OUT/sixteen.json" >/dev/null 2>&1
   h=$(sha256sum "$OUT/sixteen.json" 2>/dev/null | cut -c1-16)

@@ -12,7 +12,7 @@
 # It ends with status 0 only if every demonstration passed (on its first or its second run).
 set -u
 cd "$(dirname "$0")/.." || exit 1
-LOCK="${BUILDOS_LOCK:-/tmp/buildos-window.lock}"
+LOCK="${BUILDOS_LOCK:-/tmp/buildos-window.lock}"; . tools/window-lock.inc
 # Two calls in one working copy (the lead's and a worker's) each keep their own frozen programs, and WINDOW_RUN_OUT gives a caller its own
 # results: on 2026-11-29 a second call froze its programs over the first's while the first was running, and a call without
 # WINDOW_RUN_KEEP emptied the other's results.
@@ -48,7 +48,10 @@ first() {
   done
   return 0
 }
-take() { mine="$LOCK.queue/$(date +%s%N).$$"; : > "$mine"; while waiting || ! first || ! ( set -C; : > "$LOCK" ) 2>/dev/null; do sleep 15; done; rm -f "$mine"; mine=""; held=1; }
+# The lock holds this call's process, so that a call killed with the lock in its hand does not hold it for good (call 356): only the
+# oldest living ticket comes as far as `grab`, and it puts down a lock whose holder is gone before it takes its own.
+grab() { lock_held "$LOCK" || rm -f "$LOCK"; ( set -C; echo $$ > "$LOCK" ) 2>/dev/null; }
+take() { mine="$LOCK.queue/$(date +%s%N).$$"; : > "$mine"; while waiting || ! first || ! grab; do sleep 15; done; rm -f "$mine"; mine=""; held=1; }
 trap '[ $held = 0 ] || rm -f "$LOCK"; [ -z "$mine" ] || rm -f "$mine"; rm -rf "$FROZEN"' EXIT
 take
 bad=0
