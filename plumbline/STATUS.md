@@ -41,6 +41,9 @@ the build goes on without asking him, and what he is sent is the manual, changed
   counts (1,510 tests; 73 command-line demonstrations; gates, licences, port map; the sample house as it
   was), and **`tools/committed.sh` passes** (139 test runs, alone). **V4f with its mend is accepted on it
   (call 347).** The commit after it (f60ab1d) and this one change records only.
+- **On fda102c** (the lead's own runs, 2026-12-15): `tools/check.sh` with the port map passes with the same
+  counts, and **`tools/committed.sh` passes** (139 test runs, alone). **V4e with its mends is accepted on
+  it (call 352).**
 - **The command line's side, on f0224a4** (the lead's own run, 2026-12-11, `tools/check.sh` with the port map): 1,439 tests
   of the eight crates pass (the model 773, the command line 121, the workbook 7, the BIM
   file 131, the roof 122, the plans 231, the files 10, the bodies 44); all 71 command-line
@@ -126,7 +129,7 @@ the build goes on without asking him, and what he is sent is the manual, changed
 - **`tools/committed.sh`: passed on 61b1024 (139 test runs from a clean copy of the commit, the window's
   crate among them)** (2026-12-12; run with `COMMITTED_LEAN=1 CARGO_INCREMENTAL=0`, call 253, the disk being
   short; it wants more than 4 GB free; it is run with no window run and no other build going: it does not
-  hold the window's lock between its steps). It passed again on 3dad164 (2026-12-14). Nothing after 3dad164
+  hold the window's lock between its steps). It passed again on 3dad164 (2026-12-14) and on fda102c (2026-12-15). Nothing after fda102c
   is evidence.
 - After the earlier program left the branch, the roofing crate's 122 tests were run
   again and pass (three of them read two of its files, now kept byte for byte in
@@ -184,7 +187,7 @@ build it.
   job's menu, its sheets' titles, Export's rows, Import's buttons, their order and the list a file is picked
   from, VIF list and cost impact, Alternates and Compare, the Takeoff tab. Not right, by the judges from the
   seats (`research/seats-words-1211c.md`, `seats-words-1211d.md`, and the two before them): what the
-  eight seats found on the Estimate tab (V4f, call 332); a clash's words (V4e); Whole job,
+  eight seats found on the Estimate tab (V4f, call 332); Whole job,
   Cabinets and items, Sizes, "Import a drawing (optional: walls are drawn)" (V2); "set down" in a thing's
   panel, its messages and its source (V3, V5); the long lines (V6). No Known, Assumed or Unknown mark stands
   beside a dollar figure of the recap (call 306, point 5). What a price waits on has three wordings ("needs
@@ -321,17 +324,18 @@ build it.
 
 ## Where it stopped, and how it is carried on
 
-**As it stands on 2026-12-15 (3dad164 is the last commit checked: the commits after it change records, and the last holds V4e, not accepted). Read this block first.**
+**As it stands on 2026-12-15 (fda102c is the last commit checked; what is after it is not evidence). Read this block first.**
 
-- **V4e, the Clashes tab's words, is not accepted yet (calls 348, 350, 2026-12-15)**: on the programs of
-  15c7491 the lead's four window runs each passed on a first run and a judge read the tab from nine seats
-  (`research/judgment-clash-words-1215.md`): blocks 0, should fix 4. Three are mended by the lead
-  (Penetrations says its Known; the red mark is a finding's only; "Not tested" is counted in three words).
-  Owed: the four window runs on the mended programs, the marks read on the pictures, `tools/check.sh` and
-  `tools/committed.sh`. The manual's `clash` picture still says "findings": retaken with the rest, once.
-- **The wall finder's mend is out with a worker (contract 346F, calls 346, 351)**: part 1 (the finder says
-  what it drops) holds on the reference sheet and is taken after V4e; part 2 as first built lost walls and
-  put sound ones in doubt there, and is being built again as a second pass that only adds.
+- **V4e, the Clashes tab's words, is accepted on fda102c (call 352, 2026-12-15)**: on its programs the
+  four window runs (`vocab4w` 46 lines, `clashw`, `tradesw`, `saidw`) each passed on a first run, a judge
+  had read the tab from nine seats (`research/judgment-clash-words-1215.md`: blocks 0; three of four
+  should-fix points mended by the lead, call 350), and the whole check and the commit's check pass. Not
+  seen in a picture: the tab scrolled down, and its two empty states. The manual's `clash` picture still
+  says "findings": retaken with the rest, once.
+- **The wall finder's mend has come back and is not in the tree yet (contract 346F, calls 346, 351)**:
+  part 1 (the finder says what it drops) holds on the reference sheet; part 2, built again as a second pass
+  that only adds, loses no wall and puts none in doubt there on the lead's run. It goes in next, as a
+  checkpoint of its own.
 - **The window's path was walked on the reference sheet (call 349, 2026-12-15)**: from an empty job, bring
   in, scale from one dimension, trace, door, window, floor, room, roof, save, the house in 3D: every step
   passed, with faults (`research/trial-window-reference-1215.md`, nothing of the set in it). **Not right,
@@ -384,8 +388,7 @@ build it.
   was pointed at the right job: it had failed twice for the check's fault, not the program's); the same
   judge read the mend's pictures (blocks 0); the whole check and the commit's check pass on 3dad164. Not
   shown by any demonstration: a supplier who quoted and whose total cannot be worked reading "Unknown" in
-  the Quotes totals row. **Not built, papers written first**: V4e
-  (`contract-299V4e.md`); V5a (`contract-329V5a.md`, `demos/words5a.md`).
+  the Quotes totals row. **Not built, papers written first**: V5a (`contract-329V5a.md`, `demos/words5a.md`).
 - **The order from here (call 336)**: the release candidate's path first. V4e (with the window's
   path on the reference sheet beside it, call 344), V5a, the manual's pictures once, V2, V3, V5, V6; piece S2; piece R; the look piece; layout parts B2
   and C; steps 7 to 9 of call 237; the tag. The DWG and OBJ mend (fix6) and T3 are closed at the round they
@@ -420,8 +423,7 @@ Everything is in this branch; nothing that matters was left on the machine it wa
    adds; the piece stands**; the whole check and the commit's check
    passed on 61b1024); then **V4f, what the seats found: accepted (call 347, on 3dad164)**
    (`handoff/contracts/contract-299V4f.md`, `demos/vocab4w.md` piece f, with the lead's mend of call
-   345); then V4e (a
-   clash's words), one at a time; then **V5a, the model's reasons under the Recap cut to a line** (call
+   345); then **V4e, a clash's words: accepted (call 352, on fda102c)**; then **V5a, the model's reasons under the Recap cut to a line** (call
    329: `demos/words5a.md`, `handoff/contracts/contract-329V5a.md`; not built);
    `research/words-sheet-1211.md` is the survey V4 is written from. The manual's pictures:
    `manual/taken.tsv` says the commit each is of; all are retaken once after V4d and V4e. Then V2 the dock, the tools, the view; V3 a thing's panel, the

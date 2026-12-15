@@ -16354,3 +16354,49 @@ the lead runs the same comparison on the reference sheet.
 
 `demos/scan-files.sh` built an example outside `tools/quiet.sh` even with
 its programs given (call 350): its mend is added to the contract.
+
+## Call 352: V4e, the Clashes tab in the trade's words, is accepted on fda102c (2026-12-15)
+
+Call 350's condition is met.
+
+- **On the mended programs** (the code of fda102c, frozen): `vocab4w`
+  (46 lines, none red), `clashw`, `tradesw` and `saidw` (36 lines) each
+  passed on a first run; the app's 140 tests pass; the three gates pass.
+- **The marks, read on the picture of the tab's top**: a red mark stands
+  on the five Known hard clashes and on nothing else; VIF rows are amber;
+  a Known row under "Within tolerance, not clashes" has no mark.
+- **`tools/check.sh` passes on fda102c** (1,510 tests; 73 command-line
+  demonstrations; gates, licences, port map; the sample house as it was)
+  and **`tools/committed.sh` passes on fda102c** (139 test runs).
+
+**As built, and what moved** (calls 348 and 350 have the particulars):
+the tab's titles, counts and columns are the trade's ("Hard clashes",
+"Within tolerance, not clashes", "Penetrations", "Embedded, no hole", "Not
+tested"; "Items", "Overlap", "Location"; "N Known" where it said
+findings; "Clashes not run"); Location is the room with its place under
+it; Penetrations is counted as the other tables are; red is a finding's
+only; "Not tested" says "N with no shape". `vocab4w` piece e is nine
+lines, e3 and e9 written to the new counts and e8 to the two lines;
+`saidw` and `tradesw` read the new titles.
+
+**Not seen, and said so.** The demonstration's pictures stop at the tab's
+top: the Penetrations table's rows and the counts beside "Penetrations"
+and "Not tested" are held by the script's lines off the window's map, not
+by a picture. The same code draws all three tables and the one of them in
+the picture is right. A picture of the tab scrolled down is taken when the
+manual's pictures are retaken. The two empty states ("Clashes not run
+yet." and "No hard clashes or penetrations") are in no picture and no
+demonstration.
+
+**Left for later pieces** (`handoff/words-owed.md`, "From nine seats on
+the Clashes tab"): a finding's mark as a shape of its own apart from
+Unknown's red (the look piece); the count on the tab's name; doubled item
+names; sizes to two decimals; no dollars on the tab.
+
+A run of `demos/scan-files.sh` by another worker built an example beside
+the first `saidw` run of this piece (call 350); `saidw` passed then and
+passed again, alone, on the mended programs. That script's mend is in the
+finder's piece.
+
+Next, in call 349's order: the finder's second pass into the tree as a
+checkpoint; "Whole job" frames what is built; the trial again on Face.
