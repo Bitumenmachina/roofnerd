@@ -368,8 +368,13 @@ build it.
   was started again under one on 2026-12-15) no longer holds every later window run and every
   `tools/quiet.sh` command for good. `tools/window-lock-check.sh` (eight lines, in the whole check) passes;
   red on the tool as it was.
-- **`navw` on the Whole job mend**: the lead's two runs ran out of time in its first session with other
-  work beside them; it is run alone next.
+- **On 8530c2a (2026-12-15)**: `tools/check.sh` PASS (1,510 tests of the crates, 74 command-line
+  demonstrations, the three gates, licences, the window's lock, the port map, the sample whole house as
+  it was). `navw` PASS alone on its first run on the Whole job mend's programs (its two failures earlier
+  that day were with other work beside it); `wholejobw` PASS on the lead's run. **`tools/committed.sh`
+  FAILED on it**: a comment in `demos/wallruns.sh` named a helper that was never in the repository. The
+  comment is mended in the next commit; the commit's check is owed on a commit after it, and the finder's
+  second pass (call 353) and the Whole job mend (call 354) are not accepted until it passes.
 - **The window's path was walked on the reference sheet (call 349, 2026-12-15)**: from an empty job, bring
   in, scale from one dimension, trace, door, window, floor, room, roof, save, the house in 3D: every step
   passed, with faults (`research/trial-window-reference-1215.md`, nothing of the set in it). **Not right,

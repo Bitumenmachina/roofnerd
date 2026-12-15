@@ -207,7 +207,7 @@ line("w9", w_ok and n_ok and e_ok and cut4, "in the box: west %s; north %s; east
 
 # w10: against what the program said before the second look (demos/wallruns-before.txt): no wall found then is lost, and none
 # sound then is in doubt now. Two walls are one where one's centre line lies within 0.6 ft of the other's and they overlap for half
-# the shorter (the lead's tools/cmp.py, call 346).
+# the shorter (the rule the lead compared the two replies by, call 346).
 before_text = open(before_f).read()
 b_whole = read(before_text.split("=== in the box")[0])
 b_box = read("=== in the box" + before_text.split("=== in the box")[1])
