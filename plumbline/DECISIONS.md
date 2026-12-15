@@ -17259,3 +17259,32 @@ window keeps a job in hand and saves when the person saves, so M3b
 parts the laying from the writing. The `--take` range and the
 `--doors`/`--windows` refusals stayed in the command line because
 their words name flags; the window says its own.
+
+## Call 371: the road's demonstration runs from the repository alone (2026-12-15)
+
+On 4f9111c the commit's check passed (146 test runs) and the whole
+check failed in one place: `demos/sheetroad.sh` would not run without
+a frozen copy of the program as it was, which the whole check and a
+clean clone do not have. The lead's own run had given it one; the
+check was right and the demonstration was wrong.
+
+Mended in the script, with nothing made easier:
+
+- What the program as it was said and left is kept in
+  `demos/sheetroad-was.txt`, a line for each of the 55 comparisons: the
+  reply's and the job file's sha256 (the day a job is stamped with set
+  aside) and the exit. Run alone, the script holds the program to that
+  record.
+- Run with `PLUMBLINE_OLD`, it compares the two programs byte for byte
+  as before, and also holds the record to the old program, so the
+  record cannot drift from what it claims to be.
+- Line s8 no longer runs cargo from inside a demonstration: the road's
+  test is `crates/cli/tests/sheetroad.rs` and runs with the command
+  line's tests, in the whole check and the commit's check alike.
+
+Proved four ways by the lead: the record written from the frozen
+program (40cb940); that program against itself and the record, pass;
+this program alone against the record, 56 of 56; the two side by side,
+57 of 57; and red: the program of d015746 alone against the record
+fails five lines (the box off the sheet, which call 361 changed).
+Nothing in the record depends on the day or on where it is run.

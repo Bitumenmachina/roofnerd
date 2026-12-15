@@ -408,8 +408,9 @@ build it.
 - **M3a, one road for the walls found on a drawn sheet: in the tree as a checkpoint, not accepted
   (calls 366, 370)**: what joins the wall finder to laying its walls is in `crates/files/src/walls.rs`,
   where the window can call it; `demos/sheetroad.sh` holds the program as it was against this one, 57
-  comparisons byte for byte. The lead's runs: 387 tests of the three crates touched, nine neighbouring
-  demonstrations. Owed: the whole check and the commit's check on its commit.
+  comparisons byte for byte, and alone against a kept record of it (`demos/sheetroad-was.txt`, call
+  371: on 4f9111c the whole check failed there, the script wanting a program a clean clone does not
+  have; the commit's check passed). Owed: the whole check and the commit's check on the mended commit.
 - **M3 is cut into five pieces (call 366)**: M3a, one road for the walls found on a drawn sheet (a
   move out of the command line to where the window can call it; contract 366M3a; `demos/sheetroad.md`,
   written first), then M2W, then M3b (found walls offered in the window), M3c (Face on a drawn sheet),

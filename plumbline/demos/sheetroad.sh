@@ -1,19 +1,33 @@
 #!/usr/bin/env bash
 # One road for the walls found on a drawn sheet (DECISIONS.md calls 357 M3, 366). Run from plumbline/:
-#   PLUMBLINE_OLD=<a folder holding the program as it was> demos/sheetroad.sh
+#   demos/sheetroad.sh                                                          against the kept record, demos/sheetroad-was.txt
+#   PLUMBLINE_OLD=<a folder holding the program as it was> demos/sheetroad.sh   against that program itself, and the record against it
+#   PLUMBLINE_OLD=<that folder> SHEETROAD_KEEP=1 demos/sheetroad.sh             writes the record from that program
 #
 # Written before the move, from demos/sheetroad.md. Three made-up sheets (A: demos/bandwalls.py, B: demos/wallruns.py,
 # C: the plan set the program writes itself, as demos/planwalls.sh makes it), each brought into an empty job and scaled as its own
 # demonstration does. The same commands are given to the program as it was (PLUMBLINE_OLD, a folder holding `plumbline`) and to the
 # program as it is (PLUMBLINE_BIN, or target/debug), each on its own copy of the job, and what each said (words and exit) and the
-# job file each left are compared byte for byte. Lines s1 to s7 are that; s8 is a test beside the command line's (crates/cli/tests/sheetroad.rs). Python 3, standard library only.
+# job file each left are compared byte for byte. Where the program as it was is not at hand (a clean clone, tools/check.sh), what
+# it said and left is in demos/sheetroad-was.txt, a line for each comparison (the reply's and the job file's sha256, the day a job
+# is stamped with set aside, and the exit), and the program as it is is held to that. Lines s1 to s7 are that; s8 is a test beside the command line's (crates/cli/tests/sheetroad.rs). Python 3, standard library only.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet -p plumbline || exit 1; fi
 NEW="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"
-[ -n "${PLUMBLINE_OLD:-}" ] && [ -x "$PLUMBLINE_OLD/plumbline" ] || { echo "FAIL: PLUMBLINE_OLD must be a folder holding the program as it was"; exit 1; }
-OLD="$PLUMBLINE_OLD/plumbline"
+WAS=demos/sheetroad-was.txt
+if [ -n "${PLUMBLINE_OLD:-}" ]; then
+  [ -x "$PLUMBLINE_OLD/plumbline" ] || { echo "FAIL: PLUMBLINE_OLD must be a folder holding the program as it was"; exit 1; }
+  OLD="$PLUMBLINE_OLD/plumbline"; HAVE_OLD=1
+else
+  [ -s "$WAS" ] || { echo "FAIL: $WAS is not there, and PLUMBLINE_OLD names no program as it was"; exit 1; }
+  OLD="$NEW"; HAVE_OLD=0; echo "against the kept record $WAS (the program as it was is not at hand)"
+fi
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+echo 0 > "$T/count"
+sum() { sha256sum | cut -c1-16; }
+# A job file with the day it was stamped set aside.
+job_sum() { grep -v '"timestamp"' "$1" | sum; }
 A=(--status Assumed --source "made-up sheet")
 made() { grep -oE '[a-z]+-[0-9]+' <<<"$1" | head -1; }
 FAILS=0
@@ -39,9 +53,18 @@ same() {
   ( cd "$T/o" && "$OLD" find-walls job.json "$d" "$@" > ../o.out 2>&1; echo $? > ../o.code )
   ( cd "$T/n" && "$NEW" find-walls job.json "$d" "$@" > ../n.out 2>&1; echo $? > ../n.code )
   local ok=ok why=""
-  cmp -s "$T/o.out" "$T/n.out" || { ok=no; why="$why the reply differs;"; }
-  cmp -s "$T/o.code" "$T/n.code" || { ok=no; why="$why the exit differs;"; }
-  cmp -s "$T/o/job.json" "$T/n/job.json" || { ok=no; why="$why the job file differs;"; }
+  # Counted in a file: some comparisons are made inside a group of their own, where a count kept in the shell is lost.
+  local N; N=$(( $(cat "$T/count") + 1 )); echo "$N" > "$T/count"
+  if [ "$HAVE_OLD" = 1 ]; then
+    cmp -s "$T/o.out" "$T/n.out" || { ok=no; why="$why the reply differs;"; }
+    cmp -s "$T/o.code" "$T/n.code" || { ok=no; why="$why the exit differs;"; }
+    cmp -s "$T/o/job.json" "$T/n/job.json" || { ok=no; why="$why the job file differs;"; }
+    echo "$N $line $(sum < "$T/o.out") $(cat "$T/o.code") $(job_sum "$T/o/job.json")" >> "$T/was.txt"
+  else
+    local kept; kept="$(sed -n "${N}p" "$WAS")"
+    local now="$N $line $(sum < "$T/n.out") $(cat "$T/n.code") $(job_sum "$T/n/job.json")"
+    [ "$kept" = "$now" ] || { ok=no; why="$why not as the kept record has it (kept: $kept; now: $now);"; }
+  fi
   cmp -s "$T/$tpl/job.json" "$T/n/job.json" && JOBSAME=1 || JOBSAME=0
   if [ -n "$want" ] && ! grep -qF -- "$want" "$T/o.out"; then ok=no; why="$why the program as it was did not say \"$want\" (the line proves nothing);"; fi
   if [ "$ok" = no ]; then diff "$T/o.out" "$T/n.out" | head -8 | cut -c1-200; fi
@@ -194,13 +217,18 @@ same "s7[chg dims]" "--dimensions on a sheet whose file has changed (refused)" c
 rm -rf "$T/gone"; cp -r "$T/A" "$T/gone"; rm "$T/gone/sheet.pdf"
 same "s7[gone]" "a sheet whose file is gone (refused)" gone "cannot read the sheet's file"
 
-echo "=== s8: the road called without the command line (crates/cli/tests/sheetroad.rs)"
-if [ -n "${PLUMBLINE_BIN:-}" ] && [ "$PLUMBLINE_BIN" = "$PLUMBLINE_OLD" ]; then
-    echo "s8 not run: the program as it was and the program as it is are one folder (the script is being proved against itself)"
-elif tools/quiet.sh cargo test --quiet -p plumbline --test sheetroad 2>&1 | tail -5 | grep -q "1 passed"; then
-    verdict "s8" ok "the road, called alone, finds sheet A's ten new walls and lays the job the command lays, byte for byte"
-else
-    verdict "s8" no "crates/cli/tests/sheetroad.rs did not pass"
+N="$(cat "$T/count")"
+echo "=== s8: the road called without the command line is a test, crates/cli/tests/sheetroad.rs, run with the command line's tests"
+if [ "$HAVE_OLD" = 1 ]; then
+  if [ "${SHEETROAD_KEEP:-}" = 1 ]; then
+    cp "$T/was.txt" "$WAS"; echo "kept: $WAS written from the program in $PLUMBLINE_OLD ($N comparisons)"
+  elif cmp -s "$T/was.txt" "$WAS"; then
+    verdict "record" ok "the kept record is what the program as it was says and leaves ($N comparisons)"
+  else
+    verdict "record" no "the kept record $WAS is not what the program in $PLUMBLINE_OLD says and leaves"
+  fi
+elif [ "$(wc -l < "$WAS")" != "$N" ]; then
+  verdict "record" no "the kept record has $(wc -l < "$WAS") comparisons and the script made $N"
 fi
 if [ "$FAILS" -gt 0 ]; then echo "sheetroad: $FAILS line(s) FAILED"; exit 1; fi
 echo "sheetroad: every line s1 to s7 passed"
