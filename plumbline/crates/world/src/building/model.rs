@@ -181,6 +181,10 @@ pub struct WallType {
     /// footings are drawn on it (call 87). Left out of the file for a wall's type.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub footing: bool,
+    /// "Priced as" (call 363): the name of an assembly of the job that goes on what is drawn of this type, which each
+    /// one takes. None: not said, and left out of the file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub priced_as: Option<String>,
 }
 
 /// `pl::floor_type`: on a Type. How thick its floors are and, when built up, its layers
@@ -191,6 +195,10 @@ pub struct FloorType {
     pub thickness: Val<Len>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub layers: Vec<Layer>,
+    /// "Priced as" (call 363): the name of an assembly of the job that goes on what is drawn of this type, which each
+    /// one takes. None: not said, and left out of the file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub priced_as: Option<String>,
 }
 
 /// `pl::opening_type`: on a Type. A door's or a window's size. `category` says which.
@@ -200,6 +208,10 @@ pub struct OpeningType {
     pub category: Kind,
     pub width: Val<Len>,
     pub height: Val<Len>,
+    /// "Priced as" (call 363): the name of an assembly of the job that goes on what is drawn of this type, which each
+    /// one takes. None: not said, and left out of the file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub priced_as: Option<String>,
 }
 
 /// `pl::wall`: a wall by its location line on the plan, from its first end to its second.
@@ -734,10 +746,19 @@ fn check_layers(path: &str, thickness: &Val<Len>, layers: &[Layer]) -> Result<()
     Ok(())
 }
 
+/// A type's "priced as" (call 363) is checked as an item's is: it names an assembly, with no stray spaces, or is left out.
+fn check_priced_as(what: &str, priced_as: &Option<String>) -> Result<(), String> {
+    if priced_as.as_deref().is_some_and(|a| a.trim().is_empty() || a.trim() != a) {
+        return Err(format!("{what}: priced as: has to name an assembly, or be left out"));
+    }
+    Ok(())
+}
+
 pub fn check_wall_type(path: &str, kind: Kind, t: &WallType) -> Result<(), String> {
     if kind != Kind::Type {
         return Err(format!("{path}: {kind:#} cannot carry a wall type; only a type can"));
     }
+    check_priced_as(&format!("{path} wall type"), &t.priced_as)?;
     check_layers(&format!("{path} wall type"), &t.thickness, &t.layers)
 }
 
@@ -745,6 +766,7 @@ pub fn check_floor_type(path: &str, kind: Kind, t: &FloorType) -> Result<(), Str
     if kind != Kind::Type {
         return Err(format!("{path}: {kind:#} cannot carry a floor type; only a type can"));
     }
+    check_priced_as(&format!("{path} floor type"), &t.priced_as)?;
     check_layers(&format!("{path} floor type"), &t.thickness, &t.layers)
 }
 
@@ -836,6 +858,7 @@ pub fn check_opening_type(path: &str, kind: Kind, t: &OpeningType) -> Result<(),
     if !t.category.is_opening() {
         return Err(format!("{path} opening type: is for a {:?}; an opening type is for a Door or a Window", t.category));
     }
+    check_priced_as(&format!("{path} opening type"), &t.priced_as)?;
     positive(&format!("{path} opening width"), &t.width, false)?;
     positive(&format!("{path} opening height"), &t.height, false)
 }

@@ -54,12 +54,14 @@ mod boxes;
 mod changes;
 mod floors;
 mod items;
+mod priced;
 mod put;
 
 pub use boxes::*;
 pub use changes::*;
 pub use floors::*;
 pub use items::*;
+pub use priced::*;
 pub use put::*;
 
 use crate::building::{self, InSystem, SystemInfo};

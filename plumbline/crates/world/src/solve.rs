@@ -359,12 +359,26 @@ pub fn new_roof(job: &mut Job, name: &str, footprint: Footprint) -> Result<(Stri
         check::footprint(&path, Kind::Roof, &footprint)?;
         job.put(&path, footprint)?;
         let report = solve(job, &path)?;
+        // What is drawn takes what its kind is priced as, where the job says (call 363 point 5).
+        price_new(job, std::iter::once(&path).chain(report.added.iter()))?;
         Ok((path, report))
     })();
     if made.is_err() {
         restore(job, &before)?;
     }
     made
+}
+
+/// Each of `made` given what its kind is priced as, where the job says (call 363 point 5), and the figures worked again.
+fn price_new<'a>(job: &mut Job, made: impl Iterator<Item = &'a String>) -> Result<(), String> {
+    let mut priced = false;
+    for path in made {
+        priced |= crate::editing::price_as_drawn(job, path)?;
+    }
+    if priced {
+        job.derive();
+    }
+    Ok(())
 }
 
 /// Every roof in the job that has a footprint, in job order.
@@ -441,7 +455,7 @@ pub fn edit(job: &mut Job, roof_path: &str, change: Change) -> Result<Report, St
     check::footprint(roof_path, kind, &new)?;
     let before = file::save(job);
     job.put(roof_path, new)?;
-    match solve(job, roof_path) {
+    match solve(job, roof_path).and_then(|report| price_new(job, report.added.iter()).map(|()| report)) {
         Ok(report) => Ok(report),
         Err(why) => {
             restore(job, &before)?;

@@ -384,9 +384,18 @@ build it.
   `demos/mends1.sh` (19 lines; ten of them red on the program as it was). The lead's runs on its tree:
   the model's 796 tests, the command line's 136, the plans' 233, files 11, workbook 7; `mends1`,
   `export`, `database`, `bandwalls`, `findwalls`, `planwalls`. How a pitch with a half is written went to the word pieces (not confirmed from a
-  source). **Next: M2, a thing priced as its type or kind is (call 363, the design; contract 363M2;
-  `demos/pricedas.md`, written first, its figures worked by hand: a made-up cottage of 26 things priced
-  in nine commands where it took 26, and what is drawn after arrives priced).**
+  source).
+- **M2, a thing is priced as its type or its kind is: in the tree as a checkpoint, not accepted (calls
+  363, 365; contract 363M2)**: a wall, floor, door or window type says what it is priced as and every
+  one of it takes it, those drawn after as they are drawn; a kind with no type (rooms, roof planes,
+  eaves) says it at the job; `apply` takes a kind, once. `demos/pricedas.sh` (36 lines; 29 red on the
+  program as it was): a made-up cottage of 26 things priced in nine commands, its siding 226, 180, 258
+  and 180 SF as worked by hand, and its estimate the same line for line as a twin priced thing by
+  thing. A job that says none of it is the same file as before. The lead's runs on its tree: the
+  model's 802 tests, the command line's 138, `pricedas`, `trim`, `mends1`, `export`, `database`. Owed:
+  the whole check and the commit's check on its commit; the window's half (M2W). **Not right, left**: a
+  thing brought in from a BIM file, a copy and a wall cut in two do not take the rule; types and what a
+  kind is priced as are not a tab of the database workbook.
 - **The window's path was walked on the reference sheet (call 349, 2026-12-15)**: from an empty job, bring
   in, scale from one dimension, trace, door, window, floor, room, roof, save, the house in 3D: every step
   passed, with faults (`research/trial-window-reference-1215.md`, nothing of the set in it). **Not right,

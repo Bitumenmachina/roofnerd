@@ -17003,3 +17003,55 @@ map, the sample whole house `880d9fd3c364b5f7` as it was) and
 owed. What call 362 names as not right stands. It was read by the lead
 and not by a judge: small, each point proven red first, and the walk of
 the whole set after M4 passes over all four.
+
+## Call 365: priced as its type or its kind, as built; point 10 of call 363 withdrawn; a checkpoint (2026-12-15)
+
+Contract 363M2, read at hand-back: the saved job's part of the diff
+line by line, the rule's roads, the red run kept in
+`demos/pricedas-before.txt`, and the lead's own runs.
+
+**Point 10 of call 363 is withdrawn.** It had the command line add a
+line under "nothing is priced on N things" naming the two steps. Built,
+it changed the estimate of every job with an unpriced thing, and
+`demos/trim.sh` holds three sample houses' estimates byte for byte. The
+guard is worth more than the hint: the estimate's words are as they
+were, the steps are in the command line's own list of verbs, and the
+window's half (M2W) is where a person is led from the unpriced line to
+the choice. The lead took the line out of the worker's tree (three
+places in `crates/cli/src/money.rs`) and its assertion out of the
+worker's new test, which now holds that the estimate does not say it.
+No expectation that was in the repository moved.
+
+**As built**, to call 363's points 1 to 9:
+
+- `priced_as` on `WallType`, `FloorType` and `OpeningType`, left out
+  when not said; `pl::priced_as` on the job, keyed by the kind as the
+  file writes a kind ("Room", "RoofPlane"), left out when nothing is
+  said, refused anywhere but the job, for a kind that has a type and for
+  a blank name. The kinds a job may say it for: room, roof, roof plane,
+  low-slope area, eave, rake, hip, ridge, valley, headwall, pitch break,
+  parapet. The sample whole house, the three sample houses and the
+  drawn cottage are the same files from the old program and the new.
+- The rule is `crates/world/src/editing/priced.rs`. Lines reach a thing
+  only by `Job::apply_as` and `Job::change_assembly_in`. It is called
+  where a wall, a strip footing, a door, a window, a floor, a room, a
+  roof with its planes and edges, and a low-slope area are drawn. It is
+  not called when a job is read: reading changes no job.
+- `set <job> "<type>" priced_as`, `set <job> <kind> priced_as`,
+  `apply <job> <kind> "<assembly>"`; `show` says after a thing's
+  assembly that it has it by its type, by name, or as every one of its
+  kind does.
+- Outside the files the contract named, read and kept: one line in
+  `crates/cli/src/drawing.rs` (what was drawn says what it is priced
+  as), `crates/cli/src/show.rs`, `crates/world/src/solve.rs` (a helper
+  the roof's two drawing paths call), and `priced_as: None` wherever a
+  type is built in code. Eleven rows in `PORTMAP.md`, ours: BIMCraft
+  was searched for each name.
+- No test or assertion removed, renamed or eased. Eight tests added.
+
+**Not right, left.** A thing brought in from a BIM file, a copy, and a
+wall cut in two do not take the rule as they are made. A type renamed
+after its rule was said: its things keep the assembly, and `show` no
+longer says "by its type" (the source holds the old name). The paper's
+p0 lists the kinds in another order than the program prints them; the
+script checks each count.

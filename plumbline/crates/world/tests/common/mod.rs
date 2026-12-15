@@ -131,7 +131,7 @@ pub fn path_named(job: &mut Job, name: &str) -> String {
 /// A door or window type of a size, added to the job for a test.
 pub fn opening_type(job: &mut Job, kind: Kind, width: Val<Len>, height: Val<Len>) -> Val<String> {
     let t = job.add("job-0001", Kind::Type, &format!("test type {}", job.order.len())).unwrap();
-    job.put(&t, plumbline_world::OpeningType { category: kind, width, height }).unwrap();
+    job.put(&t, plumbline_world::OpeningType { category: kind, width, height, priced_as: None }).unwrap();
     Val::known(t, "", "test")
 }
 
@@ -209,7 +209,7 @@ pub fn walled() -> (Job, String, String) {
     let storey = job.add("job-0001", Kind::Storey, "ground").unwrap();
     job.put(&storey, Level { elevation: ft(0.0), height: ft(10.0), computation_height: None }).unwrap();
     let t = job.add("job-0001", Kind::Type, "wall 6 in").unwrap();
-    job.put(&t, WallType { thickness: Val::known(Len::One(6.0), "in", "test"), layers: Vec::new(), footing: false }).unwrap();
+    job.put(&t, WallType { thickness: Val::known(Len::One(6.0), "in", "test"), layers: Vec::new(), footing: false, priced_as: None }).unwrap();
     (job, storey, t)
 }
 

@@ -395,3 +395,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 16882 | Call 362: the four small mends, as built; in the tree as a checkpoint (2026-12-15) |
 | 16926 | Call 363: a thing is priced as its type or its kind is; decided before it is built (2026-12-15) |
 | 16995 | Call 364: the four small mends are accepted (2026-12-15) |
+| 17007 | Call 365: priced as its type or its kind, as built; point 10 of call 363 withdrawn; a checkpoint (2026-12-15) |

@@ -451,7 +451,7 @@ fn j10_2_a_room_is_no_surer_than_a_wall_its_walls_are_cut_to() {
     // and line though N bounds nothing.
     let (mut job, s, t, r) = boxed();
     let thick = job.add("job-0001", Kind::Type, "N's type").unwrap();
-    job.put(&thick, WallType { thickness: Val::known(Len::One(6.0), "in", "test"), layers: Vec::new(), footing: false }).unwrap();
+    job.put(&thick, WallType { thickness: Val::known(Len::One(6.0), "in", "test"), layers: Vec::new(), footing: false, priced_as: None }).unwrap();
     let n = wall(&mut job, &s, &thick, "N", [10.0, 0.0], [10.0, 10.0], 10.0);
     let e = job.find(&n).unwrap();
     job.world.get_mut::<Wall>(e).unwrap().room_bounding = false;
@@ -698,7 +698,7 @@ fn j11_9_a_room_is_not_flagged_for_a_wall_met_at_the_far_end_of_one_of_its_walls
     // east wall at x = 20: ten feet from the room.
     let (mut job, s, t) = walled();
     let east_type = job.add("job-0001", Kind::Type, "east's type").unwrap();
-    job.put(&east_type, WallType { thickness: Val::assumed(Len::One(6.0), "in", "not on the wall schedule"), layers: Vec::new(), footing: false }).unwrap();
+    job.put(&east_type, WallType { thickness: Val::assumed(Len::One(6.0), "in", "not on the wall schedule"), layers: Vec::new(), footing: false, priced_as: None }).unwrap();
     wall(&mut job, &s, &t, "south", [0.0, 0.0], [20.0, 0.0], 10.0);
     wall(&mut job, &s, &east_type, "east", [20.0, 0.0], [20.0, 10.0], 10.0);
     wall(&mut job, &s, &t, "north", [20.0, 10.0], [0.0, 10.0], 10.0);

@@ -674,7 +674,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
                         Some(path) => path,
                         None => {
                             let path = job.add(&root, Kind::Type, &named)?;
-                            let t = FloorType { thickness: Val { value: Some(Len::One(thickness)), unit: "in".into(), status: how.status, source: source.clone() }, layers: Vec::new() };
+                            let t = FloorType { thickness: Val { value: Some(Len::One(thickness)), unit: "in".into(), status: how.status, source: source.clone() }, layers: Vec::new(), priced_as: None };
                             building::check_floor_type(&path, Kind::Type, &t)?;
                             job.put(&path, t)?;
                             path

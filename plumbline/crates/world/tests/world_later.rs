@@ -80,7 +80,7 @@ fn j14_5_6_7_walls_at_an_angle_are_walls_and_a_lateral_is_a_joint() {
     let (mut job, s, ..) = drawn();
     let root = job.world.get::<Node>(job.root()).map(|n| n.path.clone()).unwrap();
     let unsized_type = job.add(&root, Kind::Type, "wall, thickness not known").unwrap();
-    job.put(&unsized_type, WallType { thickness: Val::unknown("in", "not on the drawings"), layers: Vec::new(), footing: false }).unwrap();
+    job.put(&unsized_type, WallType { thickness: Val::unknown("in", "not on the drawings"), layers: Vec::new(), footing: false, priced_as: None }).unwrap();
     ed::walls(&mut job, &s, &unsized_type, &[[0.0, 0.0], [20.0, 0.0]], false, ed::Top::Height("9 ft"), how).unwrap();
     assert!(ed::walls(&mut job, &s, &unsized_type, &[[0.0, 1.0 / 12.0], [20.0, 1.0 / 12.0]], false, ed::Top::Height("9 ft"), how).unwrap_err().contains("lies along"));
 

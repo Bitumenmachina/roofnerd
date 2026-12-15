@@ -15,7 +15,13 @@ pub(super) fn show(job: &mut plumbline_world::Job, report: &file::LoadReport) ->
         for r in &el.rows {
             let eq = if r.derived { "=" } else { " " };
             // An assembly less a line reads so: "Kitchen without its line "Cabinets"" (call 167).
-            let less = if r.label == "condition" && !r.derived && !r.note.is_empty() { format!(" {}", r.note) } else { String::new() };
+            let mut less = if r.label == "condition" && !r.derived && !r.note.is_empty() { format!(" {}", r.note) } else { String::new() };
+            // An assembly that came by its type or its kind says so (call 363 point 6).
+            if r.label == "condition" {
+                if let Some(by) = plumbline_world::editing::priced_by_rule(job, &el.path) {
+                    less.push_str(&format!(" ({by})"));
+                }
+            }
             let _ = writeln!(out, "{pad}    {eq} {} {:<16} {}{less}", r.status.flag(), view::words(&r.label), r.text);
         }
     }
@@ -58,7 +64,12 @@ pub(super) fn show_one(job: &mut plumbline_world::Job, thing: &str) -> Result<St
     }
     for r in &el.rows {
         let eq = if r.derived { "=" } else { " " };
-        let less = if r.label == "condition" && !r.derived && !r.note.is_empty() { format!(" {}", r.note) } else { String::new() };
+        let mut less = if r.label == "condition" && !r.derived && !r.note.is_empty() { format!(" {}", r.note) } else { String::new() };
+        if r.label == "condition" {
+            if let Some(by) = plumbline_world::editing::priced_by_rule(job, thing) {
+                less.push_str(&format!(" ({by})"));
+            }
+        }
         let _ = writeln!(out, "    {eq} {} {:<16} {}{less}", r.status.flag(), view::words(&r.label), r.text);
     }
     if el.kind == plumbline_world::Kind::Wall {

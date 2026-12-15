@@ -239,7 +239,7 @@ pub fn house() -> Job {
     let named = |p: &str, src: &str| Val::known(p.to_string(), "", src);
     let wall_type = |job: &mut Job, name: &str, thick: f64| -> String {
         let t = job.add(&root, Kind::Type, name).expect(OK);
-        job.put(&t, WallType { thickness: inch(thick, A), layers: Vec::new(), footing: false }).expect(OK);
+        job.put(&t, WallType { thickness: inch(thick, A), layers: Vec::new(), footing: false, priced_as: None }).expect(OK);
         t
     };
     let outside = wall_type(&mut job, "Outside wall, 6 in", 6.0);
@@ -247,7 +247,7 @@ pub fn house() -> Job {
     let wet_wall = wall_type(&mut job, "Wet wall, 6 in", 6.0);
     let floor_type = |job: &mut Job, name: &str, thick: f64| -> String {
         let t = job.add(&root, Kind::Type, name).expect(OK);
-        job.put(&t, FloorType { thickness: inch(thick, A), layers: Vec::new() }).expect(OK);
+        job.put(&t, FloorType { thickness: inch(thick, A), layers: Vec::new(), priced_as: None }).expect(OK);
         t
     };
     let slab = floor_type(&mut job, "Slab on grade, 4 in", 4.0);
@@ -260,7 +260,7 @@ pub fn house() -> Job {
         }
         let name = format!("{} {} ft × {} ft", if kind == Kind::Door { "Door" } else { "Window" }, crate::view::num(width), crate::view::num(height));
         let t = job.add(&root, Kind::Type, &name).expect(OK);
-        job.put(&t, OpeningType { category: kind, width: ft(width, A), height: ft(height, A) }).expect(OK);
+        job.put(&t, OpeningType { category: kind, width: ft(width, A), height: ft(height, A), priced_as: None }).expect(OK);
         opening_types.push((kind, width, height, t.clone()));
         t
     };

@@ -627,7 +627,7 @@ fn j13_5_how_deep_a_thing_is_in_a_wall_or_a_floor_is_out_of_all_of_it() {
     // it comes out by rising 0.9 ft.
     let root = job.world.get::<Node>(job.root()).map(|n| n.path.clone()).unwrap();
     let ft = job.add(&root, Kind::Type, "slab 12 in").unwrap();
-    job.put(&ft, FloorType { thickness: Val::known(Len::One(12.0), "in", "made-up plan"), layers: Vec::new() }).unwrap();
+    job.put(&ft, FloorType { thickness: Val::known(Len::One(12.0), "in", "made-up plan"), layers: Vec::new(), priced_as: None }).unwrap();
     let floor = job.add(&s, Kind::Floor, "slab").unwrap();
     job.put(&floor, Floor { type_name: Val::known(ft.clone(), "", "made-up plan"), boundary: Val::known(vec![[0.0, 0.0], [20.0, 0.0], [20.0, 20.0], [0.0, 20.0]], "ft", "made-up plan"), offset: None }).unwrap();
     job.derive();

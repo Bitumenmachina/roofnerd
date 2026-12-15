@@ -27,7 +27,7 @@ pub fn storey(job: &mut Job, name: &str, elevation: &str, height: &str, how: Ent
 pub fn wall_type(job: &mut Job, name: &str, thickness: &str, how: Entered) -> Result<String, String> {
     all_or_nothing(job, |job| {
         let root = job.world.get::<Node>(job.root()).map(|n| n.path.clone()).ok_or("the job has no root")?;
-        let t = WallType { thickness: how.length(thickness)?, layers: Vec::new(), footing: false };
+        let t = WallType { thickness: how.length(thickness)?, layers: Vec::new(), footing: false, priced_as: None };
         let path = job.add(&root, Kind::Type, name)?;
         building::check_wall_type(&path, Kind::Type, &t)?;
         job.put(&path, t)?;
@@ -40,7 +40,7 @@ pub fn wall_type(job: &mut Job, name: &str, thickness: &str, how: Entered) -> Re
 pub fn footing_type(job: &mut Job, name: &str, width: &str, how: Entered) -> Result<String, String> {
     all_or_nothing(job, |job| {
         let root = job.world.get::<Node>(job.root()).map(|n| n.path.clone()).ok_or("the job has no root")?;
-        let t = WallType { thickness: how.length(width)?, layers: Vec::new(), footing: true };
+        let t = WallType { thickness: how.length(width)?, layers: Vec::new(), footing: true, priced_as: None };
         let path = job.add(&root, Kind::Type, name)?;
         building::check_wall_type(&path, Kind::Type, &t).map_err(|why| why.replace("wall type thickness", "footing type width"))?;
         job.put(&path, t)?;
@@ -52,7 +52,7 @@ pub fn footing_type(job: &mut Job, name: &str, width: &str, how: Entered) -> Res
 pub fn floor_type(job: &mut Job, name: &str, thickness: &str, how: Entered) -> Result<String, String> {
     all_or_nothing(job, |job| {
         let root = job.world.get::<Node>(job.root()).map(|n| n.path.clone()).ok_or("the job has no root")?;
-        let t = crate::FloorType { thickness: how.length(thickness)?, layers: Vec::new() };
+        let t = crate::FloorType { thickness: how.length(thickness)?, layers: Vec::new(), priced_as: None };
         let path = job.add(&root, Kind::Type, name)?;
         building::check_floor_type(&path, Kind::Type, &t)?;
         job.put(&path, t)?;
@@ -64,7 +64,7 @@ pub fn floor_type(job: &mut Job, name: &str, thickness: &str, how: Entered) -> R
 pub fn opening_type(job: &mut Job, name: &str, kind: Kind, width: &str, height: &str, how: Entered) -> Result<String, String> {
     all_or_nothing(job, |job| {
         let root = job.world.get::<Node>(job.root()).map(|n| n.path.clone()).ok_or("the job has no root")?;
-        let t = OpeningType { category: kind, width: how.length(width)?, height: how.length(height)? };
+        let t = OpeningType { category: kind, width: how.length(width)?, height: how.length(height)?, priced_as: None };
         let path = job.add(&root, Kind::Type, name)?;
         building::check_opening_type(&path, Kind::Type, &t)?;
         job.put(&path, t)?;
@@ -234,6 +234,7 @@ pub fn walls(job: &mut Job, storey: &str, type_path: &str, points: &[P2], closed
             let path = add_numbered(job, storey, Kind::Wall)?;
             building::check_wall(&path, Kind::Wall, &wall)?;
             job.put(&path, wall)?;
+            price_as_drawn(job, &path)?;
             made.push(path);
         }
         Ok(made)
@@ -299,6 +300,7 @@ pub fn footings(job: &mut Job, storey: &str, type_path: &str, points: &[P2], clo
             let path = add_numbered(job, storey, Kind::Footing)?;
             building::check_wall(&path, Kind::Footing, &footing)?;
             job.put(&path, footing)?;
+            price_as_drawn(job, &path)?;
             made.push(path);
         }
         Ok(made)
@@ -351,6 +353,7 @@ pub fn opening(job: &mut Job, wall: &str, kind: Kind, type_path: &str, at: OnWal
         let path = add_numbered(job, wall, kind)?;
         building::check_opening(&path, kind, &opening)?;
         job.put(&path, opening)?;
+        price_as_drawn(job, &path)?;
         Ok(path)
     })
 }
@@ -596,6 +599,8 @@ pub fn low_slope(job: &mut Job, name: &str, points: &[P2], pitch: &str, deck_hei
         }
         job.put(&area, outline)?;
         job.put(&area, p)?;
+        price_as_drawn(job, &roof)?;
+        price_as_drawn(job, &area)?;
         Ok(area)
     })
 }

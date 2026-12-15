@@ -1,0 +1,51 @@
+# What demos/pricedas.sh said on the program frozen before call 363 (every job made up; PLUMBLINE_BIN the frozen program). p0a holds (it says what is unpriced), as do p4a (the twin priced one by one), p5d (the estimate names no command), p10a and p10b; the rest are red.
+using the program in <the frozen program>, not building
+drawn: walls wall-0047 wall-0048 wall-0049 wall-0050 wall-0051; doors door-0054 door-0055; windows window-0056 window-0057 window-0058; floor floor-0060; rooms room-0061 room-0062; roof roof-0063 plane-0064 plane-0065 plane-0066 plane-0067 eave-0068 eave-0069 eave-0070 eave-0071 hip-0072 hip-0073 hip-0074 hip-0075 ridge-0076 
+== p0
+PASS p0a: the drawn cottage:   ! nothing is priced on 26 things that could be (5 walls, 2 doors, 3 windows, 1 floor, 2 rooms, 4 roof planes, 4 eaves, 4 hips, 1 ridge): they are in no line and no tota
+SKIP p0b, p0c: what the program as it was refused (PLUMBLINE_OLD not given)
+== p1
+FAIL p1a: the outside walls: exit 1, plumbline: --status is required: say whether the value is Known, Assumed or Unknown
+FAIL p1b: the partition: exit 1, plumbline: --status is required: say whether the value is Known, Assumed or Unknown
+FAIL p1c: the doors: exit 1, plumbline: --status is required: say whether the value is Known, Assumed or Unknown
+FAIL p1d: the windows: exit 1, plumbline: --status is required: say whether the value is Known, Assumed or Unknown
+FAIL p1e: the floor: exit 1, plumbline: --status is required: say whether the value is Known, Assumed or Unknown
+FAIL p1f: the four walls' lap siding:  /  /  /  (by hand 226, 180, 258, 180 SF; 844 in all)
+FAIL p1g: show of the south wall: 
+== p2
+FAIL p2a: rooms: exit 1, plumbline: --status is required: say whether the value is Known, Assumed or Unknown
+== p3
+FAIL p3a: roof planes: exit 1, plumbline: --source is required: say who says this thing is that assembly
+FAIL p3b: eaves: exit 1, plumbline: --source is required: say who says this thing is that assembly
+FAIL p3c: hips: exit 1, plumbline: --source is required: say who says this thing is that assembly
+FAIL p3d: ridges: exit 1, plumbline: --source is required: say who says this thing is that assembly
+FAIL p3e: after nine commands the estimate says nothing is unpriced: 1 such lines
+== p4
+PASS p4a: the twin: 26 things priced one by one
+FAIL p4b: the estimate, line for line: 4 lines and 632; 632 differ
+FAIL p4c: the field list, line for line: 49 lines and 58; 51 differ
+FAIL p4d: the estimate's CSV: differ 1 rows and 141 set aside: nothing differing rows: 140
+== p5
+FAIL p5a: a wall of "Outside, 6 in" from 30,0 to 40,0: exit 0, its lap siding  (by hand 10 x 9 = 90 SF); it says: 
+FAIL p5b: a window in the east wall at 8 ft: exit 0, its assembly "", the east wall's siding  (by hand 180 - 12 = 168 SF); it says: 
+FAIL p5c: the porch roof arrives unpriced: exit 0,   ! nothing is priced on 41 things that could be (6 walls, 2 doors, 4 windows, 1 floor, 2 rooms, 8 roof planes, 8 eaves, 8 hips, 2 ridges): they are i
+PASS p5d: the estimate's words are as they were: no line names a command
+== p6
+FAIL p6a: rooms priced as "Kitchen": exit 1, Living is "", the Bath "Bath, tile floor"; 
+FAIL p6b: and back: exit 1, Living is ""
+== p7
+FAIL p7a: eaves again: exit 1, plumbline: --source is required: say who says this thing is that assembly
+FAIL p7b: walls: exit 1, plumbline: --source is required: say who says this thing is that assembly; the job file unchanged
+== p8
+FAIL p8a: walls priced as: exit 1, plumbline: --status is required: say whether the value is Known, Assumed or Unknown
+FAIL p8b: a wall type priced as a window's assembly: exit 1, plumbline: --status is required: say whether the value is Known, Assumed or Unknown
+FAIL p8c: an assembly the job does not have: exit 1, plumbline: --status is required: say whether the value is Known, Assumed or Unknown
+== p9
+FAIL p9a: windows priced as nothing: exit 1, 4 of the 4 windows have no assembly;   ! nothing is priced on 40 things that could be (6 walls, 2 doors, 4 windows, 1 floor, 1 room, 8 roof planes, 8 eaves, 8 hips, 2 ridges): t; it says: plumbline: --status is required: say whether the value is Known, Assumed or Unknown
+FAIL p9b: the walls' siding as it was:  /  /  /  / 
+== p10
+PASS p10a: the sample whole house (sha256 begins) 880d9fd3c364b5f7, was 880d9fd3c364b5f7
+PASS p10b: the drawn cottage (sha256 begins) da2746656384dfe2, the program as it was wrote da2746656384dfe2
+FAIL p10c: the cottage after p9, read and written again: exit 1, the same file; plumbline: --status is required: say whether the value is Known, Assumed or Unknown
+
+pricedas: 29 points fail

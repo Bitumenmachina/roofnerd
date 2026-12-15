@@ -309,7 +309,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
                 _ => return Err("say how tall the walls are: --height \"9 ft\", or --top <the level their top is held to>; one of them".into()),
             };
             let made = ed::walls(&mut job, storey, type_path, &pts, closed, top, ed::Entered { status, source: &source })?;
-            format!("{} wall{}: {}", made.len(), if made.len() == 1 { "" } else { "s" }, made.join(", "))
+            format!("{} wall{}: {}{}", made.len(), if made.len() == 1 { "" } else { "s" }, made.join(", "), priced_said(&mut job, &made))
         }
         ("mark", [paths @ .., word]) if !paths.is_empty() => {
             let (status, source) = how(&status, &source)?;
@@ -329,7 +329,8 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             let pitch = need(flag("--pitch"), "--pitch", "1/4:12")?;
             let height = need(flag("--height"), "--height", "\"11 ft\" (how high its deck is)")?;
             let made = ed::low_slope(&mut job, name, &pts, &pitch, &height, ed::Entered { status, source: &source })?;
-            format!("{made}: a low-slope area, {name:?}, at {pitch}")
+            let roof: Vec<String> = job.find(&made).and_then(|e| job.world.get::<plumbline_world::Node>(e)).and_then(|n| n.parent.clone()).into_iter().chain([made.clone()]).collect();
+            format!("{made}: a low-slope area, {name:?}, at {pitch}{}", priced_said(&mut job, &roof))
         }
         ("drains", [area]) => {
             let (status, source) = how(&status, &source)?;
@@ -365,7 +366,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             let pts = points(&need(flag("--points"), "--points", "\"0,0 40,0 40,28\" (feet)")?)?;
             let depth = need(flag("--depth"), "--depth", "\"12 in\"")?;
             let made = ed::footings(&mut job, storey, type_path, &pts, flag("--closed").is_some(), &depth, ed::Entered { status, source: &source })?;
-            format!("{} footing{}: {}", made.len(), if made.len() == 1 { "" } else { "s" }, made.join(", "))
+            format!("{} footing{}: {}{}", made.len(), if made.len() == 1 { "" } else { "s" }, made.join(", "), priced_said(&mut job, &made))
         }
         ("beam", [storey, type_path]) => {
             let (status, source) = how(&status, &source)?;
@@ -401,7 +402,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
                 _ => return Err("say where along the wall its center is: --offset \"5 ft\" from the wall's first end, or --at \"5,0\" a point on the plan; one of them".into()),
             };
             let made = ed::opening(&mut job, wall, kind_of(cmd)?, type_path, place, &need(flag("--sill"), "--sill", "\"0 ft\" for a door, \"3 ft\" for a window")?, ed::Entered { status, source: &source })?;
-            format!("{made}: a {cmd} in {wall}")
+            format!("{made}: a {cmd} in {wall}{}", priced_said(&mut job, std::slice::from_ref(&made)))
         }
         ("floor", [storey, type_path]) => {
             let (status, source) = how(&status, &source)?;
@@ -415,7 +416,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
                 (false, Some(text)) => ed::floor(&mut job, storey, type_path, ed::FloorBy::Points(&points(&text)?), entered)?,
                 _ => return Err("a floor is given by --walls (the outline its level's walls enclose) or by --points \"0,0 30,0 30,20 0,20\" (its corners, in feet): one of the two".into()),
             };
-            let mut out = format!("{}: a floor on {storey}", made.path);
+            let mut out = format!("{}: a floor on {storey}{}", made.path, priced_said(&mut job, std::slice::from_ref(&made.path)));
             for note in made.notes {
                 out.push_str(&format!("\n  NOTE: {note}"));
             }
@@ -426,7 +427,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             let at = points(&need(flag("--at"), "--at", "\"6,8\" (a point inside it, in feet)")?)?;
             let [at] = at.as_slice() else { return Err("--at is one point, x,y in feet".into()) };
             let made = ed::room(&mut job, storey, name, *at, ed::Entered { status, source: &source })?;
-            format!("{made}: room {name:?}")
+            format!("{made}: room {name:?}{}", priced_said(&mut job, std::slice::from_ref(&made)))
         }
         ("room-line", [storey]) => {
             let (status, source) = how(&status, &source)?;
@@ -647,6 +648,12 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
+/// What the things just drawn are priced as by their type or their kind, a line for each rule (call 363 point 5); nothing
+/// where no rule is said.
+fn priced_said(job: &mut plumbline_world::Job, made: &[String]) -> String {
+    plumbline_world::editing::drawn_said(job, made).into_iter().map(|said| format!("\n  {said}")).collect()
+}
+
 pub(super) fn new_roof(args: &[String]) -> Result<(), String> {
     let [_, path, name, rest @ ..] = args else { return Err(usage()) };
     let (mut points, mut pitch, mut eave, mut status, mut source) = (None, None, None, None, None);
@@ -689,6 +696,10 @@ pub(super) fn new_roof(args: &[String]) -> Result<(), String> {
     std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
     say!("{roof_path} {name:?} solved from its footprint");
     say_solve(&report);
+    let made: Vec<String> = std::iter::once(roof_path.clone()).chain(report.added.iter().cloned()).collect();
+    for said in plumbline_world::editing::drawn_said(&mut job, &made) {
+        say!("  {said}");
+    }
     let _: Option<Len> = None;
     Ok(())
 }

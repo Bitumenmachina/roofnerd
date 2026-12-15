@@ -441,17 +441,17 @@ fn a_size_is_entered_once_on_a_type_and_every_opening_of_it_follows() {
     // Make the 5 ft by 5 ft type 6 ft wide. Both south windows are of it: each is 30 SF,
     // the wall's openings are 20.01 + 60 = 80.01 SF and its net is 319.99.
     let five = path_named(&mut job, "Window 5 ft × 5 ft");
-    job.put(&five, OpeningType { category: Kind::Window, width: ft(6.0), height: ft(5.0) }).unwrap();
+    job.put(&five, OpeningType { category: Kind::Window, width: ft(6.0), height: ft(5.0), priced_as: None }).unwrap();
     job.derive();
     assert_eq!(measure_of(&mut job, &west_window, "opening_area").value, Some(30.0));
     assert_eq!(measure_of(&mut job, &south, "opening_area").value, Some(80.01));
     assert_eq!(measure_of(&mut job, &south, "net_area").value, Some(319.99));
     // A width in inches on the type is the same width: 72 in.
-    job.put(&five, OpeningType { category: Kind::Window, width: Val::known(Len::One(72.0), "in", "test"), height: ft(5.0) }).unwrap();
+    job.put(&five, OpeningType { category: Kind::Window, width: Val::known(Len::One(72.0), "in", "test"), height: ft(5.0), priced_as: None }).unwrap();
     job.derive();
     assert_eq!(measure_of(&mut job, &south, "net_area").value, Some(319.99));
     // An assumed size on the type makes every wall with one of its windows Assumed.
-    job.put(&five, OpeningType { category: Kind::Window, width: Val::assumed(Len::One(6.0), "ft", "scaled"), height: ft(5.0) }).unwrap();
+    job.put(&five, OpeningType { category: Kind::Window, width: Val::assumed(Len::One(6.0), "ft", "scaled"), height: ft(5.0), priced_as: None }).unwrap();
     job.derive();
     assert_eq!(measure_of(&mut job, &south, "net_area").status, Status::Assumed);
     // An opening is placed by its centre. The sample's front door is 3 ft wide, centred
@@ -514,7 +514,7 @@ fn a_walls_line_can_be_any_line_of_the_wall_and_its_layers_add_up() {
 
     // A type's layers add up to its thickness, or it is refused.
     let layer = |function, name: &str, inches: f64| Layer { function, material: Val::known(name.to_string(), "", "test"), thickness: Val::known(Len::One(inches), "in", "test") };
-    let built_up = |thickness: f64| WallType { thickness: Val::known(Len::One(thickness), "in", "test"), layers: vec![layer(Function::Finish, "siding", 0.75), layer(Function::Membrane, "housewrap", 0.0), layer(Function::Structure, "2x6 studs", 5.5), layer(Function::Finish, "gypsum board", 0.5)], footing: false };
+    let built_up = |thickness: f64| WallType { thickness: Val::known(Len::One(thickness), "in", "test"), layers: vec![layer(Function::Finish, "siding", 0.75), layer(Function::Membrane, "housewrap", 0.0), layer(Function::Structure, "2x6 studs", 5.5), layer(Function::Finish, "gypsum board", 0.5)], footing: false, priced_as: None };
     assert!(check_wall_type("t", Kind::Type, &built_up(6.75)).is_ok());
     let err = check_wall_type("t", Kind::Type, &built_up(6.0)).unwrap_err();
     assert!(err.contains("its layers add up to 0.5625 ft, not its thickness, 0.5 ft"), "{err}");

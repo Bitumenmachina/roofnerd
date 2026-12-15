@@ -66,6 +66,7 @@ pub fn floor(job: &mut Job, storey: &str, type_path: &str, by: FloorBy, how: Ent
         let path = add_numbered(job, storey, Kind::Floor)?;
         building::check_floor(&path, Kind::Floor, &floor)?;
         job.put(&path, floor)?;
+        price_as_drawn(job, &path)?;
         Ok(Floored { path, notes })
     })
 }
@@ -79,6 +80,7 @@ pub fn room(job: &mut Job, storey: &str, name: &str, at: P2, how: Entered) -> Re
         let path = job.add(storey, Kind::Room, name)?;
         building::check_room(&path, Kind::Room, &room)?;
         job.put(&path, room)?;
+        price_as_drawn(job, &path)?;
         Ok(path)
     })
 }

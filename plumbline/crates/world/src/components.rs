@@ -164,6 +164,10 @@ impl Kind {
             (_, n) => format!("{n} {said}s"),
         }
     }
+    /// Many of them, with no number: "walls", "roof planes", "valleys".
+    pub fn plural(self) -> String {
+        self.so_many(2).trim_start_matches("2 ").to_string()
+    }
     /// With its article, for the middle of a sentence: "a wall", "an eave".
     pub fn a(self) -> String {
         match self {
@@ -823,6 +827,55 @@ pub struct Recipe {
 #[derive(Component, Clone, Debug, Default, PartialEq)]
 pub struct Foreign(pub BTreeMap<String, serde_json::Value>);
 
+/// `pl::priced_as` (call 363): on the job. What each kind of thing that has no type (a room, a roof plane, an eave)
+/// is priced as, kind by kind: the name of an assembly of the job that goes on that kind, which each one drawn takes.
+/// Keyed by the kind as `pl::class` writes it ("Room", "RoofPlane"). Left out of the file when nothing is said.
+#[derive(Component, Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct PricedAs(pub BTreeMap<String, String>);
+
+impl PricedAs {
+    /// The kind a key names, as `pl::class` writes it.
+    pub fn kind_of(key: &str) -> Option<Kind> {
+        serde_json::from_value(serde_json::Value::String(key.to_string())).ok()
+    }
+    /// The key a kind is held under.
+    pub fn key(kind: Kind) -> String {
+        serde_json::to_value(kind).ok().and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default()
+    }
+    /// What a kind is priced as, where it is said.
+    pub fn of(&self, kind: Kind) -> Option<&str> {
+        self.0.get(&Self::key(kind)).map(String::as_str)
+    }
+}
+
+/// The kinds a job may say what every one is priced as (call 363 point 2): those an assembly goes on that have no type.
+/// A wall, a strip footing, a floor, a door and a window are priced by their type (point 7).
+pub fn priced_by_kind(kind: Kind) -> bool {
+    matches!(kind, Kind::Room | Kind::Roof | Kind::RoofPlane | Kind::LowSlopeArea | Kind::Eave | Kind::Rake | Kind::Hip | Kind::Ridge | Kind::Valley | Kind::Headwall | Kind::PitchBreak | Kind::Parapet)
+}
+
+/// `pl::priced_as` checked: on the job only, each key a kind that has no type, each assembly named with no stray spaces.
+pub fn check_priced_as(path: &str, kind: Kind, p: &PricedAs) -> Result<(), String> {
+    if kind != Kind::Job {
+        return Err(format!("{path}: {kind:#} cannot say what a kind is priced as; only the job can"));
+    }
+    if p.0.is_empty() {
+        return Err(format!("{path} priced as: says nothing; leave it out"));
+    }
+    for (key, assembly) in &p.0 {
+        let Some(k) = PricedAs::kind_of(key) else { return Err(format!("{path} priced as: {key:?} is not a kind of thing")) };
+        if !priced_by_kind(k) {
+            let by = if matches!(k, Kind::Wall | Kind::Footing | Kind::Floor | Kind::Door | Kind::Window) { "are priced by their type" } else { "are not priced by kind" };
+            return Err(format!("{path} priced as: {} {by}", k.plural()));
+        }
+        if assembly.trim().is_empty() || assembly.trim() != assembly {
+            return Err(format!("{path} priced as: {}: has to name an assembly, or be left out", k.plural()));
+        }
+    }
+    Ok(())
+}
+
+pub const K_PRICED_AS: &str = "pl::priced_as";
 pub const K_CLASS: &str = "pl::class";
 pub const K_JOB: &str = "pl::job";
 pub const K_OUTLINE: &str = "pl::outline";
