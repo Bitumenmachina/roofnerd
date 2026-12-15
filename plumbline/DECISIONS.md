@@ -17195,3 +17195,26 @@ check and the commit's check on this commit.
 priced whole by a rule for roofs (the estimate's "counted twice"
 warning is what says so); the item's closing count keeps its older
 sentence (V5).
+
+## Call 369: a thing priced as its type or its kind is, accepted (2026-12-15)
+
+M2 of call 357, the model's and the command line's half (calls 363,
+365), with the mends of its judgment (calls 367, 368), on 40cb940:
+
+- `tools/check.sh` with the port map: PASS. 1,539 tests of the eight
+  crates (the model 809, the command line 142, sheets 7, the BIM file
+  131, roofing 122, plans 233, files 11, bodies 84); 78 command-line
+  demonstrations, none failed; the three gates, licences, the window
+  lock and the port map pass; the sample whole house as it was.
+- `tools/committed.sh`: PASS, 145 test runs, alone.
+- Judged by an agent that did not build it; each finding ruled (call
+  367) and mended or held as decided, and the mends read and run by
+  the lead (call 368).
+
+The mends were not sent to a second judge: each is held by a line of
+`demos/pricedas2.sh` that is red on the program before, and the one
+fault of money the worker's mend would have hidden was found by the
+lead's reading. M2W, the window's half, is judged from named seats
+when it is built, on this rule as a person meets it.
+
+Next, in this order (call 366): M3a, M2W, M3b to M3e.

@@ -399,3 +399,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 17059 | Call 366: M3 is cut into five pieces; the first is one road for a sheet's found walls (2026-12-15) |
 | 17097 | Call 367: the pricing rule's judgment, ruled; M2 is not accepted until its mends are (2026-12-15) |
 | 17142 | Call 368: the pricing rule's mends as built; a rule for roofs leaves a low-slope roof (2026-12-15) |
+| 17199 | Call 369: a thing priced as its type or its kind is, accepted (2026-12-15) |

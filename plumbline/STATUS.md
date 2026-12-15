@@ -55,6 +55,10 @@ the build goes on without asking him, and what he is sent is the manual, changed
 - **On a973e0f** (the lead's own runs, 2026-12-15): `tools/check.sh` with the port map passes (1,528 tests
   of the eight crates, 77 command-line demonstrations, the rest as above), and **`tools/committed.sh`
   passes** (143 test runs, alone). M2 is on it, judged, and not accepted: call 367 has its mends.
+- **On 40cb940** (the lead's own runs, 2026-12-15): `tools/check.sh` with the port map passes (1,539 tests
+  of the eight crates, 78 command-line demonstrations, three gates, licences, the window lock, the
+  sample house as it was), and **`tools/committed.sh` passes** (145 test runs, alone). **M2 with its
+  mends is accepted on it (call 369).**
 - **The command line's side, on f0224a4** (the lead's own run, 2026-12-11, `tools/check.sh` with the port map): 1,439 tests
   of the eight crates pass (the model 773, the command line 121, the workbook 7, the BIM
   file 131, the roof 122, the plans 231, the files 10, the bodies 44); all 71 command-line
@@ -140,8 +144,8 @@ the build goes on without asking him, and what he is sent is the manual, changed
 - **`tools/committed.sh`: passed on 61b1024 (139 test runs from a clean copy of the commit, the window's
   crate among them)** (2026-12-12; run with `COMMITTED_LEAN=1 CARGO_INCREMENTAL=0`, call 253, the disk being
   short; it wants more than 4 GB free; it is run with no window run and no other build going: it does not
-  hold the window's lock between its steps). It passed again on 3dad164 (2026-12-14) on fda102c, on d015746, on a3aed8c and on a973e0f
-  (2026-12-15). Nothing after a973e0f is evidence.
+  hold the window's lock between its steps). It passed again on 3dad164 (2026-12-14) on fda102c, on d015746, on a3aed8c, on a973e0f and on
+  40cb940 (2026-12-15). Nothing after 40cb940 is evidence.
 - After the earlier program left the branch, the roofing crate's 122 tests were run
   again and pass (three of them read two of its files, now kept byte for byte in
   `crates/roofing/tests/engine/`). The two rewritten gates were each proved red and
@@ -335,7 +339,7 @@ build it.
 
 ## Where it stopped, and how it is carried on
 
-**As it stands on 2026-12-15 (a973e0f is the last commit checked; what is after it is not evidence). Read this block first.**
+**As it stands on 2026-12-15 (40cb940 is the last commit checked; what is after it is not evidence). Read this block first.**
 
 - **V4e, the Clashes tab's words, is accepted on fda102c (call 352, 2026-12-15)**: on its programs the
   four window runs (`vocab4w` 46 lines, `clashw`, `tradesw`, `saidw`) each passed on a first run, a judge
@@ -388,24 +392,19 @@ build it.
   the model's 796 tests, the command line's 136, the plans' 233, files 11, workbook 7; `mends1`,
   `export`, `database`, `bandwalls`, `findwalls`, `planwalls`. How a pitch with a half is written went to the word pieces (not confirmed from a
   source).
-- **M2, a thing is priced as its type or its kind is: in the tree as a checkpoint, not accepted (calls
-  363, 365; contract 363M2)**: a wall, floor, door or window type says what it is priced as and every
-  one of it takes it, those drawn after as they are drawn; a kind with no type (rooms, roof planes,
-  eaves) says it at the job; `apply` takes a kind, once. `demos/pricedas.sh` (36 lines; 29 red on the
-  program as it was): a made-up cottage of 26 things priced in nine commands, its siding 226, 180, 258
-  and 180 SF as worked by hand, and its estimate the same line for line as a twin priced thing by
-  thing. A job that says none of it is the same file as before. The lead's runs on its tree: the
-  model's 802 tests, the command line's 138, `pricedas`, `trim`, `mends1`, `export`, `database`; the
-  whole check and the commit's check pass on a973e0f. **Judged, and not accepted** (call 367;
-  `research/judgment-pricedas-1215.md`): a rule put lines for building new on a wall marked existing
-  to remain or to demolish, and five smaller things. The mends are decided, their demonstration is
-  written first (`demos/pricedas2.md`), contract 367M2m. **The mends are in the tree as a checkpoint
-  (call 368)**, with one the lead added: a rule for roofs leaves the roof that holds a low-slope area
-  (it had taken shingles). The lead's runs: the model's 809 tests, the command line's 142, `pricedas2`
-  34 of 34 (7 of 34 on the program before). Owed: the whole check and the commit's check on that
-  commit, then acceptance; then the window's half (M2W). **Not right, left**: a
-  thing brought in from a BIM file, a copy and a wall cut in two do not take the rule; types and what a
-  kind is priced as are not a tab of the database workbook.
+- **M2, a thing is priced as its type or its kind is: accepted (call 369; calls 363, 365, 367, 368)**:
+  a wall, floor, door or window type says what it is priced as and every one of it takes it, those
+  drawn after as they are drawn; a kind with no type (rooms, roof planes, eaves) says it at the job;
+  `apply` takes a kind, once. A rule prices new work only: what is marked existing to remain or to
+  demolish, and the roof that holds a low-slope area, are left and named. `demos/pricedas.sh`: a
+  made-up cottage of 26 things priced in nine commands, its siding 226, 180, 258 and 180 SF as worked
+  by hand, its estimate the same line for line as a twin priced thing by thing. `demos/pricedas2.sh`:
+  the judge's findings mended (34 lines; 27 red on the program before). A job that says no rule is the
+  same file as before. Judged (`research/judgment-pricedas-1215.md`); the whole check and the commit's
+  check pass on 40cb940. Owed: the window's half (M2W). **Not right, left**: a thing brought in from a
+  BIM file, a copy and a wall cut in two do not take the rule; a roof with both planes and a low-slope
+  area is priced whole by a rule for roofs; types and what a kind is priced as are not a tab of the
+  database workbook.
 - **M3 is cut into five pieces (call 366)**: M3a, one road for the walls found on a drawn sheet (a
   move out of the command line to where the window can call it; contract 366M3a; `demos/sheetroad.md`,
   written first), then M2W, then M3b (found walls offered in the window), M3c (Face on a drawn sheet),
