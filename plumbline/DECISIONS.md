@@ -16991,3 +16991,15 @@ Types, and what a kind is priced as, are not a tab of the database
 workbook: wall, floor, door and window types have never been one, and
 call 220's second test (every table theirs, written out and brought
 back whole) is not met for them; owed as its own piece.
+
+## Call 364: the four small mends are accepted (2026-12-15)
+
+On a3aed8c (M1's commit a16ebc2 and the papers of call 363 after it),
+the lead's own runs with nothing beside them: `tools/check.sh` PASS
+(1,520 tests of the eight crates, 76 command-line demonstrations with
+none failed, the three gates, licences, the window's lock, the port
+map, the sample whole house `880d9fd3c364b5f7` as it was) and
+`tools/committed.sh` PASS (141 test runs). That was what call 362 left
+owed. What call 362 names as not right stands. It was read by the lead
+and not by a judge: small, each point proven red first, and the walk of
+the whole set after M4 passes over all four.

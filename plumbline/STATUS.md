@@ -49,6 +49,9 @@ the build goes on without asking him, and what he is sent is the manual, changed
   port map, the sample whole house as it was), and **`tools/committed.sh` passes** (139 test runs, alone).
   **The wall finder's second pass, the Whole job mend and walls read from solid bands are accepted on it
   (call 360).**
+- **On a3aed8c** (the lead's own runs, 2026-12-15): `tools/check.sh` with the port map passes (1,520 tests
+  of the eight crates, 76 command-line demonstrations, the rest as above), and **`tools/committed.sh`
+  passes** (141 test runs, alone). **The four small mends of the trial are accepted on it (call 364).**
 - **The command line's side, on f0224a4** (the lead's own run, 2026-12-11, `tools/check.sh` with the port map): 1,439 tests
   of the eight crates pass (the model 773, the command line 121, the workbook 7, the BIM
   file 131, the roof 122, the plans 231, the files 10, the bodies 44); all 71 command-line
@@ -134,8 +137,8 @@ the build goes on without asking him, and what he is sent is the manual, changed
 - **`tools/committed.sh`: passed on 61b1024 (139 test runs from a clean copy of the commit, the window's
   crate among them)** (2026-12-12; run with `COMMITTED_LEAN=1 CARGO_INCREMENTAL=0`, call 253, the disk being
   short; it wants more than 4 GB free; it is run with no window run and no other build going: it does not
-  hold the window's lock between its steps). It passed again on 3dad164 (2026-12-14) on fda102c and on d015746 (2026-12-15). Nothing after
-  d015746 is evidence.
+  hold the window's lock between its steps). It passed again on 3dad164 (2026-12-14) on fda102c, on d015746 and on a3aed8c (2026-12-15). Nothing
+  after a3aed8c is evidence.
 - After the earlier program left the branch, the roofing crate's 122 tests were run
   again and pass (three of them read two of its files, now kept byte for byte in
   `crates/roofing/tests/engine/`). The two rewritten gates were each proved red and
@@ -329,7 +332,7 @@ build it.
 
 ## Where it stopped, and how it is carried on
 
-**As it stands on 2026-12-15 (d015746 is the last commit checked; what is after it is not evidence). Read this block first.**
+**As it stands on 2026-12-15 (a3aed8c is the last commit checked; what is after it is not evidence). Read this block first.**
 
 - **V4e, the Clashes tab's words, is accepted on fda102c (call 352, 2026-12-15)**: on its programs the
   four window runs (`vocab4w` 46 lines, `clashw`, `tradesw`, `saidw`) each passed on a first run, a judge
@@ -375,14 +378,12 @@ build it.
   was started again under one on 2026-12-15) no longer holds every later window run and every
   `tools/quiet.sh` command for good. `tools/window-lock-check.sh` (eight lines, in the whole check) passes;
   red on the tool as it was.
-- **M1, four small faults of the trial: in the tree as a checkpoint, not accepted (calls 361, 362;
-  contract 357M1)**: a saved database with an item priced as an assembly comes into a new job in one
+- **M1, four small faults of the trial: accepted on a3aed8c (calls 361, 362, 364; contract 357M1)**: a saved database with an item priced as an assembly comes into a new job in one
   step; the project manager's list says "Cost only: no overhead, no profit."; `find-walls` refuses a box
   off the sheet and says when one runs off it; a typed price's unit is taken whatever its letters' case.
   `demos/mends1.sh` (19 lines; ten of them red on the program as it was). The lead's runs on its tree:
   the model's 796 tests, the command line's 136, the plans' 233, files 11, workbook 7; `mends1`,
-  `export`, `database`, `bandwalls`, `findwalls`, `planwalls`. Owed: the whole check and the commit's
-  check on its commit. How a pitch with a half is written went to the word pieces (not confirmed from a
+  `export`, `database`, `bandwalls`, `findwalls`, `planwalls`. How a pitch with a half is written went to the word pieces (not confirmed from a
   source). **Next: M2, a thing priced as its type or kind is (call 363, the design; contract 363M2;
   `demos/pricedas.md`, written first, its figures worked by hand: a made-up cottage of 26 things priced
   in nine commands where it took 26, and what is drawn after arrives priced).**
