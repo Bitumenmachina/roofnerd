@@ -975,8 +975,24 @@ fn sheet_run(path: &str, mut job: plumbline_world::job::Job, drawing: &str, rest
     };
     // A CAD drawing's lines were moved by its margin; its page holds no filled shapes.
     let fills: &[plumbline_plans::Fill] = if page.sort == plumbline_plans::Sort::Dxf { &[] } else { &page.fills };
+    // A box that lies wholly off the sheet is refused, and one that runs off it says so (call 361): "0 straight lines" reads as an empty sheet.
+    let mut runs_off = None;
+    if let Some([a, b]) = within {
+        let (lo, hi) = (origin, [origin[0] + size[0] * k, origin[1] + size[1] * k]);
+        let (blo, bhi) = ([a[0].min(b[0]), a[1].min(b[1])], [a[0].max(b[0]), a[1].max(b[1])]);
+        let sheet_is = format!("{} by {}", feet_word(hi[0] - lo[0]), feet_word(hi[1] - lo[1]));
+        if bhi[0] <= lo[0] || blo[0] >= hi[0] || bhi[1] <= lo[1] || blo[1] >= hi[1] {
+            return Err(format!("the box lies off the sheet, which is {sheet_is}: a corner is in feet on the plan, not in the sheet's points"));
+        }
+        if blo[0] < lo[0] - 1e-9 || blo[1] < lo[1] - 1e-9 || bhi[0] > hi[0] + 1e-9 || bhi[1] > hi[1] + 1e-9 {
+            runs_off = Some(format!("the box runs off the sheet, which is {sheet_is}: only the part on it is looked at"));
+        }
+    }
     let found = drawn::find_in_filled(&lines, Some(k), size, origin, &drawn::Extra { dashed: &page.dashed, cuts: &page.cuts }, &drawn::Pick { plan, within }, fills)?;
     let mut out = sheet_said(&found, &name, &scale, &page.lost, page.pictures);
+    if let Some(why) = &runs_off {
+        out = out.replacen('\n', &format!("\n  {why}\n"), 1);
+    }
     // The page's reader does not read words, and says so; this verb does read the sheet's dimension strings (call 188
     // item 9). Where it has read some, it says that, and not that a dimension is typed by whoever reads it.
     const WORDS_NOT_READ: &str = "  not read: the words and figures on the page are drawn and not read: a dimension is typed by whoever reads it\n";

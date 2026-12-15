@@ -285,7 +285,7 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
                 None => (export::estimate_out(&mut job, workbook), "the estimate"),
                 Some(Lens::Supplier) => (export::lens_out(&mut job, Lens::Supplier), "the materials to quote, with none of our prices"),
                 Some(Lens::Subcontractor) => (export::lens_out_for(&mut job, Lens::Subcontractor, flags.get("--division"), flags.get("--system"))?, "the subcontract scope, with none of our prices"),
-                Some(Lens::Pm) => (export::lens_out(&mut job, Lens::Pm), "the lines, the budget by cost type and by division, and what is to verify, with no overhead, profit or price"),
+                Some(Lens::Pm) => (export::lens_out(&mut job, Lens::Pm), "the lines, the budget by cost type and by division, and what is to verify, at cost, with no overhead or profit"),
             };
             let lines: usize = sheets.first().map(|s| s.rows.len().saturating_sub(s.head + 1)).unwrap_or(0);
             if workbook {

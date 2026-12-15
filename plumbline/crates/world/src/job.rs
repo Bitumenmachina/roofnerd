@@ -757,6 +757,9 @@ impl Job {
                             Some((sq, k)) if in_hours && bottom == sq && top == HOURS => (factor / k, top, unit, format!("{HOURS}/{unit}")),
                             _ => (factor, top, bottom, per.to_string()),
                         };
+                        // The line's own unit is the line's unit whatever its letters' case: "30 sf/sheet" on a line in SF (call 361).
+                        let (top, bottom) = (if top.eq_ignore_ascii_case(unit) { unit } else { top }, if bottom.eq_ignore_ascii_case(unit) { unit } else { bottom });
+                        let per = if per.split_once('/') == Some((top, bottom)) { per } else { format!("{top}/{bottom}") };
                         let per = per.as_str();
                         let (order_unit, round_up) = if top == unit && bottom != unit {
                             // Whole ones for a package; hours are not bought whole.

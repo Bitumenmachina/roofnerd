@@ -10,9 +10,14 @@ use crate::editing::all_or_nothing;
 use crate::tables::{self, Brought};
 use crate::Job;
 
-/// The tabs, in the order each depends on the ones before it: an item is drawn as a shape,
-/// where things connect is a row of an item, a price is of an item or a material.
+/// The tabs, in the order they are written in a workbook and listed to a person.
 pub const TABS: [&str; 6] = ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices"];
+
+/// The order of need (call 361): each tab after every tab it names things from. An item is drawn as a
+/// shape and may be priced as an assembly, where things connect is a row of an item, a price is of an
+/// item or a material. No tab names things round a ring, so one order serves. It is the second try of
+/// `bring_in`: a workbook that comes in as it is written is taken as it is written.
+const TAKEN: [&str; 6] = ["Shapes", "Cabinet codes", "Assemblies", "Items", "Connections", "Prices"];
 
 /// One tab of a workbook, or one file of a folder, as it was read.
 #[derive(Clone, Debug, Default)]
@@ -95,59 +100,77 @@ pub fn bring_in(job: &mut Job, given: &[Given], starter: bool) -> Result<Whole, 
     let wanted: Vec<&str> = if starter { TABS.iter().copied().filter(|t| !matches!(*t, "Prices" | "Cabinet codes")).collect() } else { TABS.to_vec() };
     let absent: Vec<&'static str> = TABS.iter().enumerate().filter(|(i, t)| found[*i].is_none() && wanted.contains(t)).map(|(_, t)| *t).collect();
 
-    let mut refused: Vec<String> = Vec::new();
-    let done = all_or_nothing(job, |job| {
-        let mut tabs = Vec::new();
-        for (i, name) in TABS.iter().enumerate() {
-            let Some(g) = found[i] else { continue };
-            let numbers = Some(g.numbers.as_slice());
-            if g.rows.is_empty() {
-                let mut brought = Brought::default();
-                brought.notes.push("the tab has nothing in it".to_string());
-                tabs.push(TabIn { name, brought, kept: 0, lost: g.lost.clone() });
-                continue;
-            }
-            let (brought, kept) = match (*name, starter) {
-                ("Shapes", _) => (tables::shapes_in(job, &g.rows, numbers), 0),
-                ("Items", false) => (tables::items_in(job, &g.rows, numbers), 0),
-                ("Items", true) => match tables::items_in_missing(job, &g.rows, numbers) {
-                    Ok((b, kept)) => (Ok(b), kept.len()),
-                    Err(why) => (Err(why), 0),
-                },
-                ("Cabinet codes", _) => (tables::cabinet_rules_in(job, &g.rows, numbers), 0),
-        ("Connections", false) => (tables::connections_in(job, &g.rows, numbers), 0),
-                ("Connections", true) => match tables::connections_in_missing(job, &g.rows, numbers) {
-                    Ok((b, kept)) => (Ok(b), kept.len()),
-                    Err(why) => (Err(why), 0),
-                },
-                ("Assemblies", _) => (tables::assemblies_in(job, &g.rows, numbers), 0),
-                // A price may be for a material only the price list knows: it is made, as it was when it was written out.
-                _ => (tables::prices_in(job, &g.rows, numbers, None, true, None), 0),
-            };
-            match brought {
-                Ok(brought) => {
-                    for (row, why) in &brought.not_used {
-                        refused.push(format!("  tab {name}, row {row}: {why}"));
-                    }
-                    tabs.push(TabIn { name, brought, kept, lost: g.lost.clone() });
+    // One try, the tabs taken in `order`. Each refusal comes with its tab's place in `TABS`: what is said to a person is in the order the tabs are written in.
+    let attempt = |job: &mut Job, order: &[&'static str; 6]| {
+        let mut refused: Vec<(usize, String)> = Vec::new();
+        let done = all_or_nothing(job, |job| {
+            let mut tabs = Vec::new();
+            for name in order.iter() {
+                let i = TABS.iter().position(|t| t == name).unwrap_or(0);
+                let Some(g) = found[i] else { continue };
+                let numbers = Some(g.numbers.as_slice());
+                if g.rows.is_empty() {
+                    let mut brought = Brought::default();
+                    brought.notes.push("the tab has nothing in it".to_string());
+                    tabs.push(TabIn { name, brought, kept: 0, lost: g.lost.clone() });
+                    continue;
                 }
-                Err(why) => refused.push(format!("  tab {name}: {why}")),
+                let (brought, kept) = match (*name, starter) {
+                    ("Shapes", _) => (tables::shapes_in(job, &g.rows, numbers), 0),
+                    ("Items", false) => (tables::items_in(job, &g.rows, numbers), 0),
+                    ("Items", true) => match tables::items_in_missing(job, &g.rows, numbers) {
+                        Ok((b, kept)) => (Ok(b), kept.len()),
+                        Err(why) => (Err(why), 0),
+                    },
+                    ("Cabinet codes", _) => (tables::cabinet_rules_in(job, &g.rows, numbers), 0),
+            ("Connections", false) => (tables::connections_in(job, &g.rows, numbers), 0),
+                    ("Connections", true) => match tables::connections_in_missing(job, &g.rows, numbers) {
+                        Ok((b, kept)) => (Ok(b), kept.len()),
+                        Err(why) => (Err(why), 0),
+                    },
+                    ("Assemblies", _) => (tables::assemblies_in(job, &g.rows, numbers), 0),
+                    // A price may be for a material only the price list knows: it is made, as it was when it was written out.
+                    _ => (tables::prices_in(job, &g.rows, numbers, None, true, None), 0),
+                };
+                match brought {
+                    Ok(brought) => {
+                        for (row, why) in &brought.not_used {
+                            refused.push((i, format!("  tab {name}, row {row}: {why}")));
+                        }
+                        tabs.push(TabIn { name, brought, kept, lost: g.lost.clone() });
+                    }
+                    Err(why) => refused.push((i, format!("  tab {name}: {why}"))),
+                }
             }
-        }
-        if refused.is_empty() {
-            Ok(tabs)
-        } else {
-            Err(String::new())
-        }
-    });
+            if refused.is_empty() {
+                tabs.sort_by_key(|t: &TabIn| TABS.iter().position(|n| *n == t.name).unwrap_or(0));
+                Ok(tabs)
+            } else {
+                Err(String::new())
+            }
+        });
+        (done, refused)
+    };
+    // The tabs are taken as they are written, which is the order a job made by taking them one table at a time has (the
+    // same numbering of what is made). A workbook whose rows name what is in a tab taken later (an item priced as an
+    // assembly the workbook also holds) is refused by that try and taken again in the order of need, each tab after every
+    // tab it names things from (call 361). The job is as it was between the two (`all_or_nothing`).
+    let (mut done, mut refused) = attempt(job, &TABS);
+    if done.is_err() && !refused.is_empty() {
+        (done, refused) = attempt(job, &TAKEN);
+    }
     match done {
         Ok(tabs) => Ok(Whole { tabs, not_read, absent }),
         Err(why) if refused.is_empty() => Err(why),
-        Err(_) => Err(format!(
-            "nothing was brought in: a database comes in whole or not at all, and {} cannot be used\n{}\nthe job is as it was",
-            plural(refused.len(), "place in it", "places in it"),
-            refused.join("\n")
-        )),
+        Err(_) => {
+            refused.sort_by_key(|(i, _)| *i);
+            let refused: Vec<String> = refused.into_iter().map(|(_, why)| why).collect();
+            Err(format!(
+                "nothing was brought in: a database comes in whole or not at all, and {} cannot be used\n{}\nthe job is as it was",
+                plural(refused.len(), "place in it", "places in it"),
+                refused.join("\n")
+            ))
+        }
     }
 }
 

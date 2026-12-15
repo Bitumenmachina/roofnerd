@@ -1,0 +1,27 @@
+# What demos/mends1.sh said on the programs frozen before the mends of calls 357 and 361 (every job made up). Nine points hold today and are kept; the rest are red.
+using the program in <the frozen programs>, not building
+== n1
+PASS n1a: job A's database written: my database from A.json, a tab for each table: Shapes 101, Items 57, Cabinet codes 8, Connections 5, Asse
+FAIL n1b: into a new job: exit 1, plumbline: db.xlsx: nothing was brought in: a database comes in whole or not at all, and 1 place in 
+FAIL n1c: the six tables written from B are byte for byte A's
+FAIL n1d: B says the range is priced as "Electrical equipment"
+PASS n1e: without the assembly's row: exit 1, the row and the assembly named, the job as it was, the file unchanged
+PASS n1f: the tabs in the reverse order come in the same (a database with no item priced as an assembly): exit 0 (holds today, kept)
+FAIL n1g: the reverse order of job A's own workbook comes in the same: exit 1
+== n2
+FAIL n2a: the second line: "Every line of the estimate with its hours, what is ordered, its cost type, its division and its code. No overhead, no profit and no price are in this list."
+FAIL n2b: the command says: wrote pm.csv: the lines, the budget by cost type and by division, and what is to verify, with no overhead, profit or price of h.json, 432 rows under its heading
+FAIL n2c: the workbook's list says the same: 
+PASS n2d: the Amount column adds to 393981.66; the job cost the estimate prints is 393981.66
+== n3
+FAIL n3a: a box wholly off the sheet: exit 0, 8 line: sheet "Made-up plan": 0 straight lines read, at 1/4" = 1'-0"
+PASS n3b: a box on the sheet: exit 0, 14 walls found (14 with no box), 10 of them from the bands, nothing said of the sheet's edge
+FAIL n3c: a box half off: exit 0, 1 walls found, as the part on the sheet gives (1); 0 line says it runs off the sheet
+== n4
+FAIL n4-LB: $1.10/LB on the bars: exit 1; the line's amount is none; 60.12 lb x 1.10 = 66.13; plumbline: "$1.10/LB" is a price per LB, and this is priced per lb; a price does not carry from one unit to another
+PASS n4-lb: $1.10/lb on the bars: exit 0; the line's amount is 66.13; 60.12 lb x 1.10 = 66.13; set footing-0004 unit cost = $1.10/lb (Known)
+PASS n4-other: $1.10/LF on the bars is refused in the same words: exit 1, plumbline: "$1.10/LF" is a price per LF, and this is priced per lb; a price does not carry from one unit to another
+PASS n4-list: a list with the unit as lb sets the price of the material bought by the LB (holds today, kept)
+PASS n4-listLF: a row per LF is said not to be used (holds today, kept)
+
+mends1: 10 points fail

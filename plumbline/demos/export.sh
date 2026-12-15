@@ -126,7 +126,7 @@ echo "    one line; no price and no amount in it"
 echo
 echo "== The project manager's lens: every line, the budget by class, what is to verify; no markup =="
 "$P" export pm "$J" "$T/pm.csv" | sed "s|$T/||g; s/^/    /"
-says "$T/pm.csv" "No overhead, no profit and no price are in this list."
+says "$T/pm.csv" "Cost only: no overhead, no profit."
 says "$T/pm.csv" "south,Install panels,Labor,,16.7705,hr,16.7705,1207.48,Known,"
 says "$T/pm.csv" "Labor,2147.97,29.8328,3,Assumed"
 says "$T/pm.csv" "Fabrication,402.50,6.7082,2,Known"

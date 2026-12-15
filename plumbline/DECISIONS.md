@@ -16878,3 +16878,47 @@ Not in this piece, from the same list of the trial and still owed: one
 thing with two numberings; ids that move with the order things are made;
 a casement pair read as "one sash, one light"; each command reading the
 whole job file again.
+
+## Call 362: the four small mends, as built; in the tree as a checkpoint (2026-12-15)
+
+Contract 357M1, read at hand-back: the diff, the red run kept in
+`demos/mends1-before.txt` (ten points fail on the program as it was,
+every one a point the paper marks "today"; the nine that hold today
+pass) and the lead's own runs (below).
+
+**As built.**
+
+- **A database into a new job.** The tabs are taken as they are written
+  first; if that is refused they are taken again in the order of need
+  (Shapes, Cabinet codes, Assemblies, Items, Connections, Prices), the
+  job being as it was between the two tries. **This departs from call
+  361 point 1 as it was written** ("Items come after Assemblies when
+  they are taken"), and is accepted: taking them in the order of need
+  always moves the numbering of what is made, and two tests hold a
+  starter database byte for byte to the tables brought in one by one
+  (`call223m` in the model and at the command line). A workbook that
+  comes in today comes in with the numbers it had; only one that was
+  refused takes the other order. What is refused is said in the order
+  the tabs are written.
+- **The project manager's list** says "Cost only: no overhead, no
+  profit." and the command "at cost, with no overhead or profit"; so
+  does the window's line for the same file. **Expectation changed**:
+  `demos/export.sh` line 129, the one sentence. `SPEC.md` quoted the old
+  words in one place and has the new.
+- **`find-walls`** refuses a box wholly off the sheet in one line with
+  the sheet's size in feet, and says in one line when a box runs off
+  it. The finder is untouched.
+- **A unit in other letters**: a typed price's unit, and the line's own
+  unit in an order conversion typed on a line ("30 sf/sheet" on a line
+  in SF). The second was the worker's find under the contract's
+  "wherever else", in `crates/world/src/job.rs`, outside the files
+  named; read and kept. The trial's own case was `$1.10/LB` on a bar
+  line that is by the `lb`.
+- No test or assertion removed, renamed or eased. Eight tests added
+  (five in the model, three at the command line).
+
+**Not right, left**: the test that refusals come in the written order
+has only one tab refused in it, so it holds less than its name says;
+the test of a box half off the sheet does not count the walls found
+(the demonstration does). `lb` and `LB` are still one thing in two
+forms (call 361 point 4).

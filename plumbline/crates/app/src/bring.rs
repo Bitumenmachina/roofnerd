@@ -315,7 +315,7 @@ pub fn write_out(doc: &mut Doc, what: crate::model::WriteOut) {
                 let (sheets, said) = match what {
                     WriteOut::Supplier => (export::lens_out(&mut doc.job, Lens::Supplier), "the materials to quote, with none of our prices"),
                     WriteOut::Subcontractor => (export::lens_out(&mut doc.job, Lens::Subcontractor), "the subcontract scope, with none of our prices"),
-                    WriteOut::Pm => (export::lens_out(&mut doc.job, Lens::Pm), "the lines, the budget and the VIF list, with no overhead, profit or price"),
+                    WriteOut::Pm => (export::lens_out(&mut doc.job, Lens::Pm), "the lines, the budget and the VIF list, at cost, with no overhead or profit"),
                     _ => (export::estimate_out(&mut doc.job, true), "the estimate, its amounts, recap and price as formulas"),
                 };
                 let (bytes, formulas) = plumbline_sheets::workbook(&sheets)?;

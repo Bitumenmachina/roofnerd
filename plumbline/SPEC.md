@@ -1072,7 +1072,7 @@ lays out one lens on it; `plumbline_sheets::xlsx` writes sheets as a workbook an
   group with a line that has no quantity has no quantity, and says which line.
   Subcontractor: the lines classed Subcontract, with quantities; no price. PM: every
   line with its hours, class and code; the budget by class; the verify-in-field list;
-  no overhead, profit or price. A line with no class is in no lens but the PM's, and
+  at cost, no overhead or profit. A line with no class is in no lens but the PM's, and
   each of the other two says so.
 * **`plumbline_ifc::write::export` writes the building as IFC4**, lengths in feet:
   levels; walls as a rectangle on plan pushed up, each door and window in a hole cut

@@ -375,11 +375,15 @@ build it.
   was started again under one on 2026-12-15) no longer holds every later window run and every
   `tools/quiet.sh` command for good. `tools/window-lock-check.sh` (eight lines, in the whole check) passes;
   red on the tool as it was.
-- **Next: M1, four small faults of the trial (call 361; contract 357M1; `demos/mends1.md`, written
-  first, each fault seen red by the lead on a made-up job)**: a saved database into a new job in one
-  step, the project manager's list's words, a box off the sheet, a unit whatever its letters' case. How a
-  pitch with a half is written goes to the word pieces (not confirmed from a source). Then M2, which the
-  lead designs.
+- **M1, four small faults of the trial: in the tree as a checkpoint, not accepted (calls 361, 362;
+  contract 357M1)**: a saved database with an item priced as an assembly comes into a new job in one
+  step; the project manager's list says "Cost only: no overhead, no profit."; `find-walls` refuses a box
+  off the sheet and says when one runs off it; a typed price's unit is taken whatever its letters' case.
+  `demos/mends1.sh` (19 lines; ten of them red on the program as it was). The lead's runs on its tree:
+  the model's 796 tests, the command line's 136, the plans' 233, files 11, workbook 7; `mends1`,
+  `export`, `database`, `bandwalls`, `findwalls`, `planwalls`. Owed: the whole check and the commit's
+  check on its commit. How a pitch with a half is written went to the word pieces (not confirmed from a
+  source). **Next: M2, a thing priced as its type or kind is (the lead's design).**
 - **The window's path was walked on the reference sheet (call 349, 2026-12-15)**: from an empty job, bring
   in, scale from one dimension, trace, door, window, floor, room, roof, save, the house in 3D: every step
   passed, with faults (`research/trial-window-reference-1215.md`, nothing of the set in it). **Not right,

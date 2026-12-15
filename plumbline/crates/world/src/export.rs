@@ -10,7 +10,7 @@
 //! * **subcontractor**: the scope and quantities of the lines classed Subcontract, with
 //!   none of our prices;
 //! * **PM**: every line with its hours, what is ordered, its class and its code; the
-//!   budget by class; what is to verify in the field. No overhead, profit or price.
+//!   budget by class; what is to verify in the field. Cost only: no overhead, no profit.
 //!
 //! In the workbook an amount is a formula (the quantity times the price, to the cent),
 //! each class of the recap is a formula over the amounts, and overhead, profit and the
@@ -571,7 +571,7 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
             let mut code = |path: &str| job.find(path).and_then(|e| job.world.get::<WorkCode>(e)).and_then(|c| c.wbs.value.clone()).unwrap_or_default();
             let mut lines: Vec<Vec<Out>> = vec![
                 vec![text(format!("{title}: for the project manager"))],
-                vec![text("Every line of the estimate with its hours, what is ordered, its cost type, its division and its code. No overhead, no profit and no price are in this list.")],
+                vec![text("Every line of the estimate with its hours, what is ordered, its cost type, its division and its code. Cost only: no overhead, no profit.")],
                 vec![],
                 ["Element", "Line", "Cost type", "Code", "Quantity", "Unit", "Hours", "Amount", "How sure", "Note", "Division", "Work"].iter().map(|h| text(*h)).collect(),
             ];

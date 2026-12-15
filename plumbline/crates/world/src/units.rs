@@ -660,7 +660,7 @@ pub fn parse_price(text: &str, per: &str) -> Result<f64, String> {
     };
     let number = number.trim_end_matches('$').trim().trim_start_matches('$').trim();
     if let Some(unit) = unit {
-        if unit != wanted {
+        if !unit.eq_ignore_ascii_case(wanted) {
             return Err(format!("{text:?} is a price per {unit}, and this is priced per {wanted}; a price does not carry from one unit to another"));
         }
     }
