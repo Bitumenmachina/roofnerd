@@ -40,17 +40,24 @@ pub fn find(lines: &[[[f64; 2]; 2]], feet_per_unit: Option<f64>, page: [f64; 2],
 
 /// `find`, told which of the lines are dashed and where the page cut lines off.
 pub fn find_on(lines: &[[[f64; 2]; 2]], feet_per_unit: Option<f64>, page: [f64; 2], origin: P2, extra: &Extra) -> Drawn {
-    find_all(lines, feet_per_unit, page, origin, extra)
+    find_all(lines, feet_per_unit, page, origin, extra, &[])
 }
 
 /// `find_on`, with the part of the sheet the person says is the plan: a box round it (`within`, corners in feet on the plan), a
 /// drawing by its number (`plan`, counted from 1 as `Drawn::drawings` lists them, the largest first), or both: the number then
 /// counts the drawings found inside the box. A number the sheet does not have is refused, with how many it has.
 pub fn find_in(lines: &[[[f64; 2]; 2]], feet_per_unit: Option<f64>, page: [f64; 2], origin: P2, extra: &Extra, pick: &Pick) -> Result<Drawn, String> {
+    find_in_filled(lines, feet_per_unit, page, origin, extra, pick, &[])
+}
+
+/// `find_in`, told the shapes the page fills (call 358): where solid bands of one shade make walls, they are the walls, and lines are
+/// paired only where no band stands. With no fills it is `find_in`, to the letter.
+#[allow(clippy::too_many_arguments)]
+pub fn find_in_filled(lines: &[[[f64; 2]; 2]], feet_per_unit: Option<f64>, page: [f64; 2], origin: P2, extra: &Extra, pick: &Pick, fills: &[crate::Fill]) -> Result<Drawn, String> {
     let Some(k) = feet_per_unit.filter(|k| k.is_finite() && *k > 0.0) else {
-        return Ok(find_all(lines, feet_per_unit, page, origin, extra));
+        return Ok(find_all(lines, feet_per_unit, page, origin, extra, fills));
     };
-    let Some(bx) = pick.within else { return find_core(lines, feet_per_unit, page, origin, extra, pick.plan, &[]) };
+    let Some(bx) = pick.within else { return find_core(lines, feet_per_unit, page, origin, extra, pick.plan, &[], fills) };
     // Lines kept to a box, with the dashed marks and the cuts that go with them.
     let (lo, hi) = ([bx[0][0].min(bx[1][0]), bx[0][1].min(bx[1][1])], [bx[0][0].max(bx[1][0]), bx[0][1].max(bx[1][1])]);
     let slack = INCH / 12.0;
@@ -85,13 +92,15 @@ pub fn find_in(lines: &[[[f64; 2]; 2]], feet_per_unit: Option<f64>, page: [f64; 
     let marks: Vec<usize> = (first_dashed..first_dashed + ds.len()).collect();
     ls.extend(ds);
     let cuts: Vec<P2> = extra.cuts.iter().copied().filter(|p| inside(*p)).collect();
-    let mut d = find_core(&ls, feet_per_unit, page, origin, &Extra { dashed: &marks, cuts: &cuts }, pick.plan, &edge)?;
+    // The filled shapes wholly inside the box, as the lines are.
+    let fills_in: Vec<crate::Fill> = fills.iter().filter(|f| f.outline.iter().flatten().all(|p| inside(*p))).cloned().collect();
+    let mut d = find_core(&ls, feet_per_unit, page, origin, &Extra { dashed: &marks, cuts: &cuts }, pick.plan, &edge, &fills_in)?;
     d.counts.outside = outside;
     d.within = Some(bx);
     // A line that crosses the box's edge is left out whole, and a wall drawn with it is not found, or is found short: the walls of the
     // whole sheet that lie partly in the box and partly out of it are named (call 191 item 5).
     if straddling > 0 {
-        let full = find_all(lines, feet_per_unit, page, origin, extra);
+        let full = find_all(lines, feet_per_unit, page, origin, extra, fills);
         let at = |p: P2| p[0] >= lo[0] - slack && p[0] <= hi[0] + slack && p[1] >= lo[1] - slack && p[1] <= hi[1] + slack;
         for w in &full.walls {
             if at(w.from) != at(w.to) {
@@ -102,12 +111,13 @@ pub fn find_in(lines: &[[[f64; 2]; 2]], feet_per_unit: Option<f64>, page: [f64; 
     Ok(d)
 }
 
-pub(super) fn find_all(lines: &[[[f64; 2]; 2]], feet_per_unit: Option<f64>, page: [f64; 2], origin: P2, extra: &Extra) -> Drawn {
-    find_core(lines, feet_per_unit, page, origin, extra, None, &[]).unwrap_or_default()
+pub(super) fn find_all(lines: &[[[f64; 2]; 2]], feet_per_unit: Option<f64>, page: [f64; 2], origin: P2, extra: &Extra, fills: &[crate::Fill]) -> Drawn {
+    find_core(lines, feet_per_unit, page, origin, extra, None, &[], fills).unwrap_or_default()
 }
 
 /// `edge`: lines that cross the edge of the person's box, not looked at as walls' lines, only as lines a face may stop at.
-pub(super) fn find_core(lines: &[[[f64; 2]; 2]], feet_per_unit: Option<f64>, page: [f64; 2], origin: P2, extra: &Extra, plan: Option<usize>, edge: &[[[f64; 2]; 2]]) -> Result<Drawn, String> {
+#[allow(clippy::too_many_arguments)]
+pub(super) fn find_core(lines: &[[[f64; 2]; 2]], feet_per_unit: Option<f64>, page: [f64; 2], origin: P2, extra: &Extra, plan: Option<usize>, edge: &[[[f64; 2]; 2]], fills: &[crate::Fill]) -> Result<Drawn, String> {
     let mut out = Drawn::default();
     let Some(k) = feet_per_unit.filter(|k| k.is_finite() && *k > 0.0) else {
         out.no_scale = true;
@@ -115,6 +125,9 @@ pub(super) fn find_core(lines: &[[[f64; 2]; 2]], feet_per_unit: Option<f64>, pag
     };
     let min_len = MIN_FACE.max(LETTER_PT * k);
     let dashed_at: std::collections::HashSet<usize> = extra.dashed.iter().copied().collect();
+    // Bands first (call 358): where solid fills of one shade make walls, they are the walls, and their sides are no lines to pair.
+    let bands = if fills.is_empty() { bands::Bands::default() } else { bands::read(fills, lines, k, &dashed_at) };
+    let banded = !bands.walls.is_empty();
     let mut segs: Vec<Seg> = Vec::new();
     let mut dsegs: Vec<Seg> = Vec::new();
     for (li, l) in lines.iter().enumerate() {
@@ -125,12 +138,14 @@ pub(super) fn find_core(lines: &[[[f64; 2]; 2]], feet_per_unit: Option<f64>, pag
             // A wall's lines are solid (call 186): a dashed line is looked at for what it may be and for nothing else.
             if dashed_at.contains(&li) {
                 dsegs.push(Seg { a, b, len });
+            } else if banded && bands.edges[li] {
+                out.counts.band_sides += 1;
             } else {
                 segs.push(Seg { a, b, len });
             }
         }
     }
-    out.counts.lines = segs.len() + dsegs.len();
+    out.counts.lines = segs.len() + dsegs.len() + out.counts.band_sides;
     out.counts.dashed = dsegs.len();
     out.overhead = overhead_of(&dsegs, k, origin);
     if segs.len() > MOST_SEGS {
@@ -460,6 +475,35 @@ pub(super) fn find_core(lines: &[[[f64; 2]; 2]], feet_per_unit: Option<f64>, pag
     }
 
     let mut cands = cands_of(&faces, &pairs, &dropped, &conflict, &loser, &layered, &joined, &segs, &alive, &why, &of, min_len, origin, &mut out);
+    if banded {
+        // A pair that lies on a band is the band's wall, and is not said twice.
+        let on_band = |c: &Cand| {
+            let f = &faces[c.a];
+            (0..5).filter(|i| bands.holds(at(f.u, f.n, c.t0 + (c.t1 - c.t0) * (*i as f64 + 0.5) / 5.0, c.cc))).count() >= 3
+        };
+        let before = cands.len();
+        cands.retain(|c| !on_band(c));
+        out.counts.on_bands = before - cands.len();
+        // A pair inside a room the bands close round is a counter, a shelf, cabinets: the sheet fills its walls, and these are not filled.
+        for c in cands.iter_mut().filter(|c| c.doubt.is_none() && !c.loser) {
+            let f = &faces[c.a];
+            let m = at(f.u, f.n, (c.t0 + c.t1) / 2.0, c.cc);
+            let closed = [f.u, [-f.u[0], -f.u[1]], f.n, [-f.n[0], -f.n[1]]].iter().all(|d| bands.walls.iter().any(|w| bands::ray_hits(m, *d, w)));
+            if closed {
+                c.doubt = Some(format!("two lines {} apart inside a room the filled walls close round (a counter, a shelf, cabinets): the sheet fills its walls, and these lines are not filled", inch_said(c.thick).replace("0' ", "")));
+            }
+        }
+        // The bands' walls, each on a face of its own.
+        for w in &bands.walls {
+            let iv = vec![(w.t0, w.t1)];
+            faces.push(Face { u: w.u, n: perp(w.u), c: w.cc, iv: iv.clone(), ivb: iv.clone(), longest: w.t1 - w.t0, raw: iv, met: Vec::new() });
+            cands.push(Cand { a: faces.len() - 1, cc: w.cc, thick: w.thick, t0: w.t0, t1: w.t1, openings: w.openings.iter().map(|&(x, y, glass)| (x, y, glass, true)).collect(), doubt: None, loser: false, lines: 0, joined: 1, band: true });
+        }
+        out.counts.band_walls = bands.walls.len();
+        for (said, p) in &bands.notes {
+            out.notes.push(said.replace("{at}", &place_said(shift(*p, origin))));
+        }
+    }
     let n1 = cands.len();
     // 4b. A second look (call 346), at the lines no wall was found in and nothing else: a wall's face run on past it, end to end with
     // another wall's face, a door's leaf or a line across a bay's mouth, is its face as far as the other face goes, where that face
@@ -540,8 +584,12 @@ pub(super) fn find_core(lines: &[[[f64; 2]; 2]], feet_per_unit: Option<f64>, pag
                 (best1, touch1) = (best, touch);
             }
             // The walls found first are grouped among themselves only: a wall of the second look joins no two of them.
+            // A band's ends are its own (call 358): they are not carried, but what they meet is told as for any wall.
+            let own = cands[i].band;
             if let Some((_, x, j)) = best1 {
-                e1[end] = x;
+                if !own {
+                    e1[end] = x;
+                }
                 meets1[i][end] = true;
                 if i < n1 {
                     edges1.push((i, j));
@@ -553,8 +601,10 @@ pub(super) fn find_core(lines: &[[[f64; 2]; 2]], feet_per_unit: Option<f64>, pag
                 }
             }
             if let Some((_, x, _)) = best {
-                e[end] = x;
-                te[end] = dot(ui, x);
+                if !own {
+                    e[end] = x;
+                    te[end] = dot(ui, x);
+                }
                 meets[i][end] = true;
             } else if touch.is_some() {
                 meets[i][end] = true;
@@ -567,7 +617,11 @@ pub(super) fn find_core(lines: &[[[f64; 2]; 2]], feet_per_unit: Option<f64>, pag
     for i in 0..nw {
         if cands[i].doubt.is_none() && !meets1[i][0] && !meets1[i][1] {
             let len = norm(sub(ends1[i][1], ends1[i][0]));
-            cands[i].doubt = Some(format!("two lines {} apart and {} long that meet no other wall at either end (a counter's edge, a beam shown, a stair's side)", inch_said(cands[i].thick).replace("0' ", ""), inch_said(len)));
+            cands[i].doubt = Some(if cands[i].band {
+                format!("a filled band {} thick and {} long that meets no other wall at either end (the sheet's legend, a bar, a bench)", inch_said(cands[i].thick).replace("0' ", ""), inch_said(len))
+            } else {
+                format!("two lines {} apart and {} long that meet no other wall at either end (a counter's edge, a beam shown, a stair's side)", inch_said(cands[i].thick).replace("0' ", ""), inch_said(len))
+            });
         }
     }
     // The drawings of the sheet (call 188 item 6, call 191 items 1, 3 and 4), told from EVERY wall found, in doubt or not, so a plan whose
@@ -699,7 +753,9 @@ pub(super) fn find_core(lines: &[[[f64; 2]; 2]], feet_per_unit: Option<f64>, pag
             }
             let others: Vec<f64> = members.iter().copied().filter(|&j| j != i && !cands[j].loser).map(|j| cands[j].thick).collect();
             if !others.is_empty() && others.iter().all(|&t| cands[i].thick >= t + THICK_MORE) {
-                cands[i].doubt = Some(format!("two lines {} apart, thicker than every other wall found on the sheet ({} at most) and the only one that thick (a closet shelf, a bench, a ledge)", inch_said(cands[i].thick).replace("0' ", ""), inch_said(others.iter().cloned().fold(0.0, f64::max)).replace("0' ", "")));
+                let what = if cands[i].band { "a filled band" } else { "two lines" };
+                let how = if cands[i].band { "thick" } else { "apart" };
+                cands[i].doubt = Some(format!("{what} {} {how}, thicker than every other wall found on the sheet ({} at most) and the only one that thick (a closet shelf, a bench, a ledge)", inch_said(cands[i].thick).replace("0' ", ""), inch_said(others.iter().cloned().fold(0.0, f64::max)).replace("0' ", "")));
             }
         }
     }
@@ -772,7 +828,7 @@ pub(super) fn find_core(lines: &[[[f64; 2]; 2]], feet_per_unit: Option<f64>, pag
             std::mem::swap(&mut p, &mut q);
         }
         ops.sort_by(|x, y| x.from.total_cmp(&y.from));
-        out.walls.push(Wall { from: p, to: q, thickness: c.thick, openings: ops, doubt: c.doubt.clone(), lines: c.lines, joined: c.joined });
+        out.walls.push(Wall { from: p, to: q, thickness: c.thick, openings: ops, doubt: c.doubt.clone(), lines: c.lines, joined: c.joined, band: c.band });
     }
     // The drawings listed (the clusters above), each with its walls, its size and how much of it is in doubt.
     if !listed.is_empty() {
@@ -866,6 +922,8 @@ pub(super) fn find_core(lines: &[[[f64; 2]; 2]], feet_per_unit: Option<f64>, pag
             }
         }
     }
+    // The sides of the bands are the lines of the walls read from them.
+    out.counts.in_walls += out.counts.band_sides;
     // Long lines left over that meet end to end in an outline (a house or a room drawn with one line a wall): a thickness
     // cannot be read from one line, and it is said (call 186).
     {
@@ -1208,7 +1266,7 @@ pub(super) fn cands_of(faces: &[Face], pairs: &[(usize, usize, f64, Iv)], droppe
                     .map(|(ix, &(x, y))| (x, y, across(x, y) >= 2, ix < n_cut))
                     .collect();
                 ops.sort_by(|p, q| p.0.total_cmp(&q.0));
-                cands.push(Cand { a: *a, cc, thick, t0: s0, t1: s1, openings: ops, doubt: conflict[pi].clone(), loser: loser[pi], lines: layered[pi], joined: joined[pi] });
+                cands.push(Cand { a: *a, cc, thick, t0: s0, t1: s1, openings: ops, doubt: conflict[pi].clone(), loser: loser[pi], lines: layered[pi], joined: joined[pi], band: false });
             }
         }
     }

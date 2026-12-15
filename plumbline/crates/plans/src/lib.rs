@@ -10,7 +10,8 @@
 //! What a file could not give is said, not dropped (`Page::lost`): a curve is known by
 //! its two ends only; words are drawn and not read; a picture has no lines at all; lines
 //! under a point long, lines in white, dashed lines and lines under a mask are each
-//! counted and said. The edges of filled shapes are lines, as strokes are.
+//! counted and said. The edges of filled shapes are lines, as strokes are; a filled shape is kept as well, with its shade
+//! (`Page::fills`, call 358): many sheets fill their new walls solid.
 
 pub mod drawn;
 pub mod dxf;
@@ -82,7 +83,29 @@ pub struct Page {
     pub pictures: usize,
     /// What reading it could not give, each in a sentence.
     pub lost: Vec<String>,
+    /// The shapes the page fills, each with its outline and shade (call 358). White shapes are not among them. Read again from the
+    /// drawing's file each time; a job does not keep them.
+    pub fills: Vec<Fill>,
 }
+
+/// A shape filled on a page (call 358).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Fill {
+    /// Its outline: each closed piece of it, as its corners in the page's units from the lower-left corner (a curve by its ends).
+    pub outline: Vec<Vec<[f64; 2]>>,
+    /// Its shade, red, green and blue, 0 to 255 (black for a pattern).
+    pub shade: [u8; 3],
+    /// Filled in one shade (true), or with a pattern (false).
+    pub solid: bool,
+    /// Whether a point is inside it by the even-odd rule (true) or by the nonzero rule.
+    pub even_odd: bool,
+    /// White squares drawn over it afterwards (left, bottom, right, top, in the page's units from its lower-left corner): what they
+    /// cover is blanked out, as a draughtsman blanks a wall's fill at a door.
+    pub blanked: Vec<[f64; 4]>,
+}
+
+/// The most filled shapes kept from one page.
+pub const MOST_FILLS: usize = 200_000;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Sort {
@@ -160,6 +183,9 @@ struct Lines {
     odd_white: usize,
     kept: Vec<[[f64; 2]; 2]>,
     over: usize,
+    /// The filled shapes (call 358), and how many past `MOST_FILLS` were not kept.
+    fills: Vec<Fill>,
+    fills_over: usize,
     curves: usize,
     pictures: usize,
     words: usize,
@@ -325,6 +351,53 @@ fn straight_pieces(path: &BezPath) -> usize {
     path.elements().iter().filter(|el| matches!(el, PathEl::LineTo(_) | PathEl::ClosePath)).count()
 }
 
+impl Lines {
+    /// A filled shape kept as one (call 358): its outline on the page, from its lower-left corner up. One a square clip hides whole,
+    /// or wholly off the page, is not kept.
+    fn fill(&mut self, path: &BezPath, to_page: hayro::kurbo::Affine, shade: [u8; 3], solid: bool, even_odd: bool) {
+        let mut rings: Vec<Vec<[f64; 2]>> = Vec::new();
+        for el in path.elements() {
+            match *el {
+                PathEl::MoveTo(p) => rings.push(vec![{
+                    let q = to_page * p;
+                    [q.x, q.y]
+                }]),
+                PathEl::LineTo(p) | PathEl::QuadTo(_, p) | PathEl::CurveTo(_, _, p) => {
+                    let q = to_page * p;
+                    match rings.last_mut() {
+                        Some(r) => r.push([q.x, q.y]),
+                        None => rings.push(vec![[q.x, q.y]]),
+                    }
+                }
+                PathEl::ClosePath => {}
+            }
+        }
+        rings.retain(|r| r.len() >= 3 && r.iter().all(|p| p[0].is_finite() && p[1].is_finite()));
+        if rings.is_empty() {
+            return;
+        }
+        let (mut lo, mut hi) = ([f64::MAX; 2], [f64::MIN; 2]);
+        for p in rings.iter().flatten() {
+            for d in 0..2 {
+                lo[d] = lo[d].min(p[d]);
+                hi[d] = hi[d].max(p[d]);
+            }
+        }
+        let hidden = self.clips.iter().flatten().any(|&[x0, y0, x1, y1]| hi[0] < x0 || lo[0] > x1 || hi[1] < y0 || lo[1] > y1);
+        let off = self.width > 0.0 && self.height > 0.0 && (hi[0] < 0.0 || lo[0] > self.width || hi[1] < 0.0 || lo[1] > self.height);
+        if hidden || off {
+            return;
+        }
+        if self.fills.len() >= MOST_FILLS {
+            self.fills_over += 1;
+            return;
+        }
+        let h = self.height;
+        let outline = rings.into_iter().map(|r| r.into_iter().map(|p| [p[0], h - p[1]]).collect()).collect();
+        self.fills.push(Fill { outline, shade, solid, even_odd, blanked: Vec::new() });
+    }
+}
+
 impl<'a> Device<'a> for Lines {
     fn draw_path(&mut self, path: &BezPath, props: DrawProps<'a>, mode: &DrawMode) {
         // White on white paper, or no colour at all, is not ink: such a line is not one
@@ -346,12 +419,29 @@ impl<'a> Device<'a> for Lines {
                             let before = self.kept.len();
                             self.kept.retain(|l| !(under(&l[0]) && under(&l[1])));
                             self.covered += before - self.kept.len();
+                            // A filled shape under it is blanked there (call 358).
+                            for f in self.fills.iter_mut() {
+                                if f.outline.iter().flatten().any(|p| p[0] >= x0 - 1.0e-6) && f.outline.iter().flatten().any(|p| p[0] <= x1 + 1.0e-6) && f.outline.iter().flatten().any(|p| p[1] >= low - 1.0e-6) && f.outline.iter().flatten().any(|p| p[1] <= high + 1.0e-6) {
+                                    f.blanked.push([x0, low, x1, high]);
+                                }
+                            }
                         }
                         None if !self.kept.is_empty() => self.odd_white += 1,
                         None => {}
                     }
                 }
                 return;
+            }
+        }
+        // A filled shape is kept as a shape too (call 358), with its shade: white ones went above, as they always have.
+        if let DrawMode::Fill(rule) | DrawMode::FillAndStroke(rule, _) = mode {
+            let even_odd = matches!(rule, hayro::hayro_interpret::FillRule::EvenOdd);
+            match &props.paint {
+                hayro::hayro_interpret::Paint::Color(c) => {
+                    let [r, g, b, _] = c.to_rgba().to_rgba8();
+                    self.fill(path, props.transform, [r, g, b], true, even_odd);
+                }
+                _ => self.fill(path, props.transform, [0, 0, 0], false, even_odd),
             }
         }
         match mode {
@@ -456,7 +546,7 @@ pub fn read_with(bytes: &[u8], page: usize, off: Option<&[String]>) -> Result<Pa
             } else {
                 opened.to_rgba8()
             };
-            Ok(Page { sort, pages, size: [f64::from(width), f64::from(height)], picture: Picture { width: shown.width(), height: shown.height(), rgba: shown.into_raw() }, lines: Vec::new(), dashed: Vec::new(), cuts: Vec::new(), pictures: 0, lost })
+            Ok(Page { sort, pages, size: [f64::from(width), f64::from(height)], picture: Picture { width: shown.width(), height: shown.height(), rgba: shown.into_raw() }, lines: Vec::new(), dashed: Vec::new(), cuts: Vec::new(), pictures: 0, lost, fills: Vec::new() })
         }
     }
 }
@@ -611,7 +701,10 @@ fn read_pdf(bytes: &[u8], page: usize) -> Result<Page, String> {
     if lines.over > 0 {
         lost.push(format!("{} lines beyond the first {MOST_LINES} are not kept", lines.over));
     }
-    Ok(Page { sort: Sort::Pdf, pages: count, size: [f64::from(width), f64::from(height)], picture, lines: lines.kept, dashed: lines.dashed_at, cuts: lines.cuts, pictures: lines.pictures, lost })
+    if lines.fills_over > 0 {
+        lost.push(format!("{} filled shapes beyond the first {MOST_FILLS} are not read as shapes (their edges are still lines)", lines.fills_over));
+    }
+    Ok(Page { sort: Sort::Pdf, pages: count, size: [f64::from(width), f64::from(height)], picture, lines: lines.kept, dashed: lines.dashed_at, cuts: lines.cuts, pictures: lines.pictures, lost, fills: lines.fills })
 }
 
 // ---- The words on a page ----

@@ -389,3 +389,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 16547 | Call 356: the window's lock names its holder, and a dead holder's lock is nobody's (2026-12-15) |
 | 16584 | Call 357: what the whole-set trial found, and the order it is mended in (2026-12-15) |
 | 16676 | Call 358: walls are read from a sheet the way they are drawn; the finder is put first (2026-12-15) |
+| 16740 | Call 359: walls read from solid bands, as built; in the tree as a checkpoint (2026-12-15) |

@@ -545,10 +545,17 @@ pub fn sheet_said(d: &Drawn, sheet: &str, scale: &str, lost: &[String], pictures
         }
     } else {
         let _ = writeln!(out, "  walls found: {}{in_doubt} (everything found is Assumed: a drawn thickness is the drafter's, not the wall's, and a plan's lines are checked on site)", d.walls.len());
+        let banded = d.walls.iter().filter(|w| w.band).count();
+        if banded > 0 {
+            let _ = writeln!(out, "  {} read from filled bands: the sheet fills its walls, so the fill is the wall; lines are paired only where no band stands", count_said(banded, "wall", "walls"));
+        }
     }
     for (i, w) in d.walls.iter().enumerate() {
         let layers = if w.lines > 2 { format!(", drawn with {} lines", w.lines) } else { String::new() };
         let _ = writeln!(out, "    wall {}: from {} to {}, {} long, {} thick{layers}", i + 1, at(w.from), at(w.to), inch(w.length()), thick(w.thickness));
+        if w.band {
+            let _ = writeln!(out, "      from a filled band: thickness and place Assumed, from the sheet");
+        }
         let end = end_name(w);
         if d.drawings.len() >= 2 && d.chosen.is_none() {
             if let Some(n) = d.drawings.iter().position(|p| p.walls.contains(&i)) {
@@ -621,6 +628,9 @@ pub fn sheet_said(d: &Drawn, sheet: &str, scale: &str, lost: &[String], pictures
     }
     if c.part_beside > 0 {
         left.push(format!("{} beside another for only part of {} length (a line run on past a corner, a door's leaf, a bay's mouth)", count_said(c.part_beside, "line", "lines"), if c.part_beside == 1 { "its" } else { "their" }));
+    }
+    if c.on_bands > 0 {
+        left.push(format!("{} of two lines on a filled band (the band is the wall)", count_said(c.on_bands, "pair", "pairs")));
     }
     if c.tags > 0 {
         left.push(format!("{} (a window's or a door's mark, or any small closed shape of straight pieces: no wall and no opening is read from it)", count_said(c.tags, "tag", "tags")));
@@ -963,7 +973,9 @@ fn sheet_run(path: &str, mut job: plumbline_world::job::Job, drawing: &str, rest
     } else {
         (page.lines.clone(), page.size, corner)
     };
-    let found = drawn::find_in(&lines, Some(k), size, origin, &drawn::Extra { dashed: &page.dashed, cuts: &page.cuts }, &drawn::Pick { plan, within })?;
+    // A CAD drawing's lines were moved by its margin; its page holds no filled shapes.
+    let fills: &[plumbline_plans::Fill] = if page.sort == plumbline_plans::Sort::Dxf { &[] } else { &page.fills };
+    let found = drawn::find_in_filled(&lines, Some(k), size, origin, &drawn::Extra { dashed: &page.dashed, cuts: &page.cuts }, &drawn::Pick { plan, within }, fills)?;
     let mut out = sheet_said(&found, &name, &scale, &page.lost, page.pictures);
     // The page's reader does not read words, and says so; this verb does read the sheet's dimension strings (call 188
     // item 9). Where it has read some, it says that, and not that a dimension is typed by whoever reads it.

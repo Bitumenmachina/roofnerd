@@ -16736,3 +16736,72 @@ pass" of M7 is struck.
 **The house that comes of it** (a blank box, a hip, no bay, nothing of
 the standing house) is M3's and M4's, which follow in call 357's order;
 the dressing of a traced house is the look piece's.
+
+## Call 359: walls read from solid bands, as built; in the tree as a checkpoint (2026-12-15)
+
+Contract 358M0, read at hand-back. **The picture first**: on the
+reference sheet the found walls now lie on the walls drawn (the main
+room's four sides, the bay with its window, the north wall with its
+doors, the partitions round the small rooms); before, they did not. On
+the made-up sheet all ten walls and four openings are found, the shelf
+and the counter's back are in doubt, the standing house's two walls are
+found. The lead read both.
+
+**As built.**
+
+- The reader keeps each filled shape beside its edge lines: its
+  outline, its shade, whether it is solid, and a white square laid over
+  it afterwards (the program's own plan set blanks a band at a door that
+  way). `lines`, `dashed` and `cuts` are as they were for every file.
+  The saved job is unchanged: the shapes are read again from the
+  drawing's file.
+- `crates/plans/src/drawn/bands.rs` cuts the bands of one shade into
+  straight runs and joins runs in one line across fill and across a gap
+  of a door's or a window's width. A gap with a wall turning off at both
+  its ends is two walls, said as no opening. At a corner both walls run
+  to where their centre lines cross; at a tee the wall stops at the
+  other's face. A shade is walls only where at least two of its runs are
+  walls and one meets another, so a lone filled bar (a legend's sample)
+  is in doubt.
+- Band edges are left out of the pairing; a pair on a band is dropped
+  and counted; a pair inside a room the bands close round is in doubt
+  with the reason. A sheet with no filled shapes takes the old path to
+  the letter.
+- `find-walls` says how many walls were read from filled bands, and
+  under each that its thickness and place are Assumed, from the sheet.
+
+**Read in the diff**: no test, assertion, threshold or expectation
+removed, renamed or eased. Two tests added. The plans' tests: 233 pass
+(231 and the two).
+
+**One expectation of the demonstration is changed, here, before it is
+changed in the script** (`demos/bandwalls.md` b5). It asked that the
+standing house's two walls be found "exactly as before", doubt and all.
+Before the mend the east one was in doubt as meeting no other wall;
+after, it is sound, at the same place and thickness. It does meet the
+other at their corner on the sheet: the old doubt came of the north
+wall's line running on as a band's edge, which is no longer a line to
+pair. A wall surer for a true reason is not a loss. **b5 now reads**:
+the same walls at the same places and thicknesses, none of them less
+sure than before. Two slips of the paper are put right with it: the
+page is 1224 by 792 pt (the standing house fell off the smaller one),
+and the south dimension lines stand outside the bay's front.
+
+**What changed in what was there.** On a sheet that fills its walls,
+`find-walls` gives other walls than it gave: the bands'. The program's
+own plan set fills its new walls, so `demos/planwalls.sh`'s reply has the
+band lines in it; its checks pass unchanged.
+
+**Not right on the reference sheet, left, in counts**: two sound walls
+in the hatched standing house that are not walls (one on a slant: hatch
+lines paired); one stretch of a standing two-line wall in doubt as
+"inside a room"; pairs in the title block still found, in doubt (the
+finder reads the page, not the plan); a standing wall drawn in lines
+along the new rooms' south side not found. These are the standing
+house's, drawn in hatch and lines: `PROPOSALS.md` 48 is where reading
+them belongs.
+
+**Accepted when**: the lead's own runs of the plans' tests and of
+`bandwalls` with its seven neighbours pass, and `tools/check.sh` and
+`tools/committed.sh` pass on its commit. The same two checks close
+calls 353 and 354.

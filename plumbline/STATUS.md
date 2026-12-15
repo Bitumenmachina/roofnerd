@@ -359,11 +359,16 @@ build it.
   something the job needs. **The order of mends is call 358's M0, then call 357's M1 to M8, before the remaining word
   pieces**; each fault is proven red by its mend's demonstration first. The set is walked whole again
   after M4 and before the tag.
-- **Walls found on a drawn sheet look nothing like what is drawn (Patrick, 2026-12-15; call 358)**: the
-  finder pairs loose lines, and the reader throws away that the walls are drawn as solid grey bands. M0,
-  before everything of call 357: the reader keeps a filled shape, a solid band is a wall, pairs of lines
-  only where no band stands; accepted on the picture of found walls over the sheet, read by the lead.
-  Not built: its demonstration and contract are next.
+- **Walls drawn as solid bands are read as the walls they are: in the tree as a checkpoint, not accepted
+  (Patrick, 2026-12-15: "wall structure looks nothing like what is drawn"; calls 358, 359; contract
+  358M0)**: the reader keeps a filled shape with its shade, a solid band is a wall, a door's gap between
+  two bands in line is an opening in one wall, and pairs of lines are looked for only where no band
+  stands. `demos/bandwalls.sh` (a made-up sheet drawn that way; eight lines, red on the finder as it was):
+  ten of ten walls, four of four openings, 99 % of the drawn wall covered. On the reference sheet the
+  found walls now lie on the walls drawn, read by the lead as a picture (private). **Not right, left**: in
+  the hatched standing house two sound walls that are not walls and a standing wall not found
+  (`PROPOSALS.md` 48 is where reading hatch and dashes belongs); pairs in the title block, in doubt. Owed:
+  the whole check and the commit's check on its commit. The window does not offer found walls yet (M3).
 - **The window's lock names its holder (call 356)**: a run killed with the lock in its hand (the machine
   was started again under one on 2026-12-15) no longer holds every later window run and every
   `tools/quiet.sh` command for good. `tools/window-lock-check.sh` (eight lines, in the whole check) passes;

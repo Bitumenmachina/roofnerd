@@ -835,4 +835,6 @@ pub(super) struct Cand {
     pub(super) lines: usize,
     /// How many pairs of lines were joined into it (call 188 item 7).
     pub(super) joined: usize,
+    /// Read from a filled band (call 358): its ends are its own and are not carried.
+    pub(super) band: bool,
 }

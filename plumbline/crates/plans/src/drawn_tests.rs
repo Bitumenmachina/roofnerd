@@ -1531,3 +1531,60 @@ fn a_gap_with_only_its_jambs_drawn_is_said_to_have_nothing_drawn_in_it_from_jamb
     assert!(d.notes.iter().any(|n| n.contains("nothing drawn in it from jamb to jamb")), "{:?}", d.notes);
     assert!(d.notes.iter().all(|n| !n.contains("no line across)")), "{:?}", d.notes);
 }
+
+// ---- call 358: walls drawn as solid bands ----
+
+/// A band: a rectangle in feet, filled grey, as a reader hands it over (points from the page's corner at 1/4 in to the foot), and its
+/// four sides as lines.
+fn band(fills: &mut Vec<crate::Fill>, lines: &mut Vec<[P; 2]>, x0: f64, y0: f64, x1: f64, y1: f64) {
+    let c = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(|p| [p[0] / Q4, p[1] / Q4]);
+    fills.push(crate::Fill { outline: vec![c.to_vec()], shade: [128, 128, 128], solid: true, even_odd: false, blanked: Vec::new() });
+    for i in 0..4 {
+        lines.push([c[i], c[(i + 1) % 4]]);
+    }
+}
+
+#[test]
+fn bands_are_walls_corners_meet_tees_stop_at_the_face_and_a_gap_is_an_opening() {
+    // Worked by hand: a room 20 ft by 12 ft outside, 6 in bands run through at the corners (south and north whole, west and east
+    // between them), a 4 in partition from the south wall's inside face to the north's at x 10, cut for a door from 4 to 7 ft.
+    let (mut fills, mut lines) = (Vec::new(), Vec::new());
+    band(&mut fills, &mut lines, 0.0, 0.0, 20.0, 0.5);
+    band(&mut fills, &mut lines, 0.0, 11.5, 20.0, 12.0);
+    band(&mut fills, &mut lines, 0.0, 0.5, 0.5, 11.5);
+    band(&mut fills, &mut lines, 19.5, 0.5, 20.0, 11.5);
+    band(&mut fills, &mut lines, 10.0, 0.5, 10.0 + 4.0 * IN, 4.0);
+    band(&mut fills, &mut lines, 10.0, 7.0, 10.0 + 4.0 * IN, 11.5);
+    let d = find_in_filled(&lines, Some(Q4), [3000.0, 2400.0], [0.0, 0.0], &Extra::default(), &Pick::default(), &fills).unwrap();
+    assert_eq!(d.walls.len(), 5, "{:?}", d.walls);
+    assert!(d.walls.iter().all(|w| w.band && w.doubt.is_none()), "{:?}", d.walls);
+    assert_eq!(d.counts.band_walls, 5);
+    // The outside walls between the corners' centre lines: 19' 6" and 11' 6".
+    let long: Vec<f64> = d.walls.iter().filter(|w| (w.thickness - 0.5).abs() < 1e-6).map(|w| w.length()).collect();
+    assert_eq!(long.len(), 4);
+    assert_eq!(long.iter().filter(|l| (**l - 19.5).abs() < 1e-6).count(), 2, "{long:?}");
+    assert_eq!(long.iter().filter(|l| (**l - 11.5).abs() < 1e-6).count(), 2, "{long:?}");
+    // The partition stops at the faces, 0.5 to 11.5: 11 ft, with its door 3 ft wide from 3' 6" along it.
+    let p = d.walls.iter().find(|w| (w.thickness - 4.0 * IN).abs() < 1e-6).expect("the partition");
+    assert!((p.length() - 11.0).abs() < 1e-6, "{p:?}");
+    assert_eq!(p.openings.len(), 1);
+    assert!((p.openings[0].from - 3.5).abs() < 1e-6 && (p.openings[0].to - 6.5).abs() < 1e-6, "{p:?}");
+    // Every line is a band's side, and is counted in the walls.
+    assert_eq!(d.counts.band_sides, lines.len());
+    assert_eq!(d.counts.in_walls, lines.len());
+}
+
+#[test]
+fn a_sheet_with_no_fills_is_found_as_before() {
+    // The same lines with no fills: as `find_in` finds them.
+    let (mut fills, mut lines) = (Vec::new(), Vec::new());
+    band(&mut fills, &mut lines, 0.0, 0.0, 20.0, 0.5);
+    band(&mut fills, &mut lines, 0.0, 11.5, 20.0, 12.0);
+    band(&mut fills, &mut lines, 0.0, 0.5, 0.5, 11.5);
+    band(&mut fills, &mut lines, 19.5, 0.5, 20.0, 11.5);
+    let a = find_in(&lines, Some(Q4), [3000.0, 2400.0], [0.0, 0.0], &Extra::default(), &Pick::default()).unwrap();
+    let b = find_in_filled(&lines, Some(Q4), [3000.0, 2400.0], [0.0, 0.0], &Extra::default(), &Pick::default(), &[]).unwrap();
+    assert_eq!(a.walls, b.walls);
+    assert_eq!(a.counts, b.counts);
+    assert!(a.walls.iter().all(|w| !w.band));
+}

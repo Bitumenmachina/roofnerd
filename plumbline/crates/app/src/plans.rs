@@ -966,7 +966,7 @@ mod by_face_tests {
                 rgba[at..at + 4].copy_from_slice(&[100, 100, 100, 255]);
             }
         }
-        let page = plumbline_plans::Page { sort: plumbline_plans::Sort::Png, pages: 1, size: [8192.0, 2048.0], picture: plumbline_plans::Picture { width: pw, height: ph, rgba }, lines: Vec::new(), dashed: Vec::new(), cuts: Vec::new(), pictures: 0, lost: Vec::new() };
+        let page = plumbline_plans::Page { sort: plumbline_plans::Sort::Png, pages: 1, size: [8192.0, 2048.0], picture: plumbline_plans::Picture { width: pw, height: ph, rgba }, lines: Vec::new(), dashed: Vec::new(), cuts: Vec::new(), pictures: 0, lost: Vec::new(), fills: Vec::new() };
         let faces = scan_faces(&page, 1.0 / 48.0);
         assert_eq!(faces.len(), 1, "{faces:?}");
         let [a, b] = faces[0].line;

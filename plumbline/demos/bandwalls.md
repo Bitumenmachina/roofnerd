@@ -15,7 +15,7 @@ found looked nothing like the walls drawn.
 
 ## The made-up sheet
 
-A page 792 pt by 612 pt at 1/4" = 1'-0" (18 pt to the foot, so 44 ft by 34 ft). Places
+A page 1224 pt by 792 pt at 1/4" = 1'-0" (18 pt to the foot, so 68 ft by 44 ft). Places
 below are in feet, east and north of the building's south-west outside corner, which
 is at page point (180, 150). Outside walls are 6 in thick, partitions 4 in. Every new
 wall is a shape filled 50 % grey and stroked black; nothing else on the sheet is
@@ -45,8 +45,8 @@ Also on the sheet, and not new walls:
   8 in apart with light diagonal hatching between them, an L from (30, 14) 12 ft east
   and then 10 ft south.
 - **A wall to come down**: two dashed lines 6 in apart, 8 ft long, in the big room.
-- Dimension lines with ticks, 2 ft and 3 ft outside the south and west walls, and
-  the room names as lettering.
+- Dimension lines with ticks, 2 ft and 3 ft outside the bay's front and the west
+  wall, and the room names as lettering.
 
 ## What a person counts
 
@@ -62,7 +62,7 @@ front and its two returns, and the two partitions. Four openings: the west windo
   `demos/bandwalls-before.txt`. It must fail b1 or b3; if it passes both, the sheet
   is not drawn the way the fault is and is made harder (door leaves and arcs at
   every gap, casework, dimension ticks) until it does, with what was added said
-  here.
+  here. (As run: red at b1, b2, b3 with 93.1 % covered, and b6; nothing was added.)
 - **b1, the bands are the walls.** Ten sound walls on the bands, no more: each
   band or run of bands above has one wall on it, its thickness within 1 in (6 in
   outside, 4 in partitions), its two faces within 1 in of the band's long sides,
@@ -80,8 +80,10 @@ front and its two returns, and the two partitions. Four openings: the west windo
   each either not found or found in doubt, and the reply says why in plain words.
   The dashed pair is not found, as today.
 - **b5, the standing house as it was.** The two hatched walls east of the building
-  are found exactly as the finder found them before the mend (the same places,
-  thicknesses and doubt as in `bandwalls-before.txt`).
+  are found at the same places and thicknesses as before the mend
+  (`bandwalls-before.txt`), and none of them is less sure than it was (call 359:
+  the east one was in doubt as meeting no wall and is sound now that it meets the
+  north one at their corner).
 - **b6, every value Assumed and sourced.** Each found wall's thickness and place
   says Assumed, from the sheet, and that it was read from a filled band.
 - **b7, a sheet with no bands is found as before.** `demos/wallruns.sh`,

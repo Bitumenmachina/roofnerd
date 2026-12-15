@@ -19,6 +19,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
+mod bands;
 mod dimensions;
 mod finding;
 mod parts;
@@ -136,6 +137,8 @@ pub struct Wall {
     /// How many pairs of lines were found over this one wall and joined into it (call 188 item 7): a face drawn twice makes
     /// two to four pairs of the one wall. 1 for a wall found once, from the one pair.
     pub joined: usize,
+    /// Read from a filled band of the sheet (call 358), not from a pair of lines.
+    pub band: bool,
 }
 
 impl Wall {
@@ -189,6 +192,11 @@ pub struct Counts {
     pub outside: usize,
     /// Lines of tags (small closed shapes of straight pieces, a window's or a door's mark) left out (call 188).
     pub tags: usize,
+    /// Walls read from filled bands (call 358), and the lines that are those bands' sides (counted among `in_walls`).
+    pub band_walls: usize,
+    pub band_sides: usize,
+    /// Pairs of lines that lie on a filled band: the band is the wall, and they are not said twice (call 358).
+    pub on_bands: usize,
 }
 
 /// Two or more dashed lines side by side: something overhead or hidden (a beam, a soffit, cabinets above), or, on

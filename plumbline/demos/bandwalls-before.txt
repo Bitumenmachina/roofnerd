@@ -1,0 +1,34 @@
+# What the program said of demos/bandwalls.py's made-up sheet before call 358's mend (the programs frozen before it): every figure invented. demos/bandwalls.sh b5 compares against it.
+sheet "Made-up plan": 194 straight lines read, at 1/4" = 1'-0"
+  the sheet has not been lined up with the job: its lower left corner is taken as 0, 0, so these places are measured from that corner of the page and not from the job's own origin (line it up first with plumbline lineup, or they are not where the job's walls are)
+  not read: 2 curved pieces of line are known by their ends only
+  the sheet's own dimensions: 4 dimension strings are read from its words; say --dimensions to list them, and --scale-by <n> to scale the sheet by one (the other words and figures on the page are not read)
+  not read: 2 dashed lines are kept whole: the gaps in it are places to snap to as well
+  walls found: 10, 3 of them in doubt (everything found is Assumed: a drawn thickness is the drafter's, not the wall's, and a plan's lines are checked on site)
+    wall 1: from 10' 3" east, 8' 7" north to 39' 9" east, 8' 7" north, 29' 6" long, 0' 6" thick
+      door or open doorway: 7' 3" to 12' 3" from its west end, 5' 0" wide
+    wall 2: from 39' 1" east, 10' 4" north to 39' 1" east, 15' 4" north, 5' 0" long, 0' 4" thick
+      in doubt, at 39' 1" east, 12' 10" north: two lines 4" apart and 5' 0" long that meet no other wall at either end (a counter's edge, a beam shown, a stair's side): it is not laid unless you say it is a wall (--take 2)
+    wall 3: from 39' 9" east, 8' 7" north to 39' 9" east, 22' 0" north, 13' 5" long, 0' 6" thick
+    wall 4: from 10' 3" east, 8' 7" north to 10' 3" east, 22' 1" north, 13' 6" long, 0' 6" thick
+      window: 4' 9" to 8' 9" from its south end, 4' 0" wide
+    wall 5: from 30' 2" east, 8' 7" north to 30' 2" east, 22' 1" north, 13' 6" long, 0' 4" thick
+      door or open doorway: 2' 9" to 5' 3" from its south end, 2' 6" wide
+    wall 6: from 30' 2" east, 16' 6" north to 39' 9" east, 16' 6" north, 9' 7" long, 0' 4" thick
+    wall 7: from 51' 8" east, 12' 4" north to 51' 8" east, 22' 0" north, 9' 8" long, 0' 8" thick
+      in doubt, at 51' 8" east, 17' 2" north: two lines 8" apart and 9' 4" long that meet no other wall at either end (a counter's edge, a beam shown, a stair's side): it is not laid unless you say it is a wall (--take 7)
+    wall 8: from 19' 0" east, 21' 2" north to 27' 0" east, 21' 2" north, 8' 0" long, 0' 10" thick
+      in doubt, at 23' 0" east, 21' 2" north: two lines 10" apart and 8' 0" long that meet no other wall at either end (a counter's edge, a beam shown, a stair's side): it is not laid unless you say it is a wall (--take 8)
+    wall 9: from 39' 9" east, 22' 0" north to 51' 8" east, 22' 0" north, 11' 11" long, 0' 8" thick
+    wall 10: from 10' 3" east, 22' 1" north to 39' 9" east, 22' 1" north, 29' 6" long, 0' 6" thick
+      door or open doorway: 3' 9" to 6' 9" from its west end, 3' 0" wide
+  the walls found close: every end meets another wall
+  a plan gives no head or sill: 4 openings were found; a window is told by lines across it inside the wall, and a window drawn with one line reads as a door
+  not taken as walls:
+    20 lines (dimension lines, with their ticks and extension lines)
+    2 dashed lines (hidden or overhead, a property line, a wall to be demolished: a wall's lines are solid)
+    8 lines with no line beside them (a room line, a grid line, a lone edge, the lines of a north arrow)
+    32 lines too short to be a wall's (lettering, hatching, ticks, a door's swing drawn in pieces)
+  2 dashed lines 0' 6" apart and 8' 0" long, at 22' 0" east, 14' 7" north: something overhead or hidden (a beam, a soffit, cabinets above), or, on a plan of a renovation, a wall to be demolished; a wall's lines are solid, so it is not taken as a wall and not laid (trace it by eye if it is one)
+  nothing is laid: say --lay to lay these walls on First floor
+  a door is laid with --doors "<head>" and a window with --windows "<sill>" "<head>"; where they are not said, the walls are laid whole across the 4 openings

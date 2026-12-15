@@ -1231,7 +1231,7 @@ impl Cad {
         let lines: Vec<[[f64; 2]; 2]> = self.segs.iter().filter(|s| !self.is_off(s.layer, off)).map(|s| [s.a, s.b]).collect();
         let dashed: Vec<usize> = self.segs.iter().filter(|s| !self.is_off(s.layer, off)).enumerate().filter(|(_, s)| s.dashed).map(|(i, _)| i).collect();
         let picture = draw(&lines, self.size);
-        Page { sort: Sort::Dxf, pages: 1, size: self.size, picture, lines, dashed, cuts: Vec::new(), pictures: 0, lost: self.lost() }
+        Page { sort: Sort::Dxf, pages: 1, size: self.size, picture, lines, dashed, cuts: Vec::new(), pictures: 0, lost: self.lost(), fills: Vec::new() }
     }
     /// The words of the drawing, with the layers named in `off` left off.
     pub fn words(&self, off: &[String]) -> Vec<Text> {
