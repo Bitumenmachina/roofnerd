@@ -16805,3 +16805,76 @@ them belongs.
 `bandwalls` with its seven neighbours pass, and `tools/check.sh` and
 `tools/committed.sh` pass on its commit. The same two checks close
 calls 353 and 354.
+
+## Call 360: the finder's second pass, the Whole job mend and walls from solid bands are accepted (2026-12-15)
+
+On d015746, the lead's own runs with nothing beside them:
+`tools/check.sh` PASS (1,512 tests of the eight crates, 75 command-line
+demonstrations with none failed, the three gates, licences, the
+window's lock, the port map, the sample whole house `880d9fd3c364b5f7`
+as it was) and `tools/committed.sh` PASS (139 test runs). That was the
+last thing owed on each of three checkpoints:
+
+- **The wall finder's second pass** (calls 346, 351, 353; contract
+  346F).
+- **"Whole job" frames what is built** (call 354; contract 349W):
+  `wholejobw` and `navw` (alone) had passed on the lead's runs.
+- **Walls read from solid bands** (calls 358, 359; contract 358M0): its
+  pictures were read by the lead before it was committed.
+
+What each leaves not right is in its own call and in STATUS.md and is
+not closed by this: the hatched standing house and the dashed walls
+(`PROPOSALS.md` 48, Patrick's), pairs in a title block, a job begun
+empty keeping its home on the plot, and found walls not yet offered in
+the window (M3). None of the three was judged by an agent that did not
+build it beyond the lead's reading of the diff and the pictures: the
+set is walked whole again after M4 (call 357), and that walk is their
+judge.
+
+## Call 361: four small mends of the trial, decided before they are built; the fifth goes to the words (2026-12-15)
+
+M1 of call 357. Each was seen again by the lead on a made-up job before
+this was written (`demos/mends1.md` has the steps and what each says
+today). Contract 357M1.
+
+1. **A database's tabs are taken in the order they need one another.**
+   A workbook saved from a job with an item priced as an assembly was
+   refused whole into a new job: the item's row was read before the
+   assembly it names, and both lay in the same workbook. Items come
+   after Assemblies when they are taken. The order the tabs are written
+   in and listed to a person stays; a workbook written is the same file.
+   A row that names something in neither the workbook nor the job is
+   refused as now, whole.
+2. **The project manager's list says "Cost only: no overhead, no
+   profit."** It said "no overhead, no profit and no price" over a
+   column of dollars: "price" was meant as the price to the owner and
+   reads as any dollar figure. The command's line says "at cost, with no
+   overhead or profit". **Expectation changed**: `demos/export.sh` and
+   any test that quotes the two sentences take the new words. No row and
+   no figure of the list moves.
+3. **`find-walls` refuses a box that lies wholly off the sheet**, in one
+   line that says so and gives the sheet's size in feet; a box that runs
+   off the sheet is found within what is on it and says it runs off. It
+   answered "0 straight lines", which reads as an empty sheet. (The
+   trial's box was typed in the sheet's points where feet were wanted.)
+4. **A typed price's unit is the line's unit whatever its letters'
+   case**: `$1.10/lb` on a line by the `LB`. A different unit is refused
+   in the same words as now. A price list already matched this way. How
+   a unit is written on screen is not touched here: `lb` and `LB` both
+   stand in the model today (an item's weight is `lb`, a bar line's
+   `LB`), which is one thing with two words; bringing them to one moves
+   the saved job and is owed in its own call.
+5. **How a pitch that is not a whole number is written is not decided
+   here.** The model's `show` prints `8.5 in/12` and the window `8.5:12`
+   (`view::pitch_said`), which is one thing in two forms. Whether the
+   trade writes the half as a fraction or a decimal was looked for in
+   the code's own text and not found in a source that could be read
+   (2026-12-15); a word of the trade is not written from memory (call
+   297). It joins the word pieces (V5), to be confirmed from the makers'
+   and the roof-report programs' own pages, and both forms brought to
+   one there.
+
+Not in this piece, from the same list of the trial and still owed: one
+thing with two numberings; ids that move with the order things are made;
+a casement pair read as "one sash, one light"; each command reading the
+whole job file again.

@@ -44,6 +44,11 @@ the build goes on without asking him, and what he is sent is the manual, changed
 - **On fda102c** (the lead's own runs, 2026-12-15): `tools/check.sh` with the port map passes with the same
   counts, and **`tools/committed.sh` passes** (139 test runs, alone). **V4e with its mends is accepted on
   it (call 352).**
+- **On d015746** (the lead's own runs, 2026-12-15): `tools/check.sh` with the port map passes (1,512 tests
+  of the eight crates, 75 command-line demonstrations, the three gates, licences, the window's lock, the
+  port map, the sample whole house as it was), and **`tools/committed.sh` passes** (139 test runs, alone).
+  **The wall finder's second pass, the Whole job mend and walls read from solid bands are accepted on it
+  (call 360).**
 - **The command line's side, on f0224a4** (the lead's own run, 2026-12-11, `tools/check.sh` with the port map): 1,439 tests
   of the eight crates pass (the model 773, the command line 121, the workbook 7, the BIM
   file 131, the roof 122, the plans 231, the files 10, the bodies 44); all 71 command-line
@@ -129,8 +134,8 @@ the build goes on without asking him, and what he is sent is the manual, changed
 - **`tools/committed.sh`: passed on 61b1024 (139 test runs from a clean copy of the commit, the window's
   crate among them)** (2026-12-12; run with `COMMITTED_LEAN=1 CARGO_INCREMENTAL=0`, call 253, the disk being
   short; it wants more than 4 GB free; it is run with no window run and no other build going: it does not
-  hold the window's lock between its steps). It passed again on 3dad164 (2026-12-14) and on fda102c (2026-12-15). Nothing after fda102c
-  is evidence.
+  hold the window's lock between its steps). It passed again on 3dad164 (2026-12-14) on fda102c and on d015746 (2026-12-15). Nothing after
+  d015746 is evidence.
 - After the earlier program left the branch, the roofing crate's 122 tests were run
   again and pass (three of them read two of its files, now kept byte for byte in
   `crates/roofing/tests/engine/`). The two rewritten gates were each proved red and
@@ -324,7 +329,7 @@ build it.
 
 ## Where it stopped, and how it is carried on
 
-**As it stands on 2026-12-15 (fda102c is the last commit checked; what is after it is not evidence). Read this block first.**
+**As it stands on 2026-12-15 (d015746 is the last commit checked; what is after it is not evidence). Read this block first.**
 
 - **V4e, the Clashes tab's words, is accepted on fda102c (call 352, 2026-12-15)**: on its programs the
   four window runs (`vocab4w` 46 lines, `clashw`, `tradesw`, `saidw`) each passed on a first run, a judge
@@ -332,18 +337,16 @@ build it.
   should-fix points mended by the lead, call 350), and the whole check and the commit's check pass. Not
   seen in a picture: the tab scrolled down, and its two empty states. The manual's `clash` picture still
   says "findings": retaken with the rest, once.
-- **The wall finder's second pass is in the tree as a checkpoint, not accepted (contract 346F, calls 346,
-  351, 353)**: the finder says what it drops, and a second look at the lines the first pass left unpaired
+- **The wall finder's second pass is accepted on d015746 (contract 346F, calls 346, 351, 353, 360)**: the finder says what it drops, and a second look at the lines the first pass left unpaired
   adds walls without taking one away. On the reference sheet, the lead's run: no wall lost and none newly
   in doubt (20 to 25 walls in the room's box, 46 to 53 on the sheet); the room's west wall is found, its
   south wall with the bay and part of its north wall are still missed. The plans' 231 tests pass with no
-  expectation moved; `demos/wallruns.sh` is its demonstration (ten lines). Owed: the whole check and the
-  commit's check on it, and the trial of call 355.
-- **"Whole job" frames what is built where a sheet is laid: in the tree as a checkpoint, not accepted
-  (contract 349W, call 354)**: on a job with a sheet laid and something built on it, Whole job stands at
+  expectation moved; `demos/wallruns.sh` is its demonstration (ten lines).
+- **"Whole job" frames what is built where a sheet is laid: accepted on d015746 (contract 349W, calls
+  354, 360)**: on a job with a sheet laid and something built on it, Whole job stands at
   what is built and not at the sheet's page; everywhere else it is as it was. The app's 141 tests pass on
-  the lead's run; `demos/wholejobw.sh` is its demonstration (seven lines). Owed: `wholejobw` and `navw` on
-  the lead's own runs, the whole check and the commit's check. **Not right, left**: a job begun empty with
+  the lead's run; `demos/wholejobw.sh` is its demonstration (seven lines; it and `navw`, alone, passed
+  on the lead's runs). **Not right, left**: a job begun empty with
   no sheet keeps its home on the empty plot when walls are added, so Whole job goes back to the plot.
 - **The reference set was taken through the whole program, every trade (calls 355, 357; Patrick's
   question of 2026-12-15)**: two workers, one in the window and one at the command line, took the whole
@@ -359,27 +362,24 @@ build it.
   something the job needs. **The order of mends is call 358's M0, then call 357's M1 to M8, before the remaining word
   pieces**; each fault is proven red by its mend's demonstration first. The set is walked whole again
   after M4 and before the tag.
-- **Walls drawn as solid bands are read as the walls they are: in the tree as a checkpoint, not accepted
-  (Patrick, 2026-12-15: "wall structure looks nothing like what is drawn"; calls 358, 359; contract
-  358M0)**: the reader keeps a filled shape with its shade, a solid band is a wall, a door's gap between
+- **Walls drawn as solid bands are read as the walls they are: accepted on d015746 (Patrick,
+  2026-12-15: "wall structure looks nothing like what is drawn"; calls 358, 359, 360; contract 358M0)**: the reader keeps a filled shape with its shade, a solid band is a wall, a door's gap between
   two bands in line is an opening in one wall, and pairs of lines are looked for only where no band
   stands. `demos/bandwalls.sh` (a made-up sheet drawn that way; eight lines, red on the finder as it was):
   ten of ten walls, four of four openings, 99 % of the drawn wall covered. On the reference sheet the
   found walls now lie on the walls drawn, read by the lead as a picture (private). **Not right, left**: in
   the hatched standing house two sound walls that are not walls and a standing wall not found
-  (`PROPOSALS.md` 48 is where reading hatch and dashes belongs); pairs in the title block, in doubt. Owed:
-  the whole check and the commit's check on its commit. The window does not offer found walls yet (M3).
+  (`PROPOSALS.md` 48 is where reading hatch and dashes belongs); pairs in the title block, in doubt.
+  The window does not offer found walls yet (M3).
 - **The window's lock names its holder (call 356)**: a run killed with the lock in its hand (the machine
   was started again under one on 2026-12-15) no longer holds every later window run and every
   `tools/quiet.sh` command for good. `tools/window-lock-check.sh` (eight lines, in the whole check) passes;
   red on the tool as it was.
-- **On 8530c2a (2026-12-15)**: `tools/check.sh` PASS (1,510 tests of the crates, 74 command-line
-  demonstrations, the three gates, licences, the window's lock, the port map, the sample whole house as
-  it was). `navw` PASS alone on its first run on the Whole job mend's programs (its two failures earlier
-  that day were with other work beside it); `wholejobw` PASS on the lead's run. **`tools/committed.sh`
-  FAILED on it**: a comment in `demos/wallruns.sh` named a helper that was never in the repository. The
-  comment is mended in the next commit; the commit's check is owed on a commit after it, and the finder's
-  second pass (call 353) and the Whole job mend (call 354) are not accepted until it passes.
+- **Next: M1, four small faults of the trial (call 361; contract 357M1; `demos/mends1.md`, written
+  first, each fault seen red by the lead on a made-up job)**: a saved database into a new job in one
+  step, the project manager's list's words, a box off the sheet, a unit whatever its letters' case. How a
+  pitch with a half is written goes to the word pieces (not confirmed from a source). Then M2, which the
+  lead designs.
 - **The window's path was walked on the reference sheet (call 349, 2026-12-15)**: from an empty job, bring
   in, scale from one dimension, trace, door, window, floor, room, roof, save, the house in 3D: every step
   passed, with faults (`research/trial-window-reference-1215.md`, nothing of the set in it). **Not right,
