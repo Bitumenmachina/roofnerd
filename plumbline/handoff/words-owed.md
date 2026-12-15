@@ -220,3 +220,21 @@ Not V4f's, and owed to the piece named:
 - The file line of the panel says "{n} straight lines to snap to": "{n}
   snap lines" or nothing (V3).
 
+## From nine seats on the Clashes tab (call 350)
+
+- A finding's mark is a round red dot, and Unknown's is too. Give the
+  finding the cross the model draws, so hue is not the only sign (the
+  look piece).
+- The tab strip and the Layers list say "Clashes 11": Hard clashes only,
+  of 86 rows in four tables. Say what is counted, or leave it.
+- A thing set down from an item reads twice: "Water closet (water closet
+  1)", "Bathtub, 5 ft (tub 1)" (V3, and the rows' own words in V5).
+- Sizes to two places: "3.00 in round", "20.00 in by 10.00 in", "3.50
+  in". The trades write 3 in, 20 x 10 (V5).
+- "1 hole, 20.00 in by 10.00 in, wall, through 2 pieces of the run";
+  "1 hole, floor" with no size at an elbow (V5).
+- No dollars on the Clashes tab: the cost impact is on the VIF list.
+- At 880 wide the tab strip wraps one tab to a second line.
+- "Opened." stands over the foot of the sheet long after the job opened.
+- Overlap is inked by its status and marked by it: one fact, two signs.
+

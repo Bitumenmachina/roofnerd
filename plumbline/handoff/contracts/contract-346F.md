@@ -87,3 +87,20 @@ run is yours. The reference sheet is not yours either: the lead runs it.
 The lead then runs the reference sheet: the three walls missed are found,
 and no wall found before is lost or newly in doubt. If that fails the
 piece comes back smaller, part 1 alone.
+
+## Added by call 351 (2026-12-15)
+
+Part 1 is taken. Part 2 as first built is not accepted: on the reference
+sheet it lost walls found before and put sound ones in doubt. **Part 2 is
+a second pass that only adds**: the first pass is the finder untouched; the
+second looks only at the lines the first left unpaired, applies the
+cut-at-stops rule among them, keeps a wall only where no first-pass wall
+stands on that stretch, and never removes a first-pass wall or puts one in
+doubt. A first-pass wall's end may move where a second-pass wall now
+stands at it; nothing else of it does. `wallruns.sh` w10: nothing found
+before is lost or newly in doubt.
+
+`demos/scan-files.sh` is added to the files of this piece: with
+`PLUMBLINE_BIN` set it takes its example from beside that program and
+never builds; without it, it builds through `tools/quiet.sh`.
+

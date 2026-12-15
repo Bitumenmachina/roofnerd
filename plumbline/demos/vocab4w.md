@@ -107,7 +107,8 @@ What a person sees on the Clashes tab, 1600x960, the text at its first size:
 - **e1** The tables are titled, top to bottom: "Hard clashes", "Within
   tolerance, not clashes", "Penetrations", "Embedded, no hole", "Not tested".
 - **e2** Beside "Hard clashes": 11, "5 Known" and "6 VIF".
-- **e3** Beside "Penetrations": 47 and "20 VIF".
+- **e3** Beside "Penetrations": 47, "27 Known" and "20 VIF" (call 350: it
+  said 47 and "20 VIF", and the counts did not add on the screen).
 - **e4** The columns of Hard clashes are headed "Items", "Overlap" and
   "Location (E, N, up)".
 - **e5** On neither window's map, in any letter case, with the Clashes tab
@@ -120,6 +121,11 @@ What a person sees on the Clashes tab, 1600x960, the text at its first size:
   under it, east, north and up (call 348). Before, the two stood on one line
   and a long one ("outside any room: 18' 6", 21' 10 5/8", 1' 2 3/8"") lost
   its first letters at the cell's left edge.
+- **e9** Beside "Not tested": "5 with no shape" (call 350: "; these never
+  are" after it read as cut short).
+- Read on the pictures, not by the script (call 350): a round red mark
+  stands only on a Hard clash between Known things. In the tables of what
+  is not a clash a Known row has no mark, and a VIF row its amber one.
 
 ## Piece f: what eight seats found on the Estimate tab (contract 299V4f, call 332)
 

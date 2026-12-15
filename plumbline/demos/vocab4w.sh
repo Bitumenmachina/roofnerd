@@ -343,7 +343,9 @@ line("e1", "the tables are titled, top to bottom: Hard clashes, Within tolerance
 hcc = cc.get("Hard clashes", cc.get("In the same space", ""))
 line("e2", "beside Hard clashes: 11, \"5 Known\" and \"6 VIF\"", hcc == "11 · 5 Known · 6 VIF", repr(hcc))
 pen = cc.get("Penetrations", cc.get("Through a wall or a floor: holes to cut", ""))
-line("e3", "beside Penetrations: 47 and \"20 VIF\"", pen == "47 · 20 VIF", repr(pen))
+line("e3", "beside Penetrations: 47, \"27 Known\" and \"20 VIF\"", pen == "47 · 27 Known · 20 VIF", repr(pen))
+nt = cc.get("Not tested", "")
+line("e9", "beside Not tested: \"5 with no shape\" and no more", nt == "5 with no shape", repr(nt))
 heads4 = None
 for m in cl:
     ws = [(w, x, y) for win, w, x, y in m["text"] if win == "sheet"]

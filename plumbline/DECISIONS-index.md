@@ -380,3 +380,5 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 16132 | Call 347: the Estimate tab's second wording piece (V4f) and its mend are accepted on 3dad164 (2026-12-14) |
 | 16173 | Call 348: the Clashes tab's words (V4e) are read at hand-back; two mends by the lead before its runs (2026-12-15) |
 | 16214 | Call 349: the window's path holds on a real vector sheet; what its trial found, and what is mended before the tag (2026-12-15) |
+| 16269 | Call 350: the Clashes tab is read from nine seats; nothing blocks, three points are mended by the lead (2026-12-15) |
+| 16321 | Call 351: the finder's part 1 holds on the reference sheet; part 2 as built does not, and comes back as a second pass that only adds (2026-12-15) |

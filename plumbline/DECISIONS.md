@@ -16265,3 +16265,92 @@ acceptance; the finder's mend (call 346), which builds no window; the
 view's small piece (3); the trial again, on Face and reading the mark;
 then V5a and on. At most two agents, and no build beside a timed window
 run.
+
+## Call 350: the Clashes tab is read from nine seats; nothing blocks, three points are mended by the lead (2026-12-15)
+
+`research/judgment-clash-words-1215.md` (a judge on Sonnet that did not
+build it; thirteen pictures down the tab on the programs of 15c7491, the
+foot from the screen's own text). Before it the lead's four window runs
+on those programs each passed on a first run: `vocab4w` (45 lines),
+`clashw`, `tradesw`, `saidw` (36 lines). Blocks 0, should fix 4, small 8.
+The new titles, the columns and the two-line Location read right from
+every seat; no software term; nothing cut off.
+
+**Mended by the lead, in `sheet.rs`.**
+
+1. **Penetrations says its Known**: "47 · 27 Known · 20 VIF" (was
+   "47 · 20 VIF"; the other tables gave both and this one's counts did
+   not add on the screen). `vocab4w` e3 moves to it.
+2. **The round red mark is a finding's and nothing else's**: it stands
+   on a Hard clash between Known things. In "Within tolerance, not
+   clashes" and "Embedded, no hole" a Known row has no mark, as in
+   Penetrations (was red in the first two and none in the third: one
+   thing, two marks, and red on a row its own title says is no clash).
+   A VIF row keeps its amber mark in all four.
+3. **"Not tested" is counted "5 with no shape"**, or "all shapes
+   tested" (was "...; these never are", which read as cut short; the
+   sentences under it say what is never tested). `vocab4w` e9.
+
+**Not mended here, and why.**
+
+- **Red is a finding in this tab and Unknown in the status line**
+  (finding 3). So. A clash is red in every program a coordinator has
+  used, and Unknown's red is this program's own; with point 2 they now
+  meet only at "Not tested", where red is Unknown and rightly. Giving
+  the finding a shape of its own (the cross the model draws) is the
+  look piece's: `handoff/words-owed.md`.
+- Small, to `handoff/words-owed.md`: the tab's "11" counts Hard clashes
+  only; a set-down thing's name twice ("Water closet (water closet
+  1)"); sizes to two places ("3.00 in round"); no dollars on the tab;
+  the tab strip wraps one tab at 880 wide; a standing "Opened." over the
+  foot of the sheet; Overlap's ink and its mark say one thing twice.
+- The two empty states were not seen: the sample house has clashes.
+  They are short and were read in the code; a job with none is not made
+  for them.
+
+**One build beside a window run** (the finder's worker, its own
+report): `demos/scan-files.sh` builds an example by itself, outside
+`tools/quiet.sh`, and did so for four minutes of `saidw`'s run. `saidw`
+passed all the same and is run again with the mend. The script's fault
+is mended with the finder's piece.
+
+**Accepted when** the mended programs pass the four window runs and the
+lead has read the marks on the pictures, and `tools/check.sh` and
+`tools/committed.sh` pass on the commit.
+
+## Call 351: the finder's part 1 holds on the reference sheet; part 2 as built does not, and comes back as a second pass that only adds (2026-12-15)
+
+Contract 346F, by a worker in a working copy of its own. `demos/wallruns.sh`
+was written first and was red on 6 of its 9 lines on the program of before;
+with part 1 alone 5 were red; with part 2 all 9 passed. The plans crate's
+231 tests passed after each part with no expectation moved, and the four
+other finder demonstrations passed.
+
+**The lead's run on the reference sheet** (counts only; its replies stay
+outside the repository), before against after, whole sheet and in a box:
+
+- **Part 1**: the walls are the same to the line. The reply gains one
+  count under "not taken as walls": lines beside another for only part of
+  their length. **Taken**, after the Clashes tab's piece is accepted, as a
+  commit of its own.
+- **Part 2** (a line's piece cut at the other line's stops before the
+  share is worked): in the box, of 20 walls found before, 3 are lost and 6
+  that were sound are in doubt after; 7 are new and all 7 in doubt. Whole
+  sheet: 5 lost, 4 sound ones in doubt, 12 new with 11 in doubt. Several
+  of the new and the doubted are two to three times a wall's thickness: a
+  face paired with a line beyond the wall's other face. Call 346's
+  condition (no wall found before is lost or newly in doubt) fails both
+  ways. **Not accepted.**
+
+**Part 2, made smaller** (it has come back twice: the diagnosis's mend and
+this one). The first pass is the finder as it was, untouched. A second
+pass looks only at the lines the first left unpaired and applies the
+cut-at-stops rule among them; a wall it finds is kept only where no
+first-pass wall stands on that stretch, and it never removes a first-pass
+wall or puts one in doubt. The one change allowed on a first-pass wall is
+its end, where a second-pass wall now stands there. `wallruns.sh` gains
+w10: nothing found before is lost or newly in doubt, on the made-up sheet;
+the lead runs the same comparison on the reference sheet.
+
+`demos/scan-files.sh` built an example outside `tools/quiet.sh` even with
+its programs given (call 350): its mend is added to the contract.

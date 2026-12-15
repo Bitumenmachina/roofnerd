@@ -323,12 +323,15 @@ build it.
 
 **As it stands on 2026-12-15 (3dad164 is the last commit checked: the commits after it change records, and the last holds V4e, not accepted). Read this block first.**
 
-- **V4e, the Clashes tab's words, is handed back and not accepted (call 348, 2026-12-15)**: the worker's
-  diff was read and holds; the lead mended a script it missed (`saidw.sh`) and put a clash's Location on
-  two lines (a long room was cut off at the cell's left edge; `vocab4w` e8). Owed before it is accepted:
-  the lead's window runs (`vocab4w clashw tradesw saidw`), the seats, `tools/check.sh` and
-  `tools/committed.sh`. The manual's `clash` picture is older than the piece and still says "findings":
-  it is retaken with the rest, once.
+- **V4e, the Clashes tab's words, is not accepted yet (calls 348, 350, 2026-12-15)**: on the programs of
+  15c7491 the lead's four window runs each passed on a first run and a judge read the tab from nine seats
+  (`research/judgment-clash-words-1215.md`): blocks 0, should fix 4. Three are mended by the lead
+  (Penetrations says its Known; the red mark is a finding's only; "Not tested" is counted in three words).
+  Owed: the four window runs on the mended programs, the marks read on the pictures, `tools/check.sh` and
+  `tools/committed.sh`. The manual's `clash` picture still says "findings": retaken with the rest, once.
+- **The wall finder's mend is out with a worker (contract 346F, calls 346, 351)**: part 1 (the finder says
+  what it drops) holds on the reference sheet and is taken after V4e; part 2 as first built lost walls and
+  put sound ones in doubt there, and is being built again as a second pass that only adds.
 - **The window's path was walked on the reference sheet (call 349, 2026-12-15)**: from an empty job, bring
   in, scale from one dimension, trace, door, window, floor, room, roof, save, the house in 3D: every step
   passed, with faults (`research/trial-window-reference-1215.md`, nothing of the set in it). **Not right,

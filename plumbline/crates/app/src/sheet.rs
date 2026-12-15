@@ -653,7 +653,8 @@ fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
             words(l, fonts, format!("{}, {}, {}", units::feet_as_ft_in(at[0], 16), units::feet_as_ft_in(at[1], 16), units::feet_as_ft_in(at[2], 16)), 11.0, Weight::Regular, theme::ink_faint());
         });
     };
-    let list = |p: &mut ChildSpawnerCommands, title: &str, rows: Vec<&Clash>, depth: Option<&str>| {
+    // `finding`: the table of clashes themselves, where a row between Known things is marked red. In a table of what is not a clash a Known row has no mark (call 350).
+    let list = |p: &mut ChildSpawnerCommands, title: &str, rows: Vec<&Clash>, depth: Option<&str>, finding: bool| {
         // Between things that are Known a clash is a finding; where either rests on
         // something assumed it is a question for the field.
         let field = rows.iter().filter(|c| c.status != Status::Known).count();
@@ -678,7 +679,7 @@ fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
                 row(t, selected, Some(c.b.clone()), |r| {
                     // A finding (both Known) is marked red here as it is on the model;
                     // a question for the field keeps its own colour (J22B-17).
-                    cell(r, 7.0, false, |x| if c.status == Status::Known { mark(x, theme::red()) } else { dot(x, c.status) });
+                    cell(r, 7.0, false, |x| if finding && c.status == Status::Known { mark(x, theme::red()) } else { dot(x, c.status) });
                     cell(r, 0.0, false, |x| named(x, fonts, format!("{} and {}", c.a_name, c.b_name), theme::ink(), theme::clash_pair(c.a_kind, c.b_kind), theme::ink_faint()));
                     if depth.is_some() {
                         let by = c.by.map(|by| format!("{:.2} in", by * 12.0 + 0.0)).unwrap_or("Unknown".into());
@@ -701,14 +702,22 @@ fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
         nothing(p, fonts, &format!("No hard clashes or penetrations: {} things tested.", found.tested));
     }
     if !hard.is_empty() {
-        list(p, "Hard clashes", hard, Some("Overlap"));
+        list(p, "Hard clashes", hard, Some("Overlap"), true);
     }
     if !against.is_empty() {
-        list(p, "Within tolerance, not clashes", against, Some("Overlap"));
+        list(p, "Within tolerance, not clashes", against, Some("Overlap"), false);
     }
     if !holes.is_empty() {
         let field = holes.iter().filter(|c| c.status != Status::Known).count();
-        let count = if field == 0 { holes.len().to_string() } else { format!("{}  ·  {field} VIF", holes.len()) };
+        // Said as the other tables say it: the count, how many are Known, how many are VIF (call 350).
+        let mut parts = vec![holes.len().to_string()];
+        if holes.len() > field {
+            parts.push(format!("{} Known", holes.len() - field));
+        }
+        if field > 0 {
+            parts.push(format!("{field} VIF"));
+        }
+        let count = parts.join("  ·  ");
         table(p, fonts, "Penetrations", count, |t| {
             header_row(t, fonts, &[("", 7.0, false), ("Items", 0.0, false), ("Location (E, N, up)", 240.0, true)]);
             for c in holes {
@@ -737,11 +746,11 @@ fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
         });
     }
     if !laid.is_empty() {
-        list(p, "Embedded, no hole", laid, None);
+        list(p, "Embedded, no hole", laid, None, false);
     }
     let count = match found.left_out.len() {
-        0 => "all shapes tested; these never are".to_string(),
-        n => format!("{n} with no shape; these never are"),
+        0 => "all shapes tested".to_string(),
+        n => format!("{n} with no shape"),
     };
     table(p, fonts, "Not tested", count, |t| {
         for (path, why) in &found.left_out {
