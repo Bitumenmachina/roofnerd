@@ -383,7 +383,9 @@ build it.
   the model's 796 tests, the command line's 136, the plans' 233, files 11, workbook 7; `mends1`,
   `export`, `database`, `bandwalls`, `findwalls`, `planwalls`. Owed: the whole check and the commit's
   check on its commit. How a pitch with a half is written went to the word pieces (not confirmed from a
-  source). **Next: M2, a thing priced as its type or kind is (the lead's design).**
+  source). **Next: M2, a thing priced as its type or kind is (call 363, the design; contract 363M2;
+  `demos/pricedas.md`, written first, its figures worked by hand: a made-up cottage of 26 things priced
+  in nine commands where it took 26, and what is drawn after arrives priced).**
 - **The window's path was walked on the reference sheet (call 349, 2026-12-15)**: from an empty job, bring
   in, scale from one dimension, trace, door, window, floor, room, roof, save, the house in 3D: every step
   passed, with faults (`research/trial-window-reference-1215.md`, nothing of the set in it). **Not right,

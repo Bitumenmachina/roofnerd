@@ -16922,3 +16922,72 @@ has only one tab refused in it, so it holds less than its name says;
 the test of a box half off the sheet does not count the walls found
 (the demonstration does). `lb` and `LB` are still one thing in two
 forms (call 361 point 4).
+
+## Call 363: a thing is priced as its type or its kind is; decided before it is built (2026-12-15)
+
+M2 of call 357, the model's and the command line's half. The trial's
+fault: nothing is priced until an assembly is put on each thing by
+hand. A made-up cottage of 26 things took 26 commands
+(`demos/pricedas.md`, written first; its figures worked by hand).
+
+**What is held, and where** (the saved job; the lead's):
+
+1. A wall type (and so a strip footing's type), a floor type and a
+   door's or window's type may say `priced_as`: the name of an assembly
+   of the job that goes on that kind. It is a field of `pl::wall_type`,
+   `pl::floor_type` and `pl::opening_type`, left out of the file when
+   it is not said.
+2. For the kinds that have no type (room, roof, roof plane, eave, rake,
+   hip, ridge, valley, headwall, low-slope area and any other kind an
+   assembly goes on that has no type) the job may say what each is
+   priced as: `pl::priced_as` on the job, kind by kind, left out of the
+   file when nothing is said.
+3. A job that says neither is read, priced and written byte for byte as
+   before. Every job saved before reads.
+
+**What it does**: the item's rule (calls 107, 196, 199), no new one.
+
+4. When it is said, every thing of the type (or kind) that has no
+   assembly takes it; a thing that has the assembly said before follows
+   to the new one the way one assembly is changed for another (a line
+   the two share keeps what was entered; a line that comes off says what
+   had been entered); a thing a person gave another assembly is left,
+   and named with the reason. Said as `unknown`, what the rule brought
+   comes off and nothing else.
+5. A thing drawn afterwards takes it as it is drawn, and what drew it
+   says so in one line.
+6. The assembly is on the thing as Known, as an item's is, sourced "the
+   type <name>: priced as <assembly>" or "every <kind>: priced as
+   <assembly>": a person said the rule. The lines' own values keep
+   their own status and source; nothing is surer for having come by a
+   rule.
+7. A kind that has types has no rule of its own: "walls priced as" is
+   refused and the wall types are named. One place holds the rule for
+   one thing.
+
+**The command line.**
+
+8. `set <job> "<type>" priced_as "<assembly>"|unknown`, the type by its
+   name or its path, as an item is. `set <job> <rooms|roofs|roof
+   planes|eaves|rakes|hips|ridges|valleys|low-slope areas> priced_as
+   ...` for a kind with no type.
+9. `apply <job> <kind> "<assembly>"`: once, now, on every one of the
+   kind that has no assembly; it says how many took it and how many
+   had one and were left. It changes none (`--change` is one thing's).
+   It holds nothing for what is drawn after: that is `priced_as`.
+10. Where the estimate says nothing is priced on N things, the command
+    line adds one line naming the two steps. The model's own sentence
+    is not changed (the window says it too).
+
+**One arithmetic**: the lines come onto a thing by the same road as
+`apply` on that thing. The demonstration prices a twin thing by thing
+and the two estimates are the same line for line.
+
+**Not in this half, owed**: the window (a tool's panel offers "Priced
+as" where the job has assemblies for what it draws; the estimate's
+unpriced line opens it): M2W, after this is accepted. Beams, posts, pad
+footings and runs by their types: the same rule, when a job asks.
+Types, and what a kind is priced as, are not a tab of the database
+workbook: wall, floor, door and window types have never been one, and
+call 220's second test (every table theirs, written out and brought
+back whole) is not met for them; owed as its own piece.

@@ -1,0 +1,79 @@
+# pricedas: a thing is priced as its type or its kind is (call 357 M2, call 363)
+
+Written before it is built. A made-up cottage. The whole-set trial found that nothing
+is priced until an assembly is put on each thing by hand: twenty-six commands for this
+cottage. Here it is nine, and what is drawn afterwards arrives priced.
+
+    demos/pricedas.sh
+
+## The cottage
+
+`new`, `import assemblies <job> starter` (the starter's assemblies; no prices), a level
+"Main" 9 ft high, and, everything Assumed, "made-up":
+
+- wall types "Outside, 6 in" and "Partition, 4 in"; four outside walls round
+  0,0 30,0 30,20 0,20, 9 ft high; one partition 18,0 to 18,20;
+- a door type "Door, 3 ft" (3 ft by 6 ft 8 in): one in the south wall at 5 ft, one in
+  the partition at 8 ft;
+- a window type "Window, 3 ft" (3 ft by 4 ft, sill 3 ft): two in the south wall at 12
+  and 20 ft, one in the north wall at 10 ft;
+- a floor type "Floor, 12 in", a floor by the walls; rooms "Living" at 8,10 and "Bath"
+  at 24,10; a hip roof "Main roof" over the footprint, 6:12, eave at 9 ft.
+
+By hand: the outside walls are 30, 20, 30 and 20 ft by 9 ft: 270, 180, 270, 180 SF.
+The south wall loses a door (3 x 6.667 = 20 SF) and two windows (2 x 12 = 24 SF): 226
+SF. The north wall loses one window: 258 SF. Siding in all: 226 + 180 + 258 + 180 =
+844 SF.
+
+## The lines
+
+- **p0, red on the program as it was.** `set <job> "Outside, 6 in" priced_as "Exterior
+  wall, 2x6, lap siding"` is refused (it is not an item) and `apply <job> eaves
+  "Gutter"` is refused (no such thing). The estimate of the cottage says: "nothing is
+  priced on 26 things that could be (5 walls, 2 doors, 3 windows, 2 rooms, 4 roof
+  planes, 4 eaves, 4 hips, 1 ridge, 1 floor)".
+- **p1, by type.** Five commands:
+  `set "Outside, 6 in" priced_as "Exterior wall, 2x6, lap siding"` says 4 walls take it;
+  `set "Partition, 4 in" priced_as "Interior partition, 2x4"`, 1 wall;
+  `set "Door, 3 ft" priced_as "Interior door"`, 2 doors;
+  `set "Window, 3 ft" priced_as "Window"`, 3 windows;
+  `set "Floor, 12 in" priced_as "Framed floor"`, 1 floor.
+  The four walls' "Lap siding" lines read 226, 180, 258 and 180 SF. `show` of the south
+  wall says its assembly and that it has it from its type, by name.
+- **p2, by kind, held** (a room has no type). `set <job> rooms priced_as "Room,
+  hardwood floor"`: 2 rooms take it.
+- **p3, by kind, once.** `apply <job> "roof planes" "Asphalt shingle roof"`: 4 took it.
+  `apply eaves "Gutter"`: 4. `apply hips "Hip cap"`: 4. `apply ridges "Ridge, steel beam
+  and cap"`: 1. Nine commands in all, and the estimate no longer says anything is
+  unpriced.
+- **p4, one arithmetic.** A twin of the drawn cottage priced the old way, `apply` on
+  each of the 26 things with the same assemblies: the two estimates are the same line
+  for line, every quantity and every figure, once each line's "where from" is set
+  aside. So are `vif` and the estimate's CSV.
+- **p5, drawn after.** A wall of "Outside, 6 in" from 30,0 to 40,0, 9 ft high, arrives
+  with its lap siding, 90 SF, and the command says what it is priced as and that it is
+  by its type. A window of "Window, 3 ft" put in the east wall at 8 ft arrives priced,
+  and the east wall's siding reads 168 SF (180 - 12). A second hip roof "Porch" over
+  40,0 60,0 60,10 40,10: its planes, eaves, hips and ridge arrive unpriced (`apply` to a
+  kind was once, and is not held) and the estimate says so: 13 things (4 roof planes, 4
+  eaves, 4 hips, 1 ridge).
+- **p6, a thing given its own.** `apply <job> <the Bath> "Bath, tile floor" --change`.
+  Then `set <job> rooms priced_as "Kitchen"`: Living follows to "Kitchen"; the Bath is
+  left and named, with the reason, as an item's set-down thing is (call 196). `set
+  <job> rooms priced_as "Room, hardwood floor"` puts Living back.
+- **p7, once is once.** `apply <job> eaves "Gutter"` again: the porch's four take it,
+  the house's four are said to have it already. `apply <job> walls "Take down a
+  partition"`: none takes it; the six walls are said to have an assembly, and none is
+  changed.
+- **p8, refusals, in a builder's words.** `set <job> walls priced_as "..."`: walls are
+  priced by their type, and the wall types are named. `set "Outside, 6 in" priced_as
+  "Window"`: that assembly goes on a window, not a wall. `set "Outside, 6 in" priced_as
+  "No such"`: no such assembly in the job. After each, the job file is byte for byte
+  what it was.
+- **p9, said as nothing.** `set "Window, 3 ft" priced_as unknown`: the four windows
+  are unpriced again (nothing had been entered on their lines), the estimate counts 4
+  windows unpriced, and the walls' siding is as it was.
+- **p10, the saved job.** A job where nothing is priced by type or kind is written
+  byte for byte as before: the sample whole house is `880d9fd3c364b5f7`, and the drawn
+  cottage before p1 is the same file from the old program and the new. The cottage
+  after p9, read and written again, is the same file.

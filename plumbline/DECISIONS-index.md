@@ -393,3 +393,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 16809 | Call 360: the finder's second pass, the Whole job mend and walls from solid bands are accepted (2026-12-15) |
 | 16834 | Call 361: four small mends of the trial, decided before they are built; the fifth goes to the words (2026-12-15) |
 | 16882 | Call 362: the four small mends, as built; in the tree as a checkpoint (2026-12-15) |
+| 16926 | Call 363: a thing is priced as its type or its kind is; decided before it is built (2026-12-15) |
