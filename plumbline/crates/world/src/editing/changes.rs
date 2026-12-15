@@ -204,8 +204,12 @@ pub fn remove(job: &mut Job, path: &str) -> Result<Vec<String>, String> {
             let mut q = job.world.query::<(&Node, &Item)>();
             let mut by: Vec<String> = q.iter(&job.world).filter(|(_, it)| it.priced_as.as_ref().is_some_and(|a| a == &name || a == path || crate::check::same_name(a, &name))).map(|(n, _)| n.name.clone()).collect();
             by.sort();
+            // A type or a kind is priced as it the same way (call 367 point 3): the types by name, the kinds by their plural.
+            let rules = rule_holders(job, path, &name);
+            let one = by.len() + rules.len() == 1 && !rules.iter().any(|r| r.1);
+            by.extend(rules.into_iter().map(|r| r.0));
             if !by.is_empty() {
-                return Err(format!("{path} is what {} {} priced as: price {} as something else first", listed(&by), if by.len() == 1 { "is" } else { "are" }, if by.len() == 1 { "it" } else { "them" }));
+                return Err(format!("{path} is what {} {} priced as: price {} as something else first", listed(&by), if one { "is" } else { "are" }, if one { "it" } else { "them" }));
             }
         }
         if kind == Kind::Condition {

@@ -329,8 +329,8 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             let pitch = need(flag("--pitch"), "--pitch", "1/4:12")?;
             let height = need(flag("--height"), "--height", "\"11 ft\" (how high its deck is)")?;
             let made = ed::low_slope(&mut job, name, &pts, &pitch, &height, ed::Entered { status, source: &source })?;
-            let roof: Vec<String> = job.find(&made).and_then(|e| job.world.get::<plumbline_world::Node>(e)).and_then(|n| n.parent.clone()).into_iter().chain([made.clone()]).collect();
-            format!("{made}: a low-slope area, {name:?}, at {pitch}{}", priced_said(&mut job, &roof))
+            // The area is said alone: what its roof is priced as is the roof's, and is not read as the area's (call 367 point 5).
+            format!("{made}: a low-slope area, {name:?}, at {pitch}{}", priced_said(&mut job, std::slice::from_ref(&made)))
         }
         ("drains", [area]) => {
             let (status, source) = how(&status, &source)?;

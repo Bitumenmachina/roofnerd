@@ -17138,3 +17138,60 @@ written first; contract 367M2m.
    apart gives it another assembly, or takes the rule off.
 
 No saved job changes; no number moves except those J5 took wrongly.
+
+## Call 368: the pricing rule's mends as built; a rule for roofs leaves a low-slope roof (2026-12-15)
+
+Contract 367M2m came back with the seven points of call 367 built, no
+expectation moved (nothing held the three sentences of point 6), and
+no file touched outside its list. Read by the lead: no test or check
+removed, renamed or eased.
+
+**One thing the lead added, and why.** The judge's J2 was read in call
+367 as a fault of what is said. It is a fault of money: `low-slope`
+makes a roof and, under it, the area; with roofs priced by kind as a
+whole shingle roof, the roof that holds the area took the shingles
+(seven bundles on the made-up porch), and the worker's mend of the
+saying would have left that silent. Decided: **a roof that holds a
+low-slope area and no roof plane is left by a rule for roofs**, when
+the rule is said, changed, said again, by `apply` to the kind, and as
+it is drawn. It is named as left, "a low-slope roof, priced on its
+area". A person's own `apply` on that roof is theirs, as before.
+
+**As built, what a person sees change** (all on the command line):
+
+- `set ... priced_as` and `apply <kind>` name each thing left with why:
+  "existing to remain", "to demolish", "a low-slope roof, priced on its
+  area"; a thing drawn under a rule it does not take says "not priced
+  by the rule: <why>".
+- A rule said again: "... is already priced as "X"; 1 wall takes it".
+- `remove` of an assembly a type or a kind is priced as is refused:
+  "... is what "Garage, 6 in" is priced as: price it as something else
+  first"; "... is what rooms are priced as: price them as something
+  else first".
+- `show` of a type takes its name as well as its path and says
+  `priced as "X"`; `show` of the job says "rooms are priced as "X""
+  for each kind, and the line under each type. A job that says no rule
+  shows the same bytes as before.
+- `low-slope` says what the area is priced as, alone.
+- `set <word> priced_as ...` of a word that is nothing: ""planes" is no
+  item, no type of this job and no kind priced by kind: ..."; with
+  nothing after `priced_as`: "say what "<it>" is priced as: name the
+  assembly, or unknown".
+- "footings are priced by their type, and this job has no footing type
+  yet"; the source "applied to every eave: Gutter"; "5 more lines came
+  off 2 walls, with nothing entered and no cost".
+
+**Numbers that moved**: only lines a rule had put on work marked
+existing to remain or to demolish, and on a low-slope area's roof. A
+job that says no rule saves and shows byte for byte as on a973e0f.
+
+**The lead's runs on the tree**: the model's 809 tests and the command
+line's 142; `pricedas2` on the program of a973e0f 7 PASS, 27 FAIL, on
+this one 34 of 34; `pricedas`, `trim`, `mends1`, `export`, `database`
+pass; the window's crate builds. Owed before M2 is accepted: the whole
+check and the commit's check on this commit.
+
+**Not right, owed**: a roof with both planes and a low-slope area is
+priced whole by a rule for roofs (the estimate's "counted twice"
+warning is what says so); the item's closing count keeps its older
+sentence (V5).

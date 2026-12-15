@@ -23,6 +23,80 @@ pub fn kind_said(typed: &str) -> Option<Kind> {
     KINDS.into_iter().find(|k| said == k.plural() || said == k.said() || said == k.a())
 }
 
+/// What the work does to a thing when it is existing to remain or to demolish: a thing a rule does not price, change or take
+/// lines off (call 367 point 1). None for new work and for a thing with no mark.
+pub fn marked_work(job: &mut Job, thing: &str) -> Option<&'static str> {
+    let e = job.find(thing)?;
+    match job.world.get::<Work>(e).and_then(|w| w.status.value) {
+        Some(w @ (WorkStatus::Existing | WorkStatus::Demolish)) => Some(w.said()),
+        _ => None,
+    }
+}
+
+/// A roof that only holds a low-slope area: its roofing is the area's, so a rule for roofs leaves it (call 368). A whole-roof
+/// assembly on it would put a steep roof's shingles on a low-slope one.
+fn low_slope_roof(job: &mut Job, thing: &str) -> bool {
+    let Some(e) = job.find(thing) else { return false };
+    if job.world.get::<Kind>(e) != Some(&Kind::Roof) {
+        return false;
+    }
+    let mut q = job.world.query::<(&Node, &Kind)>();
+    let under: Vec<Kind> = q.iter(&job.world).filter(|(n, _)| n.parent.as_deref() == Some(thing)).map(|(_, k)| *k).collect();
+    under.contains(&Kind::LowSlopeArea) && !under.contains(&Kind::RoofPlane)
+}
+
+/// Why a rule leaves a thing as it is, whatever the rule says: its mark (call 367 point 1), or that it is a low-slope roof,
+/// priced on its area (call 368). None for a thing a rule may price.
+fn rule_leaves(job: &mut Job, thing: &str) -> Option<&'static str> {
+    marked_work(job, thing).or_else(|| low_slope_roof(job, thing).then_some(LOW_SLOPE_ROOF))
+}
+
+const LOW_SLOPE_ROOF: &str = "a low-slope roof, priced on its area";
+
+/// The kinds a rule can be said of by kind, as a person says them: "rooms, roofs, roof planes ...".
+pub fn kinds_by_kind() -> String {
+    KINDS.into_iter().filter(|k| priced_by_kind(*k)).map(|k| k.plural()).collect::<Vec<_>>().join(", ")
+}
+
+/// What is said of a word after `priced_as` that is no item, no type and no kind (call 367 point 6).
+pub fn not_a_rule_word(typed: &str) -> String {
+    format!("{:?} is no item, no type of this job and no kind priced by kind: {}", typed.trim(), kinds_by_kind())
+}
+
+/// What a wall, floor, door or window type is priced as, by its path: None where it says nothing (call 367 point 4).
+pub fn type_rule_said(job: &mut Job, path: &str) -> Option<String> {
+    type_rule(job, path).and_then(|(said, _)| said)
+}
+
+/// What the job says each kind is priced as, a line for each: "rooms are priced as "Room, hardwood floor"" (call 367 point 4).
+pub fn kind_rules_said(job: &mut Job) -> Vec<String> {
+    KINDS.into_iter().filter(|k| priced_by_kind(*k)).filter_map(|k| kind_rule(job, k).map(|a| format!("{} are priced as {a:?}", k.plural()))).collect()
+}
+
+/// What an assembly is the rule of: each wall, floor, door or window type that is priced as it by its name (quoted), and
+/// each kind the job says is priced as it (its plural, true for a kind). Not taken from under them (call 367 point 3).
+pub fn rule_holders(job: &mut Job, path: &str, name: &str) -> Vec<(String, bool)> {
+    let is = |a: &str| a == name || a == path || check::same_name(a, name);
+    let mut types: Vec<String> = Vec::new();
+    {
+        let mut q = job.world.query::<(&Node, Option<&WallType>, Option<&crate::FloorType>, Option<&OpeningType>)>();
+        for (n, w, f, o) in q.iter(&job.world) {
+            let said = w.and_then(|t| t.priced_as.as_deref()).or(f.and_then(|t| t.priced_as.as_deref())).or(o.and_then(|t| t.priced_as.as_deref()));
+            if said.is_some_and(is) {
+                types.push(format!("{:?}", n.name));
+            }
+        }
+    }
+    types.sort();
+    let mut out: Vec<(String, bool)> = types.into_iter().map(|t| (t, false)).collect();
+    for k in KINDS {
+        if priced_by_kind(k) && kind_rule(job, k).is_some_and(|a| is(&a)) {
+            out.push((k.plural().to_string(), true));
+        }
+    }
+    out
+}
+
 /// A wall type, a floor type or a door's or a window's type, by its path or its name in any capitals: its path, its
 /// name, and the kind of what is drawn of it. None where the words name no such type; two of one name are refused with
 /// both, as two items are.
@@ -105,27 +179,40 @@ impl RuleFollowed {
     pub fn said(&self) -> Vec<String> {
         let kind = self.kind.unwrap_or(Kind::Wall);
         let (who, is) = if self.of_kind { (capital(&kind.plural()), "are") } else { (format!("{:?}", self.by), "is") };
-        if self.was == self.now {
-            let what = self.now.as_deref().map(|a| format!("{a:?}")).unwrap_or_else(|| "nothing".to_string());
-            return vec![format!("{who} {is} already priced as {what}; nothing changes")];
-        }
         let n = self.followed.len();
-        let mut out = vec![match (&self.now, self.drawn, n) {
-            (Some(a), 0, _) => format!("{who} {is} now priced as {a:?}; none is drawn yet, and each drawn after takes it"),
-            (Some(a), d, 0) => format!("{who} {is} now priced as {a:?}; none of the {} changed", kind.so_many(d)),
-            (Some(a), _, n) => format!("{who} {is} now priced as {a:?}; {} take{} it", kind.so_many(n), if n == 1 { "s" } else { "" }),
-            (None, 0, _) => format!("{who} {is} now priced as nothing; none is drawn yet"),
-            (None, d, 0) => format!("{who} {is} now priced as nothing; none of the {} changed", kind.so_many(d)),
-            (None, _, n) => format!("{who} {is} now priced as nothing; what it brought comes off {}", kind.so_many(n)),
+        let mut out = vec![if self.was == self.now {
+            // Said again: what missed it is taken up, and a thing nothing is done to is named below (call 367 point 2).
+            let what = self.now.as_deref().map(|a| format!("{a:?}")).unwrap_or_else(|| "nothing".to_string());
+            if n == 0 {
+                format!("{who} {is} already priced as {what}; nothing changes")
+            } else {
+                format!("{who} {is} already priced as {what}; {} take{} it", kind.so_many(n), if n == 1 { "s" } else { "" })
+            }
+        } else {
+            match (&self.now, self.drawn, n) {
+                (Some(a), 0, _) => format!("{who} {is} now priced as {a:?}; none is drawn yet, and each drawn after takes it"),
+                (Some(a), d, 0) => format!("{who} {is} now priced as {a:?}; none of the {} changed", kind.so_many(d)),
+                (Some(a), _, n) => format!("{who} {is} now priced as {a:?}; {} take{} it", kind.so_many(n), if n == 1 { "s" } else { "" }),
+                (None, 0, _) => format!("{who} {is} now priced as nothing; none is drawn yet"),
+                (None, d, 0) => format!("{who} {is} now priced as nothing; none of the {} changed", kind.so_many(d)),
+                (None, _, n) => format!("{who} {is} now priced as nothing; what it brought comes off {}", kind.so_many(n)),
+            }
         }];
         // A line that had something entered on it, or a figure, is named; the rest are counted.
         let (named, bare): (Vec<&(String, crate::entered::Took)>, Vec<&(String, crate::entered::Took)>) = self.took.iter().partition(|(_, t)| !t.entered.is_empty() || t.amount.is_some());
+        let more = !named.is_empty();
         for (thing, took) in named {
             out.push(format!("  {:?} came off {}{}", took.line, self.called(thing), took.tail()));
         }
         if !bare.is_empty() {
             let things: std::collections::BTreeSet<&String> = bare.iter().map(|(t, _)| t).collect();
-            out.push(format!("  {} came off {}, with nothing entered on {}", if bare.len() == 1 { "1 line".to_string() } else { format!("{} lines", bare.len()) }, kind.so_many(things.len()), if bare.len() == 1 { "it" } else { "them" }));
+            let count = match (bare.len(), more) {
+                (1, false) => "1 line".to_string(),
+                (1, true) => "1 more line".to_string(),
+                (n, false) => format!("{n} lines"),
+                (n, true) => format!("{n} more lines"),
+            };
+            out.push(format!("  {count} came off {}, with nothing entered and no cost", kind.so_many(things.len())));
         }
         for (thing, why) in &self.left {
             out.push(format!("  {} is left as it was: {why}", self.called(thing)));
@@ -238,7 +325,7 @@ fn rule_for(job: &mut Job, thing: &str) -> Option<(PricedBy, String, String)> {
 pub fn price_as_drawn(job: &mut Job, thing: &str) -> Result<bool, String> {
     let Some((by, name, typed)) = rule_for(job, thing) else { return Ok(false) };
     let e = job.find(thing).ok_or_else(|| format!("no element {thing}"))?;
-    if job.world.get::<Condition>(e).is_some() {
+    if job.world.get::<Condition>(e).is_some() || rule_leaves(job, thing).is_some() {
         return Ok(false);
     }
     let kind = *job.world.get::<Kind>(e).ok_or_else(|| format!("{thing} has no kind"))?;
@@ -260,6 +347,7 @@ pub fn drawn_said(job: &mut Job, made: &[String]) -> Vec<String> {
         };
         let has = job.world.get::<Condition>(e).map(|c| (c.0.value.clone(), c.0.source.clone()));
         let said = match (&has, &by) {
+            _ if rule_leaves(job, thing).is_some() => format!("not priced by the rule: {}", rule_leaves(job, thing).unwrap_or_default()),
             (Some((Some(a), src)), _) if *src == rule_source(&by, &name, a) => match &by {
                 PricedBy::Type(_) => format!("priced as {a:?}, by {{its}} type {name:?}"),
                 PricedBy::Kind(k) => format!("priced as {a:?}, as every {} is", k.said()),
@@ -328,12 +416,11 @@ fn not_by_kind(job: &mut Job, kind: Kind) -> String {
                 .collect()
         };
         types.sort();
-        let said = match types.as_slice() {
-            [] => format!("and this job has no {} type yet", kind.said()),
-            [one] => format!("set {one} priced_as the assembly"),
-            [most @ .., last] => format!("set {} or {last} priced_as the assembly", most.join(", ")),
+        return match types.as_slice() {
+            [] => format!("{} are priced by their type, and this job has no {} type yet", kind.plural(), kind.said()),
+            [one] => format!("{} are priced by their type: set {one} priced_as the assembly", kind.plural()),
+            [most @ .., last] => format!("{} are priced by their type: set {} or {last} priced_as the assembly", kind.plural(), most.join(", ")),
         };
-        return format!("{} are priced by their type: {said}", kind.plural());
     }
     if matches!(kind, Kind::Beam | Kind::Post | Kind::PadFooting | Kind::Duct | Kind::Pipe | Kind::Conduit | Kind::Cable) {
         return format!("{} are priced one by one for now: apply the assembly to each", kind.plural());
@@ -367,19 +454,31 @@ fn priced_as(job: &mut Job, by: PricedBy, assembly: Option<&str>) -> Result<Rule
             let called = job.find(t).and_then(|e| job.world.get::<Node>(e)).map(|n| n.name.clone()).unwrap_or_default();
             out.names.push((t.clone(), called));
         }
-        if was == now {
+        // Said again: nothing is held anew, and what has no assembly takes it up (call 367 point 2).
+        let same = was == now;
+        if same && now.is_none() {
             return Ok(out);
         }
         // What each line came to before, for the lines that come off to say it.
-        let before_estimate = crate::view::estimate(job);
-        hold(job, &by, now.clone())?;
+        let before_estimate = if same { None } else { Some(crate::view::estimate(job)) };
+        if !same {
+            hold(job, &by, now.clone())?;
+        }
         let old = match &was {
-            Some(w) => assembly_for(job, w, kind).ok(),
-            None => None,
+            Some(w) if !same => assembly_for(job, w, kind).ok(),
+            _ => None,
         };
         for thing in things {
             let te = job.find(&thing).ok_or_else(|| format!("no element {thing}"))?;
+            // Work that stands or is taken down is never priced as new, changed or taken off by a rule (call 367 point 1).
+            if let Some(mark) = rule_leaves(job, &thing) {
+                out.left.push((thing.clone(), mark.to_string()));
+                continue;
+            }
             let cond = job.world.get::<Condition>(te).and_then(|c| c.0.value.clone());
+            if same && cond.is_some() {
+                continue;
+            }
             // Another assembly, chosen on the thing itself.
             let own = cond.as_ref().filter(|c| !was.as_deref().is_some_and(|w| check::same_name(c, w)) && !now.as_deref().is_some_and(|n| check::same_name(c, n)));
             if let Some(c) = own {
@@ -427,7 +526,7 @@ fn priced_as(job: &mut Job, by: PricedBy, assembly: Option<&str>) -> Result<Rule
             match step() {
                 Ok(taken) => {
                     for mut took in taken {
-                        took.amount = before_estimate.lines.iter().find(|l| l.path == thing && l.description == took.line && !l.off).and_then(|l| l.amount.value);
+                        took.amount = before_estimate.as_ref().and_then(|b| b.lines.iter().find(|l| l.path == thing && l.description == took.line && !l.off)).and_then(|l| l.amount.value);
                         out.took.push((thing.clone(), took));
                     }
                     out.followed.push(thing.clone());
@@ -522,6 +621,8 @@ pub struct KindApplied {
     pub had_it: usize,
     /// How many had another assembly and were left.
     pub had_other: usize,
+    /// Each thing left because the work is existing to remain or to demolish, with its mark (call 367 point 1).
+    pub left: Vec<(String, String)>,
 }
 
 impl KindApplied {
@@ -538,6 +639,12 @@ impl KindApplied {
         if self.had_other > 0 {
             out.push_str(&format!("; {} {} an assembly and {} left: none is changed (--change is one thing's)", kind.so_many(self.had_other), if self.had_other == 1 { "has" } else { "have" }, if self.had_other == 1 { "was" } else { "were" }));
         }
+        for mark in ["existing to remain", "to demolish", LOW_SLOPE_ROOF] {
+            let named: Vec<&str> = self.left.iter().filter(|(_, m)| m == mark).map(|(t, _)| t.as_str()).collect();
+            if !named.is_empty() {
+                out.push_str(&format!("; left, {mark}: {}", named.join(", ")));
+            }
+        }
         out
     }
 }
@@ -550,6 +657,10 @@ pub fn apply_to_kind(job: &mut Job, kind: Kind, assembly: &str, source: &str) ->
         let mut out = KindApplied { kind: Some(kind), assembly: assembly.clone(), ..KindApplied::default() };
         for thing in things_of(job, &PricedBy::Kind(kind), kind) {
             let te = job.find(&thing).ok_or_else(|| format!("no element {thing}"))?;
+            if let Some(mark) = rule_leaves(job, &thing) {
+                out.left.push((thing, mark.to_string()));
+                continue;
+            }
             match job.world.get::<Condition>(te).and_then(|c| c.0.value.clone()) {
                 Some(have) if have == assembly => out.had_it += 1,
                 Some(_) => out.had_other += 1,

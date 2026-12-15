@@ -1,0 +1,48 @@
+the program of a973e0f, before the mends of calls 367 and 368 (its run of demos/pricedas2.sh: 7 PASS, 27 FAIL)
+drawn: walls wall-0047 wall-0048 wall-0049 wall-0050 wall-0051 wing wall-0077; doors door-0054 door-0055; windows window-0056 window-0057 window-0058; floor floor-0060; rooms room-0061 room-0062; roof roof-0063 plane-0064 plane-0065 plane-0066 plane-0067 eave-0068 eave-0069 eave-0070 eave-0071 hip-0072 hip-0073 hip-0074 hip-0075 ridge-0076 
+== m0
+PASS m0: the cottage and its wing:   ! nothing is priced on 27 things that could be (6 walls, 2 doors, 3 windows, 1 floor, 2 rooms, 4 roof planes, 4 eaves, 4 hips, 1 ridge): they are in no line and no tota
+== m1
+PASS m1a: east wall existing, wing to demolish:   ! nothing is priced on 26 things that could be (5 walls, 2 doors, 3 windows, 1 floor, 2 rooms, 4 roof planes, 4 eaves, 4 hips, 1 ridge): they are in no line and no tota
+FAIL m1b: the type priced as lap siding: exit 0; "Outside, 6 in" is now priced as "Exterior wall, 2x6, lap siding"; 5 walls take it|
+FAIL m1c: lap siding south / north / west / [east] / [wing]: 226.00 SF / 258.00 SF / 180.00 SF / [180.00 SF] / [90.00 SF] (by hand 226, 258, 180; 664 SF; none on the east wall or the wing)
+FAIL m1d: no line under the east wall (13) or the wing (34); 13 under the south wall
+FAIL m1e: after the rule:   ! nothing is priced on 22 things that could be (1 wall, 2 doors, 3 windows, 1 floor, 2 rooms, 4 roof planes, 4 eaves, 4 hips, 1 ridge): they are in no line and no total
+FAIL m1f: the estimate against a twin where those three walls took it by hand: 302 lines and 196; 116 differ
+== m2
+FAIL m2a: stucco: exit 0; "Outside, 6 in" is now priced as "Exterior wall, 2x6, stucco"; 5 walls take it|  "Lap siding" came off wall 1 (wall-0047), with $4.50/SF entered on it (it came to $1,017.00)|  14 lines came off 5 walls, with nothing entered on them|
+FAIL m2b: the west wall keeps its lap siding:  (by hand 180 SF); south is "Exterior wall, 2x6, stucco"
+FAIL m2c: priced as unknown: exit 0; the west wall's lap siding still ; "Outside, 6 in" is now priced as nothing; what it brought comes off 5 walls|  55 lines came off 5 walls, with nothing entered on them|
+== m3
+FAIL m3a: said again, the wing now new: exit 0; the wing's lap siding 90.00 SF (by hand 90 SF), 934 SF in the job (754); "Outside, 6 in" is already priced as "Exterior wall, 2x6, lap siding"; nothing changes|
+FAIL m3b: said a third time: exit 0, the job the same file; "Outside, 6 in" is already priced as "Exterior wall, 2x6, lap siding"; nothing changes|
+== m4
+FAIL m4a: the assembly of a type with nothing drawn: exit 0, the job as it was; removed condition-0007
+FAIL m4b: rooms priced as it, both given another by hand: exit 0, the job as it was; removed condition-0010
+FAIL m4c: with the rule said unknown the removal goes through: exit 1; plumbline: no element condition-0010
+== m5
+FAIL m5a: show of the type: exit 1; 
+FAIL m5b: show of the job: 
+PASS m5c: no rule said, whole and type by type (sha256 begins): cottage 7edf8891d0e57c43 (was 7edf8891d0e57c43), sample house ee255ce516be8694 (was ee255ce516be8694)
+== m6
+FAIL m6a: a low-slope area drawn: exit 0; lowslope-0045: a low-slope area, "Porch", at 1/4:12|  priced as "Asphalt shingle roof, whole roof", as every roof is|  priced as "Low-slope roof, tapered insulation, single-ply membrane", as every low-slope area is|
+PASS m6b: show of the area agrees:         condition        Low-slope roof, tapered insulation, single-ply membrane (as every low-slope area is)
+FAIL m6c: the roof that holds it takes no shingles from the rule for roofs: roof-0044; shingle lines in the estimate: 4
+FAIL m6d: said again, the rule names it as left: Roofs are already priced as "Asphalt shingle roof, whole roof"; nothing changes|
+== m7
+FAIL m7-planes: planes: exit 1, the job as it was; plumbline: --status is required: say whether the value is Known, Assumed or Unknown
+FAIL m7-runs: runs: exit 1, the job as it was; plumbline: --status is required: say whether the value is Known, Assumed or Unknown
+FAIL m7-pads: pads: exit 1, the job as it was; plumbline: --status is required: say whether the value is Known, Assumed or Unknown
+FAIL m7-wall-0047: wall-0047: exit 1, the job as it was; plumbline: --status is required: say whether the value is Known, Assumed or Unknown
+FAIL m7b: priced_as with nothing after: exit 1, 134 line; plumbline: usage:
+FAIL m7c: footings with no footing type: exit 1; plumbline: footings are priced by their type: and this job has no footing type yet
+PASS m7d: apply to every eave with no source: exit 0; 4 eaves took it ("Gutter")
+FAIL m7e: each eave's assembly is sourced "applied to every eave: Gutter": 0 times in the job file, "said once" 4 times
+== m8
+FAIL m8a: lines named one by one 1 and counted 14 come to 15; the south and north walls lost 6 lines of the lap siding assembly in all
+FAIL m8b: the closing sentence:   14 lines came off 5 walls, with nothing entered on them
+== m9
+PASS m9a: the sample whole house (sha256 begins) 880d9fd3c364b5f7, was 880d9fd3c364b5f7
+PASS m9b: the drawn cottage (sha256 begins) da2746656384dfe2, the program as it was wrote da2746656384dfe2
+
+pricedas2: 27 points fail

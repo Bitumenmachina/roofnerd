@@ -719,7 +719,7 @@ fn run(args: &[String]) -> Result<(), String> {
                             other => return Err(format!("unexpected {other:?}\n{}", usage())),
                         }
                     }
-                    let source = source.unwrap_or_else(|| format!("every {}: {condition}, said once", kind.said()));
+                    let source = source.unwrap_or_else(|| format!("applied to every {}: {condition}", kind.said()));
                     let done = plumbline_world::editing::apply_to_kind(&mut job, kind, condition, &source)?;
                     if !done.took.is_empty() {
                         std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
@@ -786,6 +786,12 @@ fn run(args: &[String]) -> Result<(), String> {
             Ok(())
         }
         "set" => {
+            // What a type or a kind is priced as, said with nothing after it: asked for, in one line (call 367 point 6).
+            if let [_, _, element, field] = args {
+                if field.trim().replace(' ', "_").eq_ignore_ascii_case("priced_as") {
+                    return Err(format!("say what {element:?} is priced as: name the assembly, or unknown"));
+                }
+            }
             let [_, path, element, field, value, rest @ ..] = args else { return Err(usage()) };
             // A field is named by its words, joined or not: "unit cost" is unit_cost.
             let field = &field.trim().replace(' ', "_");
@@ -850,6 +856,10 @@ fn run(args: &[String]) -> Result<(), String> {
                         say!("{said}");
                     }
                     return Ok(());
+                }
+                // A word that is none of those is answered as that, and not asked for a status (call 367 point 6).
+                if field.eq_ignore_ascii_case("priced_as") {
+                    return Err(ed::not_a_rule_word(element));
                 }
             }
             // An item's width, depth or height typed with no status is the item's size typed (contract 200P): a

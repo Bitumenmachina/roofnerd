@@ -599,7 +599,7 @@ pub fn low_slope(job: &mut Job, name: &str, points: &[P2], pitch: &str, deck_hei
         }
         job.put(&area, outline)?;
         job.put(&area, p)?;
-        price_as_drawn(job, &roof)?;
+        // The area is priced; the roof that holds it is not a roof a rule prices (call 368).
         price_as_drawn(job, &area)?;
         Ok(area)
     })

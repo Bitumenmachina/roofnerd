@@ -48,6 +48,9 @@ By hand: the outside walls' siding is 226 SF (south), 180 (east), 258 (north), 1
   of the starter that goes on a roof and `low-slope areas` as "Low-slope roof", a
   low-slope area drawn over 40,0 60,0 60,10 40,10 is said to be priced once, as every
   low-slope area is; nothing says it is priced as a roof is; `show` of it agrees.
+  The roof that holds the area takes nothing from the rule for roofs (call 368): no
+  shingle line is in the estimate, and the rule said again names that roof as left,
+  a low-slope roof, priced on its area.
 - **m7, four answers in plain words.**
   `set <job> planes priced_as "Gutter"`, and the same of a wall's path, `runs` and
   `pads`: the answer says the word is no type of the job and no kind priced by kind,

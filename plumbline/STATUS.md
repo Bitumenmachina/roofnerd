@@ -399,8 +399,11 @@ build it.
   whole check and the commit's check pass on a973e0f. **Judged, and not accepted** (call 367;
   `research/judgment-pricedas-1215.md`): a rule put lines for building new on a wall marked existing
   to remain or to demolish, and five smaller things. The mends are decided, their demonstration is
-  written first (`demos/pricedas2.md`), contract 367M2m. Owed: the mends, their checks, then the
-  window's half (M2W). **Not right, left**: a
+  written first (`demos/pricedas2.md`), contract 367M2m. **The mends are in the tree as a checkpoint
+  (call 368)**, with one the lead added: a rule for roofs leaves the roof that holds a low-slope area
+  (it had taken shingles). The lead's runs: the model's 809 tests, the command line's 142, `pricedas2`
+  34 of 34 (7 of 34 on the program before). Owed: the whole check and the commit's check on that
+  commit, then acceptance; then the window's half (M2W). **Not right, left**: a
   thing brought in from a BIM file, a copy and a wall cut in two do not take the rule; types and what a
   kind is priced as are not a tab of the database workbook.
 - **M3 is cut into five pieces (call 366)**: M3a, one road for the walls found on a drawn sheet (a

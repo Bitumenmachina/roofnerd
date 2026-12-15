@@ -12,6 +12,17 @@ pub(super) fn show(job: &mut plumbline_world::Job, report: &file::LoadReport) ->
         for n in &el.notes {
             let _ = writeln!(out, "{pad}      {n}");
         }
+        // What a type or the job's kinds are priced as (call 367 point 4); nothing where no rule is said.
+        if el.kind == plumbline_world::Kind::Type {
+            if let Some(said) = plumbline_world::editing::type_rule_said(job, &el.path) {
+                let _ = writeln!(out, "{pad}      priced as {said:?}");
+            }
+        }
+        if el.kind == plumbline_world::Kind::Job {
+            for said in plumbline_world::editing::kind_rules_said(job) {
+                let _ = writeln!(out, "{pad}      {said}");
+            }
+        }
         for r in &el.rows {
             let eq = if r.derived { "=" } else { " " };
             // An assembly less a line reads so: "Kitchen without its line "Cabinets"" (call 167).
@@ -56,11 +67,19 @@ pub(super) fn show(job: &mut plumbline_world::Job, report: &file::LoadReport) ->
 /// it stands on (call 176).
 pub(super) fn show_one(job: &mut plumbline_world::Job, thing: &str) -> Result<String, String> {
     let elements = view::elements(job);
+    // A type is asked for by its name as well as its path (call 367 point 4).
+    let named = if elements.iter().any(|e| e.path == thing) { None } else { plumbline_world::editing::type_named(job, thing)?.map(|t| t.0) };
+    let thing = named.as_deref().unwrap_or(thing);
     let el = elements.iter().find(|e| e.path == thing).ok_or_else(|| format!("{thing} is not in the job"))?;
     let mut out = String::new();
     let _ = writeln!(out, "{}  {}  [{}]", el.path, el.name, el.kind.said());
     for n in &el.notes {
         let _ = writeln!(out, "      {n}");
+    }
+    if el.kind == plumbline_world::Kind::Type {
+        if let Some(said) = plumbline_world::editing::type_rule_said(job, thing) {
+            let _ = writeln!(out, "      priced as {said:?}");
+        }
     }
     for r in &el.rows {
         let eq = if r.derived { "=" } else { " " };
