@@ -824,6 +824,9 @@ pub struct Snapshot {
     pub corners: Vec<[f64; 3]>,
     /// Everything in the job on plan, low corner and high corner, and its highest point.
     pub extent: Option<([f64; 2], [f64; 2], f64)>,
+    /// The same reach before a drawing's corners are added to it: what is built, and None while nothing is
+    /// (call 349: "Whole job" frames this where a drawing is laid in the job).
+    pub built: Option<([f64; 2], [f64; 2], f64)>,
     /// The rest of the building, placed in space.
     pub drawn: Vec<Placement>,
     /// The joists of each floor and the rafters of each roof plane that a priced line names,
@@ -1048,12 +1051,16 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
         let mut q = doc.job.world.query::<(&plumbline_world::Node, &plumbline_world::Work)>();
         q.iter(&doc.job.world).filter_map(|(n, w)| w.status.value.map(|v| (n.path.clone(), v))).collect()
     };
+    s.built = (lo[0] <= hi[0]).then_some((lo, hi, top));
     // A drawing laid under a storey is part of what there is to look at.
     s.drawings = crate::plans::laid(&mut doc.job);
     for l in &s.drawings {
         let (a, b) = (l.on_plan([0.0, 0.0]), l.on_plan(l.drawing.size));
-        reach([a[0], a[1], 0.0]);
-        reach([b[0], b[1], 0.0]);
+        for p in [a, b] {
+            lo = [lo[0].min(p[0]), lo[1].min(p[1])];
+            hi = [hi[0].max(p[0]), hi[1].max(p[1])];
+            top = top.max(0.0);
+        }
     }
 
     if lo[0] <= hi[0] {

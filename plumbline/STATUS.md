@@ -338,12 +338,23 @@ build it.
   in doubt (20 to 25 walls in the room's box, 46 to 53 on the sheet); the room's west wall is found, its
   south wall with the bay and part of its north wall are still missed. The plans' 231 tests pass with no
   expectation moved; `demos/wallruns.sh` is its demonstration (ten lines). Owed: the whole check and the
-  commit's check on it, and the trial again on Face.
+  commit's check on it, and the trial of call 355.
+- **"Whole job" frames what is built where a sheet is laid: in the tree as a checkpoint, not accepted
+  (contract 349W, call 354)**: on a job with a sheet laid and something built on it, Whole job stands at
+  what is built and not at the sheet's page; everywhere else it is as it was. The app's 141 tests pass on
+  the lead's run; `demos/wholejobw.sh` is its demonstration (seven lines). Owed: `wholejobw` and `navw` on
+  the lead's own runs, the whole check and the commit's check. **Not right, left**: a job begun empty with
+  no sheet keeps its home on the empty plot when walls are added, so Whole job goes back to the plot.
+- **The reference set goes through the whole program, every trade (call 355, Patrick's question of
+  2026-12-15)**: two workers, one in the window and one at the command line, take the whole addition of
+  the five sheets from an empty job to the price by division, the clashes, the VIF list and every file
+  out, and read it from each seat. It comes before V5a. Private: counts and plain words only come into
+  `research/`.
 - **The window's path was walked on the reference sheet (call 349, 2026-12-15)**: from an empty job, bring
   in, scale from one dimension, trace, door, window, floor, room, roof, save, the house in 3D: every step
   passed, with faults (`research/trial-window-reference-1215.md`, nothing of the set in it). **Not right,
   and its order**: "Whole job" in 3D frames a sheet's whole page when a house is built on it (a small
-  piece of the view, owed); a wall traced by its center on a drawn sheet's outside corner stands half its
+  piece of the view: mended as a checkpoint, call 354); a wall traced by its center on a drawn sheet's outside corner stands half its
   thickness out (the finder's mend of call 346 first, then the trial again on Face, reading the mark the
   pointer shows before a click). It is a private check, not the release candidate's evidence.
 - **The work goes on (call 343, 2026-12-14)**, after the stop of call 342 (the whole check and the commit's
@@ -393,7 +404,7 @@ build it.
   shown by any demonstration: a supplier who quoted and whose total cannot be worked reading "Unknown" in
   the Quotes totals row. **Not built, papers written first**: V5a (`contract-329V5a.md`, `demos/words5a.md`).
 - **The order from here (call 336)**: the release candidate's path first. V4e (with the window's
-  path on the reference sheet beside it, call 344), V5a, the manual's pictures once, V2, V3, V5, V6; piece S2; piece R; the look piece; layout parts B2
+  path on the reference sheet beside it, call 344), the reference set through the whole program (call 355), V5a, the manual's pictures once, V2, V3, V5, V6; piece S2; piece R; the look piece; layout parts B2
   and C; steps 7 to 9 of call 237; the tag. The DWG and OBJ mend (fix6) and T3 are closed at the round they
   are in and nothing new is opened in lane F or on trim sizes before the tag.
 - **What cost this stretch its time, so it is not paid again**: two pieces went round after round

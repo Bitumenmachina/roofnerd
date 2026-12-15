@@ -2208,6 +2208,16 @@ fn framed(doc: &Doc, snap: &Snapshot, path: &str, hit: Vec3, normal: Option<Vec3
     Some(crate::nav::Pose { target: centre, yaw, pitch: orbit.pitch.min(0.4), distance })
 }
 
+/// The view that frames what is built, by the arithmetic of the home: back 1.6 times the size of the reach, the middle on plan, 0.42 of the
+/// height up. Not yet carried into the free part of the window (`shift_pose`).
+pub fn built_pose(built: ([f64; 2], [f64; 2], f64), origin: [f64; 3]) -> crate::nav::Pose {
+    let (lo, hi, top) = built;
+    let (w, d) = ((hi[0] - lo[0]) as f32, (hi[1] - lo[1]) as f32);
+    let size = (w * w + d * d + (top as f32).powi(2)).sqrt();
+    let target = to_view(origin, [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0, top * 0.42]);
+    crate::nav::Pose { target, yaw: HOME_YAW, pitch: HOME_PITCH, distance: size * 1.6 }
+}
+
 /// F: the selected thing in view from the side the view is on, or, with nothing selected, the whole job (call 218, point 6).
 /// Says what it framed.
 pub fn frame(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot) {
@@ -2222,7 +2232,15 @@ pub fn frame(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot) {
             doc.say(Tone::Done, format!("{} in view.", crate::panels::pretty(&name)));
         }
         None => {
-            orbit.fly(crate::nav::Pose { target: orbit.home.0, yaw: HOME_YAW, pitch: HOME_PITCH, distance: orbit.home.1 });
+            // Where a drawing is laid in the job and something is built, the whole job is what is built (call 349); else it is the home.
+            let to = match (snap.built, snap.drawings.is_empty()) {
+                (Some(built), false) => {
+                    let off = free_offset(doc, orbit.k, false);
+                    shift_pose(built_pose(built, doc.origin), off, orbit.view_h, false)
+                }
+                _ => crate::nav::Pose { target: orbit.home.0, yaw: HOME_YAW, pitch: HOME_PITCH, distance: orbit.home.1 },
+            };
+            orbit.fly(to);
             doc.say(Tone::Done, "The whole job, in view.");
         }
     }
@@ -3355,5 +3373,21 @@ mod move_tests {
             o.target += shift;
             assert!(dots_off(&o, &w, to, grabbed) < 3.0, "the place grabbed is {} dots from the pointer", dots_off(&o, &w, to, grabbed));
         }
+    }
+}
+
+#[cfg(test)]
+mod built_tests {
+    use super::*;
+
+    #[test]
+    fn the_whole_job_is_what_is_built_by_the_homes_arithmetic() {
+        // A room 10 ft by 8 ft, walls 8 ft high, its south-west corner 5 ft east and 3 ft north of the job's zero, the view's origin elsewhere:
+        // back 1.6 times the square root of 100 + 64 + 64, and the middle of it on plan, 0.42 of the height up.
+        let p = built_pose(([5.0, 3.0], [15.0, 11.0], 8.0), [20.0, 10.0, 0.0]);
+        assert!((p.distance - 228.0_f32.sqrt() * 1.6).abs() < 1e-4, "stands back {}", p.distance);
+        assert!((p.target.x - (10.0 - 20.0)).abs() < 1e-4 && (p.target.z + (7.0 - 10.0)).abs() < 1e-4, "looks at {:?}", p.target);
+        assert!((p.target.y - 8.0 * 0.42).abs() < 1e-4);
+        assert!(p.yaw == HOME_YAW && p.pitch == HOME_PITCH);
     }
 }

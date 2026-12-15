@@ -16452,3 +16452,94 @@ same to the byte before and after).
 **Accepted when**: `tools/check.sh` and `tools/committed.sh` pass on its
 commit, and the trial on the reference sheet is walked again on Face
 (call 349) with the finder's walls beside it.
+
+## Call 354: "Whole job" frames what is built where a sheet is laid, in the tree as a checkpoint (2026-12-15)
+
+Contract 349W (`demos/wholejobw.md`, the trial's second fault in call 349).
+Read at hand-back and taken in, not accepted yet.
+
+**As built.** The window's picture of the job keeps a second reach beside
+its first: what is built, before a laid drawing's corners are added, and
+nothing while nothing is built (`crates/app/src/model.rs`, `Snapshot.built`).
+**Whole job** (and F with nothing selected) flies to that reach **only
+where a drawing is laid in the job and something is built**, by the home's
+own arithmetic: back 1.6 times the size of the reach, the middle on plan,
+0.42 of the height up, carried into the free part of the window as the
+home is (`scene.rs`, `built_pose`, `frame`). Everywhere else it flies home
+as it did. The words are as they were ("The whole job, in view.").
+
+**What changed in what was there.** One thing: in a job with a sheet laid
+and something built on it, Whole job stands at what is built (on the
+made-up sheet with a 10 ft by 8 ft room: 24.16 ft back, where it stood
+88.97 ft back at the sheet). The home, the first framing, the wheel's
+furthest, a selected thing's framing, the plan's framing and a job with
+no sheet are untouched; no word and no control's name moved.
+
+**Read in the diff**: no test, assertion or expectation removed, renamed
+or eased. One test added (the pose worked by hand). The drawings' corners
+are folded into the reach by the same least and greatest as before,
+written out in place.
+
+**Runs.** The lead's: the app's tests, 141 passed (140 and the new one).
+The worker's, on its frozen programs: `wholejobw` red on the old programs
+at j3 (88.97) and green on the new (j1 88.97, j3 24.16, j4 the room's four
+corners and middle clear of every panel, j5 the wheel still backs out to
+the sheet, j6 a job with no sheet as it was); `planw` and `cabinetsw` pass
+on their first runs. `navw` did not pass on the worker's runs: sessions
+ran out of time on the old programs and the new alike on a loaded
+machine, and in one run two checks of a dive failed. `navw` lays no
+drawing, so the changed branch is never taken in it; the lead runs it
+alone before this is accepted. j7's picture read by the lead: the room
+fills the free part of the window, the sheet runs off its edges.
+
+**Not right, found and left** (the worker's, confirmed in the code):
+
+- A job begun empty with no sheet is homed on the empty plot, and walls
+  added later do not move the home: Whole job there goes back to the
+  plot, not the house. Owed, as a piece of its own (the home follows what
+  is built once something is).
+- The **Whole job** button is not shown while nothing is built; F is.
+
+**Accepted when**: `wholejobw` and `navw` pass on the lead's own runs, and
+`tools/check.sh` and `tools/committed.sh` pass on its commit.
+
+## Call 355: the reference set is taken through the whole program, every trade (2026-12-15)
+
+Patrick, 2026-12-15: "Any reason we are not testing the whole system On
+that plan set I sent over including all trades for it".
+
+**There was none that holds.** The trial of call 349 took one room of one
+sheet through the window, and the repeat owed by call 353 was the same
+room again. That was sized to show the tracing's faults at the least
+cost; it tests a seventh of one sheet and no trade. Every trade's test so
+far is on a made-up house.
+
+**Decided.** The trial owed by calls 349 and 353 is widened to the whole
+set and the whole program, and it comes before V5a:
+
+- **In the window** (one worker): the whole addition from an empty job:
+  every wall on Face with the pointer's hold read before each click, the
+  found walls beside them, every opening, floor, rooms, roof, an
+  elevation sheet brought in, then each trade put in from its own seat,
+  the estimate by division, the clashes, the VIF list, a field
+  measurement, and every file written out from the window.
+- **At the command line** (a second worker, beside the first): an
+  estimator's own takeoff of the set by hand as the yardstick; the same
+  addition built by the verbs with every trade the program can hold;
+  each of the sixteen divisions' lines set beside the takeoff; clashes
+  and VIF; every file out and back.
+- Both write what each seat of call 286 cannot find, cannot read or
+  would not trust, and the ten faults that would stop a builder on this
+  job, worst first.
+
+**What the set is, in plain words**: five sheets, one floor plan of an
+addition and four of outside elevations. It has no foundation, framing,
+plumbing, electrical or HVAC sheet, no section and no schedule; those
+trades are taken off the plan and the elevations as an estimator would,
+Assumed, and what the program cannot carry is the finding.
+
+**Private, as call 343 rules**: the set, its pictures, its figures and
+both workers' notes stay outside the repository. What comes into
+`research/` is counts and plain words. It is a private check, not the
+release candidate's evidence; what it finds is ruled in a call of its
+own and mended in order before the tag.
