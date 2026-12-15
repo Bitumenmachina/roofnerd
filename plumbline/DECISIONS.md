@@ -16210,3 +16210,58 @@ programs the lead built; the tab's pictures are read from seats by a
 judge that did not build it and what blocks is mended; `tools/check.sh`
 and `tools/committed.sh` pass on the commit. `VOCABULARY.md` is put
 right by the lead in the same commit.
+
+## Call 349: the window's path holds on a real vector sheet; what its trial found, and what is mended before the tag (2026-12-15)
+
+`research/trial-window-reference-1215.md` (a worker's four window runs on
+the programs of 3dad164; nothing of the set is in it). From an empty job
+the sheet came in from a list, took its scale from one dimension, was
+traced, got a door, a window, a floor, a room and a roof, saved, read
+back clean and stood in 3D: every step of the deliverable's item 3, on a
+sheet with about 17,000 lines to snap to, at 1.4 to 2.1 frames a second,
+no click lost. **It is a private check and not the release candidate's
+evidence**: item 3 is shown on a set that can be shown.
+
+**Read by the lead, fault by fault.**
+
+1. **Corners missed by clicks 4 to 7 px off.** Part of this is the
+   trial's method and not the program: its script clicked at set
+   distances from a corner with the sheet at 24 px to the foot, where a
+   wall's two faces are 12 px apart, and read where the wall went. The
+   tool marks what the pointer holds before the click (a square where it
+   holds something, a cross where it holds nothing) and names it on the
+   line of the pointer's place (`tools.rs` `pointer`, `panels.rs`); a
+   person sees it and a script did not look. So it is not mended in the
+   snap. **Owed, in the trial's repeat**: the script reads what the
+   pointer holds before each click and comes nearer until it holds the
+   corner, as a person does, and the mark is read on a picture.
+2. **Centerline on an outside corner sets the wall half its thickness
+   out, and the room 6% over.** So. Over a scan the tool starts on Face
+   (call 190); over a drawn sheet Face lays a wall from the walls the
+   finder found, and the finder misses walls on this sheet (call 346).
+   **Order**: the finder's mend first, then the trial again on Face.
+   Whether Face is what the tool starts on over a drawn sheet whose
+   walls were found is decided on that run, not here.
+3. **"Whole job" in 3D frames the page and the house is small on it.**
+   A fault. **Whole job frames what is built when anything is built; a
+   sheet alone is framed only while nothing is.** A small piece of the
+   view, with a demonstration on a made-up sheet much larger than its
+   room, red first. The sheet's faintness in 3D stays: the house is the
+   subject there and the plan is where a sheet is read.
+4. **The plan is one part of a large page when it arrives.** Not
+   mended: the wheel dives at what is under the pointer, and four turns
+   is the use the view was built for. Small.
+5. **A door or a window does not take its ends from the sheet.** Not a
+   fault of the tool: the openings of a drawn wall come with the walls
+   the finder finds (call 188). It rides with 2.
+6. **Words.** The Drawing panel's list of what was not read is long and
+   counts lines no one asked about; a room's message carries "If that
+   is more than the room, a wall round it does not close: draw it to
+   meet." every time. Both go to `handoff/words-owed.md`, for the
+   pieces of a thing's panel and the tools (V3, V2).
+
+**The order from here** (call 336's, with this folded in): V4e to its
+acceptance; the finder's mend (call 346), which builds no window; the
+view's small piece (3); the trial again, on Face and reading the mark;
+then V5a and on. At most two agents, and no build beside a timed window
+run.

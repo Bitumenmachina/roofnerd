@@ -329,8 +329,13 @@ build it.
   the lead's window runs (`vocab4w clashw tradesw saidw`), the seats, `tools/check.sh` and
   `tools/committed.sh`. The manual's `clash` picture is older than the piece and still says "findings":
   it is retaken with the rest, once.
-- **Out with a worker (2026-12-15)**: the window's path on the reference sheet (call 344), a trial that
-  changes nothing here; read by the lead at its hand-back.
+- **The window's path was walked on the reference sheet (call 349, 2026-12-15)**: from an empty job, bring
+  in, scale from one dimension, trace, door, window, floor, room, roof, save, the house in 3D: every step
+  passed, with faults (`research/trial-window-reference-1215.md`, nothing of the set in it). **Not right,
+  and its order**: "Whole job" in 3D frames a sheet's whole page when a house is built on it (a small
+  piece of the view, owed); a wall traced by its center on a drawn sheet's outside corner stands half its
+  thickness out (the finder's mend of call 346 first, then the trial again on Face, reading the mark the
+  pointer shows before a click). It is a private check, not the release candidate's evidence.
 - **The work goes on (call 343, 2026-12-14)**, after the stop of call 342 (the whole check and the commit's
   check passed on 61b1024). Patrick gave a real plan set as a reference for testing, nothing of it public:
   it is in `plumbline/refs/plans/` (git does not take it) under a name that is not the job's, and no picture,

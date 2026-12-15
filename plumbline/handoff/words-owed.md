@@ -208,3 +208,15 @@ Not V4f's, and owed to the piece named:
   they could not be worked out"), in `panels.rs` and in the model's
   sentences. The Clashes tab says "not run".
 
+## From the trial on a real sheet (call 349)
+
+- A drawing's panel, "Not read from it": five lines, three of them counts
+  of lines dropped ("25209 lines under a point long are not kept to snap
+  to (hatching, arrowheads, ticks)"). One short line and the rest a step
+  away (V3).
+- The Room tool's message ends, every time, "If that is more than the
+  room, a wall round it does not close: draw it to meet." It belongs only
+  where the figure is out of all proportion, or one step away (V2).
+- The file line of the panel says "{n} straight lines to snap to": "{n}
+  snap lines" or nothing (V3).
+
