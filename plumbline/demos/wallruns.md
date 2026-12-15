@@ -88,6 +88,11 @@ its south end open).
   14' 0" north to 33' 0" east, 30' 0" north, the west, north and east walls
   are found with the lengths of w3 to w5. (The box cuts the bay and the 4"
   wall; what it cuts it says.)
+- w10. **Nothing found before is lost** (call 351): against what the
+  program said of this sheet before the second look
+  (`demos/wallruns-before.txt`, the whole sheet and the box), every wall
+  found then is found now on the same stretch, and none that was sound
+  then is in doubt now.
 
 ## What does not move
 

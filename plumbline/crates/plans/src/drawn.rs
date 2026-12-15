@@ -170,6 +170,9 @@ pub struct Counts {
     pub set: usize,
     pub in_walls: usize,
     pub single: usize,
+    /// Lines beside another a wall's thickness off for part of its length, and not a wall's face (call 346): counted apart from
+    /// `single`, which they are not.
+    pub part_beside: usize,
     pub small: usize,
     /// Stretches of two lines side by side shorter than a wall's least.
     pub short_stretches: usize,

@@ -619,6 +619,9 @@ pub fn sheet_said(d: &Drawn, sheet: &str, scale: &str, lost: &[String], pictures
     if c.single > 0 {
         left.push(format!("{} with no line beside them (a room line, a grid line, a lone edge, the lines of a north arrow)", count_said(c.single, "line", "lines")));
     }
+    if c.part_beside > 0 {
+        left.push(format!("{} beside another for only part of {} length (a line run on past a corner, a door's leaf, a bay's mouth)", count_said(c.part_beside, "line", "lines"), if c.part_beside == 1 { "its" } else { "their" }));
+    }
     if c.tags > 0 {
         left.push(format!("{} (a window's or a door's mark, or any small closed shape of straight pieces: no wall and no opening is read from it)", count_said(c.tags, "tag", "tags")));
     }

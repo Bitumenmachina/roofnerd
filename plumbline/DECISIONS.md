@@ -16400,3 +16400,55 @@ finder's piece.
 
 Next, in call 349's order: the finder's second pass into the tree as a
 checkpoint; "Whole job" frames what is built; the trial again on Face.
+
+## Call 353: the finder's second pass is in the tree as a checkpoint (2026-12-15)
+
+Contract 346F, round 2 (call 351: a second pass that only adds). Read at
+hand-back and taken in, not accepted yet.
+
+**What it does.** The first pass is the finder as it was. Where no line
+has been marked, the share of a face that must lie beside another is
+worked exactly as before (`drawn/parts.rs`, `alongside_by`). A second look
+(`drawn/finding.rs`, `second_look`) then takes only the lines the first
+pass left unpaired, cuts each at the stops of the line beside it, and
+keeps a wall it finds only where no first-pass wall stands on that
+stretch. It never removes a first-pass wall or puts one in doubt. What
+is still left unpaired is counted in a line of its own under "not taken
+as walls": "N lines beside another for only part of their length (a line
+run on past a corner, a door's leaf, a bay's mouth)".
+
+**Read in the diff**: no test, assertion, threshold or expectation is
+removed, renamed or changed in the two crates.
+
+**The lead's run on the reference sheet** (counts only; the replies stay
+outside the repository), before against after:
+
+- In the room's box: 20 walls before, 25 after. None lost, none that was
+  sound in doubt after. 5 new, 2 of them in doubt.
+- Whole sheet: 46 before, 53 after. None lost, none newly in doubt. 7
+  new, 3 in doubt.
+- Of the room's walls missed before: the west wall is found whole and
+  sound, and a piece of the north wall. **Still missed**: the south wall
+  with its bay, and the rest of the north wall. A face drawn as one line
+  with a first-pass wall's face is not used again by the second look, so
+  a wall whose only outside line is already taken stays unfound; and the
+  bay's mouth is not a wall's face at all.
+
+**What moved in what was there.** `find-walls` says one more count line
+where it applies. `demos/scan-files.sh`, given its programs
+(`PLUMBLINE_BIN`), takes its example from beside them and never builds: it
+built outside `tools/quiet.sh` beside a timed window run on 2026-12-15
+(call 350). `tools/check.sh` therefore builds that example before its
+demonstrations, so that the whole check on a clean copy still passes
+(the lead's change; the worker's left a clean copy failing there).
+`demos/wallruns.md` gains w10.
+
+**Not right, and kept**: a second-pass wall has had less checking than a
+first-pass one and says nothing of that; only the made-up sheet of
+`wallruns` shows the second look finding anything (by the worker's own
+comparison, 158 `find-walls` runs across the other demonstrations are the
+same to the byte before and after).
+
+**Accepted when**: `tools/check.sh` and `tools/committed.sh` pass on its
+commit, and the trial on the reference sheet is walked again on Face
+(call 349) with the finder's walls beside it.

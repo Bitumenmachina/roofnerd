@@ -31,6 +31,8 @@ LOCK="${BUILDOS_LOCK:-/tmp/buildos-window.lock}"; trap 'rm -f "$LOCK.busy"' EXIT
       | awk -v c="$c" '/test result/ {p+=$4; f+=$6; i+=$8; next} {print c": "$0; e=1} END {print c, p+0, "passed", f+0, "failed", i+0, "ignored"; exit (f>0 || e || p==0)}' || bad=1
   done
   tools/quiet.sh cargo build -p plumbline -j"${JOBS:-2}" >/dev/null 2>&1 || { echo "the command line does not build"; bad=1; }
+  # demos/scan-files.sh takes this example from beside the program it is given and never builds (call 353).
+  tools/quiet.sh cargo build -p plumbline-plans --example made-up-scan-files -j"${JOBS:-2}" >/dev/null 2>&1 || { echo "the example that writes scan files does not build"; bad=1; }
   export PLUMBLINE_BIN="$PWD/$T/debug"; case $T in /*) PLUMBLINE_BIN="$T/debug";; esac
   pass=0; fail=""
   for f in demos/*.sh; do

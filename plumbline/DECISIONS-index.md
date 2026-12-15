@@ -383,3 +383,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 16269 | Call 350: the Clashes tab is read from nine seats; nothing blocks, three points are mended by the lead (2026-12-15) |
 | 16321 | Call 351: the finder's part 1 holds on the reference sheet; part 2 as built does not, and comes back as a second pass that only adds (2026-12-15) |
 | 16358 | Call 352: V4e, the Clashes tab in the trade's words, is accepted on fda102c (2026-12-15) |
+| 16404 | Call 353: the finder's second pass is in the tree as a checkpoint (2026-12-15) |

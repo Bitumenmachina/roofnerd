@@ -1,0 +1,33 @@
+# What the program said of demos/wallruns.py's made-up sheet before call 346's second look (the program of 15c7491): every figure invented. demos/wallruns.sh w10 compares against it.
+=== the whole sheet
+sheet "Made-up plan": 23 straight lines read, at 1/8" = 1'-0"
+  the sheet has not been lined up with the job: its lower left corner is taken as 0, 0, so these places are measured from that corner of the page and not from the job's own origin (line it up first with plumbline lineup, or they are not where the job's walls are)
+  walls found: 4, 1 of them in doubt (everything found is Assumed: a drawn thickness is the drafter's, not the wall's, and a plan's lines are checked on site)
+    wall 1: from 18' 10" east, 13' 10" north to 23' 10" east, 13' 10" north, 5' 0" long, 0' 6" thick
+      in doubt, at 21' 4" east, 13' 10" north: two lines 6" apart and 5' 0" long that meet no other wall at either end (a counter's edge, a beam shown, a stair's side): it is not laid unless you say it is a wall (--take 1)
+    wall 2: from 29' 1" east, 23' 7" north to 29' 1" east, 27' 4" north, 3' 9" long, 0' 6" thick
+    wall 3: from 13' 6" east, 27' 4" north to 29' 1" east, 27' 4" north, 15' 7" long, 0' 6" thick
+    wall 4: from 13' 6" east, 27' 4" north to 13' 6" east, 47' 7" north, 20' 3" long, 0' 4" thick
+  the walls found do not close: 2 ends meet nothing, so the room is open there as far as the sheet shows (a wall may be left off the sheet, or drawn with lines that were not told as a wall):
+    wall 2, its south end, at 29' 1" east, 23' 7" north
+    wall 4, its north end, at 13' 6" east, 47' 7" north
+  not taken as walls:
+    10 lines with no line beside them (a room line, a grid line, a lone edge, the lines of a north arrow)
+    3 lines too short to be a wall's (lettering, hatching, ticks, a door's swing drawn in pieces)
+  nothing is laid: say --lay to lay these walls on First floor
+=== in the box from 13' 0" east, 14' 0" north to 33' 0" east, 30' 0" north
+sheet "Made-up plan": 17 straight lines read, at 1/8" = 1'-0"
+  the sheet has not been lined up with the job: its lower left corner is taken as 0, 0, so these places are measured from that corner of the page and not from the job's own origin (line it up first with plumbline lineup, or they are not where the job's walls are)
+  looked at inside the box from 13' 0" east, 14' 0" north to 33' 0" east, 30' 0" north only: 6 lines outside it are left out
+  the box cuts 1 wall: the wall from 13' 6" east, 27' 4" north to 13' 6" east, 47' 7" north. A line that crosses the box's edge is left out whole, so it is not found, or it is found short: widen the box to take it in
+  walls found: 3 (everything found is Assumed: a drawn thickness is the drafter's, not the wall's, and a plan's lines are checked on site)
+    wall 1: from 13' 7" east, 16' 1" north to 13' 7" east, 27' 4" north, 11' 3" long, 0' 6" thick
+    wall 2: from 29' 1" east, 23' 7" north to 29' 1" east, 27' 4" north, 3' 9" long, 0' 6" thick
+    wall 3: from 13' 7" east, 27' 4" north to 29' 1" east, 27' 4" north, 15' 6" long, 0' 6" thick
+  the walls found do not close: 2 ends meet nothing, so the room is open there as far as the sheet shows (a wall may be left off the sheet, or drawn with lines that were not told as a wall):
+    wall 1, its south end, at 13' 7" east, 16' 1" north
+    wall 2, its south end, at 29' 1" east, 23' 7" north
+  not taken as walls:
+    7 lines with no line beside them (a room line, a grid line, a lone edge, the lines of a north arrow)
+    3 lines too short to be a wall's (lettering, hatching, ticks, a door's swing drawn in pieces)
+  nothing is laid: say --lay to lay these walls on First floor

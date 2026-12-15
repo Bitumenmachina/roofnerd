@@ -332,10 +332,13 @@ build it.
   should-fix points mended by the lead, call 350), and the whole check and the commit's check pass. Not
   seen in a picture: the tab scrolled down, and its two empty states. The manual's `clash` picture still
   says "findings": retaken with the rest, once.
-- **The wall finder's mend has come back and is not in the tree yet (contract 346F, calls 346, 351)**:
-  part 1 (the finder says what it drops) holds on the reference sheet; part 2, built again as a second pass
-  that only adds, loses no wall and puts none in doubt there on the lead's run. It goes in next, as a
-  checkpoint of its own.
+- **The wall finder's second pass is in the tree as a checkpoint, not accepted (contract 346F, calls 346,
+  351, 353)**: the finder says what it drops, and a second look at the lines the first pass left unpaired
+  adds walls without taking one away. On the reference sheet, the lead's run: no wall lost and none newly
+  in doubt (20 to 25 walls in the room's box, 46 to 53 on the sheet); the room's west wall is found, its
+  south wall with the bay and part of its north wall are still missed. The plans' 231 tests pass with no
+  expectation moved; `demos/wallruns.sh` is its demonstration (ten lines). Owed: the whole check and the
+  commit's check on it, and the trial again on Face.
 - **The window's path was walked on the reference sheet (call 349, 2026-12-15)**: from an empty job, bring
   in, scale from one dimension, trace, door, window, floor, room, roof, save, the house in 3D: every step
   passed, with faults (`research/trial-window-reference-1215.md`, nothing of the set in it). **Not right,

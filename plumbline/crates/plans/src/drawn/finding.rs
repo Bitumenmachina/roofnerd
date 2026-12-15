@@ -50,7 +50,7 @@ pub fn find_in(lines: &[[[f64; 2]; 2]], feet_per_unit: Option<f64>, page: [f64; 
     let Some(k) = feet_per_unit.filter(|k| k.is_finite() && *k > 0.0) else {
         return Ok(find_all(lines, feet_per_unit, page, origin, extra));
     };
-    let Some(bx) = pick.within else { return find_core(lines, feet_per_unit, page, origin, extra, pick.plan) };
+    let Some(bx) = pick.within else { return find_core(lines, feet_per_unit, page, origin, extra, pick.plan, &[]) };
     // Lines kept to a box, with the dashed marks and the cuts that go with them.
     let (lo, hi) = ([bx[0][0].min(bx[1][0]), bx[0][1].min(bx[1][1])], [bx[0][0].max(bx[1][0]), bx[0][1].max(bx[1][1])]);
     let slack = INCH / 12.0;
@@ -61,6 +61,9 @@ pub fn find_in(lines: &[[[f64; 2]; 2]], feet_per_unit: Option<f64>, page: [f64; 
     let dashed_at: std::collections::HashSet<usize> = extra.dashed.iter().copied().collect();
     let (mut ls, mut ds) = (Vec::new(), Vec::new());
     let mut straddling = 0usize;
+    // The solid lines that cross the box's edge are left out whole; where one ends on a line inside the box, the second look at the
+    // lines no wall was found in sees that line stop there (call 346).
+    let mut edge: Vec<[[f64; 2]; 2]> = Vec::new();
     for (i, l) in lines.iter().enumerate() {
         let (a, b) = (inside(l[0]), inside(l[1]));
         if a && b {
@@ -71,6 +74,9 @@ pub fn find_in(lines: &[[[f64; 2]; 2]], feet_per_unit: Option<f64>, page: [f64; 
             }
         } else if a || b {
             straddling += 1;
+            if !dashed_at.contains(&i) {
+                edge.push(*l);
+            }
         }
     }
     let outside = lines.len() - ls.len() - ds.len();
@@ -79,7 +85,7 @@ pub fn find_in(lines: &[[[f64; 2]; 2]], feet_per_unit: Option<f64>, page: [f64; 
     let marks: Vec<usize> = (first_dashed..first_dashed + ds.len()).collect();
     ls.extend(ds);
     let cuts: Vec<P2> = extra.cuts.iter().copied().filter(|p| inside(*p)).collect();
-    let mut d = find_core(&ls, feet_per_unit, page, origin, &Extra { dashed: &marks, cuts: &cuts }, pick.plan)?;
+    let mut d = find_core(&ls, feet_per_unit, page, origin, &Extra { dashed: &marks, cuts: &cuts }, pick.plan, &edge)?;
     d.counts.outside = outside;
     d.within = Some(bx);
     // A line that crosses the box's edge is left out whole, and a wall drawn with it is not found, or is found short: the walls of the
@@ -97,10 +103,11 @@ pub fn find_in(lines: &[[[f64; 2]; 2]], feet_per_unit: Option<f64>, page: [f64; 
 }
 
 pub(super) fn find_all(lines: &[[[f64; 2]; 2]], feet_per_unit: Option<f64>, page: [f64; 2], origin: P2, extra: &Extra) -> Drawn {
-    find_core(lines, feet_per_unit, page, origin, extra, None).unwrap_or_default()
+    find_core(lines, feet_per_unit, page, origin, extra, None, &[]).unwrap_or_default()
 }
 
-pub(super) fn find_core(lines: &[[[f64; 2]; 2]], feet_per_unit: Option<f64>, page: [f64; 2], origin: P2, extra: &Extra, plan: Option<usize>) -> Result<Drawn, String> {
+/// `edge`: lines that cross the edge of the person's box, not looked at as walls' lines, only as lines a face may stop at.
+pub(super) fn find_core(lines: &[[[f64; 2]; 2]], feet_per_unit: Option<f64>, page: [f64; 2], origin: P2, extra: &Extra, plan: Option<usize>, edge: &[[[f64; 2]; 2]]) -> Result<Drawn, String> {
     let mut out = Drawn::default();
     let Some(k) = feet_per_unit.filter(|k| k.is_finite() && *k > 0.0) else {
         out.no_scale = true;
@@ -210,10 +217,12 @@ pub(super) fn find_core(lines: &[[[f64; 2]; 2]], feet_per_unit: Option<f64>, pag
 
     // 3. The faces of what is left.
     let alive: Vec<usize> = (0..n_segs).filter(|&i| why[i].is_none()).collect();
-    let (faces, of) = faces_of(&segs, &alive, LETTER_PT * k);
+    let (mut faces, of) = faces_of(&segs, &alive, LETTER_PT * k);
     let nf = faces.len();
     let long: Vec<bool> = faces.iter().map(|f| f.longest >= min_len).collect();
     let near = neighbours(&faces, &long, min_len);
+    // Where a line lies beside another for part of its length (call 346): said of the lines that are not a wall's.
+    let beside = beside_part(&faces, &long, min_len);
 
     // Lines inside a wall: a shorter line between two that are a wall's faces (glass, a sash, hatching).
     let mut inside = vec![false; nf];
@@ -450,6 +459,574 @@ pub(super) fn find_core(lines: &[[[f64; 2]; 2]], feet_per_unit: Option<f64>, pag
         }
     }
 
+    let mut cands = cands_of(&faces, &pairs, &dropped, &conflict, &loser, &layered, &joined, &segs, &alive, &why, &of, min_len, origin, &mut out);
+    let n1 = cands.len();
+    // 4b. A second look (call 346), at the lines no wall was found in and nothing else: a wall's face run on past it, end to end with
+    // another wall's face, a door's leaf or a line across a bay's mouth, is its face as far as the other face goes, where that face
+    // stops at a corner, a jamb or a cap. What it finds only adds: never on, beside or across a wall found above, and never a doubt
+    // or a change to one but where its end now meets.
+    {
+        let edge_segs: Vec<Seg> = edge
+            .iter()
+            .map(|l| {
+                let (a, b) = ([l[0][0] * k, l[0][1] * k], [l[1][0] * k, l[1][1] * k]);
+                Seg { a, b, len: norm(sub(b, a)) }
+            })
+            .filter(|s| s.len > 1e-9 && s.a.iter().chain(s.b.iter()).all(|v| v.is_finite()))
+            .collect();
+        let more = second_look(&faces, &cands, &segs, &alive, &why, &edge_segs, min_len, k, origin, &mut out);
+        for (f2, mut c) in more {
+            c.a = faces.len();
+            faces.push(f2);
+            cands.push(c);
+        }
+    }
+
+    // 5. Carry ends to meet; which walls meet nothing.
+    let nw = cands.len();
+    let line_of = |c: &Cand| -> (P2, P2, P2) {
+        let fa = &faces[c.a];
+        (at(fa.u, fa.n, c.t0, c.cc), at(fa.u, fa.n, c.t1, c.cc), fa.u)
+    };
+    let mut ends: Vec<[P2; 2]> = Vec::with_capacity(nw);
+    let mut t_ends: Vec<[f64; 2]> = Vec::with_capacity(nw);
+    let mut meets: Vec<[bool; 2]> = vec![[false; 2]; nw];
+    // The same of the walls found first among themselves (the first `n1`): what is said of them is said of these, as it was before
+    // the second look; only where an end of one now meets a wall found by the second look is its end carried to it (call 346).
+    let mut ends1: Vec<[P2; 2]> = Vec::with_capacity(nw);
+    let mut meets1: Vec<[bool; 2]> = vec![[false; 2]; nw];
+    let mut edges1: Vec<(usize, usize)> = Vec::new();
+    for i in 0..nw {
+        let (p, q, ui) = line_of(&cands[i]);
+        let (mut e, mut te) = ([p, q], [cands[i].t0, cands[i].t1]);
+        let mut e1 = [p, q];
+        for end in 0..2 {
+            let me = if end == 0 { p } else { q };
+            let mut best: Option<(f64, P2, usize)> = None;
+            let mut touch: Option<usize> = None;
+            let mut best1: Option<(f64, P2, usize)> = None;
+            let mut touch1: Option<usize> = None;
+            for j in 0..nw {
+                if j == i || cands[j].loser {
+                    continue;
+                }
+                let (pj, qj, uj) = line_of(&cands[j]);
+                let reach = cands[i].thick.max(cands[j].thick);
+                let sinv = cross(ui, uj);
+                if sinv.abs() < 0.087 {
+                    // Going on in line: its end is at this one.
+                    if dot(perp(uj), sub(me, pj)).abs() <= reach / 2.0 + CAP_TOL && norm(sub(me, pj)).min(norm(sub(me, qj))) <= reach {
+                        touch = Some(j);
+                        if j < n1 {
+                            touch1 = Some(j);
+                        }
+                    }
+                    continue;
+                }
+                // Where this wall's line meets that one's.
+                let s = cross(sub(pj, me), uj) / sinv;
+                let x = [me[0] + ui[0] * s, me[1] + ui[1] * s];
+                let along_j = dot(uj, sub(x, pj));
+                if s.abs() <= reach && along_j >= -cands[i].thick && along_j <= norm(sub(qj, pj)) + cands[i].thick {
+                    if best.map_or(true, |(bd, _, _)| s.abs() < bd) {
+                        best = Some((s.abs(), x, j));
+                    }
+                    if j < n1 && best1.map_or(true, |(bd, _, _)| s.abs() < bd) {
+                        best1 = Some((s.abs(), x, j));
+                    }
+                }
+            }
+            if i >= n1 {
+                (best1, touch1) = (best, touch);
+            }
+            // The walls found first are grouped among themselves only: a wall of the second look joins no two of them.
+            if let Some((_, x, j)) = best1 {
+                e1[end] = x;
+                meets1[i][end] = true;
+                if i < n1 {
+                    edges1.push((i, j));
+                }
+            } else if let Some(j) = touch1 {
+                meets1[i][end] = true;
+                if i < n1 {
+                    edges1.push((i, j));
+                }
+            }
+            if let Some((_, x, _)) = best {
+                e[end] = x;
+                te[end] = dot(ui, x);
+                meets[i][end] = true;
+            } else if touch.is_some() {
+                meets[i][end] = true;
+            }
+        }
+        ends.push(e);
+        t_ends.push(te);
+        ends1.push(e1);
+    }
+    for i in 0..nw {
+        if cands[i].doubt.is_none() && !meets1[i][0] && !meets1[i][1] {
+            let len = norm(sub(ends1[i][1], ends1[i][0]));
+            cands[i].doubt = Some(format!("two lines {} apart and {} long that meet no other wall at either end (a counter's edge, a beam shown, a stair's side)", inch_said(cands[i].thick).replace("0' ", ""), inch_said(len)));
+        }
+    }
+    // The drawings of the sheet (call 188 item 6, call 191 items 1, 3 and 4), told from EVERY wall found, in doubt or not, so a plan whose
+    // walls are all in doubt is still a drawing. Walls lying within `DRAWING_GAP` (8 ft: what could be an opening) of one another, by
+    // the nearest points of their centre lines, are one drawing: a plan's pieces need not meet to belong together, and a roof plan stands
+    // apart from the floor plan. The size of a drawing is all the wall found in it (a loser, a line already a wall's face, is not wall).
+    fn root_c(g: &mut [usize], i: usize) -> usize {
+        let mut r = i;
+        while g[r] != r {
+            r = g[r];
+        }
+        r
+    }
+    let mut cl: Vec<usize> = (0..nw).collect();
+    {
+        let seg_gap = |i: usize, j: usize| -> f64 {
+            let (a, b, c, d) = (ends1[i][0], ends1[i][1], ends1[j][0], ends1[j][1]);
+            let to_seg = |p: P2, q0: P2, q1: P2| {
+                let v = sub(q1, q0);
+                let t = (dot(sub(p, q0), v) / dot(v, v).max(1e-300)).clamp(0.0, 1.0);
+                norm(sub(p, [q0[0] + v[0] * t, q0[1] + v[1] * t]))
+            };
+            let crossing = {
+                let (d1, d2) = (cross(sub(b, a), sub(c, a)), cross(sub(b, a), sub(d, a)));
+                let (d3, d4) = (cross(sub(d, c), sub(a, c)), cross(sub(d, c), sub(b, c)));
+                d1 * d2 < 0.0 && d3 * d4 < 0.0
+            };
+            if crossing {
+                0.0
+            } else {
+                to_seg(a, c, d).min(to_seg(b, c, d)).min(to_seg(c, a, b)).min(to_seg(d, a, b))
+            }
+        };
+        for i in 0..n1 {
+            for j in (i + 1)..n1 {
+                if seg_gap(i, j) <= DRAWING_GAP {
+                    let (ra, rb) = (root_c(&mut cl, i), root_c(&mut cl, j));
+                    cl[ra] = rb;
+                }
+            }
+        }
+    }
+    // Each drawing: how much wall it holds and where its west edge lies; largest first, ties the westmost first.
+    let mut by_size: Vec<(usize, f64, f64)> = {
+        let mut sizes: BTreeMap<usize, (f64, f64)> = BTreeMap::new();
+        for i in 0..n1 {
+            let r = root_c(&mut cl, i);
+            let e = sizes.entry(r).or_insert((0.0, f64::MAX));
+            if !cands[i].loser {
+                e.0 += norm(sub(ends1[i][1], ends1[i][0]));
+            }
+            e.1 = e.1.min(ends1[i][0][0]).min(ends1[i][1][0]);
+        }
+        sizes.into_iter().filter(|(_, v)| v.0 > 0.0).map(|(r, v)| (r, v.0, v.1)).collect()
+    };
+    by_size.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.2.total_cmp(&b.2)));
+    let largest = by_size.first().map_or(0.0, |v| v.1);
+    let like_n = by_size.iter().filter(|v| v.1 >= LIKE_SIZE * largest - SHARE_EPS).count();
+    // Wall found outside the largest drawing (set apart, or in other drawings), together at least half of it: nothing is laid unasked
+    // (call 191 item 4). Where drawings of like size are listed that is said already; here every drawing is listed so each can be named.
+    let outside_wall: f64 = by_size.iter().skip(1).map(|v| v.1).sum();
+    let unsettled = by_size.len() >= 2 && like_n < 2 && outside_wall >= APART_SHARE * largest - SHARE_EPS;
+    let listed: Vec<usize> = if like_n >= 2 { by_size.iter().take(like_n).map(|v| v.0).collect() } else if unsettled { by_size.iter().map(|v| v.0).collect() } else { Vec::new() };
+    if unsettled {
+        out.unsettled = Some((outside_wall, largest));
+    }
+    // The drawing the person took: the walls of that drawing and no others (call 191 item 1).
+    let chosen_root: Option<usize> = match plan {
+        None => None,
+        Some(n) => {
+            let have = listed.len().max(1);
+            if n == 0 || n > have {
+                return Err(format!("--plan {n}: this sheet has {have} {}, numbered 1 to {have}", if have == 1 { "drawing" } else { "drawings" }));
+            }
+            out.chosen = Some(n);
+            listed.get(n - 1).copied()
+        }
+    };
+    // A wall of the second look is in the drawing taken where it lies within the same reach of a wall of it.
+    let near_first = |i: usize, j: usize| -> bool {
+        let to_seg = |p: P2, q0: P2, q1: P2| {
+            let v = sub(q1, q0);
+            let t = (dot(sub(p, q0), v) / dot(v, v).max(1e-300)).clamp(0.0, 1.0);
+            norm(sub(p, [q0[0] + v[0] * t, q0[1] + v[1] * t]))
+        };
+        let (a, b, c, d) = (ends[i][0], ends[i][1], ends1[j][0], ends1[j][1]);
+        to_seg(a, c, d).min(to_seg(b, c, d)).min(to_seg(c, a, b)).min(to_seg(d, a, b)) <= DRAWING_GAP
+    };
+    let first_scope: Vec<bool> = (0..n1).map(|i| chosen_root.is_none_or(|c| root_c(&mut cl, i) == c)).collect();
+    let scope: Vec<bool> = (0..nw).map(|i| if i < n1 { first_scope[i] } else { chosen_root.is_none() || (0..n1).any(|j| first_scope[j] && near_first(i, j)) }).collect();
+    // The plan is the largest group of walls that meet one another; a group far smaller than it, apart from it, is another plan, a
+    // detail or a section (call 186, item 3). Where a drawing was taken, it is told within that drawing alone, and the rest by itself.
+    let spheres: Vec<Vec<usize>> = if chosen_root.is_some() { vec![(0..n1).filter(|&i| scope[i]).collect(), (0..n1).filter(|&i| !scope[i]).collect()] } else { vec![(0..n1).collect()] };
+    let mut group: Vec<usize> = (0..nw).collect();
+    fn root_g(g: &mut [usize], i: usize) -> usize {
+        let mut r = i;
+        while g[r] != r {
+            r = g[r];
+        }
+        r
+    }
+    for &(a, b) in &edges1 {
+        let (ra, rb) = (root_g(&mut group, a), root_g(&mut group, b));
+        group[ra] = rb;
+    }
+    for members in &spheres {
+        let mut total: BTreeMap<usize, f64> = BTreeMap::new();
+        for &i in members {
+            if !cands[i].loser {
+                *total.entry(root_g(&mut group, i)).or_default() += norm(sub(ends1[i][1], ends1[i][0]));
+            }
+        }
+        if let Some((&plan_root, &plan_len)) = total.iter().max_by(|a, b| a.1.total_cmp(b.1)) {
+            for &i in members {
+                let r = root_g(&mut group, i);
+                let mine = total.get(&r).copied().unwrap_or(0.0);
+                if r != plan_root && cands[i].doubt.is_none() && mine < APART_SHARE * plan_len - SHARE_EPS {
+                    cands[i].doubt = Some(format!("apart from the plan: it meets no wall of the largest group of walls on the sheet ({} of wall), and the group it is in is {} long: another plan, a detail or a section", inch_said(plan_len), inch_said(mine)));
+                }
+            }
+        }
+    }
+    // A pair thicker than every other wall found, and alone at that thickness, is in doubt (call 186, narrowed): a closet
+    // shelf, a bench, a ledge. A thin partition is not, nor two thick walls, nor a sheet of one wall.
+    for members in &spheres {
+        for &i in members {
+            if cands[i].doubt.is_some() || cands[i].loser {
+                continue;
+            }
+            let others: Vec<f64> = members.iter().copied().filter(|&j| j != i && !cands[j].loser).map(|j| cands[j].thick).collect();
+            if !others.is_empty() && others.iter().all(|&t| cands[i].thick >= t + THICK_MORE) {
+                cands[i].doubt = Some(format!("two lines {} apart, thicker than every other wall found on the sheet ({} at most) and the only one that thick (a closet shelf, a bench, a ledge)", inch_said(cands[i].thick).replace("0' ", ""), inch_said(others.iter().cloned().fold(0.0, f64::max)).replace("0' ", "")));
+            }
+        }
+    }
+
+    // A window drawn by lines across a stretch of a wall whose two faces run on past it, in a wall with a room on both sides, is no
+    // window (call 188 item 8): a shower's glass, a pocket or sliding door's leaf drawn in a partition. A window is in a wall with a
+    // face to the outside, or one cut clean through. The outside is told by looking straight out from the stretch on both sides: where
+    // one side meets no wall of the plan, the wall has a face to the outside.
+    let roots: Vec<usize> = (0..nw).map(|i| root_g(&mut group, i)).collect();
+    for i in 0..nw {
+        if cands[i].openings.iter().all(|o| !o.2 || o.3) {
+            continue;
+        }
+        let fa = &faces[cands[i].a];
+        let hit = |p: P2, dir: P2| -> bool {
+            (0..if i < n1 { n1 } else { nw }).any(|j| {
+                if j == i || cands[j].loser || cands[j].doubt.is_some() || roots[j] != roots[i] {
+                    return false;
+                }
+                let (q0, q1) = (ends1[j][0], ends1[j][1]);
+                let d = sub(q1, q0);
+                let len = norm(d);
+                if len < 1e-9 {
+                    return false;
+                }
+                let uj = [d[0] / len, d[1] / len];
+                let den = cross(dir, uj);
+                if den.abs() < 0.087 {
+                    return false;
+                }
+                let w = sub(q0, p);
+                let (sd, td) = (cross(w, uj) / den, cross(w, dir) / den);
+                sd > cands[i].thick / 2.0 && td >= -cands[j].thick && td <= len + cands[j].thick
+            })
+        };
+        let mut kept = Vec::new();
+        for o in cands[i].openings.clone() {
+            if o.2 && !o.3 {
+                let p = at(fa.u, fa.n, (o.0 + o.1) / 2.0, cands[i].cc);
+                let outside = !hit(p, fa.n) || !hit(p, [-fa.n[0], -fa.n[1]]);
+                if !outside {
+                    out.counts.glass_inside += 1;
+                    out.notes.push(format!("lines across a stretch {} wide of a wall at {}, and lines inside it, are not read as a window: both its faces run on past it and it has a room on each side (a shower's glass, or a sliding or pocket door's leaf drawn in the wall); a window is in a wall with a face to the outside, or one cut clean through", inch_said(o.1 - o.0), place_said(shift(p, origin))));
+                    continue;
+                }
+            }
+            kept.push(o);
+        }
+        cands[i].openings = kept;
+    }
+
+    // 6. The walls, each from its first end: the west end of one that runs east and west, else the south.
+    let mid_of = |i: usize| [(ends[i][0][0] + ends[i][1][0]) / 2.0, (ends[i][0][1] + ends[i][1][1]) / 2.0];
+    let mut order: Vec<usize> = (0..nw).collect();
+    order.sort_by(|&x, &y| {
+        let (mx, my) = (mid_of(x), mid_of(y));
+        (mx[1] * 100.0).round().total_cmp(&(my[1] * 100.0).round()).then((mx[0] * 100.0).round().total_cmp(&(my[0] * 100.0).round()))
+    });
+    let mut new_index = vec![0usize; nw];
+    for (rank, &i) in order.iter().enumerate() {
+        new_index[i] = rank;
+        let c = &cands[i];
+        let (mut p, mut q) = (ends[i][0], ends[i][1]);
+        let [t0, t1] = t_ends[i];
+        let d = sub(q, p);
+        let flip = if d[0].abs() >= d[1].abs() { d[0] < 0.0 } else { d[1] < 0.0 };
+        // `t` grows from the unflipped first end; a flipped wall is measured from the other end.
+        let mut ops: Vec<Opening> = c.openings.iter().map(|&(x, y, w, _)| if flip { Opening { window: w, from: t1 - y, to: t1 - x } } else { Opening { window: w, from: x - t0, to: y - t0 } }).collect();
+        if flip {
+            std::mem::swap(&mut p, &mut q);
+        }
+        ops.sort_by(|x, y| x.from.total_cmp(&y.from));
+        out.walls.push(Wall { from: p, to: q, thickness: c.thick, openings: ops, doubt: c.doubt.clone(), lines: c.lines, joined: c.joined });
+    }
+    // The drawings listed (the clusters above), each with its walls, its size and how much of it is in doubt.
+    if !listed.is_empty() {
+        for &root in &listed {
+            let mut members: Vec<usize> = (0..nw).filter(|&i| root_c(&mut cl, i) == root).collect();
+            members.sort_by_key(|&i| new_index[i]);
+            let (mut lo, mut hi) = ([f64::MAX; 2], [f64::MIN; 2]);
+            let (mut length, mut in_doubt) = (0.0, 0.0);
+            for &i in &members {
+                for e in ends1[i] {
+                    for d in 0..2 {
+                        lo[d] = lo[d].min(e[d]);
+                        hi[d] = hi[d].max(e[d]);
+                    }
+                }
+                if !cands[i].loser {
+                    let l = norm(sub(ends1[i][1], ends1[i][0]));
+                    length += l;
+                    if cands[i].doubt.is_some() {
+                        in_doubt += l;
+                    }
+                }
+            }
+            out.drawings.push(Plan { walls: members.iter().map(|&i| new_index[i]).collect(), length, in_doubt, corners: [lo, hi] });
+        }
+    }
+    // An end that meets nothing is open, unless the page cut the lines off there: where a clip or the page's own edge ends
+    // what shows, the wall may go on beyond it (call 186).
+    let cuts: Vec<P2> = extra.cuts.iter().map(|p| [p[0] * k, p[1] * k]).collect();
+    // (A wall in doubt that runs to the edge of what shows is said to be cut off as well: what is said of the walls closing
+    // rests on what they meet.)
+    for i in 0..nw {
+        for end in 0..2 {
+            if !meets[i][end] {
+                let at_cut = cuts.iter().any(|c| norm(sub(*c, ends[i][end])) <= cands[i].thick + CAP_TOL);
+                if at_cut {
+                    out.cut_ends.push((new_index[i], ends[i][end]));
+                } else if cands[i].doubt.is_none() {
+                    out.open_ends.push((new_index[i], ends[i][end]));
+                }
+            }
+        }
+    }
+    out.open_ends.sort_by(|x, y| x.0.cmp(&y.0));
+    out.cut_ends.sort_by(|x, y| x.0.cmp(&y.0));
+
+    // 7. What each line was, counted by kind.
+    for i in 0..n_segs {
+        match why[i] {
+            Some(Why::Dimension) => out.counts.dimension += 1,
+            Some(Why::Border) => out.counts.border += 1,
+            Some(Why::Boxed) => out.counts.boxed += 1,
+            Some(Why::Set) => out.counts.set += 1,
+            Some(Why::Tag) => {}
+            None => {
+                let s = &segs[i];
+                let m = [(s.a[0] + s.b[0]) / 2.0, (s.a[1] + s.b[1]) / 2.0];
+                let in_wall = out.walls.iter().any(|w| {
+                    let u = unit(sub(w.to, w.from));
+                    let (t, o) = (dot(u, sub(m, w.from)), dot(perp(u), sub(m, w.from)));
+                    t >= -w.thickness && t <= w.length() + w.thickness && o.abs() <= w.thickness / 2.0 + CAP_TOL
+                });
+                // A line half of whose length is a wall's face is a wall's line, though its middle is not in one: the inside line
+                // drawn on across a bay's mouth is the face of the walls on either side (call 346).
+                let along_walls: f64 = out
+                    .walls
+                    .iter()
+                    .map(|w| {
+                        let u = unit(sub(w.to, w.from));
+                        let n = perp(u);
+                        if cross(u, unit(sub(s.b, s.a))).abs() > ANGLE_PAIR || [s.a, s.b].iter().any(|p| dot(n, sub(*p, w.from)).abs() > w.thickness / 2.0 + CAP_TOL) {
+                            return 0.0;
+                        }
+                        let (t0, t1) = (dot(u, sub(s.a, w.from)), dot(u, sub(s.b, w.from)));
+                        (t0.max(t1).min(w.length()) - t0.min(t1).max(0.0)).max(0.0)
+                    })
+                    .sum();
+                let part = of.get(&i).is_some_and(|&fi| {
+                    let (t0, t1) = (dot(faces[fi].u, s.a), dot(faces[fi].u, s.b));
+                    covered(&beside[fi], t0.min(t1), t0.max(t1)) > CAP_TOL
+                });
+                if in_wall || along_walls >= s.len / 2.0 - 1e-9 {
+                    out.counts.in_walls += 1;
+                } else if s.len < min_len {
+                    out.counts.small += 1;
+                } else if part {
+                    out.counts.part_beside += 1;
+                } else {
+                    out.counts.single += 1;
+                }
+            }
+        }
+    }
+    // Long lines left over that meet end to end in an outline (a house or a room drawn with one line a wall): a thickness
+    // cannot be read from one line, and it is said (call 186).
+    {
+        let single: Vec<usize> = (0..n_segs)
+            .filter(|&i| why[i].is_none() && segs[i].len >= min_len && {
+                let m = [(segs[i].a[0] + segs[i].b[0]) / 2.0, (segs[i].a[1] + segs[i].b[1]) / 2.0];
+                !out.walls.iter().any(|w| {
+                    let u = unit(sub(w.to, w.from));
+                    let (t, o) = (dot(u, sub(m, w.from)), dot(perp(u), sub(m, w.from)));
+                    t >= -w.thickness && t <= w.length() + w.thickness && o.abs() <= w.thickness / 2.0 + CAP_TOL
+                })
+            })
+            .collect();
+        let cell = CAP_TOL * 2.0;
+        let key = |p: P2| ((p[0] / cell).round() as i64, (p[1] / cell).round() as i64);
+        let mut at_key: HashMap<(i64, i64), Vec<usize>> = HashMap::new();
+        for (n, &i) in single.iter().enumerate() {
+            for e in [segs[i].a, segs[i].b] {
+                let (kx, ky) = key(e);
+                for dx in -1..=1 {
+                    for dy in -1..=1 {
+                        at_key.entry((kx + dx, ky + dy)).or_default().push(n);
+                    }
+                }
+            }
+        }
+        let mut group: Vec<usize> = (0..single.len()).collect();
+        fn root_of(g: &mut [usize], i: usize) -> usize {
+            let mut r = i;
+            while g[r] != r {
+                r = g[r];
+            }
+            r
+        }
+        for (n, &i) in single.iter().enumerate() {
+            for e in [segs[i].a, segs[i].b] {
+                for &m in at_key.get(&key(e)).map(|v| v.as_slice()).unwrap_or(&[]) {
+                    let j = single[m];
+                    if m != n && [segs[j].a, segs[j].b].iter().any(|f| norm(sub(*f, e)) <= CAP_TOL) {
+                        let (ra, rb) = (root_of(&mut group, n), root_of(&mut group, m));
+                        group[ra] = rb;
+                    }
+                }
+            }
+        }
+        let mut comps: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+        for n in 0..single.len() {
+            let r = root_of(&mut group, n);
+            comps.entry(r).or_default().push(single[n]);
+        }
+        for members in comps.values().filter(|m| m.len() >= 3) {
+            let c = members.iter().fold([0.0, 0.0], |m, &j| [m[0] + (segs[j].a[0] + segs[j].b[0]) / 2.0, m[1] + (segs[j].a[1] + segs[j].b[1]) / 2.0]);
+            out.single_outlines.push((members.len(), shift([c[0] / members.len() as f64, c[1] / members.len() as f64], origin)));
+        }
+        // Said only of a sheet that found no wall: where walls were found, a north arrow or a symbol is an outline of lines
+        // end to end too, and the walls are not drawn as single lines.
+        if out.walls.iter().any(|w| w.doubt.is_none()) {
+            out.single_outlines.clear();
+        }
+        out.single_outlines.sort_by(|a, b| a.1[1].total_cmp(&b.1[1]).then(a.1[0].total_cmp(&b.1[0])));
+    }
+    // Short pieces that run on end to end and turn a little at each joint: a curve drawn in straight pieces.
+    {
+        let small: Vec<usize> = (0..n_segs)
+            .filter(|&i| why[i].is_none() && segs[i].len < min_len && {
+                let m = [(segs[i].a[0] + segs[i].b[0]) / 2.0, (segs[i].a[1] + segs[i].b[1]) / 2.0];
+                !out.walls.iter().any(|w| {
+                    let u = unit(sub(w.to, w.from));
+                    let (t, o) = (dot(u, sub(m, w.from)), dot(perp(u), sub(m, w.from)));
+                    t >= -w.thickness && t <= w.length() + w.thickness && o.abs() <= w.thickness / 2.0 + CAP_TOL
+                })
+            })
+            .collect();
+        let cell = INCH / 2.0;
+        let key = |p: P2| ((p[0] / cell).round() as i64, (p[1] / cell).round() as i64);
+        let mut at_key: HashMap<(i64, i64), Vec<usize>> = HashMap::new();
+        for &i in &small {
+            at_key.entry(key(segs[i].a)).or_default().push(i);
+            at_key.entry(key(segs[i].b)).or_default().push(i);
+        }
+        let mut seen: std::collections::HashSet<usize> = Default::default();
+        for &i in &small {
+            if seen.contains(&i) {
+                continue;
+            }
+            // The run through this piece, followed out from it both ways while each joint has exactly two pieces.
+            let mut run: Vec<usize> = vec![i];
+            seen.insert(i);
+            let mut smooth = true;
+            for end in 0..2 {
+                let (mut cur, mut p) = (i, if end == 0 { segs[i].a } else { segs[i].b });
+                loop {
+                    let here: Vec<usize> = at_key.get(&key(p)).map(|v| v.iter().copied().filter(|&j| j != cur).collect()).unwrap_or_default();
+                    if here.len() != 1 || seen.contains(&here[0]) {
+                        break;
+                    }
+                    let n = here[0];
+                    let (da, db) = (unit(sub(segs[cur].b, segs[cur].a)), unit(sub(segs[n].b, segs[n].a)));
+                    let turn = dot(da, db).abs().clamp(0.0, 1.0).acos().to_degrees();
+                    if turn > CURVE_TURN {
+                        smooth = false;
+                        break;
+                    }
+                    seen.insert(n);
+                    run.push(n);
+                    let far = if norm(sub(segs[n].a, p)) <= norm(sub(segs[n].b, p)) { segs[n].b } else { segs[n].a };
+                    p = far;
+                    cur = n;
+                }
+            }
+            let total: f64 = run.iter().map(|&j| segs[j].len).sum();
+            if smooth && run.len() >= CURVE_PIECES && total >= CURVE_LONG {
+                let c = run.iter().fold([0.0, 0.0], |m, &j| [m[0] + (segs[j].a[0] + segs[j].b[0]) / 2.0, m[1] + (segs[j].a[1] + segs[j].b[1]) / 2.0]);
+                out.curved.push((run.len(), total, shift([c[0] / run.len() as f64, c[1] / run.len() as f64], origin)));
+            }
+        }
+    }
+    // A drawing taken: its walls and no others (call 191 item 1). The rest of the sheet was told as it was, so what is counted is the same;
+    // the walls of the other drawings go, and how many is said.
+    if chosen_root.is_some() {
+        let mut renum: Vec<Option<usize>> = vec![None; nw];
+        let mut kept: Vec<Wall> = Vec::new();
+        for (rank, w) in std::mem::take(&mut out.walls).into_iter().enumerate() {
+            if scope[order[rank]] {
+                renum[rank] = Some(kept.len());
+                kept.push(w);
+            } else {
+                out.other_walls.0 += 1;
+                out.other_walls.1 += w.length();
+            }
+        }
+        out.walls = kept;
+        for e in out.open_ends.iter_mut().chain(out.cut_ends.iter_mut()) {
+            e.0 = renum[e.0].unwrap_or(usize::MAX);
+        }
+        out.open_ends.retain(|e| e.0 != usize::MAX);
+        out.cut_ends.retain(|e| e.0 != usize::MAX);
+    }
+    // Places on the plan.
+    for w in out.walls.iter_mut() {
+        w.from = shift(w.from, origin);
+        w.to = shift(w.to, origin);
+    }
+    for e in out.open_ends.iter_mut().chain(out.cut_ends.iter_mut()) {
+        e.1 = shift(e.1, origin);
+    }
+    for st in out.sets.iter_mut() {
+        st.at = shift(st.at, origin);
+    }
+    for p in out.drawings.iter_mut() {
+        p.corners = [shift(p.corners[0], origin), shift(p.corners[1], origin)];
+    }
+    for b in out.boxes.iter_mut() {
+        b.at = shift(b.at, origin);
+    }
+    Ok(out)
+}
+
+/// The walls the pairs make: each pair's stretches grouped across joints and openings, ended by lines across, with its openings.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn cands_of(faces: &[Face], pairs: &[(usize, usize, f64, Iv)], dropped: &[bool], conflict: &[Option<String>], loser: &[bool], layered: &[usize], joined: &[usize], segs: &[Seg], alive: &[usize], why: &[Option<Why>], of: &HashMap<usize, usize>, min_len: f64, origin: P2, out: &mut Drawn) -> Vec<Cand> {
     let mut cands: Vec<Cand> = Vec::new();
     for (pi, (a, b, d, ov)) in pairs.iter().enumerate() {
         if dropped[pi] {
@@ -467,7 +1044,7 @@ pub(super) fn find_core(lines: &[[[f64; 2]; 2]], feet_per_unit: Option<f64>, pag
         // Lines across the pair: square to it, with an end on each of its lines. A line drawn in pieces
         // (a cap drawn as two halves) is one line.
         let mut crosses: Vec<f64> = Vec::new();
-        for g in &faces {
+        for g in faces {
             if dot(g.u, fa.u).abs() > CROSS_ANGLE {
                 continue;
             }
@@ -635,485 +1212,134 @@ pub(super) fn find_core(lines: &[[[f64; 2]; 2]], feet_per_unit: Option<f64>, pag
             }
         }
     }
+    cands
+}
 
-    // 5. Carry ends to meet; which walls meet nothing.
-    let nw = cands.len();
-    let line_of = |c: &Cand| -> (P2, P2, P2) {
-        let fa = &faces[c.a];
-        (at(fa.u, fa.n, c.t0, c.cc), at(fa.u, fa.n, c.t1, c.cc), fa.u)
+/// The second look (call 346): the lines that are in no wall found (`first`), and the faces they make, each piece cut for the share
+/// where the other face stops at a line across (any line of the sheet, and a line across the box's edge, may be that line). Each wall
+/// it finds comes back with its own face; one that would lie on, beside or across a wall found first, or on another found here, is not
+/// kept, and its lines stay counted as lines beside another for part of their length.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn second_look(faces: &[Face], first: &[Cand], segs: &[Seg], alive: &[usize], why: &[Option<Why>], edge: &[Seg], min_len: f64, k: f64, origin: P2, out: &mut Drawn) -> Vec<(Face, Cand)> {
+    let centre = |fs: &[Face], c: &Cand| -> (P2, P2, P2) {
+        let f = &fs[c.a];
+        (at(f.u, f.n, c.t0, c.cc), at(f.u, f.n, c.t1, c.cc), f.u)
     };
-    let mut ends: Vec<[P2; 2]> = Vec::with_capacity(nw);
-    let mut t_ends: Vec<[f64; 2]> = Vec::with_capacity(nw);
-    let mut meets: Vec<[bool; 2]> = vec![[false; 2]; nw];
-    let mut edges: Vec<(usize, usize)> = Vec::new();
-    for i in 0..nw {
-        let (p, q, ui) = line_of(&cands[i]);
-        let (mut e, mut te) = ([p, q], [cands[i].t0, cands[i].t1]);
-        for end in 0..2 {
-            let me = if end == 0 { p } else { q };
-            let mut best: Option<(f64, P2, usize)> = None;
-            let mut touch: Option<usize> = None;
-            for j in 0..nw {
-                if j == i || cands[j].loser {
-                    continue;
-                }
-                let (pj, qj, uj) = line_of(&cands[j]);
-                let reach = cands[i].thick.max(cands[j].thick);
-                let sinv = cross(ui, uj);
-                if sinv.abs() < 0.087 {
-                    // Going on in line: its end is at this one.
-                    if dot(perp(uj), sub(me, pj)).abs() <= reach / 2.0 + CAP_TOL && norm(sub(me, pj)).min(norm(sub(me, qj))) <= reach {
-                        touch = Some(j);
-                    }
-                    continue;
-                }
-                // Where this wall's line meets that one's.
-                let s = cross(sub(pj, me), uj) / sinv;
-                let x = [me[0] + ui[0] * s, me[1] + ui[1] * s];
-                let along_j = dot(uj, sub(x, pj));
-                if s.abs() <= reach && along_j >= -cands[i].thick && along_j <= norm(sub(qj, pj)) + cands[i].thick && best.map_or(true, |(bd, _, _)| s.abs() < bd) {
-                    best = Some((s.abs(), x, j));
-                }
-            }
-            if let Some((_, x, j)) = best {
-                e[end] = x;
-                te[end] = dot(ui, x);
-                meets[i][end] = true;
-                edges.push((i, j));
-            } else if let Some(j) = touch {
-                meets[i][end] = true;
-                edges.push((i, j));
-            }
-        }
-        ends.push(e);
-        t_ends.push(te);
-    }
-    for i in 0..nw {
-        if cands[i].doubt.is_none() && !meets[i][0] && !meets[i][1] {
-            let len = norm(sub(ends[i][1], ends[i][0]));
-            cands[i].doubt = Some(format!("two lines {} apart and {} long that meet no other wall at either end (a counter's edge, a beam shown, a stair's side)", inch_said(cands[i].thick).replace("0' ", ""), inch_said(len)));
-        }
-    }
-    // The drawings of the sheet (call 188 item 6, call 191 items 1, 3 and 4), told from EVERY wall found, in doubt or not, so a plan whose
-    // walls are all in doubt is still a drawing. Walls lying within `DRAWING_GAP` (8 ft: what could be an opening) of one another, by
-    // the nearest points of their centre lines, are one drawing: a plan's pieces need not meet to belong together, and a roof plan stands
-    // apart from the floor plan. The size of a drawing is all the wall found in it (a loser, a line already a wall's face, is not wall).
-    fn root_c(g: &mut [usize], i: usize) -> usize {
-        let mut r = i;
-        while g[r] != r {
-            r = g[r];
-        }
-        r
-    }
-    let mut cl: Vec<usize> = (0..nw).collect();
-    {
-        let seg_gap = |i: usize, j: usize| -> f64 {
-            let (a, b, c, d) = (ends[i][0], ends[i][1], ends[j][0], ends[j][1]);
-            let to_seg = |p: P2, q0: P2, q1: P2| {
-                let v = sub(q1, q0);
-                let t = (dot(sub(p, q0), v) / dot(v, v).max(1e-300)).clamp(0.0, 1.0);
-                norm(sub(p, [q0[0] + v[0] * t, q0[1] + v[1] * t]))
-            };
-            let crossing = {
-                let (d1, d2) = (cross(sub(b, a), sub(c, a)), cross(sub(b, a), sub(d, a)));
-                let (d3, d4) = (cross(sub(d, c), sub(a, c)), cross(sub(d, c), sub(b, c)));
-                d1 * d2 < 0.0 && d3 * d4 < 0.0
-            };
-            if crossing {
-                0.0
-            } else {
-                to_seg(a, c, d).min(to_seg(b, c, d)).min(to_seg(c, a, b)).min(to_seg(d, a, b))
-            }
-        };
-        for i in 0..nw {
-            for j in (i + 1)..nw {
-                if seg_gap(i, j) <= DRAWING_GAP {
-                    let (ra, rb) = (root_c(&mut cl, i), root_c(&mut cl, j));
-                    cl[ra] = rb;
-                }
-            }
-        }
-    }
-    // Each drawing: how much wall it holds and where its west edge lies; largest first, ties the westmost first.
-    let mut by_size: Vec<(usize, f64, f64)> = {
-        let mut sizes: BTreeMap<usize, (f64, f64)> = BTreeMap::new();
-        for i in 0..nw {
-            let r = root_c(&mut cl, i);
-            let e = sizes.entry(r).or_insert((0.0, f64::MAX));
-            if !cands[i].loser {
-                e.0 += norm(sub(ends[i][1], ends[i][0]));
-            }
-            e.1 = e.1.min(ends[i][0][0]).min(ends[i][1][0]);
-        }
-        sizes.into_iter().filter(|(_, v)| v.0 > 0.0).map(|(r, v)| (r, v.0, v.1)).collect()
-    };
-    by_size.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.2.total_cmp(&b.2)));
-    let largest = by_size.first().map_or(0.0, |v| v.1);
-    let like_n = by_size.iter().filter(|v| v.1 >= LIKE_SIZE * largest - SHARE_EPS).count();
-    // Wall found outside the largest drawing (set apart, or in other drawings), together at least half of it: nothing is laid unasked
-    // (call 191 item 4). Where drawings of like size are listed that is said already; here every drawing is listed so each can be named.
-    let outside_wall: f64 = by_size.iter().skip(1).map(|v| v.1).sum();
-    let unsettled = by_size.len() >= 2 && like_n < 2 && outside_wall >= APART_SHARE * largest - SHARE_EPS;
-    let listed: Vec<usize> = if like_n >= 2 { by_size.iter().take(like_n).map(|v| v.0).collect() } else if unsettled { by_size.iter().map(|v| v.0).collect() } else { Vec::new() };
-    if unsettled {
-        out.unsettled = Some((outside_wall, largest));
-    }
-    // The drawing the person took: the walls of that drawing and no others (call 191 item 1).
-    let chosen_root: Option<usize> = match plan {
-        None => None,
-        Some(n) => {
-            let have = listed.len().max(1);
-            if n == 0 || n > have {
-                return Err(format!("--plan {n}: this sheet has {have} {}, numbered 1 to {have}", if have == 1 { "drawing" } else { "drawings" }));
-            }
-            out.chosen = Some(n);
-            listed.get(n - 1).copied()
+    // A line of a wall found: along one of its faces over its stretch, or a line across whose middle is in it.
+    let in_wall = |c: &Cand, s: &Seg| -> bool {
+        let f = &faces[c.a];
+        let (oa, ob) = (dot(f.n, s.a) - c.cc, dot(f.n, s.b) - c.cc);
+        let (ta, tb) = (dot(f.u, s.a), dot(f.u, s.b));
+        let half = c.thick / 2.0 + CAP_TOL;
+        if cross(f.u, unit(sub(s.b, s.a))).abs() <= ANGLE_PAIR {
+            oa.abs() <= half && ob.abs() <= half && ta.max(tb).min(c.t1) - ta.min(tb).max(c.t0) > CAP_TOL
+        } else {
+            let (tm, om) = ((ta + tb) / 2.0, (oa + ob) / 2.0);
+            tm >= c.t0 - c.thick && tm <= c.t1 + c.thick && om.abs() <= half
         }
     };
-    let scope: Vec<bool> = (0..nw).map(|i| chosen_root.is_none_or(|c| root_c(&mut cl, i) == c)).collect();
-    // The plan is the largest group of walls that meet one another; a group far smaller than it, apart from it, is another plan, a
-    // detail or a section (call 186, item 3). Where a drawing was taken, it is told within that drawing alone, and the rest by itself.
-    let spheres: Vec<Vec<usize>> = if chosen_root.is_some() { vec![(0..nw).filter(|&i| scope[i]).collect(), (0..nw).filter(|&i| !scope[i]).collect()] } else { vec![(0..nw).collect()] };
-    let mut group: Vec<usize> = (0..nw).collect();
-    fn root_g(g: &mut [usize], i: usize) -> usize {
-        let mut r = i;
-        while g[r] != r {
-            r = g[r];
-        }
-        r
+    let free: Vec<usize> = alive.iter().copied().filter(|&i| why[i].is_none() && !first.iter().any(|c| in_wall(c, &segs[i]))).collect();
+    if free.len() < 2 {
+        return Vec::new();
     }
-    for &(a, b) in &edges {
-        let (ra, rb) = (root_g(&mut group, a), root_g(&mut group, b));
-        group[ra] = rb;
-    }
-    for members in &spheres {
-        let mut total: BTreeMap<usize, f64> = BTreeMap::new();
-        for &i in members {
-            if !cands[i].loser {
-                *total.entry(root_g(&mut group, i)).or_default() += norm(sub(ends[i][1], ends[i][0]));
-            }
-        }
-        if let Some((&plan_root, &plan_len)) = total.iter().max_by(|a, b| a.1.total_cmp(b.1)) {
-            for &i in members {
-                let r = root_g(&mut group, i);
-                let mine = total.get(&r).copied().unwrap_or(0.0);
-                if r != plan_root && cands[i].doubt.is_none() && mine < APART_SHARE * plan_len - SHARE_EPS {
-                    cands[i].doubt = Some(format!("apart from the plan: it meets no wall of the largest group of walls on the sheet ({} of wall), and the group it is in is {} long: another plan, a detail or a section", inch_said(plan_len), inch_said(mine)));
-                }
-            }
-        }
-    }
-    // A pair thicker than every other wall found, and alone at that thickness, is in doubt (call 186, narrowed): a closet
-    // shelf, a bench, a ledge. A thin partition is not, nor two thick walls, nor a sheet of one wall.
-    for members in &spheres {
-        for &i in members {
-            if cands[i].doubt.is_some() || cands[i].loser {
-                continue;
-            }
-            let others: Vec<f64> = members.iter().copied().filter(|&j| j != i && !cands[j].loser).map(|j| cands[j].thick).collect();
-            if !others.is_empty() && others.iter().all(|&t| cands[i].thick >= t + THICK_MORE) {
-                cands[i].doubt = Some(format!("two lines {} apart, thicker than every other wall found on the sheet ({} at most) and the only one that thick (a closet shelf, a bench, a ledge)", inch_said(cands[i].thick).replace("0' ", ""), inch_said(others.iter().cloned().fold(0.0, f64::max)).replace("0' ", "")));
-            }
-        }
-    }
-
-    // A window drawn by lines across a stretch of a wall whose two faces run on past it, in a wall with a room on both sides, is no
-    // window (call 188 item 8): a shower's glass, a pocket or sliding door's leaf drawn in a partition. A window is in a wall with a
-    // face to the outside, or one cut clean through. The outside is told by looking straight out from the stretch on both sides: where
-    // one side meets no wall of the plan, the wall has a face to the outside.
-    let roots: Vec<usize> = (0..nw).map(|i| root_g(&mut group, i)).collect();
-    for i in 0..nw {
-        if cands[i].openings.iter().all(|o| !o.2 || o.3) {
+    let (mut f2, of2) = faces_of(segs, &free, LETTER_PT * k);
+    let across: Vec<Seg> = alive.iter().map(|&i| segs[i]).chain(edge.iter().copied()).collect();
+    mark_met(&mut f2, &across);
+    let nf = f2.len();
+    let long: Vec<bool> = f2.iter().map(|f| f.longest >= min_len).collect();
+    let near = neighbours(&f2, &long, min_len);
+    // A shorter line between two faces (glass, a sash) is no face, as above.
+    let mut inside = vec![false; nf];
+    for f in 0..nf {
+        if !long[f] {
             continue;
         }
-        let fa = &faces[cands[i].a];
-        let hit = |p: P2, dir: P2| -> bool {
-            (0..nw).any(|j| {
-                if j == i || cands[j].loser || cands[j].doubt.is_some() || roots[j] != roots[i] {
-                    return false;
-                }
-                let (q0, q1) = (ends[j][0], ends[j][1]);
-                let d = sub(q1, q0);
-                let len = norm(d);
-                if len < 1e-9 {
-                    return false;
-                }
-                let uj = [d[0] / len, d[1] / len];
-                let den = cross(dir, uj);
-                if den.abs() < 0.087 {
-                    return false;
-                }
-                let w = sub(q0, p);
-                let (sd, td) = (cross(w, uj) / den, cross(w, dir) / den);
-                sd > cands[i].thick / 2.0 && td >= -cands[j].thick && td <= len + cands[j].thick
-            })
-        };
-        let mut kept = Vec::new();
-        for o in cands[i].openings.clone() {
-            if o.2 && !o.3 {
-                let p = at(fa.u, fa.n, (o.0 + o.1) / 2.0, cands[i].cc);
-                let outside = !hit(p, fa.n) || !hit(p, [-fa.n[0], -fa.n[1]]);
-                if !outside {
-                    out.counts.glass_inside += 1;
-                    out.notes.push(format!("lines across a stretch {} wide of a wall at {}, and lines inside it, are not read as a window: both its faces run on past it and it has a room on each side (a shower's glass, or a sliding or pocket door's leaf drawn in the wall); a window is in a wall with a face to the outside, or one cut clean through", inch_said(o.1 - o.0), place_said(shift(p, origin))));
-                    continue;
-                }
-            }
-            kept.push(o);
-        }
-        cands[i].openings = kept;
-    }
-
-    // 6. The walls, each from its first end: the west end of one that runs east and west, else the south.
-    let mid_of = |i: usize| [(ends[i][0][0] + ends[i][1][0]) / 2.0, (ends[i][0][1] + ends[i][1][1]) / 2.0];
-    let mut order: Vec<usize> = (0..nw).collect();
-    order.sort_by(|&x, &y| {
-        let (mx, my) = (mid_of(x), mid_of(y));
-        (mx[1] * 100.0).round().total_cmp(&(my[1] * 100.0).round()).then((mx[0] * 100.0).round().total_cmp(&(my[0] * 100.0).round()))
-    });
-    let mut new_index = vec![0usize; nw];
-    for (rank, &i) in order.iter().enumerate() {
-        new_index[i] = rank;
-        let c = &cands[i];
-        let (mut p, mut q) = (ends[i][0], ends[i][1]);
-        let [t0, t1] = t_ends[i];
-        let d = sub(q, p);
-        let flip = if d[0].abs() >= d[1].abs() { d[0] < 0.0 } else { d[1] < 0.0 };
-        // `t` grows from the unflipped first end; a flipped wall is measured from the other end.
-        let mut ops: Vec<Opening> = c.openings.iter().map(|&(x, y, w, _)| if flip { Opening { window: w, from: t1 - y, to: t1 - x } } else { Opening { window: w, from: x - t0, to: y - t0 } }).collect();
-        if flip {
-            std::mem::swap(&mut p, &mut q);
-        }
-        ops.sort_by(|x, y| x.from.total_cmp(&y.from));
-        out.walls.push(Wall { from: p, to: q, thickness: c.thick, openings: ops, doubt: c.doubt.clone(), lines: c.lines, joined: c.joined });
-    }
-    // The drawings listed (the clusters above), each with its walls, its size and how much of it is in doubt.
-    if !listed.is_empty() {
-        for &root in &listed {
-            let mut members: Vec<usize> = (0..nw).filter(|&i| root_c(&mut cl, i) == root).collect();
-            members.sort_by_key(|&i| new_index[i]);
-            let (mut lo, mut hi) = ([f64::MAX; 2], [f64::MIN; 2]);
-            let (mut length, mut in_doubt) = (0.0, 0.0);
-            for &i in &members {
-                for e in ends[i] {
-                    for d in 0..2 {
-                        lo[d] = lo[d].min(e[d]);
-                        hi[d] = hi[d].max(e[d]);
-                    }
-                }
-                if !cands[i].loser {
-                    let l = norm(sub(ends[i][1], ends[i][0]));
-                    length += l;
-                    if cands[i].doubt.is_some() {
-                        in_doubt += l;
-                    }
-                }
-            }
-            out.drawings.push(Plan { walls: members.iter().map(|&i| new_index[i]).collect(), length, in_doubt, corners: [lo, hi] });
-        }
-    }
-    // An end that meets nothing is open, unless the page cut the lines off there: where a clip or the page's own edge ends
-    // what shows, the wall may go on beyond it (call 186).
-    let cuts: Vec<P2> = extra.cuts.iter().map(|p| [p[0] * k, p[1] * k]).collect();
-    // (A wall in doubt that runs to the edge of what shows is said to be cut off as well: what is said of the walls closing
-    // rests on what they meet.)
-    for i in 0..nw {
-        for end in 0..2 {
-            if !meets[i][end] {
-                let at_cut = cuts.iter().any(|c| norm(sub(*c, ends[i][end])) <= cands[i].thick + CAP_TOL);
-                if at_cut {
-                    out.cut_ends.push((new_index[i], ends[i][end]));
-                } else if cands[i].doubt.is_none() {
-                    out.open_ends.push((new_index[i], ends[i][end]));
+        'f: for (p, dp, _) in near[f].iter().filter(|e| e.1 < 0.0) {
+            for (q, dq, _) in near[f].iter().filter(|e| e.1 > 0.0) {
+                if dq - dp <= THICK_MOST + 1e-6 && f2[f].longest < INSIDE_SHARE * f2[*p].longest.min(f2[*q].longest) {
+                    inside[f] = true;
+                    break 'f;
                 }
             }
         }
     }
-    out.open_ends.sort_by(|x, y| x.0.cmp(&y.0));
-    out.cut_ends.sort_by(|x, y| x.0.cmp(&y.0));
-
-    // 7. What each line was, counted by kind.
-    for i in 0..n_segs {
-        match why[i] {
-            Some(Why::Dimension) => out.counts.dimension += 1,
-            Some(Why::Border) => out.counts.border += 1,
-            Some(Why::Boxed) => out.counts.boxed += 1,
-            Some(Why::Set) => out.counts.set += 1,
-            Some(Why::Tag) => {}
-            None => {
-                let s = &segs[i];
-                let m = [(s.a[0] + s.b[0]) / 2.0, (s.a[1] + s.b[1]) / 2.0];
-                let in_wall = out.walls.iter().any(|w| {
-                    let u = unit(sub(w.to, w.from));
-                    let (t, o) = (dot(u, sub(m, w.from)), dot(perp(u), sub(m, w.from)));
-                    t >= -w.thickness && t <= w.length() + w.thickness && o.abs() <= w.thickness / 2.0 + CAP_TOL
-                });
-                if in_wall {
-                    out.counts.in_walls += 1;
-                } else if s.len < min_len {
-                    out.counts.small += 1;
-                } else {
-                    out.counts.single += 1;
+    let usable = |f: usize| long[f] && !inside[f];
+    let mut pairs: Vec<(usize, usize, f64, Iv)> = Vec::new();
+    for a in 0..nf {
+        if usable(a) {
+            for (b, d, iv) in &near[a] {
+                if *b > a && usable(*b) {
+                    pairs.push((a, *b, *d, iv.clone()));
                 }
             }
         }
     }
-    // Long lines left over that meet end to end in an outline (a house or a room drawn with one line a wall): a thickness
-    // cannot be read from one line, and it is said (call 186).
-    {
-        let single: Vec<usize> = (0..n_segs)
-            .filter(|&i| why[i].is_none() && segs[i].len >= min_len && {
-                let m = [(segs[i].a[0] + segs[i].b[0]) / 2.0, (segs[i].a[1] + segs[i].b[1]) / 2.0];
-                !out.walls.iter().any(|w| {
-                    let u = unit(sub(w.to, w.from));
-                    let (t, o) = (dot(u, sub(m, w.from)), dot(perp(u), sub(m, w.from)));
-                    t >= -w.thickness && t <= w.length() + w.thickness && o.abs() <= w.thickness / 2.0 + CAP_TOL
-                })
-            })
-            .collect();
-        let cell = CAP_TOL * 2.0;
-        let key = |p: P2| ((p[0] / cell).round() as i64, (p[1] / cell).round() as i64);
-        let mut at_key: HashMap<(i64, i64), Vec<usize>> = HashMap::new();
-        for (n, &i) in single.iter().enumerate() {
-            for e in [segs[i].a, segs[i].b] {
-                let (kx, ky) = key(e);
-                for dx in -1..=1 {
-                    for dy in -1..=1 {
-                        at_key.entry((kx + dx, ky + dy)).or_default().push(n);
-                    }
-                }
-            }
-        }
-        let mut group: Vec<usize> = (0..single.len()).collect();
-        fn root_of(g: &mut [usize], i: usize) -> usize {
-            let mut r = i;
-            while g[r] != r {
-                r = g[r];
-            }
-            r
-        }
-        for (n, &i) in single.iter().enumerate() {
-            for e in [segs[i].a, segs[i].b] {
-                for &m in at_key.get(&key(e)).map(|v| v.as_slice()).unwrap_or(&[]) {
-                    let j = single[m];
-                    if m != n && [segs[j].a, segs[j].b].iter().any(|f| norm(sub(*f, e)) <= CAP_TOL) {
-                        let (ra, rb) = (root_of(&mut group, n), root_of(&mut group, m));
-                        group[ra] = rb;
-                    }
-                }
-            }
-        }
-        let mut comps: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
-        for n in 0..single.len() {
-            let r = root_of(&mut group, n);
-            comps.entry(r).or_default().push(single[n]);
-        }
-        for members in comps.values().filter(|m| m.len() >= 3) {
-            let c = members.iter().fold([0.0, 0.0], |m, &j| [m[0] + (segs[j].a[0] + segs[j].b[0]) / 2.0, m[1] + (segs[j].a[1] + segs[j].b[1]) / 2.0]);
-            out.single_outlines.push((members.len(), shift([c[0] / members.len() as f64, c[1] / members.len() as f64], origin)));
-        }
-        // Said only of a sheet that found no wall: where walls were found, a north arrow or a symbol is an outline of lines
-        // end to end too, and the walls are not drawn as single lines.
-        if out.walls.iter().any(|w| w.doubt.is_none()) {
-            out.single_outlines.clear();
-        }
-        out.single_outlines.sort_by(|a, b| a.1[1].total_cmp(&b.1[1]).then(a.1[0].total_cmp(&b.1[0])));
-    }
-    // Short pieces that run on end to end and turn a little at each joint: a curve drawn in straight pieces.
-    {
-        let small: Vec<usize> = (0..n_segs)
-            .filter(|&i| why[i].is_none() && segs[i].len < min_len && {
-                let m = [(segs[i].a[0] + segs[i].b[0]) / 2.0, (segs[i].a[1] + segs[i].b[1]) / 2.0];
-                !out.walls.iter().any(|w| {
-                    let u = unit(sub(w.to, w.from));
-                    let (t, o) = (dot(u, sub(m, w.from)), dot(perp(u), sub(m, w.from)));
-                    t >= -w.thickness && t <= w.length() + w.thickness && o.abs() <= w.thickness / 2.0 + CAP_TOL
-                })
-            })
-            .collect();
-        let cell = INCH / 2.0;
-        let key = |p: P2| ((p[0] / cell).round() as i64, (p[1] / cell).round() as i64);
-        let mut at_key: HashMap<(i64, i64), Vec<usize>> = HashMap::new();
-        for &i in &small {
-            at_key.entry(key(segs[i].a)).or_default().push(i);
-            at_key.entry(key(segs[i].b)).or_default().push(i);
-        }
-        let mut seen: std::collections::HashSet<usize> = Default::default();
-        for &i in &small {
-            if seen.contains(&i) {
-                continue;
-            }
-            // The run through this piece, followed out from it both ways while each joint has exactly two pieces.
-            let mut run: Vec<usize> = vec![i];
-            seen.insert(i);
-            let mut smooth = true;
-            for end in 0..2 {
-                let (mut cur, mut p) = (i, if end == 0 { segs[i].a } else { segs[i].b });
-                loop {
-                    let here: Vec<usize> = at_key.get(&key(p)).map(|v| v.iter().copied().filter(|&j| j != cur).collect()).unwrap_or_default();
-                    if here.len() != 1 || seen.contains(&here[0]) {
-                        break;
-                    }
-                    let n = here[0];
-                    let (da, db) = (unit(sub(segs[cur].b, segs[cur].a)), unit(sub(segs[n].b, segs[n].a)));
-                    let turn = dot(da, db).abs().clamp(0.0, 1.0).acos().to_degrees();
-                    if turn > CURVE_TURN {
-                        smooth = false;
-                        break;
-                    }
-                    seen.insert(n);
-                    run.push(n);
-                    let far = if norm(sub(segs[n].a, p)) <= norm(sub(segs[n].b, p)) { segs[n].b } else { segs[n].a };
-                    p = far;
-                    cur = n;
-                }
-            }
-            let total: f64 = run.iter().map(|&j| segs[j].len).sum();
-            if smooth && run.len() >= CURVE_PIECES && total >= CURVE_LONG {
-                let c = run.iter().fold([0.0, 0.0], |m, &j| [m[0] + (segs[j].a[0] + segs[j].b[0]) / 2.0, m[1] + (segs[j].a[1] + segs[j].b[1]) / 2.0]);
-                out.curved.push((run.len(), total, shift([c[0] / run.len() as f64, c[1] / run.len() as f64], origin)));
+    // A face in two pairs over the same stretch: neither is taken here.
+    let np = pairs.len();
+    let mut out_of = vec![false; np];
+    for i in 0..np {
+        for j in (i + 1)..np {
+            let Some(f) = [pairs[i].0, pairs[i].1].into_iter().find(|f| *f == pairs[j].0 || *f == pairs[j].1) else { continue };
+            let on_f = |p: &(usize, usize, f64, Iv)| if p.0 == f { p.3.clone() } else { f2[p.0].along(&f2[f], &p.3) };
+            if intersect(&on_f(&pairs[i]), &on_f(&pairs[j])).iter().map(|(a, b)| b - a).sum::<f64>() >= 1.0 {
+                out_of[i] = true;
+                out_of[j] = true;
             }
         }
     }
-    // A drawing taken: its walls and no others (call 191 item 1). The rest of the sheet was told as it was, so what is counted is the same;
-    // the walls of the other drawings go, and how many is said.
-    if chosen_root.is_some() {
-        let mut renum: Vec<Option<usize>> = vec![None; nw];
-        let mut kept: Vec<Wall> = Vec::new();
-        for (rank, w) in std::mem::take(&mut out.walls).into_iter().enumerate() {
-            if scope[order[rank]] {
-                renum[rank] = Some(kept.len());
-                kept.push(w);
-            } else {
-                out.other_walls.0 += 1;
-                out.other_walls.1 += w.length();
+    // Whether two walls' centre lines lie on one stretch (square with each other, within the thickest wall of each other, overlapping),
+    // or cross each other away from both their ends.
+    let clash = |(p, q, u): (P2, P2, P2), tp: f64, (p1, q1, u1): (P2, P2, P2), t1: f64| -> bool {
+        let n1 = perp(u1);
+        if cross(u, u1).abs() < 0.087 {
+            let (a, b) = (dot(u1, sub(p, p1)), dot(u1, sub(q, p1)));
+            let len1 = norm(sub(q1, p1));
+            return dot(n1, sub(p, p1)).abs() <= THICK_MOST && dot(n1, sub(q, p1)).abs() <= THICK_MOST && a.max(b).min(len1) - a.min(b).max(0.0) > CAP_TOL;
+        }
+        let sinv = cross(u, u1);
+        let s = cross(sub(p1, p), u1) / sinv;
+        let x = [p[0] + u[0] * s, p[1] + u[1] * s];
+        let along1 = dot(u1, sub(x, p1));
+        let (len, len1) = (norm(sub(q, p)), norm(sub(q1, p1)));
+        let reach = tp.max(t1);
+        s > reach && s < len - reach && along1 > reach && along1 < len1 - reach
+    };
+    let mut kept: Vec<(Vec<Cand>, Drawn)> = Vec::new();
+    for pi in 0..np {
+        if out_of[pi] {
+            continue;
+        }
+        let mut said = Drawn::default();
+        let cs = cands_of(&f2, &pairs[pi..=pi], &[false], &[None], &[false], &[0], &[1], segs, alive, why, &of2, min_len, origin, &mut said);
+        if cs.is_empty() || cs.iter().any(|c| first.iter().any(|c1| clash(centre(&f2, c), c.thick, centre(faces, c1), c1.thick))) {
+            continue;
+        }
+        kept.push((cs, said));
+    }
+    // Two found here on one stretch: neither is kept.
+    let mut gone = vec![false; kept.len()];
+    for i in 0..kept.len() {
+        for j in (i + 1)..kept.len() {
+            if kept[i].0.iter().any(|c| kept[j].0.iter().any(|c2| clash(centre(&f2, c), c.thick, centre(&f2, c2), c2.thick))) {
+                gone[i] = true;
+                gone[j] = true;
             }
         }
-        out.walls = kept;
-        for e in out.open_ends.iter_mut().chain(out.cut_ends.iter_mut()) {
-            e.0 = renum[e.0].unwrap_or(usize::MAX);
+    }
+    let mut back = Vec::new();
+    for (i, (cs, said)) in kept.into_iter().enumerate() {
+        if gone[i] {
+            continue;
         }
-        out.open_ends.retain(|e| e.0 != usize::MAX);
-        out.cut_ends.retain(|e| e.0 != usize::MAX);
+        out.notes.extend(said.notes);
+        out.counts.joints += said.counts.joints;
+        out.counts.short_stretches += said.counts.short_stretches;
+        out.counts.crosses_ignored += said.counts.crosses_ignored;
+        for c in cs {
+            back.push((f2[c.a].clone(), c));
+        }
     }
-    // Places on the plan.
-    for w in out.walls.iter_mut() {
-        w.from = shift(w.from, origin);
-        w.to = shift(w.to, origin);
-    }
-    for e in out.open_ends.iter_mut().chain(out.cut_ends.iter_mut()) {
-        e.1 = shift(e.1, origin);
-    }
-    for st in out.sets.iter_mut() {
-        st.at = shift(st.at, origin);
-    }
-    for p in out.drawings.iter_mut() {
-        p.corners = [shift(p.corners[0], origin), shift(p.corners[1], origin)];
-    }
-    for b in out.boxes.iter_mut() {
-        b.at = shift(b.at, origin);
-    }
-    Ok(out)
+    back
 }
 
 // ---- the sheet's own dimension strings (call 188 item 9) ----

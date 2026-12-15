@@ -79,6 +79,9 @@ pub(super) struct Face {
     pub(super) longest: f64,
     /// Each line's stretch as drawn, not merged: how many times over the face is drawn.
     pub(super) raw: Iv,
+    /// Where along it a piece of it (`ivb`) stops at a line square to it that ends there: a corner, a jamb, a cap (call 346). Marked
+    /// only for the second look at the lines no wall was found in (`mark_met`); empty, the share is worked as it always was.
+    pub(super) met: Vec<f64>,
 }
 
 impl Face {
@@ -196,9 +199,38 @@ pub(super) fn faces_of(segs: &[Seg], ids: &[usize], letter: f64) -> (Vec<Face>, 
             ivb.sort_by(|x, y| x.0.total_cmp(&y.0));
         }
         let longest = ivb.iter().map(|(a, b)| b - a).fold(0.0, f64::max);
-        faces.push(Face { u, n, c, iv, ivb, longest, raw: spans });
+        faces.push(Face { u, n, c, iv, ivb, longest, raw: spans, met: Vec::new() });
     }
     (faces, taken)
+}
+
+/// Marks each face's `met`: the ends of its pieces where one of `across`, square to it, has an end within 1/2 in (call 346). A line
+/// that only touches the middle of a line across (glass at a jamb) is not met there.
+pub(super) fn mark_met(faces: &mut [Face], across: &[Seg]) {
+    let cell = CAP_TOL * 2.0;
+    let key = |p: P2| ((p[0] / cell).floor() as i64, (p[1] / cell).floor() as i64);
+    let mut grid: HashMap<(i64, i64), Vec<(P2, P2)>> = HashMap::new();
+    for s in across {
+        let u = unit(sub(s.b, s.a));
+        grid.entry(key(s.a)).or_default().push((s.a, u));
+        grid.entry(key(s.b)).or_default().push((s.b, u));
+    }
+    for f in faces.iter_mut() {
+        let mut met: Vec<f64> = Vec::new();
+        for &(x, y) in &f.ivb {
+            for t in [x, y] {
+                let p = at(f.u, f.n, t, f.c);
+                let (cx, cy) = key(p);
+                let hit = (-1..=1).any(|dx| (-1..=1).any(|dy| grid.get(&(cx + dx, cy + dy)).is_some_and(|v| v.iter().any(|(e, u)| dot(*u, f.u).abs() <= CROSS_ANGLE && norm(sub(*e, p)) <= CAP_TOL))));
+                if hit {
+                    met.push(t);
+                }
+            }
+        }
+        f.met.extend(met);
+        f.met.sort_by(|a, b| a.total_cmp(b));
+        f.met.dedup_by(|a, b| (*a - *b).abs() < 1e-9);
+    }
 }
 
 // ---- dimension lines ----
@@ -456,15 +488,34 @@ pub(super) fn rects_of(faces: &[Face], k: f64) -> Vec<Rect> {
 /// along `a`'s normal). None if they are not parallel, not alongside, or not parallel enough to
 /// have one thickness along the stretch.
 pub(super) fn alongside(faces: &[Face], a: usize, b: usize, min_len: f64) -> Option<(Iv, f64)> {
+    alongside_by(faces, a, b, min_len, true)
+}
+
+/// `alongside`, with the share asked or not: without it, two faces side by side for a wall's length over any part of either
+/// (what is said of a line beside another for part of its length, call 346).
+pub(super) fn alongside_by(faces: &[Face], a: usize, b: usize, min_len: f64, share: bool) -> Option<(Iv, f64)> {
     let (fa, fb) = (&faces[a], &faces[b]);
     if cross(fa.u, fb.u).abs() > ANGLE_PAIR {
         return None;
     }
     let ivb_b = fb.along(fa, &fb.ivb);
+    // Where each stops at a corner, a jamb or a cap (marked only on the second look, call 346), along `a`'s direction: the other's
+    // piece is cut there for the share, so a face run on past the wall is its face only as far as the wall's other face goes.
+    let stops_a = fa.met.clone();
+    let stops_b: Vec<f64> = fb.met.iter().map(|&t| dot(fa.u, at(fb.u, fb.n, t, fb.c))).collect();
     let mut keep: Iv = Vec::new();
     for (lo, hi) in intersect(&fa.ivb, &ivb_b) {
-        let piece = |iv: &Iv| iv.iter().find(|(x, y)| *x <= lo + 1e-9 && *y >= hi - 1e-9).map(|(x, y)| y - x).unwrap_or(0.0);
-        if hi - lo >= OVERLAP_SHARE * piece(&fa.ivb).max(piece(&ivb_b)) {
+        let piece = |iv: &Iv, stops: &[f64]| {
+            iv.iter()
+                .find(|(x, y)| *x <= lo + 1e-9 && *y >= hi - 1e-9)
+                .map(|&(x, y)| {
+                    let from = stops.iter().copied().filter(|&t| t > x && t <= lo + CAP_TOL).fold(x, f64::max);
+                    let to = stops.iter().copied().filter(|&t| t < y && t >= hi - CAP_TOL).fold(y, f64::min);
+                    to - from
+                })
+                .unwrap_or(0.0)
+        };
+        if !share || hi - lo >= OVERLAP_SHARE * piece(&fa.ivb, &stops_b).max(piece(&ivb_b, &stops_a)) {
             keep.push((lo, hi));
         }
     }
@@ -531,6 +582,34 @@ pub(super) fn neighbours(faces: &[Face], long: &[bool], min_len: f64) -> Vec<Vec
         list.retain(|(b, _, _)| seen.insert(*b));
     }
     near
+}
+
+/// For each long face, where along it another long face lies a wall's thickness off for a wall's length, the share of the longer
+/// piece left out (call 346): a line beside another for part of its length. Along its own direction.
+pub(super) fn beside_part(faces: &[Face], long: &[bool], min_len: f64) -> Vec<Iv> {
+    let nf = faces.len();
+    let mut out: Vec<Iv> = vec![Vec::new(); nf];
+    let mut by_angle: Vec<usize> = (0..nf).filter(|&i| long[i]).collect();
+    by_angle.sort_by(|&x, &y| angle_of(faces[x].u).total_cmp(&angle_of(faces[y].u)));
+    let m = by_angle.len();
+    for ix in 0..m {
+        let a = by_angle[ix];
+        let ta = angle_of(faces[a].u);
+        for off in 1..m {
+            let b = by_angle[(ix + off) % m];
+            if (angle_of(faces[b].u) - ta).rem_euclid(std::f64::consts::PI) > ANGLE_PAIR {
+                break;
+            }
+            if let Some((iv, d)) = alongside_by(faces, a, b, min_len, false) {
+                if d.abs() >= THIN_LEAST - 1e-6 && d.abs() <= THICK_MOST + 1e-6 {
+                    let back = faces[a].along(&faces[b], &iv);
+                    out[a].extend(iv);
+                    out[b].extend(back);
+                }
+            }
+        }
+    }
+    out.into_iter().map(|v| merged(v, 0.0)).collect()
 }
 
 /// The spans a page's dimension lines measure, line by line: along each line that is drawn (in pieces or whole, with gaps where a
