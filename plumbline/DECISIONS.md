@@ -17093,3 +17093,48 @@ the next is issued.
 M2's window half (M2W: "Priced as" in a drawing tool's card, and the
 estimate's unpriced line leading to it) comes after M3a and before M3b:
 M3a is not a window piece and waits on nothing.
+
+## Call 367: the pricing rule's judgment, ruled; M2 is not accepted until its mends are (2026-12-15)
+
+The judge's findings are `research/judgment-pricedas-1215.md`. The
+whole check and the commit's check pass on a973e0f; the judge found one
+fault of money and five of what is said or kept true, so M2 is mended
+before it is accepted. `demos/pricedas2.md` is the mends' check,
+written first; contract 367M2m.
+
+1. **A rule prices new work** (J5: wrong money). A thing marked
+   existing to remain or to demolish is left by a rule in every case:
+   when the rule is said, changed or said `unknown`, when a thing is
+   drawn, and by `apply` to a kind. It is named with its mark each
+   time. Lines for building new go on such a thing only by a person's
+   own `apply` on it, which warns (as it did). Marking a thing that
+   carries a rule's lines asks what becomes of them, as it did (call
+   148).
+2. **Said again, a rule takes up what missed it** (J9). Saying what a
+   type or a kind is already priced as gives it to each thing of it
+   that has no assembly, and says how many; where none is without,
+   "already priced as ...; nothing changes", as now.
+3. **An assembly a type or a kind is priced as is not removed** (J6),
+   in the words an item's refusal has (call 196).
+4. **The rule is read back** (J7): `show` of a type says what it is
+   priced as; `show` of the job says what each kind is priced as. A
+   job that says no rule shows as it did, to the letter.
+5. **A drawn thing is said to be priced as what it holds** (J2).
+6. **Wording** (J1, J3, J4, J10): a word that is no type and no kind is
+   answered as that; `priced_as` with nothing after it is answered in
+   one line; the stray colon goes; what `apply` to a kind puts on with
+   no source given is sourced "applied to every <kind>: <assembly>"
+   (was "every <kind>: <assembly>, said once": a source says where a
+   value came from); the closing count of lines that came off says
+   "more" where lines are named above it, and "nothing entered and no
+   cost". The item's own sentence of the same shape is not touched
+   here and joins the word pieces (V5), as does J10's third sentence.
+7. **J8 stands as decided.** A thing that holds the assembly a rule
+   names is the rule's, whoever put it there: call 363 point 4 took the
+   item's rule (calls 107, 196, 199), which tells its own by the
+   assembly and not by who said it, and one assembly on a thing has one
+   meaning. What was entered on a line that comes off is named as it
+   goes, so nothing is lost silently. A person who wants a thing kept
+   apart gives it another assembly, or takes the rule off.
+
+No saved job changes; no number moves except those J5 took wrongly.

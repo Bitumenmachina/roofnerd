@@ -54,8 +54,7 @@ the build goes on without asking him, and what he is sent is the manual, changed
   passes** (141 test runs, alone). **The four small mends of the trial are accepted on it (call 364).**
 - **On a973e0f** (the lead's own runs, 2026-12-15): `tools/check.sh` with the port map passes (1,528 tests
   of the eight crates, 77 command-line demonstrations, the rest as above), and **`tools/committed.sh`
-  passes** (143 test runs, alone). M2 is on it; its judge is running, and it is not accepted until the
-  judge's findings are ruled.
+  passes** (143 test runs, alone). M2 is on it, judged, and not accepted: call 367 has its mends.
 - **The command line's side, on f0224a4** (the lead's own run, 2026-12-11, `tools/check.sh` with the port map): 1,439 tests
   of the eight crates pass (the model 773, the command line 121, the workbook 7, the BIM
   file 131, the roof 122, the plans 231, the files 10, the bodies 44); all 71 command-line
@@ -397,8 +396,11 @@ build it.
   and 180 SF as worked by hand, and its estimate the same line for line as a twin priced thing by
   thing. A job that says none of it is the same file as before. The lead's runs on its tree: the
   model's 802 tests, the command line's 138, `pricedas`, `trim`, `mends1`, `export`, `database`; the
-  whole check and the commit's check pass on a973e0f. Owed: a judge (running) and the ruling on what it
-  finds; the window's half (M2W). **Not right, left**: a
+  whole check and the commit's check pass on a973e0f. **Judged, and not accepted** (call 367;
+  `research/judgment-pricedas-1215.md`): a rule put lines for building new on a wall marked existing
+  to remain or to demolish, and five smaller things. The mends are decided, their demonstration is
+  written first (`demos/pricedas2.md`), contract 367M2m. Owed: the mends, their checks, then the
+  window's half (M2W). **Not right, left**: a
   thing brought in from a BIM file, a copy and a wall cut in two do not take the rule; types and what a
   kind is priced as are not a tab of the database workbook.
 - **M3 is cut into five pieces (call 366)**: M3a, one road for the walls found on a drawn sheet (a
