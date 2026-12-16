@@ -17288,3 +17288,22 @@ this program alone against the record, 56 of 56; the two side by side,
 57 of 57; and red: the program of d015746 alone against the record
 fails five lines (the box off the sheet, which call 361 changed).
 Nothing in the record depends on the day or on where it is run.
+
+## Call 372: two demonstrations held the day they were written (2026-12-16)
+
+`demos/pricedas.sh` line p10b and `demos/pricedas2.sh` line m9b held
+the first sixteen characters of the sha256 of a cottage drawn from an
+empty job. A new job is stamped with the day, so both passed on
+2026-12-15, the day they were written, were checked and accepted that
+day, and failed the next: found by the lead on the first run of the
+new day. A check that passes on one day only is a defect in the check.
+
+Mended: both lines take the sum of the job with its stamp line set
+aside. The figure they hold moves from `da2746656384dfe2` to
+`8e8699997b226bb9`, which is what the program before call 363
+(a3aed8c), the program of a973e0f and this one each come to, read
+again today from the two frozen programs. What is held is what was
+held, less the day. Each script run today with its old program beside
+it and alone: `pricedas` 36 of 36, `pricedas2` 34 of 34. The sample
+house's sum (line p10a, m9a) carries no day and did not move;
+`demos/sheetroad.sh` set the day aside from the start (call 371).

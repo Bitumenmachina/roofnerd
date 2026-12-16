@@ -199,12 +199,14 @@ echo "== m9"
 "$P" sixteen "$T/h.json" >/dev/null 2>&1
 SUM="$(sha256sum "$T/h.json" | cut -c1-16)"
 check m9a "$([ "$SUM" = 880d9fd3c364b5f7 ] && echo yes || echo no)" "the sample whole house (sha256 begins) $SUM, was 880d9fd3c364b5f7"
-SUM="$(sha256sum "$T/plain.json" | cut -c1-16)"
+# The day a new job is stamped with is set aside (call 372): held whole, this line passed only on the day it was written.
+unstamped() { grep -v '"timestamp"' "$1" | sha256sum | cut -c1-16; }
+SUM="$(unstamped "$T/plain.json")"
 if [ -n "${PLUMBLINE_OLD:-}" ]; then
   draw "$PLUMBLINE_OLD/plumbline" "$T/plain-old.json"
-  check m9b "$([ "$SUM" = da2746656384dfe2 ] && cmp -s "$T/plain.json" "$T/plain-old.json" && echo yes || echo no)" "the drawn cottage, from this program and from the one in $PLUMBLINE_OLD: $SUM, $(sha256sum "$T/plain-old.json" | cut -c1-16) (was da2746656384dfe2)"
+  check m9b "$([ "$SUM" = 8e8699997b226bb9 ] && cmp -s "$T/plain.json" "$T/plain-old.json" && echo yes || echo no)" "the drawn cottage, from this program and from the one in $PLUMBLINE_OLD: $SUM, $(unstamped "$T/plain-old.json") (was 8e8699997b226bb9)"
 else
-  check m9b "$([ "$SUM" = da2746656384dfe2 ] && echo yes || echo no)" "the drawn cottage (sha256 begins) $SUM, the program as it was wrote da2746656384dfe2"
+  check m9b "$([ "$SUM" = 8e8699997b226bb9 ] && echo yes || echo no)" "the drawn cottage (sha256 begins) $SUM, the program as it was wrote 8e8699997b226bb9"
 fi
 
 echo

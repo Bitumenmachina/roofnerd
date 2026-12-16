@@ -402,3 +402,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 17199 | Call 369: a thing priced as its type or its kind is, accepted (2026-12-15) |
 | 17222 | Call 370: one road for a sheet's found walls, as built (2026-12-15) |
 | 17263 | Call 371: the road's demonstration runs from the repository alone (2026-12-15) |
+| 17292 | Call 372: two demonstrations held the day they were written (2026-12-16) |
