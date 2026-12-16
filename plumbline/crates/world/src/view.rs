@@ -958,6 +958,70 @@ pub fn nothing_priced_on(w: &bevy_ecs::world::World, e: bevy_ecs::entity::Entity
     w.get::<Allowance>(e).is_none() && !has_lines && !w.get::<Work>(e).is_some_and(|x| x.status.value == Some(WorkStatus::Existing))
 }
 
+/// Whether a thing of this kind could carry a price: it has a figure to be bought by, or is bought by the each.
+fn could_be_priced(kind: Kind) -> bool {
+    kind.priced_by().is_some() || matches!(kind, Kind::Door | Kind::Window | Kind::Fitting | Kind::Fixture | Kind::Furnishing | Kind::Equipment)
+}
+
+/// One group of the things nothing is priced on (call 374): a kind that has types, by its type; a kind with none, by its kind.
+#[derive(Clone, Debug, PartialEq)]
+pub struct NotPricedGroup {
+    pub kind: Kind,
+    /// The type's path and name, for a wall, strip footing, door, window or floor that names a type of the job.
+    pub type_path: Option<String>,
+    pub type_name: Option<String>,
+    /// How many things are in the group.
+    pub count: usize,
+    /// What the type or the kind is already priced as, where it says.
+    pub rule: Option<String>,
+    /// Whether a rule can price the group: a type of the job, or a kind priced by kind.
+    pub can_rule: bool,
+}
+
+/// The things `pricing` counts as not priced, grouped by type where the kind has types and by kind where it has none, in the
+/// order each group first appears in the job. The counts add up to `not_priced_said`'s, kind by kind (call 374).
+pub fn not_priced_groups(job: &mut Job) -> Vec<NotPricedGroup> {
+    let order = job.order.clone();
+    let root = job.root();
+    let by_kind_rules: Option<PricedAs> = job.world.get::<PricedAs>(root).cloned();
+    let mut out: Vec<NotPricedGroup> = Vec::new();
+    for &e in &order {
+        let w = &job.world;
+        let (Some(_), Some(kind)) = (w.get::<Node>(e), w.get::<Kind>(e).copied()) else { continue };
+        if !nothing_priced_on(w, e) || !could_be_priced(kind) {
+            continue;
+        }
+        let typed = matches!(kind, Kind::Wall | Kind::Footing | Kind::Door | Kind::Window | Kind::Floor);
+        let named: Option<Option<String>> = if typed {
+            Some(w.get::<crate::Wall>(e).map(|x| x.type_name.value.clone()).or_else(|| w.get::<crate::Opening>(e).map(|x| x.type_name.value.clone())).or_else(|| w.get::<crate::Floor>(e).map(|x| x.type_name.value.clone())).flatten())
+        } else {
+            None
+        };
+        // The type, where the thing names one that the job has.
+        let found: Option<(String, String)> = named.flatten().and_then(|t| job.find(&t)).and_then(|te| {
+            let w = &job.world;
+            (w.get::<crate::WallType>(te).is_some() || w.get::<crate::FloorType>(te).is_some() || w.get::<crate::OpeningType>(te).is_some()).then(|| w.get::<Node>(te).map(|n| (n.path.clone(), n.name.clone()))).flatten()
+        });
+        let at = out.iter().position(|g| g.kind == kind && g.type_path == found.as_ref().map(|f| f.0.clone()));
+        match at {
+            Some(i) => out[i].count += 1,
+            None => {
+                let (rule, can_rule) = match &found {
+                    Some((path, _)) => (crate::editing::type_rule_said(job, path), true),
+                    None if priced_by_kind(kind) => (by_kind_rules.as_ref().and_then(|p| p.of(kind)).map(str::to_string), true),
+                    None => (None, false),
+                };
+                out.push(NotPricedGroup { kind, type_path: found.as_ref().map(|f| f.0.clone()), type_name: found.map(|f| f.1), count: 1, rule, can_rule });
+            }
+        }
+    }
+    // A kind's groups stand together, the kinds in the order they first come (the sentence's order): a wall of a second type
+    // drawn after the roof is listed with the walls (call 376).
+    let first: Vec<Kind> = out.iter().map(|g| g.kind).collect();
+    out.sort_by_key(|g| first.iter().position(|k| *k == g.kind));
+    out
+}
+
 /// The job priced from its allowances and from its cost lines, and the two reconciled.
 /// Nothing here is arithmetic of its own beyond adding up: each element's figures are
 /// its `pl::priced`, worked out in `derive`.
@@ -977,7 +1041,7 @@ pub fn pricing(job: &mut Job) -> Pricing {
         // not bought and nothing is owed on it (call 148), so it is neither priced nor counted.
         if nothing_priced_on(w, e) {
             // It could be priced and is not: by its area or length, or by the each.
-            if kind.priced_by().is_some() || matches!(kind, Kind::Door | Kind::Window | Kind::Fitting | Kind::Fixture | Kind::Furnishing | Kind::Equipment) {
+            if could_be_priced(kind) {
                 match bare.iter_mut().find(|b| b.0 == kind) {
                     Some(b) => b.1 += 1,
                     None => bare.push((kind, 1)),

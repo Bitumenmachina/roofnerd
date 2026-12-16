@@ -300,6 +300,12 @@ fn size(text: &str) -> Result<[f64; 3], String> {
 }
 
 /// Why something could not be done, as the screen says it: what, and why.
+/// What the things just drawn are priced as by their type or their kind, one line for each rule (call 374 point 5; the model's
+/// `editing::drawn_said`), to follow what the tool says. Nothing where no rule is said.
+fn priced_said(doc: &mut Doc, made: &[String]) -> String {
+    ed::drawn_said(&mut doc.job, made).into_iter().map(|said| format!("\n  {said}")).collect()
+}
+
 pub fn cant(doc: &mut Doc, what: &str, why: impl std::fmt::Display) {
     // The model names the two things it found one over the other as "the new wall: lies along wall 1 ..."; the
     // colon is not a builder's (call 193, F).
@@ -832,6 +838,7 @@ pub fn pick(doc: &mut Doc, at: [f64; 2], source: Option<String>) {
                 if no_scan {
                     said.push_str(" Face is chosen, and no scan lies under this point: the wall is laid on its center line.");
                 }
+                said.push_str(&priced_said(doc, &made));
                 said
             }))
         }
@@ -843,7 +850,7 @@ pub fn pick(doc: &mut Doc, at: [f64; 2], source: Option<String>) {
                     let t = ed::opening_type_for(job, kind, s[0], s[1], how(SOURCE))?;
                     ed::opening(job, &wall, kind, &t, ed::OnWall::Point(at), s[2], how(traced))
                 })
-                .map(|made| format!("Added {made} in {wall}.")),
+                .map(|made| format!("Added {made} in {wall}.{}", priced_said(doc, std::slice::from_ref(&made)))),
             })
         }
         Tool::Thing(kind) => Some(size(s[1]).and_then(|size| ed::place(&mut doc.job, &storey, kind, s[0], at, s[2], Some(size), None, how(traced))).map(|made| format!("Added {made}."))),
@@ -865,6 +872,7 @@ pub fn pick(doc: &mut Doc, at: [f64; 2], source: Option<String>) {
                     warned = true;
                     said.push_str(&format!("\n{note}"));
                 }
+                said.push_str(&priced_said(doc, std::slice::from_ref(&made.path)));
                 said
             }),
         ),
@@ -1319,6 +1327,9 @@ fn wall_by_face(doc: &mut Doc, storey: &str, at: [f64; 2], s: &[&str], traced: &
                     sentence.replace_range(0..1, &first);
                 }
                 said.push_str(&format!(" {sentence}."));
+            }
+            if let Some(last) = run.walls.last().cloned() {
+                said.push_str(&priced_said(doc, &[last]));
             }
             doc.draw.faced = Some(run);
             ByFace::Laid(Ok(said))
@@ -1825,7 +1836,9 @@ fn roof_over(doc: &mut Doc, corners: &[[f64; 2]], pitch: &str, eaves: &str, sour
     let name = if taken.iter().any(|n| n == "roof") { (2..).map(|n| format!("roof {n}")).find(|n| !taken.contains(n)).unwrap_or_else(|| "roof".to_string()) } else { "roof".to_string() };
     let (path, report) = solve::new_roof(&mut doc.job, &name, footprint)?;
     doc.roof = Some(path.clone());
-    Ok(format!("Added {path}: {} plane{}, {pitch} on every side, eaves at {eaves}.", report.planes, if report.planes == 1 { "" } else { "s" }))
+    doc.job.derive();
+    let made: Vec<String> = std::iter::once(path.clone()).chain(report.added.iter().cloned()).collect();
+    Ok(format!("Added {path}: {} plane{}, {pitch} on every side, eaves at {eaves}.{}", report.planes, if report.planes == 1 { "" } else { "s" }, priced_said(doc, &made)))
 }
 
 /// The name typed for a room, after a point inside it was picked.
@@ -1853,7 +1866,8 @@ pub fn room_named(doc: &mut Doc, text: &str) {
                 Some((None, why)) if !why.is_empty() => format!("It has no area yet: {why}."),
                 _ => "Click inside the next one, or Esc.".to_string(),
             };
-            doc.say(Tone::Done, format!("Added room {:?}: {said}", text.trim()));
+            let priced = priced_said(doc, std::slice::from_ref(&path));
+            doc.say(Tone::Done, format!("Added room {:?}: {said}{priced}", text.trim()));
         }
         Err(why) => cant(doc, "add the room", why),
     }

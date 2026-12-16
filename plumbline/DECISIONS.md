@@ -17368,3 +17368,128 @@ of different make-up are two types.
 The check is `demos/pricedw.md`, written first. A window piece: its
 pictures are read by a judge from the estimator's, the builder's, the
 framer's and the homeowner's seats before it is accepted.
+
+## Call 375: "Priced as" in the estimate, as built (2026-12-16)
+
+M2Wa of call 374, from a worker under contract 374M2Wa; its diff read
+by the lead for tests removed or renamed and for a check made easier:
+none. Not accepted until judged and the whole check has run.
+
+As built, and what a person now sees that they did not:
+
+1. **The Estimate tab is offered whenever anything is unpriced.** It
+   was offered only with a line, an allowance, or a thing set down
+   from an item and not priced; a house traced and not yet priced had
+   no Estimate tab at all, so the sentence call 374 hangs its control
+   on was not on screen for the very job it is for. The lead's design
+   assumed it was; the worker found it and widened the tab (two places
+   in `sheet.rs`). An empty job still has no Estimate tab.
+2. **An estimate with no line** says "No line items or allowances in
+   this job." and, under it, the model's sentence with "Priced as"
+   where a rule can price some group. Where none can (only things set
+   down from items), it says what it said before.
+3. **"Priced as"** beside the sentence opens the groups; a group
+   opened lists "Priced as <assembly>" for each assembly of the job
+   that goes on its kind, in the order of their names. The rows are
+   worded as an item's panel words them (one thing, one word). A
+   group with a rule that some missed offers that rule alone, with it
+   written at the right of the group. A group no rule can price is
+   listed fainter with no control. A kind no assembly goes on says
+   "No assembly goes on these."
+4. A pick says the model's sentences (`RuleFollowed::said`,
+   `KindApplied::said`) and is one step of Undo. When the last group
+   goes, the list shuts and the sentence and its control are gone.
+5. **A thing drawn under a rule** says so on a second line of what
+   the tool already says: `Added wall 6, 11' 0" long.` then
+   `priced as "Exterior wall, 2×6, lap siding", by its type "Outside,
+   6 in"`. The second line is the model's (`drawn_said`) and begins
+   lower-case as the command line prints it; it reads as the rest of
+   the line above and is left so.
+6. In the model: `view::not_priced_groups` (one arithmetic with the
+   sentence's count: `could_be_priced` is the one test both use),
+   three tests in `crates/world/tests/call374.rs`.
+
+No number, no file format and no expectation of another check moved.
+
+The lead's first runs on the worker's tree (2026-12-16): the model's
+and the window's tests pass; `pricedw` passes on its first run on a
+frozen build of it (the worker proved it red on the program as it
+was, w0: no control named "Priced as"). **`vocab4w` fails on it, line
+f7**: the worker gave the unpriced sentence a name on the map so its
+script could read it, and call 332's point 7 counts on that sentence
+being words and no control. The work is mended, not the check (call
+376).
+
+## Call 376: the judge of "Priced as", ruled (2026-12-16)
+
+`research/judgment-pricedw-1216.md`: a judge that did not build it
+read the pictures from the estimator's, the builder's, the framer's
+and the homeowner's seats. 28 points; one graded wrong money.
+
+**Mended** (written in `demos/pricedw.md` first):
+
+- **f7 of `vocab4w`** (the lead's run, not the judge): the sentence is
+  words again and has no name on the map; `pricedw` reads it from the
+  map's words.
+- **P4, P25, P28, what a pick says was in no picture**: the script
+  saved before it took the picture, and "Saved." stood where the
+  pick's sentence had. A picture is now taken after the first pick
+  and after the taking up, before the save. Read by the lead: the
+  sentence stands whole on the model window's card ("Outside, 6 in"
+  is now priced as "Exterior wall, 2x6, lap siding"; 4 walls take
+  it). **Not mended**: the estimate window's own bar is empty while
+  that card is up, which is the program's older rule (call 178: the
+  bar does not say again what the card says); in the estimate window
+  a pick is seen by the count falling and the group leaving the list.
+  A thing done in the estimate window being answered in the estimate
+  window is owed with piece S2 (call 296).
+- **P6, P24, a group out of place and its rule said twice**: the
+  groups were in the order things were drawn, so a wall of a second
+  type drawn after the roof was listed after the ridge. A kind's
+  groups now stand together, the kinds in the sentence's order
+  (`view::not_priced_groups`; a test). A group's rule is at its right
+  only while the group is shut.
+- **P15, "Priced as" eight times**: under a group the rows read the
+  assembly's name alone, as an item's panel lists them under its own
+  "Priced as". Each control keeps its name.
+- **P23, the list inside the Price's explanation**: the sentence, its
+  control and its list now stand last under the price, after "Not in
+  job cost: ..." and "and N more, each marked below". Changed: the
+  sentence was above those lines.
+
+**Not mended, and why:**
+
+- **P1, P11 (graded wrong money): an outside wall is offered every
+  wall assembly**, a basement wall, a partition, "Take down a
+  partition". It is not the program's money that is wrong: an
+  assembly says what kind of thing it goes on and nothing more, so
+  the list is every assembly of the job for a wall, the same list an
+  item's panel and the command line take; the pick is the
+  estimator's, the window says what took it, and one Undo takes it
+  back. What is missing is real and is owed to M7 (depth by division
+  as tables): an assembly saying what work it is for (new, taking
+  down) and where it stands (outside, inside, below grade), so that a
+  list can lead with what fits and a rule for new work never offers
+  taking down.
+- **P2, P12, an assembly is not told apart but by its name**: owed
+  with M2Wb, where the card of a drawing tool shows what it draws as.
+- **P3, P14, a group says how many and not how much or which**: the
+  count is the sentence's count; the quantity is on the lines the
+  pick brings. Owed with M2Wb.
+- **P5, P8, the price is still Unknown when everything is priced**:
+  the starter's lines have no prices; the sheet says so line by line.
+  This is M5 (a price list reaches the starter's lines).
+- **P10, P19, "by its type" on a second line**: the model's sentence,
+  the same at the command line, judged there (call 367). It says
+  which rule priced the wall, which is what is undone if it is wrong.
+- **P13, "Priced as" alone on a button**: the word an item's panel
+  has for the same act; one thing, one word.
+- **P22**: the control and the opened group both read as on, because
+  both are. Left.
+- **P16 to P18, P20, P21**: older than this piece; the vocabulary
+  lane's (V5).
+- P7, P9, P26, P27: agreements, no finding.
+
+As built, the lead's runs on the mended tree: the model's and the
+window's tests pass (954: 813 and 141); `pricedw` passes on its first
+run on a frozen build of it, and its pictures were read.

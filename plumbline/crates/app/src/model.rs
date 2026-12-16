@@ -396,6 +396,10 @@ pub struct Doc {
     pub choosing: bool,
     /// The list of assemblies an item can be priced as is open on this item (call 196; the window's half, call 197 point 18).
     pub pricing_item: Option<String>,
+    /// The estimate's list of what nothing is priced on is open (call 374), and the group of it opened to pick an assembly for:
+    /// its kind and its type's path.
+    pub pricing_groups: bool,
+    pub pricing_group: Option<(Kind, Option<String>)>,
     /// The assembly picked from that list, until it has been put on.
     pub give: Option<String>,
     /// An item in hand, by path: the next click on the model sets one down there.
@@ -782,6 +786,8 @@ pub struct Snapshot {
     pub tally: (usize, usize, usize),
     /// What the job comes to both ways (`view::pricing`).
     pub pricing: Option<view::Pricing>,
+    /// What nothing is priced on, by type and by kind (`view::not_priced_groups`, call 374).
+    pub not_priced_groups: Vec<view::NotPricedGroup>,
     /// The estimate sheet and its recap (`view::estimate`).
     pub estimate: Option<view::Estimate>,
     /// The drawings laid under the storeys.
@@ -890,6 +896,7 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
     crate::theme::name_these(elements.iter().map(|e| (e.path.clone(), if e.name == e.path && e.kind == Kind::Job { "the job".to_string() } else { e.name.clone() })).collect());
     s.tally = view::tally(&elements);
     s.pricing = Some(view::pricing(&mut doc.job));
+    s.not_priced_groups = view::not_priced_groups(&mut doc.job);
     s.estimate = Some(view::estimate(&mut doc.job));
     s.clashes = Some(plumbline_world::building::clash::clashes(&mut doc.job, None));
     // Where each clash and each hole is, to the room (call 177): the model's own.

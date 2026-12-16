@@ -243,6 +243,8 @@ pub fn build_doc_with(path: String, roof_arg: Option<String>, taken: Option<Stri
         dropped: None,
         choosing: false,
         pricing_item: None,
+        pricing_groups: false,
+        pricing_group: None,
         give: None,
         placing: None,
         lost: None,

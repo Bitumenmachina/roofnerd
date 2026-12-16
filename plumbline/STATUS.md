@@ -418,9 +418,15 @@ build it.
   and byte for byte beside it where it is at hand. The whole check and the commit's check pass on
   78340fe. Owed to M3b: the road's laying writes the job's file as the command does; the window parts
   the two.
-- **M2Wa, the estimate's unpriced line prices by type and by kind: decided, not built (call 374)**:
-  "Priced as" beside "Nothing is priced on N things"; the groups, each priced in one pick.
-  `demos/pricedw.md` written first; contract 374M2Wa. A window piece, judged from named seats.
+- **M2Wa, the estimate's unpriced line prices by type and by kind: built and judged, not accepted
+  (calls 374, 375, 376)**: "Priced as" beside "Nothing is priced on N things"; the groups, each priced
+  in one pick; a thing drawn under a rule says what it is priced as. The Estimate tab is now offered
+  whenever anything is unpriced (a traced house with no line had none). Judged from four seats
+  (`research/judgment-pricedw-1216.md`); five points mended, the rest ruled in call 376. **Not right,
+  owed**: a wall's list offers every wall assembly of the job, a basement wall and "Take down a
+  partition" among them, because an assembly does not say what work it is for or where it stands
+  (M7); the price stays Unknown after every pick, the starter's lines having no prices (M5). Owed
+  before it is accepted: every window demonstration on it, the whole check, the commit's check.
 - **M3 is cut into five pieces (call 366)**: M3a, one road for the walls found on a drawn sheet (a
   move out of the command line to where the window can call it; contract 366M3a; `demos/sheetroad.md`,
   written first), then M2W, then M3b (found walls offered in the window), M3c (Face on a drawn sheet),

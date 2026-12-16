@@ -10,7 +10,7 @@ use bevy::picking::pointer::PointerButton;
 use bevy::prelude::*;
 
 use crate::model::{Doc, Entry, Snapshot, Tab, Tone};
-use crate::panels::{pretty, tone_ink, total, Cameras, Scrolls};
+use crate::panels::{pretty, row as pick_row, tone_ink, total, Cameras, Scrolls};
 use crate::theme::{self, rounded, status_chip, swatch, text, Fonts, Weight};
 use plumbline_world::value::Status;
 use plumbline_world::{units, view, Discipline, Kind};
@@ -200,6 +200,105 @@ fn row(p: &mut ChildSpawnerCommands, selected: bool, select: Option<String>, bui
     }
 }
 
+/// The model's sentence of what nothing is priced on, with "Priced as" beside it and the groups under it when it is open (call 374).
+/// False where the model says nothing is unpriced.
+fn unpriced_line(t: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) -> bool {
+    let Some(said) = snap.pricing.as_ref().and_then(|p| view::not_priced_said(&p.not_priced)) else { return false };
+    let mut said = said;
+    if let Some(first) = said.get_mut(0..1) {
+        first.make_ascii_uppercase();
+    }
+    // The sentence is the model's; beside it, "Priced as" opens what it counts by type and by kind (call 374).
+    t.spawn(Node { padding: UiRect { left: px(35.0), right: px(16.0), top: px(0.0), bottom: px(8.0) }, column_gap: px(10.0), align_items: AlignItems::Center, ..default() }).with_children(|r| {
+        // (The sentence is words and no control: it has no name on the map, as before call 374; call 332, point 7, counts on it.)
+        r.spawn(Node { flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), ..default() }).with_child(text(fonts, format!("{said}."), 11.5, Weight::Medium, theme::ink_soft()));
+        if !snap.not_priced_groups.is_empty() {
+            let mut e = theme::button(r, fonts, "Priced as", "", doc.pricing_groups);
+            e.observe(|press: On<PointerClick>, mut doc: ResMut<Doc>| {
+                if press.button == PointerButton::Primary {
+                    doc.pricing_groups = !doc.pricing_groups;
+                    doc.pricing_group = None;
+                    doc.touch();
+                }
+            });
+        }
+    });
+    if doc.pricing_groups {
+        priced_as_groups(t, fonts, doc, snap);
+    }
+    true
+}
+
+/// What nothing is priced on, by type and by kind (call 374): a group opened lists the assemblies that go on its kind, and one
+/// picked is the rule (`editing::type_priced_as`, `editing::kind_priced_as`), said in the model's sentences. A group that
+/// already has a rule offers it alone: nothing priced moves from a list of what is not priced. A group no rule can price has
+/// no control.
+fn priced_as_groups(t: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
+    t.spawn(Node { flex_direction: FlexDirection::Column, padding: UiRect { left: px(29.0), right: px(16.0), top: px(0.0), bottom: px(8.0) }, row_gap: px(1.0), ..default() }).with_children(|c| {
+        for g in &snap.not_priced_groups {
+            let shown = match &g.type_name {
+                Some(name) => format!("{}, {name}", g.kind.so_many(g.count)),
+                None => g.kind.so_many(g.count),
+            };
+            let open = doc.pricing_group.as_ref() == Some(&(g.kind, g.type_path.clone()));
+            if !g.can_rule {
+                c.spawn(Node { padding: UiRect::axes(px(6.0), px(3.0)), min_height: px(24.0), align_items: AlignItems::Center, ..default() }).with_child(text(fonts, shown, 12.0, Weight::Regular, theme::ink_faint()));
+                continue;
+            }
+            let by = (g.kind, g.type_path.clone());
+            pick_row(c, open, shown.clone(), move |doc| {
+                doc.pricing_group = if doc.pricing_group.as_ref() == Some(&by) { None } else { Some(by.clone()) };
+                doc.touch();
+            }, |r| {
+                r.spawn(Node { flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), ..default() }).with_child(text(fonts, shown.clone(), 12.0, if open { Weight::Semibold } else { Weight::Regular }, theme::ink()));
+                if let Some(rule) = g.rule.as_ref().filter(|_| !open) {
+                    r.spawn(Node { flex_shrink: 0.0, ..default() }).with_child((text(fonts, format!("Priced as {rule}"), 11.0, Weight::Regular, theme::ink_faint()), TextLayout::no_wrap()));
+                }
+            });
+            if !open {
+                continue;
+            }
+            let mut goes: Vec<&String> = snap.assemblies.iter().filter(|a| a.1.contains(&g.kind)).map(|a| &a.0).collect();
+            goes.sort();
+            let choices: Vec<String> = match &g.rule {
+                Some(rule) => vec![rule.clone()],
+                None => goes.into_iter().cloned().collect(),
+            };
+            if choices.is_empty() {
+                c.spawn(Node { padding: UiRect { left: px(20.0), top: px(2.0), bottom: px(4.0), ..default() }, ..default() }).with_child(text(fonts, "No assembly goes on these.", 11.5, Weight::Regular, theme::ink_faint()));
+            }
+            for assembly in choices {
+                let (kind, path, pick) = (g.kind, g.type_path.clone(), assembly.clone());
+                c.spawn(Node { flex_direction: FlexDirection::Column, padding: UiRect { left: px(20.0), ..default() }, ..default() }).with_children(|i| {
+                    pick_row(i, false, format!("Priced as {assembly}"), move |doc| {
+                        let done = match &path {
+                            Some(p) => plumbline_world::editing::type_priced_as(&mut doc.job, p, Some(&pick)),
+                            None => plumbline_world::editing::kind_priced_as(&mut doc.job, kind, Some(&pick)),
+                        };
+                        match done {
+                            Ok(done) => {
+                                doc.job.derive();
+                                doc.edit("priced by a rule");
+                                doc.pricing_group = None;
+                                if view::not_priced_groups(&mut doc.job).is_empty() {
+                                    doc.pricing_groups = false;
+                                }
+                                let tone = if done.left.is_empty() && done.took.is_empty() { Tone::Done } else { Tone::Warned };
+                                doc.say(tone, done.said().join("\n"));
+                            }
+                            Err(why) => crate::tools::cant(doc, "price it as that", why),
+                        }
+                        doc.redraw();
+                    }, |r| {
+                        // The assembly's name alone, as an item's panel lists them under its "Priced as" (call 376, P15).
+                        r.spawn(Node { flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), ..default() }).with_child(text(fonts, assembly.clone(), 12.0, Weight::Regular, theme::ink()));
+                    });
+                });
+            }
+        }
+    });
+}
+
 fn table(p: &mut ChildSpawnerCommands, fonts: &Fonts, title: &str, count: String, build: impl FnOnce(&mut ChildSpawnerCommands)) {
     // A table is a sheet of its own, lifted a little off the page: the estimate is dense
     // text and is not glass, but it belongs to the same program (VISUAL.md F4).
@@ -273,7 +372,7 @@ pub fn rebuild(mut commands: Commands, doc: Res<Doc>, snap: Res<Snapshot>, fonts
             // What the row will hold, for the map to say how many lines it should stand on.
             let mut held: Vec<(usize, usize)> = Vec::new();
             for (tab, name, count) in &all {
-                let unpriced = *tab == Tab::Estimate && snap.pricing.as_ref().is_some_and(|p| p.not_priced.iter().any(|(k, n)| k.is_placed() && *n > 0));
+                let unpriced = *tab == Tab::Estimate && snap.pricing.as_ref().is_some_and(|p| p.not_priced.iter().any(|(_, n)| *n > 0));
                 if *count == 0 && doc.tab != *tab && *tab != Tab::Layouts && !unpriced {
                     continue;
                 }
@@ -284,8 +383,8 @@ pub fn rebuild(mut commands: Commands, doc: Res<Doc>, snap: Res<Snapshot>, fonts
             for (tab, name, count) in all {
                 let on = doc.tab == tab;
                 // A job with nothing under a tab does not offer it.
-                // (The Estimate says what is set down and not priced, so it is offered while something is.)
-                let unpriced = tab == Tab::Estimate && snap.pricing.as_ref().is_some_and(|p| p.not_priced.iter().any(|(k, n)| k.is_placed() && *n > 0));
+                // (The Estimate says what is set down and not priced, and by its "Priced as" prices it by type and by kind (call 374), so it is offered while anything is not priced.)
+                let unpriced = tab == Tab::Estimate && snap.pricing.as_ref().is_some_and(|p| p.not_priced.iter().any(|(_, n)| *n > 0));
                 if count == 0 && !on && tab != Tab::Layouts && !unpriced {
                     continue;
                 }
@@ -1042,7 +1141,13 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
     if est.lines.is_empty() && est.allowance_on.is_empty() {
         nothing(p, fonts, "No line items or allowances in this job.");
         // What is set down and not priced is said here too (call 197, point 10): it is in no line and no total.
-        if let Some(said) = set_down_said(snap) {
+        // Where the model names things a rule can price (walls, roofs, rooms), its sentence stands here with "Priced as" (call 374);
+        // else what is set down is said as it was.
+        if snap.not_priced_groups.iter().any(|g| g.can_rule) {
+            p.spawn(Node { flex_direction: FlexDirection::Column, ..default() }).with_children(|t| {
+                unpriced_line(t, fonts, doc, snap);
+            });
+        } else if let Some(said) = set_down_said(snap) {
             nothing(p, fonts, &said);
         }
         return;
@@ -1166,13 +1271,6 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                 if let Some(said) = set_down_said(snap).filter(|_| !model_names_them) {
                     t.spawn((Node { padding: UiRect { left: px(35.0), right: px(16.0), top: px(0.0), bottom: px(8.0) }, ..default() }, theme::named(said.clone()))).with_child(text(fonts, said, 11.5, Weight::Medium, theme::ink_soft()));
                 }
-                if let Some(said) = snap.pricing.as_ref().and_then(|p| view::not_priced_said(&p.not_priced)) {
-                    let mut said = said;
-                    if let Some(first) = said.get_mut(0..1) {
-                        first.make_ascii_uppercase();
-                    }
-                    t.spawn(Node { padding: UiRect { left: px(35.0), right: px(16.0), top: px(0.0), bottom: px(8.0) }, ..default() }).with_child(text(fonts, format!("{said}."), 11.5, Weight::Medium, theme::ink_soft()));
-                }
                 // And what is priced by an allowance alone: carried in this price,
                 // and noted as an allowance (call 114).
                 if let Some(said) = snap.pricing.as_ref().and_then(|p| p.allowances_alone_said()) {
@@ -1196,6 +1294,9 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                 u.spawn(text(fonts, format!("and {} more, each marked below", left.len() - 3), 11.5, Weight::Medium, theme::ink_soft()));
             });
         }
+        // What is built and in no line, with "Priced as" and its list: last under the price, so that the list opens below what
+        // the price says of itself and not in the middle of it (call 376, P23).
+        unpriced_line(t, fonts, doc, snap);
         for l in est.lines.iter().filter(|l| l.off) {
             t.spawn(Node { padding: UiRect { left: px(35.0), right: px(16.0), top: px(2.0), bottom: px(4.0) }, ..default() }).with_child(text(fonts, format!("Off, not in any total: {}: {:?} ({})", l.path, l.description, money(&l.amount).0), 11.5, Weight::Regular, theme::ink_soft()));
         }

@@ -60,3 +60,22 @@ as his building (walls by their make-up, the roof by its parts)? The framer: are
 walls told apart (outside from partition)? The homeowner: is anything here a word he
 would not know? Quiet, with room (`VISUAL.md` section G): the list is one step away
 and put away again when nothing is unpriced.
+
+## After the judge (call 376)
+
+Written before the mends were built. No line above moves.
+
+- **What a pick says is pictured.** A picture is taken after the first pick and after
+  the taking up of w7, before anything else is said: the sentence w3 and w7 check in
+  what the window wrote is read on the screen, in both windows.
+- **A group stands with its kind.** In w7's job the wall that missed its rule was drawn
+  last; "1 wall, Outside, 6 in" is listed with the walls, above the doors, and not
+  after the ridge. The model's test: `a_wall_drawn_last_is_listed_with_the_walls`.
+- **A rule is written once.** A group with a rule has it at its right while it is
+  shut; opened, the one row under it says it.
+- **Assemblies by name.** Under a group the rows read the assembly's name alone
+  ("Exterior wall, 2x6, lap siding"), as an item's panel lists them; each control is
+  still named "Priced as <assembly>".
+- **Last under the price.** The sentence, its control and its list stand after what
+  the job cost leaves out ("Not in job cost: ...", "and N more, each marked below"),
+  so the list opens at the foot of the Recap and not inside it.
