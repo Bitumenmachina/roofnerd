@@ -403,3 +403,5 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 17222 | Call 370: one road for a sheet's found walls, as built (2026-12-15) |
 | 17263 | Call 371: the road's demonstration runs from the repository alone (2026-12-15) |
 | 17292 | Call 372: two demonstrations held the day they were written (2026-12-16) |
+| 17311 | Call 373: one road for a sheet's found walls, accepted (2026-12-16) |
+| 17332 | Call 374: the pricing rule in the window, cut in two; the first is the estimate's unpriced line (2026-12-16) |

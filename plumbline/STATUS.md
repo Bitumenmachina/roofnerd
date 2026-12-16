@@ -59,6 +59,12 @@ the build goes on without asking him, and what he is sent is the manual, changed
   of the eight crates, 78 command-line demonstrations, three gates, licences, the window lock, the
   sample house as it was), and **`tools/committed.sh` passes** (145 test runs, alone). **M2 with its
   mends is accepted on it (call 369).**
+- **On 78340fe** (the lead's own runs, 2026-12-15): `tools/check.sh` with the port map passes (1,540 tests
+  of the eight crates, 79 command-line demonstrations, the rest as above), and **`tools/committed.sh`
+  passes** (146 test runs, alone). **M3a is accepted on it (call 373).** On 4f9111c, before it, the
+  whole check failed in one demonstration (call 371). After it, b5c9b88 changed two demonstration
+  scripts (call 372: they held the day) and was run by itself: `pricedas`, `pricedas2`, the command
+  line's 143 tests.
 - **The command line's side, on f0224a4** (the lead's own run, 2026-12-11, `tools/check.sh` with the port map): 1,439 tests
   of the eight crates pass (the model 773, the command line 121, the workbook 7, the BIM
   file 131, the roof 122, the plans 231, the files 10, the bodies 44); all 71 command-line
@@ -144,8 +150,8 @@ the build goes on without asking him, and what he is sent is the manual, changed
 - **`tools/committed.sh`: passed on 61b1024 (139 test runs from a clean copy of the commit, the window's
   crate among them)** (2026-12-12; run with `COMMITTED_LEAN=1 CARGO_INCREMENTAL=0`, call 253, the disk being
   short; it wants more than 4 GB free; it is run with no window run and no other build going: it does not
-  hold the window's lock between its steps). It passed again on 3dad164 (2026-12-14) on fda102c, on d015746, on a3aed8c, on a973e0f and on
-  40cb940 (2026-12-15). Nothing after 40cb940 is evidence.
+  hold the window's lock between its steps). It passed again on 3dad164 (2026-12-14) on fda102c, on d015746, on a3aed8c, on a973e0f, on
+  40cb940 and on 78340fe (2026-12-15). Nothing after 78340fe is evidence.
 - After the earlier program left the branch, the roofing crate's 122 tests were run
   again and pass (three of them read two of its files, now kept byte for byte in
   `crates/roofing/tests/engine/`). The two rewritten gates were each proved red and
@@ -339,7 +345,7 @@ build it.
 
 ## Where it stopped, and how it is carried on
 
-**As it stands on 2026-12-15 (40cb940 is the last commit checked; what is after it is not evidence). Read this block first.**
+**As it stands on 2026-12-16 (78340fe is the last commit checked; what is after it is not evidence). Read this block first.**
 
 - **V4e, the Clashes tab's words, is accepted on fda102c (call 352, 2026-12-15)**: on its programs the
   four window runs (`vocab4w` 46 lines, `clashw`, `tradesw`, `saidw`) each passed on a first run, a judge
@@ -405,12 +411,16 @@ build it.
   BIM file, a copy and a wall cut in two do not take the rule; a roof with both planes and a low-slope
   area is priced whole by a rule for roofs; types and what a kind is priced as are not a tab of the
   database workbook.
-- **M3a, one road for the walls found on a drawn sheet: in the tree as a checkpoint, not accepted
-  (calls 366, 370)**: what joins the wall finder to laying its walls is in `crates/files/src/walls.rs`,
-  where the window can call it; `demos/sheetroad.sh` holds the program as it was against this one, 57
-  comparisons byte for byte, and alone against a kept record of it (`demos/sheetroad-was.txt`, call
-  371: on 4f9111c the whole check failed there, the script wanting a program a clean clone does not
-  have; the commit's check passed). Owed: the whole check and the commit's check on the mended commit.
+- **M3a, one road for the walls found on a drawn sheet: accepted (call 373; calls 366, 370, 371)**:
+  what joins the wall finder to laying its walls is in `crates/files/src/walls.rs`, where the window
+  can call it; nothing a person sees changed. `demos/sheetroad.sh` holds the program to a kept record
+  of the program as it was (`demos/sheetroad-was.txt`, 55 comparisons, replies, exits and job files),
+  and byte for byte beside it where it is at hand. The whole check and the commit's check pass on
+  78340fe. Owed to M3b: the road's laying writes the job's file as the command does; the window parts
+  the two.
+- **M2Wa, the estimate's unpriced line prices by type and by kind: decided, not built (call 374)**:
+  "Priced as" beside "Nothing is priced on N things"; the groups, each priced in one pick.
+  `demos/pricedw.md` written first; contract 374M2Wa. A window piece, judged from named seats.
 - **M3 is cut into five pieces (call 366)**: M3a, one road for the walls found on a drawn sheet (a
   move out of the command line to where the window can call it; contract 366M3a; `demos/sheetroad.md`,
   written first), then M2W, then M3b (found walls offered in the window), M3c (Face on a drawn sheet),

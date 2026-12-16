@@ -17307,3 +17307,64 @@ held, less the day. Each script run today with its old program beside
 it and alone: `pricedas` 36 of 36, `pricedas2` 34 of 34. The sample
 house's sum (line p10a, m9a) carries no day and did not move;
 `demos/sheetroad.sh` set the day aside from the start (call 371).
+
+## Call 373: one road for a sheet's found walls, accepted (2026-12-16)
+
+M3a of call 366 (calls 370, 371), on 78340fe:
+
+- `tools/check.sh` with the port map: PASS. 1,540 tests of the eight
+  crates (the model 809, the command line 143, sheets 7, the BIM file
+  131, roofing 122, plans 233, files 11, bodies 84); 79 command-line
+  demonstrations, none failed; the three gates, licences, the window
+  lock and the port map pass; the sample whole house as it was.
+- `tools/committed.sh`: PASS, 146 test runs, alone.
+
+A move that changes nothing a person sees is not sent to a judge: its
+check is the program against itself as it was, 55 comparisons byte for
+byte, proved red twice by the worker and once by the lead. What the
+window does with the road is judged when the window calls it (M3b).
+
+After 78340fe one commit changed two demonstration scripts (call 372)
+and was run by itself; the whole check next runs at the next piece.
+
+Next: M2Wa (call 374), then M2Wb, M3b to M3e.
+
+## Call 374: the pricing rule in the window, cut in two; the first is the estimate's unpriced line (2026-12-16)
+
+M2W of calls 363 and 366. What a person meets today: the estimate
+window says "Nothing is priced on 26 things that could be (...)" and
+offers nothing; each thing is opened and given an assembly one by one.
+
+**M2Wa, from the estimate's unpriced line** (decided here):
+
+1. Beside that sentence, one control, "Priced as" (the word an item's
+   panel has for the same act; one thing, one word). The sentence is
+   the model's and is not changed.
+2. It opens the groups that are unpriced, worked in the model
+   (`view::not_priced_groups`, one arithmetic with the sentence's
+   count): a typed kind by its type ("4 walls, Outside, 6 in"), a kind
+   with no type by its kind ("4 eaves"). A group no rule can price (a
+   beam, a run, a thing set down from an item, a typed thing with no
+   type) is listed with no control.
+3. A group opened lists the job's assemblies that go on its kind.
+   Picking one says the rule: the type's `priced_as`, or the kind's.
+   Every one of the group with no assembly takes it and what is drawn
+   after takes it; the window says the model's sentences.
+4. Where the type or the kind already has a rule and some missed it,
+   the group offers that rule only ("Priced as <it>"): said again, it
+   takes up what missed (call 367 point 2). A rule is not changed from
+   this list: nothing priced moves from a list of what is unpriced.
+5. A wall, door, window, floor, room, roof or low-slope area drawn in
+   the window under a rule says what it is priced as, in the model's
+   line (`drawn_said`), with what the tool already says.
+6. Undo takes a pick back whole.
+
+**M2Wb, in a drawing tool's card** (owed, decided when M2Wa is
+accepted): what the tool draws next is priced as the card says, the
+way a takeoff is traced condition by condition; for a typed kind the
+type is found by its size and what it is priced as, so two 6 in walls
+of different make-up are two types.
+
+The check is `demos/pricedw.md`, written first. A window piece: its
+pictures are read by a judge from the estimator's, the builder's, the
+framer's and the homeowner's seats before it is accepted.
