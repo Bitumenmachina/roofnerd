@@ -44,6 +44,10 @@ the edge of the craft. Its `README.md` says more.
 - `survey-shared-file-1216.md`: how one model is worked on by several parties and how copies come
   back together (who made a change, a name that holds across copies, what differs, taken or left)
   (call 379). A first pass, marked the same way.
+- `survey-pricebook-1216.md`: how thirteen estimating programs tie an assembly's line to a priced
+  item, take in a supplier's list, hold several suppliers, and name the unit bought, waste and
+  labor (for M5, call 357). First pass: about 35 claims from makers' pages, 25 from search
+  summaries, each marked; its last section lists what was not confirmed.
 
 ## The earlier judgments
 
