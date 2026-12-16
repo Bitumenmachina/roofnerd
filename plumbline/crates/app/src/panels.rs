@@ -2190,21 +2190,32 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
                             });
                         });
                     }
-                    // What it draws is priced as (call 378): "Priced as", and beside it what the card reads, an assembly's name or
-                    // "Not priced". A click opens the list over the card.
+                    // What it draws is priced as (call 378), a field as the others are (call 381, the judge's C1): its
+                    // name above, and under it what the card reads, an assembly's name or "Not priced", in a box that
+                    // opens the list over the card. A long name is cut at the box's edge; the list has it whole.
                     if tool.priced_on_card() {
-                        strip.spawn(Node { align_items: AlignItems::Center, column_gap: px(7.0), flex_shrink: 0.0, ..default() }).with_children(|c| {
-                            on_click(&mut button(c, fonts, "Priced as", "", doc.draw.pricing_open), |doc| {
+                        strip.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(2.0), flex_shrink: 0.0, ..default() }).with_children(|c| {
+                            c.spawn((text(fonts, "Priced as", 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
+                            let open = doc.draw.pricing_open;
+                            let (said, ink) = match &snap.card_priced {
+                                Some(Some(a)) => (a.clone(), theme::ink()),
+                                _ => ("Not priced".to_string(), theme::ink_soft()),
+                            };
+                            let mut field = c.spawn((
+                                theme::rounded(Node { align_items: AlignItems::Center, justify_content: JustifyContent::SpaceBetween, column_gap: px(8.0), padding: UiRect::axes(px(8.0), px(4.0)), border: UiRect::all(px(1.0)), min_height: px(26.0), width: px(230.0), flex_shrink: 0.0, ..default() }, theme::BUTTON_RADIUS),
+                                BackgroundColor(if open { theme::accent_glass() } else { theme::control() }),
+                                BorderColor::all(if open { theme::accent() } else { theme::control_edge() }),
+                                theme::named("Priced as"),
+                                theme::Washed(if open { theme::accent_glass() } else { theme::control() }),
+                            ));
+                            field.with_children(|b| {
+                                b.spawn(Node { flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), overflow: Overflow::clip(), ..default() }).with_child((text(fonts, said, 13.0, Weight::Medium, ink), TextLayout::no_wrap(), Pickable::IGNORE));
+                                crate::clusters::caret(b, true, theme::ink_soft());
+                            });
+                            on_click(&mut field, |doc| {
                                 doc.draw.pricing_open = !doc.draw.pricing_open;
                                 doc.touch();
                             });
-                            if let Some(reads) = &snap.card_priced {
-                                let (said, ink) = match reads {
-                                    Some(a) => (a.clone(), theme::ink()),
-                                    None => ("Not priced".to_string(), theme::ink_soft()),
-                                };
-                                c.spawn(Node { max_width: px(300.0), overflow: Overflow::clip(), flex_shrink: 0.0, ..default() }).with_child((text(fonts, said, 12.0, Weight::Medium, ink), TextLayout::no_wrap(), Pickable::IGNORE));
-                            }
                         });
                     }
                     // A run of cabinet boxes (call 156): where along the wall it starts and the boxes'

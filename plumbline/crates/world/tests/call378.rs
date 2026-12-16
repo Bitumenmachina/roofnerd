@@ -88,7 +88,7 @@ fn lines_on(job: &mut Job, path: &str) -> Vec<(String, Option<f64>, String)> {
 fn a_wall_type_of_a_size_and_a_make_up_is_made_once_and_found_after() {
     let (mut job, level) = empty();
     let lap = ed::wall_type_priced(&mut job, "6 in", Some(LAP), assumed()).unwrap();
-    assert_eq!(name_of(&mut job, &lap), format!("6 in wall, {LAP}"));
+    assert_eq!(name_of(&mut job, &lap), format!("{LAP}, 6 in"));
     assert_eq!(ed::type_rule_said(&mut job, &lap).as_deref(), Some(LAP));
     // Asked again, in other capitals: the same type, nothing new.
     let again = ed::wall_type_priced(&mut job, "6 in", Some("exterior wall, 2x6, LAP SIDING"), assumed()).unwrap();
@@ -99,7 +99,7 @@ fn a_wall_type_of_a_size_and_a_make_up_is_made_once_and_found_after() {
     job.derive();
     assert_eq!(condition(&mut job, &w1).as_deref(), Some(LAP));
     let said = ed::drawn_said(&mut job, std::slice::from_ref(&w1));
-    assert_eq!(said, vec![format!("priced as {LAP:?}, by its type \"6 in wall, {LAP}\"")]);
+    assert_eq!(said, vec![format!("priced as {LAP:?}, by its type \"{LAP}, 6 in\"")]);
     let siding: Vec<_> = lines_on(&mut job, &w1).into_iter().filter(|l| l.0.to_lowercase().contains("lap siding")).collect();
     assert!(!siding.is_empty(), "{:?}", lines_on(&mut job, &w1));
     assert!(siding.iter().any(|l| l.1.is_some_and(|q| (q - 180.0).abs() < 1e-6) && l.2 == "SF"), "{siding:?}");
@@ -114,11 +114,11 @@ fn two_make_ups_at_one_thickness_are_two_types() {
     let before = lines_on(&mut job, &w1);
     let brick = ed::wall_type_priced(&mut job, "6 in", Some(BRICK), assumed()).unwrap();
     assert_ne!(brick, lap);
-    assert_eq!(name_of(&mut job, &brick), format!("6 in wall, {BRICK}"));
+    assert_eq!(name_of(&mut job, &brick), format!("{BRICK}, 6 in"));
     let w3 = wall(&mut job, &level, &brick, 10.0);
     job.derive();
     assert_eq!(condition(&mut job, &w3).as_deref(), Some(BRICK));
-    assert_eq!(wall_types(&mut job), vec![(format!("6 in wall, {BRICK}"), Some(BRICK.to_string())), (format!("6 in wall, {LAP}"), Some(LAP.to_string()))]);
+    assert_eq!(wall_types(&mut job), vec![(format!("{BRICK}, 6 in"), Some(BRICK.to_string())), (format!("{LAP}, 6 in"), Some(LAP.to_string()))]);
     // The first wall is as it was, line for line.
     assert_eq!(lines_on(&mut job, &w1), before);
     assert!(lines_on(&mut job, &w3).iter().all(|l| !l.0.to_lowercase().contains("lap siding")));
@@ -136,8 +136,13 @@ fn not_priced_finds_or_makes_the_type_of_that_size_with_no_rule() {
     // An empty name is no rule.
     assert_eq!(ed::wall_type_priced(&mut job, "6 in", Some("  "), assumed()).unwrap(), none);
     let w = wall(&mut job, &level, &none, 0.0);
+    let priced = wall(&mut job, &level, &lap, 10.0);
     job.derive();
     assert_eq!(condition(&mut job, &w), None);
+    // The wall in no line is the one the model names as not priced (call 381): one path, and as many as the groups count.
+    assert_eq!(view::not_priced_paths(&mut job), vec![w.clone()]);
+    assert_ne!(w, priced);
+    assert_eq!(view::not_priced_groups(&mut job).iter().map(|g| g.count).sum::<usize>(), 1);
     // A type of the size found by thickness alone and priced later is not "not priced".
     let (mut job, _) = empty();
     let old = ed::wall_type_for(&mut job, "6 in", assumed()).unwrap();
@@ -174,7 +179,7 @@ fn an_assembly_that_is_not_the_jobs_or_not_for_the_kind_is_refused_and_nothing_i
 fn a_door_a_window_and_a_floor_the_same_way() {
     let (mut job, _) = empty();
     let door = ed::opening_type_priced(&mut job, Kind::Door, "3 ft", "6' 8\"", Some("Interior door"), assumed()).unwrap();
-    assert_eq!(name_of(&mut job, &door), "door 3 ft by 6' 8\", Interior door");
+    assert_eq!(name_of(&mut job, &door), "Interior door, 3 ft by 6' 8\"");
     assert_eq!(ed::type_rule_said(&mut job, &door).as_deref(), Some("Interior door"));
     assert_eq!(ed::opening_type_priced(&mut job, Kind::Door, "3 ft", "6 ft 8 in", Some("Interior door"), assumed()).unwrap(), door);
     // A window of the same size is a window type, not the door's.
@@ -184,7 +189,7 @@ fn a_door_a_window_and_a_floor_the_same_way() {
     let plain = ed::opening_type_priced(&mut job, Kind::Door, "3 ft", "6' 8\"", None, assumed()).unwrap();
     assert_eq!(name_of(&mut job, &plain), "door 3 ft by 6' 8\"");
     let floor = ed::floor_type_priced(&mut job, "4 in", Some("Framed floor"), assumed()).unwrap();
-    assert_eq!(name_of(&mut job, &floor), "floor 4 in, Framed floor");
+    assert_eq!(name_of(&mut job, &floor), "Framed floor, 4 in");
     assert_eq!(ed::type_rule_said(&mut job, &floor).as_deref(), Some("Framed floor"));
     assert_eq!(ed::floor_type_priced(&mut job, "4 in", Some("Framed floor"), assumed()).unwrap(), floor);
     let bare = ed::floor_type_priced(&mut job, "4 in", None, assumed()).unwrap();
@@ -216,4 +221,25 @@ fn the_card_left_alone_reads_what_the_type_of_the_size_is_priced_as() {
     ed::opening_type_priced_now(&mut job, Kind::Window, "4 ft", "3 ft", assumed()).unwrap();
     ed::floor_type_priced_now(&mut job, "12 in", assumed()).unwrap();
     assert_eq!(wall_types(&mut job).len() + opening_types(&mut job).len() + floor_types(&mut job).len(), n);
+}
+
+/// Call 380, found beside this piece: a wall drawn at the width of a footing's type was given the footing's type (the
+/// first of that size by path) and then refused, a type made for footings not being drawn as a wall. A wall's type found
+/// by its size is never a footing's: the wall gets a wall type of its own, and the card reads that one.
+#[test]
+fn a_wall_at_a_footings_width_gets_a_wall_type_of_its_own() {
+    let (mut job, level) = empty();
+    let footing = ed::footing_type(&mut job, "16 in footing", "16 in", assumed()).unwrap();
+    let t = ed::wall_type_for(&mut job, "16 in", assumed()).unwrap();
+    assert_ne!(t, footing);
+    assert_eq!(name_of(&mut job, &t), "16 in wall");
+    wall(&mut job, &level, &t, 0.0);
+    assert_eq!(ed::wall_type_priced_now(&mut job, "16 in", assumed()).unwrap(), None);
+    // Priced as the card says, the same: the footing's type is not the one found.
+    let lap = ed::wall_type_priced(&mut job, "16 in", Some(LAP), assumed()).unwrap();
+    assert_ne!(lap, footing);
+    wall(&mut job, &level, &lap, 10.0);
+    // And the card left alone reads the first wall type of the size, not the footing's.
+    ed::type_priced_as(&mut job, &footing, None).unwrap();
+    assert_eq!(ed::wall_type_priced_now(&mut job, "16 in", assumed()).unwrap(), None);
 }

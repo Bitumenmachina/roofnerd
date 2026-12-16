@@ -2475,11 +2475,11 @@ mod w378_tests {
         assert_eq!(card_reads(&mut doc, Tool::Wall, &sizes()), Some(Some(LAP.to_string())));
         pick(&mut doc, [0.0, 0.0], None);
         pick(&mut doc, [20.0, 0.0], None);
-        assert!(doc.message.contains(&format!("priced as {LAP:?}, by its type \"6 in wall, {LAP}\"")), "{}", doc.message);
+        assert!(doc.message.contains(&format!("priced as {LAP:?}, by its type \"{LAP}, 6 in\"")), "{}", doc.message);
         doc.draw.picked.clear();
         pick(&mut doc, [0.0, 10.0], None);
         pick(&mut doc, [20.0, 10.0], None);
-        assert_eq!(wall_type_names(&mut doc), vec![(format!("6 in wall, {LAP}"), Some(LAP.to_string()))]);
+        assert_eq!(wall_type_names(&mut doc), vec![(format!("{LAP}, 6 in"), Some(LAP.to_string()))]);
         card_priced_as(&mut doc, Tool::Wall, Some(BRICK.to_string()));
         doc.draw.picked.clear();
         pick(&mut doc, [0.0, 20.0], None);
@@ -2489,7 +2489,7 @@ mod w378_tests {
         doc.draw.picked.clear();
         pick(&mut doc, [0.0, 30.0], None);
         pick(&mut doc, [20.0, 30.0], None);
-        assert_eq!(wall_type_names(&mut doc), vec![("6 in wall".to_string(), None), (format!("6 in wall, {BRICK}"), Some(BRICK.to_string())), (format!("6 in wall, {LAP}"), Some(LAP.to_string()))]);
+        assert_eq!(wall_type_names(&mut doc), vec![("6 in wall".to_string(), None), (format!("{BRICK}, 6 in"), Some(BRICK.to_string())), (format!("{LAP}, 6 in"), Some(LAP.to_string()))]);
         // Another tool taken up, then this one again: the pick is as it was left (call 380).
         start(&mut doc, Tool::Door);
         start(&mut doc, Tool::Wall);

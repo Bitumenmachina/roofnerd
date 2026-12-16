@@ -788,6 +788,8 @@ pub struct Snapshot {
     pub pricing: Option<view::Pricing>,
     /// What nothing is priced on, by type and by kind (`view::not_priced_groups`, call 374).
     pub not_priced_groups: Vec<view::NotPricedGroup>,
+    /// Each thing nothing is priced on, by path (`view::not_priced_paths`, call 381): a list of things marks them.
+    pub not_priced_paths: Vec<String>,
     /// The estimate sheet and its recap (`view::estimate`).
     pub estimate: Option<view::Estimate>,
     /// The drawings laid under the storeys.
@@ -900,6 +902,7 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
     s.tally = view::tally(&elements);
     s.pricing = Some(view::pricing(&mut doc.job));
     s.not_priced_groups = view::not_priced_groups(&mut doc.job);
+    s.not_priced_paths = view::not_priced_paths(&mut doc.job);
     s.estimate = Some(view::estimate(&mut doc.job));
     s.clashes = Some(plumbline_world::building::clash::clashes(&mut doc.job, None));
     // Where each clash and each hole is, to the room (call 177): the model's own.

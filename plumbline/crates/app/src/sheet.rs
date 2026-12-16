@@ -613,10 +613,16 @@ fn building(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
             for el in here.iter().copied().filter(|el| el.kind != Kind::Room) {
                 let selected = doc.selected.as_deref() == Some(el.path.as_str());
                 let worst = el.rows.iter().filter(|r| r.derived).map(|r| r.status).max().unwrap_or(Status::Unknown);
+                // A thing in no line of the estimate says so on its row, with the mark of what is not known (call 381, the
+                // judge's C4: beside walls priced and waiting for a price, the wall in no total read as the surest).
+                let not_priced = snap.not_priced_paths.contains(&el.path);
                 row(t, selected, Some(el.path.clone()), |r| {
-                    cell(r, 7.0, false, |c| dot(c, worst));
+                    cell(r, 7.0, false, |c| dot(c, if not_priced { Status::Unknown } else { worst }));
                     cell(r, 0.0, false, |c| {
                         words(c, fonts, el.name.clone(), 12.5, Weight::Medium, theme::ink());
+                        if not_priced {
+                            words(c, fonts, "Not priced", 11.0, Weight::Medium, theme::status_ink(Status::Unknown));
+                        }
                         // What kind of wall or floor it is: its type, by name (J18-8: ten
                         // walls in a list could not be told a 6 in wall from a 4 in one).
                         if let Some(kind) = el.rows.iter().find(|r| r.label == "type").map(|r| r.text.split(" (").next().unwrap_or("").to_string()).filter(|k| !k.is_empty()) {

@@ -1022,6 +1022,19 @@ pub fn not_priced_groups(job: &mut Job) -> Vec<NotPricedGroup> {
     out
 }
 
+/// The things `pricing` counts as not priced, each by its path, in the job's order: the test `not_priced_groups` groups by,
+/// for a window that marks each one where it lists it (call 381, the judge's C4: the wall in no total read as the surest).
+pub fn not_priced_paths(job: &mut Job) -> Vec<String> {
+    let w = &job.world;
+    job.order
+        .iter()
+        .filter_map(|&e| {
+            let (node, kind) = (w.get::<Node>(e)?, w.get::<Kind>(e).copied()?);
+            (nothing_priced_on(w, e) && could_be_priced(kind)).then(|| node.path.clone())
+        })
+        .collect()
+}
+
 /// The job priced from its allowances and from its cost lines, and the two reconciled.
 /// Nothing here is arithmetic of its own beyond adding up: each element's figures are
 /// its `pl::priced`, worked out in `derive`.

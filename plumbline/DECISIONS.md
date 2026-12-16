@@ -17675,4 +17675,68 @@ Found beside it, not this piece's: `wall_type_for` finds a footing's
 type where one of the typed thickness with no layers is the first by
 path, and the wall is then refused in words (a type made for footings
 is not drawn as a wall). The new lookup leaves footings' types out.
-Owed: a test that shows it, and the old lookup brought to the same.
+As built: `a_wall_at_a_footings_width_gets_a_wall_type_of_its_own`
+(`crates/world/tests/call378.rs`) failed on the lookup as it was and
+passes; `wall_type_for`, `wall_type_priced` and `wall_type_priced_now`
+leave out a type made for footings or that footings are of
+(`walls_own`, by `type_is_free_for`). Changed: a wall typed at a
+footing's width, once refused, is drawn on a wall type of its own.
+
+## Call 381: the judge of the card's "Priced as", ruled (2026-12-16)
+
+`research/judgment-pricedcardw-1216.md`: four seats (estimator,
+builder, framer, homeowner) on the lead's pictures of `pricedcardw`.
+Seventeen findings: no wrong money, nothing that stops the work,
+thirteen that slow or confuse, four of wording.
+
+Mended in this piece, before it is accepted:
+
+- **C1, C14**: "Priced as" is a field as Thickness and Height are, its
+  name above and its value in a box 230 wide that opens the list; a
+  long name is cut at the box's edge and the list has it whole. (It
+  was a button with its value loose beside it, and a long pick wrapped
+  the card's hint to three lines.)
+- **C11**: a type made for a pick is named as an estimator names a
+  condition, the assembly first and then the size: "Exterior wall,
+  2x6, lap siding, 6 in"; "Interior door, 3 ft by 7 ft"; "Framed
+  floor, 4 in". (It was "6 in wall, Exterior wall, 2x6, lap siding":
+  "wall" twice, and "6 in" beside "2x6" read as a size.) Call 378
+  point 3's example is replaced by this. A type with no rule is still
+  "6 in wall".
+- **C4**: in the Takeoff tab a thing that could be priced and is in no
+  line says "Not priced" on its row, with the Unknown mark: the wall
+  in no total read as the surest of the four.
+- **C2** and the judge's note on c7: the demonstration takes its
+  pictures while "priced as ..." still stands, and one each of the
+  Window's and the Floor's card. The program said it each time
+  (`map.txt.said`, lines c2c, c6b, c7); the pictures were taken after
+  Esc had said something else.
+
+Owed, each to the piece named:
+
+- **C3, C9, C12** (walls of two make-ups and the wall not priced look
+  alike on the plan; "5 things not priced" points at nothing): the
+  things not priced are lit on the model from the price's cluster, and
+  a wall reads its make-up where it stands. With piece R (call 295),
+  before the release candidate.
+- **C8, C16, C5** (the sentence under Price is long; two wordings in
+  Open items; "6 in wall, total"): the word pieces (V5).
+- **C13** (a first-time user is not told to say what his walls are
+  priced as): the first job's steps, with M5, when a pick first gives
+  a price.
+- **C17** (the next-step count went from 4 of 10 to 3 of 10 when the
+  Door tool was taken up; older): a look, with the two first-run
+  failures of call 377.
+
+Not mended, and why:
+
+- **C6** (the row picked is marked by a tint): every list of the
+  window marks its row so, and the card under the list says what is
+  set.
+- **C7** (the estimate's list has no "Not priced"): its groups are the
+  things not priced; the row would do nothing.
+- **C10** (a job opened reads its type's rule without a pick): that is
+  call 378 point 2, nothing moves for a job as it was; with C1 mended
+  the card shows it as a value in a field.
+- **C15** (the list opens over the lower left of the model): it is
+  open for one click.
