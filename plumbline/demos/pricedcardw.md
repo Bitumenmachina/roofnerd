@@ -1,0 +1,62 @@
+# pricedcardw: what a tool draws is priced as its card says (call 378, M2Wb)
+
+Written before it is built. A window demonstration: the real program, a real pointer
+and keyboard, from an empty job; pictures read by a person.
+
+    tools/window-run.sh pricedcardw
+
+## The job
+
+A new, empty job in the window, the starter's assemblies brought in from the window
+(Import, the starter library), one storey 9 ft high. Every wall here is 20 ft long,
+9 ft high, with no opening: its face is 20 x 9 = 180 SF.
+
+## The lines
+
+- **c0, red on the program as it was**: the Wall tool's card has no control named
+  "Priced as".
+- **c1, the card says what the next one is priced as.** Wall tool, 6 in: the card has
+  "Priced as" and beside it "Not priced" (the job has no 6 in wall type).
+- **c2, a pick.** "Priced as" opens the assemblies that go on a wall, each with its
+  count of line items at its right, and "Not priced". "Exterior wall, 2×6, lap siding"
+  picked; a wall drawn 20 ft (its length typed). The window says "Added wall 1, 20' 0"
+  long." and "priced as "Exterior wall, 2×6, lap siding", by its type "6 in wall,
+  Exterior wall, 2×6, lap siding"". Saved, `lines` reads lap siding 180.00 SF on it.
+- **c3, the same again.** A second wall drawn with the card as it stands: the job
+  still has one 6 in wall type; both walls read 180.00 SF of lap siding.
+- **c4, another make-up at the same thickness.** The card set to "Exterior wall, 2×6,
+  brick veneer"; a third wall drawn at 6 in. The job has two 6 in wall types; wall 3
+  reads brick veneer 180.00 SF and no lap siding; walls 1 and 2 are as they were, line
+  for line.
+- **c5, not priced.** The card set to "Not priced"; a fourth wall drawn at 6 in. It
+  has no assembly; its type is "6 in wall"; the estimate's sentence counts 1 wall.
+- **c6, the card left alone follows the type.** The tool put away and taken up again,
+  6 in typed, the card not touched: it reads what the first 6 in type of the job is
+  priced as, and a wall drawn is priced as it reads. (The program as it was drew it
+  by that type too: `pricedw` w6.)
+- **c7, a door, a window, a floor.** Door tool, the card set to "Interior door", a
+  door set in wall 1: "priced as "Interior door", by its type ...". The Window tool
+  with "Window" and the Floor tool with "Framed floor" the same way, one each.
+- **c8, undo.** After c2's wall, Undo: the wall and the type made for it are gone in
+  one step; the saved job is the empty job's, byte for byte (its day stamp set aside).
+- **c9, the same at the command line.** The saved job's `estimate` is the same, line
+  for line (each line's "where from" set aside), as a job drawn at the command line
+  with the same four walls and `set <type> priced_as` said for the two types.
+- **c10, nothing else moved.** `pricedw`, `draww`, `toolsw`, `tracew`, `firstw` pass
+  as they stand.
+
+## In the model, first
+
+`crates/world/tests/call378.rs`: the type of a size **and** a make-up
+(`editing::wall_type_priced`, and the same for a door, a window, a floor): found where
+the job has one, made and its rule said where it has none; "not priced" finds or
+makes the type of that size with no rule; an assembly that does not go on the kind is
+refused in the model's words and nothing is made.
+
+## The pictures, and who reads them
+
+The estimator: does the card read as the condition he is tracing (a takeoff is traced
+condition by condition), and can he tell two assemblies apart before he picks? The
+builder and the framer: are two 6 in walls of different make-up told apart afterwards,
+in the estimate and in the list of types? The homeowner: is the card still a card (a
+word or two a field), not a form?

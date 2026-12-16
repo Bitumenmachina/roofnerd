@@ -17532,3 +17532,39 @@ Not right, and whose it is:
   (M7); the price stays Unknown after every pick (M5; whether prices
   ship is Q41); a pick in the estimate window is answered on the
   model window's card (piece S2).
+
+## Call 378: what a tool draws is priced as its card says (M2Wb) (2026-12-16)
+
+The second half of call 374. A takeoff is traced condition by
+condition: the estimator says what he is tracing, then traces it.
+Today a wall drawn in the window is priced only if its type already
+has a rule, and the type is found by thickness alone, so two 6 in
+walls of different make-up cannot be drawn as two things.
+
+1. The cards of the Wall, Door, Window and Floor tools have one more
+   field, "Priced as" (the word of an item's panel and of the
+   estimate's list; one thing, one word): an assembly's name, or
+   "Not priced".
+2. Left alone, it reads what the type of the typed size is priced as
+   today, and a thing drawn is drawn as before. Nothing moves for a
+   person who never touches it.
+3. Picked, the type is found by its size **and** what it is priced
+   as; where the job has none it is made, named for both ("6 in
+   wall, Exterior wall, 2×6, lap siding"), and its rule said
+   (`type_priced_as`). "Not priced" finds or makes the type of that
+   size with no rule. One arithmetic: the model finds or makes the
+   type; the window only asks.
+4. The list is the assemblies of the job that go on the kind, by
+   name, each with its count of line items at its right (the judge's
+   P2: an assembly was told apart by its name alone). The estimate's
+   list of call 374 says the same count.
+5. A room, a roof and a low-slope area have no type: their cards are
+   not changed. They are priced from the estimate's list, by kind, or
+   on the thing.
+6. Not built, after thought (the judge's P3): a group's quantity in
+   the estimate's list. The sentence counts things; a quantity for a
+   group would be a figure the lead chose for each kind.
+
+The check is `demos/pricedcardw.md`, written first; the model's tests
+come before the window. A window piece: judged from the estimator's,
+the builder's, the framer's and the homeowner's seats.

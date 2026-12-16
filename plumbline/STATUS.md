@@ -436,6 +436,9 @@ build it.
   `navw` line 1 and `trimw` line 3 passed only on a second run (`navw`'s figure is the one recorded
   on 2026-12-07; why a first run differs is not known and is owed a look before the release
   candidate's window evidence is taken). Next: M2Wb, "Priced as" on a drawing tool's card.
+- **M2Wb, what a tool draws is priced as its card says: issued, not built (call 378)**: the Wall, Door,
+  Window and Floor cards get "Priced as"; a type is found by its size and what it is priced as. Its
+  check is `demos/pricedcardw.md`, written first; the contract is `handoff/contracts/contract-378M2Wb.md`.
 - **M3 is cut into five pieces (call 366)**: M3a, one road for the walls found on a drawn sheet (a
   move out of the command line to where the window can call it; contract 366M3a; `demos/sheetroad.md`,
   written first), then M2W, then M3b (found walls offered in the window), M3c (Face on a drawn sheet),
