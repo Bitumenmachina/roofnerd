@@ -156,7 +156,22 @@ Proven by `demos/clashw.sh`, `demos/tradesw.sh`, `demos/clash.sh` and `demos/vif
 
 [picture: estimate | The estimate window: the Recap and the divisions. The job: the sample whole house as `plumbline sixteen` makes it, opened, nothing changed.]
 
-Proven by `demos/moneyw.sh`, `demos/pricew.sh`, `demos/d4w.sh` and `demos/d5w.sh`.
+**To price what was traced.** A house traced from a plan has no line items yet. The
+Estimate says how many things are not priced.
+
+1. Select **Priced as**. The list shows them by type: the walls of each type, the
+   doors, the windows, the floor, the roof planes.
+2. Select a group, then an assembly. Every wall of that type is priced, and a wall of
+   that type drawn later is priced the same way.
+3. **Undo** takes back one pick.
+
+The price reads Unknown until a price list is brought in. The list for a wall shows
+every wall assembly in the job; it does not yet put the ones that fit first.
+
+[picture: priced-as | Priced as, with the outside walls opened to their assemblies. The job: a made-up cottage traced with no line items.]
+
+Proven by `demos/moneyw.sh`, `demos/pricew.sh`, `demos/d4w.sh`, `demos/d5w.sh` and
+`demos/pricedw.sh`.
 
 ## 9. Items: place, move, and the bench
 

@@ -65,6 +65,11 @@ the build goes on without asking him, and what he is sent is the manual, changed
   whole check failed in one demonstration (call 371). After it, b5c9b88 changed two demonstration
   scripts (call 372: they held the day) and was run by itself: `pricedas`, `pricedas2`, the command
   line's 143 tests.
+- **On bef82ec** (the lead's own runs, 2026-12-16): `tools/check.sh` with the port map passes (1,544 tests
+  of the eight crates, 79 command-line demonstrations, the rest as above), and **`tools/committed.sh`
+  passes** (147 test runs, alone). All 56 window demonstrations pass on programs built from cf63cd8
+  (bef82ec differs from it in the manual's page, PROPOSALS.md and QUESTIONS.md only), each alone: 54 on
+  a first run, `navw` and `trimw` on a second. **M2Wa is accepted on it (call 377).**
 - **The command line's side, on f0224a4** (the lead's own run, 2026-12-11, `tools/check.sh` with the port map): 1,439 tests
   of the eight crates pass (the model 773, the command line 121, the workbook 7, the BIM
   file 131, the roof 122, the plans 231, the files 10, the bodies 44); all 71 command-line
@@ -151,7 +156,7 @@ the build goes on without asking him, and what he is sent is the manual, changed
   crate among them)** (2026-12-12; run with `COMMITTED_LEAN=1 CARGO_INCREMENTAL=0`, call 253, the disk being
   short; it wants more than 4 GB free; it is run with no window run and no other build going: it does not
   hold the window's lock between its steps). It passed again on 3dad164 (2026-12-14) on fda102c, on d015746, on a3aed8c, on a973e0f, on
-  40cb940 and on 78340fe (2026-12-15). Nothing after 78340fe is evidence.
+  40cb940 and on 78340fe (2026-12-15), and on bef82ec (2026-12-16, 147 test runs). Nothing after bef82ec is evidence.
 - After the earlier program left the branch, the roofing crate's 122 tests were run
   again and pass (three of them read two of its files, now kept byte for byte in
   `crates/roofing/tests/engine/`). The two rewritten gates were each proved red and
@@ -345,7 +350,7 @@ build it.
 
 ## Where it stopped, and how it is carried on
 
-**As it stands on 2026-12-16 (78340fe is the last commit checked; what is after it is not evidence). Read this block first.**
+**As it stands on 2026-12-16 (bef82ec is the last commit checked; what is after it is not evidence). Read this block first.**
 
 - **V4e, the Clashes tab's words, is accepted on fda102c (call 352, 2026-12-15)**: on its programs the
   four window runs (`vocab4w` 46 lines, `clashw`, `tradesw`, `saidw`) each passed on a first run, a judge
@@ -418,15 +423,19 @@ build it.
   and byte for byte beside it where it is at hand. The whole check and the commit's check pass on
   78340fe. Owed to M3b: the road's laying writes the job's file as the command does; the window parts
   the two.
-- **M2Wa, the estimate's unpriced line prices by type and by kind: built and judged, not accepted
-  (calls 374, 375, 376)**: "Priced as" beside "Nothing is priced on N things"; the groups, each priced
-  in one pick; a thing drawn under a rule says what it is priced as. The Estimate tab is now offered
-  whenever anything is unpriced (a traced house with no line had none). Judged from four seats
-  (`research/judgment-pricedw-1216.md`); five points mended, the rest ruled in call 376. **Not right,
-  owed**: a wall's list offers every wall assembly of the job, a basement wall and "Take down a
-  partition" among them, because an assembly does not say what work it is for or where it stands
-  (M7); the price stays Unknown after every pick, the starter's lines having no prices (M5). Owed
-  before it is accepted: every window demonstration on it, the whole check, the commit's check.
+- **M2Wa, "Priced as" in the estimate, is accepted on bef82ec (calls 374 to 377, 2026-12-16)**: beside
+  "Nothing is priced on N things" the button **Priced as** lists the groups (4 walls of one type, the
+  doors, the roof planes), and one pick prices a group; a thing drawn under a rule says what it is
+  priced as. The Estimate tab is offered whenever anything is unpriced. Every window demonstration (56)
+  passes on programs built from cf63cd8, the whole check and the commit's check pass on bef82ec; judged
+  from four seats (`research/judgment-pricedw-1216.md`), five points mended, the rest ruled in call 376.
+  **Not right, owed**: a wall's list offers every wall assembly of the job, a basement wall and "Take
+  down a partition" among them, because an assembly does not say what work it is for or where it stands
+  (M7); the price stays Unknown after every pick, the starter's lines having no prices (M5; whether
+  prices ship is Q41); a pick in the estimate window is answered on the model window's card (piece S2);
+  `navw` line 1 and `trimw` line 3 passed only on a second run (`navw`'s figure is the one recorded
+  on 2026-12-07; why a first run differs is not known and is owed a look before the release
+  candidate's window evidence is taken). Next: M2Wb, "Priced as" on a drawing tool's card.
 - **M3 is cut into five pieces (call 366)**: M3a, one road for the walls found on a drawn sheet (a
   move out of the command line to where the window can call it; contract 366M3a; `demos/sheetroad.md`,
   written first), then M2W, then M3b (found walls offered in the window), M3c (Face on a drawn sheet),

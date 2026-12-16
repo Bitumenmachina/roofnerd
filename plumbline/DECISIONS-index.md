@@ -407,3 +407,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 17332 | Call 374: the pricing rule in the window, cut in two; the first is the estimate's unpriced line (2026-12-16) |
 | 17372 | Call 375: "Priced as" in the estimate, as built (2026-12-16) |
 | 17423 | Call 376: the judge of "Priced as", ruled (2026-12-16) |
+| 17497 | Call 377: M2Wa is accepted, "Priced as" in the estimate (2026-12-16) |

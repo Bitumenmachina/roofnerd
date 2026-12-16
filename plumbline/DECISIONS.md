@@ -17493,3 +17493,42 @@ and the homeowner's seats. 28 points; one graded wrong money.
 As built, the lead's runs on the mended tree: the model's and the
 window's tests pass (954: 813 and 141); `pricedw` passes on its first
 run on a frozen build of it, and its pictures were read.
+
+## Call 377: M2Wa is accepted, "Priced as" in the estimate (2026-12-16)
+
+Decided by the lead on its own runs. Calls 375 and 376 say what was
+built and what the judge's points came to; this call says what was run
+and what is still not right.
+
+As run:
+
+- **Every window demonstration, 56, on programs built from cf63cd8**
+  (frozen 2026-12-16 03:08 UTC), each alone, nothing beside them, in
+  ten calls because a call is stopped at two hours (two were): 54 pass on their
+  first run; `navw` and `trimw` pass on their second. `vocab4w` line f7,
+  which failed on the worker's build, passes.
+- **`tools/check.sh` with the port map, on bef82ec**: passes (1,544 tests
+  of the eight crates, 79 command-line demonstrations, the gates, the
+  licences, the port map, the sample whole house as it was).
+- **`tools/committed.sh` on bef82ec**: passes (147 test runs, alone).
+  (bef82ec differs from cf63cd8 in the manual's page, PROPOSALS.md and
+  QUESTIONS.md only.)
+- The model's and the window's tests on the mended tree: 954 pass.
+- Judged from four seats on another model before the mends
+  (`research/judgment-pricedw-1216.md`); the five mends are that
+  judge's own points and were pictured and read by the lead; they were
+  not sent to a second judge.
+
+Not right, and whose it is:
+
+- `navw` line 1 (a dive at the front wall stops 0.729 ft off, where
+  under 0.7 is wanted) fails on a first run and passes on a second;
+  the same figure is in the record for 4e59eab (2026-12-07), before
+  this piece. `trimw` line 3 (the window's casing, 94 dots differing)
+  failed once and passed its second run. Neither check is changed.
+  Why a first run differs from a second is not known; it is owed a
+  look before the release candidate's window evidence is taken.
+- The three of call 376: a wall's list offers every wall assembly
+  (M7); the price stays Unknown after every pick (M5; whether prices
+  ship is Q41); a pick in the estimate window is answered on the
+  model window's card (piece S2).
