@@ -491,3 +491,27 @@ clad in are on the elevations, and no part of the program reads one. A
 person reads them and types them. Proposed: a sheet brought in as an
 elevation, set to its scale, from which a height is taken with two
 clicks and arrives Assumed, sourced to the sheet.
+
+## 50. After the bid: orders, on hand, billing, and each party's own sheet (2026-12-16, from Patrick: "Do you feel someone is able to bid, estimate, keep inventory, ordering and billing through this? The idea has always been an all in one app where all invested parties have a shared platform")
+
+Searched 2026-12-16: the code, this file and the manual have nothing for a purchase
+order, stock on hand, an invoice, a pay application, a schedule of values, retainage
+or a change order. The estimate is built; what follows the bid is not begun.
+
+Proposed, as views of the same cost lines (one arithmetic for one number):
+
+1. **The bid sheet for the owner** (widens 42): scope by part of the house in plain
+   words, what is in and what is not, allowances, alternates, the price, good until.
+2. **Purchase orders**: a supplier's lines of the estimate, with a date and a number;
+   each line then carries ordered and received beside its takeoff quantity.
+3. **On hand**: received less installed, by item; what is short of the takeoff.
+4. **Billing**: the recap by division as a schedule of values; percent complete a
+   line; this bill, billed to date, retainage, balance to finish.
+5. **Change orders**: a priced change to the job after the bid, kept apart from the
+   bid and rolled into the contract sum.
+6. **Each party's own sheet, out and back**: the supplier's list returns as prices,
+   the subcontractor's scope returns as his number, the owner's sheet returns as
+   selections. Where a job that several parties open is kept is a ruling of
+   Patrick's (the rule today: a client's data stays on the machine).
+
+Not built; scope and order are Patrick's.

@@ -572,3 +572,18 @@ An elevation brought in is laid like a plan; nothing reads a plate height, an
 eave or a pitch off it. **Working assumption: the estimator types them from
 reading the sheet, and they show Assumed**, as an estimator does today with a
 scale. Reading an elevation is proposed (`PROPOSALS.md` 49) and not built. **Nothing waits on this.**
+
+## Q43. What follows the bid, and who opens a job? (2026-12-16, Patrick's question of that day)
+
+Patrick asked whether someone can bid, estimate, keep inventory, order and bill
+through the program, and said the idea was always one program that all parties
+share. Estimating is built; a bid goes out as a workbook and three sheets, with
+nothing for the owner; ordering, stock on hand and billing are not begun
+(`PROPOSALS.md` 50; the owner's sheet is 42 and Q40). Three things are his:
+whether the owner's bid sheet goes in before the release candidate; whether
+orders, on hand and billing come before the tag or after it; and whether a job
+is something several parties open, and where it may then be kept (the rule
+today: a client's data stays on the machine). **Working assumption: the order
+of work stands; what follows the bid is built after the tag; a job stays a
+file on the builder's machine and each party is handed a sheet.** **Nothing
+waits on this.**
