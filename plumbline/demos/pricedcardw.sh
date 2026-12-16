@@ -138,14 +138,15 @@ shot                                      # 08 the door, the window and the floo
 save_as c7
 close_window
 rm -f "$T/map.txt.said"
+mkdir -p "$OUT/opened"; export PLUMBLINE_SHOTS="$OUT/opened"   # a window opened numbers its pictures from 01 again
 open_window "$T/c3.json"                  # c6b: the job saved after c3, opened again
 sleep 8; park
 on "Plan"; sleep 8; park
 tool "Wall" "6 in, 9 ft"
 park; keep_map 06b
-shot                                      # 09 a job opened, the card not touched: it reads what its 6 in type is priced as
-at -30 0
-len $(plan_px -10 0) "20 ft"
+shot                                      # opened/01 a job opened, the card not touched: it reads what its 6 in type is priced as
+at -30 7.5                                # between walls 1 and 2: clear of what is said at the lower left
+len $(plan_px -10 7.5) "20 ft"
 esc; park
 keep_said 06b
 close_window
