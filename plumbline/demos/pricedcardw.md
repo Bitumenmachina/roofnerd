@@ -18,22 +18,28 @@ A new, empty job in the window, the starter's assemblies brought in from the win
 - **c1, the card says what the next one is priced as.** Wall tool, 6 in: the card has
   "Priced as" and beside it "Not priced" (the job has no 6 in wall type).
 - **c2, a pick.** "Priced as" opens the assemblies that go on a wall, each with its
-  count of line items at its right, and "Not priced". "Exterior wall, 2×6, lap siding"
+  count of line items at its right, and "Not priced". "Exterior wall, 2x6, lap siding"
   picked; a wall drawn 20 ft (its length typed). The window says "Added wall 1, 20' 0"
-  long." and "priced as "Exterior wall, 2×6, lap siding", by its type "6 in wall,
-  Exterior wall, 2×6, lap siding"". Saved, `lines` reads lap siding 180.00 SF on it.
+  long." and "priced as "Exterior wall, 2x6, lap siding", by its type "6 in wall,
+  Exterior wall, 2x6, lap siding"". Saved, `lines` reads lap siding 180.00 SF on it.
+  (The job keeps the name with an x, "2x6"; the window letters it "2×6".)
 - **c3, the same again.** A second wall drawn with the card as it stands: the job
   still has one 6 in wall type; both walls read 180.00 SF of lap siding.
-- **c4, another make-up at the same thickness.** The card set to "Exterior wall, 2×6,
+- **c4, another make-up at the same thickness.** The card set to "Exterior wall, 2x6,
   brick veneer"; a third wall drawn at 6 in. The job has two 6 in wall types; wall 3
   reads brick veneer 180.00 SF and no lap siding; walls 1 and 2 are as they were, line
   for line.
 - **c5, not priced.** The card set to "Not priced"; a fourth wall drawn at 6 in. It
   has no assembly; its type is "6 in wall"; the estimate's sentence counts 1 wall.
-- **c6, the card left alone follows the type.** The tool put away and taken up again,
-  6 in typed, the card not touched: it reads what the first 6 in type of the job is
-  priced as, and a wall drawn is priced as it reads. (The program as it was drew it
-  by that type too: `pricedw` w6.)
+- **c6, the pick is kept.** The tool put away and taken up again, 6 in typed, the
+  card not touched: it still reads "Not priced", as its sizes are kept (call 380). A
+  run of four walls drawn is not priced and is of the type "6 in wall": the job still
+  has three 6 in wall types.
+- **c6b, a job opened: the card left alone follows the type.** The job saved after
+  c3 (one 6 in wall type, lap siding) opened in a new window; the Wall tool, 6 in,
+  the card not touched: it reads lap siding, and a wall drawn says "priced as
+  "Exterior wall, 2x6, lap siding", by its type "6 in wall, Exterior wall, 2x6, lap
+  siding"". (The program as it was drew it by that type too: `pricedw` w6.)
 - **c7, a door, a window, a floor.** Door tool, the card set to "Interior door", a
   door set in wall 1: "priced as "Interior door", by its type ...". The Window tool
   with "Window" and the Floor tool with "Framed floor" the same way, one each.

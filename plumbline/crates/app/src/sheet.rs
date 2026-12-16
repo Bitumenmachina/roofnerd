@@ -269,6 +269,7 @@ fn priced_as_groups(t: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap
             }
             for assembly in choices {
                 let (kind, path, pick) = (g.kind, g.type_path.clone(), assembly.clone());
+                let lines = snap.assemblies.iter().find(|a| a.0 == assembly).map(|a| a.2);
                 c.spawn(Node { flex_direction: FlexDirection::Column, padding: UiRect { left: px(20.0), ..default() }, ..default() }).with_children(|i| {
                     pick_row(i, false, format!("Priced as {assembly}"), move |doc| {
                         let done = match &path {
@@ -292,6 +293,10 @@ fn priced_as_groups(t: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap
                     }, |r| {
                         // The assembly's name alone, as an item's panel lists them under its "Priced as" (call 376, P15).
                         r.spawn(Node { flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), ..default() }).with_child(text(fonts, assembly.clone(), 12.0, Weight::Regular, theme::ink()));
+                        // And its count of line items at its right, as the card of a tool lists them (call 378 point 4).
+                        if let Some(n) = lines {
+                            r.spawn(Node { flex_shrink: 0.0, ..default() }).with_child((text(fonts, view::so_many(n, "line item"), 11.0, Weight::Regular, theme::ink_faint()), TextLayout::no_wrap()));
+                        }
                     });
                 });
             }

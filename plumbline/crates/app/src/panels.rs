@@ -2086,6 +2086,38 @@ fn pointer_chip(stack: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
     });
 }
 
+/// The list the card's "Priced as" opens (call 378 points 3 and 4): the job's assemblies that go on what the tool draws, by
+/// name, each with its count of line items at its right, and "Not priced". A pick is kept for the tool (`tools::card_priced_as`);
+/// the type is the model's to find or make when the thing is drawn.
+fn priced_card_list(p: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &Snapshot, tool: crate::tools::Tool) {
+    use crate::tools::Tool;
+    let kind = match tool {
+        Tool::Wall => Kind::Wall,
+        Tool::Door => Kind::Door,
+        Tool::Window => Kind::Window,
+        _ => Kind::Floor,
+    };
+    let mut goes: Vec<(String, usize)> = snap.assemblies.iter().filter(|a| a.1.contains(&kind)).map(|a| (a.0.clone(), a.2)).collect();
+    goes.sort();
+    let reads = snap.card_priced.clone();
+    p.spawn((Node { align_self: AlignSelf::Stretch, ..default() }, Pickable::IGNORE)).with_children(|line| {
+        line.spawn(glass_card(Node { flex_direction: FlexDirection::Column, width: px(440.0), flex_shrink: 1.0, padding: UiRect::axes(px(8.0), px(8.0)), row_gap: px(1.0), ..default() })).with_children(|c| {
+            let mut choices: Vec<(String, Option<String>, Option<usize>)> = goes.into_iter().map(|(a, n)| (format!("Priced as {a}"), Some(a), Some(n))).collect();
+            choices.push(("Not priced".to_string(), None, None));
+            for (name, pick, lines) in choices {
+                let mine = reads.as_ref() == Some(&pick);
+                let shown = pick.clone().unwrap_or_else(|| "Not priced".to_string());
+                row(c, mine, name, move |doc| crate::tools::card_priced_as(doc, tool, pick.clone()), |r| {
+                    r.spawn(Node { flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), ..default() }).with_child((text(fonts, shown, 12.0, if mine { Weight::Semibold } else { Weight::Regular }, theme::ink()), TextLayout::no_wrap()));
+                    if let Some(n) = lines {
+                        r.spawn(Node { flex_shrink: 0.0, ..default() }).with_child((text(fonts, view::so_many(n, "line item"), 11.0, Weight::Regular, theme::ink_faint()), TextLayout::no_wrap()));
+                    }
+                });
+            }
+        });
+    });
+}
+
 /// `above`: what stands on the foot's upper line (call 283, piece C): what the tool in hand asks (its fields, each typed into where it stands) and
 /// what to do with it, on a card of its own the width of the window, and a group's list of tools, opening upward over the dock. Else the dock:
 /// every tool, in three groups, on one line.
@@ -2103,6 +2135,10 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
             cabinets_card(p, fonts, snap, doc);
         }
         let faced = doc.draw.faced.as_ref().is_some_and(|run| !run.centre && run.seen.iter().any(|s| matches!(s, crate::plans::Seen::Face { .. })) && crate::tools::run_stands_any(snap, run));
+        // The card's "Priced as" list, over the card (call 378).
+        if let Some(tool) = in_hand.filter(|t| t.priced_on_card() && doc.draw.pricing_open) {
+            priced_card_list(p, fonts, snap, tool);
+        }
         if in_hand.is_some() || faced {
             // The card is as wide as its parts ask, to the window less its margins and to 980 at most; parts that do not fit on one line go down a
             // line whole (call 283, piece C). Its line is the width of the window, so that it is the room, not the dock, that sets how wide it can be.
@@ -2152,6 +2188,23 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
                                     on_click(&mut button(b, fonts, "Other side", "", false), |doc| crate::tools::other_side(doc));
                                 }
                             });
+                        });
+                    }
+                    // What it draws is priced as (call 378): "Priced as", and beside it what the card reads, an assembly's name or
+                    // "Not priced". A click opens the list over the card.
+                    if tool.priced_on_card() {
+                        strip.spawn(Node { align_items: AlignItems::Center, column_gap: px(7.0), flex_shrink: 0.0, ..default() }).with_children(|c| {
+                            on_click(&mut button(c, fonts, "Priced as", "", doc.draw.pricing_open), |doc| {
+                                doc.draw.pricing_open = !doc.draw.pricing_open;
+                                doc.touch();
+                            });
+                            if let Some(reads) = &snap.card_priced {
+                                let (said, ink) = match reads {
+                                    Some(a) => (a.clone(), theme::ink()),
+                                    None => ("Not priced".to_string(), theme::ink_soft()),
+                                };
+                                c.spawn(Node { max_width: px(300.0), overflow: Overflow::clip(), flex_shrink: 0.0, ..default() }).with_child((text(fonts, said, 12.0, Weight::Medium, ink), TextLayout::no_wrap(), Pickable::IGNORE));
+                            }
                         });
                     }
                     // A run of cabinet boxes (call 156): where along the wall it starts and the boxes'

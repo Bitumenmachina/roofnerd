@@ -526,6 +526,124 @@ pub fn opening_type_for(job: &mut Job, kind: Kind, width: &str, height: &str, ho
     }
 }
 
+/// The assembly a card asks for, by the name the job keeps on a type's rule: its path or its name, else its name in any
+/// capitals and spacing. None where the words name no one assembly; the rule's own words then say why (call 378).
+fn rule_name_asked(job: &mut Job, typed: &str) -> Option<String> {
+    let typed = typed.trim();
+    let mut q = job.world.query::<(&Node, &Recipe)>();
+    let all: Vec<(String, String)> = q.iter(&job.world).map(|(n, _)| (n.path.clone(), n.name.clone())).collect();
+    let exact: Vec<&(String, String)> = all.iter().filter(|a| a.0 == typed || a.1 == typed).collect();
+    let found: Vec<&(String, String)> = if exact.is_empty() { all.iter().filter(|a| check::same_name(&a.1, typed)).collect() } else { exact };
+    match found.as_slice() {
+        [one] => Some(one.1.clone()),
+        _ => None,
+    }
+}
+
+/// Whether a type's rule is the one a card asks for: none for none, else the assembly the words name.
+fn rule_is(said: Option<&str>, asked: Option<&str>, named: Option<&str>) -> bool {
+    match (said, asked) {
+        (None, None) => true,
+        (Some(s), Some(_)) => named.is_some_and(|n| s == n || check::same_name(s, n)),
+        _ => false,
+    }
+}
+
+/// A type found or made for a card (call 378 point 3): the first of `found` by path, else a new one named for its size
+/// ("6 in wall"), or for its size and the assembly ("6 in wall, Exterior wall, 2×6, lap siding"), its rule said by
+/// `type_priced_as`. All or nothing: an assembly that is not the job's or does not go on the kind is refused in the
+/// rule's words and no type is left behind.
+fn type_for_card(job: &mut Job, mut found: Vec<String>, size_name: &str, priced_as: Option<&str>, make: impl FnOnce(&mut Job, &str) -> Result<String, String>) -> Result<String, String> {
+    found.sort();
+    if let Some(path) = found.into_iter().next() {
+        return Ok(path);
+    }
+    let asked = priced_as.map(str::trim).filter(|a| !a.is_empty());
+    all_or_nothing(job, |job| {
+        let named = asked.and_then(|a| rule_name_asked(job, a));
+        let wanted = match (asked, &named) {
+            (None, _) => size_name.to_string(),
+            (Some(_), Some(n)) => format!("{size_name}, {n}"),
+            (Some(a), None) => format!("{size_name}, {a}"),
+        };
+        let name = free_type_name(job, &wanted);
+        let path = make(job, &name)?;
+        if let Some(a) = asked {
+            super::type_priced_as(job, &path, Some(a))?;
+        }
+        Ok(path)
+    })
+}
+
+/// The wall type of this thickness with no layers whose rule is the one asked (`None`: priced as nothing), or a new one
+/// named for both and its rule said (call 378 point 3). The card of the Wall tool, picked; left alone it is `wall_type_for`.
+pub fn wall_type_priced(job: &mut Job, thickness: &str, priced_as: Option<&str>, how: Entered) -> Result<String, String> {
+    let wanted = how.length(thickness)?.feet().ok_or("the thickness is not a length this program converts")?;
+    let priced_as = priced_as.map(str::trim).filter(|a| !a.is_empty());
+    let named = priced_as.and_then(|a| rule_name_asked(job, a));
+    let found: Vec<String> = {
+        let mut q = job.world.query::<(&Node, &WallType)>();
+        q.iter(&job.world).filter(|(_, t)| !t.footing && t.layers.is_empty() && t.thickness.feet().is_some_and(|x| (x - wanted).abs() < 1e-9) && rule_is(t.priced_as.as_deref(), priced_as, named.as_deref())).map(|(n, _)| n.path.clone()).collect()
+    };
+    type_for_card(job, found, &format!("{} wall", thickness.trim()), priced_as, |job, name| wall_type(job, name, thickness, how))
+}
+
+/// The door or window type of this width and height whose rule is the one asked, or a new one named for both (as
+/// `wall_type_priced`).
+pub fn opening_type_priced(job: &mut Job, kind: Kind, width: &str, height: &str, priced_as: Option<&str>, how: Entered) -> Result<String, String> {
+    let (w, h) = (how.length(width)?.feet().ok_or("the width is not a length this program converts")?, how.length(height)?.feet().ok_or("the height is not a length this program converts")?);
+    let priced_as = priced_as.map(str::trim).filter(|a| !a.is_empty());
+    let named = priced_as.and_then(|a| rule_name_asked(job, a));
+    let found: Vec<String> = {
+        let mut q = job.world.query::<(&Node, &OpeningType)>();
+        q.iter(&job.world).filter(|(_, t)| t.category == kind && t.width.feet().is_some_and(|x| (x - w).abs() < 1e-9) && t.height.feet().is_some_and(|x| (x - h).abs() < 1e-9) && rule_is(t.priced_as.as_deref(), priced_as, named.as_deref())).map(|(n, _)| n.path.clone()).collect()
+    };
+    type_for_card(job, found, &format!("{} {} by {}", kind.stem(), width.trim(), height.trim()), priced_as, |job, name| opening_type(job, name, kind, width, height, how))
+}
+
+/// The floor type of this thickness with no layers whose rule is the one asked, or a new one named for both (as
+/// `wall_type_priced`).
+pub fn floor_type_priced(job: &mut Job, thickness: &str, priced_as: Option<&str>, how: Entered) -> Result<String, String> {
+    let wanted = how.length(thickness)?.feet().ok_or("the thickness is not a length this program converts")?;
+    let priced_as = priced_as.map(str::trim).filter(|a| !a.is_empty());
+    let named = priced_as.and_then(|a| rule_name_asked(job, a));
+    let found: Vec<String> = {
+        let mut q = job.world.query::<(&Node, &crate::FloorType)>();
+        q.iter(&job.world).filter(|(_, t)| t.layers.is_empty() && t.thickness.feet().is_some_and(|x| (x - wanted).abs() < 1e-9) && rule_is(t.priced_as.as_deref(), priced_as, named.as_deref())).map(|(n, _)| n.path.clone()).collect()
+    };
+    type_for_card(job, found, &format!("floor {}", thickness.trim()), priced_as, |job, name| floor_type(job, name, thickness, how))
+}
+
+/// What the Wall tool's card reads when it is left alone (call 378 point 2): what the type `wall_type_for` would find for
+/// this thickness is priced as, without making one. None where the job has no such type, or it is priced as nothing.
+pub fn wall_type_priced_now(job: &mut Job, thickness: &str, how: Entered) -> Result<Option<String>, String> {
+    let wanted = how.length(thickness)?.feet().ok_or("the thickness is not a length this program converts")?;
+    let mut q = job.world.query::<(&Node, &WallType)>();
+    let mut found: Vec<(String, Option<String>)> = q.iter(&job.world).filter(|(_, t)| t.layers.is_empty() && t.thickness.feet().is_some_and(|x| (x - wanted).abs() < 1e-9)).map(|(n, t)| (n.path.clone(), t.priced_as.clone())).collect();
+    found.sort();
+    Ok(found.into_iter().next().and_then(|f| f.1))
+}
+
+/// What the Door's or the Window's card reads when it is left alone: what the type `opening_type_for` would find is
+/// priced as, without making one.
+pub fn opening_type_priced_now(job: &mut Job, kind: Kind, width: &str, height: &str, how: Entered) -> Result<Option<String>, String> {
+    let (w, h) = (how.length(width)?.feet().ok_or("the width is not a length this program converts")?, how.length(height)?.feet().ok_or("the height is not a length this program converts")?);
+    let mut q = job.world.query::<(&Node, &OpeningType)>();
+    let mut found: Vec<(String, Option<String>)> = q.iter(&job.world).filter(|(_, t)| t.category == kind && t.width.feet().is_some_and(|x| (x - w).abs() < 1e-9) && t.height.feet().is_some_and(|x| (x - h).abs() < 1e-9)).map(|(n, t)| (n.path.clone(), t.priced_as.clone())).collect();
+    found.sort();
+    Ok(found.into_iter().next().and_then(|f| f.1))
+}
+
+/// What the Floor tool's card reads when it is left alone: what the type `floor_type_for` would find is priced as,
+/// without making one.
+pub fn floor_type_priced_now(job: &mut Job, thickness: &str, how: Entered) -> Result<Option<String>, String> {
+    let wanted = how.length(thickness)?.feet().ok_or("the thickness is not a length this program converts")?;
+    let mut q = job.world.query::<(&Node, &crate::FloorType)>();
+    let mut found: Vec<(String, Option<String>)> = q.iter(&job.world).filter(|(_, t)| t.layers.is_empty() && t.thickness.feet().is_some_and(|x| (x - wanted).abs() < 1e-9)).map(|(n, t)| (n.path.clone(), t.priced_as.clone())).collect();
+    found.sort();
+    Ok(found.into_iter().next().and_then(|f| f.1))
+}
+
 /// The round type of this kind of run and this size across, or a new one named for it.
 pub fn segment_type_for(job: &mut Job, kind: Kind, across: &str, how: Entered) -> Result<String, String> {
     let wanted = how.length(across)?.feet().ok_or("the size is not a length this program converts")?;

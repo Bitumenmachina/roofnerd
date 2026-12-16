@@ -804,6 +804,9 @@ pub struct Snapshot {
     pub dress: plumbline_world::finish::Dress,
     /// The job's assemblies: each one's name, what it goes on, and how many lines it has.
     pub assemblies: Vec<(String, Vec<Kind>, usize)>,
+    /// What the card of the tool in hand says what it draws is priced as (call 378): Some(None) "Not priced", Some(Some(name))
+    /// an assembly; None where the tool's card has no such field or its sizes are not yet a size (`tools::card_reads`).
+    pub card_priced: Option<Option<String>>,
     /// The job's materials, by name, in the job's order: what Material picks from.
     pub materials: Vec<String>,
     /// The job's items (things to place, made from makers' sheets): each one's path,
@@ -910,6 +913,30 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
         let by_path: std::collections::HashMap<String, (String, Vec<Kind>, usize)> = q.iter(&doc.job.world).map(|(n, r)| (n.path.clone(), (n.name.clone(), r.applies_to.clone(), r.cost.lines.len()))).collect();
         // In the job's own order, which is the library's.
         doc.job.order.iter().filter_map(|e| doc.job.world.get::<plumbline_world::Node>(*e)).filter_map(|n| by_path.get(&n.path).cloned()).collect()
+    };
+    // What the card of the tool in hand reads, from its sizes as they stand: as typed so far while they are being typed.
+    s.card_priced = {
+        let typing = match &doc.entry {
+            Some((Entry::Settings(tool), typed)) => Some((*tool, typed.clone())),
+            _ => None,
+        };
+        match typing.as_ref().map(|t| t.0).or(doc.draw.tool).filter(|t| t.priced_on_card()) {
+            Some(tool) => {
+                let sizes = match &typing {
+                    Some((_, typed)) => {
+                        let mut v = doc.form.clone();
+                        v.resize(tool.takes(), String::new());
+                        if let Some(at) = v.get_mut(doc.form_at) {
+                            *at = typed.clone();
+                        }
+                        v
+                    }
+                    None => doc.draw.settings.get(tool.name()).cloned().unwrap_or_default(),
+                };
+                crate::tools::card_reads(doc, tool, &sizes)
+            }
+            None => None,
+        }
     };
     s.materials = doc.job.order.iter().filter(|e| doc.job.world.get::<Kind>(**e) == Some(&Kind::Material)).filter_map(|e| doc.job.world.get::<plumbline_world::Node>(*e)).map(|n| n.name.clone()).collect();
     s.items = {

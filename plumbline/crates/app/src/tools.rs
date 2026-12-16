@@ -186,6 +186,53 @@ pub struct Draw {
     pub typed: Option<f64>,
     /// Where the Move tool's button went down, on screen: a drag from there is a move (call 193, E).
     pub pressed_at: Option<Vec2>,
+    /// What the card of the Wall, Door, Window or Floor tool was set to be priced as, by the tool's name (call 378): an
+    /// assembly's name, or None for "Not priced". A tool not in it was left alone, and draws by its size alone, as before.
+    /// Kept while the window is open, as the tool's sizes are (call 380).
+    pub priced: BTreeMap<&'static str, Option<String>>,
+    /// The card's "Priced as" list is open.
+    pub pricing_open: bool,
+}
+
+impl Tool {
+    /// Whether its card says what it draws is priced as (call 378 points 1 and 5): the tools whose things have a type.
+    pub fn priced_on_card(self) -> bool {
+        matches!(self, Tool::Wall | Tool::Door | Tool::Window | Tool::Floor)
+    }
+}
+
+/// What the card reads (call 378 point 2): the pick where one was made, else what the type of these sizes is priced as now
+/// (`editing::wall_type_priced_now` and its two fellows), nothing made. None where the sizes are not yet a size.
+pub fn card_reads(doc: &mut Doc, tool: Tool, sizes: &[String]) -> Option<Option<String>> {
+    if let Some(pick) = doc.draw.priced.get(tool.name()) {
+        return Some(pick.clone());
+    }
+    let s: Vec<&str> = sizes.iter().map(|v| v.trim()).collect();
+    let job = &mut doc.job;
+    let read = match (tool, s.as_slice()) {
+        (Tool::Wall, [t, ..]) => ed::wall_type_priced_now(job, t, how(SOURCE)),
+        (Tool::Door, [w, h, ..]) => ed::opening_type_priced_now(job, Kind::Door, w, h, how(SOURCE)),
+        (Tool::Window, [w, h, ..]) => ed::opening_type_priced_now(job, Kind::Window, w, h, how(SOURCE)),
+        (Tool::Floor, [t, ..]) => ed::floor_type_priced_now(job, t, how(SOURCE)),
+        _ => return None,
+    };
+    read.ok()
+}
+
+/// A pick on the card's list: kept for the tool, and the list put away.
+pub fn card_priced_as(doc: &mut Doc, tool: Tool, pick: Option<String>) {
+    doc.draw.priced.insert(tool.name(), pick);
+    doc.draw.pricing_open = false;
+    doc.touch();
+}
+
+/// The type a wall of this thickness is drawn of: by the card's pick where one was made (`editing::wall_type_priced`), by
+/// its thickness alone where the card was left alone (`editing::wall_type_for`), as before call 378.
+fn wall_type_of(job: &mut plumbline_world::Job, pick: Option<&Option<String>>, thickness: &str) -> Result<String, String> {
+    match pick {
+        Some(p) => ed::wall_type_priced(job, thickness, p.as_deref(), how(SOURCE)),
+        None => ed::wall_type_for(job, thickness, how(SOURCE)),
+    }
 }
 
 /// A run of walls laid by the faces of a scan's sheet (call 190): the clicks, the walls they made, and
@@ -414,6 +461,8 @@ fn begin(doc: &mut Doc, tool: Tool, ask: bool) {
     doc.draw.faced = None;
     doc.draw.picked.clear();
     doc.draw.tool = None;
+    // The card's pick is kept, as its sizes are (call 380): only its list is put away.
+    doc.draw.pricing_open = false;
     doc.letting_go(Some(Entry::Settings(tool)));
     if doc.entry.take().is_some() {
         doc.form.clear();
@@ -808,9 +857,10 @@ pub fn pick(doc: &mut Doc, at: [f64; 2], source: Option<String>) {
                 return;
             };
             let pts = [*a, *b];
+            let pick = doc.draw.priced.get(tool.name()).cloned();
             let result = ed::all_or_nothing(&mut doc.job, |job| match tool {
                 Tool::Wall => {
-                    let t = ed::wall_type_for(job, s[0], how(SOURCE))?;
+                    let t = wall_type_of(job, pick.as_ref(), s[0])?;
                     ed::walls(job, &storey, &t, &pts, false, ed::Top::Height(s[1]), how(traced))
                 }
                 Tool::Run(kind) => {
@@ -844,10 +894,14 @@ pub fn pick(doc: &mut Doc, at: [f64; 2], source: Option<String>) {
         }
         Tool::Door | Tool::Window => {
             let kind = if tool == Tool::Door { Kind::Door } else { Kind::Window };
+            let pick = doc.draw.priced.get(tool.name()).cloned();
             Some(match source.filter(|p| doc.job.kind(p) == Some(Kind::Wall)) {
                 None => Err(format!("a {} goes in a wall. Click on one.", tool.name().to_lowercase())),
                 Some(wall) => ed::all_or_nothing(&mut doc.job, |job| {
-                    let t = ed::opening_type_for(job, kind, s[0], s[1], how(SOURCE))?;
+                    let t = match &pick {
+                        Some(p) => ed::opening_type_priced(job, kind, s[0], s[1], p.as_deref(), how(SOURCE))?,
+                        None => ed::opening_type_for(job, kind, s[0], s[1], how(SOURCE))?,
+                    };
                     ed::opening(job, &wall, kind, &t, ed::OnWall::Point(at), s[2], how(traced))
                 })
                 .map(|made| format!("Added {made} in {wall}.{}", priced_said(doc, std::slice::from_ref(&made)))),
@@ -861,9 +915,13 @@ pub fn pick(doc: &mut Doc, at: [f64; 2], source: Option<String>) {
         Tool::Join => Some(ed::connect_at(&mut doc.job, &storey, at, how(traced)).map(|(thing, run, which)| format!("Connected {thing} to {run}, at its connection {which}."))),
         // A floor is the outline the storey's walls enclose: where on the storey the
         // click lands does not matter.
-        Tool::Floor => Some(
+        Tool::Floor => Some({
+            let pick = doc.draw.priced.get(tool.name()).cloned();
             ed::all_or_nothing(&mut doc.job, |job| {
-                let t = ed::floor_type_for(job, s[0], how(SOURCE))?;
+                let t = match &pick {
+                    Some(p) => ed::floor_type_priced(job, s[0], p.as_deref(), how(SOURCE))?,
+                    None => ed::floor_type_for(job, s[0], how(SOURCE))?,
+                };
                 ed::floor(job, &storey, &t, ed::FloorBy::Walls, how(traced))
             })
             .map(|made| {
@@ -874,8 +932,8 @@ pub fn pick(doc: &mut Doc, at: [f64; 2], source: Option<String>) {
                 }
                 said.push_str(&priced_said(doc, std::slice::from_ref(&made.path)));
                 said
-            }),
-        ),
+            })
+        }),
         // A room is a point inside it; its name is typed next.
         Tool::Room => {
             doc.draw.picked = vec![at];
@@ -1271,8 +1329,9 @@ fn wall_by_face(doc: &mut Doc, storey: &str, at: [f64; 2], s: &[&str], traced: &
         run.clicks.push(b);
     }
     let laying = crate::plans::by_face(&run.clicks, closes, &faces, if centre { 0.0 } else { thick }, run.flipped);
+    let pick = doc.draw.priced.get(Tool::Wall.name()).cloned();
     let result = ed::all_or_nothing(&mut doc.job, |job| {
-        let t = ed::wall_type_for(job, s[0], how(SOURCE))?;
+        let t = wall_type_of(job, pick.as_ref(), s[0])?;
         let made = ed::walls(job, storey, &t, &[a, b], false, ed::Top::Height(s[1]), how(traced))?;
         run.walls.extend(made);
         relay(job, &run, &laying)?;
@@ -2360,5 +2419,93 @@ mod w197_tests {
         assert!(said.contains("1 line item it already had now reads as the new assembly's quantity, and kept its price, its waste and how it is ordered:\n  Lap siding: 200.00 SF to 140.00 SF (net_area to net_area - net_area_below_wainscot)"), "{said}");
         assert!(said.contains("1 line item it already had was left as it is:\n  Corner boards: left as entered, 18.00 LF (2 * height); the new assembly writes 2 * (height - wainscot), which comes to 14.00 LF"), "{said}");
         assert_eq!(crate::shared_lines_said(&[], &[]), "");
+    }
+}
+
+/// Call 378: what a tool draws is priced as its card says. Left alone the card reads what the type of the size is priced as
+/// and draws as before; picked, the type is the model's to find or make, and the pick is kept as the sizes are (call 380).
+#[cfg(test)]
+mod w378_tests {
+    use super::*;
+    use plumbline_world::tables;
+
+    const LAP: &str = "Exterior wall, 2x6, lap siding";
+    const BRICK: &str = "Exterior wall, 2x6, brick veneer";
+
+    fn doc_with_the_starter() -> Doc {
+        let mut doc = crate::build_doc("/nonexistent/w378-test.json".to_string(), None).expect("a new job");
+        let sheet = plumbline_sheets::read(tables::STARTER_LIBRARY.as_bytes(), None).expect("the starter");
+        tables::assemblies_in(&mut doc.job, &sheet.rows, Some(&sheet.numbers)).expect("the starter's assemblies");
+        let how = ed::Entered { status: Status::Assumed, source: "made-up plan" };
+        let level = ed::storey(&mut doc.job, "Ground", "0 ft", "9 ft", how).expect("a level");
+        doc.job.derive();
+        doc.show.storey = Some(level);
+        doc.draw.tool = Some(Tool::Wall);
+        doc.draw.settings.insert("Wall", vec!["6 in".to_string(), "9 ft".to_string()]);
+        doc
+    }
+
+    fn wall_type_names(doc: &mut Doc) -> Vec<(String, Option<String>)> {
+        let mut q = doc.job.world.query::<(&plumbline_world::Node, &plumbline_world::WallType)>();
+        let mut v: Vec<(String, Option<String>)> = q.iter(&doc.job.world).map(|(n, t)| (n.name.clone(), t.priced_as.clone())).collect();
+        v.sort();
+        v
+    }
+
+    fn sizes() -> Vec<String> {
+        vec!["6 in".to_string(), "9 ft".to_string()]
+    }
+
+    #[test]
+    fn the_card_left_alone_reads_not_priced_and_draws_as_before() {
+        let mut doc = doc_with_the_starter();
+        assert_eq!(card_reads(&mut doc, Tool::Wall, &sizes()), Some(None));
+        assert_eq!(card_reads(&mut doc, Tool::Wall, &["six".to_string()]), None);
+        assert_eq!(card_reads(&mut doc, Tool::Room, &[]), None);
+        pick(&mut doc, [0.0, 0.0], None);
+        pick(&mut doc, [20.0, 0.0], None);
+        assert!(doc.message.starts_with("Added "), "{}", doc.message);
+        assert_eq!(wall_type_names(&mut doc), vec![("6 in wall".to_string(), None)]);
+    }
+
+    #[test]
+    fn a_pick_draws_by_a_type_of_the_size_and_the_make_up_and_is_kept_when_the_tool_is_taken_up_again() {
+        let mut doc = doc_with_the_starter();
+        card_priced_as(&mut doc, Tool::Wall, Some(LAP.to_string()));
+        assert_eq!(card_reads(&mut doc, Tool::Wall, &sizes()), Some(Some(LAP.to_string())));
+        pick(&mut doc, [0.0, 0.0], None);
+        pick(&mut doc, [20.0, 0.0], None);
+        assert!(doc.message.contains(&format!("priced as {LAP:?}, by its type \"6 in wall, {LAP}\"")), "{}", doc.message);
+        doc.draw.picked.clear();
+        pick(&mut doc, [0.0, 10.0], None);
+        pick(&mut doc, [20.0, 10.0], None);
+        assert_eq!(wall_type_names(&mut doc), vec![(format!("6 in wall, {LAP}"), Some(LAP.to_string()))]);
+        card_priced_as(&mut doc, Tool::Wall, Some(BRICK.to_string()));
+        doc.draw.picked.clear();
+        pick(&mut doc, [0.0, 20.0], None);
+        pick(&mut doc, [20.0, 20.0], None);
+        card_priced_as(&mut doc, Tool::Wall, None);
+        assert_eq!(card_reads(&mut doc, Tool::Wall, &sizes()), Some(None));
+        doc.draw.picked.clear();
+        pick(&mut doc, [0.0, 30.0], None);
+        pick(&mut doc, [20.0, 30.0], None);
+        assert_eq!(wall_type_names(&mut doc), vec![("6 in wall".to_string(), None), (format!("6 in wall, {BRICK}"), Some(BRICK.to_string())), (format!("6 in wall, {LAP}"), Some(LAP.to_string()))]);
+        // Another tool taken up, then this one again: the pick is as it was left (call 380).
+        start(&mut doc, Tool::Door);
+        start(&mut doc, Tool::Wall);
+        assert_eq!(doc.draw.priced.get("Wall"), Some(&None));
+        assert_eq!(card_reads(&mut doc, Tool::Wall, &sizes()), Some(None));
+        assert!(!doc.draw.pricing_open);
+    }
+
+    #[test]
+    fn a_job_that_has_a_priced_type_and_a_card_not_touched_reads_what_the_type_is_priced_as() {
+        let mut doc = doc_with_the_starter();
+        let how = ed::Entered { status: Status::Assumed, source: "made-up plan" };
+        ed::wall_type_priced(&mut doc.job, "6 in", Some(LAP), how).expect("a type priced as lap siding");
+        start(&mut doc, Tool::Wall);
+        assert!(!doc.draw.priced.contains_key("Wall"));
+        assert_eq!(card_reads(&mut doc, Tool::Wall, &sizes()), Some(Some(LAP.to_string())));
+        assert_eq!(card_reads(&mut doc, Tool::Wall, &["4 in".to_string(), "9 ft".to_string()]), Some(None));
     }
 }

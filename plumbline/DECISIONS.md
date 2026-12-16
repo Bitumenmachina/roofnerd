@@ -17637,3 +17637,42 @@ Decided, the lead's:
 - The saved job's format is touched by "who" and by bringing a copy back
   (a name that holds across copies). That is the lead's and is written as
   its own call before any of it is built.
+
+## Call 380: M2Wb handed back; the card's pick is kept as its sizes are (2026-12-16)
+
+The worker of contract 378M2Wb handed back with one conflict for the
+lead: the contract says a pick on a card is "kept for the tool while
+the window is open, as a typed thickness is"; `demos/pricedcardw.md`
+c6 had the tool, taken up again after "Not priced" was picked, read
+what the first 6 in type is priced as. Both were the lead's words and
+both cannot hold. The worker built c6.
+
+Ruled, before the expectation moves:
+
+1. **The pick is kept, as the sizes are.** An estimator who picks
+   brick veneer, sets two doors and takes the Wall tool up again
+   draws brick veneer, and the card says so. Under c6 as written his
+   next walls went to whichever 6 in type was made first, with only
+   the card's small words to tell him: the takeoff's money moved on a
+   change of tool. One card, one rule: what was set on it stays until
+   it is set again or the window is shut.
+2. **c6 is rewritten** to say that, and **c6b is added** for what c6
+   was after: a saved job opened again, the card not touched, reads
+   what the type of the typed size is priced as, and a wall drawn is
+   priced as it reads.
+3. The worker's test of the window's crate that held the first
+   reading (new in this piece, never committed) is renamed and its
+   last lines changed to the ruling; one test is added for a job
+   opened with a priced type and the card left alone.
+4. c2 writes the assembly's name as the job keeps it ("2x6"); the
+   window letters it "2×6".
+
+Read in the worker's diff before anything was run: no test removed or
+renamed, no check, gate or expectation eased; the four lookups by
+size are still called where a card was left alone.
+
+Found beside it, not this piece's: `wall_type_for` finds a footing's
+type where one of the typed thickness with no layers is the first by
+path, and the wall is then refused in words (a type made for footings
+is not drawn as a wall). The new lookup leaves footings' types out.
+Owed: a test that shows it, and the old lookup brought to the same.
