@@ -587,3 +587,7 @@ today: a client's data stays on the machine). **Working assumption: the order
 of work stands; what follows the bid is built after the tag; a job stays a
 file on the builder's machine and each party is handed a sheet.** **Nothing
 waits on this.**
+
+**Answered 2026-12-16 (call 379)**: "You don't need my input"; the three are the
+lead's, from published practice. The file is what is sent, and whoever has it works
+on the whole job. Q40 (a sheet for the homeowner) is closed by the same call: it is in.

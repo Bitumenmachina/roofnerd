@@ -436,6 +436,12 @@ build it.
   `navw` line 1 and `trimw` line 3 passed only on a second run (`navw`'s figure is the one recorded
   on 2026-12-07; why a first run differs is not known and is owed a look before the release
   candidate's window evidence is taken). Next: M2Wb, "Priced as" on a drawing tool's card.
+- **Patrick's ruling of 2026-12-16 (call 379)**: the job's file is what every party works on; what
+  follows the bid is in scope; business practice is searched, not asked. Not there today: who made a
+  change, a copy of the job brought back in, a bid sheet for the owner, purchase orders, on hand,
+  billing. Order: M2Wb, M5, M3b to M3e, M4, M6 to M8; before the tag, who is working, a copy
+  brought back (`PROPOSALS.md` 51), the owner's bid sheet, piece R; after the tag, 50's points 2 to
+  5. Two surveys are first (`research/survey-after-bid-1216.md`, `research/survey-shared-file-1216.md`).
 - **M2Wb, what a tool draws is priced as its card says: issued, not built (call 378)**: the Wall, Door,
   Window and Floor cards get "Priced as"; a type is found by its size and what it is priced as. Its
   check is `demos/pricedcardw.md`, written first; the contract is `handoff/contracts/contract-378M2Wb.md`.

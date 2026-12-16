@@ -38,6 +38,12 @@ the edge of the craft. Its `README.md` says more.
   and layer glass, with the numbers taken (DECISIONS.md call 63 summarises it).
 - `engine-survey.md`: what the engine (Bevy 0.20.1) gives for glass, light, sky,
   shadows and picking, by file and line of its source.
+- `survey-after-bid-1216.md`: what follows the estimate (the owner's bid, purchase orders, stock
+  on a job, billing, change orders, cost codes), in the words of the trade's programs and forms
+  (call 379). A first pass: about a third of it rests on search summaries, each marked.
+- `survey-shared-file-1216.md`: how one model is worked on by several parties and how copies come
+  back together (who made a change, a name that holds across copies, what differs, taken or left)
+  (call 379). A first pass, marked the same way.
 
 ## The earlier judgments
 

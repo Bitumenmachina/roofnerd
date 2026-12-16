@@ -17568,3 +17568,72 @@ walls of different make-up cannot be drawn as two things.
 The check is `demos/pricedcardw.md`, written first; the model's tests
 come before the window. A window piece: judged from the estimator's,
 the builder's, the framer's and the homeowner's seats.
+
+## Call 379: Patrick, 2026-12-16: one file every party works on; what follows the bid is in; his input is not waited for
+
+His words, as he gave them. First: "Do you feel someone is able to bid,
+estimate , keep inventory , ordering and billing through this ?  The idea
+has always been an all in one app where all invested parties have a shared
+platform and I feel we are circling a great success but missing simple
+things that make it more accessible for all parties". Then, to the three
+things put to him (Q43): "You don't need my input if your unsure search
+online for construction and general business practice but I stress the
+idea is this is a program all parties can use interchangeably as a spoken
+language IE I send a plumber the file they are able to work on it as a
+framer or architect would the idea being like in gaming where the UI is
+clear but bags , stats ,  in depth min maxing is there just not
+overwhelming.  It would feel more like Google earth or paint to untrained
+eye learning it then have detail a CAD user in a milling plant or a
+structural engineer could appreciate and use".
+
+How each clause is read:
+
+1. **"You don't need my input ... search online for construction and
+   general business practice."** What follows the bid (`PROPOSALS.md` 50)
+   and what each party needs (42, 43) are in scope. Their shape and their
+   order are the lead's, taken from published practice and the makers' own
+   pages, written as a survey first, never from memory. Q40 and Q43 are
+   closed. Q41 (whether prices ship in the box) is not touched by this.
+2. **"I send a plumber the file they are able to work on it as a framer or
+   architect would."** The shared thing is the job's file. It is sent, and
+   whoever has it opens the whole job in the same program and works on it;
+   a sheet cut for one party is a convenience beside that, not the way in.
+   This keeps call 300: the file lies on the machine of whoever it was
+   sent to, and sending it is the builder's act. Searched today, the
+   program has two things missing for it: nothing says who made a change
+   or took a measurement, and a copy worked on apart cannot be brought
+   back into the job (an element's name is a count, `wall-0003`, so two
+   copies each adding a wall give two things one name; `PROPOSALS.md`
+   noted this on its first page).
+3. **"A spoken language ... interchangeably."** One thing has one word on
+   every screen (call 297) and every party's work is in the one model; a
+   party finds its own work first and everyone else's is still there
+   (piece R, call 295, is this and moves up).
+4. **"Like in gaming ... bags, stats, in depth min maxing is there just
+   not overwhelming ... Google earth or paint to untrained eye ... detail
+   a CAD user in a milling plant or a structural engineer could
+   appreciate."** Calls 62, 220 and 239 again, with a test added: the
+   first thing a person does takes no reading (pick a tool, draw), and
+   the deepest figure of a thing (a shape's cut, a member's size and what
+   it carries, a line's make-up) is reached from that same thing, in
+   steps, never on another screen.
+
+Decided, the lead's:
+
+- **The order of the pieces in hand**: M2Wb, then M5 (a price list
+  reaches the starter's lines: a job that reads Unknown when everything
+  is priced is the first thing every party meets), then M3b to M3e, M4,
+  M6 to M8.
+- **Before the release candidate**: who is working (a name and a trade,
+  asked once, kept on the machine, said on each change and each
+  measurement: 43 widened); a job's copy brought back in, its changes
+  said one by one with who made them, each taken or left (new,
+  `PROPOSALS.md` 51); the owner's bid sheet (42 with 50's first point);
+  piece R. Each is cut small and issued one at a time, after its survey.
+- **After the tag**: purchase orders, on hand, billing, change orders
+  (50, points 2 to 5), from the same survey.
+- **Two surveys first** (`research/survey-after-bid-1216.md`,
+  `research/survey-shared-file-1216.md`), a worker's, from sources.
+- The saved job's format is touched by "who" and by bringing a copy back
+  (a name that holds across copies). That is the lead's and is written as
+  its own call before any of it is built.

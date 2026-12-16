@@ -514,4 +514,16 @@ Proposed, as views of the same cost lines (one arithmetic for one number):
    selections. Where a job that several parties open is kept is a ruling of
    Patrick's (the rule today: a client's data stays on the machine).
 
-Not built; scope and order are Patrick's.
+Not built. In scope by call 379 (Patrick, 2026-12-16); the order is the lead's:
+point 1 before the release candidate, points 2 to 5 after the tag, point 6 as 51.
+
+## 51. A job sent to another party and brought back (2026-12-16, call 379)
+
+Patrick: "I send a plumber the file they are able to work on it as a framer or
+architect would". The file opens whole for anyone today. Not there: who made a
+change, and a copy worked on apart coming back into the job. Proposed: a name and a
+trade asked once and kept on the machine, said on each change and measurement (43);
+a job's copy brought in from the window like any file, its changes listed one by
+one with who made them (added, changed, removed; what each moves in the price),
+each taken or left, nothing taken silently; an element's name made to hold across
+copies. In scope by call 379; not built; its survey is first.

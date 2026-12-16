@@ -24,7 +24,9 @@ who will use it**). His of 2026-12-08 is folded in (call 297: **the screens were
 and read as a machine's; the words are construction's, short, and confirmed against
 existing construction software for each trade**). His of later that day is folded
 in (call 300: **local-only is client data on the machine; it was never about using
-other tools**).
+other tools**). His of 2026-12-16 is folded in (call 379: **one file every
+party works on; what follows the bid is in scope; a question of business practice is
+searched, not asked**).
 
 ## What this is
 
@@ -64,6 +66,21 @@ field and the first-time user; is the screen clean and the code clean.
 **How it should feel** (Patrick, call 62): "editing software for construction that
 feels like playing a hyper realistic video game"; "more like an Apple product with
 windows depth"; "think Google Earth feel".
+
+**One file, every party** (Patrick, call 379): "a program all parties can use
+interchangeably as a spoken language IE I send a plumber the file they are able to
+work on it as a framer or architect would the idea being like in gaming where the UI
+is clear but bags , stats , in depth min maxing is there just not overwhelming. It
+would feel more like Google earth or paint to untrained eye learning it then have
+detail a CAD user in a milling plant or a structural engineer could appreciate and
+use". The job's file is the shared thing: it is sent, and whoever has it opens the
+whole job and works on it. Two tests are added to the four above: does a party who
+was sent the file find its own work first with everyone else's still there, and can
+its copy come back into the job with what it changed said and who changed it; and is
+the first thing a person does done without reading, with the deepest figure of a
+thing reached from that same thing, never on another screen. Bidding, ordering,
+stock on hand and billing are part of the program (`plumbline/PROPOSALS.md` 50, 51);
+their shape comes from published practice, surveyed first.
 
 **The loop.** Traced values start as Assumed. A clash between Assumed elements is a
 field question; a clash between Known elements is a finding. The program produces a
@@ -160,7 +177,10 @@ branch `main`, whole, and left this branch on 2026-11-26 (call 237).
   the plumber, the HVAC man, the framer, the roofer, the mason, the finish carpenter),
   the builder's, the engineer's, the architect's and the homeowner's, and what each
   cannot find, cannot read or would not trust is written under that seat's name.
-- **New features go to `plumbline/PROPOSALS.md`.** Product scope is Patrick's.
+- **New features go to `plumbline/PROPOSALS.md`.** Product scope is Patrick's. Where he
+  has said a thing is in (call 379), how it is done and when is the lead's, and a
+  question of construction or business practice is searched online and decided, not
+  put to him.
 - **Judges and every other subagent run on Opus or Sonnet**, never on the model that
   builds.
 

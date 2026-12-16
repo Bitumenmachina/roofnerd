@@ -409,3 +409,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 17423 | Call 376: the judge of "Priced as", ruled (2026-12-16) |
 | 17497 | Call 377: M2Wa is accepted, "Priced as" in the estimate (2026-12-16) |
 | 17536 | Call 378: what a tool draws is priced as its card says (M2Wb) (2026-12-16) |
+| 17572 | Call 379: Patrick, 2026-12-16: one file every party works on; what follows the bid is in; his input is not waited for |
