@@ -241,12 +241,18 @@ pub fn price_list(job: &mut Job) -> PriceList {
             },
         }
     }
+    // A material an assembly's line is made of is in the list before any thing has the line (call 384): it is what the
+    // estimate will wait on.
+    let in_assemblies: BTreeSet<String> = {
+        let mut q = job.world.query::<&crate::components::Recipe>();
+        q.iter(&job.world).flat_map(|r| r.cost.lines.iter().filter_map(|l| l.made_of.as_deref().map(check::plain_name))).collect()
+    };
     let suppliers = est.suppliers.clone();
     let mut rows: Vec<PriceRow> = Vec::new();
     for (i, e) in all.iter().enumerate() {
         let lines: Vec<&&view::SheetLine> = of[i].iter().filter(|l| !l.off).collect();
         let has_price = e.supply.as_ref().is_some_and(|s| s.price.value.is_some() || s.quotes.values().any(|q| q.value.is_some()));
-        if lines.is_empty() && of[i].is_empty() && !has_price {
+        if lines.is_empty() && of[i].is_empty() && !has_price && (e.item || !in_assemblies.contains(&e.key)) {
             continue;
         }
         let unit = e.supply.as_ref().map(|s| s.price.unit.trim_start_matches("$/").to_string()).unwrap_or_else(|| "EA".to_string());
@@ -278,8 +284,11 @@ pub fn price_list(job: &mut Job) -> PriceList {
             suppliers: at,
         });
     }
+    // A material that only an assembly names (call 384) holds nothing up yet: it comes after every row the job's lines
+    // are made of or that has a price (before that call there was no such row).
+    let idle = |r: &PriceRow| r.lines == 0 && r.lines_off == 0 && r.price.value.is_none() && r.suppliers.iter().all(|c| c.as_ref().is_none_or(|c| c.value.is_none()));
     rows.sort_by(|a, b| {
-        let key = |r: &PriceRow| (r.price.value.is_some(), std::cmp::Reverse(if r.price.value.is_some() { 0 } else { r.lines }));
+        let key = |r: &PriceRow| (idle(r), r.price.value.is_some(), std::cmp::Reverse(if r.price.value.is_some() { 0 } else { r.lines }));
         key(a).cmp(&key(b)).then_with(|| b.price.riding.unwrap_or(-1.0).partial_cmp(&a.price.riding.unwrap_or(-1.0)).unwrap_or(std::cmp::Ordering::Equal)).then_with(|| a.name.cmp(&b.name))
     });
     PriceList { suppliers, rows, not_found }

@@ -68,7 +68,7 @@ fn step_1_one_workbook_each_tab_is_its_table() {
     let said = ok(&dir, &["export", "database", "a.json", "my.xlsx"]);
     // call 225: the cabinet rules joined the database (call 223 as built, point 6)
     // call 233: the starter chest grew
-    assert!(said.contains("a tab for each table") && said.contains("Shapes 102, Items 58, Cabinet codes 8, Connections 5, Assemblies 202, Prices 8"), "{said}");
+    assert!(said.contains("a tab for each table") && said.contains("Shapes 102, Items 58, Cabinet codes 8, Connections 5, Assemblies 202, Prices 62"), "{said}");
     let tabs = tabs_of(&dir.join("my.xlsx"));
     // call 225: the cabinet rules joined the database (call 223 as built, point 6)
     assert_eq!(tabs.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(), ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices"]);
@@ -95,7 +95,8 @@ fn steps_2_and_3_in_to_an_empty_job_and_out_again() {
     let said = ok(&dir, &["import", "database", "b.json", "my.xlsx"]);
     // call 225: the cabinet rules joined the database (call 223 as built, point 6)
     // call 233: the starter chest grew
-    for line in ["(a workbook, 6 tabs): brought in whole", "the tab Shapes: 102 rows under its headings", "the tab Items: 58 rows under its headings", "the tab Connections: 5 rows under its headings", "the tab Assemblies: 202 rows under its headings", "the tab Prices: 8 rows under its headings"] {
+    // Call 385 point 3: the Prices tab is 8 and the starter's 54 materials (it was "the tab Prices: 8 rows under its headings").
+    for line in ["(a workbook, 6 tabs): brought in whole", "the tab Shapes: 102 rows under its headings", "the tab Items: 58 rows under its headings", "the tab Connections: 5 rows under its headings", "the tab Assemblies: 202 rows under its headings", "the tab Prices: 62 rows under its headings"] {
         assert!(said.contains(line), "{line}\n{said}");
     }
     // call 233: the starter chest grew

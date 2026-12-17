@@ -76,7 +76,8 @@ fn point_1_each_tab_is_its_tables_own_rows() {
     assert_eq!(all[5].1, tables::prices_out(&mut job));
     // The counts the program holds: 49 items, 50 rows of shapes (14 shapes), 5 rows of connections, 202 rows of assemblies (42 assemblies), 8 price rows.
     // call 233: the starter chest grew
-    assert_eq!(all.iter().map(|(_, r)| r.len() - 1).collect::<Vec<_>>(), [102, 58, 8, 5, 202, 8], "rows under each tab's headings");
+    // Call 385 point 3: the Prices tab is the 8 and the starter's 54 materials.
+    assert_eq!(all.iter().map(|(_, r)| r.len() - 1).collect::<Vec<_>>(), [102, 58, 8, 5, 202, 8 + 54], "rows under each tab's headings");
 }
 
 /// Points 2 and 3: brought into an empty job, each tab by its own reader, with counts; written out again it is the same.
@@ -296,6 +297,9 @@ fn point_6_how_sure_and_where_from_survive() {
     let mut second = Job::new("Second (not a real job)", "test", "test");
     database::bring_in(&mut second, &sent, false).unwrap();
     let prices = tables::prices_out(&mut second);
-    assert!(prices.len() == 9 && prices.iter().skip(1).all(|r| r[4] == "Assumed" && r[5].contains("a made-up quote")), "{prices:?}");
+    // Call 385 point 3: the nine rows of the list brought in as before; the starter's rows Unknown, with no price.
+    let (listed, starter): (Vec<&Vec<String>>, Vec<&Vec<String>>) = prices.iter().skip(1).partition(|r| r[5].contains("a made-up quote"));
+    assert!(listed.len() == 8 && listed.iter().all(|r| r[4] == "Assumed"), "{prices:?}");
+    assert!(starter.len() == 54 && starter.iter().all(|r| r[4] == "Unknown" && r[2].is_empty()), "{prices:?}");
     let _ = (Status::Known, Entered { status: Status::Known, source: "x" });
 }

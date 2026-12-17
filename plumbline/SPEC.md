@@ -298,10 +298,11 @@ order units.
 | `inputs` | Optional. Any other values the formula names, by name: a `spacing`, a number of `sides`; or a measure typed outright (call 159), named `measured` when the quantity was typed as "60 SF": a number with one of `LF`, `SF`, `SQ`, `CY`, `EA`, worked in a formula as a length, an area (a square is 100 SF), a volume (a cubic yard is 27 CF) or a count. | a length, one of `LF` `SF` `SQ` `CY` `EA`, or none for a plain number |
 | `waste` | Optional. Percent added to the quantity. | `%` |
 | `order` | Optional. `unit`: what is bought, one word (`sheet`, `lb`). `factor`: the conversion. `round_up`: buy whole ones. Typed as `30 SF/sheet` or `1.25 lb/SF`, with `whole` or `exact` after it to say which; unsaid, a package (the divide form) is whole and a weight is exact. | `factor`: `SF/sheet` (divide) or `lb/SF` (multiply) |
-| `unit_cost` | The price. Absent on a line made of the element's material. | `$/` + the order unit, or the unit the quantity comes out in |
+| `unit_cost` | The price. Absent on a line made of the element's material or of a named one (`made_of`). | `$/` + the order unit, or the unit the quantity comes out in |
 | `class` | Optional. Which row of the recap the line lands in: `Material`, `Labor`, `Fabrication`, `Supervision`, `Subcontract` or `General`. | |
 | `off` | Optional, on a Labor line: switched off. It stays on the sheet and is out of every total. | |
 | `of_material` | Optional. The line is made of the element's material: it is ordered and priced as that material is, and carries no `order` or `unit_cost` of its own. Its class is Material. | |
+| `made_of` | Optional (call 384). The name of the job's material the line is made of: it is ordered and priced as that material is, as a line made of the element's material is, and carries no `order` or `unit_cost` of its own; its waste, quantity and stretch-out are its own. Its class is Material. Never with `of_material`. A price or an `order` set on the line makes them the line's own (it first takes the material's) and clears `made_of`; `made_of` set again drops them (call 385). Absent on a job saved before. | |
 
 **The formula.** Names, numbers, `+ - * /` (or `×`, `÷`) and brackets; `min(a, b)` and `max(a, b)`,
 the lesser and the greater of two or more figures of one kind (call 198); and a fixed size written

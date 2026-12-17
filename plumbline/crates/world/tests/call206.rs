@@ -113,6 +113,8 @@ fn full() -> CostLine {
     l.division = Some(Division::Concrete);
     l.off = true;
     l.of_material = true;
+    // Call 385 point 3: what a line is made of (only its name in the file is read here).
+    l.made_of = Some("Test board".into());
     l
 }
 
@@ -146,6 +148,11 @@ fn point_1_every_field_of_a_cost_line_is_covered_and_a_field_added_later_fails_t
             "of_material" => {
                 l.of_material = true;
                 theirs.of_material = false;
+            }
+            // Call 385 point 3: what a line is made of (call 384).
+            "made_of" => {
+                l.made_of = Some("Test board".into());
+                theirs.made_of = Some("Other board".into());
             }
             other => panic!("a field of a cost line, {other:?}, has no change in this test: add it here and to `entered_on`"),
         }

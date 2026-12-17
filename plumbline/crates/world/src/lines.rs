@@ -342,11 +342,13 @@ fn figures_worked(me: &str, on: &On, line: &CostLine, stock: &Stock, condition: 
             None => Ok(price),
         }
     }
-    if !line.of_material {
+    if !line.priced_by_material() {
         let price = Price { at: at(&refusal, &line.unit_cost), whose: "the line".into(), statuses: held, order_statuses: Vec::new(), inputs };
         return worked(me, on, line, line.order.as_ref(), &price);
     }
-    let made_of = format!("{me}#{K_MATERIAL}");
+    // A line made of a material it names (call 384) takes the same road: the material is the line's word, and the line
+    // is already among the inputs; one made of the element's material rests on what the element says it is made of.
+    let made_of = if line.made_of.is_some() { format!("{me}#{K_COST}") } else { format!("{me}#{K_MATERIAL}") };
     match stock {
         Stock::NotSaid => {
             let why = refusal.clone().unwrap_or_else(|| "the line is made of the element's material, and the element does not say what it is made of".into());
@@ -354,12 +356,17 @@ fn figures_worked(me: &str, on: &On, line: &CostLine, stock: &Stock, condition: 
             worked(me, on, line, None, &price)
         }
         Stock::Missing(why) => {
-            inputs.push(made_of);
+            if !inputs.contains(&made_of) {
+                inputs.push(made_of);
+            }
             let price = Price { at: Err(refusal.clone().unwrap_or_else(|| why.clone())), whose: String::new(), statuses: Vec::new(), order_statuses: Vec::new(), inputs };
             worked(me, on, line, None, &price)
         }
         Stock::Found { path, name, status, supply } => {
-            inputs.extend([made_of, format!("{path}#{K_SUPPLY}")]);
+            if !inputs.contains(&made_of) {
+                inputs.push(made_of);
+            }
+            inputs.push(format!("{path}#{K_SUPPLY}"));
             let whose = format!("its material, {name:?},");
             held.push(*status);
             let price = Price { at: at(&refusal, &supply.price), whose: whose.clone(), statuses: held.clone(), order_statuses: vec![*status], inputs: inputs.clone() };

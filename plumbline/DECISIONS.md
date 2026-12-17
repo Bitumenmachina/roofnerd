@@ -17929,3 +17929,22 @@ gravel are materials apart from "Concrete" and "Gravel", because their
 "ordered at" holds the slab's thickness (81 SF/CY): one yard price is
 typed twice. The four lines of point 2 wait on a material and an
 assembly being told apart by more than a name.
+
+**As built, at the checkpoint (not accepted).** The worker's second
+round did points 1 to 4: 54 materials are named by 105 of the
+starter's lines; `set <job> <thing> made_of "<material>" --line
+"<line>"` ties a line back. Every expectation of point 3 moved as
+written there, each with a comment naming this call. Three more of the
+same kind were moved by the lead: the command line's `call223m` step 1
+and `demos/database.sh` (two lines) said "Prices 8" and now say
+"Prices 62" (the first passed in the first round only because "Prices
+83" holds "Prices 8"); `database.sh`'s "the tab Prices: 8 rows" is 62.
+The words "not made of <material>" that the first round put in what
+was entered are out: the line's own price is already named. Where
+`pricedas` and `pricedas2` are given a program from before call 384 to
+compare with (`PLUMBLINE_OLD`), p10b, m5c and m9b cannot agree with it
+any more: a job with the starter in it now holds the starter's
+materials. On the lead's own run of the tree: the model 833 tests, the
+command line 143, the window's crate 144; `madeof`, `pricedas`,
+`pricedas2` and `database` pass; `madeof` fails at m0 on the program
+as it was.

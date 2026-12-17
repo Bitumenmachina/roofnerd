@@ -222,7 +222,10 @@ pub fn elements(job: &mut Job) -> Vec<ElementRows> {
                     let called = if o.unit == crate::components::HOURS { "production rate" } else { "order factor" };
                     rows.push(entered(p, &format!("{called}: {}", line.description), &o.factor, |x| num(*x)));
                 }
-                if !line.of_material {
+                if let Some(m) = &line.made_of {
+                    // Its price is the material's, in the price list (call 384).
+                    rows.push(Row { path: p.clone(), label: format!("made of: {}", line.description), text: m.clone(), status: Status::Known, basis: "its price is the material's, in the price list".into(), note: String::new(), derived: false, number: None, unit: String::new() });
+                } else if !line.of_material {
                     rows.push(entered(p, &format!("unit cost: {}", line.description), &line.unit_cost, |x| rate(*x)));
                 }
             }
@@ -1552,6 +1555,14 @@ pub fn estimate(job: &mut Job) -> Estimate {
         let supply = found.map(|f| f.2);
         for line in &cost.lines {
             let Some(f) = w.get::<LineQuantities>(e).and_then(|q| q.0.get(&line.description)) else { continue };
+            // A line made of a material it names (call 384): that material, found as the element's is.
+            let named = line.made_of.as_ref().map(|name| {
+                let found: Vec<&(String, String, Supply)> = materials.iter().filter(|(n, p, _)| p == name || crate::check::same_name(n, name)).collect();
+                match found.as_slice() {
+                    [one] => (one.0.clone(), Some(one.2.clone())),
+                    _ => (name.clone(), None),
+                }
+            });
             let priced = f.order.as_ref().or(f.with_waste.as_ref()).unwrap_or(&f.quantity).clone();
             let amount = f.extension.clone().unwrap_or_else(|| Derived::refused("$", "", &[], "it has no extension"));
             lines.push(SheetLine {
@@ -1562,10 +1573,18 @@ pub fn estimate(job: &mut Job) -> Estimate {
                 class: line.class,
                 division: line.division,
                 off: line.off,
-                material: if line.of_material { Some(made_of.clone().unwrap_or_default()) } else { None },
+                material: match &named {
+                    Some((name, _)) => Some(name.clone()),
+                    None if line.of_material => Some(made_of.clone().unwrap_or_default()),
+                    None => None,
+                },
                 quantity: f.quantity.clone(),
                 priced,
-                unit_cost: if line.of_material { supply.as_ref().map(|s| s.price.clone()) } else { Some(line.unit_cost.clone()) },
+                unit_cost: match &named {
+                    Some((_, found)) => found.as_ref().map(|s| s.price.clone()),
+                    None if line.of_material => supply.as_ref().map(|s| s.price.clone()),
+                    None => Some(line.unit_cost.clone()),
+                },
                 amount,
                 quotes: f.quotes.clone(),
                 stretch_out: line.stretch_out.clone(),

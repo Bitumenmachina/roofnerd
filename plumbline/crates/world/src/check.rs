@@ -452,7 +452,24 @@ pub fn cost(path: &str, kind: Kind, c: &Cost) -> Result<(), String> {
             }
         }
 
-        if line.of_material {
+        if let Some(m) = &line.made_of {
+            // Ordered and priced as the material it names is (call 384): it carries neither itself.
+            if line.of_material {
+                return Err(format!("{what}: is made of {m:?} and also of the element's material; a line is made of one or the other"));
+            }
+            if m.trim().is_empty() {
+                return Err(format!("{what}: is made of a material it does not name"));
+            }
+            if line.order.is_some() {
+                return Err(format!("{what}: is made of {m:?} and also carries an order factor; how it is ordered is the material's"));
+            }
+            if !CostLine::is_no_price_of_its_own(&line.unit_cost) {
+                return Err(format!("{what}: is made of {m:?} and also carries a unit cost; its price is the material's: give it there, in the price list"));
+            }
+            if line.class != Some(Class::Material) {
+                return Err(format!("{what}: is made of {m:?}, so its cost type is Material"));
+            }
+        } else if line.of_material {
             // Ordered and priced as the element's material is: it carries neither itself.
             if line.order.is_some() {
                 return Err(format!("{what}: is made of the element's material and also carries an order factor; how it is ordered is the material's"));

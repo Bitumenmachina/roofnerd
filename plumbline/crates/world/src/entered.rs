@@ -21,6 +21,7 @@ pub const FIELDS: &[(&str, &str)] = &[
     ("division", "named where it is not the assembly's"),
     ("off", "named where it is not as the assembly has it"),
     ("of_material", "named where it is not as the assembly has it"),
+    ("made_of", "named where it is made of another material than the assembly's line"),
 ];
 
 /// A line taken off a thing: which, what was entered on it, and the figure and the amount it carried.
@@ -68,7 +69,7 @@ fn same_len(a: &Option<crate::value::Val<crate::units::Len>>, b: &Option<crate::
 /// the line holds is named. `figure` is the line's quantity as a figure with its unit ("7 EA"), where there is one.
 pub fn entered_on(line: &CostLine, assembly: Option<&CostLine>, figure: Option<&str>) -> Vec<String> {
     // Every field is named here, and none is left to a `..`: a field added to the line does not compile until it is.
-    let CostLine { description: _, quantity, stretch_out, inputs, waste, order, unit_cost, class, division, off, of_material } = line;
+    let CostLine { description: _, quantity, stretch_out, inputs, waste, order, unit_cost, class, division, off, of_material, made_of } = line;
     let mut parts = Vec::new();
     let reads_so = match assembly {
         Some(a) => *quantity == a.quantity && same_len_map(inputs, &a.inputs) && same_len(stretch_out, &a.stretch_out),
@@ -137,6 +138,12 @@ pub fn entered_on(line: &CostLine, assembly: Option<&CostLine>, figure: Option<&
         if a.of_material != *of_material {
             parts.push(if *of_material { "made of the thing's material".to_string() } else { "not made of the thing's material".to_string() });
         }
+    }
+    // What the line is made of, where it is made of another material than the assembly's line (call 384). One that is no
+    // longer made of the assembly's material has its own price or "ordered at", which is named above (call 385).
+    match (made_of, assembly.map(|a| &a.made_of)) {
+        (Some(m), Some(theirs)) if theirs.as_deref().is_none_or(|t| !crate::check::same_name(t, m)) => parts.push(format!("made of {m}")),
+        _ => {}
     }
     parts
 }

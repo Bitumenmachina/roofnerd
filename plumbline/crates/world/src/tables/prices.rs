@@ -373,7 +373,7 @@ pub fn prices_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>,
         for e in job.order.clone() {
             let Some(on) = job.world.get::<Node>(e).map(|n| if n.name.is_empty() { n.path.clone() } else { n.name.clone() }) else { continue };
             let Some(mut cost) = job.world.get_mut::<crate::Cost>(e) else { continue };
-            for l in cost.lines.iter_mut().filter(|l| !l.of_material) {
+            for l in cost.lines.iter_mut().filter(|l| !l.priced_by_material()) {
                 let Some((price, listed)) = prices.get(&check::plain_name(&l.description)) else { continue };
                 let Some(at) = price.value else { continue };
                 let by = price.unit.trim_start_matches("$/");
@@ -407,6 +407,9 @@ pub fn prices_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>,
             }
             let mut q = job.world.query::<&crate::MadeOf>();
             let mut made: std::collections::HashSet<String> = q.iter(&job.world).filter_map(|m| m.0.value.as_deref().map(check::plain_name)).collect();
+            // What a line says it is made of (call 384).
+            let mut q = job.world.query::<&crate::Cost>();
+            made.extend(q.iter(&job.world).flat_map(|c| c.lines.iter().filter_map(|l| l.made_of.as_deref().map(check::plain_name))));
             // What things set down from an item are priced from, by its line made of the item (call 196).
             let mut things = job.world.query::<(&crate::Placed, &crate::Cost)>();
             let made_of_item: Vec<String> = things.iter(&job.world).filter(|(_, c)| c.lines.iter().any(|l| l.of_material)).filter_map(|(p, _)| p.item.clone()).collect();

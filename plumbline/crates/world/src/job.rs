@@ -596,6 +596,23 @@ impl Job {
         Ok(())
     }
 
+    /// The material a cost line is made of, by name (call 384), if it is made of one.
+    pub fn line_made_of(&mut self, path: &str, line: Option<&str>) -> Option<String> {
+        let e = self.find(path)?;
+        let cost = self.world.get::<Cost>(e)?;
+        let at = Self::line_at(cost, path, line, "made_of").ok()?;
+        cost.lines[at].made_of.clone()
+    }
+
+    /// Tie a cost line to a material of the price list (call 385): it is ordered and priced as the material is, and what
+    /// it had of its own (a price, an "ordered at") is dropped, each said as it was. A name the price list does not have
+    /// is refused.
+    pub fn set_made_of(&mut self, path: &str, line: Option<&str>, material: &str) -> Result<Vec<String>, String> {
+        let e = self.find(path).ok_or_else(|| format!("no element {path}"))?;
+        let kind = *self.world.get::<Kind>(e).ok_or_else(|| format!("{path} has no kind"))?;
+        self.set_line_value(e, path, kind, "made_of", line, Some(material), &[], Status::Known, "")
+    }
+
     /// Which cost line an edit is for: the one named, or the only one there is.
     fn line_at(cost: &Cost, path: &str, line: Option<&str>, what: &str) -> Result<usize, String> {
         let have = || cost.lines.iter().map(|l| format!("{:?}", l.description)).collect::<Vec<_>>().join(", ");
@@ -626,13 +643,40 @@ impl Job {
             return Err(if matches!(field, "stretch_out" | "quantity" | "waste" | "order" | "unit_cost") {
                 format!("{path} has no cost line to set a {field} on")
             } else {
-                format!("{field:?} is not a field that can be set on {path}; an element takes pitch, height, eave_height, assembly, wbs or allowance, a wall also takes bearing (bearing or not bearing) and in the wall (what runs in it), a roof drawn from its footprint takes edge:<n> (a pitch, or gable) and move:<n>, and a cost line takes stretch_out, quantity, waste, order, unit_cost or a value its formula names")
+                format!("{field:?} is not a field that can be set on {path}; an element takes pitch, height, eave_height, assembly, wbs or allowance, a wall also takes bearing (bearing or not bearing) and in the wall (what runs in it), a roof drawn from its footprint takes edge:<n> (a pitch, or gable) and move:<n>, and a cost line takes stretch_out, quantity, waste, order, unit_cost, made_of or a value its formula names")
             });
         };
         let mut new = cost.clone();
         let at = Self::line_at(&new, path, line, field)?;
+        // The material a line is made of, or is to be made of (calls 384, 385), found by its name as the price list finds it.
+        let wanted = match field {
+            "unit_cost" | "order" => new.lines[at].made_of.clone(),
+            "made_of" => value.map(|v| v.trim().to_string()),
+            _ => None,
+        };
+        let found: Option<(String, crate::components::Supply)> = wanted.as_ref().and_then(|name| {
+            let mut q = self.world.query::<(&Node, &Kind, &crate::components::Supply)>();
+            let all: Vec<(String, crate::components::Supply)> = q.iter(&self.world).filter(|(n, k, _)| matches!(**k, Kind::Material | Kind::Type) && (n.path == *name || check::same_name(&n.name, name))).map(|(n, _, s)| (n.name.clone(), s.clone())).collect();
+            if all.len() == 1 { all.into_iter().next() } else { None }
+        });
         let l = &mut new.lines[at];
         let what = format!("{path} cost line {:?}", l.description);
+        // A price or an "ordered at" typed on a line made of a material is the line's own (call 385): the line first takes
+        // what the material had as its own, then what was typed, and no longer follows the material.
+        if matches!(field, "unit_cost" | "order") && l.made_of.take().is_some() {
+            match &found {
+                Some((_, supply)) => {
+                    l.unit_cost = supply.price.clone();
+                    l.order = supply.order.clone();
+                }
+                None => {
+                    l.order = None;
+                    let on = lines::On { kind, measure: None, height: None };
+                    let unit = lines::read(&on, l).map(|r| r.unit).unwrap_or_default();
+                    l.unit_cost = Val::unknown(&format!("$/{}", lines::priced_in(l, &unit)), "no price entered");
+                }
+            }
+        }
         let mut dropped = Vec::new();
         // A value for a name the formula uses: a plain number where the line holds a plain
         // number or holds nothing yet, otherwise a length with its unit.
@@ -776,6 +820,27 @@ impl Job {
                     }
                 }
             }
+            "made_of" => {
+                // Tied to a material of the price list (call 385): its own price and "ordered at" are dropped.
+                let Some(name) = wanted.as_deref() else {
+                    return Err(format!("{what}: say which material of the price list it is made of"));
+                };
+                let Some((material, _)) = &found else {
+                    return Err(format!("{what}: the price list has no material called {name:?}"));
+                };
+                if l.of_material {
+                    return Err(format!("{what} is made of the thing's own material; it is not made of {material:?} as well"));
+                }
+                if !CostLine::is_no_price_of_its_own(&l.unit_cost) && l.unit_cost.value.is_some() {
+                    dropped.push(format!("${}/{}", crate::view::rate(l.unit_cost.value.unwrap_or_default()), l.unit_cost.unit.trim_start_matches("$/")));
+                }
+                if let Some(o) = &l.order {
+                    dropped.push(format!("ordered at {} {}", o.factor.value.map(crate::view::num).unwrap_or_else(|| "unknown".into()), o.factor.unit));
+                }
+                l.made_of = Some(material.clone());
+                l.unit_cost = CostLine::no_price_of_its_own();
+                l.order = None;
+            }
             "unit_cost" => {
                 // A price for what the line is priced in: its order unit, else its quantity's.
                 let per = l.unit_cost.unit.clone();
@@ -794,7 +859,7 @@ impl Job {
         if let Ok(read) = lines::read(&on, &new.lines[at]) {
             let priced = format!("$/{}", lines::priced_in(&new.lines[at], read.unit));
             let l = &mut new.lines[at];
-            if !l.of_material && l.unit_cost.unit != priced {
+            if !l.priced_by_material() && l.unit_cost.unit != priced {
                 if l.unit_cost.value.is_some() {
                     return Err(format!("{what} is priced in {}; this change would make it a line in {priced}, and a price does not carry from one to the other. Mark its unit cost unknown first (set unit_cost unknown), make the change, then enter the price for the new unit", l.unit_cost.unit));
                 }

@@ -1,203 +1,203 @@
-Assembly,Goes on,Cost code,Code title,Code scheme,Code: how sure,Code: where from,Line,Cost type,Quantity,Stretch-out,Stretch-out: how sure,Stretch-out: where from,Waste %,Waste: how sure,Waste: where from,Ordered by,Ordered at,Whole ones only,Ordered at: how sure,Ordered at: where from,Unit cost,Unit cost: how sure,Unit cost: where from,Made of the element's material,Off,Division,Figure 1,Figure 1: how sure,Figure 1: where from,Figure 2,Figure 2: how sure,Figure 2: where from
-General conditions,Job,,,,Unknown,not coded,Building permit,General conditions,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,1
-General conditions,Job,,,,Unknown,not coded,Temporary power and toilets,General conditions,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,1
-General conditions,Job,,,,Unknown,not coded,Dumpsters,General conditions,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,1
-General conditions,Job,,,,Unknown,not coded,Final cleaning,General conditions,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,1
-"Slab on grade, 4 in",Floor,,,,Unknown,not coded,Excavation and grading,Subcontract,plan_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,2
-"Slab on grade, 4 in",Floor,,,,Unknown,not coded,"Gravel base, 4 in",Material,plan_area,,,,,,,CY,81 SF/CY,yes,Known,"27 CF to the CY, 4 in thick",$?/CY,Unknown,no price entered,,,2
-"Slab on grade, 4 in",Floor,,,,Unknown,not coded,Vapor barrier under the slab,Material,plan_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,3
-"Slab on grade, 4 in",Floor,,,,Unknown,not coded,Welded wire reinforcing,Material,plan_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,3
-"Slab on grade, 4 in",Floor,,,,Unknown,not coded,"Concrete, 4 in slab",Material,plan_area,,,,,,,CY,81 SF/CY,yes,Known,"27 CF to the CY, 4 in thick",$?/CY,Unknown,no price entered,,,3
-"Slab on grade, 4 in",Floor,,,,Unknown,not coded,Place and finish concrete,Subcontract,plan_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,3
-Framed floor,Floor,,,,Unknown,not coded,Floor framing,Material,plan_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,6
-Framed floor,Floor,,,,Unknown,not coded,Subfloor,Material,plan_area,,,,,,,sheet,32 SF/sheet,yes,Known,a 4 ft by 8 ft sheet,$?/sheet,Unknown,no price entered,,,6
-Framed floor,Floor,,,,Unknown,not coded,"Floor joists, 2x10 at 16 in",Material,joists,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,6
-Framed floor,Floor,,,,Unknown,not coded,Rim joist,Material,rim_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6
-Framed floor,Floor,,,,Unknown,not coded,Frame the floor and lay the subfloor,Labor,plan_area,,,,,,,hr,unknown SF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,6
-"Exterior wall, 2x6, lap siding",Wall,,,,Unknown,not coded,"Studs, 2x6 at 16 in",Material,studs,,,,10,Assumed,"culls, corners and blocking: the estimator's allowance",,,,,,$?/EA,Unknown,no price entered,,,6
-"Exterior wall, 2x6, lap siding",Wall,,,,Unknown,not coded,"Plates, 2x6",Material,plate_length,,,,10,Assumed,cuts and laps at the corners and joints,piece,16 LF/piece,yes,Assumed,a 16 ft plate: the lengths a yard stocks vary,$?/piece,Unknown,no price entered,,,6
-"Exterior wall, 2x6, lap siding",Wall,,,,Unknown,not coded,"Headers, two plies",Material,2 * header_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6
-"Exterior wall, 2x6, lap siding",Wall,,,,Unknown,not coded,"Rough sills, 2x6",Material,sill_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6
-"Exterior wall, 2x6, lap siding",Wall,,,,Unknown,not coded,Wall sheathing,Material,face_area + gable_area,,,,,,,sheet,32 SF/sheet,yes,Known,a 4 ft by 8 ft sheet,$?/sheet,Unknown,no price entered,,,6
-"Exterior wall, 2x6, lap siding",Wall,,,,Unknown,not coded,Weather barrier,Material,net_area + gable_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,7
-"Exterior wall, 2x6, lap siding",Wall,,,,Unknown,not coded,Batt insulation,Material,net_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,7
-"Exterior wall, 2x6, lap siding",Wall,,,,Unknown,not coded,Lap siding,Material,net_area + gable_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,7
-"Exterior wall, 2x6, lap siding",Wall,,,,Unknown,not coded,Corner boards,Material,corner_board_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6
-"Exterior wall, 2x6, lap siding",Wall,,,,Unknown,not coded,"Gypsum board, hung and finished",Material,net_area,,,,10,Assumed,"cuts at openings, corners and ends: the estimator's allowance; no standard sets it",sheet,32 SF/sheet,yes,Known,a 4 ft by 8 ft sheet,$?/sheet,Unknown,no price entered,,,9
-"Exterior wall, 2x6, lap siding",Wall,,,,Unknown,not coded,"Paint, two coats",Material,net_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,9
-"Exterior wall, 2x6, lap siding",Wall,,,,Unknown,not coded,Frame and sheathe the wall,Labor,face_area,,,,,,,hr,unknown SF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,6
-"Exterior wall, 2x6, lap siding",Wall,,,,Unknown,not coded,Hang the siding,Labor,net_area + gable_area,,,,,,,hr,unknown SF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,7
-"Exterior wall, 2x6, lap siding over a stone wainscot",Wall,,,,Unknown,not coded,"Studs, 2x6 at 16 in",Material,studs,,,,10,Assumed,"culls, corners and blocking: the estimator's allowance",,,,,,$?/EA,Unknown,no price entered,,,6
-"Exterior wall, 2x6, lap siding over a stone wainscot",Wall,,,,Unknown,not coded,"Plates, 2x6",Material,plate_length,,,,10,Assumed,cuts and laps at the corners and joints,piece,16 LF/piece,yes,Assumed,a 16 ft plate: the lengths a yard stocks vary,$?/piece,Unknown,no price entered,,,6
-"Exterior wall, 2x6, lap siding over a stone wainscot",Wall,,,,Unknown,not coded,"Headers, two plies",Material,2 * header_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6
-"Exterior wall, 2x6, lap siding over a stone wainscot",Wall,,,,Unknown,not coded,"Rough sills, 2x6",Material,sill_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6
-"Exterior wall, 2x6, lap siding over a stone wainscot",Wall,,,,Unknown,not coded,Wall sheathing,Material,face_area + gable_area,,,,,,,sheet,32 SF/sheet,yes,Known,a 4 ft by 8 ft sheet,$?/sheet,Unknown,no price entered,,,6
-"Exterior wall, 2x6, lap siding over a stone wainscot",Wall,,,,Unknown,not coded,Weather barrier,Material,net_area + gable_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,7
-"Exterior wall, 2x6, lap siding over a stone wainscot",Wall,,,,Unknown,not coded,Batt insulation,Material,net_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,7
-"Exterior wall, 2x6, lap siding over a stone wainscot",Wall,,,,Unknown,not coded,Lap siding,Material,net_area - net_area_below_wainscot + gable_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,7,wainscot = 3 ft,Assumed,the 3 ft in the name of the stone line
-"Exterior wall, 2x6, lap siding over a stone wainscot",Wall,,,,Unknown,not coded,Corner boards,Material,corner_board_length_above_wainscot,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6,wainscot = 3 ft,Assumed,the 3 ft in the name of the stone line
-"Exterior wall, 2x6, lap siding over a stone wainscot",Wall,,,,Unknown,not coded,"Stone veneer wainscot, 3 ft",Subcontract,net_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,4
-"Exterior wall, 2x6, lap siding over a stone wainscot",Wall,,,,Unknown,not coded,"Gypsum board, hung and finished",Material,net_area,,,,10,Assumed,"cuts at openings, corners and ends: the estimator's allowance; no standard sets it",sheet,32 SF/sheet,yes,Known,a 4 ft by 8 ft sheet,$?/sheet,Unknown,no price entered,,,9
-"Exterior wall, 2x6, lap siding over a stone wainscot",Wall,,,,Unknown,not coded,"Paint, two coats",Material,net_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,9
-"Exterior wall, 2x6, lap siding over a stone wainscot",Wall,,,,Unknown,not coded,Frame and sheathe the wall,Labor,face_area,,,,,,,hr,unknown SF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,6
-"Exterior wall, 2x6, lap siding over a stone wainscot",Wall,,,,Unknown,not coded,Hang the siding,Labor,net_area - net_area_below_wainscot + gable_area,,,,,,,hr,unknown SF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,7,wainscot = 3 ft,Assumed,the 3 ft in the name of the stone line
-"Exterior wall, 2x6, brick veneer",Wall,,,,Unknown,not coded,"Studs, 2x6 at 16 in",Material,studs,,,,10,Assumed,"culls, corners and blocking: the estimator's allowance",,,,,,$?/EA,Unknown,no price entered,,,6
-"Exterior wall, 2x6, brick veneer",Wall,,,,Unknown,not coded,"Plates, 2x6",Material,plate_length,,,,10,Assumed,cuts and laps at the corners and joints,piece,16 LF/piece,yes,Assumed,a 16 ft plate: the lengths a yard stocks vary,$?/piece,Unknown,no price entered,,,6
-"Exterior wall, 2x6, brick veneer",Wall,,,,Unknown,not coded,"Headers, two plies",Material,2 * header_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6
-"Exterior wall, 2x6, brick veneer",Wall,,,,Unknown,not coded,"Rough sills, 2x6",Material,sill_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6
-"Exterior wall, 2x6, brick veneer",Wall,,,,Unknown,not coded,Wall sheathing,Material,face_area + gable_area,,,,,,,sheet,32 SF/sheet,yes,Known,a 4 ft by 8 ft sheet,$?/sheet,Unknown,no price entered,,,6
-"Exterior wall, 2x6, brick veneer",Wall,,,,Unknown,not coded,Weather barrier,Material,net_area + gable_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,7
-"Exterior wall, 2x6, brick veneer",Wall,,,,Unknown,not coded,Batt insulation,Material,net_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,7
-"Exterior wall, 2x6, brick veneer",Wall,,,,Unknown,not coded,Brick veneer,Subcontract,net_area + gable_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,4
-"Exterior wall, 2x6, brick veneer",Wall,,,,Unknown,not coded,Brick ties and flashing,Material,net_area + gable_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,4
-"Exterior wall, 2x6, brick veneer",Wall,,,,Unknown,not coded,"Gypsum board, hung and finished",Material,net_area,,,,10,Assumed,"cuts at openings, corners and ends: the estimator's allowance; no standard sets it",sheet,32 SF/sheet,yes,Known,a 4 ft by 8 ft sheet,$?/sheet,Unknown,no price entered,,,9
-"Exterior wall, 2x6, brick veneer",Wall,,,,Unknown,not coded,"Paint, two coats",Material,net_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,9
-"Exterior wall, 2x6, brick veneer",Wall,,,,Unknown,not coded,Frame and sheathe the wall,Labor,face_area,,,,,,,hr,unknown SF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,6
-"Exterior wall, 2x6, stucco",Wall,,,,Unknown,not coded,"Studs, 2x6 at 16 in",Material,studs,,,,10,Assumed,"culls, corners and blocking: the estimator's allowance",,,,,,$?/EA,Unknown,no price entered,,,6
-"Exterior wall, 2x6, stucco",Wall,,,,Unknown,not coded,"Plates, 2x6",Material,plate_length,,,,10,Assumed,cuts and laps at the corners and joints,piece,16 LF/piece,yes,Assumed,a 16 ft plate: the lengths a yard stocks vary,$?/piece,Unknown,no price entered,,,6
-"Exterior wall, 2x6, stucco",Wall,,,,Unknown,not coded,"Headers, two plies",Material,2 * header_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6
-"Exterior wall, 2x6, stucco",Wall,,,,Unknown,not coded,"Rough sills, 2x6",Material,sill_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6
-"Exterior wall, 2x6, stucco",Wall,,,,Unknown,not coded,Wall sheathing,Material,face_area + gable_area,,,,,,,sheet,32 SF/sheet,yes,Known,a 4 ft by 8 ft sheet,$?/sheet,Unknown,no price entered,,,6
-"Exterior wall, 2x6, stucco",Wall,,,,Unknown,not coded,Weather barrier,Material,net_area + gable_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,7
-"Exterior wall, 2x6, stucco",Wall,,,,Unknown,not coded,Batt insulation,Material,net_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,7
-"Exterior wall, 2x6, stucco",Wall,,,,Unknown,not coded,"Stucco, three coat",Subcontract,net_area + gable_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,9
-"Exterior wall, 2x6, stucco",Wall,,,,Unknown,not coded,"Gypsum board, hung and finished",Material,net_area,,,,10,Assumed,"cuts at openings, corners and ends: the estimator's allowance; no standard sets it",sheet,32 SF/sheet,yes,Known,a 4 ft by 8 ft sheet,$?/sheet,Unknown,no price entered,,,9
-"Exterior wall, 2x6, stucco",Wall,,,,Unknown,not coded,"Paint, two coats",Material,net_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,9
-"Exterior wall, 2x6, stucco",Wall,,,,Unknown,not coded,Frame and sheathe the wall,Labor,face_area,,,,,,,hr,unknown SF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,6
-"Interior partition, 2x4",Wall,,,,Unknown,not coded,"Studs, 2x4 at 16 in",Material,studs,,,,10,Assumed,"culls, corners and blocking: the estimator's allowance",,,,,,$?/EA,Unknown,no price entered,,,6
-"Interior partition, 2x4",Wall,,,,Unknown,not coded,"Plates, 2x4",Material,plate_length,,,,10,Assumed,cuts and laps at the corners and joints,piece,16 LF/piece,yes,Assumed,a 16 ft plate: the lengths a yard stocks vary,$?/piece,Unknown,no price entered,,,6
-"Interior partition, 2x4",Wall,,,,Unknown,not coded,"Headers, two plies",Material,2 * header_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6
-"Interior partition, 2x4",Wall,,,,Unknown,not coded,"Rough sills, 2x4",Material,sill_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6
-"Interior partition, 2x4",Wall,,,,Unknown,not coded,"Gypsum board, both sides",Material,2 * net_area,,,,10,Assumed,"cuts at openings, corners and ends: the estimator's allowance; no standard sets it",sheet,32 SF/sheet,yes,Known,a 4 ft by 8 ft sheet,$?/sheet,Unknown,no price entered,,,9
-"Interior partition, 2x4",Wall,,,,Unknown,not coded,"Paint, both sides",Material,2 * net_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,9
-"Interior partition, 2x4",Wall,,,,Unknown,not coded,Frame the partition,Labor,face_area,,,,,,,hr,unknown SF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,6
-"Room, hardwood floor",Room,,,,Unknown,not coded,Hardwood flooring,Material,floor_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,9
-"Room, hardwood floor",Room,,,,Unknown,not coded,Base and trim,Material,base_run,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6
-"Room, hardwood floor",Room,,,,Unknown,not coded,"Ceiling, gypsum board and paint",Material,floor_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,9
-"Room, hardwood floor",Room,,,,Unknown,not coded,Install base and trim,Labor,base_run,,,,,,,hr,unknown LF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,6
-"Bath, tile floor",Room,,,,Unknown,not coded,Tile flooring,Material,floor_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,9
-"Bath, tile floor",Room,,,,Unknown,not coded,Base and trim,Material,base_run,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6
-"Bath, tile floor",Room,,,,Unknown,not coded,"Ceiling, gypsum board and paint",Material,floor_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,9
-"Bath, tile floor",Room,,,,Unknown,not coded,Toilet and bath accessories,Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,10
-"Bath, tile floor",Room,,,,Unknown,not coded,Install base and trim,Labor,base_run,,,,,,,hr,unknown LF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,6
-Kitchen,Room,,,,Unknown,not coded,Hardwood flooring,Material,floor_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,9
-Kitchen,Room,,,,Unknown,not coded,Base and trim,Material,base_run,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6
-Kitchen,Room,,,,Unknown,not coded,"Ceiling, gypsum board and paint",Material,floor_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,9
-Kitchen,Room,,,,Unknown,not coded,Kitchen appliances,Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,11
-Kitchen,Room,,,,Unknown,not coded,Cabinets,Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,12
-Kitchen,Room,,,,Unknown,not coded,Countertops,Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,12
-Kitchen,Room,,,,Unknown,not coded,Install base and trim,Labor,base_run,,,,,,,hr,unknown LF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,6
-Laundry or utility room,Room,,,,Unknown,not coded,Tile flooring,Material,floor_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,9
-Laundry or utility room,Room,,,,Unknown,not coded,Base and trim,Material,base_run,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6
-Laundry or utility room,Room,,,,Unknown,not coded,"Ceiling, gypsum board and paint",Material,floor_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,9
-Laundry or utility room,Room,,,,Unknown,not coded,Closet shelving,Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,10
-Laundry or utility room,Room,,,,Unknown,not coded,Laundry appliances,Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,11
-Laundry or utility room,Room,,,,Unknown,not coded,Install base and trim,Labor,base_run,,,,,,,hr,unknown LF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,6
-Sauna or other built room,Room,,,,Unknown,not coded,"Prefabricated room, set in place",Subcontract,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,13
-Asphalt shingle roof,RoofPlane,,,,Unknown,not coded,Roof sheathing,Material,surface_area,,,,,,,sheet,32 SF/sheet,yes,Known,a 4 ft by 8 ft sheet,$?/sheet,Unknown,no price entered,,,6
-Asphalt shingle roof,RoofPlane,,,,Unknown,not coded,Underlayment,Material,surface_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,7
-Asphalt shingle roof,RoofPlane,,,,Unknown,not coded,Asphalt shingles,Material,surface_area,,,,,,,SQ,100 SF/SQ,no,Known,a square is 100 SF,$?/SQ,Unknown,no price entered,,,7
-Asphalt shingle roof,RoofPlane,,,,Unknown,not coded,Sheathe the roof,Labor,surface_area,,,,,,,hr,unknown SF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,6
-Asphalt shingle roof,RoofPlane,,,,Unknown,not coded,Lay underlayment and shingles,Labor,surface_area,,,,,,,hr,unknown SF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,7
-Standing seam roof,RoofPlane,,,,Unknown,not coded,Roof sheathing,Material,surface_area,,,,,,,sheet,32 SF/sheet,yes,Known,a 4 ft by 8 ft sheet,$?/sheet,Unknown,no price entered,,,6
-Standing seam roof,RoofPlane,,,,Unknown,not coded,Underlayment,Material,surface_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,7
-Standing seam roof,RoofPlane,,,,Unknown,not coded,Standing seam roofing,Subcontract,surface_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,7
-Standing seam roof,RoofPlane,,,,Unknown,not coded,Sheathe the roof,Labor,surface_area,,,,,,,hr,unknown SF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,6
-"Ridge, steel beam and cap",Ridge,,,,Unknown,not coded,Steel ridge beam,Material,true_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,5
-"Ridge, steel beam and cap",Ridge,,,,Unknown,not coded,Ridge cap and vent,Material,true_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,7
-Hip cap,Hip,,,,Unknown,not coded,Hip cap,Material,true_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,7
-Gutter,Eave,,,,Unknown,not coded,Gutter,Material,true_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,7
-Gutter,Eave,,,,Unknown,not coded,Fascia,Material,true_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6
-Gutter,Eave,,,,Unknown,not coded,Soffit,Material,true_length * overhang,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,6
-Gutter,Eave,,,,Unknown,not coded,Downspouts,Material,downspouts,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,7,downspouts = unknown EA,Unknown,how many is the job's to say: give the count
-Rake trim,Rake,,,,Unknown,not coded,Rake fascia,Material,true_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6
-Rake trim,Rake,,,,Unknown,not coded,Rake soffit,Material,true_length * overhang,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,6
-Window,Window,,,,Unknown,not coded,Window unit,Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,8
-Window,Window,,,,Unknown,not coded,Flashing and sealant at the window,Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,7
-Window,Window,,,,Unknown,not coded,Casing and trim at the window,Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,6
-Window,Window,,,,Unknown,not coded,Exterior casing,Material,casing_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6
-Window,Window,,,,Unknown,not coded,Window treatment,Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,12
-Window,Window,,,,Unknown,not coded,Set the window,Labor,1,,,,,,,hr,unknown hr/EA,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,8
-Entry door,Door,,,,Unknown,not coded,"Entry door, prehung",Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,8
-Entry door,Door,,,,Unknown,not coded,Door hardware,Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,8
-Entry door,Door,,,,Unknown,not coded,Casing and trim at the door,Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,6
-Entry door,Door,,,,Unknown,not coded,Exterior casing,Material,casing_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6
-Entry door,Door,,,,Unknown,not coded,Hang the door,Labor,1,,,,,,,hr,unknown hr/EA,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,8
-Interior door,Door,,,,Unknown,not coded,"Interior door, prehung",Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,8
-Interior door,Door,,,,Unknown,not coded,Door hardware,Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,8
-Interior door,Door,,,,Unknown,not coded,Casing and trim at the door,Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,6
-Interior door,Door,,,,Unknown,not coded,Hang the door,Labor,1,,,,,,,hr,unknown hr/EA,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,8
-Residential elevator,Equipment,,,,Unknown,not coded,"Residential elevator, installed",Subcontract,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,14
-Duct run,Duct,,,,Unknown,not coded,"Ductwork, installed",Subcontract,true_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,15
-Pipe run,Pipe,,,,Unknown,not coded,"Piping, installed",Subcontract,true_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,15
-Plumbing fixture,Fixture,,,,Unknown,not coded,"Fixture, set and connected",Subcontract,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,15
-Mechanical equipment,Equipment,,,,Unknown,not coded,"Equipment, set and connected",Subcontract,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,15
-Conduit run,Conduit,,,,Unknown,not coded,"Conduit, installed",Subcontract,true_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,16
-Cable run,Cable,,,,Unknown,not coded,"Cable, pulled",Subcontract,true_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,16
-Electrical device,Fixture,,,,Unknown,not coded,"Device, set and connected",Subcontract,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,16
-Electrical equipment,Equipment,,,,Unknown,not coded,"Electrical equipment, set and connected",Subcontract,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,16
-"Strip footing, formed, two #4 bars",Footing,,,,Unknown,not coded,Trench for the footing,Subcontract,plan_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,2
-"Strip footing, formed, two #4 bars",Footing,,,,Unknown,not coded,"Footing forms, both sides",Subcontract,2 * plan_length * depth,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,3
-"Strip footing, formed, two #4 bars",Footing,,,,Unknown,not coded,Footing concrete,Material,volume,,,,5,Assumed,NRMCA CIP 31: order 4% to 10% over the plan quantity,,,,,,$?/CY,Unknown,no price entered,,,3
-"Strip footing, formed, two #4 bars",Footing,,,,Unknown,not coded,"Footing bars, #4, continuous",Material,bars * plan_length,,,,12.5,Assumed,"laps: 30 in on each 20 ft #4 Grade 60 bar, IRC Table R608.5.4(1)",lb,0.668 lb/LF,no,Known,"#4 bar, 0.668 lb/ft (ASTM A615)",$?/lb,Unknown,no price entered,,,3,bars = 2,Assumed,"two #4 bars, the assembly's own detail; the plan's footing detail decides"
-"Strip footing, formed, two #4 bars",Footing,,,,Unknown,not coded,Place the footing concrete,Labor,volume,,,,,,,hr,unknown CY/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,3
-"Foundation wall, poured concrete",Wall,,,,Unknown,not coded,"Wall forms, both faces",Subcontract,2 * face_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,3
-"Foundation wall, poured concrete",Wall,,,,Unknown,not coded,Wall concrete,Material,net_area * thickness,,,,5,Assumed,NRMCA CIP 31: order 4% to 10% over the plan quantity,,,,,,$?/CY,Unknown,no price entered,,,3
-"Foundation wall, poured concrete",Wall,,,,Unknown,not coded,"Horizontal bars, #4",Material,rows * plan_length,,,,12.5,Assumed,"laps: 30 in on each 20 ft #4 Grade 60 bar, IRC Table R608.5.4(1)",lb,0.668 lb/LF,no,Known,"#4 bar, 0.668 lb/ft (ASTM A615)",$?/lb,Unknown,no price entered,,,3,rows = 2,Assumed,"IRC Table R404.1.2(1): a wall 8 ft or less, one #4 within 12 in of the top and one near mid-height"
-"Foundation wall, poured concrete",Wall,,,,Unknown,not coded,"Vertical bars, #4",Material,(plan_length / spacing + 1) * height,,,,,,,lb,0.668 lb/LF,no,Known,"#4 bar, 0.668 lb/ft (ASTM A615)",$?/lb,Unknown,no price entered,,,3,spacing = 48 in,Assumed,"the most IRC Tables R404.1.2(2) to (8) allow; the wall's height, backfill and soil decide"
-"Foundation wall, poured concrete",Wall,,,,Unknown,not coded,"Anchor bolts, 1/2 in, with nut and washer",Material,(plan_length - 2 * end) / spacing + 1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,3,end = 12 in,Assumed,IRC 2021 R403.1.6: one within 12 in of each end of each plate piece,spacing = 6 ft,Assumed,IRC 2021 R403.1.6: not more than 6 ft apart
-"Foundation wall, poured concrete",Wall,,,,Unknown,not coded,"Dampproofing, outside face",Subcontract,plan_length * below_grade,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,7,below_grade = unknown ft,Unknown,from the top of the footing to finished grade (IRC R406.1); not on the plan
-"Foundation wall, poured concrete",Wall,,,,Unknown,not coded,Form and place the wall,Labor,2 * face_area,,,,,,,hr,unknown SF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,3
-"Basement wall, poured concrete, with a drain",Wall,,,,Unknown,not coded,"Wall forms, both faces",Subcontract,2 * face_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,3
-"Basement wall, poured concrete, with a drain",Wall,,,,Unknown,not coded,Wall concrete,Material,net_area * thickness,,,,5,Assumed,NRMCA CIP 31: order 4% to 10% over the plan quantity,,,,,,$?/CY,Unknown,no price entered,,,3
-"Basement wall, poured concrete, with a drain",Wall,,,,Unknown,not coded,"Horizontal bars, #4",Material,rows * plan_length,,,,12.5,Assumed,"laps: 30 in on each 20 ft #4 Grade 60 bar, IRC Table R608.5.4(1)",lb,0.668 lb/LF,no,Known,"#4 bar, 0.668 lb/ft (ASTM A615)",$?/lb,Unknown,no price entered,,,3,rows = 2,Assumed,"IRC Table R404.1.2(1): a wall 8 ft or less, one #4 within 12 in of the top and one near mid-height"
-"Basement wall, poured concrete, with a drain",Wall,,,,Unknown,not coded,"Vertical bars, #4",Material,(plan_length / spacing + 1) * height,,,,,,,lb,0.668 lb/LF,no,Known,"#4 bar, 0.668 lb/ft (ASTM A615)",$?/lb,Unknown,no price entered,,,3,spacing = 48 in,Assumed,"the most IRC Tables R404.1.2(2) to (8) allow; the wall's height, backfill and soil decide"
-"Basement wall, poured concrete, with a drain",Wall,,,,Unknown,not coded,"Anchor bolts, 1/2 in, with nut and washer",Material,(plan_length - 2 * end) / spacing + 1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,3,end = 12 in,Assumed,IRC 2021 R403.1.6: one within 12 in of each end of each plate piece,spacing = 6 ft,Assumed,IRC 2021 R403.1.6: not more than 6 ft apart
-"Basement wall, poured concrete, with a drain",Wall,,,,Unknown,not coded,"Dampproofing, outside face",Subcontract,plan_length * below_grade,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,7,below_grade = unknown ft,Unknown,from the top of the footing to finished grade (IRC R406.1); not on the plan
-"Basement wall, poured concrete, with a drain",Wall,,,,Unknown,not coded,"Foundation drain, perforated pipe in gravel",Subcontract,plan_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,2
-"Basement wall, poured concrete, with a drain",Wall,,,,Unknown,not coded,Form and place the wall,Labor,2 * face_area,,,,,,,hr,unknown SF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,3
-"Asphalt shingle roof, whole roof",Roof,,,,Unknown,not coded,Roof sheathing,Material,surface_area,,,,10,Assumed,cuts at the hips and valleys: the estimator's allowance; no standard sets it,sheet,32 SF/sheet,yes,Known,a 4 ft by 8 ft sheet,$?/sheet,Unknown,no price entered,,,6
-"Asphalt shingle roof, whole roof",Roof,,,,Unknown,not coded,"Underlayment, synthetic",Material,squares,,,,10,Assumed,"its 2 in side and 4 in end laps (IRC 2021 R905.1.1, one layer at 4:12 and steeper)",roll,10 SQ/roll,yes,Assumed,a 10 SQ synthetic roll; the product bought decides,$?/roll,Unknown,no price entered,,,7
-"Asphalt shingle roof, whole roof",Roof,,,,Unknown,not coded,"Ice barrier, eaves and valleys",Material,eave_length * eave_width + valley_length * valley_width,,,,,,,roll,200 SF/roll,yes,Assumed,a 36 in by 66.7 ft roll; the product bought decides,$?/roll,Unknown,no price entered,,,7,eave_width = 3 ft,Assumed,one 36 in course; IRC 2021 R905.1.2 asks at least 24 in inside the exterior wall line where ice damming is known: check it against the overhang,valley_width = 3 ft,Assumed,"a 36 in strip down each valley: the trade's practice, not a code figure"
-"Asphalt shingle roof, whole roof",Roof,,,,Unknown,not coded,Field shingles,Material,squares,,,,15,Assumed,"about 10 % on a gable, 12 to 15 % on a hip, 15 to 20 % cut up: the trade's published ranges; no standard sets it",bundle,3 bundle/SQ,yes,Assumed,3 bundles to the square: two makers' architectural shingles,$?/bundle,Unknown,no price entered,,,7
-"Asphalt shingle roof, whole roof",Roof,,,,Unknown,not coded,Starter strip,Material,eave_length + rake_length,,,,5,Assumed,cuts at the corners: the estimator's allowance,bundle,105 LF/bundle,yes,Assumed,105 LF to the bundle (one maker's; another's is 120),$?/bundle,Unknown,no price entered,,,7
-"Asphalt shingle roof, whole roof",Roof,,,,Unknown,not coded,Hip and ridge cap,Material,hip_length + ridge_length,,,,5,Assumed,cuts at the ends: the estimator's allowance,bundle,20 LF/bundle,yes,Assumed,"20 LF to the bundle, the low end of 20 to 35 by product: bought over, not under",$?/bundle,Unknown,no price entered,,,7
-"Asphalt shingle roof, whole roof",Roof,,,,Unknown,not coded,Drip edge,Material,eave_length + rake_length,,,,,,,piece,9.8333 LF/piece,yes,Assumed,"a 10 ft piece lapped 2 in (IRC 2021 R905.2.8.5: at eaves and rakes, lapped 2 in; the 10 ft piece is the trade's)",$?/piece,Unknown,no price entered,,,7
-"Asphalt shingle roof, whole roof",Roof,,,,Unknown,not coded,Ridge vent,Material,ridge_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,7
-"Asphalt shingle roof, whole roof",Roof,,,,Unknown,not coded,Open valley flashing,Material,valley_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,7
-"Asphalt shingle roof, whole roof",Roof,,,,Unknown,not coded,Headwall flashing,Material,headwall_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,7
-"Asphalt shingle roof, whole roof",Roof,,,,Unknown,not coded,Pipe boots,Material,boots,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,7,boots = unknown,Unknown,the roof's pipes and vents are not drawn: count them on the plan or on the roof
-"Asphalt shingle roof, whole roof",Roof,,,,Unknown,not coded,"Rafters, 2x8 at 24 in",Material,rafters,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,6
-"Asphalt shingle roof, whole roof",Roof,,,,Unknown,not coded,Sheathe the roof,Labor,surface_area,,,,,,,hr,unknown SF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,6
-"Asphalt shingle roof, whole roof",Roof,,,,Unknown,not coded,Lay the roof,Labor,squares,,,,,,,hr,unknown SQ/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,7
-"Low-slope roof, tapered insulation, single-ply membrane",LowSlopeArea,,,,Unknown,not coded,Tapered polyiso insulation,Material,board_feet,,,,5,Assumed,"cuts along the valleys and at the edges: the estimator's allowance until the boards are laid out by letter (research/roofnerd-port.md, step 2)",,,,,,$?/BF,Unknown,no price entered,,,7
-"Low-slope roof, tapered insulation, single-ply membrane",LowSlopeArea,,,,Unknown,not coded,"Cover board, 1/2 in",Material,surface_area,,,,5,Assumed,cuts at the edges and round the drains: the estimator's allowance,sheet,32 SF/sheet,yes,Assumed,"a 4 ft by 8 ft board, as makers sell 1/2 in cover boards (HD polyiso and glass-mat gypsum alike); the product bought decides",$?/sheet,Unknown,no price entered,,,7
-"Low-slope roof, tapered insulation, single-ply membrane",LowSlopeArea,,,,Unknown,not coded,"TPO membrane, 60 mil",Material,surface_area,,,,10,Assumed,the laps at the seams and the turn-ups at the edges: the estimator's allowance; the maker's lap is on its sheet,roll,1000 SF/roll,yes,Assumed,"a 10 ft by 100 ft roll, 1,000 SF, as three makers' 60 mil TPO data sheets give it; the product bought decides",$?/roll,Unknown,no price entered,,,7
-"Low-slope roof, tapered insulation, single-ply membrane",LowSlopeArea,,,,Unknown,not coded,"Roof drain, set",Subcontract,drains,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,15
-"Low-slope roof, tapered insulation, single-ply membrane",LowSlopeArea,,,,Unknown,not coded,Lay the insulation and membrane,Labor,squares,,,,,,,hr,unknown SQ/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,7
-"Slab on grade, by its thickness",Floor,,,,Unknown,not coded,Excavation and grading,Subcontract,plan_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,2
-"Slab on grade, by its thickness",Floor,,,,Unknown,not coded,"Base course, gravel",Material,plan_area * base,,,,,,,,,,,,$?/CY,Unknown,no price entered,,,2,base = 4 in,Assumed,"2021 IRC R506.2.2: a 4 in base course of clean graded sand, gravel or crushed stone; not required on well-drained soils: check it"
-"Slab on grade, by its thickness",Floor,,,,Unknown,not coded,"Vapor retarder, 10 mil",Material,plan_area,,,,10,Assumed,"2021 IRC R506.2.3: 10 mil, ASTM E1745 Class A, joints lapped at least 6 in; the waste is the laps and turn-ups, the estimator's allowance",,,,,,$?/SF,Unknown,no price entered,,,7
-"Slab on grade, by its thickness",Floor,,,,Unknown,not coded,Welded wire reinforcing,Material,plan_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,3
-"Slab on grade, by its thickness",Floor,,,,Unknown,not coded,Slab edge forms,Subcontract,perimeter * thickness,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,3
-"Slab on grade, by its thickness",Floor,,,,Unknown,not coded,Slab concrete,Material,plan_area * thickness,,,,5,Assumed,NRMCA CIP 31: order 4% to 10% over the plan quantity,,,,,,$?/CY,Unknown,no price entered,,,3
-"Slab on grade, by its thickness",Floor,,,,Unknown,not coded,Place and finish the slab,Subcontract,plan_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,3
-Take down a partition,Wall,,,,Unknown,not coded,"Protect the floors, both sides",General conditions,2 * plan_length * strip,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,1,strip = 4 ft,Assumed,a 4 ft run of floor protection each side: the estimator's allowance
-Take down a partition,Wall,,,,Unknown,not coded,Dust barrier,General conditions,barrier * height,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,1,barrier = unknown ft,Unknown,where the work is closed off is the job's to say: give its length
-Take down a partition,Wall,,,,Unknown,not coded,Take down the partition,Subcontract,face_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,2
-Take down a partition,Wall,,,,Unknown,not coded,Haul off and dump,Subcontract,net_area * thickness * swell,,,,,,,,,,,,$?/CY,Unknown,no price entered,,,2,swell = 1.5,Assumed,broken board and framing lie loose at about half again their volume in place: the estimator's allowance; the hauler's box is what is paid for
-Take down a partition,Wall,,,,Unknown,not coded,Patch the floor where it stood,Subcontract,plan_length * thickness,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,9
-Take down a partition,Wall,,,,Unknown,not coded,Patch the ceiling where it stood,Subcontract,plan_length * thickness,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,9
-Take down a partition,Wall,,,,Unknown,not coded,Patch the walls it met,Subcontract,ends,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,9,ends = 2,Assumed,one patch at each end; a wall that ends free has one
-Take down a partition,Wall,,,,Unknown,not coded,Shore the floor above,Labor,plan_length,,,,,,,hr,unknown LF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,yes,2
-"Beam, engineered lumber",Beam,,,,Unknown,not coded,"Beam, engineered lumber",Material,length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6
-"Beam, engineered lumber",Beam,,,,Unknown,not coded,Hangers and bearing hardware,Material,hardware,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,6,hardware = 2,Assumed,one hanger or bearing plate at each end of the beam: the engineer's connection detail decides
-"Beam, engineered lumber",Beam,,,,Unknown,not coded,Set the beam,Labor,length,,,,,,,hr,unknown LF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,6
-Post,Post,,,,Unknown,not coded,Post,Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,6
-Post,Post,,,,Unknown,not coded,Post cap and base,Material,hardware,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,6,hardware = 2,Assumed,a cap at the top and a base at the foot: the engineer's connection detail decides
-Post,Post,,,,Unknown,not coded,Set the post,Labor,1,,,,,,,hr,unknown EA/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,6
-"Pad footing, formed",PadFooting,,,,Unknown,not coded,Pad concrete,Material,volume,,,,,,,,,,,,$?/CY,Unknown,no price entered,,,3
-"Pad footing, formed",PadFooting,,,,Unknown,not coded,Pad forms,Subcontract,form_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,3
-"Pad footing, formed",PadFooting,,,,Unknown,not coded,"Form, place and strip",Labor,volume,,,,,,,hr,unknown CY/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,3
-Bought and set,"Equipment, Fixture, Furnishing",,,,Unknown,not coded,The item itself,Material,1,,,,,,,,,,,,,,,yes,,
-Bought and set,"Equipment, Fixture, Furnishing",,,,Unknown,not coded,Set in place,Labor,1,,,,,,,hr,unknown hr/EA,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,11
+Assembly,Goes on,Cost code,Code title,Code scheme,Code: how sure,Code: where from,Line,Cost type,Quantity,Stretch-out,Stretch-out: how sure,Stretch-out: where from,Waste %,Waste: how sure,Waste: where from,Ordered by,Ordered at,Whole ones only,Ordered at: how sure,Ordered at: where from,Unit cost,Unit cost: how sure,Unit cost: where from,Made of the element's material,Off,Division,Made of,Figure 1,Figure 1: how sure,Figure 1: where from,Figure 2,Figure 2: how sure,Figure 2: where from
+General conditions,Job,,,,Unknown,not coded,Building permit,General conditions,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,1,
+General conditions,Job,,,,Unknown,not coded,Temporary power and toilets,General conditions,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,1,
+General conditions,Job,,,,Unknown,not coded,Dumpsters,General conditions,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,1,
+General conditions,Job,,,,Unknown,not coded,Final cleaning,General conditions,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,1,
+"Slab on grade, 4 in",Floor,,,,Unknown,not coded,Excavation and grading,Subcontract,plan_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,2,
+"Slab on grade, 4 in",Floor,,,,Unknown,not coded,"Gravel base, 4 in",Material,plan_area,,,,,,,CY,81 SF/CY,yes,Known,"27 CF to the CY, 4 in thick",$?/CY,Unknown,no price entered,,,2,"Gravel base, 4 in"
+"Slab on grade, 4 in",Floor,,,,Unknown,not coded,Vapor barrier under the slab,Material,plan_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,3,Vapor barrier
+"Slab on grade, 4 in",Floor,,,,Unknown,not coded,Welded wire reinforcing,Material,plan_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,3,Welded wire reinforcing
+"Slab on grade, 4 in",Floor,,,,Unknown,not coded,"Concrete, 4 in slab",Material,plan_area,,,,,,,CY,81 SF/CY,yes,Known,"27 CF to the CY, 4 in thick",$?/CY,Unknown,no price entered,,,3,"Concrete, 4 in slab"
+"Slab on grade, 4 in",Floor,,,,Unknown,not coded,Place and finish concrete,Subcontract,plan_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,3,
+Framed floor,Floor,,,,Unknown,not coded,Floor framing,Material,plan_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,6,
+Framed floor,Floor,,,,Unknown,not coded,Subfloor,Material,plan_area,,,,,,,sheet,32 SF/sheet,yes,Known,a 4 ft by 8 ft sheet,$?/sheet,Unknown,no price entered,,,6,Subfloor
+Framed floor,Floor,,,,Unknown,not coded,"Floor joists, 2x10 at 16 in",Material,joists,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,6,"Joist, 2x10"
+Framed floor,Floor,,,,Unknown,not coded,Rim joist,Material,rim_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6,Rim joist
+Framed floor,Floor,,,,Unknown,not coded,Frame the floor and lay the subfloor,Labor,plan_area,,,,,,,hr,unknown SF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,6,
+"Exterior wall, 2x6, lap siding",Wall,,,,Unknown,not coded,"Studs, 2x6 at 16 in",Material,studs,,,,10,Assumed,"culls, corners and blocking: the estimator's allowance",,,,,,$?/EA,Unknown,no price entered,,,6,"Stud, 2x6"
+"Exterior wall, 2x6, lap siding",Wall,,,,Unknown,not coded,"Plates, 2x6",Material,plate_length,,,,10,Assumed,cuts and laps at the corners and joints,piece,16 LF/piece,yes,Assumed,a 16 ft plate: the lengths a yard stocks vary,$?/piece,Unknown,no price entered,,,6,"Plate, 2x6"
+"Exterior wall, 2x6, lap siding",Wall,,,,Unknown,not coded,"Headers, two plies",Material,2 * header_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6,Header
+"Exterior wall, 2x6, lap siding",Wall,,,,Unknown,not coded,"Rough sills, 2x6",Material,sill_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6,"Sill, 2x6"
+"Exterior wall, 2x6, lap siding",Wall,,,,Unknown,not coded,Wall sheathing,Material,face_area + gable_area,,,,,,,sheet,32 SF/sheet,yes,Known,a 4 ft by 8 ft sheet,$?/sheet,Unknown,no price entered,,,6,Wall sheathing
+"Exterior wall, 2x6, lap siding",Wall,,,,Unknown,not coded,Weather barrier,Material,net_area + gable_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,7,Weather barrier
+"Exterior wall, 2x6, lap siding",Wall,,,,Unknown,not coded,Batt insulation,Material,net_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,7,Batt insulation
+"Exterior wall, 2x6, lap siding",Wall,,,,Unknown,not coded,Lap siding,Material,net_area + gable_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,7,Lap siding
+"Exterior wall, 2x6, lap siding",Wall,,,,Unknown,not coded,Corner boards,Material,corner_board_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6,Corner board
+"Exterior wall, 2x6, lap siding",Wall,,,,Unknown,not coded,"Gypsum board, hung and finished",Material,net_area,,,,10,Assumed,"cuts at openings, corners and ends: the estimator's allowance; no standard sets it",sheet,32 SF/sheet,yes,Known,a 4 ft by 8 ft sheet,$?/sheet,Unknown,no price entered,,,9,Gypsum board
+"Exterior wall, 2x6, lap siding",Wall,,,,Unknown,not coded,"Paint, two coats",Material,net_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,9,Paint
+"Exterior wall, 2x6, lap siding",Wall,,,,Unknown,not coded,Frame and sheathe the wall,Labor,face_area,,,,,,,hr,unknown SF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,6,
+"Exterior wall, 2x6, lap siding",Wall,,,,Unknown,not coded,Hang the siding,Labor,net_area + gable_area,,,,,,,hr,unknown SF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,7,
+"Exterior wall, 2x6, lap siding over a stone wainscot",Wall,,,,Unknown,not coded,"Studs, 2x6 at 16 in",Material,studs,,,,10,Assumed,"culls, corners and blocking: the estimator's allowance",,,,,,$?/EA,Unknown,no price entered,,,6,"Stud, 2x6"
+"Exterior wall, 2x6, lap siding over a stone wainscot",Wall,,,,Unknown,not coded,"Plates, 2x6",Material,plate_length,,,,10,Assumed,cuts and laps at the corners and joints,piece,16 LF/piece,yes,Assumed,a 16 ft plate: the lengths a yard stocks vary,$?/piece,Unknown,no price entered,,,6,"Plate, 2x6"
+"Exterior wall, 2x6, lap siding over a stone wainscot",Wall,,,,Unknown,not coded,"Headers, two plies",Material,2 * header_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6,Header
+"Exterior wall, 2x6, lap siding over a stone wainscot",Wall,,,,Unknown,not coded,"Rough sills, 2x6",Material,sill_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6,"Sill, 2x6"
+"Exterior wall, 2x6, lap siding over a stone wainscot",Wall,,,,Unknown,not coded,Wall sheathing,Material,face_area + gable_area,,,,,,,sheet,32 SF/sheet,yes,Known,a 4 ft by 8 ft sheet,$?/sheet,Unknown,no price entered,,,6,Wall sheathing
+"Exterior wall, 2x6, lap siding over a stone wainscot",Wall,,,,Unknown,not coded,Weather barrier,Material,net_area + gable_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,7,Weather barrier
+"Exterior wall, 2x6, lap siding over a stone wainscot",Wall,,,,Unknown,not coded,Batt insulation,Material,net_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,7,Batt insulation
+"Exterior wall, 2x6, lap siding over a stone wainscot",Wall,,,,Unknown,not coded,Lap siding,Material,net_area - net_area_below_wainscot + gable_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,7,Lap siding,wainscot = 3 ft,Assumed,the 3 ft in the name of the stone line
+"Exterior wall, 2x6, lap siding over a stone wainscot",Wall,,,,Unknown,not coded,Corner boards,Material,corner_board_length_above_wainscot,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6,Corner board,wainscot = 3 ft,Assumed,the 3 ft in the name of the stone line
+"Exterior wall, 2x6, lap siding over a stone wainscot",Wall,,,,Unknown,not coded,"Stone veneer wainscot, 3 ft",Subcontract,net_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,4,
+"Exterior wall, 2x6, lap siding over a stone wainscot",Wall,,,,Unknown,not coded,"Gypsum board, hung and finished",Material,net_area,,,,10,Assumed,"cuts at openings, corners and ends: the estimator's allowance; no standard sets it",sheet,32 SF/sheet,yes,Known,a 4 ft by 8 ft sheet,$?/sheet,Unknown,no price entered,,,9,Gypsum board
+"Exterior wall, 2x6, lap siding over a stone wainscot",Wall,,,,Unknown,not coded,"Paint, two coats",Material,net_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,9,Paint
+"Exterior wall, 2x6, lap siding over a stone wainscot",Wall,,,,Unknown,not coded,Frame and sheathe the wall,Labor,face_area,,,,,,,hr,unknown SF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,6,
+"Exterior wall, 2x6, lap siding over a stone wainscot",Wall,,,,Unknown,not coded,Hang the siding,Labor,net_area - net_area_below_wainscot + gable_area,,,,,,,hr,unknown SF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,7,,wainscot = 3 ft,Assumed,the 3 ft in the name of the stone line
+"Exterior wall, 2x6, brick veneer",Wall,,,,Unknown,not coded,"Studs, 2x6 at 16 in",Material,studs,,,,10,Assumed,"culls, corners and blocking: the estimator's allowance",,,,,,$?/EA,Unknown,no price entered,,,6,"Stud, 2x6"
+"Exterior wall, 2x6, brick veneer",Wall,,,,Unknown,not coded,"Plates, 2x6",Material,plate_length,,,,10,Assumed,cuts and laps at the corners and joints,piece,16 LF/piece,yes,Assumed,a 16 ft plate: the lengths a yard stocks vary,$?/piece,Unknown,no price entered,,,6,"Plate, 2x6"
+"Exterior wall, 2x6, brick veneer",Wall,,,,Unknown,not coded,"Headers, two plies",Material,2 * header_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6,Header
+"Exterior wall, 2x6, brick veneer",Wall,,,,Unknown,not coded,"Rough sills, 2x6",Material,sill_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6,"Sill, 2x6"
+"Exterior wall, 2x6, brick veneer",Wall,,,,Unknown,not coded,Wall sheathing,Material,face_area + gable_area,,,,,,,sheet,32 SF/sheet,yes,Known,a 4 ft by 8 ft sheet,$?/sheet,Unknown,no price entered,,,6,Wall sheathing
+"Exterior wall, 2x6, brick veneer",Wall,,,,Unknown,not coded,Weather barrier,Material,net_area + gable_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,7,Weather barrier
+"Exterior wall, 2x6, brick veneer",Wall,,,,Unknown,not coded,Batt insulation,Material,net_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,7,Batt insulation
+"Exterior wall, 2x6, brick veneer",Wall,,,,Unknown,not coded,Brick veneer,Subcontract,net_area + gable_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,4,
+"Exterior wall, 2x6, brick veneer",Wall,,,,Unknown,not coded,Brick ties and flashing,Material,net_area + gable_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,4,
+"Exterior wall, 2x6, brick veneer",Wall,,,,Unknown,not coded,"Gypsum board, hung and finished",Material,net_area,,,,10,Assumed,"cuts at openings, corners and ends: the estimator's allowance; no standard sets it",sheet,32 SF/sheet,yes,Known,a 4 ft by 8 ft sheet,$?/sheet,Unknown,no price entered,,,9,Gypsum board
+"Exterior wall, 2x6, brick veneer",Wall,,,,Unknown,not coded,"Paint, two coats",Material,net_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,9,Paint
+"Exterior wall, 2x6, brick veneer",Wall,,,,Unknown,not coded,Frame and sheathe the wall,Labor,face_area,,,,,,,hr,unknown SF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,6,
+"Exterior wall, 2x6, stucco",Wall,,,,Unknown,not coded,"Studs, 2x6 at 16 in",Material,studs,,,,10,Assumed,"culls, corners and blocking: the estimator's allowance",,,,,,$?/EA,Unknown,no price entered,,,6,"Stud, 2x6"
+"Exterior wall, 2x6, stucco",Wall,,,,Unknown,not coded,"Plates, 2x6",Material,plate_length,,,,10,Assumed,cuts and laps at the corners and joints,piece,16 LF/piece,yes,Assumed,a 16 ft plate: the lengths a yard stocks vary,$?/piece,Unknown,no price entered,,,6,"Plate, 2x6"
+"Exterior wall, 2x6, stucco",Wall,,,,Unknown,not coded,"Headers, two plies",Material,2 * header_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6,Header
+"Exterior wall, 2x6, stucco",Wall,,,,Unknown,not coded,"Rough sills, 2x6",Material,sill_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6,"Sill, 2x6"
+"Exterior wall, 2x6, stucco",Wall,,,,Unknown,not coded,Wall sheathing,Material,face_area + gable_area,,,,,,,sheet,32 SF/sheet,yes,Known,a 4 ft by 8 ft sheet,$?/sheet,Unknown,no price entered,,,6,Wall sheathing
+"Exterior wall, 2x6, stucco",Wall,,,,Unknown,not coded,Weather barrier,Material,net_area + gable_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,7,Weather barrier
+"Exterior wall, 2x6, stucco",Wall,,,,Unknown,not coded,Batt insulation,Material,net_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,7,Batt insulation
+"Exterior wall, 2x6, stucco",Wall,,,,Unknown,not coded,"Stucco, three coat",Subcontract,net_area + gable_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,9,
+"Exterior wall, 2x6, stucco",Wall,,,,Unknown,not coded,"Gypsum board, hung and finished",Material,net_area,,,,10,Assumed,"cuts at openings, corners and ends: the estimator's allowance; no standard sets it",sheet,32 SF/sheet,yes,Known,a 4 ft by 8 ft sheet,$?/sheet,Unknown,no price entered,,,9,Gypsum board
+"Exterior wall, 2x6, stucco",Wall,,,,Unknown,not coded,"Paint, two coats",Material,net_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,9,Paint
+"Exterior wall, 2x6, stucco",Wall,,,,Unknown,not coded,Frame and sheathe the wall,Labor,face_area,,,,,,,hr,unknown SF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,6,
+"Interior partition, 2x4",Wall,,,,Unknown,not coded,"Studs, 2x4 at 16 in",Material,studs,,,,10,Assumed,"culls, corners and blocking: the estimator's allowance",,,,,,$?/EA,Unknown,no price entered,,,6,"Stud, 2x4"
+"Interior partition, 2x4",Wall,,,,Unknown,not coded,"Plates, 2x4",Material,plate_length,,,,10,Assumed,cuts and laps at the corners and joints,piece,16 LF/piece,yes,Assumed,a 16 ft plate: the lengths a yard stocks vary,$?/piece,Unknown,no price entered,,,6,"Plate, 2x4"
+"Interior partition, 2x4",Wall,,,,Unknown,not coded,"Headers, two plies",Material,2 * header_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6,Header
+"Interior partition, 2x4",Wall,,,,Unknown,not coded,"Rough sills, 2x4",Material,sill_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6,"Sill, 2x4"
+"Interior partition, 2x4",Wall,,,,Unknown,not coded,"Gypsum board, both sides",Material,2 * net_area,,,,10,Assumed,"cuts at openings, corners and ends: the estimator's allowance; no standard sets it",sheet,32 SF/sheet,yes,Known,a 4 ft by 8 ft sheet,$?/sheet,Unknown,no price entered,,,9,Gypsum board
+"Interior partition, 2x4",Wall,,,,Unknown,not coded,"Paint, both sides",Material,2 * net_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,9,Paint
+"Interior partition, 2x4",Wall,,,,Unknown,not coded,Frame the partition,Labor,face_area,,,,,,,hr,unknown SF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,6,
+"Room, hardwood floor",Room,,,,Unknown,not coded,Hardwood flooring,Material,floor_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,9,Hardwood flooring
+"Room, hardwood floor",Room,,,,Unknown,not coded,Base and trim,Material,base_run,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6,
+"Room, hardwood floor",Room,,,,Unknown,not coded,"Ceiling, gypsum board and paint",Material,floor_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,9,
+"Room, hardwood floor",Room,,,,Unknown,not coded,Install base and trim,Labor,base_run,,,,,,,hr,unknown LF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,6,
+"Bath, tile floor",Room,,,,Unknown,not coded,Tile flooring,Material,floor_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,9,Tile flooring
+"Bath, tile floor",Room,,,,Unknown,not coded,Base and trim,Material,base_run,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6,
+"Bath, tile floor",Room,,,,Unknown,not coded,"Ceiling, gypsum board and paint",Material,floor_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,9,
+"Bath, tile floor",Room,,,,Unknown,not coded,Toilet and bath accessories,Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,10,
+"Bath, tile floor",Room,,,,Unknown,not coded,Install base and trim,Labor,base_run,,,,,,,hr,unknown LF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,6,
+Kitchen,Room,,,,Unknown,not coded,Hardwood flooring,Material,floor_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,9,Hardwood flooring
+Kitchen,Room,,,,Unknown,not coded,Base and trim,Material,base_run,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6,
+Kitchen,Room,,,,Unknown,not coded,"Ceiling, gypsum board and paint",Material,floor_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,9,
+Kitchen,Room,,,,Unknown,not coded,Kitchen appliances,Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,11,
+Kitchen,Room,,,,Unknown,not coded,Cabinets,Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,12,
+Kitchen,Room,,,,Unknown,not coded,Countertops,Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,12,
+Kitchen,Room,,,,Unknown,not coded,Install base and trim,Labor,base_run,,,,,,,hr,unknown LF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,6,
+Laundry or utility room,Room,,,,Unknown,not coded,Tile flooring,Material,floor_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,9,Tile flooring
+Laundry or utility room,Room,,,,Unknown,not coded,Base and trim,Material,base_run,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6,
+Laundry or utility room,Room,,,,Unknown,not coded,"Ceiling, gypsum board and paint",Material,floor_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,9,
+Laundry or utility room,Room,,,,Unknown,not coded,Closet shelving,Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,10,
+Laundry or utility room,Room,,,,Unknown,not coded,Laundry appliances,Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,11,
+Laundry or utility room,Room,,,,Unknown,not coded,Install base and trim,Labor,base_run,,,,,,,hr,unknown LF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,6,
+Sauna or other built room,Room,,,,Unknown,not coded,"Prefabricated room, set in place",Subcontract,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,13,
+Asphalt shingle roof,RoofPlane,,,,Unknown,not coded,Roof sheathing,Material,surface_area,,,,,,,sheet,32 SF/sheet,yes,Known,a 4 ft by 8 ft sheet,$?/sheet,Unknown,no price entered,,,6,Roof sheathing
+Asphalt shingle roof,RoofPlane,,,,Unknown,not coded,Underlayment,Material,surface_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,7,Underlayment
+Asphalt shingle roof,RoofPlane,,,,Unknown,not coded,Asphalt shingles,Material,surface_area,,,,,,,SQ,100 SF/SQ,no,Known,a square is 100 SF,$?/SQ,Unknown,no price entered,,,7,Asphalt shingles
+Asphalt shingle roof,RoofPlane,,,,Unknown,not coded,Sheathe the roof,Labor,surface_area,,,,,,,hr,unknown SF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,6,
+Asphalt shingle roof,RoofPlane,,,,Unknown,not coded,Lay underlayment and shingles,Labor,surface_area,,,,,,,hr,unknown SF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,7,
+Standing seam roof,RoofPlane,,,,Unknown,not coded,Roof sheathing,Material,surface_area,,,,,,,sheet,32 SF/sheet,yes,Known,a 4 ft by 8 ft sheet,$?/sheet,Unknown,no price entered,,,6,Roof sheathing
+Standing seam roof,RoofPlane,,,,Unknown,not coded,Underlayment,Material,surface_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,7,Underlayment
+Standing seam roof,RoofPlane,,,,Unknown,not coded,Standing seam roofing,Subcontract,surface_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,7,
+Standing seam roof,RoofPlane,,,,Unknown,not coded,Sheathe the roof,Labor,surface_area,,,,,,,hr,unknown SF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,6,
+"Ridge, steel beam and cap",Ridge,,,,Unknown,not coded,Steel ridge beam,Material,true_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,5,Steel ridge beam
+"Ridge, steel beam and cap",Ridge,,,,Unknown,not coded,Ridge cap and vent,Material,true_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,7,
+Hip cap,Hip,,,,Unknown,not coded,Hip cap,Material,true_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,7,
+Gutter,Eave,,,,Unknown,not coded,Gutter,Material,true_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,7,
+Gutter,Eave,,,,Unknown,not coded,Fascia,Material,true_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6,Fascia
+Gutter,Eave,,,,Unknown,not coded,Soffit,Material,true_length * overhang,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,6,Soffit
+Gutter,Eave,,,,Unknown,not coded,Downspouts,Material,downspouts,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,7,Downspout,downspouts = unknown EA,Unknown,how many is the job's to say: give the count
+Rake trim,Rake,,,,Unknown,not coded,Rake fascia,Material,true_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6,Fascia
+Rake trim,Rake,,,,Unknown,not coded,Rake soffit,Material,true_length * overhang,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,6,Soffit
+Window,Window,,,,Unknown,not coded,Window unit,Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,8,
+Window,Window,,,,Unknown,not coded,Flashing and sealant at the window,Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,7,
+Window,Window,,,,Unknown,not coded,Casing and trim at the window,Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,6,
+Window,Window,,,,Unknown,not coded,Exterior casing,Material,casing_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6,Exterior casing
+Window,Window,,,,Unknown,not coded,Window treatment,Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,12,
+Window,Window,,,,Unknown,not coded,Set the window,Labor,1,,,,,,,hr,unknown hr/EA,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,8,
+Entry door,Door,,,,Unknown,not coded,"Entry door, prehung",Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,8,"Entry door, prehung"
+Entry door,Door,,,,Unknown,not coded,Door hardware,Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,8,Door hardware
+Entry door,Door,,,,Unknown,not coded,Casing and trim at the door,Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,6,
+Entry door,Door,,,,Unknown,not coded,Exterior casing,Material,casing_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6,Exterior casing
+Entry door,Door,,,,Unknown,not coded,Hang the door,Labor,1,,,,,,,hr,unknown hr/EA,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,8,
+Interior door,Door,,,,Unknown,not coded,"Interior door, prehung",Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,8,"Interior door, prehung"
+Interior door,Door,,,,Unknown,not coded,Door hardware,Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,8,Door hardware
+Interior door,Door,,,,Unknown,not coded,Casing and trim at the door,Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,6,
+Interior door,Door,,,,Unknown,not coded,Hang the door,Labor,1,,,,,,,hr,unknown hr/EA,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,8,
+Residential elevator,Equipment,,,,Unknown,not coded,"Residential elevator, installed",Subcontract,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,14,
+Duct run,Duct,,,,Unknown,not coded,"Ductwork, installed",Subcontract,true_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,15,
+Pipe run,Pipe,,,,Unknown,not coded,"Piping, installed",Subcontract,true_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,15,
+Plumbing fixture,Fixture,,,,Unknown,not coded,"Fixture, set and connected",Subcontract,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,15,
+Mechanical equipment,Equipment,,,,Unknown,not coded,"Equipment, set and connected",Subcontract,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,15,
+Conduit run,Conduit,,,,Unknown,not coded,"Conduit, installed",Subcontract,true_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,16,
+Cable run,Cable,,,,Unknown,not coded,"Cable, pulled",Subcontract,true_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,16,
+Electrical device,Fixture,,,,Unknown,not coded,"Device, set and connected",Subcontract,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,16,
+Electrical equipment,Equipment,,,,Unknown,not coded,"Electrical equipment, set and connected",Subcontract,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,16,
+"Strip footing, formed, two #4 bars",Footing,,,,Unknown,not coded,Trench for the footing,Subcontract,plan_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,2,
+"Strip footing, formed, two #4 bars",Footing,,,,Unknown,not coded,"Footing forms, both sides",Subcontract,2 * plan_length * depth,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,3,
+"Strip footing, formed, two #4 bars",Footing,,,,Unknown,not coded,Footing concrete,Material,volume,,,,5,Assumed,NRMCA CIP 31: order 4% to 10% over the plan quantity,,,,,,$?/CY,Unknown,no price entered,,,3,Concrete
+"Strip footing, formed, two #4 bars",Footing,,,,Unknown,not coded,"Footing bars, #4, continuous",Material,bars * plan_length,,,,12.5,Assumed,"laps: 30 in on each 20 ft #4 Grade 60 bar, IRC Table R608.5.4(1)",lb,0.668 lb/LF,no,Known,"#4 bar, 0.668 lb/ft (ASTM A615)",$?/lb,Unknown,no price entered,,,3,"Bar, #4",bars = 2,Assumed,"two #4 bars, the assembly's own detail; the plan's footing detail decides"
+"Strip footing, formed, two #4 bars",Footing,,,,Unknown,not coded,Place the footing concrete,Labor,volume,,,,,,,hr,unknown CY/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,3,
+"Foundation wall, poured concrete",Wall,,,,Unknown,not coded,"Wall forms, both faces",Subcontract,2 * face_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,3,
+"Foundation wall, poured concrete",Wall,,,,Unknown,not coded,Wall concrete,Material,net_area * thickness,,,,5,Assumed,NRMCA CIP 31: order 4% to 10% over the plan quantity,,,,,,$?/CY,Unknown,no price entered,,,3,Concrete
+"Foundation wall, poured concrete",Wall,,,,Unknown,not coded,"Horizontal bars, #4",Material,rows * plan_length,,,,12.5,Assumed,"laps: 30 in on each 20 ft #4 Grade 60 bar, IRC Table R608.5.4(1)",lb,0.668 lb/LF,no,Known,"#4 bar, 0.668 lb/ft (ASTM A615)",$?/lb,Unknown,no price entered,,,3,"Bar, #4",rows = 2,Assumed,"IRC Table R404.1.2(1): a wall 8 ft or less, one #4 within 12 in of the top and one near mid-height"
+"Foundation wall, poured concrete",Wall,,,,Unknown,not coded,"Vertical bars, #4",Material,(plan_length / spacing + 1) * height,,,,,,,lb,0.668 lb/LF,no,Known,"#4 bar, 0.668 lb/ft (ASTM A615)",$?/lb,Unknown,no price entered,,,3,"Bar, #4",spacing = 48 in,Assumed,"the most IRC Tables R404.1.2(2) to (8) allow; the wall's height, backfill and soil decide"
+"Foundation wall, poured concrete",Wall,,,,Unknown,not coded,"Anchor bolts, 1/2 in, with nut and washer",Material,(plan_length - 2 * end) / spacing + 1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,3,"Anchor bolt, 1/2 in, with nut and washer",end = 12 in,Assumed,IRC 2021 R403.1.6: one within 12 in of each end of each plate piece,spacing = 6 ft,Assumed,IRC 2021 R403.1.6: not more than 6 ft apart
+"Foundation wall, poured concrete",Wall,,,,Unknown,not coded,"Dampproofing, outside face",Subcontract,plan_length * below_grade,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,7,,below_grade = unknown ft,Unknown,from the top of the footing to finished grade (IRC R406.1); not on the plan
+"Foundation wall, poured concrete",Wall,,,,Unknown,not coded,Form and place the wall,Labor,2 * face_area,,,,,,,hr,unknown SF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,3,
+"Basement wall, poured concrete, with a drain",Wall,,,,Unknown,not coded,"Wall forms, both faces",Subcontract,2 * face_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,3,
+"Basement wall, poured concrete, with a drain",Wall,,,,Unknown,not coded,Wall concrete,Material,net_area * thickness,,,,5,Assumed,NRMCA CIP 31: order 4% to 10% over the plan quantity,,,,,,$?/CY,Unknown,no price entered,,,3,Concrete
+"Basement wall, poured concrete, with a drain",Wall,,,,Unknown,not coded,"Horizontal bars, #4",Material,rows * plan_length,,,,12.5,Assumed,"laps: 30 in on each 20 ft #4 Grade 60 bar, IRC Table R608.5.4(1)",lb,0.668 lb/LF,no,Known,"#4 bar, 0.668 lb/ft (ASTM A615)",$?/lb,Unknown,no price entered,,,3,"Bar, #4",rows = 2,Assumed,"IRC Table R404.1.2(1): a wall 8 ft or less, one #4 within 12 in of the top and one near mid-height"
+"Basement wall, poured concrete, with a drain",Wall,,,,Unknown,not coded,"Vertical bars, #4",Material,(plan_length / spacing + 1) * height,,,,,,,lb,0.668 lb/LF,no,Known,"#4 bar, 0.668 lb/ft (ASTM A615)",$?/lb,Unknown,no price entered,,,3,"Bar, #4",spacing = 48 in,Assumed,"the most IRC Tables R404.1.2(2) to (8) allow; the wall's height, backfill and soil decide"
+"Basement wall, poured concrete, with a drain",Wall,,,,Unknown,not coded,"Anchor bolts, 1/2 in, with nut and washer",Material,(plan_length - 2 * end) / spacing + 1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,3,"Anchor bolt, 1/2 in, with nut and washer",end = 12 in,Assumed,IRC 2021 R403.1.6: one within 12 in of each end of each plate piece,spacing = 6 ft,Assumed,IRC 2021 R403.1.6: not more than 6 ft apart
+"Basement wall, poured concrete, with a drain",Wall,,,,Unknown,not coded,"Dampproofing, outside face",Subcontract,plan_length * below_grade,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,7,,below_grade = unknown ft,Unknown,from the top of the footing to finished grade (IRC R406.1); not on the plan
+"Basement wall, poured concrete, with a drain",Wall,,,,Unknown,not coded,"Foundation drain, perforated pipe in gravel",Subcontract,plan_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,2,
+"Basement wall, poured concrete, with a drain",Wall,,,,Unknown,not coded,Form and place the wall,Labor,2 * face_area,,,,,,,hr,unknown SF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,3,
+"Asphalt shingle roof, whole roof",Roof,,,,Unknown,not coded,Roof sheathing,Material,surface_area,,,,10,Assumed,cuts at the hips and valleys: the estimator's allowance; no standard sets it,sheet,32 SF/sheet,yes,Known,a 4 ft by 8 ft sheet,$?/sheet,Unknown,no price entered,,,6,Roof sheathing
+"Asphalt shingle roof, whole roof",Roof,,,,Unknown,not coded,"Underlayment, synthetic",Material,squares,,,,10,Assumed,"its 2 in side and 4 in end laps (IRC 2021 R905.1.1, one layer at 4:12 and steeper)",roll,10 SQ/roll,yes,Assumed,a 10 SQ synthetic roll; the product bought decides,$?/roll,Unknown,no price entered,,,7,"Underlayment, synthetic"
+"Asphalt shingle roof, whole roof",Roof,,,,Unknown,not coded,"Ice barrier, eaves and valleys",Material,eave_length * eave_width + valley_length * valley_width,,,,,,,roll,200 SF/roll,yes,Assumed,a 36 in by 66.7 ft roll; the product bought decides,$?/roll,Unknown,no price entered,,,7,Ice barrier,eave_width = 3 ft,Assumed,one 36 in course; IRC 2021 R905.1.2 asks at least 24 in inside the exterior wall line where ice damming is known: check it against the overhang,valley_width = 3 ft,Assumed,"a 36 in strip down each valley: the trade's practice, not a code figure"
+"Asphalt shingle roof, whole roof",Roof,,,,Unknown,not coded,Field shingles,Material,squares,,,,15,Assumed,"about 10 % on a gable, 12 to 15 % on a hip, 15 to 20 % cut up: the trade's published ranges; no standard sets it",bundle,3 bundle/SQ,yes,Assumed,3 bundles to the square: two makers' architectural shingles,$?/bundle,Unknown,no price entered,,,7,Field shingles
+"Asphalt shingle roof, whole roof",Roof,,,,Unknown,not coded,Starter strip,Material,eave_length + rake_length,,,,5,Assumed,cuts at the corners: the estimator's allowance,bundle,105 LF/bundle,yes,Assumed,105 LF to the bundle (one maker's; another's is 120),$?/bundle,Unknown,no price entered,,,7,Starter strip
+"Asphalt shingle roof, whole roof",Roof,,,,Unknown,not coded,Hip and ridge cap,Material,hip_length + ridge_length,,,,5,Assumed,cuts at the ends: the estimator's allowance,bundle,20 LF/bundle,yes,Assumed,"20 LF to the bundle, the low end of 20 to 35 by product: bought over, not under",$?/bundle,Unknown,no price entered,,,7,Hip and ridge cap
+"Asphalt shingle roof, whole roof",Roof,,,,Unknown,not coded,Drip edge,Material,eave_length + rake_length,,,,,,,piece,9.8333 LF/piece,yes,Assumed,"a 10 ft piece lapped 2 in (IRC 2021 R905.2.8.5: at eaves and rakes, lapped 2 in; the 10 ft piece is the trade's)",$?/piece,Unknown,no price entered,,,7,Drip edge
+"Asphalt shingle roof, whole roof",Roof,,,,Unknown,not coded,Ridge vent,Material,ridge_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,7,Ridge vent
+"Asphalt shingle roof, whole roof",Roof,,,,Unknown,not coded,Open valley flashing,Material,valley_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,7,Valley flashing
+"Asphalt shingle roof, whole roof",Roof,,,,Unknown,not coded,Headwall flashing,Material,headwall_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,7,Headwall flashing
+"Asphalt shingle roof, whole roof",Roof,,,,Unknown,not coded,Pipe boots,Material,boots,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,7,Pipe boot,boots = unknown,Unknown,the roof's pipes and vents are not drawn: count them on the plan or on the roof
+"Asphalt shingle roof, whole roof",Roof,,,,Unknown,not coded,"Rafters, 2x8 at 24 in",Material,rafters,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,6,"Rafter, 2x8"
+"Asphalt shingle roof, whole roof",Roof,,,,Unknown,not coded,Sheathe the roof,Labor,surface_area,,,,,,,hr,unknown SF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,6,
+"Asphalt shingle roof, whole roof",Roof,,,,Unknown,not coded,Lay the roof,Labor,squares,,,,,,,hr,unknown SQ/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,7,
+"Low-slope roof, tapered insulation, single-ply membrane",LowSlopeArea,,,,Unknown,not coded,Tapered polyiso insulation,Material,board_feet,,,,5,Assumed,"cuts along the valleys and at the edges: the estimator's allowance until the boards are laid out by letter (research/roofnerd-port.md, step 2)",,,,,,$?/BF,Unknown,no price entered,,,7,Tapered polyiso insulation
+"Low-slope roof, tapered insulation, single-ply membrane",LowSlopeArea,,,,Unknown,not coded,"Cover board, 1/2 in",Material,surface_area,,,,5,Assumed,cuts at the edges and round the drains: the estimator's allowance,sheet,32 SF/sheet,yes,Assumed,"a 4 ft by 8 ft board, as makers sell 1/2 in cover boards (HD polyiso and glass-mat gypsum alike); the product bought decides",$?/sheet,Unknown,no price entered,,,7,"Cover board, 1/2 in"
+"Low-slope roof, tapered insulation, single-ply membrane",LowSlopeArea,,,,Unknown,not coded,"TPO membrane, 60 mil",Material,surface_area,,,,10,Assumed,the laps at the seams and the turn-ups at the edges: the estimator's allowance; the maker's lap is on its sheet,roll,1000 SF/roll,yes,Assumed,"a 10 ft by 100 ft roll, 1,000 SF, as three makers' 60 mil TPO data sheets give it; the product bought decides",$?/roll,Unknown,no price entered,,,7,"TPO membrane, 60 mil"
+"Low-slope roof, tapered insulation, single-ply membrane",LowSlopeArea,,,,Unknown,not coded,"Roof drain, set",Subcontract,drains,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,15,
+"Low-slope roof, tapered insulation, single-ply membrane",LowSlopeArea,,,,Unknown,not coded,Lay the insulation and membrane,Labor,squares,,,,,,,hr,unknown SQ/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,7,
+"Slab on grade, by its thickness",Floor,,,,Unknown,not coded,Excavation and grading,Subcontract,plan_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,2,
+"Slab on grade, by its thickness",Floor,,,,Unknown,not coded,"Base course, gravel",Material,plan_area * base,,,,,,,,,,,,$?/CY,Unknown,no price entered,,,2,Gravel,base = 4 in,Assumed,"2021 IRC R506.2.2: a 4 in base course of clean graded sand, gravel or crushed stone; not required on well-drained soils: check it"
+"Slab on grade, by its thickness",Floor,,,,Unknown,not coded,"Vapor retarder, 10 mil",Material,plan_area,,,,10,Assumed,"2021 IRC R506.2.3: 10 mil, ASTM E1745 Class A, joints lapped at least 6 in; the waste is the laps and turn-ups, the estimator's allowance",,,,,,$?/SF,Unknown,no price entered,,,7,"Vapor retarder, 10 mil"
+"Slab on grade, by its thickness",Floor,,,,Unknown,not coded,Welded wire reinforcing,Material,plan_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,3,Welded wire reinforcing
+"Slab on grade, by its thickness",Floor,,,,Unknown,not coded,Slab edge forms,Subcontract,perimeter * thickness,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,3,
+"Slab on grade, by its thickness",Floor,,,,Unknown,not coded,Slab concrete,Material,plan_area * thickness,,,,5,Assumed,NRMCA CIP 31: order 4% to 10% over the plan quantity,,,,,,$?/CY,Unknown,no price entered,,,3,Concrete
+"Slab on grade, by its thickness",Floor,,,,Unknown,not coded,Place and finish the slab,Subcontract,plan_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,3,
+Take down a partition,Wall,,,,Unknown,not coded,"Protect the floors, both sides",General conditions,2 * plan_length * strip,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,1,,strip = 4 ft,Assumed,a 4 ft run of floor protection each side: the estimator's allowance
+Take down a partition,Wall,,,,Unknown,not coded,Dust barrier,General conditions,barrier * height,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,1,,barrier = unknown ft,Unknown,where the work is closed off is the job's to say: give its length
+Take down a partition,Wall,,,,Unknown,not coded,Take down the partition,Subcontract,face_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,2,
+Take down a partition,Wall,,,,Unknown,not coded,Haul off and dump,Subcontract,net_area * thickness * swell,,,,,,,,,,,,$?/CY,Unknown,no price entered,,,2,,swell = 1.5,Assumed,broken board and framing lie loose at about half again their volume in place: the estimator's allowance; the hauler's box is what is paid for
+Take down a partition,Wall,,,,Unknown,not coded,Patch the floor where it stood,Subcontract,plan_length * thickness,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,9,
+Take down a partition,Wall,,,,Unknown,not coded,Patch the ceiling where it stood,Subcontract,plan_length * thickness,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,9,
+Take down a partition,Wall,,,,Unknown,not coded,Patch the walls it met,Subcontract,ends,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,9,,ends = 2,Assumed,one patch at each end; a wall that ends free has one
+Take down a partition,Wall,,,,Unknown,not coded,Shore the floor above,Labor,plan_length,,,,,,,hr,unknown LF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,yes,2,
+"Beam, engineered lumber",Beam,,,,Unknown,not coded,"Beam, engineered lumber",Material,length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,6,
+"Beam, engineered lumber",Beam,,,,Unknown,not coded,Hangers and bearing hardware,Material,hardware,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,6,,hardware = 2,Assumed,one hanger or bearing plate at each end of the beam: the engineer's connection detail decides
+"Beam, engineered lumber",Beam,,,,Unknown,not coded,Set the beam,Labor,length,,,,,,,hr,unknown LF/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,6,
+Post,Post,,,,Unknown,not coded,Post,Material,1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,6,
+Post,Post,,,,Unknown,not coded,Post cap and base,Material,hardware,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,6,Post cap and base,hardware = 2,Assumed,a cap at the top and a base at the foot: the engineer's connection detail decides
+Post,Post,,,,Unknown,not coded,Set the post,Labor,1,,,,,,,hr,unknown EA/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,6,
+"Pad footing, formed",PadFooting,,,,Unknown,not coded,Pad concrete,Material,volume,,,,,,,,,,,,$?/CY,Unknown,no price entered,,,3,Concrete
+"Pad footing, formed",PadFooting,,,,Unknown,not coded,Pad forms,Subcontract,form_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,3,
+"Pad footing, formed",PadFooting,,,,Unknown,not coded,"Form, place and strip",Labor,volume,,,,,,,hr,unknown CY/hr,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,3,
+Bought and set,"Equipment, Fixture, Furnishing",,,,Unknown,not coded,The item itself,Material,1,,,,,,,,,,,,,,,yes,,,
+Bought and set,"Equipment, Fixture, Furnishing",,,,Unknown,not coded,Set in place,Labor,1,,,,,,,hr,unknown hr/EA,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,11,

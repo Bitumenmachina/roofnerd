@@ -398,12 +398,14 @@ fn step_7_the_saved_job_has_one_entry_on_an_item_and_an_old_job_opens_as_it_was(
 #[test]
 fn a_price_list_row_that_names_an_item_priced_as_nothing_sets_its_price_and_says_it_prices_nothing_yet() {
     let (mut job, _, _) = two();
+    // Call 385 point 3: the starter's materials are in the job before the list comes in.
+    let materials_before = job.world.query::<(&Node, &Kind)>().iter(&job.world).filter(|(_, k)| **k == Kind::Material).count();
     let said = price_list(&mut job, None, "1850");
     assert!(said.done.iter().any(|d| d.contains("$1,850.00/EA")), "{said:?}");
     assert!(said.notes.iter().any(|n| n.contains("prices nothing on the job yet") && n.contains(HEATER)), "{:?}", said.notes);
     // No material was made for it: the item is its own entry, and the price list has one row for it.
     let mut q = job.world.query::<(&Node, &Kind)>();
-    assert!(!q.iter(&job.world).any(|(_, k)| *k == Kind::Material));
+    assert_eq!(q.iter(&job.world).filter(|(_, k)| **k == Kind::Material).count(), materials_before);
     let prices = tables::prices_out(&mut job);
     assert_eq!(prices.iter().filter(|r| r[0] == HEATER).count(), 1, "{prices:?}");
     // Priced as something afterwards, it is priced from that entry with no further word.

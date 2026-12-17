@@ -351,7 +351,17 @@ pub fn derive(world: &mut World) -> Vec<String> {
                 },
             };
             for line in &cost.lines {
-                lq.insert(line.description.clone(), lines::figures(me, &on, line, &stock, condition.map(|c| &c.0)));
+                // A line made of a material it names (call 384) is priced by that material, found by its name as the
+                // element's is; the element's own stays for the lines made of it.
+                let named = line.made_of.as_ref().map(|name| {
+                    let found: Vec<&(String, String, Supply)> = materials.iter().filter(|(n, p, _)| p == name || crate::check::same_name(n, name)).collect();
+                    match found.as_slice() {
+                        [(name, path, supply)] => lines::Stock::Found { path, name, status: Status::Known, supply },
+                        [] => lines::Stock::Missing(format!("the line is made of {name:?}, and the job has no material of that name")),
+                        many => lines::Stock::Missing(format!("the line is made of {name:?}, and the job has {} materials of that name ({})", many.len(), many.iter().map(|f| f.1.clone()).collect::<Vec<_>>().join(", "))),
+                    }
+                });
+                lq.insert(line.description.clone(), lines::figures(me, &on, line, named.as_ref().unwrap_or(&stock), condition.map(|c| &c.0)));
             }
         }
         let new_lq = LineQuantities(lq);

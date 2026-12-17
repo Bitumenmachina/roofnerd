@@ -550,12 +550,17 @@ pub struct CostLine {
     /// what it costs are the material's, so changing the element's material reprices it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub of_material: bool,
+    /// The material the line is made of, by its name in the job's price list (call 384): how it is ordered and what it
+    /// costs are that material's, as for a line made of the element's material; waste, the quantity and the stretch-out
+    /// stay the line's. Never with `of_material`. Saved only where it is said, so a job saved before reads as it was.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub made_of: Option<String>,
 }
 
 impl CostLine {
     /// A line priced by one measure and nothing else.
     pub fn of(description: &str, quantity: &str, unit_cost: Val<f64>) -> CostLine {
-        CostLine { description: description.into(), quantity: quantity.into(), stretch_out: None, inputs: BTreeMap::new(), waste: None, order: None, unit_cost, class: None, division: None, off: false, of_material: false }
+        CostLine { description: description.into(), quantity: quantity.into(), stretch_out: None, inputs: BTreeMap::new(), waste: None, order: None, unit_cost, class: None, division: None, off: false, of_material: false, made_of: None }
     }
     /// A line made of the element's material: ordered and priced as the material is.
     pub fn of_material(description: &str, quantity: &str) -> CostLine {
@@ -568,6 +573,11 @@ impl CostLine {
     }
     pub fn is_no_price_of_its_own(v: &Val<f64>) -> bool {
         *v == CostLine::no_price_of_its_own()
+    }
+    /// The line's price and how it is ordered are a material's: the element's (`of_material`) or a named one
+    /// (`made_of`). Such a line carries neither itself.
+    pub fn priced_by_material(&self) -> bool {
+        self.of_material || self.made_of.is_some()
     }
     /// The line is in-house work: it is priced in hours.
     pub fn in_hours(&self) -> bool {

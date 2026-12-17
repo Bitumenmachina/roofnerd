@@ -281,11 +281,16 @@ fn the_list_is_in_the_order_the_estimate_waits_on_it() {
     let mut job = heaters();
     job.add_material("Zinc sheet (made up)", "sheet").unwrap();
     set_price(&mut job, "Zinc sheet (made up)", None, Some("41"), assumed()).unwrap();
-    let names: Vec<String> = price_list(&mut job).rows.into_iter().map(|r| r.name).collect();
-    assert_eq!(names, [HEATER, "Zinc sheet (made up)"]);
+    // Call 385 point 3: the two it names come first, in that order; after them the starter's, none priced.
+    let rows = price_list(&mut job).rows;
+    let names: Vec<String> = rows.iter().map(|r| r.name.clone()).collect();
+    assert_eq!(names[..2], [HEATER, "Zinc sheet (made up)"]);
+    assert!(rows[2..].iter().all(|r| r.price.value.is_none()), "{names:?}");
     set_price(&mut job, HEATER, None, Some("1850"), assumed()).unwrap();
-    let names: Vec<String> = price_list(&mut job).rows.into_iter().map(|r| r.name).collect();
-    assert_eq!(names, [HEATER, "Zinc sheet (made up)"], "$3,700.00 riding is ahead of nothing riding");
+    let rows = price_list(&mut job).rows;
+    let names: Vec<String> = rows.iter().map(|r| r.name.clone()).collect();
+    assert_eq!(names[..2], [HEATER, "Zinc sheet (made up)"], "$3,700.00 riding is ahead of nothing riding");
+    assert!(rows[2..].iter().all(|r| r.price.value.is_none()), "{names:?}");
 }
 
 /// A name written another way is found, and so is a path. (The job holds no material and item of one name: it

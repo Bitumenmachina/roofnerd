@@ -1,6 +1,6 @@
 use super::*;
 
-pub const ASSEMBLY_HEADINGS: [&str; 27] = [
+pub const ASSEMBLY_HEADINGS: [&str; 28] = [
     "Assembly",
     "Goes on",
     "Cost code",
@@ -28,7 +28,17 @@ pub const ASSEMBLY_HEADINGS: [&str; 27] = [
     "Made of the element's material",
     "Off",
     "Division",
+    "Made of",
 ];
+
+/// How a library's headings were written: before a line carried its division, before a line named what it is made of
+/// (call 384), or as now.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub(super) enum Written {
+    BeforeDivision,
+    BeforeMadeOf,
+    Now,
+}
 
 /// The headings as this program wrote them before a line carried its division, and
 /// when it called a line's cost type its class: a library written then still reads.
@@ -116,8 +126,10 @@ pub(super) fn is_yes(cell: &str) -> bool {
     matches!(cell.trim().to_lowercase().as_str(), "yes" | "y" | "true")
 }
 
-/// One cost line as the cells after an assembly's (or an element's) own: from `Line` on.
-pub(super) fn line_out(l: &crate::components::CostLine) -> Vec<String> {
+/// One cost line as the cells after an assembly's (or an element's) own: from `Line` on. A line made of a material
+/// (call 384) carries the material's cells where its own order and price would be (`material`, as the job has it), so
+/// that the table alone brings the material back.
+pub(super) fn line_out(l: &crate::components::CostLine, material: Option<&Supply>) -> Vec<String> {
     let said = |s: Status| status_said(s).to_string();
     let mut row = vec![l.description.clone(), l.class.map(|c| c.title().to_string()).unwrap_or_default(), l.quantity.clone()];
     match &l.stretch_out {
@@ -128,27 +140,34 @@ pub(super) fn line_out(l: &crate::components::CostLine) -> Vec<String> {
         Some(v) => row.extend([v.value.map(exact).unwrap_or_else(|| "unknown".to_string()), said(v.status), v.source.clone()]),
         None => row.extend([String::new(), String::new(), String::new()]),
     }
-    match &l.order {
+    let (order, price) = match (&l.made_of, material) {
+        (Some(_), Some(m)) => (m.order.as_ref(), Some(&m.price)),
+        (Some(_), None) => (None, None),
+        (None, _) => (l.order.as_ref(), Some(&l.unit_cost).filter(|v| !crate::components::CostLine::is_no_price_of_its_own(v))),
+    };
+    match order {
         Some(o) => row.extend([o.unit.clone(), figure_out(&o.factor), if o.round_up { "yes" } else { "no" }.to_string(), said(o.factor.status), o.factor.source.clone()]),
         None => row.extend(std::iter::repeat_n(String::new(), 5)),
     }
-    if crate::components::CostLine::is_no_price_of_its_own(&l.unit_cost) {
-        row.extend([String::new(), String::new(), String::new()]);
-    } else {
-        row.extend([rate_out(&l.unit_cost), said(l.unit_cost.status), l.unit_cost.source.clone()]);
+    match price {
+        None => row.extend([String::new(), String::new(), String::new()]),
+        Some(v) => row.extend([rate_out(v), said(v.status), v.source.clone()]),
     }
     row.push(yes(l.of_material));
     row.push(yes(l.off));
     row.push(l.division.map(|d| d.number().to_string()).unwrap_or_default());
+    row.push(l.made_of.clone().unwrap_or_default());
     for (name, v) in &l.inputs {
         row.extend([format!("{name} = {}", length_out(v)), said(v.status), v.source.clone()]);
     }
     row
 }
 
-/// The cells of `line_out`, read back. `cells` starts at `Line`. `with_division` is
-/// false for a library written before a line carried its division.
-pub(super) fn line_in(cells: &[String], with_division: bool) -> Result<crate::components::CostLine, String> {
+/// The cells of `line_out`, read back. `cells` starts at `Line`; `written` says how the library's headings were. A line
+/// made of a material comes with the material as its row gives it: what it is bought by (the unit of its "Unit cost"),
+/// how it is ordered and its price, each as sure as the row says and from where the row says.
+pub(super) fn line_in(cells: &[String], written: Written) -> Result<(crate::components::CostLine, Option<(String, Supply)>), String> {
+    let with_division = written != Written::BeforeDivision;
     use crate::components::{Class, CostLine, Division};
     let cell = |i: usize| cells.get(i).map(|s| s.trim()).unwrap_or("");
     let how = |i: usize, what: &str| -> Result<(Status, String), String> {
@@ -193,8 +212,17 @@ pub(super) fn line_in(cells: &[String], with_division: bool) -> Result<crate::co
         "" => None,
         text => Some(Division::parse(text)?),
     };
+    let made_of = match cell(20) {
+        _ if written != Written::Now => None,
+        "" => None,
+        name => Some(name.to_string()),
+    };
     let mut inputs = BTreeMap::new();
-    let mut i = if with_division { 20 } else { 19 };
+    let mut i = match written {
+        Written::BeforeDivision => 19,
+        Written::BeforeMadeOf => 20,
+        Written::Now => 21,
+    };
     while i < cells.len() {
         if !cell(i).is_empty() {
             let (name, value) = cell(i).split_once('=').ok_or_else(|| format!("{:?} is not a figure by name, like spacing = 12 in", cell(i)))?;
@@ -203,7 +231,19 @@ pub(super) fn line_in(cells: &[String], with_division: bool) -> Result<crate::co
         }
         i += 3;
     }
-    Ok(CostLine { description, quantity: cell(2).to_string(), stretch_out, inputs, waste, order, unit_cost, class, division, off: is_yes(cell(18)), of_material: is_yes(cell(17)) })
+    let of_material = is_yes(cell(17));
+    let Some(name) = made_of else {
+        return Ok((CostLine { description, quantity: cell(2).to_string(), stretch_out, inputs, waste, order, unit_cost, class, division, off: is_yes(cell(18)), of_material, made_of: None }, None));
+    };
+    if of_material {
+        return Err(format!("it is made of {name:?} and also of the element's material; a line is made of one or the other"));
+    }
+    if CostLine::is_no_price_of_its_own(&unit_cost) {
+        return Err(format!("it is made of {name:?}, and does not say what {name:?} is bought by: give its unit cost, like $?/sheet where there is no price yet"));
+    }
+    let supply = Supply { order, price: unit_cost, quotes: BTreeMap::new() };
+    let line = CostLine { description, quantity: cell(2).to_string(), stretch_out, inputs, waste, order: None, unit_cost: CostLine::no_price_of_its_own(), class, division, off: is_yes(cell(18)), of_material, made_of: Some(name.clone()) };
+    Ok((line, Some((name, supply))))
 }
 
 pub(super) fn kind_said(k: Kind) -> String {
@@ -214,10 +254,24 @@ pub(super) fn kind_read(text: &str) -> Option<Kind> {
     serde_json::from_value(serde_json::Value::String(text.trim().to_string())).ok()
 }
 
+/// The job's materials and items that have a price, by their name as two names are compared: what a line made of one
+/// (call 384) is written out with. A name two of them answer to is left out: such a line is priced by neither.
+fn materials_by_name(job: &mut Job) -> std::collections::HashMap<String, Option<Supply>> {
+    let mut found: std::collections::HashMap<String, Option<Supply>> = std::collections::HashMap::new();
+    let mut q = job.world.query::<(&Node, &Kind, &Supply)>();
+    for (n, k, supply) in q.iter(&job.world) {
+        if matches!(*k, Kind::Material | Kind::Type) {
+            found.entry(check::plain_name(&n.name)).and_modify(|s| *s = None).or_insert_with(|| Some(supply.clone()));
+        }
+    }
+    found
+}
+
 /// The job's assemblies (its conditions, each with the lines it puts on what it goes on)
 /// as rows.
 pub fn assemblies_out(job: &mut Job) -> Vec<Vec<String>> {
     use crate::components::Recipe;
+    let materials = materials_by_name(job);
     let mut body: Vec<Vec<String>> = Vec::new();
     for e in job.order.clone() {
         let (Some(node), Some(recipe)) = (job.world.get::<Node>(e), job.world.get::<Recipe>(e)) else { continue };
@@ -229,7 +283,8 @@ pub fn assemblies_out(job: &mut Job) -> Vec<Vec<String>> {
         }
         for line in &recipe.cost.lines {
             let mut row = own.clone();
-            row.extend(line_out(line));
+            let material = line.made_of.as_deref().and_then(|m| materials.get(&check::plain_name(m))).and_then(|s| s.as_ref());
+            row.extend(line_out(line, material));
             body.push(row);
         }
     }
@@ -243,16 +298,40 @@ pub fn assemblies_out(job: &mut Job) -> Vec<Vec<String>> {
     rows
 }
 
+/// Two rows' word for one material agree: bought by one unit, at one price, ordered the same way.
+fn same_material(a: &Supply, b: &Supply) -> bool {
+    let order = |o: &Option<Order>| o.as_ref().map(|o| (o.unit.clone(), o.factor.value.map(f64::to_bits), o.factor.unit.clone(), o.round_up));
+    a.price.value.map(f64::to_bits) == b.price.value.map(f64::to_bits) && a.price.unit == b.price.unit && order(&a.order) == order(&b.order)
+}
+
+/// What a row says of a material, where another row says otherwise: its price (and the unit it is bought by), and how it
+/// is ordered where that is what differs.
+fn material_said(s: &Supply, other: &Supply) -> String {
+    let price = s.price.value.map(|x| format!("${}/{}", exact(x), s.price.unit.trim_start_matches("$/"))).unwrap_or_else(|| format!("no price, bought by the {}", s.price.unit.trim_start_matches("$/")));
+    let order = |o: &Option<Order>| o.as_ref().map(|o| (o.factor.value.map(f64::to_bits), o.factor.unit.clone(), o.round_up));
+    if order(&s.order) == order(&other.order) {
+        return price;
+    }
+    match &s.order {
+        Some(o) => format!("{price}, ordered at {}{}", figure_out(&o.factor), if o.round_up { ", whole ones" } else { "" }),
+        None => format!("{price}, with no \"ordered at\""),
+    }
+}
+
 /// Bring an assembly library in: a table this program wrote. An assembly the job already
 /// has by that name is left as it is: counted as the same if it is, listed if it differs.
+/// A line made of a material (call 384) finds it by name in the job; where the job has none it is made from the row,
+/// and two rows that say one material is bought or priced two ways are refused, with every assembly that names it.
 pub fn assemblies_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>) -> Result<Brought, String> {
     use crate::components::{Cost, CostCode, Recipe};
     let head = rows.first().ok_or("the table is empty")?;
-    let Some(with_division) = assembly_head(head) else {
+    let Some(written) = assembly_head(head) else {
         return Err(format!("this is not an assembly library this program wrote: its headings have to be, in order: {}", ASSEMBLY_HEADINGS.join(", ")));
     };
     all_or_nothing(job, |job| {
         let mut out = Brought { rows: rows.len() - 1, ..Brought::default() };
+        let mut materials_added: Vec<String> = Vec::new();
+        let mut not_as_job: Vec<String> = Vec::new();
         // Rows gathered by assembly, in the order each is first named.
         let mut gathered: Vec<(String, Vec<(usize, &Vec<String>)>)> = Vec::new();
         for (i, row) in rows.iter().enumerate().skip(1) {
@@ -268,11 +347,15 @@ pub fn assemblies_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usiz
             }
         }
         let root = job.world.get::<Node>(job.root()).map(|n| n.path.clone()).ok_or("the job has no root")?;
-        for (name, its) in gathered {
+        // Each assembly read whole: its recipe and the materials its lines are made of (row, name, as the row says it), or
+        // the row at fault and why.
+        type Made = Result<(Recipe, Vec<(usize, String, Supply)>), (Option<usize>, String)>;
+        let mut read: Vec<(String, Vec<usize>, Made)> = Vec::new();
+        for (name, its) in &gathered {
             let first = its[0].1;
             let cell = |i: usize| first.get(i).map(|s| s.trim()).unwrap_or("");
             // (A fault says which row it is in, when it is in one: J17A-18.)
-            let made = (|| -> Result<Recipe, (Option<usize>, String)> {
+            let made = (|| -> Made {
                 // Every row of an assembly says the same of the assembly itself: what it
                 // goes on and its cost code. Two that differ are two assemblies under one
                 // name, and neither is taken for the other.
@@ -284,15 +367,46 @@ pub fn assemblies_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usiz
                 let value = if cell(2).is_empty() && cell(3).is_empty() && cell(4).is_empty() { None } else { Some(CostCode { scheme: cell(4).to_string(), code: cell(2).to_string(), title: cell(3).to_string() }) };
                 let code = Val { value, unit: String::new(), status, source: cell(6).to_string() };
                 let mut lines = Vec::new();
-                for (n, row) in &its {
+                let mut materials = Vec::new();
+                for (n, row) in its {
                     if row.len() > 7 && row[7..].iter().any(|c| !c.trim().is_empty()) {
-                        lines.push(line_in(&row[7..], with_division).map_err(|why| (Some(*n), format!("its line {:?}: {why}", row.get(7).map(|s| s.as_str()).unwrap_or(""))))?);
+                        let (line, material) = line_in(&row[7..], written).map_err(|why| (Some(*n), format!("its line {:?}: {why}", row.get(7).map(|s| s.as_str()).unwrap_or(""))))?;
+                        lines.push(line);
+                        if let Some((m, supply)) = material {
+                            materials.push((*n, m, supply));
+                        }
                     }
                 }
-                Ok(Recipe { applies_to, cost: Cost { code, lines } })
+                Ok((Recipe { applies_to, cost: Cost { code, lines } }, materials))
             })();
-            let numbers: Vec<usize> = its.iter().map(|(n, _)| *n).collect();
-            let recipe = match made {
+            read.push((name.clone(), its.iter().map(|(n, _)| *n).collect(), made));
+        }
+        // One material, said two ways in this table: the first row that says it, and each that says it otherwise.
+        let mut first_said: std::collections::HashMap<String, (usize, String, Supply)> = std::collections::HashMap::new();
+        let mut disagree: std::collections::HashMap<String, Vec<(usize, String)>> = std::collections::HashMap::new();
+        for (_, _, made) in &read {
+            let Ok((_, materials)) = made else { continue };
+            for (n, m, supply) in materials {
+                let key = check::plain_name(m);
+                match first_said.get(&key) {
+                    None => {
+                        first_said.insert(key, (*n, m.clone(), supply.clone()));
+                    }
+                    Some((first, name, said)) if !same_material(said, supply) => {
+                        let why = format!("{name:?} is {} in row {first} and {} in row {n}: one material is bought and priced one way", material_said(said, supply), material_said(supply, said));
+                        let rows = disagree.entry(key.clone()).or_default();
+                        for r in [*first, *n] {
+                            if !rows.iter().any(|(x, _)| *x == r) {
+                                rows.push((r, why.clone()));
+                            }
+                        }
+                    }
+                    Some(_) => {}
+                }
+            }
+        }
+        for (name, numbers, made) in read {
+            let (recipe, materials) = match made {
                 Ok(r) => r,
                 // The row at fault is named for what is wrong with it; the rest of the
                 // assembly's rows are said to be left out with it, not blamed for it.
@@ -304,18 +418,62 @@ pub fn assemblies_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usiz
                     continue;
                 }
             };
+            // A line made of a material the table says two ways: the assembly is refused whole, the rows at fault named.
+            let faults: Vec<(usize, String)> = materials.iter().filter_map(|(_, m, _)| disagree.get(&check::plain_name(m))).flatten().filter(|(n, _)| numbers.contains(n)).cloned().collect();
+            if !faults.is_empty() {
+                let named: Vec<String> = faults.iter().map(|(n, _)| format!("row {n}")).collect();
+                out.not_used.extend(numbers.iter().map(|n| match faults.iter().find(|(r, _)| r == n) {
+                    Some((_, why)) => (*n, format!("{name}: {why}")),
+                    None => (*n, format!("{name}: nothing wrong with this row; it is left out with the rest of its assembly, which is refused whole because of {}", named.join(" and "))),
+                }));
+                continue;
+            }
+            // A material the job has already: the job's stands, and a row that says it otherwise is named (call 385 point 4).
+            {
+                let has = materials_by_name(job);
+                for (n, m, supply) in &materials {
+                    if let Some(Some(theirs)) = has.get(&check::plain_name(m)) {
+                        if !same_material(theirs, supply) {
+                            not_as_job.push(format!("row {n} ({m}: {}, the job has {})", material_said(supply, theirs), material_said(theirs, supply)));
+                        }
+                    }
+                }
+            }
             // An assembly the job has by this name.
             let known: Option<(String, Option<Recipe>)> = {
                 let mut q = job.world.query::<(&Node, &Kind, Option<&Recipe>)>();
                 q.iter(&job.world).find(|(n, k, _)| **k == Kind::Condition && check::same_name(&n.name, &name)).map(|(n, _, r)| (n.path.clone(), r.cloned()))
             };
             match known {
-                Some((_, Some(has))) if has == recipe => out.same += its.len(),
+                Some((_, Some(has))) if has == recipe => out.same += numbers.len(),
                 Some((path, _)) => out.not_used.extend(numbers.iter().map(|n| (*n, format!("the job already has an assembly called {name:?} ({path}) and it is not the same: it was left as it is")))),
                 None => {
                     if let Err(why) = check::recipe(&format!("the assembly {name:?}"), Kind::Condition, &recipe) {
                         out.not_used.extend(numbers.iter().map(|n| (*n, why.clone())));
                         continue;
+                    }
+                    // What its lines are made of, where the job has none of that name: made as the row says it.
+                    let mut made_here: Vec<(String, String, Supply)> = Vec::new();
+                    let has = materials_by_name(job);
+                    for (n, m, supply) in &materials {
+                        let key = check::plain_name(m);
+                        if has.contains_key(&key) || made_here.iter().any(|(k, _, _)| *k == key) {
+                            continue;
+                        }
+                        if let Err(why) = check::supply(m, Kind::Material, supply) {
+                            made_here.clear();
+                            out.not_used.extend(numbers.iter().map(|r| (*r, if r == n { format!("{name}: it is made of {m:?}, which cannot be made from this row: {why}") } else { format!("{name}: nothing wrong with this row; it is left out with the rest of its assembly, which is refused whole because of row {n}") })));
+                            break;
+                        }
+                        made_here.push((key, m.clone(), supply.clone()));
+                    }
+                    if out.not_used.iter().any(|(r, _)| numbers.contains(r)) {
+                        continue;
+                    }
+                    for (_, m, supply) in made_here {
+                        let path = job.add(&root, Kind::Material, &m)?;
+                        job.put(&path, supply)?;
+                        materials_added.push(m);
                     }
                     let count = recipe.cost.lines.len();
                     let path = job.add(&root, Kind::Condition, &name)?;
@@ -324,18 +482,37 @@ pub fn assemblies_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usiz
                 }
             }
         }
+        if !not_as_job.is_empty() {
+            let n = not_as_job.len();
+            let shown = if n > 4 { format!("{}; and {} more", not_as_job[..4].join("; "), n - 4) } else { not_as_job.join("; ") };
+            out.notes.push(format!("{} {} a material otherwise than the job has it, and the job's price list stands: {shown}", crate::view::so_many(n, "row"), if n == 1 { "says" } else { "say" }));
+        }
+        if !materials_added.is_empty() {
+            let n = materials_added.len();
+            let shown = if n > 4 { format!("{}; and {} more", materials_added[..4].join("; "), n - 4) } else { materials_added.join("; ") };
+            out.notes.push(format!("{} the lines are made of {} added to the price list: {shown}", crate::view::so_many(n, "material"), if n == 1 { "is" } else { "are" }));
+        }
         Ok(out)
     })
 }
 
-/// Whether a row of headings is an assembly library's, as this program wrote it (and if so whether with the division): its headings in order, with the division's or
-/// (a library written before a line carried its division) without. A library written before a line carried its division has one heading fewer.
-fn assembly_head(head: &[String]) -> Option<bool> {
-    let wanted: Vec<String> = ASSEMBLY_HEADINGS.iter().map(|h| heading(h)).collect();
-    let before: Vec<String> = assembly_headings_before().iter().map(|h| heading(h)).collect();
+/// How a row of headings was written, if it is an assembly library's as this program wrote it: its headings in order, as now,
+/// or as before a line named what it is made of, or as before a line carried its division (one heading fewer still).
+fn assembly_head(head: &[String]) -> Option<Written> {
     let got: Vec<String> = head.iter().map(|h| heading(h)).collect();
-    let with_division = got.len() >= wanted.len() && got[..wanted.len()] == wanted[..];
-    if with_division || (got.len() >= before.len() && got[..before.len()] == before[..]) { Some(with_division) } else { None }
+    let starts = |wanted: Vec<String>| got.len() >= wanted.len() && got[..wanted.len()] == wanted[..];
+    let now: Vec<String> = ASSEMBLY_HEADINGS.iter().map(|h| heading(h)).collect();
+    let before_made_of: Vec<String> = ASSEMBLY_HEADINGS[..27].iter().map(|h| heading(h)).collect();
+    let before: Vec<String> = assembly_headings_before().iter().map(|h| heading(h)).collect();
+    if starts(now) {
+        Some(Written::Now)
+    } else if starts(before_made_of) {
+        Some(Written::BeforeMadeOf)
+    } else if starts(before) {
+        Some(Written::BeforeDivision)
+    } else {
+        None
+    }
 }
 
 /// Whether a table's rows have the headings an assembly library's reader needs: its first row, the headings, in order.

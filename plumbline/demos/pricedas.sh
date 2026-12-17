@@ -200,7 +200,7 @@ echo "== p10"
 SUM="$(sha256sum "$T/h.json" | cut -c1-16)"
 check p10a "$([ "$SUM" = 880d9fd3c364b5f7 ] && echo yes || echo no)" "the sample whole house (sha256 begins) $SUM, was 880d9fd3c364b5f7"
 # The drawn cottage before p1: the same file from the program as it was (sha256 of what it wrote, first 16) and from this one.
-DRAWN=8e8699997b226bb9
+DRAWN=91f256040dff7537   # 8e8699997b226bb9 (before call 385: the starter now makes its materials and its lines say what they are made of)
 # The day a new job is stamped with is set aside (call 372): held whole, this line passed only on the day it was written.
 unstamped() { grep -v '"timestamp"' "$1" | sha256sum | cut -c1-16; }
 SUM="$(unstamped "$T/drawn.json")"
