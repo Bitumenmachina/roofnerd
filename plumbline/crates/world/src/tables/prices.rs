@@ -73,6 +73,24 @@ pub(super) fn unit_as_written(unit: &str) -> String {
     }
 }
 
+/// A unit as a price list's row writes it: as `unit_as_written`, and a count as a counter man writes it ("each", "ea",
+/// "pc", "pcs", "piece", "pieces", any case, a full stop after it) is EA (call 390, Y6).
+pub(super) fn list_unit(unit: &str) -> String {
+    let u = unit_as_written(unit);
+    if ["each", "ea", "pc", "pcs", "piece", "pieces"].iter().any(|w| u.eq_ignore_ascii_case(w)) {
+        "EA".to_string()
+    } else {
+        u
+    }
+}
+
+/// Whether a row's unit is the one a thing is bought by: the same as written, or a counter man's count where it is
+/// bought by the EA. A thing bought by the piece (a 16 ft plate) stays the piece: "each" is not taken for it.
+pub(super) fn same_unit(row: &str, by: &str) -> bool {
+    let u = unit_as_written(row);
+    u.eq_ignore_ascii_case(by) || (by.eq_ignore_ascii_case("EA") && list_unit(&u) == "EA")
+}
+
 /// A price as it is held: to the cent, or to the three or four places a supplier's list
 /// gives it to when it has them ($12.345/sheet is not said as $12.35, which would not
 /// multiply to the amount: J17A-11).
@@ -95,6 +113,10 @@ pub fn prices_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>,
 /// on purpose (call 206 point 13), or for a list brought in, whose $0.00 is a price only where the row itself says how
 /// sure it is and where it came from (call 389 point 4).
 pub(crate) fn prices_in_as(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>, supplier: Option<&str>, add: bool, how: Option<Entered>, by_hand: bool) -> Result<Brought, String> {
+    // A sheet to quote written before it had a Price column (call 390, Y8).
+    if columns(rows, &PRICE_COLUMNS, &PRICE_NEEDED).is_none() && rows.iter().take(HEADINGS_WITHIN).any(|r| ["what to quote", "quantity", "unit"].iter().all(|h| r.iter().any(|c| heading(c) == *h))) {
+        return Err("this sheet to quote has no Price column: write the sheet again (export supplier) and send that one".into());
+    }
     let mut cols = columns(rows, &PRICE_COLUMNS, &PRICE_NEEDED).ok_or_else(|| {
         "this is not a price list this program can read: within its first rows it has no row of headings with a column for what is priced (Material, Item or Description) and one for the price (Price, Unit price or Cost)".to_string()
     })?;
@@ -158,6 +180,17 @@ pub(crate) fn prices_in_as(job: &mut Job, rows: &[Vec<String>], numbers: Option<
             all.dedup();
             all
         };
+        // The supplier named for the list, as the job holds the name where it has that supplier (call 390, Y9).
+        let supplier: Option<String> = supplier.map(|w| suppliers.iter().find(|known| check::same_name(known, w)).cloned().unwrap_or_else(|| w.to_string()));
+        let supplier = supplier.as_deref();
+        // How many prices the job held of that supplier before this list, and how many of them it changes (call 390, Y2).
+        let held_before = supplier.map(|s| {
+            let mut q = job.world.query::<&Supply>();
+            q.iter(&job.world).filter(|sup| sup.quotes.get(s).is_some_and(|v| v.value.is_some())).count()
+        }).unwrap_or(0);
+        let mut changed_quotes = 0usize;
+        // Rows not quoted whose material already holds that supplier's price (call 390, Y3).
+        let mut earlier_stands = 0usize;
         if overruled {
             let how = how.as_ref().expect("overruled only with a how");
             out.notes.push(format!("the list's own columns for how sure each price is and where it came from were not read: every price is {}, {}, as you said", status_said(how.status), how.source));
@@ -177,9 +210,9 @@ pub(crate) fn prices_in_as(job: &mut Job, rows: &[Vec<String>], numbers: Option<
                 "" => supplier.map(check::plain_name),
                 named => Some(check::plain_name(named)),
             };
-            let mut unit = unit_as_written(cols.cell(row, "unit"));
+            let mut unit = list_unit(cols.cell(row, "unit"));
             if unit.is_empty() {
-                unit = price_cell(cols.cell(row, "price")).ok().and_then(|(_, u)| u).map(|u| unit_as_written(&u)).unwrap_or_default();
+                unit = price_cell(cols.cell(row, "price")).ok().and_then(|(_, u)| u).map(|u| list_unit(&u)).unwrap_or_default();
             }
             (check::plain_name(cols.cell(row, "material")), whose, unit.to_lowercase())
         };
@@ -192,6 +225,8 @@ pub(crate) fn prices_in_as(job: &mut Job, rows: &[Vec<String>], numbers: Option<
             Unchanged,
             /// Its price is typed over; its unit, how sure and where from read as ours.
             TypedOver,
+            /// A price typed on a row that says, in the job's own words, that the material has no price (call 390, Y4).
+            FilledIn,
             Not,
         }
         let as_ours: Vec<AsOurs> = rows
@@ -203,19 +238,22 @@ pub(crate) fn prices_in_as(job: &mut Job, rows: &[Vec<String>], numbers: Option<
                 let Some(own) = by_plain.get(&check::plain_name(cols.cell(row, "material"))).and_then(|p| job.find(p)).and_then(|e| job.world.get::<Supply>(e)).map(|s| s.price.clone()) else { return AsOurs::Not };
                 let by = own.unit.trim_start_matches("$/").to_string();
                 let words_ours = status_read(cols.cell(row, "status")) == Some(own.status) && cols.cell(row, "source") == own.source;
-                let unit_ours = unit_as_written(cols.cell(row, "unit")).eq_ignore_ascii_case(&by);
+                let unit_ours = same_unit(cols.cell(row, "unit"), &by);
                 let typed = cols.cell(row, "price");
-                let price_ours = if typed.is_empty() { Some(own.value.is_none()) } else { price_cell(typed).ok().map(|(x, u)| u.is_none_or(|u| unit_as_written(&u).eq_ignore_ascii_case(&by)) && own.value.is_some_and(|v| (v - x).abs() < 1e-9)) };
+                let price_ours = if typed.is_empty() { Some(own.value.is_none()) } else { price_cell(typed).ok().map(|(x, u)| u.is_none_or(|u| same_unit(&u, &by)) && own.value.is_some_and(|v| (v - x).abs() < 1e-9)) };
                 match price_ours {
                     _ if !(words_ours && unit_ours) => AsOurs::Not,
                     Some(true) => AsOurs::Unchanged,
+                    Some(false) if own.value.is_none() && own.status == Status::Unknown => AsOurs::FilledIn,
                     Some(false) => AsOurs::TypedOver,
                     None => AsOurs::Not,
                 }
             })
             .collect();
         // Ours come back: at least one row of it is our own, unchanged. Only then does a row typed over carry our words.
-        let ours_back = as_ours.contains(&AsOurs::Unchanged);
+        // Or a row of it says, in the job's own words, that a material has no price, and has a price typed on it: no
+        // supplier's own list says that (call 390, Y4).
+        let ours_back = as_ours.contains(&AsOurs::Unchanged) || as_ours.contains(&AsOurs::FilledIn);
         let mut typed_over = 0usize;
         let mut two_prices: std::collections::HashMap<(String, Option<String>, String), Vec<(usize, Option<f64>)>> = std::collections::HashMap::new();
         for (i, row) in rows.iter().enumerate().skip(cols.row + 1) {
@@ -244,11 +282,16 @@ pub(crate) fn prices_in_as(job: &mut Job, rows: &[Vec<String>], numbers: Option<
             }
             if quote_sheet && cols.cell(row, "price").is_empty() {
                 not_quoted += 1;
+                if let Some(s) = supplier {
+                    if by_plain.get(&check::plain_name(name)).and_then(|p| job.find(p)).and_then(|e| job.world.get::<Supply>(e)).is_some_and(|sup| sup.quotes.get(s).is_some_and(|v| v.value.is_some())) {
+                        earlier_stands += 1;
+                    }
+                }
                 continue;
             }
             // Our own row come back unchanged is not a quote: counted, not taken. A row of ours come back typed over is the
             // supplier's quote, and our words on it are not its (call 389 point 3, as ruled at the first hand-back).
-            let retyped = ours_back && as_ours[i] == AsOurs::TypedOver;
+            let retyped = ours_back && matches!(as_ours[i], AsOurs::TypedOver | AsOurs::FilledIn);
             if ours_back && as_ours[i] == AsOurs::Unchanged {
                 ours += 1;
                 continue;
@@ -309,7 +352,7 @@ pub(crate) fn prices_in_as(job: &mut Job, rows: &[Vec<String>], numbers: Option<
                     skip(format!("{name}: it does not say what it is bought by"));
                     continue;
                 }
-                (u, Some(other)) if !u.eq_ignore_ascii_case(&other) => {
+                (u, Some(other)) if !u.eq_ignore_ascii_case(&other) && !(list_unit(u) == "EA" && list_unit(&other) == "EA") => {
                     skip(format!("{name}: it is bought by the {u} and priced by the {other}"));
                     continue;
                 }
@@ -349,7 +392,7 @@ pub(crate) fn prices_in_as(job: &mut Job, rows: &[Vec<String>], numbers: Option<
             }
             let mut supply = job.world.get::<Supply>(e).cloned().ok_or_else(|| format!("{path} has no price to set"))?;
             let by = supply.price.unit.trim_start_matches("$/").to_string();
-            if !unit.eq_ignore_ascii_case(&by) {
+            if !same_unit(&unit, &by) {
                 skip(format!("{name}: priced by the {unit}; the job buys {known} by the {by}"));
                 continue;
             }
@@ -401,8 +444,12 @@ pub(crate) fn prices_in_as(job: &mut Job, rows: &[Vec<String>], numbers: Option<
                 (None, None) => format!("{known}: {}", said(&new)),
             };
             if was.as_ref().is_some_and(|old| old.value == new.value && old != &new) {
-                what = format!("{known}{}: {} still, now {} ({})", whose.as_ref().map(|s| format!(" from {s}")).unwrap_or_default(), said(&new), status_said(status), source);
+                let from = whose.as_ref().map(|s| format!(" from {s}")).unwrap_or_default();
+                // Where how sure is as it was, only where it came from changed, and that alone is said (call 390, Y5).
+                what = if was.as_ref().is_some_and(|old| old.status == new.status) { format!("{known}{from}: {} still, where from now {source}", said(&new)) } else { format!("{known}{from}: {} still, now {} ({})", said(&new), status_said(status), source) };
             }
+            // A price of the named supplier's that the job held, changed by this list (call 390, Y2).
+            let quote_changed = whose.is_some() && whose.as_deref() == supplier && was.as_ref().is_some_and(|old| old.value.is_some() && old.value != new.value);
             match &whose {
                 None => supply.price = new,
                 Some(s) => {
@@ -480,9 +527,15 @@ pub(crate) fn prices_in_as(job: &mut Job, rows: &[Vec<String>], numbers: Option<
             }
             job.put(&path, supply)?;
             out.done.push(what);
+            if quote_changed {
+                changed_quotes += 1;
+            }
             if retyped {
                 typed_over += 1;
             }
+        }
+        if changed_quotes >= 2 {
+            out.notes.push(format!("{changed_quotes} of {}'s {held_before} prices changed", supplier.unwrap_or_default()));
         }
         if typed_over > 0 {
             let s = supplier.unwrap_or_default();
@@ -499,6 +552,9 @@ pub(crate) fn prices_in_as(job: &mut Job, rows: &[Vec<String>], numbers: Option<
                 Some(s) => format!("{} {s} did not quote: nothing is set for {them}", crate::view::so_many(not_quoted, "row")),
                 None => format!("{} {} no price: nothing is set for {them}", crate::view::so_many(not_quoted, "row"), if not_quoted == 1 { "has" } else { "have" }),
             });
+            if let (Some(s), 1..) = (supplier, earlier_stands) {
+                out.notes.push(if earlier_stands == 1 { format!("1 of them has {s}'s earlier price; it stands") } else { format!("{earlier_stands} of them have {s}'s earlier price; it stands") });
+            }
         }
         // A list prices the job's materials. A cost line that is only named as one of
         // them, and is not made of it, does not take its price: an estimator who

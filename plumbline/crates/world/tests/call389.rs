@@ -302,3 +302,114 @@ fn y5_lines_at_nothing_are_counted_once_and_the_estimate_written_out_marks_each(
         assert_eq!(others, 2);
     }
 }
+
+// ---------------------------------------------------------------- after the judge (call 390)
+
+fn quote_of(list: &pricelist::PriceList, name: &str, supplier: &str) -> Option<pricelist::PriceCell> {
+    let at = list.suppliers.iter().position(|s| s == supplier)?;
+    row_of(list, name).suppliers.get(at).cloned().flatten()
+}
+
+#[test]
+fn y7_our_own_list_with_every_row_typed_over_is_ours_come_back() {
+    let (mut job, _, _) = two_walls();
+    set_price(&mut job, "Wall sheathing", None, Some("$18.40/sheet"), made_up()).unwrap();
+    let mut sent = tables::prices_out(&mut job);
+    for row in sent.iter_mut().skip(1) {
+        row[2] = if row[0] == "Wall sheathing" { "19.10".into() } else { "1.00".into() };
+    }
+    let rows_typed = sent.len() - 1;
+    let b = tables::prices_in(&mut job, &sent, None, Some("North Yard"), false, None).unwrap();
+    assert!(b.not_used.is_empty(), "{:?}", b.not_used);
+    assert_eq!(b.done.iter().filter(|d| d.contains(" from North Yard: ")).count(), rows_typed, "{:?}", b.done);
+    let list = price_list(&mut job);
+    for r in &list.rows {
+        let q = quote_of(&list, &r.name, "North Yard").unwrap_or_else(|| panic!("{} has no quote", r.name));
+        assert_eq!((q.status, q.source.as_str()), (Status::Assumed, "North Yard, typed on our price list"), "{}", r.name);
+    }
+    assert_eq!(row_of(&list, "Wall sheathing").price.value, Some(18.40));
+}
+
+#[test]
+fn y8_a_second_sheet_says_how_many_of_the_yards_prices_changed_and_that_its_earlier_price_stands() {
+    let (mut job, _, _) = two_walls();
+    let first = typed_in(to_quote(&mut job), &[("Wall sheathing", "19.10"), ("Gypsum board", "13.90"), ("Lap siding", "4.05")]);
+    tables::prices_in(&mut job, &first, None, Some("North Yard"), false, Some(quote())).unwrap();
+    let second = typed_in(to_quote(&mut job), &[("Wall sheathing", "19.50"), ("Lap siding", "4.15")]);
+    let b = tables::prices_in(&mut job, &second, None, Some("North Yard"), false, Some(quote())).unwrap();
+    assert!(b.notes.iter().any(|n| n == "1 of them has North Yard's earlier price; it stands"), "{:?}", b.notes);
+    assert!(b.notes.iter().any(|n| n == "2 of North Yard's 3 prices changed"), "{:?}", b.notes);
+    assert!(b.done.iter().any(|d| d.starts_with("Wall sheathing from North Yard: $19.10/sheet becomes $19.50/sheet")), "{:?}", b.done);
+    assert_eq!(quoted_by(&price_list(&mut job), "Gypsum board", "North Yard"), Some(13.90));
+    // One changed alone is said on its line, and not counted.
+    let third = typed_in(to_quote(&mut job), &[("Wall sheathing", "19.60"), ("Lap siding", "4.15")]);
+    let b = tables::prices_in(&mut job, &third, None, Some("North Yard"), false, Some(quote())).unwrap();
+    assert!(!b.notes.iter().any(|n| n.contains("prices changed")), "{:?}", b.notes);
+}
+
+#[test]
+fn y9_a_counter_mans_each_and_pcs_are_ea() {
+    let (mut job, _, _) = two_walls();
+    let ea = price_list(&mut job).rows.iter().find(|r| r.unit == "EA").map(|r| r.name.clone()).expect("a material bought by the EA");
+    for (i, unit) in ["each", "pcs", "Pc.", "EACH"].iter().enumerate() {
+        let price = format!("{}.25", 3 + i);
+        let list = rows(&format!("Material,Bought by,Price\n\"{ea}\",{unit},{price}\n"));
+        let b = tables::prices_in(&mut job, &list, None, Some("East Yard"), false, Some(made_up())).unwrap();
+        assert!(b.not_used.is_empty(), "{unit}: {:?}", b.not_used);
+        assert_eq!(quoted_by(&price_list(&mut job), &ea, "East Yard"), Some(price.parse().unwrap()), "{unit}");
+    }
+}
+
+#[test]
+fn y10_a_sheet_to_quote_with_no_price_column_is_refused_and_the_job_is_as_it_was() {
+    let (mut job, _, _) = two_walls();
+    let sheet: Vec<Vec<String>> = to_quote(&mut job).into_iter().map(|mut r| {
+        if r.len() == 8 {
+            r.pop();
+        }
+        r
+    }).collect();
+    let before = plumbline_world::file::save(&mut job);
+    let why = tables::prices_in(&mut job, &sheet, None, Some("North Yard"), false, Some(quote())).unwrap_err();
+    assert_eq!(why, "this sheet to quote has no Price column: write the sheet again (export supplier) and send that one");
+    assert_eq!(plumbline_world::file::save(&mut job), before);
+}
+
+#[test]
+fn y11_a_line_whose_quantity_is_0_is_marked_in_the_estimate_written_out() {
+    let (mut job, one, _) = two_walls();
+    set_price(&mut job, "Corner board", None, Some("$2.10/LF"), made_up()).unwrap();
+    job.derive();
+    let est = view::estimate(&mut job);
+    let corner = est.lines.iter().find(|l| l.path == one && l.material.as_deref() == Some("Corner board")).expect("wall 1 has its corner boards line");
+    assert_eq!((corner.priced.value, corner.amount.value), (Some(0.0), Some(0.0)), "{}", corner.amount.note);
+    assert_eq!(est.at_nothing, 0, "the recap's count is of lines at $0.00 a price");
+    for formulas in [false, true] {
+        let sheet = export::values(&export::estimate_out(&mut job, formulas));
+        let head = sheet.iter().position(|r| r.first().map(String::as_str) == Some("Element")).unwrap();
+        let note = sheet[head].iter().position(|c| c == "Note").unwrap();
+        let row = sheet.iter().skip(head + 1).find(|r| r.get(1).map(String::as_str) == Some(corner.description.as_str())).unwrap();
+        assert!(row[note].contains("the line's quantity is 0, so it comes to nothing"), "{row:?}");
+    }
+}
+
+#[test]
+fn y5_a_price_whose_where_from_alone_changed_says_that() {
+    let (mut job, _, _) = two_walls();
+    let a = rows("Material,Bought by,Price\nLap siding,SF,4.25\n");
+    tables::prices_in(&mut job, &a, None, None, false, Some(made_up())).unwrap();
+    let b = tables::prices_in(&mut job, &a, None, None, false, Some(Entered { status: Status::Assumed, source: "a second made-up list" })).unwrap();
+    assert_eq!(b.done, ["Lap siding: $4.25/SF still, where from now a second made-up list"]);
+    let c = tables::prices_in(&mut job, &a, None, None, false, Some(Entered { status: Status::Known, source: "a third made-up list" })).unwrap();
+    assert_eq!(c.done, ["Lap siding: $4.25/SF still, now Known (a third made-up list)"]);
+}
+
+#[test]
+fn y9_the_supplier_is_named_as_the_job_holds_the_name() {
+    let (mut job, _, _) = two_walls();
+    let first = typed_in(to_quote(&mut job), &[("Wall sheathing", "19.10")]);
+    tables::prices_in(&mut job, &first, None, Some("North Yard"), false, Some(quote())).unwrap();
+    let b = tables::prices_in(&mut job, &first, None, Some("north  yard"), false, Some(quote())).unwrap();
+    assert!(b.notes.iter().any(|n| n == "11 rows North Yard did not quote: nothing is set for them"), "{:?}", b.notes);
+    assert!(b.notes.iter().all(|n| !n.contains("north  yard")), "{:?}", b.notes);
+}

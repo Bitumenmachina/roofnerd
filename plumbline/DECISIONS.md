@@ -18344,3 +18344,20 @@ its tables out as it did. Nine findings, ruled:
 Expectations: none of an existing test or demonstration moves. Should
 the estimate written out for an older demonstration gain the
 quantity-0 words, that is this call's Y1 and is named as built.
+
+**As built (call 390).** The eight mends are in `tables/prices.rs` and
+`export.rs`, by the worker in one round, its diff read by the lead (no
+test or demonstration removed, renamed or eased; `call196` untouched),
+with seven tests added to `crates/world/tests/call389.rs` and steps y7
+to y11 to `demos/yard.sh`. Said now and not before: "N of <supplier>'s
+P prices changed"; "N of them have <supplier>'s earlier price; it
+stands"; "<material> from <supplier>: <price> still, where from now
+<source>"; "this sheet to quote has no Price column: write the sheet
+again (export supplier) and send that one"; and in the Note of the
+estimate written out, "the line's quantity is 0, so it comes to
+nothing" where the screen says it. No older demonstration's written
+estimate moved by that. A counter man's "each" is EA only where the
+job buys the thing by the EA: a plate bought by the piece stays the
+piece. Not right: a material added new from a list keeps its unit as
+written ("each"); P counts a supplier's prices held, not rows it once
+sent with none.

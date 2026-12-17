@@ -146,7 +146,8 @@ fn note_of(l: &SheetLine) -> String {
         said.push(l.amount.note.clone());
     }
     // A line at $0.00 as entered carries the words the screen has (call 389 point 6).
-    if l.amount.value.is_some() && l.amount.note == crate::lines::ZERO_PRICE {
+    // And a line whose quantity is 0, as the screen says it (call 390, Y1).
+    if l.amount.value.is_some() && (l.amount.note == crate::lines::ZERO_PRICE || l.amount.note == crate::lines::ZERO_QUANTITY) {
         said.push(l.amount.note.clone());
     }
     // What the quantity rests on, where its figure says (call 142).

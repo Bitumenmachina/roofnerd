@@ -173,6 +173,60 @@ IN_CSV="$(rows "$T/out.csv" | grep -F 'Paint, two coats' | grep -cF "$MARK")"
 IN_BOOK="$(book "$T/out.xlsx" | grep -F 'Paint, two coats' | grep -cF "$MARK")"
 check y5 "$([ "$(grep -cF "2 lines are priced at \$0.00" <<<"$EST")" = 1 ] && [ "$(has "$NONE" "priced at \$0.00")" = no ] && [ "$IN_CSV" = 2 ] && [ "$IN_BOOK" = 2 ] && echo yes || echo no)" "the recap: $(grep -F 'priced at $0.00' <<<"$EST" | tr -s ' '); with none at \$0.00 it says $(grep -cF 'priced at $0.00' <<<"$NONE") such line; the two Paint lines marked in out.csv $IN_CSV, in out.xlsx $IN_BOOK (by hand 2 and 2)"
 
+# ---- y7. Our own list with every row typed over (call 390, Y4) ----
+echo "== y7"
+J7="$T/all-typed.json"; cp "$T/drawn.json" "$J7"
+"$P" set "$J7" "Wall sheathing" price '$18.40/sheet' "${A[@]}" >/dev/null
+"$P" export prices "$J7" "$T/all-sent.csv" >/dev/null 2>&1
+python3 -I - "$T/all-sent.csv" "$T/all-back.csv" <<'PY'
+import csv, sys
+rows = list(csv.reader(open(sys.argv[1])))
+for r in rows[1:]:
+    r[2] = "19.10" if r[0] == "Wall sheathing" else "1.00"
+csv.writer(open(sys.argv[2], "w", newline=""), lineterminator="\n").writerows(rows)
+PY
+N7="$(( $(rows "$T/all-back.csv" | grep -c .) - 1 ))"
+OUT="$("$P" import prices "$J7" "$T/all-back.csv" --supplier "North Yard" 2>&1)"; RC=$?
+LIST="$("$P" price "$J7" list 2>&1)"
+NY="$(grep -E '^    North Yard ' <<<"$LIST")"
+check y7 "$([ $RC = 0 ] && [ "$(has "$OUT" "not used: 0")" = yes ] && [ "$(grep -cE '^    [A-Z].* from North Yard: ' <<<"$OUT")" = "$N7" ] && [ "$(grep -cF '~ ' <<<"$NY")" = "$N7" ] && [ "$(grep -cF '(North Yard, typed on our price list)' <<<"$NY")" = "$N7" ] && [ "$(has "$NY" "made-up")" = no ] && [ "$(has "$(entry "$LIST" "Wall sheathing")" "estimator   ~ \$18.40/sheet")" = yes ] && echo yes || echo no)" "every row typed over: exit $RC; $(grep -cE '^    [A-Z].* from North Yard: ' <<<"$OUT") of $N7 rows taken as North Yard's, $(grep -cF '(North Yard, typed on our price list)' <<<"$NY") \"typed on our price list\"; $(grep -F 'not used:' <<<"$OUT" | tr -s ' '); our sheathing $(grep -F estimator <<<"$(entry "$LIST" "Wall sheathing")" | tr -s ' ' | cut -c1-40)"
+
+# ---- y8. The earlier price stands, and is said; many changed (call 390, Y2, Y3) ----
+echo "== y8"
+J8="$T/twice.json"; cp "$T/y1-back.csv.json" "$J8"
+typed "$T/quote.csv" "$T/second.csv" Price "Wall sheathing=19.50" "Lap siding=4.15" "Paint=0" "Brick ties and flashing=0.42"
+OUT="$("$P" import prices "$J8" "$T/second.csv" --supplier "North Yard" "${Q[@]}" 2>&1)"; RC=$?
+check y8 "$([ $RC = 0 ] && [ "$(all "$OUT" "1 of them has North Yard's earlier price; it stands" "2 of North Yard's 3 prices changed" "Wall sheathing from North Yard: \$19.10/sheet becomes \$19.50/sheet" "Lap siding from North Yard: \$4.05/SF becomes \$4.15/SF")" = yes ] && [ "$(has "$(entry "$("$P" price "$J8" list 2>&1)" "Gypsum board")" "North Yard  ~ \$13.90/sheet")" = yes ] && echo yes || echo no)" "the second sheet: exit $RC; $(grep -F 'earlier price' <<<"$OUT" | tr -s ' '); $(grep -F 'prices changed' <<<"$OUT" | tr -s ' ') (by hand 2 of the 3 y1 set)"
+
+# ---- y9. A counter man's unit (call 390, Y6) ----
+echo "== y9"
+J9="$T/each.json"; cp "$T/drawn.json" "$J9"
+EA="$("$P" price "$J9" list 2>&1 | grep -E '  bought by the EA$' | sed -n 1p | sed -E 's/  \[.*//')"
+printf 'Material,Bought by,Price\n"%s",each,3.25\n' "$EA" > "$T/each.csv"
+OUT1="$("$P" import prices "$J9" "$T/each.csv" --supplier "East Yard" "${A[@]}" 2>&1)"
+printf 'Material,Bought by,Price\n"%s",pcs,3.40\n' "$EA" > "$T/pcs.csv"
+OUT2="$("$P" import prices "$J9" "$T/pcs.csv" --supplier "East Yard" "${A[@]}" 2>&1)"
+check y9 "$([ -n "$EA" ] && [ "$(has "$OUT1" "not used: 0")" = yes ] && [ "$(has "$OUT2" "not used: 0")" = yes ] && [ "$(has "$(entry "$("$P" price "$J9" list 2>&1)" "$EA")" "East Yard   ~ \$3.40/EA")" = yes ] && echo yes || echo no)" "\"$EA\" (bought by the EA) at \"each\" then \"pcs\": $(grep -F "$EA from" <<<"$OUT2" | tr -s ' ' | cut -c1-100)"
+
+# ---- y10. An old sheet, with no Price column (call 390, Y8) ----
+echo "== y10"
+python3 -I - "$T/quote.csv" "$T/old.csv" <<'PY'
+import csv, sys
+rows = [r[:7] for r in csv.reader(open(sys.argv[1]))]
+csv.writer(open(sys.argv[2], "w", newline=""), lineterminator="\n").writerows(rows)
+PY
+J10="$T/old.json"; cp "$T/drawn.json" "$J10"
+OUT="$("$P" import prices "$J10" "$T/old.csv" --supplier "North Yard" "${Q[@]}" 2>&1)"; RC=$?
+check y10 "$([ $RC != 0 ] && [ "$(has "$OUT" "this sheet to quote has no Price column: write the sheet again (export supplier) and send that one")" = yes ] && cmp -s "$J10" "$T/drawn.json" && echo yes || echo no)" "exit $RC, the job as it was; $(one "$OUT" | sed "s|$T/||")"
+
+# ---- y11. Quantity 0 in the file (call 390, Y1) ----
+echo "== y11"
+J11="$T/corner.json"; cp "$T/drawn.json" "$J11"
+"$P" set "$J11" "Corner board" price '$2.10/LF' "${A[@]}" >/dev/null
+"$P" export estimate "$J11" "$T/corner.csv" >/dev/null 2>&1
+ROW="$(rows "$T/corner.csv" | grep -E "^wall 1\|Corner boards\|")"
+check y11 "$([ "$(has "$ROW" "0.00")" = yes ] && [ "$(has "$ROW" "the line's quantity is 0, so it comes to nothing")" = yes ] && [ "$(grep -cF 'priced at $0.00' <<<"$("$P" estimate "$J11" 2>&1)")" = 0 ] && echo yes || echo no)" "wall 1's corner boards in the estimate written out: $(cut -c1-170 <<<"$ROW")"
+
 # ---- y6. Nothing else moved ----
 echo "== y6"
 KIND="$("$P" kind "$T/back.csv" 2>&1)"
