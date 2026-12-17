@@ -419,3 +419,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 17952 | Call 386. The judge of M5a's money: 14 findings ruled (2026-12-17; `research/judgment-madeof-1217.md`) |
 | 18031 | Call 387. The second judge of M5a, on the mends: four findings ruled (2026-12-17; `research/judgment-madeof-mends-1217.md`) |
 | 18132 | Call 388. M5a is accepted: a line says what it is made of, and the price list prices it (2026-12-17; calls 384 to 387) |
+| 18185 | Call 389. M5b is issued: the yard's sheet goes out and comes back (2026-12-17; call 386's M1, M2, M8, M9, M14) |

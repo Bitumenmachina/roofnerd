@@ -484,6 +484,8 @@ build it.
   two rows at two prices; lines at $0.00 counted in the recap: call 386); the typed price that prices
   the material; M5c (last year's job takes the starter's materials; a Prices sheet in the estimate's
   workbook); M5d (a supplier's own code); M5e (labor rates).
+- **M5b, the yard's sheet out and back: issued, not built (call 389)**: its check is `demos/yard.md`,
+  written first; the contract is `handoff/contracts/contract-389M5b.md`.
 - **M3 is cut into five pieces (call 366)**: M3a, one road for the walls found on a drawn sheet (a
   move out of the command line to where the window can call it; contract 366M3a; `demos/sheetroad.md`,
   written first), then M2W, then M3b (found walls offered in the window), M3c (Face on a drawn sheet),

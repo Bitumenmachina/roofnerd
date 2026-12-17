@@ -18181,3 +18181,51 @@ Not right, and where each is owed:
   385; the words of both judges' lists (V5); with `PLUMBLINE_OLD`
   given, `pricedas` p10b and `pricedas2` m5c and m9b cannot agree with
   a program from before call 384.
+
+### Call 389. M5b is issued: the yard's sheet goes out and comes back (2026-12-17; call 386's M1, M2, M8, M9, M14)
+
+The piece call 386 owed, with two of its lines made exact here. Its
+check is `demos/yard.md`, written first with the figures by hand; the
+contract is `handoff/contracts/contract-389M5b.md`. Model, tables and
+command line; nothing of the window.
+
+1. **The sheet to quote has a place for a price** (M9). The supplier's
+   sheet gets a last column "Price", empty; every column it has stays
+   where it is (so no check of that sheet moves). Last, because the
+   forms yards are sent put the price to fill at the right of the
+   quantity and unit, and because nothing that reads the sheet today
+   is disturbed.
+2. **It comes back by `import prices`.** "What to quote" is what is
+   priced, "Unit" what it is bought by. The sheet's "How sure" is the
+   quantity's and is never read as a price's. A row left empty is a
+   row not quoted: nothing is set for it, and the rows are counted on
+   one line (today each would be set as a quote of "no price"). How
+   sure and where from come from whoever brings it in, as for any list
+   that does not say: the command line asks, the window gives its own,
+   as each does today.
+3. **Our own price list under a yard's name** (M8). Brought in for a
+   named supplier, a row that names no supplier of its own and says of
+   a material exactly what the job says (price, unit, how sure, where
+   from) is our row come back, not a quote: not taken, counted on one
+   line. Where the price was typed over and the row still says where
+   ours came from, those words are of our price and are not given to
+   the yard's: with `--status` and `--source` the row is taken with
+   those; without, it is not used and says why.
+4. **A zero nobody stood behind is not a price** (M1, made exact).
+   Call 386 wrote "a list's row at $0 is not a price". That would lose
+   a zero typed on purpose from the database's own round trip, which
+   must come back whole (call 223). So: a row at $0 is a price only
+   where the row itself says how sure and where from and they are read
+   (the program's own table; call 206 point 13 stands). Where whoever
+   brings the list in speaks for it, $0 is not a price: not taken,
+   named.
+5. **Two rows, two prices** (M2): neither is taken, both are named.
+   This moves one expectation, `crates/world/tests/tables.rs` (the
+   first of the two was taken), and no other.
+6. **Lines at $0.00 are counted where the money is read** (M1, M14
+   first half): the recap says how many lines are priced at $0.00,
+   where there are any; the estimate written out carries on each such
+   line the words the screen has.
+
+The window's half (a quote sheet brought in from the window, shown) is
+owed with the price list's window demonstration (call 388).
