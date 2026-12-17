@@ -1542,6 +1542,12 @@ pub fn left_material_said(material: &str) -> String {
     format!("the line has its own price and \"ordered at\" now; it no longer follows {material:?} in the price list")
 }
 
+/// A line made of a material whose price is marked unknown on the line, the material having one (call 393, T1): it has no
+/// price, so it is not said to have one of its own.
+pub fn left_material_unpriced_said(material: &str) -> String {
+    format!("the line no longer follows {material:?} in the price list; it has no price of its own")
+}
+
 pub fn estimate(job: &mut Job) -> Estimate {
     // What is priced by an allowance alone (the one rule for it is `Pricing`'s).
     let allowance_on: Vec<(String, String, Derived)> = pricing(job).elements.into_iter().filter(|e| e.detail.is_none()).filter_map(|e| e.allowance.map(|a| (e.path, e.name, a))).collect();

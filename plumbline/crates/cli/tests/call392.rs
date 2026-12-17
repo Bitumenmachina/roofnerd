@@ -66,7 +66,8 @@ fn t1_a_price_typed_on_a_line_prices_its_material_and_says_what_the_price_list_s
     // The words of `set <job> "Wall sheathing" price`, and nothing of the line no longer following.
     let (twin, _, _) = walls("t1-by-name");
     let by_name = ok(&twin, &[&["set", "j.json", "Wall sheathing", "price", "$18.40"][..], &A[..]].concat());
-    assert_eq!(said, by_name);
+    // Moved by call 393 (T3): the road's words, then the other line it priced.
+    assert_eq!(said, format!("{by_name}also priced: \"Wall sheathing\" on wall 2\n"));
     assert!(said.contains("the estimator's price for Wall sheathing prices 2 lines on 2 things"), "{said}");
     assert!(!said.contains("no longer follows"), "{said}");
     let est = ok(&dir, &["estimate", "j.json"]);
@@ -123,9 +124,56 @@ fn t6_unknown_typed_on_a_line_is_as_it_was() {
     unit_cost(&dir, &one, "Wall sheathing", "$18.40");
     let (code, said) = run(&dir, &["set", "j.json", &two, "unit_cost", "unknown", "--line", "Wall sheathing", "--status", "Unknown", "--source", "made-up"]);
     assert_eq!(code, 0, "{said}");
+    // Call 393 (T1): the line has no price, and is not said to have one of its own.
+    assert!(said.contains("the line no longer follows \"Wall sheathing\" in the price list; it has no price of its own"), "{said}");
+    assert!(!said.contains("has its own price"), "{said}");
     let est = ok(&dir, &["estimate", "j.json"]);
     assert!(line_of(&est, &two, "Wall sheathing").contains("no figure"), "{est}");
     let list = ok(&dir, &["price", "j.json", "list"]);
     let row: Vec<&str> = list.lines().skip_while(|l| !l.starts_with("Wall sheathing  [Material]")).take(3).collect();
     assert!(row.iter().any(|l| l.contains("$18.40/sheet")), "{row:?}");
+}
+
+/// Call 393 (T7): unknown typed on a line whose material has no price: nothing changes, and it is said as the price by
+/// name says it on that job.
+#[test]
+fn t9_unknown_where_there_is_nothing_to_clear_changes_nothing() {
+    let (dir, one, _) = walls("t9");
+    let before = std::fs::read(dir.join("j.json")).unwrap();
+    let said = ok(&dir, &["set", "j.json", &one, "unit_cost", "unknown", "--line", "Wall sheathing", "--status", "Unknown", "--source", "waiting on a quote"]);
+    assert_eq!(std::fs::read(dir.join("j.json")).unwrap(), before);
+    let by_name = ok(&dir, &["set", "j.json", "Wall sheathing", "price", "unknown", "--status", "Unknown", "--source", "waiting on a quote"]);
+    assert_eq!(said, by_name);
+    let est = ok(&dir, &["estimate", "j.json"]);
+    let after: Vec<&str> = est.lines().skip_while(|l| *l != line_of(&est, &one, "Wall sheathing")).take(2).collect();
+    assert!(after.get(1).is_some_and(|l| l.contains("made of \"Wall sheathing\"")), "{after:?}");
+}
+
+/// Call 393 (T8): the material's own figure typed on a line that follows it changes nothing, and says so.
+#[test]
+fn t10_the_materials_own_figure_changes_nothing() {
+    let (dir, one, two) = walls("t10");
+    unit_cost(&dir, &one, "Wall sheathing", "$18.40");
+    let before = std::fs::read(dir.join("j.json")).unwrap();
+    for typed in ["$18.40", "$18.40/sheet"] {
+        let (code, said) = unit_cost(&dir, &two, "Wall sheathing", typed);
+        assert_eq!(code, 0, "{said}");
+        assert_eq!(said, "nothing changed: the line follows \"Wall sheathing\" at $18.40/sheet\n");
+        assert_eq!(std::fs::read(dir.join("j.json")).unwrap(), before, "{typed}");
+    }
+    ok(&dir, &[&["set", "j.json", "Wall sheathing", "price", "$19.00/sheet"][..], &A[..]].concat());
+    let est = ok(&dir, &["estimate", "j.json"]);
+    assert!(line_of(&est, &one, "Wall sheathing").contains("$114.00"), "{est}");
+    assert!(line_of(&est, &two, "Wall sheathing").contains("$114.00"), "{est}");
+}
+
+/// Call 393 (T5): a price typed with no where-from names the material, not its number; the job as it was.
+#[test]
+fn t12_no_number_in_a_refusal() {
+    let (dir, one, _) = walls("t12");
+    let before = std::fs::read(dir.join("j.json")).unwrap();
+    let (code, said) = run(&dir, &["set", "j.json", &one, "unit_cost", "$18.40", "--line", "Wall sheathing", "--status", "Assumed", "--source", ""]);
+    assert_ne!(code, 0, "{said}");
+    assert!(said.contains("Wall sheathing") && !said.contains("material-"), "{said}");
+    assert_eq!(std::fs::read(dir.join("j.json")).unwrap(), before);
 }

@@ -274,9 +274,10 @@ impl Job {
         self.set_on_line_priced(path, field, line, value, status, source).map(|_| ())
     }
 
-    /// As `set_on_line`. Where a unit cost typed on a line priced the line's material instead (call 392), what the price
-    /// list's road did is returned: its `said` is what a person is told.
-    pub fn set_on_line_priced(&mut self, path: &str, field: &str, line: Option<&str>, value: Option<&str>, status: Status, source: &str) -> Result<Option<crate::pricelist::PriceSet>, String> {
+    /// As `set_on_line`. Where a unit cost typed on a line made of a material is the material's to answer (calls 392, 393:
+    /// it priced the material, it was the material's own figure, or it was unknown where the material has no price), what
+    /// was done is returned: its `said` is what a person is told.
+    pub fn set_on_line_priced(&mut self, path: &str, field: &str, line: Option<&str>, value: Option<&str>, status: Status, source: &str) -> Result<Option<crate::pricelist::LineTyped>, String> {
         // What a thing's assembly is was once called its condition, and is taken by either word.
         let field = if field == "assembly" { "condition" } else { field };
         // What is said of a wall is named by its words, in any capitals ("In The Wall").
@@ -302,9 +303,27 @@ impl Job {
         }
         if !on_element {
             if field == "unit_cost" {
-                if let Some(material) = self.material_to_price(e, path, line, value) {
-                    let typed = value.unwrap_or_default();
-                    return crate::pricelist::set_price(self, &material, None, Some(typed), crate::editing::Entered { status, source }).map(Some);
+                use crate::pricelist::{also_priced_said, follows_already_said, set_price, LineTyped};
+                let how = crate::editing::Entered { status, source };
+                match self.typed_on_material(e, path, line, value) {
+                    // The material has no price: the figure is the material's (call 392 rule 1), and the other lines it
+                    // priced are named (call 393, T3).
+                    Some(OnMaterial::Price { material, description }) => {
+                        let set = set_price(self, &material, None, value, how)?;
+                        let mut said = set.said();
+                        let est = crate::view::estimate(self);
+                        let others: Vec<(String, String)> = est.lines.iter().filter(|l| !l.off && l.made_of.as_deref().is_some_and(|m| check::same_name(m, &set.name)) && !(l.path == path && l.description == description)).map(|l| (l.description.clone(), l.element.clone())).collect();
+                        said.extend(also_priced_said(&others));
+                        return Ok(Some(LineTyped { changed: !set.same, set: Some(set), said }));
+                    }
+                    // The material's own figure: nothing changes, and the line still follows (call 393, T8).
+                    Some(OnMaterial::Same { name, price }) => return Ok(Some(LineTyped { set: None, changed: false, said: vec![follows_already_said(&name, &price)] })),
+                    // Unknown where the material has no price: nothing to clear, said as the price by name says it (call 393, T7).
+                    Some(OnMaterial::Clear { material }) => {
+                        let set = set_price(self, &material, None, None, how)?;
+                        return Ok(Some(LineTyped { changed: !set.same, said: set.said(), set: Some(set) }));
+                    }
+                    None => {}
                 }
             }
             return self.set_line_value(e, path, kind, field, line, value, &[], status, source).map(|_| None);
@@ -628,25 +647,38 @@ impl Job {
         if all.len() == 1 { all.into_iter().next() } else { None }
     }
 
-    /// The material a unit cost typed on this line prices (call 392): the line is a Material line made of a material of
-    /// the job whose own price has no figure, and what is typed is a price that is not nothing. None: the price is the
-    /// line's, as call 385 has it (the material has a price, the price is $0, or none is typed).
-    fn material_to_price(&mut self, e: Entity, path: &str, line: Option<&str>, value: Option<&str>) -> Option<String> {
-        let typed = value?.trim();
-        // A price of nothing is set on a material by its name, on purpose (call 389 point 4): never from a line.
-        let per = typed.split_once('/').map(|(_, unit)| unit.trim()).unwrap_or_default();
-        if units::parse_price(typed, per).ok()? == 0.0 {
-            return None;
-        }
+    /// What a unit cost typed on this line is, where its material answers it (calls 392, 393). The line is a Material line
+    /// made of a material of the job. None: the price is the line's, as call 385 has it (the material has a price and a
+    /// figure that differs is typed, a price of $0 where the material has none, unknown where the material has a price).
+    fn typed_on_material(&mut self, e: Entity, path: &str, line: Option<&str>, value: Option<&str>) -> Option<OnMaterial> {
         let cost = self.world.get::<Cost>(e)?;
         let l = &cost.lines[Self::line_at(cost, path, line, "unit_cost").ok()?];
         if l.class != Some(Class::Material) {
             return None;
         }
+        let description = l.description.clone();
         let name = l.made_of.clone()?;
         let material = self.material_path_named(&name)?;
-        let priced = self.find(&material).and_then(|m| self.world.get::<crate::components::Supply>(m)).is_some_and(|s| s.price.value.is_some());
-        (!priced).then_some(material)
+        let m = self.find(&material)?;
+        let held = self.world.get::<crate::components::Supply>(m).map(|s| s.price.clone());
+        let held_name = self.world.get::<Node>(m).map(|n| n.name.clone()).unwrap_or(name);
+        let price = held.as_ref().and_then(|p| p.value);
+        let Some(typed) = value.map(str::trim) else {
+            return price.is_none().then_some(OnMaterial::Clear { material });
+        };
+        match price {
+            // The material's own figure, to the cent, in its own unit if one is typed.
+            Some(have) => {
+                let unit = held.map(|p| p.unit).unwrap_or_default();
+                let figure = units::parse_price(typed, &unit).ok()?;
+                (crate::lines::cents(figure) == crate::lines::cents(have)).then(|| OnMaterial::Same { name: held_name, price: format!("${}/{}", crate::view::rate(have), unit.trim_start_matches("$/")) })
+            }
+            None => {
+                // A price of nothing is set on a material by its name, on purpose (call 389 point 4): never from a line.
+                let per = typed.split_once('/').map(|(_, unit)| unit.trim()).unwrap_or_default();
+                (units::parse_price(typed, per).ok()? != 0.0).then_some(OnMaterial::Price { material, description })
+            }
+        }
     }
 
     /// The path of the job's one material of this name, as the price list finds it by name (call 387).
@@ -1323,4 +1355,14 @@ fn typed_length(value: Option<&str>, was: Option<&Val<Len>>, status: Status, sou
         }
         None => Ok(Val { value: None, unit: was.map(|v| v.unit.clone()).unwrap_or_else(|| units::FT.into()), status, source: source.into() }),
     }
+}
+
+/// How a unit cost typed on a line made of a material is answered by the material (calls 392, 393).
+enum OnMaterial {
+    /// A figure where the material has none: the material's price.
+    Price { material: String, description: String },
+    /// The material's own figure: nothing changes.
+    Same { name: String, price: String },
+    /// Unknown where the material has no price: nothing to clear.
+    Clear { material: String },
 }

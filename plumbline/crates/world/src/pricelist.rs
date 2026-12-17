@@ -179,6 +179,34 @@ impl PriceSet {
     }
 }
 
+/// What a unit cost typed on a line made of a material did, where it was the material's to answer (calls 392, 393): it
+/// priced the material, it was the material's own figure and changed nothing, or it marked unknown a price the material
+/// does not have. `said` is what a person is told, at the command line and in the window alike.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LineTyped {
+    /// What the price list's road did, where it was taken (a price set, or nothing to clear).
+    pub set: Option<PriceSet>,
+    /// The job was changed.
+    pub changed: bool,
+    pub said: Vec<String>,
+}
+
+/// The other lines a price typed on one line priced, by naming its material (call 393, T3): `"<line>" on <thing>` for up
+/// to five, then how many more. None where there are none.
+pub fn also_priced_said(others: &[(String, String)]) -> Option<String> {
+    if others.is_empty() {
+        return None;
+    }
+    let named: Vec<String> = others.iter().take(5).map(|(line, thing)| format!("{line:?} on {thing}")).collect();
+    let more = if others.len() > 5 { format!("; and {} more", others.len() - 5) } else { String::new() };
+    Some(format!("also priced: {}{more}", named.join("; ")))
+}
+
+/// The material's own price typed on a line that follows it (call 393, T8).
+pub fn follows_already_said(material: &str, price: &str) -> String {
+    format!("nothing changed: the line follows {material:?} at {price}")
+}
+
 /// One thing the price list holds a price for: a material, or an item.
 struct Entry {
     path: String,
@@ -395,7 +423,10 @@ pub fn set_price(job: &mut Job, name: &str, whose: Option<&str>, price: Option<&
         // Typed by a person: a price of $0.00 is set on purpose (call 206 point 13; call 389 point 4).
         let brought = tables::prices_in_as(job, &list, None, None, false, Some(Entered { status, source }), true)?;
         if !brought.not_used.is_empty() {
-            return Err(brought.not_used.iter().map(|(_, why)| why.clone()).collect::<Vec<_>>().join("; "));
+            // A material is named by its name, never by its number (call 393, T5): "Wall sheathing: material-0016 price: ..."
+            // is said "Wall sheathing price: ...".
+            let unnumbered = |why: &str| why.replace(&format!("{}: {} ", entry.name, entry.path), &format!("{} ", entry.name)).replace(&format!("{}: {}:", entry.name, entry.path), &format!("{}:", entry.name));
+            return Err(brought.not_used.iter().map(|(_, why)| unnumbered(why)).collect::<Vec<_>>().join("; "));
         }
         result.same = brought.done.is_empty() && brought.same > 0;
         result.at_nothing = price.is_some() && brought.notes.iter().any(|n| n.contains("priced at $0.00"));

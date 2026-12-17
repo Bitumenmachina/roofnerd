@@ -55,6 +55,7 @@ check t0 "$([ "$(amount_of "$EST" "$W1" "Wall sheathing")" = none ] && [ "$(amou
 # ---- t1. A price typed on the line prices the material ----
 echo "== t1"
 OUT="$("$P" set "$J" "$W1" unit_cost '$18.40' --line "Wall sheathing" "${A[@]}" 2>&1)"; RC=$?
+T1OUT="$OUT"
 cp "$J" "$T/t1.json"
 EST="$("$P" estimate "$J" 2>&1)"; LIST="$("$P" price "$J" list 2>&1)"
 S1="$(amount_of "$EST" "$W1" "Wall sheathing")"; S2="$(amount_of "$EST" "$W2" "Wall sheathing")"
@@ -94,7 +95,8 @@ check t5b "$([ $RC = 0 ] && [ "$(has "$OUT" "the estimator's price for Gypsum bo
 echo "== t6"
 OUT="$("$P" set "$J" "$W2" unit_cost unknown --line "Wall sheathing" --status Unknown --source made-up 2>&1)"; RC=$?
 EST="$("$P" estimate "$J" 2>&1)"; LIST="$("$P" price "$J" list 2>&1)"
-check t6 "$([ $RC = 0 ] && [ "$(amount_of "$EST" "$W2" "Wall sheathing")" = none ] && [ "$(has "$(block "$EST" "$W2" "Wall sheathing")" 'made of')" = no ] && [ "$(has "$(row_of "$LIST" "Wall sheathing")" '$18.40/sheet')" = yes ] && echo yes || echo no)" "unknown on wall 2's sheathing: exit $RC; wall 2 $(amount_of "$EST" "$W2" "Wall sheathing"); price list: $(row_of "$LIST" "Wall sheathing")"
+# As ruled by call 393 (T1): the line is cut, has no price, and is said to have none of its own.
+check t6 "$([ $RC = 0 ] && [ "$(amount_of "$EST" "$W2" "Wall sheathing")" = none ] && [ "$(has "$(block "$EST" "$W2" "Wall sheathing")" 'made of')" = no ] && [ "$(has "$(row_of "$LIST" "Wall sheathing")" '$18.40/sheet')" = yes ] && [ "$(amount_of "$EST" "$W1" "Wall sheathing")" = '$110.40' ] && [ "$(has "$OUT" 'the line no longer follows "Wall sheathing" in the price list; it has no price of its own')" = yes ] && [ "$(has "$OUT" 'has its own price')" = no ] && echo yes || echo no)" "unknown on wall 2's sheathing: exit $RC; wall 2 $(amount_of "$EST" "$W2" "Wall sheathing"), wall 1 $(amount_of "$EST" "$W1" "Wall sheathing"); price list: $(row_of "$LIST" "Wall sheathing"); $(grep -F 'no longer follows' <<<"$OUT" | tr -s ' ' | cut -c1-120)"
 
 # ---- t7. Saved and opened ----
 echo "== t7"
@@ -112,6 +114,43 @@ if [ -n "${PLUMBLINE_OLD:-}" ]; then
 else
   echo "SKIP t7b: a job made by the program as it was (PLUMBLINE_OLD not given)"
 fi
+
+# ---- t9. Unknown where there is nothing to clear (call 393, T7) ----
+echo "== t9"
+J9="$T/t9.json"
+draw "$P" "$J9"
+cp "$J9" "$T/t9-before.json"
+OUT="$("$P" set "$J9" "$W1" unit_cost unknown --line "Wall sheathing" --status Unknown --source "waiting on a quote" 2>&1)"; RC=$?
+SAME="$(cmp -s "$J9" "$T/t9-before.json" && echo yes || echo no)"
+BYNAME="$("$P" set "$J9" "Wall sheathing" price unknown --status Unknown --source "waiting on a quote" 2>&1)"
+EST="$("$P" estimate "$J9" 2>&1)"
+check t9 "$([ $RC = 0 ] && [ "$SAME" = yes ] && [ "$OUT" = "$BYNAME" ] && [ "$(has "$(block "$EST" "$W1" "Wall sheathing")" 'made of "Wall sheathing"')" = yes ] && echo yes || echo no)" "unknown on wall 1's sheathing, nothing priced: exit $RC; the job byte for byte: $SAME; the words those of the price by name: $([ "$OUT" = "$BYNAME" ] && echo yes || echo no); $(one "$OUT")"
+
+# ---- t10. The material's own figure (call 393, T8) ----
+echo "== t10"
+J10="$T/t10.json"
+cp "$T/t1.json" "$J10"
+for U in '$18.40' '$18.40/sheet'; do
+  cp "$J10" "$T/t10-before.json"
+  OUT="$("$P" set "$J10" "$W2" unit_cost "$U" --line "Wall sheathing" "${A[@]}" 2>&1)"; RC=$?
+  EST="$("$P" estimate "$J10" 2>&1)"
+  check "t10-$U" "$([ $RC = 0 ] && cmp -s "$J10" "$T/t10-before.json" && [ "$OUT" = 'nothing changed: the line follows "Wall sheathing" at $18.40/sheet' ] && [ "$(has "$(block "$EST" "$W2" "Wall sheathing")" 'made of "Wall sheathing"')" = yes ] && echo yes || echo no)" "$U on wall 2's sheathing after t1: exit $RC, the job $(cmp -s "$J10" "$T/t10-before.json" && echo "byte for byte" || echo CHANGED); $(one "$OUT")"
+done
+"$P" set "$J10" "Wall sheathing" price '$19.00/sheet' "${A[@]}" >/dev/null 2>&1
+EST="$("$P" estimate "$J10" 2>&1)"
+check t10c "$([ "$(amount_of "$EST" "$W1" "Wall sheathing")" = '$114.00' ] && [ "$(amount_of "$EST" "$W2" "Wall sheathing")" = '$114.00' ] && echo yes || echo no)" "the material at \$19.00/sheet: wall 1 $(amount_of "$EST" "$W1" "Wall sheathing"), wall 2 $(amount_of "$EST" "$W2" "Wall sheathing") (by hand 6 x \$19.00 = \$114.00 each)"
+
+# ---- t11. Which lines (call 393, T3) ----
+echo "== t11"
+check t11 "$([ "$(has "$T1OUT" 'also priced: "Wall sheathing" on wall 2')" = yes ] && echo yes || echo no)" "t1's reply: $(grep -F 'also priced' <<<"$T1OUT" | cut -c1-120)"
+
+# ---- t12. No number in a refusal (call 393, T5) ----
+echo "== t12"
+J12="$T/t12.json"
+draw "$P" "$J12"
+cp "$J12" "$T/t12-before.json"
+OUT="$("$P" set "$J12" "$W1" unit_cost '$18.40' --line "Wall sheathing" --status Assumed --source "" 2>&1)"; RC=$?
+check t12 "$([ $RC != 0 ] && cmp -s "$J12" "$T/t12-before.json" && [ "$(has "$OUT" "Wall sheathing")" = yes ] && [ "$(has "$OUT" "material-")" = no ] && echo yes || echo no)" "\$18.40 with no where-from: exit $RC, the job $(cmp -s "$J12" "$T/t12-before.json" && echo "as it was" || echo CHANGED); $(one "$OUT")"
 
 # ---- t8. Nothing else moved ----
 echo "== t8"

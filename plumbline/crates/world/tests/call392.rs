@@ -70,7 +70,7 @@ fn t1_a_price_typed_on_a_line_prices_its_material_and_every_line_made_of_it() {
     let (mut job, one, two) = two_walls();
     let done = job.set_on_line_priced(&one, "unit_cost", Some(SHEATHING), Some("$18.40"), A, "made-up").unwrap();
     let done = done.expect("the material is priced");
-    let said = done.said().join("\n");
+    let said = done.said.join("\n");
     assert!(said.contains("the estimator's price for Wall sheathing prices 2 lines on 2 things"), "{said}");
     assert!(!said.contains("no longer follows"), "{said}");
     assert_eq!(amount(&mut job, &one, SHEATHING), Some(110.40));
@@ -80,7 +80,11 @@ fn t1_a_price_typed_on_a_line_prices_its_material_and_every_line_made_of_it() {
     // The same road and the same words as the price set by the material's name.
     let (mut by_name, _, _) = two_walls();
     let named = set_price(&mut by_name, SHEATHING, None, Some("$18.40"), Entered { status: A, source: "made-up" }).unwrap();
-    assert_eq!(named.said(), done.said());
+    // Moved by call 393 (T3): the road's words, then the other line it priced.
+    assert_eq!(done.set.as_ref(), Some(&named));
+    let mut words = named.said();
+    words.push("also priced: \"Wall sheathing\" on wall 2".to_string());
+    assert_eq!(done.said, words);
     assert_eq!(without_stamp(&save(&mut by_name)), without_stamp(&save(&mut job)));
 }
 
@@ -152,10 +156,16 @@ fn t6_no_price_marked_unknown_on_a_line_is_as_it_was() {
     assert_eq!(amount(&mut job, &two, SHEATHING), None);
     assert_eq!(made_of(&mut job, &two, SHEATHING), None);
     assert_eq!(listed(&mut job, SHEATHING).0, Some(18.40));
-    // Unknown on a line whose material has no price: the line's own, as it was; the material is not touched.
+    // Moved by call 393 (T7): unknown on a line whose material has no price changes nothing, the line still follows,
+    // and it is said as the price by name says it.
     let (mut job, one, _) = two_walls();
-    assert!(job.set_on_line_priced(&one, "unit_cost", Some(GYPSUM), None, Status::Unknown, "made-up").unwrap().is_none());
-    assert_eq!(made_of(&mut job, &one, GYPSUM), None);
+    let before = save(&mut job);
+    let done = job.set_on_line_priced(&one, "unit_cost", Some(GYPSUM), None, Status::Unknown, "made-up").unwrap().expect("the material answers");
+    let named = set_price(&mut two_walls().0, "Gypsum board", None, None, Entered { status: Status::Unknown, source: "made-up" }).unwrap();
+    assert!(!done.changed);
+    assert_eq!(done.said, named.said());
+    assert_eq!(save(&mut job), before);
+    assert_eq!(made_of(&mut job, &one, GYPSUM).as_deref(), Some("Gypsum board"));
     assert_eq!(listed(&mut job, "Gypsum board").0, None);
 }
 
@@ -228,8 +238,66 @@ fn an_item_priced_across_its_things_prices_their_one_material_once_and_every_lin
 fn a_unit_cost_typed_as_unknown_answers_as_the_price_by_name_does() {
     let (mut job, one, _) = two_walls();
     let (mut by_name, _, _) = two_walls();
-    let typed = job.set_on_line_priced(&one, "unit_cost", Some(SHEATHING), Some("$18.40"), Status::Unknown, "made-up").map(|d| d.map(|d| d.said()));
-    let named = set_price(&mut by_name, SHEATHING, None, Some("$18.40"), Entered { status: Status::Unknown, source: "made-up" }).map(|d| Some(d.said()));
+    // Moved by call 393: the road's answer is `set` (the words after it name the other lines priced, T3).
+    let typed = job.set_on_line_priced(&one, "unit_cost", Some(SHEATHING), Some("$18.40"), Status::Unknown, "made-up").map(|d| d.and_then(|d| d.set));
+    let named = set_price(&mut by_name, SHEATHING, None, Some("$18.40"), Entered { status: Status::Unknown, source: "made-up" }).map(Some);
     assert_eq!(typed, named);
     assert_eq!(without_stamp(&save(&mut job)), without_stamp(&save(&mut by_name)));
+}
+
+/// Call 393 (T8): the material's own figure typed on a line that follows it changes nothing, and says so; a figure that
+/// differs is the line's own (call 392 rule 2).
+#[test]
+fn the_materials_own_figure_typed_on_a_line_that_follows_it_changes_nothing() {
+    let (mut job, one, two) = two_walls();
+    job.set_on_line_priced(&one, "unit_cost", Some(SHEATHING), Some("$18.40"), A, "made-up").unwrap();
+    job.derive();
+    let before = save(&mut job);
+    for typed in ["$18.40", "$18.40/sheet", "18.4"] {
+        let done = job.set_on_line_priced(&two, "unit_cost", Some(SHEATHING), Some(typed), A, "made-up").unwrap().expect("the material answers");
+        assert!(!done.changed && done.set.is_none(), "{typed}");
+        assert_eq!(done.said, vec!["nothing changed: the line follows \"Wall sheathing\" at $18.40/sheet".to_string()], "{typed}");
+        assert_eq!(save(&mut job), before, "{typed}");
+        assert_eq!(made_of(&mut job, &two, SHEATHING).as_deref(), Some(SHEATHING));
+    }
+    set_price(&mut job, SHEATHING, None, Some("$19.00/sheet"), Entered { status: A, source: "made-up" }).unwrap();
+    job.derive();
+    assert_eq!(amount(&mut job, &one, SHEATHING), Some(114.00));
+    assert_eq!(amount(&mut job, &two, SHEATHING), Some(114.00));
+    // A figure that differs by a cent is the line's own.
+    assert!(job.set_on_line_priced(&two, "unit_cost", Some(SHEATHING), Some("$19.01"), A, "made-up").unwrap().is_none());
+    assert_eq!(made_of(&mut job, &two, SHEATHING), None);
+}
+
+/// Call 393 (T1): unknown typed on a line whose material has a price cuts the line, and says it has no price of its own.
+#[test]
+fn unknown_on_a_line_whose_material_has_a_price_says_it_has_no_price_of_its_own() {
+    assert_eq!(view::left_material_unpriced_said("Wall sheathing"), "the line no longer follows \"Wall sheathing\" in the price list; it has no price of its own");
+}
+
+/// Call 393 (T3): the other lines a price typed on a line priced are named, five at most, then how many more.
+#[test]
+fn the_other_lines_priced_are_named_five_then_how_many_more() {
+    use plumbline_world::pricelist::also_priced_said;
+    assert_eq!(also_priced_said(&[]), None);
+    let seven: Vec<(String, String)> = (1..=7).map(|i| ("Wall sheathing".to_string(), format!("wall {i}"))).collect();
+    assert_eq!(also_priced_said(&seven[..1]).as_deref(), Some("also priced: \"Wall sheathing\" on wall 1"));
+    assert_eq!(also_priced_said(&seven).as_deref(), Some("also priced: \"Wall sheathing\" on wall 1; \"Wall sheathing\" on wall 2; \"Wall sheathing\" on wall 3; \"Wall sheathing\" on wall 4; \"Wall sheathing\" on wall 5; and 2 more"));
+    // Where no other line is made of it, nothing more is said.
+    let (mut job, one, _) = two_walls();
+    let done = job.set_on_line_priced(&one, "unit_cost", Some("Lap siding"), Some("$4.25"), A, "made-up").unwrap().unwrap();
+    assert!(!done.said.iter().any(|l| l.starts_with("also priced")), "{:?}", done.said);
+}
+
+/// Call 393 (T5): a price typed with no where-from is refused in words that name the material, not its number; the job
+/// as it was. The price by name says the same.
+#[test]
+fn a_price_with_no_where_from_is_refused_naming_the_material_not_its_number() {
+    let (mut job, one, _) = two_walls();
+    let before = save(&mut job);
+    let why = job.set_on_line_priced(&one, "unit_cost", Some(SHEATHING), Some("$18.40"), A, "").unwrap_err();
+    assert!(why.contains("Wall sheathing") && !why.contains("material-"), "{why}");
+    assert_eq!(save(&mut job), before);
+    let named = set_price(&mut two_walls().0, SHEATHING, None, Some("$18.40"), Entered { status: A, source: "" }).unwrap_err();
+    assert_eq!(why, named);
 }

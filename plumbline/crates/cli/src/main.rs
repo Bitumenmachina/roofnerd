@@ -988,11 +988,14 @@ fn run(args: &[String]) -> Result<(), String> {
                 let formula = value.ok_or("a quantity is a formula; it cannot be marked unknown")?;
                 job.set_formula(element, line.as_deref(), formula, &with, status, &source)?
             } else {
-                // A unit cost typed on a line whose material has no price prices the material (call 392): what is said is what
-                // the price list's road says, as `set <job> "<material>" price` says it.
+                // A unit cost typed on a line made of a material that the material answers (calls 392, 393): it priced the
+                // material, it was its own figure, or nothing was there to clear. Said as the model says it; the job is
+                // written only where it changed.
                 if let Some(done) = job.set_on_line_priced(element, field, line.as_deref(), value, status, &source)? {
-                    std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
-                    for said in done.said() {
+                    if done.changed {
+                        std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
+                    }
+                    for said in &done.said {
                         say!("{said}");
                     }
                     return Ok(());
@@ -1036,7 +1039,8 @@ fn run(args: &[String]) -> Result<(), String> {
                 }
             }
             if let Some(m) = &followed {
-                say!("  {}", view::left_material_said(m));
+                // Marked unknown, the line has no price at all, and is not said to have one of its own (call 393, T1).
+                say!("  {}", if value.is_none() { view::left_material_unpriced_said(m) } else { view::left_material_said(m) });
             }
             // A line that now comes out in another unit, or is priced by another, says so.
             if let (Some((was, was_priced)), Some((now, now_priced))) = (units_before, job.line_units(element, line.as_deref())) {

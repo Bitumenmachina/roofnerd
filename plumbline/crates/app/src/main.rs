@@ -915,9 +915,12 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                             // price list's road says it, as the command line does. Every line made of it follows, on the roof's other
                             // planes too.
                             Ok(Some(done)) => {
-                                doc.job.derive();
-                                doc.edit("Unit cost");
-                                let said: Vec<String> = done.said().iter().map(|s| format!("{}.", crate::theme::capital(s))).collect();
+                                // The material's own figure typed again changes nothing, and is no step (call 393, T8).
+                                if done.changed {
+                                    doc.job.derive();
+                                    doc.edit("Unit cost");
+                                }
+                                let said: Vec<String> = done.said.iter().map(|s| format!("{}.", crate::theme::capital(s))).collect();
                                 doc.say(Tone::Done, said.join(" "));
                             }
                             Ok(None) => {

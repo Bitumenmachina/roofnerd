@@ -18593,3 +18593,22 @@ figure ($1,182.98). The expectation moves to the road's words, and,
 once T3's mend is in, to the line that names the other three planes;
 the sentence for the production rate, which is not a material's, stays
 as it is.
+
+**As built (call 393).** The four mends are in the model, by the
+worker in one round, its diff read by the lead (it moved only its own
+tests of call 392, as this call rules; no older test or demonstration
+moved or went red). `Job::set_on_line_priced` returns what was done
+and the lines a person is told; the command line and the window print
+those lines and write the job only where it changed. Said now and not
+before: "nothing changed: the line follows <material> at <price>";
+"the line no longer follows <material> in the price list; it has no
+price of its own"; "also priced: <line> on <thing>; ..." (five, then
+"and N more"); and the refusal for a price with no where-from names
+the material without its number. `demos/roofw.sh` looks for the road's
+words and the line naming the other three planes.
+
+Not right, and known: `import prices` with an empty where-from can
+still print a material's number (its source is the list reader); the
+window passes what is typed as a figure, so "unknown" typed there is
+refused as before; the material's own figure typed as Known on a line
+leaves the material as sure as it was.
