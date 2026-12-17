@@ -18294,3 +18294,53 @@ the new counts are lines of `Brought.notes`, not figures a window can
 lay out; the window has not been tried with a sheet to quote brought
 in (its demonstrations that bring a list in are run on this build
 before acceptance).
+
+### Call 390. The judge of M5b ruled: nine findings, no wrong money (2026-12-17)
+
+`research/judgment-yard-1217.md`: a judge that did not build it, from
+four seats (the estimator, the yard's counter man, the builder sent
+the estimate, the person opening last month's job), on the build of
+ccdfba4. Every figure worked by hand agreed to the cent; no dollar
+stood under a yard's name that the yard did not type; the job file was
+byte for byte as it was after each refusal; last month's job writes
+its tables out as it did. Nine findings, ruled:
+
+- **Y4, mended. Our own list with every row typed over.** Rule 3 of
+  call 389 knew our list come back by a row of ours unchanged; with
+  none unchanged the yard's prices took our words, and the rows we had
+  not priced were refused. Added: a list is also ours come back where a
+  row says, in the job's own words, that a material has no price, and
+  has a price typed on it. No supplier's own list says that. What is
+  left, and known: where we had priced every material and the yard
+  typed over every row, the list cannot be told from the yard's own,
+  and its rows' words stand; `--status` and `--source` given with the
+  list are the way, as for any list.
+- **Y1, mended.** The estimate written out carries "the line's quantity
+  is 0, so it comes to nothing" as the screen does, beside the $0.00
+  mark. The recap's count stays what it says: lines with something to
+  charge for, priced at $0.00.
+- **Y2, mended by a word.** Where a list changes two or more prices a
+  supplier already had with us, one line counts them: "N of <supplier>'s
+  P prices changed". Each is still said on its own line. The earlier
+  quotes are not kept: a job is saved before a list is brought in, and
+  quotes by date are the bidding piece's (proposal 50).
+- **Y3, mended by a word.** A row not quoted where that supplier's
+  price is already with us says so: "N of them have <supplier>'s
+  earlier price; it stands".
+- **Y5, mended (words).** A price unchanged whose where-from alone
+  changed says "still, where from now <source>", not "now Assumed".
+- **Y6, mended in part.** "each", "ea", "pc", "pcs" and "piece" in a
+  list's unit are EA, as a counter man writes it. A unit left blank or
+  changed is refused as today; the words are V5's.
+- **Y8, mended (words).** A sheet to quote with no Price column says
+  that, and to send the sheet written by this program again.
+- **Y9, in part.** The supplier is named as the job holds the name, not
+  as typed. A price of "1,200" for a stud is the yard's to type and is
+  taken; a formula with no stored figure is not shown to lose anything.
+- **Y7, owed to the bid sheet (proposal 50 point 1).** A yard's total
+  that leaves lines out stands beside ours as if it compared; the
+  count of lines is under it. It is older than this piece.
+
+Expectations: none of an existing test or demonstration moves. Should
+the estimate written out for an older demonstration gain the
+quantity-0 words, that is this call's Y1 and is named as built.

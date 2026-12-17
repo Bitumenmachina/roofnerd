@@ -89,3 +89,26 @@ barrier; Batt insulation; Lap siding; Corner board; Gypsum board; Paint) and
 
 Red first: on the program as it was, y0 fails (the sheet has no Price column)
 and the rest is not run.
+
+## After the judge (call 390)
+
+- **y7, every row typed over (Y4).** The job of y2 with our own price on
+  Wall sheathing ($18.40/sheet, Assumed, "made-up") and no other. `export
+  prices`; a price typed on every row (Wall sheathing 19.10, each other
+  row 1.00); brought in as "North Yard" with no `--status`: every row is
+  taken as North Yard's, Assumed, where from "North Yard, typed on our
+  price list"; none is "not used"; no price of North Yard's reads
+  "made-up". Our own Wall sheathing is still $18.40/sheet.
+- **y8, the earlier price stands, and is said (Y3); many changed (Y2).**
+  North Yard's sheet of y1 brought in; then the same sheet with Gypsum
+  board left empty and two other prices changed: "1 of them has North
+  Yard's earlier price; it stands" and "2 of North Yard's N prices
+  changed" (N as the sheet of y1 set).
+- **y9, a counter man's unit (Y6).** A row whose Unit reads "each" for a
+  material bought by the EA is taken; "pcs" the same.
+- **y10, an old sheet (Y8).** The sheet to quote with its Price column
+  cut away: refused, the job as it was, in words that name the missing
+  Price column.
+- **y11, quantity 0 in the file (Y1).** A wall with no corner: its corner
+  boards line is 0.00 LF; the estimate written out carries "the line's
+  quantity is 0, so it comes to nothing" on that row.
