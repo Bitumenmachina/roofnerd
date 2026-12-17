@@ -51,7 +51,7 @@ pub const PRICE_HEADINGS: [&str; 10] = ["Material", "Bought by", "Price", "Suppl
 const PRICE_COLUMNS: [(&str, &[&str]); 10] = [
     // A list with a part number and a description heads the number "Item": the words
     // that say what the thing is come first, and "item" last.
-    ("material", &["material", "material description", "item description", "description", "product", "name", "item"]),
+    ("material", &["material", "material description", "item description", "description", "product", "name", "item", "what to quote"]),
     ("unit", &["bought by", "unit", "uom", "u/m", "um", "per", "unit of measure", "sold by"]),
     ("price", &["price", "unit price", "cost", "unit cost", "each", "price each", "net price", "your price"]),
     ("supplier", &["supplier", "vendor", "quoted by"]),
@@ -149,7 +149,9 @@ fn columns(rows: &[Vec<String>], known: &[(&'static str, &[&str])], needed: &[&s
 }
 
 /// What bringing a table in did, for whoever brought it to read. Nothing in the file is
-/// left out of this: a row is counted in `done`, in `same` or in `not_used`.
+/// left out of this: a row is counted in `done`, in `same` or in `not_used`, but for two
+/// kinds of row of a price list that are counted in one line of `notes`: a row of the sheet
+/// to quote left empty (not quoted), and our own row come back unchanged (call 389).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Brought {
     /// Rows under the headings.

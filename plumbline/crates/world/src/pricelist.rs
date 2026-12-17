@@ -392,7 +392,8 @@ pub fn set_price(job: &mut Job, name: &str, whose: Option<&str>, price: Option<&
             vec!["Material".to_string(), "Bought by".into(), "Price".into(), "Supplier".into()],
             vec![entry.name.clone(), unit.clone(), price.unwrap_or("").to_string(), supplier_cell],
         ];
-        let brought = tables::prices_in(job, &list, None, None, false, Some(Entered { status, source }))?;
+        // Typed by a person: a price of $0.00 is set on purpose (call 206 point 13; call 389 point 4).
+        let brought = tables::prices_in_as(job, &list, None, None, false, Some(Entered { status, source }), true)?;
         if !brought.not_used.is_empty() {
             return Err(brought.not_used.iter().map(|(_, why)| why.clone()).collect::<Vec<_>>().join("; "));
         }

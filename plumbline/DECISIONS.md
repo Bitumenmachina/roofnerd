@@ -18254,3 +18254,43 @@ Also: the rows a sheet to quote writes under "Not in this list" are
 not rows to quote and are not counted when it comes back; `Brought`'s
 comment is brought to what is so (a row not quoted, and our own row
 unchanged, are counted in a note).
+
+**As built, at the checkpoint (not accepted).** Built by a worker in
+two rounds to `handoff/contracts/contract-389M5b.md`; its diff was read
+by the lead for what it took away, and the whole check was run on the
+tree before this commit (843 tests of the model, 154 of the command
+line, 81 command-line demonstrations with `yard` among them, the
+gates, the sample house as it was; the window's crate built and its
+tests run apart).
+
+- The supplier's sheet has "Price" as its last column, empty; every
+  other column stands where it was. `prices_in` reads that sheet back
+  ("What to quote" is the material; the sheet's "How sure" is the
+  quantity's and is never read as a price's); the rows under "Not in
+  this list" are not read. `plumbline kind` says the sheet is a price
+  list.
+- What the program says now: "N rows <supplier> did not quote: nothing
+  is set for them"; "N rows are the job's own prices, unchanged: not
+  taken as <supplier>'s"; "N rows typed over on our price list are
+  taken as <supplier>'s quotes, Assumed, where from "<supplier>, typed
+  on our price list""; "<material>: $0.00 is not taken from a list as a
+  price; a price of nothing is set by its name, on purpose";
+  "<material>: rows 2 and 3 of this list give it 2 prices, ...;
+  neither was used". The recap says "! N lines are priced at $0.00",
+  and the estimate written out carries the screen's words on such a
+  line.
+- One expectation moved, by rule 5 of this call: in
+  `crates/world/tests/tables.rs` the copper rows at two prices were
+  once taken in turn, the last standing; none is taken now, both are
+  named, and the counts are 0 and 0. No test was removed or renamed;
+  `call196` stands untouched.
+- A $0 on a list is refused wherever a list is brought in, the window
+  included (`pricelist::set_price` alone passes "by hand").
+
+Not right, and known: a row of ours come back with its price blanked
+says "it has no price" and nothing about whose it was; a yard's own
+row that happens to begin "Not in this list" ends the reading there;
+the new counts are lines of `Brought.notes`, not figures a window can
+lay out; the window has not been tried with a sheet to quote brought
+in (its demonstrations that bring a list in are run on this build
+before acceptance).

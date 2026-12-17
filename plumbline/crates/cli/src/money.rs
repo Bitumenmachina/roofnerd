@@ -533,6 +533,16 @@ pub(super) fn estimate(job: &mut plumbline_world::Job) -> String {
             let _ = writeln!(out, "  {:<20}{:>14}   no line with a cost type comes to a figure", "Job cost", "none");
         }
     }
+    // Lines at $0.00 as entered, counted once by the model (call 389 point 6).
+    match est.at_nothing {
+        0 => {}
+        1 => {
+            let _ = writeln!(out, "  {:<20}{:>14}   ! 1 line is priced at $0.00", "", "");
+        }
+        n => {
+            let _ = writeln!(out, "  {:<20}{:>14}   ! {n} lines are priced at $0.00", "", "");
+        }
+    }
     let rate = |v: Option<&plumbline_world::Val<f64>>| v.and_then(|v| v.value.map(|x| format!(" at {}{} %", v.status.flag().trim_end(), view::rate(x)))).unwrap_or_default();
     out.push_str(&line(&format!("Overhead{}", rate(est.markup.as_ref().map(|m| &m.overhead))), &est.overhead));
     out.push_str(&line(&format!("Profit{}", rate(est.markup.as_ref().map(|m| &m.profit))), &est.profit));

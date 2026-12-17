@@ -259,12 +259,14 @@ fn j15_2_13_20_whose_word_stands_and_what_a_row_cannot_say() {
     assert_eq!(b.columns_not_used, ["Item"]);
     assert_eq!((b.done.len(), b.not_used.len()), (1, 0), "{:?} {:?}", b.done, b.not_used);
     assert!(b.done[0].starts_with("Copper, 16 oz from Tinners Yard"), "{:?}", b.done);
-    // One thing priced twice in one list at two prices: the second is not used.
+    // One thing priced twice in one list at two prices: neither is taken, and every row that prices it is named (call 389
+    // point 5; it was the first taken and the second not used).
     let mut job = sample::priced();
     let list = rows(&[&["Item", "UOM", "Price"], &["Copper, 16 oz", "lb", "9.05"], &["copper 16 oz", "LBS", "9.50"], &["Copper, 16 oz", "lb.", "9.05"]]);
     let b = tables::prices_in(&mut job, &list, None, Some("Tinners Yard"), false, Some(how)).unwrap();
-    assert_eq!(b.not_used, [(3, "copper 16 oz: row 2 of this list already prices it, at $9.05/lb; this row says $9.50/lb, and was not used".to_string())]);
-    assert_eq!((b.done.len(), b.same), (1, 1));
+    let why = |name: &str| format!("{name}: rows 2, 3 and 4 of this list give it two prices, $9.05/lb and $9.50/lb; none was used");
+    assert_eq!(b.not_used, [(2, why("Copper, 16 oz")), (3, why("copper 16 oz")), (4, why("Copper, 16 oz"))]);
+    assert_eq!((b.done.len(), b.same), (0, 0));
 }
 
 #[test]

@@ -145,6 +145,10 @@ fn note_of(l: &SheetLine) -> String {
     if l.amount.value.is_none() && !l.amount.note.is_empty() {
         said.push(l.amount.note.clone());
     }
+    // A line at $0.00 as entered carries the words the screen has (call 389 point 6).
+    if l.amount.value.is_some() && l.amount.note == crate::lines::ZERO_PRICE {
+        said.push(l.amount.note.clone());
+    }
     // What the quantity rests on, where its figure says (call 142).
     if l.quantity.value.is_some() && !l.quantity.note.is_empty() {
         said.push(format!("its quantity: {}", l.quantity.note));
@@ -492,7 +496,8 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                 vec![text(format!("{title}: materials to quote"))],
                 vec![text("Quantities only, by what is bought and the unit it is bought by. None of our prices are in this list.")],
                 vec![],
-                ["What to quote", "Quantity", "Unit", "Lines", "How sure", "Note", "Work"].iter().map(|h| text(*h)).collect(),
+                // The yard's price goes in the last column, empty here (call 389 point 1): every other stays where it was.
+                ["What to quote", "Quantity", "Unit", "Lines", "How sure", "Note", "Work", "Price"].iter().map(|h| text(*h)).collect(),
             ];
             // By what is bought and its unit, in the order the estimate first names each.
             let mut groups: Vec<(String, String, Vec<&SheetLine>)> = Vec::new();
@@ -517,10 +522,10 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                         note = [note, said].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("; ");
                     }
                 }
-                rows.push(vec![text(what.clone()), quantity, text(unit.clone()), Out::Number(lines.len() as f64), text(sure(lines.iter().map(|l| l.priced.status.max(stands.get(&l.path).copied().unwrap_or(Status::Known))).max().unwrap_or(Status::Known))), text(note), text(work_of_group(lines.iter().map(|l| work[&l.path])))]);
+                rows.push(vec![text(what.clone()), quantity, text(unit.clone()), Out::Number(lines.len() as f64), text(sure(lines.iter().map(|l| l.priced.status.max(stands.get(&l.path).copied().unwrap_or(Status::Known))).max().unwrap_or(Status::Known))), text(note), text(work_of_group(lines.iter().map(|l| work[&l.path]))), Out::None]);
             }
             left_out(&mut rows);
-            vec![OutSheet { name: "To quote".into(), rows, head: 3, widths: vec![40.0, 14.0, 8.0, 8.0, 10.0, 60.0, 20.0] }]
+            vec![OutSheet { name: "To quote".into(), rows, head: 3, widths: vec![40.0, 14.0, 8.0, 8.0, 10.0, 60.0, 20.0, 12.0] }]
         }
         Lens::Subcontractor => {
             let mut rows: Vec<Vec<Out>> = vec![

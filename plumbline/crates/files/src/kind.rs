@@ -284,8 +284,11 @@ fn table_answers(bytes: &[u8], workbook: bool) -> Result<Answers, String> {
     .filter(|(yes, _)| *yes)
     .map(|(_, k)| k)
     .collect();
+    // The sheet to quote come back is a price list, though its Quantity and Work columns are a prior estimate's (call 389).
+    let quote_sheet = tables::quote_sheet_headings(rows);
     let said_kinds: Vec<Kind> = match particular.first() {
         Some(first) => vec![*first],
+        None if quote_sheet => vec![Kind::PriceList],
         None => general.clone(),
     };
     // What the readers take: what is said first, then the rest, then my database for a workbook with one tab named as a table.

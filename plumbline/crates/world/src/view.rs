@@ -1361,6 +1361,9 @@ pub struct Estimate {
     /// Over the lines made of a material: at the generic price, then at each supplier's.
     pub at_generic: MoneyTotal,
     pub at_supplier: Vec<(String, MoneyTotal)>,
+    /// How many lines that are on come to $0.00 at a price of $0.00 as entered (call 389 point 6): counted here, once,
+    /// for the recap to say.
+    pub at_nothing: usize,
 }
 
 /// One item of the estimate as an estimator writes it: every line of one description,
@@ -1716,7 +1719,8 @@ pub fn estimate(job: &mut Job) -> Estimate {
             (s.clone(), total_of(&parts))
         })
         .collect();
-    Estimate { lines, columns, classes, not_classed, allowances, allowance_on, job_cost, divisions, no_division, markup, overhead, profit, price, suppliers, at_generic, at_supplier }
+    let at_nothing = on.iter().filter(|l| l.amount.value.is_some() && l.amount.note == crate::lines::ZERO_PRICE).count();
+    Estimate { lines, columns, classes, not_classed, allowances, allowance_on, job_cost, divisions, no_division, markup, overhead, profit, price, suppliers, at_generic, at_supplier, at_nothing }
 }
 
 // ---------------------------------------------------------------------------------------
