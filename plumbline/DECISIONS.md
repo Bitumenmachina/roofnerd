@@ -18361,3 +18361,50 @@ job buys the thing by the EA: a plate bought by the piece stays the
 piece. Not right: a material added new from a list keeps its unit as
 written ("each"); P counts a supplier's prices held, not rows it once
 sent with none.
+
+### Call 391. M5b is accepted: the yard's sheet goes out and comes back (2026-12-17)
+
+Accepted on b6d5b2d, by the lead's own runs:
+
+- `tools/check.sh` with the port map on its tree: 1,592 tests of the eight crates, 81 command-line demonstrations, the gates, the
+  licences, the sample house `880d9fd3c364b5f7` as it was. The window's
+  crate: 144 tests.
+- `tools/committed.sh` on b6d5b2d: passes (152 test runs, alone).
+- Window: `bringw` and `pricew` on the program built from it, and
+  `moneyw` on the build of ccdfba4 before the mends, each alone, each
+  on a first run. No window code changed in this piece.
+- Judged by an agent that did not build it, from four seats
+  (`research/judgment-yard-1217.md`): no wrong money; nine findings,
+  ruled and mended in call 390. The mends themselves were not judged a
+  second time: each has a test and a step of `demos/yard.sh` worked by
+  hand first, and the next judge of the price list (M5c) is given them
+  to press.
+
+What is so now: the sheet a yard is sent has a Price column and comes
+back by `import prices`; a row left empty sets nothing and is counted;
+our own price list come back gives a yard only the rows it typed; a $0
+on a list is not a price; two rows of one list at two prices are
+neither taken; lines at $0.00 are counted in the recap and marked in
+the estimate written out.
+
+One piece, three rounds with one worker, one stop on a rule of the
+lead's that was too wide (rule 3, replaced before code moved). Both
+checkpoints went in after the whole check, not before (call 388's
+lesson).
+
+Not right, and where each is owed:
+
+- The window has no demonstration of a sheet to quote brought back in:
+  its Price list reads the same sheet by the same road (`bringw` brings
+  a price list in). Owed with the price list's window demonstration.
+- Where we had priced every material and the yard typed over every row
+  of our own list, the yard's prices take the rows' words unless
+  `--status` and `--source` are given (call 390, Y4).
+- A yard's total that leaves lines out stands beside ours (Y7; the bid
+  sheet, proposal 50). A row of ours come back with its price blanked
+  says "it has no price"; a yard's own row beginning "Not in this list"
+  ends the reading; a material added new from a list keeps "each" as
+  written; the words of Y6 (a unit blank or changed) are V5's.
+
+Next, in order: a price typed on a line whose material has none prices
+the material (paper first); M5c; M5d; M5e.

@@ -158,6 +158,9 @@ Proven by `demos/clashw.sh`, `demos/tradesw.sh`, `demos/clash.sh` and `demos/vif
   three suppliers side by side.
 - A line of a sample assembly says what it is **made of**. One price for that material prices every
   line made of it. A unit cost typed on one line is that line's own.
+- The workbook written for a supplier has an empty **Price** column. Filled in, it comes back as a
+  **Price list**: the supplier's prices stand beside yours. A row left empty sets nothing. (Shown at
+  the command line; not yet shown in the window.)
 - A price per SF or LF grows into line items for the same condition. The detail rolls
   up again to the same line.
 
@@ -183,7 +186,7 @@ every wall assembly in the job; it does not yet put the ones that fit first.
 [picture: made-of | Each sheathing line says what it is made of and waits on that material's price. The shingles have a unit cost typed on the line. The job: a made-up hip roof.]
 
 Proven by `demos/moneyw.sh`, `demos/pricew.sh`, `demos/d4w.sh`, `demos/d5w.sh` and
-`demos/pricedw.sh`, `demos/pricedcardw.sh` and `demos/madeof.sh`.
+`demos/pricedw.sh`, `demos/pricedcardw.sh`, `demos/madeof.sh` and `demos/yard.sh`.
 
 ## 9. Items: place, move, and the bench
 
