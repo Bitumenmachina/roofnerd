@@ -18229,3 +18229,28 @@ command line; nothing of the window.
 
 The window's half (a quote sheet brought in from the window, shown) is
 owed with the price list's window demonstration (call 388).
+
+**Ruled at the first hand-back (2026-12-17).** One older test went red
+and the worker stopped on it, as told: `crates/world/tests/call196.rs`
+brings in a supplier's one-row list whose own "how sure" and "where
+from" happen to read as the job's do, and rule 3's second half took
+that for our words and did not use the row. The test is right and the
+rule was too wide. Rule 3's second half is replaced:
+
+- A list is **ours come back** only where at least one of its rows is
+  our own, unchanged (rule 3's first half). Only in such a list is a
+  row that was typed over, and still says how sure and where from as
+  ours does, treated as carrying our words.
+- Such a row is **taken**, not refused: with `--status` and `--source`
+  given, with those; without, Assumed, where from "<supplier>, typed
+  on our price list", and one line says how many were taken so. A row
+  of ours that had no price and now has one is the common case (the
+  yard fills the empty ones): today it is not used ("it has a price
+  and says the price is Unknown"); it is a quote.
+- In any other list a row's own words stand, as before. `call196`
+  stands untouched.
+
+Also: the rows a sheet to quote writes under "Not in this list" are
+not rows to quote and are not counted when it comes back; `Brought`'s
+comment is brought to what is so (a row not quoted, and our own row
+unchanged, are counted in a note).

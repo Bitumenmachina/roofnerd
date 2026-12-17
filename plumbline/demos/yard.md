@@ -58,10 +58,15 @@ barrier; Batt insulation; Lap siding; Corner board; Gypsum board; Paint) and
     the count;
   - `price list`: Lap siding and Gypsum board have no North Yard row;
   - job cost $1,192.30 + 360 x 0.88 = $1,192.30 + $316.80 = $1,509.10.
-  The same list brought in without `--status` and `--source`: the Wall
-  sheathing row still says where our price came from, so it is not used and
-  says so (a quote does not take our price's "where from"); nothing is taken
-  as a quote that reads "made-up" from the estimator.
+  The same list brought in without `--status` and `--source` (call 389,
+  rule 3 as ruled at the first hand-back): the list is ours come back (52 of
+  its rows are our own, unchanged), so the two rows typed over do not keep
+  our words: both quotes are taken, Assumed, where from "North Yard, typed on
+  our price list", and one line says so. Nothing of North Yard's reads
+  "made-up". The figures are the same: $1,509.10.
+  A one-row list of a supplier's own, with its own how sure and where from
+  that happen to read as ours do, is not ours come back (no row of it is our
+  own, unchanged): its row is taken with its own words, as before.
 - **y3, two rows, two prices.** A yard's own list (Material, Bought by,
   Price): Batt insulation 0.85, Batt insulation 0.95, Paint 0.31, Paint 0.31.
   Brought in for "East Yard": neither Batt insulation row is taken and both
