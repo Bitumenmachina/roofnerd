@@ -47,3 +47,24 @@ a wall.
 
 Red first: on the program as it was, t1 fails (wall 2 has no price, and the
 line "no longer follows").
+
+## After the judge (call 393)
+
+- **t6 as ruled.** `unit_cost --line "Wall sheathing" unknown` on wall 2
+  while the material is priced: the line is cut and has no price; said:
+  the line no longer follows "Wall sheathing" in the price list; it has no
+  price of its own. The material keeps $18.40/sheet; wall 1 still $110.40.
+- **t9, unknown where there is nothing to clear.** On a job with nothing
+  priced, the same typed on wall 1's sheathing: nothing changes (the job
+  file byte for byte), the line is still made of "Wall sheathing", and the
+  words are those `set <job> "Wall sheathing" price unknown` says.
+- **t10, the material's own figure.** After t1 (Wall sheathing
+  $18.40/sheet), '$18.40' typed on wall 2's sheathing: nothing changed, the
+  job file byte for byte, the line still follows; '$18.40/sheet' the same.
+  Then `set <job> "Wall sheathing" price '$19.00/sheet'`: both walls 6 x
+  $19.00 = $114.00.
+- **t11, which lines.** t1's reply also names the other line it priced:
+  also priced: "Wall sheathing" on wall 2 (as the program names the wall).
+- **t12, no number in a refusal.** '$18.40' typed with an empty source on
+  an unpriced material's line: refused, the job as it was, and the words
+  name "Wall sheathing" and no "material-" number.

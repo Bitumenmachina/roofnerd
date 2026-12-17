@@ -18527,3 +18527,55 @@ Not right, and known: the window's reply is three sentences; the
 countertop branch of `price_item` marks a unit cost unknown first and
 was not tried on a made-of line; the window has not been seen with it
 until its demonstrations are run on this build.
+
+### Call 393. The judge of call 392 ruled: eight findings, no wrong money (2026-12-17)
+
+`research/judgment-typed-1217.md`: a judge that did not build it, from
+four seats (the estimator pricing line by line, the framer and roofer
+sent the job, the person opening last month's job, the builder reading
+the estimate), on the build of 3c7503b. Nine line figures and the job
+cost worked by hand agreed to the cent at every step; last month's job
+reads byte for byte as it did; every refusal left the job as it was.
+Ruled:
+
+- **T8, mended. The material's own figure typed on a line that follows
+  it changes nothing.** In the window a person who presses Enter on
+  the figure a line already shows would have cut the line from its
+  material without knowing. Said: "nothing changed: the line follows
+  <material> at <price>". Rule 2 of call 392 is for a figure that
+  differs.
+- **T1 and T7, mended. A line's price marked unknown.** Where the
+  material has no price there is nothing to clear: nothing changes,
+  the line still follows, and it is said in the words the price by
+  name uses. Where the material has a price the line is cut from it
+  and has no price, as call 385 has it, and the sentence says that:
+  "the line no longer follows <material> in the price list; it has no
+  price of its own". (Call 392's ruling on "how sure given as Unknown"
+  was of a figure typed with that word, not of this; the judge read
+  it as this, fairly.)
+- **T3, mended. Told how many, and which.** After a price typed on a
+  line prices its material, the other lines it priced are named:
+  "also priced: <line> on <thing>; ..." for up to five, then "and N
+  more".
+- **T5, mended (words).** The refusal for a price with no source names
+  the material, not its number.
+- **T4, owed to the starter's materials (call 385's list).** A Known
+  price typed on the entry door's hardware reads Known on the interior
+  door because the starter makes both of one "Door hardware". The
+  price of a material is as sure as its quote; two things that are not
+  bought as one should not be one material. T3's line now tells him
+  the other door took it. The starter's shared names (door hardware,
+  casing, fascia and soffit, concrete by strength) are read through
+  once, with M5c.
+- **T6, owed to M5c.** The price list says nothing of lines that carry
+  their own price, and the estimate marks them only by the absence of
+  "made of". M5c gives the estimate's workbook its Prices sheet; with
+  it the price list's foot counts the lines with their own price and
+  their dollars, and such a line says "its own price".
+- **T2, V5.** Two wordings for a price per the wrong unit; "sheets"
+  for "sheet" refused.
+
+Expectations: none of an older test or demonstration moves. The tests
+of call 392 that type unknown, or the material's own figure, on a
+following line are this call's to move (`call392.rs`, `typed.sh` t6),
+named as built.
