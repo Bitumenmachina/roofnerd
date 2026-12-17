@@ -18064,3 +18064,21 @@ they are so. Mended in M5a:
 
 To the word pieces (V5): the nine entries the notes mark "words"
 (three words for "ordered at" among them: one is kept).
+
+And one the lead's window run found on the same build (`gablew`,
+`moneyw`, `d5w` and `pricew` pass on it; `roofw` fails twice):
+
+- **N5**: a unit cost typed in the estimate window on one roof
+  plane's line is carried to the same line on the roof's other planes
+  where they have none (J24A-8: four planes alike took twenty
+  entries). On a line made of a material it was no longer carried: the
+  window took "made of a material" for "has a price". Where the
+  sister's line is made of a material that has no price, it takes what
+  was typed as the first plane's line does (its own, call 385), and
+  the window says so as it did. `roofw`'s expectation stands as it is.
+
+Owed after M5a, as its own small piece with its paper first: a price
+typed on a line whose material has no price yet should price the
+material, so that every line made of it follows (one price, every
+line, from the place a person is looking); where the material has a
+price the typed one is the line's own, as now.
