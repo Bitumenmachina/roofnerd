@@ -422,3 +422,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 18185 | Call 389. M5b is issued: the yard's sheet goes out and comes back (2026-12-17; call 386's M1, M2, M8, M9, M14) |
 | 18298 | Call 390. The judge of M5b ruled: nine findings, no wrong money (2026-12-17) |
 | 18365 | Call 391. M5b is accepted: the yard's sheet goes out and comes back (2026-12-17) |
+| 18412 | Call 392. A price typed on a line prices its material, where the material has none (2026-12-17; issued) |

@@ -1,0 +1,49 @@
+# typed: a price typed on a line prices its material (call 392)
+
+Written before it is built. A command-line demonstration (`demos/typed.sh`):
+it drives `plumbline` from an empty job. Every name and price is made up.
+
+The job is `madeof`'s: one level 9 ft high; two walls, each 20 ft long, 6 in,
+no opening; wall 1 priced as "Exterior wall, 2x6, lap siding", wall 2 as
+"Exterior wall, 2x6, brick veneer"; the starter's assemblies brought in. Each
+wall: 180.00 SF. By hand, as `madeof.md` has it: wall sheathing 180/32 =
+5.625, whole: 6 sheets a wall; gypsum board 198/32 = 6.1875, whole: 7 sheets
+a wall.
+
+- **t0, as it was.** Nothing priced: wall 1's and wall 2's "Wall sheathing"
+  both read no price; `price <job> list` shows Wall sheathing with no price.
+- **t1, a price typed on the line prices the material.** `set <job> <wall 1>
+  unit_cost --line "Wall sheathing" '$18.40' --status Assumed --source
+  "made-up"`. Said: the estimator's price for Wall sheathing prices 2 lines
+  on 2 things (the sentence `set <job> "Wall sheathing" price` says). Wall 1:
+  6 x $18.40 = $110.40. Wall 2, which nobody touched: $110.40. `price list`:
+  Wall sheathing $18.40/sheet, Assumed, made-up. Wall 1's line is still made
+  of "Wall sheathing". Nothing says the line "no longer follows".
+- **t2, typed again, it is the line's own (call 385 stands).** The same line
+  at '$20': the material has a price now, so the line takes its own: wall 1
+  6 x $20.00 = $120.00; wall 2 still $110.40; `price list` still
+  $18.40/sheet; said: the line has its own price and no longer follows.
+- **t3, tied back.** `set <job> <wall 1> made_of --line "Wall sheathing"
+  "Wall sheathing"`: wall 1 $110.40 again.
+- **t4, a $0 is never the material's.** `set <job> <wall 1> unit_cost --line
+  "Gypsum board" '$0' ...`: the line's own, $0.00, marked, and it no longer
+  follows; wall 2's gypsum board still has no price; `price list`: Gypsum
+  board no price.
+- **t5, the unit is the material's.** `unit_cost --line "Gypsum board"
+  '$14.75/sheet'` on wall 2 (its material still unpriced): prices the
+  material, wall 2 7 x $14.75 = $103.25; wall 1's line is its own from t4 and
+  stays $0.00. A price typed per another unit than the material is bought by
+  ('$0.46/SF') is refused in the words the price list uses, and nothing
+  changes (the job file byte for byte).
+- **t6, no price to unknown.** `unit_cost --line "Wall sheathing" unknown` on
+  wall 2 while the material is priced: as today (the line's own, no price);
+  the material keeps $18.40/sheet.
+- **t7, saved and opened.** The job after t1 saved, opened and saved again:
+  byte for byte (its day stamp set aside). A job the program as it was made
+  (a line its own at a typed price, its material unpriced) opens and reads as
+  it was: nothing is re-read into the material.
+- **t8, nothing else moved.** `plumbline house` byte for byte
+  (`880d9fd3c364b5f7`).
+
+Red first: on the program as it was, t1 fails (wall 2 has no price, and the
+line "no longer follows").

@@ -498,6 +498,8 @@ build it.
   Y4); a yard's total that leaves lines out stands beside ours (the bid sheet, proposal 50); the
   small words listed in call 391. **Next, in order:** a price typed on a line whose material has
   none prices the material (paper first); M5c; M5d; M5e.
+- **A price typed on a line prices its material: issued, not built (call 392)**: its check is
+  `demos/typed.md`, written first; the contract is `handoff/contracts/contract-392T.md`.
 - **M3 is cut into five pieces (call 366)**: M3a, one road for the walls found on a drawn sheet (a
   move out of the command line to where the window can call it; contract 366M3a; `demos/sheetroad.md`,
   written first), then M2W, then M3b (found walls offered in the window), M3c (Face on a drawn sheet),

@@ -18408,3 +18408,40 @@ Not right, and where each is owed:
 
 Next, in order: a price typed on a line whose material has none prices
 the material (paper first); M5c; M5d; M5e.
+
+### Call 392. A price typed on a line prices its material, where the material has none (2026-12-17; issued)
+
+Owed by calls 387 and 388. Its check is `demos/typed.md`, written first;
+the contract is `handoff/contracts/contract-392T.md`.
+
+Why: a person prices a job from the line in front of him. With call 385
+alone, the first price he types on a sheathing line cuts that line from
+its material and prices nothing else; the next wall's sheathing still
+waits. Typed where the material has no price, that figure is the
+material's price: it is what he knows the board costs.
+
+1. A unit cost typed on a Material line made of a material whose own
+   price in the job's price list has no figure is set as that
+   material's price, how sure and where from as typed, by the road
+   `set <job> "<material>" price` takes. The line stays made of it and
+   every line made of it follows. What is said is what that road says
+   (whose price, how many lines on how many things, the job cost before
+   and after), and nothing about the line no longer following.
+2. Where the material has a price, call 385 stands: the typed price is
+   the line's own.
+3. A $0 typed on a line is never the material's (call 389 rule 4: a
+   price of nothing is set by its name, on purpose): the line's own.
+4. "Ordered at" typed on a line, and a line's price marked unknown: as
+   today.
+5. One rule, in the model: the command line and the window take the
+   same road and say the same. The window's carry of a typed unit cost
+   to a roof's other planes (call 387, N5) no longer carries to lines
+   made of a material: they follow because the material is priced.
+6. A saved job is read as it is: a line that is its own stays its own.
+
+Expectations: tests and demonstrations that type a unit cost on a
+made-of line whose material has no price, and expect that line alone
+priced or the words "no longer follows", rest on call 385 before this
+rule. They are found by the whole check and the starter's window
+demonstrations, listed by the worker without being changed, and each
+is ruled by the lead in this call before it moves.
