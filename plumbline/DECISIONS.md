@@ -18579,3 +18579,17 @@ Expectations: none of an older test or demonstration moves. The tests
 of call 392 that type unknown, or the material's own figure, on a
 following line are this call's to move (`call392.rs`, `typed.sh` t6),
 named as built.
+
+**Ruled at the window run (call 393).** `roofw` failed twice on the
+build of 3c7503b, on one sentence and nothing else: after $105.00 was
+typed on plane 1's shingles it looked for "Plane 1: unit cost of
+"Asphalt shingles" set to $105.00. The same line on plane 2, plane 3
+and plane 4 had none: they take it too." The window said what call 392
+rule 5 has it say, the price list's road: "Asphalt shingles:
+$105.00/SQ. The estimator's price for Asphalt shingles prices 4 lines
+on 4 things. The job cost was no figure and is now $1,182.98 (16 lines
+left out of it)." The four planes are priced, to the script's own hand
+figure ($1,182.98). The expectation moves to the road's words, and,
+once T3's mend is in, to the line that names the other three planes;
+the sentence for the production rate, which is not a material's, stays
+as it is.
