@@ -26,11 +26,11 @@ a wall.
 - **t3, tied back.** `set <job> <wall 1> made_of --line "Wall sheathing"
   "Wall sheathing"`: wall 1 $110.40 again.
 - **t4, a $0 is never the material's.** `set <job> <wall 1> unit_cost --line
-  "Gypsum board" '$0' ...`: the line's own, $0.00, marked, and it no longer
+  "Gypsum board, hung and finished" '$0' ...`: the line's own, $0.00, marked, and it no longer
   follows; wall 2's gypsum board still has no price; `price list`: Gypsum
   board no price.
-- **t5, the unit is the material's.** `unit_cost --line "Gypsum board"
-  '$14.75/sheet'` on wall 2 (its material still unpriced): prices the
+- **t5, the unit is the material's.** `unit_cost --line "Gypsum board, hung and
+  finished" '$14.75/sheet'` on wall 2 (its material still unpriced): prices the
   material, wall 2 7 x $14.75 = $103.25; wall 1's line is its own from t4 and
   stays $0.00. A price typed per another unit than the material is bought by
   ('$0.46/SF') is refused in the words the price list uses, and nothing
@@ -42,7 +42,7 @@ a wall.
   byte for byte (its day stamp set aside). A job the program as it was made
   (a line its own at a typed price, its material unpriced) opens and reads as
   it was: nothing is re-read into the material.
-- **t8, nothing else moved.** `plumbline house` byte for byte
+- **t8, nothing else moved.** `plumbline sixteen` byte for byte
   (`880d9fd3c364b5f7`).
 
 Red first: on the program as it was, t1 fails (wall 2 has no price, and the

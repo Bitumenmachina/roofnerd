@@ -18445,3 +18445,44 @@ priced or the words "no longer follows", rest on call 385 before this
 rule. They are found by the whole check and the starter's window
 demonstrations, listed by the worker without being changed, and each
 is ruled by the lead in this call before it moves.
+
+**Ruled at the first hand-back (call 392).** The rule is built in one
+place (`Job::set_on_line_priced`, which `set_on_line` wraps). Five
+older expectations went red, each because a unit cost typed on a
+made-of line whose material had no price is now the material's price.
+Each is ruled; none is dropped:
+
+- `crates/world/tests/call206.rs` point 1, `crates/world/tests/call367.rs`
+  (the wall given the rule's assembly by hand) and `demos/judged-1125.sh`
+  line 60 each prove that what was typed on a line is named when the
+  line comes off. That stands and is still proven: each first prices
+  the material by name at another made-up figure, then types its
+  figure on the line, which is then the line's own (rule 2) and is
+  named as it comes off, in the words and at the figure each expects
+  today.
+- `crates/world/tests/call384.rs` line 313 expected a line with a typed
+  price to be made of nothing. By rule 1 it is still made of its
+  material after the first typed price, and the material has that
+  price; typed a second time it is made of nothing. The test asserts
+  both, in that order.
+- `demos/mends1.sh` n4-other: a price per LF typed on a line whose
+  material is bought by the lb is still refused and the job untouched;
+  the words are now the price list's ("Bar, #4: it is bought by the lb
+  and priced by the LF"), which say more. The step looks for those.
+
+Also ruled:
+
+- An item priced across the things set down from it types one figure on
+  each thing's line. Where those lines are made of one unpriced
+  material the first prices the material; the rest are not set again
+  (they follow), so no line is cut from its material by its own item's
+  price.
+- A typed unit cost with how sure given as Unknown takes the road the
+  material's price by name takes with the same words, and answers as
+  that road does.
+- The window says what the price list's road says, three short
+  sentences; shortening it is V5's.
+- `demos/typed.md` named a line by its material ("Gypsum board"; the
+  line is "Gypsum board, hung and finished") and the sample house by
+  the wrong verb (`sixteen`, as `madeof` m9 has it). Corrected on the
+  paper; no figure moved.
