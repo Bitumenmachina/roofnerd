@@ -18128,3 +18128,56 @@ move by this call:
   were named by their paths as literals; each path is 54 further on,
   the starter's materials being made before them (as call 233 moved
   them once). No sentence or figure changed.
+
+### Call 388. M5a is accepted: a line says what it is made of, and the price list prices it (2026-12-17; calls 384 to 387)
+
+Accepted on c2612da. What is so: a Material line of an assembly may
+name a material of the job's price list; it then has no price or
+"ordered at" of its own and takes both from the material, so one
+price, typed by name or brought in on a supplier's list, prices every
+line made of it. A price or an "ordered at" typed on such a line makes
+the line its own and says so; `made_of` ties it back. The assemblies
+table has a "Made of" column; the starter's 105 Material lines name 54
+materials, none priced, and those are rows of the job's price list. A
+job saved before reads and saves as it did.
+
+What it was accepted on, each the lead's own run:
+
+- `tools/check.sh` with the port map on the tree of c2612da: 1,574 tests of the eight crates, 80 command-line demonstrations,
+  the gates, licences, the window's lock, the port map, and the sample
+  whole house byte for byte (`880d9fd3c364b5f7`). The window's crate:
+  144 tests.
+- `tools/committed.sh` on c2612da: 150 test runs, alone.
+- Window demonstrations on programs built from c2612da, each alone:
+  `roofw`, `gablew`, `moneyw`, `d5w`, `pricew`, `pricedcardw`, `pricedw`, `trimw`, `foundw`, `gableendw`, `shinglew`, `boxesw`, `cabinetsw`, `fixes197w`, `fixes209w`, `itemlibw`, `layoutsw`, `shapebenchw` and `turnw` pass, all nineteen on a first run.
+- Two judges that did not build it: the money path cold from four
+  seats (call 386, 14 findings) and the mends (call 387, 4 findings);
+  each finding is mended, owed to a named piece, or said not to be
+  mended, in those calls.
+
+How it went, for whoever builds next: five rounds with one worker, and
+two checkpoints (99453b1, 1b36ae4) pushed with only the piece's own
+four demonstrations run. The whole check then found five older ones
+red. A piece that changes what a table of the program brings in is
+run through `tools/check.sh` before it is called a checkpoint, not
+after.
+
+Not right, and where each is owed:
+
+- A price typed on a line whose material has no price yet makes that
+  one line its own. It should price the material, so every line made
+  of it follows from the place a person is looking (call 387; its own
+  small piece, paper first, after M5b).
+- The yard's sheet out and back (M5b: M8, M9, M1, M2 and the first
+  half of M14 of call 386) is the next piece issued.
+- Last year's job cannot take the starter's materials, and the
+  estimate's workbook has no Prices sheet its lines point to (M5c).
+- In the window nothing yet brings a price list in onto made-of lines
+  in a demonstration: the window's half is the Unit cost field and
+  the carry across a roof's planes, both shown by `roofw`. The price
+  list in the window is owed its own demonstration with M5b's window
+  half.
+- The four starter lines and the slab's concrete and gravel of call
+  385; the words of both judges' lists (V5); with `PLUMBLINE_OLD`
+  given, `pricedas` p10b and `pricedas2` m5c and m9b cannot agree with
+  a program from before call 384.
