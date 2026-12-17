@@ -17948,3 +17948,68 @@ materials. On the lead's own run of the tree: the model 833 tests, the
 command line 143, the window's crate 144; `madeof`, `pricedas`,
 `pricedas2` and `database` pass; `madeof` fails at m0 on the program
 as it was.
+
+### Call 386. The judge of M5a's money: 14 findings ruled (2026-12-17; `research/judgment-madeof-1217.md`)
+
+A judge that did not build it worked the command line cold from four
+seats (an estimator, a builder, a yard's counter man, the person who
+opens last year's job) on the program built from 99453b1. What held:
+seven line figures worked by hand agree to the cent, and the recap and
+Division 6 with them; one price reaches every line made of it and a
+line that kept its own is named; the assemblies table, the price list
+and the database workbook go into an empty job the same to the byte; a
+job made by the program as it was gives the same estimate and saves the
+same file. It found 14 things. The lead ran M1 and M8 on the program
+as it was: both were so before this piece. They matter more now, a
+row of a list reaching every line made of its material.
+
+Mended in M5a, being this piece's own:
+
+- **M4**: the reply to a price or an "ordered at" typed on a made-of
+  line ended "it was priced in " and stopped. The unit is said only
+  where it changed.
+- **M5**: where a line kept its own price as the material's changed,
+  the reply said to type the list's price on the line, which keeps the
+  line apart. It says how the line follows the price list again
+  (`made_of`).
+- **M6, M13**: `made_of` took a material the line cannot be figured in
+  (studs by the EA made of siding by the SF; sheathing in SF made of a
+  material bought by the sheet with no "ordered at") and said "priced".
+  It is refused, as a price typed in the wrong unit is, and the refusal
+  says what the material lacks and how it is given.
+- **M7**: the refusal on a Labor line says the line is Labor and that
+  only a Material line is made of a material.
+- **M10**: where rows of an assemblies table give one material two
+  prices, the refusal says once that a material's price is changed in
+  the price list and how; rows that say a material otherwise than the
+  job has it are not also counted as "the same".
+
+Owed to the next piece, **M5b, the yard's sheet out and back** (issued
+when M5a is accepted, before anything else):
+
+- **M8** (wrong money in the side by side): the price list written out
+  carries the estimator's prices, and brought back with `--supplier`
+  every row the yard left alone is taken as the yard's quote. A row
+  that comes back with the job's own price unchanged is not a quote:
+  it is not taken, and is counted and said.
+- **M9**: the "materials to quote" sheet has a Price column for the
+  yard and is read back by `import prices`.
+- **M1, M14 (first half)**: a list's row at $0 is not a price and is
+  not taken (a price of nothing is still typed on purpose, call 206);
+  the recap counts the lines at $0.00, and the estimate written out
+  carries the mark the screen has.
+- **M2**: two rows of one list at two prices: neither is taken and
+  both are named, as the assemblies table does.
+
+Owed to **M5c**: last year's job takes the starter's materials
+(**M12**: today 174 rows are refused and the job is as it was, which
+loses nothing and helps nobody); the estimate's workbook gets a Prices
+sheet its lines point to (**M14**, second half). The supplier's own
+code is M5d and labor rates M5e (they were M5b and M5c in call 384).
+
+To the word pieces (V5): **M3** ("generic" is the estimator's column),
+the judge's W1 to W8, and "Main roof ()" for a line with no name.
+
+Not mended: **M11** (a table's cell is "21.5" and "$21.5/sheet"): a
+table is figures for a sheet and comes back the same to the byte; how
+a cell is shown is the sheet's.
