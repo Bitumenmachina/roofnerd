@@ -19,7 +19,7 @@ By hand, from the starter's rows as they stand:
   then `price <job> list`: a row for each material the starter's Material
   lines are made of, none priced, each with the unit it is bought by. The
   count is the worker's to report and the lead's to read against the table;
-  "Wall sheathing" is one row though eight assemblies have the line. No row
+  "Wall sheathing" is one row though four assemblies have the line. No row
   for a Labor, Subcontract, Equipment or General conditions line.
 - **m1, a line reads what it is made of.** The two walls drawn. `lines` on
   wall 1: "Lap siding" is made of "Lap siding" (the worker's table has the
@@ -37,9 +37,11 @@ By hand, from the starter's rows as they stand:
   taken, 1 row names nothing the job is made of, and it is named. `price
   list` shows North Yard's column beside the estimator's on those four; the
   estimate's supplier comparison counts the lines made of them.
-- **m5, the line's own price is refused.** `set <job> <wall 1> unit_cost
-  --line "Lap siding" '$5'` is refused, in words that say the price is the
-  material's and how it is set. The job is as it was.
+- **m5, a price typed on the line is the line's own (call 385).** `set <job> <wall 1> unit_cost
+  --line "Lap siding" '$5'` is taken: wall 1's lap siding is 180.00 SF at $5.00/SF, $900.00, and the
+  reply says it is the line's own price and that the line no longer follows "Lap siding" in the price
+  list. Wall 2's sheathing is still $110.40. `set <job> <wall 1> made_of --line "Lap siding" "Lap
+  siding"` puts it back: $765.00 again, and the reply says the line's own price is dropped.
 - **m6, one material, two prices, refused.** An assembly table with two rows
   made of "Test board", one at $10/sheet and one at $12/sheet: refused, both
   rows named, nothing brought in.

@@ -17866,3 +17866,66 @@ Issued to one worker (contract `handoff/contracts/contract-384M5a.md`;
 `demos/madeof.md` written first, its figures by hand). The saved job's
 one addition is this call's point 1 and is the lead's: it is read at
 hand-back before anything is committed.
+
+### Call 385. M5a after its first hand-back: a price typed on a line is the line's own; which lines name a material (2026-12-17; call 384)
+
+The worker built call 384 and handed back with nothing committed: its
+own 12 tests and `madeof` pass, and 16 existing tests and 5 points of
+`pricedas` and `pricedas2` were red, none of them changed by it. Both
+causes are call 384's own points, so they are ruled here before any
+expectation moves.
+
+1. **Point 5 of call 384 is replaced.** A price or an "ordered at"
+   typed on a line that is made of a material is not refused: the line
+   takes what the material had (price, how sure, where from, ordered
+   at) as its own, then what was typed, and is no longer made of the
+   material. The reply says both halves: the line's own price, and that
+   it no longer follows the material in the price list. `made_of` set
+   on the line puts it back, and says the line's own price is dropped.
+   Why: eleven existing tests and two points of `pricedas2` type a
+   price on a starter line, as an estimator does on his sheet; the
+   survey has the price overridden on the line in the programs that say
+   (`research/survey-pricebook-1216.md`); refusing it took away a thing
+   the program did. With this, none of those thirteen expectations
+   moves. A line is still priced one way: by its material or by itself.
+2. **Which of the starter's lines name a material.** A line names one
+   where its row is one stock a yard sells. These stay as they were,
+   priced on the line: Floor framing; Brick ties and flashing; Base and
+   trim; Ceiling, gypsum board and paint; Toilet and bath accessories;
+   Kitchen appliances; Cabinets; Countertops; Closet shelving; Laundry
+   appliances; Window unit; Flashing and sealant at the window; Casing
+   and trim at the window; Casing and trim at the door; Window
+   treatment; Hangers and bearing hardware; Ridge cap and vent. And
+   four whose material would have an assembly's name (a material and an
+   assembly are found by one name in the job): Hip cap; Gutter; Post;
+   Beam, engineered lumber. No word is coined to get round that ("Hip
+   cap stock" was). The rest are as the worker's list has them.
+3. **What moves, and to what.** The starter's materials are made in
+   the job when the starter comes in, unpriced, and are rows of the
+   price list and of the Prices tab: that is call 384 points 2 and 3,
+   and it is the sheet an estimator fills or sends to his yard. So:
+   - `call196` (a price list row that names an item): "no Material in
+     the job" becomes "no Material more than before the list came in".
+   - `call207m` (the list's order): the two rows it names are still
+     first, in that order; after them come the starter's, none priced.
+   - `call223m` point 1 and the command line's `call223m` steps 2 and
+     3: the Prices tab's count is 8 and the starter's materials.
+   - `call223m` point 6: the nine rows of the price list brought in are
+     Assumed with their source, as before; the starter's rows are
+     Unknown with no price, and the test now says that too.
+   - `pricedas` p10b, `pricedas2` m5c and m9b: the drawn cottage's
+     file has the starter's materials in it and its lines say what they
+     are made of; the mark is taken again and written beside the old.
+   - `entered::FIELDS` gains `made_of`, and `call206` point 1 gains the
+     arm for it; no arm it had is changed.
+4. A material made from a table's row is as sure as the row says
+   (call 384 point 2 said "Assumed or Unknown"; a row an estimator
+   marked Known is Known). Where the job already has the material and
+   the row's cells differ from it, the job's stand and the reply counts
+   and names those rows.
+
+**Not right, and not in this piece**: the 4 in slab's concrete and its
+gravel are materials apart from "Concrete" and "Gravel", because their
+"ordered at" holds the slab's thickness (81 SF/CY): one yard price is
+typed twice. The four lines of point 2 wait on a material and an
+assembly being told apart by more than a name.
