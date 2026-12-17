@@ -910,8 +910,17 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                         Some(sel) => {
                             // A line made of a material, priced here, becomes the line's own (call 385), and it is said.
                             let followed = if matches!(field, Entry::UnitCost | Entry::Rate) { doc.job.line_made_of(&sel, line.as_deref()) } else { None };
-                            match doc.job.set_on_line(&sel, what, line.as_deref(), Some(text.trim()), Status::Assumed, PRICED) {
-                            Ok(()) => {
+                            match doc.job.set_on_line_priced(&sel, what, line.as_deref(), Some(text.trim()), Status::Assumed, PRICED) {
+                            // A unit cost typed on a line whose material has no price priced the material (call 392): said as the
+                            // price list's road says it, as the command line does. Every line made of it follows, on the roof's other
+                            // planes too.
+                            Ok(Some(done)) => {
+                                doc.job.derive();
+                                doc.edit("Unit cost");
+                                let said: Vec<String> = done.said().iter().map(|s| format!("{}.", crate::theme::capital(s))).collect();
+                                doc.say(Tone::Done, said.join(" "));
+                            }
+                            Ok(None) => {
                                 doc.job.derive();
                                 doc.edit(match field {
                                     Entry::Allowance => "Allowance",
@@ -939,8 +948,9 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                                     let est = plumbline_world::view::estimate(&mut doc.job);
                                     for sister in doc.job.sister_planes(&sel) {
                                         let open = est.lines.iter().find(|x| x.path == sister && x.description == l).is_some_and(|x| match field {
-                                            // A line made of a named material is priced here as its own (calls 385, 387 N5).
-                                            Entry::UnitCost => (x.material.is_none() || x.made_of.is_some()) && x.unit_cost.as_ref().is_none_or(|v| v.value.is_none()),
+                                            // A line made of a material is not carried to: it follows its material's price (call 392 point 5,
+                                            // in place of call 387 N5).
+                                            Entry::UnitCost => x.material.is_none() && x.unit_cost.as_ref().is_none_or(|v| v.value.is_none()),
                                             _ => x.rate.as_ref().is_some_and(|r| r.value.is_none()),
                                         });
                                         if open && doc.job.set_on_line(&sister, what, Some(l), Some(text.trim()), Status::Assumed, PRICED).is_ok() {

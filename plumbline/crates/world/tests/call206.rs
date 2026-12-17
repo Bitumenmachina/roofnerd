@@ -90,6 +90,8 @@ fn point_1_an_assembly_changed_names_what_was_typed_on_each_line_that_comes_off(
     job.apply(&wall, "Exterior wall, 2x6, lap siding", "made-up").unwrap();
     job.set_on_line(&wall, "quantity", Some("Corner boards"), Some("40 LF"), Status::Assumed, "mine").unwrap();
     job.set_on_line(&wall, "waste", Some("Corner boards"), Some("12"), Status::Assumed, "mine").unwrap();
+    // The material priced first, so the figure typed next is the line's own (call 392 rule 2).
+    plumbline_world::pricelist::set_price(&mut job, "Corner board", None, Some("$6.00/LF"), plumbline_world::editing::Entered { status: Status::Assumed, source: "mine" }).unwrap();
     job.set_on_line(&wall, "unit_cost", Some("Corner boards"), Some("$6.25"), Status::Assumed, "mine").unwrap();
     job.derive();
     let changed = job.change_assembly_said(&wall, "Take down a partition", Status::Known, "x").unwrap();

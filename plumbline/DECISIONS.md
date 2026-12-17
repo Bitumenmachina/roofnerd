@@ -18486,3 +18486,44 @@ Also ruled:
   line is "Gypsum board, hung and finished") and the sample house by
   the wrong verb (`sixteen`, as `madeof` m9 has it). Corrected on the
   paper; no figure moved.
+
+**Ruled at the whole check (call 392).** `tools/check.sh` on round 2's
+tree found two more, both the rule at work on a material two things
+share, and both moved by the lead with the figures worked by hand in
+the script beside each:
+
+- `demos/foundation.sh`: $150/CY typed on the footings' concrete is
+  the price of the concrete, and the walls' concrete is the same
+  material. Division 3 was $1,101.86 on 4 lines (the footings); it is
+  $3,217.42 on 8: the walls add 2 x 622.22 + 2 x 435.56 = $2,115.56.
+  The footings' own figures stand, and the step now looks for the
+  walls' too.
+- `demos/library.sh`: $9.50/SF typed on the south wall's lap siding
+  prices the siding of the other three walls (144 SF each: $1,368.00).
+  Division 7 was $1,710.00 on 1 line; it is $5,814.00 on 4. The job
+  cost was $3,735.00 on 3 lines and $4,023.00 on 4 with the
+  partition's labor; it is $7,839.00 on 6 and $8,127.00 on 7.
+
+Neither is a loss: each figure that was there is there, and more of
+the job is priced from the one price a person typed. A demonstration
+that wants one wall alone priced types the second price on the line.
+
+**As built, at the checkpoint (not accepted; call 392).** By a worker
+in two rounds to `handoff/contracts/contract-392T.md`, its diff read by
+the lead (no test or demonstration removed or renamed; the seven
+expectations that moved are the seven ruled above, and no other). The
+rule is `Job::set_on_line_priced`, which `set_on_line` wraps, so every
+caller takes it; where it prices the material it goes by
+`pricelist::set_price`, the road a price by name takes, and returns
+what that road did. The command line and the window say that road's
+own lines; no sentence is new. An item priced across its things
+(`editing/items.rs`, `price_item`) does not set a line again where an
+earlier thing's line priced their one material. The window no longer
+carries a typed unit cost to made-of lines on a roof's other planes.
+Thirteen tests in the two `call392.rs`; `demos/typed.sh`, red at t1 on
+the program as it was.
+
+Not right, and known: the window's reply is three sentences; the
+countertop branch of `price_item` marks a unit cost unknown first and
+was not tried on a made-of line; the window has not been seen with it
+until its demonstrations are run on this build.

@@ -306,8 +306,14 @@ fn the_sheets_line_says_which_named_material_it_is_made_of() {
     let lap = line(&est, &one, "Lap siding");
     assert_eq!((lap.made_of.as_deref(), lap.material.as_deref()), (Some("Lap siding"), Some("Lap siding")));
     assert_eq!(line(&est, &one, "Frame and sheathe the wall").made_of, None);
-    // Priced on the line, it is the line's own, and names none.
+    // Priced on the line where the material has no price, it prices the material and still names it (call 392 rule 1).
     job.set_on_line(&one, "unit_cost", Some("Lap siding"), Some("$5"), Status::Assumed, "made-up").unwrap();
+    job.derive();
+    let est = view::estimate(&mut job);
+    assert_eq!(line(&est, &one, "Lap siding").made_of.as_deref(), Some("Lap siding"));
+    assert_eq!(price_list(&mut job).rows.iter().find(|r| r.name == "Lap siding").and_then(|r| r.price.value), Some(5.0));
+    // Priced on the line again, it is the line's own, and names none (call 392 rule 2).
+    job.set_on_line(&one, "unit_cost", Some("Lap siding"), Some("$5.50"), Status::Assumed, "made-up").unwrap();
     job.derive();
     let est = view::estimate(&mut job);
     assert_eq!(line(&est, &one, "Lap siding").made_of, None);

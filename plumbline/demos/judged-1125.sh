@@ -52,6 +52,8 @@ W="$T/wall.json"
 "$P" apply "$W" wall-0004 "Exterior wall, 2x6, lap siding" --source "made-up plan" >/dev/null
 "$P" set "$W" wall-0004 quantity "40 LF" --line "Corner boards" --status Assumed --source "made-up count" >/dev/null
 "$P" set "$W" wall-0004 waste 12 --line "Corner boards" --status Assumed --source "made-up count" >/dev/null
+# The material priced first, so the figure typed next is the line's own (call 392 rule 2).
+"$P" set "$W" "Corner board" price '$6.00/LF' --status Assumed --source "made-up price" >/dev/null
 "$P" set "$W" wall-0004 unit_cost '$6.25' --line "Corner boards" --status Assumed --source "made-up price" >/dev/null
 "$P" apply "$W" wall-0004 "Take down a partition" --source "made-up plan" --change > "$T/said.txt"
 sed 's/^/    | /' "$T/said.txt"

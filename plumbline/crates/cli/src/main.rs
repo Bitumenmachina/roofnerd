@@ -988,7 +988,15 @@ fn run(args: &[String]) -> Result<(), String> {
                 let formula = value.ok_or("a quantity is a formula; it cannot be marked unknown")?;
                 job.set_formula(element, line.as_deref(), formula, &with, status, &source)?
             } else {
-                job.set_on_line(element, field, line.as_deref(), value, status, &source)?;
+                // A unit cost typed on a line whose material has no price prices the material (call 392): what is said is what
+                // the price list's road says, as `set <job> "<material>" price` says it.
+                if let Some(done) = job.set_on_line_priced(element, field, line.as_deref(), value, status, &source)? {
+                    std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
+                    for said in done.said() {
+                        say!("{said}");
+                    }
+                    return Ok(());
+                }
                 Vec::new()
             };
             let changed = job.derive();

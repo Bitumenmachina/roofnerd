@@ -143,7 +143,8 @@ for U in 'LB' 'lb'; do
 done
 cp "$T/f.json" "$T/f-bad.json"
 OUT="$("$P" set "$T/f-bad.json" "$FF" unit_cost '$1.10/LF' --line "$BARS" "${K[@]}" 2>&1)"; RC=$?
-check n4-other "$([ $RC != 0 ] && [ "$(has "$OUT" "a price does not carry from one unit to another")" = yes ] && echo yes || echo no)" "\$1.10/LF on the bars is refused in the same words: exit $RC, $(head -1 <<<"$OUT" | cut -c1-140)"
+# The bars' material has no price, so the price goes to the material and is refused in the price list's words (call 392).
+check n4-other "$([ $RC != 0 ] && [ "$(has "$OUT" "it is bought by the lb and priced by the LF")" = yes ] && cmp -s "$T/f-bad.json" "$T/f.json" && echo yes || echo no)" "\$1.10/LF on the bars is refused in the price list's words, the job as it was: exit $RC, $(head -1 <<<"$OUT" | cut -c1-140)"
 # A price list whose unit column is in other letters; a row per LF for a material bought by the LB.
 "$P" new "$T/p.json" "A made-up job (not a real job)" >/dev/null
 printf 'Material,Unit,Price\nMade-up bar,LB,1.10\n' > "$T/p1.csv"

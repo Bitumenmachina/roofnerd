@@ -122,9 +122,12 @@ says "the concrete" "Concrete, 4 in slab 5.00 CY \$165.00/CY \$825.00"
 says "Division 1" " 1 General Requirements ~\$1,200.00 1 line"
 says "what Division 1 leaves out" "? left out: job-0001: \"Dumpsters\": the line has no price (no price entered)"
 says "Division 3" " 3 Concrete ~\$825.00 1 line"
-says "Division 7" " 7 Thermal and Moisture Protection ~\$1,710.00 1 line"
-# 1,200.00 + 825.00 + 1,710.00 = 3,735.00.
-says "the job cost" "Job cost ~\$3,735.00 3 lines"
+# The siding's price typed on the south wall is the material's (call 392), so the other three walls' siding follows:
+# east and west 16 by 9 = 144 SF each; north 24 by 9 = 216 less the 3 ft wainscot, 72: 144 SF. 144 x 9.50 = $1,368.00.
+# Division 7: 1,710.00 + 3 x 1,368.00 = 5,814.00, 4 lines.
+says "Division 7" " 7 Thermal and Moisture Protection ~\$5,814.00 4 lines"
+# 1,200.00 + 825.00 + 5,814.00 = 7,839.00.
+says "the job cost" "Job cost ~\$7,839.00 6 lines"
 
 echo
 echo "== Labor: the partition's framing has no hours until its production rate is typed =="
@@ -134,8 +137,8 @@ says "no rate, no hours, no price" "Frame the partition no figure no price"
 OUT="$("$P" estimate "$J" | tr -s ' ')"
 # The partition is 16 ft by 9 ft: 144 SF of face. At 30 SF/hr, 4.8 hr; at $60.00, $288.00.
 says "its hours and what they come to" "Frame the partition ~4.8000 hr ~\$60.00/hr ~\$288.00"
-# 3,735.00 + 288.00 = 4,023.00.
-says "the job cost with it" "Job cost ~\$4,023.00 4 lines"
+# 7,839.00 + 288.00 = 8,127.00 (call 392: the siding on four walls).
+says "the job cost with it" "Job cost ~\$8,127.00 7 lines"
 
 echo
 echo "== The house is dressed from the same lines =="

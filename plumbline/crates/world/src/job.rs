@@ -271,6 +271,12 @@ impl Job {
     }
 
     pub fn set_on_line(&mut self, path: &str, field: &str, line: Option<&str>, value: Option<&str>, status: Status, source: &str) -> Result<(), String> {
+        self.set_on_line_priced(path, field, line, value, status, source).map(|_| ())
+    }
+
+    /// As `set_on_line`. Where a unit cost typed on a line priced the line's material instead (call 392), what the price
+    /// list's road did is returned: its `said` is what a person is told.
+    pub fn set_on_line_priced(&mut self, path: &str, field: &str, line: Option<&str>, value: Option<&str>, status: Status, source: &str) -> Result<Option<crate::pricelist::PriceSet>, String> {
         // What a thing's assembly is was once called its condition, and is taken by either word.
         let field = if field == "assembly" { "condition" } else { field };
         // What is said of a wall is named by its words, in any capitals ("In The Wall").
@@ -295,7 +301,13 @@ impl Job {
             return Err(format!("{field} belongs to the element, not to one of its cost lines; leave --line off"));
         }
         if !on_element {
-            return self.set_line_value(e, path, kind, field, line, value, &[], status, source).map(|_| ());
+            if field == "unit_cost" {
+                if let Some(material) = self.material_to_price(e, path, line, value) {
+                    let typed = value.unwrap_or_default();
+                    return crate::pricelist::set_price(self, &material, None, Some(typed), crate::editing::Entered { status, source }).map(Some);
+                }
+            }
+            return self.set_line_value(e, path, kind, field, line, value, &[], status, source).map(|_| None);
         }
         // A length keeps the unit it is typed in. Marked unknown, it keeps the unit the
         // value it replaces had, so nothing but the value changes in the file.
@@ -319,7 +331,7 @@ impl Job {
                     }
                 };
                 crate::solve::edit(self, &solved.from, change)?;
-                return Ok(());
+                return Ok(None);
             }
         }
         match field {
@@ -464,7 +476,7 @@ impl Job {
                 self.world.entity_mut(e).insert(new);
             }
         }
-        Ok(())
+        Ok(None)
     }
 
     /// A new material, bought and priced by `unit` (lb, sheet, SF). Its price is Unknown
@@ -614,6 +626,27 @@ impl Job {
         let mut q = self.world.query::<(&Node, &Kind, &crate::components::Supply)>();
         let all: Vec<(String, crate::components::Supply)> = q.iter(&self.world).filter(|(n, k, _)| matches!(**k, Kind::Material | Kind::Type) && (n.path == name || check::same_name(&n.name, name))).map(|(n, _, s)| (n.name.clone(), s.clone())).collect();
         if all.len() == 1 { all.into_iter().next() } else { None }
+    }
+
+    /// The material a unit cost typed on this line prices (call 392): the line is a Material line made of a material of
+    /// the job whose own price has no figure, and what is typed is a price that is not nothing. None: the price is the
+    /// line's, as call 385 has it (the material has a price, the price is $0, or none is typed).
+    fn material_to_price(&mut self, e: Entity, path: &str, line: Option<&str>, value: Option<&str>) -> Option<String> {
+        let typed = value?.trim();
+        // A price of nothing is set on a material by its name, on purpose (call 389 point 4): never from a line.
+        let per = typed.split_once('/').map(|(_, unit)| unit.trim()).unwrap_or_default();
+        if units::parse_price(typed, per).ok()? == 0.0 {
+            return None;
+        }
+        let cost = self.world.get::<Cost>(e)?;
+        let l = &cost.lines[Self::line_at(cost, path, line, "unit_cost").ok()?];
+        if l.class != Some(Class::Material) {
+            return None;
+        }
+        let name = l.made_of.clone()?;
+        let material = self.material_path_named(&name)?;
+        let priced = self.find(&material).and_then(|m| self.world.get::<crate::components::Supply>(m)).is_some_and(|s| s.price.value.is_some());
+        (!priced).then_some(material)
     }
 
     /// The path of the job's one material of this name, as the price list finds it by name (call 387).

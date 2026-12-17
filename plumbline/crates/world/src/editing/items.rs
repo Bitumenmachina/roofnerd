@@ -928,6 +928,9 @@ pub fn price_item(job: &mut Job, item: &str, price: &str, status: Status, source
             _ => None,
         };
         let (mut priced, mut without) = (Vec::new(), Vec::new());
+        // The material the price went to, where a line made of an unpriced material took it as the material's (call 392):
+        // the other things' lines made of it follow it and are not set again.
+        let mut to_material: Option<String> = None;
         for thing in set {
             let has = job.find(&thing).and_then(|e| job.world.get::<Cost>(e)).is_some_and(|c| c.lines.iter().any(|l| l.description == name));
             // A line made of its item has no price of its own: the item's is in the price list (call 206 point 7).
@@ -936,6 +939,11 @@ pub fn price_item(job: &mut Job, item: &str, price: &str, status: Status, source
                 return Err(format!("{thing} cost line {name:?} is made of the item itself, so its price is the item's and not the line's: give it in a price list (plumbline import prices, a row named {name:?}) or in the item table's Unit cost column, and each of it set down takes it"));
             }
             if has {
+                let made_of = job.line_made_of(&thing, Some(&name));
+                if made_of.as_deref().zip(to_material.as_deref()).is_some_and(|(a, b)| crate::check::same_name(a, b)) {
+                    priced.push(thing);
+                    continue;
+                }
                 if let Some(figure) = figure {
                     let on = job.find(&thing).and_then(|e| job.world.get::<Cost>(e)).and_then(|c| c.lines.iter().find(|l| l.description == name)).map(|l| l.quantity.clone());
                     if on.as_deref() != Some(figure) {
@@ -945,7 +953,9 @@ pub fn price_item(job: &mut Job, item: &str, price: &str, status: Status, source
                         job.set_formula(&thing, Some(&name), figure, &[], status, source)?;
                     }
                 }
-                job.set_on_line(&thing, "unit_cost", Some(&name), Some(price), status, source)?;
+                if job.set_on_line_priced(&thing, "unit_cost", Some(&name), Some(price), status, source)?.is_some() {
+                    to_material = made_of;
+                }
                 priced.push(thing);
             } else {
                 without.push(thing);

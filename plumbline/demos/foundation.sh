@@ -144,9 +144,14 @@ done
 "$P" estimate "$J" | tr -s ' ' > "$T/est.txt"
 # 2.1605 x 150 = 324.075 -> $324.08 on each 40 ft footing; 1.5123 x 150 = 226.845 -> $226.85
 # on each 28 ft one: 2 x 324.08 + 2 x 226.85 = $1,101.86.
+# The walls' concrete is the same material, so it follows the price typed on the first footing (call 392):
+# 4.1481 x 150 = 622.215 -> $622.22 on each 40 ft wall; 2.9037 x 150 = 435.555 -> $435.56 on each 28 ft one:
+# 2 x 622.22 + 2 x 435.56 = $2,115.56. Division 3: 1,101.86 + 2,115.56 = $3,217.42, 8 lines.
 says "$T/est.txt" "\$324.08"
 says "$T/est.txt" "\$226.85"
-says "$T/est.txt" "~\$1,101.86"
+says "$T/est.txt" "\$622.22"
+says "$T/est.txt" "\$435.56"
+says "$T/est.txt" "~\$3,217.42"
 
 echo
 echo "== Out to IFC: each footing and wall carries the same figures as its base quantities =="
