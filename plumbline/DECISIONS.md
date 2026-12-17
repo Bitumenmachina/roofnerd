@@ -18612,3 +18612,14 @@ still print a material's number (its source is the list reader); the
 window passes what is typed as a figure, so "unknown" typed there is
 refused as before; the material's own figure typed as Known on a line
 leaves the material as sure as it was.
+
+**Ruled at the second window run (call 393).** On the build of
+4f6e19f `roofw` said everything it should and priced the four planes
+to the hand figures, and then failed in its last step, which opens the
+saved job and looks for $105.00, Assumed, "entered on screen" on each
+plane's shingles line. By call 392 rule 1 that price is the
+material's: each plane's line is made of "Asphalt shingles" and holds
+no price of its own, and the material holds $105.00/SQ, Assumed,
+entered on screen. The step looks for exactly that: the same figure,
+how sure and where from, in the one place it now lives, and that no
+plane's line carries a price of its own.

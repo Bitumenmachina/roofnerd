@@ -103,12 +103,18 @@ echo "    shingles: 3.8025 SQ and \$399.26 on two planes, 1.8308 SQ and \$192.23
 echo "    laying: 7.6050 hr on two planes, 3.6617 hr on two"
 python3 - "$J" <<'PY'
 import sys, json
-d = [e for e in json.load(open(sys.argv[1]))["data"] if e["path"].startswith("plane")]
+data = json.load(open(sys.argv[1]))["data"]
+d = [e for e in data if e["path"].startswith("plane")]
 ok = len(d) == 4
+# The shingles' price is the material's (call 392): one material at $105.00/SQ, Assumed, entered on screen; each plane's
+# line is made of it and carries no price of its own (call 393).
+at = [e["attributes"]["pl::supply"]["price"] for e in data if e["path"].startswith("material")]
+at = [p for p in at if p["value"] == 105.0]
+ok = ok and len(at) == 1 and at[0]["unit"] == "$/SQ" and at[0]["status"] == "Assumed" and "entered on screen" in at[0]["source"]
 for e in d:
     lines = {l["description"]: l for l in e["attributes"]["pl::cost"]["lines"]}
-    price, rate = lines["Asphalt shingles"]["unit_cost"], lines["Lay underlayment and shingles"]["order"]["factor"]
-    ok = ok and len(lines) == 5 and price["value"] == 105.0 and price["status"] == "Assumed" and "entered on screen" in price["source"]
+    shingles, rate = lines["Asphalt shingles"], lines["Lay underlayment and shingles"]["order"]["factor"]
+    ok = ok and len(lines) == 5 and shingles.get("made_of") == "Asphalt shingles" and (shingles.get("unit_cost") or {}).get("value") is None
     ok = ok and abs(rate["value"] - 0.02) < 1e-12 and rate["unit"] == "hr/SF" and rate["status"] == "Assumed"
 print("    in the file: 4 planes, 5 lines each; shingles $105.00 Assumed, entered on screen; laying 0.02 hr/SF Assumed" if ok else "    in the file: not as typed")
 sys.exit(0 if ok else 1)
