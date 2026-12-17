@@ -1,0 +1,59 @@
+# madeof: a line says what it is made of, and the price list prices it (call 384, M5a)
+
+Written before it is built. A command-line demonstration (`demos/madeof.sh`):
+it drives `plumbline` from an empty job. Every name and price is made up.
+
+The job: one level 9 ft high; two walls, each 20 ft long, 6 in, no opening.
+Wall 1 is priced as "Exterior wall, 2x6, lap siding", wall 2 as "Exterior
+wall, 2x6, brick veneer" (`type ... priced_as`, as `pricedcardw` c9 does).
+Each wall: face 180.00 SF, net 180.00 SF, no gable.
+
+By hand, from the starter's rows as they stand:
+
+| line | quantity | ordered | at | comes to |
+| Lap siding (wall 1) | 180.00 SF | 180.00 SF | $4.25/SF | $765.00 |
+| Wall sheathing (each wall) | 180.00 SF | 180/32 = 5.625, whole: 6 sheets | $18.40/sheet | $110.40 |
+| Gypsum board (each wall) | 180.00 SF, 10% waste: 198.00 SF | 198/32 = 6.1875, whole: 7 sheets | $14.75/sheet | $103.25 |
+
+- **m0, the starter names its materials.** `import assemblies <job> starter`,
+  then `price <job> list`: a row for each material the starter's Material
+  lines are made of, none priced, each with the unit it is bought by. The
+  count is the worker's to report and the lead's to read against the table;
+  "Wall sheathing" is one row though eight assemblies have the line. No row
+  for a Labor, Subcontract, Equipment or General conditions line.
+- **m1, a line reads what it is made of.** The two walls drawn. `lines` on
+  wall 1: "Lap siding" is made of "Lap siding" (the worker's table has the
+  names), price Unknown, "no price entered"; quantity 180.00 SF as before.
+- **m2, one price, every line.** `set <job> "Wall sheathing" price '$18.40/sheet'`
+  says it prices 2 lines on 2 things. `lines`: wall 1's and wall 2's
+  sheathing each 6 sheets, $110.40. `set <job> "Lap siding" price '$4.25/SF'`:
+  1 line on 1 thing, $765.00.
+- **m3, waste and the piece bought are kept.** Gypsum board priced
+  $14.75/sheet: each wall 7 sheets, $103.25 (the line's 10% waste, the
+  material's 32 SF a sheet, whole sheets).
+- **m4, a supplier's list lands.** A made-up list of five rows (Material,
+  Bought by, Price) brought in with `--supplier "North Yard"`: four name
+  materials of the job, one ("Cedar shakes") names nothing. Said: 4 prices
+  taken, 1 row names nothing the job is made of, and it is named. `price
+  list` shows North Yard's column beside the estimator's on those four; the
+  estimate's supplier comparison counts the lines made of them.
+- **m5, the line's own price is refused.** `set <job> <wall 1> unit_cost
+  --line "Lap siding" '$5'` is refused, in words that say the price is the
+  material's and how it is set. The job is as it was.
+- **m6, one material, two prices, refused.** An assembly table with two rows
+  made of "Test board", one at $10/sheet and one at $12/sheet: refused, both
+  rows named, nothing brought in.
+- **m7, a table alone brings it back.** `export assemblies` then `import
+  assemblies` into a new empty job: `price list` has the same rows, units
+  and "ordered at"; `export assemblies` of the second job is the first's,
+  byte for byte.
+- **m8, a job saved before reads as it was.** A job made by the program as
+  it was (the frozen copy named in the contract), with the starter in it and
+  the two walls priced line by line: opened by the new program, its
+  `estimate` is the same line for line and its file saved again is the same
+  byte for byte (its day stamp set aside).
+- **m9, nothing else moved.** `plumbline house` is byte for byte
+  (`880d9fd3c364b5f7`); `tools/check.sh` passes.
+
+Red first: on the program as it was, m0 fails (the price list is empty after
+the starter comes in) and the rest is not run.

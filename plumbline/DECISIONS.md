@@ -17817,3 +17817,52 @@ built" of calls 378, 380 and 381; no figure of money moved, and the
 made-up whole house is byte for byte.
 
 Next: M5a (call 384).
+
+### Call 384. M5a: a line says what it is made of, and the price list prices it (2026-12-17; call 357; `research/survey-pricebook-1216.md`; `demos/madeof.md`)
+
+Call 357's M5. Today an assembly's line carries its own price; only a
+line "made of the element's material" takes a price from the price list.
+The starter's 200 lines have 200 prices to type and a supplier's list
+reaches none of them. `research/survey-pricebook-1216.md`: in ten of
+thirteen programs the price is on an entry of a catalog or price list
+and the assembly's line is tied to the entry; waste is the line's to
+override; the unit bought and the figure between it and the unit taken
+off are the entry's.
+
+1. A cost line may name the material it is **made of** (`made_of`, a
+   name of the job's price list; saved only where said, so a job saved
+   before reads as it was). Such a line has no price and no "ordered
+   at" of its own: both are the material's, by the one road a line made
+   of the element's material already takes (`view`, `lines`, `derive`).
+   Waste, the quantity and the stretch-out stay the line's. A line is
+   made of the element's material or of a named one, never both.
+2. The assemblies table has one more column, "Made of". A table without
+   it reads as before. A row with it: the material is found by name in
+   the job; where the job has none it is made from the row's own cells
+   (bought by the unit of its "Unit cost", its "Ordered at", its price
+   if the row has one, Assumed or Unknown as the row says, sourced to
+   the row). Two rows naming one material at two prices or two "ordered
+   at" are refused, both rows named. Written out, a made-of line's row
+   carries the material's cells, so the table alone brings it back.
+3. The starter's Material lines name their materials; the same stock in
+   two assemblies is one material. Labor, Subcontract, Equipment and
+   General conditions lines are as they were. The starter still ships
+   no price (Q41).
+4. `price <material>` and a price list brought in reach every line made
+   of it, with the suppliers side by side, as they do for a line made
+   of the element's material. A row of a list that names nothing of the
+   job is counted and named, as today.
+5. Setting a price on a made-of line itself is refused in words that
+   say where its price is set.
+6. Nothing moves in a job that has no made-of line: the made-up whole
+   house is byte for byte.
+
+Not in this piece: a supplier's own code for a material and matching
+by it (M5b; the survey: part number in the two programs that say);
+labor rates and production rates as entries (M5c); a line untied from
+its material in the window; price dates.
+
+Issued to one worker (contract `handoff/contracts/contract-384M5a.md`;
+`demos/madeof.md` written first, its figures by hand). The saved job's
+one addition is this call's point 1 and is the lead's: it is read at
+hand-back before anything is committed.

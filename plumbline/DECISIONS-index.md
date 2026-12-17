@@ -414,3 +414,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 17685 | Call 381: the judge of the card's "Priced as", ruled (2026-12-16) |
 | 17744 | Call 382. A demonstration that pipes a long text into `head` could stop without a word (2026-12-17) |
 | 17778 | Call 383. M2Wb is accepted: what a tool draws is priced as its card says (2026-12-17; calls 378, 380, 381; `research/judgment-pricedcardw-1217.md`) |
+| 17821 | Call 384. M5a: a line says what it is made of, and the price list prices it (2026-12-17; call 357; `research/survey-pricebook-1216.md`; `demos/madeof.md`) |

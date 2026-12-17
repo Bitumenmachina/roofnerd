@@ -466,6 +466,11 @@ build it.
   with M5); the next-step count went back from 4 of 10 to 3 of 10 when the Door tool was taken up
   (older; owed a look). Next: M5a, a line names the material it is made of, so that one price or a
   supplier's list prices every line of it (call 384).
+- **M5a, a line says what it is made of: issued, not built (call 384)**: a cost line may name a
+  material of the job's price list and then takes its price and its "ordered at" from it; the
+  assemblies table gets a "Made of" column; the starter's Material lines name their materials (still
+  no prices). Its check is `demos/madeof.md`, written first; the contract is
+  `handoff/contracts/contract-384M5a.md`. After it: a supplier's own code (M5b), labor rates (M5c).
 - **M3 is cut into five pieces (call 366)**: M3a, one road for the walls found on a drawn sheet (a
   move out of the command line to where the window can call it; contract 366M3a; `demos/sheetroad.md`,
   written first), then M2W, then M3b (found walls offered in the window), M3c (Face on a drawn sheet),
