@@ -18082,3 +18082,49 @@ typed on a line whose material has no price yet should price the
 material, so that every line made of it follows (one price, every
 line, from the place a person is looking); where the material has a
 price the typed one is the line's own, as now.
+
+**As built, at the checkpoint (not accepted).** N1 to N5 are in as
+written, each of N1 to N4 with a test (`crates/cli/tests/call386.rs`;
+they were not seen red first, the code having been written while the
+build waited on a window run). Three things moved, by this call:
+
+- `demos/madeof.sh` m5a and one line of `crates/world/tests/call384.rs`
+  look for N2's sentence in place of the one it replaced (the piece's
+  own checks, not yet accepted).
+- `demos/pricelist.sh` step 2 had "the list has no 'no price' once the
+  heater is priced". It has been red since 99453b1 and was not run
+  then: the starter's materials are rows of the price list (call 385
+  point 3), none priced, and no line of that job is made of one. The
+  check now is what it meant, and more: no row that a line is made of
+  says "no price", and the rows that do say it say no line of the job
+  is made of them. The list puts what a line waits on first and what no
+  line is made of last, as it did; `usage` says so in place of "a row
+  for each material a line is made of or that has a price", which was
+  no longer so.
+- The advice of M6's refusal still holds `<job>`, `<how many>` and
+  `<where from>` for the person to fill; the test fills them and runs it.
+
+**The whole check on that tree (the lead's, 2026-12-17) found five
+older demonstrations red**, none of them run at the checkpoints
+99453b1 and 1b36ae4, where only the piece's own four were. That was
+the fault: a piece that changes what the starter brings is checked by
+the whole check before it is called a checkpoint. One was a loss and is
+mended; four are expectations that follow from calls 384 and 385 and
+move by this call:
+
+- **`shingle`, a loss, mended in the program.** `show` on a roof said
+  "order factor: Field shingles 3 bundle/SQ", Assumed, with where it
+  came from. The line now being made of a material, the factor is the
+  material's and the roof said only "to order: 49 bundle". `show` says
+  the factor a made-of line is ordered at, taken from its material,
+  under the line's name as before (`view::elements`). The expectation
+  stands as it was.
+- **`div`**: an assemblies table's row ended with its division; the
+  division is the last column but one since call 384 point 2. The
+  check reads it there.
+- **`mends1` n1a**: the database of a job with the starter reads
+  "Prices 54" where it read "Prices 0" (call 385 point 3).
+- **`itemcost`, `judged-1125`**: three things set down and one item
+  were named by their paths as literals; each path is 54 further on,
+  the starter's materials being made before them (as call 233 moved
+  them once). No sentence or figure changed.

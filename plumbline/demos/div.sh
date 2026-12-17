@@ -86,7 +86,9 @@ for w in "$SOUTH" "$EAST" "$NORTH" "$WEST"; do "$P" apply "$J" "$w" "Exterior wa
 "$P" import assemblies "$T/other.json" "$T/again.csv" >/dev/null
 "$P" export assemblies "$T/other.json" "$T/third.csv" >/dev/null
 cmp "$T/again.csv" "$T/third.csv" || { echo "FAIL: the assembly library does not come back as it was written"; exit 1; }
-grep -q ',6$' "$T/again.csv" && grep -q ',7$' "$T/again.csv" && grep -q ',9$' "$T/again.csv" || { echo "FAIL: the library does not carry each line's division"; cat "$T/again.csv"; exit 1; }
+# The division is the last column but one since call 384 (what the line is made of follows it).
+DIV_AT_END='("[^"]*"|[^,"]*)$'
+grep -qE ",6,$DIV_AT_END" "$T/again.csv" && grep -qE ",7,$DIV_AT_END" "$T/again.csv" && grep -qE ",9,$DIV_AT_END" "$T/again.csv" || { echo "FAIL: the library does not carry each line's division"; cat "$T/again.csv"; exit 1; }
 echo "    the library written out, read into another job and written again is the same file; each line carries its division"
 
 echo

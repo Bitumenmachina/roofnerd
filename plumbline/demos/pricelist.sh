@@ -58,7 +58,11 @@ says "$T/said.txt" "prices 2 lines on 2 things"
 says "$T/said.txt" 'the job cost was no figure and is now $3,700.00 (2 lines left out of it)'
 list
 says "$T/list.txt" '~ $1,850.00/EA (made-up quote) ~$3,700.00 riding'
-lacks "$T/list.txt" "no price"
+# The starter's materials are rows of the price list too, none priced, and no line of this job is made of one (calls 384,
+# 385, 387): no row that a line is made of says "no price" any more, the heater's among them.
+awk -v RS= '/no price/ && !/no line of the job is made of it/' "$T/list.txt" > "$T/waiting.txt"
+lacks "$T/waiting.txt" "no price"
+says "$T/list.txt" "no line of the job is made of it"
 
 echo
 echo "== 3. A supplier new to the job at \$1,790.00: said to be new; side by side its column is 2 x 1,790.00 = \$3,580.00 =="

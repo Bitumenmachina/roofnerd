@@ -311,7 +311,7 @@ fn the_sheets_line_says_which_named_material_it_is_made_of() {
     job.derive();
     let est = view::estimate(&mut job);
     assert_eq!(line(&est, &one, "Lap siding").made_of, None);
-    assert_eq!(view::left_material_said("Lap siding", false), "this price is the line's own; it no longer follows \"Lap siding\" in the price list");
+    assert_eq!(view::left_material_said("Lap siding"), "the line has its own price and \"ordered at\" now; it no longer follows \"Lap siding\" in the price list");
     // A thing set down from an item: its line made of the item's own material names no material of its own.
     let mut sample = plumbline_world::sample::house_priced();
     let est = view::estimate(&mut sample);

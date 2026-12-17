@@ -158,8 +158,8 @@ pub(super) fn price_item(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
-/// The price list as the model gives its rows (call 207): a row for each material and item that a line is made of or that has a
-/// price, no price first, each with its lines, its things and the dollars riding. Nothing here is counted or summed.
+/// The price list as the model gives its rows (call 207): a row for each material of the job (the starter's too, call 384) and each item
+/// that a line is made of or that has a price; what a line waits on first, what no line is made of last; each with its lines, its things and the dollars riding. Nothing here is counted or summed.
 pub(super) fn price_list_said(job: &mut plumbline_world::Job) -> String {
     use plumbline_world::pricelist::{price_list, PriceCell};
     let list = price_list(job);

@@ -276,6 +276,18 @@ impl Job {
         // What is said of a wall is named by its words, in any capitals ("In The Wall").
         let lower = field.to_ascii_lowercase();
         let field = if matches!(lower.as_str(), "bearing" | "in_the_wall" | "inthewall") { if lower == "bearing" { "bearing" } else { "in_the_wall" } } else { field };
+        // A material's "ordered at" is set by its name as its price is (call 387, N1), or by its path.
+        let by_name;
+        let path = match (field, line, self.find(path)) {
+            ("order", None, None) => match self.material_path_named(path) {
+                Some(p) => {
+                    by_name = p;
+                    by_name.as_str()
+                }
+                None => path,
+            },
+            _ => path,
+        };
         let e = self.find(path).ok_or_else(|| format!("no element {path}"))?;
         let kind = *self.world.get::<Kind>(e).ok_or_else(|| format!("{path} has no kind"))?;
         let on_element = matches!(field, "pitch" | "height" | "eave_height" | "condition" | "wbs" | "allowance" | "material" | "overhead" | "profit" | "price" | "bearing" | "in_the_wall") || (field == "order" && kind == Kind::Material) || (field == "type" && kind.is_framing()) || (field == "joists_span" && kind == Kind::Floor);
@@ -604,6 +616,13 @@ impl Job {
         if all.len() == 1 { all.into_iter().next() } else { None }
     }
 
+    /// The path of the job's one material of this name, as the price list finds it by name (call 387).
+    fn material_path_named(&mut self, name: &str) -> Option<String> {
+        let mut q = self.world.query::<(&Node, &Kind)>();
+        let all: Vec<String> = q.iter(&self.world).filter(|(n, k)| **k == Kind::Material && check::same_name(&n.name, name)).map(|(n, _)| n.path.clone()).collect();
+        if all.len() == 1 { all.into_iter().next() } else { None }
+    }
+
     /// The material a cost line is made of, by name (call 384), if it is made of one.
     pub fn line_made_of(&mut self, path: &str, line: Option<&str>) -> Option<String> {
         let e = self.find(path)?;
@@ -853,7 +872,7 @@ impl Job {
                         None => unit.clone(),
                     };
                     if !lines::price_fits(&supply.price.unit, &priced) {
-                        let mend = if supply.order.is_none() && !units::is_measure_unit(&bought) { format!("; give it an \"ordered at\" first: set <job> {material:?} order \"<how many> {unit}/{bought}\"") } else { ": it cannot be priced by it".to_string() };
+                        let mend = if supply.order.is_none() && !units::is_measure_unit(&bought) { format!("; give it an \"ordered at\" first: set <job> {material:?} order \"<how many> {unit}/{bought}\" --status Assumed --source \"<where from>\"") } else { ": it cannot be priced by it".to_string() };
                         return Err(format!("{what} comes out in {unit}, and {material:?} is bought by the {bought}{mend}"));
                     }
                 }

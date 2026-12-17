@@ -109,6 +109,12 @@ pub fn elements(job: &mut Job) -> Vec<ElementRows> {
     // The walls the work opens, and what the bearing ones say they need (call 160).
     let opened = crate::hidden::opened_walls(&mut job.world);
     let cautions: std::collections::HashMap<String, String> = crate::hidden::cautions(&mut job.world).into_iter().collect();
+    // The job's materials by name: a line made of one is ordered at the material's "ordered at", and says so on the
+    // thing as a line with its own does (call 387).
+    let stock: Vec<(String, String, Supply)> = {
+        let mut q = job.world.query::<(&Node, &Kind, &Supply)>();
+        q.iter(&job.world).filter(|(_, k, _)| **k == Kind::Material).map(|(n, _, s)| (n.name.clone(), n.path.clone(), s.clone())).collect()
+    };
     let w = &job.world;
     // How deep each element sits. The tree was checked on load; the step limit is only
     // so that a world built wrongly in code cannot hang a view.
@@ -223,6 +229,13 @@ pub fn elements(job: &mut Job) -> Vec<ElementRows> {
                     rows.push(entered(p, &format!("{called}: {}", line.description), &o.factor, |x| num(*x)));
                 }
                 if let Some(m) = &line.made_of {
+                    // How what is measured becomes what is bought is the material's too, and is said here as it was
+                    // when the line held it (the roof's shingles read "to order: 49 bundle" with no factor shown).
+                    if let [(_, _, supply)] = stock.iter().filter(|(n, path, _)| path == m || crate::check::same_name(n, m)).collect::<Vec<_>>().as_slice() {
+                        if let Some(o) = &supply.order {
+                            rows.push(entered(p, &format!("order factor: {}", line.description), &o.factor, |x| num(*x)));
+                        }
+                    }
                     // Its price is the material's, in the price list (call 384).
                     rows.push(Row { path: p.clone(), label: format!("made of: {}", line.description), text: m.clone(), status: Status::Known, basis: "its price is the material's, in the price list".into(), note: String::new(), derived: false, number: None, unit: String::new() });
                 } else if !line.of_material {
@@ -1519,10 +1532,11 @@ pub fn price_needs(est: &Estimate) -> Option<PriceNeeds> {
     }
 }
 
-/// What is said when a price (or an "ordered at", `order`) is typed on a line that was made of `material` (call 385): the
-/// line's own now, and no longer following the material. The command line and the window say the same.
-pub fn left_material_said(material: &str, order: bool) -> String {
-    format!("{} the line's own; it no longer follows {material:?} in the price list", if order { "this \"ordered at\" is" } else { "this price is" })
+/// What is said when a price or an "ordered at" is typed on a line that was made of `material` (call 385): the line
+/// takes both as its own and no longer follows the material (one sentence for both, call 387 N2). The command line and
+/// the window say the same.
+pub fn left_material_said(material: &str) -> String {
+    format!("the line has its own price and \"ordered at\" now; it no longer follows {material:?} in the price list")
 }
 
 pub fn estimate(job: &mut Job) -> Estimate {

@@ -304,6 +304,31 @@ fn same_material(a: &Supply, b: &Supply) -> bool {
     a.price.value.map(f64::to_bits) == b.price.value.map(f64::to_bits) && a.price.unit == b.price.unit && order(&a.order) == order(&b.order)
 }
 
+/// A row says a material as the job has it: as `same_material`, and as sure and from the same place (call 387, N3).
+fn same_as_job(row: &Supply, job: &Supply) -> bool {
+    let sure = |s: &Supply| (s.price.status, s.price.source.clone(), s.order.as_ref().map(|o| (o.factor.status, o.factor.source.clone())));
+    same_material(row, job) && sure(row) == sure(job)
+}
+
+/// What a row says of a material against what the job has, where the two differ: as `material_said`, and where they differ
+/// only in how sure or where from, those too.
+fn said_against_job(s: &Supply, other: &Supply) -> String {
+    let said = material_said(s, other);
+    if !same_material(s, other) {
+        return said;
+    }
+    let mut out = said;
+    if (s.price.status, &s.price.source) != (other.price.status, &other.price.source) {
+        out.push_str(&format!(" {} ({})", status_said(s.price.status), s.price.source));
+    }
+    if let (Some(a), Some(b)) = (&s.order, &other.order) {
+        if (a.factor.status, &a.factor.source) != (b.factor.status, &b.factor.source) {
+            out.push_str(&format!(", ordered at {} {} ({})", figure_out(&a.factor), status_said(a.factor.status), a.factor.source));
+        }
+    }
+    out
+}
+
 /// What a row says of a material, where another row says otherwise: its price (and the unit it is bought by), and how it
 /// is ordered where that is what differs.
 fn material_said(s: &Supply, other: &Supply) -> String {
@@ -332,7 +357,7 @@ pub fn assemblies_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usiz
         let mut out = Brought { rows: rows.len() - 1, ..Brought::default() };
         let mut materials_added: Vec<String> = Vec::new();
         let mut not_as_job: Vec<String> = Vec::new();
-        let mut priced_where: Vec<String> = Vec::new();
+        let mut priced_where: Vec<(String, bool, String)> = Vec::new();
         // Rows gathered by assembly, in the order each is first named.
         let mut gathered: Vec<(String, Vec<(usize, &Vec<String>)>)> = Vec::new();
         for (i, row) in rows.iter().enumerate().skip(1) {
@@ -385,6 +410,9 @@ pub fn assemblies_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usiz
         // One material, said two ways in this table: the first row that says it, and each that says it otherwise.
         let mut first_said: std::collections::HashMap<String, (usize, String, Supply)> = std::collections::HashMap::new();
         let mut disagree: std::collections::HashMap<String, Vec<(usize, String)>> = std::collections::HashMap::new();
+        // Of each material said two ways: whether its price is one of the things the rows say two ways (else only its
+        // "ordered at" is), and the "ordered at" the first row gives it, to say how it is changed (call 387, N4).
+        let mut price_two_ways: std::collections::HashMap<String, bool> = std::collections::HashMap::new();
         for (_, _, made) in &read {
             let Ok((_, materials)) = made else { continue };
             for (n, m, supply) in materials {
@@ -395,6 +423,8 @@ pub fn assemblies_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usiz
                     }
                     Some((first, name, said)) if !same_material(said, supply) => {
                         let why = format!("{name:?} is {} in row {first} and {} in row {n}: one material is bought and priced one way", material_said(said, supply), material_said(supply, said));
+                        let differs = said.price.value.map(f64::to_bits) != supply.price.value.map(f64::to_bits) || said.price.unit != supply.price.unit;
+                        *price_two_ways.entry(key.clone()).or_default() |= differs;
                         let rows = disagree.entry(key.clone()).or_default();
                         for r in [*first, *n] {
                             if !rows.iter().any(|(x, _)| *x == r) {
@@ -422,9 +452,10 @@ pub fn assemblies_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usiz
             // A line made of a material the table says two ways: the assembly is refused whole, the rows at fault named.
             let faults: Vec<(usize, String)> = materials.iter().filter_map(|(_, m, _)| disagree.get(&check::plain_name(m))).flatten().filter(|(n, _)| numbers.contains(n)).cloned().collect();
             if !faults.is_empty() {
-                for (_, m, _) in materials.iter().filter(|(_, m, _)| disagree.contains_key(&check::plain_name(m))) {
-                    if !priced_where.contains(m) {
-                        priced_where.push(m.clone());
+                for (_, m, supply) in materials.iter().filter(|(_, m, _)| disagree.contains_key(&check::plain_name(m))) {
+                    if !priced_where.iter().any(|(x, _, _)| x == m) {
+                        let per = supply.order.as_ref().map(|o| o.factor.unit.clone()).unwrap_or_default();
+                        priced_where.push((m.clone(), price_two_ways.get(&check::plain_name(m)).copied().unwrap_or(true), per));
                     }
                 }
                 let named: Vec<String> = faults.iter().map(|(n, _)| format!("row {n}")).collect();
@@ -441,8 +472,8 @@ pub fn assemblies_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usiz
                 let has = materials_by_name(job);
                 for (n, m, supply) in &materials {
                     if let Some(Some(theirs)) = has.get(&check::plain_name(m)) {
-                        if !same_material(theirs, supply) {
-                            not_as_job.push(format!("row {n} ({m}: {}, the job has {})", material_said(supply, theirs), material_said(theirs, supply)));
+                        if !same_as_job(supply, theirs) {
+                            not_as_job.push(format!("row {n} ({m}: {}, the job has {})", said_against_job(supply, theirs), said_against_job(theirs, supply)));
                             otherwise += 1;
                         }
                     }
@@ -492,9 +523,12 @@ pub fn assemblies_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usiz
             }
         }
         // Where a table gives a material two prices: said once, where a material's price is changed (call 386, M10).
-        if !priced_where.is_empty() {
-            let m = &priced_where[0];
-            out.notes.push(format!("a material's price is changed in the price list, not in an assembly's rows: set <job> {m:?} price ..., or import prices"));
+        if let Some((m, price, per)) = priced_where.first() {
+            if *price || per.is_empty() {
+                out.notes.push(format!("a material's price is changed in the price list, not in an assembly's rows: set <job> {m:?} price ..., or import prices"));
+            } else {
+                out.notes.push(format!("a material's \"ordered at\" is changed in the price list, not in an assembly's rows: set <job> {m:?} order \"<how many> {per}\" --status Assumed --source \"<where from>\""));
+            }
         }
         if !not_as_job.is_empty() {
             let n = not_as_job.len();

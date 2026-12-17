@@ -939,7 +939,8 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                                     let est = plumbline_world::view::estimate(&mut doc.job);
                                     for sister in doc.job.sister_planes(&sel) {
                                         let open = est.lines.iter().find(|x| x.path == sister && x.description == l).is_some_and(|x| match field {
-                                            Entry::UnitCost => x.material.is_none() && x.unit_cost.as_ref().is_none_or(|v| v.value.is_none()),
+                                            // A line made of a named material is priced here as its own (calls 385, 387 N5).
+                                            Entry::UnitCost => (x.material.is_none() || x.made_of.is_some()) && x.unit_cost.as_ref().is_none_or(|v| v.value.is_none()),
                                             _ => x.rate.as_ref().is_some_and(|r| r.value.is_none()),
                                         });
                                         if open && doc.job.set_on_line(&sister, what, Some(l), Some(text.trim()), Status::Assumed, PRICED).is_ok() {
@@ -961,7 +962,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                                 // whether it belongs in the price is QUESTIONS.md Q26).
                                 let bare = field == Entry::Allowance && doc.job.find(&sel).is_some_and(|e| doc.job.world.get::<plumbline_world::Cost>(e).is_none_or(|c| c.lines.is_empty()));
                                 let also = if bare { format!("{also} It is carried in the price as an allowance, and noted as one, until this is given line items (Assembly, or Add line item).") } else { also };
-                                let left = followed.map(|m| format!(" {}.", crate::theme::capital(&plumbline_world::view::left_material_said(&m, field == Entry::Rate)))).unwrap_or_default();
+                                let left = followed.map(|m| format!(" {}.", crate::theme::capital(&plumbline_world::view::left_material_said(&m)))).unwrap_or_default();
                                 doc.say(Tone::Done, format!("{sel}: {}{of} set to {said}.{also}{left}", if field == Entry::Rate { "production rate".to_string() } else { what.replace('_', " ") }));
                             }
                             Err(why) => {
