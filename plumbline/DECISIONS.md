@@ -18027,3 +18027,40 @@ its thing's own material; the window's message carries the reply's
 words. On the lead's own run of the tree: the model 834 tests, the
 command line 148, the window's crate 144; `madeof`, `pricedas`,
 `pricedas2` and `database` pass.
+
+### Call 387. The second judge of M5a, on the mends: four findings ruled (2026-12-17; `research/judgment-madeof-mends-1217.md`)
+
+A judge that did not build them tried the five mends of call 386 cold on
+the program built from 1b36ae4. All five held where it pressed them: no
+reply says a change of unit that did not happen; the advice to a line
+that left its material, followed to the letter, gives the same estimate
+and the same file; of 270 tries of `made_of` 91 were taken, each with a
+figure, and 179 refused, each leaving the file byte for byte; the five
+cost types that are not Material each refuse in their own words; the
+counts of some fifteen assemblies tables add to their rows; the
+assemblies table, the price list and the database workbook come back
+the same from a job that had been through all of it. It found four
+things, all this piece's own and all small; the lead ran N1 and N2 and
+they are so. Mended in M5a:
+
+- **N1**: the refusal of M6 says to give the material an "ordered at"
+  with `set <job> "<material>" order ...`, and that does not run: a
+  price is set on a material by its name (call 207) and an "ordered at"
+  only by its path. An "ordered at" is set on a material by its name as
+  a price is, and the advice is a line that runs as written, with how
+  sure and where from.
+- **N2**: an "ordered at" typed alone on a made-of line is taken as
+  call 385 has it (the line leaves the material whole, price and all),
+  and the reply spoke of the "ordered at" only. One sentence for both
+  cases: the line has its own price and "ordered at" now and no longer
+  follows the material.
+- **N3**: a row of an assemblies table that gives a material's price
+  as the job has it, but another how sure or where from, was counted
+  as the same. It is counted and named with the rows that say the
+  material otherwise; the job's still stands.
+- **N4**: where rows disagree on a material's "ordered at" alone, the
+  note spoke of its price. It says "ordered at", and how that is
+  changed.
+
+To the word pieces (V5): the nine entries the notes mark "words"
+(three words for "ordered at" among them: one is kept).
