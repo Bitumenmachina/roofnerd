@@ -296,3 +296,24 @@ fn what_was_entered_names_a_line_made_of_another_material() {
     assert!(said.iter().any(|s| s.contains("Test board")), "{said:?}");
     assert!(plumbline_world::entered::entered_on(&theirs, Some(&theirs), None).is_empty());
 }
+
+/// Call 386 (the window): a line made of a named material carries the name on the sheet's line, so a window can offer
+/// its price to type; one made of its thing's own material carries none, and a line with its own price none.
+#[test]
+fn the_sheets_line_says_which_named_material_it_is_made_of() {
+    let (mut job, one, _) = two_walls();
+    let est = view::estimate(&mut job);
+    let lap = line(&est, &one, "Lap siding");
+    assert_eq!((lap.made_of.as_deref(), lap.material.as_deref()), (Some("Lap siding"), Some("Lap siding")));
+    assert_eq!(line(&est, &one, "Frame and sheathe the wall").made_of, None);
+    // Priced on the line, it is the line's own, and names none.
+    job.set_on_line(&one, "unit_cost", Some("Lap siding"), Some("$5"), Status::Assumed, "made-up").unwrap();
+    job.derive();
+    let est = view::estimate(&mut job);
+    assert_eq!(line(&est, &one, "Lap siding").made_of, None);
+    assert_eq!(view::left_material_said("Lap siding", false), "this price is the line's own; it no longer follows \"Lap siding\" in the price list");
+    // A thing set down from an item: its line made of the item's own material names no material of its own.
+    let mut sample = plumbline_world::sample::house_priced();
+    let est = view::estimate(&mut sample);
+    assert!(est.lines.iter().filter(|l| l.material.is_some()).all(|l| l.made_of.is_none()));
+}

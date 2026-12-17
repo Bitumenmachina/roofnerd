@@ -332,6 +332,7 @@ pub fn assemblies_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usiz
         let mut out = Brought { rows: rows.len() - 1, ..Brought::default() };
         let mut materials_added: Vec<String> = Vec::new();
         let mut not_as_job: Vec<String> = Vec::new();
+        let mut priced_where: Vec<String> = Vec::new();
         // Rows gathered by assembly, in the order each is first named.
         let mut gathered: Vec<(String, Vec<(usize, &Vec<String>)>)> = Vec::new();
         for (i, row) in rows.iter().enumerate().skip(1) {
@@ -421,6 +422,11 @@ pub fn assemblies_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usiz
             // A line made of a material the table says two ways: the assembly is refused whole, the rows at fault named.
             let faults: Vec<(usize, String)> = materials.iter().filter_map(|(_, m, _)| disagree.get(&check::plain_name(m))).flatten().filter(|(n, _)| numbers.contains(n)).cloned().collect();
             if !faults.is_empty() {
+                for (_, m, _) in materials.iter().filter(|(_, m, _)| disagree.contains_key(&check::plain_name(m))) {
+                    if !priced_where.contains(m) {
+                        priced_where.push(m.clone());
+                    }
+                }
                 let named: Vec<String> = faults.iter().map(|(n, _)| format!("row {n}")).collect();
                 out.not_used.extend(numbers.iter().map(|n| match faults.iter().find(|(r, _)| r == n) {
                     Some((_, why)) => (*n, format!("{name}: {why}")),
@@ -428,13 +434,16 @@ pub fn assemblies_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usiz
                 }));
                 continue;
             }
-            // A material the job has already: the job's stands, and a row that says it otherwise is named (call 385 point 4).
+            // A material the job has already: the job's stands, and a row that says it otherwise is named (call 385 point 4)
+            // and not counted as the same as the job has (call 386, M10).
+            let mut otherwise = 0;
             {
                 let has = materials_by_name(job);
                 for (n, m, supply) in &materials {
                     if let Some(Some(theirs)) = has.get(&check::plain_name(m)) {
                         if !same_material(theirs, supply) {
                             not_as_job.push(format!("row {n} ({m}: {}, the job has {})", material_said(supply, theirs), material_said(theirs, supply)));
+                            otherwise += 1;
                         }
                     }
                 }
@@ -445,7 +454,7 @@ pub fn assemblies_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usiz
                 q.iter(&job.world).find(|(n, k, _)| **k == Kind::Condition && check::same_name(&n.name, &name)).map(|(n, _, r)| (n.path.clone(), r.cloned()))
             };
             match known {
-                Some((_, Some(has))) if has == recipe => out.same += numbers.len(),
+                Some((_, Some(has))) if has == recipe => out.same += numbers.len() - otherwise,
                 Some((path, _)) => out.not_used.extend(numbers.iter().map(|n| (*n, format!("the job already has an assembly called {name:?} ({path}) and it is not the same: it was left as it is")))),
                 None => {
                     if let Err(why) = check::recipe(&format!("the assembly {name:?}"), Kind::Condition, &recipe) {
@@ -481,6 +490,11 @@ pub fn assemblies_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usiz
                     out.done.push(format!("{name}: added, with {count} line{}", if count == 1 { "" } else { "s" }));
                 }
             }
+        }
+        // Where a table gives a material two prices: said once, where a material's price is changed (call 386, M10).
+        if !priced_where.is_empty() {
+            let m = &priced_where[0];
+            out.notes.push(format!("a material's price is changed in the price list, not in an assembly's rows: set <job> {m:?} price ..., or import prices"));
         }
         if !not_as_job.is_empty() {
             let n = not_as_job.len();

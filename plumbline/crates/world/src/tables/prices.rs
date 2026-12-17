@@ -370,8 +370,17 @@ pub fn prices_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>,
                 job.find(path).and_then(|e| job.world.get::<Supply>(e)).map(|s| (plain.clone(), (s.price.clone(), listed)))
             })
             .collect();
+        // A line whose assembly's line is made of a material it is named as left that material (a price or an "ordered
+        // at" typed on it, call 385): it is told how it follows the price list again, not to type the price (call 386, M5).
+        let mut left: Vec<String> = Vec::new();
+        let made_in_assembly: std::collections::HashMap<String, Vec<(String, String)>> = {
+            let mut q = job.world.query::<(&Node, &crate::components::Recipe)>();
+            q.iter(&job.world).map(|(n, r)| (check::plain_name(&n.name), r.cost.lines.iter().filter_map(|l| l.made_of.as_deref().map(|m| (l.description.clone(), check::plain_name(m)))).collect())).collect()
+        };
         for e in job.order.clone() {
             let Some(on) = job.world.get::<Node>(e).map(|n| if n.name.is_empty() { n.path.clone() } else { n.name.clone() }) else { continue };
+            let path = job.world.get::<Node>(e).map(|n| n.path.clone()).unwrap_or_default();
+            let its_assembly: Vec<(String, String)> = job.world.get::<crate::Condition>(e).and_then(|c| c.0.value.as_deref()).and_then(|a| made_in_assembly.get(&check::plain_name(a))).cloned().unwrap_or_default();
             let Some(mut cost) = job.world.get_mut::<crate::Cost>(e) else { continue };
             for l in cost.lines.iter_mut().filter(|l| !l.priced_by_material()) {
                 let Some((price, listed)) = prices.get(&check::plain_name(&l.description)) else { continue };
@@ -390,7 +399,13 @@ pub fn prices_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>,
                         // already: then the line takes the job's, and both are said.
                         took.push(if (lists - at).abs() > 1.0e-9 { format!("{said}: priced at {}, the job's price (this list says {})", dollars(at, by), dollars(lists, by)) } else { format!("{said}: priced at {}, the list's", dollars(at, by)) });
                     }
-                    Some(has) if (has - lists).abs() > 1.0e-9 => kept.push(format!("{said} keeps {} (the list says {})", dollars(has, by), dollars(lists, by))),
+                    Some(has) if (has - lists).abs() > 1.0e-9 => {
+                        let plain = check::plain_name(&l.description);
+                        match its_assembly.iter().find(|(d, m)| *d == l.description && *m == plain) {
+                            Some(_) => left.push(format!("{said} keeps its own {} (the list says {}); to follow the price list again: set <job> {path} made_of {:?} --line {:?}", dollars(has, by), dollars(lists, by), l.description, l.description)),
+                            None => kept.push(format!("{said} keeps {} (the list says {})", dollars(has, by), dollars(lists, by))),
+                        }
+                    }
                     Some(_) => {}
                 }
             }
@@ -433,6 +448,9 @@ pub fn prices_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>,
         // (J25A-12: they were last, behind "and 16 more").
         out.done.splice(0..0, took);
         let shown = |all: &[String]| if all.len() > 4 { format!("{}, and {} more", all[..4].join("; "), all.len() - 4) } else { all.join("; ") };
+        if !left.is_empty() {
+            out.notes.push(shown(&left));
+        }
         if !kept.is_empty() {
             out.notes.push(format!("{} named as an item on the list had a price and {}: {}. To take the list's, type it on the line", crate::view::so_many(kept.len(), "cost line"), if kept.len() == 1 { "keeps it" } else { "keep it" }, shown(&kept)));
         }

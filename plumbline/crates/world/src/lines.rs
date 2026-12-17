@@ -161,6 +161,12 @@ pub fn priced_in<'a>(line: &'a CostLine, quantity_unit: &'a str) -> &'a str {
     line.order.as_ref().map(|o| o.unit.as_str()).unwrap_or(quantity_unit)
 }
 
+/// Whether a price in `price_unit` ($/sheet) prices what a line is priced in (`priced`: its order unit, else its
+/// quantity's). The one rule a line made of a material is extended by, and `made_of` is refused by (calls 384, 386).
+pub fn price_fits(price_unit: &str, priced: &str) -> bool {
+    price_unit == format!("$/{priced}")
+}
+
 /// Does the order factor multiply the quantity (`lb/SF`) or divide it (`SF/sheet`)?
 pub fn order_multiplies(order: &Order, quantity_unit: &str) -> Result<bool, String> {
     let (times, over) = (format!("{}/{quantity_unit}", order.unit), format!("{quantity_unit}/{}", order.unit));
@@ -373,7 +379,7 @@ fn figures_worked(me: &str, on: &On, line: &CostLine, stock: &Stock, condition: 
             let mut out = worked(me, on, line, supply.order.as_ref(), &price);
             // A price is for a unit. One for another unit is not used.
             let priced = out.order.as_ref().map(|o| o.unit.clone()).unwrap_or_else(|| out.quantity.unit.clone());
-            let wrong = |v: &Val<f64>| (v.unit != format!("$/{priced}")).then(|| format!("{whose} is priced in {}, and this line comes out in {priced}", v.unit));
+            let wrong = |v: &Val<f64>| (!price_fits(&v.unit, &priced)).then(|| format!("{whose} is priced in {}, and this line comes out in {priced}", v.unit));
             if let (None, Some(why)) = (&refusal, wrong(&supply.price)) {
                 out.extension = Some(Derived::refused("$", "", &inputs, &why));
             }

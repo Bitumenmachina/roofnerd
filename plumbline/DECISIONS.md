@@ -18013,3 +18013,17 @@ the judge's W1 to W8, and "Main roof ()" for a line with no name.
 Not mended: **M11** (a table's cell is "21.5" and "$21.5/sheet"): a
 table is figures for a sheet and comes back the same to the byte; how
 a cell is shown is the sheet's.
+
+**As built, at the checkpoint (not accepted).** The five mends are in
+as written above, each with a test that was red on 99453b1
+(`crates/cli/tests/call386.rs`). The refusal of M6 and M13 uses the
+arithmetic that already decides whether a line has a figure
+(`lines::price_fits`), moved, not written twice. One more, found by
+the lead's window run: in the estimate window a line made of a named
+material did not offer its Unit cost field (`roofw` failed twice on
+it), though call 385 has a price typed there taken as the line's own.
+The field is offered on such a line and hidden only on a line made of
+its thing's own material; the window's message carries the reply's
+words. On the lead's own run of the tree: the model 834 tests, the
+command line 148, the window's crate 144; `madeof`, `pricedas`,
+`pricedas2` and `database` pass.

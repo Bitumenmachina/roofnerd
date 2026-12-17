@@ -1028,14 +1028,15 @@ fn run(args: &[String]) -> Result<(), String> {
                 }
             }
             if let Some(m) = &followed {
-                say!("  {} the line's own; it no longer follows {m:?} in the price list", if field == "order" { "this \"ordered at\" is" } else { "this price is" });
+                say!("  {}", view::left_material_said(m, field == "order"));
             }
             // A line that now comes out in another unit, or is priced by another, says so.
             if let (Some((was, was_priced)), Some((now, now_priced))) = (units_before, job.line_units(element, line.as_deref())) {
                 if was != now {
                     say!("  the line now comes out in {now}; it came out in {was}");
                 }
-                if was_priced != now_priced {
+                // Said only where both are known and differ (call 386, M4).
+                if was_priced != now_priced && !was_priced.is_empty() && !now_priced.is_empty() {
                     say!("  it is now priced in {now_priced}; it was priced in {was_priced}");
                 }
             }

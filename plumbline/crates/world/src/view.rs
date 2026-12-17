@@ -1250,8 +1250,11 @@ pub struct SheetLine {
     pub division: Option<crate::components::Division>,
     /// Switched off: on the sheet, out of every total.
     pub off: bool,
-    /// The material it is made of, when it is made of its element's.
+    /// The material it is made of, when it is made of its element's or of a named one.
     pub material: Option<String>,
+    /// The material it names, when it is made of a named one (call 384), not of its element's: a price typed on such a
+    /// line is taken as the line's own (call 385), so a window offers the line's price to type.
+    pub made_of: Option<String>,
     pub quantity: Derived,
     /// What is priced: its order quantity, else its quantity with waste, else its quantity.
     pub priced: Derived,
@@ -1516,6 +1519,12 @@ pub fn price_needs(est: &Estimate) -> Option<PriceNeeds> {
     }
 }
 
+/// What is said when a price (or an "ordered at", `order`) is typed on a line that was made of `material` (call 385): the
+/// line's own now, and no longer following the material. The command line and the window say the same.
+pub fn left_material_said(material: &str, order: bool) -> String {
+    format!("{} the line's own; it no longer follows {material:?} in the price list", if order { "this \"ordered at\" is" } else { "this price is" })
+}
+
 pub fn estimate(job: &mut Job) -> Estimate {
     // What is priced by an allowance alone (the one rule for it is `Pricing`'s).
     let allowance_on: Vec<(String, String, Derived)> = pricing(job).elements.into_iter().filter(|e| e.detail.is_none()).filter_map(|e| e.allowance.map(|a| (e.path, e.name, a))).collect();
@@ -1578,6 +1587,7 @@ pub fn estimate(job: &mut Job) -> Estimate {
                     None if line.of_material => Some(made_of.clone().unwrap_or_default()),
                     None => None,
                 },
+                made_of: named.as_ref().map(|(name, _)| name.clone()),
                 quantity: f.quantity.clone(),
                 priced,
                 unit_cost: match &named {

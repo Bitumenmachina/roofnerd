@@ -907,7 +907,10 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                     let line = if field != Entry::Allowance { doc.entry_line.take() } else { None };
                     match doc.selected.clone() {
                         None => tools::cant(doc, "set a price", "nothing is selected"),
-                        Some(sel) => match doc.job.set_on_line(&sel, what, line.as_deref(), Some(text.trim()), Status::Assumed, PRICED) {
+                        Some(sel) => {
+                            // A line made of a material, priced here, becomes the line's own (call 385), and it is said.
+                            let followed = if matches!(field, Entry::UnitCost | Entry::Rate) { doc.job.line_made_of(&sel, line.as_deref()) } else { None };
+                            match doc.job.set_on_line(&sel, what, line.as_deref(), Some(text.trim()), Status::Assumed, PRICED) {
                             Ok(()) => {
                                 doc.job.derive();
                                 doc.edit(match field {
@@ -958,7 +961,8 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                                 // whether it belongs in the price is QUESTIONS.md Q26).
                                 let bare = field == Entry::Allowance && doc.job.find(&sel).is_some_and(|e| doc.job.world.get::<plumbline_world::Cost>(e).is_none_or(|c| c.lines.is_empty()));
                                 let also = if bare { format!("{also} It is carried in the price as an allowance, and noted as one, until this is given line items (Assembly, or Add line item).") } else { also };
-                                doc.say(Tone::Done, format!("{sel}: {}{of} set to {said}.{also}", if field == Entry::Rate { "production rate".to_string() } else { what.replace('_', " ") }));
+                                let left = followed.map(|m| format!(" {}.", crate::theme::capital(&plumbline_world::view::left_material_said(&m, field == Entry::Rate)))).unwrap_or_default();
+                                doc.say(Tone::Done, format!("{sel}: {}{of} set to {said}.{also}{left}", if field == Entry::Rate { "production rate".to_string() } else { what.replace('_', " ") }));
                             }
                             Err(why) => {
                                 tools::cant(doc, match field { Entry::StretchOut => "set that stretch-out", Entry::Rate => "set that production rate", Entry::Quantity => "price it by that", _ => "set that price" }, why);
@@ -970,7 +974,8 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                                 doc.entry_line = line;
                                 doc.fresh = true;
                             }
-                        },
+                            }
+                        }
                     }
                     doc.redraw();
                 }

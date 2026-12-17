@@ -596,6 +596,14 @@ impl Job {
         Ok(())
     }
 
+    /// The job's one material (or item with a price) of a name or path, as the price list finds it: its name and how it
+    /// is bought and priced. None where there is none, or more than one.
+    fn material_named(&mut self, name: &str) -> Option<(String, crate::components::Supply)> {
+        let mut q = self.world.query::<(&Node, &Kind, &crate::components::Supply)>();
+        let all: Vec<(String, crate::components::Supply)> = q.iter(&self.world).filter(|(n, k, _)| matches!(**k, Kind::Material | Kind::Type) && (n.path == name || check::same_name(&n.name, name))).map(|(n, _, s)| (n.name.clone(), s.clone())).collect();
+        if all.len() == 1 { all.into_iter().next() } else { None }
+    }
+
     /// The material a cost line is made of, by name (call 384), if it is made of one.
     pub fn line_made_of(&mut self, path: &str, line: Option<&str>) -> Option<String> {
         let e = self.find(path)?;
@@ -654,11 +662,7 @@ impl Job {
             "made_of" => value.map(|v| v.trim().to_string()),
             _ => None,
         };
-        let found: Option<(String, crate::components::Supply)> = wanted.as_ref().and_then(|name| {
-            let mut q = self.world.query::<(&Node, &Kind, &crate::components::Supply)>();
-            let all: Vec<(String, crate::components::Supply)> = q.iter(&self.world).filter(|(n, k, _)| matches!(**k, Kind::Material | Kind::Type) && (n.path == *name || check::same_name(&n.name, name))).map(|(n, _, s)| (n.name.clone(), s.clone())).collect();
-            if all.len() == 1 { all.into_iter().next() } else { None }
-        });
+        let found = wanted.as_deref().and_then(|name| self.material_named(name));
         let l = &mut new.lines[at];
         let what = format!("{path} cost line {:?}", l.description);
         // A price or an "ordered at" typed on a line made of a material is the line's own (call 385): the line first takes
@@ -830,6 +834,28 @@ impl Job {
                 };
                 if l.of_material {
                     return Err(format!("{what} is made of the thing's own material; it is not made of {material:?} as well"));
+                }
+                // Only a Material line is made of a material (call 386, M7).
+                match l.class {
+                    Some(Class::Material) => {}
+                    Some(c) => return Err(format!("{what} is a {} line; only a Material line is made of a material", c.title())),
+                    None => return Err(format!("{what} has no cost type; only a Material line is made of a material")),
+                }
+                // The line has to come to a figure by the material: by the rule the line is extended by (call 386, M6, M13).
+                if let (Some((_, supply)), Ok(read)) = (&found, lines::read(&lines::On { kind, measure: None, height: None }, l)) {
+                    let unit = read.unit.to_string();
+                    let bought = supply.price.unit.trim_start_matches("$/").to_string();
+                    let priced = match &supply.order {
+                        Some(o) if lines::order_multiplies(o, &unit).is_err() => {
+                            return Err(format!("{what} comes out in {unit}, and {material:?} is ordered at {} {}: it cannot be priced by it", o.factor.value.map(crate::view::num).unwrap_or_else(|| "unknown".into()), o.factor.unit));
+                        }
+                        Some(o) => o.unit.clone(),
+                        None => unit.clone(),
+                    };
+                    if !lines::price_fits(&supply.price.unit, &priced) {
+                        let mend = if supply.order.is_none() && !units::is_measure_unit(&bought) { format!("; give it an \"ordered at\" first: set <job> {material:?} order \"<how many> {unit}/{bought}\"") } else { ": it cannot be priced by it".to_string() };
+                        return Err(format!("{what} comes out in {unit}, and {material:?} is bought by the {bought}{mend}"));
+                    }
                 }
                 if !CostLine::is_no_price_of_its_own(&l.unit_cost) && l.unit_cost.value.is_some() {
                     dropped.push(format!("${}/{}", crate::view::rate(l.unit_cost.value.unwrap_or_default()), l.unit_cost.unit.trim_start_matches("$/")));
@@ -1140,7 +1166,13 @@ impl Job {
             None => cost.lines.first()?,
         };
         let read = lines::read(&lines::On { kind, measure: None, height: None }, l).ok()?;
-        Some((read.unit.to_string(), l.unit_cost.unit.clone()))
+        let (unit, made, own) = (read.unit.to_string(), l.made_of.clone(), l.unit_cost.unit.clone());
+        // A line made of a material is priced in the material's unit (call 386, M4).
+        let priced = match made {
+            Some(m) => self.material_named(&m).map(|(_, s)| s.price.unit).unwrap_or_default(),
+            None => own,
+        };
+        Some((unit, priced))
     }
 
     /// One entered value as it would be shown, for reporting an edit back: the text in

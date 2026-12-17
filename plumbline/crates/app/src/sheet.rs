@@ -1560,9 +1560,11 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                         Some((x, v)) => (format!("${}/{}", view::rate(x), v.unit.trim_start_matches("$/")), theme::status_ink(v.status)),
                         None => ("Not priced".to_string(), theme::status_ink(Status::Unknown)),
                     };
-                    // A line with a price of its own is priced here. One made of a
-                    // material takes its material's price, which is the price list's.
-                    if l.material.is_none() {
+                    // A line with a price of its own is priced here. One made of its thing's
+                    // material takes its material's price, which is the price list's. One made
+                    // of a named material is priced here too: a price typed on it is the line's
+                    // own (call 385).
+                    if l.material.is_none() || l.made_of.is_some() {
                         let (path, line) = (l.path.clone(), l.description.clone());
                         editable(c, fonts, format!("Unit cost of {} on {}", l.description, l.element), said, ink, typing(Entry::UnitCost), move |doc| {
                             doc.select(&path);
