@@ -88,6 +88,12 @@ the build goes on without asking him, and what he is sent is the manual, changed
   passes** (152 test runs, alone). Window demonstrations on programs built from it, each alone, each on
   a first run: `bringw` and `pricew` (and `moneyw` on ccdfba4, two commits before). The others were last
   run on programs built from c2612da, cf63cd8 or 4c24231. **M5b is accepted on it (call 391).**
+- **On 38c8d1a** (the lead's own runs, 2026-12-17): `tools/check.sh` with the port map passes on the tree of
+  4f6e19f, one commit before, which differs by one window demonstration's last step and the record (1,614 tests
+  of the eight crates, 82 command-line demonstrations, the rest as above), and **`tools/committed.sh`
+  passes** on both (154 test runs, alone). Window demonstrations on programs built from 4f6e19f, each alone:
+  `pricew`, `moneyw`, `shinglew`, `boxesw`, `cabinetsw`, `itemlibw`, `layoutsw`, `turnw`, `fixes197w`, `fixes209w` and `shapebenchw` pass on first runs, and `roofw` on a first run with its last step as moved. Seven more of the starter's passed on 3c7503b, four commits before (call 394). **Call 392 is
+  accepted on it (call 394).**
 - **The command line's side, on f0224a4** (the lead's own run, 2026-12-11, `tools/check.sh` with the port map): 1,439 tests
   of the eight crates pass (the model 773, the command line 121, the workbook 7, the BIM
   file 131, the roof 122, the plans 231, the files 10, the bodies 44); all 71 command-line
@@ -174,7 +180,7 @@ the build goes on without asking him, and what he is sent is the manual, changed
   crate among them)** (2026-12-12; run with `COMMITTED_LEAN=1 CARGO_INCREMENTAL=0`, call 253, the disk being
   short; it wants more than 4 GB free; it is run with no window run and no other build going: it does not
   hold the window's lock between its steps). It passed again on 3dad164 (2026-12-14) on fda102c, on d015746, on a3aed8c, on a973e0f, on
-  40cb940 and on 78340fe (2026-12-15), on bef82ec (2026-12-16, 147 test runs) on 5fbea02 (2026-12-17, 148 test runs) on c2612da (2026-12-17, 150 test runs) and on b6d5b2d (2026-12-17, 152 test runs). Nothing after b6d5b2d is evidence.
+  40cb940 and on 78340fe (2026-12-15), on bef82ec (2026-12-16, 147 test runs) on 5fbea02 (2026-12-17, 148 test runs) on c2612da (2026-12-17, 150 test runs) and on b6d5b2d (2026-12-17, 152 test runs) and on 38c8d1a (2026-12-17, 154 test runs). Nothing after 38c8d1a is evidence.
 - After the earlier program left the branch, the roofing crate's 122 tests were run
   again and pass (three of them read two of its files, now kept byte for byte in
   `crates/roofing/tests/engine/`). The two rewritten gates were each proved red and
@@ -368,7 +374,7 @@ build it.
 
 ## Where it stopped, and how it is carried on
 
-**As it stands on 2026-12-17 (b6d5b2d is the last commit checked; what is after it is not evidence). Read this block first.**
+**As it stands on 2026-12-17 (38c8d1a is the last commit checked; what is after it is not evidence). Read this block first.**
 
 - **V4e, the Clashes tab's words, is accepted on fda102c (call 352, 2026-12-15)**: on its programs the
   four window runs (`vocab4w` 46 lines, `clashw`, `tradesw`, `saidw`) each passed on a first run, a judge
@@ -498,8 +504,16 @@ build it.
   Y4); a yard's total that leaves lines out stands beside ours (the bid sheet, proposal 50); the
   small words listed in call 391. **Next, in order:** a price typed on a line whose material has
   none prices the material (paper first); M5c; M5d; M5e.
-- **A price typed on a line prices its material: issued, not built (call 392)**: its check is
-  `demos/typed.md`, written first; the contract is `handoff/contracts/contract-392T.md`.
+- **A price typed on a line prices its material: accepted on 38c8d1a (calls 392 to 394)**: a unit
+  cost typed on a line made of a material with no price is the material's price, and every line
+  made of it follows, the others named; where the material has a price the typed figure is the
+  line's own; the material's own figure typed again changes nothing; a $0 is never the material's.
+  Its check is `demos/typed.sh`. **Not right:** the starter makes some things that are not bought
+  as one of one material (an entry and an interior door's hardware); the price list says nothing of
+  lines with their own price; the window's reply is long. **Next, in order:** M5c (last year's job
+  takes the starter's materials; a Prices sheet in the estimate's workbook; the starter's shared
+  materials read through; lines with their own price said); M5d (a supplier's own code); M5e
+  (labor rates).
 - **M3 is cut into five pieces (call 366)**: M3a, one road for the walls found on a drawn sheet (a
   move out of the command line to where the window can call it; contract 366M3a; `demos/sheetroad.md`,
   written first), then M2W, then M3b (found walls offered in the window), M3c (Face on a drawn sheet),

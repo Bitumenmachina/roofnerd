@@ -157,7 +157,8 @@ Proven by `demos/clashw.sh`, `demos/tradesw.sh`, `demos/clash.sh` and `demos/vif
 - **Price list** (in the job's menu, under **Import**) brings in a supplier's list. **Quotes** shows
   three suppliers side by side.
 - A line of a sample assembly says what it is **made of**. One price for that material prices every
-  line made of it. A unit cost typed on one line is that line's own.
+  line made of it. A unit cost typed on a line is that material's price when it has none, and the
+  other lines made of it follow; when the material has a price, the typed figure is that line's own.
 - The workbook written for a supplier has an empty **Price** column. Filled in, it comes back as a
   **Price list**: the supplier's prices stand beside yours. A row left empty sets nothing. (Shown at
   the command line; not yet shown in the window.)
@@ -183,10 +184,10 @@ every wall assembly in the job; it does not yet put the ones that fit first.
 
 [picture: priced-as | Priced as, with the outside walls opened to their assemblies. The job: a made-up cottage traced with no line items.]
 
-[picture: made-of | Each sheathing line says what it is made of and waits on that material's price. The shingles have a unit cost typed on the line. The job: a made-up hip roof.]
+[picture: made-of | Each sheathing line says what it is made of and waits on that material's price. The shingles' price was typed once on one line; it is the material's, and all four planes follow it. The job: a made-up hip roof.]
 
 Proven by `demos/moneyw.sh`, `demos/pricew.sh`, `demos/d4w.sh`, `demos/d5w.sh` and
-`demos/pricedw.sh`, `demos/pricedcardw.sh`, `demos/madeof.sh` and `demos/yard.sh`.
+`demos/pricedw.sh`, `demos/pricedcardw.sh`, `demos/madeof.sh`, `demos/yard.sh` and `demos/typed.sh`.
 
 ## 9. Items: place, move, and the bench
 

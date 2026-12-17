@@ -18623,3 +18623,56 @@ no price of its own, and the material holds $105.00/SQ, Assumed,
 entered on screen. The step looks for exactly that: the same figure,
 how sure and where from, in the one place it now lives, and that no
 plane's line carries a price of its own.
+
+### Call 394. A price typed on a line prices its material: accepted (2026-12-17)
+
+Accepted on 38c8d1a, by the lead's own runs:
+
+- `tools/check.sh` with the port map on the tree of 4f6e19f: 1,614 tests of the eight crates, 82 command-line demonstrations, the
+  gates, the licences, the sample house `880d9fd3c364b5f7` as it was.
+  The window's crate: 144 tests. 38c8d1a, one commit after, changes the
+  last step of one window demonstration and this record, and no source
+  of the program.
+- `tools/committed.sh` on 4f6e19f and on 38c8d1a: passes (154 test
+  runs each, alone).
+- Window, each alone, on the program built from 4f6e19f: `pricew`, `moneyw`, `shinglew`, `boxesw`, `cabinetsw`, `itemlibw`, `layoutsw`, `turnw`, `fixes197w`, `fixes209w` and `shapebenchw` pass on first runs, and `roofw` on a first run with its last step as moved. On the
+  build of 3c7503b, before the judge's mends: `gablew`, `d5w`,
+  `pricedcardw`, `pricedw`, `trimw`, `foundw` and `gableendw`, each on
+  a first run; `roofw` failed there on the one sentence ruled in call
+  393, and on 4f6e19f twice more on its last step, which read the price
+  off each plane's line (ruled in call 393; it passes as moved).
+- Judged by an agent that did not build it, from four seats
+  (`research/judgment-typed-1217.md`): no wrong money; eight findings,
+  ruled in call 393, five mended. The mends were not judged a second
+  time: each has a test and a step of `demos/typed.sh` worked by hand
+  first.
+
+What is so now: a unit cost typed on a line made of a material with no
+price is the material's price, and every line made of it follows, the
+others named; where the material has a price the typed figure is the
+line's own; the material's own figure typed again changes nothing; a
+$0 is never the material's. Ten older expectations moved, each ruled
+in its call before it was committed (calls 392 and 393): three tests price the material
+first, one asserts both steps, one refusal and one window sentence
+take the price list's words, one window step reads the price where it
+now is, and `foundation` and `library` take the
+figures of the lines that now follow.
+
+One piece, three rounds with one worker; the whole check ran before
+each checkpoint and found two demonstrations the worker's own list had
+not.
+
+Not right, and where each is owed:
+
+- The starter makes things that are not bought as one of one material
+  (door hardware on an entry and an interior door; T4). Read through
+  once, with M5c.
+- The price list says nothing of lines that carry their own price, and
+  the estimate marks them only by the absence of "made of" (T6): M5c.
+- The window's reply is three or four sentences (V5); "unknown" cannot
+  be typed in the window's Unit cost field; two wordings for a price
+  per the wrong unit, and "sheets" for "sheet" refused (T2, V5);
+  `import prices` with no where-from can still print a material's
+  number.
+
+Next, in order: M5c; M5d; M5e.
