@@ -33,7 +33,7 @@ is() { [ "$2" = "$3" ] || { echo "FAIL: $1: got $2, wanted $3"; exit 1; }; print
 says() { grep -qF -- "$2" <<<"$3" || { echo "FAIL: $1: not said: $2"; echo "$3"; exit 1; }; printf '    %s\n' "$2"; }
 refused() { local want="$1"; shift; local out
   if out="$("$@" 2>&1)"; then echo "FAIL: accepted: $*"; exit 1; fi
-  echo "    refused: $out" | head -1 | cut -c1-200
+  echo "    refused: ${out%%$'\n'*}" | cut -c1-200
   grep -qF -- "$want" <<<"$out" || { echo "FAIL: the refusal does not say \"$want\""; exit 1; }
 }
 

@@ -20,7 +20,7 @@ says() { grep -qF -- "$2" "$1" || { echo "FAIL: it does not say: $2"; cat "$1"; 
 not_said() { ! grep -qF -- "$2" "$1" || { echo "FAIL: it says: $2"; cat "$1"; exit 1; }; }
 refused() { local want="$1"; shift; local out
   if out="$("$@" 2>&1)"; then echo "FAIL: accepted: $*"; exit 1; fi
-  echo "    refused: $out" | head -1 | cut -c1-230
+  echo "    refused: ${out%%$'\n'*}" | cut -c1-230
   grep -qF -- "$want" <<<"$out" || { echo "FAIL: the refusal does not say \"$want\""; exit 1; }
   cmp -s "$J" "$T/kept.json" || { echo "FAIL: a refusal changed the file"; exit 1; }
 }

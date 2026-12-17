@@ -163,7 +163,7 @@ cp "$JB" "$T/b-scaled.json"
 echo
 echo "== 3. Found, nothing laid: 6 walls, 104.00 LF, 6 in, they close, a door and a window, nothing in doubt =="
 FOUND="$("$P" find-walls "$JB" "$DB")"
-echo "$FOUND" | sed 's/^/    | /' | head -40
+echo "$FOUND" | sed 's/^/    | /' | sed -n 1,40p
 cmp -s "$JB" "$T/b-scaled.json" || { echo "FAIL: finding changed the job's file"; exit 1; }
 printf '%s\n' "$FOUND" > "$T/found3.txt"
 python3 - "$T" <<'PY'
@@ -307,7 +307,7 @@ if [ -f "$REAL" ]; then
   # The dimension is not picked from the sheet here (it is a scan): any two places, to have a scale to find walls by.
   "$P" calibrate "$JF" "$DF" --from "126,90" --to "666,90" --distance "41 ft 3 in" --status Assumed --source "read off the drawing" >/dev/null
   OUT="$("$P" find-walls "$JF" "$DF")"
-  echo "$OUT" | sed 's/^/    | /' | head -12
+  echo "$OUT" | sed 's/^/    | /' | sed -n 1,12p
   lacks "a scan is not read as lines" "walls found:" "$OUT"
   says "a scan has no lines to find walls in" "it has no drawn lines of its own, so there are none to find walls in" "$OUT"
   "$P" find-walls "$JF" "$DF" --lay >/dev/null && ! grep -q '"pl::wall"' "$JF" && echo "    nothing laid, nothing Known"
@@ -506,7 +506,7 @@ echo "-- 8.1 A beam shown dashed, wall to wall, is no wall, not even in doubt: i
 python3 "$T/mkpdf.py" "$P" "$T/sheet.pdf" 3 "$T/dashed.pdf" "d:$(python3 -c "print('%s,%s,%s,%s' % ($CX + 192, $CY + 92, $CX + 336, $CY + 92))")" "d:$(python3 -c "print('%s,%s,%s,%s' % ($CX + 192, $CY + 98, $CX + 336, $CY + 98))")"
 JD="$T/d.json"; DD="$(new_job "$JD" "$T/dashed.pdf" 1)"; scale_it "$JD" "$DD" "$T/dashed.pdf" 1
 OUT="$("$P" find-walls "$JD" "$DD")"
-echo "$OUT" | sed 's/^/    | /' | head -30
+echo "$OUT" | sed 's/^/    | /' | sed -n 1,30p
 says "still the 6 walls, none in doubt" "walls found: 6 (everything found is Assumed" "$OUT"
 lacks "no wall in doubt from a dashed pair" "in doubt" "$OUT"
 says "the dashed pair is said, with where" "2 dashed lines 0' 4\" apart and 8' 0\" long, at 14' 8\" east, 5' 3\" north" "$OUT"
@@ -523,7 +523,7 @@ echo "-- 8.2 A pier between two openings is part of its wall, however short: bot
 sheet_of piers
 JP="$T/p.json"; DP="$(new_job "$JP" "$T/piers.pdf" 1)"; scale_wide "$JP" "$DP" 121.5 670.5 "30 ft 6 in"
 OUT="$("$P" find-walls "$JP" "$DP")"
-echo "$OUT" | sed 's/^/    | /' | head -24
+echo "$OUT" | sed 's/^/    | /' | sed -n 1,24p
 says "5 walls, none in doubt" "walls found: 5 (everything found is Assumed" "$OUT"
 lacks "no doubt" "in doubt" "$OUT"
 says "the door" "door or open doorway: 10' 0\" to 13' 0\" from its west end, 3' 0\" wide" "$OUT"
@@ -537,7 +537,7 @@ echo "-- 8.3 A wall drawn in its layers is one wall, said once; a line beside a 
 sheet_of layers
 JL="$T/l.json"; DL="$(new_job "$JL" "$T/layers.pdf" 1)"; scale_wide "$JL" "$DL" 120 672 "30 ft 8 in"
 OUT="$("$P" find-walls "$JL" "$DL")"
-echo "$OUT" | sed 's/^/    | /' | head -14
+echo "$OUT" | sed 's/^/    | /' | sed -n 1,14p
 says "4 walls" "walls found: 4 (everything found is Assumed" "$OUT"
 lacks "none in doubt" "in doubt" "$OUT"
 [ "$(grep -c ', drawn with 6 lines' <<<"$OUT")" = 4 ] && echo "    each wall says it is drawn with 6 lines" || { echo "FAIL: not 4 walls drawn with 6 lines"; exit 1; }
@@ -548,7 +548,7 @@ says "they close" "the walls found close: every end meets another wall" "$OUT"
 sheet_of counter
 JK="$T/k.json"; DK="$(new_job "$JK" "$T/counter.pdf" 1)"; scale_wide "$JK" "$DK" 121.5 670.5 "30 ft 6 in"
 OUT="$("$P" find-walls "$JK" "$DK")"
-echo "$OUT" | sed 's/^/    | /' | head -14
+echo "$OUT" | sed 's/^/    | /' | sed -n 1,14p
 says "5 found, 1 in doubt" "walls found: 5, 1 of them in doubt" "$OUT"
 says "its line is a wall's face already" "one of its lines is already the face of a wall 6\" thick" "$OUT"
 LAID="$("$P" find-walls "$JK" "$DK" --lay)"
@@ -562,7 +562,7 @@ sheet_of single
 JG="$T/g.json"; DG="$(new_job "$JG" "$T/single.pdf" 1)"
 "$P" calibrate "$JG" "$DG" --from "126,300" --to "666,300" --distance "30 ft" --status Assumed --source "read off the drawing" >/dev/null
 OUT="$("$P" find-walls "$JG" "$DG")"
-echo "$OUT" | sed 's/^/    | /' | head -12
+echo "$OUT" | sed 's/^/    | /' | sed -n 1,12p
 says "single lines" "walls here are drawn as single lines: a thickness cannot be read from one line" "$OUT"
 lacks "no wall made of it" "walls found:" "$OUT"
 
@@ -571,7 +571,7 @@ echo "-- 8.5 Faces that run past a jamb do not end the wall at the jamb --"
 sheet_of overshoot
 JO="$T/o.json"; DO="$(new_job "$JO" "$T/overshoot.pdf" 1)"; scale_wide "$JO" "$DO" 121.5 670.5 "30 ft 6 in"
 OUT="$("$P" find-walls "$JO" "$DO")"
-echo "$OUT" | sed 's/^/    | /' | head -12
+echo "$OUT" | sed 's/^/    | /' | sed -n 1,12p
 says "4 walls" "walls found: 4 (everything found is Assumed" "$OUT"
 says "the door, jamb to jamb" "door or open doorway: 10' 0\" to 13' 0\" from its west end, 3' 0\" wide" "$OUT"
 lacks "no break in the walls" "do not close" "$OUT"
@@ -581,7 +581,7 @@ echo "-- 8.6 What the page cuts off, and a picture on the page, are said --"
 sheet_of cut
 JX="$T/x.json"; DX="$(new_job "$JX" "$T/cut.pdf" 1)"; scale_wide "$JX" "$DX" 121.5 670.5 "30 ft 6 in"
 OUT="$("$P" find-walls "$JX" "$DX")"
-echo "$OUT" | sed 's/^/    | /' | head -16
+echo "$OUT" | sed 's/^/    | /' | sed -n 1,16p
 says "3 walls" "walls found: 3 (everything found is Assumed" "$OUT"
 says "not said to close" "the walls found cannot be said to close: 2 ends run to the edge of what the page shows" "$OUT"
 lacks "never said to close" "the walls found close" "$OUT"
@@ -591,7 +591,7 @@ sheet_of picture
 JI="$T/i.json"; DI="$(new_job "$JI" "$T/picture.pdf" 1)"
 "$P" calibrate "$JI" "$DI" --from "121.5,300" --to "399.375,300" --distance "15.4375 ft" --status Assumed --source "read off the drawing" >/dev/null
 OUT="$("$P" find-walls "$JI" "$DI")"
-echo "$OUT" | sed 's/^/    | /' | head -16
+echo "$OUT" | sed 's/^/    | /' | sed -n 1,16p
 says "the picture is said, and not read" "not read: 1 picture on the page: nothing was read from it for walls" "$OUT"
 lacks "not said that nothing else was left out" "nothing else on the sheet was left out" "$OUT"
 
@@ -638,7 +638,7 @@ echo "-- 8.10 A section drawn beside the plan, far smaller than it, is apart fro
 sheet_of section
 JU="$T/u.json"; DU="$(new_job "$JU" "$T/section.pdf" 1)"; scale_wide "$JU" "$DU" 121.5 670.5 "30 ft 6 in"
 OUT="$("$P" find-walls "$JU" "$DU")"
-echo "$OUT" | sed 's/^/    | /' | head -14
+echo "$OUT" | sed 's/^/    | /' | sed -n 1,14p
 says "4 walls and the 2 of the section in doubt" "walls found: 6, 2 of them in doubt" "$OUT"
 says "apart from the plan" "apart from the plan: it meets no wall of the largest group of walls on the sheet (92' 0\" of wall)" "$OUT"
 LAID="$("$P" find-walls "$JU" "$DU" --lay)"
@@ -650,7 +650,7 @@ echo "-- 8.11 A pair thicker than every other wall, and alone at that thickness,
 sheet_of shelf
 JH="$T/h.json"; DH="$(new_job "$JH" "$T/shelf.pdf" 1)"; scale_wide "$JH" "$DH" 121.5 670.5 "30 ft 6 in"
 OUT="$("$P" find-walls "$JH" "$DH")"
-echo "$OUT" | sed 's/^/    | /' | head -14
+echo "$OUT" | sed 's/^/    | /' | sed -n 1,14p
 says "6 found, 1 in doubt" "walls found: 6, 1 of them in doubt" "$OUT"
 says "why" "thicker than every other wall found on the sheet (6\" at most) and the only one that thick (a closet shelf, a bench, a ledge)" "$OUT"
 LAID="$("$P" find-walls "$JH" "$DH" --lay)"
@@ -673,7 +673,7 @@ echo "-- 9.1 More than one drawing on a sheet: said, none laid until the person 
 sheet_of twoplans
 J2="$T/t2.json"; D2="$(new_job "$J2" "$T/twoplans.pdf" 1)"; scale_wide "$J2" "$D2" 121.5 670.5 "30 ft 6 in"
 OUT="$("$P" find-walls "$J2" "$D2")"
-echo "$OUT" | sed 's/^/    | /' | grep -E "drawing|walls found" | head -8
+echo "$OUT" | sed 's/^/    | /' | grep -E "drawing|walls found" | sed -n 1,8p
 says "9 walls found" "walls found: 9 (everything found is Assumed" "$OUT"
 says "2 drawings and their sizes" "2 drawings on this sheet: about 120 ft and about 108 ft of wall" "$OUT"
 says "and what to say" "nothing is laid until you say which is the plan (--plan <1 to 2>)" "$OUT"
@@ -712,7 +712,7 @@ echo "-- 9.2 One wall is found once, and says how many pairs of lines were joine
 sheet_of doubled
 JQ="$T/q.json"; DQ="$(new_job "$JQ" "$T/doubled.pdf" 1)"; scale_wide "$JQ" "$DQ" 120.75 671.25 "30 ft 7 in"
 OUT="$("$P" find-walls "$JQ" "$DQ")"
-echo "$OUT" | sed 's/^/    | /' | head -16
+echo "$OUT" | sed 's/^/    | /' | sed -n 1,16p
 says "4 walls" "walls found: 4 (everything found is Assumed" "$OUT"
 lacks "none in doubt" "in doubt" "$OUT"
 [ "$(grep -c 'found once: 4 pairs of lines lay over this one wall' <<<"$OUT")" = 4 ] && echo "    each wall says it joined 4 pairs" || { echo "FAIL: not 4 walls each joining 4 pairs"; exit 1; }
@@ -729,7 +729,7 @@ echo "-- 9.3 A shower's glass inside a room is no window, and a tag is no openin
 sheet_of glass
 JG2="$T/g2.json"; DG2="$(new_job "$JG2" "$T/glass.pdf" 1)"; scale_wide "$JG2" "$DG2" 121.5 670.5 "30 ft 6 in"
 OUT="$("$P" find-walls "$JG2" "$DG2")"
-echo "$OUT" | sed 's/^/    | /' | grep -E "walls found|window|door|tag|glass|openings" | cut -c1-200 | head -10
+echo "$OUT" | sed 's/^/    | /' | grep -E "walls found|window|door|tag|glass|openings" | cut -c1-200 | sed -n 1,10p
 says "found, none in doubt" "walls found: 5 (everything found is Assumed" "$OUT"
 lacks "none in doubt" "in doubt" "$OUT"
 says "2 openings, a door and a window" "a plan gives no head or sill: 2 openings were found" "$OUT"
@@ -839,7 +839,7 @@ echo "-- 10.2 A gap wider than 8 ft is an opening only where something is drawn 
 sheet_of inline
 JI="$T/c191-i.json"; DI="$(new_job "$JI" "$T/inline.pdf" 1)"; scale_wide "$JI" "$DI" 121.5 670.5 "30 ft 6 in"
 OUT="$("$P" find-walls "$JI" "$DI")"
-echo "$OUT" | sed 's/^/    | /' | grep -E "drawing|long|gap|stop for" | cut -c1-230 | head -14
+echo "$OUT" | sed 's/^/    | /' | grep -E "drawing|long|gap|stop for" | cut -c1-230 | sed -n 1,14p
 says "2 drawings, 100 ft and 92 ft" "2 drawings on this sheet: about 100 ft and about 92 ft of wall" "$OUT"
 lacks "no door of 14 ft 6 in" "door or open doorway" "$OUT"
 says "a wall of 30 ft" "30' 0\" long" "$OUT"
@@ -956,7 +956,7 @@ echo "  (B9) strings that cannot be used are counted: \"0'-0\\\"\" has no length
 sheet_of badstrings
 JS="$T/c191-s.json"; DS="$(new_job "$JS" "$T/badstrings.pdf" 1)"
 OUT="$("$P" find-walls "$JS" "$DS" --dimensions)"
-echo "$OUT" | sed 's/^/    | /' | cut -c1-260 | head -8
+echo "$OUT" | sed 's/^/    | /' | cut -c1-260 | sed -n 1,8p
 says "1 string read" "the sheet's own dimension strings, 1 read from its words" "$OUT"
 says "4 not read, each said" "4 strings are written as a dimension and not read: " "$OUT"
 says "the zero string" "0'-0\" at " "$OUT"

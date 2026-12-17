@@ -17740,3 +17740,37 @@ Not mended, and why:
   the card shows it as a value in a field.
 - **C15** (the list opens over the lower left of the model): it is
   open for one click.
+
+### Call 382. A demonstration that pipes a long text into `head` could stop without a word (2026-12-17)
+
+The whole check on d779f95 failed in `draw`, one demonstration of 79:
+its log stops after a refusal's line, with no "FAIL" and no figure
+wrong. By hand on the same program it then passed 28 times of 28.
+
+The cause is the script's, not the program's. Two of its refusals come
+back with the command line's whole list of verbs after the sentence
+(135 lines, 31,000 characters). The helper printed the first line with
+`echo "... $out" | head -1`, under `set -o pipefail`: when `head` has
+its line and leaves before `echo` has written the rest, `echo` is
+stopped, the pipeline fails and the script ends there. Proven red away
+from the tree: 12 of 3,000 such pipelines failed on a text that long;
+with the first line taken in the shell, none of 3,000, and the line
+printed is the same.
+
+Mended, and only so:
+
+- The `refused` helper of ten command-line demonstrations (`build`,
+  `clash`, `div`, `draw`, `export`, `field`, `fit`, `imports`, `model`,
+  `plan`) prints `${out%%$'\n'*}`: the first line, with nothing piped
+  into a reader that leaves early.
+- Where a command-line demonstration shows the first lines of what the
+  program said (`planwalls`, `model`, `scan`, `tools-feel`), `head -N`
+  is `sed -n 1,Np`, which reads to the end.
+
+What each script checks, and what it prints, is as it was: no
+expectation moved. Not changed: the same shape in window
+demonstrations (`firstw` line 125, `waysw`), whose texts are a few
+lines and which are not run by the whole check; and a `head` on a line
+that has already said "FAIL". Owed a look, with the word pieces: a
+refusal for a flag a verb does not take is followed by all 135 lines of
+the verbs, which is long for one mistake.

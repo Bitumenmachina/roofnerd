@@ -19,7 +19,7 @@ J="$T/job.json"
 says() { grep -qF -- "$2" <<<"$3" || { echo "FAIL: $1: not said: $2"; echo "$3"; exit 1; }; printf '    %s\n' "$2"; }
 refused() { local want="$1"; shift; local out
   if out="$("$@" 2>&1)"; then echo "FAIL: accepted: $*"; exit 1; fi
-  echo "    refused: $out" | head -1 | cut -c1-230
+  echo "    refused: ${out%%$'\n'*}" | cut -c1-230
   grep -qF -- "$want" <<<"$out" || { echo "FAIL: the refusal does not say \"$want\""; exit 1; }
 }
 amount() { # the side-by-side's figure for a line at the last supplier's column

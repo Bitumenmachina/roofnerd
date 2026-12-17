@@ -89,7 +89,7 @@ python3 tools/made-up-scan.py "$T/house.ply" --rough --binary
 "$P" new "$T/h.json" "A rough scan (not a real job)" >/dev/null
 LH="$(made "$("$P" level "$T/h.json" ground --elevation "0 ft" --height "8 ft" --status Assumed --source "to be checked on site")")"
 RO="$("$P" import scan "$T/h.json" "$T/house.ply" --level "$LH")"
-echo "$RO" | sed 's/^/    /' | head -7
+echo "$RO" | sed 's/^/    /' | sed -n 1,7p
 python3 - "$T/h.json" "$T/house cut at 4 ft 0 in.png" <<PY2
 import json, re, sys
 from PIL import Image

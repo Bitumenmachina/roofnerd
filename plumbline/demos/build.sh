@@ -33,7 +33,7 @@ says() { grep -qF -- "$2" <<<"$3" || { echo "FAIL: $1: not said: $2"; echo "$3";
 refused() { local want="$1"; shift; local out
   cp "$J" "$T/kept.json"
   if out="$("$@" 2>&1)"; then echo "FAIL: accepted: $*"; exit 1; fi
-  echo "    refused: $out" | head -1 | cut -c1-220
+  echo "    refused: ${out%%$'\n'*}" | cut -c1-220
   grep -qF -- "$want" <<<"$out" || { echo "FAIL: the refusal does not say \"$want\""; exit 1; }
   cmp -s "$J" "$T/kept.json" || { echo "FAIL: a refusal changed the file"; exit 1; }
 }

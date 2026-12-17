@@ -23,7 +23,7 @@ takeoff() { "$P" takeoff "$J" | tr -s ' ' > "$T/takeoff.txt"; }
 says() { grep -qF -- "$2" "$T/takeoff.txt" || { echo "FAIL: $1: the takeoff does not say: $2"; cat "$T/takeoff.txt"; exit 1; }; printf '    %s\n' "$2"; }
 refused() { local want="$1"; shift; local out
   if out="$("$@" 2>&1)"; then echo "FAIL: accepted: $*"; exit 1; fi
-  echo "    refused: $out" | head -1 | cut -c1-220
+  echo "    refused: ${out%%$'\n'*}" | cut -c1-220
   grep -qF -- "$want" <<<"$out" || { echo "FAIL: the refusal does not say \"$want\""; exit 1; }
 }
 

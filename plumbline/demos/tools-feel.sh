@@ -148,7 +148,7 @@ says "the sample house, a wall copied, tried" "nothing was changed" "$OUT"
 OUT="$("$P" try "$T/a.json" move "$SW" --by "1 ft east" "${A[@]}")"
 says "the sample house, a wall moved, tried" "nothing was changed" "$OUT"
 OUT="$("$P" try "$T/a.json" move "$SD" --by "0.5 ft east" "${A[@]}" 2>&1 || true)"
-echo "$OUT" | head -3 | sed 's/^/    | /'
+echo "$OUT" | sed -n 1,3p | sed 's/^/    | /'
 "$P" find "$T/a.json" wall >/dev/null
 is "the sample whole house after a try and a find" "$(sha256sum <"$T/a.json" | cut -d' ' -f1)" "$A_SUM"
 echo "tools-feel: every step passed"

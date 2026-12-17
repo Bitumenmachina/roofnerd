@@ -32,7 +32,7 @@ is() { # $1 what, $2 got, $3 wanted
 }
 refused() { local want="$1"; shift; local out
   if out="$("$@" 2>&1)"; then echo "FAIL: accepted: $*"; exit 1; fi
-  echo "    refused: $out" | head -1 | cut -c1-200
+  echo "    refused: ${out%%$'\n'*}" | cut -c1-200
   grep -qF -- "$want" <<<"$out" || { echo "FAIL: the refusal does not say \"$want\""; exit 1; }
 }
 

@@ -198,7 +198,7 @@ echo "    read back: each level's walls, wall faces, floor, rooms, doors and win
 echo
 echo "== What is refused =="
 if out="$("$P" export estimate "$J" "$T/estimate.pdf" 2>&1)"; then echo "FAIL: accepted a file that is neither"; exit 1; fi
-echo "    refused: $out" | head -1 | sed "s|$T/||g" | cut -c1-200
+echo "    refused: ${out%%$'\n'*}" | sed "s|$T/||g" | cut -c1-200
 grep -qF "a workbook (.xlsx) or rows of values (.csv)" <<<"$out" || { echo "FAIL: the refusal does not say what can be written"; exit 1; }
 
 echo

@@ -16,7 +16,7 @@ J="$T/job.json"
 says() { grep -qF -- "$2" <<<"$3" || { echo "FAIL: $1: not said: $2"; echo "$3"; exit 1; }; printf '    %s\n' "$2"; }
 refused() { local want="$1"; shift; local out
   if out="$("$@" 2>&1)"; then echo "FAIL: accepted: $*"; exit 1; fi
-  echo "    refused: $out" | head -1 | cut -c1-200
+  echo "    refused: ${out%%$'\n'*}" | cut -c1-200
   grep -qF -- "$want" <<<"$out" || { echo "FAIL: the refusal does not say \"$want\""; exit 1; }
 }
 
@@ -39,7 +39,7 @@ says "its unit" "the model is in meters: every length was turned into feet" "$OU
 echo
 echo "== What it measures to =="
 OUT="$("$P" takeoff "$J" | tr -s ' ')"
-echo "$OUT" | sed 's/^/    /' | head -24
+echo "$OUT" | sed 's/^/    /' | sed -n 1,24p
 # In meters the house is 9.144 by 6.096, its walls 2.4384 tall: 30 ft by 20 ft by 8 ft.
 #   walls 2 x (30 + 20) = 100 LF; gross 100 x 8 = 800 SF; less a 3 x 7 door and a 4 x 3
 #   window, 800 - 21 - 12 = 767 SF. The slab 30 x 20 = 600 SF. The room inside 6 in walls
@@ -56,7 +56,7 @@ says "pipe" "~ Pipe 1 in round 1 piece 10.00 LF" "$OUT"
 echo
 echo "== What the model hid: its duct and its pipe are in the same space =="
 OUT="$("$P" clashes "$J")"
-echo "$OUT" | sed 's/^/    /' | head -4
+echo "$OUT" | sed 's/^/    /' | sed -n 1,4p
 # Both 2.1336 m, 7 ft, up; they cross at (10, 10) ft. A 6 in duct and a 1 in pipe on one
 # center height: 3 in + 1/2 in. A question for the field: the model is Assumed.
 # Call 204, point 5: the ridge beam is in the job now (it was left out), and the duct, 6 in round and 7 ft up along y = 10 ft, lies in it: the beam's
