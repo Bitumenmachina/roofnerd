@@ -95,8 +95,9 @@ Proven by `demos/planw.sh` and `demos/firstw.sh` (a plan in the public domain).
 1. Select the level at the right foot, then **Add level**. Give the height to the next
    level.
 2. Select the **Wall** tool. The tool shows the sizes that it will make. Accept them or
-   type other sizes. Click each corner. To make a wall of an exact length, type the
-   length and press Enter.
+   type other sizes. **Priced as** says what the wall is made of: select it and pick an
+   assembly, or leave it at Not priced. Click each corner. To make a wall of an exact
+   length, type the length and press Enter.
 3. Select **Door** or **Window**. Click on a wall.
 4. Select **Floor**, then **Room**. Click in a closed room and give it a name.
 5. Select **Roof**. Click the corners of the footprint. Set the pitch.
@@ -105,7 +106,11 @@ Proven by `demos/planw.sh` and `demos/firstw.sh` (a plan in the public domain).
 Each traced value is **Assumed** and says where it came from. **Undo** takes back one
 step.
 
+**Door**, **Window** and **Floor** have **Priced as** too. A pick stays until it is
+changed: each thing drawn after it is priced that way, and the program says so.
+
 [picture: trace | Walls traced over a plan, in Plan view.]
+[picture: priced-card | The Wall tool with Priced as picked, and what is said of the wall drawn. The job: made-up walls, no plan under them.]
 [picture: house-3d | The 3D house made from the tracing.]
 
 Proven by `demos/draww.sh`, `demos/planw.sh` and `demos/firstw.sh`.
@@ -165,13 +170,16 @@ Estimate says how many things are not priced.
    that type drawn later is priced the same way.
 3. **Undo** takes back one pick.
 
+The drawing tools say it before a thing is drawn (section 5). In the **Takeoff** tab a
+thing in no line reads **Not priced**.
+
 The price reads Unknown until a price list is brought in. The list for a wall shows
 every wall assembly in the job; it does not yet put the ones that fit first.
 
 [picture: priced-as | Priced as, with the outside walls opened to their assemblies. The job: a made-up cottage traced with no line items.]
 
 Proven by `demos/moneyw.sh`, `demos/pricew.sh`, `demos/d4w.sh`, `demos/d5w.sh` and
-`demos/pricedw.sh`.
+`demos/pricedw.sh` and `demos/pricedcardw.sh`.
 
 ## 9. Items: place, move, and the bench
 

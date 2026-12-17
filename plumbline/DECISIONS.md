@@ -17774,3 +17774,46 @@ lines and which are not run by the whole check; and a `head` on a line
 that has already said "FAIL". Owed a look, with the word pieces: a
 refusal for a flag a verb does not take is followed by all 135 lines of
 the verbs, which is long for one mistake.
+
+### Call 383. M2Wb is accepted: what a tool draws is priced as its card says (2026-12-17; calls 378, 380, 381; `research/judgment-pricedcardw-1217.md`)
+
+A second judge that did not build it read the pictures of the build of
+4c24231 from the four seats of the first. The five mends of call 381
+hold: "Priced as" reads as a field on all four cards (C1), the hint
+keeps two lines with the longest pick the demonstration makes (C14), a
+type made for a pick is named assembly first (C11), the wall in no line
+says "Not priced" on its row in red (C4), and the sentence "priced as
+..." is on the picture for the wall and the door (C2). No finding is of
+money and none stops the work.
+
+Its new findings, ruled:
+
+- **D2** (the sentence names the assembly twice: priced as "Exterior
+  wall, 2x6, lap siding", by its type "Exterior wall, 2x6, lap siding,
+  6 in"): so it does, since call 381 put the assembly first in the
+  type's name. Owed to the word pieces (V5) with C8: where a type's
+  name begins with what it is priced as, the sentence names the type
+  alone.
+- **D1** (the list opens at the card's left end, not under its field):
+  C15's place; every list of the dock's cards opens there. With piece
+  S2, which already owes the left of the window while a list is open.
+- **D3** (no picture has the longest name picked, so its cut in the
+  field is not seen): owed one line of `pricedcardw`, with V5, when its
+  pictures are next taken.
+- **D5** (Walls, total counts the area of the wall not priced): not
+  mended. The Takeoff tab is what was taken off; the row says "Not
+  priced" and the price says how many things are not.
+- **D4** is C5 (call 381, owed to V5). The window's and the floor's
+  "priced as" sentence is on no picture; lines c7b and c7c check it in
+  the words the window said.
+
+**As built.** Nothing of the program changed after 4c24231 (call 382 mended fourteen
+demonstration scripts, not the program). On the
+programs built from it (the lead's own runs, each demonstration alone,
+first runs): `pricedcardw` (every line, c0 to c9), `pricedw`, `draww`, `toolsw`, `firstw`, `tracew` and `vocab4w` pass. The whole check with the port map passes on
+5fbea02 (1,551 tests, 79 command-line demonstrations), and the commit's check on 5fbea02 (148 test runs).
+What M2Wb changed that a person sees or a number rests on is in the "as
+built" of calls 378, 380 and 381; no figure of money moved, and the
+made-up whole house is byte for byte.
+
+Next: M5a (call 384).

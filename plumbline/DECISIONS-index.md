@@ -413,3 +413,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 17641 | Call 380: M2Wb handed back; the card's pick is kept as its sizes are (2026-12-16) |
 | 17685 | Call 381: the judge of the card's "Priced as", ruled (2026-12-16) |
 | 17744 | Call 382. A demonstration that pipes a long text into `head` could stop without a word (2026-12-17) |
+| 17778 | Call 383. M2Wb is accepted: what a tool draws is priced as its card says (2026-12-17; calls 378, 380, 381; `research/judgment-pricedcardw-1217.md`) |

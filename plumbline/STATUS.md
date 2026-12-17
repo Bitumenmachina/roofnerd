@@ -70,6 +70,14 @@ the build goes on without asking him, and what he is sent is the manual, changed
   passes** (147 test runs, alone). All 56 window demonstrations pass on programs built from cf63cd8
   (bef82ec differs from it in the manual's page, PROPOSALS.md and QUESTIONS.md only), each alone: 54 on
   a first run, `navw` and `trimw` on a second. **M2Wa is accepted on it (call 377).**
+- **On 5fbea02** (the lead's own runs, 2026-12-17): `tools/check.sh` with the port map passes (1,551 tests
+  of the eight crates, 79 command-line demonstrations, the rest as above), and **`tools/committed.sh`
+  passes** (148 test runs, alone). Seven window demonstrations pass on programs built from 4c24231
+  (5fbea02 differs from it in a judge's notes, call 382 and fourteen command-line demonstration scripts
+  only), each alone and each on a first run: `pricedcardw`, `pricedw`, `draww`, `toolsw`, `firstw`,
+  `tracew`, `vocab4w`; the other 50 were last run on programs built from cf63cd8. **M2Wb is accepted
+  on it (call 383).** The whole check on d779f95, before it, failed once in `draw`: the script's own
+  fault (a long text piped into `head`), mended in call 382.
 - **The command line's side, on f0224a4** (the lead's own run, 2026-12-11, `tools/check.sh` with the port map): 1,439 tests
   of the eight crates pass (the model 773, the command line 121, the workbook 7, the BIM
   file 131, the roof 122, the plans 231, the files 10, the bodies 44); all 71 command-line
@@ -156,7 +164,7 @@ the build goes on without asking him, and what he is sent is the manual, changed
   crate among them)** (2026-12-12; run with `COMMITTED_LEAN=1 CARGO_INCREMENTAL=0`, call 253, the disk being
   short; it wants more than 4 GB free; it is run with no window run and no other build going: it does not
   hold the window's lock between its steps). It passed again on 3dad164 (2026-12-14) on fda102c, on d015746, on a3aed8c, on a973e0f, on
-  40cb940 and on 78340fe (2026-12-15), and on bef82ec (2026-12-16, 147 test runs). Nothing after bef82ec is evidence.
+  40cb940 and on 78340fe (2026-12-15), on bef82ec (2026-12-16, 147 test runs) and on 5fbea02 (2026-12-17, 148 test runs). Nothing after 5fbea02 is evidence.
 - After the earlier program left the branch, the roofing crate's 122 tests were run
   again and pass (three of them read two of its files, now kept byte for byte in
   `crates/roofing/tests/engine/`). The two rewritten gates were each proved red and
@@ -350,7 +358,7 @@ build it.
 
 ## Where it stopped, and how it is carried on
 
-**As it stands on 2026-12-16 (bef82ec is the last commit checked; what is after it is not evidence). Read this block first.**
+**As it stands on 2026-12-17 (5fbea02 is the last commit checked; what is after it is not evidence). Read this block first.**
 
 - **V4e, the Clashes tab's words, is accepted on fda102c (call 352, 2026-12-15)**: on its programs the
   four window runs (`vocab4w` 46 lines, `clashw`, `tradesw`, `saidw`) each passed on a first run, a judge
@@ -435,16 +443,29 @@ build it.
   prices ship is Q41); a pick in the estimate window is answered on the model window's card (piece S2);
   `navw` line 1 and `trimw` line 3 passed only on a second run (`navw`'s figure is the one recorded
   on 2026-12-07; why a first run differs is not known and is owed a look before the release
-  candidate's window evidence is taken). Next: M2Wb, "Priced as" on a drawing tool's card.
+  candidate's window evidence is taken).
 - **Patrick's ruling of 2026-12-16 (call 379)**: the job's file is what every party works on; what
   follows the bid is in scope; business practice is searched, not asked. Not there today: who made a
   change, a copy of the job brought back in, a bid sheet for the owner, purchase orders, on hand,
-  billing. Order: M2Wb, M5, M3b to M3e, M4, M6 to M8; before the tag, who is working, a copy
+  billing. Order: M5, M3b to M3e, M4, M6 to M8; before the tag, who is working, a copy
   brought back (`PROPOSALS.md` 51), the owner's bid sheet, piece R; after the tag, 50's points 2 to
   5. Two surveys are first (`research/survey-after-bid-1216.md`, `research/survey-shared-file-1216.md`).
-- **M2Wb, what a tool draws is priced as its card says: issued, not built (call 378)**: the Wall, Door,
-  Window and Floor cards get "Priced as"; a type is found by its size and what it is priced as. Its
-  check is `demos/pricedcardw.md`, written first; the contract is `handoff/contracts/contract-378M2Wb.md`.
+- **M2Wb, what a tool draws is priced as its card says, is accepted on 5fbea02 (calls 378, 380 to 383,
+  2026-12-17)**: the Wall, Door, Window and Floor cards have the field **Priced as**; a pick is kept
+  until it is changed, as the card's sizes are, and what is drawn after it is priced so and says so; a
+  type is found by its size and what it is priced as, and one made for a pick is named assembly
+  first ("Exterior wall, 2x6, lap siding, 6 in"); a wall at a footing's width gets a wall's type of
+  its own; in the Takeoff tab a thing in no line reads "Not priced". Judged twice from four seats
+  (`research/judgment-pricedcardw-1216.md`, `-1217.md`): 17 findings ruled in call 381, five mended
+  and held on the second reading. **Not right, owed**: walls of two make-ups and a wall not priced
+  look alike on the plan, and "N things not priced" points at nothing (to be lit on the model, with
+  piece R, before the release candidate); the sentence said of a thing drawn names its assembly
+  twice, and "6 in wall, total" stands beside the new names (the word pieces, V5); the list opens
+  at the card's left end, not under its field (piece S2); no picture has the longest name in the
+  field; a first-time user is not told to say what his walls are priced as (the first job's steps,
+  with M5); the next-step count went back from 4 of 10 to 3 of 10 when the Door tool was taken up
+  (older; owed a look). Next: M5a, a line names the material it is made of, so that one price or a
+  supplier's list prices every line of it (call 384).
 - **M3 is cut into five pieces (call 366)**: M3a, one road for the walls found on a drawn sheet (a
   move out of the command line to where the window can call it; contract 366M3a; `demos/sheetroad.md`,
   written first), then M2W, then M3b (found walls offered in the window), M3c (Face on a drawn sheet),
