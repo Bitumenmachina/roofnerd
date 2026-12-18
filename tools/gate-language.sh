@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ── The language gate ──────────────────────────────────────────────────────
 # What a person reads on a screen or in a reply of BuildOS, held by a test and
-# not by an intention. It reads the program's own source (plumbline/crates/*/src).
+# not by an intention. It reads the program's own source (crates/*/src).
 #
 #   1. Governance words stay out of the product: "authorized", "deferred",
 #      "authority". ("verify" is not on the list here: "verify in the field" is
@@ -17,19 +17,19 @@
 #   5. A retired word is not said (call 299): `tools/words-retired.txt` lists,
 #      a line each, where a word is retired (`app`: the window's crate; `all`:
 #      every crate) and the word, as a lower-case pattern. Only what is inside
-#      quotation marks is read, whatever its case. `plumbline/VOCABULARY.md` has
+#      quotation marks is read, whatever its case. `docs/VOCABULARY.md` has
 #      the word that took each one's place. A word goes on the list when the
 #      piece that takes it off the screens is accepted.
 # Comment lines are not read by any of the five.
 #
 # Until 2026-11-26 rules 1 to 3 read the earlier program (roofnerd), which stood
 # at the root of this branch, and rule 4 alone read BuildOS. That program left
-# the branch (plumbline/DECISIONS.md call 237) and the three rules now read
+# the branch (record/DECISIONS.md call 237) and the three rules now read
 # BuildOS, which they had never read. Each was proved red on a line written for
 # the purpose and green on the tree: `tools/gate-language.sh --self-test`.
 set -uo pipefail
 cd "$(dirname "$0")/.."
-SRC=plumbline/crates
+SRC=crates
 if [ "${1:-}" = "--self-test" ]; then
   T=$(mktemp -d); mkdir -p "$T/a/src" "$T/app/src"
   printf 'fn f() { say("not authorized"); }\n'            > "$T/a/src/one.rs"
@@ -42,7 +42,7 @@ if [ "${1:-}" = "--self-test" ]; then
   printf '# a comment\napp\ttool chest\n'                > "$T/retired.txt"
   SRC="$T"; APP="$T/app/src"; RETIRED="$T/retired.txt"; SELF=1
 else
-  APP=plumbline/crates/app/src; RETIRED=tools/words-retired.txt; SELF=0
+  APP=crates/app/src; RETIRED=tools/words-retired.txt; SELF=0
 fi
 [ -d "$SRC" ] || { echo "language gate"; echo "  no $SRC here: nothing was read"; echo "FAIL"; exit 1; }
 mapfile -t FILES < <(find "$SRC" -path '*/src/*' -name '*.rs' -not -path '*/target/*' | sort)
@@ -82,7 +82,7 @@ if [ -f "$RETIRED" ]; then
   done < "$RETIRED"
 fi
 if [ -n "$hits" ]; then
-  echo "  a retired word said to a person (plumbline/VOCABULARY.md has the word in its place):"; printf '%s' "$hits" | sed 's/^/    /'; fail=1; fired="$fired 5"
+  echo "  a retired word said to a person (docs/VOCABULARY.md has the word in its place):"; printf '%s' "$hits" | sed 's/^/    /'; fail=1; fired="$fired 5"
 else echo "  no retired word ($nwords on the list)"; fi
 
 if [ $SELF = 1 ]; then

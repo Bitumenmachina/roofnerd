@@ -5,7 +5,7 @@ Product scope and the fixed rules belong to Patrick.
 
 Read this first, every session. A session does not remember the last one; the repository
 does. Each rule is here once. Patrick's rulings of 2026-11-11 are folded in and override
-anything older that conflicts (`plumbline/DECISIONS.md` call 42 has them as he gave them);
+anything older that conflicts (`record/DECISIONS.md` call 42 has them as he gave them);
 so are his of 2026-11-12 (call 57) and of later that day (call 62, which replaced the
 look and asked for this file's last section). His of 2026-11-13 (calls 75 and 76: a
 harness for each division) are folded in below. His of 2026-11-25 are folded in too:
@@ -34,11 +34,11 @@ to him**).
 
 ## What this is
 
-**BuildOS** (Patrick's name for it, 2026-11-17; its working name was plumbline, and the folder `plumbline/`, the crates and the two commands are still called that: `plumbline/DECISIONS.md` call 115): a 3D estimating program for the whole house, every trade.
+**BuildOS** (Patrick's name for it, 2026-11-17; its working name was plumbline, and the crates and the two commands are still called that until the name is settled: `record/DECISIONS.md` calls 115 and 396; the folder `plumbline/` the program stood in is gone, and the program is at the root): a 3D estimating program for the whole house, every trade.
 The job is one world; the 3D view, the estimate sheet, the reports and the lists are
-views of it. `plumbline/STATUS.md` says where the build is (short, and rewritten in
-place: call 238), `plumbline/SPEC.md` what the model is, `plumbline/DECISIONS.md` what
-was decided and why (`DECISIONS-index.md` finds a call). `plumbline/STATUS-history.md`
+views of it. `STATUS.md` says where the build is (short, and rewritten in
+place: call 238), `docs/SPEC.md` what the model is, `record/DECISIONS.md` what
+was decided and why (`record/DECISIONS-index.md` finds a call). `record/STATUS-history.md`
 is everything STATUS.md held before 2026-11-26, under the headings it had, and, as its
 last section, what STATUS.md held from then until it was cut to a page on 2026-12-18:
 a script, a contract or a decision that names STATUS.md and a heading it no longer has
@@ -48,7 +48,7 @@ means that file.
 every division from General Requirements to Electrical: each cost line carries its
 division, the estimate and its recap read division by division, and each division has
 assemblies behind it. Clash detection matters and is one of its tools; it is not the
-centre. (The sixteen are MasterFormat 1995's; `plumbline/DECISIONS.md` call 57 has the
+centre. (The sixteen are MasterFormat 1995's; `record/DECISIONS.md` call 57 has the
 list and its source.)
 
 **The mission.** Trace the drawings we are given, build the 3D house from the tracing,
@@ -58,7 +58,7 @@ their makers' sheets (mechanicals, fixtures, furniture), picked up and moved, an
 clashes light and clear as they move: "the whole point of clash is also moving a
 bathroom vanity around". The building goes out as a BIM file (IFC).
 
-**The main thing to remember** (Patrick, 2026-11-25, `plumbline/DECISIONS.md` call
+**The main thing to remember** (Patrick, 2026-11-25, `record/DECISIONS.md` call
 220): "user will be able to bring any of their file types that are common to AEC in,
 export out similar, they own their database and it has the depth of a full high end
 home custom build but without overwhelming field guys and new users, clean code clean
@@ -93,7 +93,7 @@ was sent the file find its own work first with everyone else's still there, and 
 its copy come back into the job with what it changed said and who changed it; and is
 the first thing a person does done without reading, with the deepest figure of a
 thing reached from that same thing, never on another screen. Bidding, ordering,
-stock on hand and billing are part of the program (`plumbline/PROPOSALS.md` 50, 51);
+stock on hand and billing are part of the program (`record/PROPOSALS.md` 50, 51);
 their shape comes from published practice, surveyed first.
 
 **The loop.** Traced values start as Assumed. A clash between Assumed elements is a
@@ -104,7 +104,7 @@ sorted by dollars. A field measurement turns Assumed into Known.
 **Each division will have its own AI harness** (Patrick, calls 75 and 76): its own
 knowledge base, pricing and tweaking, run locally beside the program. The program is
 built so that a division can be handed to one and taken back whole
-(`plumbline/PROPOSALS.md` 21; not built yet). `plumbline/divisions/README.md` is what
+(`record/PROPOSALS.md` 21; not built yet). `docs/divisions/README.md` is what
 the program has for each of the sixteen today.
 
 **The earlier program** (roofnerd, roofing estimating in a Tauri shell) is the lineage
@@ -114,14 +114,14 @@ branch `main`, whole, and left this branch on 2026-11-26 (call 237).
 ## Patrick's fixed rules
 
 - **Open source, permissive licences only.** GPL, AGPL and LGPL code is reference only
-  and is never linked. `plumbline/tools/licenses.sh` checks it.
+  and is never linked. `tools/licenses.sh` checks it.
 - **Real job, client or supplier data never enters the repository.** Nothing out of a
   real report: no bid names, job numbers, home paths, quantities, prices, hours or
   margins, in code, tests, comments, demonstrations or commit messages. Invent the
   number; it reads the same. `refs/`, `fixtures/` and `evidence/` are ignored by git.
   Anything placed in `refs/` is sanitized first: the model this is built with keeps data
   for 30 days. A real plan set Patrick gave on 2026-12-14 is a reference for testing "as
-  long as nothing is public facing" (call 343): it stays in `plumbline/refs/plans/` under
+  long as nothing is public facing" (call 343): it stays in `refs/plans/` under
   a name that is not the job's, and no picture, figure or name of it goes in the
   repository, a commit, the manual or a search.
 - **Local-only is client data on the machine** (Patrick, call 300: "it was never
@@ -155,7 +155,7 @@ branch `main`, whole, and left this branch on 2026-11-26 (call 237).
   does not explain itself; a word that the estimating, takeoff and coordination
   programs of a trade put on their own screens is the word used here, in place of a
   coined one, and it is confirmed from the makers' own pages
-  (`plumbline/research/survey-words-*.md`), never from memory. One thing has one word
+  (`record/research/survey-words-*.md`), never from memory. One thing has one word
   on every screen. Known, Assumed and Unknown stay, as a word or a mark.
 - **Teach by doing.** A new user completes a first takeoff from a PDF without a manual.
   Every number can show what it is made of and where it came from. Depth is on demand:
@@ -173,12 +173,12 @@ branch `main`, whole, and left this branch on 2026-11-26 (call 237).
 - **Quiet, with room** (call 239). The window is not busy and its tools are not
   cramped: the model keeps most of the window, a first screen shows the few things a
   person needs first and the rest is one step away, and a tool can be read at a
-  glance. `plumbline/VISUAL.md` section G holds the numbers (sixteen lines, from the
-  review call 239 ordered; `plumbline/demos/quietw.md` is their check). Function does not buy the look and
+  glance. `docs/VISUAL.md` section G holds the numbers (sixteen lines, from the
+  review call 239 ordered; `demos/quietw.md` is their check). Function does not buy the look and
   the look does not buy function: both are owed, and a window job is not accepted
   until an agent that did not build it has read its pictures against the standard.
 - **It looks real.** Physically based materials, soft shadows, light that reads as a
-  place. Whether there is a sky is `plumbline/QUESTIONS.md` Q22; the working answer is
+  place. Whether there is a sky is `record/QUESTIONS.md` Q22; the working answer is
   a soft sky and horizon, and no grass, trees or scenery.
 - **The 3D house looks like the house.** It is dressed as it will be built, to the
   standard of high-end residential work: siding, masonry and stone, roofing, windows
@@ -191,7 +191,7 @@ branch `main`, whole, and left this branch on 2026-11-26 (call 237).
   the plumber, the HVAC man, the framer, the roofer, the mason, the finish carpenter),
   the builder's, the engineer's, the architect's and the homeowner's, and what each
   cannot find, cannot read or would not trust is written under that seat's name.
-- **New features go to `plumbline/PROPOSALS.md`.** Product scope is Patrick's. Where he
+- **New features go to `record/PROPOSALS.md`.** Product scope is Patrick's. Where he
   has said a thing is in (call 379), how it is done and when is the lead's, and a
   question of construction or business practice is searched online and decided, not
   put to him.
@@ -210,7 +210,7 @@ Run autonomously. Search the web whenever it helps. These need no approval:
 **Ask Patrick before** rewriting branch history or touching any other branch. No pull
 request unless he asks for one.
 
-Log each call in `plumbline/DECISIONS.md`. A question goes to `plumbline/QUESTIONS.md`
+Log each call in `record/DECISIONS.md`. A question goes to `record/QUESTIONS.md`
 with the working assumption, and the build keeps going.
 
 ## Order of work
@@ -230,17 +230,17 @@ The order is Patrick's; how each step is done is yours.
 8. IFC export, xlsx export and publishing.
 9. The window rebuilt to call 62: glass with depth, Google Earth navigation, switches,
    smooth scrolling, a thing picked up and moved with its clashes live, items from
-   makers' sheets, everything exported from the window. `plumbline/STATUS-history.md` ("The
+   makers' sheets, everything exported from the window. `record/STATUS-history.md` ("The
    rebuild after call 62") has the plan, part by part, and where it stands. This comes
    before the release candidate: items 9 to 12 of the deliverable are judged on the
    rebuilt window.
 
 Where the work stands in this order, and the steps it is in now (the cleaning of call
-237, the layout of calls 239 and 240), is `plumbline/STATUS.md`.
+237, the layout of calls 239 and 240), is `STATUS.md`.
 
 ## The deliverable: a release candidate
 
-It is done when `plumbline/STATUS.md` shows each item below with evidence (screenshots or
+It is done when `STATUS.md` shows each item below with evidence (screenshots or
 a recording, plus command output). Then tag the release candidate on the branch, stop,
 and ask Patrick for the production ruling.
 
@@ -262,7 +262,7 @@ and ask Patrick for the production ruling.
 9. A judge lists every word on every screen, and none is a software term.
 10. A fresh judge, briefed as a veteran estimator with no software background, completes
     a whole-house takeoff from a PDF using only the in-app help.
-11. The visual judge passes every screen against `plumbline/VISUAL.md` (rewritten to
+11. The visual judge passes every screen against `docs/VISUAL.md` (rewritten to
     call 62's standard; it names the lines the window is known to fail today).
 12. A fresh judge walks the whole path cold and cannot break the money path.
 13. A hand estimate in `refs/` is reproduced, with every difference explained line by
@@ -280,7 +280,7 @@ Each of these was paid for at least once.
   published standards and a settled vocabulary. Coining a word, a table or an algorithm
   for something that has one is drift that looks like progress.
 - **Port from source that is open in front of you.** What comes from BIMCraft is listed
-  in `plumbline/PORTMAP.md`, item by item, and `plumbline/tools/portmap.sh` checks it.
+  in `docs/PORTMAP.md`, item by item, and `tools/portmap.sh` checks it.
   Owning the code includes keeping that map true when the code is moved.
 - **Write each demonstration before building what it demonstrates**, in
   `demos/<name>.md` beside its script, with the figures worked by hand.
@@ -314,7 +314,6 @@ Each of these was paid for at least once.
 
 ## Running plumbline
 
-    cd plumbline
     cargo test --workspace                      # the model, the command line, the window's crate
     tools/check.sh                              # the whole check before work is accepted: tests one program at a time, every command-line demonstration, gates, licences, the sample house
     tools/window-run.sh all                     # window demonstrations, one at a time, on a frozen copy, nothing beside them
@@ -336,7 +335,7 @@ The window demonstrations run on a virtual display (`xvfb-run`, `xdotool`, Mesa'
 software Vulkan). On that renderer a key or a click that begins and ends inside one slow
 frame can be lost; the scripts hold each one longer than a frame.
 
-`plumbline/refs/` holds Patrick's brief and the first handoff. It is local-only; if it is
+`refs/` holds Patrick's brief and the first handoff. It is local-only; if it is
 empty on a clone, the rules above still stand.
 
 ## Who holds what (Patrick asked, 2026-11-17)
@@ -345,13 +344,13 @@ Four seats. One mind does not sit in two of them on the same piece of work.
 
 **Patrick: the owner.** Scope, rulings, the name, real data, and the look. He reads
 the pictures and has all along: when he says he does not see it, it is not there.
-**What he is shown is the manual** (call 237): one page, `plumbline/manual/`, that
+**What he is shown is the manual** (call 237): one page, `docs/manual/`, that
 says how each thing is done in the program with one current picture of it and the
 state of each part, published to him as one artifact at one address. When a thing
 changes, its section and its picture are replaced in place; nothing is added beside
 them, and `demos/captured/` is not kept in the repository (a demonstration writes
 its pictures there for whoever runs it to read). When a question is his
-(`plumbline/QUESTIONS.md`) a ruling from him is a few words and ends days of a
+(`record/QUESTIONS.md`) a ruling from him is a few words and ends days of a
 working assumption. Since call 395 a question that search does not settle may be put to him, few and plain,
 each with its working assumption; the question is also written there, and the build goes on.
 
@@ -360,11 +359,11 @@ breaks everything else when it is wrong, and it is never delegated:
 - what a number means: the model's rules, one arithmetic for one number, Known,
   Assumed and Unknown, how a quantity is kept and rounded, what is in the price;
 - the saved job and every file written out (the format is a promise to old jobs);
-- every decision in `plumbline/DECISIONS.md`, written before an expectation moves;
+- every decision in `record/DECISIONS.md`, written before an expectation moves;
 - the gates and the expectations of tests and demonstrations (never loosened);
 - reading what a judge found and deciding what is so;
 - what goes in one commit, and in what order, when two risks could meet;
-- the truth of `plumbline/STATUS.md`: what was run, on which commit, and what was
+- the truth of `STATUS.md`: what was run, on which commit, and what was
   not. Nobody else says "done".
 
 **Workers: any capable model, given a contract.** A piece of work can be handed off
@@ -399,20 +398,19 @@ branch and remembers nothing of the session before: the repository is the memory
 it promises.
 
 **Read, in this order, before touching anything.** This file. Then
-`plumbline/STATUS.md`, whole: it is one page, it says what is so, what was run on which
+`STATUS.md`, whole: it is one page, it says what is so, what was run on which
 commit and what is not right, and its section "The order of work" is the next work, in
-order. Then `plumbline/DECISIONS.md` calls 395 and 396 (Patrick's ruling of 2026-12-18,
+order. Then `record/DECISIONS.md` calls 395 and 396 (Patrick's ruling of 2026-12-18,
 the walk made for it and what the five seats found), and calls 256 to 260 (how the
-second builder's work was left). Then `plumbline/divisions/README.md` and
-`plumbline/research/README.md`. For why the window is as it is: call 62 (Patrick's
+second builder's work was left). Then `docs/divisions/README.md` and
+`record/research/README.md`. For why the window is as it is: call 62 (Patrick's
 words and how each clause was read), call 63 (the two surveys the rebuild rests on),
-calls 239 and 240 (busy and cramped; the numbers in `plumbline/VISUAL.md` section G),
-and `plumbline/QUESTIONS.md` Q22. `plumbline/STATUS-history.md` is the story before
+calls 239 and 240 (busy and cramped; the numbers in `docs/VISUAL.md` section G),
+and `record/QUESTIONS.md` Q22. `record/STATUS-history.md` is the story before
 2026-11-26 and is read only when a call or a script points into it.
 
 **Use it.**
 
-    cd plumbline
     cargo run -p plumbline -- sixteen /tmp/h.json    # a made-up whole house, priced in all sixteen divisions
     cargo run -p plumbline -- estimate /tmp/h.json   # the estimate, by division; `plumbline` alone lists every verb
     cargo run -p plumbline -- vif /tmp/h.json        # what to verify in the field, by dollars
@@ -479,7 +477,7 @@ inside one frame is lost, so the kit holds each one. F2 saves.
 | a footing (a strip footing is held as a wall is, and is never counted as one) | `crates/world/src/building/faults.rs` and `figures.rs` (search `Kind::Footing`), `editing/put.rs` (`footings`); DECISIONS.md call 70 |
 | how a wall's frame is laid out; what a framing line names | `crates/world/src/building/framing.rs`; drawn in `scene.rs` behind the Framing switch; call 71 |
 | bringing a file in from the window | `crates/app/src/bring.rs`, `crates/app/src/plans.rs` |
-| what the model holds and its rules | `crates/world/src/building/model.rs`, `components.rs`, `check.rs`; the saved job: `file.rs`, and `SPEC.md` |
+| what the model holds and its rules | `crates/world/src/building/model.rs`, `components.rs`, `check.rs`; the saved job: `file.rs`, and `docs/SPEC.md` |
 | a quantity, a formula on a line, a price | `crates/world/src/lines.rs`, `formula.rs`, `derive.rs`, `view.rs` |
 | clashes; the verify-in-field list | `crates/world/src/building/clash.rs`; `vif.rs` |
 | a maker's sheet read into an item | `crates/plans/src/lib.rs` (`words`), `crates/world/src/spec.rs` |
@@ -502,11 +500,11 @@ inside one frame is lost, so the kit holds each one. F2 saves.
    `crates/world/src/building*` or `editing*`: say where in BIMCraft you looked).
 5. Look at every picture yourself, as a person opening it for the first time.
 6. Have an agent that did not build it try to break it; its notes are a file in
-   `research/`, written the turn they arrive, and what is decided about them is a call. Tell a judge to write its notes as it goes: a usage
+   `record/research/`, written the turn they arrive, and what is decided about them is a call. Tell a judge to write its notes as it goes: a usage
    limit can cut one off mid-run, and the eighteenth was cut off once.
 7. Say what changed in the call's "as built" entry, and bring STATUS.md to what is so
    now, with what is not right. `tools/committed.sh`, then commit and push to the branch.
-   `CONTRIBUTING.md` has how a commit is made: one thing a commit, a first line of 72
+   `docs/CONTRIBUTING.md` has how a commit is made: one thing a commit, a first line of 72
    characters or fewer that says what it does (the hook refuses a longer one).
 
 **What the first builder got wrong, so you do not.** Seventeen judgments went to the
@@ -556,7 +554,7 @@ has it. `tools/portmap.sh` checks every "finds nothing" claim and caught a secon
 74): electrical, plumbing, HVAC, foundation, framing, waterproofing and interior
 woodwork each have something in the model, drawn only where the estimate prices it,
 each with a switch under Show. `demos/tradesw.sh` is their window demonstration.
-`plumbline/divisions/README.md` says what each division has today, and STATUS.md what
+`docs/divisions/README.md` says what each division has today, and STATUS.md what
 is not right.
 
 **Small things that cost time.** `target/` grows past 12 GB: delete

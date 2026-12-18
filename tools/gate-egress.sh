@@ -14,7 +14,7 @@
 #
 # Until 2026-11-26 this file also read the earlier program (roofnerd), which
 # stood at the root of this branch. That program left the branch that day
-# (plumbline/DECISIONS.md call 237; it is on the branch `main`), and its checks
+# (record/DECISIONS.md call 237; it is on the branch `main`), and its checks
 # left with the code they read. The two checks below are as they were.
 #
 #   tools/gate-egress.sh --self-test    check 2 must fire on a list that holds reqwest
@@ -24,7 +24,7 @@ fail=0
 
 echo "egress gate"
 
-BUILDOS=plumbline/crates
+BUILDOS=crates
 NETWORK_CRATES='reqwest|hyper|hyper-util|ureq|attohttpc|minreq|isahc|surf|curl|curl-sys|tokio|tokio-util|socket2|mio|async-net|async-std|rustls|native-tls|openssl|openssl-sys|tungstenite|tokio-tungstenite|ws|websocket|quinn|h2|h3|tonic|tiny_http|actix-web|warp|axum|zbus|dbus|libdbus-sys|trust-dns-resolver|hickory-resolver|libp2p|ssh2|lettre|sentry|opentelemetry'
 [ -d "$BUILDOS" ] || { echo "  no $BUILDOS here: nothing was read"; echo "FAIL"; exit 1; }
 if true; then
@@ -41,7 +41,7 @@ if true; then
   if [ "${1:-}" = "--self-test" ]; then
     tree=$(printf 'serde\nreqwest\nbevy_ecs\n')
   elif command -v cargo >/dev/null 2>&1; then
-    tree=$(cd plumbline && cargo tree --offline --workspace -e normal --prefix none 2>/dev/null | sed 's/ v[0-9].*//' | sort -u)
+    tree=$(cargo tree --offline --workspace -e normal --prefix none 2>/dev/null | sed 's/ v[0-9].*//' | sort -u)
   else
     tree=""
   fi

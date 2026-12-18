@@ -15,6 +15,11 @@ work/
 out/
 
 # A window demonstration writes its pictures here for whoever runs it to read. They are not
-# kept: what is shown is the manual (plumbline/manual/), one picture to a task, replaced in
-# place (plumbline/DECISIONS.md call 237).
-plumbline/demos/captured/
+# kept: what is shown is the manual (docs/manual/), one picture to a task, replaced in
+# place (record/DECISIONS.md call 237).
+demos/captured/
+
+# The program's own (they stood in its own .gitignore until call 395). Anchored, so
+# crates/plans and demos/plans, which are the program's own, are not caught by /plans/.
+*.local.json
+/plans/
