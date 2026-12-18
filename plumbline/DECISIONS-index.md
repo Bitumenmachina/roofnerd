@@ -425,3 +425,4 @@ starts on. A call with "as built" in its heading is the record of what was made.
 | 18412 | Call 392. A price typed on a line prices its material, where the material has none (2026-12-17; issued) |
 | 18531 | Call 393. The judge of call 392 ruled: eight findings, no wrong money (2026-12-17) |
 | 18627 | Call 394. A price typed on a line prices its material: accepted (2026-12-17) |
+| 18680 | Call 395. Patrick's ruling of 2026-12-18: a demo first, shown plainly; then the repository and the name; ready to show to five parties |

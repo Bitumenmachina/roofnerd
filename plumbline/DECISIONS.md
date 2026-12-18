@@ -18676,3 +18676,53 @@ Not right, and where each is owed:
   number.
 
 Next, in order: M5c; M5d; M5e.
+
+### Call 395. Patrick's ruling of 2026-12-18: a demo first, shown plainly; then the repository and the name; ready to show to five parties
+
+His words, whole: "Our limits have reset. You may continue however I would
+like you to run through a demo first and make a presentation that I can
+understand in what works and what doesn't - then I would like you to
+utilize online search or me to get any answers you may need. This is about
+our 5th week at this and i think your fully capable of closing the gap so
+this can be ready to show to a homeowner, architect builder , supplier and
+subcontractor for real world demos however there is far too much messy
+repo and code / name issues for me to do that yet. Remember you own the
+codebase , think outside the box and utilize all your capabilities to see
+this through. While it's a house now this has the ability to be a 3d first
+building platform that allows translation not only from human to human but
+human to machine and from the physical to digital in a way that will
+better suit reality".
+
+How each clause is read:
+
+1. **A demo first, and a presentation of what works and what does not.**
+   The lead walks the program as committed, from a plan to a priced house
+   and out again, takes its pictures, and has them read from the five
+   seats he names. What is shown to him is a short deck in plain words:
+   works, works in part, does not. It is his alone until he shares it.
+2. **Search, or him.** A question search does not settle is put to him,
+   few and plain, each with its working assumption, and the build goes
+   on. This lifts call 251's "nothing is brought to him until the tag"
+   for questions; the manual is still what he is shown of the program.
+3. **The mark to reach is a real-world demo to five parties**: a
+   homeowner, an architect, a builder, a supplier and a subcontractor.
+   It comes before the release candidate and is judged from those five
+   seats (with the trades' seats of call 286 under "subcontractor").
+4. **The repository, the code and the name are in the way of that** and
+   are cleaned before anything new is built: the name BuildOS through
+   the folder, the crates, the commands and the documents (call 246 was
+   "last, alone": it is now first); the tree laid out for a stranger;
+   the working record (this file, the judgments, the contracts) kept and
+   out of the way.
+5. **The codebase is the lead's**, and every capability on hand is used.
+6. **Where it is going**: "a 3d first building platform that allows
+   translation not only from human to human but human to machine and
+   from the physical to digital in a way that will better suit reality".
+   The house is the first building, not the limit. Nothing built for the
+   house closes the door on another building, and what a machine reads
+   and writes (the job file, the BIM file, the tables) is held to the
+   same standard as what a person reads.
+
+Order of work from today: the demo and the deck; the repository and the
+name; what the demo finds, by seat; then the price list's remaining
+pieces (M5c on) and the rest of call 379's order.

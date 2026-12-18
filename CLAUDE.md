@@ -26,7 +26,11 @@ existing construction software for each trade**). His of later that day is folde
 in (call 300: **local-only is client data on the machine; it was never about using
 other tools**). His of 2026-12-16 is folded in (call 379: **one file every
 party works on; what follows the bid is in scope; a question of business practice is
-searched, not asked**).
+searched, not asked**). His of 2026-12-18 is folded in (call 395: **a demo and a plain
+deck of what works and what does not; the repository, the code and the name are cleaned
+before anything new; the mark is a real-world demo to a homeowner, an architect, a
+builder, a supplier and a subcontractor; a question search does not settle may be put
+to him**).
 
 ## What this is
 
@@ -66,6 +70,15 @@ field and the first-time user; is the screen clean and the code clean.
 **How it should feel** (Patrick, call 62): "editing software for construction that
 feels like playing a hyper realistic video game"; "more like an Apple product with
 windows depth"; "think Google Earth feel".
+
+**Where it is going** (Patrick, call 395): "While it's a house now this has the ability
+to be a 3d first building platform that allows translation not only from human to human
+but human to machine and from the physical to digital in a way that will better suit
+reality". The house is the first building, not the limit: nothing built for it closes
+the door on another building, and what a machine reads and writes (the job file, the BIM
+file, the tables) is held to the standard of what a person reads. **The mark to reach
+next is a real-world demo to five parties**: a homeowner, an architect, a builder, a
+supplier and a subcontractor; work is judged from those five seats.
 
 **One file, every party** (Patrick, call 379): "a program all parties can use
 interchangeably as a spoken language IE I send a plumber the file they are able to
@@ -338,8 +351,8 @@ changes, its section and its picture are replaced in place; nothing is added bes
 them, and `demos/captured/` is not kept in the repository (a demonstration writes
 its pictures there for whoever runs it to read). When a question is his
 (`plumbline/QUESTIONS.md`) a ruling from him is a few words and ends days of a
-working assumption. Since call 251 nothing is brought to him until the release candidate is tagged: the
-question is written there plainly with its working assumption, and the build goes on.
+working assumption. Since call 395 a question that search does not settle may be put to him, few and plain,
+each with its working assumption; the question is also written there, and the build goes on.
 
 **The lead: one session at a time, the strongest model on hand.** It holds what
 breaks everything else when it is wrong, and it is never delegated:
