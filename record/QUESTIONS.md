@@ -564,7 +564,9 @@ builder's own as if it were one; they come from the estimator, a supplier's
 list, or later a division's harness, and arrive Assumed with their source. What
 is mended is the road: a supplier's list must reach the starter's lines (call
 357, M5). If you want a starter price book in the box, say whose. **Nothing
-waits on this.**
+waits on this.** Since calls 399 and 400 the sample house carries a made-up
+price list of its own, written out as a file and brought in like any yard's,
+each price marked made up; a new job still starts with none.
 
 ## Q42. Should an elevation sheet be read for heights and pitch? (2026-12-15, call 357)
 

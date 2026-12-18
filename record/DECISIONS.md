@@ -18886,3 +18886,40 @@ which the seats of 2026-12-18 missed. Three made-up yards quote the framing
 lumber, the sheathing and the gypsum board, so that three suppliers side by side
 (item 7 of the release candidate) is on the house that is shown. The program
 still ships no prices (Q41): the sample's are its own, not the library's.
+
+## Call 400: a new job starts with the assemblies in, and what is drawn is priced as drawn (2026-12-18)
+
+Call 396, point 2. The first job from a plan ends as a white box with "Estimate 0":
+a wall is dressed by what it is priced as, a new job holds no assemblies, and each
+tool's card, left alone, reads "Not priced". Everything that would mend it is
+built (call 363: a type and a kind priced as an assembly; call 378: the cards) and
+a stranger never reaches it. The takeoff programs of the trade work the other way
+round: the condition is picked first and then drawn. **Decided:**
+
+1. **A new job opened in the window has the starter's assemblies in it.** They are
+   the job's own table from then on, changed, written out and deleted as any
+   other. A job made at the command line, and a job file that already exists,
+   are as they were: no saved job moves.
+2. **On that new job each card starts on an assembly**, and reads it: Wall
+   "Exterior wall, 2x6, lap siding"; Door "Entry door"; Window "Window"; Floor
+   "Slab on grade, 4 in". One click on the card changes it, as now. Nothing
+   follows anything: the person who goes inside to draw partitions picks the
+   partition and the interior door on their cards, as a condition is picked.
+3. **On that new job every room is priced as "Room, hardwood floor" and every
+   roof as "Asphalt shingle roof, whole roof"**, by the rule for a kind (call
+   363), said on the job where it can be changed. A room named for a kitchen, a
+   bath or a laundry is not guessed at.
+4. **What this makes is quantities, hours where a rate is known, and no
+   dollars**: the starter has no prices (Q41 stands). The estimate of a first
+   job then reads its lines with the price owed on each, and the next step is a
+   price list. The sample's made-up price list (call 399) is written out as a
+   file by the command line and brought in like any yard's; the program does
+   not hold it as its own.
+5. One place holds the start: a function of the model (`starter::start`), which
+   the window calls for a job that has no file yet. The cards' first picks are
+   the window's, from a list that function gives.
+
+Every window demonstration that starts from a new job moves with this (what its
+estimate holds, what "Next" counts, what its pictures show). Each is run, and an
+expectation is changed only where this call is the reason, named in "as built".
+Contract 400A is issued when 399D is accepted, not before.
