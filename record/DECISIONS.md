@@ -18867,3 +18867,22 @@ to the same, by the same lines of the script with the file's name changed. Prove
 red: with the row of `demos/d1.sh` taken out it refuses ("demos/README.md does not
 name demos/d1.sh"); with the row back it passes. `tools/installs.sh` still reads
 the install list from the README, which keeps it word for word.
+
+## Call 399: the sample whole house is made the way a job is made; contract 399D (2026-12-18)
+
+Call 396, point 3. The sample whole house (`plumbline sixteen`) prices each line by
+itself, installed, with nothing behind it: no materials, no price list, no labor.
+Thirty-five files of tests, demonstrations and the manual are held to its figures
+and its checksum, so it is not remade in one stroke. **Staged**: (a) contract 399D
+adds `sixteen --assembled`, the same house priced from the starter's assemblies and
+a made-up price list, by the verbs a person uses, with `sixteen` itself byte for
+byte as it is; (b) once that is accepted, a call of its own switches `sixteen` to
+it, moves the checksum and each figure quoted from it, and retires the flag.
+
+**Decided with it.** A made-up yard's quote is Known, sourced to that yard's
+made-up list; the estimator's own made-up prices and rates are Assumed. The sample
+then shows on its own estimate what is quoted and what is the estimator's guess,
+which the seats of 2026-12-18 missed. Three made-up yards quote the framing
+lumber, the sheathing and the gypsum board, so that three suppliers side by side
+(item 7 of the release candidate) is on the house that is shown. The program
+still ships no prices (Q41): the sample's are its own, not the library's.
