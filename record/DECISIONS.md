@@ -18923,3 +18923,33 @@ Every window demonstration that starts from a new job moves with this (what its
 estimate holds, what "Next" counts, what its pictures show). Each is run, and an
 expectation is changed only where this call is the reason, named in "as built".
 Contract 400A is issued when 399D is accepted, not before.
+
+## Call 401: the rename is ready and waits for the name (contract 396N1, as handed back) (2026-12-18)
+
+The worker's papers are `record/handoff/396n1/` (`rename.sh <Name>`, `gate-name.sh`,
+`report-n1.md`). In its own clone at 001509e0, by its report: with `BuildOS`, 399
+files written, the same tree twice, the index, manual, language and client-data
+checks pass, the gate red before (2,989 places) and green after, and one `cargo
+check` of the whole workspace passes; with a made-up other name the same, and
+nothing of `buildos` comes in. Not run on the real tree, and nothing but that one
+check was built. **Not accepted: prepared.** It is accepted when it is run.
+
+**Decided on what the worker was unsure of.**
+
+1. `record/QUESTIONS.md` and `record/PROPOSALS.md` are the record and are left as
+   written. Call 246 point 1 named them when they stood beside the program.
+2. If the name is not BuildOS, the lower-case places already in the tree (the
+   settings folder, the temporary folders, the validator's cache, the window
+   lock and `BUILDOS_LOCK`) follow in the same run; the script is given them
+   then. A settings folder of the old name is read once and carried over.
+3. A command-line demonstration is not given the kit's guard (call 396 named
+   the kit).
+
+**The run, when the name is said.** No window run going and no worker's copy with
+work not yet brought in. The whole check first, its output kept. The script from
+a copy outside the tree. Every package cleaned and built from nothing (call
+397). `cargo check --locked`; the whole check again, compared with the first
+once the name is normalised; the sample house's checksum unmoved; licences, the
+commit's check, then every window demonstration. The gate installed in the hook
+and proved red and green. Then the sentences of the report's second list by
+hand, and call 246 point 5.

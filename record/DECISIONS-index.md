@@ -432,3 +432,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 18854 | Call 398: the README is a stranger's; the list of demonstrations has its own page (2026-12-18) |
 | 18871 | Call 399: the sample whole house is made the way a job is made; contract 399D (2026-12-18) |
 | 18890 | Call 400: a new job starts with the assemblies in, and what is drawn is priced as drawn (2026-12-18) |
+| 18927 | Call 401: the rename is ready and waits for the name (contract 396N1, as handed back) (2026-12-18) |
