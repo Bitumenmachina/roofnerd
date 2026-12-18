@@ -591,3 +591,34 @@ waits on this.**
 **Answered 2026-12-16 (call 379)**: "You don't need my input"; the three are the
 lead's, from published practice. The file is what is sent, and whoever has it works
 on the whole job. Q40 (a sheet for the homeowner) is closed by the same call: it is in.
+
+## Q44. Is the name BuildOS kept? (2026-12-18, call 396)
+
+`research/survey-name-1218.md`: the trademark office's own page shows BUILDOS as a
+live registered mark (number 7852202, 2025-07-01) of another company, for online
+software for construction projects; and a program sold as "BuildOs Pro" does
+estimating for contractors and remodelers. The lead is not a lawyer; this is the
+record, not advice. **Working assumption: BuildOS stays on the screens; the name is
+not put through the code until Patrick has answered, so that it is done once.**
+Nothing else waits on it.
+
+## Q45. A repository of its own, or this one cleaned in place? (2026-12-18, call 396)
+
+The repository is named for the roofing program, which is on `main`. A new private
+repository named for this program would start with a clean tree and one history.
+**Working assumption: cleaned in place, on this branch (contract 395N, N2).**
+
+## Q46. Is a job written out as one page any party can open? (2026-12-18, call 396)
+
+`PROPOSALS.md` 52. The four parties other than the estimator have no way in today
+but a spreadsheet. A job written as one page (the house to turn, the price by
+division, the VIF list, the party's own sheet) opens on a phone with nothing
+installed; the job's data is in the page and goes only where the builder sends it.
+**Working assumption: it is built after the clean-up, as one more file the program
+writes out.**
+
+## Q47. The five other branches on the remote: removed, or left? (2026-12-18, call 396)
+
+`chore/roster`, `claude/repo-handoff-fable-web-yh3aqa`, `repair/hands`,
+`repair/hands-wt`, `review/web-seat-2bd6894`. No branch but the two this work is
+pushed to is touched without his word. **Working assumption: left alone.**

@@ -18726,3 +18726,80 @@ How each clause is read:
 Order of work from today: the demo and the deck; the repository and the
 name; what the demo finds, by seat; then the price list's remaining
 pieces (M5c on) and the rest of call 379's order.
+
+## Call 396: the walk of call 395, what the five seats found, and the order from it (2026-12-18)
+
+**What was run.** A fresh copy of the branch at e1fae889 on a fresh machine: both
+programs built; the command line on the sample whole house, verb by verb;
+fourteen window demonstrations in two calls of `tools/window-run.sh` (the first
+seven on the build of e1fae889, each passing on its first run; the second seven
+on the build of cb7fcdbf: `STATUS.md` has how they ended). Two judges that did
+not build it read the pictures and ran the command line from the five seats of
+call 395. The lead's reading is `research/walk-1218.md`; the judges' notes are
+`research/seats-1218-A.md` (homeowner, architect) and `research/seats-1218-B.md`
+(builder, supplier, subcontractor), as they wrote them. `tools/check.sh` was not
+run on this machine in this walk.
+
+**What is so, decided from the three readings.**
+
+1. The model, the arithmetic and the files written out hold. Neither judge found
+   wrong money; one changed a unit cost and the overhead in a copy of the
+   workbook and its formulas followed to the cent.
+2. **The first job ends in a bare box with no price.** The dressed, priced house
+   is one the program writes itself. From a plan to a dressed, priced house in
+   one sitting is the first piece of new work after the clean-up: a traced wall,
+   floor and roof take a standard assembly of the starter as they are drawn.
+3. **The sample whole house is not made the way a job is made now.** Its lines
+   are priced each by itself, installed, with no material behind them (it was
+   written before call 384): its price list is empty, its yard's sheet lists
+   installed work by the SF, no price typed on that sheet comes back (0 of 5 for
+   one judge, 0 of 4 for the lead), its recap says "Labor: none". It is remade
+   from the starter's assemblies. That moves the sample's checksum and every
+   figure quoted from it: the expectations move with that piece's own call.
+4. **A subcontractor cannot give a number back.** The scope sheet gets a price
+   column, and a sheet that comes back with it filled prices the job's
+   Subcontract lines as a yard's sheet prices its materials.
+5. **Faults to mend, each looked at before it is called one**: a fixture said to
+   clash with the run connected to it; a fitting of an electrical run written
+   into Division 15; one line shown with no quantity in "By item" and with its
+   hours under "Line items" on the same sheet; the count on the Layers button
+   against the switches that read off; the count in "Next" rising while its step
+   is not done; rows of 0 LF on the yard's sheet; a wall of 180 SF shown at
+   $24.00 in the dress demonstration.
+6. **The estimate says how sure an amount is and not what rides on it.** No line
+   of the sample house carries a mark while 85 questions and $17,060.62 ride on
+   60 of its lines. Both are true and a reader takes them as two answers. The
+   estimate, on paper and in the workbook, says under its recap how many lines
+   and how many dollars ride on questions still to verify, and marks those lines.
+7. **Words** (call 297 goes on): part numbers in brackets, positions as decimal
+   feet, "piece 2 of 3" rows, a level missing from a wall's name, sentences that
+   explain the program. One pass over the command line's lists and the sheets
+   written out, after the two demo pieces above.
+8. **The BIM file**: no material on a wall, the program's old name on its value
+   set, and how sure each value is lost when the program's own file is read back.
+   The last is mended (the program reads what it wrote); the first two go with
+   call 246 point 5.
+
+**Contract 395N, the worker's open points, ruled.** The ninth crate and the third
+program take the name with the rest (`buildos-bodies`, `buildos-body-reader`).
+`PLUMBLINE_OLD` becomes `BUILDOS_OLD`; the folder it points into keeps its name in
+that one path. The kit stops with one line if an environment name of the old
+spelling is set, so that a script of before the change fails loudly. The sentences
+the script cannot write are the lead's by hand.
+
+**The order is turned, for cause.** `research/survey-name-1218.md`: BUILDOS is a
+live registered mark of another company for construction software, and a second
+product of the name sells estimating to contractors. The name is Patrick's (call
+251) and the record is put to him (Q44). The tree (N2) does not depend on the
+name and goes first. The name through the code (N1) is made a script that takes
+the name as its one argument and is run once, when he has answered, or at the
+latest before the release candidate with the name as it then stands.
+
+**Order of work from here**: the tree and the record cleaned (N2, STATUS cut to a
+page, the README for a stranger); point 3; point 2; points 5 and 6; point 4; point
+7; the name (N1); the seats judged again; then call 379's order where it was left
+(M5c on).
+
+**Put to Patrick** (call 395 allows it): Q44 the name, Q45 a repository of its
+own, Q46 a job written out as one page any party opens (`PROPOSALS.md` 52), Q47 the
+five other branches. Each has its working assumption and nothing waits.

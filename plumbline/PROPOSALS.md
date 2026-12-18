@@ -527,3 +527,19 @@ a job's copy brought in from the window like any file, its changes listed one by
 one with who made them (added, changed, removed; what each moves in the price),
 each taken or left, nothing taken silently; an element's name made to hold across
 copies. In scope by call 379; not built; its survey is first.
+
+## 52. A job written out as one page any party opens (2026-12-18, call 396, Q46)
+
+The walk of call 395 found that only the estimator has a way in: the homeowner, the
+architect, the supplier and the subcontractor are each handed a spreadsheet, and
+none can see the house. Proposed: one more file the program writes out, a single
+page that opens in any browser, on a phone, with nothing installed. In it: the
+house to turn and look into (the 3D file the program already writes), a switch for
+each trade, the price by division, the list to verify by dollars, and the sheet of
+the party it is written for (the owner's, the yard's, a trade's), with none of the
+builder's prices where that party's sheet has none today. The job's data is in the
+page and nowhere else; it goes where the builder sends it, and the program opens no
+connection to write it (the page's 3D drawing is carried in the page or the rule of
+call 300 is written to first). It reads; it does not change the job: what comes
+back is proposal 51. Not built. Put to Patrick as Q46; the working assumption is
+that it is built after the clean-up.
