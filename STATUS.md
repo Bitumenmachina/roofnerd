@@ -44,8 +44,9 @@ again. One name through the repository and the code.
   passed with the same counts on ce4d336c, the commit before the move, and each
   demonstration's output is the same before and after. The port map was not run:
   BIMCraft's source is not on this machine.
-- **The commit's check** (`tools/committed.sh`) last passed on 38c8d1a (154 test
-  runs), before the move. It is owed on the commit of call 397.
+- **The commit's check** (`tools/committed.sh`) passes on 8ba37c0e, the commit of the
+  move (154 test runs). The commit after it changes documents and one path in
+  `tools/index.sh` (call 398).
 - **2026-12-18, a fresh copy at e1fae889**: both programs build; the sample house's
   checksum is as it has been; the command line was walked verb by verb.
 - **Window demonstrations of 2026-12-18**, each alone, by `tools/window-run.sh`:
@@ -118,7 +119,7 @@ None is complete with evidence on one commit.
 ## The order of work (call 396)
 
 1. The tree and the record cleaned (contract 395N, N2): done (calls 397, 398) but for
-   the window demonstrations on the moved tree and the commit's check.
+   the window demonstrations on the moved tree, which are running.
 2. One demo house everything works on: the sample remade from the starter's
    assemblies.
 3. The first job ends in a dressed, priced house.
