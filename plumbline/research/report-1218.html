@@ -1,0 +1,456 @@
+<title>Where BuildOS stands</title>
+<meta name="claude:search" content="A plain report on the BuildOS estimating program as of 18 December 2026: what works, what works in part and what does not, shown as a walk through the program with its own pictures. It has a made-up sample house to turn in 3D, what each of five parties (homeowner, architect, builder, supplier, subcontractor) can do today, the state of the repository and the name, the order of work, and the questions for the owner.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: one column, the answer first, then the walk as numbered steps with a verdict on each; a punch list, not a brochure. */
+:root {
+  --bg: #f2f4f7; --panel: #ffffff; --ink: #16202b; --muted: #566475; --line: #d3dae2;
+  --accent: #1d4f91; --sky: #dfe7ee; --ground: #cfc9b8;
+  --ok: #17693f; --ok-bg: #dff2e7; --part: #8a5200; --part-bg: #fbecd0; --no: #a3221b; --no-bg: #fbe1de;
+  --head: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f151c; --panel: #17202a; --ink: #e7edf3; --muted: #9babba; --line: #2b3745;
+  --accent: #86b6f2; --sky: #1c2733; --ground: #3a382f;
+  --ok: #6ad19a; --ok-bg: #12301f; --part: #ecb357; --part-bg: #37280c; --no: #f59188; --no-bg: #3a1614;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f151c; --panel: #17202a; --ink: #e7edf3; --muted: #9babba; --line: #2b3745;
+  --accent: #86b6f2; --sky: #1c2733; --ground: #3a382f;
+  --ok: #6ad19a; --ok-bg: #12301f; --part: #ecb357; --part-bg: #37280c; --no: #f59188; --no-bg: #3a1614;
+  color-scheme: dark }
+
+body { background: var(--bg); color: var(--ink); font: 400 16px/1.55 var(--body); }
+.wrap { max-width: 920px; margin: 0 auto; padding-block: 28px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 44px; }
+h1, h2, h3 { font-family: var(--head); text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: clamp(34px, 7vw, 52px); font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 28px; font-weight: 600; }
+h3 { font-size: 20px; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--accent); }
+.sub { color: var(--muted); font-size: 14px; }
+.eyebrow { font: 600 13px/1 var(--head); letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.lead { font-size: 19px; line-height: 1.5; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* verdict chips */
+.v { display: inline-block; font: 600 13px/1 var(--head); letter-spacing: 0.05em; text-transform: uppercase;
+  padding: 5px 8px; border-radius: 4px; white-space: nowrap; }
+.v.ok { color: var(--ok); background: var(--ok-bg); }
+.v.part { color: var(--part); background: var(--part-bg); }
+.v.no { color: var(--no); background: var(--no-bg); }
+
+/* the tally */
+.tally { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.tally > div { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.tally ul, .seat ul, .plain { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 7px; font-size: 15px; line-height: 1.4; }
+.four { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 10px; max-width: 68ch; }
+@media (max-width: 760px) { .tally { grid-template-columns: 1fr; } }
+
+/* the house */
+#house { width: 100%; aspect-ratio: 16 / 10; max-height: 70vh; background: var(--sky); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; touch-action: none; }
+#house canvas { display: block; width: 100%; height: 100%; }
+.switches { display: flex; flex-wrap: wrap; gap: 8px; }
+.switches button { font: 500 14px/1 var(--body); padding: 9px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); cursor: pointer; }
+.switches button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.switches button:focus-visible, .shot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#house-said { font-weight: 600; min-height: 1.5em; }
+
+/* the walk */
+.walk { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 32px; counter-reset: step; }
+.walk > li { counter-increment: step; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.step-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+.step-head h3::before { content: counter(step) ". "; color: var(--muted); }
+.shot { display: block; margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; cursor: zoom-in; }
+.shot img { display: block; width: 100%; height: auto; }
+.shot.big { cursor: zoom-out; }
+.shot.big img { width: 1400px; max-width: none; }
+.shot.tall img { max-width: 560px; margin: 0 auto; }
+.shot.tall.big img { width: 880px; max-width: none; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 640px) { .pair { grid-template-columns: 1fr; } }
+.cap { font-size: 13px; color: var(--muted); }
+
+/* seats */
+.seats { display: flex; flex-direction: column; gap: 16px; }
+.seat { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.again { font-size: 15px; color: var(--muted); }
+.seat .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.seat .cols > div { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+@media (max-width: 640px) { .seat .cols { grid-template-columns: 1fr; } }
+
+/* tables */
+.scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.4; }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+th { font: 600 12.5px/1.2 var(--head); letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+tr:last-child td { border-bottom: 0; }
+td.n { color: var(--muted); font-variant-numeric: tabular-nums; width: 2.2em; }
+.figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.figs div { border-left: 3px solid var(--line); padding: 2px 0 2px 12px; }
+.figs b { display: block; font: 600 26px/1.1 var(--head); font-variant-numeric: tabular-nums; }
+.figs span { font-size: 14px; color: var(--muted); }
+pre { margin: 0; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; }
+.trees { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.trees > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+@media (max-width: 700px) { .trees { grid-template-columns: 1fr; } }
+.order { margin: 0; padding-left: 24px; display: flex; flex-direction: column; gap: 12px; max-width: 70ch; }
+.q { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 0 8px 8px 0; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+.q .wa { color: var(--muted); font-size: 15px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 0; }
+</style>
+
+<div class="wrap">
+
+<header style="display:flex;flex-direction:column;gap:14px">
+  <span class="eyebrow">BuildOS · 18 December 2026</span>
+  <h1>Where it stands</h1>
+  <p class="lead">The estimating engine works and is checked. What a stranger opens is not ready to show. I walked it today on a fresh copy, the way a first-time user would, and two judges read the pictures from the five seats you named.</p>
+  <p class="sub">Every house, name, quantity and price on this page is made up. The one plan sheet shown is a public-domain farmhouse plan.</p>
+</header>
+
+<section>
+  <h2>What stands between today and the demo</h2>
+  <ol class="four">
+    <li><b>A first job from a plan ends as a bare box with no price.</b> The dressed, priced house further down is a sample the program writes for itself. Nobody has drawn that house from a plan in one sitting.</li>
+    <li><b>Only the estimator has a way in.</b> A homeowner, an architect, a supplier or a sub cannot open a job unless the program is built from source on a Linux machine. There is no installer and nothing to send but spreadsheets.</li>
+    <li><b>Lists and printouts still speak machine in places.</b> Part numbers in brackets, positions as decimals, runs chopped into crumbs, long sentences that explain themselves.</li>
+    <li><b>The repository is a mess, and the name has a problem.</b> Three names in one place, five weeks of working notes in the way. And BUILDOS is a registered mark of another company, for construction software.</li>
+  </ol>
+</section>
+
+<section>
+  <div class="tally">
+    <div>
+      <span class="v ok">Works</span>
+      <ul>
+        <li>A fresh copy builds and both windows run.</li>
+        <li>A PDF plan comes in, is scaled from one dimension and is traced: walls, doors, windows, floor, room, roof.</li>
+        <li>The sample house prices in all sixteen divisions and rolls up to one price.</li>
+        <li>Clashes are found and marked finding or verify. The VIF list is sorted by dollars.</li>
+        <li>Each trade switches on alone, with the house as glass.</li>
+        <li>A vanity is picked up and moved; the clash lights and clears.</li>
+        <li>A field measurement makes a value Known and the price moves.</li>
+        <li>Files go out: a workbook with live formulas, CSV, a BIM file (IFC4), a 3D file, sheets for the yard, the sub and the PM.</li>
+      </ul>
+    </div>
+    <div>
+      <span class="v part">Works in part</span>
+      <ul>
+        <li>The first job: it stands up in 3D, but as a white box, outline only, not priced.</li>
+        <li>The yard's prices come back in on a job made from the starter assemblies. On the sample house none of them do.</li>
+        <li>The window brings in seven kinds of file. The command line reads them all.</li>
+        <li>The sub's scope sheet goes out. It has no column for the sub's number.</li>
+        <li>Electrical is drawn and measured, with no wire size on any run.</li>
+        <li>The estimate window prices a line well, and is a wall of red until every line has a price.</li>
+      </ul>
+    </div>
+    <div>
+      <span class="v no">Not yet</span>
+      <ul>
+        <li>A way for the other four parties to open a job.</li>
+        <li>A copy of the job that comes back saying who changed what.</li>
+        <li>Bidding, ordering, stock on hand, billing. Surveyed and planned, not built.</li>
+        <li>An installer for Windows or a Mac.</li>
+        <li>The four judgments the release needs (the words, a veteran's cold takeoff, the look, the money path). Last judged whole in November.</li>
+        <li>A clean repository under one name.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">Turn it</span>
+  <h2>The sample house</h2>
+  <p>This is the sample whole house as the program writes it out for other programs, shown here straight from that file. Its price is <span class="num">$468,050.22</span>, with <span class="num">85</span> things to verify in the field and <span class="num">$17,060.62</span> riding on them.</p>
+  <div id="house"></div>
+  <div class="switches" role="group" aria-label="What is shown">
+    <button type="button" id="sw-roof" data-layer="roof" aria-pressed="true">Roof</button>
+    <button type="button" id="sw-walls" data-layer="walls" aria-pressed="true">Walls</button>
+    <button type="button" id="sw-floors" data-layer="floors" aria-pressed="true">Floors</button>
+    <button type="button" id="sw-plumbing" data-layer="plumbing" aria-pressed="true">Plumbing</button>
+    <button type="button" id="sw-hvac" data-layer="hvac" aria-pressed="true">HVAC</button>
+    <button type="button" id="sw-electrical" data-layer="electrical" aria-pressed="true">Electrical</button>
+    <button type="button" id="sw-fixtures" data-layer="fixtures" aria-pressed="true">Fixtures</button>
+  </div>
+  <p id="house-said" aria-live="polite"></p>
+  <p class="sub" id="house-note">Loading the house.</p>
+  <p>It is on this page to make a point. A job can travel as a page that opens on a phone with nothing installed. That is my answer to how the other four parties get in, and it is the third question at the bottom.</p>
+</section>
+
+<section>
+  <span class="eyebrow">The walk</span>
+  <h2>What I did, in the order a new user would</h2>
+  <p class="sub">Fourteen window runs, each driven with a real pointer and keyboard from the start of its path. All fourteen passed on the first try. Tap a picture to see it full size.</p>
+  <ol class="walk">
+    <li>
+      <div class="step-head"><h3>Bring in a plan, scale it, trace it</h3><span class="v ok">Works</span></div>
+      <p>A new job opens to empty ground with one line that says where to start. The plan is picked from a list, scaled from one dimension, and the outside walls, a door, two windows, the floor, the room and a hip roof are traced over it. The traced lengths agree with the plan's own dimension strings.</p>
+      <figure class="shot" tabindex="0"><img src="img/plan.jpg" alt="A public-domain farmhouse floor plan with the outside walls and a hip roof traced over it." width="1400" height="840"></figure>
+    </li>
+    <li>
+      <div class="step-head"><h3>The house that tracing makes</h3><span class="v part">Works in part</span></div>
+      <p>It stands up in 3D on its plan. It is a white box: no siding, no eaves, no inside walls, one door, two of the plan's many windows, and no carport or patio. The estimate window beside it says 0 lines and "Not priced" on every row. This is the biggest gap. The first job has to end in a house with a price on it.</p>
+      <div class="pair">
+        <figure class="shot" tabindex="0"><img src="img/box.jpg" alt="A plain white box with a hip roof standing on the plan sheet." width="1400" height="840"></figure>
+        <figure class="shot" tabindex="0"><img src="img/house.jpg" alt="The sample house: lap siding, stone base, trim, sashed windows and a standing-seam hip roof, with its price at the top right." width="1400" height="840"></figure>
+      </div>
+      <p class="cap">Left, what a first job gives today. Right, the sample house the program writes for itself: dressed as it is priced, with the price and the VIF count at the top right. The work is to get from the left picture to the right one in the first sitting.</p>
+    </li>
+    <li>
+      <div class="step-head"><h3>Every trade in the same house</h3><span class="v ok">Works</span></div>
+      <p>One row of buttons: Foundation, Framing, Outside, Plumbing, HVAC, Electrical, Inside. Press one and the rest of the house goes to glass. Pipes and ducts carry their sizes. Every electrical run reads "size not known", because the model has no wire sizes yet.</p>
+      <div class="pair">
+        <figure class="shot" tabindex="0"><img src="img/framing.jpg" alt="The house as framing only: studs, plates, joists and rafters." width="1400" height="840"></figure>
+        <figure class="shot" tabindex="0"><img src="img/inside.jpg" alt="The first floor with the roof off, showing rooms, ducts and pipes." width="1400" height="840"></figure>
+      </div>
+      <div class="pair">
+        <figure class="shot" tabindex="0"><img src="img/hvac.jpg" alt="The house as glass with the ducts and their sizes." width="1400" height="840"></figure>
+        <figure class="shot" tabindex="0"><img src="img/electrical.jpg" alt="The house as glass with the electrical runs, each labelled size not known." width="1400" height="840"></figure>
+      </div>
+    </li>
+    <li>
+      <div class="step-head"><h3>Move a vanity, watch the clash</h3><span class="v ok">Works</span></div>
+      <p>A vanity made from a maker's sheet is picked up. Where it stands in the water closet it turns red and the program says by how much. Carried clear, it says so. Undo puts it back. Every size on it names the line of the sheet it came from. The fixtures are plain blocks on a bare slab, so it proves the point more than it sells it.</p>
+      <div class="pair">
+        <figure class="shot" tabindex="0"><img src="img/carry-red.jpg" alt="A vanity shown red where it stands into a water closet, with a message saying so." width="1400" height="840"></figure>
+        <figure class="shot" tabindex="0"><img src="img/carry-clear.jpg" alt="The vanity moved clear, back to its own colour." width="1400" height="840"></figure>
+      </div>
+    </li>
+    <li>
+      <div class="step-head"><h3>Measure on site, the price moves</h3><span class="v ok">Works</span></div>
+      <p>A length typed the way a laser types it turns an Assumed value into a Known one. The clash goes from "verify" to a finding with its overlap in inches, and the price moves from <span class="num">$615.86</span> to <span class="num">$607.31</span>. The job it is shown on is a small box with one duct and two pipes: sound as proof, thin as a demo.</p>
+      <figure class="shot" tabindex="0"><img src="img/field.jpg" alt="A plan view with a duct picked and its panel showing a height measured on site." width="1400" height="840"></figure>
+    </li>
+    <li>
+      <div class="step-head"><h3>Price a wall in the estimate window</h3><span class="v ok">Works</span></div>
+      <p>A wall is given an assembly and its lines appear under it: studs, plates, headers, sheathing, the labor to frame it, each with its quantity and division. The wall changes to brick in 3D when it is priced as brick. A price typed on a line shows on the line, in its division and in the recap. Until every line has a price the sheet is mostly red, and the recap explains itself at length.</p>
+      <figure class="shot tall" tabindex="0"><img src="img/price.jpg" alt="The estimate window: line items by division with quantities, one line priced and the rest not priced." width="880" height="960"></figure>
+    </li>
+    <li>
+      <div class="step-head"><h3>Send it out</h3><span class="v ok">Works</span><span class="sub">at the command line; not all of it from the window</span></div>
+      <p>From the sample house: the estimate as a workbook with <span class="num">483</span> live formulas (a judge changed a unit cost and the overhead in a copy and it recalculated right), CSV, the PM's budget, the field sheet, a BIM file an outside checker passes (<span class="num">20</span> walls, <span class="num">9</span> doors, <span class="num">17</span> windows, <span class="num">10</span> rooms, <span class="num">104</span> runs), and the 3D file shown above.</p>
+    </li>
+    <li>
+      <div class="step-head"><h3>The yard's prices come back</h3><span class="v part">Works in part</span></div>
+      <p>On a small job made from the starter assemblies the yard's sheet lists what a yard sells (studs each, sheathing by the sheet). Five prices typed in came back, five were set, and the material total was right to the cent. On the sample house the same sheet asks the yard to quote "Wall framing, 2,584 SF", and of five prices typed in, none came back. The program says so plainly. The sample house was written before the price list existed, so it has to be remade from the same assemblies everything else uses.</p>
+    </li>
+    <li>
+      <div class="step-head"><h3>The sub's number comes back</h3><span class="v no">Not yet</span></div>
+      <p>The plumber's scope sheet goes out with our prices left off, fixtures named, sorted by system. It has no price column, no pipe size on any row, and runs listed in pieces as short as 0.4 LF. A judge added a price column by hand and the program would not read it as a quote.</p>
+    </li>
+  </ol>
+</section>
+
+<section>
+  <span class="eyebrow">Five seats</span>
+  <h2>What each party can do today</h2>
+  <p class="sub">Two judges that did not build it read the pictures and ran the command line from these seats. Their notes are in the repository, word for word.</p>
+  <div class="seats">
+    <div class="seat">
+      <h3>Homeowner</h3>
+      <p class="again">Would open it again to walk through the house and slide the vanity around. Would not yet believe the price, or know what part of it is still a guess.</p>
+      <div class="cols">
+        <div><span class="v ok">Can</span><ul>
+          <li>See the house, take the roof off and look into a floor.</li>
+          <li>Read one line that answers their question: 85 things not yet sure, $17,060.62 riding on them, the biggest first.</li>
+          <li>Watch a vanity turn red where it hits the toilet.</li></ul></div>
+        <div><span class="v no">Cannot, or would not trust</span><ul>
+          <li>Open any of it themselves. You would be driving.</li>
+          <li>See their own house: a first job is a white box.</li>
+          <li>Tell where a clash is. The marks are drawn on the siding and nothing says it is inside the wall.</li>
+          <li>The printed estimate marks every figure as Known while the window says 140 are assumed.</li></ul></div>
+      </div>
+    </div>
+    <div class="seat">
+      <h3>Architect</h3>
+      <p class="again">Would open it again to check a consultant’s ducts and pipes against their walls. Would not yet hand anything from it to a client, or take its file back as their model.</p>
+      <div class="cols">
+        <div><span class="v ok">Can</span><ul>
+          <li>Bring a PDF in and see the traced lengths agree with the drawn dimensions.</li>
+          <li>Take the building as a BIM file, and bring one in.</li>
+          <li>Read a clash list with the overlap in inches and where it is.</li></ul></div>
+        <div><span class="v no">Cannot, or would not trust</span><ul>
+          <li>Get more than the outline from a trace. Inside walls and most openings are done by hand, one at a time.</li>
+          <li>A roof with no overhang, pitched 6:12 without being asked.</li>
+          <li>The BIM file arrives in their program as grey shapes: no materials, and the old name "Plumbline" on its data.</li>
+          <li>A water closet listed as "outside any room", and a fixture said to clash with its own drain.</li></ul></div>
+      </div>
+    </div>
+    <div class="seat">
+      <h3>Builder</h3>
+      <p class="again">Would open it again for the takeoff and roof screens, the live workbook and the VIF list by dollars. Would not send its lists to his yard or his subs yet.</p>
+      <div class="cols">
+        <div><span class="v ok">Can</span><ul>
+          <li>Read a recap by cost type and by division, with overhead and profit as editable figures.</li>
+          <li>Hand over a workbook whose formulas are live.</li>
+          <li>Read a real takeoff table and a roof sheet: squares, pitch, eaves, hips and ridge in LF.</li>
+          <li>Send a super out with a field sheet and bring the measurements back.</li></ul></div>
+        <div><span class="v no">Cannot, or would not trust</span><ul>
+          <li>The sample house shows "Labor: none". Its framing, siding and drywall are all priced installed, so a builder with his own crew cannot split them.</li>
+          <li>Two rows both called "south wall" with no floor named.</li>
+          <li>Rows like "heat pump [equipment-0096]" at "(15.25, 27.4792, 0.7)".</li>
+          <li>"Check what it is" on a field list. That is a submittal question.</li></ul></div>
+      </div>
+    </div>
+    <div class="seat">
+      <h3>Supplier</h3>
+      <p class="again">On a job made from the starter assemblies, yes: type the price once and it lands. On the sample house, no.</p>
+      <div class="cols">
+        <div><span class="v ok">Can</span><ul>
+          <li>Get a list with none of our prices on it and a blank Price column.</li>
+          <li>On a job made from the starter assemblies: quote in yard units and have every price land on the right material.</li></ul></div>
+        <div><span class="v no">Cannot, or would not trust</span><ul>
+          <li>Quote the sample house. Its list is installed work by the SF, not material.</li>
+          <li>Quote without calling: no stud length, no sheathing thickness, no R-value, paint by the SF.</li>
+          <li>Rows that ask for a price on 0 LF.</li>
+          <li>Take an order, a delivery date or a count of stock. Not built.</li></ul></div>
+      </div>
+    </div>
+    <div class="seat">
+      <h3>Subcontractor (plumber, electrician)</h3>
+      <p class="again">The plumber would open the window again to see his pipes in the house. Neither would use the spreadsheet he was sent, and neither can answer with a price.</p>
+      <div class="cols">
+        <div><span class="v ok">Can</span><ul>
+          <li>See their trade alone in the house, pipes and ducts sized.</li>
+          <li>Get a scope sheet by system with each fixture named.</li>
+          <li>Get the list of holes to cut, with sizes. A judge called this one useful as it stands.</li></ul></div>
+        <div><span class="v no">Cannot, or would not trust</span><ul>
+          <li>Give a number back. There is nowhere to put it.</li>
+          <li>Open the job, work on their part and send it back. Not built.</li>
+          <li>The plumber gets the ductwork too (plumbing and HVAC share a division), and one electrical fitting.</li>
+          <li>The electrician's whole house is two receptacles, two lights and four circuits, with no amps or wire size.</li></ul></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">The release</span>
+  <h2>The thirteen, as they stand</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>#</th><th>Item</th><th>Today</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td class="n">1</td><td>A clean copy installs from the README</td><td><span class="v part">In part</span></td><td>A fresh copy built on a fresh machine today. The README's steps were not followed line by line.</td></tr>
+      <tr><td class="n">2</td><td>Every kind of file comes in</td><td><span class="v part">In part</span></td><td>All of them at the command line. Seven kinds from the window.</td></tr>
+      <tr><td class="n">3</td><td>A real plan traced, the 3D house builds</td><td><span class="v ok">Works</span></td><td>On a public-domain plan. The house it builds is the white box.</td></tr>
+      <tr><td class="n">4</td><td>Clashes show how sure; VIF by dollars</td><td><span class="v ok">Works</span></td><td>11 in the sample house: 5 findings, 6 to verify.</td></tr>
+      <tr><td class="n">5</td><td>A measurement makes a value Known; the price moves</td><td><span class="v ok">Works</span></td><td>Run today.</td></tr>
+      <tr><td class="n">6</td><td>A price per SF grows into line items</td><td><span class="v ok">Works</span></td><td id="rc6">Run today.</td></tr>
+      <tr><td class="n">7</td><td>The estimate sheet, with three suppliers side by side</td><td><span class="v part">In part</span></td><td>The sheet was run today. Three suppliers side by side was not looked at today.</td></tr>
+      <tr><td class="n">8</td><td>Workbook, CSV, BIM file, three sheets from one estimate</td><td><span class="v part">In part</span></td><td>All written and checked at the command line. Not all from the window.</td></tr>
+      <tr><td class="n">9</td><td>No software word on any screen</td><td><span class="v no">Not yet</span></td><td>Failed in November. Today's judges found more.</td></tr>
+      <tr><td class="n">10</td><td>A veteran does a whole takeoff cold</td><td><span class="v no">Not yet</span></td><td>Passed once in November. The window has changed since.</td></tr>
+      <tr><td class="n">11</td><td>The look passes on every screen</td><td><span class="v no">Not yet</span></td><td>Failed in November. Not judged since the glass and the new movement.</td></tr>
+      <tr><td class="n">12</td><td>A judge cannot break the money</td><td><span class="v no">Not yet</span></td><td>No wrong money found since November, but not judged whole.</td></tr>
+      <tr><td class="n">13</td><td>A hand estimate reproduced</td><td><span class="v no">Waits on you</span></td><td>It needs one of yours to set against.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <span class="eyebrow">The repository and the name</span>
+  <h2>You are right about the mess</h2>
+  <div class="figs">
+    <div><b>3</b><span>names in one place: the repository is roofnerd, the folder and both commands are plumbline, the screen says BuildOS</span></div>
+    <div><b class="num">1,081</b><span>files, of which 342 are working notes and hand-off papers</span></div>
+    <div><b class="num">18,728</b><span>lines in the decision log; 679 in a status page that is meant to be short</span></div>
+    <div><b class="num">5,075</b><span>lines in the longest code file</span></div>
+    <div><b>8</b><span>branches on the remote; this work is on two of them and the old roofing program is on <code>main</code></span></div>
+  </div>
+  <div class="trees">
+    <div><span class="sub">Today</span>
+<pre>roofnerd/
+  CLAUDE.md  README.md  LICENSE
+  tools/                 3 gates
+  plumbline/             the program
+    crates/              code
+    demos/               284 files
+    research/            227 notes
+    handoff/             115 papers
+    manual/
+    DECISIONS.md         18,728 lines
+    STATUS.md  STATUS-history.md
+    SPEC.md  VISUAL.md  PROPOSALS.md
+    QUESTIONS.md  PORTMAP.md  ...</pre></div>
+    <div><span class="sub">After</span>
+<pre>(one name)/
+  README.md              for a stranger
+  STATUS.md              one page
+  LICENSE-APACHE  LICENSE-MIT  NOTICE
+  crates/                code
+  library/               starter tables
+  demos/                 the checks
+  tools/
+  docs/                  manual, spec, look,
+                         words, contributing
+  record/                decisions, history,
+                         research, hand-offs</pre></div>
+  </div>
+  <p>The scripts for this are written and dry-run: 405 files change for the name, 1,072 move for the tree. Nothing in the file formats changes, so old jobs still open. I have not run them for real yet. Each is proved the same way: every test and every check gives the same answer before and after.</p>
+  <h3>The name</h3>
+  <p>I checked BuildOS against the public record today. The patent and trademark office's own page shows BUILDOS as a live registered mark (number 7852202, registered 1 July 2025) owned by Icon Technology, Inc. of Austin, for online software for "creating, designing, planning, building, and managing … construction projects". Separately, a product called BuildOs Pro is sold to general contractors and remodelers for estimating, proposals and billing. I am not a lawyer and this is not advice. It is what the record says, and it is the first question below.</p>
+</section>
+
+<section>
+  <span class="eyebrow">From here</span>
+  <h2>The order I will work in</h2>
+  <ol class="order">
+    <li><b>Clean the repository.</b> The program at the top, the record in one folder, the status cut to one page, a README a stranger can follow. This does not depend on the name, so it goes first.</li>
+    <li><b>One name through the code</b>, by one script that takes the name as its only word. Run once you have ruled on the name.</li>
+    <li><b>One demo house that everything works on.</b> Made from the starter assemblies, so it has materials, a labor split, a price list, and a yard's quote that comes back.</li>
+    <li><b>The first job ends in a house.</b> A traced wall takes a standard assembly as it is drawn, so the house is dressed and priced while it goes up. Eaves. Inside walls.</li>
+    <li><b>The words.</b> Part numbers and decimals out of every list. Floors and rooms named on every row. Runs rolled up. One short line where there is a paragraph.</li>
+    <li><b>Each party's sheet made right for its seat.</b> The sub's with a place for a number that comes back. The yard's with sizes. The electrician's with counts.</li>
+    <li><b>A job any party can open</b>, if you say yes to the third question.</li>
+    <li><b>Judges from the five seats again</b>, then the four judgments the release needs.</li>
+  </ol>
+</section>
+
+<section>
+  <span class="eyebrow">Yours</span>
+  <h2>Four questions</h2>
+  <p class="sub">Each has the assumption I am working on, so nothing waits. A few words from you settles each.</p>
+  <div class="q">
+    <h3>1. Keep the name BuildOS, or pick another?</h3>
+    <p>The mark is registered to another company for construction software, and a second product with the name sells estimating to contractors.</p>
+    <p class="wa">Until you say: BuildOS stays on the screens, and I hold the rename of the code so it is done once.</p>
+  </div>
+  <div class="q">
+    <h3>2. A repository of its own, or clean this one in place?</h3>
+    <p>A new private repository named for the program would start clean, with the roofing program left where it is. I can set one up for you to approve in one step.</p>
+    <p class="wa">Until you say: I clean in place, on this branch.</p>
+  </div>
+  <div class="q">
+    <h3>3. Should a job go out as one page anyone can open?</h3>
+    <p>The house to turn, the price by division, the VIF list, and that party's own sheet, opening on a phone with nothing installed. The house on this page is that idea in small. The job's data would be in the page, so it goes only to whoever the builder sends it to.</p>
+    <p class="wa">Until you say: it goes on the proposals list and I build it after the clean-up, as one more thing the program writes out.</p>
+  </div>
+  <div class="q">
+    <h3>4. The five other branches on the remote: delete, or leave?</h3>
+    <p>They are from earlier hand-offs and reviews. I do not touch branches without your word.</p>
+    <p class="wa">Until you say: left alone.</p>
+  </div>
+</section>
+
+<hr>
+<p class="sub" id="ran">Run on 18 December 2026 on a fresh copy of the branch, on a fresh machine. Fourteen window demonstrations, each passed on its first run. The whole check of 1,614 tests and 82 command-line demonstrations last passed four commits earlier and has not been run on this machine yet.</p>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="viewer.js"></script>
+<script>
+Array.prototype.forEach.call(document.querySelectorAll('.shot'), function (f) {
+  function flip() { f.classList.toggle('big'); }
+  f.addEventListener('click', flip);
+  f.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+});
+</script>

@@ -39,9 +39,10 @@ The job is one world; the 3D view, the estimate sheet, the reports and the lists
 views of it. `plumbline/STATUS.md` says where the build is (short, and rewritten in
 place: call 238), `plumbline/SPEC.md` what the model is, `plumbline/DECISIONS.md` what
 was decided and why (`DECISIONS-index.md` finds a call). `plumbline/STATUS-history.md`
-is everything STATUS.md held before 2026-11-26, under the headings it had: a script,
-a contract or a decision of before that day that names STATUS.md and a heading means
-that file.
+is everything STATUS.md held before 2026-11-26, under the headings it had, and, as its
+last section, what STATUS.md held from then until it was cut to a page on 2026-12-18:
+a script, a contract or a decision that names STATUS.md and a heading it no longer has
+means that file.
 
 **The focus is a full 16-division building platform.** The whole building is estimated,
 every division from General Requirements to Electrical: each cost line carries its
@@ -398,10 +399,11 @@ branch and remembers nothing of the session before: the repository is the memory
 it promises.
 
 **Read, in this order, before touching anything.** This file. Then
-`plumbline/STATUS.md`, whole: it is short, it says what is so, what was run on which
-commit and what is not right, and its section "Where it stopped, and how it is carried
-on" is the next work, in order. Then `plumbline/DECISIONS.md` calls 256 to 260 (how the
-last work was left). Then `plumbline/divisions/README.md` and
+`plumbline/STATUS.md`, whole: it is one page, it says what is so, what was run on which
+commit and what is not right, and its section "The order of work" is the next work, in
+order. Then `plumbline/DECISIONS.md` calls 395 and 396 (Patrick's ruling of 2026-12-18,
+the walk made for it and what the five seats found), and calls 256 to 260 (how the
+second builder's work was left). Then `plumbline/divisions/README.md` and
 `plumbline/research/README.md`. For why the window is as it is: call 62 (Patrick's
 words and how each clause was read), call 63 (the two surveys the rebuild rests on),
 calls 239 and 240 (busy and cramped; the numbers in `plumbline/VISUAL.md` section G),

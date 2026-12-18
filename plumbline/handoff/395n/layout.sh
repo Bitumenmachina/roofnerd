@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # N2 of contract 395N (DECISIONS.md call 395 point 4): the program comes to the root of the
-# repository and the working record goes under one folder. Run after N1 (rename.sh), from the
+# repository and the working record goes under one folder. Run before N1 (call 396), from the
 # repository root, with a clean tree. Run twice, it gives the same tree.
 #
 #   README.md  CLAUDE.md  STATUS.md  LICENSE-APACHE  LICENSE-MIT  NOTICE
@@ -20,9 +20,8 @@
 # LICENSE (roofnerd's MIT licence) is removed: NOTICE holds it whole, under "Code ported from roofnerd".
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-grep -q '^name = "buildos-world"' plumbline/crates/world/Cargo.toml 2>/dev/null \
-  || grep -q '^name = "buildos-world"' crates/world/Cargo.toml 2>/dev/null \
-  || { echo "layout: N1 (rename.sh) has not been run"; exit 1; }
+# Call 396 turned the order: the tree is moved first, and the name goes through the code after
+# (rename.sh, once the name is settled), so this script no longer asks that N1 has been run.
 
 if [ -n "$(git ls-files plumbline)" ]; then
   # The root's own README and licence give way to the program's.
