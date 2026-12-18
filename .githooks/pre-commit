@@ -15,7 +15,7 @@ if ! { bash tools/gate-language.sh && bash tools/gate-egress.sh; }; then
   echo "commit refused: a gate failed"; exit 1
 fi
 # What a tool writes and a hand let go stale (record/DECISIONS.md call 238): the index of
-# decisions, the README's list of demonstrations, the table of what is linked, the manual's page.
+# decisions, the list of demonstrations (demos/README.md), the table of what is linked, the manual's page.
 if ! bash tools/index.sh --check; then echo "commit refused: a list is stale"; exit 1; fi
 if ! bash tools/licenses.sh --check; then echo "commit refused: LICENSES.md is stale"; exit 1; fi
 if ! python3 tools/manual.py build --check; then echo "commit refused: the manual's page is stale"; exit 1; fi

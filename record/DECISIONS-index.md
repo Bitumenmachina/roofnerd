@@ -429,3 +429,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 18682 | Call 395. Patrick's ruling of 2026-12-18: a demo first, shown plainly; then the repository and the name; ready to show to five parties |
 | 18732 | Call 396: the walk of call 395, what the five seats found, and the order from it (2026-12-18) |
 | 18809 | Call 397: the program at the root, the record in one folder: contract 395N's N2, as built (2026-12-18) |
+| 18854 | Call 398: the README is a stranger's; the list of demonstrations has its own page (2026-12-18) |

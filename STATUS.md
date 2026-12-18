@@ -97,7 +97,7 @@ None is complete with evidence on one commit.
   roofnerd, the screen BuildOS; and the name BuildOS is in question (Q44,
   `record/research/survey-name-1218.md`).
 - **The repository**: the program is at the root and the record in one folder (call
-  397); the README is not yet a stranger's; history is 1.76 GB and is not rewritten
+  397); history is 1.76 GB and is not rewritten
   (call 237).
 - **The window is behind the command line**: it does not bring in DXF, TIFF, LAS, LAZ,
   E57, marks on a PDF, a maker's model, the database or the field's sheet, and does
@@ -117,9 +117,8 @@ None is complete with evidence on one commit.
 
 ## The order of work (call 396)
 
-1. The tree and the record cleaned (contract 395N, N2): done but for the README for a
-   stranger, the window demonstrations on the moved tree and the commit's check
-   (call 397).
+1. The tree and the record cleaned (contract 395N, N2): done (calls 397, 398) but for
+   the window demonstrations on the moved tree and the commit's check.
 2. One demo house everything works on: the sample remade from the starter's
    assemblies.
 3. The first job ends in a dressed, priced house.

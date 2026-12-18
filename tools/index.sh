@@ -2,7 +2,7 @@
 # Two lists that went stale when they were kept by hand, kept by this instead.
 #   tools/index.sh            write DECISIONS-index.md: every heading and the line it starts on
 #   tools/index.sh --check    fail if that index is not the one DECISIONS.md gives today, or if
-#                             README.md does not name a demonstration that is in demos/, has two
+#                             demos/README.md does not name a demonstration that is in demos/, has two
 #                             rows for one, or has a row for one that is gone
 # The commit hook runs the check. Run from anywhere.
 set -u
@@ -25,13 +25,13 @@ if [ "${1:-}" = --check ]; then
   for f in $(git ls-files -- 'demos/*.sh'); do
     n=$(basename "$f")
     case $n in window.sh|field-job.sh) continue;; esac
-    grep -qF "demos/$n" README.md || { echo "README.md does not name demos/$n"; bad=1; }
+    grep -qF "demos/$n" demos/README.md || { echo "demos/README.md does not name demos/$n"; bad=1; }
   done
   # Each demonstration has one row in the list under "Run it" (a row begins with its name), and no row
   # names one that is gone. The install steps above that heading show two as examples: they are not rows.
-  rows=$(sed -n '/^## Run it/,$p' README.md | grep -oE '^demos/[A-Za-z0-9_-]+\.sh' | sort)
-  for d in $(echo "$rows" | uniq -d); do echo "README.md has two rows for $d"; bad=1; done
-  for d in $(echo "$rows" | uniq); do [ -e "$d" ] || { echo "README.md has a row for $d, which is not there"; bad=1; }; done
+  rows=$(sed -n '/^## Run it/,$p' demos/README.md | grep -oE '^demos/[A-Za-z0-9_-]+\.sh' | sort)
+  for d in $(echo "$rows" | uniq -d); do echo "demos/README.md has two rows for $d"; bad=1; done
+  for d in $(echo "$rows" | uniq); do [ -e "$d" ] || { echo "demos/README.md has a row for $d, which is not there"; bad=1; }; done
   exit $bad
 fi
 make > record/DECISIONS-index.md

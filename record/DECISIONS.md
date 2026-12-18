@@ -18850,3 +18850,20 @@ and the check run again from nothing: it is that run that is the proof.
 environment names, until Q44 is answered (call 396). **Owed to this step**: the
 README cut to what a stranger needs (next commit), every window demonstration
 run on the moved tree, and `tools/committed.sh` on the commit.
+
+## Call 398: the README is a stranger's; the list of demonstrations has its own page (2026-12-18)
+
+The README was 519 lines: what the program is, how to install it, then a row for
+each of the demonstrations and the window and the command line task by task. It is
+cut to what a person who has never seen the repository needs, in the order they
+need it: what it is, that it is not a release and where its state is, install,
+try it, what is where, the checks, the licence. Nothing was thrown away: the rows
+of demonstrations are `demos/README.md`, whole, and the task-by-task text is
+`docs/using.md`, whole but for one stale sentence about the layout.
+
+**A check moved, not eased.** `tools/index.sh --check` (the commit hook runs it)
+held the README to one row for each demonstration. It now holds `demos/README.md`
+to the same, by the same lines of the script with the file's name changed. Proved
+red: with the row of `demos/d1.sh` taken out it refuses ("demos/README.md does not
+name demos/d1.sh"); with the row back it passes. `tools/installs.sh` still reads
+the install list from the README, which keeps it word for word.

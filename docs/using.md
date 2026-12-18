@@ -1,0 +1,284 @@
+# Using BuildOS, task by task
+
+The window and the command line, in words. The [manual](manual/manual.md) shows the same tasks with
+a picture of each and is the first read; this page is the longer text that stood in the README
+until 2026-12-18. Commands are run from the repository's root.
+
+## The window
+
+```
+cargo run -p plumbline -- new job.json "A job"
+cargo run -p plumbline-app -- job.json
+```
+
+The window's layout is accepted as the ground it is built on and is not yet right
+(`../STATUS.md`, "What is not right"). What follows is the window as it is in the tree
+today.
+
+The model fills the window. What is on screen with it is a layer of frosted glass
+panels floating over it (the scene behind each one, blurred, under a tint), each with
+round corners and a shadow:
+
+* **At the top left**: the job's name, which opens the job's menu (Import, Export,
+  Save, Save as, Activity log, Shortcuts, Getting started, Smaller and Larger text), Undo and Redo
+  once something has been done, and Save, which reads Saved when there is nothing to
+  save; under it, while the first job is not done, one line: the next
+  step ("Next: Add doors and windows · 3 of 10"), which opens the ten steps.
+* **At the top right**: the job's price in the color of how sure it is, what is to
+  verify and the dollars riding on it.
+* **At the foot, right**: the view's cluster: the level (Levels: each level with its
+  switch and height, Add level), Layers (every switch, in Building, Systems and On the
+  model, the plans under the tracing with Set scale and Line up; it can be pinned open),
+  3D, Plan, Walk, Whole job (brings the whole job back into view), the compass, and View
+  (the sun, Tilt on zoom).
+* **At the foot**: the tools, in two levels. Wall, Door, Window, Floor, Room and Roof by
+  name; "Cabinets and items" and "Systems", which open upward and show the tool last used
+  from them (Cabinets, Fixture, Equipment; Duct, Pipe, Conduit, Cable, Fitting, Connect);
+  Move and Delete. All items, at the foot of "Cabinets and items", opens the tool chest at
+  the left. The number keys 1 to 9 and 0 take the first ten in hand when no tool is in
+  hand. With a tool in hand a number is the start of a length (once a line has its start)
+  and never another tool: click the tool you want, or press Esc first. Room line is a
+  choice in Room's fields.
+* **Over the tools**: the sizes of the tool picked, in one strip. They are shown every
+  time a tool is picked, filled with what it will place; type over any of them, and
+  Enter takes the tool in hand.
+* **At the right**: what is selected, when something is: its kind and name, Move, Copy
+  and Delete, its key figures, one main button (Measure, or Price it) and rows that open:
+  Price, Where it came from, Work.
+* **Tab** puts every floating thing away and brings them back.
+
+**Moving round the model** is by the pointer, the way a map is moved:
+
+* The **wheel** closes on what is under the pointer (and backs off from it).
+* A **drag** (left button, with no tool in hand; or the middle button) slides the
+  ground with the hand: the place grabbed stays under the pointer.
+* A **right-drag** turns the view about what is under the pointer.
+* Let go while moving and it **carries on** and eases to a stop.
+* A **double-click** flies to the thing clicked.
+* Over a panel the wheel scrolls that panel, and the model stays still.
+
+**Picking a thing up.** Click a fixture, a piece of equipment or a furnishing to select
+it; press on it and carry it over the floor. While it is in the same space as another
+thing it is drawn red and the line across the screen says what it is in and by how
+much; let go and it stands there. The whole carry is one Undo.
+
+Every button says the key that does the same. The words on screen are US English and a
+drawing set's: a floor of the building is a level.
+
+## Draw in the window
+
+With nothing in the job, click any tool: it asks for the first level (its name, the
+elevation of its floor, and floor-to-floor, like `Ground`, `0 ft`, `9 ft`). Then:
+
+* Click a tool. The first time, its fields open over the tools (a wall: thickness
+  and height). Type each, Tab or a comma to the next, Enter to take the tool in hand. It
+  draws with nothing until they are typed. Click a field later to change it.
+* Click to place points. The pointer snaps to ends, middles, crossings, the square and
+  the angle guides, and otherwise to the inch; a small strip over the tools, at their
+  left, says where the pointer is and what it is on ("On an end", "Square to it"). With
+  one point placed, type a length (`24 ft`) and Enter: it goes that far toward the
+  pointer. Esc ends the chain; Esc again puts the tool down.
+* A door or a window is one click on a wall. A fixture or equipment is one click.
+* **Floor** is one click on the level: the floor fills the outline its walls enclose.
+  **Room** is a click inside the room, then its name. **Roof** is each corner of its
+  outline, then the first again; every side has the pitch typed, and a plane is made a
+  gable afterwards with its Gable button.
+* Select something and use Move (two points, or one and a typed length) or Delete.
+  On plan, a click on a door or window in its wall selects the opening.
+* Fitting: one click on a joint. What meets says what it is (two ends at an angle, an
+  elbow; three, a tee; a branch on a run's side cuts the run and makes a tee). Connect:
+  one click where a run ends at a fixture or a piece of equipment.
+* Ctrl+Z undoes and Ctrl+Y redoes (Z and Y alone do too). Ctrl+S or F2 saves.
+* Under Layers: each trade, See through, Known, Assumed, Unknown (everything drawn in the
+  color of how sure it is), and Clashes (each clash marked on the model in red). The
+  sheet's Clashes tab lists the hard clashes and the penetrations.
+
+## Trace a plan
+
+The plan you were given goes under the level it is a plan of: a PDF (drawn or scanned),
+a PNG or a JPEG.
+
+* **Drawing**, in the job's menu under Import: pick the file from the list, and
+  for a PDF of more than one page, pick the page. Or drop the file on the window. The
+  sheet appears under the plan and says it has no scale yet. Nothing can be traced over
+  it until it has one.
+* **Set scale**, under Layers once a drawing is on the level: click the two ends of a
+  dimension on the sheet, then type what the dimension says (`41' 3"`). The sheet is now to scale. On a PDF that was drawn, not
+  scanned, the pointer snaps to the sheet's own lines.
+* **Line up**, under Layers as well: click a place on the sheet, then the place on the
+  plan it is.
+* Then draw over it with the tools above. What is traced is flagged Assumed and says
+  which drawing it was traced from. A length typed off a dimension goes that far, to a
+  ten-thousandth of a foot.
+
+The job keeps where the plan file is, never the plan itself. If the file changes or
+moves, the drawing says so.
+
+At the command line: `plumbline drawing job.json <level> "A-1" --file plans/a-1.pdf`,
+`plumbline calibrate job.json <drawing> --from "126,90" --to "666,90" --distance "30 ft"`,
+`plumbline drawings job.json`, and `--on <drawing>` on `wall`, `door`, `window`, `room`,
+`run` and `place` to give points as places on the page.
+
+## Bring in what you already have
+
+```
+plumbline import prices job.json list.xlsx --supplier "Their name" --status Known --source "their list of 3 March"
+plumbline export prices job.json prices.csv
+plumbline import assemblies job.json assemblies.csv
+plumbline import prior job.json last-estimate.csv --status Assumed --source "our estimate of last year"
+plumbline compare job.json
+plumbline import ifc job.json their-model.ifc --status Assumed --source "the mechanical contractor's model of 3 March"
+plumbline import ifc job.json their-model.ifc --status Assumed --source "the mechanical contractor's model of 3 March" --only runs   # another trade's model of the same building: only its runs and what they serve; its walls and floors are not asked for
+plumbline import spec job.json sheets/vanity.pdf        # a maker's sheet made into an item to place
+plumbline place job.json <level> <item> --at "7,0.875" --status Assumed --source "set by eye"
+```
+
+A price list is a CSV file or a workbook with a row of headings: what is priced, what
+it is bought by, and the price. The program finds the headings, sets the prices it can,
+and lists every row and column it did not use and why. An estimate made before is kept
+beside the job and set against it line by line with `compare`; it adds nothing to the
+job's price. A model from another trade or a designer (IFC) comes in as levels, walls
+with their doors and windows, floors, rooms, ducts, pipes, trays and cables; what the
+program has no element for, or cannot read the shape of, is listed with why.
+
+A **maker's sheet** (a cut sheet, as a PDF with words on it) is read into an *item*: a
+thing that can be placed any number of times. What is read off it is its name, its
+maker, its model number, its width, depth and height, and its weight. Each is Assumed
+and its source is the sheet, the page and the line as written (`vanity.pdf, page 1:
+"Overall dimensions: 36" W x 21" D x 34-1/2" H"`); what the sheet does not say is
+Unknown and is listed to be entered. A size is taken only where the sheet writes it
+with a unit and says which way it runs, or writes three in a row. Equipment, fixtures
+and furnishings (casework, furniture: Division 12) are the three kinds of thing an
+item can be; the name says which, or `--as` does. A scanned sheet is a picture of
+words and is refused with that reason. In the window it is Import, Spec sheet,
+and the item goes into the tool chest (Cabinets and items, then All items): click it
+there, then click where one stands.
+
+## Send it out
+
+```
+plumbline export estimate job.json estimate.xlsx        # a workbook: each amount, the recap and the price are formulas
+plumbline export estimate job.json estimate.csv         # the same lines as values
+plumbline export supplier job.json to-quote.xlsx        # what to quote, by what is bought; none of our prices
+plumbline export subcontractor job.json scope.csv       # the scope classed Subcontract; none of our prices
+plumbline export pm job.json for-the-pm.xlsx            # every line with its hours, the budget by class, what is to verify; no markup
+plumbline export ifc job.json building.ifc              # the building as an IFC4 model, lengths in feet
+plumbline export gltf job.json house.glb  # the house as one file to look at in a browser, on a phone or in any 3D program, in metres: each wall (its openings cut), floor, room, roof plane, run and thing set down a named part coloured by what it is finished in; what it does not carry is said
+plumbline export bcf job.json issues.bcfzip [--holes]  # the clashes as an issue list (BCF 2.1) another program opens: each issue names its two things by the ids the IFC file gives them, with a view of the place; --holes adds each hole to cut
+```
+
+In the window, **Export** in the job's menu holds eight, one click each: "IFC",
+"Estimate (Excel)", "Estimate (CSV)", "Supplier report", "Subcontractor report", "PM
+report", "Catalog (CSV)" and "VIF list". The file is written beside the job
+under the job's own name (`job.ifc`, `job estimate.xlsx`, ...). glTF and the issue
+list (BCF) are written from the command line only.
+
+In the workbook, change a quantity or a price and the amounts, the recap and the price
+follow: the formulas are the program's own arithmetic, to the cent. Each lens is the one
+estimate with what its reader is not shown left out, and says at its head what that is.
+The IFC model carries every value's status and source with it (what is Assumed here is
+still said to be Assumed there), and the command lists what a building model has no
+place for. A scan of the building (a PLY point cloud, as a phone's LiDAR scanner writes) comes in with `import scan <job> <scan.ply> --level <level>`: it is cut 4 ft above its floor into a sheet under that level, to scale and in the scan's own place, to trace over as any sheet is; it is taken as metres with z up unless `--units ft` or `--up y` says otherwise, and everything from it is Assumed. An estimate written as CSV reads back in with `import prior`. `estimate <job> by-item` reads the estimate as an estimator writes it: each item once, with how many places it is in, under its division. What is to verify in the field goes out as a sheet to print with `export vif <job> <out.xlsx or out.csv>`, or Field list under Write out in the window.
+
+## Assemblies, and pricing
+
+An assembly is everything priced on one thing: a wall's framing, sheathing, siding,
+gypsum board and paint, each line in its own division. The program ships with a
+starter set, 42 assemblies and 202 lines for a house's footings, walls, floors, rooms,
+roofs, doors, windows, beams and posts, runs and what is set down, with a line in
+every one of the sixteen divisions and **no prices**: those are yours. Twenty-nine of
+its lines are labor (framing a wall, hanging siding, setting a window), each with
+**no production rate and no wage**: on the sheet such a line reads
+"Rate not entered"; click that and type how fast your crew does it (`40 SF/hr`, or
+`0.5 hr/EA`), then its price by the hour.
+
+In the window: under **Import**, click **Sample assemblies**. Click a wall, then
+**Assembly**, and pick one from the list. Its lines are on the sheet's Estimate tab,
+each with a field for its price; the recap, the sixteen divisions and the price at
+the top right follow as you type. Pick another assembly for the same wall and it
+changes: lines the two share keep their prices, and the message over the tools says
+what came off.
+
+To put a line of your own on anything, labor included: click the thing, then **Add line
+item**. Type what it is; click what it is priced by in the list under the field (the
+thing's own takeoff: net area, plan length...); and type its cost type. In-house
+work is by the hour, so its cost type carries how fast it goes: `labor at 40 SF/hr`.
+The line has no price until you type one on the sheet.
+
+    cargo run -p plumbline -- import assemblies job.json starter     # the starter set
+    cargo run -p plumbline -- apply job.json wall-0004 "Exterior wall, 2x6, lap siding" --source "the plans"
+    cargo run -p plumbline -- apply job.json wall-0004 "Exterior wall, 2x6, brick veneer" --source "the plans" --change
+    cargo run -p plumbline -- estimate job.json                      # the sheet, the recap, and the cost by division
+
+## The house, dressed
+
+In 3D the house is drawn in what the estimate prices on it. Price "Brick veneer, red"
+on a wall and its outside face is red brick; "Cedar lap siding" and it is lap siding;
+"Stone veneer wainscot, 3 ft" and the bottom 3 ft is stone. A roof plane takes its
+roofing the same way (asphalt shingles, standing seam, slate, tile, shakes), a
+window how it operates and whether its lites are divided ("double-hung, 6 over 6,
+black"), a door how it is built ("six panel"). A wall with nothing priced on it that
+names a cladding is drawn bare: that is a wall nobody has priced the siding for.
+Click anything and its Finish says what it is dressed in and which line says so.
+
+    cargo run -p plumbline -- finishes job.json   # the same reading, written out
+
+**A trade at a time.** The same rule goes under the finish. Switch Finishes off and
+the siding, the stone and the casing come off: a wall with a weather barrier priced
+on it ("Sheathing and weather barrier", "house wrap", "Tyvek") is drawn in its
+barrier, and an opening with "Flashing and sealant" priced on it has its flashing
+round it. Switch Framing on and each wall with a framing line ("Wall framing, 2x6 at
+16 in") is drawn as its frame: plates, studs on their centres, and a header, jacks,
+kings, sill and cripples at each opening. A room with base priced on it has its base
+drawn at the foot of its walls. Switch Ground off and what is under it is seen:
+strip footings and the foundation walls on them, drawn with `plumbline footing` and
+`plumbline wall` on a level under the first floor. Nothing is drawn that no line
+prices, and no switch changes a figure.
+
+A line is read by what it is, not by a word in it: "Stone sill at windows" is a sill
+and dresses nothing, "Lap siding with brick mold casing" is lap siding, and
+"Roofing, standing seam, charcoal" is standing seam. Two finishes priced on one
+thing: the first is drawn and the second is said, not dropped.
+
+## What is left to verify
+
+```
+plumbline vif job.json
+```
+
+The verify-in-field list: every thing with a value that can be measured or checked on
+site and is not Known, and every clash that rests on one, with the dollars of the
+estimate riding on each, largest first. In the window it is the sheet's **VIF
+list** tab, and the price at the top right says how many there are and their cost
+impact; a click on
+a row selects the thing in the model window, where its values say Measure or Check.
+
+## Measure on site
+
+```
+plumbline measure job.json level-0002 "level height" "8' 10 1/2\"" --source "JM with the laser"
+plumbline measure job.json duct-0011 "height above its level" "7' 10 3/4\"" --to bottom --source "JM with the laser"
+plumbline measure job.json duct-0011 "line on the plan" same --source "JM on site"
+```
+
+What is traced is Assumed until someone measures it. In the window, select a thing (a
+level by its row under Levels, at the lower right; anything else on the model); each of its values on the
+right says **Measure** or **Check**. Click the value and type what the tape reads, or
+shoot it with a laser in keyboard mode: the reading lands where it is asked for, and
+the Tab or Enter the laser sends ends it. `same` says the value was looked at and is as
+drawn. For a duct or a pipe, `bottom` or `top` before the reading says where the shot
+was taken to. Who measured can follow a comma. The value is then Known, the clashes
+that rested on it are findings or are gone, and the price in the sheet window follows.
+
+A laser has to send its unit with the reading (Leica calls this its text setting), in
+feet and inches, with a point for the decimal mark. A figure with no unit, a comma, or
+meters is refused, and the refusal says so.
+
+Everything drawn in the window is flagged Assumed and says it was drawn there. At the
+command line the same verbs take a status and a source: `plumbline floor job.json
+<level> <floor type> --walls --status Assumed --source "..."`, `plumbline room job.json
+<level> "name" --at "6,8" --status Assumed --source "..."`.
+
+`refs/` is for the owner's reference estimates. Git ignores it. Nothing in it is ever committed.
+
+Licensed under either of Apache License 2.0 or the MIT license, at your option.
