@@ -866,7 +866,7 @@ pub(crate) fn row_keyed(p: &mut ChildSpawnerCommands, on: bool, name: String, ke
 /// The row itself, with nothing in it and nothing done on a click yet.
 pub(crate) fn row_spawn<'a>(p: &'a mut ChildSpawnerCommands, on: bool, name: String, key: &str) -> EntityCommands<'a> {
     let rest = if on { theme::accent_wash() } else { Color::NONE };
-    let mut e = p.spawn((Node { align_items: AlignItems::Center, column_gap: px(7.0), padding: UiRect::axes(px(6.0), px(3.0)), min_height: px(24.0), flex_shrink: 0.0, ..default() }, BackgroundColor(rest), theme::Washed(rest), Named { name, scrolls: true }));
+    let mut e = p.spawn((Node { align_items: AlignItems::Center, column_gap: px(7.0), padding: UiRect::axes(px(6.0), px(3.0)), min_height: px(24.0), flex_shrink: 0.0, ..default() }, BackgroundColor(rest), theme::Washed, Named { name, scrolls: true }));
     if !key.is_empty() {
         e.insert(theme::Keyed(key.to_string()));
     }
@@ -1956,7 +1956,7 @@ pub(crate) fn tool_button_named<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fon
     let mut e = p.spawn((
         Node { min_width: px(if opens { opening_width(label) } else { crate::screen::TOOL_MIN_W }), height: px(crate::screen::TOOL_H), padding: UiRect::horizontal(px(6.0)), border_radius: BorderRadius::all(px(theme::BUTTON_RADIUS)), flex_direction: FlexDirection::Column, align_items: AlignItems::Center, justify_content: JustifyContent::Center, row_gap: px(4.0), flex_shrink: 0.0, ..default() },
         BackgroundColor(rest),
-        theme::Washed(rest),
+        theme::Washed,
         named(name),
         theme::ToolMark(group),
     ));
@@ -2044,7 +2044,7 @@ fn toast(stack: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
     message_card(stack, fonts, doc);
     // Up to four lines (call 290, point 5); only the first is given its capital (call 293): a second line goes on the sentence as it is.
     let said: Vec<String> = said_in_lines(&doc.message, 78, 4).into_iter().enumerate().map(|(i, l)| if i == 0 { pretty(&l) } else { l }).collect();
-    let mut last = stack.spawn((glass_card(Node { display: if message_card_up(doc) || said_aside(doc) { Display::None } else { Display::Flex }, flex_direction: FlexDirection::Column, justify_content: JustifyContent::Center, min_height: px(28.0), padding: UiRect::axes(px(12.0), px(4.0)), align_items: AlignItems::FlexStart, overflow: Overflow::clip(), flex_shrink: 1.0, min_width: px(0.0), max_width: px(560.0), ..default() }), named("Last message"), theme::Washed(Color::NONE), theme::LastMessage));
+    let mut last = stack.spawn((glass_card(Node { display: if message_card_up(doc) || said_aside(doc) { Display::None } else { Display::Flex }, flex_direction: FlexDirection::Column, justify_content: JustifyContent::Center, min_height: px(28.0), padding: UiRect::axes(px(12.0), px(4.0)), align_items: AlignItems::FlexStart, overflow: Overflow::clip(), flex_shrink: 1.0, min_width: px(0.0), max_width: px(560.0), ..default() }), named("Last message"), theme::Washed, theme::LastMessage));
     // The same look as the card: the round mark of its tone, then the words (call 267, point 6).
     let ink = match doc.tone {
         Tone::Refused => theme::red(),
@@ -2208,7 +2208,7 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
                                 BackgroundColor(if open { theme::accent_glass() } else { theme::control() }),
                                 BorderColor::all(if open { theme::accent() } else { theme::control_edge() }),
                                 theme::named("Priced as"),
-                                theme::Washed(if open { theme::accent_glass() } else { theme::control() }),
+                                theme::Washed,
                             ));
                             field.with_children(|b| {
                                 b.spawn(Node { flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), overflow: Overflow::clip(), ..default() }).with_child((text(fonts, said, 13.0, Weight::Medium, ink), TextLayout::no_wrap(), Pickable::IGNORE));
@@ -3800,7 +3800,7 @@ pub fn first_line(line: &str, most: usize) -> String {
 /// A row that opens, with a figure (`said`) or the first words of what it holds (`note`) beside its caret.
 fn disclosure_noted(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, which: usize, word: &str, name: &str, said: Option<(String, Status)>, note: Option<String>, forced: bool, build: impl FnOnce(&mut ChildSpawnerCommands)) {
     let open = doc.glass.rows_open[which] || forced;
-    let mut head = p.spawn((Node { align_items: AlignItems::Center, column_gap: px(8.0), min_height: px(36.0), margin: UiRect::top(px(6.0)), padding: UiRect::axes(px(6.0), px(4.0)), border: UiRect::top(px(1.0)), flex_shrink: 0.0, ..default() }, BorderColor::all(theme::glass_rule()), BackgroundColor(Color::NONE), theme::Washed(Color::NONE), Named { name: name.to_string(), scrolls: true }));
+    let mut head = p.spawn((Node { align_items: AlignItems::Center, column_gap: px(8.0), min_height: px(36.0), margin: UiRect::top(px(6.0)), padding: UiRect::axes(px(6.0), px(4.0)), border: UiRect::top(px(1.0)), flex_shrink: 0.0, ..default() }, BorderColor::all(theme::glass_rule()), BackgroundColor(Color::NONE), theme::Washed, Named { name: name.to_string(), scrolls: true }));
     head.with_children(|r| {
         r.spawn((text(fonts, word, 13.0, Weight::Semibold, theme::ink()), TextLayout::no_wrap(), Pickable::IGNORE));
         r.spawn((Node { flex_grow: 1.0, ..default() }, Pickable::IGNORE));

@@ -371,7 +371,7 @@ pub fn job_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap:
     let letters = ((wide * share / 8.4) as usize).max(12);
     let cut = snap.title.chars().count() > letters;
     p.spawn(glass_card(Node { position_type: PositionType::Absolute, top: px(MARGIN), left: px(MARGIN), height: px(CLUSTER_H), padding: UiRect::horizontal(px(6.0)), align_items: AlignItems::Center, column_gap: px(2.0), ..default() })).with_children(|bar| {
-        let mut name = bar.spawn((theme::rounded(Node { flex_shrink: 0.0, padding: UiRect::axes(px(8.0), px(4.0)), align_items: AlignItems::Center, column_gap: px(7.0), min_height: px(28.0), ..default() }, theme::BUTTON_RADIUS), BackgroundColor(Color::NONE), theme::Washed(Color::NONE), named(Menu::Job.opener())));
+        let mut name = bar.spawn((theme::rounded(Node { flex_shrink: 0.0, padding: UiRect::axes(px(8.0), px(4.0)), align_items: AlignItems::Center, column_gap: px(7.0), min_height: px(28.0), ..default() }, theme::BUTTON_RADIUS), BackgroundColor(Color::NONE), theme::Washed, named(Menu::Job.opener())));
         name.with_children(|n| {
             n.spawn((theme::name(fonts, if cut { crate::panels::one_line(&snap.title, letters) } else { snap.title.clone() }, 15.0, Weight::Semibold, theme::ink()), TextLayout::no_wrap(), Pickable::IGNORE));
             caret(n, false, theme::ink_soft());
@@ -389,7 +389,7 @@ pub fn job_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap:
         // Whether the job is saved, as one word that is also the way to save it: "Save" in ink while there is something to save, "Saved" in the
         // fainter ink when there is not (call 257, point 6). The name on the map is the one it always had: Save.
         let (said, ink) = if doc.edited { ("Save", theme::ink()) } else { ("Saved", theme::ink_disabled()) };
-        let mut save = bar.spawn((theme::rounded(Node { align_items: AlignItems::Center, padding: UiRect::axes(px(8.0), px(4.0)), min_height: px(28.0), flex_shrink: 0.0, ..default() }, theme::BUTTON_RADIUS), BackgroundColor(Color::NONE), theme::Washed(Color::NONE), named("Save"), theme::Keyed(crate::screen::command_key('s'))));
+        let mut save = bar.spawn((theme::rounded(Node { align_items: AlignItems::Center, padding: UiRect::axes(px(8.0), px(4.0)), min_height: px(28.0), flex_shrink: 0.0, ..default() }, theme::BUTTON_RADIUS), BackgroundColor(Color::NONE), theme::Washed, named("Save"), theme::Keyed(crate::screen::command_key('s'))));
         save.with_child((text(fonts, said, 13.0, Weight::Medium, ink), TextLayout::no_wrap(), Pickable::IGNORE));
         on_click(&mut save, |doc| doc.press(KeyCode::F2));
     });
@@ -454,7 +454,7 @@ pub fn price_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sna
                 None => format!("{questions} VIF"),
             };
             let on = doc.tab == crate::model::Tab::Verify;
-            let mut go = bar.spawn((theme::rounded(Node { align_items: AlignItems::Center, padding: UiRect::axes(px(8.0), px(4.0)), min_height: px(28.0), flex_shrink: 0.0, ..default() }, theme::BUTTON_RADIUS), BackgroundColor(if on { theme::accent_glass() } else { Color::NONE }), theme::Washed(if on { theme::accent_glass() } else { Color::NONE }), named("VIF")));
+            let mut go = bar.spawn((theme::rounded(Node { align_items: AlignItems::Center, padding: UiRect::axes(px(8.0), px(4.0)), min_height: px(28.0), flex_shrink: 0.0, ..default() }, theme::BUTTON_RADIUS), BackgroundColor(if on { theme::accent_glass() } else { Color::NONE }), theme::Washed, named("VIF")));
             go.with_child((text(fonts, said, 13.0, Weight::Medium, theme::ink()), TextLayout::no_wrap(), Pickable::IGNORE));
             on_click(&mut go, |doc| {
                 doc.tab = crate::model::Tab::Verify;
@@ -515,10 +515,10 @@ pub fn next_step(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &
     }
     let Some(words) = next_step_text(doc, snap) else { return };
     p.spawn(glass_card(Node { position_type: PositionType::Absolute, top: px(MARGIN + CLUSTER_H + 8.0), left: px(MARGIN), min_height: px(32.0), padding: UiRect::axes(px(6.0), px(0.0)), align_items: AlignItems::Center, column_gap: px(2.0), max_width: percent(60.0), overflow: Overflow::clip(), ..default() })).with_children(|bar| {
-        let mut line = bar.spawn((theme::rounded(Node { padding: UiRect::axes(px(8.0), px(3.0)), align_items: AlignItems::Center, min_height: px(24.0), flex_shrink: 1.0, min_width: px(0.0), ..default() }, theme::BUTTON_RADIUS), BackgroundColor(Color::NONE), theme::Washed(Color::NONE), named(Menu::Steps.opener())));
+        let mut line = bar.spawn((theme::rounded(Node { padding: UiRect::axes(px(8.0), px(3.0)), align_items: AlignItems::Center, min_height: px(24.0), flex_shrink: 1.0, min_width: px(0.0), ..default() }, theme::BUTTON_RADIUS), BackgroundColor(Color::NONE), theme::Washed, named(Menu::Steps.opener())));
         line.with_child((text(fonts, words, 13.0, Weight::Medium, theme::ink()), Pickable::IGNORE));
         on_click(&mut line, |doc| toggle(doc, Menu::Steps));
-        let mut away = bar.spawn((theme::rounded(Node { padding: UiRect::axes(px(8.0), px(3.0)), align_items: AlignItems::Center, min_height: px(24.0), flex_shrink: 0.0, ..default() }, theme::BUTTON_RADIUS), BackgroundColor(Color::NONE), theme::Washed(Color::NONE), named("Put the next step away")));
+        let mut away = bar.spawn((theme::rounded(Node { padding: UiRect::axes(px(8.0), px(3.0)), align_items: AlignItems::Center, min_height: px(24.0), flex_shrink: 0.0, ..default() }, theme::BUTTON_RADIUS), BackgroundColor(Color::NONE), theme::Washed, named("Put the next step away")));
         away.with_child((text(fonts, "\u{d7}", 13.0, Weight::Medium, theme::ink_soft()), Pickable::IGNORE));
         on_click(&mut away, |doc| {
             doc.glass.guide_away = true;
@@ -570,6 +570,7 @@ fn menu_row(c: &mut ChildSpawnerCommands, fonts: &Fonts, name: &str, word: &str,
 /// Where the job's sheets stand, down from the window's top and up from its foot: under the next-step line while it stands, so that a sheet never
 /// lies over another floating thing, and ending 8 above the tools, whatever the lettering (what is longer than the room scrolls). What was said and
 /// the chip that reads the pointer stand aside while a sheet is open, so nothing else is reserved (call 264, points 4 and 8).
+#[cfg(test)]
 pub fn sheet_room(doc: &Doc) -> (f32, f32) {
     sheet_room_for(doc, 1)
 }
@@ -841,7 +842,7 @@ pub fn layers_said(doc: &Doc, snap: &Snapshot) -> String {
 fn chip<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, name: &str, label: &str, open: bool) -> EntityCommands<'a> {
     let rest = if open { theme::accent_glass() } else { Color::NONE };
     let ink = if open { theme::accent() } else { theme::ink() };
-    let mut e = p.spawn((theme::rounded(Node { align_items: AlignItems::Center, column_gap: px(7.0), padding: UiRect::axes(px(10.0), px(4.0)), min_height: px(28.0), flex_shrink: 0.0, ..default() }, theme::BUTTON_RADIUS), BackgroundColor(rest), theme::Washed(rest), named(name)));
+    let mut e = p.spawn((theme::rounded(Node { align_items: AlignItems::Center, column_gap: px(7.0), padding: UiRect::axes(px(10.0), px(4.0)), min_height: px(28.0), flex_shrink: 0.0, ..default() }, theme::BUTTON_RADIUS), BackgroundColor(rest), theme::Washed, named(name)));
     e.with_children(|b| {
         b.spawn((text(fonts, label, 13.0, Weight::Medium, ink), TextLayout::no_wrap(), Pickable::IGNORE));
         caret(b, true, ink);

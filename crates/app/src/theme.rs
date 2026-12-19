@@ -126,6 +126,7 @@ pub fn plan_new_fill() -> Color { hex(0x5C636C) }
 /// What comes down: a faint red, seen through (call 149).
 pub fn demolition_tone() -> Color { Color::srgba(0.86, 0.20, 0.18, 0.30) }
 pub fn red_wash() -> Color { hex(0xFDE7E4) }
+#[cfg(test)]
 pub fn green() -> Color { hex(0x165F3B) }
 
 /// The building under the roof and the roof's own trim. They are there to give the roof
@@ -662,22 +663,18 @@ pub fn button<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, label: &str, k
     if !key.is_empty() {
         e.insert(Keyed(key.to_string()));
     }
-    e.insert(Washed(if on { accent_glass() } else { control() }));
+    e.insert(Washed);
     e.with_children(|b| {
         b.spawn((text(fonts, label, 13.0, Weight::Medium, if on { accent() } else { ink() }), TextLayout::no_wrap(), Pickable::IGNORE));
     });
     e
 }
 
-/// A word that does something, with no box round it (call 240, point 8): ink, a wash under the pointer, and nothing else at rest.
-pub fn plain_button<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, label: &str, key: &str) -> EntityCommands<'a> {
-    plain_button_in(p, fonts, label, key, ink())
-}
-
-/// A plain button in the ink given: the fainter ink (`ink_disabled`) for one that cannot be used now (call 257, point 5). It is a control still,
+/// A word that does something, with no box round it (call 240, point 8): a wash under the pointer and nothing else at rest. It is in the ink
+/// given: the fainter ink (`ink_disabled`) for one that cannot be used now (call 257, point 5). It is a control still,
 /// with its name on the map, and a press says why nothing happened.
 pub fn plain_button_in<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, label: &str, key: &str, colour: Color) -> EntityCommands<'a> {
-    let mut e = p.spawn((rounded(Node { align_items: AlignItems::Center, padding: UiRect::axes(px(8.0), px(4.0)), min_height: px(28.0), flex_shrink: 0.0, ..default() }, BUTTON_RADIUS), BackgroundColor(Color::NONE), named(label), Washed(Color::NONE)));
+    let mut e = p.spawn((rounded(Node { align_items: AlignItems::Center, padding: UiRect::axes(px(8.0), px(4.0)), min_height: px(28.0), flex_shrink: 0.0, ..default() }, BUTTON_RADIUS), BackgroundColor(Color::NONE), named(label), Washed));
     if !key.is_empty() {
         e.insert(Keyed(key.to_string()));
     }
@@ -690,7 +687,7 @@ pub fn plain_button_in<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, label
 /// A word that does something, with no box at rest; the one in force has the accent's wash and the accent's ink (call 248, point 7).
 pub fn flat_button<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, label: &str, key: &str, on: bool) -> EntityCommands<'a> {
     let rest = if on { accent_glass() } else { Color::NONE };
-    let mut e = p.spawn((rounded(Node { align_items: AlignItems::Center, padding: UiRect::axes(px(10.0), px(4.0)), min_height: px(28.0), flex_shrink: 0.0, ..default() }, BUTTON_RADIUS), BackgroundColor(rest), named(label), Washed(rest)));
+    let mut e = p.spawn((rounded(Node { align_items: AlignItems::Center, padding: UiRect::axes(px(10.0), px(4.0)), min_height: px(28.0), flex_shrink: 0.0, ..default() }, BUTTON_RADIUS), BackgroundColor(rest), named(label), Washed));
     if !key.is_empty() {
         e.insert(Keyed(key.to_string()));
     }
@@ -700,9 +697,9 @@ pub fn flat_button<'a>(p: &'a mut ChildSpawnerCommands, fonts: &Fonts, label: &s
     e
 }
 
-/// What a control is when nothing is on it; the pointer over it lays the hover wash on it (call 240, point 2).
+/// A control the pointer lays the hover wash on (call 240, point 2). What it is at rest is its own background: the wash remembers it and puts it back.
 #[derive(Component, Clone, Copy)]
-pub struct Washed(pub Color);
+pub struct Washed;
 
 /// The wash under the pointer: a sixteenth of ink.
 pub fn hover_wash() -> Color {

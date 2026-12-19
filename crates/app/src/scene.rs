@@ -38,7 +38,6 @@ pub const TOP_H: f32 = 44.0;
 pub const STATUS_H: f32 = 26.0;
 pub const LEFT_W: f32 = 252.0;
 pub const RIGHT_W: f32 = 320.0;
-pub const BUILD_H: f32 = 104.0;
 /// How much of a scan's cut shows over the plan paper: light, so a traced wall reads over it (call 193, G).
 pub const SCAN_CUT_ALPHA: f32 = 0.35;
 /// How deep the roof's own edge is, in feet: the roof is not a sheet of paper (call 193, A). It is the roof, drawn as the
