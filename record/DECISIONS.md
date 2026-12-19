@@ -19026,3 +19026,22 @@ it's time to get this done".
 passed and one failed (`cardw`, a fault of 2026-12-17 the run found): the rename
 is followed by every window demonstration, which is then the proof of the move
 and the rename both.
+
+## Call 404: the five other branches: Patrick said delete; this session's access cannot (2026-12-19)
+
+Q47, asked plainly after call 403, and his answer: "Delete". Looked at first: each
+holds work of the earlier program, of 2026-09-20, that is on no other branch.
+
+| branch | tip | commits on no other branch |
+| `chore/roster` | 1add76c7 | 1 |
+| `claude/repo-handoff-fable-web-yh3aqa` | 8058b589 | 1 |
+| `repair/hands` | a1c15ea9 | 28 |
+| `repair/hands-wt` | eb7c7b2f | 10 |
+| `review/web-seat-2bd6894` | 632ddb4c | 3 |
+
+Tried twice (a push that deletes, and the remote's own interface): both refused,
+"write access ... is not permitted". The limit is the session's and is not gone
+around. **The deleting is Patrick's hand**, on the repository's branches page; the
+tips are above so that a branch can be put back from its commit while the remote
+still holds it. `main` (the earlier program, whole) and the two working branches
+stay.

@@ -625,6 +625,8 @@ writes out.**
 
 ## Q47. The five other branches on the remote: removed, or left? (2026-12-18, call 396)
 
+**Answered 2026-12-19 (call 404): delete. This session's access cannot delete a branch; it is done on the repository's branches page.**
+
 `chore/roster`, `claude/repo-handoff-fable-web-yh3aqa`, `repair/hands`,
 `repair/hands-wt`, `review/web-seat-2bd6894`. No branch but the two this work is
 pushed to is touched without his word. **Working assumption: left alone.**
