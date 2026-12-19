@@ -94,9 +94,11 @@ None is complete with evidence on one commit.
   2026-12-11 found and V2, V3, V5 and V6 still owe.
 - **The BIM file** carries no materials and the program's old name, and loses how
   sure a value is when read back (point 8).
-- **The name**: the crates and the commands are named buildos, the repository
-  roofnerd, the screen BuildOS; and the name BuildOS is in question (Q44,
-  `record/research/survey-name-1218.md`).
+- **The name** is BuildOS (Patrick, call 403) and the crates and commands are
+  `buildos` since call 405. Not yet accepted: the commit's check and the window
+  demonstrations on the renamed tree are owed. What a written file says of the
+  program that wrote it still carries the working name (call 246 point 5). The
+  repository is still called roofnerd.
 - **The repository**: the program is at the root and the record in one folder (call
   397); history is 1.76 GB and is not rewritten
   (call 237).

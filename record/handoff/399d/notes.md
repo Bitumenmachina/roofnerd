@@ -183,3 +183,38 @@ BY DIVISION
 - RED: with the CLI of HEAD (001509e0) samplejob.sh: 'FAIL s1: sixteen --assembled: exit 1; plumbline: sixteen takes one file and nothing else; "--assembled" would be ignored' and the rest not run. main.rs restored (cmp equal). call399.rs is red on HEAD by not compiling (no sample::house_assembled).
 - original CLI: house 142cf01e4b86939d, sample 6b0eb1955d4381e6, sixteen 880d9fd3c364b5f7 (as s8 expects)
 - FINAL: samplejob.sh: samplejob: every point passes (11 PASS lines); yard.sh: yard: every point passes
+
+# Round 2 (call 402)
+- three mends: kept lines Assumed BOOK; rafters + Frame the roof on the Roof; Floor framing line off framed floors.
+- R2: samplejob.md section 'Round 2' written first: rafters 68 (20+20+14+14), $1,251.20 (yards quote rafter: 18.40/18.95/19.30); Frame the roof 40.2492 hr $2,334.45; floor framing -$728.00; recap by hand Material 128,619.87, Labor 23,149.79 / 413.0584 hr, job cost 338,383.89 (622 lines), OH 33,838.39, profit 29,777.78, price 402,000.06
+- R2 code: assembled.rs: kept lines Status::Assumed/BOOK (superintendent order and wage too); Rafter, 2x8 added to the three
+  yards' lists (18.40/18.95/19.30, framing lumber per call 399 decision 2); "Floor framing" dropped from MADE_HERE (16) and
+  the line taken off each framed floor (remove_line); roof lines "Rafters, 2x8 at 24 in" (rafters, made of Rafter, 2x8, div 6)
+  and "Frame the roof" (surface_area, 35 SF/hr, $58/hr, Assumed BOOK, Labor, div 6) by add_line/set_made_of/set_on_line/set_class.
+- R2 expectations of my own that moved: call399 test what_the_starter_has_no_assembly_for_keeps_its_line (kept lines Known)
+  -> ..._as_the_estimators_own (Assumed BOOK, same quantity/price/amount as house_priced); yards test adds Rafter, 2x8;
+  new test the_roof_is_framed_and_the_floor_is_not_framed_twice. samplejob.sh s7 Known example: an elbow's "Fitting,
+  installed" $38.00 -> the east wall's Wall sheathing $192.60 (and the elbow now ~$38.00); new s9, s10.
+- R2 run: cargo test -p plumbline-world --test call399: 7 passed, 0 failed (recap matches the hand figures exactly)
+THE RECAP
+  Material              ~$128,619.87   341 lines
+                         $114,406.98   of it rests on something assumed
+  Labor                  ~$23,149.79   74 lines   ~413.0584 hr
+                          $23,149.79   of it rests on something assumed
+  Fabrication                   none
+  Supervision            ~$40,800.00   1 line   ~480.0000 hr
+                          $40,800.00   of it rests on something assumed
+  Subcontract           ~$135,964.23   202 lines
+                         $135,964.23   of it rests on something assumed
+  General conditions      ~$9,850.00   4 lines
+                           $9,850.00   of it rests on something assumed
+  Job cost              ~$338,383.89   622 lines
+  Overhead at 10.00 %    ~$33,838.39
+  Profit at 8.00 %       ~$29,777.78
+  PRICE                 ~$402,000.06
+  ! counted twice: roof is priced whole, and plane 1, plane 2 and 2 more are priced on their own as well: what both carry (its sheathing, its shingles) is in the price twice; take one of the two off
+
+- R2 runs: samplejob.sh every point passes (13 PASS incl. s9, s10); yard.sh every point passes; checksums sixteen 880d9fd3c364b5f7, house 142cf01e4b86939d, sample 6b0eb1955d4381e6 unmoved. Gates not rerun (not asked).
+- R3: md 'Round 3' written first (per plane 20/20/14/14, $368.00 x2 $257.60 x2; 12.9373 hr $750.36 x2, 7.1874 hr $416.87 x2; shown amounts add to 2,334.46, exact 2,334.454992); code: lines moved from the roof to each plane; test and s9 moved; s9 checks no 'counted twice' and nothing on the roof
+- R3 first run: call399 FAILED (Labor 23149.8 vs 23149.79), samplejob s9 FAIL: the program adds the planes' labor as shown: Labor 23,149.80 / 413.0586 hr, job cost 338,383.90, price 402,000.07 (the 'shown' branch worked by hand in md). Moved my round-2 figures in md, s9 and the test to these.
+- R3 final: call399 7 passed; samplejob every point passes (s9 incl. no 'counted twice', nothing on the roof); yard every point passes (run on the same build before the expectation fix, which touched only the script and test); checksums 880d9fd3c364b5f7 / 142cf01e4b86939d / 6b0eb1955d4381e6. Recap: Material 128,619.87 (344), Labor 23,149.80 (77, 413.0586 hr), Supervision 40,800.00, Subcontract 135,964.23, GC 9,850.00, job cost 338,383.90 (628), OH 33,838.39, profit 29,777.78, price 402,000.07.

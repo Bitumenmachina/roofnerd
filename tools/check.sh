@@ -45,7 +45,7 @@ LOCK="${BUILDOS_LOCK:-/tmp/buildos-window.lock}"; . tools/window-lock.inc; trap 
     rm -f "$LOCK.busy"
   done
   echo "command-line demonstrations: $pass passed; failed:${fail:- none}"; [ -z "$fail" ] || bad=1
-  for g in gate-language.sh gate-egress.sh "gate-clientdata.sh --all"; do ( bash tools/$g >/dev/null 2>&1 ) && echo "$g: pass" || { echo "$g: FAIL"; bad=1; }; done
+  for g in gate-language.sh gate-egress.sh gate-name.sh "gate-clientdata.sh --all"; do ( bash tools/$g >/dev/null 2>&1 ) && echo "$g: pass" || { echo "$g: FAIL"; bad=1; }; done
   bash tools/licenses.sh >/dev/null 2>&1 && echo "licences: pass" || { echo "licences: FAIL"; bad=1; }
   bash tools/window-lock-check.sh >/dev/null 2>&1 && echo "window lock: pass" || { echo "window lock: FAIL"; bad=1; }
   if [ -n "${BIMCRAFT:-}" ]; then bash tools/portmap.sh >/dev/null 2>&1 && echo "port map: pass" || { echo "port map: FAIL"; bad=1; }; else echo "port map: not run (BIMCRAFT does not name BIMCraft's source)"; fi

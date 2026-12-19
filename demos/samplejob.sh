@@ -141,9 +141,30 @@ check s6 "$([ "$(all "$STUD" "Cedar Flats Lumber (made up)" "Harlow Building Sup
 # ---- s7. How sure an amount is, marked ----
 echo "== s7"
 FRAME="$(block "$EST" "$Q" "Frame the partition" | sed -n 1p | tr -s ' ')"
-FIT_PATH="$(grep -oE '^[^ ].*\((fitting-[0-9]+)\)' <<<"$EST" | grep -oE 'fitting-[0-9]+' | sed -n 1p)"
-FIT="$(block "$EST" "$FIT_PATH" "Fitting, installed" | sed -n 1p | tr -s ' ')"
-check s7 "$([ "$(has "$FRAME" '~$104.40')" = yes ] && [ -n "$FIT" ] && [ "$(has "$FIT" ' $38.00')" = yes ] && [ "$(has "$FIT" '~')" = no ] && echo yes || echo no)" "Assumed: \"$FRAME\"; Known ($FIT_PATH): \"$FIT\""
+KNOWN="$(block "$EST" "$E" "Wall sheathing" | sed -n 1p | tr -s ' ')"
+KEPT="$(block "$EST" "$(grep -oE '^[^ ].*\((fitting-[0-9]+)\)' <<<"$EST" | grep -oE 'fitting-[0-9]+' | sed -n 1p)" "Fitting, installed" | sed -n 1p | tr -s ' ')"
+# Known: a yard's quote (Cedar Flats' sheathing, call 402: the kept lines are the estimator's own, Assumed, and marked).
+check s7 "$([ "$(has "$FRAME" '~$104.40')" = yes ] && [ "$(has "$KNOWN" ' $192.60')" = yes ] && [ "$(has "$KNOWN" '~')" = no ] && [ "$(has "$KEPT" '~$38.00')" = yes ] && echo yes || echo no)" "Assumed: \"$FRAME\"; Known (a yard's): \"$KNOWN\"; a kept line, Assumed: \"$KEPT\""
+
+# ---- s9. The roof framed, the floor not framed twice, the recap as worked by hand (call 402) ----
+echo "== s9"
+RAF="$(awk '/\[roof plane\]/ {on=1; next} /^[^ ]/ {on=0} on && /^  Rafters, 2x8 at 24 in /' <<<"$EST" | tr -s ' ' | cut -d' ' -f7,10 | sort | tr '\n' ';')"
+FR="$(awk '/\[roof plane\]/ {on=1; next} /^[^ ]/ {on=0} on && /^  Frame the roof /' <<<"$EST" | while read -r l; do echo "$(grep -oE '[0-9]+\.[0-9]{4} hr' <<<"$l") $(grep -oE '\$[0-9,]+\.[0-9]{2}' <<<"$l" | tail -n 1)"; done | sort | paste -sd';')"
+ONROOF="$(awk '/\[roof\]/ {on=1; next} /^[^ ]/ {on=0} on && /^  [^ ]/' <<<"$EST" | grep -c .)"
+TWICE="$(grep -c 'counted twice' <<<"$EST")"
+FF="$(grep -cE '^  Floor framing ' <<<"$EST")"
+RW=""; for r in "Material=128,619.87" "Labor=23,149.80" "Job cost=338,383.90" "Overhead at 10.00 %=33,838.39" "Profit at 8.00 %=29,777.78" "PRICE=402,000.07"; do RW="$RW $(dollars "$(recap "$EST" "${r%%=*}")")/$(tr -d , <<<"${r#*=}")"; done
+RWOK="$(awk '{for (i = 1; i <= NF; i++) {split($i, x, "/"); if (x[1] != x[2]) {print "no"; exit}} print "yes"}' <<<"$RW")"
+check s9 "$([ "$RAF" = "14.00 \$257.60;14.00 \$257.60;20.00 \$368.00;20.00 \$368.00;" ] && [ "$FR" = '12.9373 hr $750.36;12.9373 hr $750.36;7.1874 hr $416.87;7.1874 hr $416.87' ] && [ "$ONROOF" = 0 ] && [ "$TWICE" = 0 ] && [ "$FF" = 0 ] && grep -q '413.0586 hr' <<<"$(recap "$EST" "Labor")" && [ "$RWOK" = yes ] && echo yes || echo no)" "the planes' rafters \"$RAF\" (by hand 14, 14, 20, 20 EA; \$257.60, \$257.60, \$368.00, \$368.00); Frame the roof \"$FR\" (by hand 12.9373 hr \$750.36 twice, 7.1874 hr \$416.87 twice); lines on the roof itself $ONROOF, \"counted twice\" $TWICE times (by hand 0 and 0); Floor framing lines $FF (by hand 0); the recap, program/by hand:$RW; Labor $(recap "$EST" "Labor" | grep -oE '[0-9.]+ hr') (by hand 413.0586 hr)"
+
+# ---- s10. The kept lines are there, as sixteen has them, and Assumed (call 402) ----
+echo "== s10"
+"$P" sixteen "$T/plain.json" >/dev/null 2>&1
+PLAIN="$("$P" estimate "$T/plain.json" 2>&1)"
+kept_lines() { awk '/^[^ ]/ {t=$0; next} /^  (Fitting, installed|Set and connected|Superintendent, days on site|Site clearing and grading|Driveway and walks|Sauna, prefabricated|Residential elevator, two stops) / {print t "|" $0}' <<<"$1" | grep -E 'fitting-|register|return grille|job-0001' | grep -vE '^(lavatory|water closet|tub|kitchen sink)' | tr -s ' ' | tr -d '~'; }
+A_K="$(kept_lines "$EST")"; P_K="$(kept_lines "$PLAIN")"
+MARKED="$(awk '/^[^ ]/ {t=$0; next} /^  (Fitting, installed|Set and connected|Superintendent, days on site|Site clearing and grading|Driveway and walks|Sauna, prefabricated|Residential elevator, two stops) / {print t "|" $0}' <<<"$EST" | grep -E 'fitting-|register|return grille|job-0001' | grep -c '~\$')"
+check s10 "$([ -n "$A_K" ] && [ "$A_K" = "$P_K" ] && [ "$MARKED" = "$(grep -c . <<<"$A_K")" ] && echo yes || echo no)" "$(grep -c . <<<"$A_K") kept lines, the same quantity, price and amount as sixteen's: $([ "$A_K" = "$P_K" ] && echo yes || echo no); marked Assumed: $MARKED"
 
 # ---- s8. Nothing else moved ----
 echo "== s8"

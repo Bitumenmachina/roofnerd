@@ -51,6 +51,8 @@ same() {
   rm -rf "$T/o" "$T/n"; cp -r "$T/$tpl" "$T/o"; cp -r "$T/$tpl" "$T/n"
   local d; d=$(cat "$T/$tpl/drawing.txt")
   ( cd "$T/o" && "$OLD" find-walls job.json "$d" "$@" > ../o.out 2>&1; echo $? > ../o.code )
+  # The program as it was says its own name in a reply; it is read with the name the program has now (call 405).
+  sed -i "s/\\b$(basename "$OLD")\\b/$(basename "$NEW")/g" "$T/o.out"
   ( cd "$T/n" && "$NEW" find-walls job.json "$d" "$@" > ../n.out 2>&1; echo $? > ../n.code )
   local ok=ok why=""
   # Counted in a file: some comparisons are made inside a group of their own, where a count kept in the shell is lost.

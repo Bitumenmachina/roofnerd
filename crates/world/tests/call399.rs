@@ -44,7 +44,7 @@ fn the_yards_are_known_and_the_estimators_own_are_assumed() {
     let have = materials(&mut job);
     let get = |n: &str| have.iter().find(|(m, _)| m == n).map(|(_, s)| s.clone()).unwrap();
     // Three yards side by side on the framing lumber, the sheathing and the gypsum board; the first list in is the job's price.
-    for m in ["Stud, 2x6", "Plate, 2x4", "Wall sheathing", "Roof sheathing", "Gypsum board"] {
+    for m in ["Stud, 2x6", "Plate, 2x4", "Wall sheathing", "Roof sheathing", "Gypsum board", "Rafter, 2x8"] {
         let s = get(m);
         assert_eq!(s.quotes.keys().map(String::as_str).collect::<Vec<_>>(), sample::assembled::YARDS.to_vec(), "{m}: the three, in the order of their names");
         assert!(s.quotes.values().all(|q| q.status == Status::Known && q.source.ends_with("price list")), "{m}: {:?}", s.quotes);
@@ -109,17 +109,72 @@ fn the_recap_has_labor_in_hours_and_dollars() {
 }
 
 #[test]
-fn what_the_starter_has_no_assembly_for_keeps_its_line() {
+fn what_the_starter_has_no_assembly_for_keeps_its_line_as_the_estimators_own() {
+    // Call 402: the lines kept from `house_priced` keep its quantity and its price, and are the estimator's own made-up
+    // prices: Assumed, from the made-up price book (they were Known at round 1).
     let mut job = sample::house_assembled();
     let est = view::estimate(&mut job);
-    let fittings: Vec<&view::SheetLine> = est.lines.iter().filter(|l| l.kind == Kind::Fitting).collect();
-    assert!(!fittings.is_empty());
-    assert!(fittings.iter().all(|l| l.description == "Fitting, installed" && l.amount.value == Some(38.0) && l.amount.status == Status::Known), "every elbow keeps its line, Known");
-    let root = "job-0001";
-    for line in ["Superintendent, days on site", "Site clearing and grading", "Driveway and walks", "Sauna, prefabricated", "Residential elevator, two stops", "Building permit", "Dumpsters"] {
-        assert!(amount(&est, root, line).is_some(), "{line:?} on the job");
+    let mut priced = sample::house_priced();
+    let was = view::estimate(&mut priced);
+    let kept = |l: &view::SheetLine| l.kind == Kind::Fitting || (l.description == "Set and connected" && (l.element.starts_with("register") || l.element.starts_with("return grille"))) || (l.path == "job-0001" && ["Superintendent, days on site", "Site clearing and grading", "Driveway and walks", "Sauna, prefabricated", "Residential elevator, two stops"].contains(&l.description.as_str()));
+    let lines: Vec<&view::SheetLine> = est.lines.iter().filter(|l| kept(l)).collect();
+    assert_eq!(lines.len(), was.lines.iter().filter(|l| kept(l)).count(), "every kept line is there");
+    assert!(lines.len() > 40, "{}", lines.len());
+    for l in lines {
+        let w = was.lines.iter().find(|x| x.path == l.path && x.description == l.description).unwrap_or_else(|| panic!("{} {:?} is a line of house_priced", l.path, l.description));
+        assert_eq!(l.quantity.value, w.quantity.value, "{} {:?}: its quantity", l.path, l.description);
+        assert_eq!(l.unit_cost.as_ref().and_then(|u| u.value), w.unit_cost.as_ref().and_then(|u| u.value), "{} {:?}: its price", l.path, l.description);
+        assert_eq!(l.amount.value, w.amount.value, "{} {:?}: its amount", l.path, l.description);
+        let u = l.unit_cost.as_ref().unwrap();
+        assert_eq!((u.status, u.source.as_str()), (Status::Assumed, sample::assembled::BOOK), "{} {:?}", l.path, l.description);
+        assert_eq!(l.amount.status, Status::Assumed, "{} {:?}", l.path, l.description);
     }
-    assert_eq!(amount(&est, root, "Superintendent, days on site"), Some(40_800.0), "60 days of 8 hours at $85");
+    assert_eq!(amount(&est, "job-0001", "Superintendent, days on site"), Some(40_800.0), "60 days of 8 hours at $85");
+    for line in ["Building permit", "Dumpsters"] {
+        assert!(amount(&est, "job-0001", line).is_some(), "{line:?} on the job");
+    }
+}
+
+#[test]
+fn the_roof_is_framed_and_the_floor_is_not_framed_twice() {
+    // Call 402; the figures are worked by hand in demos/samplejob.md, "Round 2".
+    let mut job = sample::house_assembled();
+    let est = view::estimate(&mut job);
+    // On the four planes, each on its own figures, and nothing on the roof (round 3: lines at two levels are counted twice).
+    assert!(est.lines.iter().all(|l| l.kind != Kind::Roof), "nothing is priced on the roof itself");
+    let on_planes = |line: &str| -> Vec<&view::SheetLine> { est.lines.iter().filter(|l| l.kind == Kind::RoofPlane && l.description == line).collect() };
+    let rafters = on_planes("Rafters, 2x8 at 24 in");
+    assert_eq!(rafters.len(), 4);
+    assert!(rafters.iter().all(|l| l.made_of.as_deref() == Some("Rafter, 2x8")));
+    let mut counts: Vec<f64> = rafters.iter().filter_map(|l| l.quantity.value).collect();
+    counts.sort_by(f64::total_cmp);
+    assert_eq!(counts, vec![14.0, 14.0, 20.0, 20.0], "south and north 20, east and west 14");
+    let cents = |x: f64| (x * 100.0).round() / 100.0;
+    let mut amounts: Vec<f64> = rafters.iter().filter_map(|l| l.amount.value).map(cents).collect();
+    amounts.sort_by(f64::total_cmp);
+    assert_eq!(amounts, vec![257.60, 257.60, 368.00, 368.00]);
+    let frames = on_planes("Frame the roof");
+    assert_eq!(frames.len(), 4);
+    assert!(frames.iter().all(|l| l.class == Some(Class::Labor) && l.amount.status == Status::Assumed));
+    let mut hours: Vec<f64> = frames.iter().filter_map(|l| l.priced.value).map(|h| (h * 1.0e4).round() / 1.0e4).collect();
+    hours.sort_by(f64::total_cmp);
+    assert_eq!(hours, vec![7.1874, 7.1874, 12.9373, 12.9373]);
+    let mut labor: Vec<f64> = frames.iter().filter_map(|l| l.amount.value).map(cents).collect();
+    labor.sort_by(f64::total_cmp);
+    assert_eq!(labor, vec![416.87, 416.87, 750.36, 750.36]);
+    let have = materials(&mut job);
+    let rafter = have.iter().find(|(n, _)| n == "Rafter, 2x8").map(|(_, s)| s.clone()).unwrap();
+    assert_eq!(rafter.quotes.len(), 3, "the three yards quote the rafter");
+    assert_eq!(rafter.price.value, Some(18.40));
+    assert!(est.lines.iter().all(|l| l.description != "Floor framing"), "no floor is framed twice");
+    assert!(have.iter().all(|(n, _)| n != "Floor framing"), "no Floor framing material is made");
+    // The recap, as worked by hand.
+    let row = |c: Class| est.classes.iter().find(|x| x.class == c).and_then(|x| x.total.value).map(|x| (x * 100.0).round() / 100.0);
+    assert_eq!(row(Class::Material), Some(128_619.87));
+    // Round 3: the four planes' labor is rounded plane by plane and added as shown, one cent over round 2.
+    assert_eq!(row(Class::Labor), Some(23_149.80));
+    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(338_383.90));
+    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(402_000.07));
 }
 
 #[test]

@@ -19045,3 +19045,51 @@ around. **The deleting is Patrick's hand**, on the repository's branches page; t
 tips are above so that a branch can be put back from its commit while the remote
 still holds it. `main` (the earlier program, whole) and the two working branches
 stay.
+
+## Call 405: the crates and the commands are named buildos: call 401's run, as built (2026-12-19)
+
+**What was run.** `record/handoff/396n1/rename.sh BuildOS`, from a copy outside the
+tree, on the tree at b154b5f9: 404 files written (the old spelling of the
+environment names in 882 places, the working name in 2,893, 28 in `Cargo.lock`),
+one file moved (the third command's source). Run again after the worker's last
+files of 399D came in: 4 more files. The record (`record/`) is as written, and
+what a written file says of the program that wrote it is untouched (call 246
+point 5, owed). Checkpoint commit 1fd72ad8.
+
+**What a person now types.** `buildos`, `buildos-app`, `buildos-body-reader`;
+`cargo run -p buildos -- ...`; the environment names are `BUILDOS_*`. The window
+kit stops, saying the new name, when a name of the old spelling is set.
+
+**By hand.** The name's sentence and two headings in `CLAUDE.md`, a parenthesis
+out of the README, the first line of `NOTICE`, the copyright line of
+`LICENSE-MIT`, the first line of `docs/VISUAL.md`: each read wrong after a plain
+substitution.
+
+**The gate.** `tools/gate-name.sh` is in the commit hook and in the whole check
+(which prints one line more for it). Proved on this tree: red before the run
+(2,940 places and more), green after, red on a `// ` comment holding the old
+word planted in `crates/world/src/lib.rs`, green with it out; its self-test
+passes (19 cases).
+
+**The proof.** The whole check before, on 4b49ccc4: passes (the model 871 tests,
+the command line 161, sheets 7, the BIM file 131, roofing 122, plans 233, files
+11, bodies 84; 83 command-line demonstrations; gates, licences; the sample house
+880d9fd3c364b5f7). After, every package cleaned and built from nothing: the
+same counts in every suite, the same checksum, `Cargo.lock` not touched by cargo
+(`--locked` reads it; the same bytes before and after the check), and 82 of 83
+demonstrations. With the name normalised, 72 logs are the same bytes; 11 differ
+only where a line is padded or cut to a width and the name is two letters
+shorter, or in a timing.
+
+**One expectation moved, and why.** `demos/sheetroad.sh` holds the program to a
+kept record of what the program said before call 366, as hashes. 24 of its 55
+replies say the command's name, so their hashes moved; every exit and every job
+file's hash was as kept. The script now reads a reply of the program as it was
+with the name the program has now (one line), and the record was written again
+from a build of the program of before the rename, which the check before had
+held to the old record. Compared: 24 reply hashes moved, no exit and no job
+hash. Both ways of running it pass, 55 comparisons.
+
+**Owed before this is accepted.** The commit's check; the whole check once more
+with the mend in; every window demonstration (which is also the proof still
+owed for call 397). Then call 246 point 5.

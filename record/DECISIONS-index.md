@@ -436,3 +436,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 18957 | Call 402: contract 399D is not accepted at its first hand-back; what its judge found and where each goes (2026-12-19) |
 | 19003 | Call 403: Patrick's ruling of 2026-12-19: the name is BuildOS, this is the repository, and it is time to finish |
 | 19030 | Call 404: the five other branches: Patrick said delete; this session's access cannot (2026-12-19) |
+| 19049 | Call 405: the crates and the commands are named buildos: call 401's run, as built (2026-12-19) |

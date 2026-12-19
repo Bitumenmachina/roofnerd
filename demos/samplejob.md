@@ -162,3 +162,90 @@ price (call 108), so only the job's own prices move the total.
 
 Red first: on the program as it was, `sixteen <file> --assembled` is refused
 ("sixteen takes one file and nothing else") and the rest is not run.
+
+## Round 2 (call 402): three mends, worked by hand before the code
+
+**1. The kept lines are the estimator's own.** The elbows ($38), the registers and
+grilles ($85), the superintendent (60 days at 8 hr/EA, $85/hr), site clearing
+($6,500), the driveway ($9,800), the sauna ($9,200) and the elevator ($38,000) keep
+their quantities and prices, as `sixteen` has them, and are Assumed, "made-up price
+book". No dollar figure moves; each of their amounts carries the mark ~, and the
+Supervision row of the recap is marked ~. The Known example of s7 is now a line a yard
+quoted: the east wall's "Wall sheathing", 9 sheets at Cedar Flats' $21.40, $192.60,
+no mark.
+
+**2. The roof's framing is priced.** On the roof (the thing of kind Roof, solved from
+its footprint), two lines, by `line`, `made_of` and `set ... order|unit_cost`:
+
+- "Rafters, 2x8 at 24 in", Material, quantity `rafters`, made of "Rafter, 2x8". The
+  figure is the roof's: its planes' rafters added up (derive.rs, `roof_rafters`), each
+  plane's counted where a line names the rafters and their spacing ("at 24 in"): a
+  rafter on each 24 in mark along the eave from the plane's first side, 3/4 in in, cut
+  to the outline; a piece under 6 in is left out (`members::members_across`). The roof
+  is 42 ft by 30 ft on plan (a 1 ft overhang round 40 by 28), 6:12 all round, hips at
+  45 degrees on plan. South and north (eave 42 ft): marks at 0 ft 3/4 in, 2 ft 3/4
+  in ... 40 ft 3/4 in from the first end, 21 marks; the first is 3/4 in from the hip's
+  foot and only 3/4 in long, left out: 20 each. East and west (eave 30 ft): 15 marks,
+  the first left out: 14 each. **20 + 20 + 14 + 14 = 68 rafters.**
+- Who quotes it: a rafter is framing lumber, and call 399 gives the framing lumber to
+  the three yards: Cedar Flats $18.40/EA (the first list in: the job's price), Harlow
+  $18.95, North Fork $19.30 (all made up). No waste on the line. **68 x 18.40 =
+  $1,251.20.**
+- "Frame the roof", Labor, quantity `surface_area`: 42 x 30 = 1,260 SF on plan x the
+  6:12 slope factor (1 + 0.25) ^ 0.5 = 1.118034: 1,408.7228 SF (the underlayment's
+  figure). At 35 SF/hr: **40.2492 hr**; at $58/hr: 40.249224 x 58 = **$2,334.45**.
+
+**3. The floor is not framed twice.** The second floor's "Framed floor" has "Floor
+framing" per SF beside its joists, rim and subfloor: 1,120 SF x $0.65 = $728.00. The
+sample takes the line off (`remove-line`) and makes no "Floor framing" material.
+
+**What the recap moves by** (before, the program's figures of round 1):
+
+| row | before | moves | after, by hand |
+| Material | $128,096.67 | +1,251.20 - 728.00 = +523.20 | $128,619.87 |
+| Labor | $20,815.34, 372.8092 hr | +2,334.45, +40.2492 hr | $23,149.79, 413.0584 hr |
+| Supervision | $40,800.00 | 0 (now ~) | $40,800.00 |
+| Subcontract | $135,964.23 | 0 | $135,964.23 |
+| General conditions | $9,850.00 | 0 | $9,850.00 |
+| Job cost | $335,526.24, 621 lines | +2,857.65, +2 lines - 1 | $338,383.89, 622 lines |
+| Overhead at 10 % | $33,552.62 | | 338,383.89 x 0.10 = $33,838.39 |
+| Profit at 8 % (on cost and overhead) | $29,526.31 | | 372,222.28 x 0.08 = $29,777.78 |
+| Price | $398,605.17 | +3,394.89 | $402,000.06 |
+
+The five typed prices of s5 still move the Material row by -$612.00 (none is the
+rafter or the floor framing). The yard's sheet gains "Rafter, 2x8, 68 EA" and loses
+"Floor framing".
+
+**Points added**: **s9** the roof's two lines, 68 EA and $1,251.20, 40.2492 hr and
+$2,334.45; no "Floor framing" line anywhere; the recap rows as above. **s10** every
+kept line is there with `sixteen`'s quantity and price, Assumed.
+
+## Round 3 (call 402, ruled on round 2): the roof's framing on its four planes
+
+Lines on a roof and on its planes at once trip the program's guard ("counted twice").
+The two lines go on each of the four roof planes, each on its own figures, and nothing
+goes on the roof. By hand, the plane's area on plan x 1.118034 (6:12):
+
+| plane | on plan | surface | rafters | $18.40 x | at 35 SF/hr | at $58/hr |
+| south | (42 + 12) / 2 x 15 = 405 SF | 452.8038 SF | 20 | $368.00 | 12.9373 hr (12.937251) | $750.36 (750.36057) |
+| north | 405 SF | 452.8038 SF | 20 | $368.00 | 12.9373 hr | $750.36 |
+| east | 30 x 15 / 2 = 225 SF | 251.5576 SF | 14 | $257.60 | 7.1874 hr (7.187361) | $416.87 (416.86694) |
+| west | 225 SF | 251.5576 SF | 14 | $257.60 | 7.1874 hr | $416.87 |
+| the four | 1,260 SF | 1,408.7228 SF | 68 | $1,251.20 | 40.2492 hr | $2,334.45 |
+
+The rafters come to the same $1,251.20 to the cent. The labor is the same work cut in
+four. The exact sum is 40.249224 hr and $2,334.454992, as in round 2. The four amounts
+as shown, each to the cent, add to 750.36 + 750.36 + 416.87 + 416.87 = $2,334.46, one
+cent more. The four hours as shown add to 40.2494 hr. Whether the recap moves by that
+cent depends on whether it adds the lines as held or as shown. The program says which,
+and the script holds it to that:
+- held: Labor $23,149.79 and 413.0584 hr, the job cost $338,383.89, the price
+  $402,000.06, every row as in round 2;
+- shown: Labor $23,149.80, the job cost $338,383.90, overhead $33,838.39, profit
+  (338,383.90 + 33,838.39) x 0.08 = $29,777.78, the price $402,000.07.
+**The program adds them as shown**: the recap's Labor is $23,149.80 and 372.8092 +
+40.2494 = 413.0586 hr. The job cost is $338,383.90, overhead $33,838.39, profit
+$29,777.78 and the price $402,000.07. Each is one cent, or 0.0002 hr, over round 2, and
+the cent is the four planes' labor rounded plane by plane. Material, Subcontract,
+Supervision and General conditions are as in round 2. s9 holds these figures and
+checks that "counted twice" appears nowhere in the estimate.

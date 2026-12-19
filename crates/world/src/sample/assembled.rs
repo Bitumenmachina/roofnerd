@@ -15,7 +15,7 @@ use crate::value::Status;
 
 /// Where the estimator's own made-up prices and rates come from (call 399: Assumed).
 pub const BOOK: &str = "made-up price book";
-/// Where a priced line `house_priced` gives and the starter has no assembly for keeps its price from (Known, as there).
+/// Where overhead and profit come from (Known, as `house_priced` has them).
 const KEPT: &str = "made-up price";
 
 /// The three made-up yards, in the order their lists are brought in: the first a material is quoted by gives the job its
@@ -24,7 +24,7 @@ pub const YARDS: [&str; 3] = ["Cedar Flats Lumber (made up)", "Harlow Building S
 
 /// What the three yards quote: the framing lumber, the sheathing and the gypsum board. Material, bought by, and each
 /// yard's price in the order of `YARDS`.
-pub const QUOTED_BY_ALL: [(&str, &str, [f64; 3]); 13] = [
+pub const QUOTED_BY_ALL: [(&str, &str, [f64; 3]); 14] = [
     ("Stud, 2x6", "EA", [6.85, 7.10, 7.25]),
     ("Stud, 2x4", "EA", [4.15, 4.30, 4.45]),
     ("Plate, 2x6", "piece", [13.60, 14.05, 14.40]),
@@ -38,6 +38,8 @@ pub const QUOTED_BY_ALL: [(&str, &str, [f64; 3]); 13] = [
     ("Roof sheathing", "sheet", [23.60, 24.25, 24.90]),
     ("Subfloor", "sheet", [36.50, 37.40, 38.20]),
     ("Gypsum board", "sheet", [14.20, 13.85, 14.60]),
+    // The roof's rafters are framing lumber too (call 402).
+    ("Rafter, 2x8", "EA", [18.40, 18.95, 19.30]),
 ];
 
 /// What the millwork yard (the third) alone quotes: the siding and the trim.
@@ -68,8 +70,7 @@ pub const OWN_PRICES: [(&str, &str); 18] = [
 /// A Material line of the starter that names no material: the material it is made of here (added by the `material` verb,
 /// named as the line is, but where an assembly of the starter has that name: a material and an assembly cannot share
 /// one), the unit it is bought by and the estimator's price for it (empty: a yard's).
-pub const MADE_HERE: [(&str, &str, &str, &str); 17] = [
-    ("Floor framing", "Floor framing", "SF", "$0.65/SF"),
+pub const MADE_HERE: [(&str, &str, &str, &str); 16] = [
     ("Ceiling, gypsum board and paint", "Ceiling, gypsum board and paint", "SF", "$2.60/SF"),
     ("Toilet and bath accessories", "Toilet and bath accessories", "EA", "$420/EA"),
     ("Kitchen appliances", "Kitchen appliances", "EA", "$8,200/EA"),
@@ -178,7 +179,8 @@ pub fn house_assembled() -> Job {
     // A line `house_priced` gives that the starter has no assembly for, as it gives it.
     let kept = |job: &mut Job, path: &str, line: &str, quantity: &str, class: Class, division: u8, price: &str| {
         job.add_line(path, line, quantity, Some(class), false).expect(OK);
-        job.set_on_line(path, "unit_cost", Some(line), Some(price), Status::Known, KEPT).expect(OK);
+        // The estimator's own made-up price, as every other is (call 402): Assumed.
+        job.set_on_line(path, "unit_cost", Some(line), Some(price), Status::Assumed, BOOK).expect(OK);
         job.set_division(path, Some(line), Division::of_number(division).expect(OK)).expect(OK);
     };
 
@@ -313,6 +315,28 @@ pub fn house_assembled() -> Job {
     for path in &nothing {
         job.remove_line(path, "Rough sills, 2x4").expect(OK);
     }
+    // The starter's framed floor prices "Floor framing" per SF beside its joists, rim and subfloor: the floor would be
+    // framed twice (call 402). It is taken off each framed floor.
+    let framed: Vec<String> = crate::view::estimate(&mut job).lines.iter().filter(|l| l.description == "Floor framing").map(|l| l.path.clone()).collect();
+    for path in &framed {
+        job.remove_line(path, "Floor framing").expect(OK);
+    }
+
+    // ---- line, made_of, set ... order|unit_cost: the roof's framing, which no assembly used here prices (call 402) ----
+    // On each roof plane, on its own figures: lines on the roof and on its planes at once would be counted twice (the
+    // program's guard says so). The line naming the rafters and their spacing is what has the plane count them.
+    for (plane, ..) in things.iter().filter(|t| t.2 == Kind::RoofPlane) {
+        let rafters = "Rafters, 2x8 at 24 in";
+        job.add_line(plane, rafters, "rafters", Some(Class::Material), false).expect(OK);
+        job.set_made_of(plane, Some(rafters), "Rafter, 2x8").expect(OK);
+        job.set_division(plane, Some(rafters), Division::of_number(6).expect(OK)).expect(OK);
+        let frame = "Frame the roof";
+        job.add_line(plane, frame, "surface_area", None, false).expect(OK);
+        on_line(&mut job, plane, "order", frame, "35 SF/hr");
+        on_line(&mut job, plane, "unit_cost", frame, "$58/hr");
+        job.set_class(plane, Some(frame), Class::Labor).expect(OK);
+        job.set_division(plane, Some(frame), Division::of_number(6).expect(OK)).expect(OK);
+    }
 
     // ---- what the starter has no assembly for keeps the line `house_priced` gives it ----
     for (path, name, kind, _) in &things {
@@ -329,8 +353,8 @@ pub fn house_assembled() -> Job {
     {
         let line = "Superintendent, days on site";
         job.add_line(&root, line, "60", None, false).expect(OK);
-        job.set_on_line(&root, "order", Some(line), Some("8 hr/EA"), Status::Known, "made-up rate").expect(OK);
-        job.set_on_line(&root, "unit_cost", Some(line), Some("$85/hr"), Status::Known, "made-up rate").expect(OK);
+        job.set_on_line(&root, "order", Some(line), Some("8 hr/EA"), Status::Assumed, BOOK).expect(OK);
+        job.set_on_line(&root, "unit_cost", Some(line), Some("$85/hr"), Status::Assumed, BOOK).expect(OK);
         job.set_class(&root, Some(line), Class::Supervision).expect(OK);
         job.set_division(&root, Some(line), Division::of_number(1).expect(OK)).expect(OK);
     }
