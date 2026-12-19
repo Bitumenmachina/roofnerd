@@ -10,7 +10,7 @@ findings is a call in `../DECISIONS.md` (`../DECISIONS-index.md` finds it).
 
 ## What is here, by name
 
-Counted with `ls` on 2026-12-19: 230 files and the folder `sweep/`.
+Counted with `ls` on 2026-12-19: 231 files and the folder `sweep/`.
 
 | Files | How many | What they are |
 |---|---:|---|
@@ -69,6 +69,9 @@ the edge of the craft. Its `README.md` says more.
 - `survey-yard-1219.md` and `survey-rounding-1219.md`: how a yard sells and where a material
   sold whole is rounded up. The first is leads from search extracts and says so (call 402);
   the second has the makers' pages opened as its last part (calls 408, 411).
+- `judgment-yardwhole-1219.md`: the judge of the yard's sheet that buys whole (contract
+  411A) from the counter, the estimator's seat, a painter's and a roofer's: every row equals
+  its lines rounded once; eight findings past it, W1 to W8 (call 418; contracts 411B, 411C).
 - `judgment-unitprice2-1219.md`: the judge of the price-list mend (contract 410Y2) from the
   yard's counter and the estimator's seat: the five things it was to do hold at their
   limits; six ways a wrong price still lands quietly, M1 to M6 (call 416; contract 410Y3).

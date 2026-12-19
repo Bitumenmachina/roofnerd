@@ -19645,3 +19645,63 @@ warning.
 it to 411A, whose contract did not carry it): where the sheet's quantity
 for a row is not the one the job's sheet would write, one note names both
 and says the quantity is the job's and the price is taken.
+
+## Call 418: the yard's sheet that buys whole, judged; what the estimate says of it (contracts 411B, 411C) (2026-12-19)
+
+A judge that did not build it tried contract 411A on 1a2af596 from the
+counter, the estimator's seat, a painter's and a roofer's
+(`record/research/judgment-yardwhole-1219.md`, W1 to W8). **Each thing 411A
+was to do holds**: all 51 rows of the sample equal the sum of their lines,
+rounded up once; the estimate and the job file are the same bytes; the sheet
+comes back. Run by the lead on the merged tree: 1,078 tests passed and none
+failed; seventeen demonstrations, none failed.
+
+**Decided.**
+
+1. **411A is accepted when the whole check and the commit's check pass, with
+   nothing building beside them, on a commit that holds it.**
+2. **W1, the estimate says what whole buying adds** (call 411 point 5, now
+   measured: $397.24 on four materials of the sample). The estimate stays
+   exact; under its Material row one line says the dollars and how many
+   materials, and says they are not in the price. It is worked in the model
+   from the same rule the yard's sheet uses, never in a window or the
+   command line. Contract 411B.
+3. **W2, the sheet quotes what the estimate prices, and says where that is
+   on work not new.** A line the estimator kept priced on work existing to
+   remain or to demolish is in the estimate's Material, so it is in the
+   sheet's quantity: one arithmetic. What was wrong is the Note, which named
+   kinds of work and left the counter to guess how many. It now reads
+   `includes 3 EA on work existing to remain, 2 EA on work to demolish`,
+   or `all of it on work existing to remain`: the counter quotes the
+   quantity, and the estimator sees what he kept priced before he sends it.
+4. **W3, a row says what it leaves out and quotes the rest.** A row with
+   lines that have no quantity quotes the sum of the lines that have one,
+   and its Note begins `2 of its lines have no quantity and are not in
+   this: living room; office`. A row none of whose lines has a quantity
+   reads "no quantity" as today. (The fixed rule: a total that leaves
+   something out says what it left out. Blanking 24 good lines for two
+   rooms without an area sent a counter away with nothing.) The empty
+   brackets go.
+5. **W4, a counter's spellings.** The units sold whole are read through the
+   same words the price list's reader takes for a counter's units (call
+   390), and the list gains gallon, pc and pcs (a piece), bx, ctn and carton,
+   bdl, rl, sht, each with its plural. A roofing square is not on it: a yard
+   sells the bundle.
+6. **W8.** The reply's count of rows is of rows to quote. A row sold whole
+   is written to the workbook as a whole number. Left, and said: a new
+   job's sheet has headings and no rows; a material totalling 0 is one of
+   the seven faults of call 396.
+7. **W5 is looked at with 411B, not changed here.** A row that says "whole
+   ones only" rounds on its own line by the estimator's choice (anchor bolts
+   by the wall). What `set ... order` makes that choice by default for a
+   material sold whole and summed over lines is reported by 411B's worker;
+   the lead rules on it then.
+8. **W6 and W7 are call 410 point 5 (d) and contract 410C**: rows a yard can
+   pull (lengths, sizes, the product the price's source names carried to
+   the sheet), primer, the ice barrier. New to (d): the hip and ridge caps
+   of a roof priced by a subcontractor are on the yard's sheet; drip edge
+   and fasteners are not priced.
+
+**Contracts**: 411C is points 3 to 6 (small, the yard's sheet only), issued
+now. 411B is point 2 and the report of point 7, issued after 411C is merged.
+410Y3 follows them: its point 6 reads the quantity the sheet writes.
