@@ -5,7 +5,7 @@ added below, and what is no longer so is taken out. How it came to be so is the 
 in `record/DECISIONS.md` (`record/DECISIONS-index.md` finds one). What this file held until
 2026-12-18 is the last section of `record/STATUS-history.md`, whole.
 
-**As of 2026-12-18, the lead. It is not a release candidate and it is not tagged.**
+**As of 2026-12-19, the lead. It is not a release candidate and it is not tagged.**
 The mark to reach is a real-world demo to a homeowner, an architect, a builder, a
 supplier and a subcontractor (Patrick, call 395). The program was walked that day on a
 fresh copy and read from those five seats (call 396). The model, the arithmetic and
@@ -26,37 +26,44 @@ clears. A field measurement makes a value Known and the price moves. The workboo
 sheets for the yard, a subcontractor, the PM and the field are written.
 
 **Works in part.** A first job from a plan stands up as a bare box, outline only, with
-no price. The yard's prices come back on a job made from the starter's assemblies and
-not on the sample whole house, whose lines have no materials behind them. The window
+no price. The sample whole house is priced as a job is, with materials, labor hours
+and three yards side by side, only behind `sixteen --assembled`; the house `sixteen`
+writes is still the one with nothing behind its lines. The window
 brings in seven kinds of file; the command line reads every kind. A subcontractor's
 sheet goes out with no place for his number. Electrical runs have no wire size.
 
 **Not yet.** A way for any party but the estimator to open a job. A copy brought back
 with who changed what (`record/PROPOSALS.md` 51). Orders, stock on hand and billing
 (`record/PROPOSALS.md` 50). An installer. Items 9 to 12 of the release candidate judged
-again. One name through the repository and the code.
+again.
 
 ## What was run, and on which commit
 
-- **The whole check** (`tools/check.sh`) passes on the tree of call 397 (2026-12-18,
-  the program at the root): 1,614 tests, 82 command-line demonstrations, the three
-  gates, licences, the window's lock; the sample whole house is 880d9fd3c364b5f7. It
-  passed with the same counts on ce4d336c, the commit before the move, and each
-  demonstration's output is the same before and after. The port map was not run:
-  BIMCraft's source is not on this machine.
-- **The commit's check** (`tools/committed.sh`) passes on 8ba37c0e, the commit of the
-  move (154 test runs). The commit after it changes documents and one path in
-  `tools/index.sh` (call 398).
-- **2026-12-18, a fresh copy at e1fae889**: both programs build; the sample house's
-  checksum is as it has been; the command line was walked verb by verb.
-- **Window demonstrations of 2026-12-18**, each alone, by `tools/window-run.sh`:
-  on the build of e1fae889 `firstw`, `buildw`, `dressw`, `tradesw`, `carryw`,
-  `fieldw`, `pricew`; on the build of cb7fcdbf `bringw`, `clashw`, `d4w`,
-  `layoutsw`, `itemsw`, `foundw`, `twoplansw`. All fourteen passed on a first run.
-  The other window demonstrations were not run that day.
-- The other window demonstrations have not been run since the move.
-- The last run of every window demonstration, and every acceptance before call 396,
-  are in `record/STATUS-history.md` and in the calls.
+- **The whole check** (`tools/check.sh`) on 80bab027 (2026-12-19, the crates and
+  commands named buildos, the assembled sample house in): 1,621 tests, 83
+  command-line demonstrations, the four gates, licences; the sample whole house is
+  880d9fd3c364b5f7. One line was red in that run, the window lock's own check; run
+  alone straight after, it passes (two workers were building beside the first).
+  The port map was not run: BIMCraft's source is not on this machine.
+- **Before and after the rename** (call 405): the whole check on 4b49ccc4 and on the
+  renamed tree, built from nothing, give the same counts in every suite; with the
+  name normalised 72 of 83 demonstration logs are the same bytes and 11 differ only
+  in padding or a timing. One kept record moved, for a reason written down
+  (`demos/sheetroad.sh`).
+- **The commit's check** (`tools/committed.sh`) passes on 4af28221 (155 test runs).
+  The commits after it change the record only.
+- **Window demonstrations.** On the tree of call 397, before the rename, built at
+  a056ef0e: fourteen passed on a first run (`benchw`, `boxesw`, `bringw`, `buildw`,
+  `cabinetsw`, `carryw`, `clashw`, `d2`, `d4w`, `d5w`, `draww`, `dressw`, `fieldw`,
+  `firstw`) and `cardw` failed twice (call 406; a fault of 2026-12-17). The run was
+  stopped there for the rename. **On the renamed tree none has been run yet: every
+  one is running now**, and that run is the proof still owed for the move and the
+  rename both.
+- **The assembled sample house** (`buildos sixteen <file> --assembled`, contract
+  399D): the lead's own run of its test (7 of 7) and its demonstration (every point)
+  passes; a judge that did not build it found the arithmetic right and fifteen
+  faults, ruled in call 402; three were mended in two more rounds.
+- Every acceptance before call 396 is in `record/STATUS-history.md` and the calls.
 
 ## The release candidate: the thirteen
 
@@ -81,8 +88,16 @@ None is complete with evidence on one commit.
 ## What is not right
 
 - **The first job ends in a bare, unpriced box** (call 396, point 2).
-- **The sample whole house is not made as a job is made now**: no materials, no price
-  list, no labor split; the yard's sheet from it cannot come back (point 3).
+- **The sample whole house `sixteen` writes is not made as a job is made**; the one
+  that is stands behind a flag (399D, calls 399 and 402) and waits for the starter's
+  rows (402L) and the three trades (call 407) before `sixteen` is switched to it. Its
+  electrical is two receptacles and two lights; its pipes have no size.
+- **The Wall and Door cards run past the edge of a small window** since "Priced as"
+  went on them (call 406; contract 406C is out).
+- **The yard's sheet has rows a yard cannot quote**: windows of six sizes as one row,
+  studs and joists with no length, allowances sent as stock (call 402).
+- **A rafter count is shown with no mark** though it rests on what is assumed, where
+  a stud count is marked (found in 399D's round 2).
 - **A subcontractor cannot give a number back** (point 4).
 - **Seven faults to look at and mend** (point 5): a fixture clashing with its own
   run; an electrical fitting in Division 15; one line with two quantities on one
@@ -95,8 +110,8 @@ None is complete with evidence on one commit.
 - **The BIM file** carries no materials and the program's old name, and loses how
   sure a value is when read back (point 8).
 - **The name** is BuildOS (Patrick, call 403) and the crates and commands are
-  `buildos` since call 405. Not yet accepted: the commit's check and the window
-  demonstrations on the renamed tree are owed. What a written file says of the
+  `buildos` since call 405. Not yet accepted: the window demonstrations on the
+  renamed tree are owed. What a written file says of the
   program that wrote it still carries the working name (call 246 point 5). The
   repository is still called roofnerd.
 - **The repository**: the program is at the root and the record in one folder (call
@@ -118,24 +133,29 @@ None is complete with evidence on one commit.
 - Neither wall finder turns a phone scan or a crowded plan into walls by itself.
 - The fuller list as it stood on 2026-12-17 is in `record/STATUS-history.md`.
 
-## The order of work (call 396)
+## The order of work (calls 396 and 403)
 
-1. The tree and the record cleaned (contract 395N, N2): done (calls 397, 398) but for
-   the window demonstrations on the moved tree, which are running.
-2. One demo house everything works on: the sample remade from the starter's
-   assemblies.
-3. The first job ends in a dressed, priced house.
-4. The seven faults; the estimate says what rides on questions.
-5. A subcontractor's number comes back.
-6. The words of the lists and the sheets written out.
-7. The name through the code (N1), once Q44 is answered.
+1. The tree, the record and the name cleaned: done (calls 397, 398, 405), not yet
+   accepted: every window demonstration on the renamed tree is running. What a
+   written file says of the program that wrote it follows (call 246 point 5).
+2. One demo house everything works on. The sample is priced from the starter's
+   assemblies behind a flag (399D). Now: the starter's rows a yard can quote
+   (contract 402L, out); then the house believable trade by trade, electrical,
+   plumbing, HVAC (call 407), each judged from its seat; then `sixteen` is switched
+   to it, once.
+3. The card that says "Priced as" whole in every window (contract 406C, out).
+4. The first job ends in a dressed house with its lines (call 400; contract 400A
+   after 402L).
+5. The seven faults; the estimate says what rides on questions.
+6. A subcontractor's number comes back.
+7. The words of the lists and the sheets written out.
 8. The five seats judged again; then call 379's order where it was left (M5c on),
    and items 9 to 12.
 
 ## What only Patrick can give (nothing waits on it)
 
-Answers to Q44 (the name), Q45 (a repository of its own), Q46 (a job written out as
-one page any party opens), Q47 (the other branches). A sanitized hand estimate in
+The five other branches deleted on the repository's branches page (he said delete,
+call 404; this session's access cannot). A sanitized hand estimate in
 `refs/` (item 13); a sanitized PDF with his own measured marks (Q36); a real LAZ and a
 real E57, sanitized; the production ruling, after the tag.
 
