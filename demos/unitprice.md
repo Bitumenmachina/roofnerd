@@ -35,14 +35,14 @@ says otherwise.
   row does not move.
 - **u3, a row typed at a tenth, and at ten times.** Underlayment typed `9.50` (a tenth of
   $95.00): taken, `Underlayment: $95.00/roll becomes $9.50/roll`, and a note:
-  `Underlayment: $9.50/roll was $95.00/roll: a tenth of it or less; check the unit`. Its lines:
+  `Underlayment: $9.50/roll was $95.00/roll: half of it or less; check the unit` (contract 410Y2 point 2; it read "a tenth of it or less"). Its lines:
   0.4528 x 9.50 = 4.3016, $4.30; 0.2516 x 9.50 = 2.3902, $2.39; $4.30 + $2.39 + $4.30 +
   $2.39 = $13.38; the Material row moves by $13.38 - $133.84 = **-$120.46**, to
   **$123,215.96**. Paint typed `460` on the same sheet: taken, and the note `Paint: $460.00/gal
-  was $46.00/gal: ten times it or more; check the unit`. Beside them stands only the count of the rows left empty. 1.4088 x $95.00 = $133.84, not $9.50, so
+  was $46.00/gal: twice it or more; check the unit` (it read "ten times it or more"). Beside them stands only the count of the rows left empty. 1.4088 x $95.00 = $133.84, not $9.50, so
   the underlayment's note is not the row's total's.
 - **u4, a true new unit price is not said.** Wall sheathing typed `22.00`: taken, `Wall
-  sheathing: $21.40/sheet becomes $22.00/sheet`, and no note but the one the sheet always gives of the rows left empty (`51 rows have no price: nothing is set for them`); the Material row
+  sheathing: $21.40/sheet becomes $22.00/sheet`, and no note but the one the sheet always gives of the rows left empty (`50 rows have no price: nothing is set for them`); the Material row
   moves by 84 x $0.60 = **$50.40**, to **$123,386.82**.
 - **u5, "Price" and "Unit price" land the same.** The sheet of u2, u3 and u4 together (studs
   2664.65, underlayment 9.50, paint 460, sheathing 22.00), and the same sheet with its last
@@ -61,3 +61,59 @@ Red first: on the program as it was, u1 fails (the heading reads "Price"), and w
 note, u3's notes, u6 (it says 2 rows) and u7 (`$4.25/SF or $180/EA`; `Profit at 8.00 %`
 alone). u2's taking and its $1,033,884.20, u3's and u4's figures and u5 hold on it already:
 they are what must not move.
+
+## Contract 410Y2: the far-price notes are widened (2026-12-19)
+
+What a judge broke at the yard's counter (findings C1 to C6, `record/research/judgment-unitprice-1219.md` once filed).
+Written before it is built. The same sample and the same yard's sheet; each sheet into a fresh copy, `--status Known`,
+as above, unless a point says otherwise. On the yard's sheet: Interior door, prehung, 8 EA (8 lines of 1 EA), at
+$310.00/EA, the estimator's.
+
+The rules, as the lead ruled them: a row's total is said where the row's quantity is not 1, the price brought in is
+within $1.00 of the quantity times the price it replaces, and is not within $1.00 of the price it replaces. Otherwise a
+price twice the one it replaces or more, or half of it or less, is said. One note a material; the price is taken.
+
+- **u8, a row's total, rounded.** The counter man types the doors' total rounded to his habit: 8 x $310.00 = $2,480.00,
+  typed `2500`. $2,500.00 is $20.00 from $2,480.00: not within $1.00, so it is not read as the row's total; it is
+  2,500 / 310 = 8.06 times the old price, twice it or more:
+  `Interior door, prehung: $2,500.00/EA was $310.00/EA: twice it or more; check the unit`, once. Taken, as before:
+  `Interior door, prehung: $310.00/EA becomes $2,500.00/EA`; Material moves by 8 x ($2,500.00 - $310.00) = 8 x
+  $2,190.00 = **$17,520.00**, to **$140,856.42**, as it moves on the program as it was (silent there: C1).
+  The studs typed `2664.00`, their total 389 x $6.85 = $2,664.65 cut to the dollar: $0.65 from it, within $1.00:
+  `Stud, 2x6: $2,664.00/EA is about 389 times $6.85: it reads like the row's total; a unit price was wanted`, once, and no
+  other note of the studs. Material moves by 389 x ($2,664.00 - $6.85) = 389 x $2,657.15 = **$1,033,631.35**, to
+  **$1,156,967.77** (each stud line is a whole count, so each line is to the cent and the sum is exact).
+- **u9, twice and half, and between.** Studs typed `67.82` (9.9 times; C2): `Stud, 2x6: $67.82/EA was $6.85/EA: twice
+  it or more; check the unit`; Material + 389 x $60.97 = **+$23,717.33**, to **$147,053.75**. Studs typed `0.69` (a
+  tenth, rounded up a cent; C3): `Stud, 2x6: $0.69/EA was $6.85/EA: half of it or less; check the unit`; Material + 389
+  x (-$6.16) = **-$2,396.24**, to **$120,940.18**. Studs typed `13.00` (13.00 / 6.85 = 1.90 times: under twice, $13.70)
+  and, on its own sheet, `3.77` (3.77 / 6.85 = 0.55 times: over half, $3.425): taken, no note but the rows left empty;
+  Material + 389 x $6.15 = **+$2,392.35**, to **$125,728.77**, and + 389 x (-$3.08) = **-$1,198.12**, to
+  **$122,138.30**.
+- **u10, a sheet with both columns.** The yard's sheet with a ninth column headed "Price" beside "Unit price": "Unit
+  price" holds studs 6.50 and wall sheathing 22.00, "Price" holds the rows' totals, 389 x 6.50 = 2528.50 and 84 x 22.00
+  = 1848.00. "Unit price" is read: `Stud, 2x6: $6.85/EA becomes $6.50/EA`, `Wall sheathing: $21.40/sheet becomes
+  $22.00/sheet`, set: 2, no note of either (6.50 / 6.85 = 0.95; 22.00 / 21.40 = 1.03); `not read: the column "Price"`,
+  and no line says "Unit price" was not read. Material + 389 x (-$0.35) + 84 x $0.60 = -$136.15 + $50.40 =
+  **-$85.75**, to **$123,250.67**. On the program as it was, "Price" was read and the studs went to $2,528.50 (C5).
+- **u11, a formula with no figure saved.** The yard's sheet as a workbook (written with openpyxl, each row of the CSV a
+  row of the workbook: the studs are its row 9), the studs' price cell the formula `=6.5*1`, which openpyxl saves with
+  no figure, and wall sheathing 22 as a figure. The studs' row is not used, named: `row 9: Stud, 2x6: its price is a
+  formula with no figure saved: open the workbook, save it, and bring it in again`; set: 1 (the sheathing); the rows
+  left empty are 49 (51 less the two); no line says what the formula last worked out to was read; Material +$50.40, to
+  **$123,386.82**, the studs at $6.85 as they were. The same workbook with the figure 6.5 saved in that cell (written
+  into the file's XML beside the formula): the studs are set, `Stud, 2x6: $6.85/EA becomes $6.50/EA`, set: 2, and the
+  reply says `1 cell holds a formula: what it last worked out to was read, not the formula`, as today; Material
+  **-$85.75**, to **$123,250.67**.
+- **u12, the job cost before and after.** The job cost of the sample is $356,685.21; a price of a material moves it by
+  what it moves the Material row (`set ... price` of the studs at 7.00 moves both by 389 x $0.15 = $58.35, to
+  $356,743.56). The reply of u4 (wall sheathing at 22.00) ends `  the job cost was $356,685.21 and is now $356,735.61`
+  ($356,685.21 + $50.40), the words of `set ... price`, as the last line of the reply. Brought in as Cedar Flats
+  Lumber's (u2's second sheet), the reply ends `  the job cost is as it was: $356,685.21`. A sheet with every row
+  empty sets nothing, and its reply has no line of the job cost.
+
+Red first: on the program as it is (3c71ca8c, built fresh), u8's door note, u9's two notes, u10, u11's first workbook
+and u12 fail; u3's notes fail on their words; u8's, u9's and u10's money as the program as it was moves it, and u11's
+second workbook, pass (they must not move, but u10's, whose studs land at $6.50 in place of $2,528.50: point 3 of the
+contract moves it).
+

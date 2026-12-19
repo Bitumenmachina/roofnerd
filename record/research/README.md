@@ -69,6 +69,10 @@ the edge of the craft. Its `README.md` says more.
 - `survey-yard-1219.md` and `survey-rounding-1219.md`: how a yard sells and where a material
   sold whole is rounded up. The first is leads from search extracts and says so (call 402);
   the second has the makers' pages opened as its last part (calls 408, 411).
+- `survey-roof-finish-1219.md`: what a roof, a finished wall and a floor need beside their
+  face, from the codes' and the makers' pages (ice barrier, ridge and hip members, waste,
+  compound, tape, screws, primer, thinset, grout, paper under hardwood); the pages that
+  refused the fetch are named and nothing rests on them (calls 410, 414; contract 410C).
 - `survey-name-1218.md`: the name BuildOS and who else uses it (calls 396, 403).
 
 ## The earlier judgments

@@ -435,8 +435,14 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
             flags.only(&["--sheet", "--supplier", "--add", "--status", "--source"])?;
             let sheet = table(flags.get("--sheet"))?;
             let entered = how.as_ref().map(|(status, source)| buildos_world::editing::Entered { status: *status, source });
-            let brought = tables::prices_in(&mut job, &sheet.rows, Some(&sheet.numbers), flags.get("--supplier"), flags.has("--add"), entered).map_err(|why| format!("{other}: {why}"))?;
+            let before = buildos_world::pricelist::job_cost_now(&mut job);
+            let brought = tables::prices_in_book(&mut job, &sheet.rows, Some(&sheet.numbers), &sheet.unsaved, flags.get("--supplier"), flags.has("--add"), entered).map_err(|why| format!("{other}: {why}"))?;
             told.push_str(&brought_said(other, &sheet, &brought));
+            // What the job came to before and after, in the words of `set ... price`, where a price was set (contract 410Y2 point 5).
+            if !brought.done.is_empty() {
+                let after = buildos_world::pricelist::job_cost_now(&mut job);
+                say!(told, "  {}", buildos_world::pricelist::job_cost_said(before, after));
+            }
             Ok(Done { said: told, changed: true })
         }
         Kind::Plan | Kind::Job => Err(format!("{} {} is not brought in by this", flags.cmd, flags.what)),

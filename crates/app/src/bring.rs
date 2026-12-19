@@ -1,7 +1,7 @@
 //! What people already have, brought into the job from the window: a supplier's price
 //! list, an assembly library, an estimate made before, a model from another trade.
 //!
-//! Each is the same verb the command line calls (`tables::prices_in`,
+//! Each is the same verb the command line calls (`tables::prices_in_book`,
 //! `tables::assemblies_in`, `tables::prior_in`, `buildos_ifc::import`), all of it or
 //! none of it. What was set, what was not used and what was not read are said in full
 //! over the model: nothing in the file goes missing without being said. What is brought
@@ -11,6 +11,7 @@
 use std::path::Path;
 
 use buildos_world::editing::Entered;
+use buildos_world::pricelist;
 use buildos_world::tables::{self, Brought};
 use buildos_world::value::Status;
 use buildos_world::Kind;
@@ -163,11 +164,14 @@ pub fn bring(doc: &mut Doc, what: Bring, typed: &str) {
             }
             _ => {
                 let sheet = buildos_sheets::read(&bytes, None).map_err(|why| format!("{file}: {why}"))?;
+                // The job cost before a price list lands, to say it beside what it is after (call 413).
+                let before = (what == Bring::Prices).then(|| pricelist::job_cost_now(&mut doc.job));
                 let b = match what {
                     // The list's own words for how sure each price is, where it has
-                    // them; otherwise Assumed, from this file.
-                    Bring::Prices => match tables::prices_in(&mut doc.job, &sheet.rows, Some(&sheet.numbers), supplier.as_deref(), true, None) {
-                        Err(why) if why.starts_with("say how sure") => tables::prices_in(&mut doc.job, &sheet.rows, Some(&sheet.numbers), supplier.as_deref(), true, Some(how)),
+                    // them; otherwise Assumed, from this file. A price cell that holds a
+                    // formula with no figure saved is named, as at the command line.
+                    Bring::Prices => match tables::prices_in_book(&mut doc.job, &sheet.rows, Some(&sheet.numbers), &sheet.unsaved, supplier.as_deref(), true, None) {
+                        Err(why) if why.starts_with("say how sure") => tables::prices_in_book(&mut doc.job, &sheet.rows, Some(&sheet.numbers), &sheet.unsaved, supplier.as_deref(), true, Some(how)),
                         other => other,
                     },
                     Bring::Assemblies => tables::assemblies_in(&mut doc.job, &sheet.rows, Some(&sheet.numbers)),
@@ -178,7 +182,17 @@ pub fn bring(doc: &mut Doc, what: Bring, typed: &str) {
                     }
                 }
                 .map_err(|why| format!("{file}: {why}"))?;
-                Ok(said(&file, what, &sheet.lost, &b))
+                let (mut out, to_see) = said(&file, what, &sheet.lost, &b);
+                // Where a price was set: the job cost before and after, in the words of
+                // a price typed on the line (`pricelist::job_cost_said`).
+                if let (Some(before), false) = (before, b.done.is_empty()) {
+                    let line = pricelist::job_cost_said(before, pricelist::job_cost_now(&mut doc.job));
+                    let mut letters = line.chars();
+                    if let Some(first) = letters.next() {
+                        out.push_str(&format!("\n{}{}", first.to_uppercase(), letters.as_str()));
+                    }
+                }
+                Ok((out, to_see))
             }
         }
     })();

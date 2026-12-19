@@ -19450,3 +19450,49 @@ wall's fifteen lines; it is a window demonstration and is run with the rest.
 
 **410B is accepted** when the whole check and the commit's check pass on the
 commit this call is in.
+
+## Call 415: the price-list mend is in (contract 410Y2); the whole check is run with no build beside it (2026-12-19)
+
+**The whole check on 31a4452e** (410B's checkpoint) passed every line but one:
+tests 1,636 and none failed, 85 command-line demonstrations, the four gates,
+the licences, the sample house as it was; "window lock" red. Run alone it
+showed why: its window run waits for cargo to be gone, a worker (411A) was
+building in its own copy, and the wait ran past the check's two minutes. The
+tree was not at fault and the check is right to wait: it is not loosened.
+**The whole check and the commit's check are run with no build on the
+machine, a worker's included**; a whole check with a worker beside it is not
+evidence for an acceptance. The acceptances of 399D, 402L, 406C and 410B
+wait on a whole check run so.
+
+**410Y2 is merged** (the worker's diff read whole by the lead; no test
+removed or renamed; the only expectations it moved are the words of the two
+notes of u3, ten times and a tenth, to twice and half, as call 413 ruled).
+The lead's own changes on top:
+
+1. **"is about"**: a price within a dollar of the row's total but not to the
+   cent is said as `$2,664.00/EA is about 389 times $6.85`; to the cent it
+   "is" (389 x $6.85 is $2,664.65, and the worker's words said "is" of both).
+2. **The window's import uses the same reader** (`tables::prices_in_book`
+   with the workbook's cells that hold a formula and no figure), and where a
+   price was set its message ends with the job cost before and after, in the
+   words of a price typed on a line. The worker named this as not done.
+   Not yet run in the window: `bringw` is owed with the window run.
+3. **The hand figures stand on the sample as 410B left it** (Material
+   $123,336.42, job cost $356,685.21, 51 rows on the yard's sheet); the
+   worker's stood on the sample before it. The moves are the same to the
+   cent (+$17,520.00, +$1,033,631.35, +$23,717.33, -$2,396.24, +$2,392.35,
+   -$1,198.12, -$85.75, +$50.40).
+
+**Run by the lead** on the merged tree: `cargo test` of the model, the
+command line, the workbook reader and the files crate, 117 runs, 1,072
+passed, none failed; the demonstrations and what they showed are in
+STATUS.md.
+
+**410Y is not accepted** until a judge that did not build it has tried the
+mend from the yard's counter and the estimator's seat, and what it finds is
+ruled. C4 (the yard changes a quantity) waits for 411A as call 413 says.
+
+**Contracts written and filed, not issued**: 410C (the roof's members, the
+ice barrier, waste, the finishers' materials; `survey-roof-finish-1219.md`
+is its source), 407P (plumbing) and 407H (heating and cooling), both from
+`survey-trades-mep-1219.md` and both behind `--assembled`.

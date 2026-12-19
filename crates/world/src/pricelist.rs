@@ -165,18 +165,30 @@ impl PriceSet {
                 out.push(format!("at {s}'s price those lines come to {}", view::money(at)));
             }
         }
-        let cost = |c: Option<f64>, left: usize| match c {
-            Some(x) => format!("{}{}", view::money(x), if left > 0 { format!(" ({} left out of it)", view::so_many(left, "line")) } else { String::new() }),
-            None => "no figure".to_string(),
-        };
-        if self.cost_before == self.cost_after && self.left_out_before == self.left_out_after {
-            out.push(format!("the job cost is as it was: {}", cost(self.cost_after, self.left_out_after)));
-        } else {
-            out.push(format!("the job cost was {} and is now {}", cost(self.cost_before, self.left_out_before), cost(self.cost_after, self.left_out_after)));
-        }
+        out.push(job_cost_said((self.cost_before, self.left_out_before), (self.cost_after, self.left_out_after)));
         out.extend(self.notes.iter().cloned());
         out
     }
+}
+
+/// The job cost before and after a price changed, in one line: each figure to the cent and how many lines it leaves out,
+/// as the estimate has them. The words of `set ... price`, and of `import prices` (contract 410Y2 point 5).
+pub fn job_cost_said(before: (Option<f64>, usize), after: (Option<f64>, usize)) -> String {
+    let cost = |c: Option<f64>, left: usize| match c {
+        Some(x) => format!("{}{}", view::money(x), if left > 0 { format!(" ({} left out of it)", view::so_many(left, "line")) } else { String::new() }),
+        None => "no figure".to_string(),
+    };
+    if before == after {
+        format!("the job cost is as it was: {}", cost(after.0, after.1))
+    } else {
+        format!("the job cost was {} and is now {}", cost(before.0, before.1), cost(after.0, after.1))
+    }
+}
+
+/// The job cost as the estimate has it, and how many lines it leaves out: what `job_cost_said` is given.
+pub fn job_cost_now(job: &mut Job) -> (Option<f64>, usize) {
+    let est = view::estimate(job);
+    (est.job_cost.value, est.job_cost.left_out.len())
 }
 
 /// What a unit cost typed on a line made of a material did, where it was the material's to answer (calls 392, 393): it

@@ -49,6 +49,10 @@ pub struct Sheet {
     pub numbers: Vec<usize>,
     /// What the file held that is not in the rows, and what was guessed in reading it.
     pub lost: Vec<String>,
+    /// The cells of a workbook that hold a formula and no figure saved for it, each read as empty: the row's number in the
+    /// file, counted from 1, and the cell's place in its row of `rows`, counted from 0 (contract 410Y2 point 4). None for
+    /// a CSV file.
+    pub unsaved: Vec<(usize, usize)>,
 }
 
 /// The most rows read from one table. A longer one is cut there, and that is said.
@@ -166,7 +170,7 @@ fn read_csv(bytes: &[u8]) -> Result<Sheet, String> {
         lost.push(format!("{over} rows after the first {MOST_ROWS} were not read"));
     }
     let (rows, numbers) = tidy(rows);
-    Ok(Sheet { sort: Sort::Csv, name: String::new(), rows, numbers, lost })
+    Ok(Sheet { sort: Sort::Csv, name: String::new(), rows, numbers, lost, unsaved: Vec::new() })
 }
 
 /// A number as a spreadsheet shows it with no format: 4.1, not 4.0999999999999996; 12,
@@ -294,11 +298,36 @@ fn read_xlsx(bytes: &[u8], sheet: Option<&str>) -> Result<Sheet, String> {
     if over > 0 {
         lost.push(format!("{over} rows after the first {MOST_ROWS} were not read"));
     }
+    // A formula is read as the figure the file saved for it. A workbook written by a program that does not work its
+    // formulas out saves none: that cell was read as empty, and is said for that, never as a figure read (contract
+    // 410Y2 point 4).
+    let mut unsaved = Vec::new();
+    let (mut worked, mut none) = (0usize, 0usize);
     if let Ok(formulas) = book.worksheet_formula(&name) {
-        let n = formulas.rows().flat_map(|r| r.iter()).filter(|f| !f.is_empty()).count();
-        if n > 0 {
-            lost.push(format!("{} a formula: what it last worked out to was read, not the formula", if n == 1 { "1 cell holds".to_string() } else { format!("{n} cells hold") }));
+        let (ftop, fleft) = formulas.start().unwrap_or((0, 0));
+        for (r, c, f) in formulas.cells() {
+            if f.is_empty() {
+                continue;
+            }
+            let (r, c) = (ftop + r as u32, fleft + c as u32);
+            match range.get_value((r, c)) {
+                Some(Data::Empty) | None => none += 1,
+                Some(Data::String(s)) if s.is_empty() => none += 1,
+                Some(_) => {
+                    worked += 1;
+                    continue;
+                }
+            }
+            if c >= left {
+                unsaved.push((r as usize + 1, (c - left) as usize));
+            }
         }
+    }
+    if worked > 0 {
+        lost.push(format!("{} a formula: what it last worked out to was read, not the formula", if worked == 1 { "1 cell holds".to_string() } else { format!("{worked} cells hold") }));
+    }
+    if none > 0 {
+        lost.push(format!("{} a formula with no figure saved and {} read as empty", if none == 1 { "1 cell holds".to_string() } else { format!("{none} cells hold") }, if none == 1 { "was" } else { "were" }));
     }
     if errors > 0 {
         lost.push(format!("{} an error (like #DIV/0!) and {} read as empty", if errors == 1 { "1 cell holds".to_string() } else { format!("{errors} cells hold") }, if errors == 1 { "was" } else { "were" }));
@@ -316,7 +345,7 @@ fn read_xlsx(bytes: &[u8], sheet: Option<&str>) -> Result<Sheet, String> {
     }
     lost.push("how its cells are shown (dollar signs, decimals, color, bold) was not read: a cell is the figure in it".to_string());
     let (rows, numbers) = tidy(rows);
-    Ok(Sheet { sort: Sort::Xlsx, name, rows, numbers, lost })
+    Ok(Sheet { sort: Sort::Xlsx, name, rows, numbers, lost, unsaved })
 }
 
 /// Rows written as CSV: a cell with a comma, a quote or a line break in it is quoted,

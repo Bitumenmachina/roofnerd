@@ -12,8 +12,8 @@ use buildos_world::Class;
 use buildos_world::Job;
 
 const TOTAL: &str = "Stud, 2x6: $2,664.65/EA is 389 times $6.85: it reads like the row's total; a unit price was wanted";
-const LESS: &str = "Underlayment: $9.50/roll was $95.00/roll: a tenth of it or less; check the unit";
-const MORE: &str = "Paint: $460.00/gal was $46.00/gal: ten times it or more; check the unit";
+const LESS: &str = "Underlayment: $9.50/roll was $95.00/roll: half of it or less; check the unit";
+const MORE: &str = "Paint: $460.00/gal was $46.00/gal: twice it or more; check the unit";
 const LEFT_EMPTY: &str = "have no price: nothing is set for them";
 
 fn known() -> Entered<'static> {
@@ -157,4 +157,96 @@ fn u7_the_example_of_a_price_is_in_the_rows_own_unit() {
     let b = bring(&mut job, &sheet, None, known());
     assert_eq!(b.not_used.len(), 1, "{:?}", b.not_used);
     assert_eq!(b.not_used[0].1, "Paint: its price, \"$0.27 SF\", is not a figure; write a price as dollars, like $4.25/gal");
+}
+
+// ---------------------------------------------------------------- contract 410Y2: the far-price notes are widened
+
+const TWICE_DOORS: &str = "Interior door, prehung: $2,500.00/EA was $310.00/EA: twice it or more; check the unit";
+const TOTAL_TO_THE_DOLLAR: &str = "Stud, 2x6: $2,664.00/EA is about 389 times $6.85: it reads like the row's total; a unit price was wanted";
+const TWICE_STUDS: &str = "Stud, 2x6: $67.82/EA was $6.85/EA: twice it or more; check the unit";
+const HALF_STUDS: &str = "Stud, 2x6: $0.69/EA was $6.85/EA: half of it or less; check the unit";
+const NO_FIGURE: &str = "Stud, 2x6: its price is a formula with no figure saved: open the workbook, save it, and bring it in again";
+
+/// One price typed on the yard's sheet and brought into a fresh sample: the notes, and what Material moved by.
+fn one_typed(name: &str, price: &str) -> (Brought, f64) {
+    let mut job = sample::house_assembled();
+    let before = material(&mut job);
+    let sheet = typed_in(to_quote(&mut job), &[(name, price)]);
+    let b = bring(&mut job, &sheet, None, known());
+    (b, material(&mut job) - before)
+}
+
+#[test]
+fn u8_a_rows_total_rounded_is_said() {
+    // 8 doors at $310.00, typed 2500: $20.00 from the row's total, 8.06 times the old price.
+    let (b, moved) = one_typed("Interior door, prehung", "2500");
+    assert_eq!(b.done, ["Interior door, prehung: $310.00/EA becomes $2,500.00/EA"]);
+    assert_eq!(price_notes(&b), [TWICE_DOORS]);
+    assert!(near(moved, 17_520.00), "{moved}");
+    // 389 studs typed 2664.00: $0.65 from 389 x $6.85 = $2,664.65, within a dollar of the row's total.
+    let (b, moved) = one_typed("Stud, 2x6", "2664.00");
+    assert_eq!(price_notes(&b), [TOTAL_TO_THE_DOLLAR]);
+    assert!(near(moved, 1_033_631.35), "{moved}");
+}
+
+#[test]
+fn u9_a_price_twice_or_half_the_one_it_replaces_is_said_and_between_is_not() {
+    let (b, moved) = one_typed("Stud, 2x6", "67.82");
+    assert_eq!(price_notes(&b), [TWICE_STUDS]);
+    assert!(near(moved, 23_717.33), "{moved}");
+    let (b, moved) = one_typed("Stud, 2x6", "0.69");
+    assert_eq!(price_notes(&b), [HALF_STUDS]);
+    assert!(near(moved, -2_396.24), "{moved}");
+    // 1.90 times and 0.55 times: taken, and not said.
+    let (b, moved) = one_typed("Stud, 2x6", "13.00");
+    assert!(price_notes(&b).is_empty(), "{:?}", b.notes);
+    assert!(near(moved, 2_392.35), "{moved}");
+    let (b, moved) = one_typed("Stud, 2x6", "3.77");
+    assert!(price_notes(&b).is_empty(), "{:?}", b.notes);
+    assert!(near(moved, -1_198.12), "{moved}");
+}
+
+#[test]
+fn u10_a_sheet_with_both_columns_reads_unit_price() {
+    let mut job = sample::house_assembled();
+    let before = material(&mut job);
+    let mut sheet = typed_in(to_quote(&mut job), &[("Stud, 2x6", "6.50"), ("Wall sheathing", "22.00")]);
+    let h = heading_row(&sheet);
+    sheet[h].push("Price".into());
+    for row in sheet.iter_mut().skip(h + 1) {
+        let total = match row.first().map(String::as_str) {
+            Some("Stud, 2x6") => "2528.50",
+            Some("Wall sheathing") => "1848.00",
+            _ => continue,
+        };
+        row.push(total.into());
+    }
+    let b = bring(&mut job, &sheet, None, known());
+    assert_eq!(b.done, ["Stud, 2x6: $6.85/EA becomes $6.50/EA", "Wall sheathing: $21.40/sheet becomes $22.00/sheet"]);
+    assert!(b.columns_not_used.contains(&"Price".to_string()) && !b.columns_not_used.contains(&"Unit price".to_string()), "{:?}", b.columns_not_used);
+    assert!(price_notes(&b).is_empty(), "{:?}", b.notes);
+    assert!(near(material(&mut job) - before, -85.75), "{}", material(&mut job));
+}
+
+#[test]
+fn u11_a_price_that_is_a_formula_with_no_figure_saved_is_named() {
+    let mut job = sample::house_assembled();
+    let before = material(&mut job);
+    // The workbook's studs' price cell holds a formula and no figure: the reader gives it empty, and says where it is.
+    let sheet = typed_in(to_quote(&mut job), &[("Wall sheathing", "22")]);
+    let (rows, numbers) = as_read(&sheet);
+    let h = heading_row(&sheet);
+    let price_at = sheet[h].len() - 1;
+    let stud = numbers[rows.iter().position(|r| r.first().map(String::as_str) == Some("Stud, 2x6")).unwrap()];
+    assert_eq!(stud, 9);
+    let b = tables::prices_in_book(&mut job, &rows, Some(&numbers), &[(stud, price_at)], None, false, Some(known())).unwrap();
+    assert_eq!(b.done, ["Wall sheathing: $21.40/sheet becomes $22.00/sheet"]);
+    assert_eq!(b.not_used, [(9, NO_FIGURE.to_string())]);
+    assert!(b.notes.contains(&"49 rows have no price: nothing is set for them".to_string()), "{:?}", b.notes);
+    assert!(near(material(&mut job) - before, 50.40));
+    // Where none is said to be a formula with no figure, the same rows go as they always have.
+    let mut job = sample::house_assembled();
+    let b = tables::prices_in_book(&mut job, &rows, Some(&numbers), &[], None, false, Some(known())).unwrap();
+    assert!(b.not_used.is_empty(), "{:?}", b.not_used);
+    assert!(b.notes.contains(&"50 rows have no price: nothing is set for them".to_string()), "{:?}", b.notes);
 }

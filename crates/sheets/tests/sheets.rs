@@ -122,3 +122,29 @@ fn j15_8_9_a_hidden_sheet_a_percentage_and_a_date() {
     assert_eq!(old.rows[1], ["Copper, 16 oz", "lb", "1.11"]);
     assert!(old.lost.iter().any(|l| l.contains("is hidden in the workbook")), "{:?}", old.lost);
 }
+
+#[test]
+fn a_formula_with_no_figure_saved_is_said_and_where_it_is() {
+    // Contract 410Y2 point 4: a made-up price list whose second price is a formula written with no figure saved for it
+    // (as a program that does not work formulas out writes one), and whose first is a formula with its figure.
+    use buildos_sheets::{xlsx, Cell, Tab};
+    let t = |s: &str| Cell::Text(s.into());
+    let tab = Tab {
+        name: "Prices".into(),
+        rows: vec![
+            vec![t("Material"), t("Unit"), t("Price")],
+            vec![t("Stud, 2x6 (made up)"), t("EA"), Cell::Formula { text: "6.5*1".into(), value: Some(6.5) }],
+            vec![t("Plate, 2x6 (made up)"), t("EA"), Cell::Formula { text: "7.25*1".into(), value: None }],
+        ],
+        head: 0,
+        widths: vec![20.0, 10.0, 10.0],
+    };
+    let sheet = read(&xlsx(&[tab]).unwrap(), None).unwrap();
+    assert_eq!(sheet.rows[1][2], "6.5");
+    assert_eq!(sheet.rows[2].get(2).map(String::as_str).unwrap_or(""), "");
+    assert_eq!(sheet.unsaved, [(3, 2)]);
+    assert!(sheet.lost.contains(&"1 cell holds a formula: what it last worked out to was read, not the formula".to_string()), "{:?}", sheet.lost);
+    assert!(sheet.lost.contains(&"1 cell holds a formula with no figure saved and was read as empty".to_string()), "{:?}", sheet.lost);
+    // A CSV file has no formulas.
+    assert!(read(b"Material,Unit,Price\nStud,EA,6.50\n", None).unwrap().unsaved.is_empty());
+}

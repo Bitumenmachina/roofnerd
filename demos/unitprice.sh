@@ -5,6 +5,8 @@
 # Run from the root:  demos/unitprice.sh      BUILDOS_BIN=<a folder holding a built buildos> uses that one and builds nothing.
 # Every point says PASS or FAIL with what it read; the script ends non-zero if any is FAIL. On the program as it was, u1,
 # u2's note, u3's notes, u6 and u7 fail; u2's taking and figures, u3, u4 and u5's figures pass (they must not move).
+# Contract 410Y2 adds u8 to u12: the far-price notes widened, a sheet with both price columns, a formula with no figure
+# saved, the job cost at the end of the reply.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos || exit 1; fi
@@ -83,8 +85,8 @@ check u2c "$([ $RC = 0 ] && [ "$(has "$OUT" "Stud, 2x6 from Cedar Flats Lumber (
 echo "== u3"
 typed "$T/quote.csv" "$T/tenth.csv" "Underlayment=9.50" "Paint=460"
 bring tenth "$T/tenth.csv" "${K[@]}"
-LESS="Underlayment: \$9.50/roll was \$95.00/roll: a tenth of it or less; check the unit"
-MORE="Paint: \$460.00/gal was \$46.00/gal: ten times it or more; check the unit"
+LESS="Underlayment: \$9.50/roll was \$95.00/roll: half of it or less; check the unit"
+MORE="Paint: \$460.00/gal was \$46.00/gal: twice it or more; check the unit"
 check u3a "$([ $RC = 0 ] && [ "$(all "$OUT" "Underlayment: \$95.00/roll becomes \$9.50/roll" "Paint: \$46.00/gal becomes \$460.00/gal" "  set: 2" "  not used: 0")" = yes ] && echo yes || echo no)" "exit $RC; $(grep -E '^    (Underlayment|Paint):' <<<"$OUT" | tr -s ' ' | tr '\n' ';')"
 check u3b "$([ "$(grep -cxF "  NOTE: $LESS" <<<"$OUT")" = 1 ] && [ "$(grep -cxF "  NOTE: $MORE" <<<"$OUT")" = 1 ] && [ "$(grep -F "NOTE: " <<<"$OUT" | grep -vc "have no price: nothing is set for them")" = 2 ] && [ "$(has "$OUT" "row's total")" = no ] && echo yes || echo no)" "the notes: $(grep -F 'NOTE:' <<<"$OUT" | tr -s ' ' | tr '\n' ';') (by hand the two, once each, beside the count of rows left empty, and no row's total)"
 typed "$T/quote.csv" "$T/tenth-only.csv" "Underlayment=9.50"
@@ -122,6 +124,89 @@ check u7a "$([ $RC = 0 ] && [ "$(has "$OUT" "Paint: its price, \"\$0.27 SF\", is
 EST="$("$P" estimate "$J" 2>&1)"
 PROFIT="$(recap "$EST" "Profit")"
 check u7b "$([ "$(has "$(tr -s ' ' <<<"$PROFIT")" "Profit at 8.00 % ~\$31,388.30 on cost and overhead")" = yes ] && [ "$(dollars "$PROFIT")" = 31388.30 ] && echo yes || echo no)" "the recap: $(tr -s ' ' <<<"$PROFIT") (by hand (356,685.21 + 35,668.52) x 8 % = 31,388.30)"
+
+# ---- Contract 410Y2: u8 to u12 (demos/unitprice.md, "Contract 410Y2") ----
+# The notes of a reply but the count of the rows left empty.
+notes() { grep -F "NOTE: " <<<"$1" | grep -v "have no price: nothing is set for them"; }
+# One sheet typed and brought in: `one_in <name> name=price ...`; the reply in $OUT, Material in $M.
+one_in() { local n="$1"; shift; typed "$T/quote.csv" "$T/$n.csv" "$@"; bring "$n" "$T/$n.csv" "${K[@]}"; M="$(material "$T/$n.json")"; }
+
+# ---- u8. A row's total, rounded ----
+echo "== u8"
+DOORS="$(grep -E '^Interior door, prehung\|' <<<"$SHEET" | cut -d'|' -f1-3)"
+one_in doors "Interior door, prehung=2500"
+WANT="Interior door, prehung: \$2,500.00/EA was \$310.00/EA: twice it or more; check the unit"
+check u8a "$([ "$DOORS" = "Interior door, prehung|8|EA" ] && [ $RC = 0 ] && [ "$(has "$OUT" "Interior door, prehung: \$310.00/EA becomes \$2,500.00/EA")" = yes ] && [ "$(notes "$OUT")" = "  NOTE: $WANT" ] && [ "$(moved "$BEFORE" "$M")" = 17520.00 ] && [ "$M" = 140856.42 ] && echo yes || echo no)" "$DOORS; exit $RC; the notes: $(notes "$OUT" | tr -s ' ' | tr '\n' ';') (by hand once: $WANT); Material \$$M, moved $(moved "$BEFORE" "$M") (by hand 8 x 2,190.00 = 17,520.00, to 140,856.42)"
+one_in dollar "Stud, 2x6=2664.00"
+WANT="Stud, 2x6: \$2,664.00/EA is about 389 times \$6.85: it reads like the row's total; a unit price was wanted"
+check u8b "$([ $RC = 0 ] && [ "$(notes "$OUT")" = "  NOTE: $WANT" ] && [ "$(moved "$BEFORE" "$M")" = 1033631.35 ] && [ "$M" = 1156967.77 ] && echo yes || echo no)" "studs at 2664.00: the notes: $(notes "$OUT" | tr -s ' ' | tr '\n' ';') (by hand once: $WANT); Material \$$M, moved $(moved "$BEFORE" "$M") (by hand 389 x 2,657.15 = 1,033,631.35, to 1,156,967.77)"
+
+# ---- u9. Twice and half, and between ----
+echo "== u9"
+one_in nine "Stud, 2x6=67.82"
+WANT="Stud, 2x6: \$67.82/EA was \$6.85/EA: twice it or more; check the unit"
+check u9a "$([ $RC = 0 ] && [ "$(notes "$OUT")" = "  NOTE: $WANT" ] && [ "$(moved "$BEFORE" "$M")" = 23717.33 ] && [ "$M" = 147053.75 ] && echo yes || echo no)" "studs at 67.82: $(notes "$OUT" | tr -s ' ' | tr '\n' ';') (by hand: $WANT); Material \$$M, moved $(moved "$BEFORE" "$M") (by hand 389 x 60.97 = 23,717.33, to 147,053.75)"
+one_in slip "Stud, 2x6=0.69"
+WANT="Stud, 2x6: \$0.69/EA was \$6.85/EA: half of it or less; check the unit"
+check u9b "$([ $RC = 0 ] && [ "$(notes "$OUT")" = "  NOTE: $WANT" ] && [ "$(moved "$BEFORE" "$M")" = -2396.24 ] && [ "$M" = 120940.18 ] && echo yes || echo no)" "studs at 0.69: $(notes "$OUT" | tr -s ' ' | tr '\n' ';') (by hand: $WANT); Material \$$M, moved $(moved "$BEFORE" "$M") (by hand 389 x -6.16 = -2,396.24, to 120,940.18)"
+one_in up "Stud, 2x6=13.00"; N1="$(notes "$OUT")"; M1="$M"; R1C=$RC
+one_in down "Stud, 2x6=3.77"; N2="$(notes "$OUT")"; M2="$M"; R2C=$RC
+check u9c "$([ $R1C = 0 ] && [ $R2C = 0 ] && [ -z "$N1" ] && [ -z "$N2" ] && [ "$(moved "$BEFORE" "$M1")" = 2392.35 ] && [ "$(moved "$BEFORE" "$M2")" = -1198.12 ] && echo yes || echo no)" "studs at 13.00 (1.90 times) and 3.77 (0.55 times): notes \"$N1\" and \"$N2\" (by hand none); Material moved $(moved "$BEFORE" "$M1") and $(moved "$BEFORE" "$M2") (by hand 2,392.35 and -1,198.12)"
+
+# ---- u10. A sheet with both columns ----
+echo "== u10"
+python3 -I -c '
+import csv, sys
+rows = list(csv.reader(open(sys.argv[1])))
+h = next(i for i, r in enumerate(rows) if r and r[0] == "What to quote")
+rows[h].append("Price")
+for r in rows[h + 1:]:
+    if r and r[0] in ("Stud, 2x6", "Wall sheathing"):
+        r.extend([""] * (9 - len(r)))
+        r[7], r[8] = {"Stud, 2x6": ("6.50", "2528.50"), "Wall sheathing": ("22.00", "1848.00")}[r[0]]
+csv.writer(open(sys.argv[2], "w", newline=""), lineterminator="\n").writerows(rows)
+' "$T/quote.csv" "$T/both.csv"
+bring both "$T/both.csv" "${K[@]}"; M="$(material "$T/both.json")"
+check u10 "$([ $RC = 0 ] && [ "$(all "$OUT" "Stud, 2x6: \$6.85/EA becomes \$6.50/EA" "Wall sheathing: \$21.40/sheet becomes \$22.00/sheet" "  set: 2" "  not read: the column \"Price\"")" = yes ] && [ "$(has "$OUT" "the column \"Unit price\"")" = no ] && [ -z "$(notes "$OUT")" ] && [ "$(moved "$BEFORE" "$M")" = -85.75 ] && [ "$M" = 123250.67 ] && echo yes || echo no)" "exit $RC; $(grep -E '^    (Stud, 2x6|Wall sheathing):' <<<"$OUT" | tr -s ' ' | tr '\n' ';') $(grep -E 'the column "(Unit price|Price)"' <<<"$OUT" | tr -s ' ' | tr '\n' ';') notes: \"$(notes "$OUT")\"; Material \$$M, moved $(moved "$BEFORE" "$M") (by hand -136.15 + 50.40 = -85.75, to 123,250.67)"
+
+# ---- u11. A formula with no figure saved ----
+echo "== u11"
+# The yard's sheet as a workbook, each CSV row a row of it; the studs' price the formula =6.5*1 (saved with no figure, as
+# openpyxl saves one), the sheathing's the figure 22. `SAVED=1` then writes the figure 6.5 into the file beside the formula.
+workbook() { SAVED="${SAVED:-}" python3 -I -c '
+import csv, os, sys, zipfile, openpyxl
+rows = list(csv.reader(open(sys.argv[1])))
+wb = openpyxl.Workbook(); ws = wb.active
+for r in rows:
+    ws.append([None if c == "" else (int(c) if c.isdigit() else c) for c in r])
+for row in ws.iter_rows():
+    if row[0].value == "Stud, 2x6": row[7].value = "=6.5*1"
+    if row[0].value == "Wall sheathing": row[7].value = 22
+wb.save(sys.argv[2])
+if os.environ["SAVED"]:
+    z = zipfile.ZipFile(sys.argv[2]); parts = {n: z.read(n) for n in z.namelist()}; z.close()
+    sheet = parts["xl/worksheets/sheet1.xml"].decode()
+    assert sheet.count("<f>6.5*1</f><v></v>") == 1, "the formula as openpyxl writes it"
+    parts["xl/worksheets/sheet1.xml"] = sheet.replace("<f>6.5*1</f><v></v>", "<f>6.5*1</f><v>6.5</v>").encode()
+    with zipfile.ZipFile(sys.argv[2], "w", zipfile.ZIP_DEFLATED) as out:
+        for n, b in parts.items(): out.writestr(n, b)
+' "$T/quote.csv" "$1"; }
+workbook "$T/unsaved.xlsx"; SAVED=1 workbook "$T/saved.xlsx"
+STUDROW="$(python3 -I -c 'import openpyxl,sys; print(next(r[0].row for r in openpyxl.load_workbook(sys.argv[1]).active.iter_rows() if r[0].value == "Stud, 2x6"))' "$T/unsaved.xlsx")"
+bring unsaved "$T/unsaved.xlsx" "${K[@]}"; M="$(material "$T/unsaved.json")"
+WANT="    row $STUDROW: Stud, 2x6: its price is a formula with no figure saved: open the workbook, save it, and bring it in again"
+check u11a "$([ $RC = 0 ] && [ "$STUDROW" = 9 ] && [ "$(all "$OUT" "$WANT" "  set: 1" "  not used: 1" "  NOTE: 49 rows have no price: nothing is set for them")" = yes ] && [ "$(has "$OUT" "worked out to was read")" = no ] && [ "$(moved "$BEFORE" "$M")" = 50.40 ] && echo yes || echo no)" "exit $RC; the studs' row $STUDROW (by hand 9): $(grep -F 'Stud, 2x6' <<<"$OUT" | tr -s ' '); $(grep -E 'set: |not used: |rows have no price' <<<"$OUT" | tr -s ' ' | tr '\n' ';') $(grep -F 'formula' <<<"$OUT" | grep -v 'Stud, 2x6' | tr -s ' ' | tr '\n' ';') Material moved $(moved "$BEFORE" "$M") (by hand 50.40)"
+bring saved "$T/saved.xlsx" "${K[@]}"; M="$(material "$T/saved.json")"
+check u11b "$([ $RC = 0 ] && [ "$(all "$OUT" "Stud, 2x6: \$6.85/EA becomes \$6.50/EA" "  set: 2" "  not read: 1 cell holds a formula: what it last worked out to was read, not the formula")" = yes ] && [ "$(moved "$BEFORE" "$M")" = -85.75 ] && echo yes || echo no)" "the figure saved: exit $RC; $(grep -F 'Stud, 2x6' <<<"$OUT" | tr -s ' '); $(grep -F 'formula' <<<"$OUT" | tr -s ' '); Material moved $(moved "$BEFORE" "$M") (by hand -85.75)"
+
+# ---- u12. The job cost before and after ----
+echo "== u12"
+LAST="$(grep . "$T/true.txt" | tail -n 1)"
+check u12a "$([ "$LAST" = "  the job cost was \$356,685.21 and is now \$356,735.61" ] && echo yes || echo no)" "u4's reply ends: $LAST (by hand 356,685.21 + 50.40 = 356,735.61)"
+LAST="$(grep . "$T/yard.txt" | tail -n 1)"
+check u12b "$([ "$LAST" = "  the job cost is as it was: \$356,685.21" ] && echo yes || echo no)" "as Cedar Flats' (u2): it ends: $LAST"
+bring none "$T/quote.csv" "${K[@]}"
+check u12c "$([ $RC = 0 ] && [ "$(has "$OUT" "  set: 0")" = yes ] && [ "$(has "$OUT" "the job cost")" = no ] && echo yes || echo no)" "every row empty: exit $RC; $(grep -F 'set: ' <<<"$OUT" | tr -s ' '); a line of the job cost: $(has "$OUT" "the job cost") (by hand no)"
 
 echo
 if [ $FAILS = 0 ]; then echo "unitprice: every point passes"; else echo "unitprice: $FAILS points fail"; exit 1; fi

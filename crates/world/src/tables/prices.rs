@@ -116,10 +116,22 @@ pub fn prices_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>,
     prices_in_as(job, rows, numbers, supplier, add, how, false)
 }
 
+/// `prices_in`, for a list read from a file whose reader says which cells hold a formula with no figure saved
+/// (`unsaved`: each cell's row number in the file and its place in its row, counted from 0; contract 410Y2 point 4).
+pub fn prices_in_book(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>, unsaved: &[(usize, usize)], supplier: Option<&str>, add: bool, how: Option<Entered>) -> Result<Brought, String> {
+    prices_in_read(job, rows, numbers, supplier, add, how, false, unsaved)
+}
+
 /// `prices_in`, for a price typed by a person (`by_hand`: `pricelist::set_price`'s one row), whose $0.00 is a price set
 /// on purpose (call 206 point 13), or for a list brought in, whose $0.00 is a price only where the row itself says how
 /// sure it is and where it came from (call 389 point 4).
 pub(crate) fn prices_in_as(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>, supplier: Option<&str>, add: bool, how: Option<Entered>, by_hand: bool) -> Result<Brought, String> {
+    prices_in_read(job, rows, numbers, supplier, add, how, by_hand, &[])
+}
+
+/// `prices_in_as`, with the cells the file's reader says hold a formula with no figure saved (`prices_in_book`).
+#[allow(clippy::too_many_arguments)]
+fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>, supplier: Option<&str>, add: bool, how: Option<Entered>, by_hand: bool, unsaved: &[(usize, usize)]) -> Result<Brought, String> {
     // A sheet to quote written before it had a Price column (call 390, Y8).
     if columns(rows, &PRICE_COLUMNS, &PRICE_NEEDED).is_none() && rows.iter().take(HEADINGS_WITHIN).any(|r| ["what to quote", "quantity", "unit"].iter().all(|h| r.iter().any(|c| heading(c) == *h))) {
         return Err("this sheet to quote has no Unit price column: write the sheet again (export supplier) and send that one".into());
@@ -294,6 +306,12 @@ pub(crate) fn prices_in_as(job: &mut Job, rows: &[Vec<String>], numbers: Option<
                 skip("it names no material".into());
                 continue;
             }
+            // A price cell that holds a formula the file saved no figure for was read as empty: it is not a row left
+            // empty, and it is named (contract 410Y2 point 4). Nothing is set from it, as before.
+            if cols.cell(row, "price").is_empty() && cols.at.get("price").is_some_and(|at| unsaved.contains(&(number, *at))) {
+                skip(format!("{name}: its price is a formula with no figure saved: open the workbook, save it, and bring it in again"));
+                continue;
+            }
             if quote_sheet && cols.cell(row, "price").is_empty() {
                 not_quoted += 1;
                 if let Some(s) = supplier {
@@ -450,8 +468,9 @@ pub(crate) fn prices_in_as(job: &mut Job, rows: &[Vec<String>], numbers: Option<
             };
             let mut changed = was.as_ref() != Some(&new);
             // A price far from the one it replaces is taken, and said (call 410 point 4): the one it replaces is the
-            // supplier's own earlier quote, or where it has none the job's price. A row's total typed as its price (its
-            // quantity times that price, to the cent) is said as that; a price ten times it, or a tenth of it, as that.
+            // supplier's own earlier quote, or where it has none the job's price. A row's total typed as its price (within
+            // $1.00 of its quantity times that price, and not within $1.00 of that price) is said as that; a price twice
+            // it or more, or half of it or less, as that (contract 410Y2 points 1 and 2: it was to the cent, and ten times).
             let replaced = match &whose {
                 None => supply.price.value,
                 Some(s) => supply.quotes.get(s).and_then(|v| v.value).or(supply.price.value),
@@ -461,9 +480,13 @@ pub(crate) fn prices_in_as(job: &mut Job, rows: &[Vec<String>], numbers: Option<
                     let quantity = quantity_at.and_then(|at| row.get(at)).and_then(|c| list_figure(c).ok()).filter(|q| (q - 1.0).abs() > 1e-9);
                     let bare = |x: f64| dollars(x, &by).trim_end_matches(&format!("/{by}")).to_string();
                     match quantity {
-                        Some(q) if (q * old * 100.0).round() == (x * 100.0).round() => Some(format!("{known}: {} is {q} times {}: it reads like the row's total; a unit price was wanted", dollars(x, &by), bare(old))),
-                        _ if x >= old * 10.0 - 1e-9 => Some(format!("{known}: {} was {}: ten times it or more; check the unit", dollars(x, &by), dollars(old, &by))),
-                        _ if x * 10.0 <= old + 1e-9 => Some(format!("{known}: {} was {}: a tenth of it or less; check the unit", dollars(x, &by), dollars(old, &by))),
+                        Some(q) if (x - q * old).abs() <= 1.0 + 1e-9 && (x - old).abs() > 1.0 + 1e-9 => {
+                            // To the cent it "is" the total; within the dollar it "is about" it (the lead's words: 389 x $6.85 is $2,664.65, not $2,664.00).
+                            let about = if (x - (q * old * 100.0).round() / 100.0).abs() < 0.005 { "" } else { "about " };
+                            Some(format!("{known}: {} is {about}{q} times {}: it reads like the row's total; a unit price was wanted", dollars(x, &by), bare(old)))
+                        }
+                        _ if x >= old * 2.0 - 1e-9 => Some(format!("{known}: {} was {}: twice it or more; check the unit", dollars(x, &by), dollars(old, &by))),
+                        _ if x * 2.0 <= old + 1e-9 => Some(format!("{known}: {} was {}: half of it or less; check the unit", dollars(x, &by), dollars(old, &by))),
                         _ => None,
                     }
                 }

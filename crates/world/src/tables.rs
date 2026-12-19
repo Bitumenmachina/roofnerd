@@ -46,14 +46,15 @@ pub use shapes::*;
 /// The headings of a price list as this program writes it.
 pub const PRICE_HEADINGS: [&str; 10] = ["Material", "Bought by", "Price", "Supplier", "How sure", "Where from", "Ordered at", "Whole ones only", "Ordered at: how sure", "Ordered at: where from"];
 
-/// What each column of a price list may be headed, by what it means. The first of each
-/// is what this program writes.
+/// What each column of a price list may be headed, by what it means. Where two columns could both be one thing, the
+/// one whose heading stands earlier here is read: a list with both "Unit price" and "Price" reads "Unit price", the
+/// yard's own "Price" beside it being as likely the row's total (contract 410Y2 point 3).
 const PRICE_COLUMNS: [(&str, &[&str]); 10] = [
     // A list with a part number and a description heads the number "Item": the words
     // that say what the thing is come first, and "item" last.
     ("material", &["material", "material description", "item description", "description", "product", "name", "item", "what to quote"]),
     ("unit", &["bought by", "unit", "uom", "u/m", "um", "per", "unit of measure", "sold by"]),
-    ("price", &["price", "unit price", "cost", "unit cost", "each", "price each", "net price", "your price"]),
+    ("price", &["unit price", "price", "cost", "unit cost", "each", "price each", "net price", "your price"]),
     ("supplier", &["supplier", "vendor", "quoted by"]),
     ("status", &["how sure", "status"]),
     ("source", &["where from", "source"]),
