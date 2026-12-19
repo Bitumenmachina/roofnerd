@@ -19834,3 +19834,61 @@ sent from the framer and roofer's seat, the finisher's, the tile and floor
 man's, the estimator's and the yard's. 410C is accepted when the whole
 check and the commit's check pass, with nothing building beside them, on a
 commit that holds it.
+
+## Call 421: 410C judged from five seats; the ceiling under the roof is next, and a joist too long to buy is a question (contract 410D) (2026-12-19)
+
+A judge (Opus) that did not build it, as a framer and roofer, a finisher and
+painter, a tile setter and a floor man, the estimator and the yard's
+counter: `record/research/judgment-roofwood-1219.md`. What it worked by hand
+held: the recap to the cent; a hip's true length (22.5 LF from a 15 ft run
+at 6 in 12); the 2x10 of the ridge and the hips on 2x8 rafters; compound,
+tape, screws, primer and paint to four places on an outside wall, a
+partition and a ceiling, with nothing counted twice; the waste on hardwood,
+tile and the slab; thinset and grout rounded once on the job; a waste, a
+rate, a price and a line changed or removed move the line, its division,
+the price and the yard's sheet together; the plain house, the clashes, the
+VIF list and every export still run. What it found, and what is decided:
+
+1. **C1 and C2: the ceiling under the roof is not framed and not insulated.**
+   No ceiling joist ties the rafters, and no insulation lies over the top
+   floor: "I would not send a truck." It was owed (call 410 point 5 (c)) and
+   is now first: contract 410D, with the roofer's rows (drip edge, the ice
+   barrier of call 420, a boot for each pipe through the roof).
+2. **A joist no yard stocks is a question, not a count** (F1 of call 410, and
+   the same fault on the ceiling the moment it is framed). A floor's joists
+   are each one piece from edge to edge: 28 ft on the sample, in 2x10. The
+   program does not guess where they bear. Decided: where the longest joist
+   of a floor is over 20 ft (the longest length a yard stocks in dimension
+   lumber; longer is ordered), its figures stay as worked and their note
+   says `28 ft is longer than lumber is stocked: say where these bear`, the
+   line that counts them is Assumed at best, and it stands on the
+   verify-in-field list with its dollars. Letting a floor say its bearing
+   line, and cutting the joists to it, is the piece after (call 410 point 5
+   (e)); it changes the saved job and is the lead's.
+3. **C3 and C4 go to the rooms' contract (407A).** Solid hardwood on a slab
+   on grade is laid over a vapor retarder and a plywood subfloor, not over
+   paper (the sample's living room, kitchen and office): an assembly for it,
+   and the sample's slab rooms priced as it. Tile on a framed floor wants a
+   backer board under it (the sample's upper bath): the same.
+4. **C5: a line with waste says so where a person reads it.** The estimate
+   prints "Hardwood flooring 645.4547 SF" and only `show` says 5 % is in it.
+   A quantity that holds waste says how much on the estimate's line and in
+   the Note of each sheet written out (`with 5 % waste`). It goes with
+   contract 411B, which is the estimate saying what is bought.
+5. **C6 and C8 are the rows a yard can pull** (call 410 point 5 (d)): tape by
+   the roll, screws by the box, compound and primer by the pail, paper by
+   the roll, lumber by its length; the footing's concrete with the slab's
+   waste and the plant's rounding.
+6. **C7 goes to the words pass**: "order factor", "Ordered at" and "ordered
+   at" are one thing with three words; the refusal of `set ... "order
+   factor"` misleads.
+7. **C9 stays, said.** Tile's 10 % is a seller's figure and the row says it
+   was read in an extract. A search today finds sellers at 10 % for a
+   straight lay and 15 % and more for patterns, and no maker's page that
+   sets it: the row stays Assumed, "the tile and its layout decide".
+8. **C10**: board rounded to whole sheets row by row is W5, with 411B; a
+   waste of 100 % and over is taken without a word (411B: a waste over 50 %
+   is taken and noted); the id of the sample's job is call 409's.
+
+410C is accepted when the whole check and the commit's check pass, with
+nothing building beside them, on a commit that holds it.

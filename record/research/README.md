@@ -10,11 +10,11 @@ findings is a call in `../DECISIONS.md` (`../DECISIONS-index.md` finds it).
 
 ## What is here, by name
 
-Counted with `ls` on 2026-12-19: 232 files and the folder `sweep/`.
+Counted with `ls` on 2026-12-19: 233 files and the folder `sweep/`.
 
 | Files | How many | What they are |
 |---|---:|---|
-| `judgment-*` | 93 | What a judge was asked and what it found. 31 are the numbered judgments, 19 to 27 (`judgment-<n>-brief.md`, `-notes.md`, and `-words.md` for a judgment of the words on screen) and `judgment-240A-pictures.md`; the rest are named by the call or the date they judged |
+| `judgment-*` | 94 | What a judge was asked and what it found. 31 are the numbered judgments, 19 to 27 (`judgment-<n>-brief.md`, `-notes.md`, and `-words.md` for a judgment of the words on screen) and `judgment-240A-pictures.md`; the rest are named by the call or the date they judged |
 | `worker-report-*` | 58 | A worker's notes on its contract, written as it went (`../handoff/contracts/` has the contracts) |
 | `review-*` | 10 | Reviews by other eyes: the 21st review (brief and notes), the reviews of 2026-11-25, and `review-1126-repo.html`, the review of the repository behind call 237 |
 | `*survey*` | 23 | What others do and what the engine gives, read from their own pages and source |
@@ -69,6 +69,10 @@ the edge of the craft. Its `README.md` says more.
 - `survey-yard-1219.md` and `survey-rounding-1219.md`: how a yard sells and where a material
   sold whole is rounded up. The first is leads from search extracts and says so (call 402);
   the second has the makers' pages opened as its last part (calls 408, 411).
+- `judgment-roofwood-1219.md`: the judge of the roof's wood, waste and what a finisher buys
+  (contract 410C) from a framer and roofer's seat, a finisher's, a tile and floor man's, the
+  estimator's and the yard's: the figures hold by hand; ten findings past it, C1 to C10, the
+  first that the ceiling under the roof is not framed or insulated (call 421; contract 410D).
 - `judgment-yardnotes-1219.md`: the judge of the yard's sheet's notes (contract 411C) from
   the counter, the estimator's seat and a remodeler's: the parts of a row on work not new,
   the rows that leave a line out, the spellings and the count hold by hand; nine findings

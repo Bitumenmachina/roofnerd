@@ -29,14 +29,37 @@ Calls 411 point 5 and 418 points 2 and 7 (W1 and W5 of
    it does to a material by the gallon on five lines (each line rounded,
    and the sum, beside the exact sum rounded once).
 
+6. **A line with waste says so where a person reads it** (call 421 point 4,
+   the judge's C5). The estimate prints "Hardwood flooring 645.4547 SF" and
+   only `show` says 5 % is in it. Where a line's quantity holds waste, the
+   words `with 5 % waste` (the line's own percent, as `show` writes a
+   percent) stand with what the printed estimate already says under or
+   beside that line (where "made of" is said), and in the Note of that
+   line's row in the estimate's CSV and workbook, the subcontractor's and
+   the PM's sheets, and in the Note of the yard's row where every counted
+   line of the row holds the same waste (`with 5 % waste`, after the work
+   not new and before what it was rounded from). No quantity or dollar
+   moves. A waste over 50 % is taken as today and the reply of the verb
+   that set it adds `: over half again; check it`.
+7. **Since contract 410C** the sample has eight rows rounded to whole units,
+   not four, and the judge's $397.24 was worked before it: the hand figure
+   of y21 is worked on the sample as it stands (Material $125,536.43), each
+   of the eight shown.
+
 **The worker may touch**: `crates/world/src/view.rs`, `export.rs`,
-`crates/cli/src/money.rs`, a new test `crates/world/tests/call411b.rs`,
+`crates/cli/src/money.rs`, for point 6 the file of `crates/cli/src` that
+prints an estimate's line and the one that replies to a waste set, a new
+test `crates/world/tests/call411b.rs`,
 `demos/yard.md` and `.sh` (a part y21) and `demos/samplejob.md` and `.sh` in
 the recap they print. Nothing of `crates/app` (the window's price panel is
 a later piece and is named in the hand-back).
 
 **Must not change**: any line, quantity, price or total of the estimate; the
-job file; the plain sample's checksums and its printed estimate. No test
+job file; the plain sample's checksums. The plain sample's printed estimate
+(fingerprint f4e624b8646cd803) moves only by point 6, only on lines that
+hold waste and only by the added words: show the difference of the two
+printed estimates whole, and give the new fingerprint; if it holds no line
+with waste it does not move. No test
 removed, renamed or made easier; each moved expectation listed.
 
 **Order.** `demos/yard.md` y21 first, by hand on the sample: the four
