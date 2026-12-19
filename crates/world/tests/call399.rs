@@ -80,7 +80,7 @@ fn the_east_wall_and_a_partition_come_to_the_figures_worked_by_hand() {
         ("Batt insulation", 235.60),
         ("Lap siding", 722.10),
         ("Stone veneer wainscot, 3 ft", 2660.00),
-        ("Gypsum board, hung and finished", 127.80),
+        ("Gypsum board, inside face", 127.80),
         ("Paint, inside face, two coats", 57.04),
         ("Frame and sheathe the wall", 406.00),
         ("Hang the siding", 298.80),
@@ -170,11 +170,13 @@ fn the_roof_is_framed_and_the_floor_is_not_framed_twice() {
     assert!(have.iter().all(|(n, _)| n != "Floor framing"), "no Floor framing material is made");
     // The recap, as worked by hand.
     let row = |c: Class| est.classes.iter().find(|x| x.class == c).and_then(|x| x.total.value).map(|x| (x * 100.0).round() / 100.0);
-    assert_eq!(row(Class::Material), Some(127_243.50));
-    // Round 3: the four planes' labor is rounded plane by plane and added as shown, one cent over round 2.
-    assert_eq!(row(Class::Labor), Some(23_149.80));
-    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(337_007.53));
-    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(400_364.94));
+    // Round 7 (contract 410B): the ceilings as board and paint, the old line by the SF out.
+    assert_eq!(row(Class::Material), Some(123_336.42));
+    // Round 3: the four planes' labor is rounded plane by plane and added as shown, one cent over round 2. Round 7: the
+    // finish trades' labor, 71 lines.
+    assert_eq!(row(Class::Labor), Some(46_734.56));
+    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(356_685.21));
+    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(423_742.03));
 }
 
 #[test]

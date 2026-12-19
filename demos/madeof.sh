@@ -80,7 +80,7 @@ check m2b "$([ $RC = 0 ] && [ "$(has "$OUT" "prices 1 line on 1 thing")" = yes ]
 echo "== m3"
 OUT="$("$P" set "$J" "Gypsum board" price '$14.75/sheet' "${A[@]}" 2>&1)"; RC=$?
 EST="$("$P" estimate "$J" 2>&1)"
-G="Gypsum board, hung and finished"
+G="Gypsum board, inside face"
 G1="$(priced_of "$EST" "$W1" "$G") $(amount_of "$EST" "$W1" "$G")"; G2="$(priced_of "$EST" "$W2" "$G") $(amount_of "$EST" "$W2" "$G")"
 check m3 "$([ $RC = 0 ] && [ "$G1" = '7.00 sheet $103.25' ] && [ "$G2" = '7.00 sheet $103.25' ] && echo yes || echo no)" "gypsum board at \$14.75/sheet: exit $RC; wall 1 $G1, wall 2 $G2 (by hand 198 SF with the line's 10% waste, 7 sheets, \$103.25)"
 
@@ -140,7 +140,7 @@ if [ -n "${BUILDOS_OLD:-}" ]; then
   draw "$O" "$J8"
   for w in "$W1" "$W2"; do
     "$O" set "$J8" "$w" unit_cost '$18.40' --line "Wall sheathing" "${A[@]}" >/dev/null 2>&1
-    "$O" set "$J8" "$w" unit_cost '$14.75' --line "Gypsum board, hung and finished" "${A[@]}" >/dev/null 2>&1
+    "$O" set "$J8" "$w" unit_cost '$14.75' --line "Gypsum board, inside face" "${A[@]}" >/dev/null 2>&1
   done
   "$O" set "$J8" "$W1" unit_cost '$4.25' --line "Lap siding" "${A[@]}" >/dev/null 2>&1
   "$O" estimate "$J8" > "$T/e-old.txt" 2>&1

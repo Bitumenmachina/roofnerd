@@ -110,7 +110,7 @@ fn m2_m3_one_price_prices_every_line_made_of_it_with_the_lines_waste_and_the_mat
         let s = line(&est, w, "Wall sheathing");
         assert_eq!((s.priced.value, s.priced.unit.as_str(), s.amount.value), (Some(6.0), "sheet", Some(110.40)));
         assert_eq!(s.amount.status, Status::Assumed);
-        let g = line(&est, w, "Gypsum board, hung and finished");
+        let g = line(&est, w, "Gypsum board, inside face");
         assert_eq!((g.priced.value, g.amount.value), (Some(7.0), Some(103.25)));
     }
     assert_eq!(line(&est, &one, "Lap siding").amount.value, Some(765.0));
@@ -127,7 +127,7 @@ fn m4_a_suppliers_list_lands_on_every_line_made_of_what_it_names() {
     job.derive();
     let est = view::estimate(&mut job);
     assert_eq!(line(&est, &one, "Wall sheathing").quotes.get("North Yard").and_then(|d| d.value), Some(107.40));
-    assert_eq!(line(&est, &two, "Gypsum board, hung and finished").quotes.get("North Yard").and_then(|d| d.value), Some(97.65));
+    assert_eq!(line(&est, &two, "Gypsum board, inside face").quotes.get("North Yard").and_then(|d| d.value), Some(97.65));
     assert!(est.suppliers.contains(&"North Yard".to_string()));
     let rows = price_list(&mut job);
     let r = rows.rows.iter().find(|r| r.name == "Lap siding").unwrap();

@@ -79,7 +79,7 @@ WL="$(lines_of "$EST" "$WET")"
 GOT=""; for l in "Studs, 2x6 at 16 in" "Plates, 2x6" "Headers, two plies" "Rough sills, 2x6" "Gypsum board, both sides"; do GOT="$GOT$(ordered "$EST" "$WET" "$l");"; done
 GOT="$GOT$(to_order "$WET" "Paint, both sides");"
 MADE="$(awk -v t="($WET)" '/^[^ ]/ {on=index($0, t) > 0; next} on' <<<"$EST" | grep -oE 'made of "[^"]+"' | sort -u | paste -sd';')"
-check r3 "$([ $WETRC = 0 ] && [ "$WL" = "Studs, 2x6 at 16 in;Plates, 2x6;Headers, two plies;Rough sills, 2x6;Gypsum board, both sides;Paint, both sides;Frame the partition" ] && [ "$GOT" = "11.00 EA;3.00 piece;0.00 LF;0.00 LF;8.00 sheet;1.08 gal;" ] && [ "$(has "$MADE" 'made of "Stud, 2x6"')" = yes ] && [ "$(has "$MADE" 'made of "Plate, 2x6"')" = yes ] && [ "$(has "$MADE" 'made of "Sill, 2x6"')" = yes ] && echo yes || echo no)" "exit $WETRC, $(one "$WETSAID"); its lines: $WL; ordered $GOT (by hand 11 EA; 3 pieces; 0 LF; 0 LF; 8 sheets; 216 / 200 = 1.08 gal, its share, call 408); $MADE"
+check r3 "$([ $WETRC = 0 ] && [ "$WL" = "Studs, 2x6 at 16 in;Plates, 2x6;Headers, two plies;Rough sills, 2x6;Gypsum board, both sides;Paint, both sides;Frame the partition;Hang and finish the board;Paint both sides" ] && [ "$GOT" = "11.00 EA;3.00 piece;0.00 LF;0.00 LF;8.00 sheet;1.08 gal;" ] && [ "$(has "$MADE" 'made of "Stud, 2x6"')" = yes ] && [ "$(has "$MADE" 'made of "Plate, 2x6"')" = yes ] && [ "$(has "$MADE" 'made of "Sill, 2x6"')" = yes ] && echo yes || echo no)" "exit $WETRC, $(one "$WETSAID"); its lines: $WL; ordered $GOT (by hand 11 EA; 3 pieces; 0 LF; 0 LF; 8 sheets; 216 / 200 = 1.08 gal, its share, call 408); $MADE"
 
 # ---- r4. The outside wall's paint in gallons and its weather barrier in rolls ----
 echo "== r4"
@@ -108,6 +108,44 @@ for want in "Paint|gal|200 SF/gal|no|Assumed|Benjamin Moore" "Weather barrier|ro
   SAID="$SAID $m: $(cut -c1-120 <<<"$O");"
 done
 check r7 "$OK" "$SAID"
+
+# ---- r9. The finish trades' labor, and ceilings as rows (call 410 point 5 (b), contract 410B) ----
+echo "== r9"
+OK=yes; SAID=""
+# Every row of one assembly as "line|cost type|quantity|waste|by|at|whole|how sure|where from|price|division|made of", in order.
+of() { awk -F'|' -v a="$1" '$1 == a {print $8 "|" $9 "|" $10 "|" $14 "|" $17 "|" $18 "|" $19 "|" $20 "|" $21 "|" $22 "|" $27 "|" $28}' <<<"$LIB"; }
+NROWS="$(( $(grep -c . <<<"$LIB") - 1 ))"
+[ "$NROWS" = 241 ] || OK=no
+LABOR_SF="Labor|net_area||hr|unknown SF/hr|no|Unknown|no production rate entered|\$?/hr"
+for a in "Exterior wall, 2x6, lap siding" "Exterior wall, 2x6, lap siding over a stone wainscot" "Exterior wall, 2x6, brick veneer" "Exterior wall, 2x6, stucco"; do
+  R="$(of "$a")"
+  [ "$(grep -c '^Gypsum board, inside face|Material|net_area|10|sheet|32 SF/sheet|yes|Known|' <<<"$R")" = 1 ] || OK=no
+  [ "$(grep -c '^Gypsum board, hung and finished|' <<<"$R")" = 0 ] || OK=no
+  for l in "Insulate the wall|$LABOR_SF|7|" "Hang and finish the board|$LABOR_SF|9|" "Paint the inside face|$LABOR_SF|9|"; do [ "$(grep -cxF "$l" <<<"$R")" = 1 ] || OK=no; done
+done
+for a in "Interior partition, 2x4" "Interior partition, 2x6"; do
+  R="$(of "$a")"
+  for l in "Hang and finish the board|${LABOR_SF/net_area/2 * net_area}|9|" "Paint both sides|${LABOR_SF/net_area/2 * net_area}|9|"; do [ "$(grep -cxF "$l" <<<"$R")" = 1 ] || OK=no; done
+done
+LABOR_FL="Labor|floor_area||hr|unknown SF/hr|no|Unknown|no production rate entered|\$?/hr"
+CEIL=0
+for a in "Room, hardwood floor" "Bath, tile floor" "Kitchen" "Laundry or utility room"; do
+  R="$(of "$a")"
+  [ "$(grep -c '^Ceiling, gypsum board and paint|' <<<"$R")" = 0 ] || OK=no
+  B="$(grep '^Ceiling board|' <<<"$R")"; PN="$(grep '^Ceiling paint, two coats|' <<<"$R")"
+  [ "$(cut -d'|' -f1-8 <<<"$B")|$(cut -d'|' -f10- <<<"$B")" = 'Ceiling board|Material|floor_area|10|sheet|32 SF/sheet|yes|Known|$?/sheet|9|Gypsum board' ] || OK=no
+  [ "$(cut -d'|' -f1-8 <<<"$PN")|$(cut -d'|' -f10- <<<"$PN")" = 'Ceiling paint, two coats|Material|floor_area||gal|200 SF/gal|no|Assumed|$?/gal|9|Paint' ] || OK=no
+  # The ceiling's paint is ordered at the walls' coverage, from the same sheet (r7 holds one order for Paint).
+  [ "$(has "$(cut -d'|' -f9 <<<"$PN")" "Benjamin Moore")" = yes ] || OK=no
+  for l in "Hang and finish the ceiling|$LABOR_FL|9|" "Paint the ceiling|$LABOR_FL|9|"; do [ "$(grep -cxF "$l" <<<"$R")" = 1 ] || OK=no; done
+  FD="$(grep -E '^(Hardwood|Tile) flooring\|Material\|' <<<"$R" | cut -d'|' -f11)"
+  [ -n "$FD" ] && [ "$(grep -cxF "Lay the flooring|$LABOR_FL|$FD|" <<<"$R")" = 1 ] || OK=no
+  CEIL=$((CEIL + $(grep -c '^Ceiling board|' <<<"$R")))
+  SAID="$SAID $a: $(cut -d'|' -f1 <<<"$R" | paste -sd',');"
+done
+[ "$CEIL" = 4 ] && [ "$(grep -c '^Ceiling, gypsum board and paint|' <<<"$LIB")" = 0 ] || OK=no
+[ "$(grep -cxF 'Set the cabinets and tops|Labor|1||hr|unknown hr/EA|no|Unknown|no production rate entered|$?/hr|6|' <<<"$(of Kitchen)")" = 1 ] || OK=no
+check r9 "$OK" "$NROWS rows (by hand 208 + 33 = 241); the four outside walls' board \"Gypsum board, inside face\" and three labor rows each, the two partitions' two, on 2 * net_area; ceilings in $CEIL rooms (by hand 4) as four rows;$SAID"
 
 # ---- r8. The sample house without the flag is as it was ----
 echo "== r8"

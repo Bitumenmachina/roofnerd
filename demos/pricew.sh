@@ -60,7 +60,7 @@ click \$WX \$WY                          # the south wall, between its door and 
 on "Assembly"; park
 shot                                    # 03 the assemblies that go on a wall, listed
 on "Assembly Exterior wall, 2x6, lap siding"; park
-shot                                    # 04 lap siding: its lines, two of them labor, and the wall drawn in it
+shot                                    # 04 lap siding: its lines, five of them labor, and the wall drawn in it
 on "Assembly"
 on "Assembly Exterior wall, 2x6, brick veneer"; park
 shot                                    # 05 changed to brick: what came off is said, and the wall is brick
@@ -127,9 +127,10 @@ print("    in the file: %d assemblies; the south wall is %r (%s) with %d lines" 
 # call 164 (a beam, a post, a pad footing), 41 with call 185 (rake trim), 42 with call 196 (Bought and set), 43 with call 402 (the 2x6 partition). The count was left behind because no window
 # demonstration was rerun when the library grew.
 ok = assemblies == 43 and is_now["value"] == "Exterior wall, 2x6, brick veneer" and is_now["status"] == "Assumed"
-# Framing, sheathing, barrier, insulation, gypsum board, paint and the framing labor,
-# which the two assemblies share; then brick and its ties. The siding and its labor are gone.
-ok = ok and lines == ["Studs, 2x6 at 16 in", "Plates, 2x6", "Headers, two plies", "Rough sills, 2x6", "Wall sheathing", "Weather barrier", "Batt insulation", "Gypsum board, hung and finished", "Paint, inside face, two coats", "Frame and sheathe the wall", "Brick veneer", "Brick ties and flashing"]
+# Framing, sheathing, barrier, insulation, gypsum board, paint, the framing labor and the
+# finish trades' labor (contract 410B), which the two assemblies share; then brick and its
+# ties. The siding and its labor are gone.
+ok = ok and lines == ["Studs, 2x6 at 16 in", "Plates, 2x6", "Headers, two plies", "Rough sills, 2x6", "Wall sheathing", "Weather barrier", "Batt insulation", "Gypsum board, inside face", "Paint, inside face, two coats", "Frame and sheathe the wall", "Insulate the wall", "Hang and finish the board", "Paint the inside face", "Brick veneer", "Brick ties and flashing"]
 if not ok:
     print("FAIL: wanted 43 starter assemblies and the brick assembly's twelve lines, the shared ones first:", assemblies, lines); sys.exit(1)
 PY

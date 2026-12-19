@@ -51,9 +51,9 @@ echo "== The south wall: its inside face =="
 block "$SOUTH" > "$T/south.txt"
 # 24 x 9 = 216 SF, less the window's 15: 201 SF; with waste 221.1 SF; / 32 = 6.91: 7 sheets.
 says "$T/south.txt" "net area         201 SF"
-says "$T/south.txt" "with waste: Gypsum board, hung and finished 221.1 SF"
-says "$T/south.txt" "to order: Gypsum board, hung and finished 7 sheet"
-says "$T/south.txt" "quantity: Paint, two coats 201 SF"
+says "$T/south.txt" "with waste: Gypsum board, inside face 221.1 SF"
+says "$T/south.txt" "to order: Gypsum board, inside face 7 sheet"
+says "$T/south.txt" "quantity: Paint, inside face, two coats 201 SF"
 echo
 echo "== Two rooms: each one's walls at their faces, less its doors and windows (call 144) =="
 WEST="$(made "$("$P" room "$J" "$S" "West room" --at "6,8" "${K[@]}")")"

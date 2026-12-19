@@ -19342,3 +19342,111 @@ The README's install line names `openbox`, `tint2` and `x11-utils`:
 
 **406C is accepted** when the commit's check passes on the commit this call is
 in; STATUS then says so.
+
+## Call 413: the unit price, judged from the yard's counter; what is widened (contract 410Y2) (2026-12-19)
+
+A judge that did not build it tried contract 410Y from the counter and then
+from the estimator's desk (`record/research/judgment-unitprice-1219.md`). The
+exact total and the ten-times notes held, each said once, the price taken;
+the money moved by quantity times the difference to the cent in five cases
+worked by hand; every refusal held. It broke at the edges of the two rules:
+
+- C1: a row's total, rounded, on a row of 2 to 9 goes in silent. Eight doors
+  at $310, "2500" typed: Material +$17,520.00, the price +$20,813.76, and the
+  reply is one line like any other.
+- C2, C3: 9.9 times the old price, and a tenth rounded up a cent, are silent.
+- C5: a sheet with both "Unit price" and "Price" reads "Price".
+- C6: a workbook's formula with no figure saved is dropped and the reply
+  says its result was read.
+- C4: a yard that changes a quantity on the sheet is told only that the
+  column was not read.
+
+**Ruled.**
+1. The total is told to the dollar, not the cent (C1's first half).
+2. The far-price note fires at twice the price it replaces or more, and at
+   half of it or less (C1, C2, C3). Ten times was the lead's guess at where
+   a wrong unit shows; a judge showed a row of eight is enough. The same
+   material quoted at twice its price is worth one line whatever the cause.
+3. A sheet with both columns reads "Unit price" and says "Price" was not
+   read (C5).
+4. A formula with no figure saved is said for what it is, its row named (C6).
+5. The reply of `import prices` ends with the job cost before and after, as
+   `set ... price` does: the one line that would have shown every case above.
+6. C4 waits for contract 411A: the sheet's quantity becomes the whole number
+   to buy, and a quantity the yard changed is said against that.
+7. Left, and why: the sheet filled in is refused without how sure and where
+   from (it is the estimator who brings it in, and the refusal says what to
+   add); rows a yard cannot quote are call 410 point 5 (d).
+
+Contract 410Y2 (`record/handoff/contracts/contract-410Y2.md`) is points 1 to
+5. **410Y is not accepted** until it is in, run by the lead, and judged.
+
+## Call 414: the finish trades' labor and the ceilings, judged from their seats (contract 410B) (2026-12-19)
+
+The worker's rows are in: 33 rows, 208 to 241, still 43 assemblies. The lead
+read the diff line by line: every moved expectation is a count of the
+starter's rows, the board row's name, a ceiling line, a labor figure of the
+sample or a total those move; one filter in `crates/world/tests/call389.rs`
+went from lines that start "Paint" to lines that start "Paint," so that it
+still means the paint and not the painter (said beside it). No test was
+removed or renamed. The lead checked the east wall, the living room's ceiling
+and the recap by hand, and put back seven notes of calls and code sections
+that the worker's regenerated `docs/divisions/README.md` had dropped.
+
+A judge that did not build it tried it from six seats
+(`record/research/judgment-finish-1219.md`). **Held**: all 148 labor lines
+are their hours times their wage to the cent and add to the recap's Labor
+row; the recap is the hand's ($123,336.42 material, $46,734.56 labor,
+841.4611 hr, job cost $356,685.21, price $423,742.03); the old ceiling line
+is gone and nothing is counted twice; sheets and gallons by hand on two
+walls, three partitions and three rooms; on an empty job the new labor rows
+arrive with no rate and say so, never $0.
+
+**What it found, and what is done with each.**
+- B1, B8 (insulator): no attic insulation, no ceiling joists over the second
+  floor, none at the rim or the slab's edge, no sound batts. **Next, with the
+  roofer's parts** (call 410 point 5 (c)): the ceiling under the roof is
+  insulated and has joists to hang from.
+- B4, B6, B7 (finisher, painter, floor layer): no tape, compound, bead or
+  screws; no primer, and "two coats" does not say of what; no waste on
+  hardwood or tile, no underlayment, thinset or grout. **Next, with the
+  waste** (point 5 (c)): rows for them, each rate from a maker's or an
+  association's page.
+- B5: one "Gypsum board" for every wall and ceiling; no moisture-resistant
+  board in a bath, nothing behind a tub. With the rows a yard can pull (point
+  5 (d)).
+- B2: an outside wall's inside face is boarded and painted floor to floor
+  while the room's ceiling is a foot lower: about 155 SF over in the sample,
+  about $450. The room has its own wall area to its ceiling; the wall has
+  not. **Decided with the rooms' piece** (call 407, contract 407A): whether
+  board and paint are the room's rows. Said in STATUS until then.
+- B3: the finish trades' lines are Labor and Material, so the
+  subcontractor's sheet cut to Division 9 is empty and the PM's sheet gives
+  a hanger hours, not SF. This is call 396 point 4 (a subcontractor's number
+  comes back): the sheet for a trade is that division's lines with their
+  quantities, whatever their cost type. Its shape is that piece's.
+- B9: no verb prints where a rate came from, only the mark. Older than this
+  piece; with the words pass.
+- B10: "Set the cabinets and tops" stays in Division 6 (finish carpentry
+  sets them); the tops' fabricator setting his own is the estimator's to say
+  on a job. B11 (a gallon printed to two places on one line and four on
+  another: both are the figure, trailing zeros dropped) stays. B12 follows
+  B2.
+- The rates are the sample's own, made up and Assumed; the judge found them
+  believable, batts on the slow side.
+
+**Expectations moved outside the worker's list, by the lead**: the unit-price
+demonstration and its test (contract 410Y, merged before this) hold the
+sample's totals and the count of the yard's rows: Material $127,243.50 to
+$123,336.42, the studs' total case $1,161,127.70 to $1,157,220.62, the
+underlayment case $127,123.04 to $123,215.96, the sheathing case
+$127,293.90 to $123,386.82, profit $29,656.66 to $31,388.30, 52 rows to 51
+(the ceiling line's row is gone); each is the old figure moved by this
+piece's -$3,907.08 of material or worked again from the new recap.
+`demos/drywall.sh` names the paint row as call 410 point 2 named it: the
+whole check on 3c71ca8c found it still asking for "Paint, two coats" (the
+lead's miss when the row was renamed). `demos/pricew.sh` lists the brick
+wall's fifteen lines; it is a window demonstration and is run with the rest.
+
+**410B is accepted** when the whole check and the commit's check pass on the
+commit this call is in.

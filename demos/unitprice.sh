@@ -54,7 +54,7 @@ material() { dollars "$(recap "$("$P" estimate "$1" 2>&1)" "Material")"; }
 J="$T/fresh.json"
 "$P" sixteen "$J" --assembled >/dev/null 2>&1 || { echo "FAIL: sixteen --assembled"; exit 1; }
 BEFORE="$(material "$J")"
-echo "the sample, priced from the starter: Material \$$BEFORE (by hand \$127,243.50)"
+echo "the sample, priced from the starter: Material \$$BEFORE (by hand \$123,336.42)"
 "$P" export supplier "$J" "$T/quote.csv" >/dev/null 2>&1
 "$P" export supplier "$J" "$T/quote.xlsx" >/dev/null 2>&1
 
@@ -65,7 +65,7 @@ HEAD="What to quote|Quantity|Unit|Lines|How sure|Note|Work|Unit price"
 BODY="$(awk -v h="$HEAD" 'got && /./ {print} $0 == h {got=1}' <<<"$SHEET" | grep -vE '^Not in this list|^\|')"
 N="$(grep -c . <<<"$BODY")"; EMPTY="$(grep -cE '\|$' <<<"$BODY")"
 BOOK="$(book "$T/quote.xlsx" 2>&1)"
-check u1 "$([ "$(grep -cxF "$HEAD" <<<"$SHEET")" = 1 ] && [ "$N" = 52 ] && [ "$EMPTY" = 52 ] && [ "$(grep -cxF "$HEAD" <<<"$BOOK")" = 1 ] && echo yes || echo no)" "quote.csv: $(grep -E '^What to quote' <<<"$SHEET"); $N rows, $EMPTY with the last column empty (by hand 52 and 52); quote.xlsx: $(grep -E '^What to quote' <<<"$BOOK")"
+check u1 "$([ "$(grep -cxF "$HEAD" <<<"$SHEET")" = 1 ] && [ "$N" = 51 ] && [ "$EMPTY" = 51 ] && [ "$(grep -cxF "$HEAD" <<<"$BOOK")" = 1 ] && echo yes || echo no)" "quote.csv: $(grep -E '^What to quote' <<<"$SHEET"); $N rows, $EMPTY with the last column empty (by hand 51 and 51); quote.xlsx: $(grep -E '^What to quote' <<<"$BOOK")"
 
 # ---- u2. A row's total typed as the price ----
 echo "== u2"
@@ -74,7 +74,7 @@ typed "$T/quote.csv" "$T/total.csv" "Stud, 2x6=2664.65"
 bring total "$T/total.csv" "${K[@]}"
 TOTAL_NOTE="Stud, 2x6: \$2,664.65/EA is 389 times \$6.85: it reads like the row's total; a unit price was wanted"
 AFTER="$(material "$T/total.json")"
-check u2a "$([ "$STUDS" = "Stud, 2x6|389|EA" ] && [ $RC = 0 ] && [ "$(all "$OUT" "Stud, 2x6: \$6.85/EA becomes \$2,664.65/EA" "  set: 1" "  not used: 0")" = yes ] && [ "$(moved "$BEFORE" "$AFTER")" = 1033884.20 ] && [ "$AFTER" = 1161127.70 ] && echo yes || echo no)" "$STUDS; exit $RC; $(grep -F 'Stud, 2x6:' <<<"$OUT" | sed -n 1p | tr -s ' '); Material \$$BEFORE to \$$AFTER, moved $(moved "$BEFORE" "$AFTER") (by hand 389 x 2,657.80 = 1,033,884.20, to 1,161,127.70)"
+check u2a "$([ "$STUDS" = "Stud, 2x6|389|EA" ] && [ $RC = 0 ] && [ "$(all "$OUT" "Stud, 2x6: \$6.85/EA becomes \$2,664.65/EA" "  set: 1" "  not used: 0")" = yes ] && [ "$(moved "$BEFORE" "$AFTER")" = 1033884.20 ] && [ "$AFTER" = 1157220.62 ] && echo yes || echo no)" "$STUDS; exit $RC; $(grep -F 'Stud, 2x6:' <<<"$OUT" | sed -n 1p | tr -s ' '); Material \$$BEFORE to \$$AFTER, moved $(moved "$BEFORE" "$AFTER") (by hand 389 x 2,657.80 = 1,033,884.20, to 1,157,220.62)"
 check u2b "$([ "$(grep -cF "  NOTE: $TOTAL_NOTE" <<<"$OUT")" = 1 ] && echo yes || echo no)" "the note: $(grep -F 'NOTE: Stud' <<<"$OUT" | tr -s ' ') (by hand once: $TOTAL_NOTE)"
 bring yard "$T/total.csv" --supplier "Cedar Flats Lumber (made up)" --status Assumed --source "made-up quote"
 check u2c "$([ $RC = 0 ] && [ "$(has "$OUT" "Stud, 2x6 from Cedar Flats Lumber (made up): \$6.85/EA becomes \$2,664.65/EA")" = yes ] && [ "$(grep -cF "  NOTE: $TOTAL_NOTE" <<<"$OUT")" = 1 ] && [ "$(material "$T/yard.json")" = "$BEFORE" ] && echo yes || echo no)" "as Cedar Flats': exit $RC; $(grep -F 'Stud, 2x6 from' <<<"$OUT" | tr -s ' '); the note $(grep -cF "NOTE: $TOTAL_NOTE" <<<"$OUT") time(s); Material \$$(material "$T/yard.json") (by hand \$$BEFORE: the estimator's \$6.85 stands)"
@@ -90,14 +90,14 @@ check u3b "$([ "$(grep -cxF "  NOTE: $LESS" <<<"$OUT")" = 1 ] && [ "$(grep -cxF 
 typed "$T/quote.csv" "$T/tenth-only.csv" "Underlayment=9.50"
 bring tenth-only "$T/tenth-only.csv" "${K[@]}"
 U="$(material "$T/tenth-only.json")"
-check u3c "$([ "$(moved "$BEFORE" "$U")" = -120.46 ] && [ "$U" = 127123.04 ] && echo yes || echo no)" "Underlayment alone at \$9.50: Material \$$U, moved $(moved "$BEFORE" "$U") (by hand 13.38 - 133.84 = -120.46, to 127,123.04)"
+check u3c "$([ "$(moved "$BEFORE" "$U")" = -120.46 ] && [ "$U" = 123215.96 ] && echo yes || echo no)" "Underlayment alone at \$9.50: Material \$$U, moved $(moved "$BEFORE" "$U") (by hand 13.38 - 133.84 = -120.46, to 123,215.96)"
 
 # ---- u4. A true new unit price is not said ----
 echo "== u4"
 typed "$T/quote.csv" "$T/true.csv" "Wall sheathing=22.00"
 bring true "$T/true.csv" "${K[@]}"
 S="$(material "$T/true.json")"
-check u4 "$([ $RC = 0 ] && [ "$(has "$OUT" "Wall sheathing: \$21.40/sheet becomes \$22.00/sheet")" = yes ] && [ "$(grep -F "NOTE: " <<<"$OUT" | grep -vc "have no price: nothing is set for them")" = 0 ] && [ "$(moved "$BEFORE" "$S")" = 50.40 ] && [ "$S" = 127293.90 ] && echo yes || echo no)" "exit $RC; $(grep -F 'Wall sheathing:' <<<"$OUT" | tr -s ' '); notes but the rows left empty: $(grep -F "NOTE: " <<<"$OUT" | grep -vc "have no price: nothing is set for them") (by hand 0); Material \$$S, moved $(moved "$BEFORE" "$S") (by hand 84 x 0.60 = 50.40, to 127,293.90)"
+check u4 "$([ $RC = 0 ] && [ "$(has "$OUT" "Wall sheathing: \$21.40/sheet becomes \$22.00/sheet")" = yes ] && [ "$(grep -F "NOTE: " <<<"$OUT" | grep -vc "have no price: nothing is set for them")" = 0 ] && [ "$(moved "$BEFORE" "$S")" = 50.40 ] && [ "$S" = 123386.82 ] && echo yes || echo no)" "exit $RC; $(grep -F 'Wall sheathing:' <<<"$OUT" | tr -s ' '); notes but the rows left empty: $(grep -F "NOTE: " <<<"$OUT" | grep -vc "have no price: nothing is set for them") (by hand 0); Material \$$S, moved $(moved "$BEFORE" "$S") (by hand 84 x 0.60 = 50.40, to 123,386.82)"
 
 # ---- u5. "Price" and "Unit price" land the same ----
 echo "== u5"
@@ -121,7 +121,7 @@ bring bad "$T/bad.csv" "${K[@]}"
 check u7a "$([ $RC = 0 ] && [ "$(has "$OUT" "Paint: its price, \"\$0.27 SF\", is not a figure; write a price as dollars, like \$4.25/gal")" = yes ] && [ "$(has "$OUT" "4.25/SF")" = no ] && cmp -s "$T/bad.json" "$T/fresh.json" && echo yes || echo no)" "exit $RC; $(grep -F 'Paint:' <<<"$OUT" | tr -s ' '); the job $(cmp -s "$T/bad.json" "$T/fresh.json" && echo "as it was" || echo "changed")"
 EST="$("$P" estimate "$J" 2>&1)"
 PROFIT="$(recap "$EST" "Profit")"
-check u7b "$([ "$(has "$(tr -s ' ' <<<"$PROFIT")" "Profit at 8.00 % ~\$29,656.66 on cost and overhead")" = yes ] && [ "$(dollars "$PROFIT")" = 29656.66 ] && echo yes || echo no)" "the recap: $(tr -s ' ' <<<"$PROFIT") (by hand (337,007.53 + 33,700.75) x 8 % = 29,656.66)"
+check u7b "$([ "$(has "$(tr -s ' ' <<<"$PROFIT")" "Profit at 8.00 % ~\$31,388.30 on cost and overhead")" = yes ] && [ "$(dollars "$PROFIT")" = 31388.30 ] && echo yes || echo no)" "the recap: $(tr -s ' ' <<<"$PROFIT") (by hand (356,685.21 + 35,668.52) x 8 % = 31,388.30)"
 
 echo
 if [ $FAILS = 0 ]; then echo "unitprice: every point passes"; else echo "unitprice: $FAILS points fail"; exit 1; fi

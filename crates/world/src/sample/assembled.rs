@@ -72,8 +72,7 @@ pub const OWN_PRICES: [(&str, &str); 18] = [
 /// A Material line of the starter that names no material: the material it is made of here (added by the `material` verb,
 /// named as the line is, but where an assembly of the starter has that name: a material and an assembly cannot share
 /// one), the unit it is bought by and the estimator's price for it (empty: a yard's).
-pub const MADE_HERE: [(&str, &str, &str, &str); 16] = [
-    ("Ceiling, gypsum board and paint", "Ceiling, gypsum board and paint", "SF", "$2.60/SF"),
+pub const MADE_HERE: [(&str, &str, &str, &str); 15] = [
     ("Toilet and bath accessories", "Toilet and bath accessories", "EA", "$420/EA"),
     ("Kitchen appliances", "Kitchen appliances", "EA", "$8,200/EA"),
     ("Cabinets", "Cabinets", "EA", "$14,800/EA"),
@@ -92,8 +91,9 @@ pub const MADE_HERE: [(&str, &str, &str, &str); 16] = [
     ("Base and trim", "Base and trim", "LF", ""),
 ];
 
-/// Each labor line of the starter's assemblies used here: its production rate and the wage (Assumed, `BOOK`).
-pub const LABOR: [(&str, &str, &str); 10] = [
+/// Each labor line of the starter's assemblies used here: its production rate and the wage (Assumed, `BOOK`). The finish
+/// trades' wages are each a multiple of $4, so that no line of the house lands on a half cent (contract 410B).
+pub const LABOR: [(&str, &str, &str); 18] = [
     ("Frame the floor and lay the subfloor", "45 SF/hr", "$58/hr"),
     ("Frame and sheathe the wall", "40 SF/hr", "$58/hr"),
     ("Hang the siding", "30 SF/hr", "$54/hr"),
@@ -104,10 +104,21 @@ pub const LABOR: [(&str, &str, &str); 10] = [
     ("Hang the door", "1.5 hr/EA", "$56/hr"),
     ("Place the footing concrete", "1.5 CY/hr", "$50/hr"),
     ("Form and place the wall", "12 SF/hr", "$55/hr"),
+    // The finish trades (call 410 point 5 (b), contract 410B).
+    ("Insulate the wall", "150 SF/hr", "$48/hr"),
+    ("Hang and finish the board", "30 SF/hr", "$56/hr"),
+    ("Paint the inside face", "100 SF/hr", "$52/hr"),
+    ("Paint both sides", "100 SF/hr", "$52/hr"),
+    ("Hang and finish the ceiling", "25 SF/hr", "$56/hr"),
+    ("Paint the ceiling", "80 SF/hr", "$52/hr"),
+    ("Lay the flooring", "25 SF/hr", "$56/hr"),
+    ("Set the cabinets and tops", "16 hr/EA", "$56/hr"),
 ];
 
 /// The entry door takes longer to hang than an inside one.
 const ENTRY_DOOR_HOURS: &str = "3 hr/EA";
+/// A tile floor is laid slower than a hardwood one.
+const TILE_FLOOR_RATE: &str = "12 SF/hr";
 
 /// Each subcontract or general line of the starter's assemblies used here, priced on the line (Assumed, `BOOK`). A line
 /// whose price is the thing's is priced by `by_thing`.
@@ -289,7 +300,8 @@ pub fn house_assembled() -> Job {
             if let Some((_, rate, wage)) = LABOR.iter().find(|x| x.0 == line) {
                 let e = job.find(path).expect(OK);
                 let entry = line == "Hang the door" && job.world.get::<Condition>(e).and_then(|c| c.0.value.clone()).as_deref() == Some("Entry door");
-                on_line(&mut job, path, "order", line, if entry { ENTRY_DOOR_HOURS } else { rate });
+                let tile = line == "Lay the flooring" && lines.iter().any(|x| x.description == "Tile flooring");
+                on_line(&mut job, path, "order", line, if entry { ENTRY_DOOR_HOURS } else if tile { TILE_FLOOR_RATE } else { rate });
                 on_line(&mut job, path, "unit_cost", line, wage);
             }
             if let Some((_, price)) = ON_THE_LINE.iter().find(|x| x.0 == line) {

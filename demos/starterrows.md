@@ -110,3 +110,36 @@ roll** a plane, 2.6833 on the roof.
 
 Red first: on the starter as it was, r1 reads "set: 42", r2 finds "Floor framing", r3
 is refused (no such assembly), and r4 to r7 find the lines priced by the SF.
+
+## Round 2 (call 410 point 5 (b), contract 410B): the finish trades' labor, and ceilings as rows
+
+Written before the rows. The sample house's figures for these rows are worked by hand in
+`demos/samplejob.md`, round 7; here the rows themselves.
+
+- Each of the four outside walls: "Gypsum board, hung and finished" is named "Gypsum
+  board, inside face", nothing else of it moved; three Labor rows by the hour at `unknown
+  SF/hr`, Unknown, "no production rate entered", `$?/hr`: "Insulate the wall" (Division
+  7), "Hang and finish the board" and "Paint the inside face" (Division 9), on
+  `net_area`. 4 x 3 = 12 rows.
+- Each of the two partitions: "Hang and finish the board" and "Paint both sides", the same
+  way, on `2 * net_area`, Division 9. 2 x 2 = 4 rows.
+- The four rooms that had "Ceiling, gypsum board and paint" ("Room, hardwood floor", "Bath,
+  tile floor", "Kitchen", "Laundry or utility room"): that row is four, on `floor_area`,
+  Division 9: "Ceiling board" (Material, 10 % waste, by the 32 SF sheet, whole, Known, made
+  of Gypsum board), "Ceiling paint, two coats" (Material, 200 SF/gal, a share, Assumed,
+  the walls' paint's source, made of Paint), "Hang and finish the ceiling" and "Paint the
+  ceiling" (Labor). 4 x 3 = 12 rows more. The table has no column that says what a
+  quantity rests on: that a ceiling is taken as flat and as large as the floor is said
+  here and in the sample's round, not on the row.
+- The same four each gain "Lay the flooring", Labor on `floor_area`, in the flooring's
+  division (9 on all four): 4 rows. "Kitchen" gains "Set the cabinets and tops", Labor, 1,
+  `unknown hr/EA`, Division 6: 1 row.
+
+208 + 12 + 4 + 12 + 4 + 1 = **241 rows**; still 43 assemblies and 54 materials (the new
+rows are made of Gypsum board and Paint, which the starter has; the old ceiling row named
+none).
+
+**Points moved**: r3 (the wet wall's lines end "Frame the partition;Hang and finish the
+board;Paint both sides"). **Added**: **r9**, the 241 rows and each row above, by its cells;
+no "Ceiling, gypsum board and paint" and no "Gypsum board, hung and finished" row left.
+Red first: on the starter as it was, r3 and r9 fail.

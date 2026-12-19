@@ -17,7 +17,7 @@ use buildos_world::*;
 const LAP: &str = "Exterior wall, 2x6, lap siding";
 const BRICK: &str = "Exterior wall, 2x6, brick veneer";
 const SHEATHING: &str = "Wall sheathing";
-const GYPSUM: &str = "Gypsum board, hung and finished";
+const GYPSUM: &str = "Gypsum board, inside face";
 const A: Status = Status::Assumed;
 
 fn rows(text: &str) -> Vec<Vec<String>> {

@@ -446,3 +446,146 @@ $400,364.95, the cost times 1.188 unrounded: the hand's slip; the rows as printe
 Labor, the other rows and every count of lines are as they were. **Points moved**:
 s3a (the east wall's paint, $57.04, and its name), s3c (the partition's paint,
 $49.68), s9 (the recap).
+
+## Round 7 (call 410 point 5 (b), contract 410B): the finish trades' labor, and ceilings as rows
+
+The starter's board, paint, insulation and flooring had nobody to put them up, and a
+room's ceiling was one line by the SF ("Ceiling, gypsum board and paint", $2.60/SF,
+made up), so a painter's gallons and a yard's sheets left every ceiling out. Worked by
+hand before the code, from the program's own figures at round 6 (`show` and `estimate`
+on `sixteen <file> --assembled`, commit 649db394).
+
+**What the starter gains.** On each of the four outside walls the board row is named
+"Gypsum board, inside face" (nothing else of it moves), and three Labor rows with no
+production rate in them: "Insulate the wall", "Hang and finish the board", "Paint the
+inside face", each on `net_area`. On each partition: "Hang and finish the board" and
+"Paint both sides", on `2 * net_area`. In each of the four room assemblies that had the
+ceiling line ("Room, hardwood floor", "Bath, tile floor", "Kitchen", "Laundry or utility
+room"), the line is four rows on `floor_area`: "Ceiling board" (10 % waste, by the 32 SF
+sheet, whole, made of Gypsum board), "Ceiling paint, two coats" (200 SF/gal, a share,
+made of Paint), "Hang and finish the ceiling" and "Paint the ceiling". A ceiling is taken
+as flat and as large as the room's floor. Each of the four gains "Lay the flooring" on
+`floor_area`, and "Kitchen" gains "Set the cabinets and tops", 1. 33 rows: 208 to 241;
+still 43 assemblies.
+
+**The sample's made-up rates and wages** (the estimator's own, Assumed, "made-up price
+book"; each wage a multiple of $4, so that no line lands on a half cent): Insulate the
+wall 150 SF/hr at $48/hr; Hang and finish the board 30 SF/hr at $56/hr; Paint the inside
+face and Paint both sides 100 SF/hr at $52/hr; Hang and finish the ceiling 25 SF/hr at
+$56/hr; Paint the ceiling 80 SF/hr at $52/hr; Lay the flooring 25 SF/hr where the floor
+is hardwood and 12 SF/hr where it is tile, at $56/hr; Set the cabinets and tops 16 hr/EA
+at $56/hr. The ceilings' board and paint are priced from the prices the sample has:
+Gypsum board $14.20 a sheet (Cedar Flats, the first list in), Paint $46.00 a gallon. The
+material "Ceiling, gypsum board and paint" and its $2.60/SF come out.
+
+The program works hours as the quantity at four places over the rate, written to four
+places, and the amount as those hours times the wage, to the cent (a half cent up): 248 /
+30 = 8.26667, written 8.2667 hr, x $56 = $462.9352, $462.94 (from the unrounded hours it
+would be $462.93; the program prices what it shows, as round 5 found for a share).
+
+**The outside walls**, each figure the wall's net area (`show`):
+
+| wall | SF | Insulate the wall, 150 SF/hr x $48 | Hang and finish the board, 30 SF/hr x $56 | Paint the inside face, 100 SF/hr x $52 |
+| south, first floor (wall-0010) | 329.99 | 2.1999 hr, $105.60 | 10.9997 hr, $615.98 | 3.2999 hr, $171.59 |
+| east, first floor (wall-0011) | 248 | 1.6533 hr, $79.36 | 8.2667 hr, $462.94 | 2.4800 hr, $128.96 |
+| north, first floor (wall-0012) | 370 | 2.4667 hr, $118.40 | 12.3333 hr, $690.66 | 3.7000 hr, $192.40 |
+| west, first floor (wall-0013) | 248 | 1.6533 hr, $79.36 | 8.2667 hr, $462.94 | 2.4800 hr, $128.96 |
+| south, second floor (wall-0045) | 287.5 | 1.9167 hr, $92.00 | 9.5833 hr, $536.66 | 2.8750 hr, $149.50 |
+| east, second floor (wall-0046) | 220 | 1.4667 hr, $70.40 | 7.3333 hr, $410.66 | 2.2000 hr, $114.40 |
+| north, second floor (wall-0047) | 330 | 2.2000 hr, $105.60 | 11.0000 hr, $616.00 | 3.3000 hr, $171.60 |
+| west, second floor (wall-0048) | 220 | 1.4667 hr, $70.40 | 7.3333 hr, $410.66 | 2.2000 hr, $114.40 |
+
+The eight: insulating 15.0233 hr, $721.12; painting the inside faces 22.5349 hr,
+$1,171.81; the board is added up with the partitions' below.
+
+**The partitions**, both sides (`2 * net_area`, as the board and paint rows have it):
+
+| partition | SF, both sides | Hang and finish the board, 30 SF/hr x $56 | Paint both sides, 100 SF/hr x $52 |
+| hall partition, first floor (wall-0014) | 615.4144 | 20.5138 hr, $1,148.77 | 6.1541 hr, $320.01 |
+| partition at 14, first floor (wall-0015) | 182.65 | 6.0883 hr, $340.94 | 1.8265 hr, $94.98 |
+| partition at 24, first floor (wall-0016) | 216 | 7.2000 hr, $403.20 | 2.1600 hr, $112.32 |
+| wet wall, first floor (wall-0017) | 180 | 6.0000 hr, $336.00 | 1.8000 hr, $93.60 |
+| hall partition, second floor (wall-0049) | 535.4144 | 17.8471 hr, $999.44 | 5.3541 hr, $278.41 |
+| partition at 14, second floor (wall-0050) | 158.65 | 5.2883 hr, $296.14 | 1.5865 hr, $82.50 |
+| partition at 24, second floor (wall-0051) | 192 | 6.4000 hr, $358.40 | 1.9200 hr, $99.84 |
+| wet wall, second floor (wall-0052) | 160 | 5.3333 hr, $298.66 | 1.6000 hr, $83.20 |
+
+Board on the sixteen walls: 149.7871 hr, $8,388.05. Paint both sides on the eight:
+22.4012 hr, $1,164.86.
+
+**The rooms**, each figure the room's floor area (`show`); the board 10 % over, in whole
+sheets; the paint a share of a gallon at four places:
+
+| room | floor SF | Ceiling board: x 1.10 / 32, whole | Ceiling paint, two coats: / 200 | Hang and finish the ceiling, 25 SF/hr x $56 | Paint the ceiling, 80 SF/hr x $52 | Lay the flooring, x $56 | the old line |
+| living room (room-0039) | 614.7188 | 21.1310: 22 sheets, $312.40 | 3.0736 gal, $141.39 | 24.5888 hr, $1,376.97 | 7.6840 hr, $399.57 | 25 SF/hr: 24.5888 hr, $1,376.97 | $1,598.27 |
+| kitchen (room-0040) | 156.8164 | 5.3906: 6 sheets, $85.20 | 0.7841 gal, $36.07 | 6.2727 hr, $351.27 | 1.9602 hr, $101.93 | 25 SF/hr: 6.2727 hr, $351.27 | $407.72 |
+| bath, first floor (room-0041) | 53.5391 | 1.8404: 2 sheets, $28.40 | 0.2677 gal, $12.31 | 2.1416 hr, $119.93 | 0.6692 hr, $34.80 | 12 SF/hr: 4.4616 hr, $249.85 | $139.20 |
+| utility (room-0042) | 52.9375 | 1.8197: 2 sheets, $28.40 | 0.2647 gal, $12.18 | 2.1175 hr, $118.58 | 0.6617 hr, $34.41 | 12 SF/hr: 4.4115 hr, $247.04 | $137.64 |
+| office (room-0043) | 179.9414 | 6.1855: 7 sheets, $99.40 | 0.8997 gal, $41.39 | 7.1977 hr, $403.07 | 2.2493 hr, $116.96 | 25 SF/hr: 7.1977 hr, $403.07 | $467.85 |
+| south bedrooms (room-0067) | 614.7188 | 21.1310: 22 sheets, $312.40 | 3.0736 gal, $141.39 | 24.5888 hr, $1,376.97 | 7.6840 hr, $399.57 | 25 SF/hr: 24.5888 hr, $1,376.97 | $1,598.27 |
+| bedroom 3 (room-0068) | 156.8164 | 5.3906: 6 sheets, $85.20 | 0.7841 gal, $36.07 | 6.2727 hr, $351.27 | 1.9602 hr, $101.93 | 25 SF/hr: 6.2727 hr, $351.27 | $407.72 |
+| bath, second floor (room-0069) | 53.5391 | 1.8404: 2 sheets, $28.40 | 0.2677 gal, $12.31 | 2.1416 hr, $119.93 | 0.6692 hr, $34.80 | 12 SF/hr: 4.4616 hr, $249.85 | $139.20 |
+| hall partition, closet (room-0070) | 52.9375 | 1.8197: 2 sheets, $28.40 | 0.2647 gal, $12.18 | 2.1175 hr, $118.58 | 0.6617 hr, $34.41 | 25 SF/hr: 2.1175 hr, $118.58 | $137.64 |
+| bedroom 4 (room-0071) | 179.9414 | 6.1855: 7 sheets, $99.40 | 0.8997 gal, $41.39 | 7.1977 hr, $403.07 | 2.2493 hr, $116.96 | 25 SF/hr: 7.1977 hr, $403.07 | $467.85 |
+
+The ten ceilings: **78 sheets**, $1,107.60; **10.5796 gal**, $486.68; hanging 84.6366 hr,
+$4,739.64; painting 26.4488 hr, $1,375.34. The floors laid: 91.5706 hr, $5,127.94. The
+cabinets and tops in the kitchen (room-0040): 16 hr x $56 = **$896.00**. The ten old
+ceiling lines come to 2,115.9064 SF and **$5,501.36**, and come out.
+
+**The four the contract names, line by line.**
+
+- The east wall (wall-0011), 248 SF net: "Gypsum board, inside face" 9 sheets, $127.80 (the
+  row renamed, its figure as it was); Insulate the wall 248 / 150 = 1.6533 hr x $48 =
+  $79.36 (79.3584); Hang and finish the board 8.2667 hr x $56 = $462.94 (462.9352); Paint
+  the inside face 248 / 100 = 2.4800 hr x $52 = $128.96. The wall's total $5,202.09 at
+  round 6 (round 5's $5,210.24 less the paint's 8.15) + 79.36 + 462.94 + 128.96 =
+  **$5,873.35**; its labor 12.5333 + 1.6533 + 8.2667 + 2.4800 = **24.9333 hr**.
+- The partition at 24 (wall-0016), 216 SF both sides: Hang and finish the board 216 / 30 =
+  7.2000 hr x $56 = $403.20; Paint both sides 216 / 100 = 2.1600 hr x $52 = $112.32. Its
+  total $340.03 at round 6 + 515.52 = **$855.55**.
+- The living room (room-0039), hardwood, 614.7188 SF: Ceiling board 614.7188 x 1.10 =
+  676.1907 SF, / 32 = 21.1310, **22 sheets** x $14.20 = $312.40; Ceiling paint, two coats
+  614.7188 / 200 = 3.0736 gal x $46 = $141.39 (141.3856); Hang and finish the ceiling
+  614.7188 / 25 = 24.5888 hr x $56 = $1,376.97 (1,376.9728); Paint the ceiling / 80 =
+  7.6840 hr x $52 = $399.57 (399.568); Lay the flooring / 25 = 24.5888 hr x $56 =
+  $1,376.97. The old ceiling line, $1,598.27, comes out.
+- The bath (room-0041), tile, 53.5391 SF: Ceiling board x 1.10 = 58.8930 SF, / 32 =
+  1.8404, **2 sheets**, $28.40; Ceiling paint 0.2677 gal, $12.31 (12.3142); Hang and
+  finish the ceiling 2.1416 hr, $119.93 (119.9296); Paint the ceiling 0.6692 hr, $34.80
+  (34.7984); Lay the flooring 53.5391 / 12 = 4.4616 hr x $56 = $249.85 (249.8496). The
+  old line, $139.20, comes out.
+
+**The yard's sheet** (each line ordered by itself and the sheet adding what each orders,
+round 1; the job's total of a share not rounded, call 408 point 2 and call 411, not in
+this piece):
+
+| row | before | after, by hand |
+| Gypsum board | 163 sheets, 16 lines | 163 + 78 = **241 sheets**, 26 lines |
+| Paint | 22.4683 gal, 16 lines | 22.4683 + 10.5796 = **33.0479 gal**, 26 lines |
+| Ceiling, gypsum board and paint | 2,115.9064 SF, 10 lines | not on the sheet |
+
+**The recap** (before: round 6, the program's figures at 649db394):
+
+| row | before | moves | after, by hand |
+| Material | $127,243.50, 344 lines | -5,501.36 + 1,107.60 + 486.68 = -3,907.08; +20 - 10 lines | **$123,336.42**, 354 lines |
+| Labor | $23,149.80, 77 lines, 413.0586 hr | +23,584.76, +71 lines, +428.4025 hr | **$46,734.56**, 148 lines, **841.4611 hr** |
+| Supervision, Subcontract, General conditions | $40,800.00, $135,964.23, $9,850.00 | 0 | as before |
+| Job cost | $337,007.53, 628 lines | +19,677.68, +81 lines | **$356,685.21**, 709 lines |
+| Overhead at 10 % | $33,700.75 | | 356,685.21 x 0.10 = **$35,668.52** |
+| Profit at 8 % (on cost and overhead) | $29,656.66 | | 392,353.73 x 0.08 = **$31,388.30** (31,388.2984) |
+| Price | $400,364.94 | +23,377.09 | 356,685.21 + 35,668.52 + 31,388.30 = **$423,742.03** |
+
+The new labor by trade: insulation 15.0233 hr, $721.12; board on the walls 149.7871 hr,
+$8,388.05; board on the ceilings 84.6366 hr, $4,739.64; paint on the walls 44.9361 hr,
+$2,336.67; paint on the ceilings 26.4488 hr, $1,375.34; floors 91.5706 hr, $5,127.94;
+cabinets 16 hr, $896.00: 428.4025 hr, $23,584.76.
+
+The five typed prices of s5 still move the Material row by -$615.00 (none is board or
+paint). Labor's hours are added as shown, each line at four places, as round 3 found.
+
+**Points moved**: s3a (the board row's name, "Gypsum board, inside face"), s9 (the
+recap). **Added**: s12, the east wall's three new lines and its board row by its new
+name; the partition's two; the living room's and the bath's five lines and no old ceiling
+line anywhere; the kitchen's cabinets; the yard's sheet's Gypsum board 241 sheets and
+Paint 33.0479 gal and no ceiling row; every new labor line Assumed, at the book's rate.

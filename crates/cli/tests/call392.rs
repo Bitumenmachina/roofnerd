@@ -6,7 +6,7 @@ use std::process::Command;
 
 const BIN: &str = env!("CARGO_BIN_EXE_buildos");
 const A: [&str; 4] = ["--status", "Assumed", "--source", "made-up"];
-const GYPSUM: &str = "Gypsum board, hung and finished";
+const GYPSUM: &str = "Gypsum board, inside face";
 
 fn run(dir: &Path, args: &[&str]) -> (i32, String) {
     let out = Command::new(BIN).current_dir(dir).args(args).output().unwrap();

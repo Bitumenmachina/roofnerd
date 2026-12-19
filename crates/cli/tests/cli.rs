@@ -206,7 +206,7 @@ fn the_starter_library_comes_in_whole_goes_out_as_it_was_and_has_no_price_in_it(
     assert_eq!(divisions.into_iter().collect::<Vec<_>>(), (1..=16).collect::<Vec<u8>>());
     // Brought in a second time, it is the same as the job already has.
     let (ok, said) = run(&dir, &["import", "assemblies", "j.json", "starter"]);
-    assert!(ok && said.contains("set: 0") && said.contains("the same as the job already has: 208"), "{said}");
+    assert!(ok && said.contains("set: 0") && said.contains("the same as the job already has: 241"), "{said}");
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -261,8 +261,9 @@ fn a_starter_assemblys_labor_has_no_hours_until_its_production_rate_is_typed() {
     assert!(run(&dir, &[&["wall", "j.json", "level-0002", "type-0003", "--points", "0,0 20,0", "--height", "9 ft"][..], &KNOWN[..]].concat()).0);
     assert!(run(&dir, &["import", "assemblies", "j.json", "starter"]).0);
     let (ok, said) = run(&dir, &["apply", "j.json", "wall-0004", "Interior partition, 2x4", "--source", "the plans"]);
-    // Studs, plates, headers and sills in place of one line by the SF (call 137): seven.
-    assert!(ok && said.contains("has gained 7 cost lines") && said.contains("Frame the partition"), "{said}");
+    // Studs, plates, headers and sills in place of one line by the SF (call 137): seven; and the board's and the paint's labor
+    // (call 410 point 5 (b), contract 410B): nine.
+    assert!(ok && said.contains("has gained 9 cost lines") && said.contains("Frame the partition"), "{said}");
     let said = run(&dir, &["estimate", "j.json"]).1;
     assert!(said.contains("\"Frame the partition\": the line has no production rate (no production rate entered) and no price (no price entered)"), "{said}");
     let assumed = ["--status", "Assumed", "--source", "made-up crew"];

@@ -74,10 +74,10 @@ fn point_1_each_tab_is_its_tables_own_rows() {
     assert_eq!(all[3].1, tables::connections_out(&mut job));
     assert_eq!(all[4].1, tables::assemblies_out(&mut job));
     assert_eq!(all[5].1, tables::prices_out(&mut job));
-    // The counts the program holds: 49 items, 50 rows of shapes (14 shapes), 5 rows of connections, 208 rows of assemblies (43 assemblies; call 402: 202 and 42 before), 8 price rows.
+    // The counts the program holds: 49 items, 50 rows of shapes (14 shapes), 5 rows of connections, 241 rows of assemblies (43 assemblies; contract 410B: 208 before; call 402: 202 and 42 before), 8 price rows.
     // call 233: the starter chest grew
     // Call 385 point 3: the Prices tab is the 8 and the starter's 54 materials.
-    assert_eq!(all.iter().map(|(_, r)| r.len() - 1).collect::<Vec<_>>(), [102, 58, 8, 5, 208, 8 + 54], "rows under each tab's headings");
+    assert_eq!(all.iter().map(|(_, r)| r.len() - 1).collect::<Vec<_>>(), [102, 58, 8, 5, 241, 8 + 54], "rows under each tab's headings");
 }
 
 /// Points 2 and 3: brought into an empty job, each tab by its own reader, with counts; written out again it is the same.

@@ -184,10 +184,11 @@ place for. A scan of the building (a PLY point cloud, as a phone's LiDAR scanner
 
 An assembly is everything priced on one thing: a wall's framing, sheathing, siding,
 gypsum board and paint, each line in its own division. The program ships with a
-starter set, 43 assemblies and 208 lines for a house's footings, walls, floors, rooms,
+starter set, 43 assemblies and 241 lines for a house's footings, walls, floors, rooms,
 roofs, doors, windows, beams and posts, runs and what is set down, with a line in
-every one of the sixteen divisions and **no prices**: those are yours. Twenty-nine of
-its lines are labor (framing a wall, hanging siding, setting a window), each with
+every one of the sixteen divisions and **no prices**: those are yours. Fifty-nine of
+its lines are labor (framing a wall, hanging siding, insulating, hanging and finishing
+board, painting, laying a floor, setting a window), each with
 **no production rate and no wage**: on the sheet such a line reads
 "Rate not entered"; click that and type how fast your crew does it (`40 SF/hr`, or
 `0.5 hr/EA`), then its price by the hour.

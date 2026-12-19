@@ -101,7 +101,7 @@ for back in back.csv back.xlsx; do
   check "y1b ($back)" "$([ "$(has "$BATT" "North Yard  has not quoted it")" = yes ] && [ "$(all "$PAINT" "estimator   ? no price" "North Yard  has not quoted it")" = yes ] && [ "$(has "$SHEATH" "North Yard  ~ \$19.10/sheet (made-up quote)")" = yes ] && echo yes || echo no)" "the price list: Batt insulation $(grep -F 'North Yard' <<<"$BATT" | tr -s ' '); Paint $(tr '\n' '|' <<<"$PAINT" | tr -s ' ' | cut -c1-120); sheathing $(grep -F 'North Yard' <<<"$SHEATH" | tr -s ' ' | tr '\n' '|')"
   EST="$("$P" estimate "$JB" 2>&1)"
   S="$(amount_of "$EST" "$W1" "Wall sheathing") $(amount_of "$EST" "$W2" "Wall sheathing")"
-  G="$(amount_of "$EST" "$W1" "Gypsum board, hung and finished") $(amount_of "$EST" "$W2" "Gypsum board, hung and finished")"
+  G="$(amount_of "$EST" "$W1" "Gypsum board, inside face") $(amount_of "$EST" "$W2" "Gypsum board, inside face")"
   L="$(amount_of "$EST" "$W1" "Lap siding")"
   PA="$(amount_of "$EST" "$W1" "Paint, inside face, two coats")$(amount_of "$EST" "$W2" "Paint, inside face, two coats")"
   check "y1c ($back)" "$([ "$S" = '$114.60 $114.60' ] && [ "$G" = '$97.30 $97.30' ] && [ "$L" = '$729.00' ] && [ "$(job_cost "$EST")" = '$1,152.80' ] && [ -z "$PA" ] && echo yes || echo no)" "sheathing $S (by hand 6 x \$19.10 = \$114.60 each), gypsum board $G (7 x \$13.90 = \$97.30 each), lap siding $L (180 x \$4.05 = \$729.00), job cost $(job_cost "$EST") (by hand \$1,152.80); the paint lines' figures \"$PA\" (by hand none)"

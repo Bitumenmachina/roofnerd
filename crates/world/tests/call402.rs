@@ -120,7 +120,7 @@ fn the_sample_prices_its_wet_walls_as_2x6_and_buys_paint_by_the_gallon_and_three
     for wet in ["wall-0017", "wall-0052"] {
         let lines: Vec<&view::SheetLine> = est.lines.iter().filter(|l| l.path == wet).collect();
         let names: Vec<&str> = lines.iter().map(|l| l.description.as_str()).collect();
-        assert_eq!(names, ["Studs, 2x6 at 16 in", "Plates, 2x6", "Headers, two plies", "Gypsum board, both sides", "Paint, both sides", "Frame the partition"], "{wet}");
+        assert_eq!(names, ["Studs, 2x6 at 16 in", "Plates, 2x6", "Headers, two plies", "Gypsum board, both sides", "Paint, both sides", "Frame the partition", "Hang and finish the board", "Paint both sides"], "{wet}");
         assert_eq!(cents(lines[0].amount.value), Some(68.50), "{wet}: 10 studs at $6.85");
         assert_eq!(cents(lines[1].amount.value), Some(40.80), "{wet}: 3 plates at $13.60");
     }
@@ -131,7 +131,8 @@ fn the_sample_prices_its_wet_walls_as_2x6_and_buys_paint_by_the_gallon_and_three
         assert_eq!((s.price.value, s.price.unit.as_str(), s.price.status, s.price.source.as_str()), (Some(price), unit, Status::Assumed, buildos_world::sample::assembled::BOOK), "{material}");
     }
     // What each orders over the house, the lines' shares added (call 408; the job's total is not rounded up yet): 25.6778
-    // gal, 2.5039 rolls, 1.4088 rolls (four shares at four places), 0.3810 roll.
+    // gal, 2.5039 rolls, 1.4088 rolls (four shares at four places), 0.3810 roll. The paint is 33.0479 gal with the ten
+    // ceilings' 10.5796 (contract 410B, samplejob.md round 7; 22.4683 at round 6).
     let ordered = |m: &str| -> f64 { (est.lines.iter().filter(|l| l.made_of.as_deref() == Some(m)).filter_map(|l| l.priced.value).sum::<f64>() * 1.0e4).round() / 1.0e4 };
-    assert_eq!((ordered("Paint"), ordered("Weather barrier"), ordered("Underlayment"), ordered("Vapor barrier")), (22.4683, 2.5039, 1.4088, 0.381));
+    assert_eq!((ordered("Paint"), ordered("Weather barrier"), ordered("Underlayment"), ordered("Vapor barrier")), (33.0479, 2.5039, 1.4088, 0.381));
 }

@@ -27,7 +27,7 @@ amount_of() { local a; a="$(block "$@" | sed -n 1p | grep -oE '\$[0-9,]+\.[0-9]{
 # The estimator's row of one material in the price list.
 row_of() { grep -A1 -E "^$2  \[Material\]" <<<"$1" | sed -n 2p | tr -s ' '; }
 nostamp() { grep -v '"timestamp":' "$1"; }
-G="Gypsum board, hung and finished"
+G="Gypsum board, inside face"
 
 # The two walls, drawn: `draw <program> <job>`.
 draw() {

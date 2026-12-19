@@ -295,7 +295,8 @@ fn y5_lines_at_nothing_are_counted_once_and_the_estimate_written_out_marks_each(
         let sheet = export::values(&export::estimate_out(&mut job, formulas));
         let head = sheet.iter().position(|r| r.first().map(String::as_str) == Some("Element")).unwrap();
         let note = sheet[head].iter().position(|c| c == "Note").unwrap();
-        let paint: Vec<&Vec<String>> = sheet.iter().skip(head + 1).take(est.lines.len()).filter(|r| r.get(1).is_some_and(|d| d.starts_with("Paint"))).collect();
+        let paint: Vec<&Vec<String>> = sheet.iter().skip(head + 1).take(est.lines.len()).filter(|r| r.get(1).is_some_and(|d| d.starts_with("Paint,"))).collect();
+        // "Paint," and not "Paint": the paint's lines, and not the painter's labor (contract 410B: "Paint the inside face").
         assert_eq!(paint.len(), 2, "{sheet:?}");
         assert!(paint.iter().all(|r| r[note].contains(ZERO)), "{paint:?}");
         let others = sheet.iter().skip(head + 1).take(est.lines.len()).filter(|r| r[note].contains(ZERO)).count();
