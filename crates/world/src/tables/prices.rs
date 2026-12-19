@@ -50,12 +50,19 @@ pub fn prices_out(job: &mut Job) -> Vec<Vec<String>> {
 /// A price as a list writes it: `4.25`, `$4.25`, `4.25/lb`, `$1,204.50 / sheet`. The
 /// figure, and the unit after the stroke if there is one.
 pub(super) fn price_cell(text: &str) -> Result<(f64, Option<String>), String> {
+    price_cell_by(text, "")
+}
+
+/// `price_cell`, for a row that says what it is bought by (`by`, as the row writes it; empty where it does not): a price
+/// that is not a figure is given its example in that unit, $4.25/gal for a thing bought by the gallon (call 410, Y5).
+pub(super) fn price_cell_by(text: &str, by: &str) -> Result<(f64, Option<String>), String> {
     let t = text.trim();
+    let like = if by.trim().is_empty() { "$4.25/SF or $180/EA".to_string() } else { format!("$4.25/{}", by.trim()) };
     let (figure, unit) = match t.split_once('/') {
         Some((f, u)) => (f.trim(), Some(u.trim().to_string()).filter(|u| !u.is_empty())),
         None => (t, None),
     };
-    let x = list_figure(figure).map_err(|why| if why.contains("comma") { format!("its price: {why}") } else { format!("its price, \"{}\", is not a figure; write a price as dollars, like $4.25/SF or $180/EA", text.trim()) })?;
+    let x = list_figure(figure).map_err(|why| if why.contains("comma") { format!("its price: {why}") } else { format!("its price, \"{}\", is not a figure; write a price as dollars, like {like}", text.trim()) })?;
     if x < 0.0 {
         return Err(format!("its price, \"{}\", is less than nothing", text.trim()));
     }
@@ -115,7 +122,7 @@ pub fn prices_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>,
 pub(crate) fn prices_in_as(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>, supplier: Option<&str>, add: bool, how: Option<Entered>, by_hand: bool) -> Result<Brought, String> {
     // A sheet to quote written before it had a Price column (call 390, Y8).
     if columns(rows, &PRICE_COLUMNS, &PRICE_NEEDED).is_none() && rows.iter().take(HEADINGS_WITHIN).any(|r| ["what to quote", "quantity", "unit"].iter().all(|h| r.iter().any(|c| heading(c) == *h))) {
-        return Err("this sheet to quote has no Price column: write the sheet again (export supplier) and send that one".into());
+        return Err("this sheet to quote has no Unit price column: write the sheet again (export supplier) and send that one".into());
     }
     let mut cols = columns(rows, &PRICE_COLUMNS, &PRICE_NEEDED).ok_or_else(|| {
         "this is not a price list this program can read: within its first rows it has no row of headings with a column for what is priced (Material, Item or Description) and one for the price (Price, Unit price or Cost)".to_string()
@@ -155,7 +162,14 @@ pub(crate) fn prices_in_as(job: &mut Job, rows: &[Vec<String>], numbers: Option<
             rows.len()
         };
         let rows = &rows[..end];
-        let mut out = Brought { rows: rows.len().saturating_sub(cols.row + 1), columns_not_used: cols.not_used.clone(), above: cols.row, ..Brought::default() };
+        // The rows above the headings as the file has them: an empty row the reader left out is one of them (call 410, Y5).
+        let above = row_number(numbers, cols.row).saturating_sub(1).max(cols.row);
+        let mut out = Brought { rows: rows.len().saturating_sub(cols.row + 1), columns_not_used: cols.not_used.clone(), above, ..Brought::default() };
+        // The row's quantity, where the list carries one (the yard's sheet does): a price is set against it, never taken
+        // from it (call 410 point 4).
+        let quantity_at = rows.get(cols.row).and_then(|r| r.iter().position(|c| heading(c) == "quantity"));
+        // The materials a price of this list was said of (call 410 point 4): one note a material.
+        let mut said_of: Vec<String> = Vec::new();
         // The materials the job has, and the suppliers, as the job names them.
         // Each by its name as two names are compared (`check::plain_name`), worked once:
         // a row finds its material in one look, not by going through every material
@@ -326,7 +340,7 @@ pub(crate) fn prices_in_as(job: &mut Job, rows: &[Vec<String>], numbers: Option<
                 }
                 (None, None)
             } else {
-                match price_cell(typed) {
+                match price_cell_by(typed, &unit_as_written(cols.cell(row, "unit"))) {
                     Ok((x, unit)) => (Some(x), unit),
                     Err(why) => {
                         skip(format!("{name}: {why}"));
@@ -435,6 +449,26 @@ pub(crate) fn prices_in_as(job: &mut Job, rows: &[Vec<String>], numbers: Option<
                 Some(s) => supply.quotes.get(s).cloned(),
             };
             let mut changed = was.as_ref() != Some(&new);
+            // A price far from the one it replaces is taken, and said (call 410 point 4): the one it replaces is the
+            // supplier's own earlier quote, or where it has none the job's price. A row's total typed as its price (its
+            // quantity times that price, to the cent) is said as that; a price ten times it, or a tenth of it, as that.
+            let replaced = match &whose {
+                None => supply.price.value,
+                Some(s) => supply.quotes.get(s).and_then(|v| v.value).or(supply.price.value),
+            };
+            let far = match (replaced, price) {
+                (Some(old), Some(x)) if old > 0.0 && x > 0.0 => {
+                    let quantity = quantity_at.and_then(|at| row.get(at)).and_then(|c| list_figure(c).ok()).filter(|q| (q - 1.0).abs() > 1e-9);
+                    let bare = |x: f64| dollars(x, &by).trim_end_matches(&format!("/{by}")).to_string();
+                    match quantity {
+                        Some(q) if (q * old * 100.0).round() == (x * 100.0).round() => Some(format!("{known}: {} is {q} times {}: it reads like the row's total; a unit price was wanted", dollars(x, &by), bare(old))),
+                        _ if x >= old * 10.0 - 1e-9 => Some(format!("{known}: {} was {}: ten times it or more; check the unit", dollars(x, &by), dollars(old, &by))),
+                        _ if x * 10.0 <= old + 1e-9 => Some(format!("{known}: {} was {}: a tenth of it or less; check the unit", dollars(x, &by), dollars(old, &by))),
+                        _ => None,
+                    }
+                }
+                _ => None,
+            };
             let said = |v: &Val<f64>| v.value.map(|x| dollars(x, &by)).unwrap_or_else(|| "no price".to_string());
             let mut what = match (&whose, &was) {
                 (None, Some(old)) if old.value.is_none() => format!("{known}: {}", said(&new)),
@@ -527,6 +561,12 @@ pub(crate) fn prices_in_as(job: &mut Job, rows: &[Vec<String>], numbers: Option<
             }
             job.put(&path, supply)?;
             out.done.push(what);
+            if let Some(far) = far {
+                if !said_of.contains(&path) {
+                    said_of.push(path.clone());
+                    out.notes.push(far);
+                }
+            }
             if quote_changed {
                 changed_quotes += 1;
             }

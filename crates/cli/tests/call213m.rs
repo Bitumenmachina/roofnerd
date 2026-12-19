@@ -343,10 +343,10 @@ fn point_10_a_price_that_is_not_a_figure_says_how_to_write_one() {
     ok(&dir, &["import", "items", "q.json", "starter"]);
     for typed in ["1850 each", "$1.85k", "abc"] {
         let said = refused(&dir, &["set", "q.json", "Water heater, 50 gal", "price", typed, "--status", "Assumed", "--source", "x"]);
-        assert!(said.contains("is not a figure") && said.contains("$180/EA"), "{typed}: {said}");
+        assert!(said.contains("is not a figure") && said.contains("$4.25/EA"), "{typed}: {said}");
     }
     let said = refused(&dir, &["set", "q.json", "Water heater, 50 gal", "price", "$1e3", "--status", "Assumed", "--source", "x"]);
-    assert!(said.contains("$180/EA"), "{said}");
+    assert!(said.contains("$4.25/EA"), "{said}");
     // A price to a fraction of a cent is taken, as before.
     let said = ok(&dir, &["set", "q.json", "Water heater, 50 gal", "price", "$1,850.456", "--status", "Assumed", "--source", "x"]);
     assert!(said.contains("$1,850.456/EA"), "{said}");

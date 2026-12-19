@@ -35,7 +35,7 @@ fn the_sample_whole_house_and_what_is_said_of_it_are_what_they_were() {
     let dir = folder("sample");
     ok(&dir, &["sixteen", "h.json"]);
     assert_eq!(sum(&std::fs::read(dir.join("h.json")).unwrap()), "880d9fd3c364b5f7");
-    for (verb, want) in [("estimate", "b07a6b07390ff523"), ("clashes", "0250881a220082d8"), ("vif", "14bd89dcaf5908e3")] {
+    for (verb, want) in [("estimate", "f4e624b8646cd803"), ("clashes", "0250881a220082d8"), ("vif", "14bd89dcaf5908e3")] {
         let said = ok(&dir, &[verb, "h.json"]);
         assert_eq!(sum(said.as_bytes()), want, "{verb} of the sample house moved");
     }

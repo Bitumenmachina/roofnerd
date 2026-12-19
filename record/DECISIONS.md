@@ -19309,3 +19309,36 @@ The pages are opened now (`record/research/survey-rounding-1219.md`).
 
 Contract 411A (`record/handoff/contracts/contract-411A.md`) is points 2 to 4.
 It is issued when 410Y is in: both change the yard's sheet.
+
+## Call 412: the tool card is whole in every window (contract 406C, run and judged) (2026-12-19)
+
+The worker's mend is one line: the card's least width is none
+(`crates/app/src/panels.rs`), so the card is as narrow as its line and its
+parts go down a line whole. The lead ran `cardw` on 649db394: passed on the
+first run, 71 lines, none red. A judge that did not build it read its twelve
+pictures by seat (`record/research/judgment-card-1219.md`): the card is whole
+at every size, nothing cut, nothing under another panel.
+
+**Expectations moved, as call 406 said they would**: K7's boxes for Wall and
+Door at the wide window are `16, 816, 980 by 56` (the card at its full 980,
+where it was narrower before "Priced as"); K4's height allowance for Wall and
+Door is 140 units (two lines of parts and the hint); K9 is new ("Priced as"
+whole at every window). No test was removed or renamed.
+
+**What the judge found beside it, and what is done with each.**
+- K1: at 1024 by 696 with the largest lettering the card and the dock cover a
+  third of the plan. Section G line 1 gives its numbers at 1600 by 960 and
+  1366 by 768, where the card passes (13 % at the wide window). Owed to the
+  layout: a number for the small window, and the card out of the way of what
+  is being drawn. Written in STATUS.
+- K4, K6: the hint wraps mid-phrase at the wide window; a tip of the dock is
+  cut by the window's edge at one size. Owed, small, with the words pass.
+- K5: the hint names keys (Tab, Enter, Esc). They are the keys' names on the
+  keyboard and stay.
+- K2, K3, K7: read and left: inside the standard's numbers.
+
+The README's install line names `openbox`, `tint2` and `x11-utils`:
+`demos/screensw.sh` needs them and the line did not say so.
+
+**406C is accepted** when the commit's check passes on the commit this call is
+in; STATUS then says so.

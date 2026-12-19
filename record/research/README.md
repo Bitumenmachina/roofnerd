@@ -10,7 +10,7 @@ findings is a call in `../DECISIONS.md` (`../DECISIONS-index.md` finds it).
 
 ## What is here, by name
 
-Counted with `ls` on 2026-12-19: 225 files and the folder `sweep/`.
+Counted with `ls` on 2026-12-19: 227 files and the folder `sweep/`.
 
 | Files | How many | What they are |
 |---|---:|---|
@@ -54,6 +54,8 @@ the edge of the craft. Its `README.md` says more.
   layout for the sample house for each (call 407).
 - `judgment-samplejob-1219.md`: a judge as estimator, yard, subcontractor and builder on the
   sample house made from the starter's assemblies; fifteen findings (call 402).
+- `judgment-card-1219.md`: a judge of pictures on the tool card at four windows after the
+  mend of contract 406C: whole at every size; eight lesser findings (call 412).
 - `judgment-sample-seats-1219.md`: a judge from the yard's, the framer's, the painter's, the
   roofer's and the estimator's seats on the same house after contracts 399D and 402L: the
   money right to the cent, and what the sample leaves out by trade (call 410).

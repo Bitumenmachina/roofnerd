@@ -497,8 +497,9 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                 vec![text(format!("{title}: materials to quote"))],
                 vec![text("Quantities only, by what is bought and the unit it is bought by. None of our prices are in this list.")],
                 vec![],
-                // The yard's price goes in the last column, empty here (call 389 point 1): every other stays where it was.
-                ["What to quote", "Quantity", "Unit", "Lines", "How sure", "Note", "Work", "Price"].iter().map(|h| text(*h)).collect(),
+                // The yard's price goes in the last column, empty here (call 389 point 1): every other stays where it was. It
+                // says per what (call 410 point 4): a row's total typed in a column headed "Price" was taken as a unit price.
+                ["What to quote", "Quantity", "Unit", "Lines", "How sure", "Note", "Work", "Unit price"].iter().map(|h| text(*h)).collect(),
             ];
             // By what is bought and its unit, in the order the estimate first names each.
             let mut groups: Vec<(String, String, Vec<&SheetLine>)> = Vec::new();

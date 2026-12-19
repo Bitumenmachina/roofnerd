@@ -215,7 +215,7 @@ if not ok:
     print("FAIL: a trim line's quantity or dollars is not the hand figure"); sys.exit(1)
 PY
 "$P" estimate "$T/sixteen.json" > "$T/sixteen.estimate.txt"
-[ "$(sha "$T/sixteen.estimate.txt")" = b07a6b07390ff523 ] || { echo "FAIL: the sample whole house's estimate is not what it was"; exit 1; }
+[ "$(sha "$T/sixteen.estimate.txt")" = f4e624b8646cd803 ] || { echo "FAIL: the sample whole house's estimate is not what it was"; exit 1; }
 echo "    the sample whole house's estimate: as it was, to the byte"
 
 echo

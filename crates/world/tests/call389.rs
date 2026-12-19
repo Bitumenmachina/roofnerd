@@ -53,7 +53,7 @@ fn heading_row(sheet: &[Vec<String>]) -> usize {
 /// The sheet with the yard's prices typed in its Price column, by what is quoted.
 fn typed_in(mut sheet: Vec<Vec<String>>, prices: &[(&str, &str)]) -> Vec<Vec<String>> {
     let h = heading_row(&sheet);
-    let at = sheet[h].iter().position(|c| c == "Price").unwrap();
+    let at = sheet[h].iter().position(|c| c == "Unit price").unwrap();
     for row in sheet.iter_mut().skip(h + 1) {
         if let Some((_, p)) = prices.iter().find(|(n, _)| row.first().map(String::as_str) == Some(*n)) {
             while row.len() <= at {
@@ -97,7 +97,7 @@ fn y0_the_sheet_to_quote_has_a_last_column_for_the_yards_price_and_keeps_every_o
     let (mut job, _, _) = two_walls();
     let sheet = to_quote(&mut job);
     let h = heading_row(&sheet);
-    assert_eq!(sheet[h], ["What to quote", "Quantity", "Unit", "Lines", "How sure", "Note", "Work", "Price"]);
+    assert_eq!(sheet[h], ["What to quote", "Quantity", "Unit", "Lines", "How sure", "Note", "Work", "Unit price"]);
     assert_eq!(sheet[h - 2][0], "Quantities only, by what is bought and the unit it is bought by. None of our prices are in this list.");
     let body: Vec<&Vec<String>> = sheet.iter().skip(h + 1).filter(|r| !r.is_empty()).collect();
     assert_eq!(body.len(), 12, "{body:?}");
@@ -371,7 +371,7 @@ fn y10_a_sheet_to_quote_with_no_price_column_is_refused_and_the_job_is_as_it_was
     }).collect();
     let before = buildos_world::file::save(&mut job);
     let why = tables::prices_in(&mut job, &sheet, None, Some("North Yard"), false, Some(quote())).unwrap_err();
-    assert_eq!(why, "this sheet to quote has no Price column: write the sheet again (export supplier) and send that one");
+    assert_eq!(why, "this sheet to quote has no Unit price column: write the sheet again (export supplier) and send that one");
     assert_eq!(buildos_world::file::save(&mut job), before);
 }
 

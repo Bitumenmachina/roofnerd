@@ -77,7 +77,7 @@ echo "== y0"
 "$P" export supplier "$J" "$T/quote.csv" >/dev/null 2>&1
 "$P" export supplier "$J" "$T/quote.xlsx" >/dev/null 2>&1
 SHEET="$(rows "$T/quote.csv")"
-HEAD="What to quote|Quantity|Unit|Lines|How sure|Note|Work|Price"
+HEAD="What to quote|Quantity|Unit|Lines|How sure|Note|Work|Unit price"
 BODY="$(awk -v h="$HEAD" 'got && /./ {print} $0 == h {got=1}' <<<"$SHEET")"
 N="$(grep -c . <<<"$BODY")"
 EMPTY="$(grep -cE '\|$' <<<"$BODY")"
@@ -88,7 +88,7 @@ if [ $FAILS != 0 ]; then echo; echo "yard: y0 fails, and the rest is not run"; e
 
 # ---- y1. The yard's sheet comes back ----
 echo "== y1"
-typed "$T/quote.csv" "$T/back.csv" Price "Wall sheathing=19.10" "Gypsum board=13.90" "Lap siding=4.05" "Paint=0" "Brick ties and flashing=0.42"
+typed "$T/quote.csv" "$T/back.csv" "Unit price" "Wall sheathing=19.10" "Gypsum board=13.90" "Lap siding=4.05" "Paint=0" "Brick ties and flashing=0.42"
 as_book "$T/back.csv" "$T/back.xlsx"
 for back in back.csv back.xlsx; do
   JB="$T/y1-$back.json"; cp "$T/drawn.json" "$JB"
@@ -205,7 +205,7 @@ check y7 "$([ $RC = 0 ] && [ "$(has "$OUT" "not used: 0")" = yes ] && [ "$(grep 
 # ---- y8. The earlier price stands, and is said; many changed (call 390, Y2, Y3) ----
 echo "== y8"
 J8="$T/twice.json"; cp "$T/y1-back.csv.json" "$J8"
-typed "$T/quote.csv" "$T/second.csv" Price "Wall sheathing=19.50" "Lap siding=4.15" "Paint=0" "Brick ties and flashing=0.42"
+typed "$T/quote.csv" "$T/second.csv" "Unit price" "Wall sheathing=19.50" "Lap siding=4.15" "Paint=0" "Brick ties and flashing=0.42"
 OUT="$("$P" import prices "$J8" "$T/second.csv" --supplier "North Yard" "${Q[@]}" 2>&1)"; RC=$?
 check y8 "$([ $RC = 0 ] && [ "$(all "$OUT" "1 of them has North Yard's earlier price; it stands" "2 of North Yard's 3 prices changed" "Wall sheathing from North Yard: \$19.10/sheet becomes \$19.50/sheet" "Lap siding from North Yard: \$4.05/SF becomes \$4.15/SF")" = yes ] && [ "$(has "$(entry "$("$P" price "$J8" list 2>&1)" "Gypsum board")" "North Yard  ~ \$13.90/sheet")" = yes ] && echo yes || echo no)" "the second sheet: exit $RC; $(grep -F 'earlier price' <<<"$OUT" | tr -s ' '); $(grep -F 'prices changed' <<<"$OUT" | tr -s ' ') (by hand 2 of the 3 y1 set)"
 
@@ -228,7 +228,7 @@ csv.writer(open(sys.argv[2], "w", newline=""), lineterminator="\n").writerows(ro
 PY
 J10="$T/old.json"; cp "$T/drawn.json" "$J10"
 OUT="$("$P" import prices "$J10" "$T/old.csv" --supplier "North Yard" "${Q[@]}" 2>&1)"; RC=$?
-check y10 "$([ $RC != 0 ] && [ "$(has "$OUT" "this sheet to quote has no Price column: write the sheet again (export supplier) and send that one")" = yes ] && cmp -s "$J10" "$T/drawn.json" && echo yes || echo no)" "exit $RC, the job as it was; $(one "$OUT" | sed "s|$T/||")"
+check y10 "$([ $RC != 0 ] && [ "$(has "$OUT" "this sheet to quote has no Unit price column: write the sheet again (export supplier) and send that one")" = yes ] && cmp -s "$J10" "$T/drawn.json" && echo yes || echo no)" "exit $RC, the job as it was; $(one "$OUT" | sed "s|$T/||")"
 
 # ---- y11. Quantity 0 in the file (call 390, Y1) ----
 echo "== y11"

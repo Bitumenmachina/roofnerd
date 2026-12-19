@@ -162,10 +162,10 @@ fn point_10_a_price_is_dollars_and_1e3_is_not_a_price() {
     let how = Entered { status: Status::Assumed, source: "made-up list" };
     for text in ["1e3", "$1e3", "1E3", "$1.5e2"] {
         let why = buildos_world::pricelist::set_price(&mut job, "Wall oven, 27 in", None, Some(text), how).unwrap_err();
-        assert!(why.contains("is not a figure") && why.contains("$180/EA"), "{text}: {why}");
+        assert!(why.contains("is not a figure") && why.contains("$4.25/EA"), "{text}: {why}");
     }
     // A price to a fraction of a cent, and a thousands comma, are taken as before.
     assert!(buildos_world::pricelist::set_price(&mut job, "Wall oven, 27 in", None, Some("$1,850.456"), how).is_ok());
     let why = buildos_world::pricelist::set_price(&mut job, "Wall oven, 27 in", None, Some("1850 each"), how).unwrap_err();
-    assert!(why.contains("is not a figure") && why.contains("$180/EA"), "{why}");
+    assert!(why.contains("is not a figure") && why.contains("$4.25/EA"), "{why}");
 }

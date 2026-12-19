@@ -127,7 +127,7 @@ Each line is ordered by itself and the sheet adds what each orders.
 
 ## Five prices typed on that sheet
 
-The sheet goes out (`export supplier`), a yard types five prices in its Price column,
+The sheet goes out (`export supplier`), a yard types five prices in its Unit price column,
 and it comes back as the job's own prices (`import prices` with no `--supplier`,
 `--status Known --source "a yard's prices on our sheet (made up)"`): every material
 of the house has a price already, and a supplier's quote never writes over the job's

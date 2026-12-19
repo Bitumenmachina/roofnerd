@@ -545,7 +545,11 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
     }
     let rate = |v: Option<&buildos_world::Val<f64>>| v.and_then(|v| v.value.map(|x| format!(" at {}{} %", v.status.flag().trim_end(), view::rate(x)))).unwrap_or_default();
     out.push_str(&line(&format!("Overhead{}", rate(est.markup.as_ref().map(|m| &m.overhead))), &est.overhead));
-    out.push_str(&line(&format!("Profit{}", rate(est.markup.as_ref().map(|m| &m.profit))), &est.profit));
+    // What profit is taken on, said on its row after the figure, as the allowances' row says its own (call 410, E5): the
+    // job cost and the overhead together. The figure stays in the column of the others.
+    let profit_rate = rate(est.markup.as_ref().map(|m| &m.profit));
+    let profit_row = line(&format!("Profit{profit_rate}"), &est.profit);
+    out.push_str(&if profit_rate.is_empty() || est.profit.value.is_none() { profit_row } else { format!("{}   on cost and overhead\n", profit_row.trim_end()) });
     out.push_str(&line("PRICE", &est.price));
     if est.price.value.is_some() && !est.price.note.is_empty() {
         let _ = writeln!(out, "  {:<20}{:>14}   ! {}", "", "", est.price.note);

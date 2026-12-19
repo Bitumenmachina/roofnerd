@@ -22,8 +22,8 @@ barrier; Batt insulation; Lap siding; Corner board; Gypsum board; Paint) and
 "Brick ties and flashing", a line of wall 2 that names no material (call 385).
 
 - **y0, the sheet to quote has a place for the yard's price.** `export
-  supplier <job> quote.csv`: the heading row ends with a column "Price", empty
-  on all 12 rows; every column that was there is where it was. Its second line
+  supplier <job> quote.csv`: the heading row ends with a column "Unit price" (headed "Price" until call
+  410), empty on all 12 rows; every column that was there is where it was. Its second line
   still says none of our prices are in it. The same for `quote.xlsx`.
 - **y1, the yard's sheet comes back.** On a copy of `quote.csv` the yard has
   typed: Wall sheathing 19.10, Gypsum board 13.90, Lap siding 4.05, Paint 0,
@@ -106,9 +106,9 @@ and the rest is not run.
   changed" (N as the sheet of y1 set).
 - **y9, a counter man's unit (Y6).** A row whose Unit reads "each" for a
   material bought by the EA is taken; "pcs" the same.
-- **y10, an old sheet (Y8).** The sheet to quote with its Price column
+- **y10, an old sheet (Y8).** The sheet to quote with its Unit price column
   cut away: refused, the job as it was, in words that name the missing
-  Price column.
+  column.
 - **y11, quantity 0 in the file (Y1).** A wall with no corner: its corner
   boards line is 0.00 LF; the estimate written out carries "the line's
   quantity is 0, so it comes to nothing" on that row.

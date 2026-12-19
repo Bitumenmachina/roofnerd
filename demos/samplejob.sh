@@ -110,7 +110,7 @@ echo "== s4"
 "$P" export supplier "$J" "$T/quote.csv" >/dev/null 2>&1
 "$P" export supplier "$J" "$T/quote.xlsx" >/dev/null 2>&1
 SHEET="$(rows "$T/quote.csv")"
-HEAD="What to quote|Quantity|Unit|Lines|How sure|Note|Work|Price"
+HEAD="What to quote|Quantity|Unit|Lines|How sure|Note|Work|Unit price"
 BODY="$(awk -v h="$HEAD" 'got && /./ {print} $0 == h {got=1}' <<<"$SHEET" | grep -vE '^Not in this list|^\|')"
 N="$(grep -c . <<<"$BODY")"
 ZEROS="$(awk -F'|' '$2 == "0" || $2 == "0.00" || $2 == "" {print $1}' <<<"$BODY" | tr '\n' ';')"
@@ -124,7 +124,7 @@ echo "== s5"
 FIVE=("Wall sheathing=20.90" "Plate, 2x6=13.10" "Downspout=70.00" "Door hardware=139.00" "Window unit=1050.00")
 BEFORE="$(dollars "$(recap "$EST" "Material")")"
 for back in back.csv back.xlsx; do
-  typed "$T/quote.${back#back.}" "$T/$back" Price "${FIVE[@]}"
+  typed "$T/quote.${back#back.}" "$T/$back" "Unit price" "${FIVE[@]}"
   JB="$T/s5-$back.json"; cp "$T/fresh.json" "$JB"
   OUT="$("$P" import prices "$JB" "$T/$back" --status Known --source "a yard's prices on our sheet (made up)" 2>&1)"; RC=$?
   echo "$OUT" > "$T/s5-$back.txt"
