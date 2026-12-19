@@ -19093,3 +19093,28 @@ hash. Both ways of running it pass, 55 comparisons.
 **Owed before this is accepted.** The commit's check; the whole check once more
 with the mend in; every window demonstration (which is also the proof still
 owed for call 397). Then call 246 point 5.
+
+## Call 406: the card that says "Priced as" is whole in every window; contract 406C (2026-12-19)
+
+The window run on the moved tree found `cardw` red twice, the same lines each
+time: f-Wall-K1 (in the window of 1024 by 696 at the third step the Wall card is
+1,020 dots wide in 976 of room) and K7 for Wall and Door (980 by 56 at 16, 816,
+against 794 by 56 and 785 by 54 "of before"). `cardw` last passed on 2026-12-09;
+call 378 put "Priced as" on the Wall, Door, Window and Floor cards on 2026-12-17
+and was accepted (call 383) on runs that did not include `cardw`. The lead's
+fault: a change to a card was accepted without the card's own demonstration.
+
+**Decided.**
+1. **K1 is a defect and is mended**: "Priced as" with what it reads is a part
+   like any other (call 283): never cut or squeezed, and it goes down a line
+   whole where the line has no room. No card is wider than the window less its
+   margins, at any of the three windows.
+2. **K7's boxes of before move for Wall and Door**, because the card is wider by
+   a part call 378 put there on purpose: the new boxes are what the mended card
+   measures at 1600 by 960, written into the script with this call named. The
+   rule of K7 is as it was.
+3. **K4 for a card that says "Priced as"**: no taller than 140 units (a line of
+   parts, a line for "Priced as" where it goes down, two lines of hint, by the
+   hand figures of `demos/cardw.md`: 6 + 40 + 6 + 40 + 6 + 32.4 + 6 = 136.4).
+   A card without it stays at 100.
+4. From here a change to a card is accepted only with `cardw` among its runs.
