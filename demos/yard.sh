@@ -283,7 +283,7 @@ echo "== y14"
 JX="$T/existing.json"; cp "$T/drawn.json" "$JX"
 "$P" mark "$JX" "$W2" existing --keep --status Known --source made-up >/dev/null 2>&1
 "$P" export supplier "$JX" "$T/ex.csv" >/dev/null 2>&1
-for want in "Weather barrier=1|roll|new work and existing to remain; 0.4 roll worked out" "Paint=2|gal|new work and existing to remain; 1.8 gal worked out" "Stud, 2x6=36|EA|new work and existing to remain" "Brick ties and flashing=180|SF|existing to remain" "Lap siding=180|SF|"; do
+for want in "Weather barrier=1|roll|includes 0.2 roll on work existing to remain; 0.4 roll worked out" "Paint=2|gal|includes 0.9 gal on work existing to remain; 1.8 gal worked out" "Stud, 2x6=36|EA|includes 18 EA on work existing to remain" "Brick ties and flashing=180|SF|all of it on work existing to remain" "Lap siding=180|SF|"; do
   name="${want%%=*}"; got="$(qun "$T/ex.csv" "$name")"
   check "y14 ($name)" "$([ "$got" = "${want#*=}" ] && [ "$(cell "$T/ex.csv" "$name" Work)" = "" ] && echo yes || echo no)" "$name: $got (by hand ${want#*=}); a Work column: \"$(cell "$T/ex.csv" "$name" Work)\" (by hand none)"
 done
@@ -308,6 +308,84 @@ typed "$T/sq.csv" "$T/sq-total.csv" "Unit price" "Weather barrier=525.00"
 OUT="$("$P" import prices "$SJ3" "$T/sq-total.csv" "${K411[@]}" 2>&1)"; RC=$?
 NOTE411="Weather barrier: \$525.00/roll is 3 times \$175.00: it reads like the row's total; a unit price was wanted"
 check y16 "$([ $RC = 0 ] && [ "$(has "$OUT" "Weather barrier: \$175.00/roll becomes \$525.00/roll")" = yes ] && [ "$(grep -cF "  NOTE: $NOTE411" <<<"$OUT")" = 1 ] && echo yes || echo no)" "exit $RC; $(grep -F 'Weather barrier:' <<<"$OUT" | tr -s ' ' | tr '\n' ';' | cut -c1-220) (by hand once: $NOTE411)"
+
+# ---- y17 to y20. Work not new said with its quantity; a row quotes what it can; a counter's units; the count (call 418) ----
+echo "== y17"
+for want in "Stud, 2x6=36|EA|includes 18 EA on work existing to remain" "Plate, 2x6=10|piece|includes 5 piece on work existing to remain" "Wall sheathing=12|sheet|includes 6 sheet on work existing to remain" "Weather barrier=1|roll|includes 0.2 roll on work existing to remain; 0.4 roll worked out" "Batt insulation=360|SF|includes 180 SF on work existing to remain" "Gypsum board=14|sheet|includes 7 sheet on work existing to remain" "Paint=2|gal|includes 0.9 gal on work existing to remain; 1.8 gal worked out" "Brick ties and flashing=180|SF|all of it on work existing to remain" "Lap siding=180|SF|"; do
+  name="${want%%=*}"; got="$(qun "$T/ex.csv" "$name")"
+  check "y17a ($name)" "$([ "$got" = "${want#*=}" ] && echo yes || echo no)" "wall 2 existing: $name: $got (by hand ${want#*=})"
+done
+JD="$T/demolish.json"; cp "$JX" "$JD"
+"$P" mark "$JD" "$W1" demolish --keep --status Known --source made-up >/dev/null 2>&1
+"$P" export supplier "$JD" "$T/dm.csv" >/dev/null 2>&1
+for want in "Stud, 2x6=36|EA|includes 18 EA on work existing to remain, 18 EA on work to demolish" "Weather barrier=1|roll|includes 0.2 roll on work existing to remain, 0.2 roll on work to demolish; 0.4 roll worked out" "Lap siding=180|SF|all of it on work to demolish" "Brick ties and flashing=180|SF|all of it on work existing to remain"; do
+  name="${want%%=*}"; got="$(qun "$T/dm.csv" "$name")"
+  check "y17b ($name)" "$([ "$got" = "${want#*=}" ] && echo yes || echo no)" "wall 1 then to demolish: $name: $got (by hand ${want#*=})"
+done
+echo "== y18"
+SM="$T/sample-marked.json"; cp "$SJ" "$SM"
+"$P" mark "$SM" wall-0010 existing --keep --status Known --source made-up >/dev/null 2>&1
+"$P" mark "$SM" wall-0011 demolish --keep --status Known --source made-up >/dev/null 2>&1
+"$P" material "$SM" "Rug pad" SF >/dev/null 2>&1
+for room in room-0039 room-0043; do
+  "$P" line "$SM" "$room" "Rug pad" "floor_area" --cost-type material >/dev/null 2>&1
+  "$P" set "$SM" "$room" made_of "Rug pad" --line "Rug pad" >/dev/null 2>&1
+done
+"$P" export supplier "$SM" "$T/sm.csv" >/dev/null 2>&1
+LEFT="2 of its lines have no quantity and are not in this: living room; office"
+for want in "Gypsum board=213|sheet|$LEFT; includes 12 sheet on work existing to remain, 10 sheet on work to demolish" "Paint=30|gal|$LEFT; includes 1.65 gal on work existing to remain, 1.4 gal on work to demolish; 29.2346 gal worked out" "Hardwood flooring=1161.2305|SF|$LEFT" "Base and trim=342.675|LF|$LEFT; bath: less 6.3 ft behind 2 things set against the walls" "Rug pad=no quantity|SF|2 of its lines have no quantity: living room; office"; do
+  name="${want%%=*}"; got="$(qun "$T/sm.csv" "$name")"
+  sure="$(cell "$T/sm.csv" "$name" "How sure")"
+  case "$name" in "Rug pad") want_sure=Unknown ;; "Hardwood flooring"|"Base and trim") want_sure=Known ;; *) want_sure=Assumed ;; esac
+  check "y18 ($name)" "$([ "$got" = "${want#*=}" ] && [ "$sure" = "$want_sure" ] && echo yes || echo no)" "$name: $got, $sure (by hand ${want#*=}, $want_sure)"
+done
+check "y18 (no empty brackets)" "$([ "$(grep -cF '()' "$T/sm.csv")" = 0 ] && echo yes || echo no)" "$(grep -cF '()' "$T/sm.csv") rows with empty brackets (by hand 0)"
+echo "== y19"
+# One material bought by the unit, ordered at so many SF to it to the exact amount, two lines of 600 SF and 250 SF: `stock <unit> <SF to the unit>`.
+stock() {
+  local J="$T/stock-$1.json"
+  "$P" new "$J" "One made-up material (not a real job)" >/dev/null
+  "$P" material "$J" "Stock" "$1" >/dev/null
+  "$P" set "$J" Stock order "$2 SF/$1" "${A[@]}" >/dev/null
+  "$P" line "$J" job-0001 "Stock, deck" "600 SF" --cost-type material "${A[@]}" >/dev/null
+  "$P" line "$J" job-0001 "Stock, rail" "250 SF" --cost-type material "${A[@]}" >/dev/null
+  "$P" set "$J" job-0001 made_of Stock --line "Stock, deck" >/dev/null
+  "$P" set "$J" job-0001 made_of Stock --line "Stock, rail" >/dev/null
+  "$P" export prices "$J" "$T/stock.csv" >/dev/null
+  python3 -I - "$T/stock.csv" <<'PY3'
+import csv, sys
+rows = list(csv.reader(open(sys.argv[1])))
+at = rows[0].index("Whole ones only")
+for r in rows[1:]:
+    r[at] = "no"
+csv.writer(open(sys.argv[1], "w", newline=""), lineterminator="\n").writerows(rows)
+PY3
+  "$P" import prices "$J" "$T/stock.csv" >/dev/null 2>&1
+  "$P" export supplier "$J" "$T/stock-$1.csv" >/dev/null 2>&1
+  qun "$T/stock-$1.csv" Stock
+}
+for unit in gallon gallons pc pcs bx ctn carton cartons bdl bdls rl rls sht shts; do
+  got="$(stock "$unit" 250)"
+  check "y19 ($unit)" "$([ "$got" = "4|$unit|3.4 $unit worked out" ] && echo yes || echo no)" "Stock by the $unit: $got (by hand 2.4 + 1 = 3.4, so 4|$unit|3.4 $unit worked out)"
+done
+got="$(stock SQ 100)"
+check "y19 (SQ)" "$([ "$got" = "8.5|SQ|" ] && echo yes || echo no)" "Stock by the SQ: $got (by hand 6 + 2.5 = 8.5, left as worked out)"
+echo "== y20"
+SAID_CSV="$("$P" export supplier "$SJ" "$T/c20.csv" 2>&1)"; SAID_BOOK="$("$P" export supplier "$SJ" "$T/c20.xlsx" 2>&1)"
+NJ="$T/no-cost-type.json"; "$P" sample "$NJ" >/dev/null 2>&1
+SAID_NONE="$("$P" export supplier "$NJ" "$T/n20.csv" 2>&1)"
+check y20a "$([ "$(has "$SAID_CSV" ", 51 rows to quote")" = yes ] && [ "$(has "$SAID_BOOK" "; 51 rows to quote")" = yes ] && [ "$(has "$SAID_NONE" ", 0 rows to quote")" = yes ] && [ "$(has "$SAID_NONE" "under its headings")" = no ] && [ "$(has "$(rows "$T/n20.csv")" "Not in this list")" = yes ] && echo yes || echo no)" "the sample: $(sed "s|$T/||g" <<<"$SAID_CSV" | cut -c1-170); the workbook: $(sed "s|$T/||g" <<<"$SAID_BOOK" | cut -c1-170); a job of lines with no cost type: $(sed "s|$T/||g" <<<"$SAID_NONE" | cut -c1-170) (by hand 51, 51, 0)"
+FMT="$(python3 -I - "$T/c20.xlsx" <<'PY4'
+import sys, openpyxl
+ws = openpyxl.load_workbook(sys.argv[1]).worksheets[0]
+rows = list(ws.iter_rows())
+head = next(i for i, r in enumerate(rows) if r[0].value == "What to quote")
+for name in ("Paint", "Concrete"):
+    c = next(r for r in rows[head + 1:] if r[0].value == name)[1]
+    print(f"{name}={c.value}|{c.number_format}")
+PY4
+)"
+check y20b "$([ "$FMT" = "$(printf 'Paint=34|#,##0\nConcrete=24.6816|#,##0.00##')" ] && echo yes || echo no)" "the workbook's Quantity: $(tr '\n' ' ' <<<"$FMT")(by hand Paint=34|#,##0 Concrete=24.6816|#,##0.00##)"
 
 # ---- y6. Nothing else moved ----
 echo "== y6"

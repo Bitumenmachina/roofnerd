@@ -369,6 +369,8 @@ pub enum Cell {
     Text(String),
     /// A quantity, a rate or a count, shown to as many places as it has, up to four.
     Number(f64),
+    /// A quantity that is a whole number, shown as one: "34", not "34.00" (the yard's sheet, call 418 point 6).
+    Whole(f64),
     Dollars(f64),
     /// A formula, with what it comes to as it is written, so a reader that does not
     /// work formulas out still shows the figure. Shown as dollars.
@@ -402,6 +404,7 @@ pub fn xlsx(tabs: &[Tab]) -> Result<Vec<u8>, String> {
     // whole 40 as "40." with a point and nothing after it.)
     let figure = Format::new().set_num_format("#,##0.00##");
     let count = Format::new().set_num_format("0");
+    let whole = Format::new().set_num_format("#,##0");
     for tab in tabs {
         let sheet = book.add_worksheet();
         // A formula that comes to nothing is written with nothing, not with 0 (J17C-5).
@@ -425,6 +428,9 @@ pub fn xlsx(tabs: &[Tab]) -> Result<Vec<u8>, String> {
                     }
                     Cell::Number(x) => {
                         sheet.write_number_with_format(r, c, *x, &figure).map_err(fault)?;
+                    }
+                    Cell::Whole(x) => {
+                        sheet.write_number_with_format(r, c, *x, &whole).map_err(fault)?;
                     }
                     Cell::Dollars(x) => {
                         sheet.write_number_with_format(r, c, *x, &dollars).map_err(fault)?;
@@ -469,6 +475,7 @@ pub fn workbook(sheets: &[buildos_world::export::OutSheet]) -> Result<(Vec<u8>, 
                             Out::None => Cell::Empty,
                             Out::Text(t) => Cell::Text(t.clone()),
                             Out::Number(x) => Cell::Number(*x),
+                            Out::Whole(x) => Cell::Whole(*x),
                             Out::Dollars(x) => Cell::Dollars(*x),
                             Out::Formula { text, value } => Cell::Formula { text: text.clone(), value: *value },
                             Out::FormulaCount { text, value } => Cell::FormulaCount { text: text.clone(), value: *value },

@@ -82,7 +82,7 @@ pub(super) fn unit_as_written(unit: &str) -> String {
 
 /// A unit as a price list's row writes it: as `unit_as_written`, and a count as a counter man writes it ("each", "ea",
 /// "pc", "pcs", "piece", "pieces", any case, a full stop after it) is EA (call 390, Y6).
-pub(super) fn list_unit(unit: &str) -> String {
+pub(crate) fn list_unit(unit: &str) -> String {
     let u = unit_as_written(unit);
     if ["each", "ea", "pc", "pcs", "piece", "pieces"].iter().any(|w| u.eq_ignore_ascii_case(w)) {
         "EA".to_string()

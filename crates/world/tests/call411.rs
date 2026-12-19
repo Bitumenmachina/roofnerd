@@ -7,7 +7,7 @@
 mod common;
 
 use buildos_world::editing::{self as ed, Entered};
-use buildos_world::export::{self, Lens};
+use buildos_world::export::{self, Lens, Out};
 use buildos_world::sample;
 use buildos_world::tables;
 use buildos_world::value::Status;
@@ -161,10 +161,10 @@ fn y14_the_work_columns_words_begin_the_note() {
     ed::mark(&mut job, &[two], WorkStatus::Existing, ed::ItsLines::Keep, Entered { status: Status::Known, source: "made-up" }).unwrap();
     let sheet = to_quote(&mut job);
     assert_eq!(sheet[heading_row(&sheet)], HEADINGS);
-    assert_eq!(qun(&sheet, "Weather barrier"), three("1", "roll", "new work and existing to remain; 0.4 roll worked out"));
-    assert_eq!(qun(&sheet, "Paint"), three("2", "gal", "new work and existing to remain; 1.8 gal worked out"));
-    assert_eq!(qun(&sheet, "Stud, 2x6"), three("36", "EA", "new work and existing to remain"));
-    assert_eq!(qun(&sheet, "Brick ties and flashing"), three("180", "SF", "existing to remain"));
+    assert_eq!(qun(&sheet, "Weather barrier"), three("1", "roll", "includes 0.2 roll on work existing to remain; 0.4 roll worked out"));
+    assert_eq!(qun(&sheet, "Paint"), three("2", "gal", "includes 0.9 gal on work existing to remain; 1.8 gal worked out"));
+    assert_eq!(qun(&sheet, "Stud, 2x6"), three("36", "EA", "includes 18 EA on work existing to remain"));
+    assert_eq!(qun(&sheet, "Brick ties and flashing"), three("180", "SF", "all of it on work existing to remain"));
     assert_eq!(qun(&sheet, "Lap siding"), three("180", "SF", ""));
     assert_eq!(cell(&sheet, "Lap siding", "Work"), "(no column)");
 }
@@ -202,4 +202,74 @@ fn y16_a_roll_rows_total_typed_as_its_price_is_said_from_the_whole_rolls() {
     assert_eq!(b.done, ["Weather barrier: $175.00/roll becomes $525.00/roll"]);
     let said: Vec<&String> = b.notes.iter().filter(|n| n.contains("row's total")).collect();
     assert_eq!(said, ["Weather barrier: $525.00/roll is 3 times $175.00: it reads like the row's total; a unit price was wanted"]);
+}
+
+// Call 418 points 3 to 6 (contract 411C): the Note says how much of a row is on work not new; a row some of whose lines
+// have no quantity quotes the rest and names what it left out; a counter's units; a whole quantity is a whole number.
+// The figures are worked by hand in `demos/yard.md` (y17 to y20).
+
+#[test]
+fn y17_work_not_new_is_said_with_its_quantity() {
+    let (mut job, one, two) = two_walls();
+    let k = || Entered { status: Status::Known, source: "made-up" };
+    ed::mark(&mut job, std::slice::from_ref(&two), WorkStatus::Existing, ed::ItsLines::Keep, k()).unwrap();
+    let sheet = to_quote(&mut job);
+    assert_eq!(qun(&sheet, "Stud, 2x6"), three("36", "EA", "includes 18 EA on work existing to remain"));
+    assert_eq!(qun(&sheet, "Plate, 2x6"), three("10", "piece", "includes 5 piece on work existing to remain"));
+    assert_eq!(qun(&sheet, "Wall sheathing"), three("12", "sheet", "includes 6 sheet on work existing to remain"));
+    assert_eq!(qun(&sheet, "Weather barrier"), three("1", "roll", "includes 0.2 roll on work existing to remain; 0.4 roll worked out"));
+    assert_eq!(qun(&sheet, "Batt insulation"), three("360", "SF", "includes 180 SF on work existing to remain"));
+    assert_eq!(qun(&sheet, "Gypsum board"), three("14", "sheet", "includes 7 sheet on work existing to remain"));
+    assert_eq!(qun(&sheet, "Paint"), three("2", "gal", "includes 0.9 gal on work existing to remain; 1.8 gal worked out"));
+    assert_eq!(qun(&sheet, "Brick ties and flashing"), three("180", "SF", "all of it on work existing to remain"));
+    assert_eq!(qun(&sheet, "Lap siding"), three("180", "SF", ""));
+    // A second mark: the other wall to demolish. No quantity moves.
+    ed::mark(&mut job, &[one], WorkStatus::Demolish, ed::ItsLines::Keep, k()).unwrap();
+    let sheet = to_quote(&mut job);
+    assert_eq!(qun(&sheet, "Stud, 2x6"), three("36", "EA", "includes 18 EA on work existing to remain, 18 EA on work to demolish"));
+    assert_eq!(qun(&sheet, "Weather barrier"), three("1", "roll", "includes 0.2 roll on work existing to remain, 0.2 roll on work to demolish; 0.4 roll worked out"));
+    assert_eq!(qun(&sheet, "Lap siding"), three("180", "SF", "all of it on work to demolish"));
+    assert_eq!(qun(&sheet, "Brick ties and flashing"), three("180", "SF", "all of it on work existing to remain"));
+}
+
+#[test]
+fn y18_a_row_quotes_the_lines_that_have_a_quantity_and_names_the_rest() {
+    let mut job = sample::house_assembled();
+    let k = || Entered { status: Status::Known, source: "made-up" };
+    ed::mark(&mut job, &["wall-0010".to_string()], WorkStatus::Existing, ed::ItsLines::Keep, k()).unwrap();
+    ed::mark(&mut job, &["wall-0011".to_string()], WorkStatus::Demolish, ed::ItsLines::Keep, k()).unwrap();
+    let sheet = to_quote(&mut job);
+    let left = "2 of its lines have no quantity and are not in this: living room; office";
+    assert_eq!(qun(&sheet, "Gypsum board"), three("213", "sheet", &format!("{left}; includes 12 sheet on work existing to remain, 10 sheet on work to demolish")));
+    assert_eq!(qun(&sheet, "Paint"), three("30", "gal", &format!("{left}; includes 1.65 gal on work existing to remain, 1.4 gal on work to demolish; 29.2346 gal worked out")));
+    assert_eq!(qun(&sheet, "Hardwood flooring"), three("1161.2305", "SF", left));
+    assert_eq!(qun(&sheet, "Base and trim"), three("342.675", "LF", &format!("{left}; bath: less 6.3 ft behind 2 things set against the walls")));
+    // How sure is the counted lines': the board's and the paint's are Assumed, the floor's and the base's Known.
+    for (name, sure) in [("Gypsum board", "Assumed"), ("Paint", "Assumed"), ("Hardwood flooring", "Known"), ("Base and trim", "Known")] {
+        assert_eq!(cell(&sheet, name, "How sure"), sure, "{name}");
+    }
+    assert!(!sheet.iter().flatten().any(|c| c.contains("()")), "empty brackets");
+}
+
+#[test]
+fn y19_a_counters_units_are_sold_whole_and_a_square_is_not() {
+    for unit in ["gallon", "gallons", "GALLON", "pc", "pcs", "PCS", "pc.", "each", "bx", "ctn", "carton", "cartons", "bdl", "bdls", "rl", "rls", "sht", "shts"] {
+        assert!(export::sold_whole(unit), "{unit}");
+        assert_eq!(export::bought_whole(3.4, unit), (4.0, Some(3.4)), "{unit}");
+    }
+    for unit in ["SQ", "sq", "squares", "LF", "SF", "lb", "lbs"] {
+        assert!(!export::sold_whole(unit), "{unit}");
+        assert_eq!(export::bought_whole(8.5, unit), (8.5, None), "{unit}");
+    }
+}
+
+#[test]
+fn y20_a_whole_quantity_is_written_as_a_whole_number_and_a_fraction_as_it_was() {
+    let mut job = sample::house_assembled();
+    let book = export::lens_out(&mut job, Lens::Supplier);
+    let quantity = |name: &str| book[0].rows.iter().find(|r| r.first().map(Out::said).as_deref() == Some(name)).map(|r| r[1].clone()).unwrap();
+    let paint = quantity("Paint");
+    assert_eq!(paint.said(), "34");
+    assert!(!matches!(paint, Out::Number(_)), "{paint:?}");
+    assert_eq!(quantity("Concrete"), Out::Number(24.6816));
 }

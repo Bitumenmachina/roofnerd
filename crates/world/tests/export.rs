@@ -17,7 +17,7 @@ fn job() -> Job {
 
 fn number(c: &Out) -> f64 {
     match c {
-        Out::Number(x) | Out::Dollars(x) => *x,
+        Out::Number(x) | Out::Whole(x) | Out::Dollars(x) => *x,
         Out::Formula { value: Some(x), .. } => *x,
         other => panic!("not a figure: {other:?}"),
     }

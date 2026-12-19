@@ -288,10 +288,12 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
                 Some(Lens::Pm) => (export::lens_out(&mut job, Lens::Pm), "the lines, the budget by cost type and by division, and what is to verify, at cost, with no overhead or profit"),
             };
             let lines: usize = sheets.first().map(|s| s.rows.len().saturating_sub(s.head + 1)).unwrap_or(0);
+            // The yard's sheet counts the rows to quote, not what is under "Not in this list" (call 418 point 6).
+            let to_quote = (what == "supplier").then(|| count(sheets.first().map(export::rows_to_quote).unwrap_or(0), "row to quote", "rows to quote"));
             if workbook {
                 let (bytes, formulas) = buildos_sheets::workbook(&sheets)?;
                 std::fs::write(other, bytes).map_err(|e| format!("cannot write {other}: {e}"))?;
-                say!(told, "wrote {other}: {said} of {path}; {}: {}; {}", count(sheets.len(), "sheet", "sheets"), sheets.iter().map(|s| s.name.as_str()).collect::<Vec<_>>().join(", "), if formulas == 0 { "figures, no formulas".to_string() } else { count(formulas, "figure that is a formula", "figures that are formulas") });
+                say!(told, "wrote {other}: {said} of {path}; {}: {}; {}{}", count(sheets.len(), "sheet", "sheets"), sheets.iter().map(|s| s.name.as_str()).collect::<Vec<_>>().join(", "), if formulas == 0 { "figures, no formulas".to_string() } else { count(formulas, "figure that is a formula", "figures that are formulas") }, to_quote.as_ref().map(|n| format!("; {n}")).unwrap_or_default());
             } else {
                 // The estimate as values is its lines under their headings and nothing
                 // else, so it reads back as an estimate made before.
@@ -300,7 +302,7 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
                     Some(_) => export::values(&sheets),
                 };
                 std::fs::write(other, buildos_sheets::csv(&rows)).map_err(|e| format!("cannot write {other}: {e}"))?;
-                say!(told, "wrote {other}: {said} of {path}, {} under its headings", count(lines, "row", "rows"));
+                say!(told, "wrote {other}: {said} of {path}, {}", to_quote.unwrap_or_else(|| format!("{} under its headings", count(lines, "row", "rows"))));
             }
             Ok(told)
         }
