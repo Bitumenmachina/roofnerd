@@ -17,6 +17,10 @@ use crate::job::Job;
 use crate::units::Len;
 use crate::value::{Status, Val};
 
+/// The sample whole house made the way a job is made (call 399): `plumbline sixteen <file> --assembled`.
+pub mod assembled;
+pub use assembled::house_assembled;
+
 const PLAN: &str = "sample plan A-201";
 /// The sample is fixed data; a failure here is a bug in this file.
 const OK: &str = "the sample job is well formed";

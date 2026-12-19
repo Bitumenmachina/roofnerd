@@ -1,0 +1,158 @@
+#!/usr/bin/env bash
+# The sample whole house made the way a job is made (DECISIONS.md call 399, contract 399D; the house, the steps and the
+# figures are in demos/samplejob.md, written before it was built). Every name and price is made up.
+# Run from the root:  demos/samplejob.sh      PLUMBLINE_BIN=<a folder holding a built plumbline> uses that one and builds nothing.
+# Every point says PASS or FAIL with what it read; the script ends non-zero if any is FAIL. On the program as it was,
+# s1 fails (`sixteen <file> --assembled` is refused) and the rest is not run.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet -p plumbline || exit 1; fi
+P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"
+T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+FAILS=0
+pass() { echo "PASS $1: $2"; }
+fail() { echo "FAIL $1: $2"; FAILS=$((FAILS + 1)); }
+check() { if [ "$2" = yes ]; then pass "$1" "$3"; else fail "$1" "$3"; fi; }
+has() { grep -qF -- "$2" <<<"$1" && echo yes || echo no; }
+all() { for want in "${@:2}"; do [ "$(has "$1" "$want")" = yes ] || { echo no; return; }; done; echo yes; }
+# The first line of a text, cut short (never `head` under pipefail: call 382).
+one() { local x="${1%%$'\n'*}"; echo "${x:0:170}"; }
+# One cost line of one thing as the estimate sheet has it, and the lines under it up to the next line: `block <estimate> <path> <line>`.
+block() { awk -v t="($2)" -v l="  $3 " '/^[^ ]/ {on=index($0, t) > 0; if (got) exit; next} on && got && /^  [^ ]/ {exit} on && index($0, l) == 1 {got=1} got {print}' <<<"$1"; }
+amount_of() { block "$@" | sed -n 1p | grep -oE '\$[0-9,]+\.[0-9]{2}' | tail -n 1; }
+hours_of() { block "$@" | sed -n 1p | grep -oE '[0-9]+\.[0-9]{4} hr' | sed -n 1p; }
+# One row of the price list and the lines under it: `entry <list> <name>`.
+entry() { awk -v n="$2  [" 'index($0, n) == 1 {got=1; print; next} got && /^[^ ]/ {exit} got && /^$/ {exit} got {print}' <<<"$1"; }
+# A row of the recap: `recap <estimate> <row>`, its first dollar figure.
+recap() { awk '/^THE RECAP/ {on=1; next} on' <<<"$1" | grep -E "^  $2 " | sed -n 1p; }
+dollars() { grep -oE '\$[0-9,]+\.[0-9]{2}' <<<"$1" | sed -n 1p | tr -d '$,'; }
+# A CSV file's rows, one a line, cells parted by "|".
+rows() { python3 -I -c 'import csv,sys; [print("|".join(r)) for r in csv.reader(open(sys.argv[1]))]' "$1"; }
+# Type a price into a sheet's cell, by the name in its first column: `typed <in> <out> <column> name=price ...`; a
+# workbook (.xlsx) is typed into as a yard would, in its own cells (openpyxl).
+typed() { python3 -I - "$@" <<'PY'
+import csv, sys
+src, dst, column, *pairs = sys.argv[1:]
+want = dict(p.split("=", 1) for p in pairs)
+if src.endswith(".xlsx"):
+    import openpyxl
+    wb = openpyxl.load_workbook(src); ws = wb.worksheets[0]
+    rows = list(ws.iter_rows())
+    head = next(i for i, r in enumerate(rows) if any(c.value == column for c in r) and r[0].value in ("What to quote", "Material"))
+    at = [c.value for c in rows[head]].index(column)
+    for r in rows[head + 1:]:
+        if r[0].value in want:
+            ws.cell(row=r[0].row, column=at + 1, value=float(want[r[0].value]))
+    wb.save(dst)
+else:
+    rows = list(csv.reader(open(src)))
+    head = next(i for i, r in enumerate(rows) if column in r and r and r[0] in ("What to quote", "Material"))
+    at = rows[head].index(column)
+    for r in rows[head + 1:]:
+        if r and r[0] in want:
+            r.extend([""] * (at + 1 - len(r)))
+            r[at] = want[r[0]]
+    csv.writer(open(dst, "w", newline=""), lineterminator="\n").writerows(rows)
+PY
+}
+
+# ---- s1. The house, priced from the starter; every Material line made of a material of the price list ----
+echo "== s1"
+J="$T/job.json"
+OUT="$("$P" sixteen "$J" --assembled 2>&1)"; RC=$?
+if [ $RC != 0 ] || [ ! -s "$J" ]; then fail s1 "sixteen --assembled: exit $RC; $(one "$OUT" | sed "s|$T/||")"; echo; echo "samplejob: s1 fails, and the rest is not run"; exit 1; fi
+cp "$J" "$T/fresh.json"
+LIST="$("$P" price "$J" list 2>&1)"
+# Every Material line's material, from the saved job: none priced by itself, and each a row of the price list.
+MADE="$(python3 -I - "$J" <<'PY'
+import json, sys
+j = json.load(open(sys.argv[1]))
+lines = [l for e in j["data"] for l in e.get("attributes", {}).get("pl::cost", {}).get("lines", []) if str(l.get("class", "")).lower() == "material"]
+alone = [l["description"] for l in lines if not l.get("made_of")]
+print(len(lines), len(alone), "|".join(sorted({l["made_of"] for l in lines if l.get("made_of")})))
+print("ALONE:" + "|".join(sorted(set(alone))))
+PY
+)"
+read -r NLINES NALONE NAMES <<<"$(sed -n 1p <<<"$MADE")"
+MISSING=""; IFS='|' read -ra EACH <<<"$NAMES"
+for m in "${EACH[@]}"; do [ -n "$(entry "$LIST" "$m")" ] || MISSING="$MISSING|$m"; done
+check s1 "$([ "$NLINES" -gt 0 ] && [ "$NALONE" = 0 ] && [ -z "$MISSING" ] && [ "${#EACH[@]}" -gt 20 ] && echo yes || echo no)" "$NLINES Material lines, $NALONE priced by themselves (by hand 0; $(sed -n 2p <<<"$MADE" | cut -c1-120)); ${#EACH[@]} materials they are made of, missing from the price list: \"${MISSING#|}\" (by hand none)"
+
+# ---- s2. The recap's Labor has hours and dollars ----
+echo "== s2"
+EST="$("$P" estimate "$J" 2>&1)"
+LABOR="$(recap "$EST" "Labor")"
+check s2 "$([ -n "$(dollars "$LABOR")" ] && grep -qE '[0-9.]+ hr' <<<"$LABOR" && [ "$(has "$LABOR" "none")" = no ] && echo yes || echo no)" "the recap: $(tr -s ' ' <<<"$LABOR")"
+
+# ---- s3. The two walls worked by hand ----
+echo "== s3"
+E=wall-0011; Q=wall-0016
+got=""; want=""
+for pair in "Studs, 2x6 at 16 in=\$267.15" "Plates, 2x6=\$81.60" "Headers, two plies=\$59.25" "Rough sills, 2x6=\$6.02" "Wall sheathing=\$192.60" "Weather barrier=\$54.56" "Batt insulation=\$235.60" "Lap siding=\$722.10" "Stone veneer wainscot, 3 ft=\$2,660.00" "Gypsum board, hung and finished=\$127.80" "Paint, two coats=\$104.16" "Frame and sheathe the wall=\$406.00" "Hang the siding=\$298.80"; do
+  got="$got $(amount_of "$EST" "$E" "${pair%%=*}")"; want="$want ${pair#*=}"
+done
+CB="$(block "$EST" "$E" "Corner boards" | sed -n 1p | tr -s ' ')"
+CBLF="$(grep -oE '[0-9]+\.[0-9]{2} LF' <<<"$CB" | sed -n 1p | cut -d' ' -f1)"
+CBAMT="$(amount_of "$EST" "$E" "Corner boards")"
+CBWANT="$(python3 -I -c "import sys; print('\$%.2f' % round(float(sys.argv[1]) * 2.85 + 1e-9, 2))" "${CBLF:-0}")"
+check s3a "$([ "$got" = "$want" ] && [ -n "$CBLF" ] && [ "$CBAMT" = "$CBWANT" ] && echo yes || echo no)" "the east wall ($E):$got (by hand$want); corner boards $CBLF LF, $CBAMT (by hand x \$2.85 = $CBWANT)"
+H1="$(hours_of "$EST" "$E" "Frame and sheathe the wall") $(hours_of "$EST" "$E" "Hang the siding")"
+check s3b "$([ "$H1" = "7.0000 hr 5.5333 hr" ] && echo yes || echo no)" "the east wall's labor: $H1 (by hand 280 / 40 = 7.0000 hr, 166 / 30 = 5.5333 hr)"
+got=""; want=""
+for pair in "Studs, 2x4 at 16 in=\$45.65" "Plates, 2x4=\$26.70" "Gypsum board, both sides=\$113.60" "Paint, both sides=\$90.72" "Frame the partition=\$104.40"; do
+  got="$got $(amount_of "$EST" "$Q" "${pair%%=*}")"; want="$want ${pair#*=}"
+done
+ZERO="$(amount_of "$EST" "$Q" "Headers, two plies")"; SILL="$(block "$EST" "$Q" "Rough sills, 2x4")"
+check s3c "$([ "$got" = "$want" ] && [ "$(hours_of "$EST" "$Q" "Frame the partition")" = "1.8000 hr" ] && [ -z "$SILL" ] && echo yes || echo no)" "the partition at 24 ($Q):$got (by hand$want); its framing $(hours_of "$EST" "$Q" "Frame the partition") (by hand 108 / 60 = 1.8000 hr); its header line \"$ZERO\" (by hand nothing), its rough sill line $([ -z "$SILL" ] && echo "taken off" || echo "still on")"
+
+# ---- s4. The yard's sheet: what a yard sells, in the units it sells them by, no row of 0 ----
+echo "== s4"
+"$P" export supplier "$J" "$T/quote.csv" >/dev/null 2>&1
+"$P" export supplier "$J" "$T/quote.xlsx" >/dev/null 2>&1
+SHEET="$(rows "$T/quote.csv")"
+HEAD="What to quote|Quantity|Unit|Lines|How sure|Note|Work|Price"
+BODY="$(awk -v h="$HEAD" 'got && /./ {print} $0 == h {got=1}' <<<"$SHEET" | grep -vE '^Not in this list|^\|')"
+N="$(grep -c . <<<"$BODY")"
+ZEROS="$(awk -F'|' '$2 == "0" || $2 == "0.00" || $2 == "" {print $1}' <<<"$BODY" | tr '\n' ';')"
+UNITS="$(cut -d'|' -f3 <<<"$BODY" | sort -u | tr '\n' ' ')"
+ODD="$(cut -d'|' -f3 <<<"$BODY" | grep -vxE 'sheet|piece|EA|LF|SF|CY|lb|SQ|roll|bundle' | sort -u | tr '\n' ' ')"
+row() { grep -E "^$1\|" <<<"$BODY" | cut -d'|' -f1-3; }
+check s4 "$([ "$N" -gt 20 ] && [ -z "$ZEROS" ] && [ -z "$ODD" ] && [ "$(row "Wall sheathing")" = "Wall sheathing|84|sheet" ] && [ "$(row "Plate, 2x6")" = "Plate, 2x6|60|piece" ] && echo yes || echo no)" "$N rows; units $UNITS; rows of 0: \"$ZEROS\" (by hand none); $(row "Wall sheathing") (by hand 84 sheets); $(row "Plate, 2x6") (by hand 60 pieces)"
+
+# ---- s5. Five prices typed on that sheet come back and price the job ----
+echo "== s5"
+FIVE=("Wall sheathing=20.90" "Plate, 2x6=13.10" "Downspout=70.00" "Door hardware=139.00" "Window unit=1050.00")
+BEFORE="$(dollars "$(recap "$EST" "Material")")"
+for back in back.csv back.xlsx; do
+  typed "$T/quote.${back#back.}" "$T/$back" Price "${FIVE[@]}"
+  JB="$T/s5-$back.json"; cp "$T/fresh.json" "$JB"
+  OUT="$("$P" import prices "$JB" "$T/$back" --status Known --source "a yard's prices on our sheet (made up)" 2>&1)"; RC=$?
+  echo "$OUT" > "$T/s5-$back.txt"
+  AFTER="$(dollars "$(recap "$("$P" estimate "$JB" 2>&1)" "Material")")"
+  MOVED="$(python3 -I -c "import sys; print('%.2f' % (float(sys.argv[2]) - float(sys.argv[1])))" "$BEFORE" "$AFTER")"
+  check "s5 ($back)" "$([ $RC = 0 ] && [ "$(all "$OUT" "  set: 5" "  not used: 0")" = yes ] && [ "$MOVED" = "-612.00" ] && echo yes || echo no)" "exit $RC; $(grep -E '^  (set|not used):' <<<"$OUT" | tr -s ' ' | tr '\n' ';'); the Material row \$$BEFORE to \$$AFTER, moved $MOVED (by hand -612.00)"
+done
+
+# ---- s6. Three yards side by side on a framing material ----
+echo "== s6"
+STUD="$(entry "$LIST" "Stud, 2x6")"
+check s6 "$([ "$(all "$STUD" "Cedar Flats Lumber (made up)" "Harlow Building Supply (made up)" "North Fork Millwork (made up)" "\$6.85/EA" "\$7.10/EA" "\$7.25/EA")" = yes ] && echo yes || echo no)" "Stud, 2x6 in the price list: $(tr -s ' ' <<<"$STUD" | tr '\n' '|' | cut -c1-260)"
+
+# ---- s7. How sure an amount is, marked ----
+echo "== s7"
+FRAME="$(block "$EST" "$Q" "Frame the partition" | sed -n 1p | tr -s ' ')"
+FIT_PATH="$(grep -oE '^[^ ].*\((fitting-[0-9]+)\)' <<<"$EST" | grep -oE 'fitting-[0-9]+' | sed -n 1p)"
+FIT="$(block "$EST" "$FIT_PATH" "Fitting, installed" | sed -n 1p | tr -s ' ')"
+check s7 "$([ "$(has "$FRAME" '~$104.40')" = yes ] && [ -n "$FIT" ] && [ "$(has "$FIT" ' $38.00')" = yes ] && [ "$(has "$FIT" '~')" = no ] && echo yes || echo no)" "Assumed: \"$FRAME\"; Known ($FIT_PATH): \"$FIT\""
+
+# ---- s8. Nothing else moved ----
+echo "== s8"
+"$P" sixteen "$T/s.json" >/dev/null 2>&1
+"$P" house "$T/h.json" >/dev/null 2>&1
+"$P" sample "$T/m.json" >/dev/null 2>&1
+SUM="$(sha256sum "$T/s.json" | cut -c1-16)"; HSUM="$(sha256sum "$T/h.json" | cut -c1-16)"; MSUM="$(sha256sum "$T/m.json" | cut -c1-16)"
+# house and sample as the program wrote them before call 399 (read off the program at 001509e0).
+check s8 "$([ "$SUM" = 880d9fd3c364b5f7 ] && [ "$HSUM" = 142cf01e4b86939d ] && [ "$MSUM" = 6b0eb1955d4381e6 ] && echo yes || echo no)" "(sha256 begins) sixteen with no flag $SUM, was 880d9fd3c364b5f7; house $HSUM, was 142cf01e4b86939d; sample $MSUM, was 6b0eb1955d4381e6"
+
+echo
+if [ $FAILS = 0 ]; then echo "samplejob: every point passes"; else echo "samplejob: $FAILS points fail"; exit 1; fi
