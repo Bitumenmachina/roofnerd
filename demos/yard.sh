@@ -374,7 +374,7 @@ echo "== y20"
 SAID_CSV="$("$P" export supplier "$SJ" "$T/c20.csv" 2>&1)"; SAID_BOOK="$("$P" export supplier "$SJ" "$T/c20.xlsx" 2>&1)"
 NJ="$T/no-cost-type.json"; "$P" sample "$NJ" >/dev/null 2>&1
 SAID_NONE="$("$P" export supplier "$NJ" "$T/n20.csv" 2>&1)"
-check y20a "$([ "$(has "$SAID_CSV" ", 51 rows to quote")" = yes ] && [ "$(has "$SAID_BOOK" "; 51 rows to quote")" = yes ] && [ "$(has "$SAID_NONE" ", 0 rows to quote")" = yes ] && [ "$(has "$SAID_NONE" "under its headings")" = no ] && [ "$(has "$(rows "$T/n20.csv")" "Not in this list")" = yes ] && echo yes || echo no)" "the sample: $(sed "s|$T/||g" <<<"$SAID_CSV" | cut -c1-170); the workbook: $(sed "s|$T/||g" <<<"$SAID_BOOK" | cut -c1-170); a job of lines with no cost type: $(sed "s|$T/||g" <<<"$SAID_NONE" | cut -c1-170) (by hand 51, 51, 0)"
+check y20a "$([ "$(has "$SAID_CSV" ", 59 rows to quote")" = yes ] && [ "$(has "$SAID_BOOK" "; 59 rows to quote")" = yes ] && [ "$(has "$SAID_NONE" ", 0 rows to quote")" = yes ] && [ "$(has "$SAID_NONE" "under its headings")" = no ] && [ "$(has "$(rows "$T/n20.csv")" "Not in this list")" = yes ] && echo yes || echo no)" "the sample: $(sed "s|$T/||g" <<<"$SAID_CSV" | cut -c1-170); the workbook: $(sed "s|$T/||g" <<<"$SAID_BOOK" | cut -c1-170); a job of lines with no cost type: $(sed "s|$T/||g" <<<"$SAID_NONE" | cut -c1-170) (by hand 59, 59, 0)"
 FMT="$(python3 -I - "$T/c20.xlsx" <<'PY4'
 import sys, openpyxl
 ws = openpyxl.load_workbook(sys.argv[1]).worksheets[0]

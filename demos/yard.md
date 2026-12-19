@@ -138,14 +138,17 @@ written today (each total is the sum of its lines, to four places):
 
 Every other row of the sample's sheet is whole already or in a unit of
 measure (51 rows; the four above are the only rows in a unit sold whole whose
-total is not whole). Every row of the sample is new work, so no Note gains
+total is not whole). Since contract 410C (call 420) the sample's sheet has 59
+rows and four more are rounded, each worked in `demos/samplejob.md` round 8:
+joint compound 63 gal, primer 19 gal, thinset 2 bags, grout 1 bag; the four
+above are as they were. Every row of the sample is new work, so no Note gains
 the work's words.
 
 - **y12, the headings and the second row.** The heading row is
   `What to quote|Quantity|Unit|How sure|Note|Unit price`, once, in the CSV
   and in the workbook; the second row is `Quantities only, by what is bought
   and the unit it is bought by. Quote every row. A quantity marked Assumed can
-  change before the order. None of our prices are in this list.` 51 rows, the
+  change before the order. None of our prices are in this list.` 59 rows, the
   last column of each empty (the sheet of y0's job: 12 and 12).
 - **y13, the four rows bought whole and the rows left as they are.** The
   table above, row by row: Quantity, Unit and the Note as written there.
@@ -264,7 +267,7 @@ remain"), so y14's Notes move to the words of y17.
   the SQ: 6 + 2.5 = 8.5 SQ, left as worked out, Note empty (a yard sells the
   bundle). On the program as it was, each of the fourteen read 3.4.
 - **y20, the count in the reply and the workbook's cell.** `export supplier`
-  of the sample says `51 rows to quote` (CSV and workbook); of a `sample`
+  of the sample says `59 rows to quote` (51 before contract 410C; CSV and workbook); of a `sample`
   job, whose lines have no cost type and are all under "Not in this list", `0
   rows to quote` (it said "8 rows under its headings"). In the sample's
   workbook Paint's Quantity, read back with openpyxl, is 34 with the number
