@@ -10,11 +10,11 @@ findings is a call in `../DECISIONS.md` (`../DECISIONS-index.md` finds it).
 
 ## What is here, by name
 
-Counted with `ls` on 2026-12-19: 224 files and the folder `sweep/`.
+Counted with `ls` on 2026-12-19: 225 files and the folder `sweep/`.
 
 | Files | How many | What they are |
 |---|---:|---|
-| `judgment-*` | 91 | What a judge was asked and what it found. 31 are the numbered judgments, 19 to 27 (`judgment-<n>-brief.md`, `-notes.md`, and `-words.md` for a judgment of the words on screen) and `judgment-240A-pictures.md`; the rest are named by the call or the date they judged |
+| `judgment-*` | 92 | What a judge was asked and what it found. 31 are the numbered judgments, 19 to 27 (`judgment-<n>-brief.md`, `-notes.md`, and `-words.md` for a judgment of the words on screen) and `judgment-240A-pictures.md`; the rest are named by the call or the date they judged |
 | `worker-report-*` | 58 | A worker's notes on its contract, written as it went (`../handoff/contracts/` has the contracts) |
 | `review-*` | 10 | Reviews by other eyes: the 21st review (brief and notes), the reviews of 2026-11-25, and `review-1126-repo.html`, the review of the repository behind call 237 |
 | `*survey*` | 23 | What others do and what the engine gives, read from their own pages and source |
@@ -54,6 +54,9 @@ the edge of the craft. Its `README.md` says more.
   layout for the sample house for each (call 407).
 - `judgment-samplejob-1219.md`: a judge as estimator, yard, subcontractor and builder on the
   sample house made from the starter's assemblies; fifteen findings (call 402).
+- `judgment-sample-seats-1219.md`: a judge from the yard's, the framer's, the painter's, the
+  roofer's and the estimator's seats on the same house after contracts 399D and 402L: the
+  money right to the cent, and what the sample leaves out by trade (call 410).
 - `survey-yard-1219.md` and `survey-rounding-1219.md`: how a yard sells and where a material
   sold whole is rounded up. Leads from search extracts, each file says so (calls 402, 408).
 - `survey-name-1218.md`: the name BuildOS and who else uses it (calls 396, 403).

@@ -249,7 +249,7 @@ fn the_starter_outside_walls_price_the_gable_and_the_inside_does_not() {
     let west = h.walls[3].clone();
     h.job.apply(&west, "Exterior wall, 2x6, lap siding", "the starter library").unwrap();
     h.job.derive();
-    for (line, want) in [("Weather barrier", 184.0), ("Wall sheathing", 184.0), ("Lap siding", 184.0), ("Hang the siding", 184.0), ("Batt insulation", 144.0), ("Gypsum board, hung and finished", 144.0), ("Paint, two coats", 144.0)] {
+    for (line, want) in [("Weather barrier", 184.0), ("Wall sheathing", 184.0), ("Lap siding", 184.0), ("Hang the siding", 184.0), ("Batt insulation", 144.0), ("Gypsum board, hung and finished", 144.0), ("Paint, inside face, two coats", 144.0)] {
         let q = quantity(&mut h.job, &west, line);
         assert_eq!(q.value.map(|v| (v * 100.0).round() / 100.0), Some(want), "{line}: {q:?}");
     }

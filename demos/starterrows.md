@@ -21,7 +21,7 @@ Every figure here is made up; nothing is from a real job.
    sourced to that page by maker and document:
 
 | line | material | ordered by | at | read on |
-| Paint, two coats; Paint, both sides | Paint | gal | 175 SF/gal | Benjamin Moore, Ultra Spec 500 Interior Eggshell Finish N538, Technical Data Sheet: 350 to 400 SF a gallon at the recommended film (4.3 mils wet), one coat; the low end, 350, halved for two coats |
+| Paint, inside face, two coats; Paint, both sides | Paint | gal | 200 SF/gal | Benjamin Moore, Ultra Spec 500 Interior Eggshell T538, Technical Data Sheet (sheet mark T538 US 012725): spread rate 400 to 450 SF a gallon at the recommended film (3.6 to 4.0 mils wet); the low end, 400, halved for two coats. Written first from the product's earlier sheet (N538) as 350 to 400 and 175 SF/gal; call 410 |
 | Weather barrier | Weather barrier | roll | 900 SF/roll | DuPont, Tyvek HomeWrap product page, standard sizes: a roll 9 ft by 100 ft |
 | Underlayment (asphalt shingle roof, standing seam roof) | Underlayment | roll | 1000 SF/roll | IKO, Stormtite Technical Data Sheet: area a roll 1000 ft2, 48 in by 250 ft; its 4 in side and 6 in end laps are not taken off |
 | Vapor barrier under the slab | Vapor barrier | roll | 2940 SF/roll | Stego Industries, Stego Wrap Class A Vapor Retarder (10-Mil) product page: a roll 14 ft by 210 ft, 2,940 ft2 |
@@ -60,7 +60,7 @@ No opening: no header, no sill.
 | Headers, two plies | Header | 0 LF | | |
 | Rough sills, 2x6 | Sill, 2x6 | 0 LF | | |
 | Gypsum board, both sides | Gypsum board | 216 SF | 10 % | 237.6 / 32 = 7.425: 8 sheets |
-| Paint, both sides | Paint | 216 SF | | 216 / 175 = 1.2343 gal |
+| Paint, both sides | Paint | 216 SF | | 216 / 200 = 1.0800 gal |
 | Frame the partition | | 108 SF | | |
 
 (Round 1 had these whole: 2 gal, 1 roll, 2 rolls a plane, 2 rolls. Call 408 took
@@ -83,7 +83,7 @@ to the joists, 40 LF. Subfloor 320 / 32 = 10 sheets.
 Five lines before, four after.
 
 **The outside wall's paint and weather barrier (r4).** Face 30 x 9 = 270 SF; the window
-3 x 4 = 12 SF; net 258 SF; no gable. Paint, two coats: 258 SF / 175 = **1.4743
+3 x 4 = 12 SF; net 258 SF; no gable. Paint, inside face, two coats: 258 SF / 200 = **1.2900
 gal**. Weather barrier, net and gable: 258 + 0 = 258 SF / 900 = **0.2867 roll**.
 
 **A roof plane's underlayment (r5).** Each plane 60 x 20 = 1,200 SF on plan; at 6:12 the
@@ -100,7 +100,7 @@ roll** a plane, 2.6833 on the roof.
 - **r2** the framed floor's lines: no "Floor framing"; Subfloor 10 sheets, joists 16 EA,
   rim 40 LF, the labor 320 SF.
 - **r3** the 2x6 partition's lines, to the table above.
-- **r4** the outside wall's paint 1.4743 gal and weather barrier 0.2867 roll.
+- **r4** the outside wall's paint 1.2900 gal and weather barrier 0.2867 roll.
 - **r5** each roof plane's underlayment 1.3416 roll.
 - **r6** the slab's vapor barrier 1.2245 roll.
 - **r7** each of the four materials is ordered at its figure, Assumed, from the maker's

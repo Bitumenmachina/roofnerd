@@ -19203,3 +19203,71 @@ FILE_NAME words, a written PDF's Producer, a job's id and a job's author.
 
 A worker's piece under a contract when its turn comes; the reader's rule and
 the order are the lead's.
+
+## Call 410: the sample from five seats; contracts 402L and 399D; the paint row's source is corrected (2026-12-19)
+
+A judge that built none of it read the sample house priced from the starter, on
+the checkpoint `fb82f037`, from the yard's, the framer's, the painter's, the
+roofer's and the estimator's seats (`record/research/judgment-sample-seats-1219.md`).
+**What it found right, to the cent:** the recap, the sixteen divisions, 628 lines;
+three walls, the slab, the framed floor and a roof plane worked by hand from the
+thing's own sizes; the shares of a roll and a gallon; five prices typed on the
+yard's sheet and brought back. **Decided:**
+
+1. **The paint rows' coverage is taken from the maker's current sheet** (P4; the
+   lead read that sheet itself). Benjamin Moore's data sheet for Ultra Spec 500
+   Interior Eggshell is T538 (sheet mark "T538 US 012725") and gives a spread
+   rate of 400 to 450 SF a gallon. The rows cited N538, the product's earlier
+   code, at 350 to 400 SF and so 175 SF/gal; the lead has not read that sheet and
+   the maker's product page names only T538. The six rows become **200 SF/gal**:
+   the current sheet's low end, halved for two coats, with the sheet named. This moves every paint line of the
+   sample and of anything priced from the starter. By hand, before the change: the
+   sample's sixteen paint lines go from $1,181.20 to $1,033.55 (22.4683 gal),
+   Material $127,391.15 to **$127,243.50**, job cost to **$337,007.53**, overhead
+   $33,700.75, profit $29,656.66, price **$400,364.94** (the three rows as
+   printed, added; the lead first wrote .95 from the cost times 1.188 unrounded); the east wall's paint
+   $57.04, the partition at 24's $49.68 (`demos/samplejob.md` round 6 has each).
+2. **The row on an outside wall says which face** (P2): "Paint, two coats" on
+   the four outside-wall assemblies is renamed "Paint, inside face, two coats".
+   The siding's own finish is not priced by the starter and that is said in
+   STATUS; it is a row of the painter's piece (point 5).
+3. **Rafters stay Known where the plane is** (F3). A count is as sure as what it
+   is counted from: the sample's planes are entered Known and the spacing is the
+   estimator's own word on the line; the joists read Assumed because nobody said
+   which way they run. The judge's brief said model-made lines were made Assumed;
+   call 402 said that of prices. The brief was wrong, not the program.
+4. **The yard's sheet takes an extended price as a unit price without a word**
+   (Y1): a defect on the money path, mended next and before anything else new.
+   The sheet's column is headed **Unit price** (a list headed "Price" still
+   reads); a row whose price is ten times or a tenth of the price it replaces is
+   taken and **said**, by name, old and new; a row whose price is the old price
+   times its quantity to the cent is said to look like the row's total. The
+   refusal's example for a material bought by the gallon is in gallons (Y5), and
+   "rows above the headings" is counted right. Contract 410Y.
+5. **What the sample leaves out, by trade, is the next work, in this order:**
+   (a) the yard's sheet rounds a material sold whole once on the job's total
+   and drops the columns a counter does not read (call 408 point 2; Y2, Y4);
+   (b) labor for hanging and finishing board, painting, insulating and laying
+   floors, as Labor rows of the starter with no production rate in them, and the
+   Material rows named for the material alone ("Gypsum board", not "hung and
+   finished") (P1, E1); ceilings' board and paint as their own rows (P3, Y3);
+   (c) the roof's hips, ridge board and ceiling joists, drip edge, ice barrier,
+   a boot for each pipe through the roof, attic insulation (F2, R3), and waste
+   on the rows that have none (E4, F5);
+   (d) rows a yard can pull: a length on plates, joists and rafters, a depth on
+   headers, a thickness on sheet goods, an R-value on batts (Y3), with the studs
+   by length and windows by size already owed (call 402);
+   (e) joists that span to a bearing line (F1): the model's, after the rows.
+   Each is a contract with its seat's judge. The trades of call 407 (rooms,
+   electrical, plumbing, HVAC) follow (a) and (b): a yard and a painter open
+   this file before an electrician does.
+6. **Stays, and why:** R2 (who furnishes the metal trim is the estimator's to
+   say on the job; the starter prices it once); E3 (three cents between the
+   yard's rows and the job's lines is the rounding of each line, said in call
+   402); E5 is mended with point 4 (the recap says "on cost and overhead"); E7
+   (stone behind a sill 6 in low) is five square feet and is left.
+7. **Contracts 402L and 399D are accepted when** point 1 and point 2 are in,
+   the whole check and the commit's check pass on that commit, and STATUS says
+   what this call leaves owed. Their window places are in call 406's run.
+
+**As built** is written under this call when the commit's check has passed.

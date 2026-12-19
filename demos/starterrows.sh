@@ -19,10 +19,10 @@ first() { grep -oE '[a-z]+-[0-9]{4}' <<<"$1" | sed -n 1p; }
 # The first line of a text, cut short (never `head` under pipefail: call 382).
 one() { local x="${1%%$'\n'*}"; echo "${x:0:170}"; }
 A=(--status Assumed --source made-up)
-# What one cost line of one thing orders, as the estimate sheet has it: `ordered <estimate> <path> <line>` gives "1.2343 gal" or "11.00 EA".
+# What one cost line of one thing orders, as the estimate sheet has it: `ordered <estimate> <path> <line>` gives "1.08 gal" or "11.00 EA".
 ordered() { awk -v t="($2)" -v l="  $3 " '/^[^ ]/ {on=index($0, t) > 0; next} on && index($0, l) == 1 {print; exit}' <<<"$1" | sed "s/^  $3 *//" | grep -oE '[0-9,]+\.[0-9]{2,4} [A-Za-z]+' | sed -n 1p; }
 # What one line orders as the thing's own figures have it, to four places (the sheet of a job with no price shows two):
-# `to_order <path> <line>` gives "1.2343 gal".
+# `to_order <path> <line>` gives "1.08 gal".
 to_order() { "$P" show "$J" "$1" | grep -F "to order: $2 " | sed -n 1p | sed "s/.*to order: $2 *//" | grep -oE '^[0-9,]+\.[0-9]+ [A-Za-z]+'; }
 # The lines of one thing on the estimate sheet, by name, parted by ";".
 lines_of() { awk -v t="($2)" '/^[^ ]/ {on=index($0, t) > 0; next} on && /^  [^ ]/' <<<"$1" | sed -E 's/^  //; s/ {2,}.*//' | paste -sd';'; }
@@ -79,12 +79,12 @@ WL="$(lines_of "$EST" "$WET")"
 GOT=""; for l in "Studs, 2x6 at 16 in" "Plates, 2x6" "Headers, two plies" "Rough sills, 2x6" "Gypsum board, both sides"; do GOT="$GOT$(ordered "$EST" "$WET" "$l");"; done
 GOT="$GOT$(to_order "$WET" "Paint, both sides");"
 MADE="$(awk -v t="($WET)" '/^[^ ]/ {on=index($0, t) > 0; next} on' <<<"$EST" | grep -oE 'made of "[^"]+"' | sort -u | paste -sd';')"
-check r3 "$([ $WETRC = 0 ] && [ "$WL" = "Studs, 2x6 at 16 in;Plates, 2x6;Headers, two plies;Rough sills, 2x6;Gypsum board, both sides;Paint, both sides;Frame the partition" ] && [ "$GOT" = "11.00 EA;3.00 piece;0.00 LF;0.00 LF;8.00 sheet;1.2343 gal;" ] && [ "$(has "$MADE" 'made of "Stud, 2x6"')" = yes ] && [ "$(has "$MADE" 'made of "Plate, 2x6"')" = yes ] && [ "$(has "$MADE" 'made of "Sill, 2x6"')" = yes ] && echo yes || echo no)" "exit $WETRC, $(one "$WETSAID"); its lines: $WL; ordered $GOT (by hand 11 EA; 3 pieces; 0 LF; 0 LF; 8 sheets; 216 / 175 = 1.2343 gal, its share, call 408); $MADE"
+check r3 "$([ $WETRC = 0 ] && [ "$WL" = "Studs, 2x6 at 16 in;Plates, 2x6;Headers, two plies;Rough sills, 2x6;Gypsum board, both sides;Paint, both sides;Frame the partition" ] && [ "$GOT" = "11.00 EA;3.00 piece;0.00 LF;0.00 LF;8.00 sheet;1.08 gal;" ] && [ "$(has "$MADE" 'made of "Stud, 2x6"')" = yes ] && [ "$(has "$MADE" 'made of "Plate, 2x6"')" = yes ] && [ "$(has "$MADE" 'made of "Sill, 2x6"')" = yes ] && echo yes || echo no)" "exit $WETRC, $(one "$WETSAID"); its lines: $WL; ordered $GOT (by hand 11 EA; 3 pieces; 0 LF; 0 LF; 8 sheets; 216 / 200 = 1.08 gal, its share, call 408); $MADE"
 
 # ---- r4. The outside wall's paint in gallons and its weather barrier in rolls ----
 echo "== r4"
-GOT="$(to_order "$WALL" "Paint, two coats") / $(to_order "$WALL" "Weather barrier")"
-check r4 "$([ "$GOT" = "1.4743 gal / 0.2867 roll" ] && echo yes || echo no)" "the outside wall ($WALL): $GOT (by hand 258 / 175 = 1.4743 gal; 258 / 900 = 0.2867 roll: shares, call 408)"
+GOT="$(to_order "$WALL" "Paint, inside face, two coats") / $(to_order "$WALL" "Weather barrier")"
+check r4 "$([ "$GOT" = "1.29 gal / 0.2867 roll" ] && echo yes || echo no)" "the outside wall ($WALL): $GOT (by hand 258 / 200 = 1.29 gal; 258 / 900 = 0.2867 roll: shares, call 408)"
 
 # ---- r5. Each roof plane's underlayment in rolls ----
 echo "== r5"
@@ -101,7 +101,7 @@ echo "== r7"
 # The order cells of every row made of one material, each "by|at|whole|how sure|where from", the distinct ones.
 orders() { awk -F'|' -v m="$1" '$28 == m {print $17 "|" $18 "|" $19 "|" $20 "|" $21}' <<<"$LIB" | sort -u; }
 OK=yes; SAID=""
-for want in "Paint|gal|175 SF/gal|no|Assumed|Benjamin Moore" "Weather barrier|roll|900 SF/roll|no|Assumed|DuPont" "Underlayment|roll|1000 SF/roll|no|Assumed|IKO" "Vapor barrier|roll|2940 SF/roll|no|Assumed|Stego Industries"; do
+for want in "Paint|gal|200 SF/gal|no|Assumed|Benjamin Moore" "Weather barrier|roll|900 SF/roll|no|Assumed|DuPont" "Underlayment|roll|1000 SF/roll|no|Assumed|IKO" "Vapor barrier|roll|2940 SF/roll|no|Assumed|Stego Industries"; do
   IFS='|' read -r m by at whole how maker <<<"$want"
   O="$(orders "$m")"
   [ "$(grep -c . <<<"$O")" = 1 ] && [ "$(cut -d'|' -f1-4 <<<"$O")" = "$by|$at|$whole|$how" ] && [ "$(has "$(cut -d'|' -f5 <<<"$O")" "$maker")" = yes ] || OK=no

@@ -62,7 +62,7 @@ fn paint_weather_barrier_underlayment_and_vapor_barrier_are_bought_at_a_makers_c
     let mut q = job.world.query::<(&Node, &Kind, &Supply)>();
     let have: Vec<(String, Supply)> = q.iter(&job.world).filter(|(_, k, _)| **k == Kind::Material).map(|(n, _, s)| (n.name.clone(), s.clone())).collect();
     for (material, unit, factor, per, maker) in [
-        ("Paint", "gal", 175.0, "SF/gal", "Benjamin Moore"),
+        ("Paint", "gal", 200.0, "SF/gal", "Benjamin Moore"),
         ("Weather barrier", "roll", 900.0, "SF/roll", "DuPont"),
         ("Underlayment", "roll", 1000.0, "SF/roll", "IKO"),
         ("Vapor barrier", "roll", 2940.0, "SF/roll", "Stego Industries"),
@@ -101,7 +101,7 @@ fn a_wet_wall_of_2x6_and_a_floor_framed_once_come_to_the_figures_worked_by_hand(
         (s("Headers, two plies"), Some(s("Header")), Some(0.0), Some(0.0), s("LF")),
         (s("Rough sills, 2x6"), Some(s("Sill, 2x6")), Some(0.0), Some(0.0), s("LF")),
         (s("Gypsum board, both sides"), Some(s("Gypsum board")), Some(216.0), Some(8.0), s("sheet")),
-        (s("Paint, both sides"), Some(s("Paint")), Some(216.0), Some(1.2343), s("gal")),
+        (s("Paint, both sides"), Some(s("Paint")), Some(216.0), Some(1.08), s("gal")),
     ];
     assert_eq!(got[..6], want[..], "the wet wall's material lines");
     assert_eq!((got[6].0.as_str(), got[6].2), ("Frame the partition", Some(108.0)));
@@ -133,5 +133,5 @@ fn the_sample_prices_its_wet_walls_as_2x6_and_buys_paint_by_the_gallon_and_three
     // What each orders over the house, the lines' shares added (call 408; the job's total is not rounded up yet): 25.6778
     // gal, 2.5039 rolls, 1.4088 rolls (four shares at four places), 0.3810 roll.
     let ordered = |m: &str| -> f64 { (est.lines.iter().filter(|l| l.made_of.as_deref() == Some(m)).filter_map(|l| l.priced.value).sum::<f64>() * 1.0e4).round() / 1.0e4 };
-    assert_eq!((ordered("Paint"), ordered("Weather barrier"), ordered("Underlayment"), ordered("Vapor barrier")), (25.6778, 2.5039, 1.4088, 0.381));
+    assert_eq!((ordered("Paint"), ordered("Weather barrier"), ordered("Underlayment"), ordered("Vapor barrier")), (22.4683, 2.5039, 1.4088, 0.381));
 }

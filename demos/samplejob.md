@@ -402,3 +402,47 @@ what would be bought by less than one of each: Paint 0.3222 gal ($14.82), Weathe
 **Points moved**: s3a (the east wall's two lines), s3c (the partition's paint), s9 (the
 recap), s11 (wording only). **Added to s11**: the job's weather barrier on the yard's
 sheet is the sum of the eight shares, 2.50 rolls (by hand 2.5039).
+
+## Round 6 (call 410): paint at the maker's sheet, 200 SF a gallon for two coats
+
+The maker's data sheet (Ultra Spec 500 Interior Eggshell, T538) gives 400 to 450 SF a
+gallon; the rows said 350 to 400 and 175 SF/gal for two coats. They become 200 SF/gal:
+the sheet's low end, halved. On an outside wall the line is named "Paint, inside
+face, two coats". Worked by hand from each wall's net area (`show`), before the
+change: gallons are the SF over 200 to four places, the amount the gallons at
+$46.00, to the cent.
+
+| wall | SF painted | gal | amount | was |
+| south, first floor | 329.99 | 1.6500 | $75.90 | $86.74 |
+| east, first floor | 248 | 1.2400 | $57.04 | $65.19 |
+| north, first floor | 370 | 1.8500 | $85.10 | $97.26 |
+| west, first floor | 248 | 1.2400 | $57.04 | $65.19 |
+| hall partition, first floor (both sides) | 615.4144 | 3.0771 | $141.55 | $161.77 |
+| partition at 14, first floor | 182.65 | 0.9133 | $42.01 | $48.01 |
+| partition at 24, first floor | 216 | 1.0800 | $49.68 | $56.78 |
+| wet wall, first floor | 180 | 0.9000 | $41.40 | $47.32 |
+| south, second floor | 287.5 | 1.4375 | $66.13 | $75.57 |
+| east, second floor | 220 | 1.1000 | $50.60 | $57.83 |
+| north, second floor | 330 | 1.6500 | $75.90 | $86.74 |
+| west, second floor | 220 | 1.1000 | $50.60 | $57.83 |
+| hall partition, second floor | 535.4144 | 2.6771 | $123.15 | $140.74 |
+| partition at 14, second floor | 158.65 | 0.7933 | $36.49 | $41.70 |
+| partition at 24, second floor | 192 | 0.9600 | $44.16 | $50.47 |
+| wet wall, second floor | 160 | 0.8000 | $36.80 | $42.06 |
+| the sixteen | | 22.4683 | $1,033.55 | $1,181.20 |
+
+The sixteen move the job by **-$147.65**.
+
+| row | before (round 5) | after, by hand |
+| Material | $127,391.15 | $127,243.50 |
+| Job cost | $337,155.18 | $337,007.53 |
+| Overhead at 10 % | $33,715.52 | 337,007.53 x 0.10 = $33,700.75 |
+| Profit at 8 % (on cost and overhead) | $29,669.66 | 370,708.28 x 0.08 = $29,656.66 |
+| Price | $400,540.36 | 337,007.53 + 33,700.75 + 29,656.66 = $400,364.94 |
+
+The price is the three rows above it added, as the recap prints them. (Written first as
+$400,364.95, the cost times 1.188 unrounded: the hand's slip; the rows as printed add to .94.)
+
+Labor, the other rows and every count of lines are as they were. **Points moved**:
+s3a (the east wall's paint, $57.04, and its name), s3c (the partition's paint,
+$49.68), s9 (the recap).

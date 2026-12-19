@@ -103,7 +103,7 @@ for back in back.csv back.xlsx; do
   S="$(amount_of "$EST" "$W1" "Wall sheathing") $(amount_of "$EST" "$W2" "Wall sheathing")"
   G="$(amount_of "$EST" "$W1" "Gypsum board, hung and finished") $(amount_of "$EST" "$W2" "Gypsum board, hung and finished")"
   L="$(amount_of "$EST" "$W1" "Lap siding")"
-  PA="$(amount_of "$EST" "$W1" "Paint, two coats")$(amount_of "$EST" "$W2" "Paint, two coats")"
+  PA="$(amount_of "$EST" "$W1" "Paint, inside face, two coats")$(amount_of "$EST" "$W2" "Paint, inside face, two coats")"
   check "y1c ($back)" "$([ "$S" = '$114.60 $114.60' ] && [ "$G" = '$97.30 $97.30' ] && [ "$L" = '$729.00' ] && [ "$(job_cost "$EST")" = '$1,152.80' ] && [ -z "$PA" ] && echo yes || echo no)" "sheathing $S (by hand 6 x \$19.10 = \$114.60 each), gypsum board $G (7 x \$13.90 = \$97.30 each), lap siding $L (180 x \$4.05 = \$729.00), job cost $(job_cost "$EST") (by hand \$1,152.80); the paint lines' figures \"$PA\" (by hand none)"
 done
 
@@ -180,8 +180,8 @@ NONE="$("$P" estimate "$T/drawn.json" 2>&1)"
 "$P" export estimate "$J4" "$T/out.csv" >/dev/null 2>&1
 "$P" export estimate "$J4" "$T/out.xlsx" >/dev/null 2>&1
 MARK="its price is \$0.00 as entered: nothing is charged for it"
-IN_CSV="$(rows "$T/out.csv" | grep -F 'Paint, two coats' | grep -cF "$MARK")"
-IN_BOOK="$(book "$T/out.xlsx" | grep -F 'Paint, two coats' | grep -cF "$MARK")"
+IN_CSV="$(rows "$T/out.csv" | grep -F 'Paint, inside face, two coats' | grep -cF "$MARK")"
+IN_BOOK="$(book "$T/out.xlsx" | grep -F 'Paint, inside face, two coats' | grep -cF "$MARK")"
 check y5 "$([ "$(grep -cF "2 lines are priced at \$0.00" <<<"$EST")" = 1 ] && [ "$(has "$NONE" "priced at \$0.00")" = no ] && [ "$IN_CSV" = 2 ] && [ "$IN_BOOK" = 2 ] && echo yes || echo no)" "the recap: $(grep -F 'priced at $0.00' <<<"$EST" | tr -s ' '); with none at \$0.00 it says $(grep -cF 'priced at $0.00' <<<"$NONE") such line; the two Paint lines marked in out.csv $IN_CSV, in out.xlsx $IN_BOOK (by hand 2 and 2)"
 
 # ---- y7. Our own list with every row typed over (call 390, Y4) ----

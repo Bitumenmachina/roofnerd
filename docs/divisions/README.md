@@ -120,7 +120,6 @@ take one division out of a job and put it back: that is PROPOSALS.md 21, not bui
 
 - "Beam, engineered lumber" (by `length`), "Hangers and bearing hardware" (2 EA, Assumed) and "Set the beam" (labor), in the assembly "Beam, engineered lumber" (goes on a beam: call 164, sizes typed, nothing sized by the program)
 - "Post", "Post cap and base" (2 EA, Assumed) and "Set the post" (labor), in the assembly "Post" (goes on a post)
-- "Floor framing", in the assembly "Framed floor" (goes on a floor): material, by `plan_area`
 - "Floor joists, 2x10 at 16 in" (by `joists`, EA) and "Rim joist" (by `rim_length`, LF), in the assembly "Framed floor" (call 165: counted across the floor by the framer's rule, the way they run Assumed until said; blocking, hangers and doubled members are not in the count)
 - "Rafters, 2x8 at 24 in" (by `rafters`, EA), in the assembly "Asphalt shingle roof, whole roof" (call 165)
 - "Subfloor", in the assembly "Framed floor" (goes on a floor): material, by `plan_area`
@@ -240,14 +239,14 @@ take one division out of a job and put it back: that is PROPOSALS.md 21, not bui
 **In the starter assemblies the program ships with** (no prices in them; `buildos import assemblies <job> starter`):
 
 - "Gypsum board, hung and finished", in the assembly "Exterior wall, 2x6, lap siding" (goes on a wall): material, by `net_area`
-- "Paint, two coats", in the assembly "Exterior wall, 2x6, lap siding" (goes on a wall): material, by `net_area`
+- "Paint, inside face, two coats", in the assembly "Exterior wall, 2x6, lap siding" (goes on a wall): material, by `net_area`
 - "Gypsum board, hung and finished", in the assembly "Exterior wall, 2x6, lap siding over a stone wainscot" (goes on a wall): material, by `net_area`
-- "Paint, two coats", in the assembly "Exterior wall, 2x6, lap siding over a stone wainscot" (goes on a wall): material, by `net_area`
+- "Paint, inside face, two coats", in the assembly "Exterior wall, 2x6, lap siding over a stone wainscot" (goes on a wall): material, by `net_area`
 - "Gypsum board, hung and finished", in the assembly "Exterior wall, 2x6, brick veneer" (goes on a wall): material, by `net_area`
-- "Paint, two coats", in the assembly "Exterior wall, 2x6, brick veneer" (goes on a wall): material, by `net_area`
+- "Paint, inside face, two coats", in the assembly "Exterior wall, 2x6, brick veneer" (goes on a wall): material, by `net_area`
 - "Stucco, three coat", in the assembly "Exterior wall, 2x6, stucco" (goes on a wall): subcontract, by `net_area`
 - "Gypsum board, hung and finished", in the assembly "Exterior wall, 2x6, stucco" (goes on a wall): material, by `net_area`
-- "Paint, two coats", in the assembly "Exterior wall, 2x6, stucco" (goes on a wall): material, by `net_area`
+- "Paint, inside face, two coats", in the assembly "Exterior wall, 2x6, stucco" (goes on a wall): material, by `net_area`
 - "Gypsum board, both sides", in the assembly "Interior partition, 2x4" (goes on a wall): material, by `net_area`
 - "Paint, both sides", in the assembly "Interior partition, 2x4" (goes on a wall): material, by `net_area`
 - "Hardwood flooring", in the assembly "Room, hardwood floor" (goes on a room): material, by `floor_area`
