@@ -19496,3 +19496,59 @@ ruled. C4 (the yard changes a quantity) waits for 411A as call 413 says.
 ice barrier, waste, the finishers' materials; `survey-roof-finish-1219.md`
 is its source), 407P (plumbing) and 407H (heating and cooling), both from
 `survey-trades-mep-1219.md` and both behind `--assembled`.
+
+## Call 416: the price-list mend, judged; what a rule cannot catch is shown as where the money moved (contract 410Y3) (2026-12-19)
+
+A judge that did not build it tried contract 410Y2 on c6fe0524 from the
+yard's counter and the estimator's seat
+(`record/research/judgment-unitprice2-1219.md`, M1 to M6). **Each of the five
+things 410Y2 was to do holds, exactly at its limits**, by hand to the cent,
+and an honest sheet gives no note. What it broke lies past those five.
+
+**Decided.**
+
+1. **410Y and 410Y2 are accepted as built when the whole check and the
+   commit's check pass on a commit that holds them**: they do what calls 410
+   and 413 asked. This is the second time the piece came back with findings,
+   so what is owed is made smaller and is its own piece, 410Y3.
+2. **M1, a heading is read by rule, and a unit price comes before a bare
+   "Price".** A heading is compared in small letters with what stands in
+   brackets, a "$" and the spaces round it dropped ("Unit price ($)" is
+   "unit price"). The headings that say per one ("unit price", "unit cost",
+   "price each", "each", "net price", "your price", and one that begins
+   "price/", "price per" or "$/") are looked for before "price" and "cost":
+   where a sheet has both kinds the first is read and the other is said as
+   not read. No word is coined: these are headings yards put on their own
+   quotes, and the reader takes more of them.
+3. **M6, a figure left under the column not read is said.** Where the price
+   column read is empty on a row and a money column not read holds a figure
+   there, one note: `2 rows have a figure under "Price" and none under "Unit
+   price": not read; a unit price was wanted`, and those rows are not counted
+   among the rows that "have no price".
+4. **M2, M3, M4: no tighter rule; the reply shows where the money moved.** A
+   total on a row with no price before it has nothing to be compared with; a
+   price 1.99 times the old one on a big row, or a total on a row of two, is
+   caught only by a rule tight enough to fire on honest quotes, and a person
+   stops reading notes that fire on honest quotes (the judge counted none on
+   an honest sheet; that is kept). What the estimator needs is the money:
+   **under the job-cost line, where the job cost moved, the three materials
+   that moved it most**, each with its dollars, most first:
+   `  most of it: Interior door, prehung +$17,520.00; Stud, 2x6 -$136.15;
+   Wall sheathing +$50.40`. One arithmetic: each is the sum, over the
+   estimate's lines made of that material, of the line's amount after less
+   its amount before, worked in the model. And one line where prices landed
+   on rows that had none: `8 prices had none before them: nothing to check
+   them against`.
+5. **M5 is as it should be.** A note is said when a price lands. A price in
+   the job is the job's price, with the sheet it came from as its source;
+   the same sheet again changes nothing and says so. A price that creeps up
+   over three sheets showed its move on each reply's last line.
+6. **The low ones**: a unit after the stroke is read whatever its capitals
+   ("7.00 ea"); "12 of them" says of what. Not taken up, and said: the count
+   of formula cells includes cells in columns not read; the refusal of
+   "$46/gal x 33 = $1,518" reads badly.
+7. **The window says the same**: its message ends with the job-cost line and
+   the "most of it" line, from the same functions.
+
+**Contract 410Y3** (`record/handoff/contracts/contract-410Y3.md`) is points 2,
+3, 4, 6 and 7. It is issued after 411A is merged, which moves the same sheet.

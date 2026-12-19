@@ -447,3 +447,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 19346 | Call 413: the unit price, judged from the yard's counter; what is widened (contract 410Y2) (2026-12-19) |
 | 19384 | Call 414: the finish trades' labor and the ceilings, judged from their seats (contract 410B) (2026-12-19) |
 | 19454 | Call 415: the price-list mend is in (contract 410Y2); the whole check is run with no build beside it (2026-12-19) |
+| 19500 | Call 416: the price-list mend, judged; what a rule cannot catch is shown as where the money moved (contract 410Y3) (2026-12-19) |
