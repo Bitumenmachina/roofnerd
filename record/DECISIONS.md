@@ -19178,3 +19178,28 @@ more a wall. A yard would not sell it so and a builder would not believe it.
    read as a roll's and a gallon's price ($175 a roll, $46 a gallon, made up).
    The two tests that carry $0.32 and $0.31 keep them: they are about which
    rows land, and nobody reads them.
+
+## Call 409: the words inside written files take the name BuildOS, once, before the sample house is switched (2026-12-19)
+
+Call 246 point 5, owed since the rename (call 405). Five words inside files the
+program writes still carry the working name: a BIM file's two property sets, its
+FILE_NAME words, a written PDF's Producer, a job's id and a job's author.
+`tools/gate-name.sh` lets each through by name. **Decided:**
+
+1. **New files say BuildOS.** The property sets are written `BuildOS_Values`
+   and `BuildOS_Roof`; FILE_NAME and the PDF's Producer say `BuildOS`; a new
+   job's id is `buildos/<name>` and its author `buildos`.
+2. **Every file already written still reads, whole.** The BIM reader takes the
+   property sets under either name, and a test holds a file of each. A job's id
+   and author are words the program keeps and does not act on: a saved job
+   opens as it is and keeps what it says.
+3. **It is one commit by itself, made just before the commit that switches
+   `sixteen` to the assembled house.** The sample's checksum moves in it for
+   the two words and nothing else, shown by the difference of the two job
+   files; every kept figure that moves is listed. The house's own change then
+   moves it the second time, alone. Two risks, two commits.
+4. The gate's five let-throughs come out in that commit, save the reader's
+   (the old property-set names stay in the reader and its test, named).
+
+A worker's piece under a contract when its turn comes; the reader's rule and
+the order are the lead's.
