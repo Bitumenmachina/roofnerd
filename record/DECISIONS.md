@@ -18999,3 +18999,30 @@ length, allowances sent as stock) and the sub's sheet without sizes: point 4 and
 M5. "set: 4" that does not say the estimate keeps the job's own price, the
 column headed "generic", 680 "leaves out" lines by id, days counted in EA: point
 7. A price far from its neighbours taken without a word: noted, not built.
+
+## Call 403: Patrick's ruling of 2026-12-19: the name is BuildOS, this is the repository, and it is time to finish
+
+His words: "Keep BuildOS as the name ,  this is the repo clean it up,  make it
+work your way I want to see real results to building trust to other trades and
+it's time to get this done".
+
+**Read as.**
+1. **Q44 is answered: the name is BuildOS.** The rename through the code runs now,
+   in call 401's order. What a written file says of the program that wrote it
+   (call 246 point 5) follows it in a call of its own.
+2. **Q45 is answered: this repository**, cleaned in place. No new one is made.
+3. **"Make it work your way"**: how is the lead's. Q46 (a job as one page any
+   party opens) is the lead's to place in the order. Q47 (the five other
+   branches) he did not name; they are left alone until he does (the fixed rule
+   on other branches stands).
+4. **"Real results to building trust to other trades"**: the measure is a trade
+   opening the job and finding its own work right. The sample house is made
+   believable trade by trade before anything else new, and each trade's seat
+   judges it.
+5. **"Time to get this done"**: preparation ends. Each piece from here ends in
+   something a party can open.
+
+**Done on it at once.** The window run on the moved tree was stopped at fourteen
+passed and one failed (`cardw`, a fault of 2026-12-17 the run found): the rename
+is followed by every window demonstration, which is then the proof of the move
+and the rename both.

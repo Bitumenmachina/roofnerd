@@ -596,6 +596,8 @@ on the whole job. Q40 (a sheet for the homeowner) is closed by the same call: it
 
 ## Q44. Is the name BuildOS kept? (2026-12-18, call 396)
 
+**Answered 2026-12-19 (call 403): the name is BuildOS.**
+
 `research/survey-name-1218.md`: the trademark office's own page shows BUILDOS as a
 live registered mark (number 7852202, 2025-07-01) of another company, for online
 software for construction projects; and a program sold as "BuildOs Pro" does
@@ -605,6 +607,8 @@ not put through the code until Patrick has answered, so that it is done once.**
 Nothing else waits on it.
 
 ## Q45. A repository of its own, or this one cleaned in place? (2026-12-18, call 396)
+
+**Answered 2026-12-19 (call 403): this repository, cleaned in place.**
 
 The repository is named for the roofing program, which is on `main`. A new private
 repository named for this program would start with a clean tree and one history.

@@ -434,3 +434,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 18890 | Call 400: a new job starts with the assemblies in, and what is drawn is priced as drawn (2026-12-18) |
 | 18927 | Call 401: the rename is ready and waits for the name (contract 396N1, as handed back) (2026-12-18) |
 | 18957 | Call 402: contract 399D is not accepted at its first hand-back; what its judge found and where each goes (2026-12-19) |
+| 19003 | Call 403: Patrick's ruling of 2026-12-19: the name is BuildOS, this is the repository, and it is time to finish |

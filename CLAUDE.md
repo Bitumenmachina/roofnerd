@@ -30,7 +30,8 @@ searched, not asked**). His of 2026-12-18 is folded in (call 395: **a demo and a
 deck of what works and what does not; the repository, the code and the name are cleaned
 before anything new; the mark is a real-world demo to a homeowner, an architect, a
 builder, a supplier and a subcontractor; a question search does not settle may be put
-to him**).
+to him**). His of 2026-12-19 is folded in (call 403: **the name is BuildOS; this is the
+repository; the results are to be ones another trade can trust; it is time to finish**).
 
 ## What this is
 
