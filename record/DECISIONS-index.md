@@ -450,3 +450,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 19555 | Call 416: the price-list mend, judged; what a rule cannot catch is shown as where the money moved (contract 410Y3) (2026-12-19) |
 | 19611 | Call 417: accepted on 3f6820a2: 399D, 402L, 406C, 410B, 410Y and 410Y2 (2026-12-19) |
 | 19649 | Call 418: the yard's sheet that buys whole, judged; what the estimate says of it (contracts 411B, 411C) (2026-12-19) |
+| 19709 | Call 419: the yard's sheet's notes (411C), judged; a row that leaves a line out is not Known (2026-12-19) |

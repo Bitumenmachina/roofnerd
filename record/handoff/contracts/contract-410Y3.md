@@ -30,7 +30,10 @@ Call 416, points 2, 3, 4, 6 and 7 (read the call first, then
 4. **Prices that had none before them** (point 4's second line): one note
    with the count, only where there is at least one.
 5. **The low ones** (point 6): the unit after the stroke whatever its
-   capitals; "12 of them" says "12 materials".
+   capitals; "12 of them" says "12 materials". A unit written with a full
+   stop ("Gal.", "pc.", "EA.") is read as the unit without it, here and
+   where a price list's row names the unit a material is bought by: the
+   list the program itself writes out comes back (call 419, N5).
 
 6. **A quantity the yard changed** (calls 413 point 6 and 417): where a row
    of the sheet has a Quantity and it is not the one the yard's sheet of the
@@ -38,6 +41,17 @@ Call 416, points 2, 3, 4, 6 and 7 (read the call first, then
    buy, since contract 411A), one note: `Stud, 2x6: the sheet says 400 EA;
    the job has 389 EA: the quantity is the job's; the price is taken`. The
    price lands as today. A sheet with no Quantity column gives no such note.
+
+7. **A row made of no material** (call 419, N3): the yard's sheet quotes a
+   Material line that names no material by the line's own words ("Base and
+   trim" on a job priced from the starter). Where a row of a list brought
+   back matches no material and matches such lines of the job, by those
+   words and the unit, its price is set on each of those lines as the
+   line's unit cost, with the status and the source given, and the reply
+   says so: `Base and trim: no material of that name; set on its 6 lines`.
+   A row that matches neither is refused as today. u19: the sheet of a job
+   priced from the starter, every row filled, comes back with none refused
+   and the job cost moved by the rows' own sums, worked by hand.
 
 **The worker may touch**: `crates/world/src/tables.rs`,
 `crates/world/src/tables/prices.rs`, `crates/world/src/pricelist.rs`,

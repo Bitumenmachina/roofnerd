@@ -19705,3 +19705,65 @@ failed; seventeen demonstrations, none failed.
 **Contracts**: 411C is points 3 to 6 (small, the yard's sheet only), issued
 now. 411B is point 2 and the report of point 7, issued after 411C is merged.
 410Y3 follows them: its point 6 reads the quantity the sheet writes.
+
+## Call 419: the yard's sheet's notes (411C), judged; a row that leaves a line out is not Known (2026-12-19)
+
+Contract 411C came back built (checkpoint ed454ab1): the Note says what of
+a row is on work that is not new, a row quotes the lines that have a
+quantity and names the rest, a counter's spellings of a unit are read, the
+reply counts the rows to quote, a whole quantity is written whole. It
+touched three files outside its list (`crates/files/src/write.rs`, where
+the reply is written; `crates/sheets/src/lib.rs`, the whole number's
+format; the helper of `crates/world/tests/export.rs`): each is needed by
+point 6 and is accepted. Its words "temporary work" stand. The lead read
+its diff: no test removed, renamed or eased; four expectations moved, each
+the wording call 418 ruled. The lead's run: tests of the model, the command
+line, the workbook and the files crate, 1,082 passed, none failed; both
+programs build; `yard`, `unitprice`, `samplejob` pass.
+
+A judge (Opus) that did not build it, from the counter's seat, the
+estimator's and a remodeler's: `record/research/judgment-yardnotes-1219.md`.
+What it checked by hand held: nine rows' quantities and parts, the order of
+a Note's parts, every spelling, the count, the formats, the job file and
+the recap unmoved by an export, 51 prices back. What it found, and what is
+decided:
+
+1. **N1. A row that leaves a line out is never Known.** "Hardwood flooring,
+   1161.2305 SF, Known" with two rooms not in it is a figure shown as Known
+   that rests on something that is not (the fixed rule). Such a row reads
+   Assumed at best: the sheet's own second row says a quantity marked
+   Assumed can change before the order, which is what this one will do.
+   The lead's mend. y18's How sure moves: Known to Assumed for the hardwood
+   and the base.
+2. **N6. "; " parts the parts of a Note and nothing inside one.** The places
+   left out are parted by ", " (`not in this: living room, office; bath:
+   less 6.3 ft …`). The lead's mend; y18's words move.
+3. **N7. A part of nothing is not written.** A kind of work whose sum on the
+   row is 0 is left out of "includes …"; where every such sum is 0 the Note
+   says nothing of work. "All of it on work …" stays, whatever the sum. The
+   lead's mend.
+4. **N4 stays as call 418 ruled.** Lines kept on work that is not new are
+   lines the estimate prices, so the sheet quotes them and says how much of
+   the row they are; work that is not to be bought is marked without
+   keeping its lines, and then the sheet is right (the judge's own run).
+5. **N2 is not the sheet's, and is a fault.** Marking a wall to demolish with
+   its lines kept changes the wall's own figures (its openings stop cutting
+   it, the rooms it bounded lose their area) and the reply says only that
+   its lines were kept and priced: the price of the sample moved by
+   $13,659.64 without a word. It goes to "What is not right" and is taken
+   with the faults of call 396 (step 4 of the order): the reply says what
+   moved, and a wall to come down is priced as it stands.
+6. **N3 and N5 go to contract 410Y3**, which reads what comes back. N3: a row
+   of the sheet whose lines are made of no material ("Base and trim" on a
+   job priced from the starter) is quoted, and its price is refused on the
+   way back: the quote is lost. Its price is set on those lines, and the
+   reply says so (point 7). N5: a unit written with a full stop ("Gal.") is
+   refused by the reader of the list the program itself wrote (with point
+   5, the unit's capitals).
+7. **N8 goes to the rows a yard can pull** (call 410 point 5 (d)): one note on
+   several lines is said once, with its places; the Note's column wraps in
+   the workbook.
+8. **N9 is W5**, reported with 411B.
+
+411C, with mends 1 to 3, is accepted when the whole check and the commit's
+check pass, with nothing building beside them, on a commit that holds it.
