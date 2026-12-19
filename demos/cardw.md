@@ -31,6 +31,39 @@ with the hint below on one or two lines, 52 + 6 + 16.2 or 32.4 = 74.2 or 90.4.
 **No card here is taller than 100 units** (150 dots at x1.50, 130 at x1.30, 100 at
 x1.00). Today it is 170 units (255 dots at x1.50, 221 at x1.30).
 
+### Wall and Door with "Priced as" (call 378 put it on the card; call 406)
+
+"Priced as" with what it reads is a part like the others: its label (11) over a box
+230 units wide that does not shrink, 42 units high with its label (the map at 1600 by
+960: the box 26, its label 14, 2 between). It is never cut or squeezed and goes down a
+line whole where the line has no room. With it and one gap of 12 the parts of a line are
+Wall's **427 + 12 + 230 = 669 units** and Door's **384 + 12 + 230 = 626**.
+
+| Window | Step | Units inside the margins | Wall (669) | Door (626) |
+|---|---|---|---|---|
+| 1024 x 696 | x1.50 | 650.7 | more than the room: "Priced as" goes down a line; the first line is 427, the second "Priced as" with 28 of sides, 258, and beside it 650.7 - 258 - 12 = 380.7 for the hint (more than 240: beside); the card 650.7 wide (976 dots) | one line; 650.7 - 626 - 12 = 12.7 left for the hint (under 240): on a line of its own; the card 650.7 wide |
+| 1024 x 696 | x1.30 | 755.4 | one line; 74.4 left: the hint on a line of its own; the card 755.4 | one line; 117.4 left: on a line of its own; the card 755.4 |
+| 720 x 520 | x1.00 | 688 | one line; 7 left: on a line of its own; the card 688 | one line; 50 left: on a line of its own; the card 688 |
+| 1600 x 960 | x1.00 | 1568 | the card held to 980; 980 - 669 - 12 = 299 for the hint, beside, on two lines (32.4, under the 42 of the line) | held to 980; 342 for the hint, beside |
+
+The card's height with "Priced as": a line of parts is 42 (the line that holds "Set by"
+or "Priced as"), so one line with the hint beside is 6 + 42 + 6 = 54 (56 dots with the
+card's edge at x1.00); with the hint below, 6 + 42 + 6 + 16.2 + 6 = 76.2; Wall at x1.50,
+"Priced as" down a line and the hint beside it, 6 + 42 + 6 + 42 + 6 = 102 (156 dots with
+the edge; the map of the mended card has 153 dots, 102 units with the edge: its first
+line, without "Priced as", is 2 units lower than the hand's 42). At most, a line of parts, a line for "Priced as" and two lines of hint below,
+6 + 40 + 6 + 40 + 6 + 32.4 + 6 = 136.4 (call 406's figure): **a card that says "Priced
+as" is no taller than 140 units**; a card without it stays at 100.
+
+Before the mend, at 1024 by 696 at x1.50, the Wall card did not go down a line: it was
+1,020 dots wide in 976 of room, its parts on one line (call 406). The card's least width
+was the width of its parts on one line, and it was not let be narrower than its line.
+
+At 1600 by 960 both cards are 980 wide (the most a card is) and 56 dots high: Wall 16,
+816, 980 by 56; Door 16, 816, 980 by 56. These are K7's boxes for Wall and Door from
+call 406; before "Priced as" they were 794 by 56 and 785 by 54 (Door's line was 40 high
+with no part of 42 on it).
+
 ## In the window (`demos/cardw.sh`), the made-up whole house, Plan, the job's menu shut
 
 Three windows: a screen of 1024 by 768 at the third step and at the fourth (Larger
@@ -45,7 +78,11 @@ in hand with `on`, and Esc puts it down. For each of the nine, from the map:
   AFF); Wall's buttons Centerline and Face; the hint;
 - **K3** the hint is there, in a box at least 240 units wide, or as wide as its words
   on one line where that is less;
-- **K4** the card is no taller than 100 units;
+- **K4** the card is no taller than 100 units; a card that says "Priced as" (Wall, Door)
+  no taller than 140 (call 406);
+- **K9** (call 406; Wall and Door) "Priced as" is whole: its label and its box are whole
+  inside the card's box, the box is 230 units wide (not squeezed), and what it reads
+  stands in its box;
 - **K5** the dock's box has the left, the top and the height it had before the tool
   was taken in hand;
 - **K6** no `float` box lies over another.
@@ -61,6 +98,9 @@ And once, a screen of 2560 by 1440 (the window is 1600 by 960), the first step:
   ends 15 dots (14 units of padding and its edge) after its last piece of
   lettering, within 2 dots (call 288: before, Door's card was stretched to the
   width of the column it shared with the dock, 785 where its parts ask 751).
+  For Wall and Door the boxes "of before" are the mended card's at 1600 by 960,
+  16, 816, 980 by 56 each (call 406: the card is wider by the part call 378 put on
+  it); Fixture's is as it was.
 
 **Red proof**, on the programs of before (`SCRATCH/278L/bin`), kept in
 `SCRATCH/283C/`: at 1024 by 768 at the fourth step Wall fails K2 (Height's label

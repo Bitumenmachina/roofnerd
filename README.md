@@ -89,7 +89,7 @@ pricing, the list to verify, measuring on site.
 ## The checks
 
 ```
-sudo apt-get install -y xvfb xdotool python3 python3-pil python3-openpyxl python3-numpy
+sudo apt-get install -y xvfb xdotool openbox tint2 x11-utils python3 python3-pil python3-openpyxl python3-numpy
 tools/check.sh                 # every test, every command-line demonstration, the gates, the licences
 demos/d1.sh                    # one command-line demonstration
 tools/window-run.sh pricew     # one window demonstration, on a virtual display; its pictures land in demos/captured/price

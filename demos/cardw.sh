@@ -127,8 +127,11 @@ HINTS = ["Tab to the next. Enter, then click on the plan. Esc cancels.",
          "Click the place on a wall.", "Click where it stands."]
 # K7: the card's box at 2560 by 1440 (the window 1600 by 960, the first step) on the programs of before (built from 1fdd332), taken in the
 # red run of 2026-12-07 (x, y, w, h in dots; kept outside the repository with its maps). Fixture's is 862 wide (call 290, point 4: its size field
-# 120 units, 24 more than the 838 of before).
-BEFORE = {"Wall": (16.0, 816.0, 794.0, 56.0), "Door": (16.0, 818.0, 785.0, 54.0), "Fixture": (16.0, 818.0, 862.0, 54.0)}
+# 120 units, 24 more than the 838 of before). Wall's and Door's are the mended card's with "Priced as" (call 406: the card is wider by the part
+# call 378 put on it; before it they were 794 by 56 and 785 by 54).
+BEFORE = {"Wall": (16.0, 816.0, 980.0, 56.0), "Door": (16.0, 816.0, 980.0, 56.0), "Fixture": (16.0, 818.0, 862.0, 54.0)}
+# The tools whose card says "Priced as" (call 378), of the three taken in hand here.
+PRICED = ("Wall", "Door")
 lines = []
 def line(name, what, ok, seen): lines.append((name, ok)); print(f"LINE {name} {'PASS' if ok else 'FAIL'}: {what}: {seen}")
 def nearest(m, words, near, size=None, colour=None):
@@ -194,7 +197,24 @@ for S, s, size, step_row in (("F", "f", "1024 696", "3 1.50 3"), ("T", "t", "102
             hb = hint[2]; one = hb[3] / k < 16.2 * 1.5
             line(f"{n}-K3", "the hint there, at least 240 units wide or on one line", hb[2] / k >= 240 - 0.05 or one,
                  f"{hb[2] / k:.1f} by {hb[3] / k:.1f} units ({'one line' if one else 'more than one line'}): {hint[3]}")
-        line(f"{n}-K4", "the card no taller than 100 units", card[3] / k <= 100 + 0.05, f"{card[3]:.1f} dots, {card[3] / k:.1f} units")
+        # K4: a card that says "Priced as" is no taller than 140 units (call 406: a line of parts, a line for "Priced as", two lines of hint).
+        tall = 140 if tool in PRICED else 100
+        line(f"{n}-K4", f"the card no taller than {tall} units", card[3] / k <= tall + 0.05, f"{card[3]:.1f} dots, {card[3] / k:.1f} units")
+        if tool in PRICED:
+            # K9 (call 406): "Priced as" whole, as a part is: its label and its box whole inside the card, the box 230 units wide, what it reads in it.
+            bad = []
+            pb = m["rect"].get("Priced as")
+            pl = nearest(m, "Priced as", card, 11.0)
+            if pl is None: bad.append("its label: not on the window")
+            elif not inside(card, pl[2]): bad.append(f"its label: {box(pl[2])}")
+            if pb is None: bad.append("its box: not on the map")
+            else:
+                if not inside(card, pb): bad.append(f"its box: {box(pb)}")
+                if abs(pb[2] / k - 230.0) > 0.5: bad.append(f"its box {pb[2] / k:.1f} units wide, not 230")
+                reads = [t for t in m["types"] if t[3] and t[3] != "Priced as" and holds(pb, t[2])]
+                if not reads: bad.append("what it reads: nothing in its box")
+            line(f"{n}-K9", "Priced as whole: its label and its box inside the card, the box 230 units wide, what it reads in it", not bad,
+                 "; ".join(bad) or f"box {box(pb)}; reads {', '.join(t[3] for t in reads)}")
         d0, d = dock_of(m0), dock_of(m)
         ok = d0 is not None and d is not None and abs(d0[0] - d[0]) <= 0.5 and abs(d0[1] - d[1]) <= 0.5 and abs(d0[3] - d[3]) <= 0.5
         line(f"{n}-K5", "the dock's left, top and height as before the tool was taken", ok, f"before {box(d0)}; in hand {box(d)}")
