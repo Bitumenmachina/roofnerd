@@ -74,10 +74,10 @@ fn point_1_each_tab_is_its_tables_own_rows() {
     assert_eq!(all[3].1, tables::connections_out(&mut job));
     assert_eq!(all[4].1, tables::assemblies_out(&mut job));
     assert_eq!(all[5].1, tables::prices_out(&mut job));
-    // The counts the program holds: 49 items, 50 rows of shapes (14 shapes), 5 rows of connections, 241 rows of assemblies (43 assemblies; contract 410B: 208 before; call 402: 202 and 42 before), 8 price rows.
+    // The counts the program holds: 49 items, 50 rows of shapes (14 shapes), 5 rows of connections, 291 rows of assemblies (45 assemblies; contract 410C: 241 and 43 before; contract 410B: 208 before; call 402: 202 and 42 before), 8 price rows.
     // call 233: the starter chest grew
-    // Call 385 point 3: the Prices tab is the 8 and the starter's 54 materials.
-    assert_eq!(all.iter().map(|(_, r)| r.len() - 1).collect::<Vec<_>>(), [102, 58, 8, 5, 241, 8 + 54], "rows under each tab's headings");
+    // Call 385 point 3: the Prices tab is the 8 and the starter's 54 materials; 63 with contract 410C's nine.
+    assert_eq!(all.iter().map(|(_, r)| r.len() - 1).collect::<Vec<_>>(), [102, 58, 8, 5, 291, 8 + 63], "rows under each tab's headings");
 }
 
 /// Points 2 and 3: brought into an empty job, each tab by its own reader, with counts; written out again it is the same.
@@ -96,7 +96,7 @@ fn points_2_and_3_out_in_and_out_again_is_the_same() {
     // call 233: the starter chest grew
     assert_eq!(tab(&reply, "Items").brought.done.len(), 58);
     assert_eq!(tab(&reply, "Connections").brought.done.len(), 2);
-    assert_eq!(tab(&reply, "Assemblies").brought.done.len(), 43);
+    assert_eq!(tab(&reply, "Assemblies").brought.done.len(), 45);
     assert!(tab(&reply, "Prices").brought.done.len() >= 8);
     for t in &reply.tabs {
         assert!(t.brought.not_used.is_empty(), "{}: {:?}", t.name, t.brought.not_used);
@@ -285,7 +285,7 @@ fn point_5_the_starter_database_is_the_starter_tables_one_by_one() {
     let reply = database::bring_in(&mut whole, &sent, true).unwrap();
     // call 233: the starter chest grew
     assert_eq!(tab(&reply, "Items").brought.done.len(), 57);
-    assert_eq!(tab(&reply, "Assemblies").brought.done.len(), 43);
+    assert_eq!(tab(&reply, "Assemblies").brought.done.len(), 45);
     assert_eq!(file::save(&mut whole), file::save(&mut one), "byte for byte");
 }
 
@@ -300,6 +300,6 @@ fn point_6_how_sure_and_where_from_survive() {
     // Call 385 point 3: the nine rows of the list brought in as before; the starter's rows Unknown, with no price.
     let (listed, starter): (Vec<&Vec<String>>, Vec<&Vec<String>>) = prices.iter().skip(1).partition(|r| r[5].contains("a made-up quote"));
     assert!(listed.len() == 8 && listed.iter().all(|r| r[4] == "Assumed"), "{prices:?}");
-    assert!(starter.len() == 54 && starter.iter().all(|r| r[4] == "Unknown" && r[2].is_empty()), "{prices:?}");
+    assert!(starter.len() == 63 && starter.iter().all(|r| r[4] == "Unknown" && r[2].is_empty()), "{prices:?}");
     let _ = (Status::Known, Entered { status: Status::Known, source: "x" });
 }

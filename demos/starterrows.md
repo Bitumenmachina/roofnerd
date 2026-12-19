@@ -143,3 +143,44 @@ none).
 board;Paint both sides"). **Added**: **r9**, the 241 rows and each row above, by its cells;
 no "Ceiling, gypsum board and paint" and no "Gypsum board, hung and finished" row left.
 Red first: on the starter as it was, r3 and r9 fail.
+
+## Round 3 (call 410 point 5 (c), contract 410C): the roof's members, waste, and what a finisher buys beside the board
+
+Written before the rows. The sample house's figures are worked by hand in `demos/samplejob.md`, round 8; here the rows,
+and what they order on this job. Each rate is from `record/research/survey-roof-finish-1219.md`, Assumed, its page named
+on the row.
+
+- Two assemblies: "Ridge, board and cap" (goes on a ridge): "Ridge board, 2x10", Material, `true_length`, `$?/LF`,
+  Division 6, made of "Ridge board, 2x10", and "Ridge cap and vent" as "Ridge, steel beam and cap" has it; "Hip, rafter
+  and cap" (goes on a hip): "Hip rafter, 2x10", the same way, made of "Hip rafter, 2x10", and "Hip cap" as the assembly
+  "Hip cap" has it. 4 rows; 43 assemblies to 45. The 2x10 is Assumed (IRC R802.3, an extract: a ridge board, and a hip
+  rafter, not less in depth than the cut end of the rafter); the table has no column that says how sure a size in a
+  name is, so it is said here and on the divisions page, not on the row.
+- Waste, on rows that had none: "Hardwood flooring" 5 % (AHF's solid strip instructions), "Tile flooring" 10 % (a tile
+  maker's guidance read from a search extract, not opened: the row says so), "Concrete, 4 in slab" 5 % (NRMCA CIP 31, as
+  "Slab concrete" has it). Each Assumed. No row is added.
+- Beside each of the ten rows of board (four outside walls, two partitions, four rooms' ceilings), on the board row's
+  quantity, Division 9, Assumed, sourced to USG's fastener, compound and tape table: "Joint compound" by the gal at
+  `0.0094 gal/SF`, "Joint tape" by the LF at `0.37 LF/SF`, "Board screws" by the lb at `0.0027 lb/SF`, none whole. On
+  a partition each says "both sides". 30 rows.
+- Before each of the ten paint rows, on its quantity: "Primer, one coat" ("Primer, both sides, one coat" on a
+  partition), by the gal at 350 SF/gal, not whole, Assumed (Benjamin Moore N534), made of "Primer", Division 9. 10 rows.
+- After each "Tile flooring" row, on `floor_area`: "Thinset mortar" by the bag at 85 SF/bag and "Grout" by the bag at
+  177 SF/bag, not whole, Assumed (Custom Building Products' sheet and card). 4 rows.
+- After each "Hardwood flooring" row: "Underlayment paper", `floor_area`, by the SF, `$?/SF` (the NWFA's guide names the
+  paper; no roll size was found: the row is by the SF). 2 rows.
+- The eave's ice barrier of the contract's point 3 is not in: "Ice barrier" is ordered at 200 SF/roll, whole ones, on
+  "Asphalt shingle roof, whole roof", and a second row ordering it at 174.69 SF/roll is refused, with both assemblies
+  whole (one material is bought one way). The lead's.
+
+241 + 4 + 30 + 10 + 4 + 2 = **291 rows**; 45 assemblies; 54 + 9 = **63 materials**.
+
+**On this job.** The outside wall, 258 SF net: Joint compound 258 x 0.0094 = **2.4252 gal**; Joint tape 258 x 0.37 =
+**95.46 LF**; Board screws 258 x 0.0027 = **0.6966 lb**; Primer, one coat 258 / 350 = 0.73714, **0.7371 gal**. The wet
+wall, 216 SF both sides: **2.0304 gal**, **79.92 LF**, **0.5832 lb**, 216 / 350 = 0.61714, **0.6171 gal**. The slab,
+3,600 SF: Concrete, 4 in slab 3,600 / 81 = 44.4444, 45 CY before; with 5 %, 3,780 / 81 = 46.6667, **47 CY**.
+
+**Points moved**: r1 (`set: 45`), r3 (the wet wall's lines: "Gypsum board, both sides" is followed by its three
+finisher rows, and "Primer, both sides, one coat" comes before "Paint, both sides"), r9 (291 rows). **Added**: **r10**,
+each new row by its cells, the three waste rows, and what the outside wall, the wet wall and the slab order. Red first:
+on the starter as it is, r1, r3, r9 and r10 fail.

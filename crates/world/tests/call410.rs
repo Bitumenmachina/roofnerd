@@ -83,7 +83,7 @@ fn u1_the_yards_sheet_heads_its_last_column_unit_price() {
 fn u2_a_rows_total_typed_as_its_price_is_taken_and_said() {
     let mut job = sample::house_assembled();
     let before = material(&mut job);
-    assert!(near(before, 123_336.42), "{before}");
+    assert!(near(before, 125_536.43), "{before}");
     let sheet = typed_in(to_quote(&mut job), &[("Stud, 2x6", "2664.65")]);
     let b = bring(&mut job, &sheet, None, known());
     assert_eq!(b.done, ["Stud, 2x6: $6.85/EA becomes $2,664.65/EA"]);
@@ -91,7 +91,7 @@ fn u2_a_rows_total_typed_as_its_price_is_taken_and_said() {
     assert_eq!(price_notes(&b), [TOTAL]);
     // Taken, as before: 389 x ($2,664.65 - $6.85) = $1,033,884.20.
     let after = material(&mut job);
-    assert!(near(after - before, 1_033_884.20) && near(after, 1_157_220.62), "{before} {after}");
+    assert!(near(after - before, 1_033_884.20) && near(after, 1_159_420.63), "{before} {after}");
     // As Cedar Flats': the price it replaces is the yard's own earlier quote, and the estimator's stands.
     let mut job = sample::house_assembled();
     let b = bring(&mut job, &sheet, Some("Cedar Flats Lumber (made up)"), quote());
@@ -242,11 +242,11 @@ fn u11_a_price_that_is_a_formula_with_no_figure_saved_is_named() {
     let b = tables::prices_in_book(&mut job, &rows, Some(&numbers), &[(stud, price_at)], None, false, Some(known())).unwrap();
     assert_eq!(b.done, ["Wall sheathing: $21.40/sheet becomes $22.00/sheet"]);
     assert_eq!(b.not_used, [(9, NO_FIGURE.to_string())]);
-    assert!(b.notes.contains(&"49 rows have no price: nothing is set for them".to_string()), "{:?}", b.notes);
+    assert!(b.notes.contains(&"57 rows have no price: nothing is set for them".to_string()), "{:?}", b.notes);
     assert!(near(material(&mut job) - before, 50.40));
     // Where none is said to be a formula with no figure, the same rows go as they always have.
     let mut job = sample::house_assembled();
     let b = tables::prices_in_book(&mut job, &rows, Some(&numbers), &[], None, false, Some(known())).unwrap();
     assert!(b.not_used.is_empty(), "{:?}", b.not_used);
-    assert!(b.notes.contains(&"50 rows have no price: nothing is set for them".to_string()), "{:?}", b.notes);
+    assert!(b.notes.contains(&"58 rows have no price: nothing is set for them".to_string()), "{:?}", b.notes);
 }

@@ -171,12 +171,13 @@ fn the_roof_is_framed_and_the_floor_is_not_framed_twice() {
     // The recap, as worked by hand.
     let row = |c: Class| est.classes.iter().find(|x| x.class == c).and_then(|x| x.total.value).map(|x| (x * 100.0).round() / 100.0);
     // Round 7 (contract 410B): the ceilings as board and paint, the old line by the SF out.
-    assert_eq!(row(Class::Material), Some(123_336.42));
+    // Contract 410C (round 8): +2,200.01.
+    assert_eq!(row(Class::Material), Some(125_536.43));
     // Round 3: the four planes' labor is rounded plane by plane and added as shown, one cent over round 2. Round 7: the
     // finish trades' labor, 71 lines.
     assert_eq!(row(Class::Labor), Some(46_734.56));
-    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(356_685.21));
-    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(423_742.03));
+    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(358_885.22));
+    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(426_355.64));
 }
 
 #[test]

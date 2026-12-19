@@ -68,7 +68,7 @@ fn step_1_one_workbook_each_tab_is_its_table() {
     let said = ok(&dir, &["export", "database", "a.json", "my.xlsx"]);
     // call 225: the cabinet rules joined the database (call 223 as built, point 6)
     // call 233: the starter chest grew
-    assert!(said.contains("a tab for each table") && said.contains("Shapes 102, Items 58, Cabinet codes 8, Connections 5, Assemblies 241, Prices 62"), "{said}");
+    assert!(said.contains("a tab for each table") && said.contains("Shapes 102, Items 58, Cabinet codes 8, Connections 5, Assemblies 291, Prices 71"), "{said}");
     let tabs = tabs_of(&dir.join("my.xlsx"));
     // call 225: the cabinet rules joined the database (call 223 as built, point 6)
     assert_eq!(tabs.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(), ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices"]);
@@ -95,8 +95,8 @@ fn steps_2_and_3_in_to_an_empty_job_and_out_again() {
     let said = ok(&dir, &["import", "database", "b.json", "my.xlsx"]);
     // call 225: the cabinet rules joined the database (call 223 as built, point 6)
     // call 233: the starter chest grew
-    // Call 385 point 3: the Prices tab is 8 and the starter's 54 materials (it was "the tab Prices: 8 rows under its headings").
-    for line in ["(a workbook, 6 tabs): brought in whole", "the tab Shapes: 102 rows under its headings", "the tab Items: 58 rows under its headings", "the tab Connections: 5 rows under its headings", "the tab Assemblies: 241 rows under its headings", "the tab Prices: 62 rows under its headings"] {
+    // Call 385 point 3: the Prices tab is 8 and the starter's 54 materials, 63 with contract 410C's nine (it was "the tab Prices: 8 rows under its headings").
+    for line in ["(a workbook, 6 tabs): brought in whole", "the tab Shapes: 102 rows under its headings", "the tab Items: 58 rows under its headings", "the tab Connections: 5 rows under its headings", "the tab Assemblies: 291 rows under its headings", "the tab Prices: 71 rows under its headings"] {
         assert!(said.contains(line), "{line}\n{said}");
     }
     // call 233: the starter chest grew
@@ -204,7 +204,7 @@ fn step_7_the_starter_database_is_the_starter_tables() {
     }
     ok(&dir, &["new", "whole.json", "Starter (not a real job)"]);
     let said = ok(&dir, &["import", "database", "whole.json", "starter"]);
-    assert!(said.contains("the starter database: brought in whole") && said.contains("the tab Assemblies: 241 rows"), "{said}");
+    assert!(said.contains("the starter database: brought in whole") && said.contains("the tab Assemblies: 291 rows"), "{said}");
     assert!(!said.contains("no tab for Prices"), "there is no starter price list, and that is not a lack: {said}");
     let (one, whole) = (std::fs::read_to_string(dir.join("one.json")).unwrap(), std::fs::read_to_string(dir.join("whole.json")).unwrap());
     assert_eq!(one, whole, "byte for byte");

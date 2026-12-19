@@ -46,18 +46,18 @@ fn last_line(said: &str) -> &str {
 fn u12_the_reply_of_import_prices_ends_with_the_job_cost() {
     let dir = sample("cost");
     typed(&dir, "Wall sheathing", "22.00");
-    // 84 sheets x $0.60 = $50.40 on $356,685.21.
+    // 84 sheets x $0.60 = $50.40 on $358,885.22 (contract 410C).
     let said = ok(&dir, &[&["import", "prices", "j.json", "typed.csv"][..], &K[..]].concat());
-    assert_eq!(last_line(&said), "  the job cost was $356,685.21 and is now $356,735.61", "{said}");
+    assert_eq!(last_line(&said), "  the job cost was $358,885.22 and is now $358,935.62", "{said}");
     // The same price set by its name says the same figures, in the same words.
     let dir2 = sample("set");
     let set = ok(&dir2, &[&["set", "j.json", "Wall sheathing", "price", "22.00"][..], &K[..]].concat());
-    assert!(set.lines().any(|l| l == "the job cost was $356,685.21 and is now $356,735.61"), "{set}");
+    assert!(set.lines().any(|l| l == "the job cost was $358,885.22 and is now $358,935.62"), "{set}");
     // Brought in as a yard's: the job's own price stands, and the job cost is as it was.
     let dir3 = sample("yard");
     typed(&dir3, "Wall sheathing", "22.00");
     let said = ok(&dir3, &[&["import", "prices", "j.json", "typed.csv", "--supplier", "Cedar Flats Lumber (made up)"][..], &K[..]].concat());
-    assert_eq!(last_line(&said), "  the job cost is as it was: $356,685.21", "{said}");
+    assert_eq!(last_line(&said), "  the job cost is as it was: $358,885.22", "{said}");
     // Nothing set: no line of the job cost.
     let said = ok(&dir, &[&["import", "prices", "j.json", "quote.csv"][..], &K[..]].concat());
     assert!(said.contains("  set: 0") && !said.contains("the job cost"), "{said}");

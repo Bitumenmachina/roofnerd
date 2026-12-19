@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The starter library of assemblies (library/sixteen-divisions.csv): 43 assemblies (call 196: Bought and set; call 402: the 2x6 partition) with a
+# The starter library of assemblies (library/sixteen-divisions.csv): 45 assemblies (call 196: Bought and set; call 402: the 2x6 partition; contract 410C: a ridge board, framed hips) with a
 # line in every one of the sixteen divisions, labor lines among them, and no price and
 # no production rate in it. It is brought into an
 # empty job, its assemblies are applied to a small made-up house, the takeoff comes out
@@ -40,7 +40,7 @@ assert len(labor) == 59 and all(r[head.index("Ordered by")] == "hr" and r[head.i
 print("    %d labor lines, each in hours with no production rate and no wage: how fast a crew goes is the estimator's own" % len(labor))
 print("    %d assemblies, %d lines, a line in each of divisions %s; every unit cost is $?, and no dollar figure is in the file"
       % (len({r[0] for r in lines}), len(lines), ", ".join(str(d) for d in sorted({int(r[division]) for r in own}))))
-assert sorted({int(r[division]) for r in own}) == list(range(1, 17)) and len({r[0] for r in lines}) == 43 and len(lines) == 241
+assert sorted({int(r[division]) for r in own}) == list(range(1, 17)) and len({r[0] for r in lines}) == 45 and len(lines) == 291
 PY
 
 echo
@@ -70,9 +70,9 @@ ALL="$("$P" show "$J")"
 of() { grep -oE "$1-[0-9]+" <<<"$ALL" | sort -u; }
 
 echo
-echo "== The library comes in: 43 assemblies, none refused =="
+echo "== The library comes in: 45 assemblies, none refused =="
 OUT="$("$P" import assemblies "$J" "$LIB")"; echo "$OUT" | grep -E "rows|set:|same|not used" | sed 's/^/  /'
-says "all of them" "set: 43"
+says "all of them" "set: 45"
 says "none refused" "not used: 0"
 
 echo
@@ -99,8 +99,9 @@ says "the south wall's siding" "Lap siding 180.00 SF no price"
 # Its sheathing over the whole face: 216 at 32 SF to the sheet is 6.75, bought as 7.
 says "its sheathing, in whole sheets" "Wall sheathing 7.00 sheet no price"
 # The slab: 24 by 16 along the walls' center lines is 384 SF; at 81 SF to the cubic yard
-# (27 CF at 4 in), 4.74, bought as 5.
-says "the slab's concrete, in whole yards" "Concrete, 4 in slab 5.00 CY no price"
+# (27 CF at 4 in), 4.74, bought as 5. With its 5 % (NRMCA CIP 31, Assumed: contract 410C) 403.2 SF, 4.98, still 5, and
+# marked Assumed (~): it rests on the waste.
+says "the slab's concrete, in whole yards" "Concrete, 4 in slab ~5.00 CY no price"
 says "nothing comes to a figure" "Job cost none"
 # Lines in every division but 13 and 14, which this house has nothing for.
 for d in "1 General Requirements" "2 Site Construction" "3 Concrete" "4 Masonry" "5 Metals" "6 Wood and Plastics" "7 Thermal and Moisture Protection" "8 Doors and Windows" "9 Finishes" "10 Specialties" "11 Equipment" "12 Furnishings" "15 Mechanical" "16 Electrical"; do
@@ -117,7 +118,7 @@ echo "== Three prices typed: the estimate reads by division =="
 OUT="$("$P" estimate "$J" | tr -s ' ')"
 # 180 SF at $9.50 is $1,710.00; 5 CY at $165 is $825.00; the permit is $1,200.00.
 says "the siding" "Lap siding 180.00 SF \$9.50/SF \$1,710.00"
-says "the concrete" "Concrete, 4 in slab 5.00 CY \$165.00/CY \$825.00"
+says "the concrete" "Concrete, 4 in slab ~5.00 CY \$165.00/CY ~\$825.00"
 # Each division has its figure and is flagged (~): it still leaves lines out, and names them.
 says "Division 1" " 1 General Requirements ~\$1,200.00 1 line"
 says "what Division 1 leaves out" "? left out: job-0001: \"Dumpsters\": the line has no price (no price entered)"

@@ -68,7 +68,7 @@ fn y0_y1_the_sheet_to_quote_goes_out_with_a_price_column_and_comes_back() {
     assert!(kind.trim_end().ends_with("back.csv: a price list"), "{kind}");
     let said = ok(&dir, &["import", "prices", "j.json", "back.csv", "--supplier", "North Yard", "--status", "Assumed", "--source", "made-up quote"]);
     assert!(said.contains("  set: 3\n"), "{said}");
-    assert!(said.contains("NOTE: 7 rows North Yard did not quote: nothing is set for them"), "{said}");
+    assert!(said.contains("NOTE: 11 rows North Yard did not quote: nothing is set for them"), "{said}");
     assert!(said.contains("Paint: $0.00 is not taken from a list as a price"), "{said}");
     assert!(said.contains("not read: the column \"How sure\""), "{said}");
     let est = ok(&dir, &["estimate", "j.json"]);

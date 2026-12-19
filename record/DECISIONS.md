@@ -19767,3 +19767,70 @@ decided:
 
 411C, with mends 1 to 3, is accepted when the whole check and the commit's
 check pass, with nothing building beside them, on a commit that holds it.
+
+## Call 420: 410C merged (the roof's wood, waste, what a finisher buys); the ice barrier is the roofer's row, bought one way (2026-12-19)
+
+Contract 410C came back built but for its point 3, and is merged on top of
+411C with the mends of call 419. The lead read its diff: no test removed,
+renamed or skipped; the only source of the program touched is the sample
+(`crates/world/src/sample/assembled.rs`: nine made-up prices, and the ridge
+and the hips priced as the two new assemblies); the rest is the starter's
+table, its page (`docs/divisions/README.md`, its notes of calls and code
+kept), demonstrations and expectations.
+
+**As built.** The starter is 45 assemblies and 291 rows (was 43 and 241),
+63 materials (was 54). New: "Ridge, board and cap" and "Hip, rafter and
+cap" (a 2x10, by the LF, Assumed); waste on hardwood 5 %, tile 10 % and the
+concrete of a 4 in slab 5 %, each Assumed with its page; after every row of
+gypsum board, joint compound (0.0094 gal/SF), joint tape (0.37 LF/SF) and
+board screws (0.0027 lb/SF), and before every row of paint, primer, one
+coat (350 SF/gal); thinset (85 SF/bag) and grout (177 SF/bag) after tile;
+underlayment paper under hardwood. On a partition the new rows say "both
+sides", the worker's words, kept.
+
+**What moved, and why** (each by this contract, call 410 point 5):
+- The sample (`sixteen --assembled`): Material $123,336.42 on 354 lines to
+  $125,536.43 on 475; job cost $356,685.21 on 709 lines to $358,885.22 on
+  830; overhead $35,668.52 to $35,888.52; profit $31,388.30 to $31,581.90;
+  price $423,742.03 to $426,355.64. Labor unmoved. The steel ridge beam
+  ($456.00) is out and Division 5 of the sample reads none. Waste is
+  $1,030.23 of the $2,200.01.
+- The yard's sheet of the sample: 51 rows to quote to 59; rows rounded to
+  whole units 4 to 8 (compound 63 gal, primer 19 gal, thinset 2 bags, grout
+  1 bag).
+- Every count of the starter's rows, assemblies and materials in a test or
+  a demonstration; the paths of what a job makes after the starter comes
+  in (by 11); two marks of a small job drawn from the starter (`pricedas`,
+  `pricedas2`: the worker showed that the same program on the old table
+  gives the old marks); the slab of `demos/slab.sh` 14 CY to 15; the 4 in
+  slab of `demos/library.sh` now reads Assumed. The worker's list, file by
+  line, is in its notes and the commit.
+- y18 of `demos/yard` (contract 411C): the hardwood of five rooms, 1161.2305
+  SF, is 1219.292 SF with its 5 %.
+- Unmoved: plain `sixteen` 880d9fd3c364b5f7, `house` 142cf01e4b86939d,
+  `sample` 6b0eb1955d4381e6.
+
+**Point 3, the ice barrier, is not built, and the contract was wrong to
+write it so.** The starter already buys "Ice barrier" one way (the roll of
+200 SF, whole ones, on the asphalt roof), and a material is bought and
+priced one way: the library refused the second. Decided: it is not a row
+of "Gutter" (a job that prices its eaves as Gutter and its roof as the
+asphalt roof would count the eave twice, and it is the roofer's material,
+not the gutter man's). It is built with the roofer's rows of call 410 point
+5 (d) (drip edge, fasteners, the caps of a roof a subcontractor prices), on
+the one material as the starter buys it, where the roof's own assembly does
+not carry it.
+
+**Left, and said**: the 2x10 of the ridge board and the hip rafter is
+Assumed and the table has no cell to say from what (said on the divisions'
+page); paper by the SF has no roll size; a figure within half a thousandth
+of two places prints at two places on the estimate (0.6696 lb reads "0.67
+lb"; `show` gives it whole; as it was); the price of the steel ridge beam
+stays in the sample's price list, used by no line.
+
+The lead's run on the merged tree: tests of the model, the command line,
+the workbook and the files crate, 1,088 passed, none failed. A judge is
+sent from the framer and roofer's seat, the finisher's, the tile and floor
+man's, the estimator's and the yard's. 410C is accepted when the whole
+check and the commit's check pass, with nothing building beside them, on a
+commit that holds it.

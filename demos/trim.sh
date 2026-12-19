@@ -101,7 +101,7 @@ lacks "$T/show-eave.txt" "overhang"
 echo
 echo "== 2. The starter lines come in and are given to the eaves, the rakes, the walls, the window and the door: no price on any =="
 "$P" import assemblies "$J" starter > "$T/imp.txt"
-says "$T/imp.txt" "set: 43"
+says "$T/imp.txt" "set: 45"
 says "$T/imp.txt" "not used: 0"
 L="the starter library"
 for e in $EAVES; do "$P" apply "$J" "$e" "Gutter" --source "$L" > /dev/null; done

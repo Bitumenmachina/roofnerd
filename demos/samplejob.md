@@ -599,3 +599,115 @@ the job's total, its Note beginning with what it was rounded from (`demos/yard.m
 shares added, bought whole: 3), its Note beginning `2.5039 roll worked out`; s12, the
 Paint row reads 34 gal (by hand 33.0479, bought whole: 34). s4's headings are the six
 of call 411 point 4.
+
+## Round 8 (call 410 point 5 (c), contract 410C): the roof's members, waste where an estimator puts it, and what a finisher buys beside the board
+
+Worked by hand before the rows, from the program's own figures at 1a2af596 (`estimate` and `show` on `sixteen <file>
+--assembled`). The rates are the survey's (`record/research/survey-roof-finish-1219.md`); the prices are the sample's
+own, made up and Assumed, in the estimator's book: Ridge board, 2x10 $2.50/LF; Hip rafter, 2x10 $2.50/LF; Ice barrier
+$120/roll; Joint compound $5/gal; Joint tape $0.02/LF; Board screws $6/lb; Primer $32/gal; Thinset mortar $24/bag;
+Grout $22/bag; Underlayment paper $0.12/SF. A quantity is worked to four places, half up; the amount is that figure
+times the price, to the cent, half up (round 5: the program prices what it shows). A room's rows are worked from its
+floor area as shown, to four places (614.7188, not 614.71875: J20-3); the hand first worked the living room's tape from
+the unrounded area, 227.4459 LF, and the program's 227.4460 is right by that rule (the amount is the same).
+
+**The ridge** (ridge-0085, 12.00 LF), priced as the new "Ridge, board and cap": Ridge board, 2x10 12.00 LF x $2.50 =
+**$30.00**; Ridge cap and vent 12.00 LF, $174.00, as it was. The Steel ridge beam, $456.00, comes off (it was Division
+5's only line: Division 5 is then none). The ridge moves by -$426.00, its lines as many.
+
+**The hips** (hip-0081 to hip-0084, each 22.50 LF), priced as the new "Hip, rafter and cap": Hip rafter, 2x10 22.50 LF
+x $2.50 = **$56.25** each, $225.00 the four; Hip cap $288.00 each, as it was. +4 lines.
+
+**The ice barrier at the eave** (point 3), by hand; **not built** (below): each eave's length x 3 ft, over 174.69 SF a
+roll, a share.
+
+| eave | LF | SF | roll | amount at $120 |
+| eave-0077 | 42 | 126 | 0.7213 | $86.56 |
+| eave-0078 | 30 | 90 | 0.5152 | $61.82 |
+| eave-0079 | 42 | 126 | 0.7213 | $86.56 |
+| eave-0080 | 30 | 90 | 0.5152 | $61.82 |
+| the four | 144 | 432 | 2.4730 (bought whole: 3) | $296.76 |
+
+The row is refused by the library as the contract writes it: "Ice barrier" is already a material of the starter,
+ordered at 200 SF/roll, whole ones, on "Asphalt shingle roof, whole roof"; one material is bought one way, and the
+import refuses both assemblies whole (tried on an empty job: `set: 43`, `not used: 19`). It is the lead's to decide;
+the figures above are not in the totals below.
+
+**Waste** (point 4). Hardwood 5 %, tile 10 %, the slab's concrete 5 %:
+
+| room | floor SF | before | with waste | after | moves |
+| living room (room-0039), hardwood | 614.7188 | $4,794.81 | 645.4547 SF | $5,034.55 | +239.74 |
+| kitchen (room-0040), hardwood | 156.8164 | $1,223.17 | 164.6572 SF | $1,284.33 | +61.16 |
+| bath, first floor (room-0041), tile | 53.5391 | $342.65 | 58.8930 SF | $376.92 | +34.27 |
+| utility (room-0042), tile | 52.9375 | $338.80 | 58.2313 SF | $372.68 | +33.88 |
+| office (room-0043), hardwood | 179.9414 | $1,403.54 | 188.9385 SF | $1,473.72 | +70.18 |
+| south bedrooms (room-0067), hardwood | 614.7188 | $4,794.81 | 645.4547 SF | $5,034.55 | +239.74 |
+| bedroom 3 (room-0068), hardwood | 156.8164 | $1,223.17 | 164.6572 SF | $1,284.33 | +61.16 |
+| bath, second floor (room-0069), tile | 53.5391 | $342.65 | 58.8930 SF | $376.92 | +34.27 |
+| hall closet (room-0070), hardwood | 52.9375 | $412.91 | 55.5844 SF | $433.56 | +20.65 |
+| bedroom 4 (room-0071), hardwood | 179.9414 | $1,403.54 | 188.9385 SF | $1,473.72 | +70.18 |
+
+The slab (floor-0009), 1,120 SF: Concrete, 4 in slab 1,120 / 81 = 13.8272, 14 CY, $2,310.00; with 5 %, 1,176 / 81 =
+14.5185, **15 CY** x $165 = **$2,475.00**, +165.00. Waste moves the job by **+$1,030.23** (the floors +865.23, the slab
++165.00); hardwood on the yard's sheet 2,053.6852 SF, tile 176.0173 SF.
+
+**What a finisher buys beside the board** (points 5 and 6), on the board row's own quantity: compound SF x 0.0094 gal,
+tape SF x 0.37 LF, screws SF x 0.0027 lb, primer SF / 350 gal. The three the contract names:
+
+| thing | SF | Joint compound | Joint tape | Board screws | Primer, one coat | the four |
+| east wall, first floor (wall-0011) | 248 | 2.3312 gal, $11.66 | 91.7600 LF, $1.84 | 0.6696 lb, $4.02 | 0.7086 gal, $22.68 | $40.20 |
+| partition at 24, first floor (wall-0016), both sides | 216 | 2.0304 gal, $10.15 | 79.9200 LF, $1.60 | 0.5832 lb, $3.50 | 0.6171 gal, $19.75 | $35.00 |
+| living room's ceiling (room-0039) | 614.7188 | 5.7784 gal, $28.89 | 227.4460 LF, $4.55 | 1.6597 lb, $9.96 | 1.7563 gal, $56.20 | $99.60 |
+
+The east wall is then $5,873.35 + 40.20 = **$5,913.55**; the partition at 24 $855.55 + 35.00 = **$890.55**. On the
+partitions the rows say "both sides" ("Joint compound, both sides", "Primer, both sides, one coat"), as the board and
+the paint there do.
+
+Every board row of the house (the sixteen walls and ten ceilings of round 7), each worked the same way:
+
+| row | on the 16 walls and 10 ceilings | amount | the yard's sheet |
+| Joint compound | 62.1296 gal | $310.65 | 63 gal (62.1296 gal worked out) |
+| Joint tape | 2,445.5245 LF | $48.91 | 2,445.5245 LF |
+| Board screws | 17.8457 lb | $107.08 | 17.8457 lb |
+| Primer | 18.8844 gal | $604.34 | 19 gal (18.8844 gal worked out) |
+
+104 lines, $1,070.98.
+
+**Tile's setting materials and the paper under hardwood** (points 7 and 8), on the room's floor area:
+
+| room | SF | Thinset mortar, / 85 | Grout, / 177 | Underlayment paper |
+| bath, first floor (room-0041) | 53.5391 | 0.6299 bag, $15.12 | 0.3025 bag, $6.66 | |
+| utility (room-0042) | 52.9375 | 0.6228 bag, $14.95 | 0.2991 bag, $6.58 | |
+| bath, second floor (room-0069) | 53.5391 | 0.6299 bag, $15.12 | 0.3025 bag, $6.66 | |
+| living room (room-0039) | 614.7188 | | | 614.7188 SF, $73.77 |
+| kitchen (room-0040) | 156.8164 | | | 156.8164 SF, $18.82 |
+| office (room-0043) | 179.9414 | | | 179.9414 SF, $21.59 |
+| south bedrooms (room-0067) | 614.7188 | | | 614.7188 SF, $73.77 |
+| bedroom 3 (room-0068) | 156.8164 | | | 156.8164 SF, $18.82 |
+| hall closet (room-0070) | 52.9375 | | | 52.9375 SF, $6.35 |
+| bedroom 4 (room-0071) | 179.9414 | | | 179.9414 SF, $21.59 |
+| the yard's sheet | | 1.8826 bag: 2 bags | 0.9041 bag: 1 bag | 1,955.8907 SF |
+| amount | | $45.19 | $19.90 | $234.71 |
+
+**The recap** (before: round 7 and call 411, the program's figures at 1a2af596):
+
+| row | before | moves | after, by hand |
+| Material | $123,336.42, 354 lines | ridge -426.00; hips +225.00; waste +1,030.23; finisher and primer +1,070.98; thinset, grout and paper +299.80: **+2,200.01**; +121 lines (104 + 6 + 7 + 4; the ridge's one for one) | **$125,536.43**, 475 lines |
+| Labor, Supervision, Subcontract, General conditions | | 0 | as before |
+| Job cost | $356,685.21, 709 lines | +2,200.01, +121 lines | **$358,885.22**, 830 lines |
+| Overhead at 10 % | $35,668.52 | | 358,885.22 x 0.10 = **$35,888.52** (35,888.522) |
+| Profit at 8 % (on cost and overhead) | $31,388.30 | | 394,773.74 x 0.08 = **$31,581.90** (31,581.8992) |
+| Price | $423,742.03 | +2,613.61 | 358,885.22 + 35,888.52 + 31,581.90 = **$426,355.64** |
+
+With the ice barrier as the contract writes it, the Material row would move by $296.76 more, +2,496.77 in all, to
+$125,833.19 and 479 lines, and the price would be $426,708.19.
+
+**What the starter gains**: two assemblies ("Ridge, board and cap" on a ridge, "Hip, rafter and cap" on a hip), 43 to
+45; 50 rows (2 + 2, 3 x 10 beside the board, 10 primer, 2 x 2 beside the tile, 2 of paper), 241 to 291; 9 materials
+(Ridge board, 2x10; Hip rafter, 2x10; Joint compound; Joint tape; Board screws; Primer; Thinset mortar; Grout;
+Underlayment paper), 54 to 63. The steel ridge and the plain "Hip cap" stay.
+
+**Points moved**: s4 (the sheet's units include the bag: thinset and grout), s9 (the recap). **Added**: s13, the ridge's
+and a hip's lines, the waste on the living room, the bath and the slab, the four rows on the east wall, the partition
+at 24 and the living room's ceiling, thinset and grout in the bath and paper in the living room, and their rows on the
+yard's sheet.

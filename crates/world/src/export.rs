@@ -121,7 +121,7 @@ pub fn bought_whole(total: f64, unit: &str) -> (f64, Option<f64>) {
 /// own sum in the row's unit, to the four places the sheet holds, in the order the program lists kinds of work
 /// (`includes 3 EA on work existing to remain, 2 EA on work to demolish`); `all of it on work existing to remain` where
 /// every line is on one such kind; nothing where all of it is new work. Where a kind's lines have no quantity (a row that
-/// reads "no quantity"), the kind is named without a sum.
+/// reads "no quantity"), the kind is named without a sum; a kind whose sum is nothing is not named.
 fn work_not_new(lines: &[&SheetLine], unit: &str, work: &std::collections::HashMap<String, &'static str>) -> String {
     const NOT_NEW: [(&str, &str); 3] = [("existing to remain", "work existing to remain"), ("to demolish", "work to demolish"), ("temporary", "temporary work")];
     let of = |l: &SheetLine| work.get(&l.path).copied().unwrap_or("new work");
@@ -131,9 +131,11 @@ fn work_not_new(lines: &[&SheetLine], unit: &str, work: &std::collections::HashM
     let each: Vec<String> = NOT_NEW
         .iter()
         .filter(|(kind, _)| lines.iter().any(|l| of(l) == *kind))
-        .map(|(kind, said)| match lines.iter().filter(|l| of(l) == *kind).map(|l| l.priced.value).sum::<Option<f64>>() {
-            Some(x) => format!("{} {unit} on {said}", (x * 10000.0).round() / 10000.0 + 0.0),
-            None => said.to_string(),
+        .filter_map(|(kind, said)| match lines.iter().filter(|l| of(l) == *kind).map(|l| l.priced.value).sum::<Option<f64>>() {
+            // A part of nothing is not written (call 419 point 3).
+            Some(x) if (x * 10000.0).round() == 0.0 => None,
+            Some(x) => Some(format!("{} {unit} on {said}", (x * 10000.0).round() / 10000.0 + 0.0)),
+            None => Some(said.to_string()),
         })
         .collect();
     if each.is_empty() { String::new() } else { format!("includes {}", each.join(", ")) }
@@ -573,7 +575,8 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                     let (q, worked) = bought_whole(counted.iter().filter_map(|l| l.priced.value).sum::<f64>(), unit);
                     (if q == q.round() { Out::Whole(q) } else { Out::Number(q) }, worked)
                 };
-                let named = missing.iter().map(|l| if l.priced.note.is_empty() { on(l) } else { format!("{} ({})", on(l), l.priced.note) }).collect::<Vec<_>>().join("; ");
+                // The places left out are parted by ", ": "; " parts the Note's parts and nothing inside one (call 419 point 2).
+                let named = missing.iter().map(|l| if l.priced.note.is_empty() { on(l) } else { format!("{} ({})", on(l), l.priced.note) }).collect::<Vec<_>>().join(", ");
                 let has = |n: usize| if n == 1 { "has" } else { "have" };
                 let left = match missing.len() {
                     0 => String::new(),
@@ -592,12 +595,15 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                 // rounded row was rounded from, then what a quantity rests on. The work and the How sure are the counted
                 // lines'; of a row with none, every line's.
                 let basis: &[&SheetLine] = if counted.is_empty() { lines } else { &counted };
+                // A row that leaves a line out is never Known: its quantity can change before the order (call 419 point 1).
+                let how_sure = basis.iter().map(|l| l.priced.status.max(stands.get(&l.path).copied().unwrap_or(Status::Known))).max().unwrap_or(Status::Known);
+                let how_sure = if !missing.is_empty() && !counted.is_empty() { how_sure.max(Status::Assumed) } else { how_sure };
                 let note = [left, work_not_new(basis, unit, &work), worked.map(|x| format!("{} {unit} worked out", x + 0.0)).unwrap_or_default(), held]
                     .into_iter()
                     .filter(|s| !s.is_empty())
                     .collect::<Vec<_>>()
                     .join("; ");
-                rows.push(vec![text(what.clone()), quantity, text(unit.clone()), text(sure(basis.iter().map(|l| l.priced.status.max(stands.get(&l.path).copied().unwrap_or(Status::Known))).max().unwrap_or(Status::Known))), text(note), Out::None]);
+                rows.push(vec![text(what.clone()), quantity, text(unit.clone()), text(sure(how_sure)), text(note), Out::None]);
             }
             left_out(&mut rows);
             vec![OutSheet { name: "To quote".into(), rows, head: 3, widths: vec![40.0, 14.0, 8.0, 10.0, 60.0, 12.0] }]

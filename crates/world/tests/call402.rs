@@ -53,7 +53,8 @@ fn the_2x6_partition_is_the_2x4_one_in_2x6_and_follows_it() {
     let mut job = Job::new("Starter rows (not a real job)", "test", "test");
     tables::assemblies_in(&mut job, &rows, None).unwrap();
     let mut q = job.world.query::<&Kind>();
-    assert_eq!(q.iter(&job.world).filter(|k| **k == Kind::Condition).count(), 43);
+    // 45 with contract 410C's two.
+    assert_eq!(q.iter(&job.world).filter(|k| **k == Kind::Condition).count(), 45);
 }
 
 #[test]
@@ -101,10 +102,15 @@ fn a_wet_wall_of_2x6_and_a_floor_framed_once_come_to_the_figures_worked_by_hand(
         (s("Headers, two plies"), Some(s("Header")), Some(0.0), Some(0.0), s("LF")),
         (s("Rough sills, 2x6"), Some(s("Sill, 2x6")), Some(0.0), Some(0.0), s("LF")),
         (s("Gypsum board, both sides"), Some(s("Gypsum board")), Some(216.0), Some(8.0), s("sheet")),
+        // Contract 410C: beside the board, what a finisher buys; before the paint, its primer (demos/starterrows.md, round 3).
+        (s("Joint compound, both sides"), Some(s("Joint compound")), Some(216.0), Some(2.0304), s("gal")),
+        (s("Joint tape, both sides"), Some(s("Joint tape")), Some(216.0), Some(79.92), s("LF")),
+        (s("Board screws, both sides"), Some(s("Board screws")), Some(216.0), Some(0.5832), s("lb")),
+        (s("Primer, both sides, one coat"), Some(s("Primer")), Some(216.0), Some(0.6171), s("gal")),
         (s("Paint, both sides"), Some(s("Paint")), Some(216.0), Some(1.08), s("gal")),
     ];
-    assert_eq!(got[..6], want[..], "the wet wall's material lines");
-    assert_eq!((got[6].0.as_str(), got[6].2), ("Frame the partition", Some(108.0)));
+    assert_eq!(got[..10], want[..], "the wet wall's material lines");
+    assert_eq!((got[10].0.as_str(), got[10].2), ("Frame the partition", Some(108.0)));
     let lines: Vec<String> = on(&floor).into_iter().map(|l| l.0).collect();
     assert_eq!(lines, ["Subfloor", "Floor joists, 2x10 at 16 in", "Rim joist", "Frame the floor and lay the subfloor"]);
     let fl = on(&floor);
@@ -120,7 +126,7 @@ fn the_sample_prices_its_wet_walls_as_2x6_and_buys_paint_by_the_gallon_and_three
     for wet in ["wall-0017", "wall-0052"] {
         let lines: Vec<&view::SheetLine> = est.lines.iter().filter(|l| l.path == wet).collect();
         let names: Vec<&str> = lines.iter().map(|l| l.description.as_str()).collect();
-        assert_eq!(names, ["Studs, 2x6 at 16 in", "Plates, 2x6", "Headers, two plies", "Gypsum board, both sides", "Paint, both sides", "Frame the partition", "Hang and finish the board", "Paint both sides"], "{wet}");
+        assert_eq!(names, ["Studs, 2x6 at 16 in", "Plates, 2x6", "Headers, two plies", "Gypsum board, both sides", "Joint compound, both sides", "Joint tape, both sides", "Board screws, both sides", "Primer, both sides, one coat", "Paint, both sides", "Frame the partition", "Hang and finish the board", "Paint both sides"], "{wet}");
         assert_eq!(cents(lines[0].amount.value), Some(68.50), "{wet}: 10 studs at $6.85");
         assert_eq!(cents(lines[1].amount.value), Some(40.80), "{wet}: 3 plates at $13.60");
     }

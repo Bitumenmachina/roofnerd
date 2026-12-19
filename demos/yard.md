@@ -231,26 +231,29 @@ remain"), so y14's Notes move to the words of y17.
   | row | lines | with a quantity | their sum | on the sheet |
   | Gypsum board | 26 | 24 | 213 sheet (12 on the south wall, 10 on the east) | 213 sheet |
   | Paint | 26 | 24 | 29.2346 gal (1.65 on the south wall, 1.4 on the east) | 30 gal |
-  | Hardwood flooring | 7 | 5 | 1161.2305 SF | 1161.2305 SF |
+  | Hardwood flooring | 7 | 5 | 1161.2305 SF of floor, and 5 % of waste (contract 410C): 1219.292 SF | 1219.292 SF |
   | Base and trim | 10 | 8 | 342.675 LF | 342.675 LF |
 
   Notes: Gypsum board `2 of its lines have no quantity and are not in this:
-  living room; office; includes 12 sheet on work existing to remain, 10 sheet
+  living room, office; includes 12 sheet on work existing to remain, 10 sheet
   on work to demolish`; Paint `2 of its lines have no quantity and are not in
-  this: living room; office; includes 1.65 gal on work existing to remain, 1.4
+  this: living room, office; includes 1.65 gal on work existing to remain, 1.4
   gal on work to demolish; 29.2346 gal worked out`; Hardwood flooring `2 of its
-  lines have no quantity and are not in this: living room; office`; Base and
+  lines have no quantity and are not in this: living room, office`; Base and
   trim the same, then what it held (`; bath: less 6.3 ft behind 2 things set
-  against the walls`). How sure is the counted lines': Assumed for the board and
-  the paint (their wall lines are marked Assumed in the estimate), Known for
-  the floor and the base (no line of theirs that is counted is marked); each
-  read Unknown, from the two lines that are not in it. (First written Assumed
-  for all four; the estimate's own marks say otherwise, and the figure was
-  corrected on the first run of the change.) No Note has empty brackets. Then a
-  material none of whose lines has a quantity: "Rug pad", bought by the SF,
-  a line of it on the living room and on the office, each the room's floor
-  area: the row reads `no quantity`, Unknown, Note `2 of its lines have no
-  quantity: living room; office`.
+  against the walls`). The places left out are parted by ", " (call 419 point
+  2: "; " parts the parts of a Note and nothing inside one). How sure is
+  Assumed on all four: the board's and the paint's wall lines are marked
+  Assumed in the estimate; the floor's and the base's counted lines are Known,
+  and a row that leaves a line out is never Known (call 419 point 1: its
+  quantity can change before the order); each read Unknown, from the two lines
+  that are not in it, before the row quoted what it could. No Note has empty
+  brackets. Then a material none of whose lines has a quantity: "Rug pad",
+  bought by the SF, a line of it on the living room and on the office, each
+  the room's floor area: the row reads `no quantity`, Unknown, Note `2 of its
+  lines have no quantity: living room, office`.
+  A part of nothing is not written (call 419 point 3): in y17 the two walls
+  have no opening, so "Header" is 0 LF and its Note is empty on either mark.
 - **y19, a counter's units.** A small job of one material, "Stock", bought by
   the unit, ordered at 250 SF to the unit to the exact amount (the price list
   written out, "Whole ones only" typed no, brought back), two lines on the job

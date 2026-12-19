@@ -47,8 +47,9 @@ pub const QUOTED_BY_MILLWORK: [(&str, &str, f64); 6] = [("Lap siding", "SF", 4.3
 
 /// The estimator's own price for each other material the starter's lines are made of (Assumed, `BOOK`). Paint is bought by
 /// the gallon and the weather barrier, the underlayment and the vapor barrier by the roll, as the starter orders them (call
-/// 402, contract 402L).
-pub const OWN_PRICES: [(&str, &str); 18] = [
+/// 402, contract 402L). The ridge's and the hips' wood, what a finisher buys beside the board, tile's setting materials
+/// and the paper under hardwood are the starter's rows of contract 410C, each priced here by the unit it is ordered by.
+pub const OWN_PRICES: [(&str, &str); 27] = [
     ("Gravel base, 4 in", "$38/CY"),
     ("Vapor barrier", "$340/roll"),
     ("Welded wire reinforcing", "$0.28/SF"),
@@ -67,6 +68,16 @@ pub const OWN_PRICES: [(&str, &str); 18] = [
     ("Concrete", "$158/CY"),
     ("Bar, #4", "$0.78/lb"),
     ("Anchor bolt, 1/2 in, with nut and washer", "$2.40/EA"),
+    // Contract 410C.
+    ("Ridge board, 2x10", "$2.50/LF"),
+    ("Hip rafter, 2x10", "$2.50/LF"),
+    ("Joint compound", "$5/gal"),
+    ("Joint tape", "$0.02/LF"),
+    ("Board screws", "$6/lb"),
+    ("Primer", "$32/gal"),
+    ("Thinset mortar", "$24/bag"),
+    ("Grout", "$22/bag"),
+    ("Underlayment paper", "$0.12/SF"),
 ];
 
 /// A Material line of the starter that names no material: the material it is made of here (added by the `material` verb,
@@ -268,7 +279,9 @@ pub fn house_assembled() -> Job {
     {
         ed::type_priced_as(&mut job, &typed, Some(assembly)).expect(OK);
     }
-    for (kind, assembly) in [(Kind::Room, "Room, hardwood floor"), (Kind::RoofPlane, "Standing seam roof"), (Kind::Eave, "Gutter"), (Kind::Ridge, "Ridge, steel beam and cap"), (Kind::Hip, "Hip cap")] {
+    // A 12 ft ridge on a hip roof of 2x8 rafters carries no steel beam: it is a ridge board, and the hips are framed
+    // (contract 410C).
+    for (kind, assembly) in [(Kind::Room, "Room, hardwood floor"), (Kind::RoofPlane, "Standing seam roof"), (Kind::Eave, "Gutter"), (Kind::Ridge, "Ridge, board and cap"), (Kind::Hip, "Hip, rafter and cap")] {
         ed::kind_priced_as(&mut job, kind, Some(assembly)).expect(OK);
     }
 

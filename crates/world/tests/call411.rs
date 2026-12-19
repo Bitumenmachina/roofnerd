@@ -108,7 +108,8 @@ fn y12_the_yards_columns_and_its_second_row() {
     assert_eq!(sheet[h], HEADINGS);
     assert_eq!(sheet[1], [SECOND]);
     let body: Vec<&Vec<String>> = sheet.iter().skip(h + 1).take_while(|r| !r.is_empty()).collect();
-    assert_eq!(body.len(), 51);
+    // 59 with contract 410C: nine materials more, the steel ridge beam off the sample.
+    assert_eq!(body.len(), 59);
     assert!(body.iter().all(|r| r.len() == 6 && r[5].is_empty()), "{body:?}");
     let book = export::lens_out(&mut job, Lens::Supplier);
     assert_eq!(book[0].widths.len(), 6);
@@ -129,12 +130,12 @@ fn y13_a_row_sold_whole_is_the_whole_number_to_buy_and_says_what_it_was_rounded_
     assert_eq!(qun(&sheet, "Header"), three("198.36", "LF", ""));
     assert_eq!(qun(&sheet, "Concrete"), three("24.6816", "CY", ""));
     assert_eq!(qun(&sheet, "Stud, 2x6"), three("389", "EA", ""));
-    // The four are the only rows rounded.
+    // The four, and contract 410C's compound, primer, thinset and grout, are the only rows rounded.
     let h = heading_row(&sheet);
     let rounded = sheet.iter().skip(h + 1).filter(|r| r.get(4).is_some_and(|n| n.contains("worked out"))).count();
-    assert_eq!(rounded, 4);
+    assert_eq!(rounded, 8);
     // The estimate is exact, and the sheet did not move it.
-    assert!(near(material(&mut job), 123_336.42));
+    assert!(near(material(&mut job), 125_536.43));
 }
 
 #[test]
@@ -228,6 +229,8 @@ fn y17_work_not_new_is_said_with_its_quantity() {
     let sheet = to_quote(&mut job);
     assert_eq!(qun(&sheet, "Stud, 2x6"), three("36", "EA", "includes 18 EA on work existing to remain, 18 EA on work to demolish"));
     assert_eq!(qun(&sheet, "Weather barrier"), three("1", "roll", "includes 0.2 roll on work existing to remain, 0.2 roll on work to demolish; 0.4 roll worked out"));
+    // A part of nothing is not written (call 419 point 3): neither wall has an opening, so its header is 0 LF.
+    assert_eq!(qun(&sheet, "Header"), three("0", "LF", ""));
     assert_eq!(qun(&sheet, "Lap siding"), three("180", "SF", "all of it on work to demolish"));
     assert_eq!(qun(&sheet, "Brick ties and flashing"), three("180", "SF", "all of it on work existing to remain"));
 }
@@ -239,13 +242,15 @@ fn y18_a_row_quotes_the_lines_that_have_a_quantity_and_names_the_rest() {
     ed::mark(&mut job, &["wall-0010".to_string()], WorkStatus::Existing, ed::ItsLines::Keep, k()).unwrap();
     ed::mark(&mut job, &["wall-0011".to_string()], WorkStatus::Demolish, ed::ItsLines::Keep, k()).unwrap();
     let sheet = to_quote(&mut job);
-    let left = "2 of its lines have no quantity and are not in this: living room; office";
+    let left = "2 of its lines have no quantity and are not in this: living room, office";
     assert_eq!(qun(&sheet, "Gypsum board"), three("213", "sheet", &format!("{left}; includes 12 sheet on work existing to remain, 10 sheet on work to demolish")));
     assert_eq!(qun(&sheet, "Paint"), three("30", "gal", &format!("{left}; includes 1.65 gal on work existing to remain, 1.4 gal on work to demolish; 29.2346 gal worked out")));
-    assert_eq!(qun(&sheet, "Hardwood flooring"), three("1161.2305", "SF", left));
+    assert_eq!(qun(&sheet, "Hardwood flooring"), three("1219.292", "SF", left));
     assert_eq!(qun(&sheet, "Base and trim"), three("342.675", "LF", &format!("{left}; bath: less 6.3 ft behind 2 things set against the walls")));
-    // How sure is the counted lines': the board's and the paint's are Assumed, the floor's and the base's Known.
-    for (name, sure) in [("Gypsum board", "Assumed"), ("Paint", "Assumed"), ("Hardwood flooring", "Known"), ("Base and trim", "Known")] {
+    // How sure is the counted lines', and never Known where a line is left out (call 419 point 1): the board's and the
+    // paint's lines are Assumed; the floor's and the base's are Known, and their rows read Assumed. The hardwood is the
+    // five rooms' 1161.2305 SF and the 5 % of waste contract 410C set: 1219.292.
+    for (name, sure) in [("Gypsum board", "Assumed"), ("Paint", "Assumed"), ("Hardwood flooring", "Assumed"), ("Base and trim", "Assumed")] {
         assert_eq!(cell(&sheet, name, "How sure"), sure, "{name}");
     }
     assert!(!sheet.iter().flatten().any(|c| c.contains("()")), "empty brackets");
