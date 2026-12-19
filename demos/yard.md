@@ -311,11 +311,20 @@ no price cannot be worked, and is counted, not guessed.
   the shortfall times the price, 0.5912 x $95 = $56.16, where the four lines are each
   priced to the cent and come to $133.84, not 1.4088 x $95 = $133.836: the cent is the
   lines' own rounding, and the rule takes the dollars the estimate carries. Every
-  line of the eight is Assumed, so the figure is: `estimate` prints, under the Material
-  row of the recap and its "rests on something assumed" row,
+  line of the eight is Assumed, so the figure is: `estimate` prints, under the PRICE
+  row of the recap (call 424 point 2: it is in no total, so it stands in no column of
+  costs),
   `  Bought whole             ~+$410.23   8 materials sold whole; not in the price`
   (the recap's columns: the name in 20, the figure in 14, its mark first as every
-  figure of the recap has it). Material, the job cost and the price are as they were,
+  figure of the recap has it), and under it each material it is made of, in the yard's
+  sheet's order, the figure in the same column: the first
+  `                             ~+$210.46     Vapor barrier: 1 roll, 0.381 worked out`,
+  the eighth `~+$56.17     Underlayment: 2 roll, 1.4088 worked out`. The workbook's Recap
+  has the same eight under its row (the name, the dollars, `1 roll, 0.381 worked out`).
+  A material sold whole one of whose lines has no quantity is said too (call 424 point
+  1): with the two walls of y18 marked, the ceilings of two rooms lose their quantity,
+  and their board, compound, primer and paint are four such materials: the words end
+  `; 4 have a line with no quantity, not in this` and the figure is Assumed at best. Material, the job cost and the price are as they were,
   to the cent: $125,536.43, $358,885.22, $426,355.64. The workbook's Recap tab has,
   after the Price, a blank row and then `Bought whole`, 410.23, and the Note `8
   materials sold whole; not in the price; as written: Assumed`, a figure and no
@@ -337,19 +346,19 @@ no price cannot be worked, and is counted, not guessed.
   $170.00 in both, as before.
 - **y21d, a line says its waste.** In the sample: the living room's "Hardwood
   flooring" (645.4547 SF, 5 % of waste) has under it `made of "Hardwood flooring",
-  with 5 % waste`; the first floor bath's "Tile flooring" `made of "Tile flooring",
-  with 10 % waste`. The estimate's CSV and workbook Note of that line is `made of
-  "Hardwood flooring"; with 5 % waste`, and the PM's sheet's the same. On the yard's
+  includes 5 % waste`; the first floor bath's "Tile flooring" `made of "Tile flooring",
+  includes 10 % waste`. The estimate's CSV and workbook Note of that line is `made of
+  "Hardwood flooring"; includes 5 % waste`, and the PM's sheet's the same. On the yard's
   sheet, a row every counted line of which has the same waste: Hardwood flooring
-  2053.6852 SF, Note `with 5 % waste` (7 lines, each 5 %); Tile flooring 176.0173 SF,
-  `with 10 % waste` (3 lines); Gypsum board 241 sheet, `with 10 % waste` (26 lines:
+  2053.6852 SF, Note `includes 5 % waste` (7 lines, each 5 %); Tile flooring 176.0173 SF,
+  `includes 10 % waste` (3 lines); Gypsum board 241 sheet, `includes 10 % waste` (26 lines:
   8 inside faces, 8 both sides, 10 ceilings, each 10 %); Concrete 24.6816 CY, `with
   5 % waste` (four footings and four walls, each 5 %); Paint 34 gal, `33.0479 gal
   worked out` (no waste on its lines); and y13's Stud, 2x6 389 EA (ten wall lines, each
-  10 %) `with 10 % waste`, its Concrete as above, its Header empty. On y0's two walls the
+  10 %) `includes 10 % waste`, its Concrete as above, its Header empty. On y0's two walls the
   studs, the plates and the board hold 10 % each: y14's and y17's Stud, 2x6, y17's Plate,
-  2x6 and Gypsum board rows gain `; with 10 % waste` after the work not new, and y18's
-  Gypsum board (`; with 10 % waste`) and Hardwood flooring (`; with 5 % waste`) the same
+  2x6 and Gypsum board rows gain `; includes 10 % waste` after the work not new, and y18's
+  Gypsum board (`; includes 10 % waste`) and Hardwood flooring (`; includes 5 % waste`) the same
   after theirs. No quantity and no dollar moves.
 - **y21e, a waste over half.** `set <job> room-0039 waste 60 --line "Hardwood
   flooring"`: taken as today (614.7188 x 1.6 = 983.5501 SF, printed 983.55: at two places it still

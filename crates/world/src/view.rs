@@ -1298,16 +1298,17 @@ impl SheetLine {
         rate.value.map(|x| format!("{} {}", num(x), rate.unit))
     }
 
-    /// The waste its quantity holds, as `show` writes a percent: "with 5 % waste" (call 421 point 4). None where it holds
+    /// The waste its quantity holds, as `show` writes a percent: "includes 5 % waste" (call 421 point 4; the words are call 424's). None where it holds
     /// none.
     pub fn waste_said(&self) -> Option<String> {
         self.waste.map(waste_said)
     }
 }
 
-/// A waste in percent as a line says it holds it: "with 12.5 % waste".
+/// A waste in percent as a line says it holds it: "includes 12.5 % waste". "Includes", so that nobody at a counter
+/// adds it a second time (call 424 point 3).
 pub fn waste_said(percent: f64) -> String {
-    format!("with {} % waste", num(percent))
+    format!("includes {} % waste", num(percent))
 }
 
 /// One division of the estimate: what the lines of the job cost in it come to.

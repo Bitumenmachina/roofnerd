@@ -148,9 +148,17 @@ pub struct WholeRow {
     pub status: Status,
 }
 
+impl WholeRow {
+    /// The row as the recap lists it under its sum: "Vapor barrier: 1 roll, 0.381 worked out".
+    pub fn said(&self) -> String {
+        format!("{}: {} {}, {} worked out", self.what, self.whole + 0.0, self.unit, self.worked + 0.0)
+    }
+}
+
 /// What buying whole adds to the estimate's Material, which the estimate does not carry (call 411 point 5): the rows of
-/// the yard's sheet rounded up, each with its dollars; their sum and how many; and how many could not be worked because
-/// a line of theirs has no price, so that the figure says what it leaves out.
+/// the yard's sheet rounded up, each with its dollars; their sum and how many; and what the figure leaves out, so that
+/// it says so: rows a line of which has no price, and materials sold whole a line of which has no quantity (call 424
+/// point 1).
 #[derive(Clone, Debug, PartialEq)]
 pub struct WholeAdds {
     pub rows: Vec<WholeRow>,
@@ -160,32 +168,46 @@ pub struct WholeAdds {
     /// Rows worked, and rows not worked for a line with no price.
     pub materials: usize,
     pub not_worked: usize,
+    /// Materials sold whole one of whose lines has no quantity: what they will come to is not known, and is not in this.
+    pub no_quantity: usize,
 }
 
 impl WholeAdds {
     /// The words beside the figure on the recap: "4 materials sold whole; not in the price", and what it leaves out.
-    /// None where nothing is bought above what was worked out.
+    /// None where nothing is bought above what was worked out and nothing is left out.
     pub fn said(&self) -> Option<String> {
-        let more = match self.not_worked {
-            0 => None,
-            1 => Some("1 more has a line with no price".to_string()),
-            n => Some(format!("{n} more have a line with no price")),
-        };
-        match (self.materials, more) {
-            (0, None) => None,
-            (0, Some(_)) => Some(format!("{} sold whole {} a line with no price", view::so_many(self.not_worked, "material"), if self.not_worked == 1 { "has" } else { "have" })),
-            (n, more) => Some([Some(format!("{} sold whole; not in the price", view::so_many(n, "material"))), more].into_iter().flatten().collect::<Vec<_>>().join("; ")),
+        let has = |n: usize| if n == 1 { "has" } else { "have" };
+        let mut said = Vec::new();
+        if self.materials > 0 {
+            said.push(format!("{} sold whole; not in the price", view::so_many(self.materials, "material")));
         }
+        match (self.materials, self.not_worked) {
+            (_, 0) => {}
+            (0, n) => said.push(format!("{} sold whole {} a line with no price", view::so_many(n, "material"), has(n))),
+            (_, n) => said.push(format!("{n} more {} a line with no price", has(n))),
+        }
+        match (said.is_empty(), self.no_quantity) {
+            (_, 0) => {}
+            (true, n) => said.push(format!("{} sold whole {} a line with no quantity", view::so_many(n, "material"), has(n))),
+            (false, n) => said.push(format!("{n} {} a line with no quantity, not in this", has(n))),
+        }
+        (!said.is_empty()).then(|| said.join("; "))
     }
 }
 
 /// What buying whole adds (call 411 point 5, call 418 point 2): over the rows of the yard's sheet (`yard_rows`) that
 /// `bought_whole` rounds up, each row's lines' dollars times (the whole number over the figure worked out, less one), to
-/// the cent. A row one of whose counted lines has no price is counted, not worked. Nothing here is in any total.
+/// the cent. A row one of whose counted lines has no price is counted, not worked. A material sold whole one of whose
+/// lines has no quantity is counted too, whatever its other lines come to: the figure does not hold what that line
+/// will add, and is Assumed at best (call 424 point 1). Nothing here is in any total.
 pub fn whole_adds(est: &view::Estimate) -> WholeAdds {
     let mut rows = Vec::new();
+    let mut no_quantity = 0;
     for (what, unit, lines) in yard_rows(est) {
         // The lines the sheet quotes: those with a quantity (call 418 point 4).
+        if sold_whole(&unit) && lines.iter().any(|l| l.priced.value.is_none()) {
+            no_quantity += 1;
+        }
         let counted: Vec<&SheetLine> = lines.into_iter().filter(|l| l.priced.value.is_some()).collect();
         if counted.is_empty() {
             continue;
@@ -198,11 +220,13 @@ pub fn whole_adds(est: &view::Estimate) -> WholeAdds {
         rows.push(WholeRow { what, unit, worked, whole, dollars, adds, status });
     }
     let worked: Vec<&WholeRow> = rows.iter().filter(|r| r.adds.is_some()).collect();
+    let status = worked.iter().map(|r| r.status).max().unwrap_or(Status::Known);
     WholeAdds {
         dollars: (!worked.is_empty()).then(|| cents(worked.iter().filter_map(|r| r.adds).sum())),
-        status: worked.iter().map(|r| r.status).max().unwrap_or(Status::Known),
+        status: if no_quantity > 0 { status.max(Status::Assumed) } else { status },
         materials: worked.len(),
         not_worked: rows.len() - worked.len(),
+        no_quantity,
         rows,
     }
 }
@@ -455,6 +479,10 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
         let how = if whole.status == Status::Known || whole.dollars.is_none() { String::new() } else { format!("; as written: {}", sure(whole.status)) };
         recap.push(vec![]);
         recap.push(vec![text("Bought whole"), whole.dollars.map(Out::Dollars).unwrap_or_else(|| text("no figure")), Out::None, Out::None, text(format!("{said}{how}"))]);
+        // Each material it is made of, under it (call 424 point 2).
+        for row in &whole.rows {
+            recap.push(vec![text(format!("  {}", row.what)), row.adds.map(Out::Dollars).unwrap_or_else(|| text("no figure")), Out::None, Out::None, text(format!("{} {}, {} worked out", row.whole + 0.0, row.unit, row.worked + 0.0))]);
+        }
     }
     // What the price leaves out is said under it, by name.
     // (The job cost's own list holds every line it leaves out: those with no figure and

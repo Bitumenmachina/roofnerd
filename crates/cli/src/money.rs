@@ -504,18 +504,6 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
         if let Some(said) = c.hours_unpriced_said() {
             let _ = writeln!(out, "  {:<20}{:>14}   ? {said}: in neither the dollars nor the hours above", "", "");
         }
-        // What buying whole adds above the exact Material, worked in the model by the yard's sheet's own rule (call 411
-        // point 5): said under the Material row, and in no total.
-        if c.class == Class::Material {
-            let whole = buildos_world::export::whole_adds(&est);
-            if let Some(said) = whole.said() {
-                let (figure, said) = match whole.dollars {
-                    Some(x) => (format!("{}+{}", whole.status.flag().trim_end(), money(x)), said),
-                    None => ("no figure".to_string(), format!("? {said}")),
-                };
-                let _ = writeln!(out, "  {:<20}{:>14}   {said}", "Bought whole", figure);
-            }
-        }
     }
     let line = |name: &str, d: &Derived| {
         let mut s = String::new();
@@ -569,6 +557,16 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
     out.push_str(&line("PRICE", &est.price));
     if est.price.value.is_some() && !est.price.note.is_empty() {
         let _ = writeln!(out, "  {:<20}{:>14}   ! {}", "", "", est.price.note);
+    }
+    // What buying whole adds above the exact Material, worked in the model by the yard's sheet's own rule (call 411
+    // point 5): said under the price, since it is in no total (call 424 point 2), with each material it is made of.
+    let whole = buildos_world::export::whole_adds(&est);
+    if let Some(said) = whole.said() {
+        let plus = |x: Option<f64>, status: buildos_world::Status| x.map(|x| format!("{}+{}", status.flag().trim_end(), money(x))).unwrap_or_else(|| "no figure".to_string());
+        let _ = writeln!(out, "  {:<20}{:>14}   {}{said}", "Bought whole", plus(whole.dollars, whole.status), if whole.dollars.is_none() { "? " } else { "" });
+        for row in &whole.rows {
+            let _ = writeln!(out, "  {:<20}{:>14}     {}{}", "", plus(row.adds, row.status), row.said(), if row.adds.is_none() { ": a line has no price" } else { "" });
+        }
     }
     // What is built and has nothing priced on it is in no line above and no total:
     // the price is not the price of the building until it is, and says so (J17A-19).

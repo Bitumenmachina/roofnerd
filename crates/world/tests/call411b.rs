@@ -142,7 +142,7 @@ fn y21d_a_line_with_waste_says_so_where_it_is_read() {
     let mut job = sample::house_assembled();
     let est = view::estimate(&mut job);
     let floor = est.lines.iter().find(|l| l.path == "room-0039" && l.description == "Hardwood flooring").unwrap();
-    assert_eq!((floor.waste, floor.waste_said().as_deref()), (Some(5.0), Some("with 5 % waste")));
+    assert_eq!((floor.waste, floor.waste_said().as_deref()), (Some(5.0), Some("includes 5 % waste")));
     let paper = est.lines.iter().find(|l| l.path == "room-0039" && l.description == "Underlayment paper").unwrap();
     assert_eq!(paper.waste_said(), None);
     // The estimate's CSV and workbook, and the PM's sheet.
@@ -151,15 +151,37 @@ fn y21d_a_line_with_waste_says_so_where_it_is_read() {
         let head = rows.iter().position(|r| r.iter().any(|c| c == "Note")).unwrap();
         let at = rows[head].iter().position(|c| c == "Note").unwrap();
         let line = rows.iter().find(|r| r.first().map(String::as_str) == Some("living room") && r.get(1).map(String::as_str) == Some("Hardwood flooring")).unwrap();
-        assert!(line[at].starts_with("made of \"Hardwood flooring\"; with 5 % waste"), "{}", line[at]);
+        assert!(line[at].starts_with("made of \"Hardwood flooring\"; includes 5 % waste"), "{}", line[at]);
     }
     // The yard's sheet, where every counted line of a row holds the same waste.
     let sheet = export::values(&export::lens_out(&mut job, Lens::Supplier));
-    assert_eq!(note(&sheet, "Hardwood flooring"), "with 5 % waste");
-    assert_eq!(note(&sheet, "Tile flooring"), "with 10 % waste");
-    assert_eq!(note(&sheet, "Gypsum board"), "with 10 % waste");
-    assert_eq!(note(&sheet, "Concrete"), "with 5 % waste");
+    assert_eq!(note(&sheet, "Hardwood flooring"), "includes 5 % waste");
+    assert_eq!(note(&sheet, "Tile flooring"), "includes 10 % waste");
+    assert_eq!(note(&sheet, "Gypsum board"), "includes 10 % waste");
+    assert_eq!(note(&sheet, "Concrete"), "includes 5 % waste");
     assert_eq!(note(&sheet, "Paint"), "33.0479 gal worked out");
     // No quantity and no dollar moves.
     assert!(near(class(&mut job, Class::Material), 125_536.43));
+}
+
+#[test]
+fn y21f_a_line_with_no_quantity_is_said_and_the_figure_is_not_known() {
+    // Call 424 point 1 (the judge's B1). Two rooms' lines lose their quantity (the walls beside them marked not new,
+    // lines kept: call 419's N2). Their ceilings are board, compound, primer and paint, each sold whole: four
+    // materials one of whose lines has no quantity. What those lines will add is not in the figure, and it says so.
+    use buildos_world::editing as ed;
+    let mut job = sample::house_assembled();
+    let k = || ed::Entered { status: Status::Known, source: "made-up" };
+    ed::mark(&mut job, &["wall-0010".to_string()], WorkStatus::Existing, ed::ItsLines::Keep, k()).unwrap();
+    ed::mark(&mut job, &["wall-0011".to_string()], WorkStatus::Demolish, ed::ItsLines::Keep, k()).unwrap();
+    let est = view::estimate(&mut job);
+    let adds = export::whole_adds(&est);
+    assert_eq!(adds.no_quantity, 4, "{adds:?}");
+    assert!(adds.status >= Status::Assumed);
+    let said = adds.said().unwrap();
+    assert!(said.ends_with("; 4 have a line with no quantity, not in this"), "{said}");
+    // Nothing left out, nothing said of it.
+    let mut whole = sample::house_assembled();
+    let est = view::estimate(&mut whole);
+    assert_eq!(export::whole_adds(&est).no_quantity, 0);
 }

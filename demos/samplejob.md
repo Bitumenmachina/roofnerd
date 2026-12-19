@@ -715,15 +715,15 @@ yard's sheet.
 ## Contract 411B (call 411 point 5, call 421 point 4): the recap says what buying whole adds; a line says its waste
 
 Worked by hand in `demos/yard.md` y21 before it was built. The estimate does not move: every line, every quantity,
-Material $125,536.43, the job cost $358,885.22 and the price $426,355.64 are as in round 8. Under the Material row of
-the recap (and its "rests on something assumed" row) one row says what the yard's sheet buys above it, its eight rows
+Material $125,536.43, the job cost $358,885.22 and the price $426,355.64 are as in round 8. Under the PRICE row of
+the recap (call 424 point 2), with each of its materials under it, one row says what the yard's sheet buys above it, its eight rows
 rounded once: vapor barrier $210.46, weather barrier $86.82, joint compound $4.35, primer $3.70, paint $43.80, thinset
 $2.82, grout $2.11, underlayment $56.17, **$410.23**, Assumed: `Bought whole  ~+$410.23   8 materials sold whole; not in
 the price`, in no total. A line whose quantity holds waste says it where "made of" is said: `made of "Hardwood
-flooring", with 5 % waste` (85 lines of the sample: 61 at 10 %, 16 at 5 %, 8 at 12.5 %). The printed estimate of the
+flooring", includes 5 % waste` (85 lines of the sample: 61 at 10 %, 16 at 5 %, 8 at 12.5 %). The printed estimate of the
 sample moves by those 86 rows and nothing else; the plain `sixteen` house holds no line with waste and nothing to buy
 whole above what was worked out, and its printed estimate keeps its fingerprint (f4e624b8646cd803).
 On the yard's sheet a row every counted line of which holds one waste says it after the work: the slab's "Concrete,
-4 in slab" 15 CY, `with 5 % waste`.
+4 in slab" 15 CY, `includes 5 % waste`.
 **Points moved**: s9 reads the Bought whole row too (by hand 410.23); s13's yard row for the slab's concrete reads
-`with 5 % waste` (it read empty).
+`includes 5 % waste` (it read empty).
