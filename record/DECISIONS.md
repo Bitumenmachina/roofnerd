@@ -19154,3 +19154,27 @@ for each today by file and line, and what the sample has. **Decided:**
    systems; the code's checks as Assumed questions on the VIF list. These are
    inside "every division" (call 57) and "the depth of a full high end home"
    (call 220); how and when is the lead's.
+
+## Call 408: a roll or a gallon is not rounded up on each line (contract 402L, round 2) (2026-12-19)
+
+Contract 402L said the starter's paint, weather barrier, underlayment and vapor
+barrier are ordered "whole ones only". That was the lead's mistake. The model
+rounds an ordered quantity on its own line, so the sample house came to 8 rolls
+of weather barrier where 3 cover it, and to 35 gallons of paint, a gallon or
+more a wall. A yard would not sell it so and a builder would not believe it.
+
+1. **Those twelve rows are ordered by the roll or the gallon, not whole ones
+   only.** A line carries its share (0.28 roll); the job's rolls are the sum.
+   The coverages and their sources stay as the worker read them. Sheets, studs
+   and counts keep the rule they had.
+2. **What is owed, and said in STATUS.md until it is built**: a material sold
+   whole is rounded up once, on the job's total, on the yard's sheet and in
+   the price. Until then the estimate is under by less than one roll or one
+   gallon of each such material. It is a rule of the model and the lead's
+   (with the yard's rows, call 396 point 6).
+3. `demos/gable.sh` shows the gable in the weather barrier again, as a part of
+   a roll; its figure is worked by hand.
+4. The made-up prices in `demos/yard.sh`, `demos/yard.md` and `demos/madeof.sh`
+   read as a roll's and a gallon's price ($175 a roll, $46 a gallon, made up).
+   The two tests that carry $0.32 and $0.31 keep them: they are about which
+   rows land, and nobody reads them.
