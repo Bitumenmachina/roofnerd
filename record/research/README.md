@@ -10,19 +10,19 @@ findings is a call in `../DECISIONS.md` (`../DECISIONS-index.md` finds it).
 
 ## What is here, by name
 
-Counted with `ls` on 2026-12-04: 144 files and the folder `sweep/`.
+Counted with `ls` on 2026-12-19: 224 files and the folder `sweep/`.
 
 | Files | How many | What they are |
 |---|---:|---|
-| `judgment-*` | 70 | What a judge was asked and what it found. 31 are the numbered judgments, 19 to 27 (`judgment-<n>-brief.md`, `-notes.md`, and `-words.md` for a judgment of the words on screen) and `judgment-240A-pictures.md`; the rest are named by the call or the date they judged |
-| `worker-report-*` | 57 | A worker's notes on its contract, written as it went (`../handoff/contracts/` has the contracts) |
+| `judgment-*` | 91 | What a judge was asked and what it found. 31 are the numbered judgments, 19 to 27 (`judgment-<n>-brief.md`, `-notes.md`, and `-words.md` for a judgment of the words on screen) and `judgment-240A-pictures.md`; the rest are named by the call or the date they judged |
+| `worker-report-*` | 58 | A worker's notes on its contract, written as it went (`../handoff/contracts/` has the contracts) |
 | `review-*` | 10 | Reviews by other eyes: the 21st review (brief and notes), the reviews of 2026-11-25, and `review-1126-repo.html`, the review of the repository behind call 237 |
-| `*survey*` | 7 | What others do and what the engine gives, read from their own pages and source |
+| `*survey*` | 23 | What others do and what the engine gives, read from their own pages and source |
 | `pictures-read-*` | 4 | Notes on pictures of the window, read one by one, from a run of the window demonstrations |
 | `trades-use-*` | 4 | How each group of trades would use the program |
-| `trial-*`, `study-*` | 3 | A trial run in scratch before a piece is designed, and what it showed: `study-files-and-kernels-1208.md` (the files each seat is handed; STEP readers), `trial-makers-files-1211.md` (makers' own files), `trial-dwg-1211.md` (a made-up DWG written and read back, six years of the format) |
+| `trial-*`, `study-*` | 7 | A trial run in scratch before a piece is designed, and what it showed: `study-files-and-kernels-1208.md` (the files each seat is handed; STEP readers), `trial-makers-files-1211.md` (makers' own files), `trial-dwg-1211.md` (a made-up DWG written and read back, six years of the format) |
 | `renovation-*` | 3 | How renovation work is taken off and priced |
-| the rest | 10 | One subject each: `bcf.md`, `gltf.md`, `pdf-marks.md`, `scan-files.md`, `connection-places.md`, `device-sizes.md`, `how-a-renovation-is-done.md`, `lidar-renovation.md`, `roofnerd-port.md`, `real-files-first-run.md` |
+| the rest | 23 | One subject each, among them: `bcf.md`, `gltf.md`, `pdf-marks.md`, `scan-files.md`, `connection-places.md`, `device-sizes.md`, `how-a-renovation-is-done.md`, `lidar-renovation.md`, `roofnerd-port.md`, `real-files-first-run.md` |
 
 `sweep/` is the sweep of 2026-11-22 (DECISIONS.md call 174): nine reviewers, each
 briefed as one person who opens the building, and a tenth on what is published at
@@ -48,6 +48,15 @@ the edge of the craft. Its `README.md` says more.
   item, take in a supplier's list, hold several suppliers, and name the unit bought, waste and
   labor (for M5, call 357). First pass: about 35 claims from makers' pages, 25 from search
   summaries, each marked; its last section lists what was not confirmed.
+
+- `survey-trades-mep-1219.md`: what an electrician's, a plumber's and an HVAC contractor's sheets
+  hold for a house, the code's minimums, what the model holds for each by file and line, and a
+  layout for the sample house for each (call 407).
+- `judgment-samplejob-1219.md`: a judge as estimator, yard, subcontractor and builder on the
+  sample house made from the starter's assemblies; fifteen findings (call 402).
+- `survey-yard-1219.md` and `survey-rounding-1219.md`: how a yard sells and where a material
+  sold whole is rounded up. Leads from search extracts, each file says so (calls 402, 408).
+- `survey-name-1218.md`: the name BuildOS and who else uses it (calls 396, 403).
 
 ## The earlier judgments
 
