@@ -6,8 +6,8 @@
 //! the opener, waits for a drawn frame, then presses the control, as a person does.
 
 use bevy::prelude::*;
-use plumbline_world::value::Status;
-use plumbline_world::{view, Kind};
+use buildos_world::value::Status;
+use buildos_world::{view, Kind};
 
 use crate::model::{Doc, Entry, Snapshot, Tone};
 use crate::panels::{glass_card, on_click};
@@ -309,10 +309,10 @@ fn selection_ways(doc: &Doc, snap: &Snapshot) -> Vec<(String, String)> {
     add(price, 0, "Price");
     // Where it came from holds what a wall may be hiding too (Bearing, and what is in the wall): they are reached through the row (call 277).
     let mut came: Vec<String> = snap.takes.iter().map(|(what, _)| theme::spoken(&crate::panels::pretty(what))).collect();
-    if el.rows.iter().any(|r| r.label == plumbline_world::hidden::BEARING) {
+    if el.rows.iter().any(|r| r.label == buildos_world::hidden::BEARING) {
         came.extend(["Bearing", "Not bearing"].map(String::from));
     }
-    if el.rows.iter().any(|r| r.label == plumbline_world::hidden::IN_THE_WALL) {
+    if el.rows.iter().any(|r| r.label == buildos_world::hidden::IN_THE_WALL) {
         came.push("In the wall".to_string());
     }
     add(came, 1, "Where it came from");

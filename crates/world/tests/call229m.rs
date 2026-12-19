@@ -5,10 +5,10 @@
 //! drawn after the one before it); a door 3 ft by 6 ft 8 in in the south wall, its middle 4 ft along; a window 4 ft by 3 ft, sill 3 ft,
 //! in the north wall, its middle 10 ft along.
 
-use plumbline_world::editing::{self as ed, Entered};
-use plumbline_world::solids::{self, Body, Mesh};
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_world::editing::{self as ed, Entered};
+use buildos_world::solids::{self, Body, Mesh};
+use buildos_world::value::Status;
+use buildos_world::*;
 
 const KNOWN: Entered = Entered { status: Status::Known, source: "made-up plan" };
 

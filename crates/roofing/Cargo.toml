@@ -1,5 +1,5 @@
 [package]
-name = "plumbline-roofing"
+name = "buildos-roofing"
 description = "Low-slope roofing, ported from roofnerd's core: the tapered package to the drains, crickets, sumps, the board bill, walls and curbs, coping, wind zones and fastening"
 version.workspace = true
 edition.workspace = true

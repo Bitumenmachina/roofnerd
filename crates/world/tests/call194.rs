@@ -3,13 +3,13 @@
 //! enters. Everything is made up. The hand figures are those of STATUS.md ("The sample whole house
 //! prices its outside trim: a demonstration"), worked beside each test.
 
-use plumbline_world::editing as ed;
-use plumbline_world::file;
-use plumbline_world::sample;
-use plumbline_world::tables;
-use plumbline_world::trim::{self, PieceKind as PK};
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_world::editing as ed;
+use buildos_world::file;
+use buildos_world::sample;
+use buildos_world::tables;
+use buildos_world::trim::{self, PieceKind as PK};
+use buildos_world::value::Status;
+use buildos_world::*;
 
 fn assumed() -> ed::Entered<'static> {
     ed::Entered { status: Status::Assumed, source: "made-up tracing" }

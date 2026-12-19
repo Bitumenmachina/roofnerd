@@ -313,7 +313,7 @@ pub fn run(path: &str, kind: Kind, r: &Run) -> Result<(), String> {
 
 pub fn height(path: &str, kind: Kind, h: &Height) -> Result<(), String> {
     if kind != Kind::Parapet {
-        return Err(format!("{path}: the height of a {} is not set this way. It is given when the thing is drawn, or comes from its level; what was measured on site is put on with `plumbline measure`. Only a parapet carries a height of its own that is set here", kind.said()));
+        return Err(format!("{path}: the height of a {} is not set this way. It is given when the thing is drawn, or comes from its level; what was measured on site is put on with `buildos measure`. Only a parapet carries a height of its own that is set here", kind.said()));
     }
     h.0.check_length(&format!("{path} height"))?;
     if h.0.feet().is_some_and(|x| x < 0.0) {

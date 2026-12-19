@@ -4,7 +4,7 @@
 # side by side. Pictures: `01` the whole house from the street, `02` close on a window, `03`
 # close on an eave, `04` the plan; with SUN=1 (a build that has the Sun control) `05` the sun
 # in the morning, `06` in the late afternoon and `07` a winter noon, `08` the sun low in the morning, the same street view.
-# Run from the repository root:  [PLUMBLINE_BIN=<folder>] [SUN=1] demos/lightw.sh [folder for the pictures]
+# Run from the repository root:  [BUILDOS_BIN=<folder>] [SUN=1] demos/lightw.sh [folder for the pictures]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 for tool in xvfb-run xdotool; do
@@ -12,8 +12,8 @@ for tool in xvfb-run xdotool; do
 done
 ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 [ -e "$ICD" ] || { echo "demos/lightw.sh needs a Vulkan driver; none at $ICD (set VK_ICD_FILENAMES)"; exit 2; }
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"; APP="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline-app"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"; APP="${BUILDOS_BIN:-$PWD/target/debug}/buildos-app"
 OUT="${1:-$PWD/demos/captured/light}"; mkdir -p "$OUT"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 J="$T/job.json"

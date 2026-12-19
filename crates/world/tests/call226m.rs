@@ -5,10 +5,10 @@
 //! The job is that of `call219m.rs`: one level, Ground, 9 ft high; four walls 6 in thick round 20 ft by 12 ft; a door 3 ft by 6 ft 8 in in
 //! the south wall, its middle 4 ft from the wall's first end.
 
-use plumbline_world::building::cabinet;
-use plumbline_world::editing::{self as ed, Change, Entered, HowTall};
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_world::building::cabinet;
+use buildos_world::editing::{self as ed, Change, Entered, HowTall};
+use buildos_world::value::Status;
+use buildos_world::*;
 
 const KNOWN: Entered = Entered { status: Status::Known, source: "made-up plan" };
 
@@ -97,7 +97,7 @@ fn a_hole_in_a_sentence_says_its_size_as_a_builder_does_and_the_list_does_not_mo
 // ------------------------------------------------------------------ point 4: a rule taken away
 
 fn rows_of(text: &str) -> Vec<Vec<String>> {
-    plumbline_world::building::shape::csv_rows(text)
+    buildos_world::building::shape::csv_rows(text)
 }
 
 const OLD_HEADINGS: &str = "Code,What it is,Number reads,Width,Depth,Height,Stands,Drawn as,Stocked widths,How sure,Where from";

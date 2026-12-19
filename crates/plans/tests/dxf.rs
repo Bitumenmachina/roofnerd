@@ -1,7 +1,7 @@
 //! A CAD drawing (DXF) read and written (call 221). Every figure is made up and worked by hand.
 
-use plumbline_plans::dxf::{self, closed_format, is_dxf, read, Writer};
-use plumbline_plans::{read as read_page, size_of, sort_of, strings, Sort};
+use buildos_plans::dxf::{self, closed_format, is_dxf, read, Writer};
+use buildos_plans::{read as read_page, size_of, sort_of, strings, Sort};
 
 /// A DXF in the ASCII form from pairs.
 fn ascii(pairs: &[(i32, &str)]) -> Vec<u8> {

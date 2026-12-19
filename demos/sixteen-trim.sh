@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The sample whole house prices its outside trim (call 194). `plumbline sixteen` makes the made-up whole house (40 ft by 28 ft, two
+# The sample whole house prices its outside trim (call 194). `buildos sixteen` makes the made-up whole house (40 ft by 28 ft, two
 # levels, walls 10 ft and 9 ft, a hip roof whose four eaves are 42, 30, 42 and 30 LF with 0.75 ft of overhang, 17 windows, a 3 ft stone
 # wainscot round the ground level). Its outside walls now price corner boards (from the top of the stone on the ground level, by the
 # new figure corner_board_length_above_wainscot), each window its casing, each eave its fascia and soffit. The six points of
@@ -10,8 +10,8 @@
 # Every step fails the script if the program does not say what the step expects.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet -p plumbline; fi
-P="${PLUMBLINE_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/plumbline"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos; fi
+P="${BUILDOS_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/buildos"
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
 J="$T/job.json"
@@ -39,7 +39,7 @@ if got != (want_n, want_q, want_d):
 PY
 }
 
-echo "== The house: plumbline sixteen =="
+echo "== The house: buildos sixteen =="
 "$P" sixteen "$J" >/dev/null
 "$P" estimate "$J" > "$T/est.txt"
 "$P" export estimate "$J" "$T/est.csv" >/dev/null
@@ -94,7 +94,7 @@ says "$T/edit3.txt" "the line has none"
 cp "$T/before-edit.json" "$J"
 
 echo
-echo "== 3. plumbline trim --pieces: the boards on a ground wall are two of 7 ft that start 3 ft above the wall's foot; on an upper wall two of 9 ft from its foot =="
+echo "== 3. buildos trim --pieces: the boards on a ground wall are two of 7 ft that start 3 ft above the wall's foot; on an upper wall two of 9 ft from its foot =="
 "$P" trim "$J" --pieces > "$T/pieces.txt"
 python3 - "$T/pieces.txt" "$GROUND" "$UPPER" <<'PY'
 import re, sys
@@ -117,7 +117,7 @@ says "$T/pieces.txt" "fascia: 4 pieces come to 144.00 LF; the lines price 144.00
 says "$T/pieces.txt" "soffit: 4 pieces come to 108.00 SF; the lines price 108.00 SF"
 
 echo
-echo "== 4. plumbline trim says what it said: the walls' figures are 20 and 18 LF, the soffit's 2.25 SF in two runs =="
+echo "== 4. buildos trim says what it said: the walls' figures are 20 and 18 LF, the soffit's 2.25 SF in two runs =="
 says "$T/trim.txt" "corner board 20 LF"
 says "$T/trim.txt" "corner board 18 LF"
 says "$T/trim.txt" "4 corners, 2.25 SF in all"

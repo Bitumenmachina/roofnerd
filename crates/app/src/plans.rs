@@ -13,10 +13,10 @@ use bevy::asset::RenderAssetUsages;
 use bevy::image::{ImageFilterMode, ImageSampler, ImageSamplerDescriptor};
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
-use plumbline_world::editing as ed;
-use plumbline_world::plans::{self as world_plans, Drawing};
-use plumbline_world::value::Status;
-use plumbline_world::Node as Element;
+use buildos_world::editing as ed;
+use buildos_world::plans::{self as world_plans, Drawing};
+use buildos_world::value::Status;
+use buildos_world::Node as Element;
 
 use crate::model::{Doc, Tone};
 
@@ -69,7 +69,7 @@ impl Laid {
 }
 
 /// Every drawing in the job, in the job's order.
-pub fn laid(job: &mut plumbline_world::Job) -> Vec<Laid> {
+pub fn laid(job: &mut buildos_world::Job) -> Vec<Laid> {
     let order = job.order.clone();
     order
         .iter()
@@ -82,7 +82,7 @@ pub fn laid(job: &mut plumbline_world::Job) -> Vec<Laid> {
 }
 
 /// Where a drawing lies on the plan: its two opposite corners, in feet.
-pub fn corners_of(job: &mut plumbline_world::Job, path: &str) -> Option<[[f64; 2]; 2]> {
+pub fn corners_of(job: &mut buildos_world::Job, path: &str) -> Option<[[f64; 2]; 2]> {
     laid(job).into_iter().find(|l| l.path == path).map(|l| [l.on_plan([0.0, 0.0]), l.on_plan(l.drawing.size)])
 }
 
@@ -99,16 +99,16 @@ pub struct Read {
     /// Where a scan's sheet shows a wall's face (call 190): the straight lines its points make,
     /// 2 ft long or more, in the page's units from its lower-left corner. None for a sheet that is
     /// not a scan's.
-    pub faces: Vec<plumbline_plans::faces::Face>,
+    pub faces: Vec<buildos_plans::faces::Face>,
 }
 
-type Arrived = Result<(plumbline_plans::Page, bool, Vec<plumbline_plans::faces::Face>), String>;
+type Arrived = Result<(buildos_plans::Page, bool, Vec<buildos_plans::faces::Face>), String>;
 
 /// The faces a scan's sheet shows, in the page's own units. The picture the page reader hands over
 /// may be smaller than the page (a sheet over 4,096 dots a side is shrunk), so the dots to the foot the
 /// faces are read at are the picture's own, and what is read is carried back to the page's units
 /// (call 190). `feet_per_unit` is the drawing's scale.
-pub fn scan_faces(page: &plumbline_plans::Page, feet_per_unit: f64) -> Vec<plumbline_plans::faces::Face> {
+pub fn scan_faces(page: &buildos_plans::Page, feet_per_unit: f64) -> Vec<buildos_plans::faces::Face> {
     let (pw, ph) = (f64::from(page.picture.width), f64::from(page.picture.height));
     if !(feet_per_unit > 0.0) || pw < 1.0 || ph < 1.0 || page.size[0] <= 0.0 || page.size[1] <= 0.0 {
         return Vec::new();
@@ -116,7 +116,7 @@ pub fn scan_faces(page: &plumbline_plans::Page, feet_per_unit: f64) -> Vec<plumb
     // Picture dots to the foot, along the page's width.
     let (kx, ky) = (page.size[0] / pw, page.size[1] / ph);
     let dots_per_foot = 1.0 / (feet_per_unit * kx);
-    let mut faces = plumbline_plans::faces::faces_rgba(&page.picture.rgba, page.picture.width, page.picture.height, dots_per_foot);
+    let mut faces = buildos_plans::faces::faces_rgba(&page.picture.rgba, page.picture.width, page.picture.height, dots_per_foot);
     for f in &mut faces {
         for end in &mut f.line {
             *end = [end[0] * kx, end[1] * ky];
@@ -278,8 +278,8 @@ pub fn read(mut doc: ResMut<Doc>, mut plans: ResMut<Plans>, mut images: ResMut<A
         let (send, receive) = channel::<Arrived>();
         std::thread::spawn(move || {
             let result = std::fs::read(&file).map_err(|e| format!("{} {}. Put it back beside the job, or take this drawing out and lay the file again from where it is now", file.file_name().and_then(|n| n.to_str()).unwrap_or("the file"), why_not_opened(&e))).and_then(|data| {
-                let changed = data.len() as u64 != bytes || plumbline_plans::checksum(&data) != checksum;
-                plumbline_plans::read(&data, page).and_then(|p| {
+                let changed = data.len() as u64 != bytes || buildos_plans::checksum(&data) != checksum;
+                buildos_plans::read(&data, page).and_then(|p| {
                     // A drawing made at one size and a page of another do not fit: the
                     // sheet would lie wrong under what was traced over it.
                     if (p.size[0] - size[0]).abs() > 0.01 || (p.size[1] - size[1]).abs() > 0.01 {
@@ -310,7 +310,7 @@ pub fn why_not_opened(e: &std::io::Error) -> &'static str {
 pub fn add(doc: &mut Doc, text: &str) {
     // With the whole building on show, the drawing goes under its lowest level.
     if doc.show.storey.is_none() {
-        doc.show.storey = plumbline_world::building::storey_totals(&mut doc.job).into_iter().min_by(|a, b| a.elevation.unwrap_or(f64::MAX).total_cmp(&b.elevation.unwrap_or(f64::MAX))).map(|s| s.path);
+        doc.show.storey = buildos_world::building::storey_totals(&mut doc.job).into_iter().min_by(|a, b| a.elevation.unwrap_or(f64::MAX).total_cmp(&b.elevation.unwrap_or(f64::MAX))).map(|s| s.path);
     }
     let Some(storey) = doc.show.storey.clone() else {
         crate::tools::cant(doc, "add the drawing", "this job has no level for it to be a plan of. Add a level first.");
@@ -336,14 +336,14 @@ pub fn add(doc: &mut Doc, text: &str) {
         let file = found.to_str().ok_or("the file's name has letters this cannot use")?;
         // Only what the drawing needs to be made: the page's size. Its picture is read
         // on a thread of its own, so the window keeps drawing.
-        let (_, pages, size) = plumbline_plans::size_of(&bytes, page).map_err(|why| format!("{file}: {why}"))?;
+        let (_, pages, size) = buildos_plans::size_of(&bytes, page).map_err(|why| format!("{file}: {why}"))?;
         let kept = from_folder(&folder_of(&doc.path), Path::new(file))?;
         let name = Path::new(file).file_stem().and_then(|s| s.to_str()).unwrap_or("drawing").to_string();
         let name = if pages > 1 { format!("{name}, page {page}") } else { name };
         // Which file it is is a fact, read off the disk here; where it lies and its
         // scale are not, and say so themselves.
         let how = ed::Entered { status: Status::Known, source: "the file laid under the plan on screen" };
-        let path = world_plans::add(&mut doc.job, &storey, &name, world_plans::Read { file: &kept, page, bytes: bytes.len() as u64, checksum: &plumbline_plans::checksum(&bytes), size }, how)?;
+        let path = world_plans::add(&mut doc.job, &storey, &name, world_plans::Read { file: &kept, page, bytes: bytes.len() as u64, checksum: &buildos_plans::checksum(&bytes), size }, how)?;
         let twice = laid(&mut doc.job).iter().filter(|l| l.storey == storey && l.drawing.file.value.as_deref() == Some(kept.as_str()) && l.drawing.page == page).count() > 1;
         let _ = path;
         Ok(format!("Added drawing {name:?}. It has no scale yet: click Set scale, then the two ends of one dimension on it.{}", if twice { " This page of this file was already under this level: there are two of it now." } else { "" }))
@@ -433,7 +433,7 @@ fn thicken(rgba: &mut [u8], width: usize, height: usize, r: usize) {
 // A scan shows the face of a wall, not its centre. The clicks of a wall are carried to the faces the
 // scan's sheet shows (`SheetFace`, from `Read::faces`), and the wall is laid with its centre half its
 // thickness to the side away from the room, or, where the sheet shows both faces of it, between them.
-// What a line of clicks becomes when carried out is `plumbline_world::editing::carry::carried_out`; what
+// What a line of clicks becomes when carried out is `buildos_world::editing::carry::carried_out`; what
 // is here is which face each stretch of the clicks is on, and where two faces meet.
 // ---------------------------------------------------------------------------------------------
 
@@ -785,7 +785,7 @@ pub fn by_face(clicks: &[P2], closed: bool, faces: &[SheetFace], thickness: f64,
         if !closed {
             ring.push(end[stretches - 1]);
         }
-        let out = plumbline_world::editing::carry::carried_out(&ring, carry[0].0, carry[0].1, closed);
+        let out = buildos_world::editing::carry::carried_out(&ring, carry[0].0, carry[0].1, closed);
         let wanted = if closed { stretches } else { stretches + 1 };
         if out.len() == wanted {
             let lines = (0..stretches).map(|i| [out[i], out[(i + 1) % out.len()]]).collect();
@@ -795,7 +795,7 @@ pub fn by_face(clicks: &[P2], closed: bool, faces: &[SheetFace], thickness: f64,
     let mut lines: Vec<[P2; 2]> = (0..stretches)
         .map(|i| {
             let (by, left) = carry[i];
-            let two = plumbline_world::editing::carry::carried_out(&[start[i], end[i]], by, left, false);
+            let two = buildos_world::editing::carry::carried_out(&[start[i], end[i]], by, left, false);
             if two.len() == 2 { [two[0], two[1]] } else { [start[i], end[i]] }
         })
         .collect();
@@ -966,7 +966,7 @@ mod by_face_tests {
                 rgba[at..at + 4].copy_from_slice(&[100, 100, 100, 255]);
             }
         }
-        let page = plumbline_plans::Page { sort: plumbline_plans::Sort::Png, pages: 1, size: [8192.0, 2048.0], picture: plumbline_plans::Picture { width: pw, height: ph, rgba }, lines: Vec::new(), dashed: Vec::new(), cuts: Vec::new(), pictures: 0, lost: Vec::new(), fills: Vec::new() };
+        let page = buildos_plans::Page { sort: buildos_plans::Sort::Png, pages: 1, size: [8192.0, 2048.0], picture: buildos_plans::Picture { width: pw, height: ph, rgba }, lines: Vec::new(), dashed: Vec::new(), cuts: Vec::new(), pictures: 0, lost: Vec::new(), fills: Vec::new() };
         let faces = scan_faces(&page, 1.0 / 48.0);
         assert_eq!(faces.len(), 1, "{faces:?}");
         let [a, b] = faces[0].line;

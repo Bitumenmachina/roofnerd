@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use plumbline_bodies::{format_of, note_words, read_apart, read_here, written_as_dwg, Body, Format, Limits, Program, Unit};
+use buildos_bodies::{format_of, note_words, read_apart, read_here, written_as_dwg, Body, Format, Limits, Program, Unit};
 
 fn file(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../demos/maker-dwg").join(name)
@@ -165,7 +165,7 @@ fn what_a_file_is_is_told_by_its_ending_and_its_first_bytes() {
 
 #[test]
 fn run_apart_the_dwg_reader_gives_what_it_gives_here_and_its_refusals() {
-    let reader = Program { exe: PathBuf::from(env!("CARGO_BIN_EXE_plumbline-body-reader")), lead: Vec::new() };
+    let reader = Program { exe: PathBuf::from(env!("CARGO_BIN_EXE_buildos-body-reader")), lead: Vec::new() };
     for name in ["box-faces-mm.dwg", "box-in-block-tilted.dwg", "box-with-notes.dwg", "solid-body.dwg"] {
         let apart = read_apart(&reader, &file(name), Format::Dwg, Limits::default()).unwrap();
         assert_eq!(apart, read(name), "{name}");
@@ -352,8 +352,8 @@ fn a_mesh_face_that_names_a_point_the_mesh_does_not_hold_is_a_damaged_part() {
 #[test]
 fn a_dwg_refused_by_its_first_bytes_is_refused_in_one_sentence_and_2004_is_advised() {
     let words = "the file is a DWG saved in a year that is not read (AC1099): save it as AutoCAD 2004 or later";
-    assert_eq!(plumbline_bodies::refused_by_first_bytes(b"AC1099").as_deref(), Some(words));
-    assert_eq!(plumbline_bodies::refused_by_first_bytes(b"AC1009").as_deref(), Some(plumbline_bodies::BEFORE_RELEASE_13));
-    assert_eq!(plumbline_bodies::refused_by_first_bytes(b"AC1018"), None);
-    assert_eq!(plumbline_bodies::refused_by_first_bytes(b"ISO-10303-21;"), None);
+    assert_eq!(buildos_bodies::refused_by_first_bytes(b"AC1099").as_deref(), Some(words));
+    assert_eq!(buildos_bodies::refused_by_first_bytes(b"AC1009").as_deref(), Some(buildos_bodies::BEFORE_RELEASE_13));
+    assert_eq!(buildos_bodies::refused_by_first_bytes(b"AC1018"), None);
+    assert_eq!(buildos_bodies::refused_by_first_bytes(b"ISO-10303-21;"), None);
 }

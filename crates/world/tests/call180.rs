@@ -1,10 +1,10 @@
 //! Call 180: what the second judge found in the moved wall, what a wall carries and the figures.
 //! Everything is made up; the figures are worked by hand beside each test.
 
-use plumbline_world::editing as ed;
-use plumbline_world::file::save;
-use plumbline_world::value::{Status, Val};
-use plumbline_world::*;
+use buildos_world::editing as ed;
+use buildos_world::file::save;
+use buildos_world::value::{Status, Val};
+use buildos_world::*;
 
 fn known() -> ed::Entered<'static> {
     ed::Entered { status: Status::Known, source: "made-up survey" }
@@ -168,8 +168,8 @@ fn a_follower_that_turns_into_a_wall_it_does_not_meet_refuses_the_move() {
 
 // ------------------------------------------------------------------ A. what a wall carries
 
-use plumbline_world::carries;
-use plumbline_world::vif::vif;
+use buildos_world::carries;
+use buildos_world::vif::vif;
 
 struct Levels {
     job: Job,
@@ -485,7 +485,7 @@ fn a_job_with_one_already_drawn_still_opens_and_says_it() {
     let d = ed::opening(&mut l.job, &w, Kind::Door, &door, ed::OnWall::Offset("5 ft"), "0 ft", known()).unwrap();
     // The type made taller in the file: written straight, not by an edit.
     let text = save(&mut l.job).replace("\"value\": 7.0", "\"value\": 12.0");
-    let (mut again, _) = plumbline_world::file::load(&text).expect("it opens");
+    let (mut again, _) = buildos_world::file::load(&text).expect("it opens");
     let faults = building::drawn_faults(&mut again);
     assert!(faults.iter().any(|f| f.1.contains("9 ft") && f.1.contains(&d)), "{faults:?}");
 }

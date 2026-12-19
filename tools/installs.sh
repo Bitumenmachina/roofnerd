@@ -10,7 +10,7 @@
 #   tools/installs.sh            # needs the window built (cargo build), xvfb, apt-cache
 set -euo pipefail
 cd "$(dirname "$0")/.."
-APP=target/debug/plumbline-app
+APP=target/debug/buildos-app
 [ -x "$APP" ] || { echo "installs: build the window first (cargo build)"; exit 2; }
 # The packages of step 1 of "Install on Linux".
 LISTED="$(sed -n '/^## Install on Linux/,/^\*\*2\./p' README.md | grep -m1 'apt-get install' | sed 's/.*apt-get install -y//')"

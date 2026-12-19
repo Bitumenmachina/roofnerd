@@ -15,7 +15,7 @@ echo
 echo "== Registry (crates.io API) =="
 echo "crate | newest version | minimum rustc | declared license | last published | repository"
 for c in $CRATES; do
-  curl -sS -m 30 -H "User-Agent: plumbline-landscape-check" "https://crates.io/api/v1/crates/$c" -o "$T/c.json" || { echo "$c | REGISTRY NOT REACHED"; continue; }
+  curl -sS -m 30 -H "User-Agent: buildos-landscape-check" "https://crates.io/api/v1/crates/$c" -o "$T/c.json" || { echo "$c | REGISTRY NOT REACHED"; continue; }
   python3 -I - "$T/c.json" "$c" <<'PY'
 import json, sys
 try:

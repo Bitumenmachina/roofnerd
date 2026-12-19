@@ -6,12 +6,12 @@
 //! walls' lines all round (26 by 18 on plan), eave height 9 ft, 6 in 12. The walls run south, east, north, west, each
 //! from the corner it starts at (the box is closed from (0,0) east, then north, then west, then south).
 
-use plumbline_world::editing as ed;
-use plumbline_world::file;
-use plumbline_world::gable;
-use plumbline_world::tables;
-use plumbline_world::value::{Status, Val};
-use plumbline_world::*;
+use buildos_world::editing as ed;
+use buildos_world::file;
+use buildos_world::gable;
+use buildos_world::tables;
+use buildos_world::value::{Status, Val};
+use buildos_world::*;
 
 fn known() -> ed::Entered<'static> {
     ed::Entered { status: Status::Known, source: "made-up survey" }

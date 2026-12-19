@@ -3,11 +3,11 @@
 //! refuses. Made-up sizes: the starter chest's "Vanity, 36 in" is 36 in wide, 21 in deep, 34 1/2 in high,
 //! drawn as base cabinet, set down twice; "Base cabinet, 36 in" is beside it, 36 x 24 x 34 1/2.
 
-use plumbline_world::building::forms::Made;
-use plumbline_world::building::shape::{self, csv_rows};
-use plumbline_world::editing::{self as ed, BlockSet, History};
-use plumbline_world::value::Status;
-use plumbline_world::{file, tables, Job};
+use buildos_world::building::forms::Made;
+use buildos_world::building::shape::{self, csv_rows};
+use buildos_world::editing::{self as ed, BlockSet, History};
+use buildos_world::value::Status;
+use buildos_world::{file, tables, Job};
 
 const HEAD: &str = "Shape,Made of,Form,Across from,Across to,Back from,Back to,Up from,Up to,There when\n";
 
@@ -17,7 +17,7 @@ fn job() -> (Job, String, String) {
     let how = ed::Entered { status: Status::Assumed, source: "made-up plan" };
     let level = ed::storey(&mut j, "Ground", "0 ft", "9 ft", how).unwrap();
     let find = |j: &mut Job, name: &str| {
-        let mut q = j.world.query::<(&plumbline_world::Node, &plumbline_world::Item)>();
+        let mut q = j.world.query::<(&buildos_world::Node, &buildos_world::Item)>();
         q.iter(&j.world).find(|(n, _)| n.name == name).map(|(n, _)| n.path.clone()).unwrap()
     };
     let vanity = find(&mut j, "Vanity, 36 in");
@@ -52,7 +52,7 @@ fn kept() -> (Job, String, String) {
 
 fn form_of(j: &mut Job, item: &str) -> Option<String> {
     let e = j.find(item).unwrap();
-    j.world.get::<plumbline_world::Item>(e).unwrap().form.clone()
+    j.world.get::<buildos_world::Item>(e).unwrap().form.clone()
 }
 
 // ---- the demonstration's seven steps ----
@@ -188,7 +188,7 @@ fn keeping_the_shape_of_an_item_drawn_as_a_box_or_a_form_with_no_rows_says_so() 
     let (mut j, _, _) = job();
     // call 235: the range was this test's item drawn as a box until call 233 gave it a shape of its own; a wall box still is one.
     let boxed = {
-        let mut q = j.world.query::<(&plumbline_world::Node, &plumbline_world::Item)>();
+        let mut q = j.world.query::<(&buildos_world::Node, &buildos_world::Item)>();
         q.iter(&j.world).find(|(n, _)| n.name == "W1230").map(|(n, _)| n.path.clone()).unwrap()
     };
     let before = file::save(&mut j);

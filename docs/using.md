@@ -7,8 +7,8 @@ until 2026-12-18. Commands are run from the repository's root.
 ## The window
 
 ```
-cargo run -p plumbline -- new job.json "A job"
-cargo run -p plumbline-app -- job.json
+cargo run -p buildos -- new job.json "A job"
+cargo run -p buildos-app -- job.json
 ```
 
 The window's layout is accepted as the ground it is built on and is not yet right
@@ -114,23 +114,23 @@ a PNG or a JPEG.
 The job keeps where the plan file is, never the plan itself. If the file changes or
 moves, the drawing says so.
 
-At the command line: `plumbline drawing job.json <level> "A-1" --file plans/a-1.pdf`,
-`plumbline calibrate job.json <drawing> --from "126,90" --to "666,90" --distance "30 ft"`,
-`plumbline drawings job.json`, and `--on <drawing>` on `wall`, `door`, `window`, `room`,
+At the command line: `buildos drawing job.json <level> "A-1" --file plans/a-1.pdf`,
+`buildos calibrate job.json <drawing> --from "126,90" --to "666,90" --distance "30 ft"`,
+`buildos drawings job.json`, and `--on <drawing>` on `wall`, `door`, `window`, `room`,
 `run` and `place` to give points as places on the page.
 
 ## Bring in what you already have
 
 ```
-plumbline import prices job.json list.xlsx --supplier "Their name" --status Known --source "their list of 3 March"
-plumbline export prices job.json prices.csv
-plumbline import assemblies job.json assemblies.csv
-plumbline import prior job.json last-estimate.csv --status Assumed --source "our estimate of last year"
-plumbline compare job.json
-plumbline import ifc job.json their-model.ifc --status Assumed --source "the mechanical contractor's model of 3 March"
-plumbline import ifc job.json their-model.ifc --status Assumed --source "the mechanical contractor's model of 3 March" --only runs   # another trade's model of the same building: only its runs and what they serve; its walls and floors are not asked for
-plumbline import spec job.json sheets/vanity.pdf        # a maker's sheet made into an item to place
-plumbline place job.json <level> <item> --at "7,0.875" --status Assumed --source "set by eye"
+buildos import prices job.json list.xlsx --supplier "Their name" --status Known --source "their list of 3 March"
+buildos export prices job.json prices.csv
+buildos import assemblies job.json assemblies.csv
+buildos import prior job.json last-estimate.csv --status Assumed --source "our estimate of last year"
+buildos compare job.json
+buildos import ifc job.json their-model.ifc --status Assumed --source "the mechanical contractor's model of 3 March"
+buildos import ifc job.json their-model.ifc --status Assumed --source "the mechanical contractor's model of 3 March" --only runs   # another trade's model of the same building: only its runs and what they serve; its walls and floors are not asked for
+buildos import spec job.json sheets/vanity.pdf        # a maker's sheet made into an item to place
+buildos place job.json <level> <item> --at "7,0.875" --status Assumed --source "set by eye"
 ```
 
 A price list is a CSV file or a workbook with a row of headings: what is priced, what
@@ -157,14 +157,14 @@ there, then click where one stands.
 ## Send it out
 
 ```
-plumbline export estimate job.json estimate.xlsx        # a workbook: each amount, the recap and the price are formulas
-plumbline export estimate job.json estimate.csv         # the same lines as values
-plumbline export supplier job.json to-quote.xlsx        # what to quote, by what is bought; none of our prices
-plumbline export subcontractor job.json scope.csv       # the scope classed Subcontract; none of our prices
-plumbline export pm job.json for-the-pm.xlsx            # every line with its hours, the budget by class, what is to verify; no markup
-plumbline export ifc job.json building.ifc              # the building as an IFC4 model, lengths in feet
-plumbline export gltf job.json house.glb  # the house as one file to look at in a browser, on a phone or in any 3D program, in metres: each wall (its openings cut), floor, room, roof plane, run and thing set down a named part coloured by what it is finished in; what it does not carry is said
-plumbline export bcf job.json issues.bcfzip [--holes]  # the clashes as an issue list (BCF 2.1) another program opens: each issue names its two things by the ids the IFC file gives them, with a view of the place; --holes adds each hole to cut
+buildos export estimate job.json estimate.xlsx        # a workbook: each amount, the recap and the price are formulas
+buildos export estimate job.json estimate.csv         # the same lines as values
+buildos export supplier job.json to-quote.xlsx        # what to quote, by what is bought; none of our prices
+buildos export subcontractor job.json scope.csv       # the scope classed Subcontract; none of our prices
+buildos export pm job.json for-the-pm.xlsx            # every line with its hours, the budget by class, what is to verify; no markup
+buildos export ifc job.json building.ifc              # the building as an IFC4 model, lengths in feet
+buildos export gltf job.json house.glb  # the house as one file to look at in a browser, on a phone or in any 3D program, in metres: each wall (its openings cut), floor, room, roof plane, run and thing set down a named part coloured by what it is finished in; what it does not carry is said
+buildos export bcf job.json issues.bcfzip [--holes]  # the clashes as an issue list (BCF 2.1) another program opens: each issue names its two things by the ids the IFC file gives them, with a view of the place; --holes adds each hole to cut
 ```
 
 In the window, **Export** in the job's menu holds eight, one click each: "IFC",
@@ -205,10 +205,10 @@ thing's own takeoff: net area, plan length...); and type its cost type. In-house
 work is by the hour, so its cost type carries how fast it goes: `labor at 40 SF/hr`.
 The line has no price until you type one on the sheet.
 
-    cargo run -p plumbline -- import assemblies job.json starter     # the starter set
-    cargo run -p plumbline -- apply job.json wall-0004 "Exterior wall, 2x6, lap siding" --source "the plans"
-    cargo run -p plumbline -- apply job.json wall-0004 "Exterior wall, 2x6, brick veneer" --source "the plans" --change
-    cargo run -p plumbline -- estimate job.json                      # the sheet, the recap, and the cost by division
+    cargo run -p buildos -- import assemblies job.json starter     # the starter set
+    cargo run -p buildos -- apply job.json wall-0004 "Exterior wall, 2x6, lap siding" --source "the plans"
+    cargo run -p buildos -- apply job.json wall-0004 "Exterior wall, 2x6, brick veneer" --source "the plans" --change
+    cargo run -p buildos -- estimate job.json                      # the sheet, the recap, and the cost by division
 
 ## The house, dressed
 
@@ -221,7 +221,7 @@ black"), a door how it is built ("six panel"). A wall with nothing priced on it 
 names a cladding is drawn bare: that is a wall nobody has priced the siding for.
 Click anything and its Finish says what it is dressed in and which line says so.
 
-    cargo run -p plumbline -- finishes job.json   # the same reading, written out
+    cargo run -p buildos -- finishes job.json   # the same reading, written out
 
 **A trade at a time.** The same rule goes under the finish. Switch Finishes off and
 the siding, the stone and the casing come off: a wall with a weather barrier priced
@@ -231,8 +231,8 @@ round it. Switch Framing on and each wall with a framing line ("Wall framing, 2x
 16 in") is drawn as its frame: plates, studs on their centres, and a header, jacks,
 kings, sill and cripples at each opening. A room with base priced on it has its base
 drawn at the foot of its walls. Switch Ground off and what is under it is seen:
-strip footings and the foundation walls on them, drawn with `plumbline footing` and
-`plumbline wall` on a level under the first floor. Nothing is drawn that no line
+strip footings and the foundation walls on them, drawn with `buildos footing` and
+`buildos wall` on a level under the first floor. Nothing is drawn that no line
 prices, and no switch changes a figure.
 
 A line is read by what it is, not by a word in it: "Stone sill at windows" is a sill
@@ -243,7 +243,7 @@ thing: the first is drawn and the second is said, not dropped.
 ## What is left to verify
 
 ```
-plumbline vif job.json
+buildos vif job.json
 ```
 
 The verify-in-field list: every thing with a value that can be measured or checked on
@@ -256,9 +256,9 @@ a row selects the thing in the model window, where its values say Measure or Che
 ## Measure on site
 
 ```
-plumbline measure job.json level-0002 "level height" "8' 10 1/2\"" --source "JM with the laser"
-plumbline measure job.json duct-0011 "height above its level" "7' 10 3/4\"" --to bottom --source "JM with the laser"
-plumbline measure job.json duct-0011 "line on the plan" same --source "JM on site"
+buildos measure job.json level-0002 "level height" "8' 10 1/2\"" --source "JM with the laser"
+buildos measure job.json duct-0011 "height above its level" "7' 10 3/4\"" --to bottom --source "JM with the laser"
+buildos measure job.json duct-0011 "line on the plan" same --source "JM on site"
 ```
 
 What is traced is Assumed until someone measures it. In the window, select a thing (a
@@ -275,8 +275,8 @@ feet and inches, with a point for the decimal mark. A figure with no unit, a com
 meters is refused, and the refusal says so.
 
 Everything drawn in the window is flagged Assumed and says it was drawn there. At the
-command line the same verbs take a status and a source: `plumbline floor job.json
-<level> <floor type> --walls --status Assumed --source "..."`, `plumbline room job.json
+command line the same verbs take a status and a source: `buildos floor job.json
+<level> <floor type> --walls --status Assumed --source "..."`, `buildos room job.json
 <level> "name" --at "6,8" --status Assumed --source "..."`.
 
 `refs/` is for the owner's reference estimates. Git ignores it. Nothing in it is ever committed.

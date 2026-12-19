@@ -16,8 +16,8 @@
 # writes the extra lines of steps 6 and 7 into a sheet with a small PDF writer of its own).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet -p plumbline; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 K=(--status Known --source "made-up survey")
 A=(--status Assumed --source "made-up sheet")
@@ -70,7 +70,7 @@ def done():
 PY
 
 # A made-up sheet is written by this small PDF writer: the lines of a page of the plan set as the program
-# reads them (`plumbline page ... --lines`) and any lines added to them. Nothing here is a real plan.
+# reads them (`buildos page ... --lines`) and any lines added to them. Nothing here is a real plan.
 cat > "$T/mkpdf.py" <<'PY'
 import re, subprocess, sys
 # usage: mkpdf.py <program> <in.pdf> <page> <out.pdf> [extra lines "x0,y0,x1,y1" ...]
@@ -830,7 +830,7 @@ echo "  (A5) laying a second drawing onto the level that holds the first says wh
 cp "$T/c191-u-before.json" "$JU"
 "$P" find-walls "$JU" "$DU" --plan 1 --lay >/dev/null
 refused "a second drawing onto the same level" "already has 3 walls found on sheet A-103: laying it again would make two of each" "$P" find-walls "$JU" "$DU" --plan 2 --lay
-refused "and what to do" "lay it on a level of its own (plumbline level)" "$P" find-walls "$JU" "$DU" --plan 2 --lay
+refused "and what to do" "lay it on a level of its own (buildos level)" "$P" find-walls "$JU" "$DU" --plan 2 --lay
 
 echo
 echo "-- 10.2 A gap wider than 8 ft is an opening only where something is drawn in it; the drawings are told at 8 ft (A2, A3) --"

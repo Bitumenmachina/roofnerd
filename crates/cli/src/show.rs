@@ -1,6 +1,6 @@
 use super::*;
 
-pub(super) fn show(job: &mut plumbline_world::Job, report: &file::LoadReport) -> String {
+pub(super) fn show(job: &mut buildos_world::Job, report: &file::LoadReport) -> String {
     let mut out = String::new();
     let elements = view::elements(job);
     let _ = writeln!(out, "{}", job.header.id);
@@ -13,13 +13,13 @@ pub(super) fn show(job: &mut plumbline_world::Job, report: &file::LoadReport) ->
             let _ = writeln!(out, "{pad}      {n}");
         }
         // What a type or the job's kinds are priced as (call 367 point 4); nothing where no rule is said.
-        if el.kind == plumbline_world::Kind::Type {
-            if let Some(said) = plumbline_world::editing::type_rule_said(job, &el.path) {
+        if el.kind == buildos_world::Kind::Type {
+            if let Some(said) = buildos_world::editing::type_rule_said(job, &el.path) {
                 let _ = writeln!(out, "{pad}      priced as {said:?}");
             }
         }
-        if el.kind == plumbline_world::Kind::Job {
-            for said in plumbline_world::editing::kind_rules_said(job) {
+        if el.kind == buildos_world::Kind::Job {
+            for said in buildos_world::editing::kind_rules_said(job) {
                 let _ = writeln!(out, "{pad}      {said}");
             }
         }
@@ -29,7 +29,7 @@ pub(super) fn show(job: &mut plumbline_world::Job, report: &file::LoadReport) ->
             let mut less = if r.label == "condition" && !r.derived && !r.note.is_empty() { format!(" {}", r.note) } else { String::new() };
             // An assembly that came by its type or its kind says so (call 363 point 6).
             if r.label == "condition" {
-                if let Some(by) = plumbline_world::editing::priced_by_rule(job, &el.path) {
+                if let Some(by) = buildos_world::editing::priced_by_rule(job, &el.path) {
                     less.push_str(&format!(" ({by})"));
                 }
             }
@@ -65,10 +65,10 @@ pub(super) fn show(job: &mut plumbline_world::Job, report: &file::LoadReport) ->
 
 /// One thing as `show` lists it, with its rows; a wall also says what stands on it and what
 /// it stands on (call 176).
-pub(super) fn show_one(job: &mut plumbline_world::Job, thing: &str) -> Result<String, String> {
+pub(super) fn show_one(job: &mut buildos_world::Job, thing: &str) -> Result<String, String> {
     let elements = view::elements(job);
     // A type is asked for by its name as well as its path (call 367 point 4).
-    let named = if elements.iter().any(|e| e.path == thing) { None } else { plumbline_world::editing::type_named(job, thing)?.map(|t| t.0) };
+    let named = if elements.iter().any(|e| e.path == thing) { None } else { buildos_world::editing::type_named(job, thing)?.map(|t| t.0) };
     let thing = named.as_deref().unwrap_or(thing);
     let el = elements.iter().find(|e| e.path == thing).ok_or_else(|| format!("{thing} is not in the job"))?;
     let mut out = String::new();
@@ -76,8 +76,8 @@ pub(super) fn show_one(job: &mut plumbline_world::Job, thing: &str) -> Result<St
     for n in &el.notes {
         let _ = writeln!(out, "      {n}");
     }
-    if el.kind == plumbline_world::Kind::Type {
-        if let Some(said) = plumbline_world::editing::type_rule_said(job, thing) {
+    if el.kind == buildos_world::Kind::Type {
+        if let Some(said) = buildos_world::editing::type_rule_said(job, thing) {
             let _ = writeln!(out, "      priced as {said:?}");
         }
     }
@@ -85,20 +85,20 @@ pub(super) fn show_one(job: &mut plumbline_world::Job, thing: &str) -> Result<St
         let eq = if r.derived { "=" } else { " " };
         let mut less = if r.label == "condition" && !r.derived && !r.note.is_empty() { format!(" {}", r.note) } else { String::new() };
         if r.label == "condition" {
-            if let Some(by) = plumbline_world::editing::priced_by_rule(job, thing) {
+            if let Some(by) = buildos_world::editing::priced_by_rule(job, thing) {
                 less.push_str(&format!(" ({by})"));
             }
         }
         let _ = writeln!(out, "    {eq} {} {:<16} {}{less}", r.status.flag(), view::words(&r.label), r.text);
     }
-    if el.kind == plumbline_world::Kind::Wall {
-        out.push_str(&carries_said(&plumbline_world::carries::of(job, thing)?));
+    if el.kind == buildos_world::Kind::Wall {
+        out.push_str(&carries_said(&buildos_world::carries::of(job, thing)?));
     }
     Ok(out)
 }
 
 /// A wall's two figures, as a line each, and what they are.
-pub(super) fn carries_said(c: &plumbline_world::carries::Carry) -> String {
+pub(super) fn carries_said(c: &buildos_world::carries::Carry) -> String {
     let mut out = String::new();
     let mut block = |label: &str, lines: Vec<String>| {
         for (i, l) in lines.iter().enumerate() {
@@ -108,7 +108,7 @@ pub(super) fn carries_said(c: &plumbline_world::carries::Carry) -> String {
     block("carries:", c.carries_said());
     block("stands on:", c.stands_on_said());
     let _ = writeln!(out, "      {:<11} {}", "", c.status_said());
-    let _ = writeln!(out, "      {:<11} {}", "", plumbline_world::carries::SAID);
+    let _ = writeln!(out, "      {:<11} {}", "", buildos_world::carries::SAID);
     out
 }
 
@@ -119,7 +119,7 @@ pub(super) fn carries_verb(args: &[String]) -> Result<(), String> {
     }
     let path = args.get(1).ok_or_else(usage)?;
     let (mut job, _) = read(path)?;
-    let mut all = plumbline_world::carries::all(&mut job);
+    let mut all = buildos_world::carries::all(&mut job);
     let mut out = String::new();
     let only = args.get(2);
     if let Some(only) = only {
@@ -137,7 +137,7 @@ pub(super) fn carries_verb(args: &[String]) -> Result<(), String> {
             let _ = writeln!(out, "Level {} [{}]", c.storey_name, c.storey);
         }
         let flag = match c.bearing {
-            Some((b, s)) => format!("said {} ({})", b.said(), plumbline_world::structure::word(s)),
+            Some((b, s)) => format!("said {} ({})", b.said(), buildos_world::structure::word(s)),
             None => "bearing not said".to_string(),
         };
         let _ = writeln!(out, "  {} [{}], {} LF, {flag}", c.name, c.path, view::figure(c.length, 2));
@@ -147,7 +147,7 @@ pub(super) fn carries_verb(args: &[String]) -> Result<(), String> {
         let _ = writeln!(out, "No wall is drawn.");
     }
     if only.is_none() {
-        let u = plumbline_world::carries::unsaid(&mut job);
+        let u = buildos_world::carries::unsaid(&mut job);
         let _ = writeln!(out, "Walls whose bearing is not said, with something standing on them: {} in the job", u.job);
         for (_, name, n) in &u.levels {
             let _ = writeln!(out, "  {name}: {n}");
@@ -159,7 +159,7 @@ pub(super) fn carries_verb(args: &[String]) -> Result<(), String> {
 
 /// The lines the job's planes imply, set against the lines that were entered. It reads
 /// the job and changes nothing.
-pub(super) fn lines(job: &mut plumbline_world::Job) -> String {
+pub(super) fn lines(job: &mut buildos_world::Job) -> String {
     let mut out = String::new();
     let (planes, left_out) = roof::solid_planes(job);
     let found = roof::lines_of(&planes);
@@ -215,22 +215,22 @@ pub(super) fn zero_price(value: Option<&str>) -> bool {
 /// inches, across from the middle, back from the back (the side that goes to a wall), up
 /// from the foot. A shape is a drawing and carries no Known or Assumed; the sizes it is worked
 /// from do, and are said.
-/// The six figures of a block as `plumbline shape ... set` names them (lower case).
+/// The six figures of a block as `buildos shape ... set` names them (lower case).
 pub(super) const FIGURES_SAID: [&str; 6] = ["across from", "across to", "back from", "back to", "up from", "up to"];
 
 /// An item of the job by its path or its name, however it is capitalised.
-pub(super) fn item_path_of(job: &mut plumbline_world::Job, typed: &str) -> Result<String, String> {
-    use plumbline_world::{Item, Node};
-    let wanted = plumbline_world::check::plain_name(typed);
+pub(super) fn item_path_of(job: &mut buildos_world::Job, typed: &str) -> Result<String, String> {
+    use buildos_world::{Item, Node};
+    let wanted = buildos_world::check::plain_name(typed);
     let mut q = job.world.query::<(&Node, &Item)>();
-    q.iter(&job.world).find(|(n, _)| n.path == typed || plumbline_world::check::plain_name(&n.name) == wanted).map(|(n, _)| n.path.clone()).ok_or_else(|| format!("{typed:?} is not an item of the job; `plumbline items <file>` lists them"))
+    q.iter(&job.world).find(|(n, _)| n.path == typed || buildos_world::check::plain_name(&n.name) == wanted).map(|(n, _)| n.path.clone()).ok_or_else(|| format!("{typed:?} is not an item of the job; `buildos items <file>` lists them"))
 }
 
 /// The job's own shapes, or one of them with its blocks and who is drawn as it.
-pub(super) fn shapes_said(job: &mut plumbline_world::Job, name: Option<&str>) -> Result<String, String> {
-    use plumbline_world::building::shape;
-    use plumbline_world::{Item, Node, Placed};
-    let drawn_as = |job: &mut plumbline_world::Job, shape: &str| -> (Vec<String>, usize) {
+pub(super) fn shapes_said(job: &mut buildos_world::Job, name: Option<&str>) -> Result<String, String> {
+    use buildos_world::building::shape;
+    use buildos_world::{Item, Node, Placed};
+    let drawn_as = |job: &mut buildos_world::Job, shape: &str| -> (Vec<String>, usize) {
         let items: Vec<(String, String)> = {
             let mut q = job.world.query::<(&Node, &Item)>();
             q.iter(&job.world).filter(|(_, it)| it.form.as_deref().is_some_and(|f| f.trim().eq_ignore_ascii_case(shape))).map(|(n, _)| (n.path.clone(), n.name.clone())).collect()
@@ -244,7 +244,7 @@ pub(super) fn shapes_said(job: &mut plumbline_world::Job, name: Option<&str>) ->
         None => {
             let names: Vec<(String, usize)> = job.shapes.iter().map(|s| (s.name.clone(), s.blocks.len())).collect();
             if names.is_empty() {
-                out.push_str("The job has no shape of its own: every item is drawn as a box or as one of the program's shapes. `plumbline shape <file> keep \"<item>\" \"<new name>\"` makes one.\n");
+                out.push_str("The job has no shape of its own: every item is drawn as a box or as one of the program's shapes. `buildos shape <file> keep \"<item>\" \"<new name>\"` makes one.\n");
             }
             for (n, blocks) in names {
                 let (items, set_down) = drawn_as(job, &n);
@@ -252,7 +252,7 @@ pub(super) fn shapes_said(job: &mut plumbline_world::Job, name: Option<&str>) ->
             }
         }
         Some(name) => {
-            let Some(found) = shape::find(&job.shapes, name) else { return Err(format!("{name:?} is not a shape the job has or the program draws; `plumbline shape <file>` lists the job's own")) };
+            let Some(found) = shape::find(&job.shapes, name) else { return Err(format!("{name:?} is not a shape the job has or the program draws; `buildos shape <file>` lists the job's own")) };
             let (own, name) = (job.shapes.iter().any(|s| s.name == found.name), found.name.clone());
             let blocks = found.blocks.clone();
             let (items, set_down) = drawn_as(job, &name);
@@ -267,17 +267,17 @@ pub(super) fn shapes_said(job: &mut plumbline_world::Job, name: Option<&str>) ->
     Ok(out)
 }
 
-pub(super) fn item_blocks_said(job: &mut plumbline_world::Job, item: &str) -> Result<String, String> {
-    use plumbline_world::building::{forms, shape};
-    use plumbline_world::{Item, Node};
-    let wanted = plumbline_world::check::plain_name(item);
+pub(super) fn item_blocks_said(job: &mut buildos_world::Job, item: &str) -> Result<String, String> {
+    use buildos_world::building::{forms, shape};
+    use buildos_world::{Item, Node};
+    let wanted = buildos_world::check::plain_name(item);
     let (name, it) = {
         let w = &job.world;
         let found = job.order.iter().find_map(|e| match (w.get::<Node>(*e), w.get::<Item>(*e)) {
-            (Some(n), Some(it)) if plumbline_world::check::plain_name(&n.name) == wanted || n.path == item => Some((n.name.clone(), it.clone())),
+            (Some(n), Some(it)) if buildos_world::check::plain_name(&n.name) == wanted || n.path == item => Some((n.name.clone(), it.clone())),
             _ => None,
         });
-        found.ok_or_else(|| format!("{item:?} is not an item of the job; `plumbline items <file>` lists them"))?
+        found.ok_or_else(|| format!("{item:?} is not an item of the job; `buildos items <file>` lists them"))?
     };
     let mut out = format!("{name}\n");
     let (size, status, source) = match it.size_ft() {
@@ -315,12 +315,12 @@ pub(super) fn item_blocks_said(job: &mut plumbline_world::Job, item: &str) -> Re
         Some(Ok(blocks)) => {
             out.push_str(&format!("  its shape is {} (a drawing: nothing is priced by it, a clash tests the item's box, and a block is neither Known nor Assumed; the sizes above are):\n", if blocks.len() == 1 { "1 block".to_string() } else { format!("{} blocks", blocks.len()) }));
             for (n, b) in blocks.iter().enumerate() {
-                out.push_str(&format!("    block {}, {}\n", n + 1, plumbline_world::editing::shapes::block_said(b, size)));
+                out.push_str(&format!("    block {}, {}\n", n + 1, buildos_world::editing::shapes::block_said(b, size)));
             }
         }
     }
     // Where it connects (call 211), each worked at its sizes: across from the middle, back from the back, up from the foot.
-    if let Ok(worked) = plumbline_world::editing::item_connections_worked(job, item) {
+    if let Ok(worked) = buildos_world::editing::item_connections_worked(job, item) {
         if !worked.is_empty() {
             out.push_str(&format!("  it connects at {} (each is on the item or inside it at its sizes; Assumed unless a person measured it on the thing):\n", view::so_many(worked.len(), "place")));
             for (n, w) in worked.iter().enumerate() {
@@ -331,9 +331,9 @@ pub(super) fn item_blocks_said(job: &mut plumbline_world::Job, item: &str) -> Re
     Ok(out)
 }
 
-pub(super) fn items_said(job: &mut plumbline_world::Job) -> String {
-    use plumbline_world::building::forms;
-    use plumbline_world::{Division, Item, Node, Placed};
+pub(super) fn items_said(job: &mut buildos_world::Job) -> String {
+    use buildos_world::building::forms;
+    use buildos_world::{Division, Item, Node, Placed};
     let w = &job.world;
     let mut by_trade: std::collections::BTreeMap<u8, Vec<String>> = std::collections::BTreeMap::new();
     let mut count = 0;
@@ -341,7 +341,7 @@ pub(super) fn items_said(job: &mut plumbline_world::Job) -> String {
         let (Some(n), Some(it)) = (w.get::<Node>(*e), w.get::<Item>(*e)) else { continue };
         count += 1;
         let placed = job.order.iter().filter(|p| w.get::<Placed>(**p).is_some_and(|c| c.item.as_deref() == Some(n.path.as_str()))).count();
-        let size = |v: &plumbline_world::value::Val<units::Len>| match &v.value {
+        let size = |v: &buildos_world::value::Val<units::Len>| match &v.value {
             Some(len) => format!("{}{}", v.status.flag().trim_end(), units::show_length(len, &v.unit)),
             None => "? unknown".to_string(),
         };
@@ -354,13 +354,13 @@ pub(super) fn items_said(job: &mut plumbline_world::Job) -> String {
             },
         };
         let kind = match it.category {
-            plumbline_world::Kind::Equipment => "equipment",
-            plumbline_world::Kind::Fixture => "fixture",
+            buildos_world::Kind::Equipment => "equipment",
+            buildos_world::Kind::Fixture => "fixture",
             _ => "furnishing",
         };
         let priced = it.priced_as.as_ref().map(|a| format!("; priced as {a:?}")).unwrap_or_default();
         // How many places it says it connects at (call 211): said where it has any.
-        let connects = w.get::<plumbline_world::ItemConnections>(*e).map(|c| format!("; {}", view::so_many(c.0.len(), "connection"))).unwrap_or_default();
+        let connects = w.get::<buildos_world::ItemConnections>(*e).map(|c| format!("; {}", view::so_many(c.0.len(), "connection"))).unwrap_or_default();
         by_trade.entry(it.division.map(Division::number).unwrap_or(0)).or_default().push(format!("    {} [{}]: {kind}, drawn as {drawn}; {} wide, {} deep, {} high; {} placed{priced}{connects}", n.name, n.path, size(&it.width), size(&it.depth), size(&it.height), placed));
     }
     let mut out = format!("ITEMS: the things that can be placed, by trade ({count})\n");
@@ -379,19 +379,19 @@ pub(super) fn items_said(job: &mut plumbline_world::Job) -> String {
     }
     // How many of the starter items say where they connect (call 211): the program holds a place for the few a published
     // rough-in gives one for, and the rest have none.
-    let starter: Vec<String> = plumbline_world::building::shape::csv_rows(plumbline_world::tables::STARTER_ITEMS).into_iter().skip(1).filter_map(|r| r.into_iter().next()).map(|n| plumbline_world::check::plain_name(&n)).collect();
+    let starter: Vec<String> = buildos_world::building::shape::csv_rows(buildos_world::tables::STARTER_ITEMS).into_iter().skip(1).filter_map(|r| r.into_iter().next()).map(|n| buildos_world::check::plain_name(&n)).collect();
     let (mut present, mut without) = (0usize, 0usize);
     for e in &job.order {
         let (Some(n), Some(_)) = (job.world.get::<Node>(*e), job.world.get::<Item>(*e)) else { continue };
-        if starter.contains(&plumbline_world::check::plain_name(&n.name)) {
+        if starter.contains(&buildos_world::check::plain_name(&n.name)) {
             present += 1;
-            if job.world.get::<plumbline_world::ItemConnections>(*e).is_none() {
+            if job.world.get::<buildos_world::ItemConnections>(*e).is_none() {
                 without += 1;
             }
         }
     }
     if present > 0 {
-        out.push_str(&format!("Where they connect: of the job's {}, {without} have none (`plumbline import connections <file> starter` gives each the program holds a published place for)\n", view::so_many(present, "starter item")));
+        out.push_str(&format!("Where they connect: of the job's {}, {without} have none (`buildos import connections <file> starter` gives each the program holds a published place for)\n", view::so_many(present, "starter item")));
     }
     out
 }

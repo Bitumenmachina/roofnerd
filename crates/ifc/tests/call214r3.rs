@@ -1,11 +1,11 @@
 //! Call 214, round 3: which way a connection faces is carried by the file this program writes, and comes back both ways: by `import ifc`
 //! onto a thing and by `import maker-model` onto an item's row. A connection with no facing is written with no axis. Made up.
 
-use plumbline_ifc::{import, maker_model, write::export};
-use plumbline_world::editing::{self as ed, Entered};
-use plumbline_world::units::{self, Len};
-use plumbline_world::value::{Status, Val};
-use plumbline_world::*;
+use buildos_ifc::{import, maker_model, write::export};
+use buildos_world::editing::{self as ed, Entered};
+use buildos_world::units::{self, Len};
+use buildos_world::value::{Status, Val};
+use buildos_world::*;
 
 const HOW: Entered = Entered { status: Status::Assumed, source: "a made-up plan" };
 

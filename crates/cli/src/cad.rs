@@ -1,19 +1,19 @@
 //! CAD drawings (DXF) at the command line (DECISIONS.md call 221): one brought in as a sheet to trace, its layers
 //! switched on and off, and the plan of a level written out.
 //!
-//!   plumbline drawing <job> <level> "<name>" --file <a DXF> --status Assumed --source "<where from>"
-//!   plumbline layers <job> <drawing>
-//!   plumbline layer <job> <drawing> "<layer>" <on|off>
-//!   plumbline export dxf <job> <out.dxf> --level <level>
+//!   buildos drawing <job> <level> "<name>" --file <a DXF> --status Assumed --source "<where from>"
+//!   buildos layers <job> <drawing>
+//!   buildos layer <job> <drawing> "<layer>" <on|off>
+//!   buildos export dxf <job> <out.dxf> --level <level>
 //!
-//! The reader and writer are `plumbline_plans::dxf`; bringing a drawing in and writing a plan out are `plumbline_files::cad`
+//! The reader and writer are `buildos_plans::dxf`; bringing a drawing in and writing a plan out are `buildos_files::cad`
 //! (call 242). This file is what a view of a placed drawing's layers needs.
 
 use std::io::Write as _;
 
-use plumbline_plans::dxf::{self, Cad};
-use plumbline_world::job::Job;
-use plumbline_world::{file, plans};
+use buildos_plans::dxf::{self, Cad};
+use buildos_world::job::Job;
+use buildos_world::{file, plans};
 
 macro_rules! say {
     ($($arg:tt)*) => {{
@@ -34,22 +34,22 @@ fn load(path: &str, drawing: &str) -> Result<(Job, plans::Drawing, Cad), String>
     let file_name = d.file.value.clone().unwrap_or_default();
     let folder = std::path::Path::new(path).parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(std::path::Path::new(".")).to_path_buf();
     let bytes = std::fs::read(folder.join(&file_name)).map_err(|e| format!("cannot read the sheet's file for {drawing} ({e}): it is kept beside the job"))?;
-    if bytes.len() as u64 != d.bytes || plumbline_plans::checksum(&bytes) != d.checksum {
+    if bytes.len() as u64 != d.bytes || buildos_plans::checksum(&bytes) != d.checksum {
         return Err(format!("the file of {drawing} HAS CHANGED since the drawing was made from it: bring the sheet in again"));
     }
-    if plumbline_plans::sort_of(&bytes) != Some(plumbline_plans::Sort::Dxf) {
+    if buildos_plans::sort_of(&bytes) != Some(buildos_plans::Sort::Dxf) {
         return Err(format!("{drawing} is not a CAD drawing (DXF): only a CAD drawing has layers"));
     }
     let cad = dxf::read(&bytes)?;
     Ok((job, d, cad))
 }
 
-/// `plumbline layers <job> <drawing>` and `plumbline layer <job> <drawing> "<layer>" <on|off>`.
+/// `buildos layers <job> <drawing>` and `buildos layer <job> <drawing> "<layer>" <on|off>`.
 pub fn layers(args: &[String]) -> Result<(), String> {
     let cmd = args[0].as_str();
     let (path, drawing) = match (args.get(1), args.get(2)) {
         (Some(p), Some(d)) => (p, d),
-        _ => return Err(if cmd == "layers" { "layers takes the job's file and the drawing: plumbline layers <job> <drawing>".into() } else { "layer takes the job's file, the drawing, the layer and on or off: plumbline layer <job> <drawing> \"WALLS\" off".into() }),
+        _ => return Err(if cmd == "layers" { "layers takes the job's file and the drawing: buildos layers <job> <drawing>".into() } else { "layer takes the job's file, the drawing, the layer and on or off: buildos layer <job> <drawing> \"WALLS\" off".into() }),
     };
     let (mut job, d, cad) = load(path, drawing)?;
     if cmd == "layers" {
@@ -66,7 +66,7 @@ pub fn layers(args: &[String]) -> Result<(), String> {
         return Ok(());
     }
     let [_, _, _, name, how] = args else {
-        return Err("layer takes the job's file, the drawing, the layer and on or off: plumbline layer <job> <drawing> \"WALLS\" off".into());
+        return Err("layer takes the job's file, the drawing, the layer and on or off: buildos layer <job> <drawing> \"WALLS\" off".into());
     };
     let on = match how.as_str() {
         "on" => true,
@@ -93,7 +93,7 @@ pub fn layers(args: &[String]) -> Result<(), String> {
 
 // ---- Out ----
 
-/// `plumbline export dxf <job> <out.dxf> --level <level>`: the plan of a level as a CAD drawing, in inches at true size.
+/// `buildos export dxf <job> <out.dxf> --level <level>`: the plan of a level as a CAD drawing, in inches at true size.
 pub fn export(args: &[String]) -> Result<(), String> {
     let mut plain: Vec<&String> = Vec::new();
     let mut level: Option<&String> = None;
@@ -111,13 +111,13 @@ pub fn export(args: &[String]) -> Result<(), String> {
     }
     let (path, out) = match plain.as_slice() {
         [p, o] => (p.as_str(), o.as_str()),
-        _ => return Err("export dxf takes the job's file and the DXF to write: plumbline export dxf <job> <out.dxf> --level <level>".into()),
+        _ => return Err("export dxf takes the job's file and the DXF to write: buildos export dxf <job> <out.dxf> --level <level>".into()),
     };
     let level = level.ok_or("export dxf wants the level whose plan is written: --level \"First Floor\"")?;
-    plumbline_files::cad::refuse(path, out)?;
+    buildos_files::cad::refuse(path, out)?;
     let text = std::fs::read_to_string(path).map_err(|e| format!("cannot read {path}: {e}"))?;
     let (mut job, _) = file::load(&text).map_err(|e| format!("{path}: {e}"))?;
-    let said = plumbline_files::cad::export(&mut job, out, level)?;
+    let said = buildos_files::cad::export(&mut job, out, level)?;
     let _ = std::io::stdout().write_all(said.as_bytes());
     Ok(())
 }

@@ -8,13 +8,13 @@ pub fn count(n: usize, one: &str, many: &str) -> String {
 
 /// What bringing a table in did, said so that every row and column of the file is
 /// accounted for: used, the same as the job already had, or not used and why.
-pub fn brought_said(file: &str, sheet: &plumbline_sheets::Sheet, b: &plumbline_world::tables::Brought) -> String {
+pub fn brought_said(file: &str, sheet: &buildos_sheets::Sheet, b: &buildos_world::tables::Brought) -> String {
     let from = if sheet.name.is_empty() { sheet.sort.said().to_string() } else { format!("{}, sheet {:?}", sheet.sort.said(), sheet.name) };
     format!("{file} ({from}): {} under its headings\n{}", count(b.rows, "row", "rows"), brought_body(b, &sheet.lost))
 }
 
 /// What bringing a table in did, line by line: the same words for one table brought in alone and for each tab of a database.
-pub fn brought_body(b: &plumbline_world::tables::Brought, lost: &[String]) -> String {
+pub fn brought_body(b: &buildos_world::tables::Brought, lost: &[String]) -> String {
     let mut out = String::new();
     let _ = writeln!(out, "  set: {}", b.done.len());
     for d in &b.done {
@@ -47,24 +47,24 @@ pub fn brought_body(b: &plumbline_world::tables::Brought, lost: &[String]) -> St
 pub fn table_bytes(out: &str, name: &str, rows: &[Vec<String>]) -> Result<Vec<u8>, String> {
     if out.to_lowercase().ends_with(".xlsx") {
         let widths = rows.first().map(|h| h.iter().map(|c| (c.chars().count() as f64 + 6.0).clamp(10.0, 40.0)).collect()).unwrap_or_default();
-        let tab = plumbline_sheets::Tab { name: name.into(), rows: rows.iter().map(|r| r.iter().map(|c| if c.is_empty() { plumbline_sheets::Cell::Empty } else { plumbline_sheets::Cell::Text(c.clone()) }).collect()).collect(), head: 0, widths };
-        plumbline_sheets::xlsx(&[tab])
+        let tab = buildos_sheets::Tab { name: name.into(), rows: rows.iter().map(|r| r.iter().map(|c| if c.is_empty() { buildos_sheets::Cell::Empty } else { buildos_sheets::Cell::Text(c.clone()) }).collect()).collect(), head: 0, widths };
+        buildos_sheets::xlsx(&[tab])
     } else {
-        Ok(plumbline_sheets::csv(rows).into_bytes())
+        Ok(buildos_sheets::csv(rows).into_bytes())
     }
 }
 
-pub fn page_unit(sort: plumbline_plans::Sort) -> &'static str {
+pub fn page_unit(sort: buildos_plans::Sort) -> &'static str {
     match sort {
-        plumbline_plans::Sort::Pdf => "points",
-        plumbline_plans::Sort::Dxf => "drawing units",
+        buildos_plans::Sort::Pdf => "points",
+        buildos_plans::Sort::Dxf => "drawing units",
         _ => "dots",
     }
 }
 
 /// A CAD drawing's curves are straight pieces here, so its count is of pieces, not of what the drawing holds.
-pub fn pieces_said(sort: plumbline_plans::Sort, n: usize) -> String {
-    if sort == plumbline_plans::Sort::Dxf { format!("{n} straight pieces to snap to") } else { lines_said(n) }
+pub fn pieces_said(sort: buildos_plans::Sort, n: usize) -> String {
+    if sort == buildos_plans::Sort::Dxf { format!("{n} straight pieces to snap to") } else { lines_said(n) }
 }
 
 pub fn lines_said(n: usize) -> String {

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # A thing is priced as its type or its kind is (DECISIONS.md calls 357 M2 and 363; the cottage, the steps and the figures are in
 # demos/pricedas.md, written before it was built). A made-up cottage drawn from an empty job at the command line a person uses.
-# Run from the root:  demos/pricedas.sh      PLUMBLINE_BIN=<a folder holding a built plumbline> uses that one and builds nothing.
-# PLUMBLINE_OLD=<a folder holding the program as it was before call 363> also draws the cottage with that one for p10b.
+# Run from the root:  demos/pricedas.sh      BUILDOS_BIN=<a folder holding a built buildos> uses that one and builds nothing.
+# BUILDOS_OLD=<a folder holding the program as it was before call 363> also draws the cottage with that one for p10b.
 # Every point says PASS or FAIL with what it read; the script ends non-zero if any is FAIL. demos/pricedas-before.txt is what it
 # said on the program frozen before the change.
 set -uo pipefail
 cd "$(dirname "$0")/.."
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet -p plumbline || exit 1; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos || exit 1; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 FAILS=0
 pass() { echo "PASS $1: $2"; }
@@ -62,14 +62,14 @@ echo "== p0"
 EST="$("$P" estimate "$J" 2>&1)"
 check p0a "$(all "$EST" "nothing is priced on 26 things that could be (" "5 walls" "2 doors" "3 windows" "2 rooms" "4 roof planes" "4 eaves" "4 hips" "1 ridge" "1 floor")" "the drawn cottage: $(grep -F 'nothing is priced on' <<<"$EST" | cut -c1-170)"
 # What the program as it was refused, on a copy: only where that program is given.
-if [ -n "${PLUMBLINE_OLD:-}" ]; then
+if [ -n "${BUILDOS_OLD:-}" ]; then
   cp "$J" "$T/p0.json"
-  OUT="$("$PLUMBLINE_OLD/plumbline" set "$T/p0.json" "Outside, 6 in" priced_as "Exterior wall, 2x6, lap siding" 2>&1)"; RC=$?
+  OUT="$("$BUILDOS_OLD/plumbline" set "$T/p0.json" "Outside, 6 in" priced_as "Exterior wall, 2x6, lap siding" 2>&1)"; RC=$?
   check p0b "$([ $RC != 0 ] && cmp -s "$J" "$T/p0.json" && echo yes || echo no)" "the program as it was refuses a type priced as: exit $RC, $(one "$OUT")"
-  OUT="$("$PLUMBLINE_OLD/plumbline" apply "$T/p0.json" eaves "Gutter" --source made-up 2>&1)"; RC=$?
+  OUT="$("$BUILDOS_OLD/plumbline" apply "$T/p0.json" eaves "Gutter" --source made-up 2>&1)"; RC=$?
   check p0c "$([ $RC != 0 ] && cmp -s "$J" "$T/p0.json" && echo yes || echo no)" "and apply to every eave: exit $RC, $(one "$OUT")"
 else
-  echo "SKIP p0b, p0c: what the program as it was refused (PLUMBLINE_OLD not given)"
+  echo "SKIP p0b, p0c: what the program as it was refused (BUILDOS_OLD not given)"
 fi
 
 # ---- p1. By type: five commands ----
@@ -204,9 +204,9 @@ DRAWN=91f256040dff7537   # 8e8699997b226bb9 (before call 385: the starter now ma
 # The day a new job is stamped with is set aside (call 372): held whole, this line passed only on the day it was written.
 unstamped() { grep -v '"timestamp"' "$1" | sha256sum | cut -c1-16; }
 SUM="$(unstamped "$T/drawn.json")"
-if [ -n "${PLUMBLINE_OLD:-}" ]; then
-  draw "$PLUMBLINE_OLD/plumbline" "$T/drawn-old.json"
-  check p10b "$([ "$SUM" = "$DRAWN" ] && cmp -s "$T/drawn.json" "$T/drawn-old.json" && echo yes || echo no)" "the drawn cottage, from this program and from the one in $PLUMBLINE_OLD: $SUM, $(unstamped "$T/drawn-old.json") (was $DRAWN)"
+if [ -n "${BUILDOS_OLD:-}" ]; then
+  draw "$BUILDOS_OLD/plumbline" "$T/drawn-old.json"
+  check p10b "$([ "$SUM" = "$DRAWN" ] && cmp -s "$T/drawn.json" "$T/drawn-old.json" && echo yes || echo no)" "the drawn cottage, from this program and from the one in $BUILDOS_OLD: $SUM, $(unstamped "$T/drawn-old.json") (was $DRAWN)"
 else
   check p10b "$([ "$SUM" = "$DRAWN" ] && echo yes || echo no)" "the drawn cottage (sha256 begins) $SUM, the program as it was wrote $DRAWN"
 fi

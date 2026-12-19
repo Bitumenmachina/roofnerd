@@ -4,8 +4,8 @@
 
 use std::fmt::Write as _;
 
-use plumbline_world::file;
-use plumbline_world::Job;
+use buildos_world::file;
+use buildos_world::Job;
 
 use crate::bring::Flags;
 use crate::said::{count, table_bytes};
@@ -35,7 +35,7 @@ pub enum Out {
 }
 
 impl Out {
-    /// The word `plumbline export` takes for it; none for a word it does not take.
+    /// The word `buildos export` takes for it; none for a word it does not take.
     pub fn from_word(word: &str) -> Option<Out> {
         Some(match word {
             "database" => Out::MyDatabase,
@@ -84,7 +84,7 @@ pub fn refuse_over_a_job(path: &str, other: &str) -> Result<(), String> {
 /// The job written out as a file of a kind. `job_file` is the job's own file as it is said, `out` the file written, `flags`
 /// what the verb was given beside them. Returns what is said.
 pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Flags) -> Result<String, String> {
-    use plumbline_world::tables;
+    use buildos_world::tables;
     let (path, other) = (job_file, out);
     let what = flags.what.as_str();
     let mut told = String::new();
@@ -106,12 +106,12 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
         // What is to verify in the field, as a sheet to print and take to the job.
         Out::VerifyList => {
             flags.only(&[])?;
-            let rows = plumbline_world::vif::field_list(&mut job);
+            let rows = buildos_world::vif::field_list(&mut job);
             let bytes = if other.to_lowercase().ends_with(".xlsx") {
-                let tab = plumbline_sheets::Tab { name: "Field list".into(), rows: rows.iter().map(|r| r.iter().map(|c| if c.is_empty() { plumbline_sheets::Cell::Empty } else { plumbline_sheets::Cell::Text(c.clone()) }).collect()).collect(), head: 1, widths: vec![6.0, 14.0, 24.0, 44.0, 52.0, 30.0] };
-                plumbline_sheets::xlsx(&[tab])?
+                let tab = buildos_sheets::Tab { name: "Field list".into(), rows: rows.iter().map(|r| r.iter().map(|c| if c.is_empty() { buildos_sheets::Cell::Empty } else { buildos_sheets::Cell::Text(c.clone()) }).collect()).collect(), head: 1, widths: vec![6.0, 14.0, 24.0, 44.0, 52.0, 30.0] };
+                buildos_sheets::xlsx(&[tab])?
             } else {
-                plumbline_sheets::csv(&rows).into_bytes()
+                buildos_sheets::csv(&rows).into_bytes()
             };
             std::fs::write(other, bytes).map_err(|e| format!("cannot write {other}: {e}"))?;
             say!(told, "wrote {other}: what is to verify in the field in {path}, {} under its headings, the most dollars first", count(rows.len() - 1, "row", "rows"));
@@ -120,10 +120,10 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
         // The list to verify as a sheet to fill on site, a row for each value to measure (call 234); and what was found, brought back.
         Out::FieldSheet => {
             flags.only(&[])?;
-            let sheet = plumbline_world::fieldsheet::make(&mut job);
+            let sheet = buildos_world::fieldsheet::make(&mut job);
             let rows = sheet.table();
             let bytes = if other.to_lowercase().ends_with(".xlsx") {
-                use plumbline_sheets::Cell;
+                use buildos_sheets::Cell;
                 let cells: Vec<Vec<Cell>> = rows
                     .iter()
                     .enumerate()
@@ -138,10 +138,10 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
                             .collect()
                     })
                     .collect();
-                let tab = plumbline_sheets::Tab { name: "Field sheet".into(), rows: cells, head: 0, widths: vec![24.0, 34.0, 60.0, 18.0, 10.0, 14.0, 20.0, 16.0, 12.0, 40.0] };
-                plumbline_sheets::xlsx(&[tab])?
+                let tab = buildos_sheets::Tab { name: "Field sheet".into(), rows: cells, head: 0, widths: vec![24.0, 34.0, 60.0, 18.0, 10.0, 14.0, 20.0, 16.0, 12.0, 40.0] };
+                buildos_sheets::xlsx(&[tab])?
             } else {
-                plumbline_sheets::csv(&rows).into_bytes()
+                buildos_sheets::csv(&rows).into_bytes()
             };
             std::fs::write(other, bytes).map_err(|e| format!("cannot write {other}: {e}"))?;
             let mut said = format!("wrote {other}: a sheet to fill on site from {path}: {} to measure, the most dollars first, each with its reference; fill As found, Measured by and On", count(sheet.rows.len(), "row", "rows"));
@@ -201,7 +201,7 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
                 return Err(format!("{other}: a model is written as an .ifc file; name the file with that"));
             }
             let file = std::path::Path::new(other).file_name().and_then(|f| f.to_str()).unwrap_or("model.ifc");
-            let written = plumbline_ifc::write::export(&mut job, file, &plumbline_world::job::now())?;
+            let written = buildos_ifc::write::export(&mut job, file, &buildos_world::job::now())?;
             std::fs::write(other, &written.text).map_err(|e| format!("cannot write {other}: {e}"))?;
             say!(told, "wrote {other}: the building of {path} as an IFC4 model, lengths in feet");
             // One of a thing is said as one: "1 roof", "1 piece of equipment".
@@ -214,7 +214,7 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
                 // added to its line (call 209 point 3). The window adds where it is: Estimate workbook, under Write out.
                 for ((what, ..), line) in written.not_written.iter().zip(written.not_written_said()) {
                     if what == "cost line" {
-                        say!(told, "    {line} (plumbline export estimate <job> <out.xlsx>)");
+                        say!(told, "    {line} (buildos export estimate <job> <out.xlsx>)");
                     } else {
                         say!(told, "    {line}");
                     }
@@ -228,7 +228,7 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
             if !other.to_ascii_lowercase().ends_with(".glb") {
                 return Err(format!("{other}: the house is written as a .glb file; name the file with that"));
             }
-            let written = plumbline_ifc::gltf::export(&mut job)?;
+            let written = buildos_ifc::gltf::export(&mut job)?;
             std::fs::write(other, &written.bytes).map_err(|e| format!("cannot write {other}: {e}"))?;
             let one = |what: &str| what.strip_prefix("pieces ").map(|rest| format!("piece {rest}")).unwrap_or_else(|| what.strip_suffix('s').unwrap_or(what).to_string());
             say!(told, "wrote {other}: the house of {path} as {} parts in one glTF file, in metres, up as the format has it", written.parts);
@@ -248,20 +248,20 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
                 return Err(format!("{other}: an issue list is written as a .bcfzip file; name the file with that"));
             }
             let holes = flags.has("--holes");
-            let written = plumbline_ifc::bcf::export(&mut job, holes, &plumbline_world::job::now())?;
+            let written = buildos_ifc::bcf::export(&mut job, holes, &buildos_world::job::now())?;
             std::fs::write(other, &written.bytes).map_err(|e| format!("cannot write {other}: {e}"))?;
-            let issues = |n: usize| plumbline_world::view::so_many(n, "issue");
+            let issues = |n: usize| buildos_world::view::so_many(n, "issue");
             if written.issues.is_empty() {
                 say!(told, "wrote {other}: the clashes of {path} as an issue list (BCF 2.1): there was no clash in the same space to hand over, so the file has no issue");
             } else {
                 let clashes = written.findings + written.questions;
-                let what = if written.holes > 0 { format!("{} to cut", plumbline_world::view::so_many(written.holes, "hole")) } else { String::new() };
+                let what = if written.holes > 0 { format!("{} to cut", buildos_world::view::so_many(written.holes, "hole")) } else { String::new() };
                 say!(told, "wrote {other}: {} from the clashes of {path}, as an issue list (BCF 2.1)", issues(written.issues.len()));
                 say!(told, "  in the same space: {clashes} ({} finding{}, {} to verify in the field){}", written.findings, if written.findings == 1 { "" } else { "s" }, written.questions, if what.is_empty() { String::new() } else { format!("; and {what}") });
                 say!(told, "  each names its two things by the identifiers the IFC file written from the same job gives them, and has a view: where to stand and what to look at");
             }
             if written.holes_left > 0 {
-                say!(told, "  not handed over: {} to cut (a run through a wall or a floor is work to do, not a clash; --holes adds them)", plumbline_world::view::so_many(written.holes_left, "hole"));
+                say!(told, "  not handed over: {} to cut (a run through a wall or a floor is work to do, not a clash; --holes adds them)", buildos_world::view::so_many(written.holes_left, "hole"));
             }
             if written.set_against > 0 {
                 say!(told, "  not handed over: {} set against a wall (not a clash)", written.set_against);
@@ -274,7 +274,7 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
         // The estimate, or one lens on it, as a workbook (its figures formulas) or as
         // rows of values: by the name of the file asked for.
         Out::Estimate => {
-            use plumbline_world::export::{self, Lens, Out};
+            use buildos_world::export::{self, Lens, Out};
             flags.only(if matches!(what, "subcontractor" | "sub") { &["--division", "--system"][..] } else { &[] })?;
             let workbook = match std::path::Path::new(other).extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref() {
                 Some("xlsx") => true,
@@ -289,7 +289,7 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
             };
             let lines: usize = sheets.first().map(|s| s.rows.len().saturating_sub(s.head + 1)).unwrap_or(0);
             if workbook {
-                let (bytes, formulas) = plumbline_sheets::workbook(&sheets)?;
+                let (bytes, formulas) = buildos_sheets::workbook(&sheets)?;
                 std::fs::write(other, bytes).map_err(|e| format!("cannot write {other}: {e}"))?;
                 say!(told, "wrote {other}: {said} of {path}; {}: {}; {}", count(sheets.len(), "sheet", "sheets"), sheets.iter().map(|s| s.name.as_str()).collect::<Vec<_>>().join(", "), if formulas == 0 { "figures, no formulas".to_string() } else { count(formulas, "figure that is a formula", "figures that are formulas") });
             } else {
@@ -299,7 +299,7 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
                     None => sheets[0].rows[sheets[0].head..].iter().map(|r| r.iter().map(Out::said).collect()).collect(),
                     Some(_) => export::values(&sheets),
                 };
-                std::fs::write(other, plumbline_sheets::csv(&rows)).map_err(|e| format!("cannot write {other}: {e}"))?;
+                std::fs::write(other, buildos_sheets::csv(&rows)).map_err(|e| format!("cannot write {other}: {e}"))?;
                 say!(told, "wrote {other}: {said} of {path}, {} under its headings", count(lines, "row", "rows"));
             }
             Ok(told)
@@ -308,20 +308,20 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
 }
 
 /// "My database" written out: one workbook with a tab for each table, or a folder with a CSV file for each. Each is the table's own
-/// writing-out (`plumbline_world::database::out`).
-fn database_out(job: &mut plumbline_world::Job, path: &str, other: &str) -> Result<String, String> {
+/// writing-out (`buildos_world::database::out`).
+fn database_out(job: &mut buildos_world::Job, path: &str, other: &str) -> Result<String, String> {
     let mut told = String::new();
-    let all = plumbline_world::database::out(job);
+    let all = buildos_world::database::out(job);
     let said: Vec<String> = all.iter().map(|(name, rows)| format!("{name} {}", rows.len() - 1)).collect();
     if other.to_lowercase().ends_with(".xlsx") {
-        let tabs: Vec<plumbline_sheets::Tab> = all
+        let tabs: Vec<buildos_sheets::Tab> = all
             .iter()
             .map(|(name, rows)| {
                 let widths = rows.first().map(|h| h.iter().map(|c| (c.chars().count() as f64 + 6.0).clamp(10.0, 40.0)).collect()).unwrap_or_default();
-                plumbline_sheets::Tab { name: name.to_string(), rows: rows.iter().map(|r| r.iter().map(|c| if c.is_empty() { plumbline_sheets::Cell::Empty } else { plumbline_sheets::Cell::Text(c.clone()) }).collect()).collect(), head: 0, widths }
+                buildos_sheets::Tab { name: name.to_string(), rows: rows.iter().map(|r| r.iter().map(|c| if c.is_empty() { buildos_sheets::Cell::Empty } else { buildos_sheets::Cell::Text(c.clone()) }).collect()).collect(), head: 0, widths }
             })
             .collect();
-        std::fs::write(other, plumbline_sheets::xlsx(&tabs)?).map_err(|e| format!("cannot write {other}: {e}"))?;
+        std::fs::write(other, buildos_sheets::xlsx(&tabs)?).map_err(|e| format!("cannot write {other}: {e}"))?;
         say!(told, "wrote {other}: my database from {path}, a tab for each table: {}", said.join(", "));
     } else {
         if std::path::Path::new(other).is_file() {
@@ -330,7 +330,7 @@ fn database_out(job: &mut plumbline_world::Job, path: &str, other: &str) -> Resu
         std::fs::create_dir_all(other).map_err(|e| format!("cannot make the folder {other}: {e}"))?;
         for (name, rows) in &all {
             let file = std::path::Path::new(other).join(format!("{}.csv", name.to_lowercase()));
-            std::fs::write(&file, plumbline_sheets::csv(rows)).map_err(|e| format!("cannot write {}: {e}", file.display()))?;
+            std::fs::write(&file, buildos_sheets::csv(rows)).map_err(|e| format!("cannot write {}: {e}", file.display()))?;
         }
         say!(told, "wrote {other}: my database from {path}, a file for each table: {}", said.join(", "));
     }
@@ -338,9 +338,9 @@ fn database_out(job: &mut plumbline_world::Job, path: &str, other: &str) -> Resu
 }
 
 /// The options of a plan set (`--scale`, `--paper`, `--date`), each as it was typed (call 168).
-pub fn plan_set_options(scale: Option<String>, paper: Option<String>, date: Option<String>) -> Result<plumbline_world::plan_set::Options, String> {
-    use plumbline_world::paper::size;
-    let opts = plumbline_world::plan_set::Options {
+pub fn plan_set_options(scale: Option<String>, paper: Option<String>, date: Option<String>) -> Result<buildos_world::plan_set::Options, String> {
+    use buildos_world::paper::size;
+    let opts = buildos_world::plan_set::Options {
         scale: match scale {
             None => None,
             Some(t) => Some(size::scale(&t).ok_or_else(|| format!("{t:?} is not a scale this program draws a plan set at: 1/8, 3/16, 1/4, 3/8 or 1/2 inch to the foot"))?),
@@ -351,7 +351,7 @@ pub fn plan_set_options(scale: Option<String>, paper: Option<String>, date: Opti
         },
         date: match date {
             None => None,
-            Some(t) => Some(plumbline_world::plan_set::day(&t)?),
+            Some(t) => Some(buildos_world::plan_set::day(&t)?),
         },
     };
     Ok(opts)
@@ -384,14 +384,14 @@ pub fn plan_set_refuse(path: &str, out: &str) -> Result<bool, String> {
 /// A plan set of a level written as a PDF, and what is said of it. `over` is what `plan_set_refuse` said; `list` adds the list
 /// of what is on its pages.
 #[allow(clippy::too_many_arguments)]
-pub fn plan_set(mut job: &mut Job, level: &str, out: &str, opts: &plumbline_world::plan_set::Options, over: bool, list: bool) -> Result<String, String> {
+pub fn plan_set(mut job: &mut Job, level: &str, out: &str, opts: &buildos_world::plan_set::Options, over: bool, list: bool) -> Result<String, String> {
     let mut told = String::new();
-    let set = plumbline_world::plan_set::plan_set(&mut job, level, &opts)?;
+    let set = buildos_world::plan_set::plan_set(&mut job, level, &opts)?;
     std::fs::write(out, set.pdf()).map_err(|e| format!("cannot write {out}: {e}"))?;
     if over {
         say!(told, "wrote over the plan set that was there");
     }
-    say!(told, "wrote {out}: {}, {}, {} paper, {}", count(set.pages.len(), "page", "pages"), set.pages.iter().map(|p| p.show.name()).collect::<Vec<_>>().join(", "), set.paper.name, plumbline_world::paper::size::scale_said(set.scale));
+    say!(told, "wrote {out}: {}, {}, {} paper, {}", count(set.pages.len(), "page", "pages"), set.pages.iter().map(|p| p.show.name()).collect::<Vec<_>>().join(", "), set.paper.name, buildos_world::paper::size::scale_said(set.scale));
     for (show, why) in &set.not_written {
         say!(told, "not written: {}: {why}", show.name());
     }

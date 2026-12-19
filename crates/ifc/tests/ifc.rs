@@ -2,12 +2,12 @@
 //! into an empty job. It is in metres; every figure below is the model's, turned to feet
 //! by hand (0.3048 m to the foot).
 
-use plumbline_ifc::import;
-use plumbline_world::building::{self, clash};
-use plumbline_world::editing::Entered;
-use plumbline_world::file::{load, save};
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_ifc::import;
+use buildos_world::building::{self, clash};
+use buildos_world::editing::Entered;
+use buildos_world::file::{load, save};
+use buildos_world::value::Status;
+use buildos_world::*;
 
 fn model() -> Vec<u8> {
     std::fs::read(format!("{}/../../demos/ifc/made-up-house.ifc", env!("CARGO_MANIFEST_DIR"))).unwrap()
@@ -266,7 +266,7 @@ fn j15_21_another_model_stands_on_the_jobs_own_storeys() {
         let mut q = job.world.query::<(&Node, &Kind)>();
         q.iter(&job.world).find(|(_, k)| **k == Kind::Duct).map(|(n, _)| n.path.clone()).unwrap()
     };
-    plumbline_world::editing::remove(&mut job, &duct).unwrap();
+    buildos_world::editing::remove(&mut job, &duct).unwrap();
     let b = import(&mut job, &model(), "made-up-house.ifc", HOW).unwrap();
     assert_eq!(storeys(&mut job), 2);
     assert_eq!((b.made.get("levels"), b.made.get("ducts"), b.made.len()), (None, Some(&1), 1));
@@ -280,7 +280,7 @@ fn j15_21_another_model_stands_on_the_jobs_own_storeys() {
     assert_eq!(ground, on);
     // A job whose storey of that name is at another height: refused, with both heights.
     let mut other = fresh();
-    plumbline_world::editing::storey(&mut other, "Ground", "1 ft", "9 ft", Entered { status: Status::Known, source: "made-up survey" }).unwrap();
+    buildos_world::editing::storey(&mut other, "Ground", "1 ft", "9 ft", Entered { status: Status::Known, source: "made-up survey" }).unwrap();
     let before = save(&mut other);
     let why = import(&mut other, &model(), "made-up-house.ifc", HOW).unwrap_err();
     assert!(why.contains("already has a level called \"Ground\" with its floor at 1 ft") && why.contains("has its floor at 0 ft"), "{why}");

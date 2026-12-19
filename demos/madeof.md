@@ -1,7 +1,7 @@
 # madeof: a line says what it is made of, and the price list prices it (call 384, M5a)
 
 Written before it is built. A command-line demonstration (`demos/madeof.sh`):
-it drives `plumbline` from an empty job. Every name and price is made up.
+it drives `buildos` from an empty job. Every name and price is made up.
 
 The job: one level 9 ft high; two walls, each 20 ft long, 6 in, no opening.
 Wall 1 is priced as "Exterior wall, 2x6, lap siding", wall 2 as "Exterior
@@ -54,7 +54,7 @@ By hand, from the starter's rows as they stand:
   the two walls priced line by line: opened by the new program, its
   `estimate` is the same line for line and its file saved again is the same
   byte for byte (its day stamp set aside).
-- **m9, nothing else moved.** `plumbline house` is byte for byte
+- **m9, nothing else moved.** `buildos house` is byte for byte
   (`880d9fd3c364b5f7`); `tools/check.sh` passes.
 
 Red first: on the program as it was, m0 fails (the price list is empty after

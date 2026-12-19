@@ -1,10 +1,10 @@
 //! Call 374: the estimate's unpriced line, by type and by kind. The groups' counts are the sentence's count, kind by kind.
 //! A made-up cottage; every name and figure is invented.
 
-use plumbline_world::editing as ed;
-use plumbline_world::tables;
-use plumbline_world::value::{Status, Val};
-use plumbline_world::*;
+use buildos_world::editing as ed;
+use buildos_world::tables;
+use buildos_world::value::{Status, Val};
+use buildos_world::*;
 
 fn assumed() -> ed::Entered<'static> {
     ed::Entered { status: Status::Assumed, source: "made-up" }

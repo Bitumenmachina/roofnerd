@@ -17,8 +17,8 @@
 # Run from the repository root:  demos/maker-model.sh   Every step fails the script if the program does not say what it expects.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet -p plumbline; fi
-P="${PLUMBLINE_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/plumbline"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos; fi
+P="${BUILDOS_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/buildos"
 F="$PWD/demos/maker-model"
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT

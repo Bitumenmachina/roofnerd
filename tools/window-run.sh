@@ -2,7 +2,7 @@
 # Window demonstrations, one at a time, on a frozen copy of the two programs, with nothing beside them.
 #   tools/window-run.sh all                 every window demonstration
 #   tools/window-run.sh navw tradesw        the ones named
-# Run from the root. It builds nothing: build first (cargo build -p plumbline -p plumbline-app).
+# Run from the root. It builds nothing: build first (cargo build -p buildos -p buildos-app).
 # It waits until no cargo or rustc is running and no command-line demonstration of tools/check.sh is,
 # lets in a command that waited on the last window run or waits between two of this one, holds the lock tools/quiet.sh reads, runs each
 # demonstration on a virtual display, runs a failure once more before it is believed, and writes
@@ -17,7 +17,7 @@ LOCK="${BUILDOS_LOCK:-/tmp/buildos-window.lock}"; . tools/window-lock.inc
 # results: on 2026-11-29 a second call froze its programs over the first's while the first was running, and a call without
 # WINDOW_RUN_KEEP emptied the other's results.
 OUT="${WINDOW_RUN_OUT:-target/window-run}"; FROZEN="target/frozen/$$"
-is_window() { grep -q 'plumbline-app\|open_window\|xvfb\|xdotool' "$1"; }
+is_window() { grep -q 'buildos-app\|open_window\|xvfb\|xdotool' "$1"; }
 names=()
 if [ "${1:-}" = all ]; then
   for f in demos/*.sh; do n=$(basename "$f" .sh); case $n in window|field-job) continue;; esac; is_window "$f" && names+=("$n"); done
@@ -26,9 +26,9 @@ else names=("$@"); fi
 # WINDOW_RUN_FROM names another folder of scripts (a worker's survey kept outside the repository), so that it too takes its turn and holds the lock.
 FROM="${WINDOW_RUN_FROM:-demos}"
 for n in "${names[@]}"; do [ -f "$FROM/$n.sh" ] || { echo "no demonstration $FROM/$n.sh"; exit 2; }; done
-SRC="${PLUMBLINE_BIN:-${CARGO_TARGET_DIR:-target}/debug}"
-[ -x "$SRC/plumbline" ] && [ -x "$SRC/plumbline-app" ] || { echo "no built programs in $SRC: build first"; exit 2; }
-mkdir -p "$OUT" "$FROZEN"; cp "$SRC/plumbline" "$SRC/plumbline-app" "$FROZEN/" || exit 1
+SRC="${BUILDOS_BIN:-${CARGO_TARGET_DIR:-target}/debug}"
+[ -x "$SRC/buildos" ] && [ -x "$SRC/buildos-app" ] || { echo "no built programs in $SRC: build first"; exit 2; }
+mkdir -p "$OUT" "$FROZEN"; cp "$SRC/buildos" "$SRC/buildos-app" "$FROZEN/" || exit 1
 # WINDOW_RUN_KEEP=1 adds to the results of an earlier call (a long run is done in parts) instead of starting them again.
 [ -n "${WINDOW_RUN_KEEP:-}" ] || : > "$OUT/results.txt"; echo "on $(git rev-parse --short HEAD)$(git diff --quiet HEAD -- . || echo ' with changes not committed'), programs frozen $(date -u +%F' '%H:%M) UTC" >> "$OUT/results.txt"
 # A command that waited on the last window run goes first (tools/quiet.sh says it is waiting); a command-line
@@ -63,7 +63,7 @@ for n in "${names[@]}"; do
   for run in 1 2; do
     while pgrep -x rustc >/dev/null || pgrep -x cargo >/dev/null || busy; do sleep 10; done
     s=$(date -u +%H:%M)
-    if PLUMBLINE_BIN="$PWD/$FROZEN" timeout "${WINDOW_RUN_LIMIT:-5400}" xvfb-run -a -s "-screen 0 2500x980x24" bash "$FROM/$n.sh" > "$OUT/$n.$run.log" 2>&1; then r=PASS; else r=FAIL; fi
+    if BUILDOS_BIN="$PWD/$FROZEN" timeout "${WINDOW_RUN_LIMIT:-5400}" xvfb-run -a -s "-screen 0 2500x980x24" bash "$FROM/$n.sh" > "$OUT/$n.$run.log" 2>&1; then r=PASS; else r=FAIL; fi
     echo "$r $n (run $run) $s to $(date -u +%H:%M)" | tee -a "$OUT/results.txt"
     [ $r = PASS ] && break
   done

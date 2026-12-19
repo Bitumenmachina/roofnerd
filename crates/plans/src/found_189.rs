@@ -882,7 +882,7 @@ pub(crate) fn find_core(scan: &Scan) -> Found {
     if cands.is_empty() {
         out.left_out.push("no outline near the ceiling is a wall: nothing straight of 2 ft or more is there".into());
         for l in &left {
-            out.left_out.push(format!("a stretch of upright points {} long, from {} east, {} north to {} east, {} north, not taken as walls: {}", found::plumbline_units((l.to[0] - l.from[0]).hypot(l.to[1] - l.from[1])), found::plumbline_units(l.from[0]), found::plumbline_units(l.from[1]), found::plumbline_units(l.to[0]), found::plumbline_units(l.to[1]), l.why));
+            out.left_out.push(format!("a stretch of upright points {} long, from {} east, {} north to {} east, {} north, not taken as walls: {}", found::buildos_units((l.to[0] - l.from[0]).hypot(l.to[1] - l.from[1])), found::buildos_units(l.from[0]), found::buildos_units(l.from[1]), found::buildos_units(l.to[0]), found::buildos_units(l.to[1]), l.why));
         }
         out.left = left;
         return out;
@@ -1104,10 +1104,10 @@ pub(crate) fn find_core(scan: &Scan) -> Found {
         let down = (0..cols).filter(|c| low[*c] >= 2).count();
         if (reach as f64) / (cols as f64) < FOOT_SHARE {
             if length >= found::LIKELY_LEAST {
-                w.doubt = Some(format!("likely a wall: a face {} long that reaches the ceiling, its foot not seen over {} of its length (something low stood before it, or it hangs from the ceiling)", found::plumbline_units(length), found::plumbline_units((1.0 - down as f64 / cols as f64) * length)));
+                w.doubt = Some(format!("likely a wall: a face {} long that reaches the ceiling, its foot not seen over {} of its length (something low stood before it, or it hangs from the ceiling)", found::buildos_units(length), found::buildos_units((1.0 - down as f64 / cols as f64) * length)));
             } else {
                 let m = line.mid();
-                demoted.push(format!("a face {} long at {} east, {} north reaches the ceiling and not the floor, and nothing stands before it: it is not taken as a wall (something hung from the ceiling, or a wall seen only above)", found::plumbline_units(length), found::plumbline_units(m[0]), found::plumbline_units(m[1])));
+                demoted.push(format!("a face {} long at {} east, {} north reaches the ceiling and not the floor, and nothing stands before it: it is not taken as a wall (something hung from the ceiling, or a wall seen only above)", found::buildos_units(length), found::buildos_units(m[0]), found::buildos_units(m[1])));
                 continue;
             }
         }
@@ -1164,7 +1164,7 @@ pub(crate) fn find_core(scan: &Scan) -> Found {
                 if blocked(el, er, &sides) {
                     w.hidden.push(say(el - line.s0, er - line.s0));
                 } else if !at_end {
-                    out.left_out.push(format!("a gap {} wide in a wall, {} from its {} end, runs from the floor to the ceiling: it is not taken as an opening, and the wall is laid across it", found::plumbline_units(rs - ls), found::plumbline_units(if flip { length - (rs - line.s0) } else { ls - line.s0 }), found::end_word(&w)));
+                    out.left_out.push(format!("a gap {} wide in a wall, {} from its {} end, runs from the floor to the ceiling: it is not taken as an opening, and the wall is laid across it", found::buildos_units(rs - ls), found::buildos_units(if flip { length - (rs - line.s0) } else { ls - line.s0 }), found::end_word(&w)));
                 }
                 continue;
             }
@@ -1227,7 +1227,7 @@ pub(crate) fn find_core(scan: &Scan) -> Found {
                 })
                 .fold(None, |a: Option<f64>, x| Some(a.map_or(x, |a| a.min(x))));
             walls[i].0.doubt = Some(match behind {
-                Some(across) => format!("a wall or something tall standing at the wall: it reaches the ceiling, but neither end meets a wall and a wall face stands {} behind it", found::plumbline_units(across)),
+                Some(across) => format!("a wall or something tall standing at the wall: it reaches the ceiling, but neither end meets a wall and a wall face stands {} behind it", found::buildos_units(across)),
                 None => "a face that reaches the ceiling and meets no wall at either end: a wall seen from one side that stops in the room, or the front of something tall standing in it".to_string(),
             });
         }
@@ -1255,7 +1255,7 @@ pub(crate) fn find_core(scan: &Scan) -> Found {
     left.retain(|l| !out.walls.iter().any(|w| found::distance_to(l.from, w.from, w.to) <= 1.0 && found::distance_to(l.to, w.from, w.to) <= 1.0));
     left.sort_by(|a, b| a.from[0].total_cmp(&b.from[0]).then(a.from[1].total_cmp(&b.from[1])));
     for l in &left {
-        out.left_out.push(format!("a stretch of upright points {} long, from {} east, {} north to {} east, {} north, not taken as walls: {}", found::plumbline_units((l.to[0] - l.from[0]).hypot(l.to[1] - l.from[1])), found::plumbline_units(l.from[0]), found::plumbline_units(l.from[1]), found::plumbline_units(l.to[0]), found::plumbline_units(l.to[1]), l.why));
+        out.left_out.push(format!("a stretch of upright points {} long, from {} east, {} north to {} east, {} north, not taken as walls: {}", found::buildos_units((l.to[0] - l.from[0]).hypot(l.to[1] - l.from[1])), found::buildos_units(l.from[0]), found::buildos_units(l.from[1]), found::buildos_units(l.to[0]), found::buildos_units(l.to[1]), l.why));
     }
     out.left = left;
     out

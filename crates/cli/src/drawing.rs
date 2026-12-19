@@ -13,15 +13,15 @@ pub(super) fn scale_words(d: &plans::Drawing, feet_per_unit: f64) -> String {
     }
 }
 
-pub(super) use plumbline_files::said::{lines_said, page_unit, pieces_said};
+pub(super) use buildos_files::said::{lines_said, page_unit, pieces_said};
 
 /// Each drawing in the job: its file and page, its scale, and whether the file is still
 /// the one the drawing was made from. The file is read again here, so what it cannot
 /// give is said again.
-pub(super) fn drawings(job: &mut plumbline_world::Job, path: &str) -> String {
+pub(super) fn drawings(job: &mut buildos_world::Job, path: &str) -> String {
     let folder = std::path::Path::new(path).parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(std::path::Path::new(".")).to_path_buf();
     let all: Vec<(String, String, plans::Drawing)> = {
-        let mut q = job.world.query::<(&plumbline_world::Node, &plans::Drawing)>();
+        let mut q = job.world.query::<(&buildos_world::Node, &plans::Drawing)>();
         let mut all: Vec<(String, String, plans::Drawing)> = q.iter(&job.world).map(|(n, d)| (n.path.clone(), n.name.clone(), d.clone())).collect();
         all.sort_by(|a, b| a.0.cmp(&b.0));
         all
@@ -53,12 +53,12 @@ pub(super) fn drawings(job: &mut plumbline_world::Job, path: &str) -> String {
                 let _ = writeln!(out, "    file: cannot be read ({e}). The drawing cannot be shown.");
             }
             Ok(bytes) => {
-                if bytes.len() as u64 != d.bytes || plumbline_plans::checksum(&bytes) != d.checksum {
+                if bytes.len() as u64 != d.bytes || buildos_plans::checksum(&bytes) != d.checksum {
                     let _ = writeln!(out, "    file: HAS CHANGED since this drawing was made from it. What was traced over it may no longer lie on it.");
                 } else {
                     let _ = writeln!(out, "    file: as it was when the drawing was made");
                 }
-                match plumbline_plans::read_with(&bytes, d.page, Some(&d.layers_off)) {
+                match buildos_plans::read_with(&bytes, d.page, Some(&d.layers_off)) {
                     Err(why) => {
                         let _ = writeln!(out, "    page: cannot be read: {why}");
                     }
@@ -81,13 +81,13 @@ pub(super) fn drawings(job: &mut plumbline_world::Job, path: &str) -> String {
     out
 }
 
-/// `plumbline roof <file> <name> --points "x,y x,y ..." --pitch <p> --eave-height <len> --status <S> --source <where>`
+/// `buildos roof <file> <name> --points "x,y x,y ..." --pitch <p> --eave-height <len> --status <S> --source <where>`
 /// The drawing verbs: a job started from nothing, and a building put into it a storey, a
 /// type, a wall, an opening, a run and a fixture at a time. Each is one call into
-/// `plumbline_world::editing`, which the window calls too.
+/// `buildos_world::editing`, which the window calls too.
 pub(super) fn draw(args: &[String]) -> Result<(), String> {
-    use plumbline_world::editing as ed;
-    use plumbline_world::Kind;
+    use buildos_world::editing as ed;
+    use buildos_world::Kind;
     let cmd = args[0].as_str();
     let path = args.get(1).ok_or_else(usage)?;
     // What stands before the first flag, and the flags, each given once.
@@ -135,7 +135,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             return Err(format!("{path} is already there; a new job is not written over a file"));
         }
         // The day it was started, from the machine's clock.
-        let mut job = plumbline_world::Job::new(title, "plumbline", &plumbline_world::job::now()[..10]);
+        let mut job = buildos_world::Job::new(title, "plumbline", &buildos_world::job::now()[..10]);
         std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
         say!("wrote {path}: a new job, {title:?}, with nothing in it");
         return Ok(());
@@ -172,7 +172,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             // A drawing is a plan of one storey: what is traced over it is on that storey.
             let its = plans::storey_of(&mut job, d)?;
             let onto = match (cmd, plain.first()) {
-                ("door" | "window", Some(wall)) => job.find(wall).and_then(|e| job.world.get::<plumbline_world::Node>(e).and_then(|n| n.parent.clone())),
+                ("door" | "window", Some(wall)) => job.find(wall).and_then(|e| job.world.get::<buildos_world::Node>(e).and_then(|n| n.parent.clone())),
                 (_, Some(storey)) => Some(storey.to_string()),
                 _ => None,
             };
@@ -203,7 +203,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
                 None => 1,
                 Some(p) => p.parse::<usize>().map_err(|_| format!("--page {p:?} is not a page number"))?,
             };
-            plumbline_files::bring::plan(&mut job, path, storey, name, &given, page, status, &source)?
+            buildos_files::bring::plan(&mut job, path, storey, name, &given, page, status, &source)?
         }
         ("calibrate", [drawing]) => {
             let (status, source) = how(&status, &source)?;
@@ -313,7 +313,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
         }
         ("mark", [paths @ .., word]) if !paths.is_empty() => {
             let (status, source) = how(&status, &source)?;
-            let what = plumbline_world::components::WorkStatus::read(word).ok_or_else(|| format!("{word:?} is not what the work does to a thing; say new, existing, demolish or temporary"))?;
+            let what = buildos_world::components::WorkStatus::read(word).ok_or_else(|| format!("{word:?} is not what the work does to a thing; say new, existing, demolish or temporary"))?;
             let its = match (flag("--clear").is_some(), flag("--keep").is_some()) {
                 (true, true) => return Err("--clear and --keep are one or the other".into()),
                 (true, false) => ed::ItsLines::Clear,
@@ -322,7 +322,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             };
             ed::mark(&mut job, paths, what, its, ed::Entered { status, source: &source }).map_err(|why| if why.contains("Say which:") { format!("{why}: --clear takes them off, --keep leaves them priced") } else { why })?.join("\n")
         }
-        ("mark", _) => return Err("mark takes the things to mark and then what the work does to them, before any flag: plumbline mark <file> wall-0004 wall-0005 existing --status Known --source \"survey\" (new, existing, demolish or temporary)".into()),
+        ("mark", _) => return Err("mark takes the things to mark and then what the work does to them, before any flag: buildos mark <file> wall-0004 wall-0005 existing --status Known --source \"survey\" (new, existing, demolish or temporary)".into()),
         ("low-slope", [name]) => {
             let (status, source) = how(&status, &source)?;
             let pts = points(&need(flag("--points"), "--points", "\"0,0 48,0 48,48 0,48\" (feet)")?)?;
@@ -336,12 +336,12 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             let (status, source) = how(&status, &source)?;
             let at = points(&need(flag("--at"), "--at", "\"24,24\", or \"12,24 36,24\" for two (feet)")?)?;
             let at_drain = need(flag("--at-drain"), "--at-drain", "\"1/2 in\" (how thick the insulation is at a drain)")?;
-            let had = job.find(area).and_then(|e| job.world.get::<plumbline_world::components::Taper>(e)).and_then(|t| t.drains.value.as_ref().map(Vec::len));
+            let had = job.find(area).and_then(|e| job.world.get::<buildos_world::components::Taper>(e)).and_then(|t| t.drains.value.as_ref().map(Vec::len));
             ed::drains(&mut job, area, &at, &at_drain, ed::Entered { status, source: &source })?;
-            let given = job.find(area).and_then(|e| job.world.get::<plumbline_world::components::Taper>(e)).and_then(|t| t.at_drain.value.as_ref().map(|l| units::show_length(l, &t.at_drain.unit))).unwrap_or_else(|| at_drain.trim().to_string());
+            let given = job.find(area).and_then(|e| job.world.get::<buildos_world::components::Taper>(e)).and_then(|t| t.at_drain.value.as_ref().map(|l| units::show_length(l, &t.at_drain.unit))).unwrap_or_else(|| at_drain.trim().to_string());
             job.derive();
-            let figure = |job: &mut plumbline_world::Job, name: &str| -> String {
-                let d = job.find(area).and_then(|e| job.world.get::<plumbline_world::components::Measure>(e)).and_then(|m| m.0.get(name).cloned());
+            let figure = |job: &mut buildos_world::Job, name: &str| -> String {
+                let d = job.find(area).and_then(|e| job.world.get::<buildos_world::components::Measure>(e)).and_then(|m| m.0.get(name).cloned());
                 match d {
                     Some(d) => match d.value {
                         Some(v) => format!("{}{} {}", d.status.flag(), view::num(v), d.unit),
@@ -352,8 +352,8 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             };
             format!(
                 "{area}: {}{}, the insulation {} at a drain. Its taper: thickest {}, average {}, {}; valleys {}",
-                plumbline_world::view::so_many(at.len(), "drain"),
-                had.map(|n| format!(" in place of the {} it had", plumbline_world::view::so_many(n, "drain"))).unwrap_or_default(),
+                buildos_world::view::so_many(at.len(), "drain"),
+                had.map(|n| format!(" in place of the {} it had", buildos_world::view::so_many(n, "drain"))).unwrap_or_default(),
                 given,
                 figure(&mut job, "thickest"),
                 figure(&mut job, "average_thickness"),
@@ -380,7 +380,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             let at = points(&need(flag("--at"), "--at", "\"12,0\" (feet)")?)?;
             let [at] = at.as_slice() else { return Err("--at is one point, x,y in feet".into()) };
             let made = ed::post(&mut job, storey, type_path, *at, flag("--height").as_deref(), flag("--base").as_deref(), ed::Entered { status, source: &source })?;
-            let said = job.find(&made).and_then(|e| job.world.get::<plumbline_world::Stood>(e)).map(|c| if c.height.status == Status::Assumed && c.height.source.starts_with("stands to its level's height") { format!(": it stands to its level's height, {} (Assumed): say how tall it is with --height", c.height.value.as_ref().map(|l| units::show_length(l, &c.height.unit)).unwrap_or_default()) } else { String::new() }).unwrap_or_default();
+            let said = job.find(&made).and_then(|e| job.world.get::<buildos_world::Stood>(e)).map(|c| if c.height.status == Status::Assumed && c.height.source.starts_with("stands to its level's height") { format!(": it stands to its level's height, {} (Assumed): say how tall it is with --height", c.height.value.as_ref().map(|l| units::show_length(l, &c.height.unit)).unwrap_or_default()) } else { String::new() }).unwrap_or_default();
             format!("{made}: a post{said}")
         }
         ("pad", [storey, type_path]) => {
@@ -459,12 +459,12 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             let at = points(&need(flag("--at"), "--at", "\"14,7\" (feet)")?)?;
             let [at] = at.as_slice() else { return Err("--at is one point, x,y in feet".into()) };
             let (made, notes) = ed::place_item_said(&mut job, storey, item, *at, &flag("--offset").unwrap_or_else(|| "0 ft".to_string()), ed::Entered { status, source: &source })?;
-            let size = job.find(&made).and_then(|e| job.world.get::<plumbline_world::Placed>(e)).map(|p| match p.size_ft() {
+            let size = job.find(&made).and_then(|e| job.world.get::<buildos_world::Placed>(e)).map(|p| match p.size_ft() {
                 Some([w, d, h]) => format!("{} wide, {} deep, {} high{}", units::feet_as_ft_in(w, 16), units::feet_as_ft_in(d, 16), units::feet_as_ft_in(h, 16), if p.size.status == Status::Known { "" } else { " (as its sheet says; not yet checked)" }),
                 None => format!("no size yet, so it has no shape and is not tested for clashes: {}", p.size.source),
             });
             // The assembly its item is priced as, which it took (call 196).
-            let priced = job.find(&made).and_then(|e| job.world.get::<plumbline_world::components::Condition>(e)).and_then(|c| c.0.value.clone()).map(|a| format!("; priced as {a:?}")).unwrap_or_default();
+            let priced = job.find(&made).and_then(|e| job.world.get::<buildos_world::components::Condition>(e)).and_then(|c| c.0.value.clone()).map(|a| format!("; priced as {a:?}")).unwrap_or_default();
             let notes: String = notes.iter().map(|n| format!("; {n}")).collect();
             format!("{made}: one of {item}{}{priced}{notes}", size.map(|s| format!(", {s}")).unwrap_or_default())
         }
@@ -486,11 +486,11 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
                 view::num(made.left)
             );
             for (path, code, at, width) in &made.boxes {
-                let division = job.find(path).and_then(|e| job.world.get::<plumbline_world::components::Cost>(e)).and_then(|c| c.lines.first().and_then(|l| l.division)).map(|d| d.number()).unwrap_or(12);
+                let division = job.find(path).and_then(|e| job.world.get::<buildos_world::components::Cost>(e)).and_then(|c| c.lines.first().and_then(|l| l.division)).map(|d| d.number()).unwrap_or(12);
                 out.push_str(&format!("\n  {path}: {code}, {} wide, middle at {}, {}{}; one line, {code}, 1 EA, Division {division}, no price", units::feet_as_ft_in(*width, 16), view::num(at[0]), view::num(at[1]), made.hung.map(|up| format!(", hung {} up", units::feet_as_ft_in(up, 16))).unwrap_or_default()));
             }
             if let Some((path, at)) = &made.countertop {
-                let mut figure = |name: &str| job.find(path).and_then(|e| job.world.get::<plumbline_world::components::Measure>(e)).and_then(|m| m.0.get(name).and_then(|d| d.worked()));
+                let mut figure = |name: &str| job.find(path).and_then(|e| job.world.get::<buildos_world::components::Measure>(e)).and_then(|m| m.0.get(name).and_then(|d| d.worked()));
                 let (long, area) = (figure("width"), figure("plan_area"));
                 out.push_str(&format!(
                     "\n  {path}: countertop, {} long by 25 1/2 in deep, 34 1/2 in up, middle at {}, {}; {} SF, front edge {} LF",
@@ -503,7 +503,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
                 out.push_str("; one line, Countertop, by its area, Division 12, no price");
                 // What its area leaves out (the leg over a box that turns a corner), and
                 // what is in the price twice (call 162).
-                let note = job.find(path).and_then(|e| job.world.get::<plumbline_world::components::Measure>(e)).and_then(|m| m.0.get("plan_area").map(|d| d.note.clone())).unwrap_or_default();
+                let note = job.find(path).and_then(|e| job.world.get::<buildos_world::components::Measure>(e)).and_then(|m| m.0.get("plan_area").map(|d| d.note.clone())).unwrap_or_default();
                 if !note.is_empty() {
                     out.push_str(&format!("\n  {path}: {note}"));
                 }
@@ -560,9 +560,9 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             let source = source.clone().ok_or("--source is required: say who measured it, or with what")?;
             let to = match flag("--to").as_deref() {
                 None => None,
-                Some("bottom") => Some(plumbline_world::Justify::Bottom),
-                Some("centre" | "center") => Some(plumbline_world::Justify::Centre),
-                Some("top") => Some(plumbline_world::Justify::Top),
+                Some("bottom") => Some(buildos_world::Justify::Bottom),
+                Some("centre" | "center") => Some(buildos_world::Justify::Centre),
+                Some("top") => Some(buildos_world::Justify::Top),
                 Some(other) => return Err(format!("--to {other:?}: a run's height is measured to its bottom, its center or its top")),
             };
             let reading = if reading.trim().eq_ignore_ascii_case("same") { ed::Reading::Same } else { ed::Reading::Length(reading) };
@@ -605,7 +605,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
         ("fitting", []) => {
             let (status, source) = how(&status, &source)?;
             if flag("--all").is_none() {
-                return Err("say where: plumbline fitting <file> <level> --at \"10,2\", or --all for every joint that has none".into());
+                return Err("say where: buildos fitting <file> <level> --at \"10,2\", or --all for every joint that has none".into());
             }
             let (made, passed) = ed::fit_all(&mut job, flag("--system").as_deref(), ed::Entered { status, source: &source })?;
             let mut out = format!("{} fitting{}", made.len(), if made.len() == 1 { "" } else { "s" });
@@ -623,11 +623,11 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             let [at] = at.as_slice() else { return Err("--at is one point, x,y in feet".into()) };
             let kind = match flag("--kind").as_deref() {
                 None => None,
-                Some("bend") => Some(plumbline_world::FittingKind::Bend),
-                Some("tee") => Some(plumbline_world::FittingKind::Tee),
-                Some("cross") => Some(plumbline_world::FittingKind::Cross),
-                Some("transition") => Some(plumbline_world::FittingKind::Transition),
-                Some("coupling") => Some(plumbline_world::FittingKind::Coupling),
+                Some("bend") => Some(buildos_world::FittingKind::Bend),
+                Some("tee") => Some(buildos_world::FittingKind::Tee),
+                Some("cross") => Some(buildos_world::FittingKind::Cross),
+                Some("transition") => Some(buildos_world::FittingKind::Transition),
+                Some("coupling") => Some(buildos_world::FittingKind::Coupling),
                 Some(other) => return Err(format!("{other:?} is not a kind of fitting; there are: bend, tee, cross, transition, coupling")),
             };
             let f = ed::fitting(&mut job, storey, *at, flag("--height").as_deref(), kind, ed::Entered { status, source: &source })?;
@@ -650,8 +650,8 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
 
 /// What the things just drawn are priced as by their type or their kind, a line for each rule (call 363 point 5); nothing
 /// where no rule is said.
-fn priced_said(job: &mut plumbline_world::Job, made: &[String]) -> String {
-    plumbline_world::editing::drawn_said(job, made).into_iter().map(|said| format!("\n  {said}")).collect()
+fn priced_said(job: &mut buildos_world::Job, made: &[String]) -> String {
+    buildos_world::editing::drawn_said(job, made).into_iter().map(|said| format!("\n  {said}")).collect()
 }
 
 pub(super) fn new_roof(args: &[String]) -> Result<(), String> {
@@ -697,7 +697,7 @@ pub(super) fn new_roof(args: &[String]) -> Result<(), String> {
     say!("{roof_path} {name:?} solved from its footprint");
     say_solve(&report);
     let made: Vec<String> = std::iter::once(roof_path.clone()).chain(report.added.iter().cloned()).collect();
-    for said in plumbline_world::editing::drawn_said(&mut job, &made) {
+    for said in buildos_world::editing::drawn_said(&mut job, &made) {
         say!("  {said}");
     }
     let _: Option<Len> = None;
@@ -732,10 +732,10 @@ pub(super) fn plan_set_verb(args: &[String]) -> Result<(), String> {
     let [path, level, out] = plain.as_slice() else {
         return Err(format!("plan-set takes the job's file, the level and the PDF to write\n{}", usage()));
     };
-    let opts = plumbline_files::write::plan_set_options(scale, paper, date)?;
-    let over = plumbline_files::write::plan_set_refuse(path, out)?;
+    let opts = buildos_files::write::plan_set_options(scale, paper, date)?;
+    let over = buildos_files::write::plan_set_refuse(path, out)?;
     let (mut job, _) = read(path)?;
-    let said = plumbline_files::write::plan_set(&mut job, level, out, &opts, over, list)?;
+    let said = buildos_files::write::plan_set(&mut job, level, out, &opts, over, list)?;
     let _ = std::io::stdout().write_all(said.as_bytes());
     Ok(())
 }
@@ -766,11 +766,11 @@ pub(super) fn page_verb(args: &[String]) -> Result<(), String> {
         return Err(format!("page takes one file\n{}", usage()));
     };
     let bytes = std::fs::read(file).map_err(|e| format!("cannot read {file}: {e}"))?;
-    if let Some(why) = plumbline_plans::dxf::closed_format(&bytes, file) {
+    if let Some(why) = buildos_plans::dxf::closed_format(&bytes, file) {
         return Err(why);
     }
-    let got = plumbline_plans::read(&bytes, page)?;
-    if got.sort == plumbline_plans::Sort::Dxf {
+    let got = buildos_plans::read(&bytes, page)?;
+    if got.sort == buildos_plans::Sort::Dxf {
         say!("{file}: {}, {} by {} {}, {}", got.sort.said(), view::num(got.size[0]), view::num(got.size[1]), page_unit(got.sort), pieces_said(got.sort, got.lines.len()));
     } else {
     say!("{file}, page {page} of {}: {}, {} by {} {} ({} by {} in), {}", got.pages, got.sort.said(), view::num(got.size[0]), view::num(got.size[1]), page_unit(got.sort), view::num(got.size[0] / 72.0), view::num(got.size[1] / 72.0), lines_said(got.lines.len()));
@@ -781,7 +781,7 @@ pub(super) fn page_verb(args: &[String]) -> Result<(), String> {
         }
     }
     if let Some(out) = png {
-        std::fs::write(&out, plumbline_plans::png(&got.picture)?).map_err(|e| format!("cannot write {out}: {e}"))?;
+        std::fs::write(&out, buildos_plans::png(&got.picture)?).map_err(|e| format!("cannot write {out}: {e}"))?;
         say!("wrote {out}: {} by {} dots", got.picture.width, got.picture.height);
     }
     Ok(())

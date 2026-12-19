@@ -4,7 +4,7 @@
 use std::path::Path;
 use std::process::Command;
 
-const BIN: &str = env!("CARGO_BIN_EXE_plumbline");
+const BIN: &str = env!("CARGO_BIN_EXE_buildos");
 
 fn run(args: &[&str]) -> (i32, String) {
     let out = Command::new(BIN).args(args).output().unwrap();
@@ -17,7 +17,7 @@ fn made(said: &str) -> String {
 }
 
 fn dir(tag: &str) -> std::path::PathBuf {
-    let d = std::env::temp_dir().join(format!("plumbline-361-{tag}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("buildos-361-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d

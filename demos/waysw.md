@@ -6,7 +6,7 @@ or a sheet keeps its name, and the program says how it is reached. It is
 
 ## What is checked, with the figures
 
-The sample whole house opened cold at 1600 by 960 (`plumbline sixteen`).
+The sample whole house opened cold at 1600 by 960 (`buildos sixteen`).
 
 1. With the job's menu shut the map carries `way<TAB>Larger text<TAB>Job menu` and
    `way<TAB>Smaller text<TAB>Job menu` (2 rows at least), and "Larger text" is

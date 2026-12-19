@@ -22,15 +22,15 @@
 #      session f until 2026-11-26: with any other work on the machine f ran out of its ten minutes twice, every step of it done
 #      up to the second dive and no figure wrong. The session was cut in two; no step and no check changed.
 #
-# The job is the made-up whole house (`plumbline sixteen`): 40 ft by 28 ft, two storeys, with a duplex receptacle in the kitchen
+# The job is the made-up whole house (`buildos sixteen`): 40 ft by 28 ft, two storeys, with a duplex receptacle in the kitchen
 # (3 by 1 3/16 by 4 13/16 in, its middle 3.4 ft up on the north wall) and the front door. Where a figure of STATUS.md's demonstration
 # is not the figure read here the check prints the one it holds: this house is framed at 92.8 ft, so the wheel goes out to 3 x 92.8 =
 # 278 ft (the house is then a sixth of the window's width), and the dive from there to 8 in is about 58 notches (0.81 to a click on this display); a pointer is put on
 # a thing of 5 in only where it is ten dots across (about 30 ft) (about 30 ft), the wheel having come down over what lay under the pointer before.
 #
-# Run from the repository root:  [PLUMBLINE_BIN=<folder>] [ONLY="a b c d e f g h"] [STATE=<folder>] demos/navw.sh [folder for the pictures]
+# Run from the repository root:  [BUILDOS_BIN=<folder>] [ONLY="a b c d e f g h"] [STATE=<folder>] demos/navw.sh [folder for the pictures]
 # It drives the real program with a real pointer and keyboard on a virtual display (Xvfb, xdotool, a Vulkan driver). Where a flight
-# is read frame by frame it runs with PLUMBLINE_FRAME set (no frame counts for more than that much of the program's own time), so that
+# is read frame by frame it runs with BUILDOS_FRAME set (no frame counts for more than that much of the program's own time), so that
 # a flight of a second is made of many frames on a renderer that draws one a second.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -40,8 +40,8 @@ done
 python3 -c "import PIL" 2>/dev/null || { echo "demos/navw.sh needs python's PIL, to read the pictures"; exit 2; }
 ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 [ -e "$ICD" ] || { echo "demos/navw.sh needs a Vulkan driver; none at $ICD (set VK_ICD_FILENAMES)"; exit 2; }
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"; APP="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline-app"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"; APP="${BUILDOS_BIN:-$PWD/target/debug}/buildos-app"
 OUT="${1:-$PWD/demos/captured/navw}"; mkdir -p "$OUT"
 ONLY="${ONLY:-a b c d e f g h}"
 if [ -n "${STATE:-}" ]; then T="$STATE"; mkdir -p "$T"; else T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT; fi
@@ -76,14 +76,14 @@ if __name__ == "__main__":
 PY
 } > "$T/nav.py"
 
-session() {   # $1 name, $2 PLUMBLINE_FRAME or "", the steps are in $T/steps-$1.sh; the pictures go in $OUT/$1
+session() {   # $1 name, $2 BUILDOS_FRAME or "", the steps are in $T/steps-$1.sh; the pictures go in $OUT/$1
   [ -z "${CHECK_ONLY:-}" ] || return 0
   mkdir -p "$OUT/$1"; rm -f "$OUT/$1"/*.png
   rm -f "$T/map.txt" "$T/map.txt.said" "$T/map.txt.view" "$T/missing.txt"
   cat > "$T/session-$1.sh" <<WRAP
 #!/bin/bash
 export APP="$APP" T="$T" OUT="$OUT/$1" ICD="$ICD" JOB="$J" NAME="$1"
-${2:+export PLUMBLINE_FRAME=$2}
+${2:+export BUILDOS_FRAME=$2}
 . "$PWD/demos/window.sh"
 V="\$T/map.txt.view"
 nview() { if [ -f "\$V" ]; then wc -l < "\$V"; else echo 0; fi; }

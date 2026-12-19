@@ -2,11 +2,11 @@
 //! add up to the line. The house is made up (no real job). Figures worked by hand in
 //! STATUS.md ("Lists by what is built, kept and taken down, and by trade").
 
-use plumbline_world::building::storey_totals;
-use plumbline_world::editing as ed;
-use plumbline_world::value::Status;
-use plumbline_world::view::Sum;
-use plumbline_world::*;
+use buildos_world::building::storey_totals;
+use buildos_world::editing as ed;
+use buildos_world::value::Status;
+use buildos_world::view::Sum;
+use buildos_world::*;
 
 fn known() -> ed::Entered<'static> {
     ed::Entered { status: Status::Known, source: "made-up survey" }

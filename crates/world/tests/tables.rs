@@ -1,11 +1,11 @@
 //! Tables brought in and written out: a price list, an assembly library, a prior
 //! estimate. Every figure here is made up.
 
-use plumbline_world::editing::Entered;
-use plumbline_world::file::{load, save};
-use plumbline_world::tables::{self, Prior};
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_world::editing::Entered;
+use buildos_world::file::{load, save};
+use buildos_world::tables::{self, Prior};
+use buildos_world::value::Status;
+use buildos_world::*;
 
 fn rows(text: &[&[&str]]) -> Vec<Vec<String>> {
     text.iter().map(|r| r.iter().map(|c| c.to_string()).collect()).collect()
@@ -490,8 +490,8 @@ fn a_value_in_an_item_library_says_how_sure_it_is_or_the_row_is_not_used() {
 fn a_size_changed_in_the_library_reaches_what_is_already_set_down_and_says_so() {
     // J25A-6: a range's width changed in the written library and brought back left the
     // range standing in the room at its old size, with the screen saying "changed".
-    use plumbline_world::building::placements;
-    use plumbline_world::editing as ed;
+    use buildos_world::building::placements;
+    use buildos_world::editing as ed;
     let starter: Vec<Vec<String>> = tables::STARTER_ITEMS.lines().map(cells).collect();
     let mut job = Job::new("a library change (not a real job)", "test", "test");
     tables::items_in(&mut job, &starter, None).unwrap();
@@ -502,7 +502,7 @@ fn a_size_changed_in_the_library_reaches_what_is_already_set_down_and_says_so() 
     let one = ed::place_item(&mut job, &level, &range, [4.0, 4.0], "0 ft", how).unwrap();
     let how = ed::Entered { status: Status::Known, source: "test" };
     let two = ed::place_item(&mut job, &level, &range, [12.0, 4.0], "0 ft", how).unwrap();
-    let width = |job: &mut Job, path: &str| placements(job).0.into_iter().find(|p| p.path == path).and_then(|p| match p.shape { plumbline_world::building::Shape::Box { size, .. } => Some(size[0]), _ => None });
+    let width = |job: &mut Job, path: &str| placements(job).0.into_iter().find(|p| p.path == path).and_then(|p| match p.shape { buildos_world::building::Shape::Box { size, .. } => Some(size[0]), _ => None });
     assert_eq!(width(&mut job, &one), Some(2.5));
     // 30 in becomes 32 in: 2.6667 ft. Both ranges set down follow, and the row says so.
     let mut edited = tables::items_out(&mut job);

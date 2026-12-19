@@ -6,8 +6,8 @@
 #[allow(dead_code)]
 mod common;
 use common::addition_layout;
-use plumbline_world::view::{self, options, OptionFigure, PriceNeeds};
-use plumbline_world::*;
+use buildos_world::view::{self, options, OptionFigure, PriceNeeds};
+use buildos_world::*;
 
 fn root(job: &mut Job) -> String {
     let mut q = job.world.query::<(&Node, &Kind)>();

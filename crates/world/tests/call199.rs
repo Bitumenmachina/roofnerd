@@ -9,11 +9,11 @@
 //! 3. Changed back: 200.00 SF, $800.00, 20.00 LF.
 //! 4. The siding's quantity typed as net_area * 0.9 (180.00 SF) stays through the change.
 
-use plumbline_world::editing as ed;
-use plumbline_world::tables;
-use plumbline_world::value::Status;
-use plumbline_world::view::estimate;
-use plumbline_world::*;
+use buildos_world::editing as ed;
+use buildos_world::tables;
+use buildos_world::value::Status;
+use buildos_world::view::estimate;
+use buildos_world::*;
 
 const PLAIN: &str = "Exterior wall, 2x6, lap siding";
 const WAINSCOT: &str = "Exterior wall, 2x6, lap siding over a stone wainscot";
@@ -114,7 +114,7 @@ fn a_quantity_a_person_changed_stays_and_the_reply_says_what_the_new_assembly_wo
     assert_eq!((left.has.as_str(), left.would.as_str()), ("180.00 SF", "140.00 SF"));
     assert_eq!(left.has_written, "net_area * 0.9");
     assert_eq!(left.would_written, "net_area - net_area_below_wainscot + gable_area, wainscot = 3 ft");
-    assert_eq!(left.why, plumbline_world::LeftAsIs::Entered);
+    assert_eq!(left.why, buildos_world::LeftAsIs::Entered);
     assert!(changed.rewritten.iter().all(|r| r.line != "Lap siding"));
     assert_eq!(amount(&mut job, &wall, "Lap siding"), Some(720.0), "its price stays: $4.00 on 180 SF");
 }
@@ -130,7 +130,7 @@ fn where_the_old_assembly_is_no_longer_in_the_job_a_line_stays_and_the_reply_say
     job.derive();
     assert_eq!(quantity(&mut job, &wall, "Lap siding"), (Some(200.0), "SF".into()), "its lines cannot be compared: it stays");
     let left = changed.left.iter().find(|l| l.line == "Lap siding").unwrap_or_else(|| panic!("{:?}", changed.left));
-    assert_eq!(left.why, plumbline_world::LeftAsIs::OldAssemblyGone);
+    assert_eq!(left.why, buildos_world::LeftAsIs::OldAssemblyGone);
     assert_eq!(left.would, "140.00 SF");
     assert!(changed.rewritten.is_empty(), "{:?}", changed.rewritten);
 }

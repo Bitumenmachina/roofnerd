@@ -9,12 +9,12 @@
 # And r (2560 by 1440): the made-up roof sample with two runs crossing above its ridge, where no room is (S8).
 # Every line of the check is printed (LINE w-S1 PASS ...); the script fails at its end if any line is red, so that the red proof on the
 # programs of before reads line by line.
-# Run from the root through tools/window-run.sh:  [PLUMBLINE_BIN=<folder>] demos/saidw.sh [pictures]
+# Run from the root through tools/window-run.sh:  [BUILDOS_BIN=<folder>] demos/saidw.sh [pictures]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"; APP="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline-app"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"; APP="${BUILDOS_BIN:-$PWD/target/debug}/buildos-app"
 OUT="${1:-$PWD/demos/captured/said}"; mkdir -p "$OUT"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 "$P" sixteen "$T/house.json" >/dev/null
@@ -36,9 +36,9 @@ PT="$(made "$("$P" type "$R" pipe "2 in" --round "2 in" "${K[@]}")")"
 # What every session has beside the kit.
 cat > "$T/kit.sh" <<'KIT'
 win() { xdotool search --name 'BuildOS: model' | head -1; }
-row() { grep $'^lettering\t' "$PLUMBLINE_MAP" 2>/dev/null | head -1 | cut -f2- | tr '\t' ' '; }
-window_size() { awk -F'\t' '$1=="window" && $2=="model" {print $5, $6}' "$PLUMBLINE_MAP"; }
-keep_map() { sleep 2; cp "$PLUMBLINE_MAP" "$OUT/m-$1.txt"; }
+row() { grep $'^lettering\t' "$BUILDOS_MAP" 2>/dev/null | head -1 | cut -f2- | tr '\t' ' '; }
+window_size() { awk -F'\t' '$1=="window" && $2=="model" {print $5, $6}' "$BUILDOS_MAP"; }
+keep_map() { sleep 2; cp "$BUILDOS_MAP" "$OUT/m-$1.txt"; }
 wait_row() { local n=0; while [ "$n" -lt 60 ] && [ "$(row | cut -d' ' -f1)" != "$1" ]; do sleep 3; n=$((n + 1)); done; drawn_for 4 6; }
 press() { xdotool windowraise "$(win)"; drawn_for 2 1; on "$1"; }
 larger_to() { press "Larger text"; wait_row "$1"; }
@@ -69,7 +69,7 @@ message_a() {
 # Message B: a new item typed in, named "Base cabinet"; it is selected and its panel stands on the right.
 message_b() { new_item "Base cabinet"; sleep 8; strip_up; keep_map "$1-B"; shot; }
 session_steps() {   # $1 the letter, capital; $2 how many presses of Larger
-  export PLUMBLINE_SETTINGS="$T/settings-$1.txt"; rm -f "$PLUMBLINE_SETTINGS"
+  export BUILDOS_SETTINGS="$T/settings-$1.txt"; rm -f "$BUILDOS_SETTINGS"
   open_window "$JOB"
   park
   echo "$1 WINDOW: $(window_size)"
@@ -113,7 +113,7 @@ session_steps() {   # $1 the letter, capital; $2 how many presses of Larger
   close_window
 }
 roof_steps() {
-  export PLUMBLINE_SETTINGS="$T/settings-r.txt"; rm -f "$PLUMBLINE_SETTINGS"
+  export BUILDOS_SETTINGS="$T/settings-r.txt"; rm -f "$BUILDOS_SETTINGS"
   open_window "$JOB"
   park; shut_menu; park
   sheet "Clashes"; sleep 4

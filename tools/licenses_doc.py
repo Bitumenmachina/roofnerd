@@ -25,7 +25,7 @@ def main() -> int:
     for p in sorted(json.load(open(sys.argv[2]))["packages"], key=lambda p: p["name"]):
         deps = sorted(
             {f"`{d['name']}` {d['req'].lstrip('^')}" for d in p["dependencies"]
-             if d.get("kind") in (None, "build") and not d["name"].startswith("plumbline")}
+             if d.get("kind") in (None, "build") and not d["name"].startswith("buildos")}
         )
         if deps:
             direct.append(f"- `{p['name']}`: " + ", ".join(deps))

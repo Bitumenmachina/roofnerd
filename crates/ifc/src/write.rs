@@ -18,12 +18,12 @@
 //! Ours. The shapes are the plain ones this crate's own reader reads back (`lib.rs`),
 //! which is how the two are checked against each other.
 
-use plumbline_world::building::forms::Form;
-use plumbline_world::solids::along;
+use buildos_world::building::forms::Form;
+use buildos_world::solids::along;
 use std::collections::{BTreeMap, HashMap};
 
-use plumbline_world::building::{self, ConnectorKind, Connectors, Domain, Flow, FittingKind, InSystem, Shape, SystemInfo};
-use plumbline_world::{roof, view, Cost, Discipline, Fitting, Footprint, Job, JobInfo, Kind, Level, Node, Placed, Rise};
+use buildos_world::building::{self, ConnectorKind, Connectors, Domain, Flow, FittingKind, InSystem, Shape, SystemInfo};
+use buildos_world::{roof, view, Cost, Discipline, Fitting, Footprint, Job, JobInfo, Kind, Level, Node, Placed, Rise};
 
 type P3 = [f64; 3];
 
@@ -443,7 +443,7 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
     // centre line to the corner point, so written as drawn each corner had a notch
     // (J20-6: a 1 ft square missing at each outside corner of a ring of footings).
     // How much longer (or, below nought, shorter) each end of each is written.
-    let carried = plumbline_world::solids::corner_carry(&placed);
+    let carried = buildos_world::solids::corner_carry(&placed);
 
     for p in &placed {
         // Where it is placed from: its level's floor, or the building's zero.
@@ -463,7 +463,7 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
                 let [before, after] = carried.get(&p.path).copied().unwrap_or([0.0, 0.0]);
                 let body = o.pushed_rect_on_axis([(length + after - before) / 2.0, 0.0], length + before + after, *thickness, *height, 0.0, length);
                 // A strip footing is IFC's footing of that sort; anything else here is a wall.
-                let wall = if p.kind == plumbline_world::Kind::Footing {
+                let wall = if p.kind == buildos_world::Kind::Footing {
                     count("footings");
                     o.add(format!("IFCFOOTING({},$,{name},$,$,#{at},#{body},$,.STRIP_FOOTING.)", o.id(&p.path)))
                 } else {
@@ -562,7 +562,7 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
                     Kind::Furnishing => {
                         count("furnishings");
                         // The sort of furniture, where its name says and IFC has a word for it.
-                        let sort = match plumbline_world::building::forms::form_of(&p.name) {
+                        let sort = match buildos_world::building::forms::form_of(&p.name) {
                             Some(Form::Table) => "TABLE",
                             Some(Form::Chair) => "CHAIR",
                             Some(Form::Bed) => "BED",
@@ -576,7 +576,7 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
                         count("fixtures");
                         // A plumbing fixture that IFC has a word for is written as one (J19-39):
                         // a designer's program then knows a water closet from a register.
-                        match plumbline_world::building::forms::form_of(&p.name) {
+                        match buildos_world::building::forms::form_of(&p.name) {
                             Some(Form::Wc) => o.add(format!("IFCSANITARYTERMINAL({},$,{name},$,'fixture',#{placed_at},#{body},$,.TOILETPAN.)", o.id(&p.path))),
                             Some(Form::Washbasin) => o.add(format!("IFCSANITARYTERMINAL({},$,{name},$,'fixture',#{placed_at},#{body},$,.WASHHANDBASIN.)", o.id(&p.path))),
                             Some(Form::Bathtub) => o.add(format!("IFCSANITARYTERMINAL({},$,{name},$,'fixture',#{placed_at},#{body},$,.BATH.)", o.id(&p.path))),
@@ -754,7 +754,7 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
             rooms_no_walls += 1;
             continue;
         };
-        let high = storeys.iter().find(|s| level_of.get(&s.path).is_some_and(|l| l.0 == level)).and_then(|s| plumbline_world::solids::level_height(job, &s.path));
+        let high = storeys.iter().find(|s| level_of.get(&s.path).is_some_and(|l| l.0 == level)).and_then(|s| buildos_world::solids::level_height(job, &s.path));
         let Some(high) = high else {
             rooms_no_height += 1;
             continue;
@@ -869,7 +869,7 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
         // of it: who makes it, its model, what it weighs, each as sure as the item has
         // it and from where. The item itself is a type and is not written; without
         // this a designer opening the model gets a box with a name (J19-39).
-        let item = job.find(path).and_then(|e| job.world.get::<plumbline_world::Placed>(e)).and_then(|p| p.item.clone());
+        let item = job.find(path).and_then(|e| job.world.get::<buildos_world::Placed>(e)).and_then(|p| p.item.clone());
         if let Some(of) = item.and_then(|item| elements.iter().find(|e| e.path == item)) {
             for row in of.rows.iter().filter(|r| !r.derived && matches!(r.label.as_str(), "maker" | "model" | "weight" | "made from")) {
                 let said = format!("{} ({:?}; {})", row.text, row.status, row.basis);
@@ -890,7 +890,7 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
     // and a wall said to be bearing or not bearing with `LoadBearing`. A thing with no mark
     // and a wall whose bearing is not said are left out: nothing is written that nobody said.
     {
-        use plumbline_world::components::{Bearing, Hidden, Work, WorkStatus};
+        use buildos_world::components::{Bearing, Hidden, Work, WorkStatus};
         let mut marked: Vec<(String, u64)> = written.clone();
         marked.extend(roofs.iter().cloned());
         for (path, id) in &marked {
@@ -937,7 +937,7 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
     for (path, id) in &written {
         let Some(e) = job.find(path) else { continue };
         let Some(kind) = job.world.get::<Kind>(e).copied() else { continue };
-        let Some(measure) = job.world.get::<plumbline_world::Measure>(e).cloned() else { continue };
+        let Some(measure) = job.world.get::<buildos_world::Measure>(e).cloned() else { continue };
         let Some((set, wanted)) = base_quantities(kind) else { continue };
         let mut items = Vec::new();
         for (ifc_name, ours, sort) in wanted {
@@ -958,11 +958,11 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
             // named in words, not as the program holds them: call 179, C8.)
             let formula = if matches!(sort, Q::Volume) && d.unit == "CY" {
                 match d.formula.strip_suffix(" ÷ 27") {
-                    Some(inside) => format!("{}, in cubic feet", plumbline_world::view::words(inside.strip_prefix('(').and_then(|x| x.strip_suffix(')')).filter(|x| !x.contains(')')).unwrap_or(inside))),
-                    None => format!("({}) × 27, in cubic feet", plumbline_world::view::words(&d.formula)),
+                    Some(inside) => format!("{}, in cubic feet", buildos_world::view::words(inside.strip_prefix('(').and_then(|x| x.strip_suffix(')')).filter(|x| !x.contains(')')).unwrap_or(inside))),
+                    None => format!("({}) × 27, in cubic feet", buildos_world::view::words(&d.formula)),
                 }
             } else {
-                plumbline_world::view::words(&d.formula)
+                buildos_world::view::words(&d.formula)
             };
             items.push(format!("#{}", o.add(format!("{entity}({},{},$,{},{})", text(ifc_name), text(&how), real(value), text(&formula)))));
         }

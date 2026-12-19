@@ -4,7 +4,7 @@
 # Run from the repository root:  demos/d2.sh [folder for the pictures]
 #
 # It drives the real program with a real pointer and keyboard and has the program save a
-# picture of both windows after each step. On a desktop, run `plumbline-app <job>` and do
+# picture of both windows after each step. On a desktop, run `buildos-app <job>` and do
 # the same by hand. Here it runs on a virtual display, which needs: Xvfb, xdotool, and a
 # Vulkan driver (Mesa's software one will do). It says so and stops if one is missing.
 # The job is made up. Every step fails the script if the program does not do what it says.
@@ -15,10 +15,10 @@ for tool in xvfb-run xdotool; do
 done
 ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 [ -e "$ICD" ] || { echo "demos/d2.sh needs a Vulkan driver; none at $ICD (set VK_ICD_FILENAMES)"; exit 2; }
-# PLUMBLINE_BIN names a folder holding a program already built: it is used as it is and
+# BUILDOS_BIN names a folder holding a program already built: it is used as it is and
 # nothing is built (so that a long run is not changed under it by work in the tree).
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"; APP="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline-app"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"; APP="${BUILDOS_BIN:-$PWD/target/debug}/buildos-app"
 OUT="${1:-$PWD/demos/captured/d2}"; mkdir -p "$OUT"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 

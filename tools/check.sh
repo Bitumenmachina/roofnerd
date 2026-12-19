@@ -10,13 +10,13 @@
 # ends with status 0 only if nothing failed.
 set -u
 cd "$(dirname "$0")/.." || exit 1
-HOUSE=880d9fd3c364b5f7   # sha256 of `plumbline sixteen`, first 16: it moves only with a decision written first
+HOUSE=880d9fd3c364b5f7   # sha256 of `buildos sixteen`, first 16: it moves only with a decision written first
 OUT=target/check; rm -rf "$OUT"; mkdir -p "$OUT"
 T="${CARGO_TARGET_DIR:-target}"
-crates="plumbline-world plumbline plumbline-sheets plumbline-ifc plumbline-roofing plumbline-plans plumbline-files plumbline-bodies"
-[ "${1:-}" = --window ] && crates="$crates plumbline-app"
+crates="buildos-world buildos buildos-sheets buildos-ifc buildos-roofing buildos-plans buildos-files buildos-bodies"
+[ "${1:-}" = --window ] && crates="$crates buildos-app"
 export CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0
-clean() { find "$T/debug/deps" -maxdepth 1 -type f -executable ! -name '*.so' ! -name 'plumbline-*' -size +20M -delete 2>/dev/null; }
+clean() { find "$T/debug/deps" -maxdepth 1 -type f -executable ! -name '*.so' ! -name 'buildos-*' -size +20M -delete 2>/dev/null; }
 bad=0
 LOCK="${BUILDOS_LOCK:-/tmp/buildos-window.lock}"; . tools/window-lock.inc; trap 'rm -f "$LOCK.busy"' EXIT
 {
@@ -30,15 +30,15 @@ LOCK="${BUILDOS_LOCK:-/tmp/buildos-window.lock}"; . tools/window-lock.inc; trap 
     } | grep -E '^test result|FAILED|panicked|^error' | grep -v 'no library targets found' \
       | awk -v c="$c" '/test result/ {p+=$4; f+=$6; i+=$8; next} {print c": "$0; e=1} END {print c, p+0, "passed", f+0, "failed", i+0, "ignored"; exit (f>0 || e || p==0)}' || bad=1
   done
-  tools/quiet.sh cargo build -p plumbline -j"${JOBS:-2}" >/dev/null 2>&1 || { echo "the command line does not build"; bad=1; }
+  tools/quiet.sh cargo build -p buildos -j"${JOBS:-2}" >/dev/null 2>&1 || { echo "the command line does not build"; bad=1; }
   # demos/scan-files.sh takes this example from beside the program it is given and never builds (call 353).
-  tools/quiet.sh cargo build -p plumbline-plans --example made-up-scan-files -j"${JOBS:-2}" >/dev/null 2>&1 || { echo "the example that writes scan files does not build"; bad=1; }
-  export PLUMBLINE_BIN="$PWD/$T/debug"; case $T in /*) PLUMBLINE_BIN="$T/debug";; esac
+  tools/quiet.sh cargo build -p buildos-plans --example made-up-scan-files -j"${JOBS:-2}" >/dev/null 2>&1 || { echo "the example that writes scan files does not build"; bad=1; }
+  export BUILDOS_BIN="$PWD/$T/debug"; case $T in /*) BUILDOS_BIN="$T/debug";; esac
   pass=0; fail=""
   for f in demos/*.sh; do
     n=$(basename "$f" .sh)
     case $n in window|field-job) continue;; esac
-    grep -q 'plumbline-app\|open_window\|xvfb\|xdotool' "$f" && continue
+    grep -q 'buildos-app\|open_window\|xvfb\|xdotool' "$f" && continue
     # Not beside a timed window demonstration: wait for the lock, say this one is running, and give way if a window run took the lock meanwhile.
     while :; do tools/quiet.sh true; touch "$LOCK.busy"; lock_held "$LOCK" || break; rm -f "$LOCK.busy"; done
     if timeout 900 bash "$f" > "$OUT/$n.log" 2>&1 && ! grep -q 'FAIL' "$OUT/$n.log"; then pass=$((pass+1)); else fail="$fail $n"; fi
@@ -49,7 +49,7 @@ LOCK="${BUILDOS_LOCK:-/tmp/buildos-window.lock}"; . tools/window-lock.inc; trap 
   bash tools/licenses.sh >/dev/null 2>&1 && echo "licences: pass" || { echo "licences: FAIL"; bad=1; }
   bash tools/window-lock-check.sh >/dev/null 2>&1 && echo "window lock: pass" || { echo "window lock: FAIL"; bad=1; }
   if [ -n "${BIMCRAFT:-}" ]; then bash tools/portmap.sh >/dev/null 2>&1 && echo "port map: pass" || { echo "port map: FAIL"; bad=1; }; else echo "port map: not run (BIMCRAFT does not name BIMCraft's source)"; fi
-  "$PLUMBLINE_BIN/plumbline" sixteen "$OUT/sixteen.json" >/dev/null 2>&1
+  "$BUILDOS_BIN/buildos" sixteen "$OUT/sixteen.json" >/dev/null 2>&1
   h=$(sha256sum "$OUT/sixteen.json" 2>/dev/null | cut -c1-16)
   [ "$h" = "$HOUSE" ] && echo "the sample whole house: $h, as it was" || { echo "the sample whole house: $h, NOT $HOUSE"; bad=1; }
   [ $bad = 0 ] && echo "check: PASS" || echo "check: FAIL"

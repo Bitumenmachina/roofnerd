@@ -1,6 +1,6 @@
 //! The tapered insulation on a low-slope area, laid out to its drains (call 139).
 //!
-//! Nothing here lays anything out. The layout is roofnerd's (`plumbline_roofing::taper`,
+//! Nothing here lays anything out. The layout is roofnerd's (`buildos_roofing::taper`,
 //! call 138): one region to each drain, cut by the line halfway between drains; four
 //! planes to an interior drain at one slope, square to the area's longest side; the
 //! valleys at 45° where two planes meet (NRCA, *Membrane Roof Systems* 2019, ch. 4, pp.
@@ -10,8 +10,8 @@
 
 use std::collections::BTreeMap;
 
-use plumbline_roofing::model::{Facet, TaperField};
-use plumbline_roofing::{inside, Point, Shape};
+use buildos_roofing::model::{Facet, TaperField};
+use buildos_roofing::{inside, Point, Shape};
 
 use crate::components::{Outline, Pitch, Taper, K_OUTLINE, K_PITCH, K_TAPER};
 use crate::value::{Derived, Status};
@@ -182,8 +182,8 @@ fn solve(ring: &[[f64; 2]], drains: &[[f64; 2]], at_drain: f64, slope: f64) -> R
             { "id": "drains", "kind": "count", "role": "drain", "traces": [{ "pageId": "plan", "points": points(drains) }] },
         ],
     });
-    let document = plumbline_roofing::model::Document::read(&document)?;
-    let solved = plumbline_roofing::taper::solve(&document, 0);
+    let document = buildos_roofing::model::Document::read(&document)?;
+    let solved = buildos_roofing::taper::solve(&document, 0);
     if let Some(no) = solved.refused.first() {
         return Err(no.why.clone());
     }
@@ -193,7 +193,7 @@ fn solve(ring: &[[f64; 2]], drains: &[[f64; 2]], at_drain: f64, slope: f64) -> R
 /// One face's insulation in board feet (SF × in). A face is governed by one plane, or
 /// is flat where the build-up is capped, so its thickness is affine over it and its
 /// volume is its area times its thickness at its middle: exact, not sampled.
-fn face_board_feet(face: &Facet, planes: &[plumbline_roofing::Plane], start: f64, cap: Option<f64>) -> f64 {
+fn face_board_feet(face: &Facet, planes: &[buildos_roofing::Plane], start: f64, cap: Option<f64>) -> f64 {
     let Some((area, middle)) = area_and_middle(&face.shape) else { return 0.0 };
     let thickness = match (face.flat, cap) {
         (true, Some(cap)) => cap,
@@ -251,5 +251,5 @@ pub const FIGURES: [&str; 6] = ["drains", "thinnest", "thickest", "average_thick
 /// has no drains and so no such figure.
 pub fn none_without_drains(kind: crate::components::Kind, name: &str, measure: Option<&crate::components::Measure>) -> Option<String> {
     (kind == crate::components::Kind::LowSlopeArea && FIGURES.contains(&name) && measure.is_some_and(|m| !m.0.contains_key(name)))
-        .then(|| format!("uses {}, and no drains are placed on this low-slope area: its tapered insulation is laid out to its drains (place them with `plumbline drains`)", crate::view::words(name)))
+        .then(|| format!("uses {}, and no drains are placed on this low-slope area: its tapered insulation is laid out to its drains (place them with `buildos drains`)", crate::view::words(name)))
 }

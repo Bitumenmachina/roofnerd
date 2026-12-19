@@ -15,8 +15,8 @@ for tool in xvfb-run xdotool python3; do
 done
 ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 [ -e "$ICD" ] || { echo "demos/wholejobw.sh needs a Vulkan driver; none at $ICD (set VK_ICD_FILENAMES)"; exit 2; }
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"; APP="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline-app"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"; APP="${BUILDOS_BIN:-$PWD/target/debug}/buildos-app"
 OUT="${1:-$PWD/demos/captured/wholejobw}"; mkdir -p "$OUT"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 cp demos/plans/made-up-plan.pdf "$T/"
@@ -29,11 +29,11 @@ preamble() { cat <<SESSION
 #!/bin/bash
 export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD" LOG="$T/app.log" MODEL_ORIGIN="$3"
 . "$PWD/demos/window.sh"
-rm -f "\$PLUMBLINE_MAP.view" "\$PLUMBLINE_MAP.said"
+rm -f "\$BUILDOS_MAP.view" "\$BUILDOS_MAP.said"
 open_window "$1"
 # How far back the view stands, from the last line of the view file (column 5), once it is at rest.
-back() { view_rest; awk -F'\t' '\$1=="view" {d=\$5} END {print d}' "\$PLUMBLINE_MAP.view"; }
-said_times() { local n; n="\$(grep -cF "The whole job, in view." "\$PLUMBLINE_MAP.said" 2>/dev/null || true)"; echo "\${n:-0}"; }
+back() { view_rest; awk -F'\t' '\$1=="view" {d=\$5} END {print d}' "\$BUILDOS_MAP.view"; }
+said_times() { local n; n="\$(grep -cF "The whole job, in view." "\$BUILDOS_MAP.said" 2>/dev/null || true)"; echo "\${n:-0}"; }
 # "Whole job": the button when the window shows one (it comes with the first wall, or sits in the View list), else the key F it is labelled with.
 whole() { if [ -n "\$(where model "Whole job")\$(way_of "Whole job")" ]; then on "Whole job"; else xdotool key f; drawn_for 3 2; fi; }
 fact() { echo "\$1 \$2" >> "\$T/facts.txt"; }
@@ -85,7 +85,7 @@ fact j3_said "$(( $(said_times) - s0 ))"
 park
 shot                                    # 02 j3 and j7: the room, after "Whole job"
 view_rest
-cp "$PLUMBLINE_MAP" "$T/map-j3.txt"
+cp "$BUILDOS_MAP" "$T/map-j3.txt"
 k=0
 for e_n in "7 7" "17 7" "17 15" "7 15" "12 11"; do
   k=$((k + 1)); set -- $e_n

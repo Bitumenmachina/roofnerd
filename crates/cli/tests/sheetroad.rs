@@ -1,11 +1,11 @@
 //! The road for the walls found on a drawn sheet, called without the command line (call 366, M3a; demos/sheetroad.md line s8): on the
 //! made-up sheet of demos/bandwalls.py the walls it finds are the ten new ones drawn as bands, the standing house's two and two in
-//! doubt, and the job it lays is, byte for byte, the job `plumbline find-walls --lay` writes. It is here, with the command line's
+//! doubt, and the job it lays is, byte for byte, the job `buildos find-walls --lay` writes. It is here, with the command line's
 //! tests, so that the command it is held against is the one cargo has just built (call 370): it is never skipped.
 
-use plumbline_files::walls::{self, Ask, Looked, Pick};
-use plumbline_world::editing::{self, Entered};
-use plumbline_world::{file, plans, Job, Status};
+use buildos_files::walls::{self, Ask, Looked, Pick};
+use buildos_world::editing::{self, Entered};
+use buildos_world::{file, plans, Job, Status};
 
 fn copy_folder(from: &std::path::Path, to: &std::path::Path) {
     std::fs::create_dir_all(to).unwrap();
@@ -31,7 +31,7 @@ fn the_road_lays_what_the_command_lays() {
     let how = Entered { status: Status::Assumed, source: "made-up sheet" };
     let mut job = Job::new("A made-up building (not a real job)", "test", "2026-12-15");
     let level = editing::storey(&mut job, "First floor", "0 ft", "9 ft", how).unwrap();
-    let said = plumbline_files::bring::plan(&mut job, job_name, &level, "Made-up plan", first.join("sheet.pdf").to_str().unwrap(), 1, Status::Assumed, "made-up sheet").unwrap();
+    let said = buildos_files::bring::plan(&mut job, job_name, &level, "Made-up plan", first.join("sheet.pdf").to_str().unwrap(), 1, Status::Assumed, "made-up sheet").unwrap();
     let drawing = said.split(':').next().unwrap().to_string();
     plans::calibrate(&mut job, &drawing, [306.0, 402.0], [720.0, 402.0], "23 ft", how).unwrap();
     std::fs::write(&job_path, file::save(&mut job)).unwrap();
@@ -66,7 +66,7 @@ fn the_road_lays_what_the_command_lays() {
     // The command, on its own copy: the job it writes is the job the road wrote.
     let cmd = base.join("command");
     copy_folder(&first, &cmd);
-    let run = std::process::Command::new(env!("CARGO_BIN_EXE_plumbline")).current_dir(&cmd).args(["find-walls", "job.json", &drawing, "--lay", "--doors", "6 ft 8 in", "--windows", "3 ft", "6 ft 8 in"]).output().unwrap();
+    let run = std::process::Command::new(env!("CARGO_BIN_EXE_buildos")).current_dir(&cmd).args(["find-walls", "job.json", &drawing, "--lay", "--doors", "6 ft 8 in", "--windows", "3 ft", "6 ft 8 in"]).output().unwrap();
     assert!(run.status.success(), "find-walls --lay: {}", String::from_utf8_lossy(&run.stdout));
     assert_eq!(std::fs::read(cmd.join("job.json")).unwrap(), std::fs::read(&road_job).unwrap(), "the job the command wrote and the job the road wrote");
     let _ = std::fs::remove_dir_all(&base);

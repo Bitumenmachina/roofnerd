@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Clashes handed over as an issue list (call 228, contract 228M). At the command line. The job is the made-up whole house
-# (`plumbline sixteen`), whose clash list says: in the same space 11 (5 findings, 6 to verify in the field), set against 10, through a
+# (`buildos sixteen`), whose clash list says: in the same space 11 (5 findings, 6 to verify in the field), set against 10, through a
 # wall or a floor 47 holes to cut. By hand (STATUS.md, "Clashes handed over as an issue list"):
 #  1. `export bcf` writes 11 issues in the clash list's order; the first is the first-floor trunk and the soil stack, "in each other
 #     by 3.50 in" as the clash list writes it.
@@ -15,14 +15,14 @@
 #     once by that script and are not kept in the repository). Where the checker cannot be run this says so and stops with 2.
 #  7. Written twice (different seconds), the two files differ only in the time of writing.
 #  8. A job with no clash: the file is written with no issue, and the reply says there was none to hand over.
-#  9. `plumbline sixteen` writes the job it wrote, byte for byte (sha256 beginning 880d9fd3c364b5f7); exporting changes neither the
+#  9. `buildos sixteen` writes the job it wrote, byte for byte (sha256 beginning 880d9fd3c364b5f7); exporting changes neither the
 #     job, the clash list nor the verify-in-field list.
 # Run from the repository root:  demos/bcf.sh
 # Every figure is made up. Every step fails the script if the program does not say what the step expects.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet -p plumbline; fi
-P="${PLUMBLINE_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/plumbline"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos; fi
+P="${BUILDOS_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/buildos"
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
 fail() { echo "FAIL: $*"; exit 1; }

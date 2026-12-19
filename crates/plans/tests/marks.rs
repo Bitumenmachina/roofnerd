@@ -2,7 +2,7 @@
 //! standard's own notes (32000-1, 12.5 and 12.9), with made-up labels and figures. No file a marking program wrote is
 //! read: what that program writes could not be confirmed (research/pdf-marks.md).
 
-use plumbline_plans::marks::{figure, keys, read, Figure, Kind};
+use buildos_plans::marks::{figure, keys, read, Figure, Kind};
 
 /// A page 792 by 612 points with the annotation dictionaries given (each the text between << and >>) in its order,
 /// and `page_extra` added to the page's own dictionary.

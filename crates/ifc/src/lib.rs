@@ -41,12 +41,12 @@ pub use entry::*;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use plumbline_world::building::{self, Floor, FloorType, InSystem, Room, Segment, Wall};
-use plumbline_world::editing::{self as ed, Entered};
-use plumbline_world::units::{self, Len};
-use plumbline_world::{solve, FittingKind, Footprint, Placed, Rise};
-use plumbline_world::value::{Status, Val};
-use plumbline_world::{Job, Kind};
+use buildos_world::building::{self, Floor, FloorType, InSystem, Room, Segment, Wall};
+use buildos_world::editing::{self as ed, Entered};
+use buildos_world::units::{self, Len};
+use buildos_world::{solve, FittingKind, Footprint, Placed, Rise};
+use buildos_world::value::{Status, Val};
+use buildos_world::{Job, Kind};
 use step::{Entity, File, V};
 
 /// What bringing a model in did.

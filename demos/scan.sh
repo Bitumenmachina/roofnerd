@@ -9,8 +9,8 @@
 # figures are worked by hand in STATUS.md ("A scan brought in as a sheet to trace").
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 J="$T/room.json"
 says() { grep -qF -- "$2" <<<"$3" || { echo "FAIL: $1: not said: $2"; echo "$3" | head -30; exit 1; }; printf '    %s\n' "$2"; }

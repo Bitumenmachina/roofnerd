@@ -3,12 +3,12 @@
 //! lines that use them. Everything is made up. The hand figures are those of STATUS.md ("The
 //! outside trim priced: a demonstration, written before it is built"), worked beside each test.
 
-use plumbline_world::editing as ed;
-use plumbline_world::file;
-use plumbline_world::tables;
-use plumbline_world::trim;
-use plumbline_world::value::{Status, Val};
-use plumbline_world::*;
+use buildos_world::editing as ed;
+use buildos_world::file;
+use buildos_world::tables;
+use buildos_world::trim;
+use buildos_world::value::{Status, Val};
+use buildos_world::*;
 
 fn known() -> ed::Entered<'static> {
     ed::Entered { status: Status::Known, source: "made-up survey" }

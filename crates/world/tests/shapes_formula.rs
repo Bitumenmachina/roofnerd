@@ -2,8 +2,8 @@
 //! (`4 in`, `100 mm`, `100 SF`), for cost lines and shapes alike. Figures worked by hand; a formula written before
 //! reads as it did.
 
-use plumbline_world::formula::{self, Expr, Operand};
-use plumbline_world::value::Status;
+use buildos_world::formula::{self, Expr, Operand};
+use buildos_world::value::Status;
 
 fn work(text: &str, names: &[(&str, Option<f64>, i32)]) -> Result<formula::Worked, String> {
     let expr = formula::parse(text).map_err(|why| format!("{text:?} {why}"))?;

@@ -458,7 +458,7 @@ pub(crate) fn which_way_up(points: &[[f64; 3]]) -> Option<String> {
     let way = if a == 0 { "east and west" } else { "north and south" };
     Some(format!(
         "this is not likely the house: check the measure and which way is up (the two largest flat level things in a room, its floor and its ceiling, lie {} across, facing {way}, and cover {} sq ft; across the direction taken as up the two largest cover {} sq ft: say --up z or --up y, whichever was not taken)",
-        crate::found::plumbline_units(apart),
+        crate::found::buildos_units(apart),
         area.round(),
         up.0.round()
     ))

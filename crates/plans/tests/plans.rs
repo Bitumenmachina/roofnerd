@@ -1,4 +1,4 @@
-use plumbline_plans::{checksum, read, sort_of, Sort};
+use buildos_plans::{checksum, read, sort_of, Sort};
 
 fn file(name: &str) -> Vec<u8> {
     std::fs::read(format!("{}/../../demos/plans/{name}", env!("CARGO_MANIFEST_DIR"))).unwrap()
@@ -137,7 +137,7 @@ fn a_picture_too_big_to_show_whole_is_shown_smaller_and_keeps_its_own_size() {
     assert_eq!(page.size, [6000.0, 3000.0]);
     assert_eq!((page.picture.width, page.picture.height, page.picture.rgba.len()), (4096, 2048, 4096 * 2048 * 4));
     assert!(page.lost.iter().any(|l| l.contains("6000 by 3000 dots and is shown at 4096 by 2048")), "{:?}", page.lost);
-    assert_eq!(plumbline_plans::size_of(&bytes, 1).unwrap().2, [6000.0, 3000.0]);
+    assert_eq!(buildos_plans::size_of(&bytes, 1).unwrap().2, [6000.0, 3000.0]);
 }
 
 // ---- The fifteenth judgment, part A.
@@ -226,15 +226,15 @@ fn sheet_at(pieces: &[(&str, u32, u32, u32)]) -> Vec<u8> {
 #[test]
 fn the_words_of_a_sheet_are_read_line_by_line() {
     let made = sheet(&[("Harbor Vanity 36", 24), ("Northfield Millwork", 12), ("Model: NV-3621", 11), ("Overall dimensions: 36\" W x 21\" D x 34-1/2\" H", 11), ("Shipping weight: 96 lb", 11)]);
-    let read = plumbline_plans::words(&made, 1).unwrap();
+    let read = buildos_plans::words(&made, 1).unwrap();
     let text: Vec<&str> = read.iter().map(|w| w.text.as_str()).collect();
     assert_eq!(text, ["Harbor Vanity 36", "Northfield Millwork", "Model: NV-3621", "Overall dimensions: 36\" W x 21\" D x 34-1/2\" H", "Shipping weight: 96 lb"]);
     // The name is the tallest line: 24 points against 12 and 11.
     assert!((read[0].size - 24.0).abs() < 0.5 && (read[1].size - 12.0).abs() < 0.5, "{:?}", read.iter().map(|w| w.size).collect::<Vec<_>>());
     // A page with nothing written on it has no words, and a picture is not read at all.
-    assert!(plumbline_plans::words(&pdf(612, 792, "100 300 400 12 re f"), 1).unwrap().is_empty());
-    assert!(plumbline_plans::words(&made, 2).is_err());
-    assert!(plumbline_plans::words(b"not a pdf", 1).unwrap_err().contains("only a PDF has words"));
+    assert!(buildos_plans::words(&pdf(612, 792, "100 300 400 12 re f"), 1).unwrap().is_empty());
+    assert!(buildos_plans::words(&made, 2).is_err());
+    assert!(buildos_plans::words(b"not a pdf", 1).unwrap_err().contains("only a PDF has words"));
 }
 
 /// Two columns on one line of a sheet stay two columns: the gap between them is kept
@@ -243,7 +243,7 @@ fn the_words_of_a_sheet_are_read_line_by_line() {
 #[test]
 fn two_columns_on_a_line_are_kept_apart() {
     let made = sheet_at(&[("Lakeside Vanity 30", 20, 72, 740), ("Model: MV-3621", 11, 72, 700), ("Finish: White Oak", 11, 320, 700), ("Weight: 88 lb", 11, 72, 680)]);
-    let read = plumbline_plans::words(&made, 1).unwrap();
+    let read = buildos_plans::words(&made, 1).unwrap();
     let text: Vec<&str> = read.iter().map(|w| w.text.as_str()).collect();
     assert_eq!(text, ["Lakeside Vanity 30", "Model: MV-3621   Finish: White Oak", "Weight: 88 lb"]);
 }

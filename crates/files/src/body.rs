@@ -10,10 +10,10 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
-use plumbline_bodies::{read_apart_said, Body, Format, Limits, Program, Unit};
-use plumbline_world::units::{self, Len};
-use plumbline_world::value::{Status, Val};
-use plumbline_world::{editing as ed, Item, Job, Kind, Node};
+use buildos_bodies::{read_apart_said, Body, Format, Limits, Program, Unit};
+use buildos_world::units::{self, Len};
+use buildos_world::value::{Status, Val};
+use buildos_world::{editing as ed, Item, Job, Kind, Node};
 
 use crate::bring::{Done, Flags};
 
@@ -102,7 +102,7 @@ pub fn bring_body_read(job: &mut Job, job_file: &str, file: &str, format: Format
     // A body more than a job can hold, in the unit read or said, is a unit to check (call 312, N9).
     if let (Some(u), None, 0) = (unit, &body.unit_unread, body.unread) {
         let longest = body.extent().into_iter().fold(0.0_f64, f64::max);
-        if longest * u.inches() > plumbline_world::check::MAX_COORDINATE_FT * 12.0 {
+        if longest * u.inches() > buildos_world::check::MAX_COORDINATE_FT * 12.0 {
             return Err(format!("{file}: no item was made: its body is {} {} at its longest, more than a job can hold (1,000,000 ft); check the unit", whole(longest), u.short()));
         }
     }
@@ -110,9 +110,9 @@ pub fn bring_body_read(job: &mut Job, job_file: &str, file: &str, format: Format
     // The names the tool chest has already.
     let taken: std::collections::HashSet<String> = {
         let mut q = job.world.query::<(&Node, &Item)>();
-        q.iter(&job.world).map(|(n, _)| plumbline_world::check::plain_name(&n.name)).collect()
+        q.iter(&job.world).map(|(n, _)| buildos_world::check::plain_name(&n.name)).collect()
     };
-    if taken.contains(&plumbline_world::check::plain_name(&name)) {
+    if taken.contains(&buildos_world::check::plain_name(&name)) {
         return Err(format!("{file}: no item was made\n  refused: {name}: the catalog already has an item of that name; it is left as it is"));
     }
 
@@ -182,7 +182,7 @@ pub fn bring_body_read(job: &mut Job, job_file: &str, file: &str, format: Format
                     continue;
                 }
                 // A STEP body is read to 0.1 mm of the thing, whatever unit the file states (call 312, N8).
-                let curves = if format == Format::Step { format!("; curves read to within {} mm", figure(plumbline_bodies::STEP_MESH_MM)) } else { String::new() };
+                let curves = if format == Format::Step { format!("; curves read to within {} mm", figure(buildos_bodies::STEP_MESH_MM)) } else { String::new() };
                 let source = format!("{called}: the extent of its body, {how} (the file's {}); {unit_by}{curves}", letter(i));
                 read.push((what.to_string(), units::show_length(&Len::One(v), "in"), source.clone()));
                 vals.push(Val { value: Some(Len::One(v)), unit: "in".to_string(), status: Status::Assumed, source });
@@ -251,14 +251,14 @@ pub fn bring_body_read(job: &mut Job, job_file: &str, file: &str, format: Format
         }
     }
     if !has_shape {
-        let _ = writeln!(told, "  Without all three sizes it has no shape: placed, it is not drawn solid and not tested for clashes. Enter one with: plumbline measure {job_file} {path} <width|depth|height> \"34 in\" --source \"<where from>\"");
+        let _ = writeln!(told, "  Without all three sizes it has no shape: placed, it is not drawn solid and not tested for clashes. Enter one with: buildos measure {job_file} {path} <width|depth|height> \"34 in\" --source \"<where from>\"");
     }
     match format {
         Format::Obj if body.triangles == 0 && body.unread > 0 => {}
         Format::Obj => notes.push(format!("{} read", many(body.triangles, "triangle", "triangles"))),
         Format::Step => notes.push(format!("{}, {} read", many(body.solids, "solid", "solids"), many(body.faces, "face", "faces"))),
         Format::Dwg => {
-            let d = dwg.clone().unwrap_or(plumbline_bodies::Dwg { saved_as: String::new(), meshes: 0, blocks: 0, sheets: 0, left_out: Vec::new(), old_meshes: 0, hidden: Vec::new(), xrefs: 0, hidden_self: Vec::new(), damaged: 0 });
+            let d = dwg.clone().unwrap_or(buildos_bodies::Dwg { saved_as: String::new(), meshes: 0, blocks: 0, sheets: 0, left_out: Vec::new(), old_meshes: 0, hidden: Vec::new(), xrefs: 0, hidden_self: Vec::new(), damaged: 0 });
             let mut read_parts = Vec::new();
             if body.faces > 0 {
                 read_parts.push(many(body.faces, "face", "faces"));
@@ -269,20 +269,20 @@ pub fn bring_body_read(job: &mut Job, job_file: &str, file: &str, format: Format
             }
             let blocks = if d.blocks > 0 { format!(", in {} set in the model", many(d.blocks, "block", "blocks")) } else { String::new() };
             if !read_parts.is_empty() {
-                notes.push(format!("{} read{blocks}", plumbline_bodies::joined(&read_parts)));
+                notes.push(format!("{} read{blocks}", buildos_bodies::joined(&read_parts)));
             }
             if d.old_meshes > 0 {
                 notes.push(format!("{}, not vouched for{}", many(d.meshes, "mesh", "meshes"), if read_parts.is_empty() { blocks.as_str() } else { "" }));
             }
             if !d.left_out.is_empty() {
-                notes.push(format!("left out of its sizes: {}", plumbline_bodies::joined(&d.left_out)));
+                notes.push(format!("left out of its sizes: {}", buildos_bodies::joined(&d.left_out)));
             }
             if !d.hidden.is_empty() {
-                notes.push(format!("left out, on layers not shown: {}", plumbline_bodies::joined(&d.hidden)));
+                notes.push(format!("left out, on layers not shown: {}", buildos_bodies::joined(&d.hidden)));
             }
             // Hidden in the CAD program by its own mark (call 327, point 7).
             if !d.hidden_self.is_empty() {
-                notes.push(format!("left out, hidden: {}", plumbline_bodies::joined(&d.hidden_self)));
+                notes.push(format!("left out, hidden: {}", buildos_bodies::joined(&d.hidden_self)));
             }
             if d.sheets > 0 {
                 notes.push(format!("{} left out", many(d.sheets, "layout sheet", "layout sheets")));

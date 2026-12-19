@@ -3,10 +3,10 @@
 //! said in the words a reply uses everywhere. Everything is made up; the figures are worked by hand in STATUS.md.
 //! The sample whole house is the job: its first floor at 0 ft and its second floor at 10 ft, each 9 ft high, so its top is at 19 ft.
 
-use plumbline_ifc::{import, import_choosing, write::export, Bring};
-use plumbline_world::editing::{self as ed, Entered};
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_ifc::{import, import_choosing, write::export, Bring};
+use buildos_world::editing::{self as ed, Entered};
+use buildos_world::value::Status;
+use buildos_world::*;
 
 const WHEN: &str = "2026-01-31T09:30:00";
 const MADE: Entered = Entered { status: Status::Assumed, source: "made-up designer" };

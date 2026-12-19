@@ -2,9 +2,9 @@
 //! The job is the made-up priced job; its figures are worked by hand in `demos/d5.sh`
 //! and, for what is written out, in STATUS.md ("Exports and lenses").
 
-use plumbline_world::export::{estimate_out, lens_out, values, Lens, Out};
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_world::export::{estimate_out, lens_out, values, Lens, Out};
+use buildos_world::value::Status;
+use buildos_world::*;
 
 fn job() -> Job {
     let mut job = sample::priced();

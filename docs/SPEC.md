@@ -163,7 +163,7 @@ valid IFCX.
 * **Readable.** One key per line; a point or a row of points stays on one line.
 * **Numbers come back as the same numbers.** A coordinate read from a file is written back
   exactly. (A file written by another tool may still differ in spacing or in how a number
-  is spelled, `40` against `40.0`; `plumbline check` reports that as a difference.)
+  is spelled, `40` against `40.0`; `buildos check` reports that as a difference.)
 * **Numbers are 64-bit.** Each entered length is in the unit it carries (section 2.1).
   Derived lengths and areas are in LF, SF and SQ.
 
@@ -433,7 +433,7 @@ A Roof that carries a `pl::footprint` is solved: each sloping edge moves in at 1
 for every foot of height, a gable edge stays where it is, and where the moving edges meet
 is where the slopes meet (a weighted straight skeleton; `skeleton.rs`, ported from
 BIMCraft). That gives one plane to each sloping edge. The planes give the lines, read off
-them the way `plumbline lines` reads them (DECISIONS.md call 17): eaves, rakes, ridges,
+them the way `buildos lines` reads them (DECISIONS.md call 17): eaves, rakes, ridges,
 hips, valleys.
 Planes and lines are written into the job as elements under the roof, each marked
 `pl::solved`, and from there they are ordinary elements: derived, checked, priced and
@@ -623,7 +623,7 @@ and names the rest.
 `editing.rs` holds the verbs a window or a command line uses to build a job without
 editing its file: `level`, `wall_type`, `opening_type`, `segment_type`, `system`,
 `walls`, `opening`, `room`, `runs`, `place`, `move_by` and `remove`. The command line has
-one command for each (`plumbline new`, `level`, `type`, `system`, `wall`, `door`,
+one command for each (`buildos new`, `level`, `type`, `system`, `wall`, `door`,
 `window`, `room`, `run`, `place`, `move`, `remove`), and the window's tools call the same
 verbs (`crates/app/src/tools.rs`). The rules, each ported from BIMCraft's `commands.rs`
 (PORTMAP.md has the lines):
@@ -669,7 +669,7 @@ one end of a wall; moving or removing several things at once.
 
 `editing/join.rs` (DECISIONS.md call 39). Three verbs, each all of its change or none:
 
-* **`fitting`** (`plumbline fitting <file> <level> --at "x,y"`): a fitting where runs'
+* **`fitting`** (`buildos fitting <file> <level> --at "x,y"`): a fitting where runs'
   ends meet. Its kind is worked out from what meets: two ends at an angle, a bend; two
   in line of one size, a coupling; two in line of two sizes, a transition; three, a tee;
   four, a cross. A run that passes through the point is cut there first. The fitting has
@@ -680,13 +680,13 @@ one end of a wall; moving or removing several things at once.
   systems, a fixture's connector at the joint, cable, a joint that already has its
   fitting, a kind asked for that is not the kind the joint takes. `--all` does every joint that has none and lists what it
   passed over; it does not put a coupling between two runs of one size in line.
-* **`split`** (`plumbline split <file> <run> --at "x,y"`): a run cut in two at a point on
+* **`split`** (`buildos split <file> <run> --at "x,y"`): a run cut in two at a point on
   its line. The first piece keeps the path; the second is new and carries what the first
   carries; a run somebody named keeps its name on the second piece ("<name>, cut at
   <number>"). A run that climbs is as high at the cut as its line is there. Refused: a
   point off the run or at its end, an upright run, a run with a cost line whose quantity
   names no measure (a typed number, however it is written: `4`, `2 * 2`).
-* **`connect`** (`plumbline connect <file> <thing> <run>`): a fixture or a piece of
+* **`connect`** (`buildos connect <file> <thing> <run>`): a fixture or a piece of
   equipment given a connector where the run's end is, in the thing's own axes, of the
   run's kind and size. Refused: a run neither of whose ends is in the thing's box, both
   of whose ends are, a thing with no size, a connector already there, a thing on a
@@ -697,7 +697,7 @@ is in, how many ends are open, and where a run still meets another with no fitti
 
 ### 5.10 Clashes
 
-`building/clash.rs` (DECISIONS.md call 40); `plumbline clashes <file> [--clearance "2 in"]`;
+`building/clash.rs` (DECISIONS.md call 40); `buildos clashes <file> [--clearance "2 in"]`;
 the sheet's Clashes tab. Worked out from the job each time and never stored.
 
 * **What is tested** is every element `building::placements` gives a shape: a wall as
@@ -738,7 +738,7 @@ overlap test and the depth is asked for separately (call 40).
 
 ### 5.11 Plans under the tracing
 
-`plans.rs` in the world crate, `crates/plans` (DECISIONS.md call 43); `plumbline drawing`,
+`plans.rs` in the world crate, `crates/plans` (DECISIONS.md call 43); `buildos drawing`,
 `calibrate`, `lineup`, `drawings`, and `--on <drawing>` on the drawing verbs; in the
 window, the left panel's Drawings to trace.
 
@@ -774,7 +774,7 @@ window, the left panel's Drawings to trace.
   drawing that says none has none: nothing is guessed, and one dimension gives it. Each
   layer is a switch (`layers_off`); the file's own frozen and off layers come in off. The
   walls finder reads the layers that are on.
-* **The plan of a level goes out as a CAD drawing** (`plumbline export dxf`): inches at
+* **The plan of a level goes out as a CAD drawing** (`buildos export dxf`): inches at
   true size, R12 form (LINE, ARC, CIRCLE, TEXT) that every CAD program reads. Layers, with
   where each name comes from: A-WALL, A-DOOR, A-GLAZ, A-AREA-IDEN, A-FURN, P-FIXT and
   M-HVAC are the AIA CAD Layer Guidelines' (National CAD Standard); E-POWR is the nearest
@@ -809,10 +809,10 @@ window, the left panel's Drawings to trace.
 
 ### 5.12 Tables brought in and written out
 
-`tables.rs` in the world crate, `crates/sheets` (DECISIONS.md call 45); `plumbline export
+`tables.rs` in the world crate, `crates/sheets` (DECISIONS.md call 45); `buildos export
 <prices|assemblies>`, `import <prices|assemblies|prior>`, `compare`.
 
-* **A table is rows of cells as text.** `plumbline-sheets` reads them out of a CSV file
+* **A table is rows of cells as text.** `buildos-sheets` reads them out of a CSV file
   or one sheet of an XLSX workbook, and lists what the file held that is not in the
   rows: a workbook's other sheets, and which of them are hidden; how many cells held a
   formula (each read as what it last worked out to), an error, a date (read as the
@@ -906,7 +906,7 @@ window, the left panel's Drawings to trace.
 
 ### 5.13 A model brought in
 
-`crates/ifc` (DECISIONS.md call 47); `plumbline import ifc <file> <model.ifc> --status
+`crates/ifc` (DECISIONS.md call 47); `buildos import ifc <file> <model.ifc> --status
 ... --source ...`.
 
 * **Read:** an IFC2x3 or IFC4 file, with BIMCraft's STEP reader. Each building level
@@ -1047,15 +1047,15 @@ on has no dollars, which is not $0.00. The list is largest first, ties in the jo
 order, those with no dollars last, clashes before things. The total counts each line
 once.
 
-One list, three places: `plumbline vif`; the sheet's Verify in field tab, where a click
+One list, three places: `buildos vif`; the sheet's Verify in field tab, where a click
 on a row selects the thing in the model window and takes the view to it; and the top
 bar, which says how many there are and what rides on them.
 
 ### 5.17 The estimate and the building written out
 
 `export::estimate_out` lays the estimate out as sheets of cells; `export::lens_out`
-lays out one lens on it; `plumbline_sheets::xlsx` writes sheets as a workbook and
-`plumbline_sheets::csv` as rows of values.
+lays out one lens on it; `buildos_sheets::xlsx` writes sheets as a workbook and
+`buildos_sheets::csv` as rows of values.
 
 * **In the workbook an amount is a formula** (`=ROUND(D5*F5,2)`: what is priced times
   the price it is extended at, to the cent); each class of the recap is a `SUMIF` over
@@ -1076,7 +1076,7 @@ lays out one lens on it; `plumbline_sheets::xlsx` writes sheets as a workbook an
   line with its hours, class and code; the budget by class; the verify-in-field list;
   at cost, no overhead or profit. A line with no class is in no lens but the PM's, and
   each of the other two says so.
-* **`plumbline_ifc::write::export` writes the building as IFC4**, lengths in feet:
+* **`buildos_ifc::write::export` writes the building as IFC4**, lengths in feet:
   levels; walls as a rectangle on plan pushed up, each door and window in a hole cut
   for it; floors as their outline pushed up; rooms as the outline their floor area is
   the area of, as high as their level is to the next; the roof's planes as they lie;
@@ -1110,7 +1110,7 @@ DECISIONS.md call 55 has the layout and why. What the model has to do with it:
 * A button does what its key does, through the same code.
 * What is brought in in the window (call 56) is the command line's verb, Assumed, its
   source the file's name.
-* With `PLUMBLINE_MAP` set, the program writes where each named thing on screen is, for
+* With `BUILDOS_MAP` set, the program writes where each named thing on screen is, for
   the demonstrations (`map.rs`). Nothing else about the program changes.
 
 ### 5.19 What a thing is finished with
@@ -1246,7 +1246,7 @@ Which scheme is primary is an open question (QUESTIONS.md Q1). Every code stores
   formula names. `apply` gives an element a condition's lines.
 * **No conditions library.** Undo is in the window only (section 5.8); the command line has none.
 * **Planes are checked against each other only where they share an edge, and only on
-  request.** `plumbline lines` reports two planes that share an edge and disagree about
+  request.** `buildos lines` reports two planes that share an edge and disagree about
   its height, and sets the lines the planes imply against the lines entered (DECISIONS.md
   call 17). Loading a job does not run it, and it changes nothing.
 * **Not checked:** outlines that overlap each other or leave gaps; a plane whose eave is
@@ -1269,12 +1269,12 @@ Which scheme is primary is an open question (QUESTIONS.md Q1). Every code stores
 
 | Crate | Depends on | Holds |
 |---|---|---|
-| `crates/world` (`plumbline-world`) | `bevy_ecs`, `serde`, `serde_json`, `parry3d-f64` (solid geometry, for clashes) | The model: values, units, components, checks, plan geometry, derivation, line formulas and the steps a line is worked in, the lines planes imply, the saved file, the sample job, the flat view |
-| `crates/plans` (`plumbline-plans`) | `hayro` (PDF), `image` (PNG, JPEG) | Reading a plan file's page: its picture, its straight lines, and what it could not give |
-| `crates/sheets` (`plumbline-sheets`) | `csv`, `calamine` (XLSX read), `rust_xlsxwriter` (XLSX written) | Writing a workbook with its formulas, and CSV; and reading a table out of a CSV file or a workbook's sheet as rows of text, with what was not read; writing CSV |
-| `crates/ifc` (`plumbline-ifc`) | `plumbline-world` | A STEP reader ported from BIMCraft, a model (IFC) brought into a job over it, and the job's building written as an IFC4 model |
-| `crates/cli` (`plumbline`) | `plumbline-world`, `plumbline-plans`, `plumbline-sheets`, `plumbline-ifc` | The command line: the samples, `show`, `check`, `lines`, `takeoff`, `price`, `estimate`, the entry commands (`set`, `apply`, `line`, `class`, `labor`, `material`, `roof`) and the drawing verbs of sections 5.8 and 5.9, `clashes`, the plans of section 5.11 and the tables of 5.12 |
-| `crates/app` (`plumbline-app`) | `plumbline-world`, `plumbline-plans`, `plumbline-sheets`, `plumbline-ifc`, `bevy` | The model window and the sheet window |
+| `crates/world` (`buildos-world`) | `bevy_ecs`, `serde`, `serde_json`, `parry3d-f64` (solid geometry, for clashes) | The model: values, units, components, checks, plan geometry, derivation, line formulas and the steps a line is worked in, the lines planes imply, the saved file, the sample job, the flat view |
+| `crates/plans` (`buildos-plans`) | `hayro` (PDF), `image` (PNG, JPEG) | Reading a plan file's page: its picture, its straight lines, and what it could not give |
+| `crates/sheets` (`buildos-sheets`) | `csv`, `calamine` (XLSX read), `rust_xlsxwriter` (XLSX written) | Writing a workbook with its formulas, and CSV; and reading a table out of a CSV file or a workbook's sheet as rows of text, with what was not read; writing CSV |
+| `crates/ifc` (`buildos-ifc`) | `buildos-world` | A STEP reader ported from BIMCraft, a model (IFC) brought into a job over it, and the job's building written as an IFC4 model |
+| `crates/cli` (`buildos`) | `buildos-world`, `buildos-plans`, `buildos-sheets`, `buildos-ifc` | The command line: the samples, `show`, `check`, `lines`, `takeoff`, `price`, `estimate`, the entry commands (`set`, `apply`, `line`, `class`, `labor`, `material`, `roof`) and the drawing verbs of sections 5.8 and 5.9, `clashes`, the plans of section 5.11 and the tables of 5.12 |
+| `crates/app` (`buildos-app`) | `buildos-world`, `buildos-plans`, `buildos-sheets`, `buildos-ifc`, `bevy` | The model window and the sheet window |
 
 The world crate does not depend on any renderer or window, and must not. The engine is
 linked by the application crate alone.

@@ -7,8 +7,8 @@
 use std::fs;
 use std::path::PathBuf;
 
-use plumbline_roofing::fastening::{self, FastenedField};
-use plumbline_roofing::model::Document;
+use buildos_roofing::fastening::{self, FastenedField};
+use buildos_roofing::model::Document;
 
 fn demo() -> serde_json::Value {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/demo-job");
@@ -19,11 +19,11 @@ fn demo() -> serde_json::Value {
     serde_json::json!({ "conditions": part("conditions.json"), "pages": part("pages/pages.json") })
 }
 
-fn solved() -> plumbline_roofing::Solved {
-    plumbline_roofing::solve(&demo(), 1).expect("the demo job solves")
+fn solved() -> buildos_roofing::Solved {
+    buildos_roofing::solve(&demo(), 1).expect("the demo job solves")
 }
 
-fn roof(solved: &plumbline_roofing::Solved) -> &FastenedField {
+fn roof(solved: &buildos_roofing::Solved) -> &FastenedField {
     solved.fastening.fields.first().expect("the demo's roof is fastened")
 }
 
@@ -235,7 +235,7 @@ fn a_roof_with_no_typed_pressure_gets_zones_and_no_pattern() {
             }
         ],
     });
-    let solved = plumbline_roofing::solve(&value, 1).expect("it solves");
+    let solved = buildos_roofing::solve(&value, 1).expect("it solves");
     let roof = solved.fastening.fields.first().expect("the zones are still set out");
     assert!(roof.a_feet.is_some(), "the zones come off the height and the roof, not the pressure");
     assert!(roof.refused.is_some(), "and it says nothing was rated");
@@ -277,7 +277,7 @@ fn a_roof_with_no_typed_height_names_its_zones_and_answers_none_of_them() {
             }
         ],
     });
-    let solved = plumbline_roofing::solve(&value, 1).expect("it solves");
+    let solved = buildos_roofing::solve(&value, 1).expect("it solves");
     let roof = solved.fastening.fields.first().expect("there is still a roof");
     assert!(roof.zones.is_empty());
     let scope = &solved.scopes["c-field"];

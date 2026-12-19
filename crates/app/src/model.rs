@@ -7,9 +7,9 @@
 use std::path::PathBuf;
 
 use bevy::prelude::*;
-use plumbline_world::building::{self, Placement, StoreyTotals, SystemTakeoff};
-use plumbline_world::value::Status;
-use plumbline_world::{roof, view, Condition, Discipline, Job, JobInfo, Kind, Measure, Pitch, Run, Solved};
+use buildos_world::building::{self, Placement, StoreyTotals, SystemTakeoff};
+use buildos_world::value::Status;
+use buildos_world::{roof, view, Condition, Discipline, Job, JobInfo, Kind, Measure, Pitch, Run, Solved};
 
 /// The source written on a value set in the window, on the plan or in 3D.
 /// ("Set in the window" it read, on a house full of windows: J24B-51.)
@@ -443,7 +443,7 @@ pub struct Doc {
     /// A mark refused because the thing carries cost lines: the thing and what it was
     /// to be marked, kept while the two buttons ask what is to become of its lines
     /// (call 149).
-    pub marking: Option<(String, plumbline_world::WorkStatus)>,
+    pub marking: Option<(String, buildos_world::WorkStatus)>,
     /// The layouts set beside this job, up to two (call 154).
     pub beside: Vec<Beside>,
     /// The list of job files to set beside this one is open, on the sheet's Layouts tab.
@@ -617,7 +617,7 @@ impl Doc {
     /// A mark asked for and then left, its question unanswered (call 197, point 13): nothing was marked, and it is said.
     pub fn left_unmarked(&mut self) -> Option<String> {
         let (path, status) = self.marking.take()?;
-        let called = self.job.find(&path).and_then(|e| self.job.world.get::<plumbline_world::Node>(e)).map(|n| n.name.clone()).unwrap_or_else(|| path.clone());
+        let called = self.job.find(&path).and_then(|e| self.job.world.get::<buildos_world::Node>(e)).map(|n| n.name.clone()).unwrap_or_else(|| path.clone());
         Some(format!("{called} was not marked {}: its question was left unanswered, and nothing was changed.", status.said()))
     }
     pub fn select(&mut self, path: &str) {
@@ -777,7 +777,7 @@ pub struct Snapshot {
     pub bench_shape: Option<crate::bench::DrawnShape>,
     /// The blocks of each thing set down that is drawn as a shape of the job's own, by its path, and of the item on the bench
     /// by the item's path (`bench::own_blocks`): the scene draws what is here.
-    pub shaped: std::collections::HashMap<String, Vec<plumbline_world::building::forms::Block>>,
+    pub shaped: std::collections::HashMap<String, Vec<buildos_world::building::forms::Block>>,
     pub title: String,
     pub file: String,
     pub roof_path: String,
@@ -795,15 +795,15 @@ pub struct Snapshot {
     /// The drawings laid under the storeys.
     pub drawings: Vec<crate::plans::Laid>,
     /// What clashes (`building::clash::clashes`), or why that could not be worked out.
-    pub clashes: Option<Result<plumbline_world::building::clash::Clashes, String>>,
+    pub clashes: Option<Result<buildos_world::building::clash::Clashes, String>>,
     /// The room each of `clashes.found` is in, then the room each of its holes is in, or
     /// "outside any room" (`clash::rooms_of`, call 177).
     pub clash_rooms: (Vec<String>, Vec<String>),
     /// What is still to be verified in the field (`vif::vif`).
-    pub verify: plumbline_world::vif::Vif,
+    pub verify: buildos_world::vif::Vif,
     /// What each wall, roof plane, window and door is finished with, read from what is
     /// priced on it.
-    pub dress: plumbline_world::finish::Dress,
+    pub dress: buildos_world::finish::Dress,
     /// The job's assemblies: each one's name, what it goes on, and how many lines it has.
     pub assemblies: Vec<(String, Vec<Kind>, usize)>,
     /// What the card of the tool in hand says what it draws is priced as (call 378): Some(None) "Not priced", Some(Some(name))
@@ -842,15 +842,15 @@ pub struct Snapshot {
     pub drawn: Vec<Placement>,
     /// The joists of each floor and the rafters of each roof plane that a priced line names,
     /// laid as lines on the plan (`building::frames`, call 177).
-    pub frames: Vec<plumbline_world::building::frames::Frame>,
+    pub frames: Vec<buildos_world::building::frames::Frame>,
     /// Each piece of outside trim the job's lines price, where it lies, and what is left out and why
     /// (`trim::lay`, call 184): the window draws these and works nothing out.
-    pub trim: plumbline_world::trim::Laid,
+    pub trim: buildos_world::trim::Laid,
     /// The level each thing a piece of trim is on stands on, by the thing's path (an eave is on none).
     pub trim_on: std::collections::HashMap<String, String>,
     /// Each wall's gable, by its path: the wall's top as points (feet along its line, feet above the datum) and the area
     /// (`gable::figures`, call 192). The window draws the wall to the top and works nothing out.
-    pub gables: std::collections::HashMap<String, plumbline_world::gable::Gable>,
+    pub gables: std::collections::HashMap<String, buildos_world::gable::Gable>,
     /// The levels whose floors were laid out to the walls' center lines (the Floor tool's way): their
     /// floor area is not the rooms' (call 193, F).
     pub floors_to_centres: std::collections::HashSet<String>,
@@ -873,7 +873,7 @@ pub struct Snapshot {
     pub room_lines: Vec<(String, String, [[f64; 2]; 2])>,
     /// What the work does to each thing that is marked, by path (call 148). A thing not
     /// here is new.
-    pub work: std::collections::HashMap<String, plumbline_world::WorkStatus>,
+    pub work: std::collections::HashMap<String, buildos_world::WorkStatus>,
 }
 
 impl Snapshot {
@@ -904,18 +904,18 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
     s.not_priced_groups = view::not_priced_groups(&mut doc.job);
     s.not_priced_paths = view::not_priced_paths(&mut doc.job);
     s.estimate = Some(view::estimate(&mut doc.job));
-    s.clashes = Some(plumbline_world::building::clash::clashes(&mut doc.job, None));
+    s.clashes = Some(buildos_world::building::clash::clashes(&mut doc.job, None));
     // Where each clash and each hole is, to the room (call 177): the model's own.
     if let Some(Ok(found)) = &s.clashes {
-        s.clash_rooms = plumbline_world::building::clash::rooms_of(&mut doc.job, found);
+        s.clash_rooms = buildos_world::building::clash::rooms_of(&mut doc.job, found);
     }
-    s.verify = plumbline_world::vif::vif(&mut doc.job);
-    s.dress = plumbline_world::finish::dress(&mut doc.job);
+    s.verify = buildos_world::vif::vif(&mut doc.job);
+    s.dress = buildos_world::finish::dress(&mut doc.job);
     s.assemblies = {
-        let mut q = doc.job.world.query::<(&plumbline_world::Node, &plumbline_world::Recipe)>();
+        let mut q = doc.job.world.query::<(&buildos_world::Node, &buildos_world::Recipe)>();
         let by_path: std::collections::HashMap<String, (String, Vec<Kind>, usize)> = q.iter(&doc.job.world).map(|(n, r)| (n.path.clone(), (n.name.clone(), r.applies_to.clone(), r.cost.lines.len()))).collect();
         // In the job's own order, which is the library's.
-        doc.job.order.iter().filter_map(|e| doc.job.world.get::<plumbline_world::Node>(*e)).filter_map(|n| by_path.get(&n.path).cloned()).collect()
+        doc.job.order.iter().filter_map(|e| doc.job.world.get::<buildos_world::Node>(*e)).filter_map(|n| by_path.get(&n.path).cloned()).collect()
     };
     // What the card of the tool in hand reads, from its sizes as they stand: as typed so far while they are being typed.
     s.card_priced = {
@@ -941,14 +941,14 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
             None => None,
         }
     };
-    s.materials = doc.job.order.iter().filter(|e| doc.job.world.get::<Kind>(**e) == Some(&Kind::Material)).filter_map(|e| doc.job.world.get::<plumbline_world::Node>(*e)).map(|n| n.name.clone()).collect();
+    s.materials = doc.job.order.iter().filter(|e| doc.job.world.get::<Kind>(**e) == Some(&Kind::Material)).filter_map(|e| doc.job.world.get::<buildos_world::Node>(*e)).map(|n| n.name.clone()).collect();
     s.items = {
-        let mut q = doc.job.world.query::<(&plumbline_world::Node, &plumbline_world::Item)>();
+        let mut q = doc.job.world.query::<(&buildos_world::Node, &buildos_world::Item)>();
         let mut all: Vec<(String, String, Kind, String, u8)> = q
             .iter(&doc.job.world)
             .map(|(n, it)| {
                 let size = match it.size_ft() {
-                    Ok((sides, ..)) => plumbline_world::units::size_said(sides),
+                    Ok((sides, ..)) => buildos_world::units::size_said(sides),
                     Err(why) => why,
                 };
                 (n.path.clone(), n.name.clone(), it.category, size, it.division.map(|d| d.number()).unwrap_or(0))
@@ -961,7 +961,7 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
     // The bench (call 195): where the item's floor and dimensions stand, the model's own sizes in its own words.
     s.bench = doc.bench.as_ref().and_then(|b| crate::bench::layout(&mut doc.job, &b.item).ok());
     s.bench_shape = doc.bench.as_ref().and_then(|b| crate::bench::drawn_shape(&mut doc.job, &b.item));
-    s.boxes = plumbline_world::editing::box_codes(&mut doc.job).into_iter().map(|(_, name)| name).collect();
+    s.boxes = buildos_world::editing::box_codes(&mut doc.job).into_iter().map(|(_, name)| name).collect();
     s.layouts = if doc.beside.is_empty() {
         None
     } else {
@@ -994,7 +994,7 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
         let under: Vec<String> = doc.job.children().get(&roof_path).map(|c| c.values().cloned().collect()).unwrap_or_default();
         let (solid, _) = roof::solid_planes(&mut doc.job);
         let w = &doc.job.world;
-        let index: std::collections::HashMap<String, Entity> = doc.job.order.iter().filter_map(|e| w.get::<plumbline_world::Node>(*e).map(|n| (n.path.clone(), *e))).collect();
+        let index: std::collections::HashMap<String, Entity> = doc.job.order.iter().filter_map(|e| w.get::<buildos_world::Node>(*e).map(|n| (n.path.clone(), *e))).collect();
         let measure = |e: Entity, name: &str| w.get::<Measure>(e).and_then(|m| m.0.get(name)).map(|d| (d.value, d.status)).unwrap_or((None, Status::Unknown));
         for el in elements.iter().filter(|e| under.contains(&e.path)) {
             let Some(&e) = index.get(&el.path) else { continue };
@@ -1058,13 +1058,13 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
     for el in elements.iter().filter(|e| matches!(e.kind, Kind::Wall | Kind::Floor | Kind::Room)) {
         s.fabric.push((on.get(&el.path).cloned().unwrap_or_default(), el.clone()));
         if el.kind == Kind::Room {
-            if let Some(point) = doc.job.find(&el.path).and_then(|e| doc.job.world.get::<plumbline_world::Room>(e)).and_then(|r| r.point_ft()) {
+            if let Some(point) = doc.job.find(&el.path).and_then(|e| doc.job.world.get::<buildos_world::Room>(e)).and_then(|r| r.point_ft()) {
                 s.room_points.insert(el.path.clone(), point);
             }
         }
     }
     for el in elements.iter().filter(|e| e.kind == Kind::Floor) {
-        let by_walls = doc.job.find(&el.path).and_then(|e| doc.job.world.get::<plumbline_world::Floor>(e)).is_some_and(|f| f.boundary.source.starts_with("the outline of the walls on"));
+        let by_walls = doc.job.find(&el.path).and_then(|e| doc.job.world.get::<buildos_world::Floor>(e)).is_some_and(|f| f.boundary.source.starts_with("the outline of the walls on"));
         if by_walls {
             if let Some(storey) = on.get(&el.path) {
                 s.floors_to_centres.insert(storey.clone());
@@ -1072,20 +1072,20 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
         }
     }
     for el in elements.iter().filter(|e| e.kind == Kind::RoomLine) {
-        if let Some(ends) = doc.job.find(&el.path).and_then(|e| doc.job.world.get::<plumbline_world::RoomLine>(e)).and_then(|r| r.line_ft()) {
+        if let Some(ends) = doc.job.find(&el.path).and_then(|e| doc.job.world.get::<buildos_world::RoomLine>(e)).and_then(|r| r.line_ft()) {
             s.room_lines.push((el.path.clone(), on.get(&el.path).cloned().unwrap_or_default(), ends));
         }
     }
     s.shaped = crate::bench::own_blocks(&mut doc.job, &drawn, doc.bench.as_ref().map(|b| b.item.as_str()));
     s.drawn = drawn;
     s.not_drawn = not_drawn;
-    s.frames = plumbline_world::building::frames::frames(&mut doc.job);
-    s.trim = plumbline_world::trim::lay(&mut doc.job);
+    s.frames = buildos_world::building::frames::frames(&mut doc.job);
+    s.trim = buildos_world::trim::lay(&mut doc.job);
     s.cased = casing_by_the_each(&mut doc.job);
-    s.gables = plumbline_world::gable::figures(&mut doc.job).into_iter().filter(|g| !g.top.is_empty() || g.area.value.is_none()).map(|g| (g.path.clone(), g)).collect();
+    s.gables = buildos_world::gable::figures(&mut doc.job).into_iter().filter(|g| !g.top.is_empty() || g.area.value.is_none()).map(|g| (g.path.clone(), g)).collect();
     s.trim_on = s.trim.pieces.iter().filter_map(|p| on.get(&p.of).map(|st| (p.of.clone(), st.clone()))).collect();
     s.work = {
-        let mut q = doc.job.world.query::<(&plumbline_world::Node, &plumbline_world::Work)>();
+        let mut q = doc.job.world.query::<(&buildos_world::Node, &buildos_world::Work)>();
         q.iter(&doc.job.world).filter_map(|(n, w)| w.status.value.map(|v| (n.path.clone(), v))).collect()
     };
     s.built = (lo[0] <= hi[0]).then_some((lo, hi, top));
@@ -1116,14 +1116,14 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
     // The items one of which is set in the job (call 161): an item nobody has set down has
     // no maker, model or weight to be sorted out yet, and its unknowns are not listed.
     let set_down: std::collections::HashSet<String> = {
-        let mut q = doc.job.world.query::<&plumbline_world::Placed>();
+        let mut q = doc.job.world.query::<&buildos_world::Placed>();
         q.iter(&doc.job.world).filter_map(|p| p.item.clone()).collect()
     };
     for el in &elements {
         if el.kind == Kind::Condition || solved.contains(&el.path) {
             continue;
         }
-        let an_item = doc.job.find(&el.path).is_some_and(|e| doc.job.world.get::<plumbline_world::Item>(e).is_some());
+        let an_item = doc.job.find(&el.path).is_some_and(|e| doc.job.world.get::<buildos_world::Item>(e).is_some());
         for r in el.rows.iter().filter(|r| r.status != Status::Known) {
             if an_item && !set_down.contains(&el.path) && matches!(r.label.as_str(), "maker" | "model" | "weight") {
                 continue;
@@ -1214,7 +1214,7 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
             s.corners = solid.points.iter().map(|p| [p[0], p[1], solid.height_at(*p)]).collect();
         }
         s.selected = elements.into_iter().find(|e| e.path == sel);
-        s.takes = plumbline_world::editing::takes(&mut doc.job, &sel);
+        s.takes = buildos_world::editing::takes(&mut doc.job, &sel);
     }
     *snap = s;
 }
@@ -1235,19 +1235,19 @@ fn status_word(s: Status) -> &'static str {
 
 /// The windows and doors with a line that is about casing and is not priced by its length: casing "by the each". A line
 /// that is taken out of the work, or is about the inside ("Interior casing"), does not count.
-fn casing_by_the_each(job: &mut plumbline_world::Job) -> std::collections::HashSet<String> {
+fn casing_by_the_each(job: &mut buildos_world::Job) -> std::collections::HashSet<String> {
     let mut out = std::collections::HashSet::new();
     for &e in &job.order.clone() {
-        let (Some(node), Some(kind)) = (job.world.get::<plumbline_world::Node>(e), job.world.get::<Kind>(e).copied()) else { continue };
+        let (Some(node), Some(kind)) = (job.world.get::<buildos_world::Node>(e), job.world.get::<Kind>(e).copied()) else { continue };
         if !matches!(kind, Kind::Window | Kind::Door) {
             continue;
         }
-        let Some(cost) = job.world.get::<plumbline_world::Cost>(e) else { continue };
+        let Some(cost) = job.world.get::<buildos_world::Cost>(e) else { continue };
         let by_each = cost.lines.iter().any(|l| {
             let words: Vec<String> = l.description.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(str::to_string).collect();
             let about = words.iter().any(|w| w == "casing") && !words.iter().any(|w| matches!(w.as_str(), "interior" | "inside" | "inner"));
-            let by_length = plumbline_world::formula::parse(&l.quantity).is_ok_and(|x| plumbline_world::formula::names(&x).iter().any(|n| n == plumbline_world::trim::CASING_LENGTH));
-            !l.off && about && !by_length && !plumbline_world::finish::not_in_the_work(&l.description)
+            let by_length = buildos_world::formula::parse(&l.quantity).is_ok_and(|x| buildos_world::formula::names(&x).iter().any(|n| n == buildos_world::trim::CASING_LENGTH));
+            !l.off && about && !by_length && !buildos_world::finish::not_in_the_work(&l.description)
         });
         if by_each {
             out.insert(node.path.clone());

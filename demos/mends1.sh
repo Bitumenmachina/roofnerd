@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Four small faults the whole-set trial found, each checked from empty jobs through the command line a person uses
 # (DECISIONS.md calls 357 and 361; the figures and the steps are in demos/mends1.md, written before the mends).
-# Run from the root:  demos/mends1.sh      PLUMBLINE_BIN=<a folder holding a built plumbline> uses that one and builds nothing.
+# Run from the root:  demos/mends1.sh      BUILDOS_BIN=<a folder holding a built buildos> uses that one and builds nothing.
 # Every point says PASS or FAIL with what it read; the script ends non-zero if any is FAIL. demos/mends1-before.txt is what it
 # said on the programs frozen before the mends. n4's first three points (parse_price on its own) are tests in the model
 # (crates/world/tests/world_units.rs). Python 3 with openpyxl is used to take a row out of a workbook and to turn its tabs round.
 set -uo pipefail
 cd "$(dirname "$0")/.."
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet -p plumbline || exit 1; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos || exit 1; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 FAILS=0
 pass() { echo "PASS $1: $2"; }

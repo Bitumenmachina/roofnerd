@@ -1,7 +1,7 @@
 //! The house written out as glTF 2.0 in one binary file (.glb), to be looked at in a browser, on a phone or in any 3D program with
 //! nothing installed (call 229).
 //!
-//! What is written is what the BIM file's writer writes a body for, from the one source of solids (`plumbline_world::solids`): one
+//! What is written is what the BIM file's writer writes a body for, from the one source of solids (`buildos_world::solids`): one
 //! named part for each wall (its openings cut), footing, door, window, floor, room, roof plane, run, fitting, fixture, piece of
 //! equipment and thing set down; the parts stand under the level they are on, and the roof's planes under their roof.
 //!
@@ -17,8 +17,8 @@
 //! whole numbers; no normals, which the format gives a flat face) follows BIMCraft's `crates/core/src/gltf.rs` (MIT), written
 //! again here for these parts.
 
-use plumbline_world::solids::{self, Body, Finish, Part};
-use plumbline_world::{finish::Cladding, finish::Roofing, Job, Kind};
+use buildos_world::solids::{self, Body, Finish, Part};
+use buildos_world::{finish::Cladding, finish::Roofing, Job, Kind};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap};
 

@@ -21,7 +21,7 @@
 // `packages/engine/src/roof.ts` to the numbers in that file, read out of the
 // TypeScript source at test time, so the two copies cannot drift.
 
-use plumbline_roofing::{solve, Point, SolvedTaper, TaperField};
+use buildos_roofing::{solve, Point, SolvedTaper, TaperField};
 
 /// A job with one tapered area and some drains on it, in feet.
 ///
@@ -59,7 +59,7 @@ fn only_field(taper: &SolvedTaper) -> &TaperField {
 
 /// How thick the roof is at a place, asked of the solved field.
 fn inches(field: &TaperField, x: f64, y: f64) -> f64 {
-    plumbline_roofing::taper::read_field_at(field, Point::new(x, y))
+    buildos_roofing::taper::read_field_at(field, Point::new(x, y))
         .unwrap_or_else(|| panic!("{x}, {y} is not on the field"))
         .thickness_inches
 }
@@ -245,8 +245,8 @@ fn a_concave_field_keeps_its_notch_and_the_regions_add_up_to_it() {
 
     // Beside the bump, where the box says roof and the trace says nothing, no
     // region claims the ground and no reading is invented for it.
-    assert!(plumbline_roofing::taper::read_field_at(field, Point::new(10.0, 5.0)).is_none());
-    assert!(plumbline_roofing::taper::read_field_at(field, Point::new(30.0, 5.0)).is_some());
+    assert!(buildos_roofing::taper::read_field_at(field, Point::new(10.0, 5.0)).is_none());
+    assert!(buildos_roofing::taper::read_field_at(field, Point::new(30.0, 5.0)).is_some());
 }
 
 /// The cap: where the build-up hits its ceiling the roof goes flat, and it is a
@@ -280,12 +280,12 @@ fn the_cap_makes_a_square_plateau_and_it_is_reported_in_square_feet() {
     // Inside the square the roof is still falling; outside it, it is not. The
     // square reaches 18 ft either way from the drain at (30, 30), so 20 ft along
     // is out on the flat and 10 ft along is not.
-    let out_on_the_flat = plumbline_roofing::taper::read_field_at(field, Point::new(50.0, 30.0))
+    let out_on_the_flat = buildos_roofing::taper::read_field_at(field, Point::new(50.0, 30.0))
         .expect("on the field");
     assert!(out_on_the_flat.flat, "20 ft of run past an 18 ft cap and the roof is still rising");
     assert_eq!(out_on_the_flat.thickness_inches, 5.0);
     let inside_it =
-        plumbline_roofing::taper::read_field_at(field, Point::new(40.0, 30.0)).expect("on the field");
+        buildos_roofing::taper::read_field_at(field, Point::new(40.0, 30.0)).expect("on the field");
     assert!(!inside_it.flat);
     assert_eq!(inside_it.thickness_inches, 0.5 + 10.0 * 0.25);
 
@@ -337,7 +337,7 @@ fn a_slanted_pair_of_drains_does_not_give_one_ridge_thickness_and_says_so() {
         .regions
         .iter()
         .map(|r| {
-            plumbline_roofing::taper::read_at(middle, &r.planes, field.start_inches, r.cap_inches)
+            buildos_roofing::taper::read_at(middle, &r.planes, field.start_inches, r.cap_inches)
                 .expect("four planes")
                 .thickness_inches
         })
@@ -370,15 +370,15 @@ fn the_core_and_the_engine_state_the_same_conventions() {
     }
 
     assert_eq!(
-        plumbline_roofing::taper::SINGLE_LAYER_MAX_INCHES,
+        buildos_roofing::taper::SINGLE_LAYER_MAX_INCHES,
         after(&source, "export const SINGLE_LAYER_MAX_INCHES = ")
     );
     assert_eq!(
-        plumbline_roofing::taper::MIN_FLASHING_INCHES,
+        buildos_roofing::taper::MIN_FLASHING_INCHES,
         after(&source, "export const MIN_FLASHING_INCHES = ")
     );
     assert_eq!(
-        plumbline_roofing::taper::CRICKET_SLOPE_MULTIPLE,
+        buildos_roofing::taper::CRICKET_SLOPE_MULTIPLE,
         after(&source, "export const CRICKET_SLOPE_MULTIPLE = ")
     );
 
@@ -397,43 +397,43 @@ fn the_core_and_the_engine_state_the_same_conventions() {
         .collect();
     assert_eq!(figures.len(), 3, "the table reads `{table}`");
     let (steeper, wider, narrower) = (figures[0], figures[1], figures[2]);
-    assert_eq!(plumbline_roofing::taper::max_length_to_width(steeper), wider);
-    assert_eq!(plumbline_roofing::taper::max_length_to_width(steeper / 2.0), narrower);
+    assert_eq!(buildos_roofing::taper::max_length_to_width(steeper), wider);
+    assert_eq!(buildos_roofing::taper::max_length_to_width(steeper / 2.0), narrower);
 
     // And the cap is the lower of the two ceilings, with the reason on it — the
     // one place the two files have to agree about an order of operations and not
     // only about a figure.
-    let (cap, reason) = plumbline_roofing::taper::cap_inches(0.5, Some(3.0), Some(24.0));
+    let (cap, reason) = buildos_roofing::taper::cap_inches(0.5, Some(3.0), Some(24.0));
     assert_eq!(cap, Some(14.0));
-    assert_eq!(reason, Some(plumbline_roofing::CapReason::Boards));
+    assert_eq!(reason, Some(buildos_roofing::CapReason::Boards));
 
     // C3's own conventions, pinned the same way: read off the TypeScript
     // rather than restated here.
     assert_eq!(
-        plumbline_roofing::coping::CAP_OVERHANG_DEFAULT_IN,
+        buildos_roofing::coping::CAP_OVERHANG_DEFAULT_IN,
         after(&source, "export const CAP_OVERHANG_IN = ")
     );
     assert_eq!(
-        plumbline_roofing::coping::COPING_SECTION_DEFAULT_FT,
+        buildos_roofing::coping::COPING_SECTION_DEFAULT_FT,
         after(&source, "export const COPING_SECTION_FT = ")
     );
     assert_eq!(
-        plumbline_roofing::coping::COPING_SECTION_MIN_FT,
+        buildos_roofing::coping::COPING_SECTION_MIN_FT,
         after(&source, "export const COPING_SECTION_MIN_FT = ")
     );
     assert_eq!(
-        plumbline_roofing::coping::COPING_SECTION_MAX_FT,
+        buildos_roofing::coping::COPING_SECTION_MAX_FT,
         after(&source, "export const COPING_SECTION_MAX_FT = ")
     );
     assert_eq!(
-        plumbline_roofing::coping::FASTEN_OC_DEFAULT_IN,
+        buildos_roofing::coping::FASTEN_OC_DEFAULT_IN,
         after(&source, "export const FASTEN_OC_IN = ")
     );
 
     // Gauge steps at the same two places on both sides.
     for face in [7.99, 8.0, 8.01, 10.0, (10.0 + 0.01)] {
         assert_eq!(
-            plumbline_roofing::coping::gauge_of(face),
+            buildos_roofing::coping::gauge_of(face),
             gauge_ga_from_ts(&source, face),
             "the two files disagree about {face} in of face"
         );

@@ -1,11 +1,11 @@
 //! What a run, a beam, a post and a footing are called by their size (call 177): worked in
 //! the model, once, and only written by a window. Every tag is worked by hand here.
 
-use plumbline_world::building::{self, Shape};
-use plumbline_world::editing::{self as ed, Entered};
-use plumbline_world::sample::house;
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_world::building::{self, Shape};
+use buildos_world::editing::{self as ed, Entered};
+use buildos_world::sample::house;
+use buildos_world::value::Status;
+use buildos_world::*;
 
 const KNOWN: Entered = Entered { status: Status::Known, source: "made-up plan" };
 
@@ -152,8 +152,8 @@ fn a_roof_planes_rafters_are_laid_as_they_are_counted() {
 /// outside any room.
 #[test]
 fn the_window_counts_clashes_as_the_model_does_and_each_says_its_room() {
-    use plumbline_world::building::clash;
-    let mut job = plumbline_world::sample::house_priced();
+    use buildos_world::building::clash;
+    let mut job = buildos_world::sample::house_priced();
     let found = clash::clashes(&mut job, None).unwrap();
     let (same, against, holes) = (found.in_the_same_space(), found.set_against(), found.hole_rows());
     // The three lists are the whole of what is Hard, and share nothing.

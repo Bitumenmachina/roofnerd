@@ -5,19 +5,19 @@
 mod common;
 
 use common::{wall, walled};
-use plumbline_world::editing::Entered;
-use plumbline_world::file::save;
-use plumbline_world::pricelist::{price_list, set_price};
-use plumbline_world::tables;
-use plumbline_world::value::Status;
-use plumbline_world::view;
-use plumbline_world::*;
+use buildos_world::editing::Entered;
+use buildos_world::file::save;
+use buildos_world::pricelist::{price_list, set_price};
+use buildos_world::tables;
+use buildos_world::value::Status;
+use buildos_world::view;
+use buildos_world::*;
 
 const LAP: &str = "Exterior wall, 2x6, lap siding";
 const BRICK: &str = "Exterior wall, 2x6, brick veneer";
 
 fn rows(text: &str) -> Vec<Vec<String>> {
-    plumbline_world::building::shape::csv_rows(text)
+    buildos_world::building::shape::csv_rows(text)
 }
 
 fn made_up() -> Entered<'static> {
@@ -230,7 +230,7 @@ fn m7_the_table_alone_brings_it_back() {
     assert_eq!(tables::assemblies_out(&mut back), out);
     let a = price_list(&mut job);
     let b = price_list(&mut back);
-    let said = |l: &plumbline_world::pricelist::PriceList| l.rows.iter().map(|r| (r.name.clone(), r.unit.clone(), r.price.value.map(f64::to_bits))).collect::<std::collections::BTreeSet<_>>();
+    let said = |l: &buildos_world::pricelist::PriceList| l.rows.iter().map(|r| (r.name.clone(), r.unit.clone(), r.price.value.map(f64::to_bits))).collect::<std::collections::BTreeSet<_>>();
     assert_eq!(said(&a), said(&b));
 }
 
@@ -270,7 +270,7 @@ fn a_line_is_made_of_its_things_material_or_of_a_named_one_never_both() {
     let e = job.find(&one).unwrap();
     let mut cost = job.world.get::<Cost>(e).cloned().unwrap();
     cost.lines.iter_mut().find(|l| l.description == "Lap siding").unwrap().of_material = true;
-    let err = plumbline_world::check::cost(&one, Kind::Wall, &cost).unwrap_err();
+    let err = buildos_world::check::cost(&one, Kind::Wall, &cost).unwrap_err();
     assert!(err.contains("Lap siding"), "{err}");
 }
 
@@ -279,7 +279,7 @@ fn a_line_made_of_a_material_is_saved_with_it_and_read_back() {
     let (mut job, one, _) = two_walls();
     let text = save(&mut job);
     assert!(text.contains("\"made_of\": \"Lap siding\""), "the saved job does not say what the line is made of");
-    let (mut back, _) = plumbline_world::file::load(&text).unwrap();
+    let (mut back, _) = buildos_world::file::load(&text).unwrap();
     assert_eq!(save(&mut back), text);
     let est = view::estimate(&mut back);
     assert_eq!(line(&est, &one, "Lap siding").material.as_deref(), Some("Lap siding"));
@@ -292,9 +292,9 @@ fn what_was_entered_names_a_line_made_of_another_material() {
     l.made_of = Some("Test board".into());
     let mut theirs = l.clone();
     theirs.made_of = Some("Other board".into());
-    let said = plumbline_world::entered::entered_on(&l, Some(&theirs), None);
+    let said = buildos_world::entered::entered_on(&l, Some(&theirs), None);
     assert!(said.iter().any(|s| s.contains("Test board")), "{said:?}");
-    assert!(plumbline_world::entered::entered_on(&theirs, Some(&theirs), None).is_empty());
+    assert!(buildos_world::entered::entered_on(&theirs, Some(&theirs), None).is_empty());
 }
 
 /// Call 386 (the window): a line made of a named material carries the name on the sheet's line, so a window can offer
@@ -319,7 +319,7 @@ fn the_sheets_line_says_which_named_material_it_is_made_of() {
     assert_eq!(line(&est, &one, "Lap siding").made_of, None);
     assert_eq!(view::left_material_said("Lap siding"), "the line has its own price and \"ordered at\" now; it no longer follows \"Lap siding\" in the price list");
     // A thing set down from an item: its line made of the item's own material names no material of its own.
-    let mut sample = plumbline_world::sample::house_priced();
+    let mut sample = buildos_world::sample::house_priced();
     let est = view::estimate(&mut sample);
     assert!(est.lines.iter().filter(|l| l.material.is_some()).all(|l| l.made_of.is_none()));
 }

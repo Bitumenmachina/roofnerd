@@ -5,7 +5,7 @@
 //! is a kind when that kind's own reader finds the headings it needs (the tables' own tests; this file keeps no list of
 //! headings); a file with the wrong ending is not read, with the reader's reason, and is never guessed from its inside.
 
-use plumbline_world::{database, fieldsheet, file, tables};
+use buildos_world::{database, fieldsheet, file, tables};
 
 /// What a file may be. `MeasuredMarks` is not something a file is said to be: it is the marks of a PDF, brought in as
 /// quantities, and is named so that `bring` has a word for it.
@@ -53,7 +53,7 @@ impl Kind {
         }
     }
 
-    /// The word `plumbline import` takes for it; none for a kind that is not brought in by that verb.
+    /// The word `buildos import` takes for it; none for a kind that is not brought in by that verb.
     pub fn import_word(self) -> Option<&'static str> {
         Some(match self {
             Kind::MakerSheet => "spec",
@@ -96,7 +96,7 @@ fn said(kind: Kind) -> Said {
 /// The two answers for a file (call 247 point 2): what it is said to be, and every kind whose reader would take it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Answers {
-    /// What it is said to be, the likelier first: the line `plumbline kind` prints and the list the window shows.
+    /// What it is said to be, the likelier first: the line `buildos kind` prints and the list the window shows.
     pub said: Vec<Said>,
     /// Every kind whose reader would take it, what is said first: for a person who says it is something else.
     pub taken_by: Vec<Said>,
@@ -128,7 +128,7 @@ pub fn answers(path: &str) -> Result<Answers, String> {
         use std::io::Read as _;
         let mut head = [0u8; 6];
         let begins = std::fs::File::open(path).and_then(|mut f| f.read_exact(&mut head)).is_ok();
-        return if begins && plumbline_bodies::written_as_dwg(&head) { dwg_answers(&head) } else { Ok(Answers::same(Vec::new())) };
+        return if begins && buildos_bodies::written_as_dwg(&head) { dwg_answers(&head) } else { Ok(Answers::same(Vec::new())) };
     }
     let bytes = std::fs::read(path).map_err(|e| format!("cannot read {path}: {e}"))?;
     answers_of_bytes(path, &bytes)
@@ -141,10 +141,10 @@ pub fn of_bytes(path: &str, bytes: &[u8]) -> Result<Vec<Said>, String> {
 
 /// Both answers for a file whose bytes are in hand.
 pub fn answers_of_bytes(path: &str, bytes: &[u8]) -> Result<Answers, String> {
-    use plumbline_plans::Sort;
+    use buildos_plans::Sort;
     let ending = ending_of(path);
     let plan_of = |want: Sort| -> Result<(usize, Sort), String> {
-        let (sort, pages, _) = plumbline_plans::size_of(bytes, 1)?;
+        let (sort, pages, _) = buildos_plans::size_of(bytes, 1)?;
         if sort != want {
             return Err(format!("the file is not what its ending says: it is a {}", sort.said()));
         }
@@ -152,14 +152,14 @@ pub fn answers_of_bytes(path: &str, bytes: &[u8]) -> Result<Answers, String> {
     };
     let one = |words: String| Ok(Answers::same(vec![Said { kind: Kind::Plan, words }]));
     // A file that begins as a DWG does is one, whatever it is called (call 327, point 1).
-    if plumbline_bodies::written_as_dwg(bytes) {
+    if buildos_bodies::written_as_dwg(bytes) {
         return dwg_answers(bytes);
     }
     match ending.as_str() {
         "pdf" => {
             plan_of(Sort::Pdf)?;
-            // The measured marks of its first page, counted as `plumbline marks` and `import marks` count them.
-            let (measured, unread) = plumbline_plans::marks::read(bytes, 1).map(|got| crate::marks::measured_and_unread(&got)).unwrap_or((0, 0));
+            // The measured marks of its first page, counted as `buildos marks` and `import marks` count them.
+            let (measured, unread) = buildos_plans::marks::read(bytes, 1).map(|got| crate::marks::measured_and_unread(&got)).unwrap_or((0, 0));
             let mark = |n: usize| if n == 1 { "mark" } else { "marks" };
             let words = match (measured, unread) {
                 (0, 0) => "a plan".to_string(),
@@ -182,14 +182,14 @@ pub fn answers_of_bytes(path: &str, bytes: &[u8]) -> Result<Answers, String> {
             one("a plan (a CAD drawing)".into())
         }
         "ply" | "las" | "laz" | "e57" => {
-            use plumbline_plans::scan::Kind as S;
+            use buildos_plans::scan::Kind as S;
             let want = match ending.as_str() {
                 "ply" => S::Ply,
                 "las" => S::Las,
                 "laz" => S::Laz,
                 _ => S::E57,
             };
-            match plumbline_plans::scan::kind_of(bytes) {
+            match buildos_plans::scan::kind_of(bytes) {
                 Some(k) if k == want => Ok(Answers::same(vec![said(Kind::Scan)])),
                 Some(k) => Err(format!("the file is not what its ending says: it is {} {} file", if k == S::E57 { "an" } else { "a" }, k.said())),
                 None => Err("it is not a scan file of a kind this program reads (PLY, LAS, LAZ or E57)".to_string()),
@@ -198,14 +198,14 @@ pub fn answers_of_bytes(path: &str, bytes: &[u8]) -> Result<Answers, String> {
         "ifc" => ifc_answers(bytes),
         // A maker's body (call 307): an OBJ file, or a STEP file whose schema is not IFC. A STEP file of an IFC schema is a model like any other.
         "obj" => {
-            if !plumbline_bodies::looks_like_obj(bytes) {
+            if !buildos_bodies::looks_like_obj(bytes) {
                 return Err("the file is not what its ending says: it has no vertex line (v x y z), which an OBJ file has".to_string());
             }
             Ok(Answers::same(vec![said(Kind::MakersModel)]))
         }
-        "step" | "stp" => match plumbline_bodies::step_schema(bytes) {
+        "step" | "stp" => match buildos_bodies::step_schema(bytes) {
             Some(schema) if schema.to_ascii_uppercase().starts_with("IFC") => ifc_answers(bytes),
-            _ if plumbline_bodies::written_as_step(bytes) => Ok(Answers::same(vec![said(Kind::MakersModel)])),
+            _ if buildos_bodies::written_as_step(bytes) => Ok(Answers::same(vec![said(Kind::MakersModel)])),
             _ => Err("the file is not what its ending says: it is not written as a STEP file (ISO-10303-21 first)".to_string()),
         },
         // A maker's DWG model (call 320): a file that begins as a DWG does.
@@ -222,7 +222,7 @@ pub fn answers_of_bytes(path: &str, bytes: &[u8]) -> Result<Answers, String> {
 /// A file that begins as a DWG does: a maker's model, read no further than how it begins; one the reader refuses by its first six bytes
 /// (saved before Release 13, or in a year not read) is refused in the import's words (call 327, point 2; call 331, point 5).
 fn dwg_answers(bytes: &[u8]) -> Result<Answers, String> {
-    if let Some(why) = plumbline_bodies::refused_by_first_bytes(bytes) {
+    if let Some(why) = buildos_bodies::refused_by_first_bytes(bytes) {
         return Err(why);
     }
     Ok(Answers::same(vec![said(Kind::MakersModel)]))
@@ -230,7 +230,7 @@ fn dwg_answers(bytes: &[u8]) -> Result<Answers, String> {
 
 /// A model written as IFC: a designer's model where it has a level and a wall or a floor, and a maker's model besides.
 fn ifc_answers(bytes: &[u8]) -> Result<Answers, String> {
-    let model = plumbline_ifc::step::parse(bytes)?;
+    let model = buildos_ifc::step::parse(bytes)?;
     Ok(Answers::same(if has_a_level_and_a_wall_or_floor(&model) { vec![said(Kind::DesignersModel), said(Kind::MakersModel)] } else { vec![said(Kind::MakersModel)] }))
 }
 
@@ -239,9 +239,9 @@ fn ifc_answers(bytes: &[u8]) -> Result<Answers, String> {
 /// are said only where there is no particular table (a prior estimate first where there is a quantity or an amount column). A workbook
 /// with two or more tabs named as the program's tables is my database. Everything the readers take is in `taken_by`.
 fn table_answers(bytes: &[u8], workbook: bool) -> Result<Answers, String> {
-    use plumbline_sheets::Sort;
-    if plumbline_sheets::sort_of(bytes) != Some(if workbook { Sort::Xlsx } else { Sort::Csv }) {
-        return Err(format!("the file is not what its ending says: it is {}", match plumbline_sheets::sort_of(bytes) {
+    use buildos_sheets::Sort;
+    if buildos_sheets::sort_of(bytes) != Some(if workbook { Sort::Xlsx } else { Sort::Csv }) {
+        return Err(format!("the file is not what its ending says: it is {}", match buildos_sheets::sort_of(bytes) {
             Some(Sort::Csv) => "a CSV file",
             Some(Sort::Xlsx) => "an XLSX workbook",
             None => "not a table",
@@ -250,7 +250,7 @@ fn table_answers(bytes: &[u8], workbook: bool) -> Result<Answers, String> {
     // Which tab is read: the first, or, in a workbook with exactly one tab named as one of the program's tables, that tab.
     let (mut sheet_name, mut named) = (None, 0);
     if workbook {
-        let names: Vec<String> = plumbline_sheets::read_tabs(bytes)?.into_iter().map(|t| t.name).collect();
+        let names: Vec<String> = buildos_sheets::read_tabs(bytes)?.into_iter().map(|t| t.name).collect();
         named = database::tabs_named(&names);
         if database::is_database(&names) {
             return Ok(Answers::same(vec![said(Kind::MyDatabase)]));
@@ -259,7 +259,7 @@ fn table_answers(bytes: &[u8], workbook: bool) -> Result<Answers, String> {
             sheet_name = names.into_iter().find(|n| database::tabs_named(std::slice::from_ref(n)) == 1);
         }
     }
-    let sheet = plumbline_sheets::read(bytes, sheet_name.as_deref())?;
+    let sheet = buildos_sheets::read(bytes, sheet_name.as_deref())?;
     let rows = &sheet.rows;
     let particular: Vec<Kind> = [
         (fieldsheet::field_sheet_headings(rows), Kind::FieldSheet),
@@ -306,7 +306,7 @@ fn table_answers(bytes: &[u8], workbook: bool) -> Result<Answers, String> {
 
 /// A level, and a wall or a floor slab, anywhere in the file: the test for a designer's model. How the file
 /// joins the two (held on the level, or made part of it) is the writer's choice and is not asked (call 242, as built).
-fn has_a_level_and_a_wall_or_floor(model: &plumbline_ifc::step::File) -> bool {
+fn has_a_level_and_a_wall_or_floor(model: &buildos_ifc::step::File) -> bool {
     let any = |is: &dyn Fn(&str) -> bool| model.entities.values().any(|e| is(&e.name));
     let built = |name: &str| (name.starts_with("IFCWALL") || name.starts_with("IFCSLAB")) && !name.ends_with("TYPE");
     any(&|name| name == "IFCBUILDINGSTOREY") && any(&built)
@@ -326,7 +326,7 @@ pub fn said_of(kinds: &[Said]) -> String {
     }
 }
 
-/// The line `plumbline kind` prints for a file.
+/// The line `buildos kind` prints for a file.
 pub fn line(path: &str) -> String {
     match of(path) {
         Ok(kinds) => format!("{path}: {}", said_of(&kinds)),

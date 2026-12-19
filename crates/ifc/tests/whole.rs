@@ -5,11 +5,11 @@
 
 use std::collections::BTreeMap;
 
-use plumbline_ifc::{import, write::export};
-use plumbline_world::building::network;
-use plumbline_world::editing::{self as ed, Entered};
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_ifc::{import, write::export};
+use buildos_world::building::network;
+use buildos_world::editing::{self as ed, Entered};
+use buildos_world::value::Status;
+use buildos_world::*;
 
 const WHEN: &str = "2026-01-31T09:30:00";
 const HOW: Entered = Entered { status: Status::Assumed, source: "its own model" };
@@ -20,7 +20,7 @@ fn written() -> (Job, String) {
     (job, w.text)
 }
 
-fn brought(text: &str) -> (Job, plumbline_ifc::Brought) {
+fn brought(text: &str) -> (Job, buildos_ifc::Brought) {
     let mut back = Job::new("brought in (not a real job)", "test", "test");
     let b = import(&mut back, text.as_bytes(), "house.ifc", HOW).unwrap();
     back.derive();

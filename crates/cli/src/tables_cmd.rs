@@ -1,10 +1,10 @@
 use super::*;
 
-use plumbline_files::{bring, write, Flags, Kind, Out};
+use buildos_files::{bring, write, Flags, Kind, Out};
 
-// What the verbs `import` and `export` do is in `plumbline_files` (call 242): here the words after the verb are read, the job
+// What the verbs `import` and `export` do is in `buildos_files` (call 242): here the words after the verb are read, the job
 // is read and saved, and what is said is written out.
-pub(super) use plumbline_files::said::count;
+pub(super) use buildos_files::said::count;
 
 /// A table written out of the job, or brought into it: `export prices <file> <out.csv>`,
 /// `import prices <file> <list.csv or .xlsx> [--sheet "<name>"] [--supplier "<name>"]
@@ -118,12 +118,12 @@ pub(super) fn options_said(table: &view::Options, files: &[String]) -> String {
     out
 }
 
-/// `plumbline price-item <file> "<item>" '$180' --status <...> --source "<...>"`: one price on
+/// `buildos price-item <file> "<item>" '$180' --status <...> --source "<...>"`: one price on
 /// the line named for an item, on every one of it set in the job (call 157).
 pub(super) fn price_item(args: &[String]) -> Result<(), String> {
-    use plumbline_world::editing as ed;
+    use buildos_world::editing as ed;
     let [_, path, item, price, rest @ ..] = args else {
-        return Err("price-item takes a file, an item's name, a price and then --status and --source: plumbline price-item <file> \"B18\" '$180' --status Assumed --source \"supplier quote\"".into());
+        return Err("price-item takes a file, an item's name, a price and then --status and --source: buildos price-item <file> \"B18\" '$180' --status Assumed --source \"supplier quote\"".into());
     };
     let (mut status, mut source) = (None, None);
     let mut it = rest.iter();
@@ -160,8 +160,8 @@ pub(super) fn price_item(args: &[String]) -> Result<(), String> {
 
 /// The price list as the model gives its rows (call 207): a row for each material of the job (the starter's too, call 384) and each item
 /// that a line is made of or that has a price; what a line waits on first, what no line is made of last; each with its lines, its things and the dollars riding. Nothing here is counted or summed.
-pub(super) fn price_list_said(job: &mut plumbline_world::Job) -> String {
-    use plumbline_world::pricelist::{price_list, PriceCell};
+pub(super) fn price_list_said(job: &mut buildos_world::Job) -> String {
+    use buildos_world::pricelist::{price_list, PriceCell};
     let list = price_list(job);
     let mut out = String::from("flags:  ~ Assumed    ? Unknown    (no mark) Known\n");
     if list.rows.is_empty() {
@@ -204,15 +204,15 @@ pub(super) fn price_list_said(job: &mut plumbline_world::Job) -> String {
     out
 }
 
-pub(super) fn compared_said(job: &mut plumbline_world::Job) -> String {
-    use plumbline_world::tables;
+pub(super) fn compared_said(job: &mut buildos_world::Job) -> String {
+    use buildos_world::tables;
     let money = view::money;
     let signed = |x: f64| format!("{}${}", if x < 0.0 { "-" } else { "+" }, view::figure(x.abs(), 2));
     let est = view::estimate(job);
     let all = tables::compare(job);
     let mut out = String::from("flags:  ~ Assumed    ? Unknown    (no mark) Known\n");
     if all.is_empty() {
-        out.push_str("No prior estimate has been brought into this job: plumbline import prior <file> <estimate.csv> --status Assumed --source \"...\"\n");
+        out.push_str("No prior estimate has been brought into this job: buildos import prior <file> <estimate.csv> --status Assumed --source \"...\"\n");
     }
     for c in all {
         let _ = writeln!(out, "\n{}{} [{}], set against this job  ({})", match c.status { Status::Known => "", Status::Assumed => "~ ", Status::Unknown => "? " }, c.name, c.path, c.source);
@@ -294,20 +294,20 @@ pub(super) fn compared_said(job: &mut plumbline_world::Job) -> String {
     out
 }
 
-/// `plumbline kind <file> [<file> ...]`: what each file is, one line to a file, by the one rule (call 242 point 1). Nothing is
+/// `buildos kind <file> [<file> ...]`: what each file is, one line to a file, by the one rule (call 242 point 1). Nothing is
 /// brought in and nothing is changed.
 pub(super) fn kind_verb(args: &[String]) -> Result<(), String> {
     if args.len() < 2 {
-        return Err("kind takes the files to be looked at: plumbline kind <file> [<file> ...]".to_string());
+        return Err("kind takes the files to be looked at: buildos kind <file> [<file> ...]".to_string());
     }
     for f in &args[1..] {
         if f.starts_with("--") {
-            return Err(format!("kind does not take {f}: plumbline kind <file> [<file> ...]"));
+            return Err(format!("kind does not take {f}: buildos kind <file> [<file> ...]"));
         }
     }
     let mut out = String::new();
     for f in &args[1..] {
-        let _ = writeln!(out, "{}", plumbline_files::kind::line(f));
+        let _ = writeln!(out, "{}", buildos_files::kind::line(f));
     }
     let _ = std::io::stdout().write_all(out.as_bytes());
     Ok(())

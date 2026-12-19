@@ -12,8 +12,8 @@
 # (demos/wallruns-before.txt): none lost, none sound then in doubt now. Python 3, standard library only.
 set -uo pipefail
 cd "$(dirname "$0")/.."
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet -p plumbline || exit 1; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos || exit 1; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 A=(--status Assumed --source "made-up sheet")
 made() { grep -oE '[a-z]+-[0-9]+' <<<"$1" | head -1; }

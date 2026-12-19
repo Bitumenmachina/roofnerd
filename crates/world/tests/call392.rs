@@ -6,13 +6,13 @@
 mod common;
 
 use common::{wall, walled};
-use plumbline_world::editing::Entered;
-use plumbline_world::file::{load, save};
-use plumbline_world::pricelist::{price_list, set_price};
-use plumbline_world::tables;
-use plumbline_world::value::Status;
-use plumbline_world::view;
-use plumbline_world::*;
+use buildos_world::editing::Entered;
+use buildos_world::file::{load, save};
+use buildos_world::pricelist::{price_list, set_price};
+use buildos_world::tables;
+use buildos_world::value::Status;
+use buildos_world::view;
+use buildos_world::*;
 
 const LAP: &str = "Exterior wall, 2x6, lap siding";
 const BRICK: &str = "Exterior wall, 2x6, brick veneer";
@@ -21,7 +21,7 @@ const GYPSUM: &str = "Gypsum board, hung and finished";
 const A: Status = Status::Assumed;
 
 fn rows(text: &str) -> Vec<Vec<String>> {
-    plumbline_world::building::shape::csv_rows(text)
+    buildos_world::building::shape::csv_rows(text)
 }
 
 /// The starter, one storey, and two walls 20 ft long and 9 ft high with no opening. (job, wall 1, wall 2)
@@ -208,13 +208,13 @@ fn an_item_priced_across_its_things_prices_their_one_material_once_and_every_lin
     // Two B18 base boxes set in a run along one wall of a made-up kitchen: each carries a Material line named "B18".
     let how = || Entered { status: A, source: "made-up" };
     let mut job = Job::new("Two made-up boxes (not a real job)", "test", "2026-12-17");
-    let level = plumbline_world::editing::storey(&mut job, "ground", "0 ft", "9 ft", how()).unwrap();
-    let w6 = plumbline_world::editing::wall_type(&mut job, "w6", "6 in", how()).unwrap();
-    let walls = plumbline_world::editing::walls(&mut job, &level, &w6, &[[0.0, 0.0], [24.0, 0.0], [24.0, 16.0], [0.0, 16.0]], true, plumbline_world::editing::Top::Height("9 ft"), how()).unwrap();
-    let kitchen = plumbline_world::editing::room(&mut job, &level, "Kitchen", [12.0, 8.0], how()).unwrap();
+    let level = buildos_world::editing::storey(&mut job, "ground", "0 ft", "9 ft", how()).unwrap();
+    let w6 = buildos_world::editing::wall_type(&mut job, "w6", "6 in", how()).unwrap();
+    let walls = buildos_world::editing::walls(&mut job, &level, &w6, &[[0.0, 0.0], [24.0, 0.0], [24.0, 16.0], [0.0, 16.0]], true, buildos_world::editing::Top::Height("9 ft"), how()).unwrap();
+    let kitchen = buildos_world::editing::room(&mut job, &level, "Kitchen", [12.0, 8.0], how()).unwrap();
     tables::items_in(&mut job, &rows(tables::STARTER_ITEMS), None).unwrap();
-    let codes = plumbline_world::editing::box_list("B18 B18").unwrap();
-    let run = plumbline_world::editing::cabinets(&mut job, &level, &walls[0], &kitchen, "1 ft", &codes, false, how()).unwrap();
+    let codes = buildos_world::editing::box_list("B18 B18").unwrap();
+    let run = buildos_world::editing::cabinets(&mut job, &level, &walls[0], &kitchen, "1 ft", &codes, false, how()).unwrap();
     let things: Vec<String> = run.boxes.iter().map(|b| b.0.clone()).collect();
     assert_eq!(things.len(), 2);
     job.add_material("Made-up cabinet box", "EA").unwrap();
@@ -222,7 +222,7 @@ fn an_item_priced_across_its_things_prices_their_one_material_once_and_every_lin
         job.set_made_of(t, Some("B18"), "Made-up cabinet box").unwrap();
     }
     job.derive();
-    let done = plumbline_world::editing::price_item(&mut job, "B18", "$180", A, "made-up quote").unwrap();
+    let done = buildos_world::editing::price_item(&mut job, "B18", "$180", A, "made-up quote").unwrap();
     assert_eq!(done.priced.len(), 2);
     job.derive();
     for t in &things {
@@ -278,7 +278,7 @@ fn unknown_on_a_line_whose_material_has_a_price_says_it_has_no_price_of_its_own(
 /// Call 393 (T3): the other lines a price typed on a line priced are named, five at most, then how many more.
 #[test]
 fn the_other_lines_priced_are_named_five_then_how_many_more() {
-    use plumbline_world::pricelist::also_priced_said;
+    use buildos_world::pricelist::also_priced_said;
     assert_eq!(also_priced_said(&[]), None);
     let seven: Vec<(String, String)> = (1..=7).map(|i| ("Wall sheathing".to_string(), format!("wall {i}"))).collect();
     assert_eq!(also_priced_said(&seven[..1]).as_deref(), Some("also priced: \"Wall sheathing\" on wall 1"));

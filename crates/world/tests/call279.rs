@@ -2,9 +2,9 @@
 //! jacket's thickness is what the model holds so that a cable takes room and clashes; a
 //! cable's size is its conductors, which the model does not hold, so its tag says so.
 
-use plumbline_world::building;
-use plumbline_world::sample::house;
-use plumbline_world::*;
+use buildos_world::building;
+use buildos_world::sample::house;
+use buildos_world::*;
 
 #[test]
 fn a_cables_tag_says_what_it_carries_and_that_its_size_is_not_known() {

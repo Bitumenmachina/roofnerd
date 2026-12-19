@@ -1,5 +1,5 @@
 [package]
-name = "plumbline-files"
+name = "buildos-files"
 description = "What a file is, and the one place files come into a job and go out of it"
 version.workspace = true
 edition.workspace = true
@@ -7,8 +7,8 @@ license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-plumbline-world = { path = "../world" }
-plumbline-plans = { path = "../plans" }
-plumbline-sheets = { path = "../sheets" }
-plumbline-ifc = { path = "../ifc" }
-plumbline-bodies = { path = "../bodies" }
+buildos-world = { path = "../world" }
+buildos-plans = { path = "../plans" }
+buildos-sheets = { path = "../sheets" }
+buildos-ifc = { path = "../ifc" }
+buildos-bodies = { path = "../bodies" }

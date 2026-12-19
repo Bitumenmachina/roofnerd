@@ -7,9 +7,9 @@
 # Every step fails the script if the program does not do what the step says.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-# PLUMBLINE_BIN names a folder holding a program already built: it is used as it is and nothing is built.
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet -p plumbline; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"
+# BUILDOS_BIN names a folder holding a program already built: it is used as it is and nothing is built.
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
 J="$T/job.json"

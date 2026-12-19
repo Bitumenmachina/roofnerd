@@ -12,8 +12,8 @@ use bevy::prelude::*;
 use crate::model::{Doc, Entry, Snapshot, Tab, Tone};
 use crate::panels::{pretty, row as pick_row, tone_ink, total, Cameras, Scrolls};
 use crate::theme::{self, rounded, status_chip, swatch, text, Fonts, Weight};
-use plumbline_world::value::Status;
-use plumbline_world::{units, view, Discipline, Kind};
+use buildos_world::value::Status;
+use buildos_world::{units, view, Discipline, Kind};
 
 /// How much of the sheet window its heading and its tabs take at the top, and its line
 /// of status at the foot: what scrolls shows between them.
@@ -273,8 +273,8 @@ fn priced_as_groups(t: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap
                 c.spawn(Node { flex_direction: FlexDirection::Column, padding: UiRect { left: px(20.0), ..default() }, ..default() }).with_children(|i| {
                     pick_row(i, false, format!("Priced as {assembly}"), move |doc| {
                         let done = match &path {
-                            Some(p) => plumbline_world::editing::type_priced_as(&mut doc.job, p, Some(&pick)),
-                            None => plumbline_world::editing::kind_priced_as(&mut doc.job, kind, Some(&pick)),
+                            Some(p) => buildos_world::editing::type_priced_as(&mut doc.job, p, Some(&pick)),
+                            None => buildos_world::editing::kind_priced_as(&mut doc.job, kind, Some(&pick)),
                         };
                         match done {
                             Ok(done) => {
@@ -748,7 +748,7 @@ fn set_down(t: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &Snapshot, level:
 /// what was not tested. A row selects the second of its two elements, which is the run or
 /// the thing rather than the wall, so the model shows where.
 fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
-    use plumbline_world::building::clash::{Clash, NEVER_TESTED};
+    use buildos_world::building::clash::{Clash, NEVER_TESTED};
     let found = match &snap.clashes {
         Some(Ok(found)) => found,
         Some(Err(why)) => return nothing(p, fonts, &format!("Clashes not run: {why}")),
@@ -936,7 +936,7 @@ fn verify(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsho
 
 /// This job set beside one or two other layouts of it (call 154): each a job file kept in
 /// the same folder, picked from a list. The table is `view::options`, in the rows and the
-/// words `plumbline options` gives; nothing is worked out here and nothing is written to
+/// words `buildos options` gives; nothing is worked out here and nothing is written to
 /// any file.
 fn layouts(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
     p.spawn(theme::card(Node { flex_direction: FlexDirection::Column, padding: UiRect::axes(px(16.0), px(14.0)), row_gap: px(10.0), flex_shrink: 0.0, ..default() })).with_children(|c| {
@@ -1040,7 +1040,7 @@ fn layouts(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
     };
     let last = options.titles.len().saturating_sub(1);
     // Where two layouts have one title, each column is headed by its title and its file's
-    // name, as `plumbline options` heads them (call 157): two job costs are not set side by
+    // name, as `buildos options` heads them (call 157): two job costs are not set side by
     // side under the same words.
     let files: Vec<String> = std::iter::once(doc.path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()).chain(doc.beside.iter().map(|b| b.file.clone())).collect();
     let one_title = options.titles.iter().enumerate().any(|(i, t)| options.titles[..i].contains(t));
@@ -1108,7 +1108,7 @@ fn layouts(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
 }
 
 /// A figure of money as the sheet says it: the amount, or that there is none.
-pub fn dollars(d: Option<&plumbline_world::Derived>) -> (String, Status) {
+pub fn dollars(d: Option<&buildos_world::Derived>) -> (String, Status) {
     match d {
         None => ("Not entered".into(), Status::Known),
         Some(d) => match d.value {
@@ -1147,7 +1147,7 @@ fn set_down_said(snap: &Snapshot) -> Option<String> {
 /// columns, the recap, and the suppliers side by side. Every figure is the world's
 /// (`view::estimate`); nothing is added up here.
 fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
-    use plumbline_world::{Class, Column};
+    use buildos_world::{Class, Column};
     let Some(est) = &snap.estimate else { return };
     if est.lines.is_empty() && est.allowance_on.is_empty() {
         nothing(p, fonts, "No line items or allowances in this job.");
@@ -1163,7 +1163,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
         }
         return;
     }
-    let money = |d: &plumbline_world::Derived| dollars(Some(d));
+    let money = |d: &buildos_world::Derived| dollars(Some(d));
     // The recap first: what the job comes to and how the price is built is what the
     // sheet is opened for. Then the same cost by division, then every line.
     table(p, fonts, "Recap", String::new(), |t| {
@@ -1224,7 +1224,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
             Some(x) => line(t, "Job cost".to_string(), match (est.allowance_on.is_empty(), est.job_cost.members - est.allowances.members) { (true, n) => lines_of(n), (false, 0) => "allowances only".to_string(), (false, n) => format!("{} and allowances", lines_of(n)) }, rests(est.job_cost.assumed), view::money(x), est.job_cost.status, true),
             None => line(t, "Job cost".to_string(), "no line item with a cost type is priced".to_string(), String::new(), "Unknown".to_string(), Status::Unknown, true),
         }
-        let rate = |v: Option<&plumbline_world::Val<f64>>| v.and_then(|v| v.value.map(|x| format!("at {} %", view::rate(x)))).unwrap_or_default();
+        let rate = |v: Option<&buildos_world::Val<f64>>| v.and_then(|v| v.value.map(|x| format!("at {} %", view::rate(x)))).unwrap_or_default();
         for (name, d, at, strong) in [("Overhead", &est.overhead, rate(est.markup.as_ref().map(|m| &m.overhead)), false), ("Profit", &est.profit, rate(est.markup.as_ref().map(|m| &m.profit)), false), ("Price", &est.price, String::new(), true)] {
             let (said, status) = if name == "Price" { price_said(est, true) } else { money(d) };
             // The box where the percentage is typed says it has not been entered (call 292, point 3); the row's dollars say "Unknown".
@@ -1547,7 +1547,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                     let (path, line) = (l.path.clone(), l.description.clone());
                     editable(c, fonts, format!("Quantity of {} on {}", l.description, l.element), amount(l.priced.value, places, &l.priced.unit), theme::status_ink(l.priced.status), typing(Entry::Quantity), move |doc| {
                         doc.select(&path);
-                        let now = doc.job.find(&path).and_then(|e| doc.job.world.get::<plumbline_world::Cost>(e)).and_then(|c| c.lines.iter().find(|x| x.description == line).map(|x| x.quantity.replace('_', " "))).unwrap_or_default();
+                        let now = doc.job.find(&path).and_then(|e| doc.job.world.get::<buildos_world::Cost>(e)).and_then(|c| c.lines.iter().find(|x| x.description == line).map(|x| x.quantity.replace('_', " "))).unwrap_or_default();
                         doc.open(Entry::Quantity, &now);
                         // It opens holding what the line is priced by now: the first
                         // key typed replaces that, as typing over a filled field does.

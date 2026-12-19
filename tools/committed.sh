@@ -53,9 +53,9 @@ FROM="${COMMITTED_FROM:-$HERE/target}"
 for part in deps build .fingerprint; do
   [ -d "$FROM/debug/$part" ] && cp -al "$FROM/debug/$part" "$SCRATCH/debug/$part"
 done
-rm -rf "$SCRATCH"/debug/.fingerprint/plumbline* "$SCRATCH"/debug/build/plumbline*
+rm -rf "$SCRATCH"/debug/.fingerprint/buildos* "$SCRATCH"/debug/build/buildos*
 # (Where this folder has no build yet there is nothing to link in and nothing to take out: the check then builds everything afresh.)
-if [ -d "$SCRATCH/debug/deps" ]; then find "$SCRATCH/debug/deps" -maxdepth 1 \( -name 'plumbline*' -o -name 'libplumbline*' \) -delete; fi
+if [ -d "$SCRATCH/debug/deps" ]; then find "$SCRATCH/debug/deps" -maxdepth 1 \( -name 'buildos*' -o -name 'libbuildos*' \) -delete; fi
 trap 'rm -rf "$T" "$SCRATCH"' EXIT
 export CARGO_TARGET_DIR="$SCRATCH"
 # (COMMITTED_LEAN=1, where the disk is short: the workspace's own crates are built without the data a debugger

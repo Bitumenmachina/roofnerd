@@ -2,10 +2,10 @@
 //! and the dollars riding on it. The job and every figure are made up, and worked by
 //! hand in STATUS.md ("The verify-in-field list") before they are compared here.
 
-use plumbline_world::editing::{self as ed, Entered, Reading, Top};
-use plumbline_world::value::Status;
-use plumbline_world::vif::vif;
-use plumbline_world::*;
+use buildos_world::editing::{self as ed, Entered, Reading, Top};
+use buildos_world::value::Status;
+use buildos_world::vif::vif;
+use buildos_world::*;
 
 const KNOWN: Entered = Entered { status: Status::Known, source: "made-up plan" };
 const TRACED: Entered = Entered { status: Status::Assumed, source: "scaled off a made-up plan" };
@@ -108,7 +108,7 @@ fn a_line_on_two_things_in_question_is_counted_once_in_the_total() {
     m.job.derive();
     let list = vif(&mut m.job);
     assert_eq!((list.riding, list.riding_lines), (Some(758.40), 2));
-    let duct_rows: Vec<&plumbline_world::vif::Question> = list.questions.iter().filter(|q| q.path == m.duct).collect();
+    let duct_rows: Vec<&buildos_world::vif::Question> = list.questions.iter().filter(|q| q.path == m.duct).collect();
     assert_eq!(duct_rows.len(), 3);
     assert!(duct_rows.iter().all(|q| q.dollars == Some(240.00) && q.lines == 1), "{duct_rows:#?}");
     // Largest first: the two levels at $518.40, then the three at $240.00.
@@ -258,7 +258,7 @@ fn a_drawings_scale_is_a_question_with_everything_traced_over_it_riding() {
     // was read off the sheet, and the list did not ask after it. A made-up sheet 800
     // by 600, scaled from a 30 ft dimension; one wall traced over it, 30 ft long and
     // 9 ft tall, with gypsum board on its face at $2.00/SF: 270 SF, $540.00.
-    use plumbline_world::plans;
+    use buildos_world::plans;
     let mut job = Job::new("Traced (not a real job)", "test", "test");
     let read = Entered { status: Status::Assumed, source: "read off the drawing" };
     let ground = ed::storey(&mut job, "ground", "0 ft", "9 ft", KNOWN).unwrap();
@@ -419,7 +419,7 @@ fn a_pitch_made_steeper_says_what_the_job_cost_was_and_is() {
 fn the_list_goes_to_the_field_with_its_room_its_fractions_and_a_box_to_tick() {
     // Call 117. The sample whole house, priced: its air handler and water heater stand
     // in the utility room on the first floor, and the heat pump stands outside.
-    let mut job = plumbline_world::sample::house_priced();
+    let mut job = buildos_world::sample::house_priced();
     let list = vif::vif(&mut job);
     let of = |name: &str| list.questions.iter().find(|q| q.clash.is_none() && q.name == name).unwrap();
     assert_eq!(of("air handler").where_said(), "first floor, utility");

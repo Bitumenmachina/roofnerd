@@ -6,7 +6,7 @@ cannot call it. It moves to `crates/files`, which both can call. Nothing a perso
 changes: this demonstration holds the command line to what it said and wrote before,
 to the letter.
 
-    demos/sheetroad.sh        # PLUMBLINE_OLD=<a folder holding the program as it was>
+    demos/sheetroad.sh        # BUILDOS_OLD=<a folder holding the program as it was>
 
 ## The sheets (all made up, drawn by scripts already in `demos/`)
 

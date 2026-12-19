@@ -4,7 +4,7 @@
     tools/workbook.py <workbook.xlsx>
     tools/workbook.py <workbook.xlsx> --set <sheet> <element> <line> <new unit cost>
 
-Reads the workbook this program writes (`plumbline export estimate job out.xlsx`) and
+Reads the workbook this program writes (`buildos export estimate job out.xlsx`) and
 works every formula in it out again from the cells the formula names, knowing only
 ROUND, SUM, SUMIF, COUNT, COUNTIF, COUNTIFS, IF, OR, comparisons, the four operations, brackets and
 cell references. It knows nothing

@@ -117,7 +117,7 @@ pub fn find_level_by(scan: &Scan, wanted: Option<f64>, method: Method) -> Found 
 
 pub(super) fn find_level_inner(scan: &Scan, wanted: Option<f64>, method: Method) -> Found {
     if scan.points.len() >= crate::found_188::PROGRESS_FROM {
-        crate::found_188::progress(&format!("reading {} points for walls", plumbline_world_figure(scan.points.len())));
+        crate::found_188::progress(&format!("reading {} points for walls", buildos_world_figure(scan.points.len())));
     }
     let lv = levels(scan);
     if lv.len() < 2 {
@@ -131,18 +131,18 @@ pub(super) fn find_level_inner(scan: &Scan, wanted: Option<f64>, method: Method)
     let shift = lv[k].floor - base;
     let sub = Scan { points: scan.points.iter().filter(|p| p[2] > lo_cut && p[2] < hi_cut).map(|p| [p[0], p[1], p[2] - shift]).collect(), lost: Vec::new() };
     let mut out = find_one(&sub, method);
-    let list = at.iter().map(|h| plumbline_units(*h)).collect::<Vec<_>>();
+    let list = at.iter().map(|h| buildos_units(*h)).collect::<Vec<_>>();
     let list = match list.as_slice() {
         [a, b] => format!("{a} and {b}"),
         many => format!("{} and {}", many[..many.len() - 1].join(", "), many[many.len() - 1]),
     };
     let asked = match wanted {
-        Some(h) if (at[k] - h).abs() > LEVEL_NEAR => format!(", and the level asked for is {} above the lowest floor: the nearest is found", plumbline_units(h)),
+        Some(h) if (at[k] - h).abs() > LEVEL_NEAR => format!(", and the level asked for is {} above the lowest floor: the nearest is found", buildos_units(h)),
         _ => String::new(),
     };
     out.levels = at;
     out.level_found = Some(k);
-    out.level_note = Some(format!("the scan holds {} levels: floors at {list}; the level found is the one whose floor is at {}, alone (find another by naming its level){asked}", lv.len(), plumbline_units(out.levels[k])));
+    out.level_note = Some(format!("the scan holds {} levels: floors at {list}; the level found is the one whose floor is at {}, alone (find another by naming its level){asked}", lv.len(), buildos_units(out.levels[k])));
     out
 }
 
@@ -169,7 +169,7 @@ pub(super) fn find_one(scan: &Scan, method: Method) -> Found {
     let describe = |blocks: &HashSet<(i64, i64)>| {
         let (x0, x1) = (blocks.iter().map(|b| b.0).min().unwrap_or(0), blocks.iter().map(|b| b.0).max().unwrap_or(0) + 1);
         let (y0, y1) = (blocks.iter().map(|b| b.1).min().unwrap_or(0), blocks.iter().map(|b| b.1).max().unwrap_or(0) + 1);
-        format!("from {} east, {} north to {} east, {} north", plumbline_units(x0 as f64 * 8.0), plumbline_units(y0 as f64 * 8.0), plumbline_units(x1 as f64 * 8.0), plumbline_units(y1 as f64 * 8.0))
+        format!("from {} east, {} north to {} east, {} north", buildos_units(x0 as f64 * 8.0), buildos_units(y0 as f64 * 8.0), buildos_units(x1 as f64 * 8.0), buildos_units(y1 as f64 * 8.0))
     };
     let mut note = format!("the scan is not as thick everywhere: about {} to the square foot {}, and about {} to the square foot {}; each part is read by its own thickness and what each finds is joined", figure(z.thick_rho), describe(&z.thick), figure(z.thin_rho), describe(&z.thin));
     if let Some(why) = &thin.too_thin {

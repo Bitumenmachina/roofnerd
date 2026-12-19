@@ -1,8 +1,8 @@
 //! Call 208 points 2 to 4, in the model. Made-up jobs; the figures are worked by hand beside each test.
 
-use plumbline_world::editing::shapes as sh;
-use plumbline_world::tables;
-use plumbline_world::*;
+use buildos_world::editing::shapes as sh;
+use buildos_world::tables;
+use buildos_world::*;
 
 fn row(cells: &[&str]) -> Vec<String> {
     cells.iter().map(|c| c.to_string()).collect()

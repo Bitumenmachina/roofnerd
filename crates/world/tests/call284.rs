@@ -1,9 +1,9 @@
 //! A conduit's tag says it is one (call 284, point 2): "2 in power" read as a cable's size.
 //! Its size, the word "conduit", a comma, what it carries.
 
-use plumbline_world::building;
-use plumbline_world::sample::house;
-use plumbline_world::*;
+use buildos_world::building;
+use buildos_world::sample::house;
+use buildos_world::*;
 
 #[test]
 fn a_conduits_tag_says_it_is_a_conduit_its_size_and_what_it_carries() {

@@ -94,7 +94,7 @@ None is complete with evidence on one commit.
   2026-12-11 found and V2, V3, V5 and V6 still owe.
 - **The BIM file** carries no materials and the program's old name, and loses how
   sure a value is when read back (point 8).
-- **The name**: the crates and the commands are named plumbline, the repository
+- **The name**: the crates and the commands are named buildos, the repository
   roofnerd, the screen BuildOS; and the name BuildOS is in question (Q44,
   `record/research/survey-name-1218.md`).
 - **The repository**: the program is at the root and the record in one folder (call

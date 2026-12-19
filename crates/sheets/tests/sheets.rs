@@ -1,4 +1,4 @@
-use plumbline_sheets::{csv, read, sort_of, Sort};
+use buildos_sheets::{csv, read, sort_of, Sort};
 
 fn file(name: &str) -> Vec<u8> {
     std::fs::read(format!("{}/../../demos/tables/{name}", env!("CARGO_MANIFEST_DIR"))).unwrap()

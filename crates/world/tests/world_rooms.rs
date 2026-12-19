@@ -1,6 +1,6 @@
-use plumbline_world::sample::sample;
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_world::sample::sample;
+use buildos_world::value::Status;
+use buildos_world::*;
 
 #[allow(dead_code)]
 mod common;
@@ -10,7 +10,7 @@ use common::{measure_of, path_named, ft, named, piping, piece, thing, walled, wa
 
 #[test]
 fn a_room_is_the_space_its_walls_enclose_measured_inside_their_faces_and_to_their_centres() {
-    let mut job = plumbline_world::sample::house();
+    let mut job = buildos_world::sample::house();
     let first = path_named(&mut job, "first floor");
     let room_named = |job: &mut Job, name: &str| job.children().get(&first).unwrap().get(name).unwrap().clone();
     // The sample's first floor is 40 ft by 28 ft to the centres of its outside walls,
@@ -32,7 +32,7 @@ fn a_room_is_the_space_its_walls_enclose_measured_inside_their_faces_and_to_thei
     // The five rooms' areas to centre lines are the whole floor: 640 + 168 + 60 + 60 + 192.
     let gross: f64 = ["living room", "kitchen", "bath", "utility", "office"].iter().map(|n| room_named(&mut job, n)).collect::<Vec<_>>().iter().map(|r| measure_of(&mut job, r, "gross_area").value.unwrap()).sum();
     assert_eq!(gross, 1120.0);
-    let totals = plumbline_world::building::storey_totals(&mut job);
+    let totals = buildos_world::building::storey_totals(&mut job);
     assert_eq!(totals[0].floors.value, Some(1120.0));
     // And inside their walls they come to 614.7188 + 156.8164 + 53.5391 + 52.9375 + 179.9414
     // = 1,057.9532 SF: the rest is under the walls. (A total is the sum of the figures
@@ -47,14 +47,14 @@ fn a_room_is_the_space_its_walls_enclose_measured_inside_their_faces_and_to_thei
     // utility room shrinks by as much, with nothing typed on either room.
     let wet = room_named(&mut job, "wet wall");
     let e = job.find(&wet).unwrap();
-    job.world.get_mut::<plumbline_world::Wall>(e).unwrap().line = Val::known([[14.0, 23.0], [24.0, 23.0]], "ft", "test");
+    job.world.get_mut::<buildos_world::Wall>(e).unwrap().line = Val::known([[14.0, 23.0], [24.0, 23.0]], "ft", "test");
     job.derive();
     assert_eq!(measure_of(&mut job, &bath, "floor_area").value, Some(63.1641));
     let utility = room_named(&mut job, "utility");
     assert_eq!(measure_of(&mut job, &utility, "floor_area").value, Some(43.3125));
     // Say the wet wall does not bound rooms and the bath is both rooms' space: 10 by 12
     // to centre lines. The utility room, placed after it, is in a space that is taken.
-    job.world.get_mut::<plumbline_world::Wall>(e).unwrap().room_bounding = false;
+    job.world.get_mut::<buildos_world::Wall>(e).unwrap().room_bounding = false;
     job.derive();
     assert_eq!(measure_of(&mut job, &bath, "gross_area").value, Some(120.0));
     let lost = measure_of(&mut job, &utility, "floor_area");
@@ -90,19 +90,19 @@ fn a_room_that_is_not_closed_or_is_in_a_wall_has_no_area_and_says_why() {
     // A wall drawn by somebody's guess makes the room it bounds Assumed.
     let west = path_named(&mut job, "west");
     let e = job.find(&west).unwrap();
-    job.world.get_mut::<plumbline_world::Wall>(e).unwrap().line = Val::assumed([[0.0, 12.0], [0.0, 0.0]], "ft", "scaled off a sketch");
+    job.world.get_mut::<buildos_world::Wall>(e).unwrap().line = Val::assumed([[0.0, 12.0], [0.0, 0.0]], "ft", "scaled off a sketch");
     job.derive();
     assert_eq!(measure_of(&mut job, &r, "floor_area").status, Status::Assumed);
     // A wall of the storey that cannot be placed (nobody has its height) leaves every room
     // on the storey with no figure: whether it closes a room off is not known.
-    job.world.get_mut::<plumbline_world::Wall>(e).unwrap().height = Some(Val::unknown("ft", "not on the section"));
+    job.world.get_mut::<buildos_world::Wall>(e).unwrap().height = Some(Val::unknown("ft", "not on the section"));
     job.derive();
     let d = measure_of(&mut job, &r, "floor_area");
     assert_eq!(d.value, None);
     assert_eq!(d.note, "west cannot be placed (its height is not known), so what bounds the rooms of this level is not known");
     // A room on another storey is still measured, but is Assumed, and says what it assumes.
     let upper = job.add("job-0001", Kind::Storey, "upper").unwrap();
-    job.put(&upper, plumbline_world::Level { elevation: ft(10.0), height: ft(9.0), computation_height: None }).unwrap();
+    job.put(&upper, buildos_world::Level { elevation: ft(10.0), height: ft(9.0), computation_height: None }).unwrap();
     four_walls(&mut job, &upper, &t, 20.0, 12.0);
     let up = room(&mut job, &upper, "loft", [10.0, 6.0]);
     job.derive();
@@ -113,7 +113,7 @@ fn a_room_that_is_not_closed_or_is_in_a_wall_has_no_area_and_says_why() {
 
 #[test]
 fn rooms_close_at_corners_whatever_line_a_wall_was_drawn_on_and_an_island_is_taken_out() {
-    use plumbline_world::{Location, Wall};
+    use buildos_world::{Location, Wall};
     // A 10 ft by 10 ft square drawn clockwise on the walls' outside faces. The exterior
     // is to the left of the way a wall is drawn, so drawn clockwise the walls stand inside
     // the square. They are 6 in thick: 9 ft by 9 ft inside, 81 SF, 36 LF round; to their
@@ -152,7 +152,7 @@ fn rooms_close_at_corners_whatever_line_a_wall_was_drawn_on_and_an_island_is_tak
     let r = room(&mut job, &s, "west half", [5.0, 6.0]);
     job.derive();
     assert_eq!(measure_of(&mut job, &r, "gross_area").value, Some(240.0));
-    job.put(&s, plumbline_world::Level { elevation: ft(0.0), height: ft(10.0), computation_height: Some(ft(2.0)) }).unwrap();
+    job.put(&s, buildos_world::Level { elevation: ft(0.0), height: ft(10.0), computation_height: Some(ft(2.0)) }).unwrap();
     job.derive();
     assert_eq!(measure_of(&mut job, &r, "gross_area").value, Some(120.0));
     // Inside: 10 − 0.25 − 0.25 = 9.5 by 11.5 is 109.25.
@@ -161,8 +161,8 @@ fn rooms_close_at_corners_whatever_line_a_wall_was_drawn_on_and_an_island_is_tak
 
 #[test]
 fn a_room_in_the_file_has_to_be_under_a_storey_and_have_a_point_that_makes_sense() {
-    use plumbline_world::building::check_room;
-    use plumbline_world::Room;
+    use buildos_world::building::check_room;
+    use buildos_world::Room;
     assert!(check_room("r", Kind::Room, &Room { point: Val::known([1.0, 1.0], "ft", "test"), number: None }).is_ok());
     assert!(check_room("r", Kind::Room, &Room { point: Val::known([1.0, 1.0], "", "test"), number: None }).is_err());
     assert!(check_room("r", Kind::Room, &Room { point: Val::known([1.0, 1.0], "m", "test"), number: None }).is_err());
@@ -176,7 +176,7 @@ fn a_room_in_the_file_has_to_be_under_a_storey_and_have_a_point_that_makes_sense
     job.derive();
     assert_eq!(measure_of(&mut job, &r, "floor_area").note, "its point is not known");
     // A room under the job, not under a storey, does not load.
-    let mut job = plumbline_world::sample::house();
+    let mut job = buildos_world::sample::house();
     let text = file::save(&mut job);
     let (first, living) = (path_named(&mut job, "first floor"), path_named(&mut job, "living room"));
     let mut doc: serde_json::Value = serde_json::from_str(&text).unwrap();
@@ -242,7 +242,7 @@ fn a_job_is_priced_from_allowances_and_from_its_lines_and_the_two_are_set_agains
     // The job. Allowances: 11,739.36 + 2,770.73 + 480.00 = 14,990.09 over three elements,
     // of which the shed's 2,770.73 and the headwall's 480.00, 3,250.73, rest on the
     // assumed pitch.
-    let p = plumbline_world::view::pricing(&mut job);
+    let p = buildos_world::view::pricing(&mut job);
     assert_eq!((p.allowance.value, p.allowance.members, p.allowance.status, p.allowance.assumed), (Some(14990.09), 3, Status::Assumed, 3250.73));
     assert!(p.allowance.left_out.is_empty());
     // Detail: 13,206.78 + 438.00 = 13,644.78 over the two elements whose detail is whole.
@@ -278,7 +278,7 @@ fn a_job_is_priced_from_allowances_and_from_its_lines_and_the_two_are_set_agains
 fn money_is_never_silently_zero_and_a_flag_reaches_every_dollar_it_touches() {
     let mut job = sample();
     // No price anywhere: no element has a detail, no total has a figure, and none is $0.
-    let p = plumbline_world::view::pricing(&mut job);
+    let p = buildos_world::view::pricing(&mut job);
     assert_eq!((p.allowance.value, p.allowance.members), (None, 0));
     assert_eq!((p.detail.value, p.detail.members), (None, 0));
     assert_eq!(p.both, None);
@@ -336,7 +336,7 @@ fn money_is_never_silently_zero_and_a_flag_reaches_every_dollar_it_touches() {
 
 #[test]
 fn a_price_is_entered_for_the_unit_the_thing_is_priced_in_and_nothing_else() {
-    use plumbline_world::units::parse_price;
+    use buildos_world::units::parse_price;
     // The ways a price is typed.
     assert_eq!(parse_price("4.25", "$/SF"), Ok(4.25));
     assert_eq!(parse_price("$4.25", "$/SF"), Ok(4.25));
@@ -382,7 +382,7 @@ fn a_price_is_entered_for_the_unit_the_thing_is_priced_in_and_nothing_else() {
 
 #[test]
 fn a_room_is_no_surer_than_a_height_that_decides_whether_a_wall_bounds_it() {
-    use plumbline_world::Wall;
+    use buildos_world::Wall;
     // The box alone: 19.5 by 9.5 inside is 185.25 SF, 200 to centre lines, 58 LF round.
     let (mut job, s, t, r) = boxed();
     job.derive();
@@ -435,7 +435,7 @@ fn a_room_is_no_surer_than_a_height_that_decides_whether_a_wall_bounds_it() {
     // into this storey rests on that.
     let (mut job, _s, t, r) = boxed();
     let below = job.add("job-0001", Kind::Storey, "basement").unwrap();
-    job.put(&below, plumbline_world::Level { elevation: Val::assumed(Len::One(-10.0), "ft", "scaled off a section"), height: ft(10.0), computation_height: None }).unwrap();
+    job.put(&below, buildos_world::Level { elevation: Val::assumed(Len::One(-10.0), "ft", "scaled off a section"), height: ft(10.0), computation_height: None }).unwrap();
     wall(&mut job, &below, &t, "basement partition", [10.0, 0.0], [10.0, 10.0], 10.0);
     job.derive();
     let d = measure_of(&mut job, &r, "floor_area");
@@ -475,7 +475,7 @@ fn a_wall_with_nothing_entered_and_a_point_in_a_wall_leave_no_figure_standing() 
 
 #[test]
 fn a_partition_stops_at_the_face_of_a_wall_that_does_not_bound_rooms() {
-    use plumbline_world::Wall;
+    use buildos_world::Wall;
     // The box, a wall N across the middle that does not bound rooms, and a partition P
     // from N's line east to the east wall, at y = 5. With N not bounding, the room is the
     // whole box less P's body. P stops at N's face (x = 10.25), as BIMCraft joins it, and
@@ -503,8 +503,8 @@ fn a_partition_stops_at_the_face_of_a_wall_that_does_not_bound_rooms() {
 
 #[test]
 fn walls_join_within_a_hundredth_of_a_foot_and_no_further() {
-    use plumbline_world::building::check_wall;
-    use plumbline_world::Wall;
+    use buildos_world::building::check_wall;
+    use buildos_world::Wall;
     // The west wall stops 0.005 ft short of the corner: within the 0.01 ft two points are
     // told apart by, so it is the corner, and the room closes at the centre lines: 200 SF.
     let (mut job, s, t) = walled();
@@ -538,8 +538,8 @@ fn walls_join_within_a_hundredth_of_a_foot_and_no_further() {
 
 #[test]
 fn an_openings_area_is_its_size_and_where_it_is_matters_to_the_net() {
-    use plumbline_world::Opening;
-    let mut job = plumbline_world::sample::house();
+    use buildos_world::Opening;
+    let mut job = buildos_world::sample::house();
     let first = path_named(&mut job, "first floor");
     let south = job.children().get(&first).unwrap().get("south wall").unwrap().clone();
     let window = job.children().get(&south).unwrap().get("west window").unwrap().clone();
@@ -567,12 +567,12 @@ fn an_openings_area_is_its_size_and_where_it_is_matters_to_the_net() {
 
 #[test]
 fn an_open_connector_is_listed_where_its_run_would_be() {
-    use plumbline_world::building::takeoff;
-    use plumbline_world::{ConnectorKind::Pipe, Domain, InSystem, SystemInfo};
+    use buildos_world::building::takeoff;
+    use buildos_world::{ConnectorKind::Pipe, Domain, InSystem, SystemInfo};
     let (mut job, s, two, ..) = piping();
     let system = |job: &mut Job, name: &str, classification: &str| {
         let p = job.add("job-0001", Kind::System, name).unwrap();
-        job.put(&p, SystemInfo { discipline: plumbline_world::Discipline::Plumbing, classification: classification.into() }).unwrap();
+        job.put(&p, SystemInfo { discipline: buildos_world::Discipline::Plumbing, classification: classification.into() }).unwrap();
         p
     };
     let (cold, _drain) = (system(&mut job, "Cold water", "Domestic Cold Water"), system(&mut job, "Drain", "Sanitary"));

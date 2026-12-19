@@ -11,9 +11,6 @@ says where it came from. The program sends no job data and no costs anywhere.
 part, what does not, and what was run. The [manual](docs/manual/manual.md) shows how
 each thing is done, with a picture of each.
 
-(The two commands and the crates are still named `plumbline`, the program's working
-name. `record/DECISIONS.md` call 396 says why that waits.)
-
 ## Install on Linux
 
 Tested on Ubuntu 24.04. Three steps, in order.
@@ -46,7 +43,7 @@ git clone --depth 1 -b claude/nifty-tesla-qmn44n https://github.com/Bitumenmachi
 cd roofnerd
 cargo build                         # the first build takes a while: it builds the 3D engine
 cargo test --workspace              # the model, the command line, the window's crate
-cargo run -p plumbline-app          # a new job, job.json, in the model window and the sheet window
+cargo run -p buildos-app          # a new job, job.json, in the model window and the sheet window
 ```
 
 (The program is on the branch named there; the repository's default branch holds an
@@ -64,12 +61,12 @@ lists it to pick.
 A made-up whole house, priced in all sixteen divisions, to look at and take apart:
 
 ```
-cargo run -p plumbline -- sixteen house.json    # write the sample house
-cargo run -p plumbline -- estimate house.json   # its estimate, by division
-cargo run -p plumbline -- vif house.json        # what to verify in the field, by dollars
-cargo run -p plumbline -- clashes house.json    # what is in the same space as what
-cargo run -p plumbline-app -- house.json        # the model window and the estimate window
-cargo run -p plumbline                          # every verb, one line each
+cargo run -p buildos -- sixteen house.json    # write the sample house
+cargo run -p buildos -- estimate house.json   # its estimate, by division
+cargo run -p buildos -- vif house.json        # what to verify in the field, by dollars
+cargo run -p buildos -- clashes house.json    # what is in the same space as what
+cargo run -p buildos-app -- house.json        # the model window and the estimate window
+cargo run -p buildos                          # every verb, one line each
 ```
 
 [docs/using.md](docs/using.md) goes through the window and the command line task by

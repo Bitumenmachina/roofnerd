@@ -2,15 +2,15 @@
 # Loose ends at the command line (DECISIONS.md call 226; contract 226M; the six steps are in STATUS.md, "Loose ends at the command line: a
 # demonstration"). Every figure is made up. Run from the repository root:
 #   demos/loose-ends.sh
-# The cost of a try (step 2) is the program a person is given, a release build: PLUMBLINE_BIN names a folder holding the program and, where it is
+# The cost of a try (step 2) is the program a person is given, a release build: BUILDOS_BIN names a folder holding the program and, where it is
 # a release build (its folder is called release), a try over a tenth of a second ends the script. Where it is not (the build the tests use is
 # four times slower), the figure is said and the bound is not applied, and the script says so. Every step ends the script when the program does
 # not say what the step expects.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet -p plumbline; fi
-BIN="${PLUMBLINE_BIN:-$PWD/target/debug}"
-P="$BIN/plumbline"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos; fi
+BIN="${BUILDOS_BIN:-$PWD/target/debug}"
+P="$BIN/buildos"
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
 K=(--status Known --source "made up")
@@ -66,7 +66,7 @@ if [[ "$BIN" == */release ]]; then
   awk -v l="$LEAST" 'BEGIN{exit !(l < 0.1)}' || { echo "FAIL: a try takes $LEAST s in the program a person is given: over a tenth of a second"; exit 1; }
   printf '    a try takes %s s in the release build: under a tenth of a second\n' "$LEAST"
 else
-  printf '    a try takes %s s in %s: NOT the build a person is given, so the tenth-of-a-second bound is not applied here (run with PLUMBLINE_BIN=<a release folder>)\n' "$LEAST" "$BIN"
+  printf '    a try takes %s s in %s: NOT the build a person is given, so the tenth-of-a-second bound is not applied here (run with BUILDOS_BIN=<a release folder>)\n' "$LEAST" "$BIN"
 fi
 is "the job is byte for byte what it was" "$(sha256sum "$H" | cut -d' ' -f1)" "$SUM"
 # The next name the job would give: a wall made after the tries is named what it would have been without them.
@@ -163,5 +163,5 @@ is "the table's last heading" "$(head -1 "$T/r3.csv" | awk -F, '{print $NF}')" "
 
 echo "== 6. The sample whole house is what it was =="
 "$P" sixteen "$T/again.json" >/dev/null
-is "plumbline sixteen (sha256 begins)" "$(sha256sum "$T/again.json" | cut -c1-16)" "880d9fd3c364b5f7"
+is "buildos sixteen (sha256 begins)" "$(sha256sum "$T/again.json" | cut -c1-16)" "880d9fd3c364b5f7"
 echo "ok"

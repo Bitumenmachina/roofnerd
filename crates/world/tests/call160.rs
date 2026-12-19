@@ -1,10 +1,10 @@
 //! Call 160: what a wall the work opens may be hiding. The house is made up.
 
-use plumbline_world::editing as ed;
-use plumbline_world::file::{load, save};
-use plumbline_world::value::Status;
-use plumbline_world::vif::vif;
-use plumbline_world::*;
+use buildos_world::editing as ed;
+use buildos_world::file::{load, save};
+use buildos_world::value::Status;
+use buildos_world::vif::vif;
+use buildos_world::*;
 
 fn known() -> ed::Entered<'static> {
     ed::Entered { status: Status::Known, source: "made-up survey" }

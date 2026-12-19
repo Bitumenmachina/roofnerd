@@ -1,7 +1,7 @@
 use super::*;
 
-pub(super) fn takeoff(job: &mut plumbline_world::Job) -> String {
-    use plumbline_world::building;
+pub(super) fn takeoff(job: &mut buildos_world::Job) -> String {
+    use buildos_world::building;
     let said = |sum: &view::Sum| match (sum.value, sum.members) {
         (_, 0) => "none".to_string(),
         (Some(x), _) => format!("{} {}", view::figure(x, if sum.unit == "EA" { 0 } else { 2 }), sum.unit),
@@ -26,7 +26,7 @@ pub(super) fn takeoff(job: &mut plumbline_world::Job) -> String {
         format!("to build {}; existing to remain {}; to demolish {}", one(by[0]), one(by[1]), one(by[2]))
     };
     let mut out = String::from("flags:  ~ Assumed    ? Unknown    (no mark) Known\n");
-    let mut gone: Vec<String> = plumbline_world::components::demolished(&mut job.world).into_iter().collect();
+    let mut gone: Vec<String> = buildos_world::components::demolished(&mut job.world).into_iter().collect();
     gone.sort();
     let under = job.children();
     // Each thing's name by its path, for a total that says what it leaves out (call 319).
@@ -106,7 +106,7 @@ pub(super) fn takeoff(job: &mut plumbline_world::Job) -> String {
         }    }
     // Each roof: its planes, surface and squares, and its lines by kind (J27A-13: a
     // roof of 12 squares was not in the takeoff, and nothing said it was left out).
-    let roofs: Vec<(String, String)> = view::elements(job).into_iter().filter(|e| e.kind == plumbline_world::Kind::Roof).map(|e| (e.path, e.name)).collect();
+    let roofs: Vec<(String, String)> = view::elements(job).into_iter().filter(|e| e.kind == buildos_world::Kind::Roof).map(|e| (e.path, e.name)).collect();
     for (path, name) in roofs {
         let t = view::roof_totals(job, &path);
         let squares = view::in_squares(&t.surface);
@@ -184,10 +184,10 @@ pub(super) fn takeoff(job: &mut plumbline_world::Job) -> String {
 /// The job priced both ways and the two set against each other: each element that has an
 /// allowance or a cost line, then the totals, each saying what it rests on and what it
 /// leaves out. Every figure is worked out in the world; this only prints them.
-pub(super) fn price(job: &mut plumbline_world::Job) -> String {
+pub(super) fn price(job: &mut buildos_world::Job) -> String {
     let p = view::pricing(job);
     let money = view::money;
-    let amount = |d: &Option<plumbline_world::Derived>| match d {
+    let amount = |d: &Option<buildos_world::Derived>| match d {
         None => "none entered".to_string(),
         Some(d) => match d.value {
             Some(x) if d.unit == "$" => format!("{}{}", d.status.flag().trim_end(), money(x)).trim().to_string(),
@@ -319,7 +319,7 @@ pub(super) fn plainly(why: &str, args: &[String]) -> String {
             let named: Vec<String> = view::elements(&mut job).into_iter().filter(|e| e.name.eq_ignore_ascii_case(&typed)).map(|e| e.path).collect();
             let hint = match named.as_slice() {
                 [one] => format!("\n  a thing is given by its path, and {typed:?} is the name of {one}: give {one}"),
-                [] => "\n  a thing is given by its path, like wall-0004; `plumbline show <file>` lists everything in the job with its path".to_string(),
+                [] => "\n  a thing is given by its path, like wall-0004; `buildos show <file>` lists everything in the job with its path".to_string(),
                 many => format!("\n  a thing is given by its path, and {} things are called {typed:?}: {}", many.len(), many.join(", ")),
             };
             said.push_str(&hint);
@@ -332,7 +332,7 @@ pub(super) fn plainly(why: &str, args: &[String]) -> String {
 /// unit and one division on one row, division by division (`Estimate::by_item`; the
 /// estimate window's "The estimate, by item"). The same lines and the same money as
 /// `estimate`, added up; nothing is worked out here.
-pub(super) fn estimate_by_item(job: &mut plumbline_world::Job) -> String {
+pub(super) fn estimate_by_item(job: &mut buildos_world::Job) -> String {
     let est = view::estimate(job);
     let money = view::money;
     let mut out = String::from("flags:  ~ Assumed    ? Unknown    (no mark) Known\n");
@@ -344,7 +344,7 @@ pub(super) fn estimate_by_item(job: &mut plumbline_world::Job) -> String {
             let _ = writeln!(out, "  ! {said}");
         }
         // A bearing wall the work opens says what that needs, priced or not (call 167).
-        for (_, said) in plumbline_world::hidden::cautions(&mut job.world) {
+        for (_, said) in buildos_world::hidden::cautions(&mut job.world) {
             let _ = writeln!(out, "  ! {said}");
         }
         return out;
@@ -375,17 +375,17 @@ pub(super) fn estimate_by_item(job: &mut plumbline_world::Job) -> String {
             Some(x) => format!("${}/{}", view::rate(x), it.unit),
             None => it.no_one_price_said(),
         };
-        let class = it.class.map(plumbline_world::Class::title).unwrap_or("no cost type");
-        // A long name is cut and says it is cut; `plumbline estimate` has it whole.
+        let class = it.class.map(buildos_world::Class::title).unwrap_or("no cost type");
+        // A long name is cut and says it is cut; `buildos estimate` has it whole.
         let name: String = if it.description.chars().count() > 46 { format!("{}...", it.description.chars().take(43).collect::<String>()) } else { it.description.clone() };
         let _ = writeln!(out, "  {name:<48}{class:<20}{:>6} {quantity:>16} {at:>14} {:>15}", it.places, total(&it.amount));
     }
-    let _ = writeln!(out, "{:<108}{:>15}", "Job cost, as `plumbline estimate` has it (with what is carried as allowances)", total(&est.job_cost));
+    let _ = writeln!(out, "{:<108}{:>15}", "Job cost, as `buildos estimate` has it (with what is carried as allowances)", total(&est.job_cost));
     out
 }
 
-pub(super) fn estimate(job: &mut plumbline_world::Job) -> String {
-    use plumbline_world::{Class, Column, Derived};
+pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
+    use buildos_world::{Class, Column, Derived};
     let est = view::estimate(job);
     let money = view::money;
     let flagged = |d: &Derived| match d.value {
@@ -400,7 +400,7 @@ pub(super) fn estimate(job: &mut plumbline_world::Job) -> String {
             let _ = writeln!(out, "  ! {said}");
         }
         // A bearing wall the work opens says what that needs, priced or not (call 167).
-        for (_, said) in plumbline_world::hidden::cautions(&mut job.world) {
+        for (_, said) in buildos_world::hidden::cautions(&mut job.world) {
             let _ = writeln!(out, "  ! {said}");
         }
         return out;
@@ -408,19 +408,19 @@ pub(super) fn estimate(job: &mut plumbline_world::Job) -> String {
     let _ = writeln!(out, "\n{:<58}{:>14} {:>16} {:>13} {:>13} {:>13}", "THE SHEET", "priced", "at", "MATERIAL", "LABOR", "GENERAL");
     let mut last = String::new();
     // The lines the marks of a marked-up PDF made stand under the file's name (call 227 point 4).
-    let from_marks: std::collections::HashMap<String, (String, usize)> = plumbline_world::marks::lines_from_marks(job).into_iter().map(|(d, _, s)| (d, (s.file, s.page))).collect();
+    let from_marks: std::collections::HashMap<String, (String, usize)> = buildos_world::marks::lines_from_marks(job).into_iter().map(|(d, _, s)| (d, (s.file, s.page))).collect();
     let mut last_marks: Option<(String, usize)> = None;
     for l in &est.lines {
         if l.path != last {
             // The job itself is "the job", as the workbook has it, not its place in the file.
-            let _ = writeln!(out, "{}  [{}]  ({})", if l.kind == plumbline_world::Kind::Job { "the job" } else { l.element.as_str() }, l.kind.said(), l.path);
+            let _ = writeln!(out, "{}  [{}]  ({})", if l.kind == buildos_world::Kind::Job { "the job" } else { l.element.as_str() }, l.kind.said(), l.path);
             last = l.path.clone();
             last_marks = None;
         }
-        let src = if l.kind == plumbline_world::Kind::Job { from_marks.get(&l.description).cloned() } else { None };
+        let src = if l.kind == buildos_world::Kind::Job { from_marks.get(&l.description).cloned() } else { None };
         if src != last_marks {
             if let Some((file, page)) = &src {
-                let n = est.lines.iter().filter(|o| o.kind == plumbline_world::Kind::Job && from_marks.get(&o.description) == src.as_ref()).count();
+                let n = est.lines.iter().filter(|o| o.kind == buildos_world::Kind::Job && from_marks.get(&o.description) == src.as_ref()).count();
                 let _ = writeln!(out, "  from {file}, page {page}: {} of its marks, each Assumed, not priced, no division set", count(n, "line", "lines"));
             }
             last_marks = src;
@@ -543,7 +543,7 @@ pub(super) fn estimate(job: &mut plumbline_world::Job) -> String {
             let _ = writeln!(out, "  {:<20}{:>14}   ! {n} lines are priced at $0.00", "", "");
         }
     }
-    let rate = |v: Option<&plumbline_world::Val<f64>>| v.and_then(|v| v.value.map(|x| format!(" at {}{} %", v.status.flag().trim_end(), view::rate(x)))).unwrap_or_default();
+    let rate = |v: Option<&buildos_world::Val<f64>>| v.and_then(|v| v.value.map(|x| format!(" at {}{} %", v.status.flag().trim_end(), view::rate(x)))).unwrap_or_default();
     out.push_str(&line(&format!("Overhead{}", rate(est.markup.as_ref().map(|m| &m.overhead))), &est.overhead));
     out.push_str(&line(&format!("Profit{}", rate(est.markup.as_ref().map(|m| &m.profit))), &est.profit));
     out.push_str(&line("PRICE", &est.price));
@@ -565,7 +565,7 @@ pub(super) fn estimate(job: &mut plumbline_world::Job) -> String {
     if let Some(said) = pricing.allowances_alone_said() {
         let _ = writeln!(out, "  ! {said}");
     }
-    for (_, said) in plumbline_world::hidden::cautions(&mut job.world) {
+    for (_, said) in buildos_world::hidden::cautions(&mut job.world) {
         let _ = writeln!(out, "  ! {said}");
     }
     for lump in &pricing.lumps {
@@ -585,7 +585,7 @@ pub(super) fn estimate(job: &mut plumbline_world::Job) -> String {
     // The job cost again, division by division: all sixteen, and what is in none.
     if est.divisions.iter().any(|d| d.total.members > 0) || !est.allowance_on.is_empty() || est.no_division.members > 0 || !est.no_division.left_out.is_empty() || est.divisions.iter().any(|d| !d.total.left_out.is_empty()) {
         let _ = writeln!(out, "\nBY DIVISION");
-        let lines = |n: usize| plumbline_world::view::so_many(n, "line");
+        let lines = |n: usize| buildos_world::view::so_many(n, "line");
         for d in &est.divisions {
             // "none": no work in it. "no figure": work in it, and none of it priced
             // yet (the same two words the workbook and the PM's lens use, J17C-7).
@@ -628,7 +628,7 @@ pub(super) fn estimate(job: &mut plumbline_world::Job) -> String {
         if !est.allowance_on.is_empty() {
             let a = &est.allowances;
             let said = a.value.map(|x| format!("{}{}", a.status.flag().trim_end(), money(x))).unwrap_or_else(|| "no figure".to_string());
-            let _ = writeln!(out, "  allowances: {}, {said}: carried in the job cost as allowances, and in none of the sixteen", plumbline_world::view::so_many(est.allowance_on.len(), "allowance"));
+            let _ = writeln!(out, "  allowances: {}, {said}: carried in the job cost as allowances, and in none of the sixteen", buildos_world::view::so_many(est.allowance_on.len(), "allowance"));
         }
     }
 

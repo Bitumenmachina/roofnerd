@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The gable drawn (call 192, the window's half). The demonstration is written in STATUS.md, "The gable drawn: a demonstration,
 # written before it is built", with its figures worked by hand. Where a gable end is a rake the model gives each such wall its
-# top as a line of points (`plumbline gable`); the window draws the wall, and what it is dressed in on its outside, up to that
+# top as a line of points (`buildos gable`); the window draws the wall, and what it is dressed in on its outside, up to that
 # line and works nothing out: no height and no area. A wall under an eave is drawn as it was.
 #
 # The house of demos/trimw.sh (24 by 16 ft, 9 ft walls, a gable roof 1 ft out all round, ridge east-west, 6 in 12, the starter
@@ -12,7 +12,7 @@
 # `gable_panel<TAB>wall<TAB>figure<TAB>status`.
 #
 # Run from the repository root:
-#   [PLUMBLINE_BIN=<folder of the program>] [GABLE_BEFORE_BIN=<folder of the program before this work>] demos/gableendw.sh [folder]
+#   [BUILDOS_BIN=<folder of the program>] [GABLE_BEFORE_BIN=<folder of the program before this work>] demos/gableendw.sh [folder]
 # With GABLE_BEFORE_BIN the same views are taken on the program before, beside these, and the hip-roofed house is compared with
 # its picture there dot for dot. Without it those are said not to have been made, and nothing is compared.
 # Pictures (the model window; the program numbers a picture by the order it was taken in, and they are named here):
@@ -43,9 +43,9 @@ done
 python3 -c "import PIL, numpy" 2>/dev/null || { echo "demos/gableendw.sh needs python's PIL and numpy (the pictures are measured)"; exit 2; }
 ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 [ -e "$ICD" ] || { echo "demos/gableendw.sh needs a Vulkan driver; none at $ICD (set VK_ICD_FILENAMES)"; exit 2; }
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"; APP="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline-app"
-BEFORE_APP=""; [ -n "${GABLE_BEFORE_BIN:-}" ] && BEFORE_APP="$GABLE_BEFORE_BIN/plumbline-app"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"; APP="${BUILDOS_BIN:-$PWD/target/debug}/buildos-app"
+BEFORE_APP=""; [ -n "${GABLE_BEFORE_BIN:-}" ] && BEFORE_APP="$GABLE_BEFORE_BIN/buildos-app"
 OUT="${1:-$PWD/demos/captured/gableendw}"; mkdir -p "$OUT"
 T="$(mktemp -d)"; trap '[ -z "${GABLEEND_KEEP:-}" ] || cp -r "$T" "$GABLEEND_KEEP"; rm -rf "$T"' EXIT
 A=(--status Assumed --source "made-up tracing")
@@ -108,9 +108,9 @@ echo "$WEST $SOUTH $NORTH $EAST" > "$T/walls.txt"
 # One session: open <job>, take the views named, write a map beside each.
 # The keys that turn the view from the street corner to the street at the west end: the Left arrow held twice.
 cat > "$T/lib.sh" <<'LIB'
-st() { awk -F'\t' -v n="$1" '$1=="state" && $2==n {print $3}' "$PLUMBLINE_MAP"; }
-gable_at() { awk -F'\t' -v w="$1" '$1=="gable" && $2==w {print $3, $4}' "$PLUMBLINE_MAP"; }
-panel_said() { awk -F'\t' -v w="$1" '$1=="gable_panel" && $2==w {print $3 " " $4}' "$PLUMBLINE_MAP"; }
+st() { awk -F'\t' -v n="$1" '$1=="state" && $2==n {print $3}' "$BUILDOS_MAP"; }
+gable_at() { awk -F'\t' -v w="$1" '$1=="gable" && $2==w {print $3, $4}' "$BUILDOS_MAP"; }
+panel_said() { awk -F'\t' -v w="$1" '$1=="gable_panel" && $2==w {print $3 " " $4}' "$BUILDOS_MAP"; }
 panels_away() { strike Tab; }   # (call 266) one press of Tab puts all the glass away; Tab again brings it back
 turn_left() { focus; xdotool keydown Left; sleep 1.2; xdotool keyup Left; sleep 8; }
 # Press a control where it settles (the foot of the window shifts the panel switches when the pointer is over the model).
@@ -148,12 +148,12 @@ mkdir -p "\$OUT"
 open_window "$JG"
 panels_away; park; sleep 6
 shot                                                      # 01 the street corner
-cp "\$PLUMBLINE_MAP" "\$T/map-01.txt"
+cp "\$BUILDOS_MAP" "\$T/map-01.txt"
 [ -n "\$(gable_at \$WEST)" ] || fail "the map has no gable for the west wall"
 [ -z "\$(gable_at \$SOUTH)" ] || fail "the map has a gable for the south wall"
 turn_by -45; park; sleep 4                                # to the left, to the west end: where three holds of the Left arrow brought the view when this passed (44.7 degrees), now asked of the program
 shot                                                      # 02 the street at the west end
-cp "\$PLUMBLINE_MAP" "\$T/map-02.txt"
+cp "\$BUILDOS_MAP" "\$T/map-02.txt"
 read -r gx gy <<<"\$(gable_at \$WEST)"
 echo "pick the west wall in its gable at \$gx \$gy" >> "\$T/log.txt"
 click \$gx \$gy; park
@@ -161,7 +161,7 @@ sleep 4
 park; sleep 6                                             # (call 268, point 3) the panel stands while the wall is selected: no press to bring it up
 shot                                                      # 03 the west wall picked, its panel open
 strike Tab; park; sleep 4                                 # (call 268) Tab puts the glass away or brings it back: here, back, before the next control
-cp "\$PLUMBLINE_MAP" "\$T/map-03.txt"
+cp "\$BUILDOS_MAP" "\$T/map-03.txt"
 echo "the west wall's panel says: \$(panel_said \$WEST)" >> "\$T/log.txt"
 finishes_switch; [ "\$(st Finishes)" = off ] || fail "Finishes does not read off"
 shot                                                      # 04 Finishes off
@@ -196,7 +196,7 @@ panels_away; park; sleep 6
 at_model 10.3 -0.25 2.4; park; sleep 4   # (call 250: 10.3 ft east and 2.4 ft up on the south wall's outer face)
 park; sleep 6                                             # (call 268, point 3) the panel stands while the wall is selected
 shot                                                      # the south wall picked, its panel open
-cp "\$PLUMBLINE_MAP" "\$T/map-u.txt"; tail -1 "\$PLUMBLINE_MAP.said" > "\$T/said-u.txt"
+cp "\$BUILDOS_MAP" "\$T/map-u.txt"; tail -1 "\$BUILDOS_MAP.said" > "\$T/said-u.txt"
 close_window
 SESSION
 chmod +x "$T/session-u.sh"; touch "$T/startu"
@@ -224,14 +224,14 @@ shot                                                      # 01 the street corner
 # now asked of the program: counted in holds it came short in some runs and the roof's edge was picked.
 turn_by -89
 park; sleep 4
-cp "\$PLUMBLINE_MAP" "\$T/map-s2.txt"
+cp "\$BUILDOS_MAP" "\$T/map-s2.txt"
 read -r gx gy <<<"\$(awk -F'\t' -v w="\$NORTH" '\$1=="gable" && \$2==w {print \$3, \$4}' "\$T/map-s2.txt")"
 shot                                                      # 02 from the north
 echo "pick the north wall in its gable at \$gx \$gy" >> "\$T/log-s.txt"
 click \$gx \$gy; park; sleep 4
 park; sleep 6                                             # (call 268, point 3) the panel stands while the wall is selected
 shot                                                      # 03 the north wall picked, its panel open
-cp "\$PLUMBLINE_MAP" "\$T/map-s3.txt"
+cp "\$BUILDOS_MAP" "\$T/map-s3.txt"
 close_window
 SESSION
 chmod +x "$T/session-s.sh"; touch "$T/starts"

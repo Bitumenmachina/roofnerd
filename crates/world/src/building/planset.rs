@@ -187,7 +187,7 @@ pub fn level_plan(job: &mut Job, storey: &str) -> Result<LevelPlan, String> {
             Ok((pw, shape, span, _)) => {
                 let at = elevation + cut;
                 if !(pw.base <= at && at < pw.top) {
-                    walls_left_off.push((path, format!("it does not stand at {} above the floor, where the walls are cut", plumbline_roofing::drawing::feet_written(cut))));
+                    walls_left_off.push((path, format!("it does not stand at {} above the floor, where the walls are cut", buildos_roofing::drawing::feet_written(cut))));
                     continue;
                 }
                 let (length, length_status) = figures.get(&path).and_then(|m| m.get("plan_length")).map_or((None, Status::Unknown), |d| (d.value, d.status));
@@ -225,7 +225,7 @@ pub fn level_plan(job: &mut Job, storey: &str) -> Result<LevelPlan, String> {
         let at = elevation + cut;
         let base = walls[wi].wall.base;
         if !(base + sill <= at && at < base + head) {
-            openings_left_off.push((path, format!("it does not reach {} above the floor, where the walls are cut", plumbline_roofing::drawing::feet_written(cut))));
+            openings_left_off.push((path, format!("it does not reach {} above the floor, where the walls are cut", buildos_roofing::drawing::feet_written(cut))));
             continue;
         }
         // An opening is on the sheets its own mark puts it on, and one with no mark is new

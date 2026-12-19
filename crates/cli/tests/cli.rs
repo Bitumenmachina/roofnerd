@@ -7,12 +7,12 @@ use std::process::Command;
 fn an_argument_that_is_not_text_is_refused_not_a_panic() {
     use std::ffi::OsStr;
     use std::os::unix::ffi::OsStrExt;
-    let dir = std::env::temp_dir().join(format!("plumbline-cli-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("buildos-cli-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let job = dir.join("job.json");
-    assert!(Command::new(env!("CARGO_BIN_EXE_plumbline")).arg("sample").arg(&job).output().unwrap().status.success());
+    assert!(Command::new(env!("CARGO_BIN_EXE_buildos")).arg("sample").arg(&job).output().unwrap().status.success());
     let before = std::fs::read(&job).unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_plumbline")).arg("set").arg(&job).args(["plane-0017", "pitch"]).arg(OsStr::from_bytes(b"4\xff")).args(["--status", "Known", "--source", "x"]).output().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_buildos")).arg("set").arg(&job).args(["plane-0017", "pitch"]).arg(OsStr::from_bytes(b"4\xff")).args(["--status", "Known", "--source", "x"]).output().unwrap();
     let said = String::from_utf8_lossy(&out.stderr);
     assert_eq!(out.status.code(), Some(1), "{said}");
     assert!(said.contains("not readable text") && !said.contains("panicked"), "{said}");
@@ -23,10 +23,10 @@ fn an_argument_that_is_not_text_is_refused_not_a_panic() {
 #[test]
 fn a_reader_that_stops_listening_is_not_a_panic() {
     use std::process::Stdio;
-    let dir = std::env::temp_dir().join(format!("plumbline-pipe-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("buildos-pipe-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let job = dir.join("job.json");
-    let bin = env!("CARGO_BIN_EXE_plumbline");
+    let bin = env!("CARGO_BIN_EXE_buildos");
     assert!(Command::new(bin).arg("sample").arg(&job).output().unwrap().status.success());
     // Each command, with nobody reading what it prints (as under `| head -1`).
     let job_text = job.to_str().unwrap();
@@ -51,10 +51,10 @@ fn a_reader_that_stops_listening_is_not_a_panic() {
 /// (ninth judgment): one piece only assumed to be on a system makes its heading read `~`.
 #[test]
 fn a_takeoffs_heading_carries_the_flag_of_its_total() {
-    let dir = std::env::temp_dir().join(format!("plumbline-takeoff-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("buildos-takeoff-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let job = dir.join("house.json");
-    let bin = env!("CARGO_BIN_EXE_plumbline");
+    let bin = env!("CARGO_BIN_EXE_buildos");
     assert!(Command::new(bin).arg("house").arg(&job).output().unwrap().status.success());
     let takeoff = |job: &std::path::Path| String::from_utf8(Command::new(bin).arg("takeoff").arg(job).output().unwrap().stdout).unwrap();
     // As written, every run on the vent is known to be on it: 12.10 LF, no mark, one piece.
@@ -77,12 +77,12 @@ fn a_takeoffs_heading_carries_the_flag_of_its_total() {
 
 /// Run the program in a folder of its own; what it printed and whether it went through.
 fn run(dir: &std::path::Path, args: &[&str]) -> (bool, String) {
-    let out = Command::new(env!("CARGO_BIN_EXE_plumbline")).current_dir(dir).args(args).output().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_buildos")).current_dir(dir).args(args).output().unwrap();
     (out.status.success(), format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)))
 }
 
 fn folder(name: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("plumbline-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("buildos-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -133,7 +133,7 @@ fn a_refusal_says_what_to_give_instead() {
     assert!(run(&dir, &["material", "j.json", "Sheathing", "sheet"]).0);
     assert!(run(&dir, &[&["set", "j.json", "material-0006", "order", "32 SF/sheet"][..], &KNOWN[..]].concat()).0);
     let (ok, said) = run(&dir, &[&["set", "j.json", "wall-0004", "height", "8 ft 6 in"][..], &KNOWN[..]].concat());
-    assert!(!ok && said.contains("the height of a wall is not set this way") && said.contains("plumbline measure"), "{said}");
+    assert!(!ok && said.contains("the height of a wall is not set this way") && said.contains("buildos measure"), "{said}");
     let (ok, said) = run(&dir, &["line", "j.json", "wall-0004", "Fascia wrap", "plan_length * stretch_out", "--cost-type", "material"]);
     assert!(!ok && said.contains("Give the two together") && said.contains("--with"), "{said}");
     std::fs::remove_dir_all(&dir).unwrap();
@@ -379,10 +379,10 @@ fn the_estimate_is_read_by_item_and_comes_to_the_same_job_cost() {
     // footings, 2.9630 + 2.0741 + 2.9630 + 2.0741 = 10.0742 CY at a made-up $450.00,
     // are one row of 4 places at $4,533.40, under Division 3 at $32,485.40, and the
     // foot is the job cost `estimate` gives.
-    let dir = std::env::temp_dir().join(format!("plumbline-by-item-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("buildos-by-item-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let job = dir.join("job.json");
-    let bin = env!("CARGO_BIN_EXE_plumbline");
+    let bin = env!("CARGO_BIN_EXE_buildos");
     assert!(Command::new(bin).arg("sixteen").arg(&job).output().unwrap().status.success());
     let out = Command::new(bin).arg("estimate").arg(&job).arg("by-item").output().unwrap();
     let said = String::from_utf8_lossy(&out.stdout).to_string();
@@ -402,7 +402,7 @@ fn the_estimate_is_read_by_item_and_comes_to_the_same_job_cost() {
     // A word that is not a way to read it is refused, and says the two that are.
     let no = Command::new(bin).arg("estimate").arg(&job).arg("by-thing").output().unwrap();
     assert_eq!(no.status.code(), Some(1));
-    assert!(String::from_utf8_lossy(&no.stderr).contains("`plumbline estimate <file> by-item` is each item once"));
+    assert!(String::from_utf8_lossy(&no.stderr).contains("`buildos estimate <file> by-item` is each item once"));
     std::fs::remove_dir_all(&dir).unwrap();
 }
 

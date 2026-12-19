@@ -6,9 +6,9 @@
 use std::fs;
 use std::path::PathBuf;
 
-use plumbline_roofing::geom::{bounds, Shape};
-use plumbline_roofing::model::Document;
-use plumbline_roofing::wind::{self, ASD_FACTOR, SAFETY_FACTOR};
+use buildos_roofing::geom::{bounds, Shape};
+use buildos_roofing::model::Document;
+use buildos_roofing::wind::{self, ASD_FACTOR, SAFETY_FACTOR};
 
 fn demo() -> serde_json::Value {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/demo-job");
@@ -22,7 +22,7 @@ fn demo() -> serde_json::Value {
 fn solved() -> (Document, wind::SolvedWind) {
     let value = demo();
     let document = Document::read(&value).expect("the demo job reads");
-    let taper = plumbline_roofing::taper::solve(&document, 1);
+    let taper = buildos_roofing::taper::solve(&document, 1);
     let wind = wind::solve(&document, &taper, 1);
     (document, wind)
 }
@@ -82,7 +82,7 @@ fn the_bands_tile_the_roof_to_a_hundredth_of_a_square_foot() {
                 .shapes
                 .iter()
                 .flat_map(|s| {
-                    plumbline_roofing::geom::common_with(s, &theirs.shapes)
+                    buildos_roofing::geom::common_with(s, &theirs.shapes)
                         .into_iter()
                         .map(|piece| piece.square_feet())
                 })
@@ -220,7 +220,7 @@ fn a_roof_with_no_typed_height_has_no_zones_and_says_why() {
         ],
     });
     let document = Document::read(&value).expect("it reads");
-    let taper = plumbline_roofing::taper::solve(&document, 1);
+    let taper = buildos_roofing::taper::solve(&document, 1);
     let solved = wind::solve(&document, &taper, 1);
     let plan = solved.plans.first().expect("there is still a plan, saying nothing was solved");
     assert_eq!(plan.a_feet, None, "a band of nothing is not an answer");
@@ -253,7 +253,7 @@ fn a_pressure_typed_at_working_load_is_taken_as_it_stands() {
         ],
     });
     let document = Document::read(&value).expect("it reads");
-    let taper = plumbline_roofing::taper::solve(&document, 1);
+    let taper = buildos_roofing::taper::solve(&document, 1);
     let solved = wind::solve(&document, &taper, 1);
     let plan = solved.plans.first().expect("the plan is solved");
     assert_eq!(plan.basis, "working load");

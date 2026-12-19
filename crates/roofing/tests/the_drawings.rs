@@ -24,8 +24,8 @@
 use std::fs;
 use std::path::PathBuf;
 
-use plumbline_roofing::drawing::{drawings, feet_written, inches_written, Drawing, Drawings};
-use plumbline_roofing::{solve, taper, Document, Point};
+use buildos_roofing::drawing::{drawings, feet_written, inches_written, Drawing, Drawings};
+use buildos_roofing::{solve, taper, Document, Point};
 
 fn demo() -> serde_json::Value {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/demo-job");
@@ -36,9 +36,9 @@ fn demo() -> serde_json::Value {
     serde_json::json!({ "conditions": part("conditions.json"), "pages": part("pages/pages.json") })
 }
 
-fn drawn() -> (Document, plumbline_roofing::SolvedTaper, Drawings) {
+fn drawn() -> (Document, buildos_roofing::SolvedTaper, Drawings) {
     let raw = demo();
-    let solved = plumbline_roofing::solve(&raw, 1).expect("the demo job solves");
+    let solved = buildos_roofing::solve(&raw, 1).expect("the demo job solves");
     let document = Document::read(&raw).expect("the document reads");
     let all = drawings(&document, &solved.taper, &solved.walls, &solved.fastening);
     (document, solved.taper, all)
@@ -162,7 +162,7 @@ fn the_fastening_plan_draws_the_zones_and_says_what_they_were_set_out_to() {
     // place, and on a roof with a bump in it that is not a theoretical worry.
     for word in plan.texts.iter().filter(|t| t.role == "label") {
         let held = roof.zones.iter().any(|z| {
-            z.shapes.iter().any(|piece| plumbline_roofing::geom::on_or_in(word.at, &piece.ring))
+            z.shapes.iter().any(|piece| buildos_roofing::geom::on_or_in(word.at, &piece.ring))
         });
         assert!(held, "\"{}\" is drawn off every zone", word.text);
     }
@@ -422,5 +422,5 @@ fn the_core_and_the_engine_stack_a_roof_in_the_same_order() {
         .collect();
 
     assert!(!engine.is_empty(), "the list read empty: {list}");
-    assert_eq!(engine, plumbline_roofing::LAYER_ORDER.to_vec());
+    assert_eq!(engine, buildos_roofing::LAYER_ORDER.to_vec());
 }

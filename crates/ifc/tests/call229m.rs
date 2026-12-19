@@ -6,9 +6,9 @@
 //! every number the file says of itself, then hands the parts back. The BIM file is read by a small evaluator of the plain shapes the
 //! writer writes (a rectangle, a circle or an outline pushed along an axis; a face), so each part is held to the BIM file's own box.
 
-use plumbline_ifc::step::{self, V};
-use plumbline_ifc::{gltf, write};
-use plumbline_world::*;
+use buildos_ifc::step::{self, V};
+use buildos_ifc::{gltf, write};
+use buildos_world::*;
 use serde_json::Value;
 use std::collections::HashMap;
 

@@ -6,8 +6,8 @@
 //! each way, where every "no more than a share of the thing" bites; the starter 36 in vanity (3 ft wide, 21 in
 //! deep, 34 1/2 in high); and a large thing, where every fixed size bites.
 
-use plumbline_world::building::forms::{Block, Form};
-use plumbline_world::building::shape;
+use buildos_world::building::forms::{Block, Form};
+use buildos_world::building::shape;
 
 const SIZES: [[f64; 3]; 3] = [[0.4, 0.3, 0.5], [3.0, 1.75, 2.875], [6.5, 3.0, 2.6]];
 
@@ -52,7 +52,7 @@ fn each_shapes_rows_give_the_blocks_the_code_gave_at_three_sizes() {
                     let v: Vec<f64> = t.split(',').map(|x| x.parse().unwrap()).collect();
                     [v[0], v[1], v[2]]
                 };
-                let want = Block { lo: corner(f[3]), hi: corner(f[4]), round: f[5] == "true", made: plumbline_world::building::forms::Made::named(f[6]).unwrap() };
+                let want = Block { lo: corner(f[3]), hi: corner(f[4]), round: f[5] == "true", made: buildos_world::building::forms::Made::named(f[6]).unwrap() };
                 assert_eq!(f[2].parse::<usize>().unwrap(), n, "{line}");
                 near(&rows[n], &want, &format!("{} at {size:?}, block {}", form.name(), n + 1));
                 n += 1;

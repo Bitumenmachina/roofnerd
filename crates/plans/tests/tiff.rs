@@ -1,7 +1,7 @@
 //! A TIFF comes in as a plan the way a PNG does (call 227 point 8). Every picture here is made up and
 //! written by the test with the format's own encoder; nothing is a real sheet.
 
-use plumbline_plans::{read, size_of, sort_of, Sort};
+use buildos_plans::{read, size_of, sort_of, Sort};
 use tiff::encoder::{colortype, Compression, DeflateLevel, TiffEncoder};
 
 /// A made-up picture: `w` by `h` dots, red across, green down, blue by a third.
@@ -111,7 +111,7 @@ fn a_picture_that_is_a_png_and_a_tiff_of_the_same_dots_is_the_same_plan() {
     for c in dots.chunks(3) {
         rgba.extend_from_slice(&[c[0], c[1], c[2], 255]);
     }
-    let png = plumbline_plans::png(&plumbline_plans::Picture { width: 30, height: 20, rgba }).unwrap();
+    let png = buildos_plans::png(&buildos_plans::Picture { width: 30, height: 20, rgba }).unwrap();
     let a = read(&png, 1).unwrap();
     let b = read(&tiff_of(&[(30, 20)], Compression::Lzw), 1).unwrap();
     assert_eq!(a.size, b.size);

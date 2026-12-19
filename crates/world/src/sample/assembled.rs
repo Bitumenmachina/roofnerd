@@ -165,7 +165,7 @@ fn own_assembly(name: &str, kind: Kind, on_ground: bool) -> Option<&'static str>
     })
 }
 
-/// The made-up whole house priced from the starter's assemblies and a made-up price list (`plumbline sixteen <file>
+/// The made-up whole house priced from the starter's assemblies and a made-up price list (`buildos sixteen <file>
 /// --assembled`). The same house as `house_priced()`: what the starter has no assembly for keeps the line `house_priced`
 /// gives it.
 pub fn house_assembled() -> Job {

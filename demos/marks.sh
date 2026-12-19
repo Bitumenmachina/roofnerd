@@ -6,9 +6,9 @@
 # Every step fails the script if the program does not say what the step expects.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-# PLUMBLINE_BIN names a folder holding a program already built: it is used as it is and nothing is built.
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet -p plumbline; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"
+# BUILDOS_BIN names a folder holding a program already built: it is used as it is and nothing is built.
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"
 D="$PWD/demos/marks"
 PL="$PWD/demos/plans"
 T="$(mktemp -d)"
@@ -190,6 +190,6 @@ refused "packed as old-style JPEG, which is not read" "$P" drawing "$T/job9.json
 
 echo "== 10. The sample whole house is written as it was =="
 "$P" sixteen "$T/h.json" >/dev/null
-is "plumbline sixteen, sha256" "$(sha256sum "$T/h.json" | cut -c1-16)" "880d9fd3c364b5f7"
+is "buildos sixteen, sha256" "$(sha256sum "$T/h.json" | cut -c1-16)" "880d9fd3c364b5f7"
 
 echo "all ten steps passed"

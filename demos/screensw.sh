@@ -19,7 +19,7 @@
 #   h  the same three screens under a window manager (openbox, with tint2 for the desktop's bar: outside programs, run and never linked,
 #      as the IFC checker is): each window with its title bar, measured: what the title bar and the desktop's bar take, beside the
 #      72 dots allowed for them (call 224, point 5)
-# Run from the repository root:  [PLUMBLINE_BIN=<folder>] [ONLY="a b c d e f"] [STATE=<folder>] demos/screensw.sh [pictures]
+# Run from the repository root:  [BUILDOS_BIN=<folder>] [ONLY="a b c d e f"] [STATE=<folder>] demos/screensw.sh [pictures]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 for tool in xvfb-run xdotool python3; do
@@ -28,8 +28,8 @@ done
 python3 -c "import PIL" 2>/dev/null || { echo "demos/screensw.sh needs python's PIL, to join the pictures"; exit 2; }
 ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 [ -e "$ICD" ] || { echo "demos/screensw.sh needs a Vulkan driver; none at $ICD (set VK_ICD_FILENAMES)"; exit 2; }
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"; APP="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline-app"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"; APP="${BUILDOS_BIN:-$PWD/target/debug}/buildos-app"
 OUT="${1:-$PWD/demos/captured/screensw}"; mkdir -p "$OUT"
 ONLY="${ONLY:-a b c d e f g h}"
 if [ -n "${STATE:-}" ]; then T="$STATE"; mkdir -p "$T"; else T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT; fi
@@ -41,14 +41,14 @@ K="$T/other.json"
 
 # What every session can do beside the kit of window.sh.
 cat > "$T/kit.sh" <<'KIT'
-mval() { awk -F'\t' -v a="$1" -v b="$2" '$1==a && $2==b {print $3, $4, $5, $6}' "$PLUMBLINE_MAP" | head -1; }
+mval() { awk -F'\t' -v a="$1" -v b="$2" '$1==a && $2==b {print $3, $4, $5, $6}' "$BUILDOS_MAP" | head -1; }
 # A window's place and size as the display itself has it: x y w h.
 geom() {
   local id; id="$(xdotool search --name "BuildOS: $1" | head -1)"
   eval "$(xdotool getwindowgeometry --shell "$id")"; echo "$X $Y $WIDTH $HEIGHT"
 }
 settle() { sleep "${1:-8}"; }
-keep_map() { cp "$PLUMBLINE_MAP" "$T/m-$NAME-$1.txt"; geom model > "$T/gm-$NAME-$1.txt"; geom sheet > "$T/gs-$NAME-$1.txt"; }
+keep_map() { cp "$BUILDOS_MAP" "$T/m-$NAME-$1.txt"; geom model > "$T/gm-$NAME-$1.txt"; geom sheet > "$T/gs-$NAME-$1.txt"; }
 # The model window drawn to a size, from its corner, the way a hand drags its edge.
 resize_model() { xdotool windowsize "$(xdotool search --name 'BuildOS: model' | head -1)" "$1" "$2"; settle 10; }
 KIT
@@ -74,7 +74,7 @@ WRAP
 
 # --- a: the largest screen, then the strip of the resize
 cat > "$T/steps-a.sh" <<'STEPS'
-export PLUMBLINE_SETTINGS="$T/settings-a.txt"; rm -f "$PLUMBLINE_SETTINGS"
+export BUILDOS_SETTINGS="$T/settings-a.txt"; rm -f "$BUILDOS_SETTINGS"
 open_window "$JOB"
 park; shot; keep_map open
 for w in 1600 1500 1400 1300 1200 1100 1000 1100 1200 1300 1400 1500 1600; do
@@ -84,7 +84,7 @@ close_window
 STEPS
 # --- b, c: the two smaller screens
 for s in b c; do cat > "$T/steps-$s.sh" <<'STEPS'
-export PLUMBLINE_SETTINGS="$T/settings-$NAME.txt"; rm -f "$PLUMBLINE_SETTINGS"
+export BUILDOS_SETTINGS="$T/settings-$NAME.txt"; rm -f "$BUILDOS_SETTINGS"
 open_window "$JOB"
 park; shot; keep_map open
 close_window
@@ -92,26 +92,26 @@ STEPS
 done
 # --- d: kept
 cat > "$T/steps-d.sh" <<'STEPS'
-export PLUMBLINE_SETTINGS="$T/settings-d.txt"; rm -f "$PLUMBLINE_SETTINGS"
+export BUILDOS_SETTINGS="$T/settings-d.txt"; rm -f "$BUILDOS_SETTINGS"
 open_window "$JOB"
 M="$(xdotool search --name 'BuildOS: model' | head -1)"; S="$(xdotool search --name 'BuildOS: sheet' | head -1)"
 xdotool windowsize "$M" 1300 800; xdotool windowmove "$M" 60 40; xdotool windowmove "$S" 1500 100; xdotool windowsize "$S" 900 700; settle 8
 on "Larger text"; settle 8; park; shot; keep_map set
 geom model > "$T/gm-d-set.txt"; geom sheet > "$T/gs-d-set.txt"
-sleep 3; cp "$PLUMBLINE_SETTINGS" "$T/settings-d-written.txt"
+sleep 3; cp "$BUILDOS_SETTINGS" "$T/settings-d-written.txt"
 strike Tab                                 # (call 269, point 2) the glass put away before the window is closed: Tab is of the moment and is not kept
 close_window
 open_window "$JOB"; park; shot; keep_map again
 close_window
 open_window "$OTHER"; park; shot; keep_map other
 close_window
-rm -f "$PLUMBLINE_SETTINGS"
+rm -f "$BUILDOS_SETTINGS"
 open_window "$JOB"; park; shot; keep_map removed
 close_window
 STEPS
 # --- e: lettering
 cat > "$T/steps-e.sh" <<'STEPS'
-export PLUMBLINE_SETTINGS="$T/settings-e.txt"; rm -f "$PLUMBLINE_SETTINGS"
+export BUILDOS_SETTINGS="$T/settings-e.txt"; rm -f "$BUILDOS_SETTINGS"
 open_window "$JOB"
 park; keep_map step0; shot
 on "Larger text"; settle 10; park; keep_map step1; shot
@@ -120,7 +120,7 @@ close_window
 STEPS
 # --- f: work never lost
 cat > "$T/steps-f.sh" <<'STEPS'
-export PLUMBLINE_SETTINGS="$T/settings-f.txt"; rm -f "$PLUMBLINE_SETTINGS"
+export BUILDOS_SETTINGS="$T/settings-f.txt"; rm -f "$BUILDOS_SETTINGS"
 W="$T/lost.json"; rm -f "$W" "$W.recovery"; "$P" new "$W" "Work not lost (not a real job)" >/dev/null
 draw() {
   open_window "$W"
@@ -149,7 +149,7 @@ STEPS
 
 # --- g: Leave it (needs session f's pictures of the job as saved and of the recovery copy)
 cat > "$T/steps-g.sh" <<'STEPS'
-export PLUMBLINE_SETTINGS="$T/settings-g.txt"; rm -f "$PLUMBLINE_SETTINGS"
+export BUILDOS_SETTINGS="$T/settings-g.txt"; rm -f "$BUILDOS_SETTINGS"
 W="$T/left.json"; cp "$T/f-job-as-saved.json" "$W"; sleep 2; cp "$T/f-recovery-copy.json" "$W.recovery"
 open_window "$W"; park; shot; keep_map offered
 on "Leave it"; settle 5; park; shot; keep_map left
@@ -160,7 +160,7 @@ STEPS
 
 # --- h: under a window manager (call 224, point 5): each of the three screens, each window with its title bar and the desktop's bar
 for s in 1 2 3; do cat > "$T/steps-h$s.sh" <<'STEPS'
-export PLUMBLINE_SETTINGS="$T/settings-$NAME.txt"; rm -f "$PLUMBLINE_SETTINGS"
+export BUILDOS_SETTINGS="$T/settings-$NAME.txt"; rm -f "$BUILDOS_SETTINGS"
 openbox > "$T/wm-$NAME.log" 2>&1 &
 WM_PID=$!
 sleep 4

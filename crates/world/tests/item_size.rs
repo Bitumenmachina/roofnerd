@@ -3,10 +3,10 @@
 //! the item set back to Assumed, then the things set down put right) is one change here, and the saved job is
 //! the same for the same typing. Made-up sizes.
 
-use plumbline_world::editing::{self as ed, ItemSizeDone, HowSized};
-use plumbline_world::units;
-use plumbline_world::value::{Status, Val};
-use plumbline_world::*;
+use buildos_world::editing::{self as ed, ItemSizeDone, HowSized};
+use buildos_world::units;
+use buildos_world::value::{Status, Val};
+use buildos_world::*;
 
 const TYPED: &str = "typed in the window; not yet checked against its maker's sheet";
 

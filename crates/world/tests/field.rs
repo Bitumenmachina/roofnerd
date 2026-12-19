@@ -1,12 +1,12 @@
 //! Field entry: what a laser types read as a length, and a measurement taken on site put
 //! on the job. Every figure here is made up, and worked by hand before it is compared.
 
-use plumbline_world::building::clash::clashes;
-use plumbline_world::editing::{self as ed, Entered, Reading, Top};
-use plumbline_world::file::save;
-use plumbline_world::units::parse_length;
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_world::building::clash::clashes;
+use buildos_world::editing::{self as ed, Entered, Reading, Top};
+use buildos_world::file::save;
+use buildos_world::units::parse_length;
+use buildos_world::value::Status;
+use buildos_world::*;
 
 const KNOWN: Entered = Entered { status: Status::Known, source: "made-up plan" };
 const TRACED: Entered = Entered { status: Status::Assumed, source: "scaled off a made-up plan" };
@@ -422,7 +422,7 @@ fn j16_2_3_a_solved_planes_eave_is_the_roofs_and_a_run_pulled_off_its_joints_is_
     let done = ed::measure(&mut job, &plane, "eave height", Reading::Length("19' 6\""), None, "JM").unwrap();
     assert!(done.said.starts_with(&format!("{name}: eave height is 19' 6\", measured")), "{}", done.said);
     assert!(done.also.iter().any(|a| a.contains("every plane of that roof has the one eave height")), "{:?}", done.also);
-    let (mut again, _) = plumbline_world::file::load(&save(&mut job)).ok().expect("it reads back");
+    let (mut again, _) = buildos_world::file::load(&save(&mut job)).ok().expect("it reads back");
     let eaves: Vec<(Option<f64>, Status)> = {
         let mut q = again.world.query::<(&Outline, &Solved)>();
         q.iter(&again.world).map(|(o, _)| (o.eave_height.feet(), o.eave_height.status)).collect()

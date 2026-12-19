@@ -15,7 +15,7 @@ fi
 table() {
   cargo tree --workspace -e normal,build --prefix none -f '{p}|{l}' \
     | sed -E 's/ \(\*\)//; s/ \(proc-macro\)//; s/ \(\/[^)]*\)//; s/^([^ ]+) v([^| ]+)\|/\1|\2|/' \
-    | grep -v '^plumbline' | sort -u \
+    | grep -v '^buildos' | sort -u \
     | python3 tools/license_expr.py
 }
 case "${1:-}" in

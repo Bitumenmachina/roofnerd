@@ -1,10 +1,10 @@
 //! Call 223 (contract 223M), the model's side: "my database", every table of the program written out as one and brought back whole,
 //! all of it or none of it. Everything is made up.
 
-use plumbline_world::database::{self, Given};
-use plumbline_world::editing::Entered;
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_world::database::{self, Given};
+use buildos_world::editing::Entered;
+use buildos_world::value::Status;
+use buildos_world::*;
 
 fn rows(text: &str) -> Vec<Vec<String>> {
     text.lines()

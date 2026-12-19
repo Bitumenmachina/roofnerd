@@ -4,12 +4,12 @@
 # step) and w (2560 by 1440, the window 1600 by 960, the first step). In each, on the plan with the job's menu shut, Wall, Door and Fixture are
 # taken in hand in turn and put down with Esc; the map is kept before and after each. Every line of the check is printed (LINE f-Wall-K1 PASS
 # ...); the script fails at its end if any line is red, so that the red proof on the programs of before reads line by line.
-# Run from the root through tools/window-run.sh:  [PLUMBLINE_BIN=<folder>] demos/cardw.sh [pictures]
+# Run from the root through tools/window-run.sh:  [BUILDOS_BIN=<folder>] demos/cardw.sh [pictures]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"; APP="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline-app"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"; APP="${BUILDOS_BIN:-$PWD/target/debug}/buildos-app"
 OUT="${1:-$PWD/demos/captured/card}"; mkdir -p "$OUT"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 J="$T/house.json"; "$P" sixteen "$J" >/dev/null
@@ -17,15 +17,15 @@ J="$T/house.json"; "$P" sixteen "$J" >/dev/null
 # What every session has beside the kit (as demos/lettersw.sh has it).
 cat > "$T/kit.sh" <<'KIT'
 win() { xdotool search --name 'BuildOS: model' | head -1; }
-row() { grep $'^lettering\t' "$PLUMBLINE_MAP" 2>/dev/null | head -1 | cut -f2- | tr '\t' ' '; }
-window_size() { awk -F'\t' '$1=="window" && $2=="model" {print $5, $6}' "$PLUMBLINE_MAP"; }
-keep_map() { cp "$PLUMBLINE_MAP" "$OUT/m-$1.txt"; }
+row() { grep $'^lettering\t' "$BUILDOS_MAP" 2>/dev/null | head -1 | cut -f2- | tr '\t' ' '; }
+window_size() { awk -F'\t' '$1=="window" && $2=="model" {print $5, $6}' "$BUILDOS_MAP"; }
+keep_map() { cp "$BUILDOS_MAP" "$OUT/m-$1.txt"; }
 wait_row() { local n=0; while [ "$n" -lt 60 ] && [ "$(row | cut -d' ' -f1)" != "$1" ]; do sleep 3; n=$((n + 1)); done; drawn_for 4 6; }
 press() { xdotool windowraise "$(win)"; drawn_for 2 1; on "$1"; }
 larger_to() { press "Larger text"; wait_row "$1"; }
 shut_menu() { local n=0; while [ -n "$(where model 'Smaller text')" ] && [ "$n" -lt 3 ]; do esc; n=$((n + 1)); done; }
 # The tool in hand, read from the card's own lettering: its name at 13 in the accent colour.
-held() { awk -F'\t' -v t="$1" '$1=="type" && $2=="model" && $3=="13" && $4=="1A44C2" && $NF==t {print $NF}' "$PLUMBLINE_MAP" | head -1; }
+held() { awk -F'\t' -v t="$1" '$1=="type" && $2=="model" && $3=="13" && $4=="1A44C2" && $NF==t {print $NF}' "$BUILDOS_MAP" | head -1; }
 # Each tool taken in hand from the dock as a person does (the model window raised first: on a small screen the estimate window stands over it), the map kept before and after, a picture, and put down with Esc.
 in_hand() {   # $1 the session's letter, capital; $2 the tool
   park; drawn_for 2 2; keep_map "$1-$2-0"
@@ -36,7 +36,7 @@ in_hand() {   # $1 the session's letter, capital; $2 the tool
   park
 }
 session_steps() {   # $1 the letter, capital; $2 how many presses of Larger
-  export PLUMBLINE_SETTINGS="$T/settings-$1.txt"; rm -f "$PLUMBLINE_SETTINGS"
+  export BUILDOS_SETTINGS="$T/settings-$1.txt"; rm -f "$BUILDOS_SETTINGS"
   open_window "$JOB"
   park
   echo "$1 WINDOW: $(window_size)"
@@ -44,7 +44,7 @@ session_steps() {   # $1 the letter, capital; $2 how many presses of Larger
   echo "$1 ROW: $(row)"
   shut_menu
   focus; strike t 4; view_rest; park; drawn_for 4 4
-  echo "$1 PLAN: $(awk -F'\t' '$1=="plan" {print "at rest"}' "$PLUMBLINE_MAP" | head -1)"
+  echo "$1 PLAN: $(awk -F'\t' '$1=="plan" {print "at rest"}' "$BUILDOS_MAP" | head -1)"
   in_hand "$1" Wall
   in_hand "$1" Door
   in_hand "$1" Fixture

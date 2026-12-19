@@ -35,7 +35,7 @@ repository; the results are to be ones another trade can trust; it is time to fi
 
 ## What this is
 
-**BuildOS** (Patrick's name for it, 2026-11-17; its working name was plumbline, and the crates and the two commands are still called that until the name is settled: `record/DECISIONS.md` calls 115 and 396; the folder `plumbline/` the program stood in is gone, and the program is at the root): a 3D estimating program for the whole house, every trade.
+**BuildOS** (Patrick's name for it, 2026-11-17, and kept by him on 2026-12-19: `record/DECISIONS.md` call 403; the crates are `buildos-*` and the three commands `buildos`, `buildos-app` and `buildos-body-reader` since call 401's run; the folder `plumbline/` the program stood in is gone, and the program is at the root): a 3D estimating program for the whole house, every trade.
 The job is one world; the 3D view, the estimate sheet, the reports and the lists are
 views of it. `STATUS.md` says where the build is (short, and rewritten in
 place: call 238), `docs/SPEC.md` what the model is, `record/DECISIONS.md` what
@@ -313,7 +313,7 @@ Each of these was paid for at least once.
   rewritten, not added to: what is no longer so comes out, and the story of how it
   got there is the calls in DECISIONS.md. Reporting is not stopping.
 
-## Running plumbline
+## Running BuildOS
 
     cargo test --workspace                      # the model, the command line, the window's crate
     tools/check.sh                              # the whole check before work is accepted: tests one program at a time, every command-line demonstration, gates, licences, the sample house
@@ -323,8 +323,8 @@ Each of these was paid for at least once.
     tools/licenses.sh                           # every linked crate's licence
     tools/committed.sh                          # the last commit builds and passes from what is in it; before a push
     demos/draw.sh                               # each demonstration is a script; demos/README.md lists them
-    cargo run -p plumbline -- house house.json  # a made-up whole house
-    cargo run -p plumbline-app -- house.json    # the model window and the sheet window
+    cargo run -p buildos -- house house.json  # a made-up whole house
+    cargo run -p buildos-app -- house.json    # the model window and the sheet window
 
 From the repository root, the three gates that cover the whole tree:
 
@@ -412,11 +412,11 @@ and `record/QUESTIONS.md` Q22. `record/STATUS-history.md` is the story before
 
 **Use it.**
 
-    cargo run -p plumbline -- sixteen /tmp/h.json    # a made-up whole house, priced in all sixteen divisions
-    cargo run -p plumbline -- estimate /tmp/h.json   # the estimate, by division; `plumbline` alone lists every verb
-    cargo run -p plumbline -- vif /tmp/h.json        # what to verify in the field, by dollars
-    cargo run -p plumbline -- clashes /tmp/h.json
-    cargo run -p plumbline-app -- /tmp/h.json        # the two windows
+    cargo run -p buildos -- sixteen /tmp/h.json    # a made-up whole house, priced in all sixteen divisions
+    cargo run -p buildos -- estimate /tmp/h.json   # the estimate, by division; `buildos` alone lists every verb
+    cargo run -p buildos -- vif /tmp/h.json        # what to verify in the field, by dollars
+    cargo run -p buildos -- clashes /tmp/h.json
+    cargo run -p buildos-app -- /tmp/h.json        # the two windows
     demos/spec.sh                                    # a demonstration: a script that drives the real program and checks it
 
 The window demonstrations drive the window on a virtual display with a real pointer
@@ -445,7 +445,7 @@ way** (call 256): `turn_to DEGREES`, `turn_by DEGREES`, never a count of key hol
 Every message the window gives is written, in the words on the screen, to
 `$T/map.txt.said`: check what a person was told there (`demos/moneyw.sh` does), not
 only what the saved job holds. Controls are found by name through a map the program
-writes when `PLUMBLINE_MAP` is set (`crates/app/src/map.rs`): **keep every control's
+writes when `BUILDOS_MAP` is set (`crates/app/src/map.rs`): **keep every control's
 name when restyling it, or every script that clicks it breaks.** A control inside a
 menu that is shut has a `way` row on the map and the kit's `on` opens the menu first
 (`clusters::ways`; `demos/waysw.md`). A control on a thing that does not scroll (a
@@ -483,7 +483,7 @@ inside one frame is lost, so the kit holds each one. F2 saves.
 | clashes; the verify-in-field list | `crates/world/src/building/clash.rs`; `vif.rs` |
 | a maker's sheet read into an item | `crates/plans/src/lib.rs` (`words`), `crates/world/src/spec.rs` |
 | the item library: items by trade as a table, brought in and written out; the starter items; a placed thing following its item, and turned | `crates/world/src/tables/items.rs` (`items_in`, `items_in_missing`, `items_out`), `library/items.csv`, `crates/world/src/editing/items.rs` (`placed_follow`) and `editing/changes.rs` (`turn`); in the window `crates/app/src/bring.rs`, the Items list and an item's panel in `panels.rs` (New item, Rename item, Delete item: `tools.rs` `new_item`, `rename_item`); DECISIONS.md calls 105, 107, 109, 111 |
-| what a file is said to be; every kind of file brought in and written out (the command line calls it; the window is to) | `crates/files/src/kind.rs`, `bring.rs`, `write.rs`, `said.rs`; `plumbline kind`; DECISIONS.md calls 242, 247 |
+| what a file is said to be; every kind of file brought in and written out (the command line calls it; the window is to) | `crates/files/src/kind.rs`, `bring.rs`, `write.rs`, `said.rs`; `buildos kind`; DECISIONS.md calls 242, 247 |
 | the workbook, CSV, the three lenses; IFC in and out | `crates/world/src/export.rs`, `crates/sheets`; `crates/ifc` |
 | a command-line verb and what it prints | `crates/cli/src/main.rs` (`run`: each verb's words, and `usage`); what a verb does, in `crates/cli/src/drawing.rs`, `look.rs`, `money.rs`, `show.rs`, `tables_cmd.rs` |
 | a long file cut into parts (call 237, step 7) | the old file keeps its name and takes its parts in by `mod` and `pub use`, in a folder of its name: `building/`, `editing/`, `tables/` (the model), `found/`, `drawn/` (the plans), `bringing.rs` and `entry.rs` (the BIM file); the model's tests are `crates/world/tests/world*.rs` with `tests/common/` |
@@ -497,7 +497,7 @@ inside one frame is lost, so the kit holds each one. F2 saves.
 3. Build it. One arithmetic for one number: the model works a figure out, a window
    only shows it. Every value is Known, Assumed or Unknown and says where it came from.
 4. Run `cargo test --workspace`, the demonstrations, and the gates listed under
-   "Running plumbline" (`tools/portmap.sh` after any new public item in
+   "Running BuildOS" (`tools/portmap.sh` after any new public item in
    `crates/world/src/building*` or `editing*`: say where in BIMCraft you looked).
 5. Look at every picture yourself, as a person opening it for the first time.
 6. Have an agent that did not build it try to break it; its notes are a file in
@@ -564,7 +564,7 @@ is not right.
 **Two working copies never build into one build folder**: cargo names a
 workspace crate's built files by its place in the workspace, not on the disk,
 and judges freshness by time, so a second copy takes the first's build as its
-own (on 2026-12-12 a lead's run failed on a worker's older `plumbline-bodies`
+own (on 2026-12-12 a lead's run failed on a worker's older build of the bodies crate
 that way; the reverse would have passed on code that was not there). Each copy
 has its own folder, or one copy uses a folder at a time and touches each
 crate's root before its first build.

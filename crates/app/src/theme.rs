@@ -9,8 +9,8 @@
 
 use bevy::prelude::*;
 use bevy::text::{FontFeatureTag, FontFeatures};
-use plumbline_world::value::Status;
-use plumbline_world::Kind;
+use buildos_world::value::Status;
+use buildos_world::Kind;
 
 pub fn hex(rgb: u32) -> Color {
     Color::srgb_u8((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8)
@@ -636,7 +636,7 @@ pub fn sentence_case(label: &str) -> String {
 }
 
 /// What a script that drives the window calls something that can be clicked: the word
-/// on it. With `PLUMBLINE_MAP` set, the program writes where each of these is on screen.
+/// on it. With `BUILDOS_MAP` set, the program writes where each of these is on screen.
 /// `scrolls` is set on what lies in a panel that scrolls: off the panel's edge it is not
 /// on screen, and is not listed.
 #[derive(Component, Clone)]
@@ -795,7 +795,7 @@ pub fn swatch(p: &mut ChildSpawnerCommands, colour: Color) {
 
 /// A pitch the way the trade says it: 6:12. Said by the model, to the places it keeps.
 pub fn pitch_text(rise: f64) -> String {
-    plumbline_world::view::pitch_said(rise)
+    buildos_world::view::pitch_said(rise)
 }
 
 /// An entered value's text as a panel shows it: a pitch said the trade's way, and a set
@@ -832,8 +832,8 @@ pub fn system_colour(classification: &str) -> Color {
     }
 }
 
-pub fn discipline_name(d: plumbline_world::Discipline) -> &'static str {
-    use plumbline_world::Discipline::*;
+pub fn discipline_name(d: buildos_world::Discipline) -> &'static str {
+    use buildos_world::Discipline::*;
     match d {
         Architecture => "Architectural",
         Mechanical => "Mechanical",
@@ -842,8 +842,8 @@ pub fn discipline_name(d: plumbline_world::Discipline) -> &'static str {
     }
 }
 
-pub fn discipline_colour(d: plumbline_world::Discipline) -> Color {
-    use plumbline_world::Discipline::*;
+pub fn discipline_colour(d: buildos_world::Discipline) -> Color {
+    use buildos_world::Discipline::*;
     match d {
         Architecture => hex(0x94A3B8),
         Mechanical => hex(0x6FA8DC),
@@ -948,13 +948,13 @@ mod tests {
         assert!(super::tabular("-4' 0\""), "a minus before a figure is not a compound word");
     }
 
-    use plumbline_world::Discipline;
+    use buildos_world::Discipline;
 
     /// Call 290, point 6, and call 296 (demos/saidw.md): a clash is said by the kinds that meet, two of a kind by their plural; on the Clashes
     /// tab's second line and, alone, on the clash's mark on the house.
     #[test]
     fn a_clash_is_said_by_the_kinds_that_meet() {
-        use plumbline_world::Kind;
+        use buildos_world::Kind;
         assert_eq!(super::clash_pair(Kind::Duct, Kind::Pipe), "duct and pipe");
         assert_eq!(super::clash_pair(Kind::Pipe, Kind::Pipe), "two pipes");
         assert_eq!(super::clash_pair(Kind::Equipment, Kind::Equipment), "two pieces of equipment");

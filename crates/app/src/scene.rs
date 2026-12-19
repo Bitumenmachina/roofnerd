@@ -3,7 +3,7 @@
 //! grid under a soft sky and horizon, and a camera that eases instead of jumping. No
 //! grass, trees or scenery.
 //!
-//! Everything drawn is an element of the job, placed by `plumbline-world`: walls with their
+//! Everything drawn is an element of the job, placed by `buildos-world`: walls with their
 //! openings cut, floors, the roof's planes and lines, ducts, pipes, conduit and cable at
 //! their own size along their own centre lines, equipment and fixtures. A click on any of
 //! it selects that element. The ground is the only thing here that is not
@@ -27,10 +27,10 @@ use bevy::window::PrimaryWindow;
 use crate::dress;
 use crate::model::{to_view, Doc, Snapshot, Tone};
 use crate::theme;
-use plumbline_world::finish::Outside;
-use plumbline_world::building::Shape;
-use plumbline_world::trim::{Piece, PieceKind};
-use plumbline_world::{Discipline, Kind};
+use buildos_world::finish::Outside;
+use buildos_world::building::Shape;
+use buildos_world::trim::{Piece, PieceKind};
+use buildos_world::{Discipline, Kind};
 
 /// The main window's layout: a bar along the top, a panel down each side, the build bar
 /// over a line of status along the bottom. The model shows in what is left.
@@ -93,7 +93,7 @@ pub fn sun_at(hour: u32, month: u32) -> (Vec3, f32) {
 
 /// Whether the full picture is drawn (ambient occlusion, edges steadied over several
 /// frames) or the plain one. The plain one is for a machine with no graphics card; ask
-/// for it with PLUMBLINE_GRAPHICS=plain. The light and the ground are the same in both.
+/// for it with BUILDOS_GRAPHICS=plain. The light and the ground are the same in both.
 #[derive(Resource, Clone, Copy)]
 pub struct Graphics {
     pub full: bool,
@@ -317,8 +317,8 @@ pub fn setup(mut commands: Commands, mut store: ResMut<GizmoConfigStore>, mut me
         d.spawn((Mesh3d(sun_ball), MeshMaterial3d(sun_face), Transform::from_translation(sun_at(10, 4).0 * 0.97).with_scale(Vec3::splat(0.03)), bevy::light::NotShadowCaster, Pickable::IGNORE, SunDisc));
     });
     // The ground far off fades into the sky at the horizon, in the horizon's own light.
-    // PLUMBLINE_FOG="r,g,b" (linear) tries another colour for the far haze, for setting it by eye.
-    let haze = std::env::var("PLUMBLINE_FOG").ok().and_then(|v| { let f: Vec<f32> = v.split(',').filter_map(|x| x.trim().parse().ok()).collect(); (f.len() == 3).then(|| LinearRgba::rgb(f[0], f[1], f[2])) }).unwrap_or(HAZE);
+    // BUILDOS_FOG="r,g,b" (linear) tries another colour for the far haze, for setting it by eye.
+    let haze = std::env::var("BUILDOS_FOG").ok().and_then(|v| { let f: Vec<f32> = v.split(',').filter_map(|x| x.trim().parse().ok()).collect(); (f.len() == 3).then(|| LinearRgba::rgb(f[0], f[1], f[2])) }).unwrap_or(HAZE);
     let fog = DistanceFog { color: Color::from(haze), falloff: FogFalloff::Linear { start: 4000.0, end: 9000.0 }, ..default() };
     if graphics.full {
         // Ambient occlusion darkens where surfaces meet, and the picture is steadied over
@@ -399,7 +399,7 @@ fn pens<const S: u8>(store: &mut GizmoConfigStore) {
 /// Cut a simple outline into triangles, for drawing: the core's cut, taken as it comes
 /// even where an outline was too thin to cut cleanly.
 fn triangles(pts: &[[f64; 2]]) -> Vec<[u32; 3]> {
-    plumbline_world::geom::triangles(pts).0.into_iter().map(|t| [t[0] as u32, t[1] as u32, t[2] as u32]).collect()
+    buildos_world::geom::triangles(pts).0.into_iter().map(|t| [t[0] as u32, t[1] as u32, t[2] as u32]).collect()
 }
 
 /// Surfaces, each flat and each lit on the side its normal points to.
@@ -473,7 +473,7 @@ struct Builder<'a, 'w, 's> {
     flat: bool,
     /// What the work does to the thing being built (call 149): existing is drawn light,
     /// what comes down as a faint red ghost; new and temporary as they are.
-    work: Option<plumbline_world::WorkStatus>,
+    work: Option<buildos_world::WorkStatus>,
     /// Existing work drawn pale (the switch "Existing, shown pale", call 178): off, it is
     /// drawn as new work is.
     pale: bool,
@@ -492,7 +492,7 @@ impl Builder<'_, '_, '_> {
     fn piece(&mut self, path: &str, system: Option<&String>, mesh: Handle<Mesh>, at: Transform, colour: Color, roughness: f32, metallic: f32, ghosted: bool) {
         let see_through = ghosted && self.ghost;
         // Shown by how sure it is, a thing is one flat color whatever it is dressed in.
-        use plumbline_world::WorkStatus;
+        use buildos_world::WorkStatus;
         let (existing, coming_down) = (self.work == Some(WorkStatus::Existing) && self.pale, self.work == Some(WorkStatus::Demolish));
         let fill = self.plan_fill.as_ref().filter(|f| f.0 == path).map(|f| f.1);
         // Existing work keeps its pattern, washed pale: brick still reads as brick (call 161).
@@ -600,13 +600,13 @@ pub struct RunPiece {
     pub stack: bool,
 }
 
-/// The fewest dots across a run is drawn. PLUMBLINE_RUN_DOTS=0 draws every run at its true
+/// The fewest dots across a run is drawn. BUILDOS_RUN_DOTS=0 draws every run at its true
 /// size, as before call 177, to see what the two dots change.
 pub const RUN_DOTS: f32 = 2.0;
 
 fn run_dots() -> f32 {
     static DOTS: std::sync::OnceLock<f32> = std::sync::OnceLock::new();
-    *DOTS.get_or_init(|| std::env::var("PLUMBLINE_RUN_DOTS").ok().and_then(|v| v.trim().parse().ok()).unwrap_or(RUN_DOTS))
+    *DOTS.get_or_init(|| std::env::var("BUILDOS_RUN_DOTS").ok().and_then(|v| v.trim().parse().ok()).unwrap_or(RUN_DOTS))
 }
 
 /// Widen each run piece that would be thinner than `RUN_DOTS` on the screen to that
@@ -642,7 +642,7 @@ pub fn widen_runs(camera: Query<(&Camera, &GlobalTransform, &Projection), With<M
 }
 
 /// Whether a placement's trade, level and system are on show: the one rule (`panels::show_in`), here and wherever a window asks whether a thing is drawn.
-fn panels_show(show: &crate::model::Show, p: &plumbline_world::building::Placement) -> bool {
+fn panels_show(show: &crate::model::Show, p: &buildos_world::building::Placement) -> bool {
     crate::panels::show_in(show, p)
 }
 
@@ -821,7 +821,7 @@ pub fn build_house(
     // drawn; the item is drawn by the same code a thing set down is, from the same kind of record.
     let bench_item = if view.bench { doc.bench.as_ref().map(|b| b.item.clone()) } else { None };
     let on_bench = bench_item.is_some();
-    let bench_drawn: Vec<plumbline_world::building::Placement> = bench_item.as_ref().and_then(|item| crate::bench::placement(&mut doc.job, item, origin).ok()).into_iter().collect();
+    let bench_drawn: Vec<buildos_world::building::Placement> = bench_item.as_ref().and_then(|item| crate::bench::placement(&mut doc.job, item, origin).ok()).into_iter().collect();
     let bench_floor: Option<[f32; 2]> = bench_item.as_ref().map(|_| snap.bench.as_ref().map(|l| l.half).unwrap_or([3.0, 3.0]));
     // On the plan a floor is paper, as a drawing leaves it: what is drawn on it reads.
     let on_plan_view = view.plan && !on_bench;
@@ -954,8 +954,8 @@ pub fn build_house(
     // The foundation's view (call 177): the house as glass and the ground away leaves
     // what is under it solid.
     let under_solid = show.ghost && !show.ground;
-    let marked = snap.work.values().any(|w| matches!(w, plumbline_world::WorkStatus::Existing | plumbline_world::WorkStatus::Demolish));
-    let on_show_list: &[plumbline_world::building::Placement] = if on_bench { &bench_drawn } else { &snap.drawn };
+    let marked = snap.work.values().any(|w| matches!(w, buildos_world::WorkStatus::Existing | buildos_world::WorkStatus::Demolish));
+    let on_show_list: &[buildos_world::building::Placement] = if on_bench { &bench_drawn } else { &snap.drawn };
     for p in on_show_list {
         // Its trade's switch, the level on show, its level's own switch, its system's. (On the bench the item
         // stands alone and none of them is its own.)
@@ -970,7 +970,7 @@ pub fn build_house(
         // What the work takes down is drawn as a ghost while Demolition is on, and not
         // at all when it is off: the house as the work leaves it (call 149).
         build.work = snap.work.get(&p.path).copied();
-        if build.work == Some(plumbline_world::WorkStatus::Demolish) && !show.demolition {
+        if build.work == Some(buildos_world::WorkStatus::Demolish) && !show.demolition {
             continue;
         }
         // On a plan with work marked a wall is filled as drafting fills it (call 178): new
@@ -980,7 +980,7 @@ pub fn build_house(
         // Over a scan's cut a wall is filled as new work is (call 193, G): the traced wall is heavier than the cut.
         let over_a_scan = on_plan_view && p.kind == Kind::Wall && snap.drawings.iter().any(|l| p.storey.as_ref() == Some(&l.storey) && crate::plans::is_scan(l));
         if on_plan_view && (marked || over_a_scan) && p.kind == Kind::Wall {
-            use plumbline_world::WorkStatus as W;
+            use buildos_world::WorkStatus as W;
             let fill = match build.work {
                 Some(W::Demolish) => Color::srgba(0.0, 0.0, 0.0, 0.0),
                 Some(W::Existing) if show.existing => theme::plan_existing_fill(),
@@ -1024,7 +1024,7 @@ pub fn build_house(
                 // (`building::framing`). On plan a wall stays a wall.
                 if let (true, false, Some((deep, spacing))) = (show.framing, on_plan_view, wd.and_then(|d| d.framing)) {
                     let spans: Vec<[f64; 4]> = holes.iter().map(|hole| hole.2).collect();
-                    for m in plumbline_world::building::framing::frame(f64::from(length), *height, &spans, spacing) {
+                    for m in buildos_world::building::framing::frame(f64::from(length), *height, &spans, spacing) {
                         let (x0, x1, y0, y1) = (m.along[0] as f32, m.along[1] as f32, m.up[0] as f32, m.up[1] as f32);
                         let middle = va + along * ((x0 + x1) / 2.0) + Vec3::Y * ((y0 + y1) / 2.0);
                         build.piece(&p.path, None, solids.cube.clone(), Transform { translation: middle, rotation: turn, scale: Vec3::new(x1 - x0, y1 - y0, deep as f32) }, theme::lumber(), 0.85, 0.0, false);
@@ -1050,7 +1050,7 @@ pub fn build_house(
                 // A wall with both faces outdoors, or with no outline to say which face is
                 // out, is dressed on both.
                 let both = wd.is_some_and(|d| d.both()) && (clad.is_some() || low.is_some());
-                let halftone = show.existing && build.work == Some(plumbline_world::WorkStatus::Existing);
+                let halftone = show.existing && build.work == Some(buildos_world::WorkStatus::Existing);
                 let upper = clad.map(|c| patterns.of(images, dress::Look::of_cladding(c.what), c.tone.map(|t| t.rgb), halftone));
                 let lower = low.map(|(c, to, _)| (patterns.of(images, dress::Look::of_cladding(c.what), c.tone.map(|t| t.rgb), halftone), *to as f32));
                 let masonry = clad.is_some_and(|c| c.what.masonry());
@@ -1059,7 +1059,7 @@ pub fn build_house(
                 // uses, so what is drawn solid is what is tested as solid. On plan a piece
                 // over or under an opening is the opening, and a click on it selects it.
                 let spans: Vec<[f64; 4]> = holes.iter().map(|hole| hole.2).collect();
-                for [x0, x1, y0, y1] in plumbline_world::geom::face_less_holes(f64::from(length), *height, &spans) {
+                for [x0, x1, y0, y1] in buildos_world::geom::face_less_holes(f64::from(length), *height, &spans) {
                     build.on_plan = holes.iter().find(|hole| hole.2[0] <= x0 + 1e-6 && hole.2[1] >= x1 - 1e-6).map(|hole| hole.0.clone());
                     let (x0, x1, y0, y1) = (x0 as f32, x1 as f32, y0 as f32, y1 as f32);
                     if x1 - x0 < 0.005 || y1 - y0 < 0.005 {
@@ -1255,7 +1255,7 @@ pub fn build_house(
                 // a drawing has to read against the sheet.
                 let over = up + Vec3::Y * 0.05;
                 let outline = [va - half + over, vb - half + over, vb + half + over, va + half + over];
-                if build.work == Some(plumbline_world::WorkStatus::Demolish) {
+                if build.work == Some(buildos_world::WorkStatus::Demolish) {
                     // What comes down is dashed in red, as drafting draws it (call 178): on
                     // the plan its outline, in 3D the edges of its body.
                     if on_plan_view {
@@ -1389,9 +1389,9 @@ pub fn build_house(
                     // names no form is the box it is.
                     // A thing drawn as a shape of the job's own is drawn from that shape's rows, worked by the model
                     // (`bench::own_blocks`, call 205); a starter's from its form.
-                    match p.form.map(|form| plumbline_world::building::forms::blocks(form, *size)).or_else(|| snap.shaped.get(&p.path).cloned()) {
+                    match p.form.map(|form| buildos_world::building::forms::blocks(form, *size)).or_else(|| snap.shaped.get(&p.path).cloned()) {
                         Some(shaped) => {
-                            use plumbline_world::building::forms::Made;
+                            use buildos_world::building::forms::Made;
                             for b in shaped {
                                 // The thing's own frame: x along its width, y from front to
                                 // back, z up. The view's: x east, y up, z south.
@@ -1446,11 +1446,11 @@ pub fn build_house(
                 continue;
             }
             build.work = snap.work.get(&frame.path).copied();
-            if build.work == Some(plumbline_world::WorkStatus::Demolish) && !show.demolition {
+            if build.work == Some(buildos_world::WorkStatus::Demolish) && !show.demolition {
                 continue;
             }
             let depth = frame.depth as f32;
-            let thick = plumbline_world::building::members::MEMBER_THICKNESS_FT as f32;
+            let thick = buildos_world::building::members::MEMBER_THICKNESS_FT as f32;
             for [a, b] in frame.members.iter().chain(frame.rim.iter()) {
                 let (va, vb) = (to_view(origin, [a[0], a[1], *top]), to_view(origin, [b[0], b[1], *top]));
                 let length = va.distance(vb);
@@ -1478,7 +1478,7 @@ pub fn build_house(
             build.wash = show.certainty.then(|| theme::certainty(info.worst()));
             // A plane is as its roof is, unless it is marked itself.
             build.work = snap.work.get(&info.path).or_else(|| snap.work.get(&snap.roof_path)).copied();
-            if build.work == Some(plumbline_world::WorkStatus::Demolish) && !show.demolition {
+            if build.work == Some(buildos_world::WorkStatus::Demolish) && !show.demolition {
                 continue;
             }
             let Some(plane) = &info.solid else { continue };
@@ -1493,7 +1493,7 @@ pub fn build_house(
             let said = snap.dress.roofs.get(&info.path).filter(|_| info.area.is_some());
             match said {
                 Some(r) => {
-                    let pattern = patterns.of(images, dress::Look::of_roofing(r.what), r.tone.map(|t| t.rgb), show.existing && build.work == Some(plumbline_world::WorkStatus::Existing));
+                    let pattern = patterns.of(images, dress::Look::of_roofing(r.what), r.tone.map(|t| t.rgb), show.existing && build.work == Some(buildos_world::WorkStatus::Existing));
                     // The pattern runs level across the plane, its top up the slope.
                     let across = Vec3::Y.cross(normal).normalize_or(Vec3::X);
                     let mut up = normal.cross(across);
@@ -1521,7 +1521,7 @@ pub fn build_house(
             // thick and as deep as the line says, under the plane's surface.
             if let (true, Some(frame)) = (show.framing && !on_plan_view, snap.frames.iter().find(|f| f.kind == Kind::RoofPlane && f.path == info.path)) {
                 let depth = frame.depth as f32;
-                let thick = plumbline_world::building::members::MEMBER_THICKNESS_FT as f32;
+                let thick = buildos_world::building::members::MEMBER_THICKNESS_FT as f32;
                 for [a, b] in &frame.members {
                     let (pa, pb) = (to_view(origin, [a[0], a[1], plane.height_at(*a)]), to_view(origin, [b[0], b[1], plane.height_at(*b)]));
                     let length = pa.distance(pb);
@@ -1620,7 +1620,7 @@ pub fn build_house(
                 }
             }
             build.work = snap.work.get(&piece.of).copied();
-            if build.work == Some(plumbline_world::WorkStatus::Demolish) && !show.demolition {
+            if build.work == Some(buildos_world::WorkStatus::Demolish) && !show.demolition {
                 continue;
             }
             build.wash = show.certainty.then(|| theme::certainty(piece.status));
@@ -1936,7 +1936,7 @@ pub fn place_camera(mut orbit: ResMut<Orbit>, doc: Res<Doc>, time: Res<Time>,  m
 /// `view<TAB>seconds<TAB>eye x y z<TAB>target x y z<TAB>distance<TAB>tilt in degrees<TAB>turn in degrees<TAB>flying or still<TAB>real seconds`, so that a
 /// demonstration reads a dive, a pan or a flight as a curve. Nothing is written without the map.
 pub fn trace_view(orbit: Res<Orbit>, time: Res<Time>, real: Res<Time<Real>>, camera: Query<&Transform, With<MainCamera>>, mut last: Local<Option<[f32; 9]>>, mut file: Local<Option<Option<String>>>) {
-    let file = file.get_or_insert_with(|| std::env::var("PLUMBLINE_MAP").ok().map(|f| format!("{f}.view")));
+    let file = file.get_or_insert_with(|| std::env::var("BUILDOS_MAP").ok().map(|f| format!("{f}.view")));
     let (Some(file), Ok(t)) = (file.as_ref(), camera.single()) else { return };
     let (at, yaw, pitch, distance) = orbit.now;
     let eye = t.translation;
@@ -2395,9 +2395,9 @@ fn stands(kind: Kind) -> bool {
 /// in"), feet and inches from there up.
 fn near(feet: f64) -> String {
     if feet.abs() < 1.0 {
-        plumbline_world::units::show_length(&plumbline_world::units::Len::One((feet * 12.0 * 16.0).round() / 16.0), "in")
+        buildos_world::units::show_length(&buildos_world::units::Len::One((feet * 12.0 * 16.0).round() / 16.0), "in")
     } else {
-        plumbline_world::units::feet_as_ft_in(feet, 16)
+        buildos_world::units::feet_as_ft_in(feet, 16)
     }
 }
 
@@ -2410,13 +2410,13 @@ fn in_what(snap: &Snapshot, path: &str) -> Option<String> {
 /// The same, worked out from the job as it stands now: the picture the window holds is
 /// a frame behind a thing just set down or turned.
 pub fn in_what_now(doc: &mut Doc, path: &str) -> Option<String> {
-    let found = plumbline_world::building::clash::clashes(&mut doc.job, None).ok()?;
+    let found = buildos_world::building::clash::clashes(&mut doc.job, None).ok()?;
     said_in(&found, path)
 }
 
 /// Each thing `path` is in, with how far in brackets after its name: "Bathtub, 5 ft by
 /// 1' 4"" read as a size (J25A-5).
-fn said_in(found: &plumbline_world::building::clash::Clashes, path: &str) -> Option<String> {
+fn said_in(found: &buildos_world::building::clash::Clashes, path: &str) -> Option<String> {
     let with: Vec<String> = found
         .in_the_same_space()
         .into_iter()
@@ -2494,7 +2494,7 @@ pub fn carry(mut carry: ResMut<Carry>, mut doc: ResMut<Doc>, snap: Res<Snapshot>
         // under what was clicked (a click on the upper floor stands it on the upper
         // floor: it stood on the lowest level whatever was clicked, R21-25); under
         // every floor, the lowest.
-        let levels = plumbline_world::building::storey_totals(&mut doc.job);
+        let levels = buildos_world::building::storey_totals(&mut doc.job);
         let height = at.map(|p| f64::from(p.y) + doc.origin[2]);
         let under = height.and_then(|h| levels.iter().filter(|s| s.elevation.is_some_and(|e| e <= h + 0.5)).max_by(|a, b| a.elevation.unwrap_or(f64::MIN).total_cmp(&b.elevation.unwrap_or(f64::MIN))).map(|s| s.path.clone()));
         let lowest = levels.iter().min_by(|a, b| a.elevation.unwrap_or(f64::MAX).total_cmp(&b.elevation.unwrap_or(f64::MAX))).map(|s| s.path.clone());
@@ -2506,7 +2506,7 @@ pub fn carry(mut carry: ResMut<Carry>, mut doc: ResMut<Doc>, snap: Res<Snapshot>
             (_, None) => Err("there is no level to stand it on: add a level first".to_string()),
             (Some(p), Some(level)) => {
                 let o = doc.origin;
-                plumbline_world::editing::place_item(&mut doc.job, &level, &item, [tidy(o[0] + f64::from(p.x)), tidy(o[1] - f64::from(p.z))], "0 ft", plumbline_world::editing::Entered { status: plumbline_world::value::Status::Assumed, source: "set down by hand in the model" })
+                buildos_world::editing::place_item(&mut doc.job, &level, &item, [tidy(o[0] + f64::from(p.x)), tidy(o[1] - f64::from(p.z))], "0 ft", buildos_world::editing::Entered { status: buildos_world::value::Status::Assumed, source: "set down by hand in the model" })
             }
         };
         match made {
@@ -2516,7 +2516,7 @@ pub fn carry(mut carry: ResMut<Carry>, mut doc: ResMut<Doc>, snap: Res<Snapshot>
                 doc.selected = Some(path.clone());
                 // One with a size that is not all known has no shape: that is said at
                 // the moment it is set down, not left to be found (J19-25, J19-26).
-                let shapeless = doc.job.find(&path).and_then(|e| doc.job.world.get::<plumbline_world::Placed>(e)).filter(|p| p.size_ft().is_none()).map(|p| p.size.source.clone());
+                let shapeless = doc.job.find(&path).and_then(|e| doc.job.world.get::<buildos_world::Placed>(e)).filter(|p| p.size_ft().is_none()).map(|p| p.size.source.clone());
                 match shapeless {
                     Some(why) => doc.say(Tone::Warned, format!("Set one down, but it cannot be drawn or tested for clashes yet: {why}. Select it under Items and measure what is missing; this one will follow.")),
                     // Set down into a wall or another thing, it says so, as a move does
@@ -2558,7 +2558,7 @@ pub fn carry(mut carry: ResMut<Carry>, mut doc: ResMut<Doc>, snap: Res<Snapshot>
     }
     let Some(path) = carry.path.clone() else { return };
     // (What it is called: the panel's own account of it, once the panel has caught up.)
-    let name = snap.selected.as_ref().filter(|s| s.path == path).map(|s| s.name.clone()).or_else(|| doc.job.find(&path).and_then(|e| doc.job.world.get::<plumbline_world::Node>(e).map(|n| n.name.clone()))).unwrap_or_else(|| path.clone());
+    let name = snap.selected.as_ref().filter(|s| s.path == path).map(|s| s.name.clone()).or_else(|| doc.job.find(&path).and_then(|e| doc.job.world.get::<buildos_world::Node>(e).map(|n| n.name.clone()))).unwrap_or_else(|| path.clone());
     if buttons.pressed(MouseButton::Left) {
         // Where the place grabbed should be now: under the pointer, at the height it was.
         // On plan a dot covers the same ground everywhere. In 3D it is where the ray
@@ -2583,7 +2583,7 @@ pub fn carry(mut carry: ResMut<Carry>, mut doc: ResMut<Doc>, snap: Res<Snapshot>
             let want = [tidy(to.x - carry.grabbed.x), -tidy(to.z - carry.grabbed.z)];
             let step = [want[0] - carry.gone[0], want[1] - carry.gone[1]];
             if step[0].hypot(step[1]) > 0.01 && want[0].hypot(want[1]) < 500.0 {
-                match plumbline_world::editing::move_by(&mut doc.job, &path, step[0], step[1], plumbline_world::editing::Entered { status: plumbline_world::value::Status::Assumed, source: "by hand in the model" }) {
+                match buildos_world::editing::move_by(&mut doc.job, &path, step[0], step[1], buildos_world::editing::Entered { status: buildos_world::value::Status::Assumed, source: "by hand in the model" }) {
                     Ok(()) => {
                         carry.gone = want;
                         DRAGGED.store(true, Relaxed);
@@ -2611,7 +2611,7 @@ pub fn carry(mut carry: ResMut<Carry>, mut doc: ResMut<Doc>, snap: Res<Snapshot>
         if carry.gone != [0.0, 0.0] {
             doc.edit("moved it");
             let (east, north) = (carry.gone[0], carry.gone[1]);
-            let went = format!("{} {}, {} {}", plumbline_world::units::feet_as_ft_in(east.abs(), 16), if east >= 0.0 { "east" } else { "west" }, plumbline_world::units::feet_as_ft_in(north.abs(), 16), if north >= 0.0 { "north" } else { "south" });
+            let went = format!("{} {}, {} {}", buildos_world::units::feet_as_ft_in(east.abs(), 16), if east >= 0.0 { "east" } else { "west" }, buildos_world::units::feet_as_ft_in(north.abs(), 16), if north >= 0.0 { "north" } else { "south" });
             let said = match in_what(&snap, &path) {
                 Some(what) => format!("Moved {name} {went}. It is in the same space as {what}."),
                 None => format!("Moved {name} {went}. It is clear of everything."),
@@ -2835,7 +2835,7 @@ pub fn orbit_input(mut orbit: ResMut<Orbit>, mut feel: ResMut<Feel>, buttons: Re
                 if pitch != 0.0 {
                     orbit.wish = orbit.pitch;
                 }
-                if std::env::var_os("PLUMBLINE_TRACE").is_some() {
+                if std::env::var_os("BUILDOS_TRACE").is_some() {
                     eprintln!("turn: moved {moved:?} about {grabbed:?}: target {:?} yaw {:.3} pitch {:.3} distance {:.1} (held {held}, let go {let_go})", orbit.target, orbit.yaw, orbit.pitch, orbit.distance);
                 }
                 feel.spin = (feel.spin.0.lerp(Vec2::new(yaw, pitch) / took, 0.5), grabbed);
@@ -2886,8 +2886,8 @@ pub fn orbit_input(mut orbit: ResMut<Orbit>, mut feel: ResMut<Feel>, buttons: Re
             }
         }
     }
-    // PLUMBLINE_TRACE=1 says what the wheel sent, for telling a mouse from a test rig.
-    if scroll.delta.y != 0.0 && std::env::var_os("PLUMBLINE_TRACE").is_some() {
+    // BUILDOS_TRACE=1 says what the wheel sent, for telling a mouse from a test rig.
+    if scroll.delta.y != 0.0 && std::env::var_os("BUILDOS_TRACE").is_some() {
         eprintln!("wheel: {:?} {} ({} presses of the left button this frame)", scroll.unit, scroll.delta.y, downs);
     }
     if inside && scroll.delta.y != 0.0 && !doc.walk {
@@ -3104,7 +3104,7 @@ pub fn draw_view<R: GizmoConfigGroup, N: GizmoConfigGroup, B: GizmoConfigGroup, 
                 // How sure it is shows on the mark (J19-20: every mark was one red). Between
                 // things that are Known it is a finding and is red; where either rests on
                 // something not yet measured it is a question for the field, and amber.
-                let colour = if c.status == plumbline_world::value::Status::Known { theme::clash() } else { theme::clash_to_verify() };
+                let colour = if c.status == buildos_world::value::Status::Known { theme::clash() } else { theme::clash_to_verify() };
                 for axis in [Vec3::X, Vec3::Y, Vec3::Z] {
                     highlight.line(at - axis * 0.75, at + axis * 0.75, colour);
                 }
@@ -3235,7 +3235,7 @@ pub fn trim_boards(pieces: &[Piece]) -> Vec<Option<Board>> {
 #[cfg(test)]
 mod trim_tests {
     use super::*;
-    use plumbline_world::value::Status;
+    use buildos_world::value::Status;
 
     fn piece(kind: PieceKind, from: V3, to: V3, face: V3, width: f64, thickness: f64) -> Piece {
         Piece { kind, of: "x".into(), line: "x".into(), from, to, face, width, thickness, sized_from: String::new(), status: Status::Assumed }

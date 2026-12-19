@@ -6,7 +6,7 @@ every line twice. It is `demos/estimatew.sh`, by `tools/window-run.sh`.
 
 ## The job
 
-The sample whole house (`plumbline sixteen`): 432 lines, 56 items, sixteen
+The sample whole house (`buildos sixteen`): 432 lines, 56 items, sixteen
 divisions, job cost $393,981.66, overhead at 10 % $39,398.17, profit at 8 %
 $34,670.39, price $468,050.22. The estimate window at 880 by 960.
 

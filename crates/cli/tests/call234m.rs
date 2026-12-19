@@ -1,11 +1,11 @@
-//! Call 234 at the command line (contract 234M): `plumbline export field-sheet` and `plumbline import field-sheet`. The job is
+//! Call 234 at the command line (contract 234M): `buildos export field-sheet` and `buildos import field-sheet`. The job is
 //! the made-up field job of `demos/field.sh` (`demos/field-job.sh`); the figures are that demonstration's own.
 
 use std::collections::BTreeMap;
 use std::process::Command;
 
 fn exe() -> &'static str {
-    env!("CARGO_BIN_EXE_plumbline")
+    env!("CARGO_BIN_EXE_buildos")
 }
 
 fn run(dir: &std::path::Path, args: &[&str]) -> (bool, String) {
@@ -26,7 +26,7 @@ fn refused(dir: &std::path::Path, args: &[&str]) -> String {
 }
 
 fn folder(name: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("plumbline-234-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("buildos-234-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -36,7 +36,7 @@ fn folder(name: &str) -> std::path::PathBuf {
 fn field_job(dir: &std::path::Path) -> BTreeMap<String, String> {
     let script = concat!(env!("CARGO_MANIFEST_DIR"), "/../../demos/field-job.sh");
     let bin = std::path::Path::new(exe()).parent().unwrap().to_string_lossy().to_string();
-    let out = Command::new("bash").arg(script).arg(dir.join("job.json")).env("PLUMBLINE_BIN", bin).output().unwrap();
+    let out = Command::new("bash").arg(script).arg(dir.join("job.json")).env("BUILDOS_BIN", bin).output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     String::from_utf8_lossy(&out.stdout).split_whitespace().filter_map(|w| w.split_once('=')).map(|(k, v)| (k.to_string(), v.to_string())).collect()
 }
@@ -47,7 +47,7 @@ const ON: usize = 8;
 const REFERENCE: usize = 9;
 
 fn read_table(path: &std::path::Path) -> Vec<Vec<String>> {
-    plumbline_sheets::read(&std::fs::read(path).unwrap(), None).unwrap().rows
+    buildos_sheets::read(&std::fs::read(path).unwrap(), None).unwrap().rows
 }
 
 /// Fill a row in the table of a sheet read back (rows are cut after their last cell, so they are made whole first).
@@ -67,13 +67,13 @@ fn whole(table: &mut [Vec<String>]) {
 }
 
 fn write_csv(path: &std::path::Path, table: &[Vec<String>]) {
-    std::fs::write(path, plumbline_sheets::csv(table)).unwrap();
+    std::fs::write(path, buildos_sheets::csv(table)).unwrap();
 }
 
 fn write_xlsx(path: &std::path::Path, table: &[Vec<String>]) {
-    use plumbline_sheets::Cell;
+    use buildos_sheets::Cell;
     let rows = table.iter().map(|r| r.iter().map(|c| if c.is_empty() { Cell::Empty } else { Cell::Text(c.clone()) }).collect()).collect();
-    std::fs::write(path, plumbline_sheets::xlsx(&[plumbline_sheets::Tab { name: "Field sheet".into(), rows, head: 0, widths: vec![] }]).unwrap()).unwrap();
+    std::fs::write(path, buildos_sheets::xlsx(&[buildos_sheets::Tab { name: "Field sheet".into(), rows, head: 0, widths: vec![] }]).unwrap()).unwrap();
 }
 
 fn fill_the_field(table: &mut [Vec<String>], n: &BTreeMap<String, String>) {
@@ -96,7 +96,7 @@ fn the_sheet_is_written_as_csv_and_as_a_workbook_and_says_what_is_not_a_row() {
     assert_eq!(table[0][REFERENCE], "Reference");
     assert!(table.iter().any(|r| r.get(REFERENCE).is_some_and(|x| x == &format!("{} level height", n["GROUND"]))));
     ok(&dir, &["export", "field-sheet", "job.json", "sheet.xlsx"]);
-    let book = plumbline_sheets::read(&std::fs::read(dir.join("sheet.xlsx")).unwrap(), None).unwrap();
+    let book = buildos_sheets::read(&std::fs::read(dir.join("sheet.xlsx")).unwrap(), None).unwrap();
     assert_eq!(book.rows[0][REFERENCE], "Reference");
     // The same rows in both, bar how dollars are written.
     assert_eq!(book.rows.len(), table.len());
@@ -220,7 +220,7 @@ fn the_made_up_whole_house_has_a_sheet_that_says_what_it_could_not_make_rows_of(
 
 #[test]
 fn a_workbook_that_turned_what_was_typed_into_a_number_is_refused_by_row() {
-    use plumbline_sheets::Cell;
+    use buildos_sheets::Cell;
     let dir = folder("number");
     let n = field_job(&dir);
     ok(&dir, &["export", "field-sheet", "job.json", "sheet.xlsx"]);
@@ -231,7 +231,7 @@ fn a_workbook_that_turned_what_was_typed_into_a_number_is_refused_by_row() {
         .iter()
         .map(|r| r.iter().enumerate().map(|(c, t)| if t.is_empty() { Cell::Empty } else if c == FOUND && t == "9" { Cell::Number(9.0) } else { Cell::Text(t.clone()) }).collect())
         .collect();
-    std::fs::write(dir.join("number.xlsx"), plumbline_sheets::xlsx(&[plumbline_sheets::Tab { name: "Field sheet".into(), rows, head: 0, widths: vec![] }]).unwrap()).unwrap();
+    std::fs::write(dir.join("number.xlsx"), buildos_sheets::xlsx(&[buildos_sheets::Tab { name: "Field sheet".into(), rows, head: 0, widths: vec![] }]).unwrap()).unwrap();
     let before = std::fs::read(dir.join("job.json")).unwrap();
     let why = refused(&dir, &["import", "field-sheet", "job.json", "number.xlsx"]);
     assert!(why.contains("row 3") && why.contains("level height") && why.contains("has no unit"), "{why}");

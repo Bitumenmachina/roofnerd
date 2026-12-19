@@ -2,8 +2,8 @@ Inter (Inter-Regular.otf, Inter-Medium.otf, Inter-SemiBold.otf)
 Copyright 2016-2023 The Inter Project Authors (https://github.com/rsms/inter)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
-The files are unmodified. They are embedded in the plumbline-app binary for its
-window text; they are not part of the plumbline-world library or the command line.
+The files are unmodified. They are embedded in the buildos-app binary for its
+window text; they are not part of the buildos-world library or the command line.
 
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007

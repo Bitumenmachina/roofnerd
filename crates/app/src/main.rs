@@ -1,11 +1,11 @@
 //! The 3D window and the sheet window.
 //!
-//! Both are views over one job world (`plumbline-world`). Nothing here works out a
+//! Both are views over one job world (`buildos-world`). Nothing here works out a
 //! quantity: the windows draw what the world holds, send the estimator's edits to it,
 //! and draw again. The sheet is a second operating-system window on the same world, so
 //! it can sit on another monitor and it follows every edit as it is made.
 //!
-//!   plumbline-app [job file] [roof path]
+//!   buildos-app [job file] [roof path]
 //!
 //! A job file that is not there yet is a new job, written when it is first saved; with
 //! no file named, the job is `job.json` in the folder the program was started in.
@@ -31,8 +31,8 @@
 //! A value set here is entered as Assumed, with its source saying it was set in the
 //! window: the estimator chose it, and nobody has yet said where it comes from.
 //!
-//! PLUMBLINE_GRAPHICS=plain draws without ambient occlusion, for a machine with no
-//! graphics card. PLUMBLINE_MAP=<file> writes where each button is on screen, for a
+//! BUILDOS_GRAPHICS=plain draws without ambient occlusion, for a machine with no
+//! graphics card. BUILDOS_MAP=<file> writes where each button is on screen, for a
 //! script that drives the real pointer (`map`).
 //!
 //! * `model`: the open job, and the one reading of it every window draws.
@@ -72,8 +72,8 @@ use bevy::render::view::screenshot::{save_to_disk, Screenshot};
 use bevy::window::{PrimaryWindow, WindowPosition, WindowRef};
 
 use model::{Doc, Entry, Show, Snapshot, Tab, Tone, PRICED, SOURCE};
-use plumbline_world::value::Status;
-use plumbline_world::{file, solve, units, Footprint, Kind, Recipe, Rise, Solved, Val};
+use buildos_world::value::Status;
+use buildos_world::{file, solve, units, Footprint, Kind, Recipe, Rise, Solved, Val};
 use scene::Orbit;
 
 fn main() {
@@ -84,11 +84,11 @@ fn main() {
     let doc = match build_doc(path.clone(), roof_arg) {
         Ok(doc) => doc,
         Err(why) => {
-            eprintln!("plumbline-app: {why}");
+            eprintln!("buildos-app: {why}");
             std::process::exit(1);
         }
     };
-    let graphics = scene::Graphics { full: std::env::var("PLUMBLINE_GRAPHICS").map(|v| v != "plain").unwrap_or(true) };
+    let graphics = scene::Graphics { full: std::env::var("BUILDOS_GRAPHICS").map(|v| v != "plain").unwrap_or(true) };
     // What a person set on this computer, and how the two windows open (call 222). A demonstration that names no settings opens them
     // as the program always did.
     let kept = screen::Kept::start();
@@ -155,11 +155,11 @@ fn main() {
         .run();
 }
 
-/// With PLUMBLINE_FRAME=<seconds> set, no frame counts for more than that much of the program's own time, however long it took
+/// With BUILDOS_FRAME=<seconds> set, no frame counts for more than that much of the program's own time, however long it took
 /// to draw: on a slow renderer a flight of a second is then made of many frames, and a demonstration can read its curve. (Without
 /// it the longest a frame counts for is a quarter of a second, as the engine has it.)
 fn game_time(mut time: ResMut<Time<Virtual>>) {
-    if let Some(max) = std::env::var("PLUMBLINE_FRAME").ok().and_then(|v| v.parse::<f64>().ok()).filter(|v| *v > 0.0) {
+    if let Some(max) = std::env::var("BUILDOS_FRAME").ok().and_then(|v| v.parse::<f64>().ok()).filter(|v| *v > 0.0) {
         time.set_max_delta(std::time::Duration::from_secs_f64(max));
     }
 }
@@ -175,7 +175,7 @@ pub fn build_doc_with(path: String, roof_arg: Option<String>, taken: Option<Stri
     let fresh = taken.is_none() && !std::path::Path::new(&path).exists();
     let (mut job, report) = if fresh {
         let title = std::path::Path::new(&path).file_stem().and_then(|s| s.to_str()).unwrap_or("job").replace(['-', '_'], " ");
-        (plumbline_world::Job::new(&title, "plumbline", &plumbline_world::job::now()[..10]), file::LoadReport::default())
+        (buildos_world::Job::new(&title, "plumbline", &buildos_world::job::now()[..10]), file::LoadReport::default())
     } else {
         let text = match (&taken, std::fs::read_to_string(&path)) {
             (Some(t), _) => t.clone(),
@@ -198,8 +198,8 @@ pub fn build_doc_with(path: String, roof_arg: Option<String>, taken: Option<Stri
         }
     }
     // The roof on show: the one named, else the first solved from a footprint, else the first.
-    let roof = roof_arg.or_else(|| solve::roofs(&mut job).into_iter().next()).or_else(|| job.order.iter().find_map(|e| (job.world.get::<Kind>(*e) == Some(&Kind::Roof)).then(|| job.world.get::<plumbline_world::Node>(*e).map(|n| n.path.clone())).flatten()));
-    let carried = plumbline_world::view::carried_now(&mut job);
+    let roof = roof_arg.or_else(|| solve::roofs(&mut job).into_iter().next()).or_else(|| job.order.iter().find_map(|e| (job.world.get::<Kind>(*e) == Some(&Kind::Roof)).then(|| job.world.get::<buildos_world::Node>(*e).map(|n| n.path.clone())).flatten()));
+    let carried = buildos_world::view::carried_now(&mut job);
     let (tone, message) = if taken.is_some() {
         (Tone::Done, "Took the recovered work. It is not saved yet: Save keeps it.".to_string())
     } else if fresh {
@@ -208,7 +208,7 @@ pub fn build_doc_with(path: String, roof_arg: Option<String>, taken: Option<Stri
         (Tone::Done, "Opened.".to_string())
     } else { (Tone::Warned, format!("Opened. Figures in the file did not match its geometry for {} and were worked out again.", report.stale.join(", "))) };
     let has_roof = roof.is_some();
-    let has_lines = job.order.iter().any(|e| job.world.get::<plumbline_world::Cost>(*e).is_some_and(|c| !c.lines.is_empty()));
+    let has_lines = job.order.iter().any(|e| job.world.get::<buildos_world::Cost>(*e).is_some_and(|c| !c.lines.is_empty()));
     // The job as it was opened: what the first step undone goes back to.
     let draw = tools::Draw { last_text: file::save(&mut job), ..default() };
     // Work from before the program stopped, beside this job and newer than it (call 222, point 6).
@@ -336,7 +336,7 @@ pub fn set_view(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot, plan: bool, w
     // with a door or a window in it, else the lowest. Leaving the plan puts every
     // level back, unless another was chosen meanwhile.
     if plan && !doc.plan && doc.show.storey.is_none() && (snap.storeys.len() > 1 || (!snap.storeys.is_empty() && !snap.planes.is_empty())) {
-        let by_height = |a: &&plumbline_world::building::StoreyTotals, b: &&plumbline_world::building::StoreyTotals| a.elevation.unwrap_or(f64::MAX).total_cmp(&b.elevation.unwrap_or(f64::MAX));
+        let by_height = |a: &&buildos_world::building::StoreyTotals, b: &&buildos_world::building::StoreyTotals| a.elevation.unwrap_or(f64::MAX).total_cmp(&b.elevation.unwrap_or(f64::MAX));
         let level = snap.storeys.iter().filter(|s| s.doors + s.windows > 0).min_by(by_height).or_else(|| snap.storeys.iter().min_by(by_height));
         if let Some(level) = level {
             doc.show.storey = Some(level.path.clone());
@@ -407,12 +407,12 @@ fn selected_edge(doc: &mut Doc) -> Result<(String, usize), String> {
 fn change(doc: &mut Doc, what: &str, change: impl FnOnce(&mut Doc, &str, usize) -> Result<solve::Change, String>) {
     // What is priced before the change, so that what a plane takes with it when it
     // goes can be said to the cent (J23-3).
-    let priced_before = plumbline_world::view::estimate(&mut doc.job);
+    let priced_before = buildos_world::view::estimate(&mut doc.job);
     // What everything is called before the change: what goes with it is said by its
     // name ("plane 2", "hip 1-2"), not by the name it was kept under (J24A-16: the
     // message read "gone: plane-0028, hip-0037").
     let called: std::collections::HashMap<String, String> = {
-        let mut q = doc.job.world.query::<&plumbline_world::Node>();
+        let mut q = doc.job.world.query::<&buildos_world::Node>();
         q.iter(&doc.job.world).map(|n| (n.path.clone(), if n.name.is_empty() { n.path.clone() } else { n.name.clone() })).collect()
     };
     let name = |path: &String| called.get(path).cloned().unwrap_or_else(|| path.clone());
@@ -441,7 +441,7 @@ fn change(doc: &mut Doc, what: &str, change: impl FnOnce(&mut Doc, &str, usize) 
             let mut unmeasured = false;
             if let (Some((edge_was, points_was, points_from)), Some(f)) = (sure_before, doc.job.find(&roof_path).and_then(|e| doc.job.world.get::<Footprint>(e)).cloned()) {
                 let rise_said = |v: &Val<Rise>| match v.value {
-                    Some(Rise::Pitch(p)) => plumbline_world::view::pitch_said(p),
+                    Some(Rise::Pitch(p)) => buildos_world::view::pitch_said(p),
                     Some(Rise::Gable) => "a gable".to_string(),
                     None => "not known".to_string(),
                 };
@@ -458,7 +458,7 @@ fn change(doc: &mut Doc, what: &str, change: impl FnOnce(&mut Doc, &str, usize) 
             }
             if !lost.is_empty() {
                 more.push_str(&format!("\nLost with them: the assembly or line items on {}", lost.join(", ")));
-                if let Some(went) = plumbline_world::view::went_with_said(&priced_before, &mut doc.job) {
+                if let Some(went) = buildos_world::view::went_with_said(&priced_before, &mut doc.job) {
                     more.push_str(&format!("\n{}", theme::capital(&went)));
                 }
                 // The planes that stay change size when one goes, and what is priced on
@@ -466,10 +466,10 @@ fn change(doc: &mut Doc, what: &str, change: impl FnOnce(&mut Doc, &str, usize) 
                 // the two beside it take nearly all of them back. What went is said
                 // above; here is what the job cost was and is, so the first is not
                 // read as the whole of it.
-                if let Some(said) = plumbline_world::view::job_cost_was_and_is_said(&priced_before, &mut doc.job) {
+                if let Some(said) = buildos_world::view::job_cost_was_and_is_said(&priced_before, &mut doc.job) {
                     more.push_str(&format!("\n{said}"));
                 }
-            } else if let Some(said) = plumbline_world::view::job_cost_moved_said(&priced_before, &mut doc.job) {
+            } else if let Some(said) = buildos_world::view::job_cost_moved_said(&priced_before, &mut doc.job) {
                 // Nothing went, and the dollars moved all the same: Steeper took the
                 // price up $6.10 with not a word about it (J25A-13).
                 more.push_str(&format!("\n{said}"));
@@ -484,7 +484,7 @@ fn change(doc: &mut Doc, what: &str, change: impl FnOnce(&mut Doc, &str, usize) 
             let tone = if lost.is_empty() && report.renumbered.is_empty() && !unmeasured { Tone::Done } else { Tone::Warned };
             // "9 lines" called a roof's eaves and hips what the estimate calls a cost line
             // (J22A-16, call 91).
-            doc.say(tone, format!("{what} on edge {edge} of {roof_path}. The roof is now {}; its eaves, hips, valleys and ridges follow{more}", plumbline_world::view::so_many(report.planes, "plane")));
+            doc.say(tone, format!("{what} on edge {edge} of {roof_path}. The roof is now {}; its eaves, hips, valleys and ridges follow{more}", buildos_world::view::so_many(report.planes, "plane")));
         }
         Err(why) => tools::cant(doc, "change the roof", why),
     }
@@ -626,7 +626,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
     let wanted = if doc.show.ground {
         0.0
     } else {
-        let lowest = snap.drawn.iter().filter_map(|p| match &p.shape { plumbline_world::building::Shape::Wall { base, .. } => Some(*base as f32), _ => None }).fold(0.0_f32, f32::min);
+        let lowest = snap.drawn.iter().filter_map(|p| match &p.shape { buildos_world::building::Shape::Wall { base, .. } => Some(*base as f32), _ => None }).fold(0.0_f32, f32::min);
         -lowest * 1.2
     };
     if (wanted - *under_ground).abs() > 1.0e-3 {
@@ -640,10 +640,10 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
         *seen_alone = doc.show.storey.clone();
     }
     let doc = &mut *doc;
-    // A picture of each window, numbered, into the folder named by PLUMBLINE_SHOTS. It
+    // A picture of each window, numbered, into the folder named by BUILDOS_SHOTS. It
     // works while a value is being typed, so the typing can be shown.
     if keys.just_pressed(KeyCode::F12) {
-        let dir = std::env::var("PLUMBLINE_SHOTS").unwrap_or_else(|_| ".".into());
+        let dir = std::env::var("BUILDOS_SHOTS").unwrap_or_else(|_| ".".into());
         doc.shots += 1;
         let n = doc.shots;
         if let Ok(window) = primary.single() {
@@ -704,7 +704,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
     // A thing the view is to go to: its level is put on show if another is, and the
     // view is brought round it and closer.
     if let Some(path) = doc.look_at.take() {
-        use plumbline_world::building::Shape;
+        use buildos_world::building::Shape;
         if snap.storeys.iter().any(|s| s.path == path) {
             doc.show.storey = Some(path);
             doc.redraw();
@@ -938,7 +938,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                                 // is answered "$24.00", as the line then shows it.
                                 let typed = text.trim();
                                 let said = match typed.parse::<f64>() {
-                                    Ok(x) if !matches!(field, Entry::StretchOut | Entry::Rate | Entry::Quantity) => plumbline_world::view::money(x),
+                                    Ok(x) if !matches!(field, Entry::StretchOut | Entry::Rate | Entry::Quantity) => buildos_world::view::money(x),
                                     _ => typed.to_string(),
                                 };
                                 // A roof is priced once: the same line on the roof's other
@@ -948,7 +948,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                                 // J24A-8.)
                                 let mut also: Vec<String> = Vec::new();
                                 if let (Some(l), true) = (carried.as_deref(), matches!(field, Entry::UnitCost | Entry::Rate)) {
-                                    let est = plumbline_world::view::estimate(&mut doc.job);
+                                    let est = buildos_world::view::estimate(&mut doc.job);
                                     for sister in doc.job.sister_planes(&sel) {
                                         let open = est.lines.iter().find(|x| x.path == sister && x.description == l).is_some_and(|x| match field {
                                             // A line made of a material is not carried to: it follows its material's price (call 392 point 5,
@@ -957,7 +957,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                                             _ => x.rate.as_ref().is_some_and(|r| r.value.is_none()),
                                         });
                                         if open && doc.job.set_on_line(&sister, what, Some(l), Some(text.trim()), Status::Assumed, PRICED).is_ok() {
-                                            also.push(doc.job.find(&sister).and_then(|e| doc.job.world.get::<plumbline_world::Node>(e)).map(|n| n.name.clone()).unwrap_or(sister));
+                                            also.push(doc.job.find(&sister).and_then(|e| doc.job.world.get::<buildos_world::Node>(e)).map(|n| n.name.clone()).unwrap_or(sister));
                                         }
                                     }
                                     if !also.is_empty() {
@@ -966,16 +966,16 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                                 }
                                 let also = match also.len() {
                                     0 => String::new(),
-                                    1 => format!(" The same line on {} had none and takes it too.", plumbline_world::view::listed(&also)),
-                    _ => format!(" The same line on {} had none: they take it too.", plumbline_world::view::listed(&also)),
+                                    1 => format!(" The same line on {} had none and takes it too.", buildos_world::view::listed(&also)),
+                    _ => format!(" The same line on {} had none: they take it too.", buildos_world::view::listed(&also)),
                                 };
                                 // An allowance on a thing with no cost line is in the budget and
                                 // in no line of the price: said the moment it is typed, with
                                 // what to do, and not only as a figure on the top bar (J24A-9;
                                 // whether it belongs in the price is QUESTIONS.md Q26).
-                                let bare = field == Entry::Allowance && doc.job.find(&sel).is_some_and(|e| doc.job.world.get::<plumbline_world::Cost>(e).is_none_or(|c| c.lines.is_empty()));
+                                let bare = field == Entry::Allowance && doc.job.find(&sel).is_some_and(|e| doc.job.world.get::<buildos_world::Cost>(e).is_none_or(|c| c.lines.is_empty()));
                                 let also = if bare { format!("{also} It is carried in the price as an allowance, and noted as one, until this is given line items (Assembly, or Add line item).") } else { also };
-                                let left = followed.map(|m| format!(" {}.", crate::theme::capital(&plumbline_world::view::left_material_said(&m)))).unwrap_or_default();
+                                let left = followed.map(|m| format!(" {}.", crate::theme::capital(&buildos_world::view::left_material_said(&m)))).unwrap_or_default();
                                 doc.say(Tone::Done, format!("{sel}: {}{of} set to {said}.{also}{left}", if field == Entry::Rate { "production rate".to_string() } else { what.replace('_', " ") }));
                             }
                             Err(why) => {
@@ -1010,7 +1010,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                 Entry::InTheWall => tools::said_of_wall(doc, "in_the_wall", text.trim()),
                 Entry::Division => {
                     let line = doc.entry_line.take();
-                    match (doc.selected.clone(), plumbline_world::Division::parse(&text)) {
+                    match (doc.selected.clone(), buildos_world::Division::parse(&text)) {
                         (None, _) => tools::cant(doc, "set the division", "nothing is selected"),
                         (_, Err(why)) => tools::cant(doc, "set the division", why),
                         (Some(sel), Ok(division)) => match doc.job.set_division(&sel, line.as_deref(), division) {
@@ -1027,7 +1027,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                 Entry::BringIn(what) => bring::bring(doc, what, &text),
                 // What it is made of, and the job's overhead and profit: Assumed, like the rest.
                 Entry::Material | Entry::Overhead | Entry::Profit => {
-                    let root = doc.job.world.get::<plumbline_world::Node>(doc.job.root()).map(|n| n.path.clone()).unwrap_or_default();
+                    let root = doc.job.world.get::<buildos_world::Node>(doc.job.root()).map(|n| n.path.clone()).unwrap_or_default();
                     let (target, what) = match field {
                         Entry::Material => (doc.selected.clone(), "material"),
                         Entry::Overhead => (Some(root), "overhead"),
@@ -1042,21 +1042,21 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                                 // A material the job does not have is said at once: the
                                 // lines made of it now have no figure.
                                 let known = field != Entry::Material || {
-                                    let mut q = doc.job.world.query::<(&plumbline_world::Node, &plumbline_world::Kind)>();
-                                    q.iter(&doc.job.world).any(|(n, k)| *k == plumbline_world::Kind::Material && (n.name == text.trim() || n.path == text.trim()))
+                                    let mut q = doc.job.world.query::<(&buildos_world::Node, &buildos_world::Kind)>();
+                                    q.iter(&doc.job.world).any(|(n, k)| *k == buildos_world::Kind::Material && (n.name == text.trim() || n.path == text.trim()))
                                 };
                                 if known {
                                     // Overhead and profit are said back as the recap
                                     // shows them: "8" is answered "8.00 %".
                                     let typed = text.trim();
                                     let said = match typed.parse::<f64>() {
-                                        Ok(x) if matches!(what, "overhead" | "profit") => format!("{} %", plumbline_world::view::figure(x, 2)),
+                                        Ok(x) if matches!(what, "overhead" | "profit") => format!("{} %", buildos_world::view::figure(x, 2)),
                                         _ => typed.to_string(),
                                     };
                                     // More than the job costs again is taken, and said
                                     // as what it is: 250 typed for 25 tripled a price
                                     // without a word (J22A-19).
-                                    match plumbline_world::view::markup_large_said(typed).filter(|_| matches!(what, "overhead" | "profit")) {
+                                    match buildos_world::view::markup_large_said(typed).filter(|_| matches!(what, "overhead" | "profit")) {
                                         Some(large) => doc.say(Tone::Warned, format!("{path}: {what} set to {said}. {large}")),
                                         None => doc.say(Tone::Done, format!("{path}: {what} set to {said}.")),
                                     }
@@ -1223,7 +1223,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                 None => Err("nothing is selected".into()),
                 Some(sel) => {
                     let kind = doc.job.kind(&sel);
-                    let lines: Vec<(String, bool)> = doc.job.find(&sel).and_then(|e| doc.job.world.get::<plumbline_world::Cost>(e)).map(|c| c.lines.iter().map(|l| (l.description.clone(), l.unit_cost.value.is_some())).collect()).unwrap_or_default();
+                    let lines: Vec<(String, bool)> = doc.job.find(&sel).and_then(|e| doc.job.world.get::<buildos_world::Cost>(e)).map(|c| c.lines.iter().map(|l| (l.description.clone(), l.unit_cost.value.is_some())).collect()).unwrap_or_default();
                     match (field, kind.and_then(|k| k.priced_by())) {
                         (Entry::Allowance, None) => Err(format!("a {} has no area or length an allowance could be a rate on", kind.map(|k| theme::kind_name(k).to_lowercase()).unwrap_or_default())),
                         (Entry::Allowance, Some(_)) => Ok(None),
@@ -1266,7 +1266,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
             None => tools::cant(doc, "turn it", "nothing is selected"),
             Some(sel) => {
                 let name = snap.selected.as_ref().map(|s| s.name.clone()).unwrap_or_else(|| sel.clone());
-                match plumbline_world::editing::turn(&mut doc.job, &sel, 90.0, plumbline_world::editing::Entered { status: Status::Assumed, source: "turned by hand in the model" }) {
+                match buildos_world::editing::turn(&mut doc.job, &sel, 90.0, buildos_world::editing::Entered { status: Status::Assumed, source: "turned by hand in the model" }) {
                     Ok(now) => {
                         doc.job.derive();
                         doc.edit("turned it a quarter");
@@ -1291,7 +1291,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
         match doc.selected.clone() {
             None => tools::cant(doc, "switch labor", "nothing is selected"),
             Some(sel) => {
-                let labor: Vec<(String, bool)> = doc.job.find(&sel).and_then(|e| doc.job.world.get::<plumbline_world::Cost>(e)).map(|c| c.lines.iter().filter(|l| l.class == Some(plumbline_world::Class::Labor)).map(|l| (l.description.clone(), l.off)).collect()).unwrap_or_default();
+                let labor: Vec<(String, bool)> = doc.job.find(&sel).and_then(|e| doc.job.world.get::<buildos_world::Cost>(e)).map(|c| c.lines.iter().filter(|l| l.class == Some(buildos_world::Class::Labor)).map(|l| (l.description.clone(), l.off)).collect()).unwrap_or_default();
                 match labor.as_slice() {
                     [] => tools::cant(doc, "switch labor", format!("{sel} has no labor line")),
                     [(line, off)] => match doc.job.set_off(&sel, Some(line), !off) {
@@ -1443,23 +1443,23 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
     if let Some(name) = doc.give.take() {
         doc.choosing = false;
         if let Some(sel) = doc.selected.clone() {
-            let called = doc.job.find(&sel).and_then(|e| doc.job.world.get::<plumbline_world::Node>(e)).map(|n| n.name.clone()).unwrap_or_else(|| sel.clone());
-            let priced_before = plumbline_world::view::estimate(&mut doc.job);
+            let called = doc.job.find(&sel).and_then(|e| doc.job.world.get::<buildos_world::Node>(e)).map(|n| n.name.clone()).unwrap_or_else(|| sel.clone());
+            let priced_before = buildos_world::view::estimate(&mut doc.job);
             match doc.job.change_assembly_said(&sel, &name, Status::Assumed, SOURCE).map(|c| (c.added, c.taken, c.rewritten, c.left, c.took)) {
                 Ok((added, taken, rewritten, kept, took)) => {
                     doc.job.derive();
                     // What the lines that came off took out of the job cost (J23-5).
-                    let money = plumbline_world::view::came_off_said(&priced_before, &mut doc.job).filter(|s| s.contains('$')).and_then(|s| s.split_once(": ").map(|(_, rest)| format!(" {}", theme::capital(rest)))).unwrap_or_default();
+                    let money = buildos_world::view::came_off_said(&priced_before, &mut doc.job).filter(|s| s.contains('$')).and_then(|s| s.split_once(": ").map(|(_, rest)| format!(" {}", theme::capital(rest)))).unwrap_or_default();
                     doc.edit("applied an assembly");
                     // Its lines are on the estimate: the sheet turns to it.
                     doc.tab = model::Tab::Estimate;
-                    let lines = |n: usize| plumbline_world::view::so_many(n, "line item");
+                    let lines = |n: usize| buildos_world::view::so_many(n, "line item");
                     // Each line that came off is named with whatever a person had entered on it and what it came to, in the model's
                     // words (`Took::tail`, call 206 point 1), the amount from the estimate as it stood before.
                     let named: Vec<String> = taken
                         .iter()
                         .map(|d| {
-                            let mut t = took.iter().find(|t| t.line == *d).cloned().unwrap_or(plumbline_world::Took { line: d.clone(), ..Default::default() });
+                            let mut t = took.iter().find(|t| t.line == *d).cloned().unwrap_or(buildos_world::Took { line: d.clone(), ..Default::default() });
                             t.amount = priced_before.lines.iter().find(|l| l.path == sel && l.description == *d && !l.off).and_then(|l| l.amount.value);
                             format!("{d}{}", t.tail())
                         })
@@ -1472,8 +1472,8 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                     // the other three were bare: J24A-6.)
                     let (mut too, mut left): (Vec<String>, Vec<String>) = (Vec::new(), Vec::new());
                     for sister in doc.job.sister_planes(&sel) {
-                        let its = doc.job.find(&sister).and_then(|e| doc.job.world.get::<plumbline_world::Node>(e)).map(|n| n.name.clone()).unwrap_or_else(|| sister.clone());
-                        let bare = doc.job.find(&sister).is_some_and(|e| doc.job.world.get::<plumbline_world::Cost>(e).is_none_or(|c| c.lines.is_empty()));
+                        let its = doc.job.find(&sister).and_then(|e| doc.job.world.get::<buildos_world::Node>(e)).map(|n| n.name.clone()).unwrap_or_else(|| sister.clone());
+                        let bare = doc.job.find(&sister).is_some_and(|e| doc.job.world.get::<buildos_world::Cost>(e).is_none_or(|c| c.lines.is_empty()));
                         if bare && doc.job.change_assembly_said(&sister, &name, Status::Assumed, SOURCE).is_ok() {
                             too.push(its);
                         } else {
@@ -1486,9 +1486,9 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                     }
                     let roof = match (too.is_empty(), left.is_empty()) {
                         (true, true) => String::new(),
-                        (false, true) => format!(" So {} {}: the same lines on each.", if too.len() == 1 { "is" } else { "are" }, plumbline_world::view::listed(&too)),
-                        (false, false) => format!(" So {} {}: the same lines on each. {} of the same roof had lines of its own and is as it was.", if too.len() == 1 { "is" } else { "are" }, plumbline_world::view::listed(&too), plumbline_world::view::listed(&left)),
-                        (true, false) => format!(" {} of the same roof had lines of its own and is as it was.", plumbline_world::view::listed(&left)),
+                        (false, true) => format!(" So {} {}: the same lines on each.", if too.len() == 1 { "is" } else { "are" }, buildos_world::view::listed(&too)),
+                        (false, false) => format!(" So {} {}: the same lines on each. {} of the same roof had lines of its own and is as it was.", if too.len() == 1 { "is" } else { "are" }, buildos_world::view::listed(&too), buildos_world::view::listed(&left)),
+                        (true, false) => format!(" {} of the same roof had lines of its own and is as it was.", buildos_world::view::listed(&left)),
                     };
                     let shared = shared_lines_said(&rewritten, &kept);
                     doc.say(if money.is_empty() && kept.is_empty() { Tone::Done } else { Tone::Warned }, format!("{called} is now {name:?}: {} added.{off}{money}{roof}{shared}", lines(added.len())));
@@ -1504,8 +1504,8 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
 }
 
 /// What an assembly changed for another did to the lines the two have (call 199, call 200 point 5): each line whose quantity now
-/// reads as the new assembly's, with what it was and what it is, and each left as it was, in the words `plumbline apply --change` uses.
-fn shared_lines_said(rewritten: &[plumbline_world::Rewritten], left: &[plumbline_world::Left]) -> String {
+/// reads as the new assembly's, with what it was and what it is, and each left as it was, in the words `buildos apply --change` uses.
+fn shared_lines_said(rewritten: &[buildos_world::Rewritten], left: &[buildos_world::Left]) -> String {
     let mut out = String::new();
     let lines = |n: usize| if n == 1 { "1 line item".to_string() } else { format!("{n} line items") };
     if !rewritten.is_empty() {
@@ -1518,9 +1518,9 @@ fn shared_lines_said(rewritten: &[plumbline_world::Rewritten], left: &[plumbline
         out.push_str(&format!("\n{} it already had {} left as {}:", lines(left.len()), if left.len() == 1 { "was" } else { "were" }, if left.len() == 1 { "it is" } else { "they are" }));
         for l in left {
             out.push_str(&match l.why {
-                plumbline_world::LeftAsIs::Entered => format!("\n  {}: left as entered, {} ({}); the new assembly writes {}, which comes to {}", l.line, l.has, l.has_written, l.would_written, l.would),
-                plumbline_world::LeftAsIs::OldAssemblyGone => format!("\n  {}: left as it was, {} ({}): the assembly it had is not in this job, so what it wrote cannot be compared with this line; the new assembly writes {}, which comes to {}", l.line, l.has, l.has_written, l.would_written, l.would),
-                plumbline_world::LeftAsIs::Unit => format!("\n  {}: left as it was, {} ({}): the new assembly's quantity comes out in another unit than this line is priced and ordered in, and a price does not carry from one to the other; the new assembly writes {}, which comes to {}", l.line, l.has, l.has_written, l.would_written, l.would),
+                buildos_world::LeftAsIs::Entered => format!("\n  {}: left as entered, {} ({}); the new assembly writes {}, which comes to {}", l.line, l.has, l.has_written, l.would_written, l.would),
+                buildos_world::LeftAsIs::OldAssemblyGone => format!("\n  {}: left as it was, {} ({}): the assembly it had is not in this job, so what it wrote cannot be compared with this line; the new assembly writes {}, which comes to {}", l.line, l.has, l.has_written, l.would_written, l.would),
+                buildos_world::LeftAsIs::Unit => format!("\n  {}: left as it was, {} ({}): the new assembly's quantity comes out in another unit than this line is priced and ordered in, and a price does not carry from one to the other; the new assembly writes {}, which comes to {}", l.line, l.has, l.has_written, l.would_written, l.would),
             });
         }
     }

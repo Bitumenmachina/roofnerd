@@ -2,10 +2,10 @@
 //! said again, a rule takes up what missed it; an assembly a type or a kind is priced as is not removed; the rule is read
 //! back; wording. A made-up cottage; every name and figure is invented.
 
-use plumbline_world::editing as ed;
-use plumbline_world::tables;
-use plumbline_world::value::{Status, Val};
-use plumbline_world::*;
+use buildos_world::editing as ed;
+use buildos_world::tables;
+use buildos_world::value::{Status, Val};
+use buildos_world::*;
 
 const LAP: &str = "Exterior wall, 2x6, lap siding";
 const STUCCO: &str = "Exterior wall, 2x6, stucco";
@@ -235,7 +235,7 @@ fn a_wall_given_the_rules_assembly_by_hand_follows_a_change_of_rule_and_what_was
     // Given by hand, with a figure entered on one of its lines.
     c.job.apply(&c.walls[0], LAP, "made-up").unwrap();
     // The material priced first, so the figure typed next is the line's own (call 392 rule 2).
-    plumbline_world::pricelist::set_price(&mut c.job, "Lap siding", None, Some("$4.00/SF"), ed::Entered { status: Status::Assumed, source: "made-up" }).unwrap();
+    buildos_world::pricelist::set_price(&mut c.job, "Lap siding", None, Some("$4.00/SF"), ed::Entered { status: Status::Assumed, source: "made-up" }).unwrap();
     c.job.set_on_line(&c.walls[0], "unit_cost", Some("Lap siding"), Some("$4.50/SF"), Status::Assumed, "made-up").unwrap();
     // The rule then names that assembly: the wall is the rule's, whoever put it there (call 367 point 7).
     let said = ed::type_priced_as(&mut c.job, "Outside, 6 in", Some(LAP)).unwrap();

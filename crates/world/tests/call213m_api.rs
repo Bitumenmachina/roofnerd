@@ -1,14 +1,14 @@
 //! Call 213 points 5, 6 and 7 (contract 213M), the model's side: who typed a size is said by who typed it, the same size typed again at
 //! the command line is not a check, and a turn by nothing changes nothing. Everything is made up.
 
-use plumbline_world::editing::{self as ed, Asked, Entered, HowSized};
-use plumbline_world::value::{Status, Val};
-use plumbline_world::*;
+use buildos_world::editing::{self as ed, Asked, Entered, HowSized};
+use buildos_world::value::{Status, Val};
+use buildos_world::*;
 
 const KNOWN: Entered = Entered { status: Status::Known, source: "made-up plan" };
 
 fn item_of(job: &mut Job, name: &str, width: f64) -> String {
-    use plumbline_world::units::Len;
+    use buildos_world::units::Len;
     let inches = |x: f64| Val { value: Some(Len::One(x)), unit: "in".to_string(), status: Status::Assumed, source: "a made-up catalog".to_string() };
     let unknown = || Val::<String>::unknown("", "not chosen");
     let item = Item { category: Kind::Equipment, maker: unknown(), model: unknown(), width: inches(width), depth: inches(24.0), height: inches(29.0), weight: None, sheet: String::new(), division: None, form: None, priced_as: None };

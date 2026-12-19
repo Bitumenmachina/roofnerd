@@ -27,7 +27,7 @@ pub struct Given {
     pub rows: Vec<Vec<String>>,
     /// Each row's number in its file, counted from 1 as a spreadsheet counts them.
     pub numbers: Vec<usize>,
-    /// What the file held that is not in the rows (as `plumbline_sheets::Sheet::lost`).
+    /// What the file held that is not in the rows (as `buildos_sheets::Sheet::lost`).
     pub lost: Vec<String>,
 }
 

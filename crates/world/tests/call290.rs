@@ -2,8 +2,8 @@
 //! point 1): the window says "not entered" and the price "needs overhead and profit" (or
 //! the one missing) from this, and not by reading a sentence. No number moves.
 
-use plumbline_world::sample::house_priced;
-use plumbline_world::*;
+use buildos_world::sample::house_priced;
+use buildos_world::*;
 
 /// The made-up whole house, priced, with its overhead and profit taken out: as a job is
 /// before either has been typed.

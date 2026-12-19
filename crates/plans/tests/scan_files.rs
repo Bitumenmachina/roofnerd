@@ -6,7 +6,7 @@
 
 use std::io::{Cursor, Seek, SeekFrom, Write};
 
-use plumbline_plans::scan::{bring_in, file_notes, file_says, kind_of, read, read_ply, units_to_use, FileSays, Kind, Said, Units, Up};
+use buildos_plans::scan::{bring_in, file_notes, file_says, kind_of, read, read_ply, units_to_use, FileSays, Kind, Said, Units, Up};
 
 const FT: f64 = 1.0 / 0.3048;
 
@@ -346,7 +346,7 @@ fn said_in(units: Units, up: Option<Up>) -> Said {
     Said { units, up, cut_at: 4.0 }
 }
 
-fn laid() -> impl FnMut(&plumbline_plans::scan::Sheet) -> Result<String, String> {
+fn laid() -> impl FnMut(&buildos_plans::scan::Sheet) -> Result<String, String> {
     |s| Ok(format!("{}|{}", s.called, s.checksum))
 }
 
@@ -532,11 +532,11 @@ fn an_e57_goes_down_the_same_road_and_makes_the_same_sheet() {
 #[test]
 fn a_scan_handed_over_as_a_drawing_is_told_where_it_goes() {
     for bytes in [room_ply(), room_las(), e57_of(&[(&room_metres(), None)])] {
-        let why = plumbline_plans::read(&bytes, 1).unwrap_err();
+        let why = buildos_plans::read(&bytes, 1).unwrap_err();
         assert!(why.contains("scan, a cloud of points, not a drawing") && why.contains("import scan"), "{why}");
     }
     // What is no scan is told what it is not, as before.
-    assert_eq!(plumbline_plans::read(b"not a plan at all", 1).unwrap_err(), "it is not a PDF, a PNG, a JPEG, a TIFF or a CAD drawing (DXF)");
+    assert_eq!(buildos_plans::read(b"not a plan at all", 1).unwrap_err(), "it is not a PDF, a PNG, a JPEG, a TIFF or a CAD drawing (DXF)");
 }
 
 #[test]

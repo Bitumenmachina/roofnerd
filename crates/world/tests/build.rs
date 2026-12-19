@@ -1,11 +1,11 @@
 //! Floors by the outline of their walls, and what the verb refuses. Every figure here is
 //! made up, and worked by hand before it is compared.
 
-use plumbline_world::building;
-use plumbline_world::editing::{self as ed, Entered, FloorBy, Top};
-use plumbline_world::file::save;
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_world::building;
+use buildos_world::editing::{self as ed, Entered, FloorBy, Top};
+use buildos_world::file::save;
+use buildos_world::value::Status;
+use buildos_world::*;
 
 const KNOWN: Entered = Entered { status: Status::Known, source: "made-up plan" };
 const TRACED: Entered = Entered { status: Status::Assumed, source: "traced off a made-up plan" };
@@ -117,11 +117,11 @@ fn walls_that_do_not_close_a_courtyard_and_a_second_house() {
 /// long: 16 LF and 144 SF. Together 96 LF and 864 SF, which is what the level says.
 #[test]
 fn a_levels_walls_are_added_up_by_their_type() {
-    use plumbline_world::building::storey_totals;
-    use plumbline_world::editing::{self as ed, Entered, Top};
-    use plumbline_world::value::Status;
+    use buildos_world::building::storey_totals;
+    use buildos_world::editing::{self as ed, Entered, Top};
+    use buildos_world::value::Status;
     let known = Entered { status: Status::Known, source: "made-up plan" };
-    let mut job = plumbline_world::Job::new("Walls by type (not a real job)", "test", "test");
+    let mut job = buildos_world::Job::new("Walls by type (not a real job)", "test", "test");
     let level = ed::storey(&mut job, "Ground", "0 ft", "9 ft", known).unwrap();
     let outside = ed::wall_type(&mut job, "wall 6 in", "6 in", known).unwrap();
     let partition = ed::wall_type(&mut job, "partition 4 in", "4 in", known).unwrap();
@@ -171,10 +171,10 @@ fn a_room_closed_at_its_walls_faces_and_not_on_their_lines_has_no_area_to_wall_c
 
 #[test]
 fn a_placed_item_is_drawn_as_its_item_says_or_as_its_name_says_or_as_its_box() {
-    use plumbline_world::building::forms::Form;
-    use plumbline_world::building::placements;
-    use plumbline_world::units::Len;
-    use plumbline_world::value::Val;
+    use buildos_world::building::forms::Form;
+    use buildos_world::building::placements;
+    use buildos_world::units::Len;
+    use buildos_world::value::Val;
     let mut job = Job::new("items placed (not a real job)", "test", "test");
     let level = ed::storey(&mut job, "ground", "0 ft", "8 ft", KNOWN).unwrap();
     let inches = |x: f64| Val { value: Some(Len::One(x)), unit: "in".to_string(), status: Status::Assumed, source: "a made-up catalog".to_string() };
@@ -201,9 +201,9 @@ fn a_placed_item_is_drawn_as_its_item_says_or_as_its_name_says_or_as_its_box() {
 #[test]
 fn a_thing_set_down_is_turned_a_quarter_at_a_time_and_a_fitting_is_not() {
     // J25A-3: a panelboard set against a wall that runs north could not face the room.
-    use plumbline_world::building::{placements, Shape};
-    use plumbline_world::units::Len;
-    use plumbline_world::value::Val;
+    use buildos_world::building::{placements, Shape};
+    use buildos_world::units::Len;
+    use buildos_world::value::Val;
     let mut job = Job::new("a thing turned (not a real job)", "test", "test");
     let level = ed::storey(&mut job, "ground", "0 ft", "8 ft", KNOWN).unwrap();
     let inches = |x: f64| Val { value: Some(Len::One(x)), unit: "in".to_string(), status: Status::Assumed, source: "a made-up catalog".to_string() };
@@ -224,15 +224,15 @@ fn a_thing_set_down_is_turned_a_quarter_at_a_time_and_a_fitting_is_not() {
     assert_eq!(ed::turn(&mut job, &placed, 90.0, by_hand()).unwrap(), 0.0);
     // How it is turned is as sure as the hand that turned it, and says so.
     let e = job.find(&placed).unwrap();
-    let a = job.world.get::<plumbline_world::Placed>(e).unwrap().angle.clone().unwrap();
+    let a = job.world.get::<buildos_world::Placed>(e).unwrap().angle.clone().unwrap();
     assert_eq!((a.status, a.source.as_str()), (Status::Assumed, "turned (turned by hand)"));
     // Nothing and nonsense are refused; so is a wall.
     assert!(ed::turn(&mut job, &placed, 0.0, by_hand()).is_err());
     assert!(ed::turn(&mut job, &placed, f64::NAN, by_hand()).is_err());
     assert!(ed::turn(&mut job, &level, 90.0, by_hand()).unwrap_err().contains("is not turned this way"));
     // The job still reads back as it was saved.
-    let text = plumbline_world::file::save(&mut job);
-    assert_eq!(plumbline_world::file::save(&mut plumbline_world::file::load(&text).unwrap().0), text);
+    let text = buildos_world::file::save(&mut job);
+    assert_eq!(buildos_world::file::save(&mut buildos_world::file::load(&text).unwrap().0), text);
 }
 
 #[test]
@@ -254,8 +254,8 @@ fn a_typed_length_is_kept_finely_enough_to_multiply_to_the_cent() {
 
 #[test]
 fn an_item_is_renamed_with_what_stands_and_is_not_deleted_from_under_it() {
-    use plumbline_world::units::Len;
-    use plumbline_world::value::Val;
+    use buildos_world::units::Len;
+    use buildos_world::value::Val;
     let mut job = Job::new("an item kept (not a real job)", "test", "test");
     let level = ed::storey(&mut job, "ground", "0 ft", "8 ft", KNOWN).unwrap();
     let inches = |x: f64| Val { value: Some(Len::One(x)), unit: "in".to_string(), status: Status::Assumed, source: "a made-up catalog".to_string() };
@@ -269,11 +269,11 @@ fn an_item_is_renamed_with_what_stands_and_is_not_deleted_from_under_it() {
     // Renamed: the one set down is called what its item is. Two items cannot share a name.
     assert_eq!(ed::rename_item(&mut job, &oven, "Wall oven, single"), Ok(1));
     let e = job.find(&placed).unwrap();
-    assert_eq!(job.world.get::<plumbline_world::Placed>(e).unwrap().what.value.as_deref(), Some("Wall oven, single"));
+    assert_eq!(job.world.get::<buildos_world::Placed>(e).unwrap().what.value.as_deref(), Some("Wall oven, single"));
     // And is named so wherever it is listed: it was called by the old name in every
     // list while the screen said "the one set down is called that too".
-    assert_eq!(job.world.get::<plumbline_world::Node>(e).unwrap().name, "Wall oven, single");
-    let listed = plumbline_world::view::elements(&mut job);
+    assert_eq!(job.world.get::<buildos_world::Node>(e).unwrap().name, "Wall oven, single");
+    let listed = buildos_world::view::elements(&mut job);
     assert!(listed.iter().all(|el| el.name != "Wall oven, 27 in"), "something is still called by the old name");
     assert!(ed::rename_item(&mut job, &oven, "range hood").unwrap_err().contains("another item is called"));
     assert!(ed::rename_item(&mut job, &oven, "  ").unwrap_err().contains("needs a name"));
@@ -286,6 +286,6 @@ fn an_item_is_renamed_with_what_stands_and_is_not_deleted_from_under_it() {
     ed::remove(&mut job, &oven).unwrap();
     let mut q = job.world.query::<&Item>();
     assert_eq!(q.iter(&job.world).count(), 0);
-    let text = plumbline_world::file::save(&mut job);
-    assert_eq!(plumbline_world::file::save(&mut plumbline_world::file::load(&text).unwrap().0), text);
+    let text = buildos_world::file::save(&mut job);
+    assert_eq!(buildos_world::file::save(&mut buildos_world::file::load(&text).unwrap().0), text);
 }

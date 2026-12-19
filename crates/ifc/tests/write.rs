@@ -4,11 +4,11 @@
 
 use std::collections::BTreeSet;
 
-use plumbline_ifc::write::export;
-use plumbline_world::building::storey_totals;
-use plumbline_world::editing::Entered;
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_ifc::write::export;
+use buildos_world::building::storey_totals;
+use buildos_world::editing::Entered;
+use buildos_world::value::Status;
+use buildos_world::*;
 
 const WHEN: &str = "2026-01-31T09:30:00";
 
@@ -44,7 +44,7 @@ fn read_back_the_levels_walls_floors_and_rooms_are_what_was_written() {
     let mut job = sample::house();
     let written = export(&mut job, "house.ifc", WHEN).unwrap();
     let mut back = Job::new("read back (not a real job)", "test", "test");
-    let brought = plumbline_ifc::import(&mut back, written.text.as_bytes(), "house.ifc", Entered { status: Status::Assumed, source: "its own model" }).unwrap();
+    let brought = buildos_ifc::import(&mut back, written.text.as_bytes(), "house.ifc", Entered { status: Status::Assumed, source: "its own model" }).unwrap();
     assert_eq!(brought.schema, "IFC4");
     assert!((brought.feet_per_unit - 1.0).abs() < 1.0e-9, "{}", brought.feet_per_unit);
     back.derive();
@@ -80,7 +80,7 @@ fn a_job_with_no_level_has_no_building_to_write() {
 /// it does not read are counted, not passed over.
 #[test]
 fn a_model_this_program_wrote_keeps_its_doubt_when_it_is_read_back_as_known() {
-    use plumbline_world::editing::{self as ed, Top};
+    use buildos_world::editing::{self as ed, Top};
     let unsure = Entered { status: Status::Assumed, source: "guessed from a photograph" };
     let mut job = Job::new("unsure (not a real job)", "test", "test");
     let level = ed::storey(&mut job, "Ground", "0 ft", "9 ft", unsure).unwrap();
@@ -90,7 +90,7 @@ fn a_model_this_program_wrote_keeps_its_doubt_when_it_is_read_back_as_known() {
     let written = export(&mut job, "unsure.ifc", WHEN).unwrap();
     assert!(written.text.contains("(Assumed; "), "the model does not carry its marks");
     let mut back = Job::new("read back (not a real job)", "test", "test");
-    let brought = plumbline_ifc::import(&mut back, written.text.as_bytes(), "unsure.ifc", Entered { status: Status::Known, source: "their model" }).unwrap();
+    let brought = buildos_ifc::import(&mut back, written.text.as_bytes(), "unsure.ifc", Entered { status: Status::Known, source: "their model" }).unwrap();
     assert!(brought.notes.iter().any(|n| n.contains("was written by BuildOS and marks") && n.contains("everything from it was brought in Assumed, not Known as was said of it")), "{:#?}", brought.notes);
     assert!(brought.notes.iter().any(|n| n.starts_with("not read: ") && n.contains("the notes the model carries on its things")), "{:#?}", brought.notes);
     back.derive();
@@ -108,8 +108,8 @@ fn a_model_this_program_wrote_keeps_its_doubt_when_it_is_read_back_as_known() {
 /// 5 ft on the first and a window at 8 ft on the second keep their places along the line.
 #[test]
 fn a_wall_this_program_wrote_is_read_back_on_its_own_line_to_its_own_length() {
-    use plumbline_world::building::{placements, Shape};
-    use plumbline_world::editing::{self as ed, OnWall, Top};
+    use buildos_world::building::{placements, Shape};
+    use buildos_world::editing::{self as ed, OnWall, Top};
     let known = Entered { status: Status::Known, source: "made-up plan" };
     let mut job = Job::new("ring (not a real job)", "test", "test");
     let level = ed::storey(&mut job, "Ground", "0 ft", "9 ft", known).unwrap();
@@ -119,7 +119,7 @@ fn a_wall_this_program_wrote_is_read_back_on_its_own_line_to_its_own_length() {
     let made = ed::walls(&mut job, &level, &six, &ring, true, Top::Height("9 ft"), known).unwrap();
     assert_eq!(made.len(), 4);
     let e = job.find(&made[3]).unwrap();
-    let mut w = job.world.get::<plumbline_world::building::Wall>(e).cloned().unwrap();
+    let mut w = job.world.get::<buildos_world::building::Wall>(e).cloned().unwrap();
     w.type_name.value = Some(four.clone());
     job.put(&made[3], w).unwrap();
     let door_type = ed::opening_type(&mut job, "door 3 ft", Kind::Door, "3 ft", "7 ft", known).unwrap();
@@ -135,7 +135,7 @@ fn a_wall_this_program_wrote_is_read_back_on_its_own_line_to_its_own_length() {
     let was = lines(&mut job);
     let written = export(&mut job, "ring.ifc", WHEN).unwrap();
     let mut back = Job::new("read back (not a real job)", "test", "test");
-    plumbline_ifc::import(&mut back, written.text.as_bytes(), "ring.ifc", Entered { status: Status::Assumed, source: "its own model" }).unwrap();
+    buildos_ifc::import(&mut back, written.text.as_bytes(), "ring.ifc", Entered { status: Status::Assumed, source: "its own model" }).unwrap();
     back.derive();
     let is = lines(&mut back);
     assert_eq!(was.len(), 4);
@@ -163,8 +163,8 @@ fn a_wall_this_program_wrote_is_read_back_on_its_own_line_to_its_own_length() {
 /// holds them (plan length, not plan_length), and a volume's formula is not divided by 27 and multiplied by 27.
 #[test]
 fn a_door_in_a_wall_to_demolish_is_read_back_in_it_and_what_is_said_is_in_words() {
-    use plumbline_world::components::WorkStatus;
-    use plumbline_world::editing::{self as ed, ItsLines, OnWall, Top};
+    use buildos_world::components::WorkStatus;
+    use buildos_world::editing::{self as ed, ItsLines, OnWall, Top};
     let known = Entered { status: Status::Known, source: "made-up plan" };
     let mut job = Job::new("demolition (not a real job)", "test", "test");
     let level = ed::storey(&mut job, "Ground", "0 ft", "9 ft", known).unwrap();
@@ -180,9 +180,9 @@ fn a_door_in_a_wall_to_demolish_is_read_back_in_it_and_what_is_said_is_in_words(
     assert!(!written.text.contains("plan_length") && !written.text.contains("face_area"), "a figure is named as the program holds it");
     assert!(written.text.contains("plan length"));
     let mut back = Job::new("read back (not a real job)", "test", "test");
-    let brought = plumbline_ifc::import(&mut back, written.text.as_bytes(), "demolition.ifc", Entered { status: Status::Assumed, source: "its own model" }).unwrap();
+    let brought = buildos_ifc::import(&mut back, written.text.as_bytes(), "demolition.ifc", Entered { status: Status::Assumed, source: "its own model" }).unwrap();
     assert_eq!((brought.made.get("walls").copied(), brought.made.get("doors").copied()), (Some(1), Some(1)), "{:#?}", brought.notes);
     assert!(!brought.notes.iter().any(|n| n.contains("property set") || n.contains("LoadBearing") || n.contains("Status")), "{:#?}", brought.notes);
-    let gone = plumbline_world::components::demolished(&mut back.world);
+    let gone = buildos_world::components::demolished(&mut back.world);
     assert_eq!(gone.len(), 2, "the wall and its door are each to demolish: {gone:?}");
 }

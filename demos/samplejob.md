@@ -1,7 +1,7 @@
 # samplejob: the sample whole house made the way a job is made (call 399, contract 399D)
 
 Written before it is built. A command-line demonstration (`demos/samplejob.sh`): it
-drives `plumbline` from `sixteen <file> --assembled`, the same house as `sixteen`
+drives `buildos` from `sixteen <file> --assembled`, the same house as `sixteen`
 priced from the starter's assemblies and a made-up price list. Every name and price
 is made up; no yard, price or job here is a real one.
 

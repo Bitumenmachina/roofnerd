@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # A line says what it is made of, and the price list prices it (DECISIONS.md call 384, M5a; the job, the steps and the figures
 # are in demos/madeof.md, written before it was built). Two made-up walls drawn from an empty job at the command line.
-# Run from the root:  demos/madeof.sh      PLUMBLINE_BIN=<a folder holding a built plumbline> uses that one and builds nothing.
-# PLUMBLINE_OLD=<a folder holding the program as it was before call 384> makes the job of m8 with that one.
+# Run from the root:  demos/madeof.sh      BUILDOS_BIN=<a folder holding a built buildos> uses that one and builds nothing.
+# BUILDOS_OLD=<a folder holding the program as it was before call 384> makes the job of m8 with that one.
 # Every point says PASS or FAIL with what it read; the script ends non-zero if any is FAIL. On the program as it was, m0
 # fails and the rest is not run.
 set -uo pipefail
 cd "$(dirname "$0")/.."
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet -p plumbline || exit 1; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos || exit 1; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 FAILS=0
 pass() { echo "PASS $1: $2"; }
@@ -135,8 +135,8 @@ check m7b "$([ -s "$T/p2.csv" ] && [ "$(own "$T/p1.csv")" = "$(own "$T/p2.csv")"
 
 # ---- m8. A job saved before reads as it was ----
 echo "== m8"
-if [ -n "${PLUMBLINE_OLD:-}" ]; then
-  O="$PLUMBLINE_OLD/plumbline"; J8="$T/before.json"
+if [ -n "${BUILDOS_OLD:-}" ]; then
+  O="$BUILDOS_OLD/plumbline"; J8="$T/before.json"
   draw "$O" "$J8"
   for w in "$W1" "$W2"; do
     "$O" set "$J8" "$w" unit_cost '$18.40' --line "Wall sheathing" "${A[@]}" >/dev/null 2>&1
@@ -151,7 +151,7 @@ if [ -n "${PLUMBLINE_OLD:-}" ]; then
   CHECK="$("$P" check "$J8" 2>&1)"
   check m8b "$([ $RC = 0 ] && [ "$(nostamp "$J8")" = "$(nostamp "$T/before-saved.json")" ] && [ "$(has "$CHECK" "saving it back writes the same file")" = yes ] && echo yes || echo no)" "the same price set again by this program and the job saved: $(diff <(nostamp "$J8") <(nostamp "$T/before-saved.json") | grep -c '^[<>]') lines differ, its day stamp set aside; check: $(grep -F 'saving it back' <<<"$CHECK" | tr -s ' ' | cut -c1-120)"
 else
-  echo "SKIP m8: a job made by the program as it was (PLUMBLINE_OLD not given)"
+  echo "SKIP m8: a job made by the program as it was (BUILDOS_OLD not given)"
 fi
 
 # ---- m9. Nothing else moved ----

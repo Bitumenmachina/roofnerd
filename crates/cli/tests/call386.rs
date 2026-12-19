@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-const BIN: &str = env!("CARGO_BIN_EXE_plumbline");
+const BIN: &str = env!("CARGO_BIN_EXE_buildos");
 const A: [&str; 4] = ["--status", "Assumed", "--source", "made-up"];
 
 fn run(dir: &Path, args: &[&str]) -> (i32, String) {
@@ -25,7 +25,7 @@ fn first_path(said: &str) -> String {
 
 /// The starter, one storey and one lap siding wall 20 ft long and 9 ft high, its sheathing at $18.40/sheet: (folder, wall).
 fn walled(tag: &str) -> (PathBuf, String) {
-    let dir = std::env::temp_dir().join(format!("plumbline-386-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("buildos-386-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     ok(&dir, &["new", "j.json", "A made-up wall (not a real job)"]);

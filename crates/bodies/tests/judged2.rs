@@ -6,14 +6,14 @@
 
 use std::path::PathBuf;
 
-use plumbline_bodies::{format_of, looks_like_obj, read_apart, read_here, step_schema, written_as_step, Format, Limits, Program, Unit};
+use buildos_bodies::{format_of, looks_like_obj, read_apart, read_here, step_schema, written_as_step, Format, Limits, Program, Unit};
 
 fn file(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../demos/maker-shape").join(name)
 }
 
 fn reader() -> Program {
-    Program { exe: PathBuf::from(env!("CARGO_BIN_EXE_plumbline-body-reader")), lead: Vec::new() }
+    Program { exe: PathBuf::from(env!("CARGO_BIN_EXE_buildos-body-reader")), lead: Vec::new() }
 }
 
 /// A made-up file written for one test, in a folder of its own.

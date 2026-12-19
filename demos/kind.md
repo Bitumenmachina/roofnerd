@@ -1,6 +1,6 @@
 # What a file is: a demonstration, written before it is built
 
-Call 242, point 1. `plumbline kind <file> [<file> ...]` says what each file is, one
+Call 242, point 1. `buildos kind <file> [<file> ...]` says what each file is, one
 line to a file, by the rule in call 242. The window's Bring in list shows the same
 words from the same function (`crates/files`). The script is `demos/kind.sh`. Every
 file is made up and is already in `demos/` or `library/`, or is made by a script
@@ -28,8 +28,8 @@ that is.
 | `library/shapes.csv` | Shape, Made of, Form, Across from, ... | shapes |
 | `library/connections.csv` | Item, Connection, Takes, ... | connections |
 | `library/cabinet-rules.csv` | Code, What it is, Number reads, ... | cabinet rules |
-| the workbook `plumbline export database` writes for the sample house | its tabs are the tables | my database |
-| the sheet `plumbline export field-sheet` writes for the sample house, as `.xlsx` and as `.csv` | headings Reference and As found | a field sheet |
+| the workbook `buildos export database` writes for the sample house | its tabs are the tables | my database |
+| the sheet `buildos export field-sheet` writes for the sample house, as `.xlsx` and as `.csv` | headings Reference and As found | a field sheet |
 | the sample house's own saved job | a job of this program | a job |
 | `demos/kind.md` (this file) | no kind | not a kind BuildOS reads |
 
@@ -43,7 +43,7 @@ not read are said.
 ## What else is checked
 
 1. **One function.** For every file above that the command line brings in today,
-   the job saved by `plumbline import ...` (or `drawing`) is byte for byte what it
+   the job saved by `buildos import ...` (or `drawing`) is byte for byte what it
    was before `crates/files` (the demonstrations `imports`, `dxf`, `scan-files`,
    `marks`, `maker-model`, `database`, `field-sheet`, `export`, `bcf`, `gltf` pass
    unchanged and none is edited).
@@ -54,7 +54,7 @@ not read are said.
 4. **Saying otherwise** (call 247, point 2). For `tinners-yard.xlsx` the kinds whose
    readers would take it are a price list, a prior estimate and my database, in that
    order; for `library/sixteen-divisions.csv`, assemblies first and then whatever
-   else the readers answer, printed by the script and not judged. `plumbline kind`
+   else the readers answer, printed by the script and not judged. `buildos kind`
    prints only what the file is said to be.
 5. **A picture's ending on something that is not a picture** (a CSV named `.png`):
    not read, with the reader's reason.

@@ -1,15 +1,15 @@
 //! The marks on a marked-up PDF (call 227): `marks` lists them, `import marks` brings each measured one into the estimate as a
-//! line, and `drawing` keeps their shapes with the sheet. The reading is `plumbline-plans`'; the lines are the model's
-//! (`plumbline_world::marks`); this says them in a builder's words. Moved from the command line (call 242), less the verb
+//! line, and `drawing` keeps their shapes with the sheet. The reading is `buildos-plans`'; the lines are the model's
+//! (`buildos_world::marks`); this says them in a builder's words. Moved from the command line (call 242), less the verb
 //! `marks` itself, which stays there and calls `listing`.
 
 use std::fmt::Write as _;
 
-use plumbline_plans::marks::{self as read_marks, Kind, Mark, Marks};
-use plumbline_world::marks::{self, Brought, MarkShape, ToBring};
-use plumbline_world::units;
-use plumbline_world::value::{Status, Val};
-use plumbline_world::view;
+use buildos_plans::marks::{self as read_marks, Kind, Mark, Marks};
+use buildos_world::marks::{self, Brought, MarkShape, ToBring};
+use buildos_world::units;
+use buildos_world::value::{Status, Val};
+use buildos_world::view;
 
 fn count(n: usize, one: &str, many: &str) -> String {
     format!("{n} {}", if n == 1 { one } else { many })
@@ -178,7 +178,7 @@ pub fn kept_said(got: &Marks) -> String {
         if unread > 0 {
             let _ = write!(out, ", {unread} not read");
         }
-        let _ = write!(out, "); `plumbline marks` lists them and `plumbline import marks` brings the measured ones into the estimate");
+        let _ = write!(out, "); `buildos marks` lists them and `buildos import marks` brings the measured ones into the estimate");
     }
     for l in &got.left {
         let _ = write!(out, "\n  not kept: {l}");
@@ -186,8 +186,8 @@ pub fn kept_said(got: &Marks) -> String {
     out
 }
 
-/// `plumbline import marks <job> <pdf> [--page n]`: the said text, and whether the job changed.
-pub fn import(job: &mut plumbline_world::Job, pdf: &str, page: usize, counts: bool) -> Result<(String, bool), String> {
+/// `buildos import marks <job> <pdf> [--page n]`: the said text, and whether the job changed.
+pub fn import(job: &mut buildos_world::Job, pdf: &str, page: usize, counts: bool) -> Result<(String, bool), String> {
     let bytes = std::fs::read(pdf).map_err(|e| format!("cannot read {pdf}: {e}"))?;
     let got = read_marks::read(&bytes, page).map_err(|why| format!("{pdf}: {why}"))?;
     let file = file_name(pdf);
@@ -233,7 +233,7 @@ pub fn import(job: &mut plumbline_world::Job, pdf: &str, page: usize, counts: bo
         for (d, q, u) in &done.added {
             let _ = writeln!(out, "    {d}: {} {u}", fig(*q));
         }
-        let _ = writeln!(out, "  {} not priced (a price goes on each line) and with no division (set with `plumbline division`); the job's price is what it was", count(done.added.len(), "line is", "lines are"));
+        let _ = writeln!(out, "  {} not priced (a price goes on each line) and with no division (set with `buildos division`); the job's price is what it was", count(done.added.len(), "line is", "lines are"));
     }
     if !done.same.is_empty() {
         let _ = writeln!(out, "  {} the same as the job already has", count(done.same.len(), "is", "are"));

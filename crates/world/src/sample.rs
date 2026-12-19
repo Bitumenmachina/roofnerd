@@ -17,7 +17,7 @@ use crate::job::Job;
 use crate::units::Len;
 use crate::value::{Status, Val};
 
-/// The sample whole house made the way a job is made (call 399): `plumbline sixteen <file> --assembled`.
+/// The sample whole house made the way a job is made (call 399): `buildos sixteen <file> --assembled`.
 pub mod assembled;
 pub use assembled::house_assembled;
 

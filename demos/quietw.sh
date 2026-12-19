@@ -5,7 +5,7 @@
 # with its size and colour, each tool's box and word and the gaps between them, the keys, what lies over the selected wall,
 # and whether anything runs past its card or the window, on four screens and at every step of lettering.
 #
-# The program writes that account to the map when PLUMBLINE_MAP is set (crates/app/src/map.rs): `float`, `type`, `tool`,
+# The program writes that account to the map when BUILDOS_MAP is set (crates/app/src/map.rs): `float`, `type`, `tool`,
 # `toolword`, `keyof`, `keylabel` lines beside the ones that were there.
 # A line that part B1 owes (every line but G16, the estimate window's tabs) and does not reach its figure fails the script. G16 is part C's: it is
 # printed with its figure and the words "not yet: part C", never as passed. Lines 8 and 9 are not on the screen: they are the test in crates/app/src/theme.rs.
@@ -19,7 +19,7 @@
 #   l  2560x1440: 1600 by 960 at each step of lettering (and the estimate window's row of tabs at the largest)
 #   m  1920x1080: at rest and at the largest lettering
 #   x  2560x1440 with the model window drawn out to 2560 wide: at rest and at the largest lettering
-# Run from the repository root:  [PLUMBLINE_BIN=<folder>] [ONLY="r n s l m x"] demos/quietw.sh [pictures]
+# Run from the repository root:  [BUILDOS_BIN=<folder>] [ONLY="r n s l m x"] demos/quietw.sh [pictures]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 for tool in xvfb-run xdotool python3; do
@@ -27,8 +27,8 @@ for tool in xvfb-run xdotool python3; do
 done
 ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 [ -e "$ICD" ] || { echo "demos/quietw.sh needs a Vulkan driver; none at $ICD (set VK_ICD_FILENAMES)"; exit 2; }
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"; APP="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline-app"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"; APP="${BUILDOS_BIN:-$PWD/target/debug}/buildos-app"
 OUT="${1:-$PWD/demos/captured/quiet}"; mkdir -p "$OUT"
 ONLY="${ONLY:-r a w n s l m x}"
 if [ -n "${STATE:-}" ]; then T="$STATE"; mkdir -p "$T"; else T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT; fi
@@ -62,7 +62,7 @@ geom() {
 # The pointer parked on the model, inside the window at every size (the kit's park is at 1000 800, outside a window 696 high).
 park() { xdotool mousemove 900 330; drawn_for 2 1; }
 settle() { sleep "${1:-8}"; }
-keep_map() { cp "$PLUMBLINE_MAP" "$T/m-$NAME-$1.txt"; geom model > "$T/gm-$NAME-$1.txt"; geom sheet > "$T/gs-$NAME-$1.txt" 2>/dev/null || true; }
+keep_map() { cp "$BUILDOS_MAP" "$T/m-$NAME-$1.txt"; geom model > "$T/gm-$NAME-$1.txt"; geom sheet > "$T/gs-$NAME-$1.txt" 2>/dev/null || true; }
 resize_model() { xdotool windowsize "$(xdotool search --name 'BuildOS: model' | head -1)" "$1" "$2"; settle 10; }
 # The lettering a step larger, then the map and a picture of it.
 # It waits until the program says the lettering is the step wanted (a step is a redraw of everything, and slow).
@@ -71,7 +71,7 @@ bigger() {
   xdotool windowraise "$(xdotool search --name 'BuildOS: model' | head -1)"; drawn_for 2 1
   WANT=$((WANT + 1)); on "Larger text"
   local n=0
-  while [ "$n" -lt 60 ] && ! awk -F'\t' -v w="$WANT" '$1=="lettering" && $2==w {f=1} END {exit !f}' "$PLUMBLINE_MAP"; do sleep 3; n=$((n + 1)); done
+  while [ "$n" -lt 60 ] && ! awk -F'\t' -v w="$WANT" '$1=="lettering" && $2==w {f=1} END {exit !f}' "$BUILDOS_MAP"; do sleep 3; n=$((n + 1)); done
   drawn_for 4 6; park; keep_map "$1"; shot
 }
 KIT
@@ -96,41 +96,41 @@ WRAP
 }
 
 cat > "$T/steps-r.sh" <<'STEPS'
-export PLUMBLINE_SETTINGS="$T/settings-r.txt"; rm -f "$PLUMBLINE_SETTINGS"
+export BUILDOS_SETTINGS="$T/settings-r.txt"; rm -f "$BUILDOS_SETTINGS"
 open_window "$JOB"
 park; keep_map rest; shot
 # At work: a wall of the house selected (clicked on the face above the house's near corner, which the map gives), then the Wall tool in hand.
-read -r HX HY < <(awk -F'\t' '$1=="house" {printf "%d %d\n", $2, $3; exit}' "$PLUMBLINE_MAP")
+read -r HX HY < <(awk -F'\t' '$1=="house" {printf "%d %d\n", $2, $3; exit}' "$BUILDOS_MAP")
 if [ -z "${HX:-}" ]; then echo "no house line in the map: no wall to select" >> "$T/missing.txt"; fi
 xdotool windowraise "$(xdotool search --name 'BuildOS: model' | head -1)"; drawn_for 2 1
 for off in "130 -90" "-130 -90" "60 -60" "-60 -60" "200 -120"; do
   set -- $off
   click $((HX + $1)) $((HY + $2)); park
-  awk -F'\t' '$1=="selected" {f=1} END {exit !f}' "$PLUMBLINE_MAP" && break
+  awk -F'\t' '$1=="selected" {f=1} END {exit !f}' "$BUILDOS_MAP" && break
 done
 keep_map picked; shot
 on "Wall"; park; keep_map work; shot
 close_window
 STEPS
 cat > "$T/steps-w.sh" <<'STEPS'
-export PLUMBLINE_SETTINGS="$T/settings-w.txt"; rm -f "$PLUMBLINE_SETTINGS"
+export BUILDOS_SETTINGS="$T/settings-w.txt"; rm -f "$BUILDOS_SETTINGS"
 open_window "$JOB"
 park; keep_map rest; shot
 # At work: a wall of the house selected (clicked on the face above the house's near corner, which the map gives), then the Wall tool in hand.
-read -r HX HY < <(awk -F'\t' '$1=="house" {printf "%d %d\n", $2, $3; exit}' "$PLUMBLINE_MAP")
+read -r HX HY < <(awk -F'\t' '$1=="house" {printf "%d %d\n", $2, $3; exit}' "$BUILDOS_MAP")
 if [ -z "${HX:-}" ]; then echo "no house line in the map: no wall to select" >> "$T/missing.txt"; fi
 xdotool windowraise "$(xdotool search --name 'BuildOS: model' | head -1)"; drawn_for 2 1
 for off in "130 -90" "-130 -90" "60 -60" "-60 -60" "200 -120"; do
   set -- $off
   click $((HX + $1)) $((HY + $2)); park
-  awk -F'\t' '$1=="selected" {f=1} END {exit !f}' "$PLUMBLINE_MAP" && break
+  awk -F'\t' '$1=="selected" {f=1} END {exit !f}' "$BUILDOS_MAP" && break
 done
 keep_map picked; shot
 on "Wall"; park; keep_map work; shot
 close_window
 STEPS
 cat > "$T/steps-a.sh" <<'STEPS'
-export PLUMBLINE_SETTINGS="$T/settings-a.txt"; rm -f "$PLUMBLINE_SETTINGS"
+export BUILDOS_SETTINGS="$T/settings-a.txt"; rm -f "$BUILDOS_SETTINGS"
 open_window "$BOX"
 xdotool key t; drawn_for 3 6
 park
@@ -139,34 +139,34 @@ park; keep_map work; shot
 close_window
 STEPS
 cat > "$T/steps-n.sh" <<'STEPS'
-export PLUMBLINE_SETTINGS="$T/settings-n.txt"; rm -f "$PLUMBLINE_SETTINGS"
+export BUILDOS_SETTINGS="$T/settings-n.txt"; rm -f "$BUILDOS_SETTINGS"
 open_window "$NEWJOB"
 park; keep_map rest; shot
 close_window
 STEPS
 cat > "$T/steps-s.sh" <<'STEPS'
-export PLUMBLINE_SETTINGS="$T/settings-s.txt"; rm -f "$PLUMBLINE_SETTINGS"
+export BUILDOS_SETTINGS="$T/settings-s.txt"; rm -f "$BUILDOS_SETTINGS"
 open_window "$JOB"
 park; keep_map rest; shot
 bigger l1; bigger l2; bigger l3
 close_window
 STEPS
 cat > "$T/steps-l.sh" <<'STEPS'
-export PLUMBLINE_SETTINGS="$T/settings-l.txt"; rm -f "$PLUMBLINE_SETTINGS"
+export BUILDOS_SETTINGS="$T/settings-l.txt"; rm -f "$BUILDOS_SETTINGS"
 open_window "$JOB"
 park; keep_map rest; shot
 bigger l1; bigger l2; bigger l3
 close_window
 STEPS
 cat > "$T/steps-m.sh" <<'STEPS'
-export PLUMBLINE_SETTINGS="$T/settings-m.txt"; rm -f "$PLUMBLINE_SETTINGS"
+export BUILDOS_SETTINGS="$T/settings-m.txt"; rm -f "$BUILDOS_SETTINGS"
 open_window "$JOB"
 park; keep_map rest; shot
 bigger l1; bigger l2; bigger l3
 close_window
 STEPS
 cat > "$T/steps-x.sh" <<'STEPS'
-export PLUMBLINE_SETTINGS="$T/settings-x.txt"; rm -f "$PLUMBLINE_SETTINGS"
+export BUILDOS_SETTINGS="$T/settings-x.txt"; rm -f "$BUILDOS_SETTINGS"
 open_window "$JOB"
 resize_model 2560 1380
 park; keep_map rest; shot
@@ -492,7 +492,7 @@ if m:
             if 0 <= gap <= 16 and abs((y + h / 2) - (my + mh / 2)) <= 10:
                 rows.append((t[6], st, gap, (mx, my, mw, mh), (x, y, w, h)))
     shown = "; ".join(f"{w} <- {st} ({g:.0f} px)" for w, st, g, *_ in rows[:8])
-    print("  the model's own statuses for the east wall (plumbline show):")
+    print("  the model's own statuses for the east wall (buildos show):")
     try:
         for line in open(EASTTXT):
             if re.match(r"\s+[=~?]", line) or re.match(r"\s+(=\s+)?[~?]", line): print("    " + line.rstrip())
@@ -767,7 +767,7 @@ reportM("N8", "(a) Wall, Door and Window stand on the dock by name, at both scre
 reportM("N8", "(b) where fewer than six building tools stand by name, the cluster is folded: no Walk, Whole job or north arrow on its line, each through View", "; ".join(unfolded8) if unfolded8 else "none", seen8 >= 8 and not unfolded8, "(none)")
 reportM("N8", "(c) at 1600 by 960 at rest and at the first step of lettering nothing is folded: the cluster shows all three, the dock all six", "; ".join(changed8) if changed8 else "as before", seen8 >= 8 and not changed8, "(as before)")
 
-print("Lines 8 and 9 (colour) are the test in crates/app/src/theme.rs; run `cargo test -p plumbline-app contrast`.")
+print("Lines 8 and 9 (colour) are the test in crates/app/src/theme.rs; run `cargo test -p buildos-app contrast`.")
 if FAILED:
     print("FAILED lines part B1 owes:", ", ".join((f"G{n}" if isinstance(n, int) else n) for n in sorted(set(FAILED), key=str)))
     sys.exit(1)

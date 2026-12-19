@@ -3,10 +3,10 @@
 # written in STATUS.md, "The outside trim drawn: a demonstration, written before it is built", with its figures worked by hand.
 # The house of demos/trim.sh (24 by 16 ft, 9 ft walls, a gable roof 1 ft out all round, a window and a door in the south wall)
 # is made at the command line with its trim lines given, and opened in the window. Every figure is the model's: the window
-# draws the pieces `plumbline trim --pieces` lists, and works nothing out. Where a piece lies on screen is read from the
+# draws the pieces `buildos trim --pieces` lists, and works nothing out. Where a piece lies on screen is read from the
 # program's own map (`trim<TAB>kind<TAB>thing<TAB>x1<TAB>y1<TAB>x2<TAB>y2<TAB>width`), and each picture is measured against it.
 #
-# Run from the repository root:  [PLUMBLINE_BIN=<folder>] demos/trimw.sh [folder for the pictures]
+# Run from the repository root:  [BUILDOS_BIN=<folder>] demos/trimw.sh [folder for the pictures]
 # Pictures (the model window; the sheet beside each; the program numbers a picture by the order it was taken in):
 #   01 the Show list with its Trim switch and the count           02 the house from the street corner, with trim
 #   03 the same view, Trim off                                    04 the eave and the nearest corner close, with trim
@@ -43,8 +43,8 @@ done
 python3 -c "import PIL, numpy" 2>/dev/null || { echo "demos/trimw.sh needs python's PIL and numpy (the pictures are measured)"; exit 2; }
 ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 [ -e "$ICD" ] || { echo "demos/trimw.sh needs a Vulkan driver; none at $ICD (set VK_ICD_FILENAMES)"; exit 2; }
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"; APP="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline-app"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"; APP="${BUILDOS_BIN:-$PWD/target/debug}/buildos-app"
 OUT="${1:-$PWD/demos/captured/trimw}"; mkdir -p "$OUT"
 T="$(mktemp -d)"; trap '[ -z "${TRIMW_KEEP:-}" ] || cp -r "$T" "$TRIMW_KEEP"; rm -rf "$T"' EXIT
 A=(--status Assumed --source "made-up tracing")
@@ -94,8 +94,8 @@ cat > "$T/session.sh" <<SESSION
 #!/bin/bash
 export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
 . "$PWD/demos/window.sh"
-st() { awk -F'\t' -v n="\$1" '\$1=="state" && \$2==n {print \$3}' "\$PLUMBLINE_MAP"; }
-said_last() { tail -1 "\$PLUMBLINE_MAP.said"; }
+st() { awk -F'\t' -v n="\$1" '\$1=="state" && \$2==n {print \$3}' "\$BUILDOS_MAP"; }
+said_last() { tail -1 "\$BUILDOS_MAP.said"; }
 fail() { echo "\$*" >> "\$T/fails.txt"; }
 # The Trim switch is in the left panel: put it away for a picture, bring it back to press the switch, put it away again.
 # Close on the house the pointer parked over it makes the foot of the window show where it is ("3D E 6' 8 3/4" ...), which
@@ -120,13 +120,13 @@ trim_switch() {
   park; sleep 4
 }
 # Where a piece lies on screen, from the map: kind, thing.
-seg() { awk -F'\t' -v k="\$1" -v o="\$2" '\$1=="trim" && \$2==k && \$3==o {print \$4, \$5, \$6, \$7}' "\$PLUMBLINE_MAP"; }
+seg() { awk -F'\t' -v k="\$1" -v o="\$2" '\$1=="trim" && \$2==k && \$3==o {print \$4, \$5, \$6, \$7}' "\$BUILDOS_MAP"; }
 mid() { awk '{printf "%d %d", (\$1 + \$3) / 2, (\$2 + \$4) / 2}'; }
 wheel() { local i; for i in \$(seq 1 "\$2"); do xdotool click "\$1"; drawn_for 2 2; done; sleep 6; }
 open_window "$J"
-[ "\$(awk -F'\t' '\$1=="count" && \$2=="Trim" {print \$3}' "\$PLUMBLINE_MAP")" = 27 ] || fail "the Trim switch does not read 27: \$(grep -P '^count' "\$PLUMBLINE_MAP" || echo none)"
+[ "\$(awk -F'\t' '\$1=="count" && \$2=="Trim" {print \$3}' "\$BUILDOS_MAP")" = 27 ] || fail "the Trim switch does not read 27: \$(grep -P '^count' "\$BUILDOS_MAP" || echo none)"
 [ "\$(st Trim)" = on ] || fail "Trim does not read on as the job opens"
-[ "\$(grep -c -P '^trim\t' "\$PLUMBLINE_MAP")" = 27 ] || fail "the map lists \$(grep -c -P '^trim\t' "\$PLUMBLINE_MAP") pieces, not 27"
+[ "\$(grep -c -P '^trim\t' "\$BUILDOS_MAP")" = 27 ] || fail "the map lists \$(grep -c -P '^trim\t' "\$BUILDOS_MAP") pieces, not 27"
 # 00 the Show list, scrolled to its Trim switch
 on "Layers"; sleep 4; park               # (call 269, point 4) the Show list is the Layers list: opened, as a person opens it
 [ -n "\$(where model 'Show Trim')" ] || fail "the Show list has no Trim switch"
@@ -135,7 +135,7 @@ on "Layers"; sleep 3; park               # (call 269, point 4) the list put away
 strike Tab                              # (call 266) one press of Tab puts all the glass away
 park; sleep 6
 shot                                    # 02 from the street corner, with trim
-cp "\$PLUMBLINE_MAP" "\$T/map-01.txt"   # the map of the street view
+cp "\$BUILDOS_MAP" "\$T/map-01.txt"   # the map of the street view
 strike Tab                              # (call 266) the glass back before the next control is pressed
 trim_switch; [ "\$(st Trim)" = off ] || fail "Trim does not read off after the switch"
 [ -n "\$(where model 'Show Trim')" ] && { on "Layers"; sleep 3; }   # (call 271) the list and the glass put away, as picture 02 was taken
@@ -162,7 +162,7 @@ trim_switch; shot                       # 07 the same, Trim off
 trim_switch
 xdotool key f; drawn_for 3 10
 # Clicks, from the street corner: each on the middle of a piece, the model's place for it on the map.
-cp "\$PLUMBLINE_MAP" "\$T/map-home.txt"
+cp "\$BUILDOS_MAP" "\$T/map-home.txt"
 click_on() { local at; at="\$(awk -F'\t' -v k="\$1" -v o="\$2" -v w="\$3" '\$1=="trim" && \$2==k && \$3==o {dx=\$6-\$4; dy=\$7-\$5; if (w=="tall" && (dy<0?-dy:dy) < (dx<0?-dx:dx)) next; printf "%d %d\n", (\$4+\$6)/2, (\$5+\$7)/2}' "\$T/map-home.txt" | head -1)"; echo "click on \$1 of \$2 at \$at" >> "\$T/log.txt"; click \$at; park; }
 # the corner board nearest the eye (lowest foot on screen) and the wall it is on
 read -r cwall <<<"\$(awk -F'\t' '\$1=="trim" && \$2=="corner boards" {y=(\$5>\$7)?\$5:\$7; if (y>best) {best=y; o=\$3}} END {print o}' "\$T/map-home.txt")"
@@ -179,7 +179,7 @@ xdotool key f; drawn_for 3 10
 xdotool mousemove "\$cx" "\$cy"; drawn_for 2 2; wheel 4 4
 park; sleep 6
 shot                                    # 08 noon in June, the eave and corner close, with trim
-cp "\$PLUMBLINE_MAP" "\$T/map-08.txt"
+cp "\$BUILDOS_MAP" "\$T/map-08.txt"
 trim_switch; shot                       # 09 the same, Trim off
 trim_switch
 close_window
@@ -201,7 +201,7 @@ cat > "$T/session0.sh" <<SESSION
 export APP="$APP" T="$T" OUT="$OUT0" ICD="$ICD" LOG="$T/app0.log"
 . "$PWD/demos/window.sh"
 open_window "$J0"
-[ -z "\$(grep -P '^count\tTrim' "\$PLUMBLINE_MAP")" ] || echo "a job with no trim line priced reads a Trim count" >> "\$T/fails0.txt"
+[ -z "\$(grep -P '^count\tTrim' "\$BUILDOS_MAP")" ] || echo "a job with no trim line priced reads a Trim count" >> "\$T/fails0.txt"
 [ -z "\$(where model 'Show Trim')" ] && [ -z "\$(way_of 'Show Trim')" ] || echo "a job with no trim line priced offers a Trim switch" >> "\$T/fails0.txt"
 strike Tab                              # (call 266) one press of Tab puts all the glass away
 park; sleep 6
@@ -216,7 +216,7 @@ cat > "$T/session1.sh" <<SESSION
 export APP="$APP" T="$T" OUT="$OUT0" ICD="$ICD" LOG="$T/app1.log"
 . "$PWD/demos/window.sh"
 open_window "$J1"
-cp "\$PLUMBLINE_MAP" "\$T/map-north.txt"
+cp "\$BUILDOS_MAP" "\$T/map-north.txt"
 close_window
 SESSION
 chmod +x "$T/session1.sh"
@@ -387,7 +387,7 @@ export APP="$APP" T="$T" OUT="$OUTH" ICD="$ICD" LOG="$T/app-h$n.log"
 open_window "$T/h$n.json"
 strike Tab                              # (call 266) one press of Tab puts all the glass away
 park; sleep 6
-cp "\$PLUMBLINE_MAP" "$T/map-h$n.txt"
+cp "\$BUILDOS_MAP" "$T/map-h$n.txt"
 shot                                    # the street view
 close_window
 SESSION

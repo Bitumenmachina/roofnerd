@@ -94,7 +94,7 @@ counted.
 
 ## What a person does, and what he must be told
 
-1. `plumbline kind demos/maker-dwg/box-faces-in.dwg`: "a maker's model". A
+1. `buildos kind demos/maker-dwg/box-faces-in.dwg`: "a maker's model". A
    text file named `plan.dwg` (the script makes it): "the file is not what
    its ending says".
 2. A new job. `import maker-model <job> box-faces-in.dwg --as fixture`: one

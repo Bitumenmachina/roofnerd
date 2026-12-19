@@ -4,7 +4,7 @@
 //! Nothing is a photograph and nothing is brought in from a file: each pattern is worked
 //! out from the sizes the trade builds to (a modular brick is 8 in by 2 2/3 in with its
 //! joint; a lap is its exposure; a seam is every 16 in) and tiles without a break. Each
-//! is matte. What a thing is dressed in is read in `plumbline_world::finish`, from what
+//! is matte. What a thing is dressed in is read in `buildos_world::finish`, from what
 //! the estimate prices on it; this module only draws it.
 
 use bevy::asset::RenderAssetUsages;
@@ -12,7 +12,7 @@ use bevy::image::{ImageAddressMode, ImageFilterMode, ImageSampler, ImageSamplerD
 use bevy::mesh::Indices;
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, PrimitiveTopology, TextureDimension, TextureFormat};
-use plumbline_world::finish::{Cladding, Leaf, Lites, OpeningDress, Roofing, Sash};
+use buildos_world::finish::{Cladding, Leaf, Lites, OpeningDress, Roofing, Sash};
 use std::collections::HashMap;
 
 const IN: f32 = 1.0 / 12.0;
@@ -907,7 +907,7 @@ mod tests {
     #[test]
     fn a_double_hung_window_has_two_sashes_and_its_bars() {
         let f = Part { o: Vec3::ZERO, x: Vec3::X, y: Vec3::Y, z: Vec3::Z };
-        let d = OpeningDress { sash: Some(plumbline_world::finish::Said { what: Sash::DoubleHung, tone: None, by: String::new(), also: Vec::new() }), leaf: None, divided: Some(Lites { upper: Some(6), lower: Some(6) }), tone: None, flashed: false };
+        let d = OpeningDress { sash: Some(buildos_world::finish::Said { what: Sash::DoubleHung, tone: None, by: String::new(), also: Vec::new() }), leaf: None, divided: Some(Lites { upper: Some(6), lower: Some(6) }), tone: None, flashed: false };
         let plain = window(&f, 3.0, 5.0, 0.5, None, [true, false], false);
         let hung = window(&f, 3.0, 5.0, 0.5, Some(&d), [true, false], false);
         // One light against two.

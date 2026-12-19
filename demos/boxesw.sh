@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Boxes typed by hand before a run is started (DECISIONS.md call 305; demos/boxesw.md has the steps and what has to be so).
-# Run from the root through tools/window-run.sh:  [PLUMBLINE_BIN=<folder>] demos/boxesw.sh [pictures]
+# Run from the root through tools/window-run.sh:  [BUILDOS_BIN=<folder>] demos/boxesw.sh [pictures]
 #
 # It drives the real program with a real pointer and keyboard on a virtual display. The job is made up (no real job data).
 # Every line of the check is printed; the script fails at its end if any is red.
@@ -11,8 +11,8 @@ for tool in xvfb-run xdotool; do
 done
 ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 [ -e "$ICD" ] || { echo "demos/boxesw.sh needs a Vulkan driver; none at $ICD (set VK_ICD_FILENAMES)"; exit 2; }
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"; APP="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline-app"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"; APP="${BUILDOS_BIN:-$PWD/target/debug}/buildos-app"
 OUT="${1:-$PWD/demos/captured/boxes}"; mkdir -p "$OUT"; rm -f "$OUT"/*.png
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 K=(--status Known --source "made-up survey")

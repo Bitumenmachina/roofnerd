@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Every sheet opens whole (call 264, piece 3d; demos/sheetsw.md is this demonstration written first). Ten sheets, each pressed by the word on
 # its control, checked on the map and pictured; then a wall moved part way. Two views: 1600 by 960 at the default lettering, and 1366 by 696 at
-# the largest. Run from the repository root:  [PLUMBLINE_BIN=<folder>] demos/sheetsw.sh [folder for the pictures]
+# the largest. Run from the repository root:  [BUILDOS_BIN=<folder>] demos/sheetsw.sh [folder for the pictures]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 for tool in xvfb-run xdotool python3; do
@@ -9,22 +9,22 @@ for tool in xvfb-run xdotool python3; do
 done
 ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 [ -e "$ICD" ] || { echo "demos/sheetsw.sh needs a Vulkan driver; none at $ICD (set VK_ICD_FILENAMES)"; exit 2; }
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"; APP="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline-app"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"; APP="${BUILDOS_BIN:-$PWD/target/debug}/buildos-app"
 OUT="${1:-$PWD/demos/captured/sheets}"; mkdir -p "$OUT"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 J="$T/house.json"; "$P" sixteen "$J" >/dev/null
 
 cat > "$T/steps.sh" <<'STEPS'
-export PLUMBLINE_SETTINGS="$T/settings-$NAME.txt"; rm -f "$PLUMBLINE_SETTINGS"
+export BUILDOS_SETTINGS="$T/settings-$NAME.txt"; rm -f "$BUILDOS_SETTINGS"
 park() { xdotool mousemove 900 330; drawn_for 2 1; }
-keep() { cp "$PLUMBLINE_MAP" "$T/m-$NAME-$1.txt"; }
+keep() { cp "$BUILDOS_MAP" "$T/m-$NAME-$1.txt"; }
 WANT=0
 bigger() {
   xdotool windowraise "$(xdotool search --name 'BuildOS: model' | head -1)"; drawn_for 2 1
   WANT=$((WANT + 1)); on "Larger text"
   local n=0
-  while [ "$n" -lt 60 ] && ! awk -F'\t' -v w="$WANT" '$1=="lettering" && $2==w {f=1} END {exit !f}' "$PLUMBLINE_MAP"; do sleep 3; n=$((n + 1)); done
+  while [ "$n" -lt 60 ] && ! awk -F'\t' -v w="$WANT" '$1=="lettering" && $2==w {f=1} END {exit !f}' "$BUILDOS_MAP"; do sleep 3; n=$((n + 1)); done
   drawn_for 4 6
 }
 open_window "$JOB"
@@ -49,15 +49,15 @@ view|View
 levels|Levels
 LIST
 # A wall of the house picked, Move taken, the pointer pressed on it and drawn part way along a move.
-read -r HX HY < <(awk -F'\t' '$1=="house" {printf "%d %d\n", $2, $3; exit}' "$PLUMBLINE_MAP")
+read -r HX HY < <(awk -F'\t' '$1=="house" {printf "%d %d\n", $2, $3; exit}' "$BUILDOS_MAP")
 if [ -z "${HX:-}" ]; then echo "no house line in the map: no wall to pick" >> "$T/missing.txt"; fi
 xdotool windowraise "$(xdotool search --name 'BuildOS: model' | head -1)"; drawn_for 2 1
 for off in "130 -90" "-130 -90" "60 -60" "-60 -60" "200 -120"; do
   set -- $off
   click $((HX + $1)) $((HY + $2)); park
-  awk -F'\t' '$1=="selected" {f=1} END {exit !f}' "$PLUMBLINE_MAP" && break
+  awk -F'\t' '$1=="selected" {f=1} END {exit !f}' "$BUILDOS_MAP" && break
 done
-read -r SX SY SW SH < <(awk -F'\t' '$1=="selected" {printf "%d %d %d %d\n", $3, $4, $5, $6; exit}' "$PLUMBLINE_MAP")
+read -r SX SY SW SH < <(awk -F'\t' '$1=="selected" {printf "%d %d %d %d\n", $3, $4, $5, $6; exit}' "$BUILDOS_MAP")
 on "Move"
 xdotool mousemove $((SX + SW / 2)) $((SY + SH / 2)); drawn_for 2 1.5; xdotool mousedown 1; drawn_for 2 1
 for i in 1 2 3 4; do xdotool mousemove $((SX + SW / 2 + 12 * i)) $((SY + SH / 2)); drawn_for 2 1; done

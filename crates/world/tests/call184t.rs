@@ -2,10 +2,10 @@
 //! corner boards, casing). Everything is made up. The hand figures are those of STATUS.md ("Where each piece of outside trim
 //! lies"), worked beside each test; where the model's own rule gives another figure the test says so.
 
-use plumbline_world::editing as ed;
-use plumbline_world::trim::{self, PieceKind as PK};
-use plumbline_world::value::{Status, Val};
-use plumbline_world::*;
+use buildos_world::editing as ed;
+use buildos_world::trim::{self, PieceKind as PK};
+use buildos_world::value::{Status, Val};
+use buildos_world::*;
 
 fn assumed() -> ed::Entered<'static> {
     ed::Entered { status: Status::Assumed, source: "made-up tracing" }

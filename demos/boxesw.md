@@ -41,4 +41,4 @@ priced: the estimate before is the estimate after, line for line.
 - **B4** after step 4 the last thing said is still the line of B1, and it has been
   said once: 1 line of the four keys, not 4.
 - **B5** the saved job's estimate is the estimate of before, byte for byte, and the
-  saved job passes `plumbline check`.
+  saved job passes `buildos check`.

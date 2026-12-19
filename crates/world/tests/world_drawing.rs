@@ -1,6 +1,6 @@
-use plumbline_world::file::{load, save};
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_world::file::{load, save};
+use buildos_world::value::Status;
+use buildos_world::*;
 
 #[allow(dead_code)]
 mod common;
@@ -13,7 +13,7 @@ use common::{measure, measure_of, room, figures_of, drawn, ducted, joined_of, fi
 /// and the refusal says what does.
 #[test]
 fn casing_is_taken_off_by_the_openings_own_size() {
-    use plumbline_world::editing as ed;
+    use buildos_world::editing as ed;
     let how = ed::Entered { status: Status::Known, source: "made-up plan" };
     let (mut job, s, wt, dt, _) = drawn();
     let wall = ed::walls(&mut job, &s, &wt, &[[0.0, 0.0], [20.0, 0.0]], false, ed::Top::Height("9 ft"), how).unwrap().remove(0);
@@ -23,7 +23,7 @@ fn casing_is_taken_off_by_the_openings_own_size() {
     job.derive();
     let quantity = |job: &mut Job, path: &str, line: &str| {
         let e = job.find(path).unwrap();
-        job.world.get::<plumbline_world::LineQuantities>(e).unwrap().0[line].quantity.clone()
+        job.world.get::<buildos_world::LineQuantities>(e).unwrap().0[line].quantity.clone()
     };
     let casing = quantity(&mut job, &door, "Casing, one side");
     assert_eq!((casing.value, casing.unit.as_str(), casing.status), (Some(17.0), "LF", Status::Known), "{casing:?}");
@@ -46,7 +46,7 @@ fn casing_is_taken_off_by_the_openings_own_size() {
 /// by 24 in by 10 in: forms 2 x 40 x 10/12 = 66.6667 SF.
 #[test]
 fn a_foundation_is_taken_off_in_cubic_yards_from_figures_as_worked() {
-    use plumbline_world::editing as ed;
+    use buildos_world::editing as ed;
     let how = ed::Entered { status: Status::Known, source: "made-up plan" };
     let (mut job, s, wt, _, _) = drawn();
     let wall = ed::walls(&mut job, &s, &wt, &[[0.0, 0.0], [20.0, 0.0]], false, ed::Top::Height("9 ft"), how).unwrap().remove(0);
@@ -64,7 +64,7 @@ fn a_foundation_is_taken_off_in_cubic_yards_from_figures_as_worked() {
     assert_eq!(measure(&mut job, &slab, "thickness").value, Some(0.3333));
     let quantity = |job: &mut Job, path: &str, line: &str| {
         let e = job.find(path).unwrap();
-        job.world.get::<plumbline_world::LineQuantities>(e).unwrap().0[line].quantity.clone()
+        job.world.get::<buildos_world::LineQuantities>(e).unwrap().0[line].quantity.clone()
     };
     let concrete = quantity(&mut job, &wall, "Wall concrete");
     assert_eq!((concrete.value, concrete.unit.as_str(), concrete.formula.as_str()), (Some(3.3333), "CY", "net_area × thickness ÷ 27"), "{concrete:?}");
@@ -97,7 +97,7 @@ fn a_foundation_is_taken_off_in_cubic_yards_from_figures_as_worked() {
 /// nothing names a framing for has none of the four.
 #[test]
 fn a_walls_frame_is_counted_from_the_line_that_names_its_framing() {
-    use plumbline_world::editing as ed;
+    use buildos_world::editing as ed;
     let how = ed::Entered { status: Status::Known, source: "made-up plan" };
     // `drawn` gives a door 3 ft by 7 ft and a window 4 ft by 3 ft.
     let (mut job, s, wt, dt, nt) = drawn();
@@ -128,7 +128,7 @@ fn a_walls_frame_is_counted_from_the_line_that_names_its_framing() {
 
 #[test]
 fn a_house_is_drawn_from_nothing_and_its_figures_are_the_ones_worked_by_hand() {
-    use plumbline_world::editing as ed;
+    use buildos_world::editing as ed;
     let how = ed::Entered { status: Status::Known, source: "made-up plan" };
     let (mut job, s, wt, dt, nt) = drawn();
     // Four walls round 20 ft by 10 ft, 9 ft tall, closed back to the start.
@@ -144,7 +144,7 @@ fn a_house_is_drawn_from_nothing_and_its_figures_are_the_ones_worked_by_hand() {
     // (20, 6) is 6 ft from that wall's first end at (20, 0).
     let door = ed::opening(&mut job, &made[0], Kind::Door, &dt, ed::OnWall::Offset("5 ft"), "0 ft", how).unwrap();
     let window = ed::opening(&mut job, &made[1], Kind::Window, &nt, ed::OnWall::Point([20.0, 6.0]), "3 ft", how).unwrap();
-    assert_eq!(job.find(&window).and_then(|e| job.world.get::<plumbline_world::Opening>(e).map(|o| o.offset.feet())).unwrap(), Some(6.0));
+    assert_eq!(job.find(&window).and_then(|e| job.world.get::<buildos_world::Opening>(e).map(|o| o.offset.feet())).unwrap(), Some(6.0));
     // South wall net of the door: 180 − 3 × 7 = 159. East wall, 10 × 9 = 90, less 4 × 3 = 78.
     assert_eq!(measure_of(&mut job, &made[0], "net_area").value, Some(159.0));
     assert_eq!(measure_of(&mut job, &made[1], "net_area").value, Some(78.0));
@@ -168,12 +168,12 @@ fn a_house_is_drawn_from_nothing_and_its_figures_are_the_ones_worked_by_hand() {
     let (mut again, report) = load(&text).unwrap();
     assert!(report.stale.is_empty(), "{:?}", report.stale);
     assert_eq!(save(&mut again), text);
-    let totals = plumbline_world::building::storey_totals(&mut job);
+    let totals = buildos_world::building::storey_totals(&mut job);
     assert_eq!(totals[0].walls.value, Some(60.0)); // 20 + 10 + 20 + 10
     // Everything a verb wrote carries the status and source it was given.
     let how = ed::Entered { status: Status::Assumed, source: "set in the 3D view" };
     let more = ed::walls(&mut job, &s, &wt, &[[10.0, 0.0], [10.0, 10.0]], false, ed::Top::Height("9 ft"), how).unwrap();
-    let w = job.find(&more[0]).and_then(|e| job.world.get::<plumbline_world::Wall>(e).cloned()).unwrap();
+    let w = job.find(&more[0]).and_then(|e| job.world.get::<buildos_world::Wall>(e).cloned()).unwrap();
     assert_eq!((w.line.status, w.line.source.as_str(), w.height.unwrap().status, w.type_name.status), (Status::Assumed, "set in the 3D view", Status::Assumed, Status::Assumed));
     // The room is now the west half, and no surer than the wall that made it so:
     // 9.5 by 9.5 = 90.25 SF, Assumed.
@@ -183,7 +183,7 @@ fn a_house_is_drawn_from_nothing_and_its_figures_are_the_ones_worked_by_hand() {
 
 #[test]
 fn what_cannot_be_drawn_is_refused_and_leaves_the_job_as_it_was() {
-    use plumbline_world::editing as ed;
+    use buildos_world::editing as ed;
     let how = ed::Entered { status: Status::Known, source: "made-up plan" };
     let (mut job, s, wt, dt, nt) = drawn();
     let made = ed::walls(&mut job, &s, &wt, &[[0.0, 0.0], [20.0, 0.0], [20.0, 10.0]], false, ed::Top::Height("9 ft"), how).unwrap();
@@ -239,7 +239,7 @@ fn what_cannot_be_drawn_is_refused_and_leaves_the_job_as_it_was() {
 
 #[test]
 fn a_wall_moved_takes_its_openings_and_a_wall_removed_takes_them_too() {
-    use plumbline_world::editing as ed;
+    use buildos_world::editing as ed;
     let how = ed::Entered { status: Status::Known, source: "made-up plan" };
     let (mut job, s, wt, dt, _nt) = drawn();
     let made = ed::walls(&mut job, &s, &wt, &[[0.0, 0.0], [20.0, 0.0]], false, ed::Top::Height("9 ft"), how).unwrap();
@@ -248,10 +248,10 @@ fn a_wall_moved_takes_its_openings_and_a_wall_removed_takes_them_too() {
     // it was plus that, and Assumed; its door is still 5 ft along it; its figures hold.
     let moving = ed::Entered { status: Status::Assumed, source: "set in the 3D view" };
     ed::move_by(&mut job, &made[0], 3.0, 2.0, moving).unwrap();
-    let w = job.find(&made[0]).and_then(|e| job.world.get::<plumbline_world::Wall>(e).cloned()).unwrap();
+    let w = job.find(&made[0]).and_then(|e| job.world.get::<buildos_world::Wall>(e).cloned()).unwrap();
     assert_eq!(w.line.value, Some([[3.0, 2.0], [23.0, 2.0]]));
     assert_eq!((w.line.status, w.line.source.as_str()), (Status::Assumed, "made-up plan; moved (set in the 3D view)"));
-    assert_eq!(job.find(&door).and_then(|e| job.world.get::<plumbline_world::Opening>(e).map(|o| o.offset.feet())).unwrap(), Some(5.0));
+    assert_eq!(job.find(&door).and_then(|e| job.world.get::<buildos_world::Opening>(e).map(|o| o.offset.feet())).unwrap(), Some(5.0));
     assert_eq!(measure_of(&mut job, &made[0], "net_area").value, Some(159.0));
     // A move by a Known amount of something Known keeps its status and adds to its source.
     ed::walls(&mut job, &s, &wt, &[[0.0, 20.0], [20.0, 20.0]], false, ed::Top::Height("9 ft"), how).unwrap();
@@ -268,7 +268,7 @@ fn a_wall_moved_takes_its_openings_and_a_wall_removed_takes_them_too() {
 
 #[test]
 fn a_point_picked_on_the_plan_snaps_to_what_is_there() {
-    use plumbline_world::editing::snap::{corner, scene, snap, Reach, Scene, SnapKind, Snaps};
+    use buildos_world::editing::snap::{corner, scene, snap, Reach, Scene, SnapKind, Snaps};
     // A plan written out by hand: wall A along the east axis from (0, 0) to (20, 0); wall B
     // across it from (10, -5) to (10, 5); wall C from (30, 0) to (40, 0). Each 6 in thick.
     let mut plan = Scene::default();
@@ -328,7 +328,7 @@ fn a_point_picked_on_the_plan_snaps_to_what_is_there() {
     assert_eq!(corner([0.0, 0.0], [0.0, 0.0], [15.0, 0.0]), None);
 
     // The scene of a job: the walls and runs entered on the storey, and where things stand.
-    use plumbline_world::editing as ed;
+    use buildos_world::editing as ed;
     let how = ed::Entered { status: Status::Known, source: "made-up plan" };
     let (mut job, s, wt, _dt, _nt) = drawn();
     let made = ed::walls(&mut job, &s, &wt, &[[0.0, 0.0], [20.0, 0.0], [20.0, 10.0]], false, ed::Top::Height("9 ft"), how).unwrap();
@@ -354,8 +354,8 @@ fn a_point_picked_on_the_plan_snaps_to_what_is_there() {
 
 #[test]
 fn a_fitting_is_worked_out_from_the_runs_that_meet_and_a_run_is_joined_to_a_thing() {
-    use plumbline_world::editing as ed;
-    use plumbline_world::{ConnectorKind, Connectors, Fitting, FittingKind, Placed};
+    use buildos_world::editing as ed;
+    use buildos_world::{ConnectorKind, Connectors, Fitting, FittingKind, Placed};
     let how = ed::Entered { status: Status::Known, source: "made-up plan" };
     let (mut job, s, duct, air, pieces) = ducted();
     // Two pieces end to end: one network, open at its two far ends, nothing met mid-run.
@@ -402,7 +402,7 @@ fn a_fitting_is_worked_out_from_the_runs_that_meet_and_a_run_is_joined_to_a_thin
     // The tee joins an Assumed run, so it is Assumed, though it was asked for as Known.
     assert_eq!(job.world.get::<Placed>(e).unwrap().what.status, Status::Assumed);
     // The takeoff: 8 + 12 + 8 = 28 LF of duct, as before the cut; one elbow, one tee.
-    let t = plumbline_world::building::takeoff(&mut job);
+    let t = buildos_world::building::takeoff(&mut job);
     assert_eq!(t.iter().find(|x| x.name == "Supply air").unwrap().runs.value, Some(28.0));
     assert_eq!(fittings_of(&mut job, "Supply air"), [("Bend".to_string(), "6 in round elbow".to_string(), 1, Status::Known), ("Tee".to_string(), "6 in round tee".to_string(), 1, Status::Assumed)]);
 
@@ -428,8 +428,8 @@ fn a_fitting_is_worked_out_from_the_runs_that_meet_and_a_run_is_joined_to_a_thin
 
 #[test]
 fn every_joint_of_a_system_is_fitted_and_what_is_passed_over_is_said() {
-    use plumbline_world::editing as ed;
-    use plumbline_world::{Connectors, Domain, FittingKind};
+    use buildos_world::editing as ed;
+    use buildos_world::{Connectors, Domain, FittingKind};
     let how = ed::Entered { status: Status::Known, source: "made-up plan" };
     let (mut job, s, ..) = drawn();
     let big = ed::segment_type(&mut job, "3/4 in", Kind::Pipe, "3/4 in", None, how).unwrap();
@@ -467,8 +467,8 @@ fn every_joint_of_a_system_is_fitted_and_what_is_passed_over_is_said() {
 
 #[test]
 fn a_run_is_cut_in_two_and_a_cut_that_would_count_a_line_twice_is_refused() {
-    use plumbline_world::editing as ed;
-    use plumbline_world::{InSystem, Segment};
+    use buildos_world::editing as ed;
+    use buildos_world::{InSystem, Segment};
     let how = ed::Entered { status: Status::Known, source: "made-up plan" };
     let (mut job, s, duct, air, pieces) = ducted();
     // A point off the run, and a point at its end: refused, and the job is as it was.

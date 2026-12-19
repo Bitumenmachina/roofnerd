@@ -7,7 +7,7 @@
 //! points on the drawing and the distance between them.
 //!
 //! This crate reads no disk. A Drawing says where its file is, how long it was and its
-//! fingerprint when the drawing was made from it; `plumbline-plans` reads the page, and
+//! fingerprint when the drawing was made from it; `buildos-plans` reads the page, and
 //! whoever shows it can tell that the file has changed. The picture is not in the job.
 //!
 //! What is traced over a drawing is Assumed, and says which drawing (Patrick's ruling of
@@ -660,7 +660,7 @@ pub fn lay_found_as(job: &mut Job, level: &str, source: &str, opening_source: Op
         let mut q = job.world.query::<(&crate::Node, &crate::Wall)>();
         let already = q.iter(&job.world).filter(|(n, w)| n.parent.as_deref() == Some(level) && w.line.source == source).count();
         if already > 0 {
-            let other = if source.starts_with("found on sheet ") { "; if what is to be laid is another drawing of the sheet, lay it on a level of its own (plumbline level), or take these walls away first (plumbline remove <file> <wall>, one wall at a time) to lay this one in their place" } else { "" };
+            let other = if source.starts_with("found on sheet ") { "; if what is to be laid is another drawing of the sheet, lay it on a level of its own (buildos level), or take these walls away first (buildos remove <file> <wall>, one wall at a time) to lay this one in their place" } else { "" };
             return Err(format!("{level} already has {already} wall{} {source}: laying it again would make two of each. Take those away first if it is to be laid again{other}", if already == 1 { "" } else { "s" }));
         }
         let had: std::collections::BTreeSet<String> = {

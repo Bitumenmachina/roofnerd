@@ -12,8 +12,8 @@
 # demos/captured/bandwalls/found.png. Python 3, standard library only.
 set -uo pipefail
 cd "$(dirname "$0")/.."
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet -p plumbline || exit 1; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos || exit 1; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 A=(--status Assumed --source "made-up sheet")
 made() { grep -oE '[a-z]+-[0-9]+' <<<"$1" | head -1; }
@@ -36,7 +36,7 @@ BEFORE=demos/bandwalls-before.txt; [ -f "$BEFORE" ] || BEFORE="${BANDWALLS_KEEP:
 # b7: a sheet with no bands is found as before (the same program).
 B7=""
 for d in wallruns findwalls planwalls; do
-    if PLUMBLINE_BIN="$(dirname "$P")" demos/$d.sh > "$T/$d.txt" 2>&1; then B7="$B7 $d:PASS"; else B7="$B7 $d:FAIL"; fi
+    if BUILDOS_BIN="$(dirname "$P")" demos/$d.sh > "$T/$d.txt" 2>&1; then B7="$B7 $d:PASS"; else B7="$B7 $d:FAIL"; fi
 done
 echo "=== the checks"
 
@@ -210,7 +210,7 @@ line("b6", bool(on_runs) and not bad and everything, "%d walls on the runs, %d o
 
 # b7: a sheet with no bands is found as before.
 parts = b7.split()
-line("b7", bool(parts) and all(x.endswith(":PASS") for x in parts), "with the same program: " + ", ".join(parts) + " (the plans' tests are run by cargo test -p plumbline-plans and tools/check.sh)")
+line("b7", bool(parts) and all(x.endswith(":PASS") for x in parts), "with the same program: " + ", ".join(parts) + " (the plans' tests are run by cargo test -p buildos-plans and tools/check.sh)")
 
 # b8: the picture. Bands grey, thin lines black, sound walls blue, walls in doubt orange, openings red across the wall.
 S = 36                                     # dots a foot

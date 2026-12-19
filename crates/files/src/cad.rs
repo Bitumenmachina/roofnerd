@@ -1,21 +1,21 @@
 //! CAD drawings (DXF) in and out (DECISIONS.md call 221): one brought in as a sheet to trace, and the plan of a level written out.
 //! Moved from the command line (call 242): the verbs `drawing` (for a DXF) and `export dxf` call these.
 //!
-//! The reader and writer are `plumbline_plans::dxf`. This file is what a job needs of them: the sheet's place and scale,
+//! The reader and writer are `buildos_plans::dxf`. This file is what a job needs of them: the sheet's place and scale,
 //! which layers are off, and which of the job's things go on which layer.
 
 use std::fmt::Write as _;
 
-use plumbline_plans::dxf::{self, Writer};
-use plumbline_world::building::planset::{level_named, level_plan};
-use plumbline_world::building::{walls, Segment};
-use plumbline_world::components::Node;
-use plumbline_world::editing::Entered;
-use plumbline_world::job::Job;
-use plumbline_world::paper::cut;
-use plumbline_world::skeleton::P2 as V;
-use plumbline_world::value::Status;
-use plumbline_world::{file, plans, units, view, Kind};
+use buildos_plans::dxf::{self, Writer};
+use buildos_world::building::planset::{level_named, level_plan};
+use buildos_world::building::{walls, Segment};
+use buildos_world::components::Node;
+use buildos_world::editing::Entered;
+use buildos_world::job::Job;
+use buildos_world::paper::cut;
+use buildos_world::skeleton::P2 as V;
+use buildos_world::value::Status;
+use buildos_world::{file, plans, units, view, Kind};
 
 use crate::said::count;
 
@@ -30,7 +30,7 @@ macro_rules! say {
 #[allow(clippy::too_many_arguments)]
 pub fn bring_in(job: &mut Job, kept: &str, storey: &str, name: &str, bytes: &[u8], status: Status, source: &str) -> Result<String, String> {
     let cad = dxf::read(bytes)?;
-    let made = plans::add(job, storey, name, plans::Read { file: kept, page: 1, bytes: bytes.len() as u64, checksum: &plumbline_plans::checksum(bytes), size: cad.size }, Entered { status, source })?;
+    let made = plans::add(job, storey, name, plans::Read { file: kept, page: 1, bytes: bytes.len() as u64, checksum: &buildos_plans::checksum(bytes), size: cad.size }, Entered { status, source })?;
     plans::set_layers_off(job, &made, &cad.off_by_the_file())?;
     let unit_said = match &cad.units {
         Some(u) => format!("drawn in {}", u.name),
@@ -54,7 +54,7 @@ pub fn bring_in(job: &mut Job, kept: &str, storey: &str, name: &str, bytes: &[u8
             let height = cad.size[1] * u.inches / 12.0;
             out.push_str(&format!("\n  at true size, nothing to calibrate: it covers {} by {}; its scale is Assumed, from the file's own unit ({}, {} to the foot)", units::feet_as_ft_in(width, 16), units::feet_as_ft_in(height, 16), u.name, view::num((1.0e6 / done.feet_per_unit).round() / 1.0e6)));
         }
-        None => out.push_str(&format!("\n  no scale yet: {}. Give one dimension: plumbline calibrate <job> {made} --from \"x,y\" --to \"x,y\" --distance \"20 ft\"", cad.no_units)),
+        None => out.push_str(&format!("\n  no scale yet: {}. Give one dimension: buildos calibrate <job> {made} --from \"x,y\" --to \"x,y\" --distance \"20 ft\"", cad.no_units)),
     }
     for l in cad.layers.iter().filter(|l| l.straight + l.curves + l.texts > 0) {
         out.push_str(&format!("\n  layer {}", cad.layer_said(l)));
@@ -166,13 +166,13 @@ pub fn refuse(path: &str, out: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// `plumbline export dxf <job> <out.dxf> --level <level>`: the plan of a level as a CAD drawing, in inches at true size. Writes
+/// `buildos export dxf <job> <out.dxf> --level <level>`: the plan of a level as a CAD drawing, in inches at true size. Writes
 /// the file and says what it holds.
 pub fn export(mut job: &mut Job, out: &str, level: &str) -> Result<String, String> {
     let mut told = String::new();
     let storey = level_named(&mut job, level)?;
     let plan = level_plan(&mut job, &storey)?;
-    let tol = plumbline_world::check::FIT_TOLERANCE_FT;
+    let tol = buildos_world::check::FIT_TOLERANCE_FT;
     let mut w = Writer::new();
     let mut said: Vec<(&str, usize)> = Vec::new();
     let put = |said: &mut Vec<(&'static str, usize)>, layer: &'static str, n: usize| {
@@ -240,7 +240,7 @@ pub fn export(mut job: &mut Job, out: &str, level: &str) -> Result<String, Strin
         match r.area {
             Some(a) => {
                 let sure = if r.status == Status::Known { "" } else { " VIF" };
-                w.text(ROOMS, [at[0], at[1] - 9.0], 6.0, 0.0, &format!("{} SF{sure}", view::num(plumbline_world::value::round4(a))));
+                w.text(ROOMS, [at[0], at[1] - 9.0], 6.0, 0.0, &format!("{} SF{sure}", view::num(buildos_world::value::round4(a))));
             }
             None => rooms_without.push(format!("{}: {}", r.name, r.why)),
         }

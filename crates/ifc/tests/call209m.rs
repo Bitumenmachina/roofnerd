@@ -1,10 +1,10 @@
 //! Call 209, points 3 and 4 (contract 209M): what a model written out and brought in says, in a builder's words, and what the
 //! two refusals tell a person to do. Everything is made up.
 
-use plumbline_ifc::{import, write::export};
-use plumbline_world::editing::{self as ed, Entered, FloorBy};
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_ifc::{import, write::export};
+use buildos_world::editing::{self as ed, Entered, FloorBy};
+use buildos_world::value::Status;
+use buildos_world::*;
 
 const WHEN: &str = "2026-01-31T09:30:00";
 const MADE: Entered = Entered { status: Status::Known, source: "made-up survey" };
@@ -13,7 +13,7 @@ const HOW: Entered = Entered { status: Status::Assumed, source: "a made-up model
 /// The whole made-up house written out: no line says "x", names a command, or uses the file's word for a joint.
 #[test]
 fn point_3_what_is_written_out_is_said_in_a_builders_words() {
-    let mut house = plumbline_world::sample::house_priced();
+    let mut house = buildos_world::sample::house_priced();
     let written = export(&mut house, "house.ifc", WHEN).unwrap();
     assert_eq!(written.made.get("joints"), Some(&147));
     assert_eq!(written.made.get("connections"), Some(&332));
@@ -29,7 +29,7 @@ fn point_3_what_is_written_out_is_said_in_a_builders_words() {
 /// What a model says it left out: one line each, "n kind: why", with no word about this program's taking.
 #[test]
 fn point_3_what_is_left_out_of_a_model_is_said_plainly() {
-    let mut house = plumbline_world::sample::house_priced();
+    let mut house = buildos_world::sample::house_priced();
     let text = export(&mut house, "house.ifc", WHEN).unwrap().text;
     let mut job = Job::new("Empty (not a real job)", "test", "2026-11-25");
     let b = import(&mut job, text.as_bytes(), "house.ifc", HOW).unwrap();

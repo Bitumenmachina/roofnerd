@@ -1,7 +1,7 @@
 # yard: the yard's sheet goes out and comes back (call 389, M5b)
 
 Written before it is built. A command-line demonstration (`demos/yard.sh`):
-it drives `plumbline` from an empty job. Every name and price is made up.
+it drives `buildos` from an empty job. Every name and price is made up.
 
 The job is `madeof`'s: one level 9 ft high; two walls, each 20 ft long, 6 in,
 no opening. Wall 1 is priced as "Exterior wall, 2x6, lap siding", wall 2 as
@@ -82,8 +82,8 @@ barrier; Batt insulation; Lap siding; Corner board; Gypsum board; Paint) and
   with no such line it says nothing of it. `export estimate out.csv`: each of
   the two Paint lines carries in its Note the mark the screen has ("its price
   is $0.00 as entered"). The workbook the same.
-- **y6, nothing else moved.** `plumbline kind back.csv` says what it is in a
-  builder's words (a price list). `plumbline house` is byte for byte
+- **y6, nothing else moved.** `buildos kind back.csv` says what it is in a
+  builder's words (a price list). `buildos house` is byte for byte
   (`880d9fd3c364b5f7`). `madeof`, `pricelist`, `imports`, `lists`, `export`,
   `judged-1125` and `database` pass unchanged; `tools/check.sh` passes.
 

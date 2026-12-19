@@ -14,12 +14,12 @@
 //! (`main::keys`) answers, so that the view always flies and never jumps.
 
 use bevy::prelude::*;
-use plumbline_world::building::forms::Block;
-use plumbline_world::building::shape::Piece;
-use plumbline_world::building::{forms, shape, Placement, Shape};
-use plumbline_world::units;
-use plumbline_world::value::Status;
-use plumbline_world::{Item, Job};
+use buildos_world::building::forms::Block;
+use buildos_world::building::shape::Piece;
+use buildos_world::building::{forms, shape, Placement, Shape};
+use buildos_world::units;
+use buildos_world::value::Status;
+use buildos_world::{Item, Job};
 
 use crate::model::{Doc, Snapshot, Tone};
 use crate::scene::{Orbit, HOME_YAW};
@@ -92,7 +92,7 @@ pub struct Layout {
 pub fn placement(job: &mut Job, path: &str, origin: [f64; 3]) -> Result<Placement, String> {
     let e = job.find(path).ok_or_else(|| format!("{path} is not in the job"))?;
     let item = job.world.get::<Item>(e).cloned().ok_or_else(|| format!("{path} is not an item"))?;
-    let name = job.world.get::<plumbline_world::Node>(e).map(|n| n.name.clone()).unwrap_or_else(|| path.to_string());
+    let name = job.world.get::<buildos_world::Node>(e).map(|n| n.name.clone()).unwrap_or_else(|| path.to_string());
     let (size, status, _) = item.size_ft()?;
     let form = match item.form.as_deref() {
         Some(said) => forms::drawn_as(said).ok().flatten(),
@@ -119,7 +119,7 @@ pub struct DrawnShape {
 pub fn drawn_shape(job: &mut Job, path: &str) -> Option<DrawnShape> {
     let e = job.find(path)?;
     let item = job.world.get::<Item>(e).cloned()?;
-    let name = job.world.get::<plumbline_world::Node>(e).map(|n| n.name.clone())?;
+    let name = job.world.get::<buildos_world::Node>(e).map(|n| n.name.clone())?;
     let said = match item.form.as_deref().map(str::trim) {
         Some(said) if said.eq_ignore_ascii_case(forms::BOX) => return None,
         Some(said) => said.to_string(),
@@ -150,7 +150,7 @@ pub fn own_blocks(job: &mut Job, drawn: &[Placement], bench: Option<&str>) -> st
     };
     for p in drawn.iter().filter(|p| p.form.is_none() && !p.kind.is_framing()) {
         let Shape::Box { size, .. } = &p.shape else { continue };
-        let item = job.find(&p.path).and_then(|e| job.world.get::<plumbline_world::Placed>(e)).and_then(|c| c.item.clone());
+        let item = job.find(&p.path).and_then(|e| job.world.get::<buildos_world::Placed>(e)).and_then(|c| c.item.clone());
         if let Some(item) = item {
             take(job, &p.path, &item, *size);
         }
@@ -188,7 +188,7 @@ pub fn layout(job: &mut Job, path: &str) -> Result<Layout, String> {
     let (size, _, _) = item.size_ft()?;
     let (w, d, h) = (size[0] as f32, size[1] as f32, size[2] as f32);
     let g = STAND_OFF;
-    let words = |v: &plumbline_world::Val<units::Len>| v.value.as_ref().map(|len| units::show_length(len, &v.unit)).unwrap_or_default();
+    let words = |v: &buildos_world::Val<units::Len>| v.value.as_ref().map(|len| units::show_length(len, &v.unit)).unwrap_or_default();
     // The item stands with its front to the south (its width east and west), its middle over the origin and its
     // underside on the floor. The width runs along the floor in front of it, the depth along the floor at its
     // west side, and the height up a pole at the front corner on the other side from the depth: from the view
@@ -218,7 +218,7 @@ pub fn said(job: &mut Job, path: &str) -> String {
         Status::Assumed => "Assumed",
         Status::Unknown => "Unknown",
     };
-    let part = |v: &plumbline_world::Val<units::Len>, adjective: &str, noun: &str| match &v.value {
+    let part = |v: &buildos_world::Val<units::Len>, adjective: &str, noun: &str| match &v.value {
         Some(len) => format!("{} {adjective} ({})", units::show_length(len, &v.unit), certainty(v.status)),
         None => format!("no {noun} known"),
     };
@@ -265,7 +265,7 @@ pub fn enter(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot, item: &str) {
         }
     };
     doc.bench = Some(Bench { item: item.to_string(), left });
-    let name = doc.job.find(item).and_then(|e| doc.job.world.get::<plumbline_world::Node>(e)).map(|n| n.name.clone()).unwrap_or_else(|| item.to_string());
+    let name = doc.job.find(item).and_then(|e| doc.job.world.get::<buildos_world::Node>(e)).map(|n| n.name.clone()).unwrap_or_else(|| item.to_string());
     match layout(&mut doc.job, item) {
         Ok(l) => {
             orbit.target = l.target;
@@ -325,9 +325,9 @@ pub fn answer(doc: &mut Doc, orbit: &mut Orbit, snap: &Snapshot) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use plumbline_world::editing as ed;
+    use buildos_world::editing as ed;
     use crate::model::Entry;
-    use plumbline_world::value::Val;
+    use buildos_world::value::Val;
 
     /// A job with a level, a vanity 36 x 21 x 34 1/2 in as an item, two of it set down, and
     /// a water heater as an item never set down. Made-up sizes.
@@ -341,8 +341,8 @@ mod tests {
         };
         let not_chosen = || Val::<String>::unknown("", "not chosen");
         let item = |kind, w: &str, d: &str, h: &str| Item { category: kind, maker: not_chosen(), model: not_chosen(), width: size(w), depth: size(d), height: size(h), weight: None, sheet: String::new(), division: None, form: None, priced_as: None };
-        let vanity = ed::item(&mut doc.job, "Vanity, 36 in", item(plumbline_world::Kind::Furnishing, "36 in", "21 in", "34 1/2 in")).expect("the vanity");
-        let heater = ed::item(&mut doc.job, "Water heater, 50 gal", item(plumbline_world::Kind::Equipment, "22 in", "22 in", "60 in")).expect("the heater");
+        let vanity = ed::item(&mut doc.job, "Vanity, 36 in", item(buildos_world::Kind::Furnishing, "36 in", "21 in", "34 1/2 in")).expect("the vanity");
+        let heater = ed::item(&mut doc.job, "Water heater, 50 gal", item(buildos_world::Kind::Equipment, "22 in", "22 in", "60 in")).expect("the heater");
         for at in [[5.0, 5.0], [9.0, 5.0]] {
             ed::place_item(&mut doc.job, &level, &vanity, at, "0 ft", ed::Entered { status: Status::Assumed, source: "set down by hand in the model" }).expect("set down");
         }
@@ -402,7 +402,7 @@ mod tests {
         let (mut doc, vanity, heater) = doc_with_items();
         let o = doc.origin;
         let v = placement(&mut doc.job, &vanity, o).expect("the vanity is drawn");
-        assert_eq!(v.kind, plumbline_world::Kind::Furnishing);
+        assert_eq!(v.kind, buildos_world::Kind::Furnishing);
         assert_eq!(v.form, Some(forms::Form::BaseCabinet), "a vanity is a base cabinet, by its name");
         assert_eq!(v.status, Status::Assumed);
         match v.shape {
@@ -413,7 +413,7 @@ mod tests {
             other => panic!("not a box: {other:?}"),
         }
         // What a thing set down from it is drawn as is what the bench draws.
-        let set_down: Vec<_> = plumbline_world::building::placements(&mut doc.job).0.into_iter().filter(|p| p.name.starts_with("Vanity")).collect();
+        let set_down: Vec<_> = buildos_world::building::placements(&mut doc.job).0.into_iter().filter(|p| p.name.starts_with("Vanity")).collect();
         assert_eq!(set_down.len(), 2);
         assert_eq!(set_down[0].form, v.form);
         assert_eq!(set_down[0].kind, v.kind);
@@ -543,7 +543,7 @@ mod tests {
         // Something in hand is let go of; a tool is put down.
         doc.draw.tool = Some(crate::tools::Tool::Wall);
         doc.placing = Some(vanity.clone());
-        let saved = plumbline_world::file::save(&mut doc.job);
+        let saved = buildos_world::file::save(&mut doc.job);
         enter(&mut doc, &mut orbit, &snap, &vanity);
         assert_eq!(doc.bench.as_ref().map(|b| b.item.as_str()), Some(vanity.as_str()));
         assert!(doc.draw.tool.is_none() && doc.placing.is_none());
@@ -552,14 +552,14 @@ mod tests {
         assert!(orbit.distance < 30.0, "{}", orbit.distance);
         assert!(doc.message.contains("36 in wide") && doc.message.contains("Back to the house"), "{}", doc.message);
         // Entering again, on another item, keeps the first view left, not the bench's.
-        let heater = doc.job.world.query::<(&plumbline_world::Node, &Item)>().iter(&doc.job.world).find(|(n, _)| n.name.starts_with("Water")).map(|(n, _)| n.path.clone()).expect("the heater");
+        let heater = doc.job.world.query::<(&buildos_world::Node, &Item)>().iter(&doc.job.world).find(|(n, _)| n.name.starts_with("Water")).map(|(n, _)| n.path.clone()).expect("the heater");
         enter(&mut doc, &mut orbit, &snap, &heater);
         assert_eq!(doc.bench.as_ref().map(|b| b.item.as_str()), Some(heater.as_str()));
         leave(&mut doc, &mut orbit, &snap);
         assert!(doc.bench.is_none());
         assert_eq!((orbit.target, orbit.yaw, orbit.pitch, orbit.distance, orbit.home), (before, 0.9, 0.5, 77.0, (Vec3::new(1.0, 2.0, 3.0), 99.0)));
         // The bench is a way of looking: the job is what it was, to the byte.
-        assert_eq!(plumbline_world::file::save(&mut doc.job), saved);
+        assert_eq!(buildos_world::file::save(&mut doc.job), saved);
     }
 
     #[test]
@@ -569,7 +569,7 @@ mod tests {
         for what in ["width", "depth", "height"] {
             ed::measure(&mut doc.job, &vanity, what, ed::Reading::Same, None, "checked on site").expect("checked");
         }
-        let status = |doc: &mut Doc| doc.job.world.query::<&plumbline_world::Placed>().iter(&doc.job.world).filter(|p| p.item.is_some()).map(|p| p.size.status).collect::<Vec<_>>();
+        let status = |doc: &mut Doc| doc.job.world.query::<&buildos_world::Placed>().iter(&doc.job.world).filter(|p| p.item.is_some()).map(|p| p.size.status).collect::<Vec<_>>();
         assert_eq!(status(&mut doc), vec![Status::Known, Status::Known]);
         doc.measuring = Some((vanity.clone(), "width".to_string(), true));
         crate::tools::measured(&mut doc, "40 in");
@@ -583,7 +583,7 @@ mod tests {
         let (mut doc, _, heater) = doc_with_items();
         let (snap, mut orbit) = (Snapshot::default(), Orbit::new());
         enter(&mut doc, &mut orbit, &snap, &heater);
-        plumbline_world::editing::remove(&mut doc.job, &heater).expect("nothing is set down from it");
+        buildos_world::editing::remove(&mut doc.job, &heater).expect("nothing is set down from it");
         doc.say(Tone::Warned, "Took the item out of the job. Undo brings it back.");
         answer(&mut doc, &mut orbit, &snap);
         assert!(doc.bench.is_none(), "an item that is gone is not on the bench");
@@ -601,7 +601,7 @@ mod tests {
         assert!(doc.draw.tool.is_none(), "no tool on the bench");
         assert!(doc.message.contains("bench") || doc.message.contains("Bench"), "{}", doc.message);
         // Nothing but the item can be picked.
-        let other = doc.job.world.query::<(&plumbline_world::Node, &plumbline_world::Kind)>().iter(&doc.job.world).find(|(_, k)| **k == plumbline_world::Kind::Storey).map(|(n, _)| n.path.clone()).expect("a level");
+        let other = doc.job.world.query::<(&buildos_world::Node, &buildos_world::Kind)>().iter(&doc.job.world).find(|(_, k)| **k == buildos_world::Kind::Storey).map(|(n, _)| n.path.clone()).expect("a level");
         doc.select(&other);
         assert_eq!(doc.selected.as_deref(), Some(vanity.as_str()));
         // A key that would take a plan or a walk is refused.
@@ -628,12 +628,12 @@ mod tests {
         let (said, status, source) = size(&mut doc, "width");
         assert_eq!(said.as_deref(), Some("48 in"));
         assert_eq!(status, Status::Assumed, "{source}");
-        assert_eq!(source, plumbline_world::editing::ITEM_SIZE_TYPED);
+        assert_eq!(source, buildos_world::editing::ITEM_SIZE_TYPED);
         assert!(doc.message.contains("48 in") && doc.message.contains("2 things set down from it follow"), "{}", doc.message);
         assert!(doc.message.contains("Assumed") && doc.message.contains("type 48 in again"), "{}", doc.message);
         assert!(doc.message.contains("still reads 36 in") && doc.message.contains("Rename item"), "{}", doc.message);
         // The ones set down follow, and are Assumed.
-        let followers: Vec<_> = plumbline_world::building::placements(&mut doc.job).0.into_iter().filter(|p| p.name.starts_with("Vanity")).collect();
+        let followers: Vec<_> = buildos_world::building::placements(&mut doc.job).0.into_iter().filter(|p| p.name.starts_with("Vanity")).collect();
         assert!(followers.iter().all(|p| matches!(&p.shape, Shape::Box { size, .. } if (size[0] - 4.0).abs() < 1e-9) && p.status == Status::Assumed));
         // The same size again is the check: Known, checked on site.
         doc.measuring = Some((vanity.clone(), "width".to_string(), true));
@@ -684,7 +684,7 @@ mod tests {
         let shape = drawn_shape(&mut doc.job, &vanity).expect("drawn as the copy");
         assert_eq!((shape.name.as_str(), shape.own, shape.pieces.len()), (name.as_str(), true, 4));
         // The model's blocks for each thing set down and for the item on the bench: four, the fourth the item's whole box.
-        let drawn = plumbline_world::building::placements(&mut doc.job).0;
+        let drawn = buildos_world::building::placements(&mut doc.job).0;
         let blocks = own_blocks(&mut doc.job, &drawn, Some(&vanity));
         let things: Vec<_> = drawn.iter().filter(|p| p.name.starts_with("Vanity")).collect();
         assert_eq!(things.len(), 2);
@@ -697,7 +697,7 @@ mod tests {
         assert_eq!(blocks.get(&vanity).map(Vec::len), Some(4), "the bench's own item");
         // The same item drawn as a starter has no entry: it is drawn from its form.
         ed::item_drawn_as(&mut doc.job, &vanity, Some("base cabinet")).expect("back to the starter");
-        let drawn = plumbline_world::building::placements(&mut doc.job).0;
+        let drawn = buildos_world::building::placements(&mut doc.job).0;
         assert!(own_blocks(&mut doc.job, &drawn, Some(&vanity)).is_empty());
     }
 
@@ -707,11 +707,11 @@ mod tests {
         let (snap, mut orbit) = (Snapshot::default(), Orbit::new());
         enter(&mut doc, &mut orbit, &snap, &vanity);
         // A starter shape is refused in the model's words, and nothing is changed.
-        let saved = plumbline_world::file::save(&mut doc.job);
+        let saved = buildos_world::file::save(&mut doc.job);
         doc.shaping = Some(("base cabinet".to_string(), 3, 5));
         crate::tools::shape_typed(&mut doc, "height + 1 in");
         assert!(doc.message.contains("starter shape") && doc.message.contains("keep it as a new shape first"), "{}", doc.message);
-        assert_eq!(plumbline_world::file::save(&mut doc.job), saved);
+        assert_eq!(buildos_world::file::save(&mut doc.job), saved);
         // The copy: the fourth block's figures typed, each its own change.
         let name = kept_and_added(&mut doc, &vanity);
         for (what, text) in [(0, "-width / 2 + 2 in"), (1, "width / 2 - 2 in"), (2, "depth - 1 in"), (3, "depth"), (4, "4 in"), (5, "height - 6 in")] {
@@ -722,12 +722,12 @@ mod tests {
         let shape = drawn_shape(&mut doc.job, &vanity).expect("the copy");
         assert_eq!(shape.pieces[3].figures(), ["-width / 2 + 2 in", "width / 2 - 2 in", "depth - 1 in", "depth", "4 in", "height - 6 in"]);
         // Above the box: refused, as the model says it, and the row is as it was; the field is open on what was typed.
-        let saved = plumbline_world::file::save(&mut doc.job);
+        let saved = buildos_world::file::save(&mut doc.job);
         doc.shaping = Some((name.clone(), 4, 5));
         crate::tools::shape_typed(&mut doc, "height + 1 in");
         // (The words are the model's: "above the top" since call 212; they were "above the box".)
         assert!(doc.tone == Tone::Refused && doc.message.contains("1 in above the top"), "{}", doc.message);
-        assert_eq!(plumbline_world::file::save(&mut doc.job), saved);
+        assert_eq!(buildos_world::file::save(&mut doc.job), saved);
         assert!(matches!(doc.entry, Some((Entry::ShapeBlock, _))));
         // A form, a material and a condition are typed the same way; a word that is none of them is refused.
         for (what, text, said) in [(6, "round", "an upright round"), (6, "box", "a box"), (7, "steel", "made of steel"), (8, "width >= 30 in", "there when width >= 30 in"), (8, "none", "every size")] {

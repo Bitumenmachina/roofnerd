@@ -4,12 +4,12 @@
 //! rule; the rules are a table the person owns, brought in and written out, and the job carries
 //! them only once they are changed. Made-up houses, no real job.
 
-use plumbline_world::building::cabinet;
-use plumbline_world::database::{self, Given};
-use plumbline_world::editing as ed;
-use plumbline_world::file::{load, save};
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_world::building::cabinet;
+use buildos_world::database::{self, Given};
+use buildos_world::editing as ed;
+use buildos_world::file::{load, save};
+use buildos_world::value::Status;
+use buildos_world::*;
 
 fn known() -> ed::Entered<'static> {
     ed::Entered { status: Status::Known, source: "made-up survey" }
@@ -19,7 +19,7 @@ fn assumed() -> ed::Entered<'static> {
 }
 
 fn rows_of(text: &str) -> Vec<Vec<String>> {
-    plumbline_world::building::shape::csv_rows(text)
+    buildos_world::building::shape::csv_rows(text)
 }
 
 /// A 24 ft by 16 ft house, 9 ft walls, a Kitchen, and the starter items: the east wall's face is

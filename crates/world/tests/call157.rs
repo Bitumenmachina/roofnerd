@@ -1,13 +1,13 @@
 //! Call 157: a room's run of wall, and the kitchen and the layouts set right, each to the
 //! figures worked by hand. The houses are made up (no real job).
 
-use plumbline_world::building::clash::clashes;
-use plumbline_world::editing as ed;
-use plumbline_world::export::{lens_out, Lens, Out};
-use plumbline_world::file::save;
-use plumbline_world::value::Status;
-use plumbline_world::view::{estimate, options, OptionFigure};
-use plumbline_world::*;
+use buildos_world::building::clash::clashes;
+use buildos_world::editing as ed;
+use buildos_world::export::{lens_out, Lens, Out};
+use buildos_world::file::save;
+use buildos_world::value::Status;
+use buildos_world::view::{estimate, options, OptionFigure};
+use buildos_world::*;
 
 fn known() -> ed::Entered<'static> {
     ed::Entered { status: Status::Known, source: "made-up survey" }

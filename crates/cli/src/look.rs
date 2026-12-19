@@ -4,13 +4,13 @@ use super::*;
 /// clearance is asked for, what is closer than it. Lengths are in inches, to two places.
 /// The verify-in-field list as text: each question, where it is, what to measure or
 /// check, and the dollars riding on it, largest first.
-pub(super) fn vif(job: &mut plumbline_world::Job) -> String {
-    let list = plumbline_world::vif::vif(job);
+pub(super) fn vif(job: &mut buildos_world::Job) -> String {
+    let list = buildos_world::vif::vif(job);
     let money = |dollars: Option<f64>, status: Status| match dollars {
         Some(x) => format!("{}${}", status.flag().trim(), view::figure(x, 2)),
         None => "no dollars".to_string(),
     };
-    let lines = |n: usize| plumbline_world::view::so_many(n, "line");
+    let lines = |n: usize| buildos_world::view::so_many(n, "line");
     let mut out = String::new();
     let n = list.questions.len();
     let _ = match (n, list.riding) {
@@ -26,7 +26,7 @@ pub(super) fn vif(job: &mut plumbline_world::Job) -> String {
         let _ = writeln!(out, "  The clashes are not on this list: they could not be worked out ({why}).");
     }
     for q in &list.questions {
-        let on = if q.storey.is_empty() || q.kind == plumbline_world::Kind::Storey { String::new() } else { format!(", on {}", q.storey) };
+        let on = if q.storey.is_empty() || q.kind == buildos_world::Kind::Storey { String::new() } else { format!(", on {}", q.storey) };
         let more = |n: usize| if n == 1 { "1 line has no price yet".to_string() } else { format!("{n} lines have no price yet") };
         let riding = match (q.dollars, q.unpriced) {
             (Some(_), 0) => format!("{}, {}", money(q.dollars, q.dollars_status), lines(q.lines)),
@@ -43,8 +43,8 @@ pub(super) fn vif(job: &mut plumbline_world::Job) -> String {
             Some(c) => {
                 let by = match (c.how, c.by) {
                     _ if c.through => "passes through it (a hole to cut: where is still to verify)".to_string(),
-                    (plumbline_world::building::clash::ClashKind::Hard, Some(by)) => format!("in the same space by {:.2} in", by * 12.0 + 0.0),
-                    (plumbline_world::building::clash::ClashKind::Hard, None) => "in the same space".to_string(),
+                    (buildos_world::building::clash::ClashKind::Hard, Some(by)) => format!("in the same space by {:.2} in", by * 12.0 + 0.0),
+                    (buildos_world::building::clash::ClashKind::Hard, None) => "in the same space".to_string(),
                     (_, Some(by)) => format!("{:.2} in apart", by * 12.0 + 0.0),
                     (_, None) => "too close".to_string(),
                 };
@@ -75,8 +75,8 @@ pub(super) fn vif(job: &mut plumbline_world::Job) -> String {
     out
 }
 
-pub(super) fn clashes(job: &mut plumbline_world::Job, clearance: Option<f64>) -> Result<String, String> {
-    use plumbline_world::building::clash::{self, ClashKind};
+pub(super) fn clashes(job: &mut buildos_world::Job, clearance: Option<f64>) -> Result<String, String> {
+    use buildos_world::building::clash::{self, ClashKind};
     let found = clash::clashes(job, clearance)?;
     let inches = |feet: f64| format!("{:.2} in", feet * 12.0 + 0.0);
     let place = |c: &clash::Clash| format!("({}, {}, {})", view::num(c.at[0]), view::num(c.at[1]), view::num(c.at[2]));
@@ -189,7 +189,7 @@ pub(super) fn clashes(job: &mut plumbline_world::Job, clearance: Option<f64>) ->
 /// kind and size, its fittings by kind, and what is set on it. The same figures the sheet window shows.
 /// What the soffit taken off as length times overhang counts at its corners (call 191 items 12 and 17): corners where two runs meet are in
 /// both, an inside corner is in neither, and the net is how much more the formula gives than the roof has.
-pub(super) fn soffit_corner_figures(corners: &[plumbline_world::trim::Corner]) -> (usize, f64, usize, f64) {
+pub(super) fn soffit_corner_figures(corners: &[buildos_world::trim::Corner]) -> (usize, f64, usize, f64) {
     let (twice, none): (Vec<_>, Vec<_>) = corners.iter().partition(|c| !c.inside);
     (twice.len(), twice.iter().map(|c| c.area).sum(), none.len(), none.iter().map(|c| c.area).sum())
 }
@@ -198,7 +198,7 @@ pub(super) fn corner_count(n: usize, what: &str) -> String {
     if n == 1 { format!("1 {what}") } else { format!("{n} {what}s") }
 }
 
-pub(super) fn soffit_corners_said(corners: &[plumbline_world::trim::Corner]) -> String {
+pub(super) fn soffit_corners_said(corners: &[buildos_world::trim::Corner]) -> String {
     let (n, a, m, b) = soffit_corner_figures(corners);
     if m == 0 {
         return format!("each corner where two runs meet in both: {}, {} SF in all", corner_count(n, "corner"), view::figure2(a));
@@ -206,7 +206,7 @@ pub(super) fn soffit_corners_said(corners: &[plumbline_world::trim::Corner]) -> 
     format!("each corner where two runs meet in both ({}, {} SF in two runs) and the square at each inside corner in neither ({}, {} SF), so it gives {} SF more than the roof has", corner_count(n, "corner"), view::figure2(a), corner_count(m, "inside corner"), view::figure2(b), view::figure2(a - b))
 }
 
-pub(super) fn soffit_corners_said_priced(corners: &[plumbline_world::trim::Corner]) -> String {
+pub(super) fn soffit_corners_said_priced(corners: &[buildos_world::trim::Corner]) -> String {
     let (n, a, m, b) = soffit_corner_figures(corners);
     if m == 0 {
         return format!("{} SF is corner counted in two runs ({})", view::figure2(a), corner_count(n, "corner"));
@@ -215,12 +215,12 @@ pub(super) fn soffit_corners_said_priced(corners: &[plumbline_world::trim::Corne
 }
 
 /// The outside trim's figures, each as the model works it out (call 185): the same figures a cost line's quantity reads.
-pub(super) fn trim_said(job: &mut plumbline_world::Job) -> String {
-    use plumbline_world::trim;
-    use plumbline_world::{Kind, Measure, Node};
+pub(super) fn trim_said(job: &mut buildos_world::Job) -> String {
+    use buildos_world::trim;
+    use buildos_world::{Kind, Measure, Node};
     let figures = trim::figures(job);
     let corners = trim::soffit_corners(&mut job.world);
-    let shown = |d: &plumbline_world::Derived, unit: &str| match d.value {
+    let shown = |d: &buildos_world::Derived, unit: &str| match d.value {
         Some(v) => format!("{}{} {unit}", d.status.flag().trim_end(), view::num(v)),
         None => format!("? no figure ({})", if d.note.is_empty() { "not worked out" } else { d.note.as_str() }),
     };
@@ -297,8 +297,8 @@ pub(super) fn trim_said(job: &mut plumbline_world::Job) -> String {
 }
 
 /// Each wall's gable, as the model works it out (call 192): the same figure a cost line's quantity reads.
-pub(super) fn gable_said(job: &mut plumbline_world::Job) -> String {
-    use plumbline_world::{gable, Node};
+pub(super) fn gable_said(job: &mut buildos_world::Job) -> String {
+    use buildos_world::{gable, Node};
     let figures = gable::figures(job);
     let mut out = String::new();
     let _ = writeln!(out, "The gable ends, as they are worked out from what is drawn. A wall under a rake, or under the high edge of a shed roof, rises to the roof; its area is priced by a line that names it (\"net_area + gable_area\"), and the frame of a gable is not counted.");
@@ -330,8 +330,8 @@ pub(super) fn gable_said(job: &mut plumbline_world::Job) -> String {
 }
 
 /// Where each piece of outside trim lies, one by one (call 184, step 1): only what a cost line prices.
-pub(super) fn trim_pieces_said(job: &mut plumbline_world::Job) -> String {
-    use plumbline_world::trim::{self, PieceKind};
+pub(super) fn trim_pieces_said(job: &mut buildos_world::Job) -> String {
+    use buildos_world::trim::{self, PieceKind};
     let laid = trim::lay(job);
     let flag = |s: Status| s.flag().trim_end();
     let point = |p: [f64; 3]| format!("({}, {}, {})", view::num(p[0]), view::num(p[1]), view::num(p[2]));
@@ -356,7 +356,7 @@ pub(super) fn trim_pieces_said(job: &mut plumbline_world::Job) -> String {
         }
         let _ = writeln!(out, "{}:", { let w = kind.words(); let mut c = w.chars(); c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default() });
         for p in mine {
-            let name = job.find(&p.of).and_then(|e| job.world.get::<plumbline_world::Node>(e)).map(|n| n.name.clone()).unwrap_or_else(|| p.of.clone());
+            let name = job.find(&p.of).and_then(|e| job.world.get::<buildos_world::Node>(e)).map(|n| n.name.clone()).unwrap_or_else(|| p.of.clone());
             let long = ((p.to[0] - p.from[0]).powi(2) + (p.to[1] - p.from[1]).powi(2) + (p.to[2] - p.from[2]).powi(2)).sqrt();
             let _ = writeln!(out, "  {name} [{}], priced by \"{}\": {}{} LF from {} to {}; {}; {} wide, {} thick ({})", p.of, p.line, flag(p.status), view::num((long * 10_000.0).round() / 10_000.0), point(p.from), point(p.to), looks(p.face), trim::lay::inches_said(p.width), trim::lay::inches_said(p.thickness), p.sized_from);
         }
@@ -412,8 +412,8 @@ pub(super) fn trim_pieces_said(job: &mut plumbline_world::Job) -> String {
 }
 
 /// What carries the building, for the engineer: what the world says, shown.
-pub(super) fn structure(job: &mut plumbline_world::Job) -> String {
-    use plumbline_world::structure::{self, word};
+pub(super) fn structure(job: &mut buildos_world::Job) -> String {
+    use buildos_world::structure::{self, word};
     let s = structure::structure(job);
     let mut out = String::new();
     let _ = writeln!(out, "What carries the building. Every size here is what was typed on a type: nothing in this program sizes a beam, a post or a footing.");

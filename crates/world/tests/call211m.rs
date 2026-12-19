@@ -8,12 +8,12 @@
 //!   Waste        pipe, waste, out across  0,     back 0, up height - 16 in, faces back, 1 1/2 in
 //! In the thing's own axes (feet): y = depth / 2 - back = 0.75, so cold (-1/3, 0.75, 22/12), hot (1/3, 0.75, 22/12), waste (0, 0.75, 1.5).
 
-use plumbline_world::building::network::{network, Joint, Network, TOLERANCE_FT};
-use plumbline_world::editing::{self as ed, Entered};
-use plumbline_world::tables;
-use plumbline_world::units::{self, Len};
-use plumbline_world::value::{Status, Val};
-use plumbline_world::*;
+use buildos_world::building::network::{network, Joint, Network, TOLERANCE_FT};
+use buildos_world::editing::{self as ed, Entered};
+use buildos_world::tables;
+use buildos_world::units::{self, Len};
+use buildos_world::value::{Status, Val};
+use buildos_world::*;
 
 const ASSUMED: Entered = Entered { status: Status::Assumed, source: "made-up plan" };
 const KNOWN: Entered = Entered { status: Status::Known, source: "made-up plan" };
@@ -115,11 +115,11 @@ fn point_1_an_item_says_where_it_connects_at_its_own_sizes() {
 #[test]
 fn point_2_rows_are_kept_in_the_job_and_a_job_with_none_is_the_job_it_was() {
     // A job of one item and nothing else, as the program wrote it before this work (made with the program built from 5b8a1af:
-    // `plumbline new` then `import items` of the one row below; the file is kept beside this test).
+    // `buildos new` then `import items` of the one row below; the file is kept beside this test).
     let before = include_str!("call211m_item_before.json");
     let mut job = Job::new("Baseline (not a real job)", "plumbline", "2026-11-25");
     let csv = "Item,Trade,Kind,Width,Depth,Height,How sure,Where from\nTest lavatory,15 Mechanical,fixture,24 in,18 in,34 in,Assumed,a made-up size\n";
-    let rows = plumbline_world::building::shape::csv_rows(csv);
+    let rows = buildos_world::building::shape::csv_rows(csv);
     tables::items_in(&mut job, &rows, None).unwrap();
     assert_eq!(file::save(&mut job), before, "an item and nothing else saves as it did");
     // Opened and saved again, the same to the byte.
@@ -150,7 +150,7 @@ fn point_9_the_sample_house_does_not_move() {
         h ^= u64::from(b);
         h = h.wrapping_mul(0x0000_0100_0000_01b3);
     }
-    assert_eq!((text.len(), h), (1_106_884, 0x4b69_3d45_93b5_857f), "plumbline sixteen is the job it was");
+    assert_eq!((text.len(), h), (1_106_884, 0x4b69_3d45_93b5_857f), "buildos sixteen is the job it was");
     assert!(!text.contains("item_connections"));
 }
 
@@ -260,10 +260,10 @@ fn point_4_an_item_with_no_size_gives_no_connections_and_says_so() {
 /// across, back and up into the thing's axes; the window turns a block by the thing's angle as the network turns a connection).
 #[test]
 fn one_arithmetic_a_block_and_a_connection_of_the_same_figures_are_at_one_point() {
-    use plumbline_world::building::shape::{Piece, Shape};
+    use buildos_world::building::shape::{Piece, Shape};
     let (mut job, level, item) = job_with_item();
     // A shape of one block that is a point (its two figures on each axis the same): across a sixth of the width to the left, back 0, up 22/34 of the height.
-    let piece = Piece { made: plumbline_world::building::forms::Made::Timber, round: false, across: ["-width / 6".into(), "-width / 6".into()], back: ["0".into(), "0".into()], up: ["height * 22 / 34".into(), "height * 22 / 34".into()], when: None };
+    let piece = Piece { made: buildos_world::building::forms::Made::Timber, round: false, across: ["-width / 6".into(), "-width / 6".into()], back: ["0".into(), "0".into()], up: ["height * 22 / 34".into(), "height * 22 / 34".into()], when: None };
     job.shapes.push(Shape { name: "a point".into(), blocks: vec![piece] });
     let row = ed::connection_row("Cold water", ConnectorKind::Pipe, Some(Domain::Cold), Flow::In, "-width / 6", "0", "height * 22 / 34", Facing::Back, None, TYPICAL).unwrap();
     ed::connection_add(&mut job, &item, row).unwrap();
@@ -479,7 +479,7 @@ fn step_8_a_chest_that_lacks_rows_changes_nothing() {
     let (mut job, _, _) = with_rows();
     let before = file::save(&mut job);
     let csv = "Item,Trade,Kind,Width,Depth,Height,How sure,Where from\nTest lavatory,15 Mechanical,fixture,24 in,18 in,34 in,Assumed,a made-up size\n";
-    tables::items_in(&mut job, &plumbline_world::building::shape::csv_rows(csv), None).unwrap();
+    tables::items_in(&mut job, &buildos_world::building::shape::csv_rows(csv), None).unwrap();
     assert_eq!(tables::connections_out(&mut job).len(), 4);
     assert!(file::save(&mut job).contains("Cold water"));
     let _ = before;
@@ -490,7 +490,7 @@ fn step_8_a_chest_that_lacks_rows_changes_nothing() {
 fn step_8_a_row_that_cannot_be_used_says_why() {
     let (mut job, _, _) = job_with_item();
     let head = "Item,Connection,Takes,Carries,Goes,Across,Back,Up,Faces,Place: how sure,Place: where from,Size,Size: how sure,Size: where from\n";
-    let rows = |body: &str| plumbline_world::building::shape::csv_rows(&format!("{head}{body}"));
+    let rows = |body: &str| buildos_world::building::shape::csv_rows(&format!("{head}{body}"));
     // A row that cannot be read: the item's other rows are left out with it, and say so.
     let unread = "Test lavatory,Cold water,pipe,cold,in,-4 in,0,height - 12 in,back,Assumed,a typical rough-in,1/2 in,Assumed,a typical rough-in\nTest lavatory,Drain,pipe,waste,out,0,0,10 in,sideways,Assumed,a typical rough-in,,,\n";
     let got = tables::connections_in(&mut job, &rows(unread), None).unwrap();
@@ -515,8 +515,8 @@ fn step_8_a_row_that_cannot_be_used_says_why() {
 #[test]
 fn point_8_the_starter_rows_are_assumed_and_only_where_a_source_gives_them() {
     let mut job = Job::new("Starter (not a real job)", "test", "test");
-    tables::items_in(&mut job, &plumbline_world::building::shape::csv_rows(tables::STARTER_ITEMS), None).unwrap();
-    let got = tables::connections_in(&mut job, &plumbline_world::building::shape::csv_rows(tables::STARTER_CONNECTIONS), None).unwrap();
+    tables::items_in(&mut job, &buildos_world::building::shape::csv_rows(tables::STARTER_ITEMS), None).unwrap();
+    let got = tables::connections_in(&mut job, &buildos_world::building::shape::csv_rows(tables::STARTER_CONNECTIONS), None).unwrap();
     assert!(!got.done.is_empty(), "{:?}", got);
     assert!(got.not_used.is_empty(), "{:?}", got.not_used);
     let out = tables::connections_out(&mut job);

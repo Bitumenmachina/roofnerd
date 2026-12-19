@@ -8,7 +8,7 @@
 #      Undo (w4), the rest picked (w5), a wall drawn under a rule (w6)
 #   b  the cottage with the type priced at the command line, and a wall of it marked to demolish then set back to new (w7)
 #
-# Run from the repository root:  [PLUMBLINE_BIN=<folder>] [ONLY="a b"] demos/pricedw.sh [folder for the pictures]
+# Run from the repository root:  [BUILDOS_BIN=<folder>] [ONLY="a b"] demos/pricedw.sh [folder for the pictures]
 # w8 is the window demonstrations pricew, moneyw and fixes197w, run by tools/window-run.sh beside this one.
 # Every step fails the script if the program does not do what the step says. The jobs and every figure are made up.
 set -euo pipefail
@@ -18,8 +18,8 @@ for tool in xvfb-run xdotool python3; do
 done
 ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 [ -e "$ICD" ] || { echo "demos/pricedw.sh needs a Vulkan driver; none at $ICD (set VK_ICD_FILENAMES)"; exit 2; }
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"; APP="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline-app"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"; APP="${BUILDOS_BIN:-$PWD/target/debug}/buildos-app"
 OUT="${1:-$PWD/demos/captured/pricedw}"; mkdir -p "$OUT"
 ONLY="${ONLY:-a b}"
 T="$(mktemp -d)"; trap '[ -z "${PRICEDW_KEEP:-}" ] || cp -r "$T" "$PRICEDW_KEEP"; rm -rf "$T"' EXIT

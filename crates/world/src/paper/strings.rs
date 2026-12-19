@@ -12,7 +12,7 @@
 //! the sums are made here, not left to rounding each part on its own.
 
 use crate::skeleton::P2 as V;
-use plumbline_roofing::drawing::feet_written;
+use buildos_roofing::drawing::feet_written;
 
 /// Sixteenths of an inch in a foot.
 const PER_FOOT: f64 = 192.0;

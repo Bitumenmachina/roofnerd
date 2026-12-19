@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # The mends of the pricing rule's judgment (DECISIONS.md call 367): the cottage, the steps and the figures are in
 # demos/pricedas2.md, written before they were built. A made-up cottage drawn from an empty job at the command line a person uses.
-# Run from the root:  demos/pricedas2.sh     PLUMBLINE_BIN=<a folder holding a built plumbline> uses that one and builds nothing.
-# PLUMBLINE_OLD=<a folder holding the program of a973e0f> also draws and shows with that one, byte for byte (m5, m9).
+# Run from the root:  demos/pricedas2.sh     BUILDOS_BIN=<a folder holding a built buildos> uses that one and builds nothing.
+# BUILDOS_OLD=<a folder holding the program of a973e0f> also draws and shows with that one, byte for byte (m5, m9).
 # Every point says PASS or FAIL with what it read; the script ends non-zero if any is FAIL. demos/pricedas2-before.txt is what
 # it said on the program as it was (m1 to m7 red).
 set -uo pipefail
 cd "$(dirname "$0")/.."
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet -p plumbline || exit 1; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos || exit 1; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 FAILS=0
 pass() { echo "PASS $1: $2"; }
@@ -145,9 +145,9 @@ check m5b "$([ "$(all "$OUT" "rooms are priced as" "Room, hardwood floor")" = ye
 shows() { local X="$1" J="$2"; { "$X" show "$J" 2>&1; for t in $(grep -oE 'type-[0-9]{4}' <(cat "$J") | sort -u); do "$X" show "$J" "$t" 2>&1; done; } | sha256sum | cut -c1-16; }
 "$P" sample "$T/sample.json" >/dev/null 2>&1
 SUM1="$(shows "$P" "$T/plain.json")"; SUM2="$(shows "$P" "$T/sample.json")"
-if [ -n "${PLUMBLINE_OLD:-}" ]; then
-  OLD1="$(shows "$PLUMBLINE_OLD/plumbline" "$T/plain.json")"; OLD2="$(shows "$PLUMBLINE_OLD/plumbline" "$T/sample.json")"
-  check m5c "$([ "$SUM1" = "$OLD1" ] && [ "$SUM2" = "$OLD2" ] && echo yes || echo no)" "no rule said, whole and type by type, against the program in $PLUMBLINE_OLD: cottage $SUM1 / $OLD1, sample house $SUM2 / $OLD2"
+if [ -n "${BUILDOS_OLD:-}" ]; then
+  OLD1="$(shows "$BUILDOS_OLD/plumbline" "$T/plain.json")"; OLD2="$(shows "$BUILDOS_OLD/plumbline" "$T/sample.json")"
+  check m5c "$([ "$SUM1" = "$OLD1" ] && [ "$SUM2" = "$OLD2" ] && echo yes || echo no)" "no rule said, whole and type by type, against the program in $BUILDOS_OLD: cottage $SUM1 / $OLD1, sample house $SUM2 / $OLD2"
 else
   # The cottage's mark was 7edf8891d0e57c43 (before call 385).
   check m5c "$([ "$SUM1" = "993d91f7bca1b547" ] && [ "$SUM2" = "ee255ce516be8694" ] && echo yes || echo no)" "no rule said, whole and type by type (sha256 begins): cottage $SUM1 (the mark is 993d91f7bca1b547), sample house $SUM2 (was ee255ce516be8694)"
@@ -204,9 +204,9 @@ check m9a "$([ "$SUM" = 880d9fd3c364b5f7 ] && echo yes || echo no)" "the sample 
 unstamped() { grep -v '"timestamp"' "$1" | sha256sum | cut -c1-16; }
 SUM="$(unstamped "$T/plain.json")"
 # The drawn cottage's mark was 8e8699997b226bb9 (before call 385: the starter now makes its materials and its lines say what they are made of).
-if [ -n "${PLUMBLINE_OLD:-}" ]; then
-  draw "$PLUMBLINE_OLD/plumbline" "$T/plain-old.json"
-  check m9b "$([ "$SUM" = 91f256040dff7537 ] && cmp -s "$T/plain.json" "$T/plain-old.json" && echo yes || echo no)" "the drawn cottage, from this program and from the one in $PLUMBLINE_OLD: $SUM, $(unstamped "$T/plain-old.json") (was 8e8699997b226bb9)"
+if [ -n "${BUILDOS_OLD:-}" ]; then
+  draw "$BUILDOS_OLD/plumbline" "$T/plain-old.json"
+  check m9b "$([ "$SUM" = 91f256040dff7537 ] && cmp -s "$T/plain.json" "$T/plain-old.json" && echo yes || echo no)" "the drawn cottage, from this program and from the one in $BUILDOS_OLD: $SUM, $(unstamped "$T/plain-old.json") (was 8e8699997b226bb9)"
 else
   check m9b "$([ "$SUM" = 91f256040dff7537 ] && echo yes || echo no)" "the drawn cottage (sha256 begins) $SUM, the mark is 91f256040dff7537"
 fi

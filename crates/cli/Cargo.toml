@@ -1,5 +1,5 @@
 [package]
-name = "plumbline"
+name = "buildos"
 description = "Command-line front end over the job world"
 version.workspace = true
 edition.workspace = true
@@ -7,19 +7,19 @@ license.workspace = true
 rust-version.workspace = true
 
 [[bin]]
-name = "plumbline"
+name = "buildos"
 path = "src/main.rs"
 
 [dependencies]
-plumbline-world = { path = "../world" }
-plumbline-plans = { path = "../plans" }
-plumbline-sheets = { path = "../sheets" }
-plumbline-ifc = { path = "../ifc" }
-plumbline-files = { path = "../files" }
-plumbline-bodies = { path = "../bodies" }
+buildos-world = { path = "../world" }
+buildos-plans = { path = "../plans" }
+buildos-sheets = { path = "../sheets" }
+buildos-ifc = { path = "../ifc" }
+buildos-files = { path = "../files" }
+buildos-bodies = { path = "../bodies" }
 
 [dev-dependencies]
-# For the tests only: a job file is edited as data. Already linked by plumbline-world.
+# For the tests only: a job file is edited as data. Already linked by buildos-world.
 serde_json = { workspace = true }
 # For the tests only: the issue list (a zip) is opened and read back. The same zip crate, version and features the workbook writer links.
 zip = { version = "9.0", default-features = false, features = ["deflate"] }

@@ -2,7 +2,7 @@
 //! edge cut a line off, and how many pictures the page shows. Each sheet is a PDF written here from a few lines of
 //! drawing operators; nothing is a real plan.
 
-use plumbline_plans::read;
+use buildos_plans::read;
 
 /// A one-page PDF, 600 by 400 points, whose content is `ops`, with `image` an 8 by 8 grey picture to draw by name /Im1.
 fn pdf(ops: &str, image: bool) -> Vec<u8> {
@@ -98,7 +98,7 @@ fn the_strings_a_page_draws_are_read_each_where_it_stands_and_which_way_it_reads
         ("5'-8 1/2\"", 9.0, [1.0, 0.0, 0.0, 1.0, 300.0, 150.0]),
         ("ENTRY DOOR", 12.0, [1.0, 0.0, 0.0, 1.0, 50.0, 50.0]),
     ]);
-    let got = plumbline_plans::strings(&page, 1).unwrap();
+    let got = buildos_plans::strings(&page, 1).unwrap();
     let said: Vec<&str> = got.iter().map(|t| t.text.as_str()).collect();
     assert_eq!(said, ["30'-0\"", "20'-0\"", "5'-8 1/2\"", "ENTRY DOOR"], "{got:?}");
     let level = &got[0];
@@ -108,6 +108,6 @@ fn the_strings_a_page_draws_are_read_each_where_it_stands_and_which_way_it_reads
     assert!((up.at[0] - 100.0).abs() < 0.5 && (up.at[1] - 120.0).abs() < 0.5, "{up:?}");
     assert!(up.dir[0].abs() < 0.01 && up.dir[1] > 0.99, "reads upward: {up:?}");
     // A picture is not read; a page with no words has none.
-    assert!(plumbline_plans::strings(b"not a pdf", 1).is_err());
-    assert!(plumbline_plans::strings(&pdf("0.5 w 100 100 m 300 100 l S", false), 1).unwrap().is_empty());
+    assert!(buildos_plans::strings(b"not a pdf", 1).is_err());
+    assert!(buildos_plans::strings(&pdf("0.5 w 100 100 m 300 100 l S", false), 1).unwrap().is_empty());
 }

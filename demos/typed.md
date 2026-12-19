@@ -1,7 +1,7 @@
 # typed: a price typed on a line prices its material (call 392)
 
 Written before it is built. A command-line demonstration (`demos/typed.sh`):
-it drives `plumbline` from an empty job. Every name and price is made up.
+it drives `buildos` from an empty job. Every name and price is made up.
 
 The job is `madeof`'s: one level 9 ft high; two walls, each 20 ft long, 6 in,
 no opening; wall 1 priced as "Exterior wall, 2x6, lap siding", wall 2 as
@@ -42,7 +42,7 @@ a wall.
   byte for byte (its day stamp set aside). A job the program as it was made
   (a line its own at a typed price, its material unpriced) opens and reads as
   it was: nothing is re-read into the material.
-- **t8, nothing else moved.** `plumbline sixteen` byte for byte
+- **t8, nothing else moved.** `buildos sixteen` byte for byte
   (`880d9fd3c364b5f7`).
 
 Red first: on the program as it was, t1 fails (wall 2 has no price, and the

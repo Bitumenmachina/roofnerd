@@ -5,7 +5,7 @@
 use std::process::Command;
 
 fn run(dir: &std::path::Path, args: &[&str]) -> (bool, String) {
-    let out = Command::new(env!("CARGO_BIN_EXE_plumbline")).current_dir(dir).args(args).output().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_buildos")).current_dir(dir).args(args).output().unwrap();
     (out.status.success(), format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)))
 }
 
@@ -19,7 +19,7 @@ const K: [&str; 4] = ["--status", "Known", "--source", "made-up plan"];
 const A: [&str; 4] = ["--status", "Assumed", "--source", "made-up quote"];
 
 fn folder(name: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("plumbline-208-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("buildos-208-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir

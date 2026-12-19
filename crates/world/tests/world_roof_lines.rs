@@ -1,7 +1,7 @@
-use plumbline_world::file::{load, save};
-use plumbline_world::sample::sample;
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_world::file::{load, save};
+use buildos_world::sample::sample;
+use buildos_world::value::Status;
+use buildos_world::*;
 use serde_json::Value;
 
 #[allow(dead_code)]
@@ -821,7 +821,7 @@ fn an_element_is_one_condition_and_a_recipe_carries_no_stretch_out() {
     assert!(e.contains("belongs to the detail"), "{e}");
     // What else a recipe states is shown where the recipe is read.
     let mut job = sample();
-    let notes = plumbline_world::view::elements(&mut job).into_iter().find(|e| e.path == "condition-0025").unwrap().notes;
+    let notes = buildos_world::view::elements(&mut job).into_iter().find(|e| e.path == "condition-0025").unwrap().notes;
     assert!(notes.iter().any(|n| n.contains("Continuous cleat") && n.contains("sides: 2") && n.contains("price: blank")), "{notes:?}");
     assert!(notes.iter().any(|n| n.contains("Copper coping cap") && n.contains("stretch-out: blank") && n.contains("waste: blank")), "{notes:?}");
 }

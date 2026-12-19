@@ -11,8 +11,8 @@ that operates the real program with a pointer and a keyboard, and checks the res
 ## 1. Start
 
 1. Install the program. `README.md` has the three steps.
-2. Make a sample house: `cargo run -p plumbline -- sixteen house.json`
-3. Open it: `cargo run -p plumbline-app -- house.json`
+2. Make a sample house: `cargo run -p buildos -- sixteen house.json`
+3. Open it: `cargo run -p buildos-app -- house.json`
 
 Two windows open. The **model window** shows the house. The **estimate window** shows
 the price. Each change in one window shows in the other.
@@ -21,7 +21,7 @@ To start an empty job, give the name of a file that does not exist. The line
 **Next:** at the top left tells you what to do first. Press it to read **The first
 job**, step by step.
 
-[picture: two-windows | The model window and the estimate window, open on the sample house. The job: the sample whole house as `plumbline sixteen` makes it, opened, nothing changed.]
+[picture: two-windows | The model window and the estimate window, open on the sample house. The job: the sample whole house as `buildos sixteen` makes it, opened, nothing changed.]
 
 Proven by `demos/dressw.sh` and `demos/pricew.sh`.
 
@@ -70,7 +70,7 @@ Proven by `demos/glassw.sh` and `demos/screensw.sh`.
 
 No view jumps. Each move starts slowly and stops slowly.
 
-[picture: view-dive | A strip of pictures across one dive of the wheel, from the lot to a fixture. The job: the sample whole house as `plumbline sixteen` makes it, opened, nothing changed.]
+[picture: view-dive | A strip of pictures across one dive of the wheel, from the lot to a fixture. The job: the sample whole house as `buildos sixteen` makes it, opened, nothing changed.]
 
 Proven by `demos/navw.sh`. The script reads the path of the view frame by frame.
 
@@ -165,7 +165,7 @@ Proven by `demos/clashw.sh`, `demos/tradesw.sh`, `demos/clash.sh` and `demos/vif
 - A price per SF or LF grows into line items for the same condition. The detail rolls
   up again to the same line.
 
-[picture: estimate | The estimate window: the Recap and the divisions. The job: the sample whole house as `plumbline sixteen` makes it, opened, nothing changed.]
+[picture: estimate | The estimate window: the Recap and the divisions. The job: the sample whole house as `buildos sixteen` makes it, opened, nothing changed.]
 
 **To price what was traced.** A house traced from a plan has no line items yet. The
 Estimate says how many things are not priced.
@@ -241,7 +241,7 @@ the list open. A trade is drawn only where the estimate prices it.
 
 **Sun**, in the **View** list, sets the month and the hour.
 
-[picture: trades-framing | The frame of the walls, with the Framing layer switched on. The job: the sample whole house as `plumbline sixteen` makes it, opened, nothing changed.]
+[picture: trades-framing | The frame of the walls, with the Framing layer switched on. The job: the sample whole house as `buildos sixteen` makes it, opened, nothing changed.]
 [picture: trades-hvac | The ducts, with the house see-through. The job: the sample whole house with an LVL beam on two 6x6 posts, each on a pad footing, and a joist line on each floor and a rafter line on the roof with no price yet, all added at the command line (`demos/tradesw.sh`). That is why it reads 3 things not priced, 89 to verify, $27,058.62 riding and 12 clashes, where the house as made reads none not priced, 85, $17,060.62 and 11.]
 
 Proven by `demos/tradesw.sh`, `demos/dressw.sh`, `demos/trimw.sh` and `demos/lightw.sh`.
@@ -254,7 +254,7 @@ footing, foundation wall and pad footing carries its size: **footing 24 in x 12 
 **foundation wall, 8 in concrete**, **Pad 36 x 36**. Select one to open its panel: its
 line items (the concrete by the CY) and where each size came from.
 
-At the command line, `plumbline takeoff <job>` gives the footings in LF and in CY of
+At the command line, `buildos takeoff <job>` gives the footings in LF and in CY of
 concrete. A pad footing is not in that list yet.
 
 [picture: trades-foundation | The foundation alone: the footings, the foundation walls and a pad footing, each with its size, the house above as glass. One of the two pads is in sight. The job: the sample whole house with an LVL beam on two 6x6 posts, each on a pad footing, and a joist line on each floor and a rafter line on the roof with no price yet, all added at the command line (`demos/tradesw.sh`). That is why it reads 3 things not priced, 89 to verify, $27,058.62 riding and 12 clashes, where the house as made reads none not priced, 85, $17,060.62 and 11.]
@@ -269,7 +269,7 @@ beam or a post carries its size (**LVL 3 1/2 x 11 7/8**, **6x6 post**). Joists w
 direction is not given say so on the floor: **joists: direction not said**.
 
 Select a wall, then **Where it came from** in its panel: **Bearing** says whether the
-wall carries load. At the command line, `plumbline show <job> <wall>` says what stands
+wall carries load. At the command line, `buildos show <job> <wall>` says what stands
 on the wall and what it stands on.
 
 [picture: trades-structure | The frame of the house: studs, joists and rafters, with the beam and its two posts tagged with their sizes. Studs, joists and rafters carry no size on the house. The job: the sample whole house with an LVL beam on two 6x6 posts, each on a pad footing, and a joist line on each floor and a rafter line on the roof with no price yet, all added at the command line (`demos/tradesw.sh`). That is why it reads 3 things not priced, 89 to verify, $27,058.62 riding and 12 clashes, where the house as made reads none not priced, 85, $17,060.62 and 11.]
@@ -285,7 +285,7 @@ is, so that it takes room and can clash, and not its conductors, which is the si
 electrician reads. The Layers list gives
 the length of each system in LF: **Power** and **Lighting**.
 
-At the command line, `plumbline takeoff` gives each run by size, the pieces and the LF,
+At the command line, `buildos takeoff` gives each run by size, the pieces and the LF,
 and the fixtures by count.
 
 [picture: trades-electrical | The power and lighting runs alone, each tagged with its size. The job: the sample whole house with an LVL beam on two 6x6 posts, each on a pad footing, and a joist line on each floor and a rafter line on the roof with no price yet, all added at the command line (`demos/tradesw.sh`). That is why it reads 3 things not priced, 89 to verify, $27,058.62 riding and 12 clashes, where the house as made reads none not priced, 85, $17,060.62 and 11.]
@@ -300,7 +300,7 @@ is glass. Each pipe carries its size and what it carries: **3/4 in cold water**,
 list gives the length of each system in LF: **Cold water**, **Hot water**,
 **Sanitary** and **Vent**.
 
-At the command line, `plumbline takeoff` gives each system by pipe size, the pieces
+At the command line, `buildos takeoff` gives each system by pipe size, the pieces
 and the LF.
 
 [picture: trades-plumbing | The pipes alone, each tagged with its size and what it carries. The job: the sample whole house with an LVL beam on two 6x6 posts, each on a pad footing, and a joist line on each floor and a rafter line on the roof with no price yet, all added at the command line (`demos/tradesw.sh`). That is why it reads 3 things not priced, 89 to verify, $27,058.62 riding and 12 clashes, where the house as made reads none not priced, 85, $17,060.62 and 11.]
@@ -313,7 +313,7 @@ Each plane of the roof carries its name, its area in SF and its pitch on the hou
 **Plane 1 184 SF 8:12**. Select a plane to open its panel: its line items and where
 its pitch came from. The eaves, hips and ridge are drawn in their own colours.
 
-At the command line, `plumbline takeoff <job>` gives the whole roof in SF and SQ, its
+At the command line, `buildos takeoff <job>` gives the whole roof in SF and SQ, its
 pitch, and the eaves, hips and ridge in LF.
 
 [picture: roof-planes | A hip roof at 8:12: each plane in sight with its area and pitch. The job: a small made-up house (`demos/pricew.sh`), walls 24 by 16 ft and a hip roof 26 by 18 ft at 8:12, opened, nothing changed. Its four planes are 184, 97, 184 and 97 SF; 562 SF, 5.62 SQ in all.]
@@ -328,7 +328,7 @@ Each is drawn from what the estimate prices on it, and **Trim** in the Layers li
 switches the trim alone. Select a window or a door to open its panel: its size and its
 line items.
 
-At the command line, `plumbline trim <job> --pieces` lists each piece of outside trim
+At the command line, `buildos trim <job> --pieces` lists each piece of outside trim
 (each eave and rake, each corner board, each casing) with its length.
 
 [picture: trades-outside | The house as it will be built: lap siding over a stone wainscot, the windows and the door with their casings, the corner boards and the eaves. The job: the sample whole house with an LVL beam on two 6x6 posts, each on a pad footing, and a joist line on each floor and a rafter line on the roof with no price yet, all added at the command line (`demos/tradesw.sh`). That is why it reads 3 things not priced, 89 to verify, $27,058.62 riding and 12 clashes, where the house as made reads none not priced, 85, $17,060.62 and 11.]
@@ -357,16 +357,16 @@ The command line does more today. The window does not have these yet:
 
 | Task | Command |
 |---|---|
-| A CAD drawing (DXF) or a TIFF as a plan | `plumbline drawing <job> <level> "<name>" --file <file>` |
-| The plan of a level as a CAD drawing (DXF) | `plumbline export dxf <job> <out.dxf> --level <level>` |
-| A scanner's own file (LAS, LAZ, E57) | `plumbline import scan <job> <file> --level <level>` |
-| The measured marks on a PDF as quantities | `plumbline import marks <job> <marked-up PDF>` |
-| All tables of the job in one workbook, out and back | `plumbline export database`, `plumbline import database` |
-| The field sheet, out and back | `plumbline export field-sheet`, `plumbline import field-sheet` |
-| The clashes as an issue list (BCF) | `plumbline export bcf <job> <out.bcfzip>` |
-| The house as one 3D file (glTF) | `plumbline export gltf <job> <out.glb>` |
+| A CAD drawing (DXF) or a TIFF as a plan | `buildos drawing <job> <level> "<name>" --file <file>` |
+| The plan of a level as a CAD drawing (DXF) | `buildos export dxf <job> <out.dxf> --level <level>` |
+| A scanner's own file (LAS, LAZ, E57) | `buildos import scan <job> <file> --level <level>` |
+| The measured marks on a PDF as quantities | `buildos import marks <job> <marked-up PDF>` |
+| All tables of the job in one workbook, out and back | `buildos export database`, `buildos import database` |
+| The field sheet, out and back | `buildos export field-sheet`, `buildos import field-sheet` |
+| The clashes as an issue list (BCF) | `buildos export bcf <job> <out.bcfzip>` |
+| The house as one 3D file (glTF) | `buildos export gltf <job> <out.glb>` |
 
-`plumbline` with no words after it lists each command. When a file loses something on
+`buildos` with no words after it lists each command. When a file loses something on
 the way in or out, the program says what it lost.
 
 [picture: bring-in | A designer's model brought in from the window. The program says what it read.]
@@ -382,6 +382,6 @@ of the estimate. Select **Two plans** to show two: two levels, or a drawing besi
 tracing. Each plan moves by the same wheel and drag as the model window. A thing that
 you select in one window is marked in the other.
 
-[picture: two-plans | The second window with the first floor beside the second floor. The job: the sample whole house as `plumbline sixteen` makes it, opened, nothing changed.]
+[picture: two-plans | The second window with the first floor beside the second floor. The job: the sample whole house as `buildos sixteen` makes it, opened, nothing changed.]
 
 Proven by `demos/twoplansw.sh`.

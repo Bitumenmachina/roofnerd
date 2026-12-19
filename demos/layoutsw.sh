@@ -12,7 +12,7 @@
 # "Open alternate" lists the jobs; the kept copy is picked and opened in this window; with
 # a change made and not saved, "Open alternate" says "Save first, then open the alternate." and opens
 # nothing; saved, it opens A again. The window's tables are read from what it writes of the
-# screen and set against `plumbline options` row by row; A's file and the two others never
+# screen and set against `buildos options` row by row; A's file and the two others never
 # change, byte for byte; the kept copy is A's, with its title.
 # Run from the repository root:  demos/layoutsw.sh [folder for the pictures]
 #
@@ -30,8 +30,8 @@ for tool in xvfb-run xdotool python3; do
 done
 ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 [ -e "$ICD" ] || { echo "demos/layoutsw.sh needs a Vulkan driver; none at $ICD (set VK_ICD_FILENAMES)"; exit 2; }
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet; fi
-P="${PLUMBLINE_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/plumbline"; APP="${PLUMBLINE_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/plumbline-app"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
+P="${BUILDOS_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/buildos"; APP="${BUILDOS_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/buildos-app"
 OUT="${1:-$PWD/demos/captured/layoutsw}"; mkdir -p "$OUT"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 K=(--status Known --source "made-up survey")
@@ -201,7 +201,7 @@ print("    only files that are jobs, and not the one open")
 PY
 
 echo
-echo "== The tables the sheet showed, read from the screen, against what \`plumbline options\` gives =="
+echo "== The tables the sheet showed, read from the screen, against what \`buildos options\` gives =="
 python3 -I - "$T" <<'PY'
 import sys, subprocess
 t = sys.argv[1]

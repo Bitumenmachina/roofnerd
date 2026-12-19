@@ -1,12 +1,12 @@
 //! Call 179, part C: the wrong figures a judge found. The houses are made up; every figure is
 //! worked by hand beside it.
 
-use plumbline_world::editing as ed;
-use plumbline_world::file;
-use plumbline_world::value::Val;
-use plumbline_world::{Len, Opening, SegmentType};
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_world::editing as ed;
+use buildos_world::file;
+use buildos_world::value::Val;
+use buildos_world::{Len, Opening, SegmentType};
+use buildos_world::value::Status;
+use buildos_world::*;
 
 fn known() -> ed::Entered<'static> {
     ed::Entered { status: Status::Known, source: "made-up plan" }

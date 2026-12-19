@@ -1,4 +1,4 @@
-plumbline
+BuildOS
 Licensed under either of the Apache License, Version 2.0 or the MIT license, at your option.
 
 ==============================================================================
@@ -118,7 +118,7 @@ Inter typeface
 
 crates/app/assets/fonts/Inter-Regular.otf, Inter-Medium.otf and
 Inter-SemiBold.otf are the Inter typeface, unmodified, and are built into the
-plumbline-app program.
+buildos-app program.
 
     Copyright 2016-2023 The Inter Project Authors (https://github.com/rsms/inter)
 
@@ -157,7 +157,7 @@ Method ported from Cloud2BIM
 ==============================================================================
 
 crates/plans/src/found_189.rs (the scan's walls found by the points near the
-ceiling, `plumbline find-walls ... --by-ceiling`) follows the method of
+ceiling, `buildos find-walls ... --by-ceiling`) follows the method of
 Cloud2BIM (https://github.com/VaclavNezerka/Cloud2BIM, at its master branch as
 read on 2026-11-23: LICENSE, README.md, config.yaml, cloud2entities.py and
 aux_functions.py; the paper is arXiv 2503.11498). The order of work and the

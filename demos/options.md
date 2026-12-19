@@ -36,7 +36,7 @@ A: 5,132.16 − 6,863.08 = **−1,730.92**.
 
 ## What is shown
 
-The row "price" stands in the cost group, under "job cost", in `plumbline
+The row "price" stands in the cost group, under "job cost", in `buildos
 options` and in the Alternates tab's Compare. Under it is the count of
 lines the estimate has no figure for, named for what it is out of: "left
 out of job cost and price" (it stood above the price and named the job
@@ -57,14 +57,14 @@ cost only; a judge read a price over it as the price of the job).
    job's file is byte for byte as it was.
 7. In the window (`layoutsw`): the Compare table's rows are the command
    line's rows, the price among them, read from the screen against
-   `plumbline options` on the same files. A cell of the table is narrower
+   `buildos options` on the same files. A cell of the table is narrower
    than "needs overhead and profit": where both are missing it reads "needs
    markup" (the trade's word for the two together, `VOCABULARY.md`), with
    two jobs and with three, and no word or figure of the table is cut at
    the side of its cell.
 8. A against D, markup on both: "price ~$6,863.08 ~$5,132.16 -$1,730.92",
    and the row under it "left out of job cost and price none 1 line
-   +1 line". `plumbline estimate` on D gives the same ~$5,132.16 and says
+   +1 line". `buildos estimate` on D gives the same ~$5,132.16 and says
    under it that it leaves out 1 line.
 9. In the window, with a figure in the row (`layoutsw`, its last step):
    overhead 10 and profit 8 typed on the Estimate tab of A, open in the

@@ -7,7 +7,7 @@
 //! and is half of the blur: a picture a sixth of the window's size has already
 //! averaged thirty-six dots into one.
 //!
-//! With PLUMBLINE_GRAPHICS=plain there is no second picture and a panel is its tint.
+//! With BUILDOS_GRAPHICS=plain there is no second picture and a panel is its tint.
 
 use bevy::camera::{ImageRenderTarget, RenderTarget};
 use bevy::core_pipeline::tonemapping::{DebandDither, Tonemapping};
@@ -35,7 +35,7 @@ pub struct Frost {
 
 impl UiMaterial for Frost {
     fn fragment_shader() -> ShaderRef {
-        "embedded://plumbline_app/frost.wesl".into()
+        "embedded://buildos_app/frost.wesl".into()
     }
 }
 

@@ -1,12 +1,12 @@
 //! A beam, its posts and their pad footings (call 164). Every figure is worked by hand in
 //! the comments and in STATUS.md ("A beam, its posts and their pad footings").
 
-use plumbline_world::building::{self, clash, Shape};
-use plumbline_world::editing::{self as ed, Entered};
-use plumbline_world::file::{load, save};
-use plumbline_world::sample::house;
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_world::building::{self, clash, Shape};
+use buildos_world::editing::{self as ed, Entered};
+use buildos_world::file::{load, save};
+use buildos_world::sample::house;
+use buildos_world::value::Status;
+use buildos_world::*;
 
 const KNOWN: Entered = Entered { status: Status::Known, source: "made-up survey" };
 const ASSUMED: Entered = Entered { status: Status::Assumed, source: "drawn size, not an engineer's" };
@@ -207,7 +207,7 @@ fn the_list_for_the_engineer_counts_the_sizes_that_are_not_known() {
     ed::beams(&mut y.job, &y.level, &y.beam, &[[12.0, 0.0], [12.0, 16.0]], "9 ft", KNOWN).unwrap();
     ed::post(&mut y.job, &y.level, &y.post, [12.0, 0.0], Some("8 ft"), None, KNOWN).unwrap();
     ed::pad(&mut y.job, &y.level, &y.pad, [12.0, 0.0], "18 in", "-1 ft", KNOWN).unwrap();
-    let s = plumbline_world::structure::structure(&mut y.job);
+    let s = buildos_world::structure::structure(&mut y.job);
     assert_eq!((s.members, s.to_size), (3, 3));
     assert_eq!(s.levels.iter().map(|l| l.members.len()).sum::<usize>(), 3);
     // The three types' sizes found as drawn: every one is Known.
@@ -216,6 +216,6 @@ fn the_list_for_the_engineer_counts_the_sizes_that_are_not_known() {
             ed::measure(&mut y.job, t, what, ed::Reading::Same, None, "engineer's letter, made up").unwrap();
         }
     }
-    let s = plumbline_world::structure::structure(&mut y.job);
+    let s = buildos_world::structure::structure(&mut y.job);
     assert_eq!((s.members, s.to_size), (3, 0));
 }

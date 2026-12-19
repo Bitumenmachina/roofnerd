@@ -5,19 +5,21 @@
 # Sourced by a session script that runs under xvfb-run, with these set: APP (the
 # program), T (a scratch folder), OUT (where the pictures go), ICD (the Vulkan driver).
 #
-# Where a button is comes from the program itself (PLUMBLINE_MAP): it writes the place
+# Where a button is comes from the program itself (BUILDOS_MAP): it writes the place
 # of everything on screen that can be clicked, by the word on it. A button that is not
 # on screen stops the session and is named in $T/missing.txt, which fails the
 # demonstration. A place on the plan or on the model is still given in pixels: the plan
 # is drawn about the middle of the window, at the scale the script says.
-export VK_ICD_FILENAMES="$ICD" WGPU_BACKEND=vulkan PLUMBLINE_SHOTS="$OUT" PLUMBLINE_MAP="$T/map.txt"
+# A script of before the rename sets a name of the old spelling, which nothing reads now: it stops here (call 396).
+for old in $(compgen -v PLUMBLINE_); do echo "window kit: $old is set; it is called BUILDOS_${old#PLUMBLINE_} now" >&2; exit 1; done
+export VK_ICD_FILENAMES="$ICD" WGPU_BACKEND=vulkan BUILDOS_SHOTS="$OUT" BUILDOS_MAP="$T/map.txt"
 
-# Waiting is on the window, not on the clock. With PLUMBLINE_MAP set the program writes beside the map
+# Waiting is on the window, not on the clock. With BUILDOS_MAP set the program writes beside the map
 # (`<map>.frames`) how many frames it has drawn; a press is held until a frame has been drawn with it down, and what a
 # press did is waited for until frames have been drawn after it is let go. A sleep that stays is a floor under that
 # (an animation runs in the program's own time, and a fast machine draws its frames fast). A window that stops
 # drawing is a failure: it is said plainly, the window is closed and the script ends.
-frames() { local n; n="$(cat "$PLUMBLINE_MAP.frames" 2>/dev/null)"; case "$n" in ''|*[!0-9]*) echo 0;; *) echo "$n";; esac; }
+frames() { local n; n="$(cat "$BUILDOS_MAP.frames" 2>/dev/null)"; case "$n" in ''|*[!0-9]*) echo 0;; *) echo "$n";; esac; }
 # Until `$1` frames more than when this was called have been drawn, and at least `$2` seconds have gone (a floor).
 drawn_for() {
   local n="$1" floor="${2:-0}" start now t0=$SECONDS
@@ -28,7 +30,7 @@ drawn_for() {
     [ "$now" -lt "$start" ] && start="$now"     # a program started again counts from its own zero
     [ "$now" -ge $((start + n)) ] && return 0
     if [ $((SECONDS - t0)) -ge "${DRAWN_CEILING:-120}" ]; then
-      echo "the window has stopped drawing: $n frames wanted, $((now - start)) drawn in $((SECONDS - t0)) s (${PLUMBLINE_MAP}.frames reads $now)" | tee -a "$T/missing.txt" >&2
+      echo "the window has stopped drawing: $n frames wanted, $((now - start)) drawn in $((SECONDS - t0)) s (${BUILDOS_MAP}.frames reads $now)" | tee -a "$T/missing.txt" >&2
       close_window; exit 1
     fi
     sleep 0.05
@@ -40,7 +42,7 @@ drawn() { drawn_for "${1:-2}"; }
 hold_button() { xdotool mousedown "$1"; drawn_for 2 0.3; xdotool mouseup "$1"; }
 focus() { xdotool windowfocus "$(xdotool search --name 'BuildOS: model' | head -1)"; drawn_for 2 1; }
 open_window() {
-  rm -f "$PLUMBLINE_MAP.frames"
+  rm -f "$BUILDOS_MAP.frames"
   "$APP" "$@" > "${LOG:-$T/app.log}" 2>&1 &
   APP_PID=$!
   for i in $(seq 1 60); do xdotool search --name "BuildOS: model" >/dev/null 2>&1 && break; sleep 1; done
@@ -63,12 +65,12 @@ click() { xdotool mousemove "$1" "$2"; drawn_for 2 1.5; hold_button 1; drawn_for
 # second as a click is. `double_click X Y` moves there first and waits after for what it did.
 double_press() { xdotool mousedown 1; drawn_for 1; xdotool mouseup 1; xdotool mousedown 1; drawn_for 2 0.3; xdotool mouseup 1; }
 double_click() { xdotool mousemove "$1" "$2"; drawn_for 2 2; double_press; drawn_for 3 8; }
-where() { awk -F'\t' -v w="$1" -v n="$2" '$1==w && $2==n {print $3, $4}' "$PLUMBLINE_MAP" 2>/dev/null; }
+where() { awk -F'\t' -v w="$1" -v n="$2" '$1==w && $2==n {print $3, $4}' "$BUILDOS_MAP" 2>/dev/null; }
 found() {
   local at="" try
   for try in 1 2 3 4 5 6; do at="$(where "$1" "$2")"; [ -n "$at" ] && break; sleep 2; done
   if [ -z "$at" ]; then
-    { echo "not on screen in the $1 window: $2"; echo "what is:"; awk -F'\t' -v w="$1" '$1==w {print "  " $2}' "$PLUMBLINE_MAP"; echo "scrolled away (name, way), as the program lists them:"; awk -F'\t' '$1=="away" {print "  " $2 ", " $3 " (wheel at " $4 " " $5 ")"}' "$PLUMBLINE_MAP"; echo "what stands in the left panel (name, y on screen):"; awk -F'\t' '$1=="model" && $3 < 270 {print "  " $2 ", " $4}' "$PLUMBLINE_MAP"; echo "the boxes that float (x y w h):"; awk -F'\t' '$1=="float" {print "  " $3, $4, $5, $6}' "$PLUMBLINE_MAP"; } >> "$T/missing.txt"
+    { echo "not on screen in the $1 window: $2"; echo "what is:"; awk -F'\t' -v w="$1" '$1==w {print "  " $2}' "$BUILDOS_MAP"; echo "scrolled away (name, way), as the program lists them:"; awk -F'\t' '$1=="away" {print "  " $2 ", " $3 " (wheel at " $4 " " $5 ")"}' "$BUILDOS_MAP"; echo "what stands in the left panel (name, y on screen):"; awk -F'\t' '$1=="model" && $3 < 270 {print "  " $2 ", " $4}' "$BUILDOS_MAP"; echo "the boxes that float (x y w h):"; awk -F'\t' '$1=="float" {print "  " $3, $4, $5, $6}' "$BUILDOS_MAP"; } >> "$T/missing.txt"
     close_window; exit 1
   fi
   # And it has to be holding still: a panel still moving under the wheel, on a machine
@@ -87,13 +89,13 @@ found() {
 # One that a panel has scrolled out of sight is brought on screen with the wheel first,
 # as a person would: the program's list says which way it lies ("away", down or up) and
 # leaves it out of what can be clicked until it shows.
-away() { awk -F'\t' -v n="$1" '$1=="away" && $2==n {print $3}' "$PLUMBLINE_MAP" 2>/dev/null | head -1; }
+away() { awk -F'\t' -v n="$1" '$1=="away" && $2==n {print $3}' "$BUILDOS_MAP" 2>/dev/null | head -1; }
 # Where to turn the wheel for it: a place inside the panel that clips it, as the program says (the left panel's 120 400 when it says nothing).
-away_at() { local at; at="$(awk -F'\t' -v n="$1" '$1=="away" && $2==n && $4!="" {print $4, $5}' "$PLUMBLINE_MAP" 2>/dev/null | head -1)"; echo "${at:-120 400}"; }
+away_at() { local at; at="$(awk -F'\t' -v n="$1" '$1=="away" && $2==n && $4!="" {print $4, $5}' "$BUILDOS_MAP" 2>/dev/null | head -1)"; echo "${at:-120 400}"; }
 # The way to a control that is in a menu that is shut (call 242, point 3): the program writes `way<TAB>control<TAB>opener` for each, and `on` presses
 # the opener (itself reached the same way, if it must be), waits for a drawn frame, and then presses the control, as a person does. A control with
 # no way that is not in view is still the failure `found` writes.
-way_of() { awk -F'\t' -v n="$1" '$1=="way" && $2==n {print $3}' "$PLUMBLINE_MAP" 2>/dev/null | head -1; }
+way_of() { awk -F'\t' -v n="$1" '$1=="way" && $2==n {print $3}' "$BUILDOS_MAP" 2>/dev/null | head -1; }
 on() {
   local at n=0 way opener
   [ -n "$(where model "$1")" ] || sleep 3
@@ -138,7 +140,7 @@ on_right() {
 }
 # The plan as it lies on screen, from the program: where its zero is and how many pixels
 # a foot is. There only on the plan view, once the view has come to rest.
-plan_line() { awk -F'\t' '$1=="plan" {print $2, $3, $4}' "$PLUMBLINE_MAP" 2>/dev/null; }
+plan_line() { awk -F'\t' '$1=="plan" {print $2, $3, $4}' "$BUILDOS_MAP" 2>/dev/null; }
 # A place on the plan, in feet east and north, as a pixel on screen; and a pixel as feet.
 plan_px() {
   local x0 y0 k d; read -r x0 y0 k <<<"$(plan_line)"
@@ -228,7 +230,7 @@ PY
 [ ! -d "${T:-/nonexistent}" ] || place_py > "$T/place.py"
 # The view at rest: no new line of `<map>.view` for two looks, two seconds apart (a wheel's ease and a flight write a line a frame).
 view_rest() {
-  local v="$PLUMBLINE_MAP.view" a b n=0 same=0
+  local v="$BUILDOS_MAP.view" a b n=0 same=0
   a=$([ -f "$v" ] && wc -l < "$v" || echo 0)
   while [ $n -lt 40 ] && [ $same -lt 2 ]; do
     sleep 2; b=$([ -f "$v" ] && wc -l < "$v" || echo 0)
@@ -237,7 +239,7 @@ view_rest() {
   done
 }
 # The way the view is turned, in degrees, -180 to 180, as the program says it (the last line of `<map>.view`).
-view_turn() { awk -F'\t' '$1=="view" {t=$7} END {print t}' "$PLUMBLINE_MAP.view" 2>/dev/null; }
+view_turn() { awk -F'\t' '$1=="view" {t=$7} END {print t}' "$BUILDOS_MAP.view" 2>/dev/null; }
 # turn_to DEGREES: the view turned to that way by the Left and Right arrows, the short way round, to within 6 degrees. A held
 # arrow turns the view by the time its frames count for, and no frame counts for more than a tenth of a second: a hold of 1.2
 # seconds is two frames where a frame takes half a second (14.9 degrees, measured seven times of seven) and one frame where it
@@ -265,7 +267,7 @@ turn_by() { local now; view_rest; now="$(view_turn)"; turn_to "$(python3 -I -c '
 place_dot() {
   local out
   view_rest
-  if ! out="$(python3 -I "$T/place.py" dot "$PLUMBLINE_MAP.view" "$1" "$2" "$3" 2>&1)"; then
+  if ! out="$(python3 -I "$T/place.py" dot "$BUILDOS_MAP.view" "$1" "$2" "$3" 2>&1)"; then
     echo "no dot for the place $1 ft east, $2 ft north, $3 ft up: $out" >> "$T/missing.txt"; return 1
   fi
   echo "place ($1, $2, $3) ft is the dot $out" >&2
@@ -296,7 +298,7 @@ typed() { xdotool type --delay 250 -- "$1"; drawn_for 2 1; if [ -n "${2:-}" ]; t
 tool() {
   on "$1"; drawn_for 2 2
   if [ -n "${2:-}" ]; then typed "$2" "${3:-}"
-  elif awk -F'\t' '$1=="model" && $2 ~ / field$/' "$PLUMBLINE_MAP" 2>/dev/null | grep -q .; then xdotool key Return; drawn_for 3 3
+  elif awk -F'\t' '$1=="model" && $2 ~ / field$/' "$BUILDOS_MAP" 2>/dev/null | grep -q .; then xdotool key Return; drawn_for 3 3
   fi
 }
 # A length: the pointer shows the way, the first digit opens the field, and the rest is

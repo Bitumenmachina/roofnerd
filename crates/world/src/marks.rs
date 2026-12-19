@@ -6,7 +6,7 @@
 //! source. Such a line carries the figure the mark says, never a price, never a division, and is **Assumed**: a mark is
 //! what someone drew and wrote, and is Known only when somebody measures it in the field.
 //!
-//! The marks are read by `plumbline-plans` (this crate reads no disk); the command line hands the figures here.
+//! The marks are read by `buildos-plans` (this crate reads no disk); the command line hands the figures here.
 //!
 //! The lines have no element of their own: an estimate's lines are on what is built, or on the job; a new kind of
 //! element would have to be known to the window, and its heading is the command line's (the estimate prints the lines

@@ -3,12 +3,12 @@
 # Four sessions, each on a screen of its own size: a (720 by 520), b (1020 by 708), c (1019 by 708), d (1366 by 768, the window then made
 # 900 by 600 and back). Every line of the check is printed (LINE a1 PASS ...); the script fails at its end if any line is red, so that the
 # red proof on the programs of before reads line by line.
-# Run from the root through tools/window-run.sh:  [PLUMBLINE_BIN=<folder>] demos/lettersw.sh [pictures]
+# Run from the root through tools/window-run.sh:  [BUILDOS_BIN=<folder>] demos/lettersw.sh [pictures]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"; APP="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline-app"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"; APP="${BUILDOS_BIN:-$PWD/target/debug}/buildos-app"
 OUT="${1:-$PWD/demos/captured/letters}"; mkdir -p "$OUT"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 J="$T/house.json"; "$P" sixteen "$J" >/dev/null
@@ -18,12 +18,12 @@ cat > "$T/kit.sh" <<'KIT'
 NOROOM="No room for larger text. Enlarge the window."
 SHOWN="Text shown smaller to fit the window."
 win() { xdotool search --name 'BuildOS: model' | head -1; }
-row() { grep $'^lettering\t' "$PLUMBLINE_MAP" 2>/dev/null | head -1 | cut -f2- | tr '\t' ' '; }
-lines() { if [ -f "$PLUMBLINE_MAP.said" ]; then wc -l < "$PLUMBLINE_MAP.said"; else echo 0; fi; }
-said_count() { grep -cxF -- "$1" "$PLUMBLINE_MAP.said" 2>/dev/null || true; }
-last_said() { tail -1 "$PLUMBLINE_MAP.said" 2>/dev/null || true; }
-window_size() { awk -F'\t' '$1=="window" && $2=="model" {print $5, $6}' "$PLUMBLINE_MAP"; }
-keep_map() { cp "$PLUMBLINE_MAP" "$OUT/m-$1.txt"; }
+row() { grep $'^lettering\t' "$BUILDOS_MAP" 2>/dev/null | head -1 | cut -f2- | tr '\t' ' '; }
+lines() { if [ -f "$BUILDOS_MAP.said" ]; then wc -l < "$BUILDOS_MAP.said"; else echo 0; fi; }
+said_count() { grep -cxF -- "$1" "$BUILDOS_MAP.said" 2>/dev/null || true; }
+last_said() { tail -1 "$BUILDOS_MAP.said" 2>/dev/null || true; }
+window_size() { awk -F'\t' '$1=="window" && $2=="model" {print $5, $6}' "$BUILDOS_MAP"; }
+keep_map() { cp "$BUILDOS_MAP" "$OUT/m-$1.txt"; }
 # Until the map's row reads the step shown wanted (a step is a redraw of everything, and slow).
 wait_row() { local n=0; while [ "$n" -lt 60 ] && [ "$(row | cut -d' ' -f1)" != "$1" ]; do sleep 3; n=$((n + 1)); done; drawn_for 4 6; }
 # Until something more has been said than the count given (a press that changes nothing still says so).
@@ -62,7 +62,7 @@ WRAP
 
 # Session a: a screen of 720 by 520, the least window. Larger has no room; at rest the boxes stand apart; Wall can be taken in hand.
 cat > "$T/steps-a.sh" <<'STEPS'
-export PLUMBLINE_SETTINGS="$T/settings-a.txt"; rm -f "$PLUMBLINE_SETTINGS"
+export BUILDOS_SETTINGS="$T/settings-a.txt"; rm -f "$BUILDOS_SETTINGS"
 open_window "$JOB"
 park
 echo "A WINDOW: $(window_size)"
@@ -76,10 +76,10 @@ for i in 1 2; do b="$(lines)"; press "Larger text"; wait_said "$b"; sleep 6; dra
 echo "A3 ROW AFTER THREE PRESSES: $(row)"
 shut_menu
 focus; strike t 4; view_rest; park; drawn_for 4 4
-echo "A3 PLAN: $(awk -F'\t' '$1=="plan" {print "at rest"}' "$PLUMBLINE_MAP" | head -1)"
+echo "A3 PLAN: $(awk -F'\t' '$1=="plan" {print "at rest"}' "$BUILDOS_MAP" | head -1)"
 keep_map a3; shot
 on "Wall"; drawn_for 4 4; park
-awk -F'\t' '$1=="type" && $2=="model" && $3=="13" && $4=="1A44C2" && $NF=="Wall" {print "A4 IN HAND: " $NF}' "$PLUMBLINE_MAP" | head -1
+awk -F'\t' '$1=="type" && $2=="model" && $3=="13" && $4=="1A44C2" && $NF=="Wall" {print "A4 IN HAND: " $NF}' "$BUILDOS_MAP" | head -1
 keep_map a4; shot
 esc; park
 b="$(lines)"; press "Smaller text"; wait_said "$b"; park
@@ -90,7 +90,7 @@ STEPS
 
 # Session b: a screen of 1020 by 708 (the window 1020 by 636): every step has room.
 cat > "$T/steps-b.sh" <<'STEPS'
-export PLUMBLINE_SETTINGS="$T/settings-b.txt"; rm -f "$PLUMBLINE_SETTINGS"
+export BUILDOS_SETTINGS="$T/settings-b.txt"; rm -f "$BUILDOS_SETTINGS"
 open_window "$JOB"
 park
 echo "B WINDOW: $(window_size)"
@@ -107,22 +107,22 @@ on "Level foundation"; drawn_for 4 4
 # (the level's own panel, with "Where it came from" on it, stands while the level is selected)
 [ -z "$(where model 'Where it came from')" ] || esc
 view_rest; park; drawn_for 4 4
-echo "B2 LEVEL: $(awk -F'\t' '$1=="type" && $2=="model" && $NF=="foundation" {print $NF}' "$PLUMBLINE_MAP" | head -1)"
+echo "B2 LEVEL: $(awk -F'\t' '$1=="type" && $2=="model" && $NF=="foundation" {print $NF}' "$BUILDOS_MAP" | head -1)"
 keep_map b2; shot
 on "More tools"; drawn_for 4 6; park
 keep_map b3; shot
 on "Wall"; drawn_for 4 4; park
-awk -F'\t' '$1=="type" && $2=="model" && $3=="13" && $4=="1A44C2" && $NF=="Wall" {print "B3 IN HAND: " $NF}' "$PLUMBLINE_MAP" | head -1
+awk -F'\t' '$1=="type" && $2=="model" && $3=="13" && $4=="1A44C2" && $NF=="Wall" {print "B3 IN HAND: " $NF}' "$BUILDOS_MAP" | head -1
 esc; park
 on "All items"; drawn_for 4 6; park
-awk -F'\t' '$1=="type" && $2=="model" && $NF=="Tool chest" {print "B3 ITEMS: " $NF}' "$PLUMBLINE_MAP" | head -1
+awk -F'\t' '$1=="type" && $2=="model" && $NF=="Tool chest" {print "B3 ITEMS: " $NF}' "$BUILDOS_MAP" | head -1
 keep_map b3items; shot
 close_window
 STEPS
 
 # Session c: a screen of 1019 by 708 (the window 1019 by 636): the third step has room, the fourth not by a third of a unit.
 cat > "$T/steps-c.sh" <<'STEPS'
-export PLUMBLINE_SETTINGS="$T/settings-c.txt"; rm -f "$PLUMBLINE_SETTINGS"
+export BUILDOS_SETTINGS="$T/settings-c.txt"; rm -f "$BUILDOS_SETTINGS"
 open_window "$JOB"
 park
 echo "C WINDOW: $(window_size)"
@@ -136,7 +136,7 @@ STEPS
 
 # Session d: the window made smaller than its lettering has room for, and back.
 cat > "$T/steps-d.sh" <<'STEPS'
-export PLUMBLINE_SETTINGS="$T/settings-d.txt"; rm -f "$PLUMBLINE_SETTINGS"
+export BUILDOS_SETTINGS="$T/settings-d.txt"; rm -f "$BUILDOS_SETTINGS"
 open_window "$JOB"
 park
 echo "D WINDOW: $(window_size)"

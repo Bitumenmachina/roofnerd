@@ -4,10 +4,10 @@
 //! The house of call 192: one level 9 ft high; walls on the lines of a box 24 by 16 ft, 6 in thick, south, east, north, west; a
 //! roof drawn 1 ft outside the walls' lines all round, eave height 9 ft, 6 in 12: 9.5 ft over the wall lines at an eave.
 
-use plumbline_world::editing as ed;
-use plumbline_world::trim::{self, PieceKind as PK};
-use plumbline_world::value::{Status, Val};
-use plumbline_world::*;
+use buildos_world::editing as ed;
+use buildos_world::trim::{self, PieceKind as PK};
+use buildos_world::value::{Status, Val};
+use buildos_world::*;
 
 fn known() -> ed::Entered<'static> {
     ed::Entered { status: Status::Known, source: "made-up survey" }

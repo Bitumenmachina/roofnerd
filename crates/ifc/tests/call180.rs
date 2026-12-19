@@ -2,11 +2,11 @@
 //! everything read from a model is Assumed, a wall is never dropped for its type's name,
 //! and a short stub of wall comes back as drawn. Everything here is made up.
 
-use plumbline_ifc::{import, write::export};
-use plumbline_world::building::{Level, Wall};
-use plumbline_world::editing::{self as ed, Entered, Top};
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_ifc::{import, write::export};
+use buildos_world::building::{Level, Wall};
+use buildos_world::editing::{self as ed, Entered, Top};
+use buildos_world::value::Status;
+use buildos_world::*;
 
 const WHEN: &str = "2026-01-31T09:30:00";
 const KNOWN: Entered = Entered { status: Status::Known, source: "made-up survey" };
@@ -56,7 +56,7 @@ fn nothing_read_from_a_model_is_known_whatever_was_said() {
     let mut back = Job::new("read back (not a real job)", "test", "test");
     let brought = import(&mut back, written.text.as_bytes(), "w.ifc", KNOWN).unwrap();
     back.derive();
-    let totals = plumbline_world::building::storey_totals(&mut back);
+    let totals = buildos_world::building::storey_totals(&mut back);
     assert_eq!(totals[0].walls.status, Status::Assumed);
     assert!(brought.notes.iter().any(|n| n.contains("Assumed") && n.contains("Known")), "{:#?}", brought.notes);
 }
@@ -82,7 +82,7 @@ fn a_four_inch_stub_and_a_wall_both_come_back_as_drawn() {
     lines.sort_by(|a, b| a.total_cmp(b));
     assert_eq!(lines.len(), 2, "a wall was dropped: {lines:?}");
     assert!((lines[0] - 1.0 / 3.0).abs() < 1.0e-3 && (lines[1] - 20.0).abs() < 1.0e-3, "{lines:?}");
-    let totals = plumbline_world::building::storey_totals(&mut back);
+    let totals = buildos_world::building::storey_totals(&mut back);
     let face = totals[0].wall_face.value.unwrap();
     assert!((face - 183.0).abs() < 0.01, "face {face}, by hand 180 + 3");
 }

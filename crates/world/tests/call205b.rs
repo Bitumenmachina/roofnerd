@@ -13,12 +13,12 @@
 //! once. Nothing priced: 2 furnishings and 1 piece of equipment, all 3 not priced. The heater priced as
 //! "Bought and set": 2 not priced (the two vanities).
 
-use plumbline_world::building::{placements, storey_totals, SetDownKind};
-use plumbline_world::editing as ed;
-use plumbline_world::tables;
-use plumbline_world::value::Status;
-use plumbline_world::view::pricing;
-use plumbline_world::*;
+use buildos_world::building::{placements, storey_totals, SetDownKind};
+use buildos_world::editing as ed;
+use buildos_world::tables;
+use buildos_world::value::Status;
+use buildos_world::view::pricing;
+use buildos_world::*;
 
 const HEATER: &str = "Water heater, 50 gal";
 const VANITY: &str = "Vanity, 36 in";
@@ -28,7 +28,7 @@ fn known() -> ed::Entered<'static> {
 }
 
 fn rows(text: &str) -> Vec<Vec<String>> {
-    plumbline_world::building::shape::csv_rows(text)
+    buildos_world::building::shape::csv_rows(text)
 }
 
 fn empty() -> (Job, String) {
@@ -48,7 +48,7 @@ fn three() -> (Job, String) {
     (job, level)
 }
 
-fn the_level(job: &mut Job) -> plumbline_world::building::StoreyTotals {
+fn the_level(job: &mut Job) -> buildos_world::building::StoreyTotals {
     storey_totals(job).remove(0)
 }
 
@@ -64,7 +64,7 @@ fn windows_grouping(job: &mut Job, level: &str) -> Vec<(Kind, usize, Status, Str
     kinds
         .into_iter()
         .map(|kind| {
-            let here: Vec<&plumbline_world::building::Placement> = drawn.iter().filter(|p| p.kind == kind && p.storey.as_deref() == Some(level)).collect();
+            let here: Vec<&buildos_world::building::Placement> = drawn.iter().filter(|p| p.kind == kind && p.storey.as_deref() == Some(level)).collect();
             let worst = here.iter().map(|p| p.status).max().unwrap_or(Status::Unknown);
             (kind, here.len(), worst, here.iter().map(|p| p.name.as_str()).collect::<Vec<_>>().join(", "))
         })
@@ -112,14 +112,14 @@ fn two_vanities_and_a_water_heater_are_two_furnishings_and_a_piece_of_equipment_
     let all: usize = p.not_priced.iter().filter(|(k, _)| k.is_placed()).map(|x| x.1).sum();
     assert_eq!(all, d.not_priced());
     let order = job.order.clone();
-    let asked = order.iter().filter(|&&e| matches!(job.world.get::<Kind>(e), Some(Kind::Equipment | Kind::Fixture | Kind::Furnishing)) && plumbline_world::view::nothing_priced_on(&job.world, e)).count();
+    let asked = order.iter().filter(|&&e| matches!(job.world.get::<Kind>(e), Some(Kind::Equipment | Kind::Fixture | Kind::Furnishing)) && buildos_world::view::nothing_priced_on(&job.world, e)).count();
     assert_eq!(asked, 3, "the one function says so of each of the three");
 }
 
 /// Call 208 point 2: the one function, case by case. Nothing priced on a thing: no cost line, no allowance, and not existing to remain.
 #[test]
 fn nothing_priced_on_is_one_rule_asked_of_a_thing() {
-    use plumbline_world::view::nothing_priced_on;
+    use buildos_world::view::nothing_priced_on;
     let (mut job, _) = three();
     let things: Vec<_> = job.order.clone().into_iter().filter(|&e| matches!(job.world.get::<Kind>(e), Some(Kind::Equipment))).collect();
     assert_eq!(things.len(), 1);

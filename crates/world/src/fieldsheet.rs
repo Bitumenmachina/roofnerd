@@ -486,7 +486,7 @@ fn clash_said(before: &Option<Vec<clash::Clash>>, after: &Option<Vec<clash::Clas
     out
 }
 
-/// Bring the rows of a filled sheet in. `table` is the sheet as read (`plumbline_sheets::Sheet::rows`), `numbers` each row's
+/// Bring the rows of a filled sheet in. `table` is the sheet as read (`buildos_sheets::Sheet::rows`), `numbers` each row's
 /// number in its file, `name` what the file is called (it is written into each measurement's source). All of it or none of it:
 /// on any refusal the job is as it was and every refusal comes back, each named by its row.
 pub fn bring(job: &mut Job, table: &[Vec<String>], numbers: &[usize], name: &str, anyway: bool) -> Result<Brought, Vec<String>> {

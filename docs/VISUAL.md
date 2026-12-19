@@ -1,6 +1,6 @@
 # The visual standard
 
-What every screen of plumbline is held to, since Patrick's ruling of 2026-11-12
+What every screen of BuildOS is held to, since Patrick's ruling of 2026-11-12
 (DECISIONS.md call 62): "an Apple product with windows depth"; "glassy overlays";
 "Google Earth feel"; "editing software for construction that feels like playing a
 hyper realistic video game". It replaces the standard that came before it (flat, dense,

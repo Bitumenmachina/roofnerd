@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Two layouts side by side (call 154). From empty jobs, the house of demos/roomline.sh made
 # twice: A, an addition 12 ft deep (new walls 24,0 36,0 36,16 24,16), and B, one 16 ft deep
-# (24,0 40,0 40,16 24,16); a third job left empty. `plumbline options` sets them side by side
+# (24,0 40,0 40,16 24,16); a third job left empty. `buildos options` sets them side by side
 # to the figures worked by hand in STATUS.md ("Two layouts side by side"); each file is byte
 # for byte as it was after; one file, or four, is refused.
 # Run from the repository root:  demos/options.sh
@@ -9,8 +9,8 @@
 # the script if the program does not do what the step says.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet; fi
-P="${PLUMBLINE_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/plumbline"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
+P="${BUILDOS_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/buildos"
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
 K=(--status Known --source "made-up survey")

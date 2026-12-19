@@ -2,10 +2,10 @@
 //! walls 9 ft tall round 0,0 to 12,16 (faces 0.25 ft in), a 3 ft door in the west wall, the
 //! room "Kitchen": 54 LF round, a wall run of 51 LF. Hand figures as in STATUS.md.
 
-use plumbline_world::editing as ed;
-use plumbline_world::value::Status;
-use plumbline_world::view::{lump_lines, pricing};
-use plumbline_world::*;
+use buildos_world::editing as ed;
+use buildos_world::value::Status;
+use buildos_world::view::{lump_lines, pricing};
+use buildos_world::*;
 
 fn known() -> ed::Entered<'static> {
     ed::Entered { status: Status::Known, source: "made-up survey" }
@@ -151,7 +151,7 @@ fn a_countertop_carries_its_line_and_says_what_its_area_leaves_out() {
     let done = ed::price_item(&mut job, "Countertop", "$62/SF", Status::Assumed, "made-up quote").unwrap();
     assert_eq!(done.priced.len(), 2);
     job.derive();
-    let est = plumbline_world::view::estimate(&mut job);
+    let est = buildos_world::view::estimate(&mut job);
     let amounts: Vec<f64> = est.lines.iter().filter(|l| l.description == "Countertop").filter_map(|l| l.amount.value).collect();
     assert_eq!(amounts, [1054.0, 395.25]);
     // The caution travels with the figure to its line.

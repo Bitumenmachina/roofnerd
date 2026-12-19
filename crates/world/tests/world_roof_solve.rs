@@ -1,7 +1,7 @@
-use plumbline_world::file::{load, save};
-use plumbline_world::sample::sample;
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_world::file::{load, save};
+use buildos_world::sample::sample;
+use buildos_world::value::Status;
+use buildos_world::*;
 
 #[allow(dead_code)]
 mod common;
@@ -202,7 +202,7 @@ fn a_roof_is_taken_off_whole_from_its_planes_and_lines() {
     let valleys = measure(&mut job, &roof_path, "valley_length");
     assert_eq!((valleys.value, valleys.formula.as_str()), (Some(0.0), "the roof has no valley line"), "{valleys:?}");
     // The same as the panel's totals: one arithmetic.
-    let totals = plumbline_world::view::roof_totals(&mut job, &roof_path);
+    let totals = buildos_world::view::roof_totals(&mut job, &roof_path);
     assert_eq!(totals.surface.value, Some(1341.6408));
     // A pitch struck out of the file: the roof has no surface and names a plane.
     let text = save(&mut job);
@@ -229,7 +229,7 @@ fn a_footprint_changed_in_the_file_does_not_leave_the_old_roof_standing() {
     assert!(rows.contains(&("solved roof".to_string(), "not solved".to_string(), Status::Unknown)), "{rows:?}");
     assert!(rows.contains(&("edge 1".to_string(), "unknown".to_string(), Status::Unknown)), "{rows:?}");
     // No line under it has a length, and no total is given.
-    let totals = plumbline_world::view::roof_totals(&mut loaded, &roof_path);
+    let totals = buildos_world::view::roof_totals(&mut loaded, &roof_path);
     assert_eq!(totals.surface.value, None);
     assert!(totals.lines.iter().all(|(_, sum)| sum.value.is_none()));
     // Entering the pitch again solves it again: same planes, same paths.
@@ -384,7 +384,7 @@ fn a_condition_can_be_applied_as_assumed_and_a_hand_made_name_in_the_solvers_way
         Some(why) => assert!(why.contains("did not make that element"), "{why}"),
         None => {
             let (mut loaded, _) = load(&text).unwrap();
-            let rows = plumbline_world::view::elements(&mut loaded).into_iter().find(|e| e.path == roof_path).unwrap().rows;
+            let rows = buildos_world::view::elements(&mut loaded).into_iter().find(|e| e.path == roof_path).unwrap().rows;
             assert!(rows.iter().any(|r| r.label == "solved roof" && r.note.contains("did not make that element")), "{:?}", rows.iter().map(|r| (&r.label, &r.note)).collect::<Vec<_>>());
         }
     }
@@ -474,7 +474,7 @@ fn random_house_footprints_solve_whole_with_every_edge_lined() {
 
 #[test]
 fn a_roof_summary_counts_facets_and_names_the_pitch_most_of_it_is_at() {
-    use plumbline_world::view::{figure, roof_totals};
+    use buildos_world::view::{figure, roof_totals};
     // 60 x 30, the south slope at 12:12 and the rest at 6:12. On plan: south 400, north
     // 800, and each end a triangle 30 wide and 20 deep, 300; 1,800 SF in all, the whole
     // footprint. On the slope: south 400 x 1.414214 = 565.6854; north 800 x 1.118034 =
@@ -487,10 +487,10 @@ fn a_roof_summary_counts_facets_and_names_the_pitch_most_of_it_is_at() {
     assert_eq!(totals.predominant_pitch, Some((6.0, Status::Known)));
     assert_eq!(totals.surface.value, Some(2130.933));
     // The same surface in squares: 100 SF each, same status, nothing added or left out.
-    let squares = plumbline_world::view::in_squares(&totals.surface);
+    let squares = buildos_world::view::in_squares(&totals.surface);
     assert_eq!((squares.value, squares.unit, squares.status, squares.members), (Some(21.3093), "SQ", Status::Known, 4));
     // A worked-out row carries its figure as a number for a view to set; an entered one does not.
-    let rows = plumbline_world::view::elements(&mut job);
+    let rows = buildos_world::view::elements(&mut job);
     let plane = rows.iter().find(|e| e.kind == Kind::RoofPlane).unwrap();
     let area = plane.rows.iter().find(|r| r.label == "surface_area").unwrap();
     assert_eq!((area.number, area.unit.as_str()), (Some(565.6854), "SF"));
@@ -506,7 +506,7 @@ fn a_roof_summary_counts_facets_and_names_the_pitch_most_of_it_is_at() {
     assert_eq!(figure(-0.001, 2), "0.00");
     assert_eq!(figure(-12.5, 1), "-12.5");
     // A view may round, but not round a figure away: one that is not zero never prints as zero.
-    use plumbline_world::view::figure_shown;
+    use buildos_world::view::figure_shown;
     assert_eq!(figure_shown(2130.933, 2), "2,130.93");
     assert_eq!(figure_shown(0.004, 2), "0.004");
     assert_eq!(figure_shown(0.4, 0), "0.4");
@@ -516,14 +516,14 @@ fn a_roof_summary_counts_facets_and_names_the_pitch_most_of_it_is_at() {
     assert_eq!(figure_shown(0.0005, 2), "0.0005");
     assert_eq!(figure(f64::NEG_INFINITY, 2), "not a number");
     // A pitch is said to the places the model keeps, not two.
-    assert_eq!(plumbline_world::view::pitch_said(6.125), "6.125:12");
-    assert_eq!(plumbline_world::view::pitch_said(0.004), "0.004:12");
-    assert_eq!(plumbline_world::view::pitch_said(6.0), "6:12");
+    assert_eq!(buildos_world::view::pitch_said(6.125), "6.125:12");
+    assert_eq!(buildos_world::view::pitch_said(0.004), "0.004:12");
+    assert_eq!(buildos_world::view::pitch_said(6.0), "6:12");
 }
 
 #[test]
 fn a_roof_summary_does_not_say_more_than_it_knows() {
-    use plumbline_world::view::{in_squares, roof_totals, Sum};
+    use buildos_world::view::{in_squares, roof_totals, Sum};
     // A roof with no planes has no surface total. It is not a Known zero.
     let mut job = Job::new("Empty", "test", "test");
     let bare = job.add("job-0001", Kind::Roof, "bare").unwrap();

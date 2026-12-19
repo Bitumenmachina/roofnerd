@@ -4,11 +4,11 @@
 
 use std::io::Read;
 
-use plumbline_ifc::bcf::{self, Sort};
-use plumbline_ifc::write;
-use plumbline_world::building::clash;
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_ifc::bcf::{self, Sort};
+use buildos_ifc::write;
+use buildos_world::building::clash;
+use buildos_world::value::Status;
+use buildos_world::*;
 
 const WHEN: &str = "2026-11-26T09:30:00";
 const OTHER: &str = "2027-02-01T17:05:09";
@@ -91,7 +91,7 @@ fn every_id_in_the_issue_list_is_the_id_the_ifc_file_gives_a_thing_of_the_same_n
     let ifc = write::export(&mut job, "house.ifc", WHEN).unwrap().text;
     let title = write::job_title(&mut job);
     let w = bcf::export(&mut job, true, WHEN).unwrap();
-    let (placed, _) = plumbline_world::building::placements(&mut job);
+    let (placed, _) = buildos_world::building::placements(&mut job);
     let mut said_otherwise = 0;
     let mut checked = 0;
     for i in &w.issues {
@@ -126,7 +126,7 @@ fn every_id_in_the_issue_list_is_the_id_the_ifc_file_gives_a_thing_of_the_same_n
 #[test]
 fn the_view_looks_at_the_place_from_outside_both_things_with_both_in_it() {
     let mut job = sample::house_priced();
-    let (placed, _) = plumbline_world::building::placements(&mut job);
+    let (placed, _) = buildos_world::building::placements(&mut job);
     let w = bcf::export(&mut job, true, WHEN).unwrap();
     assert!(w.issues.len() > 11);
     for i in &w.issues {
@@ -223,7 +223,7 @@ fn no_machine_or_person_or_path_and_no_decimal_feet_in_what_is_read() {
 #[test]
 fn what_rides_on_a_question_is_what_the_verify_in_field_list_says() {
     let mut job = sample::house_priced();
-    let list = plumbline_world::vif::vif(&mut job);
+    let list = buildos_world::vif::vif(&mut job);
     let w = bcf::export(&mut job, false, WHEN).unwrap();
     let mut with = 0;
     for i in &w.issues {

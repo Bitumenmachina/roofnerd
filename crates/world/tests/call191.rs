@@ -1,11 +1,11 @@
 //! Call 191: what the judge of the sheet's scale, two drawings and the trim pieces found. Everything is made up; the hand figures are
 //! STATUS.md's ("The judge's findings fixed: a demonstration"), worked beside each test.
 
-use plumbline_world::editing as ed;
-use plumbline_world::plans::{self, FoundOpening, FoundWall, Read};
-use plumbline_world::trim::{self, PieceKind as PK};
-use plumbline_world::value::{Status, Val};
-use plumbline_world::*;
+use buildos_world::editing as ed;
+use buildos_world::plans::{self, FoundOpening, FoundWall, Read};
+use buildos_world::trim::{self, PieceKind as PK};
+use buildos_world::value::{Status, Val};
+use buildos_world::*;
 
 fn assumed() -> ed::Entered<'static> {
     ed::Entered { status: Status::Assumed, source: "made-up tracing" }
@@ -135,7 +135,7 @@ fn walls_laid_from_a_sheet_ride_on_that_sheets_scale_in_the_list_of_what_to_veri
         job.set_on_line(p, "unit_cost", Some("Gypsum board, hung and finished"), Some("$3.00/SF"), Status::Known, "made-up price").unwrap();
     }
     job.derive();
-    let list = plumbline_world::vif::vif(&mut job);
+    let list = buildos_world::vif::vif(&mut job);
     let on_scale = list.questions.iter().find(|q| q.path == d).and_then(|q| q.dollars);
     assert_eq!(on_scale, Some(2700.0), "{:#?}", list.questions.iter().map(|q| (q.path.clone(), q.dollars)).collect::<Vec<_>>());
 }
@@ -170,12 +170,12 @@ fn house_with_a_door_laid_from_its_sheet(price_walls: bool) -> (Job, String) {
 #[test]
 fn a_door_laid_from_a_sheet_rides_on_that_sheets_scale_in_the_list_of_what_to_verify() {
     let (mut job, d) = house_with_a_door_laid_from_its_sheet(true);
-    let list = plumbline_world::vif::vif(&mut job);
+    let list = buildos_world::vif::vif(&mut job);
     let q = list.questions.iter().find(|q| q.path == d).unwrap_or_else(|| panic!("no question on the drawing"));
     assert_eq!((q.dollars, q.lines), (Some(3572.0), 5), "{q:?}");
     // A door priced alone: $500.00 riding on the scale.
     let (mut job, d) = house_with_a_door_laid_from_its_sheet(false);
-    let list = plumbline_world::vif::vif(&mut job);
+    let list = buildos_world::vif::vif(&mut job);
     let q = list.questions.iter().find(|q| q.path == d).unwrap_or_else(|| panic!("no question on the drawing: the door's $500.00 does not ride on its scale"));
     assert_eq!(q.dollars, Some(500.0), "{q:?}");
 }

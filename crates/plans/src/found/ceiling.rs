@@ -121,7 +121,7 @@ pub(crate) fn ceiling_of(scan: &Scan, floor: f64, scan_ceiling: Option<f64>, rho
         }
     }
     groups.retain(|g| g.len() as f64 >= CEIL_GROUP * hs.len() as f64);
-    let tape = |x: f64| plumbline_units(x);
+    let tape = |x: f64| buildos_units(x);
     let note = if groups.len() >= 2 {
         let names: Vec<String> = groups.iter().map(|g| tape(g[g.len() / 2])).collect();
         format!("the ceiling is not one height: {}; each wall is judged against the ceiling over it (a wall between two rooms, against the lower), and a wall that runs under both is laid at the height of the ceiling over its middle (the step in its top is not drawn)", names.join(" and "))

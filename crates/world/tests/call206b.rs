@@ -2,11 +2,11 @@
 //! A shape of the job's own, `x`, has a block up to `height + max(0 in, width - 10 ft)`: inside the box at the three
 //! sizes a table is tried at, and 24 in above it on an item 144 in wide (12 ft is 2 ft over 10). Made-up items.
 
-use plumbline_world::editing as ed;
-use plumbline_world::editing::shapes as sh;
-use plumbline_world::tables;
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_world::editing as ed;
+use buildos_world::editing::shapes as sh;
+use buildos_world::tables;
+use buildos_world::value::Status;
+use buildos_world::*;
 
 fn known() -> ed::Entered<'static> {
     ed::Entered { status: Status::Known, source: "made-up" }
@@ -131,7 +131,7 @@ fn a_job_that_already_holds_one_says_so_and_still_opens() {
 fn the_starter_shapes_hold_at_the_odd_sizes_a_judge_tried() {
     // The thirteen are held at three sizes when they are made; at these, an item drawn as each is not refused.
     let mut fails = Vec::new();
-    for shape in plumbline_world::building::shape::starter() {
+    for shape in buildos_world::building::shape::starter() {
         for (w, d, h) in [(6.0, 4.0, 5.0), (240.0, 120.0, 144.0), (200.0, 7.0, 60.0), (36.0, 21.0, 34.5), (1.0, 100.0, 1.0), (300.0, 2.0, 200.0)] {
             let len = |inches: f64| Val::<Len>::known(Len::One(inches / 12.0), "ft", "made-up");
             let it = Item { width: len(w), depth: len(d), height: len(h), ..item_of(10.0, Some(&shape.name)) };

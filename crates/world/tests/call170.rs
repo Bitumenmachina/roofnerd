@@ -2,10 +2,10 @@
 //! real job); every figure is worked by hand in STATUS.md ("A wall moved, and the walls
 //! that meet it follow").
 
-use plumbline_world::editing as ed;
-use plumbline_world::file::save;
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_world::editing as ed;
+use buildos_world::file::save;
+use buildos_world::value::Status;
+use buildos_world::*;
 
 fn known() -> ed::Entered<'static> {
     ed::Entered { status: Status::Known, source: "made-up survey" }
@@ -212,7 +212,7 @@ fn a_wall_no_wall_meets_moves_exactly_as_before() {
     let w = ed::walls(&mut job, &level, &w6, &[[0.0, 0.0], [10.0, 0.0]], false, ed::Top::Height("9 ft"), known()).unwrap()[0].clone();
     let w2 = ed::walls(&mut job, &level, &w6, &[[0.0, 5.0], [10.0, 5.0]], false, ed::Top::Height("9 ft"), known()).unwrap()[0].clone();
     let text = save(&mut job);
-    let (mut a, mut b) = (plumbline_world::file::load(&text).unwrap().0, plumbline_world::file::load(&text).unwrap().0);
+    let (mut a, mut b) = (buildos_world::file::load(&text).unwrap().0, buildos_world::file::load(&text).unwrap().0);
     let moved = ed::move_wall(&mut a, &w, 1.5, 2.0, design(), false).unwrap();
     ed::move_alone(&mut b, &w, 1.5, 2.0, design()).unwrap();
     assert_eq!(save(&mut a), save(&mut b), "the same file, byte for byte");

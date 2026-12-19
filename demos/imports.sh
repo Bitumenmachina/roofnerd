@@ -3,16 +3,16 @@
 # supplier's own list as CSV and as a workbook; an assembly library out and back; an
 # estimate made before, set against the job line by line; and what is refused.
 # Run from the repository root:  demos/imports.sh
-# The job is the priced sample (plumbline priced): copper bought by the pound from three
+# The job is the priced sample (buildos priced): copper bought by the pound from three
 # made-up suppliers. The tables are in demos/tables (tools/made-up-tables.py writes them).
 # Every supplier, price and estimate here is made up. Every step fails the script if the
 # program does not do what the step says.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-# PLUMBLINE_BIN names a folder holding a program already built: it is used as it is and
+# BUILDOS_BIN names a folder holding a program already built: it is used as it is and
 # nothing is built (so that a long run is not changed under it by work in the tree).
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet -p plumbline; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
 J="$T/job.json"

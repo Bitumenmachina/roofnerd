@@ -297,10 +297,10 @@ pub(super) fn find_core(scan: &Scan) -> Found {
     left.sort_by(|a, b| a.from[0].total_cmp(&b.from[0]).then(a.from[1].total_cmp(&b.from[1])));
     left.dedup_by(|a, b| (a.from[0] - b.from[0]).abs() < 0.5 && (a.from[1] - b.from[1]).abs() < 0.5 && (a.to[0] - b.to[0]).abs() < 0.5 && (a.to[1] - b.to[1]).abs() < 0.5);
     for l in &left {
-        out.left_out.push(format!("a stretch of upright points {} long, from {} east, {} north to {} east, {} north, not taken as walls: {}", plumbline_units((l.to[0] - l.from[0]).hypot(l.to[1] - l.from[1])), plumbline_units(l.from[0]), plumbline_units(l.from[1]), plumbline_units(l.to[0]), plumbline_units(l.to[1]), l.why));
+        out.left_out.push(format!("a stretch of upright points {} long, from {} east, {} north to {} east, {} north, not taken as walls: {}", buildos_units((l.to[0] - l.from[0]).hypot(l.to[1] - l.from[1])), buildos_units(l.from[0]), buildos_units(l.from[1]), buildos_units(l.to[0]), buildos_units(l.to[1]), l.why));
     }
     if bits > 0 {
-        out.left_out.push(format!("{} of upright points, each under {SHORT_FACE} ft long, not taken as walls (too short to place)", plumbline_units_count(bits, "stretch", "stretches")));
+        out.left_out.push(format!("{} of upright points, each under {SHORT_FACE} ft long, not taken as walls (too short to place)", buildos_units_count(bits, "stretch", "stretches")));
     }
     out.left = left;
     // A line drawn through the points of other things (a sofa's front and back, a table's
@@ -503,7 +503,7 @@ pub(super) fn find_core(scan: &Scan) -> Found {
     // ---- curved faces (call 183, 5): said and not laid; the chords the finder took of one are in doubt ----
     out.curves = curved(&pool, &faces, &wall_ids, &doubts);
     for c in &out.curves {
-        out.left_out.push(format!("a curved face of radius {}, about {} long, from {} east, {} north to {} east, {} north: curved walls are not found, so it is not laid", plumbline_units(c.radius), plumbline_units(c.length), plumbline_units(c.from[0]), plumbline_units(c.from[1]), plumbline_units(c.to[0]), plumbline_units(c.to[1])));
+        out.left_out.push(format!("a curved face of radius {}, about {} long, from {} east, {} north to {} east, {} north: curved walls are not found, so it is not laid", buildos_units(c.radius), buildos_units(c.length), buildos_units(c.from[0]), buildos_units(c.from[1]), buildos_units(c.to[0]), buildos_units(c.to[1])));
         for &i in &wall_ids {
             let f = &faces[i];
             // On the curve: near its circle (within a wall's thickness and the fit's own error) and within the arc it runs over (and a little more).
@@ -514,7 +514,7 @@ pub(super) fn find_core(scan: &Scan) -> Found {
                 ((p[0] - c.centre[0]).hypot(p[1] - c.centre[1]) - c.radius).abs() <= CURVE_ON && a >= c.span.0 - CURVE_ARC_SLACK && a <= c.span.1 + CURVE_ARC_SLACK
             };
             if on(f.at(f.s0)) && on(f.at(f.s1)) && on(f.at(f.mid())) {
-                doubts.insert(i, format!("part of a curved face of radius {}: curved walls are not found, so a chord of one is not laid", plumbline_units(c.radius)));
+                doubts.insert(i, format!("part of a curved face of radius {}: curved walls are not found, so a chord of one is not laid", buildos_units(c.radius)));
             }
         }
     }
@@ -613,15 +613,15 @@ pub(super) fn find_core(scan: &Scan) -> Found {
         let long_enough = f.s1 - f.s0 >= LIKELY_LEAST;
         if up / cols < WALL_REACHES_CEILING {
             if long_enough {
-                doubts.insert(i, format!("likely a wall: a face {} long whose top reaches the ceiling over {} in 100 of its length and not over the rest (a wall whose top was not seen there, or was lowered, or something tall)", plumbline_units(f.s1 - f.s0), (100.0 * up / cols).round()));
+                doubts.insert(i, format!("likely a wall: a face {} long whose top reaches the ceiling over {} in 100 of its length and not over the rest (a wall whose top was not seen there, or was lowered, or something tall)", buildos_units(f.s1 - f.s0), (100.0 * up / cols).round()));
             } else {
                 demoted.push((i, false));
             }
         } else if down / cols_all < WALL_REACHES_FLOOR {
             if long_enough {
-                doubts.insert(i, format!("likely a wall: a face {} long that reaches the ceiling, its foot not seen over {} of its length (something low stood before it, or it hangs from the ceiling)", plumbline_units(f.s1 - f.s0), plumbline_units((1.0 - down / cols_all) * (f.s1 - f.s0))));
+                doubts.insert(i, format!("likely a wall: a face {} long that reaches the ceiling, its foot not seen over {} of its length (something low stood before it, or it hangs from the ceiling)", buildos_units(f.s1 - f.s0), buildos_units((1.0 - down / cols_all) * (f.s1 - f.s0))));
             } else {
-                out.left_out.push(format!("a face {} long at {} east, {} north reaches the ceiling and not the floor, and nothing stands before it: it is not taken as a wall (something hung from the ceiling, or a wall seen only above)", plumbline_units(f.s1 - f.s0), plumbline_units(f.at(f.mid())[0]), plumbline_units(f.at(f.mid())[1])));
+                out.left_out.push(format!("a face {} long at {} east, {} north reaches the ceiling and not the floor, and nothing stands before it: it is not taken as a wall (something hung from the ceiling, or a wall seen only above)", buildos_units(f.s1 - f.s0), buildos_units(f.at(f.mid())[0]), buildos_units(f.at(f.mid())[1])));
                 demoted.push((i, true));
             }
         }
@@ -899,7 +899,7 @@ pub(super) fn find_core(scan: &Scan) -> Found {
                     let (from, to) = (el - b.s0, er - b.s0);
                     w.hidden.push(if b.flip { Stretch { from: length - to, to: length - from } } else { Stretch { from, to } });
                 } else {
-                    out.left_out.push(format!("a gap {} wide in a wall, {} from its {} end, runs from the floor to the ceiling: it is not taken as an opening, and the wall is laid across it", plumbline_units(rs - ls), plumbline_units(if b.flip { length - (rs - b.s0) } else { ls - b.s0 }), end_word(w)));
+                    out.left_out.push(format!("a gap {} wide in a wall, {} from its {} end, runs from the floor to the ceiling: it is not taken as an opening, and the wall is laid across it", buildos_units(rs - ls), buildos_units(if b.flip { length - (rs - b.s0) } else { ls - b.s0 }), end_word(w)));
                 }
                 continue;
             }

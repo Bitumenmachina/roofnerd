@@ -249,10 +249,10 @@ impl Settings {
 /// the file a demonstration names; none at all when the demonstration's map is on and no
 /// settings are named; else the operating system's own place for a program's settings.
 pub fn settings_path_from(env: &dyn Fn(&str) -> Option<String>) -> Option<PathBuf> {
-    if let Some(named) = env("PLUMBLINE_SETTINGS").filter(|n| !n.is_empty()) {
+    if let Some(named) = env("BUILDOS_SETTINGS").filter(|n| !n.is_empty()) {
         return Some(PathBuf::from(named));
     }
-    if env("PLUMBLINE_MAP").is_some() {
+    if env("BUILDOS_MAP").is_some() {
         return None;
     }
     let home = env("HOME").filter(|h| !h.is_empty()).map(PathBuf::from);
@@ -278,7 +278,7 @@ pub fn old_ways() -> bool {
 }
 
 pub fn old_ways_from(env: &dyn Fn(&str) -> Option<String>) -> bool {
-    env("PLUMBLINE_MAP").is_some() && env("PLUMBLINE_SETTINGS").filter(|n| !n.is_empty()).is_none()
+    env("BUILDOS_MAP").is_some() && env("BUILDOS_SETTINGS").filter(|n| !n.is_empty()).is_none()
 }
 
 // ---------------------------------------------------------------- the recovery copy
@@ -660,7 +660,7 @@ pub fn keep(time: Res<Time<Real>>, mut kept: ResMut<Kept>, doc: Res<Doc>, window
 
 /// The job as Save would write it, put beside the job as its recovery copy.
 pub fn write_copy(doc: &mut Doc) -> std::io::Result<()> {
-    let text = plumbline_world::file::save(&mut doc.job);
+    let text = buildos_world::file::save(&mut doc.job);
     write_recovery(&doc.path, &text)
 }
 
@@ -730,8 +730,8 @@ pub fn leave(doc: &mut Doc) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use plumbline_world::file;
-    use plumbline_world::value::Status;
+    use buildos_world::file;
+    use buildos_world::value::Status;
 
     #[test]
     fn the_key_that_does_what_ctrl_does_reads_cmd_on_a_mac_and_ctrl_elsewhere() {
@@ -970,11 +970,11 @@ mod tests {
     fn the_settings_file_is_the_one_a_demonstration_names_none_when_its_map_is_on_and_else_the_systems_own_place() {
         let with = |pairs: &'static [(&'static str, &'static str)]| move |name: &str| pairs.iter().find(|(k, _)| *k == name).map(|(_, v)| v.to_string());
         // Named: that one, map or not.
-        assert_eq!(settings_path_from(&with(&[("PLUMBLINE_SETTINGS", "/tmp/s.txt"), ("PLUMBLINE_MAP", "/tmp/m")])), Some(PathBuf::from("/tmp/s.txt")));
-        assert!(!old_ways_from(&with(&[("PLUMBLINE_SETTINGS", "/tmp/s.txt"), ("PLUMBLINE_MAP", "/tmp/m")])));
+        assert_eq!(settings_path_from(&with(&[("BUILDOS_SETTINGS", "/tmp/s.txt"), ("BUILDOS_MAP", "/tmp/m")])), Some(PathBuf::from("/tmp/s.txt")));
+        assert!(!old_ways_from(&with(&[("BUILDOS_SETTINGS", "/tmp/s.txt"), ("BUILDOS_MAP", "/tmp/m")])));
         // The map on and none named: no file at all, and the old ways.
-        assert_eq!(settings_path_from(&with(&[("PLUMBLINE_MAP", "/tmp/m"), ("HOME", "/home/x")])), None);
-        assert!(old_ways_from(&with(&[("PLUMBLINE_MAP", "/tmp/m")])));
+        assert_eq!(settings_path_from(&with(&[("BUILDOS_MAP", "/tmp/m"), ("HOME", "/home/x")])), None);
+        assert!(old_ways_from(&with(&[("BUILDOS_MAP", "/tmp/m")])));
         // Neither: the old ways are not in force.
         assert!(!old_ways_from(&with(&[])));
         #[cfg(target_os = "linux")]
@@ -998,10 +998,10 @@ mod tests {
     fn the_recovery_copy_is_what_save_writes_byte_for_byte_and_save_takes_it_away() {
         let dir = folder("bytes");
         let mut doc = crate::build_doc(dir.join("job.json").to_string_lossy().to_string(), None).expect("a new job");
-        let how = plumbline_world::editing::Entered { status: Status::Assumed, source: "made-up plan" };
-        let level = plumbline_world::editing::storey(&mut doc.job, "Ground", "0 ft", "9 ft", how).expect("a level");
-        let t = plumbline_world::editing::wall_type_for(&mut doc.job, "6 in", how).expect("a wall type");
-        plumbline_world::editing::walls(&mut doc.job, &level, &t, &[[0.0, 0.0], [20.0, 0.0]], false, plumbline_world::editing::Top::Height("9 ft"), how).expect("a wall");
+        let how = buildos_world::editing::Entered { status: Status::Assumed, source: "made-up plan" };
+        let level = buildos_world::editing::storey(&mut doc.job, "Ground", "0 ft", "9 ft", how).expect("a level");
+        let t = buildos_world::editing::wall_type_for(&mut doc.job, "6 in", how).expect("a wall type");
+        buildos_world::editing::walls(&mut doc.job, &level, &t, &[[0.0, 0.0], [20.0, 0.0]], false, buildos_world::editing::Top::Height("9 ft"), how).expect("a wall");
         doc.job.derive();
         doc.edit("a wall");
         assert!(write_copy(&mut doc).is_ok());
@@ -1061,8 +1061,8 @@ mod tests {
         let mut saved = crate::build_doc(path.to_string_lossy().to_string(), None).expect("a job");
         crate::save(&mut saved);
         let was = std::fs::read(&path).unwrap();
-        let how = plumbline_world::editing::Entered { status: Status::Assumed, source: "made-up plan" };
-        let level = plumbline_world::editing::storey(&mut saved.job, "Ground", "0 ft", "9 ft", how).expect("a level");
+        let how = buildos_world::editing::Entered { status: Status::Assumed, source: "made-up plan" };
+        let level = buildos_world::editing::storey(&mut saved.job, "Ground", "0 ft", "9 ft", how).expect("a level");
         let _ = level;
         saved.job.derive();
         saved.edit("a level");

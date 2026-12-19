@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # A model brought in whole (call 197, points 1 to 7; contract 197I). At the command line, from an empty job: the made-up whole
-# house (`plumbline sixteen`) is written out as an IFC4 model and brought into an empty job; the second job is set beside the first.
+# house (`buildos sixteen`) is written out as an IFC4 model and brought into an empty job; the second job is set beside the first.
 # What a first job has and a second must have: the fixtures and pieces of equipment, set down where they stood; the fittings, on
 # their runs; the four strip footings; the roof (a hip, and a gable made on two edges); the names (a door, a window, a system); what
 # is left out says what follows; the two small words. The model passes IfcOpenShell (an outside checker, never linked).
@@ -16,8 +16,8 @@
 # cold water 1, sanitary 1, vent 1, power 1, the others none (takeoff's count: the first job's own).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet -p plumbline; fi
-P="${PLUMBLINE_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/plumbline"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos; fi
+P="${BUILDOS_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/buildos"
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
 A=(--status Assumed --source "made-up tracing")

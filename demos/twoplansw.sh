@@ -4,7 +4,7 @@
 # foundation at -4 ft, first floor at 0, second floor at 10 ft; price $468,050.22), with the made-up plan
 # (demos/plans/made-up-plan.pdf, 30 ft by 20 ft) added to a copy in step 6.
 #
-# The program writes what the second window shows to the map (PLUMBLINE_MAP): `second<TAB>plan`, for each plan
+# The program writes what the second window shows to the map (BUILDOS_MAP): `second<TAB>plan`, for each plan
 # `half<TAB>n<TAB>level First floor<TAB>east<TAB>north<TAB>dots a foot<TAB>x<TAB>y<TAB>w<TAB>h` (where its middle is on the
 # ground, and where it stands on the screen), `marked<TAB>n<TAB>path` (what is marked in it; `marked<TAB>model<TAB>path` is what
 # the model window has selected), `shown<TAB>n<TAB>count`, `catch<TAB>n<TAB>words`, `tabs<TAB>how many<TAB>lines it should stand
@@ -19,7 +19,7 @@
 #   d  kept: two plans, closed, opened again                                                                       (step 13)
 #   e  the tabs of the estimate at 1,366 and at each step of lettering; the price bar at 720; the first two seconds (step 14 a, b, c)
 # Step 14 d (under a window manager) is session h of demos/screensw.sh.
-# Run from the repository root:  [PLUMBLINE_BIN=<folder>] [ONLY="a b c d e g"] [STATE=<folder>] demos/twoplansw.sh [pictures]
+# Run from the repository root:  [BUILDOS_BIN=<folder>] [ONLY="a b c d e g"] [STATE=<folder>] demos/twoplansw.sh [pictures]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 for tool in xvfb-run xdotool python3; do
@@ -27,8 +27,8 @@ for tool in xvfb-run xdotool python3; do
 done
 ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 [ -e "$ICD" ] || { echo "demos/twoplansw.sh needs a Vulkan driver; none at $ICD (set VK_ICD_FILENAMES)"; exit 2; }
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"; APP="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline-app"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"; APP="${BUILDOS_BIN:-$PWD/target/debug}/buildos-app"
 OUT="${1:-$PWD/demos/captured/twoplansw}"; mkdir -p "$OUT"
 ONLY="${ONLY:-a b c g d e}"
 if [ -n "${STATE:-}" ]; then T="$STATE"; mkdir -p "$T"; else T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT; fi
@@ -39,7 +39,7 @@ cp demos/plans/made-up-plan.pdf "$T/"
 # What every session can do beside the kit of window.sh.
 cat > "$T/kit.sh" <<'KIT'
 # A map row's field: kind, key, column (column 3 is the first after the key).
-mrow() { awk -F'\t' -v a="$1" -v b="$2" '$1==a && $2==b' "$PLUMBLINE_MAP" | head -1; }
+mrow() { awk -F'\t' -v a="$1" -v b="$2" '$1==a && $2==b' "$BUILDOS_MAP" | head -1; }
 mcol() { mrow "$1" "$2" | cut -f"$3"; }
 # A plan's view: east north dots-a-foot x y w h (the map's own numbers).
 half() { mrow half "$1" | cut -f4-10 | tr '\t' ' '; }
@@ -52,7 +52,7 @@ drag_right() { xdotool mousemove "$1" "$2"; drawn_for 2 1.5; xdotool mousedown 1
 # Notches of the wheel over a place: $3 notches, up (nearer) or down.
 wheel_at() { xdotool mousemove "$1" "$2"; drawn_for 2 2; local i; for i in $(seq 1 "$3"); do xdotool click "${4:-4}"; drawn_for 2 3; done; sleep 4; }
 note() { echo "$2" > "$T/n-$NAME-$1.txt"; }
-keep_map() { cp "$PLUMBLINE_MAP" "$T/m-$NAME-$1.txt"; [ -e "$PLUMBLINE_MAP.view" ] && cp "$PLUMBLINE_MAP.view" "$T/v-$NAME-$1.txt" || : > "$T/v-$NAME-$1.txt"; }
+keep_map() { cp "$BUILDOS_MAP" "$T/m-$NAME-$1.txt"; [ -e "$BUILDOS_MAP.view" ] && cp "$BUILDOS_MAP.view" "$T/v-$NAME-$1.txt" || : > "$T/v-$NAME-$1.txt"; }
 settle() { sleep "${1:-8}"; }
 # What a window is called by the display.
 wname() { xdotool getwindowname "$(xdotool search --name "BuildOS: $1" | head -1)"; }
@@ -86,7 +86,7 @@ note title-estimate "$(wname sheet)"
 sheet "Roof"; sleep 4
 xdotool mousemove 1900 600; drawn_for 2 2; for i in 1 2 3; do xdotool click 5; drawn_for 2 3; done; sleep 4
 keep_map estimate-before; park; shot
-cp "$PLUMBLINE_MAP.view" "$T/v-a-0.txt" 2>/dev/null || : > "$T/v-a-0.txt"
+cp "$BUILDOS_MAP.view" "$T/v-a-0.txt" 2>/dev/null || : > "$T/v-a-0.txt"
 # 1. Plan
 sheet "Window Plan"; sleep 10; rest 1; park
 keep_map plan; shot
@@ -95,21 +95,21 @@ note title-plan "$(wname sheet)"
 #    south-west corner is the ground's 0, 0)
 read -r CX CY <<<"$(px 1 0 0)"; note corner "$CX $CY"
 D0="$(half 1 | cut -d' ' -f3)"
-V0="$(wc -c < "$PLUMBLINE_MAP.view" 2>/dev/null || echo 0)"
+V0="$(wc -c < "$BUILDOS_MAP.view" 2>/dev/null || echo 0)"
 wheel_at "$CX" "$CY" 3; rest 1
 D1="$(half 1 | cut -d' ' -f3)"; read -r AX AY <<<"$(px 1 0 0)"
 note wheel "$D0 $D1 $CX $CY $AX $AY"
-V1="$(wc -c < "$PLUMBLINE_MAP.view" 2>/dev/null || echo 0)"; note modelview "$V0 $V1"
+V1="$(wc -c < "$BUILDOS_MAP.view" 2>/dev/null || echo 0)"; note modelview "$V0 $V1"
 keep_map wheel; shot
 # 3. its own drag: 200 dots to the right
 drag_right "$AX" "$AY" 200; rest 1
 read -r BX BY <<<"$(px 1 0 0)"; note drag "$AX $AY $BX $BY"
 keep_map drag; shot
 # 4. its own level: second floor in this window; the model window's level is what it was
-S0="$(grep -E '^state	Level' "$PLUMBLINE_MAP" | head -1 || true)"
+S0="$(grep -E '^state	Level' "$BUILDOS_MAP" | head -1 || true)"
 sheet "Plan 1 shows"; sleep 3
 at="$(found sheet "Plan 1 shows Second floor")" || exit 1; click $at; sleep 8; rest 1
-note level "$(mcol half 1 3)|$S0|$(grep -E '^state	Level' "$PLUMBLINE_MAP" | head -1 || true)"
+note level "$(mcol half 1 3)|$S0|$(grep -E '^state	Level' "$BUILDOS_MAP" | head -1 || true)"
 note title-level "$(wname sheet)"
 keep_map level; park; shot
 # 12. back to Estimate: the tab that was open is open, the list where it was scrolled to
@@ -124,12 +124,12 @@ cp "$JOB" "$T/b-before.json"
 open_window "$JOB"
 # what a frame of the model window costs with the second window on the estimate: the view's own lines (one a frame while it moves)
 wheel_at 800 500 4 4; sleep 3; wheel_at 800 500 4 5; sleep 4
-V0="$(wc -l < "$PLUMBLINE_MAP.view" 2>/dev/null || echo 0)"; note frames-base "$V0"
+V0="$(wc -l < "$BUILDOS_MAP.view" 2>/dev/null || echo 0)"; note frames-base "$V0"
 sheet "Window Plan"; sleep 10
 sheet "Two plans"; sleep 10; rest 1; rest 2; park
 # and with two plans open
 wheel_at 800 500 4 4; sleep 3; wheel_at 800 500 4 5; sleep 4
-cp "$PLUMBLINE_MAP.view" "$T/b-view.txt"; park
+cp "$BUILDOS_MAP.view" "$T/b-view.txt"; park
 keep_map two; shot
 # 5. each its own wheel
 read -r LX LY <<<"$(px 1 0 0)"; read -r RX RY <<<"$(px 2 0 0)"
@@ -147,7 +147,7 @@ S2="$(mcol shown 2 3)"; S1="$(mcol shown 1 3)"; SM="$(mcol shown model 3)"
 sheet "Plan 2 Plumbing"; sleep 10
 sheet "Plan 2 layers"; sleep 3; park
 # (call 269, point 4) the model window's Plumbing count stands in the Layers list: read with the list open, then put away.
-on "Layers"; sleep 4; park; N94="$(grep -cE '^text	model	94	' "$PLUMBLINE_MAP" || true)"; on "Layers"; sleep 3; park
+on "Layers"; sleep 4; park; N94="$(grep -cE '^text	model	94	' "$BUILDOS_MAP" || true)"; on "Layers"; sleep 3; park
 note layers "$S1 $S2 $SM $(mcol shown 1 3) $(mcol shown 2 3) $(mcol shown model 3)|$N94"
 keep_map layers-off; shot
 # 9. the catches: the pointer brought to the end of a wall in the left plan
@@ -160,7 +160,7 @@ tool "Wall"; sleep 3
 read -r WX WY <<<"$(px 2 10 14)"
 click "$WX" "$WY"; sleep 4
 xdotool key F2; drawn_for 3 4
-note said "$(tail -3 "$PLUMBLINE_MAP.said" | tr '\n' '|')"
+note said "$(tail -3 "$BUILDOS_MAP.said" | tr '\n' '|')"
 cp "$JOB" "$T/b-after.json"
 keep_map tool; shot
 esc
@@ -172,7 +172,7 @@ cat > "$T/steps-c.sh" <<'STEPS'
 open_window "$JOB"
 sheet "Window Plan"; sleep 10
 sheet "Two plans"; sleep 10; rest 1; rest 2
-note price-model "$(grep -cE '^text	model	\$468,050.22	' "$PLUMBLINE_MAP" || true)"
+note price-model "$(grep -cE '^text	model	\$468,050.22	' "$BUILDOS_MAP" || true)"
 # 7. a wall clicked in the model window (on its plan) is marked in the second window's plan of that level
 on "Plan"; sleep 12
 xdotool key Escape; drawn_for 3 2
@@ -186,14 +186,14 @@ read -r WX WY <<<"$(px 1 13 0)"; click "$WX" "$WY"; sleep 6; park
 note second-click "$(mcol marked model 3)|$(mcol marked 1 3)|$(mcol marked 2 3)"
 keep_map second-click; shot
 # a double-click on a window in the second window's plan flies both to it
-M0="$(grep -E '^selected	' "$PLUMBLINE_MAP" | head -1 || true)"
+M0="$(grep -E '^selected	' "$BUILDOS_MAP" | head -1 || true)"
 read -r WX WY <<<"$(px 1 7.5 0)"; double_click "$WX" "$WY"; rest 1; sleep 10; park
-note flight "$(mcol marked model 3)|$(grep -E '^selected	' "$PLUMBLINE_MAP" | head -1 || true)|$(half 1)|$WX $WY|$(grep -E '^window	model' "$PLUMBLINE_MAP")"
+note flight "$(mcol marked model 3)|$(grep -E '^selected	' "$BUILDOS_MAP" | head -1 || true)|$(half 1)|$WX $WY|$(grep -E '^window	model' "$BUILDOS_MAP")"
 keep_map flight; shot
 # 11. the price, in both windows
-note price-after "$(grep -cE '^text	model	\$468,050.22	' "$PLUMBLINE_MAP" || true) $(grep -cE '^text	sheet	\$468,050.22	' "$PLUMBLINE_MAP" || true)"
+note price-after "$(grep -cE '^text	model	\$468,050.22	' "$BUILDOS_MAP" || true) $(grep -cE '^text	sheet	\$468,050.22	' "$BUILDOS_MAP" || true)"
 sheet "Window Estimate"; sleep 12
-note price-estimate "$(grep -cE '^text	sheet	\$468,050.22	' "$PLUMBLINE_MAP" || true)"
+note price-estimate "$(grep -cE '^text	sheet	\$468,050.22	' "$BUILDOS_MAP" || true)"
 keep_map estimate; shot
 close_window
 STEPS
@@ -224,7 +224,7 @@ STEPS
 
 # --- d: kept (step 13)
 cat > "$T/steps-d.sh" <<'STEPS'
-export PLUMBLINE_SETTINGS="$T/settings-d.txt"; rm -f "$PLUMBLINE_SETTINGS"
+export BUILDOS_SETTINGS="$T/settings-d.txt"; rm -f "$BUILDOS_SETTINGS"
 open_window "$JOB"
 sheet "Window Plan"; sleep 10
 sheet "Two plans"; sleep 10; rest 1; rest 2
@@ -233,7 +233,7 @@ at="$(found sheet "Plan 2 shows First floor")" || exit 1; click $at; sleep 8
 sheet "Plan 2 layers"; sleep 3
 sheet "Plan 2 Plumbing"; sleep 8
 park; keep_map set; shot
-sleep 4; cp "$PLUMBLINE_SETTINGS" "$T/settings-d-written.txt"
+sleep 4; cp "$BUILDOS_SETTINGS" "$T/settings-d-written.txt"
 close_window
 open_window "$JOB"; sleep 6; rest 1; rest 2; park
 keep_map again; shot
@@ -242,7 +242,7 @@ STEPS
 
 # --- e: the tabs, the price bar at 720, the first two seconds (step 14 a, b, c)
 cat > "$T/steps-e.sh" <<'STEPS'
-export PLUMBLINE_SETTINGS="$T/settings-e.txt"; rm -f "$PLUMBLINE_SETTINGS"
+export BUILDOS_SETTINGS="$T/settings-e.txt"; rm -f "$BUILDOS_SETTINGS"
 # c. the first two seconds on a screen 1,366 wide: whatever window is seen is no wider than the screen
 "$APP" "$JOB" > "$T/app.log" 2>&1 &
 APP_PID=$!
@@ -260,11 +260,11 @@ mv "$OUT/01-sheet.png" "$OUT/open-sheet.png"; mv "$OUT/01-model.png" "$OUT/open-
 close_window
 # a. the tabs, at each step of lettering (the estimate stands over the model's lower right at 1,366, so the program is opened at each step as the settings keep it)
 for step in 0 1 2 3; do
-  printf 'lettering = %s\n' "$step" > "$PLUMBLINE_SETTINGS"
+  printf 'lettering = %s\n' "$step" > "$BUILDOS_SETTINGS"
   open_window "$JOB"; sleep 6; park; keep_map "tabs$step"; if [ "$step" = 0 ] || [ "$step" = 3 ]; then shot; mv "$OUT/01-sheet.png" "$OUT/tabs$step-sheet.png"; mv "$OUT/01-model.png" "$OUT/tabs$step-model.png"; fi
   close_window
 done
-printf 'lettering = 0\n' > "$PLUMBLINE_SETTINGS"
+printf 'lettering = 0\n' > "$BUILDOS_SETTINGS"
 open_window "$JOB"
 # b. the model window 720 wide: the price bar
 M="$(xdotool search --name 'BuildOS: model' | head -1)"

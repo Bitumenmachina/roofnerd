@@ -1,6 +1,6 @@
-use plumbline_world::file::{load, save};
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_world::file::{load, save};
+use buildos_world::value::Status;
+use buildos_world::*;
 
 #[allow(dead_code)]
 mod common;
@@ -10,8 +10,8 @@ use common::{measure, edit, attrs, figures, child, hip_roof, measure_of, drawn, 
 
 #[test]
 fn j14_2_3_a_scale_set_again_says_what_it_left_and_keeps_a_drawing_lined_up() {
-    use plumbline_world::editing as ed;
-    use plumbline_world::plans;
+    use buildos_world::editing as ed;
+    use buildos_world::plans;
     let how = ed::Entered { status: Status::Known, source: "made-up plan" };
     let read = ed::Entered { status: Status::Assumed, source: "read off the drawing" };
     let (mut job, s, wt, ..) = drawn();
@@ -60,7 +60,7 @@ fn j14_2_3_a_scale_set_again_says_what_it_left_and_keeps_a_drawing_lined_up() {
 
 #[test]
 fn j14_5_6_7_walls_at_an_angle_are_walls_and_a_lateral_is_a_joint() {
-    use plumbline_world::editing as ed;
+    use buildos_world::editing as ed;
     let how = ed::Entered { status: Status::Known, source: "made-up plan" };
     // Walls crossing at 25, 20 and 10 degrees, and one meeting another's end at 10: each
     // is a wall. (Tangents: 0.4663, 0.3640, 0.1763.)
@@ -116,7 +116,7 @@ fn j14_5_6_7_walls_at_an_angle_are_walls_and_a_lateral_is_a_joint() {
 
 #[test]
 fn a_formula_can_be_typed_as_its_words() {
-    use plumbline_world::formula::{names, parse};
+    use buildos_world::formula::{names, parse};
     // Words in a row are one name: `plan length` is `plan_length`.
     let typed = parse("plan length * stretch out").unwrap();
     assert_eq!(names(&typed), ["plan_length", "stretch_out"]);
@@ -131,8 +131,8 @@ fn a_formula_can_be_typed_as_its_words() {
 
 #[test]
 fn j15_4_15_a_sheet_lined_up_again_says_what_it_left_behind_and_stops_saying_it_when_it_is_back() {
-    use plumbline_world::editing as ed;
-    use plumbline_world::plans;
+    use buildos_world::editing as ed;
+    use buildos_world::plans;
     let how = ed::Entered { status: Status::Assumed, source: "made-up sheet" };
     let read = ed::Entered { status: Status::Assumed, source: "read off the drawing" };
     let mut job = Job::new("Traced (not a real job)", "test", "test");
@@ -188,7 +188,7 @@ fn j15_4_15_a_sheet_lined_up_again_says_what_it_left_behind_and_stops_saying_it_
 
 #[test]
 fn a_size_is_written_in_inches_as_the_trade_writes_it() {
-    use plumbline_world::units::size_said;
+    use buildos_world::units::size_said;
     assert_eq!(size_said([16.0 / 12.0, 16.0 / 12.0, 8.0 / 12.0]), "16 × 16 × 8 in");
     assert_eq!(size_said([2.0, 2.5, 5.0]), "24 × 30 × 60 in");
     assert_eq!(size_said([1.75 / 12.0, 0.5 / 12.0, 30.5 / 12.0]), "1 3/4 × 1/2 × 30 1/2 in");
@@ -216,13 +216,13 @@ fn a_quantity_is_written_as_a_takeoff_sheet_writes_it() {
 /// solver on NRCA's four-way layout. Fig. 4-11's square roof, worked by hand in STATUS.md.
 #[test]
 fn a_low_slope_areas_taper_is_laid_out_to_its_drains() {
-    use plumbline_world::editing as ed;
+    use buildos_world::editing as ed;
     let how = || ed::Entered { status: Status::Assumed, source: "made-up roof plan" };
     let mut job = Job::new("Flat roof", "test", "2026-11-19");
     let area = ed::low_slope(&mut job, "Main roof", &[[0.0, 0.0], [48.0, 0.0], [48.0, 48.0], [0.0, 48.0]], "1/4:12", "11 ft", how()).unwrap();
     job.derive();
     // No drains: no taper, and nothing flagged for it.
-    for name in plumbline_world::taper::FIGURES {
+    for name in buildos_world::taper::FIGURES {
         assert!(job.find(&area).and_then(|e| job.world.get::<Measure>(e)).is_some_and(|m| !m.0.contains_key(name)), "{name}");
     }
     ed::drains(&mut job, &area, &[[24.0, 24.0]], "1/2 in", how()).unwrap();
@@ -269,7 +269,7 @@ fn a_low_slope_areas_taper_is_laid_out_to_its_drains() {
 /// changes nothing, and a drain typed twice is refused.
 #[test]
 fn a_taper_does_not_hang_on_the_order_its_drains_are_typed_in() {
-    use plumbline_world::editing as ed;
+    use buildos_world::editing as ed;
     let how = || ed::Entered { status: Status::Known, source: "made-up roof plan" };
     let bf = |ring: &[[f64; 2]], drains: &[[f64; 2]]| -> Derived {
         let mut job = Job::new("Flat roof", "test", "2026-11-19");
@@ -320,7 +320,7 @@ fn a_taper_does_not_hang_on_the_order_its_drains_are_typed_in() {
 /// outline began at changed the figures.
 #[test]
 fn a_taper_is_the_same_wherever_and_however_its_roof_is_traced() {
-    use plumbline_world::editing as ed;
+    use buildos_world::editing as ed;
     let how = || ed::Entered { status: Status::Known, source: "made-up roof plan" };
     let made = |ring: &[[f64; 2]]| -> (Job, String) {
         let mut job = Job::new("Flat roof", "test", "2026-11-19");
@@ -369,7 +369,7 @@ fn a_taper_is_the_same_wherever_and_however_its_roof_is_traced() {
 /// takes both, and the uncapped caution travels to the line priced by the board feet.
 #[test]
 fn the_field_list_asks_about_a_tapers_drains_and_its_caution_reaches_the_line() {
-    use plumbline_world::editing as ed;
+    use buildos_world::editing as ed;
     let how = || ed::Entered { status: Status::Assumed, source: "made-up roof plan" };
     let mut job = Job::new("Flat roof", "test", "2026-11-19");
     let area = ed::low_slope(&mut job, "Main roof", &[[0.0, 0.0], [48.0, 0.0], [48.0, 48.0], [0.0, 48.0]], "1/4:12", "11 ft", ed::Entered { status: Status::Known, source: "made-up roof plan" }).unwrap();
@@ -379,7 +379,7 @@ fn the_field_list_asks_about_a_tapers_drains_and_its_caution_reaches_the_line() 
     assert_eq!(measure(&mut job, &area, "board_feet").value, Some(5760.0));
     let q = &figures(&mut job, &area, "Tapered polyiso").quantity;
     assert!(q.note.contains("nothing caps the build-up yet"), "{q:?}");
-    let list = plumbline_world::vif::vif(&mut job);
+    let list = buildos_world::vif::vif(&mut job);
     let asked: Vec<String> = list.questions.iter().filter(|x| x.path == area).flat_map(|x| x.values.iter().map(|v| v.0.clone())).collect();
     assert!(asked.contains(&"drains".to_string()) && asked.contains(&"thickness at the drain".to_string()), "{asked:?}");
     ed::measure::measure(&mut job, &area, "thickness at the drain", ed::measure::Reading::Length("5/8 in"), None, "tape at the drain").unwrap();
@@ -387,14 +387,14 @@ fn the_field_list_asks_about_a_tapers_drains_and_its_caution_reaches_the_line() 
     job.derive();
     // 2,304 SF × 1/8 in more.
     assert_eq!(measure(&mut job, &area, "board_feet").value, Some(6048.0));
-    assert!(plumbline_world::vif::vif(&mut job).questions.iter().all(|x| x.path != area));
+    assert!(buildos_world::vif::vif(&mut job).questions.iter().all(|x| x.path != area));
 }
 
 /// Call 146: a room's wall area goes round what stands inside it, is refused where an
 /// opening does not fit its wall, and board priced by the room and on its walls is said.
 #[test]
 fn a_rooms_wall_area_takes_in_what_stands_inside_it_and_board_twice_is_said() {
-    use plumbline_world::editing as ed;
+    use buildos_world::editing as ed;
     let how = || ed::Entered { status: Status::Known, source: "made-up plan" };
     let mut job = Job::new("Rooms", "test", "2026-11-19");
     let level = ed::storey(&mut job, "ground", "0 ft", "9 ft", how()).unwrap();
@@ -410,10 +410,10 @@ fn a_rooms_wall_area_takes_in_what_stands_inside_it_and_board_twice_is_said() {
     // Priced by its wall area, and board on one of its walls as well: said.
     job.put(&big, Cost { code: value::Val::unknown("", "not coded"), lines: vec![CostLine::of("Gypsum board, walls", "wall_area", value::Val::unknown("$/SF", "no price entered"))] }).unwrap();
     job.derive();
-    assert!(plumbline_world::view::pricing(&mut job).board_twice.is_empty());
+    assert!(buildos_world::view::pricing(&mut job).board_twice.is_empty());
     job.put(&outer[0], Cost { code: value::Val::unknown("", "not coded"), lines: vec![CostLine::of("Gypsum board, hung and finished", "net_area", value::Val::unknown("$/SF", "no price entered"))] }).unwrap();
     job.derive();
-    let said = plumbline_world::view::board_twice_said(&plumbline_world::view::pricing(&mut job).board_twice).expect("said");
+    let said = buildos_world::view::board_twice_said(&buildos_world::view::pricing(&mut job).board_twice).expect("said");
     assert!(said.contains("Big's walls are priced by its wall area") && said.contains("in the price twice"), "{said}");
 }
 
@@ -421,7 +421,7 @@ fn a_rooms_wall_area_takes_in_what_stands_inside_it_and_board_twice_is_said() {
 /// between doors, one for each 12 ft or part; Assumed, saying what it leaves out.
 #[test]
 fn a_room_counts_the_fewest_receptacles_its_walls_need() {
-    use plumbline_world::editing as ed;
+    use buildos_world::editing as ed;
     let how = || ed::Entered { status: Status::Known, source: "made-up plan" };
     let mut job = Job::new("Rooms", "test", "2026-11-19");
     let level = ed::storey(&mut job, "ground", "0 ft", "9 ft", how()).unwrap();
@@ -441,7 +441,7 @@ fn a_room_counts_the_fewest_receptacles_its_walls_need() {
 /// what is not built.
 #[test]
 fn a_renovation_marks_what_stands_what_comes_down_and_what_is_new() {
-    use plumbline_world::editing as ed;
+    use buildos_world::editing as ed;
     let how = || ed::Entered { status: Status::Known, source: "made-up survey" };
     let mut job = Job::new("Renovation", "test", "2026-11-21");
     let level = ed::storey(&mut job, "ground", "0 ft", "9 ft", how()).unwrap();
@@ -483,7 +483,7 @@ fn a_renovation_marks_what_stands_what_comes_down_and_what_is_new() {
 /// the wider door is the wall's one hole; no door is set in a wall coming down.
 #[test]
 fn a_door_to_demolish_is_filled_in() {
-    use plumbline_world::editing as ed;
+    use buildos_world::editing as ed;
     let how = || ed::Entered { status: Status::Known, source: "made-up survey" };
     let mut job = Job::new("Renovation", "test", "2026-11-21");
     let level = ed::storey(&mut job, "ground", "0 ft", "9 ft", how()).unwrap();
@@ -517,7 +517,7 @@ fn a_door_to_demolish_is_filled_in() {
 /// is saved and read back, and when it is removed the rooms are as they were.
 #[test]
 fn a_room_line_parts_two_rooms_where_no_wall_stands() {
-    use plumbline_world::editing as ed;
+    use buildos_world::editing as ed;
     let known = || ed::Entered { status: Status::Known, source: "made-up survey" };
     let mut job = Job::new("Open plan", "test", "2026-11-22");
     let level = ed::storey(&mut job, "ground", "0 ft", "9 ft", known()).unwrap();
@@ -534,14 +534,14 @@ fn a_room_line_parts_two_rooms_where_no_wall_stands() {
     assert!(k.value.is_none() && k.note.contains("its point is in the space Living has"), "{k:?}");
     assert_eq!(status, Status::Known);
     let clashes_before = clashes_of(&mut job, None);
-    let walls_before = plumbline_world::building::storey_totals(&mut job)[0].walls.clone();
+    let walls_before = buildos_world::building::storey_totals(&mut job)[0].walls.clone();
 
     // A room line is under a level and nothing else.
     let root = job.world.get::<Node>(job.root()).map(|n| n.path.clone()).unwrap();
     assert!(ed::room_lines(&mut job, &root, &[[24.0, 0.0], [24.0, 16.0]], known()).unwrap_err().contains("not a level"));
     let loose = job.add(&root, Kind::RoomLine, "loose").unwrap();
     job.put(&loose, RoomLine { line: value::Val::known([[24.0, 0.0], [24.0, 16.0]], "ft", known().source) }).unwrap();
-    assert!(plumbline_world::building::check_whole(&mut job).unwrap_err().contains("has to be directly under"));
+    assert!(buildos_world::building::check_whole(&mut job).unwrap_err().contains("has to be directly under"));
     job.remove(&loose).unwrap();
 
     // The line, Assumed: the two rooms, to the digit.
@@ -563,7 +563,7 @@ fn a_room_line_parts_two_rooms_where_no_wall_stands() {
     assert_eq!(figure(&mut job, &living, "floor_area").unwrap() + figure(&mut job, &kitchen, "floor_area").unwrap(), 550.25);
 
     // It is no wall: not counted, not tested, not priced, not marked.
-    let totals = plumbline_world::building::storey_totals(&mut job);
+    let totals = buildos_world::building::storey_totals(&mut job);
     assert_eq!((totals[0].walls.members, totals[0].walls.value), (walls_before.members, walls_before.value));
     assert_eq!(totals[0].walls.members, 7);
     assert_eq!(clashes_of(&mut job, None), clashes_before);
@@ -592,13 +592,13 @@ fn a_room_line_parts_two_rooms_where_no_wall_stands() {
 
 #[test]
 fn two_layouts_are_set_side_by_side_from_their_own_takeoff_and_estimate() {
-    use plumbline_world::view::{options, OptionFigure::*};
+    use buildos_world::view::{options, OptionFigure::*};
     let (mut a, mut b, mut c) = (addition_layout("Addition 12 ft", 36.0), addition_layout("Addition 16 ft", 40.0), Job::new("Nothing drawn yet", "test", "2026-11-22"));
     c.derive();
     let before = (save(&mut a), save(&mut b), save(&mut c));
     let two = options(&mut [&mut a, &mut b]);
     assert_eq!(two.titles, ["Addition 12 ft", "Addition 16 ft"]);
-    let row = |t: &plumbline_world::view::Options, label: &str| t.rows.iter().find(|r| r.label.contains(label)).unwrap_or_else(|| panic!("no row {label}: {:?}", t.rows.iter().map(|r| &r.label).collect::<Vec<_>>())).clone();
+    let row = |t: &buildos_world::view::Options, label: &str| t.rows.iter().find(|r| r.label.contains(label)).unwrap_or_else(|| panic!("no row {label}: {:?}", t.rows.iter().map(|r| &r.label).collect::<Vec<_>>())).clone();
     // To the figures worked by hand in STATUS.md.
     for (label, x, y, said) in [
         ("Living", 368.125, 368.125, "same"),
@@ -650,7 +650,7 @@ fn two_layouts_are_set_side_by_side_from_their_own_takeoff_and_estimate() {
 /// deep, middles 0.5 ft off the face (35.25) at y = 2.25, 5, 7.25, 54 in up.
 #[test]
 fn a_run_of_cabinet_boxes_stands_along_a_wall_to_the_figures_worked_by_hand() {
-    use plumbline_world::editing as ed;
+    use buildos_world::editing as ed;
     let known = || ed::Entered { status: Status::Known, source: "made-up survey" };
     let assumed = || ed::Entered { status: Status::Assumed, source: "made-up addition plan" };
     let mut job = Job::new("A kitchen", "test", "2026-11-22");
@@ -664,7 +664,7 @@ fn a_run_of_cabinet_boxes_stands_along_a_wall_to_the_figures_worked_by_hand() {
     let kitchen = ed::room(&mut job, &level, "Kitchen", [30.0, 8.0], known()).unwrap();
     ed::room_lines(&mut job, &level, &[[24.0, 0.0], [24.0, 16.0]], assumed()).unwrap();
     // The tool chest: 27 boxes in Division 12, by their codes.
-    let rows: Vec<Vec<String>> = plumbline_world::tables::STARTER_ITEMS
+    let rows: Vec<Vec<String>> = buildos_world::tables::STARTER_ITEMS
         .lines()
         .map(|line| {
             let (mut out, mut cell, mut quoted) = (Vec::new(), String::new(), false);
@@ -679,7 +679,7 @@ fn a_run_of_cabinet_boxes_stands_along_a_wall_to_the_figures_worked_by_hand() {
             out
         })
         .collect();
-    plumbline_world::tables::items_in(&mut job, &rows, None).unwrap();
+    buildos_world::tables::items_in(&mut job, &rows, None).unwrap();
     assert_eq!(ed::box_codes(&mut job).len(), 27);
     let clashes_before = clashes_of(&mut job, None);
 
@@ -731,7 +731,7 @@ fn a_run_of_cabinet_boxes_stands_along_a_wall_to_the_figures_worked_by_hand() {
     // own line, "Countertop", by its area, with no price; it is priced where it stands.)
     job.set_on_line(&top, "unit_cost", Some("Countertop"), Some("$62.00/SF"), Status::Assumed, "made-up price").unwrap();
     job.derive();
-    let est = plumbline_world::view::estimate(&mut job);
+    let est = buildos_world::view::estimate(&mut job);
     let line = est.lines.iter().find(|l| l.path == top && l.description == "Countertop").unwrap();
     assert!((line.amount.value.unwrap() - 1449.25).abs() < 1.0e-9, "{:?}", line.amount);
     // The wall boxes, hung 54 in up.

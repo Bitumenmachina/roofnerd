@@ -16,7 +16,7 @@ A file is picked from a list; nobody types where it lies. The job's menu has **I
 and **Export**; each opens one sheet.
 
 **Import** lists the files of the job's folder, each with what it is, in the words
-`plumbline kind` says (`demos/kind.md`): the same function. One button, **Import**.
+`buildos kind` says (`demos/kind.md`): the same function. One button, **Import**.
 Where a file could be two things ("a price list, or a prior estimate") the sheet asks
 which, once, before anything is read. A kind that needs something more asks for it in
 the sheet: a plan its level and its page; a scan its level; prices how sure they are
@@ -52,12 +52,12 @@ Each step starts from a job made at the command line and saved; the same job is 
 the command line does the thing to one copy and the window to the other.
 
 1. **A CAD drawing as a plan.** Job: one level. Window: Import, pick
-   `plan-inches.dxf` (listed as a plan, a CAD drawing). Command line: `plumbline drawing <job> ground "plan-inches"
+   `plan-inches.dxf` (listed as a plan, a CAD drawing). Command line: `buildos drawing <job> ground "plan-inches"
    --file demos/dxf/plan-inches.dxf`. Check: the two saved jobs are the same; the window
    shows the drawing's lines under the level (a picture); the scale needs no setting (the
    file says inches) and the window says so in the model's words.
 2. **A layer switched off.** On `plan-with-extras.dxf`: one layer off in the window, the
-   same by `plumbline layer <job> <drawing> "<layer>" off`. Check: the saved jobs are the same
+   same by `buildos layer <job> <drawing> "<layer>" off`. Check: the saved jobs are the same
    (`layers_off` holds the one name); the picture shows the layer gone.
 3. **A TIFF of two pages.** Import, pick `two-pages.tif`, page 2. Check: the saved
    job is the command line's with `--page 2`.
@@ -65,7 +65,7 @@ the command line does the thing to one copy and the window to the other.
    `demos/scan-files/make.py`, as `demos/scan-files.sh` makes them). Check: each saved
    job is the command line's `import scan`; the sheet to trace shows under the level.
 5. **Marks on a PDF.** Import, pick `marked-plan.pdf` as a plan: its row and the drawing's panel say the
-   count of measured marks the command line's `plumbline marks` gives for that page.
+   count of measured marks the command line's `buildos marks` gives for that page.
    Import its marks. Check: the saved job is the one `import marks` gives; the estimate
    window shows the lines under the file's name, each Assumed. `unreadable.pdf` is
    refused in the command line's words and the job does not change.

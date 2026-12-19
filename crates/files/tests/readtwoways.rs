@@ -2,10 +2,10 @@
 //! the other two are as they were. Where the file states no unit, every direction is Unknown for that reason, and the disagreement is not
 //! said. The body is made up here, as a reader would give it.
 
-use plumbline_bodies::{Body, Format};
-use plumbline_files::body::bring_body_read;
-use plumbline_files::Flags;
-use plumbline_world::Job;
+use buildos_bodies::{Body, Format};
+use buildos_files::body::bring_body_read;
+use buildos_files::Flags;
+use buildos_world::Job;
 
 fn body(read_two_ways: [bool; 3]) -> Body {
     Body {

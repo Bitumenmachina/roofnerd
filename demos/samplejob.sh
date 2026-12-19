@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # The sample whole house made the way a job is made (DECISIONS.md call 399, contract 399D; the house, the steps and the
 # figures are in demos/samplejob.md, written before it was built). Every name and price is made up.
-# Run from the root:  demos/samplejob.sh      PLUMBLINE_BIN=<a folder holding a built plumbline> uses that one and builds nothing.
+# Run from the root:  demos/samplejob.sh      BUILDOS_BIN=<a folder holding a built buildos> uses that one and builds nothing.
 # Every point says PASS or FAIL with what it read; the script ends non-zero if any is FAIL. On the program as it was,
 # s1 fails (`sixteen <file> --assembled` is refused) and the rest is not run.
 set -uo pipefail
 cd "$(dirname "$0")/.."
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet -p plumbline || exit 1; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos || exit 1; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 FAILS=0
 pass() { echo "PASS $1: $2"; }

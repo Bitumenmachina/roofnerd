@@ -131,9 +131,9 @@ more than its lettering and padding ask (10 + 16), so one, three and four lines 
 and 74 units high at the first step (at x1.50: 28.0, 57.3, 73.3; at x1.30: 28.5, 58.5, 73.8,
 the dots rounded). The script counts the lines over one from 26.
 
-### The clash marks of the made-up whole house (`plumbline sixteen`)
+### The clash marks of the made-up whole house (`buildos sixteen`)
 
-Eleven are in the same space (`plumbline clashes`). By kind, as the Clashes tab
+Eleven are in the same space (`buildos clashes`). By kind, as the Clashes tab
 writes each pair:
 
 | The two things | The pair on the mark |
@@ -180,7 +180,7 @@ script reads both from the map (the tab's rows and the marks' names).
   seven from near (what stood with the longer words of this piece's first round;
   shorter words take no more room).
 - **S8** the made-up roof sample with a run laid over the roof where no room is
-  (the script lays two crossing runs above the ridge with `plumbline run`): the
+  (the script lays two crossing runs above the ridge with `buildos run`): the
   mark is the pair alone, with no comma and no room.
 
 **Red proof**, on the programs of before (`SCRATCH/281WL/bin`): S1 (two lines, the

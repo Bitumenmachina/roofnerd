@@ -2,7 +2,7 @@
 //!
 //! The demonstrations move the real pointer and press the real button. Where to click
 //! used to be copied into each script as a pair of numbers, and every change to the
-//! layout broke every script. With `PLUMBLINE_MAP=<file>` the program writes, whenever
+//! layout broke every script. With `BUILDOS_MAP=<file>` the program writes, whenever
 //! it changes, one line for everything on screen that can be clicked:
 //!
 //!   model<TAB>Wall<TAB>312<TAB>905
@@ -26,7 +26,7 @@ use bevy::ui::{ComputedUiTargetCamera, UiGlobalTransform};
 use bevy::camera::RenderTarget;
 use bevy::window::PrimaryWindow;
 
-use plumbline_world::building::Shape;
+use buildos_world::building::Shape;
 use crate::model::{to_view, Doc, Snapshot};
 use crate::panels::Cameras;
 use crate::scene::MainCamera;
@@ -43,9 +43,9 @@ fn count_frame(file: Option<&str>, n: &mut u64) {
     }
 }
 
-/// Every frame, last of all: the frames drawn so far, for a script that drives the window. Nothing is written unless `PLUMBLINE_MAP` is set.
+/// Every frame, last of all: the frames drawn so far, for a script that drives the window. Nothing is written unless `BUILDOS_MAP` is set.
 pub fn frames(mut n: Local<u64>, mut file: Local<Option<Option<String>>>) {
-    let file = file.get_or_insert_with(|| std::env::var("PLUMBLINE_MAP").ok());
+    let file = file.get_or_insert_with(|| std::env::var("BUILDOS_MAP").ok());
     count_frame(file.as_deref(), &mut n);
 }
 
@@ -148,7 +148,7 @@ pub fn write(
     mut file: Local<Option<Option<String>>>,
     mut said: Local<String>,
 ) {
-    let file = file.get_or_insert_with(|| std::env::var("PLUMBLINE_MAP").ok());
+    let file = file.get_or_insert_with(|| std::env::var("BUILDOS_MAP").ok());
     let (Some(file), Some(cameras)) = (file.as_ref(), cameras) else { return };
     // What the window said, each message once as it changes, as a person reads it: a
     // script that checks the words a person was given reads them from `<file>.said`.

@@ -1,22 +1,22 @@
 //! How tools feel, at the command line (DECISIONS.md call 219, the model's side): a change tried and taken back, a door or a
 //! window moved, a copy and a row of copies, and one search by name.
 //!
-//!   plumbline try <job> <wall|door|window|run|place|move|turn|copy|repeat> <as that verb takes it>
-//!   plumbline copy <job> <thing> --by "6 ft north" [--source "<who copies>"]
-//!   plumbline repeat <job> <thing> --times 4 --apart "3 ft east" [--source "<who copies>"]
-//!   plumbline move <job> <door or window> (--by "5 ft east" | --offset "6 ft" [--to <wall>]) --status <S> --source "<where from>"
-//!   plumbline find <job> "<words>"
+//!   buildos try <job> <wall|door|window|run|place|move|turn|copy|repeat> <as that verb takes it>
+//!   buildos copy <job> <thing> --by "6 ft north" [--source "<who copies>"]
+//!   buildos repeat <job> <thing> --times 4 --apart "3 ft east" [--source "<who copies>"]
+//!   buildos move <job> <door or window> (--by "5 ft east" | --offset "6 ft" [--to <wall>]) --status <S> --source "<where from>"
+//!   buildos find <job> "<words>"
 //!
-//! Every one goes by `plumbline_world::editing`: `try` is `try_change`, and says what the real verb would, in the words it
+//! Every one goes by `buildos_world::editing`: `try` is `try_change`, and says what the real verb would, in the words it
 //! would; nothing is written to the file.
 
 use std::io::Write as _;
 
-use plumbline_world::components::Node;
-use plumbline_world::editing::{self as ed, AtOpening, Change, Entered, HowTall, OpeningTo};
-use plumbline_world::units;
-use plumbline_world::value::Status;
-use plumbline_world::{file, Job, Kind, P2};
+use buildos_world::components::Node;
+use buildos_world::editing::{self as ed, AtOpening, Change, Entered, HowTall, OpeningTo};
+use buildos_world::units;
+use buildos_world::value::Status;
+use buildos_world::{file, Job, Kind, P2};
 
 macro_rules! say {
     ($($arg:tt)*) => {{
@@ -140,7 +140,7 @@ fn along_the_wall(job: &mut Job, door: &str, to: OpeningTo) -> Result<OpeningTo,
     let OpeningTo::Along(d) = to else { return Ok(to) };
     let e = job.find(door).ok_or_else(|| format!("no element {door}"))?;
     let parent = job.world.get::<Node>(e).and_then(|n| n.parent.clone()).ok_or("it is in no wall")?;
-    let w = job.find(&parent).and_then(|x| job.world.get::<plumbline_world::Wall>(x).cloned()).ok_or("its wall is not there")?;
+    let w = job.find(&parent).and_then(|x| job.world.get::<buildos_world::Wall>(x).cloned()).ok_or("its wall is not there")?;
     let line = w.line_ft().ok_or("its wall's line is not known")?;
     let (dx, dy) = (line[1][0] - line[0][0], line[1][1] - line[0][1]);
     // A wall that runs more east and west than north and south is moved east or west; the other, north or south.
@@ -247,7 +247,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
     let (mut job, _) = file::load(&text).map_err(|e| format!("{path}: {e}"))?;
     match cmd {
         "find" => {
-            let [_, _, words] = args else { return Err("find takes a job and the words to find: plumbline find <job> \"lav\"".into()) };
+            let [_, _, words] = args else { return Err("find takes a job and the words to find: buildos find <job> \"lav\"".into()) };
             let found = ed::find_in_job(&mut job, words);
             if found.is_empty() {
                 say!("{}", ed::nothing_said(words));
@@ -260,7 +260,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
             Ok(())
         }
         "try" => {
-            let verb = args.get(2).ok_or("try takes a verb and what it takes: plumbline try <job> wall <level> <type> --points ...")?;
+            let verb = args.get(2).ok_or("try takes a verb and what it takes: buildos try <job> wall <level> <type> --points ...")?;
             // Every other verb that makes or takes away a thing is tried on a copy of the job, and says what the verb says; the file is not touched.
             if matches!(verb.as_str(), "level" | "storey" | "type" | "system" | "footing" | "low-slope" | "drains" | "mark" | "floor" | "room" | "room-line" | "beam" | "post" | "pad" | "remove" | "split" | "fitting" | "connect" | "cabinets") {
                 return try_on_a_copy(path, &text, verb, &args[3..]);
@@ -345,7 +345,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
 
 /// A verb tried on a copy of the job: the reply the verb gives, or the refusal it gives, and the file as it was.
 fn try_on_a_copy(path: &str, text: &str, verb: &str, rest: &[String]) -> Result<(), String> {
-    let dir = std::env::temp_dir().join(format!("plumbline-try-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("buildos-try-{}", std::process::id()));
     std::fs::create_dir_all(&dir).map_err(|e| format!("cannot make room to try it in: {e}"))?;
     let name = std::path::Path::new(path).file_name().map(|n| n.to_owned()).unwrap_or_else(|| "job.json".into());
     let copy = dir.join(name);

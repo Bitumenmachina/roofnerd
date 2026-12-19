@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use plumbline_bodies::{read_here, Format};
+use buildos_bodies::{read_here, Format};
 
 #[test]
 fn a_body_far_from_the_origin_keeps_its_size() {

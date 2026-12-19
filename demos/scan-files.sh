@@ -8,9 +8,9 @@
 # Each step ends the script, with FAIL, when the program does not say what the step expects.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else tools/quiet.sh cargo build --quiet -p plumbline -p plumbline-plans; fi
-B="${PLUMBLINE_BIN:-$PWD/target/debug}"
-P="$B/plumbline"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else tools/quiet.sh cargo build --quiet -p buildos -p buildos-plans; fi
+B="${BUILDOS_BIN:-$PWD/target/debug}"
+P="$B/buildos"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 says() { grep -qF -- "$2" <<<"$3" || { echo "FAIL: $1: not said: $2"; echo "$3" | head -30; exit 1; }; printf '    %s\n' "$2"; }
 notsaid() { if grep -qF -- "$2" <<<"$3"; then echo "FAIL: $1: said, and should not be: $2"; echo "$3" | head -30; exit 1; fi; }
@@ -26,11 +26,11 @@ echo "== The made-up room, as a PLY, as LAS files of several kinds, packed and a
 python3 demos/scan-files/make.py "$T"
 # The writer of the packed and exchange copies is an example of the plans crate, built here only when it is not already built.
 MAKER="$B/examples/made-up-scan-files"
-# Given a program (PLUMBLINE_BIN), the example is taken from beside it and nothing is built: a build beside a timed window run costs it
+# Given a program (BUILDOS_BIN), the example is taken from beside it and nothing is built: a build beside a timed window run costs it
 # clicks. Else it is built, through tools/quiet.sh, which waits for one to end.
 if [ ! -x "$MAKER" ]; then
-  if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "FAIL: $MAKER is not there: build it beside the program (cargo build -p plumbline-plans --example made-up-scan-files) or leave PLUMBLINE_BIN unset"; exit 1; fi
-  echo "building the example that writes the packed and E57 copies"; tools/quiet.sh cargo build --quiet -p plumbline-plans --example made-up-scan-files
+  if [ -n "${BUILDOS_BIN:-}" ]; then echo "FAIL: $MAKER is not there: build it beside the program (cargo build -p buildos-plans --example made-up-scan-files) or leave BUILDOS_BIN unset"; exit 1; fi
+  echo "building the example that writes the packed and E57 copies"; tools/quiet.sh cargo build --quiet -p buildos-plans --example made-up-scan-files
 fi
 "$MAKER" "$T/room.las" "$T"
 ls "$T" | tr '\n' ' '; echo
@@ -89,7 +89,7 @@ refused "degrees" "degrees of latitude and longitude, which are not lengths" R d
 refused "two units" "it says feet across and meters up: say which it is with --units m or --units ft" R mixed.las
 printf 'solid not a scan\n' > "$T/not.xyz"
 refused "a file that is none of them" "nor a LAS, LAZ or E57 file" R not.xyz
-refused "a scan handed over as a drawing" "it is a LAS scan, a cloud of points, not a drawing: bring it in with \`plumbline import scan\`" "$P" drawing "$T/refuse/job.json" "$(level refuse)" "scan as drawing" --file "$T/room.las" --status Assumed --source "x"
+refused "a scan handed over as a drawing" "it is a LAS scan, a cloud of points, not a drawing: bring it in with \`buildos import scan\`" "$P" drawing "$T/refuse/job.json" "$(level refuse)" "scan as drawing" --file "$T/room.las" --status Assumed --source "x"
 cmp -s "$T/refuse/job.json" "$T/refuse/before.json" || { echo "FAIL: a refused scan changed the job"; exit 1; }
 echo "    the job is as it was after each"
 echo
@@ -164,5 +164,5 @@ echo "== 7. Nothing of the sample whole house moves =="
 "$P" sixteen "$T/house.json" >/dev/null
 SUM="$(sha256sum "$T/house.json" | cut -c1-16)"
 [ "$SUM" = "880d9fd3c364b5f7" ] || { echo "FAIL: the sample whole house is $SUM, not 880d9fd3c364b5f7"; exit 1; }
-echo "    plumbline sixteen: sha256 $SUM"
+echo "    buildos sixteen: sha256 $SUM"
 echo "PASS: a scanner's own files (LAS, LAZ, E57) read down the same road as a PLY: the same room, the same sheet, Assumed, units and up said, what cannot be read refused by name"

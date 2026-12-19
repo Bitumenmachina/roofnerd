@@ -1,6 +1,6 @@
 //! The rule of call 242 point 1 as call 247 put it right, over files made up and kept in demos/ and library/.
 
-use plumbline_files::kind;
+use buildos_files::kind;
 
 fn at(path: &str) -> String {
     format!("{}/../../{path}", env!("CARGO_MANIFEST_DIR"))

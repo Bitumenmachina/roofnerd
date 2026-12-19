@@ -3,12 +3,12 @@
 //! boxes to the sizes they had, the nine new items to what they are, and the two tables out and in again to the byte.
 //! Every figure is made up or a typical size, and Assumed.
 
-use plumbline_world::building::forms::Form;
-use plumbline_world::building::shape::{self, csv_rows};
-use plumbline_world::file::{load, save};
-use plumbline_world::tables;
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_world::building::forms::Form;
+use buildos_world::building::shape::{self, csv_rows};
+use buildos_world::file::{load, save};
+use buildos_world::tables;
+use buildos_world::value::Status;
+use buildos_world::*;
 
 /// The fourteen new shapes, in the order of the forms after the thirteen.
 const NEW_SHAPES: [&str; 14] = [

@@ -3,10 +3,10 @@
 //! no size is written with its place and no body, and comes back with its size Unknown. Everything is made up. The
 //! figures are those of STATUS.md ("A corner board as tall as its wall at that corner: a demonstration", the part on a model).
 
-use plumbline_ifc::{import, write::export};
-use plumbline_world::editing::{self as ed, Entered};
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_ifc::{import, write::export};
+use buildos_world::editing::{self as ed, Entered};
+use buildos_world::value::Status;
+use buildos_world::*;
 
 const WHEN: &str = "2026-01-31T09:30:00";
 const MADE: Entered = Entered { status: Status::Known, source: "made-up survey" };
@@ -33,7 +33,7 @@ fn segment(job: &mut Job, kind: Kind) -> Vec<(String, Segment)> {
     q.iter(&job.world).filter(|(_, k, _)| **k == kind).map(|(n, _, s)| (n.path.clone(), s.clone())).collect()
 }
 
-fn brought(text: &str) -> (Job, plumbline_ifc::Brought) {
+fn brought(text: &str) -> (Job, buildos_ifc::Brought) {
     let mut back = Job::new("brought in (not a real job)", "test", "test");
     let b = import(&mut back, text.as_bytes(), "framing.ifc", HOW).unwrap();
     back.derive();

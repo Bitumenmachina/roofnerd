@@ -5,8 +5,8 @@
 // `lib.rs`'s own pin does; the rest build the smallest fixture that puts the
 // claim beyond doubt.
 
-use plumbline_roofing::geom::{offset_ring, signed_area, Point};
-use plumbline_roofing::{taper, walls, Document};
+use buildos_roofing::geom::{offset_ring, signed_area, Point};
+use buildos_roofing::{taper, walls, Document};
 use serde_json::json;
 use std::fs;
 use std::path::PathBuf;
@@ -21,8 +21,8 @@ fn demo() -> serde_json::Value {
     json!({ "conditions": part("conditions.json"), "pages": part("pages/pages.json") })
 }
 
-fn solved_walls(document: &serde_json::Value) -> plumbline_roofing::SolvedWalls {
-    plumbline_roofing::solve(document, 1).expect("the job solves").walls
+fn solved_walls(document: &serde_json::Value) -> buildos_roofing::SolvedWalls {
+    buildos_roofing::solve(document, 1).expect("the job solves").walls
 }
 
 /// `FLASH_SF` is the exact sum of trapezoids, not the two-point guess a naive

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Posts, beams and pad footings in the takeoff; a size written "5/4 x 6" (calls 291 and 319). From an empty job, with the command
-# line: a box with a strip footing, a beam, two posts and two pads; `plumbline takeoff` lists the pads, their concrete, the posts
+# line: a box with a strip footing, a beam, two posts and two pads; `buildos takeoff` lists the pads, their concrete, the posts
 # and the beam under the level, after the strip footings and before the floors, each from the model's own figures; marked work
 # said three ways; a pad of unknown thickness left out by name; and trim lines written "5/4 x 6" and "1 x 8" drawn at their size,
 # with no quantity or price moving. The seven points of demos/structure-takeoff.md, each figure as that page works it by hand.
@@ -9,8 +9,8 @@
 # Every step fails the script if the program does not say what the step expects.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet -p plumbline; fi
-P="${PLUMBLINE_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/plumbline"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos; fi
+P="${BUILDOS_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/buildos"
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
 J="$T/job.json"

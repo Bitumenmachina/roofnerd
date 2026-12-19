@@ -1,13 +1,13 @@
 //! Call 176: what a wall carries and what it stands on, worked from what is drawn above and
 //! below it. Every house here is made up; every figure is worked by hand beside its assert.
 
-use plumbline_world::carries::{self, JoistWay};
-use plumbline_world::editing as ed;
-use plumbline_world::file::{load, save};
-use plumbline_world::solve;
-use plumbline_world::value::Status;
-use plumbline_world::vif::vif;
-use plumbline_world::*;
+use buildos_world::carries::{self, JoistWay};
+use buildos_world::editing as ed;
+use buildos_world::file::{load, save};
+use buildos_world::solve;
+use buildos_world::value::Status;
+use buildos_world::vif::vif;
+use buildos_world::*;
 
 fn known() -> ed::Entered<'static> {
     ed::Entered { status: Status::Known, source: "made-up survey" }

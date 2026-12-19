@@ -3,10 +3,10 @@
 //! high; its tank 16 in across, from the back to 6.5 in out, up from 12 in to 30; its bowl, round, 14.4 in across,
 //! from 7.8 in out to 26, up from 4 in to 12.
 
-use plumbline_world::building::shape::{self, csv_rows};
-use plumbline_world::file;
-use plumbline_world::tables;
-use plumbline_world::*;
+use buildos_world::building::shape::{self, csv_rows};
+use buildos_world::file;
+use buildos_world::tables;
+use buildos_world::*;
 
 const CLOSET: &str = "Shape,Made of,Form,Across from,Across to,Back from,Back to,Up from,Up to
 wall-hung closet,porcelain,box,-width / 2,width / 2,0,0.25 * depth,0.4 * height,height
@@ -97,7 +97,7 @@ fn a_job_that_names_no_shape_of_its_own_saves_as_it_always_did() {
     assert!(back.shapes.is_empty());
     assert_eq!(file::save(&mut back), text);
     // The starter shapes are the program's: bringing them in again carries nothing.
-    let said = tables::shapes_in(&mut j, &csv_rows(plumbline_world::tables::STARTER_SHAPES), None).unwrap();
+    let said = tables::shapes_in(&mut j, &csv_rows(buildos_world::tables::STARTER_SHAPES), None).unwrap();
     assert!(j.shapes.is_empty(), "{said:?}");
     // call 233: the starter chest grew
     assert_eq!(said.same, 27);

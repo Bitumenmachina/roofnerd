@@ -1,11 +1,11 @@
 //! What each thing is finished with, read from what is priced on it (DECISIONS.md call
 //! 58). Every job and every line here is made up.
 
-use plumbline_world::editing::{self as ed, Entered, Top};
-use plumbline_world::file::{load, save};
-use plumbline_world::finish::{self, Cladding, Leaf, Lites, Outside, Roofing, Sash};
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_world::editing::{self as ed, Entered, Top};
+use buildos_world::file::{load, save};
+use buildos_world::finish::{self, Cladding, Leaf, Lites, Outside, Roofing, Sash};
+use buildos_world::value::Status;
+use buildos_world::*;
 
 const KNOWN: Entered = Entered { status: Status::Known, source: "made-up plan" };
 
@@ -261,7 +261,7 @@ fn a_shed_in_a_courtyard_and_a_wall_that_runs_on_past_the_house() {
 /// Call 141: a roof priced whole dresses its planes; a plane with its own roofing keeps it.
 #[test]
 fn a_roof_priced_whole_dresses_its_planes() {
-    use plumbline_world::*;
+    use buildos_world::*;
     let mut job = sample::house();
     let roof = {
         let mut q = job.world.query::<(&Node, &Kind)>();

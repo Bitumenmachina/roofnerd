@@ -20,7 +20,7 @@ use crate::panels::{one_line, pretty, tally_chips, wordmark, Cameras};
 use crate::scene::{self, Drawing, Orbit, Pen, SceneMesh, SlotMesh, Solids, View};
 use crate::sheet::SheetWindow;
 use crate::theme::{self, rounded, text, Fonts, Weight};
-use plumbline_world::editing::snap;
+use buildos_world::editing::snap;
 
 /// What the second window shows.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -324,7 +324,7 @@ fn toggle_layer(doc: &mut Doc, n: usize, i: usize) {
 
 /// What a half can look at, in the order the chooser lists it: the levels from the lowest, then the drawings.
 pub fn choices(snap: &Snapshot) -> Vec<(Look, String)> {
-    let mut levels: Vec<&plumbline_world::building::StoreyTotals> = snap.storeys.iter().collect();
+    let mut levels: Vec<&buildos_world::building::StoreyTotals> = snap.storeys.iter().collect();
     levels.sort_by(|a, b| a.elevation.unwrap_or(0.0).total_cmp(&b.elevation.unwrap_or(0.0)));
     let mut out: Vec<(Look, String)> = levels.iter().map(|s| (Look::Level(s.path.clone()), pretty(&s.name))).collect();
     out.extend(snap.drawings.iter().map(|l| (Look::Sheet(l.path.clone()), l.name.clone())));
@@ -338,11 +338,11 @@ fn name_of(snap: &Snapshot, look: &Look) -> String {
 /// What the first plan looks at when nothing has been chosen: the level the model window is looking into, else the lowest level at or above the ground that
 /// has walls, else the lowest. The second plan: the next level up, else the same.
 fn default_look(snap: &Snapshot, model_level: Option<&str>, n: usize, first: Option<&Look>) -> Option<Look> {
-    let mut levels: Vec<&plumbline_world::building::StoreyTotals> = snap.storeys.iter().collect();
+    let mut levels: Vec<&buildos_world::building::StoreyTotals> = snap.storeys.iter().collect();
     levels.sort_by(|a, b| a.elevation.unwrap_or(0.0).total_cmp(&b.elevation.unwrap_or(0.0)));
     if n == 0 {
         let wanted = model_level.and_then(|p| levels.iter().find(|s| s.path == p)).map(|s| s.path.clone());
-        let above: Vec<&&plumbline_world::building::StoreyTotals> = levels.iter().filter(|s| s.elevation.unwrap_or(0.0) >= -0.01).collect();
+        let above: Vec<&&buildos_world::building::StoreyTotals> = levels.iter().filter(|s| s.elevation.unwrap_or(0.0) >= -0.01).collect();
         let walled = above.iter().find(|s| s.walls.value.unwrap_or(0.0) > 0.0).or(above.first()).map(|s| s.path.clone());
         return wanted.or(walled).or_else(|| levels.first().map(|s| s.path.clone())).map(Look::Level);
     }
@@ -376,7 +376,7 @@ fn ground_of(snap: &Snapshot, look: &Look) -> ([f64; 2], [f64; 2]) {
             let mut lo = [f64::MAX; 2];
             let mut hi = [f64::MIN; 2];
             for p in snap.drawn.iter().filter(|p| p.storey.as_deref() == Some(path.as_str())) {
-                if let plumbline_world::building::Shape::Wall { a, b, .. } = &p.shape {
+                if let buildos_world::building::Shape::Wall { a, b, .. } = &p.shape {
                     for q in [a, b] {
                         lo = [lo[0].min(q[0]), lo[1].min(q[1])];
                         hi = [hi[0].max(q[0]), hi[1].max(q[1])];
@@ -554,7 +554,7 @@ pub fn rebuild(
                 let mut drawing = Drawing { reach: main_drawing.reach, ..Drawing::default() };
                 scene::build_house(&mut commands, &mut doc, &snap, &plans, &solids, &mut meshes, &mut materials, &mut images, &mut patterns, &mut drawing, &view);
                 // The paper: white as it is given, under the lowest thing drawn, as the model window's ground is on plan.
-                let lowest = snap.drawn.iter().filter_map(|p| match &p.shape { plumbline_world::building::Shape::Wall { base, .. } => Some(*base as f32), _ => None }).fold(0.0_f32, f32::min);
+                let lowest = snap.drawn.iter().filter_map(|p| match &p.shape { buildos_world::building::Shape::Wall { base, .. } => Some(*base as f32), _ => None }).fold(0.0_f32, f32::min);
                 let paper = materials.add(StandardMaterial { base_color: Color::WHITE, unlit: true, ..default() });
                 view.tag(commands.spawn((Mesh3d(meshes.add(Plane3d::default().mesh().size(24000.0, 24000.0))), MeshMaterial3d(paper), Transform::from_xyz(0.0, lowest - 0.54, 0.0), NotShadowCaster, Pickable::IGNORE)));
                 h.drawing = drawing;
@@ -832,7 +832,7 @@ fn inner(doc: &mut Doc, second: &mut Second, snap: &Snapshot, plans: &crate::pla
         second.halves[n].said = theme::spoken(&said);
     }
     // Frame times, to the map's own folder: one line a frame while a plan's view moves, so that a demonstration reads what a frame costs.
-    let file = trace.get_or_insert_with(|| std::env::var("PLUMBLINE_MAP").ok().map(|f| format!("{f}.halfview")));
+    let file = trace.get_or_insert_with(|| std::env::var("BUILDOS_MAP").ok().map(|f| format!("{f}.halfview")));
     if let Some(file) = file.as_ref() {
         use std::io::Write;
         for n in 0..on {

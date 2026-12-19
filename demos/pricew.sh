@@ -17,10 +17,10 @@ for tool in xvfb-run xdotool; do
 done
 ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 [ -e "$ICD" ] || { echo "demos/pricew.sh needs a Vulkan driver; none at $ICD (set VK_ICD_FILENAMES)"; exit 2; }
-# PLUMBLINE_BIN names a folder holding a program already built: it is used as it is and
+# BUILDOS_BIN names a folder holding a program already built: it is used as it is and
 # nothing is built (so that a long run is not changed under it by work in the tree).
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"; APP="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline-app"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"; APP="${BUILDOS_BIN:-$PWD/target/debug}/buildos-app"
 OUT="${1:-$PWD/demos/captured/price}"; mkdir -p "$OUT"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 J="$T/job.json"
@@ -53,7 +53,7 @@ open_window "$J"
 place_box wall 9.4 -0.25 2.35 14.5 -0.25 4.4
 place_xy 11.4 -0.25 3.5; WX=\$PX; WY=\$PY
 shot                                    # 01 as opened: a bare house
-grep -P '^model\tTag ' "\$PLUMBLINE_MAP" > "\$T/tags-01.txt" || : > "\$T/tags-01.txt"   # the roof's tags as it opened (call 279, demos/tagsw.md)
+grep -P '^model\tTag ' "\$BUILDOS_MAP" > "\$T/tags-01.txt" || : > "\$T/tags-01.txt"   # the roof's tags as it opened (call 279, demos/tagsw.md)
 on "Sample assemblies"; park
 shot                                    # 02 the sample assemblies brought in
 click \$WX \$WY                          # the south wall, between its door and its window

@@ -84,7 +84,7 @@ pub(crate) fn one_face_one_wall(walls: &mut [Wall]) {
             };
             if let Some((doubted, by, d)) = verdict {
                 let along = alongside(&walls[by], &walls[doubted]).map_or(0.0, |x| x.1);
-                doubts.push((doubted, format!("its face lies {} from wall {} along {} of it, where it already has its faces: the same face seen again, or something against it", plumbline_units(d), by + 1, plumbline_units(along))));
+                doubts.push((doubted, format!("its face lies {} from wall {} along {} of it, where it already has its faces: the same face seen again, or something against it", buildos_units(d), by + 1, buildos_units(along))));
             }
         }
     }

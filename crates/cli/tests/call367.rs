@@ -2,7 +2,7 @@
 
 use std::process::Command;
 
-const BIN: &str = env!("CARGO_BIN_EXE_plumbline");
+const BIN: &str = env!("CARGO_BIN_EXE_buildos");
 
 fn run(args: &[&str]) -> (i32, String) {
     let out = Command::new(BIN).args(args).output().unwrap();
@@ -33,7 +33,7 @@ fn s(v: &[&str]) -> Vec<String> {
 
 /// A job with the starter assemblies, a level, a wall type and four walls: its file, the walls.
 fn cottage(tag: &str) -> (String, Vec<String>) {
-    let d = std::env::temp_dir().join(format!("plumbline-367-{tag}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("buildos-367-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     let j = d.join("c.json").to_string_lossy().to_string();

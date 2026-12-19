@@ -1,9 +1,9 @@
 //! Call 209, the model's side of points 2, 3, 4, 5 and 8 (contract 209M). Every figure is made up and worked by hand.
 
-use plumbline_world::editing::{self as ed, Entered};
-use plumbline_world::units::{parse_length, Len};
-use plumbline_world::value::{Status, Val};
-use plumbline_world::*;
+use buildos_world::editing::{self as ed, Entered};
+use buildos_world::units::{parse_length, Len};
+use buildos_world::value::{Status, Val};
+use buildos_world::*;
 
 const KNOWN: Entered = Entered { status: Status::Known, source: "made-up plan" };
 
@@ -152,7 +152,7 @@ fn point_8_the_building_and_the_tool_chest_are_counted_apart() {
     let both = view::tally(&elements);
     let apart = view::tallies(&mut job, &elements);
     assert_eq!(apart.building, (0, 0, 0), "an empty job has nothing of the building to count");
-    // Each item shows (`plumbline show`): what it is, its trade and its shape (3 with no mark: Known), its width, depth and height
+    // Each item shows (`buildos show`): what it is, its trade and its shape (3 with no mark: Known), its width, depth and height
     // (3 Assumed, from a catalog), its maker and model (2 Unknown). Two items: 6, 6 and 4.
     assert_eq!(apart.chest, (6, 6, 4), "{apart:?}");
     assert_eq!(apart.total(), both);

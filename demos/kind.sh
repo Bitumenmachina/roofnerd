@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# What a file is (call 242 point 1): `plumbline kind <file> [<file> ...]` says what each file is, one line to a file, by the
+# What a file is (call 242 point 1): `buildos kind <file> [<file> ...]` says what each file is, one line to a file, by the
 # one rule that the window's Bring in list also calls (crates/files). The figures are worked by hand in demos/kind.md.
 # Run from the repository root:  demos/kind.sh   Every step fails the script (FAIL) if the program does not say what it expects.
-# Call 247 ruled the five library files; `plumbline kind` prints what a file is said to be, and the readers' whole answer (what else
+# Call 247 ruled the five library files; `buildos kind` prints what a file is said to be, and the readers' whole answer (what else
 # would take it) is printed by crates/files/examples/taken-by.rs, built here as scan-files.sh builds its example.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet -p plumbline -p plumbline-plans; fi
-B="${PLUMBLINE_BIN:-$PWD/target/debug}"
-P="$B/plumbline"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos -p buildos-plans; fi
+B="${BUILDOS_BIN:-$PWD/target/debug}"
+P="$B/buildos"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 fails=0
 # one FILE WORDS: the line for FILE is exactly "FILE: WORDS"
@@ -18,7 +18,7 @@ begins() { local got; got="$("$P" kind "$1")"; case "$got" in "$1: $2"*) printf 
 
 echo "== 1. Plans: a PDF, a PDF with measured marks, one that does not open, pictures, a TIFF, a CAD drawing =="
 one demos/plans/made-up-plan.pdf "a plan, or a maker's sheet"
-# marked-plan.pdf: seven marks on its page, of which one is a note: six measure something (`plumbline marks` says 7 marks, 1 note)
+# marked-plan.pdf: seven marks on its page, of which one is a note: six measure something (`buildos marks` says 7 marks, 1 note)
 one demos/marks/marked-plan.pdf "a plan, with 6 measured marks, or a maker's sheet"
 # unreadable.pdf opens (it is the marks on it that are not read: 4 marks, 1 length that measures, 3 not read)
 one demos/marks/unreadable.pdf "a plan, with 1 measured mark (3 more not read), or a maker's sheet"
@@ -33,7 +33,7 @@ one demos/dxf/plan-inches.dxf "a plan (a CAD drawing)"
 echo "== 2. Scans: by ending, each file made up by demos/scan-files/make.py =="
 python3 demos/scan-files/make.py "$T" >/dev/null
 MAKER="$B/examples/made-up-scan-files"
-[ -x "$MAKER" ] || cargo build --quiet -p plumbline-plans --example made-up-scan-files
+[ -x "$MAKER" ] || cargo build --quiet -p buildos-plans --example made-up-scan-files
 "$MAKER" "$T/room.las" "$T" >/dev/null
 for e in ply las laz e57; do one "$T/room.$e" "a scan"; done
 
@@ -80,7 +80,7 @@ if [ "$sum_before" = "$sum_after" ]; then echo "    no file changed"; else echo 
 
 echo "== 8. Saying otherwise: every kind whose reader would take a file, what it is said to be first (not what \`kind\` prints) =="
 TAKEN="$B/examples/taken-by"
-[ -x "$TAKEN" ] || cargo build --quiet -p plumbline-files --example taken-by
+[ -x "$TAKEN" ] || cargo build --quiet -p buildos-files --example taken-by
 got="$("$TAKEN" demos/tables/tinners-yard.xlsx)"
 if [ "$got" = "demos/tables/tinners-yard.xlsx: a price list | a prior estimate | my database" ]; then printf '    %s\n' "$got"; else echo "FAIL: tinners-yard.xlsx is taken by: $got"; fails=1; fi
 echo "    (printed, not judged:)"

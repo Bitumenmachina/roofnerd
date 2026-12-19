@@ -16,7 +16,7 @@
 #   d2 the same with the siding's quantity typed by hand first
 #   e  the trim demonstration's house from the home view: a swing begun on the ground, and one begun on a wall's corner
 #
-# Run from the repository root:  [PLUMBLINE_BIN=<folder>] [ONLY="a b c"] demos/fixes197w.sh [folder for the pictures]
+# Run from the repository root:  [BUILDOS_BIN=<folder>] [ONLY="a b c"] demos/fixes197w.sh [folder for the pictures]
 # It drives the real program with a real pointer and keyboard on a virtual display (xvfb-run, xdotool, a Vulkan driver).
 # The jobs and every figure are made up (no real job data). Every step fails the script if the program does not do what the
 # step says. A picture is looked at by a person: what each shows is said in STATUS.md.
@@ -28,8 +28,8 @@ done
 python3 -c "import PIL" 2>/dev/null || { echo "demos/fixes197w.sh needs python's PIL, to read the pictures' sizes"; exit 2; }
 ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 [ -e "$ICD" ] || { echo "demos/fixes197w.sh needs a Vulkan driver; none at $ICD (set VK_ICD_FILENAMES)"; exit 2; }
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"; APP="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline-app"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"; APP="${BUILDOS_BIN:-$PWD/target/debug}/buildos-app"
 OUT="${1:-$PWD/demos/captured/fixes197w}"; mkdir -p "$OUT"
 ONLY="${ONLY:-a b c d d2 e}"
 T="$(mktemp -d)"; trap '[ -z "${FIXES_KEEP:-}" ] || cp -r "$T" "$FIXES_KEEP"; rm -rf "$T"' EXIT
@@ -109,7 +109,7 @@ shot; keep_map 05                           # 05 Bought and set picked: what the
 sheet "Estimate"; sleep 5; park
 shot; keep_map 06                           # 06 the sheet's Estimate: the heater's four lines
 n=0
-while [ -z "$(awk -F'\t' '$1=="sheet" && $2 ~ /^Quantity of Water heater, 50 gal on Water heater/ {print $2; exit}' "$PLUMBLINE_MAP")" ] && [ "$n" -lt 40 ]; do xdotool mousemove 2000 600; drawn_for 2 0.5; xdotool click 5; drawn_for 2 1.5; n=$((n + 1)); done
+while [ -z "$(awk -F'\t' '$1=="sheet" && $2 ~ /^Quantity of Water heater, 50 gal on Water heater/ {print $2; exit}' "$BUILDOS_MAP")" ] && [ "$n" -lt 40 ]; do xdotool mousemove 2000 600; drawn_for 2 0.5; xdotool click 5; drawn_for 2 1.5; n=$((n + 1)); done
 sleep 2; shot; keep_map 06b                 # 07 the heater's lines in view
 # There is no field on the sheet for the price of a line made of a material: its price is the price list's. The window's way to a
 # price for the heater is Import, Price list: a list of one row, the heater under the name the price list knows it by.
@@ -128,7 +128,7 @@ for n in 01 02 03 04 05 06 07 08 09; do
 done
 echo "  18 pictures saved to $OUT/a"
 # 1 (point 10). By hand: two vanities, both on the first level, not priced: the sheet lists them there by kind and count, and
-# the estimate says so; the top bar's count and `plumbline estimate` (the model's) give the same 2.
+# the estimate says so; the top bar's count and `buildos estimate` (the model's) give the same 2.
 "$P" estimate "$T/a-vanities.json" > "$T/a-est.txt"
 says "$T/a-est.txt" "nothing is priced on 2 things that could be (2 furnishings)"
 python3 -I - "$T/map-a-02.txt" "$T/map-a-03.txt" <<'PY'

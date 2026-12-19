@@ -15,11 +15,11 @@
 #  12. three shapes kept, an item drawn as the last: all three written out, and brought into a new job
 #  13. a figure typed on the vanity: refused on the vanity itself, first; then on the smaller item a shape is also tried on
 #  14. a block with no thickness, and one written backwards: refused
-# Run from the repository root:  PLUMBLINE_BIN=<a folder with plumbline> demos/judged-1125b.sh   (without it the script builds the command-line program)
+# Run from the repository root:  BUILDOS_BIN=<a folder with buildos> demos/judged-1125b.sh   (without it the script builds the command-line program)
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet -p plumbline; fi
-P="${PLUMBLINE_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/plumbline"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos; fi
+P="${BUILDOS_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/buildos"
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
 K=(--status Known --source "made-up plan")

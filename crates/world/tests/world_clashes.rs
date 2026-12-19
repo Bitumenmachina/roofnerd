@@ -1,7 +1,7 @@
-use plumbline_world::file::{load, save};
-use plumbline_world::sample::sample;
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_world::file::{load, save};
+use buildos_world::sample::sample;
+use buildos_world::value::Status;
+use buildos_world::*;
 
 #[allow(dead_code)]
 mod common;
@@ -9,8 +9,8 @@ use common::{measure_of, path_named, drawn, ducted, clashes_of, about};
 
 #[test]
 fn two_things_in_one_space_clash_and_two_things_close_clash_only_when_a_clearance_is_asked() {
-    use plumbline_world::building::clash::clashes;
-    use plumbline_world::editing as ed;
+    use buildos_world::building::clash::clashes;
+    use buildos_world::editing as ed;
     let how = ed::Entered { status: Status::Known, source: "made-up plan" };
     let (mut job, s, ..) = drawn();
     // Two boxes 2 ft each way on the floor, their middles 1.5 ft apart: they overlap by
@@ -46,7 +46,7 @@ fn two_things_in_one_space_clash_and_two_things_close_clash_only_when_a_clearanc
 
 #[test]
 fn runs_clash_by_how_far_their_surfaces_are_in_each_other() {
-    use plumbline_world::editing as ed;
+    use buildos_world::editing as ed;
     let how = ed::Entered { status: Status::Known, source: "made-up plan" };
     let (mut job, s, ..) = drawn();
     let duct = ed::segment_type(&mut job, "6 in round", Kind::Duct, "6 in", None, how).unwrap();
@@ -103,8 +103,8 @@ fn runs_clash_by_how_far_their_surfaces_are_in_each_other() {
 /// it as before, in each of the two pieces, at the same place.
 #[test]
 fn a_run_cut_where_another_crosses_it_still_clashes_by_as_much() {
-    use plumbline_world::building::clash::clashes;
-    use plumbline_world::editing as ed;
+    use buildos_world::building::clash::clashes;
+    use buildos_world::editing as ed;
     let how = ed::Entered { status: Status::Known, source: "made-up plan" };
     let (mut job, s, ..) = drawn();
     let duct = ed::segment_type(&mut job, "8 in round", Kind::Duct, "8 in", None, how).unwrap();
@@ -149,8 +149,8 @@ fn a_run_cut_where_another_crosses_it_still_clashes_by_as_much() {
 
 #[test]
 fn a_run_through_a_wall_is_a_hole_to_cut_and_what_is_joined_is_not_a_clash() {
-    use plumbline_world::building::clash::clashes;
-    use plumbline_world::editing as ed;
+    use buildos_world::building::clash::clashes;
+    use buildos_world::editing as ed;
     let how = ed::Entered { status: Status::Known, source: "made-up plan" };
     let (mut job, s, wt, _, nt) = drawn();
     let pipe = ed::segment_type(&mut job, "3/4 in", Kind::Pipe, "3/4 in", None, how).unwrap();
@@ -195,14 +195,14 @@ fn a_run_through_a_wall_is_a_hole_to_cut_and_what_is_joined_is_not_a_clash() {
 
 #[test]
 fn j12_1_a_wall_drawn_over_another_is_refused_by_the_verbs_and_on_load() {
-    use plumbline_world::editing as ed;
-    use plumbline_world::Wall;
+    use buildos_world::editing as ed;
+    use buildos_world::Wall;
     let how = ed::Entered { status: Status::Known, source: "made-up plan" };
     let (mut job, s, wt, ..) = drawn();
     // 20 ft by 10 ft, closed: 60 LF of wall.
     let made = ed::walls(&mut job, &s, &wt, &[[0.0, 0.0], [20.0, 0.0], [20.0, 10.0], [0.0, 10.0]], true, ed::Top::Height("9 ft"), how).unwrap();
     let before = save(&mut job);
-    let total = |job: &mut Job| plumbline_world::building::storey_totals(job)[0].walls.value;
+    let total = |job: &mut Job| buildos_world::building::storey_totals(job)[0].walls.value;
     assert_eq!(total(&mut job), Some(60.0));
     // The judge's three: a wall on the south wall, a wall on part of the north wall, and
     // two points closed back on themselves.
@@ -223,7 +223,7 @@ fn j12_1_a_wall_drawn_over_another_is_refused_by_the_verbs_and_on_load() {
     let upper = Wall { base_offset: Some(Val::known(Len::One(9.0), "ft", "made-up plan")), ..Wall::tall(Val::known(wt.clone(), "", "made-up plan"), Val::known([[0.0, 0.0], [20.0, 0.0]], "ft", "made-up plan"), Val::known(Len::One(3.0), "ft", "made-up plan")) };
     let over = job.add(&s, Kind::Wall, "gable above").unwrap();
     job.put(&over, upper.clone()).unwrap();
-    plumbline_world::building::check_whole(&mut job).unwrap();
+    buildos_world::building::check_whole(&mut job).unwrap();
     // The same wall with no base of its own is on the south wall: a file that holds it is refused.
     job.put(&over, Wall { base_offset: None, ..upper }).unwrap();
     assert!(load(&save(&mut job)).err().unwrap().contains("counted twice"));
@@ -231,9 +231,9 @@ fn j12_1_a_wall_drawn_over_another_is_refused_by_the_verbs_and_on_load() {
 
 #[test]
 fn j12_2_3_14_what_something_still_rests_on_is_not_removed() {
-    use plumbline_world::editing as ed;
+    use buildos_world::editing as ed;
     // What a roof's footprint solves would come back: the house's roof planes and hips.
-    let mut job = plumbline_world::sample::house();
+    let mut job = buildos_world::sample::house();
     let solved: Vec<(String, Kind)> = {
         let mut q = job.world.query::<(&Node, &Kind, &Solved)>();
         q.iter(&job.world).map(|(n, k, _)| (n.path.clone(), *k)).collect()
@@ -259,7 +259,7 @@ fn j12_2_3_14_what_something_still_rests_on_is_not_removed() {
     assert!(why.contains(&format!("{plane} is the plane")) && lines.iter().take(3).all(|l| why.contains(l.as_str())), "{why}");
     assert_eq!(save(&mut job), before);
     // A material something is made of.
-    let mut job = plumbline_world::sample::priced();
+    let mut job = buildos_world::sample::priced();
     let material = {
         let mut q = job.world.query::<(&Node, &Kind)>();
         let all: Vec<(String, String, Kind)> = q.iter(&job.world).map(|(n, k)| (n.path.clone(), n.name.clone(), *k)).collect();
@@ -286,8 +286,8 @@ fn j12_2_3_14_what_something_still_rests_on_is_not_removed() {
 
 #[test]
 fn j12_4_5_12_a_run_on_the_wrong_system_an_opening_off_its_wall_and_a_top_held_to_nothing_above() {
-    use plumbline_world::editing as ed;
-    use plumbline_world::InSystem;
+    use buildos_world::editing as ed;
+    use buildos_world::InSystem;
     let how = ed::Entered { status: Status::Known, source: "made-up plan" };
     let (mut job, s, wt, dt, _) = drawn();
     let duct = ed::segment_type(&mut job, "6 in round", Kind::Duct, "6 in", None, how).unwrap();
@@ -318,7 +318,7 @@ fn j12_4_5_12_a_run_on_the_wrong_system_an_opening_off_its_wall_and_a_top_held_t
     assert!(ed::opening(&mut job, &wall[0], Kind::Door, &dt, ed::OnWall::Point([5.0, 4.0 / 12.0]), "0 ft", how).is_err());
     assert_eq!(save(&mut job), before);
     let door = ed::opening(&mut job, &wall[0], Kind::Door, &dt, ed::OnWall::Point([5.0, -2.0 / 12.0]), "0 ft", how).unwrap();
-    assert_eq!(job.find(&door).and_then(|e| job.world.get::<plumbline_world::Opening>(e).map(|o| o.offset.feet())).unwrap(), Some(5.0));
+    assert_eq!(job.find(&door).and_then(|e| job.world.get::<buildos_world::Opening>(e).map(|o| o.offset.feet())).unwrap(), Some(5.0));
 
     // A wall's top held to its own storey, or to the one below, can never have a height.
     let upper = ed::storey(&mut job, "upper", "9 ft", "9 ft", how).unwrap();
@@ -333,7 +333,7 @@ fn j12_4_5_12_a_run_on_the_wrong_system_an_opening_off_its_wall_and_a_top_held_t
 
 #[test]
 fn j12_6_an_opening_that_does_not_fit_leaves_no_opening_area_and_each_one_is_named() {
-    use plumbline_world::editing as ed;
+    use buildos_world::editing as ed;
     let how = ed::Entered { status: Status::Known, source: "made-up plan" };
     let (mut job, s, wt, dt, nt) = drawn();
     // A wall 10 ft long and 9 ft tall. A door (3 by 7) 2 ft along and a window (4 by 3)
@@ -346,7 +346,7 @@ fn j12_6_an_opening_that_does_not_fit_leaves_no_opening_area_and_each_one_is_nam
     // put over the first: two openings that do not fit. Neither the openings' area nor the
     // net is given, and both are named in each.
     let e = job.find(&window).unwrap();
-    let mut o = job.world.get::<plumbline_world::Opening>(e).cloned().unwrap();
+    let mut o = job.world.get::<buildos_world::Opening>(e).cloned().unwrap();
     o.offset = Val::known(Len::One(9.5), "ft", "made-up plan");
     job.put(&window, o).unwrap();
     // (Call 179, B5: a door drawn over another is refused now. The second is put in by hand, as a job saved
@@ -354,7 +354,7 @@ fn j12_6_an_opening_that_does_not_fit_leaves_no_opening_area_and_each_one_is_nam
     let refused = ed::opening(&mut job, &wall[0], Kind::Door, &dt, ed::OnWall::Offset("2.5 ft"), "0 ft", how).unwrap_err();
     assert!(refused.contains("lie over each other"), "{refused}");
     let second = job.add(&wall[0], Kind::Door, "door 2").unwrap();
-    let held = plumbline_world::Opening { type_name: Val::known(dt.clone(), "", "made-up plan"), offset: Val::known(Len::One(2.5), "ft", "made-up plan"), sill: Val::known(Len::One(0.0), "ft", "made-up plan") };
+    let held = buildos_world::Opening { type_name: Val::known(dt.clone(), "", "made-up plan"), offset: Val::known(Len::One(2.5), "ft", "made-up plan"), sill: Val::known(Len::One(0.0), "ft", "made-up plan") };
     job.put(&second, held).unwrap();
     job.derive();
     for figure in ["opening_area", "net_area"] {
@@ -366,12 +366,12 @@ fn j12_6_an_opening_that_does_not_fit_leaves_no_opening_area_and_each_one_is_nam
 
 #[test]
 fn j12_10_11_13_17_18_sources_names_and_what_goes_where() {
-    use plumbline_world::check::same_name;
-    use plumbline_world::editing as ed;
+    use buildos_world::check::same_name;
+    use buildos_world::editing as ed;
     let how = ed::Entered { status: Status::Known, source: "plan A" };
     let (mut job, s, wt, ..) = drawn();
     let wall = ed::walls(&mut job, &s, &wt, &[[0.0, 0.0], [10.0, 0.0]], false, ed::Top::Height("9 ft"), how).unwrap();
-    let source = |job: &mut Job| job.find(&wall[0]).and_then(|e| job.world.get::<plumbline_world::Wall>(e).map(|w| (w.line.status, w.line.source.clone()))).unwrap();
+    let source = |job: &mut Job| job.find(&wall[0]).and_then(|e| job.world.get::<buildos_world::Wall>(e).map(|w| (w.line.status, w.line.source.clone()))).unwrap();
     // Moved four times on a guess: it is Assumed, it still says it came from plan A, and
     // its source has not grown with each move.
     let guess = ed::Entered { status: Status::Assumed, source: "guess" };
@@ -389,7 +389,7 @@ fn j12_10_11_13_17_18_sources_names_and_what_goes_where() {
 
     // One name, however it is typed.
     assert!(same_name("Copper, 16 oz", "copper,16 OZ") && same_name("Copper, 16 oz", "Copper, 16 oz.") && !same_name("Copper, 16 oz", "Copper, 20 oz"));
-    let mut job = plumbline_world::sample::priced();
+    let mut job = buildos_world::sample::priced();
     assert!(job.add_material("Copper,16 oz", "lb").is_err() && job.add_material("Copper, 16 oz.", "lb").is_err());
     let made: String = {
         let mut q = job.world.query::<(&Node, &MadeOf)>();
@@ -400,7 +400,7 @@ fn j12_10_11_13_17_18_sources_names_and_what_goes_where() {
     assert_eq!(named, "Copper, 16 oz");
 
     // Cost lines go on what is built and on the job: not on a system or a storey.
-    let mut job = plumbline_world::sample::house();
+    let mut job = buildos_world::sample::house();
     let (system, storey) = {
         let mut q = job.world.query::<(&Node, &Kind)>();
         let all: Vec<(String, Kind)> = q.iter(&job.world).map(|(n, k)| (n.path.clone(), *k)).collect();
@@ -409,7 +409,7 @@ fn j12_10_11_13_17_18_sources_names_and_what_goes_where() {
     assert!(job.add_line(&system, "X", "5", Some(Class::General), false).unwrap_err().contains("cannot carry cost lines"));
     assert!(job.add_line(&storey, "X", "5", Some(Class::General), false).unwrap_err().contains("cannot carry cost lines"));
     // A material is not ordered by the hour.
-    let mut job = plumbline_world::sample::priced();
+    let mut job = buildos_world::sample::priced();
     let material: String = {
         let mut q = job.world.query::<(&Node, &Supply)>();
         q.iter(&job.world).map(|(n, _)| n.path.clone()).next().unwrap()
@@ -419,8 +419,8 @@ fn j12_10_11_13_17_18_sources_names_and_what_goes_where() {
 
 #[test]
 fn a_drawing_gets_its_scale_from_one_dimension_and_what_is_traced_over_it_says_so() {
-    use plumbline_world::editing as ed;
-    use plumbline_world::plans::{self, Drawing, Read};
+    use buildos_world::editing as ed;
+    use buildos_world::plans::{self, Drawing, Read};
     let how = ed::Entered { status: Status::Known, source: "made-up plan" };
     let (mut job, s, wt, ..) = drawn();
     let page = || Read { file: "plans/made-up-plan.pdf", page: 1, bytes: 758, checksum: "0123456789abcdef", size: [792.0, 612.0] };
@@ -471,7 +471,7 @@ fn a_drawing_gets_its_scale_from_one_dimension_and_what_is_traced_over_it_says_s
 
 #[test]
 fn j13_1_what_is_joined_is_excused_at_the_joint_and_nowhere_else() {
-    use plumbline_world::editing as ed;
+    use buildos_world::editing as ed;
     let how = ed::Entered { status: Status::Known, source: "made-up plan" };
     let (mut job, s, ..) = drawn();
     let pipe = ed::segment_type(&mut job, "1 in", Kind::Pipe, "1 in", None, how).unwrap();
@@ -523,7 +523,7 @@ fn j13_1_what_is_joined_is_excused_at_the_joint_and_nowhere_else() {
 
 #[test]
 fn j13_2_4_a_hole_is_a_hole_whatever_stands_over_it_and_a_door_that_is_not_cut_flags_its_wall() {
-    use plumbline_world::editing as ed;
+    use buildos_world::editing as ed;
     let how = ed::Entered { status: Status::Known, source: "made-up plan" };
     let (mut job, s, wt, dt, nt) = drawn();
     let pipe = ed::segment_type(&mut job, "3/4 in", Kind::Pipe, "3/4 in", None, how).unwrap();
@@ -534,7 +534,7 @@ fn j13_2_4_a_hole_is_a_hole_whatever_stands_over_it_and_a_door_that_is_not_cut_f
     ed::opening(&mut job, &wall[0], Kind::Window, &nt, ed::OnWall::Offset("5 ft"), "5 ft", how).unwrap();
     // The pieces of its face: 3 ft each side whole, and between them 0 to 0.5, 3.5 to 5
     // and 8 to 9.
-    let pieces = plumbline_world::geom::face_less_holes(10.0, 9.0, &[[3.0, 7.0, 0.5, 3.5], [3.0, 7.0, 5.0, 8.0]]);
+    let pieces = buildos_world::geom::face_less_holes(10.0, 9.0, &[[3.0, 7.0, 0.5, 3.5], [3.0, 7.0, 5.0, 8.0]]);
     assert_eq!(pieces, [[0.0, 3.0, 0.0, 9.0], [3.0, 7.0, 0.0, 0.5], [3.0, 7.0, 3.5, 5.0], [3.0, 7.0, 8.0, 9.0], [7.0, 10.0, 0.0, 9.0]]);
     // A pipe through the middle of each window is through nothing; one between them, at
     // 4 ft 3 in, is through the wall.
@@ -547,7 +547,7 @@ fn j13_2_4_a_hole_is_a_hole_whatever_stands_over_it_and_a_door_that_is_not_cut_f
     // A door over a window's corner (the door from 2.5 to 5.5 along and 7 ft up, a window
     // from 4 to 8 along and 4 ft to 7 ft up): what the door cuts the window does not fill.
     assert_eq!(
-        plumbline_world::geom::face_less_holes(10.0, 9.0, &[[2.5, 5.5, 0.0, 7.0], [4.0, 8.0, 4.0, 7.0]]),
+        buildos_world::geom::face_less_holes(10.0, 9.0, &[[2.5, 5.5, 0.0, 7.0], [4.0, 8.0, 4.0, 7.0]]),
         [[0.0, 2.5, 0.0, 9.0], [2.5, 5.5, 7.0, 9.0], [5.5, 8.0, 0.0, 4.0], [5.5, 8.0, 7.0, 9.0], [8.0, 10.0, 0.0, 9.0]]
     );
 
@@ -577,8 +577,8 @@ fn j13_2_4_a_hole_is_a_hole_whatever_stands_over_it_and_a_door_that_is_not_cut_f
 
 #[test]
 fn j13_3_a_clash_is_no_surer_than_the_floor_heights_and_the_wall_base_it_rests_on() {
-    use plumbline_world::building::Wall;
-    use plumbline_world::editing as ed;
+    use buildos_world::building::Wall;
+    use buildos_world::editing as ed;
     let how = ed::Entered { status: Status::Known, source: "made-up plan" };
     let seen = ed::Entered { status: Status::Assumed, source: "scaled off the section" };
     let (mut job, s, wt, ..) = drawn();
@@ -617,8 +617,8 @@ fn j13_3_a_clash_is_no_surer_than_the_floor_heights_and_the_wall_base_it_rests_o
 
 #[test]
 fn j13_5_how_deep_a_thing_is_in_a_wall_or_a_floor_is_out_of_all_of_it() {
-    use plumbline_world::building::{Floor, FloorType};
-    use plumbline_world::editing as ed;
+    use buildos_world::building::{Floor, FloorType};
+    use buildos_world::editing as ed;
     let how = ed::Entered { status: Status::Known, source: "made-up plan" };
     let (mut job, s, wt, _, nt) = drawn();
     // A floor 20 ft square and 12 in thick, its top at the storey's floor. It is cut
@@ -653,7 +653,7 @@ fn j13_5_how_deep_a_thing_is_in_a_wall_or_a_floor_is_out_of_all_of_it() {
 
 #[test]
 fn j13_6_7_a_fitting_lies_along_its_run_and_a_sum_of_typed_numbers_is_a_typed_number() {
-    use plumbline_world::editing as ed;
+    use buildos_world::editing as ed;
     let how = ed::Entered { status: Status::Known, source: "made-up plan" };
     let (mut job, s, ..) = drawn();
     // A duct 24 in by 6 in running north-east, with a coupling half way: the coupling is
@@ -691,8 +691,8 @@ fn j13_6_7_a_fitting_lies_along_its_run_and_a_sum_of_typed_numbers_is_a_typed_nu
 
 #[test]
 fn j13_8_9_one_wall_over_another_is_judged_by_their_bodies_and_an_opening_by_its_walls_middle() {
-    use plumbline_world::building::{Location, Wall};
-    use plumbline_world::editing as ed;
+    use buildos_world::building::{Location, Wall};
+    use buildos_world::editing as ed;
     let how = ed::Entered { status: Status::Known, source: "made-up plan" };
     let (mut job, s, wt, dt, _) = drawn();
     // A 6 in wall along y = 0, 10 ft long.
@@ -755,11 +755,11 @@ fn j13_8_9_one_wall_over_another_is_judged_by_their_bodies_and_an_opening_by_its
 
 #[test]
 fn j13_10_11_12_13_18_hours_names_sources_systems_and_a_cut_runs_name() {
-    use plumbline_world::check::same_name;
-    use plumbline_world::editing as ed;
+    use buildos_world::check::same_name;
+    use buildos_world::editing as ed;
     let how = ed::Entered { status: Status::Known, source: "made-up plan" };
     // A material is not ordered by the hour, however the hour is spelled.
-    let mut job = plumbline_world::sample::priced();
+    let mut job = buildos_world::sample::priced();
     let material: String = {
         let mut q = job.world.query::<(&Node, &Supply)>();
         q.iter(&job.world).map(|(n, _)| n.path.clone()).next().unwrap()
@@ -780,7 +780,7 @@ fn j13_10_11_12_13_18_hours_names_sources_systems_and_a_cut_runs_name() {
     let (mut job, s, wt, ..) = drawn();
     let own = ed::Entered { status: Status::Known, source: "A-101; cut (section 3) shows this wall at grid C, rev B" };
     let wall = ed::walls(&mut job, &s, &wt, &[[0.0, 0.0], [10.0, 0.0]], false, ed::Top::Height("9 ft"), own).unwrap();
-    let source = |job: &mut Job| job.find(&wall[0]).and_then(|e| job.world.get::<plumbline_world::Wall>(e).map(|w| w.line.source.clone())).unwrap();
+    let source = |job: &mut Job| job.find(&wall[0]).and_then(|e| job.world.get::<buildos_world::Wall>(e).map(|w| w.line.source.clone())).unwrap();
     let by_eye = ed::Entered { status: Status::Assumed, source: "by eye" };
     ed::move_by(&mut job, &wall[0], 1.0, 0.0, by_eye).unwrap();
     assert_eq!(source(&mut job), "A-101; cut (section 3) shows this wall at grid C, rev B; moved (by eye)");

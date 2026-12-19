@@ -5,8 +5,8 @@
 # Run from the repository root:  demos/judged-1125.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet -p plumbline; fi
-P="${PLUMBLINE_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/plumbline"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos; fi
+P="${BUILDOS_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/buildos"
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
 K=(--status Known --source "made-up plan")
@@ -358,7 +358,7 @@ echo "== 20. What a model written out and brought in says is a builder's words (
 sed 's/^/    | /' "$T/export.txt" | cut -c1-200
 says "$T/export.txt" "147 joints"
 says "$T/export.txt" "332 connections"
-says "$T/export.txt" "432 cost lines: the estimate is not part of a building model: it is written out as a workbook (plumbline export estimate <job> <out.xlsx>)"
+says "$T/export.txt" "432 cost lines: the estimate is not part of a building model: it is written out as a workbook (buildos export estimate <job> <out.xlsx>)"
 says "$T/export.txt" "31 wall, door, window or run types: each wall, door, window and run is written with its own size"
 lacks "$T/export.txt" " x cost line"
 lacks "$T/export.txt" "connection point"

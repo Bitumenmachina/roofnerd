@@ -2,13 +2,13 @@
 //! the figures are worked by hand, as in STATUS.md ("The judge's findings on calls 159 to
 //! 166 set right").
 
-use plumbline_world::editing as ed;
-use plumbline_world::file::{load, save};
-use plumbline_world::units;
-use plumbline_world::value::Status;
-use plumbline_world::view::{estimate, lump_lines};
-use plumbline_world::vif::vif;
-use plumbline_world::*;
+use buildos_world::editing as ed;
+use buildos_world::file::{load, save};
+use buildos_world::units;
+use buildos_world::value::Status;
+use buildos_world::view::{estimate, lump_lines};
+use buildos_world::vif::vif;
+use buildos_world::*;
 
 fn known() -> ed::Entered<'static> {
     ed::Entered { status: Status::Known, source: "made-up survey" }
@@ -148,7 +148,7 @@ fn a_length_typed_on_a_line_is_lf_and_a_line_by_its_own_figure_reads_in_lf() {
 
 #[test]
 fn bearing_takes_the_words_a_trade_writes_and_says_its_two() {
-    use plumbline_world::Bearing;
+    use buildos_world::Bearing;
     for typed in ["bearing", "Bearing", "load bearing", "Load-Bearing", " LOAD  BEARING "] {
         assert_eq!(Bearing::read(typed).unwrap(), Bearing::Bearing, "{typed}");
     }
@@ -182,7 +182,7 @@ fn the_place_given_for_a_pipe_in_a_wall_is_on_the_pipe_and_inside_the_wall() {
     let a = ed::runs(&mut job, &level, Kind::Pipe, &pipe, &[[12.0, 14.0], [15.0, 14.0]], "4 ft", None, known()).unwrap().remove(0);
     let b = ed::runs(&mut job, &level, Kind::Pipe, &pipe, &[[6.0, 14.0], [12.0, 14.0]], "4 ft", None, known()).unwrap().remove(0);
     let c = ed::runs(&mut job, &level, Kind::Pipe, &pipe, &[[12.0, 14.0], [12.0, 12.0]], "4 ft", None, known()).unwrap().remove(0);
-    let found = plumbline_world::building::clash::in_the_way(&mut job).unwrap();
+    let found = buildos_world::building::clash::in_the_way(&mut job).unwrap();
     assert_eq!(found.len(), 3);
     let at = |path: &str| found.iter().find(|w| w.thing == path).map(|w| w.at).unwrap();
     // A: from east 12 to 12.25 is in the wall, its middle 12.125.
@@ -200,7 +200,7 @@ fn a_pipe_only_its_body_reaches_into_the_wall_is_given_a_place_in_the_wall_still
     ed::mark(&mut job, std::slice::from_ref(&part), WorkStatus::Demolish, ed::ItsLines::Ask, known()).unwrap();
     // Its centre line at east 11.70 is 0.05 ft outside the wall's face at 11.75; its 2 in body is not.
     let p = ed::runs(&mut job, &level, Kind::Pipe, &pipe, &[[11.7, 4.0], [11.7, 10.0]], "4 ft", None, known()).unwrap().remove(0);
-    let found = plumbline_world::building::clash::in_the_way(&mut job).unwrap();
+    let found = buildos_world::building::clash::in_the_way(&mut job).unwrap();
     let at = found.iter().find(|w| w.thing == p).map(|w| w.at).unwrap();
     assert!((11.75..=12.25).contains(&at[0]) && (4.0..=10.0).contains(&at[1]) && at[2] == 4.0, "{at:?}");
 }
@@ -258,7 +258,7 @@ fn an_assembly_less_a_line_says_so_and_is_made_whole_touching_no_other_line() {
     // A price entered on another line stays through it all.
     job.set_on_line(&room, "unit_cost", Some("Base and trim"), Some("$4/LF"), Status::Known, "made-up price").unwrap();
     job.remove_line(&room, "Cabinets").unwrap();
-    let rows = plumbline_world::view::elements(&mut job).into_iter().find(|e| e.path == room).unwrap().rows;
+    let rows = buildos_world::view::elements(&mut job).into_iter().find(|e| e.path == room).unwrap().rows;
     let condition = rows.iter().find(|r| r.label == "condition").unwrap();
     assert_eq!((condition.text.as_str(), condition.note.as_str()), ("Kitchen", "without its line \"Cabinets\""));
     let less = all(&mut job);
@@ -272,7 +272,7 @@ fn an_assembly_less_a_line_says_so_and_is_made_whole_touching_no_other_line() {
     let room_entity = job.find(&room).unwrap();
     let base = job.world.get::<Cost>(room_entity).unwrap().lines.iter().find(|l| l.description == "Base and trim").unwrap().unit_cost.value;
     assert_eq!(base, Some(4.0), "the price on another line is as it was");
-    let rows = plumbline_world::view::elements(&mut job).into_iter().find(|e| e.path == room).unwrap().rows;
+    let rows = buildos_world::view::elements(&mut job).into_iter().find(|e| e.path == room).unwrap().rows;
     assert_eq!(rows.iter().find(|r| r.label == "condition").unwrap().note, "");
     // Taken off and put on with the change verb: the same.
     job.remove_line(&room, "Countertops").unwrap();

@@ -1,12 +1,12 @@
 //! The walls a job's drawing shows, found and laid: one road for the command line's `find-walls` on a drawing and the window
 //! (DECISIONS.md call 366, M3a). Moved from `crates/cli/src/found.rs` and changed in nothing: the drawing is read as a sheet, the
-//! finder (`plumbline_plans::drawn`) is asked, and the walls chosen are turned into `plumbline_world::plans::FoundWall` and laid
+//! finder (`buildos_plans::drawn`) is asked, and the walls chosen are turned into `buildos_world::plans::FoundWall` and laid
 //! (`lay_found_as`). What a person is told is made by the caller from what is given back here; the only words made here are the
 //! refusals that were in the command line's reading, moved as they were. Nothing here sends anything anywhere.
 
-use plumbline_plans::drawn::{self, Drawn};
-use plumbline_world::job::Job;
-use plumbline_world::{file, plans, Status};
+use buildos_plans::drawn::{self, Drawn};
+use buildos_world::job::Job;
+use buildos_world::{file, plans, Status};
 
 use crate::said::count;
 
@@ -18,13 +18,13 @@ pub fn feet_word(feet: f64) -> String {
 
 /// What a thing is called, by its path.
 pub fn name_of(job: &mut Job, path: &str) -> String {
-    job.find(path).and_then(|e| job.world.get::<plumbline_world::Node>(e).map(|n| n.name.clone())).unwrap_or_else(|| path.to_string())
+    job.find(path).and_then(|e| job.world.get::<buildos_world::Node>(e).map(|n| n.name.clone())).unwrap_or_else(|| path.to_string())
 }
 
 /// What the level says its height is, how sure that is and where it came from.
 pub fn level_height(job: &mut Job, level: &str) -> Option<(f64, String, String)> {
     let e = job.find(level)?;
-    let l = job.world.get::<plumbline_world::Level>(e)?;
+    let l = job.world.get::<buildos_world::Level>(e)?;
     let feet = l.height.value.as_ref()?.feet(&l.height.unit).ok()?;
     Some((feet, format!("{:?}", l.height.status), l.height.source.clone()))
 }
@@ -40,19 +40,19 @@ pub struct Sheet {
 pub fn sheet_of(job: &mut Job, drawing: &str) -> Result<Sheet, String> {
     let e = job.find(drawing).ok_or_else(|| format!("no element {drawing}"))?;
     let d = job.world.get::<plans::Drawing>(e).cloned().ok_or_else(|| format!("{drawing} is not a drawing"))?;
-    let node = job.world.get::<plumbline_world::Node>(e).map(|n| (n.name.clone(), n.parent.clone().unwrap_or_default())).unwrap_or_default();
+    let node = job.world.get::<buildos_world::Node>(e).map(|n| (n.name.clone(), n.parent.clone().unwrap_or_default())).unwrap_or_default();
     Ok(Sheet { drawing: d, name: node.0, level: node.1 })
 }
 
 /// The sheet's file read from beside the job, and the page of it the drawing was made from, as the job has it.
-pub fn load_sheet(path: &str, d: &plans::Drawing, name: &str) -> Result<(Vec<u8>, plumbline_plans::Page), String> {
+pub fn load_sheet(path: &str, d: &plans::Drawing, name: &str) -> Result<(Vec<u8>, buildos_plans::Page), String> {
     let file_name = d.file.value.clone().unwrap_or_default();
     let folder = std::path::Path::new(path).parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(std::path::Path::new(".")).to_path_buf();
     let bytes = std::fs::read(folder.join(&file_name)).map_err(|e| format!("cannot read the sheet's file for {name} ({e}): it is kept beside the job"))?;
-    if bytes.len() as u64 != d.bytes || plumbline_plans::checksum(&bytes) != d.checksum {
+    if bytes.len() as u64 != d.bytes || buildos_plans::checksum(&bytes) != d.checksum {
         return Err(format!("the file of {name} HAS CHANGED since the drawing was made from it: what is found on it may no longer be what was scaled. Bring the sheet in again"));
     }
-    let page = plumbline_plans::read_with(&bytes, d.page, Some(&d.layers_off)).map_err(|why| format!("{name}: {why}"))?;
+    let page = buildos_plans::read_with(&bytes, d.page, Some(&d.layers_off)).map_err(|why| format!("{name}: {why}"))?;
     if (page.size[0] - d.size[0]).abs() > 0.01 || (page.size[1] - d.size[1]).abs() > 0.01 {
         return Err(format!("the page of {name} is not the size this drawing was made at: nothing is found on it"));
     }
@@ -80,7 +80,7 @@ pub struct Strings {
 /// What the sheet's own words give as dimension strings; they work on a sheet with no scale (call 188 item 9).
 pub fn strings_of(path: &str, d: &plans::Drawing, name: &str) -> Result<Strings, String> {
     let (bytes, page) = load_sheet(path, d, name)?;
-    let texts = plumbline_plans::strings_with(&bytes, d.page, Some(&d.layers_off)).map_err(|why| format!("{name}: {why}"))?;
+    let texts = buildos_plans::strings_with(&bytes, d.page, Some(&d.layers_off)).map_err(|why| format!("{name}: {why}"))?;
     let dims = drawn::dimension_strings(&page.lines, &page.dashed, &texts);
     let order = dimension_order(&dims);
     Ok(Strings { dims, order, words: texts.len() })
@@ -114,7 +114,7 @@ pub fn scale_by(path: &str, job: &mut Job, drawing: &str, d: &plans::Drawing, st
         }
     }
     let source = format!("the sheet's own dimension {} (string {n} of the {} read on it), by the line it stands by", st.text, strings.order.len());
-    let how = plumbline_world::editing::Entered { status: Status::Assumed, source: &source };
+    let how = buildos_world::editing::Entered { status: Status::Assumed, source: &source };
     let done = plans::calibrate(job, drawing, st.from, st.to, &format!("{} ft", st.feet), how)?;
     std::fs::write(path, file::save(job)).map_err(|e| format!("cannot write {path}: {e}"))?;
     let now = job.find(drawing).and_then(|e| job.world.get::<plans::Drawing>(e)).cloned().ok_or_else(|| format!("no element {drawing}"))?;
@@ -132,7 +132,7 @@ pub struct Ask {
 pub struct Seen {
     /// The sheet's file and its page, as the job has them.
     pub bytes: Vec<u8>,
-    pub page: plumbline_plans::Page,
+    pub page: buildos_plans::Page,
     /// Feet to a unit of the page.
     pub feet_per_unit: f64,
     /// Where the page's lower left corner stands on the plan, in feet.
@@ -157,18 +157,18 @@ pub enum Looked {
 /// rectangle is that rectangle's walls); a box wholly off the sheet is refused and one that runs off it says so (call 361).
 pub fn find(path: &str, drawing: &str, d: &plans::Drawing, name: &str, ask: &Ask) -> Result<Looked, String> {
     let Some(k) = d.feet_per_unit() else {
-        return Err(format!("{name} has no scale yet: nothing is found on a sheet that is not scaled. Scale it from one dimension first (plumbline calibrate <file> {drawing} --from \"x,y\" --to \"x,y\" --distance \"30 ft\"), or from the sheet's own dimension strings where it holds them as words (plumbline find-walls <file> {drawing} --dimensions, then --scale-by <n>)"));
+        return Err(format!("{name} has no scale yet: nothing is found on a sheet that is not scaled. Scale it from one dimension first (buildos calibrate <file> {drawing} --from \"x,y\" --to \"x,y\" --distance \"30 ft\"), or from the sheet's own dimension strings where it holds them as words (buildos find-walls <file> {drawing} --dimensions, then --scale-by <n>)"));
     };
     let (bytes, page) = load_sheet(path, d, name)?;
     let corner = d.to_plan([0.0, 0.0]).unwrap_or([0.0, 0.0]);
     // Walls are laid where the sheet says they are. A sheet that has not been lined up with the job has only its own corner
     // to say it by: said, and why (call 186).
     let lined_up = d.lined_up.is_some();
-    if !matches!(page.sort, plumbline_plans::Sort::Pdf | plumbline_plans::Sort::Dxf) || page.lines.is_empty() {
+    if !matches!(page.sort, buildos_plans::Sort::Pdf | buildos_plans::Sort::Dxf) || page.lines.is_empty() {
         return Ok(Looked::NoLines { lost: page.lost.clone() });
     }
     // A CAD drawing has no paper and no border: what is drawn is all there is, and it is given a margin round it.
-    let (lines, size, origin) = if page.sort == plumbline_plans::Sort::Dxf {
+    let (lines, size, origin) = if page.sort == buildos_plans::Sort::Dxf {
         let pad = 0.2 * page.size[0].max(page.size[1]);
         let moved: Vec<[[f64; 2]; 2]> = page.lines.iter().map(|[a, b]| [[a[0] + pad, a[1] + pad], [b[0] + pad, b[1] + pad]]).collect();
         (moved, [page.size[0] + 2.0 * pad, page.size[1] + 2.0 * pad], [corner[0] - pad * k, corner[1] - pad * k])
@@ -176,7 +176,7 @@ pub fn find(path: &str, drawing: &str, d: &plans::Drawing, name: &str, ask: &Ask
         (page.lines.clone(), page.size, corner)
     };
     // A CAD drawing's lines were moved by its margin; its page holds no filled shapes.
-    let fills: &[plumbline_plans::Fill] = if page.sort == plumbline_plans::Sort::Dxf { &[] } else { &page.fills };
+    let fills: &[buildos_plans::Fill] = if page.sort == buildos_plans::Sort::Dxf { &[] } else { &page.fills };
     // A box that lies wholly off the sheet is refused, and one that runs off it says so (call 361): "0 straight lines" reads as an empty sheet.
     let mut runs_off = None;
     if let Some([a, b]) = ask.within {
@@ -196,7 +196,7 @@ pub fn find(path: &str, drawing: &str, d: &plans::Drawing, name: &str, ask: &Ask
 
 /// How many dimension strings the sheet's words hold, as the page's reader does not read words (0 where they cannot be read).
 pub fn strings_read(seen: &Seen, d: &plans::Drawing) -> usize {
-    plumbline_plans::strings_with(&seen.bytes, d.page, Some(&d.layers_off)).map(|texts| drawn::dimension_strings(&seen.page.lines, &seen.page.dashed, &texts).strings.len()).unwrap_or(0)
+    buildos_plans::strings_with(&seen.bytes, d.page, Some(&d.layers_off)).map(|texts| drawn::dimension_strings(&seen.page.lines, &seen.page.dashed, &texts).strings.len()).unwrap_or(0)
 }
 
 /// What is laid of what was found: which walls in doubt are taken (by their numbers, 1 on), and the heights of a door's head and of a

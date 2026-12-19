@@ -13,7 +13,7 @@
 //! Pattern taken from BIMCraft's `family` command (`crates/core/src/commands.rs:10588`): change a copy, check the
 //! whole result, refuse with the stored family untouched, and say what changed (`family_changes`, 10852). BIMCraft
 //! addresses a form by its id or GUID; a shape has no ids, so a block is addressed by its number from 1, as the
-//! table's rows and `plumbline items <file> <item>` print it. There is no duplicate-a-family command there (a copy
+//! table's rows and `buildos items <file> <item>` print it. There is no duplicate-a-family command there (a copy
 //! is a family read and sent again under another name); "Keep as a new shape" is that, with the one place that says
 //! which names are taken.
 
@@ -48,7 +48,7 @@ pub struct ShapeChanged {
     pub blocks: usize,
     /// The block the change was to (from 1), where there is one that is still there.
     pub block: Option<usize>,
-    /// That block worked out for a size, said as `plumbline items` says a block, with the size it was worked at.
+    /// That block worked out for a size, said as `buildos items` says a block, with the size it was worked at.
     pub block_said: Option<String>,
     /// The item (and its sizes) the shape was worked at: the first drawn as it that has a size, else the typical.
     pub worked_at: String,
@@ -100,7 +100,7 @@ fn so_many(n: usize, what: &str) -> String {
     }
 }
 
-/// A length in feet as inches, the way `plumbline items` says it: to the thousandth of an inch, no trailing zeros.
+/// A length in feet as inches, the way `buildos items` says it: to the thousandth of an inch, no trailing zeros.
 pub fn inches_said(ft: f64) -> String {
     let t = format!("{:.3}", ft * 12.0 + 0.0);
     let t = t.trim_end_matches('0').trim_end_matches('.');
@@ -193,7 +193,7 @@ pub fn shapes_under_starter_names(job: &mut Job) -> Vec<(String, String)> {
         .shapes
         .iter()
         .filter(|s| shape::starter_named(&s.name).is_some())
-        .map(|s| (s.name.clone(), format!("{:?} is a starter shape's name, and this job holds a shape of its own under it, which is drawn ahead of the starter's: keep it under another name (plumbline shape <file> keep \"<an item drawn as it>\" \"<new name>\"), so that the name is the starter's again", s.name)))
+        .map(|s| (s.name.clone(), format!("{:?} is a starter shape's name, and this job holds a shape of its own under it, which is drawn ahead of the starter's: keep it under another name (buildos shape <file> keep \"<an item drawn as it>\" \"<new name>\"), so that the name is the starter's again", s.name)))
         .collect();
     out.sort();
     out

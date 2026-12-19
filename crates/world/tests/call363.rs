@@ -3,10 +3,10 @@
 //! drawn after arrives priced. The saved job holds it on the three types and, for the kinds that have no type, on the
 //! job; a job that says neither is written as before. A made-up cottage; every name and figure is invented.
 
-use plumbline_world::editing as ed;
-use plumbline_world::tables;
-use plumbline_world::value::{Status, Val};
-use plumbline_world::*;
+use buildos_world::editing as ed;
+use buildos_world::tables;
+use buildos_world::value::{Status, Val};
+use buildos_world::*;
 
 const SIDING: &str = "Exterior wall, 2x6, lap siding";
 const ROOM: &str = "Room, hardwood floor";

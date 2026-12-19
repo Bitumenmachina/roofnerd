@@ -265,7 +265,7 @@ pub(super) fn tall_at_a_wall(faces: &[Face], wall_ids: &[usize]) -> HashMap<usiz
             })
         };
         if !meets(f.s0) && !meets(f.s1) {
-            out.insert(i, format!("a wall or something tall standing at the wall: it reaches the ceiling, but neither end meets a wall and a wall face stands {} behind it", plumbline_units(across)));
+            out.insert(i, format!("a wall or something tall standing at the wall: it reaches the ceiling, but neither end meets a wall and a wall face stands {} behind it", buildos_units(across)));
         }
     }
     // Any face whose two ends meet no wall is in doubt, whatever is behind it (call 183, 3): a wall of one face that stops in the room, or the front of
@@ -476,7 +476,7 @@ pub(super) fn holed(faces: &[Face], wall_ids: &[usize], band: &[[f64; 3]], densi
             .count() as f64;
         let would = density * (f.s1 - f.s0) * (hi - lo - 0.6).max(0.0);
         if behind >= HOLE_BACKED * would {
-            out.insert(i, format!("a face with nothing between its part from the floor and its part under the ceiling ({} to {} up) along most of its length, and a wall standing behind that: the front of something at the wall with something over it, such as base cabinets and a soffit, and not a wall", plumbline_units(lo), plumbline_units(hi)));
+            out.insert(i, format!("a face with nothing between its part from the floor and its part under the ceiling ({} to {} up) along most of its length, and a wall standing behind that: the front of something at the wall with something over it, such as base cabinets and a soffit, and not a wall", buildos_units(lo), buildos_units(hi)));
         }
     }
     out
@@ -632,7 +632,7 @@ pub(super) fn plan_size(scan: &Scan) -> (f64, f64) {
 /// Whether this is likely a house at all, from the scan's own size (call 179, A7): the sentence
 /// when it is not.
 pub(crate) fn unlikely(scan: &Scan, heights: Option<(f64, f64)>) -> Option<String> {
-    let ft_in = |x: f64| plumbline_units(x);
+    let ft_in = |x: f64| buildos_units(x);
     let check = "this is not likely the house: check the measure and which way is up";
     if let Some((lowest, highest)) = heights {
         if lowest < LEAST_HIGH {
@@ -656,7 +656,7 @@ pub(crate) fn unlikely(scan: &Scan, heights: Option<(f64, f64)>) -> Option<Strin
 }
 
 /// A count with its thousands set off, as the program writes them.
-pub(crate) fn plumbline_world_figure(n: usize) -> String {
+pub(crate) fn buildos_world_figure(n: usize) -> String {
     let s = n.to_string();
     let mut out = String::new();
     for (i, c) in s.chars().enumerate() {
@@ -668,12 +668,12 @@ pub(crate) fn plumbline_world_figure(n: usize) -> String {
     out
 }
 
-pub(super) fn plumbline_units_count(n: usize, one: &str, many: &str) -> String {
+pub(super) fn buildos_units_count(n: usize, one: &str, many: &str) -> String {
     format!("{n} {}", if n == 1 { one } else { many })
 }
 
 /// A length as a tape reads it, feet and inches to the inch.
-pub(crate) fn plumbline_units(feet: f64) -> String {
+pub(crate) fn buildos_units(feet: f64) -> String {
     let inches = (feet * 12.0).round() as i64;
     format!("{}' {}\"", inches.div_euclid(12), inches.rem_euclid(12))
 }

@@ -22,10 +22,10 @@ for tool in xvfb-run xdotool; do
 done
 ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 [ -e "$ICD" ] || { echo "demos/glassw.sh needs a Vulkan driver; none at $ICD (set VK_ICD_FILENAMES)"; exit 2; }
-# PLUMBLINE_BIN names a folder holding a program already built: it is used as it is and
+# BUILDOS_BIN names a folder holding a program already built: it is used as it is and
 # nothing is built (so that a long run is not changed under it by work in the tree).
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"; APP="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline-app"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"; APP="${BUILDOS_BIN:-$PWD/target/debug}/buildos-app"
 OUT="${1:-$PWD/demos/captured/glass}"; mkdir -p "$OUT"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 J="$T/job.json"
@@ -93,7 +93,7 @@ double_press; drawn_for 2 6
 park
 # (call 268, point 4) Where the door is drawn after the flight is asked of the program (it is not at the window's middle: the flight brings it to the
 # middle of the ground the thing's panel leaves clear), and the map is kept for the panel's edge.
-place_xy 5.8 -0.25 3.2; echo "\$PX \$PY" > "\$T/door-dot-8"; cp "\$PLUMBLINE_MAP" "\$T/map-08.txt"
+place_xy 5.8 -0.25 3.2; echo "\$PX \$PY" > "\$T/door-dot-8"; cp "\$BUILDOS_MAP" "\$T/map-08.txt"
 shot                                    # 08 a double-click on the door: flown to it
 flick \$PX \$PY 100; park; shot          # 09 a flick to the left, let go moving, from the door's place (call 268)
 xdotool key F2; drawn_for 3 4
@@ -147,7 +147,7 @@ if not roof(p[3].getpixel(at)): fail("03: the roof did not come back")
 print("    the roof: there, switched off, and back")
 
 # The wheel at the door. A line of the wheel is a tenth nearer. On this virtual display
-# a notch arrives as two lines (PLUMBLINE_TRACE=1 prints what the wheel sent: "wheel:
+# a notch arrives as two lines (BUILDOS_TRACE=1 prints what the wheel sent: "wheel:
 # Line 2"), so three notches are six lines: 0.9 to the sixth is 0.531 of the way off,
 # and the door is 1 / 0.531 = 1.88 times as wide. The place under the pointer,
 # the door's dot, is as far along the door as it was.

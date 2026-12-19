@@ -1,8 +1,8 @@
-//! `plumbline find-walls`: the walls, doors, windows and standing things a scan shows,
+//! `buildos find-walls`: the walls, doors, windows and standing things a scan shows,
 //! said in full, and laid on the person's word (DECISIONS.md call 173).
 //!
-//!   plumbline find-walls <file> <scan.ply> --level <level> [--units m|ft] [--up z|y] [--by-ceiling]
-//!   plumbline find-walls <file> <scan.ply> --level <level> --lay [--outside "<wall type>"]
+//!   buildos find-walls <file> <scan.ply> --level <level> [--units m|ft] [--up z|y] [--by-ceiling]
+//!   buildos find-walls <file> <scan.ply> --level <level> --lay [--outside "<wall type>"]
 //!
 //! Without --lay nothing is written: the job is not touched. With it, what is found is
 //! laid with the wall, door and window the model already has, all Assumed, each with the
@@ -11,11 +11,11 @@
 use std::fmt::Write as _;
 use std::io::Write as _;
 
-use plumbline_plans::found::{self, Found};
-use plumbline_plans::scan::{Units, Up};
-use plumbline_world::units;
-use plumbline_files::walls::{self, feet_word, level_height, name_of};
-use plumbline_world::{file, plans, Kind};
+use buildos_plans::found::{self, Found};
+use buildos_plans::scan::{Units, Up};
+use buildos_world::units;
+use buildos_files::walls::{self, feet_word, level_height, name_of};
+use buildos_world::{file, plans, Kind};
 
 /// A length to the nearest inch, as a tape reads it.
 fn inch(feet: f64) -> String {
@@ -61,28 +61,28 @@ fn place(p: [f64; 2]) -> String {
 }
 
 /// The one thing of this kind a name says (a level by its name, a wall type by its name), by its path.
-fn by_name(job: &mut plumbline_world::job::Job, name: &str, kind: Kind) -> Option<String> {
-    let mut q = job.world.query::<(&plumbline_world::Node, &Kind)>();
+fn by_name(job: &mut buildos_world::job::Job, name: &str, kind: Kind) -> Option<String> {
+    let mut q = job.world.query::<(&buildos_world::Node, &Kind)>();
     let hits: Vec<String> = q.iter(&job.world).filter(|(n, k)| **k == kind && n.name.eq_ignore_ascii_case(name.trim())).map(|(n, _)| n.path.clone()).collect();
     (hits.len() == 1).then(|| hits[0].clone())
 }
 
 /// How high above the datum a level's floor is, in feet.
-fn level_elevation(job: &mut plumbline_world::job::Job, level: &str) -> Option<f64> {
+fn level_elevation(job: &mut buildos_world::job::Job, level: &str) -> Option<f64> {
     let e = job.find(level)?;
-    let l = job.world.get::<plumbline_world::Level>(e)?;
+    let l = job.world.get::<buildos_world::Level>(e)?;
     l.elevation.value.as_ref()?.feet(&l.elevation.unit).ok()
 }
 
 /// The lowest elevation of any level of the job.
-fn lowest_elevation(job: &mut plumbline_world::job::Job) -> Option<f64> {
-    let mut q = job.world.query::<&plumbline_world::Level>();
+fn lowest_elevation(job: &mut buildos_world::job::Job) -> Option<f64> {
+    let mut q = job.world.query::<&buildos_world::Level>();
     q.iter(&job.world).filter_map(|l| l.elevation.value.as_ref()?.feet(&l.elevation.unit).ok()).reduce(f64::min)
 }
 
 /// Whether the job already holds a sheet laid from this scan under the level (its place is where the scan's feet put it).
-fn has_sheet(job: &mut plumbline_world::job::Job, level: &str, called: &str) -> bool {
-    let mut q = job.world.query::<(&plumbline_world::Node, &plumbline_world::plans::Drawing)>();
+fn has_sheet(job: &mut buildos_world::job::Job, level: &str, called: &str) -> bool {
+    let mut q = job.world.query::<(&buildos_world::Node, &buildos_world::plans::Drawing)>();
     q.iter(&job.world).any(|(n, d)| n.parent.as_deref() == Some(level) && d.file.source.starts_with(&format!("scan {called}.")))
 }
 
@@ -94,7 +94,7 @@ const LEVEL_AGREES: f64 = 1.0 / 12.0;
 /// What is found, in a builder's words.
 pub fn said(found: &Found, called: &str, points: usize, taken: &str, level_note: Option<&str>) -> String {
     let mut out = String::new();
-    let _ = writeln!(out, "scan {called:?}: {} points, {taken}", plumbline_world::view::figure(points as f64, 0));
+    let _ = writeln!(out, "scan {called:?}: {} points, {taken}", buildos_world::view::figure(points as f64, 0));
     if let Some(why) = &found.not_likely {
         let _ = writeln!(out, "  {why}");
         let _ = writeln!(out, "  nothing is laid from it unless you say --lay --anyway");
@@ -109,10 +109,10 @@ pub fn said(found: &Found, called: &str, points: usize, taken: &str, level_note:
         let _ = writeln!(out, "  {note}");
     }
     if let Some(d) = found.density {
-        let _ = writeln!(out, "  the scan holds about {} to the square foot of floor", plumbline_world::view::figure(d, 0).to_string() + " points");
+        let _ = writeln!(out, "  the scan holds about {} to the square foot of floor", buildos_world::view::figure(d, 0).to_string() + " points");
     }
     if let Some((before, kept)) = found.thinned {
-        let _ = writeln!(out, "  the scan holds {} points, more than can be read in good time: it was thinned first, one point in {} kept ({} points), the same points each time; a wall is told as well from them, and an opening to a few inches", plumbline_world::view::figure(before as f64, 0), before.div_ceil(kept.max(1)), plumbline_world::view::figure(kept as f64, 0));
+        let _ = writeln!(out, "  the scan holds {} points, more than can be read in good time: it was thinned first, one point in {} kept ({} points), the same points each time; a wall is told as well from them, and an opening to a few inches", buildos_world::view::figure(before as f64, 0), before.div_ceil(kept.max(1)), buildos_world::view::figure(kept as f64, 0));
     }
     if let Some(s) = found.scatter {
         let _ = writeln!(out, "  the walls of this scan are rough to about {} (the spread of their points about a flat face)", inches_word(s));
@@ -229,15 +229,15 @@ pub fn run(args: &[String]) -> Result<(), String> {
             }
             // Neither a drawing of the job nor a file on hand (a scan): say so, and what the job's drawings are (call 186).
             if !std::path::Path::new(second).exists() {
-                let mut q = job.world.query::<(&plumbline_world::Node, &Kind)>();
+                let mut q = job.world.query::<(&buildos_world::Node, &Kind)>();
                 let mut names: Vec<(String, String)> = q.iter(&job.world).filter(|(_, k)| **k == Kind::Drawing).map(|(n, _)| (n.path.clone(), n.name.clone())).collect();
                 names.sort();
-                let listed = if names.is_empty() { "the job has no drawing yet: bring a sheet in with plumbline drawing".to_string() } else { format!("the job's drawings are: {}", names.iter().map(|(p, n)| format!("{n:?} ({p})")).collect::<Vec<_>>().join(", ")) };
+                let listed = if names.is_empty() { "the job has no drawing yet: bring a sheet in with buildos drawing".to_string() } else { format!("the job's drawings are: {}", names.iter().map(|(p, n)| format!("{n:?} ({p})")).collect::<Vec<_>>().join(", ")) };
                 return Err(format!("{second:?} is no drawing of this job and no scan is on hand by that name; {listed}"));
             }
         }
     }
-    let usage = "find-walls takes the job's file, a scan (a PLY, LAS, LAZ or E57 point cloud) and --level <level>: plumbline find-walls <file> <scan.ply> --level <level> [--units m|ft] [--up z|y] [--by-ceiling] [--lay [--outside \"<wall type>\"] [--take <n>] [--anyway]]";
+    let usage = "find-walls takes the job's file, a scan (a PLY, LAS, LAZ or E57 point cloud) and --level <level>: buildos find-walls <file> <scan.ply> --level <level> [--units m|ft] [--up z|y] [--by-ceiling] [--lay [--outside \"<wall type>\"] [--take <n>] [--anyway]]";
     let (mut plain, mut flags): (Vec<&str>, Vec<(&str, Option<&str>)>) = (Vec::new(), Vec::new());
     let mut i = 1;
     while i < args.len() {
@@ -299,8 +299,8 @@ pub fn run(args: &[String]) -> Result<(), String> {
     let bytes = std::fs::read(scan_path).map_err(|e| format!("cannot read {scan_path}: {e}"))?;
     let called = std::path::Path::new(scan_path).file_stem().and_then(|s| s.to_str()).unwrap_or("scan").to_string();
     // A LAS or LAZ file's own word for its unit is taken where none is said (call 230); a PLY has none, and is in meters.
-    let units_of = plumbline_plans::scan::units_to_use(&bytes, said_units).map_err(|why| format!("{scan_path}: {why}"))?;
-    let mut scan = plumbline_plans::scan::read(&bytes, units_of, up).map_err(|why| format!("{scan_path}: {why}"))?;
+    let units_of = buildos_plans::scan::units_to_use(&bytes, said_units).map_err(|why| format!("{scan_path}: {why}"))?;
+    let mut scan = buildos_plans::scan::read(&bytes, units_of, up).map_err(|why| format!("{scan_path}: {why}"))?;
     scan.level_by_floor();
     let taken = format!("read as {}{}", if units_of == Units::Metres { "meters" } else { "feet" }, if up == Up::Z { "" } else { ", with the file's other direction taken as up (--up y)" });
     // Where the scan holds more than one level, the one asked for is found by its floor: the level's elevation above the job's lowest level (call 183, 8).
@@ -323,8 +323,8 @@ pub fn run(args: &[String]) -> Result<(), String> {
     });
     let mut out = said(&found, &called, scan.points.len(), &taken, level_note.as_deref());
     // What a LAS, LAZ or E57 file says of itself, and what reading it did not keep (call 230); a PLY adds nothing here.
-    if plumbline_plans::scan::kind_of(&bytes) != Some(plumbline_plans::scan::Kind::Ply) {
-        for note in plumbline_plans::scan::file_notes(&bytes, units_of, Some(up)) {
+    if buildos_plans::scan::kind_of(&bytes) != Some(buildos_plans::scan::Kind::Ply) {
+        for note in buildos_plans::scan::file_notes(&bytes, units_of, Some(up)) {
             let _ = writeln!(out, "  {note}");
         }
         for lost in &scan.lost {
@@ -446,15 +446,15 @@ pub fn run(args: &[String]) -> Result<(), String> {
 
 // ---- a sheet that is a drawing (DECISIONS.md call 181) ----
 //
-//   plumbline find-walls <file> <drawing> [--lay] [--take <n>] [--doors "<head>"] [--windows "<sill>" "<head>"]
+//   buildos find-walls <file> <drawing> [--lay] [--take <n>] [--doors "<head>"] [--windows "<sill>" "<head>"]
 //
 // The drawing must have its scale. Without --lay nothing is written. Doors and windows are laid only
 // where their heights are given: a plan draws neither a head nor a sill.
 
-use plumbline_plans::drawn::{self, Drawn};
+use buildos_plans::drawn::{self, Drawn};
 
 fn sheet_usage() -> String {
-    "find-walls on a drawing: plumbline find-walls <file> <drawing> [--plan <n>] [--within \"x,y\" \"x,y\"] [--dimensions] [--scale-by <n>] [--lay [--take <n>] [--doors \"<head>\"] [--windows \"<sill>\" \"<head>\"]]".to_string()
+    "find-walls on a drawing: buildos find-walls <file> <drawing> [--plan <n>] [--within \"x,y\" \"x,y\"] [--dimensions] [--scale-by <n>] [--lay [--take <n>] [--doors \"<head>\"] [--windows \"<sill>\" \"<head>\"]]".to_string()
 }
 
 fn feet_of(text: &str, what: &str) -> Result<f64, String> {
@@ -479,7 +479,7 @@ fn join_and(items: &[String]) -> String {
 pub fn sheet_said(d: &Drawn, sheet: &str, scale: &str, lost: &[String], pictures: usize) -> String {
     let mut out = String::new();
     let at = |p: [f64; 2]| place(p);
-    let _ = writeln!(out, "sheet {sheet:?}: {} straight lines read, at {scale}", plumbline_world::view::figure(d.counts.lines as f64, 0));
+    let _ = writeln!(out, "sheet {sheet:?}: {} straight lines read, at {scale}", buildos_world::view::figure(d.counts.lines as f64, 0));
     for why in lost {
         let _ = writeln!(out, "  not read: {why}");
     }
@@ -686,7 +686,7 @@ fn far_name(w: &drawn::Wall) -> &'static str {
 /// A scale in words for any feet-to-the-point, whether or not the drawing has one yet.
 fn scale_in_words(d: &plans::Drawing, k: f64) -> String {
     let mut d2 = d.clone();
-    d2.scale = Some(plans::Scale { from: [0.0, 0.0], to: [1.0, 0.0], distance: plumbline_world::Val { value: Some(units::Len::One(k)), unit: units::FT.into(), status: plumbline_world::Status::Assumed, source: String::new() } });
+    d2.scale = Some(plans::Scale { from: [0.0, 0.0], to: [1.0, 0.0], distance: buildos_world::Val { value: Some(units::Len::One(k)), unit: units::FT.into(), status: buildos_world::Status::Assumed, source: String::new() } });
     super::scale_words(&d2, k)
 }
 
@@ -698,7 +698,7 @@ fn dimensions_said(dims: &drawn::Dimensions, order: &[usize], words: usize, scal
     let scale_of = |k: f64| scale_in_words(d, k);
     let at_said = |p: [f64; 2]| format!("{:.0} across and {:.0} up the sheet, in points from its lower left corner", p[0], p[1]);
     if order.is_empty() {
-        let _ = writeln!(out, "no dimension string on this sheet: it holds {} as words and none is a dimension written in feet and inches with a dimension line beside it, so its dimensions may be drawn as shapes and not words: a dimension is then typed by whoever reads it (plumbline calibrate)", count_said(words, "string", "strings"));
+        let _ = writeln!(out, "no dimension string on this sheet: it holds {} as words and none is a dimension written in feet and inches with a dimension line beside it, so its dimensions may be drawn as shapes and not words: a dimension is then typed by whoever reads it (buildos calibrate)", count_said(words, "string", "strings"));
     } else {
         let _ = writeln!(out, "the sheet's own dimension strings, {} read from its words (the longest first; each is the figure written by a dimension line, taken between that line's ticks):", order.len());
         for (n, &i) in order.iter().enumerate() {
@@ -746,10 +746,10 @@ fn feet_inch(feet: f64) -> String {
 }
 
 fn crate_num(v: f64) -> String {
-    plumbline_world::view::num((v * 100.0).round() / 100.0)
+    buildos_world::view::num((v * 100.0).round() / 100.0)
 }
 
-fn sheet_run(path: &str, mut job: plumbline_world::job::Job, drawing: &str, rest: &[String]) -> Result<(), String> {
+fn sheet_run(path: &str, mut job: buildos_world::job::Job, drawing: &str, rest: &[String]) -> Result<(), String> {
     let (mut lay, mut take, mut doors, mut windows): (bool, Vec<usize>, Option<f64>, Option<(f64, f64)>) = (false, Vec::new(), None, None);
     let (mut plan, mut within, mut dimensions, mut scale_by): (Option<usize>, Option<[[f64; 2]; 2]>, bool, Option<usize>) = (None, None, false, None);
     let mut anyway = false;
@@ -924,7 +924,7 @@ fn sheet_run(path: &str, mut job: plumbline_world::job::Job, drawing: &str, rest
     if let Some(caution) = d.scale_caution() {
         out = out.replacen('\n', &format!("\n  caution: {caution}\n"), 1);
     }
-    let not_lined_up = if lined_up { None } else { Some(format!("the sheet has not been lined up with the job: its lower left corner is taken as {}, {}, so these places are measured from that corner of the page and not from the job's own origin (line it up first with plumbline lineup, or they are not where the job's walls are)", inch(corner[0]).replace("0' 0\"", "0"), inch(corner[1]).replace("0' 0\"", "0"))) };
+    let not_lined_up = if lined_up { None } else { Some(format!("the sheet has not been lined up with the job: its lower left corner is taken as {}, {}, so these places are measured from that corner of the page and not from the job's own origin (line it up first with buildos lineup, or they are not where the job's walls are)", inch(corner[0]).replace("0' 0\"", "0"), inch(corner[1]).replace("0' 0\"", "0"))) };
     if let Some(why) = &not_lined_up {
         out = out.replacen('\n', &format!("\n  {why}\n"), 1);
     }

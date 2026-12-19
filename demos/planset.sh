@@ -8,8 +8,8 @@
 # The job is made up (no real job data) and lives in a temporary folder.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet; fi
-P="${PLUMBLINE_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/plumbline"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
+P="${BUILDOS_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/buildos"
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
 J="$T/job.json"
@@ -582,7 +582,7 @@ echo "== 10. The job file is what it was =="
 cmp -s "$J" "$T/before.json" || { echo "FAIL: the job changed"; exit 1; }
 echo "    byte for byte"
 # The pictures kept in demos/captured/planset/ are taken here when CAPTURE names the folder:
-#   CAPTURE=demos/captured/planset PLUMBLINE_BIN=$PWD/target/debug demos/planset.sh
+#   CAPTURE=demos/captured/planset BUILDOS_BIN=$PWD/target/debug demos/planset.sh
 if [ -n "${CAPTURE:-}" ]; then
   mkdir -p "$CAPTURE"
   cp "$T/set.pdf" "$CAPTURE/set.pdf"

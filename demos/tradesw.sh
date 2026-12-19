@@ -21,10 +21,10 @@ for tool in xvfb-run xdotool; do
 done
 ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 [ -e "$ICD" ] || { echo "demos/tradesw.sh needs a Vulkan driver; none at $ICD (set VK_ICD_FILENAMES)"; exit 2; }
-# PLUMBLINE_BIN names a folder holding a program already built: it is used as it is and
+# BUILDOS_BIN names a folder holding a program already built: it is used as it is and
 # nothing is built (so that a long run is not changed under it by work in the tree).
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"; APP="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline-app"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"; APP="${BUILDOS_BIN:-$PWD/target/debug}/buildos-app"
 OUT="${1:-$PWD/demos/captured/layers}"; mkdir -p "$OUT"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 J="$T/house.json"
@@ -106,17 +106,17 @@ export APP="$APP" T="$T" OUT="$OUT2" ICD="$ICD"
 . "$PWD/demos/window.sh"
 # What a switch of the Show list reads, from the program's own map; a failure is written down
 # and the run goes on, so that one run says everything that is wrong.
-st() { awk -F'\t' -v n="\$1" '\$1=="state" && \$2==n {print \$3}' "\$PLUMBLINE_MAP"; }
+st() { awk -F'\t' -v n="\$1" '\$1=="state" && \$2==n {print \$3}' "\$BUILDOS_MAP"; }
 expect() { local got; got="\$(st "\$1")"; echo "\$STEP: \$1 reads \$got" >> "\$T/states.txt"; [ "\$got" = "\$2" ] || echo "after \$STEP: \$1 reads \$got, wanted \$2" >> "\$T/fails.txt"; }
-said_is() { local last; last="\$(tail -1 "\$PLUMBLINE_MAP.said")"; echo "\$STEP said: \$last" >> "\$T/states.txt"; [ "\$last" = "\$1" ] || echo "after \$STEP the status line said: \$last (wanted: \$1)" >> "\$T/fails.txt"; }
-tags() { grep -P '^model\tTag ' "\$PLUMBLINE_MAP" > "\$T/tags-\$STEP.txt" || : > "\$T/tags-\$STEP.txt"; }
+said_is() { local last; last="\$(tail -1 "\$BUILDOS_MAP.said")"; echo "\$STEP said: \$last" >> "\$T/states.txt"; [ "\$last" = "\$1" ] || echo "after \$STEP the status line said: \$last (wanted: \$1)" >> "\$T/fails.txt"; }
+tags() { grep -P '^model\tTag ' "\$BUILDOS_MAP" > "\$T/tags-\$STEP.txt" || : > "\$T/tags-\$STEP.txt"; }
 # (call 232, point 5(b): each tag's box is kept too, for the count of wires drawn to leave out)
-boxes() { grep -P '^size\tmodel\tTag ' "\$PLUMBLINE_MAP" > "\$T/boxes-\$STEP.txt" || : > "\$T/boxes-\$STEP.txt"; }
+boxes() { grep -P '^size\tmodel\tTag ' "\$BUILDOS_MAP" > "\$T/boxes-\$STEP.txt" || : > "\$T/boxes-\$STEP.txt"; }
 trade() { STEP="\$1"; on "\$1"; sleep 9; park; sleep 3; }
 export MODEL_ORIGIN="20 14"               # the middle of the house on plan: 40 by 28 ft
 open_window "$J2"
 park
-STEP=opened; grep -P '^state' "\$PLUMBLINE_MAP" > "\$T/state-opened.txt"; tags
+STEP=opened; grep -P '^state' "\$BUILDOS_MAP" > "\$T/state-opened.txt"; tags
 shot                                    # 01 as it opens
 trade Plumbing
 for w in "Ground on" "Finishes on" "Framing off" "Roof on" "Mechanical off" "Electrical off" "Plumbing on" "Sizes on" "Level all"; do expect \${w% *} \${w##* }; done
@@ -161,7 +161,7 @@ said_is "Inside: the roof off and the level looked into, with its finishes."
 tags; boxes
 shot                                    # 08 inside
 trade All
-STEP=All; grep -P '^state' "\$PLUMBLINE_MAP" > "\$T/state-all.txt"
+STEP=All; grep -P '^state' "\$BUILDOS_MAP" > "\$T/state-all.txt"
 said_is "All: every switch as it was before a trade was pressed."
 shot                                    # 09 all: as it was
 # Sizes by itself, over the house as it will be built: the work inside is not tagged, and it says so.
@@ -187,7 +187,7 @@ shot                                    # 12 the sheet's list of clashes: room f
 # The tables further down the sheet are read as the wheel brings them on screen.
 : > "\$T/counts.txt"
 for i in 1 2 3 4 5 6 7 8; do
-  grep -P '^(sheet|away)\tCount of' "\$PLUMBLINE_MAP" >> "\$T/counts.txt" || true
+  grep -P '^(sheet|away)\tCount of' "\$BUILDOS_MAP" >> "\$T/counts.txt" || true
   xdotool mousemove 2000 600; drawn_for 2 0.5; for j in 1 2 3 4 5 6; do xdotool click 5; drawn_for 2 1.5; done; sleep 3
 done
 close_window

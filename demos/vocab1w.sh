@@ -4,12 +4,12 @@
 # Shortcuts and Getting started), h (the same screen, the made-up whole house: Layers and View) and s (720 by 520, a new job: the job's menu).
 # The map is kept at each step. Every line of the check is printed (LINE v1 PASS ...); the script fails at its end if any line is red, so that
 # the red proof on the programs of before reads line by line.
-# Run from the root through tools/window-run.sh:  [PLUMBLINE_BIN=<folder>] demos/vocab1w.sh [pictures]
+# Run from the root through tools/window-run.sh:  [BUILDOS_BIN=<folder>] demos/vocab1w.sh [pictures]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"; APP="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline-app"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"; APP="${BUILDOS_BIN:-$PWD/target/debug}/buildos-app"
 OUT="${1:-$PWD/demos/captured/vocab1}"; mkdir -p "$OUT"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 H="$T/house.json"; "$P" sixteen "$H" >/dev/null
@@ -17,11 +17,11 @@ H="$T/house.json"; "$P" sixteen "$H" >/dev/null
 # What every session has beside the kit (as demos/lettersw.sh and demos/cardw.sh have it).
 cat > "$T/kit.sh" <<'KIT'
 win() { xdotool search --name 'BuildOS: model' | head -1; }
-row() { grep $'^lettering\t' "$PLUMBLINE_MAP" 2>/dev/null | head -1 | cut -f2- | tr '\t' ' '; }
-lines() { if [ -f "$PLUMBLINE_MAP.said" ]; then wc -l < "$PLUMBLINE_MAP.said"; else echo 0; fi; }
-last_said() { tail -1 "$PLUMBLINE_MAP.said" 2>/dev/null || true; }
-window_size() { awk -F'\t' '$1=="window" && $2=="model" {print $5, $6}' "$PLUMBLINE_MAP"; }
-keep_map() { sleep 2; cp "$PLUMBLINE_MAP" "$OUT/m-$1.txt"; }
+row() { grep $'^lettering\t' "$BUILDOS_MAP" 2>/dev/null | head -1 | cut -f2- | tr '\t' ' '; }
+lines() { if [ -f "$BUILDOS_MAP.said" ]; then wc -l < "$BUILDOS_MAP.said"; else echo 0; fi; }
+last_said() { tail -1 "$BUILDOS_MAP.said" 2>/dev/null || true; }
+window_size() { awk -F'\t' '$1=="window" && $2=="model" {print $5, $6}' "$BUILDOS_MAP"; }
+keep_map() { sleep 2; cp "$BUILDOS_MAP" "$OUT/m-$1.txt"; }
 # Until the map's row reads the step shown wanted (a step is a redraw of everything, and slow).
 wait_row() { local n=0; while [ "$n" -lt 60 ] && [ "$(row | cut -d' ' -f1)" != "$1" ]; do sleep 3; n=$((n + 1)); done; drawn_for 4 6; }
 # Until something more has been said than the count given.
@@ -39,7 +39,7 @@ KIT
 
 # Session w: a new job, 1600 by 960, the text at its first size.
 cat > "$T/steps-w.sh" <<'STEPS'
-export PLUMBLINE_SETTINGS="$T/settings-w.txt"; rm -f "$PLUMBLINE_SETTINGS"
+export BUILDOS_SETTINGS="$T/settings-w.txt"; rm -f "$BUILDOS_SETTINGS"
 open_window "$T/vocab.json"
 park
 echo "W WINDOW: $(window_size)"
@@ -76,12 +76,12 @@ STEPS
 
 # Session h: the made-up whole house, 1600 by 960: Activity log as the job opens, Layers (Pin, Pinned) and View (Sun, Tilt on zoom).
 cat > "$T/steps-h.sh" <<'STEPS'
-export PLUMBLINE_SETTINGS="$T/settings-h.txt"; rm -f "$PLUMBLINE_SETTINGS"
+export BUILDOS_SETTINGS="$T/settings-h.txt"; rm -f "$BUILDOS_SETTINGS"
 open_window "$JOB"
 park
 echo "H WINDOW: $(window_size)"
 echo "H SAID AT START: $(lines)"
-echo "H FIRST SAID: $(head -1 "$PLUMBLINE_MAP.said" 2>/dev/null || true)"
+echo "H FIRST SAID: $(head -1 "$BUILDOS_MAP.said" 2>/dev/null || true)"
 # Activity log on a job just opened: it holds the one line said at opening ("No activity." is held by the window crate's test
 # clusters::activity_log::an_empty_log_reads_no_activity: no person reaches a log with nothing in it).
 press "Activity log"; drawn_for 4 4; park; drawn_for 2 2
@@ -102,7 +102,7 @@ STEPS
 
 # Session s: a new job at 720 by 520: the job's menu.
 cat > "$T/steps-s.sh" <<'STEPS'
-export PLUMBLINE_SETTINGS="$T/settings-s.txt"; rm -f "$PLUMBLINE_SETTINGS"
+export BUILDOS_SETTINGS="$T/settings-s.txt"; rm -f "$BUILDOS_SETTINGS"
 open_window "$T/small.json"
 park
 echo "S WINDOW: $(window_size)"

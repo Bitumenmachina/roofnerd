@@ -2,14 +2,14 @@
 # A price typed on a line prices its material, where the material has none (DECISIONS.md call 392; the job, the steps and
 # the figures are in demos/typed.md, written before it was built). The two made-up walls of demos/madeof.sh, drawn from an
 # empty job at the command line.
-# Run from the root:  demos/typed.sh      PLUMBLINE_BIN=<a folder holding a built plumbline> uses that one and builds nothing.
-# PLUMBLINE_OLD=<a folder holding the program as it was before call 392> makes the job of t7's second half with that one.
+# Run from the root:  demos/typed.sh      BUILDOS_BIN=<a folder holding a built buildos> uses that one and builds nothing.
+# BUILDOS_OLD=<a folder holding the program as it was before call 392> makes the job of t7's second half with that one.
 # Every point says PASS or FAIL with what it read; the script ends non-zero if any is FAIL. On the program as it was, t1
 # fails (wall 2 has no price, and the line "no longer follows").
 set -uo pipefail
 cd "$(dirname "$0")/.."
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet -p plumbline || exit 1; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos || exit 1; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 FAILS=0
 pass() { echo "PASS $1: $2"; }
@@ -103,8 +103,8 @@ echo "== t7"
 cp "$T/t1.json" "$T/t7.json"
 OUT="$("$P" check "$T/t7.json" 2>&1)"
 check t7a "$([ "$(has "$OUT" "saving it back writes the same file")" = yes ] && echo yes || echo no)" "the job after t1, opened and saved again: $(grep -F 'saving it back' <<<"$OUT" | tr -s ' ' | cut -c1-120)"
-if [ -n "${PLUMBLINE_OLD:-}" ]; then
-  O="$PLUMBLINE_OLD/plumbline"; J7="$T/before.json"
+if [ -n "${BUILDOS_OLD:-}" ]; then
+  O="$BUILDOS_OLD/plumbline"; J7="$T/before.json"
   draw "$O" "$J7"
   "$O" set "$J7" "$W1" unit_cost '$18.40' --line "Wall sheathing" "${A[@]}" >/dev/null 2>&1
   "$O" estimate "$J7" > "$T/e-old.txt" 2>&1
@@ -112,7 +112,7 @@ if [ -n "${PLUMBLINE_OLD:-}" ]; then
   CHECK="$("$P" check "$J7" 2>&1)"
   check t7b "$(cmp -s "$T/e-old.txt" "$T/e-new.txt" && [ "$(amount_of "$(cat "$T/e-new.txt")" "$W2" "Wall sheathing")" = none ] && [ "$(has "$CHECK" "saving it back writes the same file")" = yes ] && echo yes || echo no)" "a job the program as it was made (wall 1's sheathing its own at \$18.40), read by this one: $(diff "$T/e-old.txt" "$T/e-new.txt" | grep -c '^[<>]') lines of the estimate differ; wall 2 $(amount_of "$(cat "$T/e-new.txt")" "$W2" "Wall sheathing"); check: $(grep -F 'saving it back' <<<"$CHECK" | tr -s ' ' | cut -c1-80)"
 else
-  echo "SKIP t7b: a job made by the program as it was (PLUMBLINE_OLD not given)"
+  echo "SKIP t7b: a job made by the program as it was (BUILDOS_OLD not given)"
 fi
 
 # ---- t9. Unknown where there is nothing to clear (call 393, T7) ----

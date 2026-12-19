@@ -1,11 +1,11 @@
-//! Call 228 at the command line (contract 228M): `plumbline export bcf`. The job is the made-up whole house (`plumbline sixteen`):
+//! Call 228 at the command line (contract 228M): `buildos export bcf`. The job is the made-up whole house (`buildos sixteen`):
 //! 11 clashes in the same space (5 findings, 6 to verify in the field), 10 set against, 47 holes to cut.
 
 use std::io::Read;
 use std::process::Command;
 
 fn run(dir: &std::path::Path, args: &[&str]) -> (bool, String) {
-    let out = Command::new(env!("CARGO_BIN_EXE_plumbline")).current_dir(dir).args(args).output().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_buildos")).current_dir(dir).args(args).output().unwrap();
     (out.status.success(), format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)))
 }
 
@@ -22,7 +22,7 @@ fn refused(dir: &std::path::Path, args: &[&str]) -> String {
 }
 
 fn folder(name: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("plumbline-228-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("buildos-228-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir

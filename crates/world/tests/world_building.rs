@@ -1,5 +1,5 @@
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_world::value::Status;
+use buildos_world::*;
 
 #[allow(dead_code)]
 mod common;
@@ -9,7 +9,7 @@ use common::{measure_of, path_named, opening_type, pieces, length_of_pieces, ft,
 
 #[test]
 fn the_sample_house_saves_and_loads_to_the_same_bytes_and_nothing_is_stale() {
-    let mut job = plumbline_world::sample::house();
+    let mut job = buildos_world::sample::house();
     let text = file::save(&mut job);
     let (mut again, report) = file::load(&text).unwrap();
     assert!(report.stale.is_empty(), "stale: {:?}", report.stale);
@@ -18,7 +18,7 @@ fn the_sample_house_saves_and_loads_to_the_same_bytes_and_nothing_is_stale() {
 
 #[test]
 fn a_wall_is_its_length_by_its_height_less_its_openings() {
-    let mut job = plumbline_world::sample::house();
+    let mut job = buildos_world::sample::house();
     // The first floor's south wall: 40 ft long and 10 ft tall is 400 SF. A 3 ft by 6.67 ft
     // door is 20.01 SF and two 5 ft by 5 ft windows are 50: 70.01 SF of openings, 329.99 net.
     let first = path_named(&mut job, "first floor");
@@ -37,8 +37,8 @@ fn a_wall_is_its_length_by_its_height_less_its_openings() {
 
 #[test]
 fn an_opening_that_does_not_fit_its_wall_leaves_no_net_area() {
-    use plumbline_world::Opening;
-    let mut job = plumbline_world::sample::house();
+    use buildos_world::Opening;
+    let mut job = buildos_world::sample::house();
     let first = path_named(&mut job, "first floor");
     let south = job.children().get(&first).unwrap().get("south wall").unwrap().clone();
     let len = |x: f64| Val::known(Len::One(x), "ft", "test");
@@ -68,15 +68,15 @@ fn an_opening_that_does_not_fit_its_wall_leaves_no_net_area() {
 
 #[test]
 fn a_run_is_straight_pieces_measured_in_space_with_an_elbow_at_each_corner() {
-    use plumbline_world::{Fitting, FittingKind};
-    let mut job = plumbline_world::sample::house();
+    use buildos_world::{Fitting, FittingKind};
+    let mut job = buildos_world::sample::house();
     // The first-floor trunk, west, is drawn up 3.4 ft, south 8 ft, west 17 ft. It is
     // three straight pieces of those lengths, 28.4 LF in all, with two elbows.
     let trunk = pieces(&mut job, "first-floor trunk, west");
     let lengths: Vec<Option<f64>> = trunk.iter().map(|p| measure_of(&mut job, p, "true_length").value).collect();
     assert_eq!(lengths, [Some(3.4), Some(8.0), Some(17.0)]);
     assert_eq!(length_of_pieces(&mut job, "first-floor trunk, west"), (28.4, Status::Known));
-    let elbows: Vec<String> = plumbline_world::view::elements(&mut job).into_iter().filter(|e| e.name.starts_with("first-floor trunk, west, elbow")).map(|e| e.path).collect();
+    let elbows: Vec<String> = buildos_world::view::elements(&mut job).into_iter().filter(|e| e.name.starts_with("first-floor trunk, west, elbow")).map(|e| e.path).collect();
     assert_eq!(elbows.len(), 2);
     for path in &elbows {
         let e = job.find(path).unwrap();
@@ -84,7 +84,7 @@ fn a_run_is_straight_pieces_measured_in_space_with_an_elbow_at_each_corner() {
     }
     // It is 16 in by 8 in: 4 ft round, so the three pieces have 13.6 + 32 + 68 = 113.6 SF
     // of duct. The size is the type's, and Assumed.
-    let skins: Vec<plumbline_world::Derived> = trunk.iter().map(|p| measure_of(&mut job, p, "surface_area")).collect();
+    let skins: Vec<buildos_world::Derived> = trunk.iter().map(|p| measure_of(&mut job, p, "surface_area")).collect();
     assert_eq!(skins.iter().map(|d| d.value).collect::<Vec<_>>(), [Some(13.6), Some(32.0), Some(68.0)]);
     assert!(skins.iter().all(|d| d.status == Status::Assumed));
     // A riser is a piece whose two ends are one point on the plan at two heights.
@@ -98,7 +98,7 @@ fn a_run_is_straight_pieces_measured_in_space_with_an_elbow_at_each_corner() {
     assert_eq!(length_of_pieces(&mut job, "hot to the kitchen sink"), (9.4, Status::Known));
     // A piece that slopes: 3 ft along and 4 ft up is 5 ft of pipe.
     let (e, first) = (job.find(&trunk[1]).unwrap(), path_named(&mut job, "first floor"));
-    let mut sloped = job.world.get::<plumbline_world::Segment>(e).unwrap().clone();
+    let mut sloped = job.world.get::<buildos_world::Segment>(e).unwrap().clone();
     sloped.line = Val::known([[0.0, 0.0], [3.0, 0.0]], "ft", "test");
     sloped.offset = ft(1.0);
     sloped.end_offset = Some(ft(5.0));
@@ -127,8 +127,8 @@ fn a_run_is_straight_pieces_measured_in_space_with_an_elbow_at_each_corner() {
 
 #[test]
 fn a_system_takeoff_groups_runs_by_size_and_says_what_it_cannot_size() {
-    use plumbline_world::building::takeoff;
-    let mut job = plumbline_world::sample::house();
+    use buildos_world::building::takeoff;
+    let mut job = buildos_world::sample::house();
     let systems = takeoff(&mut job);
     let hot = systems.iter().find(|s| s.name == "Hot water").unwrap();
     assert_eq!(hot.classification, "Domestic Hot Water");
@@ -146,13 +146,13 @@ fn a_system_takeoff_groups_runs_by_size_and_says_what_it_cannot_size() {
     // Its elbows are counted by size: one at the corner of each of the four 1/2 in
     // branches, three on the 3/4 in main, and the two on the branch with no size are
     // counted and flagged, not sized by a guess.
-    use plumbline_world::FittingKind::Bend;
+    use buildos_world::FittingKind::Bend;
     assert_eq!(
         hot.fittings,
         vec![(Some(Bend), "1/2 in elbow".to_string(), 4, Status::Known), (Some(Bend), "3/4 in elbow".to_string(), 3, Status::Known), (Some(Bend), "not said".to_string(), 2, Status::Unknown)]
     );
     // Every run and every placed thing in the job is on some line of some system.
-    let rows = plumbline_world::view::elements(&mut job);
+    let rows = buildos_world::view::elements(&mut job);
     let runs = rows.iter().filter(|e| e.kind.is_segment()).count();
     let placed = rows.iter().filter(|e| e.kind.is_placed()).count();
     assert_eq!(systems.iter().flat_map(|s| &s.lines).map(|l| l.length.members).sum::<usize>(), runs);
@@ -161,8 +161,8 @@ fn a_system_takeoff_groups_runs_by_size_and_says_what_it_cannot_size() {
 
 #[test]
 fn a_storey_totals_its_walls_and_floors_and_every_element_is_placed_or_accounted_for() {
-    use plumbline_world::building::{placements, storey_totals};
-    let mut job = plumbline_world::sample::house();
+    use buildos_world::building::{placements, storey_totals};
+    let mut job = buildos_world::sample::house();
     let storeys = storey_totals(&mut job);
     assert_eq!(storeys.len(), 2);
     // Four outside walls (136 LF) and partitions of 40, 12, 12 and 10 LF: 210 LF a floor.
@@ -175,7 +175,7 @@ fn a_storey_totals_its_walls_and_floors_and_every_element_is_placed_or_accounted
     let (drawn, not_drawn) = placements(&mut job);
     assert_eq!(not_drawn.len(), 2, "{not_drawn:?}");
     assert!(not_drawn.iter().all(|(_, why)| why == "its size is not known"), "{not_drawn:?}");
-    let rows = plumbline_world::view::elements(&mut job);
+    let rows = buildos_world::view::elements(&mut job);
     let shaped = rows.iter().filter(|e| matches!(e.kind, Kind::Wall | Kind::Floor) || e.kind.is_segment() || e.kind.is_placed()).count();
     assert_eq!(drawn.len() + not_drawn.len(), shaped);
     // Take a storey's elevation away and what stands on it is not drawn, and says why:
@@ -184,7 +184,7 @@ fn a_storey_totals_its_walls_and_floors_and_every_element_is_placed_or_accounted
     let first = path_named(&mut job, "first floor");
     let on_first = drawn.iter().filter(|p| p.storey.as_deref() == Some(first.as_str())).count();
     assert!(on_first > 9, "{on_first}");
-    job.put(&first, plumbline_world::Level { elevation: Val::unknown("ft", "not surveyed"), height: Val::known(Len::One(10.0), "ft", "test"), computation_height: None }).unwrap();
+    job.put(&first, buildos_world::Level { elevation: Val::unknown("ft", "not surveyed"), height: Val::known(Len::One(10.0), "ft", "test"), computation_height: None }).unwrap();
     let (still, not_drawn) = placements(&mut job);
     // (The two elbows with no size are on the first floor too. A thing is listed once,
     // with the first thing that stops it being drawn.)
@@ -198,7 +198,7 @@ fn a_storey_totals_its_walls_and_floors_and_every_element_is_placed_or_accounted
 
 #[test]
 fn the_building_checks_refuse_what_cannot_be() {
-    use plumbline_world::building::*;
+    use buildos_world::building::*;
     let len = |x: f64| Val::known(Len::One(x), "in", "test");
     // A section is round, by a diameter, or rectangular, by a width and a depth.
     assert!(check_segment_type("t", Kind::Type, &SegmentType { category: Kind::Pipe, width: len(1.0), depth: Some(len(2.0)), round: true, weight_per_foot: None }).is_err());
@@ -229,7 +229,7 @@ fn the_building_checks_refuse_what_cannot_be() {
     assert!(check_system("s", Kind::System, &SystemInfo { discipline: Discipline::Plumbing, classification: "Supply Air".into() }).is_err());
     assert!(check_system("s", Kind::System, &SystemInfo { discipline: Discipline::Mechanical, classification: "Steam".into() }).is_err());
     // A saved job that names a system that is not there does not load.
-    let mut job = plumbline_world::sample::house();
+    let mut job = buildos_world::sample::house();
     let text = file::save(&mut job);
     let system = path_named(&mut job, "Vent");
     let broken = text.replace(&format!("\"value\": \"{system}\""), "\"value\": \"system-9999\"");
@@ -242,9 +242,9 @@ fn the_building_checks_refuse_what_cannot_be() {
 
 #[test]
 fn a_storey_stands_under_the_job_and_counts_only_what_is_nearest_it() {
-    use plumbline_world::building::storey_totals;
+    use buildos_world::building::storey_totals;
     // A file with the second floor moved under the first does not load.
-    let mut job = plumbline_world::sample::house();
+    let mut job = buildos_world::sample::house();
     let text = file::save(&mut job);
     let (first, second) = (path_named(&mut job, "first floor"), path_named(&mut job, "second floor"));
     let mut doc: serde_json::Value = serde_json::from_str(&text).unwrap();
@@ -260,7 +260,7 @@ fn a_storey_stands_under_the_job_and_counts_only_what_is_nearest_it() {
     assert!(err.contains("has to be directly under the job"), "{err}");
     // Built in code, where nothing stops it, each wall still counts once, on its own storey.
     let e = job.find(&second).unwrap();
-    job.world.get_mut::<plumbline_world::Node>(e).unwrap().parent = Some(first.clone());
+    job.world.get_mut::<buildos_world::Node>(e).unwrap().parent = Some(first.clone());
     let totals = storey_totals(&mut job);
     assert_eq!((totals[0].walls.members, totals[0].walls.value), (8, Some(210.0)));
     assert_eq!((totals[1].walls.members, totals[1].floors.value), (8, Some(1120.0)));
@@ -268,9 +268,9 @@ fn a_storey_stands_under_the_job_and_counts_only_what_is_nearest_it() {
 
 #[test]
 fn a_takeoff_is_no_surer_than_what_is_on_the_system_and_one_size_is_one_line() {
-    use plumbline_world::building::takeoff;
-    use plumbline_world::{InSystem, Segment, SegmentType};
-    let mut job = plumbline_world::sample::house();
+    use buildos_world::building::takeoff;
+    use buildos_world::{InSystem, Segment, SegmentType};
+    let mut job = buildos_world::sample::house();
     // The refrigerant line set is four straight pieces: 2 + 8.5 + 19.5 + 4.5 = 34.5 LF.
     let line_set = pieces(&mut job, "refrigerant line set");
     assert_eq!(line_set.len(), 4);
@@ -303,7 +303,7 @@ fn a_takeoff_is_no_surer_than_what_is_on_the_system_and_one_size_is_one_line() {
     assert_eq!((none.flag, none.runs.value), (Status::Known, Some(34.5)));
 
     // One size is one line, however each type's was typed, and lines are in order of size.
-    let mut job = plumbline_world::sample::house();
+    let mut job = buildos_world::sample::house();
     let a = path_named(&mut job, "branch to living west");
     let b = path_named(&mut job, "branch to kitchen");
     for (path, width) in [(&a, Val::known(Len::One(0.5), "ft", "test")), (&b, Val::known(Len::FtIn([0.0, 6.0]), "ft-in", "test"))] {
@@ -341,9 +341,9 @@ fn a_takeoff_is_no_surer_than_what_is_on_the_system_and_one_size_is_one_line() {
 
 #[test]
 fn an_opening_that_cannot_be_cut_is_said_and_a_listing_keeps_a_door_under_its_wall() {
-    use plumbline_world::building::placements;
-    use plumbline_world::Opening;
-    let mut job = plumbline_world::sample::house();
+    use buildos_world::building::placements;
+    use buildos_world::Opening;
+    let mut job = buildos_world::sample::house();
     let first = path_named(&mut job, "first floor");
     let south = job.children().get(&first).unwrap().get("south wall").unwrap().clone();
     let door = job.children().get(&south).unwrap().get("front door").unwrap().clone();
@@ -356,7 +356,7 @@ fn an_opening_that_cannot_be_cut_is_said_and_a_listing_keeps_a_door_under_its_wa
     let (drawn, not_drawn) = placements(&mut job);
     let wall = drawn.iter().find(|p| p.path == south).unwrap();
     match &wall.shape {
-        plumbline_world::building::Shape::Wall { holes, .. } => assert!(holes.iter().all(|h| h.0 != door)),
+        buildos_world::building::Shape::Wall { holes, .. } => assert!(holes.iter().all(|h| h.0 != door)),
         other => panic!("{other:?}"),
     }
     assert!(not_drawn.contains(&(door.clone(), format!("it runs past the end of {south}, so it is not cut in it"))), "{not_drawn:?}");
@@ -369,7 +369,7 @@ fn an_opening_that_cannot_be_cut_is_said_and_a_listing_keeps_a_door_under_its_wa
     assert!(said[0].1.contains("is not known"), "{}", said[0].1);
     // A flat reading lists each door and window straight after its own wall's rows, one
     // level in, whenever it was added: the front door is under the south wall.
-    let rows = plumbline_world::view::elements(&mut job);
+    let rows = buildos_world::view::elements(&mut job);
     let at = rows.iter().position(|e| e.path == south).unwrap();
     assert_eq!((rows[at + 1].path.as_str(), rows[at + 1].depth), (door.as_str(), rows[at].depth + 1));
     assert!(rows[at + 1..at + 4].iter().all(|e| e.kind.is_opening()));
@@ -380,8 +380,8 @@ fn an_opening_that_cannot_be_cut_is_said_and_a_listing_keeps_a_door_under_its_wa
 
 #[test]
 fn a_wall_held_to_the_storey_above_is_as_tall_as_the_storeys_are_apart() {
-    use plumbline_world::{Level, Wall};
-    let mut job = plumbline_world::sample::house();
+    use buildos_world::{Level, Wall};
+    let mut job = buildos_world::sample::house();
     let (first, second) = (path_named(&mut job, "first floor"), path_named(&mut job, "second floor"));
     let south = job.children().get(&first).unwrap().get("south wall").unwrap().clone();
     // The sample's first-floor outside walls run up to the second floor: 10 ft − 0 ft.
@@ -430,8 +430,8 @@ fn a_wall_held_to_the_storey_above_is_as_tall_as_the_storeys_are_apart() {
 
 #[test]
 fn a_size_is_entered_once_on_a_type_and_every_opening_of_it_follows() {
-    use plumbline_world::OpeningType;
-    let mut job = plumbline_world::sample::house();
+    use buildos_world::OpeningType;
+    let mut job = buildos_world::sample::house();
     let first = path_named(&mut job, "first floor");
     let south = job.children().get(&first).unwrap().get("south wall").unwrap().clone();
     let west_window = job.children().get(&south).unwrap().get("west window").unwrap().clone();
@@ -458,7 +458,7 @@ fn a_size_is_entered_once_on_a_type_and_every_opening_of_it_follows() {
     // 20 ft along. Centred 1 ft along it would start half a foot before the wall does.
     let door = job.children().get(&south).unwrap().get("front door").unwrap().clone();
     let e = job.find(&door).unwrap();
-    let mut o = job.world.get::<plumbline_world::Opening>(e).unwrap().clone();
+    let mut o = job.world.get::<buildos_world::Opening>(e).unwrap().clone();
     assert_eq!(o.offset.feet(), Some(20.0));
     o.offset = ft(1.0);
     job.put(&door, o).unwrap();
@@ -466,7 +466,7 @@ fn a_size_is_entered_once_on_a_type_and_every_opening_of_it_follows() {
     let net = measure_of(&mut job, &south, "net_area");
     assert!(net.note.contains("starts 6 in before the start of its wall"), "{}", net.note);  // call 226: a length in a sentence is said as a builder says it
     // An opening whose type nobody knows has no size, and its wall no net area.
-    job.put(&door, plumbline_world::Opening { type_name: Val::unknown("", "not on the door schedule"), offset: ft(20.0), sill: ft(0.0) }).unwrap();
+    job.put(&door, buildos_world::Opening { type_name: Val::unknown("", "not on the door schedule"), offset: ft(20.0), sill: ft(0.0) }).unwrap();
     job.derive();
     let area = measure_of(&mut job, &door, "opening_area");
     assert_eq!(area.value, None);
@@ -476,8 +476,8 @@ fn a_size_is_entered_once_on_a_type_and_every_opening_of_it_follows() {
 
 #[test]
 fn a_walls_line_can_be_any_line_of_the_wall_and_its_layers_add_up() {
-    use plumbline_world::building::{check_wall, check_wall_type, placements, walls, Shape};
-    use plumbline_world::{Function, Layer, Location, Wall, WallType};
+    use buildos_world::building::{check_wall, check_wall_type, placements, walls, Shape};
+    use buildos_world::{Function, Layer, Location, Wall, WallType};
     // A wall 0.4 ft thick: finish 0.05, structure 0.3, finish 0.05, from the exterior in.
     let layers = [(Function::Finish, 0.05), (Function::Structure, 0.3), (Function::Finish, 0.05)];
     // How far in from the exterior face each line lies.
@@ -497,7 +497,7 @@ fn a_walls_line_can_be_any_line_of_the_wall_and_its_layers_add_up() {
     // In a job: the sample's south wall is 6 in thick, drawn west to east along y = 0, so
     // its exterior is to the north of the line as drawn. Say the line is its exterior
     // face and the wall is drawn about a centre line 3 in to the south.
-    let mut job = plumbline_world::sample::house();
+    let mut job = buildos_world::sample::house();
     let first = path_named(&mut job, "first floor");
     let south = job.children().get(&first).unwrap().get("south wall").unwrap().clone();
     let e = job.find(&south).unwrap();
@@ -534,7 +534,7 @@ fn a_walls_line_can_be_any_line_of_the_wall_and_its_layers_add_up() {
 
 #[test]
 fn a_type_named_has_to_be_a_type_of_the_right_sort() {
-    let mut job = plumbline_world::sample::house();
+    let mut job = buildos_world::sample::house();
     let text = file::save(&mut job);
     let outside = path_named(&mut job, "Outside wall, 6 in");
     let slab = path_named(&mut job, "Slab on grade, 4 in");
@@ -580,7 +580,7 @@ fn a_type_named_has_to_be_a_type_of_the_right_sort() {
     let south = job.children().get(&first).unwrap().get("south wall").unwrap().clone();
     let net = measure_of(&mut job, &south, "net_area");
     assert_eq!(net.value, None);
-    let (_, not_drawn) = plumbline_world::building::placements(&mut job);
+    let (_, not_drawn) = buildos_world::building::placements(&mut job);
     assert!(not_drawn.iter().any(|(_, why)| why.contains("is not known, so it is not cut in its wall")), "{not_drawn:?}");
 }
 
@@ -605,8 +605,8 @@ fn pipes_end_to_end_are_one_network_with_two_open_ends() {
 
 #[test]
 fn a_connector_is_a_node_a_fitting_joins_through_it_and_a_fixture_does_not() {
-    use plumbline_world::building::network::Joint;
-    use plumbline_world::{ConnectorKind::Pipe, Domain};
+    use buildos_world::building::network::Joint;
+    use buildos_world::{ConnectorKind::Pipe, Domain};
     let (mut job, s, two, ..) = piping();
     // A water closet whose waste outlet is a foot to the north of its middle, at the
     // floor. A drain starts there. Its cold inlet meets nothing: it is open.
@@ -640,9 +640,9 @@ fn a_connector_is_a_node_a_fitting_joins_through_it_and_a_fixture_does_not() {
     // (−y, x). The leg that was at (9.5, 0) is at (10, −0.5) and meets nothing; the leg
     // that was at (10, 0.5) is at (9.5, 0), on the end of pipe a. Pipe b is on its own.
     let e = job.find(&elbow).unwrap();
-    job.world.get_mut::<plumbline_world::Placed>(e).unwrap().angle = Some(Val::known(90.0, "deg", "test"));
+    job.world.get_mut::<buildos_world::Placed>(e).unwrap().angle = Some(Val::known(90.0, "deg", "test"));
     let n = net(&mut job);
-    let near = |x: &plumbline_world::building::network::Node, e: f64, nn: f64| (x.at[0] - e).abs() < 1e-9 && (x.at[1] - nn).abs() < 1e-9;
+    let near = |x: &buildos_world::building::network::Node, e: f64, nn: f64| (x.at[0] - e).abs() < 1e-9 && (x.at[1] - nn).abs() < 1e-9;
     let loose = n.nodes.iter().find(|x| near(x, 10.0, -0.5)).expect("a node at (10, −0.5)");
     assert_eq!(loose.joints, vec![Joint::Connector { element: elbow.clone(), index: 0, domain: None }]);
     let on_a = n.nodes.iter().find(|x| near(x, 9.5, 0.0)).expect("a node at (9.5, 0)");
@@ -652,13 +652,13 @@ fn a_connector_is_a_node_a_fitting_joins_through_it_and_a_fixture_does_not() {
 
 #[test]
 fn what_looks_wrong_in_a_network_is_a_warning_and_never_a_refusal() {
-    use plumbline_world::building::network::{network, Joint};
-    use plumbline_world::{ConnectorKind::Pipe, Domain, InSystem, SystemInfo};
+    use buildos_world::building::network::{network, Joint};
+    use buildos_world::{ConnectorKind::Pipe, Domain, InSystem, SystemInfo};
     // Two systems in one network.
     let (mut job, s, two, one, _) = piping();
     let system = |job: &mut Job, name: &str, classification: &str| {
         let p = job.add("job-0001", Kind::System, name).unwrap();
-        job.put(&p, SystemInfo { discipline: plumbline_world::Discipline::Plumbing, classification: classification.into() }).unwrap();
+        job.put(&p, SystemInfo { discipline: buildos_world::Discipline::Plumbing, classification: classification.into() }).unwrap();
         p
     };
     let (cold, hot) = (system(&mut job, "Cold", "Domestic Cold Water"), system(&mut job, "Hot", "Domestic Hot Water"));
@@ -713,14 +713,14 @@ fn what_looks_wrong_in_a_network_is_a_warning_and_never_a_refusal() {
     let drain = piece(&mut job, &s, Kind::Pipe, "drain", &two, [0.0, 0.0, 0.0], [10.0, 0.0, -0.5]);
     assert!(kinds(&net(&mut job)).is_empty());
     let e = job.find(&drain).unwrap();
-    job.world.get_mut::<plumbline_world::Segment>(e).unwrap().type_name = Val::unknown("", "not on the plan");
+    job.world.get_mut::<buildos_world::Segment>(e).unwrap().type_name = Val::unknown("", "not on the plan");
     let n = net(&mut job);
     assert!(kinds(&n).is_empty() && n.left_out.is_empty() && n.groups.len() == 1, "a run with no size is still joined: {n:?}");
 }
 
 #[test]
 fn how_close_is_one_node_and_what_cannot_be_placed_is_said() {
-    use plumbline_world::building::network::network;
+    use buildos_world::building::network::network;
     let (mut job, s, two, _, duct) = piping();
     // Two pipes whose ends are 0.03 ft apart: two networks at the usual 0.01 ft, one at
     // 0.05 ft. Asked for a foot, it is held to 2 in.
@@ -739,7 +739,7 @@ fn how_close_is_one_node_and_what_cannot_be_placed_is_said() {
     // A second storey whose elevation nobody has: what is on it cannot be placed, so it
     // is in no network, and it is listed with why. It is not joined at a guessed height.
     let upper = job.add("job-0001", Kind::Storey, "upper").unwrap();
-    job.put(&upper, plumbline_world::Level { elevation: Val::unknown("ft", "not surveyed"), height: ft(9.0), computation_height: None }).unwrap();
+    job.put(&upper, buildos_world::Level { elevation: Val::unknown("ft", "not surveyed"), height: ft(9.0), computation_height: None }).unwrap();
     let lost = piece(&mut job, &upper, Kind::Pipe, "upstairs", &two, [0.0, 0.0, 1.0], [10.0, 0.0, 1.0]);
     let n = network(&mut job, None, None, 0.05).unwrap();
     assert_eq!(n.left_out, vec![(lost.clone(), "its level's elevation is not known".to_string())]);
@@ -751,8 +751,8 @@ fn how_close_is_one_node_and_what_cannot_be_placed_is_said() {
 
 #[test]
 fn the_sample_house_says_what_is_joined_what_is_open_and_where_a_tee_is_missing() {
-    use plumbline_world::building::takeoff;
-    let mut job = plumbline_world::sample::house();
+    use buildos_world::building::takeoff;
+    let mut job = buildos_world::sample::house();
     let systems = takeoff(&mut job);
     let of = |name: &str| &systems.iter().find(|s| s.name == name).unwrap().joined;
     // Supply air. The first floor's ducts and the attic's each start at the air handler,
@@ -792,8 +792,8 @@ fn the_sample_house_says_what_is_joined_what_is_open_and_where_a_tee_is_missing(
 
 #[test]
 fn a_connector_has_to_make_sense() {
-    use plumbline_world::building::check_connectors;
-    use plumbline_world::{Connector, ConnectorKind, Connectors, Domain, Flow};
+    use buildos_world::building::check_connectors;
+    use buildos_world::{Connector, ConnectorKind, Connectors, Domain, Flow};
     let at = |unit: &str| Val::known([0.0, 0.0, 0.0], unit, "test");
     let one = |kind, domain, unit: &str| Connectors(vec![Connector { name: "x".into(), kind, domain, flow: Flow::In, at: at(unit), size: None, facing: None, of_item: None }]);
     assert!(check_connectors("f", Kind::Fixture, &one(ConnectorKind::Pipe, Some(Domain::Cold), "ft")).is_ok());

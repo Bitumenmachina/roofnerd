@@ -8,10 +8,10 @@
 //! wall 1, its MIDDLE 4 ft from the wall's first end (an opening's place is its middle: the lead's "4 ft from the west end" and "4 + 15 + 3"
 //! take it as its near edge, and are 1 ft 6 in out). A face is 20 x 9 = 180 SF; less the door's 3 x 6 2/3 = 20 SF, 160 SF.
 
-use plumbline_world::building::clash;
-use plumbline_world::editing::{self as ed, AtOpening, Change, Entered, HowTall, OpeningTo};
-use plumbline_world::value::{Status, Val};
-use plumbline_world::*;
+use buildos_world::building::clash;
+use buildos_world::editing::{self as ed, AtOpening, Change, Entered, HowTall, OpeningTo};
+use buildos_world::value::{Status, Val};
+use buildos_world::*;
 
 const KNOWN: Entered = Entered { status: Status::Known, source: "made-up plan" };
 const ASSUMED: Entered = Entered { status: Status::Assumed, source: "made-up plan" };
@@ -415,7 +415,7 @@ fn step_9_find_by_name() {
 // ------------------------------------------------------------------ 10. the sample whole house
 
 /// The sample whole house (`sixteen`): every kind of try leaves it byte for byte what it was, with its next path and its undo history; and
-/// what each costs is printed (`cargo test -p plumbline-world --test call219m sample -- --nocapture`).
+/// what each costs is printed (`cargo test -p buildos-world --test call219m sample -- --nocapture`).
 #[test]
 fn step_10_the_sample_house_is_what_it_was_after_every_try() {
     let mut job = sample::house_priced();

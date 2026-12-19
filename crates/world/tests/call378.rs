@@ -3,10 +3,10 @@
 //! that does not go on the kind is refused in the model's words and nothing is made. A made-up job; every name and figure
 //! is invented.
 
-use plumbline_world::editing as ed;
-use plumbline_world::tables;
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_world::editing as ed;
+use buildos_world::tables;
+use buildos_world::value::Status;
+use buildos_world::*;
 
 const LAP: &str = "Exterior wall, 2x6, lap siding";
 const BRICK: &str = "Exterior wall, 2x6, brick veneer";

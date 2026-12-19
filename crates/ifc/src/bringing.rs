@@ -78,7 +78,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
     // The mark a thing comes in with, from what the model says of it; the file's own word
     // for the work, never Known on its say-so.
     let marks = |job: &mut Job, path: &str, id: u64, source: &str, kind: Kind| -> Result<(), String> {
-        use plumbline_world::components::{Bearing, Hidden, Work, WorkStatus};
+        use buildos_world::components::{Bearing, Hidden, Work, WorkStatus};
         let Some(it) = said_of.get(&id) else { return Ok(()) };
         if let Some(word) = &it.status {
             let mark = match word.as_str() {
@@ -118,14 +118,14 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
     }
     // Only its runs: no level is added, so each run and thing stands on a level the job has (call 210 point 2).
     let job_levels: Vec<(String, String, f64)> = {
-        let mut q = job.world.query::<(&plumbline_world::Node, &building::Level)>();
+        let mut q = job.world.query::<(&buildos_world::Node, &building::Level)>();
         let mut v: Vec<(String, String, f64)> = q.iter(&job.world).filter_map(|(n, l)| l.elevation.feet().map(|e| (n.name.clone(), n.path.clone(), e))).collect();
         v.sort_by(|a, b| a.2.total_cmp(&b.2));
         v
     };
     // How high each of the job's levels reaches, by path: its floor and its height (call 213 point 11).
     let job_tops: HashMap<String, f64> = {
-        let mut q = job.world.query::<(&plumbline_world::Node, &building::Level)>();
+        let mut q = job.world.query::<(&buildos_world::Node, &building::Level)>();
         q.iter(&job.world).filter_map(|(n, l)| Some((n.path.clone(), l.elevation.feet()? + l.height.feet()?))).collect()
     };
     if only_runs && job_levels.is_empty() {
@@ -146,7 +146,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
     // The storeys the job already has, by name: another trade's model of the same
     // building stands on the same floors.
     let mut have: Vec<(String, String, Option<f64>)> = {
-        let mut q = job.world.query::<(&plumbline_world::Node, &building::Level)>();
+        let mut q = job.world.query::<(&buildos_world::Node, &building::Level)>();
         q.iter(&job.world).map(|(n, l)| (n.name.clone(), n.path.clone(), l.elevation.feet())).collect()
     };
     let heights = storey_heights(r);
@@ -315,7 +315,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
                 None => ed::wall_type_for(job, &size, entered)?,
             };
             if let Some(called) = said_of.get(&id).and_then(|it| it.type_name.as_deref()) {
-                let got = job.find(&wall_type).and_then(|e| job.world.get::<plumbline_world::Node>(e)).map(|n| n.name.clone());
+                let got = job.find(&wall_type).and_then(|e| job.world.get::<buildos_world::Node>(e)).map(|n| n.name.clone());
                 if let Some(got) = got.filter(|g| g != called) {
                     let said = format!("\"{called}\" as \"{got}\"");
                     if !told_apart.contains(&said) {
@@ -333,7 +333,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
             let called = r.name(e);
             if !called.is_empty() && !job.children().get(&storey).is_some_and(|c| c.contains_key(&called)) {
                 let w = job.find(&path).ok_or("the new wall is not there")?;
-                if let Some(mut node) = job.world.get_mut::<plumbline_world::Node>(w) {
+                if let Some(mut node) = job.world.get_mut::<buildos_world::Node>(w) {
                     node.name = called;
                 }
             }
@@ -547,7 +547,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
                     return Err("a roof with this very outline and these edges is already in the job: a second would be counted twice".to_string());
                 }
                 let taken: Vec<String> = {
-                    let mut q = job.world.query::<(&plumbline_world::Node, &Kind)>();
+                    let mut q = job.world.query::<(&buildos_world::Node, &Kind)>();
                     q.iter(&job.world).filter(|(_, kind)| **kind == Kind::Roof).map(|(n, _)| n.name.clone()).collect()
                 };
                 let called = r.name(e);
@@ -569,7 +569,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
                     // The planes made are set beside the roof slabs in the file.
                     job.derive();
                     let mine: Vec<f64> = {
-                        let mut q = job.world.query::<(&plumbline_world::Node, &Kind, &plumbline_world::Measure)>();
+                        let mut q = job.world.query::<(&buildos_world::Node, &Kind, &buildos_world::Measure)>();
                         q.iter(&job.world).filter(|(n, kind, _)| **kind == Kind::RoofPlane && n.parent.as_deref() == Some(path.as_str())).filter_map(|(_, _, m)| m.0.get("surface_area").and_then(|d| d.value)).collect()
                     };
                     let theirs: Vec<f64> = slabs.iter().filter_map(|s| r.file.entities.get(s)).filter_map(|s| r.face_area(s)).map(|a| a * k * k).collect();
@@ -602,7 +602,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
         }
     }
     // ---- Floor slabs.
-    let root = job.world.get::<plumbline_world::Node>(job.root()).map(|n| n.path.clone()).ok_or("the job has no root")?;
+    let root = job.world.get::<buildos_world::Node>(job.root()).map(|n| n.path.clone()).ok_or("the job has no root")?;
     let mut floor_types: HashMap<i64, String> = HashMap::new();
     let slab_ids: Vec<u64> = of(&["IFCSLAB", "IFCSLABSTANDARDCASE", "IFCSLABELEMENTEDCASE"]).into_iter().map(|(id, _)| id).collect();
     let cut_floors: Vec<u64> = hole_in.values().copied().filter(|host| slab_ids.contains(host)).collect();
@@ -667,7 +667,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
                     // a model brought in before) is this one.
                     let named = format!("floor {thickness} in");
                     let has = {
-                        let mut q = job.world.query::<(&plumbline_world::Node, &FloorType)>();
+                        let mut q = job.world.query::<(&buildos_world::Node, &FloorType)>();
                         q.iter(&job.world).find(|(n, t)| n.name == named && t.thickness.feet().is_some_and(|f| (f * 12.0 - thickness).abs() < 1.0e-6)).map(|(n, _)| n.path.clone())
                     };
                     let path = match has {
@@ -688,7 +688,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
             // a second time, or two trades' models that both carry the slab) would be
             // counted twice: it is not made again.
             let there = {
-                let mut q = job.world.query::<(&plumbline_world::Node, &Floor)>();
+                let mut q = job.world.query::<(&buildos_world::Node, &Floor)>();
                 q.iter(&job.world).any(|(n, f)| n.parent.as_deref() == Some(storey.as_str()) && f.boundary_ft().is_some_and(|b| b.len() == boundary.len() && b.iter().zip(&boundary).all(|(p, q)| (p[0] - q[0]).abs() < 0.001 && (p[1] - q[1]).abs() < 0.001)))
             };
             if there {
@@ -701,7 +701,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
             // not cut here, so its outline is more than the floor. That is said in the
             // outline's source, and the outline is no surer than Assumed.
             let cut = cut_floors.contains(&id);
-            let outline = if cut { Val { value: Some(boundary.clone()), unit: "ft".into(), status: how.status.max(plumbline_world::Status::Assumed), source: format!("{source}; the model cuts an opening in this floor that is not cut here, so this outline is more than the floor") } } else { Val { value: Some(boundary.clone()), unit: "ft".into(), status: how.status, source: source.clone() } };
+            let outline = if cut { Val { value: Some(boundary.clone()), unit: "ft".into(), status: how.status.max(buildos_world::Status::Assumed), source: format!("{source}; the model cuts an opening in this floor that is not cut here, so this outline is more than the floor") } } else { Val { value: Some(boundary.clone()), unit: "ft".into(), status: how.status, source: source.clone() } };
             let f = Floor { type_name: path_val(&source, &floor_type), boundary: outline, offset: (offset.abs() > 0.001).then(|| val(&source, offset)) };
             building::check_floor(&path, Kind::Floor, &f)?;
             job.put(&path, f)
@@ -791,7 +791,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
         // The job's own system of that kind where it has one; else a new one called what the file
         // calls it, with its capitals (call 197, point 5).
         let have: Option<String> = {
-            let mut q = job.world.query::<(&plumbline_world::Node, &building::SystemInfo)>();
+            let mut q = job.world.query::<(&buildos_world::Node, &building::SystemInfo)>();
             let mut all: Vec<String> = q.iter(&job.world).filter(|(_, s)| s.classification.eq_ignore_ascii_case(class)).map(|(n, _)| n.path.clone()).collect();
             all.sort();
             all.into_iter().next()
@@ -884,7 +884,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
                 Some((width, Some(depth))) => {
                     let called = format!("{} by {}", inches(width), inches(depth));
                     let known = {
-                        let mut q = job.world.query::<(&plumbline_world::Node, &building::SegmentType)>();
+                        let mut q = job.world.query::<(&buildos_world::Node, &building::SegmentType)>();
                         q.iter(&job.world).find(|(n, t)| n.name == called && t.category == kind).map(|(n, _)| n.path.clone())
                     };
                     Some(match known {
@@ -898,7 +898,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
             // A run of this kind in this very place already on the storey would be
             // counted twice: it is not made again.
             let there = {
-                let mut q = job.world.query::<(&plumbline_world::Node, &Kind, &Segment)>();
+                let mut q = job.world.query::<(&buildos_world::Node, &Kind, &Segment)>();
                 q.iter(&job.world).any(|(n, other, seg)| {
                     n.parent.as_deref() == Some(storey.as_str()) && *other == kind && seg.line_ft().is_some_and(|l| (0..2).all(|i| (0..2).all(|j| (l[i][j] - line[i][j]).abs() < 0.001))) && seg.offsets_ft().is_some_and(|(a, b)| (a - z0).abs() < 0.001 && (b - z1).abs() < 0.001)
                 })
@@ -981,7 +981,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
                         len.feet(unit)?
                     };
                     let existing: Option<String> = {
-                        let mut q = job.world.query::<(&plumbline_world::Node, &plumbline_world::WallType)>();
+                        let mut q = job.world.query::<(&buildos_world::Node, &buildos_world::WallType)>();
                         let mut all: Vec<String> = q.iter(&job.world).filter(|(_, t)| t.footing && t.layers.is_empty() && t.thickness.feet().is_some_and(|x| (x - wanted).abs() < 1e-9)).map(|(n, _)| n.path.clone()).collect();
                         all.sort();
                         all.into_iter().next()
@@ -989,7 +989,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
                     let type_path = match existing {
                         Some(path) => path,
                         None => {
-                            let root = job.world.get::<plumbline_world::Node>(job.root()).map(|n| n.path.clone()).ok_or("the job has no root")?;
+                            let root = job.world.get::<buildos_world::Node>(job.root()).map(|n| n.path.clone()).ok_or("the job has no root")?;
                             let wanted_name = kept.clone().unwrap_or_else(|| format!("footing {width}"));
                             let name = if job.children().get(&root).is_some_and(|c| c.contains_key(wanted_name.as_str())) { format!("{wanted_name} {id}") } else { wanted_name };
                             ed::footing_type(job, &name, &width, entered)?
@@ -1000,7 +1000,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
                     // would be counted twice: it is not made again.
                     let near = |p: [f64; 2], q: [f64; 2]| (p[0] - q[0]).abs() < 0.001 && (p[1] - q[1]).abs() < 0.001;
                     let there = {
-                        let mut q = job.world.query::<(&plumbline_world::Node, &Kind, &Wall)>();
+                        let mut q = job.world.query::<(&buildos_world::Node, &Kind, &Wall)>();
                         q.iter(&job.world).any(|(n, kind, w)| *kind == Kind::Footing && n.parent.as_deref() == Some(storey.as_str()) && w.line_ft().is_some_and(|l| (near(l[0], line[0]) && near(l[1], line[1])) || (near(l[0], line[1]) && near(l[1], line[0]))))
                     };
                     if there {
@@ -1022,7 +1022,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
                     };
                     let wanted = (ft(&across)?, ft(&deep)?);
                     let existing: Option<String> = {
-                        let mut q = job.world.query::<(&plumbline_world::Node, &plumbline_world::SegmentType)>();
+                        let mut q = job.world.query::<(&buildos_world::Node, &buildos_world::SegmentType)>();
                         let mut all: Vec<String> = q
                             .iter(&job.world)
                             .filter(|(_, t)| t.category == Kind::PadFooting && t.round == b.round && t.width.feet().is_some_and(|x| (x - wanted.0).abs() < 1e-9) && (b.round || t.depth.as_ref().and_then(|d| d.feet()).is_some_and(|x| (x - wanted.1).abs() < 1e-9)))
@@ -1034,7 +1034,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
                     let type_path = match existing {
                         Some(path) => path,
                         None => {
-                            let root = job.world.get::<plumbline_world::Node>(job.root()).map(|n| n.path.clone()).ok_or("the job has no root")?;
+                            let root = job.world.get::<buildos_world::Node>(job.root()).map(|n| n.path.clone()).ok_or("the job has no root")?;
                             let wanted_name = kept.clone().unwrap_or_else(|| if b.round { format!("pad footing {across} round") } else { format!("pad footing {across} by {deep}") });
                             let name = if job.children().get(&root).is_some_and(|c| c.contains_key(wanted_name.as_str())) { format!("{wanted_name} {id}") } else { wanted_name };
                             ed::framing_type(job, &name, Kind::PadFooting, &across, if b.round { None } else { Some(deep.as_str()) }, None, entered)?
@@ -1080,7 +1080,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
         let entered = Entered { status: how.status, source: &source };
         let outcome: Result<String, String> = (|| {
             let kept = said_of.get(&id).and_then(|it| it.type_name.clone());
-            let root = job.world.get::<plumbline_world::Node>(job.root()).map(|n| n.path.clone()).ok_or("the job has no root")?;
+            let root = job.world.get::<buildos_world::Node>(job.root()).map(|n| n.path.clone()).ok_or("the job has no root")?;
             let ft = |typed: &str| -> Result<f64, String> {
                 let (len, unit) = units::parse_length(typed)?;
                 len.feet(unit)
@@ -1091,7 +1091,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
                 let (across, deep) = (format!("{} in", tidy(b.width * k * 12.0)), format!("{} in", tidy(b.depth * k * 12.0)));
                 let wanted = (ft(&across)?, ft(&deep)?);
                 let existing: Option<String> = {
-                    let mut q = job.world.query::<(&plumbline_world::Node, &plumbline_world::SegmentType)>();
+                    let mut q = job.world.query::<(&buildos_world::Node, &buildos_world::SegmentType)>();
                     let mut all: Vec<String> = q
                         .iter(&job.world)
                         .filter(|(_, t)| t.category == Kind::Beam && !t.round && t.width.feet().is_some_and(|x| (x - wanted.0).abs() < 1e-9) && t.depth.as_ref().and_then(|d| d.feet()).is_some_and(|x| (x - wanted.1).abs() < 1e-9))
@@ -1112,7 +1112,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
                 // A beam along this very line already on the level (the model brought in a second time) would be counted twice.
                 let near = |p: [f64; 2], q: [f64; 2]| (p[0] - q[0]).abs() < 0.001 && (p[1] - q[1]).abs() < 0.001;
                 let there = {
-                    let mut q = job.world.query::<(&plumbline_world::Node, &Kind, &Segment)>();
+                    let mut q = job.world.query::<(&buildos_world::Node, &Kind, &Segment)>();
                     q.iter(&job.world).any(|(n, kind, s)| *kind == Kind::Beam && n.parent.as_deref() == Some(storey.as_str()) && s.line_ft().is_some_and(|l| (near(l[0], line[0]) && near(l[1], line[1])) || (near(l[0], line[1]) && near(l[1], line[0]))))
                 };
                 if there {
@@ -1131,7 +1131,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
                 let (across, deep) = (format!("{} in", tidy(b.size[0] * k * 12.0)), format!("{} in", tidy(b.size[1] * k * 12.0)));
                 let wanted = (ft(&across)?, ft(&deep)?);
                 let existing: Option<String> = {
-                    let mut q = job.world.query::<(&plumbline_world::Node, &plumbline_world::SegmentType)>();
+                    let mut q = job.world.query::<(&buildos_world::Node, &buildos_world::SegmentType)>();
                     let mut all: Vec<String> = q
                         .iter(&job.world)
                         .filter(|(_, t)| t.category == Kind::Post && t.round == b.round && t.width.feet().is_some_and(|x| (x - wanted.0).abs() < 1e-9) && (b.round || t.depth.as_ref().and_then(|d| d.feet()).is_some_and(|x| (x - wanted.1).abs() < 1e-9)))
@@ -1150,7 +1150,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
                 };
                 let at = [tidy(b.middle[0] * k), tidy(b.middle[1] * k)];
                 let there = {
-                    let mut q = job.world.query::<(&plumbline_world::Node, &Kind, &plumbline_world::Stood)>();
+                    let mut q = job.world.query::<(&buildos_world::Node, &Kind, &buildos_world::Stood)>();
                     q.iter(&job.world).any(|(n, kind, c)| *kind == Kind::Post && n.parent.as_deref() == Some(storey.as_str()) && c.at_ft().is_some_and(|p| (p[0] - at[0]).abs() < 0.001 && (p[1] - at[1]).abs() < 0.001) && c.base_offset.feet().is_some_and(|x| (x - ((b.bottom * k) - floor)).abs() < 0.001))
                 };
                 if there {
@@ -1214,7 +1214,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
             // A thing of this kind in this very place already on the level (the model brought in a second
             // time) would be counted twice: it is not set down again.
             let there = {
-                let mut q = job.world.query::<(&plumbline_world::Node, &Kind, &Placed)>();
+                let mut q = job.world.query::<(&buildos_world::Node, &Kind, &Placed)>();
                 q.iter(&job.world).any(|(n, other, p)| {
                     n.parent.as_deref() == Some(storey.as_str())
                         && *other == kind
@@ -1356,30 +1356,30 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
                 let at = [place[0] * k, place[1] * k, place[2] * k];
                 let sort = match r.arg(port, 8) {
                     V::Enum(w) => match w.as_str() {
-                        "DUCT" => Some(plumbline_world::ConnectorKind::Duct),
-                        "PIPE" => Some(plumbline_world::ConnectorKind::Pipe),
-                        "CABLECARRIER" => Some(plumbline_world::ConnectorKind::Conduit),
-                        "CABLE" => Some(plumbline_world::ConnectorKind::Power),
+                        "DUCT" => Some(buildos_world::ConnectorKind::Duct),
+                        "PIPE" => Some(buildos_world::ConnectorKind::Pipe),
+                        "CABLECARRIER" => Some(buildos_world::ConnectorKind::Conduit),
+                        "CABLE" => Some(buildos_world::ConnectorKind::Power),
                         _ => None,
                     },
                     _ => None,
                 };
                 let domain = match r.arg(port, 9) {
                     V::Enum(w) => match w.as_str() {
-                        "DOMESTICCOLDWATER" | "WATERSUPPLY" => Some(plumbline_world::Domain::Cold),
-                        "DOMESTICHOTWATER" => Some(plumbline_world::Domain::Hot),
-                        "SEWAGE" | "DRAINAGE" | "WASTEWATER" => Some(plumbline_world::Domain::Waste),
-                        "VENT" => Some(plumbline_world::Domain::Vent),
-                        "STORMWATER" | "RAINWATER" => Some(plumbline_world::Domain::Storm),
-                        "GAS" => Some(plumbline_world::Domain::Gas),
+                        "DOMESTICCOLDWATER" | "WATERSUPPLY" => Some(buildos_world::Domain::Cold),
+                        "DOMESTICHOTWATER" => Some(buildos_world::Domain::Hot),
+                        "SEWAGE" | "DRAINAGE" | "WASTEWATER" => Some(buildos_world::Domain::Waste),
+                        "VENT" => Some(buildos_world::Domain::Vent),
+                        "STORMWATER" | "RAINWATER" => Some(buildos_world::Domain::Storm),
+                        "GAS" => Some(buildos_world::Domain::Gas),
                         _ => None,
                     },
                     _ => None,
                 };
                 let flow = match r.arg(port, 7) {
-                    V::Enum(w) if w == "SOURCE" => plumbline_world::Flow::Out,
-                    V::Enum(w) if w == "SINK" => plumbline_world::Flow::In,
-                    _ => plumbline_world::Flow::Both,
+                    V::Enum(w) if w == "SOURCE" => buildos_world::Flow::Out,
+                    V::Enum(w) if w == "SINK" => buildos_world::Flow::In,
+                    _ => buildos_world::Flow::Both,
                 };
                 // The end of a run that the file ties it to, where that run is one brought in.
                 let mut tie: Option<(String, usize)> = None;
@@ -1392,13 +1392,13 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
                         tie = Some((run.clone(), end));
                     } else {
                         {
-                        let mut called = |path: &str| job.find(path).and_then(|e| job.world.get::<plumbline_world::Node>(e)).map(|n| n.name.clone()).unwrap_or_else(|| path.to_string());
+                        let mut called = |path: &str| job.find(path).and_then(|e| job.world.get::<buildos_world::Node>(e)).map(|n| n.name.clone()).unwrap_or_else(|| path.to_string());
                         apart.push(format!("a connection of {} is tied to the end of {}, which is {} ft from it", called(thing), called(run), tidy(d)));
                     }
                     }
                     break;
                 }
-                let sort_or_run = sort.or_else(|| tie.as_ref().and_then(|(run, _)| job.kind(run)).and_then(plumbline_world::ConnectorKind::for_run));
+                let sort_or_run = sort.or_else(|| tie.as_ref().and_then(|(run, _)| job.kind(run)).and_then(buildos_world::ConnectorKind::for_run));
                 let Some(sort) = sort_or_run else {
                     no_sort += 1;
                     continue;
@@ -1416,7 +1416,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
                         if tie.is_some() {
                             joined += 1;
                         } else {
-                            let name = job.find(thing).and_then(|e| job.world.get::<plumbline_world::Node>(e)).map(|n| n.name.clone()).unwrap_or_else(|| thing.clone());
+                            let name = job.find(thing).and_then(|e| job.world.get::<buildos_world::Node>(e)).map(|n| n.name.clone()).unwrap_or_else(|| thing.clone());
                             let port_name = r.name(port);
                             loose.push(format!("{name}{} at ({}, {}, {})", if port_name.is_empty() { String::new() } else { format!(", {port_name}") }, tidy(at[0]), tidy(at[1]), tidy(at[2])));
                         }
@@ -1508,7 +1508,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
                 let out_by = [(local[0].abs() - size[0] / 2.0).max(0.0), (local[1].abs() - size[1] / 2.0).max(0.0), (-local[2]).max(local[2] - size[2]).max(0.0)];
                 let d = (out_by[0] * out_by[0] + out_by[1] * out_by[1] + out_by[2] * out_by[2]).sqrt();
                 if d <= 1.0 {
-                    let mut name = |path: &str| job.find(path).and_then(|e| job.world.get::<plumbline_world::Node>(e)).map(|n| n.name.clone()).unwrap_or_else(|| path.to_string());
+                    let mut name = |path: &str| job.find(path).and_then(|e| job.world.get::<buildos_world::Node>(e)).map(|n| n.name.clone()).unwrap_or_else(|| path.to_string());
                     near_but_open.push(format!("{} {:.2} ft from {}", name(run), d, name(thing)));
                 }
             }

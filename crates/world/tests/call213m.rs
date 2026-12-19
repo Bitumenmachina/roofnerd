@@ -1,17 +1,17 @@
 //! Call 213 (contract 213M), the model's side: what the second command-line judge found that is the model's. Everything is made up.
 //! The command-line side of each point is in `crates/cli/tests/call213m.rs`.
 
-use plumbline_world::building::forms::Made;
-use plumbline_world::building::shape::{Piece, Shape};
-use plumbline_world::editing::{self as ed, Entered};
-use plumbline_world::formula::{self, Operand};
-use plumbline_world::value::{Status, Val};
-use plumbline_world::*;
+use buildos_world::building::forms::Made;
+use buildos_world::building::shape::{Piece, Shape};
+use buildos_world::editing::{self as ed, Entered};
+use buildos_world::formula::{self, Operand};
+use buildos_world::value::{Status, Val};
+use buildos_world::*;
 
 const KNOWN: Entered = Entered { status: Status::Known, source: "made-up plan" };
 
 fn item_of(job: &mut Job, name: &str, width: f64) -> String {
-    use plumbline_world::units::Len;
+    use buildos_world::units::Len;
     let inches = |x: f64| Val { value: Some(Len::One(x)), unit: "in".to_string(), status: Status::Assumed, source: "a made-up catalog".to_string() };
     let unknown = || Val::<String>::unknown("", "not chosen");
     let item = Item { category: Kind::Equipment, maker: unknown(), model: unknown(), width: inches(width), depth: inches(24.0), height: inches(29.0), weight: None, sheet: String::new(), division: None, form: None, priced_as: None };
@@ -161,11 +161,11 @@ fn point_10_a_price_is_dollars_and_1e3_is_not_a_price() {
     item_of(&mut job, "Wall oven, 27 in", 27.0);
     let how = Entered { status: Status::Assumed, source: "made-up list" };
     for text in ["1e3", "$1e3", "1E3", "$1.5e2"] {
-        let why = plumbline_world::pricelist::set_price(&mut job, "Wall oven, 27 in", None, Some(text), how).unwrap_err();
+        let why = buildos_world::pricelist::set_price(&mut job, "Wall oven, 27 in", None, Some(text), how).unwrap_err();
         assert!(why.contains("is not a figure") && why.contains("$180/EA"), "{text}: {why}");
     }
     // A price to a fraction of a cent, and a thousands comma, are taken as before.
-    assert!(plumbline_world::pricelist::set_price(&mut job, "Wall oven, 27 in", None, Some("$1,850.456"), how).is_ok());
-    let why = plumbline_world::pricelist::set_price(&mut job, "Wall oven, 27 in", None, Some("1850 each"), how).unwrap_err();
+    assert!(buildos_world::pricelist::set_price(&mut job, "Wall oven, 27 in", None, Some("$1,850.456"), how).is_ok());
+    let why = buildos_world::pricelist::set_price(&mut job, "Wall oven, 27 in", None, Some("1850 each"), how).unwrap_err();
     assert!(why.contains("is not a figure") && why.contains("$180/EA"), "{why}");
 }

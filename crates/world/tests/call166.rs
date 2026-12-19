@@ -1,11 +1,11 @@
 //! Call 166: one cost line taken off a thing.
 
-use plumbline_world::{file, view, Job};
+use buildos_world::{file, view, Job};
 
 fn wall_with_two_lines() -> (Job, String) {
-    let mut job = plumbline_world::sample::house();
+    let mut job = buildos_world::sample::house();
     job.derive();
-    let wall = view::elements(&mut job).into_iter().find(|e| e.kind == plumbline_world::Kind::Wall).expect("the sample house has a wall").path;
+    let wall = view::elements(&mut job).into_iter().find(|e| e.kind == buildos_world::Kind::Wall).expect("the sample house has a wall").path;
     job.add_line(&wall, "Made-up line A", "2", None, false).unwrap();
     job.add_line(&wall, "Made-up line B", "3", None, false).unwrap();
     job.derive();

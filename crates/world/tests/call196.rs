@@ -15,11 +15,11 @@
 //!    second job it is the same, one price set, and written out again it is the same to the byte.
 //! 7. A job saved before opens as it was, every item priced as nothing.
 
-use plumbline_world::editing as ed;
-use plumbline_world::tables;
-use plumbline_world::value::Status;
-use plumbline_world::view::{estimate, pricing};
-use plumbline_world::*;
+use buildos_world::editing as ed;
+use buildos_world::tables;
+use buildos_world::value::Status;
+use buildos_world::view::{estimate, pricing};
+use buildos_world::*;
 
 const HEATER: &str = "Water heater, 50 gal";
 const BOUGHT: &str = "Bought and set";

@@ -17,9 +17,9 @@ use crate::model::{to_view, Doc, Entry, Snapshot, Tone};
 use crate::scene::{facing, MainCamera, LEFT_W, RIGHT_W, STATUS_H, TOP_H};
 use crate::sheet::SheetScroll;
 use crate::theme::{self, button, heading, keycap, named, swatch, text, Fonts, Named, Weight};
-use plumbline_world::building::{Shape, SystemTakeoff};
-use plumbline_world::value::Status;
-use plumbline_world::{units, view, Discipline, Kind};
+use buildos_world::building::{Shape, SystemTakeoff};
+use buildos_world::value::Status;
+use buildos_world::{units, view, Discipline, Kind};
 
 #[derive(Component)]
 pub struct MainUi;
@@ -187,7 +187,7 @@ pub fn shown(row: &view::Row) -> String {
     match row.number {
         // A dimension is written as a tape reads it; a quantity keeps its decimals
         // (call 119).
-        Some(x) if row.unit == "ft" => plumbline_world::units::feet_as_ft_in(x, 16),
+        Some(x) if row.unit == "ft" => buildos_world::units::feet_as_ft_in(x, 16),
         Some(x) => amount(Some(x), if row.unit == "EA" { 0 } else { 2 }, &row.unit),
         None => places(&theme::trade(&row.text)),
     }
@@ -792,7 +792,7 @@ fn north_disc(p: &mut ChildSpawnerCommands, in_list: bool) {
 
 /// What the Job panel says under a level's Floor where its figure is not the rooms': the floor was laid out to the
 /// walls' center lines and the rooms are measured inside them (call 193, F).
-pub fn floor_note(snap: &Snapshot, storey: &plumbline_world::building::StoreyTotals) -> Option<&'static str> {
+pub fn floor_note(snap: &Snapshot, storey: &buildos_world::building::StoreyTotals) -> Option<&'static str> {
     let differs = matches!((storey.floors.value, storey.rooms.value), (Some(f), Some(r)) if (f - r).abs() > 0.05);
     (storey.floors.members > 0 && storey.rooms.members > 0 && differs && snap.floors_to_centres.contains(&storey.path)).then_some("out to the walls' center lines")
 }
@@ -922,7 +922,7 @@ fn pages_of(path: &std::path::Path) -> Option<usize> {
             return *pages;
         }
     }
-    let pages = if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("pdf")) { std::fs::read(path).ok().and_then(|bytes| plumbline_plans::size_of(&bytes, 1).ok()).map(|(_, pages, _)| pages) } else { None };
+    let pages = if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("pdf")) { std::fs::read(path).ok().and_then(|bytes| buildos_plans::size_of(&bytes, 1).ok()).map(|(_, pages, _)| pages) } else { None };
     *last = Some((path.to_path_buf(), pages));
     pages
 }
@@ -1222,7 +1222,7 @@ pub(crate) fn steps_of(doc: &Doc, snap: &Snapshot) -> Vec<Step> {
     // moment an assembly with no prices went on one roof plane, with the top bar
     // still saying "no figure" (J22A-6).
     let lined = snap.pricing.as_ref().is_some_and(|p| !p.elements.is_empty());
-    let figure = |d: &Option<plumbline_world::Derived>| d.as_ref().and_then(|d| d.value).is_some_and(|x| x > 0.0);
+    let figure = |d: &Option<buildos_world::Derived>| d.as_ref().and_then(|d| d.value).is_some_and(|x| x > 0.0);
     let priced = snap.pricing.as_ref().is_some_and(|p| p.elements.iter().any(|e| figure(&e.detail) || figure(&e.allowance)));
     let unsure = snap.verify.questions.len();
     vec![
@@ -1278,7 +1278,7 @@ pub(crate) fn levels_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Do
             );
         }
         // From the top down, as a building section reads.
-        let mut levels: Vec<&plumbline_world::building::StoreyTotals> = snap.storeys.iter().collect();
+        let mut levels: Vec<&buildos_world::building::StoreyTotals> = snap.storeys.iter().collect();
         levels.sort_by(|a, b| b.elevation.unwrap_or(f64::MIN).total_cmp(&a.elevation.unwrap_or(f64::MIN)));
         for storey in levels {
             let path = storey.path.clone();
@@ -1357,10 +1357,10 @@ pub(crate) fn layers_state(doc: &Doc, snap: &Snapshot) -> Vec<(&'static str, boo
     if !snap.trim.pieces.is_empty() {
         out.push(("Trim", doc.show.trim, 0));
     }
-    if snap.work.values().any(|w| *w == plumbline_world::WorkStatus::Existing) {
+    if snap.work.values().any(|w| *w == buildos_world::WorkStatus::Existing) {
         out.push(("Existing, shown pale", doc.show.existing, 0));
     }
-    if snap.work.values().any(|w| *w == plumbline_world::WorkStatus::Demolish) {
+    if snap.work.values().any(|w| *w == buildos_world::WorkStatus::Demolish) {
         out.push(("Demolition", doc.show.demolition, 0));
     }
     let framed = snap.dress.walls.values().filter(|d| d.framing.is_some()).count() + snap.frames.len() + snap.drawn.iter().filter(|p| matches!(p.kind, Kind::Beam | Kind::Post)).count();
@@ -1461,8 +1461,8 @@ pub(crate) fn show_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
         // what the pale and the red are. Existing work is drawn pale, in its own pattern;
         // what comes down is a faint red ghost where it stood, and off, the house is as
         // the work leaves it.
-        let coming_down = snap.work.values().filter(|w| **w == plumbline_world::WorkStatus::Demolish).count();
-        let standing = snap.work.values().filter(|w| **w == plumbline_world::WorkStatus::Existing).count();
+        let coming_down = snap.work.values().filter(|w| **w == buildos_world::WorkStatus::Demolish).count();
+        let standing = snap.work.values().filter(|w| **w == buildos_world::WorkStatus::Existing).count();
         // "Existing, shown pale" is there only where something is marked existing, and the
         // demolition switch only where something comes down (call 169).
         if standing > 0 {
@@ -1559,7 +1559,7 @@ pub(crate) fn show_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
             }));
             // What the two colours of mark mean, where the marks are switched on (J19-20).
             if doc.show.clashes || doc.tab == crate::model::Tab::Clashes {
-                let sure = snap.clashes.as_ref().and_then(|c| c.as_ref().ok()).map(|c| c.in_the_same_space().iter().filter(|x| x.status == plumbline_world::value::Status::Known).count()).unwrap_or(0);
+                let sure = snap.clashes.as_ref().and_then(|c| c.as_ref().ok()).map(|c| c.in_the_same_space().iter().filter(|x| x.status == buildos_world::value::Status::Known).count()).unwrap_or(0);
                 // Each on a line of its own: side by side, the second mark was left at
                 // the end of the first line with its words below it.
                 c.spawn((Node { flex_direction: FlexDirection::Column, row_gap: px(2.0), padding: UiRect::new(px(22.0), px(8.0), px(0.0), px(4.0)), ..default() }, Pickable::IGNORE)).with_children(|l| {
@@ -1761,7 +1761,7 @@ pub(crate) fn chest_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc
                 // Trade by trade, each under its division's name.
                 if trade != Some(*division) {
                     trade = Some(*division);
-                    let said = plumbline_world::Division::of_number(*division).map(|d| format!("{} {}", d.number(), d.title())).unwrap_or_else(|| "No trade said".to_string());
+                    let said = buildos_world::Division::of_number(*division).map(|d| format!("{} {}", d.number(), d.title())).unwrap_or_else(|| "No trade said".to_string());
                     c.spawn(Node { padding: UiRect { left: px(6.0), right: px(6.0), top: px(5.0), bottom: px(1.0) }, flex_shrink: 0.0, ..default() }).with_child((text(fonts, said.clone(), 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap()));
                 }
                 let (item, called) = (path.clone(), name.clone());
@@ -2400,7 +2400,7 @@ fn entry_words(doc: &Doc, snap: &Snapshot, field: Entry) -> (String, &'static st
         Entry::KeepShape => "What the new shape is called".to_string(),
         Entry::ShapeBlock => match &doc.shaping {
             Some((_, block, what)) => match what {
-                0..=5 => format!("Block {block}, {}", plumbline_world::building::shape::FIGURES[*what].to_lowercase()),
+                0..=5 => format!("Block {block}, {}", buildos_world::building::shape::FIGURES[*what].to_lowercase()),
                 6 => format!("Block {block}, its form"),
                 7 => format!("What block {block} is made of"),
                 _ => format!("When block {block} is there"),
@@ -2429,7 +2429,7 @@ fn entry_words(doc: &Doc, snap: &Snapshot, field: Entry) -> (String, &'static st
         Entry::RenameItem => "A name of its own, like Wall oven, 27 in",
         Entry::KeepShape => "A name of its own, like vanity with a panel. The item is drawn as it from then on",
         Entry::ShapeBlock => match &doc.shaping {
-            Some((shape, _, _)) if plumbline_world::building::shape::starter_named(shape).is_some() => "A starter shape is not changed: keep it as a new shape first, then change that",
+            Some((shape, _, _)) if buildos_world::building::shape::starter_named(shape).is_some() => "A starter shape is not changed: keep it as a new shape first, then change that",
             Some((_, _, what)) => match what {
                 0..=5 => "A length in width, depth and height, like height - 6 in or -width / 2 + 2 in",
                 6 => "box or round",
@@ -2487,13 +2487,13 @@ fn inside_box(at: [f64; 2], size: [f64; 2], angle: f64, p: [f64; 2]) -> bool {
 
 /// Whether the work of a placement is on show now: its trade's switch, its level, its
 /// system, and the work that comes down only while that is shown.
-pub fn on_show(doc: &Doc, p: &plumbline_world::building::Placement) -> bool {
+pub fn on_show(doc: &Doc, p: &buildos_world::building::Placement) -> bool {
     show_in(&doc.show, p)
 }
 
 /// The one rule of what the scene draws of a placement, for a given show: its trade's switch, its level, its level's own switch, its system's. The scene
 /// draws by it (`scene::panels_show`) and the let-go of a thing that is not drawn asks it (call 264, point 7).
-pub fn show_in(show: &crate::model::Show, p: &plumbline_world::building::Placement) -> bool {
+pub fn show_in(show: &crate::model::Show, p: &buildos_world::building::Placement) -> bool {
     show.discipline(p.discipline)
         && show.storey.as_ref().is_none_or(|s| p.storey.as_ref() == Some(s))
         && !p.storey.as_ref().is_some_and(|s| show.off_levels.contains(s))
@@ -2514,7 +2514,7 @@ pub fn selection_not_drawn(doc: &Doc, snap: &Snapshot, drawing: &crate::scene::D
     }
     // (The sheet's fabric lists walls, floors and rooms only: a window or a door is known by the job's own record of what it is.)
     let opening = snap.fabric.iter().any(|(_, el)| &el.path == path && matches!(el.kind, Kind::Window | Kind::Door))
-        || doc.job.order.iter().any(|&e| doc.job.world.get::<plumbline_world::Node>(e).is_some_and(|n| &n.path == path) && doc.job.world.get::<Kind>(e).is_some_and(|k| matches!(k, Kind::Window | Kind::Door)));
+        || doc.job.order.iter().any(|&e| doc.job.world.get::<buildos_world::Node>(e).is_some_and(|n| &n.path == path) && doc.job.world.get::<Kind>(e).is_some_and(|k| matches!(k, Kind::Window | Kind::Door)));
     opening && drawing.drawn_for.as_ref().is_some_and(|(show, plan)| *show == doc.show && *plan == doc.plan) && !drawing.openings.iter().any(|(p, _, _)| p == path)
 }
 
@@ -2542,14 +2542,14 @@ fn see_in(doc: &Doc) -> bool {
 /// has for it (`Placement::tag`). Of the pieces of one run end to end only the longest
 /// wears it, and a tag that would cover a nearer one is not drawn (`place_labels`).
 fn size_tags(o: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
-    use plumbline_world::building::Placement;
+    use buildos_world::building::Placement;
     // The Sizes layer tags every run and thing; with it off the name and size of a placed thing are still written over the one that
     // is selected and the one that fills the middle of the view (`place_labels` decides which, by size on screen; call 218, round 2).
     let layer = doc.show.sizes;
     if doc.plan || doc.walk || !see_in(doc) {
         return;
     }
-    let shown: Vec<&Placement> = snap.drawn.iter().filter(|p| on_show(doc, p)).filter(|p| !(snap.work.get(&p.path) == Some(&plumbline_world::WorkStatus::Demolish) && !doc.show.demolition)).collect();
+    let shown: Vec<&Placement> = snap.drawn.iter().filter(|p| on_show(doc, p)).filter(|p| !(snap.work.get(&p.path) == Some(&buildos_world::WorkStatus::Demolish) && !doc.show.demolition)).collect();
     // The pieces of a run, end to end: one tag for them, on the longest. Two pieces are
     // end to end where an end of one is within a foot of an end of the other, they run the
     // same way, and carry the same size of the same system.
@@ -3203,8 +3203,8 @@ pub(crate) fn actions(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
             on_click(&mut button(r, fonts, "Select all on this level", "", false), move |doc| crate::tools::select_all_on_level(doc, &path, kind));
         });
     }
-    if part == 1 && plumbline_world::check::takes_work(el.kind) {
-        use plumbline_world::{editing::ItsLines, WorkStatus};
+    if part == 1 && buildos_world::check::takes_work(el.kind) {
+        use buildos_world::{editing::ItsLines, WorkStatus};
         let now = snap.work.get(&el.path).copied().unwrap_or(WorkStatus::New);
         let asked = doc.marking.as_ref().filter(|(path, _)| *path == el.path).map(|(_, status)| *status);
         p.spawn(Node { margin: UiRect::top(px(8.0)), column_gap: px(4.0), row_gap: px(4.0), flex_wrap: FlexWrap::Wrap, align_items: AlignItems::Center, flex_shrink: 0.0, ..default() }).with_children(|r| {
@@ -3387,7 +3387,7 @@ pub(crate) fn right(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap
 /// it is. Each choice is a row; the one it has is marked. A change is the item's, so
 /// every one of it already placed follows.
 pub(crate) fn item_bench(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot, el: &view::ElementRows) {
-    use plumbline_world::building::forms::{Form, BOX};
+    use buildos_world::building::forms::{Form, BOX};
     let said = |label: &str| el.rows.iter().find(|r| r.label == label).map(|r| r.text.clone()).unwrap_or_default();
     let (drawn, trade) = (said("drawn as"), said("trade"));
     let hint = |p: &mut ChildSpawnerCommands, words: &str| {
@@ -3423,7 +3423,7 @@ pub(crate) fn item_bench(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
         });
         let (path, called) = (el.path.clone(), el.name.clone());
         on_click(&mut button(r, fonts, "Delete item", "", false), move |doc| {
-            match plumbline_world::editing::remove(&mut doc.job, &path) {
+            match buildos_world::editing::remove(&mut doc.job, &path) {
                 Ok(_) => {
                     doc.job.derive();
                     doc.edit("deleted an item");
@@ -3472,7 +3472,7 @@ pub(crate) fn item_bench(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
             let mine = pick.is_some() && pick == priced;
             let path = el.path.clone();
             row(p, mine, format!("Priced as {shown}"), move |doc| {
-                match plumbline_world::editing::item_priced_as(&mut doc.job, &path, pick.as_deref()) {
+                match buildos_world::editing::item_priced_as(&mut doc.job, &path, pick.as_deref()) {
                     Ok(done) => {
                         doc.job.derive();
                         doc.edit("priced an item");
@@ -3507,7 +3507,7 @@ pub(crate) fn item_bench(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
         };
         let (path, called, pick) = (el.path.clone(), el.name.clone(), form.clone());
         row(p, mine, format!("Drawn as {shown}"), move |doc| {
-            match plumbline_world::editing::item_drawn_as(&mut doc.job, &path, pick.as_deref()) {
+            match buildos_world::editing::item_drawn_as(&mut doc.job, &path, pick.as_deref()) {
                 Ok(()) => {
                     doc.job.derive();
                     doc.edit("changed how it is drawn");
@@ -3532,12 +3532,12 @@ pub(crate) fn item_bench(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
     }
     heading(p, fonts, "Trade");
     hint(p, "Which trade's item it is: where it is listed, and in a tool chest written out.");
-    for d in plumbline_world::Division::ALL {
+    for d in buildos_world::Division::ALL {
         let shown = format!("{} {}", d.number(), d.title());
         let mine = trade == format!("Division {shown}");
         let (path, called, at) = (el.path.clone(), el.name.clone(), shown.clone());
         row(p, mine, format!("Trade {}", d.number()), move |doc| {
-            match plumbline_world::editing::item_trade(&mut doc.job, &path, Some(d)) {
+            match buildos_world::editing::item_trade(&mut doc.job, &path, Some(d)) {
                 Ok(()) => {
                     doc.job.derive();
                     doc.edit("changed its trade");
@@ -3557,7 +3557,7 @@ pub(crate) fn item_bench(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
 /// stand under the list as rows, each read as the table writes it and typed like any value. A starter shape is shown and not
 /// changed: "Keep as a new shape" is what is offered. On the job's own shape, "Add block" and "Take block away".
 fn shape_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
-    use plumbline_world::building::shape::FIGURES;
+    use buildos_world::building::shape::FIGURES;
     heading(p, fonts, "Shape");
     let hint = |p: &mut ChildSpawnerCommands, words: String| {
         p.spawn(Node { padding: UiRect::bottom(px(4.0)), flex_shrink: 0.0, ..default() }).with_child(text(fonts, words, 11.0, Weight::Regular, theme::ink_faint()));
@@ -3639,7 +3639,7 @@ fn shape_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Sna
         });
     }
     if let Some(Some(block)) = shape.worked.get(number - 1) {
-        hint(p, format!("At its sizes: {}.", plumbline_world::editing::shapes::block_said(block, shape.size)));
+        hint(p, format!("At its sizes: {}.", buildos_world::editing::shapes::block_said(block, shape.size)));
     }
 }
 
@@ -3649,7 +3649,7 @@ fn shape_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Sna
 fn behind_the_wall(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot, el: &view::ElementRows, own: &[&view::Row]) {
     heading(p, fonts, "Behind the wall");
     let find = |label: &str| own.iter().find(|r| r.label == label).copied();
-    if let Some(row) = find(plumbline_world::hidden::BEARING) {
+    if let Some(row) = find(buildos_world::hidden::BEARING) {
         property(p, fonts, "Bearing", shown(row), row.status, &row.basis, "", "");
         p.spawn(Node { margin: UiRect::vertical(px(4.0)), column_gap: px(4.0), row_gap: px(4.0), flex_wrap: FlexWrap::Wrap, flex_shrink: 0.0, ..default() }).with_children(|r| {
             for (label, word) in [("Bearing", "bearing"), ("Not bearing", "not bearing")] {
@@ -3658,7 +3658,7 @@ fn behind_the_wall(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap:
             }
         });
     }
-    if let Some(row) = find(plumbline_world::hidden::IN_THE_WALL) {
+    if let Some(row) = find(buildos_world::hidden::IN_THE_WALL) {
         property(p, fonts, "In the wall", shown(row), row.status, &row.basis, "", "");
         let now = if row.status == Status::Unknown { String::new() } else { row.text.clone() };
         p.spawn(Node { margin: UiRect::vertical(px(4.0)), flex_shrink: 0.0, ..default() }).with_children(|r| {
@@ -3856,7 +3856,7 @@ pub(crate) fn summary(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
                 v.spawn((text(fonts, price, 20.0, Weight::Semibold, theme::figure_ink(status)), TextLayout::no_wrap()));
             });
         });
-        let part = |d: &plumbline_world::Derived| crate::sheet::dollars(Some(d));
+        let part = |d: &buildos_world::Derived| crate::sheet::dollars(Some(d));
         let job_cost = match est.job_cost.value {
             Some(x) => (view::money(x), est.job_cost.status),
             None => ("Unknown".to_string(), Status::Unknown),
@@ -4014,18 +4014,18 @@ pub fn takeoff(p: &mut ChildSpawnerCommands, fonts: &Fonts, t: &SystemTakeoff) {
         let j = &t.joined;
         heading(p, fonts, "Connections");
         let plural = |n: usize, one: &str, many: &str| format!("{n} {}", if n == 1 { one } else { many });
-        listed(p, fonts, None, &plural(j.networks, "joined length", "joined lengths"), "each is runs joined end to end, through fittings".into(), String::new(), plumbline_world::Status::Known);
+        listed(p, fonts, None, &plural(j.networks, "joined length", "joined lengths"), "each is runs joined end to end, through fittings".into(), String::new(), buildos_world::Status::Known);
         if !j.no_fitting.is_empty() {
-            listed(p, fonts, None, &plural(j.no_fitting.len(), "join with no fitting", "joins with no fitting"), "a run meets another along its length".into(), String::new(), plumbline_world::Status::Known);
+            listed(p, fonts, None, &plural(j.no_fitting.len(), "join with no fitting", "joins with no fitting"), "a run meets another along its length".into(), String::new(), buildos_world::Status::Known);
         }
         for o in &j.open {
-            listed(p, fonts, None, &o.said, "open end".into(), format!("{}, {}, {}", compass(o.at[0], 0), compass(o.at[1], 1), compass(o.at[2], 2)), plumbline_world::Status::Known);
+            listed(p, fonts, None, &o.said, "open end".into(), format!("{}, {}, {}", compass(o.at[0], 0), compass(o.at[1], 1), compass(o.at[2], 2)), buildos_world::Status::Known);
         }
         for warning in &j.warnings {
-            listed(p, fonts, None, warning, "to look at".into(), String::new(), plumbline_world::Status::Known);
+            listed(p, fonts, None, warning, "to look at".into(), String::new(), buildos_world::Status::Known);
         }
         for (path, why) in &j.left_out {
-            listed(p, fonts, None, &format!("{path}: {why}"), "not checked".into(), String::new(), plumbline_world::Status::Unknown);
+            listed(p, fonts, None, &format!("{path}: {why}"), "not checked".into(), String::new(), buildos_world::Status::Unknown);
         }
     }
     if !t.fittings.is_empty() {
@@ -4150,7 +4150,7 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
     // What is below is in rows that open, closed at first. A value being typed, or a list being picked from, opens the row it belongs to, so that
     // nothing is typed out of sight.
     let (own, costed): (Vec<&view::Row>, Vec<&view::Row>) = el.rows.iter().partition(|r| !r.label.contains(": "));
-    let behind = |r: &&&view::Row| r.label == plumbline_world::hidden::BEARING || r.label == plumbline_world::hidden::IN_THE_WALL;
+    let behind = |r: &&&view::Row| r.label == buildos_world::hidden::BEARING || r.label == buildos_world::hidden::IN_THE_WALL;
     let typing = doc.entry.as_ref().map(|e| e.0);
     let price_typing = doc.choosing || matches!(typing, Some(Entry::Pitch | Entry::Move | Entry::Allowance | Entry::UnitCost | Entry::Quantity | Entry::StretchOut | Entry::Rate | Entry::Division | Entry::Material | Entry::Line));
     let where_typing = matches!(typing, Some(Entry::Measure));
@@ -4207,7 +4207,7 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
             }
         }
     });
-    let finish = plumbline_world::finish::said_of(&snap.dress, &el.path, el.kind);
+    let finish = buildos_world::finish::said_of(&snap.dress, &el.path, el.kind);
     let first = finish.first().map(|(what, _)| first_line(&pretty(what), 28));
     disclosure_noted(p, fonts, doc, 1, "Where it came from", "Where it came from", None, first, where_typing, |p| {
         // What it is dressed in, and what priced on it says so (call 58).
@@ -4281,7 +4281,7 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
             }
         }
     });
-    let work_said = plumbline_world::check::takes_work(el.kind).then(|| snap.work.get(&el.path).copied().unwrap_or(plumbline_world::WorkStatus::New)).map(|w| (w.said().to_string(), Status::Known));
+    let work_said = buildos_world::check::takes_work(el.kind).then(|| snap.work.get(&el.path).copied().unwrap_or(buildos_world::WorkStatus::New)).map(|w| (w.said().to_string(), Status::Known));
     disclosure(p, fonts, doc, 2, "Work", work_said, doc.marking.is_some(), |p| {
         actions(p, fonts, doc, snap, el, 1);
     });
@@ -4688,8 +4688,8 @@ mod bar_tests {
     #[test]
     fn a_thing_that_is_not_drawn_is_not_selected() {
         let mut doc = crate::build_doc("/nonexistent/let-go.json".to_string(), None).expect("a new job");
-        let at = plumbline_world::building::Shape::Box { at: [0.0, 0.0, 0.0], size: [3.0, 0.1, 2.0], angle: 0.0 };
-        let window = plumbline_world::building::Placement { path: "window-0001".into(), name: "west window".into(), kind: Kind::Window, storey: Some("storey-ground".into()), system: None, discipline: Kind::Window.discipline(), shape: at, status: plumbline_world::value::Status::Assumed, form: None, tag: None, stack: false };
+        let at = buildos_world::building::Shape::Box { at: [0.0, 0.0, 0.0], size: [3.0, 0.1, 2.0], angle: 0.0 };
+        let window = buildos_world::building::Placement { path: "window-0001".into(), name: "west window".into(), kind: Kind::Window, storey: Some("storey-ground".into()), system: None, discipline: Kind::Window.discipline(), shape: at, status: buildos_world::value::Status::Assumed, form: None, tag: None, stack: false };
         let mut snap = Snapshot::default();
         let mut drawing = crate::scene::Drawing::default();
         snap.drawn.push(window);
@@ -4708,7 +4708,7 @@ mod bar_tests {
         doc.show.storey = Some("storey-foundation".to_string());
         assert!(!selection_not_drawn(&doc, &snap, &drawing), "a thing the drawing does not hold is left as it is");
         // A window is drawn with its wall: in the scene's list of openings while the picture is of what is on show now; a picture of something else says nothing.
-        snap.fabric.push(("opening".into(), plumbline_world::view::ElementRows { path: "window-0002".into(), name: "east window".into(), kind: Kind::Window, depth: 0, rows: vec![], notes: vec![] }));
+        snap.fabric.push(("opening".into(), buildos_world::view::ElementRows { path: "window-0002".into(), name: "east window".into(), kind: Kind::Window, depth: 0, rows: vec![], notes: vec![] }));
         doc.selected = Some("window-0002".to_string());
         doc.show.storey = Some("storey-foundation".to_string());
         assert!(!selection_not_drawn(&doc, &snap, &drawing), "no picture yet of what is on show: nothing said");
@@ -4834,8 +4834,8 @@ mod bar_tests {
     /// the price's card, "needs both" in the recap's cell; the rows' dollars read "no figure".
     #[test]
     fn a_percentage_never_entered_and_the_price_that_needs_it() {
-        use plumbline_world::{Markup, Status as S};
-        let mut job = plumbline_world::sample::house_priced();
+        use buildos_world::{Markup, Status as S};
+        let mut job = buildos_world::sample::house_priced();
         let est = view::estimate(&mut job);
         for short in [false, true] {
             assert_eq!(crate::sheet::price_said(&est, short).0, crate::sheet::dollars(Some(&est.price)).0, "a price with a figure is said as before");
@@ -4846,7 +4846,7 @@ mod bar_tests {
         assert_eq!(crate::sheet::price_said(&est, false).0, "needs overhead and profit");
         assert_eq!(crate::sheet::price_said(&est, true).0, "needs both");
         assert_eq!(crate::sheet::dollars(Some(&est.overhead)).0, "Unknown");
-        let path = job.world.get::<plumbline_world::Node>(root).map(|n| n.path.clone()).unwrap();
+        let path = job.world.get::<buildos_world::Node>(root).map(|n| n.path.clone()).unwrap();
         job.set(&path, "overhead", Some("10"), S::Known, "made-up").unwrap();
         let est = view::estimate(&mut job);
         assert_eq!(crate::sheet::price_said(&est, false).0, "needs profit");
@@ -4857,7 +4857,7 @@ mod bar_tests {
         let est = view::estimate(&mut job);
         assert_eq!(crate::sheet::price_said(&est, false).0, "Unknown");
         // No job cost: the price has no figure, whatever is entered.
-        let mut none = plumbline_world::sample::sample();
+        let mut none = buildos_world::sample::sample();
         let est = view::estimate(&mut none);
         assert!(est.job_cost.value.is_none());
         assert_eq!(crate::sheet::price_said(&est, false).0, "Unknown");

@@ -355,7 +355,7 @@ pub struct Pitch(pub Val<f64>);
 /// is at a drain (call 139). The slope the insulation makes is the area's pitch: with
 /// drains on it the deck is taken as level, and the pitch is the finished slope the taper
 /// builds. The rest (where it is thickest, its board feet, its valleys) is laid out by
-/// `plumbline_roofing::taper` and never typed.
+/// `buildos_roofing::taper` and never typed.
 #[derive(Component, Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Taper {

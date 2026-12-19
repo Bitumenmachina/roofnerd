@@ -5,12 +5,12 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 fn run(dir: &Path, args: &[&str]) -> (bool, String) {
-    let out = Command::new(env!("CARGO_BIN_EXE_plumbline")).current_dir(dir).args(args).output().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_buildos")).current_dir(dir).args(args).output().unwrap();
     (out.status.success(), format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)))
 }
 
 fn folder(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("plumbline-makerdwg-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("buildos-makerdwg-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     run(&dir, &["new", "j.json", "A job (not a real one)"]);
@@ -187,10 +187,10 @@ fn no_wrong_size_is_given_as_right() {
 
 #[test]
 fn the_two_readers_hold_one_figure_for_each_unit_both_read() {
-    use plumbline_bodies::Unit;
+    use buildos_bodies::Unit;
     // Autodesk's codes for each unit (the plan reader's table, call 327 point 11).
     for (unit, code) in [(Unit::In, 1), (Unit::Ft, 2), (Unit::Mm, 4), (Unit::Cm, 5), (Unit::M, 6), (Unit::Yd, 10), (Unit::Dm, 14), (Unit::UsFt, 21)] {
-        let plan = plumbline_plans::dxf::units_of(code).unwrap_or_else(|| panic!("the plan reader has no code {code}"));
+        let plan = buildos_plans::dxf::units_of(code).unwrap_or_else(|| panic!("the plan reader has no code {code}"));
         assert_eq!(unit.inches(), plan.inches, "{} against {}", unit.said(), plan.name);
     }
 }
@@ -271,7 +271,7 @@ fn what_the_second_judge_found() {
 
 #[test]
 fn the_plan_road_names_a_year_as_the_reader_does() {
-    use plumbline_plans::dxf::closed_format;
+    use buildos_plans::dxf::closed_format;
     let mut old = b"AC1009".to_vec();
     old.extend([0u8; 20]);
     assert_eq!(closed_format(&old, "r12.dwg").unwrap(), "r12.dwg is an AutoCAD drawing (DWG, before Release 13). To trace over it, save it as a DXF in the CAD program (Save As, DXF) and bring that in");
@@ -284,7 +284,7 @@ fn the_plan_road_names_a_year_as_the_reader_does() {
 
 #[test]
 fn a_file_named_dwg_and_not_written_as_one_is_said_so_on_the_plan_road() {
-    use plumbline_plans::dxf::closed_format;
+    use buildos_plans::dxf::closed_format;
     assert_eq!(closed_format(b"AC10AB and words", "not-a.dwg").unwrap(), "not-a.dwg is not read: the file is not what its ending says: it is not written as a DWG file");
     let mut dwg = b"AC1018".to_vec();
     dwg.extend([0u8; 20]);

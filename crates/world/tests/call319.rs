@@ -1,11 +1,11 @@
 //! Call 319: a level's pad footings, posts and beams in its takeoff, and a nominal size written with spaces ("5/4 x 6") read as
 //! "5/4x6" is. Every job here is made up. The figures are worked by hand in demos/structure-takeoff.md.
 
-use plumbline_world::building::{storey_totals, StoreyTotals};
-use plumbline_world::editing as ed;
-use plumbline_world::trim::{self, PieceKind as PK};
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_world::building::{storey_totals, StoreyTotals};
+use buildos_world::editing as ed;
+use buildos_world::trim::{self, PieceKind as PK};
+use buildos_world::value::Status;
+use buildos_world::*;
 
 fn known() -> ed::Entered<'static> {
     ed::Entered { status: Status::Known, source: "made-up survey" }

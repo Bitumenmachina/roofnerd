@@ -3,7 +3,7 @@
 //! state: pressing one moves the switches below it, where they can be read and changed,
 //! and "All" puts them as they were before the first trade was pressed.
 
-use plumbline_world::Kind;
+use buildos_world::Kind;
 
 use crate::model::{Doc, Show, Snapshot, Tone};
 
@@ -13,9 +13,9 @@ pub const TRADES: [&str; 8] = ["All", "Foundation", "Framing", "Outside", "Plumb
 /// The level a person looks into for the inside of the house: the lowest one above the
 /// ground that has a wall on it, else the lowest that has anything.
 fn level_inside(snap: &Snapshot) -> Option<String> {
-    let mut levels: Vec<&plumbline_world::building::StoreyTotals> = snap.storeys.iter().filter(|s| s.elevation.is_some()).collect();
+    let mut levels: Vec<&buildos_world::building::StoreyTotals> = snap.storeys.iter().filter(|s| s.elevation.is_some()).collect();
     levels.sort_by(|a, b| a.elevation.unwrap_or(0.0).total_cmp(&b.elevation.unwrap_or(0.0)));
-    let walled = |s: &&plumbline_world::building::StoreyTotals| snap.drawn.iter().any(|p| p.kind == Kind::Wall && p.storey.as_ref() == Some(&s.path));
+    let walled = |s: &&buildos_world::building::StoreyTotals| snap.drawn.iter().any(|p| p.kind == Kind::Wall && p.storey.as_ref() == Some(&s.path));
     levels.iter().find(|s| s.elevation.unwrap_or(0.0) >= -0.5 && walled(s)).or_else(|| levels.first()).map(|s| s.path.clone())
 }
 

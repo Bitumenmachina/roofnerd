@@ -3,7 +3,7 @@
 Call 264, piece 3d. The sheets that open over the model (the job's menu, Import, Export, the tool chest, Shortcuts,
 Activity log, Getting started, Layers, View, Levels) were each judged by eye, one at a time. This demonstration
 opens each by the word on its control, reads what the program says of itself (the map) and takes one picture of it.
-It is `demos/sheetsw.sh`, on the sample whole house (`plumbline sixteen`), driven through `demos/window.sh`'s kit only.
+It is `demos/sheetsw.sh`, on the sample whole house (`buildos sixteen`), driven through `demos/window.sh`'s kit only.
 
 ## The two views
 

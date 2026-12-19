@@ -11,8 +11,8 @@
 # what the step expects.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet -p plumbline; fi
-P="${PLUMBLINE_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/plumbline"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos; fi
+P="${BUILDOS_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/buildos"
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
 J="$T/shapes.json"
@@ -38,10 +38,10 @@ says "$T/vanity.txt" "sizes: 36 in wide, 21 in deep, 34.5 in high; ~"
 
 echo
 echo "== 2. The starter shapes, held to the code they replaced, block for block, at three sizes (a hundred-millionth of a foot) =="
-if [ -n "${PLUMBLINE_BIN:-}" ]; then
-  echo "    (not run here: PLUMBLINE_BIN builds nothing; run: cargo test -p plumbline-world --test shapes)"
+if [ -n "${BUILDOS_BIN:-}" ]; then
+  echo "    (not run here: BUILDOS_BIN builds nothing; run: cargo test -p buildos-world --test shapes)"
 else
-  cargo test --quiet -p plumbline-world --test shapes -- --nocapture 2>&1 | tee "$T/held.txt" | grep -E "^held|test result" | sed 's/^/    | /'
+  cargo test --quiet -p buildos-world --test shapes -- --nocapture 2>&1 | tee "$T/held.txt" | grep -E "^held|test result" | sed 's/^/    | /'
   says "$T/held.txt" "held: 13 shapes, 39 shape-and-size pairs, 141 blocks compared"
   says "$T/held.txt" "0 failed"
 fi

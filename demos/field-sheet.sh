@@ -8,8 +8,8 @@
 # Every step fails the script if the program does not say what the step expects.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
 J="$T/job.json"
@@ -172,7 +172,7 @@ echo "== 9. Nothing of the sample whole house moves =="
 "$P" sixteen "$T/house.json" >/dev/null
 SUM="$(sha256sum "$T/house.json" | cut -c1-16)"
 [ "$SUM" = "880d9fd3c364b5f7" ] || { echo "FAIL: the sample whole house is $SUM"; exit 1; }
-echo "    plumbline sixteen: sha256 $SUM"
+echo "    buildos sixteen: sha256 $SUM"
 "$P" export field-sheet "$T/house.json" "$T/house-sheet.csv" > "$T/out.txt"
 head -2 "$T/out.txt" | sed 's/^/    /' | cut -c1-200
 "$P" import field-sheet "$T/house.json" "$T/house-sheet.csv" >/dev/null

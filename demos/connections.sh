@@ -13,12 +13,12 @@
 #   7. three refusals, in inches, naming the item, the connection and the figure
 #   8. the rows written out and brought into a new job with the same item: the two tables alike to the byte
 #   9. the building written out as a BIM model and read back: three connection points in the file, three when read
-#  10. the sample whole house: plumbline sixteen byte for byte as before
-# Run from the repository root:  PLUMBLINE_BIN=<a folder with plumbline> demos/connections.sh   (without it the script builds the command-line program)
+#  10. the sample whole house: buildos sixteen byte for byte as before
+# Run from the repository root:  BUILDOS_BIN=<a folder with buildos> demos/connections.sh   (without it the script builds the command-line program)
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet -p plumbline; fi
-P="${PLUMBLINE_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/plumbline"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos; fi
+P="${BUILDOS_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/buildos"
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
 J="$T/lav.json"
@@ -172,10 +172,10 @@ grep -qF "faces back" "$T/shown.txt" || { echo "FAIL: the facing did not come ba
 echo "    and each faces the way it did (faces back)"
 
 echo
-echo "== 10. The sample whole house is as it was: plumbline sixteen byte for byte, and its price and open ends =="
+echo "== 10. The sample whole house is as it was: buildos sixteen byte for byte, and its price and open ends =="
 "$P" sixteen "$T/sixteen.json" >/dev/null
 echo "880d9fd3c364b5f77ad2abc666dde290955efd6a971f748f65fab8e00292b82a  $T/sixteen.json" | sha256sum -c --quiet || { echo "FAIL: the sample whole house is not the job it was (written before this work)"; exit 1; }
-echo "    plumbline sixteen: the same job, byte for byte (sha256 880d9fd3...)"
+echo "    buildos sixteen: the same job, byte for byte (sha256 880d9fd3...)"
 "$P" takeoff "$T/sixteen.json" > "$T/sixteen-take.txt"
 "$P" estimate "$T/sixteen.json" > "$T/sixteen-est.txt"
 says "$T/sixteen-est.txt" "468,050.22"

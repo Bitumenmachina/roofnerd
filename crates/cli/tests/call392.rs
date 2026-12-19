@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-const BIN: &str = env!("CARGO_BIN_EXE_plumbline");
+const BIN: &str = env!("CARGO_BIN_EXE_buildos");
 const A: [&str; 4] = ["--status", "Assumed", "--source", "made-up"];
 const GYPSUM: &str = "Gypsum board, hung and finished";
 
@@ -26,7 +26,7 @@ fn first_path(said: &str) -> String {
 
 /// The two walls of `madeof`, nothing priced: (folder, wall 1, wall 2).
 fn walls(tag: &str) -> (PathBuf, String, String) {
-    let dir = std::env::temp_dir().join(format!("plumbline-392-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("buildos-392-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     ok(&dir, &["new", "j.json", "Two made-up walls (not a real job)"]);

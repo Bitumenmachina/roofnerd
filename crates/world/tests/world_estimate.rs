@@ -1,7 +1,7 @@
-use plumbline_world::file::{load, save};
-use plumbline_world::sample::sample;
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_world::file::{load, save};
+use buildos_world::sample::sample;
+use buildos_world::value::Status;
+use buildos_world::*;
 
 #[allow(dead_code)]
 mod common;
@@ -270,18 +270,18 @@ fn suppliers_stand_side_by_side_and_a_total_names_what_it_leaves_out() {
     // A quote is entered for the unit the material is bought by, and no other.
     let m20 = job.index().into_iter().map(|(p, _)| p).find(|p| job.find(p).and_then(|e| job.world.get::<Node>(e).map(|n| n.name == "Copper, 20 oz")).unwrap_or(false)).unwrap();
     // (Since call 208 a quote goes by the price list's road, `pricelist::set_price`, the only road; its words for the two refusals.)
-    let how = |status, source| plumbline_world::editing::Entered { status, source };
-    assert!(plumbline_world::pricelist::set_price(&mut job, &m20, Some("Tinners Yard"), Some("$9.40/SF"), how(Status::Known, "x")).unwrap_err().contains("priced by the SF"));
-    assert!(plumbline_world::pricelist::set_price(&mut job, "plane-0003", Some("Tinners Yard"), Some("9.40"), how(Status::Known, "x")).unwrap_err().contains("neither a material nor an item"));
+    let how = |status, source| buildos_world::editing::Entered { status, source };
+    assert!(buildos_world::pricelist::set_price(&mut job, &m20, Some("Tinners Yard"), Some("$9.40/SF"), how(Status::Known, "x")).unwrap_err().contains("priced by the SF"));
+    assert!(buildos_world::pricelist::set_price(&mut job, "plane-0003", Some("Tinners Yard"), Some("9.40"), how(Status::Known, "x")).unwrap_err().contains("neither a material nor an item"));
     // Entered: 123.6931 x 9.40 = 1,162.71514 -> 1,162.72; 30 x 9.40 = 282.00.
     // Tinners Yard is now over all four: 6,714.91 + 1,162.72 + 282.00 = 8,159.63.
-    plumbline_world::pricelist::set_price(&mut job, &m20, Some("Tinners Yard"), Some("$9.40/lb"), how(Status::Assumed, "made-up quote, by telephone")).unwrap();
+    buildos_world::pricelist::set_price(&mut job, &m20, Some("Tinners Yard"), Some("$9.40/lb"), how(Status::Assumed, "made-up quote, by telephone")).unwrap();
     job.derive();
     let est = view::estimate(&mut job);
     let tinners = est.at_supplier.iter().find(|x| x.0 == "Tinners Yard").unwrap().1.clone();
     assert_eq!((tinners.value, tinners.members, tinners.left_out.len()), (Some(8159.63), 4, 0));
     // A quote asked for and not come is a quote with no figure, named: not a price of nothing.
-    plumbline_world::pricelist::set_price(&mut job, &m20, Some("Tinners Yard"), None, how(Status::Unknown, "asked for, not received")).unwrap();
+    buildos_world::pricelist::set_price(&mut job, &m20, Some("Tinners Yard"), None, how(Status::Unknown, "asked for, not received")).unwrap();
     job.derive();
     let est = view::estimate(&mut job);
     let tinners = est.at_supplier.iter().find(|x| x.0 == "Tinners Yard").unwrap().1.clone();
@@ -379,7 +379,7 @@ fn j10_3_a_line_whose_quantity_is_nothing_says_so() {
 
 #[test]
 fn j10_5_a_comma_in_a_price_is_a_thousands_mark_or_it_is_refused() {
-    use plumbline_world::units::parse_price;
+    use buildos_world::units::parse_price;
     assert_eq!(parse_price("1,250", "$/SF"), Ok(1250.0));
     assert_eq!(parse_price("$12,500.75/SF", "$/SF"), Ok(12500.75));
     assert_eq!(parse_price("1,234,567", "$/SF"), Ok(1234567.0));
@@ -407,7 +407,7 @@ fn j10_6_a_rate_under_a_cent_is_not_written_as_nothing() {
 
 #[test]
 fn j10_7_money_is_rounded_to_the_cent_as_it_would_be_on_paper() {
-    use plumbline_world::lines::cents;
+    use buildos_world::lines::cents;
     // 1.015 is held as 1.01499999999999990230...; on paper it is half a cent and goes up.
     assert_eq!(cents(1.015), 1.02);
     assert_eq!(cents(4.0 * 0.25375), 1.02);
@@ -437,15 +437,15 @@ fn j10_8_what_is_bought_by_the_each_is_counted_when_it_is_not_priced() {
 
 #[test]
 fn j10_11_money_past_what_holds_to_the_cent_is_refused() {
-    let d = plumbline_world::lines::dollars(Some(999_999_999_989_999_861_760.0), &[Status::Known], "", &[]);
+    let d = buildos_world::lines::dollars(Some(999_999_999_989_999_861_760.0), &[Status::Known], "", &[]);
     assert_eq!(d.value, None);
     assert!(d.note.contains("more than can be held to the cent"));
-    assert_eq!(plumbline_world::lines::dollars(Some(9.9e12), &[Status::Known], "", &[]).value, Some(9.9e12));
+    assert_eq!(buildos_world::lines::dollars(Some(9.9e12), &[Status::Known], "", &[]).value, Some(9.9e12));
 }
 
 #[test]
 fn j10_2_a_room_is_no_surer_than_a_wall_its_walls_are_cut_to() {
-    use plumbline_world::{Wall, WallType};
+    use buildos_world::{Wall, WallType};
     // The box of J9-4: N across the middle, not bounding rooms, and a partition P from N's
     // line east to the east wall. P is cut to N's face, so the room rests on N's thickness
     // and line though N bounds nothing.
@@ -484,7 +484,7 @@ fn j10_2_a_room_is_no_surer_than_a_wall_its_walls_are_cut_to() {
 
 #[test]
 fn j10_10_a_wall_that_starts_above_a_room_does_not_flag_it_whatever_its_top() {
-    use plumbline_world::{Level, Wall};
+    use buildos_world::{Level, Wall};
     // The box on the ground, and a storey above at 10 ft with a wall across the middle of
     // the plan whose height is assumed. Its base is Known at 10 ft: however tall it turns
     // out, it does not come down to the 4 ft the ground-floor room is found at.
@@ -510,7 +510,7 @@ fn j10_10_a_wall_that_starts_above_a_room_does_not_flag_it_whatever_its_top() {
 
 #[test]
 fn any_step_taken_back_leaves_the_job_byte_for_byte_what_it_was() {
-    use plumbline_world::editing::{History, UNDO_LIMIT};
+    use buildos_world::editing::{History, UNDO_LIMIT};
     let mut job = sample::priced();
     let mut history = History::default();
     let start = save(&mut job);
@@ -597,7 +597,7 @@ fn j11_1_a_price_over_a_job_cost_that_leaves_a_line_out_does_not_read_as_clean()
 
 #[test]
 fn j11_2_a_half_cent_is_restored_and_0_4999_of_a_cent_is_not_made_into_one() {
-    use plumbline_world::lines::cents;
+    use buildos_world::lines::cents;
     assert_eq!(cents(300_000_000.004999), 300_000_000.00);
     assert_eq!(cents(30_000_000.0049999), 30_000_000.00);
     assert_eq!(cents(300_000_000.005), 300_000_000.01);
@@ -692,7 +692,7 @@ fn j11_8_cost_lines_go_on_what_is_built_or_on_the_job_and_nowhere_else() {
 
 #[test]
 fn j11_9_a_room_is_not_flagged_for_a_wall_met_at_the_far_end_of_one_of_its_walls() {
-    use plumbline_world::WallType;
+    use buildos_world::WallType;
     // The 20 by 10 box with a partition at x = 10, the room its west half (9.5 by 9.5 =
     // 90.25 SF). Only the east wall's thickness is assumed. The south wall is cut to the
     // east wall at x = 20: ten feet from the room.

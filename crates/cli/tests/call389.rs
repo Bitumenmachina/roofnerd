@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-const BIN: &str = env!("CARGO_BIN_EXE_plumbline");
+const BIN: &str = env!("CARGO_BIN_EXE_buildos");
 const A: [&str; 4] = ["--status", "Assumed", "--source", "made-up"];
 
 fn run(dir: &Path, args: &[&str]) -> (i32, String) {
@@ -25,7 +25,7 @@ fn first_path(said: &str) -> String {
 
 /// The starter, one storey, a lap siding wall and a brick veneer wall, each 20 ft long and 9 ft high.
 fn two_walls(tag: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("plumbline-389-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("buildos-389-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     ok(&dir, &["new", "j.json", "Two made-up walls (not a real job)"]);

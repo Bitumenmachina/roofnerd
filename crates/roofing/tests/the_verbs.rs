@@ -10,8 +10,8 @@
 // TAPER = 1/4 in per foot, BOARDS = 3; a parapet 3 ft 6 in and a curb 2 ft, so the
 // lowest thing the roof flashes against is 24 in and the cap is 14 in.
 
-use plumbline_roofing::geom::Point;
-use plumbline_roofing::{between, cricket_behind, high_and_low, taper, Between, Document, HighAndLow};
+use buildos_roofing::geom::Point;
+use buildos_roofing::{between, cricket_behind, high_and_low, taper, Between, Document, HighAndLow};
 use serde_json::{json, Value};
 use std::fs;
 use std::path::PathBuf;
@@ -26,7 +26,7 @@ fn demo() -> serde_json::Value {
     serde_json::json!({ "conditions": part("conditions.json"), "pages": part("pages/pages.json") })
 }
 
-fn open() -> (Document, plumbline_roofing::SolvedTaper) {
+fn open() -> (Document, buildos_roofing::SolvedTaper) {
     let document = Document::read(&demo()).expect("the demo job reads");
     let solved = taper::solve(&document, 1);
     (document, solved)
@@ -240,7 +240,7 @@ fn pointing_at_the_roof_finds_the_section_through_the_drain_that_serves_it() {
     let all = drains(&document);
     let mut found = Vec::new();
     for drain in &all {
-        let cut = plumbline_roofing::drawing::section_at(&solved, *drain)
+        let cut = buildos_roofing::drawing::section_at(&solved, *drain)
             .expect("a drain stands on the ground it drains");
         // The cut runs out of the drain it is taken at, and it runs somewhere.
         assert!(cut.at.distance(*drain) < 1e-6);
@@ -257,7 +257,7 @@ fn pointing_at_the_roof_finds_the_section_through_the_drain_that_serves_it() {
         ring.iter().map(|p| p.x).fold(f64::NEG_INFINITY, f64::max) + 50.0,
         all[0].y,
     );
-    assert!(plumbline_roofing::drawing::section_at(&solved, off).is_none());
+    assert!(buildos_roofing::drawing::section_at(&solved, off).is_none());
 }
 
 /// A curb boxed out AFTER "Set high and low" moves the slope still lets the
@@ -346,7 +346,7 @@ fn a_curb_after_the_slope_moves_still_lets_the_bill_solve() {
         "items": [],
     }));
 
-    let solved_job = plumbline_roofing::solve(&job, 1).expect("the job with the curb still solves");
+    let solved_job = buildos_roofing::solve(&job, 1).expect("the job with the curb still solves");
 
     assert!(solved_job.taper.refused.is_empty(), "the field is not refused: {:?}", solved_job.taper.refused);
     let field_after = solved_job

@@ -2,11 +2,11 @@
 //! of `house_priced()` priced from the starter's assemblies and a made-up price list. The figures are worked by hand in
 //! `demos/samplejob.md`. Every name and price is made up.
 
-use plumbline_world::components::*;
-use plumbline_world::sample;
-use plumbline_world::value::Status;
-use plumbline_world::view;
-use plumbline_world::*;
+use buildos_world::components::*;
+use buildos_world::sample;
+use buildos_world::value::Status;
+use buildos_world::view;
+use buildos_world::*;
 
 /// The lines of the estimate on one thing, by path.
 fn on<'a>(est: &'a view::Estimate, path: &str) -> Vec<&'a view::SheetLine> {

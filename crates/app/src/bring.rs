@@ -2,7 +2,7 @@
 //! list, an assembly library, an estimate made before, a model from another trade.
 //!
 //! Each is the same verb the command line calls (`tables::prices_in`,
-//! `tables::assemblies_in`, `tables::prior_in`, `plumbline_ifc::import`), all of it or
+//! `tables::assemblies_in`, `tables::prior_in`, `buildos_ifc::import`), all of it or
 //! none of it. What was set, what was not used and what was not read are said in full
 //! over the model: nothing in the file goes missing without being said. What is brought
 //! in here is Assumed, and its source says the file it came from, unless the file says
@@ -10,10 +10,10 @@
 
 use std::path::Path;
 
-use plumbline_world::editing::Entered;
-use plumbline_world::tables::{self, Brought};
-use plumbline_world::value::Status;
-use plumbline_world::Kind;
+use buildos_world::editing::Entered;
+use buildos_world::tables::{self, Brought};
+use buildos_world::value::Status;
+use buildos_world::Kind;
 
 use crate::model::{Bring, Doc, Tone};
 
@@ -119,19 +119,19 @@ pub fn bring(doc: &mut Doc, what: Bring, typed: &str) {
         let bytes = std::fs::read(&path).map_err(|e| format!("{file} {}", crate::plans::why_not_opened(&e)))?;
         match what {
             Bring::Sheet => {
-                let words = plumbline_plans::words(&bytes, 1).map_err(|why| format!("{file}: {why}"))?;
+                let words = buildos_plans::words(&bytes, 1).map_err(|why| format!("{file}: {why}"))?;
                 if words.is_empty() {
                     return Err(format!("{file}: there are no words on its first page to read. A scanned sheet is a picture of words: place the thing with Fixture or Equipment and type its sizes"));
                 }
                 let lines: Vec<(String, f64)> = words.into_iter().map(|w| (w.text, w.size)).collect();
-                let sheet = plumbline_world::spec::read(&lines);
+                let sheet = buildos_world::spec::read(&lines);
                 let called = sheet.name.as_ref().map(|f| f.value.clone()).unwrap_or_else(|| file.clone());
                 let kind = match kind {
                     Some(kind) => kind,
-                    None => plumbline_world::spec::kind_said(&called).map(|k| k.0).ok_or_else(|| format!("{file}: \u{201c}{called}\u{201d} does not say what kind of thing it is. Type its kind after the file's name: {file}, fixture (or equipment, or furnishing)"))?,
+                    None => buildos_world::spec::kind_said(&called).map(|k| k.0).ok_or_else(|| format!("{file}: \u{201c}{called}\u{201d} does not say what kind of thing it is. Type its kind after the file's name: {file}, fixture (or equipment, or furnishing)"))?,
                 };
-                let made = plumbline_world::spec::item_of(&sheet, &file, 1, kind);
-                plumbline_world::editing::item(&mut doc.job, &called, made.item.clone()).map_err(|why| format!("{file}: {why}"))?;
+                let made = buildos_world::spec::item_of(&sheet, &file, 1, kind);
+                buildos_world::editing::item(&mut doc.job, &called, made.item.clone()).map_err(|why| format!("{file}: {why}"))?;
                 let mut out = format!("Made an item from {file}: {called}, {}.", kind.a());
                 if !made.read.is_empty() {
                     out.push_str(&format!("\nRead off the sheet, each Assumed until it is checked: {}.", made.read.iter().map(|(what, value, ..)| format!("{what} {value}")).collect::<Vec<_>>().join("; ")));
@@ -147,7 +147,7 @@ pub fn bring(doc: &mut Doc, what: Bring, typed: &str) {
                 Ok((out, !made.missing.is_empty()))
             }
             Bring::Model => {
-                let b = plumbline_ifc::import(&mut doc.job, &bytes, &file, how)?;
+                let b = buildos_ifc::import(&mut doc.job, &bytes, &file, how)?;
                 let mut out = format!("Imported the IFC model \u{201c}{}\u{201d} ({}): {}.", titled(&file), b.schema, b.made.iter().map(|(what, n)| format!("{n} {}", if *n == 1 { what.strip_suffix('s').unwrap_or(what) } else { what })).collect::<Vec<_>>().join(", "));
                 let left: usize = b.left_out.iter().map(|l| l.1).sum();
                 if left > 0 {
@@ -162,7 +162,7 @@ pub fn bring(doc: &mut Doc, what: Bring, typed: &str) {
                 Ok((out, left > 0 || !b.notes.is_empty()))
             }
             _ => {
-                let sheet = plumbline_sheets::read(&bytes, None).map_err(|why| format!("{file}: {why}"))?;
+                let sheet = buildos_sheets::read(&bytes, None).map_err(|why| format!("{file}: {why}"))?;
                 let b = match what {
                     // The list's own words for how sure each price is, where it has
                     // them; otherwise Assumed, from this file.
@@ -224,7 +224,7 @@ pub fn dropped(doc: &mut Doc, file: &str) {
 /// for a house's walls, floors, rooms, roof, openings and runs, with a line in every one
 /// of the sixteen divisions and no price on any of them.
 pub fn starter(doc: &mut Doc) {
-    let done = plumbline_sheets::read(tables::STARTER_LIBRARY.as_bytes(), None).and_then(|sheet| tables::assemblies_in(&mut doc.job, &sheet.rows, Some(&sheet.numbers)));
+    let done = buildos_sheets::read(tables::STARTER_LIBRARY.as_bytes(), None).and_then(|sheet| tables::assemblies_in(&mut doc.job, &sheet.rows, Some(&sheet.numbers)));
     match done {
         Ok(b) if b.done.is_empty() => doc.say(Tone::Done, "The sample assemblies are already in this job. Click a wall, a floor, a room or a roof plane, then Assembly."),
         Ok(b) => {
@@ -240,7 +240,7 @@ pub fn starter(doc: &mut Doc) {
 /// The item library the program ships with, brought into the job: a few things of each
 /// trade that has any, at typical sizes, every size Assumed and saying so.
 pub fn starter_items(doc: &mut Doc) {
-    let done = plumbline_sheets::read(tables::STARTER_ITEMS.as_bytes(), None).and_then(|sheet| tables::items_in_missing(&mut doc.job, &sheet.rows, Some(&sheet.numbers)));
+    let done = buildos_sheets::read(tables::STARTER_ITEMS.as_bytes(), None).and_then(|sheet| tables::items_in_missing(&mut doc.job, &sheet.rows, Some(&sheet.numbers)));
     // An item the job already has is left as it is: what was changed here is kept.
     let left = |kept: &[String]| match kept.len() {
         0 => String::new(),
@@ -264,7 +264,7 @@ pub fn starter_items(doc: &mut Doc) {
 /// uses. Nothing is written over a job.
 pub fn write_out(doc: &mut Doc, what: crate::model::WriteOut) {
     use crate::model::WriteOut;
-    use plumbline_world::export::{self, Lens};
+    use buildos_world::export::{self, Lens};
     let stem = doc.path.file_stem().and_then(|s| s.to_str()).unwrap_or("job").to_string();
     let name = format!("{stem}{}", what.ending());
     let shown = format!("\u{201c}{}\u{201d}", titled(&name));
@@ -273,15 +273,15 @@ pub fn write_out(doc: &mut Doc, what: crate::model::WriteOut) {
     let again = to.exists();
     // A job with nothing priced writes headings and nothing under them, and says so
     // (J19-40: it wrote the file without a word that nothing was in it).
-    let bare = !matches!(what, WriteOut::Model | WriteOut::Items | WriteOut::Field) && plumbline_world::view::estimate(&mut doc.job).lines.is_empty();
+    let bare = !matches!(what, WriteOut::Model | WriteOut::Items | WriteOut::Field) && buildos_world::view::estimate(&mut doc.job).lines.is_empty();
     let done: Result<String, String> = (|| {
-        if std::fs::read_to_string(&to).ok().is_some_and(|text| plumbline_world::file::load(&text).is_ok()) {
+        if std::fs::read_to_string(&to).ok().is_some_and(|text| buildos_world::file::load(&text).is_ok()) {
             return Err(format!("{shown} is a job: what is written out is not written over a job"));
         }
         let wrote = |bytes: &[u8]| std::fs::write(&to, bytes).map_err(|e| format!("{shown} {}", crate::plans::why_not_opened(&e)));
         match what {
             WriteOut::Model => {
-                let written = plumbline_ifc::write::export(&mut doc.job, &name, &plumbline_world::job::now())?;
+                let written = buildos_ifc::write::export(&mut doc.job, &name, &buildos_world::job::now())?;
                 wrote(written.text.as_bytes())?;
                 let one = |what: &str| what.strip_prefix("pieces ").map(|rest| format!("piece {rest}")).unwrap_or_else(|| what.strip_suffix('s').unwrap_or(what).to_string());
                 let mut out = format!("Wrote {shown}, beside the job: the building as a BIM model (IFC4, lengths in feet). In it: {}.", written.made.iter().map(|(what, n)| format!("{n} {}", if *n == 1 { one(what) } else { what.clone() })).collect::<Vec<_>>().join(", "));
@@ -294,21 +294,21 @@ pub fn write_out(doc: &mut Doc, what: crate::model::WriteOut) {
             // dollars riding, where (level and room), what, what to do, and a blank
             // for what was found (call 117: the list could not leave the window).
             WriteOut::Field => {
-                let rows = plumbline_world::vif::field_list(&mut doc.job);
+                let rows = buildos_world::vif::field_list(&mut doc.job);
                 let n = rows.len() - 1;
-                let tab = plumbline_sheets::Tab { name: "Field list".into(), rows: rows.iter().map(|r| r.iter().map(|c| if c.is_empty() { plumbline_sheets::Cell::Empty } else { plumbline_sheets::Cell::Text(c.clone()) }).collect()).collect(), head: 1, widths: vec![6.0, 14.0, 24.0, 44.0, 52.0, 30.0] };
-                wrote(&plumbline_sheets::xlsx(&[tab])?)?;
+                let tab = buildos_sheets::Tab { name: "Field list".into(), rows: rows.iter().map(|r| r.iter().map(|c| if c.is_empty() { buildos_sheets::Cell::Empty } else { buildos_sheets::Cell::Text(c.clone()) }).collect()).collect(), head: 1, widths: vec![6.0, 14.0, 24.0, 44.0, 52.0, 30.0] };
+                wrote(&buildos_sheets::xlsx(&[tab])?)?;
                 Ok(if n == 0 { format!("Wrote {shown}, beside the job: the VIF list is empty, so it has its headings and no rows.") } else { format!("Wrote {shown}, beside the job: {n} VIF, the most dollars first, each with where it is, what to do, a box to tick and a blank for what was found. Print it, take it to the job, and type what was measured back in here.") })
             }
             WriteOut::Items => {
                 let rows = tables::items_out(&mut doc.job);
-                wrote(plumbline_sheets::csv(&rows).as_bytes())?;
+                wrote(buildos_sheets::csv(&rows).as_bytes())?;
                 Ok(format!("Wrote {shown}, beside the job: the job's tool chest, {} under their headings. Open it, change a size or add an item, and bring it back in with Catalog, under Import.", count(rows.len().saturating_sub(1), "item", "items")))
             }
             WriteOut::Rows => {
                 let sheets = export::estimate_out(&mut doc.job, false);
                 let rows: Vec<Vec<String>> = sheets[0].rows[sheets[0].head..].iter().map(|r| r.iter().map(export::Out::said).collect()).collect();
-                wrote(plumbline_sheets::csv(&rows).as_bytes())?;
+                wrote(buildos_sheets::csv(&rows).as_bytes())?;
                 Ok(format!("Wrote {shown}, beside the job: the estimate's lines as values, {} under their headings.", count(rows.len().saturating_sub(1), "line", "lines")))
             }
             _ => {
@@ -318,7 +318,7 @@ pub fn write_out(doc: &mut Doc, what: crate::model::WriteOut) {
                     WriteOut::Pm => (export::lens_out(&mut doc.job, Lens::Pm), "the lines, the budget and the VIF list, at cost, with no overhead or profit"),
                     _ => (export::estimate_out(&mut doc.job, true), "the estimate, its amounts, recap and price as formulas"),
                 };
-                let (bytes, formulas) = plumbline_sheets::workbook(&sheets)?;
+                let (bytes, formulas) = buildos_sheets::workbook(&sheets)?;
                 wrote(&bytes)?;
                 Ok(format!("Wrote {shown}, beside the job: {said}. {}: {}{}.", count(sheets.len(), "sheet", "sheets"), sheets.iter().map(|s| s.name.as_str()).collect::<Vec<_>>().join(", "), if formulas > 0 { format!("; {formulas} of its figures are formulas") } else { String::new() }))
             }
@@ -341,13 +341,13 @@ pub fn write_out(doc: &mut Doc, what: crate::model::WriteOut) {
 
 /// A scan of the house as it stands, laid under the level on show as a sheet to trace
 /// over: to scale, in the scan's own place, Assumed. It is the command line's own
-/// (`plumbline import scan`): the same reader, the same levelling by its floor, the same
+/// (`buildos import scan`): the same reader, the same levelling by its floor, the same
 /// cut 4 ft above the floor at 24 dots to the foot, the same sheet, scale and place.
 /// `typed` is the file's name. What the file does not say is what the list's two choices
 /// say (meters or feet, `Doc::scan_feet`); which way is up is read from the scan. A comma
 /// and a word after the name (`feet`, `y up`, `z up`) still say it for whoever types.
 fn scan(doc: &mut Doc, typed: &str) {
-    use plumbline_plans::scan::{Units, Up};
+    use buildos_plans::scan::{Units, Up};
     let (name, said_so) = typed.rsplit_once(',').map_or((typed.trim(), String::new()), |(n, rest)| (n.trim(), rest.to_lowercase()));
     let units = if said_so.contains("feet") || said_so.contains("ft") || (doc.scan_feet && !said_so.contains("meters") && !said_so.contains("metres")) { Units::Feet } else { Units::Metres };
     let up = if said_so.contains("y up") {
@@ -363,7 +363,7 @@ fn scan(doc: &mut Doc, typed: &str) {
 /// The button "It is lying on its side: stand it up" (call 161): the step that brought the
 /// scan in is taken back, and the same file is brought in again with the other way up.
 pub fn stand_it_up(doc: &mut Doc) {
-    use plumbline_plans::scan::{Units, Up};
+    use buildos_plans::scan::{Units, Up};
     let Some((file, was_z, step)) = doc.scan_side.clone() else { return };
     if doc.draw.edits != step {
         doc.scan_side = None;
@@ -379,8 +379,8 @@ pub fn stand_it_up(doc: &mut Doc) {
 /// can check, and the measure at the head of the list is the one thing to change.
 const OTHER_MEASURE: &str = "If that is not the size of the house, choose the other measure at the head of the list and bring it in again.";
 
-fn scan_file(doc: &mut Doc, name: &str, units: plumbline_plans::scan::Units, up: Option<plumbline_plans::scan::Up>, stood: bool) {
-    use plumbline_plans::scan::Said;
+fn scan_file(doc: &mut Doc, name: &str, units: buildos_plans::scan::Units, up: Option<buildos_plans::scan::Up>, stood: bool) {
+    use buildos_plans::scan::Said;
     doc.scan_side = None;
     if name.is_empty() {
         crate::tools::cant(doc, "import the scan", "no file was named. Pick the scan from the list, or drop the file on this window.");
@@ -389,7 +389,7 @@ fn scan_file(doc: &mut Doc, name: &str, units: plumbline_plans::scan::Units, up:
     }
     // With the whole house on show, the sheet goes under its lowest level, as a plan does.
     if doc.show.storey.is_none() {
-        doc.show.storey = plumbline_world::building::storey_totals(&mut doc.job).into_iter().min_by(|a, b| a.elevation.unwrap_or(f64::MAX).total_cmp(&b.elevation.unwrap_or(f64::MAX))).map(|s| s.path);
+        doc.show.storey = buildos_world::building::storey_totals(&mut doc.job).into_iter().min_by(|a, b| a.elevation.unwrap_or(f64::MAX).total_cmp(&b.elevation.unwrap_or(f64::MAX))).map(|s| s.path);
     }
     let Some(level) = doc.show.storey.clone() else {
         crate::tools::cant(doc, "import the scan", "this job has no level for it to be a scan of. Add a level first.");
@@ -408,20 +408,20 @@ fn scan_file(doc: &mut Doc, name: &str, units: plumbline_plans::scan::Units, up:
         let cut_at = 4.0;
         let folder = crate::plans::folder_of(&doc.path);
         // The one way a scan is brought in, here and at the command line (call 153).
-        let brought = plumbline_plans::scan::bring_in(&bytes, &file, &called, &Said { units, up, cut_at }, &mut |s| {
-            plumbline_world::plans::lay_scan_sheet(&mut doc.job, &level, &folder, s.called, s.taken, s.cut_at, s.png, s.checksum, s.size, s.cut.size, s.cut.dots, s.cut.corner)
+        let brought = buildos_plans::scan::bring_in(&bytes, &file, &called, &Said { units, up, cut_at }, &mut |s| {
+            buildos_world::plans::lay_scan_sheet(&mut doc.job, &level, &folder, s.called, s.taken, s.cut_at, s.png, s.checksum, s.size, s.cut.size, s.cut.dots, s.cut.corner)
         })?;
         laid = Some(brought.laid.clone());
         up_taken = Some(brought.taken.contains("z up"));
         let (why_up, cut, floor, ceiling, leaned) = (brought.why_up, &brought.cut, brought.floor, brought.ceiling, brought.leaned);
-        let ft_in = |x: f64| plumbline_world::units::feet_as_ft_in(x, 16);
-        let figure = |n: usize| plumbline_world::view::figure(n as f64, 0);
-        let about = |x: f64| plumbline_world::units::feet_as_ft_in((x * 12.0).round() / 12.0, 16);
+        let ft_in = |x: f64| buildos_world::units::feet_as_ft_in(x, 16);
+        let figure = |n: usize| buildos_world::view::figure(n as f64, 0);
+        let about = |x: f64| buildos_world::units::feet_as_ft_in((x * 12.0).round() / 12.0, 16);
         // A builder's words: the way the scan was measured, and that which way is up was
         // read from it. Nobody is asked for an axis (call 161).
         // The card is four lines: what was brought in, its size, what to do if the size is
         // wrong, and (when it is in doubt) which way is up; the rest is under More (call 178).
-        let mut head = format!("Imported the scan {called:?}: {} points, measured in {}, Assumed.\n", figure(brought.points), if units == plumbline_plans::scan::Units::Feet { "feet" } else { "meters" });
+        let mut head = format!("Imported the scan {called:?}: {} points, measured in {}, Assumed.\n", figure(brought.points), if units == buildos_plans::scan::Units::Feet { "feet" } else { "meters" });
         let _ = std::fmt::Write::write_fmt(&mut head, format_args!("On plan, where it is cut, it is about {} by {}.", about(cut.extent[0]), about(cut.extent[1])));
         let mut out = String::new();
         let mut to_see = false;
@@ -445,7 +445,7 @@ fn scan_file(doc: &mut Doc, name: &str, units: plumbline_plans::scan::Units, up:
             wrong = true;
         }
         if let Some(lean) = leaned.filter(|l| *l * 120.0 >= 0.125) {
-            out.push_str(&format!("\nIt leaned {} in 10 ft and was levelled by its own floor.", plumbline_world::units::show_length(&plumbline_world::units::Len::One((lean * 120.0 * 16.0).round() / 16.0), "in")));
+            out.push_str(&format!("\nIt leaned {} in 10 ft and was levelled by its own floor.", buildos_world::units::show_length(&buildos_world::units::Len::One((lean * 120.0 * 16.0).round() / 16.0), "in")));
         }
         match (floor, ceiling) {
             (Some(f), Some(c)) => {

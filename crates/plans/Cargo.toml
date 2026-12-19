@@ -1,5 +1,5 @@
 [package]
-name = "plumbline-plans"
+name = "buildos-plans"
 description = "Plan files read for tracing over: a page of a PDF, or a picture, as pixels and the straight lines drawn on it"
 version.workspace = true
 edition.workspace = true

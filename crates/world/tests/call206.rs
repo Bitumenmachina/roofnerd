@@ -4,12 +4,12 @@
 //! Point 1: a line taken off a thing by a change is named with everything a person entered on it.
 //!   Refrigerator set down once, priced as "Bought and set" at $1,000.00; 7 typed as its quantity: $7,000.00.
 
-use plumbline_world::editing as ed;
-use plumbline_world::entered::{entered_on, FIELDS};
-use plumbline_world::tables;
-use plumbline_world::value::Status;
-use plumbline_world::view::estimate;
-use plumbline_world::*;
+use buildos_world::editing as ed;
+use buildos_world::entered::{entered_on, FIELDS};
+use buildos_world::tables;
+use buildos_world::value::Status;
+use buildos_world::view::estimate;
+use buildos_world::*;
 
 const FRIDGE: &str = "Refrigerator";
 const BOUGHT: &str = "Bought and set";
@@ -91,7 +91,7 @@ fn point_1_an_assembly_changed_names_what_was_typed_on_each_line_that_comes_off(
     job.set_on_line(&wall, "quantity", Some("Corner boards"), Some("40 LF"), Status::Assumed, "mine").unwrap();
     job.set_on_line(&wall, "waste", Some("Corner boards"), Some("12"), Status::Assumed, "mine").unwrap();
     // The material priced first, so the figure typed next is the line's own (call 392 rule 2).
-    plumbline_world::pricelist::set_price(&mut job, "Corner board", None, Some("$6.00/LF"), plumbline_world::editing::Entered { status: Status::Assumed, source: "mine" }).unwrap();
+    buildos_world::pricelist::set_price(&mut job, "Corner board", None, Some("$6.00/LF"), buildos_world::editing::Entered { status: Status::Assumed, source: "mine" }).unwrap();
     job.set_on_line(&wall, "unit_cost", Some("Corner boards"), Some("$6.25"), Status::Assumed, "mine").unwrap();
     job.derive();
     let changed = job.change_assembly_said(&wall, "Take down a partition", Status::Known, "x").unwrap();

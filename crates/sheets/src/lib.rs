@@ -2,7 +2,7 @@
 //! estimate, an assembly library, as a CSV file or as a sheet of an XLSX workbook.
 //!
 //! What comes out is rows of cells as text, and a list of what was in the file and is
-//! not in those rows. What the rows mean is not decided here: `plumbline_world::tables`
+//! not in those rows. What the rows mean is not decided here: `buildos_world::tables`
 //! reads a price list or an estimate out of them. Nothing here touches a disk.
 //!
 //! Ours, on two libraries: `csv` (MIT or Unlicense) reads and writes CSV as RFC 4180 has
@@ -423,8 +423,8 @@ pub fn xlsx(tabs: &[Tab]) -> Result<Vec<u8>, String> {
 /// The estimate, or a lens on it, as a workbook: each sheet the model laid out, its
 /// figures written as the formulas they are. Returns the file and how many of its
 /// cells are formulas. One way of writing it, for the command line and the window.
-pub fn workbook(sheets: &[plumbline_world::export::OutSheet]) -> Result<(Vec<u8>, usize), String> {
-    use plumbline_world::export::Out;
+pub fn workbook(sheets: &[buildos_world::export::OutSheet]) -> Result<(Vec<u8>, usize), String> {
+    use buildos_world::export::Out;
     let tabs: Vec<Tab> = sheets
         .iter()
         .map(|s| Tab {

@@ -121,7 +121,7 @@ pub fn connections_standing(job: &mut Job, thing: &str) -> Result<Vec<Standing>,
 /// The item named (its number or its name): its path, its name, the item and its rows.
 fn item_of(job: &mut Job, typed: &str) -> Result<(String, String, Item, Vec<ItemConnection>), String> {
     let path = super::item_by_name(job, typed)?;
-    let missing = || format!("{typed:?} is not an item of the job; `plumbline items <file>` lists them");
+    let missing = || format!("{typed:?} is not an item of the job; `buildos items <file>` lists them");
     let e = job.find(&path).ok_or_else(missing)?;
     let it = job.world.get::<Item>(e).cloned().ok_or_else(missing)?;
     let name = job.world.get::<Node>(e).map(|n| n.name.clone()).unwrap_or_else(|| path.clone());

@@ -4,12 +4,12 @@
 //!   "Set in place" (Labor, no rate, so no figure). At $1,850.00 each, the item lines come to 2 x 1,850.00 = $3,700.00;
 //!   at "Northside Supply"'s $1,790.00, 2 x 1,790.00 = $3,580.00.
 
-use plumbline_world::editing as ed;
-use plumbline_world::file::save;
-use plumbline_world::pricelist::{price_list, set_price, PriceRow};
-use plumbline_world::value::Status;
-use plumbline_world::view::estimate;
-use plumbline_world::*;
+use buildos_world::editing as ed;
+use buildos_world::file::save;
+use buildos_world::pricelist::{price_list, set_price, PriceRow};
+use buildos_world::value::Status;
+use buildos_world::view::estimate;
+use buildos_world::*;
 
 const HEATER: &str = "Water heater, 50 gal";
 

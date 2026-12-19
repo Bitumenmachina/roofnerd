@@ -2,9 +2,9 @@
 //! "NL-2018" and every figure. The files are written in the test (a small builder over STEP text); the five files of the demonstration are
 //! kept in `demos/maker-model/` and are read here as well, to the figures worked by hand in STATUS.md.
 
-use plumbline_ifc::{maker_model, MakerModel};
-use plumbline_world::editing as ed;
-use plumbline_world::*;
+use buildos_ifc::{maker_model, MakerModel};
+use buildos_world::editing as ed;
+use buildos_world::*;
 
 // ---- a small builder of STEP text ----
 

@@ -1,5 +1,5 @@
 [package]
-name = "plumbline-world"
+name = "buildos-world"
 description = "The job as one entity-component world: geometry, condition, cost, schedule, status and provenance"
 version.workspace = true
 edition.workspace = true
@@ -10,7 +10,7 @@ rust-version.workspace = true
 bevy_ecs = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
-plumbline-roofing = { path = "../roofing" }
+buildos-roofing = { path = "../roofing" }
 parry3d-f64 = { workspace = true }
 # The PDF of a plan set is written by hand; its streams are deflated (already in the lockfile).
 flate2 = "1.1"

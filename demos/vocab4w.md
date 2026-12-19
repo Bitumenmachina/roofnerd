@@ -2,7 +2,7 @@
 
 The estimate window takes `VOCABULARY.md`'s words a piece at a time; each piece
 adds its section here and its lines to the script. The job in every section is
-the sample whole house (`plumbline sixteen`), made up, as `demos/vocab1w.sh`
+the sample whole house (`buildos sixteen`), made up, as `demos/vocab1w.sh`
 opens it in its session `h`: its price is $468,050.22, and 85 questions for
 the field carry $17,060.62 (the figures the lead's run of 2026-12-09 read off
 the window; they come from the model and no piece here moves them).
@@ -31,7 +31,7 @@ What a person sees, 1600x960, the text at its first size, the house opened:
   `lettering` was in piece V1.)
 - **a7** The figures have not moved: the price reads $468,050.22 in both
   windows, and the first row of the VIF list carries the same dollars as
-  `plumbline vif` gives its first question for the same job.
+  `buildos vif` gives its first question for the same job.
 
 Not this piece's: the words the model writes into the list's rows (what to do,
 where) and into files (the field sheet's headings, a workbook's sheet names):
@@ -96,7 +96,7 @@ words the model writes into a row; the Clashes tab.
 
 Before this piece the tab said "In the same space", "Set against", "holes to
 cut", "Laid in a floor or a wall" and "finding". The job is the sample whole
-house. By the command line on the same job (`plumbline clashes`, programs of
+house. By the command line on the same job (`buildos clashes`, programs of
 87ff592): 11 in the same space, of them 5 between Known things and 6 for the
 field; 10 set against by no more than 2 in (8 and 2); 47 through a wall or a
 floor (27 and 20); 18 laid in a floor or a wall (11 and 7). The piece moves

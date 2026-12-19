@@ -2,11 +2,11 @@
 
 For whoever builds next, and for a harness given one division (DECISIONS.md calls 75 and
 76). One place to start from for each trade: what the made-up whole house prices in it
-(`plumbline sixteen`), what is drawn in the model for it, and what the program knows of
+(`buildos sixteen`), what is drawn in the model for it, and what the program knows of
 it and where that comes from. Every figure and name here is made up; an estimator's own
 prices and knowledge live on his machine and never in this repository.
 
-The lists below were read off the program on 2026-11-13 (`plumbline sixteen`, then
+The lists below were read off the program on 2026-11-13 (`buildos sixteen`, then
 `export estimate`; and `import assemblies <job> starter`, then `export assemblies`):
 they are a picture of that day and are taken again the same way when either changes.
 The starter assemblies' lists were taken again on 2026-11-16, when eighteen labor
@@ -27,7 +27,7 @@ take one division out of a job and put it back: that is PROPOSALS.md 21, not bui
 
 **In the model:** Nothing: these are lines on the job.
 
-**In the starter assemblies the program ships with** (no prices in them; `plumbline import assemblies <job> starter`):
+**In the starter assemblies the program ships with** (no prices in them; `buildos import assemblies <job> starter`):
 
 - "Building permit", in the assembly "General conditions" (goes on a job): general conditions, by `1`
 - "Temporary power and toilets", in the assembly "General conditions" (goes on a job): general conditions, by `1`
@@ -44,7 +44,7 @@ take one division out of a job and put it back: that is PROPOSALS.md 21, not bui
 
 **In the model:** The ground (a plain plane with a switch). No grading, paving or utilities are drawn.
 
-**In the starter assemblies the program ships with** (no prices in them; `plumbline import assemblies <job> starter`):
+**In the starter assemblies the program ships with** (no prices in them; `buildos import assemblies <job> starter`):
 
 - "Excavation and grading", in the assembly "Slab on grade, 4 in" (goes on a floor): subcontract, by `plan_area`
 - "Gravel base, 4 in", in the assembly "Slab on grade, 4 in" (goes on a floor): material, by `plan_area`
@@ -63,7 +63,7 @@ take one division out of a job and put it back: that is PROPOSALS.md 21, not bui
 
 **What the program knows, and where from:** Footing concrete is length x width x depth / 27 CY (call 70); where one footing stops on the run of another (a T, a cross), the part inside the other is taken off (J20-1, J21-1 to -4, closed). A wall knows its thickness and a floor its thickness and perimeter, and a line's formula can come out in CY (`net_area * thickness`, call 130), worked from each figure as it was worked out rather than as written to four places (call 133). The starter library takes off strip footings, foundation walls and basement walls with forms, concrete, bars, anchor bolts, dampproofing and a drain (call 132), each code rule on its line as Assumed with its 2021 IRC section; `demos/foundation.sh` checks every figure against one worked by hand. Quantities are still rounded to four places before pricing (J20-3; Q29 is Patrick's). **Not yet:** pad or stepped footings, corner bars, laps counted splice by splice, excavation by the CY (the model has no grade). **A slab by its own thickness** (call 145): "Slab on grade, by its thickness" buys its concrete (`plan_area * thickness`, 5 % over), its gravel base (`plan_area * base`, 4 in by 2021 IRC R506.2.2), a 10 mil vapor retarder (R506.2.3, 10 % for the laps) and its edge forms (`perimeter * thickness`) from the floor's own figures; the older "Slab on grade, 4 in" buys 4 in whatever the floor is, and is kept for the jobs priced with it; `demos/slab.sh`.
 
-**In the starter assemblies the program ships with** (no prices in them; `plumbline import assemblies <job> starter`):
+**In the starter assemblies the program ships with** (no prices in them; `buildos import assemblies <job> starter`):
 
 - "Pad concrete" (by `volume`), "Pad forms" (by `form_area`) and "Form, place and strip" (labor), in the assembly "Pad footing, formed" (goes on a pad footing, call 164)
 - "Vapor barrier under the slab", in the assembly "Slab on grade, 4 in" (goes on a floor): material, by `plan_area`
@@ -81,7 +81,7 @@ take one division out of a job and put it back: that is PROPOSALS.md 21, not bui
 
 **In the model:** Brick, stone and stucco as a wall's cladding or wainscot, read from what is priced on the wall (`finish.rs`, `dress.rs`).
 
-**In the starter assemblies the program ships with** (no prices in them; `plumbline import assemblies <job> starter`):
+**In the starter assemblies the program ships with** (no prices in them; `buildos import assemblies <job> starter`):
 
 - "Stone veneer wainscot, 3 ft", in the assembly "Exterior wall, 2x6, lap siding over a stone wainscot" (goes on a wall): subcontract, by `plan_length`
 - "Brick veneer", in the assembly "Exterior wall, 2x6, brick veneer" (goes on a wall): subcontract, by `net_area`
@@ -95,7 +95,7 @@ take one division out of a job and put it back: that is PROPOSALS.md 21, not bui
 
 **In the model:** Nothing of its own: the ridge beam is a line on the ridge.
 
-**In the starter assemblies the program ships with** (no prices in them; `plumbline import assemblies <job> starter`):
+**In the starter assemblies the program ships with** (no prices in them; `buildos import assemblies <job> starter`):
 
 - "Steel ridge beam", in the assembly "Ridge, steel beam and cap" (goes on a ridge): material, by `true_length`
 
@@ -116,7 +116,7 @@ take one division out of a job and put it back: that is PROPOSALS.md 21, not bui
 
 **What the program knows, and where from:** Lumber's dressed sizes are the American Softwood Lumber Standard's (a 2x6 is 1 1/2 x 5 1/2 in). The frame's layout is BIMCraft's `timber.rs` and the IRC's R602.3 and R602.7. Two rules of thumb, said where used: a header's depth by its span (2x6 to 4 ft, 2x8 to 6 ft, 2x10 to 8 ft, 2x12 beyond), and the bottom plate laid whole under a door. Framing is priced by the SF of wall, not by the stud. Base is 5 1/4 in by 5/8 in as drawn, a drawing size; priced by the LF of room perimeter.
 
-**In the starter assemblies the program ships with** (no prices in them; `plumbline import assemblies <job> starter`):
+**In the starter assemblies the program ships with** (no prices in them; `buildos import assemblies <job> starter`):
 
 - "Beam, engineered lumber" (by `length`), "Hangers and bearing hardware" (2 EA, Assumed) and "Set the beam" (labor), in the assembly "Beam, engineered lumber" (goes on a beam: call 164, sizes typed, nothing sized by the program)
 - "Post", "Post cap and base" (2 EA, Assumed) and "Set the post" (labor), in the assembly "Post" (goes on a post)
@@ -171,11 +171,11 @@ take one division out of a job and put it back: that is PROPOSALS.md 21, not bui
 
 **In the model:** Siding and roofing as finishes; gutters where priced; with the Finishes switch off, the weather barrier on each wall that has one priced and flashing round each opening that has it priced.
 
-**A low-slope roof's tapered insulation** (call 139): `plumbline low-slope` draws a low-slope area, `plumbline drains` places its roof drains and the insulation's thickness at them, and roofnerd's solver (`crates/roofing`) lays the taper out on NRCA's four-way layout (*Membrane Roof Systems* 2019, ch. 4) at the area's pitch. The area then has `drains` (EA), `thinnest`, `thickest` and `average_thickness` (in), `board_feet` (BF, what tapered insulation is quoted by) and `valley_length` (LF); a line is priced by `board_feet` or `drains`. Not yet: the build-up capped at the flashing height along a parapet, crickets and sumps, the boards by letter, and a drain drawn in the window. In the starter assemblies: "Low-slope roof, tapered insulation, single-ply membrane" (goes on a low-slope area): the tapered polyiso by `board_feet`, a 1/2 in cover board in 4 ft by 8 ft sheets, 60 mil TPO in 1,000 SF rolls, the drains (Division 15, subcontract) and the labor, each rule Assumed with its reason.
+**A low-slope roof's tapered insulation** (call 139): `buildos low-slope` draws a low-slope area, `buildos drains` places its roof drains and the insulation's thickness at them, and roofnerd's solver (`crates/roofing`) lays the taper out on NRCA's four-way layout (*Membrane Roof Systems* 2019, ch. 4) at the area's pitch. The area then has `drains` (EA), `thinnest`, `thickest` and `average_thickness` (in), `board_feet` (BF, what tapered insulation is quoted by) and `valley_length` (LF); a line is priced by `board_feet` or `drains`. Not yet: the build-up capped at the flashing height along a parapet, crickets and sumps, the boards by letter, and a drain drawn in the window. In the starter assemblies: "Low-slope roof, tapered insulation, single-ply membrane" (goes on a low-slope area): the tapered polyiso by `board_feet`, a 1/2 in cover board in 4 ft by 8 ft sheets, 60 mil TPO in 1,000 SF rolls, the drains (Division 15, subcontract) and the labor, each rule Assumed with its reason.
 
 **What the program knows, and where from:** A weather barrier is read by the trade's words for it (weather barrier, house wrap, building paper, WRB, air barrier). **Judgment 20 expected, not yet verified:** "Tyvek" and "felt paper" are not read. Flashing is drawn 4 in wide, a drawing size; priced by the opening.
 
-**In the starter assemblies the program ships with** (no prices in them; `plumbline import assemblies <job> starter`):
+**In the starter assemblies the program ships with** (no prices in them; `buildos import assemblies <job> starter`):
 
 - Roof sheathing, underlayment, ice barrier, field shingles, starter strip, hip and ridge cap, drip edge, ridge vent, open valley flashing, headwall flashing, pipe boots and two labor lines, in the assembly "Asphalt shingle roof, whole roof" (goes on a roof): by the roof's own figures (`surface_area`, `squares`, `eave_length + rake_length`, `hip_length + ridge_length`, `valley_length`, `headwall_length`), in whole sheets, rolls, bundles and pieces, each rule Assumed with its IRC R905 section or the maker's data (call 135)
 - "Dampproofing, outside face", in the assemblies "Foundation wall, poured concrete" and "Basement wall, poured concrete, with a drain" (go on a wall): subcontract, by `plan_length * below_grade`, the height to grade Unknown until it is given (IRC R406.1)
@@ -212,7 +212,7 @@ take one division out of a job and put it back: that is PROPOSALS.md 21, not bui
 
 **In the model:** Windows with frame, sashes, lites and glass; doors with frame, leaf and knob; what each is read from its priced line.
 
-**In the starter assemblies the program ships with** (no prices in them; `plumbline import assemblies <job> starter`):
+**In the starter assemblies the program ships with** (no prices in them; `buildos import assemblies <job> starter`):
 
 - "Window unit", in the assembly "Window" (goes on a window): material, by `1`
 - "Set the window", in the assembly "Window" (goes on a window): labor, by `1`, in hours, with no production rate in it
@@ -237,7 +237,7 @@ take one division out of a job and put it back: that is PROPOSALS.md 21, not bui
 
 **In the model:** Nothing drawn of its own yet. **A room has `wall_area`** (call 144): round it at its walls' faces, each side as tall as the wall it is against, less the doors and windows along it (a door between two rooms comes off both); its ceiling is its `floor_area`. That is how a drywall estimator takes a house off; the wall assemblies put board on each wall instead, and a job priced both ways buys the board twice. **The partition's board and paint are for both faces** (`2 * net_area`, call 143: they had been one face), and gypsum board is bought in 4 ft by 8 ft sheets with 10 % waste, Assumed; `demos/drywall.sh`.
 
-**In the starter assemblies the program ships with** (no prices in them; `plumbline import assemblies <job> starter`):
+**In the starter assemblies the program ships with** (no prices in them; `buildos import assemblies <job> starter`):
 
 - "Gypsum board, hung and finished", in the assembly "Exterior wall, 2x6, lap siding" (goes on a wall): material, by `net_area`
 - "Paint, two coats", in the assembly "Exterior wall, 2x6, lap siding" (goes on a wall): material, by `net_area`
@@ -268,7 +268,7 @@ take one division out of a job and put it back: that is PROPOSALS.md 21, not bui
 
 **In the model:** Nothing.
 
-**In the starter assemblies the program ships with** (no prices in them; `plumbline import assemblies <job> starter`):
+**In the starter assemblies the program ships with** (no prices in them; `buildos import assemblies <job> starter`):
 
 - "Toilet and bath accessories", in the assembly "Bath, tile floor" (goes on a room): material, by `1`
 - "Closet shelving", in the assembly "Laundry or utility room" (goes on a room): material, by `1`
@@ -282,7 +282,7 @@ take one division out of a job and put it back: that is PROPOSALS.md 21, not bui
 
 **In the model:** Placed things: a piece of equipment as a box of its size, or as one of twenty-seven forms where its name says.
 
-**In the starter assemblies the program ships with** (no prices in them; `plumbline import assemblies <job> starter`):
+**In the starter assemblies the program ships with** (no prices in them; `buildos import assemblies <job> starter`):
 
 - "Kitchen appliances", in the assembly "Kitchen" (goes on a room): material, by `1`
 - "Laundry appliances", in the assembly "Laundry or utility room" (goes on a room): material, by `1`
@@ -295,7 +295,7 @@ take one division out of a job and put it back: that is PROPOSALS.md 21, not bui
 
 **In the model:** Placed things made from makers' sheets (items): vanity, cabinet, table, chair, bed, sofa, desk, wardrobe.
 
-**In the starter assemblies the program ships with** (no prices in them; `plumbline import assemblies <job> starter`):
+**In the starter assemblies the program ships with** (no prices in them; `buildos import assemblies <job> starter`):
 
 - "Cabinets", in the assembly "Kitchen" (goes on a room): material, by `1`
 - "Countertops", in the assembly "Kitchen" (goes on a room): material, by `1`
@@ -309,7 +309,7 @@ take one division out of a job and put it back: that is PROPOSALS.md 21, not bui
 
 **In the model:** Nothing.
 
-**In the starter assemblies the program ships with** (no prices in them; `plumbline import assemblies <job> starter`):
+**In the starter assemblies the program ships with** (no prices in them; `buildos import assemblies <job> starter`):
 
 - "Prefabricated room, set in place", in the assembly "Sauna or other built room" (goes on a room): subcontract, by `1`
 
@@ -321,7 +321,7 @@ take one division out of a job and put it back: that is PROPOSALS.md 21, not bui
 
 **In the model:** Nothing.
 
-**In the starter assemblies the program ships with** (no prices in them; `plumbline import assemblies <job> starter`):
+**In the starter assemblies the program ships with** (no prices in them; `buildos import assemblies <job> starter`):
 
 - "Residential elevator, installed", in the assembly "Residential elevator" (goes on a equipment): subcontract, by `1`
 
@@ -338,7 +338,7 @@ take one division out of a job and put it back: that is PROPOSALS.md 21, not bui
 
 **What the program knows, and where from:** Fittings are made where runs meet; a run through a wall or floor is listed as a hole to cut, not a clash.
 
-**In the starter assemblies the program ships with** (no prices in them; `plumbline import assemblies <job> starter`):
+**In the starter assemblies the program ships with** (no prices in them; `buildos import assemblies <job> starter`):
 
 - "Ductwork, installed", in the assembly "Duct run" (goes on a duct): subcontract, by `true_length`
 - "Piping, installed", in the assembly "Pipe run" (goes on a pipe): subcontract, by `true_length`
@@ -355,7 +355,7 @@ take one division out of a job and put it back: that is PROPOSALS.md 21, not bui
 
 **In the model:** Conduit, cable, panel, meter, receptacles and lights, by system. **A room has `receptacles`** (call 147): the fewest receptacle outlets its walls need by NEC 210.52(A)(1), its floor line cut at each door into runs of wall, one outlet for each 12 ft of a run or part; Assumed, since fireplaces, fixed cabinets and stationary appliances are not drawn and bathrooms, hallways, foyers and counters have rules of their own; `demos/receptacles.sh`.
 
-**In the starter assemblies the program ships with** (no prices in them; `plumbline import assemblies <job> starter`):
+**In the starter assemblies the program ships with** (no prices in them; `buildos import assemblies <job> starter`):
 
 - "Conduit, installed", in the assembly "Conduit run" (goes on a conduit): subcontract, by `true_length`
 - "Cable, pulled", in the assembly "Cable run" (goes on a cable): subcontract, by `true_length`

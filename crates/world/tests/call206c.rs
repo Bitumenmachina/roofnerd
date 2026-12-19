@@ -1,11 +1,11 @@
 //! Call 206, points 4 to 7 and 11 to 13: the words and smaller refusals the command-line judge of 2026-11-25 found. Every
 //! figure is made up. Point 14 (the `rename` verb) and the words of the command line are in `demos/judged-1125.sh`.
 
-use plumbline_world::editing as ed;
-use plumbline_world::tables;
-use plumbline_world::value::Status;
-use plumbline_world::view::estimate;
-use plumbline_world::*;
+use buildos_world::editing as ed;
+use buildos_world::tables;
+use buildos_world::value::Status;
+use buildos_world::view::estimate;
+use buildos_world::*;
 
 const FRIDGE: &str = "Refrigerator";
 const BOUGHT: &str = "Bought and set";

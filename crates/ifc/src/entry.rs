@@ -5,12 +5,12 @@ use super::*;
 pub(super) fn keep_name(job: &mut Job, path: &str, called: &str, id: u64) {
     let called = called.trim();
     let Some(e) = job.find(path) else { return };
-    let (Some(parent), now) = (job.world.get::<plumbline_world::Node>(e).and_then(|n| n.parent.clone()), job.world.get::<plumbline_world::Node>(e).map(|n| n.name.clone()).unwrap_or_default()) else { return };
+    let (Some(parent), now) = (job.world.get::<buildos_world::Node>(e).and_then(|n| n.parent.clone()), job.world.get::<buildos_world::Node>(e).map(|n| n.name.clone()).unwrap_or_default()) else { return };
     if called.is_empty() || now == called {
         return;
     }
     let name = if job.children().get(&parent).is_some_and(|c| c.contains_key(called)) { format!("{called} {id}") } else { called.to_string() };
-    if let Some(mut node) = job.world.get_mut::<plumbline_world::Node>(e) {
+    if let Some(mut node) = job.world.get_mut::<buildos_world::Node>(e) {
         node.name = name;
     }
 }
@@ -248,7 +248,7 @@ pub(super) fn not_asked_list(not_asked: &[(String, usize)]) -> String {
 }
 
 /// Each clash of the job, by the model's own clash list, with the kind it counts as and the two things it is between: what
-/// `plumbline clashes` lists, and counted by the same accessors (call 210 point 4).
+/// `buildos clashes` lists, and counted by the same accessors (call 210 point 4).
 pub(super) struct ClashRow {
     pub(super) kind: &'static str,
     pub(super) a: String,
@@ -257,7 +257,7 @@ pub(super) struct ClashRow {
 }
 
 pub(super) fn clash_state(job: &mut Job) -> Result<(ClashCounts, Vec<ClashRow>), String> {
-    use plumbline_world::building::clash;
+    use buildos_world::building::clash;
     let found = clash::clashes(job, None)?;
     let inches = |feet: f64| format!("{:.2} in", feet * 12.0 + 0.0);
     let place = |at: [f64; 3]| format!("({}, {}, {})", tidy(at[0]), tidy(at[1]), tidy(at[2]));
@@ -285,7 +285,7 @@ pub(super) fn clash_state(job: &mut Job) -> Result<(ClashCounts, Vec<ClashRow>),
 
 /// Every thing of the job, by path.
 pub(super) fn paths_of(job: &mut Job) -> HashSet<String> {
-    let mut q = job.world.query::<&plumbline_world::Node>();
+    let mut q = job.world.query::<&buildos_world::Node>();
     q.iter(&job.world).map(|n| n.path.clone()).collect()
 }
 
@@ -318,7 +318,7 @@ pub(super) fn import_whole(job: &mut Job, bytes: &[u8], name: &str, how: Entered
         // The clashes the job has, and the things it has, before anything comes in (call 210 point 4).
         let before = if extras { Some((paths_of(job), clash_state(job))) } else { None };
         // The rooms as they were, for the rooms the model changes to be named (call 206 point 3); a job with no room has none to change.
-        let rooms_before = if !only_runs && job.world.query::<&plumbline_world::Room>().iter(&job.world).next().is_some() { ed::room_figures(job) } else { Vec::new() };
+        let rooms_before = if !only_runs && job.world.query::<&buildos_world::Room>().iter(&job.world).next().is_some() { ed::room_figures(job) } else { Vec::new() };
         let mut out = bring(job, &r, name, how, unit_name, k, only_runs, extras)?;
         if !rooms_before.is_empty() {
             let after = ed::room_figures(job);

@@ -71,8 +71,8 @@ done
 python3 -c "import PIL, numpy" 2>/dev/null || { echo "demos/tracew.sh needs python's PIL and numpy (the made-up scan and the pictures)"; exit 2; }
 ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 [ -e "$ICD" ] || { echo "demos/tracew.sh needs a Vulkan driver; none at $ICD (set VK_ICD_FILENAMES)"; exit 2; }
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"; APP="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline-app"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"; APP="${BUILDOS_BIN:-$PWD/target/debug}/buildos-app"
 OUT="${1:-$PWD/demos/captured/tracew}"; mkdir -p "$OUT"
 T="$(mktemp -d)"; trap '[ -z "${TRACEW_KEEP:-}" ] || cp -r "$T" "$TRACEW_KEEP"; rm -rf "$T"' EXIT
 J="$T/house.json"
@@ -167,7 +167,7 @@ cp "$J" "$T/upper.json"
 # picture has to give again, and the rooms.
 close_window
 rm -f "$T/house.ply"
-mkdir -p "$OUT/again"; export PLUMBLINE_SHOTS="$OUT/again"
+mkdir -p "$OUT/again"; export BUILDOS_SHOTS="$OUT/again"
 open_window "$J"
 on "Plan"; sleep 5
 park; sleep 8

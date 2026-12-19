@@ -5,9 +5,9 @@ Written before the piece is built. Every job here is made up.
 ## What is wrong today (the lead's run, 2026-12-11, on the programs of f0224a4)
 
 A job with a beam, a post and a pad footing on its ground level, and a strip
-footing round it: `plumbline takeoff` lists the walls, "footings 4  80.00
+footing round it: `buildos takeoff` lists the walls, "footings 4  80.00
 LF" and "~ footing concrete  4.12 CY", and says nothing of the beam, the
-post or the pad. `plumbline show` gives the pad its form area and its
+post or the pad. `buildos show` gives the pad its form area and its
 volume, so the model has them; the takeoff does not carry them. A framer
 and a concrete man each take off from that list.
 
@@ -45,7 +45,7 @@ apart (the starter assemblies "Footing" and "Pad footing, formed").
 
 ## What is shown
 
-1. `plumbline takeoff` on the job, under its ground level, after the
+1. `buildos takeoff` on the job, under its ground level, after the
    footings' two lines and before the floors:
 
        footings 4         80.00 LF
@@ -58,7 +58,7 @@ apart (the starter assemblies "Footing" and "Pad footing, formed").
    (the columns as the takeoff already sets them; the first two lines as
    they are today, to the character).
 2. A level with no pad, post or beam prints none of the four lines: the
-   sample whole house's takeoff (`plumbline sixteen`, then `takeoff`) is
+   sample whole house's takeoff (`buildos sixteen`, then `takeoff`) is
    byte for byte what it is today, and its file is 880d9fd3c364b5f7.
 3. One pad marked to demolish and one existing to remain: the lines say so
    the way the walls' and the strip footings' do (call 158), and nothing is

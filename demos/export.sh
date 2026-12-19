@@ -4,7 +4,7 @@
 # to quote, a subcontractor's scope, and the project manager's lines, budget and list to
 # verify).
 # Run from the repository root:  demos/export.sh
-# The job is the made-up priced job (`plumbline priced`; no real job data), in a
+# The job is the made-up priced job (`buildos priced`; no real job data), in a
 # temporary folder. Every step fails the script if the program does not do what the step
 # says. The figures expected are worked by hand in demos/d5.sh, in STATUS.md ("Exports
 # and lenses") and in the comments here.
@@ -15,10 +15,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 python3 -c "import openpyxl" 2>/dev/null || { echo "demos/export.sh needs Python 3 with openpyxl, which is not installed"; exit 2; }
-# PLUMBLINE_BIN names a folder holding a program already built: it is used as it is and
+# BUILDOS_BIN names a folder holding a program already built: it is used as it is and
 # nothing is built (so that a long run is not changed under it by work in the tree).
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
 J="$T/job.json"

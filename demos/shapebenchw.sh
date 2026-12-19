@@ -15,9 +15,9 @@
 #   c  Take block away and Undo; back to the house, both vanities close up; "Base cabinet, 36 in" on the bench, still 3 blocks
 #                                                                                                         (steps 6 and 7)
 #   d  a wall's assembly changed for another, with 175 SF typed on its siding line                       (step 9, call 206 point 1)
-#   e  at the command line: the same steps with `plumbline shape` on the job as it began, the same file as the window's (step 8)
+#   e  at the command line: the same steps with `buildos shape` on the job as it began, the same file as the window's (step 8)
 #
-# Run from the repository root:  [PLUMBLINE_BIN=<folder>] [ONLY="a b c d e"] [STATE=<folder>] demos/shapebenchw.sh [folder for the pictures]
+# Run from the repository root:  [BUILDOS_BIN=<folder>] [ONLY="a b c d e"] [STATE=<folder>] demos/shapebenchw.sh [folder for the pictures]
 # STATE keeps the jobs between runs: to run only "c", give the STATE of a run that has made "a" and "b".
 # It drives the real program with a real pointer and keyboard on a virtual display. The jobs and every figure are made up.
 set -euo pipefail
@@ -28,8 +28,8 @@ done
 python3 -c "import PIL, numpy" 2>/dev/null || { echo "demos/shapebenchw.sh needs python's PIL and numpy, to read the pictures"; exit 2; }
 ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 [ -e "$ICD" ] || { echo "demos/shapebenchw.sh needs a Vulkan driver; none at $ICD (set VK_ICD_FILENAMES)"; exit 2; }
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"; APP="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline-app"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"; APP="${BUILDOS_BIN:-$PWD/target/debug}/buildos-app"
 OUT="${1:-$PWD/demos/captured/shapebenchw}"; mkdir -p "$OUT"
 ONLY="${ONLY:-a b c d e}"
 if [ -n "${STATE:-}" ]; then T="$STATE"; mkdir -p "$T"; else T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT; fi
@@ -302,7 +302,7 @@ fi
 # ---------------------------------------------------------------------------------------------------------------------
 if wants e; then
 echo
-echo "== 8. The saved job and the command line: the same steps made with \`plumbline shape\` on a copy of the starting job give the same file, to the byte =="
+echo "== 8. The saved job and the command line: the same steps made with \`buildos shape\` on a copy of the starting job give the same file, to the byte =="
 [ -s "$T/saved-0.json" ] && [ -s "$T/saved-c.json" ] || { echo "FAIL: no saved jobs: run sessions a, b and c first (STATE=<folder>)"; exit 1; }
 cp "$T/saved-0.json" "$T/cli.json"
 "$P" shape "$T/cli.json" keep "Vanity, 36 in" "vanity with a panel" > "$T/e-1.txt"

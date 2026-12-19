@@ -10,12 +10,12 @@
 # price in both windows), the VIF list tab opened by a click, Getting started opened, and the price's caption clicked to open the list from the
 # Estimate tab. The map is kept at each step. Every line of the check is printed (LINE a1 PASS ...); the script fails at its end if any line is red,
 # so that the red proof on the programs of before reads line by line.
-# Run from the root through tools/window-run.sh:  [PLUMBLINE_BIN=<folder>] demos/vocab4w.sh [pictures]
+# Run from the root through tools/window-run.sh:  [BUILDOS_BIN=<folder>] demos/vocab4w.sh [pictures]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"; APP="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline-app"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"; APP="${BUILDOS_BIN:-$PWD/target/debug}/buildos-app"
 OUT="${1:-$PWD/demos/captured/vocab4}"; mkdir -p "$OUT"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 H="$T/house.json"; "$P" sixteen "$H" >/dev/null
@@ -23,14 +23,14 @@ H="$T/house.json"; "$P" sixteen "$H" >/dev/null
 
 cat > "$T/kit.sh" <<'KIT'
 win() { xdotool search --name 'BuildOS: model' | head -1; }
-lines() { if [ -f "$PLUMBLINE_MAP.said" ]; then wc -l < "$PLUMBLINE_MAP.said"; else echo 0; fi; }
-keep_map() { sleep 2; cp "$PLUMBLINE_MAP" "$OUT/m-$1.txt"; }
+lines() { if [ -f "$BUILDOS_MAP.said" ]; then wc -l < "$BUILDOS_MAP.said"; else echo 0; fi; }
+keep_map() { sleep 2; cp "$BUILDOS_MAP" "$OUT/m-$1.txt"; }
 press() { xdotool windowraise "$(win)"; drawn_for 2 1; on "$1"; }
 # A sheet put away with Escape, and waited on until its name is gone from the map (at most three presses).
 shut() { local n=0; while [ -n "$(where model "$1")" ] && [ "$n" -lt 3 ]; do esc; n=$((n + 1)); done; park; }
 # The middle of the sheet window, as the map has it (window, sheet, x, y, w, h): the wheel is turned there, at any size of the window
 # (at its smallest, 880 by 420, a point at 600 down is below it).
-over_sheet() { awk -F'\t' '$1=="window" && $2=="sheet" {printf "%d %d", $3 + $5 / 2, $4 + $6 / 2; f=1} END {if (!f) printf "2000 600"}' "$PLUMBLINE_MAP" 2>/dev/null; }
+over_sheet() { awk -F'\t' '$1=="window" && $2=="sheet" {printf "%d %d", $3 + $5 / 2, $4 + $6 / 2; f=1} END {if (!f) printf "2000 600"}' "$BUILDOS_MAP" 2>/dev/null; }
 # Piece d. The sheet turned down by the wheel, $3 notches a turn (four if not given), a map kept after each, until two turns read alike (its foot) or $2
 # turns. A turn must move less than the sheet shows at once: four (about 384 px on this renderer) is less at the opening size, not at the
 # smallest (880 by 420, about 310 px shown), where two are turned (about 192 px).
@@ -38,14 +38,14 @@ scroll_keep() {
   local i=1 last="" now
   while [ "$i" -le "$2" ]; do
     xdotool mousemove $(over_sheet); drawn_for 1 0.5; xdotool click --repeat "${3:-4}" --delay 60 5; drawn_for 2 2; sleep 1
-    now="$(grep -P '^text\tsheet\t' "$PLUMBLINE_MAP" | md5sum)"; keep_map "$1-$(printf %02d "$i")"
+    now="$(grep -P '^text\tsheet\t' "$BUILDOS_MAP" | md5sum)"; keep_map "$1-$(printf %02d "$i")"
     [ "$now" = "$last" ] && break
     last="$now"; i=$((i + 1))
   done
   echo "$1: the foot after $i turns of the wheel"
 }
 # The name of a control of the sheet that begins with $1, as the map has it (on screen or not).
-named_like() { awk -F'\t' -v n="$1" '$1=="sheet" && index($2, n) == 1 {print $2}' "$PLUMBLINE_MAP" 2>/dev/null | head -1; }
+named_like() { awk -F'\t' -v n="$1" '$1=="sheet" && index($2, n) == 1 {print $2}' "$BUILDOS_MAP" 2>/dev/null | head -1; }
 # The sheet turned down until a control whose name begins with $1 is on screen.
 down_to() { local n=0; while [ -z "$(named_like "$1")" ] && [ "$n" -lt 60 ]; do xdotool mousemove $(over_sheet); drawn_for 1 0.5; xdotool click --repeat 4 --delay 60 5; drawn_for 2 2; n=$((n + 1)); done; sleep 2; }
 # The sheet window at its smallest (screen.rs, SHEET_LEAST: 880 by 420).
@@ -53,7 +53,7 @@ smallest() { xdotool windowsize "$(xdotool search --name 'BuildOS: sheet' | head
 KIT
 
 cat > "$T/steps-h.sh" <<'STEPS'
-export PLUMBLINE_SETTINGS="$T/settings-h.txt"; rm -f "$PLUMBLINE_SETTINGS"
+export BUILDOS_SETTINGS="$T/settings-h.txt"; rm -f "$BUILDOS_SETTINGS"
 open_window "$JOB"
 park
 # The house opened, on the Estimate tab: the price's caption and the next-step line (a1, a2), the price in both windows (a7).
@@ -99,7 +99,7 @@ cat > "$T/steps-u.sh" <<'STEPS'
 # Piece d, job u: a new job; one wall 20 ft by 9 ft drawn in the window and one line item added to it by hand, no unit cost (d6 to d8).
 # A new, empty job offers no Estimate tab (sheet.rs offers a tab with nothing under it only while it is the one open): d9 is read at the end,
 # the Estimate tab open and the line item undone.
-export PLUMBLINE_SETTINGS="$T/settings-u.txt"; rm -f "$PLUMBLINE_SETTINGS"
+export BUILDOS_SETTINGS="$T/settings-u.txt"; rm -f "$BUILDOS_SETTINGS"
 open_window "$JOB"
 park; drawn_for 4 6
 keep_map empty; shot; echo "picture 01: a new job, empty"
@@ -169,7 +169,7 @@ mkdir -p "$T/q"; cp "$JOB" "$T/q/u.json"
 # d9: everything done to the line items undone, one step at a time until the tab says the job has none (at most 12), the Estimate tab still
 # open: the job has a wall and no line item.
 focus; n=0
-while ! grep -qF "No line items or allowances in this job." "$PLUMBLINE_MAP" && [ "$n" -lt 12 ]; do xdotool key z; drawn_for 3 4; n=$((n + 1)); done
+while ! grep -qF "No line items or allowances in this job." "$BUILDOS_MAP" && [ "$n" -lt 12 ]; do xdotool key z; drawn_for 3 4; n=$((n + 1)); done
 park; echo "d9: $n steps undone"
 keep_map undone; shot; echo "picture 10: the line items undone, on the Estimate tab"
 close_window
@@ -178,7 +178,7 @@ STEPS
 cat > "$T/steps-f.sh" <<'STEPS'
 # Piece f, f6 and f7: job f, the made-up whole house with two armchairs set down, nothing priced on them (by the command line): the Estimate
 # tab at its top (the Recap and the lines under the price) and the Roof tab from its top to its foot.
-export PLUMBLINE_SETTINGS="$T/settings-f.txt"; rm -f "$PLUMBLINE_SETTINGS"
+export BUILDOS_SETTINGS="$T/settings-f.txt"; rm -f "$BUILDOS_SETTINGS"
 open_window "$JOB"
 park; drawn_for 4 6
 sheet "Estimate"; sleep 4; park; drawn_for 2 2
@@ -192,7 +192,7 @@ STEPS
 cat > "$T/steps-r.sh" <<'STEPS'
 # Piece f, f6: job r, a new job with one porch roof of four planes and nothing priced on it (by the command line). The Roof tab shows the
 # job's first roof (doc.roof, taken up when the job opens), so the porch is given a job of its own.
-export PLUMBLINE_SETTINGS="$T/settings-r.txt"; rm -f "$PLUMBLINE_SETTINGS"
+export BUILDOS_SETTINGS="$T/settings-r.txt"; rm -f "$BUILDOS_SETTINGS"
 open_window "$JOB"
 park; drawn_for 4 6
 sheet "Roof"; sleep 4; park; drawn_for 2 2
@@ -205,7 +205,7 @@ cat > "$T/steps-q.sh" <<'STEPS'
 # set", $240.00/EA; Mesa Builders and Ridge Lumber quote only "Plain sealant", a material no line item is made of. The lavatory is given
 # "Lavatory set" as its material in its panel, so that "The item itself" is made of it. By hand: three supplier columns; Harbor Supply
 # $240.00 on the line item and its total; Mesa Builders and Ridge Lumber "No quote" on both, never "Unknown".
-export PLUMBLINE_SETTINGS="$T/settings-q.txt"; rm -f "$PLUMBLINE_SETTINGS"
+export BUILDOS_SETTINGS="$T/settings-q.txt"; rm -f "$BUILDOS_SETTINGS"
 open_window "$JOB"
 park; drawn_for 4 6
 xdotool key t; drawn_for 3 4
@@ -319,7 +319,7 @@ first = next((re.search(r"(\$[\d,]+\.\d\d), \d+ lines?$", l).group(1) for l in c
 ws = sorted(((y, x, w) for win, w, x, y in (lst["text"] if lst else []) if win == "sheet"))
 head = next((y for y, x, w in ws if w.lower() == "cost impact"), None)
 row = next((w for y, x, w in ws if head is not None and y > head and w.startswith("$")), None)
-line("a7b", "the first row of the VIF list carries the dollars `plumbline vif` gives its first question", first is not None and row == first, f"list {row}; plumbline vif {first}")
+line("a7b", "the first row of the VIF list carries the dollars `buildos vif` gives its first question", first is not None and row == first, f"list {row}; buildos vif {first}")
 # ---- Piece e (demos/vocab4w.md, e1 to e8; contract 299V4e, call 348).
 def raw_e(session, name):
     path = os.path.join(out, session, f"m-{name}.txt")

@@ -6,20 +6,20 @@
 mod common;
 
 use common::{wall, walled};
-use plumbline_world::editing::Entered;
-use plumbline_world::export::{self, Lens};
-use plumbline_world::pricelist::{price_list, set_price};
-use plumbline_world::tables;
-use plumbline_world::value::Status;
-use plumbline_world::view;
-use plumbline_world::*;
+use buildos_world::editing::Entered;
+use buildos_world::export::{self, Lens};
+use buildos_world::pricelist::{price_list, set_price};
+use buildos_world::tables;
+use buildos_world::value::Status;
+use buildos_world::view;
+use buildos_world::*;
 
 const LAP: &str = "Exterior wall, 2x6, lap siding";
 const BRICK: &str = "Exterior wall, 2x6, brick veneer";
 const ZERO: &str = "its price is $0.00 as entered: nothing is charged for it";
 
 fn rows(text: &str) -> Vec<Vec<String>> {
-    plumbline_world::building::shape::csv_rows(text)
+    buildos_world::building::shape::csv_rows(text)
 }
 
 fn made_up() -> Entered<'static> {
@@ -369,10 +369,10 @@ fn y10_a_sheet_to_quote_with_no_price_column_is_refused_and_the_job_is_as_it_was
         }
         r
     }).collect();
-    let before = plumbline_world::file::save(&mut job);
+    let before = buildos_world::file::save(&mut job);
     let why = tables::prices_in(&mut job, &sheet, None, Some("North Yard"), false, Some(quote())).unwrap_err();
     assert_eq!(why, "this sheet to quote has no Price column: write the sheet again (export supplier) and send that one");
-    assert_eq!(plumbline_world::file::save(&mut job), before);
+    assert_eq!(buildos_world::file::save(&mut job), before);
 }
 
 #[test]

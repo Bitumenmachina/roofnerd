@@ -1840,6 +1840,110 @@ dependencies = [
 ]
 
 [[package]]
+name = "buildos"
+version = "0.1.0"
+dependencies = [
+ "buildos-bodies",
+ "buildos-files",
+ "buildos-ifc",
+ "buildos-plans",
+ "buildos-sheets",
+ "buildos-world",
+ "serde_json",
+ "zip",
+]
+
+[[package]]
+name = "buildos-app"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "buildos-files",
+ "buildos-ifc",
+ "buildos-plans",
+ "buildos-sheets",
+ "buildos-world",
+]
+
+[[package]]
+name = "buildos-bodies"
+version = "0.1.0"
+dependencies = [
+ "cadkit-core",
+ "cadkit-dwg",
+ "libc",
+ "monstertruck-io",
+ "monstertruck-meshing",
+ "serde",
+ "serde_json",
+ "tobj",
+]
+
+[[package]]
+name = "buildos-files"
+version = "0.1.0"
+dependencies = [
+ "buildos-bodies",
+ "buildos-ifc",
+ "buildos-plans",
+ "buildos-sheets",
+ "buildos-world",
+]
+
+[[package]]
+name = "buildos-ifc"
+version = "0.1.0"
+dependencies = [
+ "buildos-world",
+ "serde_json",
+ "zip",
+]
+
+[[package]]
+name = "buildos-plans"
+version = "0.1.0"
+dependencies = [
+ "e57",
+ "hayro",
+ "hayro-cmap",
+ "image",
+ "laz",
+ "tiff",
+]
+
+[[package]]
+name = "buildos-roofing"
+version = "0.1.0"
+dependencies = [
+ "cavalier_contours",
+ "geo",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "buildos-sheets"
+version = "0.1.0"
+dependencies = [
+ "buildos-world",
+ "calamine",
+ "csv",
+ "rust_xlsxwriter",
+]
+
+[[package]]
+name = "buildos-world"
+version = "0.1.0"
+dependencies = [
+ "bevy_ecs",
+ "buildos-roofing",
+ "flate2",
+ "parry3d-f64",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "bumpalo"
 version = "3.20.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4602,110 +4706,6 @@ name = "plain"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b4596b6d070b27117e987119b4dac604f3c58cfb0b191112e24771b2faeac1a6"
-
-[[package]]
-name = "plumbline"
-version = "0.1.0"
-dependencies = [
- "plumbline-bodies",
- "plumbline-files",
- "plumbline-ifc",
- "plumbline-plans",
- "plumbline-sheets",
- "plumbline-world",
- "serde_json",
- "zip",
-]
-
-[[package]]
-name = "plumbline-app"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "plumbline-files",
- "plumbline-ifc",
- "plumbline-plans",
- "plumbline-sheets",
- "plumbline-world",
-]
-
-[[package]]
-name = "plumbline-bodies"
-version = "0.1.0"
-dependencies = [
- "cadkit-core",
- "cadkit-dwg",
- "libc",
- "monstertruck-io",
- "monstertruck-meshing",
- "serde",
- "serde_json",
- "tobj",
-]
-
-[[package]]
-name = "plumbline-files"
-version = "0.1.0"
-dependencies = [
- "plumbline-bodies",
- "plumbline-ifc",
- "plumbline-plans",
- "plumbline-sheets",
- "plumbline-world",
-]
-
-[[package]]
-name = "plumbline-ifc"
-version = "0.1.0"
-dependencies = [
- "plumbline-world",
- "serde_json",
- "zip",
-]
-
-[[package]]
-name = "plumbline-plans"
-version = "0.1.0"
-dependencies = [
- "e57",
- "hayro",
- "hayro-cmap",
- "image",
- "laz",
- "tiff",
-]
-
-[[package]]
-name = "plumbline-roofing"
-version = "0.1.0"
-dependencies = [
- "cavalier_contours",
- "geo",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "plumbline-sheets"
-version = "0.1.0"
-dependencies = [
- "calamine",
- "csv",
- "plumbline-world",
- "rust_xlsxwriter",
-]
-
-[[package]]
-name = "plumbline-world"
-version = "0.1.0"
-dependencies = [
- "bevy_ecs",
- "flate2",
- "parry3d-f64",
- "plumbline-roofing",
- "serde",
- "serde_json",
-]
 
 [[package]]
 name = "png"

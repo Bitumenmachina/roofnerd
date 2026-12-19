@@ -27,11 +27,11 @@
 
 use std::collections::{HashMap, HashSet};
 
-use plumbline_world::building::connections::inches_of;
-use plumbline_world::editing::{self as ed, Entered};
-use plumbline_world::units::{self, Len};
-use plumbline_world::value::{Status, Val};
-use plumbline_world::{ConnectorKind, Domain, Facing, Flow, Item, Job, Kind, Node};
+use buildos_world::building::connections::inches_of;
+use buildos_world::editing::{self as ed, Entered};
+use buildos_world::units::{self, Len};
+use buildos_world::value::{Status, Val};
+use buildos_world::{ConnectorKind, Domain, Facing, Flow, Item, Job, Kind, Node};
 
 use super::step::{Entity, V};
 use super::{cross, dot, length_unit, said as the_files_word, unit as unit_of, Frame, Reader, EQUIPMENT, FIXTURES, FURNISHINGS, P3, WORLD};
@@ -112,7 +112,7 @@ impl MakerModel {
                 }
             }
             if !item.has_shape {
-                out.push(format!("  Without all three sizes it has no shape: set down, it is not drawn solid and not tested for clashes. Enter one with: plumbline measure {job} {} <width|depth|height> \"34 in\" --source \"<where from>\"", item.path));
+                out.push(format!("  Without all three sizes it has no shape: set down, it is not drawn solid and not tested for clashes. Enter one with: buildos measure {job} {} <width|depth|height> \"34 in\" --source \"<where from>\"", item.path));
             }
             if !item.connections.is_empty() {
                 out.push(format!("  where it connects, {} (each Assumed, from the file):", many(item.connections.len(), "connection", "connections")));
@@ -740,7 +740,7 @@ pub fn maker_model(job: &mut Job, bytes: &[u8], name: &str, proxies_as: Option<K
         let called = r.name(e);
         let key = match type_of.get(&id) {
             Some(t) => format!("type {t}"),
-            None if !called.is_empty() => format!("name {}", plumbline_world::check::plain_name(&called)),
+            None if !called.is_empty() => format!("name {}", buildos_world::check::plain_name(&called)),
             None => format!("thing {id}"),
         };
         match at.get(&key) {
@@ -769,14 +769,14 @@ pub fn maker_model(job: &mut Job, bytes: &[u8], name: &str, proxies_as: Option<K
     let done = ed::all_or_nothing(job, |job| {
         let mut taken: HashSet<String> = {
             let mut q = job.world.query::<(&Node, &Item)>();
-            q.iter(&job.world).map(|(n, _)| plumbline_world::check::plain_name(&n.name)).collect()
+            q.iter(&job.world).map(|(n, _)| buildos_world::check::plain_name(&n.name)).collect()
         };
         for g in &groups {
             let Some(product) = file.entities.get(&g.first) else { continue };
             let its_type = type_of.get(&g.first).and_then(|t| file.entities.get(t));
             let called = r.name(product);
             let item_name = its_type.map(|t| r.name(t)).filter(|n| !n.is_empty()).or_else(|| Some(called.clone()).filter(|n| !n.is_empty())).unwrap_or_else(|| format!("{} {}", class_word(&product.name), g.first));
-            if !taken.insert(plumbline_world::check::plain_name(&item_name)) {
+            if !taken.insert(buildos_world::check::plain_name(&item_name)) {
                 out.refused.push((item_name.clone(), "the tool chest has an item of that name already; it is left as it is".to_string()));
                 continue;
             }
@@ -955,7 +955,7 @@ pub fn maker_model(job: &mut Job, bytes: &[u8], name: &str, proxies_as: Option<K
                         (0, _) => "their axis lies along none of the six ways a connection faces (back, front, left, right, up, down)".to_string(),
                         _ => format!("{no_way} give no axis and {odd_way} have one along none of the six ways a connection faces"),
                     };
-                    made.notes.push(format!("{n} connection point{} say{} nothing of which way {} face{} ({why}): written with where {} {}, and no facing; say one with plumbline connection <job> <item> set <connection> faces <back|front|left|right|up|down>", if n == 1 { "" } else { "s" }, if n == 1 { "s" } else { "" }, if n == 1 { "it" } else { "they" }, if n == 1 { "s" } else { "" }, if n == 1 { "it" } else { "they" }, if n == 1 { "is" } else { "are" }));
+                    made.notes.push(format!("{n} connection point{} say{} nothing of which way {} face{} ({why}): written with where {} {}, and no facing; say one with buildos connection <job> <item> set <connection> faces <back|front|left|right|up|down>", if n == 1 { "" } else { "s" }, if n == 1 { "s" } else { "" }, if n == 1 { "it" } else { "they" }, if n == 1 { "s" } else { "" }, if n == 1 { "it" } else { "they" }, if n == 1 { "is" } else { "are" }));
                 }
                 if let Ok(worked) = ed::item_connections_worked(job, &path) {
                     made.connections = worked.into_iter().map(|w| w.said).collect();

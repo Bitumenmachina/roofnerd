@@ -7,7 +7,7 @@
 mod before;
 // What the reader before call 213 needs of its crate.
 mod value {
-    pub use plumbline_world::value::Status;
+    pub use buildos_world::value::Status;
 }
 
 use std::path::Path;
@@ -16,7 +16,7 @@ use std::path::Path;
 /// comes to a number, a length, an area or a volume. (`1/2 in` was a number over a length: per foot, which nothing here is measured in.)
 fn was_a_figure(old: &before::Expr) -> bool {
     (0..=2).any(|dim| {
-        before::work(old, &|n| Ok(before::Operand { value: Some(2.0), dim, status: plumbline_world::value::Status::Known, shown: n.to_string() })).is_ok_and(|w| (0..=3).contains(&w.dim))
+        before::work(old, &|n| Ok(before::Operand { value: Some(2.0), dim, status: buildos_world::value::Status::Known, shown: n.to_string() })).is_ok_and(|w| (0..=3).contains(&w.dim))
     })
 }
 
@@ -105,8 +105,8 @@ fn nothing_that_was_a_figure_before_reads_otherwise() {
         corpus.extend(quoted(&std::fs::read_to_string(f).unwrap_or_default()));
     }
     // The sample whole house: every cost line's formula, and what it was typed with.
-    let mut job = plumbline_world::sample::house_priced();
-    let text = plumbline_world::file::save(&mut job);
+    let mut job = buildos_world::sample::house_priced();
+    let text = buildos_world::file::save(&mut job);
     corpus.extend(quoted(&text));
     corpus.sort();
     corpus.dedup();
@@ -114,7 +114,7 @@ fn nothing_that_was_a_figure_before_reads_otherwise() {
     let mut otherwise: Vec<String> = Vec::new();
     let mut not_figures = 0usize;
     for text in &corpus {
-        match (before::parse(text), plumbline_world::formula::parse(text)) {
+        match (before::parse(text), buildos_world::formula::parse(text)) {
             (Ok(old), new) => {
                 read_before += 1;
                 if !was_a_figure(&old) {

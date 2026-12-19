@@ -20,7 +20,7 @@
 
 use std::collections::BTreeMap;
 
-use plumbline_roofing::{solve, BoardBill, Point, SolvedTaper, TaperField};
+use buildos_roofing::{solve, BoardBill, Point, SolvedTaper, TaperField};
 
 /// A job with one tapered area and some drains on it, in feet.
 ///
@@ -120,7 +120,7 @@ fn the_hand_checked_roof_comes_to_the_bill_the_table_gives() {
     // The plan's own figure, read off the layout. A ring's own corner is neither in
     // nor out of it as far as ray casting goes, so this asks the region that holds
     // the corner rather than searching for one.
-    let corner = plumbline_roofing::taper::read_at(
+    let corner = buildos_roofing::taper::read_at(
         Point::new(0.0, 0.0),
         &field.regions[0].planes,
         field.start_inches,
@@ -406,7 +406,7 @@ fn a_two_way_layout_gets_the_saddle_its_drains_need() {
     // The thickness is the run off the drains' own row and nothing else: 15 ft of
     // it at the roof's edge, whatever the x.
     let at = |x: f64, y: f64| {
-        plumbline_roofing::taper::read_field_at(field, Point::new(x, y))
+        buildos_roofing::taper::read_field_at(field, Point::new(x, y))
             .unwrap_or_else(|| panic!("{x}, {y} is off the field"))
             .thickness_inches
     };
@@ -549,6 +549,6 @@ fn the_core_and_the_engine_state_the_same_sump_rule() {
         .expect("no number on the line")
         .parse()
         .expect("not a number");
-    assert_eq!(plumbline_roofing::sump::sump_side_inches(0.0), added);
-    assert_eq!(plumbline_roofing::sump::sump_side_inches(12.0), 12.0 + added);
+    assert_eq!(buildos_roofing::sump::sump_side_inches(0.0), added);
+    assert_eq!(buildos_roofing::sump::sump_side_inches(12.0), 12.0 + added);
 }

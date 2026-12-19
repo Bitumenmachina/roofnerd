@@ -18,11 +18,11 @@
 #  51. face-flattened-to-a-line.dwg: a face set at a scale of 0 across is of no size: 24 x 18 x 34.5, one body.
 #  41, 42: 24 x 18 x 34.5.  44. 0.6667 yd x 36, 6.096 dm x 100/25.4, 1.999996 US survey ft x 12.000024: 24; and so on to 18 and 34.5.
 # 34.5 in is shown by the program as 34 1/2 in (an exact sixteenth is shown as a fraction, as every length is shown today); the checks say what it shows.
-# Run from the repository's plumbline folder:  demos/maker-dwg.sh   Every step fails the script if the program does not say what it expects.
+# Run from the repository's buildos folder:  demos/maker-dwg.sh   Every step fails the script if the program does not say what it expects.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet -p plumbline; fi
-P="${PLUMBLINE_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/plumbline"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos; fi
+P="${BUILDOS_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/buildos"
 F="$PWD/demos/maker-dwg"
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT

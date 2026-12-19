@@ -18,7 +18,7 @@
 #   b  the made-up whole house: the BIM model written out; the Plan; the certainty layer; Plumbing off (points 3, 6, 7, and 1 for fittings)
 #   c  the starter tool chest, the water heater given a price: its panel                          (points 9 and 10)
 #
-# Run from the repository root:  [PLUMBLINE_BIN=<folder>] [BEFORE=1] [ONLY="a b c"] demos/fixes209w.sh [folder for the pictures]
+# Run from the repository root:  [BUILDOS_BIN=<folder>] [BEFORE=1] [ONLY="a b c"] demos/fixes209w.sh [folder for the pictures]
 # It drives the real program with a real pointer and keyboard on a virtual display. The jobs and every figure are made up.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -28,8 +28,8 @@ done
 python3 -c "import PIL, numpy" 2>/dev/null || { echo "demos/fixes209w.sh needs python's PIL and numpy, to read the pictures"; exit 2; }
 ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 [ -e "$ICD" ] || { echo "demos/fixes209w.sh needs a Vulkan driver; none at $ICD (set VK_ICD_FILENAMES)"; exit 2; }
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"; APP="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline-app"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"; APP="${BUILDOS_BIN:-$PWD/target/debug}/buildos-app"
 BEFORE="${BEFORE:-}"
 OUT="${1:-$PWD/demos/captured/fixes209w}"; mkdir -p "$OUT"
 ONLY="${ONLY:-a b c}"
@@ -192,7 +192,7 @@ shot; keep_map 05                           # 05 the sheet's Building list for t
 sheet "Plumbing"; sleep 4; park
 shot; keep_map 06                           # 06 the sheet's Plumbing tab: the hot water to the kitchen sink, listed
 # (call 268, point 2) A moment when nothing is said: wait until the map has no message row, then take the picture and its map together.
-n=0; while grep -q "^message" "$PLUMBLINE_MAP" && [ "$n" -lt 40 ]; do sleep 3; n=$((n + 1)); done
+n=0; while grep -q "^message" "$BUILDOS_MAP" && [ "$n" -lt 40 ]; do sleep 3; n=$((n + 1)); done
 shot; keep_map 07                           # 07 nothing said: the place where the card stood
 keep_said end
 close_window

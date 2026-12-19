@@ -5,8 +5,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet; fi
-P="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline"; APP="${PLUMBLINE_BIN:-$PWD/target/debug}/plumbline-app"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"; APP="${BUILDOS_BIN:-$PWD/target/debug}/buildos-app"
 OUT="${1:-$PWD/demos/captured/ways}"; mkdir -p "$OUT"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 J="$T/house.json"; "$P" sixteen "$J" >/dev/null
@@ -24,21 +24,21 @@ WRAP
   timeout 1500 xvfb-run -a -s "-screen 0 2560x1440x24" "$T/session-$1.sh" || true
 }
 cat > "$T/steps-a.sh" <<'STEPS'
-export PLUMBLINE_SETTINGS="$T/settings-a.txt"; rm -f "$PLUMBLINE_SETTINGS"
+export BUILDOS_SETTINGS="$T/settings-a.txt"; rm -f "$BUILDOS_SETTINGS"
 open_window "$JOB"
 park
-echo "WAYROWS: $(grep -c $'^way\t' "$PLUMBLINE_MAP")"; grep $'^way\t' "$PLUMBLINE_MAP" | head -5
+echo "WAYROWS: $(grep -c $'^way\t' "$BUILDOS_MAP")"; grep $'^way\t' "$BUILDOS_MAP" | head -5
 [ -z "$(where model 'Larger text')" ] && echo "SHUT: Larger text is not in view, the menu is shut"
 shot
 on "Larger text"; drawn_for 4 6; park
-echo "LETTERING after Larger: $(awk -F'\t' '$1=="lettering" {print $2}' "$PLUMBLINE_MAP")"
+echo "LETTERING after Larger: $(awk -F'\t' '$1=="lettering" {print $2}' "$BUILDOS_MAP")"
 shot
 on "Smaller text"; drawn_for 4 6; park
-echo "LETTERING after Smaller: $(awk -F'\t' '$1=="lettering" {print $2}' "$PLUMBLINE_MAP")"
+echo "LETTERING after Smaller: $(awk -F'\t' '$1=="lettering" {print $2}' "$BUILDOS_MAP")"
 close_window
 STEPS
 cat > "$T/steps-b.sh" <<'STEPS'
-export PLUMBLINE_SETTINGS="$T/settings-b.txt"; rm -f "$PLUMBLINE_SETTINGS"
+export BUILDOS_SETTINGS="$T/settings-b.txt"; rm -f "$BUILDOS_SETTINGS"
 open_window "$JOB"
 park
 on "No such control"
@@ -68,14 +68,14 @@ WRAP
   [ -e "$T/end-$1" ] && echo "END: session $1 reached its end" || echo "END: session $1 did not reach its end"
 }
 cat > "$T/steps-c.sh" <<'STEPS'
-export PLUMBLINE_SETTINGS="$T/settings-c.txt"; rm -f "$PLUMBLINE_SETTINGS"
-said() { tail -1 "$PLUMBLINE_MAP.said" 2>/dev/null; }
+export BUILDOS_SETTINGS="$T/settings-c.txt"; rm -f "$BUILDOS_SETTINGS"
+said() { tail -1 "$BUILDOS_MAP.said" 2>/dev/null; }
 # The lettering a step larger, waited for until the program says it is that step (a step is a redraw of everything, and slow).
 larger() {
   xdotool windowraise "$(xdotool search --name 'BuildOS: model' | head -1)"; drawn_for 2 1
   on "Larger text"
   local n=0
-  while [ "$n" -lt 60 ] && ! awk -F'\t' -v w="$1" '$1=="lettering" && $2==w {f=1} END {exit !f}' "$PLUMBLINE_MAP"; do sleep 3; n=$((n + 1)); done
+  while [ "$n" -lt 60 ] && ! awk -F'\t' -v w="$1" '$1=="lettering" && $2==w {f=1} END {exit !f}' "$BUILDOS_MAP"; do sleep 3; n=$((n + 1)); done
   drawn_for 4 6
 }
 open_window "$JOB"
@@ -85,15 +85,15 @@ echo "F SAID: $(said)"
 larger 1; larger 2; larger 3
 [ -z "$(where model 'Smaller text')" ] || esc
 park
-echo "WINDOW: $(awk -F'\t' '$1=="window" && $2=="model" {print $5, $6}' "$PLUMBLINE_MAP"); LETTERING: $(awk -F'\t' '$1=="lettering" {print $2, $3}' "$PLUMBLINE_MAP")"
-echo "VIEWWAYS: $(grep -cE $'^way\t(Walk|Whole job|North arrow)\tView$' "$PLUMBLINE_MAP") of 3"; grep -E $'^way\t(Walk|Whole job|North arrow)\t' "$PLUMBLINE_MAP"
+echo "WINDOW: $(awk -F'\t' '$1=="window" && $2=="model" {print $5, $6}' "$BUILDOS_MAP"); LETTERING: $(awk -F'\t' '$1=="lettering" {print $2, $3}' "$BUILDOS_MAP")"
+echo "VIEWWAYS: $(grep -cE $'^way\t(Walk|Whole job|North arrow)\tView$' "$BUILDOS_MAP") of 3"; grep -E $'^way\t(Walk|Whole job|North arrow)\t' "$BUILDOS_MAP"
 for n in "Walk" "Whole job" "North arrow"; do [ -z "$(where model "$n")" ] || echo "IN VIEW WITH THE LIST SHUT: $n"; done
 shot
-if [ "$(grep -cE $'^way\t(Walk|Whole job|North arrow)\tView$' "$PLUMBLINE_MAP")" != 3 ]; then echo "STOPPED: the three have no way through View"; close_window; touch "$T/end-c"; exit 0; fi
+if [ "$(grep -cE $'^way\t(Walk|Whole job|North arrow)\tView$' "$BUILDOS_MAP")" != 3 ]; then echo "STOPPED: the three have no way through View"; close_window; touch "$T/end-c"; exit 0; fi
 # The View list opened: a picture, read as a person; and where its rows stand, as the program says.
 on "View"; drawn_for 4 4; park
 for n in "Walk" "Whole job" "North arrow" "Sun"; do echo "OPEN: $n at $(where model "$n")"; done
-awk -F'\t' '$1=="type" && $2=="model" && $NF=="North up" {print "NORTH WORD: " $NF " at " $5 ", " $6}' "$PLUMBLINE_MAP"
+awk -F'\t' '$1=="type" && $2=="model" && $NF=="North up" {print "NORTH WORD: " $NF " at " $5 ", " $6}' "$BUILDOS_MAP"
 shot
 esc; park
 # Walk, through View: the view on foot (the window says so); 3D brings it back.
@@ -117,12 +117,12 @@ shot
 close_window
 STEPS
 cat > "$T/steps-d.sh" <<'STEPS'
-export PLUMBLINE_SETTINGS="$T/settings-d.txt"; rm -f "$PLUMBLINE_SETTINGS"
+export BUILDOS_SETTINGS="$T/settings-d.txt"; rm -f "$BUILDOS_SETTINGS"
 larger() {
   xdotool windowraise "$(xdotool search --name 'BuildOS: model' | head -1)"; drawn_for 2 1
   on "Larger text"
   local n=0
-  while [ "$n" -lt 60 ] && ! awk -F'\t' -v w="$1" '$1=="lettering" && $2==w {f=1} END {exit !f}' "$PLUMBLINE_MAP"; do sleep 3; n=$((n + 1)); done
+  while [ "$n" -lt 60 ] && ! awk -F'\t' -v w="$1" '$1=="lettering" && $2==w {f=1} END {exit !f}' "$BUILDOS_MAP"; do sleep 3; n=$((n + 1)); done
   drawn_for 4 6
 }
 open_window "$JOB"
@@ -130,19 +130,19 @@ park
 larger 1; larger 2; larger 3
 [ -z "$(where model 'Smaller text')" ] || esc
 park
-echo "WINDOW: $(awk -F'\t' '$1=="window" && $2=="model" {print $5, $6}' "$PLUMBLINE_MAP"); LETTERING: $(awk -F'\t' '$1=="lettering" {print $2, $3}' "$PLUMBLINE_MAP")"
-grep -E $'^way\tWall\t' "$PLUMBLINE_MAP" | sed 's/^/WALLWAY: /'
-echo "OPENER: $(awk -F'\t' '$1=="model" && $2=="More tools" {print "at " $3 ", " $4}' "$PLUMBLINE_MAP"); WORDS: $(awk -F'\t' '$1=="type" && $2=="model" && ($NF=="Tools" || $NF=="More tools") {printf "%s; ", $NF}' "$PLUMBLINE_MAP")"
+echo "WINDOW: $(awk -F'\t' '$1=="window" && $2=="model" {print $5, $6}' "$BUILDOS_MAP"); LETTERING: $(awk -F'\t' '$1=="lettering" {print $2, $3}' "$BUILDOS_MAP")"
+grep -E $'^way\tWall\t' "$BUILDOS_MAP" | sed 's/^/WALLWAY: /'
+echo "OPENER: $(awk -F'\t' '$1=="model" && $2=="More tools" {print "at " $3 ", " $4}' "$BUILDOS_MAP"); WORDS: $(awk -F'\t' '$1=="type" && $2=="model" && ($NF=="Tools" || $NF=="More tools") {printf "%s; ", $NF}' "$BUILDOS_MAP")"
 shot
 on "Wall"; drawn_for 4 4; park
-awk -F'\t' '$1=="type" && $2=="model" && ($NF=="Wall" || index($NF, "Click the start, then each corner") == 1) {print "IN HAND: " $NF " (" $4 ")"}' "$PLUMBLINE_MAP"
+awk -F'\t' '$1=="type" && $2=="model" && ($NF=="Wall" || index($NF, "Click the start, then each corner") == 1) {print "IN HAND: " $NF " (" $4 ")"}' "$BUILDOS_MAP"
 shot
 # Evidence for a finding, after the check: what the window said (a tool taken says its name first), and the opener's list opened again, with
 # what else has a box that meets Wall's (which stands nearer is in the picture).
-echo "D SAID: $(tail -1 "$PLUMBLINE_MAP.said" 2>/dev/null)"
+echo "D SAID: $(tail -1 "$BUILDOS_MAP.said" 2>/dev/null)"
 esc; esc; park
 on "More tools"; drawn_for 4 4; park
-awk -F'\t' '$1=="rect" && $2=="model" && $3=="Wall" {x=$4; y=$5; w=$6; h=$7} {r[NR]=$0} END {if (x == "") {print "FLYOUT: Wall not in view"; exit} print "FLYOUT: Wall " x ", " y ", " w " by " h; for (i in r) {split(r[i], f, "\t"); if (f[1]=="rect" && f[2]=="model" && f[3]!="Wall" && f[4] < x + w && f[4] + f[6] > x && f[5] < y + h && f[5] + f[7] > y) print "MEETS WALL'S BOX: " f[3] " " f[4] ", " f[5] ", " f[6] " by " f[7]}}' "$PLUMBLINE_MAP"
+awk -F'\t' '$1=="rect" && $2=="model" && $3=="Wall" {x=$4; y=$5; w=$6; h=$7} {r[NR]=$0} END {if (x == "") {print "FLYOUT: Wall not in view"; exit} print "FLYOUT: Wall " x ", " y ", " w " by " h; for (i in r) {split(r[i], f, "\t"); if (f[1]=="rect" && f[2]=="model" && f[3]!="Wall" && f[4] < x + w && f[4] + f[6] > x && f[5] < y + h && f[5] + f[7] > y) print "MEETS WALL'S BOX: " f[3] " " f[4] ", " f[5] ", " f[6] " by " f[7]}}' "$BUILDOS_MAP"
 shot
 close_window
 STEPS

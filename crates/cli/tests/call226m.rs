@@ -2,12 +2,12 @@
 //! the rule does not stock. Driven through the program from an empty job. Everything is made up. The job of `call219m.rs`: a level Ground, four
 //! walls 6 in thick round 20 ft by 12 ft, a door 3 ft by 6 ft 8 in in the first wall, the starter items.
 
-use plumbline_sheets as sheets;
+use buildos_sheets as sheets;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 fn run(dir: &Path, args: &[&str]) -> (bool, String) {
-    let out = Command::new(env!("CARGO_BIN_EXE_plumbline")).current_dir(dir).args(args).output().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_buildos")).current_dir(dir).args(args).output().unwrap();
     (out.status.success(), format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)))
 }
 
@@ -24,7 +24,7 @@ fn refused(dir: &Path, args: &[&str]) -> String {
 }
 
 fn folder(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("plumbline-226-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("buildos-226-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir

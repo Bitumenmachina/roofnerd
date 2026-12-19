@@ -7,10 +7,10 @@
 //! long at x = 10, 6 in thick, which cuts the room at 9.75 and 10.25 ft: the room's part holding (5, 6) is 9.5 ft by 11.5 ft
 //! = 109.25 SF. The model's level "L2" at 10 ft is at no height the job has, and is added.
 
-use plumbline_ifc::{import, write::export};
-use plumbline_world::editing::{self as ed, Entered};
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_ifc::{import, write::export};
+use buildos_world::editing::{self as ed, Entered};
+use buildos_world::value::Status;
+use buildos_world::*;
 
 const WHEN: &str = "2026-01-31T09:30:00";
 const MADE: Entered = Entered { status: Status::Known, source: "made-up survey" };
@@ -97,7 +97,7 @@ fn point_9_a_model_brought_in_twice_says_it_is_in_the_job_by_counts_and_in_a_bui
     let why = import(&mut job, model(false).as_bytes(), "other.ifc", HOW).unwrap_err();
     assert_eq!(why, "this model is already in the job: nothing was brought in. 1 of its 1 thing is in the job already, in the same place, so a second would be counted twice (1 wall). To bring it in again, bring it into a job of its own, or take what it brought in out of this job first. A model comes in whole: bringing in only what the job lacks is not there yet");
     // The whole sample house twice: counted, one sentence, no word of the file's own, no clause for each fitting.
-    let mut sample = plumbline_world::sample::house_priced();
+    let mut sample = buildos_world::sample::house_priced();
     let text = export(&mut sample, "house.ifc", WHEN).unwrap().text;
     let mut again = Job::new("Again (not a real job)", "test", "2026-11-25");
     import(&mut again, text.as_bytes(), "house.ifc", HOW).unwrap();
@@ -113,7 +113,7 @@ fn point_9_a_model_brought_in_twice_says_it_is_in_the_job_by_counts_and_in_a_bui
 
 #[test]
 fn point_10_a_connection_left_loose_is_named_with_its_thing_and_where() {
-    let mut sample = plumbline_world::sample::house_priced();
+    let mut sample = buildos_world::sample::house_priced();
     let text = export(&mut sample, "house.ifc", WHEN).unwrap().text;
     let mut whole = Job::new("Whole (not a real job)", "test", "2026-11-25");
     let b = import(&mut whole, text.as_bytes(), "house.ifc", HOW).unwrap();
@@ -130,7 +130,7 @@ fn point_10_a_connection_left_loose_is_named_with_its_thing_and_where() {
 
 #[test]
 fn point_8_a_roof_with_no_outline_of_this_programs_says_that() {
-    let mut sample = plumbline_world::sample::house_priced();
+    let mut sample = buildos_world::sample::house_priced();
     let text = export(&mut sample, "house.ifc", WHEN).unwrap().text;
     let other = text.replace("'Plumbline_Roof'", "'Somebody_Elses'");
     let mut job = Job::new("Other (not a real job)", "test", "2026-11-25");

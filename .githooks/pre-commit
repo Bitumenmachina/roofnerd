@@ -11,7 +11,7 @@
 # and 4 GB a time; that program left the branch (record/DECISIONS.md call 237).
 root="$(git rev-parse --show-toplevel)"
 cd "$root" || exit 1
-if ! { bash tools/gate-language.sh && bash tools/gate-egress.sh; }; then
+if ! { bash tools/gate-language.sh && bash tools/gate-egress.sh && bash tools/gate-name.sh; }; then
   echo "commit refused: a gate failed"; exit 1
 fi
 # What a tool writes and a hand let go stale (record/DECISIONS.md call 238): the index of

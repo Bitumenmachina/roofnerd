@@ -8,13 +8,13 @@
 #   3. each new shape, set at its item's size and at half again as wide: every block inside the item's box and reaching each of its six faces
 #   4. a duplex receptacle set down on a wall at 18 in to its middle: its size is the plate's, 2 3/4 by 1/2 by 4 1/2 in; set against the wall, not a clash
 #   5. the shapes and the items written out and brought into an empty job: the same tables, byte for byte
-#   6. the sample whole house: plumbline sixteen, its estimate, its clash list and its verify-in-field list are what they were
-# Run from the repository root:  PLUMBLINE_BIN=<a folder with plumbline> demos/devices.sh   (without it the script builds the command-line program)
+#   6. the sample whole house: buildos sixteen, its estimate, its clash list and its verify-in-field list are what they were
+# Run from the repository root:  BUILDOS_BIN=<a folder with buildos> demos/devices.sh   (without it the script builds the command-line program)
 # The job and every figure are made up (no real job data) and live in a temporary folder. Every step ends the script if the program does not say what the step expects.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet -p plumbline; fi
-P="${PLUMBLINE_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/plumbline"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos; fi
+P="${BUILDOS_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/buildos"
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
 J="$T/devices.json"
@@ -178,7 +178,7 @@ grep -qF '"shapes"' "$J3" && { echo "FAIL: the job carries a starter shape of it
 echo
 echo "== 6. The sample whole house is what it was (sums of copies made before call 233) =="
 "$P" sixteen "$T/house.json" >/dev/null
-is "plumbline sixteen (sha256 begins)" "$(sha256sum "$T/house.json" | cut -c1-16)" "880d9fd3c364b5f7"
+is "buildos sixteen (sha256 begins)" "$(sha256sum "$T/house.json" | cut -c1-16)" "880d9fd3c364b5f7"
 is "its estimate (sha256 begins)" "$("$P" estimate "$T/house.json" | sha256sum | cut -c1-16)" "b07a6b07390ff523"
 is "its clash list (sha256 begins)" "$("$P" clashes "$T/house.json" | sha256sum | cut -c1-16)" "0250881a220082d8"
 is "its verify-in-field list (sha256 begins)" "$("$P" vif "$T/house.json" | sha256sum | cut -c1-16)" "14bd89dcaf5908e3"

@@ -3,9 +3,9 @@
 //! hand beside its assert. Prices are made up: floor $10.00/SF, footing $20.00/LF, wall face $3.00/SF, roofing
 //! $8.00/SF of surface.
 
-use plumbline_world::editing as ed;
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_world::editing as ed;
+use buildos_world::value::Status;
+use buildos_world::*;
 
 fn known() -> ed::Entered<'static> {
     ed::Entered { status: Status::Known, source: "made-up survey" }
@@ -248,11 +248,11 @@ fn a_move_across_a_partition_is_refused_naming_both_and_how_far_it_can_go() {
     };
     let part = ed::walls(&mut h.job, &level, &w6, &[[12.0, 0.0], [12.0, 16.0]], false, ed::Top::Height("9 ft"), known()).unwrap().remove(0);
     h.job.derive();
-    let before = plumbline_world::file::save(&mut h.job);
+    let before = buildos_world::file::save(&mut h.job);
     let east = h.walls[0][1].clone();
     let why = ed::move_wall(&mut h.job, &east, -12.0, 0.0, known(), false).unwrap_err();
     assert!(why.contains("wall 2") && why.contains("wall 5") && why.contains("does not meet") && why.contains("it can go 11 ft 6 in west"), "{why}");
-    assert_eq!(plumbline_world::file::save(&mut h.job), before, "nothing changed");
+    assert_eq!(buildos_world::file::save(&mut h.job), before, "nothing changed");
     ed::move_wall(&mut h.job, &east, -11.5, 0.0, known(), false).unwrap();
     // The partition pushed along its own length: both its ends are held on the walls it meets.
     let why = ed::move_wall(&mut h.job, &part, 0.0, 3.0, known(), false).unwrap_err();

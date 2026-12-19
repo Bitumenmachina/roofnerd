@@ -28,7 +28,7 @@ numbers left as they are: a file to prove the unit, not a thing anyone makes.)
 
 ## What a person does, and what he must be told
 
-1. `plumbline kind demos/maker-shape/range-hood.obj` and the same for
+1. `buildos kind demos/maker-shape/range-hood.obj` and the same for
    `base-box.step`: each is said to be "a maker's model".
 2. A new job. `import maker-model <job> range-hood.obj --as equipment --unit cm
    --up y`: one item named "range-hood", equipment; width 30 in, depth 20 in,
@@ -103,7 +103,7 @@ numbers left as they are: a file to prove the unit, not a thing anyone makes.)
     the last figure shown: call 312, as ruled after the build.)
 18. `base-box.step` under the name `base-box.obj`, and `two-boxes.obj` under
     the name `two-boxes.step` (copies the script makes): each is refused in
-    the words `plumbline kind` gives it, "the file is not what its ending
+    the words `buildos kind` gives it, "the file is not what its ending
     says", and neither refusal speaks of IFC. (N7.)
 
 19. A wedge as in step 16 with its far point written `V 500 0 0` (a capital,

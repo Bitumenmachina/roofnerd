@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Another trade's model into a job that has a building (call 210, contract 210M). At the command line. The job is the made-up whole
-# house (`plumbline sixteen`). The designer's model is made in this script by the program itself, so its figures are known: a job of
+# house (`buildos sixteen`). The designer's model is made in this script by the program itself, so its figures are known: a job of
 # its own with
 #   - one level, "Level 1", its floor at 0 ft (the sample's first floor is at 0 ft), 10 ft high;
 #   - four walls on the sample's outside line, 40 ft by 28 ft, 10 ft high, and one floor of the same outline: they lie over the
@@ -33,8 +33,8 @@
 # Every figure is made up. Every step fails the script if the program does not say what the step expects.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet -p plumbline; fi
-P="${PLUMBLINE_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/plumbline"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos; fi
+P="${BUILDOS_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/buildos"
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
 A=(--status Assumed --source "made-up designer")
@@ -117,7 +117,7 @@ says "$T/in-runs.txt" "  clashes:"
 says "$T/in-runs.txt" "the things brought in make 1 hole to cut, 0 in the same space and 0 set against a wall with what the job has"
 says "$T/in-runs.txt" "the job had 47 holes to cut and now has 48"
 says "$T/in-runs.txt" "a hole to cut: duct 1 and partition at 24, 14.00 in by 8.00 in, at (24, 20, 8)"
-says "$T/in-runs.txt" "they are listed with the job's own by \`plumbline clashes $T/runs.json\`"
+says "$T/in-runs.txt" "they are listed with the job's own by \`buildos clashes $T/runs.json\`"
 "$P" clashes "$T/runs.json" > "$T/clash1.txt"
 says "$T/clash1.txt" "In the same space: 11 ("
 says "$T/clash1.txt" "Through a wall or a floor (a hole to cut): 48 ("

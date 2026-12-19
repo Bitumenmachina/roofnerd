@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The house written out as glTF (call 229, contract 229M). At the command line. The job is the made-up whole house (`plumbline sixteen`):
+# The house written out as glTF (call 229, contract 229M). At the command line. The job is the made-up whole house (`buildos sixteen`):
 # 40 ft by 28 ft on its centre lines, the foundation's floor at -4 ft, the first floor at 0, the second at 10 ft. By hand (STATUS.md, "The
 # house written out as glTF"):
 #  1. `export gltf` writes one .glb; the reply says 236 parts and what is not carried (prices, certainty, the window's patterns, what a
@@ -17,14 +17,14 @@
 #     0.9912 m3 (3 ft x 6 ft 8 in + 2 x 5 ft x 5 ft, all 0.5 ft through).
 #  7. The file is whole by its own table of contents (read here) and passes the Khronos glTF Validator, an outside checker
 #     (tools/gltf-check.sh); where it is not installed this says "not checked" and does not call it passed.
-#  8. `plumbline sixteen` writes the job it wrote, byte for byte (sha256 beginning 880d9fd3c364b5f7), and exporting changes neither it nor
+#  8. `buildos sixteen` writes the job it wrote, byte for byte (sha256 beginning 880d9fd3c364b5f7), and exporting changes neither it nor
 #     the BIM file.
 # Run from the repository root:  demos/gltf.sh
 # Every figure is made up. Every step fails the script if the program does not say what the step expects.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [ -n "${PLUMBLINE_BIN:-}" ]; then echo "using the program in $PLUMBLINE_BIN, not building"; else cargo build --quiet -p plumbline; fi
-P="${PLUMBLINE_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/plumbline"
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos; fi
+P="${BUILDOS_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/buildos"
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
 fail() { echo "FAIL: $*"; exit 1; }

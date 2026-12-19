@@ -1,7 +1,7 @@
 //! Tables brought in and written out: a price list, as rows of cells.
 //!
 //! Ours. BIMCraft has no price, and reads no table (DECISIONS.md call 45). The rows come
-//! from `plumbline-sheets` (a CSV file, or a sheet of a workbook) and go back to it; what
+//! from `buildos-sheets` (a CSV file, or a sheet of a workbook) and go back to it; what
 //! they mean is decided here, and nothing here reads a disk.
 //!
 //! **A table this program wrote comes back as it went.** Every entered value has a

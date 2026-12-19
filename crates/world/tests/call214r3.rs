@@ -1,10 +1,10 @@
 //! Call 214, round 3: an item's connection may say nothing of which way it faces. Written before the code. Made up.
 
-use plumbline_world::editing::{self as ed, Entered};
-use plumbline_world::tables;
-use plumbline_world::units::{self, Len};
-use plumbline_world::value::{Status, Val};
-use plumbline_world::*;
+use buildos_world::editing::{self as ed, Entered};
+use buildos_world::tables;
+use buildos_world::units::{self, Len};
+use buildos_world::value::{Status, Val};
+use buildos_world::*;
 
 const TYPICAL: Entered = Entered { status: Status::Assumed, source: "a typical rough-in; the product is not chosen" };
 const KNOWN: Entered = Entered { status: Status::Known, source: "made-up plan" };

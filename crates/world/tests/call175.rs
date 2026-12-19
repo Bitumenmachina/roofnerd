@@ -1,11 +1,11 @@
 //! Call 175: what the sweep found wrong in dollars. The house is made up; every figure is
 //! worked by hand beside it (STATUS.md, "Call 175's fixes").
 
-use plumbline_world::building::clash::clashes;
-use plumbline_world::editing as ed;
-use plumbline_world::file::{load, save};
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_world::building::clash::clashes;
+use buildos_world::editing as ed;
+use buildos_world::file::{load, save};
+use buildos_world::value::Status;
+use buildos_world::*;
 
 fn known() -> ed::Entered<'static> {
     ed::Entered { status: Status::Known, source: "made-up plan" }

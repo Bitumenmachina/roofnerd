@@ -2,11 +2,11 @@
 //! names them. Every figure is worked by hand in `src/building/members.rs` and in STATUS.md
 //! ("Joists and rafters counted").
 
-use plumbline_world::editing::{self as ed, Entered};
-use plumbline_world::file::{load, save};
-use plumbline_world::solve;
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_world::editing::{self as ed, Entered};
+use buildos_world::file::{load, save};
+use buildos_world::solve;
+use buildos_world::value::Status;
+use buildos_world::*;
 
 const KNOWN: Entered = Entered { status: Status::Known, source: "made-up plan" };
 
@@ -126,7 +126,7 @@ fn a_hip_roof_counts_36_rafters_and_a_gable_roof_26_where_a_line_of_the_roof_nam
 
 #[test]
 fn a_job_with_no_line_that_names_joists_or_rafters_saves_as_it_did() {
-    let mut old = plumbline_world::sample::house();
+    let mut old = buildos_world::sample::house();
     let text = save(&mut old);
     assert!(!text.contains("pl::joists_span"));
     let (mut again, _) = load(&text).unwrap();

@@ -7,11 +7,11 @@
 //! (30, 20) at 8 ft (through the sample's partition at 24, which runs (24, 16) to (24, 28) and is 9 ft high), on a supply-air
 //! system, and one air handler 2 ft by 2.5 ft by 5 ft with its middle at (30, 8), clear of every wall.
 
-use plumbline_ifc::{import, import_choosing, write::export, Bring};
-use plumbline_world::building::{self, clash};
-use plumbline_world::editing::{self as ed, Entered, FloorBy};
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_ifc::{import, import_choosing, write::export, Bring};
+use buildos_world::building::{self, clash};
+use buildos_world::editing::{self as ed, Entered, FloorBy};
+use buildos_world::value::Status;
+use buildos_world::*;
 
 const WHEN: &str = "2026-01-31T09:30:00";
 const MADE: Entered = Entered { status: Status::Assumed, source: "made-up designer" };
@@ -52,9 +52,9 @@ fn price(job: &mut Job) -> f64 {
     (view::estimate(job).price.value.unwrap() * 100.0).round() / 100.0
 }
 
-fn counts(job: &mut Job) -> plumbline_ifc::ClashCounts {
+fn counts(job: &mut Job) -> buildos_ifc::ClashCounts {
     let found = clash::clashes(job, None).unwrap();
-    plumbline_ifc::ClashCounts { same_space: found.in_the_same_space().len(), set_against: found.set_against().len(), holes: found.hole_rows().len(), laid_in: found.laid_in().len() }
+    buildos_ifc::ClashCounts { same_space: found.in_the_same_space().len(), set_against: found.set_against().len(), holes: found.hole_rows().len(), laid_in: found.laid_in().len() }
 }
 
 /// Step 1, as the code does it (not as the design first read): brought in whole, the model is not refused: the duct and the air
@@ -118,9 +118,9 @@ fn step_4_the_reply_counts_the_clashes_made_by_the_clash_list_before_and_after()
     let b = import_choosing(&mut job, designer().as_bytes(), "designer.ifc", HOW, Bring::RunsOnly).unwrap();
     let c = b.clashes.clone().expect("the reply says what it was done for");
     // The sample alone: 11 in the same space, 10 set against, 47 holes. With the two things: one more hole.
-    assert_eq!(c.before, plumbline_ifc::ClashCounts { same_space: 11, set_against: 10, holes: 47, laid_in: c.before.laid_in });
-    assert_eq!(c.after, plumbline_ifc::ClashCounts { same_space: 11, set_against: 10, holes: 48, laid_in: c.before.laid_in });
-    assert_eq!(c.made, plumbline_ifc::ClashCounts { same_space: 0, set_against: 0, holes: 1, laid_in: 0 });
+    assert_eq!(c.before, buildos_ifc::ClashCounts { same_space: 11, set_against: 10, holes: 47, laid_in: c.before.laid_in });
+    assert_eq!(c.after, buildos_ifc::ClashCounts { same_space: 11, set_against: 10, holes: 48, laid_in: c.before.laid_in });
+    assert_eq!(c.made, buildos_ifc::ClashCounts { same_space: 0, set_against: 0, holes: 1, laid_in: 0 });
     assert_eq!(c.after, counts(&mut job), "the same function the clashes verb calls");
     assert_eq!(c.listed.len(), 1, "{:#?}", c.listed);
     assert!(c.listed[0].contains("duct 1") && c.listed[0].contains("partition at 24") && c.listed[0].contains("14.00 in by 8.00 in") && c.listed[0].contains("(24, 20, 8)"), "{:#?}", c.listed);

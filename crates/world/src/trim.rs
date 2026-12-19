@@ -3,7 +3,7 @@
 //! round an opening. Fascia and soffit on an eave or a rake, corner boards on a wall, exterior casing on
 //! a window or a door are priced by them.
 //!
-//! Ours. One arithmetic for each: it is worked here, from what is drawn, and the command line (`plumbline
+//! Ours. One arithmetic for each: it is worked here, from what is drawn, and the command line (`buildos
 //! trim`) and a cost line's quantity both read it from here. Each rests on the positions it was worked from
 //! and is only as sure as the worst of them; where it cannot be worked it is Unknown, with the reason.
 //!

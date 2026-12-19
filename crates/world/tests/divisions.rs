@@ -1,10 +1,10 @@
 //! Sixteen divisions: every cost line carries its division, and the job cost is read
 //! division by division. The figures are made up and worked by hand in the comments.
 
-use plumbline_world::editing::{self as ed, Entered, Top};
-use plumbline_world::file::{load, save};
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_world::editing::{self as ed, Entered, Top};
+use buildos_world::file::{load, save};
+use buildos_world::value::Status;
+use buildos_world::*;
 
 const KNOWN: Entered = Entered { status: Status::Known, source: "made-up plan" };
 
@@ -124,7 +124,7 @@ fn the_division_is_kept_in_the_file_and_a_file_written_before_still_loads() {
 
 #[test]
 fn the_priced_sample_house_has_work_in_every_one_of_the_sixteen_and_they_add_to_the_job_cost() {
-    let mut job = plumbline_world::sample::house_priced();
+    let mut job = buildos_world::sample::house_priced();
     job.derive();
     let est = view::estimate(&mut job);
     assert_eq!(est.divisions.len(), 16);
@@ -184,16 +184,16 @@ fn a_job_file_changed_by_hand_is_refused_in_plain_words() {
 
 #[test]
 fn an_allowance_on_a_thing_with_no_cost_line_is_carried_in_the_price_and_noted_as_one() {
-    use plumbline_world::view;
+    use buildos_world::view;
     // Patrick, 2026-11-17 (call 114): "Allowances are allowed and noted as such". The
     // sample house's living room is 614.7188 SF inside its walls and has no cost line.
     // At a made-up $10.00/SF its allowance is $6,147.19 (6,147.188 to the cent).
-    let mut job = plumbline_world::sample::house();
-    let path = job.order.clone().into_iter().find_map(|e| job.world.get::<plumbline_world::Node>(e).filter(|n| n.name == "living room").map(|n| n.path.clone())).unwrap();
+    let mut job = buildos_world::sample::house();
+    let path = job.order.clone().into_iter().find_map(|e| job.world.get::<buildos_world::Node>(e).filter(|n| n.name == "living room").map(|n| n.path.clone())).unwrap();
     assert_eq!(view::pricing(&mut job).allowances_alone(), None, "nothing is priced by an allowance alone to begin with");
     let before = view::estimate(&mut job);
     assert!(before.allowance_on.is_empty() && before.allowances.value.is_none());
-    job.set(&path, "allowance", Some("10"), plumbline_world::Status::Assumed, "made-up budget").unwrap();
+    job.set(&path, "allowance", Some("10"), buildos_world::Status::Assumed, "made-up budget").unwrap();
     job.derive();
     let pricing = view::pricing(&mut job);
     assert_eq!(pricing.allowances_alone(), Some((1, Some(6147.19))));
@@ -203,7 +203,7 @@ fn an_allowance_on_a_thing_with_no_cost_line_is_carried_in_the_price_and_noted_a
     // sixteen and what they leave out still come to the job cost.
     let est = view::estimate(&mut job);
     let cents = |x: f64| (x * 100.0).round() / 100.0;
-    assert_eq!((est.allowances.value, est.allowances.members, est.allowances.status), (Some(6147.19), 1, plumbline_world::Status::Assumed));
+    assert_eq!((est.allowances.value, est.allowances.members, est.allowances.status), (Some(6147.19), 1, buildos_world::Status::Assumed));
     // (The sample house has nothing priced to begin with: its job cost is the allowance.)
     assert_eq!(est.job_cost.value.map(cents), Some(cents(before.job_cost.value.unwrap_or(0.0) + 6147.19)));
     assert_eq!(est.classes.iter().filter_map(|c| c.total.value).sum::<f64>(), before.classes.iter().filter_map(|c| c.total.value).sum::<f64>());
@@ -218,8 +218,8 @@ fn an_allowance_on_a_thing_with_no_cost_line_is_carried_in_the_price_and_noted_a
     }
     // Given a cost line that comes to a figure, the room is priced by its line and the
     // allowance is no longer carried: 614.7188 SF at a made-up $2.00 is $1,229.44.
-    job.add_line(&path, "Flooring", "floor_area", Some(plumbline_world::Class::Material), false).unwrap();
-    job.set_on_line(&path, "unit_cost", Some("Flooring"), Some("$2.00/SF"), plumbline_world::Status::Assumed, "made up").unwrap();
+    job.add_line(&path, "Flooring", "floor_area", Some(buildos_world::Class::Material), false).unwrap();
+    job.set_on_line(&path, "unit_cost", Some("Flooring"), Some("$2.00/SF"), buildos_world::Status::Assumed, "made up").unwrap();
     job.derive();
     let est = view::estimate(&mut job);
     assert!(est.allowance_on.is_empty() && est.allowances.value.is_none());
@@ -228,17 +228,17 @@ fn an_allowance_on_a_thing_with_no_cost_line_is_carried_in_the_price_and_noted_a
 
 #[test]
 fn in_house_work_is_added_with_its_production_rate_or_not_at_all() {
-    use plumbline_world::{view, Class, Status};
+    use buildos_world::{view, Class, Status};
     // The sample house's south wall is 329.99 SF net. Siding labor at a made-up 40 SF
     // an hour is 8.2498 hr (329.99 / 40 = 8.24975); at a made-up $60.00 an hour that
     // is $494.99 (8.2498 x 60 = 494.988).
-    let mut job = plumbline_world::sample::house();
-    let wall = job.order.clone().into_iter().find_map(|e| job.world.get::<plumbline_world::Node>(e).filter(|n| n.name == "south wall").map(|n| n.path.clone())).unwrap();
-    let lines_before = job.find(&wall).and_then(|e| job.world.get::<plumbline_world::Cost>(e)).map(|c| c.lines.len()).unwrap_or(0);
+    let mut job = buildos_world::sample::house();
+    let wall = job.order.clone().into_iter().find_map(|e| job.world.get::<buildos_world::Node>(e).filter(|n| n.name == "south wall").map(|n| n.path.clone())).unwrap();
+    let lines_before = job.find(&wall).and_then(|e| job.world.get::<buildos_world::Cost>(e)).map(|c| c.lines.len()).unwrap_or(0);
     // A rate that cannot be read leaves the wall as it was.
     let why = job.add_line_in_hours(&wall, "Siding labor", "net_area", Class::Labor, "fast", Status::Assumed, "made up").unwrap_err();
     assert!(why.contains("\"fast\" is not a production rate; write how fast the work goes"), "{why}");
-    assert_eq!(job.find(&wall).and_then(|e| job.world.get::<plumbline_world::Cost>(e)).map(|c| c.lines.len()).unwrap_or(0), lines_before);
+    assert_eq!(job.find(&wall).and_then(|e| job.world.get::<buildos_world::Cost>(e)).map(|c| c.lines.len()).unwrap_or(0), lines_before);
     // With one that can, the line is there, in hours, with no price yet.
     job.add_line_in_hours(&wall, "Siding labor", "net_area", Class::Labor, "40 SF/hr", Status::Assumed, "made up").unwrap();
     job.set_on_line(&wall, "unit_cost", Some("Siding labor"), Some("60"), Status::Assumed, "made up").unwrap();
@@ -263,10 +263,10 @@ fn in_house_work_is_added_with_its_production_rate_or_not_at_all() {
 
 #[test]
 fn a_plane_knows_the_other_planes_of_its_roof() {
-    use plumbline_world::{Kind, Node};
+    use buildos_world::{Kind, Node};
     // The sample house's roof is solved from a footprint of four edges: four planes.
     // Each has the other three as the rest of its roof; a wall has none.
-    let mut job = plumbline_world::sample::house();
+    let mut job = buildos_world::sample::house();
     let mut q = job.world.query::<(&Node, &Kind)>();
     let planes: Vec<String> = q.iter(&job.world).filter(|(_, k)| **k == Kind::RoofPlane).map(|(n, _)| n.path.clone()).collect();
     assert_eq!(planes.len(), 4);
@@ -283,12 +283,12 @@ fn a_plane_knows_the_other_planes_of_its_roof() {
 
 #[test]
 fn the_estimate_reads_item_by_item_and_comes_to_the_same_money() {
-    use plumbline_world::view;
+    use buildos_world::view;
     // The sample whole house, priced. Its four strip footings are four lines of the
     // sheet, "Concrete footing, in place" at a made-up $450.00/CY: 2.9630 + 2.0741 +
     // 2.9630 + 2.0741 = 10.0742 CY, and 1,333.35 + 933.35 + 1,333.35 + 933.35 =
     // $4,533.40. Read by item they are one line of four places.
-    let mut job = plumbline_world::sample::house_priced();
+    let mut job = buildos_world::sample::house_priced();
     let est = view::estimate(&mut job);
     let items = est.by_item();
     let footings = items.iter().find(|i| i.description == "Concrete footing, in place").unwrap();

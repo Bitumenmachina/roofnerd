@@ -20,13 +20,13 @@ The table has 477 rows for 458 crates; 16 are linked in more than one version (`
 
 Direct dependencies, by crate of this workspace (the rest come in through these):
 
-- `plumbline-app`: `bevy` =0.20.1
-- `plumbline-bodies`: `cadkit-core` =0.5.8, `cadkit-dwg` =0.5.8, `libc` =0.2.191, `monstertruck-io` =0.4.3, `monstertruck-meshing` =0.4.3, `serde_json` 1, `serde` 1, `tobj` =4.0.5
-- `plumbline-ifc`: `serde_json` 1, `zip` 9.0
-- `plumbline-plans`: `e57` 0.11, `hayro-cmap` 0.1.1, `hayro` 0.9.0, `image` 0.25, `laz` 0.14, `tiff` 0.11
-- `plumbline-roofing`: `cavalier_contours` 0.4.0, `geo` 0.29.3, `serde_json` 1, `serde` 1
-- `plumbline-sheets`: `calamine` 0.38.0, `csv` 1.4.0, `rust_xlsxwriter` 0.102.0
-- `plumbline-world`: `bevy_ecs` 0.20.1, `flate2` 1.1, `parry3d-f64` 0.31.1, `serde_json` 1, `serde` 1
+- `buildos-app`: `bevy` =0.20.1
+- `buildos-bodies`: `cadkit-core` =0.5.8, `cadkit-dwg` =0.5.8, `libc` =0.2.191, `monstertruck-io` =0.4.3, `monstertruck-meshing` =0.4.3, `serde_json` 1, `serde` 1, `tobj` =4.0.5
+- `buildos-ifc`: `serde_json` 1, `zip` 9.0
+- `buildos-plans`: `e57` 0.11, `hayro-cmap` 0.1.1, `hayro` 0.9.0, `image` 0.25, `laz` 0.14, `tiff` 0.11
+- `buildos-roofing`: `cavalier_contours` 0.4.0, `geo` 0.29.3, `serde_json` 1, `serde` 1
+- `buildos-sheets`: `calamine` 0.38.0, `csv` 1.4.0, `rust_xlsxwriter` 0.102.0
+- `buildos-world`: `bevy_ecs` 0.20.1, `flate2` 1.1, `parry3d-f64` 0.31.1, `serde_json` 1, `serde` 1
 
 | Crate | Version | License |
 |---|---|---|
@@ -575,7 +575,7 @@ is worked in (DECISIONS.md call 18); none of its code was copied.
 
 | What | From | License | Where |
 |---|---|---|---|
-| Inter, three weights (Regular, Medium, SemiBold), unmodified | The Inter Project (https://rsms.me/inter/), version 4.0, as packaged by Debian (`fonts-inter` 4.0+ds-1) | SIL Open Font License 1.1 | `crates/app/assets/fonts/`, built into `plumbline-app`. The copyright notice and the license are in `crates/app/assets/fonts/OFL.txt` and referred to from `NOTICE`. |
+| Inter, three weights (Regular, Medium, SemiBold), unmodified | The Inter Project (https://rsms.me/inter/), version 4.0, as packaged by Debian (`fonts-inter` 4.0+ds-1) | SIL Open Font License 1.1 | `crates/app/assets/fonts/`, built into `buildos-app`. The copyright notice and the license are in `crates/app/assets/fonts/OFL.txt` and referred to from `NOTICE`. |
 
 The OFL is not one of the permissive software licenses rule 1 names. It restricts the
 font, not the program that carries it (QUESTIONS.md Q12).

@@ -1,9 +1,9 @@
 //! Checks on the world model. The figures asserted here are worked by hand in the comments.
 
-use plumbline_world::file::{load, save};
-use plumbline_world::sample::sample;
-use plumbline_world::value::Status;
-use plumbline_world::*;
+use buildos_world::file::{load, save};
+use buildos_world::sample::sample;
+use buildos_world::value::Status;
+use buildos_world::*;
 use serde_json::Value;
 
 #[allow(dead_code)]

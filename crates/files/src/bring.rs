@@ -4,9 +4,9 @@
 
 use std::fmt::Write as _;
 
-use plumbline_world::editing as ed;
-use plumbline_world::value::Status;
-use plumbline_world::{plans, view, Job};
+use buildos_world::editing as ed;
+use buildos_world::value::Status;
+use buildos_world::{plans, view, Job};
 
 use crate::cad;
 use crate::kind::Kind;
@@ -83,23 +83,23 @@ macro_rules! say {
 /// A file of a kind brought into a job. `job_file` is the job's own file as it is said (a folder is taken from it), `file` the
 /// file brought in (`starter` where a kind has one the program ships with), `kind` what it is.
 pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &Flags) -> Result<Done, String> {
-    use plumbline_world::tables;
+    use buildos_world::tables;
     let (path, other) = (job_file, file);
     let what = flags.what.as_str();
     let mut told = String::new();
     // How sure what is brought in is, and where it came from, when the table does not say.
     let how = flags.how()?;
-    let table = |sheet: Option<&str>| -> Result<plumbline_sheets::Sheet, String> {
+    let table = |sheet: Option<&str>| -> Result<buildos_sheets::Sheet, String> {
         // "starter" in place of an assembly library's file is the one the program ships with.
         let starter = matches!(what, "assemblies" | "items" | "connections" | "cabinet-rules") && other == "starter" && !std::path::Path::new(other).exists();
         let shipped = match what {
-            "items" => plumbline_world::tables::STARTER_ITEMS,
-            "connections" => plumbline_world::tables::STARTER_CONNECTIONS,
-            "cabinet-rules" => plumbline_world::tables::STARTER_CABINET_RULES,
-            _ => plumbline_world::tables::STARTER_LIBRARY,
+            "items" => buildos_world::tables::STARTER_ITEMS,
+            "connections" => buildos_world::tables::STARTER_CONNECTIONS,
+            "cabinet-rules" => buildos_world::tables::STARTER_CABINET_RULES,
+            _ => buildos_world::tables::STARTER_LIBRARY,
         };
         let bytes = if starter { shipped.as_bytes().to_vec() } else { std::fs::read(other).map_err(|e| format!("cannot read {other}: {e}"))? };
-        plumbline_sheets::read(&bytes, sheet).map_err(|why| format!("{other}: {why}"))
+        buildos_sheets::read(&bytes, sheet).map_err(|why| format!("{other}: {why}"))
     };
     match kind {
         Kind::MyDatabase => {
@@ -121,7 +121,7 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
             flags.only(&["--anyway"])?;
             let sheet = table(None)?;
             let name = std::path::Path::new(other).file_name().and_then(|n| n.to_str()).unwrap_or(other);
-            let brought = plumbline_world::fieldsheet::bring(&mut job, &sheet.rows, &sheet.numbers, name, flags.has("--anyway")).map_err(|why| why.join("\n"))?;
+            let brought = buildos_world::fieldsheet::bring(&mut job, &sheet.rows, &sheet.numbers, name, flags.has("--anyway")).map_err(|why| why.join("\n"))?;
             // A sheet with nothing filled changes nothing, and the job is not written again.
             let changed = !brought.done.is_empty();
             let mut said = String::new();
@@ -198,19 +198,19 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
             let (status, source) = how.clone().ok_or("say how sure the model is and where it came from: --status, --source")?;
             // What of the model is brought in (call 210): all of it, or only its runs and what they serve.
             let choice = match flags.get("--only") {
-                None => plumbline_ifc::Bring::Whole,
-                Some("runs") => plumbline_ifc::Bring::RunsOnly,
+                None => buildos_ifc::Bring::Whole,
+                Some("runs") => buildos_ifc::Bring::RunsOnly,
                 Some(other) => return Err(format!("--only {other:?}: the choice is runs (the model's ducts, pipes, conduit and cable, their fittings, and the fixtures and equipment they serve; its walls, floors and the rest are not asked for)")),
             };
             let bytes = std::fs::read(other).map_err(|e| format!("cannot read {other}: {e}"))?;
             let called = std::path::Path::new(other).file_name().and_then(|s| s.to_str()).unwrap_or("the model");
             // The word that makes the choice at the command line is said where the model's own words offer it.
             let with_the_word = |said: String| said.replace("choose only its runs and the equipment they serve", "choose only its runs and the equipment they serve (--only runs)").replace("can be brought in alone, without its walls and floors", "can be brought in alone, without its walls and floors (--only runs)");
-            let b = plumbline_ifc::import_choosing(&mut job, &bytes, called, plumbline_world::editing::Entered { status, source: &source }, choice).map_err(|why| format!("{other}: {}", with_the_word(why)))?;
-            let mut out = format!("{other} ({}): brought in{}\n", b.schema, if choice == plumbline_ifc::Bring::RunsOnly { ", only its runs and what they serve" } else { "" });
+            let b = buildos_ifc::import_choosing(&mut job, &bytes, called, buildos_world::editing::Entered { status, source: &source }, choice).map_err(|why| format!("{other}: {}", with_the_word(why)))?;
+            let mut out = format!("{other} ({}): brought in{}\n", b.schema, if choice == buildos_ifc::Bring::RunsOnly { ", only its runs and what they serve" } else { "" });
             // One of a thing is said as one: "1 door", not "1 doors" (J17B-19).
             for (what, n) in &b.made {
-                let _ = writeln!(out, "    {n} {}", if *n == 1 { plumbline_ifc::one_of(what) } else { what });
+                let _ = writeln!(out, "    {n} {}", if *n == 1 { buildos_ifc::one_of(what) } else { what });
             }
             let _ = writeln!(out, "  not brought in: {}", count(b.left_out.iter().map(|l| l.1).sum(), "thing", "things"));
             for line in b.left_out_said() {
@@ -227,14 +227,14 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
             if !said.is_empty() {
                 let _ = writeln!(out, "  clashes:");
                 for line in said {
-                    let _ = writeln!(out, "    {}", line.replace("they are in the clash list, with the job's own", &format!("they are listed with the job's own by `plumbline clashes {path}`")));
+                    let _ = writeln!(out, "    {}", line.replace("they are in the clash list, with the job's own", &format!("they are listed with the job's own by `buildos clashes {path}`")));
                 }
             }
             told.push_str(&out);
             Ok(Done { said: told, changed: true })
         }
         Kind::Scan => {
-            use plumbline_plans::scan::{Units, Up};
+            use buildos_plans::scan::{Units, Up};
             flags.only(&["--level", "--units", "--up", "--cut"])?;
             let level = flags.get("--level").ok_or("say which level the scan is of: --level <level>")?.to_string();
             // What the person said of the unit: nothing, or m or ft. Where nothing is said, a LAS or LAZ file's own word is
@@ -253,45 +253,45 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
             let cut_at = match flags.get("--cut") {
                 None => 4.0,
                 Some(text) => {
-                    let (len, unit) = plumbline_world::units::parse_length(text).map_err(|why| format!("--cut {text:?}: {why}"))?;
+                    let (len, unit) = buildos_world::units::parse_length(text).map_err(|why| format!("--cut {text:?}: {why}"))?;
                     len.feet(unit).map_err(|why| format!("--cut {text:?}: {why}"))?
                 }
             };
             let bytes = std::fs::read(other).map_err(|e| format!("cannot read {other}: {e}"))?;
-            let units = plumbline_plans::scan::units_to_use(&bytes, said_units).map_err(|why| format!("{other}: {why}"))?;
-            let kind = plumbline_plans::scan::kind_of(&bytes);
+            let units = buildos_plans::scan::units_to_use(&bytes, said_units).map_err(|why| format!("{other}: {why}"))?;
+            let kind = buildos_plans::scan::kind_of(&bytes);
             let called = std::path::Path::new(other).file_stem().and_then(|s| s.to_str()).unwrap_or("scan").to_string();
             let folder = std::path::Path::new(path).parent().map(|p| p.to_path_buf()).unwrap_or_default();
             let ext = kind.map_or("ply", |k| match k {
-                plumbline_plans::scan::Kind::Ply => "ply",
-                plumbline_plans::scan::Kind::Las => "las",
-                plumbline_plans::scan::Kind::Laz => "laz",
-                plumbline_plans::scan::Kind::E57 => "e57",
+                buildos_plans::scan::Kind::Ply => "ply",
+                buildos_plans::scan::Kind::Las => "las",
+                buildos_plans::scan::Kind::Laz => "laz",
+                buildos_plans::scan::Kind::E57 => "e57",
             });
             // The one way a scan is brought in, here and in the window (call 153).
-            let brought = plumbline_plans::scan::bring_in(&bytes, other, &called, &plumbline_plans::scan::Said { units, up: Some(up), cut_at }, &mut |s| {
-                plumbline_world::plans::lay_scan_sheet_of(&mut job, &level, &folder, s.called, ext, s.taken, s.cut_at, s.png, s.checksum, s.size, s.cut.size, s.cut.dots, s.cut.corner)
+            let brought = buildos_plans::scan::bring_in(&bytes, other, &called, &buildos_plans::scan::Said { units, up: Some(up), cut_at }, &mut |s| {
+                buildos_world::plans::lay_scan_sheet_of(&mut job, &level, &folder, s.called, ext, s.taken, s.cut_at, s.png, s.checksum, s.size, s.cut.size, s.cut.dots, s.cut.corner)
             })?;
             let (made, taken, cut, floor, ceiling, leaned, scan_points) = (brought.laid.clone(), brought.taken.clone(), &brought.cut, brought.floor, brought.ceiling, brought.leaned, brought.points);
-            let ft_in = |x: f64| plumbline_world::units::feet_as_ft_in(x, 16);
+            let ft_in = |x: f64| buildos_world::units::feet_as_ft_in(x, 16);
             let drawn = job.find(&made).ok_or("the drawing is not in the job")?;
-            let kept = job.world.get::<plumbline_world::plans::Drawing>(drawn).and_then(|d| d.file.value.clone()).unwrap_or_default();
+            let kept = job.world.get::<buildos_world::plans::Drawing>(drawn).and_then(|d| d.file.value.clone()).unwrap_or_default();
             job.derive();
             let mut out = format!("{made}: scan {called:?}: {} points, {taken} (--units ft or --up y says otherwise)\n", view::figure(scan_points as f64, 0));
             // To the inch: a scan's points are each a little out, and its edge with them.
-            let about = |x: f64| plumbline_world::units::feet_as_ft_in((x * 12.0).round() / 12.0, 16);
-            if let Some(k) = kind.filter(|k| *k != plumbline_plans::scan::Kind::Ply) {
-                let _ = writeln!(out, "  read as {} {} file", if k == plumbline_plans::scan::Kind::E57 { "an" } else { "a" }, k.said());
+            let about = |x: f64| buildos_world::units::feet_as_ft_in((x * 12.0).round() / 12.0, 16);
+            if let Some(k) = kind.filter(|k| *k != buildos_plans::scan::Kind::Ply) {
+                let _ = writeln!(out, "  read as {} {} file", if k == buildos_plans::scan::Kind::E57 { "an" } else { "a" }, k.said());
             }
             for note in &brought.file_said {
                 let _ = writeln!(out, "  {note}");
             }
             if let Some(lo) = brought.moved {
-                let _ = writeln!(out, "  the file puts the scan {} east and {} north of its zero (a map grid's), farther than a job can lie: that is taken off, and the sheet lies with the scan's southwest corner at the job's zero", plumbline_world::units::length_said(lo[0]), plumbline_world::units::length_said(lo[1]));
+                let _ = writeln!(out, "  the file puts the scan {} east and {} north of its zero (a map grid's), farther than a job can lie: that is taken off, and the sheet lies with the scan's southwest corner at the job's zero", buildos_world::units::length_said(lo[0]), buildos_world::units::length_said(lo[1]));
             }
             let _ = writeln!(out, "  on plan, where it is cut, it is about {} by {}", about(cut.extent[0]), about(cut.extent[1]));
             if let Some(lean) = leaned.filter(|l| *l * 120.0 >= 0.125) {
-                let _ = writeln!(out, "  it leaned {} in 10 ft and was levelled by its own floor (level it where it was cleaned for a truer sheet)", plumbline_world::units::show_length(&plumbline_world::units::Len::One((lean * 120.0 * 16.0).round() / 16.0), "in"));
+                let _ = writeln!(out, "  it leaned {} in 10 ft and was levelled by its own floor (level it where it was cleaned for a truer sheet)", buildos_world::units::show_length(&buildos_world::units::Len::One((lean * 120.0 * 16.0).round() / 16.0), "in"));
             }
             match (floor, ceiling) {
                 (Some(f), Some(c)) => {
@@ -326,16 +326,16 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
             // A file whose ending is that of a body and which is not written as its ending says is refused in the words `kind` gives it, and
             // never sent down the IFC road (call 312, N7). A STEP file of an IFC schema is a model and goes on.
             let ending = std::path::Path::new(other).extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).unwrap_or_default();
-            let ifc_schema = plumbline_bodies::step_schema(&head).is_some_and(|s| s.to_ascii_uppercase().starts_with("IFC"));
+            let ifc_schema = buildos_bodies::step_schema(&head).is_some_and(|s| s.to_ascii_uppercase().starts_with("IFC"));
             // A DWG that is not written as one is refused the same way, and told to be saved again as a DWG (call 320).
-            if ending == "dwg" && !plumbline_bodies::written_as_dwg(&head) {
+            if ending == "dwg" && !buildos_bodies::written_as_dwg(&head) {
                 crate::kind::answers_of_bytes(other, &head).map_err(|why| format!("{other}: not read: {why}; save it again as a DWG file, or give it the ending of what it is"))?;
             }
             if matches!(ending.as_str(), "obj" | "step" | "stp") && !ifc_schema {
                 // What to do follows `kind`'s words (call 314, T5).
                 crate::kind::answers_of_bytes(other, &head).map_err(|why| format!("{other}: not read: {why}; save it again as an OBJ or a STEP file, or give it the ending of what it is"))?;
             }
-            if let Some(format) = plumbline_bodies::format_of(other, &head) {
+            if let Some(format) = buildos_bodies::format_of(other, &head) {
                 return crate::body::bring_body(&mut job, path, other, format, flags);
             }
             for f in ["--unit", "--up"] {
@@ -348,15 +348,15 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
             }
             flags.only(&["--as"])?;
             let as_kind = match flags.get("--as") {
-                Some("equipment") => Some(plumbline_world::Kind::Equipment),
-                Some("fixture") => Some(plumbline_world::Kind::Fixture),
-                Some("furnishing") => Some(plumbline_world::Kind::Furnishing),
+                Some("equipment") => Some(buildos_world::Kind::Equipment),
+                Some("fixture") => Some(buildos_world::Kind::Fixture),
+                Some("furnishing") => Some(buildos_world::Kind::Furnishing),
                 Some(other) => return Err(format!("--as {other:?}: a thing of no stated kind is equipment, a fixture or a furnishing")),
                 None => None,
             };
             let bytes = std::fs::read(other).map_err(|e| format!("cannot read {other}: {e}"))?;
             let called = std::path::Path::new(other).file_name().and_then(|s| s.to_str()).unwrap_or(other).to_string();
-            let brought = plumbline_ifc::maker_model(&mut job, &bytes, &called, as_kind).map_err(|why| format!("{other}: {why}"))?;
+            let brought = buildos_ifc::maker_model(&mut job, &bytes, &called, as_kind).map_err(|why| format!("{other}: {why}"))?;
             let lines = brought.said(&called, path);
             if brought.made.is_empty() {
                 return Err(format!("{other}: no item was made\n{}", lines.join("\n")));
@@ -373,26 +373,26 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
                 None => 1,
             };
             let bytes = std::fs::read(other).map_err(|e| format!("cannot read {other}: {e}"))?;
-            let words = plumbline_plans::words(&bytes, page).map_err(|why| format!("{other}: {why}"))?;
+            let words = buildos_plans::words(&bytes, page).map_err(|why| format!("{other}: {why}"))?;
             let called = std::path::Path::new(other).file_name().and_then(|s| s.to_str()).unwrap_or(other).to_string();
             if words.is_empty() {
                 return Err(format!("{other}, page {page}: there are no words on it to read. A scanned sheet is a picture of words: enter the item's sizes by hand"));
             }
             let lines: Vec<(String, f64)> = words.into_iter().map(|w| (w.text, w.size)).collect();
-            let sheet = plumbline_world::spec::read(&lines);
+            let sheet = buildos_world::spec::read(&lines);
             let name = flags.get("--name").map(str::to_string).or_else(|| sheet.name.as_ref().map(|f| f.value.clone())).unwrap_or_else(|| called.clone());
             let (kind, why) = match flags.get("--as") {
-                Some("equipment") => (plumbline_world::Kind::Equipment, "as you said".to_string()),
-                Some("fixture") => (plumbline_world::Kind::Fixture, "as you said".to_string()),
-                Some("furnishing") => (plumbline_world::Kind::Furnishing, "as you said".to_string()),
+                Some("equipment") => (buildos_world::Kind::Equipment, "as you said".to_string()),
+                Some("fixture") => (buildos_world::Kind::Fixture, "as you said".to_string()),
+                Some("furnishing") => (buildos_world::Kind::Furnishing, "as you said".to_string()),
                 Some(other) => return Err(format!("--as {other:?}: an item is equipment, a fixture or a furnishing")),
-                None => match plumbline_world::spec::kind_said(&name) {
+                None => match buildos_world::spec::kind_said(&name) {
                     Some((kind, word)) => (kind, format!("its name says \u{201c}{word}\u{201d}; --as says otherwise")),
                     None => return Err(format!("{other}: \u{201c}{name}\u{201d} does not say what kind of thing it is. Say which with --as equipment, --as fixture or --as furnishing")),
                 },
             };
-            let made = plumbline_world::spec::item_of(&sheet, &called, page, kind);
-            let path_made = plumbline_world::editing::item(&mut job, &name, made.item.clone()).map_err(|why| format!("{other}: {why}"))?;
+            let made = buildos_world::spec::item_of(&sheet, &called, page, kind);
+            let path_made = buildos_world::editing::item(&mut job, &name, made.item.clone()).map_err(|why| format!("{other}: {why}"))?;
             say!(told, "{path_made}: {name}, {} ({why}), from {called}, page {page}", kind.a());
             if !made.read.is_empty() {
                 say!(told, "  read off the sheet, each Assumed until it is checked against the thing:");
@@ -406,7 +406,7 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
                     say!(told, "    ? {what}");
                 }
                 if made.missing.iter().any(|m| matches!(*m, "width" | "depth" | "height")) {
-                    say!(told, "  Without all three sizes it has no shape: placed, it is not drawn solid and not tested for clashes. Enter one with: plumbline measure {path} {path_made} <width|depth|height> \"34 in\" --source \"<where from>\"");
+                    say!(told, "  Without all three sizes it has no shape: placed, it is not drawn solid and not tested for clashes. Enter one with: buildos measure {path} {path_made} <width|depth|height> \"34 in\" --source \"<where from>\"");
                 }
             }
             Ok(Done { said: told, changed: true })
@@ -426,7 +426,7 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
                 Some(n) => n.to_string(),
                 None => std::path::Path::new(other).file_stem().and_then(|s| s.to_str()).unwrap_or("prior estimate").to_string(),
             };
-            let (made, brought) = tables::prior_in(&mut job, &name, &sheet.rows, Some(&sheet.numbers), plumbline_world::editing::Entered { status, source: &source }).map_err(|why| format!("{other}: {why}"))?;
+            let (made, brought) = tables::prior_in(&mut job, &name, &sheet.rows, Some(&sheet.numbers), buildos_world::editing::Entered { status, source: &source }).map_err(|why| format!("{other}: {why}"))?;
             say!(told, "{made}: {name}");
             told.push_str(&brought_said(other, &sheet, &brought));
             Ok(Done { said: told, changed: true })
@@ -434,7 +434,7 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
         Kind::PriceList => {
             flags.only(&["--sheet", "--supplier", "--add", "--status", "--source"])?;
             let sheet = table(flags.get("--sheet"))?;
-            let entered = how.as_ref().map(|(status, source)| plumbline_world::editing::Entered { status: *status, source });
+            let entered = how.as_ref().map(|(status, source)| buildos_world::editing::Entered { status: *status, source });
             let brought = tables::prices_in(&mut job, &sheet.rows, Some(&sheet.numbers), flags.get("--supplier"), flags.has("--add"), entered).map_err(|why| format!("{other}: {why}"))?;
             told.push_str(&brought_said(other, &sheet, &brought));
             Ok(Done { said: told, changed: true })
@@ -449,28 +449,28 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
 pub fn plan(mut job: &mut Job, path: &str, storey: &str, name: &str, given: &str, page: usize, status: Status, source: &str) -> Result<String, String> {
             let bytes = std::fs::read(&given).map_err(|e| format!("cannot read {given}: {e}"))?;
             // A closed format is refused by name, whatever the file is called (call 221 point 7).
-            if let Some(why) = plumbline_plans::dxf::closed_format(&bytes, &given) {
+            if let Some(why) = buildos_plans::dxf::closed_format(&bytes, &given) {
                 return Err(why);
             }
             // Kept in the job by its path from the job's folder, so the two can be moved together.
             let kept = from_the_jobs_folder(path, &given)?;
-            Ok(if plumbline_plans::sort_of(&bytes) == Some(plumbline_plans::Sort::Dxf) {
+            Ok(if buildos_plans::sort_of(&bytes) == Some(buildos_plans::Sort::Dxf) {
                 if page != 1 {
                     return Err(format!("{given}: a CAD drawing has one page; page {page} was asked for"));
                 }
                 cad::bring_in(&mut job, &kept, storey, name, &bytes, status, &source).map_err(|why| format!("{given}: {why}"))?
             } else {
-            let read = plumbline_plans::read(&bytes, page).map_err(|why| format!("{given}: {why}"))?;
-            let made = plans::add(&mut job, storey, name, plans::Read { file: &kept, page, bytes: bytes.len() as u64, checksum: &plumbline_plans::checksum(&bytes), size: read.size }, ed::Entered { status, source: &source })?;
+            let read = buildos_plans::read(&bytes, page).map_err(|why| format!("{given}: {why}"))?;
+            let made = plans::add(&mut job, storey, name, plans::Read { file: &kept, page, bytes: bytes.len() as u64, checksum: &buildos_plans::checksum(&bytes), size: read.size }, ed::Entered { status, source: &source })?;
             let mut out = format!("{made}: drawing {name:?}: page {page} of {} of {kept} ({}), {} by {} {}, {}; no scale yet", read.pages, read.sort.said(), view::num(read.size[0]), view::num(read.size[1]), page_unit(read.sort), lines_said(read.lines.len()));
             for lost in &read.lost {
                 out.push_str(&format!("\n  not read: {lost}"));
             }
             // The marks of a marked-up PDF are kept with the sheet (call 227 point 7), and said; a page with none is as it was.
-            if read.sort == plumbline_plans::Sort::Pdf {
-                match plumbline_plans::marks::read(&bytes, page) {
+            if read.sort == buildos_plans::Sort::Pdf {
+                match buildos_plans::marks::read(&bytes, page) {
                     Ok(got) if !got.marks.is_empty() => {
-                        plumbline_world::marks::set_shapes(&mut job, &made, marks::shapes(&marks::file_name(&given), page, &got))?;
+                        buildos_world::marks::set_shapes(&mut job, &made, marks::shapes(&marks::file_name(&given), page, &got))?;
                         out.push_str(&marks::kept_said(&got));
                     }
                     Ok(got) => out.push_str(&marks::kept_said(&got)),
@@ -482,13 +482,13 @@ pub fn plan(mut job: &mut Job, path: &str, storey: &str, name: &str, given: &str
 }
 
 /// My database brought in, whole: a workbook's tabs, the tables of a folder, or the one the program comes with (`starter`).
-fn database_in(job: &mut plumbline_world::Job, other: &str) -> Result<String, String> {
-    use plumbline_world::database::{self, Given};
+fn database_in(job: &mut buildos_world::Job, other: &str) -> Result<String, String> {
+    use buildos_world::database::{self, Given};
     let starter = other == "starter" && !std::path::Path::new(other).exists();
     let (given, from): (Vec<Given>, String) = if starter {
         let mut given = Vec::new();
         for (name, text) in database::starter_files() {
-            let sheet = plumbline_sheets::read(text.as_bytes(), None).map_err(|why| format!("the starter {name}: {why}"))?;
+            let sheet = buildos_sheets::read(text.as_bytes(), None).map_err(|why| format!("the starter {name}: {why}"))?;
             given.push(Given { name: name.to_string(), rows: sheet.rows, numbers: sheet.numbers, lost: Vec::new() });
         }
         (given, "the starter database".to_string())
@@ -505,17 +505,17 @@ fn database_in(job: &mut plumbline_world::Job, other: &str) -> Result<String, St
                 continue;
             }
             let bytes = std::fs::read(&file).map_err(|e| format!("cannot read {}: {e}", file.display()))?;
-            let sheet = plumbline_sheets::read(&bytes, None).map_err(|why| format!("{called}: {why}"))?;
+            let sheet = buildos_sheets::read(&bytes, None).map_err(|why| format!("{called}: {why}"))?;
             given.push(Given { name, rows: sheet.rows, numbers: sheet.numbers, lost: sheet.lost });
         }
         let from = format!("{other} (a folder, {})", count(given.len(), "file", "files"));
         (given, from)
     } else {
         let bytes = std::fs::read(other).map_err(|e| format!("cannot read {other}: {e}"))?;
-        if plumbline_sheets::sort_of(&bytes) != Some(plumbline_sheets::Sort::Xlsx) {
+        if buildos_sheets::sort_of(&bytes) != Some(buildos_sheets::Sort::Xlsx) {
             return Err(format!("{other} is one table: my database is a workbook with a tab for each table, or a folder of tables. For one table, import items, shapes, connections, assemblies or prices"));
         }
-        let given: Vec<Given> = plumbline_sheets::read_tabs(&bytes).map_err(|why| format!("{other}: {why}"))?.into_iter().map(|s| Given { name: s.name, rows: s.rows, numbers: s.numbers, lost: s.lost }).collect();
+        let given: Vec<Given> = buildos_sheets::read_tabs(&bytes).map_err(|why| format!("{other}: {why}"))?.into_iter().map(|s| Given { name: s.name, rows: s.rows, numbers: s.numbers, lost: s.lost }).collect();
         let from = format!("{other} (a workbook, {})", count(given.len(), "tab", "tabs"));
         (given, from)
     };
