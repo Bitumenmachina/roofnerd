@@ -100,9 +100,12 @@ for w in $SOUTH $EAST $NORTH $WEST; do "$P" set "$J" "$w" unit_cost '$4.00/SF' -
 "$P" export estimate "$J" "$T/est1.csv" >/dev/null
 echo "  by hand: the end walls 144 + 40 = 184 SF each, the others 24 x 9 = 216 SF each, no opening: 2 x 184 + 2 x 216 = 800.00 SF, \$3200.00 (it was 720.00 SF, \$2880.00):"
 sum "$T/est1.csv" "Lap siding" "800.00" "3200.00"
-echo "  the weather barrier is bought over it too (800.00 SF), and the sheathing (on face_area + gable_area, the same 144 + 40 and 216) in whole sheets of 32 SF:"
+# The weather barrier, by the roll of 900 SF since call 402, each wall's share and not a whole roll (call 408): the end walls
+# 184 / 900 = 0.2044 each, the others 216 / 900 = 0.2400 each; 800 / 900 = 0.8889, 0.89 to the hundredth. Without the gable
+# it would be 720 / 900 = 0.80: the gable shows in the barrier.
+echo "  the weather barrier is bought over it too (800.00 SF, in rolls of 900 SF: 800 / 900 = 0.89 roll; it was 720 / 900 = 0.80), and the sheathing (on face_area + gable_area, the same 144 + 40 and 216) in whole sheets of 32 SF:"
 echo "  2 x 184 / 32 = 5.75, so 6 sheets each, and 2 x 216 / 32 = 6.75, so 7 each: 2 x 6 + 2 x 7 = 26 sheets (it was 2 x 5 + 2 x 7 = 24):"
-sum "$T/est1.csv" "Weather barrier" "800.00" none
+sum "$T/est1.csv" "Weather barrier" "0.89" none
 sum "$T/est1.csv" "Wall sheathing" "26.00" none
 echo "  the hanging of the siding is hours, with no production rate yet, so its quantity is read on the west wall itself (144 + 40 = 184 SF):"
 "$P" show "$J" "$WEST" > "$T/show-west2.txt"

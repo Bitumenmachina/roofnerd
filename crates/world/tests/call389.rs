@@ -248,11 +248,11 @@ fn y1_the_rows_under_not_in_this_list_are_not_rows_to_quote() {
 #[test]
 fn y3_two_rows_of_one_list_at_two_prices_neither_is_taken_and_both_are_named() {
     let (mut job, _, _) = two_walls();
-    let list = rows("Material,Bought by,Price\nBatt insulation,SF,0.85\nBatt insulation,SF,0.95\nPaint,SF,0.31\nPaint,SF,0.31\n");
+    let list = rows("Material,Bought by,Price\nBatt insulation,SF,0.85\nBatt insulation,SF,0.95\nPaint,gal,0.31\nPaint,gal,0.31\n");
     let b = tables::prices_in(&mut job, &list, None, Some("East Yard"), false, Some(made_up())).unwrap();
     let two = "Batt insulation: rows 2 and 3 of this list give it two prices, $0.85/SF and $0.95/SF; neither was used";
     assert_eq!(b.not_used, [(2, two.to_string()), (3, two.to_string())]);
-    assert_eq!(b.done.iter().filter(|d| d.starts_with("Paint from East Yard: $0.31/SF")).count(), 1, "{:?}", b.done);
+    assert_eq!(b.done.iter().filter(|d| d.starts_with("Paint from East Yard: $0.31/gal")).count(), 1, "{:?}", b.done);
     assert_eq!(b.same, 1);
     let list = price_list(&mut job);
     assert_eq!(quoted_by(&list, "Batt insulation", "East Yard"), None);
@@ -262,7 +262,7 @@ fn y3_two_rows_of_one_list_at_two_prices_neither_is_taken_and_both_are_named() {
 #[test]
 fn y4_a_zero_typed_on_purpose_stands_and_a_lists_zero_brought_in_for_it_does_not() {
     let (mut job, _, _) = two_walls();
-    let set = set_price(&mut job, "Paint", None, Some("$0/SF"), Entered { status: Status::Assumed, source: "owner furnishes" }).unwrap();
+    let set = set_price(&mut job, "Paint", None, Some("$0/gal"), Entered { status: Status::Assumed, source: "owner furnishes" }).unwrap();
     assert!(set.at_nothing);
     let list = price_list(&mut job);
     assert_eq!((row_of(&list, "Paint").price.value, row_of(&list, "Paint").price.source.as_str()), (Some(0.0), "owner furnishes"));
@@ -273,7 +273,7 @@ fn y4_a_zero_typed_on_purpose_stands_and_a_lists_zero_brought_in_for_it_does_not
     assert_eq!(tables::prices_out(&mut other), out);
     // A yard's zero, where whoever brings the list in speaks for it, is not a price.
     let (mut job, _, _) = two_walls();
-    let yard = rows("Material,Bought by,Price\nPaint,SF,0\nLap siding,SF,4.05\n");
+    let yard = rows("Material,Bought by,Price\nPaint,gal,0\nLap siding,SF,4.05\n");
     let b = tables::prices_in(&mut job, &yard, None, Some("East Yard"), false, Some(made_up())).unwrap();
     assert_eq!(b.not_used, [(2, "Paint: $0.00 is not taken from a list as a price; a price of nothing is set by its name, on purpose".to_string())]);
     assert_eq!(b.done.len(), 1, "{:?}", b.done);
@@ -287,7 +287,7 @@ fn y4_a_zero_typed_on_purpose_stands_and_a_lists_zero_brought_in_for_it_does_not
 fn y5_lines_at_nothing_are_counted_once_and_the_estimate_written_out_marks_each() {
     let (mut job, _, _) = two_walls();
     assert_eq!(view::estimate(&mut job).at_nothing, 0);
-    set_price(&mut job, "Paint", None, Some("$0/SF"), Entered { status: Status::Assumed, source: "owner furnishes" }).unwrap();
+    set_price(&mut job, "Paint", None, Some("$0/gal"), Entered { status: Status::Assumed, source: "owner furnishes" }).unwrap();
     job.derive();
     let est = view::estimate(&mut job);
     assert_eq!(est.at_nothing, 2);

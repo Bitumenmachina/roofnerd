@@ -74,10 +74,10 @@ fn point_1_each_tab_is_its_tables_own_rows() {
     assert_eq!(all[3].1, tables::connections_out(&mut job));
     assert_eq!(all[4].1, tables::assemblies_out(&mut job));
     assert_eq!(all[5].1, tables::prices_out(&mut job));
-    // The counts the program holds: 49 items, 50 rows of shapes (14 shapes), 5 rows of connections, 202 rows of assemblies (42 assemblies), 8 price rows.
+    // The counts the program holds: 49 items, 50 rows of shapes (14 shapes), 5 rows of connections, 208 rows of assemblies (43 assemblies; call 402: 202 and 42 before), 8 price rows.
     // call 233: the starter chest grew
     // Call 385 point 3: the Prices tab is the 8 and the starter's 54 materials.
-    assert_eq!(all.iter().map(|(_, r)| r.len() - 1).collect::<Vec<_>>(), [102, 58, 8, 5, 202, 8 + 54], "rows under each tab's headings");
+    assert_eq!(all.iter().map(|(_, r)| r.len() - 1).collect::<Vec<_>>(), [102, 58, 8, 5, 208, 8 + 54], "rows under each tab's headings");
 }
 
 /// Points 2 and 3: brought into an empty job, each tab by its own reader, with counts; written out again it is the same.
@@ -96,7 +96,7 @@ fn points_2_and_3_out_in_and_out_again_is_the_same() {
     // call 233: the starter chest grew
     assert_eq!(tab(&reply, "Items").brought.done.len(), 58);
     assert_eq!(tab(&reply, "Connections").brought.done.len(), 2);
-    assert_eq!(tab(&reply, "Assemblies").brought.done.len(), 42);
+    assert_eq!(tab(&reply, "Assemblies").brought.done.len(), 43);
     assert!(tab(&reply, "Prices").brought.done.len() >= 8);
     for t in &reply.tabs {
         assert!(t.brought.not_used.is_empty(), "{}: {:?}", t.name, t.brought.not_used);
@@ -285,7 +285,7 @@ fn point_5_the_starter_database_is_the_starter_tables_one_by_one() {
     let reply = database::bring_in(&mut whole, &sent, true).unwrap();
     // call 233: the starter chest grew
     assert_eq!(tab(&reply, "Items").brought.done.len(), 57);
-    assert_eq!(tab(&reply, "Assemblies").brought.done.len(), 42);
+    assert_eq!(tab(&reply, "Assemblies").brought.done.len(), 43);
     assert_eq!(file::save(&mut whole), file::save(&mut one), "byte for byte");
 }
 

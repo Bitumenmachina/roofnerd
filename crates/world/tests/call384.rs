@@ -119,7 +119,7 @@ fn m2_m3_one_price_prices_every_line_made_of_it_with_the_lines_waste_and_the_mat
 #[test]
 fn m4_a_suppliers_list_lands_on_every_line_made_of_what_it_names() {
     let (mut job, one, two) = two_walls();
-    let list = "Material,Bought by,Price\nWall sheathing,sheet,17.90\nLap siding,SF,4.10\nGypsum board,sheet,13.95\nWeather barrier,SF,0.32\nCedar shakes,SQ,310\n";
+    let list = "Material,Bought by,Price\nWall sheathing,sheet,17.90\nLap siding,SF,4.10\nGypsum board,sheet,13.95\nWeather barrier,roll,0.32\nCedar shakes,SQ,310\n";
     let brought = tables::prices_in(&mut job, &rows(list), None, Some("North Yard"), false, Some(made_up())).unwrap();
     assert_eq!(brought.done.len(), 4, "{:?}", brought.done);
     assert_eq!(brought.not_used.len(), 1);

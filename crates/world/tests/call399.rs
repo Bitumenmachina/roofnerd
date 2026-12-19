@@ -76,19 +76,19 @@ fn the_east_wall_and_a_partition_come_to_the_figures_worked_by_hand() {
         ("Headers, two plies", 59.25),
         ("Rough sills, 2x6", 6.02),
         ("Wall sheathing", 192.60),
-        ("Weather barrier", 54.56),
+        ("Weather barrier", 48.23),
         ("Batt insulation", 235.60),
         ("Lap siding", 722.10),
         ("Stone veneer wainscot, 3 ft", 2660.00),
         ("Gypsum board, hung and finished", 127.80),
-        ("Paint, two coats", 104.16),
+        ("Paint, two coats", 65.19),
         ("Frame and sheathe the wall", 406.00),
         ("Hang the siding", 298.80),
     ] {
         assert_eq!(amount(&est, east, line), Some(want), "the east wall's {line:?}");
     }
     let part = "wall-0016";
-    for (line, want) in [("Studs, 2x4 at 16 in", 45.65), ("Plates, 2x4", 26.70), ("Gypsum board, both sides", 113.60), ("Paint, both sides", 90.72), ("Frame the partition", 104.40)] {
+    for (line, want) in [("Studs, 2x4 at 16 in", 45.65), ("Plates, 2x4", 26.70), ("Gypsum board, both sides", 113.60), ("Paint, both sides", 56.78), ("Frame the partition", 104.40)] {
         assert_eq!(amount(&est, part, line), Some(want), "the partition's {line:?}");
     }
     // The framing labor is in hours: 108 SF at 60 SF/hr.
@@ -170,11 +170,11 @@ fn the_roof_is_framed_and_the_floor_is_not_framed_twice() {
     assert!(have.iter().all(|(n, _)| n != "Floor framing"), "no Floor framing material is made");
     // The recap, as worked by hand.
     let row = |c: Class| est.classes.iter().find(|x| x.class == c).and_then(|x| x.total.value).map(|x| (x * 100.0).round() / 100.0);
-    assert_eq!(row(Class::Material), Some(128_619.87));
+    assert_eq!(row(Class::Material), Some(127_391.15));
     // Round 3: the four planes' labor is rounded plane by plane and added as shown, one cent over round 2.
     assert_eq!(row(Class::Labor), Some(23_149.80));
-    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(338_383.90));
-    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(402_000.07));
+    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(337_155.18));
+    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(400_540.36));
 }
 
 #[test]

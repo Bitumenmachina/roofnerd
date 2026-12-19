@@ -139,25 +139,36 @@ check y2e "$([ $RC = 0 ] && [ "$(has "$(entry "$("$P" price "$J2c" list 2>&1)" "
 # ---- y3. Two rows, two prices ----
 echo "== y3"
 J3="$T/east.json"; cp "$T/drawn.json" "$J3"
-printf 'Material,Bought by,Price\nBatt insulation,SF,0.85\nBatt insulation,SF,0.95\nPaint,SF,0.31\nPaint,SF,0.31\n' > "$T/east.csv"
+printf 'Material,Bought by,Price\nBatt insulation,SF,0.85\nBatt insulation,SF,0.95\nPaint,gal,46.00\nPaint,gal,46.00\n' > "$T/east.csv"
 OUT="$("$P" import prices "$J3" "$T/east.csv" --supplier "East Yard" "${A[@]}" 2>&1)"; RC=$?
 TWO="Batt insulation: rows 2 and 3 of this list give it two prices, \$0.85/SF and \$0.95/SF; neither was used"
 LIST="$("$P" price "$J3" list 2>&1)"
-check y3 "$([ $RC = 0 ] && [ "$(grep -cF "$TWO" <<<"$OUT")" = 2 ] && [ "$(grep -cE '^    Paint from East Yard: \$0.31/SF' <<<"$OUT")" = 1 ] && [ "$(has "$(entry "$LIST" "Batt insulation")" "East Yard   has not quoted it")" = yes ] && echo yes || echo no)" "exit $RC; $(grep -F 'two prices' <<<"$OUT" | sed -n 1p | tr -s ' '); $(grep -F 'Paint from East Yard' <<<"$OUT" | tr -s ' ' | cut -c1-80)"
+check y3 "$([ $RC = 0 ] && [ "$(grep -cF "$TWO" <<<"$OUT")" = 2 ] && [ "$(grep -cE '^    Paint from East Yard: \$46.00/gal' <<<"$OUT")" = 1 ] && [ "$(has "$(entry "$LIST" "Batt insulation")" "East Yard   has not quoted it")" = yes ] && echo yes || echo no)" "exit $RC; $(grep -F 'two prices' <<<"$OUT" | sed -n 1p | tr -s ' '); $(grep -F 'Paint from East Yard' <<<"$OUT" | tr -s ' ' | cut -c1-80)"
 
 # ---- y4. A zero somebody typed on purpose still stands ----
 echo "== y4"
 J4="$T/zero.json"; cp "$T/drawn.json" "$J4"
-OUT="$("$P" set "$J4" Paint price '$0/SF' --status Assumed --source "owner furnishes" 2>&1)"; RC=$?
-check y4a "$([ $RC = 0 ] && [ "$(has "$(entry "$("$P" price "$J4" list 2>&1)" "Paint")" "estimator   ~ \$0.00/SF (owner furnishes)")" = yes ] && echo yes || echo no)" "\$0 typed for Paint: exit $RC; $(grep -F estimator <<<"$(entry "$("$P" price "$J4" list 2>&1)" "Paint")" | tr -s ' ')"
+OUT="$("$P" set "$J4" Paint price '$0/gal' --status Assumed --source "owner furnishes" 2>&1)"; RC=$?
+check y4a "$([ $RC = 0 ] && [ "$(has "$(entry "$("$P" price "$J4" list 2>&1)" "Paint")" "estimator   ~ \$0.00/gal (owner furnishes)")" = yes ] && echo yes || echo no)" "\$0 typed for Paint: exit $RC; $(grep -F estimator <<<"$(entry "$("$P" price "$J4" list 2>&1)" "Paint")" | tr -s ' ')"
 "$P" export database "$J4" "$T/d1.xlsx" >/dev/null 2>&1
 "$P" export database "$J4" "$T/d1" >/dev/null 2>&1
 J4b="$T/empty.json"; "$P" new "$J4b" "An empty made-up job (not a real job)" >/dev/null
 OUT="$("$P" import database "$J4b" "$T/d1.xlsx" 2>&1)"; RC=$?
 "$P" export database "$J4b" "$T/d2.xlsx" >/dev/null 2>&1
 "$P" export database "$J4b" "$T/d2" >/dev/null 2>&1
-check y4b "$([ $RC = 0 ] && [ "$(has "$(entry "$("$P" price "$J4b" list 2>&1)" "Paint")" "estimator   ~ \$0.00/SF (owner furnishes)")" = yes ] && cmp -s "$T/d1.xlsx" "$T/d2.xlsx" && diff -r "$T/d1" "$T/d2" >/dev/null && echo yes || echo no)" "into an empty job: exit $RC; Paint $(grep -F estimator <<<"$(entry "$("$P" price "$J4b" list 2>&1)" "Paint")" | tr -s ' '); the workbook $(cmp -s "$T/d1.xlsx" "$T/d2.xlsx" && echo "the same, byte for byte" || echo "differs"); the folder $(diff -r "$T/d1" "$T/d2" >/dev/null && echo "the same" || echo "differs")"
-printf 'Material,Bought by,Price\nPaint,SF,0\n' > "$T/zero.csv"
+# The two workbooks are the same in every part but the one that holds the second each was written in (docProps/core.xml):
+# byte for byte, this point failed whenever the two were written in two seconds (seen one run in five, 2026-12-19).
+same_book() { python3 - "$1" "$2" <<'PY'
+import sys, zipfile
+def parts(p):
+    z = zipfile.ZipFile(p)
+    return {n: z.read(n) for n in z.namelist() if n != "docProps/core.xml"}
+a, b = parts(sys.argv[1]), parts(sys.argv[2])
+sys.exit(0 if a and a == b else 1)
+PY
+}
+check y4b "$([ $RC = 0 ] && [ "$(has "$(entry "$("$P" price "$J4b" list 2>&1)" "Paint")" "estimator   ~ \$0.00/gal (owner furnishes)")" = yes ] && same_book "$T/d1.xlsx" "$T/d2.xlsx" && diff -r "$T/d1" "$T/d2" >/dev/null && echo yes || echo no)" "into an empty job: exit $RC; Paint $(grep -F estimator <<<"$(entry "$("$P" price "$J4b" list 2>&1)" "Paint")" | tr -s ' '); the workbook $(cmp -s "$T/d1.xlsx" "$T/d2.xlsx" && echo "the same, byte for byte" || echo "differs"); the folder $(diff -r "$T/d1" "$T/d2" >/dev/null && echo "the same" || echo "differs")"
+printf 'Material,Bought by,Price\nPaint,gal,0\n' > "$T/zero.csv"
 J4c="$T/zero-yard.json"; cp "$T/drawn.json" "$J4c"
 OUT="$("$P" import prices "$J4c" "$T/zero.csv" --supplier "East Yard" "${A[@]}" 2>&1)"; RC=$?
 check y4c "$([ $RC = 0 ] && [ "$(has "$OUT" "row 2: Paint: \$0.00 is not taken from a list as a price; a price of nothing is set by its name, on purpose")" = yes ] && [ "$(has "$(entry "$("$P" price "$J4c" list 2>&1)" "Paint")" "estimator   ? no price")" = yes ] && echo yes || echo no)" "a yard's row at 0: exit $RC; $(grep -F 'Paint:' <<<"$OUT" | tr -s ' ')"

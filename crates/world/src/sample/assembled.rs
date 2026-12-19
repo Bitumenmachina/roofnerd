@@ -45,18 +45,20 @@ pub const QUOTED_BY_ALL: [(&str, &str, [f64; 3]); 14] = [
 /// What the millwork yard (the third) alone quotes: the siding and the trim.
 pub const QUOTED_BY_MILLWORK: [(&str, &str, f64); 6] = [("Lap siding", "SF", 4.35), ("Corner board", "LF", 2.85), ("Exterior casing", "LF", 2.40), ("Fascia", "LF", 3.10), ("Soffit", "SF", 3.65), ("Base and trim", "LF", 3.20)];
 
-/// The estimator's own price for each other material the starter's lines are made of (Assumed, `BOOK`).
+/// The estimator's own price for each other material the starter's lines are made of (Assumed, `BOOK`). Paint is bought by
+/// the gallon and the weather barrier, the underlayment and the vapor barrier by the roll, as the starter orders them (call
+/// 402, contract 402L).
 pub const OWN_PRICES: [(&str, &str); 18] = [
     ("Gravel base, 4 in", "$38/CY"),
-    ("Vapor barrier", "$0.12/SF"),
+    ("Vapor barrier", "$340/roll"),
     ("Welded wire reinforcing", "$0.28/SF"),
     ("Concrete, 4 in slab", "$165/CY"),
-    ("Weather barrier", "$0.22/SF"),
+    ("Weather barrier", "$175/roll"),
     ("Batt insulation", "$0.95/SF"),
-    ("Paint", "$0.42/SF"),
+    ("Paint", "$46/gal"),
     ("Hardwood flooring", "$7.80/SF"),
     ("Tile flooring", "$6.40/SF"),
-    ("Underlayment", "$0.48/SF"),
+    ("Underlayment", "$95/roll"),
     ("Steel ridge beam", "$38/LF"),
     ("Downspout", "$64/EA"),
     ("Door hardware", "$145/EA"),
@@ -246,7 +248,7 @@ pub fn house_assembled() -> Job {
         (named_type("Framed floor, 12 in"), "Framed floor"),
         (named_type("Outside wall, 6 in"), "Exterior wall, 2x6, lap siding"),
         (named_type("Partition, 4 1/2 in"), "Interior partition, 2x4"),
-        (named_type("Wet wall, 6 in"), "Interior partition, 2x4"),
+        (named_type("Wet wall, 6 in"), "Interior partition, 2x6"),
         (footing_type.clone(), "Strip footing, formed, two #4 bars"),
         (foundation_type.clone(), "Foundation wall, poured concrete"),
     ]
@@ -309,17 +311,13 @@ pub fn house_assembled() -> Job {
 
     // ---- remove-line: no partition of the house has a window, so no rough sill is bought for one ----
     // The model says what each comes to; a line that comes to nothing is taken off, as a person takes it off, so that the
-    // yard is not asked to quote 0 LF of a 2x4 sill.
+    // yard is not asked to quote 0 LF of a sill: 2x4 on the partitions, 2x6 on the wet walls (every outside wall has a
+    // window). The starter's framed floor no longer has a "Floor framing" line beside its joists, rim and subfloor (call
+    // 402), so nothing is taken off a floor.
     job.derive();
-    let nothing: Vec<String> = crate::view::estimate(&mut job).lines.iter().filter(|l| l.description == "Rough sills, 2x4" && l.quantity.value == Some(0.0)).map(|l| l.path.clone()).collect();
-    for path in &nothing {
-        job.remove_line(path, "Rough sills, 2x4").expect(OK);
-    }
-    // The starter's framed floor prices "Floor framing" per SF beside its joists, rim and subfloor: the floor would be
-    // framed twice (call 402). It is taken off each framed floor.
-    let framed: Vec<String> = crate::view::estimate(&mut job).lines.iter().filter(|l| l.description == "Floor framing").map(|l| l.path.clone()).collect();
-    for path in &framed {
-        job.remove_line(path, "Floor framing").expect(OK);
+    let nothing: Vec<(String, String)> = crate::view::estimate(&mut job).lines.iter().filter(|l| matches!(l.description.as_str(), "Rough sills, 2x4" | "Rough sills, 2x6") && l.quantity.value == Some(0.0)).map(|l| (l.path.clone(), l.description.clone())).collect();
+    for (path, line) in &nothing {
+        job.remove_line(path, line).expect(OK);
     }
 
     // ---- line, made_of, set ... order|unit_cost: the roof's framing, which no assembly used here prices (call 402) ----

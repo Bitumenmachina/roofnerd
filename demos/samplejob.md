@@ -249,3 +249,156 @@ $29,777.78 and the price $402,000.07. Each is one cent, or 0.0002 hr, over round
 the cent is the four planes' labor rounded plane by plane. Material, Subcontract,
 Supervision and General conditions are as in round 2. s9 holds these figures and
 checks that "counted twice" appears nowhere in the estimate.
+
+## Round 4 (call 402, contract 402L): the starter's rows a yard can quote
+
+The starter changes (`demos/starterrows.md` has the rows and the makers' pages), and
+the sample follows. Worked by hand from the program's figures of round 3, before the
+code.
+
+**1. "Floor framing" is not in the starter.** The sample no longer takes it off (it is
+not there). Nothing moves.
+
+**2. The wet walls are "Interior partition, 2x6".** Two wet walls, one a floor, each
+with no opening: the same layout as before, in 2x6: round 3 orders 10 studs (with the
+10 % for culls) and plates in 3 pieces of 16 ft on each. Their "Rough sills, 2x6" come to 0 LF and are taken off as the 2x4 sills are.
+
+| wet wall | studs ordered | was 2x4 | now 2x6 | plates ordered | was | now | moves |
+| first floor (wall-0017) | 10 EA | $41.50 | 10 x 6.85 = $68.50 | 3 pieces | $26.70 | 3 x 13.60 = $40.80 | +27.00 + 14.10 = +41.10 |
+| second floor (wall-0052) | 10 EA | $41.50 | $68.50 | 3 pieces | $26.70 | $40.80 | +41.10 |
+
+The two: **+$82.20**. Gypsum board, paint and the framing labor are as they were.
+
+**3. Paint by the gallon, the weather barrier, the underlayment and the vapor barrier by
+the roll.** Each line is ordered by itself, whole ones. The estimator's made-up prices
+(Assumed, "made-up price book"): Paint **$46.00/gal**, Weather barrier **$175.00/roll**,
+Underlayment **$95.00/roll**, Vapor barrier **$340.00/roll**.
+
+Paint, at 175 SF/gal, each wall's figure of round 3 over 175, rounded up:
+
+| wall | first floor SF: gal | second floor SF: gal |
+| south | 329.99: 1.886, 2 | 287.50: 1.643, 2 |
+| east | 248.00: 1.417, 2 | 220.00: 1.257, 2 |
+| north | 370.00: 2.114, 3 | 330.00: 1.886, 2 |
+| west | 248.00: 1.417, 2 | 220.00: 1.257, 2 |
+| hall partition | 615.41: 3.517, 4 | 535.41: 3.059, 4 |
+| partition at 14 | 182.65: 1.044, 2 | 158.65: 0.907, 1 |
+| partition at 24 | 216.00: 1.234, 2 | 192.00: 1.097, 2 |
+| wet wall | 180.00: 1.029, 2 | 160.00: 0.914, 1 |
+| the floor | 19 gal | 16 gal |
+
+35 gal x $46.00 = $1,610.00, against round 3's sixteen amounts at $0.42/SF, $1,887.31:
+**-$277.31**.
+
+Weather barrier, at 900 SF/roll: the eight outside walls, 220 to 370 SF each, 1 roll
+each: 8 x $175.00 = $1,400.00, against $495.77: **+$904.23**.
+
+Underlayment, at 1000 SF/roll: the four planes, 452.8038 and 251.5576 SF, 1 roll each: 4
+x $95.00 = $380.00, against $676.20: **-$296.20**.
+
+Vapor barrier under the slab, at 2,940 SF/roll: 1,120 SF, 1 roll: $340.00, against
+$134.40: **+$205.60**.
+
+The east wall (wall-0011): Weather barrier 1 roll, $175.00 (was $54.56); Paint, two
+coats 2 gal, $92.00 (was $104.16); its total $5,255.54 + 120.44 - 12.16 = $5,363.82.
+The partition at 24 (wall-0016): Paint, both sides 2 gal, $92.00 (was $90.72); its
+total $381.07 + 1.28 = $382.35.
+
+**What the recap moves by** (before: round 3):
+
+| row | before | moves | after, by hand |
+| Material | $128,619.87, 344 lines | +82.20 - 277.31 + 904.23 - 296.20 + 205.60 = +618.52 | $129,238.39, 344 lines |
+| Labor | $23,149.80, 413.0586 hr | 0 | $23,149.80, 413.0586 hr |
+| Supervision, Subcontract, General conditions | as round 3 | 0 | as round 3 |
+| Job cost | $338,383.90, 628 lines | +618.52 | $339,002.42, 628 lines |
+| Overhead at 10 % | $33,838.39 | | 339,002.42 x 0.10 = $33,900.24 |
+| Profit at 8 % (on cost and overhead) | $29,777.78 | | 372,902.66 x 0.08 = $29,832.21 |
+| Price | $402,000.07 | +734.80 | $402,734.87 |
+
+The yard's sheet now has the wet walls' plates beside the outside walls': **Plate,
+2x6** 60 + 2 x 3 = **66 pieces**, and the five typed prices of s5 move the Material row
+by -42.00 - 66 x 0.50 + 24.00 - 54.00 - 510.00 = **-$615.00**. (Written first as "still
+60 pieces and -$612.00": the hand missed that the wet walls' plates are now Plate, 2x6;
+the program's first run said 66 and -615.00, and the hand figure was corrected, not
+the program.) The yard's sheet orders Paint in gal and the three others in rolls, so
+s4 takes "gal" among the units a yard sells by. Each line ordered by itself buys a
+roll of weather barrier for each wall, 8 rolls where the eight walls' 2,254 SF would
+take 3: that is the program's rule for every line (round 1), and is said, not changed,
+here.
+
+**Points moved**: s3a (the east wall's two lines), s3c (the partition's paint), s4
+(the unit gal; Plate, 2x6 66 pieces), s5 (-$615.00), s9 (the recap). **Added**: s11,
+the wet walls are 2x6 (their studs, plates, no sill line), and the four materials are
+bought by the gal or the roll at the estimator's price.
+
+## Round 5 (call 408): a line carries its share of a roll or a gallon
+
+Call 408 takes "whole ones only" off the thirteen rows of round 4: each line now carries
+its share, SF over the coverage, at the same made-up prices ($46.00/gal, $175.00/roll,
+$95.00/roll, $340.00/roll). Each amount is the share times the price, to the cent. By
+hand, from round 4's figures, line by line:
+
+| line | SF | share | amount | round 4 | moves |
+| Paint, south (1st) | 329.99 | 1.8857 gal | $86.74 | $92.00 | -5.26 |
+| Paint, east (1st) | 248.00 | 1.4171 gal | $65.19 | $92.00 | -26.81 |
+| Paint, north (1st) | 370.00 | 2.1143 gal | $97.26 | $138.00 | -40.74 |
+| Paint, west (1st) | 248.00 | 1.4171 gal | $65.19 | $92.00 | -26.81 |
+| Paint, hall partition (1st) | 615.41 (615.4144 held) | 3.5167 gal | $161.77 | $184.00 | -22.23 |
+| Paint, partition at 14 (1st) | 182.65 | 1.0437 gal | $48.01 | $92.00 | -43.99 |
+| Paint, partition at 24 (1st) | 216.00 | 1.2343 gal | $56.78 | $92.00 | -35.22 |
+| Paint, wet wall (1st) | 180.00 | 1.0286 gal | $47.32 | $92.00 | -44.68 |
+| Paint, south (2nd) | 287.50 | 1.6429 gal | $75.57 | $92.00 | -16.43 |
+| Paint, east (2nd) | 220.00 | 1.2571 gal | $57.83 | $92.00 | -34.17 |
+| Paint, north (2nd) | 330.00 | 1.8857 gal | $86.74 | $92.00 | -5.26 |
+| Paint, west (2nd) | 220.00 | 1.2571 gal | $57.83 | $92.00 | -34.17 |
+| Paint, hall partition (2nd) | 535.41 | 3.0595 gal | $140.74 | $184.00 | -43.26 |
+| Paint, partition at 14 (2nd) | 158.65 | 0.9066 gal | $41.70 | $46.00 | -4.30 |
+| Paint, partition at 24 (2nd) | 192.00 | 1.0971 gal | $50.47 | $92.00 | -41.53 |
+| Paint, wet wall (2nd) | 160.00 | 0.9143 gal | $42.06 | $46.00 | -3.94 |
+| **Paint, the sixteen** | | 25.6778 gal | $1,181.20 | $1,610.00 | **-428.80** |
+| Weather barrier, south (1st) | 329.99 | 0.3667 roll | $64.17 | $175.00 | -110.83 |
+| Weather barrier, east (1st) | 248.00 | 0.2756 roll | $48.23 | $175.00 | -126.77 |
+| Weather barrier, north (1st) | 370.00 | 0.4111 roll | $71.94 | $175.00 | -103.06 |
+| Weather barrier, west (1st) | 248.00 | 0.2756 roll | $48.23 | $175.00 | -126.77 |
+| Weather barrier, south (2nd) | 287.50 | 0.3194 roll | $55.90 | $175.00 | -119.10 |
+| Weather barrier, east (2nd) | 220.00 | 0.2444 roll | $42.77 | $175.00 | -132.23 |
+| Weather barrier, north (2nd) | 330.00 | 0.3667 roll | $64.17 | $175.00 | -110.83 |
+| Weather barrier, west (2nd) | 220.00 | 0.2444 roll | $42.77 | $175.00 | -132.23 |
+| **Weather barrier, the eight** | 2,253.49 | 2.5039 roll | $438.18 | $1,400.00 | **-961.82** |
+| Underlayment, south and north planes | 452.8038 each | 0.4528 roll each | $43.02 each | $95.00 each | -51.98 each |
+| Underlayment, east and west planes | 251.5576 each | 0.2516 roll each | $23.90 each | $95.00 each | -71.10 each |
+| **Underlayment, the four** | 1,408.7228 | 1.4088 roll (four shares at four places) | $133.84 | $380.00 | **-246.16** |
+| **Vapor barrier under the slab** | 1,120.00 | 0.3810 roll | $129.54 | $340.00 | **-210.46** |
+
+(Written first from the share unrounded, to the cent: the wet wall's paint $47.31, five of
+the weather barrier's eight a cent the other way, the vapor barrier $129.52, Material
+$127,391.10. The program prices the share as it is shown, at four places, times the
+price: 0.3810 x 340 = $129.54, 0.2756 x 175 = $48.23. And the hall partition's paint is
+615.4144 SF held (615.41 on the sheet), 3.5167 gal, $161.77: the hand had read the
+sheet's two places. The figures above are the program's reading, worked again by hand;
+the hand was off, not the program.)
+
+The east wall (wall-0011): Weather barrier 0.2756 roll, $48.23; Paint, two coats 1.4171
+gal, $65.19; its total $5,363.82 - 126.77 - 26.81 = $5,210.24. The partition at 24
+(wall-0016): Paint, both sides 1.2343 gal, $56.78; its total $382.35 - 35.22 = $347.13.
+
+**The recap** (before: round 4):
+
+| row | round 4 | moves | round 5, by hand |
+| Material | $129,238.39 | -428.80 - 961.82 - 246.16 - 210.46 = -1,847.24 | $127,391.15, 344 lines |
+| Labor, Supervision, Subcontract, General conditions | as round 4 | 0 | as round 4 |
+| Job cost | $339,002.42 | -1,847.24 | $337,155.18, 628 lines |
+| Overhead at 10 % | $33,900.24 | | $33,715.52 |
+| Profit at 8 % | $29,832.21 | | 370,870.70 x 0.08 = $29,669.66 |
+| Price | $402,734.87 | -2,194.51 | $400,540.36 |
+
+**What a yard is asked for.** The yard's sheet sums the shares: Paint 25.6778 gal,
+Weather barrier 2.5039 rolls, Underlayment 1.4088 rolls, Vapor barrier 0.3810 roll. The
+job's total is not rounded (call 408 point 2: owed, the lead's), so the estimate is under
+what would be bought by less than one of each: Paint 0.3222 gal ($14.82), Weather barrier
+0.4961 roll ($86.82), Underlayment 0.5912 roll ($56.16), Vapor barrier 0.6190 roll
+($210.46).
+
+**Points moved**: s3a (the east wall's two lines), s3c (the partition's paint), s9 (the
+recap), s11 (wording only). **Added to s11**: the job's weather barrier on the yard's
+sheet is the sum of the eight shares, 2.50 rolls (by hand 2.5039).

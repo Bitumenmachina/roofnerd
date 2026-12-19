@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The starter library of assemblies (library/sixteen-divisions.csv): 42 assemblies (call 196: Bought and set) with a
+# The starter library of assemblies (library/sixteen-divisions.csv): 43 assemblies (call 196: Bought and set; call 402: the 2x6 partition) with a
 # line in every one of the sixteen divisions, labor lines among them, and no price and
 # no production rate in it. It is brought into an
 # empty job, its assemblies are applied to a small made-up house, the takeoff comes out
@@ -36,11 +36,11 @@ assert all(not r[cost] and not r[division] for r in lines if r[made]), "a line m
 assert not any(re.search(r"\$\s*\d", cell) for r in lines for cell in r), "a dollar figure in the library"
 assert all(r[ctype] for r in lines) and all(r[division] for r in own), "a line with no cost type or no division"
 labor = [r for r in lines if r[ctype] == "Labor"]
-assert len(labor) == 29 and all(r[head.index("Ordered by")] == "hr" and r[head.index("Ordered at")].startswith("unknown ") for r in labor), "a labor line with a production rate in it"
+assert len(labor) == 30 and all(r[head.index("Ordered by")] == "hr" and r[head.index("Ordered at")].startswith("unknown ") for r in labor), "a labor line with a production rate in it"
 print("    %d labor lines, each in hours with no production rate and no wage: how fast a crew goes is the estimator's own" % len(labor))
 print("    %d assemblies, %d lines, a line in each of divisions %s; every unit cost is $?, and no dollar figure is in the file"
       % (len({r[0] for r in lines}), len(lines), ", ".join(str(d) for d in sorted({int(r[division]) for r in own}))))
-assert sorted({int(r[division]) for r in own}) == list(range(1, 17)) and len({r[0] for r in lines}) == 42 and len(lines) == 202
+assert sorted({int(r[division]) for r in own}) == list(range(1, 17)) and len({r[0] for r in lines}) == 43 and len(lines) == 208
 PY
 
 echo
@@ -70,9 +70,9 @@ ALL="$("$P" show "$J")"
 of() { grep -oE "$1-[0-9]+" <<<"$ALL" | sort -u; }
 
 echo
-echo "== The library comes in: 42 assemblies, none refused =="
+echo "== The library comes in: 43 assemblies, none refused =="
 OUT="$("$P" import assemblies "$J" "$LIB")"; echo "$OUT" | grep -E "rows|set:|same|not used" | sed 's/^/  /'
-says "all of them" "set: 42"
+says "all of them" "set: 43"
 says "none refused" "not used: 0"
 
 echo

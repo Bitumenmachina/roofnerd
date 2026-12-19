@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# The starter's rows a yard can quote, and a floor framed once (DECISIONS.md call 402, contract 402L; the job, the steps and
+# the figures are in demos/starterrows.md, written before it was built). From an empty job, at the command line a person
+# uses; every figure is made up.
+# Run from the root:  demos/starterrows.sh      BUILDOS_BIN=<a folder holding a built buildos> uses that one and builds nothing.
+# Every point says PASS or FAIL with what it read; the script ends non-zero if any is FAIL. On the starter as it was, r1, r2
+# and r4 to r7 fail and r3 is refused.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos || exit 1; fi
+P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"
+T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+FAILS=0
+pass() { echo "PASS $1: $2"; }
+fail() { echo "FAIL $1: $2"; FAILS=$((FAILS + 1)); }
+check() { if [ "$2" = yes ]; then pass "$1" "$3"; else fail "$1" "$3"; fi; }
+has() { grep -qF -- "$2" <<<"$1" && echo yes || echo no; }
+first() { grep -oE '[a-z]+-[0-9]{4}' <<<"$1" | sed -n 1p; }
+# The first line of a text, cut short (never `head` under pipefail: call 382).
+one() { local x="${1%%$'\n'*}"; echo "${x:0:170}"; }
+A=(--status Assumed --source made-up)
+# What one cost line of one thing orders, as the estimate sheet has it: `ordered <estimate> <path> <line>` gives "1.2343 gal" or "11.00 EA".
+ordered() { awk -v t="($2)" -v l="  $3 " '/^[^ ]/ {on=index($0, t) > 0; next} on && index($0, l) == 1 {print; exit}' <<<"$1" | sed "s/^  $3 *//" | grep -oE '[0-9,]+\.[0-9]{2,4} [A-Za-z]+' | sed -n 1p; }
+# What one line orders as the thing's own figures have it, to four places (the sheet of a job with no price shows two):
+# `to_order <path> <line>` gives "1.2343 gal".
+to_order() { "$P" show "$J" "$1" | grep -F "to order: $2 " | sed -n 1p | sed "s/.*to order: $2 *//" | grep -oE '^[0-9,]+\.[0-9]+ [A-Za-z]+'; }
+# The lines of one thing on the estimate sheet, by name, parted by ";".
+lines_of() { awk -v t="($2)" '/^[^ ]/ {on=index($0, t) > 0; next} on && /^  [^ ]/' <<<"$1" | sed -E 's/^  //; s/ {2,}.*//' | paste -sd';'; }
+# A CSV file's rows, one a line, cells parted by "|".
+rows() { python3 -I -c 'import csv,sys; [print("|".join(r)) for r in csv.reader(open(sys.argv[1]))]' "$1"; }
+
+J="$T/job.json"
+"$P" new "$J" "Starter rows (not a real job)" >/dev/null
+
+# ---- r1. The starter comes in: 43 assemblies, the 2x6 partition after the 2x4, no Floor framing ----
+echo "== r1"
+IN="$("$P" import assemblies "$J" starter 2>&1)"
+"$P" export assemblies "$J" "$T/lib.csv" >/dev/null 2>&1
+LIB="$(rows "$T/lib.csv")"
+ORDER="$(cut -d'|' -f1 <<<"$LIB" | uniq | grep -nE '^Interior partition, 2x(4|6)$' | tr '\n' ' ')"
+FF="$(grep -cE '^Framed floor\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|Floor framing\|' <<<"$LIB")"
+FROWS="$(grep -E '^Framed floor\|' <<<"$LIB" | cut -d'|' -f8 | paste -sd';')"
+check r1 "$([ "$(has "$IN" "set: 43")" = yes ] && [ "$(sed -E 's/:Interior partition, 2x[46]//g' <<<"$ORDER" | awk '{print ($2 == $1 + 1) ? "next" : "not"}')" = next ] && [ "$(grep -o 'Interior partition, 2x[46]' <<<"$ORDER" | paste -sd'/')" = "Interior partition, 2x4/Interior partition, 2x6" ] && [ "$FF" = 0 ] && echo yes || echo no)" "$(grep -oE 'set: [0-9]+' <<<"$IN") (by hand 43); the two partitions, in the order written out: ${ORDER% }; Framed floor's rows: $FROWS (by hand no Floor framing)"
+
+# ---- The job, drawn as demos/starterrows.md has it ----
+G="$(first "$("$P" level "$J" ground --elevation "0 ft" --height "9 ft" "${A[@]}")")"
+U="$(first "$("$P" level "$J" upper --elevation "9 ft" --height "9 ft" "${A[@]}")")"
+OT="$(first "$("$P" type "$J" wall "Outside, 6 in" --thickness "6 in" "${A[@]}")")"
+WT="$(first "$("$P" type "$J" wall "Wet wall, 6 in" --thickness "6 in" "${A[@]}")")"
+WALL="$(first "$("$P" wall "$J" "$G" "$OT" --points "0,0 30,0" --height "9 ft" "${A[@]}")")"
+WINT="$(first "$("$P" type "$J" window "Window, 3 ft" --width "3 ft" --height "4 ft" "${A[@]}")")"
+"$P" window "$J" "$WALL" "$WINT" --offset "12 ft" --sill "3 ft" "${A[@]}" >/dev/null
+WET="$(first "$("$P" wall "$J" "$G" "$WT" --points "40,0 52,0" --height "9 ft" "${A[@]}")")"
+FT="$(first "$("$P" type "$J" floor "Floor, 12 in" --thickness "12 in" "${A[@]}")")"
+FLOOR="$(first "$("$P" floor "$J" "$U" "$FT" --points "0,10 20,10 20,26 0,26" "${A[@]}")")"
+ST="$(first "$("$P" type "$J" floor "Slab, 4 in" --thickness "4 in" "${A[@]}")")"
+SLAB="$(first "$("$P" floor "$J" "$G" "$ST" --points "100,50 160,50 160,110 100,110" "${A[@]}")")"
+ROOF="$(first "$("$P" roof "$J" "Main roof" --points "100,0 160,0 160,40 100,40" --pitch 6:12 --eave-height "9 ft" "${A[@]}")")"
+"$P" set "$J" "$ROOF" edge:2 gable "${A[@]}" >/dev/null
+"$P" set "$J" "$ROOF" edge:4 gable "${A[@]}" >/dev/null
+"$P" set "$J" "Outside, 6 in" priced_as "Exterior wall, 2x6, lap siding" >/dev/null
+WETSAID="$("$P" set "$J" "Wet wall, 6 in" priced_as "Interior partition, 2x6" 2>&1)"; WETRC=$?
+"$P" set "$J" "Floor, 12 in" priced_as "Framed floor" >/dev/null
+"$P" set "$J" "Slab, 4 in" priced_as "Slab on grade, 4 in" >/dev/null
+"$P" apply "$J" "roof planes" "Asphalt shingle roof" >/dev/null
+EST="$("$P" estimate "$J" 2>&1)"
+PLANES="$(grep -oE '\(plane-[0-9]{4}\)' <<<"$EST" | tr -d '()' | sort -u | tr '\n' ' ')"
+echo "drawn: wall $WALL, wet wall $WET, framed floor $FLOOR, slab $SLAB, roof $ROOF, its planes $PLANES"
+
+# ---- r2. The framed floor, framed once ----
+echo "== r2"
+FL="$(lines_of "$EST" "$FLOOR")"
+GOT="$(ordered "$EST" "$FLOOR" "Subfloor") / $(ordered "$EST" "$FLOOR" "Floor joists, 2x10 at 16 in") / $(ordered "$EST" "$FLOOR" "Rim joist")"
+check r2 "$([ "$FL" = "Subfloor;Floor joists, 2x10 at 16 in;Rim joist;Frame the floor and lay the subfloor" ] && [ "$GOT" = "10.00 sheet / 16.00 EA / 40.00 LF" ] && echo yes || echo no)" "the floor's lines: $FL (by hand the four, no Floor framing); $GOT (by hand 10 sheets / 16 EA / 40 LF)"
+
+# ---- r3. The wet wall as a 2x6 partition ----
+echo "== r3"
+WL="$(lines_of "$EST" "$WET")"
+GOT=""; for l in "Studs, 2x6 at 16 in" "Plates, 2x6" "Headers, two plies" "Rough sills, 2x6" "Gypsum board, both sides"; do GOT="$GOT$(ordered "$EST" "$WET" "$l");"; done
+GOT="$GOT$(to_order "$WET" "Paint, both sides");"
+MADE="$(awk -v t="($WET)" '/^[^ ]/ {on=index($0, t) > 0; next} on' <<<"$EST" | grep -oE 'made of "[^"]+"' | sort -u | paste -sd';')"
+check r3 "$([ $WETRC = 0 ] && [ "$WL" = "Studs, 2x6 at 16 in;Plates, 2x6;Headers, two plies;Rough sills, 2x6;Gypsum board, both sides;Paint, both sides;Frame the partition" ] && [ "$GOT" = "11.00 EA;3.00 piece;0.00 LF;0.00 LF;8.00 sheet;1.2343 gal;" ] && [ "$(has "$MADE" 'made of "Stud, 2x6"')" = yes ] && [ "$(has "$MADE" 'made of "Plate, 2x6"')" = yes ] && [ "$(has "$MADE" 'made of "Sill, 2x6"')" = yes ] && echo yes || echo no)" "exit $WETRC, $(one "$WETSAID"); its lines: $WL; ordered $GOT (by hand 11 EA; 3 pieces; 0 LF; 0 LF; 8 sheets; 216 / 175 = 1.2343 gal, its share, call 408); $MADE"
+
+# ---- r4. The outside wall's paint in gallons and its weather barrier in rolls ----
+echo "== r4"
+GOT="$(to_order "$WALL" "Paint, two coats") / $(to_order "$WALL" "Weather barrier")"
+check r4 "$([ "$GOT" = "1.4743 gal / 0.2867 roll" ] && echo yes || echo no)" "the outside wall ($WALL): $GOT (by hand 258 / 175 = 1.4743 gal; 258 / 900 = 0.2867 roll: shares, call 408)"
+
+# ---- r5. Each roof plane's underlayment in rolls ----
+echo "== r5"
+GOT=""; for pl in $PLANES; do GOT="$GOT$(to_order "$pl" "Underlayment");"; done
+check r5 "$([ "$GOT" = "1.3416 roll;1.3416 roll;" ] && echo yes || echo no)" "the two planes: $GOT (by hand 1,341.6408 / 1000 = 1.3416 roll each)"
+
+# ---- r6. The slab's vapor barrier in rolls ----
+echo "== r6"
+GOT="$(to_order "$SLAB" "Vapor barrier under the slab")"
+check r6 "$([ "$GOT" = "1.2245 roll" ] && echo yes || echo no)" "the slab ($SLAB): $GOT (by hand 3,600 / 2,940 = 1.2245 roll)"
+
+# ---- r7. Each coverage Assumed, from the maker's document ----
+echo "== r7"
+# The order cells of every row made of one material, each "by|at|whole|how sure|where from", the distinct ones.
+orders() { awk -F'|' -v m="$1" '$28 == m {print $17 "|" $18 "|" $19 "|" $20 "|" $21}' <<<"$LIB" | sort -u; }
+OK=yes; SAID=""
+for want in "Paint|gal|175 SF/gal|no|Assumed|Benjamin Moore" "Weather barrier|roll|900 SF/roll|no|Assumed|DuPont" "Underlayment|roll|1000 SF/roll|no|Assumed|IKO" "Vapor barrier|roll|2940 SF/roll|no|Assumed|Stego Industries"; do
+  IFS='|' read -r m by at whole how maker <<<"$want"
+  O="$(orders "$m")"
+  [ "$(grep -c . <<<"$O")" = 1 ] && [ "$(cut -d'|' -f1-4 <<<"$O")" = "$by|$at|$whole|$how" ] && [ "$(has "$(cut -d'|' -f5 <<<"$O")" "$maker")" = yes ] || OK=no
+  SAID="$SAID $m: $(cut -c1-120 <<<"$O");"
+done
+check r7 "$OK" "$SAID"
+
+# ---- r8. The sample house without the flag is as it was ----
+echo "== r8"
+"$P" sixteen "$T/s.json" >/dev/null 2>&1
+SUM="$(sha256sum "$T/s.json" | cut -c1-16)"
+check r8 "$([ "$SUM" = 880d9fd3c364b5f7 ] && echo yes || echo no)" "(sha256 begins) sixteen $SUM, was 880d9fd3c364b5f7"
+
+echo
+if [ $FAILS = 0 ]; then echo "starterrows: every point passes"; else echo "starterrows: $FAILS points fail"; exit 1; fi

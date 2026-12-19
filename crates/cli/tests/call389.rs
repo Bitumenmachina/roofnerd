@@ -79,7 +79,7 @@ fn y0_y1_the_sheet_to_quote_goes_out_with_a_price_column_and_comes_back() {
 #[test]
 fn y5_the_recap_counts_the_lines_at_nothing_once() {
     let dir = two_walls("y5");
-    ok(&dir, &["set", "j.json", "Paint", "price", "$0/SF", "--status", "Assumed", "--source", "owner furnishes"]);
+    ok(&dir, &["set", "j.json", "Paint", "price", "$0/gal", "--status", "Assumed", "--source", "owner furnishes"]);
     let est = ok(&dir, &["estimate", "j.json"]);
     assert_eq!(est.matches("2 lines are priced at $0.00").count(), 1, "{est}");
     ok(&dir, &["export", "estimate", "j.json", "out.csv"]);

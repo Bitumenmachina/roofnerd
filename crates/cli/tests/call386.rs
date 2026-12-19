@@ -98,7 +98,7 @@ fn m10_rows_that_give_a_material_two_prices_say_where_a_price_is_changed_and_row
     // Every sheathing row changed alike: the 4 rows are named, and not counted as the same.
     std::fs::write(dir.join("all.csv"), table.replace("$18.4/sheet", "$25/sheet")).unwrap();
     let said = ok(&dir, &["import", "assemblies", "j.json", "all.csv"]);
-    assert!(said.contains("  the same as the job already has: 198\n") && said.contains("4 rows say a material otherwise"), "{said}");
+    assert!(said.contains("  the same as the job already has: 204\n") && said.contains("4 rows say a material otherwise"), "{said}");
 }
 
 /// A line as `set` and the shell read it: words parted by spaces, a quoted run one word.
@@ -162,7 +162,7 @@ fn n3_a_row_as_the_job_but_for_how_sure_and_where_from_is_named_and_not_the_same
     std::fs::write(dir.join("sure.csv"), table.replacen("$18.4/sheet,Assumed,made-up", "$18.4/sheet,Known,yard quote", 1)).unwrap();
     let before = std::fs::read(dir.join("j.json")).unwrap();
     let said = ok(&dir, &["import", "assemblies", "j.json", "sure.csv"]);
-    assert!(said.contains("  the same as the job already has: 201\n") && said.contains("1 row says a material otherwise") && said.contains("Known (yard quote)"), "{said}");
+    assert!(said.contains("  the same as the job already has: 207\n") && said.contains("1 row says a material otherwise") && said.contains("Known (yard quote)"), "{said}");
     assert_eq!(std::fs::read(dir.join("j.json")).unwrap(), before);
 }
 

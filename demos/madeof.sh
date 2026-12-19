@@ -86,7 +86,7 @@ check m3 "$([ $RC = 0 ] && [ "$G1" = '7.00 sheet $103.25' ] && [ "$G2" = '7.00 s
 
 # ---- m4. A supplier's list lands ----
 echo "== m4"
-printf 'Material,Bought by,Price\nWall sheathing,sheet,17.90\nLap siding,SF,4.10\nGypsum board,sheet,13.95\nWeather barrier,SF,0.32\nCedar shakes,SQ,310\n' > "$T/north.csv"
+printf 'Material,Bought by,Price\nWall sheathing,sheet,17.90\nLap siding,SF,4.10\nGypsum board,sheet,13.95\nWeather barrier,roll,175.00\nCedar shakes,SQ,310\n' > "$T/north.csv"
 OUT="$("$P" import prices "$J" "$T/north.csv" --supplier "North Yard" "${A[@]}" 2>&1)"; RC=$?
 echo "$OUT" > "$T/m4-out.txt"
 LIST="$("$P" price "$J" list 2>&1)"

@@ -14,7 +14,7 @@ By hand, from the starter's rows as they stand (both walls together):
 | Gypsum board | 2 x 198.00 SF (10% waste) | 2 x 7 = 14 sheets (198/32 = 6.1875, whole: 7) |
 | Lap siding (wall 1) | 180.00 SF | 180.00 SF |
 | Batt insulation | 2 x 180.00 SF | 360.00 SF |
-| Paint | 2 x 180.00 SF | 360.00 SF |
+| Paint | 2 x 180.00 SF | 2 x 2 = 4 gal (180/175 = 1.029, whole: 2; call 402) |
 
 The sheet to quote has 12 rows: eleven materials the two walls' lines are
 made of (Stud, 2x6; Plate, 2x6; Header; Sill, 2x6; Wall sheathing; Weather
@@ -68,11 +68,11 @@ barrier; Batt insulation; Lap siding; Corner board; Gypsum board; Paint) and
   that happen to read as ours do, is not ours come back (no row of it is our
   own, unchanged): its row is taken with its own words, as before.
 - **y3, two rows, two prices.** A yard's own list (Material, Bought by,
-  Price): Batt insulation 0.85, Batt insulation 0.95, Paint 0.31, Paint 0.31.
+  Price): Batt insulation 0.85, Batt insulation 0.95, Paint 46.00, Paint 46.00.
   Brought in for "East Yard": neither Batt insulation row is taken and both
-  are named with their rows; Paint is taken once at $0.31/SF.
+  are named with their rows; Paint is taken once at $46.00/gal (by the gallon since call 402; made up).
 - **y4, a zero somebody typed on purpose still stands.** `set <job> Paint
-  price '$0/SF' --status Assumed --source "owner furnishes"` is taken (call
+  price '$0/gal' --status Assumed --source "owner furnishes"` is taken (call
   206). `export database` and into an empty job: Paint is $0.00 there, Assumed,
   "owner furnishes", and the workbook written from the second job is the
   first's, byte for byte. A yard's list with a row at 0 brought in with

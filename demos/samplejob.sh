@@ -88,7 +88,7 @@ check s2 "$([ -n "$(dollars "$LABOR")" ] && grep -qE '[0-9.]+ hr' <<<"$LABOR" &&
 echo "== s3"
 E=wall-0011; Q=wall-0016
 got=""; want=""
-for pair in "Studs, 2x6 at 16 in=\$267.15" "Plates, 2x6=\$81.60" "Headers, two plies=\$59.25" "Rough sills, 2x6=\$6.02" "Wall sheathing=\$192.60" "Weather barrier=\$54.56" "Batt insulation=\$235.60" "Lap siding=\$722.10" "Stone veneer wainscot, 3 ft=\$2,660.00" "Gypsum board, hung and finished=\$127.80" "Paint, two coats=\$104.16" "Frame and sheathe the wall=\$406.00" "Hang the siding=\$298.80"; do
+for pair in "Studs, 2x6 at 16 in=\$267.15" "Plates, 2x6=\$81.60" "Headers, two plies=\$59.25" "Rough sills, 2x6=\$6.02" "Wall sheathing=\$192.60" "Weather barrier=\$48.23" "Batt insulation=\$235.60" "Lap siding=\$722.10" "Stone veneer wainscot, 3 ft=\$2,660.00" "Gypsum board, hung and finished=\$127.80" "Paint, two coats=\$65.19" "Frame and sheathe the wall=\$406.00" "Hang the siding=\$298.80"; do
   got="$got $(amount_of "$EST" "$E" "${pair%%=*}")"; want="$want ${pair#*=}"
 done
 CB="$(block "$EST" "$E" "Corner boards" | sed -n 1p | tr -s ' ')"
@@ -99,7 +99,7 @@ check s3a "$([ "$got" = "$want" ] && [ -n "$CBLF" ] && [ "$CBAMT" = "$CBWANT" ] 
 H1="$(hours_of "$EST" "$E" "Frame and sheathe the wall") $(hours_of "$EST" "$E" "Hang the siding")"
 check s3b "$([ "$H1" = "7.0000 hr 5.5333 hr" ] && echo yes || echo no)" "the east wall's labor: $H1 (by hand 280 / 40 = 7.0000 hr, 166 / 30 = 5.5333 hr)"
 got=""; want=""
-for pair in "Studs, 2x4 at 16 in=\$45.65" "Plates, 2x4=\$26.70" "Gypsum board, both sides=\$113.60" "Paint, both sides=\$90.72" "Frame the partition=\$104.40"; do
+for pair in "Studs, 2x4 at 16 in=\$45.65" "Plates, 2x4=\$26.70" "Gypsum board, both sides=\$113.60" "Paint, both sides=\$56.78" "Frame the partition=\$104.40"; do
   got="$got $(amount_of "$EST" "$Q" "${pair%%=*}")"; want="$want ${pair#*=}"
 done
 ZERO="$(amount_of "$EST" "$Q" "Headers, two plies")"; SILL="$(block "$EST" "$Q" "Rough sills, 2x4")"
@@ -115,9 +115,9 @@ BODY="$(awk -v h="$HEAD" 'got && /./ {print} $0 == h {got=1}' <<<"$SHEET" | grep
 N="$(grep -c . <<<"$BODY")"
 ZEROS="$(awk -F'|' '$2 == "0" || $2 == "0.00" || $2 == "" {print $1}' <<<"$BODY" | tr '\n' ';')"
 UNITS="$(cut -d'|' -f3 <<<"$BODY" | sort -u | tr '\n' ' ')"
-ODD="$(cut -d'|' -f3 <<<"$BODY" | grep -vxE 'sheet|piece|EA|LF|SF|CY|lb|SQ|roll|bundle' | sort -u | tr '\n' ' ')"
+ODD="$(cut -d'|' -f3 <<<"$BODY" | grep -vxE 'sheet|piece|EA|LF|SF|CY|lb|SQ|roll|bundle|gal' | sort -u | tr '\n' ' ')"
 row() { grep -E "^$1\|" <<<"$BODY" | cut -d'|' -f1-3; }
-check s4 "$([ "$N" -gt 20 ] && [ -z "$ZEROS" ] && [ -z "$ODD" ] && [ "$(row "Wall sheathing")" = "Wall sheathing|84|sheet" ] && [ "$(row "Plate, 2x6")" = "Plate, 2x6|60|piece" ] && echo yes || echo no)" "$N rows; units $UNITS; rows of 0: \"$ZEROS\" (by hand none); $(row "Wall sheathing") (by hand 84 sheets); $(row "Plate, 2x6") (by hand 60 pieces)"
+check s4 "$([ "$N" -gt 20 ] && [ -z "$ZEROS" ] && [ -z "$ODD" ] && [ "$(row "Wall sheathing")" = "Wall sheathing|84|sheet" ] && [ "$(row "Plate, 2x6")" = "Plate, 2x6|66|piece" ] && echo yes || echo no)" "$N rows; units $UNITS; rows of 0: \"$ZEROS\" (by hand none); $(row "Wall sheathing") (by hand 84 sheets); $(row "Plate, 2x6") (by hand 66 pieces: the wet walls are 2x6, call 402)"
 
 # ---- s5. Five prices typed on that sheet come back and price the job ----
 echo "== s5"
@@ -130,7 +130,7 @@ for back in back.csv back.xlsx; do
   echo "$OUT" > "$T/s5-$back.txt"
   AFTER="$(dollars "$(recap "$("$P" estimate "$JB" 2>&1)" "Material")")"
   MOVED="$(python3 -I -c "import sys; print('%.2f' % (float(sys.argv[2]) - float(sys.argv[1])))" "$BEFORE" "$AFTER")"
-  check "s5 ($back)" "$([ $RC = 0 ] && [ "$(all "$OUT" "  set: 5" "  not used: 0")" = yes ] && [ "$MOVED" = "-612.00" ] && echo yes || echo no)" "exit $RC; $(grep -E '^  (set|not used):' <<<"$OUT" | tr -s ' ' | tr '\n' ';'); the Material row \$$BEFORE to \$$AFTER, moved $MOVED (by hand -612.00)"
+  check "s5 ($back)" "$([ $RC = 0 ] && [ "$(all "$OUT" "  set: 5" "  not used: 0")" = yes ] && [ "$MOVED" = "-615.00" ] && echo yes || echo no)" "exit $RC; $(grep -E '^  (set|not used):' <<<"$OUT" | tr -s ' ' | tr '\n' ';'); the Material row \$$BEFORE to \$$AFTER, moved $MOVED (by hand -615.00: 66 plates, call 402)"
 done
 
 # ---- s6. Three yards side by side on a framing material ----
@@ -153,7 +153,7 @@ FR="$(awk '/\[roof plane\]/ {on=1; next} /^[^ ]/ {on=0} on && /^  Frame the roof
 ONROOF="$(awk '/\[roof\]/ {on=1; next} /^[^ ]/ {on=0} on && /^  [^ ]/' <<<"$EST" | grep -c .)"
 TWICE="$(grep -c 'counted twice' <<<"$EST")"
 FF="$(grep -cE '^  Floor framing ' <<<"$EST")"
-RW=""; for r in "Material=128,619.87" "Labor=23,149.80" "Job cost=338,383.90" "Overhead at 10.00 %=33,838.39" "Profit at 8.00 %=29,777.78" "PRICE=402,000.07"; do RW="$RW $(dollars "$(recap "$EST" "${r%%=*}")")/$(tr -d , <<<"${r#*=}")"; done
+RW=""; for r in "Material=127,391.15" "Labor=23,149.80" "Job cost=337,155.18" "Overhead at 10.00 %=33,715.52" "Profit at 8.00 %=29,669.66" "PRICE=400,540.36"; do RW="$RW $(dollars "$(recap "$EST" "${r%%=*}")")/$(tr -d , <<<"${r#*=}")"; done
 RWOK="$(awk '{for (i = 1; i <= NF; i++) {split($i, x, "/"); if (x[1] != x[2]) {print "no"; exit}} print "yes"}' <<<"$RW")"
 check s9 "$([ "$RAF" = "14.00 \$257.60;14.00 \$257.60;20.00 \$368.00;20.00 \$368.00;" ] && [ "$FR" = '12.9373 hr $750.36;12.9373 hr $750.36;7.1874 hr $416.87;7.1874 hr $416.87' ] && [ "$ONROOF" = 0 ] && [ "$TWICE" = 0 ] && [ "$FF" = 0 ] && grep -q '413.0586 hr' <<<"$(recap "$EST" "Labor")" && [ "$RWOK" = yes ] && echo yes || echo no)" "the planes' rafters \"$RAF\" (by hand 14, 14, 20, 20 EA; \$257.60, \$257.60, \$368.00, \$368.00); Frame the roof \"$FR\" (by hand 12.9373 hr \$750.36 twice, 7.1874 hr \$416.87 twice); lines on the roof itself $ONROOF, \"counted twice\" $TWICE times (by hand 0 and 0); Floor framing lines $FF (by hand 0); the recap, program/by hand:$RW; Labor $(recap "$EST" "Labor" | grep -oE '[0-9.]+ hr') (by hand 413.0586 hr)"
 
@@ -165,6 +165,25 @@ kept_lines() { awk '/^[^ ]/ {t=$0; next} /^  (Fitting, installed|Set and connect
 A_K="$(kept_lines "$EST")"; P_K="$(kept_lines "$PLAIN")"
 MARKED="$(awk '/^[^ ]/ {t=$0; next} /^  (Fitting, installed|Set and connected|Superintendent, days on site|Site clearing and grading|Driveway and walks|Sauna, prefabricated|Residential elevator, two stops) / {print t "|" $0}' <<<"$EST" | grep -E 'fitting-|register|return grille|job-0001' | grep -c '~\$')"
 check s10 "$([ -n "$A_K" ] && [ "$A_K" = "$P_K" ] && [ "$MARKED" = "$(grep -c . <<<"$A_K")" ] && echo yes || echo no)" "$(grep -c . <<<"$A_K") kept lines, the same quantity, price and amount as sixteen's: $([ "$A_K" = "$P_K" ] && echo yes || echo no); marked Assumed: $MARKED"
+
+# ---- s11. The wet walls are 2x6; paint by the gallon, three materials by the roll (call 402, contract 402L) ----
+echo "== s11"
+WETS=""; WOK=yes
+for w in wall-0017 wall-0052; do
+  S6="$(amount_of "$EST" "$w" "Studs, 2x6 at 16 in")"; P6="$(amount_of "$EST" "$w" "Plates, 2x6")"
+  LEFT="$(awk -v t="($w)" '/^[^ ]/ {on=index($0, t) > 0; next} on && /^  (Studs, 2x4|Plates, 2x4|Rough sills)/' <<<"$EST" | grep -c .)"
+  [ "$S6" = '$68.50' ] && [ "$P6" = '$40.80' ] && [ "$LEFT" = 0 ] || WOK=no
+  WETS="$WETS $w: studs $S6, plates $P6, 2x4 or sill lines $LEFT;"
+done
+BYS=""; for m in "Paint=\$46.00/gal" "Weather barrier=\$175.00/roll" "Underlayment=\$95.00/roll" "Vapor barrier=\$340.00/roll"; do
+  [ "$(has "$(entry "$LIST" "${m%%=*}")" "${m#*=}")" = yes ] || WOK=no
+  BYS="$BYS $(entry "$LIST" "${m%%=*}" | sed -n 1,2p | tr -s ' ' | tr '\n' ' ' | cut -c1-110);"
+done
+# The job's weather barrier on the yard's sheet is the eight walls' shares added, not a whole roll a wall (call 408):
+# by hand 0.3667 + 0.2756 + 0.4111 + 0.2756 + 0.3194 + 0.2444 + 0.3667 + 0.2444 = 2.5039 rolls.
+WBROW="$(row "Weather barrier")"
+[ "$WBROW" = "Weather barrier|2.5039|roll" ] || WOK=no
+check s11 "$WOK" "the yard's sheet: $WBROW (by hand 2.5039 rolls, the shares added); the wet walls (by hand studs \$68.50, plates \$40.80, no 2x4 or sill line):$WETS the four materials (by hand \$46.00/gal, \$175.00/roll, \$95.00/roll, \$340.00/roll):$BYS"
 
 # ---- s8. Nothing else moved ----
 echo "== s8"
