@@ -19990,3 +19990,74 @@ plain sample's is byte for byte what it was (f4e624b8646cd803).
    is the window's piece.
 
 Not accepted: the judge is out (estimator, yard counter, subcontractor).
+
+## Call 424: 411B judged; the figure says a line with no quantity, stands under the price with its materials, and waste is "includes" (2026-12-19)
+
+A judge that did not build it (Opus; the estimator's seat, the yard's, a
+subcontractor's) ran the program of b2f3b417:
+`record/research/judgment-boughtwhole-1219.md`. **What held:** the three
+totals; each of the eight materials' figures by hand, to the cent, and
+their sum; a line with its own price; work kept as existing; the workbook's
+row, reached by no formula; a material or a line with no price counted and
+not guessed; a figure already whole, and units not sold whole, adding
+nothing; the waste said alike on the printed estimate, the CSV, the
+workbook, the PM's, the subcontractor's and the yard's sheets and agreeing
+with `show`; the estimate's CSV reading back whole with the new words in
+its Note; every export running.
+
+**Searched before ruling** (the makers' own help pages, opened): Sage
+Estimating's Rounding page says "Spreadsheet quantities are not rounded
+because cumulative rounding would create a significant error", and that
+rounding is "done on the order quantity" when a report or the job cost's
+transactions are made; The EDGE's Auto Round "rounds order quantities to
+the next whole number", item by item, in a column beside the order
+quantity, which is kept. Both keep the estimate's lines unrounded and
+round at the order. That is call 411's rule, and it stands.
+
+**Ruled, and mended by the lead** (what a number means):
+
+1. **B1 is a fault, and is mended.** A material sold whole one of whose
+   lines has no quantity was worked on its other lines without a word. It
+   is now counted (`WholeAdds::no_quantity`), the words end `; 1 has a line
+   with no quantity, not in this`, and the figure is Assumed at best. Test
+   y21f, with its count worked by hand (the two rooms of y18: board,
+   compound, primer and paint, four materials).
+2. **B2, B3: the row stands under the price, with what it is made of.** It
+   read as a cost between Material and Labor, and the column did not add
+   to the job cost. It is in no total, so it stands in no column of costs:
+   on the printed estimate it is now the row after PRICE, and under it
+   each material (`~+$210.46     Vapor barrier: 1 roll, 0.381 worked out`);
+   the workbook's Recap lists the same under its row. It stays out of the
+   price (the search above). An estimator who wants it carried can see the
+   figure and add it; a switch that carries it is not built and is not
+   proposed until someone asks.
+3. **"with 10 % waste" becomes "includes 10 % waste"** (the yard's seat: a
+   counter could add it a second time). One word for it on every sheet.
+4. **B4 is call 423's point 4** (the default buys whole on each line and
+   the reply does not say so; `exact` after the factor rounds on the job:
+   `set ... order "350 SF/gal exact"`). The judge did not find `exact`;
+   the reply and the help are to say it, with the words pass.
+5. **B7 stays, said.** The figure is the lines' own dollars times the
+   factor, so a line's rounding to the cent is carried by the factor: 17
+   cents on a made-up row of 0.02 gal, one cent on the sample. The lines'
+   dollars are what the estimate holds; the figure is marked as resting on
+   them.
+6. **B5 goes to the subcontractor's piece** (call 396): his sheet gives the
+   quantity with waste in it and not the net he bids on, to four places.
+   **B6** (a figure for each yard beside the three suppliers) goes to
+   ordering (call 379). **B8 and B9 go to the words pass**: a waste of
+   150 % or 1,000 % answered as 60 % is; waste taken on a Labor line;
+   `labor ... off` on a material line reading as if it were off; `set ...
+   order unknown` saying a line has no price that prints one; a markup's
+   reply saying no measure changed; studs rounded with no word where
+   bolts say it. The old name on `show` is the saved job's own word and is
+   call 409's.
+
+**What moved, by this call.** `demos/yard.sh` y21a reads the row under the
+price and its eight materials (it read the row third under THE RECAP);
+every expectation of the waste's words written by 411B, in `call411.rs`,
+`call411b.rs`, `demos/yard.sh` and `demos/samplejob.sh`, reads "includes".
+No figure moved.
+
+411B, with these mends, is accepted when the whole check and the commit's
+check pass with nothing building beside them.

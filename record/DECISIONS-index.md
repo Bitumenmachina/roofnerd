@@ -455,3 +455,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 19838 | Call 421: 410C judged from five seats; the ceiling under the roof is next, and a joist too long to buy is a question (contract 410D) (2026-12-19) |
 | 19896 | Call 422: accepted on ad0bab44: 411A, 411C and 410C (2026-12-19) |
 | 19928 | Call 423: 411B merged (the recap says what buying whole adds; a line says its waste); sheets are rounded once on the job (contract 411D) (2026-12-19) |
+| 19994 | Call 424: 411B judged; the figure says a line with no quantity, stands under the price with its materials, and waste is "includes" (2026-12-19) |
