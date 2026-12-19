@@ -1285,6 +1285,9 @@ pub struct SheetLine {
     /// "0.025 hr/SF"). None for a line that is not in hours. Its value is None where a
     /// library brought the line with no rate: the estimator's crew is the estimator's.
     pub rate: Option<Val<f64>>,
+    /// The waste its quantity holds, in percent, as the line has it entered: None where its quantity holds none (no
+    /// waste, a waste of 0 or one not known). Said with the line wherever it is read (call 421 point 4).
+    pub waste: Option<f64>,
 }
 
 impl SheetLine {
@@ -1294,6 +1297,17 @@ impl SheetLine {
         let rate = self.rate.as_ref()?;
         rate.value.map(|x| format!("{} {}", num(x), rate.unit))
     }
+
+    /// The waste its quantity holds, as `show` writes a percent: "with 5 % waste" (call 421 point 4). None where it holds
+    /// none.
+    pub fn waste_said(&self) -> Option<String> {
+        self.waste.map(waste_said)
+    }
+}
+
+/// A waste in percent as a line says it holds it: "with 12.5 % waste".
+pub fn waste_said(percent: f64) -> String {
+    format!("with {} % waste", num(percent))
 }
 
 /// One division of the estimate: what the lines of the job cost in it come to.
@@ -1622,6 +1636,7 @@ pub fn estimate(job: &mut Job) -> Estimate {
                 quotes: f.quotes.clone(),
                 stretch_out: line.stretch_out.clone(),
                 rate: line.order.as_ref().filter(|o| o.unit == crate::components::HOURS).map(|o| o.factor.clone()),
+                waste: f.with_waste.as_ref().and(line.waste.as_ref()).and_then(|w| w.value).filter(|w| *w > 0.0),
             });
         }
     }

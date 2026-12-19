@@ -456,8 +456,12 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
             what.push_str(&format!(" [{}]", c.title()));
         }
         let _ = writeln!(out, "  {:<56}{:>14} {:>16} {:>13} {:>13} {:>13}", what, priced, at, m, b, g);
+        // A quantity that holds waste says how much, where "made of" is said (call 421 point 4).
+        let waste = l.waste_said();
         if let Some(material) = &l.material {
-            let _ = writeln!(out, "      made of {}", if material.is_empty() { "the element's material, which is not said".to_string() } else { format!("{material:?}") });
+            let _ = writeln!(out, "      made of {}{}", if material.is_empty() { "the element's material, which is not said".to_string() } else { format!("{material:?}") }, waste.as_ref().map(|w| format!(", {w}")).unwrap_or_default());
+        } else if let Some(w) = &waste {
+            let _ = writeln!(out, "      {w}");
         }
         if l.amount.value.is_none() {
             let _ = writeln!(out, "      ? {}", l.amount.note);
@@ -499,6 +503,18 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
         }
         if let Some(said) = c.hours_unpriced_said() {
             let _ = writeln!(out, "  {:<20}{:>14}   ? {said}: in neither the dollars nor the hours above", "", "");
+        }
+        // What buying whole adds above the exact Material, worked in the model by the yard's sheet's own rule (call 411
+        // point 5): said under the Material row, and in no total.
+        if c.class == Class::Material {
+            let whole = buildos_world::export::whole_adds(&est);
+            if let Some(said) = whole.said() {
+                let (figure, said) = match whole.dollars {
+                    Some(x) => (format!("{}+{}", whole.status.flag().trim_end(), money(x)), said),
+                    None => ("no figure".to_string(), format!("? {said}")),
+                };
+                let _ = writeln!(out, "  {:<20}{:>14}   {said}", "Bought whole", figure);
+            }
         }
     }
     let line = |name: &str, d: &Derived| {

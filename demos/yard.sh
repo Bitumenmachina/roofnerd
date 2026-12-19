@@ -272,7 +272,7 @@ check y12a "$([ "$(grep -cxF "$HEAD411" <<<"$SQ")" = 1 ] && [ "$(grep -cxF "$HEA
 Y0BODY="$(awk -v h="$HEAD411" 'got && /./ {print} $0 == h {got=1}' <<<"$SHEET")"
 check y12b "$([ "$(grep -cxF "$HEAD411" <<<"$SHEET")" = 1 ] && [ "$(grep -c . <<<"$Y0BODY")" = 16 ] && [ "$(grep -cE '\|$' <<<"$Y0BODY")" = 16 ] && echo yes || echo no)" "y0's sheet: $(grep -c . <<<"$Y0BODY") rows under the six headings, $(grep -cE '\|$' <<<"$Y0BODY") with the last column empty (by hand 16 and 16: 12, and contract 410C's compound, tape, screws and primer)"
 echo "== y13"
-for want in "Weather barrier=3|roll|2.5039 roll worked out" "Underlayment=2|roll|1.4088 roll worked out" "Vapor barrier=1|roll|0.381 roll worked out" "Paint=34|gal|33.0479 gal worked out" "Header=198.36|LF|" "Concrete=24.6816|CY|" "Stud, 2x6=389|EA|"; do
+for want in "Weather barrier=3|roll|2.5039 roll worked out" "Underlayment=2|roll|1.4088 roll worked out" "Vapor barrier=1|roll|0.381 roll worked out" "Paint=34|gal|33.0479 gal worked out" "Header=198.36|LF|" "Concrete=24.6816|CY|with 5 % waste" "Stud, 2x6=389|EA|with 10 % waste"; do
   name="${want%%=*}"
   for sheet in sq.csv sq.xlsx; do
     got="$(qun "$T/$sheet" "$name")"
@@ -283,7 +283,7 @@ echo "== y14"
 JX="$T/existing.json"; cp "$T/drawn.json" "$JX"
 "$P" mark "$JX" "$W2" existing --keep --status Known --source made-up >/dev/null 2>&1
 "$P" export supplier "$JX" "$T/ex.csv" >/dev/null 2>&1
-for want in "Weather barrier=1|roll|includes 0.2 roll on work existing to remain; 0.4 roll worked out" "Paint=2|gal|includes 0.9 gal on work existing to remain; 1.8 gal worked out" "Stud, 2x6=36|EA|includes 18 EA on work existing to remain" "Brick ties and flashing=180|SF|all of it on work existing to remain" "Lap siding=180|SF|"; do
+for want in "Weather barrier=1|roll|includes 0.2 roll on work existing to remain; 0.4 roll worked out" "Paint=2|gal|includes 0.9 gal on work existing to remain; 1.8 gal worked out" "Stud, 2x6=36|EA|includes 18 EA on work existing to remain; with 10 % waste" "Brick ties and flashing=180|SF|all of it on work existing to remain" "Lap siding=180|SF|"; do
   name="${want%%=*}"; got="$(qun "$T/ex.csv" "$name")"
   check "y14 ($name)" "$([ "$got" = "${want#*=}" ] && [ "$(cell "$T/ex.csv" "$name" Work)" = "" ] && echo yes || echo no)" "$name: $got (by hand ${want#*=}); a Work column: \"$(cell "$T/ex.csv" "$name" Work)\" (by hand none)"
 done
@@ -311,14 +311,14 @@ check y16 "$([ $RC = 0 ] && [ "$(has "$OUT" "Weather barrier: \$175.00/roll beco
 
 # ---- y17 to y20. Work not new said with its quantity; a row quotes what it can; a counter's units; the count (call 418) ----
 echo "== y17"
-for want in "Stud, 2x6=36|EA|includes 18 EA on work existing to remain" "Plate, 2x6=10|piece|includes 5 piece on work existing to remain" "Wall sheathing=12|sheet|includes 6 sheet on work existing to remain" "Weather barrier=1|roll|includes 0.2 roll on work existing to remain; 0.4 roll worked out" "Batt insulation=360|SF|includes 180 SF on work existing to remain" "Gypsum board=14|sheet|includes 7 sheet on work existing to remain" "Paint=2|gal|includes 0.9 gal on work existing to remain; 1.8 gal worked out" "Brick ties and flashing=180|SF|all of it on work existing to remain" "Lap siding=180|SF|"; do
+for want in "Stud, 2x6=36|EA|includes 18 EA on work existing to remain; with 10 % waste" "Plate, 2x6=10|piece|includes 5 piece on work existing to remain; with 10 % waste" "Wall sheathing=12|sheet|includes 6 sheet on work existing to remain" "Weather barrier=1|roll|includes 0.2 roll on work existing to remain; 0.4 roll worked out" "Batt insulation=360|SF|includes 180 SF on work existing to remain" "Gypsum board=14|sheet|includes 7 sheet on work existing to remain; with 10 % waste" "Paint=2|gal|includes 0.9 gal on work existing to remain; 1.8 gal worked out" "Brick ties and flashing=180|SF|all of it on work existing to remain" "Lap siding=180|SF|"; do
   name="${want%%=*}"; got="$(qun "$T/ex.csv" "$name")"
   check "y17a ($name)" "$([ "$got" = "${want#*=}" ] && echo yes || echo no)" "wall 2 existing: $name: $got (by hand ${want#*=})"
 done
 JD="$T/demolish.json"; cp "$JX" "$JD"
 "$P" mark "$JD" "$W1" demolish --keep --status Known --source made-up >/dev/null 2>&1
 "$P" export supplier "$JD" "$T/dm.csv" >/dev/null 2>&1
-for want in "Stud, 2x6=36|EA|includes 18 EA on work existing to remain, 18 EA on work to demolish" "Weather barrier=1|roll|includes 0.2 roll on work existing to remain, 0.2 roll on work to demolish; 0.4 roll worked out" "Lap siding=180|SF|all of it on work to demolish" "Brick ties and flashing=180|SF|all of it on work existing to remain" "Header=0|LF|"; do
+for want in "Stud, 2x6=36|EA|includes 18 EA on work existing to remain, 18 EA on work to demolish; with 10 % waste" "Weather barrier=1|roll|includes 0.2 roll on work existing to remain, 0.2 roll on work to demolish; 0.4 roll worked out" "Lap siding=180|SF|all of it on work to demolish" "Brick ties and flashing=180|SF|all of it on work existing to remain" "Header=0|LF|"; do
   name="${want%%=*}"; got="$(qun "$T/dm.csv" "$name")"
   check "y17b ($name)" "$([ "$got" = "${want#*=}" ] && echo yes || echo no)" "wall 1 then to demolish: $name: $got (by hand ${want#*=})"
 done
@@ -333,7 +333,7 @@ for room in room-0039 room-0043; do
 done
 "$P" export supplier "$SM" "$T/sm.csv" >/dev/null 2>&1
 LEFT="2 of its lines have no quantity and are not in this: living room, office"
-for want in "Gypsum board=213|sheet|$LEFT; includes 12 sheet on work existing to remain, 10 sheet on work to demolish" "Paint=30|gal|$LEFT; includes 1.65 gal on work existing to remain, 1.4 gal on work to demolish; 29.2346 gal worked out" "Hardwood flooring=1219.292|SF|$LEFT" "Base and trim=342.675|LF|$LEFT; bath: less 6.3 ft behind 2 things set against the walls" "Rug pad=no quantity|SF|2 of its lines have no quantity: living room, office"; do
+for want in "Gypsum board=213|sheet|$LEFT; includes 12 sheet on work existing to remain, 10 sheet on work to demolish; with 10 % waste" "Paint=30|gal|$LEFT; includes 1.65 gal on work existing to remain, 1.4 gal on work to demolish; 29.2346 gal worked out" "Hardwood flooring=1219.292|SF|$LEFT; with 5 % waste" "Base and trim=342.675|LF|$LEFT; bath: less 6.3 ft behind 2 things set against the walls" "Rug pad=no quantity|SF|2 of its lines have no quantity: living room, office"; do
   name="${want%%=*}"; got="$(qun "$T/sm.csv" "$name")"
   sure="$(cell "$T/sm.csv" "$name" "How sure")"
   case "$name" in "Rug pad") want_sure=Unknown ;; *) want_sure=Assumed ;; esac
@@ -386,6 +386,68 @@ for name in ("Paint", "Concrete"):
 PY4
 )"
 check y20b "$([ "$FMT" = "$(printf 'Paint=34|#,##0\nConcrete=24.6816|#,##0.00##')" ] && echo yes || echo no)" "the workbook's Quantity: $(tr '\n' ' ' <<<"$FMT")(by hand Paint=34|#,##0 Concrete=24.6816|#,##0.00##)"
+
+# ---- y21. The estimate says what buying whole adds; a line says its waste (call 411 point 5, call 421 point 4; contract 411B) ----
+echo "== y21"
+EST21="$("$P" estimate "$SJ" 2>&1)"
+# The recap's rows from Material to Labor: the Material row, what of it rests on something assumed, and the new row.
+REC21="$(awk '/^THE RECAP/ {on=1; next} on && /^  Labor / {exit} on' <<<"$EST21")"
+BW="$(grep -E '^  Bought whole ' <<<"$REC21")"
+# The recap's columns: the name in 20, the figure in 14 (money.rs).
+recap_row() { printf '  %-20s%14s   %s' "$1" "$2" "$3"; }
+WANT21="$(recap_row "Bought whole" '~+$410.23' "8 materials sold whole; not in the price")"
+check y21a "$([ "$BW" = "$WANT21" ] && [ "$(grep -c . <<<"$REC21")" = 3 ] && [ "$(sed -n 3p <<<"$REC21")" = "$BW" ] && [ "$(job_cost "$EST21")" = '$358,885.22' ] && [ "$(has "$(grep -E '^  Material ' <<<"$EST21")" '$125,536.43')" = yes ] && [ "$(has "$(grep -E '^  PRICE ' <<<"$EST21")" '$426,355.64')" = yes ] && echo yes || echo no)" "\"$BW\" (by hand \"$WANT21\": 210.46 + 86.82 + 4.35 + 3.70 + 43.80 + 2.82 + 2.11 + 56.17), the third row of the recap; job cost $(job_cost "$EST21") (by hand \$358,885.22, as before)"
+"$P" export estimate "$SJ" "$T/e21.xlsx" >/dev/null 2>&1
+"$P" export estimate "$SJ" "$T/e21.csv" >/dev/null 2>&1
+BOOK21="$(python3 -I - "$T/e21.xlsx" <<'PY5'
+import sys, openpyxl
+ws = openpyxl.load_workbook(sys.argv[1])["Recap"]
+rows = [[c.value for c in r] for r in ws.iter_rows()]
+at = next(i for i, r in enumerate(rows) if r[0] == "Bought whole")
+price = next(i for i, r in enumerate(rows) if r[0] == "Price")
+print(f"{rows[at][1]}|{rows[at][4]}|{at - price}|{rows[at - 1][0]}")
+PY5
+)"
+check y21a "$([ "$BOOK21" = '410.23|8 materials sold whole; not in the price; as written: Assumed|2|None' ] && [ "$(grep -c 'Bought whole' "$T/e21.csv")" = 0 ] && echo yes || echo no)" "the workbook's Recap: \"$BOOK21\" (by hand 410.23, the words, two rows after the Price with a blank row between); the CSV of lines holds no such row"
+"$P" sixteen "$T/plain.json" >/dev/null 2>&1
+PLAIN="$("$P" estimate "$T/plain.json" 2>&1)"
+check y21b "$([ "$(sha256sum <<<"$PLAIN" | cut -c1-16)" = f4e624b8646cd803 ] && [ "$(has "$PLAIN" "Bought whole")" = no ] && echo yes || echo no)" "the plain house's printed estimate (sha256 begins) $(sha256sum <<<"$PLAIN" | cut -c1-16), was f4e624b8646cd803"
+# y19's Stock, by the roll at 250 SF to it to the exact amount, lines of 600 and 250 SF: `stock21 <job>`.
+stock21() {
+  "$P" new "$1" "One made-up material (not a real job)" >/dev/null
+  "$P" material "$1" "Stock" roll >/dev/null
+  "$P" set "$1" Stock order "250 SF/roll exact" "${A[@]}" >/dev/null
+  "$P" line "$1" job-0001 "Stock, deck" "600 SF" --cost-type material "${A[@]}" >/dev/null
+  "$P" line "$1" job-0001 "Stock, rail" "250 SF" --cost-type material "${A[@]}" >/dev/null
+  "$P" set "$1" job-0001 made_of Stock --line "Stock, deck" >/dev/null
+  "$P" set "$1" job-0001 made_of Stock --line "Stock, rail" >/dev/null
+}
+J21="$T/stock21.json"; stock21 "$J21"
+NOPRICE="$("$P" estimate "$J21" 2>&1 | grep -E '^  Bought whole ')"
+"$P" set "$J21" Stock price 50 "${A[@]}" >/dev/null
+PRICED="$("$P" estimate "$J21" 2>&1)"
+"$P" material "$J21" "Wrap" roll >/dev/null
+"$P" set "$J21" Wrap order "250 SF/roll exact" "${A[@]}" >/dev/null
+"$P" line "$J21" job-0001 "Wrap, deck" "100 SF" --cost-type material "${A[@]}" >/dev/null
+"$P" set "$J21" job-0001 made_of Wrap --line "Wrap, deck" >/dev/null
+MIXED="$("$P" estimate "$J21" 2>&1)"
+check y21c "$([ "$NOPRICE" = "$(recap_row "Bought whole" "no figure" "? 1 material sold whole has a line with no price")" ] && [ "$(grep -E '^  Bought whole ' <<<"$PRICED")" = "$(recap_row "Bought whole" '~+$30.00' "1 material sold whole; not in the price")" ] && [ "$(grep -E '^  Bought whole ' <<<"$MIXED")" = "$(recap_row "Bought whole" '~+$30.00' "1 material sold whole; not in the price; 1 more has a line with no price")" ] && [ "$(has "$(grep -E '^  Material ' <<<"$MIXED")" '~$170.00')" = yes ] && echo yes || echo no)" "no price: \"$NOPRICE\"; at \$50: \"$(grep -E '^  Bought whole ' <<<"$PRICED")\"; with Wrap unpriced: \"$(grep -E '^  Bought whole ' <<<"$MIXED")\" (by hand \$170.00 x (4 / 3.4 - 1) = \$30.00); Material $(grep -E '^  Material ' <<<"$MIXED" | tr -s ' ')"
+FLOOR="$(block "$EST21" "room-0039" "Hardwood flooring" | sed -n 2p)"
+TILE="$(block "$EST21" "room-0041" "Tile flooring" | sed -n 2p)"
+CSVN="$(python3 -I -c 'import csv,sys
+for r in csv.reader(open(sys.argv[1])):
+    if r[:2] == ["living room", "Hardwood flooring"]: print(r[8])' "$T/e21.csv")"
+check y21d "$([ "$FLOOR" = '      made of "Hardwood flooring", with 5 % waste' ] && [ "$TILE" = '      made of "Tile flooring", with 10 % waste' ] && [ "$CSVN" = 'made of "Hardwood flooring"; with 5 % waste' ] && echo yes || echo no)" "under the living room's floor: \"$FLOOR\"; the bath's tile: \"$TILE\"; the CSV's Note: \"$CSVN\""
+for want in "Hardwood flooring=2053.6852|SF|with 5 % waste" "Tile flooring=176.0173|SF|with 10 % waste" "Gypsum board=241|sheet|with 10 % waste" "Concrete=24.6816|CY|with 5 % waste" "Paint=34|gal|33.0479 gal worked out"; do
+  name="${want%%=*}"; got="$(qun "$T/c20.csv" "$name")"
+  check "y21d ($name)" "$([ "$got" = "${want#*=}" ] && echo yes || echo no)" "the yard's sheet: $name: $got (by hand ${want#*=})"
+done
+JW="$T/waste.json"; cp "$SJ" "$JW"
+OVER="$("$P" set "$JW" room-0039 waste 60 --line "Hardwood flooring" "${A[@]}" 2>&1 | sed -n 1p)"
+HALF="$("$P" set "$JW" room-0039 waste 50 --line "Hardwood flooring" "${A[@]}" 2>&1 | sed -n 1p)"
+"$P" set "$JW" room-0039 waste 60 --line "Hardwood flooring" "${A[@]}" >/dev/null 2>&1
+SIXTY="$(block "$("$P" estimate "$JW" 2>&1)" "room-0039" "Hardwood flooring" | sed -n 1p | grep -oE '[0-9.]+ SF')"
+check y21e "$([ "$OVER" = 'set room-0039 waste = 60 % (Assumed): over half again; check it' ] && [ "$HALF" = 'set room-0039 waste = 50 % (Assumed)' ] && [ "$SIXTY" = '983.55 SF' ] && echo yes || echo no)" "\"$OVER\"; \"$HALF\"; the floor at 60 %: $SIXTY (by hand 614.7188 x 1.6 = 983.5501 SF, shown 983.55)"
 
 # ---- y6. Nothing else moved ----
 echo "== y6"

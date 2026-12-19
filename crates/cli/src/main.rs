@@ -1030,7 +1030,9 @@ fn run(args: &[String]) -> Result<(), String> {
                     say!("  {name} is no longer used by the formula and has been taken off the line");
                 }
             } else {
-                say!("set {element} {said} = {shown} ({status:?})");
+                // A waste over half is taken, and answered (call 421 point 4).
+                let over = if field == "waste" && value.and_then(|v| buildos_world::units::parse_number(v.trim().trim_end_matches('%').trim_end()).ok()).is_some_and(|w| w > 50.0) { ": over half again; check it" } else { "" };
+                say!("set {element} {said} = {shown} ({status:?}){over}");
                 // A price of $0.00 is taken, as a thing can be free, and said (call 206 point 13).
                 if matches!(field.as_str(), "unit_cost" | "price") && zero_price(value) {
                     say!("  ! that price is $0.00: it is taken, as a thing can be free; nothing is charged for it, and the estimate marks the line");

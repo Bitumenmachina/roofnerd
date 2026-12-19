@@ -117,6 +117,96 @@ pub fn bought_whole(total: f64, unit: &str) -> (f64, Option<f64>) {
     }
 }
 
+/// The rows of the yard's sheet (call 389, M5b): the estimate's Material lines that are on, by what is bought and the
+/// unit it is bought by, in the order the estimate first names each. What is bought is the line's material, or its
+/// description where it names none. The yard's sheet and what buying whole adds (`whole_adds`) are both laid out from
+/// these rows, so the two are one rule.
+pub fn yard_rows(est: &view::Estimate) -> Vec<(String, String, Vec<&SheetLine>)> {
+    let mut groups: Vec<(String, String, Vec<&SheetLine>)> = Vec::new();
+    for l in est.lines.iter().filter(|l| !l.off && l.class == Some(Class::Material)) {
+        let what = l.material.clone().filter(|m| !m.is_empty()).unwrap_or_else(|| l.description.clone());
+        match groups.iter_mut().find(|g| g.0 == what && g.1 == l.priced.unit) {
+            Some(g) => g.2.push(l),
+            None => groups.push((what, l.priced.unit.clone(), vec![l])),
+        }
+    }
+    groups
+}
+
+/// One row of the yard's sheet bought whole above what was worked out, and what that adds (call 411 point 5).
+#[derive(Clone, Debug, PartialEq)]
+pub struct WholeRow {
+    pub what: String,
+    pub unit: String,
+    /// What the row's lines come to, to the four places the sheet holds, and the whole number the sheet quotes.
+    pub worked: f64,
+    pub whole: f64,
+    /// What the estimate's lines of the row come to; None where one of them has no price.
+    pub dollars: Option<f64>,
+    /// `dollars` times (the whole number over the figure worked out, less one), to the cent; None where `dollars` is.
+    pub adds: Option<f64>,
+    pub status: Status,
+}
+
+/// What buying whole adds to the estimate's Material, which the estimate does not carry (call 411 point 5): the rows of
+/// the yard's sheet rounded up, each with its dollars; their sum and how many; and how many could not be worked because
+/// a line of theirs has no price, so that the figure says what it leaves out.
+#[derive(Clone, Debug, PartialEq)]
+pub struct WholeAdds {
+    pub rows: Vec<WholeRow>,
+    /// The sum of the rows that could be worked; None where none could.
+    pub dollars: Option<f64>,
+    pub status: Status,
+    /// Rows worked, and rows not worked for a line with no price.
+    pub materials: usize,
+    pub not_worked: usize,
+}
+
+impl WholeAdds {
+    /// The words beside the figure on the recap: "4 materials sold whole; not in the price", and what it leaves out.
+    /// None where nothing is bought above what was worked out.
+    pub fn said(&self) -> Option<String> {
+        let more = match self.not_worked {
+            0 => None,
+            1 => Some("1 more has a line with no price".to_string()),
+            n => Some(format!("{n} more have a line with no price")),
+        };
+        match (self.materials, more) {
+            (0, None) => None,
+            (0, Some(_)) => Some(format!("{} sold whole {} a line with no price", view::so_many(self.not_worked, "material"), if self.not_worked == 1 { "has" } else { "have" })),
+            (n, more) => Some([Some(format!("{} sold whole; not in the price", view::so_many(n, "material"))), more].into_iter().flatten().collect::<Vec<_>>().join("; ")),
+        }
+    }
+}
+
+/// What buying whole adds (call 411 point 5, call 418 point 2): over the rows of the yard's sheet (`yard_rows`) that
+/// `bought_whole` rounds up, each row's lines' dollars times (the whole number over the figure worked out, less one), to
+/// the cent. A row one of whose counted lines has no price is counted, not worked. Nothing here is in any total.
+pub fn whole_adds(est: &view::Estimate) -> WholeAdds {
+    let mut rows = Vec::new();
+    for (what, unit, lines) in yard_rows(est) {
+        // The lines the sheet quotes: those with a quantity (call 418 point 4).
+        let counted: Vec<&SheetLine> = lines.into_iter().filter(|l| l.priced.value.is_some()).collect();
+        if counted.is_empty() {
+            continue;
+        }
+        let (whole, worked) = bought_whole(counted.iter().filter_map(|l| l.priced.value).sum::<f64>(), &unit);
+        let Some(worked) = worked else { continue };
+        let dollars = counted.iter().map(|l| l.amount.value).sum::<Option<f64>>().map(cents);
+        let adds = dollars.map(|d| cents(d * (whole / worked - 1.0)));
+        let status = counted.iter().map(|l| l.amount.status.max(l.priced.status)).max().unwrap_or(Status::Known);
+        rows.push(WholeRow { what, unit, worked, whole, dollars, adds, status });
+    }
+    let worked: Vec<&WholeRow> = rows.iter().filter(|r| r.adds.is_some()).collect();
+    WholeAdds {
+        dollars: (!worked.is_empty()).then(|| cents(worked.iter().filter_map(|r| r.adds).sum())),
+        status: worked.iter().map(|r| r.status).max().unwrap_or(Status::Known),
+        materials: worked.len(),
+        not_worked: rows.len() - worked.len(),
+        rows,
+    }
+}
+
 /// What of a row of the yard's sheet is on work that is not new (call 418 point 3), from the row's lines: each kind's
 /// own sum in the row's unit, to the four places the sheet holds, in the order the program lists kinds of work
 /// (`includes 3 EA on work existing to remain, 2 EA on work to demolish`); `all of it on work existing to remain` where
@@ -192,6 +282,10 @@ fn note_of(l: &SheetLine) -> String {
     }
     if let Some(m) = &l.material {
         said.push(format!("made of {m:?}"));
+    }
+    // A quantity that holds waste says how much (call 421 point 4).
+    if let Some(waste) = l.waste_said() {
+        said.push(waste);
     }
     if l.amount.value.is_none() && !l.amount.note.is_empty() {
         said.push(l.amount.note.clone());
@@ -353,6 +447,14 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
                 recap.push(vec![text(what), d.value.map(Out::Dollars).unwrap_or_else(|| text("no figure")), Out::None, Out::None, text(d.note.clone())]);
             }
         }
+    }
+    // What buying whole adds (call 411 point 5): a figure and its words, after the price and under no total, as no
+    // formula above reaches a row below the price. The estimate stays exact; this is what the yard is asked for above it.
+    let whole = whole_adds(&est);
+    if let Some(said) = whole.said() {
+        let how = if whole.status == Status::Known || whole.dollars.is_none() { String::new() } else { format!("; as written: {}", sure(whole.status)) };
+        recap.push(vec![]);
+        recap.push(vec![text("Bought whole"), whole.dollars.map(Out::Dollars).unwrap_or_else(|| text("no figure")), Out::None, Out::None, text(format!("{said}{how}"))]);
     }
     // What the price leaves out is said under it, by name.
     // (The job cost's own list holds every line it leaves out: those with no figure and
@@ -553,15 +655,8 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                 // point 4): no count of our lines, and the work said in the Note where it is not new work.
                 ["What to quote", "Quantity", "Unit", "How sure", "Note", "Unit price"].iter().map(|h| text(*h)).collect(),
             ];
-            // By what is bought and its unit, in the order the estimate first names each.
-            let mut groups: Vec<(String, String, Vec<&SheetLine>)> = Vec::new();
-            for l in live.iter().filter(|l| l.class == Some(Class::Material)) {
-                let what = l.material.clone().filter(|m| !m.is_empty()).unwrap_or_else(|| l.description.clone());
-                match groups.iter_mut().find(|g| g.0 == what && g.1 == l.priced.unit) {
-                    Some(g) => g.2.push(l),
-                    None => groups.push((what, l.priced.unit.clone(), vec![l])),
-                }
-            }
+            // By what is bought and its unit, in the order the estimate first names each: the one rule `whole_adds` reads.
+            let groups = yard_rows(&est);
             for (what, unit, lines) in &groups {
                 let counted: Vec<&SheetLine> = lines.iter().copied().filter(|l| l.priced.value.is_some()).collect();
                 let missing: Vec<&SheetLine> = lines.iter().copied().filter(|l| l.priced.value.is_none()).collect();
@@ -598,7 +693,13 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                 // A row that leaves a line out is never Known: its quantity can change before the order (call 419 point 1).
                 let how_sure = basis.iter().map(|l| l.priced.status.max(stands.get(&l.path).copied().unwrap_or(Status::Known))).max().unwrap_or(Status::Known);
                 let how_sure = if !missing.is_empty() && !counted.is_empty() { how_sure.max(Status::Assumed) } else { how_sure };
-                let note = [left, work_not_new(basis, unit, &work), worked.map(|x| format!("{} {unit} worked out", x + 0.0)).unwrap_or_default(), held]
+                // A waste every counted line holds alike is said after the work, before what it was rounded from (call 421
+                // point 4); lines that hold different wastes, or some none, are not said here: each line says its own.
+                let waste = match basis.split_first() {
+                    Some((one, rest)) if !counted.is_empty() && one.waste.is_some() && rest.iter().all(|l| l.waste == one.waste) => one.waste_said().unwrap_or_default(),
+                    _ => String::new(),
+                };
+                let note = [left, work_not_new(basis, unit, &work), waste, worked.map(|x| format!("{} {unit} worked out", x + 0.0)).unwrap_or_default(), held]
                     .into_iter()
                     .filter(|s| !s.is_empty())
                     .collect::<Vec<_>>()
@@ -631,7 +732,8 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                     l.priced.value.map(Out::Number).unwrap_or_else(|| text("no quantity")),
                     text(l.priced.unit.clone()),
                     text(sure(l.priced.status)),
-                    text(if l.priced.value.is_none() { l.priced.note.clone() } else if l.quantity.value.is_some() && !l.quantity.note.is_empty() { format!("its quantity: {}", l.quantity.note) } else { String::new() }),
+                    // A quantity that holds waste says how much (call 421 point 4), after what it rests on.
+                    text([if l.priced.value.is_none() { l.priced.note.clone() } else if l.quantity.value.is_some() && !l.quantity.note.is_empty() { format!("its quantity: {}", l.quantity.note) } else { String::new() }, l.waste_said().unwrap_or_default()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("; ")),
                     text(work[&l.path]),
                     text(l.division.map(|d| format!("{} {}", d.number(), d.title())).unwrap_or_default()),
                     text(systems.get(&l.path).cloned().unwrap_or_default()),

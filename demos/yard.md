@@ -276,3 +276,100 @@ remain"), so y14's Notes move to the words of y17.
 
 Red first: on the program as it was, y17, y18, y19 and y20 fail, and y14
 fails on its new words.
+
+## The estimate says what buying whole adds; a line says its waste (call 411 point 5, call 418 point 2, call 421 point 4; contract 411B)
+
+Written before it is built. The estimate stays exact: a line carries its share of a
+roll or a gallon and is priced on it (call 411 point 1). The yard's sheet buys a
+material sold whole as the whole number, rounded up once on the job's total (y13).
+What that adds is said on the estimate, never put in it: for each row of the yard's
+sheet that is bought whole above what was worked out, the dollars the estimate's lines
+of that row come to, times (the whole number over the figure worked out, less one), to
+the cent; the sum of those, and how many materials. It is worked from the same rule
+the sheet is (`export::bought_whole`) over the same rows. A row one of whose lines has
+no price cannot be worked, and is counted, not guessed.
+
+- **y21a, the sample's recap.** The sample whole house as it stands since contract
+  410C (Material $125,536.43, 475 lines). The eight rows the sheet rounds (y13 and
+  `demos/samplejob.md` round 8), each by hand from the estimate's own lines: the
+  dollars of the row's lines added, then times (whole / worked out - 1), to the cent,
+  half up.
+
+  | row | lines | worked out | whole | the lines' dollars | x (whole / worked - 1) | adds |
+  | Vapor barrier | 1 | 0.381 roll | 1 | $129.54 (0.381 x $340) | 1.624672 | $210.46 |
+  | Weather barrier | 8 | 2.5039 roll | 3 | $438.18 ($175/roll) | 0.198131 | $86.82 |
+  | Joint compound | 26 | 62.1296 gal | 63 | $310.65 ($5/gal) | 0.014009 | $4.35 |
+  | Primer | 26 | 18.8844 gal | 19 | $604.34 ($32/gal) | 0.006121 | $3.70 |
+  | Paint | 26 | 33.0479 gal | 34 | $1,520.23 ($46/gal) | 0.028810 | $43.80 |
+  | Thinset mortar | 3 | 1.8826 bag | 2 | $45.19 ($24/bag) | 0.062361 | $2.82 |
+  | Grout | 3 | 0.9041 bag | 1 | $19.90 ($22/bag) | 0.106072 | $2.11 |
+  | Underlayment | 4 | 1.4088 roll | 2 | $133.84 ($95/roll) | 0.419648 | $56.17 |
+  | the eight | | | | | | **$410.23** |
+
+  The judge's four (vapor barrier, weather barrier, paint, underlayment) come to
+  $397.25 by this rule; the judge wrote $397.24 because it worked the underlayment as
+  the shortfall times the price, 0.5912 x $95 = $56.16, where the four lines are each
+  priced to the cent and come to $133.84, not 1.4088 x $95 = $133.836: the cent is the
+  lines' own rounding, and the rule takes the dollars the estimate carries. Every
+  line of the eight is Assumed, so the figure is: `estimate` prints, under the Material
+  row of the recap and its "rests on something assumed" row,
+  `  Bought whole             ~+$410.23   8 materials sold whole; not in the price`
+  (the recap's columns: the name in 20, the figure in 14, its mark first as every
+  figure of the recap has it). Material, the job cost and the price are as they were,
+  to the cent: $125,536.43, $358,885.22, $426,355.64. The workbook's Recap tab has,
+  after the Price, a blank row and then `Bought whole`, 410.23, and the Note `8
+  materials sold whole; not in the price; as written: Assumed`, a figure and no
+  formula, under no total (the job cost is the sum of the rows above it). The CSV of
+  the estimate is its lines alone and has no recap (`crates/files/src/write.rs`): it
+  carries no such row.
+- **y21b, the plain house does not move.** `sixteen` without `--assembled` has no
+  material sold whole that is not whole and no line with waste: its printed estimate
+  is the same bytes (sha256 begins f4e624b8646cd803), with no "Bought whole".
+- **y21c, a row with a line with no price.** y19's job, "Stock" by the roll at 250 SF
+  to the roll to the exact amount, two lines of 600 SF and 250 SF: 3.4 roll worked
+  out, 4 to buy. With no price on Stock: no "Bought whole" figure can be worked;
+  the recap says `  Bought whole             no figure   ? 1 material sold whole has a line with no price`.
+  Stock at $50.00 the roll: the lines are 2.4 x $50 = $120.00 and 1 x $50 = $50.00,
+  $170.00; times (4 / 3.4 - 1) = 0.176471 is $30.00: `~+$30.00   1 material sold
+  whole; not in the price`. A second material, "Wrap", by the roll, 250 SF to it
+  exact, one line of 100 SF and no price (0.4 roll, 1 to buy): `~+$30.00   1 material
+  sold whole; not in the price; 1 more has a line with no price`. The Material row is
+  $170.00 in both, as before.
+- **y21d, a line says its waste.** In the sample: the living room's "Hardwood
+  flooring" (645.4547 SF, 5 % of waste) has under it `made of "Hardwood flooring",
+  with 5 % waste`; the first floor bath's "Tile flooring" `made of "Tile flooring",
+  with 10 % waste`. The estimate's CSV and workbook Note of that line is `made of
+  "Hardwood flooring"; with 5 % waste`, and the PM's sheet's the same. On the yard's
+  sheet, a row every counted line of which has the same waste: Hardwood flooring
+  2053.6852 SF, Note `with 5 % waste` (7 lines, each 5 %); Tile flooring 176.0173 SF,
+  `with 10 % waste` (3 lines); Gypsum board 241 sheet, `with 10 % waste` (26 lines:
+  8 inside faces, 8 both sides, 10 ceilings, each 10 %); Concrete 24.6816 CY, `with
+  5 % waste` (four footings and four walls, each 5 %); Paint 34 gal, `33.0479 gal
+  worked out` (no waste on its lines); and y13's Stud, 2x6 389 EA (ten wall lines, each
+  10 %) `with 10 % waste`, its Concrete as above, its Header empty. On y0's two walls the
+  studs, the plates and the board hold 10 % each: y14's and y17's Stud, 2x6, y17's Plate,
+  2x6 and Gypsum board rows gain `; with 10 % waste` after the work not new, and y18's
+  Gypsum board (`; with 10 % waste`) and Hardwood flooring (`; with 5 % waste`) the same
+  after theirs. No quantity and no dollar moves.
+- **y21e, a waste over half.** `set <job> room-0039 waste 60 --line "Hardwood
+  flooring"`: taken as today (614.7188 x 1.6 = 983.5501 SF, printed 983.55: at two places it still
+  comes to its amount at $7.80, $7,671.69), the reply `set room-0039
+  waste = 60 % (Assumed): over half again; check it`; 50 says no more than it does
+  today.
+
+**Report, not a change** (call 418 point 7, W5). `set <material> order "350 SF/gal"`
+with neither `whole` nor `exact` after it buys whole ones: the default is "whole" when
+the unit the material is priced by is under the stroke (so many SF to the gallon), and
+"exact" when it is over it (so many lb to the SF). It is decided in three places, by the
+same rule: `crates/world/src/job.rs`, the `order` field of a material (`unwrap_or(bottom
+== bought)`) and of a line (`unwrap_or(round_up)`), and `crates/world/src/tables/prices.rs`
+for a price list's row whose "Whole ones only" is empty. It rounds each line up on the
+estimate. A material "Coating" by the gallon at 350 SF and $30.00, five lines of 230,
+410, 95, 600 and 180 SF: 0.6571, 1.1714, 0.2714, 1.7143, 0.5143 gal, each rounded up to
+1, 2, 1, 2, 1: 7 gal, $210.00 on the estimate and 7 gal on the yard's sheet with an
+empty Note; the exact sum is 1,515 / 350 = 4.3286 gal ($129.86), rounded once 5 gal
+($150.00). The reply to `set` says `350 SF/gal` and not that whole ones will be
+bought. The "Bought whole" line says nothing of it: each line is already whole.
+
+Red first: on the program as it was, y21a, y21c, y21d and y21e fail; y21b passes on it
+(the plain house has nothing to add).
