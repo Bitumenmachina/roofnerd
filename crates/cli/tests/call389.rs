@@ -62,7 +62,7 @@ fn y0_y1_the_sheet_to_quote_goes_out_with_a_price_column_and_comes_back() {
     let dir = two_walls("y1");
     ok(&dir, &["export", "supplier", "j.json", "quote.csv"]);
     let sheet = std::fs::read_to_string(dir.join("quote.csv")).unwrap();
-    assert!(sheet.lines().any(|l| l == "What to quote,Quantity,Unit,Lines,How sure,Note,Work,Unit price"), "{sheet}");
+    assert!(sheet.lines().any(|l| l == "What to quote,Quantity,Unit,How sure,Note,Unit price"), "{sheet}");
     typed_back(&dir, "quote.csv", "back.csv", &[("Wall sheathing", "19.10"), ("Gypsum board", "13.90"), ("Lap siding", "4.05"), ("Paint", "0"), ("Brick ties and flashing", "0.42")]);
     let kind = ok(&dir, &["kind", "back.csv"]);
     assert!(kind.trim_end().ends_with("back.csv: a price list"), "{kind}");

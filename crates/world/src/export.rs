@@ -89,8 +89,32 @@ impl Lens {
     }
 }
 
+/// The units a material is sold whole by, on the yard's sheet (call 411 point 3): a counter pulls a whole roll, a whole
+/// gallon, a whole sheet. Their plurals too, whatever the capitals. A unit of measure (LF, SF, SY, CY, BF, lb, SQ) is not
+/// here: a counter cuts it or a plant batches it; nor is a unit not named, which is left as worked out.
+pub const SOLD_WHOLE: [&str; 12] = ["EA", "piece", "sheet", "roll", "gal", "qt", "box", "bag", "bundle", "pail", "tube", "case"];
+
+/// Whether a material bought by this unit is sold whole (call 411 point 3).
+pub fn sold_whole(unit: &str) -> bool {
+    let unit = unit.trim().to_lowercase();
+    SOLD_WHOLE.iter().map(|w| w.to_lowercase()).any(|w| unit == w || unit == format!("{w}s") || unit == format!("{w}es"))
+}
+
+/// What the yard's sheet quotes of a job's total in a unit (call 411 point 2): the total to the four places the sheet
+/// holds; where the unit is sold whole and that is not a whole number, the whole number to buy, rounded up once, and
+/// beside it the figure it was rounded from. A total within a ten-thousandth of a whole number is that number.
+pub fn bought_whole(total: f64, unit: &str) -> (f64, Option<f64>) {
+    let held = (total * 10000.0).round() / 10000.0;
+    if sold_whole(unit) && (held - held.round()).abs() > 1e-9 {
+        (held.ceil(), Some(held))
+    } else {
+        (held, None)
+    }
+}
+
 /// The Work column for a row that stands for several lines: the one thing they all are,
-/// or each of the things they are, in the order a job is read (call 158).
+/// or each of the things they are, in the order a job is read (call 158). On the yard's sheet these are the first
+/// words of the Note, where they are not new work (call 411 point 4).
 fn work_of_group<'a>(each: impl Iterator<Item = &'a str>) -> String {
     let each: Vec<&str> = each.collect();
     ["new work", "existing to remain", "to demolish", "temporary"].into_iter().filter(|w| each.contains(w)).collect::<Vec<_>>().join("; ")
@@ -495,11 +519,12 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
         Lens::Supplier => {
             let mut rows: Vec<Vec<Out>> = vec![
                 vec![text(format!("{title}: materials to quote"))],
-                vec![text("Quantities only, by what is bought and the unit it is bought by. None of our prices are in this list.")],
+                vec![text("Quantities only, by what is bought and the unit it is bought by. Quote every row. A quantity marked Assumed can change before the order. None of our prices are in this list.")],
                 vec![],
-                // The yard's price goes in the last column, empty here (call 389 point 1): every other stays where it was. It
-                // says per what (call 410 point 4): a row's total typed in a column headed "Price" was taken as a unit price.
-                ["What to quote", "Quantity", "Unit", "Lines", "How sure", "Note", "Work", "Unit price"].iter().map(|h| text(*h)).collect(),
+                // The yard's price goes in the last column, empty here (call 389 point 1). It says per what (call 410 point
+                // 4): a row's total typed in a column headed "Price" was taken as a unit price. A yard's columns (call 411
+                // point 4): no count of our lines, and the work said in the Note where it is not new work.
+                ["What to quote", "Quantity", "Unit", "How sure", "Note", "Unit price"].iter().map(|h| text(*h)).collect(),
             ];
             // By what is bought and its unit, in the order the estimate first names each.
             let mut groups: Vec<(String, String, Vec<&SheetLine>)> = Vec::new();
@@ -515,7 +540,14 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                 let without = lines.len() - with.len();
                 // A quantity that is not all there is not a smaller quantity: it is none.
                 // To the four places a quantity is shown to, as the recap's hours are.
-                let quantity = if without == 0 { Out::Number((with.iter().sum::<f64>() * 10000.0).round() / 10000.0) } else { text("no quantity") };
+                // A material sold whole is quoted as the whole number to buy, rounded up once on the job's total (call 411
+                // point 2); the Note says what it was rounded from.
+                let (quantity, worked) = if without == 0 {
+                    let (q, worked) = bought_whole(with.iter().sum::<f64>(), unit);
+                    (Out::Number(q), worked)
+                } else {
+                    (text("no quantity"), None)
+                };
                 let mut note = if without == 0 { String::new() } else { format!("{without} of its lines {} no quantity: {}", if without == 1 { "has" } else { "have" }, lines.iter().filter(|l| l.priced.value.is_none()).map(|l| format!("{} ({})", on(l), l.priced.note)).collect::<Vec<_>>().join("; ")) };
                 // What a quantity rests on, said where it is quoted (call 142).
                 for l in lines.iter().filter(|l| l.quantity.value.is_some() && !l.quantity.note.is_empty()) {
@@ -524,10 +556,18 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                         note = [note, said].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("; ");
                     }
                 }
-                rows.push(vec![text(what.clone()), quantity, text(unit.clone()), Out::Number(lines.len() as f64), text(sure(lines.iter().map(|l| l.priced.status.max(stands.get(&l.path).copied().unwrap_or(Status::Known))).max().unwrap_or(Status::Known))), text(note), text(work_of_group(lines.iter().map(|l| work[&l.path]))), Out::None]);
+                // The Note begins with the work, where it is not new work (two kinds of work joined by "and": the Note's own parts
+                // are parted by "; "), then what a rounded row was rounded from.
+                let work_words = work_of_group(lines.iter().map(|l| work[&l.path]));
+                let note = [if work_words == "new work" { String::new() } else { work_words.replace("; ", " and ") }, worked.map(|x| format!("{} {unit} worked out", x + 0.0)).unwrap_or_default(), note]
+                    .into_iter()
+                    .filter(|s| !s.is_empty())
+                    .collect::<Vec<_>>()
+                    .join("; ");
+                rows.push(vec![text(what.clone()), quantity, text(unit.clone()), text(sure(lines.iter().map(|l| l.priced.status.max(stands.get(&l.path).copied().unwrap_or(Status::Known))).max().unwrap_or(Status::Known))), text(note), Out::None]);
             }
             left_out(&mut rows);
-            vec![OutSheet { name: "To quote".into(), rows, head: 3, widths: vec![40.0, 14.0, 8.0, 8.0, 10.0, 60.0, 20.0, 12.0] }]
+            vec![OutSheet { name: "To quote".into(), rows, head: 3, widths: vec![40.0, 14.0, 8.0, 10.0, 60.0, 12.0] }]
         }
         Lens::Subcontractor => {
             let mut rows: Vec<Vec<Out>> = vec![

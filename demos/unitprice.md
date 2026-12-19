@@ -18,7 +18,7 @@ Each sheet is brought in as the job's own prices: `import prices <job> <sheet> -
 says otherwise.
 
 - **u1, the column says per what.** `export supplier <job> quote.csv`: the row of headings is
-  `What to quote|Quantity|Unit|Lines|How sure|Note|Work|Unit price`, once; every other column
+  `What to quote|Quantity|Unit|How sure|Note|Unit price` (call 411: it was `What to quote|Quantity|Unit|Lines|How sure|Note|Work|Unit price`), once; every other column
   where it was; 51 rows under it, the last column empty on each. The same in `quote.xlsx`.
 - **u2, a row's total typed as the price.** On the sheet the counter man types the stud row's
   total: 389 x $6.85 = $2,664.65, typed `2664.65`. Brought in:
@@ -90,7 +90,7 @@ price twice the one it replaces or more, or half of it or less, is said. One not
   and, on its own sheet, `3.77` (3.77 / 6.85 = 0.55 times: over half, $3.425): taken, no note but the rows left empty;
   Material + 389 x $6.15 = **+$2,392.35**, to **$125,728.77**, and + 389 x (-$3.08) = **-$1,198.12**, to
   **$122,138.30**.
-- **u10, a sheet with both columns.** The yard's sheet with a ninth column headed "Price" beside "Unit price": "Unit
+- **u10, a sheet with both columns.** The yard's sheet with one more column, headed "Price", beside "Unit price": "Unit
   price" holds studs 6.50 and wall sheathing 22.00, "Price" holds the rows' totals, 389 x 6.50 = 2528.50 and 84 x 22.00
   = 1848.00. "Unit price" is read: `Stud, 2x6: $6.85/EA becomes $6.50/EA`, `Wall sheathing: $21.40/sheet becomes
   $22.00/sheet`, set: 2, no note of either (6.50 / 6.85 = 0.95; 22.00 / 21.40 = 1.03); `not read: the column "Price"`,

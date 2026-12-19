@@ -137,7 +137,7 @@ assert any("4 other lines, in other divisions, are not in this list" in c for r 
 print("    the workbook: the same columns, the same two lines and the same last line")
 PY
 "$P" export supplier "$J" "$T/supplier.csv" >/dev/null
-says <(rows "$T/supplier.csv") "What to quote|Quantity|Unit|Lines|How sure|Note|Work"
+says <(rows "$T/supplier.csv") "What to quote|Quantity|Unit|How sure|Note|Unit price"
 "$P" export pm "$J" "$T/pm.csv" >/dev/null
 rows "$T/pm.csv" > "$T/pm.txt"
 says "$T/pm.txt" "Element|Line|Cost type|Code|Quantity|Unit|Hours|Amount|How sure|Note|Division|Work"

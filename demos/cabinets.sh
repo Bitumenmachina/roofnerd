@@ -143,8 +143,8 @@ says "$T/items.txt" "BLB36"
 says "$T/items.txt" "LS36"
 "$P" export supplier "$J" "$T/supplier.csv" >/dev/null
 # Every box was set Assumed, and its size is Assumed: the list does not say Known.
-says "$T/supplier.csv" "B18,1,EA,1,Assumed,"
-lacks "$T/supplier.csv" "B18,1,EA,1,Known"
+says "$T/supplier.csv" "B18,1,EA,Assumed,"
+lacks "$T/supplier.csv" "B18,1,EA,Known"
 
 echo
 echo "== 8. A price by its code: one command prices every box of it, and says how many =="
@@ -203,7 +203,7 @@ says "$T/out.txt" "Range, 30 in, 2' 6\" wide"
 says "$T/out.txt" "countertop, 6.5 ft long by 25 1/2 in deep, 34 1/2 in up"
 says "$T/out.txt" "13.8125 SF, front edge 6.5 LF"
 "$P" export supplier "$T/appl.json" "$T/supplier2.csv" >/dev/null
-says "$T/supplier2.csv" "Dishwasher,1,EA,1,Assumed,"
+says "$T/supplier2.csv" "Dishwasher,1,EA,Assumed,"
 cp "$T/appl.json" "$T/before.json"
 refused "$P" cabinets "$T/appl.json" "$S" "$ADD3" --in "$KITCHEN" --from "1 ft" --boxes "[Dishwasher" "${N[@]}"
 says "$T/out.txt" "not closed"

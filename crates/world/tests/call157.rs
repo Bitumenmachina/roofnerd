@@ -230,7 +230,7 @@ fn appliances_go_in_a_run_by_name_and_the_countertop_is_not_laid_over_a_range() 
     let sheet = &lens_out(&mut job, Lens::Supplier)[0];
     let sure_of = |what: &str| -> String {
         let row = sheet.rows.iter().find(|r| matches!(r.first(), Some(Out::Text(t)) if t == what)).unwrap_or_else(|| panic!("{what} is not on the list"));
-        match &row[4] {
+        match &row[3] {
             Out::Text(t) => t.clone(),
             other => panic!("{other:?}"),
         }

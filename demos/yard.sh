@@ -77,7 +77,7 @@ echo "== y0"
 "$P" export supplier "$J" "$T/quote.csv" >/dev/null 2>&1
 "$P" export supplier "$J" "$T/quote.xlsx" >/dev/null 2>&1
 SHEET="$(rows "$T/quote.csv")"
-HEAD="What to quote|Quantity|Unit|Lines|How sure|Note|Work|Unit price"
+HEAD="What to quote|Quantity|Unit|How sure|Note|Unit price"
 BODY="$(awk -v h="$HEAD" 'got && /./ {print} $0 == h {got=1}' <<<"$SHEET")"
 N="$(grep -c . <<<"$BODY")"
 EMPTY="$(grep -cE '\|$' <<<"$BODY")"
@@ -223,7 +223,7 @@ check y9 "$([ -n "$EA" ] && [ "$(has "$OUT1" "not used: 0")" = yes ] && [ "$(has
 echo "== y10"
 python3 -I - "$T/quote.csv" "$T/old.csv" <<'PY'
 import csv, sys
-rows = [r[:7] for r in csv.reader(open(sys.argv[1]))]
+rows = [r[:5] for r in csv.reader(open(sys.argv[1]))]
 csv.writer(open(sys.argv[2], "w", newline=""), lineterminator="\n").writerows(rows)
 PY
 J10="$T/old.json"; cp "$T/drawn.json" "$J10"
@@ -237,6 +237,77 @@ J11="$T/corner.json"; cp "$T/drawn.json" "$J11"
 "$P" export estimate "$J11" "$T/corner.csv" >/dev/null 2>&1
 ROW="$(rows "$T/corner.csv" | grep -E "^wall 1\|Corner boards\|")"
 check y11 "$([ "$(has "$ROW" "0.00")" = yes ] && [ "$(has "$ROW" "the line's quantity is 0, so it comes to nothing")" = yes ] && [ "$(grep -cF 'priced at $0.00' <<<"$("$P" estimate "$J11" 2>&1)")" = 0 ] && echo yes || echo no)" "wall 1's corner boards in the estimate written out: $(cut -c1-170 <<<"$ROW")"
+
+# ---- y12 to y16. The yard's sheet buys whole, once (call 411, contract 411A) ----
+# One cell of a sheet to quote, by the row's first cell and the column's heading: `cell <csv or xlsx> <row> <heading>`.
+cell() { python3 -I - "$@" <<'PY2'
+import csv, sys
+path, name, column = sys.argv[1:]
+if path.endswith(".xlsx"):
+    import openpyxl
+    rows = [["" if c is None else str(c) for c in r] for r in openpyxl.load_workbook(path).worksheets[0].iter_rows(values_only=True)]
+else:
+    rows = list(csv.reader(open(path)))
+head = next(i for i, r in enumerate(rows) if r and r[0] == "What to quote")
+at = rows[head].index(column) if column in rows[head] else None
+for r in rows[head + 1:]:
+    if r and r[0] == name:
+        print("" if at is None or at >= len(r) else r[at]); break
+else:
+    print("(no row)")
+PY2
+}
+# A row as Quantity|Unit|Note: `qun <sheet> <row>`.
+qun() { echo "$(cell "$1" "$2" Quantity)|$(cell "$1" "$2" Unit)|$(cell "$1" "$2" Note)"; }
+SJ="$T/sample.json"
+"$P" sixteen "$SJ" --assembled >/dev/null 2>&1
+"$P" export supplier "$SJ" "$T/sq.csv" >/dev/null 2>&1
+"$P" export supplier "$SJ" "$T/sq.xlsx" >/dev/null 2>&1
+echo "== y12"
+HEAD411="What to quote|Quantity|Unit|How sure|Note|Unit price"
+SECOND411="Quantities only, by what is bought and the unit it is bought by. Quote every row. A quantity marked Assumed can change before the order. None of our prices are in this list."
+SQ="$(rows "$T/sq.csv")"; SB="$(book "$T/sq.xlsx" 2>&1)"
+SQBODY="$(awk -v h="$HEAD411" 'got && /./ {print} $0 == h {got=1}' <<<"$SQ" | grep -vE '^Not in this list|^\|')"
+check y12a "$([ "$(grep -cxF "$HEAD411" <<<"$SQ")" = 1 ] && [ "$(grep -cxF "$HEAD411" <<<"$SB")" = 1 ] && [ "$(sed -n 2p <<<"$SQ")" = "$SECOND411" ] && [ "$(grep -c . <<<"$SQBODY")" = 51 ] && [ "$(grep -cE '\|$' <<<"$SQBODY")" = 51 ] && echo yes || echo no)" "the sample's sheet: headings $(grep -E '^What to quote' <<<"$SQ"); the workbook's $(grep -E '^What to quote' <<<"$SB"); second row \"$(sed -n 2p <<<"$SQ" | cut -c1-150)\"; $(grep -c . <<<"$SQBODY") rows, $(grep -cE '\|$' <<<"$SQBODY") with the last column empty (by hand 51 and 51)"
+Y0BODY="$(awk -v h="$HEAD411" 'got && /./ {print} $0 == h {got=1}' <<<"$SHEET")"
+check y12b "$([ "$(grep -cxF "$HEAD411" <<<"$SHEET")" = 1 ] && [ "$(grep -c . <<<"$Y0BODY")" = 12 ] && [ "$(grep -cE '\|$' <<<"$Y0BODY")" = 12 ] && echo yes || echo no)" "y0's sheet: $(grep -c . <<<"$Y0BODY") rows under the six headings, $(grep -cE '\|$' <<<"$Y0BODY") with the last column empty (by hand 12 and 12)"
+echo "== y13"
+for want in "Weather barrier=3|roll|2.5039 roll worked out" "Underlayment=2|roll|1.4088 roll worked out" "Vapor barrier=1|roll|0.381 roll worked out" "Paint=34|gal|33.0479 gal worked out" "Header=198.36|LF|" "Concrete=24.6816|CY|" "Stud, 2x6=389|EA|"; do
+  name="${want%%=*}"
+  for sheet in sq.csv sq.xlsx; do
+    got="$(qun "$T/$sheet" "$name")"
+    check "y13 ($name, $sheet)" "$([ "$got" = "${want#*=}" ] && echo yes || echo no)" "$name: $got (by hand ${want#*=})"
+  done
+done
+echo "== y14"
+JX="$T/existing.json"; cp "$T/drawn.json" "$JX"
+"$P" mark "$JX" "$W2" existing --keep --status Known --source made-up >/dev/null 2>&1
+"$P" export supplier "$JX" "$T/ex.csv" >/dev/null 2>&1
+for want in "Weather barrier=1|roll|new work and existing to remain; 0.4 roll worked out" "Paint=2|gal|new work and existing to remain; 1.8 gal worked out" "Stud, 2x6=36|EA|new work and existing to remain" "Brick ties and flashing=180|SF|existing to remain" "Lap siding=180|SF|"; do
+  name="${want%%=*}"; got="$(qun "$T/ex.csv" "$name")"
+  check "y14 ($name)" "$([ "$got" = "${want#*=}" ] && [ "$(cell "$T/ex.csv" "$name" Work)" = "" ] && echo yes || echo no)" "$name: $got (by hand ${want#*=}); a Work column: \"$(cell "$T/ex.csv" "$name" Work)\" (by hand none)"
+done
+echo "== y15"
+SJ1="$T/s15a.json"; SJ2="$T/s15b.json"; cp "$SJ" "$SJ1"; cp "$SJ" "$SJ2"
+typed "$T/sq.csv" "$T/sq-back.csv" "Unit price" "Stud, 2x6=7.10" "Weather barrier=180.00" "Paint=48.00"
+K411=(--status Known --source "a yard's prices on our sheet (made up)")
+OUT="$("$P" import prices "$SJ1" "$T/sq-back.csv" "${K411[@]}" 2>&1)"; RC=$?
+printf 'Material,Bought by,Price\n"Stud, 2x6",EA,7.10\nWeather barrier,roll,180.00\nPaint,gal,48.00\n' > "$T/own3.csv"
+OUT2="$("$P" import prices "$SJ2" "$T/own3.csv" "${K411[@]}" 2>&1)"; RC2=$?
+E1="$("$P" estimate "$SJ1" 2>&1)"; E2="$("$P" estimate "$SJ2" 2>&1)"
+# The studs alone, by hand: 389 x ($7.10 - $6.85) = $97.25 of the Material row.
+material411() { grep -E '^  Material ' <<<"$("$P" estimate "$1" 2>&1)" | grep -oE '\$[0-9,]+\.[0-9]{2}' | sed -n 1p | tr -d '$,'; }
+SJ4="$T/s15c.json"; cp "$SJ" "$SJ4"
+typed "$T/sq.csv" "$T/sq-stud.csv" "Unit price" "Stud, 2x6=7.10"
+"$P" import prices "$SJ4" "$T/sq-stud.csv" "${K411[@]}" >/dev/null 2>&1
+STUDMOVE="$(python3 -I -c "import sys; print('%.2f' % (float(sys.argv[2]) - float(sys.argv[1])))" "$(material411 "$SJ")" "$(material411 "$SJ4")")"
+check y15 "$([ $RC = 0 ] && [ $RC2 = 0 ] && [ "$(all "$OUT" "  set: 3" "  not used: 0")" = yes ] && [ "$(has "$OUT" "row's total")" = no ] && [ "$(has "$OUT2" "  set: 3")" = yes ] && [ "$E1" = "$E2" ] && [ "$STUDMOVE" = 97.25 ] && echo yes || echo no)" "the sheet: exit $RC; $(grep -E '^  (set|not used):' <<<"$OUT" | tr -s ' ' | tr '\n' ';'); the yard's own list: exit $RC2, $(grep -E '^  set:' <<<"$OUT2" | tr -s ' '); the two estimates $([ "$E1" = "$E2" ] && echo "the same" || echo "differ"); the studs alone moved Material $STUDMOVE (by hand 389 x 0.25 = 97.25)"
+echo "== y16"
+SJ3="$T/s16.json"; cp "$SJ" "$SJ3"
+typed "$T/sq.csv" "$T/sq-total.csv" "Unit price" "Weather barrier=525.00"
+OUT="$("$P" import prices "$SJ3" "$T/sq-total.csv" "${K411[@]}" 2>&1)"; RC=$?
+NOTE411="Weather barrier: \$525.00/roll is 3 times \$175.00: it reads like the row's total; a unit price was wanted"
+check y16 "$([ $RC = 0 ] && [ "$(has "$OUT" "Weather barrier: \$175.00/roll becomes \$525.00/roll")" = yes ] && [ "$(grep -cF "  NOTE: $NOTE411" <<<"$OUT")" = 1 ] && echo yes || echo no)" "exit $RC; $(grep -F 'Weather barrier:' <<<"$OUT" | tr -s ' ' | tr '\n' ';' | cut -c1-220) (by hand once: $NOTE411)"
 
 # ---- y6. Nothing else moved ----
 echo "== y6"

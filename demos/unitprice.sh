@@ -63,7 +63,7 @@ echo "the sample, priced from the starter: Material \$$BEFORE (by hand \$123,336
 # ---- u1. The column says per what ----
 echo "== u1"
 SHEET="$(rows "$T/quote.csv")"
-HEAD="What to quote|Quantity|Unit|Lines|How sure|Note|Work|Unit price"
+HEAD="What to quote|Quantity|Unit|How sure|Note|Unit price"
 BODY="$(awk -v h="$HEAD" 'got && /./ {print} $0 == h {got=1}' <<<"$SHEET" | grep -vE '^Not in this list|^\|')"
 N="$(grep -c . <<<"$BODY")"; EMPTY="$(grep -cE '\|$' <<<"$BODY")"
 BOOK="$(book "$T/quote.xlsx" 2>&1)"
@@ -159,11 +159,12 @@ python3 -I -c '
 import csv, sys
 rows = list(csv.reader(open(sys.argv[1])))
 h = next(i for i, r in enumerate(rows) if r and r[0] == "What to quote")
+p = rows[h].index("Unit price")
 rows[h].append("Price")
 for r in rows[h + 1:]:
     if r and r[0] in ("Stud, 2x6", "Wall sheathing"):
-        r.extend([""] * (9 - len(r)))
-        r[7], r[8] = {"Stud, 2x6": ("6.50", "2528.50"), "Wall sheathing": ("22.00", "1848.00")}[r[0]]
+        r.extend([""] * (p + 2 - len(r)))
+        r[p], r[p + 1] = {"Stud, 2x6": ("6.50", "2528.50"), "Wall sheathing": ("22.00", "1848.00")}[r[0]]
 csv.writer(open(sys.argv[2], "w", newline=""), lineterminator="\n").writerows(rows)
 ' "$T/quote.csv" "$T/both.csv"
 bring both "$T/both.csv" "${K[@]}"; M="$(material "$T/both.json")"
@@ -179,9 +180,10 @@ rows = list(csv.reader(open(sys.argv[1])))
 wb = openpyxl.Workbook(); ws = wb.active
 for r in rows:
     ws.append([None if c == "" else (int(c) if c.isdigit() else c) for c in r])
+p = next(r for r in rows if r and r[0] == "What to quote").index("Unit price")
 for row in ws.iter_rows():
-    if row[0].value == "Stud, 2x6": row[7].value = "=6.5*1"
-    if row[0].value == "Wall sheathing": row[7].value = 22
+    if row[0].value == "Stud, 2x6": row[p].value = "=6.5*1"
+    if row[0].value == "Wall sheathing": row[p].value = 22
 wb.save(sys.argv[2])
 if os.environ["SAVED"]:
     z = zipfile.ZipFile(sys.argv[2]); parts = {n: z.read(n) for n in z.namelist()}; z.close()

@@ -110,7 +110,7 @@ echo "== s4"
 "$P" export supplier "$J" "$T/quote.csv" >/dev/null 2>&1
 "$P" export supplier "$J" "$T/quote.xlsx" >/dev/null 2>&1
 SHEET="$(rows "$T/quote.csv")"
-HEAD="What to quote|Quantity|Unit|Lines|How sure|Note|Work|Unit price"
+HEAD="What to quote|Quantity|Unit|How sure|Note|Unit price"
 BODY="$(awk -v h="$HEAD" 'got && /./ {print} $0 == h {got=1}' <<<"$SHEET" | grep -vE '^Not in this list|^\|')"
 N="$(grep -c . <<<"$BODY")"
 ZEROS="$(awk -F'|' '$2 == "0" || $2 == "0.00" || $2 == "" {print $1}' <<<"$BODY" | tr '\n' ';')"
@@ -180,10 +180,11 @@ BYS=""; for m in "Paint=\$46.00/gal" "Weather barrier=\$175.00/roll" "Underlayme
   BYS="$BYS $(entry "$LIST" "${m%%=*}" | sed -n 1,2p | tr -s ' ' | tr '\n' ' ' | cut -c1-110);"
 done
 # The job's weather barrier on the yard's sheet is the eight walls' shares added, not a whole roll a wall (call 408):
-# by hand 0.3667 + 0.2756 + 0.4111 + 0.2756 + 0.3194 + 0.2444 + 0.3667 + 0.2444 = 2.5039 rolls.
-WBROW="$(row "Weather barrier")"
-[ "$WBROW" = "Weather barrier|2.5039|roll" ] || WOK=no
-check s11 "$WOK" "the yard's sheet: $WBROW (by hand 2.5039 rolls, the shares added); the wet walls (by hand studs \$68.50, plates \$40.80, no 2x4 or sill line):$WETS the four materials (by hand \$46.00/gal, \$175.00/roll, \$95.00/roll, \$340.00/roll):$BYS"
+# by hand 0.3667 + 0.2756 + 0.4111 + 0.2756 + 0.3194 + 0.2444 + 0.3667 + 0.2444 = 2.5039 rolls. Bought whole, once, on that
+# total (call 411): 3 rolls, the Note beginning with the 2.5039 worked out.
+WBROW="$(row "Weather barrier")"; WBNOTE="$(grep -E "^Weather barrier\|" <<<"$BODY" | cut -d'|' -f5)"
+[ "$WBROW" = "Weather barrier|3|roll" ] && [ "${WBNOTE%%;*}" = "2.5039 roll worked out" ] || WOK=no
+check s11 "$WOK" "the yard's sheet: $WBROW, \"$WBNOTE\" (by hand 2.5039 rolls, the shares added, bought as 3); the wet walls (by hand studs \$68.50, plates \$40.80, no 2x4 or sill line):$WETS the four materials (by hand \$46.00/gal, \$175.00/roll, \$95.00/roll, \$340.00/roll):$BYS"
 
 # ---- s12. The finish trades' labor, and ceilings as their own rows (call 410 point 5 (b), contract 410B; round 7) ----
 echo "== s12"
@@ -211,8 +212,8 @@ NEWLAB="$(grep -cE '^  (Insulate the wall|Hang and finish the board|Paint the in
 OLD="$(grep -cE '^  (Ceiling, gypsum board and paint|Gypsum board, hung and finished) ' <<<"$EST")"
 [ "$OLD" = 0 ] || OK=no
 GB="$(row "Gypsum board")"; PT="$(row "Paint")"; CR="$(grep -c '^Ceiling, gypsum board and paint|' <<<"$BODY")"
-[ "$GB" = "Gypsum board|241|sheet" ] && [ "$PT" = "Paint|33.0479|gal" ] && [ "$CR" = 0 ] || OK=no
-check s12 "$OK" "the east wall (wall-0011):$S_E (by hand \$127.80; 1.6533 hr \$79.36; 8.2667 hr \$462.94; 2.4800 hr \$128.96); the partition at 24 (wall-0016):$S_Q (by hand 7.2000 hr \$403.20; 2.1600 hr \$112.32); the living room (room-0039):$S_L board $SHEETS (by hand 22 sheets \$312.40; \$141.39; 24.5888 hr \$1,376.97; 7.6840 hr \$399.57; 24.5888 hr \$1,376.97); the bath (room-0041):$S_B (by hand \$28.40; \$12.31; 2.1416 hr \$119.93; 0.6692 hr \$34.80; 4.4616 hr \$249.85); the kitchen (room-0040):$S_K (by hand 16.0000 hr \$896.00); new labor lines $NEWLAB, not marked Assumed $UNMARKED (by hand 71 and 0); old ceiling or board lines $OLD (by hand 0); the yard's sheet: $GB, $PT, ceiling rows $CR (by hand 241 sheets, 33.0479 gal, 0)"
+[ "$GB" = "Gypsum board|241|sheet" ] && [ "$PT" = "Paint|34|gal" ] && [ "$CR" = 0 ] || OK=no
+check s12 "$OK" "the east wall (wall-0011):$S_E (by hand \$127.80; 1.6533 hr \$79.36; 8.2667 hr \$462.94; 2.4800 hr \$128.96); the partition at 24 (wall-0016):$S_Q (by hand 7.2000 hr \$403.20; 2.1600 hr \$112.32); the living room (room-0039):$S_L board $SHEETS (by hand 22 sheets \$312.40; \$141.39; 24.5888 hr \$1,376.97; 7.6840 hr \$399.57; 24.5888 hr \$1,376.97); the bath (room-0041):$S_B (by hand \$28.40; \$12.31; 2.1416 hr \$119.93; 0.6692 hr \$34.80; 4.4616 hr \$249.85); the kitchen (room-0040):$S_K (by hand 16.0000 hr \$896.00); new labor lines $NEWLAB, not marked Assumed $UNMARKED (by hand 71 and 0); old ceiling or board lines $OLD (by hand 0); the yard's sheet: $GB, $PT, ceiling rows $CR (by hand 241 sheets, 34 gal: 33.0479 bought whole, call 411; 0)"
 
 # ---- s8. Nothing else moved ----
 echo "== s8"

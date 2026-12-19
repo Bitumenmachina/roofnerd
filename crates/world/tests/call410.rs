@@ -76,7 +76,7 @@ fn price_notes(b: &Brought) -> Vec<&str> {
 fn u1_the_yards_sheet_heads_its_last_column_unit_price() {
     let mut job = sample::house_assembled();
     let sheet = to_quote(&mut job);
-    assert_eq!(sheet[heading_row(&sheet)], ["What to quote", "Quantity", "Unit", "Lines", "How sure", "Note", "Work", "Unit price"]);
+    assert_eq!(sheet[heading_row(&sheet)], ["What to quote", "Quantity", "Unit", "How sure", "Note", "Unit price"]);
 }
 
 #[test]

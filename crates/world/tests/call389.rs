@@ -97,14 +97,14 @@ fn y0_the_sheet_to_quote_has_a_last_column_for_the_yards_price_and_keeps_every_o
     let (mut job, _, _) = two_walls();
     let sheet = to_quote(&mut job);
     let h = heading_row(&sheet);
-    assert_eq!(sheet[h], ["What to quote", "Quantity", "Unit", "Lines", "How sure", "Note", "Work", "Unit price"]);
-    assert_eq!(sheet[h - 2][0], "Quantities only, by what is bought and the unit it is bought by. None of our prices are in this list.");
+    assert_eq!(sheet[h], ["What to quote", "Quantity", "Unit", "How sure", "Note", "Unit price"]);
+    assert_eq!(sheet[h - 2][0], "Quantities only, by what is bought and the unit it is bought by. Quote every row. A quantity marked Assumed can change before the order. None of our prices are in this list.");
     let body: Vec<&Vec<String>> = sheet.iter().skip(h + 1).filter(|r| !r.is_empty()).collect();
     assert_eq!(body.len(), 12, "{body:?}");
-    assert!(body.iter().all(|r| r.len() == 8 && r[7].is_empty()), "{body:?}");
+    assert!(body.iter().all(|r| r.len() == 6 && r[5].is_empty()), "{body:?}");
     // The workbook the same: the same sheet, one column more.
     let book = export::lens_out(&mut job, Lens::Supplier);
-    assert_eq!(book[0].widths.len(), 8);
+    assert_eq!(book[0].widths.len(), 6);
 }
 
 #[test]
@@ -365,7 +365,7 @@ fn y9_a_counter_mans_each_and_pcs_are_ea() {
 fn y10_a_sheet_to_quote_with_no_price_column_is_refused_and_the_job_is_as_it_was() {
     let (mut job, _, _) = two_walls();
     let sheet: Vec<Vec<String>> = to_quote(&mut job).into_iter().map(|mut r| {
-        if r.len() == 8 {
+        if r.len() == 6 {
             r.pop();
         }
         r

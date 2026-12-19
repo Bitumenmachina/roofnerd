@@ -108,9 +108,9 @@ echo "== The supplier's lens: what to quote, and none of our prices =="
 # 461.1890 + 276.7134 = 737.9024 lb; 419.2627 + 251.5576 = 670.8203 SF; 123.6931 + 30 =
 # 153.6931 lb, Assumed (the shed's pitch is).
 says "$T/supplier.csv" "None of our prices are in this list."
-says "$T/supplier.csv" '"Copper, 16 oz",737.9024,lb,2,Known,'
-says "$T/supplier.csv" "Underlayment,670.8203,SF,2,Known,"
-says "$T/supplier.csv" '"Copper, 20 oz",153.6931,lb,2,Assumed,'
+says "$T/supplier.csv" '"Copper, 16 oz",737.9024,lb,Known,'
+says "$T/supplier.csv" "Underlayment,670.8203,SF,Known,"
+says "$T/supplier.csv" '"Copper, 20 oz",153.6931,lb,Assumed,'
 says "$T/supplier.csv" "Not in this list: 1 line with no cost type"
 for ours in '$' "9.00" "0.90" "4150" "8628" "Install panels" "Fabricate" "Foreman" "Amount" "Unit cost"; do not_said "$T/supplier.csv" "$ours"; done
 echo "    no price, no amount, no labor line in it"

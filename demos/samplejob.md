@@ -589,3 +589,13 @@ recap). **Added**: s12, the east wall's three new lines and its board row by its
 name; the partition's two; the living room's and the bath's five lines and no old ceiling
 line anywhere; the kitchen's cabinets; the yard's sheet's Gypsum board 241 sheets and
 Paint 33.0479 gal and no ceiling row; every new labor line Assumed, at the book's rate.
+
+## Call 411 (contract 411A): the yard's sheet buys whole, once
+
+The estimate does not move: every line, the recap and the totals are as in round 7. The
+yard's sheet quotes a material sold whole as the whole number to buy, rounded up once on
+the job's total, its Note beginning with what it was rounded from (`demos/yard.md`, y13).
+**Points moved**: s11, the weather barrier's row reads 3 roll (by hand 2.5039, the eight
+shares added, bought whole: 3), its Note beginning `2.5039 roll worked out`; s12, the
+Paint row reads 34 gal (by hand 33.0479, bought whole: 34). s4's headings are the six
+of call 411 point 4.
