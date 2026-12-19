@@ -453,3 +453,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 19709 | Call 419: the yard's sheet's notes (411C), judged; a row that leaves a line out is not Known (2026-12-19) |
 | 19771 | Call 420: 410C merged (the roof's wood, waste, what a finisher buys); the ice barrier is the roofer's row, bought one way (2026-12-19) |
 | 19838 | Call 421: 410C judged from five seats; the ceiling under the roof is next, and a joist too long to buy is a question (contract 410D) (2026-12-19) |
+| 19896 | Call 422: accepted on ad0bab44: 411A, 411C and 410C (2026-12-19) |

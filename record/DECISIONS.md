@@ -19892,3 +19892,35 @@ VIF list and every export still run. What it found, and what is decided:
 
 410C is accepted when the whole check and the commit's check pass, with
 nothing building beside them, on a commit that holds it.
+
+## Call 422: accepted on ad0bab44: 411A, 411C and 410C (2026-12-19)
+
+The whole check and the commit's check were run on ad0bab44 with nothing
+building beside them and no window demonstration beside them (call 415).
+
+- **The whole check: PASS.** Tests: the model 907, the command line 162, the
+  workbook 8, the BIM file 131, roofing 122, the plans 233, the files 11, the
+  bodies 84: 1,658 passed, none failed, none ignored. 85 command-line
+  demonstrations passed. The four gates, the licences and the window lock
+  pass. The port map was not run (BIMCraft's source is not on this copy).
+  The plain sample is 880d9fd3c364b5f7, as it was.
+- **The commit's check: PASS** (161 test runs, built from what is in the commit).
+
+**Accepted**, each built by a worker to a contract, its diff read by the
+lead for what it took away, run by the lead, and judged by an agent that
+did not build it:
+
+- **411A**, the yard's sheet buys whole (call 418).
+- **411C**, the yard's sheet's notes, with the lead's three mends of call 419
+  (a row that leaves a line out is not Known; commas between the places
+  left out; a part of nothing is not written). The mends were run by the
+  lead (y17, y18 and the test of them) and are read again by the judge of
+  the next piece on the yard's sheet (411B).
+- **410C**, the roof's wood, waste and what a finisher buys (calls 420, 421),
+  without the ice barrier, which is contract 410D's.
+
+What each judge found past its contract is in calls 418, 419 and 421 and in
+STATUS.md under "What is not right". Next, side by side, since neither
+moves the sample's totals: 411B (the estimate says what buying whole adds;
+a line says its waste) and 410Y3 (the price list coming back). Then 410D
+(the ceiling under the roof; a joist too long to buy; the roofer's rows).
