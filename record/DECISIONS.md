@@ -19271,3 +19271,41 @@ yard's sheet and brought back. **Decided:**
    what this call leaves owed. Their window places are in call 406's run.
 
 **As built** is written under this call when the commit's check has passed.
+
+## Call 411: the estimate stays exact and the yard's sheet buys whole, once; contract 411A (2026-12-19)
+
+Call 408 point 2 left a working assumption; call 410 point 5 (a) put it first.
+The pages are opened now (`record/research/survey-rounding-1219.md`).
+
+1. **The estimate is exact.** A line carries its share of a roll or a gallon
+   and is priced on it. Sage Estimating's own page: "Spreadsheet quantities are
+   not rounded because cumulative rounding would create a significant error";
+   PaintScout's: "Pricing is always based on exact quantities". Call 408 point
+   1 stands as the rule, not as an assumption.
+2. **The yard's sheet rounds a material sold whole up, once, on the job's
+   total.** Sage Estimating totals the order quantities of combined items and
+   rounds the total on the report; PaintScout sums across the items and rounds
+   on the work order. The row's Quantity is the whole number to buy; the Note
+   begins with the figure it was rounded from (`2.5039 roll worked out`).
+3. **Sold whole is told by the unit**, for now: EA, piece, sheet, roll, gal,
+   qt, box, bag, bundle, pail, tube, case (and their plurals, whatever the
+   capitals). A unit of measure (LF, SF, SY, CY, BF, lb, SQ) is left as worked
+   out: a counter cuts it or a plant batches it. A unit not on the list is
+   left as worked out, which is what the sheet does today. An increment by the
+   item (a 5 gal pail, a 16 ft stick) is call 410 point 5 (d)'s, with the rows
+   a yard can pull.
+4. **The yard's columns** (Y4): "What to quote", "Quantity", "Unit", "How
+   sure", "Note", "Unit price". "Lines" comes off (a count of our lines, no use
+   at a counter). "Work" comes off as a column; a row that is not all new work
+   says so first in its Note, in the words the column had. "How sure" stays:
+   Known and Assumed are said wherever a figure goes (the fixed rule), and the
+   sheet's second row says what a yard does with it: `Quote every row. A
+   quantity marked Assumed can change before the order.` The price stays the
+   last column (call 389 point 1).
+5. **What the estimate leaves under what is bought is said on the estimate**
+   (a total says what it left out): the recap gains one line when the figure
+   is not zero. That is the piece after this one (411B), so that 411A changes
+   no number of the estimate.
+
+Contract 411A (`record/handoff/contracts/contract-411A.md`) is points 2 to 4.
+It is issued when 410Y is in: both change the yard's sheet.

@@ -58,7 +58,8 @@ the edge of the craft. Its `README.md` says more.
   roofer's and the estimator's seats on the same house after contracts 399D and 402L: the
   money right to the cent, and what the sample leaves out by trade (call 410).
 - `survey-yard-1219.md` and `survey-rounding-1219.md`: how a yard sells and where a material
-  sold whole is rounded up. Leads from search extracts, each file says so (calls 402, 408).
+  sold whole is rounded up. The first is leads from search extracts and says so (call 402);
+  the second has the makers' pages opened as its last part (calls 408, 411).
 - `survey-name-1218.md`: the name BuildOS and who else uses it (calls 396, 403).
 
 ## The earlier judgments
