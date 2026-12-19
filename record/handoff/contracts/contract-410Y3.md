@@ -32,6 +32,13 @@ Call 416, points 2, 3, 4, 6 and 7 (read the call first, then
 5. **The low ones** (point 6): the unit after the stroke whatever its
    capitals; "12 of them" says "12 materials".
 
+6. **A quantity the yard changed** (calls 413 point 6 and 417): where a row
+   of the sheet has a Quantity and it is not the one the yard's sheet of the
+   job as it stands writes for that material and unit (the whole number to
+   buy, since contract 411A), one note: `Stud, 2x6: the sheet says 400 EA;
+   the job has 389 EA: the quantity is the job's; the price is taken`. The
+   price lands as today. A sheet with no Quantity column gives no such note.
+
 **The worker may touch**: `crates/world/src/tables.rs`,
 `crates/world/src/tables/prices.rs`, `crates/world/src/pricelist.rs`,
 `crates/files/src/bring.rs`, `crates/app/src/bring.rs` (the price list's
@@ -47,7 +54,7 @@ renamed or made easier. An expectation moves only where it holds a reply to
 `import prices` that now ends with the new line or note, or the words of
 point 5: each listed (file, line, before, after).
 
-**Order.** `demos/unitprice.md` first gains u13 to u17, figures by hand on
+**Order.** `demos/unitprice.md` first gains u13 to u18, figures by hand on
 the sample (`sixteen --assembled`): u13 the judge's M1 (doors, "Unit price
 ($)" 312 beside "Price" 2496: the door lands at $312.00, +$16.00); u14 "Unit
 price ($)" alone and "Price/EA" alone read; u15 M6's two rows and its note,
@@ -55,8 +62,9 @@ the count of rows with no price by hand; u16 a sheet that moves four
 materials: the line names the three largest in order, each by hand from its
 lines, and a sheet that moves nothing has no such line; u17 doors set to no
 price, then priced from a sheet: the note of point 4, and the line of point
-3 names the doors. Then the points in `demos/unitprice.sh` and tests u13 to
-u17, red on the program as it is. Then the change. Then, through
+3 names the doors; u18 the studs' quantity changed to 400 on the sheet: the note
+of point 6, the price taken, the job's 389 unmoved. Then the points in `demos/unitprice.sh` and tests u13 to
+u18, red on the program as it is. Then the change. Then, through
 `tools/quiet.sh` only: `cargo test -p buildos-world -p buildos -p
 buildos-files -p buildos-app`, and `demos/unitprice.sh`, `yard.sh`,
 `pricelist.sh`, `imports.sh`, `sheetroad.sh`, `database.sh`, `samplejob.sh`,

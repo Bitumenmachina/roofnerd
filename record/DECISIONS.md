@@ -19270,7 +19270,62 @@ yard's sheet and brought back. **Decided:**
    the whole check and the commit's check pass on that commit, and STATUS says
    what this call leaves owed. Their window places are in call 406's run.
 
-**As built** is written under this call when the commit's check has passed.
+**As built.**
+
+- **Points 1 and 2** (a7b68275): the six paint rows at 200 SF/gal from the
+  maker's current sheet; the outside walls' line named "Paint, inside face,
+  two coats". The sample's material moved by -$147.65 on sixteen
+  paint lines and its price from $400,540.36 to $400,364.94;
+  `demos/samplejob.md` round 6 has it by hand.
+- **Point 4** (contract 410Y, the worker's, merged by the lead with three
+  changes of the lead's own):
+  - The yard's sheet's last column is headed "Unit price"; a list headed
+    "Price" still reads. The refusal of a sheet with the column cut away
+    names it "Unit price".
+  - A price brought in that is the row's quantity times the price it
+    replaces is taken and said:
+    `Stud, 2x6: $2,664.65/EA is 389 times $6.85: it reads like the row's
+    total; a unit price was wanted`. A price far from the one it replaces is
+    taken and said: `Underlayment: $9.50/roll was $95.00/roll: half of it or
+    less; check the unit`. As 410Y was first merged the total was to the
+    cent and far was ten times or a tenth; the judge broke both (call 413)
+    and contract 410Y2 widened them: the total within a dollar ("is about
+    389 times" where it is not to the cent, the lead's word), far at twice
+    or half. One note a material; none where there was no price or the price
+    is $0.00. Nothing refused is now taken, nothing taken is now refused, no
+    price lands differently.
+  - The refusal of a price that is not a figure gives its example in the
+    row's own unit (`like $4.25/gal`); where the row names no unit it is as
+    it was. This changes the same words at `set` for a thing bought by the
+    EA (`$4.25/EA` where it read `$4.25/SF or $180/EA`).
+  - The count of rows above the headings is the file's (3 on the yard's
+    sheet; it said 2).
+  - The recap's profit row says what it is on, after its figure, as the
+    allowances' row says its own: `Profit at 8.00 %   $34,670.39   on cost
+    and overhead` (the worker put the words in the row's name, which pushed
+    the figure out of its column; the lead moved them). The workbook's recap
+    already says it in its own row and is not touched.
+- **Expectations moved**, each by point 4: the heading in `demos/yard.sh`,
+  `demos/samplejob.sh`, `crates/world/tests/call389.rs`,
+  `crates/cli/tests/call389.rs`; the old sheet's refusal in
+  `crates/world/tests/call389.rs` and `demos/yard.sh` y10; the example in
+  `crates/world/tests/tables.rs`, `crates/world/tests/call213m.rs`,
+  `crates/cli/tests/call213m.rs`; and the fingerprint of the plain sample's
+  printed estimate, b07a6b07390ff523 to f4e624b8646cd803, in
+  `crates/cli/tests/call233m.rs`, `demos/trim-before.sha256`,
+  `demos/structure-takeoff.sh`, `demos/devices.sh`: the lead compared the
+  two printouts line by line and one line differs, the profit row. The
+  sample house's own file is the same bytes (880d9fd3c364b5f7). No test was
+  removed or renamed. New: `demos/unitprice.md` and `.sh` (u1 to u7),
+  `crates/world/tests/call410.rs` (seven tests), both red before the change.
+- **Not done, and said**: the count of rows above the headings in the other
+  tables' readers (items, prior estimates, connections) is still the count of
+  the rows kept; the reply still lists "Quantity" among the columns not read,
+  though it is read to word the note and nothing of it is set.
+- **Point 5** is pieces of its own, each with its call: 410B (call 414), 411A
+  (call 411), 410C, and the rest as STATUS.md lists them.
+- **Point 7**: the whole check and the commit's check passed on 3f6820a2
+  with nothing building beside them; 402L and 399D are accepted (call 417).
 
 ## Call 411: the estimate stays exact and the yard's sheet buys whole, once; contract 411A (2026-12-19)
 
@@ -19552,3 +19607,41 @@ and an honest sheet gives no note. What it broke lies past those five.
 
 **Contract 410Y3** (`record/handoff/contracts/contract-410Y3.md`) is points 2,
 3, 4, 6 and 7. It is issued after 411A is merged, which moves the same sheet.
+
+## Call 417: accepted on 3f6820a2: 399D, 402L, 406C, 410B, 410Y and 410Y2 (2026-12-19)
+
+**Run by the lead on 3f6820a2, with nothing building on the machine**: the
+whole check PASS (tests 1,642 passed, none failed; 85 command-line
+demonstrations, none failed; the four gates; the licences; the window lock;
+the sample whole house as it was, 880d9fd3c364b5f7; the port map not run,
+BIMCraft's source not being on this machine), then the commit's check PASS
+(159 test runs, built from what is in the commit).
+
+**Accepted**, each run by the lead, each judged by an agent that did not
+build it, each ruled:
+
+- **399D**, the sample house priced from the starter's assemblies, and
+  **402L**, rows a yard can quote (calls 399, 402, 410 point 7).
+- **406C**, the tool card whole in every window (call 412: `cardw` run by the
+  lead on 649db394, its pictures read by a judge). K1, K4 and K6 stay owed
+  to the layout and the words.
+- **410B**, the finish trades' labor and the ceilings (call 414).
+- **410Y and 410Y2**, a unit price on the yard's sheet and its mend (calls
+  410 point 4, 413, 415, 416). What the third judge found past them is
+  contract 410Y3.
+
+**Not accepted by this call**: the move of the program to the root (call
+397) and the rename through the code (call 405) wait on every window
+demonstration run on one commit; no window demonstration has been run on
+the programs of this commit. 411A is handed back and read, not merged.
+
+**Also in this commit's history, the lead's own**: c3f5df13 took five pieces
+of unused code out of the window's crate (a constant, a button, the colour
+the hover-wash marker carried and never read; a colour and a sheet's room
+kept for the tests alone). No behaviour changed; the crate builds without a
+warning.
+
+**Contract 410Y3 gains the quantity a yard changed** (call 413 point 6 left
+it to 411A, whose contract did not carry it): where the sheet's quantity
+for a row is not the one the job's sheet would write, one note names both
+and says the quantity is the job's and the price is taken.

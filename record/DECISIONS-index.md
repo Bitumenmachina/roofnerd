@@ -442,9 +442,10 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 19158 | Call 408: a roll or a gallon is not rounded up on each line (contract 402L, round 2) (2026-12-19) |
 | 19182 | Call 409: the words inside written files take the name BuildOS, once, before the sample house is switched (2026-12-19) |
 | 19207 | Call 410: the sample from five seats; contracts 402L and 399D; the paint row's source is corrected (2026-12-19) |
-| 19275 | Call 411: the estimate stays exact and the yard's sheet buys whole, once; contract 411A (2026-12-19) |
-| 19313 | Call 412: the tool card is whole in every window (contract 406C, run and judged) (2026-12-19) |
-| 19346 | Call 413: the unit price, judged from the yard's counter; what is widened (contract 410Y2) (2026-12-19) |
-| 19384 | Call 414: the finish trades' labor and the ceilings, judged from their seats (contract 410B) (2026-12-19) |
-| 19454 | Call 415: the price-list mend is in (contract 410Y2); the whole check is run with no build beside it (2026-12-19) |
-| 19500 | Call 416: the price-list mend, judged; what a rule cannot catch is shown as where the money moved (contract 410Y3) (2026-12-19) |
+| 19330 | Call 411: the estimate stays exact and the yard's sheet buys whole, once; contract 411A (2026-12-19) |
+| 19368 | Call 412: the tool card is whole in every window (contract 406C, run and judged) (2026-12-19) |
+| 19401 | Call 413: the unit price, judged from the yard's counter; what is widened (contract 410Y2) (2026-12-19) |
+| 19439 | Call 414: the finish trades' labor and the ceilings, judged from their seats (contract 410B) (2026-12-19) |
+| 19509 | Call 415: the price-list mend is in (contract 410Y2); the whole check is run with no build beside it (2026-12-19) |
+| 19555 | Call 416: the price-list mend, judged; what a rule cannot catch is shown as where the money moved (contract 410Y3) (2026-12-19) |
+| 19611 | Call 417: accepted on 3f6820a2: 399D, 402L, 406C, 410B, 410Y and 410Y2 (2026-12-19) |
