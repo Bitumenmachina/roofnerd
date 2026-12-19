@@ -19118,3 +19118,39 @@ fault: a change to a card was accepted without the card's own demonstration.
    hand figures of `demos/cardw.md`: 6 + 40 + 6 + 40 + 6 + 32.4 + 6 = 136.4).
    A card without it stays at 100.
 4. From here a change to a card is accepted only with `cardw` among its runs.
+
+## Call 407: what three trades must find in the sample house (the survey of 2026-12-19, ruled) (2026-12-19)
+
+Call 403 point 4. `record/research/survey-trades-mep-1219.md` read what an
+electrician's, a plumber's and an HVAC contractor's own sheets hold, the code
+minimums each looks for at a glance (2023 NEC; IRC 2024), what the model holds
+for each today by file and line, and what the sample has. **Decided:**
+
+1. **The sample house takes the survey's proposals C4, D4 and E4**, within what
+   the model holds today or a table gives: devices room by room to the code's
+   spacing; one system a circuit, named with its number, breaker and wire, so
+   the takeoff by system reads as a panel schedule; cable, pipe and duct named
+   the trade's way, each size a priced material; plumbing fixtures on Sanitary;
+   the small parts a plumber counts; registers by room, the exhausts, two
+   refrigerant lines. Every size is made up and Assumed, "sized by rule of
+   thumb; no load calculation has been done".
+2. **The second-floor south bedrooms become bedroom 1, a hall and bedroom 2.**
+   The sample is ours to draw; a trade reading registers and alarms by room
+   needs the rooms to be there.
+3. **A fitting is filed under the division of its system**: the service
+   conduit's elbow goes to 16. In the sample's code now; whether the model
+   should do it for every job is point 5 of call 396.
+4. **Three findings stay in the house on purpose**, each a question on the VIF
+   list a trade will recognise: the kitchen sink's trap arm past its vent, the
+   return grille in a closet, the hot branch with no size. A sample with
+   nothing to find teaches nothing.
+5. **One trade a contract, in this order: electrical, plumbing, HVAC**, behind
+   `sixteen --assembled`, each after the one before is accepted and after 402L.
+   Each trade's seat judges its own.
+6. **What the model must grow, in this order, after the demo's pieces**: a
+   fixture counted on every system its connections carry; a circuit as a thing
+   (breaker, poles, wire, protection) and a panel schedule written from it;
+   fixture units and CFM as figures; gas, condensate and outside air as
+   systems; the code's checks as Assumed questions on the VIF list. These are
+   inside "every division" (call 57) and "the depth of a full high end home"
+   (call 220); how and when is the lead's.
