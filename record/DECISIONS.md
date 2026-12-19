@@ -19924,3 +19924,69 @@ STATUS.md under "What is not right". Next, side by side, since neither
 moves the sample's totals: 411B (the estimate says what buying whole adds;
 a line says its waste) and 410Y3 (the price list coming back). Then 410D
 (the ceiling under the roof; a joist too long to buy; the roofer's rows).
+
+## Call 423: 411B merged (the recap says what buying whole adds; a line says its waste); sheets are rounded once on the job (contract 411D) (2026-12-19)
+
+Contract 411B came back from its worker; its diff was read by the lead for
+what it took away (nothing: no test removed, renamed or eased) and carried
+onto the lead tree as b2f3b417, a checkpoint. The lead's run: tests of the
+model, the command line, the workbook and the files, 1,094 passed, none
+failed; `yard`, `samplejob` and `unitprice` green.
+
+**As built.**
+
+- `export::yard_rows` is the yard's sheet's grouping, taken out of the sheet
+  unchanged; the sheet and the new figure both read it. `export::whole_adds`
+  works, for each row `bought_whole` rounds up, the row's lines' dollars
+  times (the whole number over the figure worked out, less one), to the
+  cent, and their sum. A row with a line that has no price is counted and
+  not worked, and the words say so.
+- The printed estimate's recap has, under Material, `Bought whole
+  ~+$410.23   8 materials sold whole; not in the price` on the assembled
+  sample (vapor barrier $210.46, weather barrier $86.82, compound $4.35,
+  primer $3.70, paint $43.80, thinset $2.82, grout $2.11, underlayment
+  $56.17). It is in no total: Material, job cost and price are what they
+  were. The workbook's Recap carries the figure on a row below the price,
+  where no formula reaches it.
+- A line whose quantity holds waste says `with 5 % waste`: under the line
+  on the printed estimate, in the Note of the estimate's CSV and workbook
+  and of the PM's and the subcontractor's sheets, and on the yard's sheet
+  where every line of a row holds the same waste. `set ... waste` over 50
+  is taken and answered `: over half again; check it`.
+
+**What moved.** Notes only, each by the waste's words (contract point 6):
+in `call411.rs` y13, y14, y17, y17b and y18 (Concrete, Stud 2x6, Plate 2x6,
+Gypsum board, Hardwood flooring); the same rows in `demos/yard.sh`; the
+slab's row in `demos/samplejob.sh`. The assembled sample's printed estimate
+moves by 85 "made of" lines gaining the words and by the one new row; the
+plain sample's is byte for byte what it was (f4e624b8646cd803).
+
+**Ruled.**
+
+1. **The mark before the plus stays** (`~+$410.23`): every figure of the
+   recap that rests on something Assumed carries it.
+2. **The estimate's CSV has no recap and gains none.** It is the lines, so
+   that it reads back as an estimate; the figure is on the printed estimate
+   and in the workbook.
+3. **W5: a sheet is rounded once on the job, not wall by wall.** The
+   starter orders board, sheathing and subfloor "whole ones only", so each
+   wall's line rounds up to a sheet with the 10 % waste already in it, and
+   the sample asks for more board than any hanger would. A line marked whole
+   keeps doing what it does (a plate is cut for its wall; a count is
+   whole). What changes is which starter rows are marked: sheet goods are
+   worked exact on the line and asked for whole on the yard's sheet, as
+   paint is, and "Bought whole" says what that adds. With it: tape by the
+   roll, screws by the box, compound by the pail, paper by the roll, each
+   package from a maker's own page; ready-mix by the whole yard; a note
+   many lines share said once. That is **contract 411D**, written, issued
+   after 411B is judged since it moves the sample's totals.
+4. **The default stays, and is to be said.** An "ordered at" typed with the
+   material's own unit under the stroke and neither `whole` nor `exact`
+   buys whole ones on each line (call 84). The reply to `set` does not say
+   so; it will (`, whole ones`), with the words pass.
+5. **Not done here, by the contract's own list:** `estimate --by item` does
+   not say waste; a waste over 50 % brought in by a table is not answered;
+   the window's price panel. The first two go to the words pass; the third
+   is the window's piece.
+
+Not accepted: the judge is out (estimator, yard counter, subcontractor).
