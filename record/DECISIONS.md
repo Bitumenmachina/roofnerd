@@ -18953,3 +18953,49 @@ once the name is normalised; the sample house's checksum unmoved; licences, the
 commit's check, then every window demonstration. The gate installed in the hook
 and proved red and green. Then the sentences of the report's second list by
 hand, and call 246 point 5.
+
+## Call 402: contract 399D is not accepted at its first hand-back; what its judge found and where each goes (2026-12-19)
+
+The worker's hand-back is commit 3260d9d2 (`record/handoff/399d/notes.md` has its
+two lists). The lead read its diff: nothing taken away, no test renamed, no check
+eased. The lead's own run: `call399` 6 of 6, `demos/samplejob.sh` every point,
+`sixteen` still 880d9fd3c364b5f7; both hand-worked walls added again by the lead
+($5,255.54 and $381.07). The whole check is not yet run on it. A judge that did
+not build it sat as estimator, yard, subcontractor and builder
+(`record/research/judgment-samplejob-1219.md`): recap, overhead, profit, the
+sixteen divisions and the yards' columns hold to the cent, typed prices move the
+job by exactly what the hand gives, every bad cell is refused by its row, the
+workbook agrees. Fifteen findings. **Decided:**
+
+**Round 2 of 399D (the sample only, still behind the flag).**
+1. The lines kept from `sixteen` (elbows, registers and grilles, superintendent,
+   site clearing, driveway, sauna, elevator: about $106,793) are the estimator's
+   own made-up prices and are **Assumed**, "made-up price book", as call 399
+   decided for every such price. The contract said "keep the line", which kept
+   Known with it: the contract's fault. Point s7 of `samplejob` moves with this.
+2. The roof's framing is priced: rafters on the roof, made of the rafter already
+   on the price list, and the labor to frame it.
+3. The framed floor's "Floor framing" line comes off in the sample: with joists,
+   rim and subfloor beside it the floor is framed twice.
+
+**The starter library (contract 402L, before 400A: call 400 puts the starter in
+front of every new job).** "Floor framing" comes out of "Framed floor". An
+"Interior partition, 2x6" goes in, for a wet wall. Paint is bought by the gallon
+and a plane's underlayment by the roll, at coverages read from makers' sheets.
+Each test and demonstration held to the library's rows moves by this call, named
+in "as built".
+
+**The sample house itself (the call that switches `sixteen`, where the checksum
+moves once).** A 6 ft 8 in door is 6 ft 8 in, not 6.67 ft. The slab type's name
+no longer the starter assembly's. An electrical layout a house has. The pipes'
+ends at their fixtures. The wet wall priced as 2x6.
+
+**Elsewhere in call 396's order.** The elbow of the service conduit in Division
+15, a line that comes to nothing still on a sheet, the wainscot's height and the
+joists' direction missing from the VIF list, the footing's cent (its volume is
+rounded before the waste), one quantity printed two ways: point 5. The yard's
+rows that cannot be quoted (windows of six sizes as one row, studs without a
+length, allowances sent as stock) and the sub's sheet without sizes: point 4 and
+M5. "set: 4" that does not say the estimate keeps the job's own price, the
+column headed "generic", 680 "leaves out" lines by id, days counted in EA: point
+7. A price far from its neighbours taken without a word: noted, not built.
