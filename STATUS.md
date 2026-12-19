@@ -63,8 +63,11 @@ again.
   demonstrations that count the starter's rows owed). The whole of the window run on
   one commit is the next evidence owed, and the move (call 397) and the rename (call
   405) are accepted on it.
-- **Not run by the lead, and not evidence**: contract 411A (the yard's sheet buys
-  whole) is handed back and read; it is not merged.
+- **Run by the lead, not yet judged, not accepted**: contract 411A (the yard's sheet
+  buys whole) is merged at 1a2af596: tests of the model, the command line, the
+  workbook reader and the files crate, 1,078 passed and none failed; seventeen
+  command-line demonstrations, none failed. A judge is on it. Every window
+  demonstration is being run on the programs of that commit.
 - Every acceptance before call 396 is in `record/STATUS-history.md` and the calls.
 
 ## The release candidate: the thirteen
@@ -162,7 +165,7 @@ None is complete with evidence on one commit.
    its seat. Done: priced from the starter (399D), rows a yard can quote (402L), the
    finish trades' labor and ceilings (410B), a price brought back that is far off is
    said (410Y, 410Y2). Now (call 410 point 5): the yard's sheet buys whole (411A,
-   handed back); the price list's headings and where the money moved (410Y3);
+   merged, with its judge); the price list's headings and where the money moved (410Y3);
    the roof's members, waste and what a finisher buys beside the board (410C); the
    ceiling under the roof, framed and insulated, and joists that bear; rows a yard
    can pull. Then rooms, electrical, plumbing and HVAC (call 407). Then the words inside
