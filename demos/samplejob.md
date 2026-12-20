@@ -753,3 +753,102 @@ $4.37. Screws stay by the lb: no maker's own page sells their box by weight.
 **Points moved**: s9 (the recap and Bought whole), s12 (the board's dollars on the east wall, the living room and the
 bath; the living room's 21.1310 sheet; the yard's Gypsum board 228), s13 (paper, compound and tape on their lines; the
 east wall's to order; the yard's rows of compound, tape and paper).
+
+## Round 9 (contract 410D, call 421 points 1 and 2, call 420, call 433 point 3): the ceiling under the roof, a joist too long to buy, the roofer's rows, the slab's yards and the roof's sheathing
+
+Worked by hand before the rows, from the program's own figures at b57f392d (`sixteen <file> --assembled`, `estimate`,
+`show`, `vif`, `clashes`, `export supplier`): Material $125,204.19 on 475 lines, Labor $46,734.56 on 148 lines
+(841.4611 hr), job cost $358,552.98 on 830 lines, overhead $35,855.30, profit $31,552.66, PRICE $425,960.94, `Bought
+whole ~+$506.31` on 14 materials; the yard's sheet 59 rows to quote; the VIF list 89 questions, ~$17,316.62; through a
+wall or a floor 47 holes (27 findings, 20 to verify). A quantity is held to four places, half up; an amount is that
+times the price, to the cent, half up.
+
+**The second floor's joists (point 1), as they are.** floor-0044, 40 ft by 28 ft, 2x10 at 16 in the short way (not
+said: Assumed): 40 / (16 / 12) = 30 spaces, **31 joists** of **28 ft**, 868 LF, rim 80 LF; the line `Floor joists, 2x10
+at 16 in ~31.00 EA $24.80/EA ~$768.80`, its note `joists usually span the short way: say which way these run; blocking,
+hangers and doubled members are not in this count`; the yard's row `Joist, 2x10|31|EA|Assumed`. Point 1 would put `28 ft
+is longer than lumber is stocked: say where these bear` at the head of that note, on the line, on the yard's row and on
+the rim's line, and leave every figure and dollar as it is.
+**Not built: stopped.** The bearing's own tests hold a floor of this very size, its joists said the short way and
+nothing said of bearing, as Known: `crates/world/tests/call428.rs` b1 (line 45, 31 / 868 / 28 / 80, Known), and with a
+bearing named that cuts no joist, 28 ft pieces Known (lines 77, 92, 198), the band Known beside 28 ft pieces (line 187);
+`demos/bearing.sh` step 1 reads `= joist longest 28 ft` with no mark (line 43; and 90, 116). Point 1 makes each of those
+Assumed. The brief says to stop there (DECISIONS.md call 428 point 6 kept this question for a floor that names nothing;
+the bearing's tests were written with no such floor in mind). Two more things found: (i) the sample's rafters are
+16.7705 ft and 15.7224 ft, so no plane of it would be marked; (ii) an Assumed line is not on the VIF list by being
+Assumed: the second floor's joists are Assumed today and floor-0044 is not on the list, since the list asks of a thing
+only a value of it that is not Known (vif.rs), and a floor's figures are not such a value. "It stands on the
+verify-in-field list as any Assumed line does" is not so today, and making it so is the list's, not the figure's.
+
+**The ceiling under the roof (points 2 and 3).** The rows: `Ceiling joists, 2x8 at 16 in` (`joists`, EA, "Joist, 2x8",
+Division 6); `Attic insulation, blown, R-49` (`plan_area`, by the bag at **39.9 SF/bag**, not whole, Assumed: Owens
+Corning's AttiCat PINK page, its chart at R-49: 25 bags to 1,000 SF, 17 in settled, 39.9 SF the most a bag covers;
+Division 7); `Frame the ceiling` and `Blow the attic`, Labor, `plan_area`, hr, no rate. On the sample, by hand, a floor
+on the upper walls' outline (0,0 to 40,28) at their top, 10 + 9 = 19 ft: 31 joists of 28 ft, 868 LF; 1,120 SF; 1,120 /
+39.9 = **28.0702 bag** (29 to buy).
+**Not built in the sample: stopped.** A floor at 19 ft on the second floor's outline cannot be a second floor of the
+second floor (the program refuses one outline twice on one level, and faults two floors of one level over the same
+ground), so it is a level of its own, "attic" at 19 ft. Tried on a copy of the sample at the command line (`level`,
+`type floor`, `floor --points`, 8 in thick): the clash list moves, **47 holes to 55** (27 findings to 28, 20 to verify to
+27), the ceiling cut by the riser to the attic (duct-0117), the four branches to the bedrooms (duct-0123, -0127, -0131,
+-0135), the vent through the roof (pipe-0254, a finding) and two second-floor light runs (cable-0277, -0280); 193 things
+tested to 194. The contract says to stop on that. Prices for "Joist, 2x8" and "Attic insulation, blown" are not added:
+nothing of the sample is made of them.
+
+**The roofer's rows (point 4).** "Roof edges and flashing" (goes on a whole roof): `Drip edge` and `Ice barrier, eaves
+and valleys` copied cell for cell from "Asphalt shingle roof, whole roof" (the drip edge by the 9.8333 LF piece, whole,
+as that row buys it: "Drip edge" is a material of the starter already, and one material is bought one way, call 420;
+the contract's "10 ft piece, whole ones no" would have the import refuse both assemblies whole); `Pipe boots`, `boots =
+unknown EA`, Unknown, "how many is the job's to say: give the count", made of "Pipe boot". On the sample, by hand: eaves
+42 + 30 + 42 + 30 = 144 LF, rakes 0, so 144 / 9.8333 = 14.6441, 15 pieces whole on the line (the row buys it whole); the ice barrier 144 x 3 = 432 SF / 200 = 2.16, 3
+rolls whole; 3 boots.
+**Not built in the sample: stopped.** A line on the whole roof with its planes priced makes the estimate say `! counted
+twice: roof is priced whole, and plane 1, plane 2 and 2 more are priced on their own as well: what both carry (its
+sheathing, its shingles) is in the price twice; take one of the two off` (tried on a copy: one line on roof-0072). The
+roof's edges carry nothing the planes carry, but the program's guard counts the roof's lines as the planes', and s9
+holds it at none. The contract says to stop on that.
+
+**The slab's yards exact on the line (point 5).** "Gravel base, 4 in" and "Concrete, 4 in slab" are not whole on the
+line; the yard's sheet buys each whole once:
+
+| line | was | is | moves | bought whole |
+| Gravel base, 4 in, 1,120 / 81 | 14.00 CY, $532.00 | **13.8272 CY**, 13.8272 x $38 = **$525.43** | -6.57 | (14 - 13.8272) x $38 = $6.57 |
+| Concrete, 4 in slab, 1,176 / 81 | 15.00 CY, $2,475.00 | **14.5185 CY**, 14.5185 x $165 = **$2,395.55** | -79.45 | (15 - 14.5185) x $165 = $79.45 |
+
+The yard's sheet: `Gravel base, 4 in|14|CY|13.8272 CY worked out`, `Concrete, 4 in slab|15|CY|includes 5 % waste; 14.5185
+CY worked out`.
+
+**A roof plane's sheathing takes 10 % (point 6),** Assumed, "cuts at the hips and valleys: the estimator's allowance; no
+standard sets it", on each "Roof sheathing" of "Standing seam roof" (and "Asphalt shingle roof"):
+
+| plane | SF | was | with 10 % | is, at $23.60 (Cedar Flats, the yard's) |
+| plane 1 and plane 3 (plane-0073, -0075) | 452.8038 | 14.1501 sheet, $333.94 | 498.0842 / 32 = **15.5651 sheet** | **$367.34** |
+| plane 2 and plane 4 (plane-0074, -0076) | 251.5576 | 7.8612 sheet, $185.52 | 276.7134 / 32 = **8.6473 sheet** | **$204.08** |
+| the four | 1,408.7228 | 44.0226, $1,038.92 | **48.4248** | **$1,142.84**, +103.92 |
+
+Each line now reads Assumed (its waste is) and says `includes 10 % waste`. The yard's sheet: `Roof sheathing|49|sheet|
+includes 10 % waste; 48.4248 sheet worked out`; what buying whole adds, (49 - 48.4248) x $23.60 = $13.57 (was $23.07).
+
+**The recap, before and after** (points 5 and 6 alone move it; nothing is added to the sample):
+
+| row | before | moves | after, by hand |
+| Material | $125,204.19, 475 lines | -6.57 - 79.45 + 103.92 = **+17.90**; no line added | **$125,222.09**, 475 lines |
+| of it resting on something assumed | $111,107.52 | the four sheathing lines were Known, now Assumed: +1,142.84; -6.57 - 79.45 | **$112,164.34** |
+| Labor | $46,734.56, 148 lines, 841.4611 hr | 0 | as before |
+| Job cost | $358,552.98, 830 lines | +17.90 | **$358,570.88**, 830 lines |
+| Overhead at 10 % | $35,855.30 | | 358,570.88 x 0.10 = **$35,857.09** (35,857.088) |
+| Profit at 8 % on cost and overhead | $31,552.66 | | 394,427.97 x 0.08 = **$31,554.24** (31,554.2376) |
+| PRICE | $425,960.94 | +21.27 | 358,570.88 + 35,857.09 + 31,554.24 = **$425,982.21** |
+| Bought whole | ~+$506.31, 14 materials | roof sheathing 23.07 to 13.57; gravel +6.57; slab concrete +79.45 | **~+$582.83**, 16 materials |
+
+By division: 2 Site Construction $19,788.00 to **$19,781.43**; 3 Concrete $20,570.40 to **$20,490.95**; 6 Wood and
+Plastics $29,865.61 to **$29,969.53**. The yard's sheet: 59 rows to quote, as before (both slab rows and the sheathing
+were rows already); rows bought whole 14 to 16. The VIF list: 89 questions, ~$17,316.62, as before (neither the slab nor
+a plane nor the roof is on it, and no clash's dollars are on their lines). The clashes: as before.
+
+**What the starter gains**: two assemblies, 45 to **47**; 7 rows, 291 to **298**; 2 materials ("Joist, 2x8", "Attic
+insulation, blown"), 63 to **65** ("Drip edge", "Ice barrier" and "Pipe boot" were the starter's already).
+
+**Points moved**: s9 (the recap and Bought whole, by the table above); s13 (the slab's concrete 14.5185 CY, $2,395.55).
+**Added**: s14, the slab's two lines, the four planes' sheathing with their waste, and the three rows of the yard's
+sheet. Red first: on the program as it is, s9, s13 and s14 fail.

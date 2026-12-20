@@ -130,16 +130,17 @@ fn tile_has_thinset_and_grout_and_hardwood_its_paper() {
 #[test]
 fn the_starter_comes_in_whole_with_its_fifty_rows_more() {
     let rows = starter();
-    // 241 at contract 410B, and 2 + 2 + 30 + 10 + 4 + 2 (demos/starterrows.md, round 3).
-    assert_eq!(rows.len() - 1, 291);
+    // 241 at contract 410B, and 2 + 2 + 30 + 10 + 4 + 2 (demos/starterrows.md, round 3); 298, 47 and 65 with contract
+    // 410D's 4 + 3 rows, two assemblies and two materials (round 4).
+    assert_eq!(rows.len() - 1, 298);
     let mut job = Job::new("Starter rows (not a real job)", "test", "test");
     let brought = tables::assemblies_in(&mut job, &rows, None).unwrap();
     assert!(brought.not_used.is_empty(), "{:?}", brought.not_used);
     let mut q = job.world.query::<&Kind>();
-    assert_eq!(q.iter(&job.world).filter(|k| **k == Kind::Condition).count(), 45);
+    assert_eq!(q.iter(&job.world).filter(|k| **k == Kind::Condition).count(), 47);
     let mut q = job.world.query::<(&Node, &Kind)>();
     let materials: Vec<String> = q.iter(&job.world).filter(|(_, k)| **k == Kind::Material).map(|(n, _)| n.name.clone()).collect();
-    assert_eq!(materials.len(), 63, "{materials:?}");
+    assert_eq!(materials.len(), 65, "{materials:?}");
     for m in ["Ridge board, 2x10", "Hip rafter, 2x10", "Joint compound", "Joint tape", "Board screws", "Primer", "Thinset mortar", "Grout", "Underlayment paper"] {
         assert!(materials.iter().any(|x| x == m), "{m}");
     }
@@ -170,7 +171,7 @@ fn the_sample_house_prices_the_new_rows_as_worked_by_hand() {
     // Waste: the living room's hardwood, the bath's tile, the slab's concrete.
     assert_eq!(line(&est, "room-0039", "Hardwood flooring"), (Some(645.4547), Some(5034.55), a));
     assert_eq!(line(&est, "room-0041", "Tile flooring"), (Some(58.893), Some(376.92), a));
-    assert_eq!(line(&est, "floor-0009", "Concrete, 4 in slab"), (Some(15.0), Some(2475.00), a));
+    assert_eq!(line(&est, "floor-0009", "Concrete, 4 in slab"), (Some(14.5185), Some(2395.55), a));
     // What a finisher buys, on the east wall, the partition at 24 and the living room's ceiling. Contract 411D: compound by
     // the pail (SF x 0.002088889, $21.75), tape by the roll (SF x 0.00148, $4.80): 248 SF 0.518 pail $11.27, 0.367 roll
     // $1.76; 216 SF 0.4512 pail $9.81, 0.3197 roll $1.53; 614.7188 SF 1.2841 pail $27.93, 0.9098 roll $4.37.
@@ -198,11 +199,11 @@ fn the_sample_house_prices_the_new_rows_as_worked_by_hand() {
     assert_eq!(count(&|d| d == "Underlayment paper"), 7);
     // The recap, as worked by hand.
     let row = |c: Class| est.classes.iter().find(|x| x.class == c).and_then(|x| x.total.value).map(|x| (x * 100.0).round() / 100.0);
-    // Contract 411D: -332.24 (demos/yard.md y22).
-    assert_eq!(row(Class::Material), Some(125_204.19));
+    // Contract 411D: -332.24 (demos/yard.md y22). Contract 410D: +17.90 (demos/samplejob.md round 9).
+    assert_eq!(row(Class::Material), Some(125_222.09));
     assert_eq!(row(Class::Labor), Some(46_734.56));
-    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(358_552.98));
-    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(425_960.94));
+    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(358_570.88));
+    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(425_982.21));
     // 354 Material lines and 121 more (104 beside the board, 6 beside the tile, 7 of paper, 4 hip rafters; the ridge's one for one).
     assert_eq!(est.classes.iter().find(|x| x.class == Class::Material).map(|x| x.total.members), Some(475));
 }

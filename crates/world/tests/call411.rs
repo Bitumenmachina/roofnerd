@@ -141,9 +141,10 @@ fn y13_a_row_sold_whole_is_the_whole_number_to_buy_and_says_what_it_was_rounded_
     // wall and roof sheathing, the paper, the tape and the concrete (the subfloor is whole already): 14 rows rounded.
     let h = heading_row(&sheet);
     let rounded = sheet.iter().skip(h + 1).filter(|r| r.get(4).is_some_and(|n| n.contains("worked out"))).count();
-    assert_eq!(rounded, 14);
-    // The estimate is exact, and the sheet did not move it (contract 411D: $125,536.43 - $332.24).
-    assert!(near(material(&mut job), 125_204.19));
+    // 16 with contract 410D: the gravel and the slab's concrete are bought whole on the yard's sheet, not on the line.
+    assert_eq!(rounded, 16);
+    // The estimate is exact, and the sheet did not move it (contract 411D: $125,536.43 - $332.24; contract 410D: +17.90).
+    assert!(near(material(&mut job), 125_222.09));
 }
 
 #[test]

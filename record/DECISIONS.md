@@ -21000,3 +21000,38 @@ with no place for a number, and nothing reads a sub's number back.
 
 Contract: `record/handoff/contracts/contract-440S1.md`. Not issued until a
 worker's seat is free (410D and the window demonstrations are out).
+
+## Call 441: contract 410D comes back in part; the work is narrowed to the demo (2026-12-20)
+
+**Patrick, 2026-12-20**, asked what is done and what the rest costs, and was
+told: the demo to five parties is nearer than a release candidate, and the
+spend of two days went into the depth of the estimate while the first job
+still ends in a bare, unpriced box. He answered "Okay" to doing the first
+job's window piece (contract 400A) next and measuring what it costs, and gave
+the meter before it. Read as: the sample is not deepened further until the
+first job is dressed and priced; one judge a piece, at the end of the piece.
+
+**410D as it came back** (worker's copy at b57f392d; its notes are filed with
+the judgment when it is judged). Built: the starter's "Ceiling under a roof"
+(4 rows) and "Roof edges and flashing" (3 rows), 45 to 47 assemblies, 291 to
+298 rows; the slab's gravel and concrete exact on the line and bought whole
+once; plane sheathing with 10 % waste, Assumed. The sample's figures move:
+Material $125,222.09, job cost $358,570.88, price $425,982.21, Bought whole
+~+$582.83 on 16 materials; the plain house's checksums do not move. The lead
+read the diff for what it takes away: no test is removed or renamed and no
+check eased; every moved expectation is a count (45 to 47, 291 to 298) or
+the sample's totals (+$17.90), with the hand figure beside it.
+`demos/pricew.sh` moves from 45 to 47 by call 430's rule.
+
+**Stopped by the worker, where the contract says stop, and left stopped:**
+point 1 (a joist no yard stocks: it would make Assumed the whole 28 ft
+joists that calls 428's tests and `demos/bearing.sh` hold as Known, and the
+VIF list does not ask after a line that is only Assumed); point 3 (the
+sample's own ceiling: it needs a level of its own and cuts eight new holes);
+the sample's roof priced with the new rows (counted twice against its
+planes). Each is a ruling on a number's meaning and waits until the first
+job is done. None is lost: this entry and the worker's notes hold them.
+
+**Not accepted.** Committed as a checkpoint on the worker's runs (1,135
+tests of the model and the command line, 47 command-line demonstrations, the
+four gates), not the lead's. It is judged and run whole with contract 400A.

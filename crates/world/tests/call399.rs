@@ -176,12 +176,13 @@ fn the_roof_is_framed_and_the_floor_is_not_framed_twice() {
     // Round 7 (contract 410B): the ceilings as board and paint, the old line by the SF out.
     // Contract 410C (round 8): +2,200.01. Contract 411D: -332.24 (sheets exact on the line, paper by the roll, tape by
     // the roll, compound by the pail; demos/yard.md y22).
-    assert_eq!(row(Class::Material), Some(125_204.19));
+    // Contract 410D: +17.90 (the slab's yards exact, the planes' sheathing with 10 %; demos/samplejob.md round 9).
+    assert_eq!(row(Class::Material), Some(125_222.09));
     // Round 3: the four planes' labor is rounded plane by plane and added as shown, one cent over round 2. Round 7: the
     // finish trades' labor, 71 lines.
     assert_eq!(row(Class::Labor), Some(46_734.56));
-    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(358_552.98));
-    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(425_960.94));
+    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(358_570.88));
+    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(425_982.21));
 }
 
 #[test]

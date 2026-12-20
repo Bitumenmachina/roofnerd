@@ -76,8 +76,8 @@ fn m0_the_starter_names_its_materials_once_each_and_prices_none() {
     names.dedup();
     let list = price_list(&mut job);
     assert_eq!(list.rows.len(), names.len(), "{:?}", list.rows.iter().map(|r| &r.name).collect::<Vec<_>>());
-    // 63 with contract 410C's nine.
-    assert_eq!(names.len(), 63);
+    // 63 with contract 410C's nine; 65 with contract 410D's two.
+    assert_eq!(names.len(), 65);
     assert!(!names.iter().any(|n| n.contains("stock") || n == "engineered lumber beam"), "{names:?}");
     assert!(list.rows.iter().all(|r| r.price.value.is_none() && r.what == "Material"), "a priced row");
     let sheathing: Vec<_> = list.rows.iter().filter(|r| r.name == "Wall sheathing").collect();

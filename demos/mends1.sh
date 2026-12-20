@@ -24,7 +24,7 @@ echo "== n1"
 "$P" import database "$T/A.json" starter >/dev/null; "$P" import assemblies "$T/A.json" starter >/dev/null
 "$P" set "$T/A.json" "Range, 30 in" priced_as "Electrical equipment" >/dev/null
 "$P" export database "$T/A.json" "$T/db.xlsx" > "$T/n1-out.txt"
-check n1a "$(has "$(cat "$T/n1-out.txt")" "Shapes 101, Items 57, Cabinet codes 8, Connections 5, Assemblies 291, Prices 63")" "job A's database written: $(cut -c1-160 "$T/n1-out.txt" | sed 's/^wrote [^:]*: //')"
+check n1a "$(has "$(cat "$T/n1-out.txt")" "Shapes 101, Items 57, Cabinet codes 8, Connections 5, Assemblies 298, Prices 65")" "job A's database written: $(cut -c1-160 "$T/n1-out.txt" | sed 's/^wrote [^:]*: //')"
 "$P" new "$T/B.json" "A made-up job (not a real job)" >/dev/null
 OUT="$("$P" import database "$T/B.json" "$T/db.xlsx" 2>&1)"; RC=$?
 check n1b "$([ $RC = 0 ] && [ "$(has "$OUT" "brought in whole")" = yes ] && echo yes || echo no)" "into a new job: exit $RC, $(head -1 <<<"$OUT" | cut -c1-120)"

@@ -54,7 +54,7 @@ fn the_2x6_partition_is_the_2x4_one_in_2x6_and_follows_it() {
     tables::assemblies_in(&mut job, &rows, None).unwrap();
     let mut q = job.world.query::<&Kind>();
     // 45 with contract 410C's two.
-    assert_eq!(q.iter(&job.world).filter(|k| **k == Kind::Condition).count(), 45);
+    assert_eq!(q.iter(&job.world).filter(|k| **k == Kind::Condition).count(), 47);
 }
 
 #[test]

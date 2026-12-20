@@ -50,7 +50,7 @@ fn d1_a_walls_gypsum_line_is_a_fraction_and_the_yards_row_is_whole() {
     let sheet = export::values(&export::lens_out(&mut job, Lens::Supplier));
     assert_eq!(yard_row(&sheet, "Gypsum board"), "228|sheet|Assumed|includes 10 % waste; 227.2027 sheet worked out");
     assert_eq!(yard_row(&sheet, "Wall sheathing"), "81|sheet|Known|80.75 sheet worked out");
-    assert_eq!(yard_row(&sheet, "Roof sheathing"), "45|sheet|Known|44.0226 sheet worked out");
+    assert_eq!(yard_row(&sheet, "Roof sheathing"), "49|sheet|Assumed|includes 10 % waste; 48.4248 sheet worked out");
     assert_eq!(yard_row(&sheet, "Subfloor"), "35|sheet|Known|");
 }
 
@@ -59,23 +59,25 @@ fn d2_the_sheet_rows_and_the_recap_against_the_hand_figures() {
     let mut job = sample::house_assembled();
     let est = view::estimate(&mut job);
     let dollars = |what: &str| est.lines.iter().filter(|l| !l.off && l.class == Some(Class::Material) && l.material.as_deref() == Some(what)).filter_map(|l| l.amount.value).sum::<f64>();
-    for (what, by_hand) in [("Gypsum board", 3226.30), ("Wall sheathing", 1728.06), ("Roof sheathing", 1038.92), ("Subfloor", 1277.50), ("Underlayment paper", 226.88), ("Concrete", 3899.68), ("Joint tape", 46.94), ("Joint compound", 300.33)] {
+    for (what, by_hand) in [("Gypsum board", 3226.30), ("Wall sheathing", 1728.06), ("Roof sheathing", 1142.84), ("Subfloor", 1277.50), ("Underlayment paper", 226.88), ("Concrete", 3899.68), ("Joint tape", 46.94), ("Joint compound", 300.33)] {
         assert!(near(dollars(what), by_hand), "{what}: {} (by hand {by_hand})", dollars(what));
     }
     let adds = export::whole_adds(&est);
-    for (what, worked, whole, added) in [("Gypsum board", 227.2027, 228.0, 11.32), ("Wall sheathing", 80.75, 81.0, 5.35), ("Roof sheathing", 44.0226, 45.0, 23.07), ("Underlayment paper", 3.9117, 4.0, 5.12), ("Concrete", 24.6816, 25.0, 50.31), ("Joint tape", 9.7819, 10.0, 1.05), ("Joint compound", 13.8066, 14.0, 4.21)] {
+    for (what, worked, whole, added) in [("Gypsum board", 227.2027, 228.0, 11.32), ("Wall sheathing", 80.75, 81.0, 5.35), ("Roof sheathing", 48.4248, 49.0, 13.57), ("Gravel base, 4 in", 13.8272, 14.0, 6.57), ("Concrete, 4 in slab", 14.5185, 15.0, 79.45), ("Underlayment paper", 3.9117, 4.0, 5.12), ("Concrete", 24.6816, 25.0, 50.31), ("Joint tape", 9.7819, 10.0, 1.05), ("Joint compound", 13.8066, 14.0, 4.21)] {
         let row = adds.rows.iter().find(|r| r.what == what).unwrap_or_else(|| panic!("no row {what}: {:?}", adds.rows));
         assert!((row.worked - worked).abs() < 1e-9 && row.whole == whole, "{what}: {row:?}");
         assert_eq!(row.adds.map(|d| near(d, added)), Some(true), "{what}: {row:?}");
     }
     assert!(adds.rows.iter().all(|r| r.what != "Subfloor"), "35 sheets is whole: nothing to add");
-    assert_eq!(adds.materials, 14);
-    assert!(near(adds.dollars.unwrap(), 506.31), "{:?}", adds.dollars);
-    assert_eq!(adds.said().as_deref(), Some("14 materials sold whole; not in the price"));
+    // Contract 410D: the gravel and the slab's concrete (y23).
+    assert_eq!(adds.materials, 16);
+    assert!(near(adds.dollars.unwrap(), 582.83), "{:?}", adds.dollars);
+    assert_eq!(adds.said().as_deref(), Some("16 materials sold whole; not in the price"));
     let row = |c: Class| est.classes.iter().find(|x| x.class == c).and_then(|x| x.total.value).unwrap();
-    assert!(near(row(Class::Material), 125_204.19), "{}", row(Class::Material));
-    assert!(near(est.job_cost.value.unwrap(), 358_552.98));
-    assert!(near(est.price.value.unwrap(), 425_960.94));
+    // Contract 410D: +17.90 (demos/samplejob.md round 9).
+    assert!(near(row(Class::Material), 125_222.09), "{}", row(Class::Material));
+    assert!(near(est.job_cost.value.unwrap(), 358_570.88));
+    assert!(near(est.price.value.unwrap(), 425_982.21));
 }
 
 #[test]
@@ -126,7 +128,7 @@ fn d4_cy_is_asked_for_whole_and_lf_sf_and_lb_are_not() {
     let mut job = sample::house_assembled();
     let sheet = export::values(&export::lens_out(&mut job, Lens::Supplier));
     assert_eq!(yard_row(&sheet, "Concrete"), "25|CY|Assumed|includes 5 % waste; 24.6816 CY worked out");
-    assert_eq!(yard_row(&sheet, "Gravel base, 4 in"), "14|CY|Known|");
+    assert_eq!(yard_row(&sheet, "Gravel base, 4 in"), "14|CY|Known|13.8272 CY worked out");
     assert_eq!(yard_row(&sheet, "Header"), "198.36|LF|Known|");
     assert_eq!(yard_row(&sheet, "Joint tape"), "10|roll|Assumed|9.7819 roll worked out");
     assert_eq!(yard_row(&sheet, "Joint compound"), "14|pail|Assumed|13.8066 pail worked out");

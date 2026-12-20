@@ -192,3 +192,36 @@ pail at 0.002088889 pail/SF (USG's rate over USG's package, both named where the
 1.10 / 32 = 7.425 sheet, printed at two places 7.42 (was 8.00); the outside wall's 258 SF: 0.5389 pail, 0.3818 roll (was
 2.4252 gal, 95.46 LF); the wet wall's 216 SF: 0.4512 pail, 0.3197 roll (was 2.0304 gal, 79.92 LF). Points moved: r3, r9
 (the board's and the ceiling's rows read "no"), r10.
+
+## Round 4 (contract 410D): the ceiling under the roof, the roofer's rows, the slab's yards and a plane's sheathing
+
+Written before the rows. The sample's figures are in `demos/samplejob.md`, round 9; here the rows and what they order on
+this job.
+
+- "Ceiling under a roof" (goes on a floor), 4 rows: "Ceiling joists, 2x8 at 16 in", Material, `joists`, `$?/EA`,
+  Division 6, made of "Joist, 2x8"; "Attic insulation, blown, R-49", Material, `plan_area`, by the bag at 39.9 SF/bag, not
+  whole, Assumed (Owens Corning's AttiCat PINK page, its coverage chart at R-49), Division 7, made of "Attic insulation,
+  blown"; "Frame the ceiling" (Division 6) and "Blow the attic" (Division 7), Labor, `plan_area`, hr, `unknown SF/hr`.
+  No subfloor, no rim.
+- "Roof edges and flashing" (goes on a whole roof), 3 rows: "Drip edge" and "Ice barrier, eaves and valleys" cell for
+  cell as "Asphalt shingle roof, whole roof" has them (one material is bought one way: the drip edge by the 9.8333 LF
+  piece, whole; the ice barrier by the 200 SF roll, whole, its two figures 3 ft); "Pipe boots", Material, `boots`,
+  `$?/EA`, made of "Pipe boot", its figure `boots = unknown EA`, Unknown, "how many is the job's to say: give the count".
+- "Slab on grade, 4 in": "Gravel base, 4 in" and "Concrete, 4 in slab" whole ones only **no**.
+- "Asphalt shingle roof" and "Standing seam roof": "Roof sheathing" takes **10 %**, Assumed, "cuts at the hips and
+  valleys: the estimator's allowance; no standard sets it".
+
+291 + 4 + 3 = **298 rows**; 45 + 2 = **47 assemblies**; 63 + 2 = **65 materials**.
+
+**On this job.** The slab, 3,600 SF: its concrete 3,780 / 81 = **46.6667 CY** on the line (it read 47.00, whole); read from `show`, at four places (the sheet of a job with no price prints two, 46.67). Drawn
+beside the rest, on a level "attic" at 18 ft, a floor 24 ft by 16 ft (0,30 to 24,46) priced as "Ceiling under a roof":
+the joists run the short way, 24 / (16 / 12) = 18 spaces, **19 joists of 16 ft**, 304 LF; 384 SF; 384 / 39.9 = **9.6241
+bag**; the two labor lines have no rate and no hours. A porch roof 30 ft by 12 ft (200,0 to 230,12), 6:12, gables at
+its two short ends, priced as "Roof edges and flashing": eaves 2 x 30 = 60 LF; each of four rakes on the slope
+sqrt(6^2 + 3^2) = 6.7082, 26.8328 LF; drip edge (60 + 26.8328) / 9.8333 = 8.8305, **9 pieces** whole on the line (the row buys it whole, as the whole shingle roof does; the hand first wrote 8.8305 and the run said 9: a slip of the hand, the row is "whole ones only" yes); ice barrier 60 x 3 = 180 SF
+/ 200 = 0.9, **1.00 roll** whole; pipe boots no quantity, Unknown. Its planes are priced as nothing, so no "counted
+twice" is said.
+
+**Points moved**: r1 (`set: 47`), r9 (298 rows), r10 (the slab's 46.6667 CY). **Added**: **r11**, the new rows by their
+cells, the four rows changed, and what the ceiling and the porch roof order. Red first: on the starter as it is, r1,
+r9, r10 and r11 fail.

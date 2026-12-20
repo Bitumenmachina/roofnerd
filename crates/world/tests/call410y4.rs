@@ -265,7 +265,10 @@ fn v7_take_far_takes_them_with_the_note_a_far_price_had() {
     assert!(!b.notes.iter().any(|n| n.contains("it reads like the row's total")), "{:?}", b.notes);
     assert!(b.notes.contains(&"Stud, 2x6: $2,933.06/EA was $6.85/EA: twice it or more; check the unit".to_string()), "{:?}", b.notes);
     // What the program as it was (b4ffbd40) made of the same sheet: $358,552.98 to $64,324,737.63.
-    assert!(near(cost(&mut job).0.unwrap() - before.unwrap(), 63_966_184.65), "{:?}", cost(&mut job));
+    // Contract 410D: the gravel, the slab's concrete and the roof sheathing priced at their rows' totals move it by
+    // -94.55, -1,231.43 and +10,067.22 (the lines at 13.8272, 14.5185 and 48.4248 where they were at 14, 15 and 44.0226; the
+    // sheathing's row 49 sheets where it was 45): 63,974,925.83.
+    assert!(near(cost(&mut job).0.unwrap() - before.unwrap(), 63_974_925.83), "{:?}", cost(&mut job));
 }
 
 #[test]

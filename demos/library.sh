@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The starter library of assemblies (library/sixteen-divisions.csv): 45 assemblies (call 196: Bought and set; call 402: the 2x6 partition; contract 410C: a ridge board, framed hips) with a
+# The starter library of assemblies (library/sixteen-divisions.csv): 47 assemblies (call 196: Bought and set; call 402: the 2x6 partition; contract 410C: a ridge board, framed hips; contract 410D: the ceiling under a roof, the roof's edges) with a
 # line in every one of the sixteen divisions, labor lines among them, and no price and
 # no production rate in it. It is brought into an
 # empty job, its assemblies are applied to a small made-up house, the takeoff comes out
@@ -36,11 +36,11 @@ assert all(not r[cost] and not r[division] for r in lines if r[made]), "a line m
 assert not any(re.search(r"\$\s*\d", cell) for r in lines for cell in r), "a dollar figure in the library"
 assert all(r[ctype] for r in lines) and all(r[division] for r in own), "a line with no cost type or no division"
 labor = [r for r in lines if r[ctype] == "Labor"]
-assert len(labor) == 59 and all(r[head.index("Ordered by")] == "hr" and r[head.index("Ordered at")].startswith("unknown ") for r in labor), "a labor line with a production rate in it"
+assert len(labor) == 61 and all(r[head.index("Ordered by")] == "hr" and r[head.index("Ordered at")].startswith("unknown ") for r in labor), "a labor line with a production rate in it"
 print("    %d labor lines, each in hours with no production rate and no wage: how fast a crew goes is the estimator's own" % len(labor))
 print("    %d assemblies, %d lines, a line in each of divisions %s; every unit cost is $?, and no dollar figure is in the file"
       % (len({r[0] for r in lines}), len(lines), ", ".join(str(d) for d in sorted({int(r[division]) for r in own}))))
-assert sorted({int(r[division]) for r in own}) == list(range(1, 17)) and len({r[0] for r in lines}) == 45 and len(lines) == 291
+assert sorted({int(r[division]) for r in own}) == list(range(1, 17)) and len({r[0] for r in lines}) == 47 and len(lines) == 298
 PY
 
 echo
@@ -70,9 +70,9 @@ ALL="$("$P" show "$J")"
 of() { grep -oE "$1-[0-9]+" <<<"$ALL" | sort -u; }
 
 echo
-echo "== The library comes in: 45 assemblies, none refused =="
+echo "== The library comes in: 47 assemblies, none refused =="
 OUT="$("$P" import assemblies "$J" "$LIB")"; echo "$OUT" | grep -E "rows|set:|same|not used" | sed 's/^/  /'
-says "all of them" "set: 45"
+says "all of them" "set: 47"
 says "none refused" "not used: 0"
 
 echo
@@ -100,9 +100,10 @@ says "the south wall's siding" "Lap siding 180.00 SF no price"
 # yard's sheet buys 7, once, on the job's total.
 says "its sheathing, its share of the sheets" "Wall sheathing 6.75 sheet no price"
 # The slab: 24 by 16 along the walls' center lines is 384 SF; at 81 SF to the cubic yard
-# (27 CF at 4 in), 4.74, bought as 5. With its 5 % (NRMCA CIP 31, Assumed: contract 410C) 403.2 SF, 4.98, still 5, and
-# marked Assumed (~): it rests on the waste.
-says "the slab's concrete, in whole yards" "Concrete, 4 in slab ~5.00 CY no price"
+# (27 CF at 4 in), 4.74. With its 5 % (NRMCA CIP 31, Assumed: contract 410C) 403.2 SF, 4.9778, marked Assumed (~): it
+# rests on the waste. Exact on the line since contract 410D (the yard's sheet buys 5, once); a job with no price prints
+# it at two places.
+says "the slab's concrete, its share of the yards" "Concrete, 4 in slab ~4.98 CY no price"
 says "nothing comes to a figure" "Job cost none"
 # Lines in every division but 13 and 14, which this house has nothing for.
 for d in "1 General Requirements" "2 Site Construction" "3 Concrete" "4 Masonry" "5 Metals" "6 Wood and Plastics" "7 Thermal and Moisture Protection" "8 Doors and Windows" "9 Finishes" "10 Specialties" "11 Equipment" "12 Furnishings" "15 Mechanical" "16 Electrical"; do
@@ -117,19 +118,20 @@ echo "== Three prices typed: the estimate reads by division =="
 "$P" set "$J" "$FLOOR" unit_cost '$165/CY' --line "Concrete, 4 in slab" --status Known --source "made-up price" >/dev/null
 "$P" set "$J" "$(grep -oE 'job-[0-9]+' <<<"$ALL" | head -1)" unit_cost '$1,200' --line "Building permit" --status Known --source "made-up price" >/dev/null
 OUT="$("$P" estimate "$J" | tr -s ' ')"
-# 180 SF at $9.50 is $1,710.00; 5 CY at $165 is $825.00; the permit is $1,200.00.
+# 180 SF at $9.50 is $1,710.00; 4.9778 CY at $165 is $821.34 (821.337; it was 5 CY, $825.00, before contract 410D); the
+# permit is $1,200.00.
 says "the siding" "Lap siding 180.00 SF \$9.50/SF \$1,710.00"
-says "the concrete" "Concrete, 4 in slab ~5.00 CY \$165.00/CY ~\$825.00"
+says "the concrete" "Concrete, 4 in slab ~4.9778 CY \$165.00/CY ~\$821.34"
 # Each division has its figure and is flagged (~): it still leaves lines out, and names them.
 says "Division 1" " 1 General Requirements ~\$1,200.00 1 line"
 says "what Division 1 leaves out" "? left out: job-0001: \"Dumpsters\": the line has no price (no price entered)"
-says "Division 3" " 3 Concrete ~\$825.00 1 line"
+says "Division 3" " 3 Concrete ~\$821.34 1 line"
 # The siding's price typed on the south wall is the material's (call 392), so the other three walls' siding follows:
 # east and west 16 by 9 = 144 SF each; north 24 by 9 = 216 less the 3 ft wainscot, 72: 144 SF. 144 x 9.50 = $1,368.00.
 # Division 7: 1,710.00 + 3 x 1,368.00 = 5,814.00, 4 lines.
 says "Division 7" " 7 Thermal and Moisture Protection ~\$5,814.00 4 lines"
-# 1,200.00 + 825.00 + 5,814.00 = 7,839.00.
-says "the job cost" "Job cost ~\$7,839.00 6 lines"
+# 1,200.00 + 821.34 + 5,814.00 = 7,835.34.
+says "the job cost" "Job cost ~\$7,835.34 6 lines"
 
 echo
 echo "== Labor: the partition's framing has no hours until its production rate is typed =="
@@ -139,8 +141,8 @@ says "no rate, no hours, no price" "Frame the partition no figure no price"
 OUT="$("$P" estimate "$J" | tr -s ' ')"
 # The partition is 16 ft by 9 ft: 144 SF of face. At 30 SF/hr, 4.8 hr; at $60.00, $288.00.
 says "its hours and what they come to" "Frame the partition ~4.8000 hr ~\$60.00/hr ~\$288.00"
-# 7,839.00 + 288.00 = 8,127.00 (call 392: the siding on four walls).
-says "the job cost with it" "Job cost ~\$8,127.00 7 lines"
+# 7,835.34 + 288.00 = 8,123.34 (call 392: the siding on four walls).
+says "the job cost with it" "Job cost ~\$8,123.34 7 lines"
 
 echo
 echo "== The house is dressed from the same lines =="

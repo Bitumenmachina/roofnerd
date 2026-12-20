@@ -486,3 +486,29 @@ thirteenth; the job cost $358,552.98, Material $125,204.19, PRICE $425,960.94; t
 228 and Concrete 25 with what each was worked out from).
 
 Red first: on the program as it was, y22a to y22f fail.
+
+## The slab's yards exact on the line; a roof plane's sheathing takes its waste (contract 410D points 5 and 6, call 433 point 3)
+
+Written before the rows move, from the sample's own figures at b57f392d (`demos/samplejob.md` round 9 has the recap).
+
+- **y23a, the slab.** "Gravel base, 4 in" and "Concrete, 4 in slab" of "Slab on grade, 4 in" are not whole on the line
+  (they were "whole ones only": 14 CY and 15 CY on the line). The slab, 1,120 SF: gravel 1,120 / 81 = **13.8272 CY**,
+  $525.43 at $38; concrete with its 5 %, 1,176 / 81 = **14.5185 CY**, $2,395.55 at $165. The yard's sheet buys each
+  whole once: `Gravel base, 4 in|14|CY|13.8272 CY worked out`, `Concrete, 4 in slab|15|CY|includes 5 % waste; 14.5185
+  CY worked out`. What that adds is under the price: gravel (14 - 13.8272) x $38 = **$6.57**, slab concrete (15 -
+  14.5185) x $165 = **$79.45** (the judge's $79.44 is the exact 14.518519; the line is priced at four places).
+- **y23b, the roof's sheathing.** Each plane's "Roof sheathing" takes 10 %: 1,408.7228 x 1.10 / 32 = **48.4248 sheet**
+  on the four lines (15.5651 + 8.6473 + 15.5651 + 8.6473), $1,142.84 at $23.60. The yard's sheet: `Roof sheathing|49|
+  sheet|includes 10 % waste; 48.4248 sheet worked out`; bought whole (49 - 48.4248) x $23.60 = **$13.57**.
+- **y23c, the recap.** Material $125,204.19 + 17.90 = **$125,222.09**; job cost **$358,570.88**; overhead **$35,857.09**;
+  profit **$31,554.24**; PRICE **$425,982.21**. `Bought whole ~+$582.83   16 materials sold whole; not in the price`:
+  y22d's 506.31, the roof sheathing's 23.07 now 13.57, and the gravel 6.57 and the slab's concrete 79.45 more. The two
+  slab materials come first among them, in the order the starter makes its materials: the gravel first, the vapor
+  barrier second, the slab's concrete third; the underlayment is then fifteenth. The yard's sheet still has 59 rows
+  to quote.
+
+**Points moved by y23**: y2b (the starter's two new materials: 65 rows sent, 63 of them the job's own prices; it read 63 and 61); y21a (`~+$582.83   16 materials`, the gravel first, the underlayment fifteenth; Material
+$125,222.09, job cost $358,570.88, PRICE $425,982.21; the workbook 582.83); y22a (Roof sheathing 49, `includes 10 %
+waste; 48.4248 sheet worked out`); y22c (Gravel base, 4 in 14, `13.8272 CY worked out`; Concrete, 4 in slab 15,
+`includes 5 % waste; 14.5185 CY worked out`); y22d (the recap above, 16 materials). **Added**: y23, the slab's two
+lines and a plane's sheathing on the estimate. Red first: on the program as it is, y23 fails.

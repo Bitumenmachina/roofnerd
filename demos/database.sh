@@ -4,7 +4,7 @@
 # it or none of it. At the command line, from an empty job, in the seven steps of STATUS.md ("The database in one hand"). The figures the
 # call 233: the starter chest grew
 # program holds on the day: the starter tables are 57 items, 27 shapes (101 rows, a row a block), 5 rows of where items connect (2 items), and
-# 45 assemblies in 291 lines (contract 410C); a made-up price list of three suppliers over two materials is 8 rows, and the starter's 63 materials are 63 more; one shape and one item of the job's own
+# 47 assemblies in 298 lines (contract 410D; 45 in 291 at contract 410C); a made-up price list of three suppliers over two materials is 8 rows, and the starter's 65 materials are 65 more; one shape and one item of the job's own
 # call 233: the starter chest grew
 # make it 58 items and 28 shapes in 102 rows.
 # Run from the repository root:  demos/database.sh
@@ -69,11 +69,11 @@ ROWS
 echo
 echo "== 1. Written out as my database: one workbook, a tab to a table, each tab what the table's own writing-out gives =="
 # call 233: the starter chest grew
-echo "      58 items (57 starter and 1 of its own), 102 rows of shapes (28 shapes), 5 rows of connections, 291 rows of assemblies (45), 71 price rows (2 materials by 3 suppliers and each material's own row, 8; and the starter's 63 materials, not priced: call 385)"
+echo "      58 items (57 starter and 1 of its own), 102 rows of shapes (28 shapes), 5 rows of connections, 298 rows of assemblies (47), 73 price rows (2 materials by 3 suppliers and each material's own row, 8; and the starter's 63 materials, not priced: call 385)"
 "$P" export database "$T/a.json" "$T/my.xlsx" > "$T/out1.txt"
 # call 225: the cabinet rules joined the database (call 223 as built, point 6)
 # call 233: the starter chest grew
-says "$T/out1.txt" "a tab for each table: Shapes 102, Items 58, Cabinet codes 8, Connections 5, Assemblies 291, Prices 71"
+says "$T/out1.txt" "a tab for each table: Shapes 102, Items 58, Cabinet codes 8, Connections 5, Assemblies 298, Prices 73"
 for t in shapes items connections assemblies prices; do
   "$P" export $t "$T/a.json" "$T/$t.xlsx" >/dev/null
   name="$(printf '%s' "$t" | awk '{print toupper(substr($0,1,1)) substr($0,2)}')"
@@ -84,7 +84,7 @@ done
 "$P" export database "$T/a.json" "$T/my" > "$T/out1f.txt"
 # call 225: the cabinet rules joined the database (call 223 as built, point 6)
 # call 233: the starter chest grew
-says "$T/out1f.txt" "a file for each table: Shapes 102, Items 58, Cabinet codes 8, Connections 5, Assemblies 291, Prices 71"
+says "$T/out1f.txt" "a file for each table: Shapes 102, Items 58, Cabinet codes 8, Connections 5, Assemblies 298, Prices 73"
 for t in shapes items connections assemblies prices; do
   "$P" export $t "$T/a.json" "$T/$t.csv" >/dev/null
   cmp -s "$T/my/$t.csv" "$T/$t.csv" || { echo "FAIL: my/$t.csv is not the $t table written alone"; exit 1; }
@@ -98,7 +98,7 @@ echo "== 2. Brought into a new, empty job: each tab's count is what was written 
 # call 225: the cabinet rules joined the database (call 223 as built, point 6)
 # call 233: the starter chest grew
 # call 233: the starter chest grew
-for line in "(a workbook, 6 tabs): brought in whole" "the tab Shapes: 102 rows under its headings" "the tab Items: 58 rows under its headings" "the tab Connections: 5 rows under its headings" "the tab Assemblies: 291 rows under its headings" "the tab Prices: 71 rows under its headings" "in all: 116 set; no row refused"; do says "$T/in2.txt" "$line"; done
+for line in "(a workbook, 6 tabs): brought in whole" "the tab Shapes: 102 rows under its headings" "the tab Items: 58 rows under its headings" "the tab Connections: 5 rows under its headings" "the tab Assemblies: 298 rows under its headings" "the tab Prices: 73 rows under its headings" "in all: 118 set; no row refused"; do says "$T/in2.txt" "$line"; done
 lacks "$T/in2.txt" "not used: 1"
 
 echo
@@ -139,7 +139,7 @@ printf 'Remember\ncall the supplier\n' > "$T/edited/notes.csv"
 says "$T/in5.txt" 'not read: the tab "notes"'
 says "$T/in5.txt" 'not read: the column "My code"'
 # call 233: the starter chest grew
-says "$T/in5.txt" "in all: 116 set; no row refused"
+says "$T/in5.txt" "in all: 118 set; no row refused"
 "$P" export database "$T/d.json" "$T/my4" >/dev/null
 diff -r "$T/my" "$T/my4" >/dev/null || { echo "FAIL: what came in is not what was written"; exit 1; }
 echo "    what was read is what was written, and the job has no code of its own or note"

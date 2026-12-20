@@ -20,6 +20,12 @@ library, under the division the row names. The same day, contract 410C (call 410
 the floors and the 4 in slab's concrete, and beside the board what a finisher buys
 (compound, tape, screws, primer), with tile's thinset and grout and the paper under
 hardwood; each rate Assumed and sourced on its row to the maker's or the code's page.
+On 2026-12-20 contract 410D brought them to 298 rows and 47 assemblies: "Ceiling under a
+roof" (ceiling joists, blown attic insulation by the bag at a maker's R-49 coverage, and
+two labor rows) and "Roof edges and flashing" (drip edge, ice barrier and pipe boots on a
+whole roof, the first two bought as the whole shingle roof buys them); the 4 in slab's
+gravel and concrete bought whole once on the job, not on the line; 10 % waste on a roof
+plane's sheathing.
 
 The divisions are MasterFormat 1995's sixteen (DECISIONS.md call 57). Nothing can yet
 take one division out of a job and put it back: that is PROPOSALS.md 21, not built.
@@ -57,7 +63,7 @@ take one division out of a job and put it back: that is PROPOSALS.md 21, not bui
 **In the starter assemblies the program ships with** (no prices in them; `buildos import assemblies <job> starter`):
 
 - "Excavation and grading", in the assembly "Slab on grade, 4 in" (goes on a floor): subcontract, by `plan_area`
-- "Gravel base, 4 in", in the assembly "Slab on grade, 4 in" (goes on a floor): material, by `plan_area`, ordered by the CY at 81 SF/CY (whole ones, Known), made of "Gravel base, 4 in"
+- "Gravel base, 4 in", in the assembly "Slab on grade, 4 in" (goes on a floor): material, by `plan_area`, ordered by the CY at 81 SF/CY (a share, Known; bought whole once on the job, contract 410D), made of "Gravel base, 4 in"
 - "Trench for the footing", in the assembly "Strip footing, formed, two #4 bars" (goes on a footing): subcontract, by `plan_length`
 - "Foundation drain, perforated pipe in gravel", in the assembly "Basement wall, poured concrete, with a drain" (goes on a wall): subcontract, by `plan_length` (IRC R405.1: where the wall retains earth and encloses habitable or usable space below grade)
 - "Excavation and grading", in the assembly "Slab on grade, by its thickness" (goes on a floor): subcontract, by `plan_area`
@@ -82,7 +88,7 @@ take one division out of a job and put it back: that is PROPOSALS.md 21, not bui
 
 - "Vapor barrier under the slab", in the assembly "Slab on grade, 4 in" (goes on a floor): material, by `plan_area`, ordered by the roll at 2940 SF/roll (a share, Assumed), made of "Vapor barrier"
 - "Welded wire reinforcing", in the assembly "Slab on grade, 4 in" (goes on a floor): material, by `plan_area`, made of "Welded wire reinforcing"
-- "Concrete, 4 in slab", in the assembly "Slab on grade, 4 in" (goes on a floor): material, by `plan_area`, 5 % waste, ordered by the CY at 81 SF/CY (whole ones, Known), made of "Concrete, 4 in slab"
+- "Concrete, 4 in slab", in the assembly "Slab on grade, 4 in" (goes on a floor): material, by `plan_area`, 5 % waste, ordered by the CY at 81 SF/CY (a share, Known; bought whole once on the job, contract 410D), made of "Concrete, 4 in slab"
 - "Place and finish concrete", in the assembly "Slab on grade, 4 in" (goes on a floor): subcontract, by `plan_area`
 - "Footing forms, both sides", in the assembly "Strip footing, formed, two #4 bars" (goes on a footing): subcontract, by `2 * plan_length * depth`
 - "Footing concrete", in the assembly "Strip footing, formed, two #4 bars" (goes on a footing): material, by `volume`, 5 % waste, made of "Concrete"
@@ -157,6 +163,8 @@ take one division out of a job and put it back: that is PROPOSALS.md 21, not bui
 - "Floor joists, 2x10 at 16 in", in the assembly "Framed floor" (goes on a floor): material, by `joists`, made of "Joist, 2x10" (call 165: counted across the floor by the framer's rule, the way they run Assumed until said; blocking, hangers and doubled members are not in the count)
 - "Rim joist", in the assembly "Framed floor" (goes on a floor): material, by `rim_length`, made of "Rim joist"
 - "Frame the floor and lay the subfloor", in the assembly "Framed floor" (goes on a floor): labor, by `plan_area`, in hours, with no production rate in it
+- "Ceiling joists, 2x8 at 16 in", in the assembly "Ceiling under a roof" (goes on a floor): material, by `joists`, made of "Joist, 2x8" (counted as a framed floor's joists are; no subfloor, no rim)
+- "Frame the ceiling", in the assembly "Ceiling under a roof" (goes on a floor): labor, by `plan_area`, in hours, with no production rate in it
 - "Studs, 2x6 at 16 in", in the assembly "Exterior wall, 2x6, lap siding" (goes on a wall): material, by `studs`, 10 % waste, made of "Stud, 2x6"
 - "Plates, 2x6", in the assembly "Exterior wall, 2x6, lap siding" (goes on a wall): material, by `plate_length`, 10 % waste, ordered by the piece at 16 LF/piece (whole ones, Assumed), made of "Plate, 2x6"
 - "Headers, two plies", in the assembly "Exterior wall, 2x6, lap siding" (goes on a wall): material, by `2 * header_length`, made of "Header"
@@ -202,9 +210,9 @@ take one division out of a job and put it back: that is PROPOSALS.md 21, not bui
 - "Set the cabinets and tops", in the assembly "Kitchen" (goes on a room): labor, by `1`, in hours, with no production rate in it
 - "Base and trim", in the assembly "Laundry or utility room" (goes on a room): material, by `base_run`
 - "Install base and trim", in the assembly "Laundry or utility room" (goes on a room): labor, by `base_run`, in hours, with no production rate in it
-- "Roof sheathing", in the assembly "Asphalt shingle roof" (goes on a roof plane): material, by `surface_area`, ordered by the sheet at 32 SF/sheet (whole ones, Known), made of "Roof sheathing"
+- "Roof sheathing", in the assembly "Asphalt shingle roof" (goes on a roof plane): material, by `surface_area`, 10 % waste (Assumed: cuts at the hips and valleys, contract 410D), ordered by the sheet at 32 SF/sheet (a share, Known; bought whole once on the job), made of "Roof sheathing"
 - "Sheathe the roof", in the assembly "Asphalt shingle roof" (goes on a roof plane): labor, by `surface_area`, in hours, with no production rate in it
-- "Roof sheathing", in the assembly "Standing seam roof" (goes on a roof plane): material, by `surface_area`, ordered by the sheet at 32 SF/sheet (whole ones, Known), made of "Roof sheathing"
+- "Roof sheathing", in the assembly "Standing seam roof" (goes on a roof plane): material, by `surface_area`, 10 % waste (Assumed: cuts at the hips and valleys, contract 410D), ordered by the sheet at 32 SF/sheet (a share, Known; bought whole once on the job), made of "Roof sheathing"
 - "Sheathe the roof", in the assembly "Standing seam roof" (goes on a roof plane): labor, by `surface_area`, in hours, with no production rate in it
 - "Ridge board, 2x10", in the assembly "Ridge, board and cap" (goes on a ridge): material, by `true_length`, made of "Ridge board, 2x10" (the 2x10 is Assumed: IRC R802.3, read in an extract, asks a ridge board not less in depth than the cut end of the rafter; the row has no cell to say it)
 - "Hip rafter, 2x10", in the assembly "Hip, rafter and cap" (goes on a hip): material, by `true_length`, made of "Hip rafter, 2x10" (the 2x10 is Assumed, by the same sentence of IRC R802.3)
@@ -289,6 +297,11 @@ take one division out of a job and put it back: that is PROPOSALS.md 21, not bui
 - "Open valley flashing", in the assembly "Asphalt shingle roof, whole roof" (goes on a roof): material, by `valley_length`, made of "Valley flashing"
 - "Headwall flashing", in the assembly "Asphalt shingle roof, whole roof" (goes on a roof): material, by `headwall_length`, made of "Headwall flashing"
 - "Pipe boots", in the assembly "Asphalt shingle roof, whole roof" (goes on a roof): material, by `boots`, made of "Pipe boot" (boots = unknown, Unknown)
+- "Attic insulation, blown, R-49", in the assembly "Ceiling under a roof" (goes on a floor): material, by `plan_area`, ordered by the bag at 39.9 SF/bag (a share, Assumed: Owens Corning's AttiCat PINK coverage chart at R-49, 17 in settled), made of "Attic insulation, blown"
+- "Blow the attic", in the assembly "Ceiling under a roof" (goes on a floor): labor, by `plan_area`, in hours, with no production rate in it
+- "Drip edge", in the assembly "Roof edges and flashing" (goes on a roof): material, by `eave_length + rake_length`, ordered by the piece at 9.8333 LF/piece (whole ones, Assumed), made of "Drip edge" (as the whole shingle roof has it: one material is bought one way)
+- "Ice barrier, eaves and valleys", in the assembly "Roof edges and flashing" (goes on a roof): material, by `eave_length * eave_width + valley_length * valley_width`, ordered by the roll at 200 SF/roll (whole ones, Assumed), made of "Ice barrier" (eave_width = 3 ft, Assumed; valley_width = 3 ft, Assumed)
+- "Pipe boots", in the assembly "Roof edges and flashing" (goes on a roof): material, by `boots`, made of "Pipe boot" (boots = unknown EA, Unknown: how many is the job's to say)
 - "Lay the roof", in the assembly "Asphalt shingle roof, whole roof" (goes on a roof): labor, by `squares`, in hours, with no production rate in it
 - "Tapered polyiso insulation", in the assembly "Low-slope roof, tapered insulation, single-ply membrane" (goes on a low-slope area): material, by `board_feet`, 5 % waste, made of "Tapered polyiso insulation"
 - "Cover board, 1/2 in", in the assembly "Low-slope roof, tapered insulation, single-ply membrane" (goes on a low-slope area): material, by `surface_area`, 5 % waste, ordered by the sheet at 32 SF/sheet (whole ones, Assumed), made of "Cover board, 1/2 in"

@@ -151,7 +151,7 @@ fn y2_our_own_price_list_under_a_yards_name_gives_the_yard_only_what_it_changed(
     // 2 x 5.625 sheet x $18.40 = $207.00, 180 SF x $4.25 = $765.00, 2 x 6.1875 sheet x $14.75 = 2 x $91.27 = $182.54 (call 423 point 3).
     assert!(near(view::estimate(&mut job).job_cost.value, 1154.54));
     let mut sent = tables::prices_out(&mut job);
-    assert_eq!(sent.len() - 1, 63);
+    assert_eq!(sent.len() - 1, 65);
     for row in sent.iter_mut().skip(1) {
         match row[0].as_str() {
             "Wall sheathing" => row[2] = "19.10".into(),
@@ -163,7 +163,7 @@ fn y2_our_own_price_list_under_a_yards_name_gives_the_yard_only_what_it_changed(
     assert!(b.done.iter().any(|d| d.starts_with("Wall sheathing from North Yard: $19.10/sheet, which North Yard had not quoted")), "{:?}", b.done);
     assert!(b.done.iter().any(|d| d.starts_with("Batt insulation from North Yard: $0.88/SF") && d.contains("takes North Yard's")), "{:?}", b.done);
     assert_eq!(b.done.iter().filter(|d| d.contains(" from North Yard: ")).count(), 2, "{:?}", b.done);
-    assert!(b.notes.iter().any(|n| n == "61 rows are the job's own prices, unchanged: not taken as North Yard's"), "{:?}", b.notes);
+    assert!(b.notes.iter().any(|n| n == "63 rows are the job's own prices, unchanged: not taken as North Yard's"), "{:?}", b.notes);
     assert!(b.not_used.is_empty(), "{:?}", b.not_used);
     let list = price_list(&mut job);
     assert_eq!(row_of(&list, "Wall sheathing").price.value, Some(18.40), "the estimator's stands");
@@ -180,7 +180,7 @@ fn y2_our_own_price_list_under_a_yards_name_gives_the_yard_only_what_it_changed(
     assert_eq!(b.done.iter().filter(|d| d.contains(" from North Yard: ")).count(), 2, "{:?}", b.done);
     assert!(b.not_used.is_empty(), "{:?}", b.not_used);
     assert!(b.notes.iter().any(|n| n == "2 rows typed over on our price list are taken as North Yard's quotes, Assumed, where from \"North Yard, typed on our price list\""), "{:?}", b.notes);
-    assert!(b.notes.iter().any(|n| n == "61 rows are the job's own prices, unchanged: not taken as North Yard's"), "{:?}", b.notes);
+    assert!(b.notes.iter().any(|n| n == "63 rows are the job's own prices, unchanged: not taken as North Yard's"), "{:?}", b.notes);
     let list = price_list(&mut job);
     for name in ["Wall sheathing", "Batt insulation"] {
         let at = list.suppliers.iter().position(|s| s == "North Yard").unwrap();

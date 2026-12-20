@@ -56,7 +56,8 @@ echo "== The old 4 in assembly on the same 6 in slab: it does not follow, which 
 "$P" apply "$T/old.json" "$F" "Slab on grade, 4 in" --source "made-up plan" >/dev/null
 "$P" measure "$T/old.json" "$FT" "floor thickness" "6 in" --source "made-up: the structural drawing" >/dev/null
 "$P" show "$T/old.json" > "$T/show.txt"; block "$F" > "$T/old.txt"
-# 1,120 / 81 = 13.8272 CY whatever the thickness; with its 5 % (contract 410C) 1,176 / 81 = 14.5185, bought as 15.
-says "$T/old.txt" "to order: Concrete, 4 in slab 15 CY"
+# 1,120 / 81 = 13.8272 CY whatever the thickness; with its 5 % (contract 410C) 1,176 / 81 = 14.5185, exact on the line since
+# contract 410D (the yard's sheet buys it whole, once: 15).
+says "$T/old.txt" "to order: Concrete, 4 in slab 14.5185 CY"
 echo
 echo "  PASS: a slab was bought by its own thickness, its concrete, base, vapor retarder and edge forms to the figures worked by hand, and followed the slab when it was measured at 6 in"

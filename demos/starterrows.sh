@@ -40,7 +40,7 @@ LIB="$(rows "$T/lib.csv")"
 ORDER="$(cut -d'|' -f1 <<<"$LIB" | uniq | grep -nE '^Interior partition, 2x(4|6)$' | tr '\n' ' ')"
 FF="$(grep -cE '^Framed floor\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|Floor framing\|' <<<"$LIB")"
 FROWS="$(grep -E '^Framed floor\|' <<<"$LIB" | cut -d'|' -f8 | paste -sd';')"
-check r1 "$([ "$(has "$IN" "set: 45")" = yes ] && [ "$(sed -E 's/:Interior partition, 2x[46]//g' <<<"$ORDER" | awk '{print ($2 == $1 + 1) ? "next" : "not"}')" = next ] && [ "$(grep -o 'Interior partition, 2x[46]' <<<"$ORDER" | paste -sd'/')" = "Interior partition, 2x4/Interior partition, 2x6" ] && [ "$FF" = 0 ] && echo yes || echo no)" "$(grep -oE 'set: [0-9]+' <<<"$IN") (by hand 45: 43 and the ridge of wood and the framed hip, contract 410C); the two partitions, in the order written out: ${ORDER% }; Framed floor's rows: $FROWS (by hand no Floor framing)"
+check r1 "$([ "$(has "$IN" "set: 47")" = yes ] && [ "$(sed -E 's/:Interior partition, 2x[46]//g' <<<"$ORDER" | awk '{print ($2 == $1 + 1) ? "next" : "not"}')" = next ] && [ "$(grep -o 'Interior partition, 2x[46]' <<<"$ORDER" | paste -sd'/')" = "Interior partition, 2x4/Interior partition, 2x6" ] && [ "$FF" = 0 ] && echo yes || echo no)" "$(grep -oE 'set: [0-9]+' <<<"$IN") (by hand 47: 43, the ridge of wood and the framed hip of contract 410C, the ceiling under a roof and the roof's edges of contract 410D); the two partitions, in the order written out: ${ORDER% }; Framed floor's rows: $FROWS (by hand no Floor framing)"
 
 # ---- The job, drawn as demos/starterrows.md has it ----
 G="$(first "$("$P" level "$J" ground --elevation "0 ft" --height "9 ft" "${A[@]}")")"
@@ -115,8 +115,8 @@ OK=yes; SAID=""
 # Every row of one assembly as "line|cost type|quantity|waste|by|at|whole|how sure|where from|price|division|made of", in order.
 of() { awk -F'|' -v a="$1" '$1 == a {print $8 "|" $9 "|" $10 "|" $14 "|" $17 "|" $18 "|" $19 "|" $20 "|" $21 "|" $22 "|" $27 "|" $28}' <<<"$LIB"; }
 NROWS="$(( $(grep -c . <<<"$LIB") - 1 ))"
-# 241 at contract 410B; 291 with contract 410C's fifty (demos/starterrows.md, round 3).
-[ "$NROWS" = 291 ] || OK=no
+# 241 at contract 410B; 291 with contract 410C's fifty (demos/starterrows.md, round 3); 298 with contract 410D's seven (round 4).
+[ "$NROWS" = 298 ] || OK=no
 LABOR_SF="Labor|net_area||hr|unknown SF/hr|no|Unknown|no production rate entered|\$?/hr"
 for a in "Exterior wall, 2x6, lap siding" "Exterior wall, 2x6, lap siding over a stone wainscot" "Exterior wall, 2x6, brick veneer" "Exterior wall, 2x6, stucco"; do
   R="$(of "$a")"
@@ -146,7 +146,7 @@ for a in "Room, hardwood floor" "Bath, tile floor" "Kitchen" "Laundry or utility
 done
 [ "$CEIL" = 4 ] && [ "$(grep -c '^Ceiling, gypsum board and paint|' <<<"$LIB")" = 0 ] || OK=no
 [ "$(grep -cxF 'Set the cabinets and tops|Labor|1||hr|unknown hr/EA|no|Unknown|no production rate entered|$?/hr|6|' <<<"$(of Kitchen)")" = 1 ] || OK=no
-check r9 "$OK" "$NROWS rows (by hand 208 + 33 + 50 = 291); the four outside walls' board \"Gypsum board, inside face\" and three labor rows each, the two partitions' two, on 2 * net_area; ceilings in $CEIL rooms (by hand 4) as four rows;$SAID"
+check r9 "$OK" "$NROWS rows (by hand 208 + 33 + 50 + 7 = 298); the four outside walls' board \"Gypsum board, inside face\" and three labor rows each, the two partitions' two, on 2 * net_area; ceilings in $CEIL rooms (by hand 4) as four rows;$SAID"
 
 # ---- r10. The roof's members, waste, and what a finisher buys beside the board (call 410 point 5 (c), contract 410C) ----
 echo "== r10"
@@ -185,9 +185,55 @@ for m in "Joint compound|USG" "Joint tape|USG" "Board screws|USG" "Primer|Benjam
   [ "$(has "$(awk -F'|' -v x="${m%%|*}" '$28 == x {print $21}' <<<"$LIB" | sort -u)" "${m#*|}")" = yes ] || OK=no
 done
 # What this job orders.
-GOT="$(to_order "$WALL" "Joint compound");$(to_order "$WALL" "Joint tape");$(to_order "$WALL" "Board screws");$(to_order "$WALL" "Primer, one coat");$(to_order "$WET" "Joint compound, both sides");$(to_order "$WET" "Joint tape, both sides");$(to_order "$WET" "Board screws, both sides");$(to_order "$WET" "Primer, both sides, one coat");$(ordered "$EST" "$SLAB" "Concrete, 4 in slab")"
-[ "$GOT" = "0.5389 pail;0.3818 roll;0.6966 lb;0.7371 gal;0.4512 pail;0.3197 roll;0.5832 lb;0.6171 gal;47.00 CY" ] || OK=no
-check r10 "$OK" "ordered: $GOT (by hand the outside wall 258 SF: 258 x 0.002088889 = 0.5389 pail, 258 x 0.00148 = 0.3818 roll, 0.6966 lb, 0.7371 gal; the wet wall 216 SF: 0.4512 pail, 0.3197 roll, 0.5832 lb, 0.6171 gal; the slab 3,780 / 81 = 46.6667: 47 CY); the ridge's rows: $(cut -d'|' -f1 <<<"$RB" | paste -sd','); the hip's: $(cut -d'|' -f1 <<<"$HR" | paste -sd','); the stucco wall's rows: $(cut -c1-200 <<<"$WALLROWS")"
+GOT="$(to_order "$WALL" "Joint compound");$(to_order "$WALL" "Joint tape");$(to_order "$WALL" "Board screws");$(to_order "$WALL" "Primer, one coat");$(to_order "$WET" "Joint compound, both sides");$(to_order "$WET" "Joint tape, both sides");$(to_order "$WET" "Board screws, both sides");$(to_order "$WET" "Primer, both sides, one coat");$(to_order "$SLAB" "Concrete, 4 in slab")"
+[ "$GOT" = "0.5389 pail;0.3818 roll;0.6966 lb;0.7371 gal;0.4512 pail;0.3197 roll;0.5832 lb;0.6171 gal;46.6667 CY" ] || OK=no
+check r10 "$OK" "ordered: $GOT (by hand the outside wall 258 SF: 258 x 0.002088889 = 0.5389 pail, 258 x 0.00148 = 0.3818 roll, 0.6966 lb, 0.7371 gal; the wet wall 216 SF: 0.4512 pail, 0.3197 roll, 0.5832 lb, 0.6171 gal; the slab 3,780 / 81 = 46.6667 CY, exact on the line since contract 410D); the ridge's rows: $(cut -d'|' -f1 <<<"$RB" | paste -sd','); the hip's: $(cut -d'|' -f1 <<<"$HR" | paste -sd','); the stucco wall's rows: $(cut -c1-200 <<<"$WALLROWS")"
+
+# ---- r11. The ceiling under a roof, the roof's edges, the slab's yards and a plane's sheathing (contract 410D) ----
+echo "== r11"
+OK=yes
+# The new assemblies' rows by their cells: "line|cost type|quantity|waste|by|at|whole|how sure|where from|price|division|made of".
+CU="$(of "Ceiling under a roof")"; RE="$(of "Roof edges and flashing")"
+CUW='Ceiling joists, 2x8 at 16 in|Material|joists|||||||$?/EA|6|Joist, 2x8
+Attic insulation, blown, R-49|Material|plan_area||bag|39.9 SF/bag|no|Assumed|Owens Corning, AttiCat PINK Blown-In Insulation product page, its coverage chart at R-49: 25 bags to 1,000 SF, 17 in settled, 39.9 SF the most one bag covers; the product bought decides|$?/bag|7|Attic insulation, blown
+Frame the ceiling|Labor|plan_area||hr|unknown SF/hr|no|Unknown|no production rate entered|$?/hr|6|
+Blow the attic|Labor|plan_area||hr|unknown SF/hr|no|Unknown|no production rate entered|$?/hr|7|'
+[ "$CU" = "$CUW" ] || OK=no
+# The drip edge and the ice barrier as the whole shingle roof has them, cell for cell after the assembly's own cells.
+cells() { awk -F'|' -v a="$1" -v l="$2" '$1 == a && $8 == l {for (i = 8; i <= NF; i++) printf "%s|", $i; print ""}' <<<"$LIB"; }
+for l in "Drip edge" "Ice barrier, eaves and valleys"; do
+  [ -n "$(cells "Roof edges and flashing" "$l")" ] && [ "$(cells "Roof edges and flashing" "$l")" = "$(cells "Asphalt shingle roof, whole roof" "$l")" ] || OK=no
+done
+BOOT="$(awk -F'|' '$1 == "Roof edges and flashing" && $8 == "Pipe boots" {print $9 "|" $10 "|" $22 "|" $27 "|" $28 "|" $29 "|" $30 "|" $31}' <<<"$LIB")"
+[ "$BOOT" = "Material|boots|\$?/EA|7|Pipe boot|boots = unknown EA|Unknown|how many is the job's to say: give the count" ] || OK=no
+[ "$(cut -d'|' -f1 <<<"$RE" | paste -sd';')" = "Drip edge;Ice barrier, eaves and valleys;Pipe boots" ] || OK=no
+[ "$(grep -c '^Ceiling under a roof|Floor|' <<<"$LIB")" = 4 ] && [ "$(grep -c '^Roof edges and flashing|Roof|' <<<"$LIB")" = 3 ] || OK=no
+# The four rows changed: the slab's yards not whole on the line; each plane's sheathing with its 10 %.
+WH="$(of "Slab on grade, 4 in" | awk -F'|' '$1 == "Gravel base, 4 in" || $1 == "Concrete, 4 in slab" {print $1 "=" $7}' | paste -sd';')"
+[ "$WH" = "Gravel base, 4 in=no;Concrete, 4 in slab=no" ] || OK=no
+SH="$(awk -F'|' '($1 == "Asphalt shingle roof" || $1 == "Standing seam roof") && $8 == "Roof sheathing" {print $1 "=" $14 "|" $15 "|" $16}' <<<"$LIB" | paste -sd';')"
+[ "$SH" = "Asphalt shingle roof=10|Assumed|cuts at the hips and valleys: the estimator's allowance; no standard sets it;Standing seam roof=10|Assumed|cuts at the hips and valleys: the estimator's allowance; no standard sets it" ] || OK=no
+# On this job: a ceiling on a level of its own, and a porch roof priced by its edges.
+J2="$T/job2.json"; cp "$J" "$J2"
+AT="$(first "$("$P" level "$J2" attic --elevation "18 ft" --height "8 ft" "${A[@]}")")"
+CT="$(first "$("$P" type "$J2" floor "Ceiling, 8 in" --thickness "8 in" "${A[@]}")")"
+CEILING="$(first "$("$P" floor "$J2" "$AT" "$CT" --points "0,30 24,30 24,46 0,46" "${A[@]}")")"
+PORCH="$(first "$("$P" roof "$J2" "Porch roof" --points "200,0 230,0 230,12 200,12" --pitch 6:12 --eave-height "9 ft" "${A[@]}")")"
+"$P" set "$J2" "$PORCH" edge:2 gable "${A[@]}" >/dev/null
+"$P" set "$J2" "$PORCH" edge:4 gable "${A[@]}" >/dev/null
+"$P" apply "$J2" "$CEILING" "Ceiling under a roof" --source made-up >/dev/null
+"$P" apply "$J2" "$PORCH" "Roof edges and flashing" --source made-up >/dev/null
+EST2="$("$P" estimate "$J2" 2>&1)"
+CL="$(lines_of "$EST2" "$CEILING" | tr ';' '\n' | grep -v '^column totals$' | paste -sd';')"; PL="$(lines_of "$EST2" "$PORCH" | tr ';' '\n' | grep -v '^column totals$' | paste -sd';')"
+[ "$CL" = "Ceiling joists, 2x8 at 16 in;Attic insulation, blown, R-49;Frame the ceiling;Blow the attic" ] && [ "$PL" = "Drip edge;Ice barrier, eaves and valleys;Pipe boots" ] || OK=no
+SHOWN="$("$P" show "$J2" "$CEILING")"
+# What a line orders as the thing's own figures have it (`show`), whole or not: `order2 <path> <line>`.
+order2() { grep -F "to order: $2 " <<<"$("$P" show "$J2" "$1")" | sed -n 1p | sed "s/.*to order: $2 *//" | grep -oE '^[0-9,.]+ [A-Za-z]+'; }
+GOT="$(order2 "$CEILING" "Attic insulation, blown, R-49");$(grep -oE '= .*joists +[0-9]+ EA' <<<"$SHOWN" | grep -oE '[0-9]+ EA');$(grep -oE 'joist longest +[0-9.]+ ft' <<<"$SHOWN" | grep -oE '[0-9.]+ ft');$(grep -oE 'joist length +[0-9.]+ LF' <<<"$SHOWN" | grep -oE '[0-9.]+ LF');$(order2 "$PORCH" "Drip edge");$(order2 "$PORCH" "Ice barrier, eaves and valleys")"
+BOOTS="$(awk -v t="($PORCH)" -v l="  Pipe boots " '/^[^ ]/ {on=index($0, t) > 0; next} on && index($0, l) == 1 {print; exit}' <<<"$EST2" | tr -s ' ')"
+TWICE2="$(grep -c 'counted twice' <<<"$EST2")"
+[ "$GOT" = "9.6241 bag;19 EA;16 ft;304 LF;9 piece;1 roll" ] && [ "$(has "$BOOTS" "no figure")" = yes ] && [ "$TWICE2" = 0 ] || OK=no
+check r11 "$OK" "the ceiling ($CEILING): $CL; the porch roof ($PORCH): $PL; ordered: $GOT (by hand 384 / 39.9 = 9.6241 bag; 19 joists of 16 ft, 304 LF; (60 + 26.8328) / 9.8333 = 8.8305, 9 pieces whole on the line, as the row buys them; 180 / 200 = 0.9, 1 roll whole); the boots: \"$BOOTS\" (by hand no quantity: "no figure", the count Unknown); \"counted twice\" $TWICE2 (by hand 0); the slab's whole ones only: $WH (by hand no, no); the sheathing's waste: $(cut -c1-160 <<<"$SH")"
 
 # ---- r8. The sample house without the flag is as it was ----
 echo "== r8"

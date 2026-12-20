@@ -102,13 +102,13 @@ fn a_rooms_ceiling_is_board_and_paint_and_the_work_of_each_and_its_floor_is_laid
     assert_eq!(set.len(), 1);
     is_labor_row(set[0], "1", "unknown hr/EA", "6");
     // 208 rows and 33 more; the assemblies as they were.
-    // 291 with contract 410C's fifty rows (demos/starterrows.md, round 3).
-    assert_eq!(rows.len() - 1, 291);
+    // 291 with contract 410C's fifty rows (demos/starterrows.md, round 3); 298 and 47 with contract 410D's seven (round 4).
+    assert_eq!(rows.len() - 1, 298);
     let mut job = Job::new("Starter rows (not a real job)", "test", "test");
     tables::assemblies_in(&mut job, &rows, None).unwrap();
     let mut q = job.world.query::<&Kind>();
     // 45 with contract 410C's ridge board and framed hip.
-    assert_eq!(q.iter(&job.world).filter(|k| **k == Kind::Condition).count(), 45);
+    assert_eq!(q.iter(&job.world).filter(|k| **k == Kind::Condition).count(), 47);
 }
 
 /// The lines of the estimate on one thing: (description, hours or ordered, amount to the cent, how sure the amount is).
@@ -159,11 +159,11 @@ fn the_sample_house_puts_the_finish_trades_to_work_and_prices_its_ceilings_as_wo
     assert!(labor.iter().all(|l| l.class == Some(Class::Labor) && l.priced.value.is_some() && l.amount.status == Status::Assumed), "every new labor line has hours and is Assumed");
     // The recap, as worked by hand.
     let row = |c: Class| est.classes.iter().find(|x| x.class == c).and_then(|x| x.total.value).map(|x| (x * 100.0).round() / 100.0);
-    // Contract 410C (round 8): +2,200.01. Contract 411D: -332.24.
-    assert_eq!(row(Class::Material), Some(125_204.19));
+    // Contract 410C (round 8): +2,200.01. Contract 411D: -332.24. Contract 410D (round 9): +17.90.
+    assert_eq!(row(Class::Material), Some(125_222.09));
     assert_eq!(row(Class::Labor), Some(46_734.56));
     let hours = est.classes.iter().find(|x| x.class == Class::Labor).and_then(|x| x.hours).map(|(h, _)| (h * 1.0e4).round() / 1.0e4);
     assert_eq!(hours, Some(841.4611));
-    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(358_552.98));
-    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(425_960.94));
+    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(358_570.88));
+    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(425_982.21));
 }
