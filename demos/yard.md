@@ -177,7 +177,10 @@ the work's words.
   the job's price): taken, and the note `Weather barrier: $525.00/roll is 3
   times $175.00: it reads like the row's total; a unit price was wanted`,
   once. (The sheet of today says 2.5039 rolls, and 2.5039 x $175.00 is
-  $438.18, not $525.00: no such note.)
+  $438.18, not $525.00: no such note.) Since contract 410Y4 a price three times
+  the job's is held, `Weather barrier: $525.00/roll is 3 times the job's
+  $175.00/roll; it reads like the row's total (3 x $175.00)`; the point brings
+  the sheet with `--take-far`, and holds as it did.
 
 Red first: on the program as it was, y12, y13, y14 and y16 fail; y15 passes
 on it too (the reader is as it was).

@@ -216,13 +216,11 @@ pub fn job_cost_then(job: &mut Job) -> CostThen {
     CostThen { cost: (est.job_cost.value, est.job_cost.left_out.len()), by }
 }
 
-/// Where the job cost moved, the line under `job_cost_said` (call 416 point 4): `most of it: ` and up to three materials,
+/// What moved the job cost, the line under `job_cost_said` (call 416 point 4): `moved most: ` and up to three materials,
 /// each with what its lines came to after less before, to the cent and with its sign, the largest move first by its size,
-/// `; ` between them. None where the job cost is as it was, or no material moved.
+/// `; ` between them. Said also where the job cost is as it was and materials moved against each other (contract 410Y4
+/// point 6: it read `most of it:`, which three of ten equal moves are not). None where no material moved.
 pub fn most_of_it_said(before: &CostThen, after: &CostThen) -> Option<String> {
-    if before.cost == after.cost {
-        return None;
-    }
     let keys: BTreeSet<&String> = before.by.keys().chain(after.by.keys()).collect();
     let mut moved: Vec<(String, f64)> = keys
         .into_iter()
@@ -238,7 +236,7 @@ pub fn most_of_it_said(before: &CostThen, after: &CostThen) -> Option<String> {
         return None;
     }
     let said: Vec<String> = moved.iter().take(3).map(|(name, x)| format!("{name} {}{}", if *x < 0.0 { "-" } else { "+" }, view::money(x.abs()))).collect();
-    Some(format!("most of it: {}", said.join("; ")))
+    Some(format!("moved most: {}", said.join("; ")))
 }
 
 /// What a unit cost typed on a line made of a material did, where it was the material's to answer (calls 392, 393): it

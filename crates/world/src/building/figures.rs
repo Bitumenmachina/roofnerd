@@ -973,6 +973,7 @@ pub(crate) fn bearings_found(world: &mut World, said: Vec<(String, Vec<String>)>
             let floor_at = level(&floor);
             let mine = tree.storey_of(&floor);
             // A type that gives no thickness: the 2 ft is an allowance, and the pieces are no surer than Assumed by it (call 435).
+            let no_thickness = !thick.contains_key(&floor);
             let (under, under_sure) = thick.get(&floor).copied().unwrap_or((BEARING_UNDER_FT, Status::Assumed));
             let mut b = Bearings::default();
             for name in names {
@@ -994,6 +995,10 @@ pub(crate) fn bearings_found(world: &mut World, said: Vec<(String, Vec<String>)>
                             match held_here {
                                 Some(offset) => reach.push(offset),
                                 None => reach.extend([top_sure, at_sure, under_sure]),
+                            }
+                            // Taken by the allowance alone, the floor's thickness not given: said (call 437).
+                            if no_thickness && held_here.is_none() && top < at - 1.0 / 12.0 - members::ON_THE_EDGE_FT && b.refused.len() == refused {
+                                b.doubts.push(format!("whether {name} reaches this floor is not known"));
                             }
                         } else {
                             // Its top or the floor's level cannot be worked out (call 435): held to this floor's
@@ -1027,20 +1032,28 @@ pub(crate) fn bearings_found(world: &mut World, said: Vec<(String, Vec<String>)>
         .collect()
 }
 
+/// What the count of each floor says of a thing named that no joist crosses (`no joist crosses <path>`), by the
+/// floor's path: one arithmetic, read where it was last worked, for `check` and for `carries` (calls 435, 437).
+/// Nothing is worked here: a reader that wants the count fresh works the job out first.
+pub(crate) fn bearings_uncrossed(world: &mut World) -> HashMap<String, Vec<String>> {
+    let floors = bearings_of(world);
+    let mut q = world.query::<(&Node, &Measure)>();
+    q.iter(world)
+        .filter(|(n, _)| floors.contains_key(&n.path))
+        .map(|(n, m)| {
+            let note = m.0.get("joists").map(|d| d.note.as_str()).unwrap_or_default();
+            (n.path.clone(), note.split("; ").filter(|words| words.starts_with("no joist crosses ")).map(str::to_string).collect())
+        })
+        .collect()
+}
+
 /// A caution for each floor whose bearing as said cannot hold (call 434): a thing named that is not in the job, does
 /// not reach the floor, is said not bearing, comes down or is temporary; and (call 435) one that no joist crosses,
 /// as the floor's own count says it. With the floor's path.
 pub fn bearing_cautions(job: &mut Job) -> Vec<(String, String)> {
     job.derive();
+    let uncrossed = bearings_uncrossed(&mut job.world);
     let found = bearings_of(&mut job.world);
-    // What the count of each floor says of a thing no joist crosses: one arithmetic, read where it is worked.
-    let uncrossed: HashMap<String, Vec<String>> = found
-        .keys()
-        .map(|floor| {
-            let note = job.find(floor).and_then(|e| job.world.get::<Measure>(e)).and_then(|m| m.0.get("joists")).map(|d| d.note.clone()).unwrap_or_default();
-            (floor.clone(), note.split("; ").filter(|words| words.starts_with("no joist crosses ")).map(str::to_string).collect())
-        })
-        .collect();
     let tree = Tree::of(&mut job.world);
     let mut floors: Vec<&String> = found.keys().collect();
     floors.sort();
@@ -1049,7 +1062,7 @@ pub fn bearing_cautions(job: &mut Job) -> Vec<(String, String)> {
         .flat_map(|floor| {
             let b = &found[floor];
             let called = tree.called(floor);
-            b.unfound.iter().chain(&b.refused).chain(&b.doubts).chain(&uncrossed[floor]).map(move |words| (floor.clone(), format!("{called} [{floor}] says its joists bear on it: {words}."))).collect::<Vec<_>>()
+            b.unfound.iter().chain(&b.refused).chain(&b.doubts).chain(uncrossed.get(floor).into_iter().flatten()).map(move |words| (floor.clone(), format!("{called} [{floor}] says its joists bear on it: {words}."))).collect::<Vec<_>>()
         })
         .collect()
 }

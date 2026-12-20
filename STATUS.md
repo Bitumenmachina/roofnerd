@@ -72,8 +72,8 @@ again.
     `judgment-bearing-round2-1220.md`). The count and the lengths held every time,
     on rectangles, an L, a U and skewed walls worked by hand. What broke each time
     was how sure a figure reads at an edge, narrower each time; the last was a file
-    edited by hand to hold an Unknown, and is mended with three smaller things
-    (call 435). Those four mends are not yet judged; they go to the next judge out.
+    edited by hand to hold an Unknown (call 435). A fourth judge held call 435's
+    four mends and found two things beside them, mended (call 437).
   - *Rows a yard can pull, part one* (contract 411D, calls 429, 432 and 433): sheets
     exact on the line and whole at the order, tape by the roll, compound by the pail,
     paper by the roll, ready-mix by the whole yard, a note said once. Judged from a
@@ -81,15 +81,30 @@ again.
     seats (`record/research/judgment-411d-1220.md`): every claim held. Two things it
     found are mended (an "ordered at" changed now says the job cost before and
     after; an "ordered at" is shown in full); the rest are placed below.
-  - *A far-off price is held* (contract 410Y4): handed back, built on 88274d18; its
-    worker is carrying it over 411D, whose sample its hand figures rest on.
-  - **Run by the lead on the tree of this commit:** the tests of the model, the
-    command line, the workbook reader and the files, 1,137 passed and none failed; the window's crate
-    checks; the four gates; and the demonstrations `bearing`, `joists`, `carries`,
-    `pricedas2`, `trim`, `samplejob`, `spec`, `structure-takeoff`, `yard`,
-    `unitprice` and `typed`. `pricedas2` holds one checksum that call 433 moved
-    (four rows that show an "ordered at" in full; the two outputs were compared
-    row by row).
+  - *A far-off price is held* (contract 410Y4, call 436): a price from a yard's
+    sheet at twice the one it replaces or more, or half or less, is held and said,
+    not taken; `--take-far` takes it; a heading that prices by the thousand is not
+    read as a price for one. The sheet of row totals that took the sample's job
+    cost to $64 million on notes now moves it by its seven rows of quantity 1.
+    Carried over 411D by its worker; its diff read by the lead for what it takes
+    away (nothing past the contract). Judged as the estimator, a yard's desk and
+    the bookkeeper (`record/research/judgment-410y4-1220.md`, call 437): holding,
+    what a price is compared with, `--take-far`, rows priced on their lines and
+    every refusal held, checked line by line against the estimate. It found a
+    yard's "Unit cost" read in place of its "Your price" beside it (+$62,580.64
+    on the sample with no word), from call 416's order of headings, and "Price
+    (M)" read as a price for one: both mended by the lead, with tests. A short
+    judge held those mends and found two more pairs of headings (a cost beside a
+    price by the hundred; "Your cost" beside "Price"), mended (call 438) and to be
+    judged with contract 410Y5, whose judge tries headings again.
+  - **Run by the lead on the tree of this commit:** the tests the last mends touch
+    (`call428` 24, `call410y4` 9, `call176`, `call180`: 72 passed, none failed), the
+    demonstrations `bearing`, `carries` and `unitprice`, and the window's crate
+    checks. On the tree before calls 437 and 438's mends, with 410Y4 in: sixteen
+    demonstrations passed and the first 780 tests of the model, none failed, when
+    the run was put down for the mends. On 110b5134, without 410Y4: all 1,137
+    tests, the four gates and eleven demonstrations. **The whole check is the next
+    thing run, on this commit, with nothing beside it.**
 - **The window demonstrations:** 36 of 57 have passed (31 on the programs of
   1a2af596, five on those of 88274d18: `bringw`, `moneyw`, `pricedcardw`, `pricedw`,
   `quantityw`); none of those failed twice. `pricew` failed twice on a count the
@@ -153,7 +168,9 @@ None is complete with evidence on one commit.
   joist of 28 ft or 40 ft in one piece is said with no word (contract 410D); a wall
   that ends free bears one joist it may not (its line is taken 6 in past its end);
   a wall that runs with the joists, named as a bearing, leaves the count Assumed
-  though it is right; a 2 ft joist is counted at a jog in the outline, and a joist
+  though it is right; `carries` says no wall is drawn where a level has no
+  elevation, in place of which walls it could not place; a refusal measures from
+  the floor's level, not its underside; a 2 ft joist is counted at a jog in the outline, and a joist
   on a notch's edge as two; a joists line with no spacing or no "joist" in its
   name has no quantity and gives no reason; `measure` or `remove` that changes
   what a floor bears on does not name the floor; a Known figure's note prints
@@ -169,12 +186,10 @@ None is complete with evidence on one commit.
 - **Marking a wall to come down while keeping its lines moves that wall's own
   figures and the rooms beside it, and the reply does not say so** (call 419: the
   sample's price moved by $13,659.64).
-- **A wrong price still lands from a yard's sheet on a note alone** (call 425): a
-  sheet whose "Price" column holds row totals is taken whole and marked Known; "Price/M"
-  is read as a price for one; a row priced on its lines is set with no check and
-  overwrites a line priced by hand; a first price is not checked against the three
-  yards' quotes. Contract 410Y4, next: a price that lands far off is held, not taken.
-  Common spellings of a unit (SHT, RL, "sq ft") are refused, semicolons and tabs are
+- **A yard's sheet coming back** (calls 425 and 436): a far price is now held
+  (410Y4, not yet accepted). A first price with nothing to compare is still taken
+  on a note. One yard's quote is compared only with that yard's last, so it can
+  creep. Common spellings of a unit (SHT, RL, "sq ft") are refused, semicolons and tabs are
   not read, and a yard is told to write the sheet again (contract 410Y5, written, after 410Y4). A
   row of the yard's sheet made of no material cannot come back as one yard's quote.
 - **A subcontractor cannot give a number back** (call 396, point 4), and a finish

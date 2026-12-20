@@ -287,6 +287,9 @@ of "$FLOOR"
 says "$T/of.txt" "= ~ joists 31 EA"
 "$P" check "$J" > "$T/check.txt" 2>&1 || true
 says "$T/check.txt" "[$FLOOR] says its joists bear on it: no joist crosses $OFF."
+"$P" carries "$J" "$OFF" > "$T/carries.txt"
+says "$T/carries.txt" "[$FLOOR] says its joists bear on it and they do not: no joist crosses $OFF"
+lacks "$T/carries.txt" "bear on it, as that floor says"
 
 echo
 echo "PASS"

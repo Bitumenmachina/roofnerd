@@ -305,7 +305,8 @@ check y15 "$([ $RC = 0 ] && [ $RC2 = 0 ] && [ "$(all "$OUT" "  set: 3" "  not us
 echo "== y16"
 SJ3="$T/s16.json"; cp "$SJ" "$SJ3"
 typed "$T/sq.csv" "$T/sq-total.csv" "Unit price" "Weather barrier=525.00"
-OUT="$("$P" import prices "$SJ3" "$T/sq-total.csv" "${K411[@]}" 2>&1)"; RC=$?
+# Three times the job's price: held unless taken (contract 410Y4, demos/unitprice.md u21); taken here, as it was.
+OUT="$("$P" import prices "$SJ3" "$T/sq-total.csv" "${K411[@]}" --take-far 2>&1)"; RC=$?
 NOTE411="Weather barrier: \$525.00/roll is 3 times \$175.00: it reads like the row's total; a unit price was wanted"
 check y16 "$([ $RC = 0 ] && [ "$(has "$OUT" "Weather barrier: \$175.00/roll becomes \$525.00/roll")" = yes ] && [ "$(grep -cF "  NOTE: $NOTE411" <<<"$OUT")" = 1 ] && echo yes || echo no)" "exit $RC; $(grep -F 'Weather barrier:' <<<"$OUT" | tr -s ' ' | tr '\n' ';' | cut -c1-220) (by hand once: $NOTE411)"
 

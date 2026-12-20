@@ -133,6 +133,9 @@ pub struct Carry {
     pub bears_joists_of: Vec<String>,
     /// Of those floors, each whose joists cannot bear here, with why (call 435).
     pub bears_not: Vec<(String, String)>,
+    /// Of those floors, each whose count is in doubt by this wall, with why (call 438): it comes down, is temporary,
+    /// or whether it reaches is not known.
+    pub bears_doubted: Vec<(String, String)>,
     pub stands_on: Vec<Under>,
     /// The length that nothing found is under, in feet.
     pub nothing_under: f64,
@@ -176,9 +179,11 @@ impl Carry {
             }
         }
         for floor in &self.bears_joists_of {
-            match self.bears_not.iter().find(|(f, _)| f == floor) {
-                Some((_, why)) => out.push(format!("{floor} says its joists bear on it and they do not: {why}")),
-                None => out.push(format!("the joists of {floor} bear on it, as that floor says")),
+            match (self.bears_not.iter().find(|(f, _)| f == floor), self.bears_doubted.iter().find(|(f, _)| f == floor)) {
+                (Some((_, why)), _) => out.push(format!("{floor} says its joists bear on it and they do not: {why}")),
+                // It still cuts the joists, and the floor's count is in doubt by it (call 438).
+                (None, Some((_, why))) => out.push(format!("the joists of {floor} bear on it, as that floor says: {why}")),
+                (None, None) => out.push(format!("the joists of {floor} bear on it, as that floor says")),
             }
         }
         match &self.joists {
@@ -290,8 +295,11 @@ struct FloorRec {
     status: Status,
     /// What the floor says its joists bear on (call 428), by path.
     bears: Vec<String>,
-    /// Of those, what cannot be the bearing, by path, with why (call 435): it does not reach, or is said not bearing.
+    /// Of those, what cannot be the bearing, by path, with why (calls 435, 437): it does not reach, is said not
+    /// bearing, or no joist crosses it.
     bears_not: Vec<(String, String)>,
+    /// And what leaves the count in doubt, by path, with why (call 438).
+    bears_doubted: Vec<(String, String)>,
 }
 
 struct Drawn {
@@ -392,6 +400,7 @@ fn gather(job: &mut Job) -> Drawn {
     let mut floors = Vec::new();
     {
         let mut q = job.world.query::<(&Node, &Kind, &Floor, Option<&JoistsSpan>, Option<&JoistsBear>)>();
+        let uncrossed = building::bearings_uncrossed(&mut job.world);
         let found = building::bearings_of(&mut job.world);
         let mut all: Vec<(String, Floor, Option<JoistsSpan>, Vec<String>)> =
             q.iter(&job.world).filter(|(_, k, ..)| **k == Kind::Floor).map(|(n, _, f, j, b)| (n.path.clone(), f.clone(), j.cloned(), b.map(|b| b.names().into_iter().map(str::to_string).collect()).unwrap_or_default())).collect();
@@ -399,9 +408,13 @@ fn gather(job: &mut Job) -> Drawn {
         for (path, f, span, bears) in all {
             let (Some(ring), Some(storey)) = (f.boundary_ft(), tree.storey_of(&path)) else { continue };
             // What is refused is said beginning with the path of the thing named.
-            let bears_not = found.get(&path).map(|b| b.refused.iter().filter_map(|why| Some((why.split(' ').next()?.to_string(), why.clone()))).collect()).unwrap_or_default();
+            let mut bears_not: Vec<(String, String)> = found.get(&path).map(|b| b.refused.iter().filter_map(|why| Some((why.split(' ').next()?.to_string(), why.clone()))).collect()).unwrap_or_default();
+            // And what no joist crosses, as the floor's count says it, ending in the path (call 437).
+            bears_not.extend(uncrossed.get(&path).into_iter().flatten().filter_map(|why| Some((why.rsplit(' ').next()?.to_string(), why.clone()))));
+            // A doubt names its thing at its head, or after "whether".
+            let bears_doubted = found.get(&path).map(|b| b.doubts.iter().filter_map(|why| Some((why.trim_start_matches("whether ").split(' ').next()?.to_string(), why.clone()))).collect()).unwrap_or_default();
             let run = building::joists_run(&ring, span.as_ref()).and_then(|(run, said)| said.map(|(_, status)| (run, status)));
-            floors.push(FloorRec { name: tree.called(&path), path: path.clone(), storey: storey.to_string(), ring, run, status: f.boundary.status.max(span.as_ref().map(|s| s.0.status).unwrap_or(Status::Known)), bears, bears_not });
+            floors.push(FloorRec { name: tree.called(&path), path: path.clone(), storey: storey.to_string(), ring, run, status: f.boundary.status.max(span.as_ref().map(|s| s.0.status).unwrap_or(Status::Known)), bears, bears_not, bears_doubted });
         }
     }
     let bodies = walls.iter().map(|w| Body { path: w.path.clone(), storey: w.storey.clone(), line: w.line, thick: w.thick, base: w.base, top: w.top }).collect();
@@ -823,6 +836,7 @@ fn carry_of(d: &Drawn, w: &WallRec) -> Carry {
         joists,
         bears_joists_of: d.floors.iter().filter(|f| f.bears.iter().any(|b| *b == w.path)).map(|f| format!("{} [{}]", f.name, f.path)).collect(),
         bears_not: d.floors.iter().flat_map(|f| f.bears_not.iter().filter(|(b, _)| *b == w.path).map(move |(_, why)| (format!("{} [{}]", f.name, f.path), why.clone()))).collect(),
+        bears_doubted: d.floors.iter().flat_map(|f| f.bears_doubted.iter().filter(|(b, _)| *b == w.path).map(move |(_, why)| (format!("{} [{}]", f.name, f.path), why.clone()))).collect(),
         stands_on,
         nothing_under: (long - length_of(&counted)).max(0.0),
         lowest: d.below(&w.storey).is_none(),

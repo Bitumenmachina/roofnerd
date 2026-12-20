@@ -13,12 +13,24 @@ pub fn brought_said(file: &str, sheet: &buildos_sheets::Sheet, b: &buildos_world
     format!("{file} ({from}): {} under its headings\n{}", count(b.rows, "row", "rows"), brought_body(b, &sheet.lost))
 }
 
+/// Said once under the held rows of a price list brought in at the command line (contract 410Y4 point 1).
+pub const HELD_SAID: &str = "a held price is not taken: if it is right, set it, or bring the list again with --take-far";
+
 /// What bringing a table in did, line by line: the same words for one table brought in alone and for each tab of a database.
 pub fn brought_body(b: &buildos_world::tables::Brought, lost: &[String]) -> String {
     let mut out = String::new();
     let _ = writeln!(out, "  set: {}", b.done.len());
     for d in &b.done {
         let _ = writeln!(out, "    {d}");
+    }
+    // Prices far from what they are compared with, not set (contract 410Y4 point 1): counted beside what was set, each
+    // row said, and once under them what to do.
+    if !b.held.is_empty() {
+        let _ = writeln!(out, "  held: {}", b.held.len());
+        for h in &b.held {
+            let _ = writeln!(out, "    {h}");
+        }
+        let _ = writeln!(out, "    {HELD_SAID}");
     }
     let _ = writeln!(out, "  the same as the job already has: {}", b.same);
     let _ = writeln!(out, "  not used: {}", b.not_used.len());
@@ -33,6 +45,9 @@ pub fn brought_body(b: &buildos_world::tables::Brought, lost: &[String]) -> Stri
     }
     for c in &b.columns_not_used {
         let _ = writeln!(out, "  not read: the column {c:?}");
+    }
+    for c in &b.columns_by_more {
+        let _ = writeln!(out, "  not read: the column {c:?}: priced by more than one");
     }
     for lost in lost {
         let _ = writeln!(out, "  not read: {lost}");

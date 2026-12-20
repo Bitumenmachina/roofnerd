@@ -209,3 +209,115 @@ by its own words (the lead to rule: call 416 names materials only, and point 7 p
 
 Expectations that move: u12a's last line (now the "most of it" line; the job-cost line is the one before it), and
 the same in `crates/cli/tests/call410.rs` u12; u11a's count of rows with no price is unmoved (its sheet has no "Price").
+
+## Contract 410Y4: a price that lands far off is held, not taken (call 425, 2026-12-20)
+
+What the fourth judge broke (P1, P2, `record/research/judgment-unitprice3-1219.md`), ruled in call 425. Written before it
+is built. The same sample and the same yard's sheet (59 rows); each sheet into a fresh copy, `--status Known`, as above,
+unless a point says otherwise. The sample's job cost is $358,552.98 (as contract 411D left it; written below as the job cost before, and each
+figure after it as that and a move, so that a change to the sample moves them by one constant). Far is as it was: twice
+the price compared with or more, or half of it or less (contract 410Y2 point 2).
+
+The rule: a far price is **held**: not set, and said under `  held: N`, one row a line,
+`Stud, 2x6: $6,500.00/EA is 949 times the job's $6.85/EA` (or, where it is less, `half of`, `1/8 of`, `1/12 of` where one over
+it is a whole number, else a percent to the whole, `40% of`; the ratio to the nearest whole number, to one place under 10:
+the lead's ruling on the round-two hand-back), with `; it reads like the row's total (389 x $7.54)` where the price over the quantity
+the job's yard's sheet writes is within a tenth of the price compared with, to the cent; under the rows, once,
+`a held price is not taken: if it is right, set it, or bring the list again with --take-far`. It is compared with the
+job's own price; brought in as a yard's, with that yard's earlier quote ("its earlier"), else the job's; where neither is
+there, with the middle of the yards' quotes the job holds ("the yards'"). The job-cost line is written where a price was
+set or held, and under it `moved most:` (it read `most of it:`) wherever a material moved, the job cost as it was or not.
+
+The sample's rows, the sheet's quantity and the job's price, as `export supplier` and `export prices` write them: every
+one of the 59 has a price of the job's. Seven have a quantity of 1: Vapor barrier (1 roll; 0.381 worked out), Entry door,
+prehung, Kitchen appliances, Cabinets, Countertops, Laundry appliances (1 EA each), Grout (1 bag; 0.9041 worked out).
+Every other row has 2 or more.
+
+- **u21, a sheet of row totals under "Price" (P1).** The yard's sheet with its last column headed "Price", each row typed
+  at its row's total at a tenth over the job's price: the price for one is the job's price and a tenth, to the cent
+  ($6.85 x 1.1 = $7.535, typed 7.54), times the sheet's quantity, to the cent (389 x 7.54 = 2933.06), as the judge's
+  `xxi.csv` was made. A row of quantity 1 is its price for one, a tenth over: it is not far (1.1 times), and it cannot be
+  told from a total. So: **set: 7** (the seven of quantity 1), **held: 52** (59 less 7; every row of 2 or more is 2.2
+  times or more), not used 0. By hand, three held rows:
+  - `Stud, 2x6: $2,933.06/EA is 428 times the job's $6.85/EA; it reads like the row's total (389 x $7.54)`: 2933.06 /
+    6.85 = 428.19; 2933.06 / 389 = 7.54, $0.69 over $6.85, within $0.685 and a cent.
+  - `Wall sheathing: $1,906.74/sheet is 89 times the job's $21.40/sheet; it reads like the row's total (81 x $23.54)`:
+    21.40 x 1.1 = 23.54; the sheet's 81 sheets (80.75 worked out, contract 411D) x 23.54 = 1906.74; 1906.74 / 21.40 =
+    89.10. (It was 84 sheets, $1,977.36 and 92 times before 411D.)
+  - `Weather barrier: $577.50/roll is 3.3 times the job's $175.00/roll; it reads like the row's total (3 x $192.50)`:
+    175 x 1.1 = 192.50, 3 rolls; 577.50 / 175 = 3.30, under 10, to one place.
+  Every held row reads like its total (each is its quantity times a tenth over). The seven set, each line at a tenth
+  more: Vapor barrier 0.381 x $374.00 = $142.49 less $129.54 = +$12.95; Entry door +$215.00; Kitchen appliances
+  +$820.00; Cabinets +$1,480.00; Countertops +$460.00; Laundry appliances +$230.00; Grout, three lines of $6.66, $6.58
+  and $6.66 at $24.20 in place of $22.00, about +$0.66 each, +$1.98 (a cent either way by the lines' own rounding). In
+  all **+$3,219.93**: `  the job cost was $358,552.98 and is now $361,772.91` (the job cost before and +$3,219.93; the seven rows are
+  as they were before 411D, and so is the move), and
+  `  moved most: Cabinets +$1,480.00; Kitchen appliances +$820.00; Countertops +$460.00`. On the program as it was, all
+  59 were taken and the job cost went to millions.
+- **u22, a heading that prices by more than one.** The last column headed "Price/M", the studs typed 7000 (seven dollars
+  each, by the thousand): refused, the job as it was: `the column "Price/M": priced by more than one; a price for one is
+  wanted`. The same column beside "Unit price" (studs 7.00 under "Unit price", 7000 under "Price/M"): "Unit price" read,
+  `Stud, 2x6: $6.85/EA becomes $7.00/EA`, `  not read: the column "Price/M": priced by more than one`, the job cost
+  +389 x $0.15 = **+$58.35**. A heading that names a unit, "Price/LF", studs 7.00 and Header 4.00: the header is read,
+  `Header: $3.95/LF becomes $4.00/LF`; the studs' row is refused, `Stud, 2x6: it is bought by the EA and priced by the
+  LF`. On the program as it was "Price/M" was read as a price for one (the studs at $7,000.00/EA) and "Price/LF" took the
+  studs.
+- **u23, `--take-far`.** u21's sheet with `--take-far`: set: 59, held: none; one note a far row, 52 of them, each in the
+  words a far price had before: `twice it or more` (`Stud, 2x6: $2,933.06/EA was $6.85/EA: twice it or more; check the
+  unit`). Before contract 411D one of the 52 was the joint tape's `it reads like the row's total` (2,445.5245 LF at
+  $0.02, its total $48.91 within a dollar of the quantity times the price); the tape is bought by the roll now, 10 rolls
+  at $4.80 typed 52.80, which is $4.80 more than 10 x $4.80, and no row of the sample's is within a dollar of its total:
+  all 52 read `twice it or more`. The job cost is what the program as it was (b4ffbd40, contract 411D) made of the same
+  sheet, taken whole: $358,552.98 to $64,324,737.63, a move of **+$63,966,184.65** (it was +$64,710,516.86 on
+  88274d18's sample), the sum of 59 rows' moves too long to work here by hand; its three largest, by hand from the
+  estimate's lines and unmoved by 411D: Hardwood flooring, $7.80/SF to $17,620.62/SF, +$36,171,187.75 (2,053.6852 SF x
+  ($17,620.62 - $7.80) = $36,171,187.76, the lines each to the cent); Lap siding, $4.35 to $8,926.12, +$16,625,629.17;
+  Batt insulation, $0.95 to $2,366.16, +$5,329,977.08 (the program as it was named these three, `most of it:`;
+  `--take-far` names them `moved most:`).
+- **u24, the yards' middle (P2).** The studs and the wall sheathing set to no price of the estimator's (`set ... price
+  unknown`): the job cost before less 389 x $6.85 = $2,664.65 and the sheathing's 8 lines at $21.40 (12.50, 8.75, 12.50, 8.75,
+  11.25, 7.875, 11.25 and 7.875 sheets, 80.75 in all since 411D: $267.50 + $187.25 + $267.50 + $187.25 + $240.75 + $168.53
+  + $240.75 + $168.53 = $1,728.06): $358,552.98 - $4,392.71 = **$354,160.27**, 18 lines left out. The job holds three yards' quotes of each: studs $6.85, $7.10, $7.25 (the middle
+  $7.10), sheathing $21.40, $22.10, $22.75 (the middle $22.10). The sheet: studs 2933.06, the row's total; sheathing
+  22.00. The studs are held: `Stud, 2x6: $2,933.06/EA is 413 times the yards' $7.10/EA; it reads like the row's total
+  (389 x $7.54)` (2933.06 / 7.10 = 413.11; 7.54 is $0.44 over $7.10). The sheathing is set: `Wall sheathing:
+  $22.00/sheet`, and no note that it had nothing before it (22.00 / 22.10 = 0.995; it was there to be checked). The job
+  cost: the same 8 lines at $22.00, $275.00 + $192.50 + $275.00 + $192.50 + $247.50 + $173.25 + $247.50 + $173.25 =
+  $1,776.50: $354,160.27 + $1,776.50 = **$355,936.77**, 10 lines left out; `moved most: Wall sheathing +$1,776.50`.
+  (Before 411D: 84 sheets, $1,797.60 out and $1,848.00 back.) On the program as it was the studs were taken at $2,933.06 with `1 price had none before it`
+  (in this sheet 2 prices).
+- **u25, a row priced on its lines (P1, P2).** The plain sample (`sixteen` with no `--assembled`): every line carries its
+  own price; its job cost is **$393,981.66**. Door hardware: 9 lines of 1 EA, each $185.00. Paint, two coats: 8 lines,
+  each $1.10/SF.
+  - Door hardware typed 1665 (9 x $185.00, the row's total): held, `Door hardware: $1,665.00/EA is 9 times the job's
+    $185.00/EA; it reads like the row's total (9 x $185.00)`; set: 0; `  the job cost is as it was: $393,981.66`.
+  - Door hardware typed 195: set, `Door hardware: no material of that name; set on its 9 lines`; 9 x $10.00 = **+$90.00**,
+    to $394,071.66; `moved most: Door hardware +$90.00`.
+  - One wall's paint line set by hand to $2.75/SF (`set ... "unit cost" 2.75 --line "Paint, two coats"`), then the row
+    typed 1.15: not used, `Paint, two coats: its 8 lines hold 2 prices ($1.10/SF, $2.75/SF): not set; price each line`;
+    the $2.75 stands, and the job cost is that of the job before the sheet. On the program as it was, all three were set
+    on the lines, the total with no word and the $2.75 written over.
+- **u26, "Unit cost" beside "Price" (P2).** The last column headed "Unit cost", a column "Price" after it, doors 312 and
+  2496: refused, `two columns could be the price: "Unit cost" and "Price": keep one`; the job as it was. The doors at
+  312 under "Unit cost" alone, "Cost" alone and "Price" alone: each read, `Interior door, prehung: $310.00/EA becomes
+  $312.00/EA`, 8 x $2.00 = +$16.00. "Unit price" beside "Unit cost" reads "Unit price" (as u13). On the program as it
+  was "Unit cost" was read and "Price" not.
+- **u27, `moved most:`.** u16's four: `  moved most: Stud, 2x6 -$136.15; Wall sheathing +$48.44; Interior door, prehung
+  +$16.00` (the words were `most of it:`). The entry door typed 2134 (1 x -$16.00) and the interior doors 312 (8 x
+  +$2.00 = +$16.00): `  the job cost is as it was: $358,552.98` and under it `  moved most: Entry door, prehung -$16.00;
+  Interior door, prehung +$16.00` (equal moves, by name). On the program as it was no such line was written there.
+- **u28, the same sheet twice.** u21's sheet brought into the copy that u21 left: set: 0; the same as the job already
+  has: 7; held: 52, the same rows (each is far from the job's price as it was, which the first left as it was);
+  `  the job cost is as it was: $361,772.91`; no line `moved most:`.
+- **u29, a price far under (the lead's words).** On one sheet: the studs typed 2.74, the wall sheathing 2.68, the
+  underlayment 9.50, the paint 23.00. Held, each by hand: `Stud, 2x6: $2.74/EA is 40% of the job's $6.85/EA` (6.85 /
+  2.74 = 2.5, not whole: 2.74 / 6.85 = 0.40); `Wall sheathing: $2.68/sheet is 1/8 of the job's $21.40/sheet` (21.40 /
+  2.68 = 7.985, to one place 8.0); `Underlayment: $9.50/roll is 1/10 of the job's $95.00/roll` (10); `Paint: $23.00/gal
+  is half of the job's $46.00/gal` (2). None reads like a row's total (2.74 over 389 is less than a cent). Set: 0, held: 4,
+  and the job cost is as it was, $358,552.98.
+
+Red first: on the program as it is (88274d18; again on b4ffbd40 for the figures of 411D), every one of u21 to u29 fails but u26's "each alone" (it must not move);
+u22's "Unit price" beside "Price/M" sets the same price there, and fails on the words of the column not read. Expectations that move: u2, u3, u5, u8 and u9 (and their tests in
+`crates/world/tests/call410.rs`) take a far price, which is now held: each is brought in with `--take-far` and holds its
+figures and notes as before, and u21 and u23 show the rest; u12a's last line reads `moved most:`, and the same in
+`crates/cli/tests/call410.rs` u12.

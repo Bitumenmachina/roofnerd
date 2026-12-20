@@ -49,13 +49,15 @@ pub const PRICE_HEADINGS: [&str; 10] = ["Material", "Bought by", "Price", "Suppl
 /// What each column of a price list may be headed, by what it means. Where two columns could both be one thing, the
 /// one whose heading stands earlier here is read: a list with both "Unit price" and "Price" reads "Unit price", the
 /// yard's own "Price" beside it being as likely the row's total (contract 410Y2 point 3). A price's heading is also read
-/// by rule (`price_heading`, call 416 point 2): the headings that say per one come before "price" and "cost".
+/// by rule (`price_heading`, call 416 point 2): the headings that say per one come before "price" and "cost". A price
+/// word that says per one ("Your price", "Each") comes before a cost word ("Unit cost", "Cost each"): beside the
+/// yard's price to the builder, a cost is the yard's own (call 437).
 const PRICE_COLUMNS: [(&str, &[&str]); 10] = [
     // A list with a part number and a description heads the number "Item": the words
     // that say what the thing is come first, and "item" last.
     ("material", &["material", "material description", "item description", "description", "product", "name", "item", "what to quote"]),
     ("unit", &["bought by", "unit", "uom", "u/m", "um", "per", "unit of measure", "sold by"]),
-    ("price", &["unit price", "unit cost", "price each", "each", "net price", "your price", "price", "cost"]),
+    ("price", &["unit price", "price each", "each", "net price", "your price", "unit cost", "cost each", "your cost", "price", "cost"]),
     ("supplier", &["supplier", "vendor", "quoted by"]),
     ("status", &["how sure", "status"]),
     ("source", &["where from", "source"]),
@@ -98,13 +100,19 @@ fn heading(text: &str) -> String {
 }
 
 /// The headings of a price that say it is for one, as yards head their quotes (call 416 point 2): looked for before a
-/// bare "price" or "cost". A heading that begins "price/", "price per" or "$/" says it too.
-const PER_ONE: usize = 6;
+/// bare "price" or "cost". A heading that begins "price/", "price per" or "$/" says it too, and is ranked with the
+/// price words that say per one: before the first cost word, whose place among the words this is (call 437).
+const PER_ONE: usize = 5;
 
 /// What a heading of a price list's price column says, by rule (call 416 point 2): compared in small letters, with
 /// what stands in brackets dropped, and a "$" and the spaces round it ("Unit price ($)" is "unit price", "Price/EA"
 /// a price per one). Its place among the words for a price, counted as `columns` ranks them, or None.
 fn price_heading(text: &str, words: &[&str]) -> Option<usize> {
+    // A heading that prices by more than one ("Price/M", "$/MBF", "Price per 100") is not a price for one (contract 410Y4
+    // point 4).
+    if by_more_than_one(text) {
+        return None;
+    }
     let mut kept = String::new();
     let mut inside = 0usize;
     for c in text.chars() {
@@ -125,6 +133,70 @@ fn price_heading(text: &str, words: &[&str]) -> Option<usize> {
         None if h.starts_with("price/") || h.starts_with("price per") => Some(2 * PER_ONE - 1),
         None => None,
     }
+}
+
+/// The words of a heading after "per" or a stroke, in small letters, the brackets' words kept ("Unit price (per M)" is
+/// "unit price per m"): what a price is said to be for.
+fn per_what(text: &str) -> Option<String> {
+    let h = heading(&text.replace(['(', ')', '[', ']'], " ")).replace(" /", "/").replace("/ ", "/");
+    let at = [h.rfind("per ").map(|i| i + 4), h.rfind('/').map(|i| i + 1)].into_iter().flatten().max()?;
+    let tail = h[at..].trim().trim_end_matches('.').trim().to_string();
+    (!tail.is_empty()).then_some(tail)
+}
+
+/// Whether a heading says a price by more than one: per thousand (M, MBF, MSF), per hundred (C, CWT), or per a count
+/// written as a figure over one ("per 100", "per 1000"), as yards head lumber and fastener prices (contract 410Y4 point 4).
+/// Only a heading that is a price's ("price", "cost", "$") or that begins "per".
+pub(crate) fn by_more_than_one(text: &str) -> bool {
+    let h = heading(&text.replace(['(', ')', '[', ']'], " "));
+    if !(h.contains("price") || h.contains("cost") || h.starts_with('$') || h.starts_with("per ")) {
+        return false;
+    }
+    let more = |words: &str| {
+        let first = words.split_whitespace().next().unwrap_or("").trim_end_matches('.');
+        // A count over one; a year in brackets ("Price (2026)") is not one (call 438).
+        let figure = first.replace(',', "").parse::<f64>().ok().filter(|x| !(1900.0..=2100.0).contains(x) || x.fract() != 0.0);
+        ["m", "c", "cwt", "mbf", "msf", "mlf", "mfbm", "thousand", "hundred"].contains(&first) || figure.is_some_and(|x| x > 1.0)
+    };
+    // What stands alone in brackets says it too: "Price (M)", "Price (C)", "Price (100)" (call 437).
+    let mut inside = String::new();
+    let mut depth = 0usize;
+    for c in text.chars() {
+        match c {
+            '(' | '[' => depth += 1,
+            ')' | ']' => {
+                depth = depth.saturating_sub(1);
+                inside.push(' ');
+            }
+            _ if depth > 0 => inside.push(c),
+            _ => {}
+        }
+    }
+    if more(&heading(&inside)) {
+        return true;
+    }
+    per_what(text).is_some_and(|tail| more(&tail))
+}
+
+/// The unit a price's heading names ("Price/LF", "$/EA", "Price per sheet"), as written; None where it names none, or
+/// names only one of whatever the row is ("$/unit", "Price per unit"). A row in another unit is refused (contract 410Y4
+/// point 4), as a row whose price cell names another unit is.
+pub(crate) fn heading_unit(text: &str) -> Option<String> {
+    if by_more_than_one(text) {
+        return None;
+    }
+    // Only what follows the price's own words: "Price/LF", "Price per LF", "$/LF", "Unit price/LF".
+    let h = heading(&text.replace(['(', ')', '[', ']'], " ")).replace(" /", "/").replace("/ ", "/");
+    if !(h.starts_with("price/") || h.starts_with("price per ") || h.starts_with("$/") || h.starts_with("unit price/") || h.starts_with("unit price per ")) {
+        return None;
+    }
+    per_what(text)?;
+    // The unit as the heading writes it ("LF", not "lf"): the word after the last stroke or "per".
+    let t = text.replace(['(', ')', '[', ']'], " ");
+    let lower = t.to_ascii_lowercase();
+    let at = [lower.rfind("per ").map(|i| i + 4), lower.rfind('/').map(|i| i + 1)].into_iter().flatten().max()?;
+    let unit = t.get(at..)?.split_whitespace().next()?.trim_end_matches('.').to_string();
+    (!["unit", "one", "item", "1"].contains(&unit.to_ascii_lowercase().as_str())).then_some(unit)
 }
 
 /// Which column of a table holds what.
@@ -217,6 +289,10 @@ pub struct Brought {
     pub columns_not_used: Vec<String>,
     /// Rows above the headings, which were not read.
     pub above: usize,
+    /// Prices far from what they are compared with, not set (contract 410Y4 point 1): each row's in full.
+    pub held: Vec<String>,
+    /// Columns headed as a price by more than one ("Price/M"): not read (contract 410Y4 point 4).
+    pub columns_by_more: Vec<String>,
     /// What whoever brought it in has to know that is not one row's fate: a column of
     /// the list that was overruled, a row read whose figures do not agree with each
     /// other, part of a row that was not read.

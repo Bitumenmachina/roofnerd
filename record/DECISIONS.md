@@ -20688,3 +20688,177 @@ thickness); a wall's height typed within a sixteenth of an inch of the
 limit was refused and is taken; `check` prints one more caution where a
 named bearing crosses no joist; `carries` no longer says joists bear on a
 wall that does not reach or is said not bearing. No figure moved.
+
+## Call 436: 410Y4 carried onto the branch as built; what it moved past its list; the words of a low price (2026-12-20)
+
+Contract 410Y4 (a price that lands far off is held, not taken) came back
+twice from its worker on Opus: built on 88274d18, then carried over 411D,
+whose sample its hand figures rest on. The lead read both diffs for what
+they take away: no test is removed, renamed or skipped; no tolerance is
+widened. It is on the lead's tree over 110b5134, not accepted.
+
+**As built.** A price list brought in holds a row whose price is at
+twice the one it is compared with or more, or at half or less: not set,
+said under `held:` and counted, with `a held price is not taken: if it is
+right, set it, or bring the list again with --take-far`
+(`tables::prices_in_taking`, `Brought.held`; `import prices --take-far`).
+Compared with the job's own price; as one yard's, that yard's earlier
+quote, else the job's; with neither, the middle of the other yards'
+quotes (`the yards' $X`). A row priced on its lines is compared with the
+price its lines hold, and is not set where they hold more than one. A
+heading that prices by more than one ("Price/M", "$/MBF") is not read as
+a price for one. "Unit cost" beside "Price" with no per-one price heading
+is refused. The line under the job cost reads `moved most:`. The
+program's own tables (the database's workbook, the items table) and a
+price set by hand are not a price list brought in and hold nothing.
+
+**Ruled by the lead on the way** (wording and tolerance, the lead's):
+1. A low price is said `half of`, `1/N of` where one over the ratio is
+   whole to one place, and otherwise a whole percent (`40% of`): "a 2.5th
+   of" is not a thing a person says.
+2. `it reads like the row's total` is said where the held price over the
+   row's quantity is within a tenth of the price compared with, as the
+   contract has it; a row whose total lands inside the far test (a
+   quantity of 1) is taken, and that is right.
+3. The window's message says `Moved most:` where it said `Most of it:`;
+   no window demonstration checks those words (the worker's search; the
+   lead runs `bringw` and `fixes197w` with the rest).
+
+**Expectations moved, each by the contract's rule that a far price is
+now held:** in `crates/world/tests/call410.rs` u2, u3, u5, u8 and u9 bring
+with take-far and keep every figure they had; in `call411.rs` y15 the
+weather barrier at three times its price is first shown held, then taken
+as before; in `tables.rs` j15_1 the $1,204.50 against $9.10 is brought
+with take-far; `demos/unitprice.sh` u2, u3, u5, u8, u9 and `demos/yard.sh`
+y16 the same. **One past the list, by the contract's point 5:** u13's
+"Unit cost" beside "Price" was read as the price for one (the judge's x4
+of call 416) and is now refused; "Each", "Net price", "Your price" and
+"Price each" beside "Price" are read as they were. The words `most of
+it:` are `moved most:` in six assertions of the command line's `call410`.
+New: `crates/world/tests/call410y4.rs` v1 to v8, the command line's y4,
+`demos/unitprice` u21 to u29 with every figure by hand on 411D's sample.
+**What the sample made of the sheet of row totals taken whole:** the job
+cost went from $358,552.98 to $64,324,737.63 on notes; held, it goes to
+$361,772.91 by the seven rows of quantity 1.
+
+## Call 437: 410Y4 and the bearing's four mends were judged; a cost was read for the price; what is mended (2026-12-20)
+
+A judge on Opus that did not build it, as the estimator, a yard's desk
+and the bookkeeper, and as an engineer for call 435's four points
+(`record/research/judgment-410y4-1220.md`). It checked job costs line by
+line against the estimate, not only against the reply. **Held:** a far
+price is held and nothing held touches the file; what it is compared
+with (the job's, the yard's own earlier quote, the yards' middle);
+`--take-far`; rows priced on their lines; `moved most:`; brought twice;
+every refusal leaves the file byte for byte; and the bearing's four
+points (p) to (s). **Broke:** (f), (e) and words of (b). Decided, by its
+numbers:
+
+1. **A cost was read where the yard's price stood beside it** (its 1,
+   P1). "Unit cost" ranked above "Your price", "Price each", "Each", "Net
+   price", "Price/EA" and "$/unit", so a sheet with the yard's cost and
+   its price to the builder took the cost: at 1.5 times, under the far
+   test, all 59 rows landed and the sample's job cost rose $62,580.64 on
+   no word. The order came from call 416, which put the cost words with
+   the headings that say per one. **Mended:** a price word that says per
+   one is read before any cost word, in either order of the columns, and
+   the cost is named not used. "Cost each" is a cost word: alone it is
+   read; beside "Price" it is two columns that could be the price (its 8).
+2. **"Price (M)" and "Price (C)" are by more than one** (its 2): what
+   stands alone in brackets says it as "per M" does. "Unit price ($)" and
+   "Price (each)" are read as they were.
+3. **`carries` says what `check` says of a bearing no joist crosses**
+   (its 4; call 435 point 2 kept the floor's word there, and a second
+   judge read it as a contradiction: it is one). The row reads `<floor>
+   says its joists bear on it and they do not: no joist crosses <wall>`,
+   from the floor's own count.
+4. **An allowance taken is said** (its 12): where a floor's type gives no
+   thickness and a bearing is more than an inch under it, the figures and
+   `check` say `whether <name> reaches this floor is not known`.
+5. **Stays, by how it is drawn** (its 5): a wall whose top is held to the
+   floor's own level cuts, Known, though that level has no elevation. The
+   count rests on the plan, and the plan is known; `show` saying the wall
+   cannot be placed in height is also true.
+6. **Stays, by the contract** (its 13): one yard's quote is compared with
+   that yard's earlier quote. A quote does not move the job cost until it
+   is chosen, and the three yards side by side show the creep. Its 6 (the
+   job's price keeps the source it was given when another quote lands) and
+   its 10 (a price set by hand and then brought on the sheet takes the
+   sheet's source) are what a source is: where the value last came from.
+7. **To contract 410Y5** (words, units and headings of the sheet): "ea."
+   and "Price ea." refused (its 7); `moved most:` says what the rest come
+   to, and a tie at third place (its 9); 1/N from 10 up is to the nearest
+   whole number, as N times is, and says so nowhere (its 14); `(66 x
+   $14.11)` where the product is a few cents off the price; "the yards'"
+   said of one yard, and its middle shown to three places; the comma
+   message's example figure; "150.00 EA" in a price cell; the take-far
+   note without the row-total words; a thousands comma in a ratio.
+8. **To STATUS** (its 3, 11): `carries` says no wall is drawn where a
+   level has no elevation or a wall no height, in place of saying which
+   walls it could not place; `stops 0.93 ft under this floor` measures
+   from the floor's level, not its underside.
+
+**As built.** `tables.rs`: the price words in the order "unit price",
+"price each", "each", "net price", "your price", "unit cost", "cost
+each", "price", "cost"; a heading that begins "price/", "price per" or
+"$/" ranks just before "unit cost" (`PER_ONE`); `by_more_than_one` reads
+what stands alone in brackets. `figures.rs`: `bearings_uncrossed` reads
+`no joist crosses` from the floor's count where it was last worked, for
+`check` and `carries`; the allowance's doubt. `carries.rs`: `bears_not`
+takes them. Tests `call410y4` v9 (the door's +$16.00 by hand, six
+headings, both orders, three columns, "Cost each", the brackets) and
+`call428` b24. **Changed behaviour:** a sheet with "Unit cost" beside a
+price word that says per one read the cost and reads the price; "Cost
+each" beside "Price" was passed over and is refused; "Price (M)" and its
+like were read as a price for one and are refused or named; a heading
+"Cost each" alone is read as a price. No test's expectation moved.
+
+## Call 438: the mends of call 437 were judged; two more headings; the price list is made no larger here (2026-12-20)
+
+A short judge on Opus, cold, as a yard's desk clerk, the estimator and an
+engineer (`record/research/judgment-437-1220.md`), each job cost checked
+in the estimate against a figure worked by hand. All five claims held:
+the price word that says per one is read in either order and with three
+columns; the brackets; a far price still held and every refusal leaving
+the file byte for byte; `carries` and `check` agreeing on a bearing no
+joist crosses; the allowance said. Beside them, by its numbers:
+
+1. **A cost was taken beside a price by the hundred** (its 1, P1): "Unit
+   cost" 5.00 and "Price (C)" 800.00 read the cost. **Mended:** a cost
+   beside a price that prices by more than one, with no price for one, is
+   refused in the words a by-more price alone is refused in. The yard's
+   price is the column that cannot be read; its cost is not taken for it.
+2. **"Your cost" is a cost word** (its 2): alone it is read; beside
+   "Price" it is two columns that could be the price. On a yard's quote
+   "your cost" is as often what the builder pays as "price" is, and which
+   is not the program's to guess.
+3. **A year in brackets is not a count** (its 5): "Price (2026)" is a
+   price for one.
+4. **`carries` says a doubt `check` says** (its 4): on the row of a wall
+   that still cuts a floor's joists and leaves the count in doubt (it
+   comes down, is temporary, or whether it reaches is not known): `the
+   joists of <floor> bear on it, as that floor says: <why>`.
+5. **Known, and stays** (its 3, 6, 7): a wall whose end touches the
+   floor's edge cuts the joist there (the line is taken 6 in past its
+   end: STATUS, "Joists"); "Cost" beside "Unit cost" reads the unit cost,
+   as "Price" beside "Unit price" reads the unit price; `remove` does not
+   say a floor named the wall.
+6. **To the words** (its 8, 9): a refusal that tells a clerk to write
+   the sheet again where renaming a column would do (contract 410Y5,
+   point 5); the "it" in `check`'s caution; and `buildos` alone not
+   listing the verbs that draw. The last is checked when the words of
+   the lists are done (order of work, step 6).
+
+**The headings are made no larger here.** Three judges have now tried
+the headings a clerk types; each found one more pair. The rule as it
+stands: a price for one by a price word, else refused where a cost and a
+price could each be it, else the one column there is. What a judge finds
+next goes to contract 410Y5, whose judge is briefed to try headings
+again; these four mends are judged there.
+
+**As built.** `tables/prices.rs`: the refusal of a cost beside a by-more
+price; "your cost" among the cost words (`tables.rs`, after "cost
+each"). `tables.rs` `by_more_than_one`: a whole figure from 1900 to 2100
+in brackets is not a count. `carries.rs`: `Carry.bears_doubted`. Tests:
+`call410y4` v9 gains the three headings; `call428` b24 the row of
+`carries`. No expectation moved.

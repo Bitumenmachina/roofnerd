@@ -59,6 +59,13 @@ fn bring(job: &mut Job, sheet: &[Vec<String>], supplier: Option<&str>, how: Ente
     tables::prices_in(job, &rows, Some(&numbers), supplier, false, Some(how)).unwrap()
 }
 
+/// `bring`, taking a far price (contract 410Y4: it is held unless the estimator says to take it). The points of this
+/// file that take one bring it in so, and hold their figures and notes as before.
+fn bring_far(job: &mut Job, sheet: &[Vec<String>], supplier: Option<&str>, how: Entered) -> Brought {
+    let (rows, numbers) = as_read(sheet);
+    tables::prices_in_taking(job, &rows, Some(&numbers), &[], supplier, false, Some(how), true).unwrap()
+}
+
 fn material(job: &mut Job) -> f64 {
     view::estimate(job).classes.iter().find(|c| c.class == Class::Material).and_then(|c| c.total.value).expect("the Material row has a figure")
 }
@@ -85,7 +92,7 @@ fn u2_a_rows_total_typed_as_its_price_is_taken_and_said() {
     let before = material(&mut job);
     assert!(near(before, 125_204.19), "{before}");
     let sheet = typed_in(to_quote(&mut job), &[("Stud, 2x6", "2664.65")]);
-    let b = bring(&mut job, &sheet, None, known());
+    let b = bring_far(&mut job, &sheet, None, known());
     assert_eq!(b.done, ["Stud, 2x6: $6.85/EA becomes $2,664.65/EA"]);
     assert!(b.not_used.is_empty(), "{:?}", b.not_used);
     assert_eq!(price_notes(&b), [TOTAL]);
@@ -94,7 +101,7 @@ fn u2_a_rows_total_typed_as_its_price_is_taken_and_said() {
     assert!(near(after - before, 1_033_884.20) && near(after, 1_159_088.39), "{before} {after}");
     // As Cedar Flats': the price it replaces is the yard's own earlier quote, and the estimator's stands.
     let mut job = sample::house_assembled();
-    let b = bring(&mut job, &sheet, Some("Cedar Flats Lumber (made up)"), quote());
+    let b = bring_far(&mut job, &sheet, Some("Cedar Flats Lumber (made up)"), quote());
     assert_eq!(b.done, ["Stud, 2x6 from Cedar Flats Lumber (made up): $6.85/EA becomes $2,664.65/EA"]);
     assert_eq!(price_notes(&b), [TOTAL]);
     assert!(near(material(&mut job), before));
@@ -105,7 +112,7 @@ fn u3_a_price_ten_times_or_a_tenth_of_the_one_it_replaces_is_said() {
     let mut job = sample::house_assembled();
     let before = material(&mut job);
     let sheet = typed_in(to_quote(&mut job), &[("Underlayment", "9.50"), ("Paint", "460")]);
-    let b = bring(&mut job, &sheet, None, known());
+    let b = bring_far(&mut job, &sheet, None, known());
     assert!(b.done.contains(&"Paint: $46.00/gal becomes $460.00/gal".to_string()) && b.done.contains(&"Underlayment: $95.00/roll becomes $9.50/roll".to_string()), "{:?}", b.done);
     let notes = price_notes(&b);
     assert_eq!(notes.len(), 2, "{notes:?}");
@@ -113,7 +120,7 @@ fn u3_a_price_ten_times_or_a_tenth_of_the_one_it_replaces_is_said() {
     // The underlayment alone: $13.38 - $133.84 = -$120.46.
     let mut job = sample::house_assembled();
     let sheet = typed_in(to_quote(&mut job), &[("Underlayment", "9.50")]);
-    bring(&mut job, &sheet, None, known());
+    bring_far(&mut job, &sheet, None, known());
     assert!(near(material(&mut job) - before, -120.46), "{}", material(&mut job));
 }
 
@@ -137,8 +144,8 @@ fn u5_a_list_headed_price_and_one_headed_unit_price_land_the_same() {
     let h = heading_row(&plain);
     *plain[h].last_mut().unwrap() = "Price".into();
     let mut b = sample::house_assembled();
-    let one = bring(&mut a, &unit, None, known());
-    let two = bring(&mut b, &plain, None, known());
+    let one = bring_far(&mut a, &unit, None, known());
+    let two = bring_far(&mut b, &plain, None, known());
     assert_eq!(one, two);
     assert_eq!(buildos_world::file::save(&mut a), buildos_world::file::save(&mut b));
 }
@@ -176,25 +183,34 @@ fn one_typed(name: &str, price: &str) -> (Brought, f64) {
     (b, material(&mut job) - before)
 }
 
+/// `one_typed`, taking a far price (contract 410Y4).
+fn one_typed_far(name: &str, price: &str) -> (Brought, f64) {
+    let mut job = sample::house_assembled();
+    let before = material(&mut job);
+    let sheet = typed_in(to_quote(&mut job), &[(name, price)]);
+    let b = bring_far(&mut job, &sheet, None, known());
+    (b, material(&mut job) - before)
+}
+
 #[test]
 fn u8_a_rows_total_rounded_is_said() {
     // 8 doors at $310.00, typed 2500: $20.00 from the row's total, 8.06 times the old price.
-    let (b, moved) = one_typed("Interior door, prehung", "2500");
+    let (b, moved) = one_typed_far("Interior door, prehung", "2500");
     assert_eq!(b.done, ["Interior door, prehung: $310.00/EA becomes $2,500.00/EA"]);
     assert_eq!(price_notes(&b), [TWICE_DOORS]);
     assert!(near(moved, 17_520.00), "{moved}");
     // 389 studs typed 2664.00: $0.65 from 389 x $6.85 = $2,664.65, within a dollar of the row's total.
-    let (b, moved) = one_typed("Stud, 2x6", "2664.00");
+    let (b, moved) = one_typed_far("Stud, 2x6", "2664.00");
     assert_eq!(price_notes(&b), [TOTAL_TO_THE_DOLLAR]);
     assert!(near(moved, 1_033_631.35), "{moved}");
 }
 
 #[test]
 fn u9_a_price_twice_or_half_the_one_it_replaces_is_said_and_between_is_not() {
-    let (b, moved) = one_typed("Stud, 2x6", "67.82");
+    let (b, moved) = one_typed_far("Stud, 2x6", "67.82");
     assert_eq!(price_notes(&b), [TWICE_STUDS]);
     assert!(near(moved, 23_717.33), "{moved}");
-    let (b, moved) = one_typed("Stud, 2x6", "0.69");
+    let (b, moved) = one_typed_far("Stud, 2x6", "0.69");
     assert_eq!(price_notes(&b), [HALF_STUDS]);
     assert!(near(moved, -2_396.24), "{moved}");
     // 1.90 times and 0.55 times: taken, and not said.
@@ -285,12 +301,18 @@ fn u13_a_unit_price_in_brackets_is_read_before_a_bare_price() {
     assert!(b.columns_not_used.contains(&"Price".to_string()) && !b.columns_not_used.iter().any(|c| c.starts_with("Unit price")), "{:?}", b.columns_not_used);
     assert!(price_notes(&b).is_empty(), "{:?}", b.notes);
     assert!(near(material(&mut job) - before, 16.00));
-    // "Each" and "Unit cost" beside "Price" go the same way (the judge's x2 and x4).
-    for per_one in ["Each", "Unit cost", "Net price", "Your price", "Price each"] {
+    // "Each" beside "Price" goes the same way (the judge's x2).
+    for per_one in ["Each", "Net price", "Your price", "Price each"] {
         let mut job = sample::house_assembled();
         let sheet = with_columns(&mut job, per_one, Some("Price"), &[("Interior door, prehung", "312", "2496")]);
         assert_eq!(bring(&mut job, &sheet, None, known()).done, ["Interior door, prehung: $310.00/EA becomes $312.00/EA"], "{per_one}");
     }
+    // "Unit cost" beside "Price" was read the same way (the judge's x4); contract 410Y4 point 5: a yard's cost beside its
+    // price, with no heading that says per one by a price word, is two columns that could each be the price, and refused.
+    let mut job = sample::house_assembled();
+    let sheet = with_columns(&mut job, "Unit cost", Some("Price"), &[("Interior door, prehung", "312", "2496")]);
+    let (rows, numbers) = as_read(&sheet);
+    assert_eq!(tables::prices_in(&mut job, &rows, Some(&numbers), None, false, Some(known())).unwrap_err(), "two columns could be the price: \"Unit cost\" and \"Price\": keep one");
 }
 
 #[test]

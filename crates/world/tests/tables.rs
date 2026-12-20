@@ -214,7 +214,9 @@ fn j15_1_a_comma_is_a_thousands_mark_or_the_figure_is_not_read() {
     // Nine and a bit, as a list from another country writes it; twelve hundred, the same.
     let list = rows(&[&["Item", "UOM", "Price"], &["Copper, 16 oz", "lb", "9,05"], &["Copper, 20 oz", "lb", "1.204,50"], &["Copper, 16 oz", "lb", "1,204.50"]]);
     let before = supplies(&mut job);
-    let b = tables::prices_in(&mut job, &list, None, Some("Tinners Yard"), false, Some(how)).unwrap();
+    // $1,204.50 is far from the yard's $9.10: held unless taken (contract 410Y4), and taken here, as it was, to show the
+    // figure read.
+    let b = tables::prices_in_taking(&mut job, &list, None, &[], Some("Tinners Yard"), false, Some(how), true).unwrap();
     assert_eq!(b.not_used.len(), 2, "{:?}", b.not_used);
     assert!(b.not_used[0].1.contains("\"9,05\" has a comma that does not part thousands") && b.not_used[0].1.contains("write a point"), "{:?}", b.not_used);
     assert!(b.not_used[1].1.contains("\"1.204,50\""), "{:?}", b.not_used);

@@ -432,15 +432,16 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
             Ok(Done { said: told, changed: true })
         }
         Kind::PriceList => {
-            flags.only(&["--sheet", "--supplier", "--add", "--status", "--source"])?;
+            flags.only(&["--sheet", "--supplier", "--add", "--status", "--source", "--take-far"])?;
             let sheet = table(flags.get("--sheet"))?;
             let entered = how.as_ref().map(|(status, source)| buildos_world::editing::Entered { status: *status, source });
             let before = buildos_world::pricelist::job_cost_then(&mut job);
-            let brought = tables::prices_in_book(&mut job, &sheet.rows, Some(&sheet.numbers), &sheet.unsaved, flags.get("--supplier"), flags.has("--add"), entered).map_err(|why| format!("{other}: {why}"))?;
+            // A price far from what it is compared with is held unless the estimator says to take it (contract 410Y4 point 1).
+            let brought = tables::prices_in_taking(&mut job, &sheet.rows, Some(&sheet.numbers), &sheet.unsaved, flags.get("--supplier"), flags.has("--add"), entered, flags.has("--take-far")).map_err(|why| format!("{other}: {why}"))?;
             told.push_str(&brought_said(other, &sheet, &brought));
-            // What the job came to before and after, in the words of `set ... price`, where a price was set (contract 410Y2 point 5),
-            // and under it, where it moved, what moved it most (call 416 point 4), each worked in the model.
-            if !brought.done.is_empty() {
+            // What the job came to before and after, in the words of `set ... price`, where a price was set or held (contract
+            // 410Y2 point 5; 410Y4 point 1), and under it what moved most (call 416 point 4; 410Y4 point 6), each worked in the model.
+            if !brought.done.is_empty() || !brought.held.is_empty() {
                 let after = buildos_world::pricelist::job_cost_then(&mut job);
                 say!(told, "  {}", buildos_world::pricelist::job_cost_said(before.cost, after.cost));
                 if let Some(most) = buildos_world::pricelist::most_of_it_said(&before, &after) {

@@ -74,10 +74,29 @@ command line's words in `crates/cli`).
    yard rounded to two places, within half of the last place it wrote, is
    not said to be changed.
 
-**The check, written first.** `demos/unitprice.md` gains points u31 to u38,
+9. **Words the judge of 410Y4 found** (call 437, point 7; each small, each
+   with a point of the demonstration, u39):
+   - "ea." and "Price ea." head a price for one, as "Each" and "Price
+     each" do (a full stop after a heading's word is dropped);
+   - `moved most:` names three and then what the rest come to (`; 2 more
+     -$9.00`), and a tie at third place is broken by the name;
+   - `(66 x $14.11)` is said only where the product is the held price to
+     the cent; otherwise `(66 x about $14.11)`;
+   - `the yard's $X` where one yard's quote is what it is compared with,
+     `the yards'` where it is the middle of two or more, and a middle is
+     shown to the cent;
+   - the comma's message gives the figure it read with a point in place of
+     the comma (`3,05`: `write a point (3.05)`), not a fixed example;
+   - a price cell that holds a unit with no stroke ("150.00 EA") is read as
+     "$150.00/EA" is;
+   - the note on a far price taken with `--take-far` keeps `it reads like
+     the row's total` where the held reply had it;
+   - a ratio of a thousand or more is written with its comma.
+
+**The check, written first.** `demos/unitprice.md` gains points u31 to u39,
 one for each number above, figures by hand, on the assembled sample and
 made-up prices; `demos/unitprice.sh` its checks; tests
-`crates/world/tests/call410y5.rs` w1 to w8. Each is shown red on the
+`crates/world/tests/call410y5.rs` w1 to w9. Each is shown red on the
 program as it is before the change. u31 brings in a list whose every unit
 is written a yard's way (S.F., L.F., SHT, RL, GL, PCS, lbs) with the
 job's own prices, and nothing is refused and no price moves. u32 is the
@@ -85,7 +104,7 @@ plate priced "EA" and "PC". u34 is the same list three times, parted by
 commas, semicolons and tabs, with the same reply.
 
 **Does not change.** A price read, held or refused for its money; the
-headings' rule; any figure of the sample; the saved job; the yard's sheet
+headings' rule but for point 9's full stop; any figure of the sample; the saved job; the yard's sheet
 as written out, but for what point 1's one table reads in (a sheet that
 reads "shts" as sold whole today does so after). A test or a
 demonstration's point that holds a refusal's words moves only where this

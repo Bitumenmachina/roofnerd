@@ -67,7 +67,7 @@ fn u12_the_reply_of_import_prices_ends_with_the_job_cost() {
     let said = ok(&dir, &[&["import", "prices", "j.json", "typed.csv"][..], &K[..]].concat());
     // Contract 410Y3 point 3: under the job-cost line, where the job cost moved, what moved it (it was the last line).
     assert_eq!(second_last(&said), "  the job cost was $358,552.98 and is now $358,601.42", "{said}");
-    assert_eq!(last_line(&said), "  most of it: Wall sheathing +$48.44", "{said}");
+    assert_eq!(last_line(&said), "  moved most: Wall sheathing +$48.44", "{said}");
     // The same price set by its name says the same figures, in the same words.
     let dir2 = sample("set");
     let set = ok(&dir2, &[&["set", "j.json", "Wall sheathing", "price", "22.00"][..], &K[..]].concat());
@@ -94,16 +94,16 @@ fn u16_the_reply_names_the_three_materials_that_moved_the_job_cost_most() {
     // +16.00, -136.15, +48.44 and +7.04: the three largest by their size, the fourth not named.
     let said = ok(&dir, &[&["import", "prices", "j.json", "typed.csv"][..], &K[..]].concat());
     assert_eq!(second_last(&said), "  the job cost was $358,552.98 and is now $358,488.31", "{said}");
-    assert_eq!(last_line(&said), "  most of it: Stud, 2x6 -$136.15; Wall sheathing +$48.44; Interior door, prehung +$16.00", "{said}");
+    assert_eq!(last_line(&said), "  moved most: Stud, 2x6 -$136.15; Wall sheathing +$48.44; Interior door, prehung +$16.00", "{said}");
     // As a yard's, the job cost is as it was and nothing is named.
     let dir2 = sample("most-yard");
     typed_many(&dir2, &[("Interior door, prehung", "312"), ("Stud, 2x6", "6.50")]);
     let said = ok(&dir2, &[&["import", "prices", "j.json", "typed.csv", "--supplier", "Cedar Flats Lumber (made up)"][..], &K[..]].concat());
     assert_eq!(last_line(&said), "  the job cost is as it was: $358,552.98", "{said}");
-    assert!(!said.contains("most of it"), "{said}");
+    assert!(!said.contains("moved most"), "{said}");
     // A price set by its name says what it always said.
     let set = ok(&dir2, &[&["set", "j.json", "Wall sheathing", "price", "22.00"][..], &K[..]].concat());
-    assert!(!set.contains("most of it") && !set.contains("had none before"), "{set}");
+    assert!(!set.contains("moved most") && !set.contains("had none before"), "{set}");
     for d in [dir, dir2] {
         let _ = std::fs::remove_dir_all(d);
     }
@@ -118,7 +118,7 @@ fn u17_a_price_with_none_before_it_is_said_and_named_in_what_moved() {
     assert!(said.contains("  NOTE: 1 price had none before it: nothing to check it against"), "{said}");
     // $358,552.98 - 8 x $310.00 = $356,072.98; + 8 x $312.00 = $358,568.98.
     assert_eq!(second_last(&said), "  the job cost was $356,072.98 (8 lines left out of it) and is now $358,568.98", "{said}");
-    assert_eq!(last_line(&said), "  most of it: Interior door, prehung +$2,496.00", "{said}");
+    assert_eq!(last_line(&said), "  moved most: Interior door, prehung +$2,496.00", "{said}");
     let _ = std::fs::remove_dir_all(dir);
 }
 
@@ -159,7 +159,7 @@ fn u19_a_row_made_of_no_material_is_set_on_its_lines() {
     let cost = second_last(&said);
     let now: f64 = cost.rsplit_once("is now $").and_then(|(_, x)| x.split_whitespace().next()).map(|x| x.replace(',', "")).and_then(|x| x.parse().ok()).unwrap_or_else(|| panic!("{said}"));
     assert!(cost.starts_with("  the job cost was no figure and is now ") && (now - 5_752.91).abs() <= 0.01 + 1e-9, "{said}");
-    assert_eq!(last_line(&said), "  most of it: Lap siding +$1,728.00; Hardwood flooring +$1,157.18; Batt insulation +$576.00", "{said}");
+    assert_eq!(last_line(&said), "  moved most: Lap siding +$1,728.00; Hardwood flooring +$1,157.18; Batt insulation +$576.00", "{said}");
     let _ = std::fs::remove_dir_all(dir);
 }
 
@@ -172,5 +172,35 @@ fn u20_a_unit_with_a_full_stop_comes_back_in_the_programs_own_price_list() {
     ok(&dir, &["export", "prices", "j.json", "prices.csv"]);
     let said = ok(&dir, &["import", "prices", "j.json", "prices.csv"]);
     assert!(said.contains("  not used: 0") && !said.contains("priced by the Gal"), "{said}");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+// ---------------------------------------------------------------- contract 410Y4: a price that lands far off is held
+
+#[test]
+fn y4_a_far_price_is_held_and_said_and_taken_only_with_take_far() {
+    // Studs at their row's total, 389 x $7.54 = $2,933.06 (demos/unitprice.md u21), and wall sheathing at $22.00.
+    let dir = sample("held");
+    typed_many(&dir, &[("Stud, 2x6", "2933.06"), ("Wall sheathing", "22.00")]);
+    let said = ok(&dir, &[&["import", "prices", "j.json", "typed.csv"][..], &K[..]].concat());
+    let lines: Vec<&str> = said.lines().collect();
+    let at = lines.iter().position(|l| *l == "  held: 1").unwrap_or_else(|| panic!("{said}"));
+    // Beside what was set, after its rows: the held row, and once under it what to do.
+    assert_eq!(lines[at - 2..at], ["  set: 1", "    Wall sheathing: $21.40/sheet becomes $22.00/sheet"], "{said}");
+    assert_eq!(lines[at + 1], "    Stud, 2x6: $2,933.06/EA is 428 times the job's $6.85/EA; it reads like the row's total (389 x $7.54)", "{said}");
+    assert_eq!(lines[at + 2], "    a held price is not taken: if it is right, set it, or bring the list again with --take-far", "{said}");
+    assert!(!said.contains("twice it or more"), "{said}");
+    // The job cost moved by the sheathing alone: its 8 lines, 80.75 sheets, $1,728.06 to $1,776.50 (contract 411D).
+    assert_eq!(second_last(&said), "  the job cost was $358,552.98 and is now $358,601.42", "{said}");
+    assert_eq!(last_line(&said), "  moved most: Wall sheathing +$48.44", "{said}");
+    // The same sheet again: the studs are held again, and the job cost line is written though nothing was set.
+    let said = ok(&dir, &[&["import", "prices", "j.json", "typed.csv"][..], &K[..]].concat());
+    assert!(said.contains("  set: 0") && said.contains("  held: 1"), "{said}");
+    assert_eq!(last_line(&said), "  the job cost is as it was: $358,601.42", "{said}");
+    // With --take-far the studs are taken, with the note a far price had: 389 x ($2,933.06 - $6.85) = +$1,138,295.69.
+    let said = ok(&dir, &[&["import", "prices", "j.json", "typed.csv", "--take-far"][..], &K[..]].concat());
+    assert!(said.contains("  set: 1") && !said.contains("  held: "), "{said}");
+    assert!(said.contains("  NOTE: Stud, 2x6: $2,933.06/EA was $6.85/EA: twice it or more; check the unit"), "{said}");
+    assert_eq!(second_last(&said), "  the job cost was $358,601.42 and is now $1,496,897.11", "{said}");
     let _ = std::fs::remove_dir_all(dir);
 }

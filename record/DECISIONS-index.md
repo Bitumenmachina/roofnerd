@@ -467,3 +467,6 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 20495 | Call 433: 411D was judged; its claims held; what its judge found past them (2026-12-20) |
 | 20566 | Call 434: the bearing's mends were judged; one claim broke again, narrower; round two (2026-12-20) |
 | 20626 | Call 435: the bearing's round two was judged; what is mended, and the bearing is made no larger (2026-12-20) |
+| 20692 | Call 436: 410Y4 carried onto the branch as built; what it moved past its list; the words of a low price (2026-12-20) |
+| 20744 | Call 437: 410Y4 and the bearing's four mends were judged; a cost was read for the price; what is mended (2026-12-20) |
+| 20816 | Call 438: the mends of call 437 were judged; two more headings; the price list is made no larger here (2026-12-20) |

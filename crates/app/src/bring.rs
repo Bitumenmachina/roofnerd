@@ -54,12 +54,24 @@ fn said(file: &str, what: Bring, lost: &[String], b: &Brought) -> (String, bool)
         Bring::Items => ("item", "items"),
         _ => ("line", "lines"),
     };
-    let mut out = format!("Imported the {} \u{201c}{}\u{201d}: {} read, {} set on the job.", what.said(), titled(file), count(b.rows, one, many), b.done.len());
+    let held = if b.held.is_empty() { String::new() } else { format!(", {} held", b.held.len()) };
+    let mut out = format!("Imported the {} \u{201c}{}\u{201d}: {} read, {} set on the job{held}.", what.said(), titled(file), count(b.rows, one, many), b.done.len());
     for d in b.done.iter().take(6) {
         out.push_str(&format!("\n{d}"));
     }
     if b.done.len() > 6 {
         out.push_str(&format!("\nand {} more", b.done.len() - 6));
+    }
+    // Prices far from what they are compared with are held, not set, each said (contract 410Y4 point 1). The window takes
+    // one by its price typed on the material; it has no way to bring the list again taking them.
+    for h in b.held.iter().take(6) {
+        out.push_str(&format!("\nHeld: {h}"));
+    }
+    if b.held.len() > 6 {
+        out.push_str(&format!("\nand {} more held", b.held.len() - 6));
+    }
+    if !b.held.is_empty() {
+        out.push_str("\nA held price is not taken: if it is right, set it");
     }
     if b.same > 0 {
         out.push_str(&format!("\n{} the same as the job already has", count(b.same, &format!("{one} is"), &format!("{} are", many))));
@@ -76,10 +88,13 @@ fn said(file: &str, what: Bring, lost: &[String], b: &Brought) -> (String, bool)
     for c in &b.columns_not_used {
         out.push_str(&format!("\nNot read: the column {c:?}"));
     }
+    for c in &b.columns_by_more {
+        out.push_str(&format!("\nNot read: the column {c:?}: priced by more than one"));
+    }
     for l in lost {
         out.push_str(&format!("\nNot read: {l}"));
     }
-    let to_see = !b.not_used.is_empty() || !b.notes.is_empty() || !b.columns_not_used.is_empty() || !lost.is_empty() || b.above > 0;
+    let to_see = !b.not_used.is_empty() || !b.held.is_empty() || !b.notes.is_empty() || !b.columns_not_used.is_empty() || !b.columns_by_more.is_empty() || !lost.is_empty() || b.above > 0;
     (out, to_see)
 }
 
@@ -186,7 +201,7 @@ pub fn bring(doc: &mut Doc, what: Bring, typed: &str) {
                 // Where a price was set: the job cost before and after, in the words of
                 // a price typed on the line (`pricelist::job_cost_said`).
                 // Under it, where the job cost moved, what moved it most (`pricelist::most_of_it_said`, call 416 point 7).
-                if let (Some(before), false) = (before, b.done.is_empty()) {
+                if let (Some(before), false) = (before, b.done.is_empty() && b.held.is_empty()) {
                     let after = pricelist::job_cost_then(&mut doc.job);
                     for line in std::iter::once(pricelist::job_cost_said(before.cost, after.cost)).chain(pricelist::most_of_it_said(&before, &after)) {
                         let mut letters = line.chars();

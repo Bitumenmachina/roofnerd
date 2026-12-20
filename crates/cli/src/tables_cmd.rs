@@ -8,7 +8,7 @@ pub(super) use buildos_files::said::count;
 
 /// A table written out of the job, or brought into it: `export prices <file> <out.csv>`,
 /// `import prices <file> <list.csv or .xlsx> [--sheet "<name>"] [--supplier "<name>"]
-/// [--add] [--status <Known|Assumed> --source "<where from>"]`.
+/// [--add] [--take-far] [--status <Known|Assumed> --source "<where from>"]`.
 pub(super) fn tables(args: &[String]) -> Result<(), String> {
     let cmd = args[0].as_str();
     let (mut plain, mut flags): (Vec<&str>, Flags) = (Vec::new(), Flags::new(cmd, ""));
@@ -16,6 +16,7 @@ pub(super) fn tables(args: &[String]) -> Result<(), String> {
     while i < args.len() {
         match args[i].as_str() {
             "--add" => flags.push("--add", None),
+            "--take-far" => flags.push("--take-far", None),
             "--counts" => flags.push("--counts", None),
             "--holes" => flags.push("--holes", None),
             "--anyway" => flags.push("--anyway", None),

@@ -41,6 +41,15 @@ the edge of the craft. Its `README.md` says more.
 - `survey-after-bid-1216.md`: what follows the estimate (the owner's bid, purchase orders, stock
   on a job, billing, change orders, cost codes), in the words of the trade's programs and forms
   (call 379). A first pass: about a third of it rests on search summaries, each marked.
+- `survey-subbid-1220.md`: how the estimating and builder programs send a subcontractor his
+  scope and take his number back (the thing sent, his answer, the side-by-side, choosing one,
+  the builder's figure beside his), in their own words. Eight confirmed from the makers' pages;
+  the rest marked. For the order of work, step 5.
+- `judgment-bearing-1220.md`, `judgment-bearing-mends-1220.md`, `judgment-bearing-round2-1220.md`:
+  three judges, as a framer, an estimator and an engineer, on a floor saying what its joists
+  bear on (calls 431, 434, 435).
+- `judgment-411d-1220.md`: a judge as a drywall subcontractor, a yard's desk, the estimator and
+  a concrete finisher on rows a yard can pull (call 433).
 - `survey-shared-file-1216.md`: how one model is worked on by several parties and how copies come
   back together (who made a change, a name that holds across copies, what differs, taken or left)
   (call 379). A first pass, marked the same way.

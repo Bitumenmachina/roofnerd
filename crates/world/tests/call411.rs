@@ -80,6 +80,12 @@ fn bring(job: &mut Job, sheet: &[Vec<String>]) -> tables::Brought {
     tables::prices_in(job, &rows, Some(&numbers), None, false, Some(known())).unwrap()
 }
 
+/// `bring`, taking a far price (contract 410Y4: it is held unless the estimator says to take it).
+fn bring_far(job: &mut Job, sheet: &[Vec<String>]) -> tables::Brought {
+    let (rows, numbers) = as_read(sheet);
+    tables::prices_in_taking(job, &rows, Some(&numbers), &[], None, false, Some(known()), true).unwrap()
+}
+
 fn material(job: &mut Job) -> f64 {
     view::estimate(job).classes.iter().find(|c| c.class == Class::Material).and_then(|c| c.total.value).expect("the Material row has a figure")
 }
@@ -202,7 +208,11 @@ fn y15_the_sheet_filled_in_lands_the_same_prices_as_a_yards_own_list() {
 fn y16_a_roll_rows_total_typed_as_its_price_is_said_from_the_whole_rolls() {
     let mut job = sample::house_assembled();
     let sheet = typed_in(to_quote(&mut job), &[("Weather barrier", "525.00")]);
-    let b = bring(&mut job, &sheet);
+    // Three times the job's price: held (contract 410Y4), and said from the whole rolls.
+    let held = bring(&mut sample::house_assembled(), &sheet);
+    assert_eq!(held.held, ["Weather barrier: $525.00/roll is 3 times the job's $175.00/roll; it reads like the row's total (3 x $175.00)"]);
+    // Taken, as the estimator says (--take-far), it is said as before.
+    let b = bring_far(&mut job, &sheet);
     assert_eq!(b.done, ["Weather barrier: $175.00/roll becomes $525.00/roll"]);
     let said: Vec<&String> = b.notes.iter().filter(|n| n.contains("row's total")).collect();
     assert_eq!(said, ["Weather barrier: $525.00/roll is 3 times $175.00: it reads like the row's total; a unit price was wanted"]);

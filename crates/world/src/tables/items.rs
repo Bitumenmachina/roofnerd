@@ -343,7 +343,8 @@ pub fn items_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>) 
                 list.push(vec![crate::editing::item_material_name(name), unit.clone(), figure.clone(), status_said(*status).to_string(), source.clone()]);
                 numbers.push(*number);
             }
-            let set = prices_in(job, &list, Some(&numbers), None, true, None)?;
+            // The items table's own prices are not a price list brought in: a far one is taken, with its note, as before (contract 410Y4).
+            let set = prices_in_taking(job, &list, Some(&numbers), &[], None, true, None, true)?;
             let n = list.len() - 1 - set.same - set.not_used.len();
             if n > 0 {
                 out.done.push(format!("{} in the price list", if n == 1 { "1 price was set".to_string() } else { format!("{n} prices were set") }));

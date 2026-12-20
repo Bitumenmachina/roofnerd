@@ -130,7 +130,8 @@ pub fn bring_in(job: &mut Job, given: &[Given], starter: bool) -> Result<Whole, 
                     },
                     ("Assemblies", _) => (tables::assemblies_in(job, &g.rows, numbers), 0),
                     // A price may be for a material only the price list knows: it is made, as it was when it was written out.
-                    _ => (tables::prices_in(job, &g.rows, numbers, None, true, None), 0),
+                    // The workbook of the job's own tables, come back: a far price is taken, with its note, as before (contract 410Y4).
+                    _ => (tables::prices_in_taking(job, &g.rows, numbers, &[], None, true, None, true), 0),
                 };
                 match brought {
                     Ok(brought) => {

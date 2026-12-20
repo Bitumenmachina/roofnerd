@@ -456,3 +456,34 @@ fn b23_reach_to_a_sixteenth_and_what_carries_and_check_say() {
     let cautions = building::bearing_cautions(&mut job);
     assert!(cautions.iter().any(|(path, said)| *path == floor && said.contains(&format!("no joist crosses {off}"))), "{cautions:?}");
 }
+
+/// Call 437 (the judge's findings 4 and 12). `carries` says what `check` says of a bearing no joist crosses: a wall
+/// 10 ft off the floor, named, has no joist over it. And a floor whose type gives no thickness, with a wall 1 ft
+/// under it taken by the allowance: the 62 pieces are Assumed and the figures and `check` say why.
+#[test]
+fn b24_carries_says_no_joist_crosses_and_an_allowance_is_said() {
+    {
+        let (mut job, over, ground, _) = floor();
+        let off = wall(&mut job, &ground, [[50.0, 0.0], [50.0, 28.0]], KNOWN);
+        job.set_on_line(&over, "joists_bear_on", None, Some(&off), Status::Known, "made up").unwrap();
+        job.derive();
+        let said = carries::of(&mut job, &off).unwrap().carries_said();
+        assert!(said.iter().any(|l| l.ends_with(&format!("[{over}] says its joists bear on it and they do not: no joist crosses {off}"))), "{said:?}");
+        assert!(!said.iter().any(|l| l.ends_with("bear on it, as that floor says")), "{said:?}");
+    }
+    let (mut job, floor, ground, _) = floor();
+    let types: Vec<_> = job.world.query::<(bevy_ecs::entity::Entity, &building::FloorType)>().iter(&job.world).map(|(e, _)| e).collect();
+    for e in types {
+        job.world.get_mut::<building::FloorType>(e).unwrap().thickness = Val::unknown("in", "not said");
+    }
+    let wt = ed::wall_type_for(&mut job, "4 1/2 in", KNOWN).unwrap();
+    let low = ed::walls(&mut job, &ground, &wt, &[[0.0, 14.0], [40.0, 14.0]], false, Top::Height("8 ft"), KNOWN).unwrap().remove(0);
+    job.set_on_line(&floor, "joists_bear_on", None, Some(&low), Status::Known, "made up").unwrap();
+    assert_eq!(four(&mut job, &floor), (62.0, 868.0, 14.0, 80.0, Status::Assumed));
+    let words = format!("whether {low} reaches this floor is not known");
+    assert!(figure(&mut job, &floor, "joists").note.contains(&words));
+    assert!(building::bearing_cautions(&mut job).iter().any(|(path, said)| *path == floor && said.contains(&words)));
+    // `carries` says the same doubt on the wall's row (call 438), and of a wall that comes down.
+    let said = carries::of(&mut job, &low).unwrap().carries_said();
+    assert!(said.iter().any(|l| l.ends_with(&format!("[{floor}] bear on it, as that floor says: {words}"))), "{said:?}");
+}

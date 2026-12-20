@@ -210,13 +210,15 @@ Known. (A wall 3 in inside the ends is another matter: step 6.)
   <wall> is said not bearing`, and no longer that they bear on it.
 - A wall from 60,0 to 60,28, 20 ft off the floor, named: no joist crosses
   it, 31 whole, Assumed, and `check` says `<floor> says its joists bear on
-  it: no joist crosses <wall>.`
+  it: no joist crosses <wall>.` `carries` says the same of that wall, and
+  not that joists bear on it (call 437).
 
 ## Not in the script
 
 An Unknown under reach is no surer than an Assumed (call 435; tests b21 and
 b22): a floor whose type gives no thickness takes a wall 1 ft under it by
-the 2 ft allowance, and the 62 pieces are Assumed; a wall on a level with
+the 2 ft allowance, and the 62 pieces are Assumed and say whether it
+reaches is not known (call 437, test b24); a wall on a level with
 no elevation still cuts, Assumed, and the figures and `check` say `whether
 <wall> reaches this floor is not known`, where a wall whose top is held to
 the floor's own level reaches by how it is drawn, Known.
