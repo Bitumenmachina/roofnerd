@@ -20061,3 +20061,89 @@ No figure moved.
 
 411B, with these mends, is accepted when the whole check and the commit's
 check pass with nothing building beside them.
+
+## Call 425: 410Y3 merged and judged; a price that lands far off will be held, not taken (contract 410Y4) (2026-12-20)
+
+Contract 410Y3 came back from its worker and was carried onto the lead tree
+as 15e3f766, a checkpoint; the lead read its diff for what it took away and
+ran it: tests of the model, the command line, the workbook and the files,
+1,105 passed, none failed; `unitprice`, `yard`, `pricelist` and `samplejob`
+green.
+
+**As built.** A price's heading is read by rule (small letters, brackets
+and "$" dropped; a heading that says per one is looked for before "price"
+and "cost") and the column that loses is said; rows with a figure only
+under the column not read are counted in a note and out of "have no price";
+where the job cost moved, the line under it names up to three materials and
+what each moved (`pricelist::job_cost_then`, `most_of_it_said`, worked in
+the model from the estimate before and after); a price with none before it
+is said; a quantity the yard changed is said and the job's stands; a unit
+with a full stop is read on both sides; a row made of no material is set on
+its lines when the list is brought in as the job's own prices.
+
+**What moved.** `demos/unitprice.sh` u12a and `crates/cli/tests/call410.rs`
+u12: the reply's last line is now the line of what moved it, the job-cost
+line the one before. `crates/world/tests/call196.rs`: a price list that
+gives a price where there was none now carries the note of it, and the
+test reads that note where it read none. Each is exact.
+
+**Ruled on the worker's open points.**
+
+1. **Point 7 as narrowed stands.** A row made of no material is set on its
+   lines for the job's own prices; as one yard's quote it is refused, since
+   a line has nowhere to keep a yard's quote. The cure is in the table: a
+   Material row of the starter names its material, so that every row of the
+   yard's sheet is a material three yards can quote. That goes with the
+   names (rows a yard can pull, part two).
+2. **"Unit cost" before "Price"** is the rule as written; the judge's P2
+   (below) narrows it.
+3. **A line made of no material is counted by its own words** in what
+   moved. Stands.
+
+**Judged** (Opus; the counter, the estimator, a supplier with its own
+list): `record/research/judgment-unitprice3-1219.md`. Everything claimed
+held, by hand to the cent: the headings, the counts, the three moves, the
+quantity that is the job's, the units with a full stop, the same sheet
+twice, rows in any order, a workbook filled by another program. **What it
+found past the contract, costliest first:**
+
+- **P1.** A sheet whose only "Price" column holds row totals is taken
+  whole, each row on a note ("twice it or more; check the unit"), marked
+  Known: the sample's job cost went to $65 million. "Price/M" and "Price
+  per 100" are read as a price for one. A row priced on its lines is set
+  with no check at all.
+- **P2.** A price that had none before is not checked against the three
+  yards' quotes the job holds. A row set on its lines overwrites a line the
+  estimator priced by hand, without a word. "Unit cost" beside "Price" is
+  read as the price where it may be the yard's own cost.
+- **P3, P4.** Common spellings of units are refused (SHT, RL, L.F., "sq
+  ft", PC for a piece); a yard is told to write the sheet again, which it
+  cannot; semicolons and tabs are not read; notes that count rows do not
+  name them; rows left off the sheet are not counted; a quantity rounded
+  to two places is said to be changed; "most of it" named three of ten
+  equal moves.
+
+**Ruled.**
+
+4. **A note is not enough where the money is wrong by a thousandfold.**
+   This is the fourth round on this path and each has found another way a
+   total lands as a price; a reader of headings will never close it. The
+   rule changes: **a price that lands far from what it replaces is held,
+   not taken**, said row by row, and taken only when the estimator says so
+   (`--take-far`, or `set`). It is compared with the job's price, else that
+   yard's earlier quote, else the middle of the other yards'; a row priced
+   on its lines is compared the same way, and lines that hold two prices
+   are not overwritten. A heading that prices by the hundred or thousand
+   is not a price for one. Two columns that could each be the price are
+   asked about. That is **contract 410Y4**, written.
+5. **P3 and the rest of P4 are contract 410Y5** (to be written): one table
+   of the spellings of a unit, read by the price list as the yard's sheet
+   reads them (call 418); semicolons and tabs; refusals a yard can act on;
+   notes that name their rows; rows missing from a sheet counted; a
+   quantity compared to the places the sheet wrote.
+6. **The old name in `buildos sample`'s job** is call 409's, with the
+   switch of `sixteen`.
+
+410Y3 is accepted when the whole check and the commit's check pass with
+nothing building beside them: what it claimed holds, and nothing it
+changed made P1 or P2 worse.

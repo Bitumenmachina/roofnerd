@@ -10,11 +10,11 @@ findings is a call in `../DECISIONS.md` (`../DECISIONS-index.md` finds it).
 
 ## What is here, by name
 
-Counted with `ls` on 2026-12-19: 234 files and the folder `sweep/`.
+Counted with `ls` on 2026-12-19: 235 files and the folder `sweep/`.
 
 | Files | How many | What they are |
 |---|---:|---|
-| `judgment-*` | 95 | What a judge was asked and what it found. 31 are the numbered judgments, 19 to 27 (`judgment-<n>-brief.md`, `-notes.md`, and `-words.md` for a judgment of the words on screen) and `judgment-240A-pictures.md`; the rest are named by the call or the date they judged |
+| `judgment-*` | 96 | What a judge was asked and what it found. 31 are the numbered judgments, 19 to 27 (`judgment-<n>-brief.md`, `-notes.md`, and `-words.md` for a judgment of the words on screen) and `judgment-240A-pictures.md`; the rest are named by the call or the date they judged |
 | `worker-report-*` | 58 | A worker's notes on its contract, written as it went (`../handoff/contracts/` has the contracts) |
 | `review-*` | 10 | Reviews by other eyes: the 21st review (brief and notes), the reviews of 2026-11-25, and `review-1126-repo.html`, the review of the repository behind call 237 |
 | `*survey*` | 23 | What others do and what the engine gives, read from their own pages and source |
@@ -76,6 +76,10 @@ the edge of the craft. Its `README.md` says more.
 - `judgment-boughtwhole-1219.md`: the judge of what buying whole adds and of a line's waste
   said (contract 411B) from the estimator's seat, the yard's and a subcontractor's: every
   figure holds to the cent; nine findings past it, B1 to B9 (call 424).
+- `judgment-unitprice3-1219.md`: the fourth judge of a price list coming back (contract
+  410Y3) from the counter, the estimator's seat and a supplier's with its own list: what
+  was claimed holds; row totals and prices by the hundred or thousand still land as
+  prices for one, on a note (call 425; contract 410Y4).
 - `judgment-yardnotes-1219.md`: the judge of the yard's sheet's notes (contract 411C) from
   the counter, the estimator's seat and a remodeler's: the parts of a row on work not new,
   the rows that leave a line out, the spellings and the count hold by hand; nine findings
