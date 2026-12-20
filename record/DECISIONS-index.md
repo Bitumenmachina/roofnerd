@@ -459,3 +459,5 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 20065 | Call 425: 410Y3 merged and judged; a price that lands far off will be held, not taken (contract 410Y4) (2026-12-20) |
 | 20151 | Call 426: 411B and 410Y3 accepted; two stale expectations moved (2026-12-20) |
 | 20195 | Call 427: contract 410Y5 written; a count is one unit on both sides (2026-12-20) |
+| 20220 | Call 428: a floor says what its joists bear on (2026-12-20) |
+| 20285 | Call 429: 411D came back on two stops; both ruled (2026-12-20) |

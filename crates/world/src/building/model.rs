@@ -328,6 +328,40 @@ pub fn check_joists_span(path: &str, kind: Kind, j: &JoistsSpan) -> Result<(), S
     Ok(())
 }
 
+/// `pl::joists_bear` (call 428): on a Floor, what its joists bear on between their ends: the
+/// names of walls and beams of the job, parted by commas, with how sure that is and where it
+/// came from. Left out, nothing was said, and each joist is one piece from edge to edge.
+#[derive(Component, Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct JoistsBear(pub Val<String>);
+
+impl JoistsBear {
+    /// The names as typed: each trimmed, none twice, parted by ", ".
+    pub fn read(typed: &str) -> Result<String, String> {
+        let mut names: Vec<&str> = Vec::new();
+        for n in typed.split(',').map(str::trim).filter(|n| !n.is_empty()) {
+            if !names.contains(&n) {
+                names.push(n);
+            }
+        }
+        if names.is_empty() {
+            return Err("name the wall or the beam the joists bear on".to_string());
+        }
+        Ok(names.join(", "))
+    }
+
+    /// The things named, in the order they were said.
+    pub fn names(&self) -> Vec<&str> {
+        self.0.value.as_deref().map(|v| v.split(',').map(str::trim).filter(|n| !n.is_empty()).collect()).unwrap_or_default()
+    }
+}
+
+pub fn check_joists_bear(path: &str, kind: Kind, j: &JoistsBear) -> Result<(), String> {
+    if kind != Kind::Floor {
+        return Err(format!("{path}: {kind:#} is not a floor; what joists bear on is said of a floor"));
+    }
+    j.0.check(&format!("{path} joists bear on"), "")
+}
+
 /// `pl::room`: on a Room under its storey. A point inside the room: its boundary is found
 /// from the walls around the point, so it follows them when they move. `number` is what
 /// the plan calls it.

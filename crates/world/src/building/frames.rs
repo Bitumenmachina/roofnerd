@@ -10,7 +10,7 @@
 //! The way they run is the count's (`joist_run`, `derive::rafter_layout`), so what is drawn is
 //! what is counted.
 
-use crate::building::{joist_run, members, Floor, JoistsSpan, Kind, Tree};
+use crate::building::{bearings_of, joist_run, members, Floor, JoistsSpan, Kind, Tree};
 use crate::components::{Condition, Cost, MadeOf, Node, Outline, Pitch, P2};
 use crate::Job;
 
@@ -39,6 +39,8 @@ pub fn frames(job: &mut Job) -> Vec<Frame> {
     let tree = Tree::of(&mut job.world);
     let world = &mut job.world;
     let mut out = Vec::new();
+    // What each floor's joists bear on (call 428): the frame drawn is cut as the count is.
+    let bearings = bearings_of(world);
     let mut nq = world.query::<(&Node, &Kind, Option<&Cost>, Option<&MadeOf>, Option<&Condition>, Option<&Floor>, Option<&JoistsSpan>, Option<&Outline>, Option<&Pitch>)>();
     let rafters_named: std::collections::HashMap<String, (f64, f64)> = nq
         .iter(world)
@@ -58,7 +60,8 @@ pub fn frames(job: &mut Job) -> Vec<Frame> {
                     out.push(Frame { path: node.path.clone(), kind: *kind, storey, depth, spacing, members: Vec::new(), rim: Vec::new(), said: false });
                     continue;
                 }
-                let Ok((members, _)) = members::members_placed(&ring, run, spacing) else { continue };
+                let lines = bearings.get(&node.path).map(|b| b.lines.as_slice()).unwrap_or(&[]);
+                let Ok((members, _)) = members::members_placed_cut(&ring, run, spacing, lines) else { continue };
                 // The edges square to the joists are where their ends meet.
                 let long = run[0].hypot(run[1]);
                 let u = [run[0] / long, run[1] / long];

@@ -18,7 +18,7 @@ use crate::components::*;
 use crate::job::Job;
 use crate::units::{self, Len};
 use crate::value::{Status, Val};
-use crate::{check, JoistsSpan, Stood, Item, Connectors, Floor, FloorType, InSystem, Justify, Level, Opening, OpeningType, Placed, Room, RoomLine, Segment, SegmentType, Wall, WallType};
+use crate::{check, JoistsBear, JoistsSpan, Stood, Item, Connectors, Floor, FloorType, InSystem, Justify, Level, Opening, OpeningType, Placed, Room, RoomLine, Segment, SegmentType, Wall, WallType};
 
 /// What the person on site has to say about a value.
 #[derive(Clone, Copy)]
@@ -472,6 +472,8 @@ fn put(job: &mut Job, e: Entity, path: &str, kind: Kind, name: &str, what: &str,
         });
         // Which way a floor's joists run, found out (call 165).
         on!(JoistsSpan, |c: &JoistsSpan| building::check_joists_span(path, kind, c), |c| if what == "joists span" { Some(Slot::Other(&mut c.0)) } else { None });
+        // What a floor's joists bear on, found out (call 428).
+        on!(JoistsBear, |c: &JoistsBear| building::check_joists_bear(path, kind, c), |c| if what == "joists bear on" { Some(Slot::Other(&mut c.0)) } else { None });
         // A post and a pad footing (call 164).
         on!(Stood, |c: &Stood| building::check_column(path, kind, c), |c| match what {
             "type" => Some(Slot::Other(&mut c.type_name)),

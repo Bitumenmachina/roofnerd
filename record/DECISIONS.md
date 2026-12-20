@@ -20216,3 +20216,115 @@ measure, opened, and the table names the page: a spelling no page shows is
 left off. "yd" alone, and a price by the hundred or thousand (M, C, MBF,
 CWT), are not spellings of the unit for one and stay refused, with a few
 words saying why.
+
+## Call 428: a floor says what its joists bear on (2026-12-20)
+
+Call 410 point 5 (e) and call 421 point 2 left this to the lead: it adds a
+word to the saved job and changes what a count of joists means.
+
+**Decided.**
+
+1. **A floor names what its joists bear on between their ends**: one or
+   more walls or beams of the job, by name, with how sure that is and where
+   it came from (`set <floor> joists_bear_on "<wall>, <beam>"`; found out in
+   the field with `measure`, as the way they run is). It names things of
+   the job, not a distance: the house is one world, and a bearing wall that
+   moves takes the joists' lengths, the count and the price with it. The
+   program still guesses nothing: a floor that names nothing has its joists
+   whole, as today.
+2. **What the count means then.** Each joist is cut where the line of a
+   named wall or beam crosses it, and each piece is a joist: `joists`
+   counts pieces, `joist_longest` is the longest piece, `joist_length`
+   their sum (cutting adds and loses nothing). No lap is added over a
+   bearing and the band at the joists' ends is not taken off, as today:
+   both are inside the step to the next stock length. A cut that would
+   leave a piece under 6 in is not made (call 165's rule: under 6 in is
+   not a piece). A bearing's line is taken 6 in past each of its ends, so
+   that a wall drawn to the middle of the wall it meets still bears the
+   joist that runs along that wall.
+3. **How sure.** The figures are as sure as the least sure of the floor's
+   boundary, the way the joists run, the bearing as said, and the line of
+   each thing named. A thing named that is no longer in the job, or that
+   cuts none of the joists, is said on the figures and leaves them Assumed
+   at best: what was said does not hold with what is drawn.
+4. **What can be named.** A wall or a beam. A wall of the floor's own level
+   stands on the floor and is refused. Nothing is found structurally and
+   nothing is sized: `carries` goes on saying what is drawn over and under
+   a line, and that it is no engineer's finding.
+5. **The saved job** gains `pl::joists_bear` on a floor, written only by a
+   job that says it: a job that does not opens and saves byte for byte as
+   before. `docs/SPEC.md` has it.
+6. **The sample house is not changed by this.** Its floors name a bearing
+   in a later commit, with its figures moved by a call, after the pieces
+   now with workers (411D, 410Y4) are in. Contract 410D's question (a
+   joist over 20 ft: `say where these bear`) stays for a floor that names
+   nothing.
+
+The demonstration is `demos/bearing.md`, written first, figures by hand.
+
+**As built (call 428).** `JoistsBear` beside `JoistsSpan` in
+`building/model.rs`; the cut in `building/members.rs` (`members_across_cut`,
+`members_placed_cut`, `BEARING_REACH_FT`); what is named found among the
+job's walls and beams in `building/figures.rs` (`bearings_of`), and
+`joist_figures` cut by it; the frame as drawn cut the same
+(`building/frames.rs`); `set <floor> joists_bear_on` in `job.rs`, `measure
+… "joists bear on"` in `editing/measure.rs`; the saved job in `file.rs`;
+`show` lists `joists bear on`. Decided while building, and said here:
+the field is `joists_bear_on`; a thing named that cuts none of the joists
+leaves the figures Assumed at best (a Known figure's note is shown
+nowhere, and what was said does not hold with what is drawn); a wall a
+floor names says so in `carries` (`the joists of floor 1 [floor-…] bear on
+it, as that floor says`, in place of "cross it") and counts as carrying
+something, so the wall's own word and the floor's do not disagree. No
+figure of a job that says nothing of bearing changes; `joists`,
+`carries` and `trim` (the sample houses' files and estimates, byte for
+byte) pass as they were. Tests `crates/world/tests/call428.rs` b1 to b9;
+`demos/bearing.sh`. Not built: naming a bearing in the window (the
+floor's panel), and the sample's own bearing.
+
+## Call 429: 411D came back on two stops; both ruled (2026-12-20)
+
+The worker of contract 411D built sheets worked exact on the line and
+asked for whole once on the job, underlayment paper by the roll, ready-mix
+by the whole yard, pad concrete's waste, a shared note said once and the
+wrapped Note column, and stopped twice, as the contract told it to. Its
+figures by hand agree with the program: the assembled sample's gypsum
+board is 228 sheets where it was 241, Material $125,216.48 where it was
+$125,536.43, the price $425,975.54, and buying whole adds about $505.40
+on 13 materials. Nothing of it is merged yet.
+
+**Stop 1: tape, screws and compound cannot hold a rate of use and a
+package as two figures.** A row has one "ordered at" figure (joint tape:
+`0.37 LF/SF`), and a line's formula carries no LF/SF and no roll.
+**Ruled: the row is ordered by what is bought, at one figure worked from
+the two, and its where-from names both.** Joint tape is bought by the
+roll, ordered at the rolls a square foot of board takes (the maker's rate
+of use over the roll's length), and the where-from says the rate, the
+package, the page each was read from and the division. So for board
+screws by the box and joint compound by the pail. That is how an
+estimator holds it (so much board to a roll, a box, a pail) and it needs
+no change to what a table means. A second sourced figure on a row
+(a package of its own, with its own certainty) stays owed to the
+ordering piece (call 379), where a package is the yard's to say.
+
+**Stop 2: tests outside the contract's list fail** (call384, call389,
+call392, call399, call402, call410b among them), each because a sheet row
+is no longer whole on its line. **Ruled, by what the test is for:**
+
+1. An expectation that holds a figure of the starter or of the sample
+   which call 423's ruling moves (a sheet row's "Whole ones only", a board
+   line's quantity or dollars, a total of the sample) moves to the figure
+   worked by hand, and the hand-back lists each: where, what it was, what
+   it is, and the arithmetic.
+2. A test whose point is the rule itself (call 84 and call 384: a line
+   marked whole ones only is bought whole on the line; a price typed on a
+   line made of a material) keeps its point and its assertions. Where it
+   borrowed a starter sheet row as its example, it marks that line whole
+   in its own setup, or takes its figures from the exact quantity; it is
+   said in the hand-back which, and no assertion is taken out.
+3. No test is removed, renamed or skipped, and none is made to pass by
+   widening a tolerance.
+
+The sample's new figures (above) are this call's: every demonstration and
+test that holds a total of the assembled sample moves by the same
+constants, named once in the hand-back.

@@ -31,7 +31,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::building::{self, plan_wall, Floor, JoistsSpan, Opening, Segment, Tree, Wall};
+use crate::building::{self, plan_wall, Floor, JoistsBear, JoistsSpan, Opening, Segment, Tree, Wall};
 use crate::components::*;
 use crate::job::Job;
 use crate::units::{self, Len};
@@ -129,6 +129,8 @@ pub struct Carry {
     pub length: f64,
     pub carries: Vec<On>,
     pub joists: Option<Joists>,
+    /// The floors that say their joists bear on this wall (call 428), each by name and path.
+    pub bears_joists_of: Vec<String>,
     pub stands_on: Vec<Under>,
     /// The length that nothing found is under, in feet.
     pub nothing_under: f64,
@@ -171,7 +173,12 @@ impl Carry {
                 out.push(if o.comes_down { format!("{what} for {}, which comes down: not counted", fig(o.shared)) } else { format!("{what} for {}", fig(o.shared)) });
             }
         }
+        for floor in &self.bears_joists_of {
+            out.push(format!("the joists of {floor} bear on it, as that floor says"));
+        }
         match &self.joists {
+            // A floor that names this wall has said more than that its joists cross it.
+            Some(Joists { way: JoistWay::Cross, .. }) if !self.bears_joists_of.is_empty() => {}
             Some(Joists { way: JoistWay::Cross, .. }) => out.push("the joists of the floor above cross it".to_string()),
             Some(Joists { way: JoistWay::NotSaid, .. }) => out.push("which way the joists of the floor above run is not said".to_string()),
             _ => {}
@@ -218,7 +225,7 @@ impl Carry {
 
     /// Whether anything is found standing on it that does not come down.
     pub fn is_carrying(&self) -> bool {
-        self.carries.iter().any(|o| !o.comes_down && !o.beside) || matches!(&self.joists, Some(j) if j.way == JoistWay::Cross)
+        self.carries.iter().any(|o| !o.comes_down && !o.beside) || matches!(&self.joists, Some(j) if j.way == JoistWay::Cross) || !self.bears_joists_of.is_empty()
     }
 }
 
@@ -274,6 +281,8 @@ struct FloorRec {
     /// Which way the joists run (a vector), where it is said, and how sure that is.
     run: Option<(P2, Status)>,
     status: Status,
+    /// What the floor says its joists bear on (call 428), by path.
+    bears: Vec<String>,
 }
 
 struct Drawn {
@@ -373,13 +382,14 @@ fn gather(job: &mut Job) -> Drawn {
     }
     let mut floors = Vec::new();
     {
-        let mut q = job.world.query::<(&Node, &Kind, &Floor, Option<&JoistsSpan>)>();
-        let mut all: Vec<(String, Floor, Option<JoistsSpan>)> = q.iter(&job.world).filter(|(_, k, _, _)| **k == Kind::Floor).map(|(n, _, f, j)| (n.path.clone(), f.clone(), j.cloned())).collect();
-        all.sort_by_key(|(p, _, _)| number(p));
-        for (path, f, span) in all {
+        let mut q = job.world.query::<(&Node, &Kind, &Floor, Option<&JoistsSpan>, Option<&JoistsBear>)>();
+        let mut all: Vec<(String, Floor, Option<JoistsSpan>, Vec<String>)> =
+            q.iter(&job.world).filter(|(_, k, ..)| **k == Kind::Floor).map(|(n, _, f, j, b)| (n.path.clone(), f.clone(), j.cloned(), b.map(|b| b.names().into_iter().map(str::to_string).collect()).unwrap_or_default())).collect();
+        all.sort_by_key(|(p, ..)| number(p));
+        for (path, f, span, bears) in all {
             let (Some(ring), Some(storey)) = (f.boundary_ft(), tree.storey_of(&path)) else { continue };
             let run = building::joists_run(&ring, span.as_ref()).and_then(|(run, said)| said.map(|(_, status)| (run, status)));
-            floors.push(FloorRec { name: tree.called(&path), path: path.clone(), storey: storey.to_string(), ring, run, status: f.boundary.status.max(span.as_ref().map(|s| s.0.status).unwrap_or(Status::Known)) });
+            floors.push(FloorRec { name: tree.called(&path), path: path.clone(), storey: storey.to_string(), ring, run, status: f.boundary.status.max(span.as_ref().map(|s| s.0.status).unwrap_or(Status::Known)), bears });
         }
     }
     let bodies = walls.iter().map(|w| Body { path: w.path.clone(), storey: w.storey.clone(), line: w.line, thick: w.thick, base: w.base, top: w.top }).collect();
@@ -799,6 +809,7 @@ fn carry_of(d: &Drawn, w: &WallRec) -> Carry {
         length: long,
         carries,
         joists,
+        bears_joists_of: d.floors.iter().filter(|f| f.bears.iter().any(|b| *b == w.path)).map(|f| format!("{} [{}]", f.name, f.path)).collect(),
         stands_on,
         nothing_under: (long - length_of(&counted)).max(0.0),
         lowest: d.below(&w.storey).is_none(),

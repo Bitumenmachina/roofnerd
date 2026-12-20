@@ -297,7 +297,7 @@ impl Job {
         };
         let e = self.find(path).ok_or_else(|| format!("no element {path}"))?;
         let kind = *self.world.get::<Kind>(e).ok_or_else(|| format!("{path} has no kind"))?;
-        let on_element = matches!(field, "pitch" | "height" | "eave_height" | "condition" | "wbs" | "allowance" | "material" | "overhead" | "profit" | "price" | "bearing" | "in_the_wall") || (field == "order" && kind == Kind::Material) || (field == "type" && kind.is_framing()) || (field == "joists_span" && kind == Kind::Floor);
+        let on_element = matches!(field, "pitch" | "height" | "eave_height" | "condition" | "wbs" | "allowance" | "material" | "overhead" | "profit" | "price" | "bearing" | "in_the_wall") || (field == "order" && kind == Kind::Material) || (field == "type" && kind.is_framing()) || (matches!(field, "joists_span" | "joists_bear_on") && kind == Kind::Floor);
         if line.is_some() && on_element {
             return Err(format!("{field} belongs to the element, not to one of its cost lines; leave --line off"));
         }
@@ -395,6 +395,30 @@ impl Job {
                 let word = value.map(crate::JoistsSpan::read).transpose()?;
                 let new = crate::JoistsSpan(Val { value: word.map(str::to_string), unit: String::new(), status, source: source.into() });
                 crate::building::check_joists_span(path, kind, &new)?;
+                self.world.entity_mut(e).insert(new);
+            }
+            // What a floor's joists bear on between their ends (call 428): walls and beams of the job, by name.
+            "joists_bear_on" => {
+                let named = value.map(crate::JoistsBear::read).transpose()?;
+                if let Some(names) = &named {
+                    let tree = crate::building::Tree::of(&mut self.world);
+                    let mine = tree.storey_of(path).map(str::to_string);
+                    for name in names.split(", ") {
+                        let other = self.find(name).ok_or_else(|| format!("{name} is not in the job"))?;
+                        match self.world.get::<Kind>(other).copied() {
+                            Some(Kind::Beam) => {}
+                            Some(Kind::Wall) => {
+                                if mine.is_some() && tree.storey_of(name).map(str::to_string) == mine {
+                                    return Err(format!("{name} stands on this level: joists bear on a wall of a level below, or on a beam"));
+                                }
+                            }
+                            Some(other) => return Err(format!("{name} is {other:#}: joists bear on a wall or a beam")),
+                            None => return Err(format!("{name} is not in the job")),
+                        }
+                    }
+                }
+                let new = crate::JoistsBear(Val { value: named, unit: String::new(), status, source: source.into() });
+                crate::building::check_joists_bear(path, kind, &new)?;
                 self.world.entity_mut(e).insert(new);
             }
             // A beam, a post or a pad footing changed to another type of its kind (call 164).

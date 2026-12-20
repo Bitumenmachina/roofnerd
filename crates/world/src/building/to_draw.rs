@@ -115,6 +115,9 @@ pub fn rows(w: &World, e: Entity, path: &str, names: &HashMap<String, String>) -
     if let Some(c) = w.get::<JoistsSpan>(e) {
         rows.push(view::entered(path, "joists span", &c.0, |s| s.clone()));
     }
+    if let Some(c) = w.get::<JoistsBear>(e) {
+        rows.push(view::entered(path, "joists bear on", &c.0, |s| s.clone()));
+    }
     if let Some(c) = w.get::<Floor>(e) {
         rows.push(view::entered(path, "type", &c.type_name, named));
         rows.push(view::entered(path, "boundary", &c.boundary, |pts| format!("{} points", pts.len())));

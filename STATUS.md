@@ -64,13 +64,20 @@ again.
   card (406C), the finish trades' labor and the ceilings (410B), a unit price on the
   yard's sheet and its mend (410Y, 410Y2). Each was judged by an agent that did not
   build it; what each judge found past its contract is in "What is not right".
+- **Not accepted, checkpoints after 88274d18:** a floor says what its joists bear on
+  (call 428, the lead's: a wall of the level below or a beam named, each joist cut
+  there, the joists following the wall; `demos/bearing.sh` and tests b1 to b9 pass,
+  with the tests of the model, the command line, the workbook reader and the files:
+  1,114 passed, none failed). It is not judged, and the sample house names no bearing
+  yet. Contract 411D came back on two stops, both ruled (call 429), and is out again.
 - **Every window demonstration is being run**, one at a time, each waiting for any
   build on the machine to be gone. Thirty-three of 57 passed on the programs of
   1a2af596 and none failed twice. `pricedcardw` failed its first run there on a count
   the starter's new rows moved (the lap-siding wall's 13 line items are 20; the
-  expectation is moved, call 426). The 24 left are run on the programs of call 426's
-  commit, and so again are those that count the starter's rows or read the yard's
-  sheet or a price list's reply (`pricew`, `pricedcardw`, `bringw` among them). The
+  expectation is moved, call 426). The rest are run on the programs of call 426's
+  commit (88274d18), and so again are those that count the starter's rows or read
+  the yard's sheet or a price list's reply: `bringw`, `moneyw`, `pricedcardw` and
+  `pricedw` have passed there, which makes 35 of 57; 22 are left. The
   move (call 397) and the rename (call 405) are accepted when all 57 have a result.
 - Every acceptance before call 396 is in `record/STATUS-history.md` and the calls.
 
@@ -135,7 +142,7 @@ None is complete with evidence on one commit.
   overwrites a line priced by hand; a first price is not checked against the three
   yards' quotes. Contract 410Y4, next: a price that lands far off is held, not taken.
   Common spellings of a unit (SHT, RL, "sq ft") are refused, semicolons and tabs are
-  not read, and a yard is told to write the sheet again (contract 410Y5, to write). A
+  not read, and a yard is told to write the sheet again (contract 410Y5, written, after 410Y4). A
   row of the yard's sheet made of no material cannot come back as one yard's quote.
 - **A subcontractor cannot give a number back** (call 396, point 4), and a finish
   trade cannot be sent its scope: its lines are labor and material, and the

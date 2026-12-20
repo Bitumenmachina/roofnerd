@@ -57,7 +57,7 @@ struct Entry {
     extra: BTreeMap<String, Value>,
 }
 
-const KNOWN_KEYS: [&str; 46] = [K_PRICED_AS, K_HIDDEN, K_ITEM, K_ITEM_CONNECTIONS, crate::tables::K_PRIOR, crate::plans::K_DRAWING, K_MATERIAL, K_SUPPLY, K_MARKUP, K_CLASS, K_JOB, K_FOOTPRINT, K_SOLVE, K_SOLVED, K_OUTLINE, K_PITCH, K_TAPER, K_WORK, K_RUN, K_HEIGHT, K_CONDITION, K_COST, K_SCHEDULE, K_RECIPE, K_MEASURE, K_LINE_QUANTITIES, K_ALLOWANCE, K_PRICED, K_LEVEL, K_WALL, K_WALL_TYPE, K_OPENING, K_OPENING_TYPE, K_FLOOR, K_FLOOR_TYPE, K_SEGMENT, K_SEGMENT_TYPE, K_FITTING, K_CONNECTORS, K_ROOM, K_ROOM_LINE, K_PLACED, K_COLUMN, K_JOISTS_SPAN, K_SYSTEM, K_IN_SYSTEM];
+const KNOWN_KEYS: [&str; 47] = [K_PRICED_AS, K_HIDDEN, K_ITEM, K_ITEM_CONNECTIONS, crate::tables::K_PRIOR, crate::plans::K_DRAWING, K_MATERIAL, K_SUPPLY, K_MARKUP, K_CLASS, K_JOB, K_FOOTPRINT, K_SOLVE, K_SOLVED, K_OUTLINE, K_PITCH, K_TAPER, K_WORK, K_RUN, K_HEIGHT, K_CONDITION, K_COST, K_SCHEDULE, K_RECIPE, K_MEASURE, K_LINE_QUANTITIES, K_ALLOWANCE, K_PRICED, K_LEVEL, K_WALL, K_WALL_TYPE, K_OPENING, K_OPENING_TYPE, K_FLOOR, K_FLOOR_TYPE, K_SEGMENT, K_SEGMENT_TYPE, K_FITTING, K_CONNECTORS, K_ROOM, K_ROOM_LINE, K_PLACED, K_COLUMN, K_JOISTS_SPAN, K_JOISTS_BEAR, K_SYSTEM, K_IN_SYSTEM];
 
 /// What loading found that the reader should know about. Not errors: the job loaded.
 #[derive(Debug, Default)]
@@ -122,6 +122,7 @@ pub fn save(job: &mut Job) -> String {
         put!(Placed, K_PLACED);
         put!(Stood, K_COLUMN);
         put!(JoistsSpan, K_JOISTS_SPAN);
+        put!(JoistsBear, K_JOISTS_BEAR);
         put!(SystemInfo, K_SYSTEM);
         put!(InSystem, K_IN_SYSTEM);
         if let Some(m) = w.get::<Measure>(e) {
@@ -161,12 +162,14 @@ pub fn save(job: &mut Job) -> String {
     // always did, schema and all.
     let says_column = job.order.iter().any(|e| job.world.get::<Stood>(*e).is_some());
     let says_span = job.order.iter().any(|e| job.world.get::<JoistsSpan>(*e).is_some());
+    // The same for `pl::joists_bear` (call 428): a job whose floors name no bearing saves as it always did.
+    let says_bear = job.order.iter().any(|e| job.world.get::<JoistsBear>(*e).is_some());
     // The same for `pl::item_connections` (call 211): a job whose items say nowhere they connect saves as it always did.
     let says_connections = job.order.iter().any(|e| job.world.get::<ItemConnections>(*e).is_some());
     // The same for `pl::priced_as` (call 363): a job that says no kind is priced as anything saves as it always did.
     let says_priced_as = job.order.iter().any(|e| job.world.get::<PricedAs>(*e).is_some());
     for k in KNOWN_KEYS {
-        if (k == K_PRICED_AS && !says_priced_as) || (k == K_HIDDEN && !says_hidden) || (k == K_COLUMN && !says_column) || (k == K_JOISTS_SPAN && !says_span) || (k == K_ITEM_CONNECTIONS && !says_connections) {
+        if (k == K_PRICED_AS && !says_priced_as) || (k == K_HIDDEN && !says_hidden) || (k == K_COLUMN && !says_column) || (k == K_JOISTS_SPAN && !says_span) || (k == K_JOISTS_BEAR && !says_bear) || (k == K_ITEM_CONNECTIONS && !says_connections) {
             continue;
         }
         schemas.entry(k.to_string()).or_insert_with(|| json!({ "value": { "dataType": if k == K_CLASS { "String" } else { "Object" } } }));
@@ -575,6 +578,11 @@ pub fn load(text: &str) -> Result<(Job, LoadReport), String> {
                 K_JOISTS_SPAN => {
                     let c: JoistsSpan = parse(&path, &k, v)?;
                     building::check_joists_span(&path, kind, &c)?;
+                    ent.insert(c);
+                }
+                K_JOISTS_BEAR => {
+                    let c: JoistsBear = parse(&path, &k, v)?;
+                    building::check_joists_bear(&path, kind, &c)?;
                     ent.insert(c);
                 }
                 K_SYSTEM => {

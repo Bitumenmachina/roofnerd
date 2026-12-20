@@ -238,8 +238,10 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
         let wanted: HashSet<String> = gable_named.union(&gable_framed).cloned().collect();
         if wanted.is_empty() { HashMap::new() } else { crate::gable::gables(world, Some(&wanted)) }
     };
-    let mut q = world.query::<(&Node, &Kind, Option<&Wall>, Option<&Floor>, Option<&Segment>, Option<&Cost>, Option<&MadeOf>, Option<&Condition>, Option<&Placed>, Option<&Stood>, Option<&JoistsSpan>)>();
-    for (node, kind, wall, floor, segment, cost, made_of, condition, placed, column, joists_span) in q.iter(world) {
+    // What each floor's joists bear on, where a floor names it (call 428): found among every wall and beam of the job.
+    let bearings = bearings_of(world);
+    let mut q = world.query::<(&Node, &Kind, Option<&Wall>, Option<&Floor>, Option<&Segment>, Option<&Cost>, Option<&MadeOf>, Option<&Condition>, Option<&Placed>, Option<&Stood>, Option<&JoistsSpan>, Option<&JoistsBear>)>();
+    for (node, kind, wall, floor, segment, cost, made_of, condition, placed, column, joists_span, joists_bear) in q.iter(world) {
         let me = &node.path;
         let mut m = BTreeMap::new();
         match kind {
@@ -647,7 +649,12 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
                     if joists_span.is_some() {
                         f_inputs.push(format!("{me}#{K_JOISTS_SPAN}"));
                     }
-                    m.extend(joist_figures(floor, joists_span, spacing, &f_inputs));
+                    let bear = joists_bear.zip(bearings.get(me));
+                    if let Some((_, found)) = bear {
+                        f_inputs.push(format!("{me}#{K_JOISTS_BEAR}"));
+                        f_inputs.extend(found.inputs.iter().cloned());
+                    }
+                    m.extend(joist_figures(floor, joists_span, bear, spacing, &f_inputs));
                 }
             }
             k if k.is_segment() || *k == Kind::Beam => {
@@ -884,10 +891,59 @@ pub(crate) fn joist_run(ring: &[P2], span: Option<&JoistsSpan>) -> Option<(P2, O
     Some((run, said.map(|(long, _)| long), way_status))
 }
 
+/// What a floor's joists bear on, found in the job (call 428): each wall or beam named that has a line, in the order
+/// said, with its line on the plan in feet, how sure that line is and what it is read from; and, in words, each thing
+/// named that is not in the job or has no line.
+#[derive(Default, Clone, Debug)]
+pub(crate) struct Bearings {
+    pub names: Vec<String>,
+    pub lines: Vec<[P2; 2]>,
+    pub statuses: Vec<Status>,
+    pub inputs: Vec<String>,
+    pub unfound: Vec<String>,
+}
+
+/// For each floor that names what its joists bear on, what was found (call 428). Nothing is looked up in a job whose
+/// floors name nothing.
+pub(crate) fn bearings_of(world: &mut World) -> HashMap<String, Bearings> {
+    let mut fq = world.query::<(&Node, &JoistsBear)>();
+    let said: Vec<(String, Vec<String>)> = fq.iter(world).map(|(n, b)| (n.path.clone(), b.names().into_iter().map(str::to_string).collect())).filter(|(_, names): &(String, Vec<String>)| !names.is_empty()).collect();
+    if said.is_empty() {
+        return HashMap::new();
+    }
+    let mut lq = world.query::<(&Node, &Kind, Option<&Wall>, Option<&Segment>)>();
+    let drawn: HashMap<String, (Option<[P2; 2]>, Status, &'static str)> = lq
+        .iter(world)
+        .filter_map(|(n, k, wall, segment)| match (k, wall, segment) {
+            (Kind::Wall, Some(w), _) => Some((n.path.clone(), (w.line_ft(), w.line.status, K_WALL))),
+            (Kind::Beam, _, Some(s)) => Some((n.path.clone(), (s.line_ft(), s.line.status, K_SEGMENT))),
+            _ => None,
+        })
+        .collect();
+    said.into_iter()
+        .map(|(floor, names)| {
+            let mut b = Bearings::default();
+            for name in names {
+                match drawn.get(&name) {
+                    None => b.unfound.push(format!("{name} is not in the job")),
+                    Some((None, ..)) => b.unfound.push(format!("{name} has no line")),
+                    Some((Some(line), status, key)) => {
+                        b.inputs.push(format!("{name}#{key}"));
+                        b.names.push(name);
+                        b.lines.push(*line);
+                        b.statuses.push(*status);
+                    }
+                }
+            }
+            (floor, b)
+        })
+        .collect()
+}
+
 /// A floor's joists counted across its boundary (call 165): `joists`, `joist_length`,
 /// `joist_longest` and `rim_length`. They run square to the longest edge (the short way) unless
 /// the floor says the long way; not said, the short way is taken, Assumed, and the figures say so.
-pub(crate) fn joist_figures(floor: Option<&Floor>, span: Option<&JoistsSpan>, spacing: f64, inputs: &[String]) -> BTreeMap<String, Derived> {
+pub(crate) fn joist_figures(floor: Option<&Floor>, span: Option<&JoistsSpan>, bear: Option<(&JoistsBear, &Bearings)>, spacing: f64, inputs: &[String]) -> BTreeMap<String, Derived> {
     const NAMES: [(&str, &str, &str); 4] = [
         ("joists", "EA", "one joist at each multiple of the spacing from the first side, and one inside each edge that runs with them, each cut to the boundary"),
         ("joist_length", "LF", "the lengths of its joists, added"),
@@ -905,20 +961,42 @@ pub(crate) fn joist_figures(floor: Option<&Floor>, span: Option<&JoistsSpan>, sp
     if said.is_none() {
         note.push("joists usually span the short way: say which way these run".to_string());
     }
-    let layout = members::members_across(&ring, run, spacing).and_then(|a| members::rim_length(&ring, run).map(|r| (a, r)));
+    // What they bear on between their ends, where the floor names it (call 428): each joist is cut there.
+    let none = Bearings::default();
+    let (said_bear, found) = match bear {
+        Some((b, found)) if !b.names().is_empty() => (Some(b), found),
+        _ => (None, &none),
+    };
+    let layout = members::members_across_cut(&ring, run, spacing, &found.lines).and_then(|a| members::rim_length(&ring, run).map(|r| (a, r)));
     match layout {
         Err(why) => refused(&why),
-        Ok((across, rim)) => {
+        Ok(((across, cut), rim)) => {
             if across.left_out > 0 {
                 note.push(format!("{} piece{} under 6 in left out", across.left_out, if across.left_out == 1 { "" } else { "s" }));
             }
+            for (name, _) in found.names.iter().zip(&cut).filter(|(_, cut)| !**cut) {
+                note.push(format!("{name} cuts none of these joists"));
+            }
+            for words in &found.unfound {
+                note.push(format!("{words}: say what these bear on"));
+            }
             note.push(NOT_COUNTED.to_string());
-            let status = [floor.boundary.status, way_status];
+            let mut status = vec![floor.boundary.status, way_status];
+            if let Some(b) = said_bear {
+                status.push(b.0.status);
+                status.extend(found.statuses.iter().copied());
+                // What was said does not hold with what is drawn: a thing named that is not there, or that cuts none of them.
+                if !found.unfound.is_empty() || cut.iter().any(|c| !c) {
+                    status.push(Status::Assumed);
+                }
+            }
+            let bears_on = if found.names.is_empty() { String::new() } else { format!("; each cut where it bears on {}", found.names.join(", ")) };
             let figures = [across.count() as f64, across.total(), across.longest(), rim];
             NAMES
                 .iter()
                 .zip(figures)
                 .map(|((n, u, f), v)| {
+                    let f = &if *n == "rim_length" { f.to_string() } else { format!("{f}{bears_on}") };
                     let mut d = Derived::new(Some(v), u, &status, f, inputs);
                     d.note = note.join("; ");
                     (n.to_string(), d)

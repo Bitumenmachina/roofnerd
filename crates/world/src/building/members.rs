@@ -120,6 +120,78 @@ pub fn members_placed(outline: &[P2], run: P2, spacing: f64) -> Result<(Vec<[P2;
 
 type Laid = (f64, P2, P2);
 
+/// A bearing's line is taken this far past each of its ends, in feet (call 428): 6 in, so that a wall drawn to the
+/// middle of the wall it meets still bears the member that runs along that wall.
+pub const BEARING_REACH_FT: f64 = 0.5;
+
+/// `members_across`, each member cut where the line of something it bears on crosses it (call 428): each piece is a
+/// member. A cut that would leave a piece under 6 in is not made. Beside it, for each bearing, whether it cut anything.
+pub fn members_across_cut(outline: &[P2], run: P2, spacing: f64, bearings: &[[P2; 2]]) -> Result<(Across, Vec<bool>), String> {
+    let (laid, left_out) = members_laid(outline, run, spacing)?;
+    let (laid, cut) = cut_at(laid, bearings);
+    Ok((Across { pieces: laid.iter().map(|m| m.0).collect(), left_out }, cut))
+}
+
+/// `members_placed`, cut the same way: what a window draws is what is counted.
+pub fn members_placed_cut(outline: &[P2], run: P2, spacing: f64, bearings: &[[P2; 2]]) -> Result<(Vec<[P2; 2]>, usize), String> {
+    let (laid, left_out) = members_laid(outline, run, spacing)?;
+    Ok((cut_at(laid, bearings).0.iter().map(|m| [m.1, m.2]).collect(), left_out))
+}
+
+/// Each laid member cut at each bearing's line that crosses it, the pieces in the member's place and in order along it.
+fn cut_at(laid: Vec<Laid>, bearings: &[[P2; 2]]) -> (Vec<Laid>, Vec<bool>) {
+    let mut did = vec![false; bearings.len()];
+    if bearings.is_empty() {
+        return (laid, did);
+    }
+    // Each bearing's line, taken past its ends.
+    let reached: Vec<Option<(P2, P2)>> = bearings
+        .iter()
+        .map(|[p, q]| {
+            let long = (q[0] - p[0]).hypot(q[1] - p[1]);
+            (long > EPS).then(|| {
+                let e = [(q[0] - p[0]) / long * BEARING_REACH_FT, (q[1] - p[1]) / long * BEARING_REACH_FT];
+                ([p[0] - e[0], p[1] - e[1]], [q[0] - p[0] + 2.0 * e[0], q[1] - p[1] + 2.0 * e[1]])
+            })
+        })
+        .collect();
+    let mut out = Vec::with_capacity(laid.len());
+    for (long, a, b) in laid {
+        if long <= EPS {
+            out.push((long, a, b));
+            continue;
+        }
+        let d = [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
+        // Where along the member each bearing crosses it.
+        let mut at: Vec<(f64, usize)> = Vec::new();
+        for (i, line) in reached.iter().enumerate() {
+            let Some((p, w)) = line else { continue };
+            let cross = d[0] * w[1] - d[1] * w[0];
+            if cross.abs() <= 1.0e-6 * w[0].hypot(w[1]) {
+                continue;
+            }
+            let ap = [p[0] - a[0], p[1] - a[1]];
+            let t = (ap[0] * w[1] - ap[1] * w[0]) / cross;
+            let s = (ap[0] * d[1] - ap[1] * d[0]) / cross;
+            if (-EPS..=1.0 + EPS).contains(&s) {
+                at.push((t, i));
+            }
+        }
+        at.sort_by(|x, y| x.0.total_cmp(&y.0));
+        let mut from = 0.0;
+        for (t, i) in at {
+            if t - from < SHORTEST_PIECE_FT - EPS || long - t < SHORTEST_PIECE_FT - EPS {
+                continue;
+            }
+            did[i] = true;
+            out.push((t - from, [a[0] + d[0] * from, a[1] + d[1] * from], [a[0] + d[0] * t, a[1] + d[1] * t]));
+            from = t;
+        }
+        out.push((long - from, [a[0] + d[0] * from, a[1] + d[1] * from], b));
+    }
+    (out, did)
+}
+
 fn members_laid(outline: &[P2], run: P2, spacing: f64) -> Result<(Vec<Laid>, usize), String> {
     if outline.len() < 3 {
         return Err("an outline has at least 3 corners".into());
