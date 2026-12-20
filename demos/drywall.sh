@@ -39,21 +39,27 @@ echo "== The partition: both its faces =="
 block "$PART" > "$T/part.txt"
 # 16 x 9 = 144 SF, less the door's 21: 123 SF.
 says "$T/part.txt" "net area         123 SF"
-# Both faces: 246 SF; with 10 % waste 270.6 SF; / 32 = 8.46: 9 sheets.
+# Both faces: 246 SF; with 10 % waste 270.6 SF; / 32 = 8.45625: the line says its share, 8.4563 sheet
+# (it read 9: sheets are rounded once on the job since call 423; call 439 moved this).
 says "$T/part.txt" "quantity: Gypsum board, both sides 246 SF"
 says "$T/part.txt" "with waste: Gypsum board, both sides 270.6 SF"
-says "$T/part.txt" "to order: Gypsum board, both sides 9 sheet"
+says "$T/part.txt" "to order: Gypsum board, both sides 8.4563 sheet"
 says "$T/part.txt" "quantity: Paint, both sides 246 SF"
 says "$T/part.txt" "~ waste: Gypsum board, both sides 10 %"
 
 echo
 echo "== The south wall: its inside face =="
 block "$SOUTH" > "$T/south.txt"
-# 24 x 9 = 216 SF, less the window's 15: 201 SF; with waste 221.1 SF; / 32 = 6.91: 7 sheets.
+# 24 x 9 = 216 SF, less the window's 15: 201 SF; with waste 221.1 SF; / 32 = 6.909375: 6.9094 sheet (it read 7).
 says "$T/south.txt" "net area         201 SF"
 says "$T/south.txt" "with waste: Gypsum board, inside face 221.1 SF"
-says "$T/south.txt" "to order: Gypsum board, inside face 7 sheet"
+says "$T/south.txt" "to order: Gypsum board, inside face 6.9094 sheet"
 says "$T/south.txt" "quantity: Paint, inside face, two coats 201 SF"
+echo
+echo "== The board is bought whole once, on the yard's sheet (call 439) =="
+# 8.4563 + 6.9094 = 15.3657 sheets worked out: 16 bought.
+"$P" export supplier "$J" "$T/yard.csv" >/dev/null
+says "$T/yard.csv" "Gypsum board,16,sheet,Assumed,includes 10 % waste; 15.3657 sheet worked out,"
 echo
 echo "== Two rooms: each one's walls at their faces, less its doors and windows (call 144) =="
 WEST="$(made "$("$P" room "$J" "$S" "West room" --at "6,8" "${K[@]}")")"

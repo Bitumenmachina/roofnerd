@@ -43,7 +43,11 @@ says "$T/in.txt" "set: 45"
 "$P" apply "$J" "$R" "Asphalt shingle roof, whole roof" --source "made-up roof plan" >/dev/null
 "$P" show "$J" > "$T/show.txt"; block "$R" > "$T/roof.txt"
 says "$T/roof.txt" "with waste: Roof sheathing 1549.5951 SF"
-says "$T/roof.txt" "to order: Roof sheathing 49 sheet"
+# 1,549.5951 / 32 = 48.4248: the line says its share (it read 49: sheets are rounded once on the job since call 423;
+# call 439 moved this), and the yard's sheet buys 49.
+says "$T/roof.txt" "to order: Roof sheathing 48.4248 sheet"
+"$P" export supplier "$J" "$T/yard.csv" >/dev/null
+says "$T/yard.csv" "Roof sheathing,49,sheet,Assumed,includes 10 % waste; 48.4248 sheet worked out,"
 says "$T/roof.txt" "with waste: Underlayment, synthetic 15.4959 SQ"
 says "$T/roof.txt" "to order: Underlayment, synthetic 2 roll"
 says "$T/roof.txt" "quantity: Ice barrier, eaves and valleys 432 SF"
@@ -73,9 +77,12 @@ echo "== The boots counted, and two prices typed =="
 "$P" set "$J" "$R" unit_cost '$24/sheet' --line "Roof sheathing" --status Known --source "made-up price" >/dev/null
 "$P" estimate "$J" | tr -s ' ' > "$T/est.txt"
 says "$T/est.txt" "Pipe boots 3.00 EA"
-# 49 x $38 = $1,862.00; 49 x $24 = $1,176.00.
+# 49 x $38 = $1,862.00. The sheathing: its line is its share, 48.4248 x $24 = $1,162.20 (it read 49 x $24 = $1,176.00:
+# call 439), and the whole sheets bought past it stand under the price: (49 - 48.4248) x $24 = $13.80. The two are $1,176.00.
 says "$T/est.txt" "\$1,862.00"
-says "$T/est.txt" "\$1,176.00"
+says "$T/est.txt" "Roof sheathing ~48.4248 sheet \$24.00/sheet ~\$1,162.20"
+says "$T/est.txt" "Bought whole ~+\$13.80 1 material sold whole; not in the price"
+says "$T/est.txt" "~+\$13.80 Roof sheathing: 49 sheet, 48.4248 worked out"
 echo
 echo "== A plane given the plane-by-plane assembly as well: counted twice, and said (call 136) =="
 cp "$J" "$T/twice.json"

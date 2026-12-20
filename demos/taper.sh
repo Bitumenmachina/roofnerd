@@ -100,8 +100,11 @@ cp "$J" "$T/lib.json"
 "$P" show "$T/lib.json" > "$T/show.txt"; block "$A" > "$T/area.txt"
 # 10,368 BF x 1.05 = 10,886.4 BF.
 says "$T/area.txt" "with waste: Tapered polyiso insulation 10886.4 BF"
-# 2,304 SF x sqrt(1 + (0.25/12)^2) = 2,304.4999 SF; x 1.05 = 2,419.7249; / 32 = 75.6: 76 sheets.
-says "$T/area.txt" "to order: Cover board, 1/2 in 76 sheet"
+# 2,304 SF x sqrt(1 + (0.25/12)^2) = 2,304.4999 SF; x 1.05 = 2,419.7249; / 32 = 75.6164: the line says its share
+# (it read 76: sheets are rounded once on the job since call 423; call 439 moved this), and the yard's sheet buys 76.
+says "$T/area.txt" "to order: Cover board, 1/2 in 75.6164 sheet"
+"$P" export supplier "$T/lib.json" "$T/yard.csv" >/dev/null
+says "$T/yard.csv" "\"Cover board, 1/2 in\",76,sheet,Assumed,includes 5 % waste; 75.6164 sheet worked out,"
 # 2,304.4999 x 1.10 = 2,534.9499 SF; / 1,000: 3 rolls.
 says "$T/area.txt" "to order: TPO membrane, 60 mil 3 roll"
 says "$T/area.txt" "quantity: Roof drain, set 1 EA"

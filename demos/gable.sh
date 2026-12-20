@@ -104,9 +104,14 @@ sum "$T/est1.csv" "Lap siding" "800.00" "3200.00"
 # 184 / 900 = 0.2044 each, the others 216 / 900 = 0.2400 each; 800 / 900 = 0.8889, 0.89 to the hundredth. Without the gable
 # it would be 720 / 900 = 0.80: the gable shows in the barrier.
 echo "  the weather barrier is bought over it too (800.00 SF, in rolls of 900 SF: 800 / 900 = 0.89 roll; it was 720 / 900 = 0.80), and the sheathing (on face_area + gable_area, the same 144 + 40 and 216) in whole sheets of 32 SF:"
-echo "  2 x 184 / 32 = 5.75, so 6 sheets each, and 2 x 216 / 32 = 6.75, so 7 each: 2 x 6 + 2 x 7 = 26 sheets (it was 2 x 5 + 2 x 7 = 24):"
+# Sheets are rounded once on the job since call 423, and a line says its share: call 439 moved this from 26.
+echo "  2 x 184 / 32 = 5.75 sheets each, and 2 x 216 / 32 = 6.75 each: 2 x 5.75 + 2 x 6.75 = 25 sheets, and 25 bought (800 / 32; rounding each wall bought 26; without the gable 720 / 32 = 22.5):"
 sum "$T/est1.csv" "Weather barrier" "0.89" none
-sum "$T/est1.csv" "Wall sheathing" "26.00" none
+sum "$T/est1.csv" "Wall sheathing" "25.00" none
+"$P" export supplier "$J" "$T/yard1.csv" >/dev/null
+YARD="$(grep "^Wall sheathing," "$T/yard1.csv" || true)"
+[ "$YARD" = "Wall sheathing,25,sheet,Assumed,," ] || { echo "FAIL: the yard's sheet says of the wall sheathing: $YARD"; exit 1; }
+echo "    the yard's sheet: $YARD"
 echo "  the hanging of the siding is hours, with no production rate yet, so its quantity is read on the west wall itself (144 + 40 = 184 SF):"
 "$P" show "$J" "$WEST" > "$T/show-west2.txt"
 HANG="$(grep -E "quantity: Hang the siding +184 SF" "$T/show-west2.txt" || true)"

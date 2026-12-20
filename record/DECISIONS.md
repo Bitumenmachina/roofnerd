@@ -20862,3 +20862,66 @@ each"). `tables.rs` `by_more_than_one`: a whole figure from 1900 to 2100
 in brackets is not a count. `carries.rs`: `Carry.bears_doubted`. Tests:
 `call410y4` v9 gains the three headings; `call428` b24 the row of
 `carries`. No expectation moved.
+
+## Call 439: the whole check on the three parts; four demonstrations held sheets rounded on the line (2026-12-20)
+
+**What was run.** On f4701458, with nothing building beside it: the whole
+check. Every test passed (1,718: world 960, command line 169, sheets 8, BIM
+131, roofing 122, plans 233, files 11, bodies 84), the four gates, the
+licences, the window lock, and the sample house as it was
+(880d9fd3c364b5f7). 82 of 86 command-line demonstrations passed. `drywall`,
+`gable`, `shingle` and `taper` failed, each on one thing, and it is one
+thing.
+
+**What it is.** Each holds a line's sheets rounded up on the line: the
+partition's board `9 sheet`, the south wall's `7 sheet`, the roof's
+sheathing `49 sheet`, the low-slope roof's cover board `76 sheet`, and four
+walls' sheathing summed as `2 x 6 + 2 x 7 = 26`. Call 423 ended that (sheets
+are rounded once on the job; contract 411D built it, call 432 carried it):
+a line says its share to four places and the yard's sheet buys whole sheets
+once. 411D's worker did not run these four, its list of demonstrations
+named none of them, and the lead's runs before the whole check did not
+either.
+
+**Decided.**
+
+1. **The four expectations move to what call 423 decided, and each
+   demonstration gains the whole sheets where they are now said**, so that
+   none is made easier: the line's share, and the yard's sheet
+   (`export supplier`) for what is bought. By hand:
+   - `drywall`: the partition 270.6 / 32 = 8.4563 sheet (8.45625); the
+     south wall's inside face 221.1 / 32 = 6.9094 sheet (6.909375). The
+     yard's sheet: Gypsum board 16 sheets, `15.3657 sheet worked out` (the
+     two lines at four places; 9 + 7 was 16 too), Assumed, with its waste
+     said.
+   - `shingle`: the roof's sheathing 1,549.5951 / 32 = 48.4248 sheet. The
+     yard's sheet: Roof sheathing 49 sheets, `48.4248 sheet worked out`.
+     Priced at a made-up $24 a sheet, the line is its share, 48.4248 x $24
+     = $1,162.20 (it read 49 x $24 = $1,176.00), and the row under the
+     price says the rest: `Bought whole ~+$13.80`, (49 - 48.4248) x $24.
+     The two are the $1,176.00 it read; both are now held.
+   - `taper`: the cover board 2,419.7249 / 32 = 75.6164 sheet. The yard's
+     sheet: 76 sheets, `75.6164 sheet worked out`.
+   - `gable`: the four walls' sheathing 2 x 184 / 32 + 2 x 216 / 32 = 2 x
+     5.75 + 2 x 6.75 = 25.00 sheets on the estimate's lines (800 / 32 = 25
+     exactly; it read 26, a sheet more than the walls take, bought by
+     rounding each wall). The yard's sheet: Wall sheathing 25 sheets,
+     Assumed as the traced house is.
+   No code moves. The four were run again alone on the programs of
+   f4701458 and pass; then the commit's check.
+2. **A rule for the lead and for a contract.** A change to how a starter
+   row is bought is run against every demonstration that reads an order off
+   a line before the whole check, and a contract that makes such a change
+   names them in its hand-back: `grep -l "to order" demos/*.sh`. This
+   stands beside call 426's rule (a checksum) and call 430's (a count).
+3. **Accepted, on f4701458 as run above with the four moved**: the bearing
+   (calls 428, 431, 434, 435 and the bearing's mends in 437 and 438), 411D
+   with its judge's two mends (calls 429, 432, 433), and 410Y4 with calls
+   436 and 437's mends. The four heading mends of call 438 are on the tree
+   and tested by the lead (`call410y4` v9) and are not judged: they go to
+   410Y5's judge, as call 438 says. The commit of this call changes the
+   four scripts and the record, and no code.
+4. **Next, in this order.** The window demonstrations, all 57, on this
+   commit's programs (a worker reads their pictures); contract 410D (a
+   joist no yard stocks, the ceiling under the roof, the roofer's rows);
+   then 400A, 407A to 407H, and 410Y5 when the sample has stopped moving.
