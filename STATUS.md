@@ -29,9 +29,11 @@ the bag, waste where an estimator puts it, the framer's and the finish trades' h
 three yards side by side) is behind `sixteen --assembled`. Its yard's sheet asks for
 whole rolls, gallons and bags; its estimate says, under the price, what buying whole
 adds and which materials, and each line says the waste it includes. A yard's price
-list comes back read by its headings, and the reply names the materials that moved
-the job cost. Eight judges from the trades' seats found its money right to the cent
-each time and found what each trade still misses (below). The house `sixteen`
+list comes back read by its headings, the reply names the materials that moved the
+job cost, and a price far off the one it replaces is held and said. A floor says
+what its joists bear on and they are cut and counted there. Judges from the trades'
+seats found its money right to the cent each time and found what each trade still
+misses (below). The house `sixteen`
 writes is still the one with nothing behind its lines. A first job from a plan stands
 up as a bare box with no price. The window brings in seven kinds of file; the command
 line reads every kind. A subcontractor's sheet goes out with no place for his number.
@@ -43,76 +45,52 @@ again.
 
 ## What was run, and on which commit
 
-- **The whole check, with nothing building beside it, on 5bf1aac5 (2026-12-20):**
-  every test passed (1,675: world 920, command line 166, sheets 8, BIM 131, roofing
+- **The whole check, with nothing building beside it, on f4701458 (2026-12-20):**
+  every test passed (1,718: world 960, command line 169, sheets 8, BIM 131, roofing
   122, plans 233, files 11, bodies 84), the four gates, the licences, the window lock,
-  the sample whole house as it was (880d9fd3c364b5f7), and 84 of 85 command-line
-  demonstrations. `trim` failed on one pinned estimate whose two copper lines now say
-  the waste they include; its baseline is moved by call 426 and `trim` passes, run
-  alone, on the commit of that call. The whole check has not been run whole since: it
-  is at the next acceptance. The port map was not run: BIMCraft's source is not on
-  this copy.
-- **The commit's check on 5bf1aac5: PASS** (162 test runs, built from what is in the
-  commit). The commit of call 426 changes two demonstrations' expectations and the
-  record, and no code.
-- **Accepted on 5bf1aac5** (call 426): the estimate says what buying whole adds and
-  a line says its waste (411B, with the lead's three mends of call 424), and the price
-  list coming back (410Y3). Accepted on ad0bab44 before it (call 422): the yard's sheet
-  buys whole (411A), its notes (411C), and the roof's wood, waste and what a finisher
-  buys beside the board (410C). Accepted on 3f6820a2 (call 417):
-  the sample priced from the starter (399D), rows a yard can quote (402L), the tool
-  card (406C), the finish trades' labor and the ceilings (410B), a unit price on the
-  yard's sheet and its mend (410Y, 410Y2). Each was judged by an agent that did not
-  build it; what each judge found past its contract is in "What is not right".
-- **Not accepted, checkpoints after 88274d18** (the whole check has not been run on
-  them; it is at the next acceptance, with the three together):
-  - *A floor says what its joists bear on* (calls 428, 431, 434 and 435, the lead's).
-    Judged three times from the framer's, the estimator's and the engineer's seats
+  the sample whole house as it was (880d9fd3c364b5f7), and 82 of 86 command-line
+  demonstrations. `drywall`, `gable`, `shingle` and `taper` failed on one thing: each
+  held a line's sheets rounded up on the line, which call 423 ended. Call 439 moved
+  them to the line's share and the whole sheets on the yard's sheet, and the four
+  pass, run alone, on the same programs. The port map was not run: BIMCraft's source
+  is not on this copy.
+- **The commit's check on f91c1d21: PASS** (166 test runs, built from what is in
+  the commit). That commit changes the four demonstrations and the record, and no
+  code. The whole check has not been run whole on it; it is at the next acceptance.
+- **Accepted on f4701458** (call 439), each judged by agents that did not build it:
+  - *A floor says what its joists bear on* (calls 428, 431, 434, 435, 437, 438).
+    Judged four times from the framer's, the estimator's and the engineer's seats
     (`record/research/judgment-bearing-1220.md`, `judgment-bearing-mends-1220.md`,
-    `judgment-bearing-round2-1220.md`). The count and the lengths held every time,
-    on rectangles, an L, a U and skewed walls worked by hand. What broke each time
-    was how sure a figure reads at an edge, narrower each time; the last was a file
-    edited by hand to hold an Unknown (call 435). A fourth judge held call 435's
-    four mends and found two things beside them, mended (call 437).
-  - *Rows a yard can pull, part one* (contract 411D, calls 429, 432 and 433): sheets
-    exact on the line and whole at the order, tape by the roll, compound by the pail,
-    paper by the roll, ready-mix by the whole yard, a note said once. Judged from a
-    drywall subcontractor's, a yard's, the estimator's and a concrete finisher's
-    seats (`record/research/judgment-411d-1220.md`): every claim held. Two things it
-    found are mended (an "ordered at" changed now says the job cost before and
-    after; an "ordered at" is shown in full); the rest are placed below.
-  - *A far-off price is held* (contract 410Y4, call 436): a price from a yard's
-    sheet at twice the one it replaces or more, or half or less, is held and said,
-    not taken; `--take-far` takes it; a heading that prices by the thousand is not
-    read as a price for one. The sheet of row totals that took the sample's job
-    cost to $64 million on notes now moves it by its seven rows of quantity 1.
-    Carried over 411D by its worker; its diff read by the lead for what it takes
-    away (nothing past the contract). Judged as the estimator, a yard's desk and
-    the bookkeeper (`record/research/judgment-410y4-1220.md`, call 437): holding,
-    what a price is compared with, `--take-far`, rows priced on their lines and
-    every refusal held, checked line by line against the estimate. It found a
-    yard's "Unit cost" read in place of its "Your price" beside it (+$62,580.64
-    on the sample with no word), from call 416's order of headings, and "Price
-    (M)" read as a price for one: both mended by the lead, with tests. A short
-    judge held those mends and found two more pairs of headings (a cost beside a
-    price by the hundred; "Your cost" beside "Price"), mended (call 438) and to be
-    judged with contract 410Y5, whose judge tries headings again.
-  - **Run by the lead on the tree of this commit:** the tests the last mends touch
-    (`call428` 24, `call410y4` 9, `call176`, `call180`: 72 passed, none failed), the
-    demonstrations `bearing`, `carries` and `unitprice`, and the window's crate
-    checks. On the tree before calls 437 and 438's mends, with 410Y4 in: sixteen
-    demonstrations passed and the first 780 tests of the model, none failed, when
-    the run was put down for the mends. On 110b5134, without 410Y4: all 1,137
-    tests, the four gates and eleven demonstrations. **The whole check is the next
-    thing run, on this commit, with nothing beside it.**
-- **The window demonstrations:** 36 of 57 have passed (31 on the programs of
-  1a2af596, five on those of 88274d18: `bringw`, `moneyw`, `pricedcardw`, `pricedw`,
-  `quantityw`); none of those failed twice. `pricew` failed twice on a count the
-  starter outgrew (43 assemblies, the brick wall's fifteen lines; it has 45 and
-  nineteen) and its expectation is moved (call 430), not yet rerun. Twenty are left.
-  The run was put down for the builds above and goes on after them, on programs
-  that hold them. The move (call 397) and the rename (call 405) are accepted when
-  all 57 have a result.
+    `judgment-bearing-round2-1220.md`, `judgment-410y4-1220.md`). The count and the
+    lengths held every time, on rectangles, an L, a U and skewed walls worked by
+    hand; what broke was how sure a figure reads at an edge, narrower each time,
+    and each is mended with a test.
+  - *Rows a yard can pull, part one* (contract 411D, calls 429, 432, 433): sheets
+    exact on the line and whole at the order, tape by the roll, compound by the
+    pail, paper by the roll, ready-mix by the whole yard, a note said once. Judged
+    from a drywall subcontractor's, a yard's, the estimator's and a concrete
+    finisher's seats (`record/research/judgment-411d-1220.md`): every claim held.
+  - *A far-off price is held* (contract 410Y4, calls 436, 437): a price from a
+    yard's sheet at twice the one it replaces or more, or half or less, is held and
+    said, not taken; `--take-far` takes it; a heading that prices by the hundred or
+    the thousand is not read as a price for one; a cost beside a price is not read
+    for the price. Judged as the estimator, a yard's desk and the bookkeeper
+    (`record/research/judgment-410y4-1220.md`, `judgment-437-1220.md`). The four
+    heading mends of call 438 are tested by the lead and not judged: they go to
+    contract 410Y5's judge.
+- **Accepted before it:** on 5bf1aac5 (call 426) the estimate says what buying whole
+  adds and a line its waste (411B), the price list coming back (410Y3); on ad0bab44
+  (call 422) the yard's sheet buys whole (411A), its notes (411C), the roof's wood,
+  waste and what a finisher buys beside the board (410C); on 3f6820a2 (call 417) the
+  sample priced from the starter (399D), rows a yard can quote (402L), the tool card
+  (406C), the finish trades' labor and the ceilings (410B), a unit price on the
+  yard's sheet and its mend (410Y, 410Y2). What each judge found past its contract
+  is in "What is not right".
+- **The window demonstrations:** all 57 are owed on one commit and are being run on
+  the programs of f91c1d21, one at a time, their pictures read by a worker. On
+  older programs 36 of 57 passed and none failed twice but `pricew`, on a count the
+  starter outgrew (its expectation is moved, call 430). The move (call 397) and the
+  rename (call 405) are accepted when all 57 have a result.
 - Every acceptance before call 396 is in `record/STATUS-history.md` and the calls.
 
 ## The release candidate: the thirteen
@@ -231,18 +209,19 @@ None is complete with evidence on one commit.
 ## The order of work (calls 396, 403 and 410)
 
 1. The tree, the record and the name cleaned: done (calls 397, 398, 405).
-   Owed to it: every window demonstration run on one commit of the renamed tree.
+   Owed to it: every window demonstration run on one commit of the renamed tree
+   (in hand, with a worker).
 2. One demo house everything works on, believable trade by trade, each judged from
    its seat. Done and accepted: priced from the starter (399D), rows a yard can
    quote (402L), the finish trades' labor and ceilings (410B), a price brought back
    that is far off is said (410Y, 410Y2), the yard's sheet buys whole and says what
    is on work not new (411A, 411C), the roof's wood, waste and what a finisher buys
    (410C), the estimate says what buying whole adds and a line its waste (411B), the
-   price list read by its headings (410Y3). In hand, to accept together on one whole check: the bearing
-   (calls 428 to 435), rows a yard can pull, part one (411D), a far-off price is
-   held (410Y4, with its worker). Then the ceiling under the roof,
-   the joist question and the roofer's rows (410D). Then names with sizes and a
-   material on every row; a floor says where its joists bear. Then rooms, electrical,
+   price list read by its headings (410Y3), a floor says what its joists bear on
+   (calls 428 to 438), rows a yard can pull, part one (411D), a far-off price is
+   held (410Y4). In hand, with a worker: the ceiling under the roof, the joist no
+   yard stocks and the roofer's rows (410D). Then names with sizes and a material on
+   every row; the sample names its bearing. Then rooms, electrical,
    plumbing and HVAC (call 407). Then the words inside written files (call 409) and
    `sixteen` is switched to it, once.
 3. The first job ends in a dressed house with its lines (call 400; contract 400A).

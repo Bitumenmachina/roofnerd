@@ -20921,6 +20921,8 @@ either.
    and tested by the lead (`call410y4` v9) and are not judged: they go to
    410Y5's judge, as call 438 says. The commit of this call changes the
    four scripts and the record, and no code.
+   **As run:** the commit of this call is f91c1d21; the commit's check on
+   it passed (166 test runs), with nothing building beside it.
 4. **Next, in this order.** The window demonstrations, all 57, on this
    commit's programs (a worker reads their pictures); contract 410D (a
    joist no yard stocks, the ceiling under the roof, the roofer's rows);

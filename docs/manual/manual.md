@@ -162,6 +162,9 @@ Proven by `demos/clashw.sh`, `demos/tradesw.sh`, `demos/clash.sh` and `demos/vif
 - The workbook written for a supplier has an empty **Price** column. Filled in, it comes back as a
   **Price list**: the supplier's prices stand beside yours. A row left empty sets nothing. (Shown at
   the command line; not yet shown in the window.)
+- A price at twice the one it replaces or more, or half or less, is **held**: it is said and not
+  taken. If it is right, set it. A list priced by the hundred or the thousand is not read as a
+  price for one.
 - A price per SF or LF grows into line items for the same condition. The detail rolls
   up again to the same line.
 
@@ -271,6 +274,11 @@ direction is not given say so on the floor: **joists: direction not said**.
 Select a wall, then **Where it came from** in its panel: **Bearing** says whether the
 wall carries load. At the command line, `buildos show <job> <wall>` says what stands
 on the wall and what it stands on.
+
+A floor can say what its joists bear on (at the command line: `buildos set <job>
+<floor> joists_bear_on <walls and beams>`). The joists are then cut and counted at each bearing, and
+`buildos carries <job>` says which walls and beams the floor says it bears on. (Not
+yet in the window.)
 
 [picture: trades-structure | The frame of the house: studs, joists and rafters, with the beam and its two posts tagged with their sizes. Studs, joists and rafters carry no size on the house. The job: the sample whole house with an LVL beam on two 6x6 posts, each on a pad footing, and a joist line on each floor and a rafter line on the roof with no price yet, all added at the command line (`demos/tradesw.sh`). That is why it reads 3 things not priced, 89 to verify, $27,058.62 riding and 12 clashes, where the house as made reads none not priced, 85, $17,060.62 and 11.]
 
