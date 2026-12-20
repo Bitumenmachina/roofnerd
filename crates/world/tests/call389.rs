@@ -134,10 +134,12 @@ fn y1_the_yards_sheet_comes_back_by_import_prices() {
     let sheathing = row_of(&list, "Wall sheathing");
     assert_eq!((sheathing.price.value, sheathing.price.status), (Some(19.10), Status::Assumed));
     let est = view::estimate(&mut job);
-    assert!(near(Some(amount_of(&est, "Wall sheathing")), 229.20));
-    assert!(near(Some(amount_of(&est, "Gypsum board")), 194.60));
+    // Sheets worked exact on the line (call 423 point 3): 5.625 sheet x $19.10 = $107.44 a wall, $214.88; board 6.1875
+    // sheet x $13.90 = $86.01 a wall, $172.02; the job cost $729.00 + $214.88 + $172.02 = $1,115.90.
+    assert!(near(Some(amount_of(&est, "Wall sheathing")), 214.88));
+    assert!(near(Some(amount_of(&est, "Gypsum board")), 172.02));
     assert!(near(Some(amount_of(&est, "Lap siding")), 729.00));
-    assert!(near(est.job_cost.value, 1152.80), "{:?}", est.job_cost.value);
+    assert!(near(est.job_cost.value, 1115.90), "{:?}", est.job_cost.value);
     let paint: Vec<&view::SheetLine> = est.lines.iter().filter(|l| l.material.as_deref() == Some("Paint")).collect();
     assert_eq!(paint.len(), 2);
     assert!(paint.iter().all(|l| l.amount.value.is_none()), "no figure, not $0.00");
@@ -146,7 +148,8 @@ fn y1_the_yards_sheet_comes_back_by_import_prices() {
 #[test]
 fn y2_our_own_price_list_under_a_yards_name_gives_the_yard_only_what_it_changed() {
     let mut job = priced_walls();
-    assert!(near(view::estimate(&mut job).job_cost.value, 1192.30));
+    // 2 x 5.625 sheet x $18.40 = $207.00, 180 SF x $4.25 = $765.00, 2 x 6.1875 sheet x $14.75 = 2 x $91.27 = $182.54 (call 423 point 3).
+    assert!(near(view::estimate(&mut job).job_cost.value, 1154.54));
     let mut sent = tables::prices_out(&mut job);
     assert_eq!(sent.len() - 1, 63);
     for row in sent.iter_mut().skip(1) {
@@ -167,7 +170,8 @@ fn y2_our_own_price_list_under_a_yards_name_gives_the_yard_only_what_it_changed(
     assert_eq!(quoted_by(&list, "Wall sheathing", "North Yard"), Some(19.10));
     assert_eq!(quoted_by(&list, "Lap siding", "North Yard"), None);
     assert_eq!(quoted_by(&list, "Gypsum board", "North Yard"), None);
-    assert!(near(view::estimate(&mut job).job_cost.value, 1509.10));
+    // $1,154.54 + 360 SF x $0.88 = $1,471.34.
+    assert!(near(view::estimate(&mut job).job_cost.value, 1471.34));
     assert!(b.notes.iter().any(|n| n == "2 rows typed over on our price list are taken as North Yard's quotes"), "{:?}", b.notes);
     // Without --status and --source: the list is ours come back (52 rows unchanged), so the two typed over do not keep
     // our words: both are taken, Assumed, "North Yard, typed on our price list".
@@ -185,7 +189,8 @@ fn y2_our_own_price_list_under_a_yards_name_gives_the_yard_only_what_it_changed(
     }
     assert!(list.rows.iter().flat_map(|r| r.suppliers.iter().flatten()).all(|q| !q.source.contains("made-up")), "nothing of North Yard's reads made-up");
     assert_eq!(quoted_by(&list, "Wall sheathing", "North Yard"), Some(19.10));
-    assert!(near(view::estimate(&mut job).job_cost.value, 1509.10));
+    // $1,154.54 + 360 SF x $0.88 = $1,471.34.
+    assert!(near(view::estimate(&mut job).job_cost.value, 1471.34));
 }
 
 #[test]

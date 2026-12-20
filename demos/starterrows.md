@@ -184,3 +184,11 @@ wall, 216 SF both sides: **2.0304 gal**, **79.92 LF**, **0.5832 lb**, 216 / 350 
 finisher rows, and "Primer, both sides, one coat" comes before "Paint, both sides"), r9 (291 rows). **Added**: **r10**,
 each new row by its cells, the three waste rows, and what the outside wall, the wet wall and the slab order. Red first:
 on the starter as it is, r1, r3, r9 and r10 fail.
+
+## Contract 411D (call 423 point 3, call 429): what moved here
+
+The starter's sheet rows are "Whole ones only" no; tape by the 250 ft roll at 0.00148 roll/SF, compound by the 4.5 gal
+pail at 0.002088889 pail/SF (USG's rate over USG's package, both named where they are from). The wet wall's board 216 x
+1.10 / 32 = 7.425 sheet, printed at two places 7.42 (was 8.00); the outside wall's 258 SF: 0.5389 pail, 0.3818 roll (was
+2.4252 gal, 95.46 LF); the wet wall's 216 SF: 0.4512 pail, 0.3197 roll (was 2.0304 gal, 79.92 LF). Points moved: r3, r9
+(the board's and the ceiling's rows read "no"), r10.

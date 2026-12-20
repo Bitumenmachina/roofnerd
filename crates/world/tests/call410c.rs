@@ -90,7 +90,7 @@ fn every_board_row_has_compound_tape_and_screws_beside_it_and_every_paint_row_a_
             assert_eq!(names[at + 1..at + 4], [format!("Joint compound{s}"), format!("Joint tape{s}"), format!("Board screws{s}")], "{a}: the three after the board");
             let p = names.iter().position(|n| *n == paint).unwrap_or_else(|| panic!("{a}"));
             assert_eq!(names[p - 1], primer, "{a}: the primer before the paint");
-            for (line, by, at, made) in [(format!("Joint compound{s}"), "gal", "0.0094 gal/SF", "Joint compound"), (format!("Joint tape{s}"), "LF", "0.37 LF/SF", "Joint tape"), (format!("Board screws{s}"), "lb", "0.0027 lb/SF", "Board screws"), (primer.clone(), "gal", "350 SF/gal", "Primer")] {
+            for (line, by, at, made) in [(format!("Joint compound{s}"), "pail", "0.002088889 pail/SF", "Joint compound"), (format!("Joint tape{s}"), "roll", "0.00148 roll/SF", "Joint tape"), (format!("Board screws{s}"), "lb", "0.0027 lb/SF", "Board screws"), (primer.clone(), "gal", "350 SF/gal", "Primer")] {
                 let x = one(&r, &line);
                 assert_eq!(cells(x, &ORDER), ["Material", qty, by, at, "no", "Assumed", "9", made], "{a}: {line}");
                 assert_eq!(x["Waste %"], "", "{a}: {line}");
@@ -120,7 +120,8 @@ fn tile_has_thinset_and_grout_and_hardwood_its_paper() {
             let h = names.iter().position(|n| *n == "Hardwood flooring").unwrap_or_else(|| panic!("{a}"));
             assert_eq!(names[h + 1], "Underlayment paper", "{a}");
             let p = one(&r, "Underlayment paper");
-            assert_eq!(cells(p, &["Cost type", "Quantity", "Ordered by", "Unit cost", "Division", "Made of"]), ["Material", "floor_area", "", "$?/SF", "9", "Underlayment paper"], "{a}");
+            // By the roll of 500 SF since contract 411D (Roberts' Aquabar B, the maker's page).
+            assert_eq!(cells(p, &["Cost type", "Quantity", "Ordered by", "Unit cost", "Division", "Made of"]), ["Material", "floor_area", "roll", "$?/roll", "9", "Underlayment paper"], "{a}");
             assert!(!names.contains(&"Thinset mortar"), "{a}");
         }
     }
@@ -170,11 +171,13 @@ fn the_sample_house_prices_the_new_rows_as_worked_by_hand() {
     assert_eq!(line(&est, "room-0039", "Hardwood flooring"), (Some(645.4547), Some(5034.55), a));
     assert_eq!(line(&est, "room-0041", "Tile flooring"), (Some(58.893), Some(376.92), a));
     assert_eq!(line(&est, "floor-0009", "Concrete, 4 in slab"), (Some(15.0), Some(2475.00), a));
-    // What a finisher buys, on the east wall, the partition at 24 and the living room's ceiling.
+    // What a finisher buys, on the east wall, the partition at 24 and the living room's ceiling. Contract 411D: compound by
+    // the pail (SF x 0.002088889, $21.75), tape by the roll (SF x 0.00148, $4.80): 248 SF 0.518 pail $11.27, 0.367 roll
+    // $1.76; 216 SF 0.4512 pail $9.81, 0.3197 roll $1.53; 614.7188 SF 1.2841 pail $27.93, 0.9098 roll $4.37.
     for (path, s, want) in [
-        ("wall-0011", "", [(2.3312, 11.66), (91.76, 1.84), (0.6696, 4.02), (0.7086, 22.68)]),
-        ("wall-0016", ", both sides", [(2.0304, 10.15), (79.92, 1.60), (0.5832, 3.50), (0.6171, 19.75)]),
-        ("room-0039", "", [(5.7784, 28.89), (227.446, 4.55), (1.6597, 9.96), (1.7563, 56.20)]),
+        ("wall-0011", "", [(0.518, 11.27), (0.367, 1.76), (0.6696, 4.02), (0.7086, 22.68)]),
+        ("wall-0016", ", both sides", [(0.4512, 9.81), (0.3197, 1.53), (0.5832, 3.50), (0.6171, 19.75)]),
+        ("room-0039", "", [(1.2841, 27.93), (0.9098, 4.37), (1.6597, 9.96), (1.7563, 56.20)]),
     ] {
         let primer = if s.is_empty() { "Primer, one coat".to_string() } else { "Primer, both sides, one coat".to_string() };
         let names = [format!("Joint compound{s}"), format!("Joint tape{s}"), format!("Board screws{s}"), primer];
@@ -185,7 +188,8 @@ fn the_sample_house_prices_the_new_rows_as_worked_by_hand() {
     // Tile's setting materials and hardwood's paper.
     assert_eq!(line(&est, "room-0041", "Thinset mortar"), (Some(0.6299), Some(15.12), a));
     assert_eq!(line(&est, "room-0041", "Grout"), (Some(0.3025), Some(6.66), a));
-    assert_eq!(line(&est, "room-0039", "Underlayment paper"), (Some(614.7188), Some(73.77), a));
+    // By the roll since contract 411D: 614.7188 / 500 = 1.2294 roll x $58 = $71.31 (was 614.7188 SF at $0.12, $73.77).
+    assert_eq!(line(&est, "room-0039", "Underlayment paper"), (Some(1.2294), Some(71.31), a));
     // How many of each: 26 boards, 3 tile floors, 7 hardwood.
     let count = |p: &dyn Fn(&str) -> bool| est.lines.iter().filter(|l| p(&l.description)).count();
     assert_eq!(count(&|d| d.starts_with("Joint compound")), 26);
@@ -194,10 +198,11 @@ fn the_sample_house_prices_the_new_rows_as_worked_by_hand() {
     assert_eq!(count(&|d| d == "Underlayment paper"), 7);
     // The recap, as worked by hand.
     let row = |c: Class| est.classes.iter().find(|x| x.class == c).and_then(|x| x.total.value).map(|x| (x * 100.0).round() / 100.0);
-    assert_eq!(row(Class::Material), Some(125_536.43));
+    // Contract 411D: -332.24 (demos/yard.md y22).
+    assert_eq!(row(Class::Material), Some(125_204.19));
     assert_eq!(row(Class::Labor), Some(46_734.56));
-    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(358_885.22));
-    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(426_355.64));
+    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(358_552.98));
+    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(425_960.94));
     // 354 Material lines and 121 more (104 beside the board, 6 beside the tile, 7 of paper, 4 hip rafters; the ridge's one for one).
     assert_eq!(est.classes.iter().find(|x| x.class == Class::Material).map(|x| x.total.members), Some(475));
 }

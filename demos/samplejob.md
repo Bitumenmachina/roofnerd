@@ -727,3 +727,29 @@ On the yard's sheet a row every counted line of which holds one waste says it af
 4 in slab" 15 CY, `includes 5 % waste`.
 **Points moved**: s9 reads the Bought whole row too (by hand 410.23); s13's yard row for the slab's concrete reads
 `includes 5 % waste` (it read empty).
+
+## Contract 411D (call 423 point 3, call 429): sheets rounded once on the job; paper, tape and compound by their package; ready-mix by the whole yard
+
+Worked by hand in `demos/yard.md` y22 before it was built. The sheet rows of the starter are worked exact on the line,
+as paint is, and bought whole once on the yard's sheet; the paper is bought by the roll of 500 SF ($58 the roll, made
+up), the tape by the 250 ft roll at 0.37 / 250 = 0.00148 roll/SF ($4.80 the roll), the compound by the 4.5 gal pail at
+0.0094 / 4.5 = 0.002088889 pail/SF ($21.75 the pail); CY is sold whole. Material moves by the lines alone:
+
+| row | was | is | by hand |
+| Gypsum board | 241 sheets, $3,422.20 | 227.2027 sheets worked out, $3,226.30 | the 26 lines' SF x 1.10 / 32 at $14.20, each to the cent |
+| Wall sheathing | 84 sheets, $1,797.60 | 80.75, $1,728.06 | 2,584 SF / 32 at $21.40 |
+| Roof sheathing | 46 sheets, $1,085.60 | 44.0226, $1,038.92 | 1,408.7228 SF / 32 at $23.60 |
+| Underlayment paper | 1,955.8907 SF, $234.71 | 3.9117 rolls, $226.88 | the seven lines / 500 at $58 |
+| Joint compound | 62.1296 gal, $310.65 | 13.8066 pails, $300.33 | 6,609.5252 SF x 0.002088889 at $21.75 |
+| Joint tape | 2,445.5245 LF, $48.91 | 9.7819 rolls, $46.94 | 6,609.5252 SF x 0.00148 at $4.80 |
+
+Material $125,536.43 - $332.24 = **$125,204.19**; the job cost **$358,552.98**; overhead 10 % **$35,855.30**; profit 8 %
+on cost and overhead 394,408.28 x 0.08 = **$31,552.66**; PRICE **$425,960.94**. Bought whole **~+$506.31**, 14 materials
+(y22d). The east wall's board 248 x 1.10 / 32 = 8.525 sheet, $121.06 (was $127.80); the living room's ceiling 21.1310
+sheet, $300.06 (was 22, $312.40); the bath's 1.8404, $26.13 (was 2, $28.40); the living room's paper 1.2294 roll,
+$71.31 (was $73.77); the east wall's compound 248 x 0.002088889 = 0.518 pail $11.27 and tape 0.367 roll $1.76; the
+partition at 24 0.4512 pail $9.81 and 0.3197 roll $1.53; the living room's ceiling 1.2841 pail $27.93 and 0.9098 roll
+$4.37. Screws stay by the lb: no maker's own page sells their box by weight.
+**Points moved**: s9 (the recap and Bought whole), s12 (the board's dollars on the east wall, the living room and the
+bath; the living room's 21.1310 sheet; the yard's Gypsum board 228), s13 (paper, compound and tape on their lines; the
+east wall's to order; the yard's rows of compound, tape and paper).

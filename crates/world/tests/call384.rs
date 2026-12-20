@@ -109,10 +109,12 @@ fn m2_m3_one_price_prices_every_line_made_of_it_with_the_lines_waste_and_the_mat
     let est = view::estimate(&mut job);
     for w in [&one, &two] {
         let s = line(&est, w, "Wall sheathing");
-        assert_eq!((s.priced.value, s.priced.unit.as_str(), s.amount.value), (Some(6.0), "sheet", Some(110.40)));
+        // Worked exact on the line (call 423 point 3): 180 SF / 32 = 5.625 sheet, x $18.40 = $103.50.
+        assert_eq!((s.priced.value, s.priced.unit.as_str(), s.amount.value), (Some(5.625), "sheet", Some(103.50)));
         assert_eq!(s.amount.status, Status::Assumed);
         let g = line(&est, w, "Gypsum board, inside face");
-        assert_eq!((g.priced.value, g.amount.value), (Some(7.0), Some(103.25)));
+        // 180 SF x 1.10 / 32 = 6.1875 sheet, x $14.75 = $91.265625, $91.27.
+        assert_eq!((g.priced.value, g.amount.value), (Some(6.1875), Some(91.27)));
     }
     assert_eq!(line(&est, &one, "Lap siding").amount.value, Some(765.0));
 }
@@ -127,8 +129,9 @@ fn m4_a_suppliers_list_lands_on_every_line_made_of_what_it_names() {
     assert!(brought.not_used[0].1.contains("Cedar shakes"), "{:?}", brought.not_used);
     job.derive();
     let est = view::estimate(&mut job);
-    assert_eq!(line(&est, &one, "Wall sheathing").quotes.get("North Yard").and_then(|d| d.value), Some(107.40));
-    assert_eq!(line(&est, &two, "Gypsum board, inside face").quotes.get("North Yard").and_then(|d| d.value), Some(97.65));
+    // 5.625 sheet x $17.90 = $100.6875, $100.69; 6.1875 sheet x $13.95 = $86.315625, $86.32 (call 423 point 3).
+    assert_eq!(line(&est, &one, "Wall sheathing").quotes.get("North Yard").and_then(|d| d.value), Some(100.69));
+    assert_eq!(line(&est, &two, "Gypsum board, inside face").quotes.get("North Yard").and_then(|d| d.value), Some(86.32));
     assert!(est.suppliers.contains(&"North Yard".to_string()));
     let rows = price_list(&mut job);
     let r = rows.rows.iter().find(|r| r.name == "Lap siding").unwrap();
@@ -148,7 +151,8 @@ fn m5_a_price_typed_on_a_line_made_of_a_material_is_the_lines_own_and_made_of_ti
     let est = view::estimate(&mut job);
     let lap = line(&est, &one, "Lap siding");
     assert_eq!((lap.material.as_deref(), lap.amount.value), (None, Some(900.0)));
-    assert_eq!(line(&est, &two, "Wall sheathing").amount.value, Some(110.40));
+    // 5.625 sheet x $18.40 (call 423 point 3).
+    assert_eq!(line(&est, &two, "Wall sheathing").amount.value, Some(103.50));
     // An "ordered at" typed on a made-of line: the line first takes the material's price and "ordered at" as its own.
     job.set_on_line(&one, "order", Some("Wall sheathing"), Some("30 SF/sheet"), Status::Assumed, "made-up").unwrap();
     job.derive();

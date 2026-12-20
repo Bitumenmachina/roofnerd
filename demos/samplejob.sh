@@ -88,7 +88,7 @@ check s2 "$([ -n "$(dollars "$LABOR")" ] && grep -qE '[0-9.]+ hr' <<<"$LABOR" &&
 echo "== s3"
 E=wall-0011; Q=wall-0016
 got=""; want=""
-for pair in "Studs, 2x6 at 16 in=\$267.15" "Plates, 2x6=\$81.60" "Headers, two plies=\$59.25" "Rough sills, 2x6=\$6.02" "Wall sheathing=\$192.60" "Weather barrier=\$48.23" "Batt insulation=\$235.60" "Lap siding=\$722.10" "Stone veneer wainscot, 3 ft=\$2,660.00" "Gypsum board, inside face=\$127.80" "Paint, inside face, two coats=\$57.04" "Frame and sheathe the wall=\$406.00" "Hang the siding=\$298.80"; do
+for pair in "Studs, 2x6 at 16 in=\$267.15" "Plates, 2x6=\$81.60" "Headers, two plies=\$59.25" "Rough sills, 2x6=\$6.02" "Wall sheathing=\$187.25" "Weather barrier=\$48.23" "Batt insulation=\$235.60" "Lap siding=\$722.10" "Stone veneer wainscot, 3 ft=\$2,660.00" "Gypsum board, inside face=\$121.06" "Paint, inside face, two coats=\$57.04" "Frame and sheathe the wall=\$406.00" "Hang the siding=\$298.80"; do
   got="$got $(amount_of "$EST" "$E" "${pair%%=*}")"; want="$want ${pair#*=}"
 done
 CB="$(block "$EST" "$E" "Corner boards" | sed -n 1p | tr -s ' ')"
@@ -99,7 +99,7 @@ check s3a "$([ "$got" = "$want" ] && [ -n "$CBLF" ] && [ "$CBAMT" = "$CBWANT" ] 
 H1="$(hours_of "$EST" "$E" "Frame and sheathe the wall") $(hours_of "$EST" "$E" "Hang the siding")"
 check s3b "$([ "$H1" = "7.0000 hr 5.5333 hr" ] && echo yes || echo no)" "the east wall's labor: $H1 (by hand 280 / 40 = 7.0000 hr, 166 / 30 = 5.5333 hr)"
 got=""; want=""
-for pair in "Studs, 2x4 at 16 in=\$45.65" "Plates, 2x4=\$26.70" "Gypsum board, both sides=\$113.60" "Paint, both sides=\$49.68" "Frame the partition=\$104.40"; do
+for pair in "Studs, 2x4 at 16 in=\$45.65" "Plates, 2x4=\$26.70" "Gypsum board, both sides=\$105.44" "Paint, both sides=\$49.68" "Frame the partition=\$104.40"; do
   got="$got $(amount_of "$EST" "$Q" "${pair%%=*}")"; want="$want ${pair#*=}"
 done
 ZERO="$(amount_of "$EST" "$Q" "Headers, two plies")"; SILL="$(block "$EST" "$Q" "Rough sills, 2x4")"
@@ -115,9 +115,9 @@ BODY="$(awk -v h="$HEAD" 'got && /./ {print} $0 == h {got=1}' <<<"$SHEET" | grep
 N="$(grep -c . <<<"$BODY")"
 ZEROS="$(awk -F'|' '$2 == "0" || $2 == "0.00" || $2 == "" {print $1}' <<<"$BODY" | tr '\n' ';')"
 UNITS="$(cut -d'|' -f3 <<<"$BODY" | sort -u | tr '\n' ' ')"
-ODD="$(cut -d'|' -f3 <<<"$BODY" | grep -vxE 'sheet|piece|EA|LF|SF|CY|lb|SQ|roll|bundle|gal|bag' | sort -u | tr '\n' ' ')"
+ODD="$(cut -d'|' -f3 <<<"$BODY" | grep -vxE 'sheet|piece|EA|LF|SF|CY|lb|SQ|roll|bundle|gal|bag|pail' | sort -u | tr '\n' ' ')"
 row() { grep -E "^$1\|" <<<"$BODY" | cut -d'|' -f1-3; }
-check s4 "$([ "$N" -gt 20 ] && [ -z "$ZEROS" ] && [ -z "$ODD" ] && [ "$(row "Wall sheathing")" = "Wall sheathing|84|sheet" ] && [ "$(row "Plate, 2x6")" = "Plate, 2x6|66|piece" ] && echo yes || echo no)" "$N rows; units $UNITS; rows of 0: \"$ZEROS\" (by hand none); $(row "Wall sheathing") (by hand 84 sheets); $(row "Plate, 2x6") (by hand 66 pieces: the wet walls are 2x6, call 402)"
+check s4 "$([ "$N" -gt 20 ] && [ -z "$ZEROS" ] && [ -z "$ODD" ] && [ "$(row "Wall sheathing")" = "Wall sheathing|81|sheet" ] && [ "$(row "Plate, 2x6")" = "Plate, 2x6|66|piece" ] && echo yes || echo no)" "$N rows; units $UNITS; rows of 0: \"$ZEROS\" (by hand none); $(row "Wall sheathing") (by hand 2,584 SF / 32 = 80.75, 81 sheets); $(row "Plate, 2x6") (by hand 66 pieces: the wet walls are 2x6, call 402)"
 
 # ---- s5. Five prices typed on that sheet come back and price the job ----
 echo "== s5"
@@ -130,7 +130,7 @@ for back in back.csv back.xlsx; do
   echo "$OUT" > "$T/s5-$back.txt"
   AFTER="$(dollars "$(recap "$("$P" estimate "$JB" 2>&1)" "Material")")"
   MOVED="$(python3 -I -c "import sys; print('%.2f' % (float(sys.argv[2]) - float(sys.argv[1])))" "$BEFORE" "$AFTER")"
-  check "s5 ($back)" "$([ $RC = 0 ] && [ "$(all "$OUT" "  set: 5" "  not used: 0")" = yes ] && [ "$MOVED" = "-615.00" ] && echo yes || echo no)" "exit $RC; $(grep -E '^  (set|not used):' <<<"$OUT" | tr -s ' ' | tr '\n' ';'); the Material row \$$BEFORE to \$$AFTER, moved $MOVED (by hand -615.00: 66 plates, call 402)"
+  check "s5 ($back)" "$([ $RC = 0 ] && [ "$(all "$OUT" "  set: 5" "  not used: 0")" = yes ] && [ "$MOVED" = "-613.36" ] && echo yes || echo no)" "exit $RC; $(grep -E '^  (set|not used):' <<<"$OUT" | tr -s ' ' | tr '\n' ';'); the Material row \$$BEFORE to \$$AFTER, moved $MOVED (by hand -613.36: 66 plates, call 402; the sheathing 80.75 sheets at -\$0.50, line by line -\$40.36, where 84 sheets were -\$42.00)"
 done
 
 # ---- s6. Three yards side by side on a framing material ----
@@ -144,7 +144,7 @@ FRAME="$(block "$EST" "$Q" "Frame the partition" | sed -n 1p | tr -s ' ')"
 KNOWN="$(block "$EST" "$E" "Wall sheathing" | sed -n 1p | tr -s ' ')"
 KEPT="$(block "$EST" "$(grep -oE '^[^ ].*\((fitting-[0-9]+)\)' <<<"$EST" | grep -oE 'fitting-[0-9]+' | sed -n 1p)" "Fitting, installed" | sed -n 1p | tr -s ' ')"
 # Known: a yard's quote (Cedar Flats' sheathing, call 402: the kept lines are the estimator's own, Assumed, and marked).
-check s7 "$([ "$(has "$FRAME" '~$104.40')" = yes ] && [ "$(has "$KNOWN" ' $192.60')" = yes ] && [ "$(has "$KNOWN" '~')" = no ] && [ "$(has "$KEPT" '~$38.00')" = yes ] && echo yes || echo no)" "Assumed: \"$FRAME\"; Known (a yard's): \"$KNOWN\"; a kept line, Assumed: \"$KEPT\""
+check s7 "$([ "$(has "$FRAME" '~$104.40')" = yes ] && [ "$(has "$KNOWN" ' $187.25')" = yes ] && [ "$(has "$KNOWN" '~')" = no ] && [ "$(has "$KEPT" '~$38.00')" = yes ] && echo yes || echo no)" "Assumed: \"$FRAME\"; Known (a yard's): \"$KNOWN\"; a kept line, Assumed: \"$KEPT\""
 
 # ---- s9. The roof framed, the floor not framed twice, the recap as worked by hand (call 402) ----
 echo "== s9"
@@ -153,7 +153,7 @@ FR="$(awk '/\[roof plane\]/ {on=1; next} /^[^ ]/ {on=0} on && /^  Frame the roof
 ONROOF="$(awk '/\[roof\]/ {on=1; next} /^[^ ]/ {on=0} on && /^  [^ ]/' <<<"$EST" | grep -c .)"
 TWICE="$(grep -c 'counted twice' <<<"$EST")"
 FF="$(grep -cE '^  Floor framing ' <<<"$EST")"
-RW=""; for r in "Material=125,536.43" "Bought whole=410.23" "Labor=46,734.56" "Job cost=358,885.22" "Overhead at 10.00 %=35,888.52" "Profit at 8.00 %=31,581.90" "PRICE=426,355.64"; do RW="$RW $(dollars "$(recap "$EST" "${r%%=*}")")/$(tr -d , <<<"${r#*=}")"; done
+RW=""; for r in "Material=125,204.19" "Bought whole=506.31" "Labor=46,734.56" "Job cost=358,552.98" "Overhead at 10.00 %=35,855.30" "Profit at 8.00 %=31,552.66" "PRICE=425,960.94"; do RW="$RW $(dollars "$(recap "$EST" "${r%%=*}")")/$(tr -d , <<<"${r#*=}")"; done
 RWOK="$(awk '{for (i = 1; i <= NF; i++) {split($i, x, "/"); if (x[1] != x[2]) {print "no"; exit}} print "yes"}' <<<"$RW")"
 check s9 "$([ "$RAF" = "14.00 \$257.60;14.00 \$257.60;20.00 \$368.00;20.00 \$368.00;" ] && [ "$FR" = '12.9373 hr $750.36;12.9373 hr $750.36;7.1874 hr $416.87;7.1874 hr $416.87' ] && [ "$ONROOF" = 0 ] && [ "$TWICE" = 0 ] && [ "$FF" = 0 ] && grep -q '841.4611 hr' <<<"$(recap "$EST" "Labor")" && [ "$RWOK" = yes ] && echo yes || echo no)" "the planes' rafters \"$RAF\" (by hand 14, 14, 20, 20 EA; \$257.60, \$257.60, \$368.00, \$368.00); Frame the roof \"$FR\" (by hand 12.9373 hr \$750.36 twice, 7.1874 hr \$416.87 twice); lines on the roof itself $ONROOF, \"counted twice\" $TWICE times (by hand 0 and 0); Floor framing lines $FF (by hand 0); the recap, program/by hand:$RW; Labor $(recap "$EST" "Labor" | grep -oE '[0-9.]+ hr') (by hand 841.4611 hr: 413.0586 + 428.4025, round 7)"
 
@@ -197,23 +197,23 @@ on_thing() { local w="$1"; shift; local said=""; for x in "$@"; do
   [ "$ga" = "$a" ] && { [ -z "$h" ] || [ "$gh" = "$h" ]; } || ga="$ga (off)"
   said="$said $l ${gh:+$gh }$ga;"
 done; echo "$said"; }
-S_E="$(on_thing wall-0011 "Gypsum board, inside face==\$127.80" "Insulate the wall=1.6533 hr=\$79.36" "Hang and finish the board=8.2667 hr=\$462.94" "Paint the inside face=2.4800 hr=\$128.96")"
+S_E="$(on_thing wall-0011 "Gypsum board, inside face==\$121.06" "Insulate the wall=1.6533 hr=\$79.36" "Hang and finish the board=8.2667 hr=\$462.94" "Paint the inside face=2.4800 hr=\$128.96")"
 S_Q="$(on_thing wall-0016 "Hang and finish the board=7.2000 hr=\$403.20" "Paint both sides=2.1600 hr=\$112.32")"
-S_L="$(on_thing room-0039 "Ceiling board==\$312.40" "Ceiling paint, two coats==\$141.39" "Hang and finish the ceiling=24.5888 hr=\$1,376.97" "Paint the ceiling=7.6840 hr=\$399.57" "Lay the flooring=24.5888 hr=\$1,376.97")"
-S_B="$(on_thing room-0041 "Ceiling board==\$28.40" "Ceiling paint, two coats==\$12.31" "Hang and finish the ceiling=2.1416 hr=\$119.93" "Paint the ceiling=0.6692 hr=\$34.80" "Lay the flooring=4.4616 hr=\$249.85")"
+S_L="$(on_thing room-0039 "Ceiling board==\$300.06" "Ceiling paint, two coats==\$141.39" "Hang and finish the ceiling=24.5888 hr=\$1,376.97" "Paint the ceiling=7.6840 hr=\$399.57" "Lay the flooring=24.5888 hr=\$1,376.97")"
+S_B="$(on_thing room-0041 "Ceiling board==\$26.13" "Ceiling paint, two coats==\$12.31" "Hang and finish the ceiling=2.1416 hr=\$119.93" "Paint the ceiling=0.6692 hr=\$34.80" "Lay the flooring=4.4616 hr=\$249.85")"
 S_K="$(on_thing room-0040 "Set the cabinets and tops=16.0000 hr=\$896.00")"
 grep -qF "(off)" <<<"$S_E$S_Q$S_L$S_B$S_K" && OK=no
 # The living room's board in whole sheets; every new labor line marked Assumed (~) on its amount.
 SHEETS="$(block "$EST" room-0039 "Ceiling board" | sed -n 1p | grep -oE '[0-9.]+ sheet' | sed -n 1p)"
-[ "$SHEETS" = "22.00 sheet" ] || OK=no
+[ "$SHEETS" = "21.1310 sheet" ] || OK=no
 UNMARKED="$(grep -E '^  (Insulate the wall|Hang and finish the board|Paint the inside face|Paint both sides|Hang and finish the ceiling|Paint the ceiling|Lay the flooring|Set the cabinets and tops) ' <<<"$EST" | grep -vc '~\$')"
 NEWLAB="$(grep -cE '^  (Insulate the wall|Hang and finish the board|Paint the inside face|Paint both sides|Hang and finish the ceiling|Paint the ceiling|Lay the flooring|Set the cabinets and tops) ' <<<"$EST")"
 [ "$UNMARKED" = 0 ] && [ "$NEWLAB" = 71 ] || OK=no
 OLD="$(grep -cE '^  (Ceiling, gypsum board and paint|Gypsum board, hung and finished) ' <<<"$EST")"
 [ "$OLD" = 0 ] || OK=no
 GB="$(row "Gypsum board")"; PT="$(row "Paint")"; CR="$(grep -c '^Ceiling, gypsum board and paint|' <<<"$BODY")"
-[ "$GB" = "Gypsum board|241|sheet" ] && [ "$PT" = "Paint|34|gal" ] && [ "$CR" = 0 ] || OK=no
-check s12 "$OK" "the east wall (wall-0011):$S_E (by hand \$127.80; 1.6533 hr \$79.36; 8.2667 hr \$462.94; 2.4800 hr \$128.96); the partition at 24 (wall-0016):$S_Q (by hand 7.2000 hr \$403.20; 2.1600 hr \$112.32); the living room (room-0039):$S_L board $SHEETS (by hand 22 sheets \$312.40; \$141.39; 24.5888 hr \$1,376.97; 7.6840 hr \$399.57; 24.5888 hr \$1,376.97); the bath (room-0041):$S_B (by hand \$28.40; \$12.31; 2.1416 hr \$119.93; 0.6692 hr \$34.80; 4.4616 hr \$249.85); the kitchen (room-0040):$S_K (by hand 16.0000 hr \$896.00); new labor lines $NEWLAB, not marked Assumed $UNMARKED (by hand 71 and 0); old ceiling or board lines $OLD (by hand 0); the yard's sheet: $GB, $PT, ceiling rows $CR (by hand 241 sheets, 34 gal: 33.0479 bought whole, call 411; 0)"
+[ "$GB" = "Gypsum board|228|sheet" ] && [ "$PT" = "Paint|34|gal" ] && [ "$CR" = 0 ] || OK=no
+check s12 "$OK" "the east wall (wall-0011):$S_E (by hand 248 x 1.10 / 32 = 8.525 sheet \$121.06; 1.6533 hr \$79.36; 8.2667 hr \$462.94; 2.4800 hr \$128.96); the partition at 24 (wall-0016):$S_Q (by hand 7.2000 hr \$403.20; 2.1600 hr \$112.32); the living room (room-0039):$S_L board $SHEETS (by hand 614.7188 x 1.10 / 32 = 21.1310 sheets \$300.06; \$141.39; 24.5888 hr \$1,376.97; 7.6840 hr \$399.57; 24.5888 hr \$1,376.97); the bath (room-0041):$S_B (by hand 1.8404 sheet \$26.13; \$12.31; 2.1416 hr \$119.93; 0.6692 hr \$34.80; 4.4616 hr \$249.85); the kitchen (room-0040):$S_K (by hand 16.0000 hr \$896.00); new labor lines $NEWLAB, not marked Assumed $UNMARKED (by hand 71 and 0); old ceiling or board lines $OLD (by hand 0); the yard's sheet: $GB, $PT, ceiling rows $CR (by hand 241 sheets, 34 gal: 33.0479 bought whole, call 411; 0)"
 
 # ---- s13. The roof's members, waste, and what a finisher buys beside the board (call 410 point 5 (c), contract 410C; round 8) ----
 echo "== s13"
@@ -222,25 +222,25 @@ S_R="$(on_thing ridge-0085 "Ridge board, 2x10==\$30.00" "Ridge cap and vent==\$1
 S_H="$(on_thing hip-0081 "Hip rafter, 2x10==\$56.25" "Hip cap==\$288.00")"
 STEEL="$(grep -cE '^  Steel ridge beam ' <<<"$EST")"; HIPS="$(grep -cE '^  Hip rafter, 2x10 ' <<<"$EST")"
 [ "$STEEL" = 0 ] && [ "$HIPS" = 4 ] || OK=no
-S_W="$(on_thing room-0039 "Hardwood flooring==\$5,034.55" "Underlayment paper==\$73.77")$(on_thing room-0041 "Tile flooring==\$376.92" "Thinset mortar==\$15.12" "Grout==\$6.66")$(on_thing floor-0009 "Concrete, 4 in slab==\$2,475.00")"
+S_W="$(on_thing room-0039 "Hardwood flooring==\$5,034.55" "Underlayment paper==\$71.31")$(on_thing room-0041 "Tile flooring==\$376.92" "Thinset mortar==\$15.12" "Grout==\$6.66")$(on_thing floor-0009 "Concrete, 4 in slab==\$2,475.00")"
 WQ="$(block "$EST" room-0039 "Hardwood flooring" | sed -n 1p | grep -oE '[0-9,]+\.[0-9]+ SF' | sed -n 1p) $(block "$EST" room-0041 "Tile flooring" | sed -n 1p | grep -oE '[0-9,]+\.[0-9]+ SF' | sed -n 1p) $(block "$EST" floor-0009 "Concrete, 4 in slab" | sed -n 1p | grep -oE '[0-9,]+\.[0-9]+ CY' | sed -n 1p)"
 [ "$WQ" = "645.4547 SF 58.8930 SF 15.00 CY" ] || OK=no
-S_E="$(on_thing wall-0011 "Joint compound==\$11.66" "Joint tape==\$1.84" "Board screws==\$4.02" "Primer, one coat==\$22.68")"
-S_Q="$(on_thing wall-0016 "Joint compound, both sides==\$10.15" "Joint tape, both sides==\$1.60" "Board screws, both sides==\$3.50" "Primer, both sides, one coat==\$19.75")"
-S_C="$(on_thing room-0039 "Joint compound==\$28.89" "Joint tape==\$4.55" "Board screws==\$9.96" "Primer, one coat==\$56.20")"
+S_E="$(on_thing wall-0011 "Joint compound==\$11.27" "Joint tape==\$1.76" "Board screws==\$4.02" "Primer, one coat==\$22.68")"
+S_Q="$(on_thing wall-0016 "Joint compound, both sides==\$9.81" "Joint tape, both sides==\$1.53" "Board screws, both sides==\$3.50" "Primer, both sides, one coat==\$19.75")"
+S_C="$(on_thing room-0039 "Joint compound==\$27.93" "Joint tape==\$4.37" "Board screws==\$9.96" "Primer, one coat==\$56.20")"
 grep -qF "(off)" <<<"$S_R$S_H$S_W$S_E$S_Q$S_C" && OK=no
 # What each orders, from the wall's own figures (`show`, to four places: the estimate sheet prints a figure within half a
 # thousandth of two places at two, 0.6696 lb as 0.67).
 SHOWN="$("$P" show "$J" wall-0011)"
 EQ="$(for l in "Joint compound" "Joint tape" "Board screws" "Primer, one coat"; do grep -F "to order: $l " <<<"$SHOWN" | sed -n 1p | sed "s/.*to order: $l *//"; done | paste -sd';')"
-[ "$EQ" = "2.3312 gal;91.76 LF;0.6696 lb;0.7086 gal" ] || EQ="$EQ (off)"
+[ "$EQ" = "0.518 pail;0.367 roll;0.6696 lb;0.7086 gal" ] || EQ="$EQ (off)"
 grep -qF "(off)" <<<"$EQ" && OK=no
 # The yard's sheet: what is sold whole bought whole on the job's total, its figure in the Note; the rest as worked out.
 yard() { local r n; r="$(row "$1")"; n="$(grep -E "^$1\|" <<<"$BODY" | cut -d'|' -f5)"; echo "$r|${n%%;*}"; }
 YS="$(for m in "Joint compound" "Joint tape" "Board screws" "Primer" "Thinset mortar" "Grout" "Underlayment paper" "Ridge board, 2x10" "Hip rafter, 2x10" "Concrete, 4 in slab"; do yard "$m"; done | paste -sd';')"
-YW='Joint compound|63|gal|62.1296 gal worked out;Joint tape|2445.5245|LF|;Board screws|17.8457|lb|;Primer|19|gal|18.8844 gal worked out;Thinset mortar|2|bag|1.8826 bag worked out;Grout|1|bag|0.9041 bag worked out;Underlayment paper|1955.8907|SF|;Ridge board, 2x10|12|LF|;Hip rafter, 2x10|90|LF|;Concrete, 4 in slab|15|CY|includes 5 % waste'
+YW='Joint compound|14|pail|13.8066 pail worked out;Joint tape|10|roll|9.7819 roll worked out;Board screws|17.8457|lb|;Primer|19|gal|18.8844 gal worked out;Thinset mortar|2|bag|1.8826 bag worked out;Grout|1|bag|0.9041 bag worked out;Underlayment paper|4|roll|3.9117 roll worked out;Ridge board, 2x10|12|LF|;Hip rafter, 2x10|90|LF|;Concrete, 4 in slab|15|CY|includes 5 % waste'
 [ "$YS" = "$YW" ] || OK=no
-check s13 "$OK" "the ridge (ridge-0085):$S_R steel beam lines $STEEL (by hand \$30.00, \$174.00, none); a hip (hip-0081):$S_H hip rafter lines $HIPS (by hand \$56.25, \$288.00, 4); with waste:$S_W $WQ (by hand 645.4547 SF \$5,034.55, paper \$73.77; 58.8930 SF \$376.92, thinset \$15.12, grout \$6.66; 15 CY \$2,475.00); the east wall:$S_E $EQ (by hand 2.3312 gal \$11.66; 91.76 LF \$1.84; 0.6696 lb \$4.02; 0.7086 gal \$22.68); the partition at 24:$S_Q (by hand \$10.15; \$1.60; \$3.50; \$19.75); the living room's ceiling:$S_C (by hand \$28.89; \$4.55; \$9.96; \$56.20); the yard's sheet: $YS (by hand $YW)"
+check s13 "$OK" "the ridge (ridge-0085):$S_R steel beam lines $STEEL (by hand \$30.00, \$174.00, none); a hip (hip-0081):$S_H hip rafter lines $HIPS (by hand \$56.25, \$288.00, 4); with waste:$S_W $WQ (by hand 645.4547 SF \$5,034.55, paper 1.2294 roll \$71.31; 58.8930 SF \$376.92, thinset \$15.12, grout \$6.66; 15 CY \$2,475.00); the east wall:$S_E $EQ (by hand 248 x 0.002088889 = 0.518 pail \$11.27; 248 x 0.00148 = 0.367 roll \$1.76; 0.6696 lb \$4.02; 0.7086 gal \$22.68); the partition at 24:$S_Q (by hand 0.4512 pail \$9.81; 0.3197 roll \$1.53; \$3.50; \$19.75); the living room's ceiling:$S_C (by hand 1.2841 pail \$27.93; 0.9098 roll \$4.37; \$9.96; \$56.20); the yard's sheet: $YS (by hand $YW)"
 
 # ---- s8. Nothing else moved ----
 echo "== s8"

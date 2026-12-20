@@ -1,6 +1,8 @@
 //! Call 392: a price typed on a line prices its material, where the material has none. The job and the figures are
 //! `demos/typed.md`'s, worked by hand there: two made-up walls, each 180.00 SF; wall sheathing 6 sheets a wall, gypsum
-//! board 7 sheets a wall. Every name, price and figure is invented.
+//! board 7 sheets a wall. Every name, price and figure is invented. Since call 423 point 3 (contract 411D) a sheet is
+//! worked exact on the line: wall sheathing 180 / 32 = 5.625 sheet a wall ($18.40: $103.50; $20: $112.50; $19: $106.875,
+//! $106.88), gypsum board 180 x 1.10 / 32 = 6.1875 sheet a wall ($14.75: $91.265625, $91.27).
 
 #[allow(dead_code)]
 mod common;
@@ -73,8 +75,8 @@ fn t1_a_price_typed_on_a_line_prices_its_material_and_every_line_made_of_it() {
     let said = done.said.join("\n");
     assert!(said.contains("the estimator's price for Wall sheathing prices 2 lines on 2 things"), "{said}");
     assert!(!said.contains("no longer follows"), "{said}");
-    assert_eq!(amount(&mut job, &one, SHEATHING), Some(110.40));
-    assert_eq!(amount(&mut job, &two, SHEATHING), Some(110.40));
+    assert_eq!(amount(&mut job, &one, SHEATHING), Some(103.50));
+    assert_eq!(amount(&mut job, &two, SHEATHING), Some(103.50));
     assert_eq!(listed(&mut job, SHEATHING), (Some(18.40), Status::Assumed, "made-up".to_string()));
     assert_eq!(made_of(&mut job, &one, SHEATHING).as_deref(), Some(SHEATHING));
     // The same road and the same words as the price set by the material's name.
@@ -93,7 +95,7 @@ fn t1_set_on_line_takes_the_rule_whoever_calls_it() {
     let (mut job, one, two) = two_walls();
     job.set_on_line(&one, "unit_cost", Some(SHEATHING), Some("$18.40"), A, "made-up").unwrap();
     job.derive();
-    assert_eq!(amount(&mut job, &two, SHEATHING), Some(110.40));
+    assert_eq!(amount(&mut job, &two, SHEATHING), Some(103.50));
     assert_eq!(made_of(&mut job, &one, SHEATHING).as_deref(), Some(SHEATHING));
 }
 
@@ -104,14 +106,14 @@ fn t2_typed_again_where_the_material_has_a_price_it_is_the_lines_own() {
     let again = job.set_on_line_priced(&one, "unit_cost", Some(SHEATHING), Some("$20"), A, "made-up").unwrap();
     assert!(again.is_none(), "the material had a price: the line's own");
     job.derive();
-    assert_eq!(amount(&mut job, &one, SHEATHING), Some(120.00));
-    assert_eq!(amount(&mut job, &two, SHEATHING), Some(110.40));
+    assert_eq!(amount(&mut job, &one, SHEATHING), Some(112.50));
+    assert_eq!(amount(&mut job, &two, SHEATHING), Some(103.50));
     assert_eq!(listed(&mut job, SHEATHING).0, Some(18.40));
     assert_eq!(made_of(&mut job, &one, SHEATHING), None);
     // t3: tied back.
     job.set_made_of(&one, Some(SHEATHING), SHEATHING).unwrap();
     job.derive();
-    assert_eq!(amount(&mut job, &one, SHEATHING), Some(110.40));
+    assert_eq!(amount(&mut job, &one, SHEATHING), Some(103.50));
 }
 
 #[test]
@@ -141,7 +143,7 @@ fn t5_the_unit_is_the_materials() {
     let done = job.set_on_line_priced(&two, "unit_cost", Some(GYPSUM), Some("$14.75/sheet"), A, "made-up").unwrap();
     assert!(done.is_some());
     job.derive();
-    assert_eq!(amount(&mut job, &two, GYPSUM), Some(103.25));
+    assert_eq!(amount(&mut job, &two, GYPSUM), Some(91.27));
     assert_eq!(amount(&mut job, &one, GYPSUM), Some(0.0));
     assert_eq!(listed(&mut job, "Gypsum board").0, Some(14.75));
 }
@@ -195,7 +197,7 @@ fn t7_saved_and_opened_the_job_is_as_it_was() {
     let (mut opened, _) = load(&text).unwrap();
     opened.derive();
     assert_eq!(made_of(&mut opened, &one, SHEATHING), None);
-    assert_eq!(amount(&mut opened, &one, SHEATHING), Some(120.00));
+    assert_eq!(amount(&mut opened, &one, SHEATHING), Some(112.50));
     assert_eq!(amount(&mut opened, &two, SHEATHING), None);
     assert_eq!(listed(&mut opened, SHEATHING).0, None);
     assert_eq!(without_stamp(&save(&mut opened)), without_stamp(&text));
@@ -262,8 +264,8 @@ fn the_materials_own_figure_typed_on_a_line_that_follows_it_changes_nothing() {
     }
     set_price(&mut job, SHEATHING, None, Some("$19.00/sheet"), Entered { status: A, source: "made-up" }).unwrap();
     job.derive();
-    assert_eq!(amount(&mut job, &one, SHEATHING), Some(114.00));
-    assert_eq!(amount(&mut job, &two, SHEATHING), Some(114.00));
+    assert_eq!(amount(&mut job, &one, SHEATHING), Some(106.88));
+    assert_eq!(amount(&mut job, &two, SHEATHING), Some(106.88));
     // A figure that differs by a cent is the line's own.
     assert!(job.set_on_line_priced(&two, "unit_cost", Some(SHEATHING), Some("$19.01"), A, "made-up").unwrap().is_none());
     assert_eq!(made_of(&mut job, &two, SHEATHING), None);

@@ -71,13 +71,15 @@ pub const OWN_PRICES: [(&str, &str); 27] = [
     // Contract 410C.
     ("Ridge board, 2x10", "$2.50/LF"),
     ("Hip rafter, 2x10", "$2.50/LF"),
-    ("Joint compound", "$5/gal"),
-    ("Joint tape", "$0.02/LF"),
+    // By the pail of 4.5 gal and the roll of 250 ft, as the starter orders them (contract 411D).
+    ("Joint compound", "$21.75/pail"),
+    ("Joint tape", "$4.80/roll"),
     ("Board screws", "$6/lb"),
     ("Primer", "$32/gal"),
     ("Thinset mortar", "$24/bag"),
     ("Grout", "$22/bag"),
-    ("Underlayment paper", "$0.12/SF"),
+    // By the roll of 500 SF, as the starter orders it (contract 411D).
+    ("Underlayment paper", "$58/roll"),
 ];
 
 /// A Material line of the starter that names no material: the material it is made of here (added by the `material` verb,

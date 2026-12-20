@@ -68,3 +68,10 @@ line "no longer follows").
 - **t12, no number in a refusal.** '$18.40' typed with an empty source on
   an unpriced material's line: refused, the job as it was, and the words
   name "Wall sheathing" and no "material-" number.
+
+## Contract 411D (call 423 point 3, call 429): what moved here
+
+A sheet is worked exact on the line now and bought whole once on the yard's sheet. Each wall is 180 SF: its sheathing
+180 / 32 = 5.625 sheet, at $18.40 $103.50 (was 6 sheets, $110.40), at $20 $112.50 (was $120.00), at $19.00 $106.875,
+$106.88 (was $114.00); its board 180 x 1.10 / 32 = 6.1875 sheet, at $14.75 $91.265625, $91.27 (was 7 sheets, $103.25).
+Points moved: t1b, t2, t3, t5b, t6, t10c, by those figures; the road and the words of each are as they were.

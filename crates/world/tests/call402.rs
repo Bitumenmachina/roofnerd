@@ -101,10 +101,12 @@ fn a_wet_wall_of_2x6_and_a_floor_framed_once_come_to_the_figures_worked_by_hand(
         (s("Plates, 2x6"), Some(s("Plate, 2x6")), Some(36.0), Some(3.0), s("piece")),
         (s("Headers, two plies"), Some(s("Header")), Some(0.0), Some(0.0), s("LF")),
         (s("Rough sills, 2x6"), Some(s("Sill, 2x6")), Some(0.0), Some(0.0), s("LF")),
-        (s("Gypsum board, both sides"), Some(s("Gypsum board")), Some(216.0), Some(8.0), s("sheet")),
+        // Worked exact on the line since contract 411D: 216 x 1.10 / 32 = 7.425 sheet; tape 216 x 0.00148 = 0.31968,
+        // 0.3197 roll; compound 216 x 0.002088889 = 0.4512 pail (USG's rate over the package).
+        (s("Gypsum board, both sides"), Some(s("Gypsum board")), Some(216.0), Some(7.425), s("sheet")),
         // Contract 410C: beside the board, what a finisher buys; before the paint, its primer (demos/starterrows.md, round 3).
-        (s("Joint compound, both sides"), Some(s("Joint compound")), Some(216.0), Some(2.0304), s("gal")),
-        (s("Joint tape, both sides"), Some(s("Joint tape")), Some(216.0), Some(79.92), s("LF")),
+        (s("Joint compound, both sides"), Some(s("Joint compound")), Some(216.0), Some(0.4512), s("pail")),
+        (s("Joint tape, both sides"), Some(s("Joint tape")), Some(216.0), Some(0.3197), s("roll")),
         (s("Board screws, both sides"), Some(s("Board screws")), Some(216.0), Some(0.5832), s("lb")),
         (s("Primer, both sides, one coat"), Some(s("Primer")), Some(216.0), Some(0.6171), s("gal")),
         (s("Paint, both sides"), Some(s("Paint")), Some(216.0), Some(1.08), s("gal")),

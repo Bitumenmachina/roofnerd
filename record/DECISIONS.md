@@ -20346,3 +20346,128 @@ away a row or an assembly of the starter names, in its hand-back, every
 demonstration that holds a count or a list of them, the window's
 included (`grep -ln "line items\|assemblies ==" demos/*.sh`), and the lead
 runs those before the piece is accepted.
+
+## Call 431: the bearing was judged; one claim broke; what is mended and what waits (2026-12-20)
+
+A judge on Opus that did not build it, briefed as a framer, an estimator
+and a structural engineer, worked call 428 by hand and on the program of
+7de795d4. Its notes are `record/research/judgment-bearing-1220.md`. The
+arithmetic held on every shape it tried (off centre, two and three
+bearings, skewed, partway, L, U, the long way). Claim (d), a figure as
+sure as the least sure thing under it, **broke**: a floor that says it
+does not know what its joists bear on showed whole joists as Known. What
+is decided, by the judge's numbers:
+
+1. **F9, said and not known.** A floor whose bearing is set Unknown has
+   its count, its length and its longest piece Assumed at best, and they
+   say `what these bear on is not known`.
+2. **F5, F6, a piece too short to be a joist.** A cut that would leave a
+   piece under 4 ft is not made: the joist runs on over that bearing. 4 ft
+   is half the shortest stick a yard stocks; a framer laps over the next
+   bearing before he cuts one that short (a hall's two walls 3 ft apart
+   take one lap, not three pieces). Where two cuts leave a short piece
+   between them, it joins the shorter of its neighbours. The figures say
+   `no joist is cut at <name>: a piece there would be under 4 ft`, and stay
+   as sure as they were: the joists do bear on it. This replaces call 428's
+   6 in. **Changes call 428 as built:** a bearing within 4 ft of the
+   joists' ends, or of another bearing, no longer cuts.
+3. **Crossed and not crossed.** `<name> cuts none of these joists` is
+   replaced by `no joist crosses <name>`, said only where none does; that
+   still leaves the figures Assumed at best. A wall under the joists' ends
+   is crossed, cuts nothing, and is no contradiction.
+4. **F14, what does not reach the floor.** The top of what is named is
+   compared with the floor's level: over it by more than an inch, or more
+   than 2 ft under it (the depth of a deep floor truss), it is refused at
+   `set` (`<name> stops 9.00 ft under this floor`, `<name> tops out 8.00 ft
+   above this floor's level`) and, where the job changes after, the figures
+   say so and are Assumed at best. A beam drawn on the floor's own level
+   is held to the same.
+5. **F12, said not bearing.** A wall said not bearing is refused as a
+   bearing (`<name> is said not bearing`). Said not bearing after a floor
+   named it, the floor's figures say so and are Assumed at best, and the
+   cautions of `carries` hold the pair.
+6. **F13, a bearing that comes down.** The cut stays (the joists over a
+   wall to demolish are cut there today); the figures say `<name> comes
+   down` and are Assumed at best.
+7. **F8, a price per EA.** Where joists are cut the figures say `an EA is
+   one piece between bearings`: it prints under the line on the estimate.
+   The count by stock length, which is what a price per EA wants, is point
+   12.
+8. **F10, the lap.** Joists from opposite sides lap 3 in over a bearing or
+   are spliced (IRC R502.6.1, read from the ICC's page of chapter 5 and
+   two inspectors' guides). The lengths here are to the bearing's line,
+   and the band at the outer end is not taken off; the two cancel on a
+   floor with one bearing and do not between two. The figures say `the lap
+   over a bearing is not in these lengths`. The stock length, with the lap
+   on and the band off, is point 12. **Call 428's "cutting adds and loses
+   nothing" stands as the arithmetic, and is said to leave the lap out.**
+9. **F1, the name on the screen.** A bearing is named by its path or by
+   what `show` calls it, in any capitals, and is held by its path. Two
+   things called alike are refused with both paths.
+10. **F11.** `carries` says `bearing not said on the wall itself` of a
+    wall a floor names.
+11. **The band.** The rim's length does not turn on what the joists bear
+    on: it no longer goes Assumed with the bearing, and carries none of
+    the bearing's notes.
+12. **Not mended here, and where each goes.** Pieces by stock length (F3,
+    and the whole answer to F8 and F10): the yard's rows, part two, "a
+    length from the member". A joist over 20 ft said with no word (F7):
+    contract 410D. The 6 in a bearing's line is taken past its end (F4)
+    stays: the wall it meets is up to 12 in thick and the joist beside it
+    stands on that wall; a wall that ends free bears one joist it may not,
+    and that is said in STATUS. VIF's dollars on a wall to demolish (F13,
+    second half), `remove` naming the floor that named what it removed, no
+    verb to redraw a floor's outline: STATUS, not right. Decimal feet,
+    "figures worked out again on", the flag mark set against a word in
+    `vif`: the words pass. The old name in `show`'s heading and the file's
+    keys: call 409's commit.
+
+Tests `call428` b4 moves by points 2 and 3 (the wall 3 in from the joists'
+ends is crossed and cuts nothing: Known, and said); b10 to b16 are new.
+`demos/bearing.md` and its script move the same words.
+
+## Call 432: 411D carried onto the branch as built; board screws stay by the pound (2026-12-20)
+
+Contract 411D's second round (call 429's rulings) is on the branch, run by
+the lead, not yet judged or accepted. As built:
+
+1. **Sheets are exact on the line and whole at the order.** The starter's
+   nineteen sheet rows (gypsum board, wall and roof sheathing, subfloor) no
+   longer round wall by wall: a line holds what it works out to, and the
+   yard's sheet rounds once on the job. Gypsum board is 228 sheets where it
+   was 241 (227.2027 worked out), wall sheathing 81 (84), roof sheathing 45
+   (46), subfloor 35.
+2. **Tape by the roll, compound by the pail, paper by the roll.** One
+   figure a row, worked from the rate and the package, and the where-from
+   names both: joint tape `0.00148 roll/SF` (370 ft a 1,000 SF over a 250 ft
+   roll, USG's sheet J1736); joint compound `0.002088889 pail/SF` (0.0094
+   gal/SF over a 4.5 gal pail, USG's catalog J1424); underlayment paper by
+   the 500 SF roll (the maker's page). Made-up prices in the sample: tape
+   $4.80/roll, compound $21.75/pail, paper $58/roll.
+3. **Board screws stay by the pound.** The worker opened five makers' pages
+   and USG's catalog: each sells a box by count, none by weight, and the
+   row's rate is by weight. A box wants a third figure no page gives. The
+   row is as it was; a box of screws is the yard's to say when it prices,
+   and goes with ordering (call 379).
+4. **Ready-mix by the whole yard.** `CY` joins the units bought whole (20
+   of them): 25 CY where 24.6816 is worked out. The pad's concrete takes
+   5 % waste as the footing's does.
+5. **A note is said once.** `said_once` joins a row's notes that say the
+   same thing of several places; the Note column wraps in the workbook.
+
+**The sample's figures** (`sixteen --assembled`): Material $125,204.19 (was
+$125,536.43), job cost $358,552.98, overhead $35,855.30, profit
+$31,552.66, price $425,960.94 (was $426,355.64); bought whole adds
+~$506.31 on 14 materials (was $410.23 on 8). Every total of the assembled
+sample moves by the same constants: Material and job cost -332.24,
+overhead -33.22, profit -29.24, price -394.70. The plain sample is as it
+was (880d9fd3c364b5f7).
+
+**Expectations moved, by call 429 point 2:** in `call384`, `389`, `392`,
+`399`, `402`, `410`, `410b`, `410c`, `411`, `411b` and the cli's `call389`,
+`392`, `410`, each by a figure worked by hand in the worker's notes; tests
+about the rule (a line marked whole is bought whole on the line) mark
+their own line whole and keep their assertions. The lead read the diff:
+no test removed, renamed or skipped, no tolerance widened. Demonstrations
+moved the same way: `yard` (y22 new), `samplejob`, `starterrows`, `typed`,
+`madeof`, `unitprice`, `library`, `pricedas`, `pricedas2`.

@@ -71,6 +71,9 @@ pub struct OutSheet {
     pub head: usize,
     /// How wide each column is best shown, in characters.
     pub widths: Vec<f64>,
+    /// The columns whose words wrap in a workbook, so that none is cut at the column's edge (the yard's Note, call 419
+    /// point 7).
+    pub wrap: Vec<usize>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -94,9 +97,10 @@ impl Lens {
 /// The units a material is sold whole by, on the yard's sheet (call 411 point 3): a counter pulls a whole roll, a whole
 /// gallon, a whole sheet. Their plurals too, whatever the capitals, and the ways a counter writes them (call 418 point 5:
 /// gallon, bx, ctn and carton, bdl, rl, sht; each, ea, pc and pcs are EA, read as a price list's row reads them, call
-/// 390). A unit of measure (LF, SF, SY, CY, BF, lb, SQ) is not here: a counter cuts it or a plant batches it, and a yard
-/// sells a roof by the bundle, not the square; nor is a unit not named, which is left as worked out.
-pub const SOLD_WHOLE: [&str; 19] = ["EA", "piece", "sheet", "sht", "roll", "rl", "gal", "gallon", "qt", "box", "bx", "carton", "ctn", "bag", "bundle", "bdl", "pail", "tube", "case"];
+/// 390). Ready-mix is ordered by the whole yard (call 423 point 3, contract 411D): CY is here. Another unit of measure (LF,
+/// SF, SY, BF, lb, SQ) is not: a counter cuts it, and a yard sells a roof by the bundle, not the square; nor is a unit not
+/// named, which is left as worked out.
+pub const SOLD_WHOLE: [&str; 20] = ["EA", "piece", "sheet", "sht", "roll", "rl", "gal", "gallon", "qt", "box", "bx", "carton", "ctn", "bag", "bundle", "bdl", "pail", "tube", "case", "CY"];
 
 /// Whether a material bought by this unit is sold whole (call 411 point 3), the unit read through the words a price
 /// list's row takes for a counter's count (`tables::list_unit`).
@@ -115,6 +119,43 @@ pub fn bought_whole(total: f64, unit: &str) -> (f64, Option<f64>) {
     } else {
         (held, None)
     }
+}
+
+/// What the lines of a row rest on, as the yard's Note says it (call 419 point 7): each place's note taken part by part
+/// (`; ` parts them), a part many places share said once after its places (`wall 1, wall 2, wall 5: a count is whole`),
+/// parts held by the same places said together, a part one place holds said as it was. A count's rounding is the same
+/// part on every place (`a count is whole`); on one place alone it keeps its figures (`7.3333 rounded up to 8: a count is
+/// whole`). In the order each part is first met.
+pub fn said_once(notes: &[(String, String)]) -> String {
+    const COUNT: &str = ": a count is whole";
+    // Each part: what it is said as when shared, the places that hold it, and what each said.
+    let mut parts: Vec<(String, Vec<String>, Vec<String>)> = Vec::new();
+    for (place, note) in notes {
+        for part in note.split("; ").filter(|p| !p.is_empty()) {
+            let key = if part.ends_with(COUNT) && part.contains(" rounded up to ") { COUNT[2..].to_string() } else { part.to_string() };
+            match parts.iter_mut().find(|p| p.0 == key) {
+                Some(p) => {
+                    if !p.1.contains(place) {
+                        p.1.push(place.clone());
+                    }
+                    if !p.2.iter().any(|s| s == part) {
+                        p.2.push(part.to_string());
+                    }
+                }
+                None => parts.push((key, vec![place.clone()], vec![part.to_string()])),
+            }
+        }
+    }
+    // Parts held by the same places go under them together.
+    let mut groups: Vec<(Vec<String>, Vec<String>)> = Vec::new();
+    for (key, places, said) in parts {
+        let texts = if places.len() == 1 { said } else { vec![key] };
+        match groups.iter_mut().find(|g| g.0 == places) {
+            Some(g) => g.1.extend(texts),
+            None => groups.push((places, texts)),
+        }
+    }
+    groups.iter().map(|(places, texts)| format!("{}: {}", places.join(", "), texts.join("; "))).collect::<Vec<_>>().join("; ")
 }
 
 /// The rows of the yard's sheet (call 389, M5b): the estimate's Material lines that are on, by what is bought and the
@@ -395,7 +436,7 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
             }),
         ]);
     }
-    let sheet = OutSheet { name: "Estimate".into(), rows, head: HEAD, widths: vec![22.0, 44.0, 18.0, 12.0, 7.0, 11.0, 13.0, 10.0, 60.0, 34.0] };
+    let sheet = OutSheet { name: "Estimate".into(), rows, head: HEAD, widths: vec![22.0, 44.0, 18.0, 12.0, 7.0, 11.0, 13.0, 10.0, 60.0, 34.0], wrap: vec![] };
     if !formulas {
         return vec![sheet];
     }
@@ -558,8 +599,8 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
     }
     let mut out = vec![
         sheet,
-        OutSheet { name: "Recap".into(), rows: recap, head: 2, widths: vec![46.0, 14.0, 8.0, 10.0, 60.0] },
-        OutSheet { name: "Divisions".into(), rows: by_division, head: 2, widths: vec![40.0, 14.0, 8.0, 60.0] },
+        OutSheet { name: "Recap".into(), rows: recap, head: 2, widths: vec![46.0, 14.0, 8.0, 10.0, 60.0], wrap: vec![] },
+        OutSheet { name: "Divisions".into(), rows: by_division, head: 2, widths: vec![40.0, 14.0, 8.0, 60.0], wrap: vec![] },
     ];
 
     // The suppliers side by side: each line made of a material at each one's price.
@@ -587,7 +628,7 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
         }
         let mut widths = vec![52.0, 14.0];
         widths.extend(est.suppliers.iter().map(|_| 16.0));
-        out.push(OutSheet { name: "Suppliers".into(), rows, head: 2, widths });
+        out.push(OutSheet { name: "Suppliers".into(), rows, head: 2, widths, wrap: vec![] });
     }
     out
 }
@@ -706,14 +747,9 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                     n if counted.is_empty() => format!("{n} of its lines {} no quantity: {named}", has(n)),
                     n => format!("{n} of its lines {} no quantity and {} not in this: {named}", has(n), if n == 1 { "is" } else { "are" }),
                 };
-                // What a quantity rests on, said where it is quoted (call 142).
-                let mut held = String::new();
-                for l in lines.iter().filter(|l| l.quantity.value.is_some() && !l.quantity.note.is_empty()) {
-                    let said = format!("{}: {}", on(l), l.quantity.note);
-                    if !held.contains(&said) {
-                        held = [held, said].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("; ");
-                    }
-                }
+                // What a quantity rests on, said where it is quoted (call 142); a note many lines share once, with its
+                // places (call 419 point 7).
+                let held = said_once(&lines.iter().filter(|l| l.quantity.value.is_some() && !l.quantity.note.is_empty()).map(|l| (on(l), l.quantity.note.clone())).collect::<Vec<_>>());
                 // The Note's parts, `; ` between them (call 418 point 4): what is not in it, the work that is not new, what a
                 // rounded row was rounded from, then what a quantity rests on. The work and the How sure are the counted
                 // lines'; of a row with none, every line's.
@@ -735,7 +771,7 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                 rows.push(vec![text(what.clone()), quantity, text(unit.clone()), text(sure(how_sure)), text(note), Out::None]);
             }
             left_out(&mut rows);
-            vec![OutSheet { name: "To quote".into(), rows, head: 3, widths: vec![40.0, 14.0, 8.0, 10.0, 60.0, 12.0] }]
+            vec![OutSheet { name: "To quote".into(), rows, head: 3, widths: vec![40.0, 14.0, 8.0, 10.0, 60.0, 12.0], wrap: vec![4] }]
         }
         Lens::Subcontractor => {
             let mut rows: Vec<Vec<Out>> = vec![
@@ -781,7 +817,7 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                 rows.push(vec![]);
                 rows.push(vec![text(format!("{left} other {}, {whose}, {} not in this list", if left == 1 { "line" } else { "lines" }, if left == 1 { "is" } else { "are" }))]);
             }
-            vec![OutSheet { name: "Scope".into(), rows, head: 3, widths: vec![22.0, 48.0, 14.0, 8.0, 10.0, 60.0, 20.0, 30.0, 24.0] }]
+            vec![OutSheet { name: "Scope".into(), rows, head: 3, widths: vec![22.0, 48.0, 14.0, 8.0, 10.0, 60.0, 20.0, 30.0, 24.0], wrap: vec![] }]
         }
         Lens::Pm => {
             let mut code = |path: &str| job.find(path).and_then(|e| job.world.get::<WorkCode>(e)).and_then(|c| c.wbs.value.clone()).unwrap_or_default();
@@ -872,9 +908,9 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                 verify.push(vec![text("Nothing: every value that can be measured is Known, and no clash is a question.")]);
             }
             vec![
-                OutSheet { name: "Lines".into(), rows: lines, head: 3, widths: vec![22.0, 44.0, 18.0, 12.0, 12.0, 7.0, 10.0, 13.0, 10.0, 60.0, 30.0, 20.0] },
-                OutSheet { name: "Budget".into(), rows: budget, head: 2, widths: vec![26.0, 14.0, 10.0, 8.0, 10.0] },
-                OutSheet { name: "Verify in field".into(), rows: verify, head: 2, widths: vec![14.0, 44.0, 14.0, 60.0, 8.0] },
+                OutSheet { name: "Lines".into(), rows: lines, head: 3, widths: vec![22.0, 44.0, 18.0, 12.0, 12.0, 7.0, 10.0, 13.0, 10.0, 60.0, 30.0, 20.0], wrap: vec![] },
+                OutSheet { name: "Budget".into(), rows: budget, head: 2, widths: vec![26.0, 14.0, 10.0, 8.0, 10.0], wrap: vec![] },
+                OutSheet { name: "Verify in field".into(), rows: verify, head: 2, widths: vec![14.0, 44.0, 14.0, 60.0, 8.0], wrap: vec![] },
             ]
         }
     })

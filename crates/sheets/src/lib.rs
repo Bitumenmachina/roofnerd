@@ -395,6 +395,12 @@ pub struct Tab {
 /// A workbook written as XLSX: each tab a sheet, its headings and its first row in
 /// bold, dollars as dollars, and every formula live.
 pub fn xlsx(tabs: &[Tab]) -> Result<Vec<u8>, String> {
+    written(tabs, &[])
+}
+
+/// `xlsx`, with the columns of each tab whose words wrap (`wrap[t]`, by the tab's place): each text cell below the headings
+/// in such a column is written to wrap, and so is the column, for what is typed in it later (call 419 point 7).
+fn written(tabs: &[Tab], wrap: &[Vec<usize>]) -> Result<Vec<u8>, String> {
     use rust_xlsxwriter::{Format, Formula, Workbook};
     let fault = |e: rust_xlsxwriter::XlsxError| format!("the workbook could not be written: {e}");
     let mut book = Workbook::new();
@@ -405,13 +411,18 @@ pub fn xlsx(tabs: &[Tab]) -> Result<Vec<u8>, String> {
     let figure = Format::new().set_num_format("#,##0.00##");
     let count = Format::new().set_num_format("0");
     let whole = Format::new().set_num_format("#,##0");
-    for tab in tabs {
+    let wrapped = Format::new().set_text_wrap();
+    for (t, tab) in tabs.iter().enumerate() {
+        let wraps = |c: u16| wrap.get(t).is_some_and(|w| w.contains(&(c as usize)));
         let sheet = book.add_worksheet();
         // A formula that comes to nothing is written with nothing, not with 0 (J17C-5).
         sheet.set_formula_result_default("");
         sheet.set_name(&tab.name).map_err(fault)?;
         for (c, width) in tab.widths.iter().enumerate() {
             sheet.set_column_width(c as u16, *width).map_err(fault)?;
+        }
+        for c in wrap.get(t).into_iter().flatten() {
+            sheet.set_column_format(*c as u16, &wrapped).map_err(fault)?;
         }
         for (r, row) in tab.rows.iter().enumerate() {
             let strong = r == 0 || r == tab.head;
@@ -422,6 +433,9 @@ pub fn xlsx(tabs: &[Tab]) -> Result<Vec<u8>, String> {
                     Cell::Text(s) if s.is_empty() => {}
                     Cell::Text(s) if strong => {
                         sheet.write_string_with_format(r, c, s, &bold).map_err(fault)?;
+                    }
+                    Cell::Text(s) if wraps(c) => {
+                        sheet.write_string_with_format(r, c, s, &wrapped).map_err(fault)?;
                     }
                     Cell::Text(s) => {
                         sheet.write_string(r, c, s).map_err(fault)?;
@@ -487,7 +501,8 @@ pub fn workbook(sheets: &[buildos_world::export::OutSheet]) -> Result<(Vec<u8>, 
         })
         .collect();
     let formulas = sheets.iter().flat_map(|s| s.rows.iter().flatten()).filter(|c| matches!(c, Out::Formula { .. } | Out::FormulaCount { .. } | Out::FormulaText { .. })).count();
-    Ok((xlsx(&tabs)?, formulas))
+    let wrap: Vec<Vec<usize>> = sheets.iter().map(|s| s.wrap.clone()).collect();
+    Ok((written(&tabs, &wrap)?, formulas))
 }
 
 #[cfg(test)]

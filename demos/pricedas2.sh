@@ -150,7 +150,7 @@ if [ -n "${BUILDOS_OLD:-}" ]; then
   check m5c "$([ "$SUM1" = "$OLD1" ] && [ "$SUM2" = "$OLD2" ] && echo yes || echo no)" "no rule said, whole and type by type, against the program in $BUILDOS_OLD: cottage $SUM1 / $OLD1, sample house $SUM2 / $OLD2"
 else
   # The cottage's mark was 7edf8891d0e57c43 (before call 385).
-  check m5c "$([ "$SUM1" = "8ce072f6a280bdcd" ] && [ "$SUM2" = "ee255ce516be8694" ] && echo yes || echo no)" "no rule said, whole and type by type (sha256 begins): cottage $SUM1 (the mark is 8ce072f6a280bdcd; cf2840bf9974c11d before contract 410C, 66312e3e85d381f8 before contract 410B, 921f28dbadf97a35 before call 410, 993d91f7bca1b547 before call 402), sample house $SUM2 (was ee255ce516be8694)"
+  check m5c "$([ "$SUM1" = "51ff7986b45f4bd9" ] && [ "$SUM2" = "ee255ce516be8694" ] && echo yes || echo no)" "no rule said, whole and type by type (sha256 begins): cottage $SUM1 (the mark is 51ff7986b45f4bd9; 8ce072f6a280bdcd before contract 411D, cf2840bf9974c11d before contract 410C, 66312e3e85d381f8 before contract 410B, 921f28dbadf97a35 before call 410, 993d91f7bca1b547 before call 402), sample house $SUM2 (was ee255ce516be8694)"
 fi
 
 # ---- m6. One thing is said to be priced one way ----
@@ -206,9 +206,9 @@ SUM="$(unstamped "$T/plain.json")"
 # The drawn cottage's mark was 8e8699997b226bb9 (before call 385: the starter now makes its materials and its lines say what they are made of).
 if [ -n "${BUILDOS_OLD:-}" ]; then
   draw "$BUILDOS_OLD/plumbline" "$T/plain-old.json"
-  check m9b "$([ "$SUM" = 9191b919e4e93bfc ] && cmp -s "$T/plain.json" "$T/plain-old.json" && echo yes || echo no)" "the drawn cottage, from this program and from the one in $BUILDOS_OLD: $SUM, $(unstamped "$T/plain-old.json") (was 8e8699997b226bb9)"
+  check m9b "$([ "$SUM" = 65cb29a509f5b625 ] && cmp -s "$T/plain.json" "$T/plain-old.json" && echo yes || echo no)" "the drawn cottage, from this program and from the one in $BUILDOS_OLD: $SUM, $(unstamped "$T/plain-old.json") (was 8e8699997b226bb9)"
 else
-  check m9b "$([ "$SUM" = 9191b919e4e93bfc ] && echo yes || echo no)" "the drawn cottage (sha256 begins) $SUM, the mark is 9191b919e4e93bfc; 7e9c3b14264943e7 before contract 410C, c29a8de955ba9cff before contract 410B, 0978e34b267bf030 before call 410, 9203972716fbb25a before call 408, 91f256040dff7537 before call 402"
+  check m9b "$([ "$SUM" = 65cb29a509f5b625 ] && echo yes || echo no)" "the drawn cottage (sha256 begins) $SUM, the mark is 65cb29a509f5b625; 9191b919e4e93bfc before contract 411D, 7e9c3b14264943e7 before contract 410C, c29a8de955ba9cff before contract 410B, 0978e34b267bf030 before call 410, 9203972716fbb25a before call 408, 91f256040dff7537 before call 402"
 fi
 
 echo

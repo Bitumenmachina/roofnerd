@@ -44,7 +44,7 @@ fn the_outside_walls_name_the_board_by_its_face_and_carry_three_labor_rows() {
         let board = find(&r, "Gypsum board, inside face");
         assert_eq!(board.len(), 1, "{a}");
         let b = board[0];
-        assert_eq!((b["Cost type"].as_str(), b["Quantity"].as_str(), b["Waste %"].as_str(), b["Ordered by"].as_str(), b["Ordered at"].as_str(), b["Whole ones only"].as_str(), b["Made of"].as_str(), b["Division"].as_str()), ("Material", "net_area", "10", "sheet", "32 SF/sheet", "yes", "Gypsum board", "9"), "{a}");
+        assert_eq!((b["Cost type"].as_str(), b["Quantity"].as_str(), b["Waste %"].as_str(), b["Ordered by"].as_str(), b["Ordered at"].as_str(), b["Whole ones only"].as_str(), b["Made of"].as_str(), b["Division"].as_str()), ("Material", "net_area", "10", "sheet", "32 SF/sheet", "no", "Gypsum board", "9"), "{a}");
         for (line, division) in [("Insulate the wall", "7"), ("Hang and finish the board", "9"), ("Paint the inside face", "9")] {
             let l = find(&r, line);
             assert_eq!(l.len(), 1, "{a}: {line}");
@@ -72,7 +72,8 @@ fn a_rooms_ceiling_is_board_and_paint_and_the_work_of_each_and_its_floor_is_laid
         let b = board[0];
         assert_eq!(
             (b["Cost type"].as_str(), b["Quantity"].as_str(), b["Waste %"].as_str(), b["Ordered by"].as_str(), b["Ordered at"].as_str(), b["Whole ones only"].as_str(), b["Ordered at: how sure"].as_str(), b["Made of"].as_str(), b["Division"].as_str()),
-            ("Material", "floor_area", "10", "sheet", "32 SF/sheet", "yes", "Known", "Gypsum board", "9"),
+            // Worked exact on the line and bought whole once on the job (call 423 point 3, contract 411D): "no".
+            ("Material", "floor_area", "10", "sheet", "32 SF/sheet", "no", "Known", "Gypsum board", "9"),
             "{a}"
         );
         let paint = find(&r, "Ceiling paint, two coats");
@@ -128,8 +129,9 @@ fn the_sample_house_puts_the_finish_trades_to_work_and_prices_its_ceilings_as_wo
     let mut job = sample::house_assembled();
     let est = view::estimate(&mut job);
     let a = Status::Assumed;
-    // The east wall (wall-0011): the board by its new name, its figure as it was; three new labor lines.
-    assert_eq!(line(&est, "wall-0011", "Gypsum board, inside face").1, Some(127.80));
+    // The east wall (wall-0011): the board by its new name; three new labor lines. Contract 411D: 248 SF x 1.10 / 32 =
+    // 8.525 sheet x $14.20 = $121.055, $121.06 (it was 9 sheets, $127.80).
+    assert_eq!(line(&est, "wall-0011", "Gypsum board, inside face").1, Some(121.06));
     assert_eq!(line(&est, "wall-0011", "Insulate the wall"), (Some(1.6533), Some(79.36), a));
     assert_eq!(line(&est, "wall-0011", "Hang and finish the board"), (Some(8.2667), Some(462.94), a));
     assert_eq!(line(&est, "wall-0011", "Paint the inside face"), (Some(2.48), Some(128.96), a));
@@ -137,8 +139,10 @@ fn the_sample_house_puts_the_finish_trades_to_work_and_prices_its_ceilings_as_wo
     assert_eq!(line(&est, "wall-0016", "Hang and finish the board"), (Some(7.2), Some(403.20), a));
     assert_eq!(line(&est, "wall-0016", "Paint both sides"), (Some(2.16), Some(112.32), a));
     // The living room (room-0039), hardwood, and the bath (room-0041), tile.
-    assert_eq!(line(&est, "room-0039", "Ceiling board").0, Some(22.0), "22 sheets");
-    for (room, want) in [("room-0039", [312.40, 141.39, 1376.97, 399.57, 1376.97]), ("room-0041", [28.40, 12.31, 119.93, 34.80, 249.85])] {
+    // Contract 411D: 614.7188 SF x 1.10 / 32 = 21.131 sheet x $14.20 = $300.06 (was 22 sheets, $312.40); the bath's
+    // 53.5391 x 1.10 / 32 = 1.8404 sheet x $14.20 = $26.13 (was 2, $28.40).
+    assert_eq!(line(&est, "room-0039", "Ceiling board").0, Some(21.131), "21.131 sheets");
+    for (room, want) in [("room-0039", [300.06, 141.39, 1376.97, 399.57, 1376.97]), ("room-0041", [26.13, 12.31, 119.93, 34.80, 249.85])] {
         let got: Vec<Option<f64>> = ["Ceiling board", "Ceiling paint, two coats", "Hang and finish the ceiling", "Paint the ceiling", "Lay the flooring"].iter().map(|n| line(&est, room, n).1).collect();
         assert_eq!(got, want.iter().map(|x| Some(*x)).collect::<Vec<_>>(), "{room}");
     }
@@ -155,11 +159,11 @@ fn the_sample_house_puts_the_finish_trades_to_work_and_prices_its_ceilings_as_wo
     assert!(labor.iter().all(|l| l.class == Some(Class::Labor) && l.priced.value.is_some() && l.amount.status == Status::Assumed), "every new labor line has hours and is Assumed");
     // The recap, as worked by hand.
     let row = |c: Class| est.classes.iter().find(|x| x.class == c).and_then(|x| x.total.value).map(|x| (x * 100.0).round() / 100.0);
-    // Contract 410C (round 8): +2,200.01.
-    assert_eq!(row(Class::Material), Some(125_536.43));
+    // Contract 410C (round 8): +2,200.01. Contract 411D: -332.24.
+    assert_eq!(row(Class::Material), Some(125_204.19));
     assert_eq!(row(Class::Labor), Some(46_734.56));
     let hours = est.classes.iter().find(|x| x.class == Class::Labor).and_then(|x| x.hours).map(|(h, _)| (h * 1.0e4).round() / 1.0e4);
     assert_eq!(hours, Some(841.4611));
-    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(358_885.22));
-    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(426_355.64));
+    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(358_552.98));
+    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(425_960.94));
 }

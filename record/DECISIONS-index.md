@@ -462,3 +462,5 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 20220 | Call 428: a floor says what its joists bear on (2026-12-20) |
 | 20285 | Call 429: 411D came back on two stops; both ruled (2026-12-20) |
 | 20332 | Call 430: `pricew` counts the starter as it is: 45 assemblies, the brick wall's 19 lines (2026-12-20) |
+| 20350 | Call 431: the bearing was judged; one claim broke; what is mended and what waits (2026-12-20) |
+| 20429 | Call 432: 411D carried onto the branch as built; board screws stay by the pound (2026-12-20) |

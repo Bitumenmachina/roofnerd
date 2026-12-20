@@ -59,3 +59,10 @@ By hand, from the starter's rows as they stand:
 
 Red first: on the program as it was, m0 fails (the price list is empty after
 the starter comes in) and the rest is not run.
+
+## Contract 411D (call 423 point 3, call 429): what moved here
+
+A sheet is worked exact on the line now and bought whole once on the yard's sheet: each wall's sheathing 180 / 32 =
+5.625 sheet, $103.50 at $18.40 (was 6, $110.40) and $100.6875, $100.69 at North Yard's $17.90 (was $107.40); the board
+198 / 32 = 6.1875 sheet, $91.27 at $14.75 (was 7, $103.25). Points moved: m2a, m3, m4c, m5a. m8 (a job saved before)
+is not run here; a saved job keeps the order its lines were saved with.

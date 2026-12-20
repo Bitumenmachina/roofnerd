@@ -382,3 +382,104 @@ bought. The "Bought whole" line says nothing of it: each line is already whole.
 
 Red first: on the program as it was, y21a, y21c, y21d and y21e fail; y21b passes on it
 (the plain house has nothing to add).
+
+## Sheets rounded once on the job; paper by the roll; ready-mix by the whole yard; a note said once (call 423 point 3, contract 411D)
+
+Written before it is built. The starter ordered board, sheathing and subfloor "whole
+ones only", so each wall's line rounded up to a sheet with its waste already in it, and
+the sample asked for more board than a hanger would (W5). Sheet goods now work exact on
+the line, as paint does, and the yard's sheet asks for the whole number once (y13's
+rule); "Bought whole" says what that adds. Every figure below is worked by hand from the
+lines' own areas (each wall's, floor's, room's and plane's measures as the job holds
+them, the line's formula and waste worked here), every price made up.
+
+- **y22a, the sheet goods.** By hand, sheets = the lines' SF with their waste, over 32
+  SF to the sheet, each line's to the four places a quantity is held to; each line priced
+  on its own share to the cent; the yard's row the whole number above the sum of the
+  lines.
+
+  | row | lines | SF of the lines (with waste) | sheets worked out | yard asks | lines' dollars | before (each line whole) |
+  | Gypsum board | 26 | 6,609.5252 x 1.10 = 7,270.4777 | 227.2027 (7,270.4777 / 32 is 227.2024; the 26 lines at four places each add to 227.2027) | 228 | $3,226.30 at $14.20 | 241, $3,422.20 |
+  | Wall sheathing | 8 | 2,584 (no waste) | 80.75 | 81 | $1,728.06 at $21.40 | 84, $1,797.60 |
+  | Roof sheathing | 4 | 452.8038 x 2 + 251.5576 x 2 = 1,408.7228 | 44.0226 | 45 | $1,038.92 at $23.60 | 15 + 8 + 15 + 8 = 46, $1,085.60 |
+  | Subfloor | 1 | 1,120 | 35 | 35 | $1,277.50 at $36.50 | 35, $1,277.50 |
+
+  The living room's ceiling board, one line: 614.7188 SF x 1.10 / 32 = 21.1310 sheet,
+  where it read 22. The yard's sheet: `Gypsum board|228|sheet|includes 10 % waste;
+  227.2027 sheet worked out`, `Wall sheathing|81|sheet|80.75 sheet worked out`, `Roof
+  sheathing|45|sheet|44.0226 sheet worked out`, `Subfloor|35|sheet|` (already whole: no
+  figure worked out).
+- **y22b, paper by the roll.** "Underlayment paper" is ordered by the roll of 500 SF
+  (Roberts' Aquabar B, the maker's own page: "500 sq. ft. roll measuring 3 ft. x 167
+  ft."), Assumed, not whole on the line, at a made-up $58.00 the roll (it was $0.12 the
+  SF, $60.00 a roll's worth). Seven lines, 1,955.8907 SF: each line's rolls to four places, 3.9117 roll worked
+  out (1,955.8907 / 500 is 3.9118), 4 to buy; the lines come to $226.88 where they came to $234.71.
+- **y22c, ready-mix by the whole yard.** `CY` is sold whole. The "Concrete" row (four
+  footings and four walls, each with 5 % waste, the lines as the estimate has them:
+  3.1112 x 2 + 2.1778 x 2 + 4.1481 x 2 + 2.9037 x 2 = 24.6816 CY, $3,899.68 at $158)
+  reads `Concrete|25|CY|includes 5 % waste; 24.6816 CY worked out`. The gravel (14 CY)
+  and the slab (15 CY) are whole on their lines already and are as they were. A row in
+  LF, SF or lb is not rounded (Header 198.36 LF, Hardwood flooring 2053.6852 SF, Board screws 17.8457 lb). "Pad
+  concrete" gains the 5 % waste the other concrete rows have (NRMCA CIP 31); the sample
+  has no pad footing, so no figure of it moves.
+- **y22f, tape by the roll and compound by the pail** (call 429: one figure, the maker's
+  rate of use over the package, the where-from naming both). Tape: USG's 370 ft of tape
+  to 1,000 SF of board over the 250 ft roll of USG's paper joint tape (submittal J1736),
+  0.37 / 250 = 0.00148 roll/SF exactly. Compound: USG's 9.4 gal to 1,000 SF over the
+  4.5 gal pail of Plus 3, USG's lightweight compound (catalog J1424, item 381466),
+  0.0094 / 4.5 = 0.002088889 pail/SF. Neither is whole on the line; both are sold whole.
+  The 26 lines of each lie on 6,609.5252 SF of board: tape 9.7819 roll worked out (the
+  lines at four places; 6,609.5252 x 0.00148 is 9.7821), 10 to buy, at a made-up $4.80
+  the roll the lines come to $46.94 (they came to $48.91 at $0.02 the LF); compound
+  13.8066 pail worked out, 14 to buy, at a made-up $21.75 the pail $300.33 (was $310.65
+  at $5 the gal). The south wall's tape: 329.99 x 0.00148 = 0.4884 roll, $2.34. The
+  yard's sheet: `Joint tape|10|roll|9.7819 roll worked out`, `Joint compound|14|pail|13.8066
+  pail worked out`. **Screws stay by the lb** (2.7 lb to 1,000 SF): no maker's own page
+  opened sells a drywall screw's box by its weight (Grip-Rite's coarse-thread page gives
+  counts, 258 to 8,000; Simpson Strong-Tie's DWC 2,500; SENCO's 06A by the count), so the
+  row is stopped as call 429 says: `Board screws|17.8457|lb|`.
+- **y22d, the recap.** Material moves by the sheet rows, the paper, the tape and the
+  compound:
+
+  | row | before | after | moves |
+  | Gypsum board | $3,422.20 | $3,226.30 | -$195.90 |
+  | Wall sheathing | $1,797.60 | $1,728.06 | -$69.54 |
+  | Roof sheathing | $1,085.60 | $1,038.92 | -$46.68 |
+  | Underlayment paper | $234.71 | $226.88 | -$7.83 (the made-up price by the roll) |
+  | Joint compound | $310.65 | $300.33 | -$10.32 (the made-up price by the pail) |
+  | Joint tape | $48.91 | $46.94 | -$1.97 (the made-up price by the roll) |
+  | Subfloor, Concrete, Board screws | | | none |
+  | Material | $125,536.43 | $125,204.19 | -$332.24 |
+
+  Job cost $358,885.22 - $332.24 = $358,552.98; overhead 10 % $35,855.30 (35,855.298);
+  profit 8 % on cost and overhead 394,408.28 x 0.08 = $31,552.66; PRICE $425,960.94 (was
+  $426,355.64, -$394.70). "Bought whole": the eight of y21a ($410.23), compound's now
+  $300.33 x (14 / 13.8066 - 1) = $4.21 where it was $4.35, and six more, each the lines'
+  dollars x (whole / worked out - 1): gypsum board $3,226.30 x (228 / 227.2027 - 1) =
+  $11.32; wall sheathing $1,728.06 x (81 / 80.75 - 1) = $5.35; roof sheathing $1,038.92 x
+  (45 / 44.0226 - 1) = $23.07; underlayment paper $226.88 x (4 / 3.9117 - 1) = $5.12;
+  concrete $3,899.68 x (25 / 24.6816 - 1) = $50.31; joint tape $46.94 x (10 / 9.7819 - 1)
+  = $1.05: `Bought whole ~+$506.31   14 materials sold whole; not in the price`. The
+  yard's sheet still has 59 rows to quote.
+- **y22e, a note many lines share is said once.** The rafters' row read the same two
+  sentences four times, a plane each; it reads `plane 1, plane 2, plane 3, plane 4: 1
+  piece under 6 in left out; blocking, hangers and doubled members are not in this
+  count`. The anchor bolts' four counts read `wall 1, wall 2, wall 3, wall 4: a count is
+  whole`. The joists' one place reads as it did. Notes that differ are each said. In the
+  workbook the yard's Note column wraps.
+- **Stopped first, then ruled** (call 429): the worker stopped on tape, screws and
+  compound because a row holds one "ordered at" figure; the ruling is that figure worked
+  from the rate and the package, both named where it is from (y22f).
+
+**Points moved by y22, each by the hand figures above** (call 429): y1c (each wall's sheathing 5.625 x $19.10 = $107.44,
+its board 6.1875 x $13.90 = $86.01, the job cost $1,115.90); y2a ($207.00 + $765.00 + $182.54 = $1,154.54); y2c and y2d
+($1,154.54 + 360 x $0.88 = $1,471.34); y13 (Concrete 25 CY, `includes 5 % waste; 24.6816 CY worked out`); y17a (Wall
+sheathing 12, `includes 5.625 sheet on work existing to remain; 11.25 sheet worked out`; Gypsum board 13, `includes
+6.1875 sheet ...; includes 10 % waste; 12.375 sheet worked out`); y18 (Gypsum board 201: the house's 227.2027 less the
+living room's 21.131 and the office's 6.1855, and 1.1 more on the east wall, whose two windows go with it, 280 x 1.10 /
+32 = 9.625: 200.9862 worked out; the south wall 11.3434); y20b (Concrete 25 `#,##0`; the header's 198.36 `#,##0.00##`
+read beside it, as a fraction is); y21a (`~+$506.31   14 materials`, the vapor barrier first, the underlayment
+thirteenth; the job cost $358,552.98, Material $125,204.19, PRICE $425,960.94; the workbook 506.31); y21d (Gypsum board
+228 and Concrete 25 with what each was worked out from).
+
+Red first: on the program as it was, y22a to y22f fail.

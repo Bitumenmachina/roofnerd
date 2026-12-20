@@ -96,8 +96,9 @@ echo "== The takeoff, with no price on anything =="
 OUT="$("$P" estimate "$J" | tr -s ' ')"
 # The south wall: 24 by 9 is 216 SF; less the door, 21, and the window, 15: 180.
 says "the south wall's siding" "Lap siding 180.00 SF no price"
-# Its sheathing over the whole face: 216 at 32 SF to the sheet is 6.75, bought as 7.
-says "its sheathing, in whole sheets" "Wall sheathing 7.00 sheet no price"
+# Its sheathing over the whole face: 216 at 32 SF to the sheet is 6.75, worked exact on the line (contract 411D); the
+# yard's sheet buys 7, once, on the job's total.
+says "its sheathing, its share of the sheets" "Wall sheathing 6.75 sheet no price"
 # The slab: 24 by 16 along the walls' center lines is 384 SF; at 81 SF to the cubic yard
 # (27 CF at 4 in), 4.74, bought as 5. With its 5 % (NRMCA CIP 31, Assumed: contract 410C) 403.2 SF, 4.98, still 5, and
 # marked Assumed (~): it rests on the waste.

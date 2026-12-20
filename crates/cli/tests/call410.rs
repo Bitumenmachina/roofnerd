@@ -63,20 +63,20 @@ fn typed_many(dir: &Path, prices: &[(&str, &str)]) {
 fn u12_the_reply_of_import_prices_ends_with_the_job_cost() {
     let dir = sample("cost");
     typed(&dir, "Wall sheathing", "22.00");
-    // 84 sheets x $0.60 = $50.40 on $358,885.22 (contract 410C).
+    // 80.75 sheets x $0.60, each line to the cent, = $48.44 on $358,552.98 (contract 411D).
     let said = ok(&dir, &[&["import", "prices", "j.json", "typed.csv"][..], &K[..]].concat());
     // Contract 410Y3 point 3: under the job-cost line, where the job cost moved, what moved it (it was the last line).
-    assert_eq!(second_last(&said), "  the job cost was $358,885.22 and is now $358,935.62", "{said}");
-    assert_eq!(last_line(&said), "  most of it: Wall sheathing +$50.40", "{said}");
+    assert_eq!(second_last(&said), "  the job cost was $358,552.98 and is now $358,601.42", "{said}");
+    assert_eq!(last_line(&said), "  most of it: Wall sheathing +$48.44", "{said}");
     // The same price set by its name says the same figures, in the same words.
     let dir2 = sample("set");
     let set = ok(&dir2, &[&["set", "j.json", "Wall sheathing", "price", "22.00"][..], &K[..]].concat());
-    assert!(set.lines().any(|l| l == "the job cost was $358,885.22 and is now $358,935.62"), "{set}");
+    assert!(set.lines().any(|l| l == "the job cost was $358,552.98 and is now $358,601.42"), "{set}");
     // Brought in as a yard's: the job's own price stands, and the job cost is as it was.
     let dir3 = sample("yard");
     typed(&dir3, "Wall sheathing", "22.00");
     let said = ok(&dir3, &[&["import", "prices", "j.json", "typed.csv", "--supplier", "Cedar Flats Lumber (made up)"][..], &K[..]].concat());
-    assert_eq!(last_line(&said), "  the job cost is as it was: $358,885.22", "{said}");
+    assert_eq!(last_line(&said), "  the job cost is as it was: $358,552.98", "{said}");
     // Nothing set: no line of the job cost.
     let said = ok(&dir, &[&["import", "prices", "j.json", "quote.csv"][..], &K[..]].concat());
     assert!(said.contains("  set: 0") && !said.contains("the job cost"), "{said}");
@@ -91,15 +91,15 @@ fn u12_the_reply_of_import_prices_ends_with_the_job_cost() {
 fn u16_the_reply_names_the_three_materials_that_moved_the_job_cost_most() {
     let dir = sample("most");
     typed_many(&dir, &[("Interior door, prehung", "312"), ("Stud, 2x6", "6.50"), ("Wall sheathing", "22.00"), ("Underlayment", "100.00")]);
-    // +16.00, -136.15, +50.40 and +7.04: the three largest by their size, the fourth not named.
+    // +16.00, -136.15, +48.44 and +7.04: the three largest by their size, the fourth not named.
     let said = ok(&dir, &[&["import", "prices", "j.json", "typed.csv"][..], &K[..]].concat());
-    assert_eq!(second_last(&said), "  the job cost was $358,885.22 and is now $358,822.51", "{said}");
-    assert_eq!(last_line(&said), "  most of it: Stud, 2x6 -$136.15; Wall sheathing +$50.40; Interior door, prehung +$16.00", "{said}");
+    assert_eq!(second_last(&said), "  the job cost was $358,552.98 and is now $358,488.31", "{said}");
+    assert_eq!(last_line(&said), "  most of it: Stud, 2x6 -$136.15; Wall sheathing +$48.44; Interior door, prehung +$16.00", "{said}");
     // As a yard's, the job cost is as it was and nothing is named.
     let dir2 = sample("most-yard");
     typed_many(&dir2, &[("Interior door, prehung", "312"), ("Stud, 2x6", "6.50")]);
     let said = ok(&dir2, &[&["import", "prices", "j.json", "typed.csv", "--supplier", "Cedar Flats Lumber (made up)"][..], &K[..]].concat());
-    assert_eq!(last_line(&said), "  the job cost is as it was: $358,885.22", "{said}");
+    assert_eq!(last_line(&said), "  the job cost is as it was: $358,552.98", "{said}");
     assert!(!said.contains("most of it"), "{said}");
     // A price set by its name says what it always said.
     let set = ok(&dir2, &[&["set", "j.json", "Wall sheathing", "price", "22.00"][..], &K[..]].concat());
@@ -116,8 +116,8 @@ fn u17_a_price_with_none_before_it_is_said_and_named_in_what_moved() {
     typed(&dir, "Interior door, prehung", "312");
     let said = ok(&dir, &[&["import", "prices", "j.json", "typed.csv"][..], &K[..]].concat());
     assert!(said.contains("  NOTE: 1 price had none before it: nothing to check it against"), "{said}");
-    // $358,885.22 - 8 x $310.00 = $356,405.22; + 8 x $312.00 = $358,901.22.
-    assert_eq!(second_last(&said), "  the job cost was $356,405.22 (8 lines left out of it) and is now $358,901.22", "{said}");
+    // $358,552.98 - 8 x $310.00 = $356,072.98; + 8 x $312.00 = $358,568.98.
+    assert_eq!(second_last(&said), "  the job cost was $356,072.98 (8 lines left out of it) and is now $358,568.98", "{said}");
     assert_eq!(last_line(&said), "  most of it: Interior door, prehung +$2,496.00", "{said}");
     let _ = std::fs::remove_dir_all(dir);
 }
@@ -155,10 +155,10 @@ fn u19_a_row_made_of_no_material_is_set_on_its_lines() {
     assert!(said.contains("  set: 21") && said.contains("  not used: 0"), "{said}");
     assert!(said.contains("Base and trim: no material of that name; set on its 2 lines"), "{said}");
     assert!(said.contains("  NOTE: 21 prices had none before them: nothing to check them against"), "{said}");
-    // The rows' own sums, by hand in demos/unitprice.md u19: $5,956.33, a cent either way the sheet's four places.
+    // The rows' own sums, by hand in demos/unitprice.md u19: $5,752.91, a cent either way the sheet's four places.
     let cost = second_last(&said);
     let now: f64 = cost.rsplit_once("is now $").and_then(|(_, x)| x.split_whitespace().next()).map(|x| x.replace(',', "")).and_then(|x| x.parse().ok()).unwrap_or_else(|| panic!("{said}"));
-    assert!(cost.starts_with("  the job cost was no figure and is now ") && (now - 5_956.33).abs() <= 0.01 + 1e-9, "{said}");
+    assert!(cost.starts_with("  the job cost was no figure and is now ") && (now - 5_752.91).abs() <= 0.01 + 1e-9, "{said}");
     assert_eq!(last_line(&said), "  most of it: Lap siding +$1,728.00; Hardwood flooring +$1,157.18; Batt insulation +$576.00", "{said}");
     let _ = std::fs::remove_dir_all(dir);
 }
