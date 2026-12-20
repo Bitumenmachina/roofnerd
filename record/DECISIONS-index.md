@@ -458,3 +458,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 19994 | Call 424: 411B judged; the figure says a line with no quantity, stands under the price with its materials, and waste is "includes" (2026-12-19) |
 | 20065 | Call 425: 410Y3 merged and judged; a price that lands far off will be held, not taken (contract 410Y4) (2026-12-20) |
 | 20151 | Call 426: 411B and 410Y3 accepted; two stale expectations moved (2026-12-20) |
+| 20195 | Call 427: contract 410Y5 written; a count is one unit on both sides (2026-12-20) |

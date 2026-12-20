@@ -20191,3 +20191,28 @@ failed, on one thing.
 estimate was not on the list run before the whole check. When a change
 moves words on the printed estimate, every demonstration that holds a
 checksum of one is run before the whole check: `grep -l sha256 demos/*.sh`.
+
+## Call 427: contract 410Y5 written; a count is one unit on both sides (2026-12-20)
+
+Contract 410Y5 (`record/handoff/contracts/contract-410Y5.md`) is call 425's
+point 5, written: one table of the spellings of a unit read by the price
+list and the yard's sheet alike, semicolons and tabs, refusals that say
+what the list needs, notes that name their rows, rows of our own sheet
+that did not come back, and a quantity compared to the places the sheet
+wrote. It is issued after 410Y4 is merged, on the same files.
+
+**One thing in it changes a behaviour, and is decided here.** Call 390 as
+built: "a counter man's each is EA only where the job buys the thing by
+the EA: a plate bought by the piece stays the piece". The judge of 410Y3
+found what that does at a counter: "PC" is taken for a stud and refused
+for a plate, and "EA" is refused for the plate, on one sheet. A yard
+counts both. **EA, each, pc and piece are one unit wherever a row's unit
+is matched to the unit a thing is bought by.** Nothing is converted: a
+plate priced by the LF is still refused with both units. The starter keeps
+"piece" where a length is bought as one member; only the matching changes.
+
+Each spelling on the table is confirmed from a published list of units of
+measure, opened, and the table names the page: a spelling no page shows is
+left off. "yd" alone, and a price by the hundred or thousand (M, C, MBF,
+CWT), are not spellings of the unit for one and stay refused, with a few
+words saying why.
