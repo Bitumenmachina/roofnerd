@@ -20328,3 +20328,21 @@ is no longer whole on its line. **Ruled, by what the test is for:**
 The sample's new figures (above) are this call's: every demonstration and
 test that holds a total of the assembled sample moves by the same
 constants, named once in the hand-back.
+
+## Call 430: `pricew` counts the starter as it is: 45 assemblies, the brick wall's 19 lines (2026-12-20)
+
+`pricew` failed twice on the programs of 88274d18, on one check: it wanted
+43 starter assemblies and the brick wall's fifteen lines. The starter has
+45 since contract 410B (the two ceilings), and the brick wall has 19 rows
+since 410C (joint compound, joint tape, board screws and primer beside the
+board). The window wrote the 19, the shared ones first and the brick and
+its ties last, as the check's rule has it; the count and the list were
+stale, the second window demonstration found so (call 426 point 2). The
+expectation moves to 45 and the nineteen, read against
+`library/sixteen-divisions.csv`. Nothing else in the script moves.
+
+**So that it is not found a third time:** a contract that adds or takes
+away a row or an assembly of the starter names, in its hand-back, every
+demonstration that holds a count or a list of them, the window's
+included (`grep -ln "line items\|assemblies ==" demos/*.sh`), and the lead
+runs those before the piece is accepted.
