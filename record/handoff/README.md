@@ -45,14 +45,15 @@ so, and `../../README.md` says what the program does.
 ## The mechanics that cost time to learn
 - **One builder at a time works on the window**, in the main checkout, and runs the
   timed window demonstrations on a frozen copy of the two programs
-  (`PLUMBLINE_BIN=<folder>`). No build runs beside a timed window run: it costs
+  (`BUILDOS_BIN=<folder>`). No build runs beside a timed window run: it costs
   clicks and gives false failures (it did, three times).
 - **Command-line work goes beside it** in a second working copy:
   `git worktree add --detach <scratch>/wtX <commit>`. The worker writes a patch
-  (`git add -N . && git diff --binary -- plumbline > call.patch`).
+  (`git add -N . && git diff --binary > call.patch`; the program stands at the root
+  since call 397).
 - **The lead verifies in the worker's own copy** (its build is there: saves disk):
   the seven command-line crates' tests one crate at a time, deleting test programs
-  between crates; every command-line demonstration with `PLUMBLINE_BIN`; the three
+  between crates; every command-line demonstration with `BUILDOS_BIN`; the three
   root gates, `tools/licenses.sh`, `BIMCRAFT=<where it is> tools/portmap.sh`. Then
   `git apply --3way` on an integration copy, checks the code files are byte for
   byte the verified ones, commits there and pushes that commit to the branch.
@@ -72,6 +73,19 @@ so, and `../../README.md` says what the program does.
 - **Hand figures are sometimes wrong, and that is what they are for.** Four of the
   lead's were caught in one week by a worker or a judge who was told not to bend the
   program to them. Keep telling them that.
+
+- **Three lists a change is run against before the whole check**, and a worker's
+  hand-back names each demonstration on them and what it showed. A change that
+  moves words on the printed estimate: every demonstration that holds a checksum,
+  `grep -l sha256 demos/*.sh` (call 426). A starter row or assembly added or
+  removed: every one that counts them, `grep -ln "line items\|assemblies =="
+  demos/*.sh` (call 430). A change to how a row is bought: every one that reads an
+  order off a line, `grep -l "to order" demos/*.sh` (call 439). Each rule was
+  paid for by a whole check that failed on a demonstration nobody had run.
+- **The whole check and the commit's check are run with nothing building on the
+  machine**, a worker's build included, and not beside the window demonstrations
+  (call 415). Every other cargo command and demonstration goes through
+  `tools/quiet.sh`.
 
 - **Read a run's words, not only how it ended.** One demonstration printed FAILED
   and ended as a pass for weeks (`../DECISIONS.md` call 201). After running the
