@@ -20147,3 +20147,47 @@ found past the contract, costliest first:**
 410Y3 is accepted when the whole check and the commit's check pass with
 nothing building beside them: what it claimed holds, and nothing it
 changed made P1 or P2 worse.
+
+## Call 426: 411B and 410Y3 accepted; two stale expectations moved (2026-12-20)
+
+**What was run.** On 5bf1aac5, with nothing building beside them: the whole
+check and the commit's check. The commit's check passed (162 test runs).
+The whole check passed every test (1,675: world 920, command line 166,
+sheets 8, BIM 131, roofing 122, plans 233, files 11, bodies 84), the four
+gates, the licences, the window lock and the sample house as it was
+(880d9fd3c364b5f7), and 84 of 85 command-line demonstrations. `trim`
+failed, on one thing.
+
+**Decided.**
+
+1. **`trim`'s baseline for the priced sample's estimate moves.** Its step 7
+   holds four sample houses' files and estimates byte for byte. The priced
+   sample's job file is as it was. Its estimate differs in two lines and
+   nowhere else (read against the estimate the programs of 1a2af596
+   print): each copper line now reads `made of "Copper, 16 oz", includes
+   10 % waste`. That is call 411's point (a line says the waste it
+   includes) in call 424's words. 411B's worker did not run `trim`; the
+   lead's runs before the whole check did not either. The checksum in
+   `demos/trim-before.sha256` is retaken and the script says by which call.
+   `trim` then passes, run alone.
+2. **`pricedcardw` expects 20 line items on the lap-siding wall, not 13.**
+   The starter's "Exterior wall, 2x6, lap siding" had 13 rows before 410B,
+   16 at 1a2af596 and has 20 since 410C (counted from
+   `library/sixteen-divisions.csv`). Neither worker moved this count;
+   410C's listed the script as holding none. It failed its first window
+   run on the programs of 1a2af596 for that reason (where 16 is right).
+   It is run again on this commit's programs.
+3. **411B, with the lead's mends of call 424, and 410Y3 are accepted** on
+   5bf1aac5 as run above. The commit of this call changes those two
+   expectations and the record, and no code. The whole check has not been
+   run whole on it; it is at the next acceptance (411D, 410Y4).
+4. **The window demonstrations go on from this commit's programs.** 33 of
+   57 passed on the programs of 1a2af596. The 24 left, and those of the 33
+   that count the starter's rows or read the yard's sheet or a price
+   list's reply, are run on this commit. The move (call 397) and the
+   rename (call 405) are accepted when every one has a result.
+
+**A fault of the lead's, said.** A demonstration that pins a printed
+estimate was not on the list run before the whole check. When a change
+moves words on the printed estimate, every demonstration that holds a
+checksum of one is run before the whole check: `grep -l sha256 demos/*.sh`.

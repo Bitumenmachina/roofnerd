@@ -5,7 +5,7 @@ added below, and what is no longer so is taken out. How it came to be so is the 
 in `record/DECISIONS.md` (`record/DECISIONS-index.md` finds one). What this file held until
 2026-12-18 is the last section of `record/STATUS-history.md`, whole.
 
-**As of 2026-12-19, the lead. It is not a release candidate and it is not tagged.**
+**As of 2026-12-20, the lead. It is not a release candidate and it is not tagged.**
 The mark to reach is a real-world demo to a homeowner, an architect, a builder, a
 supplier and a subcontractor (Patrick, call 395); the measure is a trade that opens
 the job and finds its own work right (call 403). The model, the arithmetic and the
@@ -27,12 +27,14 @@ sheet comes back filled in and its prices land.
 starter's 45 assemblies: materials by the piece, the sheet, the roll, the gallon and
 the bag, waste where an estimator puts it, the framer's and the finish trades' hours,
 three yards side by side) is behind `sixteen --assembled`. Its yard's sheet asks for
-whole rolls, gallons and bags, and says what of a row is on work that is not new. Six
-judges from the trades' seats found its money right to the cent each time and found
-what each trade still misses (calls 410, 413, 414, 418, 419, 421, below). The house `sixteen` writes is still the one with nothing behind
-its lines. A first job from a plan stands up as a bare box with no price. The window
-brings in seven kinds of file; the command line reads every kind. A subcontractor's
-sheet goes out with no place for his number.
+whole rolls, gallons and bags; its estimate says, under the price, what buying whole
+adds and which materials, and each line says the waste it includes. A yard's price
+list comes back read by its headings, and the reply names the materials that moved
+the job cost. Eight judges from the trades' seats found its money right to the cent
+each time and found what each trade still misses (below). The house `sixteen`
+writes is still the one with nothing behind its lines. A first job from a plan stands
+up as a bare box with no price. The window brings in seven kinds of file; the command
+line reads every kind. A subcontractor's sheet goes out with no place for his number.
 
 **Not yet.** A way for any party but the estimator to open a job. A copy brought back
 with who changed what (`record/PROPOSALS.md` 51). Orders, stock on hand and billing
@@ -41,26 +43,35 @@ again.
 
 ## What was run, and on which commit
 
-- **The whole check, with nothing building beside it, on ad0bab44 (2026-12-19): PASS.**
-  Tests 1,658 passed and none failed (the model 907, the command line 162, the
-  workbook reader 8, the BIM file 131, roofing 122, plans 233, files 11, bodies 84);
-  85 command-line demonstrations, none failed; the four gates; the licences; the
-  window lock; the sample whole house as it was (880d9fd3c364b5f7). The port map was
-  not run: BIMCraft's source is not on this copy.
-- **The commit's check on ad0bab44: PASS** (161 test runs, built from what is in the
-  commit).
-- **Accepted on that commit** (call 422): the yard's sheet buys whole (411A), its notes
-  (411C, with the lead's three mends of call 419), and the roof's wood, waste and what
-  a finisher buys beside the board (410C). Accepted on 3f6820a2 before it (call 417):
+- **The whole check, with nothing building beside it, on 5bf1aac5 (2026-12-20):**
+  every test passed (1,675: world 920, command line 166, sheets 8, BIM 131, roofing
+  122, plans 233, files 11, bodies 84), the four gates, the licences, the window lock,
+  the sample whole house as it was (880d9fd3c364b5f7), and 84 of 85 command-line
+  demonstrations. `trim` failed on one pinned estimate whose two copper lines now say
+  the waste they include; its baseline is moved by call 426 and `trim` passes, run
+  alone, on the commit of that call. The whole check has not been run whole since: it
+  is at the next acceptance. The port map was not run: BIMCraft's source is not on
+  this copy.
+- **The commit's check on 5bf1aac5: PASS** (162 test runs, built from what is in the
+  commit). The commit of call 426 changes two demonstrations' expectations and the
+  record, and no code.
+- **Accepted on 5bf1aac5** (call 426): the estimate says what buying whole adds and
+  a line says its waste (411B, with the lead's three mends of call 424), and the price
+  list coming back (410Y3). Accepted on ad0bab44 before it (call 422): the yard's sheet
+  buys whole (411A), its notes (411C), and the roof's wood, waste and what a finisher
+  buys beside the board (410C). Accepted on 3f6820a2 (call 417):
   the sample priced from the starter (399D), rows a yard can quote (402L), the tool
   card (406C), the finish trades' labor and the ceilings (410B), a unit price on the
   yard's sheet and its mend (410Y, 410Y2). Each was judged by an agent that did not
   build it; what each judge found past its contract is in "What is not right".
-- **Every window demonstration is being run on the programs of 1a2af596**, one at a
-  time, each waiting for any build on the machine to be gone. Nineteen have a result and all nineteen passed (`benchw`, `boxesw`, `bringw`, `buildw`, `cabinetsw`, `cardw`, `carryw`, `clashw`, `d2`, `d4w`, `d5w`, `draww`, `dressw`, `fieldw`, `firstw`, `fixes197w`, `fixes209w`, `foundw`, `gableendw`). The move
-  (call 397) and the rename (call 405) are accepted when all 57 have a result on that
-  commit. The demonstrations that count the starter's rows or read the yard's sheet
-  (`pricew` among them) are then run again on a commit that holds 410C.
+- **Every window demonstration is being run**, one at a time, each waiting for any
+  build on the machine to be gone. Thirty-three of 57 passed on the programs of
+  1a2af596 and none failed twice. `pricedcardw` failed its first run there on a count
+  the starter's new rows moved (the lap-siding wall's 13 line items are 20; the
+  expectation is moved, call 426). The 24 left are run on the programs of call 426's
+  commit, and so again are those that count the starter's rows or read the yard's
+  sheet or a price list's reply (`pricew`, `pricedcardw`, `bringw` among them). The
+  move (call 397) and the rename (call 405) are accepted when all 57 have a result.
 - Every acceptance before call 396 is in `record/STATUS-history.md` and the calls.
 
 ## The release candidate: the thirteen
@@ -80,7 +91,7 @@ None is complete with evidence on one commit.
 | 9 | No software term on any screen | Failed three times on 2026-11-16. Not judged since. The seats of 2026-12-18 found more. |
 | 10 | A veteran completes a whole-house takeoff cold | Passed once, on d20ac60 (2026-11-16). To judge again. |
 | 11 | The visual judge passes every screen | Failed three times on 2026-11-16. Not judged since. |
-| 12 | A fresh judge cannot break the money path | Two judges of 2026-12-19 broke it where a yard's sheet comes back (a row's total taken as a unit price, silent; then a rounded total on a small row, silent). Both mends are in and accepted; a third judge found the five things they do hold at their limits and six more ways past them (call 416; contract 410Y3). Not judged whole since 2026-11-16. |
+| 12 | A fresh judge cannot break the money path | Four judges of 2026-12-19 and 20 worked where a yard's sheet comes back. What each mend claimed holds; the last still landed a yard's row totals, and prices by the thousand, as prices for one, on a note (call 425; contract 410Y4: such a price is held, not taken). Not judged whole since 2026-11-16. |
 | 13 | A hand estimate reproduced | Pending: only Patrick can place one. |
 
 ## What is not right
@@ -108,22 +119,24 @@ None is complete with evidence on one commit.
     of the siding not priced as painted;
   - electrical is two receptacles and two lights; pipes have no size; ducts have
     no size (call 407; contracts 407A, 407E, 407P and 407H written, not issued).
-- **The estimate is under what is bought by less than one unit of each material
-  sold whole** (eight on the sample) and does not say so; a line that holds waste
-  does not say so where the estimate is read; board is rounded to whole sheets row
-  by row (241 where 228 would do) (contract 411B, next).
+- **Board is rounded to whole sheets wall by wall** (241 where 228 would do), and tape,
+  screws and compound are asked for by the LF, the lb and the gallon (contract 411D,
+  next: sheets rounded once on the job, a roll, a box and a pail from a maker's page,
+  ready-mix by the whole yard). What buying whole adds is said under the price and is
+  not in it (call 424: the makers of estimating programs round at the order, not on
+  the estimate's lines); a job typed at the command line still rounds each line unless
+  `exact` is written, and the reply does not say so.
 - **Marking a wall to come down while keeping its lines moves that wall's own
   figures and the rooms beside it, and the reply does not say so** (call 419: the
   sample's price moved by $13,659.64).
-- **A wrong price can still land quietly from a yard's sheet** (call 416): where the
-  sheet heads its column "Unit price ($)" or "Each" beside a "Price" column, the
-  total is read; a total on a row that had no price, a price just under twice the
-  old one on a big row, and a total on a row of two give no note. Contract 410Y3:
-  headings by rule, and the reply names the three materials that moved the job cost
-  most. A quantity the yard changed on the sheet is said only as a column not read.
-  A row the sheet quotes whose lines name no material has its price refused on the
-  way back; a unit written "Gal." is refused by the reader of the program's own list
-  (both in 410Y3).
+- **A wrong price still lands from a yard's sheet on a note alone** (call 425): a
+  sheet whose "Price" column holds row totals is taken whole and marked Known; "Price/M"
+  is read as a price for one; a row priced on its lines is set with no check and
+  overwrites a line priced by hand; a first price is not checked against the three
+  yards' quotes. Contract 410Y4, next: a price that lands far off is held, not taken.
+  Common spellings of a unit (SHT, RL, "sq ft") are refused, semicolons and tabs are
+  not read, and a yard is told to write the sheet again (contract 410Y5, to write). A
+  row of the yard's sheet made of no material cannot come back as one yard's quote.
 - **A subcontractor cannot give a number back** (call 396, point 4), and a finish
   trade cannot be sent its scope: its lines are labor and material, and the
   subcontractor's sheet takes only lines of that cost type (call 414, B3).
@@ -169,12 +182,13 @@ None is complete with evidence on one commit.
    quote (402L), the finish trades' labor and ceilings (410B), a price brought back
    that is far off is said (410Y, 410Y2), the yard's sheet buys whole and says what
    is on work not new (411A, 411C), the roof's wood, waste and what a finisher buys
-   (410C). Next, side by side: the estimate says what buying whole adds and a line
-   says its waste (411B); the price list's headings, where the money moved, a row
-   with no material (410Y3). Then the ceiling under the roof, the joist question and
-   the roofer's rows (410D). Then rows a yard can pull; a floor says where its
-   joists bear. Then rooms, electrical, plumbing and HVAC (call 407). Then the words
-   inside written files (call 409) and `sixteen` is switched to it, once.
+   (410C), the estimate says what buying whole adds and a line its waste (411B), the
+   price list read by its headings (410Y3). Next, side by side: rows a yard can pull,
+   part one (411D); a far-off price is held (410Y4). Then the ceiling under the roof,
+   the joist question and the roofer's rows (410D). Then names with sizes and a
+   material on every row; a floor says where its joists bear. Then rooms, electrical,
+   plumbing and HVAC (call 407). Then the words inside written files (call 409) and
+   `sixteen` is switched to it, once.
 3. The first job ends in a dressed house with its lines (call 400; contract 400A).
 4. The seven faults; the estimate says what rides on questions.
 5. A subcontractor's number comes back.
