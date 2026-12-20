@@ -399,13 +399,35 @@ impl Job {
             }
             // What a floor's joists bear on between their ends (call 428): walls and beams of the job, by name.
             "joists_bear_on" => {
-                let named = value.map(crate::JoistsBear::read).transpose()?;
+                let mut named = value.map(crate::JoistsBear::read).transpose()?;
                 if let Some(names) = &named {
                     let tree = crate::building::Tree::of(&mut self.world);
                     let mine = tree.storey_of(path).map(str::to_string);
-                    for name in names.split(", ") {
-                        let other = self.find(name).ok_or_else(|| format!("{name} is not in the job"))?;
-                        match self.world.get::<Kind>(other).copied() {
+                    // Each is named by its path or by what it is called, in any capitals (call 431); it is held by its path.
+                    let mut paths: Vec<String> = Vec::new();
+                    for typed in names.split(", ") {
+                        // Spaces inside a name are read as one, and capitals as small letters.
+                        let squeezed = |n: &str| n.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase();
+                        let low = squeezed(typed);
+                        let mut hits: Vec<&String> = if tree.kinds.contains_key(typed) { tree.kinds.keys().filter(|p| p.as_str() == typed).collect() } else { tree.kinds.keys().filter(|p| p.to_lowercase() == low).collect() };
+                        if hits.is_empty() {
+                            hits = tree.names.iter().filter(|(p, n)| squeezed(n) == low && matches!(tree.kinds.get(*p), Some(Kind::Wall | Kind::Beam))).map(|(p, _)| p).collect();
+                            hits.sort();
+                        }
+                        if hits.is_empty() {
+                            // The name of a thing that is no wall or beam is refused as what it is, not as missing (call 434).
+                            let mut others: Vec<&String> = tree.names.iter().filter(|(_, n)| squeezed(n) == low).map(|(p, _)| p).collect();
+                            others.sort();
+                            if let Some(kind) = others.first().and_then(|p| tree.kinds.get(*p)) {
+                                return Err(format!("{typed} is {kind:#}: joists bear on a wall or a beam"));
+                            }
+                        }
+                        let name = match hits.as_slice() {
+                            [] => return Err(format!("{typed} is not in the job")),
+                            [one] => one.as_str(),
+                            many => return Err(format!("{typed} is what {} are called: name one by what is in the brackets", many.iter().map(|p| format!("[{p}]")).collect::<Vec<_>>().join(" and "))),
+                        };
+                        match tree.kinds.get(name).copied() {
                             Some(Kind::Beam) => {}
                             Some(Kind::Wall) => {
                                 if mine.is_some() && tree.storey_of(name).map(str::to_string) == mine {
@@ -415,7 +437,16 @@ impl Job {
                             Some(other) => return Err(format!("{name} is {other:#}: joists bear on a wall or a beam")),
                             None => return Err(format!("{name} is not in the job")),
                         }
+                        if !paths.iter().any(|p| p == name) {
+                            paths.push(name.to_string());
+                        }
                     }
+                    // What does not reach the floor, or is said not bearing, is not what its joists bear on (call 431).
+                    let found = crate::building::bearings_found(&mut self.world, vec![(path.to_string(), paths.clone())]);
+                    if let Some(why) = found.get(path).and_then(|b| b.refused.first()) {
+                        return Err(why.clone());
+                    }
+                    named = Some(paths.join(", "));
                 }
                 let new = crate::JoistsBear(Val { value: named, unit: String::new(), status, source: source.into() });
                 crate::building::check_joists_bear(path, kind, &new)?;
@@ -1297,6 +1328,8 @@ impl Job {
             "wbs" => self.world.get::<WorkCode>(e).map(|c| c.wbs.value.clone().unwrap_or_else(|| "unknown".into())),
             "bearing" => self.world.get::<Hidden>(e).and_then(|h| h.bearing.as_ref()).map(|b| b.value.map(|v| v.said().to_string()).unwrap_or_else(|| "unknown".into())),
             "in_the_wall" => self.world.get::<Hidden>(e).and_then(|h| h.in_the_wall.as_ref()).map(|b| b.value.clone().unwrap_or_else(|| "unknown".into())),
+            // Held by path, however it was named (call 431).
+            "joists_bear_on" => self.world.get::<crate::JoistsBear>(e).map(|b| b.0.value.clone().unwrap_or_else(|| "unknown".into())),
             _ => {
                 let cost = self.world.get::<Cost>(e)?;
                 let l = match line {

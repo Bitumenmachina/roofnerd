@@ -268,6 +268,10 @@ fn run(args: &[String]) -> Result<(), String> {
             for said in buildos_world::carries::cautions(&mut job) {
                 say!("! {}", said.1);
             }
+            // A floor whose joists are said to bear on what cannot bear them (call 434).
+            for said in buildos_world::building::bearing_cautions(&mut job) {
+                say!("! {}", said.1);
+            }
             // A lump line and the things it stands for, both in the price (call 162).
             for lump in view::lump_lines(&mut job) {
                 say!("! {}", lump.said());
@@ -985,6 +989,8 @@ fn run(args: &[String]) -> Result<(), String> {
             let followed = if matches!(field.as_str(), "unit_cost" | "order") { job.line_made_of(element, line.as_deref()) } else { None };
             // A material's order factor reaches every line made of it: which of them
             // come to a figure now, to see that none loses it (J17A-13).
+            // An "ordered at" changed moves money with no price changed (call 433): the job cost before, to say it after.
+            let cost_before = (field == "order" && line.is_none()).then(|| buildos_world::pricelist::job_cost_now(&mut job));
             let had: Vec<(String, String)> = if field == "order" && line.is_none() { view::estimate(&mut job).lines.iter().filter(|l| !l.off && l.amount.value.is_some()).map(|l| (l.path.clone(), l.description.clone())).collect() } else { Vec::new() };
             let dropped = if field == "quantity" {
                 let formula = value.ok_or("a quantity is a formula; it cannot be marked unknown")?;
@@ -1040,6 +1046,13 @@ fn run(args: &[String]) -> Result<(), String> {
                 // Overhead or profit over 100 % is taken, and answered (J23-8).
                 if let Some(large) = value.filter(|_| matches!(field.as_str(), "overhead" | "profit")).and_then(view::markup_large_said) {
                     say!("  {large}");
+                }
+            }
+            if let Some(before) = cost_before {
+                let after = buildos_world::pricelist::job_cost_now(&mut job);
+                say!("  {}", buildos_world::pricelist::job_cost_said(before, after));
+                if before != after {
+                    say!("  its price is as it was: check it is the price of what is now bought");
                 }
             }
             if let Some(m) = &followed {

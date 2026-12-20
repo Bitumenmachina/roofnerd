@@ -107,3 +107,25 @@ not touched by hand; the worker's own build folder only.
 run and its result, the list of moved expectations, what is not right.
 Notes as you go in the folder the lead names. Nothing is committed or
 pushed. Every price and name is made up.
+
+## Added by call 433 (the judge of 411D), to be done in this same piece
+
+5. **The slab's gravel and concrete are exact on the line** (`library/sixteen-divisions.csv`,
+   "Slab on grade, 4 in": the rows "Gravel base, 4 in" and "Concrete, 4 in slab"):
+   "Whole ones only" goes from yes to no, as the sheet rows did in 411D. The
+   yard's sheet rounds each once on the job (CY is bought whole), and what
+   that adds is under the price with the rest. The judge found the slab's
+   concrete priced at 15 CY where 14.5185 is worked out ($79.44 in the
+   price, outside the rule, and not said under it), and the gravel at 14
+   from 13.827. Work the sample's new figures by hand in `demos/yard.md`
+   before the rows move.
+6. **A roof plane's sheathing takes waste** (the rows "Roof sheathing" of
+   "Asphalt shingle roof" and "Standing seam roof"): 10 %, Assumed, with the
+   where-from the whole-roof assembly's row already has ("cuts at the hips
+   and valleys: the estimator's allowance; no standard sets it"). The
+   judge found the hip roof's 45 sheets only 2.2 % over its 1,408.72 SF.
+
+Both move the assembled sample's totals; they are worked by hand with
+this contract's other moves and named once in the hand-back, with every
+demonstration and test that holds them (calls 426 and 430: run every
+demonstration that holds a checksum or counts the starter's rows).

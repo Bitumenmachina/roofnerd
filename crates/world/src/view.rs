@@ -44,6 +44,13 @@ pub fn num(x: f64) -> String {
     s.to_string()
 }
 
+/// An "ordered at" or a rate as it was entered, to nine places (call 433): 0.00148 roll/SF shown as 0.0015 does not
+/// give the line it was worked from.
+pub fn factor(x: f64) -> String {
+    let s = format!("{:.9}", x + 0.0);
+    s.trim_end_matches('0').trim_end_matches('.').to_string()
+}
+
 pub(crate) fn entered<T>(path: &str, label: &str, v: &Val<T>, show: impl Fn(&T) -> String) -> Row {
     let text = match &v.value {
         Some(x) => format!("{} {}", show(x), v.unit).trim().to_string(),
@@ -226,14 +233,14 @@ pub fn elements(job: &mut Job) -> Vec<ElementRows> {
                     // measured becomes what is bought. (Open items said "order factor:
                     // Hang the siding" of a labor line: J24B-56.)
                     let called = if o.unit == crate::components::HOURS { "production rate" } else { "order factor" };
-                    rows.push(entered(p, &format!("{called}: {}", line.description), &o.factor, |x| num(*x)));
+                    rows.push(entered(p, &format!("{called}: {}", line.description), &o.factor, |x| factor(*x)));
                 }
                 if let Some(m) = &line.made_of {
                     // How what is measured becomes what is bought is the material's too, and is said here as it was
                     // when the line held it (the roof's shingles read "to order: 49 bundle" with no factor shown).
                     if let [(_, _, supply)] = stock.iter().filter(|(n, path, _)| path == m || crate::check::same_name(n, m)).collect::<Vec<_>>().as_slice() {
                         if let Some(o) = &supply.order {
-                            rows.push(entered(p, &format!("order factor: {}", line.description), &o.factor, |x| num(*x)));
+                            rows.push(entered(p, &format!("order factor: {}", line.description), &o.factor, |x| factor(*x)));
                         }
                     }
                     // Its price is the material's, in the price list (call 384).
@@ -248,7 +255,7 @@ pub fn elements(job: &mut Job) -> Vec<ElementRows> {
         }
         if let Some(supply) = w.get::<Supply>(e) {
             if let Some(o) = &supply.order {
-                rows.push(entered(p, "order factor", &o.factor, |x| num(*x)));
+                rows.push(entered(p, "order factor", &o.factor, |x| factor(*x)));
             }
             rows.push(entered(p, "price", &supply.price, |x| rate(*x)));
             for (supplier, quote) in &supply.quotes {
@@ -338,7 +345,7 @@ pub fn elements(job: &mut Job) -> Vec<ElementRows> {
                     // In-house work is by the hour, and what an hour does is its
                     // production rate: "ordered by the hr" is how a sheet is bought.
                     let what = if o.unit == HOURS { "production rate".to_string() } else { format!("ordered by the {}", o.unit) };
-                    extra.push(format!("{what}: {}", stated(o.factor.status, o.factor.value.map(|x| format!("{} {}", num(x), o.factor.unit)).unwrap_or_default())));
+                    extra.push(format!("{what}: {}", stated(o.factor.status, o.factor.value.map(|x| format!("{} {}", factor(x), o.factor.unit)).unwrap_or_default())));
                 }
                 extra.push(format!("price: {}", stated(line.unit_cost.status, line.unit_cost.value.map(|x| format!("{} {}", num(x), line.unit_cost.unit)).unwrap_or_default())));
                 notes.push(format!("line: {} = {}   ({})", line.description, words(&line.quantity), extra.join("; ")));

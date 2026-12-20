@@ -131,6 +131,8 @@ pub struct Carry {
     pub joists: Option<Joists>,
     /// The floors that say their joists bear on this wall (call 428), each by name and path.
     pub bears_joists_of: Vec<String>,
+    /// Of those floors, each whose joists cannot bear here, with why (call 435).
+    pub bears_not: Vec<(String, String)>,
     pub stands_on: Vec<Under>,
     /// The length that nothing found is under, in feet.
     pub nothing_under: f64,
@@ -174,7 +176,10 @@ impl Carry {
             }
         }
         for floor in &self.bears_joists_of {
-            out.push(format!("the joists of {floor} bear on it, as that floor says"));
+            match self.bears_not.iter().find(|(f, _)| f == floor) {
+                Some((_, why)) => out.push(format!("{floor} says its joists bear on it and they do not: {why}")),
+                None => out.push(format!("the joists of {floor} bear on it, as that floor says")),
+            }
         }
         match &self.joists {
             // A floor that names this wall has said more than that its joists cross it.
@@ -206,7 +211,9 @@ impl Carry {
             }
         }
         if self.nothing_under > TOL {
-            out.push(if self.lowest { format!("nothing found under it for {} (no footing)", fig(self.nothing_under)) } else { format!("nothing found under it for {}: it stands on the floor alone there, which is ordinary for a partition", fig(self.nothing_under)) });
+            // A wall a floor's joists bear on is no partition (call 434).
+            let alone = if self.bears_joists_of.is_empty() { "it stands on the floor alone there, which is ordinary for a partition" } else { "it stands on the floor alone there" };
+            out.push(if self.lowest { format!("nothing found under it for {} (no footing)", fig(self.nothing_under)) } else { format!("nothing found under it for {}: {alone}", fig(self.nothing_under)) });
         }
         if out.is_empty() {
             out.push("nothing is drawn under it, and it has no length".to_string());
@@ -283,6 +290,8 @@ struct FloorRec {
     status: Status,
     /// What the floor says its joists bear on (call 428), by path.
     bears: Vec<String>,
+    /// Of those, what cannot be the bearing, by path, with why (call 435): it does not reach, or is said not bearing.
+    bears_not: Vec<(String, String)>,
 }
 
 struct Drawn {
@@ -383,13 +392,16 @@ fn gather(job: &mut Job) -> Drawn {
     let mut floors = Vec::new();
     {
         let mut q = job.world.query::<(&Node, &Kind, &Floor, Option<&JoistsSpan>, Option<&JoistsBear>)>();
+        let found = building::bearings_of(&mut job.world);
         let mut all: Vec<(String, Floor, Option<JoistsSpan>, Vec<String>)> =
             q.iter(&job.world).filter(|(_, k, ..)| **k == Kind::Floor).map(|(n, _, f, j, b)| (n.path.clone(), f.clone(), j.cloned(), b.map(|b| b.names().into_iter().map(str::to_string).collect()).unwrap_or_default())).collect();
         all.sort_by_key(|(p, ..)| number(p));
         for (path, f, span, bears) in all {
             let (Some(ring), Some(storey)) = (f.boundary_ft(), tree.storey_of(&path)) else { continue };
+            // What is refused is said beginning with the path of the thing named.
+            let bears_not = found.get(&path).map(|b| b.refused.iter().filter_map(|why| Some((why.split(' ').next()?.to_string(), why.clone()))).collect()).unwrap_or_default();
             let run = building::joists_run(&ring, span.as_ref()).and_then(|(run, said)| said.map(|(_, status)| (run, status)));
-            floors.push(FloorRec { name: tree.called(&path), path: path.clone(), storey: storey.to_string(), ring, run, status: f.boundary.status.max(span.as_ref().map(|s| s.0.status).unwrap_or(Status::Known)), bears });
+            floors.push(FloorRec { name: tree.called(&path), path: path.clone(), storey: storey.to_string(), ring, run, status: f.boundary.status.max(span.as_ref().map(|s| s.0.status).unwrap_or(Status::Known)), bears, bears_not });
         }
     }
     let bodies = walls.iter().map(|w| Body { path: w.path.clone(), storey: w.storey.clone(), line: w.line, thick: w.thick, base: w.base, top: w.top }).collect();
@@ -810,6 +822,7 @@ fn carry_of(d: &Drawn, w: &WallRec) -> Carry {
         carries,
         joists,
         bears_joists_of: d.floors.iter().filter(|f| f.bears.iter().any(|b| *b == w.path)).map(|f| format!("{} [{}]", f.name, f.path)).collect(),
+        bears_not: d.floors.iter().flat_map(|f| f.bears_not.iter().filter(|(b, _)| *b == w.path).map(move |(_, why)| (format!("{} [{}]", f.name, f.path), why.clone()))).collect(),
         stands_on,
         nothing_under: (long - length_of(&counted)).max(0.0),
         lowest: d.below(&w.storey).is_none(),
@@ -926,6 +939,12 @@ pub fn cautions(job: &mut Job) -> Vec<(String, String)> {
             for o in c.carries.iter().filter(|o| !o.comes_down && !o.beside) {
                 let what = if o.kind == Kind::Eave { "the roof's eave".to_string() } else { o.name.clone() };
                 out.push((c.path.clone(), format!("{} is said not bearing, and {what} stands on it for {} ({SAID}).", capital(&me), fig(o.shared))));
+            }
+        }
+        // Said not bearing, and a floor says its joists bear on it (call 431).
+        if matches!(c.bearing, Some((Bearing::NotBearing, _))) {
+            for floor in &c.bears_joists_of {
+                out.push((c.path.clone(), format!("{} is said not bearing, and {floor} says its joists bear on it ({SAID}).", capital(&me))));
             }
         }
         if let Some(s) = bearing_on_nothing(&c) {

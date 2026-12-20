@@ -20426,6 +20426,26 @@ Tests `call428` b4 moves by points 2 and 3 (the wall 3 in from the joists'
 ends is crossed and cuts nothing: Known, and said); b10 to b16 are new.
 `demos/bearing.md` and its script move the same words.
 
+**As built (the lead).** `members.rs`: `SHORTEST_BETWEEN_BEARINGS_FT` (4 ft),
+`Met { crossed, cut }` in place of the list of yes and no that
+`members_across_cut` gave back; bearings that cross a joist at one place
+are one cut. `figures.rs`: `Bearings` gains `refused` and `doubts`,
+`bearings_found` is what `set` asks before it takes a floor's say,
+`BEARING_UNDER_FT` (2 ft); the joists' three figures take the bearing's
+notes and doubt, the band takes neither. `job.rs`: a bearing is found by
+path or by name in any capitals and held by path; `shown` gives it back
+as held, so the reply to `set` says the path. `carries.rs`: the caution
+for a wall said not bearing that a floor names (it prints in `check`).
+`show.rs`: `bearing not said on the wall itself`. **Behaviour changed:**
+a bearing under 4 ft from the joists' ends or from another bearing no
+longer cuts (it cut from 6 in); `<name> cuts none of these joists` is
+gone, in favour of the two sentences of points 2 and 3; a bearing under
+the joists' ends leaves the figures as sure as they were, where it left
+them Assumed; a bearing Assumed no longer makes the band Assumed; three
+new refusals at `set` (points 4 and 5); the reply to `set` names the path
+where a name was typed. Tests `call428` b4 moved, b10 to b16 new (16
+pass); `demos/bearing.sh` step 6 moved, steps 12 to 16 new.
+
 ## Call 432: 411D carried onto the branch as built; board screws stay by the pound (2026-12-20)
 
 Contract 411D's second round (call 429's rulings) is on the branch, run by
@@ -20471,3 +20491,200 @@ their own line whole and keep their assertions. The lead read the diff:
 no test removed, renamed or skipped, no tolerance widened. Demonstrations
 moved the same way: `yard` (y22 new), `samplejob`, `starterrows`, `typed`,
 `madeof`, `unitprice`, `library`, `pricedas`, `pricedas2`.
+
+## Call 433: 411D was judged; its claims held; what its judge found past them (2026-12-20)
+
+A judge on Opus that did not build it, from the seats of a drywall
+subcontractor, a yard's contractor desk, the builder's estimator and a
+concrete finisher, on the program of b4ffbd40
+(`record/research/judgment-411d-1220.md`). Claims (a) to (f) held: every
+board line worked by hand and summed to 227.2027, ordered as 228; the
+tape's and the compound's figures are the makers'; the paper, the ready-
+mix, the sixteen divisions, the 14 rows under the price and the two
+written sheets agree. (g), the plain sample as it was, held as far as the
+judge could tell without the older program; the whole check holds its
+checksum. What it found past the contract, by its numbers:
+
+1. **D1, an "ordered at" changed and the price not.** `set <material>
+   order "48 SF/sheet"` works the sheets again at the old price a sheet
+   and says nothing of money: $1,075.44 left the sample's Material without
+   a word. **Mended now, by the lead:** the reply says the job cost before
+   and after, as the reply to a price does, and that the price is still
+   what it was a unit.
+2. **D11, a factor shown short.** `show` prints 0.0015 roll/SF for
+   0.00148, so the factor shown does not give the line. **Mended now:** an
+   "ordered at" is shown in full.
+3. **D5, the slab's concrete and gravel still round on the line** ($79.44
+   of the slab's concrete is in the price, outside call 424's rule), and
+   **D7, a roof plane's sheathing carries no waste.** Both are starter rows
+   and move the sample: added to contract 410D as its points 5 and 6, so
+   the sample moves once more, not twice.
+4. **D5, one row for two pours; D4, rows with no size or product.** The
+   yard's rows, part two (a size in a material's name; a row a pour).
+5. **D2, a first-floor wall boarded to the level's height.** Known
+   (call 421), with the finish trades' list in STATUS.
+6. **D6, a drywall sub has no sheet**: the subcontractor's sheet takes only
+   lines priced as a subcontract, and the board is priced as material and
+   labor. Goes with "a subcontractor's number comes back" (the order of
+   work, step 5): a trade's scope goes out by division whatever its cost
+   type. **D3**, the PM's sheet budgets 227.2 sheets against 228 bought,
+   and the workbook types what buying whole adds where it could add it up:
+   the same step.
+7. **D8, the finisher's quantities.** Tape and compound stay at the
+   maker's published rates (call 432); the judge would order more compound
+   for a level 4 finish, and that is an estimator's change to a row he
+   owns. Corner bead, setting compound and board for a wet wall are in the
+   finish trades' list (contract 407A). Screws: the judge buys 5 lb and
+   25 lb boxes; no maker's page the worker opened says so, and the row
+   stays by the pound.
+8. **D9, D10 and the words of D11** (a note that says "1 piece" of four
+   places, the waste dropped from a note when two lines differ, a line set
+   whole making a second yard row, units written singular, `whole` and
+   `exact` told only in a refusal): the words of the lists and the sheets
+   (the order of work, step 6).
+
+411D is not accepted by this call: that is the whole check and the
+commit's check, with the two mends above in.
+
+**As built (points 1 and 2).** `set <job> <material> order ...` ends its
+reply with the job cost before and after (`pricelist::job_cost_said`, the
+words a price's reply ends with) and, where it moved, `its price is as it
+was: check it is the price of what is now bought`. An "ordered at" set on
+one line (`--line`) says neither: that reply is as it was. An "ordered at"
+is shown to nine places with its closing zeros off (`view::factor`), in
+`show` of a thing and of a material; nothing is worked out from what is
+shown, and no figure moves. Tests `crates/cli/tests/call433.rs`: the
+sample's gypsum board said bought at 48 SF/sheet takes the job cost from
+$358,552.98 to $357,477.54, worked by hand there; the compound's and the
+tape's factors in full. **One expectation moved:** `demos/pricedas2.sh`
+m5c, the cottage shown whole and type by type, whose mark is a checksum:
+four rows of it now read 0.002088889 pail/SF and 0.00148 roll/SF where
+they read 0.0021 and 0.0015 (the two programs' output compared row by
+row: nothing else differs). The mark is 803216f6434cdaf9 and was
+51ff7986b45f4bd9.
+
+## Call 434: the bearing's mends were judged; one claim broke again, narrower; round two (2026-12-20)
+
+A second judge, cold, from the same three seats
+(`record/research/judgment-bearing-mends-1220.md`). Nine of ten claims
+held: no piece under 4 ft, in any of 24 orders of four walls; lengths add
+back; the refusals leave the file as it was; names, the band, the L and
+the U. **Claim (a) broke again, narrower:** whether a wall reaches the
+floor rests on the levels' elevations and the wall's height, and where one
+of those is Assumed the pieces still read Known. Decided, by its numbers:
+
+1. **What reach rests on is in how sure the pieces are.** The floor's
+   level, the level a wall or beam stands on, the wall's height or the
+   beam's top: the pieces are no surer than these. A wall whose top is
+   held to the floor's own level reaches by how it is drawn and adds
+   nothing.
+2. **Reach is measured by the floor's own thickness.** The top of what is
+   named is at the floor's level or under it by no more than the floor
+   type's thickness (and an inch): a 7 ft wall under a 10 in floor at 9 ft
+   is refused (`stops 2.00 ft under this floor`). 2 ft stands only where a
+   floor's type has no thickness. Replaces call 431 point 4's 2 ft.
+3. **What cannot be the bearing does not cut.** A thing named that no
+   longer reaches, or is said not bearing, leaves the joists whole there,
+   as a thing no longer in the job does; the figures say why and are
+   Assumed at best. (A wall that comes down still cuts: the joists over it
+   are cut today.) Changes call 431 point 5 as built, where it still cut.
+4. **Shoring.** A bearing marked temporary cuts, says `<name> is
+   temporary`, and leaves the pieces Assumed at best, as one that comes
+   down does.
+5. **`check` says it.** A floor whose bearing is not in the job, does not
+   reach, is said not bearing, comes down or is temporary has a caution
+   in `check`. The list to verify in the field is of things to measure;
+   a bearing that contradicts the drawing is an office question and stays
+   off it.
+6. **Exactly 4 ft is 4 ft, and the judge's count was not the program's
+   fault.** The judge counted 52 pieces on a wall from 0,0 to 40,30 and the
+   program 51. A joist stands 3/4 in past its mark (its side is on the
+   mark), and by that the last joist the judge cut would leave 3 ft
+   11 7/16 in: 51 is right, worked by hand in `demos/bearing.md`. The cut
+   is held to a sixteenth of an inch all the same, and a test meets 4 ft
+   exactly on a skew at both ends (b19).
+7. **A wall under the joists' ends says nothing.** `no joist is cut at
+   <name>` is said only where a joist runs on over the thing; the outside
+   wall named is no warning.
+8. **Said not bearing, and how sure.** The refusal and the note say
+   `(Assumed)` where the wall's not bearing is.
+9. **Names.** Spaces inside a name are read as one; a name that is a
+   floor's or a level's is refused as what it is (`is a floor: joists bear
+   on a wall or a beam`), not as missing.
+10. **`carries`** does not call a wall that joists bear on "ordinary for a
+    partition" where nothing is under it.
+11. **Not mended, to STATUS:** a 2 ft joist counted at a jog in the
+    outline and a joist on a notch's edge counted as two (the layout of
+    call 165, not the bearing); a Known figure's note is printed under a
+    priced line and not by `show`; a file whose wall is called by another
+    wall's path takes the path.
+
+Tests `call428`: b13 moves by point 3 (said not bearing after: 31 whole,
+Assumed); b17 to b20 are new. `demos/bearing.sh` step 16 moves the same
+and gains the cases above.
+
+## Call 435: the bearing's round two was judged; what is mended, and the bearing is made no larger (2026-12-20)
+
+A third judge, cold, from the framer's, the estimator's and the engineer's
+seats (`record/research/judgment-bearing-round2-1220.md`). Nine of ten
+claims held, with the count worked by hand on two skews agreeing with the
+program (47 and 51). Claim (a) held for every Assumed input the judge
+could reach and broke for an Unknown one, in a file edited by hand.
+Decided, by its numbers:
+
+1. **An Unknown under reach is no surer than an Assumed** (its 1). A
+   floor whose type gives no thickness reaches by the 2 ft allowance, and
+   the pieces are then Assumed at best. Where the top of what is named, or
+   the floor's own level, cannot be worked out, the pieces are Assumed at
+   best and say `whether <name> reaches this floor is not known`, and
+   `check` cautions it. A wall whose top is held to the floor's own level
+   still reaches by how it is drawn.
+2. **`carries` does not say joists bear where they cannot** (its 2). On
+   the row of a wall a floor names, where that wall does not reach or is
+   said not bearing: `<floor> says its joists bear on it and they do not:
+   <why>`. A wall named that no joist crosses keeps `as that floor says`
+   in `carries`: that row reports the floor's word, and the next point
+   says where it is contradicted.
+3. **`check` cautions a bearing no joist crosses** (its 3). The floor's
+   own figures said it; `check` now does too. **Not changed:** a wall that
+   runs with the joists, named, still leaves the count Assumed. What was
+   said and what is drawn disagree there, and the estimator is the one to
+   say which is wrong (the way the joists run, or the name). It is on
+   STATUS under "Joists".
+4. **Reach is held to a sixteenth of an inch** (its 6), as the 4 ft is:
+   8.0833333 ft typed for 8 ft 1 in is taken.
+5. **Stays as it is.** The sixteenth under 4 ft (its 7) is call 434 point
+   6. The allowance where a type has no thickness is 2 ft and the inch
+   every floor is given, 2 ft 1 in (its 8): call 434 point 2 as built. A
+   wall drawn 2 1/4 in inside the floor's edge says no joist is cut at it
+   (its 10): so, and by the page.
+6. **To STATUS, not mended here** (its 4, 5 and 9): a joists line with no
+   spacing or no "joist" in its name has no quantity and gives no reason
+   (the layout of call 165); `measure` that changes whether a wall bears
+   does not name the floor whose count moved; the band's list of what it
+   rests on names the bearing.
+
+**The bearing is made no larger.** It has been judged three times and the
+arithmetic has held each time; what broke was how sure a figure reads at
+an edge, each time narrower. These mends are small and each has a test
+with its figure worked by hand. They are judged with the next judge that
+goes out (410Y4's), on these four points only, and the bearing is accepted
+or not on the whole check with 411D.
+
+**As built.** `building/figures.rs` `bearings_found`: a floor with no
+thickness to its type takes the 2 ft allowance as Assumed; a top or a
+floor's level that cannot be worked out is a doubt, `whether <name>
+reaches this floor is not known`, unless the wall's top is held to that
+floor's level; both limits of reach are held to `ON_THE_EDGE_FT`.
+`bearing_cautions` reads `no joist crosses <name>` from the floor's own
+count, where it is worked, and says it. `carries.rs`: a row of a wall a
+floor names says `<floor> says its joists bear on it and they do not:
+<why>` where the floor's bearing there is refused (`Carry.bears_not`).
+Tests `call428` b21 to b23, each worked by hand at its head;
+`demos/bearing.sh` step 18. **Changed behaviour:** a floor whose type has
+no thickness and a bearing more than an inch under it was Known and is
+Assumed (no job the program makes has such a type: a type is made with a
+thickness); a wall's height typed within a sixteenth of an inch of the
+limit was refused and is taken; `check` prints one more caution where a
+named bearing crosses no joist; `carries` no longer says joists bear on a
+wall that does not reach or is said not bearing. No figure moved.

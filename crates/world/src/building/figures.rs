@@ -649,7 +649,9 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
                     if joists_span.is_some() {
                         f_inputs.push(format!("{me}#{K_JOISTS_SPAN}"));
                     }
-                    let bear = joists_bear.zip(bearings.get(me));
+                    // A floor that says it does not know what its joists bear on has no bearings found, and still said so.
+                    let no_bearings = Bearings::default();
+                    let bear = joists_bear.map(|b| (b, bearings.get(me).unwrap_or(&no_bearings)));
                     if let Some((_, found)) = bear {
                         f_inputs.push(format!("{me}#{K_JOISTS_BEAR}"));
                         f_inputs.extend(found.inputs.iter().cloned());
@@ -892,8 +894,9 @@ pub(crate) fn joist_run(ring: &[P2], span: Option<&JoistsSpan>) -> Option<(P2, O
 }
 
 /// What a floor's joists bear on, found in the job (call 428): each wall or beam named that has a line, in the order
-/// said, with its line on the plan in feet, how sure that line is and what it is read from; and, in words, each thing
-/// named that is not in the job or has no line.
+/// said, with its line on the plan in feet, how sure that line is and what it is read from; in words, each thing
+/// named that is not in the job or has no line; and (call 431) each thing named that cannot be what they bear on
+/// (`refused`: it does not reach the floor, or it is said not bearing) or may not be (`doubts`: it comes down).
 #[derive(Default, Clone, Debug)]
 pub(crate) struct Bearings {
     pub names: Vec<String>,
@@ -901,41 +904,152 @@ pub(crate) struct Bearings {
     pub statuses: Vec<Status>,
     pub inputs: Vec<String>,
     pub unfound: Vec<String>,
+    pub refused: Vec<String>,
+    pub doubts: Vec<String>,
 }
+
+/// How far under a floor's level the top of what its joists bear on may be where the floor's type has no thickness,
+/// in feet (call 431): 2 ft, the depth of a deep floor truss. With a thickness, it is that (call 434).
+pub const BEARING_UNDER_FT: f64 = 2.0;
 
 /// For each floor that names what its joists bear on, what was found (call 428). Nothing is looked up in a job whose
 /// floors name nothing.
 pub(crate) fn bearings_of(world: &mut World) -> HashMap<String, Bearings> {
     let mut fq = world.query::<(&Node, &JoistsBear)>();
     let said: Vec<(String, Vec<String>)> = fq.iter(world).map(|(n, b)| (n.path.clone(), b.names().into_iter().map(str::to_string).collect())).filter(|(_, names): &(String, Vec<String>)| !names.is_empty()).collect();
+    bearings_found(world, said)
+}
+
+/// `bearings_of` for the floors and names given: what `set` asks before it takes a floor's say (call 431).
+pub(crate) fn bearings_found(world: &mut World, said: Vec<(String, Vec<String>)>) -> HashMap<String, Bearings> {
     if said.is_empty() {
         return HashMap::new();
     }
-    let mut lq = world.query::<(&Node, &Kind, Option<&Wall>, Option<&Segment>)>();
-    let drawn: HashMap<String, (Option<[P2; 2]>, Status, &'static str)> = lq
+    struct Found {
+        line: Option<[P2; 2]>,
+        status: Status,
+        key: &'static str,
+        /// Its top above the datum, and how sure that is.
+        top: Option<(f64, Status)>,
+        /// A wall whose top is held to a level: that level, and how sure the offset from it is.
+        held_to: Option<(String, Status)>,
+        not_bearing: Option<Status>,
+        work: Option<WorkStatus>,
+    }
+    let tree = Tree::of(world);
+    let level = |path: &str| tree.storey_of(path).and_then(|s| tree.levels.get(s)).and_then(|l| l.elevation.feet().map(|e| (e, l.elevation.status)));
+    let mut lq = world.query::<(&Node, &Kind, Option<&Wall>, Option<&Segment>, Option<&Hidden>, Option<&Work>)>();
+    let drawn: HashMap<String, Found> = lq
         .iter(world)
-        .filter_map(|(n, k, wall, segment)| match (k, wall, segment) {
-            (Kind::Wall, Some(w), _) => Some((n.path.clone(), (w.line_ft(), w.line.status, K_WALL))),
-            (Kind::Beam, _, Some(s)) => Some((n.path.clone(), (s.line_ft(), s.line.status, K_SEGMENT))),
-            _ => None,
+        .filter_map(|(n, k, wall, segment, hidden, work)| {
+            let work = work.and_then(|w| w.status.value);
+            match (k, wall, segment) {
+                (Kind::Wall, Some(w), _) => {
+                    let top = plan_wall(&tree, &n.path, w).ok().map(|(placed, _, span, base)| (placed.top, span.max(base)));
+                    let held_to = w.top_level.as_ref().and_then(|t| t.value.clone()).map(|l| (l, w.top_offset.as_ref().map(|o| o.status).unwrap_or(Status::Known)));
+                    let not_bearing = hidden.and_then(|h| h.bearing.as_ref()).filter(|b| b.value == Some(Bearing::NotBearing)).map(|b| b.status);
+                    Some((n.path.clone(), Found { line: w.line_ft(), status: w.line.status, key: K_WALL, top, held_to, not_bearing, work }))
+                }
+                (Kind::Beam, _, Some(s)) => {
+                    let offsets = s.offset.status.max(s.end_offset.as_ref().map(|e| e.status).unwrap_or(Status::Known));
+                    let top = level(&n.path).zip(s.offsets_ft()).map(|((e, sure), (first, second))| (e + (first + second) / 2.0, sure.max(offsets)));
+                    Some((n.path.clone(), Found { line: s.line_ft(), status: s.line.status, key: K_SEGMENT, top, held_to: None, not_bearing: None, work }))
+                }
+                _ => None,
+            }
+        })
+        .collect();
+    // Each floor's thickness, where its type has one: how far under its level a bearing's top may be.
+    let mut tq = world.query::<(&Node, &Floor)>();
+    let thick: HashMap<String, (f64, Status)> = tq
+        .iter(world)
+        .filter_map(|(n, f)| {
+            let t = f.type_name.value.as_ref().and_then(|t| tree.floor_types.get(t))?;
+            Some((n.path.clone(), (t.thickness.feet()?, t.thickness.status)))
         })
         .collect();
     said.into_iter()
         .map(|(floor, names)| {
+            let floor_at = level(&floor);
+            let mine = tree.storey_of(&floor);
+            // A type that gives no thickness: the 2 ft is an allowance, and the pieces are no surer than Assumed by it (call 435).
+            let (under, under_sure) = thick.get(&floor).copied().unwrap_or((BEARING_UNDER_FT, Status::Assumed));
             let mut b = Bearings::default();
             for name in names {
                 match drawn.get(&name) {
                     None => b.unfound.push(format!("{name} is not in the job")),
-                    Some((None, ..)) => b.unfound.push(format!("{name} has no line")),
-                    Some((Some(line), status, key)) => {
-                        b.inputs.push(format!("{name}#{key}"));
-                        b.names.push(name);
-                        b.lines.push(*line);
-                        b.statuses.push(*status);
+                    Some(Found { line: None, .. }) => b.unfound.push(format!("{name} has no line")),
+                    Some(found) => {
+                        let refused = b.refused.len();
+                        // What reach rests on (call 434): nothing more where a wall's top is held to the floor's own level.
+                        let mut reach = Vec::new();
+                        let held_here = found.held_to.as_ref().filter(|(held, _)| Some(held.as_str()) == mine).map(|(_, offset)| *offset);
+                        if let (Some((top, top_sure)), Some((at, at_sure))) = (found.top, floor_at) {
+                            // Held to a sixteenth of an inch, as a cut is (call 435).
+                            if top > at + 1.0 / 12.0 + members::ON_THE_EDGE_FT {
+                                b.refused.push(format!("{name} tops out {} ft above this floor's level", crate::view::figure(top - at, 2)));
+                            } else if top < at - under - 1.0 / 12.0 - members::ON_THE_EDGE_FT {
+                                b.refused.push(format!("{name} stops {} ft under this floor", crate::view::figure(at - top, 2)));
+                            }
+                            match held_here {
+                                Some(offset) => reach.push(offset),
+                                None => reach.extend([top_sure, at_sure, under_sure]),
+                            }
+                        } else {
+                            // Its top or the floor's level cannot be worked out (call 435): held to this floor's
+                            // level it reaches by how it is drawn; otherwise whether it reaches is not known.
+                            match held_here {
+                                Some(offset) => reach.push(offset),
+                                None => b.doubts.push(format!("whether {name} reaches this floor is not known")),
+                            }
+                        }
+                        if let Some(sure) = found.not_bearing {
+                            b.refused.push(format!("{name} is said not bearing{}", if sure == Status::Known { "" } else { " (Assumed)" }));
+                        }
+                        match found.work {
+                            Some(WorkStatus::Demolish) => b.doubts.push(format!("{name} comes down")),
+                            Some(WorkStatus::Temporary) => b.doubts.push(format!("{name} is temporary")),
+                            _ => {}
+                        }
+                        // What cannot be the bearing does not cut (call 434).
+                        if let (Some(line), true) = (found.line, b.refused.len() == refused) {
+                            b.inputs.push(format!("{name}#{}", found.key));
+                            b.names.push(name);
+                            b.lines.push(line);
+                            b.statuses.push(found.status);
+                            b.statuses.extend(reach);
+                        }
                     }
                 }
             }
             (floor, b)
+        })
+        .collect()
+}
+
+/// A caution for each floor whose bearing as said cannot hold (call 434): a thing named that is not in the job, does
+/// not reach the floor, is said not bearing, comes down or is temporary; and (call 435) one that no joist crosses,
+/// as the floor's own count says it. With the floor's path.
+pub fn bearing_cautions(job: &mut Job) -> Vec<(String, String)> {
+    job.derive();
+    let found = bearings_of(&mut job.world);
+    // What the count of each floor says of a thing no joist crosses: one arithmetic, read where it is worked.
+    let uncrossed: HashMap<String, Vec<String>> = found
+        .keys()
+        .map(|floor| {
+            let note = job.find(floor).and_then(|e| job.world.get::<Measure>(e)).and_then(|m| m.0.get("joists")).map(|d| d.note.clone()).unwrap_or_default();
+            (floor.clone(), note.split("; ").filter(|words| words.starts_with("no joist crosses ")).map(str::to_string).collect())
+        })
+        .collect();
+    let tree = Tree::of(&mut job.world);
+    let mut floors: Vec<&String> = found.keys().collect();
+    floors.sort();
+    floors
+        .into_iter()
+        .flat_map(|floor| {
+            let b = &found[floor];
+            let called = tree.called(floor);
+            b.unfound.iter().chain(&b.refused).chain(&b.doubts).chain(&uncrossed[floor]).map(move |words| (floor.clone(), format!("{called} [{floor}] says its joists bear on it: {words}."))).collect::<Vec<_>>()
         })
         .collect()
 }
@@ -967,28 +1081,48 @@ pub(crate) fn joist_figures(floor: Option<&Floor>, span: Option<&JoistsSpan>, be
         Some((b, found)) if !b.names().is_empty() => (Some(b), found),
         _ => (None, &none),
     };
+    // Said, and not known (call 431): the pieces are no surer than that.
+    let bear_unknown = matches!(bear, Some((b, _)) if b.names().is_empty());
     let layout = members::members_across_cut(&ring, run, spacing, &found.lines).and_then(|a| members::rim_length(&ring, run).map(|r| (a, r)));
     match layout {
         Err(why) => refused(&why),
-        Ok(((across, cut), rim)) => {
+        Ok(((across, met), rim)) => {
             if across.left_out > 0 {
                 note.push(format!("{} piece{} under 6 in left out", across.left_out, if across.left_out == 1 { "" } else { "s" }));
             }
-            for (name, _) in found.names.iter().zip(&cut).filter(|(_, cut)| !**cut) {
-                note.push(format!("{name} cuts none of these joists"));
+            // What the bearing as said comes to, and where it does not hold with what is drawn (calls 428, 431).
+            let mut bear_note = Vec::new();
+            for (name, met) in found.names.iter().zip(&met) {
+                if !met.crossed {
+                    bear_note.push(format!("no joist crosses {name}"));
+                } else if !met.cut && met.run_over {
+                    bear_note.push(format!("no joist is cut at {name}: a piece there would be under 4 ft"));
+                }
             }
             for words in &found.unfound {
-                note.push(format!("{words}: say what these bear on"));
+                bear_note.push(format!("{words}: say what these bear on"));
             }
-            note.push(NOT_COUNTED.to_string());
-            let mut status = vec![floor.boundary.status, way_status];
+            bear_note.extend(found.refused.iter().chain(&found.doubts).cloned());
+            if bear_unknown {
+                bear_note.push("what these bear on is not known".to_string());
+            }
+            if met.iter().any(|m| m.cut) {
+                bear_note.push("an EA is one piece between bearings".to_string());
+                bear_note.push("the lap over a bearing is not in these lengths".to_string());
+            }
+            let status = vec![floor.boundary.status, way_status];
+            let mut bear_status = status.clone();
             if let Some(b) = said_bear {
-                status.push(b.0.status);
-                status.extend(found.statuses.iter().copied());
-                // What was said does not hold with what is drawn: a thing named that is not there, or that cuts none of them.
-                if !found.unfound.is_empty() || cut.iter().any(|c| !c) {
-                    status.push(Status::Assumed);
+                bear_status.push(b.0.status);
+                bear_status.extend(found.statuses.iter().copied());
+                // What was said does not hold with what is drawn: a thing named that is not there, that no joist
+                // crosses, that does not reach the floor, that is said not bearing or that comes down.
+                if !found.unfound.is_empty() || met.iter().any(|m| !m.crossed) || !found.refused.is_empty() || !found.doubts.is_empty() {
+                    bear_status.push(Status::Assumed);
                 }
+            }
+            if bear_unknown {
+                bear_status.push(Status::Assumed);
             }
             let bears_on = if found.names.is_empty() { String::new() } else { format!("; each cut where it bears on {}", found.names.join(", ")) };
             let figures = [across.count() as f64, across.total(), across.longest(), rim];
@@ -996,9 +1130,16 @@ pub(crate) fn joist_figures(floor: Option<&Floor>, span: Option<&JoistsSpan>, be
                 .iter()
                 .zip(figures)
                 .map(|((n, u, f), v)| {
-                    let f = &if *n == "rim_length" { f.to_string() } else { format!("{f}{bears_on}") };
-                    let mut d = Derived::new(Some(v), u, &status, f, inputs);
-                    d.note = note.join("; ");
+                    // The band is as long as it is whatever the joists bear on between their ends.
+                    let rim = *n == "rim_length";
+                    let f = &if rim { f.to_string() } else { format!("{f}{bears_on}") };
+                    let mut d = Derived::new(Some(v), u, if rim { &status } else { &bear_status }, f, inputs);
+                    let mut said: Vec<&str> = note.iter().map(String::as_str).collect();
+                    if !rim {
+                        said.extend(bear_note.iter().map(String::as_str));
+                    }
+                    said.push(NOT_COUNTED);
+                    d.note = said.join("; ");
                     (n.to_string(), d)
                 })
                 .collect()

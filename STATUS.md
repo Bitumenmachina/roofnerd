@@ -64,22 +64,32 @@ again.
   card (406C), the finish trades' labor and the ceilings (410B), a unit price on the
   yard's sheet and its mend (410Y, 410Y2). Each was judged by an agent that did not
   build it; what each judge found past its contract is in "What is not right".
-- **Not accepted, checkpoints after 88274d18:**
-  - *A floor says what its joists bear on* (call 428, the lead's). Judged from the
-    framer's, the estimator's and the engineer's seats (call 431,
-    `record/research/judgment-bearing-1220.md`): the arithmetic held on every shape,
-    and one claim broke (a bearing said unknown showed whole joists as Known). The
-    mends of call 431 are written and are the next thing built and run.
-  - *Rows a yard can pull, part one* (contract 411D, calls 429 and 432): sheets exact
-    on the line and whole at the order, tape by the roll, compound by the pail, paper
-    by the roll, ready-mix by the whole yard, a note said once. Run by the lead on
-    the tree of this commit: fourteen demonstrations pass (`yard`, `samplejob`,
-    `starterrows`, `trim`, `typed`, `madeof`, `library`, `pricedas`, `pricedas2`,
-    `sheetroad`, `loose-ends`, `spec`, `bearing`, `unitprice`) and the tests of the
-    model, the command line, the workbook reader and the files: 1,121 passed, none
-    failed. Its judge is out. The whole check has not been run on it.
-  - *A far-off price is held* (contract 410Y4): handed back, built on 88274d18, not
-    yet carried over 411D (its hand figures rest on the sample 411D moved).
+- **Not accepted, checkpoints after 88274d18** (the whole check has not been run on
+  them; it is at the next acceptance, with the three together):
+  - *A floor says what its joists bear on* (calls 428, 431, 434 and 435, the lead's).
+    Judged three times from the framer's, the estimator's and the engineer's seats
+    (`record/research/judgment-bearing-1220.md`, `judgment-bearing-mends-1220.md`,
+    `judgment-bearing-round2-1220.md`). The count and the lengths held every time,
+    on rectangles, an L, a U and skewed walls worked by hand. What broke each time
+    was how sure a figure reads at an edge, narrower each time; the last was a file
+    edited by hand to hold an Unknown, and is mended with three smaller things
+    (call 435). Those four mends are not yet judged; they go to the next judge out.
+  - *Rows a yard can pull, part one* (contract 411D, calls 429, 432 and 433): sheets
+    exact on the line and whole at the order, tape by the roll, compound by the pail,
+    paper by the roll, ready-mix by the whole yard, a note said once. Judged from a
+    drywall subcontractor's, a yard's, the estimator's and a concrete finisher's
+    seats (`record/research/judgment-411d-1220.md`): every claim held. Two things it
+    found are mended (an "ordered at" changed now says the job cost before and
+    after; an "ordered at" is shown in full); the rest are placed below.
+  - *A far-off price is held* (contract 410Y4): handed back, built on 88274d18; its
+    worker is carrying it over 411D, whose sample its hand figures rest on.
+  - **Run by the lead on the tree of this commit:** the tests of the model, the
+    command line, the workbook reader and the files, 1,137 passed and none failed; the window's crate
+    checks; the four gates; and the demonstrations `bearing`, `joists`, `carries`,
+    `pricedas2`, `trim`, `samplejob`, `spec`, `structure-takeoff`, `yard`,
+    `unitprice` and `typed`. `pricedas2` holds one checksum that call 433 moved
+    (four rows that show an "ordered at" in full; the two outputs were compared
+    row by row).
 - **The window demonstrations:** 36 of 57 have passed (31 on the programs of
   1a2af596, five on those of 88274d18: `bringw`, `moneyw`, `pricedcardw`, `pricedw`,
   `quantityw`); none of those failed twice. `pricew` failed twice on a count the
@@ -138,13 +148,24 @@ None is complete with evidence on one commit.
   makers of estimating programs round at the order, not on the estimate's lines); a
   job typed at the command line still rounds each line unless `exact` is written,
   and the reply does not say so.
-- **Joists** (call 431): no figure gives the pieces by the length a yard stocks, and
-  the lengths leave out the lap over a bearing (they say so); a joist of 28 ft or
-  40 ft in one piece is said with no word (contract 410D); a wall that ends free
-  bears one joist it may not (its line is taken 6 in past its end); the list to
-  verify in the field puts no dollars on a bearing wall that comes down; taking a
-  wall out of the job does not say a floor named it; no verb redraws a floor's
-  outline.
+- **Joists** (calls 431, 434 and 435): no figure gives the pieces by the length a
+  yard stocks, and the lengths leave out the lap over a bearing (they say so); a
+  joist of 28 ft or 40 ft in one piece is said with no word (contract 410D); a wall
+  that ends free bears one joist it may not (its line is taken 6 in past its end);
+  a wall that runs with the joists, named as a bearing, leaves the count Assumed
+  though it is right; a 2 ft joist is counted at a jog in the outline, and a joist
+  on a notch's edge as two; a joists line with no spacing or no "joist" in its
+  name has no quantity and gives no reason; `measure` or `remove` that changes
+  what a floor bears on does not name the floor; a Known figure's note prints
+  under a priced line and not in `show`; the list to verify in the field has
+  nothing on a bearing; no verb redraws a floor's outline; nothing names a
+  bearing in the window.
+- **What the judge of the yard's rows found past them** (call 433): the slab's
+  concrete and gravel still round on the line, and a roof plane's sheathing has
+  no waste (both in contract 410D); one row for two pours, rows with no size
+  (the yard's rows, part two); a drywall subcontractor has no sheet, and the PM's
+  sheet budgets the worked-out sheets against the whole ones bought (order of
+  work, step 5); the finisher would order more compound than the maker's rate.
 - **Marking a wall to come down while keeping its lines moves that wall's own
   figures and the rooms beside it, and the reply does not say so** (call 419: the
   sample's price moved by $13,659.64).
@@ -202,9 +223,9 @@ None is complete with evidence on one commit.
    that is far off is said (410Y, 410Y2), the yard's sheet buys whole and says what
    is on work not new (411A, 411C), the roof's wood, waste and what a finisher buys
    (410C), the estimate says what buying whole adds and a line its waste (411B), the
-   price list read by its headings (410Y3). In hand: the bearing's mends (call 431),
-   rows a yard can pull, part one (411D, with its judge), a far-off price is held
-   (410Y4, to carry over 411D). Then the ceiling under the roof,
+   price list read by its headings (410Y3). In hand, to accept together on one whole check: the bearing
+   (calls 428 to 435), rows a yard can pull, part one (411D), a far-off price is
+   held (410Y4, with its worker). Then the ceiling under the roof,
    the joist question and the roofer's rows (410D). Then names with sizes and a
    material on every row; a floor says where its joists bear. Then rooms, electrical,
    plumbing and HVAC (call 407). Then the words inside written files (call 409) and

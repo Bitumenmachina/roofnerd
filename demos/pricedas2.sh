@@ -150,7 +150,7 @@ if [ -n "${BUILDOS_OLD:-}" ]; then
   check m5c "$([ "$SUM1" = "$OLD1" ] && [ "$SUM2" = "$OLD2" ] && echo yes || echo no)" "no rule said, whole and type by type, against the program in $BUILDOS_OLD: cottage $SUM1 / $OLD1, sample house $SUM2 / $OLD2"
 else
   # The cottage's mark was 7edf8891d0e57c43 (before call 385).
-  check m5c "$([ "$SUM1" = "51ff7986b45f4bd9" ] && [ "$SUM2" = "ee255ce516be8694" ] && echo yes || echo no)" "no rule said, whole and type by type (sha256 begins): cottage $SUM1 (the mark is 51ff7986b45f4bd9; 8ce072f6a280bdcd before contract 411D, cf2840bf9974c11d before contract 410C, 66312e3e85d381f8 before contract 410B, 921f28dbadf97a35 before call 410, 993d91f7bca1b547 before call 402), sample house $SUM2 (was ee255ce516be8694)"
+  check m5c "$([ "$SUM1" = "803216f6434cdaf9" ] && [ "$SUM2" = "ee255ce516be8694" ] && echo yes || echo no)" "no rule said, whole and type by type (sha256 begins): cottage $SUM1 (the mark is 803216f6434cdaf9; 51ff7986b45f4bd9 before call 433 showed an ordered-at in full, 8ce072f6a280bdcd before contract 411D, cf2840bf9974c11d before contract 410C, 66312e3e85d381f8 before contract 410B, 921f28dbadf97a35 before call 410, 993d91f7bca1b547 before call 402), sample house $SUM2 (was ee255ce516be8694)"
 fi
 
 # ---- m6. One thing is said to be priced one way ----

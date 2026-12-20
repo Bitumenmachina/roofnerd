@@ -138,6 +138,8 @@ pub(super) fn carries_verb(args: &[String]) -> Result<(), String> {
         }
         let flag = match c.bearing {
             Some((b, s)) => format!("said {} ({})", b.said(), buildos_world::structure::word(s)),
+            // A floor that names it has said what the wall itself has not (call 431).
+            None if !c.bears_joists_of.is_empty() => "bearing not said on the wall itself".to_string(),
             None => "bearing not said".to_string(),
         };
         let _ = writeln!(out, "  {} [{}], {} LF, {flag}", c.name, c.path, view::figure(c.length, 2));

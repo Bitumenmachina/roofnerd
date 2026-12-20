@@ -124,12 +124,25 @@ type Laid = (f64, P2, P2);
 /// middle of the wall it meets still bears the member that runs along that wall.
 pub const BEARING_REACH_FT: f64 = 0.5;
 
+/// The shortest piece a member is cut to at a bearing, in feet (call 431): 4 ft, half the shortest stick a yard
+/// stocks. A cut that would leave less is not made: the member runs on over that bearing.
+pub const SHORTEST_BETWEEN_BEARINGS_FT: f64 = 4.0;
+
+/// What a bearing did to the members laid over it (call 431): whether any member crosses its line, whether any was
+/// cut there, and (call 434) whether any runs on over it uncut between its ends.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Met {
+    pub crossed: bool,
+    pub cut: bool,
+    pub run_over: bool,
+}
+
 /// `members_across`, each member cut where the line of something it bears on crosses it (call 428): each piece is a
-/// member. A cut that would leave a piece under 6 in is not made. Beside it, for each bearing, whether it cut anything.
-pub fn members_across_cut(outline: &[P2], run: P2, spacing: f64, bearings: &[[P2; 2]]) -> Result<(Across, Vec<bool>), String> {
+/// member. A cut that would leave a piece under 4 ft is not made (call 431). Beside it, for each bearing, what it met.
+pub fn members_across_cut(outline: &[P2], run: P2, spacing: f64, bearings: &[[P2; 2]]) -> Result<(Across, Vec<Met>), String> {
     let (laid, left_out) = members_laid(outline, run, spacing)?;
-    let (laid, cut) = cut_at(laid, bearings);
-    Ok((Across { pieces: laid.iter().map(|m| m.0).collect(), left_out }, cut))
+    let (laid, met) = cut_at(laid, bearings);
+    Ok((Across { pieces: laid.iter().map(|m| m.0).collect(), left_out }, met))
 }
 
 /// `members_placed`, cut the same way: what a window draws is what is counted.
@@ -139,10 +152,12 @@ pub fn members_placed_cut(outline: &[P2], run: P2, spacing: f64, bearings: &[[P2
 }
 
 /// Each laid member cut at each bearing's line that crosses it, the pieces in the member's place and in order along it.
-fn cut_at(laid: Vec<Laid>, bearings: &[[P2; 2]]) -> (Vec<Laid>, Vec<bool>) {
-    let mut did = vec![false; bearings.len()];
+/// Where a cut would leave a piece under `SHORTEST_BETWEEN_BEARINGS_FT`, the shortest such piece is joined to the
+/// shorter of its neighbours, and so on until no piece is that short.
+fn cut_at(laid: Vec<Laid>, bearings: &[[P2; 2]]) -> (Vec<Laid>, Vec<Met>) {
+    let mut met = vec![Met::default(); bearings.len()];
     if bearings.is_empty() {
-        return (laid, did);
+        return (laid, met);
     }
     // Each bearing's line, taken past its ends.
     let reached: Vec<Option<(P2, P2)>> = bearings
@@ -162,7 +177,7 @@ fn cut_at(laid: Vec<Laid>, bearings: &[[P2; 2]]) -> (Vec<Laid>, Vec<bool>) {
             continue;
         }
         let d = [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
-        // Where along the member each bearing crosses it.
+        // Where along the member each bearing crosses it, within its length.
         let mut at: Vec<(f64, usize)> = Vec::new();
         for (i, line) in reached.iter().enumerate() {
             let Some((p, w)) = line else { continue };
@@ -173,23 +188,57 @@ fn cut_at(laid: Vec<Laid>, bearings: &[[P2; 2]]) -> (Vec<Laid>, Vec<bool>) {
             let ap = [p[0] - a[0], p[1] - a[1]];
             let t = (ap[0] * w[1] - ap[1] * w[0]) / cross;
             let s = (ap[0] * d[1] - ap[1] * d[0]) / cross;
-            if (-EPS..=1.0 + EPS).contains(&s) {
-                at.push((t, i));
+            if (-EPS..=1.0 + EPS).contains(&s) && (-ON_THE_EDGE_FT..=long + ON_THE_EDGE_FT).contains(&t) {
+                met[i].crossed = true;
+                at.push((t.clamp(0.0, long), i));
             }
         }
         at.sort_by(|x, y| x.0.total_cmp(&y.0));
-        let mut from = 0.0;
+        // Bearings that cross it at one place are one cut.
+        let mut cuts: Vec<(f64, Vec<usize>)> = Vec::new();
         for (t, i) in at {
-            if t - from < SHORTEST_PIECE_FT - EPS || long - t < SHORTEST_PIECE_FT - EPS {
-                continue;
+            match cuts.last_mut() {
+                Some((last, who)) if t - *last <= ON_THE_EDGE_FT => who.push(i),
+                _ => cuts.push((t, vec![i])),
             }
-            did[i] = true;
+        }
+        // No piece is left shorter than the shortest a member is cut to.
+        while !cuts.is_empty() {
+            let ends: Vec<f64> = std::iter::once(0.0).chain(cuts.iter().map(|c| c.0)).chain(std::iter::once(long)).collect();
+            let (k, short) = (0..ends.len() - 1).map(|k| (k, ends[k + 1] - ends[k])).min_by(|x, y| x.1.total_cmp(&y.1)).unwrap_or((0, f64::MAX));
+            // To a sixteenth of an inch: a piece of 4 ft worked on a skew is 4 ft (call 434).
+            if short >= SHORTEST_BETWEEN_BEARINGS_FT - ON_THE_EDGE_FT {
+                break;
+            }
+            // Piece `k` lies between cut `k - 1` and cut `k`: the cut on the side of its shorter neighbour goes.
+            let gone = if k == 0 {
+                0
+            } else if k == cuts.len() {
+                k - 1
+            } else if ends[k] - ends[k - 1] <= ends[k + 2] - ends[k + 1] {
+                k - 1
+            } else {
+                k
+            };
+            // A member that only ends on a thing does not run on over it.
+            let (t, who) = cuts.remove(gone);
+            if t > ON_THE_EDGE_FT && t < long - ON_THE_EDGE_FT {
+                for i in who {
+                    met[i].run_over = true;
+                }
+            }
+        }
+        let mut from = 0.0;
+        for (t, who) in cuts {
+            for i in who {
+                met[i].cut = true;
+            }
             out.push((t - from, [a[0] + d[0] * from, a[1] + d[1] * from], [a[0] + d[0] * t, a[1] + d[1] * t]));
             from = t;
         }
         out.push((long - from, [a[0] + d[0] * from, a[1] + d[1] * from], b));
     }
-    (out, did)
+    (out, met)
 }
 
 fn members_laid(outline: &[P2], run: P2, spacing: f64) -> Result<(Vec<Laid>, usize), String> {
