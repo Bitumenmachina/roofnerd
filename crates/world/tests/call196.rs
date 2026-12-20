@@ -133,7 +133,8 @@ fn steps_3_and_4_the_price_list_and_the_hours() {
     let (mut job, _, [a, b]) = two();
     ed::item_priced_as(&mut job, HEATER, Some(BOUGHT)).unwrap();
     let first = price_list(&mut job, None, "1850");
-    assert!(first.done.iter().any(|d| d.contains("$1,850.00/EA")) && first.notes.is_empty(), "the entry is added and priced, and is not said to price nothing: {first:?}");
+    // Contract 410Y3 point 4 (call 416): a price with none before it is said; nothing else is (it read `first.notes.is_empty()`).
+    assert!(first.done.iter().any(|d| d.contains("$1,850.00/EA")) && first.notes == ["1 price had none before it: nothing to check it against"], "the entry is added and priced, and is not said to price nothing: {first:?}");
     let second = price_list(&mut job, Some("Second Supply"), "1790");
     assert!(second.done.iter().any(|d| d.contains("$1,790.00/EA")), "{second:?}");
     job.derive();

@@ -27,7 +27,7 @@ use crate::job::Job;
 use crate::tables;
 use crate::value::{Status, Val};
 use crate::view;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 /// One price as a row of the price list holds it, with what rides on it.
 #[derive(Clone, Debug, PartialEq)]
@@ -189,6 +189,56 @@ pub fn job_cost_said(before: (Option<f64>, usize), after: (Option<f64>, usize)) 
 pub fn job_cost_now(job: &mut Job) -> (Option<f64>, usize) {
     let est = view::estimate(job);
     (est.job_cost.value, est.job_cost.left_out.len())
+}
+
+/// The job cost as the estimate has it (`cost`, as `job_cost_now` gives it), and what the lines of the job cost made of
+/// each material come to: what `most_of_it_said` is given, before and after (call 416 point 4).
+#[derive(Clone, Debug, PartialEq)]
+pub struct CostThen {
+    pub cost: (Option<f64>, usize),
+    /// By the material's name as names are compared: its name as the job writes it, and its lines' sum. A line made of
+    /// no material is counted by its own words.
+    by: BTreeMap<String, (String, f64)>,
+}
+
+/// The job cost now, and what each material's lines come to in it. See `CostThen`.
+pub fn job_cost_then(job: &mut Job) -> CostThen {
+    let est = view::estimate(job);
+    let mut by: BTreeMap<String, (String, f64)> = BTreeMap::new();
+    for l in est.lines.iter().filter(|l| l.class.is_some() && !l.off) {
+        let Some(x) = l.amount.value else { continue };
+        let (key, name) = match l.material.as_deref().filter(|m| !m.is_empty()) {
+            Some(m) => (check::plain_name(m), m.to_string()),
+            None => (format!("\u{1f}{}", check::plain_name(&l.description)), l.description.clone()),
+        };
+        by.entry(key).or_insert((name, 0.0)).1 += x;
+    }
+    CostThen { cost: (est.job_cost.value, est.job_cost.left_out.len()), by }
+}
+
+/// Where the job cost moved, the line under `job_cost_said` (call 416 point 4): `most of it: ` and up to three materials,
+/// each with what its lines came to after less before, to the cent and with its sign, the largest move first by its size,
+/// `; ` between them. None where the job cost is as it was, or no material moved.
+pub fn most_of_it_said(before: &CostThen, after: &CostThen) -> Option<String> {
+    if before.cost == after.cost {
+        return None;
+    }
+    let keys: BTreeSet<&String> = before.by.keys().chain(after.by.keys()).collect();
+    let mut moved: Vec<(String, f64)> = keys
+        .into_iter()
+        .map(|k| {
+            let name = after.by.get(k).or(before.by.get(k)).map(|(n, _)| n.clone()).unwrap_or_default();
+            let sum = |c: &CostThen| c.by.get(k).map(|(_, x)| *x).unwrap_or(0.0);
+            (name, crate::lines::cents(sum(after) - sum(before)))
+        })
+        .filter(|(_, x)| x.abs() >= 0.005)
+        .collect();
+    moved.sort_by(|a, b| b.1.abs().partial_cmp(&a.1.abs()).unwrap_or(std::cmp::Ordering::Equal).then_with(|| a.0.cmp(&b.0)));
+    if moved.is_empty() {
+        return None;
+    }
+    let said: Vec<String> = moved.iter().take(3).map(|(name, x)| format!("{name} {}{}", if *x < 0.0 { "-" } else { "+" }, view::money(x.abs()))).collect();
+    Some(format!("most of it: {}", said.join("; ")))
 }
 
 /// What a unit cost typed on a line made of a material did, where it was the material's to answer (calls 392, 393): it

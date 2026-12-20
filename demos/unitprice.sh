@@ -6,7 +6,8 @@
 # Every point says PASS or FAIL with what it read; the script ends non-zero if any is FAIL. On the program as it was, u1,
 # u2's note, u3's notes, u6 and u7 fail; u2's taking and figures, u3, u4 and u5's figures pass (they must not move).
 # Contract 410Y2 adds u8 to u12: the far-price notes widened, a sheet with both price columns, a formula with no figure
-# saved, the job cost at the end of the reply.
+# saved, the job cost at the end of the reply. Contract 410Y3 adds u13 to u20: headings by rule, a figure under the column
+# not read, where the money moved, a price with none before it, the quantity a yard changed, a row made of no material.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos || exit 1; fi
@@ -203,12 +204,138 @@ check u11b "$([ $RC = 0 ] && [ "$(all "$OUT" "Stud, 2x6: \$6.85/EA becomes \$6.5
 
 # ---- u12. The job cost before and after ----
 echo "== u12"
-LAST="$(grep . "$T/true.txt" | tail -n 1)"
-check u12a "$([ "$LAST" = "  the job cost was \$358,885.22 and is now \$358,935.62" ] && echo yes || echo no)" "u4's reply ends: $LAST (by hand 358,885.22 + 50.40 = 358,935.62)"
+# Contract 410Y3 point 3: the reply now ends with the line under the job-cost line (it ended with the job-cost line).
+LAST="$(grep . "$T/true.txt" | tail -n 2 | tr '\n' '#')"
+check u12a "$([ "$LAST" = "  the job cost was \$358,885.22 and is now \$358,935.62#  most of it: Wall sheathing +\$50.40#" ] && echo yes || echo no)" "u4's reply ends: $LAST (by hand 358,885.22 + 50.40 = 358,935.62, all of it the sheathing's)"
 LAST="$(grep . "$T/yard.txt" | tail -n 1)"
 check u12b "$([ "$LAST" = "  the job cost is as it was: \$358,885.22" ] && echo yes || echo no)" "as Cedar Flats' (u2): it ends: $LAST"
 bring none "$T/quote.csv" "${K[@]}"
 check u12c "$([ $RC = 0 ] && [ "$(has "$OUT" "  set: 0")" = yes ] && [ "$(has "$OUT" "the job cost")" = no ] && echo yes || echo no)" "every row empty: exit $RC; $(grep -F 'set: ' <<<"$OUT" | tr -s ' '); a line of the job cost: $(has "$OUT" "the job cost") (by hand no)"
+
+# ---- Contract 410Y3: u13 to u20 (demos/unitprice.md, "Contract 410Y3") ----
+# A sheet made from the yard's: `made <out.csv> [last=<heading>] [add=<heading>] "<what>=<last>[|<added>[|<quantity>]]" ...`:
+# the last column's heading written over, a column added after it, and each named row's cells typed.
+made() { python3 -I - "$T/quote.csv" "$@" <<'PY'
+import csv, sys
+src, dst, *args = sys.argv[1:]
+rows = list(csv.reader(open(src)))
+h = next(i for i, r in enumerate(rows) if r and r[0] == "What to quote")
+last = len(rows[h]) - 1
+added = None
+want = {}
+for a in args:
+    if a.startswith("last="): rows[h][last] = a[5:]
+    elif a.startswith("add="): rows[h].append(a[4:]); added = last + 1
+    else:
+        name, cells = a.split("=", 1); want[name] = cells.split("|")
+q = rows[h].index("Quantity")
+for r in rows[h + 1:]:
+    if r and r[0] in want:
+        cells = want[r[0]]
+        r.extend([""] * (last + 2 - len(r)))
+        r[last] = cells[0]
+        if len(cells) > 1 and added is not None: r[added] = cells[1]
+        if len(cells) > 2 and cells[2]: r[q] = cells[2]
+csv.writer(open(dst, "w", newline=""), lineterminator="\n").writerows(rows)
+PY
+}
+# The line under the job-cost line, and the job-cost line.
+most() { grep -E '^  most of it: ' <<<"$1"; }
+costline() { grep -E '^  the job cost ' <<<"$1"; }
+
+# ---- u13. "Unit price ($)" beside "Price" ----
+echo "== u13"
+made "$T/m1.csv" 'last=Unit price ($)' add=Price "Interior door, prehung=312|2496"
+bring m1 "$T/m1.csv" "${K[@]}"
+check u13 "$([ $RC = 0 ] && [ "$(all "$OUT" "Interior door, prehung: \$310.00/EA becomes \$312.00/EA" "  set: 1" "  not read: the column \"Price\"")" = yes ] && [ -z "$(notes "$OUT")" ] && [ "$(costline "$OUT")" = "  the job cost was \$358,885.22 and is now \$358,901.22" ] && [ "$(most "$OUT")" = "  most of it: Interior door, prehung +\$16.00" ] && echo yes || echo no)" "exit $RC; $(grep -F 'Interior door, prehung:' <<<"$OUT" | tr -s ' '); $(grep -F 'the column' <<<"$OUT" | tr -s ' ' | tr '\n' ';') notes \"$(notes "$OUT")\"; $(costline "$OUT"); $(most "$OUT") (by hand 8 x 2.00 = +16.00, to 358,901.22)"
+
+# ---- u14. A per-one heading alone ----
+echo "== u14"
+mkdir -p "$T/a" "$T/b"
+made "$T/a/one.csv" 'last=Unit price ($)' "Interior door, prehung=312"
+made "$T/b/one.csv" 'last=Price/EA' "Interior door, prehung=312"
+bring a "$T/a/one.csv" "${K[@]}"; RA="$(sed "s|$T/a/||" <<<"$OUT")"; CA=$RC
+bring b "$T/b/one.csv" "${K[@]}"; RB="$(sed "s|$T/b/||" <<<"$OUT")"; CB=$RC
+check u14 "$([ $CA = 0 ] && [ $CB = 0 ] && [ "$RA" = "$RB" ] && [ "$(has "$RA" "Interior door, prehung: \$310.00/EA becomes \$312.00/EA")" = yes ] && [ "$(most "$RA")" = "  most of it: Interior door, prehung +\$16.00" ] && echo yes || echo no)" "\"Unit price (\$)\" and \"Price/EA\": exits $CA and $CB; the replies $([ "$RA" = "$RB" ] && echo "the same" || echo "differ"); $(one "$(grep -F 'Interior door' <<<"$RA" | tr -s ' ')"); $(one "$(grep -E 'sheet to quote|not a price list' <<<"$RA$RB")")"
+
+# ---- u15. A figure under the column not read ----
+echo "== u15"
+made "$T/m6.csv" add=Price "Interior door, prehung=|2496" "Stud, 2x6=|7.00"
+bring m6 "$T/m6.csv" "${K[@]}"
+M6NOTE="2 rows have a figure under \"Price\" and none under \"Unit price\": not read; a unit price was wanted"
+check u15 "$([ $RC = 0 ] && [ "$(has "$OUT" "  set: 0")" = yes ] && [ "$(grep -cxF "  NOTE: $M6NOTE" <<<"$OUT")" = 1 ] && [ "$(has "$OUT" "  NOTE: 57 rows have no price: nothing is set for them")" = yes ] && [ "$(has "$OUT" "the job cost")" = no ] && echo yes || echo no)" "exit $RC; $(grep -E 'set: |NOTE' <<<"$OUT" | tr -s ' ' | tr '\n' ';') (by hand set 0, the note once, 57 rows with no price, no job cost line)"
+
+# ---- u16. Four materials moved ----
+echo "== u16"
+FOURM=("Interior door, prehung=312" "Stud, 2x6=6.50" "Wall sheathing=22.00" "Underlayment=100.00")
+made "$T/four.csv" "${FOURM[@]}"
+bring four "$T/four.csv" "${K[@]}"; M="$(material "$T/four.json")"
+check u16a "$([ $RC = 0 ] && [ "$(has "$OUT" "  set: 4")" = yes ] && [ "$(costline "$OUT")" = "  the job cost was \$358,885.22 and is now \$358,822.51" ] && [ "$(most "$OUT")" = "  most of it: Stud, 2x6 -\$136.15; Wall sheathing +\$50.40; Interior door, prehung +\$16.00" ] && [ "$(grep . <<<"$OUT" | tail -n 1)" = "$(most "$OUT")" ] && [ "$M" = 125473.72 ] && echo yes || echo no)" "exit $RC; $(costline "$OUT"); $(most "$OUT"); the last line: $(grep . <<<"$OUT" | tail -n 1); Material \$$M (by hand -136.15 + 50.40 + 16.00 + 7.04 = -62.71: 358,822.51 and 125,473.72)"
+bring fouryard "$T/four.csv" --supplier "Cedar Flats Lumber (made up)" --status Assumed --source "made-up quote"
+check u16b "$([ $RC = 0 ] && [ "$(costline "$OUT")" = "  the job cost is as it was: \$358,885.22" ] && [ -z "$(most "$OUT")" ] && echo yes || echo no)" "as Cedar Flats': $(costline "$OUT"); a line \"most of it\": $(most "$OUT" | grep -c .) (by hand none)"
+
+# ---- u17. A price with none before it ----
+echo "== u17"
+cp "$T/fresh.json" "$T/np.json"
+"$P" set "$T/np.json" "Interior door, prehung" price unknown --status Unknown --source "made up: to be quoted" >/dev/null 2>&1
+made "$T/np.csv" "Interior door, prehung=312"
+OUT="$("$P" import prices "$T/np.json" "$T/np.csv" "${K[@]}" 2>&1)"; RC=$?
+check u17 "$([ $RC = 0 ] && [ "$(has "$OUT" "Interior door, prehung: \$312.00/EA")" = yes ] && [ "$(grep -cxF "  NOTE: 1 price had none before it: nothing to check it against" <<<"$OUT")" = 1 ] && [ "$(costline "$OUT")" = "  the job cost was \$356,405.22 (8 lines left out of it) and is now \$358,901.22" ] && [ "$(most "$OUT")" = "  most of it: Interior door, prehung +\$2,496.00" ] && echo yes || echo no)" "exit $RC; $(grep -F 'Interior door, prehung:' <<<"$OUT" | tr -s ' '); $(notes "$OUT" | tr -s ' ' | tr '\n' ';') $(costline "$OUT"); $(most "$OUT") (by hand 356,405.22 + 8 x 312.00 = 358,901.22)"
+
+# ---- u18. The quantity the yard changed ----
+echo "== u18"
+QNOTE="Stud, 2x6: the sheet says 400 EA; the job has 389 EA: the quantity is the job's; the price is taken"
+made "$T/qty.csv" "Stud, 2x6=7.00||400"
+bring qty "$T/qty.csv" "${K[@]}"
+"$P" export supplier "$T/qty.json" "$T/qty-again.csv" >/dev/null 2>&1
+AGAIN="$(rows "$T/qty-again.csv" | grep -E '^Stud, 2x6\|' | cut -d'|' -f1-3)"
+check u18a "$([ $RC = 0 ] && [ "$(grep -cxF "  NOTE: $QNOTE" <<<"$OUT")" = 1 ] && [ "$(has "$OUT" "Stud, 2x6: \$6.85/EA becomes \$7.00/EA")" = yes ] && [ "$(costline "$OUT")" = "  the job cost was \$358,885.22 and is now \$358,943.57" ] && [ "$AGAIN" = "Stud, 2x6|389|EA" ] && echo yes || echo no)" "exit $RC; $(notes "$OUT" | tr -s ' ' | tr '\n' ';') $(costline "$OUT"); the sheet again: $AGAIN (by hand 389 x 0.15 = 58.35, to 358,943.57; 389 EA)"
+check u18b "$([ "$(grep -c 'the sheet says' "$T/true.txt" "$T/four.txt" | grep -vc ':0$')" = 0 ] && echo yes || echo no)" "the sheets as the program wrote them, typed only in their price: no quantity note (u4, u16)"
+
+# ---- u19. A row made of no material ----
+echo "== u19"
+A=(--status Assumed --source "made up")
+first() { grep -oE '[a-z]+-[0-9]{4}' <<<"$1" | sed -n 1p; }
+S="$T/shed.json"
+"$P" new "$S" "A made-up shed (not a real job)" >/dev/null; "$P" import assemblies "$S" starter >/dev/null
+LV="$(first "$("$P" level "$S" Main --elevation "0 ft" --height "9 ft" "${A[@]}")")"
+OT="$(first "$("$P" type "$S" wall "Outside, 6 in" --thickness "6 in" "${A[@]}")")"; PT="$(first "$("$P" type "$S" wall "Partition, 4 in" --thickness "4 in" "${A[@]}")")"
+"$P" wall "$S" "$LV" "$OT" --points "0,0 20,0 20,12 0,12" --closed --height "9 ft" "${A[@]}" >/dev/null
+"$P" wall "$S" "$LV" "$PT" --points "10,0 10,12" --height "9 ft" "${A[@]}" >/dev/null
+FT="$(first "$("$P" type "$S" floor "Floor, 12 in" --thickness "12 in" "${A[@]}")")"; "$P" floor "$S" "$LV" "$FT" --walls "${A[@]}" >/dev/null
+"$P" room "$S" "$LV" "Den" --at "5,6" "${A[@]}" >/dev/null; "$P" room "$S" "$LV" "Office" --at "15,6" "${A[@]}" >/dev/null
+"$P" set "$S" rooms priced_as "Room, hardwood floor" >/dev/null; "$P" set "$S" "Outside, 6 in" priced_as "Exterior wall, 2x6, lap siding" >/dev/null; "$P" set "$S" "Partition, 4 in" priced_as "Interior partition, 2x4" >/dev/null
+"$P" export supplier "$S" "$T/shed.csv" >/dev/null 2>&1
+SHEDROWS="$(rows "$T/shed.csv" | awk -F'|' 'got && $1 != "" && $1 !~ /^Not in this list/ {n++} $1 == "What to quote" {got=1} END {print n}')"
+python3 -I - "$T/shed.csv" "$T/shed-filled.csv" <<'PY'
+import csv, sys
+price = {"Stud, 2x6": "7.00", "Plate, 2x6": "9.00", "Header": "4.00", "Sill, 2x6": "1.00", "Wall sheathing": "22.00", "Weather barrier": "150.00", "Batt insulation": "1.00", "Lap siding": "3.00", "Corner board": "2.00", "Gypsum board": "14.00", "Joint compound": "10.00", "Joint tape": "0.05", "Board screws": "8.00", "Primer": "20.00", "Paint": "40.00", "Stud, 2x4": "4.00", "Plate, 2x4": "6.00", "Sill, 2x4": "1.00", "Hardwood flooring": "5.00", "Underlayment paper": "0.10", "Base and trim": "3.00"}
+rows = list(csv.reader(open(sys.argv[1])))
+h = next(i for i, r in enumerate(rows) if r and r[0] == "What to quote")
+at = len(rows[h]) - 1
+for r in rows[h + 1:]:
+    if r and r[0] in price:
+        r.extend([""] * (at + 1 - len(r))); r[at] = price[r[0]]
+csv.writer(open(sys.argv[2], "w", newline=""), lineterminator="\n").writerows(rows)
+PY
+OUT="$("$P" import prices "$S" "$T/shed-filled.csv" "${K[@]}" 2>&1)"; RC=$?
+AFTER="$(grep -oE 'is now \$[0-9,]+\.[0-9]{2}' <<<"$OUT" | tr -d '$,' | sed 's/is now //')"
+check u19a "$([ $RC = 0 ] && [ "$SHEDROWS" = 21 ] && [ "$(all "$OUT" "  set: 21" "  not used: 0" "Base and trim: no material of that name; set on its 2 lines" "  NOTE: 21 prices had none before them: nothing to check them against")" = yes ] && echo yes || echo no)" "exit $RC; rows $SHEDROWS (by hand 21); $(grep -E 'set: |not used: |Base and trim|had none before' <<<"$OUT" | tr -s ' ' | tr '\n' ';')"
+check u19b "$([ -n "$AFTER" ] && python3 -I -c "import sys; sys.exit(0 if abs(float(sys.argv[1]) - 5956.33) <= 0.01 + 1e-9 else 1)" "$AFTER" && [ "$(costline "$OUT" | grep -c '^  the job cost was no figure and is now ')" = 1 ] && [ "$(most "$OUT")" = "  most of it: Lap siding +\$1,728.00; Hardwood flooring +\$1,157.18; Batt insulation +\$576.00" ] && echo yes || echo no)" "$(costline "$OUT"); $(most "$OUT") (by hand 5,956.33, a cent either way the sheet's four places)"
+
+# ---- u20. The low ones ----
+echo "== u20"
+cp "$T/fresh.json" "$T/gal.json"
+"$P" material "$T/gal.json" "Sealer (made up)" Gal. >/dev/null 2>&1
+"$P" set "$T/gal.json" "Sealer (made up)" price 12.50 --status Assumed --source "made-up price" >/dev/null 2>&1
+"$P" export prices "$T/gal.json" "$T/gal-prices.csv" >/dev/null 2>&1
+OUT="$("$P" import prices "$T/gal.json" "$T/gal-prices.csv" 2>&1)"; RC=$?
+check u20a "$([ $RC = 0 ] && [ "$(has "$OUT" "priced by the Gal")" = no ] && [ "$(has "$OUT" "  not used: 0")" = yes ] && [ "$(grep -c 'Sealer (made up),Gal\.,12.5' "$T/gal-prices.csv")" = 1 ] && echo yes || echo no)" "exit $RC; the row written: $(grep -F 'Sealer' "$T/gal-prices.csv" | cut -c1-60); said of it: \"$(grep -F 'Sealer' <<<"$OUT" | tr -s ' ')\"; $(grep -F 'not used:' <<<"$OUT" | tr -s ' ') (by hand 0)"
+one_in ea "Stud, 2x6=7.00/ea"
+check u20b "$([ $RC = 0 ] && [ "$(has "$OUT" "Stud, 2x6: \$6.85/EA becomes \$7.00/EA")" = yes ] && echo yes || echo no)" "7.00/ea: $(grep -F 'Stud, 2x6' <<<"$OUT" | tr -s ' ')"
+check u20c "$([ "$(grep -cxF "  NOTE: 11 materials among them have Cedar Flats Lumber (made up)'s earlier price; it stands" "$T/fouryard.txt")" = 1 ] && echo yes || echo no)" "as Cedar Flats' (by hand 13 of its 14 quotes rows of the sheet, less the studs and the sheathing quoted: 11): $(grep -F 'earlier price' "$T/fouryard.txt" | tr -s ' ')"
+one_in space "Stud, 2x6=7.00 ea"
+check u20d "$([ $RC = 0 ] && [ "$(has "$OUT" "Stud, 2x6: its price, \"7.00 ea\", is not a figure")" = yes ] && echo yes || echo no)" "7.00 ea: $(grep -F 'Stud, 2x6' <<<"$OUT" | tr -s ' ')"
 
 echo
 if [ $FAILS = 0 ]; then echo "unitprice: every point passes"; else echo "unitprice: $FAILS points fail"; exit 1; fi

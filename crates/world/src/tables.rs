@@ -48,13 +48,14 @@ pub const PRICE_HEADINGS: [&str; 10] = ["Material", "Bought by", "Price", "Suppl
 
 /// What each column of a price list may be headed, by what it means. Where two columns could both be one thing, the
 /// one whose heading stands earlier here is read: a list with both "Unit price" and "Price" reads "Unit price", the
-/// yard's own "Price" beside it being as likely the row's total (contract 410Y2 point 3).
+/// yard's own "Price" beside it being as likely the row's total (contract 410Y2 point 3). A price's heading is also read
+/// by rule (`price_heading`, call 416 point 2): the headings that say per one come before "price" and "cost".
 const PRICE_COLUMNS: [(&str, &[&str]); 10] = [
     // A list with a part number and a description heads the number "Item": the words
     // that say what the thing is come first, and "item" last.
     ("material", &["material", "material description", "item description", "description", "product", "name", "item", "what to quote"]),
     ("unit", &["bought by", "unit", "uom", "u/m", "um", "per", "unit of measure", "sold by"]),
-    ("price", &["unit price", "price", "cost", "unit cost", "each", "price each", "net price", "your price"]),
+    ("price", &["unit price", "unit cost", "price each", "each", "net price", "your price", "price", "cost"]),
     ("supplier", &["supplier", "vendor", "quoted by"]),
     ("status", &["how sure", "status"]),
     ("source", &["where from", "source"]),
@@ -96,9 +97,41 @@ fn heading(text: &str) -> String {
     text.to_lowercase().split_whitespace().collect::<Vec<_>>().join(" ").trim_end_matches(['.', ':']).trim().to_string()
 }
 
+/// The headings of a price that say it is for one, as yards head their quotes (call 416 point 2): looked for before a
+/// bare "price" or "cost". A heading that begins "price/", "price per" or "$/" says it too.
+const PER_ONE: usize = 6;
+
+/// What a heading of a price list's price column says, by rule (call 416 point 2): compared in small letters, with
+/// what stands in brackets dropped, and a "$" and the spaces round it ("Unit price ($)" is "unit price", "Price/EA"
+/// a price per one). Its place among the words for a price, counted as `columns` ranks them, or None.
+fn price_heading(text: &str, words: &[&str]) -> Option<usize> {
+    let mut kept = String::new();
+    let mut inside = 0usize;
+    for c in text.chars() {
+        match c {
+            '(' | '[' => inside += 1,
+            ')' | ']' => inside = inside.saturating_sub(1),
+            _ if inside == 0 => kept.push(c),
+            _ => {}
+        }
+    }
+    let h = heading(&kept).replace(" /", "/").replace("/ ", "/");
+    if h.starts_with("$/") {
+        return Some(2 * PER_ONE - 1);
+    }
+    let h = heading(&h.replace('$', " ")).replace(" /", "/").replace("/ ", "/");
+    match words.iter().position(|w| *w == h) {
+        Some(at) => Some(2 * at),
+        None if h.starts_with("price/") || h.starts_with("price per") => Some(2 * PER_ONE - 1),
+        None => None,
+    }
+}
+
 /// Which column of a table holds what.
 struct Columns {
     at: BTreeMap<&'static str, usize>,
+    /// Columns that could have been one thing and were not read for it, by what: a "Price" beside a "Unit price".
+    overruled: BTreeMap<&'static str, Vec<usize>>,
     not_used: Vec<String>,
     /// The row the headings are in, counted from 0.
     row: usize,
@@ -116,8 +149,20 @@ impl Columns {
 /// Find a table's headings: the first row, among the first few, in which every one of
 /// `needed` is found. None when no row has them all.
 fn columns(rows: &[Vec<String>], known: &[(&'static str, &[&str])], needed: &[&str]) -> Option<Columns> {
+    // What a heading means and its place among the words for it (each counted twice over, so that a price's heading read
+    // by rule can stand between two): the words as written first, then, for a price, by rule (call 416 point 2).
+    let meaning = |cell: &str| -> Option<(&'static str, usize)> {
+        let h = heading(cell);
+        if let Some((what, words)) = known.iter().find(|(_, words)| words.contains(&h.as_str())) {
+            return words.iter().position(|w| *w == h).map(|at| (*what, 2 * at));
+        }
+        let (what, words) = known.iter().find(|(what, _)| *what == "price")?;
+        price_heading(cell, words).map(|at| (*what, at))
+    };
     for (r, row) in rows.iter().take(HEADINGS_WITHIN).enumerate() {
         let mut at: BTreeMap<&'static str, usize> = BTreeMap::new();
+        let mut ranks: BTreeMap<&'static str, usize> = BTreeMap::new();
+        let mut overruled: BTreeMap<&'static str, Vec<usize>> = BTreeMap::new();
         let mut not_used = Vec::new();
         for (i, cell) in row.iter().enumerate() {
             let h = heading(cell);
@@ -127,23 +172,28 @@ fn columns(rows: &[Vec<String>], known: &[(&'static str, &[&str])], needed: &[&s
             // Where two columns could both be the same thing ("Item" and "Description"),
             // the one whose heading stands earlier among the words for it is taken, and
             // the other is said not to be used.
-            let rank = |what: &str, heading: &str| known.iter().find(|(w, _)| *w == what).and_then(|(_, words)| words.iter().position(|w| *w == heading)).unwrap_or(usize::MAX);
-            match known.iter().find(|(_, words)| words.contains(&h.as_str())) {
-                Some((what, _)) => match at.get(what).copied() {
+            match meaning(cell) {
+                Some((what, rank)) => match at.get(what).copied() {
                     None => {
                         at.insert(what, i);
+                        ranks.insert(what, rank);
                     }
-                    Some(held) if rank(what, &h) < rank(what, &heading(&row[held])) => {
+                    Some(held) if rank < ranks[what] => {
                         not_used.push(row[held].trim().to_string());
+                        overruled.entry(what).or_default().push(held);
                         at.insert(what, i);
+                        ranks.insert(what, rank);
                     }
-                    Some(_) => not_used.push(cell.trim().to_string()),
+                    Some(_) => {
+                        not_used.push(cell.trim().to_string());
+                        overruled.entry(what).or_default().push(i);
+                    }
                 },
                 None => not_used.push(cell.trim().to_string()),
             }
         }
         if needed.iter().all(|n| at.contains_key(n)) {
-            return Some(Columns { at, not_used, row: r });
+            return Some(Columns { at, overruled, not_used, row: r });
         }
     }
     None

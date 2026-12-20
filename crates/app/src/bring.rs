@@ -165,7 +165,7 @@ pub fn bring(doc: &mut Doc, what: Bring, typed: &str) {
             _ => {
                 let sheet = buildos_sheets::read(&bytes, None).map_err(|why| format!("{file}: {why}"))?;
                 // The job cost before a price list lands, to say it beside what it is after (call 413).
-                let before = (what == Bring::Prices).then(|| pricelist::job_cost_now(&mut doc.job));
+                let before = (what == Bring::Prices).then(|| pricelist::job_cost_then(&mut doc.job));
                 let b = match what {
                     // The list's own words for how sure each price is, where it has
                     // them; otherwise Assumed, from this file. A price cell that holds a
@@ -185,11 +185,14 @@ pub fn bring(doc: &mut Doc, what: Bring, typed: &str) {
                 let (mut out, to_see) = said(&file, what, &sheet.lost, &b);
                 // Where a price was set: the job cost before and after, in the words of
                 // a price typed on the line (`pricelist::job_cost_said`).
+                // Under it, where the job cost moved, what moved it most (`pricelist::most_of_it_said`, call 416 point 7).
                 if let (Some(before), false) = (before, b.done.is_empty()) {
-                    let line = pricelist::job_cost_said(before, pricelist::job_cost_now(&mut doc.job));
-                    let mut letters = line.chars();
-                    if let Some(first) = letters.next() {
-                        out.push_str(&format!("\n{}{}", first.to_uppercase(), letters.as_str()));
+                    let after = pricelist::job_cost_then(&mut doc.job);
+                    for line in std::iter::once(pricelist::job_cost_said(before.cost, after.cost)).chain(pricelist::most_of_it_said(&before, &after)) {
+                        let mut letters = line.chars();
+                        if let Some(first) = letters.next() {
+                            out.push_str(&format!("\n{}{}", first.to_uppercase(), letters.as_str()));
+                        }
                     }
                 }
                 Ok((out, to_see))

@@ -250,3 +250,109 @@ fn u11_a_price_that_is_a_formula_with_no_figure_saved_is_named() {
     assert!(b.not_used.is_empty(), "{:?}", b.not_used);
     assert!(b.notes.contains(&"58 rows have no price: nothing is set for them".to_string()), "{:?}", b.notes);
 }
+
+// ---------------------------------------------------------------- contract 410Y3: headings by rule, and what a price had
+
+/// The yard's sheet with its last column headed `last`, a column headed `added` after it where given, and the doors' cells
+/// typed: `(name, under the last, under the added)`.
+fn with_columns(job: &mut Job, last: &str, added: Option<&str>, cells: &[(&str, &str, &str)]) -> Vec<Vec<String>> {
+    let mut sheet = to_quote(job);
+    let h = heading_row(&sheet);
+    let at = sheet[h].len() - 1;
+    sheet[h][at] = last.into();
+    if let Some(a) = added {
+        sheet[h].push(a.into());
+    }
+    for row in sheet.iter_mut().skip(h + 1) {
+        if let Some((_, l, a)) = cells.iter().find(|(n, _, _)| row.first().map(String::as_str) == Some(*n)) {
+            while row.len() <= at + 1 {
+                row.push(String::new());
+            }
+            row[at] = l.to_string();
+            row[at + 1] = a.to_string();
+        }
+    }
+    sheet
+}
+
+#[test]
+fn u13_a_unit_price_in_brackets_is_read_before_a_bare_price() {
+    let mut job = sample::house_assembled();
+    let before = material(&mut job);
+    let sheet = with_columns(&mut job, "Unit price ($)", Some("Price"), &[("Interior door, prehung", "312", "2496")]);
+    let b = bring(&mut job, &sheet, None, known());
+    assert_eq!(b.done, ["Interior door, prehung: $310.00/EA becomes $312.00/EA"]);
+    assert!(b.columns_not_used.contains(&"Price".to_string()) && !b.columns_not_used.iter().any(|c| c.starts_with("Unit price")), "{:?}", b.columns_not_used);
+    assert!(price_notes(&b).is_empty(), "{:?}", b.notes);
+    assert!(near(material(&mut job) - before, 16.00));
+    // "Each" and "Unit cost" beside "Price" go the same way (the judge's x2 and x4).
+    for per_one in ["Each", "Unit cost", "Net price", "Your price", "Price each"] {
+        let mut job = sample::house_assembled();
+        let sheet = with_columns(&mut job, per_one, Some("Price"), &[("Interior door, prehung", "312", "2496")]);
+        assert_eq!(bring(&mut job, &sheet, None, known()).done, ["Interior door, prehung: $310.00/EA becomes $312.00/EA"], "{per_one}");
+    }
+}
+
+#[test]
+fn u14_a_heading_that_says_per_one_is_read_alone() {
+    for heading in ["Unit price ($)", "Price/EA", "Price per unit", "$/EA", "UNIT PRICE ($ )", "Price ($)", "Unit Price"] {
+        let mut job = sample::house_assembled();
+        let before = material(&mut job);
+        let sheet = with_columns(&mut job, heading, None, &[("Interior door, prehung", "312", "")]);
+        let (rows, numbers) = as_read(&sheet);
+        let b = tables::prices_in(&mut job, &rows, Some(&numbers), None, false, Some(known())).unwrap_or_else(|why| panic!("{heading}: {why}"));
+        assert_eq!(b.done, ["Interior door, prehung: $310.00/EA becomes $312.00/EA"], "{heading}");
+        assert!(near(material(&mut job) - before, 16.00), "{heading}");
+    }
+}
+
+#[test]
+fn u15_a_figure_under_the_column_not_read_is_said_once() {
+    let mut job = sample::house_assembled();
+    let sheet = with_columns(&mut job, "Unit price", Some("Price"), &[("Interior door, prehung", "", "2496"), ("Stud, 2x6", "", "7.00")]);
+    let b = bring(&mut job, &sheet, None, known());
+    assert!(b.done.is_empty(), "{:?}", b.done);
+    let said: Vec<&String> = b.notes.iter().filter(|n| n.contains("a unit price was wanted")).collect();
+    assert_eq!(said, ["2 rows have a figure under \"Price\" and none under \"Unit price\": not read; a unit price was wanted"]);
+    assert!(b.notes.contains(&"57 rows have no price: nothing is set for them".to_string()), "{:?}", b.notes);
+}
+
+#[test]
+fn u17_a_price_with_none_before_it_is_said() {
+    let mut job = sample::house_assembled();
+    buildos_world::pricelist::set_price(&mut job, "Interior door, prehung", None, None, Entered { status: Status::Unknown, source: "made up: to be quoted" }).unwrap();
+    let sheet = typed_in(to_quote(&mut job), &[("Interior door, prehung", "312")]);
+    let b = bring(&mut job, &sheet, None, known());
+    assert_eq!(b.done, ["Interior door, prehung: $312.00/EA"]);
+    assert_eq!(price_notes(&b), ["1 price had none before it: nothing to check it against"]);
+    // A price that had one is not counted.
+    let (b, _) = one_typed("Interior door, prehung", "312");
+    assert!(price_notes(&b).is_empty(), "{:?}", b.notes);
+}
+
+#[test]
+fn u18_a_quantity_the_yard_changed_is_said_and_the_price_taken() {
+    let mut job = sample::house_assembled();
+    let before = material(&mut job);
+    let mut sheet = typed_in(to_quote(&mut job), &[("Stud, 2x6", "7.00")]);
+    let h = heading_row(&sheet);
+    let q = sheet[h].iter().position(|c| c == "Quantity").unwrap();
+    for row in sheet.iter_mut().skip(h + 1).filter(|r| r.first().map(String::as_str) == Some("Stud, 2x6")) {
+        row[q] = "400".into();
+    }
+    let b = bring(&mut job, &sheet, None, known());
+    assert_eq!(b.done, ["Stud, 2x6: $6.85/EA becomes $7.00/EA"]);
+    assert_eq!(price_notes(&b), ["Stud, 2x6: the sheet says 400 EA; the job has 389 EA: the quantity is the job's; the price is taken"]);
+    // 389 x $0.15, not 400 x $0.15; the yard's sheet written again says 389.
+    assert!(near(material(&mut job) - before, 58.35), "{}", material(&mut job));
+    let again = to_quote(&mut job);
+    assert!(again.iter().any(|r| r.len() > 2 && r[0] == "Stud, 2x6" && r[1] == "389" && r[2] == "EA"), "{again:?}");
+}
+
+#[test]
+fn u20_the_earlier_prices_that_stand_say_of_what() {
+    let mut job = sample::house_assembled();
+    let sheet = typed_in(to_quote(&mut job), &[("Interior door, prehung", "312"), ("Stud, 2x6", "6.50"), ("Wall sheathing", "22.00"), ("Underlayment", "100.00")]);
+    let b = bring(&mut job, &sheet, Some("Cedar Flats Lumber (made up)"), quote());
+    assert!(b.notes.contains(&"11 materials among them have Cedar Flats Lumber (made up)'s earlier price; it stands".to_string()), "{:?}", b.notes);
+}

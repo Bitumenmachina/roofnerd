@@ -42,13 +42,32 @@ fn last_line(said: &str) -> &str {
     said.lines().rfind(|l| !l.trim().is_empty()).unwrap_or("")
 }
 
+fn second_last(said: &str) -> &str {
+    said.lines().filter(|l| !l.trim().is_empty()).rev().nth(1).unwrap_or("")
+}
+
+/// The yard's sheet with prices typed in its last column, by what is quoted, into `typed.csv`.
+fn typed_many(dir: &Path, prices: &[(&str, &str)]) {
+    let text = std::fs::read_to_string(dir.join("quote.csv")).unwrap();
+    let mut out = String::new();
+    for line in text.lines() {
+        match prices.iter().find(|(name, _)| line.starts_with(&format!("{name},")) || line.starts_with(&format!("\"{name}\","))) {
+            Some((_, price)) => out.push_str(&format!("{},{price}\n", line.strip_suffix(',').expect("the row ends in an empty price"))),
+            None => out.push_str(&format!("{line}\n")),
+        }
+    }
+    std::fs::write(dir.join("typed.csv"), out).unwrap();
+}
+
 #[test]
 fn u12_the_reply_of_import_prices_ends_with_the_job_cost() {
     let dir = sample("cost");
     typed(&dir, "Wall sheathing", "22.00");
     // 84 sheets x $0.60 = $50.40 on $358,885.22 (contract 410C).
     let said = ok(&dir, &[&["import", "prices", "j.json", "typed.csv"][..], &K[..]].concat());
-    assert_eq!(last_line(&said), "  the job cost was $358,885.22 and is now $358,935.62", "{said}");
+    // Contract 410Y3 point 3: under the job-cost line, where the job cost moved, what moved it (it was the last line).
+    assert_eq!(second_last(&said), "  the job cost was $358,885.22 and is now $358,935.62", "{said}");
+    assert_eq!(last_line(&said), "  most of it: Wall sheathing +$50.40", "{said}");
     // The same price set by its name says the same figures, in the same words.
     let dir2 = sample("set");
     let set = ok(&dir2, &[&["set", "j.json", "Wall sheathing", "price", "22.00"][..], &K[..]].concat());
@@ -64,4 +83,94 @@ fn u12_the_reply_of_import_prices_ends_with_the_job_cost() {
     for d in [dir, dir2, dir3] {
         let _ = std::fs::remove_dir_all(d);
     }
+}
+
+// ---------------------------------------------------------------- contract 410Y3: where the money moved
+
+#[test]
+fn u16_the_reply_names_the_three_materials_that_moved_the_job_cost_most() {
+    let dir = sample("most");
+    typed_many(&dir, &[("Interior door, prehung", "312"), ("Stud, 2x6", "6.50"), ("Wall sheathing", "22.00"), ("Underlayment", "100.00")]);
+    // +16.00, -136.15, +50.40 and +7.04: the three largest by their size, the fourth not named.
+    let said = ok(&dir, &[&["import", "prices", "j.json", "typed.csv"][..], &K[..]].concat());
+    assert_eq!(second_last(&said), "  the job cost was $358,885.22 and is now $358,822.51", "{said}");
+    assert_eq!(last_line(&said), "  most of it: Stud, 2x6 -$136.15; Wall sheathing +$50.40; Interior door, prehung +$16.00", "{said}");
+    // As a yard's, the job cost is as it was and nothing is named.
+    let dir2 = sample("most-yard");
+    typed_many(&dir2, &[("Interior door, prehung", "312"), ("Stud, 2x6", "6.50")]);
+    let said = ok(&dir2, &[&["import", "prices", "j.json", "typed.csv", "--supplier", "Cedar Flats Lumber (made up)"][..], &K[..]].concat());
+    assert_eq!(last_line(&said), "  the job cost is as it was: $358,885.22", "{said}");
+    assert!(!said.contains("most of it"), "{said}");
+    // A price set by its name says what it always said.
+    let set = ok(&dir2, &[&["set", "j.json", "Wall sheathing", "price", "22.00"][..], &K[..]].concat());
+    assert!(!set.contains("most of it") && !set.contains("had none before"), "{set}");
+    for d in [dir, dir2] {
+        let _ = std::fs::remove_dir_all(d);
+    }
+}
+
+#[test]
+fn u17_a_price_with_none_before_it_is_said_and_named_in_what_moved() {
+    let dir = sample("none-before");
+    ok(&dir, &["set", "j.json", "Interior door, prehung", "price", "unknown", "--status", "Unknown", "--source", "made up: to be quoted"]);
+    typed(&dir, "Interior door, prehung", "312");
+    let said = ok(&dir, &[&["import", "prices", "j.json", "typed.csv"][..], &K[..]].concat());
+    assert!(said.contains("  NOTE: 1 price had none before it: nothing to check it against"), "{said}");
+    // $358,885.22 - 8 x $310.00 = $356,405.22; + 8 x $312.00 = $358,901.22.
+    assert_eq!(second_last(&said), "  the job cost was $356,405.22 (8 lines left out of it) and is now $358,901.22", "{said}");
+    assert_eq!(last_line(&said), "  most of it: Interior door, prehung +$2,496.00", "{said}");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn u19_a_row_made_of_no_material_is_set_on_its_lines() {
+    let dir = std::env::temp_dir().join(format!("buildos-410-shed-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let a = ["--status", "Assumed", "--source", "made up"];
+    let first = |said: String| said.split(|c: char| !(c.is_ascii_alphanumeric() || c == '-')).find(|w| w.len() > 5 && w.contains('-') && w.rsplit('-').next().is_some_and(|n| n.len() == 4 && n.chars().all(|c| c.is_ascii_digit()))).unwrap().to_string();
+    ok(&dir, &["new", "s.json", "A made-up shed (not a real job)"]);
+    ok(&dir, &["import", "assemblies", "s.json", "starter"]);
+    let level = first(ok(&dir, &[&["level", "s.json", "Main", "--elevation", "0 ft", "--height", "9 ft"][..], &a[..]].concat()));
+    let outside = first(ok(&dir, &[&["type", "s.json", "wall", "Outside, 6 in", "--thickness", "6 in"][..], &a[..]].concat()));
+    let partition = first(ok(&dir, &[&["type", "s.json", "wall", "Partition, 4 in", "--thickness", "4 in"][..], &a[..]].concat()));
+    ok(&dir, &[&["wall", "s.json", &level, &outside, "--points", "0,0 20,0 20,12 0,12", "--closed", "--height", "9 ft"][..], &a[..]].concat());
+    ok(&dir, &[&["wall", "s.json", &level, &partition, "--points", "10,0 10,12", "--height", "9 ft"][..], &a[..]].concat());
+    let floor = first(ok(&dir, &[&["type", "s.json", "floor", "Floor, 12 in", "--thickness", "12 in"][..], &a[..]].concat()));
+    ok(&dir, &[&["floor", "s.json", &level, &floor, "--walls"][..], &a[..]].concat());
+    ok(&dir, &[&["room", "s.json", &level, "Den", "--at", "5,6"][..], &a[..]].concat());
+    ok(&dir, &[&["room", "s.json", &level, "Office", "--at", "15,6"][..], &a[..]].concat());
+    ok(&dir, &["set", "s.json", "rooms", "priced_as", "Room, hardwood floor"]);
+    ok(&dir, &["set", "s.json", "Outside, 6 in", "priced_as", "Exterior wall, 2x6, lap siding"]);
+    ok(&dir, &["set", "s.json", "Partition, 4 in", "priced_as", "Interior partition, 2x4"]);
+    ok(&dir, &["export", "supplier", "s.json", "quote.csv"]);
+    let prices = [
+        ("Stud, 2x6", "7.00"), ("Plate, 2x6", "9.00"), ("Header", "4.00"), ("Sill, 2x6", "1.00"), ("Wall sheathing", "22.00"), ("Weather barrier", "150.00"),
+        ("Batt insulation", "1.00"), ("Lap siding", "3.00"), ("Corner board", "2.00"), ("Gypsum board", "14.00"), ("Joint compound", "10.00"), ("Joint tape", "0.05"),
+        ("Board screws", "8.00"), ("Primer", "20.00"), ("Paint", "40.00"), ("Stud, 2x4", "4.00"), ("Plate, 2x4", "6.00"), ("Sill, 2x4", "1.00"),
+        ("Hardwood flooring", "5.00"), ("Underlayment paper", "0.10"), ("Base and trim", "3.00"),
+    ];
+    typed_many(&dir, &prices);
+    let said = ok(&dir, &[&["import", "prices", "s.json", "typed.csv"][..], &K[..]].concat());
+    assert!(said.contains("  set: 21") && said.contains("  not used: 0"), "{said}");
+    assert!(said.contains("Base and trim: no material of that name; set on its 2 lines"), "{said}");
+    assert!(said.contains("  NOTE: 21 prices had none before them: nothing to check them against"), "{said}");
+    // The rows' own sums, by hand in demos/unitprice.md u19: $5,956.33, a cent either way the sheet's four places.
+    let cost = second_last(&said);
+    let now: f64 = cost.rsplit_once("is now $").and_then(|(_, x)| x.split_whitespace().next()).map(|x| x.replace(',', "")).and_then(|x| x.parse().ok()).unwrap_or_else(|| panic!("{said}"));
+    assert!(cost.starts_with("  the job cost was no figure and is now ") && (now - 5_956.33).abs() <= 0.01 + 1e-9, "{said}");
+    assert_eq!(last_line(&said), "  most of it: Lap siding +$1,728.00; Hardwood flooring +$1,157.18; Batt insulation +$576.00", "{said}");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn u20_a_unit_with_a_full_stop_comes_back_in_the_programs_own_price_list() {
+    let dir = sample("gal");
+    ok(&dir, &["material", "j.json", "Sealer (made up)", "Gal."]);
+    let set = ok(&dir, &["set", "j.json", "Sealer (made up)", "price", "12.50", "--status", "Assumed", "--source", "made-up price"]);
+    assert!(set.contains("$12.50/Gal."), "{set}");
+    ok(&dir, &["export", "prices", "j.json", "prices.csv"]);
+    let said = ok(&dir, &["import", "prices", "j.json", "prices.csv"]);
+    assert!(said.contains("  not used: 0") && !said.contains("priced by the Gal"), "{said}");
+    let _ = std::fs::remove_dir_all(dir);
 }

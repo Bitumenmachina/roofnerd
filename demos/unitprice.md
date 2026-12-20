@@ -117,3 +117,95 @@ and u12 fail; u3's notes fail on their words; u8's, u9's and u10's money as the 
 second workbook, pass (they must not move, but u10's, whose studs land at $6.50 in place of $2,528.50: point 3 of the
 contract moves it).
 
+
+## Contract 410Y3: a price list's headings by rule, and where the money moved (call 416, 2026-12-19)
+
+What the third judge broke (M1 to M6, `record/research/judgment-unitprice2-1219.md`), call 416 points 2, 3, 4, 6 and 7,
+and the quantity a yard changed (call 417) and a row made of no material (call 419, N3, N5). Written before it is built.
+The same sample and the same yard's sheet (59 rows); each sheet into a fresh copy, `--status Known`, as above, unless a
+point says otherwise. The sample's job cost is $358,885.22 and its Material $125,536.43. On the sheet: Interior door,
+prehung, 8 EA (8 lines of 1 EA) at $310.00/EA; Stud, 2x6, 389 EA at $6.85/EA; Wall sheathing, 84 sheet at
+$21.40/sheet; Underlayment, 4 lines of 0.4528, 0.2516, 0.4528 and 0.2516 roll at $95.00/roll ($43.02 + $23.90 + $43.02
++ $23.90 = $133.84).
+
+The new line, under the job-cost line wherever the job cost moved: `  most of it: ` and up to three materials, each with
+its dollars to the cent and its sign, the largest move first by its size, `; ` between them. Each move is, over the
+estimate's lines made of the material, the amount after less the amount before. A line made of no material is counted
+by its own words (the lead to rule: call 416 names materials only, and point 7 prices such lines).
+
+- **u13, the judge's M1.** The sheet with one more column, headed "Price", and its last column headed "Unit price ($)":
+  doors 312 under "Unit price ($)" and 2496 (8 x 312, the row's total) under "Price". "Unit price ($)" is read: `Interior
+  door, prehung: $310.00/EA becomes $312.00/EA`, set: 1; `not read: the column "Price"`; no note of the doors (312 / 310
+  = 1.006). The job cost moves by 8 x ($312.00 - $310.00) = **+$16.00**: `  the job cost was $358,885.22 and is now
+  $358,901.22`, and under it `  most of it: Interior door, prehung +$16.00`. On the program as it was "Price" was read
+  and the door became $2,496.00/EA (+$17,488.00).
+- **u14, a per-one heading alone.** The sheet with its last column headed "Unit price ($)", doors 312: read, the door
+  at $312.00, +$16.00, as u13. The same headed "Price/EA": the same, word for word but the file's name. On the program
+  as it was both were refused (`this sheet to quote has no Unit price column`).
+- **u15, the judge's M6.** The sheet with "Price" beside "Unit price", "Unit price" empty on every row and "Price"
+  holding doors 2496 and studs 7.00. Nothing is set (set: 0; no line of the job cost); one note: `2 rows have a figure
+  under "Price" and none under "Unit price": not read; a unit price was wanted`; the rows with no price are 59 less those
+  2: `57 rows have no price: nothing is set for them` (it read 59).
+- **u16, four materials moved.** Doors 312, studs 6.50, wall sheathing 22.00, underlayment 100.00, by hand:
+  doors 8 x $2.00 = +$16.00; studs 389 x (-$0.35) = -$136.15; sheathing 84 x $0.60 = +$50.40; underlayment 0.4528 x 100
+  = $45.28 and 0.2516 x 100 = $25.16, twice: $140.88 less $133.84 = +$7.04. The job cost: $358,885.22 + 16.00 - 136.15
+  + 50.40 + 7.04 = **$358,822.51**. The reply ends `  the job cost was $358,885.22 and is now $358,822.51` and
+  `  most of it: Stud, 2x6 -$136.15; Wall sheathing +$50.40; Interior door, prehung +$16.00` (the underlayment's $7.04,
+  the fourth, is not named). The same four brought in as Cedar Flats Lumber's: the job cost is as it was, and no line
+  "most of it".
+- **u17, a price with none before it (M2).** Doors set to no price (`set ... "Interior door, prehung" price unknown`):
+  the job cost $358,885.22 - 8 x $310.00 = $356,405.22, 8 lines left out of it. Then the sheet with doors 312: taken,
+  `Interior door, prehung: $312.00/EA`; a note, `1 price had none before it: nothing to check it against`; the reply ends
+  `  the job cost was $356,405.22 (8 lines left out of it) and is now $358,901.22` ($356,405.22 + 8 x $312.00 =
+  $358,901.22) and `  most of it: Interior door, prehung +$2,496.00`.
+- **u18, the quantity the yard changed.** The studs' row typed 400 in its Quantity and 7.00 in its price: one note,
+  `Stud, 2x6: the sheet says 400 EA; the job has 389 EA: the quantity is the job's; the price is taken`; the price
+  lands, `Stud, 2x6: $6.85/EA becomes $7.00/EA`, and the job cost moves by 389 x $0.15 = **+$58.35**, to $358,943.57
+  (not 400 x $0.15). The yard's sheet written again says 389 EA. The sheet as the program wrote it gives no such note.
+- **u19, a row made of no material (N3).** A small job: a new job, the starter's assemblies, one level, four outside
+  walls round 20 ft by 12 ft ("Exterior wall, 2x6, lap siding"), a partition at 10 ft ("Interior partition, 2x4"), a
+  floor and two rooms, Den and Office ("Room, hardwood floor"); no prices. Its yard's sheet has 21 rows; "Base and trim,
+  84.3334 LF" is made of no material (its two lines, one a room, read "the line has no price"). Every row filled (made
+  up) and brought back: none refused (not used: 0); `Base and trim: no material of that name; set on its 2 lines`; `21
+  prices had none before them: nothing to check them against`. The job cost was no figure and is now the rows' own
+  sums, each the row's lines (the sheet's quantity, or its "worked out" where rounded) times its price:
+
+  | row | quantity | price | sum |
+  | Stud, 2x6 | 58 EA | 7.00 | 406.00 |
+  | Plate, 2x6 | 16 piece | 9.00 | 144.00 |
+  | Header; Sill, 2x6; Sill, 2x4 | 0 LF | 4.00; 1.00; 1.00 | 0.00 |
+  | Wall sheathing | 20 sheet | 22.00 | 440.00 |
+  | Weather barrier | 0.64 roll worked out | 150.00 | 96.00 |
+  | Batt insulation | 576 SF | 1.00 | 576.00 |
+  | Lap siding | 576 SF | 3.00 | 1,728.00 |
+  | Corner board | 72 LF | 2.00 | 144.00 |
+  | Gypsum board | 38 sheet | 14.00 | 532.00 |
+  | Joint compound | 9.5168 gal worked out | 10.00 | 95.168 |
+  | Joint tape | 374.5942 LF | 0.05 | 18.72971 |
+  | Board screws | 2.7336 lb | 8.00 | 21.8688 |
+  | Primer | 2.8927 gal worked out | 20.00 | 57.854 |
+  | Paint | 5.062 gal worked out | 40.00 | 202.48 |
+  | Stud, 2x4 | 11 EA | 4.00 | 44.00 |
+  | Plate, 2x4 | 3 piece | 6.00 | 18.00 |
+  | Hardwood flooring | 231.4374 SF: two lines, each a room's 110.2083 SF and 5 % waste, 115.7188 SF | 5.00 | 1,157.187; by its lines 578.59 + 578.59 = 1,157.18 |
+  | Underlayment paper | 220.4166 SF | 0.10 | 22.04166 |
+  | Base and trim | 84.3334 LF | 3.00 | 253.0002 |
+
+  The sum: **$5,956.33** (5,956.3294); each line comes to the cent, and the program holds each line's quantity past the
+  sheet's four places, so a cent either way is said. `most of it: Lap siding +$1,728.00; Hardwood flooring +$1,157.18;
+  Batt insulation +$576.00`: the hardwood by its two lines (worked first by the row, as $1,157.19: corrected when the
+  program's line showed the two lines, each to the cent). On the program as it was "Base and trim" was refused (`the job has no material called "Base
+  and trim"`).
+  Only a list of the job's own prices: brought in as a yard's (`--supplier`), such a row is refused as before (`demos/
+  yard` and `crates/*/tests/call389.rs` hold it so: a line has nowhere to hold one yard's quote), and with `--add` (as
+  the window brings a list) the row adds the material and the lines named as it take its price, as before (call 104).
+- **u20, the low ones.** A material bought by "Gal." (`material <job> "Sealer (made up)" Gal.`, priced 12.50): the
+  price list the program writes (`export prices`) comes back with that row the same, not refused (it read `priced by the
+  Gal; the job buys Sealer (made up) by the Gal.`). The studs typed `7.00/ea`: read, $7.00/EA (it was already).
+  The four of u16 brought in as Cedar Flats': Cedar Flats has quoted 14 materials, 13 of them rows of the sheet (not
+  "Sill, 2x4", which no line buys), the studs and the sheathing among them, so 11 rows not quoted hold its earlier price: `11 materials among them have Cedar Flats Lumber (made up)'s
+  earlier price; it stands` (it read `11 of them`; one alone still reads `1 of them has`, as `demos/yard.sh` y8 holds it). `7.00 ea`, with no stroke, stays refused, as `$0.27 SF` of u7
+  is: a figure and a word with a space between is not read as a price.
+
+Expectations that move: u12a's last line (now the "most of it" line; the job-cost line is the one before it), and
+the same in `crates/cli/tests/call410.rs` u12; u11a's count of rows with no price is unmoved (its sheet has no "Price").

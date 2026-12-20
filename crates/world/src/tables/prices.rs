@@ -94,8 +94,9 @@ pub(crate) fn list_unit(unit: &str) -> String {
 /// Whether a row's unit is the one a thing is bought by: the same as written, or a counter man's count where it is
 /// bought by the EA. A thing bought by the piece (a 16 ft plate) stays the piece: "each" is not taken for it.
 pub(super) fn same_unit(row: &str, by: &str) -> bool {
-    let u = unit_as_written(row);
-    u.eq_ignore_ascii_case(by) || (by.eq_ignore_ascii_case("EA") && list_unit(&u) == "EA")
+    // The unit the job buys by is read as the list's is: "Gal." is the gallon, "EA." the count (call 419, N5).
+    let (u, by) = (unit_as_written(row), unit_as_written(by));
+    u.eq_ignore_ascii_case(&by) || (by.eq_ignore_ascii_case("EA") && list_unit(&u) == "EA")
 }
 
 /// A price as it is held: to the cent, or to the three or four places a supplier's list
@@ -180,6 +181,25 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
         // The row's quantity, where the list carries one (the yard's sheet does): a price is set against it, never taken
         // from it (call 410 point 4).
         let quantity_at = rows.get(cols.row).and_then(|r| r.iter().position(|c| heading(c) == "quantity"));
+        // The quantity the yard's sheet of the job as it stands writes for each material and unit (calls 413 point 6, 417):
+        // a row of the sheet come back whose quantity is not it is said. Only for the sheet to quote, whose quantities are
+        // the job's.
+        let job_quantity: std::collections::HashMap<(String, String), (String, String)> = if quote_sheet && quantity_at.is_some() {
+            let ours = crate::export::values(&crate::export::lens_out(job, crate::export::Lens::Supplier));
+            let head = ours.iter().position(|r| r.first().map(String::as_str) == Some("What to quote")).unwrap_or(ours.len());
+            ours.iter().skip(head + 1).take_while(|r| r.iter().any(|c| !c.is_empty())).filter(|r| r.len() > 2).map(|r| ((check::plain_name(&r[0]), list_unit(&r[2]).to_lowercase()), (r[1].clone(), r[2].clone()))).collect()
+        } else {
+            Default::default()
+        };
+        // A money column not read beside the price read ("Price" beside "Unit price"): a row with no price and a figure
+        // there is said, once for all of them (call 416 point 3).
+        let other_price: Option<usize> = cols.overruled.get("price").and_then(|v| v.first().copied());
+        let mut under_other = 0usize;
+        // The lines made of no material that the yard's sheet quotes by their own words ("Base and trim" on a job priced
+        // from the starter: call 419, N3), each by its thing, its words and its unit; worked once, where a row needs it.
+        let mut made_of_none: Option<Vec<(String, String, String)>> = None;
+        // Prices set where the job had none to check them against (call 416 point 4).
+        let mut had_none = 0usize;
         // The materials a price of this list was said of (call 410 point 4): one note a material.
         let mut said_of: Vec<String> = Vec::new();
         // The materials the job has, and the suppliers, as the job names them.
@@ -312,6 +332,13 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
                 skip(format!("{name}: its price is a formula with no figure saved: open the workbook, save it, and bring it in again"));
                 continue;
             }
+            let figure_beside = cols.cell(row, "price").is_empty() && other_price.and_then(|at| row.get(at)).is_some_and(|c| !c.trim().is_empty() && price_cell(c).is_ok());
+            if figure_beside {
+                under_other += 1;
+            }
+            if quote_sheet && figure_beside {
+                continue;
+            }
             if quote_sheet && cols.cell(row, "price").is_empty() {
                 not_quoted += 1;
                 if let Some(s) = supplier {
@@ -398,6 +425,49 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
             let whose = whose.map(|w| suppliers.iter().find(|known| check::same_name(known, &w)).cloned().unwrap_or(w));
             // The material, by its name however it is typed.
             let plain = check::plain_name(name);
+            // A row that names no material and is the lines the yard's sheet quoted by their own words: its price is set
+            // on each of them as the line's own (call 419, N3), where the list is the job's own prices. A yard's list
+            // brought in under its name has nowhere to hold a quote of a line, and such a row is refused, as before (call
+            // 389 holds it so). A list brought in to add what the job has not (`add`, as the window brings one) adds the
+            // material, and the lines named as it take its price, as before (call 104). Neither: refused below, as before.
+            if let (None, Some(x), None, false) = (by_plain.get(&plain), price, &whose, add) {
+                if made_of_none.is_none() {
+                    let est = crate::view::estimate(job);
+                    made_of_none = Some(est.lines.iter().filter(|l| l.class == Some(crate::Class::Material) && l.material.is_none() && !l.off).map(|l| (l.path.clone(), l.description.clone(), l.priced.unit.clone())).collect());
+                }
+                let theirs: Vec<(String, String, String)> = made_of_none.iter().flatten().filter(|(_, d, u)| check::plain_name(d) == plain && same_unit(&unit, u)).cloned().collect();
+                if !theirs.is_empty() {
+                    let (mut set, mut none_before, mut same) = (0usize, true, 0usize);
+                    let mut done_on: Vec<String> = Vec::new();
+                    for (path, words, by) in &theirs {
+                        if done_on.contains(&format!("{path}\u{1f}{words}")) {
+                            continue;
+                        }
+                        done_on.push(format!("{path}\u{1f}{words}"));
+                        let Some(e) = job.find(path) else { continue };
+                        let Some(mut cost) = job.world.get_mut::<crate::Cost>(e) else { continue };
+                        for l in cost.lines.iter_mut().filter(|l| l.description == *words && !l.priced_by_material() && l.class == Some(crate::Class::Material)) {
+                            let unit = if l.unit_cost.unit.is_empty() { format!("$/{by}") } else { l.unit_cost.unit.clone() };
+                            let new = Val { value: Some(x), unit, status, source: source.clone() };
+                            none_before &= l.unit_cost.value.is_none();
+                            if l.unit_cost == new {
+                                same += 1;
+                            } else {
+                                l.unit_cost = new;
+                                set += 1;
+                            }
+                        }
+                    }
+                    let lines = |n: usize| if n == 1 { "its line".to_string() } else { format!("its {n} lines") };
+                    if set == 0 {
+                        out.same += 1;
+                    } else {
+                        out.done.push(format!("{name}: no material of that name; set on {}", lines(set + same)));
+                        had_none += usize::from(none_before);
+                    }
+                    continue;
+                }
+            }
             let path = match by_plain.get(&plain) {
                 Some(path) => path.clone(),
                 None if add => match job.add_material_not_there(name, &unit) {
@@ -584,6 +654,19 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
             }
             job.put(&path, supply)?;
             out.done.push(what);
+            if replaced.is_none() && price.is_some() {
+                had_none += 1;
+            }
+            // The quantity the yard changed: the job's stands, and the price is taken (call 417).
+            if let (Some(at), Some((ours, our_unit))) = (quantity_at, job_quantity.get(&(check::plain_name(name), list_unit(&unit).to_lowercase()))) {
+                let theirs = row.get(at).map(|c| c.trim()).unwrap_or("");
+                if let (Ok(a), Ok(b)) = (list_figure(theirs), list_figure(ours)) {
+                    if (a - b).abs() > 1e-9 {
+                        let as_written = cols.cell(row, "unit");
+                        out.notes.push(format!("{known}: the sheet says {theirs} {}; the job has {ours} {our_unit}: the quantity is the job's; the price is taken", if as_written.is_empty() { our_unit.as_str() } else { as_written }));
+                    }
+                }
+            }
             if let Some(far) = far {
                 if !said_of.contains(&path) {
                     said_of.push(path.clone());
@@ -609,6 +692,13 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
             let s = supplier.unwrap_or_default();
             out.notes.push(if ours == 1 { format!("1 row is the job's own price, unchanged: not taken as {s}'s") } else { format!("{ours} rows are the job's own prices, unchanged: not taken as {s}'s") });
         }
+        if under_other > 0 {
+            let (read, other) = (rows[cols.row][cols.at["price"]].trim(), rows[cols.row][other_price.expect("counted only with one")].trim());
+            out.notes.push(format!("{} {} a figure under {other:?} and none under {read:?}: not read; a unit price was wanted", crate::view::so_many(under_other, "row"), if under_other == 1 { "has" } else { "have" }));
+        }
+        if had_none > 0 && !by_hand {
+            out.notes.push(if had_none == 1 { "1 price had none before it: nothing to check it against".to_string() } else { format!("{had_none} prices had none before them: nothing to check them against") });
+        }
         if not_quoted > 0 {
             let them = if not_quoted == 1 { "it" } else { "them" };
             out.notes.push(match supplier {
@@ -616,7 +706,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
                 None => format!("{} {} no price: nothing is set for {them}", crate::view::so_many(not_quoted, "row"), if not_quoted == 1 { "has" } else { "have" }),
             });
             if let (Some(s), 1..) = (supplier, earlier_stands) {
-                out.notes.push(if earlier_stands == 1 { format!("1 of them has {s}'s earlier price; it stands") } else { format!("{earlier_stands} of them have {s}'s earlier price; it stands") });
+                out.notes.push(if earlier_stands == 1 { format!("1 of them has {s}'s earlier price; it stands") } else { format!("{earlier_stands} materials among them have {s}'s earlier price; it stands") });
             }
         }
         // A list prices the job's materials. A cost line that is only named as one of
