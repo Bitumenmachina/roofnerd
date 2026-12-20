@@ -33,7 +33,7 @@ as they will be.
 `demos/startw.md`, figures by hand, then `demos/startw.sh` on the kit
 (`demos/window.sh`), from a new job with no file:
 
-- s1 the job's assemblies are the starter's (43), before anything is drawn;
+- s1 the job's assemblies are the starter's (45), before anything is drawn;
 - s2 each of the four cards reads its pick without a click;
 - s3 a wall 24 ft long, 9 ft high, is drawn **accepting what the card offers**
   (no size typed over), then one typed 30 ft: both priced as the pick; the
@@ -54,7 +54,7 @@ as they will be.
   page works by hand.
 
 Every message is checked in `$T/map.txt.said`. A test in the model
-(`crates/world/tests/call400.rs`) holds `start` (the 43, the two rules, the
+(`crates/world/tests/call400.rs`) holds `start` (the 45, the two rules, the
 four picks, a second call changes nothing).
 
 ## Part 2: what moves, found and listed, not yet changed

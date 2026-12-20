@@ -226,7 +226,9 @@ None is complete with evidence on one commit.
    `sixteen` is switched to it, once.
 3. The first job ends in a dressed house with its lines (call 400; contract 400A).
 4. The seven faults; the estimate says what rides on questions.
-5. A subcontractor's number comes back.
+5. A subcontractor's number comes back: decided (call 440: a bid request goes out, a
+   bid stands beside the estimate; award is the part after). Contract 440S1 is
+   written and is issued when a worker's seat is free.
 6. The words of the lists and the sheets written out.
 7. The five seats judged again; then call 379's order where it was left (M5c on),
    and items 9 to 12.

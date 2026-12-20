@@ -20927,3 +20927,76 @@ either.
    commit's programs (a worker reads their pictures); contract 410D (a
    joist no yard stocks, the ceiling under the roof, the roofer's rows);
    then 400A, 407A to 407H, and 410Y5 when the sample has stopped moving.
+
+## Call 440: a subcontractor is sent a bid request and his bid stands beside the estimate (2026-12-20)
+
+Order of work, step 5 (call 396 point 4; call 379: bidding is in). The
+survey is `record/research/survey-subbid-1220.md` (eight programs, their own
+pages). Today `export subcontractor` writes the lines classed Subcontract
+with no place for a number, and nothing reads a sub's number back.
+
+**Decided.**
+
+1. **The words are the trade's programs' own.** The thing sent is a **bid
+   request** (CoConstruct, JobTread, Houzz Pro, Buildertrend's Requests);
+   what comes back is a **bid**; a row he left empty reads **Not priced**
+   (Buildertrend); a bid is **Submitted**, **Declined** or **Awarded**
+   (Buildertrend, Houzz Pro, Procore); choosing one is **Award** (Procore,
+   CoConstruct, Houzz Pro); the builder's own figure beside a bid is the
+   **Estimate** (CoConstruct, "your current estimate values"). "Leveling"
+   is a commercial estimator's word and is not put on a screen here.
+2. **The bid request is the subcontractor's sheet, with a place for his
+   number.** One verb, `export subcontractor`, one sheet. Cut to a division
+   or a system it takes every live line of that scope whatever its cost
+   type: a sub prices a scope, not our cost types. Not cut, it takes the
+   lines classed Subcontract, as today. Each row: a reference of its own,
+   where, the scope, the quantity and unit of the work (a line of hours
+   shows the quantity of work it is on, never our hours), how sure, the
+   note, and two empty cells, **Unit price** and **Amount**. Under the
+   rows: **Total**, **Includes**, **Excludes**, **Bid by**, **Date**,
+   **Good until**. None of our prices and none of our hours are on it, and
+   it says so. Most of the eight take either a price a line or one total
+   (survey, "what most of them do" 2): both are taken here.
+3. **A bid is read back and kept on the job, and moves no number.**
+   `import bid <job> <sheet> --from "<name>"`. A row's bid is its Amount,
+   or its Unit price times the request's quantity; where both are written
+   and differ by more than a cent the row is refused in words. The bid's
+   total is the Total he wrote; with none, the sum of his rows, and the
+   rows left empty are counted **Not priced** and named. Where he wrote a
+   Total and rows that do not add to it, the Total stands and the
+   difference is said in dollars. A row whose line the job no longer has,
+   or whose quantity the job has since changed, is said, row by row, and
+   is not dropped in silence. A sheet with no reference column is not a
+   bid request and is refused. A second bid from the same name on the same
+   scope takes the place of the first and says the total it replaced. A
+   bid at twice the estimate or more, or half or less, is taken and said
+   (it is a bid, not a price of ours; nothing rests on it yet).
+   Its figures arrive as a supplier's quote does, sourced to his sheet.
+4. **Where it is kept.** A bid is a thing of the job, `bid-0001`, with one
+   component, `pl::bid`: who it is from, the scope the request was cut to,
+   its status, its total, its rows (each the thing and the line it prices,
+   the request's quantity and unit, his unit price or amount), what it
+   includes and excludes, good until, and the sheet it was read from. A
+   job with no bid saves as it always did. The dates are the sheet's own
+   words, never the clock's: saving stays repeatable.
+5. **Beside the estimate.** `buildos bids <job>`: for each scope with a
+   bid, the Estimate (the job's own figure for those lines, with its flag
+   and its count of lines) and each bid under it: who, the total, its
+   difference from the Estimate in dollars, how many rows are Not priced,
+   what it excludes, its status. The lowest is not marked: a bid that
+   leaves rows out is not lower. The printed estimate, the workbook and
+   every total are as they were: this part moves no number and no printed
+   word of the estimate.
+6. **Award comes next and is not in this part.** What an awarded bid does
+   to the job cost (his figure in place of the lines' own, the Estimate
+   kept beside and restorable, as Sage's "self-perform" row and
+   CoConstruct's award without pushing) is decided by a call after this
+   part is judged, and is its own contract (440S2). So is the window's
+   panel. One part is accepted before the next is issued.
+7. **Later, and said so it is not lost** (call 379): a sub who has the
+   program opens the job's own file, prices his lines there and sends it
+   back; that copy comes into the same table of bids. The sheet is first
+   because every sub has a spreadsheet.
+
+Contract: `record/handoff/contracts/contract-440S1.md`. Not issued until a
+worker's seat is free (410D and the window demonstrations are out).
