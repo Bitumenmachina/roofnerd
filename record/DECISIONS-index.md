@@ -476,3 +476,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 21039 | Call 442: contract 400A's first return, and what is ruled on it (2026-12-21) |
 | 21075 | Call 443: stopped at Patrick's word; contract 400A as it stands (2026-12-21) |
 | 21105 | Call 444: the work goes gate by gate; two rulings on contract 400A (2026-12-21) |
+| 21131 | Call 445: gate 1, contract 400A judged (2026-12-21) |

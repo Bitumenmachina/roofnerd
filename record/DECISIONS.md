@@ -21127,3 +21127,37 @@ point 6)** says it once and adds the word the trade uses for it: "Slab on
 grade, 4 in thick". It cannot be the pick's own name: an assembly has it.
 A size that is a width by a height is left as it was. The one test that
 held the doubled name (`call400.rs`, written in this contract) moves.
+
+## Call 445: gate 1, contract 400A judged (2026-12-21)
+
+Run by the lead on 3e919232: `startw` whole, the test of call 400, the
+window's 144 tests. One judge read every picture and both printed estimates
+from the homeowner's, the builder's and the framer's seats
+(`record/research/judgment-400a-1221.md`).
+
+**Held, each worked by hand by the judge from the starter's rows:** the
+walls' studs, plates, sheathing, net siding and barrier; the slab's gravel,
+concrete and vapor barrier; the casing; the room's flooring and base before
+and after the partition; the counts of lines not priced across the top bar,
+the recap and the sheet; siding in 3D on the house that is priced.
+
+**To mend before 400A is accepted** (the lead has read these on the judge's
+figures and has not yet run them down in the code):
+1. Corner boards are 18 LF on each wall of a 9 ft box, 72 LF in all, where
+   four corners take 36: a corner is counted on both its walls. The row is
+   the starter's and older than this contract; a new job now meets it first.
+2. Every line of a room says its quantity rests on wall heights that are
+   assumed. A floor's area does not; the flag is to be on the lines that
+   do (board, paint), or it buries the ones that matter.
+3. A new job with nothing drawn opens its sheet on the starter's own rows
+   as open items and as counts of known, assumed and unknown. This contract
+   caused it. A job with nothing drawn has no open items.
+
+**For the pass of words and look, not this contract:** the messages and
+words the judge lists (finding 11), "128 prices read, 130 set", a panel
+over the plan's door, the open box that reads as a lid from low down, a
+floor's area under "net, one side". **For the sample's depth, later:** what
+a framer would add (sill seal, anchors, nails, a header's size, waste on
+siding). Finding 9's doubled name is a picture taken before call 444's mend.
+
+Not accepted. The gate stops here for Patrick's word.

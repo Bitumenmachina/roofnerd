@@ -89,7 +89,9 @@ again.
   (406C), the finish trades' labor and the ceilings (410B), a unit price on the
   yard's sheet and its mend (410Y, 410Y2). What each judge found past its contract
   is in "What is not right".
-- **Nothing after f91c1d21 has been run by the lead.** Two checkpoints rest on their
+- **Run by the lead on 3e919232:** `startw` whole (s1 to s10), the model's test of
+  call 400, the window's 144 tests. No whole check.
+- **Otherwise nothing after f91c1d21 has been run by the lead.** Two checkpoints rest on their
   workers' runs: 1a7b06de (contract 410D's starter rows: 1,135 tests of the model and
   the command line, 47 command-line demonstrations) and the commit of call 443
   (contract 400A: every test of the workspace, 1,872, passed on the worker's copy;
@@ -123,14 +125,15 @@ None is complete with evidence on one commit.
 
 ## What is not right
 
-- **A wall drawn in a new job reads plain in 3D from across the lot**, though the
-  model dresses it in lap siding (call 442, point 4). Why is not proven: the pattern
-  may blend out at that distance (`crates/app/src/dress.rs`). This is call 396's
-  point 2 and contract 400A is not done without it.
+- **What the judge of the first job found** (`record/research/judgment-400a-1221.md`,
+  call 445), to mend before contract 400A is accepted: corner boards are counted on
+  both walls of each corner (72 LF on a box that takes 36); every line of a room says
+  its quantity rests on assumed wall heights, the flooring's too; a new job with
+  nothing drawn opens its sheet on the starter's own unknown prices as open items.
+  Left for the pass of words and look: a dozen words and messages, the open box read
+  as a roof from low down, what a framer would add to the starter's rows.
 - **Stopped by a worker for a ruling, and not ruled:** contract 410D's joist no yard
-  stocks, the sample's own ceiling, and its roof priced with the new rows (call 441);
-  a type named from a pick says its size twice, "Slab on grade, 4 in, 4 in" (call
-  442, point 6).
+  stocks, the sample's own ceiling, and its roof priced with the new rows (call 441).
 - **The sample whole house `sixteen` writes is not made as a job is made**; the one
   that is stands behind a flag and waits for what the trades miss in it (next
   lines) before `sixteen` is switched to it, once.
@@ -223,12 +226,14 @@ None is complete with evidence on one commit.
 
 ## Stopped here (2026-12-21, call 443)
 
-The work is narrowed to the demo (call 441): the sample is not deepened until the
+The work goes gate by gate (Patrick, call 444): at the end of each step below the lead
+says what is so and waits for his word. The work is narrowed to the demo (call 441): the sample is not deepened until the
 first job is dressed and priced. Next, in order, one piece accepted before the next:
 
-1. Contract 400A: find why a drawn wall reads plain across the lot and mend it; run
-   `startw` whole on the script as it stands; rule the doubled size (call 442,
-   point 6); one judge from the homeowner's, the builder's and the framer's seats.
+1. Contract 400A. Done at gate 1 (calls 444, 445): the drawn wall is sided and reads
+   so with the house in view; a type says its size once; `startw` passes whole, run
+   by the lead on 3e919232; judged from the homeowner's, the builder's and the
+   framer's seats. Owed before it is accepted: the judge's three mends (above).
 2. The whole check and the commit's check with nothing beside them, then every
    window demonstration on that one commit. That accepts 410D's rows, 400A, the
    move and the rename together.
