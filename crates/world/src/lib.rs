@@ -18,6 +18,7 @@
 //! * `job`: the world and the edits made to it.
 //! * `file`: the saved job.
 //! * `sample`: a small made-up job for demonstrations and tests.
+//! * `starter`: a new job's start in the window: the starter's assemblies, two rules, the cards' first picks (call 400).
 
 pub mod building;
 pub mod carries;
@@ -51,6 +52,7 @@ pub mod skeleton;
 pub mod solids;
 pub mod solve;
 pub mod spec;
+pub mod starter;
 pub mod structure;
 pub mod units;
 pub mod value;

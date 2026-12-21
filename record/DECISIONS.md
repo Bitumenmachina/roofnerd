@@ -21071,3 +21071,33 @@ them (`demos/startw` s1 to s6, s8 to s10). Not accepted. Ruled:
    they are listed and nothing is changed.
 7. Named, not changed: the thirteen things `firstw` says are not priced;
    which layer a new job shows as off, and whether it was off before.
+
+## Call 443: stopped at Patrick's word; contract 400A as it stands (2026-12-21)
+
+**Patrick, 2026-12-21**: "Get to a good stopping point". The window run was
+stopped (28 of 57 passed on the programs of b57f392d; `gablew` failed twice)
+and contract 400A's worker was told to finish its runs and hand back.
+
+**400A, second pass, as built** (call 442's points): 1 kept. 2 the helper of
+the two tests clears the picks; no assertion moved. 3 `bringw`'s twin is
+given the starter and the two rules by the command line; the check is byte
+for byte as it was, and passes. 4 `startw` s7 now asks the program (lap
+siding on the outside face of all four walls: so) and the picture still
+shows plain walls; why is not proven and nothing in how the house is drawn
+was changed. 5 the Floor tool offers the thickness of the floor drawn last,
+as the Wall tool does, so its card reads its pick on a job opened again;
+the point has no window run. 6 stopped: said once, the type's name is the
+assembly's own, which a type may not share; the name waits for a ruling.
+7 the thirteen are the hip roof's 4 planes, 4 eaves, 4 hips and ridge (the
+roof is priced whole); the layer off is Framing, off as it always was, and
+listed now because a new job's walls price their framing.
+
+The lead read the diff for what it takes away: nothing is removed, renamed
+or eased. Committed as a checkpoint on the worker's runs (1,872 tests
+passed; `bringw`, `firstw` passed; `startw` s1 to s7 on the script as it
+stands). Not accepted, not judged, not run by the lead.
+
+**What it cost**, by Patrick's meter: 63 % of the week on all models and
+56 % on the building model before the piece; 74 % and 58 % at the stop. The
+eleven points also carry the end of contract 410D and seven hours of the
+window run. The piece came back once, mostly passing, and is not yet done.

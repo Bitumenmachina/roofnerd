@@ -5,7 +5,8 @@ added below, and what is no longer so is taken out. How it came to be so is the 
 in `record/DECISIONS.md` (`record/DECISIONS-index.md` finds one). What this file held until
 2026-12-18 is the last section of `record/STATUS-history.md`, whole.
 
-**As of 2026-12-20, the lead. It is not a release candidate and it is not tagged.**
+**As of 2026-12-21, the lead. The work is stopped at Patrick's word (call 443); whoever
+builds next starts at "Stopped here" below. It is not a release candidate and it is not tagged.**
 The mark to reach is a real-world demo to a homeowner, an architect, a builder, a
 supplier and a subcontractor (Patrick, call 395); the measure is a trade that opens
 the job and finds its own work right (call 403). The model, the arithmetic and the
@@ -24,7 +25,7 @@ sheets for the yard, a subcontractor, the PM and the field are written. The yard
 sheet comes back filled in and its prices land.
 
 **Works in part.** The sample whole house made as a job is made (830 lines from the
-starter's 45 assemblies: materials by the piece, the sheet, the roll, the gallon and
+starter's 47 assemblies: materials by the piece, the sheet, the roll, the gallon and
 the bag, waste where an estimator puts it, the framer's and the finish trades' hours,
 three yards side by side) is behind `sixteen --assembled`. Its yard's sheet asks for
 whole rolls, gallons and bags; its estimate says, under the price, what buying whole
@@ -34,8 +35,10 @@ job cost, and a price far off the one it replaces is held and said. A floor says
 what its joists bear on and they are cut and counted there. Judges from the trades'
 seats found its money right to the cent each time and found what each trade still
 misses (below). The house `sixteen`
-writes is still the one with nothing behind its lines. A first job from a plan stands
-up as a bare box with no price. The window brings in seven kinds of file; the command
+writes is still the one with nothing behind its lines. A new job starts
+with the starter's assemblies and each tool on a priced pick; what is drawn comes out
+as lines with quantities, and a price list brought in puts dollars on them (contract
+400A: a checkpoint, not accepted). Seen across the lot in 3D its walls still read plain. The window brings in seven kinds of file; the command
 line reads every kind. A subcontractor's sheet goes out with no place for his number.
 
 **Not yet.** A way for any party but the estimator to open a job. A copy brought back
@@ -86,11 +89,16 @@ again.
   (406C), the finish trades' labor and the ceilings (410B), a unit price on the
   yard's sheet and its mend (410Y, 410Y2). What each judge found past its contract
   is in "What is not right".
-- **The window demonstrations:** all 57 are owed on one commit and are being run on
-  the programs of f91c1d21, one at a time, their pictures read by a worker. On
-  older programs 36 of 57 passed and none failed twice but `pricew`, on a count the
-  starter outgrew (its expectation is moved, call 430). The move (call 397) and the
-  rename (call 405) are accepted when all 57 have a result.
+- **Nothing after f91c1d21 has been run by the lead.** Two checkpoints rest on their
+  workers' runs: 1a7b06de (contract 410D's starter rows: 1,135 tests of the model and
+  the command line, 47 command-line demonstrations) and the commit of call 443
+  (contract 400A: every test of the workspace, 1,872, passed on the worker's copy;
+  `bringw` and `firstw` passed; `startw` passed s1 to s10 on its first script and s1
+  to s7 on the script as it stands, whose last three points have no run).
+- **The window demonstrations:** all 57 are owed on one commit. On the programs of
+  b57f392d 28 of 57 passed and `gablew` failed twice (the Gable click did not take;
+  not looked into); the run was stopped there (call 443). The move (call 397) and the
+  rename (call 405) are accepted when all 57 have a result on one commit.
 - Every acceptance before call 396 is in `record/STATUS-history.md` and the calls.
 
 ## The release candidate: the thirteen
@@ -101,7 +109,7 @@ None is complete with evidence on one commit.
 |---|---|---|
 | 1 | A clean clone installs from the README | A fresh copy built on a fresh machine on 2026-12-18. The README's steps were last followed line by line on 2026-11-22. |
 | 2 | Every import, each file picked from a list | Every kind at the command line. Seven kinds in the window. |
-| 3 | A real plan PDF traced; the 3D house builds | `firstw` passes on a public-domain plan. The house it builds is a bare box (call 396, point 2). |
+| 3 | A real plan PDF traced; the 3D house builds | `firstw` passes on a public-domain plan (a worker's run on the checkpoint). By its reading the traced house is sided and its roof priced whole; not yet read by the lead or a judge. |
 | 4 | Clashes show their certainty; VIF by dollars | So: 11 in the sample house, 5 findings and 6 to verify. A fixture is said to clash with its own run (call 396, point 5). |
 | 5 | A measurement makes a value Known; the price moves | `fieldw` passes. |
 | 6 | A price per SF grows into line items | `d4` passes in the whole check; `d4w` passes. |
@@ -115,7 +123,14 @@ None is complete with evidence on one commit.
 
 ## What is not right
 
-- **The first job ends in a bare, unpriced box** (call 396, point 2).
+- **A wall drawn in a new job reads plain in 3D from across the lot**, though the
+  model dresses it in lap siding (call 442, point 4). Why is not proven: the pattern
+  may blend out at that distance (`crates/app/src/dress.rs`). This is call 396's
+  point 2 and contract 400A is not done without it.
+- **Stopped by a worker for a ruling, and not ruled:** contract 410D's joist no yard
+  stocks, the sample's own ceiling, and its roof priced with the new rows (call 441);
+  a type named from a pick says its size twice, "Slab on grade, 4 in, 4 in" (call
+  442, point 6).
 - **The sample whole house `sixteen` writes is not made as a job is made**; the one
   that is stands behind a flag and waits for what the trades miss in it (next
   lines) before `sixteen` is switched to it, once.
@@ -206,11 +221,25 @@ None is complete with evidence on one commit.
 - Neither wall finder turns a phone scan or a crowded plan into walls by itself.
 - The fuller list as it stood on 2026-12-17 is in `record/STATUS-history.md`.
 
+## Stopped here (2026-12-21, call 443)
+
+The work is narrowed to the demo (call 441): the sample is not deepened until the
+first job is dressed and priced. Next, in order, one piece accepted before the next:
+
+1. Contract 400A: find why a drawn wall reads plain across the lot and mend it; run
+   `startw` whole on the script as it stands; rule the doubled size (call 442,
+   point 6); one judge from the homeowner's, the builder's and the framer's seats.
+2. The whole check and the commit's check with nothing beside them, then every
+   window demonstration on that one commit. That accepts 410D's rows, 400A, the
+   move and the rename together.
+3. Contract 440S1 (a subcontractor's bid request and his bid), which is written.
+4. `sixteen` switched to the assembled sample, once; one pass of words and look.
+
 ## The order of work (calls 396, 403 and 410)
 
 1. The tree, the record and the name cleaned: done (calls 397, 398, 405).
    Owed to it: every window demonstration run on one commit of the renamed tree
-   (in hand, with a worker).
+   (stopped at 28 of 57: see "What was run").
 2. One demo house everything works on, believable trade by trade, each judged from
    its seat. Done and accepted: priced from the starter (399D), rows a yard can
    quote (402L), the finish trades' labor and ceilings (410B), a price brought back
@@ -219,12 +248,13 @@ None is complete with evidence on one commit.
    (410C), the estimate says what buying whole adds and a line its waste (411B), the
    price list read by its headings (410Y3), a floor says what its joists bear on
    (calls 428 to 438), rows a yard can pull, part one (411D), a far-off price is
-   held (410Y4). In hand, with a worker: the ceiling under the roof, the joist no
-   yard stocks and the roofer's rows (410D). Then names with sizes and a material on
+   held (410Y4). A checkpoint, not accepted: the ceiling under a roof and the
+   roof edges in the starter (410D; three of its points wait for a ruling, call 441). Then names with sizes and a material on
    every row; the sample names its bearing. Then rooms, electrical,
    plumbing and HVAC (call 407). Then the words inside written files (call 409) and
    `sixteen` is switched to it, once.
-3. The first job ends in a dressed house with its lines (call 400; contract 400A).
+3. The first job ends in a dressed house with its lines (call 400; contract 400A):
+   a checkpoint, not accepted (calls 442, 443). **This is the next work.**
 4. The seven faults; the estimate says what rides on questions.
 5. A subcontractor's number comes back: decided (call 440: a bid request goes out, a
    bid stands beside the estimate; award is the part after). Contract 440S1 is

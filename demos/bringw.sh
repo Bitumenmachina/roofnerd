@@ -84,6 +84,11 @@ echo
 echo "== The same three brought in at the command line give the same job, byte for byte =="
 C="$T/twin.json"
 "$P" new "$C" "bring" >/dev/null
+# A new job opened in the window starts with the starter's assemblies and every room and roof priced by its kind (call
+# 400); the twin is given the same by the command line's own verbs (call 442, point 3).
+"$P" import assemblies "$C" starter >/dev/null
+"$P" set "$C" rooms priced_as "Room, hardwood floor" >/dev/null
+"$P" set "$C" roofs priced_as "Asphalt shingle roof, whole roof" >/dev/null
 "$P" import ifc "$C" "$T/made-up-house.ifc" --status Assumed --source "made-up-house.ifc, brought in on screen" >/dev/null
 "$P" import prices "$C" "$T/tinners-yard.xlsx" --supplier "Tinners Yard" --add --status Assumed --source "tinners-yard.xlsx, brought in on screen" >/dev/null
 "$P" import prior "$C" "$T/prior-estimate.csv" --name "prior-estimate" --status Assumed --source "prior-estimate.csv, brought in on screen" >/dev/null

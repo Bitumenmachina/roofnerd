@@ -474,3 +474,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 20931 | Call 440: a subcontractor is sent a bid request and his bid stands beside the estimate (2026-12-20) |
 | 21004 | Call 441: contract 410D comes back in part; the work is narrowed to the demo (2026-12-20) |
 | 21039 | Call 442: contract 400A's first return, and what is ruled on it (2026-12-21) |
+| 21075 | Call 443: stopped at Patrick's word; contract 400A as it stands (2026-12-21) |

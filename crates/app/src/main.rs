@@ -199,9 +199,17 @@ pub fn build_doc_with(path: String, roof_arg: Option<String>, taken: Option<Stri
     }
     // The roof on show: the one named, else the first solved from a footprint, else the first.
     let roof = roof_arg.or_else(|| solve::roofs(&mut job).into_iter().next()).or_else(|| job.order.iter().find_map(|e| (job.world.get::<Kind>(*e) == Some(&Kind::Roof)).then(|| job.world.get::<buildos_world::Node>(*e).map(|n| n.path.clone())).flatten()));
+    // A new job starts with the starter's assemblies in, every room and every roof priced by its kind, and each card on its
+    // first pick (call 400): one function of the model holds it. A job read from a file, or taken from a recovery copy, is as it was.
+    let started = fresh.then(|| buildos_world::starter::start(&mut job));
+    if fresh {
+        job.derive();
+    }
     let carried = buildos_world::view::carried_now(&mut job);
     let (tone, message) = if taken.is_some() {
         (Tone::Done, "Took the recovered work. It is not saved yet: Save keeps it.".to_string())
+    } else if let Some(Err(why)) = &started {
+        (Tone::Warned, format!("A new job, not yet saved. The sample assemblies did not come in: {why}."))
     } else if fresh {
         (Tone::Done, "A new job, not yet saved. Next, at the top left, says where to start.".to_string())
     } else if report.stale.is_empty() {
@@ -210,7 +218,12 @@ pub fn build_doc_with(path: String, roof_arg: Option<String>, taken: Option<Stri
     let has_roof = roof.is_some();
     let has_lines = job.order.iter().any(|e| job.world.get::<buildos_world::Cost>(*e).is_some_and(|c| !c.lines.is_empty()));
     // The job as it was opened: what the first step undone goes back to.
-    let draw = tools::Draw { last_text: file::save(&mut job), ..default() };
+    let mut draw = tools::Draw { last_text: file::save(&mut job), ..default() };
+    if let Some(Ok(start)) = &started {
+        for (tool, pick) in &start.picks {
+            draw.priced.insert(*tool, Some(pick.clone()));
+        }
+    }
     // Work from before the program stopped, beside this job and newer than it (call 222, point 6).
     let recovered = if taken.is_none() && !screen::old_ways() { screen::find_recovery(std::path::Path::new(&path)) } else { None };
     let mut doc = Doc {

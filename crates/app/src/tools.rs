@@ -502,6 +502,13 @@ fn begin(doc: &mut Doc, tool: Tool, ask: bool) {
             let last = doc.job.order.iter().rev().find_map(|e| w.get::<buildos_world::Wall>(*e).and_then(|wall| wall.type_name.value.clone()));
             last.and_then(|t| doc.job.find(&t)).and_then(|e| doc.job.world.get::<buildos_world::WallType>(e)).filter(|t| !t.footing).and_then(|t| t.thickness.value.as_ref().map(|v| units::show_length(v, &t.thickness.unit)))
         };
+        // And a floor's thickness as that of the floor drawn last: a job opened again offered an empty field, so its card had
+        // no size to read and said Not priced though its floor was priced (call 442, point 5).
+        let floor_thickness = {
+            let w = &doc.job.world;
+            let last = doc.job.order.iter().rev().find_map(|e| w.get::<buildos_world::Floor>(*e).and_then(|f| f.type_name.value.clone()));
+            last.and_then(|t| doc.job.find(&t)).and_then(|e| doc.job.world.get::<buildos_world::FloorType>(e)).and_then(|t| t.thickness.value.as_ref().map(|v| units::show_length(v, &t.thickness.unit)))
+        };
         // And a door or a window as the one placed last in the job: a job opened
         // again offered a door's height and sill and no width, though a 3 ft door
         // had been placed the day before (J24A-3).
@@ -528,6 +535,7 @@ fn begin(doc: &mut Doc, tool: Tool, ask: bool) {
             Tool::Door | Tool::Window if last_opening.is_some() => last_opening.clone().unwrap_or_default(),
             Tool::Door => vec![String::new(), "6' 8\"".to_string(), "0 ft".to_string()],
             Tool::Wall => vec![wall_thickness.unwrap_or_default(), level_height.unwrap_or_default()],
+            Tool::Floor => vec![floor_thickness.unwrap_or_default()],
             _ => vec![String::new(); tool.takes()],
         });
         let again = doc.draw.settings.contains_key(tool.name());
@@ -2434,6 +2442,9 @@ mod w378_tests {
 
     fn doc_with_the_starter() -> Doc {
         let mut doc = crate::build_doc("/nonexistent/w378-test.json".to_string(), None).expect("a new job");
+        // A new job starts each card on its pick (call 400); these tests hold a card left alone, as a job opened from a
+        // file has it (call 442, point 2).
+        doc.draw.priced.clear();
         let sheet = buildos_sheets::read(tables::STARTER_LIBRARY.as_bytes(), None).expect("the starter");
         tables::assemblies_in(&mut doc.job, &sheet.rows, Some(&sheet.numbers)).expect("the starter's assemblies");
         let how = ed::Entered { status: Status::Assumed, source: "made-up plan" };
