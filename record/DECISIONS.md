@@ -21101,3 +21101,29 @@ stands). Not accepted, not judged, not run by the lead.
 56 % on the building model before the piece; 74 % and 58 % at the stop. The
 eleven points also carry the end of contract 410D and seven hours of the
 window run. The piece came back once, mostly passing, and is not yet done.
+
+## Call 444: the work goes gate by gate; two rulings on contract 400A (2026-12-21)
+
+**Patrick, 2026-12-21**: "You may contiune make gates for context and wait
+for proceeds". Read as: the work goes on in pieces small enough to see what
+each cost; at the end of each (a gate) the lead says what is so and what it
+cost and waits for his word before the next. This replaces "no gates needed
+run everything" (call 304) until he says otherwise. The gates are the four
+steps of STATUS.md's "Stopped here", in that order.
+
+**The drawn wall that reads plain (call 442, point 4): found.** Measured on
+the two pictures: the outside face of the wall drawn in a new job is the
+siding's colour, the same as the traced farmhouse's to a point in each of
+red, green and blue (190, 186, 177 against 189, 185, 178), and its inside
+face is the board's grey (177, 177, 175). The wall is dressed. From as far
+and as high as `startw` took its picture a course is about three dots tall
+and blends into its colour, as siding does across a lot. Nothing in how the
+house is drawn is changed. `startw` takes a second picture with the house
+filling the window (Whole job), which is where a person looks at it, and
+that picture is the one read for s7.
+
+**A type named from a pick that already ends in its thickness (call 442,
+point 6)** says it once and adds the word the trade uses for it: "Slab on
+grade, 4 in thick". It cannot be the pick's own name: an assembly has it.
+A size that is a width by a height is left as it was. The one test that
+held the doubled name (`call400.rs`, written in this contract) moves.
