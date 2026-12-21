@@ -21035,3 +21035,39 @@ job is done. None is lost: this entry and the worker's notes hold them.
 **Not accepted.** Committed as a checkpoint on the worker's runs (1,135
 tests of the model and the command line, 47 command-line demonstrations, the
 four gates), not the lead's. It is judged and run whole with contract 400A.
+
+## Call 442: contract 400A's first return, and what is ruled on it (2026-12-21)
+
+400A came back once: a new job starts with the starter's 47 assemblies and
+each card on its pick; walls, a door, a window, a slab and a room drawn from
+the cards come out as lines with quantities to the hand's figures, and the
+sample's price list brought in from the window's own list puts dollars on
+them (`demos/startw` s1 to s6, s8 to s10). Not accepted. Ruled:
+
+1. `start` gives back an error where the contract wrote none: kept. A pick
+   that is missing is said, never a silent "Not priced".
+2. **Two tests of the window's crate** (`tools.rs`, `w378_tests`: a card
+   left alone reads Not priced; a card not touched reads what its type is
+   priced as) build their job the way a new job is built, and a new job now
+   has its picks. What they hold is still so for a job opened from a file,
+   which has none. Their helper clears the picks; no assertion moves.
+3. **`demos/bringw`** holds a window's new job byte for byte against a twin
+   made at the command line. The window's new job now holds the starter and
+   its two rules (call 400); a job made at the command line does not, and
+   stays so. The twin is given the same by the command line's own verbs and
+   the check stays byte for byte. If it is then not equal, the difference
+   is reported and the check is not made less.
+4. **A wall drawn from a card in a new job stands plain in 3D** though the
+   model says lap siding on its outside face (`startw` s7), while the house
+   traced in `firstw` is dressed. This is the point the five seats made
+   (call 396, point 2) and the piece is not done without it: found and
+   mended, or found and said why it cannot be in this piece.
+5. **A job opened again**: the Floor card reads Not priced where the other
+   three read their picks (s9). Found; mended if the fault is in how the
+   card reads the job, reported if it is in the model.
+6. **A type named from a pick whose name already ends in its size** reads
+   the size twice ("Slab on grade, 4 in, 4 in"). The size is said once. If
+   more than three existing demonstrations or tests hold a doubled name,
+   they are listed and nothing is changed.
+7. Named, not changed: the thirteen things `firstw` says are not priced;
+   which layer a new job shows as off, and whether it was off before.
