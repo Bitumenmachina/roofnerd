@@ -899,11 +899,16 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
     // What each thing is called, for everything written on screen (`theme::spoken`).
     // The job itself has no name but its path in the file: it is "the job".
     crate::theme::name_these(elements.iter().map(|e| (e.path.clone(), if e.name == e.path && e.kind == Kind::Job { "the job".to_string() } else { e.name.clone() })).collect());
-    s.tally = view::tally(&elements);
     s.pricing = Some(view::pricing(&mut doc.job));
     s.not_priced_groups = view::not_priced_groups(&mut doc.job);
     s.not_priced_paths = view::not_priced_paths(&mut doc.job);
     s.estimate = Some(view::estimate(&mut doc.job));
+    // A material nothing on the estimate is bought as is a row of the job's tables, not one of this job's unknowns
+    // (call 446), as an item nobody has set down is not (call 161): a new job with the starter in opened on sixty-five
+    // prices to find before a wall was drawn. Its price is asked for when a line buys it.
+    let bought: std::collections::HashSet<String> = s.estimate.as_ref().map(|est| buildos_world::export::yard_rows(est).into_iter().map(|row| row.0).collect()).unwrap_or_default();
+    let idle = |el: &view::ElementRows| el.kind == Kind::Material && !bought.contains(&el.name);
+    s.tally = view::tally(&elements.iter().filter(|el| !idle(el)).cloned().collect::<Vec<_>>());
     s.clashes = Some(buildos_world::building::clash::clashes(&mut doc.job, None));
     // Where each clash and each hole is, to the room (call 177): the model's own.
     if let Some(Ok(found)) = &s.clashes {
@@ -1120,7 +1125,7 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
         q.iter(&doc.job.world).filter_map(|p| p.item.clone()).collect()
     };
     for el in &elements {
-        if el.kind == Kind::Condition || solved.contains(&el.path) {
+        if el.kind == Kind::Condition || solved.contains(&el.path) || idle(el) {
             continue;
         }
         let an_item = doc.job.find(&el.path).is_some_and(|e| doc.job.world.get::<buildos_world::Item>(e).is_some());

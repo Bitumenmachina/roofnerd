@@ -98,6 +98,12 @@ line has hours either. Each line says its price is owed in the words the sheet u
 (found in the program, not coined: they are written here when the script reads them). The
 price in the window says what it leaves out: "N lines not priced".
 
+### s1b: a new job has no open items of the starter's (call 446)
+
+With nothing drawn, no row of the sheet names a material of the starter (the page looks for
+"Gravel base", the first the judge saw of sixty-five), there is no table of open items, and
+the sheet says "0 values known" where it said 8 known, 22 assumed and 65 unknown. Once a wall buys a material with no price, s6 holds that its lines are not priced.
+
 ### s7: the walls are lap siding in 3D
 
 What the window dresses a wall in is the model's (`finish::dress`; the scene draws from it):

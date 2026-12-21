@@ -132,6 +132,10 @@ have() { [ -s "$T/$1.json" ] && echo yes || echo no; }
 # s1
 read -r NA NR <<<"$( [ "$(have s1)" = yes ] && assemblies_of "$T/s1.json" || echo "none 0")"
 check s1 "$([ "$NA" = 47 ] && [ "$NR" = 298 ] && "$P" show "$T/s1.json" 2>/dev/null | grep -qF 'Room, hardwood floor' && echo yes || echo no)" "saved at once: $NA assemblies, $NR rows; the rules: $("$P" show "$T/s1.json" 2>/dev/null | grep -F 'priced as' | tr '\n' '|' | cut -c1-200)"
+# Call 446: a new job's open items and counts leave out a material nothing on the estimate buys.
+cp "$T/map-00.txt" "$OUT/map-00.txt" 2>/dev/null || true
+OI0="$(grep -c 'Gravel base' "$T/map-00.txt" || true)"; OIT="$(grep -c 'Open items' "$T/map-00.txt" || true)"; OIK="$(grep -cP '^text\tsheet\t0 values known\t' "$T/map-00.txt" || true)"
+check s1b "$([ "$OI0" = 0 ] && [ "$OIT" = 0 ] && [ "$OIK" = 1 ] && echo yes || echo no)" "a new job, nothing drawn: rows of the sheet naming a material of the starter: $OI0 (0); a table of open items: $OIT (0); the sheet says \"0 values known\": $OIK (1)"
 # s2
 S2=""; for t in Wall Door Window Floor; do case $t in Wall) w="$LAP";; Door) w="Entry door";; Window) w="Window";; Floor) w="Slab on grade, 4 in";; esac
   S2="$S2$t:$(words_in "$M-card-$t.txt" "$w" model) "; done
