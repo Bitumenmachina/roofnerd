@@ -89,6 +89,8 @@ sheet "Estimate"; sleep 5; park
 shot; keep_map s6e                         # 05 s6: the estimate, quantities and no dollars
 on "3D"; sleep 10; park
 shot                                       # 06 s7: the house in 3D, its walls lap siding
+on "Whole job"; sleep 12; park
+shot                                       # 07 s7: the same house filling the window, where its courses read (call 444)
 on "Plan"; sleep 8; park
 tool "Wall" "4 in"                         # s8: the thickness typed over, the pick changed on the card
 on "Priced as"; park
@@ -152,7 +154,7 @@ check s6 "$([ "$DOLLARS" = 0 ] && [ -n "$NOTP" ] && echo yes || echo no)" "the e
 # says it from the same function. And the picture 06, read.
 "$P" finishes "$T/s5.json" > "$T/finishes.txt" 2>&1 || true
 NLAP="$(grep -cE '^  wall [1-4] \(wall-[0-9]+\): lap siding, on its (south|east|north|west) face' "$T/finishes.txt" || true)"
-check s7 "$([ "$NLAP" = 4 ] && echo yes || echo no)" "walls dressed in lap siding on their outside face: $NLAP of 4 (4); read the picture $OUT/06-model.png"
+check s7 "$([ "$NLAP" = 4 ] && echo yes || echo no)" "walls dressed in lap siding on their outside face: $NLAP of 4 (4); read the pictures $OUT/06-model.png and 07-model.png"
 # s8
 SAME="$([ "$(lines_of "$T/s5.json" "wall 1" wall)$(lines_of "$T/s5.json" "wall 2" wall)" = "$(lines_of "$T/s8.json" "wall 1" wall)$(lines_of "$T/s8.json" "wall 2" wall)" ] && [ -n "$(lines_of "$T/s8.json" "wall 1" wall)" ] && echo yes || echo no)"
 check s8 "$([ "$(figure_of "$T/s8.json" "wall 5" wall "Studs, 2x4 at 16 in")" = "11.00 EA" ] && [ "$(figure_of "$T/s8.json" "wall 5" wall "Plates, 2x4")" = "3.00 piece" ] && [ "$SAME" = yes ] && echo yes || echo no)" "wall 5 studs $(figure_of "$T/s8.json" "wall 5" wall "Studs, 2x4 at 16 in") (11.00), plates $(figure_of "$T/s8.json" "wall 5" wall "Plates, 2x4") (3), board $(figure_of "$T/s8.json" "wall 5" wall "Gypsum board, both sides") (7.43 sheets); walls 1 and 2 as they were, line for line: $SAME"

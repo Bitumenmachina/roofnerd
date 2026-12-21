@@ -567,10 +567,14 @@ fn type_for_card(job: &mut Job, mut found: Vec<String>, size_name: &str, size: &
     let asked = priced_as.map(str::trim).filter(|a| !a.is_empty());
     all_or_nothing(job, |job| {
         let named = asked.and_then(|a| rule_name_asked(job, a));
+        // A pick whose name already ends in the thickness says it once (call 444): "Slab on grade, 4 in" makes the
+        // type "Slab on grade, 4 in thick", never "..., 4 in, 4 in". The type cannot take the pick's own name: an
+        // assembly has it.
+        let sized = |n: &str| if !size.contains(" by ") && n.ends_with(&format!(", {size}")) { format!("{n} thick") } else { format!("{n}, {size}") };
         let wanted = match (asked, &named) {
             (None, _) => size_name.to_string(),
-            (Some(_), Some(n)) => format!("{n}, {size}"),
-            (Some(a), None) => format!("{a}, {size}"),
+            (Some(_), Some(n)) => sized(n),
+            (Some(a), None) => sized(a),
         };
         let name = free_type_name(job, &wanted);
         let path = make(job, &name)?;

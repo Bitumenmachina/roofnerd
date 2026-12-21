@@ -82,7 +82,7 @@ fn a_cards_type_on_a_new_job_never_shares_a_name_with_an_assembly() {
     for t in &types {
         assert!(!assemblies.contains(t), "the type {t:?} has an assembly's name");
     }
-    assert!(types.contains(&"Slab on grade, 4 in, 4 in".to_string()), "{types:?}");
+    assert!(types.contains(&"Slab on grade, 4 in thick".to_string()), "{types:?}"); // call 444: the size said once
     // A type named outright for an assembly is refused, and the job is as it was.
     let before = file::save(&mut job);
     assert!(ed::floor_type(&mut job, "Slab on grade, 4 in", "4 in", assumed()).is_err());

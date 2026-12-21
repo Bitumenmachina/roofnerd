@@ -105,6 +105,11 @@ each of walls 1 to 4 is lap siding on its outside face (south, east, north, west
 `buildos finishes` says so from the same function. The picture 06, the house in 3D as the
 view frames it, is read as a homeowner would (call 442, point 4).
 
+Two pictures (call 444). 06 is the house from where the drawing left the view: far and
+high, where a course is about three dots tall and the siding reads as its colour only.
+07 is the same house after Whole job, where a person looks at it: the courses read on
+both outside faces. 07 is the picture read for this point.
+
 ### s8: the partition
 
 The Wall card picked "Interior partition, 2x4", the thickness typed 4 in: wall 5, 12 ft x 9
