@@ -21161,3 +21161,30 @@ a framer would add (sill seal, anchors, nails, a header's size, waste on
 siding). Finding 9's doubled name is a picture taken before call 444's mend.
 
 Not accepted. The gate stops here for Patrick's word.
+
+## Call 446: gate 2 begins; the judge's three findings run down (2026-12-21)
+
+**Patrick, 2026-12-21**: "Proceed" (to the three mends, then the whole check
+and the window demonstrations on one commit). Run down in the code, the
+three are not what the lead took them for at gate 1 (call 445):
+
+1. **Corner boards: not a fault.** Call 185 gives each sided wall a board
+   at each of its outside corners, so a corner has two, one on each face,
+   which is how a built-up outside corner is trimmed (the drawing carries
+   one 3/4 in past the other). 72 LF on a 9 ft box is eight boards. The
+   judge counted one board a corner. Nothing moves. That the line does not
+   say "two a corner" is for the pass of words.
+2. **The room's flag: so in the model, and left for the pass of words.**
+   A wall bounds a room only where it stands through the height the plan is
+   cut at, so a room's area does rest on its walls' heights, and the note
+   is the room's figure's own. It is said on every line that takes the
+   figure. Saying it once on the room moves the printed estimate of every
+   job with a room and every checksum that holds one (call 426's list): it
+   is done with the words of the printed estimate, not as a mend here.
+3. **A new job's open items: mended.** The window's open items and its
+   counts of known, assumed and unknown leave out a material nothing on
+   the estimate is bought as (the yard's rows, `export::yard_rows`, say
+   which are). It is a row of the job's tables, as an item nobody has set
+   down is (call 161) and an assembly's own rows are; its price is asked
+   for when a line buys it. The window only: the command line's counts and
+   every written file are as they were.
