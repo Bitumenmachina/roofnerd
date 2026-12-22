@@ -1055,7 +1055,8 @@ pub enum BidStatus {
 }
 
 /// One row of the bid request as it came back: the thing and the line it prices, the request's quantity and unit, and what
-/// he wrote. A row he priced has `amount`, and `unit_price` too where that is what he wrote; one he left empty has neither.
+/// he wrote. A row he priced has `amount`, and `unit_price` too where that is what he wrote; one he left empty, or that his
+/// sheet no longer has, has neither. An amount of nothing is a row at no charge; `excluded` is a row he wrote NIC on.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BidRow {
@@ -1069,6 +1070,16 @@ pub struct BidRow {
     pub unit_price: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub amount: Option<f64>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub excluded: bool,
+}
+
+/// A row of his own on the bid request (call 449): his words and his dollars. It prices no line of ours.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BidOwn {
+    pub words: String,
+    pub amount: f64,
 }
 
 /// `pl::bid`: on a Bid under the job, what a subcontractor bid on a scope (call 440). It is no part of the job's price:
@@ -1083,6 +1094,8 @@ pub struct Bid {
     pub total: Option<Val<f64>>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rows: Vec<BidRow>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub own: Vec<BidOwn>,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub includes: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]

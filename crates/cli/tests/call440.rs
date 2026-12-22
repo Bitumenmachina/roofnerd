@@ -62,3 +62,18 @@ fn a_refused_bid_leaves_the_job_as_it_was() {
         assert_eq!(std::fs::read(dir.join("j.json")).unwrap(), before);
     }
 }
+
+/// Contract 440S1b (call 449): a request with no rows writes no file, and `Base bid` with a figure is his Total, which stands whole (call 450).
+#[test]
+fn an_empty_request_writes_no_file_and_a_lump_sum_is_his_total() {
+    let dir = sample("mends");
+    // The sample has no line in Division 5, Metals.
+    let (good, said) = run(&dir, &["export", "subcontractor", "j.json", "none.csv", "--division", "5"]);
+    assert!(!good && said.contains("no line in Division 5, Metals") && !dir.join("none.csv").exists(), "{said}");
+    let text = std::fs::read_to_string(dir.join("r.csv")).unwrap();
+    std::fs::write(dir.join("lump.csv"), format!("{text}Base bid:,\"$22,000.00\"\n")).unwrap();
+    let said = ok(&dir, &["import", "bid", "j.json", "lump.csv", "--from", "Granite Concrete"]);
+    assert!(said.contains("$22,000.00, his Total") && said.contains("Not priced: 44"), "{said}");
+    let list = ok(&dir, &["bids", "j.json"]);
+    assert!(!list.contains("not like for like") && list.contains("+$1,509.05"), "{list}");
+}

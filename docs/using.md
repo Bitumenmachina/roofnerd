@@ -163,7 +163,7 @@ buildos export supplier job.json to-quote.xlsx        # what to quote, by what i
 buildos export subcontractor job.json scope.csv       # the bid request: the scope classed Subcontract, a Unit price and an Amount to fill; none of our prices or hours
 buildos export subcontractor job.json drywall.xlsx --division 9   # the same for every line of one division
 buildos import bid job.json drywall.xlsx --from "Bay Interiors"   # it comes back: his bid beside the estimate, in none of its figures
-buildos bids job.json                                 # each bid beside the Estimate for the same lines
+buildos bids job.json                                 # each bid beside the Estimate for the same lines; one that is not like for like says why
 buildos export pm job.json for-the-pm.xlsx            # every line with its hours, the budget by class, what is to verify; no markup
 buildos export ifc job.json building.ifc              # the building as an IFC4 model, lengths in feet
 buildos export gltf job.json house.glb  # the house as one file to look at in a browser, on a phone or in any 3D program, in metres: each wall (its openings cut), floor, room, roof plane, run and thing set down a named part coloured by what it is finished in; what it does not carry is said

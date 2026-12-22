@@ -135,7 +135,8 @@ fn made(change: impl Fn(&mut Bid)) -> Result<(), String> {
         scope: BidScope::Division(Division::Concrete),
         status: BidStatus::Submitted,
         total: Some(Val::assumed(420.0, "$", "made up")),
-        rows: vec![BidRow { on: "wall-0001".into(), line: "Forms".into(), quantity: Some(12.0), unit: "EA".into(), unit_price: Some(35.0), amount: Some(420.0) }],
+        rows: vec![BidRow { on: "wall-0001".into(), line: "Forms".into(), quantity: Some(12.0), unit: "EA".into(), unit_price: Some(35.0), amount: Some(420.0), excluded: false }],
+        own: vec![],
         includes: String::new(),
         excludes: String::new(),
         good_until: String::new(),
@@ -165,4 +166,106 @@ fn a_bid_that_breaks_a_rule_is_refused_in_words() {
     assert!(why(|b| b.total = Some(Val::assumed(-1.0, "$", "made up"))).contains("under zero"));
     assert!(why(|b| b.scope = BidScope::Class(Class::Labor)).contains("Subcontract"));
     assert!(why(|b| b.sheet = "twice".into()).contains("two bids from Ames"));
+}
+
+// Contract 440S1b (call 449): what comes back is checked. The script's m1 to m13 have the small job's figures; these are the
+// sample's Division 4: four lines, $12,635.00.
+
+/// The request of the sample's Division 4, and its four rows' places.
+fn masonry(job: &mut Job) -> (Vec<Vec<String>>, usize) {
+    let rows = request(job, Some("4"), None);
+    assert_eq!(body(&rows).len(), 4);
+    let at = head(&rows) + 1;
+    (rows, at)
+}
+
+fn kept(job: &mut Job, path: &str) -> Bid {
+    let e = job.find(path).unwrap();
+    job.world.get::<Bid>(e).unwrap().clone()
+}
+
+#[test]
+fn a_sheet_of_another_job_or_scope_is_refused_and_an_empty_request_is_not_written() {
+    let mut job = sample::house_assembled();
+    let before = file::save(&mut job);
+    let (mut rows, at) = masonry(&mut job);
+    for r in &mut rows[at..at + 4] {
+        r[8] = "100".into();
+    }
+    let mut other = rows.clone();
+    for r in &mut other[at..at + 4] {
+        r[0] = r[0].replacen('-', "-9", 1);
+    }
+    assert!(bring(&mut job, &other, "Ames").unwrap_err().contains("no row of it names a line of this job"));
+    let mut wrong = rows.clone();
+    wrong[at - 2][0] = "Scope: Division 3, Concrete".into();
+    let why = bring(&mut job, &wrong, "Ames").unwrap_err();
+    assert!(why.contains("4 of its rows are not in Division 3, Concrete") && why.contains("and 1 more"), "{why}");
+    wrong[at - 2][0] = "Scope: system Nope".into();
+    assert!(bring(&mut job, &wrong, "Ames").unwrap_err().contains("no line in system Nope"));
+    assert_eq!(file::save(&mut job), before);
+    let mut empty = Job::new("A made-up job", "test", "sample");
+    assert!(export::lens_out_for(&mut empty, Lens::Subcontractor, Some("4"), None).unwrap_err().contains("no line in Division 4, Masonry"));
+}
+
+#[test]
+fn a_bid_holds_every_row_of_the_request_and_his_own() {
+    let mut job = sample::house_assembled();
+    let (mut rows, at) = masonry(&mut job);
+    let own = ["", "", "Scaffold", "2", "wk", "", "", "150", "", "", "", ""].map(String::from).to_vec();
+    rows[at][8] = "2,000".into();
+    rows[at + 1][7] = "By others".into();
+    rows[at + 3] = own;
+    let path = bring(&mut job, &rows, "Ridge Masonry").unwrap().path;
+    let bid = kept(&mut job, &path);
+    assert_eq!(bid.rows.len(), 4);
+    assert_eq!(bid.rows.iter().map(|r| (r.amount, r.excluded)).collect::<Vec<_>>(), [(Some(2000.0), false), (None, true), (None, false), (None, false)]);
+    // Two weeks at $150.00.
+    assert_eq!(bid.own.iter().map(|o| (o.words.as_str(), o.amount)).collect::<Vec<_>>(), [("Scaffold", 300.0)]);
+    let said = bids::listed(&mut job, None);
+    assert!(said.contains("not like for like") && said.contains("3 rows Not priced") && said.contains("$300.00 on 1 row of his own"), "{said}");
+    let text = file::save(&mut job);
+    assert_eq!(file::save(&mut file::load(&text).unwrap().0), text);
+}
+
+#[test]
+fn a_bid_with_none_of_the_marks_saves_only_the_keys_it_had() {
+    let mut job = sample::house_assembled();
+    let (mut rows, at) = masonry(&mut job);
+    for r in &mut rows[at..at + 4] {
+        r[8] = "4000".into();
+    }
+    // 4 x 4,000 = 16,000, and 16,000 - 12,635 = 3,365.
+    let path = bring(&mut job, &rows, "Ridge Masonry").unwrap().path;
+    let text = serde_json::to_string(&kept(&mut job, &path)).unwrap();
+    assert!(!text.contains("own") && !text.contains("excluded"), "{text}");
+    let said = bids::listed(&mut job, None);
+    assert!(said.contains("+$3,365.00; Submitted") && !said.contains("like for like"), "{said}");
+}
+
+#[test]
+fn price_cells_read_as_subs_write_them() {
+    let mut job = sample::house_assembled();
+    let (clean, at) = masonry(&mut job);
+    let one = |job: &mut Job, price: &str, amount: &str| {
+        let mut rows = clean.clone();
+        rows[at + 1][8] = "500".into();
+        rows[at][7] = price.into();
+        rows[at][8] = amount.into();
+        bring(job, &rows, "Ridge Masonry").map(|b| kept(job, &b.path).rows[0].clone())
+    };
+    for word in ["incl", "Incl.", "INCLUDED", "inc.", "NC", "n.c.", "N/C", "No charge", "0", "$0.00"] {
+        let row = one(&mut job, "", word).unwrap();
+        assert_eq!((row.amount, row.excluded), (Some(0.0), false), "{word}");
+    }
+    for word in ["NIC", "n.i.c.", "Not included", "excluded", "By Others"] {
+        let row = one(&mut job, word, "").unwrap();
+        assert_eq!((row.amount, row.excluded), (None, true), "{word}");
+    }
+    for word in ["N/A", "na", "-", "$-", "$ -"] {
+        let row = one(&mut job, word, word).unwrap();
+        assert_eq!((row.amount, row.excluded), (None, false), "{word}");
+    }
+    assert!(one(&mut job, "NIC", "100").unwrap_err().contains("keep one"));
+    assert!(one(&mut job, "incl.", "100").unwrap_err().contains("keep one"));
 }

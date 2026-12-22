@@ -850,6 +850,11 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                     text(systems.get(&l.path).cloned().unwrap_or_default()),
                 ]);
             }
+            // A request cut to what has no line asks for nothing (call 449 point 6).
+            if cut && rows.len() == 4 {
+                let of = [division.map(|d| crate::BidScope::Division(d).said()), system.clone().map(|s| crate::BidScope::System(s).said())];
+                return Err(format!("the job has no line in {}: there is nothing to send, and nothing was written", of.into_iter().flatten().collect::<Vec<_>>().join(" on ")));
+            }
             if !cut {
                 for l in unclassed_all.iter().filter(|l| !wanted(l)) {
                     leave(l);

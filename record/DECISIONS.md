@@ -21312,3 +21312,32 @@ ducts, pipes and openings; the estimator's own notes and waste left off
 a request; a labor line of a superintendent reading "60 EA"; the same
 sub under two spellings. `Good until` is shown as he wrote it and is not
 set against the clock (a saved job stays repeatable).
+
+## Call 450: gate 3: the mends of call 449 as they came back; two rulings (2026-12-22)
+
+**Patrick, 2026-12-22**: "Yes" (to the six mends and their judge).
+Contract 440S1b came back once with its twelve points passing, each shown
+failing first on the program as it was, and a thirteenth that holds a bid
+with nothing to mark to the line it had. The diff takes away no test; one
+helper gave way to another. The expectations it moved are call 449's own
+(b4, b5, b7, b9b: a plain "under" or "over" gives way to the reasons and
+his priced rows against the same rows of ours).
+
+**Ruled by the lead, and built by the lead:**
+1. **One Total and nothing on any row is a lump sum for the whole
+   request** and stands whole against the Estimate, unmarked. The sheet
+   asks for "or one Total"; the worker read point 3 by its letter and
+   marked it for every row Not priced. b3 and the command line's test go
+   back to what they held before the mends; nothing else of theirs moves.
+   A Total beside rows that are priced, at no charge or excluded is
+   marked as point 3 says.
+2. **"None" under Excludes is nothing left out** (also "nothing", "nil",
+   "N/A", "-"). Checked as m14 and m15.
+
+**Left as built, and said:** a sheet of another job that shares one `Ref`
+with this one is let in, and its other rows are marked as rows the job
+does not ask for; the list sets a bid against the job as it stands now,
+so a job changed after the bid marks it; where his quantity is not the
+job's, his dollars are still set beside ours with the reason above them;
+the request not cut is still written when the job has no Subcontract
+line; row numbers a sub adds at the left are said as not read.

@@ -727,6 +727,9 @@ pub fn bid(path: &str, kind: Kind, b: &Bid) -> Result<(), String> {
         for x in [r.unit_price, r.amount].into_iter().flatten() {
             usable(&format!("the figure on {:?}", r.line), x)?;
         }
+        if r.excluded && (r.unit_price.is_some() || r.amount.is_some()) {
+            return Err(format!("{path}: {:?} is left out of the bid and has a price", r.line));
+        }
         match (r.unit_price, r.amount, r.quantity) {
             (Some(_), None, _) => return Err(format!("{path}: {:?} has a Unit price and no Amount", r.line)),
             (Some(p), Some(a), Some(q)) if (lines::cents(p * q) - a).abs() > 0.011 => {
@@ -734,6 +737,12 @@ pub fn bid(path: &str, kind: Kind, b: &Bid) -> Result<(), String> {
             }
             _ => {}
         }
+    }
+    for o in &b.own {
+        if o.words.trim().is_empty() {
+            return Err(format!("{path}: a row of his own does not say what it is"));
+        }
+        usable(&format!("the figure on {:?}", o.words), o.amount)?;
     }
     Ok(())
 }

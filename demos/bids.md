@@ -43,24 +43,27 @@ $20,490.95.
   rows and 4.50 a SF on wall 1's 320 SF ($1,440.00): 43 x 500 + 1,440 =
   $22,940.00, which is $2,449.05 over $20,490.95.
 - **b3, one Total.** North Drywall writes `$1,000.00` and prices no row: his
-  Total, $53.00 under. No row is priced by itself: six Not priced.
+  Total. No row is priced by itself: six Not priced, so it is not like for
+  like and is not set against the Estimate (call 449).
 - **b4, some rows.** Cove Finishes writes $100, $260 and $400 on wall 1's
-  board and hanging and on the tile: $760.00, $293.00 under; three Not
+  board and hanging and on the tile: $760.00; for those three the Estimate is
+  90 + 240 + 360 = $690.00, $70.00 under his; three Not
   priced, named: wall 1's paint, wall 2's board and hanging.
 - **b5, a Total and rows that fall short of it.** Dell Finishes prices the
   rows as Bay did ($1,257.00) and writes a Total of 1,507.00: the Total
-  stands, `$250.00 of his Total is on no row`, $454.00 over.
+  stands, `$250.00 of his Total is on no row`; his six rows are $204.00 over.
 - **b6, refused, the job as it was byte for byte:** no `--from`; a sheet with
   no `Ref` (the yard's); nothing filled in; `tbd` for a figure; `-5`; the
   tile at 35 a piece with an amount of 400 (12 x 35 = $420.00).
 - **b7, the job edited in between.** The request is out; wall 1's paint is
   taken off, the tile goes from 12 to 14, and a skim coat with no price goes
   on wall 1. Bay's sheet of b2 comes back: $1,257.00 still; the paint row's
-  line is gone and is said with its $225.00; `the job now has 14 EA; the
-  request said 12`; one line of the job is not on his sheet. The Estimate is
+  line is gone and is said with its $225.00; `the job has 14 EA; his
+  sheet says 12 EA`; one line of the job is not on his sheet. The Estimate is
   now 1,053 - 198 + 2 x 30 = $915.00, six lines, the skim coat not in that
   figure; his bid
-  is 1,257 - 915 = $342.00 over.
+  is not like for like: his five rows the job still has are 1,257 - 225 =
+  $1,032.00 against $915.00 for the same rows, $117.00 over.
 - **b8, the same name again.** Bay writes one Total, $1,200.00: it takes the
   place of his $1,257.00, which is said. Bay, North, Cove and Dell stand
   under one Estimate, four bids.
@@ -76,3 +79,52 @@ $20,490.95.
 - **b11, not cut.** The sample's 202 lines classed Subcontract, in today's
   order, each with its `Ref` and two empty cells; the small job's three
   (paint, receptacles, tile).
+
+## The six mends (call 449, contract 440S1b)
+
+A bid is **not like for like** where a row is Not priced, a quantity or unit is
+not the job's, dollars are on rows of his own, his Total is not the sum of his
+rows, a row is at no charge, or anything is excluded. The list says the words
+and the reasons, sets no whole against the Estimate, and sets his priced rows
+against the Estimate for those same rows. Each point below starts from the
+small job with no bid, or the assembled sample with none.
+
+- **m1, another job's sheet.** The sample's Division 3 request, filled, into
+  the small job: refused, no row names a line of this job.
+- **m2, the scope row.** The small job's Division 9 sheet with its scope row
+  made Division 16: 6 of its 6 rows are not in it, three named, refused.
+  Made Division 4, or system Nope: the job has no line there, refused.
+- **m3, half the rows gone.** The sample's Division 9 has 241 rows. 120 taken
+  out, 121 at $100.00 = $12,100.00: 241 - 121 = 120 Not priced.
+- **m4, ten rows of 241.** $150.00 on each of the first ten: $1,500.00, 231
+  Not priced. The Estimate for those ten: 161.08 + 14.99 + 2.34 + 5.35 +
+  30.17 + 75.90 + 615.98 + 171.59 + 121.06 + 11.27 = $1,209.73. His ten rows
+  are 1,500.00 - 1,209.73 = $290.27 over; no figure stands for the whole.
+- **m5, every quantity made 1**, $100.00 a row: $600.00, six rows not at the
+  job's quantity: `the job has 180 SF; his sheet says 1 SF`.
+- **m6, a row of his own.** Bay's rows ($1,257.00) and `Scaffold` at $300.00:
+  the bid is $1,257.00, $300.00 on 1 row of his own, both kept. His six rows
+  stay $204.00 over.
+- **m7, his Total.** Six rows, so six cents: 1,257.06 is no mismatch and reads
+  plainly, $204.06 over; 1,257.07 is one, and both figures are given.
+- **m8, no charge.** Paint `incl.`, wall 2's hanging `NC`, wall 1's board a
+  typed 0. The rest: 300 + 54 + 420 = $774.00 on 3 rows; 3 at no charge; 0
+  Not priced. The Estimate for the three priced: 240 + 45 + 360 = $645.00:
+  $129.00 over.
+- **m9, left out.** Paint `NIC`, tile `N/A`: 108 + 300 + 54 + 150 = $612.00 on
+  4 rows, 2 Not priced, the paint named with what he excludes. For those four
+  90 + 240 + 45 + 120 = $495.00: $117.00 over.
+- **m10, `Lump sum` $5,000.00** is his Total. With a Total of $4,000.00 beside
+  it: refused, both figures said.
+- **m11, a column added at the left** of the whole sheet, each row numbered: $1,257.00, as b2.
+- **m12, the empty request.** Division 4 of the small job has no line: one
+  line says so and no file is written.
+- **m13, a bid with none of these marks** (Bay's six rows, nothing excluded)
+  has the list's line of today, `+$204.00; Submitted`, and none of the new
+  words in the saved job.
+- **m14, one Total and nothing on any row** (call 450), with `None.` written
+  under Excludes: a lump sum for the whole request. It stands whole against
+  the Estimate as b3 does: $1,000.00 against $1,053.00, $53.00 under, and is
+  not marked.
+- **m15, the same Total with `tile border` under Excludes**: not like for
+  like, the exclusion named, and no "under" for the whole.
