@@ -72,7 +72,8 @@ echo "== What the session left in the saved job, against the figures worked by h
 sed -n "/^ *$R  /,/^ *[a-z]*-[0-9]*  /p" "$T/show.txt" | sed '$d' > "$T/roof.txt"
 says() { grep -qF -- "$2" "$1" || { echo "FAIL: it does not say: $2"; head -80 "$1"; exit 1; }; printf '    %s\n' "$2"; }
 says "$T/roof.txt" "Asphalt shingle roof, whole roof"
-says "$T/roof.txt" "to order: Roof sheathing 49 sheet"
+# The line holds its share of sheets; the yard's sheet buys them whole (calls 423 and 439, as demos/shingle.sh).
+says "$T/roof.txt" "to order: Roof sheathing 48.4248 sheet"
 says "$T/roof.txt" "to order: Underlayment, synthetic 2 roll"
 says "$T/roof.txt" "to order: Ice barrier, eaves and valleys 3 roll"
 says "$T/roof.txt" "to order: Field shingles 49 bundle"
