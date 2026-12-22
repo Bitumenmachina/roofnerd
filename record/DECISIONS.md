@@ -21188,3 +21188,37 @@ three are not what the lead took them for at gate 1 (call 445):
    down is (call 161) and an assembly's own rows are; its price is asked
    for when a line buys it. The window only: the command line's counts and
    every written file are as they were.
+
+## Call 447: gate 2: one commit checked whole; what is accepted on it (2026-12-22)
+
+Run by the lead on f6bc88ed, nothing building beside any of it: the whole
+check PASS (1,728 tests, 86 of 86 command-line demonstrations, the gates,
+the licences, the sample house as it was); the commit's check PASS (168
+test runs); the window demonstrations, all 58, each with a pass on that
+commit's programs. `shinglew` failed twice on a line's sheets rounded up,
+which call 439 ended and whose window script the lead missed then; its one
+line is moved to the line's share (a4e25966) and it passes. `roomlinew`
+and `screensw` each failed once and passed on the second run.
+
+**Accepted on f6bc88ed:**
+- the move of the program to the root (call 397) and the rename (call
+  405): every window demonstration has run on the renamed tree;
+- contract 400A (calls 400, 442 to 446): a new job starts with the
+  starter's assemblies and each tool on its pick, and what is drawn is
+  priced as drawn; judged once from three seats, its quantities held by
+  hand. Its two late mends (no open items on a new job; a type's size said
+  once) are tested and not judged: they go to the judge of the pass of
+  words and look.
+
+**Not accepted:** contract 410D's starter rows (call 441). They are in the
+checked commit and every figure matched the hand's, and no agent that did
+not build them has tried them. They are judged with the rest of 410D.
+
+**Not done in this gate, and said:** the pictures of the window
+demonstrations were not read this run, but for `startw` and `firstw`. The
+passes are the scripts' own checks.
+
+**As run, and its cost by Patrick's meter:** the last reading was 74 % of
+the week on all models and 58 % on the building model at the stop of
+2026-12-21, before gates 1 and 2; the reading after them is his to give.
+One judge and no worker were used in the two gates.

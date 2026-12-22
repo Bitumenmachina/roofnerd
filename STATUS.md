@@ -38,7 +38,8 @@ misses (below). The house `sixteen`
 writes is still the one with nothing behind its lines. A new job starts
 with the starter's assemblies and each tool on a priced pick; what is drawn comes out
 as lines with quantities, and a price list brought in puts dollars on them (contract
-400A: a checkpoint, not accepted). Seen across the lot in 3D its walls still read plain. The window brings in seven kinds of file; the command
+400A). With the house in view its siding reads; a house traced from a plan stands sided
+and roofed. The window brings in seven kinds of file; the command
 line reads every kind. A subcontractor's sheet goes out with no place for his number.
 
 **Not yet.** A way for any party but the estimator to open a job. A copy brought back
@@ -48,18 +49,22 @@ again.
 
 ## What was run, and on which commit
 
-- **The whole check, with nothing building beside it, on f4701458 (2026-12-20):**
-  every test passed (1,718: world 960, command line 169, sheets 8, BIM 131, roofing
-  122, plans 233, files 11, bodies 84), the four gates, the licences, the window lock,
-  the sample whole house as it was (880d9fd3c364b5f7), and 82 of 86 command-line
-  demonstrations. `drywall`, `gable`, `shingle` and `taper` failed on one thing: each
-  held a line's sheets rounded up on the line, which call 423 ended. Call 439 moved
-  them to the line's share and the whole sheets on the yard's sheet, and the four
-  pass, run alone, on the same programs. The port map was not run: BIMCraft's source
-  is not on this copy.
-- **The commit's check on f91c1d21: PASS** (166 test runs, built from what is in
-  the commit). That commit changes the four demonstrations and the record, and no
-  code. The whole check has not been run whole on it; it is at the next acceptance.
+- **The whole check, with nothing building beside it, on f6bc88ed (2026-12-21): PASS.**
+  Every test passed (1,728: world 970, command line 169, sheets 8, BIM 131, roofing
+  122, plans 233, files 11, bodies 84), all 86 command-line demonstrations, the four
+  gates, the licences, the window lock, the sample whole house as it was
+  (880d9fd3c364b5f7). The port map was not run: BIMCraft's source is not on this copy.
+- **The commit's check on f6bc88ed: PASS** (168 test runs, built from the commit).
+- **The window demonstrations, all 58, on the programs of f6bc88ed: each has a pass**
+  (2026-12-21 and 22, one at a time, nothing building beside them). `roomlinew` and
+  `screensw` failed once and passed on their second run. `shinglew` failed twice on
+  a stale figure (a line's sheets rounded up, which call 439 ended) and passed once
+  its line was moved (a4e25966, a script only). Their pictures were not read this
+  run, but for `startw` and `firstw`: that is the pass of words and look.
+- **Accepted on f6bc88ed** (call 447): the move to the root (call 397) and the rename
+  (call 405); contract 400A, a new job starts priced, judged from the homeowner's, the
+  builder's and the framer's seats (`record/research/judgment-400a-1221.md`). Checked
+  there and not judged, so not accepted: contract 410D's starter rows.
 - **Accepted on f4701458** (call 439), each judged by agents that did not build it:
   - *A floor says what its joists bear on* (calls 428, 431, 434, 435, 437, 438).
     Judged four times from the framer's, the estimator's and the engineer's seats
@@ -89,18 +94,6 @@ again.
   (406C), the finish trades' labor and the ceilings (410B), a unit price on the
   yard's sheet and its mend (410Y, 410Y2). What each judge found past its contract
   is in "What is not right".
-- **Run by the lead on 3e919232:** `startw` whole (s1 to s10), the model's test of
-  call 400, the window's 144 tests. No whole check.
-- **Otherwise nothing after f91c1d21 has been run by the lead.** Two checkpoints rest on their
-  workers' runs: 1a7b06de (contract 410D's starter rows: 1,135 tests of the model and
-  the command line, 47 command-line demonstrations) and the commit of call 443
-  (contract 400A: every test of the workspace, 1,872, passed on the worker's copy;
-  `bringw` and `firstw` passed; `startw` passed s1 to s10 on its first script and s1
-  to s7 on the script as it stands, whose last three points have no run).
-- **The window demonstrations:** all 57 are owed on one commit. On the programs of
-  b57f392d 28 of 57 passed and `gablew` failed twice (the Gable click did not take;
-  not looked into); the run was stopped there (call 443). The move (call 397) and the
-  rename (call 405) are accepted when all 57 have a result on one commit.
 - Every acceptance before call 396 is in `record/STATUS-history.md` and the calls.
 
 ## The release candidate: the thirteen
@@ -125,13 +118,13 @@ None is complete with evidence on one commit.
 
 ## What is not right
 
-- **What the judge of the first job found** (`record/research/judgment-400a-1221.md`,
-  call 445), to mend before contract 400A is accepted: corner boards are counted on
-  both walls of each corner (72 LF on a box that takes 36); every line of a room says
-  its quantity rests on assumed wall heights, the flooring's too; a new job with
-  nothing drawn opens its sheet on the starter's own unknown prices as open items.
-  Left for the pass of words and look: a dozen words and messages, the open box read
-  as a roof from low down, what a framer would add to the starter's rows.
+- **From the judge of the first job, for the pass of words and look** (calls 445,
+  446): every line of a room says its quantity rests on assumed wall heights; a dozen
+  words and messages; a roofless box reads as lidded from low down; corner boards do
+  not say they are two a corner. For the sample's depth: what a framer would add to
+  the starter's rows. Mended and tested, not judged: a new job's sheet opens with no
+  open items; a type says its size once.
+- **Contract 410D's starter rows are in and checked, and no judge has tried them.**
 - **Stopped by a worker for a ruling, and not ruled:** contract 410D's joist no yard
   stocks, the sample's own ceiling, and its roof priced with the new rows (call 441).
 - **The sample whole house `sixteen` writes is not made as a job is made**; the one
@@ -230,21 +223,18 @@ The work goes gate by gate (Patrick, call 444): at the end of each step below th
 says what is so and waits for his word. The work is narrowed to the demo (call 441): the sample is not deepened until the
 first job is dressed and priced. Next, in order, one piece accepted before the next:
 
-1. Contract 400A. Done at gate 1 (calls 444, 445): the drawn wall is sided and reads
-   so with the house in view; a type says its size once; `startw` passes whole, run
-   by the lead on 3e919232; judged from the homeowner's, the builder's and the
-   framer's seats. Owed before it is accepted: the judge's three mends (above).
-2. The whole check and the commit's check with nothing beside them, then every
-   window demonstration on that one commit. That accepts 410D's rows, 400A, the
-   move and the rename together.
+1. Contract 400A: done and accepted (calls 444 to 447).
+2. The whole check, the commit's check and every window demonstration on one commit:
+   done on f6bc88ed (call 447).
 3. Contract 440S1 (a subcontractor's bid request and his bid), which is written.
+   **This is the next gate.**
 4. `sixteen` switched to the assembled sample, once; one pass of words and look.
 
 ## The order of work (calls 396, 403 and 410)
 
 1. The tree, the record and the name cleaned: done (calls 397, 398, 405).
    Owed to it: every window demonstration run on one commit of the renamed tree
-   (stopped at 28 of 57: see "What was run").
+   (done: all 58 on f6bc88ed).
 2. One demo house everything works on, believable trade by trade, each judged from
    its seat. Done and accepted: priced from the starter (399D), rows a yard can
    quote (402L), the finish trades' labor and ceilings (410B), a price brought back
@@ -259,7 +249,7 @@ first job is dressed and priced. Next, in order, one piece accepted before the n
    plumbing and HVAC (call 407). Then the words inside written files (call 409) and
    `sixteen` is switched to it, once.
 3. The first job ends in a dressed house with its lines (call 400; contract 400A):
-   a checkpoint, not accepted (calls 442, 443). **This is the next work.**
+   done and accepted (call 447).
 4. The seven faults; the estimate says what rides on questions.
 5. A subcontractor's number comes back: decided (call 440: a bid request goes out, a
    bid stands beside the estimate; award is the part after). Contract 440S1 is

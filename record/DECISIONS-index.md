@@ -478,3 +478,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 21105 | Call 444: the work goes gate by gate; two rulings on contract 400A (2026-12-21) |
 | 21131 | Call 445: gate 1, contract 400A judged (2026-12-21) |
 | 21165 | Call 446: gate 2 begins; the judge's three findings run down (2026-12-21) |
+| 21192 | Call 447: gate 2: one commit checked whole; what is accepted on it (2026-12-22) |
