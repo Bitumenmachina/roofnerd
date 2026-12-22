@@ -990,6 +990,7 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
         (Kind::RoomLine, "room line", "it only parts one room from another where no wall stands; each room is written with the figures it came to, and no line is a part of the building"),
         (Kind::Drawing, "drawing", "a plan laid under a level is kept as where its file is, which another program cannot follow"),
         (Kind::Prior, "estimate made before", "it is kept beside the job, and is no part of the building"),
+        (Kind::Bid, "bid", "it is kept beside the estimate, and is no part of the building"),
         (Kind::Type, "wall, door, window or run type", "each wall, door, window and run is written with its own size, and the name of its type stays among its values"),
     ] {
         let n = elements.iter().filter(|e| e.kind == kind).count();

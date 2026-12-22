@@ -125,6 +125,8 @@ pub enum Kind {
     Drawing,
     /// An estimate made before, brought in to be set against this one. Under the job.
     Prior,
+    /// A subcontractor's bid, kept beside the estimate (call 440). Under the job.
+    Bid,
 }
 
 /// A kind as a person says it: `{kind}` is "roof plane", `{kind:#}` is "a roof plane".
@@ -217,6 +219,7 @@ impl Kind {
             Kind::Material => "material",
             Kind::Drawing => "drawing",
             Kind::Prior => "prior",
+            Kind::Bid => "bid",
         }
     }
     pub fn is_area(self) -> bool {
@@ -1022,6 +1025,77 @@ pub struct Markup {
     pub profit: Val<f64>,
 }
 
+/// What a bid request was cut to (call 440): one division, one system by its name, or, not cut, the lines classed
+/// Subcontract.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum BidScope {
+    Division(Division),
+    System(String),
+    Class(Class),
+}
+
+impl BidScope {
+    /// "Division 9, Finishes", "system Supply air", "cost type Subcontract".
+    pub fn said(&self) -> String {
+        match self {
+            BidScope::Division(d) => d.said(),
+            BidScope::System(name) => format!("system {name}"),
+            BidScope::Class(c) => format!("cost type {}", c.title()),
+        }
+    }
+}
+
+/// Where a bid stands (call 440).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum BidStatus {
+    Submitted,
+    Declined,
+    Awarded,
+}
+
+/// One row of the bid request as it came back: the thing and the line it prices, the request's quantity and unit, and what
+/// he wrote. A row he priced has `amount`, and `unit_price` too where that is what he wrote; one he left empty has neither.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BidRow {
+    pub on: String,
+    pub line: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quantity: Option<f64>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub unit: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit_price: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub amount: Option<f64>,
+}
+
+/// `pl::bid`: on a Bid under the job, what a subcontractor bid on a scope (call 440). It is no part of the job's price:
+/// nothing adds it to anything. The dates are the sheet's own words.
+#[derive(Component, Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Bid {
+    pub from: String,
+    pub scope: BidScope,
+    pub status: BidStatus,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub total: Option<Val<f64>>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rows: Vec<BidRow>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub includes: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub excludes: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub good_until: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub dated: String,
+    /// The sheet it was read from, without its folders.
+    pub sheet: String,
+}
+
+pub const K_BID: &str = "pl::bid";
 pub const K_SOLVE: &str = "pl::solve";
 pub const K_FOOTPRINT: &str = "pl::footprint";
 pub const K_SOLVED: &str = "pl::solved";

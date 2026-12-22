@@ -100,23 +100,23 @@ DUCT="$("$P" run "$J" "$S" duct "$UT" --points "2,4 10,4" --height "8 ft" --syst
 rows "$T/sub.csv" > "$T/sub.txt"
 # The face of a wall is its length by 9 ft: 12 x 9 = 108, 16 x 9 = 144, 12 x 9 = 108; the
 # partition 16 x 9 = 144 SF; the pipe and the duct 8 LF each.
-says "$T/sub.txt" "Where|Scope|Quantity|Unit|How sure|Note|Work|Division|System"
+says "$T/sub.txt" "Ref|Where|Scope|Quantity|Unit|How sure|Note|Unit price|Amount|Work|Division|System"
 [ "$(grep -c '|new work|6 Wood and Plastics|$' "$T/sub.txt")" = 3 ] || { echo "FAIL: three new walls' lines are not each new work, Division 6"; cat "$T/sub.txt"; exit 1; }
 echo "    the three walls' lines: new work, 6 Wood and Plastics, on no system"
-says "$T/sub.txt" "Demolish partition, haul off|144|SF|Known||to demolish|2 Site Construction|"
-says "$T/sub.txt" "Piping, installed|8|LF|Assumed||new work|15 Mechanical|Plumbing"
-says "$T/sub.txt" "Ductwork, installed|8|LF|Assumed||new work|15 Mechanical|Supply air"
+says "$T/sub.txt" "Demolish partition, haul off|144|SF|Known||||to demolish|2 Site Construction|"
+says "$T/sub.txt" "Piping, installed|8|LF|Assumed||||new work|15 Mechanical|Plumbing"
+says "$T/sub.txt" "Ductwork, installed|8|LF|Assumed||||new work|15 Mechanical|Supply air"
 lacks "$T/sub.txt" "other lines"
 "$P" export subcontractor "$J" "$T/sub15.csv" --division 15 >/dev/null
 rows "$T/sub15.csv" > "$T/sub15.txt"
-says "$T/sub15.txt" "Piping, installed|8|LF|Assumed||new work|15 Mechanical|Plumbing"
-says "$T/sub15.txt" "Ductwork, installed|8|LF|Assumed||new work|15 Mechanical|Supply air"
+says "$T/sub15.txt" "Piping, installed|8|LF|Assumed||||new work|15 Mechanical|Plumbing"
+says "$T/sub15.txt" "Ductwork, installed|8|LF|Assumed||||new work|15 Mechanical|Supply air"
 lacks "$T/sub15.txt" "Wall, framed"
 lacks "$T/sub15.txt" "Demolish partition"
 says "$T/sub15.txt" "4 other lines, in other divisions, are not in this list"
 "$P" export subcontractor "$J" "$T/subp.csv" --system "Plumbing" >/dev/null
 rows "$T/subp.csv" > "$T/subp.txt"
-says "$T/subp.txt" "Piping, installed|8|LF|Assumed||new work|15 Mechanical|Plumbing"
+says "$T/subp.txt" "Piping, installed|8|LF|Assumed||||new work|15 Mechanical|Plumbing"
 lacks "$T/subp.txt" "Ductwork"
 says "$T/subp.txt" "5 other lines, on other systems or on none, are not in this list"
 refused "$P" export subcontractor "$J" "$T/x.csv" --division 17
@@ -130,9 +130,9 @@ python3 -I - "$T/sub15.xlsx" <<'PY'
 import sys, openpyxl
 ws = openpyxl.load_workbook(sys.argv[1]).active
 rows = [[("" if c is None else str(c)) for c in r] for r in ws.iter_rows(values_only=True)]
-head = next(i for i, r in enumerate(rows) if r[:3] == ["Where", "Scope", "Quantity"])
-assert rows[head][6:9] == ["Work", "Division", "System"], rows[head]
-assert [r[1] for r in rows[head + 1:head + 3]] == ["Piping, installed", "Ductwork, installed"], rows
+head = next(i for i, r in enumerate(rows) if r[:4] == ["Ref", "Where", "Scope", "Quantity"])
+assert rows[head][9:12] == ["Work", "Division", "System"], rows[head]
+assert [r[2] for r in rows[head + 1:head + 3]] == ["Piping, installed", "Ductwork, installed"], rows
 assert any("4 other lines, in other divisions, are not in this list" in c for r in rows for c in r)
 print("    the workbook: the same columns, the same two lines and the same last line")
 PY

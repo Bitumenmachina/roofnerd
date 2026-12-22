@@ -118,10 +118,10 @@ echo "    no price, no amount, no labor line in it"
 echo
 echo "== The subcontractor's lens: the scope classed Subcontract, and none of our prices =="
 "$P" export subcontractor "$J" "$T/sub.csv" | sed "s|$T/||g; s/^/    /"
-says "$T/sub.csv" "None of our prices are in this list."
-says "$T/sub.csv" 'west,"Standing seam roofing, by subcontractor",251.5576,SF,Known,'
-for ours in '$' "41" "10313" "Amount" "Unit cost" "Copper, 16" "Install panels"; do not_said "$T/sub.csv" "$ours"; done
-echo "    one line; no price and no amount in it"
+says "$T/sub.csv" "None of our prices or hours are in this list."
+says "$T/sub.csv" 'west,"Standing seam roofing, by subcontractor",251.5576,SF,Known,,,,'
+for ours in '$' "41" "10313" "Unit cost" "Copper, 16" "Install panels"; do not_said "$T/sub.csv" "$ours"; done
+echo "    one line; its Unit price and its Amount empty, and no figure of ours in it"
 
 echo
 echo "== The project manager's lens: every line, the budget by class, what is to verify; no markup =="

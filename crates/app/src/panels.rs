@@ -3230,7 +3230,7 @@ pub(crate) fn actions(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
     // material, and is offered none.
     // Nor does a level, a system, a type, a material or a condition: lines are priced
     // on what is built, and on the job itself (its general conditions).
-    let made = !matches!(el.kind, Kind::Drawing | Kind::Prior | Kind::Job | Kind::Condition | Kind::Material | Kind::Type | Kind::System | Kind::Storey);
+    let made = !matches!(el.kind, Kind::Drawing | Kind::Prior | Kind::Bid | Kind::Job | Kind::Condition | Kind::Material | Kind::Type | Kind::System | Kind::Storey);
     let built = made || el.kind == Kind::Job;
     line(p, &|r| {
         if built {
@@ -3728,7 +3728,7 @@ pub(crate) fn title_block(p: &mut ChildSpawnerCommands, fonts: &Fonts, kind: &st
 /// The head of the panel for a thing: what kind of thing it is and its name, and at the right Move, Copy and Delete by word (contract 240B1).
 /// Their names on the map say what they are done to: the dock's Move and Delete are the tools, these are for the thing in hand.
 fn thing_header(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, el: &view::ElementRows, kind: &str, under: String) {
-    let made = !matches!(el.kind, Kind::Drawing | Kind::Prior | Kind::Job | Kind::Condition | Kind::Material | Kind::Type | Kind::System | Kind::Storey);
+    let made = !matches!(el.kind, Kind::Drawing | Kind::Prior | Kind::Bid | Kind::Job | Kind::Condition | Kind::Material | Kind::Type | Kind::System | Kind::Storey);
     p.spawn(Node { align_items: AlignItems::FlexStart, column_gap: px(6.0), flex_shrink: 0.0, ..default() }).with_children(|h| {
         h.spawn(Node { flex_direction: FlexDirection::Column, flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), ..default() }).with_children(|t| title_block(t, fonts, kind, &el.name, under));
         if made && doc.bench.is_none() {
@@ -4125,7 +4125,7 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
     }
     // The main button, one at most, chosen by the thing's state (contract 240B1): Measure while its key figure is Assumed or Unknown, Price it when
     // nothing prices it; none when it is Known and priced.
-    let made = !matches!(el.kind, Kind::Drawing | Kind::Prior | Kind::Job | Kind::Condition | Kind::Material | Kind::Type | Kind::System | Kind::Storey);
+    let made = !matches!(el.kind, Kind::Drawing | Kind::Prior | Kind::Bid | Kind::Job | Kind::Condition | Kind::Material | Kind::Type | Kind::System | Kind::Storey);
     let key_status = lead.iter().filter_map(|(measure, _)| find(measure).map(|r| r.status)).next();
     let target = snap.takes.iter().find(|(what, _)| el.rows.iter().any(|r| &r.label == what && r.status != Status::Known)).or(snap.takes.first()).cloned();
     let priced_now = snap.pricing.as_ref().is_some_and(|pr| pr.elements.iter().any(|e| e.path == el.path && (e.detail.is_some() || e.allowance.is_some())));

@@ -10,9 +10,9 @@ use super::*;
 use crate::components::{priced_by_kind, PricedAs};
 
 /// Every kind of thing, for reading a kind a person types ("roof planes", "eaves").
-const KINDS: [Kind; 37] = [
+const KINDS: [Kind; 38] = [
     Kind::Job, Kind::Roof, Kind::RoofPlane, Kind::LowSlopeArea, Kind::Eave, Kind::Rake, Kind::Ridge, Kind::Hip, Kind::Valley, Kind::Headwall, Kind::PitchBreak, Kind::Parapet, Kind::Condition, Kind::Storey, Kind::Wall, Kind::Door, Kind::Window, Kind::Floor, Kind::Footing, Kind::Beam, Kind::Post, Kind::PadFooting, Kind::System, Kind::Duct, Kind::Pipe, Kind::Conduit, Kind::Cable, Kind::Equipment, Kind::Fixture, Kind::Furnishing, Kind::Type,
-    Kind::Fitting, Kind::Room, Kind::RoomLine, Kind::Material, Kind::Drawing, Kind::Prior,
+    Kind::Fitting, Kind::Room, Kind::RoomLine, Kind::Material, Kind::Drawing, Kind::Prior, Kind::Bid,
 ];
 
 /// The kind a person names by its word, one or many, in any capitals: "rooms", "roof planes", "a hip", "eave". None

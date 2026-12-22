@@ -20,7 +20,7 @@ pub(super) fn tables(args: &[String]) -> Result<(), String> {
             "--counts" => flags.push("--counts", None),
             "--holes" => flags.push("--holes", None),
             "--anyway" => flags.push("--anyway", None),
-            f @ ("--sheet" | "--supplier" | "--status" | "--source" | "--name" | "--page" | "--as" | "--level" | "--units" | "--unit" | "--up" | "--cut" | "--division" | "--system" | "--only") => {
+            f @ ("--sheet" | "--supplier" | "--status" | "--source" | "--name" | "--page" | "--as" | "--level" | "--units" | "--unit" | "--up" | "--cut" | "--division" | "--system" | "--only" | "--from") => {
                 let v = args.get(i + 1).ok_or_else(|| format!("{f} needs a value after it"))?;
                 if f == "--as" && v.starts_with("--") {
                     return Err("--as takes a word after it: fixture, equipment or furnishing".to_string());
@@ -46,6 +46,9 @@ pub(super) fn tables(args: &[String]) -> Result<(), String> {
         write::refuse_over_a_job(path, other)?;
     }
     let (mut job, _) = read(path)?;
+    if cmd == "import" && *what == "bid" {
+        return bid_in(&mut job, path, other, &flags);
+    }
     if cmd == "export" {
         match Out::from_word(what) {
             Some(kind) => {
@@ -74,6 +77,32 @@ pub(super) fn tables(args: &[String]) -> Result<(), String> {
             }
         }
     }
+}
+
+/// `import bid <file> <the bid request filled in> --from "<name>" [--sheet "<tab>"]` (call 440): the sheet read by
+/// `buildos_world::bids`, the bid kept on the job, and what it comes to said. A refusal leaves the job as it was.
+fn bid_in(job: &mut buildos_world::Job, path: &str, other: &str, flags: &Flags) -> Result<(), String> {
+    flags.only(&["--from", "--sheet"])?;
+    let bytes = std::fs::read(other).map_err(|e| format!("cannot read {other}: {e}"))?;
+    let sheet = buildos_sheets::read(&bytes, flags.get("--sheet")).map_err(|why| format!("{other}: {why}"))?;
+    let brought = buildos_world::bids::bring(job, &sheet.rows, &sheet.numbers, &sheet.unsaved, flags.get("--from").unwrap_or(""), other).map_err(|why| format!("{other}: {why}"))?;
+    std::fs::write(path, file::save(job)).map_err(|e| format!("cannot write {path}: {e}"))?;
+    let mut said = brought.said;
+    said.extend(sheet.lost.iter().map(|l| format!("  not read: {l}")));
+    say!("{}", said.join("\n"));
+    Ok(())
+}
+
+/// `bids <file> [--division <1 to 16>]`: the bids on the job beside the Estimate (call 440).
+pub(super) fn bids_verb(args: &[String]) -> Result<(), String> {
+    let (path, division) = match args {
+        [_, path] => (path, None),
+        [_, path, flag, n] if flag == "--division" => (path, Some(buildos_world::Division::parse(n)?)),
+        _ => return Err("bids takes the job's file, and --division <1 to 16> for one division's: buildos bids job.json --division 9".into()),
+    };
+    let (mut job, _) = read(path)?;
+    let _ = std::io::stdout().write_all(buildos_world::bids::listed(&mut job, division).as_bytes());
+    Ok(())
 }
 
 /// Each prior estimate in the job set against the job's own lines.

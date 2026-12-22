@@ -40,6 +40,9 @@ pub fn check_whole(job: &mut Job) -> Result<(), String> {
         if *kind == Kind::Prior && parent != Some(Kind::Job) {
             return Err(format!("{me}: a prior estimate is set against the whole job and has to be directly under it"));
         }
+        if *kind == Kind::Bid && parent != Some(Kind::Job) {
+            return Err(format!("{me}: a bid is on the job and has to be directly under it"));
+        }
         if *kind == Kind::Storey && parent != Some(Kind::Job) {
             return Err(format!("{me}: a level is a floor of the building and has to be directly under the job, not under {}", node.parent.as_deref().unwrap_or("nothing")));
         }

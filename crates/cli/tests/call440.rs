@@ -1,0 +1,64 @@
+//! Call 440 (contract 440S1) at the command line: `export subcontractor`, `import bid`, `bids`, `show`. The figures are in
+//! `demos/bids.md`. Every name and price is made up.
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+fn run(dir: &Path, args: &[&str]) -> (bool, String) {
+    let out = Command::new(env!("CARGO_BIN_EXE_buildos")).current_dir(dir).args(args).output().unwrap();
+    (out.status.success(), format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)))
+}
+
+fn ok(dir: &Path, args: &[&str]) -> String {
+    let (good, said) = run(dir, args);
+    assert!(good, "{args:?}\n{said}");
+    said
+}
+
+fn sample(tag: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("buildos-440-{tag}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    ok(&dir, &["sixteen", "j.json", "--assembled"]);
+    ok(&dir, &["export", "subcontractor", "j.json", "r.csv", "--division", "3"]);
+    dir
+}
+
+/// The request with a Total written on it.
+fn with_total(dir: &Path, to: &str, figure: &str) {
+    let text = std::fs::read_to_string(dir.join("r.csv")).unwrap();
+    assert!(text.contains("\nTotal,\n"), "{text}");
+    std::fs::write(dir.join(to), text.replace("\nTotal,\n", &format!("\nTotal,{figure}\n"))).unwrap();
+}
+
+#[test]
+fn a_bid_goes_out_comes_back_and_stands_beside_the_estimate() {
+    let dir = sample("back");
+    let before = ok(&dir, &["estimate", "j.json"]);
+    assert!(ok(&dir, &["bids", "j.json"]).contains("no bids on this job"));
+    with_total(&dir, "back.csv", "\"$22,000.00\"");
+    // $22,000.00 less $20,490.95.
+    let said = ok(&dir, &["import", "bid", "j.json", "back.csv", "--from", "Granite Concrete"]);
+    assert!(said.contains("$22,000.00, his Total") && said.contains("$1,509.05 over") && said.contains("Not priced: 44") && said.contains("and 38 more"), "{said}");
+    let list = ok(&dir, &["bids", "j.json", "--division", "3"]);
+    assert!(list.contains("Division 3, Concrete") && list.contains("$20,490.95") && list.contains("+$1,509.05"), "{list}");
+    assert!(ok(&dir, &["bids", "j.json", "--division", "4"]).contains("no bids on Division 4, Masonry"));
+    assert_eq!(ok(&dir, &["estimate", "j.json"]), before);
+    ok(&dir, &["check", "j.json"]);
+}
+
+#[test]
+fn a_refused_bid_leaves_the_job_as_it_was() {
+    let dir = sample("refused");
+    let before = std::fs::read(dir.join("j.json")).unwrap();
+    with_total(&dir, "bad.csv", "about 20k");
+    for (sheet, from, want) in [("bad.csv", Some("Ames"), "\"about 20k\" is not a figure"), ("r.csv", Some("Ames"), "nothing is filled in"), ("r.csv", None, "--from"), ("r.csv", Some(" "), "--from")] {
+        let mut args = vec!["import", "bid", "j.json", sheet];
+        if let Some(from) = from {
+            args.extend(["--from", from]);
+        }
+        let (good, said) = run(&dir, &args);
+        assert!(!good && said.contains(want), "{args:?}\n{said}");
+        assert_eq!(std::fs::read(dir.join("j.json")).unwrap(), before);
+    }
+}

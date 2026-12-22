@@ -7,8 +7,9 @@
 //!
 //! * **supplier**: the materials to quote, by what is bought and the unit it is bought
 //!   by, with quantities and none of our prices;
-//! * **subcontractor**: the scope and quantities of the lines classed Subcontract, with
-//!   none of our prices;
+//! * **subcontractor**: a bid request (call 440): the scope and quantities of the lines
+//!   classed Subcontract, or of one division or system whatever the cost type, with a
+//!   place for his price and none of our prices or hours;
 //! * **PM**: every line with its hours, what is ordered, its class and its code; the
 //!   budget by class; what is to verify in the field. Cost only: no overhead, no profit.
 //!
@@ -331,7 +332,7 @@ fn col(mut i: usize) -> String {
 
 /// What a line is on, as a reader outside the job is told: the job itself has no name
 /// but its place in the file, and is "the job".
-fn on(l: &SheetLine) -> String {
+pub(crate) fn on(l: &SheetLine) -> String {
     if l.kind == Kind::Job && l.element == l.path {
         "the job".to_string()
     } else {
@@ -644,7 +645,7 @@ fn work_said(job: &mut Job, path: &str) -> &'static str {
 
 /// The system a line's thing is on, by the system's name; blank where it is on none, or
 /// where which one is not known.
-fn system_said(job: &mut Job, path: &str) -> String {
+pub(crate) fn system_said(job: &mut Job, path: &str) -> String {
     let Some(e) = job.find(path) else { return String::new() };
     let Some(s) = job.world.get::<crate::building::InSystem>(e) else { return String::new() };
     if s.0.status == Status::Unknown {
@@ -652,6 +653,39 @@ fn system_said(job: &mut Job, path: &str) -> String {
     }
     let Some(sys) = s.0.value.clone() else { return String::new() };
     job.find(&sys).and_then(|e| job.world.get::<crate::components::Node>(e)).map(|n| n.name.clone()).unwrap_or_default()
+}
+
+/// The headings of the bid request (call 440), in the order they are written; it is read back by them.
+pub const BID_HEADINGS: [&str; 12] = ["Ref", "Where", "Scope", "Quantity", "Unit", "How sure", "Note", "Unit price", "Amount", "Work", "Division", "System"];
+
+/// The rows under the lines of the bid request, each with an empty cell after it.
+pub const BID_UNDER: [&str; 6] = ["Total", "Includes", "Excludes", "Bid by", "Date", "Good until"];
+
+/// What stands before the scope on the bid request's third row, so that the sheet come back says what it was cut to.
+pub const BID_SCOPE: &str = "Scope: ";
+
+/// The reference of one line of one thing: the thing's path, which it keeps for good, and the line's own words, which no
+/// other line of that thing has. A line added to the thing, or a thing added to the job, moves neither.
+pub fn line_ref(path: &str, line: &str) -> String {
+    format!("{path} \"{line}\"")
+}
+
+/// The thing and the line a reference names.
+pub fn read_ref(text: &str) -> Option<(String, String)> {
+    let (path, rest) = text.trim().split_once(' ')?;
+    let line = rest.trim().strip_prefix('"')?.strip_suffix('"')?;
+    (!path.is_empty() && !line.is_empty()).then(|| (path.to_string(), line.to_string()))
+}
+
+/// The quantity of the work a line is on, as a subcontractor is shown it (call 440 point 2): what the line is priced in; for
+/// a line of hours, the quantity its hours are worked from, never the hours. A figure in hours is no quantity of work.
+pub(crate) fn of_the_work(l: &SheetLine) -> crate::Derived {
+    let hours = l.rate.is_some() || l.priced.unit == crate::components::HOURS;
+    let mut d = if hours { l.quantity.clone() } else { l.priced.clone() };
+    if d.unit == crate::components::HOURS {
+        d = crate::Derived::refused("", "", &[], "");
+    }
+    d
 }
 
 /// One lens on the estimate.
@@ -775,38 +809,57 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
         }
         Lens::Subcontractor => {
             let mut rows: Vec<Vec<Out>> = vec![
-                vec![text(format!("{title}: scope for subcontractors"))],
-                vec![text("Scope and quantities only: the lines of the estimate whose cost type is Subcontract. None of our prices are in this list.")],
-                vec![],
-                ["Where", "Scope", "Quantity", "Unit", "How sure", "Note", "Work", "Division", "System"].iter().map(|h| text(*h)).collect(),
+                vec![text(format!("{title}: bid request"))],
+                vec![text("Scope and quantities. Price each row, or write one Total. None of our prices or hours are in this list.")],
+                vec![text(format!("{BID_SCOPE}{}", match (division, &system) {
+                    (Some(d), Some(s)) => format!("{}; {}", crate::BidScope::Division(d).said(), crate::BidScope::System(s.clone()).said()),
+                    (Some(d), None) => crate::BidScope::Division(d).said(),
+                    (None, Some(s)) => crate::BidScope::System(s.clone()).said(),
+                    (None, None) => crate::BidScope::Class(Class::Subcontract).said(),
+                }))],
+                BID_HEADINGS.iter().map(|h| text(*h)).collect(),
             ];
+            // Cut to a division or a system, every line of that scope: a sub prices a scope, not our cost types.
+            let cut = division.is_some() || system.is_some();
             let (mut left_in_none, mut left) = (false, 0usize);
             let mut leave = |l: &SheetLine| {
                 left += 1;
                 left_in_none |= division.is_some_and(|d| l.division != Some(d)) && l.division.is_none();
             };
-            for l in live.iter().filter(|l| l.class == Some(Class::Subcontract)) {
+            for l in live.iter().filter(|l| cut || l.class == Some(Class::Subcontract)) {
                 if !wanted(l) {
                     leave(l);
                     continue;
                 }
+                let q = of_the_work(l);
+                // The waste is in what is priced, not in the work a line of hours is on.
+                let waste = if l.rate.is_some() { None } else { l.waste_said() };
                 rows.push(vec![
+                    text(line_ref(&l.path, &l.description)),
                     text(on(l)),
                     text(l.description.clone()),
-                    l.priced.value.map(Out::Number).unwrap_or_else(|| text("no quantity")),
-                    text(l.priced.unit.clone()),
-                    text(sure(l.priced.status)),
+                    q.value.map(Out::Number).unwrap_or_else(|| text("no quantity")),
+                    text(q.unit.clone()),
+                    text(sure(q.status)),
                     // A quantity that holds waste says how much (call 421 point 4), after what it rests on.
-                    text([if l.priced.value.is_none() { l.priced.note.clone() } else if l.quantity.value.is_some() && !l.quantity.note.is_empty() { format!("its quantity: {}", l.quantity.note) } else { String::new() }, l.waste_said().unwrap_or_default()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("; ")),
+                    text([if q.value.is_none() { q.note.clone() } else if l.quantity.value.is_some() && !l.quantity.note.is_empty() { format!("its quantity: {}", l.quantity.note) } else { String::new() }, waste.unwrap_or_default()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("; ")),
+                    Out::None,
+                    Out::None,
                     text(work[&l.path]),
                     text(l.division.map(|d| format!("{} {}", d.number(), d.title())).unwrap_or_default()),
                     text(systems.get(&l.path).cloned().unwrap_or_default()),
                 ]);
             }
-            for l in unclassed_all.iter().filter(|l| !wanted(l)) {
-                leave(l);
+            if !cut {
+                for l in unclassed_all.iter().filter(|l| !wanted(l)) {
+                    leave(l);
+                }
             }
-            left_out(&mut rows);
+            rows.push(vec![]);
+            rows.extend(BID_UNDER.iter().map(|w| vec![text(*w), Out::None]));
+            if !cut {
+                left_out(&mut rows);
+            }
             if left > 0 {
                 let whose = match (division.is_some(), system.is_some()) {
                     (true, true) => "in other divisions or on other systems",
@@ -817,7 +870,7 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                 rows.push(vec![]);
                 rows.push(vec![text(format!("{left} other {}, {whose}, {} not in this list", if left == 1 { "line" } else { "lines" }, if left == 1 { "is" } else { "are" }))]);
             }
-            vec![OutSheet { name: "Scope".into(), rows, head: 3, widths: vec![22.0, 48.0, 14.0, 8.0, 10.0, 60.0, 20.0, 30.0, 24.0], wrap: vec![] }]
+            vec![OutSheet { name: "Scope".into(), rows, head: 3, widths: vec![24.0, 22.0, 48.0, 14.0, 8.0, 10.0, 60.0, 12.0, 14.0, 20.0, 30.0, 24.0], wrap: vec![] }]
         }
         Lens::Pm => {
             let mut code = |path: &str| job.find(path).and_then(|e| job.world.get::<WorkCode>(e)).and_then(|c| c.wbs.value.clone()).unwrap_or_default();

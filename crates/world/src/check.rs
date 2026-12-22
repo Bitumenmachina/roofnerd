@@ -357,7 +357,7 @@ pub fn allowance(path: &str, kind: Kind, a: &Allowance) -> Result<(), String> {
 pub fn cost(path: &str, kind: Kind, c: &Cost) -> Result<(), String> {
     // Cost lines are on what is built and on the job. A condition's lines are its recipe;
     // a material's cost is its price; a type is not a thing that is bought.
-    if matches!(kind, Kind::Condition | Kind::RoomLine | Kind::Material | Kind::Type | Kind::System | Kind::Storey | Kind::Drawing | Kind::Prior) && !c.lines.is_empty() {
+    if matches!(kind, Kind::Condition | Kind::RoomLine | Kind::Material | Kind::Type | Kind::System | Kind::Storey | Kind::Drawing | Kind::Prior | Kind::Bid) && !c.lines.is_empty() {
         return Err(format!("{path}: {kind:#} cannot carry cost lines; they go on what is built, or on the job for general conditions{}", if kind == Kind::Condition { " (an assembly's own lines are what it is)" } else { "" }));
     }
     c.code.check(&format!("{path} cost code"), "")?;
@@ -512,7 +512,7 @@ pub fn cost(path: &str, kind: Kind, c: &Cost) -> Result<(), String> {
 
 /// What an element is made of is a material's name.
 pub fn made_of(path: &str, kind: Kind, m: &MadeOf) -> Result<(), String> {
-    if matches!(kind, Kind::Job | Kind::Condition | Kind::Material | Kind::Type | Kind::System | Kind::Storey | Kind::Drawing | Kind::Prior) {
+    if matches!(kind, Kind::Job | Kind::Condition | Kind::Material | Kind::Type | Kind::System | Kind::Storey | Kind::Drawing | Kind::Prior | Kind::Bid) {
         return Err(format!("{path}: {kind:#} is not made of a material"));
     }
     text_ok(&format!("{path} material"), &m.0)
@@ -688,6 +688,67 @@ pub fn job_info(path: &str, j: &JobInfo) -> Result<(), String> {
             return Err(format!("{path}: the job's length unit is blank; derived lengths are worked out in {U_LENGTH:?}"));
         }
         return Err(format!("{path}: the job's length unit {}; derived lengths are worked out in {U_LENGTH:?} only (LF, SF, SQ), and each entered value carries its own unit", units::refuse_length_unit(&j.length_unit, "\"ft\"")));
+    }
+    Ok(())
+}
+
+/// A bid (`pl::bid`, call 440): who it is from, a scope a request is cut to, figures of nothing or more, and each priced
+/// row kept as the one amount it comes to, with the unit price beside it where that is what he wrote.
+pub fn bid(path: &str, kind: Kind, b: &Bid) -> Result<(), String> {
+    use crate::view::money;
+    if kind != Kind::Bid {
+        return Err(format!("{path}: {kind:#} cannot carry a bid; only a bid can"));
+    }
+    if b.from.trim().is_empty() {
+        return Err(format!("{path}: a bid says who it is from"));
+    }
+    match &b.scope {
+        BidScope::System(name) if name.trim().is_empty() => return Err(format!("{path}: its bid is on a system with no name")),
+        BidScope::Class(c) if *c != Class::Subcontract => return Err(format!("{path}: a bid is on a division, on a system, or on the lines of cost type Subcontract, not {}", c.title())),
+        _ => {}
+    }
+    let usable = |what: &str, x: f64| -> Result<(), String> {
+        if x < 0.0 {
+            return Err(format!("{path}: {what} is under zero"));
+        }
+        if !x.is_finite() || x > MAX_UNIT_COST {
+            return Err(format!("{path}: {what} is more than $1,000,000,000, which is not a price"));
+        }
+        Ok(())
+    };
+    if let Some(t) = &b.total {
+        t.check(&format!("{path} total"), "$")?;
+        usable("its total", t.value.unwrap_or(0.0))?;
+    }
+    for r in &b.rows {
+        if r.on.trim().is_empty() || r.line.trim().is_empty() {
+            return Err(format!("{path}: a row of the bid does not say what it is on"));
+        }
+        for x in [r.unit_price, r.amount].into_iter().flatten() {
+            usable(&format!("the figure on {:?}", r.line), x)?;
+        }
+        match (r.unit_price, r.amount, r.quantity) {
+            (Some(_), None, _) => return Err(format!("{path}: {:?} has a Unit price and no Amount", r.line)),
+            (Some(p), Some(a), Some(q)) if (lines::cents(p * q) - a).abs() > 0.011 => {
+                return Err(format!("{path}: {:?}: {} {} at {} is {}, and the Amount says {}", r.line, crate::view::num(q), r.unit, format_args!("${}", crate::view::rate(p)), money(lines::cents(p * q)), money(a)));
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+/// The job's bids together: a bid holds what was bid, and one name has one bid on one scope (call 440).
+pub fn bids(job: &mut crate::Job) -> Result<(), String> {
+    let mut seen: Vec<(String, BidScope)> = Vec::new();
+    let mut q = job.world.query::<(&Node, &Kind, Option<&Bid>)>();
+    for (node, _, bid) in q.iter(&job.world).filter(|(_, k, _)| **k == Kind::Bid) {
+        let Some(b) = bid else { return Err(format!("{}: a bid with nothing in it: who it is from and what it is on", node.path)) };
+        let key = (plain_name(&b.from), b.scope.clone());
+        if seen.contains(&key) {
+            return Err(format!("{}: two bids from {} on {}; one name has one bid on one scope", node.path, b.from, b.scope.said()));
+        }
+        seen.push(key);
     }
     Ok(())
 }

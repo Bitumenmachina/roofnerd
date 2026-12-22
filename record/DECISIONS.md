@@ -21222,3 +21222,48 @@ passes are the scripts' own checks.
 the week on all models and 58 % on the building model at the stop of
 2026-12-21, before gates 1 and 2; the reading after them is his to give.
 One judge and no worker were used in the two gates.
+
+## Call 448: gate 3: contract 440S1 as it came back, and what is ruled (2026-12-22)
+
+**Patrick, 2026-12-22**: "Yes" (to gate 3). Contract 440S1 came back once,
+its eleven points passing at the command line, stopped at one place: the
+window's crate names every kind of thing, a bid is a new kind, and the
+contract kept the worker out of that crate. Ruled and done by the lead: a
+bid's name in `theme.rs` ("Bid", "Bids") and a bid among the things that
+are not built (`panels.rs`, three places, beside a prior estimate).
+
+**As built** (the worker's notes are filed with its judgment): the
+subcontractor's sheet is a bid request (`Ref`, `Unit price`, `Amount`,
+his Total, Includes, Excludes, Bid by, Date, Good until; cut to a division
+or a system it takes every live line, a labor line by its work quantity
+and never by hours); `import bid` reads it back by the row or by one
+Total; a bid is kept as `bid-NNNN` with `pl::bid`; `bids` stands each
+beside the Estimate. The saved job gains that one key and a job with no
+bid saves byte for byte as it did; no figure and no printed word of any
+estimate moves.
+
+**Ruled on what the worker asked:**
+- One row outside the contract's list is kept: the BIM file's writer says
+  a bid is no part of the building. So is the second command file.
+- The request's third row says what it was cut to ("Scope: Division 9,
+  Finishes"), so a sheet that comes back says its own scope. Kept.
+- A priced row keeps his amount, and his unit price where he wrote one; a
+  row he left blank has neither and reads Not priced. Kept.
+- His Total is Assumed and sourced to his sheet. Rows of his own with no
+  `Ref` are said and are not in the sum of rows. Kept.
+- The one check reworded (`demos/export.sh`): it forbade the word "Amount"
+  on the sheet; "Amount" is now a heading there (call 440). It holds that
+  the row's unit price and amount are empty and that no dollar, no unit
+  cost and no line of ours is on the sheet. Not made less.
+
+**Not right, for the part after (440S2) or a mend:** who the bid is by is
+said and not kept; a line renamed after the request went out reads as
+gone; the reply of `export` counts the blank row; `buildos kind` calls a
+returned request a prior estimate; a system has no total in the estimate
+and the bid's list adds its lines itself; bids are not in the database
+workbook; the window does not show a bid.
+
+Run by the lead on this tree: the window's 144 tests, the tests of call
+440 in the model and at the command line, `export` and `call411`, and the
+demonstrations `bids`, `export` and `lists`. Not accepted: it is judged
+next, and the whole check is owed.

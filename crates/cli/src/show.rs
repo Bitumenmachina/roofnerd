@@ -91,6 +91,9 @@ pub(super) fn show_one(job: &mut buildos_world::Job, thing: &str) -> Result<Stri
         }
         let _ = writeln!(out, "    {eq} {} {:<16} {}{less}", r.status.flag(), view::words(&r.label), r.text);
     }
+    for l in buildos_world::bids::shown(job, thing) {
+        let _ = writeln!(out, "      {l}");
+    }
     if el.kind == buildos_world::Kind::Wall {
         out.push_str(&carries_said(&buildos_world::carries::of(job, thing)?));
     }

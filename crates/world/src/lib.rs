@@ -17,9 +17,11 @@
 //! * `plans`: a sheet of the plans laid under the tracing, and its scale.
 //! * `job`: the world and the edits made to it.
 //! * `file`: the saved job.
+//! * `bids`: a subcontractor's bid read back from the bid request, and the bids beside the Estimate (call 440).
 //! * `sample`: a small made-up job for demonstrations and tests.
 //! * `starter`: a new job's start in the window: the starter's assemblies, two rules, the cards' first picks (call 400).
 
+pub mod bids;
 pub mod building;
 pub mod carries;
 pub mod check;

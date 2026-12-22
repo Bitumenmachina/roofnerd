@@ -121,7 +121,7 @@ fn y12_the_yards_columns_and_its_second_row() {
     assert_eq!(book[0].widths.len(), 6);
     // The subcontractor's sheet keeps its own columns, Work among them.
     let sub = export::values(&export::lens_out(&mut job, Lens::Subcontractor));
-    assert!(sub.iter().any(|r| r == &["Where", "Scope", "Quantity", "Unit", "How sure", "Note", "Work", "Division", "System"]), "{sub:?}");
+    assert!(sub.iter().any(|r| r == &["Ref", "Where", "Scope", "Quantity", "Unit", "How sure", "Note", "Unit price", "Amount", "Work", "Division", "System"]), "{sub:?}");
 }
 
 #[test]

@@ -194,6 +194,7 @@ pub fn kind_name(kind: Kind) -> &'static str {
         Kind::Material => "Material",
         Kind::Drawing => "Drawing",
         Kind::Prior => "Estimate",
+        Kind::Bid => "Bid",
     }
 }
 
@@ -237,6 +238,7 @@ pub fn kinds_name(kind: Kind) -> &'static str {
         Kind::Material => "Materials",
         Kind::Drawing => "Drawings",
         Kind::Prior => "Estimates",
+        Kind::Bid => "Bids",
     }
 }
 
