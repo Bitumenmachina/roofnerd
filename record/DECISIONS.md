@@ -21341,3 +21341,48 @@ so a job changed after the bid marks it; where his quantity is not the
 job's, his dollars are still set beside ours with the reason above them;
 the request not cut is still written when the job has no Subcontract
 line; row numbers a sub adds at the left are said as not read.
+
+## Call 451: gate 3: the second judge of the bid; what is ruled (2026-12-22)
+
+A second judge, given the rules as calls 449 and 450 decided them, worked
+the mended program from the subcontractor's and the builder's seats
+(`record/research/judgment-440s1b-1222.md`). **Mended, by its own
+sheets:** changed quantities and units, another job's sheet, an altered
+scope or Ref, deleted rows on a priced sheet, a row of his own, a Total
+that is not his rows, a partial bid, rows at nothing, incl. and NIC and
+N/A, columns added or reordered, a lump sum. **Held:** every refusal one
+line and the job byte for byte unchanged; the estimate and every other
+written file the same with bids on the job; the row-against-row figures
+it summed by hand; the cents allowed a Total. **Not accepted**: three
+ways are left for a bid that is not whole to read as a plain "under".
+
+1. **The hole call 450 opened.** One Total stands whole though half his
+   rows were deleted, or "N/A" was written on a row. Whether a bid is a
+   lump sum for the whole request is decided at the reading, where it can
+   be seen, and kept on the bid: every row of the request on his sheet,
+   at the job's quantity, nothing written on any row, no row of his own,
+   nothing unread, a Total over nothing. Any other Total is marked.
+2. **Nothing on his sheet goes unread in silence.** A filled cell the
+   reading has no place for (a "Grand Total", tax, a deduct, an
+   alternate, an exclusion written his own way, a note) is kept on the
+   bid in his words, marks it not like for like, and is said by `bids`
+   and `show`; today it is said once at the reading and lost.
+3. **A Total of nothing with nothing else is nothing filled in**: refused.
+
+**After those three, as a table of words (a worker's):** his Total under
+"Grand total", "Total price", "Bid total", "Total base bid", "Lump-sum",
+"Subtotal" where it is the only one; "Exclusions" and "Inclusions"; "no
+exclusions", "none noted", "no", "--" as nothing excluded; the scope row
+and the headings whatever their case and with "($)" after; "sheets" for
+"sheet"; a quantity that is the job's to the places he wrote; a lump
+sum's reply saying one Total for the whole and not every row Not priced;
+"the job has no such line" where it never had; a workbook whose first
+tab is a cover naming its tabs; the two broken lines for "w/ above" and
+"100.00/ea".
+
+Contract 440S1b is a checkpoint (a5f13cc1), run by the lead: call 440's
+tests in the model and at the command line, the build, and `bids` (39
+points), `export`, `lists`. The whole check is owed with the three
+rulings above, not before. This is the part's second time back not
+accepted: what goes out next is the three rulings alone, then their
+sheets run again, then the table.

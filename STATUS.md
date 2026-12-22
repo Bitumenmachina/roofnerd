@@ -126,9 +126,10 @@ None is complete with evidence on one commit.
   the starter's rows. Mended and tested, not judged: a new job's sheet opens with no
   open items; a type says its size once.
 - **Contract 410D's starter rows are in and checked, and no judge has tried them.**
-- **A bid read back is trusted too far** (call 449,
-  `record/research/judgment-440s1-1222.md`): not to be shown to a subcontractor or
-  a builder until the six mends are in and judged.
+- **A bid read back is still trusted too far** (call 451,
+  `record/research/judgment-440s1b-1222.md`): one Total stands whole over deleted
+  rows, and a "Grand Total", tax or an exclusion written his own way is said once
+  and lost. Not to be shown to a subcontractor or a builder yet.
 - **Stopped by a worker for a ruling, and not ruled:** contract 410D's joist no yard
   stocks, the sample's own ceiling, and its roof priced with the new rows (call 441).
 - **The sample whole house `sixteen` writes is not made as a job is made**; the one
@@ -230,11 +231,11 @@ first job is dressed and priced. Next, in order, one piece accepted before the n
 1. Contract 400A: done and accepted (calls 444 to 447).
 2. The whole check, the commit's check and every window demonstration on one commit:
    done on f6bc88ed (call 447).
-3. A subcontractor's bid. Contract 440S1 is built and is a checkpoint (92fa45b3):
-   its own points pass and nothing of the estimate moves. Its judge broke it (call
-   449): a sheet from another job, deleted rows, changed quantities and a bid of ten
-   rows in 241 are kept without a mark and read as lower. **Next: the six mends of
-   call 449 as one small contract, then its judge again, then the whole check.**
+3. A subcontractor's bid. Built and mended once, a checkpoint (a5f13cc1): its
+   own 39 points pass and nothing of the estimate moves. A second judge found
+   call 449's faults mended and three ways left for a bid that is not whole to
+   read as a plain "under" (call 451). **Next: call 451's three rulings alone,
+   their sheets run again, then its table of words, then the whole check.**
 4. `sixteen` switched to the assembled sample, once; one pass of words and look.
 
 ## The order of work (calls 396, 403 and 410)

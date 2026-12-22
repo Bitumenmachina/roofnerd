@@ -482,3 +482,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 21226 | Call 448: gate 3: contract 440S1 as it came back, and what is ruled (2026-12-22) |
 | 21271 | Call 449: gate 3: the judge of contract 440S1 broke it; what is ruled (2026-12-22) |
 | 21316 | Call 450: gate 3: the mends of call 449 as they came back; two rulings (2026-12-22) |
+| 21345 | Call 451: gate 3: the second judge of the bid; what is ruled (2026-12-22) |
