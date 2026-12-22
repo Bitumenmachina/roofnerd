@@ -40,7 +40,8 @@ with the starter's assemblies and each tool on a priced pick; what is drawn come
 as lines with quantities, and a price list brought in puts dollars on them (contract
 400A). With the house in view its siding reads; a house traced from a plan stands sided
 and roofed. The window brings in seven kinds of file; the command
-line reads every kind. A subcontractor's sheet goes out with no place for his number.
+line reads every kind. A subcontractor's sheet goes out as a bid request and his bid
+comes back beside the estimate (a checkpoint; its judge broke the reading back, call 449).
 
 **Not yet.** A way for any party but the estimator to open a job. A copy brought back
 with who changed what (`record/PROPOSALS.md` 51). Orders, stock on hand and billing
@@ -125,6 +126,9 @@ None is complete with evidence on one commit.
   the starter's rows. Mended and tested, not judged: a new job's sheet opens with no
   open items; a type says its size once.
 - **Contract 410D's starter rows are in and checked, and no judge has tried them.**
+- **A bid read back is trusted too far** (call 449,
+  `record/research/judgment-440s1-1222.md`): not to be shown to a subcontractor or
+  a builder until the six mends are in and judged.
 - **Stopped by a worker for a ruling, and not ruled:** contract 410D's joist no yard
   stocks, the sample's own ceiling, and its roof priced with the new rows (call 441).
 - **The sample whole house `sixteen` writes is not made as a job is made**; the one
@@ -226,8 +230,11 @@ first job is dressed and priced. Next, in order, one piece accepted before the n
 1. Contract 400A: done and accepted (calls 444 to 447).
 2. The whole check, the commit's check and every window demonstration on one commit:
    done on f6bc88ed (call 447).
-3. Contract 440S1 (a subcontractor's bid request and his bid), which is written.
-   **This is the next gate.**
+3. A subcontractor's bid. Contract 440S1 is built and is a checkpoint (92fa45b3):
+   its own points pass and nothing of the estimate moves. Its judge broke it (call
+   449): a sheet from another job, deleted rows, changed quantities and a bid of ten
+   rows in 241 are kept without a mark and read as lower. **Next: the six mends of
+   call 449 as one small contract, then its judge again, then the whole check.**
 4. `sixteen` switched to the assembled sample, once; one pass of words and look.
 
 ## The order of work (calls 396, 403 and 410)

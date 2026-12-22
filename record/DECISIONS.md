@@ -21267,3 +21267,48 @@ Run by the lead on this tree: the window's 144 tests, the tests of call
 440 in the model and at the command line, `export` and `call411`, and the
 demonstrations `bids`, `export` and `lists`. Not accepted: it is judged
 next, and the whole check is owed.
+
+## Call 449: gate 3: the judge of contract 440S1 broke it; what is ruled (2026-12-22)
+
+One judge worked the built program at the command line as a subcontractor
+sent the request and as the builder reading the bids
+(`record/research/judgment-440s1-1222.md`). **Held:** no price, unit cost,
+hour, markup or supplier of ours is on any request; the printed estimate,
+the saved job and every other written file are byte for byte the same
+with bids and without; the three comparisons worked by hand are right;
+byte-order marks, line endings, extra columns, reordered rows and "$1,250.00"
+read; a job with bids passes its check. **Not accepted.** The reading
+back trusts the sheet, and the list of bids does not carry what the
+reading said. The lead's brief told the judge four things are refused
+that call 440 only says; the findings below are what stands after that.
+
+**Ruled, for a contract of mends (440S1b), before anything else of bids:**
+1. **Refused, job unchanged:** a sheet none of whose rows names a line of
+   this job (another job's request was kept, against "no figure, 0
+   lines"); a scope row that its own rows are not in, or that the job
+   does not have.
+2. **A row of the request that his sheet does not have is Not priced.**
+   The request is laid out again from the job for the bid's scope and his
+   rows are set against it; 120 rows deleted read "Not priced: 0".
+3. **What the reading says, the list says.** `bids` carries, for each
+   bid: rows Not priced, rows whose quantity or unit he changed, dollars
+   on rows of his own, a Total that is not the sum of his rows, rows at
+   no charge. A bid with any of these is **not like for like**: the list
+   says so and gives no plain "under" (ten rows of 241 read "$38,359.84
+   under"). The words for a changed quantity say which is the job's and
+   which his sheet's.
+4. **Read as subs write, not refused:** "incl.", "included", "NC" in a
+   price cell is a row at no charge; "NIC", "N/A", "-" is a row Not
+   priced, and NIC rows are named with what he excludes; a row "Lump sum"
+   or "Base bid" with a figure is his Total. A price of nothing is said
+   as no charge and counted apart from rows priced.
+5. A Total within a cent a priced row of the sum of rows is not a
+   mismatch (a spreadsheet's own sums differed by eight cents on 241).
+6. A request with no rows is refused in words, not written.
+
+**For the part after (440S2) or the pass of words:** who the request is
+from, the job and when bids are due, on the sheet; sizes on the rows of
+ducts, pipes and openings; the estimator's own notes and waste left off
+a request; a labor line of a superintendent reading "60 EA"; the same
+sub under two spellings. `Good until` is shown as he wrote it and is not
+set against the clock (a saved job stays repeatable).
