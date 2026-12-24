@@ -21525,3 +21525,48 @@ Run by the lead on this tree: the model's `call440` (15), `export` (10),
 `call411` (2); the command line's `call440` (4); the build with the
 window; `bids` (47 points), `export`, `lists`; the plain printed
 estimate as it was. A checkpoint: its judge is next.
+
+## Call 454: the bid's third judge; one rule in place of a list (2026-12-24)
+
+A third judge tried the one claim (no bid that is not a whole,
+unaltered price for the whole request lists as a plain "under" or
+"over"): `record/research/judgment-440s1c-1224.md`. **Mended, by its
+sheets:** the second judge's five. **Held:** the row-against-row figures
+of three marked bids to the cent; a saved job with bids saved again byte
+for byte; honest whole sheets (a byte-order mark, line endings, dollar
+signs, a workbook recalculated elsewhere) read plain; words beside,
+below and above the table, his own columns and rows, a short Total and
+exclusions all mark. **Broken, five more ways, each the same fault:**
+the reading lists what marks a bid, and what is not on the list passes.
+A second tab holding exclusions; "NOT INCLUDED" typed over one of the
+request's own cells (Where, How sure, Work); a line shaped like the
+request's count line; words in a second Bid by row; a condition written
+under Includes or Good until. And `show` on a marked bid does not give
+the reasons `bids` gives.
+
+**Ruled: the rule is turned round.** A bid stands whole only when his
+sheet is the request as the job writes it now, cell for cell, with
+nothing different but the cells he was asked to fill: each row's Unit
+price and Amount, his Total, and what he writes beside Includes,
+Excludes, Bid by, Date and Good until. Every other filled cell that is
+not the request's own cell at that row and heading (figures compared as
+figures, words without regard to case or spaces at the ends) is kept as
+unread and marks the bid. So does any other tab that holds anything.
+Then, of the cells he was asked to fill: a Date or a Good until that is
+not a date, and more than one cell beside Bid by, are unread; what he
+writes under Includes is his own words and cannot be weighed by the
+program, so `bids` prints it under his bid, every time, with Good until
+and Excludes, for the builder to read. `show` says every reason `bids`
+says, from the one reading.
+
+**Said as a limit, not mended:** a comment on a cell, a page footer and
+a tab's name in a workbook are not read; the reply to a workbook says so.
+**For the table of words:** a figure beside "N/A" on one row; a sheet
+saved with semicolons or tabs; amounts rounded to the dollar (the Amount
+is his price where it is within a dollar of unit price times quantity,
+and the difference is said); a note typed above the Total refusing the
+sheet for its Ref.
+
+This is the part's third time back. It goes out once more, as this one
+rule (contract 440S1d), and the third judge's own sheets are run again
+on it; nothing else of bids is built until that holds.
