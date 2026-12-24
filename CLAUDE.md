@@ -35,7 +35,10 @@ repository; the results are to be ones another trade can trust; it is time to fi
 of 2026-12-24 is folded in (call 452: **the work runs without gates, to the finish; a
 review by another session is answered before anything else; a question goes to him only
 after published building and estimating practice has been searched for it**; the gates
-of call 444 are ended).
+of call 444 are ended). His of later that day is folded in (call 455: **a slab is always
+measured to the outside of the wall; the name is not raised with him again, and is in
+one place in the code so that it can be changed whole; what a person would see wrong
+comes before what is in hand**).
 
 ## What this is
 

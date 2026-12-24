@@ -5,7 +5,7 @@ came to be so is the calls (`record/DECISIONS-index.md` finds one). What this fi
 until 2026-12-24 is the last section of `record/STATUS-history.md`, whole.
 
 **As of 2026-12-24, the lead. It is not a release candidate and it is not tagged.** The
-work runs without gates (Patrick, call 452). The mark is a real-world demo to a
+work runs without gates (Patrick, call 452), the glaring first (call 455). The mark is a real-world demo to a
 homeowner, an architect, a builder, a supplier and a subcontractor (call 395). A
 review by another session on 378cd42e (`record/research/review-378cd42e-1224.md`)
 found the arithmetic sound and ten things that put a wrong figure in front of a
@@ -43,7 +43,8 @@ judged fresh.
 - **A roof priced whole is asked for again**, and a hip priced after it buys its cap
   twice with no word (W5).
 - **A bid that is not whole can read as a plain "under"** (W6, call 451): not to be
-  shown to a subcontractor or a builder yet. Contract 440S1c is out.
+  shown to a subcontractor or a builder yet. Two of its three holes are mended (call
+  453); the rest waits behind the wrong figures (calls 454, 455).
 - **The PM's budget says "none"** over labor lines waiting for a price (W7).
 - **A typed count reads Known on a thing that is Assumed** (W8).
 - **Overhead typed 0.10 is a tenth of a percent, with no word** (W9).
@@ -96,32 +97,34 @@ None is complete with evidence on one commit. The review's finding, then the lea
 | 12 | A fresh judge cannot break the money path | **Not so**: the review broke it at W1, W5, W6, W7, W8. |
 | 13 | A hand estimate reproduced | Pending: only Patrick can place one. |
 
-## The order of work (call 452)
+## The order of work (calls 452 and 455)
 
-One piece accepted (run by the lead, judged, the commit's check) before the next that
-builds on it. Each mend is proved red first by its own check.
+By what a person would see wrong first. One piece accepted (run by the lead, judged,
+the commit's check) before the next that builds on it. Each mend is proved red first.
 
-1. The bid's three rulings (contract 440S1c, out), their sheets run again.
-2. The price mends: the allowance, a roof asked for twice, the PM's "none", 0.10
-   (W1, W5, W7, W9; contract 452A).
-3. The starter's waste and the roof by the plane (W4, W10; 452B).
-4. The slab's edge and Face over a drawn plan (W2, W3, B2; 452C).
+1. The price mends: the allowance, a roof asked for twice, the PM's "none", 0.10
+   (W1, W5, W7, W9; contract 452A, out).
+2. The slab to the outside of the walls and Face over a drawn plan (W2, W3, B2;
+   contract 452C, out).
+3. The starter's waste and the roof by the plane (W4, W10; 452B, written).
+4. One name in the code: every written file and screen says the name from one place,
+   and no written file carries the name of before (calls 409, 455; 409N).
 5. How sure a count is (W8; 452D).
 6. The window's first job: Set scale, the Door tool's pick, the 3D file and the
    clash list written out (B1, B3, B5; 452E).
-7. The whole check, the commit's check and the window demonstrations on one commit.
-8. Then as it stood: the bid's table of words and the award (440S2); `sixteen`
-   switched, once; one pass of words and look; a job any party can open (call 379);
-   a check on every push, files named for what they do (M7, M3); items 9 to 12
-   judged fresh on one commit; the tag; the production ruling asked of Patrick.
+7. The whole check, the commit's check and the window demonstrations on one commit;
+   one judge of the price from the estimator's and the PM's seats.
+8. The bid: his sheet is the request cell for cell (call 454; contract 440S1d,
+   stopped by call 455 until the above is done), the third judge's sheets run again.
+9. Then as it stood: `sixteen` switched, once; one pass of words and look; a job any
+   party can open (call 379); a check on every push, files named for what they do;
+   items 9 to 12 judged fresh on one commit; the tag; the production ruling.
 
 ## What only Patrick can give (nothing waits on it)
 
-Q48 (a slab poured in one piece: which outside face; the working answer is the
-framing's). A sanitized hand estimate in `refs/` (item 13). The five other branches
-deleted on the repository's branches page (call 404). Whether the name is cleared for
-a public release (Q44). A sanitized PDF with his own measured marks (Q36). The
-production ruling, after the tag.
+A sanitized hand estimate in `refs/` (item 13). The five other branches deleted on
+the repository's branches page (call 404). A sanitized PDF with his own measured
+marks (Q36). The production ruling, after the tag.
 
 ## How the work is run
 

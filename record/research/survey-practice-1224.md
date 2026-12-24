@@ -110,3 +110,11 @@ system of separate lines: field shingles per square, with starter, hip and ridge
 Not settled by search: no source requires one assembly or forbids plane-by-plane takeoff. Cap and starter coverage is
 product-specific (20 to 33 LF cap per bundle), so it cannot be one fixed figure. Whether starter is inside waste
 varies among practitioners (forum level only).
+
+## 2, again (the lead's own search, 2026-12-24, call 455): a slab is taken off to the outside of the exterior walls
+- Brigham Young University, Construction Estimating, "Ranch House Basic Takeoff Walkthrough", https://books.byui.edu/construction_estimat/basic_takeoff_walkth :
+  the takeoff's dimensions "use the outside of the exterior walls"; floor area is length times width of those, and it is the
+  quantity that buys the concrete ("Basic Takeoff Detailed Process", https://books.byui.edu/construction_estimat/basic_takeoff_detail ).
+- Procore, precon manual, "Area Take-Offs", https://support.procore.com/tc/KAST_TRAINING_CENTER/Precon_SOP_Manual/Take-Offs/Area_Take-Offs :
+  gross area is "from outside of slab to the outside of slab".
+

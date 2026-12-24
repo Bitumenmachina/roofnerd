@@ -1,14 +1,15 @@
 # Contract 452C: a slab to the walls' outside face; Face over a drawn plan (2026-12-24)
 
-Call 452 and Q48, findings W2, W3 and B2 of
+Calls 452 and 455 (Patrick: a slab is always to the outside of the wall),
+findings W2, W3 and B2 of
 `record/research/review-378cd42e-1224.md` (each names its file and line).
 
 ## The two
 
 1. **A slab laid out from walls follows their outside face (W2).** A
    floor on grade whose outline is taken from the walls around it is
-   measured to the outside face of those walls' framing (Q48's working
-   answer), not to their centerlines; its line says so in a few words
+   measured to the outside face of those walls (the wall as drawn, its
+   whole thickness), not to their centerlines; its line says so in a few words
    ("to the outside face of the walls"). Where its outline was drawn by
    hand it is as drawn. Rooms and inside finishes stay face to face, as
    they are. Everything bought by the slab's area or its edge follows

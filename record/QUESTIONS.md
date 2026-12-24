@@ -631,7 +631,7 @@ writes out.**
 `repair/hands-wt`, `review/web-seat-2bd6894`. No branch but the two this work is
 pushed to is touched without his word. **Working assumption: left alone.**
 
-## Q48. A slab poured in one piece: to which outside face is it measured? (2026-12-24, call 452)
+## Q48. A slab poured in one piece: to which outside face is it measured? (2026-12-24, call 452) CLOSED by call 455: the outside face of the wall, always
 
 The review of 2026-12-24 found a slab laid out from walls measured to
 their centerlines (short 3.8% on its house). Search settled that no one
