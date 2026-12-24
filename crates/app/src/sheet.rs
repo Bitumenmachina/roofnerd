@@ -1216,7 +1216,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
         if !est.allowance_on.is_empty() {
             let things = view::so_many(est.allowance_on.len(), "thing");
             match est.allowances.value {
-                Some(x) => line(t, "Allowances".to_string(), format!("{things}, no line items yet"), rests(est.allowances.assumed), view::money(x), est.allowances.status, false),
+                Some(x) => line(t, "Allowances".to_string(), if est.allowances_standing.is_empty() { format!("{things}, no line items yet") } else { things }, rests(est.allowances.assumed), view::money(x), est.allowances.status, false),
                 None => line(t, "Allowances".to_string(), format!("{things}, none priced"), String::new(), "Unknown".to_string(), Status::Unknown, false),
             }
         }
@@ -1286,6 +1286,14 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                 // and noted as an allowance (call 114).
                 if let Some(said) = snap.pricing.as_ref().and_then(|p| p.allowances_alone_said()) {
                     t.spawn(Node { padding: UiRect { left: px(35.0), right: px(16.0), top: px(0.0), bottom: px(8.0) }, ..default() }).with_child(text(fonts, format!("{said}."), 11.5, Weight::Medium, theme::ink_soft()));
+                }
+                // Each allowance that stands over line items not all priced yet, by name: the
+                // first three, then how many more (call 452, W1).
+                let standing = &est.allowances_standing;
+                let more = standing.len().saturating_sub(3);
+                let more = (more > 0).then(|| format!("and {more} more, each marked below"));
+                for said in standing.iter().take(3).map(|s| format!("{s}.")).chain(more) {
+                    t.spawn(Node { padding: UiRect { left: px(35.0), right: px(16.0), top: px(0.0), bottom: px(8.0) }, ..default() }).with_child(text(fonts, said, 11.5, Weight::Medium, theme::ink_soft()));
                 }
             }
         }
@@ -1367,7 +1375,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
     // price is typed; read alone it was a list of the model: four footings, four lines.)
     let items = est.by_item();
     if !items.is_empty() {
-        table(p, fonts, "By item", format!("{} from {}", view::so_many(items.len(), "item"), view::so_many(est.lines.iter().filter(|l| !l.off).count(), "line item")), |t| {
+        table(p, fonts, "By item", format!("{} from {}", view::so_many(items.len(), "item"), view::so_many(est.lines.iter().filter(|l| l.counts()).count(), "line item")), |t| {
             let mut division: Option<Option<u8>> = None;
             for it in &items {
                 let d = it.division.map(|d| d.number());
@@ -1577,6 +1585,8 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                 });
                 let (said, ink) = match (l.off, l.amount.value) {
                     (true, _) => (format!("Off ({})", money(&l.amount).0), theme::ink_faint()),
+                    // Under an allowance that stands: what it comes to, in no total.
+                    (false, Some(_)) if l.under_allowance => (format!("({})", money(&l.amount).0), theme::ink_faint()),
                     (false, Some(_)) => (money(&l.amount).0, theme::status_ink(l.amount.status)),
                     (false, None) => ("Unknown".to_string(), theme::status_ink(Status::Unknown)),
                 };
@@ -1593,6 +1603,9 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
             let said_on_it = l.amount.value.is_none() && (l.unit_cost.as_ref().is_none_or(|v| v.value.is_none()) || l.rate.as_ref().is_some_and(|r| r.value.is_none()));
             if (l.amount.value.is_none() || !l.amount.note.is_empty()) && !said_on_it {
                 under.push((l.amount.note.clone(), if l.amount.value.is_none() { Status::Unknown } else { Status::Assumed }));
+            }
+            if let Some(said) = l.under_allowance_said() {
+                under.push((said.to_string(), Status::Assumed));
             }
             if l.class.is_none() && !l.off {
                 under.push((format!("Cost type not entered: not in the recap{}", l.amount.value.map(|_| format!(" ({})", money(&l.amount).0)).unwrap_or_default()), Status::Unknown));
@@ -1635,7 +1648,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
             }
         });
     });
-    let made: Vec<&view::SheetLine> = est.lines.iter().filter(|l| l.material.is_some() && !l.off).collect();
+    let made: Vec<&view::SheetLine> = est.lines.iter().filter(|l| l.material.is_some() && l.counts()).collect();
     if !made.is_empty() {
         table(p, fonts, "Quotes", format!("{} with material", view::so_many(made.len(), "line item")), |t| {
             let width = if est.suppliers.len() > 3 { 96.0 } else { 118.0 };

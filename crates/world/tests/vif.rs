@@ -463,8 +463,9 @@ fn what_is_carried_as_an_allowance_rides_on_the_thing_it_is_on() {
 #[test]
 fn an_allowance_that_stops_being_carried_is_said_and_an_item_not_set_down_is_not_a_question() {
     // The floor of the test above, 200 SF at $6.50: $1,300.00 carried. Given a cost
-    // line with no price it is priced by its lines, the $1,300.00 is out of the price,
-    // and that is said to the cent (J27A-28, call 126).
+    // line with no price its allowance still stands (call 452, W1). The line priced at
+    // $2.00, $400.00, it is priced by its lines, the $1,300.00 is out of the price, and
+    // that is said to the cent (J27A-28, call 126).
     let mut job = Job::new("an allowance let go (not a real job)", "test", "test");
     let level = ed::storey(&mut job, "ground", "0 ft", "9 ft", KNOWN).unwrap();
     let slab = ed::floor_type(&mut job, "slab", "4 in", KNOWN).unwrap();
@@ -476,10 +477,14 @@ fn an_allowance_that_stops_being_carried_is_said_and_an_item_not_set_down_is_not
     assert_eq!(view::allowance_dropped_said(&before, &mut job), None, "nothing has changed yet");
     job.add_line(&floor, "Floor finish", "plan_area", Some(Class::Material), false).unwrap();
     job.derive();
+    assert_eq!(view::allowance_dropped_said(&before, &mut job), None, "its line has no price yet");
+    assert_eq!(view::estimate(&mut job).job_cost.value, Some(1300.00));
+    job.set_on_line(&floor, "unit_cost", Some("Floor finish"), Some("$2.00/SF"), Status::Known, "made up").unwrap();
+    job.derive();
     let name = before[0].1.clone();
     let name = format!("{}{}", name[..1].to_uppercase(), &name[1..]);
     assert_eq!(view::allowance_dropped_said(&before, &mut job), Some(format!("{name}'s allowance of $1,300.00 is no longer carried in the price: it is priced by its cost lines now.")));
-    assert_eq!(view::estimate(&mut job).job_cost.value, None);
+    assert_eq!(view::estimate(&mut job).job_cost.value, Some(400.00));
     // The starter items are things that can be placed; none is set down, and none is
     // a question for the field (J27A-27).
     let mut job = sample::house();
@@ -489,4 +494,24 @@ fn an_allowance_that_stops_being_carried_is_said_and_an_item_not_set_down_is_not
     assert!(!brought.done.is_empty(), "the starter items came in");
     job.derive();
     assert_eq!(vif(&mut job).questions.len(), before);
+}
+
+#[test]
+fn a_markup_over_nothing_and_under_one_is_answered() {
+    // Call 452, W9: 10 % typed as 0.10 took nearly all the overhead out of a price
+    // without a word. Said with the figure as it was typed.
+    for (typed, said) in [
+        ("0.10", "0.10 % is a tenth of one percent. If 10 % was meant, enter 10."),
+        ("0.1", "0.1 % is a tenth of one percent. If 10 % was meant, enter 10."),
+        (" 0.10 % ", "0.10 % is a tenth of one percent. If 10 % was meant, enter 10."),
+        ("0.15", "0.15 % is less than one percent. If 15 % was meant, enter 15."),
+        ("0.125", "0.125 % is less than one percent. If 12.5 % was meant, enter 12.5."),
+        ("0.07", "0.07 % is less than one percent. If 7 % was meant, enter 7."),
+    ] {
+        assert_eq!(view::markup_large_said(typed).as_deref(), Some(said));
+    }
+    // None at all, one percent and an ordinary markup are not.
+    for typed in ["0", "0.00", "1", "1.5", "10"] {
+        assert_eq!(view::markup_large_said(typed), None, "{typed}");
+    }
 }

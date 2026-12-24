@@ -139,6 +139,15 @@ echo "    no overhead, no profit, no price: not as a row, and not as a figure"
 "$P" export pm "$J" "$T/pm.xlsx" | sed "s|$T/||g; s/^/    /"
 python3 tools/workbook.py "$T/pm.xlsx" > "$T/pm.txt"
 says "$T/pm.txt" "3 sheets: Lines, Budget, Verify in field"
+# A cost type whose only line waits for a price is not "none" on the budget (call 452,
+# W7): it says what the recap says. One with no line at all is still "none".
+says "$T/pm.csv" "General conditions,none,"
+cp "$J" "$T/waits.json"
+"$P" line "$T/waits.json" plane-0003 "Site fence" plan_area --cost-type "general conditions" >/dev/null
+"$P" export pm "$T/waits.json" "$T/waits.csv" >/dev/null
+says "$T/waits.csv" 'General conditions,"no figure, 1 line to price",,0,'
+"$P" estimate "$T/waits.json" | tr -s ' ' > "$T/waits.txt"
+says "$T/waits.txt" "General conditions no figure ? 1 line to price"
 
 echo
 echo "== The building as an IFC4 model: validated by IfcOpenShell, and read back by this program =="

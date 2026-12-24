@@ -122,3 +122,18 @@ fn the_lenses_are_the_estimates_quantities_with_none_of_our_prices() {
         assert!(!all.iter().any(|c| c == markup), "the PM's lens holds {markup}");
     }
 }
+
+#[test]
+fn a_cost_type_that_waits_for_a_price_is_not_none_on_the_pms_budget() {
+    // Call 452, W7: two labor lines with no price read "none", 0 lines, on the budget.
+    let mut job = job();
+    let budget = |job: &mut Job, row: &str| -> Vec<String> { values(&lens_out(job, Lens::Pm)).into_iter().find(|r| r.first().is_some_and(|c| c == row)).unwrap() };
+    assert_eq!(budget(&mut job, "General conditions")[1], "none", "no line of it at all");
+    let path = view::estimate(&mut job).lines[0].path.clone();
+    job.add_line(&path, "Site fence", "1", Some(Class::General), false).unwrap();
+    job.derive();
+    assert_eq!(budget(&mut job, "General conditions")[1], "no figure, 1 line to price");
+    job.add_line(&path, "Site trailer", "1", Some(Class::General), false).unwrap();
+    job.derive();
+    assert_eq!(budget(&mut job, "General conditions")[1], "no figure, 2 lines to price");
+}

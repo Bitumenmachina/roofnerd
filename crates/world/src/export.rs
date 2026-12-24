@@ -245,7 +245,10 @@ impl WholeAdds {
 pub fn whole_adds(est: &view::Estimate) -> WholeAdds {
     let mut rows = Vec::new();
     let mut no_quantity = 0;
-    for (what, unit, lines) in yard_rows(est) {
+    for (what, unit, mut lines) in yard_rows(est) {
+        // A line under an allowance that stands is asked for at the yard and is not in the
+        // estimate's Material: buying it whole adds nothing to that (call 452, W1).
+        lines.retain(|l| l.counts());
         // The lines the sheet quotes: those with a quantity (call 418 point 4).
         if sold_whole(&unit) && lines.iter().any(|l| l.priced.value.is_none()) {
             no_quantity += 1;
@@ -346,6 +349,13 @@ fn note_of(l: &SheetLine) -> String {
     if l.off {
         said.push("switched off: in no total".to_string());
     }
+    // What it comes to is said here and not in the Amount column, which is what adds up.
+    if let Some(why) = l.under_allowance_said() {
+        said.push(match l.amount.value {
+            Some(x) => format!("{why}; comes to {}", view::money(x)),
+            None => why.to_string(),
+        });
+    }
     if let Some(m) = &l.material {
         said.push(format!("made of {m:?}"));
     }
@@ -400,7 +410,7 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
         // division's together.
         let waits = format!("=IF(OR(C{n}=\"\",D{n}=\"\",F{n}=\"\"),\"\",ROUND(D{n}*F{n},2))");
         let lacks = l.class.is_none() || l.priced.value.is_none() || price.is_none();
-        let amount = match (l.off, l.amount.value, l.priced.value, price) {
+        let amount = match (!l.counts(), l.amount.value, l.priced.value, price) {
             (true, _, _, _) => Out::None,
             (_, _, _, _) if formulas && lacks => Out::FormulaText { text: waits, shown: String::new() },
             (_, None, _, _) => Out::None,
@@ -419,7 +429,9 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
         rows.push(vec![
             text(on(l)),
             text(l.description.clone()),
-            text(l.class.map(Class::title).unwrap_or("")),
+            // (In the workbook the cost type of a line under an allowance says it is in no
+            // total, as its division does, so that no row of the recap counts it.)
+            text(l.class.map(|c| if formulas && l.under_allowance { format!("{} (in no total)", c.title()) } else { c.title().to_string() }).unwrap_or_default()),
             l.priced.value.map(Out::Number).unwrap_or(Out::None),
             text(l.priced.unit.clone()),
             price.map(Out::Number).unwrap_or(Out::None),
@@ -430,12 +442,21 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
             // type) says so beside it, so no sum by division takes it up.
             // (In the workbook a line with no cost type has no amount until it has one,
             // so its division is written plainly and takes it up when it does.)
-            text(match (l.division, l.off || (l.class.is_none() && !formulas)) {
+            text(match (l.division, !l.counts() || (l.class.is_none() && !formulas)) {
                 (None, _) => String::new(),
                 (Some(d), false) => named(d),
                 (Some(d), true) => format!("{} (in no total)", named(d)),
             }),
         ]);
+    }
+    // As rows of values there is no recap to carry the allowances: where one stands over
+    // lines that are in no total they are rows of their own, so that the Amount column
+    // comes to the job cost.
+    if !formulas && !est.allowances_standing.is_empty() {
+        for (_, name, d) in &est.allowance_on {
+            let note = if d.value.is_none() { d.note.clone() } else { "carried in the job cost as an allowance".to_string() };
+            rows.push(vec![text(name.clone()), text("Allowance"), Out::None, Out::None, Out::None, Out::None, d.value.map(Out::Dollars).unwrap_or(Out::None), text(sure(d.status)), text(note), Out::None]);
+        }
     }
     let sheet = OutSheet { name: "Estimate".into(), rows, head: HEAD, widths: vec![22.0, 44.0, 18.0, 12.0, 7.0, 11.0, 13.0, 10.0, 60.0, 34.0], wrap: vec![] };
     if !formulas {
@@ -452,10 +473,9 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
         let (types, amounts) = (format!("Estimate!$C${first}:$C${last}"), format!("Estimate!$G${first}:$G${last}"));
         let name = c.class.title();
         let rule = format!("=IF(COUNTIFS({types},\"{name}\",{amounts},\">=0\")=0,IF(COUNTIF({types},\"{name}\")=0,\"none\",\"no figure\"),SUMIF({types},\"{name}\",{amounts}))");
-        let amount = match (c.total.value, c.total.left_out.is_empty()) {
-            (Some(v), _) => Out::Formula { text: rule, value: Some(v) },
-            (None, true) => Out::FormulaText { text: rule, shown: "none".into() },
-            (None, false) => Out::FormulaText { text: rule, shown: "no figure".into() },
+        let amount = match c.total.value {
+            Some(v) => Out::Formula { text: rule, value: Some(v) },
+            None => Out::FormulaText { text: rule, shown: c.total.no_figure().into() },
         };
         // What was so when this was written, and says it is that: a count beside it is live.
         let note = match (c.total.value, c.total.status, c.total.left_out.len()) {
@@ -476,8 +496,7 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
     // the figure is as written and says so; the job cost below adds it with the rest.
     let mut allowance_row: Option<usize> = None;
     if !est.allowance_on.is_empty() {
-        let n = est.allowance_on.len();
-        let said = format!("as written: {n} thing{} priced by an allowance and no cost line, carried in the price as allowances: {}", if n == 1 { "" } else { "s" }, est.allowance_on.iter().map(|(_, name, _)| name.as_str()).collect::<Vec<_>>().join(", "));
+        let said = format!("as written: {}, carried in the price as allowances: {}", est.allowances_over_said(), est.allowance_on.iter().map(|(_, name, _)| name.as_str()).collect::<Vec<_>>().join(", "));
         allowance_row = Some(recap.len() + 1);
         recap.push(vec![text("Allowances"), est.allowances.value.map(Out::Dollars).unwrap_or_else(|| text("no figure")), Out::Number(est.allowances.members as f64), Out::None, text(said)]);
     }
@@ -526,6 +545,11 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
             recap.push(vec![text(format!("  {}", row.what)), row.adds.map(Out::Dollars).unwrap_or_else(|| text("no figure")), Out::None, Out::None, text(format!("{} {}, {} worked out", row.whole + 0.0, row.unit, row.worked + 0.0))]);
         }
     }
+    // Each allowance that stands over lines not all priced yet, by name.
+    if !est.allowances_standing.is_empty() {
+        recap.push(vec![]);
+        recap.extend(est.allowances_standing.iter().map(|said| vec![text(said.clone())]));
+    }
     // What the price leaves out is said under it, by name.
     // (The job cost's own list holds every line it leaves out: those with no figure and
     // those with no class.)
@@ -546,11 +570,9 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
         let rule = format!("=IF(COUNTIFS({divisions},\"{name}\",{amounts},\">=0\")=0,IF(COUNTIF({divisions},\"{name}\")=0,\"none\",\"no figure\"),SUMIF({divisions},\"{name}\",{amounts}))");
         // A line switched off is written "(in no total)" beside its division and is not
         // counted; one with no cost type has no amount, and the division waits for it.
-        let waiting = d.total.left_out.iter().any(|_| true);
-        let amount = match (d.total.value, waiting) {
-            (Some(v), _) => Out::Formula { text: rule, value: Some(v) },
-            (None, false) => Out::FormulaText { text: rule, shown: "none".into() },
-            (None, true) => Out::FormulaText { text: rule, shown: "no figure".into() },
+        let amount = match d.total.value {
+            Some(v) => Out::Formula { text: rule, value: Some(v) },
+            None => Out::FormulaText { text: rule, shown: d.total.no_figure().into() },
         };
         let note = match (d.total.left_out.len(), d.total.status) {
             (n, _) if n > 0 => format!("as written: leaves out {n} ({})", d.total.left_out.iter().map(|(who, why)| format!("{who}: {}", if why.contains("no cost type") { "no cost type" } else { "no figure" })).collect::<Vec<_>>().join("; ")),
@@ -611,7 +633,7 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
         head.extend(est.suppliers.iter().map(|s| text(s.clone())));
         rows.push(head);
         let from = rows.len() + 1;
-        for l in est.lines.iter().filter(|l| !l.off && l.material.is_some()) {
+        for l in est.lines.iter().filter(|l| l.counts() && l.material.is_some()) {
             let mut row = vec![text(format!("{}: {}", on(l), l.description)), l.amount.value.map(Out::Dollars).unwrap_or_else(|| text("no figure"))];
             for s in &est.suppliers {
                 row.push(l.quotes.get(s).and_then(|d| d.value).map(Out::Dollars).unwrap_or_else(|| text("no quote")));
@@ -886,7 +908,7 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                 ["Element", "Line", "Cost type", "Code", "Quantity", "Unit", "Hours", "Amount", "How sure", "Note", "Division", "Work"].iter().map(|h| text(*h)).collect(),
             ];
             for l in &est.lines {
-                let hours = l.class.filter(|c| c.in_hours() && !l.off).and(l.priced.value);
+                let hours = l.class.filter(|c| c.in_hours() && l.counts()).and(l.priced.value);
                 lines.push(vec![
                     text(on(l)),
                     text(l.description.clone()),
@@ -895,25 +917,25 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                     l.priced.value.map(Out::Number).unwrap_or(Out::None),
                     text(l.priced.unit.clone()),
                     hours.map(Out::Number).unwrap_or(Out::None),
-                    if l.off { Out::None } else { l.amount.value.map(Out::Dollars).unwrap_or(Out::None) },
+                    if l.counts() { l.amount.value.map(Out::Dollars).unwrap_or(Out::None) } else { Out::None },
                     text(if l.off { "" } else { sure(l.amount.status.max(l.priced.status)) }),
                     text(note_of(l)),
                     // A line that is in no total says so beside its division, as on the
                     // estimate, so the lines here add to the budget below them (J17C-8).
-                    text(l.division.map(|d| format!("{} {}{}", d.number(), d.title(), if l.off || l.class.is_none() { " (in no total)" } else { "" })).unwrap_or_default()),
+                    text(l.division.map(|d| format!("{} {}{}", d.number(), d.title(), if !l.counts() || l.class.is_none() { " (in no total)" } else { "" })).unwrap_or_default()),
                     text(work[&l.path]),
                 ]);
             }
             let mut budget: Vec<Vec<Out>> = vec![vec![text(format!("{title}: the budget by cost type"))], vec![], ["Cost type", "Amount", "Hours", "Lines", "How sure"].iter().map(|h| text(*h)).collect()];
             for c in &est.classes {
-                budget.push(vec![text(c.class.title()), c.total.value.map(Out::Dollars).unwrap_or_else(|| text("none")), c.hours.filter(|_| c.total.members > 0).map(|h| Out::Number(h.0)).unwrap_or(Out::None), Out::Number(c.total.members as f64), text(match (c.total.members, c.hours_unpriced_said()) {
+                budget.push(vec![text(c.class.title()), c.total.value.map(Out::Dollars).unwrap_or_else(|| text(c.total.no_figure_said())), c.hours.filter(|_| c.total.members > 0).map(|h| Out::Number(h.0)).unwrap_or(Out::None), Out::Number(c.total.members as f64), text(match (c.total.members, c.hours_unpriced_said()) {
                     (0, None) => String::new(),
                     (0, Some(more)) => more,
                     (_, None) => sure(c.total.status).to_string(),
                     (_, Some(more)) => format!("{}; {more}", sure(c.total.status)),
                 })]);
             }
-            budget.push(vec![text("Job cost"), est.job_cost.value.map(Out::Dollars).unwrap_or_else(|| text("none")), Out::None, Out::Number(est.job_cost.members as f64), text(sure(est.job_cost.status))]);
+            budget.push(vec![text("Job cost"), est.job_cost.value.map(Out::Dollars).unwrap_or_else(|| text(est.job_cost.no_figure())), Out::None, Out::Number(est.job_cost.members as f64), text(sure(est.job_cost.status))]);
             let left = est.job_cost.left_out.len();
             if left > 0 {
                 budget.push(vec![text(format!("The job cost leaves out {}: those with no figure or no cost type, each said on its line", if left == 1 { "1 line".to_string() } else { format!("{left} lines") }))]);
@@ -926,11 +948,7 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
             let left = |t: &view::MoneyTotal| if t.left_out.is_empty() { String::new() } else { format!("leaves out {} with no figure: {}", t.left_out.len(), t.left_out.iter().map(|(who, why)| format!("{who} ({why})")).collect::<Vec<_>>().join("; ")) };
             let how = |t: &view::MoneyTotal| [if t.members == 0 { String::new() } else { sure(t.status).to_string() }, left(t)].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("; ");
             for d in &est.divisions {
-                let amount = match (d.total.value, d.total.left_out.is_empty()) {
-                    (Some(v), _) => Out::Dollars(v),
-                    (None, true) => text("none"),
-                    (None, false) => text("no figure"),
-                };
+                let amount = d.total.value.map(Out::Dollars).unwrap_or_else(|| text(d.total.no_figure()));
                 budget.push(vec![text(format!("{} {}", d.division.number(), d.division.title())), amount, Out::None, Out::Number(d.total.members as f64), text(how(&d.total))]);
             }
             if est.no_division.members > 0 || !est.no_division.left_out.is_empty() {
@@ -938,6 +956,7 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
             }
             if !est.allowance_on.is_empty() {
                 budget.push(vec![text("Allowances"), est.allowances.value.map(Out::Dollars).unwrap_or_else(|| text("no figure")), Out::None, Out::Number(est.allowance_on.len() as f64), text("carried in the job cost as allowances")]);
+                budget.extend(est.allowances_standing.iter().map(|said| vec![text(said.clone())]));
             }
             // What is to verify in the field, by the dollars riding on each.
             let list = crate::vif::vif(job);

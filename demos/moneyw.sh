@@ -88,6 +88,9 @@ focus
 shot                                    # 04 the wall has a labor line: 5.40 hr, no price yet
 on "Delete"; sleep 4                    # the wall deleted
 shot                                    # 05 what went with it is said
+sheet_at "Overhead percent" 4; sleep 2  # overhead, 10 % typed as a decimal (call 452, W9)
+xdotool type --delay 300 "0.10"; drawn_for 3 2; xdotool key Return; drawn_for 3 4
+focus
 sheet_at "Overhead percent" 4; sleep 2  # overhead, typed ten times too large
 xdotool type --delay 300 "200"; drawn_for 3 2; xdotool key Return; drawn_for 3 4
 focus
@@ -116,6 +119,7 @@ says "the eave, measured at the roof" "eave height is 9' 2\", measured (it was 9
 # The wall carried the board, \$432.00, and the labor line added a moment before, which
 # had hours and no price.
 says "the delete" "2 cost lines went with it: \$432.00 is out of the job cost (1 of them had no price yet)." "$LOG"
+says "a markup typed as a decimal" "overhead set to 0.10 %. 0.10 % is a tenth of one percent. If 10 % was meant, enter 10." "$LOG"
 says "the markup" "overhead set to 200.00 %. That is more than what it is a percentage of. If 20.00 % was meant, enter it again." "$LOG"
 
 echo

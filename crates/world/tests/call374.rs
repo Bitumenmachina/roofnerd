@@ -133,3 +133,23 @@ fn a_wall_drawn_last_is_listed_with_the_walls() {
     }
     sums_agree(&mut job);
 }
+
+#[test]
+fn what_is_on_a_roof_priced_whole_is_not_asked_for_again() {
+    // Call 452, W5. The cottage's hip roof: 4 planes, 4 eaves, 4 hips and a ridge, 13 of its 26 things.
+    let mut job = cottage();
+    let count = |job: &mut Job| view::pricing(job).not_priced.iter().map(|x| x.1).sum::<usize>();
+    assert_eq!(count(&mut job), 26);
+    let roof = job.order.clone().into_iter().find_map(|e| job.world.get::<Node>(e).filter(|_| job.world.get::<Kind>(e) == Some(&Kind::Roof)).map(|n| n.path.clone())).unwrap();
+    // Its edges alone cover none of it.
+    job.apply(&roof, "Roof edges and flashing", "made-up").unwrap();
+    job.derive();
+    assert_eq!(count(&mut job), 26);
+    job.add_line(&roof, "Shingles, whole roof", "squares", Some(Class::Material), false).unwrap();
+    job.derive();
+    assert_eq!(count(&mut job), 13);
+    // The three ways it is asked agree.
+    assert_eq!(view::not_priced_groups(&mut job).iter().map(|g| g.count).sum::<usize>(), 13);
+    let paths = view::not_priced_paths(&mut job);
+    assert!(paths.len() == 13 && !paths.iter().any(|p| ["plane", "eave", "hip", "ridge"].iter().any(|k| p.starts_with(k))), "{paths:?}");
+}

@@ -314,3 +314,62 @@ fn the_estimate_reads_item_by_item_and_comes_to_the_same_money() {
     let order: Vec<u8> = items.iter().map(|i| i.division.map(|d| d.number()).unwrap_or(u8::MAX)).collect();
     assert!(order.windows(2).all(|w| w[0] <= w[1]));
 }
+
+#[test]
+fn an_allowance_stands_until_every_line_of_its_thing_has_a_figure() {
+    use buildos_world::{export, view, Class, Status};
+    // Call 452, W1. The sample house's living room, 614.7188 SF, at a made-up $10.00/SF:
+    // $6,147.19. Flooring at $2.00/SF is $1,229.44 and painting at $1.00/SF is $614.72.
+    let mut job = buildos_world::sample::house();
+    let path = job.order.clone().into_iter().find_map(|e| job.world.get::<buildos_world::Node>(e).filter(|n| n.name == "living room").map(|n| n.path.clone())).unwrap();
+    job.set(&path, "allowance", Some("10"), Status::Assumed, "made-up budget").unwrap();
+    job.derive();
+    let (alone, carried) = (view::estimate(&mut job), view::carried_now(&mut job));
+    for line in ["Flooring", "Painting"] {
+        job.add_line(&path, line, "floor_area", Some(Class::Material), false).unwrap();
+    }
+    job.set_on_line(&path, "unit_cost", Some("Flooring"), Some("$2.00/SF"), Status::Assumed, "made up").unwrap();
+    job.derive();
+    // One line still to price: the job cost is the allowance's, the priced line is in no total, and nothing says it was dropped.
+    let est = view::estimate(&mut job);
+    assert_eq!((est.job_cost.value, est.allowances.value), (alone.job_cost.value, Some(6147.19)));
+    assert_eq!(view::allowance_dropped_said(&carried, &mut job), None);
+    assert!(est.classes.iter().all(|c| c.total.value.is_none() && c.total.left_out.is_empty()));
+    assert!(est.columns.iter().all(|c| c.1.value.is_none()) && est.divisions.iter().all(|d| d.total.value.is_none() && d.total.left_out.is_empty()));
+    assert_eq!(est.lines.iter().find(|l| l.path == path && l.description == "Flooring").and_then(|l| l.amount.value), Some(1229.44), "the line shows what it comes to");
+    // The CSV: its Amount column adds up to the job cost, and the line's own figure is in its note.
+    let csv = export::values(&export::estimate_out(&mut job, false));
+    let amounts: f64 = csv.iter().skip(4).filter_map(|r| r.get(6)).filter_map(|c| c.parse::<f64>().ok()).sum();
+    assert_eq!((amounts * 100.0).round() / 100.0, 6147.19);
+    assert!(csv.iter().any(|r| r.get(1).is_some_and(|c| c == "Flooring") && r[8].contains("$1,229.44")), "{csv:?}");
+    // The last line priced: the detail takes its place, and the drop is said then.
+    job.set_on_line(&path, "unit_cost", Some("Painting"), Some("$1.00/SF"), Status::Assumed, "made up").unwrap();
+    job.derive();
+    let est = view::estimate(&mut job);
+    assert!(est.allowance_on.is_empty());
+    assert_eq!(est.job_cost.value, Some(1844.16));
+    assert!(view::allowance_dropped_said(&carried, &mut job).unwrap().contains("$6,147.19 is no longer carried"));
+}
+
+#[test]
+fn what_went_with_a_thing_under_its_allowance_is_the_allowance() {
+    use buildos_world::{view, Class, Status};
+    // Call 452, W1. A floor of 200 SF at $6.50: $1,300.00. Of its two lines one is priced, 200 SF at $2.00, $400.00,
+    // which is in no total: deleted, what is out of the job cost is the $1,300.00.
+    let known = Entered { status: Status::Known, source: "made up" };
+    let mut job = Job::new("a floor under its allowance (not a real job)", "test", "test");
+    let level = ed::storey(&mut job, "ground", "0 ft", "9 ft", known).unwrap();
+    let slab = ed::floor_type(&mut job, "slab", "4 in", known).unwrap();
+    let floor = ed::floor(&mut job, &level, &slab, ed::FloorBy::Points(&[[0.0, 0.0], [20.0, 0.0], [20.0, 10.0], [0.0, 10.0]]), known).unwrap().path;
+    job.set(&floor, "allowance", Some("6.50"), Status::Known, "made up").unwrap();
+    for line in ["Floor finish", "Sealer"] {
+        job.add_line(&floor, line, "plan_area", Some(Class::Material), false).unwrap();
+    }
+    job.set_on_line(&floor, "unit_cost", Some("Floor finish"), Some("$2.00/SF"), Status::Known, "made up").unwrap();
+    job.derive();
+    let before = view::estimate(&mut job);
+    assert_eq!(before.job_cost.value, Some(1300.00));
+    ed::remove(&mut job, &floor).unwrap();
+    job.derive();
+    assert_eq!(view::went_with_said(&before, &mut job).as_deref(), Some("2 cost lines went with it, and the allowance that stood for them: $1,300.00 is out of the job cost."));
+}

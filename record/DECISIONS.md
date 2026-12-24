@@ -21608,3 +21608,52 @@ are insignificant while overlooking glaring issues".
    job in the window (452E). The bid is a checkpoint that marks more
    than it should rather than less, and STATUS says it is not to be
    shown.
+
+## Call 456: the four price mends as built (contract 452A); what follows them (2026-12-24)
+
+Contract 452A came back once. Its diff takes away no test; two helpers
+gave way to wider ones (a roof's edges are in the check a plane was in,
+the plane's sentence word for word). One expectation moved, the one that
+held the old reading: `vif.rs`, an allowance that stops being carried
+(before: an unpriced line dropped $1,300.00 and the job cost had no
+figure; after: the allowance stands at $1,300.00 and the sentence is
+said when the line is priced).
+
+**As built:** an allowance stands until its thing's detail is whole (one
+rule, `allowance_stands`; a line says whether it is in the totals,
+`counts`); the estimate, the recap, the workbook, the CSV, the PM's
+sheet and the window's sheet follow. A plane, eave, rake, hip, valley or
+ridge of a roof priced whole is not asked for again, and a line on one
+that buys what the whole roof buys is said. The PM's cost types say "no
+figure, N lines to price" from the one place the recap does. A markup
+under 1 is answered. Changes call 114's and 126's reading of an
+allowance, as call 452 ruled.
+
+**Ruled on what the worker asked:**
+- The old allowance and the difference, when the detail takes its
+  place, are said by `price` and by the sentence said when the allowance
+  ends; the printed estimate of a job whose detail is whole is not
+  changed. Call 452's clause is met by those.
+- "Priced whole" is a live roof line by the roof's area or its squares;
+  edges and flashing alone, or a lump sum, do not hide the planes. Kept.
+- An edge's line matches a whole roof's line that is bought by that
+  edge's length and shares its product word. Kept.
+- An allowance with no figure stands too, and the job cost says it has
+  no figure and why. Kept.
+
+**Found past the contract, and mended next (452A2, the same worker):**
+the list to verify in the field adds a standing allowance and the lines
+under it ($3,780 riding on a $3,240 job); the same reading of a line as
+in the totals whenever it is switched on is in the price list's reply,
+a bid's Estimate by system, a prior estimate's comparison and the
+amounts said when a thing is changed or removed; two sentences still say
+an allowance is carried "until given" cost lines; the CSV carries an
+allowance's row only when it stands over lines.
+
+Run by the lead on this tree: the model's `vif` (19), `export` (12),
+`divisions` (3), `call374` (5); the command line's tests (173); the
+window crate's (144); the build; `allowance`, `roofwhole`, `d4`,
+`export`; the plain sample and its printed estimate as they were. Not
+run: `moneyw` (a point added), `d4w`, `pricedw`, `pricedcardw`,
+`vocab4w`: with the other window demonstrations, on one commit. A
+checkpoint: its judge is the price's judge of step 7.

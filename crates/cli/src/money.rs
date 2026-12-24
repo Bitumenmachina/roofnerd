@@ -215,6 +215,10 @@ pub(super) fn price(job: &mut buildos_world::Job) -> String {
         if let Some(d) = e.detail.as_ref().filter(|d| d.value.is_none() || !d.note.is_empty()) {
             let _ = writeln!(out, "      {} {}", if d.value.is_none() { "?" } else { "!" }, d.note);
         }
+        // An allowance over lines not all priced is the thing's price until they are.
+        if let Some(said) = e.stands_said() {
+            let _ = writeln!(out, "      ! {said}");
+        }
         // A detail with a figure and no rate: the rate was refused, and says why.
         if let (Some(d), Some(r)) = (&e.detail, &e.detail_rate) {
             if d.value.is_some() && r.value.is_none() {
@@ -337,8 +341,14 @@ pub(super) fn estimate_by_item(job: &mut buildos_world::Job) -> String {
     let money = view::money;
     let mut out = String::from("flags:  ~ Assumed    ? Unknown    (no mark) Known\n");
     let items = est.by_item();
+    let standing = |out: &mut String| {
+        for said in &est.allowances_standing {
+            let _ = writeln!(out, "  ! {said}");
+        }
+    };
     if items.is_empty() {
-        out.push_str("\nNothing in this job has a cost line.\n");
+        out.push_str(if est.allowances_standing.is_empty() { "\nNothing in this job has a cost line.\n" } else { "\nNo cost line is in the price yet.\n" });
+        standing(&mut out);
         // What is set down and has nothing priced on it is in no total, and is said so (call 196).
         if let Some(said) = view::not_priced_said(&view::pricing(job).not_priced) {
             let _ = writeln!(out, "  ! {said}");
@@ -349,7 +359,7 @@ pub(super) fn estimate_by_item(job: &mut buildos_world::Job) -> String {
         }
         return out;
     }
-    let on = est.lines.iter().filter(|l| !l.off).count();
+    let on = est.lines.iter().filter(|l| l.counts()).count();
     let _ = writeln!(out, "\nTHE ESTIMATE, BY ITEM: {} from {}", view::so_many(items.len(), "item"), view::so_many(on, "line"));
     let _ = writeln!(out, "{:<50}{:<20}{:>6} {:>16} {:>14} {:>15}", "", "cost type", "places", "quantity", "unit cost", "amount");
     let total = |t: &view::MoneyTotal| match t.value {
@@ -381,6 +391,7 @@ pub(super) fn estimate_by_item(job: &mut buildos_world::Job) -> String {
         let _ = writeln!(out, "  {name:<48}{class:<20}{:>6} {quantity:>16} {at:>14} {:>15}", it.places, total(&it.amount));
     }
     let _ = writeln!(out, "{:<108}{:>15}", "Job cost, as `buildos estimate` has it (with what is carried as allowances)", total(&est.job_cost));
+    standing(&mut out);
     out
 }
 
@@ -442,7 +453,11 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
             },
             None => "no price".to_string(),
         };
-        let amount = if l.off { format!("off ({})", flagged(&l.amount)) } else { flagged(&l.amount) };
+        let amount = match (l.off, l.under_allowance && l.amount.value.is_some()) {
+            (true, _) => format!("off ({})", flagged(&l.amount)),
+            (_, true) => format!("({})", flagged(&l.amount)),
+            _ => flagged(&l.amount),
+        };
         let (mut m, mut b, mut g) = (String::new(), String::new(), String::new());
         match l.class.map(Class::column) {
             Some(Column::Material) => m = amount,
@@ -468,6 +483,9 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
         } else if !l.amount.note.is_empty() {
             let _ = writeln!(out, "      ! {}", l.amount.note);
         }
+        if let Some(said) = l.under_allowance_said() {
+            let _ = writeln!(out, "      ! {said}");
+        }
         if l.class.is_none() && !l.off {
             let _ = writeln!(out, "      ? no cost type: it is in no column and no row of the recap{}", l.amount.value.map(|_| format!(" (it comes to {})", flagged(&l.amount))).unwrap_or_default());
         }
@@ -491,11 +509,8 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
             }
             // Lines of this cost type that come to no figure are not "none": a labor
             // row read "none" over four labor lines with no production rate (J23-4).
-            None if !c.total.left_out.is_empty() => {
-                let _ = writeln!(out, "  {:<20}{:>14}   ? {} to price", c.class.title(), "no figure", view::so_many(c.total.left_out.len(), "line"));
-            }
             None => {
-                let _ = writeln!(out, "  {:<20}{:>14}", c.class.title(), "none");
+                let _ = writeln!(out, "  {:<20}{:>14}{}", c.class.title(), c.total.no_figure(), c.total.to_price_said().map(|n| format!("   ? {n}")).unwrap_or_default());
             }
         }
         if c.total.value.is_some() && !c.total.left_out.is_empty() {
@@ -515,7 +530,7 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
         let things = view::so_many(est.allowance_on.len(), "thing");
         match est.allowances.value {
             Some(x) => {
-                let _ = writeln!(out, "  {:<20}{:>14}   {things} priced by an allowance and no cost line", "Allowances", format!("{}{}", est.allowances.status.flag().trim_end(), money(x)));
+                let _ = writeln!(out, "  {:<20}{:>14}   {}", "Allowances", format!("{}{}", est.allowances.status.flag().trim_end(), money(x)), est.allowances_over_said());
             }
             None => {
                 let _ = writeln!(out, "  {:<20}{:>14}   ? {things} priced by an allowance, none with a figure", "Allowances", "no figure");
@@ -583,6 +598,9 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
     if let Some(said) = pricing.allowances_alone_said() {
         let _ = writeln!(out, "  ! {said}");
     }
+    for said in &est.allowances_standing {
+        let _ = writeln!(out, "  ! {said}");
+    }
     for (_, said) in buildos_world::hidden::cautions(&mut job.world) {
         let _ = writeln!(out, "  ! {said}");
     }
@@ -607,10 +625,9 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
         for d in &est.divisions {
             // "none": no work in it. "no figure": work in it, and none of it priced
             // yet (the same two words the workbook and the PM's lens use, J17C-7).
-            let said = match (d.total.value, d.total.left_out.is_empty()) {
-                (Some(x), _) => format!("{}{}", d.total.status.flag().trim_end(), money(x)),
-                (None, true) => "none".to_string(),
-                (None, false) => "no figure".to_string(),
+            let said = match d.total.value {
+                Some(x) => format!("{}{}", d.total.status.flag().trim_end(), money(x)),
+                None => d.total.no_figure().to_string(),
             };
             let name = format!("{:>2} {}", d.division.number(), d.division.title());
             let _ = writeln!(out, "  {name:<36}{said:>14}   {}", if d.total.members == 0 { String::new() } else { lines(d.total.members) });
@@ -630,7 +647,7 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
         if none.members > 0 || !none.left_out.is_empty() {
             let said = none.value.map(|x| format!("{}{}", none.status.flag().trim_end(), money(x))).unwrap_or_else(|| "no figure".to_string());
             let _ = writeln!(out, "  in no division: {}, {said}: in the job cost, and in none of the sixteen", lines(none.members));
-            for l in est.lines.iter().filter(|l| !l.off && l.class.is_some() && l.division.is_none()) {
+            for l in est.lines.iter().filter(|l| l.counts() && l.class.is_some() && l.division.is_none()) {
                 match l.amount.value {
                     Some(x) => {
                         let _ = writeln!(out, "    {}{}  {}: {:?}", l.amount.status.flag().trim_end(), money(x), l.path, l.description);
@@ -650,7 +667,7 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
         }
     }
 
-    let made: Vec<&view::SheetLine> = est.lines.iter().filter(|l| l.material.is_some() && !l.off).collect();
+    let made: Vec<&view::SheetLine> = est.lines.iter().filter(|l| l.material.is_some() && l.counts()).collect();
     if !made.is_empty() {
         let _ = writeln!(out, "\nSUPPLIERS, SIDE BY SIDE (the lines made of a material)");
         let mut head = format!("  {:<42}{:>14}", "", "generic");

@@ -69,13 +69,36 @@ fn main() -> ExitCode {
     if args.first().map(String::as_str) == Some("body-reader") {
         return ExitCode::from(buildos_bodies::child_main(&args[1..]) as u8);
     }
+    let before = job_before(&args);
     match run(&args) {
-        Ok(()) => ExitCode::SUCCESS,
+        Ok(()) => {
+            if let Some(said) = before.and_then(allowance_dropped) {
+                say!("  {said}");
+            }
+            ExitCode::SUCCESS
+        }
         Err(e) => {
             eprintln!("buildos: {}", plainly(&e, &args));
             ExitCode::FAILURE
         }
     }
+}
+
+/// The job file a command was given and its text as it stood: the first of its words that
+/// names a job holding an allowance. None where there is none.
+fn job_before(args: &[String]) -> Option<(String, String)> {
+    args.iter().skip(1).take(2).find_map(|path| {
+        let text = std::fs::read_to_string(path).ok().filter(|t| t.contains(buildos_world::components::K_ALLOWANCE))?;
+        Some((path.clone(), text))
+    })
+}
+
+/// What a command that changed the job is to say of an allowance the price no longer
+/// carries (the window says it as `Doc::edit` does: call 126; call 452, W1).
+fn allowance_dropped((path, before): (String, String)) -> Option<String> {
+    let now = std::fs::read_to_string(&path).ok().filter(|now| *now != before)?;
+    let carried = view::carried_now(&mut file::load(&before).ok()?.0);
+    view::allowance_dropped_said(&carried, &mut file::load(&now).ok()?.0)
 }
 
 fn usage() -> String {
@@ -785,7 +808,7 @@ fn run(args: &[String]) -> Result<(), String> {
                 for d in taken {
                     // With what a person had entered on it, and what it came to (call 206 point 1).
                     let mut t = took.iter().find(|t| t.line == d).cloned().unwrap_or(buildos_world::Took { line: d.clone(), ..Default::default() });
-                    t.amount = priced_before.lines.iter().find(|l| l.path == *element && l.description == d && !l.off).and_then(|l| l.amount.value);
+                    t.amount = priced_before.lines.iter().find(|l| l.path == *element && l.description == d && l.counts()).and_then(|l| l.amount.value);
                     say!("  {d}{}", t.tail());
                 }
                 if let Some(said) = came_off {

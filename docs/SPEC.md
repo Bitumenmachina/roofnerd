@@ -596,6 +596,12 @@ of a parapet, a roof line or a run. **An element's detail** is its lines' extens
 added up, when every one of them has a figure, and none otherwise; lines switched off
 are not in it. The detail over the same figure is the rate it rolls up to, and the
 difference from the allowance is given in dollars and as a percentage of the allowance.
+An allowance is its element's price until the detail is whole (call 452): while a line
+that is on has no figure the allowance is in the job cost, the element's lines are shown
+with what each comes to and are in no total, and the estimate names the element, the
+allowance, how many lines are still to price and what is priced so far. When the last
+line has a figure the detail takes its place. The rule is
+`view::PricedElement::allowance_stands`, and nothing else decides it.
 `view::pricing` adds these up for the job: each total says how much of itself rests on
 something assumed and names what it leaves out, and the like-for-like comparison is over
 the elements that have both figures and no others.
