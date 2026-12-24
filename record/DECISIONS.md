@@ -21570,3 +21570,41 @@ sheet for its Ref.
 This is the part's third time back. It goes out once more, as this one
 rule (contract 440S1d), and the third judge's own sheets are run again
 on it; nothing else of bids is built until that holds.
+
+## Call 455: Patrick: a slab is always to the outside of the wall; the name is not asked again; the glaring first (2026-12-24)
+
+**Patrick, 2026-12-24**: "Stop asking me about the name and again go
+search online what is accepted slab it's always outside wall I'm aware
+the name is registered this is a personal tool and will rebrand as a
+whole however not having a million different names in the code. Do
+better you own this codebase and you keep getting stuck on things that
+are insignificant while overlooking glaring issues".
+
+1. **A slab is measured to the outside face of the outside walls.** His
+   word, and search agrees once asked the plain way: a university's
+   estimating text takes the floor area that buys the concrete from plan
+   dimensions "to the outside of the exterior walls"; a takeoff
+   program's manual defines gross area "from outside of slab to the
+   outside of slab" (both added to
+   `record/research/survey-practice-1224.md`). Q48 is closed. The lead
+   put to him what a second, plainer search would have settled; a
+   question of practice is searched until it is settled before it is
+   asked (call 379, again).
+2. **The name is not raised with him again.** He knows the mark is
+   registered; the program is his own tool and will be given another
+   name whole, later. What that asks of the code is that the name be in
+   one place: every file the program writes and every screen says the
+   name from one constant, and the working name of before is in no file
+   the program writes (call 409, owed since the rename, is done now and
+   not left for the sample's switch). Q44 is closed.
+3. **The order is by what a person would see wrong, not by what was in
+   hand.** Three rounds of judges went to how a subcontractor's sheet is
+   read back while a traced house came out the wrong size and an
+   allowance dropped out of a price. The bid's worker is stopped;
+   contract 440S1d waits behind every wrong figure of call 452. The
+   seats go to: the allowance and its three (452A, out); the slab's edge
+   and Face over a drawn plan (452C, now); the starter's waste (452B);
+   one name in the code (409N); how sure a count is (452D); the first
+   job in the window (452E). The bid is a checkpoint that marks more
+   than it should rather than less, and STATUS says it is not to be
+   shown.
