@@ -128,3 +128,31 @@ small job with no bid, or the assembled sample with none.
   not marked.
 - **m15, the same Total with `tile border` under Excludes**: not like for
   like, the exclusion named, and no "under" for the whole.
+
+## Nothing unread in silence (call 451, contract 440S1c)
+
+A Total stands whole for the request only where the reading saw every row of
+it on his sheet, at the job's quantity, with nothing written on any row, no row
+of his own, nothing excluded and nothing unread; the bid keeps that. What his
+sheet has that the reading has no place for is kept in his words and marks the
+bid. Each point starts from the small job with no bid; its Division 9 is six
+rows, $1,053.00.
+
+- **n1, one Total and half the rows gone.** Three of six rows taken out, a
+  Total of $1,000.00: marked. No row is priced: 6 rows Not priced, 3 lines of
+  the job not on his sheet, no "under".
+- **n2, one Total and `N/A` on the tile.** Marked: 6 rows Not priced.
+- **n3, one Total, every row there and untouched.** $1,000.00 stands whole:
+  1,000 - 1,053 = -$53.00, not marked, and the saved bid says it is whole.
+- **n4, `Total` $1,000.00 and `Grand Total` 1,200.00.** The Total stands as
+  his Total, the other is kept as written, marked, and the list gives both.
+- **n5, `Sales tax` 82.50 and `Deduct, paint by owner` -150.00** under Bay's
+  six rows: $1,257.00, two things not read, both named; his rows stay
+  1,257 - 1,053 = $204.00 over.
+- **n6, `Exclusions: painting`** in a row of its own under Bay's rows: one
+  thing not read, said by `bids` and by `show`.
+- **n7, a Total of 0 alone**: nothing is filled in, refused, the job byte for
+  byte.
+- **n8, saved and opened again.** The job of n3 saves back to the same bytes
+  and its bid still stands whole. The tile then goes from 12 to 14: marked,
+  the job has 14 EA, his sheet says 12 EA.

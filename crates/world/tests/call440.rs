@@ -137,6 +137,8 @@ fn made(change: impl Fn(&mut Bid)) -> Result<(), String> {
         total: Some(Val::assumed(420.0, "$", "made up")),
         rows: vec![BidRow { on: "wall-0001".into(), line: "Forms".into(), quantity: Some(12.0), unit: "EA".into(), unit_price: Some(35.0), amount: Some(420.0), excluded: false }],
         own: vec![],
+        unread: vec![],
+        whole: false,
         includes: String::new(),
         excludes: String::new(),
         good_until: String::new(),
@@ -268,4 +270,88 @@ fn price_cells_read_as_subs_write_them() {
     }
     assert!(one(&mut job, "NIC", "100").unwrap_err().contains("keep one"));
     assert!(one(&mut job, "incl.", "100").unwrap_err().contains("keep one"));
+}
+
+// Contract 440S1c (call 451): whole is decided at the reading, and nothing on his sheet goes unread in silence.
+
+/// One Total of $12,000.00 on Division 4 ($12,635.00: $635.00 under), the sheet changed by `change`; the bid, and the list.
+fn one_total(change: impl Fn(&mut Vec<Vec<String>>, usize)) -> (Bid, String) {
+    let mut job = sample::house_assembled();
+    let (mut rows, at) = masonry(&mut job);
+    total(&mut rows, "12,000");
+    change(&mut rows, at);
+    let path = bring(&mut job, &rows, "Ridge Masonry").unwrap().path;
+    (kept(&mut job, &path), bids::listed(&mut job, None))
+}
+
+#[test]
+fn a_total_is_whole_only_when_the_reading_saw_every_row_untouched() {
+    let (bid, said) = one_total(|_, _| ());
+    assert!(bid.whole && bid.unread.is_empty() && said.contains("-$635.00; Submitted"), "{said}");
+    // Row numbers down the left are no words of his.
+    let (bid, said) = one_total(|rows, _| rows.iter_mut().enumerate().for_each(|(i, r)| r.insert(0, (i + 1).to_string())));
+    assert!(bid.whole && said.contains("-$635.00; Submitted"), "{said}");
+    let marked: [(&str, fn(&mut Vec<Vec<String>>, usize)); 6] = [
+        ("a row gone", |rows, at| drop(rows.remove(at))),
+        ("a dash", |rows, at| rows[at][8] = "-".into()),
+        ("N/A", |rows, at| rows[at][7] = "N/A".into()),
+        ("NIC", |rows, at| rows[at][7] = "NIC".into()),
+        ("a quantity", |rows, at| rows[at][3] = "1".into()),
+        ("a row of his own", |rows, at| rows.insert(at, ["", "", "Scaffold", "", "", "", "", "", "300", "", "", ""].map(String::from).to_vec())),
+    ];
+    for (what, change) in marked {
+        let (bid, said) = one_total(change);
+        assert!(!bid.whole && said.contains("not like for like") && said.contains("4 rows Not priced") && !said.contains("$635.00"), "{what}: {said}");
+    }
+}
+
+#[test]
+fn what_is_not_read_is_kept_in_his_words_in_the_order_of_the_sheet() {
+    let (bid, said) = one_total(|rows, at| {
+        rows[0].push("Ridge Masonry, 12 made-up Road".into());
+        let theirs = rows[at][6].clone();
+        rows[at][6] = format!("{theirs} no sealer").trim().into();
+        rows[at + 1].push("two trips".into());
+        rows.insert(at + 4, ["", "", "Cleaning by others"].map(String::from).to_vec());
+        for words in [&["Lump sum", "no lintels", "12,000"][..], &["Sales tax", "600"], &["Note: price excludes all caulking"], &["Alternate 1", "-250"]] {
+            rows.push(words.iter().map(|w| w.to_string()).collect());
+        }
+    });
+    assert!(!bid.whole);
+    let ends = ["Ridge Masonry, 12 made-up Road", "no sealer", "two trips", "Cleaning by others", "Lump sum: no lintels", "Sales tax 600", "Note: price excludes all caulking", "Alternate 1 -250"];
+    assert_eq!(bid.unread.len(), ends.len(), "{:?}", bid.unread);
+    assert!(bid.unread.iter().zip(ends).all(|(u, e)| u.ends_with(e)), "{:?}", bid.unread);
+    // Six named, two more.
+    assert!(said.contains("8 things on his sheet not read: ") && said.contains("; and 2 more") && !said.contains("Alternate 1"), "{said}");
+}
+
+#[test]
+fn a_total_of_nothing_alone_is_nothing_filled_in_and_a_whole_bid_saves_back() {
+    let mut job = sample::house_assembled();
+    let (mut rows, at) = masonry(&mut job);
+    let before = file::save(&mut job);
+    for nothing in ["0", "$0.00", "0.001"] {
+        total(&mut rows, nothing);
+        assert!(bring(&mut job, &rows, "Ridge Masonry").unwrap_err().contains("nothing is filled in"), "{nothing}");
+    }
+    assert_eq!(file::save(&mut job), before);
+    total(&mut rows, "12,000");
+    bring(&mut job, &rows, "Ridge Masonry").unwrap();
+    let text = file::save(&mut job);
+    let mut back = file::load(&text).unwrap().0;
+    assert_eq!(file::save(&mut back), text);
+    assert!(text.contains("\"whole\": true") && bids::listed(&mut back, None).contains("-$635.00; Submitted"));
+    // A line the job gains after the bid came in is not in his Total.
+    let on = export::read_ref(&rows[at][0]).unwrap().0;
+    back.add_line(&on, "Wash down", "1", None, false).unwrap();
+    back.set_division(&on, Some("Wash down"), Division::Masonry).unwrap();
+    back.derive();
+    let said = bids::listed(&mut back, None);
+    assert!(said.contains("not like for like") && said.contains("1 row Not priced"), "{said}");
+}
+
+#[test]
+fn a_whole_bid_with_a_figure_on_a_row_is_refused() {
+    assert!(made(|b| b.whole = true).unwrap_err().contains("whole"));
+    assert!(made(|b| b.unread = vec![" ".into()]).unwrap_err().contains("not read"));
 }

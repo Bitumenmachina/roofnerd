@@ -285,5 +285,24 @@ check m14 "$([ $RC = 0 ] && [ "$(all "$OUT" "\$1,000.00, his Total" "\$53.00 und
 fill "$T/r.csv" "$T/lumpx.csv" "Total=\$1,000.00" "Excludes=tile border"
 cp "$J" "$T/m15.json"; OUT="$("$P" import bid "$T/m15.json" "$T/lumpx.csv" --from "Less Tile" 2>&1)"; RC=$?
 check m15 "$([ $RC = 0 ] && [ "$(all "$OUT" "\$1,000.00, his Total" "not like for like" "excludes: tile border")" = yes ] && [ "$(none "$OUT" "\$53.00 under")" = yes ] && echo yes || echo no)" "exit $RC; $(short "$OUT" 300)"
+# ---- nothing unread in silence (call 451, contract 440S1c)
+echo "== n1 to n8: whole is seen at the reading, and what is not read is kept"
+fill "$T/r.csv" "$T/n1.csv" "keep=3" "Total=1000"; bid "$T/n1.csv" "Half Sheet"
+check n1 "$([ "$(both "not like for like" "6 rows Not priced")" = yes ] && [ "$(all "$OUT" "3 lines of the job are not on his sheet")" = yes ] && none "$OUT$LIST" "\$53.00 under" "-\$53.00")" "$(short "$LIST" 300)"
+fill "$T/r.csv" "$T/n2.csv" "Total=1000" "wall 2/Tile border/a=N/A"; bid "$T/n2.csv" "No Tile"
+check n2 "$([ "$(both "not like for like" "6 rows Not priced")" = yes ] && none "$OUT$LIST" "53.00 under" "-\$53.00")" "$(short "$LIST" 300)"
+fill "$T/r.csv" "$T/n4.csv" "Total=1000" "under=Grand Total|1,200.00"; bid "$T/n4.csv" "Two Totals"
+check n4 "$(both "\$1,000.00" "not like for like" "1 thing on his sheet not read: Grand Total 1,200.00")" "$(short "$LIST" 400)"
+fill "$T/r.csv" "$T/n5.csv" "${ROWS[@]}" "under=Sales tax|82.50" "under=Deduct, paint by owner|-150.00"; bid "$T/n5.csv" "Taxed"
+check n5 "$(both "\$1,257.00" "not like for like" "2 things on his sheet not read: Sales tax 82.50; Deduct, paint by owner -150.00" "\$204.00 over")" "$(short "$LIST" 400)"
+fill "$T/r.csv" "$T/n6.csv" "${ROWS[@]}" "under=Exclusions: painting"; bid "$T/n6.csv" "Own Words"; SHOW="$("$P" show "$M" bid-0006 2>&1)"
+check n6 "$([ "$(both "not like for like" "1 thing on his sheet not read: Exclusions: painting")" = yes ] && all "$SHOW" "1 thing on his sheet not read: Exclusions: painting")" "$(short "$LIST" 400)"
+fill "$T/r.csv" "$T/n7.csv" "Total=0"; bid "$T/n7.csv" "Zero"
+check n7 "$(kept_out "nothing is filled in: no row is priced and there is no Total")" "exit $RC; $(short "$OUT" 260)"
+fill "$T/r.csv" "$T/n3.csv" "Total=1000"; bid "$T/n3.csv" "Whole Again"
+check n3 "$([ $RC = 0 ] && grep -qF -- '-$53.00; Submitted' <<<"$LIST" && [ "$(none "$OUT$LIST" "like for like")" = yes ] && grep -qF '"whole": true' "$M" && echo yes || echo no)" "$(short "$LIST" 300)"
+C="$("$P" check "$M" 2>&1)"; RC=$?; AGAIN="$("$P" bids "$M" 2>&1)"
+"$P" set "$M" $W2 quantity 14 --line "Tile border" "${A[@]}" >/dev/null; LATER="$("$P" bids "$M" 2>&1)"
+check n8 "$([ $RC = 0 ] && grep -qF '"whole": true' "$M" && [ "$AGAIN" = "$LIST" ] && [ "$(all "$C" "saving it back writes the same file")" = yes ] && all "$LATER" "not like for like" "the job has 14 EA; his sheet says 12 EA")" "exit $RC; $(short "$LATER" 400)"
 echo
 if [ $FAILS = 0 ]; then echo "PASS: a bid request went out with none of our prices or hours, bids came back by the row and by one Total, each stands beside the Estimate, and no figure of the estimate moved"; else echo "bids: $FAILS points FAIL"; exit 1; fi

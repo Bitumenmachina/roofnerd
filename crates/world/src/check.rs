@@ -744,6 +744,12 @@ pub fn bid(path: &str, kind: Kind, b: &Bid) -> Result<(), String> {
         }
         usable(&format!("the figure on {:?}", o.words), o.amount)?;
     }
+    if b.unread.iter().any(|w| w.trim().is_empty()) {
+        return Err(format!("{path}: a thing on his sheet that was not read has no words"));
+    }
+    if b.whole && (b.total.is_none() || !b.own.is_empty() || !b.unread.is_empty() || b.rows.iter().any(|r| r.amount.is_some() || r.excluded)) {
+        return Err(format!("{path}: its Total is said to be for the whole request, and more than one Total is written on it"));
+    }
     Ok(())
 }
 

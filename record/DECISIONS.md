@@ -21494,3 +21494,34 @@ is, W8 (452D); the window's B1, B3, B5 (452E); then the order as it
 stood: the bid's table of words and the award, `sixteen` switched, the
 pass of words and look, the other four seats, items 9 to 12 judged fresh
 on one commit, the tag.
+
+## Call 453: the bid's three rulings as built (contract 440S1c) (2026-12-24)
+
+Contract 440S1c came back once: n1 to n8 pass, each shown failing first;
+no test taken away and no expectation moved. **As built:** the reading
+decides whether a bid is a lump sum for the whole request and keeps it
+(`whole`, saved only when so; call 450's test inside the list is gone);
+what his sheet holds that the reading has no place for is kept in his
+words, in the sheet's order (`unread`, saved only when there is any),
+marks the bid and is said by `bids` and `show`; a Total of nothing alone
+is refused. Also kept as unread, by the worker's reading and left so:
+words above the headings, a column of his own, words he adds to our
+cells, words beside a lump sum. A second Excludes row adds to the first.
+A whole bid is marked when the job gains or loses a line after it.
+
+**Ruled:** a word in a price cell that is no figure and no word the
+reading knows ("tbd", "about 20k") stays refused with its row named, as
+calls 440 and 449 have it and their checks hold; the clause of contract
+440S1c that would keep it as unread is withdrawn. Whether "TBD" and "see
+note" read as Not priced goes with the table of words.
+
+**Not right, for the table of words' contract:** the job's own note,
+changed after the request went out, reads as his words and marks the
+bid; other tabs, error cells and `Bid by` are said once and not kept;
+the model's tests of a bid build the sample ten times and take 17
+minutes (they share one built sample next).
+
+Run by the lead on this tree: the model's `call440` (15), `export` (10),
+`call411` (2); the command line's `call440` (4); the build with the
+window; `bids` (47 points), `export`, `lists`; the plain printed
+estimate as it was. A checkpoint: its judge is next.

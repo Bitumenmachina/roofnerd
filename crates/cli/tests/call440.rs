@@ -77,3 +77,24 @@ fn an_empty_request_writes_no_file_and_a_lump_sum_is_his_total() {
     let list = ok(&dir, &["bids", "j.json"]);
     assert!(!list.contains("not like for like") && list.contains("+$1,509.05"), "{list}");
 }
+
+/// Contract 440S1c (call 451): what the reading has no place for is said by `bids` and `show`; a Total of nothing alone is refused.
+#[test]
+fn what_is_not_read_is_said_by_the_list_and_a_total_of_nothing_is_refused() {
+    let dir = sample("unread");
+    with_total(&dir, "back.csv", "\"$22,000.00\"");
+    let text = std::fs::read_to_string(dir.join("back.csv")).unwrap();
+    std::fs::write(dir.join("back.csv"), format!("{text}Grand Total,\"$23,500.00\"\n")).unwrap();
+    ok(&dir, &["import", "bid", "j.json", "back.csv", "--from", "Granite Concrete"]);
+    let list = ok(&dir, &["bids", "j.json"]);
+    let want = "1 thing on his sheet not read: Grand Total $23,500.00";
+    assert!(list.contains("not like for like") && list.contains("$22,000.00") && list.contains(want) && !list.contains("$1,509.05"), "{list}");
+    let at = list.find("(bid-").unwrap() + 1;
+    let id = list[at..].split(')').next().unwrap();
+    assert!(ok(&dir, &["show", "j.json", id]).contains(want));
+    let before = std::fs::read(dir.join("j.json")).unwrap();
+    with_total(&dir, "zero.csv", "0");
+    let (good, said) = run(&dir, &["import", "bid", "j.json", "zero.csv", "--from", "Ames"]);
+    assert!(!good && said.contains("nothing is filled in"), "{said}");
+    assert_eq!(std::fs::read(dir.join("j.json")).unwrap(), before);
+}

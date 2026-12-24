@@ -1096,6 +1096,13 @@ pub struct Bid {
     pub rows: Vec<BidRow>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub own: Vec<BidOwn>,
+    /// What his sheet has that the reading has no place for, in his words, in the order of the sheet (call 451).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unread: Vec<String>,
+    /// His Total is one sum for the whole request, as the reading saw it: every row there, and nothing written on any (call
+    /// 451).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub whole: bool,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub includes: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
