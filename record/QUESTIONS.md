@@ -630,3 +630,13 @@ writes out.**
 `chore/roster`, `claude/repo-handoff-fable-web-yh3aqa`, `repair/hands`,
 `repair/hands-wt`, `review/web-seat-2bd6894`. No branch but the two this work is
 pushed to is touched without his word. **Working assumption: left alone.**
+
+## Q48. A slab poured in one piece: to which outside face is it measured? (2026-12-24, call 452)
+
+The review of 2026-12-24 found a slab laid out from walls measured to
+their centerlines (short 3.8% on its house). Search settled that no one
+measures to a centerline and that a slab between foundation walls is
+measured inside them; it did not settle the line for a slab poured in
+one piece with its edge. **Working answer:** the outside face of the
+wall's framing (the sheathing and siding lap past the slab's edge); the
+outline stays the estimator's to move. The build goes on with that.

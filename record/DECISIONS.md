@@ -21386,3 +21386,111 @@ points), `export`, `lists`. The whole check is owed with the three
 rulings above, not before. This is the part's second time back not
 accepted: what goes out next is the three rulings alone, then their
 sheets run again, then the table.
+
+## Call 452: Patrick: no gates; the review of 378cd42e, and what is so of it (2026-12-24)
+
+**Patrick, 2026-12-24**: "You may continue without gates however
+acknowledge opus 5.6 report first if there is a question to me review
+building and Construciton / estimating standards first". Read as: the
+gates of call 444 are ended and the work runs to the finish (call 217
+again); the review he gave is read and answered before anything else; a
+question goes to him only after published practice has been searched for
+it (call 395, kept).
+
+**The review** (`record/research/review-378cd42e-1224.md`, another
+session's, read-only, on 378cd42e) is filed as it came. Its own runs: the
+whole check passed (1,742 tests, 87 demonstrations, the gates), seven
+window demonstrations passed, ten lines worked by hand matched to the
+cent, the workbook recalculated to the same price in another program,
+the BIM file passed the outside checker. Of the thirteen it found 5 so,
+2 not (items 6 and 12), 6 it could not try. It found no test weakened.
+The lead read the code at the places it names for W1, W7 and W9 and they
+are as it says; each other finding is proved red by the check its mend
+is written to, before the mend.
+
+**Practice searched** for the questions it put to Patrick
+(`record/research/survey-practice-1224.md`): AIA A201 3.8, a state's
+estimating guide, Craftsman's National Construction Estimator, makers'
+and estimating programs' pages.
+
+**Ruled, wrong price first:**
+- **W1, an allowance leaves the price too soon.** So, and it is the
+  lead's reading of call 114 that was wrong, not Patrick's ruling. No
+  source has an allowance replaced by part of its detail; A201 has it
+  stand until the cost is known. **An allowance stays the price of its
+  thing until that thing's detail is whole** (every live line extended).
+  Until then its cost lines are shown with what each comes to and are in
+  no total, and the estimate says so by name: the allowance that stands,
+  the lines still to price, what is priced so far. When the detail is
+  whole it takes the allowance's place, and the estimate says what the
+  allowance was and the difference. Calls 114 and 126 are changed by this.
+- **W2, a slab is measured to the middle of the outside walls.** So. No
+  source measures to a centerline. A slab laid out from walls follows
+  their outside face; inside finishes stay face to face (as rooms are).
+  Which outside face for a slab poured in one piece is not settled by
+  search: Q48, working answer the outside face of the framing.
+- **W3, Face does nothing over a drawn plan.** So. Over a drawn plan Face
+  uses the plan's own found wall lines, as over a scan it uses the scan's.
+  Where no wall of either kind lies under the point the choice is not
+  offered; a choice with no effect is not shown.
+- **W4, one roof priced two ways that disagree; W10, starter rows with
+  no waste.** So. The starter's rows take the published allowances
+  (Craftsman's, by the survey): lap siding 10%, house wrap 10%, wall
+  sheathing 5%, subfloor 5%, roof sheathing 10%, underlayment 10%,
+  shingles 10% on a gable roof and 15% on a hipped one. Each arrives
+  Assumed and sourced to the starter. Shingles by the plane carry the
+  same waste as the whole roof and their name says they are the field
+  only. A starter line with no waste says "no waste".
+- **W5, a roof priced whole is asked for again.** So. A plane, eave, hip
+  or ridge of a roof priced whole is not counted as a thing with nothing
+  priced on it. Pricing one of them with a material the whole roof
+  already buys is said, as it is for a plane's area today.
+- **W6, an incomplete bid reads as low.** So; call 451; contract 440S1c
+  is out.
+- **W7, the PM's budget says "none" over lines waiting for a price.**
+  So, against "Flag, never fabricate". The cost types' rows say what the
+  recap says ("no figure, N lines to price"), from the one function the
+  recap and the divisions use (M1).
+- **W8, a typed count is Known on a thing that is Assumed.** So, and the
+  fixed rule already answers it: nothing reads Known that rests on what
+  is not. A plain count on a line rests on its thing: it is as sure as
+  the thing is placed, and says so. Q21 (what the thing is) stays open.
+  This moves how sure many totals read; it is its own piece, after the
+  others, with every list of calls 426, 430 and 439 run.
+- **W9, 0.10 typed for overhead.** So. A markup over nothing and under 1
+  is taken and answered ("0.10 % is a tenth of one percent. If 10 % was
+  meant, enter 10."), as one over 100 is.
+- **Buying whole and rounding** (its questions 5 and 6): the cost books
+  price the measured quantity with its waste and round up at the order;
+  no source rounds a quantity before it is priced. As built (calls 424,
+  439). Stays. Q29 is closed by this.
+
+**Ruled, the demo:** B1 Set scale stands on the screen, beside the plan,
+while a plan has no scale. B2 goes with W3. B3 the Door tool offers the
+pick of the wall it is over (an entry door on an outside wall, an
+interior door on a partition) until the user picks. B4 is call 379's
+piece and is in the order of work. B5 the window writes out the 3D file
+and the clash list. B6: `firstw` traces a public-domain plan and passes;
+the review's network could not fetch it.
+
+**Ruled, the keeping:** M4 so: STATUS.md is cut to a page today (what it
+held is the last section of `record/STATUS-history.md`), and CLAUDE.md
+says how the work is paced. M1 with W7. M3 (files named for a call) and
+M2 (the longest functions) are a worker's, mechanical, after the price
+is right. M7: a check on every push is written into the repository
+(gates, licences, the build, the quick tests). M8: the client-data gate
+on a copy with no list of terms says which checks it ran and which it
+could not, on its PASS line. M5 and M6 are so and are not mended now.
+
+**Patrick's still** (nothing waits on them): Q48; a hand estimate for
+item 13; the five branches; whether the name is cleared for a public
+release (Q44 has the mark the survey found; the lead does not rule on
+law).
+
+**The order, from here:** the bid's three rulings (440S1c, out); the
+price mends W1, W5, W7, W9 (contract 452A); the starter's waste, W4 and
+W10 (452B); the slab's edge and Face, W2, W3, B2 (452C); how sure a count
+is, W8 (452D); the window's B1, B3, B5 (452E); then the order as it
+stood: the bid's table of words and the award, `sixteen` switched, the
+pass of words and look, the other four seats, items 9 to 12 judged fresh
+on one commit, the tag.

@@ -31,7 +31,11 @@ deck of what works and what does not; the repository, the code and the name are 
 before anything new; the mark is a real-world demo to a homeowner, an architect, a
 builder, a supplier and a subcontractor; a question search does not settle may be put
 to him**). His of 2026-12-19 is folded in (call 403: **the name is BuildOS; this is the
-repository; the results are to be ones another trade can trust; it is time to finish**).
+repository; the results are to be ones another trade can trust; it is time to finish**). His
+of 2026-12-24 is folded in (call 452: **the work runs without gates, to the finish; a
+review by another session is answered before anything else; a question goes to him only
+after published building and estimating practice has been searched for it**; the gates
+of call 444 are ended).
 
 ## What this is
 
@@ -41,7 +45,8 @@ views of it. `STATUS.md` says where the build is (short, and rewritten in
 place: call 238), `docs/SPEC.md` what the model is, `record/DECISIONS.md` what
 was decided and why (`record/DECISIONS-index.md` finds a call). `record/STATUS-history.md`
 is everything STATUS.md held before 2026-11-26, under the headings it had, and, as its
-last section, what STATUS.md held from then until it was cut to a page on 2026-12-18:
+later sections, what STATUS.md held from then until it was cut to a page on 2026-12-18,
+and from then until it was cut again on 2026-12-24:
 a script, a contract or a decision that names STATUS.md and a heading it no longer has
 means that file.
 
