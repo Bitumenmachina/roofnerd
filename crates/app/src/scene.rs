@@ -437,6 +437,23 @@ impl Faces {
     }
 }
 
+/// The openings of the sink bases under a countertop set at `at` (contract 472T), in the countertop's own frame: each
+/// sink base whose top the countertop lies on.
+fn sinks_under(drawn: &[buildos_world::building::Placement], at: [f64; 3], size: [f64; 3], angle: f64) -> Vec<buildos_world::building::forms::Opening> {
+    use buildos_world::building::forms;
+    drawn
+        .iter()
+        .filter_map(|p| {
+            let Shape::Box { at: under, size: of, angle: turned } = &p.shape else { return None };
+            if (under[2] + of[2] - at[2]).abs() > 0.02 {
+                return None;
+            }
+            let open = forms::sink_opening(p.form, &p.name, *of)?;
+            forms::opening_in([at[0], at[1]], angle, size, [under[0], under[1]], *turned, open)
+        })
+        .collect()
+}
+
 fn mix(a: Color, b: Color, t: f32) -> Color {
     let (a, b) = (a.to_srgba(), b.to_srgba());
     Color::srgba(a.red + (b.red - a.red) * t, a.green + (b.green - a.green) * t, a.blue + (b.blue - a.blue) * t, a.alpha)
@@ -1421,26 +1438,46 @@ pub fn build_house(
                     // names no form is the box it is.
                     // A thing drawn as a shape of the job's own is drawn from that shape's rows, worked by the model
                     // (`bench::own_blocks`, call 205); a starter's from its form.
-                    match p.form.map(|form| buildos_world::building::forms::blocks(form, *size)).or_else(|| snap.shaped.get(&p.path).cloned()) {
+                    // Beside its shape, what a person knows the thing by (contract 472T): doors and drawer fronts, a bowl and a
+                    // tap, an oven's window (`forms::dressed`; a countertop is open over the sink bases under it). A shape of
+                    // the job's own is drawn from its rows and nothing else.
+                    use buildos_world::building::forms::{self, Made, Paint, Part};
+                    let plain = |b: forms::Block| Part { block: b, paint: Paint::Made(b.made), plan: true };
+                    let parts: Option<Vec<Part>> = match snap.shaped.get(&p.path) {
+                        Some(own) => Some(own.iter().copied().map(plain).collect()),
+                        None if p.kind == Kind::Furnishing && forms::is_countertop(&p.name) => Some(forms::countertop(*size, &sinks_under(&snap.drawn, *at, *size, *angle))),
+                        None => forms::dressed(p.form, &p.name, *size).or_else(|| p.form.map(|form| forms::blocks(form, *size).into_iter().map(plain).collect())),
+                    };
+                    match parts {
                         Some(shaped) => {
-                            use buildos_world::building::forms::Made;
-                            for b in shaped {
+                            // A countertop is lined on a plan as the one slab it is.
+                            if on_plan_view && forms::is_countertop(&p.name) {
+                                outline_on_plan(&mut build.drawing.lines, centre, turn, scale, false);
+                            }
+                            for Part { block: b, paint: look, plan } in shaped {
                                 // The thing's own frame: x along its width, y from front to
                                 // back, z up. The view's: x east, y up, z south.
                                 let mid = [(b.lo[0] + b.hi[0]) / 2.0, (b.lo[1] + b.hi[1]) / 2.0, (b.lo[2] + b.hi[2]) / 2.0];
                                 let at = centre + turn * Vec3::new(mid[0] as f32, (mid[2] - size[2] / 2.0) as f32, -mid[1] as f32);
                                 let big = Vec3::new((b.hi[0] - b.lo[0]) as f32, (b.hi[2] - b.lo[2]) as f32, (b.hi[1] - b.lo[1]) as f32);
-                                let (ink, rough, metal) = match b.made {
-                                    Made::Timber => (theme::casework(), 0.6, 0.0),
-                                    Made::Worktop => (theme::worktop(), 0.35, 0.0),
-                                    Made::Porcelain => (theme::porcelain(), 0.2, 0.0),
-                                    Made::Fabric => (theme::fabric(), 0.95, 0.0),
-                                    Made::Steel => (theme::steel(), 0.32, 0.85),
-                                    Made::Enamel => (theme::enamel(), 0.45, 0.1),
+                                let (ink, rough, metal) = match look {
+                                    Paint::Made(Made::Timber) => (theme::casework(), 0.6, 0.0),
+                                    Paint::Made(Made::Worktop) => (theme::worktop(), 0.35, 0.0),
+                                    Paint::Made(Made::Porcelain) => (theme::porcelain(), 0.2, 0.0),
+                                    Paint::Made(Made::Fabric) => (theme::fabric(), 0.95, 0.0),
+                                    Paint::Made(Made::Steel) => (theme::steel(), 0.32, 0.85),
+                                    Paint::Made(Made::Enamel) => (theme::enamel(), 0.45, 0.1),
+                                    Paint::Front => (mix(theme::casework(), theme::porcelain(), 0.2), 0.55, 0.0),
+                                    Paint::Shade => (mix(theme::casework(), theme::ink(), 0.75), 0.9, 0.0),
+                                    Paint::Pull => (theme::ink_soft(), 0.35, 0.6),
+                                    Paint::Tap => (mix(theme::steel(), theme::ink(), 0.45), 0.25, 0.8),
+                                    Paint::Glass => (theme::ink(), 0.15, 0.2),
+                                    Paint::Stone => (mix(theme::worktop(), theme::ink(), 0.25), 0.35, 0.0),
+                                    Paint::Copper => (Color::srgb(0.72, 0.43, 0.24), 0.35, 0.7),
                                 };
                                 let solid = if b.round { solids.cylinder.clone() } else { solids.cube.clone() };
                                 build.piece(&p.path, p.system.as_ref(), solid, Transform { translation: at, rotation: turn, scale: big }, ink, rough, metal, false);
-                                if on_plan_view {
+                                if on_plan_view && plan {
                                     outline_on_plan(&mut build.drawing.lines, at, turn, big, b.round);
                                 }
                             }
