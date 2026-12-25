@@ -721,7 +721,10 @@ one end of a wall; moving or removing several things at once.
   four, a cross. A run that passes through the point is cut there first. The fitting has
   a connector for each run, takes the runs' system, and is as sure as the least sure of
   them, and no surer than its level's floor height. Its box is the size of its largest
-  run and is turned to lie along the first run it joins. Refused: one end, five or more,
+  run and is turned to lie along the first run it joins. The cut a fitting makes moves no
+  run (call 472 point 7): each piece keeps, for its line, the status and the source the run
+  had, and what is Assumed is the fitting. (A `split` asked for is no surer than whoever
+  asked.) Refused: one end, five or more,
   two ends that leave the joint the same way (they lie one over the other), runs of two
   systems, a fixture's connector at the joint, cable, a joint that already has its
   fitting, a kind asked for that is not the kind the joint takes. `--all` does every joint that has none and lists what it

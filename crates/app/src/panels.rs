@@ -1733,6 +1733,12 @@ pub(crate) fn systems_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &D
 
 }
 
+/// A count of the tables, said where the tables are shown and never in the heading (call 473 point 5): what is assumed and what
+/// has no figure, or nothing to say.
+pub(crate) fn tables_said(whose: &str, (_, assumed, unknown): (usize, usize, usize)) -> Option<String> {
+    (assumed + unknown > 0).then(|| format!("{whose}: {} assumed, {} unknown", view::figure(assumed as f64, 0), view::figure(unknown as f64, 0)))
+}
+
 /// The chest rows, as the Job panel held them and as the sheet that holds them now draws them.
 pub(crate) fn chest_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
     use crate::tools::{self, Tool};
@@ -1763,6 +1769,10 @@ pub(crate) fn chest_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc
                     doc.say(Tone::Done, "New item: type what it is called, its kind (equipment, fixture or furnishing), and its width, depth and height.");
                 });
             });
+        }
+        // The tables' own count (call 473 point 5): the rows nothing of the job uses, which the heading leaves out.
+        if let Some(said) = tables_said("Not in the job", snap.tables_tally) {
+            c.spawn(Node { padding: UiRect::axes(px(6.0), px(3.0)), flex_shrink: 0.0, ..default() }).with_child(text(fonts, said, 11.0, Weight::Regular, theme::ink_soft()));
         }
         if !snap.items.is_empty() {
             let mut trade = None;
@@ -3429,6 +3439,9 @@ pub(crate) fn item_bench(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
     });
     // What it is drawn as, block by block, and how to change it (call 205): on the bench only.
     if on_the_bench {
+        if let Some(said) = tables_said("This item", view::tally(std::slice::from_ref(el))) {
+            p.spawn(Node { margin: UiRect::top(px(6.0)), flex_shrink: 0.0, ..default() }).with_child(text(fonts, said, 11.0, Weight::Regular, theme::ink_soft()));
+        }
         shape_card(p, fonts, doc, snap);
     }
     // The item itself: called something else, or taken out of the job's library.

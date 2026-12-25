@@ -22853,3 +22853,104 @@ and the two new ones).
   older bid gets none of the new notes.
 - 461A2: no starter assembly for an opening; outside trim does not
   list its casing.
+
+## Call 480: allowances and the roof judged together, ruled (2026-12-25)
+
+`record/research/judgment-allowance-1225.md` (a cloud judge, the
+estimator's seat, tip 58658701, command line only). Of the fifteen
+findings of the judgment before it, thirteen are mended and hold; 540
+random steps matched the judge's own model every time. What it found
+new is that an allowance can still put a wrong figure in a price with
+nothing said. Ruled, worst first; contract 480A, by its number there.
+
+1. **The same work on a floor and on the room over it is said.** A
+   line on a floor and a line on a room over it with the same material
+   or measure, cost type and division are named "counted twice", as a
+   plane's and its roof's are (call 476). Where either is at an
+   allowance and the other has anything priced, or both are at
+   allowances, they are named with "if they are the same work, take one
+   of the two off", whichever of the two is by its lines. Named, never
+   taken out: framing under a finish is two things.
+2. **An allowance on a wall that comes down, or that is there already,
+   is in no total.** As its lines are not (call 178). The reply says
+   so, with the dollars; the estimate lists it with what is left out;
+   the proposal does not list it. "Its 3 cost lines kept and priced"
+   says "kept, in no total".
+3. **A second roof on one outline at one eave height is refused**, as
+   a second floor on one outline is. Roofs that only overlap are not.
+4. **A plane that goes takes its allowance with it, and the reply says
+   so**, with the dollars and the job cost before and after; a new
+   plane with nothing on it is named as not priced. The allowance is
+   not carried to a plane the program made: nobody gave it one.
+5. **A plane's allowance and any line on its roof are named**, whatever
+   the line is measured by (a roofer's line by the SQ typed as a
+   number), in call 476's words for the same work in different words.
+6. **What is counted twice is said where it is caused and wherever the
+   price goes out**: in the reply of the step that makes it; on the
+   CSV, the workbook and the PM's sheet as on the estimate; and to the
+   builder when a proposal or an owner's page is written with it in the
+   price (the reply, not the owner's page).
+7. **A workbook brought back as a prior estimate brings its allowances
+   back**, or names each it could not read with its dollars. A job
+   compared with its own sheet shows no difference.
+8. **Suppliers side by side stays** for lines under an allowance,
+   under a heading that says they are not in the price.
+9. **`show` says which carries**, the allowance or the lines; `price`'s
+   total of allowances is the estimate's, or says what it adds.
+10. **A thing set down takes an allowance, each** (a light fixture, a
+   plumbing fixture, an appliance, a cabinet): the commonest allowance
+   there is (AIA A201-2017 3.8, materials and equipment delivered at
+   the site; `record/research/survey-after-bid-1216.md`). `set <thing>
+   allowance 450` is $450.00 each.
+11. **Smaller, all in:** the new sentences carry the certainty mark
+   the estimate has (~$1,440.00); "nothing prices it now" is not said
+   when a roof's line does; a roof at $0.00 is not "counted twice
+   ($0.00)"; an assembly changed on a thing carried by lines says what
+   came in as well as what went out; a job whose only priced thing has
+   its allowance not carried says so on the estimate; the refusal that
+   advises `--order` advises what `line` takes (with 464L).
+12. **Owed elsewhere:** `walls carry lines` and a total of the
+   differences on the recap (464M); a carry control in the window
+   (464M); allowances in `docs/using.md` (480A).
+
+## Call 481: a bid comes back, the fifth judgment, ruled (2026-12-25)
+
+`record/research/judgment-bid5-1225.md` (a cloud judge on 58658701, a
+subcontractor's and the estimator's seats). Fifteen of the fourth
+judgment's seventeen are closed. Ruled, worst first; contract 440S1f.
+The rule under all of it is the survey's
+(`record/research/survey-subbid-1220.md`): a bid is leveled by what it
+leaves out, and a sheet a real sub sends is read or he is told what to
+write, in his words.
+
+1. **Another tab's words are all said.** Every row with words on a tab
+   that is not the one read is named in full, as cells beside the
+   request are. A tab or a heading named for exclusions,
+   qualifications, clarifications or notes makes the bid not like for
+   like, and its rows are what it leaves out.
+2. **Anything beside the name in "Bid by" but a company's ending**
+   (Inc, LLC, Co, Corp, Ltd, & Sons) is said and makes the bid not
+   like for like: "no paint", "w/o paint", "less tile", "labor only".
+3. **A unit he changed is never multiplied by our quantity.** Where the
+   two units are one measure by a fixed number (SF, SY, SQ; LF and FT;
+   EA and each) his price is said in both and the row priced; where he
+   gave an Amount, his Amount stands; otherwise the row is not priced
+   and says why. No figure he did not write is shown as his.
+4. **Which tab was read is said** whenever a workbook has more than
+   one with figures, and another tab with prices is named with its
+   total and how to read it (`--tab`). A bid read from one of two is
+   not like for like until the estimator picks.
+5. **What a sub writes in place of a price is read:** "w/ above" and
+   "incl." are in the row above and said; "by GC", "by others", "NIC"
+   and "N/A" leave the row out, said, not like for like; "1.20 SF" and
+   "$33 each" are the price where the unit is the row's; "plus tax"
+   beside a total is taken and said, not like for like.
+6. **A deduct is a row of his total, said; an alternate is not in it.**
+   A row named Add, Deduct or Alternate with a number is listed as an
+   alternate, outside his base bid; a negative amount among his rows
+   is in his total and named.
+7. **"Total Price", "Grand Total", "Bid Total" and "Qty"** are read as
+   Total and Quantity. A CSV with a Macintosh's line ends and letters
+   is read.
+8. **Owed, not in 440S1f:** recording which bid was taken (the award:
+   `record/PROPOSALS.md` 50, with the bidding piece).

@@ -372,15 +372,14 @@ pub fn tally(elements: &[ElementRows]) -> (usize, usize, usize) {
     t
 }
 
-/// The same count for the building and for the tool chest apart (call 209 point 8): the top bar counts the building, and an
-/// empty job with a chest brought in read "149 known, 165 assumed, 96 unknown" of things that are not in the building. The
-/// chest is the items (a thing that can be set down, with its sizes and its maker); everything else is the building. The two
-/// together are what `tally` has always given.
+/// The same count for the job and for its tables apart (calls 209 point 8 and 473 point 5): the heading counts the job. A value
+/// is the job's when the job's model or price rests on it. `building` is the job's; `chest` is the tables' (`of_the_tables`).
+/// The two together are what `tally` has always given.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Tallies {
-    /// (Known, Assumed, Unknown) of everything that is not an item.
+    /// (Known, Assumed, Unknown) of the job's.
     pub building: (usize, usize, usize),
-    /// (Known, Assumed, Unknown) of the items.
+    /// (Known, Assumed, Unknown) of the tables'.
     pub chest: (usize, usize, usize),
 }
 
@@ -391,14 +390,48 @@ impl Tallies {
     }
 }
 
-/// How many values stand at each status, the building and the tool chest apart.
-pub fn tallies(job: &mut Job, elements: &[ElementRows]) -> Tallies {
-    let in_chest: Vec<bool> = elements.iter().map(|e| job.find(&e.path).is_some_and(|at| job.world.get::<crate::Item>(at).is_some())).collect();
+/// **The rows of the job's tables that nothing of the job uses, by path** (call 473 point 5): an item nothing set down follows,
+/// a type nothing drawn is of, a material no line buys. Everything else is the job's: what is drawn or set down, the job itself,
+/// and every row of a table that something uses. (An assembly is read and never counted, and a shape and a rule hold no row of
+/// their own.) Whatever counts or lists by certainty asks here.
+pub fn of_the_tables(job: &mut Job, elements: &[ElementRows]) -> std::collections::HashSet<String> {
+    let bought: std::collections::HashSet<String> = crate::export::yard_rows(&estimate(job)).into_iter().map(|row| row.0).collect();
+    let followed: std::collections::HashSet<String> = {
+        let mut q = job.world.query::<&crate::Placed>();
+        q.iter(&job.world).filter_map(|p| p.item.clone()).collect()
+    };
+    let drawn_of: std::collections::HashSet<String> = {
+        let mut q = job.world.query::<(Option<&crate::Wall>, Option<&crate::Floor>, Option<&crate::Opening>, Option<&crate::Segment>, Option<&crate::Stood>)>();
+        q.iter(&job.world)
+            .filter_map(|(w, f, o, s, p)| w.map(|x| &x.type_name).or(f.map(|x| &x.type_name)).or(o.map(|x| &x.type_name)).or(s.map(|x| &x.type_name)).or(p.map(|x| &x.type_name)))
+            .filter_map(|v| v.value.clone())
+            .collect()
+    };
+    elements
+        .iter()
+        .filter(|el| match el.kind {
+            Kind::Material => !bought.contains(&el.name),
+            Kind::Type if job.find(&el.path).is_some_and(|at| job.world.get::<crate::Item>(at).is_some()) => !followed.contains(&el.path),
+            Kind::Type => !drawn_of.contains(&el.path),
+            _ => false,
+        })
+        .map(|el| el.path.clone())
+        .collect()
+}
+
+/// The counts of the elements, those named in `tables` apart from the rest.
+pub fn split(elements: &[ElementRows], tables: &std::collections::HashSet<String>) -> Tallies {
     let (mut building, mut chest) = (Vec::new(), Vec::new());
-    for (e, is) in elements.iter().zip(in_chest) {
-        if is { chest.push(e.clone()) } else { building.push(e.clone()) }
+    for e in elements {
+        if tables.contains(&e.path) { chest.push(e.clone()) } else { building.push(e.clone()) }
     }
     Tallies { building: tally(&building), chest: tally(&chest) }
+}
+
+/// How many values stand at each status, the job's and the tables' apart.
+pub fn tallies(job: &mut Job, elements: &[ElementRows]) -> Tallies {
+    let tables = of_the_tables(job, elements);
+    split(elements, &tables)
 }
 
 /// A sum over part of the job, honest about what it could not include.
