@@ -1,0 +1,433 @@
+diff --git a/crates/app/src/model.rs b/crates/app/src/model.rs
+index 307128e..a61fe88 100644
+--- a/crates/app/src/model.rs
++++ b/crates/app/src/model.rs
+@@ -782,8 +782,10 @@ pub struct Snapshot {
+     pub file: String,
+     pub roof_path: String,
+     pub roof_name: String,
+-    /// Values in the whole job at each status: Known, Assumed, Unknown.
++    /// Values of the job at each status: Known, Assumed, Unknown.
+     pub tally: (usize, usize, usize),
++    /// The same of the rows of the tables nothing of the job uses (call 473 point 5): said where the tables are shown.
++    pub tables_tally: (usize, usize, usize),
+     /// What the job comes to both ways (`view::pricing`).
+     pub pricing: Option<view::Pricing>,
+     /// What nothing is priced on, by type and by kind (`view::not_priced_groups`, call 374).
+@@ -905,12 +907,12 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
+     s.not_priced_groups = view::not_priced_groups(&mut doc.job);
+     s.not_priced_paths = view::not_priced_paths(&mut doc.job);
+     s.estimate = Some(view::estimate(&mut doc.job));
+-    // A material nothing on the estimate is bought as is a row of the job's tables, not one of this job's unknowns
+-    // (call 446), as an item nobody has set down is not (call 161): a new job with the starter in opened on sixty-five
+-    // prices to find before a wall was drawn. Its price is asked for when a line buys it.
+-    let bought: std::collections::HashSet<String> = s.estimate.as_ref().map(|est| buildos_world::export::yard_rows(est).into_iter().map(|row| row.0).collect()).unwrap_or_default();
+-    let idle = |el: &view::ElementRows| el.kind == Kind::Material && !bought.contains(&el.name);
+-    s.tally = view::tally(&elements.iter().filter(|el| !idle(el)).cloned().collect::<Vec<_>>());
++    // The heading, Open items and the next step are of the job (call 473 point 5): a row of the tables that nothing of the job
++    // uses is counted where the tables are shown. The model says which (`view::of_the_tables`).
++    let tables = view::of_the_tables(&mut doc.job, &elements);
++    let apart = view::split(&elements, &tables);
++    s.tally = apart.building;
++    s.tables_tally = apart.chest;
+     s.clashes = Some(buildos_world::building::clash::clashes(&mut doc.job, None));
+     // Where each clash and each hole is, to the room (call 177): the model's own.
+     if let Some(Ok(found)) = &s.clashes {
+@@ -1121,21 +1123,11 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
+     // is listed itself; a condition's recipe is a blank form, not this job's unknowns.
+     let mut groups: Vec<(Status, String, Vec<String>)> = Vec::new();
+     let mut same: Vec<(String, Status, String, String, Vec<String>)> = Vec::new();
+-    // The items one of which is set in the job (call 161): an item nobody has set down has
+-    // no maker, model or weight to be sorted out yet, and its unknowns are not listed.
+-    let set_down: std::collections::HashSet<String> = {
+-        let mut q = doc.job.world.query::<&buildos_world::Placed>();
+-        q.iter(&doc.job.world).filter_map(|p| p.item.clone()).collect()
+-    };
+     for el in &elements {
+-        if el.kind == Kind::Condition || solved.contains(&el.path) || idle(el) {
++        if el.kind == Kind::Condition || solved.contains(&el.path) || tables.contains(&el.path) {
+             continue;
+         }
+-        let an_item = doc.job.find(&el.path).is_some_and(|e| doc.job.world.get::<buildos_world::Item>(e).is_some());
+         for r in el.rows.iter().filter(|r| r.status != Status::Known) {
+-            if an_item && !set_down.contains(&el.path) && matches!(r.label.as_str(), "maker" | "model" | "weight") {
+-                continue;
+-            }
+             if r.label == "solved roof" {
+                 s.notes.push((r.status, if r.text == "not solved" { format!("{}: its planes could not be worked out", el.name) } else { format!("{}: worked out, with a note", el.name) }, r.note.clone()));
+                 continue;
+diff --git a/crates/app/src/panels.rs b/crates/app/src/panels.rs
+index 075f916..6c904f1 100644
+--- a/crates/app/src/panels.rs
++++ b/crates/app/src/panels.rs
+@@ -1733,6 +1733,12 @@ pub(crate) fn systems_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &D
+ 
+ }
+ 
++/// A count of the tables, said where the tables are shown and never in the heading (call 473 point 5): what is assumed and what
++/// has no figure, or nothing to say.
++pub(crate) fn tables_said(whose: &str, (_, assumed, unknown): (usize, usize, usize)) -> Option<String> {
++    (assumed + unknown > 0).then(|| format!("{whose}: {} assumed, {} unknown", view::figure(assumed as f64, 0), view::figure(unknown as f64, 0)))
++}
++
+ /// The chest rows, as the Job panel held them and as the sheet that holds them now draws them.
+ pub(crate) fn chest_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
+     use crate::tools::{self, Tool};
+@@ -1764,6 +1770,10 @@ pub(crate) fn chest_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc
+                 });
+             });
+         }
++        // The tables' own count (call 473 point 5): the rows nothing of the job uses, which the heading leaves out.
++        if let Some(said) = tables_said("Not in the job", snap.tables_tally) {
++            c.spawn(Node { padding: UiRect::axes(px(6.0), px(3.0)), flex_shrink: 0.0, ..default() }).with_child(text(fonts, said, 11.0, Weight::Regular, theme::ink_soft()));
++        }
+         if !snap.items.is_empty() {
+             let mut trade = None;
+             for (path, name, kind, size, division) in &snap.items {
+@@ -3422,6 +3432,9 @@ pub(crate) fn item_bench(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
+     });
+     // What it is drawn as, block by block, and how to change it (call 205): on the bench only.
+     if on_the_bench {
++        if let Some(said) = tables_said("This item", view::tally(std::slice::from_ref(el))) {
++            p.spawn(Node { margin: UiRect::top(px(6.0)), flex_shrink: 0.0, ..default() }).with_child(text(fonts, said, 11.0, Weight::Regular, theme::ink_soft()));
++        }
+         shape_card(p, fonts, doc, snap);
+     }
+     // The item itself: called something else, or taken out of the job's library.
+diff --git a/crates/world/src/view.rs b/crates/world/src/view.rs
+index 3bf79f0..8444293 100644
+--- a/crates/world/src/view.rs
++++ b/crates/world/src/view.rs
+@@ -369,15 +369,14 @@ pub fn tally(elements: &[ElementRows]) -> (usize, usize, usize) {
+     t
+ }
+ 
+-/// The same count for the building and for the tool chest apart (call 209 point 8): the top bar counts the building, and an
+-/// empty job with a chest brought in read "149 known, 165 assumed, 96 unknown" of things that are not in the building. The
+-/// chest is the items (a thing that can be set down, with its sizes and its maker); everything else is the building. The two
+-/// together are what `tally` has always given.
++/// The same count for the job and for its tables apart (calls 209 point 8 and 473 point 5): the heading counts the job. A value
++/// is the job's when the job's model or price rests on it. `building` is the job's; `chest` is the tables' (`of_the_tables`).
++/// The two together are what `tally` has always given.
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+ pub struct Tallies {
+-    /// (Known, Assumed, Unknown) of everything that is not an item.
++    /// (Known, Assumed, Unknown) of the job's.
+     pub building: (usize, usize, usize),
+-    /// (Known, Assumed, Unknown) of the items.
++    /// (Known, Assumed, Unknown) of the tables'.
+     pub chest: (usize, usize, usize),
+ }
+ 
+@@ -388,16 +387,50 @@ impl Tallies {
+     }
+ }
+ 
+-/// How many values stand at each status, the building and the tool chest apart.
+-pub fn tallies(job: &mut Job, elements: &[ElementRows]) -> Tallies {
+-    let in_chest: Vec<bool> = elements.iter().map(|e| job.find(&e.path).is_some_and(|at| job.world.get::<crate::Item>(at).is_some())).collect();
++/// **The rows of the job's tables that nothing of the job uses, by path** (call 473 point 5): an item nothing set down follows,
++/// a type nothing drawn is of, a material no line buys. Everything else is the job's: what is drawn or set down, the job itself,
++/// and every row of a table that something uses. (An assembly is read and never counted, and a shape and a rule hold no row of
++/// their own.) Whatever counts or lists by certainty asks here.
++pub fn of_the_tables(job: &mut Job, elements: &[ElementRows]) -> std::collections::HashSet<String> {
++    let bought: std::collections::HashSet<String> = crate::export::yard_rows(&estimate(job)).into_iter().map(|row| row.0).collect();
++    let followed: std::collections::HashSet<String> = {
++        let mut q = job.world.query::<&crate::Placed>();
++        q.iter(&job.world).filter_map(|p| p.item.clone()).collect()
++    };
++    let drawn_of: std::collections::HashSet<String> = {
++        let mut q = job.world.query::<(Option<&crate::Wall>, Option<&crate::Floor>, Option<&crate::Opening>, Option<&crate::Segment>, Option<&crate::Stood>)>();
++        q.iter(&job.world)
++            .filter_map(|(w, f, o, s, p)| w.map(|x| &x.type_name).or(f.map(|x| &x.type_name)).or(o.map(|x| &x.type_name)).or(s.map(|x| &x.type_name)).or(p.map(|x| &x.type_name)))
++            .filter_map(|v| v.value.clone())
++            .collect()
++    };
++    elements
++        .iter()
++        .filter(|el| match el.kind {
++            Kind::Material => !bought.contains(&el.name),
++            Kind::Type if job.find(&el.path).is_some_and(|at| job.world.get::<crate::Item>(at).is_some()) => !followed.contains(&el.path),
++            Kind::Type => !drawn_of.contains(&el.path),
++            _ => false,
++        })
++        .map(|el| el.path.clone())
++        .collect()
++}
++
++/// The counts of the elements, those named in `tables` apart from the rest.
++pub fn split(elements: &[ElementRows], tables: &std::collections::HashSet<String>) -> Tallies {
+     let (mut building, mut chest) = (Vec::new(), Vec::new());
+-    for (e, is) in elements.iter().zip(in_chest) {
+-        if is { chest.push(e.clone()) } else { building.push(e.clone()) }
++    for e in elements {
++        if tables.contains(&e.path) { chest.push(e.clone()) } else { building.push(e.clone()) }
+     }
+     Tallies { building: tally(&building), chest: tally(&chest) }
+ }
+ 
++/// How many values stand at each status, the job's and the tables' apart.
++pub fn tallies(job: &mut Job, elements: &[ElementRows]) -> Tallies {
++    let tables = of_the_tables(job, elements);
++    split(elements, &tables)
++}
++
+ /// A sum over part of the job, honest about what it could not include.
+ #[derive(Clone, Debug, PartialEq)]
+ pub struct Sum {
+diff --git a/crates/world/tests/call473o.rs b/crates/world/tests/call473o.rs
+new file mode 100644
+index 0000000..78dac05
+--- /dev/null
++++ b/crates/world/tests/call473o.rs
+@@ -0,0 +1,36 @@
++//! The job's counts are the job's (call 473 point 5, contract 473O). Every figure made up.
++
++use buildos_world::{editing as ed, starter, view, Job, Status};
++
++const ASSUMED: ed::Entered<'static> = ed::Entered { status: Status::Assumed, source: "made-up sketch" };
++
++fn counts(job: &mut Job) -> view::Tallies {
++    let elements = view::elements(job);
++    view::tallies(job, &elements)
++}
++
++/// A new job as the window starts one: the starter's assemblies and the materials they are made of, nothing drawn. Nothing of
++/// it is the job's yet; a wall brings its level, its type and itself, and nothing else of the tables.
++#[test]
++fn a_new_job_counts_what_it_holds_and_not_the_price_list() {
++    let mut job = Job::new("Counts (not a real job)", "test", "test");
++    starter::start(&mut job).unwrap();
++    let new = counts(&mut job);
++    assert_eq!(new.building, (0, 0, 0), "nothing is drawn");
++    assert!(new.chest.2 > 0, "the price list's prices are the tables'");
++
++    // A level (elevation, height) and a type nothing is drawn of yet.
++    let level = ed::storey(&mut job, "ground", "0 ft", "9 ft", ASSUMED).unwrap();
++    let wt = ed::wall_type(&mut job, "Wall 6 in", "6 in", ASSUMED).unwrap();
++    let typed = counts(&mut job);
++    assert_eq!(typed.building, (0, 2, 0));
++    assert_eq!(typed.chest, (new.chest.0, new.chest.1 + 1, new.chest.2));
++
++    // One wall of it: the type's thickness is now the job's, with the wall's own 8 Assumed and 1 Known.
++    ed::walls(&mut job, &level, &wt, &[[0.0, 0.0], [20.0, 0.0]], false, ed::Top::Height("8 ft"), ASSUMED).unwrap();
++    let drawn = counts(&mut job);
++    assert_eq!(drawn.building, (1, 11, 0));
++    assert_eq!(drawn.chest, new.chest);
++    let elements = view::elements(&mut job);
++    assert_eq!(drawn.total(), view::tally(&elements), "the two make the whole count");
++}
+diff --git a/demos/README.md b/demos/README.md
+index 73bdb45..e2ea9eb 100644
+--- a/demos/README.md
++++ b/demos/README.md
+@@ -141,6 +141,8 @@ demos/maker-model.sh       # a maker's model brought in as an item (call 214, co
+ demos/maker-shape.sh       # a maker's OBJ or STEP model imported as an item (calls 307 to 317): made-up files in demos/maker-shape/; an OBJ said to be in cm and to stand on y comes in as 30 x 20 x 18 in, each Assumed and naming the file and that the person said the unit; with no unit it comes in Unknown, nothing guessed; a STEP box in mm is 23 5/8 x 19 11/16 x 33 7/16 in, and a part with arcs is read; a file stated in inches is read in inches; where a size could be wrong without a word it is given no size and the reason is said (two units, a flat body, a line not read, quoted with its number) or the file is refused (no --as, a file cut short, a file that is not what its ending says, the same name twice); the saved job is unchanged in form
+ demos/maker-dwg.sh         # a maker's DWG model imported as an item (call 320): sixteen made-up files in demos/maker-dwg/; a box of 3D faces saved as AutoCAD 2000 in inches comes in as 24 x 18 x 34.5 in, each Assumed and naming the file; millimetres and feet stated are read; no unit stated is Unknown until said; a block is read where it is set and as it is stretched, turned and tilted; lines, circles, texts and notes are left out of the sizes and counted; a sheet for printing is left out; a solid, or a mesh in a 2000 file, leaves the sizes Unknown and says why; a drawing with no body, a file with nothing read and one cut short are refused and the job is untouched
+ demos/kind.sh              # what a file is (call 242 point 1): `buildos kind <file> ...` says one line to a file by the one rule the window's Bring in list also calls: a plan (with its measured marks, a picture, a CAD drawing), a scan, a designer's or a maker's model, a price list or a prior estimate by each table's own headings, my database, a field sheet, a job; a file with the wrong ending not read with the reader's reason; no file changed; the five library files print for the lead's ruling
++demos/jobcounts.sh       # the job's counts are the job's (call 473): the starter in and nothing drawn counts nothing of the job; a wall, an item set down and a material bought each bring their own values in, and leave the tables
++demos/jobcountsw.sh      # the same job in the window (call 473): the heading and Open items count the job; the tool chest and the bench say the tables' own
+ demos/judged-1125.sh       # what the command-line judge of 2026-11-25 found, fixed (call 206): nothing typed on a line lost unsaid when an assembly or an item's pricing changes (a quantity of 7 on a $1,000.00 line: $7,000.00 named); a shape held inside its item's box at the item's own sizes; a model brought into a job with a building (the level at the job's height is the job's, and the living room 614.72 SF to 365.72 SF is named); and the words and refusals of points 4 to 14
+ demos/judged-1125b.sh      # what the second command-line judge found (2026-11-25), fixed (call 213): an item renamed to a material's name refused and the job as it was; how far a run stands off its connection measured (2 3/8 in, not the 3 in the connection moved), a run carried farther said, a run brought onto its connection said joined; a run over a waste connection named by takeoff and joined, going on 18 in inside, by the clash; connect refused 1/2 in outside, naming the connection; a size typed at the command line saying so, the same size again no check, Known with how sure and where from; a turn said from 0 to 360; lengths written as lengths are (1/2 in, 5 1/2 in, 3 ft 6 in, 3'6"); a connection's size saying it was typed; a model 9 ft above the top of the job's highest level flagged; a lone fixture brought as only its runs; three shapes kept and all three written out; a figure refused on the item first; a block with no thickness or written backwards refused
+ demos/planw.sh             # the same in the window, on a real scanned sheet and on a vector plan; pictures in demos/captured/plan
+diff --git a/demos/jobcounts.md b/demos/jobcounts.md
+new file mode 100644
+index 0000000..6ec72d8
+--- /dev/null
++++ b/demos/jobcounts.md
+@@ -0,0 +1,47 @@
++# The job's counts are the job's (call 473 point 5, contract 473O)
++
++`demos/jobcounts.sh`. From an empty job at the command line, the starter brought in; every
++figure made up. A value is the job's when its model or price rests on it: what is drawn or set
++down, the job itself, and an item, type or material that something of the job uses. Everything
++else is the tables'. `show` says the job's count (`in the building:`), then the tables'
++(`in the tool chest:`), and the two make its total line. Figures are (Known, Assumed, Unknown).
++
++## Worked by hand
++
++The tables, nothing drawn:
++
++- 57 starter items, each: trade, drawn as, category (3 Known); width, depth, height
++  (3 Assumed); maker, model (2 Unknown): **171, 171, 114**.
++- 65 materials the starter's assemblies are made of: 65 prices Unknown; 30 carry an order
++  figure, 8 Known and 22 Assumed: **8, 22, 65**.
++- Together **179, 193, 179**. The job: **0, 0, 0**.
++
++| step | the job | the tables |
++|---|---|---|
++| 1 the starter in, nothing drawn | 0, 0, 0 | 179, 193, 179 |
++| 2 a level: elevation and height, both Assumed | 0, 2, 0 | 179, 193, 179 |
++| 3 a wall type, nothing drawn of it: its thickness | 0, 2, 0 | 179, 194, 179 |
++| 4 one wall of it, 20 LF, 8 ft high | 1, 11, 0 | 179, 193, 179 |
++
++Step 4: the level's 2 Assumed, the type's thickness (now the job's) and the wall's 8 Assumed
++(type, wall line, height; face area, height, net area, plan length, thickness) and 1 Known
++(opening area 0).
++
++**5, a refrigerator set down.** The thing adds 1 Known (what it is) and 7 Assumed (position,
++height above its level, size; depth, height, plan area, width). Its item's 3 Known, 3 Assumed
++and 2 Unknown leave the tables. Job **5, 21, 2**; tables **176, 190, 177**.
++
++**6, an item of my own, never set down** (a bench, three sizes Assumed, maker and model not
++chosen). Job unchanged, **5, 21, 2**; tables +3 Known, +3 Assumed, +2 Unknown:
++**179, 193, 179**.
++
++**7, the refrigerator taken off.** Job back to **1, 11, 0**; tables **182, 196, 181**.
++
++**8, a line on the wall, made of a material.** A material line "Blocking", its quantity the
++wall's net area (1 Assumed), no price: the wall gains cost code, unit cost, extension, comes to
++(detail) and comes to (detail rate), 5 Unknown. Job **1, 12, 5**.
++
++**9, the line is made of "Gravel base, 4 in".** The line's unit cost row (1 Unknown) goes; it
++gains "made of" and the material's order figure (2 Known) and what to order (1 Assumed). The
++material is now bought: its order figure (1 Known) and price (1 Unknown) come to the job.
++Job **4, 13, 5**; tables **181, 196, 180**.
+diff --git a/demos/jobcounts.sh b/demos/jobcounts.sh
+new file mode 100755
+index 0000000..0050773
+--- /dev/null
++++ b/demos/jobcounts.sh
+@@ -0,0 +1,47 @@
++#!/usr/bin/env bash
++# The job's counts are the job's (call 473 point 5, contract 473O). Every figure is worked by hand in demos/jobcounts.md.
++# Run from the repository root:  demos/jobcounts.sh
++set -euo pipefail
++cd "$(dirname "$0")/.."
++if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos; fi
++P="${BUILDOS_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/buildos"
++T="$(mktemp -d)"
++trap 'rm -rf "$T"' EXIT
++A=(--status Assumed --source "made-up sketch")
++J="$T/counts.json"
++FAILED=0
++counts() { "$P" show "$J" | awk '/^  in the building: / {sub(/^ *in the building: /,""); gsub(/[^0-9 ]/,""); b=$1" "$2" "$3} /^  in the tool chest: / {sub(/^ *in the tool chest: /,""); gsub(/[^0-9 ]/,""); c=$1" "$2" "$3} END {print b" | "c}'; }
++check() { # check <step> <what the job and the tables should be>
++  local got; got="$(counts)"
++  if [ "$got" = "$2" ]; then echo "PASS $1: job | tables = $got"; else echo "FAIL $1: job | tables = $got, by hand $2"; FAILED=1; fi
++}
++first() { grep -oE "$1-[0-9]+" <<<"$("$P" show "$J")" | head -1; }
++
++"$P" new "$J" "Counts (not a real job)" >/dev/null
++"$P" import items "$J" starter >/dev/null
++"$P" import assemblies "$J" starter >/dev/null
++check s1 "0 0 0 | 179 193 179"
++"$P" level "$J" ground --elevation "0 ft" --height "9 ft" "${A[@]}" >/dev/null
++L="$(first level)"
++check s2 "0 2 0 | 179 193 179"
++TY="$("$P" type "$J" wall "Wall 6 in" --thickness "6 in" "${A[@]}" | grep -oE 'type-[0-9]+' | head -1)"
++check s3 "0 2 0 | 179 194 179"
++"$P" wall "$J" "$L" "$TY" --points "0,0 20,0" --height "8 ft" "${A[@]}" >/dev/null
++W="$(first wall)"
++check s4 "1 11 0 | 179 193 179"
++"$P" place "$J" "$L" Refrigerator --at "5,3" "${A[@]}" >/dev/null
++X="$(first equipment)"
++check s5 "5 21 2 | 176 190 177"
++printf '%s\n' "$(head -1 library/items.csv)" '"Made-up bench",12 Furnishings,furnishing,table,48 in,Assumed,made up,18 in,Assumed,made up,18 in,Assumed,made up,,Unknown,not chosen,,Unknown,not chosen,,Unknown,not said,,,Unknown,not said' > "$T/bench.csv"
++"$P" import items "$J" "$T/bench.csv" >/dev/null
++check s6 "5 21 2 | 179 193 179"
++"$P" remove "$J" "$X" >/dev/null
++check s7 "1 11 0 | 182 196 181"
++"$P" line "$J" "$W" "Blocking" net_area --cost-type material >/dev/null
++check s8 "1 12 5 | 182 196 181"
++"$P" set "$J" "$W" made_of "Gravel base, 4 in" --line "Blocking" >/dev/null
++check s9 "4 13 5 | 181 196 180"
++# The total line is the two added.
++SUM="$(counts | awk '{printf "%d Known, %d Assumed, %d Unknown", $1+$5, $2+$6, $3+$7}')"
++grep -qxF "$SUM" <<<"$("$P" show "$J")" && echo "PASS s10: the total is $SUM" || { echo "FAIL s10: no total line $SUM"; FAILED=1; }
++[ "$FAILED" = 0 ] && echo "jobcounts: all pass" || { echo "jobcounts: FAILED"; exit 1; }
+diff --git a/demos/jobcountsw.sh b/demos/jobcountsw.sh
+new file mode 100755
+index 0000000..f0b2d3e
+--- /dev/null
++++ b/demos/jobcountsw.sh
+@@ -0,0 +1,65 @@
++#!/usr/bin/env bash
++# The job's counts are the job's, in the window (call 473 point 5, contract 473O; the figures are worked in demos/jobcounts.md,
++# steps 1 to 5). The real program and a real pointer on a virtual display. The job is made at the command line: the starter in,
++# a level, one wall 20 LF and one refrigerator set down. Job (5, 21, 2); tables (176, 190, 177). Every figure is made up.
++#
++# Run from the repository root:  [BUILDOS_BIN=<folder>] demos/jobcountsw.sh [folder for the pictures]
++set -euo pipefail
++cd "$(dirname "$0")/.."
++for tool in xvfb-run xdotool python3; do
++  command -v "$tool" >/dev/null || { echo "demos/jobcountsw.sh needs $tool, which is not installed"; exit 2; }
++done
++ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
++[ -e "$ICD" ] || { echo "demos/jobcountsw.sh needs a Vulkan driver; none at $ICD (set VK_ICD_FILENAMES)"; exit 2; }
++if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
++P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"; APP="${BUILDOS_BIN:-$PWD/target/debug}/buildos-app"
++OUT="${1:-$PWD/demos/captured/jobcountsw}"; mkdir -p "$OUT"
++T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
++FAILS=0
++check() { if [ "$2" = yes ]; then echo "PASS $1: $3"; else echo "FAIL $1: $3"; FAILS=$((FAILS + 1)); fi; }
++words_in() { awk -F'\t' -v w="$3" -v n="$2" '$1=="text" && $2==n && $3==w {f=1} END {exit !f}' "$1" && echo yes || echo no; }
++A=(--status Assumed --source "made-up sketch"); J="$T/counts.json"
++"$P" new "$J" "Counts (not a real job)" >/dev/null
++"$P" import items "$J" starter >/dev/null
++"$P" import assemblies "$J" starter >/dev/null
++"$P" level "$J" ground --elevation "0 ft" --height "9 ft" "${A[@]}" >/dev/null
++L="$(grep -oE 'level-[0-9]+' <<<"$("$P" show "$J")" | head -1)"
++TY="$("$P" type "$J" wall "Wall 6 in" --thickness "6 in" "${A[@]}" | grep -oE 'type-[0-9]+' | head -1)"
++"$P" wall "$J" "$L" "$TY" --points "0,0 20,0" --height "8 ft" "${A[@]}" >/dev/null
++"$P" place "$J" "$L" Refrigerator --at "5,3" "${A[@]}" >/dev/null
++
++cat > "$T/session.sh" <<WRAP
++#!/bin/bash
++export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD" JOB="$J"
++. "$PWD/demos/window.sh"
++keep_map() { sleep 3; cp "\$T/map.txt" "\$T/map-\$1.txt"; }
++bash -n "$T/steps.sh" || { echo "FAIL: this session's steps do not parse; none of them ran"; exit 3; }
++. "$T/steps.sh"
++WRAP
++chmod +x "$T/session.sh"
++cat > "$T/steps.sh" <<'STEPS'
++open_window "$JOB"
++sleep 8; park
++sheet "Estimate"; sleep 5; park
++shot; keep_map open                        # 01 the heading and Open items
++on "All items"; sleep 3; park
++shot; keep_map items                       # 02 the tool chest, with the tables' own count
++on "Change item Refrigerator"; sleep 6; park
++on "Bench"; sleep 8; park
++shot; keep_map bench                       # 03 the bench, with the item's own count
++close_window
++STEPS
++rm -f "$T/missing.txt"
++timeout 1800 xvfb-run -a -s "-screen 0 2500x980x24" "$T/session.sh" || true
++if [ -s "$T/missing.txt" ]; then echo "FAIL: the session stopped: a control it was to click was not on screen"; cat "$T/missing.txt"; fi
++if grep -q "panicked" "$T/app.log"; then echo "FAIL: the program panicked"; grep -A3 panicked "$T/app.log" | head; exit 1; fi
++echo "  pictures in $OUT"
++for f in open items bench; do [ -f "$T/map-$f.txt" ] && cp "$T/map-$f.txt" "$OUT/" || : > "$T/map-$f.txt"; done
++chips="$(awk -F'\t' '$1=="text" && $2=="sheet" && $3 ~ /^[0-9,]+ (values? known|assumed|unknown)$/ {print $3}' "$T/map-open.txt" | tr '\n' ';')"
++check w1 "$([ "$(words_in "$T/map-open.txt" sheet "5 values known")$(words_in "$T/map-open.txt" sheet "21 assumed")$(words_in "$T/map-open.txt" sheet "2 unknown")" = yesyesyes ] && echo yes || echo no)" "the heading says 5 values known, 21 assumed, 2 unknown (worked by hand): $chips"
++RANGE="$(awk -F'\t' '$1=="text" && $2=="sheet" && $3 ~ /Range, 30 in|Dishwasher|Gravel base/' "$T/map-open.txt" | wc -l)"
++FRIDGE="$(awk -F'\t' '$1=="text" && $2=="sheet" && $3 ~ /Refrigerator, maker/' "$T/map-open.txt" | wc -l)"
++check w2 "$([ "$RANGE" = 0 ] && [ "$FRIDGE" -ge 1 ] && echo yes || echo no)" "Open items names the refrigerator set down ($FRIDGE) and no row nothing uses ($RANGE)"
++check w3 "$(words_in "$T/map-items.txt" model "Not in the job: 190 assumed, 177 unknown")" "the tool chest says the tables' own: Not in the job: 190 assumed, 177 unknown"
++check w4 "$(words_in "$T/map-bench.txt" model "This item: 3 assumed, 2 unknown")" "the bench says the item's own: This item: 3 assumed, 2 unknown"
++[ "$FAILS" = 0 ] && echo "jobcountsw: all pass" || { echo "jobcountsw: $FAILS FAILED"; exit 1; }
+diff --git a/demos/pricedas2.sh b/demos/pricedas2.sh
+index 1773ffc..1361aaf 100755
+--- a/demos/pricedas2.sh
++++ b/demos/pricedas2.sh
+@@ -145,7 +145,9 @@ check m5b "$([ "$(all "$OUT" "rooms are priced as" "Room, hardwood floor")" = ye
+ shows() { local X="$1" J="$2"; { "$X" show "$J" 2>&1; for t in $(grep -oE 'type-[0-9]{4}' <(cat "$J") | sort -u); do "$X" show "$J" "$t" 2>&1; done; } | sed -E "${3:-}" | sha256sum | cut -c1-16; }
+ # A floor laid by its walls says which line of them it is measured to (contract 452C2): the cottage's floor has one value more, center lines,
+ # Assumed, so the job counts 199 Assumed and not 198. With that value taken back out, the mark is as it was.
+-EDGE='/~ edge +center lines$/d; /floor 1 edge: center lines/d; s/199 ([Aa])ssumed/198 \1ssumed/'
++# The job's own count (call 473, contract 473O) leaves out the 65 starter materials nothing here buys: in the building 12 Known,
++# 199 Assumed, 65 Unknown became 4, 177, 0, and those 8, 22 and 65 are the tables'. Nothing else of the cottage's show moved.
++EDGE='/~ edge +center lines$/d; /floor 1 edge: center lines/d; s/199 ([Aa])ssumed/198 \1ssumed/; s/177 assumed/176 assumed/'
+ "$P" sample "$T/sample.json" >/dev/null 2>&1
+ SUM1="$(shows "$P" "$T/plain.json")"; SUM2="$(shows "$P" "$T/sample.json")"
+ if [ -n "${BUILDOS_OLD:-}" ]; then
+@@ -154,7 +156,7 @@ if [ -n "${BUILDOS_OLD:-}" ]; then
+ else
+   # The cottage's mark was 7edf8891d0e57c43 (before call 385).
+   SUM0="$(shows "$P" "$T/plain.json" "$EDGE")"
+-  check m5c "$([ "$SUM1" = "bda157e953684d8d" ] && [ "$SUM0" = "ae0b5460b79f22d5" ] && [ "$SUM2" = "abe1c2cbba0c2bb0" ] && echo yes || echo no)" "no rule said, whole and type by type (sha256 begins): cottage $SUM1 (the mark is bda157e953684d8d: contract 452C2 made the floor's edge a row of show, and call 409 changed the job's id, its first line; 08b2ee452ad6464d with 452C2 alone; without the value that says what its floor is measured to $SUM0, which is call 409's own mark, b469ed6a6abdda80 before it; 803216f6434cdaf9 before contract 410D added two assemblies and two materials and gave a plane's sheathing its waste; 51ff7986b45f4bd9 before call 433 showed an ordered-at in full, 8ce072f6a280bdcd before contract 411D, cf2840bf9974c11d before contract 410C, 66312e3e85d381f8 before contract 410B, 921f28dbadf97a35 before call 410, 993d91f7bca1b547 before call 402), sample house $SUM2 (was ee255ce516be8694 before call 409)"
++  check m5c "$([ "$SUM1" = "c8af37f19f47054a" ] && [ "$SUM0" = "2a9ce523fe76398f" ] && [ "$SUM2" = "abe1c2cbba0c2bb0" ] && echo yes || echo no)" "no rule said, whole and type by type (sha256 begins): cottage $SUM1 (the mark is c8af37f19f47054a; bda157e953684d8d before contract 473O counted the job apart from its tables: contract 452C2 made the floor's edge a row of show, and call 409 changed the job's id, its first line; 08b2ee452ad6464d with 452C2 alone; without the value that says what its floor is measured to $SUM0, which was ae0b5460b79f22d5 before contract 473O, call 409's own mark, b469ed6a6abdda80 before it; 803216f6434cdaf9 before contract 410D added two assemblies and two materials and gave a plane's sheathing its waste; 51ff7986b45f4bd9 before call 433 showed an ordered-at in full, 8ce072f6a280bdcd before contract 411D, cf2840bf9974c11d before contract 410C, 66312e3e85d381f8 before contract 410B, 921f28dbadf97a35 before call 410, 993d91f7bca1b547 before call 402), sample house $SUM2 (was ee255ce516be8694 before call 409)"
+ fi
+ 
+ # ---- m6. One thing is said to be priced one way ----
