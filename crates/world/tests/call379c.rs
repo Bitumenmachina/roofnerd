@@ -234,3 +234,43 @@ fn who_is_working_is_said_once_and_read_back() {
     assert_eq!(division_of_words("electrician"), Some(Division::Electrical));
     assert_eq!(division_of_words("Ott and Sons"), None);
 }
+
+/// The day a value was measured is the value's own (call 474): a value measured in the copy is one change, never three,
+/// its day comes with it when it is taken, and the job's own day stays where the job's value stays.
+#[test]
+fn the_day_a_value_was_measured_follows_its_value() {
+    use buildos_world::measured;
+    let row = |job: &mut Job, level: &str| view::elements(job).into_iter().find(|e| e.path == level).unwrap().rows.into_iter().find(|r| r.label == "level height").unwrap();
+    let read = |job: &mut Job, level: &str, reading: ed::Reading, who: &str, day: &str| measured::on_day(job, day, |job| ed::measure(job, level, "level height", reading, None, who)).unwrap();
+    let on = |job: &mut Job, level: &str, who: &str, day: &str| read(job, level, ed::Reading::Same, who, day);
+
+    let mut h = house();
+    let mut c = sent(&mut h.job);
+    on(&mut c, &h.level, "AR with the laser", "2026-12-20");
+    let list = compare(&mut h.job, &mut c).unwrap();
+    assert_eq!(list.changes.len(), 1, "{:?}", list.changes.iter().map(|x| x.said()).collect::<Vec<_>>());
+    let done = take(&mut h.job, &mut c, &Which::All).unwrap();
+    assert_eq!((done.taken.len(), done.left.len()), (1, 0));
+    let r = row(&mut h.job, &h.level);
+    assert_eq!(measured::day_of(&mut h.job, &r).as_deref(), Some("2026-12-20"), "{r:?}");
+    assert!(compare(&mut h.job, &mut c).unwrap().changes.is_empty(), "taken, the copy and the job agree");
+
+    // Found as drawn by both: no difference, and each keeps its own day.
+    let mut h = house();
+    let mut c = sent(&mut h.job);
+    on(&mut c, &h.level, "AR with the laser", "2026-12-20");
+    on(&mut h.job, &h.level, "JM with the tape", "2026-12-22");
+    assert!(compare(&mut h.job, &mut c).unwrap().changes.is_empty());
+    let r = row(&mut h.job, &h.level);
+    assert_eq!(measured::day_of(&mut h.job, &r).as_deref(), Some("2026-12-22"));
+
+    // Measured in both and read differently: one thing both changed, left for a hand, and the job's own day stands.
+    let mut h = house();
+    let mut c = sent(&mut h.job);
+    read(&mut c, &h.level, ed::Reading::Length("8 ft 1 in"), "AR with the laser", "2026-12-20");
+    read(&mut h.job, &h.level, ed::Reading::Length("8 ft 2 in"), "JM with the tape", "2026-12-22");
+    let done = take(&mut h.job, &mut c, &Which::All).unwrap();
+    assert_eq!((done.list.changes.len(), done.list.count(Word::BothChanged), done.taken.len()), (1, 1, 0));
+    let r = row(&mut h.job, &h.level);
+    assert_eq!(measured::day_of(&mut h.job, &r).as_deref(), Some("2026-12-22"));
+}

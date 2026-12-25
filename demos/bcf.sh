@@ -140,7 +140,8 @@ python3 -I - "$T/holes.json" "$T/issues.json" <<'PY' || exit 1
 import json, sys
 h = json.load(open(sys.argv[1])); p = json.load(open(sys.argv[2]))
 assert len(h) == 60 and sum(x["type"] == "Hole to cut" for x in h) == 47 and sum(x["type"] == "Clash" for x in h) == 11
-assert all(x["type"] == "Clash" for x in p)
+# Without --holes none is a hole: eleven in the same space and two in a door's way (calls 467, 474).
+assert sorted(x["type"] for x in p) == ["Clash"] * 11 + ["In a door's way"] * 2
 assert [x["title"] for x in h[:13]] == [x["title"] for x in p]
 print("60 = 13 + 47 (11 in the same space, 2 in a door's way), the 47 of their own kind; without --holes none is")
 PY

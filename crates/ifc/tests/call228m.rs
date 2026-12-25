@@ -92,6 +92,7 @@ fn every_id_in_the_issue_list_is_the_id_the_ifc_file_gives_a_thing_of_the_same_n
     let title = write::job_title(&mut job);
     let w = bcf::export(&mut job, true, WHEN).unwrap();
     let (placed, _) = buildos_world::building::placements(&mut job);
+    let doors = buildos_world::view::elements(&mut job);
     let mut said_otherwise = 0;
     let mut checked = 0;
     for i in &w.issues {
@@ -100,9 +101,16 @@ fn every_id_in_the_issue_list_is_the_id_the_ifc_file_gives_a_thing_of_the_same_n
             let line = ifc.lines().find(|l| l.contains(&format!("('{}',", t.id))).unwrap_or_else(|| panic!("{} [{}] is not in the BIM file as {}", t.name, t.path, t.id));
             // The BIM file names a thing by its own name; the clash list says a placed thing with its size and its type, so the name
             // that is held to the file's is the job's own for that path.
-            let own = &placed.iter().find(|p| p.path == t.path).unwrap().name;
-            assert!(line.contains(&step_text(own)), "{} is the id of another thing: {line}", t.id);
-            if *own != t.name {
+            // A door is no placed thing: it is an opening of its wall (call 474), and its own name is the job's for it.
+            let own = match placed.iter().find(|p| p.path == t.path) {
+                Some(p) => p.name.clone(),
+                None => {
+                    assert_eq!(i.sort, Sort::DoorWay, "{} [{}] is no placed thing", t.name, t.path);
+                    doors.iter().find(|e| e.path == t.path && e.kind == Kind::Door).unwrap().name.clone()
+                }
+            };
+            assert!(line.contains(&step_text(&own)), "{} is the id of another thing: {line}", t.id);
+            if own != t.name {
                 said_otherwise += 1;
             }
             checked += 1;
@@ -142,7 +150,11 @@ fn the_view_looks_at_the_place_from_outside_both_things_with_both_in_it() {
         let off = [to[0] - along * i.direction[0], to[1] - along * i.direction[1], to[2] - along * i.direction[2]];
         assert!(len(off) < 0.3048, "{}: the place is {} m off the line of sight", i.title, len(off));
         for t in &i.things {
-            let p = placed.iter().find(|p| p.path == t.path).unwrap();
+            // The door of a thing in a door's way is an opening of its wall, no placed thing (call 474): the thing in its way is held to this.
+            let Some(p) = placed.iter().find(|p| p.path == t.path) else {
+                assert_eq!(i.sort, Sort::DoorWay, "{} [{}] is no placed thing", t.name, t.path);
+                continue;
+            };
             let (lo, hi) = clash::extent(p).unwrap();
             let feet = [i.eye[0] / 0.3048, i.eye[1] / 0.3048, i.eye[2] / 0.3048];
             let inside = (0..3).all(|k| feet[k] >= lo[k] && feet[k] <= hi[k]);
@@ -160,7 +172,9 @@ fn the_view_looks_at_the_place_from_outside_both_things_with_both_in_it() {
 fn holes_go_out_only_when_asked_each_of_its_own_kind() {
     let mut job = sample::house_priced();
     let plain = bcf::export(&mut job, false, WHEN).unwrap();
-    assert!(plain.issues.iter().all(|i| i.sort == Sort::Clash));
+    // Without holes asked for none is a hole: eleven in the same space and two in a door's way (calls 467, 474).
+    assert!(plain.issues.iter().all(|i| i.sort != Sort::Hole));
+    assert_eq!((plain.issues.iter().filter(|i| i.sort == Sort::Clash).count(), plain.issues.iter().filter(|i| i.sort == Sort::DoorWay).count()), (11, 2));
     let w = bcf::export(&mut job, true, WHEN).unwrap();
     assert_eq!(w.issues.len(), 13 + 47);
     assert_eq!(w.issues.iter().filter(|i| i.sort == Sort::Hole).count(), 47);

@@ -14,11 +14,11 @@ reader; call 452 rules each, and they are mended before anything new.
 **Who is working** (calls 459, 471). Builders, runners and judges are cloud sessions that
 hand a difference back to the branch (`record/handoff/diffs/`); the lead joins, rules
 and commits. The week's Opus allowance ran out at 05:24 UTC on 2026-12-25 and is back
-at 19:00 UTC; until then every worker is Sonnet. Out now on Sonnet: the second nine
-hand-backs being joined and checked whole (call 467); the window run of 452E; builders
-of 469A, 469H, 469P, 440S1e, 462W, 464F, 452C4, 461A2, 472H, 472T, 472S. Stopped
-mid-work on Opus and to be sent on at 19:03: the first joining run's whole check,
-window groups 1 and 2, builders 464X, 464L, 462R, 464P. Also out on Sonnet: 473L.
+at 19:00 UTC; until then every worker is Sonnet. Handed back on Sonnet and waiting to
+be joined: 469A, 469H, 469P (the pages), 462W (the workbook), 440S1e (the bid). Out
+on Sonnet: the window run of 452E; builders of 464F, 452C4, 461A2, 472T, 472S, 473L.
+Stopped mid-work on Opus and to be sent on at 19:03: the first joining run's whole
+check, window groups 1 and 2, builders 464X, 464L, 462R, 464P.
 
 ## What works, what works in part, what does not
 
@@ -37,12 +37,30 @@ writes the older one. A new job starts priced (contract 400A). A subcontractor's
 request goes out and his bid comes back beside the estimate (a checkpoint, a5f13cc1).
 The window brings in seven kinds of file and writes out fewer than the command line.
 
-**Not yet.** A way for any party but the estimator to open a job. A copy brought back
-with who changed what. Orders, stock on hand, billing. An installer. Items 9 to 12
+A party's copy comes back with what it changed and who changed it, and what both
+changed is left for a hand (a checkpoint, call 474).
+
+**Not yet.** A way for any party but the estimator to open a job in the window. Orders, stock on hand, billing. An installer. Items 9 to 12
 judged fresh.
 
-## What is not right, worst first (calls 452, 455, 462 to 472 have each ruling)
+## What is not right, worst first (calls 452, 455, 462 to 474 have each ruling)
 
+- **The second nine, in as checkpoints, not accepted** (call 474; 98647fb5 to
+  1046c35b and the lead's mend after them): typed points on a wall's face; a tape's
+  reading taken whatever it reads; a run across the joists and a thing in a door's
+  way are clashes; the verify list's dollars; the yard's own units and files; a copy
+  of the job comes back; the bid stands on the request cell for cell; an allowance
+  is carried by choice; the name in one place. `sixteen` is now 945f47204b9a39b0.
+  **Red on them:** `demos/page.sh` s1 (a party's verify rows are 84 against the
+  sheet's 92: with the pages' join); the window crate's one test of call 470;
+  `quietw` and `vocab4w` hold the old counts of clashes and have not been run. The
+  whole check has not been run on them as committed.
+- **The house drawn as it is built, a checkpoint** (19dc4f9b, contract 472H): corner
+  boards, casings, gutters, caps, walls as one outline on a plan, brick returning at
+  a corner. Still not right from the seats: no drip edge, lintel, sill or downspouts;
+  a duct of the sample stands 2 3/16 in through its roof (the sample's run, the
+  lead's); a selected thing's colour, the fascia's corner, a window's sash and a
+  door's swing on a plan were asked late and are not in it.
 - **In as checkpoints from cloud builders, not accepted** (call 463; 27858f6e to
   e3ff5396): a plan drawn with both faces of its walls gives its walls; the
   architect's walls come in from IFC; the database workbook comes back changed; a
@@ -159,6 +177,16 @@ judged fresh.
   one test and on nothing before it; no commit since the eight has passed it. The
   last commit that passed the commit's check is f6bc88ed. `waysw` PASS with its last
   session whole (call 473).
+- **By a cloud runner, on the second nine joined over 0d82dac2:** the whole check
+  **FAIL** (1 h 58 min): the model 1,100 passed; the command line 4 failed and the BIM
+  file 4 failed (counts the two new clashes move, since set, and three since mended);
+  93 of 103 demonstrations; gates and licences pass. After its last step the tests of
+  the model, the command line and the window: 1,436 passed, 1 failed (call 470's).
+- **By the lead, on the ten as committed (1046c35b) and the mend after:** both
+  programs build; the window crate's tests, 163 passed, 1 failed (call 470's); the
+  copy-back's tests 11 of 11 and the BIM file's issue tests 8 of 8; `copyback` and
+  `bcf` exit 0. On 19dc4f9b before them: `builtw`, `trimw`, `dressw` PASS, each on
+  its first run, pictures read.
 - Accepted: contract 400A, the move to the root, the rename (call 447); the pieces of
   calls 417, 422, 426 and 439. The bid and the mends of call 452 are checkpoints.
 

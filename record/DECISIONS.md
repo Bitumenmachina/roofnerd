@@ -22539,3 +22539,88 @@ PASS on its first run, session d to its end this time ("FLYOUT: Wall
 39.00, 253.00, 84.00 by 78.00"), its third picture taken and read: the
 tools list opened from the dock at the largest lettering on a 1024 by
 768 screen, every tool's word whole.
+
+## Call 474: the second nine hand-backs, as built and as ruled (2026-12-25)
+
+Ten commits, 98647fb5 to 1046c35b, one contract a commit and a last one
+for what the joins moved: 452C3, 462M, 462K, 462V, 461S, 379C, 440S1d,
+462A, 409N. Joined by a Sonnet runner under call 467; the ten come to
+exactly its joined difference (the same patch id). **Checkpoints, not
+accepted.** The joined difference was read by the lead for what it
+takes away: 73 tests added, none removed, none skipped, no file
+deleted; sixty existing checks have lines changed, each listed in the
+runner's notes by the decision that moves it.
+
+**What was run** (the runner, on the joined tree over 0d82dac2): the
+whole check, 1 h 58 min, FAIL: the model 1,100 passed; the gates and
+licences pass; 93 demonstrations pass. After its last step the tests
+of the model, the command line and the window: 1,436 passed, 1 failed.
+Here, on the ten as committed: both programs build; the window
+crate's tests, 163 passed and 1 failed (call 470's). The whole check
+has not been run on the ten as committed.
+
+**Rulings made while joining, beside call 467's six.**
+- How two things meet is said by one function (`Between::meets_said`):
+  "in the same space" and by how much, "in the door's way", "across
+  the joists"; the lists and sheets call it. A found door's-way clash
+  reads "One has to move."; a finding asks for no measurement. The
+  heading is "Findings, clashes with all of it Known".
+- `demos/pricedas2.sh` m5c holds the joined program's sums: with the
+  floor's edge taken out they are 409N's own.
+- The CSV's new last column says whether a row is in the total (462A).
+  A line with no cost type has no Amount there; its note has the
+  figure. `demos/div.sh` reads the row to its new end.
+- Two demonstrations rested on the old allowance rule and keep their
+  figures: `gable.sh` gives its corner-board lines a cost type;
+  `proposal.sh` tells the floor to be carried by its lines.
+- 409N: files written under the earlier name are still read (the BIM
+  reader keeps the old set names; a job's id is only a string). Its two
+  eased comparisons with the older program (the header's id and author
+  set aside) stand: they compare what the rename did not touch. The
+  gate's three let-throughs stand. A rename moves the settings folder,
+  and a window's place starts afresh: said in `docs/using.md` when the
+  rename is next used, not before.
+- The runner made one local commit with the hook off; told, not
+  repeated, never pushed; the gates pass on the joined tree.
+
+**Mended by the lead on top of the ten** (one commit).
+1. `demos/copyback.sh` said one value changed on both sides as three.
+   462V keeps the day a value was measured beside the value; 379C's
+   compare walked that record as two more values. Now the day is the
+   value's own: it is no change of its own in the list, and when a
+   value is taken from the copy its day comes with it (`days_come`,
+   `crates/world/src/copyback.rs`); a value the job kept keeps the
+   job's day. Test first, red: `call379c`
+   `the_day_a_value_was_measured_follows_its_value` (one change, the
+   day said after the take, the job's day kept where both read it
+   differently). Both found it as drawn is no difference, as before.
+2. `demos/bcf.sh` step 5 and three tests of `crates/ifc` call228m held
+   that every issue is a clash between two placed things. A thing in a
+   door's way is an issue of its own kind with a door in it, and a
+   door is an opening of its wall. **Expectations moved:** "every
+   issue is a clash" becomes "none is a hole; eleven in the same space
+   and two in a door's way" (the script and the test); the two tests
+   that look a thing up among the placed things take a door by the
+   job's own name for it, and hold the eye's place to the thing in the
+   door's way. The kind stays "In a door's way" in the issues file:
+   "Clearance" is the coordination programs' word
+   (`record/research/survey-words-clash-1211.md`) and the model
+   already uses it for room kept round a thing.
+
+**Still red, and whose.**
+1. `demos/page.sh` s1: a party's verify rows are 84 against the
+   sheet's 92 (462V's findings and foot). With the page's join (469A,
+   469H, 469P): findings are on the page under their own heading.
+2. The window crate's one test of call 470 (contract 452C4).
+3. `quietw.sh` and `vocab4w.sh` hold the old counts of clashes; not
+   run on the ten yet.
+
+**Open points of the nine, ruled.** 462A's second saved value (a
+prior estimate's line says whether it was in the price) stands. The
+window's Carry switch and the words of a line taken off are owed
+(464W). 462V: the verify list takes 15 to 20 s on the assembled sample
+in an unoptimized build; no demonstration hit a time limit; the
+window works the list at every edit, which is owed a measure before it
+is believed. 461S: "shts", "sq yd" and a bare "M" are read; written
+out they are the trade's forms, in the pass of words. 452C3's five new
+public items go on the port map as ours when it can next be run.

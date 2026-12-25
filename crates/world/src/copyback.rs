@@ -24,6 +24,7 @@ use crate::components::*;
 use crate::editing::{self as ed, Entered};
 use crate::file;
 use crate::job::{now, Job};
+use crate::measured::{MeasuredOn, K_MEASURED_ON};
 use crate::units::{self, Len};
 use crate::value::{Status, Val};
 use crate::view;
@@ -756,7 +757,8 @@ fn differences(p: &Pair, base: Option<&Base>) -> (Vec<Change>, usize) {
                     _ => false,
                 }
             });
-            if follows || first == K_SOLVED {
+            // The day a value was measured is the value's own and comes with it (`days_come`): it is no change of its own.
+            if follows || first == K_SOLVED || first == K_MEASURED_ON {
                 continue;
             }
             let mut word = Word::Changed;
@@ -950,6 +952,8 @@ struct Made {
     not: Vec<(usize, String)>,
     /// What came or went with what was taken, and what the copy's thing is called in the job.
     said: Vec<String>,
+    /// The job's path of each of the copy's things, those added with it.
+    paths: HashMap<String, String>,
 }
 
 /// What is known while changes are being made: the job's path of each of the copy's things, and the names given anew.
@@ -1424,6 +1428,7 @@ fn make(job: &mut Job, was: &Things, p: &Pair, changes: &[Change], chosen: &[usi
     }
     made.said = hand.said;
     made.said.dedup();
+    made.paths = hand.map;
     Ok(made)
 }
 
@@ -1567,6 +1572,7 @@ pub fn take(job: &mut Job, copy: &mut Job, which: &Which) -> Result<Taken, Strin
             return Err(why);
         }
     };
+    days_come(job, &p, &made.paths)?;
     // What followed from what was taken, and is now as the copy has it, was not left: a level that stands on the one measured.
     let mut notes = made.said;
     let now = things_of(job)?;
@@ -1585,6 +1591,35 @@ pub fn take(job: &mut Job, copy: &mut Job, which: &Which) -> Result<Taken, Strin
     let mut taken = made.done;
     taken.sort_unstable();
     Ok(Taken { job_cost: money(job).0, list, taken, left, notes })
+}
+
+/// The day a value was measured comes with the value (call 474): where the job now holds a value as this copy
+/// measured it, taken from the copy, the job keeps the copy's day for it. A value the job kept keeps its own day.
+fn days_come(job: &mut Job, p: &Pair, paths: &HashMap<String, String>) -> Result<(), String> {
+    let theirs: Vec<(&String, MeasuredOn)> = p.copy.list.iter().filter_map(|t| {
+        let days = serde_json::from_value::<MeasuredOn>(t.body.get(K_MEASURED_ON)?.clone()).ok()?;
+        Some((paths.get(&t.path)?, days))
+    }).collect();
+    if theirs.is_empty() {
+        return Ok(());
+    }
+    let rows = rows_by_path(job);
+    for (path, days) in theirs {
+        let Some(e) = job.find(path) else { continue };
+        let mut mine = job.world.get::<MeasuredOn>(e).cloned().unwrap_or_default();
+        let was = mine.clone();
+        for (label, t) in days.0 {
+            let came = format!("{}{}", t.source, taken_by(&p.party));
+            let now = rows.get(path).and_then(|r| r.iter().find(|r| r.label == label));
+            if let Some(r) = now.filter(|r| r.status == Status::Known && r.text == t.value && r.basis == came) {
+                mine.0.insert(label, crate::measured::Taken { value: r.text.clone(), source: r.basis.clone(), on: t.on });
+            }
+        }
+        if mine != was {
+            job.put(path, mine)?;
+        }
+    }
+    Ok(())
 }
 
 // ---------------------------------------------------------------- in words
