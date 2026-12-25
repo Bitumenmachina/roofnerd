@@ -89,7 +89,7 @@ index 0000000..dc3f734
 +    }
 +}
 diff --git a/crates/cli/src/main.rs b/crates/cli/src/main.rs
-index 3d839df..91cf3d1 100644
+index ffd8889..e4283ab 100644
 --- a/crates/cli/src/main.rs
 +++ b/crates/cli/src/main.rs
 @@ -43,6 +43,7 @@ macro_rules! say {
@@ -100,7 +100,7 @@ index 3d839df..91cf3d1 100644
  mod drawing;
  mod look;
  mod money;
-@@ -124,7 +125,7 @@ fn carried_said((path, before): (String, String)) -> Vec<String> {
+@@ -152,7 +153,7 @@ fn carried_said(path: &str, was: &mut buildos_world::Job, report: &file::LoadRep
  }
  
  fn usage() -> String {
@@ -109,7 +109,7 @@ index 3d839df..91cf3d1 100644
  }
  
  fn read(path: &str) -> Result<(buildos_world::Job, file::LoadReport), String> {
-@@ -749,6 +750,26 @@ fn run(args: &[String]) -> Result<(), String> {
+@@ -777,6 +778,26 @@ fn run(args: &[String]) -> Result<(), String> {
              say!("{element}{}: {}", line.map(|l| format!(" {l:?}")).unwrap_or_default(), division.said());
              Ok(())
          }
@@ -136,16 +136,16 @@ index 3d839df..91cf3d1 100644
          // A line's cost type; "class" is the word this verb had before and is still taken.
          "cost-type" | "class" | "labor" => {
              let [_, path, element, value, rest @ ..] = args else { return Err(usage()) };
-@@ -811,7 +832,7 @@ fn run(args: &[String]) -> Result<(), String> {
-             }
-             let priced_before = view::estimate(&mut job);
-             let changed = if change { job.change_assembly_said(element, condition, Status::Known, source)? } else { buildos_world::Changed { added: job.apply(element, condition, source)?, ..Default::default() } };
+@@ -841,7 +862,7 @@ fn run(args: &[String]) -> Result<(), String> {
+             // A slab's assembly on a floor by its walls moves it as one on its type does (call 466 point 6).
+             let changed = buildos_world::editing::all_or_nothing(&mut job, |job| if change { job.change_assembly_said(element, condition, Status::Known, source) } else { Ok(buildos_world::Changed { added: job.apply(element, condition, source)?, ..Default::default() }) })?;
+             let followed = buildos_world::editing::floors_followed_said(&mut job);
 -            let buildos_world::Changed { added, taken, took, rewritten, left } = changed;
 +            let buildos_world::Changed { added, taken, took, rewritten, left, trades } = changed;
              job.derive();
              let came_off = view::came_off_said(&priced_before, &mut job);
-             std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
-@@ -832,6 +853,9 @@ fn run(args: &[String]) -> Result<(), String> {
+             // What came in with the new one, and what the two did together (call 480 point 11): said where money moved.
+@@ -868,6 +889,9 @@ fn run(args: &[String]) -> Result<(), String> {
                      say!("  {}: {} to {} ({} to {})", r.line, r.was, r.now, r.was_written, r.now_written);
                  }
              }
@@ -156,10 +156,10 @@ index 3d839df..91cf3d1 100644
                  say!("{} it already had {} left as {}:", if left.len() == 1 { "1 cost line".to_string() } else { format!("{} cost lines", left.len()) }, if left.len() == 1 { "was" } else { "were" }, if left.len() == 1 { "it is" } else { "they are" });
                  for l in &left {
 diff --git a/crates/cli/src/money.rs b/crates/cli/src/money.rs
-index f746598..efd7777 100644
+index 3384401..4466501 100644
 --- a/crates/cli/src/money.rs
 +++ b/crates/cli/src/money.rs
-@@ -501,6 +501,10 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
+@@ -510,6 +510,10 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
          } else if let Some(w) = &waste {
              let _ = writeln!(out, "      {w}");
          }
@@ -666,10 +666,10 @@ index cff7383..a6c56d9 100644
              flags.only(&[])?;
              let (rows, unused) = tables::shapes_out_counted(&mut job);
 diff --git a/crates/world/src/check.rs b/crates/world/src/check.rs
-index 303d91f..718f544 100644
+index 6afe8e2..a8a6720 100644
 --- a/crates/world/src/check.rs
 +++ b/crates/world/src/check.rs
-@@ -504,6 +504,12 @@ pub fn cost(path: &str, kind: Kind, c: &Cost) -> Result<(), String> {
+@@ -507,6 +507,12 @@ pub fn cost(path: &str, kind: Kind, c: &Cost) -> Result<(), String> {
                  _ => {}
              }
          }
@@ -683,10 +683,10 @@ index 303d91f..718f544 100644
              return Err(format!("{what}: is switched off, and only a Labor line can be"));
          }
 diff --git a/crates/world/src/components.rs b/crates/world/src/components.rs
-index 9def5b5..f208c02 100644
+index f4736eb..1d02180 100644
 --- a/crates/world/src/components.rs
 +++ b/crates/world/src/components.rs
-@@ -568,12 +568,16 @@ pub struct CostLine {
+@@ -577,12 +577,16 @@ pub struct CostLine {
      /// stay the line's. Never with `of_material`. Saved only where it is said, so a job saved before reads as it was.
      #[serde(default, skip_serializing_if = "Option::is_none")]
      pub made_of: Option<String>,
@@ -1211,7 +1211,7 @@ index f1ea1e3..d1b876a 100644
          Some(a) if a.off != *off => parts.push(if *off { "switched off".to_string() } else { "switched on".to_string() }),
          None if *off => parts.push("switched off".to_string()),
 diff --git a/crates/world/src/export.rs b/crates/world/src/export.rs
-index f19caeb..f3e499a 100644
+index e713669..aac13c7 100644
 --- a/crates/world/src/export.rs
 +++ b/crates/world/src/export.rs
 @@ -387,6 +387,14 @@ fn note_of(l: &SheetLine) -> String {
@@ -1283,7 +1283,7 @@ index 5bb7e16..ccabe8b 100644
                      let c: PricedAs = parse(&path, &k, v)?;
                      check_priced_as(&path, kind, &c)?;
 diff --git a/crates/world/src/job.rs b/crates/world/src/job.rs
-index bfe8769..833dc95 100644
+index 95f67b4..6b9ceb8 100644
 --- a/crates/world/src/job.rs
 +++ b/crates/world/src/job.rs
 @@ -75,6 +75,8 @@ pub struct Changed {
@@ -1683,10 +1683,10 @@ index 2e87884..6272406 100644
              // on each of them as the line's own (call 419, N3), where the list is the job's own prices. A yard's list
              // brought in under its name has nowhere to hold a quote of a line, and such a row is refused, as before (call
 diff --git a/crates/world/src/view.rs b/crates/world/src/view.rs
-index acc53a3..0bd3379 100644
+index 11ace59..7daebfc 100644
 --- a/crates/world/src/view.rs
 +++ b/crates/world/src/view.rs
-@@ -125,6 +125,7 @@ pub fn elements(job: &mut Job) -> Vec<ElementRows> {
+@@ -126,6 +126,7 @@ pub fn elements(job: &mut Job) -> Vec<ElementRows> {
          let mut q = job.world.query::<(&Node, &Kind, &Supply)>();
          q.iter(&job.world).filter(|(_, k, _)| **k == Kind::Material).map(|(n, _, s)| (n.name.clone(), n.path.clone(), s.clone())).collect()
      };
@@ -1694,7 +1694,7 @@ index acc53a3..0bd3379 100644
      let w = &job.world;
      // How deep each element sits. The tree was checked on load; the step limit is only
      // so that a world built wrongly in code cannot hang a view.
-@@ -249,13 +250,22 @@ pub fn elements(job: &mut Job) -> Vec<ElementRows> {
+@@ -250,13 +251,22 @@ pub fn elements(job: &mut Job) -> Vec<ElementRows> {
                      // Its price is the material's, in the price list (call 384).
                      rows.push(Row { path: p.clone(), label: format!("made of: {}", line.description), text: m.clone(), status: Status::Known, basis: "its price is the material's, in the price list".into(), note: String::new(), derived: false, number: None, unit: String::new() });
                  } else if !line.of_material {
@@ -1718,7 +1718,7 @@ index acc53a3..0bd3379 100644
          if let Some(supply) = w.get::<Supply>(e) {
              if let Some(o) = &supply.order {
                  rows.push(entered(p, "order factor", &o.factor, |x| factor(*x)));
-@@ -350,6 +360,9 @@ pub fn elements(job: &mut Job) -> Vec<ElementRows> {
+@@ -355,6 +365,9 @@ pub fn elements(job: &mut Job) -> Vec<ElementRows> {
                      let what = if o.unit == HOURS { "production rate".to_string() } else { format!("ordered by the {}", o.unit) };
                      extra.push(format!("{what}: {}", stated(o.factor.status, o.factor.value.map(|x| format!("{} {}", factor(x), o.factor.unit)).unwrap_or_default())));
                  }
@@ -1728,7 +1728,7 @@ index acc53a3..0bd3379 100644
                  extra.push(format!("price: {}", stated(line.unit_cost.status, line.unit_cost.value.map(|x| format!("{} {}", num(x), line.unit_cost.unit)).unwrap_or_default())));
                  notes.push(format!("line: {} = {}   ({})", line.description, words(&line.quantity), extra.join("; ")));
              }
-@@ -1563,6 +1576,12 @@ pub struct SheetLine {
+@@ -1730,6 +1743,12 @@ pub struct SheetLine {
      /// The price it is extended at: its own, or its material's. None when its material
      /// cannot be found.
      pub unit_cost: Option<Val<f64>>,
@@ -1741,7 +1741,7 @@ index acc53a3..0bd3379 100644
      /// What it comes to.
      pub amount: Derived,
      /// What it comes to at each supplier's price, when it is made of a material.
-@@ -1809,7 +1828,7 @@ impl Estimate {
+@@ -1988,7 +2007,7 @@ impl Estimate {
      }
  }
  
@@ -1750,15 +1750,15 @@ index acc53a3..0bd3379 100644
      let included: Vec<&Derived> = parts.iter().map(|(_, d)| *d).filter(|d| d.value.is_some()).collect();
      let cents = crate::lines::cents;
      finish_total(MoneyTotal {
-@@ -1916,6 +1935,7 @@ pub fn estimate(job: &mut Job) -> Estimate {
-     let allowance_on: Vec<(String, String, Derived)> = standing.into_iter().filter_map(|e| e.allowance.map(|a| (e.path, e.name, a))).collect();
+@@ -2096,6 +2115,7 @@ pub fn estimate(job: &mut Job) -> Estimate {
+     let allowance_on: Vec<(String, String, Derived)> = standing.into_iter().filter(PricedElement::allowance_in_the_price).filter_map(|e| e.allowance.map(|a| (e.path, e.name, a))).collect();
      let order = job.order.clone();
      let root = job.root();
 +    let crews = job.crew_rates();
      let w = &job.world;
      // The job's materials, to show the price a line made of one is extended at.
      let mut materials: Vec<(String, String, Supply)> = Vec::new();
-@@ -1983,8 +2003,11 @@ pub fn estimate(job: &mut Job) -> Estimate {
+@@ -2163,8 +2183,11 @@ pub fn estimate(job: &mut Job) -> Estimate {
                  unit_cost: match &named {
                      Some((_, found)) => found.as_ref().map(|s| s.price.clone()),
                      None if line.of_material => supply.as_ref().map(|s| s.price.clone()),
@@ -1912,10 +1912,10 @@ index 5231dd6..03d0530 100644
      let m = job.world.get::<Measure>(e).unwrap();
      assert_eq!((m.0["joist_longest"].value, m.0["joist_length"].value, m.0["plan_area"].value), (Some(16.0), Some(304.0), Some(384.0)));
 diff --git a/demos/README.md b/demos/README.md
-index e8d9bb1..c290fd0 100644
+index 7d15c55..c944b16 100644
 --- a/demos/README.md
 +++ b/demos/README.md
-@@ -145,6 +145,7 @@ demos/loose-ends.sh        # loose ends at the command line (call 226, contract
+@@ -147,6 +147,7 @@ demos/loose-ends.sh        # loose ends at the command line (call 226, contract
  demos/database.sh          # "they own their database" (call 223, the command line's half): every table, items, shapes, where the items connect, assemblies and prices by supplier, written out as one workbook (a tab to a table) or a folder (a file to a table) and brought back whole or not at all; in seven steps from an empty job: each tab the table's own cells (and each file its table's bytes), brought into a new job with each tab's count, written out again the same cell for cell and byte for byte, brought into a job that has it all and nothing changes, a tab and a column it does not know named and left alone, one bad row and nothing comes in (the tab, the row and why), and the starter database in one bringing-in the same as the starter tables one by one
  demos/owndb.sh             # the database workbook changed in a spreadsheet and brought back (contract 461D): a price typed in it is the estimator's own and prices the job (+$130.00 by hand), an assembly changed in it comes back changed with each row's before and after and the walls priced with it following, a row taken out or renamed is said, an empty price refuses its own row, and unchanged the job is byte for byte what it was
  demos/connections.sh       # where an item connects (call 211, the bench's step D, the model's side): an item of three connections shown at its sizes in inches; one set down has them, Assumed, naming the item; a pipe ending at one joins it and is no clash, one 3 in short of one is a clash that says so and is refused by connect; the item's height typed, the thing follows and a run left standing off is counted; the thing turned and its connections with it; three refusals; the rows written out and brought into a new job to the byte; the BIM file with three connection points, read back; the sample house byte for byte as before
@@ -2237,23 +2237,23 @@ index 8099842..bc37e92 100755
  "$P" set "$J" "$PART" order "30 SF/hr" --line "Frame the partition" --status Assumed --source "made-up crew" >/dev/null
  "$P" set "$J" "$PART" unit_cost '$60/hr' --line "Frame the partition" --status Assumed --source "made-up wage" >/dev/null
 diff --git a/demos/pricedas.sh b/demos/pricedas.sh
-index d98f9f9..585a11e 100755
+index 1b9e455..434f986 100755
 --- a/demos/pricedas.sh
 +++ b/demos/pricedas.sh
 @@ -200,7 +200,7 @@ echo "== p10"
  SUM="$(sha256sum "$T/h.json" | cut -c1-16)"
  check p10a "$([ "$SUM" = 945f47204b9a39b0 ] && echo yes || echo no)" "the sample whole house (sha256 begins) $SUM, was 945f47204b9a39b0"
  # The drawn cottage before p1: the same file from the program as it was (sha256 of what it wrote, first 16) and from this one.
--DRAWN=68879864112db741   # 0778679709e74910 before call 409 (the header's id and author, nothing else); 65cb29a509f5b625 (before contract 410D: no "Ceiling under a roof" and no "Roof edges and flashing", their two materials "Joist, 2x8" and "Attic insulation, blown", the 4 in slab's gravel and concrete whole on the line, no waste on a plane's sheathing; drawn by both programs the cottage differs in those two materials' round_up, the two planes' assemblies' sheathing waste, the four things added and the job's next id, and nothing drawn: the worker's notes of contract 410D); 9191b919e4e93bfc (before contract 411D: the starter's sheet rows whole on the line, paper, tape and compound by the SF, LF and gal, no waste on the pad's concrete; the drawn cottage differs from it in those rows of its materials and assemblies and nothing else); 7e9c3b14264943e7 (before contract 410C: the ridge board and framed hip, waste on the floors and the slab, what a finisher buys beside the board); c29a8de955ba9cff (before contract 410B: the finish trades' labor rows, the board named for the inside face, a room's ceiling as four rows); 0978e34b267bf030 (before call 410: paint at 200 SF a gallon, the outside walls' line named for the inside face); 9203972716fbb25a (before call 408: whole rolls and gallons on each line); 91f256040dff7537 (before call 402: the starter's 2x6 partition, a framed floor framed once, paint by the gallon and three rolls); 8e8699997b226bb9 (before call 385: the starter now makes its materials and its lines say what they are made of)
-+DRAWN=70e8bccb63bd5c2f   # 68879864112db741 (before contract 464L gave 56 of the starter's labor rows a production rate, Assumed, which is all that moved it); 0778679709e74910 before call 409 (the header's id and author, nothing else); 65cb29a509f5b625 (before contract 410D: no "Ceiling under a roof" and no "Roof edges and flashing", their two materials "Joist, 2x8" and "Attic insulation, blown", the 4 in slab's gravel and concrete whole on the line, no waste on a plane's sheathing; drawn by both programs the cottage differs in those two materials' round_up, the two planes' assemblies' sheathing waste, the four things added and the job's next id, and nothing drawn: the worker's notes of contract 410D); 9191b919e4e93bfc (before contract 411D: the starter's sheet rows whole on the line, paper, tape and compound by the SF, LF and gal, no waste on the pad's concrete; the drawn cottage differs from it in those rows of its materials and assemblies and nothing else); 7e9c3b14264943e7 (before contract 410C: the ridge board and framed hip, waste on the floors and the slab, what a finisher buys beside the board); c29a8de955ba9cff (before contract 410B: the finish trades' labor rows, the board named for the inside face, a room's ceiling as four rows); 0978e34b267bf030 (before call 410: paint at 200 SF a gallon, the outside walls' line named for the inside face); 9203972716fbb25a (before call 408: whole rolls and gallons on each line); 91f256040dff7537 (before call 402: the starter's 2x6 partition, a framed floor framed once, paint by the gallon and three rolls); 8e8699997b226bb9 (before call 385: the starter now makes its materials and its lines say what they are made of)
+-DRAWN=218e449dfdc88e86   # 68879864112db741 before contract 452C4b (the floor laid by its walls is saved as following them: calls 466 point 3 and 476); 0778679709e74910 before call 409 (the header's id and author, nothing else); 65cb29a509f5b625 (before contract 410D: no "Ceiling under a roof" and no "Roof edges and flashing", their two materials "Joist, 2x8" and "Attic insulation, blown", the 4 in slab's gravel and concrete whole on the line, no waste on a plane's sheathing; drawn by both programs the cottage differs in those two materials' round_up, the two planes' assemblies' sheathing waste, the four things added and the job's next id, and nothing drawn: the worker's notes of contract 410D); 9191b919e4e93bfc (before contract 411D: the starter's sheet rows whole on the line, paper, tape and compound by the SF, LF and gal, no waste on the pad's concrete; the drawn cottage differs from it in those rows of its materials and assemblies and nothing else); 7e9c3b14264943e7 (before contract 410C: the ridge board and framed hip, waste on the floors and the slab, what a finisher buys beside the board); c29a8de955ba9cff (before contract 410B: the finish trades' labor rows, the board named for the inside face, a room's ceiling as four rows); 0978e34b267bf030 (before call 410: paint at 200 SF a gallon, the outside walls' line named for the inside face); 9203972716fbb25a (before call 408: whole rolls and gallons on each line); 91f256040dff7537 (before call 402: the starter's 2x6 partition, a framed floor framed once, paint by the gallon and three rolls); 8e8699997b226bb9 (before call 385: the starter now makes its materials and its lines say what they are made of)
++DRAWN=e5f0b39138a5e2f2   # 218e449dfdc88e86 (before contract 464L gave 56 of the starter's labor rows a production rate); 68879864112db741 before contract 452C4b (the floor laid by its walls is saved as following them: calls 466 point 3 and 476); 0778679709e74910 before call 409 (the header's id and author, nothing else); 65cb29a509f5b625 (before contract 410D: no "Ceiling under a roof" and no "Roof edges and flashing", their two materials "Joist, 2x8" and "Attic insulation, blown", the 4 in slab's gravel and concrete whole on the line, no waste on a plane's sheathing; drawn by both programs the cottage differs in those two materials' round_up, the two planes' assemblies' sheathing waste, the four things added and the job's next id, and nothing drawn: the worker's notes of contract 410D); 9191b919e4e93bfc (before contract 411D: the starter's sheet rows whole on the line, paper, tape and compound by the SF, LF and gal, no waste on the pad's concrete; the drawn cottage differs from it in those rows of its materials and assemblies and nothing else); 7e9c3b14264943e7 (before contract 410C: the ridge board and framed hip, waste on the floors and the slab, what a finisher buys beside the board); c29a8de955ba9cff (before contract 410B: the finish trades' labor rows, the board named for the inside face, a room's ceiling as four rows); 0978e34b267bf030 (before call 410: paint at 200 SF a gallon, the outside walls' line named for the inside face); 9203972716fbb25a (before call 408: whole rolls and gallons on each line); 91f256040dff7537 (before call 402: the starter's 2x6 partition, a framed floor framed once, paint by the gallon and three rolls); 8e8699997b226bb9 (before call 385: the starter now makes its materials and its lines say what they are made of)
  # The day a new job is stamped with is set aside (call 372): held whole, this line passed only on the day it was written.
  # The header's two words that name the program (its id and its author) are another in the program as it was (call 409): set aside.
  unnamed() { grep -vE '^    "(id|author)": ' "$1"; }
 diff --git a/demos/pricedas2.sh b/demos/pricedas2.sh
-index 1361aaf..ffd371b 100755
+index 0591c2f..d66dc5a 100755
 --- a/demos/pricedas2.sh
 +++ b/demos/pricedas2.sh
-@@ -156,7 +156,7 @@ if [ -n "${BUILDOS_OLD:-}" ]; then
+@@ -157,7 +157,7 @@ if [ -n "${BUILDOS_OLD:-}" ]; then
  else
    # The cottage's mark was 7edf8891d0e57c43 (before call 385).
    SUM0="$(shows "$P" "$T/plain.json" "$EDGE")"
@@ -2262,15 +2262,15 @@ index 1361aaf..ffd371b 100755
  fi
  
  # ---- m6. One thing is said to be priced one way ----
-@@ -214,9 +214,9 @@ SUM="$(unstamped "$T/plain.json")"
+@@ -215,9 +215,9 @@ SUM="$(unstamped "$T/plain.json")"
  # The drawn cottage's mark was 8e8699997b226bb9 (before call 385: the starter now makes its materials and its lines say what they are made of).
  if [ -n "${BUILDOS_OLD:-}" ]; then
    draw "$BUILDOS_OLD/plumbline" "$T/plain-old.json"
--  check m9b "$([ "$SUM" = 68879864112db741 ] && cmp -s <(unnamed "$T/plain.json") <(unnamed "$T/plain-old.json") && echo yes || echo no)" "the drawn cottage, from this program and from the one in $BUILDOS_OLD: $SUM, $(unstamped "$T/plain-old.json") (was 8e8699997b226bb9)"
-+  check m9b "$([ "$SUM" = 70e8bccb63bd5c2f ] && cmp -s <(unnamed "$T/plain.json") <(unnamed "$T/plain-old.json") && echo yes || echo no)" "the drawn cottage, from this program and from the one in $BUILDOS_OLD: $SUM, $(unstamped "$T/plain-old.json") (was 8e8699997b226bb9)"
+-  check m9b "$([ "$SUM" = 218e449dfdc88e86 ] && cmp -s <(unnamed "$T/plain.json") <(unnamed "$T/plain-old.json") && echo yes || echo no)" "the drawn cottage, from this program and from the one in $BUILDOS_OLD: $SUM, $(unstamped "$T/plain-old.json") (was 8e8699997b226bb9)"
++  check m9b "$([ "$SUM" = e5f0b39138a5e2f2 ] && cmp -s <(unnamed "$T/plain.json") <(unnamed "$T/plain-old.json") && echo yes || echo no)" "the drawn cottage, from this program and from the one in $BUILDOS_OLD: $SUM, $(unstamped "$T/plain-old.json") (was 8e8699997b226bb9)"
  else
--  check m9b "$([ "$SUM" = 68879864112db741 ] && echo yes || echo no)" "the drawn cottage (sha256 begins) $SUM, the mark is 68879864112db741; 0778679709e74910 before call 409 (the header's id and author), 65cb29a509f5b625 before contract 410D, 9191b919e4e93bfc before contract 411D, 7e9c3b14264943e7 before contract 410C, c29a8de955ba9cff before contract 410B, 0978e34b267bf030 before call 410, 9203972716fbb25a before call 408, 91f256040dff7537 before call 402"
-+  check m9b "$([ "$SUM" = 70e8bccb63bd5c2f ] && echo yes || echo no)" "the drawn cottage (sha256 begins) $SUM, the mark is 70e8bccb63bd5c2f; 68879864112db741 before contract 464L; 0778679709e74910 before call 409 (the header's id and author), 65cb29a509f5b625 before contract 410D, 9191b919e4e93bfc before contract 411D, 7e9c3b14264943e7 before contract 410C, c29a8de955ba9cff before contract 410B, 0978e34b267bf030 before call 410, 9203972716fbb25a before call 408, 91f256040dff7537 before call 402"
+-  check m9b "$([ "$SUM" = 218e449dfdc88e86 ] && echo yes || echo no)" "the drawn cottage (sha256 begins) $SUM, the mark is 218e449dfdc88e86; 68879864112db741 before contract 452C4b (the floor laid by its walls is saved as following them: calls 466 point 3 and 476), 0778679709e74910 before call 409 (the header's id and author), 65cb29a509f5b625 before contract 410D, 9191b919e4e93bfc before contract 411D, 7e9c3b14264943e7 before contract 410C, c29a8de955ba9cff before contract 410B, 0978e34b267bf030 before call 410, 9203972716fbb25a before call 408, 91f256040dff7537 before call 402"
++  check m9b "$([ "$SUM" = e5f0b39138a5e2f2 ] && echo yes || echo no)" "the drawn cottage (sha256 begins) $SUM, the mark is e5f0b39138a5e2f2; 218e449dfdc88e86 before contract 464L; 68879864112db741 before contract 452C4b (the floor laid by its walls is saved as following them: calls 466 point 3 and 476), 0778679709e74910 before call 409 (the header's id and author), 65cb29a509f5b625 before contract 410D, 9191b919e4e93bfc before contract 411D, 7e9c3b14264943e7 before contract 410C, c29a8de955ba9cff before contract 410B, 0978e34b267bf030 before call 410, 9203972716fbb25a before call 408, 91f256040dff7537 before call 402"
  fi
  
  echo
@@ -2352,7 +2352,7 @@ index 0259e56..2930895 100755
  # The drip edge and the ice barrier as the whole shingle roof has them, cell for cell after the assembly's own cells.
  cells() { awk -F'|' -v a="$1" -v l="$2" '$1 == a && $8 == l {for (i = 8; i <= NF; i++) printf "%s|", $i; print ""}' <<<"$LIB"; }
 diff --git a/docs/SPEC.md b/docs/SPEC.md
-index 1bc9311..166dbcd 100644
+index 178f686..39c22fe 100644
 --- a/docs/SPEC.md
 +++ b/docs/SPEC.md
 @@ -274,6 +274,7 @@ whose stored figures do not match is reported by `show`, `check` and `set`.
@@ -2362,7 +2362,7 @@ index 1bc9311..166dbcd 100644
 +| `pl::crew_rates` | the job | Call 464. Each trade's rate by the trade's name: what one hour of one of its workers costs, a value with how sure it is and where it came from, Unknown with no figure where none is known. A division's own trade is named as the division is ("6 Wood and Plastics"), any other as the estimator names it ("Painter"); one trade is there once, however it is typed. Absent on a job with no rate entered, and on every job saved before: such a job is priced as it was. | `$/hr` |
  | `pl::level` | a Storey | `elevation`: how high its floor is above the job's datum. `height`: how far up to the next floor. `computation_height`, when it is not the usual 4 ft: how far above its floor its rooms find the walls that bound them. | each `ft`, `in` or `ft-in` |
  | `pl::wall_type` | a Type | `thickness`. `layers`, when it is built up: each a `function` (structure, substrate, thermal, membrane, finish), a `material` and a `thickness`, from the exterior in. They add up to the thickness. `footing: true` where the type was made for strip footings (its thickness is their width, and only footings are drawn on it; call 87); left out for a wall's type. `priced_as`, where it is said (call 363): the name of an assembly of the job that goes on what is drawn of the type; each one drawn takes it, Known, sourced "the type <name>: priced as <assembly>"; left out, nothing is said and nothing drawn of it is priced by it. A job saved before has none. | each `ft`, `in` or `ft-in` |
- | `pl::floor_edge` | a Floor laid by its walls (call 460) | Which line of its walls it is measured to: `outside face` or `center lines`, with how sure that is and where it came from. Written to a file only where a person said it; not said, it is the line the floor was laid to, Assumed, read from the first words of its boundary's source. | |
+ | `pl::floor_edge` | a Floor laid by its walls (call 460) | Which line of its walls it is measured to: `outside face` or `center lines`, with how sure that is and where it came from. Written to a file only where a person said it; not said, it is `pl::floor`'s `by_walls` line. | |
 @@ -332,6 +333,7 @@ order units.
  | `off` | Optional, on a Labor line: switched off. It stays on the sheet and is out of every total. | |
  | `of_material` | Optional. The line is made of the element's material: it is ordered and priced as that material is, and carries no `order` or `unit_cost` of its own. Its class is Material. | |
@@ -2371,7 +2371,7 @@ index 1bc9311..166dbcd 100644
  
  **The formula.** Names, numbers, `+ - * /` (or `×`, `÷`) and brackets; `min(a, b)` and `max(a, b)`,
  the lesser and the greater of two or more figures of one kind (call 198); and a fixed size written
-@@ -652,6 +654,17 @@ production rate. The estimate sheet has three money columns: Material; Labor (wi
+@@ -662,6 +664,17 @@ production rate. The estimate sheet has three money columns: Material; Labor (wi
  Fabrication and Supervision); General (Subcontract and General conditions). General
  conditions are cost lines on the job element itself.
  
@@ -2699,7 +2699,7 @@ index 1698fc3..fbd85fc 100644
  - "Patch the ceiling where it stood", in the assembly "Take down a partition" (goes on a wall): subcontract, by `plan_length * thickness`
  - "Patch the walls it met", in the assembly "Take down a partition" (goes on a wall): subcontract, by `ends` (ends = 2, Assumed)
 diff --git a/docs/using.md b/docs/using.md
-index c36cab5..2104c5c 100644
+index 52011f5..10f3215 100644
 --- a/docs/using.md
 +++ b/docs/using.md
 @@ -223,10 +223,16 @@ starter set, 47 assemblies and 298 lines for a house's footings, walls, floors,
@@ -2732,7 +2732,7 @@ index c36cab5..2104c5c 100644
 +    cargo run -p buildos -- export crew-rates job.json rates.csv   # every trade's rate, to fill in and bring back
      cargo run -p buildos -- estimate job.json                      # the sheet, the recap, and the cost by division
  
- ## The house, dressed
+ ### Allowances
 diff --git a/library/sixteen-divisions.csv b/library/sixteen-divisions.csv
 index 2a0f13d..efda5d4 100644
 --- a/library/sixteen-divisions.csv
