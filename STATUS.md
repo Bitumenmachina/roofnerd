@@ -155,6 +155,10 @@ judged fresh.
 - **By the lead, on e3ff5396:** the window crate's own tests, 151 passed, **1 failed**
   (the Floor tool's own floor over a traced plan goes to the center lines since
   452C2; ruled in call 470, with contract 452C4).
+- **By the lead, on 0f8291dd:** the commit's check (`COMMITTED_LEAN=1`) **FAILS** on that
+  one test and on nothing before it; no commit since the eight has passed it. The
+  last commit that passed the commit's check is f6bc88ed. `waysw` PASS with its last
+  session whole (call 473).
 - Accepted: contract 400A, the move to the root, the rename (call 447); the pieces of
   calls 417, 422, 426 and 439. The bid and the mends of call 452 are checkpoints.
 
