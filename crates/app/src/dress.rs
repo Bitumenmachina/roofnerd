@@ -810,7 +810,7 @@ pub fn window(f: &Part, w: f32, h: f32, t: f32, d: Option<&OpeningDress>, outsid
     // The lites of a sash: so many across and up. A count a line gives ("6 over 1") is
     // laid out as near square as it goes; with none given a light is about 11 in wide
     // and 15 in tall, worked out once so that every sash of the window matches.
-    let pair = matches!(d.and_then(|d| d.sash.as_ref()).map(|s| s.what), Some(Sash::Casement | Sash::Slider)) && w > 3.5;
+    let pair = matches!(d.and_then(|d| d.sash.as_ref()).map(|s| s.what), Some(Sash::Slider)) && w > 3.5;
     let sash_h = if hung { (y[1] - y[0]) / 2.0 } else { y[1] - y[0] } - 2.0 * stile;
     let sash_w = if pair { (x[1] - x[0]) / 2.0 } else { x[1] - x[0] } - 2.0 * stile;
     let by_size = (((sash_w / (11.0 * IN)).round() as u32).clamp(2, 8), ((sash_h / (15.0 * IN)).round() as u32).clamp(1, 8));
@@ -838,13 +838,6 @@ pub fn window(f: &Part, w: f32, h: f32, t: f32, d: Option<&OpeningDress>, outsid
             let step = if zc >= 0.0 { 0.8 * IN } else { -0.8 * IN };
             sash(&mut u, f, x, [mid - 0.6 * IN, y[1]], zc + step, stile, 1.6 * IN, divided);
             sash(&mut u, f, x, [y[0], mid + 0.6 * IN], zc - step, stile, 3.0 * IN, lower);
-        }
-        Some(Sash::Casement) if w > 3.5 => {
-            // A pair, with a post between them.
-            let mid = w / 2.0;
-            u.unit.block(f, [mid - 1.0 * IN, mid + 1.0 * IN], y, [-half, half]);
-            sash(&mut u, f, [x[0], mid - 1.0 * IN], y, zc, stile, 2.5 * IN, divided);
-            sash(&mut u, f, [mid + 1.0 * IN, x[1]], y, zc, stile, 2.5 * IN, divided);
         }
         Some(Sash::Slider) => {
             let mid = w / 2.0;
@@ -1062,5 +1055,27 @@ mod tests {
         // 3 across and 2 up in each sash: 2 bars and 1 bar, twice, more than the plain one has,
         // and one more sash of four pieces.
         assert_eq!(hung.unit.indices.len() - plain.unit.indices.len(), (4 + 2 * 3) * 36);
+    }
+
+    #[test]
+    fn a_window_has_its_frame_all_round_and_its_sashes_inside_it() {
+        let f = Part { o: Vec3::ZERO, x: Vec3::X, y: Vec3::Y, z: Vec3::Z };
+        let said = |what| Some(OpeningDress { sash: Some(buildos_world::finish::Said { what, tone: None, by: String::new(), also: Vec::new() }), leaf: None, divided: None, tone: None, flashed: false });
+        // 4 ft wide by 5 ft high: wider than a casement pair was once split at.
+        for (name, d, sashes) in [("unnamed", None, 1), ("fixed", said(Sash::Fixed), 1), ("casement", said(Sash::Casement), 1), ("awning", said(Sash::Awning), 1), ("double-hung", said(Sash::DoubleHung), 2)] {
+            let u = window(&f, 4.0, 5.0, 0.5, d.as_ref(), [true, false], false);
+            assert_eq!(u.glass.indices.len(), sashes * 36, "{name}: glass in each sash");
+            // The frame's four pieces and four to a sash, and nothing else.
+            assert_eq!(u.unit.indices.len(), (4 + 4 * sashes) * 36, "{name}");
+            // All round: the unit reaches all four sides of the opening.
+            let (lo, hi) = u.unit.positions.iter().fold(([f32::MAX; 3], [f32::MIN; 3]), |(l, h), p| (std::array::from_fn(|k| l[k].min(p[k])), std::array::from_fn(|k| h[k].max(p[k]))));
+            assert!(lo[0].abs() < IN / 16.0 && lo[1].abs() < IN / 16.0 && (hi[0] - 4.0).abs() < IN / 16.0 && (hi[1] - 5.0).abs() < IN / 16.0, "{name}: {lo:?} {hi:?}");
+        }
+        // The two sashes of a double-hung meet at mid-height.
+        let u = window(&f, 4.0, 5.0, 0.5, said(Sash::DoubleHung).as_ref(), [true, false], false);
+        let (a, b) = u.glass.positions.split_at(u.glass.positions.len() / 2);
+        let span = |s: &[[f32; 3]]| s.iter().fold((f32::MAX, f32::MIN), |(l, h), p| (l.min(p[1]), h.max(p[1])));
+        let (upper, lower) = (span(a), span(b));
+        assert!(lower.1 < 2.5 && upper.0 > 2.5 && upper.0 - lower.1 < 4.0 * IN, "{lower:?} {upper:?}");
     }
 }

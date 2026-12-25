@@ -1710,8 +1710,9 @@ pub fn build_house(
     // rest of the house does. The roof's trim goes with the roof, the wall's with the wall's level and the finishes.
     if trim_on {
         let boards = trim_boards(&snap.trim.pieces);
+        let fascia = fascia_ends(&snap.trim.pieces, &boards);
         let to_dir = |v: [f64; 3]| Vec3::new(v[0] as f32, v[2] as f32, -v[1] as f32);
-        for (piece, board) in snap.trim.pieces.iter().zip(&boards) {
+        for ((piece, board), ends) in snap.trim.pieces.iter().zip(&boards).zip(&fascia) {
             let Some(b) = board else { continue };
             if matches!(piece.kind, PieceKind::Fascia | PieceKind::RakeFascia | PieceKind::Soffit | PieceKind::RakeSoffit) {
                 if !(show.roof && roof_in_3d) {
@@ -1733,7 +1734,7 @@ pub fn build_house(
             // A corner board stops under the roof: the model takes it to the wall's top at the
             // wall's center line, and its face stands out past that, where the roof is lower.
             let under: Vec<buildos_world::roof::SolidPlane> = if show.roof && roof_in_3d && piece.kind == PieceKind::CornerBoard { snap.planes.iter().filter_map(|p| p.solid.clone()).collect() } else { Vec::new() };
-            if let Some(cut) = cut_under(b, &under) {
+            if let Some(cut) = ends.or_else(|| cut_under(b, &under)) {
                 let at = cut.map(|c| to_view(origin, c));
                 build.piece(&piece.of, None, meshes.add(board_skin(&at).mesh()), Transform::IDENTITY, theme::trim_paint(), 0.55, 0.0, true);
                 continue;
@@ -3434,6 +3435,63 @@ pub fn joined(walls: &[[Vec3; 4]]) -> Vec<(Vec3, Vec3)> {
     out
 }
 
+/// The eight corners of each fascia board as it is drawn (bit 0 along, bit 1 across, bit 2 out, each the far end when set):
+/// `None` for any other piece. Two eaves' boards meet in a mitre; at a gable the eave's board ends at the roof's corner and
+/// the rake is cut plumb past it by that board's thickness, over its end. Only the ends are dressed: no quantity changes.
+pub fn fascia_ends(pieces: &[Piece], boards: &[Option<Board>]) -> Vec<Option<[V3; 8]>> {
+    let fascia = |p: &Piece| matches!(p.kind, PieceKind::Fascia | PieceKind::RakeFascia);
+    pieces
+        .iter()
+        .zip(boards)
+        .enumerate()
+        .map(|(i, (p, b))| {
+            let b = b.as_ref().filter(|_| fascia(p))?;
+            // The board between the model's own two ends.
+            let raw = Board { centre: v_add(v_mul(v_add(p.from, p.to), 0.5), v_mul(b.out, p.thickness / 2.0)), size: [v_len(v_sub(p.to, p.from)), p.width, p.thickness], ..b.clone() };
+            let mut c = corners_of_board(&raw);
+            for (end, here) in [(0, p.from), (1, p.to)] {
+                let past = v_mul(raw.along, if end == 1 { 1.0 } else { -1.0 });
+                for (j, q) in pieces.iter().enumerate() {
+                    if i == j || !fascia(q) || ![q.from, q.to].iter().any(|there| plan_gap(here, *there) < 0.05 && (here[2] - there[2]).abs() < 0.5) {
+                        continue;
+                    }
+                    let Some(other) = boards[j].as_ref() else { continue };
+                    let turn = v_dot(b.out, other.out);
+                    if p.kind == PieceKind::Fascia && q.kind == PieceKind::Fascia && turn.abs() < 0.99 {
+                        let run = v_dot(other.out, past) / (1.0 + turn) * p.thickness;
+                        for (k, corner) in c.iter_mut().enumerate() {
+                            if k & 1 == end && k & 4 != 0 {
+                                *corner = v_add(*corner, v_mul(past, run));
+                            }
+                        }
+                    } else if p.kind == PieceKind::RakeFascia && q.kind == PieceKind::Fascia {
+                        let level = v_unit([past[0], past[1], 0.0]);
+                        let rate = v_dot(past, level);
+                        if rate < 1e-6 {
+                            continue;
+                        }
+                        for (k, corner) in c.iter_mut().enumerate() {
+                            if k & 1 == end {
+                                let short = q.thickness - v_dot(v_sub(*corner, here), level);
+                                *corner = v_add(*corner, v_mul(past, short / rate));
+                            }
+                        }
+                    }
+                }
+            }
+            Some(c)
+        })
+        .collect()
+}
+
+/// A board's eight corners, in the order `cut_under` gives them.
+fn corners_of_board(board: &Board) -> [V3; 8] {
+    std::array::from_fn(|i| {
+        let end = |bit: usize, size: f64| if i & bit != 0 { size / 2.0 } else { -size / 2.0 };
+        v_add(v_add(v_add(board.centre, v_mul(board.along, end(1, board.size[0]))), v_mul(board.across, end(2, board.size[1]))), v_mul(board.out, end(4, board.size[2])))
+    })
+}
+
 /// The strip of a cap lying on one plane beside a hip or a ridge: job feet.
 pub fn cap_strip(a: V3, b: V3, plane: &buildos_world::roof::SolidPlane) -> [V3; 4] {
     let along = v_unit([b[0] - a[0], b[1] - a[1], 0.0]);
@@ -3522,6 +3580,49 @@ mod built_shape_tests {
         // A reentrant corner: the second run goes out from the first's face, so each is cut back.
         let inward = gutter_mitres(&[(Vec3::new(0.0, 9.0, 0.0), c, s), (c, Vec3::new(10.0, 9.0, 8.0), -e)]);
         assert_eq!(inward, vec![[0.0, -1.0], [-1.0, 0.0]]);
+    }
+
+    fn close(a: V3, b: V3) -> bool {
+        (0..3).all(|k| (a[k] - b[k]).abs() < 1.0 / 192.0)
+    }
+
+    fn fascia(kind: PieceKind, from: V3, to: V3, face: V3) -> Piece {
+        Piece { kind, of: "x".into(), line: "x".into(), from, to, face, width: 5.5 / 12.0, thickness: 0.75 / 12.0, sized_from: String::new(), status: Status::Known }
+    }
+
+    #[test]
+    fn two_fascia_boards_at_a_hip_corner_meet_in_a_mitre() {
+        // The south and east eaves of a roof whose outline corners at (25, -1): 3/4 in boards, 5 1/2 in deep.
+        let pieces = [fascia(PieceKind::Fascia, [-1.0, -1.0, 8.5], [25.0, -1.0, 8.5], [0.0, -1.0, 0.0]), fascia(PieceKind::Fascia, [25.0, -1.0, 8.5], [25.0, 17.0, 8.5], [1.0, 0.0, 0.0])];
+        let ends = fascia_ends(&pieces, &trim_boards(&pieces));
+        let (s, e) = (ends[0].unwrap(), ends[1].unwrap());
+        // The outside faces meet at one point, 3/4 in out both ways, and the inside faces at the roof's corner, at the top and at the bottom.
+        let t = 0.75 / 12.0;
+        for want in [[25.0 + t, -1.0 - t, 8.5 - 2.75 / 12.0], [25.0 + t, -1.0 - t, 8.5 + 2.75 / 12.0], [25.0, -1.0, 8.5 - 2.75 / 12.0], [25.0, -1.0, 8.5 + 2.75 / 12.0]] {
+            assert!(s.iter().any(|c| close(*c, want)), "south has no corner at {want:?}: {s:?}");
+            assert!(e.iter().any(|c| close(*c, want)), "east has no corner at {want:?}: {e:?}");
+        }
+    }
+
+    #[test]
+    fn at_a_gable_the_fascia_runs_to_the_rake_board_and_the_rake_covers_its_end() {
+        // The south eave and the west rake, 6:12, meeting at (-1, -1).
+        let pieces = [fascia(PieceKind::Fascia, [-1.0, -1.0, 8.5], [25.0, -1.0, 8.5], [0.0, -1.0, 0.0]), fascia(PieceKind::RakeFascia, [-1.0, -1.0, 8.5], [-1.0, 8.0, 13.0], [-1.0, 0.0, 0.0])];
+        let ends = fascia_ends(&pieces, &trim_boards(&pieces));
+        let (eave, rake) = (ends[0].unwrap(), ends[1].unwrap());
+        let t = 0.75 / 12.0;
+        // The eave stops at the rake board's inside face.
+        let west = eave.iter().map(|c| c[0]).fold(f64::MAX, f64::min);
+        assert!((west + 1.0).abs() < 1.0 / 192.0, "the eave ends at {west}");
+        // The rake is cut plumb, level with the eave board's outside face.
+        let low: Vec<&V3> = rake.iter().enumerate().filter(|(i, _)| i & 1 == 0).map(|(_, c)| c).collect();
+        assert_eq!(low.len(), 4);
+        for c in &low {
+            assert!((c[1] - (-1.0 - t)).abs() < 1.0 / 192.0, "the rake ends at {c:?}");
+        }
+        // And it is over the whole of the eave board's end, top and bottom.
+        let (lo, hi) = low.iter().fold((f64::MAX, f64::MIN), |(l, h), c| (l.min(c[2]), h.max(c[2])));
+        assert!(lo <= 8.5 - 2.75 / 12.0 + 1.0 / 192.0 && hi >= 8.5 + 2.75 / 12.0 - 1.0 / 192.0, "{lo} to {hi}");
     }
 
     fn quad(a: [f32; 2], b: [f32; 2], t: f32) -> [Vec3; 4] {

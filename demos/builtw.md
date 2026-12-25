@@ -20,3 +20,25 @@ Worked by hand:
 
 Read by eye: 01 the caps and the gutters; 02 the corner, where the brick turns 8 in
 onto the stucco; 03 the plan.
+
+## The four left (call 473, point 4; contract 472H2)
+
+A gable house (24 by 16 ft, gables east and west, fascia priced on eaves and rakes) with a
+3 ft door centered 6 ft along the south wall and a 3 by 5 ft double-hung window centered
+18 ft along it; and the hip house with fascia in place of gutters.
+
+Worked by hand:
+
+- A 3/4 in fascia meets another at a hip corner in a mitre: the outside faces meet 3/4 in
+  out both ways from the roof's corner.
+- At a gable the eave's fascia ends at the roof's corner, and the rake is cut plumb 3/4 in
+  past it, over the eave board's end.
+- The leaf is 1 3/4 in thick, 2 1/2 in back from the face: its face is 0.115 ft north of
+  the wall's outline (y = -0.115 ft), and a dot on it 2 ft up is the same colour
+  picked and not.
+- On the plan the 6 in wall's inside face is at y = 0.25 ft: inked 12 ft along, not inked
+  across the door (6.8 ft along), and the leaf is one line at y = 0 there.
+
+Read by eye: 04 the hip mitre; 05, 06 the gable corner; 07 the window's frame all round,
+two sashes; 08, 09 the door not picked and picked, one thin outline; 10, 11 the plan, the
+door an opening with its leaf and no swing, the window a box with a line.

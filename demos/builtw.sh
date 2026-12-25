@@ -39,6 +39,73 @@ for e in $(grep -oE 'eave-[0-9]+' "$T/show.txt" | sort -u); do line "$e" "Gutter
 for h in $(grep -oE '\bhip-[0-9]+' "$T/show.txt" | sort -u); do line "$h" "Hip cap, metal" true_length 7; done
 for r in $(grep -oE 'ridge-[0-9]+' "$T/show.txt" | sort -u); do line "$r" "Ridge cap and vent" true_length 7; done
 
+# The four left (call 473, point 4). A gable house with a door and a double-hung window, and its fascia priced by
+# the length; and the hip house again with fascia in place of gutters.
+G="$T/gable.json"
+"$P" new "$G" "Gable end (not a real job)" >/dev/null
+GS="$(made "$("$P" level "$G" ground --elevation "0 ft" --height "9 ft" "${K[@]}")")"
+GW="$(made "$("$P" type "$G" wall "wall 6 in" --thickness "6 in" "${K[@]}")")"
+NT="$(made "$("$P" type "$G" window "window 3 ft" --width "3 ft" --height "5 ft" "${K[@]}")")"
+DT="$(made "$("$P" type "$G" door "door 3 ft" --width "3 ft" --height "6 ft 8 in" "${K[@]}")")"
+read -r GSOUTH _ <<<"$("$P" wall "$G" "$GS" "$GW" --points "0,0 24,0 24,16 0,16" --closed --height "9 ft" "${K[@]}" | grep -oE 'wall-[0-9]+' | tr '\n' ' ')"
+WIN="$(made "$("$P" window "$G" "$GSOUTH" "$NT" --offset "18 ft" --sill "2.5 ft" "${K[@]}")")"
+"$P" door "$G" "$GSOUTH" "$DT" --offset "6 ft" --sill "0 ft" "${K[@]}" >/dev/null
+GR="$(made "$("$P" roof "$G" "Main roof" --points "-1,-1 25,-1 25,17 -1,17" --pitch 6:12 --eave-height "9 ft" "${K[@]}")")"
+"$P" set "$G" "$GR" edge:2 gable "${K[@]}" >/dev/null
+"$P" set "$G" "$GR" edge:4 gable "${K[@]}" >/dev/null
+"$P" line "$G" "$WIN" "Double hung window" 1 --cost-type material --division 8 >/dev/null
+"$P" show "$G" > "$T/gshow.txt"
+for e in $(grep -oE '\b(eave|rake)-[0-9]+' "$T/gshow.txt" | sort -u); do "$P" line "$G" "$e" "Fascia, 1x8" true_length --cost-type material --division 6 >/dev/null; done
+H="$T/hip.json"; cp "$J" "$H"
+for e in $(grep -oE 'eave-[0-9]+' "$T/show.txt" | sort -u); do
+  "$P" remove-line "$H" "$e" "Gutter, white" >/dev/null
+  "$P" line "$H" "$e" "Fascia, 1x8" true_length --cost-type material --division 6 >/dev/null
+done
+
+cat > "$T/four.sh" <<SESSION
+#!/bin/bash
+export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
+. "$PWD/demos/window.sh"
+export MODEL_ORIGIN="12 8"
+wheel_at() { model_to \$1 \$2 \$3; drawn_for 2 1; for i in \$(seq 1 \$4); do xdotool click 4; drawn_for 2 0.6; done; sleep 6; }
+aside() { xdotool mousemove 1000 60; drawn_for 2 1; }
+# Each program counts its pictures from 01: each writes to its own folder, and they are named as the page has them.
+mkdir -p "\$T/h" "\$T/g"
+export BUILDOS_SHOTS="\$T/h"
+open_window "$H"
+sleep 5; wheel_at -1 -1 8.5 8; park
+shot                                     # 04 the hip corner of the fascia
+close_window
+for w in model sheet; do cp "\$T/h/01-\$w.png" "\$OUT/04-\$w.png"; done
+export BUILDOS_SHOTS="\$T/g"
+open_window "$G"
+sleep 5; park
+shot                                     # 05 the gable house as it opens
+wheel_at -1 -1 8.5 8; park
+shot                                     # 06 the gable corner: the rake over the fascia's end
+on "Whole job"; sleep 10
+wheel_at 18 -0.25 5 7; aside
+shot                                     # 07 the double-hung window
+on "Whole job"; sleep 10
+wheel_at 6 -0.25 3.5 6; aside
+shot                                     # 08 the door, not picked
+place_xy 5.6 -0.115 2; echo "\$PX \$PY" > "\$T/door-before"
+at_model 5.6 -0.115 2; sleep 8; aside; view_rest; sleep 4
+shot                                     # 09 the door picked
+place_xy 5.6 -0.115 2; echo "\$PX \$PY" > "\$T/door-after"
+strike Escape
+on "Whole job"; sleep 10; aside
+on "Plan"; sleep 10; aside
+shot                                     # 10 the door and the window on the plan
+# The inside face across the door's opening, the leaf on the wall's line, and the inside face of the wall beside it.
+for q in "6.8 0.25" "6.8 0" "12 0.25" "12 3"; do plan_px \$q >> "\$T/plan-dots"; done
+at 5.4 0; sleep 6; aside
+shot                                     # 11 the door picked on the plan
+close_window
+n=4; for k in 01 02 03 04 05 06 07; do n=\$((n + 1)); for w in model sheet; do cp "\$T/g/\$k-\$w.png" "\$OUT/\$(printf %02d \$n)-\$w.png"; done; done
+SESSION
+chmod +x "$T/four.sh"
+
 cat > "$T/session.sh" <<SESSION
 #!/bin/bash
 export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
@@ -60,10 +127,11 @@ SESSION
 chmod +x "$T/session.sh"
 touch "$T/before"
 timeout 1200 xvfb-run -a -s "-screen 0 2500x980x24" "$T/session.sh" || true
+timeout 2400 xvfb-run -a -s "-screen 0 2500x980x24" "$T/four.sh" || true
 if [ -s "$T/missing.txt" ]; then echo "FAIL: the session stopped: a button it was to click was not on screen"; cat "$T/missing.txt"; exit 1; fi
 if grep -q "panicked" "$T/app.log"; then echo "FAIL: the program panicked"; grep -A3 panicked "$T/app.log" | head; exit 1; fi
-for n in 01 02 03; do [ "$OUT/$n-model.png" -nt "$T/before" ] || { echo "FAIL: no picture $n from this run"; exit 1; }; done
-python3 -I - "$OUT" "$T/dots" <<'PY'
+for n in 01 02 03 04 05 06 07 08 09 10 11; do [ "$OUT/$n-model.png" -nt "$T/before" ] || { echo "FAIL: no picture $n from this run"; exit 1; }; done
+python3 -I - "$OUT" "$T/dots" "$T" <<'PY'
 import sys
 from PIL import Image
 im = Image.open(f"{sys.argv[1]}/02-model.png").convert("RGB")
@@ -74,6 +142,24 @@ for n, at in enumerate(open(sys.argv[2])):
     good = r - g > 25
     ok = ok and good
     print("    brick face at dot %d: (%d, %d, %d) %s" % (n + 1, r, g, b, "as wanted (brick to the corner)" if good else "FAIL: not brick"))
+def patch(n, at, pick):
+    im = Image.open(f"{sys.argv[1]}/{n}-model.png").convert("RGB")
+    x, y = map(int, at)
+    dots = [im.getpixel((x + i, y + j)) for i in range(-2, 3) for j in range(-2, 3)]
+    return pick(dots)
+mean = lambda d: tuple(round(sum(c) / len(d)) for c in zip(*d))
+darkest = lambda d: min(sum(c) / 3 for c in d)
+def say(good, words):
+    global ok
+    ok = ok and good
+    print("    " + words + (" as wanted" if good else " FAIL"))
+before = patch("08", open(sys.argv[3] + "/door-before").read().split(), mean)
+after = patch("09", open(sys.argv[3] + "/door-after").read().split(), mean)
+say(max(abs(a - b) for a, b in zip(before, after)) <= 10, f"the door's leaf is {before} and, picked, {after}: its own colour")
+face, leaf, wall, floor = [patch("10", l.split(), darkest) for l in open(sys.argv[3] + "/plan-dots")]
+say(wall < floor - 60, f"plan: the wall's inside face is inked ({wall:.0f} against {floor:.0f})")
+say(face > floor - 40, f"plan: no face line across the door's opening ({face:.0f} against {floor:.0f})")
+say(leaf < floor - 60, f"plan: the leaf is a line on the wall's line ({leaf:.0f} against {floor:.0f})")
 sys.exit(0 if ok else 1)
 PY
-echo "  PASS: pictures in $OUT; the brick runs to the corner"
+echo "  PASS: pictures in $OUT"
