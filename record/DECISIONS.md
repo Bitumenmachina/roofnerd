@@ -22624,3 +22624,161 @@ window works the list at every edit, which is owed a measure before it
 is believed. 461S: "shts", "sq yd" and a bare "M" are read; written
 out they are the trade's forms, in the pass of words. 452C3's five new
 public items go on the port map as ours when it can next be run.
+
+## Call 475: the window run of 452E, and 472H as built, ruled (2026-12-25)
+
+A Sonnet runner ran fourteen window scripts on 0d82dac2 with 452E's
+difference applied and read the pictures from four seats
+(`record/research/window-452e-1225.md`). Eleven pass; `buildw`,
+`tracew` and `facew` fail twice; one name the lead gave it (`d1w`) is
+no script. The window crate's tests: 156 passed, 1 failed (call 470's).
+
+1. **452E goes in as a checkpoint.** Its three points hold in the
+   pictures: the scale is found untold, the Door tool offers the door
+   the wall wants and keeps a hand's pick, the 3D file and the clash
+   list are on Export. None of the three failures is its own.
+2. **`buildw` and `tracew` are call 470** (the Floor tool's own floor
+   goes to the center lines): contract 452C4's point 12, and its
+   builder is told. **`facew` is a fault of the script**: it reads a
+   room's name where the saved job has none, so its room, slab and
+   said-sentence checks have never run. The same builder mends the
+   reading and reports what the checks then say; nothing is set.
+3. **A file written says what, by its name with its ending, and
+   where**, in one line; the rest is under More. The replies for the 3D
+   file and the clash list read as a format's manual and do not say
+   where the file went. With the messages (473M).
+4. **A wall drawn inside the house is a partition.** The Door tool
+   already tells a partition from an outside wall; the Wall tool does
+   not, and an inside wall is taken off as "Exterior wall, 2x6, lap
+   siding" with sheathing, barrier, siding and corner boards. Owed as
+   contract 475W: the Wall tool offers the partition's type for a wall
+   that starts and ends inside the outside walls, says which it drew,
+   and a hand's pick is kept.
+5. **To the picked thing's figures (472F):** a wall's name is on the
+   plan where the sheet names it; a thing bought by the each says its
+   width, depth and height, never the SF it stands on.
+6. **To the messages (473M):** an open item says its reason once; the
+   scale just set is said as a drawing says it (1/4" = 1'-0"); "on the
+   right" is not said with nothing on the right.
+7. **Not ruled against:** a name typed to find a file in the list is
+   finding it in a list, not typing where it lies. The estimator's
+   words a homeowner cannot read (VIF, cost impact, values known) are
+   the estimator's window; the homeowner has a page. Both are read
+   again in the pass of words.
+
+**472H as built** (checkpoint 19dc4f9b). Run by the lead: the build;
+the window crate's tests 163 passed, 1 failed (call 470's); `builtw`,
+`trimw`, `dressw` PASS, each on its first run. Pictures read by the
+lead: brick turns the corner onto the stucco wall; hips and ridge are
+capped; the gutter runs the eave; the plan's four walls are one
+outline with mitred corners. **Behaviour changed:** inside casing now
+goes off with the Trim switch (call 193 A had it stay; call 472 point
+1). The sample's duct that stands 2 3/16 in through its roof is the
+sample's own run and moves in the samples' one move. The four points
+sent late (the fascia's corner, a selected thing keeping its colour, a
+window's sash, a door's swing on a plan) are owed as 472H2.
+
+**Call 475 as built** (452E, checkpoint). Applied by the lead on the
+tip with no meeting; the build; the window crate's tests 168 passed,
+1 failed (call 470's). **Expectation moved:** `demos/vocab1w.sh` and
+its page, item 5: Export's rows gain "3D file" and "Clash list"
+(contract 452E point 3). **472T** (checkpoint, call 472 point 2):
+cabinets, a vanity, a wall oven, a water heater, an air handler and a
+panel read as what they are; shapes only; 13 tests added, none moved;
+its builder ran `cabinetsw`, `benchw`, `itemlibw`, `itemneww`, `turnw`
+and the new `thingsw`, each passing. Not in it: wall cabinets' doors,
+a receptacle, a kitchen sink's own shape, a condenser (owed, 472T2).
+Eight rows of the port map are its builder's word and are not checked
+here.
+
+## Call 476: a floor's thickness is evidence; the floor hand-back ruled; Opus back (2026-12-25)
+
+**1. Call 470 is amended: thickness is evidence.** The builder of 452C4
+found that call 470 as written makes the drawn cottage's "Floor, 12 in"
+a slab, since it is on the lowest level and its name says neither. A
+12 in floor in a house is a framed one: a 2x12 is 11 1/4 in and its
+subfloor 3/4 in. A house slab on ground is 3 1/2 in at the least (IRC
+R506.1) and seldom over 6 in. Ruled: where a floor's name and pricing
+say neither slab nor frame, on the job's lowest level it is taken as a
+slab on grade, to the outside face of its walls, **where it is 6 in
+thick or less**, and as a framed floor, to the center lines, where it
+is thicker. On a level with one below it, framed, as before. Either way
+the line is Assumed and asked in the verify list. Under this the three
+expectations call 470 named go back for "floor 4 in" and the cottage's
+"Floor, 12 in" does not move: `tests/build.rs` "Floor, 12 in" stays
+768, `pricedas2.sh` m5c goes back, and `slabfollows.sh` and
+`stretch.sh` keep their setups. Sources:
+jaspector.com/codes/irc-2024/ch04-foundations/slab-on-grade-requirements-irc-2024
+(R506.1, 3 1/2 in), dimensions.com/element/wood-floor-joist and
+jlconline.com/how-to/framing/dimensional-lumber-floors (a 2x12 is
+11 1/4 in).
+
+**2. Contract 452C4 as handed back** (the floor holds what it rests
+on; base 0d82dac2 with 452C3): the saved job gains a wall's typed face
+(`Wall.face`) and what a floor follows (`Floor.by_walls`), read in
+place of a source's words. That is a change to the saved job and it
+stands: it is what call 466 point 3 asked. A floor saved by 452C2's
+words reads as typed corners; no job but our own tests was saved so.
+Its other points: the words that read as framed (plywood, OSB,
+subfloor, crawlspace, framing, TJI, a 2x size) stand, with joist,
+I-joist and truss added; a floor the program takes as a slab goes out
+as a slab in the BIM file, its certainty with it; "edge" answered only
+by `set` is owed in the window and the field sheet (473M); a wall
+drawn by a face in the window records its face (475W, added); point 10
+and the rest of 7 and 11 are owed (452C5). `demos/fieldnotes.sh` fails
+on the tip since 452C3 made a wall's reply two lines: the script's
+reading is mended, no expectation moved. The hand-back goes back to its
+builder to be brought to the tip with these, and the cottage's marks
+taken again there. In `vif.rs` it meets 462V: the tip's code stands and
+the floor's "edge" is pushed onto its values before the others are
+worked out.
+
+**3. The bid, where 440S1e meets 469A** (`demos/bids.sh` a1q and h2):
+a row is as sure as the worse of its quantity and its thing (call 469
+point 1), so setting a quantity Known on an Assumed wall no longer
+makes its row Known. What the two checks prove stays. Their step
+changes: after the bid is in, the wall itself is measured as found, so
+the row is Known in the job and "How sure: his sheet Assumed, the job
+Known" is said. c2 and k4 move to "the job Assumed" under the same
+point.
+
+**4. Call 471 ended early.** At 11:52 UTC a builder on Opus handed back
+(464P), so the allowance is back before 19:00. The three stopped
+builders were sent on (462R, 464L, 464X). Runners and judges stay on
+Sonnet where Sonnet has done the work well. 464L has since handed back.
+
+**5. 473L's mark.** The estimate window's "~" and "?" before a figure
+are replaced by the model window's mark (`theme::sure_mark`): none for
+Known, a circle half filled for Assumed, an open circle for Unknown. A
+shape as well as a colour; read in the code. Its pictures are read by
+the runner that joins it with 472H-more and 464P (joined-4).
+
+## Call 477: the verify list after the nine: 84 questions, and findings print after them (2026-12-25)
+
+The lead's window run on the tip (bafdd4ed): `quietw` failed twice on
+one line (M4) and `vocab4w` on five (a1, a3, a4, a7b, e1). Each was
+read against `buildos vif` on a fresh sample.
+
+1. **The figure moved as ruled.** The sample's verify list was 85
+   questions, $17,060.62; it is 84, $17,683.44. Row by row against the
+   list of 2026-12-22: two rows left, a cable set into its own
+   receptacle (kitchen $158.50, living $163.68: call 467 point 1, a
+   thing set against what it serves is on the clash list and is not a
+   field question); one came on, the water heater in a door's way,
+   Assumed (call 467 point 2), whose door's lines, $945.00, were not
+   riding before. 85 - 2 + 1 = 84; 945.00 - 322.18 = 622.82, the
+   difference. `quietw` M4, `vocab4w` a1, a3 and a4 and their pages
+   move to 84 and $17,683.44.
+2. **`vocab4w` e1.** The Clashes tab has a table "In a door's way"
+   after "Hard clashes" (462K). The expectation gains it.
+3. **Findings print after the questions.** `buildos vif` printed its
+   head ("84 questions"), then the findings' count and their six rows,
+   then the questions, with nothing between: a reader, and `vocab4w`
+   a7b, took the first finding for the first question. The findings and
+   their rows now print last, so each count is followed by its own
+   rows. No word and no figure changed; the lines are the same lines.
+   `crates/cli/src/look.rs`. The field sheet and the workbook already
+   put them at the foot.
+   The print's checksum moves with the order, e199695a562ab455 to
+   f2f9e668a7bb0a34, in `crates/cli/tests/call233m.rs` and
+   `demos/devices.sh`; the two prints sorted line by line are the same.

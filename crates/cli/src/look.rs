@@ -22,16 +22,6 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
     if list.riding_unpriced > 0 {
         let _ = writeln!(out, "  Not in that: {} that {} on them and {} no price yet.", lines(list.riding_unpriced), if list.riding_unpriced == 1 { "rides" } else { "ride" }, if list.riding_unpriced == 1 { "has" } else { "have" });
     }
-    // What was confirmed in the field is off the list and not settled: it is said, with its dollars (call 462).
-    if let Some(said) = list.findings_said(true) {
-        let _ = writeln!(out, "{said}");
-        for q in &list.findings {
-            let Some(c) = &q.clash else { continue };
-            let met = c.meets_said(|by| format!(" by {:.2} in", by * 12.0 + 0.0));
-            let on = if q.storey.is_empty() { String::new() } else { format!(", on {}", q.storey) };
-            let _ = writeln!(out, "  {} [{}] and {} [{}] {met}{on}: {}", q.name, q.path, c.other_name, c.other, if q.dollars.is_some() { format!("{}, {}", money(q.dollars, q.dollars_status), lines(q.lines)) } else { "nothing priced sits on it".to_string() });
-        }
-    }
     if let Some(why) = &list.clashes_not_tested {
         let _ = writeln!(out, "  The clashes are not on this list: they could not be worked out ({why}).");
     }
@@ -81,6 +71,17 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
                     let _ = writeln!(out, "      {said}");
                 }
             }
+        }
+    }
+    // What was confirmed in the field is off the list and not settled: it is said, with its dollars (call 462),
+    // after the questions, so that each count is followed by its own rows (call 477).
+    if let Some(said) = list.findings_said(true) {
+        let _ = writeln!(out, "{said}");
+        for q in &list.findings {
+            let Some(c) = &q.clash else { continue };
+            let met = c.meets_said(|by| format!(" by {:.2} in", by * 12.0 + 0.0));
+            let on = if q.storey.is_empty() { String::new() } else { format!(", on {}", q.storey) };
+            let _ = writeln!(out, "  {} [{}] and {} [{}] {met}{on}: {}", q.name, q.path, c.other_name, c.other, if q.dollars.is_some() { format!("{}, {}", money(q.dollars, q.dollars_status), lines(q.lines)) } else { "nothing priced sits on it".to_string() });
         }
     }
     out

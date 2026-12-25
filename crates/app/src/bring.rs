@@ -291,6 +291,53 @@ pub fn starter_items(doc: &mut Doc) {
     doc.touch();
 }
 
+/// A file for another party that the command line's own writer makes, reply and all (contract 452E).
+#[derive(Clone, Copy)]
+pub struct Handed {
+    /// The control in the Export list, and what it is in the middle of a sentence.
+    pub name: &'static str,
+    said: &'static str,
+    out: buildos_files::write::Out,
+    /// The word the command line asks for it by.
+    word: &'static str,
+    /// What is added to the job's name to name the file.
+    ending: &'static str,
+}
+
+/// The house as a 3D file, and the clashes as a list another program opens.
+pub const HANDED: [Handed; 2] = [
+    Handed { name: "3D file", said: "3D file", out: buildos_files::write::Out::Gltf, word: "gltf", ending: ".glb" },
+    Handed { name: "Clash list", said: "clash list", out: buildos_files::write::Out::Issues, word: "bcf", ending: " clashes.bcfzip" },
+];
+
+/// Write one of them beside the job, under the job's own name, and say what the command line says, each file by its name.
+pub fn hand_out(doc: &mut Doc, what: Handed) {
+    use buildos_files::write;
+    let stem = doc.path.file_stem().and_then(|s| s.to_str()).unwrap_or("job").to_string();
+    let to = doc.path.with_file_name(format!("{stem}{}", what.ending));
+    let (job, file) = (doc.path.to_string_lossy().into_owned(), to.to_string_lossy().into_owned());
+    let again = to.exists();
+    let quoted = |name: &str| format!("\u{201c}{}\u{201d}", titled(name));
+    // A file is called by its name on the screen, without its ending, as the other files written out are.
+    let shown = quoted(&format!("{stem}{}", what.ending.rsplit_once('.').map_or(what.ending, |(name, _)| name)));
+    let by_name = |text: &str| text.replace(&file, &shown).replace(&job, &quoted(&stem));
+    let done = write::refuse_over_a_job(&job, &file).and_then(|_| write::write(&mut doc.job, &job, &file, what.out, &buildos_files::bring::Flags::new("export", what.word)));
+    match done {
+        Ok(told) => {
+            let mut said = by_name(told.trim_end());
+            if let Some(rest) = said.strip_prefix("wrote ") {
+                said = format!("Wrote {rest}");
+            }
+            if again {
+                said.push_str(&format!("\nIt takes the place of the {shown} that was there."));
+            }
+            doc.say(Tone::Done, said);
+        }
+        Err(why) => crate::tools::cant(doc, &format!("export the {}", what.said), by_name(&why)),
+    }
+    doc.touch();
+}
+
 /// Write something out of the job, from the window: beside the job, under the job's
 /// own name with an ending that says what it is. The same writers the command line
 /// uses. Nothing is written over a job.

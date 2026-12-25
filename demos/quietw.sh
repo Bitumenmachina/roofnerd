@@ -528,7 +528,7 @@ m = view("m-r-rest.txt")
 if m:
     top = sorted([t for t in m["types"] if t[3] - m["win"][1] < 60 and t[2] - m["win"][0] > m["win"][2] / 2], key=lambda t: t[2])
     said = " | ".join(t[6] for t in top)
-    want = "85 VIF, $17,060.62 cost impact"
+    want = "84 VIF, $17,683.44 cost impact"
     reportM("M4", "the top bar beside the price on the sample house", said, any(t[6] == want for t in top) and any(t[6].strip().lower() == "price" for t in top), f"(the word Price, then the price, then \"{want}\")")
     nm = [t for t in m["types"] if t[3] - m["win"][1] < 60 and t[2] - m["win"][0] < 400 and t[0] == 15.0]
     name = nm[0][6] if nm else ""

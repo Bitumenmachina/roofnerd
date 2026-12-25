@@ -99,6 +99,8 @@ pub struct Glass {
     pub menu: Option<Menu>,
     /// The next step has been put away (it is under Help).
     pub guide_away: bool,
+    /// A plan under the level on show has no scale: the line and Set scale stand, though the next step was put away (contract 452E).
+    pub unscaled: bool,
     /// Every floating thing is put away (Tab); the model has the window.
     pub hidden: bool,
     pub came: Came,
@@ -160,7 +162,10 @@ pub fn names_in(menu: Menu, doc: &Doc, snap: &Snapshot) -> Vec<String> {
             out.push(Bring::Items.name().into());
             out.push("Sample catalog".into());
         }
-        Menu::Write => out.extend(crate::model::WriteOut::ALL.map(|what| what.name().to_string())),
+        Menu::Write => {
+            out.extend(crate::model::WriteOut::ALL.map(|what| what.name().to_string()));
+            out.extend(crate::bring::HANDED.map(|what| what.name.to_string()));
+        }
         Menu::Steps | Menu::Messages | Menu::Keys => {}
         Menu::Levels => {
             if snap.storeys.len() > 1 {
@@ -336,6 +341,11 @@ pub fn grow(mut doc: ResMut<Doc>, snap: Res<Snapshot>, mut was: Local<(bool, boo
         doc.glass.menu = None;
         doc.touch();
     }
+    let bare = unscaled(&doc, &snap);
+    if doc.glass.unscaled != bare {
+        doc.glass.unscaled = bare;
+        doc.touch();
+    }
     let walls = snap.fabric.iter().any(|(_, el)| el.kind == Kind::Wall);
     let priced = snap.estimate.as_ref().is_some_and(|e| !e.lines.is_empty() || !e.allowance_on.is_empty());
     let was = doc.glass.came;
@@ -478,13 +488,27 @@ pub fn price_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sna
 /// afterwards the steps are under Help (call 242, point 6).
 /// The next-step line's words, or none once it is put away or every step is done.
 pub fn next_step_text(doc: &Doc, snap: &Snapshot) -> Option<String> {
-    if doc.glass.guide_away {
+    if !next_step_stands(doc) {
         return None;
     }
     let all = crate::panels::steps_of(doc, snap);
     let done = all.iter().filter(|s| s.done).count();
+    // Nothing is traced over a plan with no scale: that comes before whatever step is next.
+    if doc.glass.unscaled {
+        return Some(next_said("Set the drawing's scale", done, all.len()));
+    }
     let next = all.iter().position(|s| !s.done)?;
     Some(next_said(all[next].what, done, all.len()))
+}
+
+/// Whether the next-step line stands: until it is put away, and while a plan on show has no scale.
+pub fn next_step_stands(doc: &Doc) -> bool {
+    !doc.glass.guide_away || doc.glass.unscaled
+}
+
+/// A plan under the level on show (under any, with every level on show) that has no scale yet.
+fn unscaled(doc: &Doc, snap: &Snapshot) -> bool {
+    snap.drawings.iter().any(|l| doc.show.storey.as_deref().is_none_or(|s| s == l.storey) && l.drawing.feet_per_unit().is_none())
 }
 
 /// The next-step line's words: the step, and how many of the steps are done (call 281: "9 of 10" beside "85 to verify" read as nine verified).
@@ -510,14 +534,16 @@ pub fn next_step_height(lines: usize) -> f32 {
 }
 
 pub fn next_step(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
-    if doc.glass.guide_away {
-        return;
-    }
     let Some(words) = next_step_text(doc, snap) else { return };
     p.spawn(glass_card(Node { position_type: PositionType::Absolute, top: px(MARGIN + CLUSTER_H + 8.0), left: px(MARGIN), min_height: px(32.0), padding: UiRect::axes(px(6.0), px(0.0)), align_items: AlignItems::Center, column_gap: px(2.0), max_width: percent(60.0), overflow: Overflow::clip(), ..default() })).with_children(|bar| {
         let mut line = bar.spawn((theme::rounded(Node { padding: UiRect::axes(px(8.0), px(3.0)), align_items: AlignItems::Center, min_height: px(24.0), flex_shrink: 1.0, min_width: px(0.0), ..default() }, theme::BUTTON_RADIUS), BackgroundColor(Color::NONE), theme::Washed, named(Menu::Steps.opener())));
         line.with_child((text(fonts, words, 13.0, Weight::Medium, theme::ink()), Pickable::IGNORE));
         on_click(&mut line, |doc| toggle(doc, Menu::Steps));
+        // Where a plan has no scale the way to set it is here, and the line is not put away until it is set.
+        if doc.glass.unscaled {
+            on_click(&mut theme::button(bar, fonts, "Set scale", "", doc.draw.tool == Some(crate::tools::Tool::Scale)), |doc| crate::tools::start(doc, crate::tools::Tool::Scale));
+            return;
+        }
         let mut away = bar.spawn((theme::rounded(Node { padding: UiRect::axes(px(8.0), px(3.0)), align_items: AlignItems::Center, min_height: px(24.0), flex_shrink: 0.0, ..default() }, theme::BUTTON_RADIUS), BackgroundColor(Color::NONE), theme::Washed, named("Put the next step away")));
         away.with_child((text(fonts, "\u{d7}", 13.0, Weight::Medium, theme::ink_soft()), Pickable::IGNORE));
         on_click(&mut away, |doc| {
@@ -577,7 +603,7 @@ pub fn sheet_room(doc: &Doc) -> (f32, f32) {
 
 /// The same with the next-step line on `lines` lines: the top of a sheet follows the line's real height, so that a line on two lines never lies over a sheet.
 pub fn sheet_room_for(doc: &Doc, lines: usize) -> (f32, f32) {
-    (MARGIN + CLUSTER_H + 8.0 + if doc.glass.guide_away { 0.0 } else { next_step_height(lines) + 8.0 }, crate::panels::glass_edges(doc).3 + 8.0)
+    (MARGIN + CLUSTER_H + 8.0 + if next_step_stands(doc) { next_step_height(lines) + 8.0 } else { 0.0 }, crate::panels::glass_edges(doc).3 + 8.0)
 }
 
 /// The job's menu, under the job's cluster, and the sheets it opens.
@@ -590,7 +616,9 @@ pub fn menus(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
         layers_sheet(p, fonts, doc, snap, plans, if other { 0.0 } else { scrolled }, !other);
     }
     let Some(menu) = open else { return };
-    let lines = next_step_text(doc, snap).map_or(1, |w| next_step_lines(&w, crate::panels::bar_width(doc)));
+    // Set scale, about 84 wide, stands on the line in the place of the mark that puts it away, about 28.
+    let room = crate::panels::bar_width(doc) - if doc.glass.unscaled { 56.0 / 0.6 } else { 0.0 };
+    let lines = next_step_text(doc, snap).map_or(1, |w| next_step_lines(&w, room));
     let (top, bottom) = sheet_room_for(doc, lines);
     // Nothing else stands over the tools while one of these sheets is open: what was said and the chip that reads the pointer stand aside (call 264,
     // points 4 and 8), so the sheet's room runs down to the tools, with 8 clear. Levels, Layers and View do not use this room.
@@ -1095,5 +1123,39 @@ mod fold_tests {
         for building in 1..=6 {
             assert_eq!(opener_word(DockPlan { building, groups_stand: false, edit: true }), "More tools");
         }
+    }
+}
+
+/// Contract 452E: while a plan has no scale the line says so and stands, whatever was put away.
+#[cfg(test)]
+mod w452e_tests {
+    use super::*;
+    use buildos_world::{editing as ed, plans};
+
+    #[test]
+    fn a_plan_with_no_scale_keeps_the_line_that_says_to_set_it() {
+        let how = ed::Entered { status: Status::Known, source: "made-up plan" };
+        let mut doc = crate::build_doc("/nonexistent/w452e-scale.json".to_string(), None).expect("a new job");
+        let ground = ed::storey(&mut doc.job, "Ground", "0 ft", "9 ft", how).expect("a level");
+        let upper = ed::storey(&mut doc.job, "Upper", "9 ft", "9 ft", how).expect("a level");
+        let read = plans::Read { file: "plan.pdf", page: 1, bytes: 1, checksum: "0123456789abcdef", size: [792.0, 612.0] };
+        let sheet = plans::add(&mut doc.job, &ground, "plan", read, how).expect("a drawing");
+        doc.show.storey = Some(ground);
+        doc.glass.guide_away = true;
+        let line = |doc: &mut Doc| {
+            let mut snap = Snapshot { drawings: crate::plans::laid(&mut doc.job), ..default() };
+            snap.storeys = buildos_world::building::storey_totals(&mut doc.job);
+            doc.glass.unscaled = unscaled(doc, &snap);
+            next_step_text(doc, &snap)
+        };
+        // One step of ten is done: a level is in.
+        assert_eq!(line(&mut doc), Some("Next: Set the drawing's scale \u{b7} 1 of 10".to_string()));
+        let ground = doc.show.storey.replace(upper);
+        assert_eq!(line(&mut doc), None, "the plan is under the other level");
+        doc.show.storey = ground;
+        plans::calibrate(&mut doc.job, &sheet, [100.0, 100.0], [640.0, 100.0], "30 ft", how).expect("its scale");
+        assert_eq!(line(&mut doc), None, "scaled: put away as it was");
+        doc.glass.guide_away = false;
+        assert_eq!(line(&mut doc), Some("Next: Draw the walls \u{b7} 2 of 10".to_string()));
     }
 }

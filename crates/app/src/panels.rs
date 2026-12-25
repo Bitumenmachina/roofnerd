@@ -598,7 +598,7 @@ pub fn layout(doc: &Doc) -> crate::screen::Layout {
 /// what that panel leaves, `Orbit::fly_to_thing`); at the foot the tools and, over them, the card of the tool in hand.
 pub fn glass_edges(doc: &Doc) -> (f32, f32, f32, f32) {
     let m = crate::clusters::MARGIN;
-    let top = m + crate::clusters::CLUSTER_H + 8.0 + if doc.glass.guide_away { 0.0 } else { 40.0 };
+    let top = m + crate::clusters::CLUSTER_H + 8.0 + if crate::clusters::next_step_stands(doc) { 40.0 } else { 0.0 };
     let bottom = m + 8.0 + if panels_on(doc)[2] { dock_height(doc) } else { crate::clusters::CLUSTER_H };
     (m, top, m, bottom)
 }
@@ -1242,7 +1242,7 @@ pub(crate) fn steps_of(doc: &Doc, snap: &Snapshot) -> Vec<Step> {
             // Ticked with no drawing added, the step read as a thing done that was
             // not (J22B-47): it says what happened instead.
             what: if walls && snap.drawings.is_empty() { "Import a drawing (optional: walls are drawn)" } else { "Import a drawing and set its scale" },
-            how: if snap.drawings.is_empty() { "In the job's menu press Import, then Drawing, and pick the drawing from the list (PDF, PNG or JPEG), or drop the file on this window.".into() } else { "Press Layers, then Set scale, then click the two ends of one dimension on the drawing, and type the dimension.".into() },
+            how: if snap.drawings.is_empty() { "In the job's menu press Import, then Drawing, and pick the drawing from the list (PDF, PNG or JPEG), or drop the file on this window.".into() } else { "Click Set scale, beside the next step, then click the two ends of one dimension on the drawing, and type the dimension.".into() },
         },
         Step { done: walls, what: "Draw the walls", how: "Click Wall in the bar at the bottom, or press 1. Type its thickness and height, then click each corner.".into() },
         Step {
@@ -1842,6 +1842,13 @@ pub(crate) fn write_block(c: &mut ChildSpawnerCommands, fonts: &Fonts) {
             for what in crate::model::WriteOut::ALL {
                 on_click(&mut button(b, fonts, what.name(), "", false), move |doc| {
                     crate::bring::write_out(doc, what);
+                    doc.glass.menu = None;
+                    doc.touch();
+                });
+            }
+            for what in crate::bring::HANDED {
+                on_click(&mut button(b, fonts, what.name, "", false), move |doc| {
+                    crate::bring::hand_out(doc, what);
                     doc.glass.menu = None;
                     doc.touch();
                 });

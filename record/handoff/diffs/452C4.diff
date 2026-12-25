@@ -1,0 +1,1366 @@
+diff --git a/crates/cli/src/drawing.rs b/crates/cli/src/drawing.rs
+index fcccfe1..0e64535 100644
+--- a/crates/cli/src/drawing.rs
++++ b/crates/cli/src/drawing.rs
+@@ -109,14 +109,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
+         given.iter().find(|(f, _)| f == name).map(|(_, v)| v.clone())
+     };
+     let need = |what: Option<String>, name: &str, like: &str| what.ok_or_else(|| format!("{name} is required, like {like}"));
+-    let points = |text: &str| -> Result<Vec<[f64; 2]>, String> {
+-        text.split_whitespace()
+-            .map(|pair| {
+-                let (x, y) = pair.split_once(',').ok_or_else(|| format!("{pair:?} is not a point; write it x,y in feet"))?;
+-                Ok([units::parse_number(x)?, units::parse_number(y)?])
+-            })
+-            .collect()
+-    };
++    let points = |text: &str| points_typed(text);
+     let kind_of = |word: &str| match word {
+         "door" => Ok(Kind::Door),
+         "window" => Ok(Kind::Window),
+@@ -819,3 +812,30 @@ pub(super) fn page_verb(args: &[String]) -> Result<(), String> {
+     }
+     Ok(())
+ }
++
++/// A coordinate as it is typed: a plain number of feet, or a length with its unit, feet and inches as everywhere (38'-5").
++fn coordinate(text: &str) -> Result<f64, String> {
++    units::parse_number(text).or_else(|why| units::parse_length(text).ok().and_then(|(len, unit)| len.feet(unit).ok()).ok_or(why))
++}
++
++/// Points typed as "0,0 38'-5\",0 38'-5\",27'-9 1/2\"": parted by spaces, a piece with no comma being the rest of the one
++/// before it (the half inch).
++pub(crate) fn points_typed(text: &str) -> Result<Vec<[f64; 2]>, String> {
++    let mut pairs: Vec<String> = Vec::new();
++    for piece in text.split_whitespace() {
++        match pairs.last_mut() {
++            Some(last) if !piece.contains(',') && piece.contains(['/', '"']) => {
++                last.push(' ');
++                last.push_str(piece);
++            }
++            _ => pairs.push(piece.to_string()),
++        }
++    }
++    pairs
++        .iter()
++        .map(|pair| {
++            let (x, y) = pair.split_once(',').ok_or_else(|| format!("{pair:?} is not a point; write it x,y in feet"))?;
++            Ok([coordinate(x)?, coordinate(y)?])
++        })
++        .collect()
++}
+diff --git a/crates/cli/src/main.rs b/crates/cli/src/main.rs
+index d67cc86..007072d 100644
+--- a/crates/cli/src/main.rs
++++ b/crates/cli/src/main.rs
+@@ -780,12 +780,17 @@ fn run(args: &[String]) -> Result<(), String> {
+                 say!("WARNING: before this change, the file's figures did not agree with what is drawn for: {}. They have been worked out again.", report.stale.join(", "));
+             }
+             let priced_before = view::estimate(&mut job);
+-            let changed = if change { job.change_assembly_said(element, condition, Status::Known, source)? } else { buildos_world::Changed { added: job.apply(element, condition, source)?, ..Default::default() } };
++            // A slab's assembly on a floor by its walls moves it as one on its type does (call 466 point 6).
++            let changed = buildos_world::editing::all_or_nothing(&mut job, |job| if change { job.change_assembly_said(element, condition, Status::Known, source) } else { Ok(buildos_world::Changed { added: job.apply(element, condition, source)?, ..Default::default() }) })?;
++            let followed = buildos_world::editing::floors_followed_said(&mut job);
+             let buildos_world::Changed { added, taken, took, rewritten, left } = changed;
+             job.derive();
+             let came_off = view::came_off_said(&priced_before, &mut job);
+             std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
+             say!("{element} is now {:?} and has gained {} cost {}:", job.shown(element, "condition", None).unwrap_or_default(), added.len(), if added.len() == 1 { "line" } else { "lines" });
++            for line in followed {
++                say!("  {line}");
++            }
+             // On a thing that is existing or coming down these are not lines for building
+             // it, and that is said where they go on (judged 2026-11-21).
+             if let Some(w) = job.find(element).and_then(|e| job.world.get::<buildos_world::components::Work>(e)).and_then(|w| w.status.value).filter(|w| matches!(w, buildos_world::components::WorkStatus::Existing | buildos_world::components::WorkStatus::Demolish)) {
+diff --git a/crates/ifc/src/bringing.rs b/crates/ifc/src/bringing.rs
+index 673d0df..51d4047 100644
+--- a/crates/ifc/src/bringing.rs
++++ b/crates/ifc/src/bringing.rs
+@@ -738,7 +738,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
+             // outline's source, and the outline is no surer than Assumed.
+             let cut = cut_floors.contains(&id);
+             let outline = if cut { Val { value: Some(boundary.clone()), unit: "ft".into(), status: how.status.max(buildos_world::Status::Assumed), source: format!("{source}; the model cuts an opening in this floor that is not cut here, so this outline is more than the floor") } } else { Val { value: Some(boundary.clone()), unit: "ft".into(), status: how.status, source: source.clone() } };
+-            let f = Floor { type_name: path_val(&source, &floor_type), boundary: outline, offset: (offset.abs() > 0.001).then(|| val(&source, offset)) };
++            let f = Floor { type_name: path_val(&source, &floor_type), boundary: outline, offset: (offset.abs() > 0.001).then(|| val(&source, offset)), by_walls: None };
+             building::check_floor(&path, Kind::Floor, &f)?;
+             job.put(&path, f)
+         })();
+diff --git a/crates/world/src/building/figures.rs b/crates/world/src/building/figures.rs
+index 3740de6..2bbc6aa 100644
+--- a/crates/world/src/building/figures.rs
++++ b/crates/world/src/building/figures.rs
+@@ -605,7 +605,7 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
+             Kind::Floor => {
+                 let input = [format!("{me}#{K_FLOOR}")];
+                 // A slab laid out from its walls says what it is measured to (call 455).
+-                let to = if floor.is_some_and(|f| f.boundary.source.starts_with(TO_THE_OUTSIDE)) { ", to the outside face of the walls" } else { "" };
++                let to = if floor.is_some_and(|f| f.edge_said() == Some(to_the(OUTSIDE_FACE))) { ", to the outside face of the walls" } else { "" };
+                 let f = format!("area of the boundary on the plan{to}{}", floor.filter(|f| f.boundary.unit == units::IN).map(|_| " ÷ 144 (entered in inches)").unwrap_or_default());
+                 m.insert(
+                     "plan_area".into(),
+diff --git a/crates/world/src/building/model.rs b/crates/world/src/building/model.rs
+index 843ab7e..27858fa 100644
+--- a/crates/world/src/building/model.rs
++++ b/crates/world/src/building/model.rs
+@@ -245,17 +245,31 @@ pub struct Wall {
+     /// mitre; an unjoined wall's ends stay square.
+     #[serde(default = "yes", skip_serializing_if = "is_yes")]
+     pub join: bool,
++    /// The face its ends were typed on, where they were typed on one (call 466 point 2): it holds that face when its
++    /// thickness changes. None: typed on its center line.
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub face: Option<TypedFace>,
++}
++
++/// Which face a wall was typed by, and which side of its center line that face lies, walking from its first end.
++#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
++#[serde(deny_unknown_fields)]
++pub struct TypedFace {
++    /// `outside face` or `inside face`.
++    pub face: Val<String>,
++    /// `left` or `right`.
++    pub side: String,
+ }
+ 
+ impl Wall {
+     /// A wall of a type along a line, `height` tall, standing on its storey's floor, its
+     /// line its centre line.
+     pub fn tall(type_path: Val<String>, line: Val<[P2; 2]>, height: Val<Len>) -> Wall {
+-        Wall { type_name: type_path, line, top_level: None, height: Some(height), base_offset: None, top_offset: None, location: Location::Centre, room_bounding: true, join: true }
++        Wall { type_name: type_path, line, top_level: None, height: Some(height), base_offset: None, top_offset: None, location: Location::Centre, room_bounding: true, join: true, face: None }
+     }
+     /// The same, with its top held to another storey.
+     pub fn up_to(type_path: Val<String>, line: Val<[P2; 2]>, top_level: Val<String>) -> Wall {
+-        Wall { type_name: type_path, line, top_level: Some(top_level), height: None, base_offset: None, top_offset: None, location: Location::Centre, room_bounding: true, join: true }
++        Wall { type_name: type_path, line, top_level: Some(top_level), height: None, base_offset: None, top_offset: None, location: Location::Centre, room_bounding: true, join: true, face: None }
+     }
+     pub fn line_ft(&self) -> Option<[P2; 2]> {
+         let d = units::coord_divisor(&self.line.unit).ok()?;
+@@ -287,6 +301,26 @@ pub struct Floor {
+     pub boundary: Val<Vec<P2>>,
+     #[serde(default, skip_serializing_if = "Option::is_none")]
+     pub offset: Option<Val<Len>>,
++    /// Only on a floor laid by its walls (call 466 point 3): that it follows them, and what it follows them by.
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub by_walls: Option<FloorFollows>,
++}
++
++/// What a floor laid by its walls is worked from them by, kept in the job.
++#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
++#[serde(deny_unknown_fields)]
++pub struct FloorFollows {
++    /// The line of the walls its boundary is to: `outside face` or `center lines`; Assumed where it was guessed from a
++    /// word or from its level (call 466 point 4), Known where its type says slab or a person said it.
++    pub line: Val<String>,
++    /// How sure whoever laid it was.
++    pub laid: Status,
++    /// The point it was laid at, where one was given.
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub at: Option<P2>,
++    /// A point in each closed space it is left open over.
++    #[serde(default, skip_serializing_if = "Vec::is_empty")]
++    pub open: Vec<P2>,
+ }
+ 
+ impl Floor {
+@@ -305,11 +339,10 @@ impl Floor {
+         Some((crate::geom::plan_area(&ring), edge))
+     }
+ 
+-    /// Whether it is laid by its walls, and so is worked again when they change (call 460 point 1). Its boundary says so
+-    /// in its first words; one found as drawn on site since is by its corners.
++    /// Whether it is laid by its walls, and so is worked again when they change (call 460 point 1): the job says so
++    /// (call 466 point 3); one found as drawn on site since is by its corners.
+     pub fn follows(&self) -> bool {
+-        let said = &self.boundary.source;
+-        (said.starts_with(TO_THE_OUTSIDE) || said.starts_with(TO_THE_CENTERS)) && !said.contains("; found as drawn (")
++        self.by_walls.is_some()
+     }
+ 
+     /// Whether the walls it is by still close round it.
+@@ -317,21 +350,19 @@ impl Floor {
+         !self.boundary.source.contains(NO_LONGER_ENCLOSED) && !self.boundary.source.contains(NOW_TAKES_IN)
+     }
+ 
+-    /// Which line of its walls it is measured to: what a person said, or the line it was laid to, Assumed. None for a
+-    /// floor by its corners.
++    /// Which line of its walls it is measured to: what a person said, or the line it was laid to. None for a floor by
++    /// its corners.
+     pub fn edge(&self, said: Option<&FloorEdge>) -> Option<Val<String>> {
+-        if !self.follows() {
+-            return None;
+-        }
++        let follows = self.by_walls.as_ref()?;
+         Some(match said {
+             Some(said) => said.0.clone(),
+-            None => Val::assumed(if self.boundary.source.starts_with(TO_THE_OUTSIDE) { OUTSIDE_FACE } else { CENTER_LINES }.to_string(), "", "by what its type is called, as laid"),
++            None => follows.line.clone(),
+         })
+     }
+ 
+     /// The same, as it is said beside a figure: "to the outside face of the walls".
+     pub fn edge_said(&self) -> Option<&'static str> {
+-        self.follows().then(|| to_the(if self.boundary.source.starts_with(TO_THE_OUTSIDE) { OUTSIDE_FACE } else { CENTER_LINES }))
++        self.by_walls.as_ref().and_then(|f| f.line.value.as_deref()).map(to_the)
+     }
+ }
+ 
+@@ -367,6 +398,18 @@ impl FloorEdge {
+     }
+ }
+ 
++fn check_follows(path: &str, f: &FloorFollows) -> Result<(), String> {
++    f.line.check(&format!("{path} by_walls line"), "")?;
++    match f.line.value.as_deref() {
++        Some(OUTSIDE_FACE | CENTER_LINES) => {}
++        _ => return Err(format!("{path} by_walls: a floor by its walls is to their outside face or their center lines")),
++    }
++    if f.at.iter().chain(&f.open).any(|p| !p[0].is_finite() || !p[1].is_finite()) {
++        return Err(format!("{path} by_walls: a point is not a figure"));
++    }
++    Ok(())
++}
++
+ pub fn check_floor_edge(path: &str, kind: Kind, e: &FloorEdge) -> Result<(), String> {
+     if kind != Kind::Floor {
+         return Err(format!("{path}: {kind:#} is not a floor; the line of the walls it is measured to is said of a floor"));
+@@ -1018,6 +1061,12 @@ pub fn check_wall(path: &str, kind: Kind, w: &Wall) -> Result<(), String> {
+     if let Some(o) = &w.base_offset {
+         offset_ok(&format!("{path} base offset"), o)?;
+     }
++    if let Some(typed) = &w.face {
++        typed.face.check(&format!("{path} face"), "")?;
++        if !matches!(typed.face.value.as_deref(), Some("outside face" | "inside face")) || !matches!(typed.side.as_str(), "left" | "right") {
++            return Err(format!("{path} face: a wall is typed by its outside face or its inside face, on its left or its right"));
++        }
++    }
+     if let Some(o) = &w.top_offset {
+         if w.top_level.is_none() {
+             return Err(format!("{path}: has a top offset but no top level; a wall a height tall has none"));
+@@ -1057,6 +1106,9 @@ pub fn check_floor(path: &str, kind: Kind, f: &Floor) -> Result<(), String> {
+     if let Some(o) = &f.offset {
+         offset_ok(&format!("{path} floor offset"), o)?;
+     }
++    if let Some(follows) = &f.by_walls {
++        check_follows(path, follows)?;
++    }
+     Ok(())
+ }
+ 
+diff --git a/crates/world/src/editing.rs b/crates/world/src/editing.rs
+index 4aac112..1f2fe56 100644
+--- a/crates/world/src/editing.rs
++++ b/crates/world/src/editing.rs
+@@ -52,6 +52,7 @@ pub use measure::{measure, measure_on_line, takes, Measured, Reading};
+ 
+ mod boxes;
+ mod changes;
++mod faces;
+ mod floors;
+ mod items;
+ mod priced;
+@@ -132,7 +133,9 @@ pub fn all_or_nothing<T>(job: &mut Job, f: impl FnOnce(&mut Job) -> Result<T, St
+     let before = file::save(job);
+     // The floors laid by their walls, as their walls have them now: worked again where the edit changes that (call 460).
+     let by_walls = floors::by_their_walls(job);
+-    match f(job).and_then(|v| floors::follow_their_walls(job, by_walls).map(|()| v)).and_then(|v| building::check_whole(job).map(|()| v)).and_then(|v| new_faults(job, &before).map(|()| v)) {
++    // And the walls typed by a face, as thick as they are now: each holds its face (call 466).
++    let faced = faces::as_they_stand(job);
++    match f(job).and_then(|v| faces::hold(job, faced).map(|()| v)).and_then(|v| floors::follow_their_walls(job, by_walls).map(|()| v)).and_then(|v| building::check_whole(job).map(|()| v)).and_then(|v| new_faults(job, &before).map(|()| v)) {
+         Ok(v) => {
+             job.derive();
+             Ok(v)
+diff --git a/crates/world/src/editing/faces.rs b/crates/world/src/editing/faces.rs
+new file mode 100644
+index 0000000..275b77e
+--- /dev/null
++++ b/crates/world/src/editing/faces.rs
+@@ -0,0 +1,150 @@
++//! A wall typed by a face holds that face when its thickness changes (call 466 point 2): its center line moves, and the
++//! walls that meet it meet it still.
++
++use super::*;
++use super::stretch::{len_in, tidy};
++use crate::geom;
++use crate::building::Opening;
++
++const TOL: f64 = crate::check::FIT_TOLERANCE_FT;
++
++/// The thickness of each wall typed by a face, as it is now.
++pub(super) fn as_they_stand(job: &mut Job) -> Vec<(String, f64)> {
++    let mut q = job.world.query::<(&Node, &Kind, &Wall)>();
++    let faced: Vec<(String, String)> = q.iter(&job.world).filter(|(_, k, w)| **k == Kind::Wall && w.face.is_some()).filter_map(|(n, _, w)| Some((n.path.clone(), w.type_name.value.clone()?))).collect();
++    faced.into_iter().filter_map(|(path, t)| Some((path, thickness(job, &t)?.0))).collect()
++}
++
++fn thickness(job: &mut Job, type_path: &str) -> Option<(f64, Status)> {
++    let e = job.find(type_path)?;
++    let t = job.world.get::<WallType>(e)?;
++    Some((t.thickness.feet()?, t.thickness.status))
++}
++
++/// What was said of walls kept on their face since it was last taken, kept beside the job and in no file.
++#[derive(bevy_ecs::prelude::Resource, Default)]
++pub(super) struct Held(pub Vec<String>);
++
++/// The walls of one level as they are, in feet.
++struct Standing {
++    path: String,
++    wall: Wall,
++    line: [P2; 2],
++    /// How far its center line moves, and how sure the thickness that moves it is.
++    by: P2,
++    status: Option<Status>,
++}
++
++/// The point where two lines cross, each given by two points. None where they run the same way.
++fn cross_at(a: [P2; 2], b: [P2; 2]) -> Option<P2> {
++    let (u, v) = ([a[1][0] - a[0][0], a[1][1] - a[0][1]], [b[1][0] - b[0][0], b[1][1] - b[0][1]]);
++    let turn = u[0] * v[1] - u[1] * v[0];
++    if turn.abs() <= 1.0e-6 * u[0].hypot(u[1]) * v[0].hypot(v[1]) {
++        return None;
++    }
++    let t = ((b[0][0] - a[0][0]) * v[1] - (b[0][1] - a[0][1]) * v[0]) / turn;
++    Some([a[0][0] + u[0] * t, a[0][1] + u[1] * t])
++}
++
++/// After an edit: each wall typed by a face whose thickness is another has its center line moved to hold that face.
++pub(super) fn hold(job: &mut Job, before: Vec<(String, f64)>) -> Result<(), String> {
++    let mut changed: Vec<(String, P2, Status, String)> = Vec::new();
++    for (path, was) in before {
++        let Some(wall) = job.find(&path).and_then(|e| job.world.get::<Wall>(e)).cloned() else { continue };
++        let (Some(face), Some(line), Some(t)) = (wall.face.clone(), wall.line_ft(), wall.type_name.value.clone()) else { continue };
++        let Some((now, status)) = thickness(job, &t) else { continue };
++        if (now - was).abs() <= 1.0e-9 {
++            continue;
++        }
++        let length = geom::dist(line[0], line[1]);
++        let left = [-(line[1][1] - line[0][1]) / length, (line[1][0] - line[0][0]) / length];
++        let side = if face.side == "left" { 1.0 } else { -1.0 };
++        let far = side * (was - now) / 2.0;
++        changed.push((path, [left[0] * far, left[1] * far], status, face.face.value.clone().unwrap_or_default()));
++    }
++    if changed.is_empty() {
++        return Ok(());
++    }
++    let mut levels: std::collections::BTreeMap<String, Vec<Standing>> = Default::default();
++    {
++        let mut q = job.world.query::<(&Node, &Kind, &Wall)>();
++        for (n, k, w) in q.iter(&job.world) {
++            let (true, Some(level), Some(line)) = (*k == Kind::Wall, n.parent.clone(), w.line_ft()) else { continue };
++            let mine = changed.iter().find(|c| c.0 == n.path);
++            levels.entry(level).or_default().push(Standing { path: n.path.clone(), wall: w.clone(), line, by: mine.map_or([0.0, 0.0], |c| c.1), status: mine.map(|c| c.2) });
++        }
++    }
++    let mut said: std::collections::BTreeMap<String, Vec<String>> = Default::default();
++    let mut lines: Vec<(Standing, [P2; 2], Status)> = Vec::new();
++    for (_, mut walls) in levels {
++        walls.sort_by(|a, b| a.path.cmp(&b.path));
++        let moved = |w: &Standing| w.status.is_some();
++        let shifted = |w: &Standing| w.line.map(|p| [p[0] + w.by[0], p[1] + w.by[1]]);
++        let mut news: Vec<(usize, [P2; 2], Status)> = Vec::new();
++        for (i, w) in walls.iter().enumerate() {
++            let mut line = w.line;
++            let mut status = w.status;
++            for (end, p) in w.line.into_iter().enumerate() {
++                let corner: Vec<&Standing> = walls.iter().enumerate().filter(|(j, o)| *j != i && w.wall.join && o.wall.join && o.line.iter().any(|q| geom::dist(*q, p) <= TOL)).map(|(_, o)| o).collect();
++                let host: Vec<&Standing> = walls.iter().enumerate().filter(|(j, o)| *j != i && w.wall.join && o.wall.join && o.line.iter().all(|q| geom::dist(*q, p) > TOL) && geom::point_to_segment(p, o.line[0], o.line[1]) <= TOL).map(|(_, o)| o).collect();
++                if !moved(w) && !corner.iter().chain(&host).any(|o| moved(o)) {
++                    continue;
++                }
++                let at = corner.iter().chain(&host).find_map(|o| cross_at(shifted(w), shifted(o)).map(|x| (x, o.status)));
++                let (to, theirs) = at.unwrap_or(([p[0] + w.by[0], p[1] + w.by[1]], None));
++                if geom::dist(to, p) > 1.0e-9 {
++                    line[end] = to;
++                    status = status.max(theirs);
++                }
++            }
++            if line != w.line {
++                news.push((i, line, status.unwrap_or(Status::Known)));
++            }
++        }
++        for (i, line, status) in news.into_iter().rev() {
++            let w = walls.remove(i);
++            lines.push((w, line, status));
++        }
++    }
++    lines.sort_by(|a, b| a.0.path.cmp(&b.0.path));
++    let names = super::stretch::names_of(job);
++    let called = |p: &str| names.get(p).cloned().unwrap_or_else(|| p.to_string());
++    for (w, line, status) in lines {
++        let mut new = w.wall.clone();
++        let unit = new.line.unit.clone();
++        let div = crate::units::coord_divisor(&unit)?;
++        new.line.value = Some(line.map(|p| [tidy(p[0] * div), tidy(p[1] * div)]));
++        new.line.status = new.line.status.max(status);
++        building::check_wall(&w.path, Kind::Wall, &new)?;
++        // Each door and window stays where it is in the house.
++        let length = geom::dist(w.line[0], w.line[1]);
++        let along = [(w.line[1][0] - w.line[0][0]) / length, (w.line[1][1] - w.line[0][1]) / length];
++        let start = (line[0][0] - w.line[0][0]) * along[0] + (line[0][1] - w.line[0][1]) * along[1];
++        job.put(&w.path, new)?;
++        if start.abs() > 1.0e-6 {
++            let inside: Vec<(String, Opening)> = {
++                let mut q = job.world.query::<(&Node, &Opening)>();
++                q.iter(&job.world).filter(|(n, _)| n.parent.as_deref() == Some(w.path.as_str())).map(|(n, o)| (n.path.clone(), o.clone())).collect()
++            };
++            for (path, mut o) in inside {
++                let Some(len) = o.offset.feet().and_then(|at| len_in(at - start, &o.offset.unit)) else { continue };
++                o.offset.value = Some(len);
++                job.put(&path, o)?;
++            }
++        }
++        if let Some(face) = changed.iter().find(|c| c.0 == w.path).map(|c| c.3.clone()) {
++            said.entry(face).or_default().push(called(&w.path));
++        }
++    }
++    let mut held = job.world.remove_resource::<Held>().unwrap_or_default();
++    for (face, walls) in said {
++        let list = match walls.as_slice() {
++            [one] => one.clone(),
++            [most @ .., last] => format!("{} and {last}", most.join(", ")),
++            [] => continue,
++        };
++        held.0.push(format!("{list} {} on the {face} as typed: {} moved", if walls.len() == 1 { "is kept" } else { "are kept" }, if walls.len() == 1 { "its center line" } else { "their center lines" }));
++    }
++    job.world.insert_resource(held);
++    Ok(())
++}
+diff --git a/crates/world/src/editing/floors.rs b/crates/world/src/editing/floors.rs
+index 3885a0b..0076b3c 100644
+--- a/crates/world/src/editing/floors.rs
++++ b/crates/world/src/editing/floors.rs
+@@ -25,35 +25,88 @@ pub struct ByWalls<'a> {
+ }
+ 
+ pub use crate::building::TO_THE_OUTSIDE;
+-use crate::building::{floor_rings, in_ring, inside_point, to_the, ClosedSpace, FloorEdge, FloorOutline, CENTER_LINES, NOW_TAKES_IN, NO_LONGER_ENCLOSED, OUTSIDE_FACE, TO_THE_CENTERS};
++use crate::building::{floor_rings, in_ring, inside_point, to_the, ClosedSpace, FloorEdge, FloorFollows, FloorOutline, CENTER_LINES, NOW_TAKES_IN, NO_LONGER_ENCLOSED, OUTSIDE_FACE, TO_THE_CENTERS};
+ 
+-/// What a floor type is called and what it is priced as: the words that decide the line of the walls its floors go to.
+-fn type_words(job: &mut Job, type_path: &str) -> String {
+-    let Some(e) = job.find(type_path) else { return String::new() };
++/// What a floor's type is called and priced as, and the assembly the floor itself has: the words that decide the line of
++/// the walls it goes to (call 466 points 5 and 6).
++fn floor_words(job: &mut Job, type_path: &str, floor: Option<&str>) -> String {
++    let own = floor.and_then(|f| job.find(f)).and_then(|e| job.world.get::<crate::Condition>(e)).and_then(|c| c.0.value.clone()).unwrap_or_default();
++    let Some(e) = job.find(type_path) else { return own };
+     let called = job.world.get::<Node>(e).map(|n| n.name.clone()).unwrap_or_default();
+     let priced = job.world.get::<crate::FloorType>(e).and_then(|t| t.priced_as.clone()).unwrap_or_default();
+-    format!("{called} / {priced}")
++    format!("{called} / {priced} / {own}")
+ }
+ 
+-/// The line of its walls a floor goes to by the words of its type (call 460 point 2): a slab, concrete, a mat, anything
+-/// on grade or a garage floor to their outside face; anything else to their center lines.
+-fn edge_by_words(words: &str) -> &'static str {
+-    let low: String = words.to_lowercase().chars().map(|c| if c.is_alphanumeric() { c } else { ' ' }).collect();
+-    let words: Vec<&str> = low.split_whitespace().collect();
+-    let slab = words.iter().any(|w| matches!(*w, "slab" | "slabs" | "concrete" | "mat" | "mats")) || words.windows(2).any(|w| matches!(w, ["on", "grade"] | ["garage", "floor" | "floors"]));
+-    if slab { OUTSIDE_FACE } else { CENTER_LINES }
++/// The words, lower case, with the periods of a short form dropped ("S.O.G." is "sog") and every other mark a space.
++fn tokens(words: &str) -> Vec<String> {
++    words.to_lowercase().replace('.', "").chars().map(|c| if c.is_alphanumeric() { c } else { ' ' }).collect::<String>().split_whitespace().map(str::to_string).collect()
++}
++
++fn any_word(t: &[String], words: &[&str]) -> bool {
++    t.iter().any(|w| words.contains(&w.as_str()))
++}
++
++fn any_pair(t: &[String], pairs: &[(&str, &str)]) -> bool {
++    t.windows(2).any(|w| pairs.iter().any(|p| w[0] == p.0 && w[1] == p.1))
++}
++
++/// Words that say a floor is framed, whatever else it says (call 466 point 5).
++fn framed(t: &[String]) -> bool {
++    any_word(t, &["joist", "joists", "beam", "beams", "framed"]) || any_pair(t, &[("wood", "floor"), ("non", "slab")])
++}
++
++/// Words of a framed floor that say nothing against a slab's.
++fn framing_signs(t: &[String]) -> bool {
++    any_word(t, &["subfloor", "plywood", "osb", "framing", "crawlspace", "tji", "2x6", "2x8", "2x10", "2x12"]) || any_pair(t, &[("crawl", "space")])
++}
++
++fn slab_words(t: &[String]) -> bool {
++    any_word(t, &["slab", "slabs", "sog", "concrete", "conc", "mat", "mats", "flatwork", "monolithic", "garage"]) || any_pair(t, &[("on", "grade"), ("basement", "floor")])
++}
++
++/// The line of its walls a floor goes to, and whether that is a guess (calls 455, 466 point 4, 470): a slab by its words to
++/// their outside face, no guess; a framed floor to the center lines; a floor that says neither by where it is, to the
++/// outside face on the job's lowest level and to the center lines above it.
++fn edge_for(words: &str, lowest: bool) -> (&'static str, bool) {
++    let t = tokens(words);
++    if framed(&t) {
++        (CENTER_LINES, true)
++    } else if slab_words(&t) {
++        (OUTSIDE_FACE, false)
++    } else if framing_signs(&t) || !lowest {
++        (CENTER_LINES, true)
++    } else {
++        (OUTSIDE_FACE, true)
++    }
++}
++
++/// The line as the floor keeps it, with how it was come by.
++fn line_of(edge: &str, guessed: bool) -> Val<String> {
++    if guessed {
++        Val::assumed(edge.to_string(), "", "by what its type is called, or by its level, as laid")
++    } else {
++        Val::known(edge.to_string(), "", "its type says slab, or a person said it")
++    }
++}
++
++/// Whether a level has no level of the job under it.
++fn lowest(job: &mut Job, storey: &str) -> bool {
++    let at = |job: &mut Job, p: &str| job.find(p).and_then(|e| job.world.get::<Level>(e)).and_then(|l| l.elevation.feet());
++    let Some(own) = at(job, storey) else { return false };
++    let mut q = job.world.query::<&Level>();
++    !q.iter(&job.world).filter_map(|l| l.elevation.feet()).any(|e| e < own - crate::check::FIT_TOLERANCE_FT)
+ }
+ 
+ /// Whether the words of a floor's type, or of what it is priced as, say it lies on the ground wherever its level is.
+ pub fn on_grade_by_words(words: &str) -> bool {
+-    let low: String = words.to_lowercase().chars().map(|c| if c.is_alphanumeric() { c } else { ' ' }).collect();
+-    let words: Vec<&str> = low.split_whitespace().collect();
+-    words.iter().any(|w| matches!(*w, "mat" | "mats")) || words.windows(2).any(|w| matches!(w, ["on", "grade"] | ["garage", "floor" | "floors"]))
++    let t = tokens(words);
++    !framed(&t) && (any_word(&t, &["mat", "mats"]) || any_pair(&t, &[("on", "grade"), ("garage", "floor"), ("garage", "floors")]))
+ }
+ 
+-/// Whether a floor type is a slab's, by the same words that take its floors to the outside of the walls.
++/// Whether a floor type is a slab's, by the words that take its floors to the outside of the walls.
+ pub fn slab_by_words(words: &str) -> bool {
+-    edge_by_words(words) == OUTSIDE_FACE
++    let t = tokens(words);
++    !framed(&t) && slab_words(&t)
+ }
+ 
+ /// What `floor` made, and what whoever asked for it should know.
+@@ -152,7 +205,7 @@ pub fn floor(job: &mut Job, storey: &str, type_path: &str, by: FloorBy, how: Ent
+         if job.find(type_path).and_then(|e| job.world.get::<crate::FloorType>(e)).is_none() {
+             return Err(format!("{type_path} is not a floor type"));
+         }
+-        let (mut notes, mut others, mut edge_set) = (Vec::new(), Vec::new(), None);
++        let (mut notes, mut others, mut edge_set, mut follows) = (Vec::new(), Vec::new(), None, None);
+         let asked = match by {
+             FloorBy::Points(_) => None,
+             FloorBy::Walls => Some(ByWalls::default()),
+@@ -169,13 +222,16 @@ pub fn floor(job: &mut Job, storey: &str, type_path: &str, by: FloorBy, how: Ent
+                     None => &all[0],
+                     Some(p) => all.iter().find(|o| in_ring(&o.boundary, p) || in_ring(&o.outside, p)).ok_or_else(|| format!("no walls enclose {} on {level}", point_said(p)))?,
+                 };
+-                let edge = match asked.edge {
++                let (edge, guessed) = match asked.edge {
+                     Some(word) => {
+                         let edge = FloorEdge::read(word)?;
+-                        edge_set = Some(FloorEdge(Val::known(edge.to_string(), "", how.source)));
+-                        edge
++                        edge_set = Some(FloorEdge(how.val(edge.to_string(), "")));
++                        (edge, false)
++                    }
++                    None => {
++                        let words = floor_words(job, type_path, None);
++                        edge_for(&words, lowest(job, storey))
+                     }
+-                    None => edge_by_words(&type_words(job, type_path)),
+                 };
+                 let mut open: Vec<&ClosedSpace> = Vec::new();
+                 for p in asked.open {
+@@ -216,7 +272,12 @@ pub fn floor(job: &mut Job, storey: &str, type_path: &str, by: FloorBy, how: Ent
+                     }
+                 }
+                 let outline = laid(found, edge, &open).ok_or("the spaces left open meet each other or the floor's edge: give the floor by its corners")?;
+-                let sure = open.iter().map(|s| s.status).fold(how.status.max(found.status), Status::max);
++                let mut sure = open.iter().map(|s| s.status).fold(how.status.max(found.status), Status::max);
++                if guessed {
++                    sure = sure.max(Status::Assumed);
++                    notes.push(format!("Assumed: the line of the walls is taken from what it is called or its level; say it with set <floor> edge {}", if edge == OUTSIDE_FACE { "outside" } else { "center" }));
++                }
++                follows = Some(FloorFollows { line: line_of(edge, guessed), laid: how.status, at: asked.at, open: asked.open.to_vec() });
+                 Val { value: Some(outline), unit: "ft".into(), status: sure, source: format!("{} {level} ({})", if edge == OUTSIDE_FACE { TO_THE_OUTSIDE } else { TO_THE_CENTERS }, how.source) }
+             }
+             (None, FloorBy::Points(points)) => {
+@@ -247,7 +308,7 @@ pub fn floor(job: &mut Job, storey: &str, type_path: &str, by: FloorBy, how: Ent
+         if let Some(there) = there {
+             return Err(format!("{there} is already on this outline on {level}: a second floor there would be counted twice"));
+         }
+-        let floor = crate::Floor { type_name: how.path(type_path), boundary, offset: None };
++        let floor = crate::Floor { type_name: how.path(type_path), boundary, offset: None, by_walls: follows };
+         let path = add_numbered(job, storey, Kind::Floor)?;
+         building::check_floor(&path, Kind::Floor, &floor)?;
+         let said = figures_said(&floor);
+@@ -294,6 +355,12 @@ struct Stands {
+     filled: usize,
+     /// The walls' center lines round it.
+     boundary: Vec<P2>,
++    /// A point in each space it is left open over, those filled in since kept too.
++    open_at: Vec<P2>,
++    /// How sure its walls alone are.
++    walls_status: Status,
++    /// Each other outline its walls now make: its area to the floor's line, and a point in it.
++    others: Vec<(f64, P2)>,
+ }
+ 
+ /// One floor laid by its walls, before an edit.
+@@ -306,17 +373,26 @@ pub(super) struct ByItsWalls {
+     stands: Option<Stands>,
+ }
+ 
++/// How sure a floor by its walls can be, whatever its walls are (call 466 point 1): as how it was laid, and as the line it
++/// is to, which a person's word or the guess made at laying gives.
++fn sure_as_laid(floor: &crate::Floor, said: Option<&FloorEdge>) -> Status {
++    let Some(f) = &floor.by_walls else { return Status::Known };
++    f.laid.max(said.map_or(f.line.status, |s| s.0.status))
++}
++
+ /// The one place a floor laid by its walls is worked from them: the outline that is its own (of those with a wall it had,
+-/// `walls`, the one its middle is in, or else the one with most of them), to `edge`, less what it is left open over.
+-fn stands_by(job: &mut Job, storey: &str, floor: &crate::Floor, edge: &str, before: Option<&Stands>) -> Option<Stands> {
++/// the one that holds the point it was laid at, the largest where it has none), to `edge`, less what it is left open over.
++fn stands_by(job: &mut Job, storey: &str, floor: &crate::Floor, edge: &str, sure: Status, before: Option<&Stands>) -> Option<Stands> {
+     let ring = floor.boundary_ft()?;
+     let (outline, holes) = floor_rings(&ring)?;
+     let middle = inside_point(&outline)?;
++    let follows = floor.by_walls.as_ref()?;
+     let all = building::floor_outlines(job, storey).ok()?;
+     let had: &[String] = before.map(|b| b.walls.as_slice()).unwrap_or(&[]);
+-    let shared = |o: &FloorOutline| o.walls.iter().filter(|w| had.contains(w)).count();
+-    let holds = |o: &FloorOutline| in_ring(&o.boundary, middle);
+-    let found = all.iter().filter(|o| if had.is_empty() { holds(o) } else { shared(o) > 0 }).max_by_key(|o| (holds(o), shared(o)))?;
++    let shared = |o: &FloorOutline| had.is_empty() && in_ring(&o.boundary, middle) || o.walls.iter().any(|w| had.contains(w));
++    let at = follows.at.and_then(|p| all.iter().filter(|o| shared(o)).find(|o| in_ring(&o.boundary, p) || in_ring(&o.outside, p)));
++    let found = at.or_else(|| all.iter().find(|o| shared(o)))?;
++    let others = all.iter().filter(|o| !std::ptr::eq(*o, found) && !had.is_empty() && shared(o)).filter_map(|o| Some((geom_area(if edge == OUTSIDE_FACE { &o.outside } else { &o.boundary }), inside_point(&o.boundary)?))).collect();
+     let (mut open, mut filled): (Vec<&ClosedSpace>, usize) = (Vec::new(), 0);
+     for (n, hole) in holes.iter().enumerate() {
+         // The walls it had round it before the edit; none yet when the floor is first read.
+@@ -331,12 +407,34 @@ fn stands_by(job: &mut Job, storey: &str, floor: &crate::Floor, edge: &str, befo
+             _ => filled += 1,
+         }
+     }
+-    let status = open.iter().map(|s| s.status).fold(found.status, Status::max);
++    // A space closed round the point of an opening that had been filled in is left open again (call 466 point 9): never the
++    // house itself, which is most of the outline and has its walls.
++    let whole = geom_area(&found.boundary);
++    for p in &follows.open {
++        if open.iter().any(|s| s.holds(*p)) {
++            continue;
++        }
++        if let Some(s) = space_at(found, *p).filter(|s| !s.on_the_outline || s.area() * 2.0 < whole) {
++            open.push(s);
++        }
++    }
++    let mut open_at: Vec<P2> = follows.open.iter().copied().filter(|p| !open.iter().any(|s| s.holds(*p))).collect();
++    for s in &open {
++        if let Some(p) = follows.open.iter().copied().find(|p| s.holds(*p)).or_else(|| inside_point(&s.inside)) {
++            open_at.push(p);
++        }
++    }
++    let walls_status = open.iter().map(|s| s.status).fold(found.status, Status::max);
++    let status = walls_status.max(sure);
+     let ring = laid(found, edge, &open)?;
+     if crate::geom::outline_fault(&ring).is_some() && floor_rings(&ring).is_none() {
+         return None;
+     }
+-    Some(Stands { ring, status, walls: found.walls.clone(), open: open.iter().map(|s| s.walls.clone()).collect(), filled, boundary: found.boundary.clone() })
++    Some(Stands { ring, status, walls: found.walls.clone(), open: open.iter().map(|s| s.walls.clone()).collect(), filled, boundary: found.boundary.clone(), open_at, walls_status, others })
++}
++
++fn geom_area(ring: &[P2]) -> f64 {
++    crate::geom::plan_area(ring)
+ }
+ 
+ /// Every floor laid by its walls, with what its walls make of it now: taken before an edit.
+@@ -350,8 +448,8 @@ pub(super) fn by_their_walls(job: &mut Job) -> Vec<ByItsWalls> {
+         .into_iter()
+         .map(|(path, storey, floor, said)| {
+             let edge = floor.edge(said.as_ref()).and_then(|e| e.value).unwrap_or_else(|| CENTER_LINES.to_string());
+-            let words = floor.type_name.value.clone().map(|t| type_words(job, &t)).unwrap_or_default();
+-            let stands = stands_by(job, &storey, &floor, &edge, None);
++            let words = floor.type_name.value.clone().map(|t| floor_words(job, &t, Some(&path))).unwrap_or_default();
++            let stands = stands_by(job, &storey, &floor, &edge, sure_as_laid(&floor, said.as_ref()), None);
+             ByItsWalls { path, storey, floor, edge, words, stands }
+         })
+         .collect()
+@@ -360,14 +458,18 @@ pub(super) fn by_their_walls(job: &mut Job) -> Vec<ByItsWalls> {
+ /// Each floor its walls close round, with every wall its area and its edge are worked from, and how sure they are: what is
+ /// measured on site in place of the floor's own boundary (call 460 point 1).
+ pub fn floors_on_their_walls(job: &mut Job) -> std::collections::BTreeMap<String, (Vec<String>, Status)> {
+-    by_their_walls(job)
+-        .into_iter()
++    let all = by_their_walls(job);
++    all.into_iter()
+         .filter(|f| f.floor.enclosed())
+         .filter_map(|f| {
+             let stands = f.stands?;
+             let mut walls = stands.walls;
+             walls.extend(stands.open.into_iter().flatten());
+-            Some((f.path, (walls, stands.status)))
++            // Where the line it is to is a guess, the line is what is asked, not the boundary (call 466 point 4).
++            let said = job.find(&f.path).and_then(|e| job.world.get::<FloorEdge>(e)).map(|s| s.0.status);
++            let guessed = said.unwrap_or_else(|| f.floor.by_walls.as_ref().map_or(Status::Known, |w| w.line.status)) != Status::Known;
++            let of_walls = stands.walls_status;
++            Some((f.path, (walls, if guessed { of_walls.max(Status::Assumed) } else { of_walls })))
+         })
+         .collect()
+ }
+@@ -414,12 +516,15 @@ struct Followed(Vec<FloorFollowed>);
+ 
+ /// Takes what is to be said of the floors that followed their walls since it was last taken.
+ pub fn floors_followed(job: &mut Job) -> Vec<FloorFollowed> {
++    job.world.remove_resource::<super::faces::Held>();
+     job.world.remove_resource::<Followed>().map(|f| f.0).unwrap_or_default()
+ }
+ 
+ /// The same as sentences.
+ pub fn floors_followed_said(job: &mut Job) -> Vec<String> {
+-    floors_followed(job).iter().flat_map(|f| f.said()).collect()
++    let mut said = job.world.remove_resource::<super::faces::Held>().map(|h| h.0).unwrap_or_default();
++    said.extend(floors_followed(job).iter().flat_map(|f| f.said()));
++    said
+ }
+ 
+ /// After an edit: each floor laid by its walls is worked again where its walls no longer make of it what they made
+@@ -440,14 +545,22 @@ pub(super) fn follow_their_walls(job: &mut Job, before: Vec<ByItsWalls>) -> Resu
+         let Some(floor) = job.world.get::<crate::Floor>(e).cloned().filter(|f| f.follows()) else { continue };
+         let said = job.world.get::<FloorEdge>(e).cloned();
+         let mut edge = floor.edge(said.as_ref()).and_then(|e| e.value).unwrap_or_else(|| was.edge.clone());
+-        let words = floor.type_name.value.clone().map(|t| type_words(job, &t)).unwrap_or_default();
++        let words = floor.type_name.value.clone().map(|t| floor_words(job, &t, Some(&was.path))).unwrap_or_default();
+         let mut drop_edge = false;
+-        if words != was.words && !said.as_ref().is_some_and(|s| s.0.status == Status::Known) && edge_by_words(&words) != edge {
+-            edge = edge_by_words(&words).to_string();
++        // As it is to be kept: its line worked again where what it is called has changed, unless a person said it.
++        let mut floor = floor;
++        if words != was.words && !said.as_ref().is_some_and(|s| s.0.status == Status::Known) {
++            let (to, guessed) = edge_for(&words, lowest(job, &was.storey));
++            edge = to.to_string();
+             drop_edge = said.is_some();
++            if let Some(f) = floor.by_walls.as_mut() {
++                f.line = line_of(to, guessed);
++            }
+         }
+-        let stands = stands_by(job, &was.storey, &floor, &edge, was.stands.as_ref());
++        let said = said.filter(|_| !drop_edge);
++        let stands = stands_by(job, &was.storey, &floor, &edge, sure_as_laid(&floor, said.as_ref()), was.stands.as_ref());
+         let same = edge == was.edge
++            && words == was.words
+             && floor.enclosed()
+             && match (&was.stands, &stands) {
+                 (None, None) => true,
+@@ -495,11 +608,27 @@ pub(super) fn follow_their_walls(job: &mut Job, before: Vec<ByItsWalls>) -> Resu
+                 if s.filled > 0 {
+                     notes.push(format!("the walls no longer close round {} left open in it: {} in the floor again", if s.filled == 1 { "the space" } else { "the spaces" }, if s.filled == 1 { "it is" } else { "they are" }));
+                 }
++                if was.stands.as_ref().is_some_and(|w| s.open.len() > w.open.len()) {
++                    notes.push("the walls close round the space again: it is left open".to_string());
++                }
++                if !s.others.is_empty() {
++                    let floors = floors_on(job, &was.storey);
++                    let level = called(job, &was.storey);
++                    for (area, p) in &s.others {
++                        if !floors.iter().any(|f| f.0 != was.path && in_ring(&f.1, *p)) {
++                            notes.push(format!("the walls on {level} also enclose {} apart from it, which has no floor", sf(*area)));
++                        }
++                    }
++                }
+                 let status = s.status;
+                 if crate::geom::plan_area(&s.ring) < crate::geom::plan_area(&old) - 0.004 {
+                     notes.extend(run_on_said(job, &was.storey, &s.boundary));
+                 }
+                 new.boundary = Val { value: Some(s.ring), unit: "ft".into(), status, source };
++                if let Some(f) = new.by_walls.as_mut() {
++                    f.line.value = Some(edge.clone());
++                    f.open = s.open_at;
++                }
+                 (None, edge.clone())
+             }
+             (stands, over) => {
+@@ -509,10 +638,10 @@ pub(super) fn follow_their_walls(job: &mut Job, before: Vec<ByItsWalls>) -> Resu
+                 };
+                 new.boundary.status = Status::Assumed.max(floor.boundary.status);
+                 new.boundary.source = format!("{source}{mark}");
+-                (Some(mark.trim_start_matches("; ").to_string()), if floor.boundary.source.starts_with(TO_THE_OUTSIDE) { OUTSIDE_FACE } else { CENTER_LINES }.to_string())
++                (Some(mark.trim_start_matches("; ").to_string()), floor.by_walls.as_ref().and_then(|f| f.line.value.clone()).unwrap_or_else(|| CENTER_LINES.to_string()))
+             }
+         };
+-        if new.boundary == floor.boundary {
++        if new == was.floor {
+             continue;
+         }
+         building::check_floor(&was.path, Kind::Floor, &new)?;
+diff --git a/crates/world/src/editing/measure.rs b/crates/world/src/editing/measure.rs
+index 023791c..23f46cf 100644
+--- a/crates/world/src/editing/measure.rs
++++ b/crates/world/src/editing/measure.rs
+@@ -183,7 +183,11 @@ pub fn measure(job: &mut Job, path: &str, what: &str, reading: Reading, to: Opti
+         let by_walls = kind == Kind::Floor && job.world.get::<Floor>(e).is_some_and(|f| f.follows());
+         if let Some(mut done) = put(job, e, path, kind, &name, what, reading, to, source)? {
+             // Its boundary found as drawn on site: it is by its corners from then on (call 460 point 1).
+-            if by_walls && !job.world.get::<Floor>(e).is_some_and(|f| f.follows()) {
++            if by_walls && what == "boundary" {
++                if let Some(mut f) = job.world.get::<Floor>(e).cloned() {
++                    f.by_walls = None;
++                    job.put(path, f)?;
++                }
+                 job.world.entity_mut(e).remove::<building::FloorEdge>();
+                 done.also.push(format!("{name} is by its corners from now on: it no longer follows its walls"));
+             }
+diff --git a/crates/world/src/editing/put.rs b/crates/world/src/editing/put.rs
+index 43cf7f6..93e2cce 100644
+--- a/crates/world/src/editing/put.rs
++++ b/crates/world/src/editing/put.rs
+@@ -311,6 +311,7 @@ pub fn walls_laid(job: &mut Job, storey: &str, type_path: &str, points: &[P2], c
+         // The points as typed, and the center lines they give.
+         let typed = pts.clone();
+         let (mut status, mut source) = (how.status, how.source.to_string());
++        let mut held = None;
+         if let Some(OnFace { face, side }) = by {
+             let left = match (closed, side) {
+                 (true, Some(_)) => return Err("--side is for an open run: a closed run has its own outside and inside".into()),
+@@ -318,6 +319,8 @@ pub fn walls_laid(job: &mut Job, storey: &str, type_path: &str, points: &[P2], c
+                 (false, Some(side)) => side == Side::Left,
+                 (false, None) => return Err("an open run needs its side: --side left or --side right, the side of the points the walls are on, walking them in order".into()),
+             };
++            // The face it was typed by, kept with the wall (call 466 point 2): on the side of its center line away from it.
++            held = Some(building::TypedFace { face: how.val(format!("{} face", face.said()), ""), side: if left { "right" } else { "left" }.to_string() });
+             let thickness = job.find(type_path).and_then(|e| job.world.get::<WallType>(e)).map(|t| t.thickness.clone()).ok_or_else(|| format!("{type_path} is not a wall's type"))?;
+             let thick = thickness.feet().ok_or_else(|| format!("{type_path} has no thickness: a wall is laid by its face once its type has one"))?;
+             pts = crate::editing::carry::centers_of_face(&pts, thick, left, closed)?.into_iter().map(|p| p.map(crate::editing::stretch::tidy)).collect();
+@@ -337,10 +340,11 @@ pub fn walls_laid(job: &mut Job, storey: &str, type_path: &str, points: &[P2], c
+         let mut made = Vec::new();
+         for (line, face) in ends(&pts).into_iter().zip(ends(&typed)) {
+             let center = Entered { status, source: &source }.val(line, "ft");
+-            let wall = match &top {
++            let mut wall = match &top {
+                 Top::Height(typed) => Wall::tall(how.path(type_path), center, how.length(typed)?),
+                 Top::Level(level) => Wall::up_to(how.path(type_path), center, how.path(level)),
+             };
++            wall.face = held.clone();
+             let path = add_numbered(job, storey, Kind::Wall)?;
+             building::check_wall(&path, Kind::Wall, &wall)?;
+             job.put(&path, wall)?;
+diff --git a/crates/world/src/sample.rs b/crates/world/src/sample.rs
+index 83d0906..faef8b4 100644
+--- a/crates/world/src/sample.rs
++++ b/crates/world/src/sample.rs
+@@ -279,7 +279,7 @@ pub fn house() -> Job {
+     for (i, (wall_height, floor)) in [(9.0, &slab), (8.0, &framed)].into_iter().enumerate() {
+         let s = storeys[i].clone();
+         let f = job.add(&s, Kind::Floor, "floor").expect(OK);
+-        job.put(&f, Floor { type_name: named(floor, A), boundary: Val::known(vec![[0.0, 0.0], [40.0, 0.0], [40.0, 28.0], [0.0, 28.0]], "ft", A), offset: None }).expect(OK);
++        job.put(&f, Floor { type_name: named(floor, A), boundary: Val::known(vec![[0.0, 0.0], [40.0, 0.0], [40.0, 28.0], [0.0, 28.0]], "ft", A), offset: None, by_walls: None }).expect(OK);
+         // The first floor's outside walls run up to the second floor; the second floor's
+         // are 9 ft tall. Partitions stop under the ceiling.
+         let outside_wall = |job: &mut Job, name: &str, a: P2, b: P2| -> String {
+diff --git a/crates/world/src/vif.rs b/crates/world/src/vif.rs
+index 933119f..2610dad 100644
+--- a/crates/world/src/vif.rs
++++ b/crates/world/src/vif.rs
+@@ -344,11 +344,11 @@ pub fn vif(job: &mut Job) -> Vif {
+         let is_hidden = |l: &String| l == crate::hidden::BEARING || l == crate::hidden::IN_THE_WALL;
+         let asked_hidden: Vec<String> = if opened.contains_key(&el.path) { labels.iter().filter(|l| is_hidden(l)).cloned().collect() } else { Vec::new() };
+         labels.retain(|l| !is_hidden(l));
+-        // The walls of a floor laid by them are asked for, and not its boundary; which line of them it goes to is no
+-        // question of the site.
++        // The walls of a floor laid by them are asked for, and not its boundary; which line of them it goes to is asked
++        // where it was guessed (call 466 point 4).
+         if el.kind == Kind::Floor {
+             let at_its_walls = by_walls.get(&el.path).is_some_and(|(_, sure)| *sure != Status::Known);
+-            labels.retain(|l| l != "edge" && !(at_its_walls && l == "boundary"));
++            labels.retain(|l| !(at_its_walls && l == "boundary"));
+         }
+         // A measure typed on a line that is not Known is a measurement of the building,
+         // and a field question under its thing, by the line and what was typed (call 167).
+@@ -371,6 +371,12 @@ pub fn vif(job: &mut Job) -> Vif {
+         // before the next step adds values that are not of that kind.
+         let identity = values.iter().any(|v| !v.2) || !asked_hidden.is_empty() || !also.is_empty();
+         let mut values = values;
++        // Which line of its walls a floor is measured to, where that is a guess: asked whether or not anything on it is
++        // priced (call 466 point 4). `set <floor> edge` answers it.
++        if el.kind == Kind::Floor && labels.iter().any(|l| l == "edge") && !values.iter().any(|v| v.0 == "edge") {
++            let status = el.rows.iter().find(|r| r.label == "edge").map(|r| r.status).unwrap_or(Status::Assumed);
++            values.push(("edge".to_string(), status, false));
++        }
+         if values.is_empty() && asked_hidden.is_empty() && typed.is_empty() && also.is_empty() {
+             // Nothing on it is a value `measure` takes, but priced lines whose quantity
+             // is in question rest on it. It is a question all the same, to be checked,
+diff --git a/crates/world/tests/build.rs b/crates/world/tests/build.rs
+index 21e550c..9cdf311 100644
+--- a/crates/world/tests/build.rs
++++ b/crates/world/tests/build.rs
+@@ -359,15 +359,15 @@ fn a_sharp_corner_of_a_slab_is_cut_where_its_walls_end() {
+ 
+ /// A framed floor from its walls is to their center lines, as it was: by its name on the lowest
+ /// level, or on a level above; and so is any floor its type does not call a slab, concrete, a mat, on
+-/// grade or a garage floor, however thin it is (call 460 point 2; an unnamed floor of 6 in or less on the
+-/// lowest level was taken for a slab before). A slab is a slab on any level.
++/// grade or a garage floor, however thin it is (call 460 point 2). A floor that says neither slab nor frame is a slab to
++/// the outside face on the lowest level and framed above it (call 470). A slab is a slab on any level.
+ #[test]
+ fn a_framed_floor_from_its_walls_is_as_it_was() {
+     let ring = [[0.0, 0.0], [32.0, 0.0], [32.0, 24.0], [0.0, 24.0]];
+     for (name, thick, above, want) in [
+         ("Framed floor, 4 in", "4 in", false, 768.0),
+-        ("Floor, 12 in", "12 in", false, 768.0),
+-        ("floor 4 in", "4 in", false, 768.0),
++        ("Floor, 12 in", "12 in", false, 796.25),
++        ("floor 4 in", "4 in", false, 796.25),
+         ("Concrete, 8 in", "8 in", false, 796.25),
+         ("floor 4 in", "4 in", true, 768.0),
+         ("Garage slab, 8 in", "8 in", true, 796.25),
+diff --git a/crates/world/tests/world_clashes.rs b/crates/world/tests/world_clashes.rs
+index 973a552..d2cfbed 100644
+--- a/crates/world/tests/world_clashes.rs
++++ b/crates/world/tests/world_clashes.rs
+@@ -629,7 +629,7 @@ fn j13_5_how_deep_a_thing_is_in_a_wall_or_a_floor_is_out_of_all_of_it() {
+     let ft = job.add(&root, Kind::Type, "slab 12 in").unwrap();
+     job.put(&ft, FloorType { thickness: Val::known(Len::One(12.0), "in", "made-up plan"), layers: Vec::new(), priced_as: None }).unwrap();
+     let floor = job.add(&s, Kind::Floor, "slab").unwrap();
+-    job.put(&floor, Floor { type_name: Val::known(ft.clone(), "", "made-up plan"), boundary: Val::known(vec![[0.0, 0.0], [20.0, 0.0], [20.0, 20.0], [0.0, 20.0]], "ft", "made-up plan"), offset: None }).unwrap();
++    job.put(&floor, Floor { type_name: Val::known(ft.clone(), "", "made-up plan"), boundary: Val::known(vec![[0.0, 0.0], [20.0, 0.0], [20.0, 20.0], [0.0, 20.0]], "ft", "made-up plan"), offset: None, by_walls: None }).unwrap();
+     job.derive();
+     let inside = ed::place(&mut job, &s, Kind::Equipment, "Pit pump", [4.0, 10.0], "-0.9 ft", Some([0.4, 0.4, 2.0]), None, how).unwrap();
+     let got = clashes_of(&mut job, None);
+diff --git a/demos/README.md b/demos/README.md
+index 9a17ec4..4c784a0 100644
+--- a/demos/README.md
++++ b/demos/README.md
+@@ -149,6 +149,7 @@ demos/sweep-money.sh       # what the sweep found wrong in dollars (call 175): s
+ demos/drywall.sh           # drywall bought for both faces of a partition, and gypsum board with its waste in whole sheets (call 143)
+ demos/slabedge.sh          # a slab laid out from its walls is measured to their outside face, and what is bought for it and the BIM file follow (contract 452C; demos/slabedge.md)
+ demos/slabfollows.sh       # a floor laid by its walls follows them, says which line of them it is measured to, and leaves open a space with no room (contract 452C2; demos/slabfollows.md)
++demos/slabholds.sh         # a floor by its walls is no surer than what it rests on, a wall typed by a face holds that face, and a guessed line is asked (contract 452C4; demos/slabholds.md)
+ demos/wallface.sh          # walls typed by their outside or inside face, as a plan or a tape gives them, come to the figures as dimensioned (contract 452C3; demos/wallface.md)
+ demos/slab.sh              # a slab on grade bought by its own thickness: concrete, base, vapor retarder and edge forms (call 145)
+ demos/taper.sh             # drains on a low-slope roof and the tapered insulation laid out to them (call 139)
+diff --git a/demos/facew.sh b/demos/facew.sh
+index 07d5309..41bf81c 100755
+--- a/demos/facew.sh
++++ b/demos/facew.sh
+@@ -132,7 +132,8 @@ want("each says it was traced by its face", bool(ring) and all("by its face over
+ want("each is Assumed", bool(ring) and all(w["attributes"]["pl::wall"]["line"]["status"] == "Assumed" for w in of("ring", "Wall")))
+ part = [line(w) for w in of("part", "Wall")][4:]
+ want("the partition, 15.75 ft east, 0.5 to 25.5 ft north", len(part) == 1 and near(part[0][0][0], 15.75) and near(part[0][1][0], 15.75) and near(part[0][0][1], 0.5) and near(part[0][1][1], 25.5), part)
+-rooms = {e["name"]: m(e, "floor_area") for e in of("rooms", "Room")}
++called = {path: name for e in job("rooms") for name, path in e.get("children", {}).items()}
++rooms = {called.get(e["path"]): m(e, "floor_area") for e in of("rooms", "Room")}
+ want("the west room, 15 by 25, 375 SF", near(rooms.get("West"), 375.0, 0.5), rooms)
+ want("the east room, 23.5 by 25, 587.5 SF", near(rooms.get("East"), 587.5, 0.5), rooms)
+ slab = of("rooms", "Floor")
+diff --git a/demos/pricedas.sh b/demos/pricedas.sh
+index e9ba3ee..c2b7fa9 100755
+--- a/demos/pricedas.sh
++++ b/demos/pricedas.sh
+@@ -200,7 +200,7 @@ echo "== p10"
+ SUM="$(sha256sum "$T/h.json" | cut -c1-16)"
+ check p10a "$([ "$SUM" = 880d9fd3c364b5f7 ] && echo yes || echo no)" "the sample whole house (sha256 begins) $SUM, was 880d9fd3c364b5f7"
+ # The drawn cottage before p1: the same file from the program as it was (sha256 of what it wrote, first 16) and from this one.
+-DRAWN=0778679709e74910   # 65cb29a509f5b625 (before contract 410D: no "Ceiling under a roof" and no "Roof edges and flashing", their two materials "Joist, 2x8" and "Attic insulation, blown", the 4 in slab's gravel and concrete whole on the line, no waste on a plane's sheathing; drawn by both programs the cottage differs in those two materials' round_up, the two planes' assemblies' sheathing waste, the four things added and the job's next id, and nothing drawn: the worker's notes of contract 410D); 9191b919e4e93bfc (before contract 411D: the starter's sheet rows whole on the line, paper, tape and compound by the SF, LF and gal, no waste on the pad's concrete; the drawn cottage differs from it in those rows of its materials and assemblies and nothing else); 7e9c3b14264943e7 (before contract 410C: the ridge board and framed hip, waste on the floors and the slab, what a finisher buys beside the board); c29a8de955ba9cff (before contract 410B: the finish trades' labor rows, the board named for the inside face, a room's ceiling as four rows); 0978e34b267bf030 (before call 410: paint at 200 SF a gallon, the outside walls' line named for the inside face); 9203972716fbb25a (before call 408: whole rolls and gallons on each line); 91f256040dff7537 (before call 402: the starter's 2x6 partition, a framed floor framed once, paint by the gallon and three rolls); 8e8699997b226bb9 (before call 385: the starter now makes its materials and its lines say what they are made of)
++DRAWN=3aaf3848ea56e209   # 0778679709e74910 (before contract 452C4: the floor laid by its walls is saved as following them, call 466 point 3, and "Floor, 12 in" says neither slab nor frame, so on the lowest level it goes to their outside face, call 470); 65cb29a509f5b625 (before contract 410D: no "Ceiling under a roof" and no "Roof edges and flashing", their two materials "Joist, 2x8" and "Attic insulation, blown", the 4 in slab's gravel and concrete whole on the line, no waste on a plane's sheathing; drawn by both programs the cottage differs in those two materials' round_up, the two planes' assemblies' sheathing waste, the four things added and the job's next id, and nothing drawn: the worker's notes of contract 410D); 9191b919e4e93bfc (before contract 411D: the starter's sheet rows whole on the line, paper, tape and compound by the SF, LF and gal, no waste on the pad's concrete; the drawn cottage differs from it in those rows of its materials and assemblies and nothing else); 7e9c3b14264943e7 (before contract 410C: the ridge board and framed hip, waste on the floors and the slab, what a finisher buys beside the board); c29a8de955ba9cff (before contract 410B: the finish trades' labor rows, the board named for the inside face, a room's ceiling as four rows); 0978e34b267bf030 (before call 410: paint at 200 SF a gallon, the outside walls' line named for the inside face); 9203972716fbb25a (before call 408: whole rolls and gallons on each line); 91f256040dff7537 (before call 402: the starter's 2x6 partition, a framed floor framed once, paint by the gallon and three rolls); 8e8699997b226bb9 (before call 385: the starter now makes its materials and its lines say what they are made of)
+ # The day a new job is stamped with is set aside (call 372): held whole, this line passed only on the day it was written.
+ unstamped() { grep -v '"timestamp"' "$1" | sha256sum | cut -c1-16; }
+ SUM="$(unstamped "$T/drawn.json")"
+diff --git a/demos/pricedas2.sh b/demos/pricedas2.sh
+index 370e0a8..7a7224e 100755
+--- a/demos/pricedas2.sh
++++ b/demos/pricedas2.sh
+@@ -145,6 +145,7 @@ check m5b "$([ "$(all "$OUT" "rooms are priced as" "Room, hardwood floor")" = ye
+ shows() { local X="$1" J="$2"; { "$X" show "$J" 2>&1; for t in $(grep -oE 'type-[0-9]{4}' <(cat "$J") | sort -u); do "$X" show "$J" "$t" 2>&1; done; } | sed -E "${3:-}" | sha256sum | cut -c1-16; }
+ # A floor laid by its walls says which line of them it is measured to (contract 452C2): the cottage's floor has one value more, center lines,
+ # Assumed, so the job counts 199 Assumed and not 198. With that value taken back out, the mark is as it was.
++# Since call 470 this floor, which says neither slab nor frame on the lowest level, goes to the outside face.
+ EDGE='/~ edge +center lines$/d; /floor 1 edge: center lines/d; s/199 ([Aa])ssumed/198 \1ssumed/'
+ "$P" sample "$T/sample.json" >/dev/null 2>&1
+ SUM1="$(shows "$P" "$T/plain.json")"; SUM2="$(shows "$P" "$T/sample.json")"
+@@ -154,7 +155,7 @@ if [ -n "${BUILDOS_OLD:-}" ]; then
+ else
+   # The cottage's mark was 7edf8891d0e57c43 (before call 385).
+   SUM0="$(shows "$P" "$T/plain.json" "$EDGE")"
+-  check m5c "$([ "$SUM1" = "08b2ee452ad6464d" ] && [ "$SUM0" = "b469ed6a6abdda80" ] && [ "$SUM2" = "ee255ce516be8694" ] && echo yes || echo no)" "no rule said, whole and type by type (sha256 begins): cottage $SUM1 (the mark is 08b2ee452ad6464d; without the value that says what its floor is measured to $SUM0, which was the mark, b469ed6a6abdda80, before contract 452C2; 803216f6434cdaf9 before contract 410D added two assemblies and two materials and gave a plane's sheathing its waste; 51ff7986b45f4bd9 before call 433 showed an ordered-at in full, 8ce072f6a280bdcd before contract 411D, cf2840bf9974c11d before contract 410C, 66312e3e85d381f8 before contract 410B, 921f28dbadf97a35 before call 410, 993d91f7bca1b547 before call 402), sample house $SUM2 (was ee255ce516be8694)"
++  check m5c "$([ "$SUM1" = "a9fef903f03d3ddb" ] && [ "$SUM0" = "8e6afc98d0fae684" ] && [ "$SUM2" = "ee255ce516be8694" ] && echo yes || echo no)" "no rule said, whole and type by type (sha256 begins): cottage $SUM1 (the mark is a9fef903f03d3ddb, $SUM0 with the center-lines lines taken out; 08b2ee452ad6464d and b469ed6a6abdda80 before contract 452C4, when its "Floor, 12 in" went to the center lines: call 470; 803216f6434cdaf9 before contract 410D added two assemblies and two materials and gave a plane's sheathing its waste; 51ff7986b45f4bd9 before call 433 showed an ordered-at in full, 8ce072f6a280bdcd before contract 411D, cf2840bf9974c11d before contract 410C, 66312e3e85d381f8 before contract 410B, 921f28dbadf97a35 before call 410, 993d91f7bca1b547 before call 402), sample house $SUM2 (was ee255ce516be8694)"
+ fi
+ 
+ # ---- m6. One thing is said to be priced one way ----
+@@ -210,9 +211,9 @@ SUM="$(unstamped "$T/plain.json")"
+ # The drawn cottage's mark was 8e8699997b226bb9 (before call 385: the starter now makes its materials and its lines say what they are made of).
+ if [ -n "${BUILDOS_OLD:-}" ]; then
+   draw "$BUILDOS_OLD/plumbline" "$T/plain-old.json"
+-  check m9b "$([ "$SUM" = 0778679709e74910 ] && cmp -s "$T/plain.json" "$T/plain-old.json" && echo yes || echo no)" "the drawn cottage, from this program and from the one in $BUILDOS_OLD: $SUM, $(unstamped "$T/plain-old.json") (was 8e8699997b226bb9)"
++  check m9b "$([ "$SUM" = 3aaf3848ea56e209 ] && cmp -s "$T/plain.json" "$T/plain-old.json" && echo yes || echo no)" "the drawn cottage, from this program and from the one in $BUILDOS_OLD: $SUM, $(unstamped "$T/plain-old.json") (was 8e8699997b226bb9)"
+ else
+-  check m9b "$([ "$SUM" = 0778679709e74910 ] && echo yes || echo no)" "the drawn cottage (sha256 begins) $SUM, the mark is 0778679709e74910; 65cb29a509f5b625 before contract 410D, 9191b919e4e93bfc before contract 411D, 7e9c3b14264943e7 before contract 410C, c29a8de955ba9cff before contract 410B, 0978e34b267bf030 before call 410, 9203972716fbb25a before call 408, 91f256040dff7537 before call 402"
++  check m9b "$([ "$SUM" = 3aaf3848ea56e209 ] && echo yes || echo no)" "the drawn cottage (sha256 begins) $SUM, the mark is 3aaf3848ea56e209; 0778679709e74910 before contract 452C4 (calls 466 point 3 and 470), 65cb29a509f5b625 before contract 410D, 9191b919e4e93bfc before contract 411D, 7e9c3b14264943e7 before contract 410C, c29a8de955ba9cff before contract 410B, 0978e34b267bf030 before call 410, 9203972716fbb25a before call 408, 91f256040dff7537 before call 402"
+ fi
+ 
+ echo
+diff --git a/demos/slabedge.md b/demos/slabedge.md
+index f9b4be8..24d7b78 100644
+--- a/demos/slabedge.md
++++ b/demos/slabedge.md
+@@ -11,10 +11,11 @@ or its edge was short.
+ ## What a slab on grade is here
+ 
+ * What its type is called, or is priced as, says "slab" or "on grade"; or
+-* it is on the lowest level, is no more than 6 in thick, and nothing calls it framed.
++* it says neither slab nor frame and is on the lowest level (call 470), and its line is Assumed.
+ 
+-What says "joist", "truss", "framed" or "framing" is a framed floor. A framed floor laid out
+-from walls is measured to the walls' center lines, as before.
++What says "joists", "beams", "framed" or "wood floor" is a framed floor. A framed floor laid out
++from walls is measured to the walls' center lines, as before, and its line is Assumed (call 466
++point 4).
+ 
+ ## The figures, by hand
+ 
+@@ -45,6 +46,7 @@ round it, 2 x (36.5 + 28.5) = 130 LF (128).
+ 
+ **By its corners.** 0,0 32,0 32,24 0,24 is 768 SF and 112 LF, as drawn.
+ 
+-**A framed floor** on the level above, from the same walls: 768 SF, as it was.
++**A framed floor** on the level above, from the same walls: 768 SF, as it was, Assumed: its line is
++taken from a word (call 466 point 4).
+ 
+ **The BIM file.** The slab's outline in the file, by its own corners: 796.25 SF.
+diff --git a/demos/slabedge.sh b/demos/slabedge.sh
+index a4a4560..f0a0594 100755
+--- a/demos/slabedge.sh
++++ b/demos/slabedge.sh
+@@ -116,7 +116,7 @@ U="$T/upper.json"; start "$U"; walls "$U" "$S" "0,0 32,0 32,24 0,24"
+ S2="$("$P" level "$U" second --elevation "10 ft" --height "9 ft" "${K[@]}" | made)"; walls "$U" "$S2" "0,0 32,0 32,24 0,24"
+ FF="$("$P" type "$U" floor "Floor, 12 in" --thickness "12 in" "${K[@]}" | made)"
+ F="$("$P" floor "$U" "$S2" "$FF" --walls "${K[@]}" | made)"
+-is "the framed floor, 32 by 24" "$(figure "$U" "$F" plan_area)" "768.0 Known"
++is "the framed floor, 32 by 24" "$(figure "$U" "$F" plan_area)" "768.0 Assumed"
+ 
+ echo
+ if [ "$FAILED" = 0 ]; then echo "PASS: a slab laid out from its walls is measured to their outside face, and what is bought for it and the BIM file follow"; else echo "FAIL: see above"; exit 1; fi
+diff --git a/demos/slabfollows.md b/demos/slabfollows.md
+index cbbe937..685b95f 100644
+--- a/demos/slabfollows.md
++++ b/demos/slabfollows.md
+@@ -38,7 +38,8 @@ center lines, 32 x 24 = 768 SF and 112 LF, on the lowest level: "Subfloor, 3/4 i
+ over crawlspace"; "Floor, 2x6 at 16 in" (5 1/2 in); "Wood floor" (6 in).
+ 
+ Said by a person it is Known: `--edge center` lays the house slab at 768, and set to the outside
+-after, it is 796.25. "Floor, 8 in" is laid at 768; priced as "Slab on grade, 4 in" it goes to
++after, it is 796.25. "Floor, 8 in", with a level under it (on the lowest level a floor that
++says neither is a slab, call 470), is laid at 768; priced as "Slab on grade, 4 in" it goes to
+ 796.25, and the reply has both. One a person said stays where he said.
+ 
+ ## 3. A closed space with no room in it
+diff --git a/demos/slabfollows.sh b/demos/slabfollows.sh
+index d71406a..8d99428 100755
+--- a/demos/slabfollows.sh
++++ b/demos/slabfollows.sh
+@@ -98,6 +98,8 @@ OUT="$("$P" set "$J" "$F" edge outside "${K[@]}")"
+ is "set to the outside after" "$(fig "$J" "$F")" "796.25 SF 114.0 LF Known"
+ says "the reply says both" "$OUT" "768 SF" "796.25 SF"
+ J="$T/h.json"; house "$J"; "$P" import assemblies "$J" starter >/dev/null
++# A level under it: a floor that says neither slab nor frame is framed there (call 470); on the lowest level it is a slab.
++"$P" level "$J" basement --elevation "-9 ft" --height "9 ft" "${K[@]}" >/dev/null
+ FT="$("$P" type "$J" floor "Floor, 8 in" --thickness "8 in" "${K[@]}" | made)"; lay "$J" --walls
+ is "a plain floor" "$(fig "$J" "$F" | cut -d' ' -f1-4)" "$CENTER"; cp "$J" "$T/h2.json"
+ OUT="$("$P" set "$J" "$FT" priced_as "Slab on grade, 4 in")"
+@@ -106,7 +108,7 @@ says "the reply says both" "$OUT" "768 SF" "796.25 SF" "outside face"
+ "$P" set "$T/h2.json" "$F" edge center "${K[@]}" >/dev/null; "$P" set "$T/h2.json" "$FT" priced_as "Slab on grade, 4 in" >/dev/null
+ is "one a person said stays" "$(fig "$T/h2.json" "$F" | cut -d' ' -f1-4)" "$CENTER"
+ J="$T/priced.json"; F="$(python3 -I -c 'import json,sys;print(next(x["path"] for x in json.load(open(sys.argv[1]))["data"] if "pl::floor" in x["attributes"]))' "$J")"
+-says "show says the line, Assumed" "$("$P" show "$J" "$F")" "      ~ edge             outside face"
++says "show says the line: a slab by its name, no guess" "$("$P" show "$J" "$F")" "        edge             outside face"
+ says "the takeoff says it" "$("$P" takeoff "$J")" "796.25 SF, 114 LF, to the outside face of the walls"
+ is "each of the slab's lines says it in the estimate" "$("$P" estimate "$J" | grep -c 'its quantity: to the outside face of the walls')" 7
+ "$P" export estimate "$J" "$T/e.csv" >/dev/null; is "and in the file of it" "$(grep -c 'to the outside face of the walls' "$T/e.csv")" 7
+diff --git a/demos/slabholds.md b/demos/slabholds.md
+new file mode 100644
+index 0000000..86e4a7d
+--- /dev/null
++++ b/demos/slabholds.md
+@@ -0,0 +1,48 @@
++# A floor by its walls holds what it rests on (contract 452C4, calls 466 and 470)
++
++`demos/slabholds.sh`, at the command line, from an empty job. The houses, the walls and the prices
++are made up. `record/research/judgment-452c2-slab-1225.md` has the findings it answers. The start,
++unless said: 6 in walls on center lines 32 ft by 24 ft and a 4 in floor laid by them; to the outside
++face 32.5 by 24.5 = **796.25 SF**, 114 LF; to the center lines 768 SF, 112 LF.
++
++## 1. No surer than its walls, or than how it was laid
++Laid with `--status Assumed`: 796.25 Assumed. The walls taped 8 in: 32'-8" by 24'-8" = 805.78 SF,
++114.67 LF, still Assumed. `set <floor> edge center` given as Assumed: 768 Assumed.
++
++## 2. A wall typed by a face holds that face
++Walls typed `--face outside` 40 x 28: 1,120 SF, 136 LF. Taped 8 in: still 1,120 and 136; each
++center line moves in half the difference, 1 in: the front from 0.25 to 4 in (0.3333), its ends to
++0.3333 and 39.6667. A room 14 x 12 typed `--face inside` is 168 SF before and after the tape.
++
++## 3. It follows because the job says so
++Typed corners whose source says "the outside face of the walls on ground" are typed corners: 768 SF,
++and they stay when the walls are taped 10 in.
++
++## 4. A line guessed from a word is Assumed, and asked
++"Wood floor": 768 SF, Assumed; on a $2.00 line, $1,536.00 rides on the question "edge".
++`set <floor> edge center` as Known answers it. "SOG, 4 in" is a slab by its name: 796.25, Known.
++
++## 12. A floor that says neither
++"floor 4 in": on the lowest level 796.25 SF to the outside face; on a level over another, 768 to
++the center lines; both Assumed.
++
++## 5. The trade's words
++To the outside: SOG, S.O.G., Conc., conc., Flatwork, Monolithic, Basement floor, Garage.
++To the center lines, whatever else they say: joists, beams, "Non-slab wood floor". A SOG goes out
++to the BIM file as a slab on grade.
++
++## 6. A slab assembly on the floor itself
++"Lower level floor" on a level over another: 768. "Slab on grade, by its thickness" applied to the
++floor: 796.25, said with both figures.
++
++## 8. Walls that part in two
++A house, a link and a second part: 60.5 x 24.5 = 1,482.25 SF, 170 LF. The link taken out: the
++floor keeps the larger, 796.25 SF, and the other (502.25 SF) is said to have no floor.
++
++## 9. An opening is held by its point
++A court 10 x 10 left open: 1,550 SF, 200 LF. A court wall out: 1,640.25. Drawn again 8 in thick:
++the court is 9'-5" by 9'-6" = 89.46 SF, 1,640.25 - 89.46 = 1,550.79 SF, 162 + 2 x (9.4167 + 9.5) =
++199.83 LF, and said to be left open again.
++
++## 11. Points typed in feet and inches
++38'-5" x 27'-9 1/2": 38.4167 x 27.7917 = 1,067.66 SF.
+diff --git a/demos/slabholds.sh b/demos/slabholds.sh
+new file mode 100755
+index 0000000..8f6f44e
+--- /dev/null
++++ b/demos/slabholds.sh
+@@ -0,0 +1,134 @@
++#!/usr/bin/env bash
++# A floor by its walls holds what it rests on, and a wall typed by a face holds that face
++# (contract 452C4, calls 466 and 470). demos/slabholds.md has the figures worked by hand.
++# Run from the repository root:  demos/slabholds.sh
++set -uo pipefail
++cd "$(dirname "$0")/.."
++if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos || exit 1; fi
++P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"
++T="$(mktemp -d)"
++trap 'rm -rf "$T"' EXIT
++K=(--status Known --source "made-up plan")
++G=(--status Assumed --source "made-up guess")
++FAILED=0
++made() { sed -E 's/^([a-z]+-[0-9]+).*/\1/' | head -1; }
++is() { if [ "$2" = "$3" ]; then printf '  PASS %-66s %s\n' "$1" "$2"; else printf '  FAIL %-66s got %s, by hand %s\n' "$1" "$2" "$3"; FAILED=1; fi; }
++says() { local what="$1" text="$2" ok=yes; shift 2; for s in "$@"; do grep -qF -- "$s" <<<"$text" || { ok="no: $s"; break; }; done; is "$what" "$ok" yes; [ "$ok" = yes ] || sed 's/^/       | /' <<<"$text" | head -12; }
++silent() { if grep -qF -- "$3" <<<"$2"; then is "$1" "says: $3" silent; else is "$1" silent silent; fi; }
++fig() { python3 -I - "$1" "$2" <<'PY'
++import sys, json
++e = next((x for x in json.load(open(sys.argv[1]))["data"] if x["path"] == sys.argv[2]), None)
++m = e and e["attributes"].get("pl::measure", {})
++key = "plan_area" if m and "plan_area" in m else "floor_area"
++if not m: print("no floor")
++elif key == "floor_area": print("%s SF %s" % (round(m[key]["value"], 4), m[key]["status"]))
++else: print("%s SF %s LF %s" % (round(m["plan_area"]["value"], 4), round(m["perimeter"]["value"], 4), m["plan_area"]["status"]))
++PY
++}
++line() { python3 -I -c 'import json,sys;e=next(x for x in json.load(open(sys.argv[1]))["data"] if x["path"]==sys.argv[2]);print(" ".join("%s,%s"%(round(p[0],4),round(p[1],4)) for p in e["attributes"]["pl::wall"]["line"]["value"]))' "$1" "$2"; }
++start() { rm -f "$1"; "$P" new "$1" "Made up (not a real job)" >/dev/null
++  S="$("$P" level "$1" ground --elevation "0 ft" --height "9 ft" "${K[@]}" | made)"
++  W="$("$P" type "$1" wall "2x6 wall" --thickness "6 in" "${K[@]}" | made)"
++  FT="$("$P" type "$1" floor "House slab, 4 in" --thickness "4 in" "${K[@]}" | made)"; }
++ftype() { "$P" type "$J" floor "$1" --thickness "${2:-4 in}" "${K[@]}" | made; }
++wall() { "$P" wall "$J" "$S" "$W" --points "$1" ${2:+$2} --height "9 ft" "${K[@]}"; }
++house() { start "$J"; wall "0,0 32,0 32,24 0,24" --closed >/dev/null; }
++lay() { OUT="$("$P" floor "$J" "${ON:-$S}" "$FT" --walls "$@" 2>&1)"; RC=$?; F="$(made <<<"$OUT")"; }
++J="$T/a.json"
++
++echo "== 1. No surer than its walls, or than how it was laid =="
++house; lay "${G[@]}"
++is "laid as a guess" "$(fig "$J" "$F")" "796.25 SF 114.0 LF Assumed"
++"$P" measure "$J" "$W" "wall thickness" "8 in" --source tape >/dev/null
++is "the walls taped 8 in: a guess still" "$(fig "$J" "$F" | awk '{printf "%.2f %.2f %s", $1, $3, $5}')" "805.78 114.67 Assumed"
++house; lay "${K[@]}"
++"$P" set "$J" "$F" edge center "${G[@]}" >/dev/null
++is "set edge given as Assumed is Assumed" "$(fig "$J" "$F")" "768.0 SF 112.0 LF Assumed"
++"$P" set "$J" "$F" edge outside "${K[@]}" >/dev/null
++is "and said Known, Known" "$(fig "$J" "$F")" "796.25 SF 114.0 LF Known"
++
++echo "== 2. A wall typed by a face holds that face =="
++start "$J"; OUT="$("$P" wall "$J" "$S" "$W" --points "0,0 40,0 40,28 0,28" --closed --face outside --height "9 ft" "${K[@]}")"
++FRONT="$(grep -oE 'wall-[0-9]+' <<<"$OUT" | head -1)"; lay "${K[@]}"
++is "as dimensioned, 40 x 28 outside" "$(fig "$J" "$F")" "1120.0 SF 136.0 LF Known"
++OUT="$("$P" measure "$J" "$W" "wall thickness" "8 in" --source tape)"
++is "taped 8 in: 40 x 28 still" "$(fig "$J" "$F")" "1120.0 SF 136.0 LF Known"
++is "the front's center line moved in to 4 in" "$(line "$J" "$FRONT")" "0.3333,0.3333 39.6667,0.3333"
++says "the reply says the walls kept their face" "$OUT" "kept on the outside face"
++says "it reads and saves back the same" "$("$P" check "$J")" "saving it back writes the same file"
++start "$J"; "$P" wall "$J" "$S" "$W" --points "0,0 14,0 14,12 0,12" --closed --face inside --height "9 ft" "${K[@]}" >/dev/null
++R="$("$P" room "$J" "$S" "den" --at "7,6" "${K[@]}" | made)"
++is "a room 14 x 12 inside" "$(fig "$J" "$R")" "168.0 SF Known"
++"$P" measure "$J" "$W" "wall thickness" "8 in" --source tape >/dev/null
++is "taped 8 in: 14 x 12 still" "$(fig "$J" "$R")" "168.0 SF Known"
++
++echo "== 3. It follows because the job says so, never by the words of a source =="
++house; OUT="$("$P" floor "$J" "$S" "$FT" --points "0,0 32,0 32,24 0,24" --status Known --source "the outside face of the walls on ground, per plan")"; F="$(made <<<"$OUT")"
++silent "typed corners are not said to be to a face" "$OUT" "to the outside face"
++"$P" measure "$J" "$W" "wall thickness" "10 in" --source tape >/dev/null
++is "typed corners do not move" "$(fig "$J" "$F")" "768.0 SF 112.0 LF Known"
++house; lay "${K[@]}"
++is "a floor by its walls says it in the job" "$(python3 -I -c 'import json,sys;print(next("yes" if x["attributes"]["pl::floor"].get("by_walls") else "no" for x in json.load(open(sys.argv[1]))["data"] if "pl::floor" in x["attributes"]))' "$J")" yes
++
++echo "== 4. A line guessed from a word is Assumed, and asked =="
++house; FT="$(ftype 'Wood floor')"; lay "${K[@]}"
++is "a framed floor to the center lines" "$(fig "$J" "$F")" "768.0 SF 112.0 LF Assumed"
++says "unpriced, the list asks which line too" "$("$P" vif "$J")" "floor 1" "edge"
++"$P" line "$J" "$F" "Finish" plan_area --cost-type material >/dev/null; "$P" set "$J" "$F" unit_cost '$2.00/SF' --line Finish "${K[@]}" >/dev/null
++OUT="$("$P" vif "$J")"
++says "the list asks which line, with its dollars" "$OUT" "edge" '$1,536.00'
++OUT="$("$P" set "$J" "$F" edge center "${K[@]}")"
++is "answered Known" "$(fig "$J" "$F")" "768.0 SF 112.0 LF Known"
++silent "and asked no more" "$("$P" vif "$J")" "edge"
++house; FT="$(ftype 'SOG, 4 in')"; lay "${K[@]}"
++is "a slab by its name is no guess" "$(fig "$J" "$F")" "796.25 SF 114.0 LF Known"
++
++echo "== 12. A floor that says neither: by where it is =="
++house; FT="$(ftype 'floor 4 in')"; lay "${K[@]}"
++is "on the lowest level, a slab" "$(fig "$J" "$F")" "796.25 SF 114.0 LF Assumed"
++start "$J"; wall "0,0 32,0 32,24 0,24" --closed >/dev/null
++ON="$("$P" level "$J" second --elevation "10 ft" --height "9 ft" "${K[@]}" | made)"
++"$P" wall "$J" "$ON" "$W" --points "0,0 32,0 32,24 0,24" --closed --height "9 ft" "${K[@]}" >/dev/null
++FT="$(ftype 'floor 4 in')"; lay "${K[@]}"
++is "on a level with one below, framed" "$(fig "$J" "$F")" "768.0 SF 112.0 LF Assumed"
++unset ON
++
++echo "== 5. The words of the trade =="
++word() { house; FT="$(ftype "$1")"; lay "${K[@]}"; is "$1" "$(fig "$J" "$F" | cut -d' ' -f1-2)" "$2 SF"; }
++for n in "SOG 4 in" 'S.O.G. 4"' "Conc. 4 in" "4in conc." "Flatwork, 4 in" "Monolithic pour" "Basement floor" "Garage, 4 in" "Garage"; do word "$n" 796.25; done
++for n in "Lightweight concrete topping on 2x10 joists" "Concrete tile on 2x10 joists" "Plank floor on concrete beams" "Joist floor, walk-off mat" "Non-slab wood floor"; do word "$n" 768.0; done
++house; FT="$(ftype 'SOG 4 in')"; lay "${K[@]}"; "$P" export ifc "$J" "$T/s.ifc" >/dev/null
++is "a SOG goes out as a slab on grade" "$(grep -c 'IFCSLAB(.*\.BASESLAB\.)' "$T/s.ifc")" 1
++
++echo "== 6. A slab assembly on the floor itself =="
++start "$J"; "$P" level "$J" basement --elevation "-9 ft" --height "9 ft" "${K[@]}" >/dev/null
++wall "0,0 32,0 32,24 0,24" --closed >/dev/null; "$P" import assemblies "$J" starter >/dev/null
++FT="$(ftype 'Lower level floor' '6 in')"; lay "${K[@]}"
++is "on a level over another, to the center lines" "$(fig "$J" "$F" | cut -d' ' -f1-2)" "768.0 SF"
++OUT="$("$P" apply "$J" "$F" "Slab on grade, by its thickness" --source "made up")"
++is "the assembly moves it to the outside" "$(fig "$J" "$F")" "796.25 SF 114.0 LF Known"
++says "and says so" "$OUT" "outside face" "768 SF" "796.25 SF"
++
++echo "== 8. Walls that part in two =="
++start "$J"; wall "0,0 32,0 32,24 0,24" --closed >/dev/null; OUT="$(wall "32,0 40,0")"; LINK="$(grep -oE 'wall-[0-9]+' <<<"$OUT" | head -1)"; wall "32,24 40,24" >/dev/null; wall "40,0 60,0 60,24 40,24" --closed >/dev/null; lay "${K[@]}"
++is "a house with a link to a second part, 60.5 x 24.5" "$(fig "$J" "$F")" "1482.25 SF 170.0 LF Known"
++OUT="$("$P" remove "$J" "$LINK")"
++is "the link out: the larger keeps the floor" "$(fig "$J" "$F")" "796.25 SF 114.0 LF Known"
++says "and the other is said to have none" "$OUT" "502.25 SF" "no floor"
++
++echo "== 9. An opening left in a floor is held by its point =="
++start "$J"; wall "0,0 40,0 40,40 0,40" --closed >/dev/null; OUT="$(wall "15,15 25,15 25,25 15,25" --closed)"; EAST="$(grep -oE 'wall-[0-9]+' <<<"$OUT" | sed -n 2p)"; lay --open "20,20" "${K[@]}"
++is "a court left open" "$(fig "$J" "$F")" "1550.0 SF 200.0 LF Known"
++"$P" remove "$J" "$EAST" >/dev/null
++is "its east wall out: the court is in the floor" "$(fig "$J" "$F")" "1640.25 SF 162.0 LF Known"
++W8="$("$P" type "$J" wall "8 in wall" --thickness "8 in" "${K[@]}" | made)"
++OUT="$("$P" wall "$J" "$S" "$W8" --points "25,15 25,25" --height "9 ft" "${K[@]}")"
++is "drawn again: open again, 9'-5\" x 9'-6\" (89.4583 SF off)" "$(fig "$J" "$F" | awk '{printf "%.2f %.2f %s", $1, $3, $5}')" "1550.79 199.83 Known"
++says "and said" "$OUT" "left open"
++
++echo "== 11. Points in feet and inches =="
++start "$J"; OUT="$("$P" wall "$J" "$S" "$W" --points "0,0 38'-5\",0 38'-5\",27'-9 1/2\" 0,27'-9 1/2\"" --closed --face outside --height "9 ft" "${K[@]}" 2>&1)"; lay "${K[@]}"
++is "38'-5\" x 27'-9 1/2\" outside" "$(fig "$J" "$F" | awk '{printf "%.2f %s", $1, $5}')" "1067.66 Known"
++
++echo
++if [ "$FAILED" = 0 ]; then echo "PASS: a floor by its walls holds what it rests on"; else echo "FAIL: see above"; exit 1; fi
+diff --git a/demos/stretch.sh b/demos/stretch.sh
+index f4b3ee2..dfbfee8 100755
+--- a/demos/stretch.sh
++++ b/demos/stretch.sh
+@@ -177,7 +177,8 @@ box() {
+     BFL="$(made "$("$P" type "$B" floor "floor 10 in" --thickness "10 in" "${K[@]}")")"
+     read -r BSOUTH BEAST BNORTH BWEST <<<"$("$P" wall "$B" "$BS" "$BWT" --points "0,0 24,0 24,16 0,16" --closed --height "9 ft" "${K[@]}" | grep -oE 'wall-[0-9]+' | tr '\n' ' ')"
+     "$P" footing "$B" "$BS" "$BFT" --points "0,0 24,0 24,16 0,16" --closed --depth "12 in" "${K[@]}" >/dev/null
+-    BFLOOR="$(made "$("$P" floor "$B" "$BS" "$BFL" --walls "${K[@]}")")"
++    # To the center lines, as said: this box is about stretching (call 470 would take an unnamed floor here as a slab).
++    BFLOOR="$(made "$("$P" floor "$B" "$BS" "$BFL" --walls --edge center "${K[@]}")")"
+     "$P" roof "$B" "Main roof" --points "0,0 24,0 24,16 0,16" --pitch 6:12 --eave-height "9 ft" "${K[@]}" >/dev/null
+     BROOF="$(grep -oE 'roof-[0-9]+' "$B" | head -1)"
+     "$P" set "$B" "$BROOF" edge:2 gable "${K[@]}" >/dev/null
+diff --git a/docs/SPEC.md b/docs/SPEC.md
+index 315c79f..e1ce926 100644
+--- a/docs/SPEC.md
++++ b/docs/SPEC.md
+@@ -258,16 +258,16 @@ whose stored figures do not match is reported by `show`, `check` and `set`.
+ | `pl::markup` | the job | `overhead` and `profit`. Neither has a default. | `%` |
+ | `pl::level` | a Storey | `elevation`: how high its floor is above the job's datum. `height`: how far up to the next floor. `computation_height`, when it is not the usual 4 ft: how far above its floor its rooms find the walls that bound them. | each `ft`, `in` or `ft-in` |
+ | `pl::wall_type` | a Type | `thickness`. `layers`, when it is built up: each a `function` (structure, substrate, thermal, membrane, finish), a `material` and a `thickness`, from the exterior in. They add up to the thickness. `footing: true` where the type was made for strip footings (its thickness is their width, and only footings are drawn on it; call 87); left out for a wall's type. `priced_as`, where it is said (call 363): the name of an assembly of the job that goes on what is drawn of the type; each one drawn takes it, Known, sourced "the type <name>: priced as <assembly>"; left out, nothing is said and nothing drawn of it is priced by it. A job saved before has none. | each `ft`, `in` or `ft-in` |
+-| `pl::floor_edge` | a Floor laid by its walls (call 460) | Which line of its walls it is measured to: `outside face` or `center lines`, with how sure that is and where it came from. Written to a file only where a person said it; not said, it is the line the floor was laid to, Assumed, read from the first words of its boundary's source. | |
++| `pl::floor_edge` | a Floor laid by its walls (call 460) | Which line of its walls it is measured to: `outside face` or `center lines`, with how sure that is and where it came from. Written to a file only where a person said it; not said, it is `pl::floor`'s `by_walls` line. | |
+ | `pl::joists_span` | a Floor (call 165) | Which way its joists run: `the short way` (square to the floor's longest edge) or `the long way`, with how sure that is and where it came from. Written to a file only where one is said; not said, the short way is taken, Assumed, and every joist figure rests on it. Figures, only where a priced line names the joists ("Floor joists, 2x10 at 16 in": a lumber size and a spacing, by `finish::members_named`): `joists` (EA), `joist_length` (LF), `joist_longest` (ft), `rim_length` (LF). A roof plane, where a line of it or of its roof names the rafters ("Rafters, 2x8 at 24 in"), has `rafters` (EA), `rafter_length` (LF, on the slope) and `rafter_longest` (ft), and the roof the sums. The layout is `building::members::members_across`: a member 1 1/2 in thick, an edge member 3/4 in inside each edge that runs with the members, marks at each multiple of the spacing from the first side, a piece under 6 in left out and said; blocking, hangers and doubled members are not counted. |
+ | `pl::joists_bear` | a Floor (call 428) | What its joists bear on between their ends: the names of walls and beams of the job, parted by commas, with how sure that is and where it came from. Written to a file only where one is said; not said, each joist is one piece from edge to edge. Each joist is cut where the line of a thing named crosses it (the line taken 6 in past each end; no cut that leaves a piece under 4 ft: that piece joins the shorter of its neighbours, call 431), and each piece is a joist: `joists` counts pieces, `joist_longest` is the longest piece, `joist_length` their sum, to the bearing's line (the lap over a bearing is not in them, and they say so). The count, the sum and the longest are as sure as the least sure of the boundary, the way the joists run, the bearing as said and the line of each thing named; said Unknown, or naming a thing that is not in the job, that no joist crosses, that does not reach the floor (its top over the floor's level, or under it by more than the floor's thickness), that is said not bearing, that comes down or is temporary, they say which and are Assumed at best; they are no surer than the elevations and heights reach rests on (call 434). A thing that does not reach, or is said not bearing, does not cut. The band (`rim_length`) does not turn on the bearing. A thing is named by its path or by what it is called and is held by its path. Refused: a wall of the floor's own level, a thing that does not reach the floor, a wall said not bearing. Nothing is sized. `carries` on a wall a floor names says so (`the joists of floor 1 [floor-…] bear on it, as that floor says`). |
+ | `pl::floor_type` | a Type | `thickness`, and `layers` from the top down, as a wall type's. `priced_as`, as a wall type's. | each `ft`, `in` or `ft-in` |
+ | `pl::opening_type` | a Type | `category`: Door or Window. `width`, `height`. `priced_as`, as a wall type's. | each `ft`, `in` or `ft-in` |
+ | (not saved) what a wall carries and stands on (call 176) | a Wall | Two figures of a wall, `carries` and `stands on`, worked each time they are asked for from the plan lines of what is drawn on the level above and the level below (`carries::all`, `carries::of`) and **never written to the file**: a job saved before opens and saves the same, and asking changes nothing. **Carries**: each wall of the level above whose line lies over this wall's (its centre line within this wall's thickness, and within 1 degree of its direction) with the length they share; each eave of a roof plane over it the same way and within 2 ft of the wall's top (a rake is not listed); and the joists of the floor above where the wall crosses the floor's inside: "the joists of the floor above cross it", nothing where they run alongside it, and "which way the joists of the floor above run is not said" where `pl::joists_span` is not said. **Stands on**: each wall of the level below under it, each footing of its own level, each beam whose top is within 1 ft of its base, with the shared length, and "nothing found under it for N LF" for the rest ("(no footing)" on the lowest level; on an upper level, the floor alone, said plainly). A wall of the level below marked to demolish is listed and not counted. Each figure is as sure as the worst of the positions it was worked from, and names those that are not Known. Wherever shown it carries "worked from what is drawn above and below this line; it is not an engineer's finding". It sizes nothing. Speaks up in `check` and on the field list for a wall the work opens (to demolish, or cut for a new opening) with something standing on it, answered by a beam under it (not by anything for a wall that is cut, whose header carries it), and for a wall said not bearing with a wall or an eave on it; counts the walls whose bearing is not said with something on them (`carries::unsaid`); asks a header's size for each opening cut in a wall said bearing or not said, and says its drawn depth is a rule of thumb (`carries::headers_asked`, `framing::HEADER_DEPTH_IS`). | |
+ | `pl::segment_type` | a Type | `category`: Duct, Pipe, Conduit, Cable, or (call 164) Beam, Post or PadFooting. `round` and `width` (the diameter), or `width` and `depth`. `weight_per_foot`, a beam type's only and left out where there is none: what a foot of it weighs, typed (`18 lb/ft`), with how sure it is and where it came from; nothing sizes a beam. | each `ft`, `in` or `ft-in` |
+-| `pl::wall` | a Wall, under a Storey | `type`: the path of a Type with a `pl::wall_type`. `line`: its location line on the plan, first end to second; its exterior side is to the left of that. `location`, when the line is not its center line: `core-center`, `exterior-finish`, `interior-finish`, `exterior-core`, `interior-core`. `top_level` (the path of the Storey its top is held to) with `top_offset` if any, or `height`: one or the other. `base_offset`, when it does not stand on its level's floor. `room_bounding: false` and `join: false` when it does not bound rooms or join its neighbours. | `line`: `ft` or `in`. The others: `ft`, `in` or `ft-in` |
++| `pl::wall` | a Wall, under a Storey | `type`: the path of a Type with a `pl::wall_type`. `line`: its location line on the plan, first end to second; its exterior side is to the left of that. `location`, when the line is not its center line: `core-center`, `exterior-finish`, `interior-finish`, `exterior-core`, `interior-core`. `top_level` (the path of the Storey its top is held to) with `top_offset` if any, or `height`: one or the other. `base_offset`, when it does not stand on its level's floor. `room_bounding: false` and `join: false` when it does not bound rooms or join its neighbours. `face`, only where its ends were typed on a face (call 466 point 2): `face` (a value: `outside face` or `inside face`, with how sure and its source) and `side` (`left` or `right`, the side of the center line that face lies on, walking from the first end). When its thickness changes the center line moves and the face stays; a wall without it was typed by its center line. | `line`: `ft` or `in`. The others: `ft`, `in` or `ft-in` |
+ | `pl::opening` | a Door or Window, under its Wall | `type`: the path of a Type with a `pl::opening_type` of its kind. `offset`: how far its **center** is along the wall's line from the line's first end. `sill`: how high its bottom is above the wall's base. | each `ft`, `in` or `ft-in` |
+-| `pl::floor` | a Floor, under a Storey | `type`: the path of a Type with a `pl::floor_type`. `boundary` on the plan. `offset`, when its top is not at its level's floor level. | `boundary`: `ft` or `in` |
++| `pl::floor` | a Floor, under a Storey | `type`: the path of a Type with a `pl::floor_type`. `boundary` on the plan. `offset`, when its top is not at its level's floor level. `by_walls`, only on a floor laid by its walls (call 466 point 3), which is what says it follows them: `line` (a value: `outside face` or `center lines`; Assumed where it was guessed from a word or from its level, Known where its type says slab or a person said it), `laid` (how sure whoever laid it was), `at` (the point it was laid at, where one was given) and `open` (a point in each closed space left open, kept while the space is filled in). The boundary is no surer than `laid`, the line and the walls. A floor without it is by its corners, whatever its source says. | `boundary`: `ft` or `in` |
+ | `pl::room_line` | a Room line, under a Storey (call 152) | `line`: its two ends on the plan. It bounds the rooms of its level as a wall of no thickness would, and is not built: no figures, no cost line, no assembly, no allowance, no work mark; never counted as a wall; not clash-tested; not written to the BIM file. A room measured to it is no surer than it. | `line`: `ft` or `in` |
+ | `pl::room` | a Room, under a Storey | `point`: a point inside it. `number`: what the plan calls it. Its boundary is not stored: it is found from the walls. | `point`: `ft` or `in` |
+ | `pl::segment` | a Duct, Pipe, Conduit or Cable, under a Storey | One straight piece. `type`: the path of a Type with a `pl::segment_type` of its kind. `line`: its two ends on the plan. `offset`: how high it is above its level's floor at the first end; `end_offset` at the second, when it is not level. `justify`, when its heights are those of its `top` or `bottom` and not its center. | `line`: `ft` or `in`. The others: `ft`, `in` or `ft-in` |
+@@ -1036,13 +1036,17 @@ largest piece they make). Ported from BIMCraft (PORTMAP.md), with every value fl
+   the outside face of the walls". Where one wall runs on from another of a different
+   thickness it steps; at a corner too sharp for the walls to miter it is cut across
+   where they end.
+-* **Which line it is to is a value of the floor**, `outside face` or `center lines` (call
+-  460). Its type's name and what the type is priced as decide it, and nothing else: a slab,
+-  concrete, a mat, on grade or a garage floor goes to the outside face, anything else to the
+-  center lines. That is Assumed; `--edge`, or `set <floor> edge`, makes it a person's, Known
+-  (`pl::floor_edge`, the one thing written for it). When an Assumed one would be decided the
+-  other way, its type priced or named otherwise, the floor is worked again and both areas
+-  are said. A floor laid before there was a value reads as it was laid.
++* **Which line it is to is a value of the floor**, `outside face` or `center lines` (calls
++  460, 466, 470), decided by the words of its type's name, what the type is priced as and
++  the assembly the floor itself has. Joists, beams, framed, wood floor or non-slab say a
++  framed floor, to the center lines, whatever else is said. Else slab, SOG, S.O.G.,
++  concrete, conc., mat, flatwork, monolithic, on grade, basement floor or garage say a
++  slab, to the outside face. Else subfloor, plywood, OSB, framing, crawlspace or a lumber size say framed;
++  else the floor is a slab on the job's lowest level and framed above it. A slab's words are
++  the only ones that are not a guess: every other line is Assumed, so is the area, and the
++  verify list asks which (`--edge`, or `set <floor> edge … --status Known`, answers;
++  `pl::floor_edge`). When the words change the floor is worked again and both areas are
++  said, unless a person said the line.
+ * **A floor by its walls follows them** (call 460): when a wall of its level is moved, added,
+   taken out or replaced, or a wall type is measured, its outline is worked again by the one
+   arithmetic that laid it, and the reply gives its area and edge before and now
+@@ -1050,10 +1054,16 @@ largest piece they make). Ported from BIMCraft (PORTMAP.md), with every value fl
+   leaves the walls' outline as it was leaves the floor as it lies. Where the walls no longer
+   close round it, or close round another floor of the level too, it keeps its last outline,
+   Assumed, and its source and `check` say why. Its boundary found as drawn on site, or given
+-  by corners, is by its corners from then on. The verify list asks for its walls, with the
++  by corners, is by its corners from then on. That it follows is `pl::floor`'s `by_walls`,
++  never its source's words. Where its walls come to close two outlines it keeps the one that
++  holds the point it was laid at, else the larger, and says the other has no floor; an
++  opening is kept by its point and opened again when walls close round it. The verify list asks for its walls, with the
+   floor's dollars on each, and not for its boundary.
+-* A floor by its walls is as sure as the least sure of the walls its outline runs along, and
+-  its source says it is their outline. A floor by a boundary is as given and as sure as
++* A floor by its walls is no surer than the walls its outline runs along, than whoever laid
++  it was, or than the line it is to; its source says it is their outline.
++* **A wall typed by a face holds that face** (call 466 point 2, `pl::wall`'s `face`): when
++  its thickness changes its center line moves half the difference and the walls that meet
++  it meet it still; doors and windows stay where they are in the house. A floor by a boundary is as given and as sure as
+   whoever gives it says.
+ * Where the walls do not close, the verb refuses and names the two that come nearest to it.
+   `--at` lays the outline a point is in; without it the floor is the largest and the result
+diff --git a/docs/using.md b/docs/using.md
+index a4d8978..c7208db 100644
+--- a/docs/using.md
++++ b/docs/using.md
+@@ -296,8 +296,9 @@ command line the same verbs take a status and a source: `buildos floor job.json
+ <level> "name" --at "6,8" --status Assumed --source "..."`.
+ 
+ A floor laid with `--walls` follows its walls when they are moved, added, taken out or
+-measured. A slab goes to their outside face and any other floor to their center lines, by
+-the words of its type; `--edge outside` or `--edge center` says it yourself, and `buildos
++measured. A slab goes to their outside face by the words of its type; a framed floor goes to
++their center lines, Assumed, and the verify list asks which; a floor that says neither is
++taken as a slab on the lowest level and framed above it; `--edge outside` or `--edge center` says it yourself, and `buildos
+ set job.json <floor> edge center --status Known --source "..."` after. `--at "60,10"` lays
+ the outline that point is in; `--open "20,20"` leaves a closed space out of the floor.
+ 
