@@ -269,7 +269,7 @@ index 0defaa4..c85f99a 100644
              }
          }
 diff --git a/crates/app/src/sheet.rs b/crates/app/src/sheet.rs
-index 1f81964..db1839e 100644
+index 1f81964..7cdc53e 100644
 --- a/crates/app/src/sheet.rs
 +++ b/crates/app/src/sheet.rs
 @@ -9,11 +9,11 @@
@@ -696,7 +696,7 @@ index 1f81964..db1839e 100644
 +                        _ => None,
 +                    };
 +                    let key = key.clone();
-+                    editable(c, fonts, format!("Unit cost of {} on every line", it.description), said, ink, typed, move |doc| {
++                    editable(c, fonts, format!("Unit cost on every line: {}", it.description), said, ink, typed, move |doc| {
 +                        // Another item's price half typed is said to be let go.
 +                        if doc.item_typed.as_ref() != Some(&key) {
 +                            doc.letting_go(None);
@@ -869,7 +869,7 @@ index 0000000..a13fab4
 +7,615.08 = 609.21; the price **$8,224.29**.
 diff --git a/demos/roadw.sh b/demos/roadw.sh
 new file mode 100755
-index 0000000..4e21926
+index 0000000..15a6fa9
 --- /dev/null
 +++ b/demos/roadw.sh
 @@ -0,0 +1,130 @@
@@ -924,14 +924,14 @@ index 0000000..4e21926
 +park; keep_map open; shot                  # 01 as opened: lines, and no price
 +on "Job price"; park                       # r1: the price itself is pressed
 +keep_map list; shot                        # 02 the list of what is not priced
-+sheet_at "Unit cost of Lap siding on every line"
++sheet_at "Unit cost on every line: Lap siding"
 +keep_map field
 +typed "four"; keep_said r9; keep_map r9; shot   # 03 r9: not a price: refused, the field open
 +typed "4"; park                            # r2
 +keep_said r2; save_as r2; keep_map r2; shot     # 04 the siding priced on every wall
 +sheet_at "Whole estimate" 4; park
 +keep_map whole; shot                       # 05 r3: the Recap and By division
-+sheet_at "Unit cost of Wall sheathing on every line"; typed "20"; park   # r4: By item's own cell
++sheet_at "Unit cost on every line: Wall sheathing"; typed "20"; park   # r4: By item's own cell
 +keep_said r4; save_as r4; keep_map r4; shot     # 06
 +on "Getting started"; sleep 2; keep_map steps; shot   # 07 r5
 +esc; park
@@ -984,7 +984,7 @@ index 0000000..4e21926
 +echo
 +echo "== What the window showed and what the saved jobs hold, against demos/roadw.md =="
 +N0="$(unpriced open)"; TITLE="$(awk -F'\t' '$1=="sheet" && $2 ~ /^Count of Not priced: / {print $2}' "$T/map-list.txt" 2>/dev/null | head -1 || true)"
-+FIELD="$(awk -F'\t' '$1=="sheet" && $2=="Unit cost of Lap siding on every line"' "$T/map-field.txt" 2>/dev/null || true)"
++FIELD="$(awk -F'\t' '$1=="sheet" && $2=="Unit cost on every line: Lap siding"' "$T/map-field.txt" 2>/dev/null || true)"
 +check r1 "$([ -n "$N0" ] && has "$TITLE" "Not priced: $N0 lines" && [ -n "$FIELD" ] && echo yes || echo no)" "$N0 lines not priced; the list says \"$TITLE\""
 +check r9 "$([ -s "$T/said-r9.txt" ] && has "$(last r9)" "Can't set that price" && [ "$(words r9 sheet | grep -cx four)" = 1 ] && has "$(words r9 sheet)" "is not a price" && echo yes || echo no)" "said, in the sheet window too: $(last r9)"
 +N2="$(unpriced r2)"; FOUR="$(line_of r2 "Lap siding" | grep -cF '$4.00/SF' || true)"
