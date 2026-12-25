@@ -260,3 +260,8 @@ Coined for something that has a name: "Where it came from: Bare"; "Plan E 21' 8"
 
 End of report. Nothing is running and I am stopping here.
 ```
+
+**Correction from the same reader, 06:41 UTC:** four picture folders are written above
+under the wrong names. Under `demos/captured/` read "nav/" as `navw/`, "page/" as
+`pagew/`, "screens/" as `screensw/` and "layouts/" as `layoutsw/`. The picture numbers
+and the findings do not change; the other folder names are right as written.
