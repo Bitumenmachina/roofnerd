@@ -147,6 +147,7 @@ shows() { local X="$1" J="$2"; { "$X" show "$J" 2>&1; for t in $(grep -oE 'type-
 # Assumed, so the job counts 199 Assumed and not 198. With that value taken back out, the mark is as it was.
 # The job's own count (call 473, contract 473O) leaves out the 65 starter materials nothing here buys: in the building 12 Known,
 # 199 Assumed, 65 Unknown became 4, 177, 0, and those 8, 22 and 65 are the tables'. Nothing else of the cottage's show moved.
+# Since call 470 this floor, which says neither slab nor frame on the lowest level, goes to the outside face.
 EDGE='/~ edge +center lines$/d; /floor 1 edge: center lines/d; s/199 ([Aa])ssumed/198 \1ssumed/; s/177 assumed/176 assumed/'
 "$P" sample "$T/sample.json" >/dev/null 2>&1
 SUM1="$(shows "$P" "$T/plain.json")"; SUM2="$(shows "$P" "$T/sample.json")"
@@ -214,9 +215,9 @@ SUM="$(unstamped "$T/plain.json")"
 # The drawn cottage's mark was 8e8699997b226bb9 (before call 385: the starter now makes its materials and its lines say what they are made of).
 if [ -n "${BUILDOS_OLD:-}" ]; then
   draw "$BUILDOS_OLD/plumbline" "$T/plain-old.json"
-  check m9b "$([ "$SUM" = 68879864112db741 ] && cmp -s <(unnamed "$T/plain.json") <(unnamed "$T/plain-old.json") && echo yes || echo no)" "the drawn cottage, from this program and from the one in $BUILDOS_OLD: $SUM, $(unstamped "$T/plain-old.json") (was 8e8699997b226bb9)"
+  check m9b "$([ "$SUM" = 218e449dfdc88e86 ] && cmp -s <(unnamed "$T/plain.json") <(unnamed "$T/plain-old.json") && echo yes || echo no)" "the drawn cottage, from this program and from the one in $BUILDOS_OLD: $SUM, $(unstamped "$T/plain-old.json") (was 8e8699997b226bb9)"
 else
-  check m9b "$([ "$SUM" = 68879864112db741 ] && echo yes || echo no)" "the drawn cottage (sha256 begins) $SUM, the mark is 68879864112db741; 0778679709e74910 before call 409 (the header's id and author), 65cb29a509f5b625 before contract 410D, 9191b919e4e93bfc before contract 411D, 7e9c3b14264943e7 before contract 410C, c29a8de955ba9cff before contract 410B, 0978e34b267bf030 before call 410, 9203972716fbb25a before call 408, 91f256040dff7537 before call 402"
+  check m9b "$([ "$SUM" = 218e449dfdc88e86 ] && echo yes || echo no)" "the drawn cottage (sha256 begins) $SUM, the mark is 218e449dfdc88e86; 68879864112db741 before contract 452C4b (the floor laid by its walls is saved as following them: calls 466 point 3 and 476), 0778679709e74910 before call 409 (the header's id and author), 65cb29a509f5b625 before contract 410D, 9191b919e4e93bfc before contract 411D, 7e9c3b14264943e7 before contract 410C, c29a8de955ba9cff before contract 410B, 0978e34b267bf030 before call 410, 9203972716fbb25a before call 408, 91f256040dff7537 before call 402"
 fi
 
 echo

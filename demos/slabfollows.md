@@ -38,7 +38,8 @@ center lines, 32 x 24 = 768 SF and 112 LF, on the lowest level: "Subfloor, 3/4 i
 over crawlspace"; "Floor, 2x6 at 16 in" (5 1/2 in); "Wood floor" (6 in).
 
 Said by a person it is Known: `--edge center` lays the house slab at 768, and set to the outside
-after, it is 796.25. "Floor, 8 in" is laid at 768; priced as "Slab on grade, 4 in" it goes to
+after, it is 796.25. "Floor, 8 in", with a level under it (on the lowest level a floor that
+says neither is a slab, call 470), is laid at 768; priced as "Slab on grade, 4 in" it goes to
 796.25, and the reply has both. One a person said stays where he said.
 
 ## 3. A closed space with no room in it

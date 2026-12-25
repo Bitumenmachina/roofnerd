@@ -116,7 +116,7 @@ U="$T/upper.json"; start "$U"; walls "$U" "$S" "0,0 32,0 32,24 0,24"
 S2="$("$P" level "$U" second --elevation "10 ft" --height "9 ft" "${K[@]}" | made)"; walls "$U" "$S2" "0,0 32,0 32,24 0,24"
 FF="$("$P" type "$U" floor "Floor, 12 in" --thickness "12 in" "${K[@]}" | made)"
 F="$("$P" floor "$U" "$S2" "$FF" --walls "${K[@]}" | made)"
-is "the framed floor, 32 by 24" "$(figure "$U" "$F" plan_area)" "768.0 Known"
+is "the framed floor, 32 by 24" "$(figure "$U" "$F" plan_area)" "768.0 Assumed"
 
 echo
 if [ "$FAILED" = 0 ]; then echo "PASS: a slab laid out from its walls is measured to their outside face, and what is bought for it and the BIM file follow"; else echo "FAIL: see above"; exit 1; fi

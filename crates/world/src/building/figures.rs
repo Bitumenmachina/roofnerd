@@ -616,7 +616,7 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
             Kind::Floor => {
                 let input = [format!("{me}#{K_FLOOR}")];
                 // A slab laid out from its walls says what it is measured to (call 455).
-                let to = if floor.is_some_and(|f| f.boundary.source.starts_with(TO_THE_OUTSIDE)) { ", to the outside face of the walls" } else { "" };
+                let to = if floor.is_some_and(|f| f.edge_said() == Some(to_the(OUTSIDE_FACE))) { ", to the outside face of the walls" } else { "" };
                 let f = format!("area of the boundary on the plan{to}{}", floor.filter(|f| f.boundary.unit == units::IN).map(|_| " ÷ 144 (entered in inches)").unwrap_or_default());
                 m.insert(
                     "plan_area".into(),

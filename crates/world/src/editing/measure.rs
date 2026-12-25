@@ -203,7 +203,11 @@ pub fn measure(job: &mut Job, path: &str, what: &str, reading: Reading, to: Opti
         };
         if let Some(mut done) = done {
             // Its boundary found as drawn on site: it is by its corners from then on (call 460 point 1).
-            if by_walls && !job.world.get::<Floor>(e).is_some_and(|f| f.follows()) {
+            if by_walls && what == "boundary" {
+                if let Some(mut f) = job.world.get::<Floor>(e).cloned() {
+                    f.by_walls = None;
+                    job.put(path, f)?;
+                }
                 job.world.entity_mut(e).remove::<building::FloorEdge>();
                 done.also.push(format!("{name} is by its corners from now on: it no longer follows its walls"));
             }

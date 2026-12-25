@@ -311,6 +311,7 @@ pub fn walls_laid(job: &mut Job, storey: &str, type_path: &str, points: &[P2], c
         // The points as typed, and the center lines they give.
         let typed = pts.clone();
         let (mut status, mut source) = (how.status, how.source.to_string());
+        let mut held = None;
         if let Some(OnFace { face, side }) = by {
             let left = match (closed, side) {
                 (true, Some(_)) => return Err("--side is for an open run: a closed run has its own outside and inside".into()),
@@ -318,6 +319,8 @@ pub fn walls_laid(job: &mut Job, storey: &str, type_path: &str, points: &[P2], c
                 (false, Some(side)) => side == Side::Left,
                 (false, None) => return Err("an open run needs its side: --side left or --side right, the side of the points the walls are on, walking them in order".into()),
             };
+            // The face it was typed by, kept with the wall (call 466 point 2): on the side of its center line away from it.
+            held = Some(building::TypedFace { face: how.val(format!("{} face", face.said()), ""), side: if left { "right" } else { "left" }.to_string() });
             let thickness = job.find(type_path).and_then(|e| job.world.get::<WallType>(e)).map(|t| t.thickness.clone()).ok_or_else(|| format!("{type_path} is not a wall's type"))?;
             let thick = thickness.feet().ok_or_else(|| format!("{type_path} has no thickness: a wall is laid by its face once its type has one"))?;
             pts = crate::editing::carry::centers_of_face(&pts, thick, left, closed)?.into_iter().map(|p| p.map(crate::editing::stretch::tidy)).collect();
@@ -337,10 +340,11 @@ pub fn walls_laid(job: &mut Job, storey: &str, type_path: &str, points: &[P2], c
         let mut made = Vec::new();
         for (line, face) in ends(&pts).into_iter().zip(ends(&typed)) {
             let center = Entered { status, source: &source }.val(line, "ft");
-            let wall = match &top {
+            let mut wall = match &top {
                 Top::Height(typed) => Wall::tall(how.path(type_path), center, how.length(typed)?),
                 Top::Level(level) => Wall::up_to(how.path(type_path), center, how.path(level)),
             };
+            wall.face = held.clone();
             let path = add_numbered(job, storey, Kind::Wall)?;
             building::check_wall(&path, Kind::Wall, &wall)?;
             job.put(&path, wall)?;

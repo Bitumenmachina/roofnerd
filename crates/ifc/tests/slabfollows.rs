@@ -28,7 +28,9 @@ fn slabs(types: [&str; 2], open: bool) -> (Vec<String>, String) {
 #[test]
 fn a_slab_on_the_ground_is_a_base_slab_and_any_other_floor_is_not() {
     assert_eq!(slabs(["House slab, 4 in", "Concrete, 4 in"], false).0, [".BASESLAB.", ".FLOOR."], "concrete over a level below lies on no ground");
-    assert_eq!(slabs(["Floor, 12 in", "Garage floor, 4 in"], false).0, [".FLOOR.", ".BASESLAB."]);
+    // Call 476 point 3: the first is 4 in thick whatever it is called and says neither slab nor frame, so on the lowest
+    // level it is taken for a slab.
+    assert_eq!(slabs(["Floor, 12 in", "Garage floor, 4 in"], false).0, [".BASESLAB.", ".BASESLAB."]);
 }
 
 #[test]

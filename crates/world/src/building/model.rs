@@ -245,6 +245,20 @@ pub struct Wall {
     /// mitre; an unjoined wall's ends stay square.
     #[serde(default = "yes", skip_serializing_if = "is_yes")]
     pub join: bool,
+    /// The face its ends were typed on, where they were typed on one (call 466 point 2): it holds that face when its
+    /// thickness changes. None: typed on its center line.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub face: Option<TypedFace>,
+}
+
+/// Which face a wall was typed by, and which side of its center line that face lies, walking from its first end.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TypedFace {
+    /// `outside face` or `inside face`.
+    pub face: Val<String>,
+    /// `left` or `right`.
+    pub side: String,
 }
 
 /// What a tape read of one part of a value that is held whole (a wall's length, on its line; a
@@ -273,11 +287,11 @@ impl Wall {
     /// A wall of a type along a line, `height` tall, standing on its storey's floor, its
     /// line its centre line.
     pub fn tall(type_path: Val<String>, line: Val<[P2; 2]>, height: Val<Len>) -> Wall {
-        Wall { type_name: type_path, line, top_level: None, height: Some(height), base_offset: None, top_offset: None, location: Location::Centre, room_bounding: true, join: true }
+        Wall { type_name: type_path, line, top_level: None, height: Some(height), base_offset: None, top_offset: None, location: Location::Centre, room_bounding: true, join: true, face: None }
     }
     /// The same, with its top held to another storey.
     pub fn up_to(type_path: Val<String>, line: Val<[P2; 2]>, top_level: Val<String>) -> Wall {
-        Wall { type_name: type_path, line, top_level: Some(top_level), height: None, base_offset: None, top_offset: None, location: Location::Centre, room_bounding: true, join: true }
+        Wall { type_name: type_path, line, top_level: Some(top_level), height: None, base_offset: None, top_offset: None, location: Location::Centre, room_bounding: true, join: true, face: None }
     }
     pub fn line_ft(&self) -> Option<[P2; 2]> {
         let d = units::coord_divisor(&self.line.unit).ok()?;
@@ -309,6 +323,26 @@ pub struct Floor {
     pub boundary: Val<Vec<P2>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub offset: Option<Val<Len>>,
+    /// Only on a floor laid by its walls (call 466 point 3): that it follows them, and what it follows them by.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by_walls: Option<FloorFollows>,
+}
+
+/// What a floor laid by its walls is worked from them by, kept in the job.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FloorFollows {
+    /// The line of the walls its boundary is to: `outside face` or `center lines`; Assumed where it was guessed from a
+    /// word or from its level (call 466 point 4), Known where its type says slab or a person said it.
+    pub line: Val<String>,
+    /// How sure whoever laid it was.
+    pub laid: Status,
+    /// The point it was laid at, where one was given.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub at: Option<P2>,
+    /// A point in each closed space it is left open over.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub open: Vec<P2>,
 }
 
 impl Floor {
@@ -327,11 +361,10 @@ impl Floor {
         Some((crate::geom::plan_area(&ring), edge))
     }
 
-    /// Whether it is laid by its walls, and so is worked again when they change (call 460 point 1). Its boundary says so
-    /// in its first words; one found as drawn on site since is by its corners.
+    /// Whether it is laid by its walls, and so is worked again when they change (call 460 point 1): the job says so
+    /// (call 466 point 3); one found as drawn on site since is by its corners.
     pub fn follows(&self) -> bool {
-        let said = &self.boundary.source;
-        (said.starts_with(TO_THE_OUTSIDE) || said.starts_with(TO_THE_CENTERS)) && !said.contains("; found as drawn (")
+        self.by_walls.is_some()
     }
 
     /// Whether the walls it is by still close round it.
@@ -339,21 +372,19 @@ impl Floor {
         !self.boundary.source.contains(NO_LONGER_ENCLOSED) && !self.boundary.source.contains(NOW_TAKES_IN)
     }
 
-    /// Which line of its walls it is measured to: what a person said, or the line it was laid to, Assumed. None for a
-    /// floor by its corners.
+    /// Which line of its walls it is measured to: what a person said, or the line it was laid to. None for a floor by
+    /// its corners.
     pub fn edge(&self, said: Option<&FloorEdge>) -> Option<Val<String>> {
-        if !self.follows() {
-            return None;
-        }
+        let follows = self.by_walls.as_ref()?;
         Some(match said {
             Some(said) => said.0.clone(),
-            None => Val::assumed(if self.boundary.source.starts_with(TO_THE_OUTSIDE) { OUTSIDE_FACE } else { CENTER_LINES }.to_string(), "", "by what its type is called, as laid"),
+            None => follows.line.clone(),
         })
     }
 
     /// The same, as it is said beside a figure: "to the outside face of the walls".
     pub fn edge_said(&self) -> Option<&'static str> {
-        self.follows().then(|| to_the(if self.boundary.source.starts_with(TO_THE_OUTSIDE) { OUTSIDE_FACE } else { CENTER_LINES }))
+        self.by_walls.as_ref().and_then(|f| f.line.value.as_deref()).map(to_the)
     }
 }
 
@@ -387,6 +418,18 @@ impl FloorEdge {
             _ => Err(format!("{:?} is not a line of the walls: a floor is measured to their outside face or their center lines", word.trim())),
         }
     }
+}
+
+fn check_follows(path: &str, f: &FloorFollows) -> Result<(), String> {
+    f.line.check(&format!("{path} by_walls line"), "")?;
+    match f.line.value.as_deref() {
+        Some(OUTSIDE_FACE | CENTER_LINES) => {}
+        _ => return Err(format!("{path} by_walls: a floor by its walls is to their outside face or their center lines")),
+    }
+    if f.at.iter().chain(&f.open).any(|p| !p[0].is_finite() || !p[1].is_finite()) {
+        return Err(format!("{path} by_walls: a point is not a figure"));
+    }
+    Ok(())
 }
 
 pub fn check_floor_edge(path: &str, kind: Kind, e: &FloorEdge) -> Result<(), String> {
@@ -1040,6 +1083,12 @@ pub fn check_wall(path: &str, kind: Kind, w: &Wall) -> Result<(), String> {
     if let Some(o) = &w.base_offset {
         offset_ok(&format!("{path} base offset"), o)?;
     }
+    if let Some(typed) = &w.face {
+        typed.face.check(&format!("{path} face"), "")?;
+        if !matches!(typed.face.value.as_deref(), Some("outside face" | "inside face")) || !matches!(typed.side.as_str(), "left" | "right") {
+            return Err(format!("{path} face: a wall is typed by its outside face or its inside face, on its left or its right"));
+        }
+    }
     if let Some(o) = &w.top_offset {
         if w.top_level.is_none() {
             return Err(format!("{path}: has a top offset but no top level; a wall a height tall has none"));
@@ -1078,6 +1127,9 @@ pub fn check_floor(path: &str, kind: Kind, f: &Floor) -> Result<(), String> {
     }
     if let Some(o) = &f.offset {
         offset_ok(&format!("{path} floor offset"), o)?;
+    }
+    if let Some(follows) = &f.by_walls {
+        check_follows(path, follows)?;
     }
     Ok(())
 }

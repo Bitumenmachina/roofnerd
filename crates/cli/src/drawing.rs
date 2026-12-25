@@ -110,14 +110,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
         given.iter().find(|(f, _)| f == name).map(|(_, v)| v.clone())
     };
     let need = |what: Option<String>, name: &str, like: &str| what.ok_or_else(|| format!("{name} is required, like {like}"));
-    let points = |text: &str| -> Result<Vec<[f64; 2]>, String> {
-        text.split_whitespace()
-            .map(|pair| {
-                let (x, y) = pair.split_once(',').ok_or_else(|| format!("{pair:?} is not a point; write it x,y in feet"))?;
-                Ok([units::parse_number(x)?, units::parse_number(y)?])
-            })
-            .collect()
-    };
+    let points = |text: &str| points_typed(text);
     let kind_of = |word: &str| match word {
         "door" => Ok(Kind::Door),
         "window" => Ok(Kind::Window),
@@ -835,4 +828,31 @@ pub(super) fn page_verb(args: &[String]) -> Result<(), String> {
         say!("wrote {out}: {} by {} dots", got.picture.width, got.picture.height);
     }
     Ok(())
+}
+
+/// A coordinate as it is typed: a plain number of feet, or a length with its unit, feet and inches as everywhere (38'-5").
+fn coordinate(text: &str) -> Result<f64, String> {
+    units::parse_number(text).or_else(|why| units::parse_length(text).ok().and_then(|(len, unit)| len.feet(unit).ok()).ok_or(why))
+}
+
+/// Points typed as "0,0 38'-5\",0 38'-5\",27'-9 1/2\"": parted by spaces, a piece with no comma being the rest of the one
+/// before it (the half inch).
+pub(crate) fn points_typed(text: &str) -> Result<Vec<[f64; 2]>, String> {
+    let mut pairs: Vec<String> = Vec::new();
+    for piece in text.split_whitespace() {
+        match pairs.last_mut() {
+            Some(last) if !piece.contains(',') && piece.contains(['/', '"']) => {
+                last.push(' ');
+                last.push_str(piece);
+            }
+            _ => pairs.push(piece.to_string()),
+        }
+    }
+    pairs
+        .iter()
+        .map(|pair| {
+            let (x, y) = pair.split_once(',').ok_or_else(|| format!("{pair:?} is not a point; write it x,y in feet"))?;
+            Ok([coordinate(x)?, coordinate(y)?])
+        })
+        .collect()
 }

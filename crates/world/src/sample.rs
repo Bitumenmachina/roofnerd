@@ -280,7 +280,7 @@ pub fn house() -> Job {
     for (i, (wall_height, floor)) in [(9.0, &slab), (8.0, &framed)].into_iter().enumerate() {
         let s = storeys[i].clone();
         let f = job.add(&s, Kind::Floor, "floor").expect(OK);
-        job.put(&f, Floor { type_name: named(floor, A), boundary: Val::known(vec![[0.0, 0.0], [40.0, 0.0], [40.0, 28.0], [0.0, 28.0]], "ft", A), offset: None }).expect(OK);
+        job.put(&f, Floor { type_name: named(floor, A), boundary: Val::known(vec![[0.0, 0.0], [40.0, 0.0], [40.0, 28.0], [0.0, 28.0]], "ft", A), offset: None, by_walls: None }).expect(OK);
         // The first floor's outside walls run up to the second floor; the second floor's
         // are 9 ft tall. Partitions stop under the ceiling.
         let outside_wall = |job: &mut Job, name: &str, a: P2, b: P2| -> String {

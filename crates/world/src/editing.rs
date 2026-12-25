@@ -54,6 +54,7 @@ pub use measure::{measure, measure_on_line, takes, Measured, Reading};
 
 mod boxes;
 mod changes;
+mod faces;
 mod floors;
 mod items;
 mod priced;
@@ -134,7 +135,9 @@ pub fn all_or_nothing<T>(job: &mut Job, f: impl FnOnce(&mut Job) -> Result<T, St
     let before = file::save(job);
     // The floors laid by their walls, as their walls have them now: worked again where the edit changes that (call 460).
     let by_walls = floors::by_their_walls(job);
-    match f(job).and_then(|v| floors::follow_their_walls(job, by_walls).map(|()| v)).and_then(|v| building::check_whole(job).map(|()| v)).and_then(|v| new_faults(job, &before).map(|()| v)) {
+    // And the walls typed by a face, as thick as they are now: each holds its face (call 466).
+    let faced = faces::as_they_stand(job);
+    match f(job).and_then(|v| faces::hold(job, faced).map(|()| v)).and_then(|v| floors::follow_their_walls(job, by_walls).map(|()| v)).and_then(|v| building::check_whole(job).map(|()| v)).and_then(|v| new_faults(job, &before).map(|()| v)) {
         Ok(v) => {
             job.derive();
             Ok(v)

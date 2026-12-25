@@ -838,7 +838,9 @@ fn run(args: &[String]) -> Result<(), String> {
                 say!("WARNING: before this change, the file's figures did not agree with what is drawn for: {}. They have been worked out again.", report.stale.join(", "));
             }
             let priced_before = view::estimate(&mut job);
-            let changed = if change { job.change_assembly_said(element, condition, Status::Known, source)? } else { buildos_world::Changed { added: job.apply(element, condition, source)?, ..Default::default() } };
+            // A slab's assembly on a floor by its walls moves it as one on its type does (call 466 point 6).
+            let changed = buildos_world::editing::all_or_nothing(&mut job, |job| if change { job.change_assembly_said(element, condition, Status::Known, source) } else { Ok(buildos_world::Changed { added: job.apply(element, condition, source)?, ..Default::default() }) })?;
+            let followed = buildos_world::editing::floors_followed_said(&mut job);
             let buildos_world::Changed { added, taken, took, rewritten, left } = changed;
             job.derive();
             let came_off = view::came_off_said(&priced_before, &mut job);
@@ -847,6 +849,9 @@ fn run(args: &[String]) -> Result<(), String> {
             let cost = view::estimate(&mut job).job_cost;
             std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
             say!("{element} is now {:?} and has gained {} cost {}:", job.shown(element, "condition", None).unwrap_or_default(), added.len(), if added.len() == 1 { "line" } else { "lines" });
+            for line in followed {
+                say!("  {line}");
+            }
             // On a thing that is existing or coming down these are not lines for building
             // it, and that is said where they go on (judged 2026-11-21).
             if let Some(w) = job.find(element).and_then(|e| job.world.get::<buildos_world::components::Work>(e)).and_then(|w| w.status.value).filter(|w| matches!(w, buildos_world::components::WorkStatus::Existing | buildos_world::components::WorkStatus::Demolish)) {

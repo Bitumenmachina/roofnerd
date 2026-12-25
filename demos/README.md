@@ -166,6 +166,7 @@ demos/sweep-money.sh       # what the sweep found wrong in dollars (call 175): s
 demos/drywall.sh           # drywall bought for both faces of a partition, and gypsum board with its waste in whole sheets (call 143)
 demos/slabedge.sh          # a slab laid out from its walls is measured to their outside face, and what is bought for it and the BIM file follow (contract 452C; demos/slabedge.md)
 demos/slabfollows.sh       # a floor laid by its walls follows them, says which line of them it is measured to, and leaves open a space with no room (contract 452C2; demos/slabfollows.md)
+demos/slabholds.sh         # a floor by its walls is no surer than what it rests on, a wall typed by a face holds that face, and a guessed line is asked (contract 452C4; demos/slabholds.md)
 demos/wallface.sh          # walls typed by their outside or inside face, as a plan or a tape gives them, come to the figures as dimensioned (contract 452C3; demos/wallface.md)
 demos/slab.sh              # a slab on grade bought by its own thickness: concrete, base, vapor retarder and edge forms (call 145)
 demos/taper.sh             # drains on a low-slope roof and the tapered insulation laid out to them (call 139)

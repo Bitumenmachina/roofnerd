@@ -448,11 +448,11 @@ pub fn vif(job: &mut Job) -> Vif {
         let is_hidden = |l: &String| l == crate::hidden::BEARING || l == crate::hidden::IN_THE_WALL;
         let asked_hidden: Vec<String> = if opened.contains_key(&el.path) { labels.iter().filter(|l| is_hidden(l)).cloned().collect() } else { Vec::new() };
         labels.retain(|l| !is_hidden(l));
-        // The walls of a floor laid by them are asked for, and not its boundary; which line of them it goes to is no
-        // question of the site.
+        // The walls of a floor laid by them are asked for, and not its boundary; which line of them it goes to is asked
+        // where it was guessed (call 466 point 4).
         if el.kind == Kind::Floor {
             let at_its_walls = by_walls.get(&el.path).is_some_and(|(_, sure)| *sure != Status::Known);
-            labels.retain(|l| l != "edge" && !(at_its_walls && l == "boundary"));
+            labels.retain(|l| !(at_its_walls && l == "boundary"));
         }
         // A measure typed on a line that is not Known is a measurement of the building,
         // and a field question under its thing, by the line and what was typed (call 167).
@@ -467,6 +467,11 @@ pub fn vif(job: &mut Job) -> Vif {
         let taken = crate::editing::takes_among(job, &el.path, &labels);
         let sure = |label: &str| el.rows.iter().find(|r| r.label == label).map(|r| r.status).unwrap_or(Status::Unknown);
         let mut values: Vec<(String, Status, bool)> = taken.into_iter().map(|(label, length)| (label.clone(), sure(&label), length)).collect();
+        // Which line of its walls a floor is measured to, where that is a guess: asked whether or not anything on it is
+        // priced (call 466 point 4). `set <floor> edge` answers it.
+        if el.kind == Kind::Floor && labels.iter().any(|l| l == "edge") && !values.iter().any(|v| v.0 == "edge") {
+            values.push(("edge".to_string(), sure("edge"), false));
+        }
         // What `measure` does not take on it and is not Known. It is asked, as a thing to check,
         // where priced lines in question rest on the thing and nothing else asked moves them: left
         // off, an estimator sorting his field questions by dollars is never sent to it (J22A-18

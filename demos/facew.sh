@@ -133,7 +133,8 @@ want("each says it was traced by its face", bool(ring) and all("by its face over
 want("each is Assumed", bool(ring) and all(w["attributes"]["pl::wall"]["line"]["status"] == "Assumed" for w in of("ring", "Wall")))
 part = [line(w) for w in of("part", "Wall")][4:]
 want("the partition, 15.75 ft east, 0.5 to 25.5 ft north", len(part) == 1 and near(part[0][0][0], 15.75) and near(part[0][1][0], 15.75) and near(part[0][0][1], 0.5) and near(part[0][1][1], 25.5), part)
-rooms = {e["name"]: m(e, "floor_area") for e in of("rooms", "Room")}
+called = {path: name for e in job("rooms") for name, path in e.get("children", {}).items()}
+rooms = {called.get(e["path"]): m(e, "floor_area") for e in of("rooms", "Room")}
 want("the west room, 15 by 25, 375 SF", near(rooms.get("West"), 375.0, 0.5), rooms)
 want("the east room, 23.5 by 25, 587.5 SF", near(rooms.get("East"), 587.5, 0.5), rooms)
 slab = of("rooms", "Floor")

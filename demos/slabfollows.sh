@@ -106,7 +106,7 @@ says "the reply says both" "$OUT" "768 SF" "796.25 SF" "outside face"
 "$P" set "$T/h2.json" "$F" edge center "${K[@]}" >/dev/null; "$P" set "$T/h2.json" "$FT" priced_as "Slab on grade, 4 in" >/dev/null
 is "one a person said stays" "$(fig "$T/h2.json" "$F" | cut -d' ' -f1-4)" "$CENTER"
 J="$T/priced.json"; F="$(python3 -I -c 'import json,sys;print(next(x["path"] for x in json.load(open(sys.argv[1]))["data"] if "pl::floor" in x["attributes"]))' "$J")"
-says "show says the line, Assumed" "$("$P" show "$J" "$F")" "      ~ edge             outside face"
+says "show says the line: a slab by its name, no guess" "$("$P" show "$J" "$F")" "        edge             outside face"
 says "the takeoff says it" "$("$P" takeoff "$J")" "796.25 SF, 114 LF, to the outside face of the walls"
 is "each of the slab's lines says it in the estimate" "$("$P" estimate "$J" | grep -c 'its quantity: to the outside face of the walls')" 7
 "$P" export estimate "$J" "$T/e.csv" >/dev/null; is "and in the file of it" "$(grep -c 'to the outside face of the walls' "$T/e.csv")" 7

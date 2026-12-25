@@ -356,8 +356,7 @@ fn domain_word(d: Domain) -> &'static str {
     }
 }
 
-/// The floors that are slabs on grade, by path: IFC4's BASESLAB (call 460 point 7). A slab on the lowest level lies on the
-/// ground; on any other only where its type's words say it does.
+/// The floors that are slabs on grade, by path: IFC4's BASESLAB (call 460 point 7), as the model takes them.
 fn slabs_on_grade(job: &mut Job, storeys: &[building::StoreyTotals]) -> std::collections::HashSet<String> {
     let lowest = storeys.iter().filter(|s| s.elevation.is_some()).min_by(|a, b| a.elevation.unwrap_or(0.0).total_cmp(&b.elevation.unwrap_or(0.0))).map(|s| s.path.clone());
     let floors: Vec<(String, Option<String>, String)> = {
@@ -366,13 +365,7 @@ fn slabs_on_grade(job: &mut Job, storeys: &[building::StoreyTotals]) -> std::col
     };
     floors
         .into_iter()
-        .filter(|(_, storey, type_path)| {
-            let Some(e) = job.find(type_path) else { return false };
-            let called = job.world.get::<Node>(e).map(|n| n.name.clone()).unwrap_or_default();
-            let priced = job.world.get::<buildos_world::FloorType>(e).and_then(|t| t.priced_as.clone()).unwrap_or_default();
-            let words = format!("{called} / {priced}");
-            buildos_world::editing::on_grade_by_words(&words) || (*storey == lowest && buildos_world::editing::slab_by_words(&words))
-        })
+        .filter(|(path, storey, type_path)| buildos_world::editing::slab_on_grade(job, path, type_path, *storey == lowest))
         .map(|(path, ..)| path)
         .collect()
 }

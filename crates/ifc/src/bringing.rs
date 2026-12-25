@@ -789,7 +789,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
             // outline's source, and the outline is no surer than Assumed.
             let cut = cut_floors.contains(&id);
             let outline = if cut { Val { value: Some(boundary.clone()), unit: "ft".into(), status: how.status.max(buildos_world::Status::Assumed), source: format!("{source}; the model cuts an opening in this floor that is not cut here, so this outline is more than the floor") } } else { Val { value: Some(boundary.clone()), unit: "ft".into(), status: how.status, source: source.clone() } };
-            let f = Floor { type_name: path_val(&source, &floor_type), boundary: outline, offset: (offset.abs() > 0.001).then(|| val(&source, offset)) };
+            let f = Floor { type_name: path_val(&source, &floor_type), boundary: outline, offset: (offset.abs() > 0.001).then(|| val(&source, offset)), by_walls: None };
             building::check_floor(&path, Kind::Floor, &f)?;
             job.put(&path, f)
         })();

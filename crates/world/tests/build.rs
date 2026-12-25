@@ -359,15 +359,15 @@ fn a_sharp_corner_of_a_slab_is_cut_where_its_walls_end() {
 
 /// A framed floor from its walls is to their center lines, as it was: by its name on the lowest
 /// level, or on a level above; and so is any floor its type does not call a slab, concrete, a mat, on
-/// grade or a garage floor, however thin it is (call 460 point 2; an unnamed floor of 6 in or less on the
-/// lowest level was taken for a slab before). A slab is a slab on any level.
+/// grade or a garage floor, however thin it is (call 460 point 2). A floor that says neither slab nor frame is a slab to
+/// the outside face on the lowest level where 6 in thick or less, and framed otherwise (calls 470, 476). A slab is a slab on any level.
 #[test]
 fn a_framed_floor_from_its_walls_is_as_it_was() {
     let ring = [[0.0, 0.0], [32.0, 0.0], [32.0, 24.0], [0.0, 24.0]];
     for (name, thick, above, want) in [
         ("Framed floor, 4 in", "4 in", false, 768.0),
         ("Floor, 12 in", "12 in", false, 768.0),
-        ("floor 4 in", "4 in", false, 768.0),
+        ("floor 4 in", "4 in", false, 796.25),
         ("Concrete, 8 in", "8 in", false, 796.25),
         ("floor 4 in", "4 in", true, 768.0),
         ("Garage slab, 8 in", "8 in", true, 796.25),

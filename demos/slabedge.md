@@ -11,10 +11,11 @@ or its edge was short.
 ## What a slab on grade is here
 
 * What its type is called, or is priced as, says "slab" or "on grade"; or
-* it is on the lowest level, is no more than 6 in thick, and nothing calls it framed.
+* it says neither slab nor frame and is on the lowest level (call 470), and its line is Assumed.
 
-What says "joist", "truss", "framed" or "framing" is a framed floor. A framed floor laid out
-from walls is measured to the walls' center lines, as before.
+What says "joists", "beams", "framed" or "wood floor" is a framed floor. A framed floor laid out
+from walls is measured to the walls' center lines, as before, and its line is Assumed (call 466
+point 4).
 
 ## The figures, by hand
 
@@ -45,6 +46,7 @@ round it, 2 x (36.5 + 28.5) = 130 LF (128).
 
 **By its corners.** 0,0 32,0 32,24 0,24 is 768 SF and 112 LF, as drawn.
 
-**A framed floor** on the level above, from the same walls: 768 SF, as it was.
+**A framed floor** on the level above, from the same walls: 768 SF, as it was, Assumed: its line is
+taken from a word (call 466 point 4).
 
 **The BIM file.** The slab's outline in the file, by its own corners: 796.25 SF.
