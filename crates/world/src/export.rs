@@ -974,6 +974,10 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
             if !cut {
                 left_out(&mut rows);
             }
+            if on_the_list > 0 {
+                rows.push(vec![]);
+                rows.push(vec![text(to_verify_said(on_the_list, list.clashes_not_tested.is_none()))]);
+            }
             if left > 0 {
                 let whose = match (division.is_some(), system.is_some()) {
                     (true, true) => "in other divisions or on other systems",
@@ -983,10 +987,6 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                 };
                 rows.push(vec![]);
                 rows.push(vec![text(format!("{left} other {}, {whose}, {} not in this list", if left == 1 { "line" } else { "lines" }, if left == 1 { "is" } else { "are" }))]);
-            }
-            if on_the_list > 0 {
-                rows.push(vec![]);
-                rows.push(vec![text(to_verify_said(on_the_list, list.clashes_not_tested.is_none()))]);
             }
             vec![OutSheet { name: "Scope".into(), rows, head: 3, widths: vec![24.0, 22.0, 48.0, 14.0, 8.0, 10.0, 60.0, 12.0, 14.0, 20.0, 30.0, 24.0], wrap: vec![] }]
         }

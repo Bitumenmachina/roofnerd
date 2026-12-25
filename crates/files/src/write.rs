@@ -310,7 +310,10 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
                     None => sheets[0].rows[sheets[0].head..].iter().map(|r| r.iter().map(Out::said).collect()).collect(),
                     Some(_) => export::values(&sheets),
                 };
-                std::fs::write(other, buildos_sheets::csv(&rows)).map_err(|e| format!("cannot write {other}: {e}"))?;
+                // The bid request goes to be opened in a spreadsheet and come back: it carries the mark at its head that says
+                // its letters are UTF-8 (call 468).
+                let mark = if Lens::parse(what) == Some(Lens::Subcontractor) { "\u{feff}" } else { "" };
+                std::fs::write(other, format!("{mark}{}", buildos_sheets::csv(&rows))).map_err(|e| format!("cannot write {other}: {e}"))?;
                 say!(told, "wrote {other}: {said} of {path}, {}", to_quote.unwrap_or_else(|| format!("{} under its headings", count(lines, "row", "rows"))));
             }
             Ok(told)

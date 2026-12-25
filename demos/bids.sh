@@ -18,7 +18,7 @@ fill() { python3 -I - "$@" <<'PY'
 import csv, sys
 src, dst, *pairs = sys.argv[1:]
 tabs = []
-rows = list(csv.reader(open(src)))
+rows = list(csv.reader(open(src, encoding="utf-8-sig")))  # as a spreadsheet reads it: the mark at the head is no cell
 head = next(i for i, r in enumerate(rows) if r and r[0] == "Ref")
 h = rows[head]
 for p in pairs:
@@ -41,8 +41,8 @@ for p in pairs:
     for r in rows[head + 1:]:
         if not r or not r[0]:
             continue
-        if "/" in k:
-            where, scope, col = k.split("/")
+        if "/" in k:  # a line's own words may hold a stroke ("5/8 in"): the first and the last part are the ends
+            where, rest = k.split("/", 1); scope, col = rest.rsplit("/", 1)
             if len(r) == len(h) and (where, scope) in ((r[1], r[2]), ("*", "*")):
                 r[h.index({"u": "Unit price", "a": "Amount", "q": "Quantity"}.get(col, col))] = v; done += 1
         elif r[0] == k:
@@ -96,7 +96,8 @@ echo "== b1: the request"
 OUT="$(python3 -I - "$T" <<'PY' 2>&1
 import csv, sys, openpyxl
 t = sys.argv[1]
-rows = list(csv.reader(open(f"{t}/r3.csv")))
+assert open(f"{t}/r3.csv", "rb").read(3) == b"\xef\xbb\xbf"  # the mark Excel wants (call 468 point 9)
+rows = list(csv.reader(open(f"{t}/r3.csv", encoding="utf-8-sig")))
 assert rows[0] == ["Sample whole house (not a real job): bid request"], rows[0]
 assert rows[1] == ["Scope and quantities. Price each row, or write one Total. None of our prices or hours are in this list."], rows[1]
 head = next(i for i, r in enumerate(rows) if r and r[0] == "Ref")
@@ -152,7 +153,7 @@ OUT="$("$P" import bid "$S" "$T/c.csv" --from "Granite Concrete" 2>&1)"; RC=$?
 check b2s "$([ $RC = 0 ] && all "$OUT" "\$22,940.00, the sum of 44 rows" "\$20,490.95" "\$2,449.05 over")" "exit $RC; $(short "$OUT")"
 fill "$T/r.csv" "$T/north.xlsx" "Total=\$1,000.00"
 OUT="$("$P" import bid "$J" "$T/north.xlsx" --from "North Drywall" 2>&1)"; RC=$?
-check b3 "$([ $RC = 0 ] && all "$OUT" "\$1,000.00, his Total" "rows priced: 0" "Not priced: 6" "\$53.00 under")" "exit $RC; $(short "$OUT")"
+check b3 "$([ $RC = 0 ] && all "$OUT" "\$1,000.00, his Total" "one Total for the whole" "\$53.00 under")" "exit $RC; $(short "$OUT")"
 fill "$T/r.csv" "$T/cove.csv" "wall 1/Gypsum board/a=100" "wall 1/Hang board/a=260" "wall 2/Tile border/a=400"
 OUT="$("$P" import bid "$J" "$T/cove.csv" --from "Cove Finishes" 2>&1)"; RC=$?
 check b4 "$([ $RC = 0 ] && all "$OUT" "\$760.00, the sum of 3 rows" "rows priced: 3" "Not priced: 3 (wall 1: Paint, two coats; wall 2: Gypsum board; wall 2: Hang board)" "not like for like" "\$690.00: \$70.00 over")" "exit $RC; $(short "$OUT")"
@@ -260,7 +261,7 @@ fill "$T/r9.csv" "$T/m3.csv" "keep=121" "*/*/a=100"; cp "$T/s0.json" "$M"; OUT="
 check m3 "$([ $RC = 0 ] && all "$OUT$LIST" "\$12,100.00, the sum of 121 rows" "Not priced: 120" "120 rows Not priced" "not like for like")" "$(short "$LIST" 500)"
 python3 -I - "$T/r9.csv" "$T/m4.csv" <<'PY'
 import csv, sys
-a = list(csv.reader(open(sys.argv[1]))); h = next(i for i, r in enumerate(a) if r and r[0] == "Ref")
+a = list(csv.reader(open(sys.argv[1], encoding="utf-8-sig"))); h = next(i for i, r in enumerate(a) if r and r[0] == "Ref")
 for r in a[h + 1:h + 11]: r[8] = "150"
 csv.writer(open(sys.argv[2], "w", newline=""), lineterminator="\n").writerows(a)
 PY
@@ -295,7 +296,7 @@ check m15 "$([ $RC = 0 ] && [ "$(all "$OUT" "\$1,000.00, his Total" "not like fo
 # ---- nothing unread in silence (call 451, contract 440S1c)
 echo "== n1 to n8: whole is seen at the reading, and what is not read is kept"
 fill "$T/r.csv" "$T/n1.csv" "keep=3" "Total=1000"; bid "$T/n1.csv" "Half Sheet"
-check n1 "$([ "$(both "not like for like" "6 rows Not priced")" = yes ] && [ "$(all "$OUT" "3 lines of the job are not on his sheet")" = yes ] && none "$OUT$LIST" "\$53.00 under" "-\$53.00")" "$(short "$LIST" 300)"
+check n1 "$([ "$(both "not like for like" "3 rows Not priced")" = yes ] && [ "$(all "$OUT" "3 lines of the job are not on his sheet")" = yes ] && none "$OUT$LIST" "\$53.00 under" "-\$53.00")" "$(short "$LIST" 300)"
 fill "$T/r.csv" "$T/n2.csv" "Total=1000" "wall 2/Tile border/a=N/A"; bid "$T/n2.csv" "No Tile"
 check n2 "$([ "$(both "not like for like" "6 rows Not priced")" = yes ] && none "$OUT$LIST" "53.00 under" "-\$53.00")" "$(short "$LIST" 300)"
 fill "$T/r.csv" "$T/n4.csv" "Total=1000" "under=Grand Total|1,200.00"; bid "$T/n4.csv" "Two Totals"
@@ -318,9 +319,9 @@ marked() { # the things not read, as said by both; and no whole set against the 
 plain() { # the list's own line, and nothing marked or unread
   [ $RC = 0 ] && grep -qF -- "$1; Submitted" <<<"$LIST" && [ "$(none "$OUT$LIST$(cat "$M")" "like for like" "on his sheet not read" '"unread"')" = yes ] && echo yes || echo no; }
 fill "$T/r.csv" "$T/c1.csv" "Total=1000" "wall 1/Gypsum board/Where=NOT INCLUDED"; bid "$T/c1.csv" "Where Cell"
-check c1 "$(marked "1 thing on his sheet not read: wall 1, Gypsum board, Where: NOT INCLUDED")" "$(short "$LIST" 400)"
+check c1 "$(marked "differs from the job now: wall 1, Gypsum board, Where: his sheet NOT INCLUDED, the job wall 1")" "$(short "$LIST" 400)"
 fill "$T/r.csv" "$T/c2.csv" "Total=1000" "wall 2/Tile border/How sure=by others"; bid "$T/c2.csv" "Sure Cell"
-check c2 "$(marked "1 thing on his sheet not read: wall 2, Tile border, How sure: by others")" "$(short "$LIST" 400)"
+check c2 "$(marked "differs from the job now: wall 2, Tile border, How sure: his sheet by others, the job Known")" "$(short "$LIST" 400)"
 fill "$T/r.csv" "$T/c3.csv" "Total=1000" "count=7 other lines, painting excluded, are not in this list"; bid "$T/c3.csv" "Count Line"
 check c3 "$(marked "1 thing on his sheet not read: 7 other lines, painting excluded, are not in this list")" "$(short "$LIST" 400)"
 fill "$T/r.csv" "$T/c4.csv" "Total=1000" "Bid by=Dana Cole" "under=Bid by|price is labor only"; bid "$T/c4.csv" "Two Names"
@@ -332,7 +333,7 @@ fill "$T/r.csv" "$T/c6.csv" "Total=1000" "Includes=labor only"; bid "$T/c6.csv" 
 check c6 "$([ "$(plain "-\$53.00")" = yes ] && grep -qF '"whole": true' "$M" && all "$LIST" "      includes: labor only")" "$(short "$LIST" 300)"
 A1=yes; SAID=""
 for how in "" "|hidden"; do fill "$T/r.csv" "$T/c7.xlsx" "Total=1000" "tab=Exclusions|Excludes painting$how"; bid "$T/c7.xlsx" "Two Tabs"; [ "$(marked "1 thing on his sheet not read: tab Exclusions: Excludes painting")" = yes ] || A1=no; SAID="$SAID$(short "$LIST" 300) || "; done
-SAYS="comments on cells, page footers and a tab's name are not read"
+SAYS="page footers and a tab's name are not read"
 [ "$(grep -cF "$SAYS" <<<"$OUT")" = 1 ] || A1=no
 fill "$T/r.csv" "$T/c7.xlsx" "Total=1000" "tab=Sheet2|"; bid "$T/c7.xlsx" "Bare Tab"
 check c7 "$([ $A1 = yes ] && [ "$(plain "-\$53.00")" = yes ] && all "$OUT" "$SAYS")" "$SAID$(short "$OUT" 600)"
@@ -376,5 +377,302 @@ fill "$T/p.csv" "$T/p1.csv" "wall 1/Board/a=500" "wall 1/Paint/a=900" "wall 2/Bo
 check p1 "$([ "$(both "\$1,660.00" "\$810.00" "3 lines, 1 not in that figure" "not like for like" "$NOTHING" "\$760.00, the Estimate for those same rows ~\$810.00: \$50.00 under")" = yes ] && none "$OUT$LIST" "twice the Estimate" "850.00" "1,390.00")" "$(short "$OUT" 700)"
 fill "$T/p.csv" "$T/p2.csv" "Total=1660"; bid "$T/p2.csv" "Bay Interiors"
 check p2 "$([ "$(both "\$810.00" "not like for like" "$NOTHING")" = yes ] && none "$OUT$LIST" "twice the Estimate" "850.00")" "$(short "$OUT" 700)"
+# ---- what is still through, by kind (call 468, contract 440S1e): the judge's job and his sheets
+echo "== j: the judge's small job"
+K="$T/judge.json"
+"$P" new "$K" "Two made-up walls (not a real job)" >/dev/null
+"$P" level "$K" Main --elevation "0 ft" --height "9 ft" "${A[@]}" >/dev/null
+"$P" type "$K" wall "Six" --thickness "6 in" "${A[@]}" >/dev/null
+"$P" wall "$K" level-0002 type-0003 --points "0,0 24,0" --height "9 ft" "${A[@]}" >/dev/null
+"$P" wall "$K" level-0002 type-0003 --points "0,30 13,30" --height "9 ft" "${A[@]}" >/dev/null
+J="$K"
+line $W1 "Gypsum board 5/8 in" net_area 9 material '$0.62/SF'
+line $W1 "Hang and tape" net_area 9 labor '$64/hr' "40 SF/hr"
+line $W1 "Paint, two coats" net_area 9 subcontract '$1.15/SF'
+line $W2 "Gypsum board 5/8 in" net_area 9 material '$0.62/SF'
+line $W2 "Tile border" 14 9 subcontract '$31/EA'
+line $W1 "Receptacles" 5 16 subcontract '$92/EA'
+check j0 "$(all "$("$P" estimate "$K" 2>&1)" "\$1,694.46   6 lines" "\$1,234.46   5 lines" "\$460.00   1 line")" "$(short "$("$P" estimate "$K" 2>&1 | grep -E 'Job cost|9 Finishes|16 Electrical')")"
+"$P" export subcontractor "$K" "$T/k.csv" --division 9 >/dev/null
+"$P" export subcontractor "$K" "$T/k.xlsx" --division 9 >/dev/null
+B5="Gypsum board 5/8 in"; PT="Paint, two coats"
+PRICED=("wall 1/$B5/u=0.70" "wall 1/Hang and tape/u=1.75" "wall 1/$PT/u=1.20" "wall 2/$B5/u=0.70" "wall 2/Tile border/u=33")
+LUMP=("Total=1100" "Bid by=Dana Birch")
+# A sheet made from the program's own workbook with openpyxl, the way the judge made his: `mk out.xlsx op...`.
+cat > "$T/mk.py" <<'PY'
+import sys, zipfile, shutil, openpyxl
+from openpyxl.styles import Font
+from openpyxl.comments import Comment
+base, out, *ops = sys.argv[1:]
+wb = openpyxl.load_workbook(base); ws = wb.active; box = None
+head = next(r for r in ws.iter_rows() if r[0].value == "Ref")
+h = [c.value for c in head]
+def row(where, scope):
+    return next(r for r in ws.iter_rows() if len(r) > 2 and r[1].value == where and r[2].value == scope)
+def under(word):
+    return next(r for r in ws.iter_rows() if r[0].value == word)
+for op in ops:
+    k, v = op.split("=", 1)
+    if k == "total": under("Total")[1].value = float(v)
+    elif k in ("by", "includes", "excludes", "until", "date"):
+        under({"by": "Bid by", "includes": "Includes", "excludes": "Excludes", "until": "Good until", "date": "Date"}[k])[1].value = v
+    elif k == "priced":
+        for (w, s, p) in (("wall 1", "Gypsum board 5/8 in", .7), ("wall 1", "Hang and tape", 1.75), ("wall 1", "Paint, two coats", 1.2), ("wall 2", "Gypsum board 5/8 in", .7), ("wall 2", "Tile border", 33)):
+            row(w, s)[h.index("Unit price")].value = p
+    elif k == "amounts":  # every row's Amount a formula
+        for r in ws.iter_rows():
+            if r[0].value and str(r[0].value).startswith("wall-"):
+                n = r[0].row; r[8].value = f"=ROUND(D{n}*H{n},2)"
+    elif k == "money":
+        for r in ws.iter_rows():
+            for c in r[7:9]: c.number_format = '"$"#,##0.00'
+    elif k == "day":
+        import datetime; under("Date")[1].value = datetime.date(2027, 1, 4); under("Date")[1].number_format = "yyyy-mm-dd"
+    elif k in ("strike", "hide"):
+        w, s = v.split("|"); r = row(w, s)
+        if k == "strike":
+            for c in r[:12]: c.font = Font(strikethrough=True)
+        else: ws.row_dimensions[r[0].row].hidden = True
+    elif k == "fmt": under("Total")[1].number_format = v
+    elif k == "comment": row("wall 1", "Paint, two coats")[2].comment = Comment(v, "he")
+    elif k == "textbox": box = v
+    elif k == "cover":
+        n, w = v.split("|"); t = wb.create_sheet(n, 0); t["A1"] = w; wb.active = 0
+    elif k == "picturetab":
+        from PIL import Image as P
+        from openpyxl.drawing.image import Image
+        P.new("RGB", (60, 20), "white").save(out + ".png"); wb.create_sheet(v).add_image(Image(out + ".png"), "A1")
+    elif k == "commenttab": wb.create_sheet(v.split("|")[0])["A1"].comment = Comment(v.split("|")[1], "he")
+    elif k == "charttab":
+        from openpyxl.chart import BarChart, Reference
+        c = BarChart(); c.add_data(Reference(ws, min_col=4, min_row=head[0].row + 1, max_row=head[0].row + 3)); wb.create_chartsheet(v).add_chart(c)
+    else: raise SystemExit("no op " + k)
+wb.save(out)
+if box is not None:  # openpyxl writes no text box: the drawing part is put in by hand, as Excel writes it
+    z = zipfile.ZipFile(out); parts = {n: z.read(n) for n in z.namelist()}; z.close()
+    sheet = "xl/worksheets/sheet1.xml"; rels = "xl/worksheets/_rels/sheet1.xml.rels"
+    assert rels not in parts and b"<drawing" not in parts[sheet]
+    R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    parts[rels] = f'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="{R}/drawing" Target="../drawings/drawing1.xml"/></Relationships>'.encode()
+    x = parts[sheet].decode()
+    x = x.replace("</worksheet>", f'<drawing xmlns:r="{R}" r:id="rId1"/></worksheet>'); parts[sheet] = x.encode()
+    parts["xl/drawings/drawing1.xml"] = f'<?xml version="1.0"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><xdr:twoCellAnchor><xdr:from><xdr:col>1</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>11</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>7</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>16</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:sp macro="" textlink=""><xdr:nvSpPr><xdr:cNvPr id="2" name="TextBox 1"/><xdr:cNvSpPr txBox="1"/></xdr:nvSpPr><xdr:spPr><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr><xdr:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:t>{box}</a:t></a:r></a:p></xdr:txBody></xdr:sp><xdr:clientData/></xdr:twoCellAnchor></xdr:wsDr>'.encode()
+    ct = parts["[Content_Types].xml"].decode()
+    parts["[Content_Types].xml"] = ct.replace("</Types>", '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>').encode()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for n, b in parts.items(): z.writestr(n, b)
+PY
+mk() { python3 -I "$T/mk.py" "$T/k.xlsx" "$T/$1" "${@:2}"; }
+jbid() { cp "$K" "$M"; OUT="$("$P" import bid "$M" "$1" --from "$2" 2>&1)"; RC=$?; LIST="$("$P" bids "$M" 2>&1)"; }
+idof() { grep -oE '\(bid-[0-9]+\)' <<<"$LIST" | head -1 | tr -d '()'; }
+shown() { "$P" show "$M" "$(idof)" 2>&1; }
+whole() { [ $RC = 0 ] && grep -qF -- "$1; Submitted" <<<"$LIST" && [ "$(none "$OUT$LIST" "like for like")" = yes ] && echo yes || echo no; }
+lo() { rm -rf "$T/lo"; mkdir -p "$T/lo"; soffice --headless "-env:UserInstallation=file://$T/lo/u" --convert-to "$2" --outdir "$T/lo" "$1" >/dev/null 2>&1; }
+
+echo "== a1: the job changes after the bid is in"
+A1=yes; SAID=""
+fill "$T/k.csv" "$T/kp.csv" "${PRICED[@]}"; fill "$T/k.csv" "$T/kl.csv" "${LUMP[@]}"
+for f in kp kl; do for how in demolish existing temporary; do
+  cp "$K" "$M"; "$P" mark "$M" $W1 $how --keep --status Known --source "R. Oak on site" >/dev/null 2>&1; "$P" import bid "$M" "$T/$f.csv" --from "Birch Finishes" >/dev/null 2>&1; BEFORE="$("$P" bids "$M" 2>&1)"
+  cp "$K" "$M"; "$P" import bid "$M" "$T/$f.csv" --from "Birch Finishes" >/dev/null 2>&1; "$P" mark "$M" $W1 $how --keep --status Known --source "R. Oak on site" >/dev/null 2>&1; AFTER="$("$P" bids "$M" 2>&1)"
+  W="$(case $how in demolish) echo demolish;; existing) echo existing;; *) echo temporary;; esac)"
+  { grep -qF "not like for like" <<<"$AFTER" && grep -qF "differs from the job now: " <<<"$AFTER" && grep -qiF "Work: his sheet new work, the job" <<<"$AFTER" && [ "$BEFORE" = "$AFTER" ]; } || A1=no
+  SAID="$SAID $f/$how: $(short "$AFTER" 120) |"
+done; done
+check a1 "$A1" "$SAID"
+fill "$T/k.csv" "$T/kl.csv" "${LUMP[@]}"; jbid "$T/kl.csv" "Birch Finishes"; "$P" set "$M" $W1 quantity "250 SF" --line "$PT" --status Known --source "R. Oak on site" >/dev/null 2>&1; LIST="$("$P" bids "$M" 2>&1)"
+check a1q "$([ "$(all "$LIST" "not like for like" "the job has 250 SF; his sheet says 216 SF" "How sure: his sheet Assumed, the job Known")" = yes ] && [ "$(none "$LIST" "Not priced")" = yes ] && echo yes || echo no)" "$(short "$LIST" 500)"
+
+# One job and one sheet, one answer: the change made before the sheet comes in, and after it.
+rename() { python3 -I -c 'import sys; p=sys.argv[1]; s=open(p).read().replace("Two made-up walls (not a real job)","Two other walls (made up)",1); open(p,"w").write(s)' "$1"; }
+change() { case $1 in
+  added) "$P" line "$M" $W1 "Skim coat" net_area --division 9;;
+  removed) "$P" remove-line "$M" $W1 "$PT";;
+  quantity) "$P" set "$M" $W2 quantity 16 --line "Tile border" --status Known --source "R. Oak";;
+  renamed) rename "$M";; esac >/dev/null 2>&1; }
+A1=yes; SAID=""
+for f in kp kl; do for how in added removed quantity renamed; do
+  cp "$K" "$M"; change $how; "$P" import bid "$M" "$T/$f.csv" --from "Birch Finishes" >/dev/null 2>&1; BEFORE="$("$P" bids "$M" 2>&1)"
+  cp "$K" "$M"; "$P" import bid "$M" "$T/$f.csv" --from "Birch Finishes" >/dev/null 2>&1; change $how; AFTER="$("$P" bids "$M" 2>&1)"
+  { grep -qF "not like for like" <<<"$AFTER" && [ "$BEFORE" = "$AFTER" ]; } || { A1=no; SAID="$SAID $f/$how: before $(short "$BEFORE" 300) after $(short "$AFTER" 300) |"; }
+done; done
+check a1o "$A1" "$SAID"
+
+echo "== a2, a3: what is not a cell of the request's tab"
+box() { mk "$1" total=1100 "by=Dana Birch" "textbox=Our price EXCLUDES painting and tile"; }
+box a2.xlsx; jbid "$T/a2.xlsx" "Birch Finishes"; A1="$(both "not like for like" "a text box on tab Scope: Our price EXCLUDES painting and tile")"; SAID="$(short "$LIST" 300)"
+lo "$T/a2.xlsx" xlsx; jbid "$T/lo/a2.xlsx" "Birch Finishes"; [ "$(both "not like for like" "Our price EXCLUDES painting and tile")" = yes ] || A1=no
+check a2 "$A1" "$SAID || resaved: $(short "$LIST" 300)"
+mk a3p.xlsx total=1100 "picturetab=Proposal letter"; jbid "$T/a3p.xlsx" "Birch Finishes"; A1="$(both "not like for like" "a picture on tab Proposal letter")"; SAID="$(short "$LIST" 200)"
+mk a3c.xlsx total=1100 "commenttab=Exclusions|excludes painting"; jbid "$T/a3c.xlsx" "Birch Finishes"; [ "$(both "not like for like" "a comment on tab Exclusions: excludes painting")" = yes ] || A1=no; SAID="$SAID || $(short "$LIST" 200)"
+mk a3s.xlsx total=1100 "charttab=Excludes painting"; jbid "$T/a3s.xlsx" "Birch Finishes"; [ "$(both "not like for like" "a chart on tab Excludes painting")" = yes ] || A1=no; SAID="$SAID || $(short "$LIST" 200)"
+mk a3m.xlsx total=1100 "comment=labor only"; jbid "$T/a3m.xlsx" "Birch Finishes"; [ "$(both "not like for like" "a comment on tab Scope: labor only")" = yes ] || A1=no; SAID="$SAID || $(short "$LIST" 200)"
+check a3 "$A1" "$SAID"
+
+echo "== a4, a5: how a cell is shown"
+mk a4.xlsx total=1100 "strike=wall 1|$PT"; jbid "$T/a4.xlsx" "Birch Finishes"; A1="$(both "not like for like" "struck through or hidden, not counted: wall 1: $PT (struck through)")"; SAID="$(short "$LIST" 300)"
+for how in strike hide; do mk a4.xlsx priced=1 "$how=wall 1|$PT"; jbid "$T/a4.xlsx" "Birch Finishes"
+  [ "$(both "\$1,073.10, the sum of 4 rows" "1 row Not priced" "not counted: wall 1: $PT")" = yes ] || [ "$([ "$(all "$OUT" "\$1,073.10, the sum of 4 rows")" = yes ] && all "$LIST" "\$1,073.10" "1 row Not priced" "not counted: wall 1: $PT")" = yes ] || A1=no; SAID="$SAID || $how: $(short "$LIST" 300)"; done
+check a4 "$A1" "$SAID"
+A1=yes; SAID=""
+for f in '0.00" labor only"' '"$"#,##0" + tax"' '"CA$"#,##0' '[$€-407] #,##0.00'; do
+  mk a5.xlsx total=1100 "fmt=$f"; jbid "$T/a5.xlsx" "Birch Finishes"
+  { [ $RC != 0 ] && cmp -s "$M" "$K" && grep -qF "his Total" <<<"$OUT" && grep -qF "in the workbook" <<<"$OUT"; } || A1=no; SAID="$SAID$f: exit $RC $(short "$OUT" 130) | "; done
+for f in '"$"#,##0.00' '[$$-409]#,##0.00' '#,##0.00 "USD"' '_("$"* #,##0.00_);_("$"* \(#,##0.00\);_("$"* "-"??_);_(@_)'; do
+  mk a5g.xlsx total=1100 "fmt=$f"; jbid "$T/a5g.xlsx" "Birch Finishes"; [ "$(whole "-\$134.46")" = yes ] || { A1=no; SAID="$SAID honest $f: $(short "$OUT" 130) | "; }; done
+check a5 "$A1" "$SAID"
+
+echo "== k1 to k4: words where a name goes, rows at a cent, half and twice, everything named"
+fill "$T/k.csv" "$T/b1.csv" "Total=890" "Includes=work as shown" "Bid by=Lee Dogwood. Labor only, board and paint by GC"; jbid "$T/b1.csv" "Dogwood Interiors"
+A1="$([ $RC = 0 ] && all "$LIST" "not like for like" "Bid by holds more than a name: Lee Dogwood. Labor only, board and paint by GC" "includes: work as shown")"
+for w in "Lee Dogwood, labor" "Dana Lee Ann May Oak Elm" "Lee, by others" "Lee; tax extra" "Lee, excludes tile"; do fill "$T/k.csv" "$T/b1b.csv" "Total=890" "Bid by=$w"; jbid "$T/b1b.csv" "Dogwood"; grep -qF "Bid by holds more than a name" <<<"$LIST" || { A1=no; SAID="not marked: $w"; }; done
+for w in "Dana Birch" "Olney Taxiarch, Birch LLC" "R. Oak"; do fill "$T/k.csv" "$T/b1c.csv" "Total=890" "Bid by=$w"; jbid "$T/b1c.csv" "Dogwood"; [ "$(whole "-\$344.46")" = yes ] || { A1=no; SAID="marked: $w: $(short "$LIST" 200)"; }; done
+check k1 "$A1" "$SAID"
+fill "$T/k.csv" "$T/b2.csv" "wall 1/$B5/a=150" "wall 1/Hang and tape/a=350" "wall 1/$PT/a=0.01" "wall 2/$B5/a=80" "wall 2/Tile border/a=0.01"; jbid "$T/b2.csv" "Cent Co"
+A1="$([ $RC = 0 ] && all "$LIST" "\$580.02" "next to nothing: wall 1: $PT, \$0.01 against ~\$248.40" "wall 2: Tile border, \$0.01 against ~\$434.00" "half the Estimate or less")"; SAID="$(short "$LIST" 500)"
+fill "$T/k.csv" "$T/b2u.csv" "wall 1/$B5/a=150" "wall 1/Hang and tape/a=350" "wall 1/$PT/u=0.00001" "wall 2/$B5/a=80" "wall 2/Tile border/a=434"; jbid "$T/b2u.csv" "Cent Co"
+[ "$(all "$LIST" "next to nothing: wall 1: $PT, \$0.00 against ~\$248.40")" = yes ] || A1=no
+check k2 "$A1" "$SAID || $(short "$LIST" 300)"
+fill "$T/k.csv" "$T/b3.csv" "Total=600"; jbid "$T/b3.csv" "Low"; SHOW="$(shown)"; A1="$([ $RC = 0 ] && [ "$(all "$LIST" "-\$634.46" "half the Estimate or less: check what it covers")" = yes ] && all "$SHOW" "half the Estimate or less")"
+fill "$T/k.csv" "$T/b3.csv" "Total=2500"; jbid "$T/b3.csv" "High"; [ "$(all "$LIST" "twice the Estimate or more")" = yes ] && [ "$(all "$(shown)" "twice the Estimate or more")" = yes ] || A1=no
+SAID=""; fill "$T/k.csv" "$T/b3.csv" "Total=1.100"; jbid "$T/b3.csv" "Euro"; { [ $RC != 0 ] && cmp -s "$M" "$K" && grep -qF 'his Total, "1.100" has three decimals' <<<"$OUT"; } || A1=no; SAID="$(short "$OUT" 200)"
+fill "$T/k.csv" "$T/b3.csv" "wall 2/Tile border/a=\$1.100"; jbid "$T/b3.csv" "Euro"; { [ $RC != 0 ] && grep -qF "three decimals" <<<"$OUT"; } || A1=no
+fill "$T/k.csv" "$T/b3.csv" "Total=0.02"; jbid "$T/b3.csv" "Tiny"; grep -qF "half the Estimate or less" <<<"$LIST" || A1=no
+check k3 "$A1" "$SAID"
+fill "$T/k.csv" "$T/b4.csv" "${LUMP[@]}" "wall 1/$B5/How sure=ok" "wall 1/Hang and tape/How sure=ok" "wall 1/$PT/How sure=ok" "wall 2/$B5/How sure=ok" "wall 2/Tile border/How sure=ok" "wall 2/Tile border/Note=see letter" "count=Our price is for labor only and excludes paint"
+jbid "$T/b4.csv" "Seven"; SHOW="$(shown)"
+check k4 "$([ "$(all "$SHOW" "Note: his sheet see letter" "Our price is for labor only and excludes paint" "wall 2, Tile border, How sure: his sheet ok, the job Known")" = yes ] && ! grep -qE "and [0-9]+ more" <<<"$SHOW" && echo yes || echo no)" "$(short "$SHOW" 900)"
+
+echo "== h1 to h10: the honest bid is not scolded"
+fill "$T/k.csv" "$T/h1.csv" "${PRICED[@]}"; fill "$T/k.csv" "$T/h1l.csv" "${LUMP[@]}"; A1=yes; SAID=""
+for f in "h1:+\$97.84" "h1l:-\$134.46"; do
+  cp "$K" "$M"; "$P" line "$M" $W2 "Plates" 3 --division 16 >/dev/null; "$P" import bid "$M" "$T/${f%%:*}.csv" --from "Birch Finishes" >/dev/null 2>&1; RC=$?; LIST="$("$P" bids "$M" 2>&1)"; OUT=""
+  [ "$(whole "${f#*:}")" = yes ] || A1=no
+  cp "$K" "$M"; "$P" import bid "$M" "$T/${f%%:*}.csv" --from "Birch Finishes" >/dev/null 2>&1; "$P" line "$M" $W2 "Plates" 3 --division 16 >/dev/null; [ "$("$P" bids "$M" 2>&1)" = "$LIST" ] || A1=no
+  SAID="$SAID$(short "$LIST" 200) | "; done
+check h1 "$A1" "$SAID"
+jbid "$T/h1.csv" "Birch Finishes"; "$P" set "$M" $W1 quantity "216 SF" --line "$PT" --status Known --source "R. Oak on site" >/dev/null 2>&1; LIST="$("$P" bids "$M" 2>&1)"
+check h2 "$([ "$(all "$LIST" "not like for like" "differs from the job now: wall 1, $PT, How sure: his sheet Assumed, the job Known")" = yes ] && [ "$(none "$LIST" "not read")" = yes ] && echo yes || echo no)" "$(short "$LIST" 400)"
+A1=yes; SAID=""
+for w in "30 days" "60 days" "30 days from date" "end of January" "1/30/2027 5:00 PM"; do fill "$T/k.csv" "$T/h3.csv" "${LUMP[@]}" "Good until=$w"; jbid "$T/h3.csv" "Birch"; [ "$(whole "-\$134.46")" = yes ] && grep -qF "good until: $w" <<<"$LIST" || { A1=no; SAID="$SAID$w: $(short "$LIST" 200) | "; }; done
+for w in "none" "none noted" "n/a" "N/A"; do fill "$T/k.csv" "$T/h3.csv" "${LUMP[@]}" "Excludes=$w"; jbid "$T/h3.csv" "Birch"; [ "$(whole "-\$134.46")" = yes ] || { A1=no; SAID="$SAID excludes $w: $(short "$LIST" 200) | "; }; done
+fill "$T/k.csv" "$T/h3.csv" "${LUMP[@]}" "Excludes=tile"; jbid "$T/h3.csv" "Birch"; [ "$(none "$OUT$LIST" "Not priced" "no priced row")" = yes ] && grep -qF "one Total for the whole" <<<"$OUT$LIST" || { A1=no; SAID="$SAID lump: $(short "$OUT" 300)"; }
+check h3 "$A1" "$SAID"
+H="$T/semi.json"; python3 -I -c 'import sys,json; s=open(sys.argv[1]).read().replace("Two made-up walls (not a real job)","Garage; and studio (made up)"); open(sys.argv[2],"w").write(s)' "$K" "$H"
+"$P" export subcontractor "$H" "$T/h4.csv" --division 9 >/dev/null; fill "$T/h4.csv" "$T/h4f.csv" "Total=1100"; cp "$H" "$M"; OUT="$("$P" import bid "$M" "$T/h4f.csv" --from "Semi" 2>&1)"; RC=$?; LIST="$("$P" bids "$M" 2>&1)"
+check h4 "$(whole "-\$134.46")" "exit $RC; $(short "$OUT" 260)"
+P5="$T/pena.json"; python3 -I -c 'import sys; s=open(sys.argv[1],encoding="utf-8").read().replace("Two made-up walls (not a real job)","Pe\u00f1a cottage \u2013 2\u00bd story (made up)"); open(sys.argv[2],"w",encoding="utf-8").write(s)' "$K" "$P5"
+"$P" export subcontractor "$P5" "$T/h5.csv" --division 9 >/dev/null
+MARK="$(head -c 3 "$T/h5.csv" | od -An -tx1 | tr -d ' ')"
+python3 -I -c 'import sys; s=open(sys.argv[1],encoding="utf-8-sig").read().replace("\nTotal,\n","\nTotal,1100\n"); open(sys.argv[2],"w",encoding="cp1252").write(s)' "$T/h5.csv" "$T/h5w.csv"
+cp "$P5" "$M"; OUT="$("$P" import bid "$M" "$T/h5w.csv" --from "Windows" 2>&1)"; RC=$?; LIST="$("$P" bids "$M" 2>&1)"
+check h5 "$([ "$MARK" = efbbbf ] && [ "$(whole "-\$134.46")" = yes ] && echo yes || echo no)" "the request begins $MARK; exit $RC; $(short "$OUT" 260)"
+A1=yes; SAID=""
+python3 -I - "$T/kl.csv" "$T/h6a.csv" "$T/h6b.csv" <<'PY'
+import sys
+s = open(sys.argv[1], encoding="utf-8-sig").read()
+open(sys.argv[2], "w").write("Birch Finishes\n12 Made Up Rd\n" + s)
+open(sys.argv[3], "w").write("Ref:,our job 22\n" + s)
+PY
+jbid "$T/h6a.csv" "Head"; [ "$(both "not like for like" "Birch Finishes; 12 Made Up Rd")" = yes ] || { A1=no; SAID="$SAID$(short "$OUT" 200) | "; }
+jbid "$T/h6b.csv" "Head"; [ $RC = 0 ] && grep -qF "our job 22" <<<"$LIST" || { A1=no; SAID="$SAID$(short "$OUT" 200) | "; }
+mk h6c.xlsx total=1100 "cover=Cover|Our proposal, see next tab"; jbid "$T/h6c.xlsx" "Cover Co"; [ "$(both "\$1,100.00" "tab Cover: Our proposal, see next tab")" = yes ] || { A1=no; SAID="$SAID$(short "$OUT" 200)"; }
+check h6 "$A1" "$SAID"
+fill "$T/k.csv" "$T/h8.csv" "wall 1/$B5/u=.70 per SF" "wall 1/Hang and tape/u=1.75" "wall 1/Hang and tape/a=378" "wall 1/$PT/u=0.70/SF" "wall 2/$B5/u=0.70" "wall 2/$B5/a=82" "wall 2/Tile border/u=33" "wall 1/$B5/Unit=sq ft"
+python3 -I -c 'import sys; s=open(sys.argv[1]).read().replace("Unit price","Unit Price ($)").replace(",Amount,",",Amount ($),"); open(sys.argv[2],"w").write(s)' "$T/h8.csv" "$T/h8b.csv"
+jbid "$T/h8b.csv" "Usual"
+# 151.20 + 378.00 + 151.20 (paint at 0.70) + 82 (81.90 to the dollar) + 462.00 = 1,224.40
+check h8 "$([ "$(both "\$1,224.40" "wall 2: $B5: his Amount \$82.00 is \$81.90 to the dollar")" = yes ] && [ "$(none "$OUT$LIST" "like for like" "not read")" = yes ] && echo yes || echo no)" "exit $RC; $(short "$OUT" 600)"
+jbid "$T/kl.csv" "Birch"
+check h9 "$([ $RC = 0 ] && grep -qF "one Total for the whole" <<<"$OUT" && [ "$(none "$OUT" "Not priced" "rows priced: 0")" = yes ] && echo yes || echo no)" "$(short "$OUT" 400)"
+lo "$T/h6c.xlsx" ods; lo "$T/k.xlsx" ods; cp "$K" "$M"; OUT="$("$P" import bid "$M" "$T/lo/k.ods" --from "Ods" 2>&1)"; RC=$?
+check h10 "$([ $RC != 0 ] && cmp -s "$M" "$K" && all "$OUT" "LibreOffice" "save it as a workbook (.xlsx) or CSV")" "exit $RC; $(short "$OUT" 260)"
+
+echo "== old: a bid saved before is read as it was"
+jbid "$T/kp.csv" "Birch Finishes"
+python3 -I - "$M" "$T/old.json" <<'PY'
+import json, sys
+j = json.load(open(sys.argv[1]))
+def strip(x):
+    if isinstance(x, dict):
+        if "pl::bid" in x:
+            b = x["pl::bid"]; b.pop("words", None); b.pop("lump", None)
+            for r in b.get("rows", []): r.pop("said", None); r.pop("out", None)
+        for v in x.values(): strip(v)
+    elif isinstance(x, list):
+        for v in x: strip(v)
+strip(j); open(sys.argv[2], "w").write(json.dumps(j, indent=2) + "\n")
+PY
+OLD="$("$P" bids "$T/old.json" 2>&1)"
+check old "$([ "$(all "$OLD" "+\$97.84; Submitted" "compared once, when read")" = yes ] && [ "$(none "$("$P" bids "$M" 2>&1)" "compared once")" = yes ] && echo yes || echo no)" "$(short "$OLD" 300)"
+
+# ---- the honest path, as the judge's parts 4 and 7 had it: none of these may turn
+echo "== g: what held, held"
+A1=yes; SAID=""
+hold() { jbid "$1" "Birch Finishes"; [ "$(whole "$2")" = yes ] || { A1=no; SAID="$SAID ${1##*/}: $(short "$LIST" 200) |"; }; }
+mk g1.xlsx priced=1; mk g2.xlsx priced=1 amounts=1 money=1 day=1
+hold "$T/kp.csv" "+\$97.84"; hold "$T/g1.xlsx" "+\$97.84"; lo "$T/g2.xlsx" xlsx; hold "$T/lo/g2.xlsx" "+\$97.84"
+lo "$T/g1.xlsx" 'csv:Text - txt - csv (StarCalc):44,34,76'; hold "$T/lo/g1.csv" "+\$97.84"
+lo "$T/g1.xlsx" 'csv:Text - txt - csv (StarCalc):44,34,ANSI'; hold "$T/lo/g1.csv" "+\$97.84"
+check g4 "$A1" "$SAID"
+python3 -I - "$T" <<'PY'
+import csv, io, sys
+t = sys.argv[1]
+rows = list(csv.reader(open(f"{t}/kp.csv", encoding="utf-8-sig")))
+h = next(i for i, r in enumerate(rows) if r and r[0] == "Ref")
+end = next(i for i in range(h + 1, len(rows)) if not any(rows[i]))
+def out(name, rs, d=",", nl="\n", mark=""):
+    if d != ",": rs = [r + [""] * (12 - len(r)) for r in rs]  # as a spreadsheet saves it: every row to the sheet's width
+    b = io.StringIO(); csv.writer(b, delimiter=d, lineterminator=nl).writerows(rs); open(f"{t}/{name}", "w", newline="", encoding="utf-8").write(mark + b.getvalue())
+pad = lambda r: r + [""] * (12 - len(r))
+body = [pad(r) for r in rows[h:end]]
+def table(f): return rows[:h] + f(body) + rows[end:]
+out("m01.csv", rows, nl="\r\n", mark="\ufeff")
+out("m02.csv", rows, d=";"); out("m03.csv", rows, d="\t")
+out("m04.csv", table(lambda b: [[r[7], r[8]] + r[:7] + r[9:] for r in b]))
+out("m05.csv", [[""] + r if r else r for r in rows])
+out("m06.csv", table(lambda b: [r[:2] + [""] + r[2:] for r in b]))
+out("m07.csv", [(["#"] if r[:1] == ["Ref"] else [str(i + 1)] if r[:1] and r[0].startswith("wall-") else [""]) + r if r else r for i, r in enumerate(rows)])
+out("m08.csv", table(lambda b: b[:1] + b[:0:-1]))
+out("m09.csv", table(lambda b: [x for r in b for x in (r, [])][:-1]))
+out("m10.csv", rows[:h] + [[c.upper() if not c.startswith("wall-") else c for c in r] for r in rows[h:]])
+out("m11.csv", [["Total", "", "", "", "", "", "", "", "1,332.30"] if r[:1] == ["Total"] else r for r in rows])
+out("m12.csv", [["Total", "$1,332.30"] if r[:1] == ["Total"] else r for r in rows])
+out("m13.csv", table(lambda b: [b[0]] + [r[:7] + [r[7] + "/" + r[4] if r[7] else ""] + r[8:] for r in b[1:]]))
+out("m14.csv", table(lambda b: [b[0]] + [[c.replace(" ", "\u00a0") if i == 2 else c for i, c in enumerate(r)] for r in b[1:]]))
+PY
+mk m15.xlsx priced=1; python3 -I -c 'import sys,openpyxl; wb=openpyxl.load_workbook(sys.argv[1]); wb.create_sheet("Sheet2"); ws=wb.worksheets[0]; [ws.merge_cells(start_row=n,start_column=1,end_row=n,end_column=6) for n in (1,2,3)]; wb.save(sys.argv[2])' "$T/m15.xlsx" "$T/m16.xlsx"
+A1=yes; SAID=""
+for f in m01 m02 m03 m04 m05 m06 m07 m08 m09 m10 m11 m12 m13 m14; do hold "$T/$f.csv" "+\$97.84"; done; hold "$T/m16.xlsx" "+\$97.84"
+check g7 "$A1" "$SAID"
+# Marked, and stopped with the row named.
+A1=yes; SAID=""
+marks() { jbid "$1" "Birch Finishes"; { [ $RC = 0 ] && grep -qF "not like for like" <<<"$LIST"; } || { A1=no; SAID="$SAID $2: exit $RC $(short "$LIST" 150) |"; }; }
+fill "$T/kp.csv" "$T/n.csv" "keep=4"; marks "$T/n.csv" "a row gone"
+fill "$T/kp.csv" "$T/n.csv" "wall 2/Tile border/q=12" "wall 2/Tile border/u=33"; marks "$T/n.csv" quantity
+fill "$T/kp.csv" "$T/n.csv" "wall 2/Tile border/Unit=LF"; marks "$T/n.csv" unit
+fill "$T/kp.csv" "$T/n.csv" "wall 2/Tile border/Where=wall 9"; marks "$T/n.csv" where
+fill "$T/kp.csv" "$T/n.csv" "scope=Division 9, Finishes - drywall only"; marks "$T/n.csv" scope
+fill "$T/kp.csv" "$T/n.csv" "wall 2/Tile border/u=incl."; marks "$T/n.csv" incl
+mk n.xlsx priced=1; python3 -I -c 'import sys,openpyxl; wb=openpyxl.load_workbook(sys.argv[1]); ws=wb.active; n=next(c.row for c in ws["B"] if c.value=="wall 1"); ws.merge_cells(start_row=n,start_column=8,end_row=n+2,end_column=8); wb.save(sys.argv[2])' "$T/n.xlsx" "$T/n2.xlsx"; marks "$T/n2.xlsx" merged; grep -qF "2 rows Not priced" <<<"$LIST" || A1=no
+check g7m "$A1" "$SAID"
+A1=yes; SAID=""
+stop() { fill "$T/k.csv" "$T/s.csv" "$@"; jbid "$T/s.csv" "S"; { [ $RC != 0 ] && cmp -s "$M" "$K" && grep -qE "row [0-9]+" <<<"$OUT"; } || { A1=no; SAID="$SAID $*: $(short "$OUT" 120) |"; }; }
+for w in "(1100)" "-1100" "1.100,00" "1.1k" "TBD" "USD 1100" "1100/LS" "labor only"; do stop "Total=$w"; done
+for w in "(33)" "TBD" "labor only" "0.70-0.80" "33/SY"; do stop "wall 1/$B5/u=$w"; done
+mk s.xlsx total=1100 'fmt=0%'; jbid "$T/s.xlsx" "S"; { [ $RC != 0 ] && cmp -s "$M" "$K"; } || { A1=no; SAID="$SAID percent |"; }
+mk s.xlsx priced=1 amounts=1; jbid "$T/s.xlsx" "S"; { [ $RC != 0 ] && grep -qF "no figure saved" <<<"$OUT"; } || { A1=no; SAID="$SAID formulas: $(short "$OUT" 120) |"; }
+check g7s "$A1" "$SAID"
+# Part 4: the five side by side.
+cp "$K" "$M"
+five() { "$P" import bid "$M" "$1" --from "$2" >/dev/null 2>&1; }
+five "$T/kp.csv" "Birch Finishes"
+fill "$T/k.csv" "$T/cl.csv" "wall 1/$B5/u=0.65" "wall 1/Hang and tape/u=1.70" "wall 1/$PT/u=1.15" "wall 2/$B5/u=0.65" "wall 2/Tile border/u=32"; five "$T/cl.csv" "Clover Drywall"
+five "$T/b1.csv" "Dogwood Interiors"
+fill "$T/k.csv" "$T/elm.csv" "wall 1/$B5/u=0.70" "wall 1/Hang and tape/u=1.75" "wall 2/$B5/u=0.70"; five "$T/elm.csv" "Elm Board Co"
+fill "$T/k.csv" "$T/fern.csv" "Total=900" "Excludes=painting; tile"; five "$T/fern.csv" "Fern Finishes"
+LIST="$("$P" bids "$M" 2>&1)"
+check g4t "$([ "$(all "$LIST" "+\$97.84; Submitted" "+\$45.59; Submitted" "2 rows Not priced" "his 3 priced rows come to \$611.10, the Estimate for those same rows ~\$552.06: \$59.04 over" "excludes: painting; tile")" = yes ] && [ "$(grep -c 'not like for like' <<<"$LIST")" = 3 ] && echo yes || echo no)" "$(short "$LIST" 900)"
+
 echo
 if [ $FAILS = 0 ]; then echo "PASS: a bid request went out with none of our prices or hours, bids came back by the row and by one Total, each stands beside the Estimate, and no figure of the estimate moved"; else echo "bids: $FAILS points FAIL"; exit 1; fi

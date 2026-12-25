@@ -211,3 +211,56 @@ not like for like. Twice the Estimate, or half, is said only of like for like.
   for the whole, and nothing said of twice.
 - **p2, one Total of $1,660.00** on the same request: it covers the paint too,
   so it is marked for that row, and no "over" stands against $810.00.
+
+## What is still through, by kind (call 468, contract 440S1e)
+
+The judge's small job: a level 9 ft high; wall 1 24 ft (216 SF), wall 2 13 ft
+(117 SF). Division 9: board at $0.62/SF on both (133.92 and 72.54), hang and
+tape on wall 1 at $64/hr and 40 SF/hr (216 / 40 = 5.4 hr, $345.60), two coats
+of paint at $1.15/SF ($248.40), a tile border of 14 EA at $31 ($434.00):
+133.92 + 345.60 + 248.40 + 72.54 + 434.00 = $1,234.46, five lines. Division 16
+is 5 receptacles at $92, $460.00; the job cost is $1,694.46.
+
+His sheets: the honest one by the row (0.70, 1.75, 1.20, 0.70, 33): 151.20 +
+378.00 + 259.20 + 81.90 + 462.00 = $1,332.30, $97.84 over. The lump: one Total
+of $1,100.00 and Bid by, $134.46 under. A workbook is the program's own, filled
+with openpyxl; a text box is written into its drawing part.
+
+- **a1.** The wall is marked to come down, existing or temporary, before the
+  sheet comes in and after it: the same list both ways, not like for like,
+  `Work: his sheet new work, the job ...`. **a1q**: the paint typed in at 250 SF,
+  Known: the job has 250 SF and his sheet 216; How sure differs; a lump sum is
+  not every row Not priced. **a1o**: a line added, a line removed, a quantity
+  changed and the job renamed, each before and after, by the row and by one
+  Total: the same answer.
+- **a2, a3.** A text box on the request's tab, and after LibreOffice saves it;
+  a tab holding only a picture, only a comment, only a chart; a comment on a
+  cell. Each is named by its kind and tab and the bid is not like for like. An
+  empty second tab is none of these.
+- **a4.** The paint row struck through or hidden: named, and not counted:
+  1,332.30 - 259.20 = $1,073.10 over four rows.
+- **a5.** A Total shown with words or in another currency stops; dollar and
+  accounting formats are whole.
+- **k1** (words where a name goes). More than five words, or a word of scope,
+  marks; `Olney Taxiarch, Birch LLC` does not. **k2**: paint and tile at a
+  cent: $0.01 against ~$248.40 and ~$434.00, said under his row. **k3**: $600.00
+  is under half of 1,234.46 and $2,500.00 over twice it, said in `bids` and
+  `show`; `1.100` stops. **k4**: `show` names all of seven things.
+- **h1.** A Division 16 line added: the honest sheets stand. **h2.** The paint
+  measured after: `How sure: his sheet Assumed, the job Known`. **h3.** `30
+  days`, `end of January`, a date with a time; `none noted`. **h4.** A job named
+  with a semicolon. **h5.** The request begins with the UTF-8 mark; Windows text
+  is read. **h6.** A letterhead row `Ref:`; a cover tab. **h8.** `.70 per SF`,
+  `Unit Price ($)`, `sq ft`, an Amount of $82.00 for $81.90, said: 151.20 +
+  378.00 + 151.20 + 82.00 + 462.00 = $1,224.40. **h9.** A lump sum is said
+  once. **h10.** An .ods says to save it as a workbook or CSV.
+- **old.** A bid saved before reads as it did and says it was compared once.
+- **g4, g4t, g7, g7m, g7s**: what the judge found held. Five side by side:
+  Birch +97.84; Clover (0.65, 1.70, 1.15, 0.65, 32 = $1,280.05) +45.59; Elm
+  three rows, $611.10 against ~$552.06; Dogwood, words in Bid by, and Fern,
+  painting and tile excluded, marked.
+
+Points that read differently since: b1's CSV carries the mark at its head; b3's
+reply says one Total for the whole; n1 counts the three rows not on his sheet;
+c1 and c2 say what his sheet and the job each have; c7's limit line no longer
+names comments, which are read.

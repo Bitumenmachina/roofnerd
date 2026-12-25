@@ -8,7 +8,7 @@ use buildos_world::{bids, sample};
 fn a_bid_on_the_request_that_says_what_is_to_verify_stands_whole() {
     let mut job = sample::house_assembled();
     let mut rows = export::values(&export::lens_out_for(&mut job, Lens::Subcontractor, Some("15"), None).unwrap());
-    let said = "62 rows are on things still to verify on site";
+    let said = "64 rows are on things still to verify on site";
     assert_eq!(rows.iter().filter(|r| r.as_slice() == [said]).count(), 1);
     rows.iter_mut().find(|r| r.first().is_some_and(|c| c == "Total")).unwrap()[1] = "$90,000".into();
     let numbers: Vec<usize> = (1..=rows.len()).collect();

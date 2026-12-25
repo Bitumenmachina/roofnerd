@@ -1086,6 +1086,21 @@ pub struct BidRow {
     pub amount: Option<f64>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub excluded: bool,
+    /// What his sheet said in the row's other cells, by the request's heading (call 468): empty where he emptied one, and no
+    /// entry for a column his sheet does not have. None for a row that was not on his sheet, and on a bid saved before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub said: Option<BTreeMap<String, String>>,
+    /// "struck through" or "hidden" where the workbook shows the row so: named, and not counted as priced (call 468).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub out: String,
+}
+
+/// The words of a cell above his sheet's headings, and how many rows from them it stands (call 468).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BidWord {
+    pub at: i64,
+    pub words: String,
 }
 
 /// A row of his own on the bid request (call 449): his words and his dollars. It prices no line of ours.
@@ -1117,6 +1132,13 @@ pub struct Bid {
     /// 451).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub whole: bool,
+    /// What his sheet said above its headings: with each row's `said`, what `bids` and `show` set against the job as it is
+    /// (call 468). Empty on a bid saved before, which was compared once, when read.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub words: Vec<BidWord>,
+    /// One Total, nothing written in any row's price cells and no row of his own (call 468).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub lump: bool,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub includes: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]

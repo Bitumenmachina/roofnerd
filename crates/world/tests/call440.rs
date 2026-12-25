@@ -142,10 +142,12 @@ fn made(change: impl Fn(&mut Bid)) -> Result<(), String> {
         scope: BidScope::Division(Division::Concrete),
         status: BidStatus::Submitted,
         total: Some(Val::assumed(420.0, "$", "made up")),
-        rows: vec![BidRow { on: "wall-0001".into(), line: "Forms".into(), quantity: Some(12.0), unit: "EA".into(), unit_price: Some(35.0), amount: Some(420.0), excluded: false }],
+        rows: vec![BidRow { on: "wall-0001".into(), line: "Forms".into(), quantity: Some(12.0), unit: "EA".into(), unit_price: Some(35.0), amount: Some(420.0), excluded: false, said: None, out: String::new() }],
         own: vec![],
         unread: vec![],
         whole: false,
+        words: vec![],
+        lump: false,
         includes: String::new(),
         excludes: String::new(),
         good_until: String::new(),
@@ -248,7 +250,8 @@ fn a_bid_with_none_of_the_marks_saves_only_the_keys_it_had() {
     // 4 x 4,000 = 16,000, and 16,000 - 12,635 = 3,365.
     let path = bring(&mut job, &rows, "Ridge Masonry").unwrap().path;
     let text = serde_json::to_string(&kept(&mut job, &path)).unwrap();
-    assert!(!text.contains("own") && !text.contains("excluded"), "{text}");
+    // The keys: a cell's own words ("Known") are kept now, and hold those letters (call 468 point 1).
+    assert!(!text.contains("\"own\":") && !text.contains("\"excluded\":") && !text.contains("\"out\":"), "{text}");
     let said = bids::listed(&mut job, None);
     assert!(said.contains("+$3,365.00; Submitted") && !said.contains("like for like"), "{said}");
 }
@@ -309,7 +312,14 @@ fn a_total_is_whole_only_when_the_reading_saw_every_row_untouched() {
     ];
     for (what, change) in marked {
         let (bid, said) = one_total(change);
-        assert!(!bid.whole && said.contains("not like for like") && said.contains("4 rows Not priced") && !said.contains("$635.00"), "{what}: {said}");
+        // Call 468 point 7: a lump sum is said once. A row gone from his sheet is the one not under his Total, and a quantity he
+        // changed is said as that; where he wrote on a row's price cells, or his own row, it is no lump sum.
+        let want = match what {
+            "a row gone" => "1 row Not priced",
+            "a quantity" => "1 row not at the job's quantity",
+            _ => "4 rows Not priced",
+        };
+        assert!(!bid.whole && said.contains("not like for like") && said.contains(want) && !said.contains("$635.00"), "{what}: {said}");
     }
 }
 
@@ -326,11 +336,16 @@ fn what_is_not_read_is_kept_in_his_words_in_the_order_of_the_sheet() {
         }
     });
     assert!(!bid.whole);
-    let ends = ["Ridge Masonry, 12 made-up Road", "no sealer", "two trips", "Cleaning by others", "Lump sum: no lintels", "Sales tax 600", "Note: price excludes all caulking", "Alternate 1 -250"];
+    // Call 468 point 1: what stands above the headings and in a row's own cells is kept as he had it and set against the job
+    // each time; the rest is kept unread.
+    assert!(bid.words.iter().any(|w| w.words == "Ridge Masonry, 12 made-up Road"), "{:?}", bid.words);
+    assert!(bid.rows.iter().any(|r| r.said.as_ref().is_some_and(|c| c["Note"].ends_with("no sealer"))));
+    assert!(said.contains("differs from the job now: ") && said.contains("no sealer, the job "), "{said}");
+    let ends = ["two trips", "Cleaning by others", "Lump sum: no lintels", "Sales tax 600", "Note: price excludes all caulking", "Alternate 1 -250"];
     assert_eq!(bid.unread.len(), ends.len(), "{:?}", bid.unread);
     assert!(bid.unread.iter().zip(ends).all(|(u, e)| u.ends_with(e)), "{:?}", bid.unread);
     // Six named, two more.
-    assert!(said.contains("8 things on his sheet not read: ") && said.contains("; and 2 more") && !said.contains("Alternate 1"), "{said}");
+    assert!(said.contains("7 things on his sheet not read: ") && said.contains("; and 1 more") && !said.contains("Alternate 1"), "{said}");
 }
 
 #[test]
@@ -428,6 +443,10 @@ fn every_cell_of_the_request_he_was_not_asked_to_fill_marks_the_bid_when_it_is_n
                 if sheet[i].len() <= k {
                     sheet[i].resize(k + 1, String::new());
                 }
+                // Call 468 point 7: the line that counts the other divisions is not part of what is compared, there or not.
+                if words.is_empty() && was.ends_with("not in this list") {
+                    continue;
+                }
                 sheet[i][k] = words.into();
                 tried += 1;
                 // Refused in words, or taken and marked: never plain.
@@ -445,19 +464,24 @@ fn what_is_not_the_requests_own_is_said_with_where_it_stands() {
     let mut job = one_wall();
     let clean = wall_total(&mut job);
     let at = head(&clean);
+    // What `bids` says of the sheet: the cells that differ from the job, then what is not read (call 468 points 1 and 7).
     let mut one = |change: &dyn Fn(&mut Vec<Vec<String>>)| {
         let mut rows = clean.clone();
         change(&mut rows);
-        let path = bring(&mut job, &rows, "Bay Interiors").unwrap().path;
-        kept(&mut job, &path).unread
+        bring(&mut job, &rows, "Bay Interiors").unwrap();
+        let said = bids::listed(&mut job, None);
+        let lines = said.lines().map(str::trim);
+        let after = |l: &str, head: &str| l.split_once(head).map(|(_, rest)| rest.split("; ").map(str::to_string).collect::<Vec<_>>());
+        lines.filter_map(|l| after(l, "differs from the job now: ").or_else(|| after(l, "on his sheet not read: "))).flatten().collect::<Vec<_>>()
     };
     let foot = clean.len() - 1;
     let row = |words: &[&str]| words.iter().map(|w| w.to_string()).collect::<Vec<_>>();
-    assert_eq!(one(&|r| r[at + 1][1] = "NOT INCLUDED".into()), ["wall 1, Gypsum board, Where: NOT INCLUDED"]);
-    assert_eq!(one(&|r| r[at + 2][5] = "by others".into()), ["wall 1, Paint, two coats, How sure: by others"]);
-    assert_eq!(one(&|r| r[at + 2][10] = String::new()), ["wall 1, Paint, two coats, Division: taken out"]);
+    assert_eq!(one(&|r| r[at + 1][1] = "NOT INCLUDED".into()), ["wall 1, Gypsum board, Where: his sheet NOT INCLUDED, the job wall 1"]);
+    assert_eq!(one(&|r| r[at + 2][5] = "by others".into()), ["wall 1, Paint, two coats, How sure: his sheet by others, the job Assumed"]);
+    assert_eq!(one(&|r| r[at + 2][10] = String::new()), ["wall 1, Paint, two coats, Division: his sheet blank, the job 9 Finishes"]);
     assert_eq!(one(&|r| r[foot][0] = "7 other lines, painting excluded, are not in this list".into()), ["7 other lines, painting excluded, are not in this list"]);
-    assert_eq!(one(&|r| drop(r.pop())), ["taken out: 1 other line, in other divisions, is not in this list"]);
+    // Call 468 point 7: the count of the other divisions' lines is no part of what is compared.
+    assert_eq!(one(&|r| drop(r.pop())), [""; 0]);
     assert_eq!(one(&|r| r.push(row(&["Bid by", "Dana Cole", "price is labor only"]))), ["Bid by: price is labor only"]);
     // A second column under one of our headings is his own; so is the heading over a column of row numbers.
     let second = |r: &mut Vec<Vec<String>>| {
@@ -494,10 +518,14 @@ fn a_date_is_a_date_and_anything_else_beside_it_is_not_read() {
     for day in ["January 30", "Jan. 30, 2027", "30 January 2027", "30-Jan-27", "Friday, January 30th, 2026", "1/30/2027", "1/30/27", "1/30", "2027-01-30", "01.30.2027", "Sept 3"] {
         assert_eq!(until(day), (day.to_string(), vec![], true), "{day}");
     }
+    // Call 468 point 8: the usual words for how long a price holds.
+    for term in ["30 days", "60 days", "30 days from date", "end of January", "1/30/2027 5:00 PM"] {
+        assert_eq!(until(term), (term.to_string(), vec![], true), "{term}");
+    }
     // As a workbook keeps a day: its number, and with the day written out.
     assert_eq!(until("a date or a time (day 46417)").0, "2027-01-30");
     assert_eq!(until("a date or a time (2027-01-30T00:00:00)").0, "2027-01-30");
-    for words in ["price subject to material escalation", "January 30, labor only", "February 30", "13/45/2027", "30 days", "January", "2027", "TBD", "1/30/2027 or escalates"] {
+    for words in ["price subject to material escalation", "January 30, labor only", "February 30", "13/45/2027", "January", "2027", "TBD", "1/30/2027 or escalates"] {
         assert_eq!(until(words), (String::new(), vec![format!("Good until: {words}")], false), "{words}");
     }
 }

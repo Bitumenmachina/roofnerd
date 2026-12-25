@@ -10,6 +10,19 @@ use crate::lines::cents;
 use crate::value::{Status, Val};
 use crate::view::{self, money, num, so_many, Estimate, SheetLine};
 use crate::{check, units, Job};
+use std::collections::{BTreeMap, BTreeSet};
+
+/// What the workbook shows of the sheet's cells that their figures do not say (call 468), each cell by its row's number in the
+/// file and its place in the row. Nothing for a CSV file.
+#[derive(Clone, Debug, Default)]
+pub struct Shown {
+    pub struck: BTreeSet<(usize, usize)>,
+    pub hidden: BTreeSet<usize>,
+    /// The number format of a cell that holds a figure.
+    pub formats: BTreeMap<(usize, usize), String>,
+    /// The cells that hold a figure and not words.
+    pub figures: BTreeSet<(usize, usize)>,
+}
 
 /// What bringing a bid in did: the bid's path, and what is said of it, line by line.
 #[derive(Clone, Debug, PartialEq)]
@@ -68,6 +81,84 @@ fn plain(cell: &str) -> String {
     cell.split_whitespace().collect::<Vec<_>>().join(" ").trim_end_matches([':', '.']).to_lowercase()
 }
 
+/// A heading as it is compared: a unit in brackets after it is no part of it ("Unit Price ($)").
+fn heading(cell: &str) -> String {
+    let c = cell.trim().trim_end_matches([':', '.']).trim_end();
+    let c = c.strip_suffix(')').and_then(|c| c.rfind('(').map(|i| &c[..i])).filter(|c| !c.trim().is_empty()).unwrap_or(c);
+    plain(c)
+}
+
+/// The row of the request's headings on a sheet: the first with a Ref column and two more of its headings, so that a
+/// letterhead row that says "Ref:" is not taken for it (call 468).
+fn head_of(rows: &[Vec<String>]) -> Option<usize> {
+    let ours = |r: &Vec<String>| r.iter().filter(|c| export::BID_HEADINGS.iter().any(|h| heading(c) == plain(h))).count();
+    let has_ref = |r: &Vec<String>| r.iter().any(|c| heading(c) == "ref");
+    let first = rows.iter().take(40).position(|r| has_ref(r) && ours(r) >= 3);
+    first.or_else(|| rows.iter().take(25).position(has_ref))
+}
+
+/// Whether a sheet has the bid request's headings: the tab to read where his workbook has a cover in front.
+pub fn has_headings(rows: &[Vec<String>]) -> bool {
+    head_of(rows).is_some()
+}
+
+/// Whether two words for a unit are one unit: "sq ft" is SF.
+fn one_unit(a: &str, b: &str) -> bool {
+    let unit = |u: &str| units::read_measure(&format!("1 {u}"), false).and_then(Result::ok).map(|(_, u)| u);
+    plain(a) == plain(b) || unit(a).is_some_and(|a| unit(b) == Some(a))
+}
+
+/// A price as subs write it, ".70 per SF" or "0.70/sq ft", with the unit as the row has it.
+fn by_the_rows_unit(cell: &str, per: &str) -> String {
+    let lower = cell.to_ascii_lowercase();
+    let at = lower.find(" per ").map(|i| (i, 5)).or_else(|| lower.find('/').map(|i| (i, 1)));
+    let wanted = per.trim_start_matches('$').trim_start_matches('/');
+    match at {
+        Some((i, n)) if !wanted.is_empty() && one_unit(cell[i + n..].trim(), wanted) => format!("{}/{wanted}", cell[..i].trim()),
+        _ => cell.to_string(),
+    }
+}
+
+/// Whether a dollar figure has three decimals where a thousands mark could be meant: "1.100".
+fn three_decimals(cell: &str) -> bool {
+    let c = cell.trim().trim_start_matches('$').trim();
+    c.split_once('.').is_some_and(|(a, b)| (1..=3).contains(&a.len()) && !a.starts_with('0') && b.len() == 3 && a.bytes().chain(b.bytes()).all(|c| c.is_ascii_digit()))
+}
+
+/// The words or the other currency a number format puts beside a figure, so that a man reads something the figure does not
+/// say (call 468). None where it shows the figure, in dollars or with no sign; `unit` is what a price is per.
+fn format_shows(code: &str, unit: &str) -> Option<String> {
+    let foreign = |c: char| matches!(c, '\u{20ac}' | '\u{a3}' | '\u{a5}' | '\u{20b9}' | '\u{20a9}' | '\u{20bd}');
+    let mut words = String::new();
+    let mut chars = code.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            ';' => break,
+            '"' => words.extend(chars.by_ref().take_while(|c| *c != '"')),
+            '\\' => words.extend(chars.next()),
+            '_' | '*' => {
+                chars.next();
+            }
+            '[' => {
+                let inside: String = chars.by_ref().take_while(|c| *c != ']').collect();
+                if let Some(sign) = inside.strip_prefix('$').map(|s| s.split('-').next().unwrap_or("")) {
+                    if !matches!(sign, "" | "$" | "US$" | "USD") {
+                        return Some(sign.to_string());
+                    }
+                }
+            }
+            c if foreign(c) => return Some(c.to_string()),
+            _ => {}
+        }
+    }
+    if let Some(c) = words.chars().find(|c| foreign(*c)) {
+        return Some(c.to_string());
+    }
+    let allowed = |w: &str| matches!(w, "usd" | "us" | "per" | "ea" | "each") || (!unit.is_empty() && one_unit(w, unit));
+    let left = words.to_lowercase().split(|c: char| !c.is_alphanumeric()).any(|w| w.chars().any(char::is_alphabetic) && !allowed(w));
+    left.then(|| format!("\"{}\"", words.trim()))
+}
+
 /// A figure he wrote, by the one rule for a figure of money (`units::parse_price`: a dollar sign, spaces, commas that part
 /// thousands). None where the cell is empty.
 fn figure(cell: &str, per: &str) -> Result<Option<f64>, String> {
@@ -99,7 +190,7 @@ fn price_cell(cell: &str, per: &str) -> Result<Cell, String> {
         "incl" | "included" | "inc" | "nc" | "n/c" | "no charge" => Cell::NoCharge,
         "nic" | "not included" | "excluded" | "by others" => Cell::Excluded,
         "n/a" | "na" | "-" | "$-" | "$ -" => Cell::Empty,
-        _ => figure(cell, per)?.map_or(Cell::Empty, Cell::Figure),
+        _ => figure(&by_the_rows_unit(cell, per), per)?.map_or(Cell::Empty, Cell::Figure),
     })
 }
 
@@ -117,8 +208,20 @@ struct Asked {
 /// sheet's are set against them (call 454): each is his once.
 struct Words {
     ours: Vec<(i64, String, bool)>,
-    /// Where his sheet has words that are none of ours.
+    /// Where his sheet has words that are none of ours, under the rows.
     his: Vec<i64>,
+}
+
+/// Whether words under the rows count the lines that are not in the list, or head them: ours whatever the count, which the
+/// job changes without a word of his (call 468).
+fn counts_the_rest(words: &str) -> bool {
+    let w = plain(words);
+    let number = |w: &str| !w.is_empty() && w.bytes().all(|b| b.is_ascii_digit());
+    let Some((n, rest)) = w.split_once(' ') else { return false };
+    let counted = number(n)
+        && ["other line, ", "other lines, "].iter().any(|p| rest.strip_prefix(p).is_some_and(|r| ["in other divisions or on other systems", "in other divisions or in none", "in other divisions", "on other systems or on none"].iter().any(|whose| ["is", "are"].iter().any(|be| r == format!("{whose}, {be} not in this list")))));
+    let headed = w.strip_prefix("not in this list: ").and_then(|r| r.split_once(' ')).is_some_and(|(n, r)| number(n) && (r.starts_with("line with no cost type") || r.starts_with("lines with no cost type")));
+    counted || headed
 }
 
 impl Words {
@@ -127,9 +230,13 @@ impl Words {
         let one = self.ours.iter_mut().find(|(_, w, met)| !met && same(w, words));
         one.map(|w| w.2 = true).is_some()
     }
-    /// The words his sheet no longer has, but for those he wrote his own over.
+    /// His sheet has the line of rows still to verify: ours, at whatever count the job has now (call 469).
+    fn met_to_verify(&mut self) {
+        self.ours.iter_mut().filter(|(_, w, _)| export::is_to_verify_said(w)).for_each(|w| w.2 = true);
+    }
+    /// The words under the rows that he is asked beside and his sheet no longer has, but for those he wrote his own over.
     fn gone(&self) -> Vec<String> {
-        self.ours.iter().filter(|(at, w, met)| !met && !self.his.contains(at) && !export::is_to_verify_said(w)).map(|(_, w, _)| format!("{GONE}: {w}")).collect()
+        self.ours.iter().filter(|(at, w, met)| !met && *at > 0 && (export::BID_UNDER.contains(&w.as_str()) || export::is_to_verify_said(w)) && !self.his.contains(at)).map(|(_, w, _)| format!("{GONE}: {w}")).collect()
     }
 }
 
@@ -142,12 +249,8 @@ fn same(ours: &str, his: &str) -> bool {
     plain(ours) == plain(his) || matches!((x(ours), x(his)), (Some(a), Some(b)) if (a - b).abs() <= 1e-9 * a.abs().max(1.0))
 }
 
-/// The rows of the request for a scope, by the function the request is written by. None where the job has no line in it.
-fn request(job: &mut Job, scope: &BidScope) -> Vec<Asked> {
-    laid_out(job, scope).1
-}
-
-/// The request's own words outside its rows, and its rows.
+/// The request's own words outside its rows, and its rows, by the function the request is written by. None where the job has
+/// no line in the scope.
 fn laid_out(job: &mut Job, scope: &BidScope) -> (Words, Vec<Asked>) {
     let none = || (Words { ours: Vec::new(), his: Vec::new() }, Vec::new());
     let division = match scope {
@@ -173,14 +276,14 @@ fn laid_out(job: &mut Job, scope: &BidScope) -> (Words, Vec<Asked>) {
 /// Whether his sheet has a row at the quantity and the unit the job has for it.
 fn as_asked(a: &Asked, quantity: Option<f64>, unit: &str) -> bool {
     match (a.quantity, quantity) {
-        (Some(x), Some(y)) => (x - y).abs() < 1e-4 && plain(&a.unit) == plain(unit),
-        (x, y) => x.is_none() && y.is_none(),
+        (Some(x), Some(y)) => (x - y).abs() < 1e-4 && one_unit(&a.unit, unit),
+        (x, y) => x.is_none() && y.is_none() && one_unit(&a.unit, unit),
     }
 }
 
 /// "None" written under Excludes is nothing left out (call 450).
 fn leaves_nothing_out(words: &str) -> bool {
-    matches!(words.trim().trim_end_matches('.').to_lowercase().as_str(), "" | "none" | "nothing" | "nil" | "n/a" | "na" | "-")
+    matches!(words.trim().trim_end_matches('.').to_lowercase().as_str(), "" | "none" | "none noted" | "nothing" | "nil" | "n/a" | "na" | "-")
 }
 
 /// The columns he numbered his rows in: none of ours, a number on every row that has a Ref, and in it nothing but whole
@@ -254,6 +357,47 @@ fn a_date(words: &str) -> bool {
     }
 }
 
+/// Whether his words say how long the price holds, in the usual ways (call 468): a day, "30 days", "60 days from date", "end of
+/// January", a day with a time.
+fn a_term(words: &str) -> bool {
+    let t = words.trim().trim_end_matches('.').to_lowercase();
+    let w: Vec<&str> = t.split_whitespace().collect();
+    let days = |n: &str| n.parse::<u32>().is_ok_and(|n| (1..=365).contains(&n));
+    let for_days = matches!(w.as_slice(), [n, "days"] | [n, "days", "from", "date"] | [n, "days", "from", "the", "date"] if days(n));
+    let month_end = matches!(w.as_slice(), ["end", "of", rest @ ..] if (1..=2).contains(&rest.len()) && a_date(&format!("{} 1", rest.join(" "))));
+    // A time after the day: "5:00 PM", "at 17:00", "5 PM".
+    let timed = || {
+        let mut w = w.clone();
+        let noon = w.last().is_some_and(|l| matches!(*l, "am" | "pm"));
+        if noon {
+            w.pop();
+        }
+        let Some(time) = w.pop() else { return false };
+        let bare = time.trim_end_matches("am").trim_end_matches("pm");
+        let clock = bare.split_once(':').is_some_and(|(h, m)| h.parse::<u32>().is_ok_and(|h| h < 24) && m.len() == 2 && m.parse::<u32>().is_ok_and(|m| m < 60));
+        let hour = (noon || bare != time) && bare.parse::<u32>().is_ok_and(|h| (1..=12).contains(&h));
+        if w.last() == Some(&"at") {
+            w.pop();
+        }
+        (clock || hour) && a_date(&w.join(" "))
+    };
+    a_date(words) || for_days || month_end || timed()
+}
+
+/// Whether what stands beside Bid by is more than a name (call 468): more than five words, or a word of scope.
+fn more_than_a_name(words: &str) -> bool {
+    let lower = words.to_lowercase();
+    let w: Vec<&str> = lower.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect();
+    let scope = w.iter().any(|w| matches!(*w, "labor" | "labour" | "material" | "materials" | "only" | "exclude" | "excludes" | "excluded" | "excluding" | "include" | "includes" | "included" | "including" | "tax"));
+    let by = w.windows(2).any(|p| p[0] == "by" && matches!(p[1], "owner" | "gc" | "others"));
+    words.split_whitespace().count() > 5 || scope || by
+}
+
+/// A row's amount given to the whole dollar, where the Unit price comes to cents (call 468).
+fn to_the_dollar(worked: f64, amount: f64) -> bool {
+    amount.fract() == 0.0 && (cents(worked) - amount).abs() <= 0.5
+}
+
 /// A line as the bids name it: "wall 1: Hang board"; by its reference where the job has it no more.
 fn named(est: &Estimate, path: &str, line: &str) -> String {
     est.lines.iter().find(|l| l.path == path && l.description == line).map(|l| format!("{}: {}", on(l), l.description)).unwrap_or_else(|| line_ref(path, line))
@@ -267,8 +411,8 @@ fn is_free(r: &BidRow) -> bool {
     r.amount == Some(0.0) && r.unit_price.unwrap_or(0.0) == 0.0
 }
 
-/// A bid set against the request as the job lays it out now (call 449 point 3): one reading, for the reply when a bid comes in
-/// and for the list of bids.
+/// A bid set against the request as the job lays it out now (call 449 point 3, call 468 point 1): one reading, for the reply
+/// when a bid comes in, for the list of bids and for one bid shown.
 struct Against {
     not_priced: Vec<String>,
     free: usize,
@@ -276,44 +420,129 @@ struct Against {
     why: Vec<String>,
     /// His priced rows against the Estimate for those same rows, in words.
     rows: String,
+    /// One Total for the whole request, every row of it on his sheet.
+    lump: bool,
 }
 
-fn against(est: &Estimate, asked: &[Asked], b: &Bid) -> Against {
+/// What his sheet says in cells he was not asked to fill that the job does not say now, and the words above his headings that
+/// are none of the request's.
+/// Returned: the cells that differ, and what is not read, in the order of the sheet: above the headings, what the reading
+/// kept, then what a row holds.
+fn differing(est: &Estimate, laid: &(Words, Vec<Asked>), b: &Bid) -> (Vec<String>, Vec<String>) {
+    let (words, asked) = laid;
+    let (mut differs, mut unread) = (Vec::new(), Vec::new());
+    let said = |c: &str| if c.is_empty() { "blank".to_string() } else { his_words(c) };
+    // The words above the headings, each of ours met once.
+    let above: Vec<&(i64, String, bool)> = words.ours.iter().filter(|(at, ..)| *at < 0).collect();
+    let mut met = vec![false; above.len()];
+    let mut others = Vec::new();
+    for his in &b.words {
+        let found = (0..above.len()).find(|i| !met[*i] && same(&above[*i].1, &his.words));
+        match found {
+            Some(i) => met[i] = true,
+            None => others.push(his),
+        }
+    }
+    for his in others {
+        match (0..above.len()).find(|i| !met[*i] && above[*i].0 == his.at) {
+            Some(i) => {
+                met[i] = true;
+                differs.push(format!("his sheet {}, the job {}", said(&his.words), above[i].1));
+            }
+            None => unread.push(said(&his.words)),
+        }
+    }
+    if !b.words.is_empty() {
+        unread.extend((0..above.len()).filter(|i| !met[*i]).map(|i| format!("{GONE}: {}", above[i].1)));
+    }
+    unread.extend(b.unread.iter().cloned());
+    for r in &b.rows {
+        let Some(sheet) = &r.said else { continue };
+        match asked.iter().find(|a| a.on == r.on && a.line == r.line) {
+            Some(a) => {
+                for (k, head) in export::BID_HEADINGS.iter().enumerate() {
+                    let Some(his) = sheet.get(*head) else { continue };
+                    if !same(&a.cells[k], his) {
+                        differs.push(format!("{}, {}, {head}: his sheet {}, the job {}", a.cells[1], a.line, said(his), said(&a.cells[k])));
+                    }
+                }
+                if r.quantity.is_none() && a.quantity.is_none() && !one_unit(&a.unit, &r.unit) {
+                    differs.push(format!("{}, {}, Unit: his sheet {}, the job {}", a.cells[1], a.line, said(&r.unit), said(&a.unit)));
+                }
+            }
+            None => {
+                // Named as his sheet names it, where the job no longer can.
+                let name = match sheet.get("Where").filter(|w| !w.is_empty()) {
+                    Some(w) => format!("{w}: {}", r.line),
+                    None => named(est, &r.on, &r.line),
+                };
+                if let Some(his) = sheet.get("Scope").filter(|his| !same(&r.line, his)) {
+                    unread.push(format!("{name}, Scope: {}", said(his)));
+                }
+                if r.amount.is_none() && !r.excluded && !b.lump && r.out.is_empty() {
+                    unread.push(format!("{name}: a row the job no longer asks for"));
+                }
+            }
+        }
+    }
+    (differs, unread)
+}
+
+fn against(est: &Estimate, laid: &(Words, Vec<Asked>), b: &Bid, most: usize) -> Against {
+    let asked = &laid.1;
+    // A bid saved before keeps no row as he had it: it was compared once, when read.
+    let kept = !b.words.is_empty();
     let of = |r: &BidRow| asked.iter().find(|a| a.on == r.on && a.line == r.line);
     let name = |r: &BidRow| named(est, &r.on, &r.line);
-    let not_priced: Vec<String> = asked.iter().filter(|a| !b.rows.iter().any(|r| r.on == a.on && r.line == a.line && r.amount.is_some())).map(|a| named(est, &a.on, &a.line)).collect();
+    let on_sheet = |r: &BidRow| !kept || r.said.is_some();
+    let priced_of = |a: &Asked| b.rows.iter().any(|r| r.on == a.on && r.line == a.line && r.amount.is_some());
+    // A row the job has asked for since, or that was never on his sheet: no one Total covers it.
+    let absent: Vec<&Asked> = asked.iter().filter(|a| !b.rows.iter().any(|r| r.on == a.on && r.line == a.line && on_sheet(r))).collect();
+    let lump = if kept { b.lump } else { b.whole };
+    let not_priced: Vec<String> = if kept && b.lump { absent.clone() } else { asked.iter().filter(|a| !priced_of(a)).collect() }.iter().map(|a| named(est, &a.on, &a.line)).collect();
     let free = b.rows.iter().filter(|r| is_free(r)).count();
     let priced: Vec<&BidRow> = b.rows.iter().filter(|r| is_priced(r)).collect();
     let mut why: Vec<String> = Vec::new();
-    // One Total for the whole request (call 451): decided at the reading. A row the job has asked for since is not in it.
-    let since = asked.iter().filter(|a| !b.rows.iter().any(|r| r.on == a.on && r.line == a.line)).count();
-    let short = if b.whole { since } else { not_priced.len() };
+    // One Total for the whole request (call 451). A lump sum is said once, not as every row Not priced (call 468).
+    let short = if kept && b.lump {
+        absent.len()
+    } else if b.whole && !kept {
+        asked.iter().filter(|a| !b.rows.iter().any(|r| r.on == a.on && r.line == a.line)).count()
+    } else {
+        not_priced.len()
+    };
     if short > 0 {
         why.push(format!("{} Not priced", so_many(short, "row")));
     }
     if free > 0 {
         why.push(format!("{} at no charge", so_many(free, "row")));
     }
+    let out: Vec<String> = b.rows.iter().filter(|r| !r.out.is_empty()).map(|r| format!("{} ({})", name(r), r.out)).collect();
+    if !out.is_empty() {
+        why.push(format!("{} struck through or hidden, not counted: {}", so_many(out.len(), "row"), some(&out, most)));
+    }
     let said = |q: Option<f64>, unit: &str| q.map(|q| format!("{} {unit}", num(q))).unwrap_or_else(|| "no quantity".into());
     let changed: Vec<String> = b
         .rows
         .iter()
+        .filter(|r| on_sheet(r))
         .filter_map(|r| {
             let a = of(r)?;
-            (!as_asked(a, r.quantity, &r.unit)).then(|| format!("{}: the job has {}; his sheet says {}", name(r), said(a.quantity, &a.unit), said(r.quantity, &r.unit)))
+            let same = as_asked(a, r.quantity, &r.unit) || (kept && a.quantity.is_none() && r.quantity.is_none());
+            (!same).then(|| format!("{}: the job has {}; his sheet says {}", name(r), said(a.quantity, &a.unit), said(r.quantity, &r.unit)))
         })
         .collect();
     if !changed.is_empty() {
-        why.push(format!("{} not at the job's quantity: {}", so_many(changed.len(), "row"), some(&changed, 6)));
+        why.push(format!("{} not at the job's quantity: {}", so_many(changed.len(), "row"), some(&changed, most)));
     }
-    let gone: Vec<String> = b.rows.iter().filter(|r| (r.amount.is_some() || b.whole) && of(r).is_none()).map(name).collect();
+    let gone: Vec<String> = b.rows.iter().filter(|r| on_sheet(r) && (r.amount.is_some() || lump) && of(r).is_none()).map(name).collect();
     if !gone.is_empty() {
-        why.push(format!("{} the job no longer asks for: {}", so_many(gone.len(), "row"), some(&gone, 6)));
+        why.push(format!("{} the job no longer asks for: {}", so_many(gone.len(), "row"), some(&gone, most)));
     }
     let own = cents(b.own.iter().map(|o| o.amount).sum());
     if !b.own.is_empty() {
         let words: Vec<String> = b.own.iter().map(|o| o.words.clone()).collect();
-        why.push(format!("{} on {} of his own: {}", money(own), so_many(b.own.len(), "row"), some(&words, 6)));
+        why.push(format!("{} on {} of his own: {}", money(own), so_many(b.own.len(), "row"), some(&words, most)));
     }
     let sum = cents(priced.iter().filter_map(|r| r.amount).sum());
     if let Some(total) = b.total.as_ref().and_then(|t| t.value) {
@@ -323,14 +552,24 @@ fn against(est: &Estimate, asked: &[Asked], b: &Bid) -> Against {
     }
     let left: Vec<String> = [b.excludes.clone()].into_iter().filter(|w| !leaves_nothing_out(w)).chain(b.rows.iter().filter(|r| r.excluded).map(name)).collect();
     if !left.is_empty() {
-        why.push(format!("excludes: {}", some(&left, 7)));
+        why.push(format!("excludes: {}", some(&left, most.saturating_add(1))));
     }
-    why.extend(unread_said(b));
+    if kept && more_than_a_name(&b.by) {
+        why.push(format!("Bid by holds more than a name: {}", b.by.split_whitespace().collect::<Vec<_>>().join(" ")));
+    }
+    let (differs, unread) = if kept { differing(est, laid, b) } else { (Vec::new(), b.unread.clone()) };
+    if !differs.is_empty() {
+        why.push(format!("differs from the job now: {}", some(&differs, most)));
+    }
+    if !unread.is_empty() {
+        why.push(format!("{} on his sheet not read: {}", so_many(unread.len(), "thing"), some(&unread, most)));
+    }
     // What he bid on that we have no figure for (call 462 A9): each row he priced, or every row under one Total.
     let figured = |r: &BidRow| est.lines.iter().find(|l| l.path == r.on && l.description == r.line && l.amount.value.is_some());
-    let nothing: Vec<String> = b.rows.iter().filter(|r| (is_priced(r) || b.whole) && of(r).is_some() && figured(r).is_none()).map(name).collect();
+    let covered = lump && absent.is_empty();
+    let nothing: Vec<String> = b.rows.iter().filter(|r| (is_priced(r) || (lump && on_sheet(r))) && of(r).is_some() && figured(r).is_none()).map(name).collect();
     if !nothing.is_empty() {
-        why.push(format!("{} {} nothing of ours to compare with: {}", so_many(nothing.len(), "row"), if nothing.len() == 1 { "has" } else { "have" }, some(&nothing, 6)));
+        why.push(format!("{} {} nothing of ours to compare with: {}", so_many(nothing.len(), "row"), if nothing.len() == 1 { "has" } else { "have" }, some(&nothing, most)));
     }
     // Only the rows both sides have a figure for: like with like.
     let pairs: Vec<(f64, &SheetLine)> = priced
@@ -340,7 +579,9 @@ fn against(est: &Estimate, asked: &[Asked], b: &Bid) -> Against {
         .collect();
     // Those the job no longer asks for; one it asks for with no figure is a reason of its own above.
     let alone = priced.iter().filter(|r| of(r).is_none()).count();
-    let rows = if pairs.is_empty() {
+    let rows = if pairs.is_empty() && lump && kept {
+        "one Total for the whole, and no row priced by itself".into()
+    } else if pairs.is_empty() {
         "no priced row of his to set against the Estimate".into()
     } else {
         let his = cents(pairs.iter().map(|(a, _)| a).sum());
@@ -360,7 +601,44 @@ fn against(est: &Estimate, asked: &[Asked], b: &Bid) -> Against {
             if alone > 0 { format!(" ({} more of his with no figure of ours beside {})", alone, if alone == 1 { "it" } else { "them" }) } else { String::new() }
         )
     };
-    Against { not_priced, free, why, rows }
+    Against { not_priced, free, why, rows, lump: covered && kept }
+}
+
+/// What is said on a bid's own row, like for like or not (call 468): a row priced under one twentieth of ours, an Amount
+/// given to the dollar, and a Total half the Estimate or twice it.
+fn notes(est: &Estimate, b: &Bid, set: &Against, own: &Ours) -> Vec<String> {
+    let mut out = Vec::new();
+    if b.words.is_empty() {
+        return out;
+    }
+    let (mut low, mut dollars) = (Vec::new(), Vec::new());
+    for r in b.rows.iter().filter(|r| is_priced(r)) {
+        let line = est.lines.iter().find(|l| l.path == r.on && l.description == r.line);
+        if let (Some(a), Some(v)) = (r.amount, line.and_then(|l| l.amount.value)) {
+            if a < v / 20.0 {
+                let status = line.map(|l| l.amount.status.flag().trim()).unwrap_or("");
+                low.push(format!("{}, {} against {status}{}", named(est, &r.on, &r.line), money(a), money(v)));
+            }
+        }
+        if let (Some(p), Some(a), Some(q)) = (r.unit_price, r.amount, r.quantity) {
+            if (cents(p * q) - a).abs() > 0.011 {
+                dollars.push(format!("{}: his Amount {} is {} to the dollar", named(est, &r.on, &r.line), money(a), money(cents(p * q))));
+            }
+        }
+    }
+    if !low.is_empty() {
+        out.push(format!("next to nothing: {}", low.join("; ")));
+    }
+    out.extend(dollars);
+    // Said only of like for like (call 462 A9).
+    if let (Some(t), Some(v), true) = (b.total.as_ref().and_then(|t| t.value), own.value.filter(|v| *v > 0.0), set.why.is_empty()) {
+        if t >= v * 2.0 {
+            out.push("his bid is twice the Estimate or more: check what it covers".into());
+        } else if t * 2.0 <= v {
+            out.push("his bid is half the Estimate or less: check what it covers".into());
+        }
+    }
+    out
 }
 
 /// Whether a Total is the sum of so many rows, to a cent a row: a spreadsheet adds what it does not show (call 449 point 5).
@@ -411,7 +689,7 @@ fn scope_of(above: &[Vec<String>]) -> Result<BidScope, String> {
 /// the number each has in its file, `unsaved` the cells that hold a formula with no figure saved, `sheet` the file's name. All
 /// of it or none of it: a refusal leaves the job as it was. A second bid from one name on one scope takes the first's place.
 pub fn bring(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsaved: &[(usize, usize)], from: &str, sheet: &str) -> Result<Brought, String> {
-    bring_with(job, rows, numbers, unsaved, &[], from, sheet)
+    bring_with(job, rows, numbers, unsaved, &[], &Shown::default(), from, sheet)
 }
 
 /// What another tab of his workbook holds, as it is kept unread: the tab, its first words, and how many rows more. None where
@@ -424,15 +702,16 @@ pub fn tab_said(name: &str, rows: &[Vec<String>]) -> Option<String> {
 }
 
 /// `bring`, with what his file holds beside the sheet, each in words (`tab_said`): none of it is read, and all of it is kept
-/// unread (call 454).
-pub fn bring_with(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsaved: &[(usize, usize)], beside_it: &[String], from: &str, sheet: &str) -> Result<Brought, String> {
+/// unread (call 454); and with what the workbook shows of the sheet's cells (call 468).
+#[allow(clippy::too_many_arguments)]
+pub fn bring_with(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsaved: &[(usize, usize)], beside_it: &[String], shown: &Shown, from: &str, sheet: &str) -> Result<Brought, String> {
     let from = from.trim();
     if from.is_empty() {
         return Err("say whose bid it is: --from \"<name>\"".into());
     }
     let sheet = sheet.rsplit(['/', '\\']).next().unwrap_or(sheet).to_string();
-    let head = rows.iter().take(25).position(|r| r.iter().any(|c| plain(c) == "ref")).ok_or("this sheet has no Ref column: it is not a bid request this program wrote (export subcontractor)")?;
-    let column = |name: &str| rows[head].iter().position(|c| plain(c) == name);
+    let head = head_of(rows).ok_or("this sheet has no Ref column: it is not a bid request this program wrote (export subcontractor)")?;
+    let column = |name: &str| rows[head].iter().position(|c| heading(c) == name);
     let at_ref = column("ref").unwrap_or(0);
     let (at_where, at_scope, at_quantity, at_unit, at_price, at_amount) = (column("where"), column("scope"), column("quantity"), column("unit"), column("unit price"), column("amount"));
     let cell = |r: &[String], at: Option<usize>| at.and_then(|i| r.get(i)).map(|c| c.trim().to_string()).unwrap_or_default();
@@ -440,7 +719,7 @@ pub fn bring_with(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsave
     let held = |i: usize, at: Option<usize>| at.is_some_and(|at| unsaved.contains(&(number(i), at)));
     let scope = scope_of(&rows[..head])?;
 
-    let mut bid = Bid { from: from.to_string(), scope: scope.clone(), status: BidStatus::Submitted, total: None, rows: Vec::new(), own: Vec::new(), unread: Vec::new(), whole: false, includes: String::new(), excludes: String::new(), good_until: String::new(), by: String::new(), dated: String::new(), sheet };
+    let mut bid = Bid { from: from.to_string(), scope: scope.clone(), status: BidStatus::Submitted, total: None, rows: Vec::new(), own: Vec::new(), unread: Vec::new(), whole: false, words: Vec::new(), lump: false, includes: String::new(), excludes: String::new(), good_until: String::new(), by: String::new(), dated: String::new(), sheet };
     // What is said of a row, under the figures; and each row's name as the sheet has it.
     let mut said: Vec<String> = Vec::new();
     let mut names: Vec<String> = Vec::new();
@@ -449,7 +728,8 @@ pub fn bring_with(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsave
     let mut lump: Option<f64> = None;
     let mut under = false;
     let est = view::estimate(job);
-    let (mut lines, asked) = laid_out(job, &scope);
+    let mut laid = laid_out(job, &scope);
+    let (lines, asked) = (&mut laid.0, &laid.1);
     // The columns that are the request's: the first under each of its headings. Any other is his own (call 454).
     let columns: Vec<Option<usize>> = export::BID_HEADINGS.iter().map(|h| column(&plain(h))).collect();
     let our_columns: Vec<usize> = columns.iter().flatten().copied().collect();
@@ -461,12 +741,33 @@ pub fn bring_with(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsave
     let from_head = |i: usize| number(i) as i64 - number(head) as i64;
     for (at, r) in rows[..head].iter().enumerate() {
         for i in (0..r.len()).filter(|i| has(r, *i)) {
-            if !lines.take(&r[i]) {
-                bid.unread.push(his_words(&r[i]));
-                lines.his.push(from_head(at));
-            }
+            bid.words.push(BidWord { at: from_head(at), words: r[i].trim().to_string() });
         }
     }
+    // A figure as the workbook shows it: words or another currency beside it stop, and so does a thousands mark that reads as
+    // cents (call 468).
+    let shows = |i: usize, at: usize, unit: &str| -> Result<(), String> {
+        if let Some(what) = shown.formats.get(&(number(i), at)).and_then(|f| format_shows(f, unit)) {
+            return Err(format!("its cell shows {what} beside the figure in the workbook: write the figure plainly, in dollars"));
+        }
+        Ok(())
+    };
+    let thousands = |i: usize, at: usize, cell: &str| -> Result<(), String> {
+        if !shown.figures.contains(&(number(i), at)) && three_decimals(cell) {
+            return Err(format!("{:?} has three decimals: write thousands as 1,100 or 1100, and cents with two", cell.trim()));
+        }
+        Ok(())
+    };
+    // How a row is shown where it is not to be counted.
+    let out_of = |i: usize| -> &str {
+        if shown.hidden.contains(&number(i)) {
+            "hidden"
+        } else if (0..rows[i].len()).any(|at| has(&rows[i], at) && shown.struck.contains(&(number(i), at))) {
+            "struck through"
+        } else {
+            ""
+        }
+    };
     // A heading of his own is words too, but over a column whose cells are said with it.
     let of_a_row = |r: &[String]| r.get(at_ref).is_some_and(|c| read_ref(c).is_some());
     for (i, h) in rows[head].iter().enumerate().filter(|(i, h)| !h.trim().is_empty() && !our_columns.contains(i)) {
@@ -499,6 +800,15 @@ pub fn bring_with(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsave
         if let Some(at) = places.into_iter().find(|at| matches!(plain(&cell(r, Some(*at))).as_str(), "lump sum" | "base bid" | "total bid")) {
             let figures: Vec<f64> = beside(at).iter().filter_map(|c| figure(c, "").ok().flatten()).collect();
             let what = cell(r, Some(at));
+            if !out_of(i).is_empty() {
+                bid.unread.push(format!("{what} {}, not counted: {}", out_of(i), beside(at).join(" ")));
+                continue;
+            }
+            for j in beside_at(at) {
+                if matches!(figure(&r[j], ""), Ok(Some(_))) {
+                    shows(i, j, "").and_then(|_| thousands(i, j, &r[j])).map_err(|why| format!("row {n}: his {what}, {why}"))?;
+                }
+            }
             match figures.as_slice() {
                 [] if unsaved.iter().any(|(row, _)| *row == n) => return Err(format!("row {n}: his {what} is a formula with no figure saved: open the workbook, save it, and bring it in again")),
                 [] => {
@@ -538,6 +848,13 @@ pub fn bring_with(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsave
                     if unsaved.iter().any(|(row, i)| *row == n && *i != at) && beside.is_empty() {
                         return Err(format!("row {n}: his Total is a formula with no figure saved: open the workbook, save it, and bring it in again"));
                     }
+                    if !out_of(i).is_empty() && !beside.is_empty() {
+                        bid.unread.push(format!("Total {}, not counted: {}", out_of(i), beside.join(" ")));
+                        continue;
+                    }
+                    for j in beside_at(at).into_iter().filter(|j| *j != at) {
+                        shows(i, j, "").and_then(|_| thousands(i, j, &r[j])).map_err(|why| format!("row {n}: his Total, {why}"))?;
+                    }
                     if his_total.is_some() || beside.len() > 1 {
                         return Err(format!("row {n}: more than one figure for his Total: keep one"));
                     }
@@ -549,7 +866,7 @@ pub fn bring_with(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsave
                 "Includes" => bid.includes = also(&bid.includes),
                 "Excludes" => bid.excludes = also(&bid.excludes),
                 "Date" => one(&mut bid.dated, a_date),
-                "Good until" => one(&mut bid.good_until, a_date),
+                "Good until" => one(&mut bid.good_until, a_term),
                 _ => one(&mut bid.by, |_| true),
             }
             continue;
@@ -560,11 +877,11 @@ pub fn bring_with(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsave
         // How many rows are on things still to verify on site is ours, whatever the count the job has now (call 469).
         if export::is_to_verify_said(&words(r)) {
             under = true;
-            lines.take(&r[lead]);
+            lines.met_to_verify();
             continue;
         }
         // Our own words under the rows: how many lines are not in the list, and the lines it leaves to others, by name.
-        if lines.take(&r[lead]) {
+        if counts_the_rest(&r[lead]) || lines.take(&r[lead]) {
             under = true;
             bid.unread.extend((0..r.len()).filter(|i| has(r, *i) && *i != lead).map(|i| his_words(&r[i])));
             continue;
@@ -583,9 +900,22 @@ pub fn bring_with(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsave
                 return Err(format!("row {n}: {name}: its {what} is a formula with no figure saved: open the workbook, save it, and bring it in again"));
             }
         }
+        // A row struck through or hidden is named and not priced, whatever stands on it (call 468).
+        let gone_from_view = if first.is_empty() { "" } else { out_of(i) };
+        let priced_cell = |at: Option<usize>| if gone_from_view.is_empty() { cell(r, at) } else { String::new() };
         let unit = cell(r, at_unit);
-        let price = price_cell(&cell(r, at_price), &format!("$/{unit}")).map_err(|why| format!("row {n}: {name}: its Unit price, {why}"))?;
-        let amount = price_cell(&cell(r, at_amount), "").map_err(|why| format!("row {n}: {name}: its Amount, {why}"))?;
+        if gone_from_view.is_empty() {
+            for (at, what) in [(at_price, "Unit price"), (at_amount, "Amount")] {
+                if let Some(j) = at.filter(|j| has(r, *j)) {
+                    shows(i, j, if what == "Unit price" { &unit } else { "" }).map_err(|why| format!("row {n}: {name}: its {what}, {why}"))?;
+                    if what == "Amount" {
+                        thousands(i, j, &r[j]).map_err(|why| format!("row {n}: {name}: its Amount, {why}"))?;
+                    }
+                }
+            }
+        }
+        let price = price_cell(&priced_cell(at_price), &format!("$/{unit}")).map_err(|why| format!("row {n}: {name}: its Unit price, {why}"))?;
+        let amount = price_cell(&priced_cell(at_amount), "").map_err(|why| format!("row {n}: {name}: its Amount, {why}"))?;
         // A word in one cell and something else in the other: which he means is not ours to pick. A typed 0 is no charge too.
         let clash = || format!("row {n}: {name}: its Unit price says {:?}, and its Amount {:?}: keep one", cell(r, at_price), cell(r, at_amount));
         let nothing = |c: Cell| matches!(c, Cell::NoCharge | Cell::Figure(0.0));
@@ -607,6 +937,10 @@ pub fn bring_with(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsave
         let read: Vec<usize> = [Some(at_ref), at_where, at_scope, at_quantity, at_unit, at_price, at_amount].into_iter().flatten().collect();
         // A row of his own, with no Ref: it prices no line of ours, so it is in no sum of our rows, and that is said.
         if first.is_empty() {
+            if !out_of(i).is_empty() {
+                bid.unread.push(format!("{} {}, not counted: {}", if name.is_empty() { "a row" } else { &name }, out_of(i), words(r)));
+                continue;
+            }
             match amount.or(price.map(|p| p * quantity.unwrap_or(1.0))).map(cents) {
                 Some(x) if x > 0.0 => {
                     let name = if name.is_empty() { "a row with no words".to_string() } else { name };
@@ -628,39 +962,26 @@ pub fn bring_with(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsave
             Some(a) => format!("{}, {}", a.cells[1], a.line),
             None => named(&est, &path, &line),
         };
+        let mut kept: BTreeMap<String, String> = BTreeMap::new();
         for (k, at) in columns.iter().enumerate().filter_map(|(k, c)| c.map(|c| (k, c))) {
             let heading = export::BID_HEADINGS[k];
-            if matches!(heading, "Ref" | "Unit price" | "Amount") || held(i, Some(at)) {
+            if matches!(heading, "Ref" | "Quantity" | "Unit" | "Unit price" | "Amount") || held(i, Some(at)) {
                 continue;
             }
-            let his = cell(r, Some(at));
-            let ours_too = match (sent, heading) {
-                // A quantity or a unit that is not the job's is said as that.
-                (Some(a), "Quantity" | "Unit") if a.quantity.is_some() || quantity.is_some() || !as_asked(a, quantity, &unit) => true,
-                (Some(a), _) => same(&a.cells[k], &his),
-                (None, "Scope") => same(&line, &his),
-                (None, _) => true,
-            };
-            if !ours_too {
-                bid.unread.push(format!("{stands}, {heading}: {}", if his.is_empty() { GONE.to_string() } else { his_words(&his) }));
-            }
+            kept.insert(heading.to_string(), cell(r, Some(at)));
         }
         for i in (0..r.len()).filter(|i| has(r, *i) && !our_columns.contains(i)) {
             let under = cell(&rows[head], Some(i));
             bid.unread.push(format!("{stands}{}: {}", if under.is_empty() { String::new() } else { format!(", {under}") }, his_words(&r[i])));
         }
-        touched |= [at_price, at_amount].into_iter().flatten().any(|at| !cell(r, Some(at)).is_empty());
+        touched |= [at_price, at_amount].into_iter().flatten().any(|at| !priced_cell(Some(at)).is_empty());
         let amount = match (price, amount, quantity) {
             (Some(_), None, None) => return Err(format!("row {n}: {name}: a Unit price, and no quantity to work it by: write the Amount")),
-            (Some(p), Some(a), Some(q)) if (cents(p * q) - a).abs() > 0.011 => return Err(format!("row {n}: {name}: {} {unit} at {} is {}, and the Amount says {}: keep the one that is right", num(q), a_price(p), money(cents(p * q)), money(a))),
+            (Some(p), Some(a), Some(q)) if (cents(p * q) - a).abs() > 0.011 && !to_the_dollar(p * q, a) => return Err(format!("row {n}: {name}: {} {unit} at {} is {}, and the Amount says {}: keep the one that is right", num(q), a_price(p), money(cents(p * q)), money(a))),
             (Some(p), None, Some(q)) => Some(cents(p * q)),
             (_, a, _) => a.map(cents),
         };
-        // A row the job no longer asks for is said where he priced it (`against`), and here where he did not.
-        if sent.is_none() && amount.is_none() && !excluded {
-            bid.unread.push(format!("{name}: a row the job no longer asks for"));
-        }
-        bid.rows.push(BidRow { on: path, line, quantity, unit, unit_price: price, amount, excluded });
+        bid.rows.push(BidRow { on: path, line, quantity, unit, unit_price: price, amount, excluded, said: Some(kept), out: gone_from_view.to_string() });
         names.push(name);
         at_row.push(n);
     }
@@ -705,16 +1026,12 @@ pub fn bring_with(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsave
     // The bid holds the whole request (call 449 point 2): a row his sheet does not have is there, with no price.
     let missing: Vec<&Asked> = asked.iter().filter(|a| !bid.rows.iter().any(|r| r.on == a.on && r.line == a.line)).collect();
     let new: Vec<String> = missing.iter().map(|a| named(&est, &a.on, &a.line)).collect();
-    bid.rows.extend(missing.iter().map(|a| BidRow { on: a.on.clone(), line: a.line.clone(), quantity: a.quantity, unit: a.unit.clone(), unit_price: None, amount: None, excluded: false }));
+    bid.rows.extend(missing.iter().map(|a| BidRow { on: a.on.clone(), line: a.line.clone(), quantity: a.quantity, unit: a.unit.clone(), unit_price: None, amount: None, excluded: false, said: None, out: String::new() }));
+    bid.lump = his_total.is_some_and(|t| cents(t) > 0.01) && !touched && bid.own.is_empty();
+    let set = against(&est, &laid, &bid, SHOWN);
     // One Total for the whole request, only where all of it was seen (call 451 point 1).
-    bid.whole = his_total.is_some_and(|t| cents(t) > 0.01)
-        && new.is_empty()
-        && !touched
-        && bid.rows.iter().all(|r| asked.iter().any(|a| a.on == r.on && a.line == r.line && as_asked(a, r.quantity, &r.unit)))
-        && bid.own.is_empty()
-        && bid.unread.is_empty()
-        && leaves_nothing_out(&bid.excludes);
-    let set = against(&est, &asked, &bid);
+    bid.whole = bid.lump && set.lump && new.is_empty() && bid.rows.iter().all(|r| r.amount.is_none() && !r.excluded) && bid.unread.is_empty() && set.why.is_empty();
+    let asked = &laid.1;
 
     let mut notes: Vec<String> = Vec::new();
     if set.why.iter().any(|w| w.starts_with("his Total is ")) {
@@ -728,14 +1045,7 @@ pub fn bring_with(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsave
         notes.push(format!("{} of the job {} not on his sheet: {}", so_many(new.len(), "line"), if new.len() == 1 { "is" } else { "are" }, some(&new, 6)));
     }
     let own = ours(job, &est, &scope);
-    // Said only of like for like (call 462 A9).
-    if let Some(v) = own.value.filter(|v| *v > 0.0 && set.why.is_empty()) {
-        if total >= v * 2.0 {
-            notes.push("his bid is twice the Estimate or more: check what it covers".into());
-        } else if total * 2.0 <= v {
-            notes.push("his bid is half the Estimate or less: check what it covers".into());
-        }
-    }
+    notes.extend(self::notes(&est, &bid, &set, &own));
 
     // Kept: in the place of an earlier one of his on this scope, else as a new bid.
     check::bid("this bid", Kind::Bid, &bid)?;
@@ -757,12 +1067,17 @@ pub fn bring_with(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsave
     let mut out = vec![
         format!("{path}: {}, on {}: {:?}", bid.from, scope.said(), bid.status),
         format!("  his bid: {}, {how}; Assumed ({}, typed on our bid request ({}))", money(total), from, bid.sheet),
-        format!(
-            "  rows priced: {priced}{}; Not priced: {}{}",
-            if set.free > 0 { format!("; at no charge: {}", set.free) } else { String::new() },
-            set.not_priced.len(),
-            if set.not_priced.is_empty() { String::new() } else { format!(" ({})", some(&set.not_priced, 6)) }
-        ),
+        // One Total for the whole is said once, not as every row Not priced (call 468).
+        if set.lump {
+            "  one Total for the whole: no row priced by itself".to_string()
+        } else {
+            format!(
+                "  rows priced: {priced}{}; Not priced: {}{}",
+                if set.free > 0 { format!("; at no charge: {}", set.free) } else { String::new() },
+                set.not_priced.len(),
+                if set.not_priced.is_empty() { String::new() } else { format!(" ({})", some(&set.not_priced, SHOWN)) }
+            )
+        },
         format!("  the Estimate: {}, {}{}", own.figure(), own.lines_said(), own.value.filter(|_| set.why.is_empty()).map(|v| format!("; his bid is {}", apart(total, v))).unwrap_or_default()),
     ];
     out.extend(unlike(&set, "  "));
@@ -792,9 +1107,12 @@ fn in_his_words(b: &Bid) -> Vec<String> {
         .collect()
 }
 
-/// "2 things on his sheet not read: Sales tax 82.50; ...", six named at most.
-fn unread_said(b: &Bid) -> Option<String> {
-    (!b.unread.is_empty()).then(|| format!("{} on his sheet not read: {}", so_many(b.unread.len(), "thing"), some(&b.unread, 6)))
+/// How many are named in the list of bids and in the reply; one bid shown names them all (call 468).
+const SHOWN: usize = 6;
+
+/// What is said of a bid kept before his rows were (call 468): it reads as it did.
+fn once_compared(b: &Bid) -> Option<String> {
+    b.words.is_empty().then(|| "compared once, when read".to_string())
 }
 
 /// What is said under a bid that is not like for like: why, a line each, and his priced rows against the same rows of ours.
@@ -842,7 +1160,7 @@ pub fn listed(job: &mut Job, division: Option<Division>) -> String {
     let mut out = String::new();
     for scope in scopes {
         let own = ours(job, &est, scope);
-        let asked = request(job, scope);
+        let laid = laid_out(job, scope);
         out.push_str(&format!("{}\n  {:<wide$} {:>14}   {}\n", scope.said(), "Estimate", own.figure(), own.lines_said()));
         for (path, b) in all.iter().filter(|(_, b)| b.scope == *scope) {
             let total = b.total.as_ref().and_then(|t| t.value);
@@ -850,7 +1168,7 @@ pub fn listed(job: &mut Job, division: Option<Division>) -> String {
                 Some(t) if total.is_some() => format!("{}{}", t.status.flag().trim(), money(total.unwrap_or(0.0))),
                 _ => "no total".into(),
             };
-            let set = against(&est, &asked, b);
+            let set = against(&est, &laid, b, SHOWN);
             let mut said: Vec<String> = Vec::new();
             match (total, own.value) {
                 _ if !set.why.is_empty() => said.push("not like for like".into()),
@@ -863,6 +1181,9 @@ pub fn listed(job: &mut Job, division: Option<Division>) -> String {
                 out.push_str(&format!("      {w}\n"));
             }
             for w in set.why.iter().chain(if set.why.is_empty() { None } else { Some(&set.rows) }) {
+                out.push_str(&format!("      {w}\n"));
+            }
+            for w in notes(&est, b, &set, &own).into_iter().chain(once_compared(b)) {
                 out.push_str(&format!("      {w}\n"));
             }
         }
@@ -884,8 +1205,10 @@ pub fn shown(job: &mut Job, path: &str) -> Vec<String> {
         }
     }
     let est = view::estimate(job);
-    let asked = request(job, &b.scope);
-    out.extend(unlike(&against(&est, &asked, &b), ""));
+    let own = ours(job, &est, &b.scope);
+    let set = against(&est, &laid_out(job, &b.scope), &b, usize::MAX);
+    out.extend(unlike(&set, ""));
+    out.extend(notes(&est, &b, &set, &own).into_iter().chain(once_compared(&b)));
     for r in &b.rows {
         let name = match est.lines.iter().find(|l| l.path == r.on && l.description == r.line) {
             Some(l) => format!("{}: {}", on(l), l.description),
@@ -893,6 +1216,7 @@ pub fn shown(job: &mut Job, path: &str) -> Vec<String> {
         };
         let quantity = r.quantity.map(|q| format!("{} {}", num(q), r.unit)).unwrap_or_else(|| "no quantity".into());
         let figure = match (r.unit_price, r.amount) {
+            _ if !r.out.is_empty() => format!("{}, not counted", r.out),
             (Some(p), Some(a)) => format!("at {} = {}", a_price(p), money(a)),
             _ if is_free(r) => "no charge".into(),
             (None, Some(a)) => money(a),

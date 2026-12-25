@@ -25,7 +25,7 @@ Direct dependencies, by crate of this workspace (the rest come in through these)
 - `buildos-ifc`: `serde_json` 1, `zip` 9.0
 - `buildos-plans`: `e57` 0.11, `hayro-cmap` 0.1.1, `hayro` 0.9.0, `image` 0.25, `laz` 0.14, `tiff` 0.11
 - `buildos-roofing`: `cavalier_contours` 0.4.0, `geo` 0.29.3, `serde_json` 1, `serde` 1
-- `buildos-sheets`: `calamine` 0.38.0, `csv` 1.4.0, `rust_xlsxwriter` 0.102.0
+- `buildos-sheets`: `calamine` 0.38.0, `csv` 1.4.0, `quick-xml` 0.42, `rust_xlsxwriter` 0.102.0, `zip` 9.0
 - `buildos-world`: `bevy_ecs` 0.20.1, `flate2` 1.1, `parry3d-f64` 0.31.1, `serde_json` 1, `serde` 1
 
 | Crate | Version | License |

@@ -733,7 +733,8 @@ pub fn bid(path: &str, kind: Kind, b: &Bid) -> Result<(), String> {
         }
         match (r.unit_price, r.amount, r.quantity) {
             (Some(_), None, _) => return Err(format!("{path}: {:?} has a Unit price and no Amount", r.line)),
-            (Some(p), Some(a), Some(q)) if (lines::cents(p * q) - a).abs() > 0.011 => {
+            // An Amount given to the whole dollar is his price (call 468).
+            (Some(p), Some(a), Some(q)) if (lines::cents(p * q) - a).abs() > 0.011 && !(a.fract() == 0.0 && (lines::cents(p * q) - a).abs() <= 0.5) => {
                 return Err(format!("{path}: {:?}: {} {} at {} is {}, and the Amount says {}", r.line, crate::view::num(q), r.unit, format_args!("${}", crate::view::rate(p)), money(lines::cents(p * q)), money(a)));
             }
             _ => {}

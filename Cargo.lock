@@ -1930,6 +1930,7 @@ dependencies = [
  "buildos-world",
  "calamine",
  "csv",
+ "quick-xml",
  "rust_xlsxwriter",
  "zip",
 ]

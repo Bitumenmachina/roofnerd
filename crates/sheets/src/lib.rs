@@ -20,6 +20,9 @@ use std::io::Cursor;
 
 use calamine::{Data, Reader, Xlsx};
 
+mod beside;
+pub use beside::{beside, shown};
+
 /// What sort of file a table came from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Sort {
@@ -173,10 +176,18 @@ fn read_csv(bytes: &[u8]) -> Result<Sheet, String> {
     // or tabs, as a spreadsheet set for another country writes it.
     let first = text.lines().find(|l| !l.trim().is_empty()).unwrap_or("");
     let count = |c: char| first.matches(c).count();
-    let delimiter = if count(',') == 0 && count(';') > 0 {
+    // A table with a Ref column says how it is parted in its own row of headings, whatever the title above it holds.
+    let heads = text.lines().take(40).find(|l| {
+        let l = l.to_lowercase();
+        l.contains("ref") && l.contains("amount") && l.contains("unit")
+    });
+    let by_heads = heads.and_then(|h| [b'\t', b';', b','].into_iter().map(|d| (h.matches(char::from(d)).count(), d)).filter(|(n, _)| *n > 0).max_by_key(|(n, _)| *n)).map(|(_, d)| d);
+    let delimiter = if by_heads == Some(b',') {
+        b','
+    } else if (by_heads == Some(b';')) || (by_heads.is_none() && count(',') == 0 && count(';') > 0) {
         lost.push("its cells are parted by semicolons, not commas: read that way. A list written like this often has a comma for its decimal mark (9,05): a figure with a comma is read only where the comma can part thousands, so check any figure in it that has one".to_string());
         b';'
-    } else if count(',') == 0 && count('\t') > 0 {
+    } else if by_heads == Some(b'\t') || (by_heads.is_none() && count(',') == 0 && count('\t') > 0) {
         lost.push("its cells are parted by tabs, not commas: read that way".to_string());
         b'\t'
     } else {

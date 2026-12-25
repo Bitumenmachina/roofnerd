@@ -131,10 +131,18 @@ pub(super) fn page_out(args: &[String]) -> Result<(), String> {
 fn bid_in(job: &mut buildos_world::Job, path: &str, other: &str, flags: &Flags) -> Result<(), String> {
     flags.only(&["--from", "--sheet"])?;
     let bytes = std::fs::read(other).map_err(|e| format!("cannot read {other}: {e}"))?;
-    let sheet = buildos_sheets::read(&bytes, flags.get("--sheet")).map_err(|why| format!("{other}: {why}"))?;
+    let mut sheet = buildos_sheets::read(&bytes, flags.get("--sheet")).map_err(|why| format!("{other}: {why}"))?;
+    // A cover tab in front of the request: the tab with the request's headings is read, and the cover is said as any other
+    // tab is (call 468).
+    if flags.get("--sheet").is_none() && sheet.sort == buildos_sheets::Sort::Xlsx && !buildos_world::bids::has_headings(&sheet.rows) {
+        if let Some(found) = buildos_sheets::read_tabs(&bytes).ok().and_then(|tabs| tabs.into_iter().find(|t| buildos_world::bids::has_headings(&t.rows))) {
+            sheet = buildos_sheets::read(&bytes, Some(&found.name)).map_err(|why| format!("{other}: {why}"))?;
+        }
+    }
     // What a workbook holds beside the sheet that was read marks the bid (call 454): its other tabs, and a cell that holds an
     // error. Each is said there, and not again under what was not read.
     let (mut beside, mut lost) = (Vec::new(), sheet.lost.clone());
+    let mut shown = buildos_world::bids::Shown::default();
     if sheet.sort == buildos_sheets::Sort::Xlsx {
         let error = |l: &String| l.contains(" an error (like #DIV/0!)");
         let others = format!("the sheet \"{}\" was read; ", sheet.name);
@@ -154,9 +162,15 @@ fn bid_in(job: &mut buildos_world::Job, path: &str, other: &str, flags: &Flags) 
         }
         beside.extend(lost.iter().filter(|l| error(l)).cloned());
         lost.retain(|l| !error(l));
-        lost.push("comments on cells, page footers and a tab's name are not read".into());
+        // A text box, a picture, a comment, a chart, on whatever tab: each by its kind and its tab (call 468).
+        beside.extend(buildos_sheets::beside(&bytes));
+        for l in lost.iter_mut().filter(|l| l.starts_with("how its cells are shown")) {
+            *l = "color, bold and decimals are not read".into();
+        }
+        lost.push("page footers and a tab's name are not read".into());
+        shown = buildos_sheets::shown(&bytes, &sheet.name);
     }
-    let brought = buildos_world::bids::bring_with(job, &sheet.rows, &sheet.numbers, &sheet.unsaved, &beside, flags.get("--from").unwrap_or(""), other).map_err(|why| format!("{other}: {why}"))?;
+    let brought = buildos_world::bids::bring_with(job, &sheet.rows, &sheet.numbers, &sheet.unsaved, &beside, &shown, flags.get("--from").unwrap_or(""), other).map_err(|why| format!("{other}: {why}"))?;
     std::fs::write(path, file::save(job)).map_err(|e| format!("cannot write {path}: {e}"))?;
     let mut said = brought.said;
     said.extend(lost.iter().map(|l| if l.ends_with(" are not read") { format!("  {l}") } else { format!("  not read: {l}") }));
