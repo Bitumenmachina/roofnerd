@@ -55,7 +55,8 @@ def request(n):
         body.append(dict(zip(rows[head], r)))
     return rows, body
 def rows_of(page, which):
-    return re.findall(r'<div class="row [^"]*" data-row="%s"(?: data-sure="(\w+)")?(?: data-at="([^"]*)")?' % which, page)
+    # A finding stands under its own heading (call 474) and is not one of the things to verify.
+    return re.findall(r'<div class="row (?!finding)[^"]*" data-row="%s"(?: data-sure="(\w+)")?(?: data-at="([^"]*)")?' % which, page)
 def say(point, ok, said):
     print(("PASS " if ok else "FAIL ") + point + ": " + said); return ok
 ok = True
