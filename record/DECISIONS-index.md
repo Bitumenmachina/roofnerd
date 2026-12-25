@@ -506,3 +506,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 22418 | Call 472: window group 3's pictures, read by seat, ruled (2026-12-25) |
 | 22485 | Call 473: window group 4's pictures, read by seat, ruled (2026-12-25) |
 | 22543 | Call 474: the second nine hand-backs, as built and as ruled (2026-12-25) |
+| 22628 | Call 475: the window run of 452E, and 472H as built, ruled (2026-12-25) |

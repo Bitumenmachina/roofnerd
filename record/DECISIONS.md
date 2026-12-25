@@ -22624,3 +22624,56 @@ window works the list at every edit, which is owed a measure before it
 is believed. 461S: "shts", "sq yd" and a bare "M" are read; written
 out they are the trade's forms, in the pass of words. 452C3's five new
 public items go on the port map as ours when it can next be run.
+
+## Call 475: the window run of 452E, and 472H as built, ruled (2026-12-25)
+
+A Sonnet runner ran fourteen window scripts on 0d82dac2 with 452E's
+difference applied and read the pictures from four seats
+(`record/research/window-452e-1225.md`). Eleven pass; `buildw`,
+`tracew` and `facew` fail twice; one name the lead gave it (`d1w`) is
+no script. The window crate's tests: 156 passed, 1 failed (call 470's).
+
+1. **452E goes in as a checkpoint.** Its three points hold in the
+   pictures: the scale is found untold, the Door tool offers the door
+   the wall wants and keeps a hand's pick, the 3D file and the clash
+   list are on Export. None of the three failures is its own.
+2. **`buildw` and `tracew` are call 470** (the Floor tool's own floor
+   goes to the center lines): contract 452C4's point 12, and its
+   builder is told. **`facew` is a fault of the script**: it reads a
+   room's name where the saved job has none, so its room, slab and
+   said-sentence checks have never run. The same builder mends the
+   reading and reports what the checks then say; nothing is set.
+3. **A file written says what, by its name with its ending, and
+   where**, in one line; the rest is under More. The replies for the 3D
+   file and the clash list read as a format's manual and do not say
+   where the file went. With the messages (473M).
+4. **A wall drawn inside the house is a partition.** The Door tool
+   already tells a partition from an outside wall; the Wall tool does
+   not, and an inside wall is taken off as "Exterior wall, 2x6, lap
+   siding" with sheathing, barrier, siding and corner boards. Owed as
+   contract 475W: the Wall tool offers the partition's type for a wall
+   that starts and ends inside the outside walls, says which it drew,
+   and a hand's pick is kept.
+5. **To the picked thing's figures (472F):** a wall's name is on the
+   plan where the sheet names it; a thing bought by the each says its
+   width, depth and height, never the SF it stands on.
+6. **To the messages (473M):** an open item says its reason once; the
+   scale just set is said as a drawing says it (1/4" = 1'-0"); "on the
+   right" is not said with nothing on the right.
+7. **Not ruled against:** a name typed to find a file in the list is
+   finding it in a list, not typing where it lies. The estimator's
+   words a homeowner cannot read (VIF, cost impact, values known) are
+   the estimator's window; the homeowner has a page. Both are read
+   again in the pass of words.
+
+**472H as built** (checkpoint 19dc4f9b). Run by the lead: the build;
+the window crate's tests 163 passed, 1 failed (call 470's); `builtw`,
+`trimw`, `dressw` PASS, each on its first run. Pictures read by the
+lead: brick turns the corner onto the stucco wall; hips and ridge are
+capped; the gutter runs the eave; the plan's four walls are one
+outline with mitred corners. **Behaviour changed:** inside casing now
+goes off with the Trim switch (call 193 A had it stay; call 472 point
+1). The sample's duct that stands 2 3/16 in through its roof is the
+sample's own run and moves in the samples' one move. The four points
+sent late (the fascia's corner, a selected thing keeping its colour, a
+window's sash, a door's swing on a plan) are owed as 472H2.
