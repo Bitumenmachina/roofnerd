@@ -80,6 +80,12 @@ judged fresh.
   The roofer's roof reads as glass; the framer has no framing to see.
 - **A plan draws no door swing, the yard's list no hand** (call 485; 485D out, 485O
   written), **and the window draws a door in an opening that has none**.
+- **A first job in the window comes out 6 in too big each way** (call 487; six
+  window runs read by other eyes, `record/research/window-read-1225b.md`): the
+  Wall tool opens on Centerline and a plan's figures are to the outside face
+  (452C5, first). A roof drawn there has no eaves (487R); a dive at bare ground
+  ends in an empty window (487N); the estimate window has ten tabs on two lines
+  and buries a takeoff under its open items (473L2).
 - **A first job, cold, ends in a takeoff and not in a price** (call 464). The road
   to a price is in the window (464P); labor by crew and starter rows by size are
   being joined (464L, 464X); a wall's finish on its face waits (464F).
@@ -119,8 +125,9 @@ judged fresh.
   1,130, the command line 182, sheets 12, the BIM file 145, roofing 122, plans 241,
   files 11, bodies 84, none failed; 109 command-line demonstrations, none failed;
   gates and licences pass; the sample 945f47204b9a39b0. On e9faf7d6, window
-  `clashw`, `jobcountsw`, `startw`, `movew` pass; on 474fa064, `thingsw`, `quietw`,
-  `vocab4w`.
+  `clashw`, `jobcountsw`, `startw`, `movew` pass; on e6a93203 and df5d41c2,
+  `roadw`, `layoutsw`, `thingsw`, `navw`, `firstw`, `quietw` pass, first run,
+  and their pictures were read by a judge (call 487).
 - **The lead, on 915847ab (the five checkpoints of call 486), in a second copy:**
   both programs build; the window crate 182 passed, 1 failed (call 470's); the
   command line's crate 185; the pieces' own tests; ten demonstrations of

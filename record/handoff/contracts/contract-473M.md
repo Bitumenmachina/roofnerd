@@ -50,3 +50,13 @@ estimator's, the field man's and the homeowner's seats.
 Hand back as `cloud-builder.md` says: `record/handoff/diffs/473M.diff`
 and `473M.md`, first line `Hand-back, not applied: contract 473M`,
 then ten lines to the lead. Say plainly what is not done.
+
+**Added 2026-12-25 (call 487 point 6).** "Next" names something in
+view: a step of Getting started names the control as the screen names
+it ("Next: Add a level" named none on either window in firstw 01),
+and a click on the step opens the way to that control (the map's
+`way`), so the first thing a person does is done without reading.
+Check: for each of the ten steps on an empty job and on a first job,
+the control the step names is on the map, in view or with a way, and
+clicking the step brings it into view.
+
