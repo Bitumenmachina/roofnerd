@@ -22144,3 +22144,81 @@ Not in 452C4 and still owed, from call 460: brick as a wall of its own
 (old 13), a 6 in slab priced by a 4 in assembly (old 15), rooms (old
 16), and the samples' slabs laid by their walls with the sample saying
 so (old 11): the samples move once, with their checksums, in one piece.
+
+## Call 463: the first eight hand-backs from cloud builders, as built (2026-12-25)
+
+Contracts 461P, 461A, 461D, 452C2, 461W, 461F, 396P and 461H came back
+as a difference and a page of notes each (call 459's route; it works).
+A cloud runner put all eight on one tree and ran the whole check on it;
+the lead joined the same eight by hand and the two trees are the same.
+Each diff was read for what it takes away: no test is removed or
+renamed; each expectation moved is named below with its decision.
+
+**461P, a plan drawn with both faces of its walls.** A house drawn with
+both faces and no border gives its five walls, none in doubt, and the
+same five inside a border and title block. Ruled on its two points: a
+sheet with a two-line border and no wall drawn as two lines now offers
+four walls in doubt, and they are not laid unless taken: that stands
+(in doubt is the right word for them). A house whose inside walls all
+stand clear of its outside walls still reads as a border: it is rare,
+it is said in STATUS, and it is not chased now.
+
+**461A, the architect's walls.** A wall whose body is an indexed
+polycurve comes in (the judge's file: 0 of 8 walls before, 8 with a door
+and two windows now, IFC4 and IFC2x3; net face 2,524.24 SF by hand and
+by the program). Ruled: a fixture, furnishing or piece of equipment with
+such a body is placed and sized by its body, Assumed and sourced to the
+file: more is read, nothing is made surer. A cased opening is said, not
+cut, for now; **the model is to hold an opening with no leaf** (every
+house has them: a cased opening, a pass-through, an arch), counted as
+its own thing, never as a door: contract 461A2, with what the builder
+left: the takeoff and `show` say where a wall's net face is over, a
+window left out for want of a size is said as a door is, a wall's axis
+as an indexed polycurve, `docs/SPEC.md`.
+
+**461D, the database workbook comes back changed.** A price typed in the
+workbook is the estimator's own and says so; an assembly edited there
+comes back changed under its name; a row removed or renamed is said; an
+empty price says to write Unknown. The unchanged round trip is byte for
+byte still. Ruled on its four points: a waste, price or "ordered at"
+still exactly the assembly's own follows the assembly, and what was
+entered on the thing stays and is named; a supplier's price typed over
+stays that supplier's with the workbook as where it came from; no day is
+recorded, the reader having none; a price of the job's own that is
+Unknown is not filled from a supplier's quote on the way back in.
+`import assemblies` alone still leaves a changed assembly as it is
+without saying what to do: with contract 461C.
+
+**452C2, a floor laid by its walls follows its walls.** As its judge
+found (call 466): the first judge's findings mended by hand figures; the
+twelve new ones are contract 452C4. Moved, by call 460: the window's own
+floor type "floor 4 in" says neither slab nor frame and goes to the
+center lines (`tests/build.rs` 796.25 to 768.0; `demos/lists.sh` 4;
+`demos/pricedas2.sh` m5c); `tools/ifc-check.py` counts a base slab with
+the floors. Its four points are ruled in call 466 (points 4, 7, 10).
+
+**461W, every sheet of every workbook prints.** 23 sheets, each fitted
+to a page wide with its headings repeated; the estimate 93 pages to 27;
+no cell changed. Moved: `demos/yard.sh` y4b (the sheet's print setup is
+in its checksum). Not right, and said in STATUS: the assemblies and
+items sheets are too wide to read at one page (2 to 3 pt); a sheet that
+cannot be read at 7 pt is to print across pages with its first columns
+repeated: a later piece.
+
+**461F, the field sheet comes back row by row.** A row filled in is
+taken, a row left blank is left, and each row not taken says why. Moved,
+by call 461 point 4: `world/tests/call234m.rs`, `cli/tests/call234m.rs`,
+`demos/field-sheet.sh` step 5. Ruled: words in a length's place ("about
+nine feet") are refused and said (a measurement is a figure); two filled
+rows for one value take neither and say both; "same" on a Known value
+changes nothing and says so.
+
+**396P, a page any party opens** (`buildos export page … --for`), and
+**461H, the homeowner's page and the proposal** (`buildos proposal`,
+`export owner`). Both are firsts and are with the judge of the five
+seats; the builders' own list of what is not good enough (plain boxes,
+pipes by colour, one browser tried; "Price good until" left blank) is in
+STATUS. Ruled: a proposal with no date given leaves the line out and
+says so in its reply, never a blank on a page a homeowner signs. The
+dollar sign added to the page's own lettering is one glyph and moves no
+figure.

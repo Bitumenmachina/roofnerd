@@ -497,3 +497,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 21978 | Call 464: a first takeoff, cold, in the window: what the estimator found, ruled (2026-12-25) |
 | 22035 | Call 465: every word on every screen, judged; the list for the one pass of words (2026-12-25) |
 | 22081 | Call 466: the floor by its walls and the wall by its face, judged again (2026-12-25) |
+| 22148 | Call 463: the first eight hand-backs from cloud builders, as built (2026-12-25) |
