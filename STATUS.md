@@ -61,76 +61,48 @@ judged fresh.
 
 ## What is not right, worst first (calls 452 to 486 have each ruling)
 
-- **Nothing since f6bc88ed is accepted.** Everything since is in as a checkpoint
-  (calls 452 to 486). The whole check passes on dc6cd915 and has not been run on
-  the five checkpoints after it; the commit's
-  check fails on one window-crate test (the Floor tool's own floor goes to the
-  center lines: calls 470 and 476, contract 452C4), and `buildw` and `tracew` fail
-  for the same reason. `facew` stops on a fault of its own script before its last
-  checks. All three are mended in 452C4, which is not in yet.
+- **Nothing since f6bc88ed is accepted.** Everything since is a checkpoint. The
+  whole check passes on dc6cd915 and has not been run on the five checkpoints after
+  it. The commit's check fails on one window-crate test, and `buildw`, `tracew`
+  and `facew` with it (the Floor tool's own floor: calls 470, 476; contract 452C4,
+  out).
 - **The estimate marks 86 lines of the sample Known on things that are not** (call
-  482; the second judgment of the pages): a line took its quantity's status alone.
-  A heat pump at $7,800.00 reads firm on the estimate, its CSV and the PM's page
-  while the list to verify says the same dollars ride on it. The subcontractor's
-  rows were mended (469A); one rule for every printing is contract 482E, back
-  once and with its builder for a second round.
-- **An allowance in the window** (call 480; 480A mended the command line and the
-  sheets, in as a checkpoint): the window lists no allowance that is in no total,
-  does not say what a roof change took, and offers none on a thing set down (464M).
-- **A real sub's sheet still loses his words or is refused** (call 481): a tab of
-  exclusions is cut to its first row; "no paint" beside his name passes as like
-  for like; a unit he changed prints a figure he never wrote; "w/ above", "by GC"
-  and "Grand Total" are refused. Contract 440S1f, out.
-- **A party's page** (call 482): the architect's has no length or area of anything;
-  the yard and the subs read the program's tags and the builder's working notes;
-  a trade's fixtures drawn and not priced are missing from its page unsaid.
-  Contract 482P, out. Sizes a yard quotes from are still not there (469Y).
-- **A plan draws no door swing and the yard's list no hand** (call 485): the model
-  never held which way a door opens. 485D (the model) is out; 485O (the window)
-  is written.
-- **The window draws a door for an opening that has none** (461A2 made an opening
-  its own kind in the model and the BIM file; the window has not followed).
-- **A cut run is not recorded** (472K, in as a checkpoint; 472K2 owed): each piece's own length reads Known
-  though the cut is at a tee whose place is Assumed, and taking the tee off does not
-  join the run again.
-- **A first job, cold, ends in a takeoff and not in a price** (call 464): 540 lines
-  with no road to a price, labor entered line by line (464P, 464L, 464F, 464X).
-- **The window, by seat** (groups 3 and 4 and the run of 452E;
-  `record/research/window-group3-1225.md`, `window-group4-1225.md`,
-  `window-452e-1225.md`; calls 472, 473, 475). A reader would not open it on its
-  looks; five of section G's sixteen lines fail. The heading counts unused rows of
-  the tables as the job's (473O). An inside wall is taken off as an exterior wall
-  (475W). Placed things read as boxes (472T). Messages stand after they stop being
-  true, pile three deep, and a file written does not say where it went (472S, 473M).
-  A picked thing does not show its figures (472F). A tee set on a Known duct turns
-  its findings into questions (472K). A door on a plan is a brown box, a window has
-  no sash, the fascia is open at a corner (472H2). The estimate window (473L).
+  482): a heat pump at $7,800.00 reads firm on the estimate, its CSV and the PM's
+  page while the list to verify says the same dollars ride on it. 482E, in its
+  second round.
+- **A real sub's sheet loses his words or is refused** (call 481): a tab of
+  exclusions cut to one row; "no paint" beside his name passes as like for like; a
+  changed unit prints a figure he never wrote. Not to be shown to a subcontractor
+  yet. 440S1f, out.
+- **A party's page** (call 482): the architect's has no length or area; the yard
+  and the subs read the program's tags and the builder's notes; a trade's unpriced
+  fixtures are missing unsaid (482P, out). No sizes a yard can quote from (469Y).
+  The roofer's roof reads as glass; the framer has no framing to see.
+- **A plan draws no door swing, the yard's list no hand** (call 485; 485D out, 485O
+  written), **and the window draws a door in an opening that has none**.
+- **A first job, cold, ends in a takeoff and not in a price** (call 464). The road
+  to a price is in the window (464P); labor by crew and starter rows by size are
+  being joined (464L, 464X); a wall's finish on its face waits (464F).
+- **The window, by seat** (calls 472, 473, 475). A reader would not open it on its
+  looks; five of section G's sixteen lines fail. An inside wall is taken off as an
+  exterior wall (475W). Messages stand after they stop being true and pile three
+  deep (472S, 473M). A picked thing does not show its figures (472F). The window
+  lists no allowance that is in no total and offers none on a fixture (464M).
+- **Floors and slabs** (calls 466, 470): a floor laid as a guess reads Known once a
+  wall is measured; a house typed to its outside grows when a wall is taped; a
+  house in two parts gets the wrong slab (452C4).
+- **A cut run is not recorded** (call 484): taking a tee off does not join the run
+  again (472K2, out).
 - **The words fail the deliverable's item 9** (call 465): 33 places speak the
   machine's words, 29 things have two names, 12 units are not the trades' way.
 - **The sample is not believable.** `sixteen` is the older house with every figure
-  Known; the assembled one is behind a flag. A duct stands 2 3/16 in through its
-  roof; rooms sum a cent off their total; an order reads 48.4248 sheets. One move of
-  the samples, last, with nothing else touching the demonstrations.
-- **The price** (call 462). In as checkpoints: an allowance carried by choice, the
-  verify list's dollars, a tape's reading, the joists and a door's way. Not in: a
-  roof priced whole with allowances on its planes is counted twice in silence, and
-  a name that begins with an accented letter stops the program (462R, stopped).
-- **Floors and slabs** (calls 466, 470): a floor laid as a guess reads Known once a
-  wall is measured; a house typed to its outside dimensions grows when a wall is
-  taped; a house in two parts gets the wrong slab (452C4).
-- **The pages any party opens** (call 469): being joined. Still wrong after it: the
-  roofer's own roof reads as glass and the framer has no framing to see; the two
-  widest sheets cannot be read at one page wide; tried in one browser.
-- **The bid** is not to be shown to a subcontractor yet: the fourth judge's nine
-  points are built (440S1e) and being joined; a fifth judge follows.
-- **The starter prices a roof by the plane with no waste**, and siding, house wrap
-  and subfloor carry no waste (452B, stopped). **A typed count reads Known on a
-  thing that is Assumed** (452D).
-- **An opening in a wall** is its own kind once 461A2 is joined; the window still
-  draws a door in it.
-- **Not judged:** contract 410D's starter rows and its three stopped points (call
-  441); the pictures of most of the 58 window demonstrations; anything in as a
-  checkpoint.
+  Known; the assembled one is behind a flag; rooms sum a cent off their total; an
+  order reads 48.4248 sheets. One move of the samples, last.
+- **The starter** prices a roof by the plane with no waste (452B); carries forms
+  twice on poured walls and pads once labor is priced (call 483, in joined-5);
+  **a typed count reads Known on a thing that is Assumed** (452D).
+- **Not judged:** contract 410D's starter rows (call 441); the pictures of most of
+  the window demonstrations; anything in as a checkpoint.
 - **The code**: 47 functions over 200 lines, files named for a call, no check on a
   push. The record is larger than a session can read.
 - **The repository** is still called roofnerd; five old branches wait for Patrick's
@@ -141,46 +113,24 @@ judged fresh.
 - **Accepted, on f6bc88ed (2026-12-21):** the whole check PASS (1,728 tests), the
   commit's check PASS, each of the 58 window demonstrations has a pass (call 447).
   It is the last commit that passed the commit's check.
-- **The review, on 378cd42e:** the whole check PASS, seven window demonstrations.
-- **The lead, on 0d82dac2 (the first eight checkpoints):** the whole check PASS:
-  1,824 tests of eight crates, 97 command-line demonstrations, four gates, licences.
-- **A cloud runner, on a fresh copy of 1201ff5a:** every line of the README worked;
-  `cargo test --workspace` 1,913 passed (`record/research/cleanclone-check-1225.md`).
-- **Cloud runners, on 72105b06 and 0d82dac2:** 29 window demonstrations of groups 3
-  and 4 pass; with 452E applied, 11 of 14 pass (`buildw`, `tracew`, `facew` fail).
-- **A cloud runner, on the second nine joined:** the whole check **FAIL** (1 h 58
-  min): the model 1,100 passed, 93 of 103 demonstrations, gates and licences pass;
-  what failed is set, mended or listed above (call 474).
-- **The lead, on 4f30d6e8 (the nine as committed and the mend):** both programs
-  build; the window crate's tests 163 passed, 1 failed (call 470's); the copy-back's
-  tests 11 of 11, the BIM file's issue tests 8 of 8; `copyback` and `bcf` exit 0.
-  On 19dc4f9b: `builtw`, `trimw`, `dressw` PASS on the first run, pictures read.
-  On bf0b9d75: `waysw` PASS with its last session whole (call 473).
-- **The lead, on 474fa064 (call 477):** the command line's tests 185 passed, 0
-  failed; `thingsw`, `quietw`, `vocab4w` PASS on the first run; `thingsw`'s pictures
-  read (placed things read as the thing).
-- **A cloud runner, on joined-3 over f6e6a5ba:** the whole check: every crate passed
-  (the model 1,127), 105 demonstrations; red: `page.sh` s1 (since mended, call 479).
-- **The lead, on bb16d04a and the mend (joined-3 as committed):** both programs
-  build; the window crate 168 passed, 1 failed (call 470's); `page` (whole),
-  `proposal`, `firm`, `recalc`, `bids`, `rooftwice`, `vif`, `devices` pass. No whole
-  check, window demonstration or judge on it yet.
-- **The lead, on e9faf7d6 (472K and 473O in):** both programs build; their own
-  tests, `fittingkeeps`, `jobcounts`, `pricedas`, `pricedas2`, `page` and `vif`
-  pass; the window crate 168 passed, 1 failed (call 470's). Window `clashw`,
-  `jobcountsw`, `startw` and `movew` (after call 478's mend) pass, first run.
-- **The lead, on dc6cd915: `tools/check.sh` whole, PASS.** The model 1,130, the
-  command line 182, sheets 12, the BIM file 145, roofing 122, plans 241, files 11,
-  bodies 84, none failed; 109 command-line demonstrations, none failed; gates and
-  licences pass; the sample 945f47204b9a39b0.
+- **A cloud runner, on a fresh copy of 1201ff5a:** every line of the README worked
+  (`record/research/cleanclone-check-1225.md`).
+- **The lead, on dc6cd915 (2026-12-25): `tools/check.sh` whole, PASS.** The model
+  1,130, the command line 182, sheets 12, the BIM file 145, roofing 122, plans 241,
+  files 11, bodies 84, none failed; 109 command-line demonstrations, none failed;
+  gates and licences pass; the sample 945f47204b9a39b0. On e9faf7d6, window
+  `clashw`, `jobcountsw`, `startw`, `movew` pass; on 474fa064, `thingsw`, `quietw`,
+  `vocab4w`.
 - **The lead, on 915847ab (the five checkpoints of call 486), in a second copy:**
   both programs build; the window crate 182 passed, 1 failed (call 470's); the
   command line's crate 185; the pieces' own tests; ten demonstrations of
-  allowances, pages and bids pass. No whole check and no window demonstration yet.
+  allowances, pages and bids pass. No whole check on it yet.
 - **Three cloud judges on 58658701** (calls 480 to 482): allowances and the roof
   (540 random steps matched the judge's own model; ten new findings), a bid coming
   back (fifteen of seventeen closed; eight new), the pages from ten seats (eleven
   of sixteen mended; no cost of the builder's leaks; nine new).
+- Earlier runs (0d82dac2, 4f30d6e8, bb16d04a, the cloud runners) are in calls 474
+  to 479.
 
 ## The release candidate: the thirteen
 
