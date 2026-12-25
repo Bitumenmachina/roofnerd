@@ -1,0 +1,423 @@
+diff --git a/crates/world/src/bids.rs b/crates/world/src/bids.rs
+index f47865563de5e18c97748bb82afdf3420352bd40..f686bde9bf6858709c086b644b4f425f4399ab3c 100644
+--- a/crates/world/src/bids.rs
++++ b/crates/world/src/bids.rs
+@@ -129,7 +129,7 @@ impl Words {
+     }
+     /// The words his sheet no longer has, but for those he wrote his own over.
+     fn gone(&self) -> Vec<String> {
+-        self.ours.iter().filter(|(at, _, met)| !met && !self.his.contains(at)).map(|(_, w, _)| format!("{GONE}: {w}")).collect()
++        self.ours.iter().filter(|(at, w, met)| !met && !self.his.contains(at) && !export::is_to_verify_said(w)).map(|(_, w, _)| format!("{GONE}: {w}")).collect()
+     }
+ }
+ 
+@@ -557,6 +557,12 @@ pub fn bring_with(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsave
+         if !(0..r.len()).any(|i| has(r, i)) {
+             continue;
+         }
++        // How many rows are on things still to verify on site is ours, whatever the count the job has now (call 469).
++        if export::is_to_verify_said(&words(r)) {
++            under = true;
++            lines.take(&r[lead]);
++            continue;
++        }
+         // Our own words under the rows: how many lines are not in the list, and the lines it leaves to others, by name.
+         if lines.take(&r[lead]) {
+             under = true;
+diff --git a/crates/world/src/export.rs b/crates/world/src/export.rs
+index 3c21c2e316bca360b8bb7b2ca77d730d68c65d20..71e110a994ea53422c23339679dcb66bd510344a 100644
+--- a/crates/world/src/export.rs
++++ b/crates/world/src/export.rs
+@@ -752,6 +752,44 @@ pub(crate) fn of_the_work(l: &SheetLine) -> crate::Derived {
+     d
+ }
+ 
++/// What the builder worked out or typed of a thing's size and place, by the words `view::elements` lists it under: what
++/// says how sure it is where nothing surer does. Everything else a thing lists is its price.
++const SIZES: [&str; 9] = ["what it is", "type", "pitch", "plan length", "true length", "height", "plan area", "floor area", "surface area"];
++const PLACED_BY: [&str; 12] = ["type", "center, along the wall", "sill", "a point inside it", "outline", "footprint", "boundary", "eave line", "eave height", "pitch", "line ends", "height"];
++
++/// How sure each thing drawn is, by its path: what the architect's page marks it, and what no row of a bid on it is
++/// surer than (call 469 point 1). As the window colours it: the worst of what its shape is drawn from; a thing with no
++/// shape of its own there (a door, a room, a roof's plane) is as sure as what it was entered by; one with neither is
++/// Unknown. The job, a level, a system and an item have none here: no thing is drawn.
++pub(crate) fn things_sure(job: &mut Job, elements: &[view::ElementRows]) -> std::collections::HashMap<String, Status> {
++    let placed: std::collections::HashMap<String, Status> = crate::building::placements(job).0.into_iter().map(|p| (p.path, p.status)).collect();
++    let building = |k: Kind| !matches!(k, Kind::Job | Kind::Storey | Kind::System | Kind::Type | Kind::Condition | Kind::Material | Kind::Drawing | Kind::Prior | Kind::Bid | Kind::RoomLine);
++    elements
++        .iter()
++        .filter(|e| building(e.kind) && !job.find(&e.path).is_some_and(|at| job.world.get::<crate::Item>(at).is_some()))
++        .map(|e| {
++            let worst = |labels: &[&str]| e.rows.iter().filter(|r| labels.contains(&r.label.as_str())).map(|r| r.status).max();
++            let sure = placed.get(&e.path).copied().or_else(|| worst(&PLACED_BY)).or_else(|| worst(&SIZES)).unwrap_or(Status::Unknown);
++            (e.path.clone(), sure)
++        })
++        .collect()
++}
++
++/// How many rows of a bid request are on things in the list to verify, as it says it under them.
++fn to_verify_said(rows: usize, clashes_looked_for: bool) -> String {
++    let on = if rows == 1 { "1 row is on a thing".to_string() } else { format!("{rows} rows are on things") };
++    format!("{on}{TO_VERIFY}{}", if clashes_looked_for { "" } else { NO_CLASHES })
++}
++const TO_VERIFY: &str = " still to verify on site";
++const NO_CLASHES: &str = "; clashes were not looked for";
++
++/// Whether a line under a returned request's rows is that one of ours.
++pub(crate) fn is_to_verify_said(line: &str) -> bool {
++    let line = line.strip_suffix(NO_CLASHES).unwrap_or(line);
++    let Some((n, on)) = line.strip_suffix(TO_VERIFY).and_then(|l| l.split_once(' ')) else { return false };
++    n.parse::<usize>().is_ok() && (on == "row is on a thing" || on == "rows are on things")
++}
++
+ /// One lens on the estimate.
+ pub fn lens_out(job: &mut Job, lens: Lens) -> Vec<OutSheet> {
+     lens_out_for(job, lens, None, None).expect("a list with no filter is always written")
+@@ -890,12 +928,19 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
+                 left += 1;
+                 left_in_none |= division.is_some_and(|d| l.division != Some(d)) && l.division.is_none();
+             };
++            // A row is no surer than the thing it is on (call 469 point 1); and how many are on the list to verify.
++            let elements = view::elements(job);
++            let things = things_sure(job, &elements);
++            let list = crate::vif::vif(job);
++            let listed: std::collections::HashSet<&String> = list.questions.iter().flat_map(|q| std::iter::once(&q.path).chain(q.clash.as_ref().map(|c| &c.other))).collect();
++            let mut on_the_list = 0;
+             for l in live.iter().filter(|l| cut || l.class == Some(Class::Subcontract)) {
+                 if !wanted(l) {
+                     leave(l);
+                     continue;
+                 }
+                 let q = of_the_work(l);
++                on_the_list += usize::from(listed.contains(&l.path));
+                 // The waste is in what is priced, not in the work a line of hours is on.
+                 let waste = if l.rate.is_some() { None } else { l.waste_said() };
+                 rows.push(vec![
+@@ -904,7 +949,7 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
+                     text(l.description.clone()),
+                     q.value.map(Out::Number).unwrap_or_else(|| text("no quantity")),
+                     text(q.unit.clone()),
+-                    text(sure(q.status)),
++                    text(sure(q.status.max(things.get(&l.path).copied().unwrap_or(Status::Known)))),
+                     // A quantity that holds waste says how much (call 421 point 4), after what it rests on.
+                     text([if q.value.is_none() { q.note.clone() } else if l.quantity.value.is_some() && !l.quantity.note.is_empty() { format!("its quantity: {}", l.quantity.note) } else { String::new() }, waste.unwrap_or_default()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("; ")),
+                     Out::None,
+@@ -939,6 +984,10 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
+                 rows.push(vec![]);
+                 rows.push(vec![text(format!("{left} other {}, {whose}, {} not in this list", if left == 1 { "line" } else { "lines" }, if left == 1 { "is" } else { "are" }))]);
+             }
++            if on_the_list > 0 {
++                rows.push(vec![]);
++                rows.push(vec![text(to_verify_said(on_the_list, list.clashes_not_tested.is_none()))]);
++            }
+             vec![OutSheet { name: "Scope".into(), rows, head: 3, widths: vec![24.0, 22.0, 48.0, 14.0, 8.0, 10.0, 60.0, 12.0, 14.0, 20.0, 30.0, 24.0], wrap: vec![] }]
+         }
+         Lens::Pm => {
+@@ -1009,7 +1058,7 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
+                 budget.push(vec![text("In no division"), est.no_division.value.map(Out::Dollars).unwrap_or_else(|| text("no figure")), Out::None, Out::Number(est.no_division.members as f64), text(how(&est.no_division))]);
+             }
+             if !est.allowance_on.is_empty() {
+-                budget.push(vec![text("Allowances"), est.allowances.value.map(Out::Dollars).unwrap_or_else(|| text("no figure")), Out::None, Out::Number(est.allowance_on.len() as f64), text("carried in the job cost as allowances")]);
++                budget.push(vec![text("Allowances"), est.allowances.value.map(Out::Dollars).unwrap_or_else(|| text("no figure")), Out::None, Out::Number(est.allowance_on.len() as f64), text(format!("{}; carried in the job cost as allowances", sure(est.allowances.status)))]);
+                 budget.extend(est.allowances_standing.iter().map(|said| vec![text(said.clone())]));
+             }
+             if !est.carried_by_lines.is_empty() {
+diff --git a/crates/world/src/owner.rs b/crates/world/src/owner.rs
+index dce88e804a0485742f09340c1dac8fafacfaa693..ec70081fc5b4d3965b149e379805a74a912ead31 100644
+--- a/crates/world/src/owner.rs
++++ b/crates/world/src/owner.rs
+@@ -255,13 +255,23 @@ enum Row {
+ }
+ 
+ impl Proposal {
++    /// What says the price is not firm, where it is not: it rests on something assumed, or dollars ride on the list to
++    /// verify (call 469 point 2). A price that is not there says so itself.
++    pub fn not_firm(&self) -> Option<&'static str> {
++        self.price?;
++        if self.assumed {
++            return Some("Not firm yet: some figures in it are assumed");
++        }
++        self.riding.is_some_and(|x| x > 0.0).then_some("Not firm yet: part of it is still to be checked on site")
++    }
++
+     /// The page, row by row: the one place its words are put together.
+     fn rows(&self) -> Vec<Row> {
+         let money = |x: Option<f64>| x.map_or_else(|| NO_PRICE.to_string(), view::money);
+         let of_these = |n: usize| if n == 1 { "is" } else { "are" };
+         let mut rows = vec![Row::Title(self.title.clone()), Row::Small(self.day.clone()), Row::Price(money(self.price))];
+-        if self.price.is_some() && self.assumed {
+-            rows.push(Row::Small("Not firm yet: some figures in it are assumed".into()));
++        if let Some(said) = self.not_firm() {
++            rows.push(Row::Small(said.into()));
+         }
+         let n: usize = self.waiting.iter().map(|w| w.1).sum();
+         if n > 0 {
+diff --git a/crates/world/src/page.rs b/crates/world/src/page.rs
+index b1d1b900816a324ce02531e2950a0ab74f1fe593..841b00406318d292e978a70a46c998025b8d95c6 100644
+--- a/crates/world/src/page.rs
++++ b/crates/world/src/page.rs
+@@ -19,7 +19,7 @@ use std::fmt::Write as _;
+ 
+ use crate::building::{placements, Discipline, Placement};
+ 
+-use crate::export::{lens_out_for, read_ref, Lens, Out, OutSheet};
++use crate::export::{lens_out_for, read_ref, things_sure, Lens, Out, OutSheet};
+ use crate::value::Status;
+ use crate::vif::{self, Question};
+ use crate::{view, Division, Item, Job, Kind, Level, Node};
+@@ -130,6 +130,10 @@ fn owner(job: &mut Job, set: &mut Set) {
+     };
+     set.open("", "price");
+     set.row("price", "big", &price);
++    // Whether it is firm is the proposal's own answer, so the page and the paper agree.
++    if let Some(said) = crate::owner::proposal(job, "").not_firm() {
++        set.note(said);
++    }
+     let mut left = Vec::new();
+     // What is in the price as an allowance or without a figure is counted, never priced here: a line's dollars are the builder's.
+     let waiting = est.job_cost.left_out.len();
+@@ -214,6 +218,9 @@ fn pm(job: &mut Job, set: &mut Set) -> Result<(), String> {
+     let sheets = lens_out_for(job, Lens::Pm, None, None)?;
+     let named = |name: &str| sheets.iter().find(|s| s.name == name).ok_or_else(|| format!("the PM's workbook has no sheet {name}"));
+     budget(named("Budget")?, set);
++    set.open("", "budget");
++    set.note("Overhead, profit and the price are not on this page.");
++    set.close();
+ 
+     let list = vif::vif(job);
+     set.open("To verify in the field", "verify");
+@@ -347,11 +354,6 @@ fn asked(q: &Question) -> Cells {
+     Cells { what: q.what(), place: q.where_said(), note: q.to_do(), at, ..Cells::default() }
+ }
+ 
+-/// What the builder worked out or typed of a thing's size and place, by the words `view::elements` lists it under: what a
+-/// reader is shown of it, and what says how sure it is where nothing surer does. Everything else a thing lists is its price.
+-const SIZES: [&str; 9] = ["what it is", "type", "pitch", "plan length", "true length", "height", "plan area", "floor area", "surface area"];
+-const PLACED_BY: [&str; 12] = ["type", "center, along the wall", "sill", "a point inside it", "outline", "footprint", "boundary", "eave line", "eave height", "pitch", "line ends", "height"];
+-
+ /// Which of a kind's sizes are said, few and the ones it is known by.
+ fn sizes_of(kind: Kind) -> &'static [&'static str] {
+     match kind {
+@@ -370,7 +372,7 @@ fn sizes_of(kind: Kind) -> &'static [&'static str] {
+ /// Everything drawn, by level and by kind: its size and how sure it is.
+ fn drawn(job: &mut Job, set: &mut Set) {
+     let elements = view::elements(job);
+-    let placed: HashMap<String, Status> = placements(job).0.into_iter().map(|p| (p.path, p.status)).collect();
++    let sure_of = things_sure(job, &elements);
+     let storeys = crate::building::storeys_of(job);
+     let names: HashMap<&str, &str> = elements.iter().map(|e| (e.path.as_str(), e.name.as_str())).collect();
+     let building = |k: Kind| !matches!(k, Kind::Job | Kind::Storey | Kind::System | Kind::Type | Kind::Condition | Kind::Material | Kind::Drawing | Kind::Prior | Kind::Bid | Kind::RoomLine);
+@@ -385,10 +387,7 @@ fn drawn(job: &mut Job, set: &mut Set) {
+         if job.find(&e.path).is_some_and(|at| job.world.get::<Item>(at).is_some()) {
+             continue;
+         }
+-        let worst = |labels: &[&str]| e.rows.iter().filter(|r| labels.contains(&r.label.as_str())).map(|r| r.status).max();
+-        // As the window colours it: the worst of what its shape is drawn from. A thing with no shape of its own there (a door,
+-        // a room, a roof's plane) is as sure as what it was entered by; one with neither is Unknown, and says so.
+-        let sure = placed.get(&e.path).copied().or_else(|| worst(&PLACED_BY)).or_else(|| worst(&SIZES)).unwrap_or(Status::Unknown);
++        let sure = sure_of.get(&e.path).copied().unwrap_or(Status::Unknown);
+         let size = e.rows.iter().filter(|r| sizes_of(e.kind).contains(&r.label.as_str())).filter(|r| r.text != "unknown");
+         let size = size.map(|r| if r.label == "type" { r.text.rsplit_once(" (").map(|(name, _)| name.to_string()).unwrap_or(r.text.clone()) } else { sized(r) }).collect::<Vec<_>>().join(", ");
+         let level = storeys.get(&e.path).and_then(|s| names.get(s.as_str())).map(|s| s.to_string()).unwrap_or_else(|| "roof".to_string());
+diff --git a/crates/world/tests/call469.rs b/crates/world/tests/call469.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..748075a967e4864c836f6a3d2524aa69d2ec1eed
+--- /dev/null
++++ b/crates/world/tests/call469.rs
+@@ -0,0 +1,19 @@
++//! Call 469 point 1 (contract 469A): a row of a bid request is no surer than the thing it is on, and the request says how
++//! many of its rows are on things to verify. The figures are in `demos/firm.md`. Every name and price is made up.
++
++use buildos_world::export::{self, Lens};
++use buildos_world::{bids, sample};
++
++#[test]
++fn a_bid_on_the_request_that_says_what_is_to_verify_stands_whole() {
++    let mut job = sample::house_assembled();
++    let mut rows = export::values(&export::lens_out_for(&mut job, Lens::Subcontractor, Some("15"), None).unwrap());
++    let said = "62 rows are on things still to verify on site";
++    assert_eq!(rows.iter().filter(|r| r.as_slice() == [said]).count(), 1);
++    rows.iter_mut().find(|r| r.first().is_some_and(|c| c == "Total")).unwrap()[1] = "$90,000".into();
++    let numbers: Vec<usize> = (1..=rows.len()).collect();
++    let path = bids::bring(&mut job, &rows, &numbers, &[], "Made-up Plumbing", "made up/back.csv").unwrap().path;
++    let e = job.find(&path).unwrap();
++    let bid = job.world.get::<buildos_world::Bid>(e).unwrap();
++    assert!(bid.unread.is_empty() && bid.whole, "{:?}", bid.unread);
++}
+diff --git a/demos/README.md b/demos/README.md
+index bf3878714c3cfc642a488fd647872f7a7c6d6628..bf4a20f47a87f84618dce8ef24ab9ea5146d94bf 100644
+--- a/demos/README.md
++++ b/demos/README.md
+@@ -86,6 +86,7 @@ demos/typed.sh           # a price typed on a line prices its material where the
+ demos/yardunits.sh       # the yard's own units and files (call 461, contract 461S; demos/yardunits.md): SHT, sht, SQFT, Sq. Ft. and gallon read by one table; a price by the SQ, the SY, the M or the C converted and said, the yard's figure kept in its source; "13.90 per sheet"; a roll against an area refused; an old list's dash; XLS and ODS say what to save as
+ demos/yard.sh            # the yard's sheet out and back (call 389, M5b; demos/yard.md): the sheet to quote has a Price column and comes back by import prices, our own price list under a yard's name gives the yard only what it changed, two rows at two prices are both named, a list's $0.00 is not a price and a typed one stands, the recap counts the lines at $0.00
+ demos/bids.sh            # a bid request out and bids back (call 440, contract 440S1; demos/bids.md): one division's every line with none of our prices or hours, bids by the row and by one Total, rows Not priced, what is refused, a job edited in between, the bids beside the Estimate, and no figure of the estimate moved
++demos/firm.sh              # a row is no surer than the thing it is on (call 469 points 1 and 2; demos/firm.md): a subcontractor's row on a wall to verify reads Assumed and is counted once; a price with dollars on the list is not firm
+ demos/printing.sh        # every workbook written out prints (call 461 point 6, contract 461W; demos/printing.md): thirteen workbooks, each sheet's headings frozen and on every page, one page wide, the job's name and the page at the foot; printed by LibreOffice where it is on the machine, and every page read
+ demos/copyback.sh        # a copy of the job sent to another party and brought back (contract 379C; demos/copyback.md): who is working said in each source, what differs with the job cost of each, taken or left, both changed, one name on two things, a plain copy, and what is not a copy of this job
+ demos/samplejob.sh       # the sample whole house made the way a job is made (call 399; demos/samplejob.md): sixteen --assembled prices it from the starter's assemblies and a made-up list of three made-up yards and the estimator's own, every Material line made of a material of the price list, labor in hours, the yard's sheet in bought units, five typed prices back and pricing the job
+diff --git a/demos/firm.md b/demos/firm.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..eada7bf48837ae37ea4ee07210bcbf620af2cc96
+--- /dev/null
++++ b/demos/firm.md
+@@ -0,0 +1,33 @@
++# A row is no surer than the thing it is on (call 469 points 1 and 2, contract 469A)
++
++`demos/firm.sh`. Every name and price is made up.
++
++## The small job (hand)
++
++Two walls, 10 ft by 9 ft. Wall 1 is entered Assumed, wall 2 Known. Rows of subcontract work:
++
++| Where | Scope | Quantity | the quantity alone | wall | the row |
++|---|---|---|---|---|---|
++| wall 1 | Paint, two coats | 3 (typed) | Known | Assumed | **Assumed** |
++| wall 1 | Skim coat | 90 SF (net area) | Assumed | Assumed | Assumed |
++| wall 2 | Paint, two coats | 3 (typed) | Known | Known | Known |
++| the job | Cleanup | 1 (typed) | Known | (none) | Known |
++
++Wall 1 is on the list to verify and nothing else is: **2 rows are on things still to verify on site**, said once
++on the request and once on his page. No dollar of ours is on either (`demos/bids.sh` b1 holds that).
++
++## The sample house
++
++Divisions 15 and 16, row for row: each row of the request reads as the architect's page reads the thing named by
++its Ref (all their quantities are Known, so the thing decides). The judge counted Division 15 from the architect's
++page: **78 Known, 65 Assumed, 5 Unknown** of 148. Of those, **62 rows** are on things in the list to verify.
++
++## A price with dollars on the list is not firm
++
++`sixteen` (with and without `--assembled`) has dollars riding on the list to verify, so the homeowner's page and
++`proposal` say "Not firm yet" on both.
++
++## The project manager's page
++
++An allowance of $20.00 a SF on a wall 10 ft by 9 ft entered Assumed: 90 SF x 20 = **$1,800.00, Assumed**, on the
++Allowances row of the budget. The page says overhead, profit and the price are not on it.
+diff --git a/demos/firm.sh b/demos/firm.sh
+new file mode 100755
+index 0000000000000000000000000000000000000000..39810d18445375c63237b3d1a172adf4753d9359
+--- /dev/null
++++ b/demos/firm.sh
+@@ -0,0 +1,120 @@
++#!/usr/bin/env bash
++# A row is no surer than the thing it is on (call 469 points 1 and 2, contract 469A; the figures are in demos/firm.md,
++# counted by hand before it was built). Every name and price is made up.
++# Run from the root:  demos/firm.sh      BUILDOS_BIN=<a folder holding a built buildos> uses that one and builds nothing.
++# Every point says PASS or FAIL with what it read; the script ends non-zero if any is FAIL.
++set -uo pipefail
++cd "$(dirname "$0")/.."
++if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos || exit 1; fi
++P="${BUILDOS_BIN:-${CARGO_TARGET_DIR:-$PWD/target}/debug}/buildos"
++T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
++FAILS=0
++check() { if [ "$2" = yes ]; then echo "PASS $1: $3"; else echo "FAIL $1: $3"; FAILS=$((FAILS + 1)); fi; }
++first() { grep -oE '[a-z]+-[0-9]{4}' <<<"$1" | head -1; }
++K=(--status Known --source made-up); A=(--status Assumed --source made-up)
++
++# ---- the small job
++J="$T/small.json"
++"$P" new "$J" "Two made-up walls (not a real job)" >/dev/null
++LEVEL="$(first "$("$P" level "$J" Main --elevation "0 ft" --height "9 ft" "${K[@]}")")"
++WT="$(first "$("$P" type "$J" wall "Six" --thickness "6 in" "${K[@]}")")"
++W1="$(first "$("$P" wall "$J" "$LEVEL" "$WT" --points "0,0 10,0" --height "9 ft" "${A[@]}")")"
++W2="$(first "$("$P" wall "$J" "$LEVEL" "$WT" --points "0,20 10,20" --height "9 ft" "${K[@]}")")"
++line() { "$P" line "$J" "$1" "$2" "$3" --division "$4" >/dev/null && "$P" cost-type "$J" "$1" subcontract --line "$2" >/dev/null; }
++line "$W1" "Paint, two coats" 3 9
++line "$W1" "Skim coat" net_area 9
++line "$W2" "Paint, two coats" 3 9
++line job-0001 "Cleanup" 1 1
++"$P" export subcontractor "$J" "$T/s.csv" >/dev/null
++"$P" export page "$J" "$T/s.html" --for subcontractor >/dev/null
++
++# ---- the samples
++for h in h h2; do
++  "$P" sixteen "$T/$h.json" $([ $h = h2 ] && echo --assembled) >/dev/null
++  "$P" export page "$T/$h.json" "$T/$h-arch.html" --for architect >/dev/null
++  "$P" export page "$T/$h.json" "$T/$h-owner.html" --for owner >/dev/null
++  "$P" export page "$T/$h.json" "$T/$h-pm.html" --for pm >/dev/null
++  for d in 15 16; do
++    "$P" export subcontractor "$T/$h.json" "$T/$h-$d.csv" --division $d >/dev/null
++    "$P" export page "$T/$h.json" "$T/$h-$d.html" --for subcontractor --division $d >/dev/null
++  done
++  "$P" proposal "$T/$h.json" > "$T/$h-proposal.txt"
++done
++
++cat > "$T/read.py" <<'PY'
++import collections, csv, html, re, sys
++t = sys.argv[1]
++def read(n): return open(f"{t}/{n}", encoding="utf-8").read()
++def words(s): return re.sub(r"\s+", " ", html.unescape(re.sub(r"<(script|style)\b.*?</\1>|<[^>]+>", " ", s, flags=re.S)))
++def request(n):
++    rows = list(csv.reader(open(f"{t}/{n}")))
++    head = next(i for i, r in enumerate(rows) if r and r[0] == "Ref")
++    body = []
++    for r in rows[head + 1:]:
++        if not any(r): break
++        body.append(dict(zip(rows[head], r)))
++    return rows, body
++def rows_of(page, which):
++    return re.findall(r'<div class="row [^"]*" data-row="%s"(?: data-sure="(\w+)")?(?: data-at="([^"]*)")?' % which, page)
++def say(point, ok, said):
++    print(("PASS " if ok else "FAIL ") + point + ": " + said); return ok
++ok = True
++# f1: the small job
++rows, body = request("s.csv")
++got = [(b["Where"], b["Scope"], b["How sure"]) for b in body]
++want = [("wall 1", "Paint, two coats", "Assumed"), ("wall 1", "Skim coat", "Assumed"), ("wall 2", "Paint, two coats", "Known"), ("the job", "Cleanup", "Known")]
++ok &= say("f1", sorted(got) == sorted(want), "the small job's rows: %s" % got)
++said = "2 rows are on things still to verify on site"
++ok &= say("f2", sum(r == [said] for r in rows) == 1 and words(read("s.html")).count(said) == 1, "said once on the request and his page: %r" % said)
++ok &= say("f2", "$" not in read("s.csv") and "$" not in words(read("s.html")), "no dollar of ours on either")
++# f3: the samples, row for row against the architect's page
++for h, d in (("h", 15), ("h", 16), ("h2", 15), ("h2", 16)):
++    arch = read(f"{h}-arch.html")
++    thing = {at: sure or "Known" for sure, at in rows_of(arch, "drawn")}
++    listed = {p for _, at in rows_of(arch, "verify") for p in at.split()}
++    rows, body = request(f"{h}-{d}.csv")
++    order = ["Known", "Assumed", "Unknown"]
++    paths = [b["Ref"].split()[0] for b in body]
++    want = [thing[p] for p in paths]
++    got = [b["How sure"] for b in body]
++    bad = [(b["Ref"], g, w) for b, g, w in zip(body, got, want) if g != w]
++    c = collections.Counter(got)
++    ok &= say("f3", not bad and (h, d) != ("h", 15) or (not bad and [c[x] for x in order] == [78, 65, 5]), "%s division %d: %d rows, %s; %d differ from the architect's page %s" % (h, d, len(got), dict(c), len(bad), bad[:2]))
++    page = read(f"{h}-{d}.html")
++    mine = {ref: sure or "Known" for sure, ref in re.findall(r'data-row="scope"(?: data-sure="(\w+)")?[^>]*?data-ref="([^"]*)"', page)}
++    mine = {html.unescape(k): v for k, v in mine.items()}
++    ok &= say("f3", mine == {b["Ref"]: b["How sure"] for b in body}, "%s division %d: his page's %d rows read as the request's" % (h, d, len(mine)))
++    n = sum(p in listed for p in paths)
++    said = "%d rows are on things still to verify on site" % n
++    ok &= say("f4", sum(r == [said] for r in rows) == 1 and words(page).count(said) == 1 and ((h, d) != ("h", 15) or n == 62), "%s division %d: %r on the request and the page" % (h, d, said))
++# f5: the homeowner
++for h in ("h", "h2"):
++    for name, text in ((f"{h}-owner.html", words(read(f"{h}-owner.html"))), (f"{h}-proposal.txt", read(f"{h}-proposal.txt"))):
++        ok &= say("f5", text.count("Not firm yet") == 1, "%s says it is not firm: %r" % (name, (re.search(r"Not firm yet[^\n.]{0,60}", text) or [""])[0]))
++# f6: the project manager's page
++for h in ("h", "h2"):
++    ok &= say("f6", words(read(f"{h}-pm.html")).count("Overhead, profit and the price are not on this page.") == 1, f"{h}: the PM's page says what is not on it")
++sys.exit(0 if ok else 1)
++PY
++python3 -I "$T/read.py" "$T" || FAILS=$((FAILS + 1))
++
++# ---- the allowance, on the budget
++J="$T/allow.json"
++"$P" new "$J" "One made-up wall (not a real job)" >/dev/null
++LEVEL="$(first "$("$P" level "$J" Main --elevation "0 ft" --height "9 ft" "${K[@]}")")"
++WT="$(first "$("$P" type "$J" wall "Six" --thickness "6 in" "${K[@]}")")"
++W1="$(first "$("$P" wall "$J" "$LEVEL" "$WT" --points "0,0 10,0" --height "9 ft" "${A[@]}")")"
++"$P" set "$J" "$W1" allowance 20 "${K[@]}" >/dev/null
++"$P" export pm "$J" "$T/pm.csv" >/dev/null
++"$P" export page "$J" "$T/pm.html" --for pm >/dev/null
++ROW="$(grep -E '^Allowances,' "$T/pm.csv")"
++check f7 "$(grep -qE '^Allowances,"?\$?1,?800(\.00)?"?,,1,"?Assumed; carried' <<<"$ROW" && echo yes || echo no)" "the budget's row: $ROW"
++check f7 "$(python3 -I -c 'import re,sys
++s=open(sys.argv[1]).read()
++m=re.search(r"<div class=\"row [^\"]*\" data-row=\"budget\"( data-sure=\"(\w+)\")?[^>]*><span[^>]*>Allowances</span>",s)
++print("yes" if m and m.group(2)=="Assumed" else "no")' "$T/pm.html")" "his page's Allowances row is marked Assumed"
++
++# ---- the samples' checksums
++"$P" sixteen "$T/sum.json" >/dev/null
++check f8 "$([ "$(sha256sum < "$T/sum.json" | cut -c1-16)" = 880d9fd3c364b5f7 ] && [ "$("$P" estimate "$T/sum.json" | sha256sum | cut -c1-16)" = f4e624b8646cd803 ] && echo yes || echo no)" "sixteen and its estimate unmoved"
++[ $FAILS = 0 ] && echo "firm: every point passed" || { echo "firm: FAIL"; exit 1; }
