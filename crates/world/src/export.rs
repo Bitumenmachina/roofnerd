@@ -447,9 +447,10 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
         rows.push(vec![
             text(on(l)),
             text(l.description.clone()),
-            // (In the workbook the cost type of a line under an allowance says it is in no
-            // total, as its division does, so that no row of the recap counts it.)
-            text(l.class.map(|c| if formulas && l.under_allowance { format!("{} {IN_NO_TOTAL}", c.title()) } else { c.title().to_string() }).unwrap_or_default()),
+            // (In the workbook the cost type of a line that is switched off or under an
+            // allowance says it is in no total, as its division does, so that no row of
+            // the recap counts it.)
+            text(l.class.map(|c| if formulas && !l.counts() { format!("{} {IN_NO_TOTAL}", c.title()) } else { c.title().to_string() }).unwrap_or_default()),
             l.priced.value.map(Out::Number).unwrap_or(Out::None),
             text(l.priced.unit.clone()),
             price.map(Out::Number).unwrap_or(Out::None),
@@ -677,11 +678,17 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
         }
         let to = rows.len();
         if to >= from {
-            let mut total = vec![text("Total of what each has quoted"), Out::Formula { text: format!("=SUM(B{from}:B{to})"), value: est.at_generic.value }];
-            for (i, (_, t)) in est.at_supplier.iter().enumerate() {
-                let c = col(i + 2);
-                total.push(Out::Formula { text: format!("=SUM({c}{from}:{c}{to})"), value: t.value });
-            }
+            // A column's total counts its figures before it sums them: the sum of a column of
+            // words is 0, and a yard that quoted nothing would read as the lowest.
+            let sum = |c: String, value: Option<f64>, none: &str| {
+                let rule = format!("=IF(COUNT({c}{from}:{c}{to})=0,\"{none}\",SUM({c}{from}:{c}{to}))");
+                match value {
+                    Some(v) => Out::Formula { text: rule, value: Some(v) },
+                    None => Out::FormulaText { text: rule, shown: none.into() },
+                }
+            };
+            let mut total = vec![text("Total of what each has quoted"), sum(col(1), est.at_generic.value, "no figure")];
+            total.extend(est.at_supplier.iter().enumerate().map(|(i, (_, t))| sum(col(i + 2), t.value, "no quote")));
             rows.push(total);
         }
         let mut widths = vec![52.0, 14.0];
