@@ -895,7 +895,7 @@ pub fn title_card(root: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sna
             let priced = snap.estimate.as_ref().is_some_and(|e| !e.lines.is_empty() || !e.allowance_on.is_empty());
             if let (Some(e), true) = (&snap.estimate, priced) {
                 let (price, status) = crate::sheet::price_said(e, false);
-                bar.spawn((text(fonts, "PRICE", 11.0, Weight::Semibold, theme::ink_faint()), TextLayout::no_wrap()));
+                bar.spawn((text(fonts, crate::sheet::price_label(e, snap).to_uppercase(), 11.0, Weight::Semibold, theme::ink_faint()), TextLayout::no_wrap()));
                 bar.spawn((theme::name(fonts, price, 14.0, Weight::Semibold, theme::status_ink(status)), TextLayout::no_wrap()));
             }
         }

@@ -146,6 +146,8 @@ pub enum Entry {
     Allowance,
     /// The price of the selected element's cost line.
     UnitCost,
+    /// The price of an item of the estimate, typed once for every line of it (call 464, C).
+    ItemCost,
     /// What a cost line is priced by: its quantity, as a figure of the thing or a
     /// formula on them (call 125).
     Quantity,
@@ -400,6 +402,10 @@ pub struct Doc {
     /// its kind and its type's path.
     pub pricing_groups: bool,
     pub pricing_group: Option<(Kind, Option<String>)>,
+    /// The Estimate tab shows what is not priced alone, as the price opens it (call 464, C).
+    pub not_priced_list: bool,
+    /// When an item's unit cost is being typed: which item.
+    pub item_typed: Option<crate::sheet::ItemKey>,
     /// The assembly picked from that list, until it has been put on.
     pub give: Option<String>,
     /// An item in hand, by path: the next click on the model sets one down there.

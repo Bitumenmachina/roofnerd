@@ -124,6 +124,7 @@ demos/carryw.sh            # a vanity picked up in the model and carried clear o
 demos/itemsw.sh            # in the window: a maker's sheet made into an item, one set down with a click, and the BIM model, workbook, CSV and lenses written out; pictures in demos/captured/items
 demos/toolsw.sh            # a tool shows the sizes it will place and typing is never thrown away; pictures in demos/captured/tools
 demos/pricew.sh            # the same in the window: Sample assemblies, an assembly picked from the list and changed, a price typed on the sheet
+demos/roadw.sh             # the road to a price (call 464, C; demos/roadw.md): the price opens the list of what is not priced, a unit cost typed there goes on every line of the item, brick put on bare says so, and the yard's list goes out and comes back priced; pictures in demos/captured/road
 demos/dress.sh             # what the house is dressed in, read from what is priced on it: each wall, the roof, a window and a door, with the line that says so
 demos/dressw.sh            # the same in the window: one cladding to a wall, the priced sample house, and the same house bare; pictures in demos/captured/dress
 demos/vif.sh               # the verify-in-field list: each question, what to measure, and the dollars riding on it, before and after measuring

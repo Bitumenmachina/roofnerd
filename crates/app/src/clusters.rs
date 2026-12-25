@@ -429,10 +429,24 @@ pub fn price_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sna
         };
         let (known, assumed, unknown) = snap.tally;
         let counts = format!("{} Known, {} Assumed, {} Unknown", view::figure(known as f64, 0), view::figure(assumed as f64, 0), view::figure(unknown as f64, 0));
+        let built = snap.pricing.as_ref().map(|p| p.not_priced.iter().map(|x| x.1).sum::<usize>()).filter(|n| *n > 0);
+        let unpriced = snap.estimate.as_ref().map(|e| e.job_cost.left_out.len()).filter(|n| *n > 0);
+        // The price and what it leaves out are one control: it opens the list of what is not priced (call 464, C). With nothing waiting
+        // for a price they are words, as before: there is no list to open, and the window holds no more to press (VISUAL.md G2). (Its padding is taken back by its margin: the cluster stands as wide as it did.)
+        let mut whole = bar.spawn(theme::rounded(Node { align_items: AlignItems::Center, column_gap: px(10.0), min_height: px(28.0), padding: UiRect::horizontal(px(6.0)), margin: UiRect::horizontal(px(-6.0)), flex_shrink: 0.0, ..default() }, theme::BUTTON_RADIUS));
+        if unpriced.is_some() || built.is_some() {
+            whole.insert((BackgroundColor(Color::NONE), theme::Washed, named("Job price")));
+            on_click(&mut whole, crate::sheet::open_not_priced);
+        }
+        whole.with_children(|bar| {
         bar.spawn((Node { align_items: AlignItems::Center, column_gap: px(7.0), flex_shrink: 0.0, ..default() }, theme::Keyed(counts))).with_children(|b| {
-            // A dollar figure without its name is not a builder's figure: job cost and price are two (call 248, point 1).
+            // A dollar figure without its name is not a builder's figure: job cost and price are two (call 248, point 1). Over lines not
+            // priced it is the price so far (call 464, C), said in a narrow window too, where the name is left out.
+            let label = snap.estimate.as_ref().map_or("Price", |e| crate::sheet::price_label(e, snap));
             if crate::panels::bar_width(doc) >= 900.0 {
-                b.spawn((text(fonts, "Price", 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
+                b.spawn((text(fonts, label, 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
+            } else if label != "Price" {
+                b.spawn((text(fonts, "So far", 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
             }
             if priced {
                 theme::sure_mark(b, status);
@@ -441,19 +455,18 @@ pub fn price_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sna
         });
         // What the price leaves out, said once: how many things are built and in no line of it (J19-48), and how many lines it leaves out for want
         // of a figure (J22A-9). One open red circle, and the words in ink.
-        let built = snap.pricing.as_ref().map(|p| p.not_priced.iter().map(|x| x.1).sum::<usize>()).filter(|n| *n > 0);
-        let unpriced = snap.estimate.as_ref().map(|e| e.job_cost.left_out.len()).filter(|n| *n > 0);
         if built.is_some() || unpriced.is_some() {
-            bar.spawn(Node { align_items: AlignItems::Center, column_gap: px(6.0), flex_shrink: 0.0, ..default() }).with_children(|b| {
+            bar.spawn((Node { align_items: AlignItems::Center, column_gap: px(6.0), flex_shrink: 0.0, ..default() }, Pickable::IGNORE)).with_children(|b| {
                 theme::sure_mark(b, Status::Unknown);
                 if let Some(n) = built {
-                    b.spawn((text(fonts, not_priced_said(n, "thing"), 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap()));
+                    b.spawn((text(fonts, not_priced_said(n, "thing"), 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
                 }
                 if let Some(n) = unpriced {
-                    b.spawn((text(fonts, not_priced_said(n, "line"), 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap()));
+                    b.spawn((text(fonts, not_priced_said(n, "line"), 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
                 }
             });
         }
+        });
         };
         let second = |bar: &mut ChildSpawnerCommands| {
         let questions = snap.verify.questions.len();
@@ -746,13 +759,16 @@ const KEYS: &[(&str, &str)] = &[
 fn steps_rows(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
     let all = crate::panels::steps_of(doc, snap);
     let next = all.iter().position(|s| !s.done);
+    // How a thing is priced is there to read as soon as a line waits for a price, not only once the ducts are run (call 464, C).
+    let to_price = snap.estimate.as_ref().is_some_and(|e| !e.job_cost.left_out.is_empty());
     for (i, step) in all.iter().enumerate() {
         let now = next == Some(i);
+        let open = now || (to_price && step.what == crate::panels::PRICE_IT);
         c.spawn((Node { column_gap: px(7.0), padding: UiRect::axes(px(6.0), px(3.0)), align_items: AlignItems::FlexStart, flex_shrink: 0.0, border_radius: BorderRadius::all(px(6.0)), ..default() }, BackgroundColor(if now { theme::accent_wash() } else { Color::NONE }), Pickable::IGNORE)).with_children(|r| {
             r.spawn(Node { margin: UiRect::top(px(3.0)), ..default() }).with_children(|m| crate::panels::step_mark(m, step.done, if step.done { theme::ink_soft() } else if now { theme::accent() } else { theme::ink_faint() }));
             r.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(2.0), flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), ..default() }).with_children(|col| {
                 col.spawn((text(fonts, step.what, 13.0, if now { Weight::Semibold } else { Weight::Regular }, if step.done { theme::ink_faint() } else { theme::ink() }), Pickable::IGNORE));
-                if now {
+                if open {
                     col.spawn((text(fonts, step.how.clone(), 13.0, Weight::Regular, theme::ink_soft()), Pickable::IGNORE));
                 }
             });

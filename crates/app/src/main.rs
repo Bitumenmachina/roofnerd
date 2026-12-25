@@ -259,6 +259,8 @@ pub fn build_doc_with(path: String, roof_arg: Option<String>, taken: Option<Stri
         pricing_item: None,
         pricing_groups: false,
         pricing_group: None,
+        not_priced_list: false,
+        item_typed: None,
         give: None,
         placing: None,
         lost: None,
@@ -1007,6 +1009,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                     }
                     doc.redraw();
                 }
+                Entry::ItemCost => sheet::item_cost_entered(doc, &text),
                 Entry::Settings(tool) => tools::settings_entered(doc, tool, &values),
                 Entry::Length => tools::typed_length(doc, &text),
                 Entry::Storey => tools::new_storey(doc, &values),
@@ -1505,7 +1508,13 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                         (true, false) => format!(" {} of the same roof had lines of its own and is as it was.", buildos_world::view::listed(&left)),
                     };
                     let shared = shared_lines_said(&rewritten, &kept);
-                    doc.say(if money.is_empty() && kept.is_empty() { Tone::Done } else { Tone::Warned }, format!("{called} is now {name:?}: {} added.{off}{money}{roof}{shared}", lines(added.len())));
+                    // How many of the lines it brought, on this and on the roof's other planes, have no price: the job cost fell when
+                    // brick took the siding's place, and nothing said the brick was not in it (call 464, C).
+                    let bare = match sheet::added_bare(&priced_before, &mut doc.job) {
+                        0 => String::new(),
+                        n => format!(" {n} not priced."),
+                    };
+                    doc.say(if money.is_empty() && kept.is_empty() { Tone::Done } else { Tone::Warned }, format!("{called} is now {name:?}: {} added.{roof}{bare}{off}{money}{shared}", lines(added.len())));
                 }
                 Err(why) => tools::cant(doc, "give that assembly", why),
             }

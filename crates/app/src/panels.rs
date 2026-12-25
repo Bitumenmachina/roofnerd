@@ -352,7 +352,10 @@ pub fn said_aside(doc: &Doc) -> bool {
 pub fn bar_message(doc: &Doc, most: usize) -> String {
     // While the card says it, the bar does not say it again; once the card has gone the bar keeps the last message in one line, so that it
     // can be read again (call 240, point 7).
-    if message_card_up(doc) || doc.hint_only {
+    // An item's price is typed on the sheet itself: why it was refused is said there too, beside the field still open, as well as on the
+    // card in the other window (call 464, C).
+    let refused_here = doc.tone == Tone::Refused && matches!(doc.entry, Some((Entry::ItemCost, _)));
+    if doc.hint_only || (message_card_up(doc) && !refused_here) {
         return String::new();
     }
     pretty(&one_line(&doc.message, most))
@@ -1216,6 +1219,9 @@ pub(crate) struct Step {
     pub how: String,
 }
 
+/// The step that is open whenever a line is not priced, whatever is still to be drawn (call 464, C).
+pub(crate) const PRICE_IT: &str = "Price it";
+
 pub(crate) fn steps_of(doc: &Doc, snap: &Snapshot) -> Vec<Step> {
     let walls = snap.fabric.iter().any(|(_, el)| el.kind == Kind::Wall);
     let floors = snap.fabric.iter().any(|(_, el)| el.kind == Kind::Floor);
@@ -1257,7 +1263,7 @@ pub(crate) fn steps_of(doc: &Doc, snap: &Snapshot) -> Vec<Step> {
         Step { done: floors && rooms, what: "Add the floor and name the rooms", how: if floors { "Click Room, click inside a room, and type its name.".into() } else { "Click Floor, then anywhere on the level. Then Room, for each room.".into() } },
         Step { done: !snap.planes.is_empty(), what: "Add the roof", how: "Click Roof. Type its pitch and eave height, then click each corner of its outline and the first again.".into() },
         Step { done: services, what: "Run the ducts, pipes and wiring", how: "Click Duct, Pipe, Conduit or Cable, then click along its run. Equipment and Fixture stand where you click.".into() },
-        Step { done: priced, what: "Price it", how: if lined { "Line items are on, with no price yet. On the sheet's Estimate tab click a line's unit cost and type it; or click the thing here and press U. Import, Price list brings a supplier's prices.".into() } else { "In the job's menu, under Import, Sample assemblies gives the job a set to price with. Then click a wall or a roof plane, Assembly, and pick one; or Allowance for a price per SF. The sheet window shows the estimate.".into() } },
+        Step { done: priced, what: PRICE_IT, how: if lined { "Click the price at the top right: it lists what is not priced. Type a unit cost there and it goes on every line of the item. Or send the yard its list: Export, Supplier report. When it comes back priced: Import, Price list.".into() } else { "In the job's menu, under Import, Sample assemblies gives the job a set to price with. Then click a wall or a roof plane, Assembly, and pick one; or Allowance for a price per SF. The sheet window shows the estimate.".into() } },
         Step { done: priced && unsure == 0, what: "Clear the VIF list", how: format!("{unsure} VIF. Open the VIF list in the Estimate window: sorted by cost impact. Click one, click a value marked Measure, and type what the tape or laser reads.") },
         Step { done: !doc.edited && walls, what: "Save", how: format!("Click Save, or press {}.", crate::screen::command_key('s')) },
     ]
@@ -1634,14 +1640,17 @@ fn bring_button(b: &mut ChildSpawnerCommands, fonts: &Fonts, what: crate::model:
         // A table dropped on the window and waiting to be told what it is.
         match doc.dropped.take() {
             Some(file) if !matches!(what, crate::model::Bring::Model | crate::model::Bring::Sheet | crate::model::Bring::Scan) => crate::bring::bring(doc, what, &file),
-            _ => {
-                doc.browse = None;
-                doc.open(Entry::BringIn(what), "");
-                doc.say(Tone::Done, format!("{}: click the file in the list to bring it in, or drop it on this window.", what.name()));
-                set_goal(2, 0.0);
-            }
+            _ => ask_file(doc, what),
         }
     });
+}
+
+/// The files of a kind listed, to click one: from Import, and from the list of what is not priced.
+pub(crate) fn ask_file(doc: &mut Doc, what: crate::model::Bring) {
+    doc.browse = None;
+    doc.open(Entry::BringIn(what), "");
+    doc.say(Tone::Done, format!("{}: click the file in the list to bring it in, or drop it on this window.", what.name()));
+    set_goal(2, 0.0);
 }
 
 /// The bring rows, as the Job panel held them and as the sheet that holds them now draws them.
@@ -3282,6 +3291,27 @@ pub(crate) fn actions(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
     if matches!(doc.entry, Some((Entry::Pitch | Entry::Move | Entry::Allowance | Entry::UnitCost | Entry::Quantity | Entry::StretchOut | Entry::Rate | Entry::Division | Entry::Material, _))) {
         entry_box(p, fonts, doc, snap);
     }
+    // The thing's lines with no price, to pick the one the price is for: the field opens on the first of them, and brick just put on
+    // a wall was behind its studs (call 464, C). What is typed so far goes with the pick.
+    if matches!(doc.entry, Some((Entry::UnitCost, _))) {
+        let bare: Vec<&view::SheetLine> = snap.estimate.iter().flat_map(|e| &e.lines).filter(|l| l.path == el.path && !l.off && crate::sheet::takes_a_price(l)).collect();
+        if bare.len() > 1 {
+            heading(p, fonts, "Not priced");
+            for l in bare {
+                let line = l.description.clone();
+                row(p, doc.entry_line.as_deref() == Some(line.as_str()), format!("Price {line}"), move |doc| {
+                    let typed = match &doc.entry {
+                        Some((Entry::UnitCost, typed)) => typed.clone(),
+                        _ => String::new(),
+                    };
+                    doc.open(Entry::UnitCost, typed);
+                    doc.entry_line = Some(line.clone());
+                }, |r| {
+                    r.spawn(Node { flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), ..default() }).with_child(text(fonts, l.description.clone(), 12.0, Weight::Regular, theme::ink()));
+                });
+            }
+        }
+    }
     // A cost line being added to this thing: three fields, and under them the thing's
     // own takeoff figures to price it by, each a click.
     if matches!(doc.entry, Some((Entry::Line, _))) {
@@ -3503,13 +3533,15 @@ pub(crate) fn item_bench(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
             let mine = pick.is_some() && pick == priced;
             let path = el.path.clone();
             row(p, mine, format!("Priced as {shown}"), move |doc| {
+                let before = view::estimate(&mut doc.job);
                 match buildos_world::editing::item_priced_as(&mut doc.job, &path, pick.as_deref()) {
                     Ok(done) => {
                         doc.job.derive();
+                        let bare = crate::sheet::added_bare_said(&before, &mut doc.job);
                         doc.edit("priced an item");
                         doc.pricing_item = None;
                         let tone = if done.left.is_empty() && done.took.is_empty() { Tone::Done } else { Tone::Warned };
-                        doc.say(tone, done.said().join("\n"));
+                        doc.say(tone, done.said().into_iter().chain(bare).collect::<Vec<_>>().join("\n"));
                     }
                     Err(why) => crate::tools::cant(doc, "price it as that", why),
                 }
@@ -3881,7 +3913,7 @@ pub(crate) fn summary(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
     if let Some(est) = snap.estimate.as_ref().filter(|e| !e.lines.is_empty() || !e.allowance_on.is_empty()) {
         let (price, status) = crate::sheet::price_said(est, false);
         p.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(1.0), margin: UiRect::top(px(10.0)), flex_shrink: 0.0, ..default() }).with_children(|s| {
-            s.spawn(text(fonts, "Price", 11.0, Weight::Medium, theme::ink_soft()));
+            s.spawn(text(fonts, crate::sheet::price_label(est, snap), 11.0, Weight::Medium, theme::ink_soft()));
             s.spawn(Node { align_items: AlignItems::Center, column_gap: px(8.0), ..default() }).with_children(|v| {
                 theme::sure_mark(v, status);
                 v.spawn((text(fonts, price, 20.0, Weight::Semibold, theme::figure_ink(status)), TextLayout::no_wrap()));
@@ -4679,7 +4711,7 @@ static GOALS: std::sync::Mutex<[f32; 3]> = std::sync::Mutex::new([0.0; 3]);
 fn goal(which: usize) -> f32 {
     GOALS.lock().map(|g| g[which]).unwrap_or(0.0)
 }
-fn set_goal(which: usize, to: f32) {
+pub(crate) fn set_goal(which: usize, to: f32) {
     if let Ok(mut g) = GOALS.lock() {
         g[which] = to;
     }
