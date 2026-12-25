@@ -21,13 +21,13 @@ Division 9 is six lines: 90 + 240 + 198 + 45 + 120 + 360 = $1,053.00.
 Division 16 is one line, $255.00. The job cost is $1,308.00.
 
 **The assembled sample** (`sixteen --assembled`): 830 lines, job cost
-$358,570.88. Division 3 has 44 of them: 27 Material, 9 Subcontract, 8 Labor,
-$20,490.95.
+$354,031.94 ($358,570.88 before call 483 point 1). Division 3 has 44 of them: 27 Material, 9 Subcontract, 8 Labor,
+$15,952.01.
 
 - **b1, the request.** `export subcontractor <sample> r.csv --division 3`:
-  44 rows, whatever the cost type. The labor line "Form and place the wall"
-  of basement wall 1 is 40 ft x 8 ft = 320 SF and reads 320 SF, not its
-  26.6667 hours; no row's Unit is `hr`. No cell but a quantity is a unit cost
+  44 rows, whatever the cost type. The labor line "Place the wall concrete"
+  of basement wall 1 is 3.9506 CY (160 SF x 8 in) and reads 3.9506 CY, not its
+  2.6337 hours; no row's Unit is `hr`. No cell but a quantity is a unit cost
   of ours in that division, no quantity is its own line's unit cost, and
   there is no dollar sign. Every Unit price and Amount is empty. Under the
   rows: `Total`, `Includes`, `Excludes`, `Bid by`, `Date`, `Good until`,
@@ -40,8 +40,8 @@ $20,490.95.
   and $150.00 as amounts; paint 180 SF at $1.25 = $225.00; tile 12 EA at 35 =
   $420.00. 108 + 300 + 225 + 54 + 150 + 420 = $1,257.00, which is
   1,257 - 1,053 = $204.00 over the Estimate. On the sample: $500.00 on 43
-  rows and 4.50 a SF on wall 1's 320 SF ($1,440.00): 43 x 500 + 1,440 =
-  $22,940.00, which is $2,449.05 over $20,490.95.
+  rows and 4.50 a CY on wall 1's 3.9506 CY ($17.78): 43 x 500 + 17.78 =
+  $21,517.78, which is $5,565.77 over $15,952.01.
 - **b3, one Total.** North Drywall writes `$1,000.00` and prices no row: his
   Total. No row is priced by itself: six Not priced, so it is not like for
   like and is not set against the Estimate (call 449).

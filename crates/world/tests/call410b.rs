@@ -165,9 +165,9 @@ fn the_sample_house_puts_the_finish_trades_to_work_and_prices_its_ceilings_as_wo
     let row = |c: Class| est.classes.iter().find(|x| x.class == c).and_then(|x| x.total.value).map(|x| (x * 100.0).round() / 100.0);
     // Contract 410C (round 8): +2,200.01. Contract 411D: -332.24. Contract 410D (round 9): +17.90.
     assert_eq!(row(Class::Material), Some(125_222.09));
-    assert_eq!(row(Class::Labor), Some(46_734.56));
+    assert_eq!(row(Class::Labor), Some(42_195.62));
     let hours = est.classes.iter().find(|x| x.class == Class::Labor).and_then(|x| x.hours).map(|(h, _)| (h * 1.0e4).round() / 1.0e4);
-    assert_eq!(hours, Some(841.4611));
-    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(358_570.88));
-    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(425_982.21));
+    assert_eq!(hours, Some(759.7489));
+    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(354_031.94));
+    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(420_589.94));
 }

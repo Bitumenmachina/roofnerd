@@ -100,20 +100,20 @@ take one division out of a job and put it back: that is PROPOSALS.md 21, not bui
 - "Horizontal bars, #4", in the assembly "Foundation wall, poured concrete" (goes on a wall): material, by `rows * plan_length`, 12.5 % waste, ordered by the lb at 0.668 lb/LF (a share, Known), made of "Bar, #4" (rows = 2, Assumed)
 - "Vertical bars, #4", in the assembly "Foundation wall, poured concrete" (goes on a wall): material, by `(plan_length / spacing + 1) * height`, ordered by the lb at 0.668 lb/LF (a share, Known), made of "Bar, #4" (spacing = 48 in, Assumed)
 - "Anchor bolts, 1/2 in, with nut and washer", in the assembly "Foundation wall, poured concrete" (goes on a wall): material, by `(plan_length - 2 * end) / spacing + 1`, made of "Anchor bolt, 1/2 in, with nut and washer" (end = 12 in, Assumed; spacing = 6 ft, Assumed)
-- "Form and place the wall", in the assembly "Foundation wall, poured concrete" (goes on a wall): labor, by `2 * face_area`, in hours, at 9 SF/hr, Assumed
+- "Place the wall concrete", in the assembly "Foundation wall, poured concrete" (goes on a wall): labor, by `net_area * thickness`, in hours, at 2.5 CY/hr, Assumed
 - "Wall forms, both faces", in the assembly "Basement wall, poured concrete, with a drain" (goes on a wall): subcontract, by `2 * face_area`
 - "Wall concrete", in the assembly "Basement wall, poured concrete, with a drain" (goes on a wall): material, by `net_area * thickness`, 5 % waste, made of "Concrete"
 - "Horizontal bars, #4", in the assembly "Basement wall, poured concrete, with a drain" (goes on a wall): material, by `rows * plan_length`, 12.5 % waste, ordered by the lb at 0.668 lb/LF (a share, Known), made of "Bar, #4" (rows = 2, Assumed)
 - "Vertical bars, #4", in the assembly "Basement wall, poured concrete, with a drain" (goes on a wall): material, by `(plan_length / spacing + 1) * height`, ordered by the lb at 0.668 lb/LF (a share, Known), made of "Bar, #4" (spacing = 48 in, Assumed)
 - "Anchor bolts, 1/2 in, with nut and washer", in the assembly "Basement wall, poured concrete, with a drain" (goes on a wall): material, by `(plan_length - 2 * end) / spacing + 1`, made of "Anchor bolt, 1/2 in, with nut and washer" (end = 12 in, Assumed; spacing = 6 ft, Assumed)
-- "Form and place the wall", in the assembly "Basement wall, poured concrete, with a drain" (goes on a wall): labor, by `2 * face_area`, in hours, at 9 SF/hr, Assumed
+- "Place the wall concrete", in the assembly "Basement wall, poured concrete, with a drain" (goes on a wall): labor, by `net_area * thickness`, in hours, at 2.5 CY/hr, Assumed
 - "Welded wire reinforcing", in the assembly "Slab on grade, by its thickness" (goes on a floor): material, by `plan_area`, made of "Welded wire reinforcing"
 - "Slab edge forms", in the assembly "Slab on grade, by its thickness" (goes on a floor): subcontract, by `perimeter * thickness`
 - "Slab concrete", in the assembly "Slab on grade, by its thickness" (goes on a floor): material, by `plan_area * thickness`, 5 % waste, made of "Concrete"
 - "Place and finish the slab", in the assembly "Slab on grade, by its thickness" (goes on a floor): subcontract, by `plan_area`
 - "Pad concrete", in the assembly "Pad footing, formed" (goes on a pad footing): material, by `volume`, made of "Concrete" (call 164)
 - "Pad forms", in the assembly "Pad footing, formed" (goes on a pad footing): subcontract, by `form_area`
-- "Form, place and strip", in the assembly "Pad footing, formed" (goes on a pad footing): labor, by `volume`, in hours, at 0.45 CY/hr, Assumed
+- "Place the pad concrete", in the assembly "Pad footing, formed" (goes on a pad footing): labor, by `volume`, in hours, at 2.5 CY/hr, Assumed
 
 ## Division 4. Masonry
 

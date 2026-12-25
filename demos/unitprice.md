@@ -338,3 +338,7 @@ rows where the points above say 59, and these follow:
 - **u23** a row's total is its size's: windows (16 + 16 + 16 + 4 + 4 + 1) x $1,188.00 where it was 17 x 17 x $1,188.00,
   -$275,616.00; doors (16 + 16) x $341.00 where it was 8 x 8 x $341.00, -$10,912.00: $63,974,925.83 becomes
   **$63,688,397.83**. Set: 57 + 6 window sizes + the doors once = **64**; far notes 50 + 5 + 1 = **56**.
+
+## Retaken for call 483 point 1 (forms are priced once)
+
+The assembled sample's four poured walls are no longer formed twice: their labor places the concrete by the CY (`net_area * thickness`, 1.5 CY/hr, $50/hr, made up) where it was "Form and place the wall" by both faces at 12 SF/hr, $55/hr. Two walls 26.6667 hr $1,466.67 > 2.6337 hr $131.69; two 18.6667 hr $1,026.67 > 1.8436 hr $92.18; together -$4,538.94. Labor $46,734.56 > $42,195.62, hours 841.4611 > 759.7489, Division 3 $20,490.95 > $15,952.01, job cost $358,570.88 > $354,031.94, overhead $35,857.09 > $35,403.19, profit $31,554.24 > $31,154.81, price $425,982.21 > $420,589.94. Every other figure above that is built on these moves by the same $4,538.94; the figures above are as they were first worked.

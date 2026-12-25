@@ -515,3 +515,7 @@ $125,222.09, job cost $358,570.88, PRICE $425,982.21; the workbook 582.83); y22a
 waste; 48.4248 sheet worked out`); y22c (Gravel base, 4 in 14, `13.8272 CY worked out`; Concrete, 4 in slab 15,
 `includes 5 % waste; 14.5185 CY worked out`); y22d (the recap above, 16 materials). **Added**: y23, the slab's two
 lines and a plane's sheathing on the estimate. Red first: on the program as it is, y23 fails.
+
+## Retaken for call 483 point 1 (forms are priced once)
+
+The assembled sample's four poured walls are no longer formed twice: their labor places the concrete by the CY (`net_area * thickness`, 1.5 CY/hr, $50/hr, made up) where it was "Form and place the wall" by both faces at 12 SF/hr, $55/hr. Two walls 26.6667 hr $1,466.67 > 2.6337 hr $131.69; two 18.6667 hr $1,026.67 > 1.8436 hr $92.18; together -$4,538.94. Labor $46,734.56 > $42,195.62, hours 841.4611 > 759.7489, Division 3 $20,490.95 > $15,952.01, job cost $358,570.88 > $354,031.94, overhead $35,857.09 > $35,403.19, profit $31,554.24 > $31,154.81, price $425,982.21 > $420,589.94. Every other figure above that is built on these moves by the same $4,538.94; the figures above are as they were first worked.

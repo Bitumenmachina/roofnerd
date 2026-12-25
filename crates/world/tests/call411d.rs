@@ -76,8 +76,8 @@ fn d2_the_sheet_rows_and_the_recap_against_the_hand_figures() {
     let row = |c: Class| est.classes.iter().find(|x| x.class == c).and_then(|x| x.total.value).unwrap();
     // Contract 410D: +17.90 (demos/samplejob.md round 9).
     assert!(near(row(Class::Material), 125_222.09), "{}", row(Class::Material));
-    assert!(near(est.job_cost.value.unwrap(), 358_570.88));
-    assert!(near(est.price.value.unwrap(), 425_982.21));
+    assert!(near(est.job_cost.value.unwrap(), 354_031.94));
+    assert!(near(est.price.value.unwrap(), 420_589.94));
 }
 
 #[test]

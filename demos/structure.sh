@@ -242,7 +242,7 @@ says "$T/post.txt" "quantity: Set the post 1 EA"
 sed -n "/^ *$D1 /,/^ *[a-z]*-[0-9]* /p" "$T/show.txt" > "$T/pad.txt"
 says "$T/pad.txt" "quantity: Pad concrete 0.5 CY"
 says "$T/pad.txt" "quantity: Pad forms 18 SF"
-says "$T/pad.txt" "quantity: Form, place and strip 0.5 CY"
+says "$T/pad.txt" "quantity: Place the pad concrete 0.5 CY"
 
 echo
 echo "== 11. Saved and opened again: show, estimate, clashes and structure print what they printed =="

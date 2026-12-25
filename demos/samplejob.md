@@ -852,3 +852,7 @@ insulation, blown"), 63 to **65** ("Drip edge", "Ice barrier" and "Pipe boot" we
 **Points moved**: s9 (the recap and Bought whole, by the table above); s13 (the slab's concrete 14.5185 CY, $2,395.55).
 **Added**: s14, the slab's two lines, the four planes' sheathing with their waste, and the three rows of the yard's
 sheet. Red first: on the program as it is, s9, s13 and s14 fail.
+
+## Retaken for call 483 point 1 (forms are priced once)
+
+The assembled sample's four poured walls are no longer formed twice: their labor places the concrete by the CY (`net_area * thickness`, 1.5 CY/hr, $50/hr, made up) where it was "Form and place the wall" by both faces at 12 SF/hr, $55/hr. Two walls 26.6667 hr $1,466.67 > 2.6337 hr $131.69; two 18.6667 hr $1,026.67 > 1.8436 hr $92.18; together -$4,538.94. Labor $46,734.56 > $42,195.62, hours 841.4611 > 759.7489, Division 3 $20,490.95 > $15,952.01, job cost $358,570.88 > $354,031.94, overhead $35,857.09 > $35,403.19, profit $31,554.24 > $31,154.81, price $425,982.21 > $420,589.94. Every other figure above that is built on these moves by the same $4,538.94; the figures above are as they were first worked.

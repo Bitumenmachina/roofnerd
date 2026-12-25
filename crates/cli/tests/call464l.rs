@@ -88,7 +88,7 @@ fn a1_the_starters_labor_rows_carry_a_production_rate_each_from_a_page_of_a_guid
         ("Hang the siding", "21 SF/hr"), ("Insulate the wall", "83 SF/hr"), ("Blow the attic", "62 SF/hr"), ("Hang and finish the board", "21 SF/hr"), ("Hang and finish the ceiling", "16 SF/hr"),
         ("Install base and trim", "14 LF/hr"), ("Paint the inside face", "67 SF/hr"), ("Paint both sides", "67 SF/hr"), ("Paint the ceiling", "67 SF/hr"),
         ("Lay underlayment and shingles", "27 SF/hr"), ("Lay the roof", "0.27 SQ/hr"), ("Set the window", "2.5 hr/EA"), ("Set the post", "1 EA/hr"),
-        ("Place the footing concrete", "2.5 CY/hr"), ("Form and place the wall", "9 SF/hr"), ("Form, place and strip", "0.45 CY/hr"),
+        ("Place the footing concrete", "2.5 CY/hr"), ("Place the wall concrete", "2.5 CY/hr"), ("Place the pad concrete", "2.5 CY/hr"),
     ];
     for (name, at) in hand {
         let its: Vec<_> = rated.iter().filter(|r| r["Line"] == name).collect();

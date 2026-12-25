@@ -86,7 +86,7 @@ check b0 "$(all "$EST" "\$1,308.00   7 lines" "\$1,053.00   6 lines" "\$255.00  
 cp "$J" "$T/clean.json"
 S="$T/sample.json"; "$P" sixteen "$S" --assembled >/dev/null
 EST="$("$P" estimate "$S" 2>&1)"
-check b0s "$(all "$EST" "\$358,570.88   830 lines" "\$20,490.95   44 lines")" "the sample: $(short "$(grep -E 'Job cost|3 Concrete' <<<"$EST")")"
+check b0s "$(all "$EST" "\$354,031.94   830 lines" "\$15,952.01   44 lines")" "the sample: $(short "$(grep -E 'Job cost|3 Concrete' <<<"$EST")")"
 
 # ---- b1
 echo "== b1: the request"
@@ -110,8 +110,8 @@ for r in rows[head + 1:]:
 est = [e for e in csv.DictReader(open(f"{t}/est.csv")) if e["Division"] == "3 Concrete"]
 assert len(body) == len(est) == 44, (len(body), len(est))
 assert [(b["Where"], b["Scope"]) for b in body] == [(e["Element"], e["Line"]) for e in est]
-w = next(b for b in body if b["Where"] == "wall 1" and b["Scope"] == "Form and place the wall")
-assert (w["Quantity"], w["Unit"]) == ("320", "SF"), w
+w = next(b for b in body if b["Where"] == "wall 1" and b["Scope"] == "Place the wall concrete")
+assert (w["Quantity"], w["Unit"]) == ("3.9506", "CY"), w
 assert all(b["Unit"] != "hr" and "hr" not in b["Note"].split() for b in body)
 assert all(b["Unit price"] == b["Amount"] == "" for b in body)
 ours = {e["Unit cost"] for e in est}
@@ -128,7 +128,7 @@ book = [["" if c is None else (f"{c:g}" if isinstance(c, float) and len(f"{c:g}"
 trim = lambda r: r[:max((i + 1 for i, c in enumerate(r) if c), default=0)]
 assert [trim(r) for r in book] == [trim(r) for r in rows], [x for x in zip(book, rows) if trim(x[0]) != trim(x[1])][:2]
 assert not ws.protection.sheet and not any(isinstance(c, str) and c.startswith("=") for r in ws.iter_rows(values_only=True) for c in r)
-print("44 rows, wall 1's labor 320 SF, no price or hour of ours, the six rows under them, 786 left; the workbook the same cells")
+print("44 rows, wall 1's labor 3.9506 CY, no price or hour of ours, the six rows under them, 786 left; the workbook the same cells")
 PY
 )"; RC=$?
 check b1 "$([ $RC = 0 ] && echo yes || echo no)" "$(tail -n 1 <<<"$OUT" | cut -c1-420)"
@@ -148,9 +148,9 @@ BAY=("wall 1/Gypsum board/u=0.60" "wall 1/Hang board/a=300" "wall 1/Paint, two c
 fill "$T/r.csv" "$T/bay.csv" "${BAY[@]}" "Excludes=scaffolding" "Good until=January 30" "Bid by=Dana Cole"
 OUT="$("$P" import bid "$J" "$T/bay.csv" --from "Bay Interiors" 2>&1)"; RC=$?
 check b2 "$([ $RC = 0 ] && all "$OUT" "Bay Interiors" "Division 9, Finishes" "\$1,257.00, the sum of 6 rows" "rows priced: 6" "Not priced: 0" "\$1,053.00" "\$204.00 over" "Assumed" "Bay Interiors, typed on our bid request (bay.csv)")" "exit $RC; $(short "$OUT")"
-fill "$T/r3.csv" "$T/c.csv" "*/*/a=500" "wall 1/Form and place the wall/a=" "wall 1/Form and place the wall/u=4.50"
+fill "$T/r3.csv" "$T/c.csv" "*/*/a=500" "wall 1/Place the wall concrete/a=" "wall 1/Place the wall concrete/u=4.50"
 OUT="$("$P" import bid "$S" "$T/c.csv" --from "Granite Concrete" 2>&1)"; RC=$?
-check b2s "$([ $RC = 0 ] && all "$OUT" "\$22,940.00, the sum of 44 rows" "\$20,490.95" "\$2,449.05 over")" "exit $RC; $(short "$OUT")"
+check b2s "$([ $RC = 0 ] && all "$OUT" "\$21,517.78, the sum of 44 rows" "\$15,952.01" "\$5,565.77 over")" "exit $RC; $(short "$OUT")"
 fill "$T/r.csv" "$T/north.xlsx" "Total=\$1,000.00"
 OUT="$("$P" import bid "$J" "$T/north.xlsx" --from "North Drywall" 2>&1)"; RC=$?
 check b3 "$([ $RC = 0 ] && all "$OUT" "\$1,000.00, his Total" "one Total for the whole" "\$53.00 under")" "exit $RC; $(short "$OUT")"

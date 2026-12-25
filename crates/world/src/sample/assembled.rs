@@ -116,7 +116,7 @@ pub const LABOR: [(&str, &str, &str); 18] = [
     ("Set the window", "2.5 hr/EA", "$56/hr"),
     ("Hang the door", "1.5 hr/EA", "$56/hr"),
     ("Place the footing concrete", "1.5 CY/hr", "$50/hr"),
-    ("Form and place the wall", "12 SF/hr", "$55/hr"),
+    ("Place the wall concrete", "1.5 CY/hr", "$50/hr"),
     // The finish trades (call 410 point 5 (b), contract 410B).
     ("Insulate the wall", "150 SF/hr", "$48/hr"),
     ("Hang and finish the board", "30 SF/hr", "$56/hr"),

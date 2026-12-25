@@ -80,8 +80,8 @@ fn a_request_cut_to_a_division_has_every_line_of_it_and_hours_read_as_the_work()
     let rows = request(&mut job, Some("3"), None);
     // 27 Material, 9 Subcontract, 8 Labor.
     assert_eq!(body(&rows).len(), 44);
-    let wall = body(&rows).iter().find(|r| r[1] == "wall 1" && r[2] == "Form and place the wall").unwrap();
-    assert_eq!((wall[3].as_str(), wall[4].as_str()), ("320", "SF"));
+    let wall = body(&rows).iter().find(|r| r[1] == "wall 1" && r[2] == "Place the wall concrete").unwrap();
+    assert_eq!((wall[3].as_str(), wall[4].as_str()), ("3.9506", "CY"));
     assert!(body(&rows).iter().all(|r| r[4] != "hr" && r[7].is_empty() && r[8].is_empty()));
     let under = head(&rows) + 46;
     assert_eq!(rows[under..under + 6].iter().map(|r| r[0].as_str()).collect::<Vec<_>>(), ["Total", "Includes", "Excludes", "Bid by", "Date", "Good until"]);

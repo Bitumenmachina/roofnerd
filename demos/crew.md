@@ -39,8 +39,8 @@ man-hours to so many; the row gives what one worker does in an hour, to a round 
 | Hang the door, entry; interior | USDA p. 38: exterior 5.5 each, interior 4 each, with frame, trim and hardware | | 5.5 hr/EA; 4 hr/EA |
 | Set the post | USDA p. 39: a plain porch post 1 each | | 1 EA/hr |
 | Place the footing concrete | FM table 8-1, p. 8-3: placed direct into forms 0.40 to the CY | 2.5 | 2.5 CY/hr |
-| Form and place the wall (both faces) | FM table 8-5, p. 8-5: wall forms 4 to 8 ft 10.5 to 100 SF; table 8-1, p. 8-3 | an 8 in wall: 0.105 + 0.0123 CY x 0.40 = 0.110, 9.1 | 9 SF/hr |
-| Form, place and strip (a pad) | FM table 8-2, p. 8-3: a 5 ft x 5 ft x 18 in footing's forms 8.5 to 100 SF; table 8-1, p. 8-3 | 30 SF and 1.389 CY: (2.55 + 0.556) / 1.389 = 2.236 hr/CY, 0.447 | 0.45 CY/hr |
+| Place the wall concrete (call 483: the wall's forms are the one subcontract line) | FM table 8-1, p. 8-3: placed direct into the forms 0.40 man-hour to the CY | the strip footing's | 2.5 CY/hr |
+| Place the pad concrete (call 483: the pad's forms are the one subcontract line) | FM table 8-1, p. 8-3: placed direct into the forms 0.40 man-hour to the CY | the strip footing's | 2.5 CY/hr |
 
 **Not found, and left Unknown** ("no production rate entered"): Shore the floor above; Set the cabinets and tops (the
 guide goes by the cabinet, the row is a whole kitchen); Set the beam (the guide goes by the board foot, and the row does

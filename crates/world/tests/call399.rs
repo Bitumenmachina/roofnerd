@@ -180,9 +180,9 @@ fn the_roof_is_framed_and_the_floor_is_not_framed_twice() {
     assert_eq!(row(Class::Material), Some(125_222.09));
     // Round 3: the four planes' labor is rounded plane by plane and added as shown, one cent over round 2. Round 7: the
     // finish trades' labor, 71 lines.
-    assert_eq!(row(Class::Labor), Some(46_734.56));
-    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(358_570.88));
-    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(425_982.21));
+    assert_eq!(row(Class::Labor), Some(42_195.62));
+    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(354_031.94));
+    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(420_589.94));
 }
 
 #[test]

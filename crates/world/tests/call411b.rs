@@ -75,8 +75,8 @@ fn y21a_the_sample_says_what_buying_whole_adds_material_by_material() {
     assert_eq!(adds.said().as_deref(), Some("16 materials sold whole; not in the price"));
     // Nothing is added to the price: the estimate stays exact (call 411 point 1). Contract 411D: -332.24. Contract 410D: +17.90.
     assert!(near(class(&mut job, Class::Material), 125_222.09));
-    assert!(near(est.job_cost.value.unwrap(), 358_570.88));
-    assert!(near(est.price.value.unwrap(), 425_982.21));
+    assert!(near(est.job_cost.value.unwrap(), 354_031.94));
+    assert!(near(est.price.value.unwrap(), 420_589.94));
 }
 
 #[test]
