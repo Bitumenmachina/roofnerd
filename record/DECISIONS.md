@@ -23296,3 +23296,31 @@ above.
   both. `buildw`'s roof figures move by this call.
 - Point 5, the tabs: the fifth reads "More", with the open page's name
   after it; on a job with no priced line it reads "More: Takeoff".
+
+## Call 488: a floor by its walls goes to their outside face, framed or slab (2026-12-25)
+
+Call 460 point 2 sent a framed floor to its walls' center lines and a
+slab to their outside face, and calls 470 and 476 then had to guess
+which a floor was before its area could be said. Searched
+(`record/research/survey-wall-line-1225.md`, third part): a house's
+area is measured at the outside of its outside walls (ANSI Z765), and
+builders measure to the outside face of the framing; no page measures
+a floor to the center of a wall. With an outside wall now drawn by its
+outside face (call 487), the center line is the one line nobody gave.
+
+1. **A floor laid by its walls goes to the outside face of its outside
+   walls**, slab or framed, on any level. "Center lines" stays a value
+   a person can set and is never what the program picks.
+2. Whether a floor is a slab or framed (calls 470, 476) still decides
+   what it is in the BIM file and what prices it; it no longer moves
+   its edge or its area.
+3. A floor saved as going to center lines, by the program's own pick
+   (Assumed), is worked again to the outside face when the job is next
+   changed, and the reply says the old and the new area; one a person
+   set (Known) is left.
+4. Every sample and demonstration figure that moves, moves once, in
+   the samples' one move; until then the rule of call 460 stands in
+   the program. Contract 488F, issued with that move.
+
+**As built.** Nothing yet: a ruling, written before any expectation
+moves.

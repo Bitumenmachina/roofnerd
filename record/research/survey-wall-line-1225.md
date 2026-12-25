@@ -46,3 +46,18 @@ line a plan's overall dimension is to and the corner a person clicks.
 A wall inside the house is by its center unless the person says
 otherwise. The line a wall was set by is shown where it is drawn and
 is a value of the wall (call 466 point 2 already holds it).
+
+## Which line a floor's area is to (a third search, for call 488)
+
+- ANSI Z765 (square footage of a house): measured at the exterior
+  finished surface of the outside walls; a figure from exterior
+  dimensions is allowed and said as such; reported to the whole square
+  foot: https://www.homeinnovation.com/services/national_standards/square_footage_method_for_calculating ,
+  https://www.homeinnovation.com/services/national_standards/square_footage_method_standard_faq
+- Builders' practice, as users of a house-design program report it:
+  "for every project I've ever been on I have measured to the exterior
+  face of the framing"; a county measured to the outside of the siding:
+  https://chieftalk.chiefarchitect.com/topic/37931-floor-area-to-include-siding/
+- No page found measures a floor to the center lines of its walls. No
+  page found states how a subfloor is taken off; the inference that it
+  is the outside of the floor's frame is the lead's.
