@@ -493,3 +493,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 21742 | Call 460: the slab judge's findings ruled; a floor by its walls stays by its walls (2026-12-25) |
 | 21794 | Call 461: the files judge's findings ruled (2026-12-25) |
 | 21840 | Call 458: every sum takes a line by whether it counts (contract 452A2), as built (2026-12-25) |
+| 21867 | Call 462: three judges on the price and the loop, ruled (2026-12-25) |

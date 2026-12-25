@@ -21863,3 +21863,114 @@ Run by the lead on this tree (with the slab work under it): the model's
 tests (1,000), the command line's (173), the window crate's (151); the
 build; `allowance`, `bids`, `export`, `unitprice`, `lists`, `d4`; the
 plain sample's checksums as they were; the four gates. A checkpoint.
+
+## Call 462: three judges on the price and the loop, ruled (2026-12-25)
+
+Two cloud judges on 1201ff5a (the estimator's seat:
+`record/research/judgment-money-1225.md`, F1 to F16; the project
+manager's and the field's: `record/research/judgment-loop-1225.md`, 1
+to 16) and the first half of a third on 72105b06 (a first takeoff, cold,
+in the window: `record/research/judgment-firstjob-1225.md`; ruled when
+its second half is in). They find; this is what is so.
+
+**A. An allowance is carried by choice. This replaces call 456's rule
+that it ends by itself when every line is priced.** The estimator's
+judge typed lines one at a time: the first priced line ended a $4,320.00
+allowance and dropped the wall to $1,080.00, the next unpriced line put
+it back, and a line with no cost type ended it and was itself in no
+total (F1, F5). The program cannot know when detail is whole; the
+estimator does. Published practice says the same (the survey of
+2026-12-24, part 1: the allowance stands until the selection is made and
+then is replaced, by an act, and the allowance, the final figure and
+the difference are all kept).
+1. A thing with an allowance is carried in the price at its allowance
+   until the estimator says its lines carry it. The program never
+   changes which by itself. Each reply that adds, prices, switches or
+   removes a line under it says in one line what is carried, what the
+   lines come to so far and how many are still to price, and the
+   difference.
+2. "Carry: Allowance / Lines" on the thing (`set <thing> carry lines`,
+   `carry allowance`). Lines is refused while a live line of the thing
+   would not be in the total (no figure, no cost type), naming them:
+   money never leaves the price in silence. The allowance's figure is
+   kept either way, so the difference can always be read (the
+   deliverable's item 6), and it is on the estimate where an estimator
+   looks, not only under `price`.
+3. An allowance is taken off: `set <thing> allowance off`, and said with
+   what the price did. A reply about an allowance of $0.00 or of no
+   figure says how to take it off (F2).
+4. An allowance put on a thing that has lines carries from then, and
+   says so (F14).
+5. A job saved before this, holding an allowance and lines all priced,
+   reads as carried by its lines, as it was priced, and says so once.
+6. The crash on a name that begins with a letter of more than one byte
+   (F4) is mended wherever a name is cut by bytes, not only where it
+   was met.
+7. The estimate's CSV says of each line whether it is in the price; a
+   prior estimate brought in sums only what was, and says how many were
+   not (F7). Removing a thing says every dollar that left with it, its
+   allowance included (F8).
+8. The PM's cost types have an Allowances row and his lines a row for
+   each allowance; the count reads "3 lines and 1 allowance"; a
+   division or cost type whose lines sit under an allowance says so
+   (loop 2).
+9. A bid is set against every row of ours for its scope that has a
+   figure, in the price or not, and says how many of his rows have
+   nothing of ours to compare with; "twice the Estimate" is said only of
+   like for like (F6). This takes back the bid's part of call 458.
+
+**B. The roof and what overlaps.**
+1. A roof takes an allowance by its surface area (F13). A level's or a
+   job's price per SF is owed next and is not in this piece.
+2. What is counted twice is said for allowances as it is for lines: a
+   plane's allowance under its roof's allowance or its roof's line by
+   area; a room's allowance over a floor's (F3, F10). Two lines on one
+   edge are found by the quantity they are worked from, not by their
+   names, and the sentence names the lines that are there (F15).
+3. A line by the roof's area covers its planes only. Its eaves, rakes,
+   hips, valleys and ridge are still listed as not priced until a line
+   by their length is on them or on the roof (F9).
+
+**C. The verify list.** An allowance rides on every value its quantity
+rests on, by the walk lines use (loop 1). Dollars are put on a value
+only when it can move a priced figure; a question that can move none is
+still listed and says so (loop 11). The sheets say their rows share
+lines and give the total counted once (loop 12). A clash the field has
+confirmed is on the PM's sheet and the verify sheet as a finding with
+its dollars, and the riding total says how much now sits on findings
+(loop 5). A Known value shows who measured it, how and on what day;
+`measure` keeps the day (loop 13).
+
+**D. Measuring.** The same measurements leave the same certainty in any
+order, and a reading that agrees leaves no less Known than one that
+differs (loop 4). Measuring a type says how many things it changed, and
+the sheet's row says how many it stands for (loop 7). A wall's length, a
+thing's size and a value that is Unknown each take a reading; the sheet
+says what to write when it is not as drawn (loop 8). A reading over
+twice or under half what was drawn is refused without `--anyway`,
+saying what the price would become (loop 9). `measure` says what the
+price did and what clash came, went or was confirmed, in the field
+sheet's words (loop 10). A type named for its size is renamed when it is
+measured, and the fittings on it are said (loop 14).
+
+**E. Clashes.** A run across the joists goes through them: how many it
+crosses, a hole in each, by the direction the job holds (loop 3). A
+thing standing in a door's opening or in front of it within the door's
+own width is in the door's way, on either side until a hand is given
+(loop 6; call 118 stands: no swing is made up). "Set against" means the
+same on every sheet and is no question on the verify list (loop 15).
+
+**F. Workbooks.** A supplier who quoted none of the lines listed reads
+"no quote" after recalculation, never 0; the recap's cell and what is
+written with it agree (F11).
+
+**G. The command line.** `line` takes `--order`; a refusal never advises
+what the verb cannot take (F12): with contract 461C.
+
+W8 (F16) is contract 452D. The name of before in `show` (loop 16) is
+contract 409N.
+
+Contracts 462A (A1 to A8), 462R (B), 462V (C), 462M (D), 462K (E), 462W
+(F). A9 goes to the builder of 440S1d. The expectations that move with A
+(`demos/allowance.md` and the tests of call 456 that end an allowance by
+pricing its lines) move by this call and no other.
