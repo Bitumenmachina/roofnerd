@@ -336,7 +336,7 @@ pub fn mark(job: &mut Job, paths: &[String], status: WorkStatus, lines: ItsLines
                             let mut named = Vec::new();
                             for l in &had {
                                 let mut t = job.took_of(p, l);
-                                t.amount = estimate.lines.iter().find(|x| x.path == *p && x.description == l.description && !x.off).and_then(|x| x.amount.value);
+                                t.came_to(estimate.lines.iter().find(|x| x.path == *p && x.description == l.description));
                                 if !t.entered.is_empty() || t.amount.is_some() {
                                     named.push(format!("{:?}{}", t.line, t.tail()));
                                 }

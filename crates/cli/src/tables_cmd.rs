@@ -322,7 +322,7 @@ pub(super) fn compared_said(job: &mut buildos_world::Job) -> String {
                 format!("${}", view::figure(x, places as usize))
             };
             let prior_rate = p.unit_cost.map(|x| format!(" at {}", rate(x))).unwrap_or_default();
-            let prior_amount = l.prior_amount.map(|a| format!("{}{}", money(a), if l.worked { " (its quantity times its unit cost)" } else { "" })).unwrap_or_else(|| "no amount".into());
+            let prior_amount = l.prior_amount.map(|a| format!("{}{}", money(a), if l.worked { " (its quantity times its unit cost)" } else { "" })).unwrap_or_else(|| if p.in_price == Some(false) { "not in its price" } else { "no amount" }.into());
             let _ = writeln!(out, "  {}{}", p.description, if l.of > 1 { format!("  ({} lines of the prior estimate go by this name; they are added together)", l.of) } else { String::new() });
             let _ = writeln!(out, "      prior:     {prior_qty}{prior_rate}: {prior_amount}");
             match &l.job {
@@ -367,9 +367,12 @@ pub(super) fn compared_said(job: &mut buildos_world::Job) -> String {
         let unmatched: Vec<&tables::ComparedLine> = c.lines.iter().filter(|l| l.job.is_none()).collect();
         let _ = writeln!(out, "  IN THE PRIOR ESTIMATE AND NOT IN THIS JOB: {}", unmatched.len());
         for l in unmatched {
-            let _ = writeln!(out, "    {}: {}", l.prior.description, l.prior_amount.map(money).unwrap_or_else(|| "no amount".into()));
+            let _ = writeln!(out, "    {}: {}", l.prior.description, l.prior_amount.map(money).unwrap_or_else(|| if l.prior.in_price == Some(false) { "not in its price" } else { "no amount" }.into()));
         }
         let _ = writeln!(out, "  the prior estimate's lines add to {}{}", money(c.prior_total), if c.prior_left_out > 0 { format!(", leaving out {} with no amount", count(c.prior_left_out, "line", "lines")) } else { String::new() });
+        if let Some(said) = &c.prior_not_in_price {
+            let _ = writeln!(out, "  {said}");
+        }
         let job_cost = match est.job_cost.value {
             Some(x) => format!("{}{}", match est.job_cost.status { Status::Known => "", Status::Assumed => "~", Status::Unknown => "?" }, money(x)),
             None => "no figure".to_string(),

@@ -66,6 +66,20 @@ pub struct LoadReport {
     /// Elements whose measures or line quantities in the file did not match what the
     /// geometry gives.
     pub stale: Vec<String>,
+    /// The things of a job saved before the estimator chose what carries an allowance
+    /// whose lines were all priced: carried by their lines, as they were priced (call
+    /// 462). Each by its name. Empty once the job has been saved again.
+    pub carried_by_lines: Vec<String>,
+}
+
+impl LoadReport {
+    /// What is said of them, once: "wall 1 is carried by its lines, as this job was priced
+    /// before". None where there is none.
+    pub fn carried_by_lines_said(&self) -> Option<String> {
+        let many = self.carried_by_lines.len() > 1;
+        let names = if self.carried_by_lines.len() > 4 { format!("{} and {} more", self.carried_by_lines[..3].join(", "), self.carried_by_lines.len() - 3) } else { crate::view::listed(&self.carried_by_lines) };
+        (!self.carried_by_lines.is_empty()).then(|| format!("{names} {} lines, as this job was priced before", if many { "are carried by their" } else { "is carried by its" }))
+    }
 }
 
 pub fn save(job: &mut Job) -> String {
@@ -365,6 +379,8 @@ pub fn load(text: &str) -> Result<(Job, LoadReport), String> {
     let mut file_measures: BTreeMap<String, Measure> = BTreeMap::new();
     let mut file_line_quantities: BTreeMap<String, LineQuantities> = BTreeMap::new();
     let mut file_priced: BTreeMap<String, Priced> = BTreeMap::new();
+    // The things whose allowance does not say what carries it: a job saved before call 462.
+    let mut no_choice: BTreeSet<String> = BTreeSet::new();
     let mut file_solve: BTreeMap<String, SolveState> = BTreeMap::new();
 
     for (i, entry) in root.data.into_iter().enumerate() {
@@ -627,6 +643,9 @@ pub fn load(text: &str) -> Result<(Job, LoadReport), String> {
                     file_line_quantities.insert(path.clone(), parse(&path, &k, v)?);
                 }
                 K_ALLOWANCE => {
+                    if v.get("carry").is_none() {
+                        no_choice.insert(path.clone());
+                    }
                     let c: Allowance = parse(&path, &k, v)?;
                     check::allowance(&path, kind, &c)?;
                     ent.insert(c);
@@ -728,6 +747,19 @@ pub fn load(text: &str) -> Result<(Job, LoadReport), String> {
         }
     }
     report.stale.sort();
+    // An allowance saved before the estimator chose what carries it (call 462): where every
+    // line of its thing that is on had a figure the lines carried it, and still do.
+    for &e in &job.order.clone() {
+        let Some(node) = job.world.get::<Node>(e).filter(|n| no_choice.contains(&n.path)) else { continue };
+        let (path, name) = (node.path.clone(), node.name.clone());
+        if job.world.get::<Priced>(e).and_then(|p| p.0.get("detail")).is_some_and(|d| d.value.is_some()) {
+            if let Some(mut a) = job.world.get::<Allowance>(e).cloned() {
+                a.carry = crate::components::Carry::Lines;
+                job.put(&path, a)?;
+                report.carried_by_lines.push(name);
+            }
+        }
+    }
     Ok((job, report))
 }
 

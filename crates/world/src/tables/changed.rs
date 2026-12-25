@@ -350,8 +350,9 @@ fn follow(job: &mut Job, name: &str, path: &str, old: &Recipe, new: &Recipe, bef
                 None => {
                     let line = cost.lines.remove(at);
                     let figure = job.line_figure(&thing, &line);
-                    let amount = before.and_then(|b| b.lines.iter().find(|l| l.path == thing && l.description == line.description && !l.off)).and_then(|l| l.amount.value);
-                    off.push(Took { line: line.description.clone(), entered: entered_on(&line, Some(o), figure.as_deref()), amount });
+                    let mut took = Took { line: line.description.clone(), entered: entered_on(&line, Some(o), figure.as_deref()), ..Took::default() };
+                    took.came_to(before.and_then(|b| b.lines.iter().find(|l| l.path == thing && l.description == line.description && !l.off)));
+                    off.push(took);
                 }
             }
         }

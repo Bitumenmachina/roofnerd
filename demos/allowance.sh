@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# An allowance stands until its thing's detail is whole (DECISIONS.md call 452, W1): the
+# An allowance stands until the estimator says its thing's lines carry it (DECISIONS.md
+# call 462, which changed call 452, W1: until its detail was whole): the
 # shed, the steps and the figures are in demos/allowance.md, written before they were
 # built. Drawn from an empty job at the command line; every price is made up.
 # Run from the root:  demos/allowance.sh     BUILDOS_BIN=<a folder holding a built buildos> uses that one and builds nothing.
@@ -91,9 +92,14 @@ files a4 4320.00
 echo "== a5. All of it priced"
 SAID="$(price_line "$W1" "Hang siding" 60)"
 est
+is a5 "$(row "$EST" "Job cost")" '$4,320.00' "priced, and nothing said of what carries it: the job cost is"
+has a5 "$SAID" "wall 1's allowance of \$4,320.00 stands: every line priced, \$1,440.00, \$2,880.00 under it"
+SAID="$("$P" set "$J" "$W1" carry lines 2>&1)"
+est
 is a5 "$(row "$EST" "Job cost")" '$1,440.00' "the job cost is"
 is a5 "$(row "$EST" "PRICE")" '$1,742.40' "the price is"
-has a5 "$SAID" "Wall 1's allowance of \$4,320.00 is no longer carried in the price: it is priced by its cost lines now."
+has a5 "$SAID" "the job cost was \$4,320.00 and is now \$1,440.00"
+has a5 "$SAID" "wall 1 is carried by its lines, \$1,440.00: \$2,880.00 under its allowance of \$4,320.00"
 has a5 "$("$P" price "$J")" "the detail is \$2,880.00 under the allowance (-66.67 %)"
 hasnt a5 "$EST" "stands:"
 
@@ -118,8 +124,12 @@ echo "== a8. The rest priced, the labor switched off"
 price_line "$W2" "House wrap" 0.50 >/dev/null
 SAID="$("$P" labor "$J" "$W2" off --line "Hang siding" 2>&1)"
 est
+is a8 "$(row "$EST" "Job cost")" '$3,240.00' "nothing said of what carries wall 2: the job cost is"
+has a8 "$SAID" "wall 2's allowance of \$1,800.00 stands: every line priced, \$585.00, \$1,215.00 under it"
+SAID="$("$P" set "$J" "$W2" carry lines 2>&1)"
+est
 is a8 "$(row "$EST" "Job cost")" '$2,025.00' "the job cost is"
-has a8 "$SAID" "Wall 2's allowance of \$1,800.00 is no longer carried in the price"
+has a8 "$SAID" "wall 2 is carried by its lines, \$585.00: \$1,215.00 under its allowance of \$1,800.00"
 
 echo "== a9. What rides on the questions for the field"
 # The two walls as they were at a7, everything typed on them scaled off a plan.
@@ -142,4 +152,4 @@ hasnt a9 "$VIF" '$2,340.00'
 
 echo
 if [ "$FAILS" -gt 0 ]; then echo "FAIL: $FAILS of the checks above"; exit 1; fi
-echo "PASS: an allowance stands until its thing is priced whole"
+echo "PASS: an allowance stands until its lines carry it"

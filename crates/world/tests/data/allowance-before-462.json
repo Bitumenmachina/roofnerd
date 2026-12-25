@@ -1,0 +1,903 @@
+{
+  "header": {
+    "id": "plumbline/a-made-up-shed-not-a-real-job",
+    "ifcxVersion": "ifcx_alpha",
+    "dataVersion": "1.0.0",
+    "author": "plumbline",
+    "timestamp": "2026-12-25"
+  },
+  "imports": [],
+  "schemas": {
+    "pl::allowance": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::class": {
+      "value": {
+        "dataType": "String"
+      }
+    },
+    "pl::condition": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::connectors": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::cost": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::drawing": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::fitting": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::floor": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::floor_type": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::footprint": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::height": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::in_system": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::item": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::job": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::level": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::line_quantities": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::markup": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::material": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::measure": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::opening": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::opening_type": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::outline": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::pitch": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::placed": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::priced": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::prior": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::recipe": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::room": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::room_line": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::run": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::schedule": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::segment": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::segment_type": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::solve": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::solved": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::supply": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::system": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::taper": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::wall": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::wall_type": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "pl::work": {
+      "value": {
+        "dataType": "Object"
+      }
+    }
+  },
+  "data": [
+    {
+      "path": "job-0001",
+      "children": {
+        "Main": "level-0003",
+        "Outside, 6 in": "type-0004",
+        "Siding wall": "condition-0002"
+      },
+      "attributes": {
+        "pl::class": "Job",
+        "pl::job": {
+          "title": "A made-up shed (not a real job)",
+          "length_unit": "ft",
+          "next_id": 7
+        },
+        "pl::markup": {
+          "overhead": {
+            "value": 10.0,
+            "unit": "%",
+            "status": "Known",
+            "source": "made-up"
+          },
+          "profit": {
+            "value": 10.0,
+            "unit": "%",
+            "status": "Known",
+            "source": "made-up"
+          }
+        }
+      }
+    },
+    {
+      "path": "condition-0002",
+      "attributes": {
+        "pl::class": "Condition",
+        "pl::recipe": {
+          "applies_to": [
+            "Wall"
+          ],
+          "cost": {
+            "code": {
+              "value": null,
+              "status": "Unknown",
+              "source": "not coded"
+            },
+            "lines": [
+              {
+                "description": "Lap siding",
+                "quantity": "net_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              },
+              {
+                "description": "House wrap",
+                "quantity": "net_area",
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/SF",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Material",
+                "division": 7
+              },
+              {
+                "description": "Hang siding",
+                "quantity": "net_area",
+                "order": {
+                  "unit": "hr",
+                  "factor": {
+                    "value": 40.0,
+                    "unit": "SF/hr",
+                    "status": "Known",
+                    "source": "made-up"
+                  },
+                  "round_up": false
+                },
+                "unit_cost": {
+                  "value": null,
+                  "unit": "$/hr",
+                  "status": "Unknown",
+                  "source": "no price entered"
+                },
+                "class": "Labor",
+                "division": 7
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "level-0003",
+      "children": {
+        "wall 1": "wall-0005",
+        "wall 2": "wall-0006"
+      },
+      "attributes": {
+        "pl::class": "Storey",
+        "pl::level": {
+          "elevation": {
+            "value": 0.0,
+            "unit": "ft",
+            "status": "Known",
+            "source": "made-up"
+          },
+          "height": {
+            "value": 9.0,
+            "unit": "ft",
+            "status": "Known",
+            "source": "made-up"
+          }
+        }
+      }
+    },
+    {
+      "path": "type-0004",
+      "attributes": {
+        "pl::class": "Type",
+        "pl::wall_type": {
+          "thickness": {
+            "value": 6.0,
+            "unit": "in",
+            "status": "Known",
+            "source": "made-up"
+          }
+        }
+      }
+    },
+    {
+      "path": "wall-0005",
+      "attributes": {
+        "pl::allowance": {
+          "rate": {
+            "value": 24.0,
+            "unit": "$/SF",
+            "status": "Known",
+            "source": "made-up"
+          }
+        },
+        "pl::class": "Wall",
+        "pl::condition": {
+          "value": "Siding wall",
+          "status": "Known",
+          "source": "made-up"
+        },
+        "pl::cost": {
+          "code": {
+            "value": null,
+            "status": "Unknown",
+            "source": "not coded"
+          },
+          "lines": [
+            {
+              "description": "Lap siding",
+              "quantity": "net_area",
+              "unit_cost": {
+                "value": 6.0,
+                "unit": "$/SF",
+                "status": "Known",
+                "source": "made-up"
+              },
+              "class": "Material",
+              "division": 7
+            },
+            {
+              "description": "House wrap",
+              "quantity": "net_area",
+              "unit_cost": {
+                "value": 0.5,
+                "unit": "$/SF",
+                "status": "Known",
+                "source": "made-up"
+              },
+              "class": "Material",
+              "division": 7
+            },
+            {
+              "description": "Hang siding",
+              "quantity": "net_area",
+              "order": {
+                "unit": "hr",
+                "factor": {
+                  "value": 40.0,
+                  "unit": "SF/hr",
+                  "status": "Known",
+                  "source": "made-up"
+                },
+                "round_up": false
+              },
+              "unit_cost": {
+                "value": 60.0,
+                "unit": "$/hr",
+                "status": "Known",
+                "source": "made-up"
+              },
+              "class": "Labor",
+              "division": 7
+            }
+          ]
+        },
+        "pl::line_quantities": {
+          "Hang siding": {
+            "quantity": {
+              "value": 180.0,
+              "unit": "SF",
+              "status": "Known",
+              "formula": "net_area",
+              "inputs": [
+                "wall-0005#pl::measure"
+              ]
+            },
+            "order": {
+              "value": 4.5,
+              "unit": "hr",
+              "status": "Known",
+              "formula": "quantity ÷ factor",
+              "inputs": [
+                "wall-0005#pl::cost",
+                "wall-0005#pl::condition"
+              ]
+            },
+            "extension": {
+              "value": 270.0,
+              "unit": "$",
+              "status": "Known",
+              "formula": "order × unit_cost",
+              "inputs": [
+                "wall-0005#pl::cost",
+                "wall-0005#pl::condition"
+              ]
+            }
+          },
+          "House wrap": {
+            "quantity": {
+              "value": 180.0,
+              "unit": "SF",
+              "status": "Known",
+              "formula": "net_area",
+              "inputs": [
+                "wall-0005#pl::measure"
+              ]
+            },
+            "extension": {
+              "value": 90.0,
+              "unit": "$",
+              "status": "Known",
+              "formula": "quantity × unit_cost",
+              "inputs": [
+                "wall-0005#pl::cost",
+                "wall-0005#pl::condition"
+              ]
+            }
+          },
+          "Lap siding": {
+            "quantity": {
+              "value": 180.0,
+              "unit": "SF",
+              "status": "Known",
+              "formula": "net_area",
+              "inputs": [
+                "wall-0005#pl::measure"
+              ]
+            },
+            "extension": {
+              "value": 1080.0,
+              "unit": "$",
+              "status": "Known",
+              "formula": "quantity × unit_cost",
+              "inputs": [
+                "wall-0005#pl::cost",
+                "wall-0005#pl::condition"
+              ]
+            }
+          }
+        },
+        "pl::measure": {
+          "face_area": {
+            "value": 180.0,
+            "unit": "SF",
+            "status": "Known",
+            "formula": "plan_length × height",
+            "inputs": [
+              "wall-0005#pl::wall"
+            ]
+          },
+          "height": {
+            "value": 9.0,
+            "unit": "ft",
+            "status": "Known",
+            "formula": "height",
+            "inputs": [
+              "wall-0005#pl::wall"
+            ]
+          },
+          "net_area": {
+            "value": 180.0,
+            "unit": "SF",
+            "status": "Known",
+            "formula": "face_area − opening_area",
+            "inputs": [
+              "wall-0005#pl::wall"
+            ]
+          },
+          "opening_area": {
+            "value": 0.0,
+            "unit": "SF",
+            "status": "Known",
+            "formula": "the openings in this wall (it has none)",
+            "inputs": []
+          },
+          "plan_length": {
+            "value": 20.0,
+            "unit": "LF",
+            "status": "Known",
+            "formula": "length of the wall's line on the plan",
+            "inputs": [
+              "wall-0005#pl::wall"
+            ]
+          },
+          "thickness": {
+            "value": 0.5,
+            "unit": "ft",
+            "status": "Known",
+            "formula": "the thickness its type gives",
+            "inputs": [
+              "wall-0005#pl::wall",
+              "type-0004#pl::wall_type"
+            ]
+          }
+        },
+        "pl::priced": {
+          "allowance": {
+            "value": 4320.0,
+            "unit": "$",
+            "status": "Known",
+            "formula": "net_area × allowance rate",
+            "inputs": [
+              "wall-0005#pl::measure",
+              "wall-0005#pl::allowance"
+            ]
+          },
+          "detail": {
+            "value": 1440.0,
+            "unit": "$",
+            "status": "Known",
+            "formula": "its 3 cost lines' extensions, added up",
+            "inputs": [
+              "wall-0005#pl::line_quantities"
+            ]
+          },
+          "detail_rate": {
+            "value": 8.0,
+            "unit": "$/SF",
+            "status": "Known",
+            "formula": "detail ÷ net_area",
+            "inputs": [
+              "wall-0005#pl::measure",
+              "wall-0005#pl::line_quantities"
+            ]
+          },
+          "difference": {
+            "value": -2880.0,
+            "unit": "$",
+            "status": "Known",
+            "formula": "detail − allowance",
+            "inputs": [
+              "wall-0005#pl::priced"
+            ]
+          },
+          "difference_percent": {
+            "value": -66.6667,
+            "unit": "%",
+            "status": "Known",
+            "formula": "difference ÷ allowance × 100",
+            "inputs": [
+              "wall-0005#pl::priced"
+            ]
+          }
+        },
+        "pl::wall": {
+          "type": {
+            "value": "type-0004",
+            "status": "Known",
+            "source": "made-up"
+          },
+          "line": {
+            "value": [[0.0, 0.0], [20.0, 0.0]],
+            "unit": "ft",
+            "status": "Known",
+            "source": "made-up"
+          },
+          "height": {
+            "value": 9.0,
+            "unit": "ft",
+            "status": "Known",
+            "source": "made-up"
+          }
+        }
+      }
+    },
+    {
+      "path": "wall-0006",
+      "attributes": {
+        "pl::allowance": {
+          "rate": {
+            "value": 20.0,
+            "unit": "$/SF",
+            "status": "Known",
+            "source": "made-up"
+          }
+        },
+        "pl::class": "Wall",
+        "pl::condition": {
+          "value": "Siding wall",
+          "status": "Known",
+          "source": "made-up"
+        },
+        "pl::cost": {
+          "code": {
+            "value": null,
+            "status": "Unknown",
+            "source": "not coded"
+          },
+          "lines": [
+            {
+              "description": "Lap siding",
+              "quantity": "net_area",
+              "unit_cost": {
+                "value": 6.0,
+                "unit": "$/SF",
+                "status": "Known",
+                "source": "made-up"
+              },
+              "class": "Material",
+              "division": 7
+            },
+            {
+              "description": "House wrap",
+              "quantity": "net_area",
+              "unit_cost": {
+                "value": null,
+                "unit": "$/SF",
+                "status": "Unknown",
+                "source": "no price entered"
+              },
+              "class": "Material",
+              "division": 7
+            },
+            {
+              "description": "Hang siding",
+              "quantity": "net_area",
+              "order": {
+                "unit": "hr",
+                "factor": {
+                  "value": 40.0,
+                  "unit": "SF/hr",
+                  "status": "Known",
+                  "source": "made-up"
+                },
+                "round_up": false
+              },
+              "unit_cost": {
+                "value": null,
+                "unit": "$/hr",
+                "status": "Unknown",
+                "source": "no price entered"
+              },
+              "class": "Labor",
+              "division": 7
+            }
+          ]
+        },
+        "pl::line_quantities": {
+          "Hang siding": {
+            "quantity": {
+              "value": 90.0,
+              "unit": "SF",
+              "status": "Known",
+              "formula": "net_area",
+              "inputs": [
+                "wall-0006#pl::measure"
+              ]
+            },
+            "order": {
+              "value": 2.25,
+              "unit": "hr",
+              "status": "Known",
+              "formula": "quantity ÷ factor",
+              "inputs": [
+                "wall-0006#pl::cost",
+                "wall-0006#pl::condition"
+              ]
+            },
+            "extension": {
+              "value": null,
+              "unit": "$",
+              "status": "Unknown",
+              "formula": "order × unit_cost",
+              "inputs": [
+                "wall-0006#pl::cost",
+                "wall-0006#pl::condition"
+              ],
+              "note": "the line has no price (no price entered)"
+            }
+          },
+          "House wrap": {
+            "quantity": {
+              "value": 90.0,
+              "unit": "SF",
+              "status": "Known",
+              "formula": "net_area",
+              "inputs": [
+                "wall-0006#pl::measure"
+              ]
+            },
+            "extension": {
+              "value": null,
+              "unit": "$",
+              "status": "Unknown",
+              "formula": "quantity × unit_cost",
+              "inputs": [
+                "wall-0006#pl::cost",
+                "wall-0006#pl::condition"
+              ],
+              "note": "the line has no price (no price entered)"
+            }
+          },
+          "Lap siding": {
+            "quantity": {
+              "value": 90.0,
+              "unit": "SF",
+              "status": "Known",
+              "formula": "net_area",
+              "inputs": [
+                "wall-0006#pl::measure"
+              ]
+            },
+            "extension": {
+              "value": 540.0,
+              "unit": "$",
+              "status": "Known",
+              "formula": "quantity × unit_cost",
+              "inputs": [
+                "wall-0006#pl::cost",
+                "wall-0006#pl::condition"
+              ]
+            }
+          }
+        },
+        "pl::measure": {
+          "face_area": {
+            "value": 90.0,
+            "unit": "SF",
+            "status": "Known",
+            "formula": "plan_length × height",
+            "inputs": [
+              "wall-0006#pl::wall"
+            ]
+          },
+          "height": {
+            "value": 9.0,
+            "unit": "ft",
+            "status": "Known",
+            "formula": "height",
+            "inputs": [
+              "wall-0006#pl::wall"
+            ]
+          },
+          "net_area": {
+            "value": 90.0,
+            "unit": "SF",
+            "status": "Known",
+            "formula": "face_area − opening_area",
+            "inputs": [
+              "wall-0006#pl::wall"
+            ]
+          },
+          "opening_area": {
+            "value": 0.0,
+            "unit": "SF",
+            "status": "Known",
+            "formula": "the openings in this wall (it has none)",
+            "inputs": []
+          },
+          "plan_length": {
+            "value": 10.0,
+            "unit": "LF",
+            "status": "Known",
+            "formula": "length of the wall's line on the plan",
+            "inputs": [
+              "wall-0006#pl::wall"
+            ]
+          },
+          "thickness": {
+            "value": 0.5,
+            "unit": "ft",
+            "status": "Known",
+            "formula": "the thickness its type gives",
+            "inputs": [
+              "wall-0006#pl::wall",
+              "type-0004#pl::wall_type"
+            ]
+          }
+        },
+        "pl::priced": {
+          "allowance": {
+            "value": 1800.0,
+            "unit": "$",
+            "status": "Known",
+            "formula": "net_area × allowance rate",
+            "inputs": [
+              "wall-0006#pl::measure",
+              "wall-0006#pl::allowance"
+            ]
+          },
+          "detail": {
+            "value": null,
+            "unit": "$",
+            "status": "Unknown",
+            "formula": "its 3 cost lines' extensions, added up",
+            "inputs": [
+              "wall-0006#pl::line_quantities"
+            ],
+            "note": "the detail is not whole: 2 of its 3 lines cannot be extended. \"House wrap\": the line has no price (no price entered), and 1 more"
+          },
+          "detail_rate": {
+            "value": null,
+            "unit": "$/SF",
+            "status": "Unknown",
+            "formula": "detail ÷ net_area",
+            "inputs": [
+              "wall-0006#pl::measure",
+              "wall-0006#pl::line_quantities"
+            ],
+            "note": "the detail is not whole: 2 of its 3 lines cannot be extended. \"House wrap\": the line has no price (no price entered), and 1 more"
+          },
+          "difference": {
+            "value": null,
+            "unit": "$",
+            "status": "Unknown",
+            "formula": "detail − allowance",
+            "inputs": [
+              "wall-0006#pl::priced"
+            ],
+            "note": "the detail is not whole: 2 of its 3 lines cannot be extended. \"House wrap\": the line has no price (no price entered), and 1 more"
+          },
+          "difference_percent": {
+            "value": null,
+            "unit": "%",
+            "status": "Unknown",
+            "formula": "difference ÷ allowance × 100",
+            "inputs": [
+              "wall-0006#pl::priced"
+            ],
+            "note": "the detail is not whole: 2 of its 3 lines cannot be extended. \"House wrap\": the line has no price (no price entered), and 1 more"
+          }
+        },
+        "pl::wall": {
+          "type": {
+            "value": "type-0004",
+            "status": "Known",
+            "source": "made-up"
+          },
+          "line": {
+            "value": [[0.0, 10.0], [10.0, 10.0]],
+            "unit": "ft",
+            "status": "Known",
+            "source": "made-up"
+          },
+          "height": {
+            "value": 9.0,
+            "unit": "ft",
+            "status": "Known",
+            "source": "made-up"
+          }
+        }
+      }
+    }
+  ]
+}

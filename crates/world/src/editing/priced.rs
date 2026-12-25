@@ -515,7 +515,7 @@ fn priced_as(job: &mut Job, by: PricedBy, assembly: Option<&str>) -> Result<Rule
                         for l in &goes {
                             let theirs_line = r.cost.lines.iter().find(|o| o.description == l.description);
                             let fig = job.line_figure(&thing, l);
-                            gone.push(crate::entered::Took { line: l.description.clone(), entered: crate::entered::entered_on_item(l, theirs_line, fig.as_deref(), None), amount: None });
+                            gone.push(crate::entered::Took { line: l.description.clone(), entered: crate::entered::entered_on_item(l, theirs_line, fig.as_deref(), None), amount: None, ..Default::default() });
                         }
                         cost.lines.retain(|l| !goes.iter().any(|g| g.description == l.description));
                         let mut ent = job.world.entity_mut(te);
@@ -532,7 +532,7 @@ fn priced_as(job: &mut Job, by: PricedBy, assembly: Option<&str>) -> Result<Rule
             match step() {
                 Ok(taken) => {
                     for mut took in taken {
-                        took.amount = before_estimate.as_ref().and_then(|b| b.lines.iter().find(|l| l.path == thing && l.description == took.line && !l.off)).and_then(|l| l.amount.value);
+                        took.came_to(before_estimate.as_ref().and_then(|b| b.lines.iter().find(|l| l.path == thing && l.description == took.line)));
                         out.took.push((thing.clone(), took));
                     }
                     out.followed.push(thing.clone());

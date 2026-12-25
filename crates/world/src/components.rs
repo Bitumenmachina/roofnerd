@@ -971,6 +971,20 @@ pub const K_PRICED: &str = "pl::priced";
 #[serde(deny_unknown_fields)]
 pub struct Allowance {
     pub rate: Val<f64>,
+    /// Which carries the thing in the price: this allowance, or its cost lines. The
+    /// estimator's choice, and never changed by the program (call 462). A job saved before
+    /// there was a choice does not have it, and `file::load` settles it once.
+    #[serde(default)]
+    pub carry: Carry,
+}
+
+/// What carries a thing that has an allowance in the price ("Carry: Allowance / Lines").
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Carry {
+    #[default]
+    Allowance,
+    Lines,
 }
 
 /// `pl::priced`: what the element comes to, both ways, by name: `allowance` (its figure

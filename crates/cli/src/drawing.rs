@@ -627,6 +627,9 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
                 Some(went) => format!("removed {}\n  {went}", gone.join(", ")),
                 None => format!("removed {}", gone.join(", ")),
             };
+            if let Some(moved) = view::went_and_moved_said(&before, &mut job) {
+                said.push_str(&format!("\n  {moved}"));
+            }
             if let Some(against) = against {
                 said.push_str(&format!("\n  {against}"));
             }

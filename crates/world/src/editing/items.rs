@@ -398,7 +398,7 @@ pub fn item_priced_as(job: &mut Job, item: &str, assembly: Option<&str>) -> Resu
                             // Against the line as the old assembly wrote it; the item line is the assembly's one made of the material.
                             let theirs_line = if l.of_material && check::same_name(&l.description, &name) { item_line_of(r).and_then(|w| r.cost.lines.iter().find(|o| o.description == w)) } else { r.cost.lines.iter().find(|o| o.description == l.description) };
                             let fig = job.line_figure(&thing, l);
-                            gone.push(crate::entered::Took { line: l.description.clone(), entered: crate::entered::entered_on_item(l, theirs_line, fig.as_deref(), it.division), amount: None });
+                            gone.push(crate::entered::Took { line: l.description.clone(), entered: crate::entered::entered_on_item(l, theirs_line, fig.as_deref(), it.division), amount: None, ..Default::default() });
                         }
                         cost.lines.retain(|l| !goes.iter().any(|g| g.description == l.description));
                         let mut ent = job.world.entity_mut(te);
@@ -423,7 +423,7 @@ pub fn item_priced_as(job: &mut Job, item: &str, assembly: Option<&str>) -> Resu
                         // What was on it, by the line as it was before; the item line is called by the item's name.
                         let is_item_line = word.as_deref() == Some(took.line.as_str()) || (name == took.line);
                         let before_name = if is_item_line { name.clone() } else { took.line.clone() };
-                        took.amount = before_estimate.lines.iter().find(|l| l.path == thing && l.description == before_name && !l.off).and_then(|l| l.amount.value);
+                        took.came_to(before_estimate.lines.iter().find(|l| l.path == thing && l.description == before_name));
                         took.line = before_name;
                         out.took.push((thing.clone(), took));
                     }

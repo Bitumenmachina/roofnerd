@@ -219,8 +219,8 @@ pub(super) fn price(job: &mut buildos_world::Job) -> String {
         if let Some(d) = e.detail.as_ref().filter(|d| d.value.is_none() || !d.note.is_empty()) {
             let _ = writeln!(out, "      {} {}", if d.value.is_none() { "?" } else { "!" }, d.note);
         }
-        // An allowance over lines not all priced is the thing's price until they are.
-        if let Some(said) = e.stands_said() {
+        // Which of the two is the thing's price (call 462).
+        if let Some(said) = e.carry_said() {
             let _ = writeln!(out, "      ! {said}");
         }
         // A detail with a figure and no rate: the rate was refused, and says why.
@@ -346,7 +346,7 @@ pub(super) fn estimate_by_item(job: &mut buildos_world::Job) -> String {
     let mut out = String::from("flags:  ~ Assumed    ? Unknown    (no mark) Known\n");
     let items = est.by_item();
     let standing = |out: &mut String| {
-        for said in &est.allowances_standing {
+        for said in est.allowances_standing.iter().chain(&est.carried_by_lines) {
             let _ = writeln!(out, "  ! {said}");
         }
     };
@@ -520,6 +520,9 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
         if c.total.value.is_some() && !c.total.left_out.is_empty() {
             let _ = writeln!(out, "  {:<20}{:>14}   ? leaves out {} of this cost type with no figure yet", "", "", view::so_many(c.total.left_out.len(), "line"));
         }
+        if let Some(said) = est.under_allowance_said(|l| l.class == Some(c.class)) {
+            let _ = writeln!(out, "  {:<20}{:>14}   ! {said}", "", "");
+        }
         if let Some(said) = c.hours_unpriced_said() {
             let _ = writeln!(out, "  {:<20}{:>14}   ? {said}: in neither the dollars nor the hours above", "", "");
         }
@@ -543,14 +546,7 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
     }
     match est.job_cost.value {
         Some(x) => {
-            // An allowance carried in it is not a line, and is counted as what it is.
-            let lines = est.job_cost.members - est.allowances.members;
-            let carried = match est.allowances.members {
-                0 => String::new(),
-                1 => " and 1 allowance".to_string(),
-                n => format!(" and {n} allowances"),
-            };
-            let _ = writeln!(out, "  {:<20}{:>14}   {} line{}{carried}", "Job cost", format!("{}{}", est.job_cost.status.flag().trim_end(), money(x)), lines, if lines == 1 { "" } else { "s" });
+            let _ = writeln!(out, "  {:<20}{:>14}   {}", "Job cost", format!("{}{}", est.job_cost.status.flag().trim_end(), money(x)), est.job_cost_over_said());
         }
         None => {
             let _ = writeln!(out, "  {:<20}{:>14}   no line with a cost type comes to a figure", "Job cost", "none");
@@ -602,7 +598,7 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
     if let Some(said) = pricing.allowances_alone_said() {
         let _ = writeln!(out, "  ! {said}");
     }
-    for said in &est.allowances_standing {
+    for said in est.allowances_standing.iter().chain(&est.carried_by_lines) {
         let _ = writeln!(out, "  ! {said}");
     }
     for (_, said) in buildos_world::hidden::cautions(&mut job.world) {
@@ -637,6 +633,9 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
             let _ = writeln!(out, "  {name:<36}{said:>14}   {}", if d.total.members == 0 { String::new() } else { lines(d.total.members) });
             for (who, why) in &d.total.left_out {
                 let _ = writeln!(out, "      ? left out: {who}: {why}");
+            }
+            if let Some(said) = est.under_allowance_said(|l| l.division == Some(d.division)) {
+                let _ = writeln!(out, "      ! {said}");
             }
         }
         // The sixteen together: no surer than the least sure division, and saying how

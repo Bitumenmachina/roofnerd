@@ -297,7 +297,7 @@ impl Job {
         };
         let e = self.find(path).ok_or_else(|| format!("no element {path}"))?;
         let kind = *self.world.get::<Kind>(e).ok_or_else(|| format!("{path} has no kind"))?;
-        let on_element = matches!(field, "pitch" | "height" | "eave_height" | "condition" | "wbs" | "allowance" | "material" | "overhead" | "profit" | "price" | "bearing" | "in_the_wall") || (field == "order" && kind == Kind::Material) || (field == "type" && kind.is_framing()) || (matches!(field, "joists_span" | "joists_bear_on") && kind == Kind::Floor);
+        let on_element = matches!(field, "pitch" | "height" | "eave_height" | "condition" | "wbs" | "allowance" | "carry" | "material" | "overhead" | "profit" | "price" | "bearing" | "in_the_wall") || (field == "order" && kind == Kind::Material) || (field == "type" && kind.is_framing()) || (matches!(field, "joists_span" | "joists_bear_on") && kind == Kind::Floor);
         if line.is_some() && on_element {
             return Err(format!("{field} belongs to the element, not to one of its cost lines; leave --line off"));
         }
@@ -538,11 +538,37 @@ impl Job {
                 let Some((_, unit)) = kind.priced_by() else {
                     return Err(format!("{path}: {kind:#} cannot carry an allowance; it has no area or length a rate could be on"));
                 };
+                // Taken off (call 462 point 3): the thing has no allowance, which is not one of $0.00.
+                if value.is_some_and(|text| text.trim().eq_ignore_ascii_case("off")) {
+                    if self.world.entity_mut(e).take::<Allowance>().is_none() {
+                        return Err(format!("{path} has no allowance to take off"));
+                    }
+                    return Ok(None);
+                }
                 let per = format!("$/{unit}");
-                let rate = value.map(|text| units::parse_price(text, &per)).transpose()?;
-                let new = Allowance { rate: Val { value: rate, unit: per, status, source: source.into() } };
+                let rate = value.map(|text| units::parse_price(text, &per)).transpose().map_err(|why| format!("{why}; an allowance is taken off with: off"))?;
+                // One put on carries from then, whatever lines the thing has; one changed is carried as it was (point 4).
+                let carry = self.world.get::<Allowance>(e).map(|a| a.carry).unwrap_or_default();
+                let new = Allowance { rate: Val { value: rate, unit: per, status, source: source.into() }, carry };
                 check::allowance(path, kind, &new)?;
                 self.world.entity_mut(e).insert(new);
+            }
+            // Which carries the thing in the price: its allowance or its lines (call 462 point 2).
+            "carry" => {
+                let carry = match value.map(|v| v.trim().to_ascii_lowercase()).as_deref() {
+                    Some("allowance") => Carry::Allowance,
+                    Some("lines") => Carry::Lines,
+                    _ => return Err(format!("carry takes allowance or lines: what carries {path} in the price")),
+                };
+                let Some(mut a) = self.world.get::<Allowance>(e).cloned() else {
+                    return Err(format!("{path} has no allowance: its lines carry it"));
+                };
+                if carry == Carry::Lines && a.carry != Carry::Lines {
+                    self.derive();
+                    crate::view::lines_can_carry(self, path)?;
+                }
+                a.carry = carry;
+                self.world.entity_mut(e).insert(a);
             }
             _ => {
                 let new = WorkCode { wbs: text() };
@@ -790,7 +816,7 @@ impl Job {
             return Err(if matches!(field, "stretch_out" | "quantity" | "waste" | "order" | "unit_cost") {
                 format!("{path} has no cost line to set a {field} on")
             } else {
-                format!("{field:?} is not a field that can be set on {path}; an element takes pitch, height, eave_height, assembly, wbs or allowance, a wall also takes bearing (bearing or not bearing) and in the wall (what runs in it), a roof drawn from its footprint takes edge:<n> (a pitch, or gable) and move:<n>, and a cost line takes stretch_out, quantity, waste, order, unit_cost, made_of or a value its formula names")
+                format!("{field:?} is not a field that can be set on {path}; an element takes pitch, height, eave_height, assembly, wbs, allowance or carry (allowance or lines), a wall also takes bearing (bearing or not bearing) and in the wall (what runs in it), a roof drawn from its footprint takes edge:<n> (a pitch, or gable) and move:<n>, and a cost line takes stretch_out, quantity, waste, order, unit_cost, made_of or a value its formula names")
             });
         };
         let mut new = cost.clone();
@@ -1160,7 +1186,7 @@ impl Job {
             .map(|l| {
                 let theirs = old.and_then(|r| r.2.cost.lines.iter().find(|o| o.description == l.description));
                 let fig = lines::read(&on, l).ok().and_then(|r| r.worked.value.map(|v| format!("{} {}", crate::view::figure2(v), r.unit)));
-                crate::entered::Took { line: l.description.clone(), entered: crate::entered::entered_on_item(l, theirs, fig.as_deref(), trade), amount: None }
+                crate::entered::Took { line: l.description.clone(), entered: crate::entered::entered_on_item(l, theirs, fig.as_deref(), trade), amount: None, ..Default::default() }
             })
             .collect();
         cost.lines.retain(|l| !taken.contains(&l.description));
@@ -1282,7 +1308,7 @@ impl Job {
         let from_item: Option<String> = self.find(path).and_then(|e| self.world.get::<crate::Placed>(e)).and_then(|p| p.item.clone());
         let trade = from_item.and_then(|i| self.find(&i)).and_then(|ie| self.world.get::<crate::Item>(ie).and_then(|i| i.division));
         let fig = self.line_figure(path, l);
-        crate::entered::Took { line: l.description.clone(), entered: crate::entered::entered_on_item(l, theirs.as_ref(), fig.as_deref(), trade), amount: None }
+        crate::entered::Took { line: l.description.clone(), entered: crate::entered::entered_on_item(l, theirs.as_ref(), fig.as_deref(), trade), amount: None, ..Default::default() }
     }
 
     /// A line as a figure with its unit ("7 EA"), as it comes out on the thing it is on: None where it comes to none.
