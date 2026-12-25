@@ -52,6 +52,7 @@ export APP="$APP" T="$T" OUT="$OUT/$1" ICD="$ICD" JOB="$2" NAME="$1"
 # The map as it stands, kept under a name; the window's words so far, kept the same way.
 keep_map() { sleep 3; cp "\$T/map.txt" "\$T/map-\$NAME-\$1.txt"; }
 keep_said() { cp "\$T/map.txt.said" "\$T/said-\$NAME-\$1.txt"; }
+bash -n "$T/steps-$1.sh" || { echo "FAIL: this session's steps do not parse; none of them ran"; exit 3; }
 . "$T/steps-$1.sh"
 WRAP
   chmod +x "$T/session-$1.sh"

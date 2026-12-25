@@ -104,6 +104,7 @@ tilt_to() {   # the Up or Down arrow, held a little at a time, until the view lo
     rest
   done
 }
+bash -n "$T/steps-$1.sh" || { echo "FAIL: this session's steps do not parse; none of them ran"; exit 3; }
 . "$T/steps-$1.sh"
 WRAP
   chmod +x "$T/session-$1.sh"

@@ -73,6 +73,7 @@ session() {   # $1 name, $2 screen, $3 whether the lettering goes to the largest
 export APP="$APP" T="$T" OUT="$OUT/$1" ICD="$ICD" NAME="$1" JOB="$J" P="$P" STEPS_LARGEST="$3"
 mkdir -p "\$OUT"; rm -f "\$OUT"/*.png
 . "$PWD/demos/window.sh"
+bash -n "$T/steps.sh" || { echo "FAIL: this session's steps do not parse; none of them ran"; exit 3; }
 . "$T/steps.sh"
 touch "$T/end-$1"
 WRAP

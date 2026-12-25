@@ -26,6 +26,13 @@ say which and stop on that point.
 7. **Along wall N**: a wall named by number is numbered on the plan,
    or is named by where it is (cabinetsw 03, 05).
 
+8. **A plan's labels at larger lettering** (call 473; letters a/01,
+   light 04, card f/s/t, fixes209w b/02): every room keeps its name;
+   sizes do not lie on each other or on a thing; a partition's size
+   does not read as the house's.
+9. **Runs on a light plan keep their colours** (light 04 against
+   letters a/01).
+
 Checks: a test per point of what the panel or the label holds, red
 first; `tools/window-run.sh` for foundw, shinglew, clashw, turnw,
 cabinetsw, planw; pictures read from the concrete man's, the roofer's,

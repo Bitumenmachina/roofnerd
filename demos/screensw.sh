@@ -61,6 +61,7 @@ export APP="$APP" T="$T" OUT="$OUT/$1" ICD="$ICD" NAME="$1" JOB="$J" OTHER="$K" 
 mkdir -p "\$OUT"; rm -f "\$OUT"/*.png
 . "$PWD/demos/window.sh"
 . "$T/kit.sh"
+bash -n "$T/steps-$1.sh" || { echo "FAIL: this session's steps do not parse; none of them ran"; exit 3; }
 . "$T/steps-$1.sh"
 touch "$T/end-$1"
 WRAP

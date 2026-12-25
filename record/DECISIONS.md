@@ -22481,3 +22481,55 @@ finding. Ruled by kind; groups 1, 2 and 4 are ruled as they arrive.
   assembled sample (the samples' one move), not before.
 - *A room's sizes on a plan.* A room's label gives its clear sizes,
   the ones its area is of. With 472F.
+
+## Call 473: window group 4's pictures, read by seat, ruled (2026-12-25)
+
+`record/research/window-group4-1225.md`: 14 window demonstrations on a
+clean machine, all passing; `docs/VISUAL.md` section G read line by
+line: 11 hold, 5 fail (8, 12, 14, 15, 16), and the mark before a
+figure fails on the sheet. Asked whether a person would want to open
+it on its looks, the reader says no, and why: the house is unfinished
+in ways a builder sees at once; the program explains itself in stacked
+and doubled sentences; and it contradicts itself. Ruled by kind.
+
+1. **A check that passed while broken, mended now by the lead.**
+   `demos/waysw.sh` session d never ran its last steps: an apostrophe
+   closed a quote, the steps did not parse, and the session's end mark
+   was written all the same. Every window script that reads a session's
+   steps from a file now tries them first (`bash -n`) and stops with no
+   end mark if they do not parse (17 places, 15 scripts; proven red on
+   a broken file). The quote is mended. All 65 steps blocks parse.
+   No expectation moved. `waysw` is owed a window run.
+2. **The estimate window** (contract 473L): nothing cut at any
+   lettering (G15), and `quietw` asserts it on the sheet as on the
+   model; two red words in a card at most (G12); a reason said once
+   ("has no price", not "has no price (no price entered)"); one mark
+   before a figure and one set of colours in both windows (G8); "left
+   out: None" never beside "2 things not priced".
+3. **Nothing stands on the place being worked** (G14): the tool's own
+   card as well as the message card. Added to 472S.
+4. **The house and its things**: an open fascia corner, a selected
+   thing keeping its colour, a window's sash and casing, a door's leaf
+   and swing on a plan are added to 472H; a receptacle and a kitchen
+   sink to 472T.
+5. **The job's counts are the job's.** "140 assumed, 255 unknown"
+   stands over a price with no mark because the heading and the open
+   items count every row of the item list and the tables, placed or
+   not. The heading, the open items and the next step count what the
+   job's model and price rest on; the tables are counted where the
+   tables are shown. The lead's (what a figure means); owed as contract
+   473O once the nine are on the branch (the printed estimate's head
+   moves: the list of call 426).
+6. **A total is the sum of the figures above it.** Rooms adding to
+   1,057.96 SF under a total of 1,057.95 is right arithmetic and reads
+   as a mistake. With call 472 point 6, in the samples' one move.
+7. **Messages** (one left standing after it stops being true; three
+   cards at once; one cut in mid-sentence; "on the left" with nothing
+   on the left) are owed as contract 473M when 472S is back. **Plan
+   labels** (rooms unnamed and sizes piled at larger lettering; runs
+   drawn white on a light plan) are added to 472F.
+8. **The next step counting backward**, and "Add doors and windows"
+   with doors in, is 464P's. **An item's price typed on its panel**, a
+   page of a plan picked by its picture and title, and the recovery
+   card's words go to the window-tools piece (464W). **`buildos` alone
+   reads as an error** ("usage:", exit 1): with 461C. Words: the pass.
