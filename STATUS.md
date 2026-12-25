@@ -16,17 +16,22 @@ that hand a difference back to the branch (`record/handoff/diffs/`); the lead re
 it for what it takes away, rules and commits. The Opus allowance was back by 11:52
 UTC on 2026-12-25; runners and judges stay on Sonnet.
 - **In since this morning, as checkpoints** (calls 477 to 479): 462W, 469A, 469H,
-  469P, 440S1e, 461A2, 462R, the page's findings; the verify list's print.
+  469P, 440S1e, 461A2, 462R, the page's findings; the verify list's print; 472K (a
+  fitting keeps its run's certainty) and 473O (the job's counts are the job's).
+- **Judged this afternoon and ruled** (calls 480 to 482): allowances and the roof
+  together; a bid coming back, the fifth time; every party's page from ten seats.
+  Each found a wrong figure or a silent loss still in front of a reader (the list
+  below has them); each is with a builder: 480A, 440S1f, 482E, 482P.
 - **Being joined** (one Sonnet runner, the two windows): 472H-more, 473L, 464P,
   472H2, 472S.
-- **Handed back, to join next, in this order:** 472K, 473O, 452C4 (back with its
-  builder to be brought to the tip, call 476), 464X, 464L, and 464F last.
+- **Handed back, to join next, in this order:** 452C4 (back with its builder to be
+  brought to the tip, call 476), 464X, 464L, and 464F last.
 - **Out:** 472T's second round (receptacle, sink, condenser).
-- **Not sent on yet:** the allowance judge (462R is now in), window groups 1 and 2,
-  452A and 452B.
-- **Written, not issued:** 475W, 472F, 452D, 461C. **To write:** 473M, 469Y, 464W,
-  464M, 472K2 (a cut run is recorded), 452C5, a door's hand, the window drawing an
-  opening as an opening, the four pieces of the pass of words, the samples' one move.
+- **Not sent on yet:** window groups 1 and 2, 452A and 452B.
+- **Written, not issued:** 475W, 472F, 452D, 461C. **To write:** 473M, 469Y (when
+  482E is back), 464W, 464M, 472K2 (a cut run is recorded), 452C5, a door's hand,
+  the window drawing an opening as an opening, the four pieces of the pass of words,
+  the samples' one move.
 
 ## What works, what works in part, what does not
 
@@ -51,7 +56,7 @@ changed is left for a hand (a checkpoint, call 474).
 **Not yet.** A way for any party but the estimator to open a job in the window. Orders, stock on hand, billing. An installer. Items 9 to 12
 judged fresh.
 
-## What is not right, worst first (calls 452 to 479 have each ruling)
+## What is not right, worst first (calls 452 to 482 have each ruling)
 
 - **Nothing since f6bc88ed is accepted.** Everything since is in as a checkpoint
   (calls 452 to 479). The whole check has not been run on the tip; the commit's
@@ -59,9 +64,26 @@ judged fresh.
   center lines: calls 470 and 476, contract 452C4), and `buildw` and `tracew` fail
   for the same reason. `facew` stops on a fault of its own script before its last
   checks. All three are mended in 452C4, which is not in yet.
+- **The estimate marks 86 lines of the sample Known on things that are not** (call
+  482; the second judgment of the pages): a line took its quantity's status alone.
+  A heat pump at $7,800.00 reads firm on the estimate, its CSV and the PM's page
+  while the list to verify says the same dollars ride on it. The subcontractor's
+  rows were mended (469A); one rule for every printing is contract 482E, out.
+- **An allowance can put a wrong figure in a price with nothing said** (call 480):
+  the same flooring priced on a floor and on the room over it; an allowance left on
+  a wall marked to come down, which reaches the homeowner's page; one roof drawn
+  twice. A fixture cannot take an allowance. Contract 480A, out.
+- **A real sub's sheet still loses his words or is refused** (call 481): a tab of
+  exclusions is cut to its first row; "no paint" beside his name passes as like
+  for like; a unit he changed prints a figure he never wrote; "w/ above", "by GC"
+  and "Grand Total" are refused. Contract 440S1f, out.
+- **A party's page** (call 482): the architect's has no length or area of anything;
+  the yard and the subs read the program's tags and the builder's working notes;
+  a trade's fixtures drawn and not priced are missing from its page unsaid.
+  Contract 482P, out. Sizes a yard quotes from are still not there (469Y).
 - **The window draws a door for an opening that has none** (461A2 made an opening
   its own kind in the model and the BIM file; the window has not followed).
-- **A cut run is not recorded** (472K, waiting): each piece's own length reads Known
+- **A cut run is not recorded** (472K, in as a checkpoint; 472K2 owed): each piece's own length reads Known
   though the cut is at a tee whose place is Assumed, and taking the tee off does not
   join the run again.
 - **A first job, cold, ends in a takeoff and not in a price** (call 464): 540 lines
@@ -136,6 +158,14 @@ judged fresh.
   build; the window crate 168 passed, 1 failed (call 470's); `page` (whole),
   `proposal`, `firm`, `recalc`, `bids`, `rooftwice`, `vif`, `devices` pass. No whole
   check, window demonstration or judge on it yet.
+- **The lead, on e9faf7d6 (472K and 473O in):** both programs build; their own
+  tests, `fittingkeeps`, `jobcounts`, `pricedas`, `pricedas2`, `page` and `vif`
+  pass; the window crate 168 passed, 1 failed (call 470's). Window `clashw`,
+  `jobcountsw`, `startw` and `movew` (after call 478's mend) pass, first run.
+- **Three cloud judges on 58658701** (calls 480 to 482): allowances and the roof
+  (540 random steps matched the judge's own model; ten new findings), a bid coming
+  back (fifteen of seventeen closed; eight new), the pages from ten seats (eleven
+  of sixteen mended; no cost of the builder's leaks; nine new).
 
 ## The release candidate: the thirteen
 
