@@ -782,8 +782,10 @@ pub struct Snapshot {
     pub file: String,
     pub roof_path: String,
     pub roof_name: String,
-    /// Values in the whole job at each status: Known, Assumed, Unknown.
+    /// Values of the job at each status: Known, Assumed, Unknown.
     pub tally: (usize, usize, usize),
+    /// The same of the rows of the tables nothing of the job uses (call 473 point 5): said where the tables are shown.
+    pub tables_tally: (usize, usize, usize),
     /// What the job comes to both ways (`view::pricing`).
     pub pricing: Option<view::Pricing>,
     /// What nothing is priced on, by type and by kind (`view::not_priced_groups`, call 374).
@@ -905,12 +907,12 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
     s.not_priced_groups = view::not_priced_groups(&mut doc.job);
     s.not_priced_paths = view::not_priced_paths(&mut doc.job);
     s.estimate = Some(view::estimate(&mut doc.job));
-    // A material nothing on the estimate is bought as is a row of the job's tables, not one of this job's unknowns
-    // (call 446), as an item nobody has set down is not (call 161): a new job with the starter in opened on sixty-five
-    // prices to find before a wall was drawn. Its price is asked for when a line buys it.
-    let bought: std::collections::HashSet<String> = s.estimate.as_ref().map(|est| buildos_world::export::yard_rows(est).into_iter().map(|row| row.0).collect()).unwrap_or_default();
-    let idle = |el: &view::ElementRows| el.kind == Kind::Material && !bought.contains(&el.name);
-    s.tally = view::tally(&elements.iter().filter(|el| !idle(el)).cloned().collect::<Vec<_>>());
+    // The heading, Open items and the next step are of the job (call 473 point 5): a row of the tables that nothing of the job
+    // uses is counted where the tables are shown. The model says which (`view::of_the_tables`).
+    let tables = view::of_the_tables(&mut doc.job, &elements);
+    let apart = view::split(&elements, &tables);
+    s.tally = apart.building;
+    s.tables_tally = apart.chest;
     s.clashes = Some(buildos_world::building::clash::clashes(&mut doc.job, None));
     // Where each clash and each hole is, to the room (call 177): the model's own.
     if let Some(Ok(found)) = &s.clashes {
@@ -1121,21 +1123,11 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
     // is listed itself; a condition's recipe is a blank form, not this job's unknowns.
     let mut groups: Vec<(Status, String, Vec<String>)> = Vec::new();
     let mut same: Vec<(String, Status, String, String, Vec<String>)> = Vec::new();
-    // The items one of which is set in the job (call 161): an item nobody has set down has
-    // no maker, model or weight to be sorted out yet, and its unknowns are not listed.
-    let set_down: std::collections::HashSet<String> = {
-        let mut q = doc.job.world.query::<&buildos_world::Placed>();
-        q.iter(&doc.job.world).filter_map(|p| p.item.clone()).collect()
-    };
     for el in &elements {
-        if el.kind == Kind::Condition || solved.contains(&el.path) || idle(el) {
+        if el.kind == Kind::Condition || solved.contains(&el.path) || tables.contains(&el.path) {
             continue;
         }
-        let an_item = doc.job.find(&el.path).is_some_and(|e| doc.job.world.get::<buildos_world::Item>(e).is_some());
         for r in el.rows.iter().filter(|r| r.status != Status::Known) {
-            if an_item && !set_down.contains(&el.path) && matches!(r.label.as_str(), "maker" | "model" | "weight") {
-                continue;
-            }
             if r.label == "solved roof" {
                 s.notes.push((r.status, if r.text == "not solved" { format!("{}: its planes could not be worked out", el.name) } else { format!("{}: worked out, with a note", el.name) }, r.note.clone()));
                 continue;
