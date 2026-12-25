@@ -290,6 +290,13 @@ A laser has to send its unit with the reading (Leica calls this its text setting
 feet and inches, with a point for the decimal mark. A figure with no unit, a comma, or
 meters is refused, and the refusal says so.
 
+A wall takes its length (`"wall line" "19 ft 10 in"`): the end nothing meets moves, and
+where both ends are met the reply says which wall to move and how far. A placed thing
+takes its width, depth or height, or all three as its `size` (`"2 ft 6 in x 2 ft x 4
+ft"`). A run nobody knew the type of takes the name of its type. A type measured says how
+many things it changed. At the command line a reading over twice or under half what the
+job has is asked about first, with what the price would become; `--anyway` takes it.
+
 Everything drawn in the window is flagged Assumed and says it was drawn there. At the
 command line the same verbs take a status and a source: `buildos floor job.json
 <level> <floor type> --walls --status Assumed --source "..."`, `buildos room job.json

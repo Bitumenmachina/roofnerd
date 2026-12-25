@@ -247,7 +247,29 @@ pub struct Wall {
     pub join: bool,
 }
 
+/// What a tape read of one part of a value that is held whole (a wall's length, on its line; a
+/// thing's width, on its size): written after the value's source by `editing::taped`, as
+/// "; wall line measured 19' 10\" (JM)", and read back here, in feet. The value itself is no
+/// surer for it: what was not measured of it was not.
+pub(crate) fn taped(source: &str, what: &str) -> Option<f64> {
+    let note = format!("; {what} measured ");
+    let rest = &source[source.rfind(&note)? + note.len()..];
+    let (len, unit) = units::parse_length(&rest[..rest.find(" (")?]).ok()?;
+    len.feet(unit).ok()
+}
+
 impl Wall {
+    /// How sure its length is. Its line says where it stands and how long it is, and a tape
+    /// run along it settles the second: Known while it is as long as the tape read (to an
+    /// eighth of an inch), and as sure as its line otherwise (call 462 part D).
+    pub fn length_status(&self) -> Status {
+        let as_read = || {
+            let read = taped(&self.line.source, "wall line")?;
+            let [a, b] = self.line_ft()?;
+            Some((crate::geom::dist(a, b) - read).abs() <= crate::editing::measure::AGREE_FT + 1.0e-9)
+        };
+        if self.line.status == Status::Assumed && as_read() == Some(true) { Status::Known } else { self.line.status }
+    }
     /// A wall of a type along a line, `height` tall, standing on its storey's floor, its
     /// line its centre line.
     pub fn tall(type_path: Val<String>, line: Val<[P2; 2]>, height: Val<Len>) -> Wall {

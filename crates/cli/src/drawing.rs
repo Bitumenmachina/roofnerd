@@ -100,7 +100,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
         if given.iter().any(|(f, _)| f == flag) {
             return Err(format!("{flag} given twice"));
         }
-        let value = if flag == "--closed" || flag == "--all" || flag == "--walls" || flag == "--countertop" || flag == "--clear" || flag == "--keep" || flag == "--alone" { String::new() } else { it.next().cloned().ok_or_else(|| format!("{flag} needs a value"))? };
+        let value = if flag == "--closed" || flag == "--all" || flag == "--walls" || flag == "--countertop" || flag == "--clear" || flag == "--keep" || flag == "--alone" || (flag == "--anyway" && cmd == "measure") { String::new() } else { it.next().cloned().ok_or_else(|| format!("{flag} needs a value"))? };
         given.push((flag.clone(), value));
     }
     let mut used: Vec<&str> = Vec::new();
@@ -594,13 +594,23 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
                 Some(other) => return Err(format!("--to {other:?}: a run's height is measured to its bottom, its center or its top")),
             };
             let reading = if reading.trim().eq_ignore_ascii_case("same") { ed::Reading::Same } else { ed::Reading::Length(reading) };
+            let line = flag("--line");
+            // A reading over twice or under half what the job has is asked about first (call 462 part D).
+            if flag("--anyway").is_none() {
+                let named = if line.is_some() { what.trim().replace(' ', "_") } else { what.trim().to_string() };
+                if let Some(why) = ed::far_off(&mut job, element, &named, line.as_deref(), reading, to, &source) {
+                    return Err(why);
+                }
+            }
+            let before = buildos_world::fieldsheet::Before::of(&mut job);
             // A value entered on a cost line (call 159) is named with the line.
-            let done = match flag("--line") {
+            let done = match line {
                 Some(line) => ed::measure_on_line(&mut job, element, &line, &what.trim().replace(' ', "_"), reading, &source)?,
                 None => ed::measure(&mut job, element, what, reading, to, &source)?,
             };
             let mut out = done.said;
-            for also in done.also {
+            // What the price and the clashes did, as the field's sheet says it when it is brought in.
+            for also in done.also.into_iter().chain(before.did(&mut job)) {
                 out.push_str(&format!("\n  {also}"));
             }
             out

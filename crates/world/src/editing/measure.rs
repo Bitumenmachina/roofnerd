@@ -12,7 +12,7 @@
 
 use bevy_ecs::entity::Entity;
 
-use super::{after, all_or_nothing};
+use super::{after, all_or_nothing, taped};
 use crate::building;
 use crate::components::*;
 use crate::job::Job;
@@ -32,7 +32,7 @@ pub enum Reading<'a> {
 /// What `put` is asked to do with a value: one of the two readings, or only to say
 /// whether the element has a value of that name and whether it is one length.
 #[derive(Clone, Copy)]
-enum Do<'a> {
+pub(super) enum Do<'a> {
     Length(&'a str),
     Same,
     Probe,
@@ -127,7 +127,7 @@ fn apply(slot: Slot, name: &str, what: &str, reading: Do, source: &str) -> Resul
         }
         (Slot::Other(v), Do::Same) => {
             if !v.settled() {
-                return Err(format!("{name}'s {what} is not known, so there is nothing for it to be the same as"));
+                return Err(format!("{name}'s {what} is not known, so there is nothing for it to be the same as; say what it is"));
             }
             v.mark(source);
             Ok(format!("{name}: {what} found as drawn"))
@@ -181,11 +181,34 @@ pub fn measure(job: &mut Job, path: &str, what: &str, reading: Reading, to: Opti
         // that changes can pull it off its joints, and that has to be said.
         let joined_before = if kind.is_segment() || kind.is_placed() { joined_to(job, path) } else { Vec::new() };
         let by_walls = kind == Kind::Floor && job.world.get::<Floor>(e).is_some_and(|f| f.follows());
-        if let Some(mut done) = put(job, e, path, kind, &name, what, reading, to, source)? {
+        let type_was = taped::type_was(job, path);
+        let mut also = Vec::new();
+        // What a tape reads that is not one length held on its own (call 462 part D).
+        let said = match reading {
+            Do::Length(typed) if kind == Kind::Wall && what == "wall line" => {
+                let names = super::stretch::names_of(job);
+                Some(taped::wall_length(job, path, &name, typed, source, &mut also).map_err(|why| super::slide::by_name(&names, &why))?)
+            }
+            _ => match taped::thing_size(job, e, path, kind, &name, what, reading, source, &mut also)? {
+                None => match reading {
+                    Do::Length(typed) => taped::found_to_be(job, e, path, kind, &name, what, typed, source)?,
+                    _ => None,
+                },
+                said => said,
+            },
+        };
+        let done = match said {
+            Some(said) => Some(Measured { said, also }),
+            None => put(job, e, path, kind, &name, what, reading, to, source)?,
+        };
+        if let Some(mut done) = done {
             // Its boundary found as drawn on site: it is by its corners from then on (call 460 point 1).
             if by_walls && !job.world.get::<Floor>(e).is_some_and(|f| f.follows()) {
                 job.world.entity_mut(e).remove::<building::FloorEdge>();
                 done.also.push(format!("{name} is by its corners from now on: it no longer follows its walls"));
+            }
+            if let Some(was) = &type_was {
+                taped::type_followed(job, path, was, &mut done.also)?;
             }
             if !joined_before.is_empty() {
                 let still = joined_to(job, path);
@@ -350,7 +373,7 @@ pub(crate) fn takes_among(job: &mut Job, path: &str, labels: &[String]) -> Vec<(
 
 /// Do `reading` to the element's value of that name. None when it has no such value.
 #[allow(clippy::too_many_arguments)]
-fn put(job: &mut Job, e: Entity, path: &str, kind: Kind, name: &str, what: &str, reading: Do, to: Option<Justify>, source: &str) -> Result<Option<Measured>, String> {
+pub(super) fn put(job: &mut Job, e: Entity, path: &str, kind: Kind, name: &str, what: &str, reading: Do, to: Option<Justify>, source: &str) -> Result<Option<Measured>, String> {
     {
         let name = name.to_string();
         let mut also = Vec::new();
@@ -383,6 +406,7 @@ fn put(job: &mut Job, e: Entity, path: &str, kind: Kind, name: &str, what: &str,
             if let Some(slot) = slot {
                 let said = apply(slot, &name, what, reading, source)?;
                 building::check_level(path, kind, &c)?;
+                let before = if matches!(reading, Do::Probe) { Vec::new() } else { storeys_beside(job, e) };
                 job.put(path, c.clone())?;
                 // A storey's floor, its height and the floor above say one thing three
                 // ways. Whichever is measured or checked, the three are made to agree,
@@ -392,6 +416,9 @@ fn put(job: &mut Job, e: Entity, path: &str, kind: Kind, name: &str, what: &str,
                         "level height" => floors_above(job, e, path, &name, &c, source, &mut also)?,
                         "elevation" => floor_set(job, e, path, &name, &c, source, &mut also)?,
                         _ => {}
+                    }
+                    if matches!(what, "level height" | "elevation") {
+                        settle(job, e, &before, source, &mut also)?;
                     }
                 }
                 return Ok(Some(Measured { said, also }));
@@ -774,8 +801,12 @@ fn floors_above(job: &mut Job, me: Entity, path: &str, name: &str, level: &Level
     }
     let how = if by > 0.0 { format!("moved up {}", feet_said(by)) } else { format!("moved down {}", feet_said(-by)) };
     let mut top = target;
+    let mut below = next_name;
     for (p, n, l, z) in above.into_iter().skip(1) {
-        if l.elevation.status == Status::Known {
+        // Known only as the floor below it and that level's height: it goes with them, as sure as it was.
+        let worked = l.elevation.status == Status::Known && l.elevation.source.starts_with(&follows(&below)) && !l.elevation.source.contains("; ");
+        below = n.clone();
+        if l.elevation.status == Status::Known && !worked {
             if z <= top + 1.0e-9 {
                 return Err(format!("{n}'s floor is Known at {} ({}), and this measurement puts the floor below it at {}: one of them is wrong, and the program does not pick", feet_said(z), l.elevation.source, feet_said(top)));
             }
@@ -785,12 +816,82 @@ fn floors_above(job: &mut Job, me: Entity, path: &str, name: &str, level: &Level
         let mut shifted = l.clone();
         top = ((z + by) * 1.0e9).round() / 1.0e9;
         let (value, unit) = written_like(&l.elevation, top);
-        shifted.elevation = Val { value: Some(value), unit, status: l.elevation.status, source: after(&l.elevation.source, &format!("{how} with the floor below"), source) };
+        shifted.elevation = Val { value: Some(value), unit, status: l.elevation.status, source: if worked { l.elevation.source.clone() } else { after(&l.elevation.source, &format!("{how} with the floor below"), source) } };
         building::check_level(&p, Kind::Storey, &shifted)?;
         job.put(&p, shifted)?;
         also.push(format!("{n}'s floor is now at {}; it was at {}", feet_said(top), feet_said(z)));
     }
     roofs_stay(job, also);
+    Ok(())
+}
+
+/// Whether a storey's height is Known only as the way up between two floors: nobody measured
+/// it, and it follows them when one is measured again.
+fn height_follows(height: &Val<Len>, name: &str) -> bool {
+    let s = &height.source;
+    (s.starts_with(&format!("{name}'s floor and ")) || s.starts_with(&format!("{name}'s floor ("))) && s.contains("'s floor") && !s.contains("; found ")
+}
+
+/// What follows by arithmetic from the floors and heights that are Known, from the lowest
+/// floor up: a floor and the height over it give the floor above, and two floors give the
+/// height between them. So the same readings leave the same certainty in whatever order they
+/// are typed, and one that agrees leaves no less Known than one that differs (call 462 part D).
+/// `before` is the storeys as they were: a contradiction this measurement did not make is not its to refuse.
+fn settle(job: &mut Job, me: Entity, before: &[(String, String, Level, Option<f64>)], source: &str, also: &mut Vec<String>) -> Result<(), String> {
+    let apart = |lo: &Level, hi: &Level| Some((lo.elevation.feet()? + lo.height.feet()? - hi.elevation.feet()?).abs());
+    let count = storeys_beside(job, me).iter().filter(|s| s.3.is_some()).count();
+    for i in 1..count {
+        // Read again each time: the pair below may just have moved this one.
+        let all = storeys_beside(job, me);
+        let ((lo_path, lo_name, lo, _), (hi_path, hi_name, hi, _)) = (&all[i - 1], &all[i]);
+        if lo.elevation.status != Status::Known {
+            continue;
+        }
+        // Two floors this measurement did not reach stay as they were drawn, agreeing or not.
+        let as_it_was = |p: &String, l: &Level| before.iter().any(|b| &b.0 == p && b.2.elevation == l.elevation && b.2.height == l.height);
+        if as_it_was(lo_path, lo) && as_it_was(hi_path, hi) {
+            continue;
+        }
+        let height_known = lo.height.status == Status::Known && lo.height.feet().is_some();
+        let worked = height_known && height_follows(&lo.height, lo_name);
+        let floor_known = hi.elevation.status == Status::Known;
+        let floor_follows = hi.elevation.source.starts_with(&follows(lo_name)) && !hi.elevation.source.contains("; ");
+        let off = apart(lo, hi);
+        let differs = off.is_none_or(|d| d > 1.0e-6);
+        if height_known && !worked && (!floor_known || (floor_follows && differs)) {
+            let Some(lo_e) = job.find(lo_path) else { continue };
+            floors_above(job, lo_e, lo_path, lo_name, lo, source, also)?;
+        } else if floor_known && (!height_known || (worked && differs)) {
+            let (Some(under), Some(over)) = (lo.elevation.feet(), hi.elevation.feet()) else { continue };
+            let way_up = ((over - under) * 1.0e9).round() / 1.0e9;
+            let mut fitted = lo.clone();
+            if differs {
+                let (value, unit) = written_like(&lo.height, way_up);
+                (fitted.height.value, fitted.height.unit) = (Some(value), unit);
+            }
+            fitted.height.status = Status::Known;
+            fitted.height.source = format!("{lo_name}'s floor and {hi_name}'s floor ({source})");
+            building::check_level(lo_path, Kind::Storey, &fitted)?;
+            job.put(lo_path, fitted)?;
+            let was = if differs { lo.height.feet().map(feet_said).unwrap_or_else(|| "not known".to_string()) } else { status_said(lo.height.status).to_string() };
+            also.push(format!("{lo_name}'s level height is now {}, Known: the way up from its floor to {hi_name}'s; it was {was}", feet_said(way_up)));
+            if differs {
+                walls_through(job, lo_path, way_up, hi_name, also);
+            }
+        } else if height_known && floor_known && off.is_some_and(|d| d > AGREE_FT) {
+            let had = |p: &String| before.iter().find(|b| &b.0 == p).map(|b| &b.2);
+            if had(lo_path).zip(had(hi_path)).and_then(|(a, b)| apart(a, b)).is_none_or(|d| d <= AGREE_FT) {
+                return Err(format!(
+                    "this puts {lo_name}'s floor at {}, and its level height is Known at {} ({}) and {hi_name}'s floor at {} ({}): the three do not agree. One of them is wrong, and the program does not pick",
+                    lo.elevation.feet().map(feet_said).unwrap_or_default(),
+                    lo.height.feet().map(feet_said).unwrap_or_default(),
+                    lo.height.source,
+                    hi.elevation.feet().map(feet_said).unwrap_or_default(),
+                    hi.elevation.source
+                ));
+            }
+        }
+    }
     Ok(())
 }
 
@@ -807,9 +908,11 @@ fn floor_set(job: &mut Job, me: Entity, path: &str, name: &str, level: &Level, s
         let way_up = ((floor - under) * 1.0e9).round() / 1.0e9;
         match below_level.height.feet() {
             Some(h) if (h - way_up).abs() <= AGREE_FT => {}
-            Some(h) if below_level.height.status == Status::Known && below_level.elevation.status == Status::Known => {
+            // A height that was itself measured is not written over, however sure the floor
+            // under it is: typed the other way round, the same readings are refused too.
+            Some(h) if below_level.height.status == Status::Known && !height_follows(&below_level.height, &below_name) => {
                 return Err(format!(
-                    "{below_name}'s floor is Known at {} ({}) and its level height is Known at {} ({}): that puts {name}'s floor at {}, and this says {}. One of the three is wrong, and the program does not pick",
+                    "{below_name}'s floor is at {} ({}) and its level height is Known at {} ({}): that puts {name}'s floor at {}, and this says {}. One of the three is wrong, and the program does not pick",
                     feet_said(under),
                     below_level.elevation.source,
                     feet_said(h),
@@ -838,7 +941,7 @@ fn floor_set(job: &mut Job, me: Entity, path: &str, name: &str, level: &Level, s
             Some(h) if (h - way_up).abs() <= AGREE_FT => {}
             // This storey's height is Known: the floor above follows it, or, Known in
             // its own right and elsewhere, refuses the measurement.
-            Some(_) if level.height.status == Status::Known => floors_above(job, me, path, name, level, source, also)?,
+            Some(_) if level.height.status == Status::Known && !height_follows(&level.height, name) => floors_above(job, me, path, name, level, source, also)?,
             was => {
                 let mut fitted = level.clone();
                 let status = level.elevation.status.max(above_level.elevation.status);

@@ -36,6 +36,7 @@ pub mod shapes;
 pub mod slide;
 pub mod snap;
 pub mod stretch;
+pub mod taped;
 pub mod trying;
 
 pub use connections::{connection_add, connection_row, connection_row_facing, connection_set, connection_set_how, connection_take, connections_outside_their_boxes, connections_standing, item_connections_worked, item_rows, ConnectionDone, ConnectionsFollowed, Near, Standing, StandsHow, StandsOff, WorkedConnection};
@@ -48,6 +49,7 @@ pub use shapes::{keep_shape_as, shape_block_add, shape_block_set, shape_block_ta
 pub use stretch::{move_wall, read_move, way_said, Followed, Moved, Resized, RoofMoved};
 pub use join::{connect, connect_at, connect_port, fit_all, fitting, split, Fitted, PassedOver, PortSaid};
 pub(crate) use measure::takes_among;
+pub use taped::far_off;
 pub use measure::{measure, measure_on_line, takes, Measured, Reading};
 
 mod boxes;

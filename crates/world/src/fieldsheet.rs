@@ -194,7 +194,11 @@ impl Values {
         match t {
             Target::Value { path, label } => {
                 let r = self.0.get(&(path.clone(), label.clone()))?;
-                let figure = units::parse_length(&r.text).ok().and_then(|(len, unit)| len.feet(unit).ok());
+                let mut figure = units::parse_length(&r.text).ok().and_then(|(len, unit)| len.feet(unit).ok());
+                if label == "wall line" {
+                    // What a tape reads of a wall's line is its length.
+                    figure = job.find(path).and_then(|e| job.world.get::<crate::Wall>(e)).and_then(|w| w.line_ft()).map(|[a, b]| crate::geom::dist(a, b));
+                }
                 Some(Has { text: r.text.clone(), status: r.status, source: r.basis.clone(), figure, unit: String::new() })
             }
             Target::Line { path, line, name } => {
@@ -289,7 +293,17 @@ pub fn make(job: &mut Job) -> Sheet {
                     said.push_str(NOT_AS_DRAWN);
                     said
                 }
-                Target::Value { label, .. } => format!("Check {}. Write same if it is as drawn. {NOT_AS_DRAWN}", vif::to_do_word(label)),
+                Target::Value { label, .. } => {
+                    let item = job.find(&q.path).and_then(|e| job.world.get::<crate::Placed>(e)).is_some_and(|p| p.item.is_some());
+                    // A wall whose length was taped is asked only where it stands.
+                    let taped = label == "wall line" && job.find(&q.path).and_then(|e| job.world.get::<crate::Wall>(e)).is_some_and(|w| w.length_status() == Status::Known);
+                    format!("Check {}.{} {}", vif::to_do_word(label), if taped { " Its length is measured." } else { "" }, editing::taped::what_to_write(q.kind, label, has.status, item))
+                }
+            };
+            // One reading of a type is a reading of every thing of it (call 462 part D).
+            let to_do = match editing::taped::stands_for(job, &q.path) {
+                Some((said, _)) if matches!(target, Target::Value { .. }) => format!("{to_do} It stands for {said}."),
+                _ => to_do,
             };
             // What the field has said of it already goes out with it.
             let to_do = std::iter::once(to_do).chain(notes_said(label, &has.source)).collect::<Vec<_>>().join(" ");
@@ -338,14 +352,38 @@ impl Done {
     pub fn lines(&self) -> Vec<String> {
         let mut out = vec![format!("row {}: {}", self.number, self.said)];
         out.extend(self.also.iter().map(|a| format!("  {a}")));
-        out.push(format!("  {}", match self.price {
-            (Some(a), Some(b)) if (a - b).abs() < 0.005 => format!("the price is {}, as it was", view::money(b)),
-            (Some(a), Some(b)) => format!("the price was {} and is {}", view::money(a), view::money(b)),
-            (None, Some(b)) => format!("the price is {} (it had no figure before)", view::money(b)),
-            (Some(a), None) => format!("the price was {} and has no figure now", view::money(a)),
-            (None, None) => "the price has no figure yet".to_string(),
-        }));
+        out.push(format!("  {}", price_said(self.price)));
         out.extend(self.clashes.iter().map(|c| format!("  {c}")));
+        out
+    }
+}
+
+/// What a measurement did to the price.
+fn price_said(price: (Option<f64>, Option<f64>)) -> String {
+    match price {
+        (Some(a), Some(b)) if (a - b).abs() < 0.005 => format!("the price is {}, as it was", view::money(b)),
+        (Some(a), Some(b)) => format!("the price was {} and is {}", view::money(a), view::money(b)),
+        (None, Some(b)) => format!("the price is {} (it had no figure before)", view::money(b)),
+        (Some(a), None) => format!("the price was {} and has no figure now", view::money(a)),
+        (None, None) => "the price has no figure yet".to_string(),
+    }
+}
+
+/// The price and the clashes before a measurement, so that one typed says what it did to
+/// them in the words the sheet says it in (call 462 part D).
+pub struct Before {
+    price: Option<f64>,
+    clashes: Option<Vec<clash::Clash>>,
+}
+
+impl Before {
+    pub fn of(job: &mut Job) -> Before {
+        Before { price: price_of(job), clashes: clash_state(job) }
+    }
+    /// What the price did, then what clash was cleared or confirmed or is new.
+    pub fn did(&self, job: &mut Job) -> Vec<String> {
+        let mut out = vec![price_said((self.price, price_of(job)))];
+        out.extend(clash_said(&self.clashes, &clash_state(job)));
         out
     }
 }
@@ -453,11 +491,8 @@ enum Found {
     Note(String),
 }
 
-/// Whether what was written is the field saying how the thing is, and not a reading someone meant to give. A figure with a
-/// unit of measure ("about nine feet", "10 ft") is a reading, read or refused as one, unless the words say it is not as drawn;
-/// a figure alone is a reading with no unit. Every other word is a note, and so is a size ("24 x 30", "24 in x 30 in").
-fn is_note(text: &str) -> bool {
-    // The words, with a figure parted from what is written against it: 24in is 24 and in, 24x30 is 24, x and 30.
+/// The words of what was written, with a figure parted from what is written against it: 24in is 24 and in, 24x30 is 24, x and 30.
+fn words_of(text: &str) -> Vec<String> {
     let mut words: Vec<String> = Vec::new();
     let sort = |c: char| if c.is_ascii_digit() || matches!(c, '.' | '/') { 0 } else if c.is_alphabetic() { 1 } else { 2 };
     let mut last = 3;
@@ -472,11 +507,24 @@ fn is_note(text: &str) -> bool {
         last = sort(c);
         words.last_mut().expect("a word was begun").push(c);
     }
+    words
+}
+
+/// Whether the words say the thing is not as drawn.
+fn says_not_so(text: &str) -> bool {
+    words_of(text).iter().any(|w| matches!(w.as_str(), "not" | "no" | "different" | "wrong" | "changed" | "moved" | "missing" | "gone"))
+}
+
+/// Whether what was written is the field saying how the thing is, and not a reading someone meant to give. A figure with a
+/// unit of measure ("about nine feet", "10 ft") is a reading, read or refused as one, unless the words say it is not as drawn;
+/// a figure alone is a reading with no unit. Every other word is a note, and so is a size ("24 x 30", "24 in x 30 in").
+fn is_note(text: &str) -> bool {
+    let words = words_of(text);
     let figure = |w: &String| w.starts_with(|c: char| c.is_ascii_digit());
     if !words.iter().any(|w| w.starts_with(char::is_alphabetic)) {
         return false;
     }
-    if words.iter().any(|w| matches!(w.as_str(), "not" | "no" | "different" | "wrong" | "changed" | "moved" | "missing" | "gone")) {
+    if says_not_so(text) {
         return true;
     }
     if words.iter().enumerate().any(|(i, w)| w == "x" && words[..i].iter().any(figure) && words.get(i + 1).is_some_and(figure)) {
@@ -490,14 +538,23 @@ fn is_note(text: &str) -> bool {
     !unit
 }
 
-/// `has` is what the job has for the value the row asks for.
-fn read_found(text: &str, has: &Has) -> Result<Found, String> {
+/// `has` is what the job has for the value the row asks for. Words that say the thing is not as drawn are a note; other words
+/// are tried on the value first, for some values are words (a type, what a thing is, a system), and are a note only when the
+/// value does not take them (`bring`).
+fn read_found(text: &str, has: &Has, target: &Target) -> Result<Found, String> {
     let text = text.trim();
     if text.starts_with("a date or a time") {
         return Err("the workbook turned what was written into a date. Write it as a length with its unit (8 ft 6 in), and format the cell as text".to_string());
     }
     if text.eq_ignore_ascii_case("same") || text.eq_ignore_ascii_case("as drawn") {
         return Ok(Found::Same);
+    }
+    if says_not_so(text) {
+        return Ok(Found::Note(text.to_string()));
+    }
+    // Only a height is shot to a line: "top" in the name of a type is part of the name.
+    if matches!(target, Target::Value { label, .. } if matches!(label.as_str(), "type" | "what it is" | "system" | "number" | "joists span")) {
+        return Ok(Found::Length(text.to_string(), None));
     }
     // A count needs no unit written: the row asks how many.
     if has.unit == "EA" && !text.is_empty() && text.chars().all(|c| c.is_ascii_digit()) {
@@ -523,10 +580,6 @@ fn read_found(text: &str, has: &Has) -> Result<Found, String> {
     if reading.is_empty() {
         return Err("it says where a height was shot to and gives no length".to_string());
     }
-    let reads = units::parse_length(&reading).is_ok() || units::read_measure(&reading, true).is_some_and(|r| r.is_ok());
-    if !reads && is_note(text) {
-        return Ok(Found::Note(text.to_string()));
-    }
     Ok(Found::Length(reading, to))
 }
 
@@ -547,6 +600,9 @@ struct Plan {
     target: Target,
     reading: Option<(String, Option<Justify>)>,
     source: String,
+    /// Whether the job has the value Known already, and who, when and which row, should what is written turn out to be a note.
+    known: bool,
+    from: String,
 }
 
 /// A row whose words are to be kept.
@@ -650,8 +706,9 @@ fn clash_said(before: &Option<Vec<clash::Clash>>, after: &Option<Vec<clash::Clas
             Some(_) => {}
         }
     }
-    for c in after.iter().filter(|c| !was.contains(&key(c)) && c.status != Status::Known && c.how == clash::ClashKind::Hard && !c.through && !c.set_against) {
-        out.push(format!("a new clash to verify in the field: {} and {}{}", c.a_name, c.b_name, by(c)));
+    for c in after.iter().filter(|c| !was.contains(&key(c)) && c.how == clash::ClashKind::Hard && !c.through && !c.set_against) {
+        let what = if c.status == Status::Known { "a new clash, a finding" } else { "a new clash to verify in the field" };
+        out.push(format!("{what}: {} and {}{}", c.a_name, c.b_name, by(c)));
     }
     out
 }
@@ -724,7 +781,7 @@ pub fn bring(job: &mut Job, table: &[Vec<String>], numbers: &[usize], name: &str
             refused.push(not_taken(f.number, who, &f.found, &why));
             continue;
         };
-        let found = match read_found(&f.found, &has) {
+        let found = match read_found(&f.found, &has, &f.target) {
             Ok(x) => x,
             Err(why) => {
                 refused.push(not_taken(f.number, who, &f.found, &why));
@@ -763,19 +820,30 @@ pub fn bring(job: &mut Job, table: &[Vec<String>], numbers: &[usize], name: &str
             refused.push(not_taken(f.number, who, &f.found, &format!("the job has {}, Known ({}). A second measurement that differs is not put over it without --anyway", has.text, has.source)));
             continue;
         }
+        let from = [f.by.clone(), f.on.clone(), format!("field sheet {name:?}"), format!("row {}", f.number)].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", ");
         if let Found::Note(said) = &found {
             // Words are not a measurement: they do not go over one, --anyway or not.
             if has.status == Status::Known {
                 refused.push(not_taken(f.number, who, &f.found, &format!("the job has {}, Known ({}), and words are not put over a measurement", has.text, has.source)));
                 continue;
             }
-            let from = [f.by.clone(), f.on.clone(), format!("field sheet {name:?}"), format!("row {}", f.number)].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", ");
             words.push(Words { number: f.number, reference: f.reference.clone(), target: f.target.clone(), words: said.clone(), from });
             continue;
         }
+        // A reading over twice or under half what the job has is asked about first.
+        if let (false, Some((text, to))) = (anyway, &reading) {
+            let (path, what, line) = match &f.target {
+                Target::Value { path, label } => (path, label, None),
+                Target::Line { path, line, name } => (path, name, Some(line.as_str())),
+            };
+            if let Some(why) = editing::far_off(job, path, what, line, Reading::Length(text), *to, "tried") {
+                refused.push(not_taken(f.number, who, &f.found, &why));
+                continue;
+            }
+        }
         let by = if f.by.is_empty() { "measured in the field (the row names no one)".to_string() } else { format!("measured in the field by {}", f.by) };
         let on = if f.on.is_empty() { String::new() } else { format!(" on {}", f.on) };
-        plans.push(Plan { rank: values.rank(job, &f.target), number: f.number, reference: f.reference.clone(), target: f.target.clone(), reading, source: format!("{by}{on}: field sheet {name:?}, row {}", f.number) });
+        plans.push(Plan { rank: values.rank(job, &f.target), number: f.number, reference: f.reference.clone(), target: f.target.clone(), reading, source: format!("{by}{on}: field sheet {name:?}, row {}", f.number), known: has.status == Status::Known, from });
     }
 
     // In the job's own order, not the sheet's: the same rows come to the same job however the sheet was sorted or cut down.
@@ -788,11 +856,21 @@ pub fn bring(job: &mut Job, table: &[Vec<String>], numbers: &[usize], name: &str
             Ok(_) => true,
             Err(why) => {
                 let found = written.get(&p.number).copied().unwrap_or_default();
+                // Words the value does not take are the field's note, and are not put over a measurement.
+                if p.reading.is_some() && is_note(found) {
+                    if p.known {
+                        refused.push(not_taken(p.number, &p.reference, found, "the value is Known, and words are not put over a measurement"));
+                    } else {
+                        words.push(Words { number: p.number, reference: p.reference.clone(), target: p.target.clone(), words: found.trim().to_string(), from: p.from.clone() });
+                    }
+                    return false;
+                }
                 let hint = if found.chars().any(char::is_alphabetic) && p.reading.is_some() { ". To keep the words as a note, write not as drawn before them" } else { "" };
                 refused.push(not_taken(p.number, &p.reference, found, &format!("{why}{hint}")));
                 false
             }
         });
+        words.sort_by_key(|w| w.number);
         let failed: BTreeMap<usize, String> = put_notes(&mut trial, &words).map_err(|why| vec![why])?.into_iter().collect();
         let mut at = 0;
         words.retain(|w| {
