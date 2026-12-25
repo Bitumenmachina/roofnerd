@@ -166,6 +166,8 @@ buildos export subcontractor job.json drywall.xlsx --division 9   # the same for
 buildos import bid job.json drywall.xlsx --from "Bay Interiors"   # it comes back: his bid beside the estimate, in none of its figures
 buildos bids job.json                                 # each bid beside the Estimate for the same lines; one that is not like for like says why
 buildos export pm job.json for-the-pm.xlsx            # every line with its hours, the budget by class, what is to verify; no markup
+buildos proposal job.json                             # the homeowner's page: the Contract price, the work by part, the allowances, what is not included, what is still to be checked
+buildos export owner job.json proposal.pdf            # the same as one PDF page; no cost, quantity, overhead or profit on it
 buildos export ifc job.json building.ifc              # the building as an IFC4 model, lengths in feet
 buildos export gltf job.json house.glb  # the house as one file to look at in a browser, on a phone or in any 3D program, in metres: each wall (its openings cut), floor, room, roof plane, run and thing set down a named part coloured by what it is finished in; what it does not carry is said
 buildos export page job.json for-the-owner.html --for owner   # one page to send: opens in any browser, on a phone, with no connection; the house to turn, a switch for each trade, and what that party is given today. --for architect, supplier, subcontractor (--division 9 for one division) or pm
@@ -176,7 +178,7 @@ In the window, **Export** in the job's menu holds eight, one click each: "IFC",
 "Estimate (Excel)", "Estimate (CSV)", "Supplier report", "Subcontractor report", "PM
 report", "Catalog (CSV)" and "VIF list". The file is written beside the job
 under the job's own name (`job.ifc`, `job estimate.xlsx`, ...). glTF, the issue
-list (BCF) and the page to send are written from the command line only.
+list (BCF), the page to send and the homeowner's page are written from the command line only.
 
 In the workbook, change a quantity or a price and the amounts, the recap and the price
 follow: the formulas are the program's own arithmetic, to the cent. Each lens is the one

@@ -14,6 +14,7 @@ demos/d1.sh                # the D1 demonstration
 demos/units.sh             # the units demonstration: 30 in, 25' 6 1/2", stretch-out
 demos/d3.sh                # the D3 demonstration: a parapet's four lines, sheets and pounds
 demos/allowance.sh         # an allowance stands until its thing's detail is whole (call 452; demos/allowance.md): a wall at an allowance, given its lines, priced line by line; the job cost the same until the last one is priced; the workbook, the CSV and the PM's budget to the same job cost
+demos/proposal.sh          # the homeowner's page (contract 461H; demos/proposal.md): the Contract price, the work by part with overhead and profit folded in to the cent, the allowances, what is not included and what is still to be checked; none of the builder's own figures on it; its PDF; the sample house's parts adding up to its price
 demos/roofwhole.sh         # a roof priced whole is not asked for again (call 452; demos/roofwhole.md): its planes, eaves, hips and ridge not counted as unpriced; a hip cap put on a hip as well is said, a hip rafter is not
 demos/d4.sh                # the D4 demonstration: priced from allowances, priced from its lines, rolled up, reconciled
 demos/d5.sh                # the D5 demonstration: the estimate sheet, the recap, suppliers side by side, a change of material

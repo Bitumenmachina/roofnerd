@@ -708,3 +708,65 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
     }
     out
 }
+
+/// What is said to the builder, and is not on the homeowner's page: why the page has no price.
+fn no_price_said(job: &mut buildos_world::Job) -> Option<String> {
+    let est = view::estimate(job);
+    est.price.value.is_none().then(|| match view::price_needs(&est) {
+        Some(needs) => format!("the page has no Contract price yet: it {}", needs.said(false)),
+        None => format!("the page has no Contract price yet: {}", est.price.note),
+    })
+}
+
+/// `buildos proposal <job>`: the homeowner's page, printed.
+pub(super) fn proposal(args: &[String]) -> Result<(), String> {
+    let [_, path] = args else {
+        return Err("proposal takes the job's file and nothing else: buildos proposal <job>".into());
+    };
+    let (mut job, _) = read(path)?;
+    let page = buildos_world::owner::proposal(&mut job, &buildos_world::job::now());
+    let _ = std::io::stdout().write_all(page.text().as_bytes());
+    if let Some(why) = no_price_said(&mut job) {
+        eprintln!("{why}");
+    }
+    Ok(())
+}
+
+/// `buildos export owner <job> <file.pdf>`: the same page as a PDF.
+pub(super) fn export_owner(args: &[String]) -> Result<(), String> {
+    let [_, _, path, out] = args else {
+        return Err("export owner takes the job's file and the PDF to write: buildos export owner <job> <file.pdf>".into());
+    };
+    if !out.to_ascii_lowercase().ends_with(".pdf") {
+        return Err(format!("{out} does not end in .pdf: the homeowner's page is written as a PDF. Name it {out}.pdf"));
+    }
+    // Never over the job, over another job, or over anything that is not a PDF.
+    if let (Ok(a), Ok(b)) = (std::fs::canonicalize(path), std::fs::canonicalize(out)) {
+        if a == b {
+            return Err(format!("{out} is the job itself: the homeowner's page is not written over it. Give it a name of its own"));
+        }
+    }
+    let over = match std::fs::read(out) {
+        Ok(old) if old.starts_with(b"%PDF") => true,
+        Ok(_) => return Err(format!("{out} is there and is not a PDF: it is not written over. Give the page a name that is not in use")),
+        Err(_) => false,
+    };
+    let (mut job, _) = read(path)?;
+    let page = buildos_world::owner::proposal(&mut job, &buildos_world::job::now());
+    let drawn = page.drawing();
+    std::fs::write(out, page.pdf()).map_err(|e| format!("cannot write {out}: {e}"))?;
+    if over {
+        say!("wrote over the PDF that was there");
+    }
+    say!("wrote {out}: the homeowner's page, {}", page.price.map_or_else(|| "with no Contract price".to_string(), |x| format!("Contract price {}", view::money(x))));
+    if let Some(why) = no_price_said(&mut job) {
+        say!("  {why}");
+    }
+    if !drawn.unlettered.is_empty() {
+        let mut letters: Vec<String> = drawn.unlettered.iter().map(|(c, p)| format!("{c} as {}", p.unwrap_or('?'))).collect();
+        letters.sort();
+        letters.dedup();
+        say!("  not lettered as written: {}", letters.join(", "));
+    }
+    Ok(())
+}
