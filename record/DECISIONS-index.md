@@ -517,3 +517,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 23013 | Call 483: forms are priced once; how 464X, 464L and 464F are joined (2026-12-25) |
 | 23059 | Call 484: a cut run is recorded, and comes back when its fitting goes (2026-12-25) |
 | 23095 | Call 485: a door has a hand, and an opening with no door is drawn as one (2026-12-25) |
+| 23152 | Call 486: joined-4, the second fixtures and 480A as built; the whole check on dc6cd915 (2026-12-25) |

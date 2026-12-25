@@ -23148,3 +23148,64 @@ archway. Searched first: `record/research/survey-door-hand-1225.md`.
    list does not hold (revolving) is reported. A type saved before
    whose door is in truth a slider or an overhead door reads "hand
    not said" until its type is set once: never guessed from a name.
+
+## Call 486: joined-4, the second fixtures and 480A as built; the whole check on dc6cd915 (2026-12-25)
+
+**The whole check passes on dc6cd915** (joined-3, 472K and 473O as
+committed), run by the lead with nothing beside it but a build in
+another folder: the model 1,130, the command line 182, sheets 12, the
+BIM file 145, roofing 122, plans 241, files 11, bodies 84, none
+failed; 109 command-line demonstrations, none failed; the four gates
+and licences pass; the sample is 945f47204b9a39b0. Not in it: the
+window crate's tests (168 passed, 1 failed, call 470's), the commit's
+check, the window demonstrations.
+
+**In as checkpoints**, each read by the lead for what it takes away
+(no test removed or renamed in any):
+- 33c5dfed 472H-more, a4c648d3 473L, 01b44ac8 464P: a runner's join
+  (joined-4) of three window pieces, applied on the tip by three-way
+  with no conflict. Fourteen tests added. Moved, with 473L's marks:
+  `layoutsw` b8 (the key reads its words beside drawn marks) and p4
+  (a price's text no longer carries "~"; the script can no longer
+  read that mark, since the window's map does not say a figure's
+  mark: owed). The runner's fix: "In a door's way" given 473L's mark.
+- 7d1aca54 472T2: a receptacle, a kitchen sink and a condenser drawn
+  as what they are; drawing only; three tests added.
+- 915847ab 480A: call 480's twelve points. Seven tests added. Moved:
+  `rooftwice` t5 and `carry` c2 (words, points 1 and 11), and the last
+  assertion of `call456`: the workbook's sheet has a row for each
+  allowance, which the recap adds once. Ruled when read: it stands,
+  it is what brings an allowance back from a workbook (point 7), and
+  the new assertion holds the recap to the same dollars.
+
+**Run by the lead on these commits**, in a second copy with its own
+build folder: both programs build; the window crate 182 passed, 1
+failed (call 470's); `call472t` 16; `call480a`, `call456`, `call462a`
+20; the command line's crate 185, none failed; `allowsaid`, `carry`,
+`allowance`, `rooftwice`, `roofwhole`, `proposal`, `page`, `firm`,
+`recalc`, `bids` pass. Window demonstrations on them: not yet.
+
+**Not right, and owed** (STATUS has them):
+- 472H-more: a pale fill and a tick in a plan's door opening; a
+  picked door reads like a window; no swing (call 485).
+- 473L: Demolition in red words; a plan's title card colours PRICE;
+  the model writes one reason twice; a filled red dot on the Clashes
+  tab has no key.
+- 464P: a line under a standing allowance takes a typed price
+  (against call 462); a division's heading shows a total over rows
+  all Unknown; "18.00 piece"; a key's hint lies over a control; the
+  job's name is cut in the estimate window's top bar (472S).
+- 472T2: the sample's receptacle is off its wall's face and its
+  cable's end stands in front of the plate; no line set on a
+  condenser.
+- 480A: seven unit tests written after the code and not seen red (its
+  script was, 106 points); the window lists no allowance that is in
+  no total and offers none on a thing set down (464M); `price`'s like
+  for like still compares an allowance in no total with its lines.
+- 472H2 and 472S were not in joined-4: asked of the same runner as
+  joined-4b.
+- 482E came back built to two working answers against two rulings and
+  is with its builder again (a total's "rests on something assumed"
+  follows the marks; one line has one mark on every printing; a line
+  of 0 is not "left out for no price"; a bid already in a job is not
+  made unlike by the program's own marks).
