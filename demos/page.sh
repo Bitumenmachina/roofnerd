@@ -56,6 +56,15 @@ page "$T/words.json" "$T/words.html" --for owner >/dev/null || bad "p7: no page 
 
 python3 -I demos/page/check.py "$T" || FAILS=$((FAILS + 1))
 
+echo "== A party's page opens on that party's work (469P)"
+page "$T/h.json" "$T/h-sub15.html" --for subcontractor --division 15 >/dev/null || bad "469P: no page for division 15"
+"$P" new "$T/none.json" "A made-up job with nothing drawn" >/dev/null
+for n in 6 7 16; do page "$T/h.json" "$T/h-sub$n.html" --for subcontractor --division $n >/dev/null || bad "469P: no page for division $n"; done
+for who in supplier subcontractor; do page "$T/none.json" "$T/empty-$who.html" --for $who >/dev/null || bad "469P: no page for a job with nothing drawn"; done
+"$P" new "$T/long.json" "$(python3 -c 'print(("Made-up long title of a house that is not real " * 9)[:299] + "x", end="")')" >/dev/null
+page "$T/long.json" "$T/long-owner.html" --for owner >/dev/null || bad "q8: no page for a long title"
+python3 -I demos/page/parties.py "$T" || FAILS=$((FAILS + 1))
+
 echo "== p8. What is refused"
 refused() { local said; if said="$(page "${@:2}")"; then bad "p8: taken: ${*:2}"; elif grep -qiF -- "$1" <<<"$said"; then echo "PASS p8: $(head -1 <<<"$said" | cut -c1-150)"; else bad "p8: it does not say \"$1\": $said"; fi; }
 refused "who it is for" "$J" "$T/x.html"
@@ -70,6 +79,7 @@ echo "== In a browser"
 if command -v node >/dev/null && node -e 'require("playwright")' 2>/dev/null; then
   mkdir -p demos/captured/page
   node demos/page/look.cjs "$T" demos/captured/page || FAILS=$((FAILS + 1))
+  node demos/page/parties.cjs "$T" demos/captured/page || FAILS=$((FAILS + 1))
 else
   echo "NOT CHECKED in a browser here (no Playwright): b1 to b5"
 fi

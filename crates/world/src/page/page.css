@@ -16,12 +16,18 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #scene { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; opacity: 0; transition: opacity .5s; }
 #scene:active { cursor: grabbing; }
 .has-house #scene { opacity: 1; }
+#off { position: absolute; left: 24px; right: 24px; top: 46%; text-align: center; color: var(--soft); }
 #cannot { position: absolute; left: 24px; right: 24px; top: 46%; text-align: center; color: var(--soft); animation: late .3s 1.2s backwards; }
 @keyframes late { from { opacity: 0; } }
 .has-house #cannot { display: none; }
 #ring { position: absolute; left: 0; top: 0; border: 3px solid var(--accent); border-radius: 50%; box-shadow: 0 0 0 2px rgba(255, 255, 255, .85), inset 0 0 0 2px rgba(255, 255, 255, .6); pointer-events: none; }
 header { position: absolute; top: 0; left: 0; right: 0; padding: calc(18px + env(safe-area-inset-top)) 20px 26px; background: linear-gradient(rgba(233, 238, 241, .9) 40%, rgba(233, 238, 241, 0)); pointer-events: none; }
-h1 { font-size: 21px; line-height: 1.2; font-weight: 650; letter-spacing: -.015em; overflow-wrap: anywhere; text-wrap: balance; }
+h1 { font-size: 21px; line-height: 1.2; font-weight: 650; letter-spacing: -.015em; overflow-wrap: anywhere; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.full { margin-bottom: 18px; font-weight: 600; overflow-wrap: anywhere; }
+#key { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 8px; font-size: 13px; font-weight: 550; }
+#key span { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+#key b { width: 16px; height: 6px; border-radius: 3px; }
+.no3d { font-size: 13px; color: var(--faint); }
 header p { margin-top: 4px; font-size: 14px; color: var(--soft); }
 
 /* What is done with it. */
@@ -93,10 +99,14 @@ footer { margin-top: 36px; font-size: 13px; color: var(--faint); } footer p + p 
   header { right: 0; padding: 26px 470px 30px 30px; } h1 { font-size: 26px; }
   main, html:not(.has-house) main { position: fixed; top: 16px; right: 16px; bottom: 16px; width: 412px; margin: 0; padding: 24px 24px 20px; border-radius: 20px; overflow: auto; overscroll-behavior: contain; background: rgba(255, 255, 255, .86); -webkit-backdrop-filter: blur(24px) saturate(1.5); backdrop-filter: blur(24px) saturate(1.5); border: 1px solid rgba(255, 255, 255, .7); box-shadow: 0 2px 6px rgba(13, 18, 26, .10), 0 16px 40px -6px rgba(13, 18, 26, .24); scrollbar-width: thin; }
   #tools { position: fixed; top: auto; bottom: 24px; right: 444px; }
-  #show { display: block; top: auto; right: auto; left: 24px; bottom: 24px; width: 264px; max-height: calc(100vh - 170px); border-radius: 18px; padding: 6px 2px; background: rgba(255, 255, 255, .88); }
+  #show { display: block; top: auto; right: auto; left: 24px; bottom: 84px; width: 264px; max-height: calc(100vh - 230px); border-radius: 18px; padding: 6px 2px; background: rgba(255, 255, 255, .88); }
   #show button { min-height: 36px; } .bar button { min-height: 40px; }
   #thing { position: fixed; top: auto; bottom: 84px; left: calc(50% - 214px); transform: translateX(-50%); max-width: 460px; }
-  #cannot { right: 444px; }
+  #cannot, #off { right: 444px; }
+}
+/* A narrow desk: what is picked stands beside the open list, not on it. */
+@media (min-width: 900px) and (max-width: 1199px) {
+  .show-open #thing { left: 300px; transform: none; max-width: calc(100vw - 744px); min-width: 220px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 @media print { #view, #tools, #thing, #show { display: none !important; } body { overflow: visible; height: auto; background: #fff; } header, main { position: static !important; margin: 0 !important; width: auto !important; box-shadow: none !important; border: 0 !important; overflow: visible !important; } }

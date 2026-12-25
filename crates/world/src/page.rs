@@ -14,16 +14,19 @@
 //! `page/`. The viewer is ours and uses no library. The 3D file is `export gltf`'s, carried as it is; its writer is in the
 //! crate of the building files, so the caller hands it in.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write as _;
 
-use crate::building::{placements, Discipline, Placement};
+use crate::building::{forms, placements, Discipline, Placement, Shape};
 
 use crate::export::{lens_out_for, read_ref, things_sure, Lens, Out, OutSheet};
 use crate::owner::Row;
 use crate::value::Status;
 use crate::vif::{self, Question};
-use crate::{view, Division, Item, Job, Kind, Level, Node};
+use crate::{view, Division, Item, Job, Kind, Level, Node, SystemInfo};
+
+/// A title longer than this is cut off over the house and said whole where the list starts.
+const LONG_TITLE: usize = 80;
 
 const PAGE: &str = include_str!("page/page.html");
 const STYLE: &str = include_str!("page/page.css");
@@ -89,6 +92,9 @@ pub fn page_good_until(job: &mut Job, party: Party, division: Option<&str>, hous
     }
     let division = division.map(Division::parse).transpose()?;
     let mut set = Set::default();
+    if house.is_ok() {
+        set.drawn = Some(Drawn::of(job)?);
+    }
     match party {
         Party::Owner => owner(job, day, good_until, &mut set)?,
         Party::Architect => architect(job, &mut set),
@@ -100,6 +106,16 @@ pub fn page_good_until(job: &mut Job, party: Party, division: Option<&str>, hous
     let mut whose = format!("For the {}", party.said());
     if let Some(d) = division {
         let _ = write!(whose, ", {} {}", d.number(), d.title());
+    }
+    // A title too long to stand over the house is cut off up there, and said whole where the list starts.
+    let mut body = String::new();
+    if title.chars().count() > LONG_TITLE {
+        let _ = write!(body, "\n<p class=\"full\">{}</p>", safe(&title));
+    }
+    body.push_str(&set.html);
+    if !set.not_drawn.is_empty() {
+        let n = set.not_drawn.len();
+        let _ = write!(body, "\n<p class=\"said\">{} listed {} not in the 3D.</p>", view::so_many(n, "thing"), if n == 1 { "is" } else { "are" });
     }
     let cannot = match house {
         Ok(_) => "The house cannot be drawn in 3D here. The rest reads as it is.",
@@ -113,10 +129,10 @@ pub fn page_good_until(job: &mut Job, party: Party, division: Option<&str>, hous
             ("whose", &safe(&whose)),
             ("day", &day_said(day)),
             ("cannot", cannot),
-            ("body", &set.html),
+            ("body", &body),
             // The homeowner's rows carry no marks: the price says for itself that it is not firm.
             ("legend", if party == Party::Owner { "" } else { "<p>Assumed: not yet measured. Unknown: no figure yet. No mark: Known.</p>\n" }),
-            ("trades", &data(&trades(job))),
+            ("trades", &data(&trades(job, &set.work))),
             ("house", &house.map(base64).unwrap_or_default()),
             ("viewer", VIEWER),
         ],
@@ -165,7 +181,8 @@ fn owner(job: &mut Job, day: &str, good_until: Option<&str>, set: &mut Set) -> R
 /// The architect: what was drawn, level by level, each thing with how sure it is, and the list to verify.
 fn architect(job: &mut Job, set: &mut Set) {
     drawn(job, set);
-    to_verify_by_place(job, set);
+    let none = if set.lists.iter().any(|l| l.1 > 0) { "Nothing: everything that can be measured has been." } else { "Nothing yet." };
+    to_verify_by_place(job, set, none);
 }
 
 /// The yard: the rows of its sheet.
@@ -174,6 +191,7 @@ fn supplier(job: &mut Job, set: &mut Set) -> Result<(), String> {
     let sheet = Read::of(&sheets[0]);
     set.open("To quote", "quote");
     set.count(sheet.rows.iter().map(|r| sheet.sure(r)));
+    set.none_yet(sheet.rows.len());
     for r in &sheet.rows {
         let cells = Cells { what: sheet.said(r, "What to quote"), figure: sheet.quantity(r, "Quantity", "Unit"), sure: sheet.sure(r), note: sheet.said(r, "Note"), ..Cells::default() };
         set.row("quote", "", &cells);
@@ -191,6 +209,11 @@ fn subcontractor(job: &mut Job, division: Option<Division>, set: &mut Set) -> Re
     let sheet = Read::of(&sheets[0]);
     set.open("Scope", "scope");
     set.count(sheet.rows.iter().map(|r| sheet.sure(r)));
+    set.none_yet(sheet.rows.len());
+    // One division's page opens on that division's work: the viewer is told which things its rows are on.
+    if division.is_some() {
+        set.work = sheet.rows.iter().filter_map(|r| read_ref(&sheet.said(r, "Ref")).map(|(path, _)| path)).collect();
+    }
     let by_division = grouped(&sheet.rows, |r| sheet.said(r, "Division"));
     for (title, rows) in &by_division {
         if by_division.len() > 1 {
@@ -264,6 +287,7 @@ fn pm(job: &mut Job, set: &mut Set) -> Result<(), String> {
     }
     let rows: Vec<(&Vec<Out>, &String)> = sheet.rows.iter().copied().zip(&on).collect();
     set.open("Every line", "line");
+    set.none_yet(rows.len());
     for (title, rows) in grouped(&rows, |(r, _)| sheet.said(r, "Division")) {
         set.fold(if title.is_empty() { "No division" } else { &title }, &view::so_many(rows.len(), "line"), false, rows.iter().map(|(r, _)| sheet.sure(r)));
         for (r, path) in rows {
@@ -336,11 +360,11 @@ fn budget(sheet: &OutSheet, set: &mut Set) {
 }
 
 /// What is to verify in the field, by place, with no dollars: for a party who is not shown the builder's costs.
-fn to_verify_by_place(job: &mut Job, set: &mut Set) {
+fn to_verify_by_place(job: &mut Job, set: &mut Set, none: &str) {
     let list = vif::vif(job);
     set.open("Still to verify on site", "verify");
     if list.questions.is_empty() {
-        set.note("Nothing: everything that can be measured has been.");
+        set.note(none);
     }
     let few = list.questions.len() <= 8;
     let all: Vec<&Question> = list.questions.iter().collect();
@@ -385,7 +409,6 @@ fn drawn(job: &mut Job, set: &mut Set) {
     let sure_of = things_sure(job, &elements);
     let storeys = crate::building::storeys_of(job);
     let names: HashMap<&str, &str> = elements.iter().map(|e| (e.path.as_str(), e.name.as_str())).collect();
-    let building = |k: Kind| !matches!(k, Kind::Job | Kind::Storey | Kind::System | Kind::Type | Kind::Condition | Kind::Material | Kind::Drawing | Kind::Prior | Kind::Bid | Kind::RoomLine);
     struct Thing<'a> {
         level: String,
         kind: Kind,
@@ -438,6 +461,26 @@ fn capital(s: &str) -> String {
     c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
 }
 
+/// A thing built, as a list has it: what is set up about the job is not.
+fn building(k: Kind) -> bool {
+    !matches!(k, Kind::Job | Kind::Storey | Kind::System | Kind::Type | Kind::Condition | Kind::Material | Kind::Drawing | Kind::Prior | Kind::Bid | Kind::RoomLine)
+}
+
+/// The things of the job, and which of them the 3D file has something of.
+struct Drawn {
+    things: HashSet<String>,
+    shaped: HashSet<String>,
+}
+
+impl Drawn {
+    fn of(job: &mut Job) -> Result<Drawn, String> {
+        let things = view::elements(job).iter().filter(|e| building(e.kind)).map(|e| e.path.clone()).collect();
+        // The 3D file is written from these solids, part for part; a roof stands there by its planes.
+        let shaped = crate::solids::solids(job)?.parts.into_iter().flat_map(|p| std::iter::once(p.path).chain(p.roof)).collect();
+        Ok(Drawn { things, shaped })
+    }
+}
+
 // ---- The switches ----
 
 /// The switches, in the order they are listed, each with whether it is on when the page opens. A room is a space and not a
@@ -476,9 +519,92 @@ fn trade(kind: Kind, placed: Option<&Placement>, below: bool) -> &'static str {
     }
 }
 
-/// What the viewer is told beside the 3D file: the switches, and which one each thing is under.
-fn trades(job: &mut Job) -> serde_json::Value {
-    let placed: HashMap<String, Placement> = placements(job).0.into_iter().map(|p| (p.path.clone(), p)).collect();
+/// What a run carries, as a key says it, and the colour it is drawn in. Cold water blue and hot water red, as coloured
+/// plumbing drawings have them; waste green, as Revit's plumbing template has it; no source read gives a vent, refrigerant or
+/// wiring a colour, so those are ours, and none is hot water's red (`demos/page.md`, 469P).
+const CARRIED: [(&str, [u8; 3]); 8] = [
+    ("Cold water", [25, 100, 216]),
+    ("Hot water", [214, 40, 40]),
+    ("Waste", [20, 125, 70]),
+    ("Vent", [190, 150, 10]),
+    ("Refrigerant", [0, 155, 165]),
+    ("Wiring", [128, 64, 180]),
+    ("Conduit", [85, 60, 120]),
+    ("Other pipe", [125, 130, 135]),
+];
+
+/// Which of those a run or a fitting is: by what its system is classed as. None: it keeps the 3D file's own colour.
+fn carries(kind: Kind, class: Option<&str>) -> Option<usize> {
+    let name = match (kind, class) {
+        (Kind::Cable, _) => "Wiring",
+        (Kind::Conduit, _) => "Conduit",
+        (Kind::Pipe | Kind::Fitting, Some("Domestic Cold Water")) => "Cold water",
+        (Kind::Pipe | Kind::Fitting, Some("Domestic Hot Water")) => "Hot water",
+        (Kind::Pipe | Kind::Fitting, Some("Sanitary")) => "Waste",
+        (Kind::Pipe | Kind::Fitting, Some("Vent")) => "Vent",
+        (Kind::Pipe | Kind::Fitting, Some("Refrigerant")) => "Refrigerant",
+        (Kind::Fitting, Some("Power" | "Lighting")) => "Wiring",
+        (Kind::Pipe, _) => "Other pipe",
+        _ => return None,
+    };
+    CARRIED.iter().position(|c| c.0 == name)
+}
+
+/// The blocks of a placed thing that is drawn as something: its shape's own, from the model, set where the thing stands, in
+/// the 3D file's axes (`(x, z, -y)`) and whole millimetres. Each is its middle, its size (along its width, up, front to
+/// back), whether it is round, and what it is made of.
+fn blocks(job: &mut Job, p: &Placement) -> Option<serde_json::Value> {
+    let Shape::Box { at, size, angle } = p.shape else { return None };
+    if !p.kind.is_placed() || p.kind == Kind::Fitting {
+        return None;
+    }
+    let blocks = match p.form {
+        Some(form) => forms::blocks(form, size),
+        // A shape of the job's own, named by the thing's item.
+        None => {
+            let item = job.find(&p.path).and_then(|e| job.world.get::<crate::Placed>(e)).and_then(|c| c.item.clone())?;
+            let said = job.find(&item).and_then(|e| job.world.get::<Item>(e)).and_then(|it| it.form.clone())?;
+            job.shapes.iter().find(|s| s.name.eq_ignore_ascii_case(said.trim()))?.worked(size).ok()?
+        }
+    };
+    const MM: f64 = 304.8;
+    let whole = |x: f64| (x * MM).round() as i64;
+    let (sin, cos) = angle.to_radians().sin_cos();
+    let out: Vec<_> = blocks
+        .iter()
+        .map(|b| {
+            let mid = |k: usize| (b.lo[k] + b.hi[k]) / 2.0;
+            let (x, y, z) = (at[0] + cos * mid(0) - sin * mid(1), at[1] + sin * mid(0) + cos * mid(1), at[2] + mid(2));
+            serde_json::json!([whole(x), whole(z), whole(-y), whole(b.hi[0] - b.lo[0]), whole(b.hi[2] - b.lo[2]), whole(b.hi[1] - b.lo[1]), u8::from(b.round), b.made.word()])
+        })
+        .collect();
+    Some(serde_json::json!({ "a": (angle * 1000.0).round() as i64, "b": out }))
+}
+
+/// The centre line of a pipe, a cable or a conduit, its two ends in the 3D file's axes and whole millimetres: the viewer
+/// draws a thin one no thinner than can be seen, about that line.
+fn axis(p: &Placement) -> Option<[i64; 6]> {
+    let Shape::Run { a, b, .. } = p.shape else { return None };
+    matches!(p.kind, Kind::Pipe | Kind::Cable | Kind::Conduit).then(|| {
+        let whole = |x: f64| (x * 304.8).round() as i64;
+        [whole(a[0]), whole(a[2]), whole(-a[1]), whole(b[0]), whole(b[2]), whole(-b[1])]
+    })
+}
+
+/// What the viewer is told beside the 3D file: the switches and which one each thing is under, what each run carries, the
+/// shapes of the things that have one, and the things of the one division this copy is for.
+fn trades(job: &mut Job, work: &[String]) -> serde_json::Value {
+    let all = placements(job).0;
+    let shapes: BTreeMap<String, serde_json::Value> = all.iter().filter_map(|p| blocks(job, p).map(|b| (p.path.clone(), b))).collect();
+    let carried: BTreeMap<String, usize> = all
+        .iter()
+        .filter_map(|p| {
+            let class = p.system.as_ref().and_then(|s| job.find(s)).and_then(|e| job.world.get::<SystemInfo>(e)).map(|s| s.classification.clone());
+            carries(p.kind, class.as_deref()).map(|c| (p.path.clone(), c))
+        })
+        .collect();
+    let runs: BTreeMap<String, [i64; 6]> = all.iter().filter_map(|p| axis(p).map(|a| (p.path.clone(), a))).collect();
+    let placed: HashMap<String, Placement> = all.into_iter().map(|p| (p.path.clone(), p)).collect();
     let storeys = crate::building::storeys_of(job);
     let mut q = job.world.query::<(&Node, &Kind, Option<&Level>)>();
     let below: Vec<String> = q.iter(&job.world).filter(|(_, _, l)| l.and_then(|l| l.elevation.feet()).is_some_and(|e| e < -0.5)).map(|(n, _, _)| n.path.clone()).collect();
@@ -490,7 +616,15 @@ fn trades(job: &mut Job) -> serde_json::Value {
             (n.path.clone(), TRADES.iter().position(|t| t.0 == name).unwrap_or(TRADES.len() - 2))
         })
         .collect();
-    serde_json::json!({ "trades": TRADES.iter().map(|(name, on)| serde_json::json!({ "name": name, "on": on })).collect::<Vec<_>>(), "of": of })
+    serde_json::json!({
+        "trades": TRADES.iter().map(|(name, on)| serde_json::json!({ "name": name, "on": on })).collect::<Vec<_>>(),
+        "of": of,
+        "lines": CARRIED.iter().map(|(name, rgb)| serde_json::json!({ "name": name, "rgb": rgb })).collect::<Vec<_>>(),
+        "carries": carried,
+        "shapes": shapes,
+        "runs": runs,
+        "work": work,
+    })
 }
 
 // ---- A sheet read by its headings ----
@@ -610,6 +744,12 @@ struct Cells {
 struct Set {
     html: String,
     lists: Vec<(&'static str, usize)>,
+    /// What there is to check a row's things against; None where there is no 3D at all.
+    drawn: Option<Drawn>,
+    /// The things listed that the 3D has nothing of.
+    not_drawn: HashSet<String>,
+    /// The things of the one division this copy is for.
+    work: Vec<String>,
 }
 
 fn sure_word(s: Status) -> &'static str {
@@ -630,6 +770,12 @@ impl Set {
 
     fn close(&mut self) {
         self.html.push_str("</section>");
+    }
+
+    fn none_yet(&mut self, rows: usize) {
+        if rows == 0 {
+            self.note("Nothing yet.");
+        }
     }
 
     fn listed(&mut self, what: &'static str, n: usize) {
@@ -689,6 +835,14 @@ impl Set {
         for (name, said) in [("what", &c.what), ("figure", &c.figure), ("where", &c.place), ("hours", &c.hours), ("size", &c.size), ("also", &c.also), ("note", &c.note)] {
             if !said.is_empty() {
                 let _ = write!(self.html, "<span class=\"{name}\" data-cell=\"{name}\">{}</span>", safe(said));
+            }
+        }
+        // A thing on the list that the 3D has nothing of is said so on its row.
+        if let Some(d) = &self.drawn {
+            let things = || c.at.iter().filter(|a| d.things.contains(*a));
+            if things().next().is_some() && !c.at.iter().any(|a| d.shaped.contains(a)) {
+                self.not_drawn.extend(things().cloned());
+                self.html.push_str("<span class=\"no3d\" data-cell=\"no3d\">Not in 3D</span>");
             }
         }
         match c.sure.filter(|_| !c.unmarked) {

@@ -78,3 +78,44 @@ Wall 2 is 10 ft by 9 ft, every value Known, and nothing is priced on it.
 - **b5** where the device cannot draw: one line says so and the rows still read.
 
 The pictures land in `demos/captured/page/`.
+
+## A party's page opens on that party's work (contract 469P, call 469 point 6)
+
+Written before it was built. The sample house (`buildos sixteen`) and the shed above.
+
+**Colours of the pipe runs.** Cold water blue and hot water red is how coloured plumbing
+drawings have them (Designing Buildings "Plumbing drawing"; Hunker "How to read plumbing
+blueprints"; Noble Desktop's Revit MEP template lesson). The same lesson draws sanitary
+green. No page read gives a vent a colour (Hunker tells it by a dashed line, which the 3D
+cannot), so vent is ochre, ours. Refrigerant teal, wiring violet and conduit dark violet are
+ours too: none is the red of hot water. The key on the page says which is which.
+
+- **q1** `--for subcontractor --division 15`: the house opens seen through; Plumbing and HVAC
+  are on (Electrical too: the sample prices one electrical fitting in division 15). For
+  division 16 Plumbing and HVAC start off and Electrical on. The owner's,
+  architect's and whole subcontractor's pages open as before: not seen through, every switch on
+  but Rooms.
+  Divisions 6 and 7 (work on the shell) open seen through too: more than 15 % of the picture
+  differs from the closed house, what they have work on is a heavier glass, and no key shows
+  where no run is on.
+- **q2** in the sample each run whose name starts `cold` or `water service` is Cold water,
+  `hot` is Hot water, `waste`, `soil stack` and `building drain` are Waste, `vent` is Vent,
+  `refrigerant` is Refrigerant, every cable is Wiring; 63 pipes and 16 cables, none
+  unsorted. The colours differ: wiring from hot water by more than 150 on the 0 to 441 scale.
+  The key reads those names with those colours and shows when the house is seen through.
+- **q2b** a pipe is drawn no less than 3 1/2 in across and a cable or conduit 2 in, so a
+  1/2 in line reads at the size of the whole house; q1's picture of division 15 counts the
+  dots of cold blue, hot red and waste green.
+- **q3** a tub, a water closet and a lavatory are drawn by their shapes: more than one block
+  each, every block inside the thing's own box in the 3D file (to 0.01 ft).
+- **q4** every row whose things are none of them in the 3D file says `Not in 3D`, no other
+  row does, and the page says the number of those things once. The count is worked from
+  the 3D file by the check.
+- **q5** no two switches under Show have one name.
+- **q6** at 1000 x 700 with Show open and a thing picked, the middle of every button and
+  switch in view is that button: nothing lies over it.
+- **q7** the yard's and the subcontractor's pages of a job with nothing drawn say `Nothing yet.`
+- **q8** a 300-letter title at 390 wide: nothing runs off the side, the heading ends above 30 %
+  of the window, and the whole title is still on the page.
+- **q9** with scripts off one line says the 3D needs them, and the old line does not show.
+- **q10** with the network off the division 15 page draws, asking for nothing.

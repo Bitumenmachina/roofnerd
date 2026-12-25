@@ -10,16 +10,19 @@
 <style>
 {{style}}
 </style>
+<noscript><style>#cannot { display: none; }</style></noscript>
 </head>
 <body>
 <div id="view">
   <canvas id="scene" tabindex="0" role="img" aria-label="The house in 3D. Drag to turn, pinch or scroll to zoom, double tap to go back."></canvas>
   <div id="ring" hidden></div>
   <p id="cannot">{{cannot}}</p>
+  <noscript><p id="off">To see the house in 3D, turn scripts on.</p></noscript>
 </div>
 <header>
   <h1>{{title}}</h1>
   <p>{{whose}}<br>{{day}}</p>
+  <div id="key" aria-label="Key" hidden></div>
 </header>
 <div id="tools" hidden>
   <div class="bar glass">

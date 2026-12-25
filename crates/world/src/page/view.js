@@ -33,9 +33,46 @@ doc.nodes.forEach((n, i) => {
   parts.push({ name: n.name, path: n.extras.path, kind: n.extras.kind, finish: n.extras.finish, group: above[i], level: up && up.extras.kind === 'levels' ? up.name : '', levelPath: up && up.extras.kind === 'levels' ? up.extras.path : '',
     trade: told.of[n.extras.path] === undefined ? 10 : told.of[n.extras.path], rgba: m.pbrMetallicRoughness.baseColorFactor, points: places(p.attributes.POSITION), faces: p.indices === undefined ? null : corners(p.indices) });
 });
+// A run is drawn in the colour of what it carries, so that hot water, cold and waste are told apart.
+const inLight = (c) => { const x = c / 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); };
+parts.forEach((p) => { const k = told.carries[p.path]; if (k !== undefined) { p.line = k; p.rgba = [...told.lines[k].rgb.map(inLight), 1]; } });
+// A thing that has a shape is drawn by it in place of its plain box: each block a box or an upright round, in what it is made of.
+const MADE = { timber: [170, 130, 90], worktop: [92, 90, 88], porcelain: [240, 242, 244], fabric: [140, 150, 165], steel: [170, 176, 182], enamel: [216, 219, 222] };
+parts.forEach((p) => {
+  const shape = told.shapes[p.path]; if (!shape) return;
+  const a = shape.a / 1000 * Math.PI / 180, ux = [Math.cos(a), 0, -Math.sin(a)], uz = [Math.sin(a), 0, Math.cos(a)];
+  p.points = []; p.faces = []; p.tint = [];
+  shape.b.forEach(([x, y, z, w, h, d, round, made]) => {
+    const n = round ? 24 : 4, from = p.points.length, ink = [...MADE[made].map(inLight), 1], at = [x / 1000, y / 1000, z / 1000];
+    for (const up of [-h / 2000, h / 2000]) for (let i = 0; i < n; i++) {
+      const t = round ? i * 2 * Math.PI / n : 0, u = round ? Math.cos(t) * w / 2000 : [-1, 1, 1, -1][i] * w / 2000, v = round ? -Math.sin(t) * d / 2000 : [1, 1, -1, -1][i] * d / 2000;
+      p.points.push(add(add([at[0], at[1] + up, at[2]], ux, u), uz, v));
+    }
+    const face = (i, j, k) => { p.faces.push(from + i, from + j, from + k); p.tint.push(ink); };
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; face(i, j, n + j); face(i, n + j, n + i); }
+    for (let i = 1; i + 1 < n; i++) { face(n, n + i, n + i + 1); face(0, i + 1, i); }
+  });
+});
+// A plumbing drawing shows a run at a weight that reads, whatever its size: a thin one is drawn out about its own line, a
+// pipe to 3 1/2 in across and a cable or conduit to 2 in.
+parts.forEach((p) => {
+  const run = told.runs[p.path]; if (!run || !p.faces) return;
+  const a = [run[0] / 1000, run[1] / 1000, run[2] / 1000], d = sub([run[3] / 1000, run[4] / 1000, run[5] / 1000], a), long = dot(d, d) || 1, least = p.kind === 'pipes' ? 0.045 : 0.025;
+  p.points = p.points.map((q) => { const on = add(a, d, Math.max(0, Math.min(1, dot(sub(q, a), d) / long))), out = sub(q, on), r = Math.hypot(out[0], out[1], out[2]); return r > 1e-4 && r < least ? add(on, out, least / r) : q; });
+});
 const trades = told.trades.map((t, i) => ({ name: t.name, on: t.on, seen: t.on ? 1 : 0, any: parts.some((p) => p.trade === i) }));
 const nth = (name) => trades.findIndex((t) => t.name === name);
 const SHELL = new Set(['Roof', 'Walls', 'Doors and windows', 'Floors', 'Foundation'].map(nth));   // what is glass when the house is seen through
+// The things of the one division this copy is for. Seen through, the shell is glass; a wall, roof or floor this division
+// has work on is a heavier glass in its own colour, so the work is picked out and what is behind it still shows.
+const own = new Set(told.work), grouped_ = new Set([...own].map((path) => groups[path]).filter((g) => g !== undefined));
+const mine = parts.filter((p) => p.kind !== 'rooms' && (own.has(p.path) || grouped_.has(p.group)));
+if (mine.length) {
+  mine.forEach((p) => { p.own = true; });
+  // His trade on: a switch for inside work with nothing of this division in it starts off.
+  trades.forEach((t, i) => { if (!SHELL.has(i) && !mine.some((p) => p.trade === i)) { t.on = false; t.seen = 0; } });
+}
+const glass = (p) => through && SHELL.has(p.trade);
 const levels = doc.nodes.filter((n) => n.extras && n.extras.kind === 'levels').map((n) => ({ name: n.name, path: n.extras.path, at: n.extras.elevation_m || 0, on: true })).sort((a, b) => b.at - a.at);
 
 // ---- Its faces and its edges, laid out for drawing ----
@@ -75,8 +112,8 @@ parts.forEach((p, id) => {
     const near = [...cornersOf.get(alike(p)).values()].filter((q) => q.every((x, a) => x >= box[a][0] && x <= box[a][1])), hidden = against(p, n, f.t[0]);
     for (const whole of cut(f.t, near, 0)) {
       const heart = [0, 1, 2].map((a) => (whole[0][a] + whole[1][a] + whole[2][a]) / 3), tried = [heart, ...whole.map((q) => add(q, sub(heart, q), 0.1))].filter(hidden).length; if (tried === 4) continue;
-      const t = whole, seenAs = tried ? whole.map((q) => add(q, sub(heart, q), 0.06)) : whole;
-    for (const q of seenAs) solid.push(q[0], q[1], q[2], n[0], n[1], n[2], p.rgba[0], p.rgba[1], p.rgba[2], p.rgba[3], pattern, p.trade, id, ha ? dot(sub(q, mid), across) : 0, ha ? q[1] - mid[1] : 0, ha, hb);
+      const t = whole, seenAs = tried ? whole.map((q) => add(q, sub(heart, q), 0.06)) : whole, ink = p.tint ? p.tint[k / 3] : p.rgba;
+    for (const q of seenAs) solid.push(q[0], q[1], q[2], n[0], n[1], n[2], ink[0], ink[1], ink[2], ink[3], pattern, p.trade, id, ha ? dot(sub(q, mid), across) : 0, ha ? q[1] - mid[1] : 0, ha, hb);
     if (!tried) for (let e = 0; e < 3; e++) { const a = t[e], b = t[(e + 1) % 3], ka = key(a), kb = key(b), kk = ka < kb ? ka + ';' + kb : kb + ';' + ka, was = edges.get(kk), face = { n, plane, far: t[(e + 2) % 3] }; if (was) was.n.push(face); else edges.set(kk, { a, b, n: [face] }); }
     }
   }
@@ -149,6 +186,7 @@ void main(){vec3 N=normalize(n);vec3 V=normalize(eye-w);if(dot(N,V)<0.)N=-N;
   else if(k==8){float r=seam(x,.4064,.03);a*=1.+.28*r;a*=1.-.42*seam(x-.026,.4064,.02);gloss=.22;}
   else if(k==9){float row=floor(y/.14);a*=mix(1.,.84+.3*hash(vec2(row,floor(x/.3+hash(vec2(row,5.))))),far);a*=1.-.4*seam(y,.14,.014);}}
  if(k==12)a*=mix(1.,.95+.08*hash(floor(w.xz*9.+w.y*7.)),far*.5);
+ if(ghost>1.5&&!hit){o=vec4(shown(a*(.62+.5*max(dot(N,sunWay),0.))),1.)*(k==10?.12:.36);return;}
  if(ghost>.5&&!hit){float t=(k==10?.07:.10)+.20*pow(1.-abs(dot(N,V)),3.);o=vec4(shown(c.rgb*(.62+.5*max(dot(N,sunWay),0.))),1.)*t;return;}
  if(k==10&&!hit){float e=min(f.z-abs(f.x),f.w-abs(f.y)),q=fwidth(e)+1e-5,bar=1.-smoothstep(.055,.055+q,e);if(f.w>.45){float r=abs(f.y);bar=max(bar,1.-smoothstep(.02,.02+q,r));}
   float face=pow(1.-abs(dot(N,V)),4.);vec3 seenIn=mix(vec3(.035,.05,.065),sky(reflect(-V,N))*.8,.2+.7*face);vec3 b=lit(vec3(.86,.85,.82),w,N,.05);o=vec4(shown(mix(seenIn+lit(vec3(.02),w,N,.5),b,bar)),mix(.86,1.,bar));}
@@ -188,20 +226,20 @@ for (let k = 0; k < SKY; k++) { const y = 0.12 + 0.86 * (k + 0.5) / SKY, a = k *
 const sunView = lightFrom(sunWay), skyViews = new Float32Array(16 * SKY); skyWay.forEach((w, k) => skyViews.set(lightFrom(w), k * 16));
 
 // ---- What is on show ----
-let showOpen = false, through = false, picked = [], stale = true; const count = { opaque: 0, clear: 0, ghost: 0, lines: 0, faint: 0 };
+let showOpen = false, through = mine.length > 0, picked = [], stale = true; const count = { opaque: 0, clear: 0, ghost: 0, own: 0, lines: 0, faint: 0 };
 const levelOn = (p) => { const l = levels.find((x) => x.path === p.levelPath); return !l || l.on; };
 const onShow = (p) => trades[p.trade].on && levelOn(p);
 const glassy = (p) => p.rgba[3] < 1;
 function laid() {
-  const list = { opaque: [], clear: [], ghost: [] }, wire = [], faint = [];
+  const list = { opaque: [], clear: [], ghost: [], own: [] }, wire = [], faint = [];
   parts.forEach((p) => {
     if (!(trades[p.trade].on || trades[p.trade].seen > 0.01) || !levelOn(p)) return;
-    const ghost = through && SHELL.has(p.trade), into = ghost ? list.ghost : glassy(p) ? list.clear : list.opaque;
+    const ghost = glass(p), into = ghost ? (p.own ? list.own : list.ghost) : glassy(p) ? list.clear : list.opaque;
     for (let k = 0; k < p.count; k++) into.push(p.from + k);
-    if (p.kind !== 'rooms') for (let k = 0; k < p.lineCount; k++) (ghost ? faint : wire).push(p.lineFrom + k);
+    if (p.kind !== 'rooms') for (let k = 0; k < p.lineCount; k++) (ghost && !p.own ? faint : wire).push(p.lineFrom + k);
   });
-  count.opaque = list.opaque.length; count.clear = list.clear.length; count.ghost = list.ghost.length; count.lines = wire.length; count.faint = faint.length;
-  gl.bindVertexArray(faces.v); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(list.opaque.concat(list.clear, list.ghost)), gl.DYNAMIC_DRAW);
+  count.opaque = list.opaque.length; count.clear = list.clear.length; count.ghost = list.ghost.length; count.own = list.own.length; count.lines = wire.length; count.faint = faint.length;
+  gl.bindVertexArray(faces.v); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(list.opaque.concat(list.clear, list.ghost, list.own)), gl.DYNAMIC_DRAW);
   gl.bindVertexArray(wires.v); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(wire.concat(faint)), gl.DYNAMIC_DRAW); gl.bindVertexArray(null);
   // The shade: from the sun once, and from sixteen ways of the sky for the soft dark under an eave and in a corner.
   gl.bindFramebuffer(gl.FRAMEBUFFER, under); gl.useProgram(depth.p); gl.bindVertexArray(faces.v); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2);
@@ -249,9 +287,9 @@ function draw() {
   const wire = (from, n, strong, over) => { if (!n) return; gl.useProgram(edge.p); gl.uniformMatrix4fv(edge.at.view, false, view); gl.uniform1fv(edge.at.seen, seen); gl.uniform1f(edge.at.strong, strong); gl.uniform1f(edge.at.lift, 0.00004); gl.uniform1f(edge.at.over, over); gl.uniform1f(edge.at.picked, picked.length ? picked[0] : -9); gl.uniform1f(edge.at.picked2, picked.length > 1 ? picked[1] : -9); gl.bindVertexArray(wires.v); gl.drawElements(gl.LINES, n, gl.UNSIGNED_INT, from * 4); };
   gl.depthMask(false);
   const fine = Math.max(0.10, Math.min(0.42, 9 / now.dist)); wire(0, count.lines, fine, 0);
-  if (through) { yardDrawn(0.55); light(house); gl.uniform1f(house.at.ghost, 1); gl.bindVertexArray(faces.v); if (count.ghost) gl.drawElements(gl.TRIANGLES, count.ghost, gl.UNSIGNED_INT, (count.opaque + count.clear) * 4); wire(count.lines, count.faint, 0.20, 0); }
+  if (through) { yardDrawn(0.55); light(house); gl.uniform1f(house.at.ghost, 1); gl.bindVertexArray(faces.v); if (count.ghost) gl.drawElements(gl.TRIANGLES, count.ghost, gl.UNSIGNED_INT, (count.opaque + count.clear) * 4); wire(count.lines, count.faint, 0.20, 0); if (count.own) { light(house); gl.uniform1f(house.at.ghost, 2); gl.bindVertexArray(faces.v); gl.drawElements(gl.TRIANGLES, count.own, gl.UNSIGNED_INT, (count.opaque + count.clear + count.ghost) * 4); } }
   // What was picked is seen through whatever stands before it.
-  if (picked.length) { gl.disable(gl.DEPTH_TEST); light(house); gl.uniform1f(house.at.ghost, 0); gl.uniform1f(house.at.over, 1); gl.bindVertexArray(faces.v); gl.drawElements(gl.TRIANGLES, count.opaque + count.clear + count.ghost, gl.UNSIGNED_INT, 0); wire(0, count.lines + count.faint, 1, 1); gl.enable(gl.DEPTH_TEST); }
+  if (picked.length) { gl.disable(gl.DEPTH_TEST); light(house); gl.uniform1f(house.at.ghost, 0); gl.uniform1f(house.at.over, 1); gl.bindVertexArray(faces.v); gl.drawElements(gl.TRIANGLES, count.opaque + count.clear + count.ghost + count.own, gl.UNSIGNED_INT, 0); wire(0, count.lines + count.faint, 1, 1); gl.enable(gl.DEPTH_TEST); }
   gl.depthMask(true); gl.bindVertexArray(null);
   // A ring round it on the picture, so that a small thing is found at once.
   const ring = el('ring'); if (!picked.length) { ring.hidden = true; return; }
@@ -288,7 +326,7 @@ function ray(x, y) {
 function under_(x, y) {
   const { from, to } = ray(x, y); let best = null;
   parts.forEach((p, id) => {
-    if (!onShow(p) || !p.count || (through && SHELL.has(p.trade)) || p.kind === 'rooms') return;
+    if (!onShow(p) || !p.count || glass(p) || p.kind === 'rooms') return;
     for (let k = p.from; k < p.from + p.count; k += 3) {
       const a = solid.slice(k * STRIDE, k * STRIDE + 3), e1 = sub(solid.slice((k + 1) * STRIDE, (k + 1) * STRIDE + 3), a), e2 = sub(solid.slice((k + 2) * STRIDE, (k + 2) * STRIDE + 3), a), h = cross(to, e2), d = dot(e1, h); if (Math.abs(d) < 1e-12) continue;
       const s = sub(from, a), u = dot(s, h) / d; if (u < 0 || u > 1) continue; const q = cross(s, e1), v = dot(to, q) / d; if (v < 0 || u + v > 1) continue; const t = dot(e2, q) / d; if (t > 0.01 && (!best || t < best.t)) best = { t, id };
@@ -329,13 +367,17 @@ el('in-list').addEventListener('click', () => { if (!from) return; for (let d = 
 
 // ---- The switches ----
 const show = el('show');
-function openShow(on) { showOpen = on; show.hidden = !on; el('open-show').setAttribute('aria-expanded', on); if (!wide.matches) { if (on) scrollTo({ top: 0 }); } else if (!moved) go(HOME()); }
-function seeThrough(on) { through = on; stale = true; el('through').setAttribute('aria-pressed', on); wake(); }
+function openShow(on) { showOpen = on; show.hidden = !on; root.classList.toggle('show-open', on); el('open-show').setAttribute('aria-expanded', on); if (!wide.matches) { if (on) scrollTo({ top: 0 }); } else if (!moved) go(HOME()); }
+// The key to the colours of the runs: what is in this house, shown while the runs can be seen.
+const key = el('key');
+told.lines.forEach((l, k) => { if (!parts.some((p) => p.line === k)) return; const s = document.createElement('span'), b = document.createElement('b'); b.style.background = `rgb(${l.rgb})`; s.dataset.line = k; s.append(b, l.name); key.append(s); });
+const keyed = () => { [...key.children].forEach((s) => { s.hidden = !parts.some((p) => p.line === +s.dataset.line && onShow(p)); }); key.hidden = !through || [...key.children].every((s) => s.hidden); };
+function seeThrough(on) { through = on; stale = true; el('through').setAttribute('aria-pressed', on); keyed(); wake(); }
 const buttons = [];
 const switchOf = (thing, name, after) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'switch'); b.textContent = name; b.addEventListener('click', () => { thing.on = !thing.on; stale = true; if (picked.some((i) => !onShow(parts[i]))) pick([], null); switches(); wake(); }); show.append(b); buttons.push([b, thing]); void after; };
-const switches = () => buttons.forEach(([b, t]) => b.setAttribute('aria-checked', t.on));
+const switches = () => { buttons.forEach(([b, t]) => b.setAttribute('aria-checked', t.on)); keyed(); };
 trades.forEach((t) => { if (t.any) switchOf(t, t.name); });
-if (levels.length > 1) { const h = document.createElement('h2'); h.textContent = 'Levels'; show.append(h); levels.forEach((l) => switchOf(l, l.name.charAt(0).toUpperCase() + l.name.slice(1))); }
+if (levels.length > 1) { const h = document.createElement('h2'); h.textContent = 'Levels'; show.append(h); levels.forEach((l) => { const name = l.name.charAt(0).toUpperCase() + l.name.slice(1); switchOf(l, trades.some((t) => t.any && t.name.toLowerCase() === name.toLowerCase()) ? name + ' level' : name); }); }
 switches();
 el('open-show').addEventListener('click', () => openShow(!showOpen)); el('through').addEventListener('click', () => seeThrough(!through)); el('whole').addEventListener('click', () => { pick([], null); home(); });
 
@@ -368,5 +410,5 @@ new ResizeObserver(() => { if (!moved) { goal = HOME(); now = { ...goal, at: goa
 canvas.addEventListener('webglcontextlost', () => { root.classList.remove('has-house'); el('tools').hidden = true; el('thing').hidden = true; });
 
 try { draw(); if (gl.getError()) throw new Error('not drawn'); } catch (why) { return; }
-root.classList.add('has-house'); el('tools').hidden = false; void main; wake();
+root.classList.add('has-house'); el('tools').hidden = false; el('through').setAttribute('aria-pressed', through); keyed(); void main; wake();
 })();
