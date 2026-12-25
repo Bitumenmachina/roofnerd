@@ -203,6 +203,8 @@ pub struct Drawing {
     pub openings: Vec<(String, Kind, [Vec3; 4])>,
     /// Each wall as a plan draws it: the four corners of its top.
     pub walls: Vec<[Vec3; 4]>,
+    /// The ink of those walls, joined at their corners into one outline (`joined`).
+    pub wall_ink: Vec<(Vec3, Vec3)>,
     /// How far from the middle the ground's grid reaches, in feet.
     pub reach: f32,
     /// What was on show, and whether it was a plan, when this was drawn: what is listed above is the picture only while it is what is on show now.
@@ -875,6 +877,7 @@ pub fn build_house(
     drawing.drawn_for = Some((show.clone(), view.plan));
     drawing.drawn_geometry = doc.geometry;
     drawing.walls.clear();
+    drawing.wall_ink.clear();
     drawing.frames.clear();
     drawing.surfaces.clear();
     let drawing = &mut *drawing;
@@ -882,8 +885,8 @@ pub fn build_house(
     let has_walls = snap.drawn.iter().any(|p| p.kind == Kind::Wall);
 
     // Outside trim (call 184, call 193 A). The house is dressed in what the estimate prices: a fascia, a soffit, corner boards
-    // and casing are the boards of the model's own where a line prices them, and nowhere else (an opening's inside casing
-    // stays). With the Trim switch off, or where nothing is priced, there are none: the roof has its own edge, a wall its
+    // and casing are the boards of the model's own where a line prices them, and nowhere else (the casing goes with the Trim
+    // switch, inside and out: call 472). With the Trim switch off, or where nothing is priced, there are none: the roof has its own edge, a wall its
     // siding to the corner, an opening its unit.
     let trim_on = show.trim && !on_plan_view && !on_bench;
     let edges_of = |a: PieceKind, b: PieceKind| -> std::collections::HashSet<String> {
@@ -1117,6 +1120,32 @@ pub fn build_house(
                     }
                 }
                 build.on_plan = None;
+                // Brick and stone turn the corner onto a next wall that is finished in something else, by the
+                // length of one brick: without it the veneer stopped flat against its neighbor (call 472).
+                let lower_is = low.map(|(c, to, _)| (c.what, (*to as f32).clamp(0.0, h)));
+                for (end, at, x_end, toward) in [(0, *a, -past[0], -1.0_f32), (1, *b, length + past[1], 1.0)] {
+                    if on_plan_view || past[end] <= 1e-4 || !(has_out || both) {
+                        continue;
+                    }
+                    let Some(next) = corner_neighbor(&snap.drawn, p, at) else { continue };
+                    let theirs = snap.dress.walls.get(&next.path);
+                    // What this wall is dressed in, from the floor up, and what the next one is at the same height.
+                    let split = lower_is.map_or(0.0, |l| l.1);
+                    let bands = [(lower_is.map(|l| l.0), 0.0, split, &lower.as_ref().map(|l| l.0.clone())), (clad.map(|c| c.what), split, h, &upper)];
+                    for (mine, y0, y1, pattern) in bands {
+                        let Some(mine) = mine.filter(|c| dress::turns_the_corner(*c) && y1 - y0 > 1e-3) else { continue };
+                        let other = theirs.and_then(|d| match &d.wainscot {
+                            Some((w, to, _)) if f64::from(y0) < *to => Some(w.what),
+                            _ => d.cladding.as_ref().map(|c| c.what),
+                        });
+                        let Some(pattern) = pattern.as_ref().filter(|_| other != Some(mine)) else { continue };
+                        let corners = dress::return_face(&part, x_end, toward, half_t, [y0, y1]);
+                        let mut skin = dress::Skin::default();
+                        skin.quad(corners, along * toward, Some(dress::Lay { across: out, up: Vec3::Y, tile: pattern.tile }));
+                        build.pattern = Some(pattern.clone());
+                        build.piece(&p.path, None, meshes.add(skin.mesh()), Transform::IDENTITY, theme::dressed(), pattern.rough, pattern.metal, true);
+                    }
+                }
                 // The gable (call 192): where a rake or the high edge of a shed roof lies over the wall, the wall is carried up
                 // from its top to the line the model gives (`gable::figures`: feet along the wall, feet above the datum), and
                 // what the wall is dressed in on its outside is carried up with it. The window works out no height and no area;
@@ -1215,10 +1244,14 @@ pub fn build_house(
                     if !unit.trim.is_empty() && show.finishes {
                         build.piece(hole_path, None, meshes.add(unit.trim.mesh()), Transform::IDENTITY, theme::trim(), 0.8, 0.0, true);
                     }
+                    // Casing is trim as well: off with the Trim switch, on the inside face and the outside (call 472).
+                    if !unit.casing.is_empty() && show.finishes && show.trim {
+                        build.piece(hole_path, None, meshes.add(unit.casing.mesh()), Transform::IDENTITY, theme::trim(), 0.8, 0.0, true);
+                    }
                     // The casing and sill on the outside face: the window's own standard casing, a drawing and in no quantity, where
                     // a line prices casing by the each; where the model lays the casing a length prices (below) it is that, and where
                     // no line prices casing the opening is its unit alone (call 193, A).
-                    if !unit.outer.is_empty() && show.finishes && snap.cased.contains(hole_path) && !trimmed_casing.contains(hole_path) {
+                    if !unit.outer.is_empty() && show.finishes && show.trim && snap.cased.contains(hole_path) && !trimmed_casing.contains(hole_path) {
                         build.piece(hole_path, None, meshes.add(unit.outer.mesh()), Transform::IDENTITY, theme::trim(), 0.8, 0.0, true);
                     }
                     if !unit.glass.is_empty() {
@@ -1539,6 +1572,8 @@ pub fn build_house(
                 }
             }
         }
+        // The gutters are hung when every one is known, so that two that meet can be joined.
+        let mut gutters: Vec<(String, Vec3, Vec3, Vec3, Color, f32)> = Vec::new();
         for line in &snap.lines {
             let Some([a, b]) = line.ends else { continue };
             let (a, b) = (to_view(origin, a), to_view(origin, b));
@@ -1582,12 +1617,8 @@ pub fn build_house(
                 }
                 // A gutter where one is priced on the eave: hung on the fascia, 5 in out.
                 if let Some(g) = snap.dress.gutters.get(&line.path).filter(|_| line.kind == Kind::Eave) {
-                    let run = (b - a).normalize_or(Vec3::X);
-                    let hung = dress::Part { o: a, x: run, y: Vec3::Y, z: normal };
-                    let mut gutter = dress::Skin::default();
-                    gutter.block(&hung, [0.0, a.distance(b)], [-4.5 / 12.0, -0.6 / 12.0], [0.02, 5.0 / 12.0]);
                     let paint = g.tone.map(|t| Color::srgb_u8(t.rgb[0], t.rgb[1], t.rgb[2])).unwrap_or(theme::trim());
-                    build.piece(&line.path, None, meshes.add(gutter.mesh()), Transform::IDENTITY, paint, 0.6, if g.tone.is_some_and(|t| t.word == "copper") { 0.7 } else { 0.0 }, true);
+                    gutters.push((line.path.clone(), a, b, normal, paint, if g.tone.is_some_and(|t| t.word == "copper") { 0.7 } else { 0.0 }));
                 }
                 if !has_walls {
                     let mut face = Faces::new();
@@ -1597,6 +1628,43 @@ pub fn build_house(
                 }
             }
         }
+        let runs: Vec<(Vec3, Vec3, Vec3)> = gutters.iter().map(|g| (g.1, g.2, g.3)).collect();
+        for ((path, a, b, normal, paint, metal), mitre) in gutters.into_iter().zip(gutter_mitres(&runs)) {
+            let hung = dress::Part { o: a, x: (b - a).normalize_or(Vec3::X), y: Vec3::Y, z: normal };
+            let mut gutter = dress::Skin::default();
+            gutter.run(&hung, a.distance(b), [-4.5 / 12.0, -0.6 / 12.0], [0.02, 5.0 / 12.0], mitre);
+            build.wash = None;
+            build.work = None;
+            build.piece(&path, None, meshes.add(gutter.mesh()), Transform::IDENTITY, paint, 0.6, metal, true);
+        }
+        // ---- Hip and ridge caps, where the estimate prices them ----
+        let capped = capped_lines(&mut doc.job, &snap.lines);
+        for line in &snap.lines {
+            let (Some([a, b]), true) = (line.ends, capped.contains(&line.path)) else { continue };
+            build.work = snap.work.get(&line.path).or_else(|| snap.work.get(&snap.roof_path)).copied();
+            if build.work == Some(buildos_world::WorkStatus::Demolish) && !show.demolition {
+                continue;
+            }
+            build.wash = show.certainty.then(|| theme::certainty(line.status));
+            for info in snap.planes.iter().filter(|p| line.planes.contains(&p.path)) {
+                let Some(solid) = &info.solid else { continue };
+                let paint = snap.dress.roofs.get(&info.path).map(|r| dress::cap_colour(r.what, r.tone.map(|t| t.rgb))).unwrap_or_else(theme::roof_edge);
+                let q = cap_strip(a, b, solid).map(|p| to_view(origin, p));
+                let mut normal = (q[1] - q[0]).cross(q[3] - q[0]).normalize_or(Vec3::Y);
+                if normal.y < 0.0 {
+                    normal = -normal;
+                }
+                let mut skin = dress::Skin::default();
+                skin.quad(q, normal, None);
+                // The cap's lower edge, which is what reads against the slope.
+                let drop = Vec3::Y * CAP_PROUD_FT as f32;
+                let toward = ((q[2] + q[3]) / 2.0 - (q[0] + q[1]) / 2.0).with_y(0.0).normalize_or(Vec3::X);
+                skin.quad([q[3], q[2], q[2] - drop, q[3] - drop], toward, None);
+                build.piece(&line.path, None, meshes.add(skin.mesh()), Transform::IDENTITY, paint, 0.85, 0.0, true);
+            }
+        }
+        build.wash = None;
+        build.work = None;
     }
     // ---- The outside trim (call 184): each piece the model lays, drawn as a board ----
     // Fascia, soffit, rake fascia and rake soffit hang from the roof's edges; corner boards and casing stand 3/4 in
@@ -1625,6 +1693,14 @@ pub fn build_house(
             build.wash = show.certainty.then(|| theme::certainty(piece.status));
             let turn = Quat::from_mat3(&Mat3::from_cols(to_dir(b.along), to_dir(b.across), to_dir(b.out)));
             let scale = Vec3::new(b.size[0] as f32, b.size[1] as f32, b.size[2] as f32);
+            // A corner board stops under the roof: the model takes it to the wall's top at the
+            // wall's center line, and its face stands out past that, where the roof is lower.
+            let under: Vec<buildos_world::roof::SolidPlane> = if show.roof && roof_in_3d && piece.kind == PieceKind::CornerBoard { snap.planes.iter().filter_map(|p| p.solid.clone()).collect() } else { Vec::new() };
+            if let Some(cut) = cut_under(b, &under) {
+                let at = cut.map(|c| to_view(origin, c));
+                build.piece(&piece.of, None, meshes.add(board_skin(&at).mesh()), Transform::IDENTITY, theme::trim_paint(), 0.55, 0.0, true);
+                continue;
+            }
             build.piece(&piece.of, None, solids.cube.clone(), Transform { translation: to_view(origin, b.centre), rotation: turn, scale }, theme::trim_paint(), 0.55, 0.0, true);
         }
         build.wash = None;
@@ -1649,6 +1725,48 @@ pub fn build_house(
             build.drawing.frames.push((info.path.clone(), (0..at.len()).map(|i| (at[i], at[(i + 1) % at.len()])).collect()));
         }
     }
+    build.drawing.wall_ink = joined(&build.drawing.walls);
+}
+
+/// The wall that corners with this one at this end of it, on the plan.
+fn corner_neighbor<'a>(drawn: &'a [buildos_world::building::Placement], wall: &buildos_world::building::Placement, at: [f64; 2]) -> Option<&'a buildos_world::building::Placement> {
+    let Shape::Wall { a, b, thickness, .. } = &wall.shape else { return None };
+    let way = |a: [f64; 2], b: [f64; 2]| {
+        let l = (b[0] - a[0]).hypot(b[1] - a[1]).max(1e-9);
+        [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
+    };
+    let mine = way(*a, *b);
+    drawn.iter().find(|q| {
+        let Shape::Wall { a: qa, b: qb, thickness: t, .. } = &q.shape else { return false };
+        let theirs = way(*qa, *qb);
+        q.kind == Kind::Wall && q.path != wall.path && q.storey == wall.storey && (mine[0] * theirs[1] - mine[1] * theirs[0]).abs() > 0.2 && [qa, qb].iter().any(|e| (e[0] - at[0]).hypot(e[1] - at[1]) <= (thickness + t) / 2.0 + 0.05)
+    })
+}
+
+/// The hips and ridges a line prices a cap on: on the edge itself, or on the roof or the plane it is part of.
+fn capped_lines(job: &mut buildos_world::Job, lines: &[crate::model::LineInfo]) -> std::collections::HashSet<String> {
+    use buildos_world::components::{Cost, Node};
+    let mut out = std::collections::HashSet::new();
+    for line in lines.iter().filter(|l| matches!(l.kind, Kind::Ridge | Kind::Hip)) {
+        let mut on = vec![line.path.clone()];
+        for plane in &line.planes {
+            on.push(plane.clone());
+            on.extend(job.find(plane).and_then(|e| job.world.get::<Node>(e)).and_then(|n| n.parent.clone()));
+        }
+        let priced = on.iter().any(|path| {
+            let Some(e) = job.find(path) else { return false };
+            let Some(kind) = job.world.get::<Kind>(e).copied() else { return false };
+            let Some(cost) = job.world.get::<Cost>(e) else { return false };
+            cost.lines.iter().filter(|l| !l.off).any(|l| {
+                let (ridge, hip) = dress::cap_in(kind, &l.description, &l.quantity);
+                (line.kind == Kind::Ridge && ridge) || (line.kind == Kind::Hip && hip)
+            })
+        });
+        if priced {
+            out.insert(line.path.clone());
+        }
+    }
+    out
 }
 
 /// A placed thing on plan is drawn as a plan draws it: each of its blocks outlined in
@@ -3062,10 +3180,8 @@ pub fn draw_view<R: GizmoConfigGroup, N: GizmoConfigGroup, B: GizmoConfigGroup, 
     // the wall over it hides it. A window has its glass down the middle. Which way a door
     // swings is not in the model, so no swing is drawn.
     if view.plan {
-        for c in &drawing.walls {
-            for i in 0..4 {
-                lines.line(c[i], c[(i + 1) % 4], theme::ink());
-            }
+        for (a, b) in &drawing.wall_ink {
+            lines.line(*a, *b, theme::ink());
         }
         for (path, kind, c) in &drawing.openings {
             // The selected one is drawn over in the accent, as anything selected is.
@@ -3141,6 +3257,303 @@ pub fn draw_view<R: GizmoConfigGroup, N: GizmoConfigGroup, B: GizmoConfigGroup, 
     }
 }
 
+/// A board's eight corners (bit 0 along, bit 1 across, bit 2 out, each the far end when set), cut under the roof.
+pub fn cut_under(board: &Board, planes: &[buildos_world::roof::SolidPlane]) -> Option<[V3; 8]> {
+    let mut corners = [[0.0; 3]; 8];
+    for (i, c) in corners.iter_mut().enumerate() {
+        let end = |bit: usize, size: f64| if i & bit != 0 { size / 2.0 } else { -size / 2.0 };
+        *c = v_add(v_add(v_add(board.centre, v_mul(board.along, end(1, board.size[0]))), v_mul(board.across, end(2, board.size[1]))), v_mul(board.out, end(4, board.size[2])));
+    }
+    let mut cut = false;
+    for c in &mut corners {
+        if c[2] <= board.centre[2] {
+            continue;
+        }
+        for p in planes {
+            let under = p.height_at([c[0], c[1]]) - f64::from(GABLE_UNDER_ROOF);
+            // Only a roof the board has just run through: a porch roof far below it is another matter.
+            if inside(&p.points, [c[0], c[1]]) && under < c[2] && c[2] - under < CUT_REACH_FT {
+                c[2] = under;
+                cut = true;
+            }
+        }
+    }
+    cut.then_some(corners)
+}
+
+/// How far over a roof's underside a board's head can be and still be cut back to it.
+const CUT_REACH_FT: f64 = 1.5;
+
+/// The six faces of a board whose corners are given as `cut_under` gives them.
+fn board_skin(c: &[Vec3; 8]) -> dress::Skin {
+    let mut skin = dress::Skin::default();
+    let middle = c.iter().copied().sum::<Vec3>() / 8.0;
+    for f in [[0, 2, 6, 4], [1, 3, 7, 5], [0, 1, 5, 4], [2, 3, 7, 6], [0, 1, 3, 2], [4, 5, 7, 6]] {
+        let q = f.map(|i| c[i]);
+        let mut normal = (q[1] - q[0]).cross(q[3] - q[0]).normalize_or_zero();
+        if normal.dot((q[0] + q[2]) / 2.0 - middle) < 0.0 {
+            normal = -normal;
+        }
+        skin.quad(q, normal, None);
+    }
+    skin
+}
+
+/// How far each end of each gutter runs on for every foot it stands out of the fascia, so that two that meet are one.
+pub fn gutter_mitres(runs: &[(Vec3, Vec3, Vec3)]) -> Vec<[f32; 2]> {
+    runs.iter()
+        .enumerate()
+        .map(|(i, (a, b, out))| {
+            let dir = (*b - *a).normalize_or_zero();
+            [(*a, -dir), (*b, dir)].map(|(end, past)| {
+                runs.iter()
+                    .enumerate()
+                    .find(|(j, (c, d, other))| *j != i && (c.distance(end) < 0.05 || d.distance(end) < 0.05) && out.dot(*other).abs() < 0.99)
+                    .map(|(_, (_, _, other))| other.dot(past) / (1.0 + out.dot(*other)))
+                    .unwrap_or(0.0)
+            })
+        })
+        .collect()
+}
+
+/// The walls of a plan as one outline: each wall's four corners in, the lines to ink out.
+pub fn joined(walls: &[[Vec3; 4]]) -> Vec<(Vec3, Vec3)> {
+    let flat = |v: Vec3| Vec2::new(v.x, v.z);
+    let cross = |a: Vec2, b: Vec2| a.x * b.y - a.y * b.x;
+    // Each wall's two ends on its center line: 0 by corners 0 and 3, 1 by corners 1 and 2.
+    let end = |w: &[Vec3; 4], e: usize| if e == 0 { (w[0] + w[3]) / 2.0 } else { (w[1] + w[2]) / 2.0 };
+    let same = |p: Vec3, q: Vec3| flat(p).distance(flat(q)) < 0.02 && (p.y - q.y).abs() < 0.5;
+    let mut shape: Vec<[Vec3; 4]> = walls.to_vec();
+    let mut open = vec![[false; 2]; walls.len()];
+    for i in 0..walls.len() {
+        for e in 0..2 {
+            let at = end(&walls[i], e);
+            let meeting: Vec<(usize, usize)> = (0..walls.len()).filter(|j| *j != i).flat_map(|j| [(j, 0), (j, 1)]).filter(|(j, k)| same(end(&walls[*j], *k), at)).collect();
+            let &[(j, k)] = meeting.as_slice() else { continue };
+            let away = |w: usize, e: usize| (flat(end(&walls[w], 1 - e)) - flat(at)).normalize_or_zero();
+            let (di, dj) = (away(i, e), away(j, k));
+            // The two corners of a wall at its end, each with how far it stands off the center line.
+            let at_end = |w: usize, e: usize| (if e == 0 { [0, 3] } else { [1, 2] }).map(|c| (c, flat(walls[w][c]) - flat(end(&walls[w], e))));
+            let (mine, other) = (at_end(i, e), at_end(j, k));
+            if cross(di, dj).abs() < 0.1 {
+                // One wall running on into the next of its own thickness: no line across.
+                if di.dot(dj) < 0.0 && (mine[0].1.length() - other[0].1.length()).abs() < 0.01 {
+                    open[i][e] = true;
+                }
+                continue;
+            }
+            for (c, off) in mine {
+                let inner = off.dot(dj) > 0.0;
+                let Some(&(_, theirs)) = other.iter().find(|(_, o)| (o.dot(di) > 0.0) == inner) else { continue };
+                // Where the two faces, carried on, cross.
+                let s = cross(theirs - off, dj) / cross(di, dj);
+                let p = flat(at) + off + di * s;
+                shape[i][c] = Vec3::new(p.x, walls[i][c].y, p.y);
+            }
+            open[i][e] = true;
+        }
+    }
+    // Strictly inside a wall's body: more than a hair inside each of its sides.
+    let within = |w: &[Vec3; 4], p: Vec2| {
+        let turn = cross(flat(w[1]) - flat(w[0]), flat(w[3]) - flat(w[0])).signum();
+        (0..4).all(|k| {
+            let (a, b) = (flat(w[k]), flat(w[(k + 1) % 4]));
+            (b - a).length() < 1.0e-5 || cross(b - a, p - a) * turn / (b - a).length() > 0.003
+        })
+    };
+    let mut out = Vec::new();
+    for (i, w) in shape.iter().enumerate() {
+        for k in 0..4 {
+            // Corners 1 to 2 are the far end, 3 to 0 the near one.
+            if (k == 1 && open[i][1]) || (k == 3 && open[i][0]) {
+                continue;
+            }
+            let (a, b) = (w[k], w[(k + 1) % 4]);
+            let (p, d) = (flat(a), flat(b) - flat(a));
+            if d.length() < 1.0e-5 {
+                continue;
+            }
+            let others: Vec<&[Vec3; 4]> = shape.iter().enumerate().filter(|(j, o)| *j != i && (o[0].y - a.y).abs() < 0.5).map(|(_, o)| o).collect();
+            let mut cuts = vec![0.0_f32, 1.0];
+            for o in &others {
+                for m in 0..4 {
+                    let (q, e) = (flat(o[m]), flat(o[(m + 1) % 4]) - flat(o[m]));
+                    let den = cross(d, e);
+                    if den.abs() > 1.0e-6 {
+                        let (t, u) = (cross(q - p, e) / den, cross(q - p, d) / den);
+                        if t > 0.0 && t < 1.0 && (-1.0e-4..=1.0001).contains(&u) {
+                            cuts.push(t);
+                        }
+                    }
+                }
+            }
+            cuts.sort_by(f32::total_cmp);
+            for pair in cuts.windows(2) {
+                let mid = p + d * ((pair[0] + pair[1]) / 2.0);
+                if (pair[1] - pair[0]) * d.length() > 0.005 && !others.iter().any(|o| within(o, mid)) {
+                    out.push((a.lerp(b, pair[0]), a.lerp(b, pair[1])));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// The strip of a cap lying on one plane beside a hip or a ridge: job feet.
+pub fn cap_strip(a: V3, b: V3, plane: &buildos_world::roof::SolidPlane) -> [V3; 4] {
+    let along = v_unit([b[0] - a[0], b[1] - a[1], 0.0]);
+    let n = plane.points.len().max(1) as f64;
+    let middle = [plane.points.iter().map(|q| q[0]).sum::<f64>() / n, plane.points.iter().map(|q| q[1]).sum::<f64>() / n];
+    let side = [-along[1], along[0]];
+    let toward = if side[0] * (middle[0] - a[0]) + side[1] * (middle[1] - a[1]) >= 0.0 { 1.0 } else { -1.0 };
+    let on = |q: V3, off: f64| {
+        let p = [q[0] + side[0] * toward * off, q[1] + side[1] * toward * off];
+        [p[0], p[1], plane.height_at(p) + CAP_PROUD_FT]
+    };
+    // The lower edge is cut where it leaves the plane, so that a cap ends at the eave and meets the next one.
+    let (from, way) = ([a[0] + side[0] * toward * CAP_HALF_FT, a[1] + side[1] * toward * CAP_HALF_FT], [b[0] - a[0], b[1] - a[1]]);
+    let (mut lo, mut hi) = (f64::NEG_INFINITY, f64::INFINITY);
+    for k in 0..plane.points.len() {
+        let (q, r) = (plane.points[k], plane.points[(k + 1) % plane.points.len()]);
+        let edge = [r[0] - q[0], r[1] - q[1]];
+        let den = way[0] * edge[1] - way[1] * edge[0];
+        if den.abs() < 1e-9 {
+            continue;
+        }
+        let d = [q[0] - from[0], q[1] - from[1]];
+        let (t, u) = ((d[0] * edge[1] - d[1] * edge[0]) / den, (d[0] * way[1] - d[1] * way[0]) / den);
+        if (-1e-9..=1.0 + 1e-9).contains(&u) {
+            if t < 0.5 { lo = lo.max(t) } else { hi = hi.min(t) }
+        }
+    }
+    let low = |t: f64| on([a[0] + way[0] * t, a[1] + way[1] * t, 0.0], CAP_HALF_FT);
+    [on(a, 0.0), on(b, 0.0), low(if hi.is_finite() { hi } else { 1.0 }), low(if lo.is_finite() { lo } else { 0.0 })]
+}
+
+/// How far down each slope a hip or ridge cap reaches, and how far it stands off the roof.
+const CAP_HALF_FT: f64 = 0.5;
+const CAP_PROUD_FT: f64 = 0.07;
+
+#[cfg(test)]
+mod built_shape_tests {
+    use super::*;
+    use buildos_world::roof::SolidPlane;
+    use buildos_world::value::Status;
+
+    fn plane() -> SolidPlane {
+        SolidPlane { path: "plane-0001".into(), points: vec![[-1.0, -1.0], [25.0, -1.0], [25.0, 8.0], [-1.0, 8.0]], eave: [[-1.0, -1.0], [25.0, -1.0]], pitch: 6.0, eave_height: 9.0, status: Status::Known }
+    }
+
+    fn board(to: f64) -> Board {
+        let piece = Piece { kind: PieceKind::CornerBoard, of: "wall-0002".into(), line: String::new(), from: [24.25, -0.1, 0.0], to: [24.25, -0.1, to], face: [1.0, 0.0, 0.0], width: 0.3, thickness: 0.0625, sized_from: String::new(), status: Status::Known };
+        trim_boards(&[piece])[0].clone().unwrap()
+    }
+
+    #[test]
+    fn no_piece_of_a_corner_board_stands_above_the_roof_at_that_corner() {
+        let planes = [plane()];
+        let cut = cut_under(&board(9.5), &planes).expect("a board to the wall's top at its centre line is through the roof at its face");
+        for p in cut {
+            assert!(p[2] <= planes[0].height_at([p[0], p[1]]) - 0.04 + 1e-9, "{p:?}");
+        }
+        // And it is not left short: it reaches the roof's underside.
+        assert!(cut.iter().any(|p| p[2] > 9.3 && (planes[0].height_at([p[0], p[1]]) - 0.04 - p[2]).abs() < 1e-9));
+        // A board wholly under the roof is as it was.
+        assert!(cut_under(&board(9.0), &planes).is_none());
+    }
+
+    #[test]
+    fn a_head_casing_runs_over_its_legs_and_a_sill_under_them() {
+        let cw = 3.5 / 12.0;
+        let (at, head, foot) = (10.0, 7.5, 2.5);
+        let mk = |from: V3, to: V3| Piece { kind: PieceKind::Casing, of: "window-0001".into(), line: String::new(), from, to, face: [0.0, -1.0, 0.0], width: cw, thickness: 0.0625, sized_from: String::new(), status: Status::Known };
+        let pieces = [mk([at - 1.5, 0.0, head + cw / 2.0], [at + 1.5, 0.0, head + cw / 2.0]), mk([at - 1.5, 0.0, foot - cw / 2.0], [at + 1.5, 0.0, foot - cw / 2.0]), mk([at - 1.5 - cw / 2.0, 0.0, foot], [at - 1.5 - cw / 2.0, 0.0, head]), mk([at + 1.5 + cw / 2.0, 0.0, foot], [at + 1.5 + cw / 2.0, 0.0, head])];
+        let boards: Vec<Board> = trim_boards(&pieces).into_iter().map(Option::unwrap).collect();
+        for over in [&boards[0], &boards[1]] {
+            assert!((over.size[0] - (3.0 + 2.0 * cw)).abs() < 1e-9, "the head is as wide as the legs' outsides: {}", over.size[0]);
+            assert!((over.centre[0] - at).abs() < 1e-9);
+        }
+        for leg in [&boards[2], &boards[3]] {
+            assert!((leg.centre[2] + leg.size[0] / 2.0 - head).abs() < 1e-9, "a leg stops under the head");
+        }
+    }
+
+    #[test]
+    fn two_gutters_that_meet_are_mitred_and_an_open_end_is_left_square() {
+        let (s, e) = (Vec3::Z, Vec3::X);
+        let c = Vec3::new(10.0, 9.0, 0.0);
+        let out = gutter_mitres(&[(Vec3::new(0.0, 9.0, 0.0), c, s), (c, Vec3::new(10.0, 9.0, -8.0), e)]);
+        assert_eq!(out, vec![[0.0, 1.0], [1.0, 0.0]]);
+        // A reentrant corner: the second run goes out from the first's face, so each is cut back.
+        let inward = gutter_mitres(&[(Vec3::new(0.0, 9.0, 0.0), c, s), (c, Vec3::new(10.0, 9.0, 8.0), -e)]);
+        assert_eq!(inward, vec![[0.0, -1.0], [-1.0, 0.0]]);
+    }
+
+    fn quad(a: [f32; 2], b: [f32; 2], t: f32) -> [Vec3; 4] {
+        let (va, vb) = (Vec3::new(a[0], 9.0, a[1]), Vec3::new(b[0], 9.0, b[1]));
+        let half = (vb - va).normalize().cross(Vec3::Y) * (t / 2.0);
+        [va - half, vb - half, vb + half, va + half]
+    }
+
+    /// No line of the plan's ink lies inside a wall's body, and none crosses another.
+    fn clean(walls: &[[Vec3; 4]], lines: &[(Vec3, Vec3)]) {
+        for (a, b) in lines {
+            let m = (*a + *b) / 2.0;
+            for w in walls {
+                let (lo, hi) = w.iter().fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(l, h), p| (l.min(*p), h.max(*p)));
+                assert!(!(m.x > lo.x + 0.01 && m.x < hi.x - 0.01 && m.z > lo.z + 0.01 && m.z < hi.z - 0.01), "a line inside a wall: {a} {b}");
+            }
+            assert!((a.x - b.x).abs() < 1e-4 || (a.z - b.z).abs() < 1e-4, "no line across the corner: {a} {b}");
+        }
+    }
+
+    fn has_end(lines: &[(Vec3, Vec3)], x: f32, z: f32) -> bool {
+        lines.iter().any(|(a, b)| [a, b].iter().any(|p| (p.x - x).abs() < 1e-3 && (p.z - z).abs() < 1e-3))
+    }
+
+    #[test]
+    fn two_walls_at_a_corner_are_one_outline() {
+        let walls = [quad([0.0, 0.0], [10.0, 0.0], 0.5), quad([10.0, 0.0], [10.0, 8.0], 0.5)];
+        let lines = joined(&walls);
+        clean(&walls, &lines);
+        // The outside faces meet at one point, and the inside faces at one.
+        assert!(has_end(&lines, 10.25, -0.25), "{lines:?}");
+        assert!(has_end(&lines, 9.75, 0.25), "{lines:?}");
+    }
+
+    #[test]
+    fn a_wall_that_butts_another_opens_into_it() {
+        let walls = [quad([0.0, 0.0], [10.0, 0.0], 0.5), quad([5.0, 0.0], [5.0, 8.0], 0.5)];
+        let lines = joined(&walls);
+        clean(&walls, &lines);
+        // Nothing across the mouth of the butting wall on the through wall's face.
+        assert!(!lines.iter().any(|(a, b)| (a.z - 0.25).abs() < 1e-3 && (b.z - 0.25).abs() < 1e-3 && ((a.x + b.x) / 2.0 - 5.0).abs() < 0.2), "{lines:?}");
+    }
+
+    #[test]
+    fn a_hip_cap_stops_at_the_eave_and_at_the_next_hip() {
+        // A plane of a hip roof: the south eave, and two hips running up to a ridge.
+        let p = SolidPlane { path: "plane-0001".into(), points: vec![[-1.0, -1.0], [25.0, -1.0], [17.0, 7.0], [7.0, 7.0]], eave: [[-1.0, -1.0], [25.0, -1.0]], pitch: 6.0, eave_height: 9.0, status: Status::Known };
+        let strip = cap_strip([-1.0, -1.0, 9.0], [7.0, 7.0, p.height_at([7.0, 7.0])], &p);
+        for q in strip {
+            assert!(q[1] >= -1.0 - 1e-9 && q[1] <= 7.0 + 1e-9, "past the eave or over the ridge: {q:?}");
+        }
+        // And it reaches both: the lower edge runs from the eave to the ridge line.
+        assert!((strip[3][1] + 1.0).abs() < 1e-9 && (strip[2][1] - 7.0).abs() < 1e-9, "{strip:?}");
+    }
+
+    #[test]
+    fn a_cap_lies_six_inches_down_its_plane_and_stands_on_it() {
+        let p = plane();
+        let strip = cap_strip([-1.0, 8.0, p.height_at([-1.0, 8.0])], [25.0, 8.0, p.height_at([25.0, 8.0])], &p);
+        for (i, q) in strip.iter().enumerate() {
+            let off = if i < 2 { 0.0 } else { 0.5 };
+            assert!((q[1] - (8.0 - off)).abs() < 1e-9, "{q:?}");
+            assert!((q[2] - p.height_at([q[0], q[1]]) - 0.07).abs() < 1e-9, "{q:?}");
+        }
+    }
+}
+
 /// One piece of outside trim as a board: the middle of it, the three directions of its edges (along its length, across its face,
 /// out of what it is fixed to) as unit vectors east, north, up, and its size along each. Right-handed, so that it turns a cube.
 #[derive(Clone, Debug, PartialEq)]
@@ -3193,6 +3606,17 @@ pub fn trim_boards(pieces: &[Piece]) -> Vec<Option<Board>> {
                             let moved = v_add(here, v_mul(away, pj.thickness));
                             if mine == 0 { from[i] = moved } else { to[i] = moved }
                         }
+                    }
+                }
+            }
+            // A head casing runs over its legs, and the piece under a window runs under them (call 472).
+            if pi.kind == PieceKind::Casing && pj.kind == PieceKind::Casing && pi.of == pj.of && (pi.from[2] - pi.to[2]).abs() < 1e-6 && (pj.from[2] - pj.to[2]).abs() > 1e-6 {
+                for mine in [0, 1] {
+                    let here = if mine == 0 { from[i] } else { to[i] };
+                    if (plan_gap(here, pj.from) - pj.width / 2.0).abs() < 0.02 {
+                        let away = v_unit(if mine == 0 { v_sub(from[i], to[i]) } else { v_sub(to[i], from[i]) });
+                        let moved = v_add(here, v_mul(away, pj.width));
+                        if mine == 0 { from[i] = moved } else { to[i] = moved }
                     }
                 }
             }
