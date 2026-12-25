@@ -490,7 +490,7 @@ fn in_quotes(text: &str, at: usize) -> bool {
 /// the building is a level. The model and the job file keep their own spelling; this is
 /// where a word of theirs is said. One word, or a few with spaces between.
 fn american(words: &str) -> String {
-    const SAID: [(&str, &str); 14] = [
+    const SAID: [(&str, &str); 15] = [
         ("storey", "level"),
         ("storeys", "levels"),
         ("Storey", "Level"),
@@ -501,6 +501,7 @@ fn american(words: &str) -> String {
         ("centred", "centered"),
         ("colour", "color"),
         ("colours", "colors"),
+        ("coloured", "colored"),
         ("metre", "meter"),
         ("metres", "meters"),
         ("millimetres", "millimeters"),

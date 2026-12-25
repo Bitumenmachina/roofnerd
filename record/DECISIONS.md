@@ -22677,3 +22677,16 @@ goes off with the Trim switch (call 193 A had it stay; call 472 point
 sample's own run and moves in the samples' one move. The four points
 sent late (the fascia's corner, a selected thing keeping its colour, a
 window's sash, a door's swing on a plan) are owed as 472H2.
+
+**Call 475 as built** (452E, checkpoint). Applied by the lead on the
+tip with no meeting; the build; the window crate's tests 168 passed,
+1 failed (call 470's). **Expectation moved:** `demos/vocab1w.sh` and
+its page, item 5: Export's rows gain "3D file" and "Clash list"
+(contract 452E point 3). **472T** (checkpoint, call 472 point 2):
+cabinets, a vanity, a wall oven, a water heater, an air handler and a
+panel read as what they are; shapes only; 13 tests added, none moved;
+its builder ran `cabinetsw`, `benchw`, `itemlibw`, `itemneww`, `turnw`
+and the new `thingsw`, each passing. Not in it: wall cabinets' doors,
+a receptacle, a kitchen sink's own shape, a condenser (owed, 472T2).
+Eight rows of the port map are its builder's word and are not checked
+here.

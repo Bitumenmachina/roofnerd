@@ -26,6 +26,9 @@ use crate::model::{Doc, Tone};
 /// to a thousandth of a unit: a line's end picked is that end.
 pub const SHOWN_UNSCALED_FT: f64 = 0.1;
 
+/// What is said of a drawing with no scale until it has one.
+const NO_SCALE_YET: &str = "It has no scale yet: click Set scale, then the two ends of one dimension on it.";
+
 /// A drawing in the job, as the window needs it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Laid {
@@ -280,6 +283,10 @@ pub fn read(mut doc: ResMut<Doc>, mut plans: ResMut<Plans>, mut images: ResMut<A
                 if changed {
                     said.push_str("; ITS FILE HAS CHANGED since the drawing was made from it");
                 }
+                // What to do next is not covered by this: the line that says to set the scale is said again (contract 452E).
+                if laid(&mut doc.job).iter().any(|l| l.path == path && l.drawing.feet_per_unit().is_none()) {
+                    said.push_str(&format!(". {NO_SCALE_YET}"));
+                }
                 // A scan's sheet read says nothing of its own: what the scan came to was
                 // said when it was brought in, and is not to be covered by this (call 161).
                 let from_scan = laid(&mut doc.job).iter().any(|l| l.path == path && l.drawing.file.source.starts_with("scan "));
@@ -400,7 +407,7 @@ pub fn add(doc: &mut Doc, text: &str) {
         let path = world_plans::add(&mut doc.job, &storey, &name, world_plans::Read { file: &kept, page, bytes: bytes.len() as u64, checksum: &buildos_plans::checksum(&bytes), size }, how)?;
         let twice = laid(&mut doc.job).iter().filter(|l| l.storey == storey && l.drawing.file.value.as_deref() == Some(kept.as_str()) && l.drawing.page == page).count() > 1;
         let _ = path;
-        Ok(format!("Added drawing {name:?}. It has no scale yet: click Set scale, then the two ends of one dimension on it.{}", if twice { " This page of this file was already under this level: there are two of it now." } else { "" }))
+        Ok(format!("Added drawing {name:?}. {NO_SCALE_YET}{}", if twice { " This page of this file was already under this level: there are two of it now." } else { "" }))
     })();
     match made {
         Ok(said) => {

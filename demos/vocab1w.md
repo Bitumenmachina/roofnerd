@@ -32,7 +32,8 @@ He opens the job's menu on a new job, 1600x960, the text at its first size.
    has the order of the rows and these lines now.)
 5. **Export** opens a sheet titled Export. Its rows: IFC, Estimate (Excel),
    Estimate (CSV), Supplier report, Subcontractor report, PM report, Catalog
-   (CSV) or Catalog (Excel) as the file it writes is, VIF list. (Corrected
+   (CSV) or Catalog (Excel) as the file it writes is, VIF list, 3D file, Clash
+   list (the last two added by contract 452E). (Corrected
    2026-12-09: with "Catalog" in both sheets a script could not say which it
    meant, and Export's other rows already say the kind of file.)
 6. **Activity log** opens a sheet titled Activity log, and it holds, newest
