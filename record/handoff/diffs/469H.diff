@@ -1,0 +1,1483 @@
+diff --git a/crates/cli/src/main.rs b/crates/cli/src/main.rs
+index c768bcf..3334560 100644
+--- a/crates/cli/src/main.rs
++++ b/crates/cli/src/main.rs
+@@ -102,7 +102,7 @@ fn allowance_dropped((path, before): (String, String)) -> Option<String> {
+ }
+ 
+ fn usage() -> String {
+-    "usage:\n  buildos sample <file>\n  buildos house <file>\n  buildos sixteen <file>   (the sample whole house with a made-up price on everything, in all sixteen divisions)\n  buildos sixteen <file> --assembled   (the same house priced as a job is: the starter's assemblies, and a made-up price list of three made-up yards and the estimator's own)\n  buildos show <file> [<thing>]   (a thing alone, with its rows; a wall also says what stands on it and what it stands on)\n  buildos set <file> <path> <field> <value|unknown> --status <Known|Assumed|Unknown> --source \"<where from>\" [--line \"<cost line>\"] [--with \"name=value\"]\n  buildos set <file> <item or material, by its name> price <$/unit|unknown> [--supplier \"<name>\"] --status <Known|Assumed|Unknown> --source \"<where from>\"   (the estimator's price, or a named supplier's with --supplier (a supplier new to the job is added); unknown: no price, never $0.00; it says the lines the price prices, on how many things, and the job cost before and after; the same price again changes nothing; a material by its path goes by the same road)\n  buildos set <file> <thing> made_of \"<material>\" --line \"<line>\"   (the line is priced from that material of the price list, its own price and \"ordered at\" dropped; a price or an \"ordered at\" set on the line makes them its own again)\n  buildos set <file> <item> priced_as \"<assembly>\"|unknown   (what an item is priced as: an assembly that goes on its kind, which each of it set down takes, those already set down following; unknown: priced as nothing, and what came by it comes off; no --status or --source: it is a name)\n  buildos set <file> \"<wall, floor, door or window type>\" priced_as \"<assembly>\"|unknown   (what each drawn of the type is priced as: those drawn take it, and each drawn after; one given its own is left; unknown: what came by it comes off)\n  buildos set <file> <rooms|roofs|roof planes|eaves|rakes|hips|ridges|valleys|low-slope areas> priced_as \"<assembly>\"|unknown   (the same, for a kind of thing that has no type)\n  buildos check <file>\n  buildos lines <file>\n  buildos takeoff <file>\n  buildos drawings <file>\n  buildos clashes <file> [--clearance \"2 in\"]\n  buildos vif <file>   (what is still to be verified in the field, and the dollars riding on each)\n  buildos trim <file> [--pieces]   (--pieces: where each piece of outside trim lies, one by one, drawn only where a cost line prices it, with each kind's total beside what its lines price; the outside trim's figures, worked from what is drawn and priced by nothing here: each eave's and rake's length and how far it overhangs the wall under it, each wall's outside corners and the corner board they take, each window's and door's casing; a cost line names the figure it is priced by, like \"true_length * overhang\")\n  buildos gable <file>   (each wall that rises to the roof under a rake or the high edge of a shed roof: the gable's area, which a line prices as \"net_area + gable_area\", and the wall's top as points, how far along the wall and how high; a wall under an eave, or with no roof over it, has none and says so; the frame of a gable is not counted)\n  buildos finishes <file>   (what each wall, roof plane, window and door is finished with, read from what is priced on it)\n  buildos price <file> [list]   (list: the price list, a row for each material of the job and each item a line is made of or that has a price; what a line waits on is first, what no line is made of last: its unit, the estimator's price and each supplier's, how sure and where from, the lines it prices, the things they are on and the dollars riding)\n  buildos estimate <file> [by-item]   (every line under the thing it is on; by-item: each item once, with its places, division by division)\n  buildos priced <file>\n  buildos material <file> \"<name>\" <unit it is bought by: lb, sheet, SF>\n  buildos proposal <file>   (the homeowner's page, as export owner writes it)\n  buildos line <file> <path> \"<description>\" <quantity, or a measure like \"60 SF\" with --status and --source> [--cost-type <material|labor|...>] [--division <1 to 16>] [--of-material]\n  buildos remove-line <file> <path> \"<cost line>\"   (takes that one line off the thing)\n  buildos division <file> <path> <1 to 16, or its title> [--line \"<cost line>\"]\n  buildos cost-type <file> <path> <material|labor|fabrication|supervision|subcontract|general> [--line \"<cost line>\"]\n  buildos labor <file> <path> <on|off> [--line \"<cost line>\"]\n  buildos apply <file> <path> <assembly> --source \"<who says>\" [--change]   (--change: in place of the assembly it has; lines the two share keep their prices, and take the new assembly's quantity where nobody changed it by hand; each is named with what it was and what it is)\n  buildos apply <file> <walls|doors|windows|floors|rooms|roof planes|eaves|hips|ridges|...> <assembly> [--source \"<who says>\"]   (once, now, on every one of the kind that has no assembly; one that has one is left; nothing is held for what is drawn after: that is priced_as)\n  buildos export <prices|assemblies> <file> <out.csv|out.xlsx>\n  buildos export estimate <file> <out.xlsx|out.csv>   (.xlsx: a workbook whose amounts, recap and price are formulas; .csv: the lines as values)\n  buildos export ifc <file> <out.ifc>   (the building as an IFC4 model, for another trade or a designer)\n  buildos export gltf <file> <out.glb>   (the house as one file to look at in a browser, on a phone or in any 3D program, in metres, each wall, floor, roof plane and thing a named part coloured by what it is finished in; what it does not carry is said)\n  buildos export page <file> <out.html> --for <owner|architect|supplier|subcontractor|pm> [--division <1 to 16>]   (the job as one page that party opens in a browser, on a phone, with nothing installed: the house in 3D with a switch for each trade, and what that party is given; none of our prices where its sheet has none)\n  buildos export bcf <file> <out.bcfzip> [--holes]   (the clashes as an issue list another program opens, each naming its two things as the IFC file does; --holes adds each hole to cut)\n  buildos export <supplier|subcontractor|pm> <file> <out.xlsx|out.csv> [--division <1 to 16>] [--system \"<name>\"]   (--division and --system cut the subcontractor's list to one trade's or one system's scope; one lens on the estimate: what to quote, with an empty Price column for the yard to fill; the bid request, with a Unit price and an Amount to fill, of every line of the division or system it is cut to, or uncut of the lines of cost type Subcontract; the lines, budget and what is to verify)\n  buildos import prices <file> <a price list, or the sheet to quote filled in: CSV or XLSX> [--sheet \"<name>\"] [--supplier \"<whose prices>\"] [--add] [--take-far] [--status <Known|Assumed> --source \"<where from>\"]\n  buildos import assemblies <file> <an assembly library this program wrote: CSV or XLSX> [--sheet \"<name>\"]\n  buildos import assemblies <file> starter   (the starter library the program ships with: whole assemblies for walls, floors, rooms, roofs, openings and runs, a line in every division, each material line made of a material of the price list, no prices)\n  buildos import items <file> <an item library: CSV or XLSX, or the word starter for the one the program ships with> [--sheet \"<name>\"]   (the things that can be placed, by trade: each row an item, its kind, what it is drawn as and its sizes; a row whose item the job has changes it)\n  buildos export owner <file> <out.pdf>   (the homeowner's page: the Contract price, the work by part, the allowances, what is not included and what is still to be checked; no cost, quantity, overhead or profit on it)\n  buildos export items <file> <out.csv>   (the job's items as that table, to open, change and bring back in)\n  buildos export vif <file> <out.xlsx|out.csv>   (what is to verify in the field, as a sheet to print and take to the job: a box to tick, the dollars riding, where, what, what to do, and a blank for what was found)\n  buildos export field-sheet <file> <out.xlsx|out.csv>   (the same list as a sheet to fill on site: a row for each value to measure, the most dollars first, each with a reference of its own and what the job has now; fill As found, Measured by and On)\n  buildos import field-sheet <file> <filled.xlsx|filled.csv> [--anyway]   (each row with something As found sets that value Known, as a typed measurement does; all of it or none of it, a refusal named by its row; --anyway puts a row over a value changed or measured since the sheet went out)\n  buildos export database <file> <my database.xlsx, or a folder>   (every table of the job, items, shapes, where the items connect, assemblies and prices, one tab each, to keep or to take to another program)\n  buildos import database <file> <my database.xlsx, a folder of tables, or starter>   (each tab by its own table, whole or not at all; a tab or a column it does not know is named and left alone)\n  buildos export shapes <file> <out.csv>   (the shapes the job's items are drawn as, one row a block: each figure a formula in width, depth and height, such as min(100 mm, 0.14 * height); across from the middle, back from the back, up from the foot; the rest of the tool chest with the items)\n  buildos export cabinet-rules <file> <out.csv|out.xlsx>   (how the codes of cabinets are read, one row a rule: the letters (B, SB, W), what it is, how its number reads, its width, depth and height, where it stands, what it is drawn as and the widths stocked, each Assumed; to open, change and bring back in)\n  buildos import cabinet-rules <file> <a table of cabinet rules: CSV or XLSX, or the word starter for the one the program ships with> [--sheet \"<name>\"]   (a code the tool chest has not is made by its rule when a run asks for it; boxes already made keep their sizes)\n  buildos import shapes <file> <a shape table: CSV or XLSX> [--sheet \"<name>\"]   (shapes of your own, for items to be drawn as; bring them in before the items that name them; a shape that cannot be worked is not used and says which block and which figure)\n  buildos items <file> [\"<item>\"]   (the job's items, trade by trade, each with how many connections it has and, after them, how many of the starter items have none; with an item's name, its shape's blocks and its connections at its sizes, each between its figures)\n  buildos connection <file> \"<item>\" add \"<name>\" --takes <pipe|duct|conduit|power> [--carries <cold|hot|waste|vent|storm|gas>] [--goes <in|out|both>] --across \"-4 in\" --back \"0\" --up \"height - 12 in\" [--faces <back|front|left|right|up|down>] [--size \"1/2 in\"] --status Assumed --source \"<where from>\"   (a place on the item where a pipe, a duct, a conduit or power meets it: across from the middle, back from the back, up from the foot, each a formula in width, depth and height, and on or inside the item at its own size; every thing set down from the item has it, and it says how many)\n  buildos connection <file> \"<item>\" set \"<name>\" <takes|carries|goes|across|back|up|faces|size> \"<value>\" [--status Assumed --source \"<where from>\", for a size]   (one thing about a connection changed; a size typed with nothing else says it was typed at the command line; the things set down from the item follow, and a run left standing off its connection is counted)\n  buildos connection <file> \"<item>\" take \"<name>\"   (a connection taken away from the item and from what is set down from it)\n  buildos export connections <file> <out.csv>   (where the job's items connect, one row a connection, to open, change and bring back in)\n  buildos import connections <file> <a connections table: CSV or XLSX, or the word starter for the one the program ships with> [--sheet \"<name>\"]   (an item that has connections already keeps them when the starter ones come in; one that is not in the job is not used)\n  buildos shape <file> [\"<shape>\"]   (the job's own shapes; with a name, its blocks, and the items drawn as it)\n  buildos shape <file> keep \"<item>\" \"<new name>\"   (the shape the item is drawn as is copied into the job under a new name, and the item is drawn as the copy)\n  buildos shape <file> add \"<shape>\" [--made timber|worktop|porcelain|fabric|steel|enamel]   (a block the whole size of the item)\n  buildos shape <file> set \"<shape>\" <block> \"<across from|across to|back from|back to|up from|up to|made of|form|there when>\" \"<value>\"   (form: box or round; there when: none for always; a figure is a formula in width, depth and height)\n  buildos shape <file> take \"<shape>\" <block>   (a block taken away; the others are numbered again; a starter shape is never changed: keep it first)\n  buildos import prior <file> <an estimate made before: CSV or XLSX> [--sheet \"<name>\"] [--name \"<what to call it>\"] --status <Known|Assumed> --source \"<where from>\"\n  buildos import bid <file> <the bid request filled in: CSV or XLSX> --from \"<whose bid>\" [--sheet \"<name>\"]   (a subcontractor's bid, by the row or one Total, kept beside the estimate and in none of its figures; a second from the same name on the same scope takes the first's place)\n  buildos bids <file> [--division <1 to 16>]   (the bids on the job, each beside the Estimate for the same lines)\n  buildos import scan <file> <a scan: a PLY, LAS, LAZ or E57 point cloud> --level <level> [--units m|ft] [--up z|y] [--cut \"4 ft\"]   (a scan of the building, cut above its floor into a sheet to trace over: to scale, in the scan's own place, Assumed; taken as meters with z up unless said, or unless a LAS or LAZ file says its own unit, which is then said; a LAZ or E57 that cannot be read is said so and what to save it as)\n  buildos find-walls <file> <a scan: a PLY point cloud> --level <level> [--units m|ft] [--up z|y] [--by-ceiling] [--lay [--outside \"<wall type>\"] [--take <n>] [--anyway]]   (the walls, doors and windows a scan shows, said in full and not laid; --by-ceiling finds them by the points near the ceiling, where furniture does not reach: the dense parts of those points laid on the plan, their outlines made straight, opposite faces paired into walls; --lay lays them with the model's own wall, door and window, all Assumed, sourced to the scan: two faces make a wall and give its thickness, a wall seen from one side is laid as the wall type named with --outside, and not laid without one; what stood short of the ceiling is not a wall, and what is not seen behind something is taken as wall, both said)\n  buildos find-walls <file> <a drawing of the job, scaled> [--plan <n>] [--within \"x,y\" \"x,y\"] [--dimensions] [--scale-by <n> [--anyway]] [--lay [--take <n>] [--doors \"<head>\"] [--windows \"<sill>\" \"<head>\"]]   (the walls, doors and windows a drawn plan shows, said in full and not laid; a sheet of more than one drawing of like size (a plan and a roof plan), or where the wall found outside the largest drawing is half of it or more, says so and lays none until --plan <n> (the drawings are numbered, largest first; it takes that drawing's walls and no others) or --within (two corners, in feet on the plan; it says which walls it cuts) says which is the plan; walls within 8 ft of one another are one drawing, and a gap in a wall wider than 8 ft is an opening only where something is drawn in it, else two walls; a wall drawn with its faces twice is found once, and says how many pairs of lines were joined; lines inside a wall with a room on both sides and its faces running on past them (a shower's glass) are no window, and a tag is no opening; where the page holds its dimensions as words, --dimensions lists each string with where it is and the line it stands by, and the scale most of them give, and says which do not agree, and --scale-by <n> scales the sheet by one (Assumed, its source the string; nothing else is changed, and what was traced or laid at the scale it had is named as not moved; a scale that is Known is not replaced unless you say --anyway; a lone string is said to be alone; a string of no length, inches alone or metric is counted and not used); the drawing is a PDF with lines of its own, and must have its scale; two lines a wall's thickness apart make a wall and give its thickness, a line across ends it, evenly spaced lines (treads, boards) are not walls, a pair that meets nothing is in doubt and laid only with --take; a break in both lines is a door, or a window if lines are drawn across it inside the wall, and a pier between two openings is part of its wall however short; a wall drawn in its layers (several lines a side) is one wall, a line already a wall's face is no second wall, and a house drawn with one line a wall is told so; a wall's lines are solid, so dashed lines (a beam, cabinets above, a property line, a wall to be demolished) are never walls and are said as what they may be; where part of the sheet is a picture, or a clip or the page's edge cuts the lines off, it says so and the walls are not said to close; a scale no drawing is made at is cautioned, with the nearest; a sheet not lined up with the job says where it lays the walls; a plan gives no head or sill, so --doors and --windows say them (each above the floor, a head above its sill) and an opening they do not say is not laid, the walls then standing across it; dimension lines, lettering, the border, the title block and the key are left out and counted, and what could not be told is said with where; --lay lays them with the model's own wall, door and window, all Assumed, sourced to the sheet, and a second laying from the same sheet is refused)\n  buildos import spec <file> <a maker's sheet: PDF> [--page <n>] [--as <equipment|fixture|furnishing>] [--name \"<what it is called>\"]   (an item to place: its name, maker, model, width, depth, height and weight read off the sheet, each Assumed and sourced to its line; what is not there is Unknown)\n  buildos import maker-model <file> <a maker's model: IFC2x3 or IFC4> [--as <equipment|fixture|furnishing>]   (items to place, one for each kind of thing in a maker's own model, which needs no building and no level and sets nothing down: its sizes are the extent of its body, its maker and model are read off the model's manufacturer information, where it connects is read off its connection points; each Assumed and sourced to the file, what the model does not say Unknown; an item is drawn as a box of its sizes, and the body's own shape is not kept; a thing of no stated kind is left out and named unless --as says what such things are; a name the tool chest has is refused for that item and the rest come in)\n  buildos import maker-model <file> <a maker's OBJ, STEP or DWG file> --as <equipment|fixture|furnishing> [--unit <in|ft|mm|cm|m>] [--up y] [--name \"<name>\"]   (one item, sized by the extent of its body; the file does not say what the thing is, so --as does; an OBJ file states no unit and without --unit its sizes are Unknown; --up y is for a file that stands on y; the body is read apart, under a limit of 60 s and 2 GB)\n  buildos import ifc <file> <a model: IFC2x3 or IFC4> --status <Known|Assumed> --source \"<where from>\" [--only runs]   (--only runs: of a model another trade made of the same building, only its runs and what they serve: ducts, pipes, conduit and cable, their fittings, every fixture and piece of equipment, whether a run reaches it or not (an air handler is wanted before its ducts are drawn), their systems and what is connected to what; its walls, floors, roofs, footings, doors, windows and rooms are not asked for and are counted as that; no level is added, a run on a level at a height the job does not have goes on the job's level it stands within; it says how many clashes the things brought in make with what the job has, by kind, and the job's own count of each before and after)\n  buildos plan-set <file> <level> <out.pdf> [--scale \"1/4\"] [--paper \"ARCH A\"] [--date <the day>] [--list]   (the plan of a level as it stands, the demolition plan and the proposed plan, a page each, as line work to print: walls joined, doors and windows, room names and areas, a dimension along each wall (VIF after a length that is not Known), a title box and notes; 1/4 in to the foot unless said (1/8, 3/16, 1/4, 3/8, 1/2); the smallest of ARCH A, B, C and D it fits unless said; a level with no mark on anything gets one page, FLOOR PLAN; --list says what is on each page, wall by wall; the name ends .pdf; a plan set already there is written over and it says so, and a file there that is not a PDF is not; the job is not changed)\n  buildos page <file> [--page <n>] [--lines [--longer-than <points>]] [--png <out.png>]   (what a page of a PDF holds as this program reads it: its size, the straight lines it draws; --png writes the page as a picture)\n  buildos marks <a marked-up PDF> [--page <n>]   (the measured marks on a page, in the page's own order: each length, run of lengths, area and count with its label and the figure the mark itself says, and where it is; a note that measures nothing is a note; where a mark's points, at the scale it carries, work out to another figure, both are said and the mark is flagged; what cannot be read is named and why)\n  buildos import marks <file> <a marked-up PDF> [--page <n>] [--counts]   (each measured mark a line of the estimate under the file's name: its label, its figure in LF, SF or EA, Assumed, naming the mark, the page and the file, not priced, with no division until one is set; symbols of one label are one count, which the file does not state and so comes in as a line only with --counts (the line says how many symbols of which label it counted); brought in again, a mark is known by its name in the file and is not added twice, a figure that changed moves its line, a mark gone from the file is named and its line left; what cannot be read is named and left out)\n  buildos compare <file>\n  buildos options <layout> <layout> [<layout>]   (two or three layouts of a job, each a job file, set side by side: each room's floor area, the walls by what the work does to them, the job cost and each division; the last less the first, and the lines each job cost leaves out; nothing is changed)\n  buildos rename <file> \"<item>\" \"<new name>\"   (an item called something else: each of it set down is called that too, and the price list has it under the new name)\n  buildos remove-cabinet-rule <file> <code>   (a cabinet rule taken away: a rule of the job's own goes; one of the program's own that the job changed goes back to the program's own; one the job does not carry is said to be the program's own and is left; boxes already made by it stay in the tool chest)\n  buildos price-item <file> \"<item>\" '$180' --status <Known|Assumed|Unknown> --source \"<where from>\"   (one price on the line named for the item, on every one of it set in the job; it says how many; one set later takes none)\n\ndrawing (each but new and system takes --status <Known|Assumed> --source \"<where from>\"; points are x,y in feet):\n  buildos new <file> \"<title>\"\n  buildos level <file> \"<name>\" --elevation \"0 ft\" --height \"9 ft\"\n  buildos type <file> wall \"<name>\" --thickness \"6 in\"\n  buildos type <file> floor \"<name>\" --thickness \"4 in\"\n  buildos type <file> <door|window> \"<name>\" --width \"3 ft\" --height \"7 ft\"\n  buildos type <file> <duct|pipe|conduit|cable> \"<name>\" (--round \"6 in\" | --width \"12 in\" --depth \"8 in\")\n  buildos system <file> \"<name>\" \"<Supply Air|Domestic Cold Water|...>\"\n  buildos wall <file> <level> <type> --points \"0,0 20,0 20,10\" [--closed] (--height \"9 ft\" | --top <level>)\n  buildos type <file> footing \"<name>\" --width \"24 in\"\n  buildos type <file> <beam|post|pad> \"<name>\" (--round \"6 in\" | --width \"3 1/2 in\" --depth \"11 7/8 in\") [--weight \"18 lb/ft\"]   (a beam's, a post's or a pad footing's section, typed: nothing here sizes anything; --weight is a beam's, what a foot of it weighs)\n  buildos beam <file> <level> <type> --points \"12,0 12,16\" --top \"9 ft\"   (a beam for each pair of points, its top that high above the level's floor)\n  buildos post <file> <level> <type> --at \"12,0\" [--height \"8 ft\"] [--base \"0 ft\"]   (with no height it stands to its level's height, Assumed)\n  buildos pad <file> <level> <type> --at \"12,0\" --thickness \"18 in\" --top \"-1 ft\"   (a pad footing: a post laid flat; its top above the level's floor, below it a minus height)\n  buildos carries <file> [<level or wall>]   (for each wall, what is drawn standing on it and what it stands on, worked from the levels above and below and the roof; it is what is drawn and no engineer's finding; and how many walls whose bearing is not said have something standing on them)\n  buildos structure <file>   (what carries the building, for the engineer: the walls the work opens, each beam, post and pad footing with its size, how sure that is and where it came from; and how many are to be sized)\n  buildos footing <file> <level> <type> --points \"0,0 40,0 40,28\" [--closed] --depth \"12 in\"   (strip footings under a level's floor; the type gives the width)\n  buildos <door|window> <file> <wall> <type> (--offset \"5 ft\" | --at \"5,0\") --sill \"0 ft\"\n  buildos floor <file> <level> <type> (--walls [--at \"60,10\"] [--open \"20,20\"] [--edge <outside|center>] | --points \"0,0 30,0 30,20 0,20\")   (--walls: the outline the level's walls enclose, followed when they change; --at: the outline that point is in, the largest without it; --open: a closed space left out of the floor, by a point in it; --edge: to the outside face or the center lines of the walls, by its type's words without it)\n  buildos room <file> <level> \"<name>\" --at \"6,8\"\n  buildos room-line <file> <level> --points \"24,0 24,16\"   (parts the rooms of a level where no wall stands: one room line for each pair of points that follow one another; it is no wall, and is not priced or counted)\n  buildos low-slope <file> \"<name>\" --points \"0,0 48,0 48,48 0,48\" --pitch 1/4:12 --height \"11 ft\"   (a low-slope roof: its outline, the slope it finishes at, how high its deck is)\n  buildos drains <file> <low-slope area> --at \"24,24\" --at-drain \"1/2 in\"   (its roof drains; the tapered insulation is laid out to them at the area's pitch, NRCA's four-way layout)\n  buildos roof <file> \"<name>\" --points \"0,0 30,0 30,20 0,20\" --pitch 6:12 --eave-height \"8 ft\"   (a hip roof over its footprint: every edge rises at the pitch)\n  buildos run <file> <level> <duct|pipe|conduit|cable> <type> --points \"2,2 14,2\" --height \"8 ft\" [--system <system>]\n  buildos run <file> <level> <duct|pipe|conduit|cable> <type> --points \"6,5\" --height \"2 ft\" --rises-to \"9 ft\" [--system <system>]   (a riser: one upright piece, from one height up to the other; pieces end to end are one riser)\n  buildos place <file> <level> <fixture|equipment|furnishing> \"<what>\" --at \"14,7\" --offset \"0 ft\" [--size \"2,2,6\"] [--system <system>]\n  buildos place <file> <level> <item> --at \"x,y\" [--offset \"0 ft\"] --status <Known|Assumed> --source \"<where from>\"   (one of an item made from a maker's sheet: its size is the item's)\n  buildos cabinets <file> <level> <wall> --in <room> --from \"1 ft\" --boxes \"B18 SB36 B24\" [--countertop] --status <Known|Assumed> --source \"<where from>\"   (a run of cabinet boxes by their codes, side by side along the wall's face on the room's side, backs to the wall, from so far along the wall from its first end; base and tall boxes stand on the floor, wall boxes (W...) hang 54 in up; each box carries one line, 1 EA, Division 12, to be priced; any item of the job goes in by its name, a name with a space or a comma in square brackets (\"B18 [Dishwasher] SB36 [Range, 30 in]\"), standing on the floor like a base box; --countertop sets one over the base boxes and what stands no taller than they do, 25 1/2 in deep; a box that would stand in another thing, or across a window, is refused; it says the run's length and what is left to the corner)\n  buildos drawing <file> <level> \"<name>\" --file <a PDF, PNG, JPEG, TIFF or CAD drawing (DXF) of the plan> [--page 1]   (a TIFF may be of several pages: --page picks one; the measured marks of a marked-up PDF are kept with the sheet; a CAD drawing comes in at true size where it says what it is drawn in, its scale Assumed from that; its layers come with it, the ones its file has off off; what it holds that is not brought in is counted by kind; a DWG, a Revit or a SketchUp file is refused by name, with what to save it as)\n  buildos layers <file> <drawing>   (a CAD drawing's layers, each on or off, with what it holds)\n  buildos layer <file> <drawing> \"<layer>\" <on|off>   (a layer of a CAD drawing switched; what is off is not among the lines to snap to, and the walls finder does not see it)\n  buildos export dxf <file> <out.dxf> --level <level>   (the plan of a level as a CAD drawing, in inches at true size: walls as drawn on plan, doors, windows, room names and areas, things set in place as outlines, runs by their centerlines, each on a layer named the way US practice names them; what is not written is said)\n  buildos calibrate <file> <drawing> --from \"126,90\" --to \"666,90\" --distance \"30 ft\"   (two places on the page and the dimension between them)\n  buildos lineup <file> <drawing> --page-point \"126,126\" --plan-point \"0,0\"\n  tracing: wall, floor, door, window, room, run and place take --on <drawing> in place of --status and --source; their points are then places on the drawing's page\n  buildos mark <file> <path> [<path> ...] <new|existing|demolish|temporary> [--clear|--keep]   (what the work does to a thing; --clear takes the lines for building it off, --keep leaves them priced as work done to it; what is to demolish bounds no room and is in nothing's way; a thing with no mark is new)\n  buildos turn <file> <fixture or equipment> --by <degrees> --status <Known|Assumed> --source \"<where from>\"   (turned that many degrees counter-clockwise from east, and further than it was; 90 is a quarter turn; what is joined to its connections is not moved)\n  buildos move <file> <door or window> (--by \"5 ft east\" | --offset \"6 ft\" [--to <wall>]) --status <Known|Assumed> --source \"<where from>\"   (a door or a window slid along its wall, or put at a distance from the first end of its wall, or put in another wall; its middle is what is measured; refused where it would run past an end of its wall or lie over another opening, saying by how much; each wall's face less openings follows)\n  buildos copy <file> <thing> --by \"6 ft north\" [--source \"<who copies>\"]   (a copy is Assumed whatever it was copied from, and says what it was copied from; a wall is copied with its doors and windows; a fixture, equipment, a furnishing, a run, a footing or a wall)\n  buildos repeat <file> <thing> --times 4 --apart \"3 ft east\" [--source \"<who copies>\"]   (a row of copies, each that far from the last; all of it or none, and a refusal says which copy)\n  buildos try <file> <wall|door|window|run|place|move|turn|copy|repeat> <as that verb takes it>   (what it would make, what it would be in the same space as, what hole it would cut, or why it would be refused; the file is not changed; any other verb that makes or takes away a thing (floor, room, footing, level, remove, ...) is tried on a copy and says what the verb says)\n  buildos find <file> \"<words>\"   (every level, room, thing, type, item, system and line of the estimate with those words in its name: the whole name first, then names that begin with it, then names with every word)\n  buildos move <file> <path> --by \"3,2\" [--alone]   (a wall takes with it the ends of the walls that meet it, and says which followed; --alone moves it and nothing else)\n  buildos measure <file> <path> \"<the value, as it is listed: level height, sill, ...>\" <what was read: 8' 10 1/2\", or same> [--to <bottom|center|top>] [--line \"<cost line>\", for a value entered on it]  --source \"<who measured, or with what>\"\n  buildos remove <file> <path>\n  buildos fitting <file> <level> --at \"10,2\" [--height \"8 ft\"] [--kind <bend|tee|cross|transition|coupling>]\n  buildos fitting <file> --all [--system <system>]\n  buildos connect <file> <fixture or equipment> <run>\n  buildos split <file> <run> --at \"6,2\"\n\nfields: pitch (6, 6:12, 1/4:12), joists_span (\"the short way\" or \"the long way\": which way a floor's joists run), edge (outside or center: which line of its walls a floor laid by them is measured to), joists_bear_on (the walls and beams of the job a floor's joists bear on between their ends, by name, parted by commas), type (a beam's, a post's or a pad footing's, another type of its kind), height, eave_height, on a roof drawn from its footprint edge:<n> (a pitch, or gable) and move:<n> (how far that edge moves out, like \"6 in\"), stretch_out (2.5 ft, 30 in, 19 1/2\", 25' 6 1/2\"), assembly, wbs, allowance (28, $28.00/SF), material (a material's name)\non the job: overhead (10), profit (8)\non a material: price ($4.10/lb), order (\"1.25 lb/SF\", \"30 SF/sheet\"), quote ($4.25/lb --supplier \"<name>\")\non a cost line (--line): a stretch-out and the quantity that uses it go on together (set <file> <path> quantity \"plan_length * stretch_out\" --line \"<line>\" --with \"stretch_out=19 1/2 in\"); once it is on, stretch_out alone changes it; quantity (\"plan_length * stretch_out\"), waste (10), order (\"30 SF/sheet\", \"1.25 lb/SF\"), unit_cost (4.25, $4.25/SF), or a value the formula names (spacing \"12 in\")".to_string()
++    "usage:\n  buildos sample <file>\n  buildos house <file>\n  buildos sixteen <file>   (the sample whole house with a made-up price on everything, in all sixteen divisions)\n  buildos sixteen <file> --assembled   (the same house priced as a job is: the starter's assemblies, and a made-up price list of three made-up yards and the estimator's own)\n  buildos show <file> [<thing>]   (a thing alone, with its rows; a wall also says what stands on it and what it stands on)\n  buildos set <file> <path> <field> <value|unknown> --status <Known|Assumed|Unknown> --source \"<where from>\" [--line \"<cost line>\"] [--with \"name=value\"]\n  buildos set <file> <item or material, by its name> price <$/unit|unknown> [--supplier \"<name>\"] --status <Known|Assumed|Unknown> --source \"<where from>\"   (the estimator's price, or a named supplier's with --supplier (a supplier new to the job is added); unknown: no price, never $0.00; it says the lines the price prices, on how many things, and the job cost before and after; the same price again changes nothing; a material by its path goes by the same road)\n  buildos set <file> <thing> made_of \"<material>\" --line \"<line>\"   (the line is priced from that material of the price list, its own price and \"ordered at\" dropped; a price or an \"ordered at\" set on the line makes them its own again)\n  buildos set <file> <item> priced_as \"<assembly>\"|unknown   (what an item is priced as: an assembly that goes on its kind, which each of it set down takes, those already set down following; unknown: priced as nothing, and what came by it comes off; no --status or --source: it is a name)\n  buildos set <file> \"<wall, floor, door or window type>\" priced_as \"<assembly>\"|unknown   (what each drawn of the type is priced as: those drawn take it, and each drawn after; one given its own is left; unknown: what came by it comes off)\n  buildos set <file> <rooms|roofs|roof planes|eaves|rakes|hips|ridges|valleys|low-slope areas> priced_as \"<assembly>\"|unknown   (the same, for a kind of thing that has no type)\n  buildos check <file>\n  buildos lines <file>\n  buildos takeoff <file>\n  buildos drawings <file>\n  buildos clashes <file> [--clearance \"2 in\"]\n  buildos vif <file>   (what is still to be verified in the field, and the dollars riding on each)\n  buildos trim <file> [--pieces]   (--pieces: where each piece of outside trim lies, one by one, drawn only where a cost line prices it, with each kind's total beside what its lines price; the outside trim's figures, worked from what is drawn and priced by nothing here: each eave's and rake's length and how far it overhangs the wall under it, each wall's outside corners and the corner board they take, each window's and door's casing; a cost line names the figure it is priced by, like \"true_length * overhang\")\n  buildos gable <file>   (each wall that rises to the roof under a rake or the high edge of a shed roof: the gable's area, which a line prices as \"net_area + gable_area\", and the wall's top as points, how far along the wall and how high; a wall under an eave, or with no roof over it, has none and says so; the frame of a gable is not counted)\n  buildos finishes <file>   (what each wall, roof plane, window and door is finished with, read from what is priced on it)\n  buildos price <file> [list]   (list: the price list, a row for each material of the job and each item a line is made of or that has a price; what a line waits on is first, what no line is made of last: its unit, the estimator's price and each supplier's, how sure and where from, the lines it prices, the things they are on and the dollars riding)\n  buildos estimate <file> [by-item]   (every line under the thing it is on; by-item: each item once, with its places, division by division)\n  buildos priced <file>\n  buildos material <file> \"<name>\" <unit it is bought by: lb, sheet, SF>\n  buildos proposal <file> [--good-until <2027-01-31>]   (the homeowner's page, as export owner writes it)\n  buildos line <file> <path> \"<description>\" <quantity, or a measure like \"60 SF\" with --status and --source> [--cost-type <material|labor|...>] [--division <1 to 16>] [--of-material]\n  buildos remove-line <file> <path> \"<cost line>\"   (takes that one line off the thing)\n  buildos division <file> <path> <1 to 16, or its title> [--line \"<cost line>\"]\n  buildos cost-type <file> <path> <material|labor|fabrication|supervision|subcontract|general> [--line \"<cost line>\"]\n  buildos labor <file> <path> <on|off> [--line \"<cost line>\"]\n  buildos apply <file> <path> <assembly> --source \"<who says>\" [--change]   (--change: in place of the assembly it has; lines the two share keep their prices, and take the new assembly's quantity where nobody changed it by hand; each is named with what it was and what it is)\n  buildos apply <file> <walls|doors|windows|floors|rooms|roof planes|eaves|hips|ridges|...> <assembly> [--source \"<who says>\"]   (once, now, on every one of the kind that has no assembly; one that has one is left; nothing is held for what is drawn after: that is priced_as)\n  buildos export <prices|assemblies> <file> <out.csv|out.xlsx>\n  buildos export estimate <file> <out.xlsx|out.csv>   (.xlsx: a workbook whose amounts, recap and price are formulas; .csv: the lines as values)\n  buildos export ifc <file> <out.ifc>   (the building as an IFC4 model, for another trade or a designer)\n  buildos export gltf <file> <out.glb>   (the house as one file to look at in a browser, on a phone or in any 3D program, in metres, each wall, floor, roof plane and thing a named part coloured by what it is finished in; what it does not carry is said)\n  buildos export page <file> <out.html> --for <owner|architect|supplier|subcontractor|pm> [--division <1 to 16>] [--good-until <2027-01-31>]   (the job as one page that party opens in a browser, on a phone, with nothing installed: the house in 3D with a switch for each trade, and what that party is given; none of our prices where its sheet has none)\n  buildos export bcf <file> <out.bcfzip> [--holes]   (the clashes as an issue list another program opens, each naming its two things as the IFC file does; --holes adds each hole to cut)\n  buildos export <supplier|subcontractor|pm> <file> <out.xlsx|out.csv> [--division <1 to 16>] [--system \"<name>\"]   (--division and --system cut the subcontractor's list to one trade's or one system's scope; one lens on the estimate: what to quote, with an empty Price column for the yard to fill; the bid request, with a Unit price and an Amount to fill, of every line of the division or system it is cut to, or uncut of the lines of cost type Subcontract; the lines, budget and what is to verify)\n  buildos import prices <file> <a price list, or the sheet to quote filled in: CSV or XLSX> [--sheet \"<name>\"] [--supplier \"<whose prices>\"] [--add] [--take-far] [--status <Known|Assumed> --source \"<where from>\"]\n  buildos import assemblies <file> <an assembly library this program wrote: CSV or XLSX> [--sheet \"<name>\"]\n  buildos import assemblies <file> starter   (the starter library the program ships with: whole assemblies for walls, floors, rooms, roofs, openings and runs, a line in every division, each material line made of a material of the price list, no prices)\n  buildos import items <file> <an item library: CSV or XLSX, or the word starter for the one the program ships with> [--sheet \"<name>\"]   (the things that can be placed, by trade: each row an item, its kind, what it is drawn as and its sizes; a row whose item the job has changes it)\n  buildos export owner <file> <out.pdf> [--good-until <2027-01-31>]   (the homeowner's page: the Price, the work by part, the allowances, what is not included and what is still to be checked; no cost, quantity, overhead or profit on it)\n  buildos export items <file> <out.csv>   (the job's items as that table, to open, change and bring back in)\n  buildos export vif <file> <out.xlsx|out.csv>   (what is to verify in the field, as a sheet to print and take to the job: a box to tick, the dollars riding, where, what, what to do, and a blank for what was found)\n  buildos export field-sheet <file> <out.xlsx|out.csv>   (the same list as a sheet to fill on site: a row for each value to measure, the most dollars first, each with a reference of its own and what the job has now; fill As found, Measured by and On)\n  buildos import field-sheet <file> <filled.xlsx|filled.csv> [--anyway]   (each row with something As found sets that value Known, as a typed measurement does; all of it or none of it, a refusal named by its row; --anyway puts a row over a value changed or measured since the sheet went out)\n  buildos export database <file> <my database.xlsx, or a folder>   (every table of the job, items, shapes, where the items connect, assemblies and prices, one tab each, to keep or to take to another program)\n  buildos import database <file> <my database.xlsx, a folder of tables, or starter>   (each tab by its own table, whole or not at all; a tab or a column it does not know is named and left alone)\n  buildos export shapes <file> <out.csv>   (the shapes the job's items are drawn as, one row a block: each figure a formula in width, depth and height, such as min(100 mm, 0.14 * height); across from the middle, back from the back, up from the foot; the rest of the tool chest with the items)\n  buildos export cabinet-rules <file> <out.csv|out.xlsx>   (how the codes of cabinets are read, one row a rule: the letters (B, SB, W), what it is, how its number reads, its width, depth and height, where it stands, what it is drawn as and the widths stocked, each Assumed; to open, change and bring back in)\n  buildos import cabinet-rules <file> <a table of cabinet rules: CSV or XLSX, or the word starter for the one the program ships with> [--sheet \"<name>\"]   (a code the tool chest has not is made by its rule when a run asks for it; boxes already made keep their sizes)\n  buildos import shapes <file> <a shape table: CSV or XLSX> [--sheet \"<name>\"]   (shapes of your own, for items to be drawn as; bring them in before the items that name them; a shape that cannot be worked is not used and says which block and which figure)\n  buildos items <file> [\"<item>\"]   (the job's items, trade by trade, each with how many connections it has and, after them, how many of the starter items have none; with an item's name, its shape's blocks and its connections at its sizes, each between its figures)\n  buildos connection <file> \"<item>\" add \"<name>\" --takes <pipe|duct|conduit|power> [--carries <cold|hot|waste|vent|storm|gas>] [--goes <in|out|both>] --across \"-4 in\" --back \"0\" --up \"height - 12 in\" [--faces <back|front|left|right|up|down>] [--size \"1/2 in\"] --status Assumed --source \"<where from>\"   (a place on the item where a pipe, a duct, a conduit or power meets it: across from the middle, back from the back, up from the foot, each a formula in width, depth and height, and on or inside the item at its own size; every thing set down from the item has it, and it says how many)\n  buildos connection <file> \"<item>\" set \"<name>\" <takes|carries|goes|across|back|up|faces|size> \"<value>\" [--status Assumed --source \"<where from>\", for a size]   (one thing about a connection changed; a size typed with nothing else says it was typed at the command line; the things set down from the item follow, and a run left standing off its connection is counted)\n  buildos connection <file> \"<item>\" take \"<name>\"   (a connection taken away from the item and from what is set down from it)\n  buildos export connections <file> <out.csv>   (where the job's items connect, one row a connection, to open, change and bring back in)\n  buildos import connections <file> <a connections table: CSV or XLSX, or the word starter for the one the program ships with> [--sheet \"<name>\"]   (an item that has connections already keeps them when the starter ones come in; one that is not in the job is not used)\n  buildos shape <file> [\"<shape>\"]   (the job's own shapes; with a name, its blocks, and the items drawn as it)\n  buildos shape <file> keep \"<item>\" \"<new name>\"   (the shape the item is drawn as is copied into the job under a new name, and the item is drawn as the copy)\n  buildos shape <file> add \"<shape>\" [--made timber|worktop|porcelain|fabric|steel|enamel]   (a block the whole size of the item)\n  buildos shape <file> set \"<shape>\" <block> \"<across from|across to|back from|back to|up from|up to|made of|form|there when>\" \"<value>\"   (form: box or round; there when: none for always; a figure is a formula in width, depth and height)\n  buildos shape <file> take \"<shape>\" <block>   (a block taken away; the others are numbered again; a starter shape is never changed: keep it first)\n  buildos import prior <file> <an estimate made before: CSV or XLSX> [--sheet \"<name>\"] [--name \"<what to call it>\"] --status <Known|Assumed> --source \"<where from>\"\n  buildos import bid <file> <the bid request filled in: CSV or XLSX> --from \"<whose bid>\" [--sheet \"<name>\"]   (a subcontractor's bid, by the row or one Total, kept beside the estimate and in none of its figures; a second from the same name on the same scope takes the first's place)\n  buildos bids <file> [--division <1 to 16>]   (the bids on the job, each beside the Estimate for the same lines)\n  buildos import scan <file> <a scan: a PLY, LAS, LAZ or E57 point cloud> --level <level> [--units m|ft] [--up z|y] [--cut \"4 ft\"]   (a scan of the building, cut above its floor into a sheet to trace over: to scale, in the scan's own place, Assumed; taken as meters with z up unless said, or unless a LAS or LAZ file says its own unit, which is then said; a LAZ or E57 that cannot be read is said so and what to save it as)\n  buildos find-walls <file> <a scan: a PLY point cloud> --level <level> [--units m|ft] [--up z|y] [--by-ceiling] [--lay [--outside \"<wall type>\"] [--take <n>] [--anyway]]   (the walls, doors and windows a scan shows, said in full and not laid; --by-ceiling finds them by the points near the ceiling, where furniture does not reach: the dense parts of those points laid on the plan, their outlines made straight, opposite faces paired into walls; --lay lays them with the model's own wall, door and window, all Assumed, sourced to the scan: two faces make a wall and give its thickness, a wall seen from one side is laid as the wall type named with --outside, and not laid without one; what stood short of the ceiling is not a wall, and what is not seen behind something is taken as wall, both said)\n  buildos find-walls <file> <a drawing of the job, scaled> [--plan <n>] [--within \"x,y\" \"x,y\"] [--dimensions] [--scale-by <n> [--anyway]] [--lay [--take <n>] [--doors \"<head>\"] [--windows \"<sill>\" \"<head>\"]]   (the walls, doors and windows a drawn plan shows, said in full and not laid; a sheet of more than one drawing of like size (a plan and a roof plan), or where the wall found outside the largest drawing is half of it or more, says so and lays none until --plan <n> (the drawings are numbered, largest first; it takes that drawing's walls and no others) or --within (two corners, in feet on the plan; it says which walls it cuts) says which is the plan; walls within 8 ft of one another are one drawing, and a gap in a wall wider than 8 ft is an opening only where something is drawn in it, else two walls; a wall drawn with its faces twice is found once, and says how many pairs of lines were joined; lines inside a wall with a room on both sides and its faces running on past them (a shower's glass) are no window, and a tag is no opening; where the page holds its dimensions as words, --dimensions lists each string with where it is and the line it stands by, and the scale most of them give, and says which do not agree, and --scale-by <n> scales the sheet by one (Assumed, its source the string; nothing else is changed, and what was traced or laid at the scale it had is named as not moved; a scale that is Known is not replaced unless you say --anyway; a lone string is said to be alone; a string of no length, inches alone or metric is counted and not used); the drawing is a PDF with lines of its own, and must have its scale; two lines a wall's thickness apart make a wall and give its thickness, a line across ends it, evenly spaced lines (treads, boards) are not walls, a pair that meets nothing is in doubt and laid only with --take; a break in both lines is a door, or a window if lines are drawn across it inside the wall, and a pier between two openings is part of its wall however short; a wall drawn in its layers (several lines a side) is one wall, a line already a wall's face is no second wall, and a house drawn with one line a wall is told so; a wall's lines are solid, so dashed lines (a beam, cabinets above, a property line, a wall to be demolished) are never walls and are said as what they may be; where part of the sheet is a picture, or a clip or the page's edge cuts the lines off, it says so and the walls are not said to close; a scale no drawing is made at is cautioned, with the nearest; a sheet not lined up with the job says where it lays the walls; a plan gives no head or sill, so --doors and --windows say them (each above the floor, a head above its sill) and an opening they do not say is not laid, the walls then standing across it; dimension lines, lettering, the border, the title block and the key are left out and counted, and what could not be told is said with where; --lay lays them with the model's own wall, door and window, all Assumed, sourced to the sheet, and a second laying from the same sheet is refused)\n  buildos import spec <file> <a maker's sheet: PDF> [--page <n>] [--as <equipment|fixture|furnishing>] [--name \"<what it is called>\"]   (an item to place: its name, maker, model, width, depth, height and weight read off the sheet, each Assumed and sourced to its line; what is not there is Unknown)\n  buildos import maker-model <file> <a maker's model: IFC2x3 or IFC4> [--as <equipment|fixture|furnishing>]   (items to place, one for each kind of thing in a maker's own model, which needs no building and no level and sets nothing down: its sizes are the extent of its body, its maker and model are read off the model's manufacturer information, where it connects is read off its connection points; each Assumed and sourced to the file, what the model does not say Unknown; an item is drawn as a box of its sizes, and the body's own shape is not kept; a thing of no stated kind is left out and named unless --as says what such things are; a name the tool chest has is refused for that item and the rest come in)\n  buildos import maker-model <file> <a maker's OBJ, STEP or DWG file> --as <equipment|fixture|furnishing> [--unit <in|ft|mm|cm|m>] [--up y] [--name \"<name>\"]   (one item, sized by the extent of its body; the file does not say what the thing is, so --as does; an OBJ file states no unit and without --unit its sizes are Unknown; --up y is for a file that stands on y; the body is read apart, under a limit of 60 s and 2 GB)\n  buildos import ifc <file> <a model: IFC2x3 or IFC4> --status <Known|Assumed> --source \"<where from>\" [--only runs]   (--only runs: of a model another trade made of the same building, only its runs and what they serve: ducts, pipes, conduit and cable, their fittings, every fixture and piece of equipment, whether a run reaches it or not (an air handler is wanted before its ducts are drawn), their systems and what is connected to what; its walls, floors, roofs, footings, doors, windows and rooms are not asked for and are counted as that; no level is added, a run on a level at a height the job does not have goes on the job's level it stands within; it says how many clashes the things brought in make with what the job has, by kind, and the job's own count of each before and after)\n  buildos plan-set <file> <level> <out.pdf> [--scale \"1/4\"] [--paper \"ARCH A\"] [--date <the day>] [--list]   (the plan of a level as it stands, the demolition plan and the proposed plan, a page each, as line work to print: walls joined, doors and windows, room names and areas, a dimension along each wall (VIF after a length that is not Known), a title box and notes; 1/4 in to the foot unless said (1/8, 3/16, 1/4, 3/8, 1/2); the smallest of ARCH A, B, C and D it fits unless said; a level with no mark on anything gets one page, FLOOR PLAN; --list says what is on each page, wall by wall; the name ends .pdf; a plan set already there is written over and it says so, and a file there that is not a PDF is not; the job is not changed)\n  buildos page <file> [--page <n>] [--lines [--longer-than <points>]] [--png <out.png>]   (what a page of a PDF holds as this program reads it: its size, the straight lines it draws; --png writes the page as a picture)\n  buildos marks <a marked-up PDF> [--page <n>]   (the measured marks on a page, in the page's own order: each length, run of lengths, area and count with its label and the figure the mark itself says, and where it is; a note that measures nothing is a note; where a mark's points, at the scale it carries, work out to another figure, both are said and the mark is flagged; what cannot be read is named and why)\n  buildos import marks <file> <a marked-up PDF> [--page <n>] [--counts]   (each measured mark a line of the estimate under the file's name: its label, its figure in LF, SF or EA, Assumed, naming the mark, the page and the file, not priced, with no division until one is set; symbols of one label are one count, which the file does not state and so comes in as a line only with --counts (the line says how many symbols of which label it counted); brought in again, a mark is known by its name in the file and is not added twice, a figure that changed moves its line, a mark gone from the file is named and its line left; what cannot be read is named and left out)\n  buildos compare <file>\n  buildos options <layout> <layout> [<layout>]   (two or three layouts of a job, each a job file, set side by side: each room's floor area, the walls by what the work does to them, the job cost and each division; the last less the first, and the lines each job cost leaves out; nothing is changed)\n  buildos rename <file> \"<item>\" \"<new name>\"   (an item called something else: each of it set down is called that too, and the price list has it under the new name)\n  buildos remove-cabinet-rule <file> <code>   (a cabinet rule taken away: a rule of the job's own goes; one of the program's own that the job changed goes back to the program's own; one the job does not carry is said to be the program's own and is left; boxes already made by it stay in the tool chest)\n  buildos price-item <file> \"<item>\" '$180' --status <Known|Assumed|Unknown> --source \"<where from>\"   (one price on the line named for the item, on every one of it set in the job; it says how many; one set later takes none)\n\ndrawing (each but new and system takes --status <Known|Assumed> --source \"<where from>\"; points are x,y in feet):\n  buildos new <file> \"<title>\"\n  buildos level <file> \"<name>\" --elevation \"0 ft\" --height \"9 ft\"\n  buildos type <file> wall \"<name>\" --thickness \"6 in\"\n  buildos type <file> floor \"<name>\" --thickness \"4 in\"\n  buildos type <file> <door|window> \"<name>\" --width \"3 ft\" --height \"7 ft\"\n  buildos type <file> <duct|pipe|conduit|cable> \"<name>\" (--round \"6 in\" | --width \"12 in\" --depth \"8 in\")\n  buildos system <file> \"<name>\" \"<Supply Air|Domestic Cold Water|...>\"\n  buildos wall <file> <level> <type> --points \"0,0 20,0 20,10\" [--closed] (--height \"9 ft\" | --top <level>)\n  buildos type <file> footing \"<name>\" --width \"24 in\"\n  buildos type <file> <beam|post|pad> \"<name>\" (--round \"6 in\" | --width \"3 1/2 in\" --depth \"11 7/8 in\") [--weight \"18 lb/ft\"]   (a beam's, a post's or a pad footing's section, typed: nothing here sizes anything; --weight is a beam's, what a foot of it weighs)\n  buildos beam <file> <level> <type> --points \"12,0 12,16\" --top \"9 ft\"   (a beam for each pair of points, its top that high above the level's floor)\n  buildos post <file> <level> <type> --at \"12,0\" [--height \"8 ft\"] [--base \"0 ft\"]   (with no height it stands to its level's height, Assumed)\n  buildos pad <file> <level> <type> --at \"12,0\" --thickness \"18 in\" --top \"-1 ft\"   (a pad footing: a post laid flat; its top above the level's floor, below it a minus height)\n  buildos carries <file> [<level or wall>]   (for each wall, what is drawn standing on it and what it stands on, worked from the levels above and below and the roof; it is what is drawn and no engineer's finding; and how many walls whose bearing is not said have something standing on them)\n  buildos structure <file>   (what carries the building, for the engineer: the walls the work opens, each beam, post and pad footing with its size, how sure that is and where it came from; and how many are to be sized)\n  buildos footing <file> <level> <type> --points \"0,0 40,0 40,28\" [--closed] --depth \"12 in\"   (strip footings under a level's floor; the type gives the width)\n  buildos <door|window> <file> <wall> <type> (--offset \"5 ft\" | --at \"5,0\") --sill \"0 ft\"\n  buildos floor <file> <level> <type> (--walls [--at \"60,10\"] [--open \"20,20\"] [--edge <outside|center>] | --points \"0,0 30,0 30,20 0,20\")   (--walls: the outline the level's walls enclose, followed when they change; --at: the outline that point is in, the largest without it; --open: a closed space left out of the floor, by a point in it; --edge: to the outside face or the center lines of the walls, by its type's words without it)\n  buildos room <file> <level> \"<name>\" --at \"6,8\"\n  buildos room-line <file> <level> --points \"24,0 24,16\"   (parts the rooms of a level where no wall stands: one room line for each pair of points that follow one another; it is no wall, and is not priced or counted)\n  buildos low-slope <file> \"<name>\" --points \"0,0 48,0 48,48 0,48\" --pitch 1/4:12 --height \"11 ft\"   (a low-slope roof: its outline, the slope it finishes at, how high its deck is)\n  buildos drains <file> <low-slope area> --at \"24,24\" --at-drain \"1/2 in\"   (its roof drains; the tapered insulation is laid out to them at the area's pitch, NRCA's four-way layout)\n  buildos roof <file> \"<name>\" --points \"0,0 30,0 30,20 0,20\" --pitch 6:12 --eave-height \"8 ft\"   (a hip roof over its footprint: every edge rises at the pitch)\n  buildos run <file> <level> <duct|pipe|conduit|cable> <type> --points \"2,2 14,2\" --height \"8 ft\" [--system <system>]\n  buildos run <file> <level> <duct|pipe|conduit|cable> <type> --points \"6,5\" --height \"2 ft\" --rises-to \"9 ft\" [--system <system>]   (a riser: one upright piece, from one height up to the other; pieces end to end are one riser)\n  buildos place <file> <level> <fixture|equipment|furnishing> \"<what>\" --at \"14,7\" --offset \"0 ft\" [--size \"2,2,6\"] [--system <system>]\n  buildos place <file> <level> <item> --at \"x,y\" [--offset \"0 ft\"] --status <Known|Assumed> --source \"<where from>\"   (one of an item made from a maker's sheet: its size is the item's)\n  buildos cabinets <file> <level> <wall> --in <room> --from \"1 ft\" --boxes \"B18 SB36 B24\" [--countertop] --status <Known|Assumed> --source \"<where from>\"   (a run of cabinet boxes by their codes, side by side along the wall's face on the room's side, backs to the wall, from so far along the wall from its first end; base and tall boxes stand on the floor, wall boxes (W...) hang 54 in up; each box carries one line, 1 EA, Division 12, to be priced; any item of the job goes in by its name, a name with a space or a comma in square brackets (\"B18 [Dishwasher] SB36 [Range, 30 in]\"), standing on the floor like a base box; --countertop sets one over the base boxes and what stands no taller than they do, 25 1/2 in deep; a box that would stand in another thing, or across a window, is refused; it says the run's length and what is left to the corner)\n  buildos drawing <file> <level> \"<name>\" --file <a PDF, PNG, JPEG, TIFF or CAD drawing (DXF) of the plan> [--page 1]   (a TIFF may be of several pages: --page picks one; the measured marks of a marked-up PDF are kept with the sheet; a CAD drawing comes in at true size where it says what it is drawn in, its scale Assumed from that; its layers come with it, the ones its file has off off; what it holds that is not brought in is counted by kind; a DWG, a Revit or a SketchUp file is refused by name, with what to save it as)\n  buildos layers <file> <drawing>   (a CAD drawing's layers, each on or off, with what it holds)\n  buildos layer <file> <drawing> \"<layer>\" <on|off>   (a layer of a CAD drawing switched; what is off is not among the lines to snap to, and the walls finder does not see it)\n  buildos export dxf <file> <out.dxf> --level <level>   (the plan of a level as a CAD drawing, in inches at true size: walls as drawn on plan, doors, windows, room names and areas, things set in place as outlines, runs by their centerlines, each on a layer named the way US practice names them; what is not written is said)\n  buildos calibrate <file> <drawing> --from \"126,90\" --to \"666,90\" --distance \"30 ft\"   (two places on the page and the dimension between them)\n  buildos lineup <file> <drawing> --page-point \"126,126\" --plan-point \"0,0\"\n  tracing: wall, floor, door, window, room, run and place take --on <drawing> in place of --status and --source; their points are then places on the drawing's page\n  buildos mark <file> <path> [<path> ...] <new|existing|demolish|temporary> [--clear|--keep]   (what the work does to a thing; --clear takes the lines for building it off, --keep leaves them priced as work done to it; what is to demolish bounds no room and is in nothing's way; a thing with no mark is new)\n  buildos turn <file> <fixture or equipment> --by <degrees> --status <Known|Assumed> --source \"<where from>\"   (turned that many degrees counter-clockwise from east, and further than it was; 90 is a quarter turn; what is joined to its connections is not moved)\n  buildos move <file> <door or window> (--by \"5 ft east\" | --offset \"6 ft\" [--to <wall>]) --status <Known|Assumed> --source \"<where from>\"   (a door or a window slid along its wall, or put at a distance from the first end of its wall, or put in another wall; its middle is what is measured; refused where it would run past an end of its wall or lie over another opening, saying by how much; each wall's face less openings follows)\n  buildos copy <file> <thing> --by \"6 ft north\" [--source \"<who copies>\"]   (a copy is Assumed whatever it was copied from, and says what it was copied from; a wall is copied with its doors and windows; a fixture, equipment, a furnishing, a run, a footing or a wall)\n  buildos repeat <file> <thing> --times 4 --apart \"3 ft east\" [--source \"<who copies>\"]   (a row of copies, each that far from the last; all of it or none, and a refusal says which copy)\n  buildos try <file> <wall|door|window|run|place|move|turn|copy|repeat> <as that verb takes it>   (what it would make, what it would be in the same space as, what hole it would cut, or why it would be refused; the file is not changed; any other verb that makes or takes away a thing (floor, room, footing, level, remove, ...) is tried on a copy and says what the verb says)\n  buildos find <file> \"<words>\"   (every level, room, thing, type, item, system and line of the estimate with those words in its name: the whole name first, then names that begin with it, then names with every word)\n  buildos move <file> <path> --by \"3,2\" [--alone]   (a wall takes with it the ends of the walls that meet it, and says which followed; --alone moves it and nothing else)\n  buildos measure <file> <path> \"<the value, as it is listed: level height, sill, ...>\" <what was read: 8' 10 1/2\", or same> [--to <bottom|center|top>] [--line \"<cost line>\", for a value entered on it]  --source \"<who measured, or with what>\"\n  buildos remove <file> <path>\n  buildos fitting <file> <level> --at \"10,2\" [--height \"8 ft\"] [--kind <bend|tee|cross|transition|coupling>]\n  buildos fitting <file> --all [--system <system>]\n  buildos connect <file> <fixture or equipment> <run>\n  buildos split <file> <run> --at \"6,2\"\n\nfields: pitch (6, 6:12, 1/4:12), joists_span (\"the short way\" or \"the long way\": which way a floor's joists run), edge (outside or center: which line of its walls a floor laid by them is measured to), joists_bear_on (the walls and beams of the job a floor's joists bear on between their ends, by name, parted by commas), type (a beam's, a post's or a pad footing's, another type of its kind), height, eave_height, on a roof drawn from its footprint edge:<n> (a pitch, or gable) and move:<n> (how far that edge moves out, like \"6 in\"), stretch_out (2.5 ft, 30 in, 19 1/2\", 25' 6 1/2\"), assembly, wbs, allowance (28, $28.00/SF), material (a material's name)\non the job: overhead (10), profit (8)\non a material: price ($4.10/lb), order (\"1.25 lb/SF\", \"30 SF/sheet\"), quote ($4.25/lb --supplier \"<name>\")\non a cost line (--line): a stretch-out and the quantity that uses it go on together (set <file> <path> quantity \"plan_length * stretch_out\" --line \"<line>\" --with \"stretch_out=19 1/2 in\"); once it is on, stretch_out alone changes it; quantity (\"plan_length * stretch_out\"), waste (10), order (\"30 SF/sheet\", \"1.25 lb/SF\"), unit_cost (4.25, $4.25/SF), or a value the formula names (spacing \"12 in\")".to_string()
+ }
+ 
+ fn read(path: &str) -> Result<(buildos_world::Job, file::LoadReport), String> {
+diff --git a/crates/cli/src/money.rs b/crates/cli/src/money.rs
+index 72b757c..307f4cf 100644
+--- a/crates/cli/src/money.rs
++++ b/crates/cli/src/money.rs
+@@ -718,23 +718,54 @@ fn no_price_said(job: &mut buildos_world::Job) -> Option<String> {
+     })
+ }
+ 
+-/// `buildos proposal <job>`: the homeowner's page, printed.
++/// The words of a command less `--good-until <date>`, and the date where one is given (call 463).
++pub(super) fn with_good_until(args: &[String]) -> Result<(Vec<String>, Option<String>), String> {
++    let (mut plain, mut date) = (Vec::new(), None);
++    let mut rest = args.iter();
++    while let Some(a) = rest.next() {
++        if a != "--good-until" {
++            plain.push(a.clone());
++        } else if date.replace(rest.next().ok_or("--good-until needs a date after it: 2027-01-31")?.clone()).is_some() {
++            return Err("--good-until is given twice".into());
++        }
++    }
++    Ok((plain, date))
++}
++
++/// The proposal of a job as it stands today, good until the date where one is given.
++fn proposed(job: &mut buildos_world::Job, date: Option<&str>) -> Result<buildos_world::owner::Proposal, String> {
++    let mut page = buildos_world::owner::proposal(job, &buildos_world::job::now());
++    if let Some(d) = date {
++        page.good_until(d)?;
++    }
++    Ok(page)
++}
++
++/// What is said when no date is given: a homeowner's page carries no blank.
++pub(super) const NO_DATE: &str = "\"Price good until\" is left off: no date given (--good-until 2027-01-31)";
++
++/// `buildos proposal <job> [--good-until <date>]`: the homeowner's page, printed.
+ pub(super) fn proposal(args: &[String]) -> Result<(), String> {
+-    let [_, path] = args else {
+-        return Err("proposal takes the job's file and nothing else: buildos proposal <job>".into());
++    let (args, date) = with_good_until(args)?;
++    let [_, path] = args.as_slice() else {
++        return Err("proposal takes the job's file, and the date the price is good until: buildos proposal <job> [--good-until 2027-01-31]".into());
+     };
+     let (mut job, _) = read(path)?;
+-    let page = buildos_world::owner::proposal(&mut job, &buildos_world::job::now());
++    let page = proposed(&mut job, date.as_deref())?;
+     let _ = std::io::stdout().write_all(page.text().as_bytes());
+     if let Some(why) = no_price_said(&mut job) {
+         eprintln!("{why}");
+     }
++    if date.is_none() {
++        eprintln!("{NO_DATE}");
++    }
+     Ok(())
+ }
+ 
+ /// `buildos export owner <job> <file.pdf>`: the same page as a PDF.
+ pub(super) fn export_owner(args: &[String]) -> Result<(), String> {
+-    let [_, _, path, out] = args else {
++    let (args, date) = with_good_until(args)?;
++    let [_, _, path, out] = args.as_slice() else {
+         return Err("export owner takes the job's file and the PDF to write: buildos export owner <job> <file.pdf>".into());
+     };
+     if !out.to_ascii_lowercase().ends_with(".pdf") {
+@@ -752,16 +783,19 @@ pub(super) fn export_owner(args: &[String]) -> Result<(), String> {
+         Err(_) => false,
+     };
+     let (mut job, _) = read(path)?;
+-    let page = buildos_world::owner::proposal(&mut job, &buildos_world::job::now());
++    let page = proposed(&mut job, date.as_deref())?;
+     let drawn = page.drawing();
+     std::fs::write(out, page.pdf()).map_err(|e| format!("cannot write {out}: {e}"))?;
+     if over {
+         say!("wrote over the PDF that was there");
+     }
+-    say!("wrote {out}: the homeowner's page, {}", page.price.map_or_else(|| "with no Contract price".to_string(), |x| format!("Contract price {}", view::money(x))));
++    say!("wrote {out}: the homeowner's page, {}", page.price.map_or_else(|| "with no price".to_string(), |x| format!("Price {}", view::money(x))));
+     if let Some(why) = no_price_said(&mut job) {
+         say!("  {why}");
+     }
++    if date.is_none() {
++        say!("  {NO_DATE}");
++    }
+     if !drawn.unlettered.is_empty() {
+         let mut letters: Vec<String> = drawn.unlettered.iter().map(|(c, p)| format!("{c} as {}", p.unwrap_or('?'))).collect();
+         letters.sort();
+diff --git a/crates/cli/src/tables_cmd.rs b/crates/cli/src/tables_cmd.rs
+index 7bdcec0..d5e2871 100644
+--- a/crates/cli/src/tables_cmd.rs
++++ b/crates/cli/src/tables_cmd.rs
+@@ -82,7 +82,8 @@ pub(super) fn tables(args: &[String]) -> Result<(), String> {
+ /// `export page <file> <out.html> --for <party> [--division <1 to 16>]` (contract 396P): the job as one page that party opens
+ /// in a browser, the house in 3D and what it is given today (`buildos_world::page`). The job is read and is not changed.
+ pub(super) fn page_out(args: &[String]) -> Result<(), String> {
+-    use buildos_world::page::{page, Party, PARTIES};
++    use buildos_world::page::{page_good_until, Party, PARTIES};
++    let (args, date) = crate::money::with_good_until(args)?;
+     let (mut plain, mut party, mut division): (Vec<&str>, Option<&str>, Option<&str>) = (Vec::new(), None, None);
+     let mut rest = args[2..].iter();
+     while let Some(a) = rest.next() {
+@@ -110,13 +111,16 @@ pub(super) fn page_out(args: &[String]) -> Result<(), String> {
+     write::refuse_over_a_job(path, out)?;
+     let (mut job, _) = read(path)?;
+     let house = buildos_ifc::gltf::export(&mut job);
+-    let written = page(&mut job, party, division, house.as_ref().map(|h| h.bytes.as_slice()).map_err(String::as_str), &buildos_world::job::now())?;
++    let written = page_good_until(&mut job, party, division, house.as_ref().map(|h| h.bytes.as_slice()).map_err(String::as_str), &buildos_world::job::now(), date.as_deref())?;
+     std::fs::write(out, &written.html).map_err(|e| format!("cannot write {out}: {e}"))?;
+     say!("wrote {out}: {path} as one page for the {}, {} KB; it opens in any browser with nothing installed", party.said(), written.html.len().div_ceil(1024));
+     match &house {
+         Ok(h) => say!("  the house in 3D: {} parts, a switch for each trade", h.parts),
+         Err(why) => say!("  no house on it: {why}"),
+     }
++    if party == Party::Owner && date.is_none() {
++        say!("  {}", crate::money::NO_DATE);
++    }
+     say!("  {}", written.lists.iter().map(|(what, n)| format!("{what}: {n}")).collect::<Vec<_>>().join(", "));
+     Ok(())
+ }
+diff --git a/crates/world/src/owner.rs b/crates/world/src/owner.rs
+index dce88e8..f7193cb 100644
+--- a/crates/world/src/owner.rs
++++ b/crates/world/src/owner.rs
+@@ -1,21 +1,28 @@
+-//! The homeowner's page: one page with the Contract price, the work by part, the allowances, what is not
+-//! included, what is still to be checked on site and how long the price is good (contract 461H; the words and
+-//! what published practice puts on such a page: `record/research/survey-homeowner-page-1225.md`).
++//! The homeowner's page: one page with the Price, the work by part, what is theirs to decide (each allowance, each
++//! thing drawn and not priced), what is still to be checked on site and how long the price is good (contract 461H;
++//! `record/research/survey-homeowner-page-1225.md`; calls 463 and 469). **It is one content**: the printed page
++//! (`text`), the PDF (`pdf`) and the web page (`page::page`) are all made from `rows` and say the same, word for word.
+ //!
+ //! It is a reading of the one estimate, as the three lenses of `export` are, and works out nothing of the
+ //! estimate again: the price, the divisions, the allowances and what is left out are `view::estimate`'s, what
+ //! nothing is priced on is `view::pricing`'s, and what is to check is `vif::vif`'s. The one thing worked here is
+ //! how the overhead and the profit are folded into the parts (`share_out`). No cost, quantity, unit cost,
+-//! overhead or profit is on the page.
++//! overhead or profit figure is on the page.
+ 
+ use crate::components::{Allowance, Division, Markup};
+-use crate::paper::{font, letters, pdf, Drawing, FAINT, INK};
++use crate::paper::{typed, Drawing, FAINT, INK};
+ use crate::value::Status;
+ use crate::{file, view, vif, Job, JobInfo, Kind};
+ 
+ /// What stands where the estimate can give no figure. Never $0.00.
+ const NO_PRICE: &str = "no price yet";
+-const CONTRACT_PRICE: &str = "Contract price";
++/// Not "Contract price": there is no contract yet (call 469 point 3).
++const PRICE: &str = "Price";
++const NOT_FIRM: &str = "Not firm yet: some figures in it are assumed";
++/// AIA A201-2017, section 3.8.2.2: unless the contract documents say otherwise, the contractor's overhead and profit
++/// are in the Contract Sum and not in the allowances. The labor an allowance holds is the builder's to say, so the page
++/// says nothing of it. It is true of this arithmetic: no share of either is folded into an allowance (`share_out`).
++const ALLOWANCE_TERMS: &str = "Overhead and profit are in the price, not in the allowances";
+ 
+ /// One part of the work. No amount: none of it is priced, or the job has no price yet.
+ #[derive(Clone, Debug, PartialEq)]
+@@ -24,7 +31,7 @@ pub struct Part {
+     pub amount: Option<f64>,
+ }
+ 
+-/// The page, as figures and counts. `text` and `drawing` are the same rows, printed and lettered.
++/// The page, as figures and counts. `text`, `drawing` and the web page are the same rows.
+ #[derive(Clone, Debug, PartialEq)]
+ pub struct Proposal {
+     pub title: String,
+@@ -37,8 +44,10 @@ pub struct Proposal {
+     pub waiting: Vec<(&'static str, usize)>,
+     /// The parts, in the sixteen's order, then what is in none of them, then the allowances. They add up to the price.
+     pub parts: Vec<Part>,
+-    /// Each allowance that stands, by its thing's name, at the figure the estimate carries.
++    /// Each allowance that stands, by what it buys, at the figure the estimate carries.
+     pub allowances: Vec<(String, Option<f64>)>,
++    /// The thing each of those is on, by path, in the same order.
++    pub allowance_at: Vec<String>,
+     /// What is drawn and has nothing priced on it, and what is drawn with every line of it switched off, in words.
+     pub not_priced: Vec<String>,
+     pub switched_off: Vec<String>,
+@@ -47,6 +56,8 @@ pub struct Proposal {
+     pub riding: Option<f64>,
+     /// Whether it could be worked out that what is drawn fits together.
+     pub fit_checked: bool,
++    /// How long the price is good, as it is read, when a date was given (`good_until`). No date, no line.
++    pub good_until: Option<String>,
+ }
+ 
+ /// A division as a homeowner reads it.
+@@ -96,17 +107,52 @@ fn so_many_drawn(kind: Kind, n: usize) -> String {
+     format!("{n} {}", if n == 1 { one } else { many })
+ }
+ 
+-/// Counts by kind, in words; two kinds a homeowner calls by one name are one count.
+-fn drawn_said(counts: &[(Kind, usize)]) -> Vec<String> {
++/// What a homeowner calls the roof: its planes and edges are not counted to them (call 469 point 3).
++fn of_the_roof(kind: Kind) -> bool {
++    matches!(kind, Kind::Roof | Kind::RoofPlane | Kind::LowSlopeArea | Kind::Eave | Kind::Rake | Kind::Hip | Kind::Ridge | Kind::PitchBreak | Kind::Valley | Kind::Headwall)
++}
++
++/// Counts by kind, in words; two kinds a homeowner calls by one name are one count, and the roof is the roof, or
++/// part of it where some of it is priced.
++fn drawn_said(counts: &[(Kind, usize)], part_of_roof: bool) -> Vec<String> {
+     let mut by_word: Vec<(String, Kind, usize)> = Vec::new();
+     for &(kind, n) in counts {
+-        let word = so_many_drawn(kind, 1);
++        let word = if of_the_roof(kind) { "roof".to_string() } else { so_many_drawn(kind, 1) };
+         match by_word.iter_mut().find(|w| w.0 == word) {
+             Some(w) => w.2 += n,
+             None => by_word.push((word, kind, n)),
+         }
+     }
+-    by_word.into_iter().map(|(_, kind, n)| so_many_drawn(kind, n)).collect()
++    let roof = if part_of_roof { "Part of the roof" } else { "The roof" };
++    by_word.into_iter().map(|(_, kind, n)| if of_the_roof(kind) { roof.to_string() } else { so_many_drawn(kind, n) }).collect()
++}
++
++/// What each allowance buys, in words: its thing's type where the type's name says what it is ("Wood floor"), with
++/// the kind before it where it does not ("Floor, Tile"); a thing with no type, by the name it was given, or its kind.
++/// Two that read alike are told apart by their things' names.
++fn what_each_buys(job: &mut Job, on: &[(String, String)]) -> Vec<String> {
++    let elements = view::elements(job);
++    let mut said: Vec<String> = on
++        .iter()
++        .map(|(path, name)| {
++            let Some(e) = elements.iter().find(|e| &e.path == path) else { return capital(name) };
++            let kind = e.kind.said();
++            let of_type = e.rows.iter().find(|r| r.label == "type" && r.text != "unknown").map(|r| r.text.rsplit_once(" (").map_or(r.text.clone(), |(t, _)| t.to_string()));
++            match of_type {
++                Some(t) if t.to_lowercase().contains(kind) => capital(&t),
++                Some(t) => format!("{}, {t}", capital(kind)),
++                None if name.strip_prefix(kind).is_some_and(|n| n.trim().parse::<usize>().is_ok()) => capital(kind),
++                None => capital(name),
++            }
++        })
++        .collect();
++    let twice: Vec<bool> = said.iter().map(|s| said.iter().filter(|x| *x == s).count() > 1).collect();
++    for ((s, twice), (_, name)) in said.iter_mut().zip(twice).zip(on) {
++        if twice {
++            *s = format!("{s} ({name})");
++        }
++    }
++    said
+ }
+ 
+ /// `total` shared out in proportion to `costs`, to the cent: each share is `total` x its cost / the costs together,
+@@ -200,6 +246,13 @@ pub fn proposal(job: &mut Job, day: &str) -> Proposal {
+     let markup_assumed = est.markup.as_ref().is_some_and(|m: &Markup| m.overhead.status != Status::Known || m.profit.status != Status::Known);
+     let assumed = est.price.status != Status::Known && (est.job_cost.left_out.is_empty() || est.job_cost.assumed != 0.0 || markup_assumed);
+ 
++    // Some of the roof is priced where a thing of it carries an allowance or a line that is on, or where some of it
++    // is unpriced and some switched off: then neither is "the roof" whole.
++    let roof_in = |list: &[(Kind, usize)]| list.iter().any(|k| of_the_roof(k.0));
++    let part_of_roof = pricing.elements.iter().any(|e| of_the_roof(e.kind) && (e.allowance.is_some() || !e.all_off)) || (roof_in(&pricing.not_priced) && roof_in(&off));
++    let on: Vec<(String, String)> = est.allowance_on.iter().map(|(path, name, _)| (path.clone(), name.clone())).collect();
++    let buys = what_each_buys(job, &on);
++
+     // No more of the price can rest on the checks than there is of it.
+     let riding = match (price, carried, checks.riding) {
+         (Some(p), Some(c), Some(r)) => Some(riding_in_the_price(job, r, &est, c, priced.iter().sum()).min(p)),
+@@ -212,12 +265,14 @@ pub fn proposal(job: &mut Job, day: &str) -> Proposal {
+         assumed,
+         waiting,
+         parts,
+-        allowances: est.allowance_on.iter().map(|(_, name, d)| (capital(name), d.value)).collect(),
+-        not_priced: drawn_said(&pricing.not_priced),
+-        switched_off: drawn_said(&off),
++        allowances: buys.into_iter().zip(&est.allowance_on).map(|(what, (_, _, d))| (what, d.value)).collect(),
++        allowance_at: on.into_iter().map(|(path, _)| path).collect(),
++        not_priced: drawn_said(&pricing.not_priced, part_of_roof),
++        switched_off: drawn_said(&off, part_of_roof),
+         to_check: checks.questions.len(),
+         riding,
+         fit_checked: checks.clashes_not_tested.is_none(),
++        good_until: None,
+     }
+ }
+ 
+@@ -237,31 +292,59 @@ fn day_said(day: &str) -> String {
+     }
+ }
+ 
++/// A day given as 2027-01-31 that is one: the month has that many days.
++fn a_day(date: &str) -> bool {
++    let n: Vec<&str> = date.split('-').collect();
++    let [y, m, d] = n.as_slice() else { return false };
++    if y.len() != 4 || m.len() > 2 || d.len() > 2 || !n.iter().all(|p| p.bytes().all(|b| b.is_ascii_digit())) {
++        return false;
++    }
++    let (Ok(y), Ok(m), Ok(d)) = (y.parse::<u32>(), m.parse::<u32>(), d.parse::<u32>()) else { return false };
++    let leap = y % 4 == 0 && (y % 100 != 0 || y % 400 == 0);
++    let days = match m {
++        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
++        4 | 6 | 9 | 11 => 30,
++        2 => 28 + u32::from(leap),
++        _ => 0,
++    };
++    d >= 1 && d <= days
++}
++
+ /// One row of the page.
+-enum Row {
++pub(crate) enum Row {
+     Title(String),
+-    /// Under the title or a figure: small.
+-    Small(String),
+-    /// The Contract price at the head of the page.
++    /// The day it is made.
++    Day(String),
++    /// The Price at the head of the page.
+     Price(String),
++    /// That the price is not firm: set as plainly as the price.
++    NotFirm(&'static str),
+     Heading(&'static str),
+-    /// A name with its amount at the right.
+-    Amount(String, String),
++    /// A name with its amount at the right, and the thing it is on where it is on one.
++    Amount(String, String, Option<String>),
+     /// The last of a list of amounts, under a rule.
+     Total(&'static str, String),
+     Line(String),
+-    /// A name with a blank to write in.
+-    Blank(&'static str),
++    /// How long the price is good, apart from what stands above it.
++    GoodUntil(String),
+ }
+ 
+ impl Proposal {
++    /// Say how long the price is good: a day written 2027-01-31.
++    pub fn good_until(&mut self, date: &str) -> Result<(), String> {
++        if !a_day(date) {
++            return Err(format!("{date:?} is no date: write it as 2027-01-31"));
++        }
++        self.good_until = Some(day_said(date));
++        Ok(())
++    }
++
+     /// The page, row by row: the one place its words are put together.
+-    fn rows(&self) -> Vec<Row> {
++    pub(crate) fn rows(&self) -> Vec<Row> {
+         let money = |x: Option<f64>| x.map_or_else(|| NO_PRICE.to_string(), view::money);
+-        let of_these = |n: usize| if n == 1 { "is" } else { "are" };
+-        let mut rows = vec![Row::Title(self.title.clone()), Row::Small(self.day.clone()), Row::Price(money(self.price))];
++        let mut rows = vec![Row::Title(self.title.clone()), Row::Day(self.day.clone()), Row::Price(money(self.price))];
+         if self.price.is_some() && self.assumed {
+-            rows.push(Row::Small("Not firm yet: some figures in it are assumed".into()));
++            rows.push(Row::NotFirm(NOT_FIRM));
+         }
+         let n: usize = self.waiting.iter().map(|w| w.1).sum();
+         if n > 0 {
+@@ -269,32 +352,34 @@ impl Proposal {
+                 [(name, _)] => name.to_string(),
+                 many => many.iter().map(|(name, n)| format!("{name} {n}")).collect::<Vec<_>>().join("; "),
+             };
+-            rows.push(Row::Small(match self.price {
++            rows.push(Row::Line(match self.price {
+                 Some(_) => format!("It leaves out {} of work with no price yet: {whose}", if n == 1 { "1 item".to_string() } else { format!("{n} items") }),
+                 None => format!("{} of work {} no price yet: {whose}", if n == 1 { "1 item".to_string() } else { format!("{n} items") }, if n == 1 { "has" } else { "have" }),
+             }));
+         }
+         if !self.parts.is_empty() {
+             rows.push(Row::Heading("The work, by part"));
+-            rows.extend(self.parts.iter().map(|p| Row::Amount(p.name.to_string(), money(p.amount))));
+-            rows.push(Row::Total(CONTRACT_PRICE, money(self.price)));
+-        }
+-        if !self.allowances.is_empty() {
+-            rows.push(Row::Heading("Allowances in this price"));
+-            rows.extend(self.allowances.iter().map(|(name, x)| Row::Amount(name.clone(), money(*x))));
++            rows.extend(self.parts.iter().map(|p| Row::Amount(p.name.to_string(), money(p.amount), None)));
++            rows.push(Row::Total(PRICE, money(self.price)));
+         }
+-        let mut left: Vec<String> = Vec::new();
+-        for (list, why) in [(&self.not_priced, "drawn and not priced"), (&self.switched_off, "drawn and left out of this price")] {
+-            left.extend(list.iter().map(|said| format!("{said} {} {why}", of_these(if said.starts_with("1 ") { 1 } else { 2 }))));
++        let said = |list: &[String], why: &str| -> Vec<Row> { list.iter().map(|s| Row::Line(format!("{s} {} {why}", if s.starts_with("1 ") || s.ends_with("the roof") || s == "The roof" { "is" } else { "are" }))).collect() };
++        if !self.allowances.is_empty() || !self.not_priced.is_empty() {
++            rows.push(Row::Heading("Yours to decide"));
++            let at = self.allowance_at.iter().map(Some).chain(std::iter::repeat(None));
++            rows.extend(self.allowances.iter().zip(at).map(|((what, x), at)| Row::Amount(format!("Allowance: {what}"), money(*x), at.cloned())));
++            if !self.allowances.is_empty() && self.price.is_some() {
++                rows.push(Row::Line(ALLOWANCE_TERMS.into()));
++            }
++            rows.extend(said(&self.not_priced, "drawn and not priced"));
+         }
+         // That it covers everything is said only of a price that is there and leaves nothing out.
+-        if left.is_empty() && n == 0 && self.price.is_some() {
++        if self.not_priced.is_empty() && self.switched_off.is_empty() && n == 0 && self.price.is_some() {
+             rows.push(Row::Heading("Included"));
+             rows.push(Row::Line("The price covers everything drawn".into()));
+         }
+-        if !left.is_empty() {
++        if !self.switched_off.is_empty() {
+             rows.push(Row::Heading("Not included"));
+-            rows.extend(left.into_iter().map(Row::Line));
++            rows.extend(said(&self.switched_off, "drawn and left out of this price"));
+         }
+         if self.to_check > 0 || !self.fit_checked {
+             rows.push(Row::Heading("Still to be checked on site"));
+@@ -308,7 +393,9 @@ impl Proposal {
+                 rows.push(Row::Line("Whether everything drawn fits together".into()));
+             }
+         }
+-        rows.push(Row::Blank("Price good until"));
++        if let Some(day) = &self.good_until {
++            rows.push(Row::GoodUntil(format!("Price good until {day}")));
++        }
+         rows
+     }
+ 
+@@ -320,12 +407,13 @@ impl Proposal {
+         for row in self.rows() {
+             let line = match row {
+                 Row::Title(t) => t,
+-                Row::Small(t) | Row::Line(t) => format!("  {t}"),
+-                Row::Price(x) => format!("\n{}", beside(CONTRACT_PRICE, &x)),
++                Row::Day(t) | Row::Line(t) => format!("  {t}"),
++                Row::NotFirm(t) => format!("  {t}"),
++                Row::GoodUntil(t) => format!("\n{t}"),
++                Row::Price(x) => format!("\n{}", beside(PRICE, &x)),
+                 Row::Heading(t) => format!("\n{t}"),
+-                Row::Amount(name, x) => beside(&format!("  {name}"), &x),
++                Row::Amount(name, x, _) => beside(&format!("  {name}"), &x),
+                 Row::Total(name, x) => format!("  {}\n{}", "-".repeat(WIDE - 2), beside(&format!("  {name}"), &x)),
+-                Row::Blank(name) => format!("\n{name}  {}", "_".repeat(24)),
+             };
+             out.push_str(line.trim_end());
+             out.push('\n');
+@@ -333,72 +421,74 @@ impl Proposal {
+         out
+     }
+ 
+-    /// The page lettered: a letter sheet, its lettering as tall as lets everything on it; where the least that reads on
++    /// The page lettered: a letter sheet, its lettering as large as lets everything on it; where the least that reads on
+     /// a phone is still too tall, the sheet is made longer, so that it is one page and nothing is dropped.
+-    pub fn drawing(&self) -> Drawing {
++    fn lettered(&self) -> typed::Typed {
+         const SHEET: f32 = 792.0;
+-        const SMALLEST: f32 = 9.0;
++        const SMALLEST: f32 = 12.6;
+         let rows = self.rows();
+-        let mut height = 12.0;
+-        while height > SMALLEST && laid(&rows, height, SHEET).1 > SHEET {
+-            height -= 0.5;
++        let mut size = 14.0;
++        while size > SMALLEST && laid(&rows, size, SHEET).1 > SHEET {
++            size = (size - 0.35_f32).max(SMALLEST);
+         }
+-        let needs = laid(&rows, height, SHEET).1;
+-        laid(&rows, height, needs.max(SHEET)).0
++        let needs = laid(&rows, size, SHEET).1;
++        laid(&rows, size, needs.max(SHEET)).0
+     }
+ 
+-    /// The page as a PDF file.
++    /// The page's rules, and the box of each run of its lettering.
++    pub fn drawing(&self) -> Drawing {
++        self.lettered().drawing
++    }
++
++    /// The page as a PDF file, its lettering text in Helvetica.
+     pub fn pdf(&self) -> Vec<u8> {
+-        pdf::pdf_titled(&[self.drawing()], &self.title, &format!("Proposal, {}", self.day))
++        self.lettered().pdf(&self.title, &format!("Proposal, {}", self.day))
+     }
+ }
+ 
+-/// The rows lettered `h` points tall from the top of a sheet `sheet` points long, and how long a sheet they need.
+-fn laid(rows: &[Row], h: f32, sheet: f32) -> (Drawing, f32) {
++/// The rows lettered `h` points from the top of a sheet `sheet` points long, and how long a sheet they need.
++fn laid(rows: &[Row], h: f32, sheet: f32) -> (typed::Typed, f32) {
+     const WIDTH: f32 = 612.0;
+     const MARGIN: f32 = 45.0;
+     let (left, right) = (MARGIN, WIDTH - MARGIN);
+-    let mut d = Drawing::new(WIDTH, sheet);
+-    // Where the feet of the last line of lettering are, from the top of the sheet.
++    let mut d = typed::Typed::new(WIDTH, sheet);
++    // Where the baseline of the last line of lettering is, from the top of the sheet.
+     let mut down = MARGIN;
+-    // Lettering down the page from `x`, broken at words to `wide`: each line `tall`, with `over` above the first.
+-    let write = |d: &mut Drawing, down: &mut f32, text: &str, x: f32, tall: f32, wide: f32, over: f32, faint: bool| {
+-        for (i, line) in letters::lines_of(text, tall, wide, usize::MAX).iter().enumerate() {
+-            *down += tall + if i == 0 { over } else { tall * 0.6 };
+-            d.text_left(line, (x, sheet - *down), tall, if faint { FAINT } else { INK });
++    // Lettering down the page from `x`, broken at words to `wide`: each line `size`, with `over` above the first.
++    let write = |d: &mut typed::Typed, down: &mut f32, text: &str, x: f32, size: f32, bold: bool, wide: f32, over: f32, faint: bool| {
++        for (i, line) in typed::lines_of(text, size, bold, wide).iter().enumerate() {
++            *down += if i == 0 { over + size } else { size * 1.25 };
++            d.text(line, (x, sheet - *down), size, bold, if faint { FAINT } else { INK });
+         }
+     };
+-    let at_right = |d: &mut Drawing, down: f32, text: &str, tall: f32| d.text_left(text, (right - font::width(text, tall), sheet - down), tall, INK);
+-    let rule = |d: &mut Drawing, y: f32, from: f32, width: f32| d.line(vec![(from, sheet - y), (right, sheet - y)], width, INK, None, false);
++    let at_right = |d: &mut typed::Typed, down: f32, text: &str, size: f32, bold: bool| d.text(text, (right - typed::width(text, size, bold), sheet - down), size, bold, INK);
++    let rule = |d: &mut typed::Typed, y: f32, width: f32| d.drawing.line(vec![(left, sheet - y), (right, sheet - y)], width, INK, None, false);
+     for row in rows {
+         match row {
+-            Row::Title(t) => write(&mut d, &mut down, t, left, h * 1.3, right - left, 0.0, false),
+-            Row::Small(t) => write(&mut d, &mut down, t, left, h.min(9.5), right - left, h * 0.7, true),
++            Row::Title(t) => write(&mut d, &mut down, t, left, h * 1.3, true, right - left, 0.0, false),
++            Row::Day(t) => write(&mut d, &mut down, t, left, h, false, right - left, h * 0.4, true),
+             Row::Price(x) => {
+-                write(&mut d, &mut down, CONTRACT_PRICE, left, h * 1.5, right - left, h * 2.0, false);
+-                at_right(&mut d, down, x, h * 1.5);
++                write(&mut d, &mut down, PRICE, left, h * 1.6, true, right - left, h * 1.2, false);
++                at_right(&mut d, down, x, h * 1.6, true);
+             }
++            Row::NotFirm(t) => write(&mut d, &mut down, t, left, h * 1.15, true, right - left, h * 0.6, false),
+             Row::Heading(t) => {
+-                write(&mut d, &mut down, t, left, h, right - left, h * 2.0, false);
+-                down += h * 0.5;
+-                rule(&mut d, down, left, 1.0);
++                write(&mut d, &mut down, t, left, h, true, right - left, h * 1.2, false);
++                down += h * 0.45;
++                rule(&mut d, down, 1.0);
+             }
+-            Row::Amount(name, x) => {
+-                write(&mut d, &mut down, name, left, h, right - left - font::width(x, h) - 2.0 * h, h * 0.7, false);
+-                at_right(&mut d, down, x, h);
++            Row::Amount(name, x, _) => {
++                write(&mut d, &mut down, name, left, h, false, right - left - typed::width(x, h, false) - 2.0 * h, h * 0.4, false);
++                at_right(&mut d, down, x, h, false);
+             }
+             Row::Total(name, x) => {
+-                down += h * 0.6;
+-                rule(&mut d, down, left, 0.5);
+-                write(&mut d, &mut down, name, left, h, right - left, h * 0.6, false);
+-                at_right(&mut d, down, x, h);
+-            }
+-            Row::Line(t) => write(&mut d, &mut down, t, left, h, right - left, h * 0.7, false),
+-            Row::Blank(name) => {
+-                write(&mut d, &mut down, name, left, h, right - left, h * 2.4, false);
+-                let from = left + font::width(name, h) + h;
+-                d.line(vec![(from, sheet - down), (from + 200.0, sheet - down)], 0.75, INK, None, false);
++                down += h * 0.5;
++                rule(&mut d, down, 0.5);
++                write(&mut d, &mut down, name, left, h, true, right - left, h * 0.4, false);
++                at_right(&mut d, down, x, h, true);
+             }
++            Row::Line(t) => write(&mut d, &mut down, t, left, h, false, right - left, h * 0.45, false),
++            Row::GoodUntil(t) => write(&mut d, &mut down, t, left, h, true, right - left, h * 2.0, false),
+         }
+     }
+     (d, down + MARGIN)
+diff --git a/crates/world/src/page.rs b/crates/world/src/page.rs
+index b1d1b90..6ad023a 100644
+--- a/crates/world/src/page.rs
++++ b/crates/world/src/page.rs
+@@ -20,6 +20,7 @@ use std::fmt::Write as _;
+ use crate::building::{placements, Discipline, Placement};
+ 
+ use crate::export::{lens_out_for, read_ref, Lens, Out, OutSheet};
++use crate::owner::Row;
+ use crate::value::Status;
+ use crate::vif::{self, Question};
+ use crate::{view, Division, Item, Job, Kind, Level, Node};
+@@ -75,13 +76,21 @@ pub struct Page {
+ 
+ /// The job as one page for `party`. `house` is the 3D file, or why there is none; `day` is written `2026-01-31`.
+ pub fn page(job: &mut Job, party: Party, division: Option<&str>, house: Result<&[u8], &str>, day: &str) -> Result<Page, String> {
++    page_good_until(job, party, division, house, day, None)
++}
++
++/// The same, the homeowner's price said good until a day (`2027-01-31`). No other party's page says it.
++pub fn page_good_until(job: &mut Job, party: Party, division: Option<&str>, house: Result<&[u8], &str>, day: &str, good_until: Option<&str>) -> Result<Page, String> {
++    if good_until.is_some() && party != Party::Owner {
++        return Err("only the homeowner's page says how long the price is good".into());
++    }
+     if division.is_some() && party != Party::Subcontractor {
+         return Err("only the subcontractor's page is cut to one division".into());
+     }
+     let division = division.map(Division::parse).transpose()?;
+     let mut set = Set::default();
+     match party {
+-        Party::Owner => owner(job, &mut set),
++        Party::Owner => owner(job, day, good_until, &mut set)?,
+         Party::Architect => architect(job, &mut set),
+         Party::Supplier => supplier(job, &mut set)?,
+         Party::Subcontractor => subcontractor(job, division, &mut set)?,
+@@ -105,6 +114,8 @@ pub fn page(job: &mut Job, party: Party, division: Option<&str>, house: Result<&
+             ("day", &day_said(day)),
+             ("cannot", cannot),
+             ("body", &set.html),
++            // The homeowner's rows carry no marks: the price says for itself that it is not firm.
++            ("legend", if party == Party::Owner { "" } else { "<p>Assumed: not yet measured. Unknown: no figure yet. No mark: Known.</p>\n" }),
+             ("trades", &data(&trades(job))),
+             ("house", &house.map(base64).unwrap_or_default()),
+             ("viewer", VIEWER),
+@@ -115,37 +126,40 @@ pub fn page(job: &mut Job, party: Party, division: Option<&str>, house: Result<&
+ 
+ // ---- What each party is given ----
+ 
+-/// The homeowner: the price, what it leaves out, and what is still to verify, by place. **The owner's own page (contract
+-/// 461H: the parts of the work, the allowances, what is not included) takes the place of this function's first section when
+-/// it lands**; nothing else of the page changes for it.
+-fn owner(job: &mut Job, set: &mut Set) {
+-    let est = view::estimate(job);
+-    let mut price = Cells { what: "Price".into(), sure: Some(est.price.status), ..Cells::default() };
+-    price.figure = match est.price.value {
+-        Some(x) => view::money(x),
+-        None => match view::price_needs(&est) {
+-            Some(needs) => needs.said(false).to_string(),
+-            None => "no figure yet".to_string(),
+-        },
+-    };
+-    set.open("", "price");
+-    set.row("price", "big", &price);
+-    let mut left = Vec::new();
+-    // What is in the price as an allowance or without a figure is counted, never priced here: a line's dollars are the builder's.
+-    let waiting = est.job_cost.left_out.len();
+-    if waiting > 0 {
+-        left.push(format!("Not in the price yet: {} with no figure.", view::so_many(waiting, "line")));
++/// The homeowner: the proposal itself (`owner::proposal`), row for row, word for word as the printed page and the PDF
++/// say it (contract 469H). The list to verify is the builder's and is not here.
++fn owner(job: &mut Job, day: &str, good_until: Option<&str>, set: &mut Set) -> Result<(), String> {
++    let mut proposal = crate::owner::proposal(job, day);
++    if let Some(date) = good_until {
++        proposal.good_until(date)?;
+     }
+-    let not_priced = view::pricing(job).not_priced;
+-    if !not_priced.is_empty() {
+-        left.push(format!("Drawn and not priced: {}.", view::listed(&not_priced.iter().map(|(k, n)| k.so_many(*n)).collect::<Vec<_>>())));
+-    }
+-    for said in &left {
+-        set.note(said);
++    set.open("", "price");
++    for row in proposal.rows() {
++        match row {
++            // The page's head carries these.
++            Row::Title(_) | Row::Day(_) => {}
++            Row::Price(figure) => {
++                let sure = if proposal.assumed { Status::Assumed } else { Status::Known };
++                set.row("price", "big", &Cells { what: "Price".into(), figure, sure: proposal.price.map(|_| sure), unmarked: true, ..Cells::default() });
++            }
++            Row::NotFirm(said) => set.firm(said),
++            Row::Heading(title) => {
++                set.close();
++                set.open(title, "price");
++            }
++            Row::Amount(what, figure, at) => set.row("part", "", &Cells { what, figure, at: at.into_iter().collect(), ..Cells::default() }),
++            Row::Total(what, figure) => set.row("part", "total", &Cells { what: what.into(), figure, ..Cells::default() }),
++            Row::Line(said) => set.note(&said),
++            Row::GoodUntil(said) => {
++                set.close();
++                set.open("", "price");
++                set.note(&said);
++            }
++        }
+     }
+     set.close();
+     set.listed("price", 1);
+-    to_verify_by_place(job, set);
++    Ok(())
+ }
+ 
+ /// The architect: what was drawn, level by level, each thing with how sure it is, and the list to verify.
+@@ -592,6 +606,8 @@ struct Cells {
+     /// The things it is on, by path: a tap turns the house to them.
+     at: Vec<String>,
+     reference: String,
++    /// How sure it is, kept on the row and not set as a mark beside it: a sentence under it says so.
++    unmarked: bool,
+ }
+ 
+ /// The lists of the page as they are written.
+@@ -633,6 +649,11 @@ impl Set {
+         let _ = write!(self.html, "<p class=\"said\">{}</p>", safe(said));
+     }
+ 
++    /// That the price is not firm, as plainly as the price.
++    fn firm(&mut self, said: &str) {
++        let _ = write!(self.html, "<p class=\"said firm\">{}</p>", safe(said));
++    }
++
+     /// How many of a list are Known, Assumed and Unknown, said once over it: a row then marks only what is not Known.
+     fn count(&mut self, all: impl Iterator<Item = Option<Status>>) {
+         let all: Vec<Status> = all.flatten().collect();
+@@ -675,7 +696,7 @@ impl Set {
+                 let _ = write!(self.html, "<span class=\"{name}\" data-cell=\"{name}\">{}</span>", safe(said));
+             }
+         }
+-        match c.sure {
++        match c.sure.filter(|_| !c.unmarked) {
+             Some(Status::Assumed) => self.html.push_str("<i class=\"assumed\">Assumed</i>"),
+             Some(Status::Unknown) => self.html.push_str("<i class=\"unknown\">Unknown</i>"),
+             _ => {}
+diff --git a/crates/world/src/page/page.css b/crates/world/src/page/page.css
+index 945e81d..9022e98 100644
+--- a/crates/world/src/page/page.css
++++ b/crates/world/src/page/page.css
+@@ -70,6 +70,7 @@ i { font-style: normal; font-size: 12px; font-weight: 600; line-height: 1; borde
+ .big .what { display: block; font-size: 15px; color: var(--faint); }
+ .big .figure { display: inline-block; text-align: left; font-size: 38px; line-height: 1.15; font-weight: 680; letter-spacing: -.025em; margin-right: 10px; }
+ .big > i { display: inline-block; vertical-align: 8px; }
++.said.firm { color: var(--ink); font-size: 19px; font-weight: 680; line-height: 1.3; }
+ details { border-bottom: 1px solid var(--rule); }
+ summary { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 0; cursor: pointer; list-style: none; }
+ summary::-webkit-details-marker { display: none; }
+diff --git a/crates/world/src/page/page.html b/crates/world/src/page/page.html
+index 3d51668..b751799 100644
+--- a/crates/world/src/page/page.html
++++ b/crates/world/src/page/page.html
+@@ -33,8 +33,7 @@
+ <main>
+ {{body}}
+ <footer>
+-<p>Assumed: not yet measured. Unknown: no figure yet. No mark: Known.</p>
+-<p>A copy for reading. Changes go back to the builder.</p>
++{{legend}}<p>A copy for reading. Changes go back to the builder.</p>
+ </footer>
+ </main>
+ <script type="application/json" id="trades">{{trades}}</script>
+diff --git a/crates/world/src/paper/mod.rs b/crates/world/src/paper/mod.rs
+index fd14e4d..459aa09 100644
+--- a/crates/world/src/paper/mod.rs
++++ b/crates/world/src/paper/mod.rs
+@@ -30,6 +30,7 @@ pub mod pdf;
+ pub mod pen;
+ pub mod size;
+ pub mod strings;
++pub mod typed;
+ 
+ /// A colour, 0 to 255 each of red, green and blue.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+diff --git a/crates/world/src/paper/pdf.rs b/crates/world/src/paper/pdf.rs
+index eba427b..b9cd8ad 100644
+--- a/crates/world/src/paper/pdf.rs
++++ b/crates/world/src/paper/pdf.rs
+@@ -89,6 +89,13 @@ pub fn pdf(pages: &[Drawing]) -> Vec<u8> {
+ 
+ /// The same, with its own title and subject in the file's information (none when both are empty).
+ pub fn pdf_titled(pages: &[Drawing], title: &str, subject: &str) -> Vec<u8> {
++    let pages: Vec<(f32, f32, String)> = pages.iter().map(|d| (d.width, d.height, contents(d))).collect();
++    document(&pages, &[], title, subject, Some(text_string("plumbline")))
++}
++
++/// The file itself: each page's size and content stream, the standard faces its text is set in (`/F1`, `/F2` in the
++/// order given; none for line work), and the information a reader shows.
++pub(crate) fn document(pages: &[(f32, f32, String)], faces: &[&str], title: &str, subject: &str, producer: Option<String>) -> Vec<u8> {
+     let mut out: Vec<u8> = b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n".to_vec();
+     let mut offsets = vec![0usize; 3];
+     let object = |out: &mut Vec<u8>, offsets: &mut Vec<usize>, n: usize, dict: &str, stream: Option<&[u8]>| {
+@@ -109,15 +116,23 @@ pub fn pdf_titled(pages: &[Drawing], title: &str, subject: &str) -> Vec<u8> {
+     // 1 the catalog, 2 the page tree; then a page and its contents, page by page.
+     let mut kids = Vec::new();
+     let mut next = 3;
+-    for d in pages {
++    // The faces are written after the pages, so their numbers are known from how many pages there are.
++    let first_face = 3 + 2 * pages.len();
++    let fonts: Vec<String> = (0..faces.len()).map(|i| format!("/F{} {} 0 R", i + 1, first_face + i)).collect();
++    let resources = if fonts.is_empty() { String::new() } else { format!(" /Font << {} >>", fonts.join(" ")) };
++    for (width, height, content) in pages {
+         let (page, stream) = (next, next + 1);
+         next = stream + 1;
+         kids.push(format!("{page} 0 R"));
+-        let dict = format!("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {:.3} {:.3}] /Resources << >> /Contents {stream} 0 R >>", d.width, d.height);
++        let dict = format!("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {width:.3} {height:.3}] /Resources <<{resources} >> /Contents {stream} 0 R >>");
+         object(&mut out, &mut offsets, page, &dict, None);
+-        let body = deflate(contents(d).as_bytes());
++        let body = deflate(content.as_bytes());
+         object(&mut out, &mut offsets, stream, &format!("<< /Length {} /Filter /FlateDecode >>", body.len()), Some(&body));
+     }
++    for face in faces {
++        object(&mut out, &mut offsets, next, &format!("<< /Type /Font /Subtype /Type1 /BaseFont /{face} /Encoding /WinAnsiEncoding >>"), None);
++        next += 1;
++    }
+     object(&mut out, &mut offsets, 1, "<< /Type /Catalog /Pages 2 0 R >>", None);
+     object(&mut out, &mut offsets, 2, &format!("<< /Type /Pages /Kids [{}] /Count {} >>", kids.join(" "), kids.len()), None);
+     let info = if title.is_empty() && subject.is_empty() {
+@@ -125,7 +140,8 @@ pub fn pdf_titled(pages: &[Drawing], title: &str, subject: &str) -> Vec<u8> {
+     } else {
+         let n = next;
+         next += 1;
+-        object(&mut out, &mut offsets, n, &format!("<< /Title {} /Subject {} /Producer {} >>", text_string(title), text_string(subject), text_string("plumbline")), None);
++        let producer = producer.map_or_else(String::new, |p| format!(" /Producer {p}"));
++        object(&mut out, &mut offsets, n, &format!("<< /Title {} /Subject {}{producer} >>", text_string(title), text_string(subject)), None);
+         Some(n)
+     };
+     let start = out.len();
+diff --git a/crates/world/src/paper/typed.rs b/crates/world/src/paper/typed.rs
+new file mode 100644
+index 0000000..9d0ca58
+--- /dev/null
++++ b/crates/world/src/paper/typed.rs
+@@ -0,0 +1,193 @@
++//! Lettering as text, in two of the fourteen faces every PDF reader has (Helvetica and Helvetica-Bold), so that a
++//! page can be searched, copied and read aloud (call 469 point 5). Ours, not BIMCraft's, and beside the stroke
++//! lettering the plan sheets use, which is not changed. No font file goes into the PDF, and none needs a licence.
++//! The widths are the faces' published metrics (Adobe's Core 14 AFM files), in thousandths of the size.
++
++use std::fmt::Write as _;
++
++use super::font;
++use super::letters::Letter;
++use super::{pdf, Drawing, Rgb};
++
++/// How high a capital and how low a descender stand, as parts of the size (the AFM's CapHeight and Descender).
++pub const CAP: f32 = 0.718;
++pub const DESCENT: f32 = 0.207;
++
++/// One run of lettering: its left end on the baseline (y up), its size, weight and colour.
++#[derive(Clone, Debug, PartialEq)]
++pub struct Run {
++    pub x: f32,
++    pub y: f32,
++    pub size: f32,
++    pub bold: bool,
++    pub color: Rgb,
++    pub text: String,
++}
++
++/// A page of text: the runs, and beside them the drawing that holds its rules, the box of each run (`letters`, its
++/// height the capitals') and what was not lettered as written.
++#[derive(Clone, Debug, PartialEq)]
++pub struct Typed {
++    pub drawing: Drawing,
++    pub runs: Vec<Run>,
++}
++
++/// Space to `~`, Helvetica.
++const PLAIN: [u16; 95] = [
++    278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556,
++    1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556,
++    333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584,
++];
++/// Space to `~`, Helvetica-Bold.
++const BOLD: [u16; 95] = [
++    278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611,
++    975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556,
++    333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584,
++];
++
++/// The code a character has in WinAnsiEncoding, the encoding the text is written in; None where it has none.
++fn code(c: char) -> Option<u8> {
++    Some(match c {
++        ' '..='~' | '\u{A0}'..='\u{FF}' => c as u8,
++        '\u{20AC}' => 0x80,
++        '\u{2018}' => 0x91,
++        '\u{2019}' => 0x92,
++        '\u{201C}' => 0x93,
++        '\u{201D}' => 0x94,
++        '\u{2022}' => 0x95,
++        '\u{2013}' => 0x96,
++        '\u{2014}' => 0x97,
++        _ => return None,
++    })
++}
++
++/// `text` as it can be written: a letter the encoding lacks as its plain letter (`font::unlike` names it), or `?`.
++fn written(text: &str, unlettered: &mut Vec<(char, Option<char>)>) -> String {
++    text.chars()
++        .map(|c| {
++            if code(c).is_some() {
++                return c;
++            }
++            let plain = font::unlike(&c.to_string()).first().and_then(|u| u.1);
++            unlettered.push((c, plain));
++            plain.map_or('?', |p| if c.is_lowercase() { p.to_ascii_lowercase() } else { p })
++        })
++        .collect()
++}
++
++/// An accented letter is as wide as the letter under its mark.
++fn unaccented(c: char) -> char {
++    match c {
++        'À'..='Å' => 'A',
++        'Ç' => 'C',
++        'È'..='Ë' => 'E',
++        'Ì'..='Ï' => 'I',
++        'Ñ' => 'N',
++        'Ò'..='Ö' | 'Ø' => 'O',
++        'Ù'..='Ü' => 'U',
++        'Ý' => 'Y',
++        'à'..='å' => 'a',
++        'ç' => 'c',
++        'è'..='ë' => 'e',
++        'ì'..='ï' => 'i',
++        'ñ' => 'n',
++        'ò'..='ö' | 'ø' => 'o',
++        'ù'..='ü' => 'u',
++        'ý' | 'ÿ' => 'y',
++        other => other,
++    }
++}
++
++/// How wide `text` is at `size` points.
++pub fn width(text: &str, size: f32, bold: bool) -> f32 {
++    let table = if bold { &BOLD } else { &PLAIN };
++    let of = |c: char| match unaccented(c) {
++        c @ ' '..='~' => table[c as usize - 32],
++        '\u{A0}' => 278,
++        '\u{2018}' | '\u{2019}' => if bold { 278 } else { 222 },
++        '\u{201C}' | '\u{201D}' => if bold { 500 } else { 333 },
++        '\u{2014}' => 1000,
++        _ => 556,
++    };
++    text.chars().map(|c| f32::from(of(c))).sum::<f32>() * size / 1000.0
++}
++
++/// `text` broken at its spaces into lines no wider than `wide`; a word wider than that is broken where it must be.
++pub fn lines_of(text: &str, size: f32, bold: bool, wide: f32) -> Vec<String> {
++    let fits = |s: &str| width(s, size, bold) <= wide;
++    let mut lines: Vec<String> = Vec::new();
++    let mut line = String::new();
++    for word in text.split_whitespace() {
++        let joined = if line.is_empty() { word.to_string() } else { format!("{line} {word}") };
++        if fits(&joined) {
++            line = joined;
++            continue;
++        }
++        if !line.is_empty() {
++            lines.push(std::mem::take(&mut line));
++        }
++        for c in word.chars() {
++            line.push(c);
++            if !fits(&line) && line.chars().count() > 1 {
++                line.pop();
++                lines.push(std::mem::replace(&mut line, c.to_string()));
++            }
++        }
++    }
++    if !line.is_empty() {
++        lines.push(line);
++    }
++    lines
++}
++
++impl Typed {
++    pub fn new(width: f32, height: f32) -> Typed {
++        Typed { drawing: Drawing::new(width, height), runs: Vec::new() }
++    }
++
++    /// `text` with its left end at `(x, y)` on the baseline, level.
++    pub fn text(&mut self, text: &str, (x, y): (f32, f32), size: f32, bold: bool, color: Rgb) {
++        if text.trim().is_empty() {
++            return;
++        }
++        let text = written(text, &mut self.drawing.unlettered);
++        let (w, cap, under) = (width(&text, size, bold), CAP * size, DESCENT * size);
++        self.drawing.letters.push(Letter { text: text.clone(), height: cap, centre: (x + w / 2.0, y + (cap - under) / 2.0), half: (w / 2.0, (cap + under) / 2.0), angle: 0.0 });
++        self.runs.push(Run { x, y, size, bold, color, text });
++    }
++
++    /// The page as a PDF file: its rules as lines, its lettering as text.
++    pub fn pdf(&self, title: &str, subject: &str) -> Vec<u8> {
++        let mut s = pdf::contents(&self.drawing);
++        for r in &self.runs {
++            let c = r.color;
++            let _ = write!(s, "BT /F{} {:.2} Tf {:.3} {:.3} {:.3} rg {:.2} {:.2} Td <", if r.bold { 2 } else { 1 }, r.size, f32::from(c.0) / 255.0, f32::from(c.1) / 255.0, f32::from(c.2) / 255.0, r.x, r.y);
++            for c in r.text.chars() {
++                let _ = write!(s, "{:02X}", code(c).unwrap_or(b'?'));
++            }
++            s.push_str("> Tj ET\n");
++        }
++        pdf::document(&[(self.drawing.width, self.drawing.height, s)], &["Helvetica", "Helvetica-Bold"], title, subject, None)
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn widths_are_the_faces_own_and_an_accent_adds_none() {
++        // From the AFM: a digit is 556, the dollar sign 556, the comma and period 278.
++        assert_eq!(width("$1,000.00", 1000.0, false), 556.0 * 7.0 + 278.0 * 2.0);
++        assert_eq!(width("é", 10.0, false), width("e", 10.0, false));
++        assert!(width("Price", 10.0, true) > width("Price", 10.0, false));
++    }
++
++    #[test]
++    fn a_long_line_is_broken_at_its_spaces_and_a_long_word_where_it_must_be() {
++        let lines = lines_of("one two three four five", 10.0, false, 45.0);
++        assert!(lines.len() > 1 && lines.iter().all(|l| width(l, 10.0, false) <= 45.0));
++        assert_eq!(lines.join(" "), "one two three four five");
++        assert_eq!(lines_of(&"m".repeat(40), 10.0, false, 45.0).concat(), "m".repeat(40));
++    }
++}
+diff --git a/crates/world/tests/owner.rs b/crates/world/tests/owner.rs
+index 9c55c03..3a01d8a 100644
+--- a/crates/world/tests/owner.rs
++++ b/crates/world/tests/owner.rs
+@@ -98,7 +98,8 @@ fn no_figure_of_the_builders_own_is_on_the_page_or_in_the_pdf() {
+             assert!(!on.is_empty() && on.is_subset(&own), "on the page and none of its own: {:?}", on.difference(&own).collect::<Vec<_>>());
+             let shown: Vec<&String> = on.intersection(&builders).collect();
+             assert!(shown.is_empty(), "the builder's figures on the page: {shown:?}\n{text}");
+-            let lower = text.to_lowercase();
++            // The one sentence that names them: how allowances are said, by AIA A201 3.8.2.2 (call 469 point 4).
++            let lower = text.replace("Overhead and profit are in the price, not in the allowances", "").to_lowercase();
+             for word in ["overhead", "profit", "markup", "cost", "quantity", "labor", "division", "unknown"] {
+                 assert!(!lower.contains(word), "{word:?} is on the page:\n{text}");
+             }
+@@ -179,5 +180,79 @@ fn a_price_of_allowances_alone_is_one_row_and_what_is_not_priced_is_counted() {
+     assert!(!text.contains("covers everything"), "{text}");
+     // An eave and a rake are one word to a homeowner, and one count.
+     let edges = of(&mut job, Kind::Eave).len() + of(&mut job, Kind::Rake).len();
+-    assert!(edges > 1 && text.contains(&format!("{edges} roof edges are drawn and not priced")), "{text}");
++    // The roof is the roof to a homeowner: its slopes and edges are not counted to them (call 469 point 3).
++    assert!(edges > 1 && text.contains("The roof is drawn and not priced") && !text.contains("roof edge") && !text.contains("roof slope"), "{text}");
++}
++
++/// What a page's content streams set as text: each run with its face, from the file as written.
++fn set_in(pdf: &[u8]) -> Vec<(String, String)> {
++    use std::io::Read as _;
++    let mut runs = Vec::new();
++    let mut rest = pdf;
++    let find = |hay: &[u8], needle: &[u8]| hay.windows(needle.len()).position(|w| w == needle);
++    while let Some(at) = find(rest, b"stream\n") {
++        rest = &rest[at + 7..];
++        let end = find(rest, b"\nendstream").unwrap();
++        let mut s = String::new();
++        flate2::read::ZlibDecoder::new(&rest[..end]).read_to_string(&mut s).unwrap();
++        rest = &rest[end + 10..];
++        for line in s.lines().filter(|l| l.starts_with("BT ")) {
++            let hex = &line[line.find('<').unwrap() + 1..line.find('>').unwrap()];
++            let text = (0..hex.len() / 2).map(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).unwrap() as char).collect();
++            runs.push((line.split(' ').nth(1).unwrap().to_string(), text));
++        }
++    }
++    runs
++}
++
++#[test]
++fn the_pdf_is_lettering_a_reader_can_search_in_a_face_every_reader_has() {
++    let mut job = marked_up(sample::house_priced(), "9", "7");
++    let p = proposal(&mut job, DAY);
++    let bytes = p.pdf();
++    let file = String::from_utf8_lossy(&bytes);
++    assert!(file.contains("/BaseFont /Helvetica ") && file.contains("/BaseFont /Helvetica-Bold ") && !file.contains("/FontFile"));
++    let runs = set_in(&bytes);
++    let price = view::money(p.price.unwrap());
++    // Mixed case, as written; the price in the bold face, and that it is not firm set in the bold face too.
++    assert!(runs.iter().any(|(face, t)| face == "/F2" && *t == price), "{runs:?}");
++    assert!(p.text().contains("Not firm yet") == runs.iter().any(|(face, t)| face == "/F2" && t.starts_with("Not firm yet")), "{runs:?}");
++    assert!(runs.iter().any(|(_, t)| t == "The work, by part"), "{runs:?}");
++}
++
++#[test]
++fn the_web_page_says_the_proposals_words_in_their_order() {
++    let mut job = marked_up(sample::house_priced(), "9", "7");
++    let mut p = proposal(&mut job, DAY);
++    p.good_until("2027-01-31").unwrap();
++    let web = page::page_good_until(&mut job, page::Party::Owner, None, Err("none"), DAY, Some("2027-01-31")).unwrap().html;
++    let body = &web[web.find("<main>").unwrap()..web.find("<footer>").unwrap()];
++    let mut said = String::new();
++    let mut in_tag = false;
++    for c in body.chars() {
++        match c {
++            '<' => in_tag = true,
++            '>' => {
++                in_tag = false;
++                said.push(' ');
++            }
++            c if !in_tag => said.push(c),
++            _ => {}
++        }
++    }
++    let words = |t: &str| t.split_whitespace().filter(|w| !w.starts_with("---")).map(str::to_string).collect::<Vec<_>>();
++    // The title and the day are the page's head; the rest is the body, word for word.
++    let printed: Vec<String> = words(&p.text().lines().filter(|l| !l.is_empty()).skip(2).collect::<Vec<_>>().join("\n"));
++    assert_eq!(words(&said), printed);
++}
++
++#[test]
++fn a_date_is_said_only_when_it_is_given_and_is_a_date() {
++    let mut p = proposal(&mut marked_up(sample::house_priced(), "9", "7"), DAY);
++    assert!(!p.text().contains("good until"));
++    for no in ["", "soon", "2027-02-29", "2027-13-01", "2027-04-31", "31/01/2027", "2027-1-0", "+2027-01-31"] {
++        assert!(p.good_until(no).is_err(), "{no:?} was taken");
++    }
++    p.good_until("2028-02-29").unwrap();
++    assert!(p.text().contains("Price good until February 29, 2028"));
+ }
+diff --git a/demos/README.md b/demos/README.md
+index a142a65..ac67a20 100644
+--- a/demos/README.md
++++ b/demos/README.md
+@@ -14,7 +14,7 @@ demos/d1.sh                # the D1 demonstration
+ demos/units.sh             # the units demonstration: 30 in, 25' 6 1/2", stretch-out
+ demos/d3.sh                # the D3 demonstration: a parapet's four lines, sheets and pounds
+ demos/allowance.sh         # an allowance stands until its thing's detail is whole (call 452; demos/allowance.md): a wall at an allowance, given its lines, priced line by line; the job cost the same until the last one is priced; the workbook, the CSV and the PM's budget to the same job cost
+-demos/proposal.sh          # the homeowner's page (contract 461H; demos/proposal.md): the Contract price, the work by part with overhead and profit folded in to the cent, the allowances, what is not included and what is still to be checked; none of the builder's own figures on it; its PDF; the sample house's parts adding up to its price
++demos/proposal.sh          # the homeowner's page (contracts 461H and 469H; demos/proposal.md): the Price, the work by part with overhead and profit folded in to the cent, what is theirs to decide and what is still to be checked, the same words printed, in the PDF and on the web page; none of the builder's own figures on it; its PDF; the sample house's parts adding up to its price
+ demos/roofwhole.sh         # a roof priced whole is not asked for again (call 452; demos/roofwhole.md): its planes, eaves, hips and ridge not counted as unpriced; a hip cap put on a hip as well is said, a hip rafter is not
+ demos/d4.sh                # the D4 demonstration: priced from allowances, priced from its lines, rolled up, reconciled
+ demos/d5.sh                # the D5 demonstration: the estimate sheet, the recap, suppliers side by side, a change of material
+diff --git a/demos/page.md b/demos/page.md
+index d737191..e45720a 100644
+--- a/demos/page.md
++++ b/demos/page.md
+@@ -34,9 +34,10 @@ Wall 2 is 10 ft by 9 ft, every value Known, and nothing is priced on it.
+   cost 1,624.95; to verify: wall 1, with 1,624.95 riding on it.
+ - **p4 the architect's page**: wall 1 Assumed, wall 2 Known; to verify: wall 1,
+   no dollars.
+-- **p5 the owner's page**: Price $1,966.02, Assumed; that nothing is priced on 1 wall; to
+-  verify: wall 1, by place and with no dollars (what rides on a thing is the builder's
+-  cost of it, before overhead and profit).
++- **p5 the owner's page**: what `buildos proposal` says of the job (call 469 point 3,
++  `demos/proposal.md`): Price $1,966.02, Assumed; that nothing is priced on 1 wall; how many
++  things are still to be checked and the dollars of the price on them; no row of the
++  builder's list to verify.
+ - **p6 no figure of the builder's**: none of 6.13, 61.10, 1.37, 1,103.40, 274.95, 246.60,
+   4.5, 1,624.95, 178.74, 162.33, 1,803.69 is in the yard's, the subcontractor's, the
+   architect's or the owner's file, written with or without the comma or its last zeros;
+diff --git a/demos/page.sh b/demos/page.sh
+index b27e794..1acccfa 100755
+--- a/demos/page.sh
++++ b/demos/page.sh
+@@ -48,6 +48,7 @@ for who in owner architect supplier subcontractor pm; do page "$T/h.json" "$T/h-
+ for l in estimate supplier subcontractor pm vif; do "$P" export $l "$T/h.json" "$T/h-$l.csv" >/dev/null; done
+ "$P" export gltf "$T/h.json" "$T/h.glb" >/dev/null
+ "$P" estimate "$T/h.json" > "$T/h-estimate.txt"
++"$P" proposal "$T/h.json" > "$T/h-proposal.txt" 2>/dev/null
+ [ "$SUM" = 880d9fd3c364b5f7 ] && [ "$(sha256sum "$T/h.json" | cut -c1-16)" = "$SUM" ] && echo "PASS s5: the job is 880d9fd3c364b5f7 before and after" || bad "s5: the job moved"
+ 
+ "$P" new "$T/words.json" 'Shed </script><img src=x onerror=alert(1)> & Co' >/dev/null
+diff --git a/demos/page/check.py b/demos/page/check.py
+index afdc697..cc5f977 100644
+--- a/demos/page/check.py
++++ b/demos/page/check.py
+@@ -87,7 +87,8 @@ got = [r for r in rows("architect", "drawn", "what", "sure") if r[0].startswith(
+ check("p4", got == [("wall 1", "Assumed"), ("wall 2", "Known")], "the architect's list: %s" % got)
+ for who in ("architect", "owner"):
+     got = rows(who, "verify", "what", "figure", "where")
+-    check("p4" if who == "architect" else "p5", got == [("wall 1", "", "Main")], "to verify, the %s: %s" % (who, got))
++    # Call 469 point 3: the list to verify is the builder's; the homeowner is given how many things and the dollars on them.
++    check("p4" if who == "architect" else "p5", got == ([("wall 1", "", "Main")] if who == "architect" else []), "to verify, the %s: %s" % (who, got))
+ got = rows("owner", "price", "what", "figure", "sure")
+ check("p5", got == [("Price", "$1,966.02", "Assumed")], "the owner's price: %s" % got)
+ check("p5", "1 wall" in page["owner"].text(), "it says nothing is priced on 1 wall")
+@@ -135,7 +136,8 @@ verify = table("vif", "Done")
+ row_for_row("pm", "verify", verify, lambda r, s: r.get("what") == s["What"] and r.get("where", "") == s["Where"] and r.get("note") == s["What to do"] and r.get("figure") == s["Riding on it"])
+ order = [r.get("what") for r in hp["pm"].of("verify")]
+ check("s1", order == [s["What"] for s in verify], "the PM's list to verify is in the order of its dollars")
+-for who in ("architect", "owner"):
++check("s1", not hp["owner"].of("verify"), "the owner's page has no row of the builder's list to verify")
++for who in ("architect",):
+     row_for_row(who, "verify", verify, lambda r, s: r.get("what") == s["What"] and r.get("where", "") == s["Where"] and r.get("note") == s["What to do"] and not r.get("figure"))
+ price = re.search(r"^\s*PRICE\s+(\S+)", open(T + "/h-estimate.txt").read(), re.M).group(1)
+ got = [r.get("figure") for r in hp["owner"].of("price")]
+@@ -158,14 +160,16 @@ for who in ("supplier", "subcontractor", "architect", "owner"):
+         own = {float(s["Quantity"]) for s in table(who, "What to quote" if who == "supplier" else "Ref") if re.fullmatch(r"[\d.]+", s["Quantity"])}
+     drawn = {float(n.replace(",", "")) for r in hp[who].of("drawn") for n in numbers(r.get("size", ""))}
+     listed = {float(n.replace(",", "")) for r in hp[who].of("verify") for n in numbers(r.get("note", "") + " " + r.get("what", ""))}
+-    if who == "owner": own.add(float(price[1:].replace(",", "")))
++    # The homeowner's dollars are the proposal's own, and no others: the price, the parts, the allowances, what rests on the checks.
++    proposal = re.findall(r"\$\s?\d[\d,.]*", open(T + "/h-proposal.txt").read())
++    if who == "owner": own |= {float(d[1:].strip().replace(",", "")) for d in proposal}
+     look = {x for x in money if x != int(x)}
+     both = {x for x in look if any(abs(round(o, 2) - round(x, 2)) < 1e-9 for o in own | drawn | listed)}
+     all_of = numbers(everything(house[who]))
+     seen = sorted(x for x in look - both if ways(x) & all_of)
+     check("s2", bool(house[who]) and len(look - both) > 100 and not seen, "the %s's file: %d of the builder's figures looked for, none found%s (%d more are also a quantity or a size on that sheet: %s)" % (who, len(look - both), ", but %s" % seen[:8] if seen else "", len(both), sorted(both)[:6]))
+     dollars = re.findall(r"\$\s?\d[\d,.]*", hp[who].text())
+-    check("s2", dollars == ([price] if who == "owner" else []), "dollars read on the %s's page: %s" % (who, dollars))
++    check("s2", dollars == (proposal if who == "owner" else []), "dollars read on the %s's page: %s" % (who, dollars))
+ 
+ real = open(T + "/h.glb", "rb").read()
+ for who, text in house.items():
+diff --git a/demos/page/look.cjs b/demos/page/look.cjs
+index 65b0caf..731ac39 100644
+--- a/demos/page/look.cjs
++++ b/demos/page/look.cjs
+@@ -45,7 +45,8 @@ async function one(browser, size, who) {
+     await page.mouse.dblclick(box.x, box.y); await page.waitForTimeout(150); const back = await counted(page, before, await shot());
+     check('b4', turned.differ > 0.05 && back.differ < 0.02, `${who}, ${size}: a drag turns it (${(turned.differ * 100).toFixed(1)} % differs), a double tap brings it back (${(back.differ * 100).toFixed(1)} %)`);
+   }
+-  if (who !== 'supplier') {
++  // The homeowner's page has no row of a thing: the builder's list to verify is not on it (call 469 point 3).
++  if (who !== 'supplier' && who !== 'owner') {
+     const row = page.locator('[data-row][data-at]:not([data-at=""])').filter({ hasText: who === 'subcontractor' ? 'Piping' : who === 'pm' ? 'heat pump' : 'air handler' }).first();
+     await row.evaluate((r) => { for (let d = r.closest('details'); d; d = d.parentElement.closest('details')) d.open = true; });
+     await row.scrollIntoViewIfNeeded(); await row.click(); await page.waitForTimeout(150); await still(page);
+diff --git a/demos/proposal.md b/demos/proposal.md
+index 855840e..25f61ce 100644
+--- a/demos/proposal.md
++++ b/demos/proposal.md
+@@ -5,7 +5,7 @@ then the sample whole house; every price is made up.
+ 
+     demos/proposal.sh
+ 
+-One page a homeowner can read: the Contract price, the work by part, the allowances, what
++One page a homeowner can read: the Price, the work by part, the allowances, what
+ is not included, what is still to be checked on site, and a blank for how long the price
+ is good. It is a fourth reading of the one estimate: it adds nothing to the estimate's
+ arithmetic, and shows no cost, quantity, unit cost, overhead or profit.
+@@ -25,7 +25,7 @@ allowance of $7.50/SF: $1,500.00. The windows are drawn and nothing is priced on
+     job cost                                         3,616.75
+     overhead 8 %                                       289.34
+     profit 10 % on 3,906.09                            390.61
+-    Contract price                                   4,296.70
++    Price                                            4,296.70
+ 
+ **Overhead and profit go into the parts, in proportion to their cost.** An allowance stays
+ at the figure the estimate carries, so that the row, the list of allowances and what the
+@@ -49,18 +49,19 @@ riding on it. That is a cost, so it is given as its share of the price, as the p
+ 
+ ## The points
+ 
+-- **p1** before overhead and profit are entered: the Contract price and each part say "no
++- **p1** before overhead and profit are entered: the Price and each part say "no
+   price yet"; no part's cost and no $0.00 is on the page; the allowance is $1,500.00.
+ - **p2** both entered: every figure above, the four parts and the allowances in the
+   sixteen's order, "2 windows are drawn and not priced", 1 thing to check with $279.44
+-  resting on it, a blank after "Price good until", and the price said not to be firm.
++  resting on it, no "Price good until" line with no date given, and the price said not to be
++  firm. The allowance is under "Yours to decide" as "Allowance: Wood floor".
+ - **p3** none of the job's costs, quantities, unit costs, its overhead or its profit is on
+   the page, nor any of those words.
+-- **p4** a line in Finishes with no price: the Contract price stays $4,296.70 and says it
++- **p4** a line in Finishes with no price: the Price stays $4,296.70 and says it
+   leaves out 1 item of work with no price yet, in Finishes.
+ - **p5** that line taken off, the windows taken out, wall 2 measured, and the floor priced
+   by a line of $1,501.00 in Finishes: 1,000.00 + 540.00 + 1,712.50 + 437.25 = 3,689.75;
+-  overhead 295.18, profit 398.49, Contract price $4,383.42. The parts, 4,383.42 x cost /
++  overhead 295.18, profit 398.49, Price $4,383.42. The parts, 4,383.42 x cost /
+   3,689.75: 1,187.999187, 641.519561, 2,034.448608, 519.452645; cut to the cent they are 3
+   cents short, which go to Framing, Concrete and Finishes: 1,188.00 + 641.52 + 2,034.45 +
+   519.45 = 4,383.42. "The price covers everything drawn."
+@@ -72,7 +73,33 @@ riding on it. That is a cost, so it is given as its share of the price, as the p
+ - **p8** an allowance on a thing not measured. Two walls 10 ft by 9 ft, both Assumed: wall 1
+   at an allowance of $20.00/SF, 1,800.00; wall 2 with a line of 90 SF at $2.00, 180.00;
+   and 1 EA of concrete at 1,000.00. Job cost 2,980.00, overhead 10 % 298.00, profit 10 %
+-  327.80, Contract price $3,605.80. The parts carry 3,605.80 - 1,800.00 = 1,805.80 over
++  327.80, Price $3,605.80. The parts carry 3,605.80 - 1,800.00 = 1,805.80 over
+   1,180.00. The verify list has 1,980.00 riding, in cost; in the price that is the
+   allowance as it stands and wall 2's share, 1,800.00 + 180.00 x 1,805.80 / 1,180.00 =
+   1,800.00 + 275.46 = $2,075.46.
++
++## Call 469 points 3, 4 and 5 (contract 469H), written before it was built
++
++- **The words.** "Price", not "Contract price" (there is no contract yet). The roof is "the
++  roof": none of its slopes, edges or ridges is counted to a homeowner. An allowance says what
++  it buys, by the type of the thing ("Allowance: Wood floor"; "Allowance: Floor, Tile" where
++  the type's name does not say what it is). Under "Yours to decide": each allowance and each
++  thing drawn and not priced. No row of the builder's list to verify: how many things are still
++  to be checked on site and the dollars of the price on them.
++- **Allowances.** AIA Document A201-2017, General Conditions, section 3.8.2.2: unless the
++  contract documents say otherwise, the contractor's costs for unloading and handling,
++  labor, installation, overhead, profit and other expenses are in the Contract Sum and not in
++  the allowances. The page says of overhead and profit only, since what labor an allowance
++  holds is the builder's to say: "Overhead and profit are in the price, not in the
++  allowances". Said where there is a price and an allowance.
++- **p9** the printed page, the PDF's words (`pdftotext -raw`) and the body of the web page
++  (`export page --for owner`) are the same words in the same order, for the shed with a date
++  given and for the sample house.
++- **p10** with no date the "Price good until" line is left out and the reply says so;
++  2027-02-30, "soon" and 31/01/2027 are refused with the way a date is written.
++- **p11** a floor 10 ft by 10 ft, 100 SF at an allowance of $7.50: $750.00; overhead 10 %
++  75.00; profit 8 % of 825.00 = 66.00; Price $891.00. 891 / 750 is the markup, and nothing
++  on the page says otherwise.
++- **p12** the made-up house with no price on its roof says "The roof is drawn and not priced".
++- **The PDF** is lettering in Helvetica and Helvetica-Bold, two of the fourteen faces every PDF
++  reader has: it can be searched, copied and read aloud. "Not firm yet" is bold and full black.
+diff --git a/demos/proposal.sh b/demos/proposal.sh
+index cba49c2..edc42f7 100755
+--- a/demos/proposal.sh
++++ b/demos/proposal.sh
+@@ -16,11 +16,13 @@ is() { [ "$2" = "$3" ] && check "$1" yes "$4 $2" || check "$1" no "$4 $2, by han
+ has() { if grep -qF -- "$3" <<<"$2"; then check "$1" yes "$3"; else check "$1" no "it does not say: $3"; fi; }
+ hasnt() { if grep -qiF -- "$3" <<<"$2"; then check "$1" no "it says: $3"; else check "$1" yes "it does not say: $3"; fi; }
+ first() { grep -oE '[a-z]+-[0-9]{4}' <<<"$1" | head -1; }
+-page() { PAGE="$("$P" proposal "$J" 2>&1)"; }
++page() { PAGE="$("$P" proposal "$J" "$@" 2>&1)"; }
++A201="Overhead and profit are in the price, not in the allowances"
++price() { grep -E '^Price ' <<<"$1" | sed -E 's/^Price +//'; }
+ # What stands beside a name under a heading of the page.
+ row() { awk -v h="$2" -v n="  $3  " '$0 == h {on=1; next} on && /^[^ ]/ {exit} on && index($0, n) == 1 {sub(n, ""); sub(/^ +/, ""); print; exit}' <<<"$1"; }
+ # The rows of the work added up, all but the last, which is the price.
+-added() { awk '$0 == "The work, by part" {on=1; next} on && /^[^ ]/ {exit} on && !/^  Contract price / && match($0, /-?\$[0-9,.]+$/) {x = substr($0, RSTART); gsub(/[$,]/, "", x); s += x} END {printf "%.2f", s}' <<<"$1"; }
++added() { awk '$0 == "The work, by part" {on=1; next} on && /^[^ ]/ {exit} on && !/^  Price / && match($0, /-?\$[0-9,.]+$/) {x = substr($0, RSTART); gsub(/[$,]/, "", x); s += x} END {printf "%.2f", s}' <<<"$1"; }
+ plain() { tr -d '$,' <<<"$1"; }
+ refused() { local out; if out="$("$P" export owner "$2" "$3" 2>&1)"; then check "$1" no "it was written: $out"; elif grep -qF -- "$4" <<<"$out"; then check "$1" yes "refused: $(head -1 <<<"$out")"; else check "$1" no "refused, and does not say \"$4\": $(head -1 <<<"$out" | cut -c1-200)"; fi; }
+ K=(--status Known --source made-up)
+@@ -46,10 +48,10 @@ WORK="The work, by part"
+ echo "== p1. Before overhead and profit"
+ page
+ has p1 "$PAGE" "A made-up shed (not a real job)"
+-is p1 "$(grep -E '^Contract price ' <<<"$PAGE" | sed -E 's/^Contract price +//')" "no price yet" "the Contract price is"
++is p1 "$(price "$PAGE")" "no price yet" "the Price is"
+ is p1 "$(row "$PAGE" "$WORK" Concrete)" "no price yet" "Concrete is"
+ is p1 "$(row "$PAGE" "$WORK" Finishes)" "no price yet" "Finishes is"
+-is p1 "$(row "$PAGE" "Allowances in this price" "Floor 1")" '$1,500.00' "floor 1's allowance is"
++is p1 "$(row "$PAGE" "Yours to decide" "Allowance: Wood floor")" '$1,500.00' "floor 1's allowance is"
+ for x in 1,000.00 468.00 211.50 437.25 '$0.00'; do hasnt p1 "$PAGE" "$x"; done
+ 
+ echo "== p2. The page"
+@@ -57,7 +59,7 @@ echo "== p2. The page"
+ "$P" set "$J" job-0001 profit 10 "${K[@]}" >/dev/null
+ page; echo "$PAGE" | sed 's/^/    | /'
+ is p2 "$(awk '/^  PRICE/ {print $2}' <<<"$("$P" estimate "$J")" | tr -d '~')" '$4,296.70' "the estimate's price is"
+-is p2 "$(grep -E '^Contract price ' <<<"$PAGE" | grep -oE '\$[0-9,.]+')" '$4,296.70' "the Contract price is"
++is p2 "$(grep -E '^Price ' <<<"$PAGE" | grep -oE '\$[0-9,.]+')" '$4,296.70' "the Price is"
+ has p2 "$PAGE" "Not firm yet: some figures in it are assumed"
+ is p2 "$(row "$PAGE" "$WORK" Concrete)" '$1,321.22' "Concrete is"
+ is p2 "$(row "$PAGE" "$WORK" "Framing and carpentry")" '$618.33' "Framing and carpentry is"
+@@ -65,20 +67,42 @@ is p2 "$(row "$PAGE" "$WORK" Finishes)" '$279.44' "Finishes is"
+ is p2 "$(row "$PAGE" "$WORK" Electrical)" '$577.71' "Electrical is"
+ is p2 "$(row "$PAGE" "$WORK" Allowances)" '$1,500.00' "Allowances are"
+ is p2 "$(added "$PAGE")" 4296.70 "the rows add up to"
+-is p2 "$(awk -v h="$WORK" '$0 == h {on=1; next} on && /^[^ ]/ {exit} on && /[A-Za-z]/ {print $1}' <<<"$PAGE" | paste -sd' ')" "Concrete Framing Finishes Electrical Allowances Contract" "the rows are, in order,"
+-is p2 "$(row "$PAGE" "Allowances in this price" "Floor 1")" '$1,500.00' "floor 1's allowance is"
++is p2 "$(awk -v h="$WORK" '$0 == h {on=1; next} on && /^[^ ]/ {exit} on && /[A-Za-z]/ {print $1}' <<<"$PAGE" | paste -sd' ')" "Concrete Framing Finishes Electrical Allowances Price" "the rows are, in order,"
++is p2 "$(row "$PAGE" "Yours to decide" "Allowance: Wood floor")" '$1,500.00' "floor 1's allowance is"
+ has p2 "$PAGE" "2 windows are drawn and not priced"
+ has p2 "$PAGE" '$279.44 of this price rests on 1 thing'
+ is p2 "$("$P" vif "$J" | grep -oE '\$[0-9,.]+ rides on them' | head -1)" '$211.50 rides on them' "the verify list, in cost, says"
+-has p2 "$PAGE" "Price good until"
++hasnt p2 "$("$P" proposal "$J" 2>/dev/null)" "Price good until"
++has p2 "$PAGE" "$A201"
++for x in "Contract price" "Still to verify" "no overhead"; do hasnt p2 "$PAGE" "$x"; done
++
++echo "== p9. The page, the PDF and the web page say the same"
++beside() { # beside <point> <what> [--good-until <date>]
++  local pt="$1" name="$2"; shift 2
++  "$P" proposal "$J" "$@" > "$T/$name.txt" 2>/dev/null
++  "$P" export owner "$J" "$T/$name.pdf" "$@" >/dev/null 2>&1 || check "$pt" no "$name: the PDF was not written"
++  "$P" export page "$J" "$T/$name.html" --for owner "$@" >/dev/null 2>&1 || check "$pt" no "$name: the web page was not written"
++  if ! command -v pdftotext >/dev/null; then echo "$pt: pdftotext is not here; the PDF's words are not checked"; return; fi
++  pdftotext -raw "$T/$name.pdf" "$T/$name.pdf.txt"
++  local said; said="$(python3 -I demos/proposal/beside.py "$T/$name.txt" "$T/$name.pdf.txt" "$T/$name.html" 2>&1)" && check "$pt" yes "$name: $said" || check "$pt" no "$name: $said"
++}
++beside p9 shed --good-until 2027-01-31
++has p9 "$(cat "$T/shed.txt")" "Price good until January 31, 2027"
++
++echo "== p10. A date not given, and one that is no date"
++SAID="$("$P" proposal "$J" 2>&1 >/dev/null)"
++has p10 "$SAID" "Price good until"
++for bad in 2027-02-30 soon 31/01/2027; do
++  if out="$("$P" proposal "$J" --good-until "$bad" 2>&1)"; then check p10 no "$bad was taken"; else has p10 "$out" "2027-01-31"; fi
++done
+ 
+ echo "== p3. No cost, quantity, unit cost, overhead or profit"
+-for x in 1,000.00 468.00 211.50 437.25 2,116.75 3,616.75 289.34 390.61 3,906.09 156 200 7.50 2.35 'SF' ' EA' overhead profit cost markup quantity division; do hasnt p3 "$PAGE" "$x"; done
++for x in 1,000.00 468.00 211.50 437.25 2,116.75 3,616.75 289.34 390.61 3,906.09 156 200 7.50 2.35 'SF' ' EA' overhead profit cost markup quantity division; do hasnt p3 "$(grep -vF "$A201" <<<"$PAGE")" "$x"; done
+ 
+ echo "== p4. A line with no price"
+ line "$W2" "Paint" net_area subcontract 9 ""
+ page
+-is p4 "$(grep -E '^Contract price ' <<<"$PAGE" | grep -oE '\$[0-9,.]+')" '$4,296.70' "the Contract price is"
++is p4 "$(grep -E '^Price ' <<<"$PAGE" | grep -oE '\$[0-9,.]+')" '$4,296.70' "the Price is"
+ has p4 "$PAGE" "It leaves out 1 item of work with no price yet: Finishes"
+ 
+ echo "== p5. Everything priced and measured"
+@@ -89,14 +113,14 @@ echo "== p5. Everything priced and measured"
+ "$P" measure "$J" "$W2" type same --source "looked at" >/dev/null || check p5 no "wall 2's type was not checked"
+ line "$F1" "Oak floor" 1 subcontract 9 1501
+ page; echo "$PAGE" | sed 's/^/    | /'
+-is p5 "$(grep -E '^Contract price ' <<<"$PAGE" | sed -E 's/^Contract price +//')" '$4,383.42' "the Contract price is"
++is p5 "$(price "$PAGE")" '$4,383.42' "the Price is"
+ is p5 "$(row "$PAGE" "$WORK" Concrete)" '$1,188.00' "Concrete is"
+ is p5 "$(row "$PAGE" "$WORK" "Framing and carpentry")" '$641.52' "Framing and carpentry is"
+ is p5 "$(row "$PAGE" "$WORK" Finishes)" '$2,034.45' "Finishes is"
+ is p5 "$(row "$PAGE" "$WORK" Electrical)" '$519.45' "Electrical is"
+ is p5 "$(added "$PAGE")" 4383.42 "the rows add up to"
+ has p5 "$PAGE" "The price covers everything drawn"
+-for x in Allowances "Still to be checked" "Not firm" "leaves out"; do hasnt p5 "$PAGE" "$x"; done
++for x in Allowances "Yours to decide" "Still to be checked" "Not firm" "leaves out"; do hasnt p5 "$PAGE" "$x"; done
+ 
+ echo "== p6. The PDF"
+ SAID="$("$P" export owner "$J" "$T/shed.pdf" 2>&1)" || check p6 no "it was not written"
+@@ -107,14 +131,22 @@ echo words > "$T/words.pdf"; refused p6 "$J" "$T/words.pdf" "is not a PDF"
+ cp "$J" "$T/job.pdf"; refused p6 "$T/job.pdf" "$T/job.pdf" "is the job itself"
+ has p6 "$("$P" export owner "$J" "$T/shed.pdf" 2>&1)" "wrote over"
+ 
++if command -v pdftotext >/dev/null; then
++  "$P" export owner "$J" "$T/shed.pdf" >/dev/null 2>&1
++  has p6 "$(pdftotext -raw "$T/shed.pdf" - 2>&1)" "The price covers everything drawn"
++  has p6 "$(pdffonts "$T/shed.pdf" 2>&1)" "Helvetica-Bold"
++fi
++
+ echo "== p7. The sample whole house"
+ "$P" sixteen "$T/house.json" >/dev/null
+ J="$T/house.json"; page
+ PRICE="$(awk '/^  PRICE/ {print $2}' <<<"$("$P" estimate "$J")" | tr -d '~')"
+-is p7 "$(grep -E '^Contract price ' <<<"$PAGE" | grep -oE '\$[0-9,.]+')" "${PRICE:-no price in the estimate}" "the Contract price is"
++is p7 "$(grep -E '^Price ' <<<"$PAGE" | grep -oE '\$[0-9,.]+')" "${PRICE:-no price in the estimate}" "the Price is"
+ is p7 "$(added "$PAGE")" "$(plain "$PRICE")" "the rows add up to"
+ "$P" export owner "$J" "$T/house.pdf" || check p7 no "it was not written"
+ is p7 "$("$P" page "$T/house.pdf" 2>&1 | grep -oE 'page 1 of [0-9]+')" "page 1 of 1" "the PDF is"
++is p7 "$("$P" page "$T/house.pdf" 2>&1 | grep -oE '\(8\.5 by 11 in\)')" "(8.5 by 11 in)" "on one sheet,"
++beside p7 house --good-until 2027-01-31
+ 
+ echo "== p8. An allowance on a thing not measured"
+ J="$T/two.json"
+@@ -129,10 +161,32 @@ line "$W2" "Framing" net_area subcontract 6 2
+ line job-0001 "Footings" 1 subcontract 3 1000
+ for m in overhead profit; do "$P" set "$J" job-0001 $m 10 "${K[@]}" >/dev/null; done
+ page
+-is p8 "$(grep -E '^Contract price ' <<<"$PAGE" | grep -oE '\$[0-9,.]+')" '$3,605.80' "the Contract price is"
++is p8 "$(grep -E '^Price ' <<<"$PAGE" | grep -oE '\$[0-9,.]+')" '$3,605.80' "the Price is"
+ is p8 "$(added "$PAGE")" 3605.80 "the rows add up to"
+ is p8 "$("$P" vif "$J" | grep -oE '\$[0-9,.]+ rides on them' | head -1)" '$1,980.00 rides on them' "the verify list, in cost, says"
+ has p8 "$PAGE" '$2,075.46 of this price rests on 2 things'
+ 
++echo "== p11. Allowances alone: what overhead and profit are said to be (the judge's job)"
++J="$T/alone.json"
++"$P" new "$J" "A made-up floor (not a real job)" >/dev/null
++LEVEL="$(first "$("$P" level "$J" Main --elevation "0 ft" --height "9 ft" "${K[@]}")")"
++FT="$(first "$("$P" type "$J" floor "Tile" --thickness "1 in" "${K[@]}")")"
++F1="$(first "$("$P" floor "$J" "$LEVEL" "$FT" --points "0,0 10,0 10,10 0,10" "${K[@]}")")"
++"$P" set "$J" "$F1" allowance 7.50 "${K[@]}" >/dev/null || exit 1
++"$P" set "$J" job-0001 overhead 10 "${K[@]}" >/dev/null; "$P" set "$J" job-0001 profit 8 "${K[@]}" >/dev/null
++page
++# 100 SF x 7.50 = 750.00; overhead 75.00; profit 8 % of 825.00 = 66.00; price 891.00.
++is p11 "$(price "$PAGE")" '$891.00' "the Price is"
++is p11 "$(row "$PAGE" "Yours to decide" "Allowance: Floor, Tile")" '$750.00' "the allowance is"
++has p11 "$PAGE" "$A201"
++for x in "no overhead" "no profit"; do hasnt p11 "$PAGE" "$x"; done
++
++echo "== p12. The roof is the roof"
++J="$T/plain.json"
++"$P" house "$J" >/dev/null || exit 1
++page
++has p12 "$PAGE" "The roof is drawn and not priced"
++for x in "roof slope" "roof edge" "roof ridge" "roof valley"; do hasnt p12 "$PAGE" "$x"; done
++
+ echo
+ if [ "$FAILS" = 0 ]; then echo "demos/proposal.sh: every point passes"; else echo "demos/proposal.sh: $FAILS FAILED"; exit 1; fi
+diff --git a/demos/proposal/beside.py b/demos/proposal/beside.py
+new file mode 100644
+index 0000000..70e9f29
+--- /dev/null
++++ b/demos/proposal/beside.py
+@@ -0,0 +1,33 @@
++"""The homeowner's page three ways, word for word (demos/proposal.md, p9): what `buildos proposal` prints, what
++`pdftotext -raw` reads off its PDF, and what a person reads in the body of the web page. Each is reduced to the words
++in the order they are met, after the title and the day, which the web page carries in its head."""
++import html.parser, re, sys
++
++class Main(html.parser.HTMLParser):
++    def __init__(self):
++        super().__init__(); self.on = 0; self.foot = 0; self.words = []
++    def handle_starttag(self, tag, attrs):
++        self.on += tag == "main"; self.foot += tag == "footer"
++    def handle_endtag(self, tag):
++        self.on -= tag == "main"; self.foot -= tag == "footer"
++    def handle_data(self, d):
++        if self.on and not self.foot: self.words += d.split()
++
++def lines(path):
++    return [l for l in open(path, encoding="utf-8").read().replace("\f", "\n").split("\n") if l.strip()]
++
++def body(ls):
++    # The title and the day are the first two lines; a rule is no word.
++    return [w for l in ls[2:] for w in l.split() if not re.fullmatch(r"[-_]{3,}", w)]
++
++page = Main()
++page.feed(open(sys.argv[3], encoding="utf-8").read())
++text, pdf, web = body(lines(sys.argv[1])), body(lines(sys.argv[2])), page.words
++bad = []
++for name, other in (("the PDF", pdf), ("the web page", web)):
++    if other != text:
++        at = next((i for i, (a, b) in enumerate(zip(text, other)) if a != b), min(len(text), len(other)))
++        bad.append("%s parts from the printed page at word %d: %r against %r (%d and %d words)" % (name, at, " ".join(other[at:at + 8]), " ".join(text[at:at + 8]), len(other), len(text)))
++if bad or len(text) < 5:
++    print("; ".join(bad) or "nothing to compare"); sys.exit(1)
++print("%d words, the same on all three" % len(text))
+diff --git a/docs/using.md b/docs/using.md
+index bfb00b5..5915c23 100644
+--- a/docs/using.md
++++ b/docs/using.md
+@@ -166,8 +166,8 @@ buildos export subcontractor job.json drywall.xlsx --division 9   # the same for
+ buildos import bid job.json drywall.xlsx --from "Bay Interiors"   # it comes back: his bid beside the estimate, in none of its figures
+ buildos bids job.json                                 # each bid beside the Estimate for the same lines; one that is not like for like says why
+ buildos export pm job.json for-the-pm.xlsx            # every line with its hours, the budget by class, what is to verify; no markup
+-buildos proposal job.json                             # the homeowner's page: the Contract price, the work by part, the allowances, what is not included, what is still to be checked
+-buildos export owner job.json proposal.pdf            # the same as one PDF page; no cost, quantity, overhead or profit on it
++buildos proposal job.json                             # the homeowner's page: the Price, the work by part, what is theirs to decide, what is still to be checked; --good-until 2027-01-31
++buildos export owner job.json proposal.pdf            # the same words as one PDF page, text a reader can search and copy; no cost or quantity on it
+ buildos export ifc job.json building.ifc              # the building as an IFC4 model, lengths in feet
+ buildos export gltf job.json house.glb  # the house as one file to look at in a browser, on a phone or in any 3D program, in metres: each wall (its openings cut), floor, room, roof plane, run and thing set down a named part coloured by what it is finished in; what it does not carry is said
+ buildos export page job.json for-the-owner.html --for owner   # one page to send: opens in any browser, on a phone, with no connection; the house to turn, a switch for each trade, and what that party is given today. --for architect, supplier, subcontractor (--division 9 for one division) or pm
