@@ -41,10 +41,13 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
 ```
 git clone --depth 1 -b claude/nifty-tesla-qmn44n https://github.com/Bitumenmachina/roofnerd
 cd roofnerd
-cargo build                         # the first build takes a while: it builds the 3D engine
-cargo test --workspace              # the model, the command line, the window's crate
+cargo build                         # the first build is about 15 minutes on four cores: it builds the 3D engine
 cargo run -p buildos-app          # a new job, job.json, in the model window and the sheet window
 ```
+
+The tests are not needed to run the program. `cargo test --workspace` (the model, the
+command line, the window's crate) takes about an hour and a half on four cores and
+prints little while it works.
 
 (The program is on the branch named there; the repository's default branch holds an
 earlier roofing program only.)
@@ -90,6 +93,8 @@ pricing, the list to verify, measuring on site.
 
 ```
 sudo apt-get install -y xvfb xdotool openbox tint2 x11-utils python3 python3-pil python3-openpyxl python3-numpy
+tools/fetch-plans.sh            # the public plan set the plan demonstrations read (the network, once)
+pip install ifcopenshell        # only for tools/ifc-check.py, the outside check of a BIM file written out; never linked
 tools/check.sh                 # every test, every command-line demonstration, the gates, the licences
 demos/d1.sh                    # one command-line demonstration
 tools/window-run.sh pricew     # one window demonstration, on a virtual display; its pictures land in demos/captured/price
