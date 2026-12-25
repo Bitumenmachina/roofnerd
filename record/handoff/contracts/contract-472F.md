@@ -32,6 +32,16 @@ say which and stop on that point.
    does not read as the house's.
 9. **Runs on a light plan keep their colours** (light 04 against
    letters a/01).
+10. **A key's badge does not cover a neighbour's label** (added
+   2026-12-25, roadw 09 on e6a93203): with a wall picked and Unit cost
+   open, the black "U" badge sits over the button under it, which then
+   reads "L U r on or off". A badge stands on its own control, inside
+   it or clear of every other; checked for each control of a thing's
+   panel from the map (no badge's box crosses another control's).
+11. **A count a yard reads is whole or a trade's fraction** on the Not
+   priced list as on the estimate: "18.00 piece", "22.50 sheet" and
+   "0.76 roll" (roadw 02) are the pass of words' (call 465); named
+   here so that the panel is not built around them.
 
 Checks: a test per point of what the panel or the label holds, red
 first; `tools/window-run.sh` for foundw, shinglew, clashw, turnw,
