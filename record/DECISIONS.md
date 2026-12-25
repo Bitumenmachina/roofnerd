@@ -22414,3 +22414,49 @@ the clean-clone check, three window groups, four builders) are sent one
 message each when the allowance is back; a piece whose Sonnet twin has
 handed back by then is not started twice. The lead's own machine, free
 of workers now, runs the whole check on the branch's tip.
+
+## Call 472: window group 3's pictures, read by seat, ruled (2026-12-25)
+
+`record/research/window-group3-1225.md`: 15 window demonstrations run
+on a clean machine, their pictures read from the seats of the trades on
+them. All 15 pass; what the seats could not find, read or trust is the
+finding. Ruled by kind; groups 1, 2 and 4 are ruled as they arrive.
+
+1. **The house is drawn as it is built** (contract 472H): corner boards
+   stop under the roof; a head casing runs over its legs; casings go
+   with the Trim switch; gutters meet at a corner; a hip and a ridge
+   are capped where the estimate prices the caps; walls join at a
+   corner on a plan; a duct does not stand out of a finished roof.
+2. **A placed thing looks like the thing** (contract 472T): a run of
+   cabinets has doors, drawer fronts, a toe kick and a top of its own
+   colour; a sink base and a vanity have a bowl and a tap; a wall oven,
+   a dishwasher, a water heater, an air handler and an electrical panel
+   read as what they are. Shapes only: no size and no price moves.
+3. **The window says what it did where the person is looking**
+   (contract 472S): a refusal or a confirmation is seen while the item
+   list is open; the message card does not stand on the thing being
+   worked; the estimate window's foot bar and the job's name; the tabs
+   on one line.
+4. **A picked thing shows its figures** (a footing its width, depth,
+   length and yards; a roof its squares, pitch and edges; a pipe its
+   size and system; a panel its size, not its plan area; a label never
+   covers what it names). Owed as contract 472F, issued when 472S is
+   back: both are in the thing's panel.
+5. **The next step** ("N of 10" counting down; "Add doors and windows"
+   on a foundation; "Import a drawing" with the roof up) is 464P's
+   ground and is ruled with its hand-back.
+6. **Quantities read to two decimals** wherever a person reads them;
+   the job holds them whole. A line's share of a sheet good reads as a
+   share ("48.42 sheets") and the order buys whole ones, as calls 423
+   and 439 have it. Words on the printed sheets move, so it rides with
+   the samples' one move.
+7. **The lead's, to be worked by hand before anything is built** (what
+   a number or a status means): moving one wall turned 99 values
+   Assumed, its own unchanged length among them; a tee put on a run
+   turned two Known clashes to field questions; a gable's face is
+   measured and priced nowhere; the price on the first sheet carries
+   no mark over Assumed and Unknown values; a room's sizes on a plan
+   are center to center beside a clear area.
+8. Words ("Drawn as", "Priced as", "Kind", "cost type", "block", "Form
+   box", "Architectural", "Mechanical" beside "HVAC", "Catalog" beside
+   "Tool chest") go to the pass of words (call 465).

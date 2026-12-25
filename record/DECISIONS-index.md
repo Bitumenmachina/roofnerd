@@ -503,3 +503,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 22331 | Call 470: a floor that says neither, on the lowest level, is taken as a slab (2026-12-25) |
 | 22353 | Call 467: where the second nine hand-backs meet, ruled (2026-12-25) |
 | 22402 | Call 471: the Opus allowance for the week ran out; the work goes on with Sonnet (2026-12-25) |
+| 22418 | Call 472: window group 3's pictures, read by seat, ruled (2026-12-25) |
