@@ -290,6 +290,8 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
 
     // ---- Walls.
     let mut wall_of: HashMap<u64, (String, P3, P3, f64)> = HashMap::new();
+    // The walls that came in, as the file has them: what a hole with nothing in it takes out of one is measured on it.
+    let mut wall_bodies: HashMap<u64, Upright> = HashMap::new();
     let mut wall_marks: Vec<(String, u64, String)> = Vec::new();
     let mut told_apart: Vec<String> = Vec::new();
     for (id, e) in of(&["IFCWALL", "IFCWALLSTANDARDCASE", "IFCWALLELEMENTEDCASE"]) {
@@ -297,10 +299,10 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
             *na.entry("walls").or_insert(0) += 1;
             continue;
         }
-        let body = match r.upright(e) {
+        let body = match r.upright(e, k) {
             Ok(body) => body,
             Err(why) => {
-                leave(&e.name, why);
+                leave(&e.name, &why);
                 continue;
             }
         };
@@ -348,6 +350,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
         match made_wall {
             Ok(path) => {
                 wall_of.insert(id, (path, [a[0], a[1], base], [way[0], way[1], 0.0], length));
+                wall_bodies.insert(id, body);
                 made("walls");
             }
             Err(why) => leave(&e.name, &why),
@@ -408,14 +411,47 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
             out.notes.push(format!("a mark on {path} was not put on it: {why}"));
         }
     }
+    // A hole with nothing in it (a cased opening; call 461 point 1). The program holds an opening in a wall as a door or a window
+    // and as nothing else, and a door that is not there would be counted and priced, so it is not cut: what the wall's net area is
+    // over by is worked and said, in the reply and on the wall itself.
+    let mut open_holes: BTreeMap<u64, Vec<(&str, Hole)>> = BTreeMap::new();
     for (id, e) in of(&["IFCOPENINGELEMENT", "IFCOPENINGSTANDARDCASE"]) {
         if !fills.values().any(|hole| *hole == id) {
             if only_runs {
                 *na.entry("holes in walls").or_insert(0) += 1;
                 continue;
             }
-            leave(&e.name, "a hole with no door or window in it: this program cuts a wall only for one of those, and a floor for nothing yet");
+            match hole_in.get(&id).and_then(|wall| wall_bodies.get(wall).map(|body| (*wall, body))) {
+                Some((wall, body)) => open_holes.entry(wall).or_default().push((&e.name, r.hole(e, body))),
+                None => leave(&e.name, "a hole with no door or window in it: this program cuts a wall only for one of those, and a floor for nothing yet"),
+            }
         }
+    }
+    let mut walls_over = 0usize;
+    for (wall, holes) in open_holes {
+        let path = &wall_of[&wall].0;
+        let w = job.find(path).ok_or("the new wall is not there")?;
+        let called = job.world.get::<buildos_world::Node>(w).map(|n| n.name.clone()).unwrap_or_default();
+        let open = holes.iter().filter(|(_, hole)| !matches!(hole, Hole::Recess)).count();
+        // One hole whose shape is not read, and the whole of what the wall is over by is not known.
+        let not_read = holes.iter().find_map(|(_, hole)| if let Hole::NotRead(why) = hole { Some(why.clone()) } else { None });
+        let area: f64 = holes.iter().map(|(_, hole)| if let Hole::Takes(area) = hole { area * k * k } else { 0.0 }).sum();
+        let over = if not_read.is_some() { "an area not known".to_string() } else { format!("{area:.2} SF") };
+        for (class, hole) in &holes {
+            match hole {
+                Hole::Recess => leave(class, &format!("a recess in \"{called}\", not through it: the wall's net area is not changed by it")),
+                _ => leave(class, &format!("no door or window in it, and it is not cut here: the net area of \"{called}\" is over by {over}{}{}", not_read.as_ref().map(|why| format!(" ({why})")).unwrap_or_default(), if open > 1 { ", all such openings in it together" } else { "" })),
+            }
+        }
+        if open > 0 {
+            walls_over += 1;
+            let mut wall = job.world.get::<Wall>(w).cloned().ok_or("the new wall has no line")?;
+            wall.line.source = format!("{}; {} in it in the model {} not cut here: its net area is over by {over}", wall.line.source, if open == 1 { "an opening".to_string() } else { format!("{open} openings") }, if open == 1 { "is" } else { "are" });
+            job.put(path, wall)?;
+        }
+    }
+    if walls_over > 0 {
+        out.notes.push(format!("{walls_over} wall{} an opening in the model with no door or window in it (a cased opening): it is not cut here, so {} net area is over by it. Each says by how much", if walls_over == 1 { " has" } else { "s have" }, if walls_over == 1 { "its" } else { "each one's" }));
     }
     // ---- The program's own roof (call 197, point 4). A roof this program wrote carries a list of
     // what is needed to make it again, `Plumbline_Roof`: its outline round the eaves, what each edge
@@ -625,16 +661,19 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
             continue;
         }
         if r.pieces(e) > 1 {
-            leave(&e.name, "its body is made of more than one piece: only a body of one piece is read");
+            leave(&e.name, MANY_PIECES);
             continue;
         }
         if r.holed(e) {
             leave(&e.name, "its outline has a hole in it: this program has no floor with a hole yet, and would count the hole as floor");
             continue;
         }
-        let Some(body) = r.pushed(e) else {
-            leave(&e.name, "its body could not be read as an outline pushed straight: it may slope, be a mesh, or name a part that is not in the file");
-            continue;
+        let body = match r.pushed_or_why(e) {
+            Ok(body) => body,
+            Err(why) => {
+                leave(&e.name, &why);
+                continue;
+            }
         };
         let frame = r.placed(r.arg(e, 5)).then(&body.frame);
         let way = frame.turn(body.way);
@@ -644,10 +683,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
         }
         let corners: Vec<[f64; 2]> = match &body.profile {
             Profile::Outline(points) => points.clone(),
-            Profile::Rect { x, y, at, along } => {
-                let across = [-along[1], along[0]];
-                [(-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5)].iter().map(|(u, v)| [at[0] + along[0] * x * u + across[0] * y * v, at[1] + along[1] * x * u + across[1] * y * v]).collect()
-            }
+            Profile::Rect { x, y, at, along } => rect_corners(*x, *y, *at, *along),
             Profile::Circle { .. } => {
                 leave(&e.name, "it is round");
                 continue;
@@ -725,9 +761,12 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
             *na.entry("rooms").or_insert(0) += 1;
             continue;
         }
-        let Some(body) = r.pushed(e) else {
-            leave(&e.name, "its shape is not an outline pushed straight, so no point inside it could be found");
-            continue;
+        let body = match r.pushed_or_why(e) {
+            Ok(body) => body,
+            Err(why) => {
+                leave(&e.name, &format!("{why}, so no point inside it could be found"));
+                continue;
+            }
         };
         let frame = r.placed(r.arg(e, 5)).then(&body.frame);
         let middle = match &body.profile {
@@ -844,7 +883,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
             continue;
         };
         if r.pieces(e) > 1 {
-            leave(&e.name, "its body is made of more than one piece: only a body of one piece is read");
+            leave(&e.name, MANY_PIECES);
             continue;
         }
         // A run with no size is drawn as its line alone: it comes in as the run it is, its size Unknown (call 200).
@@ -852,23 +891,31 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
         let (start, end, across): (P3, P3, Option<(f64, Option<f64>)>) = if let Some((p, q)) = line_only {
             (p, q, None)
         } else {
-            let Some(body) = r.pushed(e) else {
-                leave(&e.name, "its body is not a circle or a rectangle pushed along its run");
-                continue;
+            let body = match r.pushed_or_why(e) {
+                Ok(body) => body,
+                Err(why) => {
+                    leave(&e.name, &why);
+                    continue;
+                }
+            };
+            let profile = match body.profile.squared(k) {
+                Ok(profile) => profile,
+                Err(what) => {
+                    leave(&e.name, &format!("its profile {what}, and it is not round"));
+                    continue;
+                }
             };
             let frame = r.placed(r.arg(e, 5)).then(&body.frame);
             let way = frame.turn(body.way);
-            let (start, across): (P3, (f64, Option<f64>)) = match &body.profile {
+            let (start, across): (P3, (f64, Option<f64>)) = match &profile {
                 Profile::Circle { radius, at } => (frame.place([at[0], at[1], 0.0]), (radius * 2.0, None)),
                 Profile::Rect { x, y, at, along } => {
                     // Its width is whichever side lies level; its depth the other.
                     let level = frame.turn([along[0], along[1], 0.0])[2].abs() < 0.5;
                     (frame.place([at[0], at[1], 0.0]), if level { (*x, Some(*y)) } else { (*y, Some(*x)) })
                 }
-                Profile::Outline(_) => {
-                    leave(&e.name, "its body is not a circle or a rectangle pushed along its run");
-                    continue;
-                }
+                // (`squared` leaves no outline.)
+                Profile::Outline(_) => continue,
             };
             let end = [start[0] + way[0] * body.depth, start[1] + way[1] * body.depth, start[2] + way[2] * body.depth];
             (start, end, Some(across))
@@ -970,7 +1017,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
             let kept = said_of.get(&id).and_then(|it| it.type_name.clone());
             match sort {
                 "STRIP_FOOTING" => {
-                    let body = r.upright(e).map_err(|why| why.to_string())?;
+                    let body = r.upright(e, k)?;
                     let (storey, floor) = storey_of(id, body.base * k);
                     if ((body.base + body.depth) * k - floor).abs() > 0.001 {
                         return Err("its top is not at its level's floor: a footing here has its top at the floor of its level".to_string());
@@ -1010,7 +1057,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
                     made.into_iter().next().ok_or_else(|| "no footing was made".to_string())
                 }
                 "PAD_FOOTING" => {
-                    let b = r.boxed(e).ok_or("its body is not a straight box")?;
+                    let b = r.boxed(e).ok_or_else(|| r.not_boxed(e))?;
                     if b.angle.abs() > 1.0e-6 {
                         return Err("it is turned on the plan: a pad footing here stands square to it".to_string());
                     }
@@ -1086,7 +1133,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
                 len.feet(unit)
             };
             if is_beam {
-                let b = r.beam(e).map_err(|why| why.to_string())?;
+                let b = r.beam(e, k)?;
                 let (storey, floor) = storey_of(id, b.bottom * k);
                 let (across, deep) = (format!("{} in", tidy(b.width * k * 12.0)), format!("{} in", tidy(b.depth * k * 12.0)));
                 let wanted = (ft(&across)?, ft(&deep)?);
@@ -1123,7 +1170,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
                 let made = ed::beams(job, &storey, &type_path, &line, &feet(top), entered)?;
                 made.into_iter().next().ok_or_else(|| "no beam was made".to_string())
             } else {
-                let b = r.boxed(e).ok_or("its body is not a straight box, standing upright, as far as this can read it")?;
+                let b = r.boxed(e).ok_or_else(|| r.not_boxed(e))?;
                 if b.angle.abs() > 1.0e-6 {
                     return Err("it is turned on the plan: a post here stands square to it".to_string());
                 }
@@ -1284,7 +1331,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
                 if let Some(reach) = reach_of(e) {
                     stood_on.push((said(&e.name), reach.0, reach.1));
                 }
-                leave(&e.name, "its body is not a box this reads, so where the runs it joins meet cannot be told");
+                leave(&e.name, &format!("{}, so where the runs it joins meet cannot be told", r.not_boxed(e)));
                 continue;
             }
         };
