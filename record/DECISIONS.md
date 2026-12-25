@@ -22853,3 +22853,62 @@ and the two new ones).
   older bid gets none of the new notes.
 - 461A2: no starter assembly for an opening; outside trim does not
   list its casing.
+
+## Call 480: allowances and the roof judged together, ruled (2026-12-25)
+
+`record/research/judgment-allowance-1225.md` (a cloud judge, the
+estimator's seat, tip 58658701, command line only). Of the fifteen
+findings of the judgment before it, thirteen are mended and hold; 540
+random steps matched the judge's own model every time. What it found
+new is that an allowance can still put a wrong figure in a price with
+nothing said. Ruled, worst first; contract 480A, by its number there.
+
+1. **The same work on a floor and on the room over it is said.** A
+   line on a floor and a line on a room over it with the same material
+   or measure, cost type and division are named "counted twice", as a
+   plane's and its roof's are (call 476). Where either is at an
+   allowance and the other has anything priced, or both are at
+   allowances, they are named with "if they are the same work, take one
+   of the two off", whichever of the two is by its lines. Named, never
+   taken out: framing under a finish is two things.
+2. **An allowance on a wall that comes down, or that is there already,
+   is in no total.** As its lines are not (call 178). The reply says
+   so, with the dollars; the estimate lists it with what is left out;
+   the proposal does not list it. "Its 3 cost lines kept and priced"
+   says "kept, in no total".
+3. **A second roof on one outline at one eave height is refused**, as
+   a second floor on one outline is. Roofs that only overlap are not.
+4. **A plane that goes takes its allowance with it, and the reply says
+   so**, with the dollars and the job cost before and after; a new
+   plane with nothing on it is named as not priced. The allowance is
+   not carried to a plane the program made: nobody gave it one.
+5. **A plane's allowance and any line on its roof are named**, whatever
+   the line is measured by (a roofer's line by the SQ typed as a
+   number), in call 476's words for the same work in different words.
+6. **What is counted twice is said where it is caused and wherever the
+   price goes out**: in the reply of the step that makes it; on the
+   CSV, the workbook and the PM's sheet as on the estimate; and to the
+   builder when a proposal or an owner's page is written with it in the
+   price (the reply, not the owner's page).
+7. **A workbook brought back as a prior estimate brings its allowances
+   back**, or names each it could not read with its dollars. A job
+   compared with its own sheet shows no difference.
+8. **Suppliers side by side stays** for lines under an allowance,
+   under a heading that says they are not in the price.
+9. **`show` says which carries**, the allowance or the lines; `price`'s
+   total of allowances is the estimate's, or says what it adds.
+10. **A thing set down takes an allowance, each** (a light fixture, a
+   plumbing fixture, an appliance, a cabinet): the commonest allowance
+   there is (AIA A201-2017 3.8, materials and equipment delivered at
+   the site; `record/research/survey-after-bid-1216.md`). `set <thing>
+   allowance 450` is $450.00 each.
+11. **Smaller, all in:** the new sentences carry the certainty mark
+   the estimate has (~$1,440.00); "nothing prices it now" is not said
+   when a roof's line does; a roof at $0.00 is not "counted twice
+   ($0.00)"; an assembly changed on a thing carried by lines says what
+   came in as well as what went out; a job whose only priced thing has
+   its allowance not carried says so on the estimate; the refusal that
+   advises `--order` advises what `line` takes (with 464L).
+12. **Owed elsewhere:** `walls carry lines` and a total of the
+   differences on the recap (464M); a carry control in the window
+   (464M); allowances in `docs/using.md` (480A).
