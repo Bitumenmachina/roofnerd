@@ -1,0 +1,1025 @@
+diff --git a/crates/cli/tests/call234m.rs b/crates/cli/tests/call234m.rs
+index d19218b..738b8c8 100644
+--- a/crates/cli/tests/call234m.rs
++++ b/crates/cli/tests/call234m.rs
+@@ -166,6 +166,13 @@ fn one_row_that_cannot_be_read_brings_nothing_in_and_is_named() {
+     whole(&mut table);
+     fill(&mut table, &format!("{} elevation", n["GROUND"]), "same");
+     fill(&mut table, &format!("{} level height", n["GROUND"]), "about nine feet");
++    // Call 461 point 4: beside a row that reads, the one that does not is named and the good one is taken. (Before, both were refused.)
++    write_csv(&dir.join("both.csv"), &table);
++    std::fs::copy(dir.join("job.json"), dir.join("both.json")).unwrap();
++    let said = ok(&dir, &["import", "field-sheet", "both.json", "both.csv"]);
++    assert!(said.contains("level height) not taken: \"about nine feet\"") && said.contains("1 row taken, 1 not taken."), "{said}");
++    // Alone, it brings nothing in.
++    fill(&mut table, &format!("{} elevation", n["GROUND"]), "");
+     write_csv(&dir.join("bad.csv"), &table);
+     let why = refused(&dir, &["import", "field-sheet", "job.json", "bad.csv"]);
+     assert!(why.contains("row ") && why.contains("level height") && why.contains("nothing was brought in"), "{why}");
+diff --git a/crates/files/src/bring.rs b/crates/files/src/bring.rs
+index 0e7d026..87cb37d 100644
+--- a/crates/files/src/bring.rs
++++ b/crates/files/src/bring.rs
+@@ -123,7 +123,7 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
+             let name = std::path::Path::new(other).file_name().and_then(|n| n.to_str()).unwrap_or(other);
+             let brought = buildos_world::fieldsheet::bring(&mut job, &sheet.rows, &sheet.numbers, name, flags.has("--anyway")).map_err(|why| why.join("\n"))?;
+             // A sheet with nothing filled changes nothing, and the job is not written again.
+-            let changed = !brought.done.is_empty();
++            let changed = !(brought.done.is_empty() && brought.noted.is_empty());
+             let mut said = String::new();
+             for d in &brought.done {
+                 for line in d.lines() {
+@@ -131,8 +131,16 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
+                     said.push('\n');
+                 }
+             }
++            for line in brought.noted.iter().map(|n| &n.said).chain(&brought.not_taken) {
++                said.push_str(line);
++                said.push('\n');
++            }
+             said.push_str(&brought.closing());
+             said.push('\n');
++            if let Some(count) = brought.count_said() {
++                said.push_str(&count);
++                said.push('\n');
++            }
+             told.push_str(&said);
+             Ok(Done { said: told, changed })
+         }
+diff --git a/crates/world/src/fieldsheet.rs b/crates/world/src/fieldsheet.rs
+index 6383e99..b91e250 100644
+--- a/crates/world/src/fieldsheet.rs
++++ b/crates/world/src/fieldsheet.rs
+@@ -8,9 +8,13 @@
+ //!
+ //! In: each row with something As found puts that value Known by the very functions a typed
+ //! measurement goes through (`editing::measure`, `editing::measure_on_line`); nothing about
+-//! what follows is worked out here. All of it or none of it: every row is tried, in order,
+-//! on a copy of the job and every refusal is named by its row; only when none is refused
+-//! are the rows put on the job itself.
++//! what follows is worked out here. Every row is tried, in order, on a copy of the job; the
++//! ones that read are put on the job itself, and each that does not is named by its row and
++//! nothing is taken from it (call 461 point 4). When no row reads, the job is as it was.
++//!
++//! Words that are not a measurement ("24 x 30", "Different unit, 4 ton", "not as drawn") are
++//! the field's note: they are kept in the value's source, its figure and how sure it is stay
++//! as they were, and the list to verify goes on asking for it with the note beside it.
+ //!
+ //! Ours. BIMCraft has no field sheet and no certainty on a value to bring back (a survey of
+ //! its crates for a field sheet, a punch list or a measured value finds nothing to port).
+@@ -26,6 +30,9 @@ use crate::{file, units, view, vif, Cost, Job, Justify};
+ /// headings, not by where its columns lie.
+ pub const HEADINGS: [&str; 10] = ["Where", "What", "What to measure", "The job has", "How sure", "Riding on its question", "As found", "Measured by", "On", "Reference"];
+ 
++/// What a row says to write when the thing is not as drawn.
++const NOT_AS_DRAWN: &str = "If it is not as drawn, write not as drawn and what is there.";
++
+ /// One value to measure.
+ #[derive(Clone, Debug, PartialEq)]
+ pub struct Row {
+@@ -204,6 +211,29 @@ impl Values {
+     }
+ }
+ 
++/// How a note of the field's begins in a value's source, and how it ends. A note has no "; " in it: what follows a floor
++/// or an item is told by a source with none (`editing::measure`).
++const NOTE: &str = "[the field says ";
++
++/// What the field wrote, on one line and with nothing in it that would end the note.
++fn plain_words(words: &str) -> String {
++    words.split_whitespace().collect::<Vec<_>>().join(" ").replace('[', "(").replace(']', ")").replace(';', ",")
++}
++
++/// The source with the field's words put to it, once however often the same words come in.
++fn with_note(source: &str, words: &str, from: &str) -> String {
++    let begins = format!("{NOTE}\"{}\" (", plain_words(words));
++    if source.contains(&begins) {
++        return source.to_string();
++    }
++    format!("{source} {begins}{})]", plain_words(from))
++}
++
++/// The field's notes in a value's source, each as a sentence about that value (`label` as the screen names it).
++pub(crate) fn notes_said(label: &str, source: &str) -> Vec<String> {
++    source.split(NOTE).skip(1).filter_map(|rest| rest.split_once(']')).map(|(note, _)| format!("On {}, the field says {note}.", vif::to_do_word(label))).collect()
++}
++
+ /// The sheet for a job: its verify-in-field list, a row for each value a tape or a laser can answer.
+ pub fn make(job: &mut Job) -> Sheet {
+     let list = vif::vif(job);
+@@ -249,16 +279,20 @@ pub fn make(job: &mut Job) -> Sheet {
+                 continue;
+             };
+             let to_do = match &target {
+-                Target::Line { line, name, .. } => format!("Measure the quantity of the line \"{line}\" ({}), with its unit, like 72 SF.", name.replace('_', " ")),
++                Target::Line { line, name, .. } => format!("Measure the quantity of the line \"{line}\" ({}), with its unit, like 72 SF. {NOT_AS_DRAWN}", name.replace('_', " ")),
+                 Target::Value { label, .. } if *length => {
+                     let mut said = format!("Measure {}, with its unit.", vif::to_do_word(label));
+                     if label.starts_with("height above its level") && q.kind.is_segment() {
+                         said.push_str(" Put bottom, center or top before the reading to say where it was shot to.");
+                     }
++                    said.push(' ');
++                    said.push_str(NOT_AS_DRAWN);
+                     said
+                 }
+-                Target::Value { label, .. } => format!("Check {}. Write same if it is as drawn.", vif::to_do_word(label)),
++                Target::Value { label, .. } => format!("Check {}. Write same if it is as drawn. {NOT_AS_DRAWN}", vif::to_do_word(label)),
+             };
++            // What the field has said of it already goes out with it.
++            let to_do = std::iter::once(to_do).chain(notes_said(label, &has.source)).collect::<Vec<_>>().join(" ");
+             rows.push(Row { where_said: where_said.clone(), what: what.clone(), to_do, had: has.text, how_sure: has.status, dollars: q.dollars, reference: reference_of(&target) });
+             made += 1;
+         }
+@@ -316,10 +350,23 @@ impl Done {
+     }
+ }
+ 
++/// A row whose words were kept as the field's note.
++#[derive(Clone, Debug, PartialEq)]
++pub struct Noted {
++    pub number: usize,
++    pub reference: String,
++    /// The reply for this row.
++    pub said: String,
++}
++
+ /// What was brought in.
+ #[derive(Clone, Debug, PartialEq)]
+ pub struct Brought {
+     pub done: Vec<Done>,
++    /// Rows that say the thing is not as drawn, in words: the value is as it was, with the words in its source.
++    pub noted: Vec<Noted>,
++    /// Rows nothing was taken from, each named with what was written and why, in one line.
++    pub not_taken: Vec<String>,
+     /// Rows with a reference and nothing As found: nothing was done with them.
+     pub blank: usize,
+     /// Questions still to verify in the field, and what rides on them.
+@@ -353,6 +400,19 @@ impl Brought {
+         };
+         format!("{measured}{blank}; {left}{riding}.")
+     }
++
++    /// How many rows were taken and how many were not; None for a sheet that read whole.
++    pub fn count_said(&self) -> Option<String> {
++        if self.noted.is_empty() && self.not_taken.is_empty() {
++            return None;
++        }
++        let kept = match self.noted.len() {
++            0 => String::new(),
++            1 => ", 1 kept as a note".to_string(),
++            n => format!(", {n} kept as notes"),
++        };
++        Some(format!("{} taken{kept}, {} not taken.", view::so_many(self.done.len(), "row"), self.not_taken.len()))
++    }
+ }
+ 
+ /// A column of the sheet's headings, by its heading (capitals and spaces do not matter).
+@@ -389,9 +449,49 @@ fn civil(days: i64) -> String {
+ enum Found {
+     Same,
+     Length(String, Option<Justify>),
++    /// Words that are not a measurement.
++    Note(String),
++}
++
++/// Whether what was written is the field saying how the thing is, and not a reading someone meant to give. A figure with a
++/// unit of measure ("about nine feet", "10 ft") is a reading, read or refused as one, unless the words say it is not as drawn;
++/// a figure alone is a reading with no unit. Every other word is a note, and so is a size ("24 x 30", "24 in x 30 in").
++fn is_note(text: &str) -> bool {
++    // The words, with a figure parted from what is written against it: 24in is 24 and in, 24x30 is 24, x and 30.
++    let mut words: Vec<String> = Vec::new();
++    let sort = |c: char| if c.is_ascii_digit() || matches!(c, '.' | '/') { 0 } else if c.is_alphabetic() { 1 } else { 2 };
++    let mut last = 3;
++    for c in text.to_lowercase().chars().map(|c| if c == '×' { 'x' } else { c }) {
++        if c.is_whitespace() {
++            last = 3;
++            continue;
++        }
++        if sort(c) != last {
++            words.push(String::new());
++        }
++        last = sort(c);
++        words.last_mut().expect("a word was begun").push(c);
++    }
++    let figure = |w: &String| w.starts_with(|c: char| c.is_ascii_digit());
++    if !words.iter().any(|w| w.starts_with(char::is_alphabetic)) {
++        return false;
++    }
++    if words.iter().any(|w| matches!(w.as_str(), "not" | "no" | "different" | "wrong" | "changed" | "moved" | "missing" | "gone")) {
++        return true;
++    }
++    if words.iter().enumerate().any(|(i, w)| w == "x" && words[..i].iter().any(figure) && words.get(i + 1).is_some_and(figure)) {
++        return true;
++    }
++    let unit = words.iter().enumerate().any(|(i, w)| match w.as_str() {
++        "ft" | "foot" | "feet" | "inch" | "inches" => true,
++        "in" | "sf" | "lf" | "sq" | "square" | "squares" | "cy" | "cu" | "lin" | "ea" | "each" | "yd" | "mm" | "cm" | "m" => i > 0 && figure(&words[i - 1]),
++        w => (w.starts_with('\'') || w.starts_with('"')) && i > 0 && figure(&words[i - 1]),
++    });
++    !unit
+ }
+ 
+-fn read_found(text: &str) -> Result<Found, String> {
++/// `has` is what the job has for the value the row asks for.
++fn read_found(text: &str, has: &Has) -> Result<Found, String> {
+     let text = text.trim();
+     if text.starts_with("a date or a time") {
+         return Err("the workbook turned what was written into a date. Write it as a length with its unit (8 ft 6 in), and format the cell as text".to_string());
+@@ -399,6 +499,10 @@ fn read_found(text: &str) -> Result<Found, String> {
+     if text.eq_ignore_ascii_case("same") || text.eq_ignore_ascii_case("as drawn") {
+         return Ok(Found::Same);
+     }
++    // A count needs no unit written: the row asks how many.
++    if has.unit == "EA" && !text.is_empty() && text.chars().all(|c| c.is_ascii_digit()) {
++        return Ok(Found::Length(format!("{text} EA"), None));
++    }
+     // What a run's height was shot to, before the reading or after it, as the window takes it.
+     let line = |w: &&str| match w.to_ascii_lowercase().as_str() {
+         "bottom" => Some(Justify::Bottom),
+@@ -419,6 +523,10 @@ fn read_found(text: &str) -> Result<Found, String> {
+     if reading.is_empty() {
+         return Err("it says where a height was shot to and gives no length".to_string());
+     }
++    let reads = units::parse_length(&reading).is_ok() || units::read_measure(&reading, true).is_some_and(|r| r.is_ok());
++    if !reads && is_note(text) {
++        return Ok(Found::Note(text.to_string()));
++    }
+     Ok(Found::Length(reading, to))
+ }
+ 
+@@ -441,6 +549,68 @@ struct Plan {
+     source: String,
+ }
+ 
++/// A row whose words are to be kept.
++struct Words {
++    number: usize,
++    reference: String,
++    target: Target,
++    words: String,
++    /// Who, when, and which row of which sheet.
++    from: String,
++}
++
++/// Put the field's words on the values they are of: each value's source takes them, and nothing else of the job is touched.
++/// What could not be kept comes back by its place in `notes`, with why.
++///
++/// Where the job's file keeps a value is asked of the screen's own rows and not listed here a second time: on a copy every
++/// value of the thing is given a source that is its place in the file, and the row the screen shows under the value's name
++/// then says which place that is.
++fn put_notes(job: &mut Job, notes: &[Words]) -> Result<Vec<(usize, String)>, String> {
++    let mut failed = Vec::new();
++    if notes.is_empty() {
++        return Ok(failed);
++    }
++    let unread = |e: serde_json::Error| format!("the job could not be read back: {e}");
++    let mut real: serde_json::Value = serde_json::from_str(&file::save(job)).map_err(unread)?;
++    let mut copy = real.clone();
++    let things: BTreeSet<&str> = notes.iter().map(|n| n.target.path()).collect();
++    for (i, entry) in copy["data"].as_array_mut().into_iter().flatten().enumerate() {
++        if entry["path"].as_str().is_some_and(|p| things.contains(p)) {
++            place_as_source(entry, &format!("/data/{i}"));
++        }
++    }
++    let (mut copy, _) = file::load(&copy.to_string())?;
++    let places = Values::of(&mut copy);
++    for (i, n) in notes.iter().enumerate() {
++        let source = places.has(&mut copy, &n.target).and_then(|h| real.pointer_mut(&h.source));
++        match source {
++            Some(serde_json::Value::String(s)) => *s = with_note(s, &n.words, &n.from),
++            _ => failed.push((i, "a note cannot be kept on this value".to_string())),
++        }
++    }
++    *job = file::load(&real.to_string())?.0;
++    Ok(failed)
++}
++
++/// Give every value under `v` its own place in the file as its source.
++fn place_as_source(v: &mut serde_json::Value, at: &str) {
++    match v {
++        serde_json::Value::Object(m) => {
++            let value = m.contains_key("status") && m.get("source").is_some_and(|s| s.is_string());
++            for (k, x) in m.iter_mut() {
++                let here = format!("{at}/{}", k.replace('~', "~0").replace('/', "~1"));
++                if value && k == "source" {
++                    *x = serde_json::Value::String(here);
++                } else {
++                    place_as_source(x, &here);
++                }
++            }
++        }
++        serde_json::Value::Array(a) => a.iter_mut().enumerate().for_each(|(i, x)| place_as_source(x, &format!("{at}/{i}"))),
++        _ => {}
++    }
++}
++
+ fn put_on(job: &mut Job, plan: &Plan) -> Result<editing::Measured, String> {
+     let reading = match &plan.reading {
+         Some((text, _)) => Reading::Length(text),
+@@ -487,8 +657,9 @@ fn clash_said(before: &Option<Vec<clash::Clash>>, after: &Option<Vec<clash::Clas
+ }
+ 
+ /// Bring the rows of a filled sheet in. `table` is the sheet as read (`buildos_sheets::Sheet::rows`), `numbers` each row's
+-/// number in its file, `name` what the file is called (it is written into each measurement's source). All of it or none of it:
+-/// on any refusal the job is as it was and every refusal comes back, each named by its row.
++/// number in its file, `name` what the file is called (it is written into each measurement's source). A row that reads is
++/// taken, words that are not a measurement are kept as a note, and a row that does not read is named and nothing of it is
++/// taken. When no row is taken the job is as it was and every refusal comes back, each named by its row.
+ pub fn bring(job: &mut Job, table: &[Vec<String>], numbers: &[usize], name: &str, anyway: bool) -> Result<Brought, Vec<String>> {
+     let head = field_sheet_head(table)
+         .ok_or_else(|| vec!["this is not a field sheet: no row of it has the headings Reference and As found".to_string()])?;
+@@ -500,7 +671,13 @@ pub fn bring(job: &mut Job, table: &[Vec<String>], numbers: &[usize], name: &str
+     let mut refused: Vec<String> = Vec::new();
+     let mut blank = 0;
+     let mut filled: Vec<Filled> = Vec::new();
+-    let mut seen: BTreeMap<String, usize> = BTreeMap::new();
++    // Which rows are filled for each value: where two are, neither is taken, for nothing says which is right.
++    let mut rows_for: BTreeMap<String, Vec<usize>> = BTreeMap::new();
++    for (i, row) in table.iter().enumerate().skip(head + 1).filter(|(_, row)| !cell(row, Some(c_found)).is_empty()) {
++        if let Ok(t) = parse_reference(&cell(row, Some(c_ref))) {
++            rows_for.entry(reference_of(&t)).or_default().push(numbers.get(i).copied().unwrap_or(i + 1));
++        }
++    }
+     for (i, row) in table.iter().enumerate().skip(head + 1) {
+         let number = numbers.get(i).copied().unwrap_or(i + 1);
+         let (reference, found) = (cell(row, Some(c_ref)), cell(row, Some(c_found)));
+@@ -511,22 +688,21 @@ pub fn bring(job: &mut Job, table: &[Vec<String>], numbers: &[usize], name: &str
+             continue;
+         }
+         if reference.is_empty() {
+-            refused.push(format!("row {number}: has something as found ({found}) and no reference: it cannot be told which value it measures"));
++            refused.push(format!("row {number}: not taken: \"{found}\" has no reference: it cannot be told which value it measures"));
+             continue;
+         }
+         let target = match parse_reference(&reference) {
+             Ok(t) => t,
+             Err(why) => {
+-                refused.push(format!("row {number}: {why}"));
++                refused.push(format!("row {number}: not taken: \"{found}\": {why}"));
+                 continue;
+             }
+         };
+         let key = reference_of(&target);
+-        if let Some(first) = seen.get(&key) {
+-            refused.push(format!("row {number}: measures the same value as row {first} ({key}); one row for each value"));
++        if let Some(other) = rows_for.get(&key).and_then(|all| all.iter().find(|n| **n != number)) {
++            refused.push(format!("row {number} ({key}) not taken: \"{found}\" measures the same value as row {other}; one row for each value"));
+             continue;
+         }
+-        seen.insert(key, number);
+         let had = c_had.map(|_| cell(row, c_had));
+         let how = c_how.map(|_| cell(row, c_how));
+         filled.push(Filled { number, reference, target, had, how, found, by: cell(row, c_by), on: day_said(&cell(row, c_on)), });
+@@ -535,17 +711,23 @@ pub fn bring(job: &mut Job, table: &[Vec<String>], numbers: &[usize], name: &str
+     // What each row says, read against the job as it stands now, before any row is put on it.
+     let values = Values::of(job);
+     let mut plans: Vec<Plan> = Vec::new();
++    let mut words: Vec<Words> = Vec::new();
++    // A refusal says what was written once: a reading's own refusal quotes it already.
++    let not_taken = |number: usize, who: &str, found: &str, why: &str| {
++        let quoted = format!("\"{}\"", found.trim());
++        if why.starts_with(&quoted) || why.starts_with(&format!("{:?}", found.trim())) { format!("row {number} ({who}) not taken: {why}") } else { format!("row {number} ({who}) not taken: {quoted}: {why}") }
++    };
+     for f in &filled {
+         let who = &f.reference;
+         let Some(has) = values.has(job, &f.target) else {
+             let why = if job.find(f.target.path()).is_none() { format!("the job has no {}", f.target.path()) } else { format!("{} has no value like that to measure", f.target.path()) };
+-            refused.push(format!("row {} ({who}): {why}", f.number));
++            refused.push(not_taken(f.number, who, &f.found, &why));
+             continue;
+         };
+-        let found = match read_found(&f.found) {
++        let found = match read_found(&f.found, &has) {
+             Ok(x) => x,
+             Err(why) => {
+-                refused.push(format!("row {} ({who}): {why}", f.number));
++                refused.push(not_taken(f.number, who, &f.found, &why));
+                 continue;
+             }
+         };
+@@ -557,7 +739,9 @@ pub fn bring(job: &mut Job, table: &[Vec<String>], numbers: &[usize], name: &str
+         let status = status_said(has.status);
+         let unchanged = stamp.as_ref().is_some_and(|(h, k)| h.split_whitespace().collect::<Vec<_>>() == has.text.split_whitespace().collect::<Vec<_>>() && k.eq_ignore_ascii_case(status));
+         let (reading, agrees_now) = match &found {
+-            Found::Same => (None, false),
++            // Marked Known since at the very figure the sheet went out with (this sheet brought in before, or another hand): the same again.
++            Found::Same => (None, has.status == Status::Known && f.had.as_ref().is_some_and(|h| h.split_whitespace().eq(has.text.split_whitespace()))),
++            Found::Note(_) => (None, false),
+             Found::Length(text, to) => (Some((text.clone(), *to)), agrees(&has, text)),
+         };
+         let mut reading = reading;
+@@ -572,11 +756,21 @@ pub fn bring(job: &mut Job, table: &[Vec<String>], numbers: &[usize], name: &str
+                 None => "no figure of its own (it has no The job has and How sure columns)".to_string(),
+             };
+             let since = if has.status == Status::Known { " It has been measured since the sheet went out." } else { "" };
+-            refused.push(format!("row {} ({who}): {}, and it says {}.{since} It is not put over what the job has without --anyway", f.number, how_said(&had), f.found.trim()));
++            refused.push(not_taken(f.number, who, &f.found, &format!("{}.{since} It is not put over what the job has without --anyway", how_said(&had))));
+             continue;
+         }
+         if has.status == Status::Known && !agrees_now && !anyway {
+-            refused.push(format!("row {} ({who}): the job has {}, Known ({}); this row says {}. A second measurement that differs is not put over it without --anyway", f.number, has.text, has.source, f.found.trim()));
++            refused.push(not_taken(f.number, who, &f.found, &format!("the job has {}, Known ({}). A second measurement that differs is not put over it without --anyway", has.text, has.source)));
++            continue;
++        }
++        if let Found::Note(said) = &found {
++            // Words are not a measurement: they do not go over one, --anyway or not.
++            if has.status == Status::Known {
++                refused.push(not_taken(f.number, who, &f.found, &format!("the job has {}, Known ({}), and words are not put over a measurement", has.text, has.source)));
++                continue;
++            }
++            let from = [f.by.clone(), f.on.clone(), format!("field sheet {name:?}"), format!("row {}", f.number)].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", ");
++            words.push(Words { number: f.number, reference: f.reference.clone(), target: f.target.clone(), words: said.clone(), from });
+             continue;
+         }
+         let by = if f.by.is_empty() { "measured in the field (the row names no one)".to_string() } else { format!("measured in the field by {}", f.by) };
+@@ -586,26 +780,38 @@ pub fn bring(job: &mut Job, table: &[Vec<String>], numbers: &[usize], name: &str
+ 
+     // In the job's own order, not the sheet's: the same rows come to the same job however the sheet was sorted or cut down.
+     plans.sort_by_key(|p| (p.rank, p.number));
+-    // Each row tried, in order, on a copy; every refusal is kept. Nothing of the job is touched.
+-    if refused.is_empty() && !plans.is_empty() {
+-        match file::load(&file::save(job)) {
+-            Ok((mut trial, _)) => {
+-                for p in &plans {
+-                    if let Err(why) = put_on(&mut trial, p) {
+-                        refused.push(format!("row {} ({}): {why}", p.number, p.reference));
+-                    }
+-                }
++    // Each row tried, in order, on a copy; every refusal is kept, and its row left out. Nothing of the job is touched.
++    if !(plans.is_empty() && words.is_empty()) {
++        let (mut trial, _) = file::load(&file::save(job)).map_err(|why| vec![format!("the job could not be tried before it was changed: {why}")])?;
++        let written: BTreeMap<usize, &str> = filled.iter().map(|f| (f.number, f.found.as_str())).collect();
++        plans.retain(|p| match put_on(&mut trial, p) {
++            Ok(_) => true,
++            Err(why) => {
++                let found = written.get(&p.number).copied().unwrap_or_default();
++                let hint = if found.chars().any(char::is_alphabetic) && p.reading.is_some() { ". To keep the words as a note, write not as drawn before them" } else { "" };
++                refused.push(not_taken(p.number, &p.reference, found, &format!("{why}{hint}")));
++                false
+             }
+-            Err(why) => refused.push(format!("the job could not be tried before it was changed: {why}")),
+-        }
++        });
++        let failed: BTreeMap<usize, String> = put_notes(&mut trial, &words).map_err(|why| vec![why])?.into_iter().collect();
++        let mut at = 0;
++        words.retain(|w| {
++            at += 1;
++            failed.get(&(at - 1)).is_none_or(|why| {
++                refused.push(not_taken(w.number, &w.reference, &w.words, why));
++                false
++            })
++        });
+     }
+-    if !refused.is_empty() {
++    let row_of = |said: &String| said.trim_start_matches("row ").split(|c: char| !c.is_ascii_digit()).next().and_then(|n| n.parse::<usize>().ok()).unwrap_or(usize::MAX);
++    refused.sort_by_key(row_of);
++    if !refused.is_empty() && plans.is_empty() && words.is_empty() {
+         refused.push(format!("nothing was brought in: {}", if refused.len() == 1 { "the row above is refused" } else { "the rows above are refused" }));
+         return Err(refused);
+     }
+ 
+-    // And now on the job itself, all of it or none of it.
+-    let done = editing::all_or_nothing(job, |job| {
++    // And now on the job itself: every row that was tried and read, or none of them.
++    let (done, noted) = editing::all_or_nothing(job, |job| {
+         let mut done = Vec::new();
+         let mut clashes = clash_state(job);
+         let mut price = price_of(job);
+@@ -616,11 +822,29 @@ pub fn bring(job: &mut Job, table: &[Vec<String>], numbers: &[usize], name: &str
+             clashes = now_clashes;
+             price = now_price;
+         }
+-        Ok(done)
++        // The notes last: a value that follows one measured above has its source written again when it does.
++        if let Some((i, why)) = put_notes(job, &words)?.into_iter().next() {
++            return Err(format!("row {} ({}): {why}", words[i].number, words[i].reference));
++        }
++        let mut noted = Vec::new();
++        if !words.is_empty() {
++            let values = Values::of(job);
++            for w in &words {
++                let has = values.has(job, &w.target).ok_or_else(|| format!("row {} ({}): it is no longer in the job", w.number, w.reference))?;
++                let stays = match has.status {
++                    Status::Unknown => "it is still not known, still to verify".to_string(),
++                    Status::Assumed => format!("it stays {}, Assumed, still to verify", has.text),
++                    // A floor that follows the one below, measured on this same sheet.
++                    Status::Known => format!("it is {}, Known by what else this sheet measured", has.text),
++                };
++                noted.push(Noted { number: w.number, reference: w.reference.clone(), said: format!("row {} ({}): noted \"{}\"; {stays}", w.number, w.reference, w.words) });
++            }
++        }
++        Ok((done, noted))
+     })
+     .map_err(|why| vec![why])?;
+     let list = vif::vif(job);
+-    Ok(Brought { done, blank, questions_left: list.questions.len(), riding: list.riding, riding_status: list.riding_status })
++    Ok(Brought { done, noted, not_taken: refused, blank, questions_left: list.questions.len(), riding: list.riding, riding_status: list.riding_status })
+ }
+ 
+ /// The row of a table that has the headings Reference and As found: a field sheet's.
+diff --git a/crates/world/src/vif.rs b/crates/world/src/vif.rs
+index 1381ee5..332fdbf 100644
+--- a/crates/world/src/vif.rs
++++ b/crates/world/src/vif.rs
+@@ -67,7 +67,8 @@ pub struct Question {
+     pub unpriced: usize,
+     /// What the program says of a wall the work opens besides the values to check (call
+     /// 176): what stands on it, and which opening's header is to be sized. Each is a
+-    /// sentence, with what it is worked from.
++    /// sentence, with what it is worked from. And what the field said of a value that is
++    /// not as drawn (call 461 point 4), with who, the day and the sheet.
+     pub also: Vec<String>,
+ }
+ 
+@@ -382,6 +383,19 @@ pub fn vif(job: &mut Job) -> Vif {
+             let status = el.rows.iter().find(|r| r.label == *label).map(|r| r.status).unwrap_or(Status::Unknown);
+             values.push((label.clone(), status, false));
+         }
++        // What the field said of a value that is not as drawn stands beside the question until the value is measured (call
++        // 461 point 4). Added after `identity`: a note moves no dollars.
++        let mut also = also;
++        for (label, _, _) in &values {
++            also.extend(el.rows.iter().filter(|r| !r.derived && r.label == *label).flat_map(|r| crate::fieldsheet::notes_said(label, &r.basis)));
++        }
++        if let Some(cost) = job.find(&el.path).and_then(|e| job.world.get::<Cost>(e)) {
++            for l in &cost.lines {
++                if let Some((name, label, _)) = typed_unsure_named(l) {
++                    also.extend(l.inputs.get(&name).into_iter().flat_map(|v| crate::fieldsheet::notes_said(&label, &v.source)));
++                }
++            }
++        }
+         // Only a line that is itself still in question has anything riding on a
+         // measurement. But where what the thing is (its type, what it is, its size) is
+         // itself to be checked, everything priced on it rides on that check, however
+diff --git a/crates/world/tests/call234m.rs b/crates/world/tests/call234m.rs
+index 7e4edbd..f7a26f6 100644
+--- a/crates/world/tests/call234m.rs
++++ b/crates/world/tests/call234m.rs
+@@ -196,14 +196,21 @@ fn one_figure_that_cannot_be_read_stops_everything_and_is_named_by_its_row() {
+     fill(&mut table, &format!("{} elevation", m.ground), "same");
+     fill(&mut table, &format!("{} level height", m.ground), "about nine feet");
+     let row = 1 + table[1..].iter().position(|r| r[REFERENCE] == format!("{} level height", m.ground)).unwrap();
+-    let why = fieldsheet::bring(&mut m.job, &table, &numbers(&table), "s.csv", false).unwrap_err();
++    // Call 461 point 4: the row that reads is taken, the one that does not is named and nothing is taken from it. (Before, the good
++    // row was refused with it.)
++    let brought = fieldsheet::bring(&mut m.job, &table, &numbers(&table), "s.csv", false).unwrap();
++    let why = &brought.not_taken;
+     assert!(why.iter().any(|w| w.starts_with(&format!("row {}", row + 1)) && w.contains("level height")), "{why:?}");
+-    assert!(why.last().unwrap().contains("nothing was brought in"));
+-    assert_eq!(file::save(&mut m.job), before, "the job is as it was");
+-    // Two bad rows are both named.
++    assert_eq!((brought.done.len(), why.len()), (1, 1));
++    assert_eq!(status_of(&mut m.job, &m.ground, "elevation").1, Status::Known);
++    assert_eq!(status_of(&mut m.job, &m.ground, "level height"), ("9 ft".to_string(), Status::Assumed, "scaled off a made-up plan".to_string()));
++    // With no row that reads, nothing is brought in: two bad rows are both named.
++    let mut m = made();
++    fill(&mut table, &format!("{} elevation", m.ground), "");
+     fill(&mut table, &format!("{} line on the plan", m.duct), "10 ft");
+     let why = fieldsheet::bring(&mut m.job, &table, &numbers(&table), "s.csv", false).unwrap_err();
+     assert_eq!(why.iter().filter(|w| w.starts_with("row ")).count(), 2, "{why:?}");
++    assert!(why.last().unwrap().contains("nothing was brought in"));
+     assert_eq!(file::save(&mut m.job), before);
+ }
+ 
+diff --git a/crates/world/tests/call461f.rs b/crates/world/tests/call461f.rs
+new file mode 100644
+index 0000000..38db3af
+--- /dev/null
++++ b/crates/world/tests/call461f.rs
+@@ -0,0 +1,191 @@
++//! Call 461 point 4 (contract 461F): the field's sheet takes what the field writes. The job is made up: one wall with four
++//! typed lines and a traced heat pump, as in `demos/fieldnotes.md`, whose figures are worked by hand there.
++
++use buildos_world::editing::{self as ed, Entered, Reading, Top};
++use buildos_world::fieldsheet::{self, Brought};
++use buildos_world::value::Status;
++use buildos_world::vif::vif;
++use buildos_world::*;
++
++const KNOWN: Entered = Entered { status: Status::Known, source: "made-up plan" };
++const TRACED: Entered = Entered { status: Status::Assumed, source: "scaled off a made-up plan" };
++
++/// Two levels traced, a wall with a line in SF and a line in EA typed on it, and a duct traced.
++fn made() -> (Job, String, String, String, String) {
++    let mut job = Job::new("Field notes (not a real job)", "test", "test");
++    let ground = ed::storey(&mut job, "ground", "0 ft", "9 ft", TRACED).unwrap();
++    let upper = ed::storey(&mut job, "upper", "9 ft", "8 ft", TRACED).unwrap();
++    let wt = ed::wall_type(&mut job, "wall 6 in", "6 in", KNOWN).unwrap();
++    let wall = ed::walls(&mut job, &ground, &wt, &[[0.0, 0.0], [24.0, 0.0]], false, Top::Level(&upper), KNOWN).unwrap()[0].clone();
++    for (line, measure, price) in [("Patch siding", "60 SF", "$3.00/SF"), ("Shutters", "4 EA", "$50.00/EA")] {
++        job.add_line_measured(&wall, line, measure, Some(Class::Material), false, Status::Assumed, "walked it").unwrap();
++        job.set_on_line(&wall, "unit_cost", Some(line), Some(price), Status::Known, "made-up list").unwrap();
++    }
++    let dt = ed::segment_type(&mut job, "12 x 8", Kind::Duct, "12 in", Some("8 in"), KNOWN).unwrap();
++    let duct = ed::runs(&mut job, &ground, Kind::Duct, &dt, &[[2.0, 8.0], [22.0, 8.0]], "8 ft", None, TRACED).unwrap().remove(0);
++    job.derive();
++    (job, ground, upper, wall, duct)
++}
++
++fn bring(job: &mut Job, table: &[Vec<String>]) -> Result<Brought, Vec<String>> {
++    fieldsheet::bring(job, table, &(1..=table.len()).collect::<Vec<_>>(), "s.csv", false)
++}
++
++fn fill(table: &mut [Vec<String>], reference: &str, found: &str) {
++    let row = table.iter_mut().find(|r| r[9] == reference).unwrap_or_else(|| panic!("no row {reference}"));
++    row[6] = found.to_string();
++    row[7] = "JM".to_string();
++    row[8] = "2026-12-25".to_string();
++}
++
++fn value(job: &mut Job, path: &str, label: &str) -> (String, Status, String) {
++    let el = view::elements(job).into_iter().find(|e| e.path == path).unwrap();
++    let r = el.rows.into_iter().find(|r| r.label == label && !r.derived).unwrap();
++    (r.text, r.status, r.basis)
++}
++
++/// One row filled with `found`: "taken", "noted" or "refused".
++fn one(reference: impl Fn(&(Job, String, String, String, String)) -> String, found: &str) -> &'static str {
++    let mut m = made();
++    let mut table = fieldsheet::make(&mut m.0).table();
++    let reference = reference(&m);
++    fill(&mut table, &reference, found);
++    match bring(&mut m.0, &table) {
++        Ok(b) if b.done.len() == 1 => "taken",
++        Ok(b) if b.noted.len() == 1 => "noted",
++        Ok(b) => panic!("{b:?}"),
++        Err(_) => "refused",
++    }
++}
++
++#[test]
++fn a_reading_is_read_or_refused_and_words_are_kept_as_a_note() {
++    let height = |m: &(Job, String, String, String, String)| format!("{} level height", m.1);
++    for (found, want) in [
++        ("8'10\"1/2", "taken"), ("8 ft 11 in", "taken"), ("same", "taken"), ("as drawn", "taken"),
++        ("9", "refused"), ("about nine feet", "refused"), ("9 ft or so", "refused"), ("9'?", "refused"), ("12 - 6", "refused"), ("-", "refused"),
++        ("24 x 30", "noted"), ("24x30", "noted"), ("24 in x 30 in", "noted"), ("Different unit, 4 ton", "noted"), ("not as drawn", "noted"),
++        ("not as drawn, 10 ft or so", "noted"), ("ask the plumber", "noted"),
++    ] {
++        assert_eq!(one(height, found), want, "{found}");
++    }
++    // A value that is not one length: a length is refused for it, words are kept.
++    let line = |m: &(Job, String, String, String, String)| format!("{} line on the plan", m.4);
++    for (found, want) in [("same", "taken"), ("10 ft", "refused"), ("runs the other side of the beam", "noted"), ("24 x 30", "noted")] {
++        assert_eq!(one(line, found), want, "{found}");
++    }
++}
++
++#[test]
++fn only_a_row_that_counts_reads_without_its_unit() {
++    let shutters = |m: &(Job, String, String, String, String)| format!("{} \"Shutters\" measured", m.3);
++    let siding = |m: &(Job, String, String, String, String)| format!("{} \"Patch siding\" measured", m.3);
++    for (found, want) in [("6", "taken"), ("6 EA", "taken"), ("2.5", "refused"), ("6 SQFT or so", "noted")] {
++        assert_eq!(one(shutters, found), want, "{found}");
++    }
++    assert_eq!(one(siding, "72"), "refused");
++    let mut m = made();
++    let mut table = fieldsheet::make(&mut m.0).table();
++    fill(&mut table, &shutters(&m), "6");
++    bring(&mut m.0, &table).unwrap();
++    let e = m.0.find(&m.3).unwrap();
++    let v = m.0.world.get::<Cost>(e).unwrap().lines[1].inputs["measured"].clone();
++    assert_eq!((v.value, v.unit.as_str(), v.status), (Some(units::Len::One(6.0)), "EA", Status::Known));
++}
++
++#[test]
++fn a_note_changes_the_source_of_its_own_value_and_nothing_else_of_the_job() {
++    let mut m = made();
++    let before = file::save(&mut m.0);
++    let was = value(&mut m.0, &m.4, "line on the plan");
++    let mut table = fieldsheet::make(&mut m.0).table();
++    // What would end the note, or a floor's following, is not left in it.
++    fill(&mut table, &format!("{} line on the plan", m.4), "over a foot [see photo]; not as drawn");
++    let brought = bring(&mut m.0, &table).unwrap();
++    assert_eq!((brought.done.len(), brought.noted.len(), brought.not_taken.len()), (0, 1, 0));
++    let now = value(&mut m.0, &m.4, "line on the plan");
++    assert_eq!((&now.0, now.1), (&was.0, Status::Assumed));
++    assert!(now.2.starts_with(&format!("{} [the field says \"over a foot (see photo), not as drawn\" (JM, 2026-12-25, field sheet", was.2)), "{}", now.2);
++    let after = file::save(&mut m.0);
++    let moved: Vec<(&str, &str)> = before.lines().zip(after.lines()).filter(|(a, b)| a != b).collect();
++    assert_eq!((before.lines().count(), moved.len()), (after.lines().count(), 1), "{moved:?}");
++    // The same sheet again writes nothing twice.
++    bring(&mut m.0, &table).unwrap();
++    assert_eq!(file::save(&mut m.0), after);
++    // The list asks still, with the words beside it, until it is measured.
++    let list = |job: &mut Job| vif(job).questions.iter().map(|q| q.to_do()).collect::<Vec<_>>().join("\n");
++    assert!(list(&mut m.0).contains("On its line on the plan, the field says \"over a foot"), "{}", list(&mut m.0));
++    ed::measure(&mut m.0, &m.4, "line on the plan", Reading::Same, None, "KT on site").unwrap();
++    assert!(!list(&mut m.0).contains("the field says"));
++}
++
++#[test]
++fn a_note_on_a_floor_that_follows_the_one_below_is_kept_when_that_one_is_measured() {
++    let mut m = made();
++    let mut table = fieldsheet::make(&mut m.0).table();
++    fill(&mut table, &format!("{} level height", m.1), "8'10\"1/2");
++    fill(&mut table, &format!("{} elevation", m.1), "same");
++    fill(&mut table, &format!("{} elevation", m.2), "not as drawn");
++    let brought = bring(&mut m.0, &table).unwrap();
++    assert_eq!((brought.done.len(), brought.noted.len()), (2, 1));
++    // 8 ft 10 1/2 in is 8.875 ft: a Known floor and a Known height make the floor above Known. The words are kept and the reply says so.
++    assert!(brought.noted[0].said.contains("it is 8.875 ft, Known by what else this sheet measured"), "{}", brought.noted[0].said);
++    let upper = value(&mut m.0, &m.2, "elevation");
++    assert_eq!((upper.0.as_str(), upper.1), ("8.875 ft", Status::Known));
++    assert!(upper.2.contains("the field says \"not as drawn\""), "{}", upper.2);
++    // It goes on following the floor below.
++    ed::measure(&mut m.0, &m.1, "level height", Reading::Length("8 ft"), None, "KT").unwrap();
++    assert_eq!(value(&mut m.0, &m.2, "elevation").0, "8 ft");
++}
++
++#[test]
++fn a_note_goes_on_a_typed_line_and_never_over_a_measurement() {
++    let mut m = made();
++    let reference = format!("{} \"Patch siding\" measured", m.3);
++    let mut table = fieldsheet::make(&mut m.0).table();
++    fill(&mut table, &reference, "different siding altogether");
++    let brought = bring(&mut m.0, &table).unwrap();
++    assert!(brought.noted[0].said.contains("it stays 60 SF, Assumed"), "{}", brought.noted[0].said);
++    assert!(vif(&mut m.0).questions.iter().any(|q| q.to_do().contains("On \"Patch siding\" (60 SF), the field says \"different siding altogether\"")));
++    // Measured since: words do not make it less than Known, with --anyway or without.
++    ed::measure_on_line(&mut m.0, &m.3, "Patch siding", "measured", Reading::Length("72 SF"), "KT").unwrap();
++    let after = file::save(&mut m.0);
++    for anyway in [false, true] {
++        let why = fieldsheet::bring(&mut m.0, &table, &(1..=table.len()).collect::<Vec<_>>(), "s.csv", anyway).unwrap_err();
++        assert!(why.last().unwrap().contains("nothing was brought in"), "{why:?}");
++        assert_eq!(file::save(&mut m.0), after);
++    }
++}
++
++#[test]
++fn two_rows_for_one_value_are_both_left_and_the_rest_are_taken() {
++    let mut m = made();
++    let mut table = fieldsheet::make(&mut m.0).table();
++    let height = format!("{} level height", m.1);
++    fill(&mut table, &height, "8 ft 10 in");
++    let mut twice = table.iter().find(|r| r[9] == height).unwrap().clone();
++    twice[6] = "8 ft 11 in".to_string();
++    table.push(twice);
++    fill(&mut table, &format!("{} type", m.4), "same");
++    let brought = bring(&mut m.0, &table).unwrap();
++    assert_eq!((brought.done.len(), brought.not_taken.len()), (1, 2), "{:?}", brought.not_taken);
++    assert_eq!(value(&mut m.0, &m.1, "level height").1, Status::Assumed);
++}
++
++#[test]
++fn every_row_of_the_made_up_whole_house_can_take_a_note() {
++    let mut job = sample::house_priced();
++    let price = view::estimate(&mut job).price;
++    let sheet = fieldsheet::make(&mut job);
++    let mut table = sheet.table();
++    for r in table.iter_mut().skip(1).filter(|r| !r[9].is_empty()) {
++        r[6] = "not as drawn".to_string();
++    }
++    let brought = bring(&mut job, &table).unwrap();
++    assert_eq!((brought.noted.len(), brought.not_taken.len()), (sheet.rows.len(), 0), "{:?}", brought.not_taken);
++    let after = view::estimate(&mut job).price;
++    assert_eq!((after.value, after.status), (price.value, price.status));
++    let again = fieldsheet::make(&mut job);
++    assert_eq!(again.rows.iter().map(|r| (&r.reference, &r.had, r.how_sure)).collect::<Vec<_>>(), sheet.rows.iter().map(|r| (&r.reference, &r.had, r.how_sure)).collect::<Vec<_>>());
++    assert!(again.rows.iter().all(|r| r.to_do.contains("the field says \"not as drawn\"")));
++}
+diff --git a/demos/README.md b/demos/README.md
+index b66ce48..e334929 100644
+--- a/demos/README.md
++++ b/demos/README.md
+@@ -30,7 +30,8 @@ demos/tools-feel.sh        # how tools feel, the model's side: a change tried an
+ demos/plan.sh              # a plan laid under a level, given its scale from one dimension and traced over, at the command line
+ demos/field.sh             # what is measured on site put on a traced job: the floor above moves and the price with it, one clash clears, one becomes a finding
+ demos/fieldw.sh            # the same in the window, each reading typed as a laser in keyboard mode types it; pictures in demos/captured/field
+-demos/field-sheet.sh       # the same measurements made by file: the list to verify written as a sheet to fill (a row for each value, by dollars, each with its own reference), filled and brought back, each row setting its value Known as a typed one does; a sheet cut down and put in another order, a figure that cannot be read (nothing brought in, the row named), a value changed since the sheet went out (refused unless --anyway), a second sheet that differs
++demos/field-sheet.sh       # the same measurements made by file: the list to verify written as a sheet to fill (a row for each value, by dollars, each with its own reference), filled and brought back, each row setting its value Known as a typed one does; a sheet cut down and put in another order, a figure that cannot be read (the row named, the others taken), a value changed since the sheet went out (refused unless --anyway), a second sheet that differs
++demos/fieldnotes.sh       # what the field writes on that sheet (call 461; demos/fieldnotes.md): eight rows filled, five taken, two that say it is not as drawn kept as the field's notes with the value still Assumed, one that cannot be read named; the price moved by the five only
+ demos/div.sh               # sixteen divisions: a whole house's lines in all sixteen, the recap by division, and the workbook's Divisions sheet
+ demos/library.sh           # the starter assemblies: no price in them, a house's takeoff in fourteen divisions, three prices by division
+ demos/partwork.sh          # work on part of a thing typed as a measure ("60 SF", with how sure and where from) and the starter assembly "Take down a partition", each against a figure worked by hand
+diff --git a/demos/field-sheet.sh b/demos/field-sheet.sh
+index c8a4ae8..474b628 100755
+--- a/demos/field-sheet.sh
++++ b/demos/field-sheet.sh
+@@ -123,11 +123,17 @@ says "$T/out.txt" "5 values were measured"
+ same_file "$T/a.txt" "$T/b.txt" "a cut sheet came to another estimate"
+ 
+ echo
+-echo "== 5. One row with \"about nine feet\" brings nothing in =="
++echo "== 5. One row with \"about nine feet\": the good row beside it is taken (call 461 point 4), and alone it brings nothing in =="
+ fresh "$J"
+ cp "$T/sheet.csv" "$T/bad.csv"
+-fill "$T/bad.csv" "$GROUND elevation" "same"
+ fill "$T/bad.csv" "$GROUND level height" "about nine feet"
++cp "$T/bad.csv" "$T/both.csv"
++fill "$T/both.csv" "$GROUND elevation" "same"
++"$P" import field-sheet "$J" "$T/both.csv" > "$T/out.txt"
++says "$T/out.txt" "($GROUND level height) not taken: \"about nine feet\""
++says "$T/out.txt" "the price is \$615.86, as it was"
++says "$T/out.txt" "1 row taken, 1 not taken."
++fresh "$J"
+ refused "level height" "$P" import field-sheet "$J" "$T/bad.csv"
+ "$P" import field-sheet "$J" "$T/bad.csv" > "$T/out.txt" 2>&1 || true
+ says "$T/out.txt" "nothing was brought in"
+diff --git a/demos/fieldnotes.md b/demos/fieldnotes.md
+new file mode 100644
+index 0000000..676044e
+--- /dev/null
++++ b/demos/fieldnotes.md
+@@ -0,0 +1,57 @@
++# What the field writes: a demonstration, written before it is built
++
++Call 461 point 4 (`record/research/judgment-files-1225.md` P1). A field sheet comes
++back with eight rows filled: five that read, one that does not, and two that say the
++thing is not as drawn. Before, one of the last three refused all eight. The script is
++`demos/fieldnotes.sh`. The job is made up.
++
++## The job, by hand
++
++One wall, 24 ft by 9 ft, Known, with four lines typed on it, each Assumed ("walked
++it"). One heat pump, traced, all of it Assumed: what it is, its position, its height
++and its size (36 x 36 x 30 in), with one line of 1 EA, Known. Prices are Known.
++Overhead 10 %, then profit 10 %: the price is the job cost x 1.21.
++
++| Line | Now | Price | Comes to | As found | Comes to |
++|---|---|---|---|---|---|
++| Patch siding | 60 SF | $3.00 | $180.00 | `72 SF` | $216.00 |
++| Corner trim | 24 LF | $2.00 | $48.00 | `30 LF` | $60.00 |
++| Shutters | 4 EA | $50.00 | $200.00 | `6` | $300.00 |
++| Soffit repair | 40 SF | $5.00 | $200.00 | `about 40 SF` | $200.00, not taken |
++| Heat pump, set | 1 EA | $400.00 | $400.00 | | $400.00 |
++| Job cost | | | $1,028.00 | | $1,176.00 |
++| Price (x 1.21) | | | $1,243.88 | | $1,422.96 |
++
++The three measured lines add $36.00 + $12.00 + $100.00 = $148.00 of cost, $179.08 of
++price: 1,243.88 + 179.08 = 1,422.96.
++
++The heat pump's four rows: position `same`, height `same`, what it is
++`Different unit, 4 ton`, size `24 x 30`.
++
++## What must be so
++
++1. Five rows are taken: siding, trim, shutters, position, height. Each is Known and
++   its source names the sheet and the row. `6` on the shutters is 6 EA: the row counts.
++2. Two are kept as the field's notes. What the pump is and its size keep their
++   figures and stay Assumed; the source of each has the field's words, who, the day
++   and the sheet.
++3. One is not taken: `about 40 SF` is named by its row, with what was written and why.
++   The soffit is 40 SF, Assumed, and its source is as it was.
++4. The price is $1,422.96: moved by the five and by nothing else.
++5. The reply ends: 5 rows taken, 2 kept as notes, 1 not taken.
++6. Two questions are left, with the soffit's $200.00 and the pump's $400.00 riding:
++   $600.00. The pump's question has both notes beside it, on the list and on the
++   sheet to print.
++7. The same sheet brought in again, as it is after its one bad row is put right
++   (`41 SF`): the five are found the same again, no note is written twice, the soffit
++   is 41 SF, $205.00. Job cost $1,181.00, price $1,429.01.
++8. The pump is then measured the way a typed reading is ("same" for its size): that
++   value is Known and its note is off the list.
++9. A sheet of which no row reads brings nothing in, and the job is byte for byte what
++   it was. So does a bare `9` where a length is asked: only a count reads without its
++   unit.
++10. The sheet's own line says what to write when it is not as drawn, and a sheet that
++    reads whole says no more than it did.
++
++"24 x 30" is kept as words: no row of the sheet asks two sizes. A width and a height
++are a row each, and the size of a placed thing is three.
+diff --git a/demos/fieldnotes.sh b/demos/fieldnotes.sh
+new file mode 100755
+index 0000000..7f7ea27
+--- /dev/null
++++ b/demos/fieldnotes.sh
+@@ -0,0 +1,138 @@
++#!/usr/bin/env bash
++# What the field writes on its sheet (call 461 point 4; demos/fieldnotes.md has the figures worked by hand): eight rows filled, five
++# that read, two that say it is not as drawn, one that cannot be read. The five are taken, the two are kept as the field's notes with
++# the value still Assumed, the one is named, and the price moves by the five only: $1,243.88 to $1,422.96.
++# Run from the repository root:  demos/fieldnotes.sh
++# Every step fails the script if the program does not say what the step expects.
++set -euo pipefail
++cd "$(dirname "$0")/.."
++if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
++P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"
++T="$(mktemp -d)"
++trap 'rm -rf "$T"' EXIT
++J="$T/job.json"
++says() { grep -qF -- "$2" "$1" || { echo "FAIL: it does not say: $2"; cat "$1"; exit 1; }; printf '    %s\n' "$2"; }
++not_said() { ! grep -qF -- "$2" "$1" || { echo "FAIL: it says: $2"; cat "$1"; exit 1; }; }
++count_is() { local n; n="$(grep -oF -- "$2" "$1" | wc -l)"; [ "$n" = "$3" ] || { echo "FAIL: \"$2\" is there $n times, not $3"; exit 1; }; }
++same_file() { cmp -s "$1" "$2" || { echo "FAIL: $3"; exit 1; }; }
++K=(--status Known --source "made-up plan")
++A=(--status Assumed --source "scaled off a made-up plan")
++made() { sed -E 's/^([a-z]+-[0-9]+).*/\1/' <<<"$1"; }
++priced() { # <thing> <line> <measure> <how sure> <price>
++  "$P" line "$J" "$1" "$2" "$3" --class material --status "$4" --source "walked it" >/dev/null
++  "$P" set "$J" "$1" unit_cost "$5" --line "$2" "${K[@]}" >/dev/null
++}
++# fill <csv> <reference> <as found>
++fill() { python3 -I - "$@" <<'PY'
++import csv, sys
++path, ref, found = sys.argv[1:4]
++rows = list(csv.reader(open(path, newline="", encoding="utf-8")))
++hit = 0
++for r in rows[1:]:
++    if len(r) > 9 and r[9] == ref:
++        r[6:9] = [found, "JM", "2026-12-25"]
++        hit += 1
++assert hit == 1, (ref, hit)
++csv.writer(open(path, "w", newline="", encoding="utf-8"), lineterminator="\n").writerows(rows)
++PY
++}
++
++echo "== 1. The job and its sheet: eight rows, \$1,243.88 =="
++"$P" new "$J" "Field notes (not a real job)" >/dev/null
++G="$(made "$("$P" level "$J" ground --elevation "0 ft" --height "9 ft" "${K[@]}")")"
++WT="$(made "$("$P" type "$J" wall "wall 6 in" --thickness "6 in" "${K[@]}")")"
++W="$("$P" wall "$J" "$G" "$WT" --points "0,0 24,0" --height "9 ft" "${K[@]}" | sed -E 's/^[^:]*: //; s/,.*//')"
++priced "$W" "Patch siding" "60 SF" Assumed '$3.00/SF'
++priced "$W" "Corner trim" "24 LF" Assumed '$2.00/LF'
++priced "$W" "Shutters" "4 EA" Assumed '$50.00/EA'
++priced "$W" "Soffit repair" "40 SF" Assumed '$5.00/SF'
++U="$(made "$("$P" place "$J" "$G" equipment "Heat pump" --at "30,8" --offset "0 ft" --size "3,3,2.5" "${A[@]}")")"
++priced "$U" "Heat pump, set" "1 EA" Known '$400.00/EA'
++"$P" set "$J" job-0001 overhead 10 "${K[@]}" >/dev/null
++"$P" set "$J" job-0001 profit 10 "${K[@]}" >/dev/null
++cp "$J" "$T/start.json"
++"$P" estimate "$J" | tr -s ' ' > "$T/out.txt"
++says "$T/out.txt" "PRICE ~\$1,243.88"
++"$P" export field-sheet "$J" "$T/blank.csv" > "$T/out.txt"
++says "$T/out.txt" "8 rows to measure"
++says "$T/blank.csv" "write not as drawn and what is there"
++
++echo
++echo "== 2. Eight filled: five taken, two kept as notes, one named =="
++cp "$T/blank.csv" "$T/visit.csv"
++fill "$T/visit.csv" "$W \"Patch siding\" measured" "72 SF"
++fill "$T/visit.csv" "$W \"Corner trim\" measured" "30 LF"
++fill "$T/visit.csv" "$W \"Shutters\" measured" "6"
++fill "$T/visit.csv" "$W \"Soffit repair\" measured" "about 40 SF"
++fill "$T/visit.csv" "$U position" "same"
++fill "$T/visit.csv" "$U height above its level" "same"
++fill "$T/visit.csv" "$U what it is" "Different unit, 4 ton"
++fill "$T/visit.csv" "$U size" "24 x 30"
++"$P" import field-sheet "$J" "$T/visit.csv" > "$T/reply.txt"
++says "$T/reply.txt" "\"Shutters\" is 6 EA, measured"
++says "$T/reply.txt" "($W \"Soffit repair\" measured) not taken: \"about 40 SF\""
++count_is "$T/reply.txt" "not taken: " 1
++says "$T/reply.txt" "noted \"Different unit, 4 ton\""
++says "$T/reply.txt" "noted \"24 x 30\""
++says "$T/reply.txt" "5 values were measured"
++says "$T/reply.txt" "2 questions are left to verify in the field, with \$600.00 still riding on them"
++tail -1 "$T/reply.txt" > "$T/last.txt"
++says "$T/last.txt" "5 rows taken, 2 kept as notes, 1 not taken."
++
++echo
++echo "== 3. The price moves by the five only; the three stay Assumed =="
++"$P" estimate "$J" | tr -s ' ' > "$T/out.txt"
++says "$T/out.txt" "PRICE ~\$1,422.96"
++says "$T/out.txt" "Soffit repair ~40.00 SF"
++"$P" show "$J" | tr -s ' ' > "$T/show.txt"
++says "$T/show.txt" "~ size 36 × 36 × 30 in"
++says "$T/show.txt" "~ what it is Heat pump"
++says "$J" 'walked it"'
++says "$J" 'scaled off a made-up plan [the field says \"24 x 30\" (JM, 2026-12-25, field sheet \"visit.csv\", row '
++says "$J" 'measured in the field by JM on 2026-12-25: field sheet \"visit.csv\", row '
++
++echo
++echo "== 4. The list still asks, with the field's words beside it =="
++"$P" vif "$J" > "$T/vif.txt"
++says "$T/vif.txt" "~what it is, ~size"
++says "$T/vif.txt" "On what it is, the field says \"Different unit, 4 ton\" (JM, 2026-12-25"
++says "$T/vif.txt" "On its size, the field says \"24 x 30\" (JM, 2026-12-25"
++"$P" export vif "$J" "$T/vif.csv" >/dev/null
++says "$T/vif.csv" "On its size, the field says"
++"$P" export field-sheet "$J" "$T/next.csv" >/dev/null
++says "$T/next.csv" "On its size, the field says"
++
++echo
++echo "== 5. The one row put right and the same sheet brought in again: 41 SF, \$1,429.01, no note twice =="
++fill "$T/visit.csv" "$W \"Soffit repair\" measured" "41 SF"
++"$P" import field-sheet "$J" "$T/visit.csv" > "$T/reply.txt"
++not_said "$T/reply.txt" "not taken: "
++says "$T/reply.txt" "6 rows taken, 2 kept as notes, 0 not taken."
++"$P" estimate "$J" | tr -s ' ' > "$T/out.txt"
++says "$T/out.txt" "PRICE \$1,429.01"
++count_is "$J" '[the field says \"24 x 30\"' 1
++"$P" measure "$J" "$U" size same --source "KT on site" >/dev/null
++"$P" vif "$J" > "$T/vif.txt"
++says "$T/vif.txt" "Different unit, 4 ton"
++not_said "$T/vif.txt" "24 x 30"
++
++echo
++echo "== 6. A sheet of which no row reads brings nothing in =="
++cp "$T/start.json" "$J"
++cp "$T/blank.csv" "$T/bad.csv"
++fill "$T/bad.csv" "$U height above its level" "9"
++if "$P" import field-sheet "$J" "$T/bad.csv" > "$T/reply.txt" 2>&1; then echo "FAIL: accepted"; cat "$T/reply.txt"; exit 1; fi
++says "$T/reply.txt" "has no unit"
++says "$T/reply.txt" "nothing was brought in"
++same_file "$J" "$T/start.json" "a refused sheet changed the job"
++echo "    the job is byte for byte what it was"
++
++echo
++echo "== 7. A sheet that reads whole says what it did =="
++cp "$T/blank.csv" "$T/good.csv"
++fill "$T/good.csv" "$W \"Patch siding\" measured" "72 SF"
++"$P" import field-sheet "$J" "$T/good.csv" > "$T/reply.txt"
++says "$T/reply.txt" "1 value was measured; 7 rows were blank and left alone; 2 questions are left"
++not_said "$T/reply.txt" "not taken"
++echo
++echo "field notes: PASS"
