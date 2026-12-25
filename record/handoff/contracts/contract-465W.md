@@ -64,6 +64,21 @@ each of the judgment's rows done, left (and why), or another piece's;
 every expectation moved, old > new; every script moved; then ten lines
 to the lead.
 
+**Added by call 490** (`record/research/window-read-1225c.md`), to the
+piece that holds each screen. "Where it came from" over a type's name
+("Lap siding", "Bare", "Double-hung", "A frame and a plain leaf") becomes
+"Type"; the heading is kept for a value's source and nothing else. One
+word for the list of things to place, on every screen (today "Tool chest",
+"Things to place", "Items", "Catalog": survey the makers' pages first and
+take theirs). One each of "HVAC" or "Mechanical" and of "Sanitary" or
+"waste", from the same surveys. Out, each with the trade's word in its
+place: "values known / assumed" (the mark's key), "Architectural" as a
+trade's heading, "Activity log", "Orbit", "Pan", "blocks", "Click a
+block", "timber", "worktop", "factor" on Lists, "solved again", "All in",
+"3 things not priced". VIF is said whole ("verify in field") the first
+place a homeowner meets it, and as VIF after. A count over one is plural
+("7 sheets").
+
 **Order.** W3 and W4 first, one after the other on one tip (they meet
 in the model's sentences); W1 and W2 after, side by side. Issued when
 the pieces in flight are in.

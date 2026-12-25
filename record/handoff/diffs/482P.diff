@@ -1,5 +1,5 @@
 diff --git a/crates/world/src/owner.rs b/crates/world/src/owner.rs
-index c6fc086..6463b24 100644
+index c6fc086..b656d73 100644
 --- a/crates/world/src/owner.rs
 +++ b/crates/world/src/owner.rs
 @@ -51,8 +51,12 @@ pub struct Proposal {
@@ -66,7 +66,7 @@ index c6fc086..6463b24 100644
              rows.push(Row::Heading("Included"));
              rows.push(Row::Line("The price covers everything drawn".into()));
          }
-@@ -415,13 +433,18 @@ impl Proposal {
+@@ -415,13 +433,17 @@ impl Proposal {
              rows.push(Row::Heading("Not included"));
              rows.extend(said(&self.switched_off, "drawn and left out of this price"));
          }
@@ -83,8 +83,7 @@ index c6fc086..6463b24 100644
 +                _ => {}
 +            }
 +            if rest > 0 {
-+                let more = if self.to_check > 0 { format!("{rest} more {}", if rest == 1 { "has" } else { "have" }) } else { format!("{} {}", view::so_many(rest, "thing"), if rest == 1 { "has" } else { "have" }) };
-+                rows.push(Row::Line(format!("{more} no dollars yet")));
++                rows.push(Row::Line(format!("{} not priced yet", view::so_many(rest, "item"))));
              }
              if !self.fit_checked {
                  rows.push(Row::Line("Whether everything drawn fits together".into()));
@@ -483,10 +482,10 @@ index 5609847..837c27a 100755
      # A finding stands under its own heading (call 474) and is not one of the things to verify.
      return re.findall(r'<div class="row (?!finding)[^"]*" data-row="%s"(?: data-sure="(\w+)")?(?: data-at="([^"]*)")?' % which, page)
 diff --git a/demos/page.md b/demos/page.md
-index e273dc5..26b4375 100644
+index e273dc5..a539b6d 100644
 --- a/demos/page.md
 +++ b/demos/page.md
-@@ -120,3 +120,33 @@ ours too: none is the red of hot water. The key on the page says which is which.
+@@ -120,3 +120,34 @@ ours too: none is the red of hot water. The key on the page says which is which.
    of the window, and the whole title is still on the page.
  - **q9** with scripts off one line says the 3D needs them, and the old line does not show.
  - **q10** with the network off the division 15 page draws, asking for nothing.
@@ -510,13 +509,14 @@ index e273dc5..26b4375 100644
 +  source or its 3D file: a thing stands under its number alone ("n17"), and a tap still finds it. A
 +  subcontractor's row says the level ("wall 5, first floor"). The yard's and a sub's Note says waste,
 +  work not new and what a whole number was rounded from, and how many lines a quantity leaves out;
-+  not why it is Assumed or what the builder has yet to enter. Lines with no cost type are counted,
++  not why it is Assumed or what the builder has yet to enter. A note on the PM's page names a thing as the
++  screen does, with its level ("wall 2 on Ground floor"), never by its path. Lines with no cost type are counted,
 +  not named. What is still to verify on a sub's row ("to verify on site: ...", 482E) stays on it. Every key
 +  stands for one thing of the job and no two share one. On the PM's page the budget's notes are under a shut fold with a count.
 +- **7** a subcontractor's page for 15 or 16 lists, under "Drawn, not in this list:", the things of that
 +  trade with nothing priced on them; with none it says nothing of it.
 +- **8** the homeowner's page and the printed proposal count the things to check that have dollars, and
-+  say apart how many more have none yet. Openings, footings, beams, posts, ducts, pipes, conduit,
++  say apart how many have no price yet ("30 items not priced yet"). Openings, footings, beams, posts, ducts, pipes, conduit,
 +  cables and fittings that are not priced stand under "Not priced yet", not under "Yours to decide".
 +  **Not done: the firm's name.** The job holds no such field, so there is none to print.
 +- **9** the PM's page of an empty job says "Nothing yet."
@@ -589,10 +589,10 @@ index bc20db7..4033636 100755
  refused() { local said; if said="$(page "${@:2}")"; then bad "p8: taken: ${*:2}"; elif grep -qiF -- "$1" <<<"$said"; then echo "PASS p8: $(head -1 <<<"$said" | cut -c1-150)"; else bad "p8: it does not say \"$1\": $said"; fi; }
  refused "who it is for" "$J" "$T/x.html"
 diff --git a/demos/page/check.py b/demos/page/check.py
-index 7cde94e..3c8c3e6 100644
+index 7cde94e..9ea6c5c 100644
 --- a/demos/page/check.py
 +++ b/demos/page/check.py
-@@ -70,6 +70,145 @@ def ways(x):
+@@ -70,6 +70,149 @@ def ways(x):
  NUMBER = re.compile(r"(?<![\w.,#-])\d[\d,]*(?:\.\d+)?(?![\w]*\.?\d)")
  def numbers(text): return {n.rstrip(",") for n in NUMBER.findall(text)}
  
@@ -700,6 +700,10 @@ index 7cde94e..3c8c3e6 100644
 +            lost = sorted({k for k in keys if not re.fullmatch(r"n?\d+", k) or int(k.lstrip("n")) not in by_number[n]})
 +            check("482P-6", not lost and (bool(keys) or not rows_) and bool(told_), "%s, %s: %d keys, %d that are no thing of the job %s" % (n, who, len(keys), len(lost), lost[:4]))
 +
++    read = Page(page("s-pm")).text()
++    tags = [p for p in paths["s"] if re.search(re.escape(p) + r"(?!\d)", read)]
++    check("482P-6", not tags and 'wall 2 on Ground floor' in read, "the PM reads no tag of the program, a thing by its name and level: %s" % tags[:4])
++
 +    # 7. A sub's page for 15 or 16 says what of its trade is drawn and not priced.
 +    said = lambda name: re.search(r"Drawn, not in this list:(.*?)(?:</section>|$)", page(name), re.S)
 +    got = said("s-15")
@@ -719,8 +723,8 @@ index 7cde94e..3c8c3e6 100644
 +        dollars = sum(1 for x in rows_ if x[1].startswith("$"))
 +        rest = len(rows_) - dollars
 +        for who, text in (("page", Page(page(n + "-owner")).text()), ("proposal", open("%s/own-%s-proposal.txt" % (T, n)).read())):
-+            ok = (not dollars or re.search(r"\b%d things?\b" % dollars, text)) and (not rest or re.search(r"\b%d more (?:has|have) no dollars yet" % rest, text))
-+            got = re.findall(r"rests on \d+ things?|\d+ more [a-z ]+yet|^\s*\d+ things?\s*$", text, re.M)
++            ok = (not dollars or re.search(r"\b%d things?\b" % dollars, text)) and (not rest or re.search(r"\b%d items? not priced yet" % rest, text) and "no dollars" not in text)
++            got = re.findall(r"rests on \d+ things?|\d+ more [a-z ]+yet|\d+ items? not priced yet|^\s*\d+ things?\s*$", text, re.M)
 +            check("482P-8", bool(ok), "%s, the %s: %d with dollars, %d without; it says %s" % (n, who, dollars, rest, got))
 +    text = open(T + "/own-s-proposal.txt").read()
 +    part = re.search(r"Yours to decide\n(.*?)(?:\n\n|$)", text, re.S)
@@ -738,7 +742,7 @@ index 7cde94e..3c8c3e6 100644
  shed = {who: source("shed-" + who) for who in ("owner", "architect", "supplier", "subcontractor", "pm")}
  page = {who: Page(t) for who, t in shed.items()}
  def rows(who, which, *cells): return [tuple(r.get(c, "") for c in cells) for r in page[who].of(which)]
-@@ -77,7 +216,7 @@ def rows(who, which, *cells): return [tuple(r.get(c, "") for c in cells) for r i
+@@ -77,7 +220,7 @@ def rows(who, which, *cells): return [tuple(r.get(c, "") for c in cells) for r i
  got = rows("supplier", "quote", "what", "figure", "sure")
  check("p1", got == [("Lap siding", "180 SF", "Assumed")], "the yard's rows: %s" % got)
  got = rows("subcontractor", "scope", "what", "where", "figure", "sure")
@@ -747,7 +751,7 @@ index 7cde94e..3c8c3e6 100644
  got = {r[0]: r[1:] for r in rows("pm", "budget", "what", "figure", "hours")}
  want = {"Material": ("$1,103.40", ""), "Labor": ("$274.95", "4.5 hr"), "Subcontract": ("$246.60", ""), "Job cost": ("$1,624.95", "")}
  check("p3", all(got.get(k) == v for k, v in want.items()), "the PM's budget: %s" % {k: got.get(k) for k in want})
-@@ -127,8 +266,13 @@ def row_for_row(who, which, sheet, fits):
+@@ -127,8 +270,13 @@ def row_for_row(who, which, sheet, fits):
          else: left.pop(k)
      check("s1", len(mine) == len(sheet) and not wrong and not left, "%s, %s: %d rows on the page, %d on the sheet, %d that differ%s" % (who, which, len(mine), len(sheet), len(wrong), ": %s" % wrong[:2] if wrong else ""))
  
@@ -763,7 +767,7 @@ index 7cde94e..3c8c3e6 100644
  row_for_row("pm", "line", table("pm", "Element"), lambda r, s: r.get("where") == s["Element"] and r.get("what") == s["Line"] and same(r.get("figure", ""), s["Amount"]) and (not s["Hours"] or same(r.get("hours", ""), s["Hours"], "hr")) and r["sure"] == s["How sure"])
  budget = [dict(zip(("n", "a"), (x[0], x[1]))) for x in csv.reader(open(T + "/h-pm.csv", newline="")) if len(x) == 5 and re.match(r"^\d+\.\d\d$", x[1] or "") and x[4] in ("Known", "Assumed")]
  row_for_row("pm", "budget", budget, lambda r, s: r.get("what") == s["n"] and same(r.get("figure", ""), s["a"]))
-@@ -178,6 +322,12 @@ for who in ("supplier", "subcontractor", "architect", "owner"):
+@@ -178,6 +326,12 @@ for who in ("supplier", "subcontractor", "architect", "owner"):
      dollars = re.findall(r"\$\s?\d[\d,.]*", hp[who].text())
      check("s2", dollars == (proposal if who == "owner" else []), "dollars read on the %s's page: %s" % (who, dollars))
  
@@ -776,7 +780,7 @@ index 7cde94e..3c8c3e6 100644
  real = open(T + "/h.glb", "rb").read()
  for who, text in house.items():
      bare = re.sub(r'(id="house">)[^<]*', r"\1", text)
-@@ -185,5 +335,5 @@ for who, text in house.items():
+@@ -185,5 +339,5 @@ for who, text in house.items():
      tags = [a for a in Page(text).attrs if a[0] in ("src", "href", "action", "srcset", "poster", "data")]
      shut = "default-src 'none'" in text
      check("s3", bool(text) and not hits and not tags and shut, "the %s's file names no address and fetches nothing (%d KB)%s" % (who, len(text) // 1024, " but %s %s" % (hits[:3], tags[:3]) if hits or tags else ""))
@@ -805,7 +809,7 @@ index 87560e3..aa6ff9e 100644
          things = [a for a in row["at"] if a.rsplit("-", 1)[0] not in NOT_THINGS]
          lacks = bool(things) and not any(a in have for a in row["at"])
 diff --git a/demos/proposal.md b/demos/proposal.md
-index 25f61ce..bbe241d 100644
+index 25f61ce..bf2538b 100644
 --- a/demos/proposal.md
 +++ b/demos/proposal.md
 @@ -101,5 +101,9 @@ riding on it. That is a cost, so it is given as its share of the price, as the p
@@ -813,7 +817,7 @@ index 25f61ce..bbe241d 100644
    on the page says otherwise.
  - **p12** the made-up house with no price on its roof says "The roof is drawn and not priced".
 +- **Call 482 point 8 (contract 482P).** The things to check that are counted are those with dollars; those with
-+  none yet are said apart ("25 more have no dollars yet"). A thing not priced with nothing to choose (an
++  none yet are said apart ("25 items not priced yet"). A thing not priced with nothing to choose (an
 +  opening, a footing, a beam, a post, a duct, a pipe, conduit, cable, a fitting) stands under "Not priced
 +  yet". The page does not say who the price is from: the job holds no name of a firm. Checked in `demos/page.sh`.
  - **The PDF** is lettering in Helvetica and Helvetica-Bold, two of the fourteen faces every PDF
