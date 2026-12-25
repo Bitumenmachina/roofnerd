@@ -149,6 +149,9 @@ judged fresh.
   eight checkpoints joined (the tree of e3ff5396 but for the order of two lines):
   the build and the tests of eight crates, 1,824 passed, 0 failed; its
   demonstrations, gates and samples were still running when this was written.
+- **By the lead, on 0d82dac2 (the eight checkpoints; 2026-12-25):** the whole check
+  PASS: 1,824 tests of eight crates, 97 command-line demonstrations, the four gates,
+  licences, the sample as it was (the port map not run: no BIMCraft source here).
 - **By the lead, on e3ff5396:** the window crate's own tests, 151 passed, **1 failed**
   (the Floor tool's own floor over a traced plan goes to the center lines since
   452C2; ruled in call 470, with contract 452C4).
