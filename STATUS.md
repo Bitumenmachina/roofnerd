@@ -11,6 +11,15 @@ review by another session on 378cd42e (`record/research/review-378cd42e-1224.md`
 found the arithmetic sound and ten things that put a wrong figure in front of a
 reader; call 452 rules each, and they are mended before anything new.
 
+**Who is working** (calls 459, 471). Builders, runners and judges are cloud sessions that
+hand a difference back to the branch (`record/handoff/diffs/`); the lead joins, rules
+and commits. The week's Opus allowance ran out at 05:24 UTC on 2026-12-25 and is back
+at 19:00 UTC; until then every worker is Sonnet. Out now on Sonnet: the second nine
+hand-backs being joined and checked whole (call 467); the window run of 452E; builders
+of 469A, 469H, 469P, 440S1e, 462W, 464F, 452C4, 461A2, 472H, 472T, 472S. Stopped
+mid-work on Opus and to be sent on at 19:03: the first joining run's whole check, the
+clean-clone check, window groups 1, 2 and 4, builders 464X, 464L, 462R, 464P.
+
 ## What works, what works in part, what does not
 
 **Works** (the review ran each): a fresh copy builds and both windows run. A PDF plan
@@ -32,7 +41,7 @@ The window brings in seven kinds of file and writes out fewer than the command l
 with who changed what. Orders, stock on hand, billing. An installer. Items 9 to 12
 judged fresh.
 
-## What is not right, worst first (calls 452, 455, 462 to 466 have each ruling)
+## What is not right, worst first (calls 452, 455, 462 to 472 have each ruling)
 
 - **In as checkpoints from cloud builders, not accepted** (call 463; 27858f6e to
   e3ff5396): a plan drawn with both faces of its walls gives its walls; the
@@ -56,7 +65,12 @@ judged fresh.
   `record/research/window-group3-1225.md`; the other groups are still to report):
   nothing is said while the catalog is open; corner boards come through the roof and
   gutters do not meet; a duct comes out through the finished roof; cabinets read as
-  one plank; an order reads 48.4248 sheets.
+  one plank; an order reads 48.4248 sheets. Ruled in call 472: builders are out for
+  the house as drawn (472H), placed things' shapes (472T) and what the window says
+  (472S); a picked thing's figures (472F) and a fitting that turns a finding into a
+  question (472K) are owed. The plain sample's price carries no mark because every
+  figure under it is made up and Known: it is not believable until `sixteen` is the
+  assembled sample.
 - **The price does not hold yet** (two judges on 1201ff5a, call 462). An allowance
   ends by itself on the first priced line and comes back on the next unpriced one; a
   line with no cost type ends it and is in no total; it cannot be taken off; a roof
