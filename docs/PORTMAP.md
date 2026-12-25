@@ -370,6 +370,35 @@ from BIMCraft at the same commit is listed here by hand, and is checked by its o
 | `floor_outline` | ported | `floor_outline` | `crates/core/src/commands.rs:2467` | along the centre lines of the walls, the outer outline of the largest piece they make, and the loops standing free inside it. Added: the other pieces the walls make, and how sure the outline is |
 | `TO_THE_OUTSIDE` | ours |  |  | the first words of the source of a slab laid to the outside face of its walls (call 455); BIMCraft's `floor_outline` (`commands.rs:2467`) runs on the centre lines only; not searched again here: BIMCraft's source is not on this machine (2026-12-24) |
 | `FloorOutline` | ours |  |  | what `floor_outline` found, with its status; since call 455 also the outline at the walls' outside face (`outside`), which a slab takes; BIMCraft returns a pair (`commands.rs:2467`); `grep -rn 'struct FloorOutline' crates/core/src`: nothing |
+| `floor_outlines` | ours |  |  | every outline a level's walls make that lies in no other, the largest first, with its walls and the spaces they close; `floor_outline` is the first of them; BIMCraft's source is not on this machine (2026-12-25): not searched |
+| `ClosedSpace` | ours |  |  | a space the walls close all round, as a floor over it sees it (call 460); BIMCraft's source is not on this machine (2026-12-25): not searched |
+| `nearest_gap` | ours |  |  | the two walls whose loose ends come nearest to closing (call 460); BIMCraft's source is not on this machine (2026-12-25): not searched |
+| `walls_past` | ours |  |  | the walls that run on past a floor's outline, and how far (call 460); BIMCraft's source is not on this machine (2026-12-25): not searched |
+| `with_holes` | ours |  |  | a floor's outline and its openings as one line round (call 460); BIMCraft's source is not on this machine (2026-12-25): not searched |
+| `floor_rings` | ours |  |  | that line read back as the outline and each opening (call 460); BIMCraft's source is not on this machine (2026-12-25): not searched |
+| `area_and_edge` | ours |  |  | a floor's area less its openings, and the length of its edge round it and round them (call 460); BIMCraft's source is not on this machine (2026-12-25): not searched |
+| `follows` | ours |  |  | whether a floor is laid by its walls and is worked again with them (call 460); BIMCraft's source is not on this machine (2026-12-25): not searched |
+| `enclosed (of a floor)` | ours |  |  | whether its walls still close round it (call 460); BIMCraft's source is not on this machine (2026-12-25): not searched |
+| `edge` | ours |  |  | which line of its walls a floor is measured to (call 460); BIMCraft's source is not on this machine (2026-12-25): not searched |
+| `edge_said` | ours |  |  | the same as it is said beside a figure (call 460); BIMCraft's source is not on this machine (2026-12-25): not searched |
+| `to_the` | ours |  |  | the same, from the value (call 460); BIMCraft's source is not on this machine (2026-12-25): not searched |
+| `FloorEdge` | ours |  |  | the saved value of it, where a person said it (call 460); BIMCraft's source is not on this machine (2026-12-25): not searched |
+| `K_FLOOR_EDGE` | ours |  |  | the key it is saved under (call 460); BIMCraft's source is not on this machine (2026-12-25): not searched |
+| `check_floor_edge` | ours |  |  | its check (call 460); BIMCraft's source is not on this machine (2026-12-25): not searched |
+| `OUTSIDE_FACE` | ours |  |  | one of the two lines of the walls (call 460); BIMCraft's source is not on this machine (2026-12-25): not searched |
+| `CENTER_LINES` | ours |  |  | one of the two lines of the walls (call 460); BIMCraft's source is not on this machine (2026-12-25): not searched |
+| `TO_THE_CENTERS` | ours |  |  | the first words of the source of a floor laid to the center lines of its walls; BIMCraft's source is not on this machine (2026-12-25): not searched |
+| `NO_LONGER_ENCLOSED` | ours |  |  | the words of a floor its walls no longer close round (call 460); BIMCraft's source is not on this machine (2026-12-25): not searched |
+| `NOW_TAKES_IN` | ours |  |  | the words of a floor whose walls now close round another too (call 460); BIMCraft's source is not on this machine (2026-12-25): not searched |
+| `ByWalls` | ours |  |  | what is asked of a floor laid by its walls: the point, the spaces left open, the line (call 460); BIMCraft's source is not on this machine (2026-12-25): not searched |
+| `on_grade_by_words` | ours |  |  | whether a type's words say it lies on the ground (call 460); BIMCraft's source is not on this machine (2026-12-25): not searched |
+| `slab_by_words` | ours |  |  | whether a type's words are a slab's (call 460); BIMCraft's source is not on this machine (2026-12-25): not searched |
+| `floors_by_walls_said` | ours |  |  | each floor by its walls with its figures, for the takeoff (call 460); BIMCraft's source is not on this machine (2026-12-25): not searched |
+| `floors_on_their_walls` | ours |  |  | the walls each such floor is worked from, for the verify list (call 460); BIMCraft's source is not on this machine (2026-12-25): not searched |
+| `FloorFollowed` | ours |  |  | what became of a floor when its walls changed (call 460); BIMCraft's source is not on this machine (2026-12-25): not searched |
+| `floors_followed` | ours |  |  | takes what is to be said of them (call 460); BIMCraft's source is not on this machine (2026-12-25): not searched |
+| `floors_followed_said` | ours |  |  | the same as sentences (call 460); BIMCraft's source is not on this machine (2026-12-25): not searched |
+| `floor_edge` | ours |  |  | sets which line of its walls a floor is measured to (call 460); BIMCraft's source is not on this machine (2026-12-25): not searched |
 | `corners` | ported | `corners` | `crates/core/src/geom.rs:136` | a ring's corners: its points less those on a straight run between their neighbours |
 | `room_outlines` | ours |  |  | each room's outline at the faces of its walls, for writing a model out; BIMCraft keeps a room's boundary on the room (`rooms.rs`, read 40 to 120) and this program works it out with the room's figures; `grep -rn 'fn room_outlines' crates/core/src`: nothing |
 | `Enclosed` | ours |  |  | every piece a level's walls enclose and the courtyards in them, for telling an outside face; BIMCraft's `floor_outline` (`commands.rs:2467`) returns the largest piece only; `grep -rn 'struct Enclosed' crates/core/src`: nothing |

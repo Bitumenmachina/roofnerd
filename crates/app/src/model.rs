@@ -1071,17 +1071,12 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
         }
     }
     for el in elements.iter().filter(|e| e.kind == Kind::Floor) {
-        let by_walls = doc.job.find(&el.path).and_then(|e| doc.job.world.get::<buildos_world::Floor>(e)).is_some_and(|f| f.boundary.source.starts_with("the outline of the walls on"));
-        if by_walls {
-            if let Some(storey) = on.get(&el.path) {
-                s.floors_to_centres.insert(storey.clone());
-            }
-        }
-        let to_outside = doc.job.find(&el.path).and_then(|e| doc.job.world.get::<buildos_world::Floor>(e)).is_some_and(|f| f.boundary.source.starts_with(buildos_world::editing::TO_THE_OUTSIDE));
-        if to_outside {
-            if let Some(storey) = on.get(&el.path) {
-                s.floors_to_outside.insert(storey.clone());
-            }
+        // Which line of its walls it is measured to: the floor's own value (call 460), read and not worked here.
+        let said = doc.job.find(&el.path).and_then(|e| Some((doc.job.world.get::<buildos_world::Floor>(e)?, doc.job.world.get::<buildos_world::building::FloorEdge>(e))));
+        let edge = said.and_then(|(floor, said)| floor.edge(said)).and_then(|e| e.value);
+        if let (Some(edge), Some(storey)) = (edge, on.get(&el.path)) {
+            let to = if edge == buildos_world::building::OUTSIDE_FACE { &mut s.floors_to_outside } else { &mut s.floors_to_centres };
+            to.insert(storey.clone());
         }
     }
     for el in elements.iter().filter(|e| e.kind == Kind::RoomLine) {

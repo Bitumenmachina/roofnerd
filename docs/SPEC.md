@@ -258,6 +258,7 @@ whose stored figures do not match is reported by `show`, `check` and `set`.
 | `pl::markup` | the job | `overhead` and `profit`. Neither has a default. | `%` |
 | `pl::level` | a Storey | `elevation`: how high its floor is above the job's datum. `height`: how far up to the next floor. `computation_height`, when it is not the usual 4 ft: how far above its floor its rooms find the walls that bound them. | each `ft`, `in` or `ft-in` |
 | `pl::wall_type` | a Type | `thickness`. `layers`, when it is built up: each a `function` (structure, substrate, thermal, membrane, finish), a `material` and a `thickness`, from the exterior in. They add up to the thickness. `footing: true` where the type was made for strip footings (its thickness is their width, and only footings are drawn on it; call 87); left out for a wall's type. `priced_as`, where it is said (call 363): the name of an assembly of the job that goes on what is drawn of the type; each one drawn takes it, Known, sourced "the type <name>: priced as <assembly>"; left out, nothing is said and nothing drawn of it is priced by it. A job saved before has none. | each `ft`, `in` or `ft-in` |
+| `pl::floor_edge` | a Floor laid by its walls (call 460) | Which line of its walls it is measured to: `outside face` or `center lines`, with how sure that is and where it came from. Written to a file only where a person said it; not said, it is the line the floor was laid to, Assumed, read from the first words of its boundary's source. | |
 | `pl::joists_span` | a Floor (call 165) | Which way its joists run: `the short way` (square to the floor's longest edge) or `the long way`, with how sure that is and where it came from. Written to a file only where one is said; not said, the short way is taken, Assumed, and every joist figure rests on it. Figures, only where a priced line names the joists ("Floor joists, 2x10 at 16 in": a lumber size and a spacing, by `finish::members_named`): `joists` (EA), `joist_length` (LF), `joist_longest` (ft), `rim_length` (LF). A roof plane, where a line of it or of its roof names the rafters ("Rafters, 2x8 at 24 in"), has `rafters` (EA), `rafter_length` (LF, on the slope) and `rafter_longest` (ft), and the roof the sums. The layout is `building::members::members_across`: a member 1 1/2 in thick, an edge member 3/4 in inside each edge that runs with the members, marks at each multiple of the spacing from the first side, a piece under 6 in left out and said; blocking, hangers and doubled members are not counted. |
 | `pl::joists_bear` | a Floor (call 428) | What its joists bear on between their ends: the names of walls and beams of the job, parted by commas, with how sure that is and where it came from. Written to a file only where one is said; not said, each joist is one piece from edge to edge. Each joist is cut where the line of a thing named crosses it (the line taken 6 in past each end; no cut that leaves a piece under 4 ft: that piece joins the shorter of its neighbours, call 431), and each piece is a joist: `joists` counts pieces, `joist_longest` is the longest piece, `joist_length` their sum, to the bearing's line (the lap over a bearing is not in them, and they say so). The count, the sum and the longest are as sure as the least sure of the boundary, the way the joists run, the bearing as said and the line of each thing named; said Unknown, or naming a thing that is not in the job, that no joist crosses, that does not reach the floor (its top over the floor's level, or under it by more than the floor's thickness), that is said not bearing, that comes down or is temporary, they say which and are Assumed at best; they are no surer than the elevations and heights reach rests on (call 434). A thing that does not reach, or is said not bearing, does not cut. The band (`rim_length`) does not turn on the bearing. A thing is named by its path or by what it is called and is held by its path. Refused: a wall of the floor's own level, a thing that does not reach the floor, a wall said not bearing. Nothing is sized. `carries` on a wall a floor names says so (`the joists of floor 1 [floor-…] bear on it, as that floor says`). |
 | `pl::floor_type` | a Type | `thickness`, and `layers` from the top down, as a wall type's. `priced_as`, as a wall type's. | each `ft`, `in` or `ft-in` |
@@ -1024,18 +1025,36 @@ largest piece they make). Ported from BIMCraft (PORTMAP.md), with every value fl
   either and the BIM file's slab are that outline, and its source and its figures say "to
   the outside face of the walls". Where one wall runs on from another of a different
   thickness it steps; at a corner too sharp for the walls to miter it is cut across
-  where they end. A floor is a slab on grade when its type's name, or what the type is
-  priced as, says "slab" or "on grade"; or when it is on the lowest level, is no more
-  than 6 in thick, and neither says "framed", "framing", "joist" or "truss". What says one
-  of those four is a framed floor.
-* A framed floor by its walls is measured to their center lines. A floor by a boundary is
-  as given.
-* A floor by its walls is as sure as the least sure of those walls' lines, and its
-  source says it is the outline of the walls. A floor by a boundary is as sure as
+  where they end.
+* **Which line it is to is a value of the floor**, `outside face` or `center lines` (call
+  460). Its type's name and what the type is priced as decide it, and nothing else: a slab,
+  concrete, a mat, on grade or a garage floor goes to the outside face, anything else to the
+  center lines. That is Assumed; `--edge`, or `set <floor> edge`, makes it a person's, Known
+  (`pl::floor_edge`, the one thing written for it). When an Assumed one would be decided the
+  other way, its type priced or named otherwise, the floor is worked again and both areas
+  are said. A floor laid before there was a value reads as it was laid.
+* **A floor by its walls follows them** (call 460): when a wall of its level is moved, added,
+  taken out or replaced, or a wall type is measured, its outline is worked again by the one
+  arithmetic that laid it, and the reply gives its area and edge before and now
+  (`editing::follow_their_walls`, from the one gate every edit goes through). An edit that
+  leaves the walls' outline as it was leaves the floor as it lies. Where the walls no longer
+  close round it, or close round another floor of the level too, it keeps its last outline,
+  Assumed, and its source and `check` say why. Its boundary found as drawn on site, or given
+  by corners, is by its corners from then on. The verify list asks for its walls, with the
+  floor's dollars on each, and not for its boundary.
+* A floor by its walls is as sure as the least sure of the walls its outline runs along, and
+  its source says it is their outline. A floor by a boundary is as given and as sure as
   whoever gives it says.
-* Where the walls do not close, or close round a courtyard, the verb refuses and says
-  which: this program's floor has no hole yet. Where they make a second piece, the
-  floor is the largest and the result says what was left.
+* Where the walls do not close, the verb refuses and names the two that come nearest to it.
+  `--at` lays the outline a point is in; without it the floor is the largest and the result
+  says what was left. Walls that run on past the floor by more than they are thick are said.
+* **A closed space with no room in it** is said with its area, and `--open` leaves it out: an
+  opening in the floor. The boundary is then one line, out along a cut to the opening, round
+  it and back along the same cut; the area is what it goes round, the edge is round the
+  floor and round each opening, the cut not counted, and the BIM file writes a profile with
+  its openings. On a level with no room drawn yet, only a space clear of the outside walls is
+  said. One whose walls stand free is not laid over: it is left open, given a room, or the
+  floor is given by its corners.
 * A second floor on an outline a floor of that level already has is refused: it would
   be counted twice.
 * A room is a point and a name (`editing::room`). Its floor area is the area inside the

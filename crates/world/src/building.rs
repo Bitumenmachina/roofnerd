@@ -115,6 +115,7 @@ pub const K_ROOM_LINE: &str = "pl::room_line";
 pub const K_PLACED: &str = "pl::placed";
 pub const K_COLUMN: &str = "pl::column";
 pub const K_JOISTS_SPAN: &str = "pl::joists_span";
+pub const K_FLOOR_EDGE: &str = "pl::floor_edge";
 pub const K_JOISTS_BEAR: &str = "pl::joists_bear";
 pub const K_SYSTEM: &str = "pl::system";
 pub const K_IN_SYSTEM: &str = "pl::in_system";

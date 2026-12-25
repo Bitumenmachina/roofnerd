@@ -33,7 +33,7 @@ def main():
         sys.exit(1)
     print(f"IfcOpenShell {ifcopenshell.version}: {model.schema}: no fault {said}")
     count = lambda cls: len(model.by_type(cls))
-    floors = len([s for s in model.by_type("IfcSlab") if s.PredefinedType == "FLOOR"])
+    floors = len([s for s in model.by_type("IfcSlab") if s.PredefinedType in ("FLOOR", "BASESLAB")])
     print(f"{count('IfcBuildingStorey')} IfcBuildingStorey, {count('IfcWall')} IfcWall, {count('IfcDoor')} IfcDoor, {count('IfcWindow')} IfcWindow, {floors} IfcSlab that are floors, {count('IfcSpace')} IfcSpace, {count('IfcRoof')} IfcRoof")
     runs = sum(count(c) for c in ("IfcDuctSegment", "IfcPipeSegment", "IfcCableCarrierSegment", "IfcCableSegment"))
     print(f"{runs} runs, {count('IfcDistributionSystem')} systems, {count('IfcPropertySet')} sets of values")

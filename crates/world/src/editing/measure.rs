@@ -165,7 +165,8 @@ pub fn measure(job: &mut Job, path: &str, what: &str, reading: Reading, to: Opti
     }
     let what = what.trim();
     let a_floor = job.kind(path) == Some(Kind::Storey);
-    all_or_nothing(job, |job| {
+    super::floors_followed(job);
+    let done = all_or_nothing(job, |job| {
         let e = job.find(path).ok_or_else(|| format!("no element {path}"))?;
         let kind = job.kind(path).ok_or_else(|| format!("{path} has no kind"))?;
         let name = job.world.get::<Node>(e).map(|n| n.name.clone()).unwrap_or_else(|| path.to_string());
@@ -179,7 +180,13 @@ pub fn measure(job: &mut Job, path: &str, what: &str, reading: Reading, to: Opti
         // What a run or a placed thing is joined to before it is measured: a height
         // that changes can pull it off its joints, and that has to be said.
         let joined_before = if kind.is_segment() || kind.is_placed() { joined_to(job, path) } else { Vec::new() };
+        let by_walls = kind == Kind::Floor && job.world.get::<Floor>(e).is_some_and(|f| f.follows());
         if let Some(mut done) = put(job, e, path, kind, &name, what, reading, to, source)? {
+            // Its boundary found as drawn on site: it is by its corners from then on (call 460 point 1).
+            if by_walls && !job.world.get::<Floor>(e).is_some_and(|f| f.follows()) {
+                job.world.entity_mut(e).remove::<building::FloorEdge>();
+                done.also.push(format!("{name} is by its corners from now on: it no longer follows its walls"));
+            }
             if !joined_before.is_empty() {
                 let still = joined_to(job, path);
                 let parted: Vec<String> = joined_before.iter().filter(|(p, _)| !still.iter().any(|(q, _)| q == p)).map(|(_, n)| n.clone()).collect();
@@ -208,6 +215,11 @@ pub fn measure(job: &mut Job, path: &str, what: &str, reading: Reading, to: Opti
         } else {
             why
         }
+    });
+    done.map(|mut done: Measured| {
+        // The floors laid by the walls this measured, worked again from them (call 460).
+        done.also.extend(super::floors_followed_said(job));
+        done
     })
 }
 

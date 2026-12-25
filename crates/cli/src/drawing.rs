@@ -411,14 +411,24 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             let made = match (by_walls, flag("--points")) {
                 (true, None) => {
                     let _ = flag("--walls");
-                    ed::floor(&mut job, storey, type_path, ed::FloorBy::Walls, entered)?
+                    let at = match flag("--at").map(|t| points(&t)).transpose()?.as_deref() {
+                        None => None,
+                        Some([p]) => Some(*p),
+                        Some(_) => return Err("--at is one point, x,y in feet".into()),
+                    };
+                    let open = flag("--open").map(|t| points(&t)).transpose()?.unwrap_or_default();
+                    let edge = flag("--edge");
+                    ed::floor(&mut job, storey, type_path, ed::FloorBy::WallsAs(ed::ByWalls { at, open: &open, edge: edge.as_deref() }), entered).map_err(|why| if why.contains("a courtyard inside") || why.contains("courtyards inside") { format!("{why}. To leave one open: --open \"x,y\", a point in it") } else { why })?
                 }
                 (false, Some(text)) => ed::floor(&mut job, storey, type_path, ed::FloorBy::Points(&points(&text)?), entered)?,
                 _ => return Err("a floor is given by --walls (the outline its level's walls enclose) or by --points \"0,0 30,0 30,20 0,20\" (its corners, in feet): one of the two".into()),
             };
-            let mut out = format!("{}: a floor on {storey}{}", made.path, priced_said(&mut job, std::slice::from_ref(&made.path)));
+            let mut out = format!("{}: a floor on {storey}, {}{}", made.path, made.said, priced_said(&mut job, std::slice::from_ref(&made.path)));
             for note in made.notes {
                 out.push_str(&format!("\n  NOTE: {note}"));
+            }
+            for p in made.others {
+                out.push_str(&format!("\n  to lay the one round {0},{1}: --walls --at \"{0},{1}\"", view::num((p[0] * 10.0).round() / 10.0), view::num((p[1] * 10.0).round() / 10.0)));
             }
             out
         }
@@ -640,6 +650,11 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
         }
         _ => return Err(usage()),
     };
+    // The floors laid by the walls this changed, each worked again from them (call 460).
+    let mut said = said;
+    for line in ed::floors_followed_said(&mut job) {
+        said.push_str(&format!("\n  {line}"));
+    }
     if let Some((unused, _)) = given.iter().find(|(f, _)| !used.contains(&f.as_str())) {
         return Err(format!("{unused} is not something {cmd} takes; it would be ignored\n{}", usage()));
     }

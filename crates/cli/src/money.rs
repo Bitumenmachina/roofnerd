@@ -89,6 +89,10 @@ pub(super) fn takeoff(job: &mut buildos_world::Job) -> String {
         }
         let _ = writeln!(out, "  {} floors {:<11} {}{}", s.floors.status.flag(), s.floors.members, said(&s.floors), stands(&b.floors));
         parts(&mut out, &b.floors, Some(("floor", "floors")));
+        // Each floor laid by its walls: its area, its edge and the line of the walls they are to (call 460 point 3).
+        for (name, figures) in buildos_world::editing::floors_by_walls_said(job, &s.path) {
+            let _ = writeln!(out, "      {name}: {figures}");
+        }
         if s.rooms.members > 0 {
             let _ = writeln!(out, "  {} rooms {:<12} {}  (the floor inside the walls)", s.rooms.status.flag(), s.rooms.members, said(&s.rooms));
         }

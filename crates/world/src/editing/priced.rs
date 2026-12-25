@@ -165,6 +165,8 @@ pub struct RuleFollowed {
     pub names: Vec<(String, String)>,
     /// Whether it is said of a kind (so many of them) rather than of a type (one).
     pub of_kind: bool,
+    /// Each floor of it worked again, its line of the walls now another (call 460).
+    pub floors: Vec<super::FloorFollowed>,
 }
 
 impl RuleFollowed {
@@ -219,6 +221,9 @@ impl RuleFollowed {
         }
         for (thing, lines) in &self.own_lines {
             out.push(format!("  {} keeps {} entered on it: {}", self.called(thing), if lines.len() == 1 { "a line" } else { "lines" }, lines.iter().map(|l| format!("{l:?}")).collect::<Vec<_>>().join(", ")));
+        }
+        for f in &self.floors {
+            out.extend(f.said().into_iter().map(|l| format!("  {l}")));
         }
         out
     }
@@ -432,7 +437,8 @@ fn not_by_kind(job: &mut Job, kind: Kind) -> String {
 }
 
 fn priced_as(job: &mut Job, by: PricedBy, assembly: Option<&str>) -> Result<RuleFollowed, String> {
-    all_or_nothing(job, |job| {
+    super::floors_followed(job);
+    let mut done = all_or_nothing(job, |job| {
         // What it was priced as, its name, and the kind of what is drawn of it.
         let (was, name, kind) = match &by {
             PricedBy::Type(path) => {
@@ -561,7 +567,9 @@ fn priced_as(job: &mut Job, by: PricedBy, assembly: Option<&str>) -> Result<Rule
             }
         }
         Ok(out)
-    })
+    })?;
+    done.floors = super::floors_followed(job);
+    Ok(done)
 }
 
 /// Write what a type or a kind is priced as where the job holds it.

@@ -177,6 +177,16 @@ pub fn vif(job: &mut Job) -> Vif {
         over
     };
 
+    // A floor laid by its walls is measured at its walls: what each of its lines rests on is them, and their types (call 460).
+    let by_walls = crate::editing::floors_on_their_walls(job);
+    let on_walls: BTreeMap<String, Vec<String>> = by_walls
+        .iter()
+        .map(|(floor, (walls, _))| {
+            let types: Vec<String> = walls.iter().filter_map(|w| job.find(w).and_then(|e| job.world.get::<crate::Wall>(e)).and_then(|w| w.type_name.value.clone())).collect();
+            (floor.clone(), walls.iter().cloned().chain(types).collect())
+        })
+        .collect();
+
     // Every line that is in the totals, with what its quantity is worked from: the things
     // the measures its formula names say they rest on. A line under a standing allowance is
     // not: the allowance rides, below, and the line is not beside it (call 456).
@@ -194,6 +204,9 @@ pub fn vif(job: &mut Job) -> Vif {
             for name in formula::names(&expr) {
                 if let Some(d) = measure.0.get(&name) {
                     rests.insert(sheet.path.clone());
+                    if name == "plan_area" || name == "perimeter" {
+                        rests.extend(on_walls.get(&sheet.path).into_iter().flatten().cloned());
+                    }
                     for input in &d.inputs {
                         rests.insert(input.split('#').next().unwrap_or("").to_string());
                     }
@@ -330,6 +343,12 @@ pub fn vif(job: &mut Job) -> Vif {
         let is_hidden = |l: &String| l == crate::hidden::BEARING || l == crate::hidden::IN_THE_WALL;
         let asked_hidden: Vec<String> = if opened.contains_key(&el.path) { labels.iter().filter(|l| is_hidden(l)).cloned().collect() } else { Vec::new() };
         labels.retain(|l| !is_hidden(l));
+        // The walls of a floor laid by them are asked for, and not its boundary; which line of them it goes to is no
+        // question of the site.
+        if el.kind == Kind::Floor {
+            let at_its_walls = by_walls.get(&el.path).is_some_and(|(_, sure)| *sure != Status::Known);
+            labels.retain(|l| l != "edge" && !(at_its_walls && l == "boundary"));
+        }
         // A measure typed on a line that is not Known is a measurement of the building,
         // and a field question under its thing, by the line and what was typed (call 167).
         let typed: Vec<(String, Status)> = match job.find(&el.path) {

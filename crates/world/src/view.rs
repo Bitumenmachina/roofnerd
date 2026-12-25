@@ -1748,6 +1748,14 @@ pub fn left_material_unpriced_said(material: &str) -> String {
     format!("the line no longer follows {material:?} in the price list; it has no price of its own")
 }
 
+/// Which line of its walls a line's quantity is measured to: said of a line bought by the area or the edge of a floor laid
+/// by its walls (call 460 point 3).
+fn line_of_walls(w: &bevy_ecs::prelude::World, e: bevy_ecs::prelude::Entity, formula: &str) -> Option<&'static str> {
+    let to = w.get::<crate::Floor>(e)?.edge_said()?;
+    let named = crate::formula::parse(formula).map(|x| crate::formula::names(&x)).unwrap_or_default();
+    named.iter().any(|n| n == "plan_area" || n == "perimeter").then_some(to)
+}
+
 pub fn estimate(job: &mut Job) -> Estimate {
     // What is priced by its allowance (the one rule for it is `PricedElement`'s).
     let pricing = pricing(job);
@@ -1816,7 +1824,10 @@ pub fn estimate(job: &mut Job) -> Estimate {
                     None => None,
                 },
                 made_of: named.as_ref().map(|(name, _)| name.clone()),
-                quantity: f.quantity.clone(),
+                quantity: match line_of_walls(w, e, &line.quantity) {
+                    Some(to) => Derived { note: if f.quantity.note.is_empty() { to.to_string() } else { format!("{}; {to}", f.quantity.note) }, ..f.quantity.clone() },
+                    None => f.quantity.clone(),
+                },
                 priced,
                 unit_cost: match &named {
                     Some((_, found)) => found.as_ref().map(|s| s.price.clone()),

@@ -174,6 +174,8 @@ CABLE="$("$P" run "$H" "$S" cable "$CT" --points "14,2 22,2" --height "8.5 ft" -
 "$P" takeoff "$H" > "$T/house-takeoff.txt"
 # The text the program before this call gave for this house, to the byte, but for the slab: since contract 452C it
 # goes to the walls' outside faces, 24.5 by 16.5 = 404.25 SF (it was 24 by 16 = 384.00 SF).
+# Since contract 452C2 the floor laid by its walls has a line of its own under it: its area, its edge, 2 x (24.5 + 16.5) = 82 LF, and
+# the line of the walls they are to.
 cat > "$T/house-before.txt" <<'TAKEOFF'
 flags:  ~ Assumed    ? Unknown    (no mark) Known
 
@@ -182,6 +184,7 @@ ground  (level-0002)
     wall face, gross   864.00 SF
     wall face, net     828.00 SF
     floors 1           404.25 SF
+      floor 1: 404.25 SF, 82 LF, to the outside face of the walls
     rooms 2            356.50 SF  (the floor inside the walls)
     doors 1, windows 1
   Set down on this level:

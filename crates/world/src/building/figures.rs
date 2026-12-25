@@ -605,14 +605,14 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
             Kind::Floor => {
                 let input = [format!("{me}#{K_FLOOR}")];
                 // A slab laid out from its walls says what it is measured to (call 455).
-                let to = if floor.is_some_and(|f| f.boundary.source.starts_with(crate::editing::TO_THE_OUTSIDE)) { ", to the outside face of the walls" } else { "" };
+                let to = if floor.is_some_and(|f| f.boundary.source.starts_with(TO_THE_OUTSIDE)) { ", to the outside face of the walls" } else { "" };
                 let f = format!("area of the boundary on the plan{to}{}", floor.filter(|f| f.boundary.unit == units::IN).map(|_| " ÷ 144 (entered in inches)").unwrap_or_default());
                 m.insert(
                     "plan_area".into(),
                     match floor {
                         None => Derived::refused("SF", &f, &input, "no boundary entered"),
                         Some(fl) if fl.boundary.value.is_some() && fl.boundary_ft().is_none() => Derived::refused("SF", &f, &input, &format!("the boundary {NOT_CONVERTED}")),
-                        Some(fl) => Derived::new(fl.boundary_ft().map(|p| geom::plan_area(&p)), "SF", &[fl.boundary.status], &f, &input),
+                        Some(fl) => Derived::new(fl.area_and_edge().map(|f| f.0), "SF", &[fl.boundary.status], &f, &input),
                     },
                 );
                 // The distance round it on the plan: a slab's edge form, its thickened
@@ -623,7 +623,7 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
                     match floor {
                         None => Derived::refused("LF", &f, &input, "no boundary entered"),
                         Some(fl) if fl.boundary.value.is_some() && fl.boundary_ft().is_none() => Derived::refused("LF", &f, &input, &format!("the boundary {NOT_CONVERTED}")),
-                        Some(fl) => Derived::new(fl.boundary_ft().map(|p| geom::perimeter(&p)), "LF", &[fl.boundary.status], &f, &input),
+                        Some(fl) => Derived::new(fl.area_and_edge().map(|f| f.1), "LF", &[fl.boundary.status], &f, &input),
                     },
                 );
                 // How thick it is: its type's thickness, as sure as the type and the

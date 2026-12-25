@@ -144,6 +144,7 @@ demos/house.sh             # a whole house with its heating, plumbing and wiring
 demos/sweep-money.sh       # what the sweep found wrong in dollars (call 175): siding not bought over stone, base not across a doorway, a thing set against its wall is not a clash, a hole counted once, the BIM file's own word for existing, demolished and new; each against a figure worked by hand
 demos/drywall.sh           # drywall bought for both faces of a partition, and gypsum board with its waste in whole sheets (call 143)
 demos/slabedge.sh          # a slab laid out from its walls is measured to their outside face, and what is bought for it and the BIM file follow (contract 452C; demos/slabedge.md)
+demos/slabfollows.sh       # a floor laid by its walls follows them, says which line of them it is measured to, and leaves open a space with no room (contract 452C2; demos/slabfollows.md)
 demos/slab.sh              # a slab on grade bought by its own thickness: concrete, base, vapor retarder and edge forms (call 145)
 demos/taper.sh             # drains on a low-slope roof and the tapered insulation laid out to them (call 139)
 demos/receptacles.sh       # the fewest receptacles a room's walls need, by NEC 210.52(A) (call 147)

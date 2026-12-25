@@ -284,6 +284,12 @@ command line the same verbs take a status and a source: `buildos floor job.json
 <level> <floor type> --walls --status Assumed --source "..."`, `buildos room job.json
 <level> "name" --at "6,8" --status Assumed --source "..."`.
 
+A floor laid with `--walls` follows its walls when they are moved, added, taken out or
+measured. A slab goes to their outside face and any other floor to their center lines, by
+the words of its type; `--edge outside` or `--edge center` says it yourself, and `buildos
+set job.json <floor> edge center --status Known --source "..."` after. `--at "60,10"` lays
+the outline that point is in; `--open "20,20"` leaves a closed space out of the floor.
+
 `refs/` is for the owner's reference estimates. Git ignores it. Nothing in it is ever committed.
 
 Licensed under either of Apache License 2.0 or the MIT license, at your option.
