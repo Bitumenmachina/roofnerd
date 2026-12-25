@@ -162,3 +162,12 @@ near face of the house lies left of the middle of the window; its box and the pa
   x1.50, not in units, and gave 372.67; corrected 2026-12-07, and the folded cluster measures 370). The cluster as it stood (level, Layers, 3D, Plan, Walk, Whole job, north
   arrow, View) measures about 550 in the pictures of 2026-12-06: the room was 910.67 - 44 - 570 = 296.67, and the dock held More tools, Move and Delete only (it asks 261; one building tool more asks 334): **(a)
   fails on the program as it was, 0 of 3, and must** (red). At x1.30 (1050.77 units) the room was 436.77 and the dock held Wall and Door (two ask 396, three 458): 2 of 3, red too.
+
+## What contract 473L added (call 473, point 2)
+
+- **S15, nothing is cut on the estimate window** (VISUAL.md G15), read from the program's own account at every screen and step of lettering this
+  demonstration runs: no `cut sheet` row (a word or figure whose side is outside what holds it), no control's box past the window's side, and no
+  table with the "Material" column heading whose "Sub, general" heading is gone from the window. The job's name in the title card and the foot
+  line belong to contract 472S and are not counted here. A word whose middle is past the window's edge is in no row of the account at all, so the
+  title card's "unknown" tag is also asked for by name wherever its "assumed" tag stands. Wanted: none, in every view. As the program stood the sheet cut "255 un",
+  "General conditi", "238 li", "Subcontract 1", "480.0 hr" at the larger lettering (window group 4, 2026-12-25): it **must fail on the base**.

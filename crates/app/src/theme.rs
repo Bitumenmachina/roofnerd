@@ -454,6 +454,20 @@ pub fn spoken(text: &str) -> String {
     if out.contains(" with y up") || out.contains(" with z up") || out.contains("taken as meters") || out.contains("taken as feet") || out.contains(".ply") || out.contains(".png, page 1") {
         out = out.replace(" with y up", "").replace(" with z up", "").replace("taken as meters", "measured in meters").replace("taken as feet", "measured in feet").replace(".ply", "").replace(".png, page 1", "");
     }
+    // A reason is said once: the model writes some with the same words again, "has no X (no X entered)". Its other reasons
+    // ("(asked for, not received)") are another thing and stay.
+    let mut from = 0;
+    while let Some(at) = out[from..].find(" (no ").map(|i| i + from) {
+        let Some(end) = out[at..].find(" entered)").map(|i| i + at) else { break };
+        let again = &out[at + 2..end];
+        if out[..at].ends_with(again) {
+            out.replace_range(at..end + " entered)".len(), "");
+        }
+        from = at + 1;
+        if from >= out.len() {
+            break;
+        }
+    }
     // "(os error 2)": the machine's number for why a file could not be read.
     while let Some(at) = out.find(" (os error ") {
         match out[at..].find(')') {
@@ -586,20 +600,23 @@ pub fn rounded(mut node: Node, radius: f32) -> Node {
     node
 }
 
-/// A small tag: a square mark in the colour of what it says, and the word.
+/// A small tag: the mark of how sure, and the word in ink. A tag of the Assumed or the Unknown colour carries the model
+/// window's own mark (G8: one mark before a figure, one set of colours in both windows); any other is a square of its colour.
 pub fn chip(p: &mut ChildSpawnerCommands, fonts: &Fonts, label: &str, fg: Color, _bg: Color) {
-    p.spawn(Node { align_items: AlignItems::Center, column_gap: px(5.0), flex_shrink: 0.0, ..default() }).with_children(|c| {
-        c.spawn((Node { width: px(6.0), height: px(6.0), ..default() }, BackgroundColor(fg)));
-        c.spawn((text(fonts, label, 11.0, Weight::Medium, fg), TextLayout::no_wrap()));
+    // A tag gives up width where its line is full and breaks its words onto a second line, so that none is cut at the edge (G15).
+    p.spawn(Node { align_items: AlignItems::Center, column_gap: px(4.0), flex_shrink: 1.0, ..default() }).with_children(|c| {
+        let mut word = fg;
+        if fg == amber() {
+            sure_mark(c, Status::Assumed);
+            word = ink();
+        } else if fg == red() {
+            sure_mark(c, Status::Unknown);
+            word = ink();
+        } else {
+            c.spawn((Node { width: px(6.0), height: px(6.0), ..default() }, BackgroundColor(fg)));
+        }
+        c.spawn(text(fonts, label, 11.0, Weight::Medium, word));
     });
-}
-
-pub fn status_chip(p: &mut ChildSpawnerCommands, fonts: &Fonts, status: Status) {
-    match status {
-        Status::Known => {}
-        Status::Assumed => chip(p, fonts, "Assumed", amber(), amber_wash()),
-        Status::Unknown => chip(p, fonts, "Unknown", red(), red_wash()),
-    }
 }
 
 /// A keyboard key, drawn as a key.

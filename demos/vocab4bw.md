@@ -23,7 +23,7 @@ the script expects it:
 | b5 | Each alternate compared has a row "Compared: {title}" and a button "Remove". |
 | b6 | With two compared, a third is refused: the said line ends "this job and 2 alternates is the most. Remove one first." and the card reads "This job and 2 alternates is the most. Remove one first." (call 315: it read "Two alternates are compared, the most" above three columns) |
 | b7 | "Compare" clicked and "Addition 16 ft" picked: said "Comparing Addition 16 ft. Neither file changed." |
-| b8 | The table's title reads "Compare alternates" and its count "this job and {n} alternates" ("1 alternate" for one; call 313: the count was of the columns, this job among them, and read 3 beside "two, the most"); the key "~ Assumed   ? Unknown   (no mark) Known" stands alone, with no sentence after it. |
+| b8 | The table's title reads "Compare alternates" and its count "this job and {n} alternates" ("1 alternate" for one; call 313: the count was of the columns, this job among them, and read 3 beside "two, the most"); the key stands alone, with no sentence after it: since contract 473L (call 473) it is the model window's two marks with "Assumed" and "Unknown", then "(no mark) Known" (it read "~ Assumed   ? Unknown   (no mark) Known"). |
 | b8b | "Remove" clicked on a compared row: said "{title}: no longer compared. Not deleted." (call 313). Both lists to pick from are headed "PICK AN ALTERNATE". |
 | b9 | With nothing compared the tab reads "No alternates compared. Save as alternate, or Compare." |
 | b10 | "Open alternate" clicked and one picked: said "Opened Addition 12 ft B." |

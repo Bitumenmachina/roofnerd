@@ -768,6 +768,40 @@ reportM("N8", "(a) Wall, Door and Window stand on the dock by name, at both scre
 reportM("N8", "(b) where fewer than six building tools stand by name, the cluster is folded: no Walk, Whole job or north arrow on its line, each through View", "; ".join(unfolded8) if unfolded8 else "none", seen8 >= 8 and not unfolded8, "(none)")
 reportM("N8", "(c) at 1600 by 960 at rest and at the first step of lettering nothing is folded: the cluster shows all three, the dock all six", "; ".join(changed8) if changed8 else "as before", seen8 >= 8 and not changed8, "(as before)")
 
+# Contract 473L (call 473, point 2; docs/VISUAL.md G15): the same "nothing is cut" on the estimate window, at every screen and step of
+# lettering this demonstration runs. The program's own account says what is cut: a `cut sheet` row is a word or a figure whose side is
+# outside what holds it; a control's box past the window's side is one too; and a table whose column heading "Sub, general" is not in the
+# text while "Material" is, has columns pushed off its side. The job's name in the title card and the foot line are contract 472S's.
+def sheet_cuts(T):
+    seen, out = 0, []
+    for path in sorted(glob.glob(os.path.join(T, "m-*.txt"))):
+        rows = [l.rstrip("\n").split("\t") for l in open(path)]
+        win = next((r for r in rows if len(r) >= 6 and r[0] == "window" and r[1] == "sheet"), None)
+        if not win or float(win[4]) <= 0: continue
+        seen += 1
+        wx, wy, ww, wh = (float(v) for v in win[2:6])
+        s = next((float(r[2]) for r in rows if r[0] == "lettering"), 1.0)
+        tag = os.path.basename(path)[2:-4]
+        here = []
+        for r in rows:
+            if len(r) >= 5 and r[0] == "cut" and r[1] == "sheet":
+                word, y = r[2], float(r[4])
+                if word.startswith("Sample whole house") or y > wy + wh - 42 * s: continue
+                here.append("'" + word[:28] + "'")
+            if len(r) >= 7 and r[0] == "rect" and r[1] == "sheet":
+                left, w = float(r[3]), float(r[5])
+                if left < wx - 1 or left + w > wx + ww + 1: here.append(r[2][:40])
+        words = [r[2] for r in rows if len(r) >= 5 and r[0] == "text" and r[1] == "sheet"]
+        if "MATERIAL" in words and "SUB, GENERAL" not in words: here.append("the Sub, general column is off the window")
+        # A word whose middle is past the edge is in no `text` row at all: the title card's "unknown" tag is asked for by name where the sample
+        # house's "assumed" tag stands.
+        if any(w.endswith(" assumed") for w in words) and not any(w.endswith(" unknown") for w in words): here.append("the unknown tag is off the window")
+        if here: out.append(f"{tag} ({ww:.0f} wide, x{s:.2f}): {len(here)}: " + ", ".join(dict.fromkeys(here[:8])))
+    return seen, out
+
+seenS, cutS = sheet_cuts(T)
+reportM("S15", "nothing is cut on the estimate window, at any screen or lettering", f"{seenS} views; " + (" | ".join(cutS) if cutS else "none"), seenS >= 8 and not cutS, "(exact)")
+
 print("Lines 8 and 9 (colour) are the test in crates/app/src/theme.rs; run `cargo test -p buildos-app contrast`.")
 if FAILED:
     print("FAILED lines part B1 owes:", ", ".join((f"G{n}" if isinstance(n, int) else n) for n in sorted(set(FAILED), key=str)))

@@ -349,8 +349,9 @@ tab = sheet_texts(t + "/map-tab.txt"); names = sheet_names(t + "/map-tab.txt")
 line("b1", "the tab and the card's title read Alternates, with nothing written under it", tab.count("Alternates") == 2 and not any(w.startswith("Try a job") for w in tab) and "Alternates" in names, [w for w in tab if "lternate" in w or w.startswith("Try")])
 line("b2", "the three buttons read Save as alternate, Compare, Open alternate", all(n in names for n in ("Save as alternate", "Compare", "Open alternate")), [n for n in names if n in ("Save as alternate", "Compare", "Open alternate")])
 kept = sheet_texts(t + "/table-kept.txt")
-key = "~ Assumed ? Unknown (no mark) Known"
-line("b8", "the table's title reads Compare alternates, its count this job and 1 alternate, the key stands alone", "Compare alternates" in kept and "this job and 1 alternate" in kept and key in kept and not any(w.startswith("Flags") for w in kept), [w for w in kept if "lternates" in w or "Assumed" in w or w.startswith("Flags")])
+# Contract 473L (call 473, point 2): the key carries the model window's two marks with their words, not the signs "~" and "?".
+key = "(no mark) Known"
+line("b8", "the table's title reads Compare alternates, its count this job and 1 alternate, the key stands alone", "Compare alternates" in kept and "this job and 1 alternate" in kept and key in kept and "Assumed" in kept and "Unknown" in kept and not any(w.startswith(("~", "?", "Flags")) for w in kept), [w for w in kept if "lternates" in w or "Assumed" in w or w.startswith("Flags")])
 alike = sheet_texts(t + "/table-alike.txt")
 most = "This job and 2 alternates is the most. Remove one first."
 line("p1", "three jobs side by side: what a price waits on is said in a cell's words, needs markup, in each cell (call 318)", alike.count("needs markup") == 3 and "needs overhead and profit" not in alike, [w for w in alike if w.startswith("needs")] or "no such words")
@@ -359,9 +360,12 @@ def cut(path):
     return [" ".join(l.rstrip("\n").split("\t")[2].split()) for l in open(path) if l.startswith("cut\tsheet\t")]
 cuts = {f: cut(t + "/" + f) for f in ("table-kept.txt", "table-alike.txt", "table.txt", "table-priced.txt")}
 priced = sheet_texts(t + "/table-priced.txt")
-line("p4", "with overhead 10 and profit 8 typed on this job: its price is a figure, ~$6,863.08, once; the other job's cell reads needs markup; no $0.00", priced.count("~$6,863.08") == 1 and priced.count("needs markup") == 1 and "$0.00" not in " ".join(priced), [w for w in priced if w.startswith("needs") or w == "~$6,863.08" or "$0.00" in w] or "no such words")
+line("p4", "with overhead 10 and profit 8 typed on this job: its price is a figure, ~$6,863.08, once; the other job's cell reads needs markup; no $0.00", priced.count("$6,863.08") == 1 and priced.count("needs markup") == 1 and "$0.00" not in " ".join(priced), [w for w in priced if w.startswith("needs") or w == "$6,863.08" or "$0.00" in w] or "no such words")
 line("p3", "no word or figure of the estimate window is cut at the side of its cell, with one alternate, with two, with another job, and with a price in the row", not any(cuts.values()), {f: c for f, c in cuts.items() if c} or "none cut")
 line("b6", "with two compared the card reads: " + most, most in alike and "this job and 2 alternates" in alike and not any("compared, the most" in w for w in alike), [w for w in alike if "the most" in w] or "no such line")
+# Contract 473L, point 5: with things that have no line (the model window's "N things not priced"), no cell of the row says None left out.
+left_row = [w for w in kept if re.fullmatch(r"\d+ things? not priced", w)]
+line("p5", "where no line is left out and things have no line at all, the left-out cells say so in the top bar's words, one for each job", len(left_row) >= 2, left_row or "no such words")
 old = re.compile(r"layout|set beside|take it away|lets go", re.I)
 found = []
 for f in sorted(glob.glob(t + "/map*.txt") + glob.glob(t + "/table*.txt") + [t + "/away.txt", t + "/said.txt"]):
