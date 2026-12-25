@@ -12,7 +12,7 @@ index cb599ce..fa4bf60 100644
                  let mut to_do = Vec::new();
                  if !check.is_empty() {
 diff --git a/crates/cli/tests/call233m.rs b/crates/cli/tests/call233m.rs
-index d4741e5..b525ee8 100644
+index d4741e5..09be9d8 100644
 --- a/crates/cli/tests/call233m.rs
 +++ b/crates/cli/tests/call233m.rs
 @@ -37,7 +37,10 @@ fn the_sample_whole_house_and_what_is_said_of_it_are_what_they_were() {
@@ -21,9 +21,9 @@ index d4741e5..b525ee8 100644
      // The verify list: e199695a562ab455 before call 477 point 3 (the findings print after the questions; the same lines, in another order).
 -    for (verb, want) in [("estimate", "f4e624b8646cd803"), ("clashes", "b5f7aca26cc3bb20"), ("vif", "f2f9e668a7bb0a34")] {
 +    // Contract 482E: the estimate's f4e624b8646cd803 and the verify list's f2f9e668a7bb0a34 before it. The estimate moved by the `~` and `?`
-+    // of 86 lines on things not Known and of the totals over them, and by nothing else (demos/linesure.md 2b holds the rest); the verify
++    // of 86 lines on things not Known and of the totals over them and the line that says $20,146.70 rests on them, and by nothing else (demos/linesure.md 2b holds the rest); the verify
 +    // list by the same mark on its dollars, and by no word. Clashes did not move.
-+    for (verb, want) in [("estimate", "acef7d223d66007a"), ("clashes", "b5f7aca26cc3bb20"), ("vif", "30db99b6e6222556")] {
++    for (verb, want) in [("estimate", "86f84087f34a32d9"), ("clashes", "b5f7aca26cc3bb20"), ("vif", "30db99b6e6222556")] {
          let said = ok(&dir, &[verb, "h.json"]);
          assert_eq!(sum(said.as_bytes()), want, "{verb} of the sample house moved");
      }
@@ -141,7 +141,7 @@ index c134d4b..ee5c4cb 100644
      super::floors_followed(job);
      let done = all_or_nothing(job, |job| {
 diff --git a/crates/world/src/export.rs b/crates/world/src/export.rs
-index f35fcdb..18f1583 100644
+index f35fcdb..cb87bd4 100644
 --- a/crates/world/src/export.rs
 +++ b/crates/world/src/export.rs
 @@ -261,7 +261,7 @@ pub fn whole_adds(est: &view::Estimate) -> WholeAdds {
@@ -213,7 +213,22 @@ index f35fcdb..18f1583 100644
  }
  
  /// How many rows of a bid request are on things in the list to verify, as it says it under them.
-@@ -831,15 +827,6 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
+@@ -781,6 +777,14 @@ fn to_verify_said(rows: usize, clashes_looked_for: bool) -> String {
+     format!("{on}{TO_VERIFY}{}", if clashes_looked_for { "" } else { NO_CLASHES })
+ }
+ const TO_VERIFY: &str = " still to verify on site";
++
++/// What opens the part of a request's Note that says what is still to verify on the row's thing.
++const HAS_TO_VERIFY: &str = "to verify on site: ";
++
++/// Whether a request's row, by its Note, carries something to verify: what a page's head counts, and not how sure the row is.
++pub(crate) fn carries_to_verify(note: &str) -> bool {
++    note.split("; ").any(|part| part.starts_with(HAS_TO_VERIFY))
++}
+ const NO_CLASHES: &str = "; clashes were not looked for";
+ 
+ /// Whether a line under a returned request's rows is that one of ours.
+@@ -831,15 +835,6 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
      let wanted = |l: &SheetLine| division.is_none_or(|d| l.division == Some(d)) && system.as_ref().is_none_or(|s| systems.get(&l.path) == Some(s));
      let unclassed_all: Vec<&&SheetLine> = live.iter().filter(|l| l.class.is_none()).collect();
      let unclassed: Vec<&&SheetLine> = unclassed_all.iter().copied().filter(|l| wanted(l)).collect();
@@ -229,7 +244,7 @@ index f35fcdb..18f1583 100644
      let left_out = |rows: &mut Vec<Vec<Out>>| {
          if !unclassed.is_empty() {
              rows.push(vec![]);
-@@ -862,9 +849,19 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
+@@ -862,9 +857,19 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
              ];
              // By what is bought and its unit, in the order the estimate first names each: the one rule `whole_adds` reads.
              let groups = yard_rows(&est);
@@ -250,7 +265,7 @@ index f35fcdb..18f1583 100644
                  // A row quotes the lines that have a quantity and names the rest (call 418 point 4); a row none of whose
                  // lines has one reads "no quantity". To the four places a quantity is shown to, as the recap's hours are.
                  // A material sold whole is quoted as the whole number to buy, rounded up once on the job's total (call 411
-@@ -891,7 +888,7 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
+@@ -891,7 +896,7 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                  // lines'; of a row with none, every line's.
                  let basis: &[&SheetLine] = if counted.is_empty() { lines } else { &counted };
                  // A row that leaves a line out is never Known: its quantity can change before the order (call 419 point 1).
@@ -259,7 +274,7 @@ index f35fcdb..18f1583 100644
                  let how_sure = if !missing.is_empty() && !counted.is_empty() { how_sure.max(Status::Assumed) } else { how_sure };
                  // A waste every counted line holds alike is said after the work, before what it was rounded from (call 421
                  // point 4); lines that hold different wastes, or some none, are not said here: each line says its own.
-@@ -906,6 +903,7 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
+@@ -906,6 +911,7 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                      .join("; ");
                  rows.push(vec![text(what.clone()), quantity, text(unit.clone()), text(sure(how_sure)), text(note), Out::None]);
              }
@@ -267,15 +282,15 @@ index f35fcdb..18f1583 100644
              left_out(&mut rows);
              vec![OutSheet { name: "To quote".into(), rows, head: 3, widths: vec![40.0, 14.0, 8.0, 10.0, 60.0, 12.0], wrap: vec![4] }]
          }
-@@ -928,19 +926,22 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
+@@ -928,19 +934,22 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                  left += 1;
                  left_in_none |= division.is_some_and(|d| l.division != Some(d)) && l.division.is_none();
              };
 -            // A row is no surer than the thing it is on (call 469 point 1); and how many are on the list to verify.
 -            let elements = view::elements(job);
 -            let things = things_sure(job, &elements);
-+            // A row is no surer than the thing it is on (call 469 point 1), and one on a thing in the list to verify is
-+            // not Known: it says what is to verify, and how many there are is said under them (call 482 point 2).
++            // A row is no surer than the thing it is on (call 469 point 1), marked as the estimate marks it; one on a thing in the list to verify
++            // says in its Note what is to verify, and how many there are is said under them (call 482 point 2).
              let list = crate::vif::vif(job);
 -            let listed: std::collections::HashSet<&String> = list.questions.iter().flat_map(|q| std::iter::once(&q.path).chain(q.clash.as_ref().map(|c| &c.other))).collect();
 -            let mut on_the_list = 0;
@@ -296,20 +311,20 @@ index f35fcdb..18f1583 100644
                  // The waste is in what is priced, not in the work a line of hours is on.
                  let waste = if l.rate.is_some() { None } else { l.waste_said() };
                  rows.push(vec![
-@@ -949,9 +950,9 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
+@@ -949,9 +958,9 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                      text(l.description.clone()),
                      q.value.map(Out::Number).unwrap_or_else(|| text("no quantity")),
                      text(q.unit.clone()),
 -                    text(sure(q.status.max(things.get(&l.path).copied().unwrap_or(Status::Known)))),
 -                    // A quantity that holds waste says how much (call 421 point 4), after what it rests on.
 -                    text([if q.value.is_none() { q.note.clone() } else if l.quantity.value.is_some() && !l.quantity.note.is_empty() { format!("its quantity: {}", l.quantity.note) } else { String::new() }, waste.unwrap_or_default()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("; ")),
-+                    text(sure(l.sure_of(&q).max(if to_verify.is_some() { Status::Assumed } else { Status::Known }))),
++                    text(sure(l.sure_of(&q))),
 +                    // A quantity that holds waste says how much (call 421 point 4), after what it rests on; then what is to verify.
-+                    text([if q.value.is_none() { q.note.clone() } else if l.quantity.value.is_some() && !l.quantity.note.is_empty() { format!("its quantity: {}", l.quantity.note) } else { String::new() }, waste.unwrap_or_default(), to_verify.map(|said| format!("to verify on site: {said}")).unwrap_or_default()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("; ")),
++                    text([if q.value.is_none() { q.note.clone() } else if l.quantity.value.is_some() && !l.quantity.note.is_empty() { format!("its quantity: {}", l.quantity.note) } else { String::new() }, waste.unwrap_or_default(), to_verify.map(|said| format!("{HAS_TO_VERIFY}{said}")).unwrap_or_default()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("; ")),
                      Out::None,
                      Out::None,
                      text(work[&l.path]),
-@@ -962,7 +963,9 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
+@@ -962,7 +971,9 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
              // A request cut to what has no line asks for nothing (call 449 point 6).
              if cut && rows.len() == 4 {
                  let of = [division.map(|d| crate::BidScope::Division(d).said()), system.clone().map(|s| crate::BidScope::System(s).said())];
@@ -320,7 +335,7 @@ index f35fcdb..18f1583 100644
              }
              if !cut {
                  for l in unclassed_all.iter().filter(|l| !wanted(l)) {
-@@ -971,6 +974,7 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
+@@ -971,6 +982,7 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
              }
              rows.push(vec![]);
              rows.extend(BID_UNDER.iter().map(|w| vec![text(*w), Out::None]));
@@ -328,7 +343,7 @@ index f35fcdb..18f1583 100644
              if !cut {
                  left_out(&mut rows);
              }
-@@ -1009,7 +1013,7 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
+@@ -1009,7 +1021,7 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                      text(l.priced.unit.clone()),
                      hours.map(Out::Number).unwrap_or(Out::None),
                      if l.in_the_price() { l.amount.value.map(Out::Dollars).unwrap_or(Out::None) } else { Out::None },
@@ -337,7 +352,7 @@ index f35fcdb..18f1583 100644
                      text(note_of_values(l)),
                      // A line that is in no total says so beside its division, as on the
                      // estimate, so the lines here add to the budget below them (J17C-8).
-@@ -1077,7 +1081,7 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
+@@ -1077,7 +1089,7 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                      Some(c) if c.through => (format!("{} and {}", q.name, c.other_name), "one passes through the other: a hole to cut, and where is still to verify".to_string()),
                      Some(c) => (format!("{} and {}", q.name, c.other_name), format!("{}: measure either one", c.meets_said(|by| format!(" by {:.2} in", by * 12.0 + 0.0)))),
                      None => {
@@ -358,19 +373,38 @@ index ed78aae..384497d 100644
  pub mod units;
  pub mod value;
  pub mod view;
-diff --git a/crates/world/src/owner.rs b/crates/world/src/owner.rs
-index 2dadb2c..c754936 100644
---- a/crates/world/src/owner.rs
-+++ b/crates/world/src/owner.rs
-@@ -244,7 +244,7 @@ pub fn proposal(job: &mut Job, day: &str) -> Proposal {
+diff --git a/crates/world/src/page.rs b/crates/world/src/page.rs
+index 7557dff..fcdc131 100644
+--- a/crates/world/src/page.rs
++++ b/crates/world/src/page.rs
+@@ -208,7 +208,7 @@ fn subcontractor(job: &mut Job, division: Option<Division>, set: &mut Set) -> Re
+     let sheets = lens_out_for(job, Lens::Subcontractor, cut.as_deref(), None)?;
+     let sheet = Read::of(&sheets[0]);
+     set.open("Scope", "scope");
+-    set.count(sheet.rows.iter().map(|r| sheet.sure(r)));
++    set.count_and_verify(sheet.rows.iter().map(|r| sheet.sure(r)), sheet.rows.iter().filter(|r| crate::export::carries_to_verify(&sheet.said(r, "Note"))).count());
+     set.none_yet(sheet.rows.len());
+     // One division's page opens on that division's work: the viewer is told which things its rows are on.
+     if division.is_some() {
+@@ -821,9 +821,17 @@ impl Set {
  
-     // A total that leaves something out reads Assumed for that alone, and the page says that apart.
-     let markup_assumed = est.markup.as_ref().is_some_and(|m: &Markup| m.overhead.status != Status::Known || m.profit.status != Status::Known);
--    let assumed = est.price.status != Status::Known && (est.job_cost.left_out.is_empty() || est.job_cost.assumed != 0.0 || markup_assumed);
-+    let assumed = est.price.status != Status::Known && (est.job_cost.left_out.is_empty() || est.job_cost.assumed != 0.0 || est.lines.iter().any(|l| l.in_the_price() && l.sure() != Status::Known) || markup_assumed);
- 
-     // Some of the roof is priced where a thing of it carries an allowance or a line that is on, or where some of it
-     // is unpriced and some switched off: then neither is "the roof" whole.
+     /// How many of a list are Known, Assumed and Unknown, said once over it: a row then marks only what is not Known.
+     fn count(&mut self, all: impl Iterator<Item = Option<Status>>) {
++        self.count_and_verify(all, 0);
++    }
++
++    /// The same, with how many of the rows carry something to verify: where any does, the head never says "All".
++    fn count_and_verify(&mut self, all: impl Iterator<Item = Option<Status>>, to_verify: usize) {
+         let all: Vec<Status> = all.flatten().collect();
+         let of = |s: Status| all.iter().filter(|x| **x == s).count();
+-        let said: Vec<String> = [Status::Known, Status::Assumed, Status::Unknown].into_iter().filter(|s| of(*s) > 0).map(|s| if of(s) == all.len() { format!("All {}", sure_word(s)) } else { format!("{} {}", of(s), sure_word(s)) }).collect();
++        let mut said: Vec<String> = [Status::Known, Status::Assumed, Status::Unknown].into_iter().filter(|s| of(*s) > 0).map(|s| if of(s) == all.len() && to_verify == 0 { format!("All {}", sure_word(s)) } else { format!("{} {}", of(s), sure_word(s)) }).collect();
++        if to_verify > 0 {
++            said.push(format!("{to_verify} to verify on site"));
++        }
+         if !said.is_empty() {
+             let _ = write!(self.html, "<p class=\"count\">{}</p>", said.join(", "));
+         }
 diff --git a/crates/world/src/pricelist.rs b/crates/world/src/pricelist.rs
 index c28dd52..b56dfb1 100644
 --- a/crates/world/src/pricelist.rs
@@ -522,7 +556,7 @@ index aa05baa..6625af1 100644
          };
          // Lines of the prior estimate that go by one name are one line here, added
 diff --git a/crates/world/src/view.rs b/crates/world/src/view.rs
-index acc53a3..83afa06 100644
+index acc53a3..b59c08a 100644
 --- a/crates/world/src/view.rs
 +++ b/crates/world/src/view.rs
 @@ -82,6 +82,11 @@ fn derived(path: &str, label: &str, d: &Derived) -> Row {
@@ -547,7 +581,7 @@ index acc53a3..83afa06 100644
          let mut rows = Vec::new();
          // A roof's footprint: what it is solved from, each value with its flag.
          if let Some(f) = w.get::<Footprint>(e) {
-@@ -1563,9 +1571,15 @@ pub struct SheetLine {
+@@ -1563,9 +1571,12 @@ pub struct SheetLine {
      /// The price it is extended at: its own, or its material's. None when its material
      /// cannot be found.
      pub unit_cost: Option<Val<f64>>,
@@ -558,14 +592,11 @@ index acc53a3..83afa06 100644
 -    /// What it comes to at each supplier's price, when it is made of a material.
 +    /// How sure its thing is: the worst of where it is and what size it is. Known for a line on no thing drawn (the job).
 +    pub thing: Status,
-+    /// How sure its dollars are by its quantity and its price alone, before its thing: what a total's dollars that rest
-+    /// on something assumed are counted by.
-+    pub by_itself: Status,
 +    /// What it comes to at each supplier's price, when it is made of a material: each marked as `amount` is.
      pub quotes: BTreeMap<String, Derived>,
      /// Its stretch-out, when its detail has one: the girth of the piece the line is
      /// cut from. It belongs to the line, and is changed on the line.
-@@ -1587,6 +1601,16 @@ impl SheetLine {
+@@ -1587,6 +1598,16 @@ impl SheetLine {
          rate.value.map(|x| format!("{} {}", num(x), rate.unit))
      }
  
@@ -582,23 +613,23 @@ index acc53a3..83afa06 100644
      /// Whether it is in the totals: switched on, and not under an allowance that stands.
      pub fn counts(&self) -> bool {
          !self.off && !self.under_allowance
-@@ -1788,7 +1812,7 @@ impl Estimate {
+@@ -1788,7 +1809,7 @@ impl Estimate {
          groups
              .into_iter()
              .map(|((_, description, unit, class), lines)| {
 -                let parts: Vec<(String, &Derived)> = lines.iter().map(|l| (format!("{}: {:?}", l.path, l.description), &l.amount)).collect();
-+                let parts: Vec<Part> = lines.iter().map(|l| (format!("{}: {:?}", l.path, l.description), &l.amount, l.by_itself)).collect();
++                let parts: Vec<Part> = lines.iter().map(|l| (format!("{}: {:?}", l.path, l.description), &l.amount)).collect();
                  let quantities: Vec<f64> = lines.iter().filter_map(|l| l.priced.value).collect();
                  let costs: Vec<f64> = lines.iter().filter_map(|l| l.unit_cost.as_ref().and_then(|v| v.value)).collect();
                  let one_price = costs.len() == lines.len() && costs.iter().all(|c| (c - costs[0]).abs() < 1.0e-9);
-@@ -1809,15 +1833,18 @@ impl Estimate {
+@@ -1809,15 +1830,18 @@ impl Estimate {
      }
  }
  
 -fn total_of(parts: &[(String, &Derived)]) -> MoneyTotal {
 -    let included: Vec<&Derived> = parts.iter().map(|(_, d)| *d).filter(|d| d.value.is_some()).collect();
-+/// What a total is over: what each is called, what it comes to, and how sure that is by itself, before the thing it is on.
-+type Part<'a> = (String, &'a Derived, Status);
++/// What a total is over: what each is called and what it comes to.
++type Part<'a> = (String, &'a Derived);
 +
 +fn total_of(parts: &[Part]) -> MoneyTotal {
 +    let included: Vec<&Part> = parts.iter().filter(|p| p.1.value.is_some()).collect();
@@ -611,12 +642,12 @@ index acc53a3..83afa06 100644
          members: included.len(),
 -        assumed: cents(included.iter().filter(|d| d.status == Status::Assumed).filter_map(|d| d.value).sum()),
 -        left_out: parts.iter().filter(|(_, d)| d.value.is_none()).map(|(who, d)| (who.clone(), d.note.clone())).collect(),
-+        assumed: cents(included.iter().filter(|p| p.2 == Status::Assumed).filter_map(|p| p.1.value).sum()),
-+        left_out: parts.iter().filter(|p| p.1.value.is_none()).map(|(who, d, _)| (who.clone(), d.note.clone())).collect(),
++        assumed: cents(included.iter().filter(|p| p.1.status != Status::Known).filter_map(|p| p.1.value).sum()),
++        left_out: parts.iter().filter(|p| p.1.value.is_none()).map(|(who, d)| (who.clone(), d.note.clone())).collect(),
      })
  }
  
-@@ -1907,6 +1934,9 @@ fn line_of_walls(w: &bevy_ecs::prelude::World, e: bevy_ecs::prelude::Entity, for
+@@ -1907,6 +1931,9 @@ fn line_of_walls(w: &bevy_ecs::prelude::World, e: bevy_ecs::prelude::Entity, for
  }
  
  pub fn estimate(job: &mut Job) -> Estimate {
@@ -626,31 +657,29 @@ index acc53a3..83afa06 100644
      // What is priced by its allowance (the one rule for it is `PricedElement`'s).
      let pricing = pricing(job);
      let allowances_standing = pricing.allowances_standing_said();
-@@ -1914,6 +1944,10 @@ pub fn estimate(job: &mut Job) -> Estimate {
+@@ -1914,6 +1941,9 @@ pub fn estimate(job: &mut Job) -> Estimate {
      let standing: Vec<PricedElement> = pricing.elements.into_iter().filter(PricedElement::allowance_stands).collect();
      let under: std::collections::HashSet<String> = standing.iter().map(|e| e.path.clone()).collect();
      let allowance_on: Vec<(String, String, Derived)> = standing.into_iter().filter_map(|e| e.allowance.map(|a| (e.path, e.name, a))).collect();
-+    let allowance_by_itself: Vec<Status> = allowance_on.iter().map(|(_, _, d)| d.status).collect();
 +    // How sure what a line comes to is, with its thing. One with no figure stays as it is, and says why it has none.
 +    let marked = |d: Derived, quantity: Status, thing: Status| Derived { status: if d.value.is_some() { crate::sure::line_sure(quantity, Some(d.status), thing) } else { d.status }, ..d };
 +    let allowance_on: Vec<(String, String, Derived)> = allowance_on.into_iter().map(|(path, name, d)| { let thing = thing_of(&path); (path, name, marked(d, Status::Known, thing)) }).collect();
      let order = job.order.clone();
      let root = job.root();
      let w = &job.world;
-@@ -1960,7 +1994,12 @@ pub fn estimate(job: &mut Job) -> Estimate {
+@@ -1960,7 +1990,11 @@ pub fn estimate(job: &mut Job) -> Estimate {
              });
              let priced = f.order.as_ref().or(f.with_waste.as_ref()).unwrap_or(&f.quantity).clone();
              let amount = f.extension.clone().unwrap_or_else(|| Derived::refused("$", "", &[], "it has no extension"));
-+            let (thing, by_itself) = (thing_of(&node.path), amount.status.max(priced.status));
++            let thing = thing_of(&node.path);
 +            let quotes = f.quotes.iter().map(|(s, d)| (s.clone(), marked(d.clone(), priced.status, thing))).collect();
 +            let amount = marked(amount, priced.status, thing);
              lines.push(SheetLine {
 +                thing,
-+                by_itself,
                  path: node.path.clone(),
                  element: node.name.clone(),
                  kind,
-@@ -1986,7 +2025,7 @@ pub fn estimate(job: &mut Job) -> Estimate {
+@@ -1986,7 +2020,7 @@ pub fn estimate(job: &mut Job) -> Estimate {
                      None => Some(line.unit_cost.clone()),
                  },
                  amount,
@@ -659,64 +688,53 @@ index acc53a3..83afa06 100644
                  stretch_out: line.stretch_out.clone(),
                  rate: line.order.as_ref().filter(|o| o.unit == crate::components::HOURS).map(|o| o.factor.clone()),
                  waste: f.with_waste.as_ref().and(line.waste.as_ref()).and_then(|w| w.value).filter(|w| *w > 0.0),
-@@ -1996,7 +2035,7 @@ pub fn estimate(job: &mut Job) -> Estimate {
+@@ -1996,7 +2030,7 @@ pub fn estimate(job: &mut Job) -> Estimate {
  
      let label = |l: &SheetLine| format!("{}: {:?}", l.path, l.description);
      let on: Vec<&SheetLine> = lines.iter().filter(|l| l.counts()).collect();
 -    let classed = |c: Class| -> Vec<(String, &Derived)> { on.iter().filter(|l| l.class == Some(c)).map(|l| (label(l), &l.amount)).collect() };
-+    let classed = |c: Class| -> Vec<Part> { on.iter().filter(|l| l.class == Some(c)).map(|l| (label(l), &l.amount, l.by_itself)).collect() };
++    let classed = |c: Class| -> Vec<Part> { on.iter().filter(|l| l.class == Some(c)).map(|l| (label(l), &l.amount)).collect() };
      let classes: Vec<ClassTotal> = Class::ALL
          .iter()
          .map(|&class| {
-@@ -2012,7 +2051,7 @@ pub fn estimate(job: &mut Job) -> Estimate {
+@@ -2012,7 +2046,7 @@ pub fn estimate(job: &mut Job) -> Estimate {
      let columns = [Column::Material, Column::Labor, Column::General]
          .iter()
          .map(|&col| {
 -            let parts: Vec<(String, &Derived)> = on.iter().filter(|l| l.class.is_some_and(|c| c.column() == col)).map(|l| (label(l), &l.amount)).collect();
-+            let parts: Vec<Part> = on.iter().filter(|l| l.class.is_some_and(|c| c.column() == col)).map(|l| (label(l), &l.amount, l.by_itself)).collect();
++            let parts: Vec<Part> = on.iter().filter(|l| l.class.is_some_and(|c| c.column() == col)).map(|l| (label(l), &l.amount)).collect();
              (col, total_of(&parts))
          })
          .collect();
-@@ -2020,11 +2059,11 @@ pub fn estimate(job: &mut Job) -> Estimate {
+@@ -2020,11 +2054,11 @@ pub fn estimate(job: &mut Job) -> Estimate {
      // The job cost: every classed line that is on. A line with no class is left out and
      // named with the rest.
      let no_class = Derived::refused("$", "", &[], "the line has no cost type, so it is in no row of the recap");
 -    let mut all: Vec<(String, &Derived)> = on.iter().map(|l| (label(l), if l.class.is_some() { &l.amount } else { &no_class })).collect();
-+    let mut all: Vec<Part> = on.iter().map(|l| (label(l), if l.class.is_some() { &l.amount } else { &no_class }, l.by_itself)).collect();
++    let mut all: Vec<Part> = on.iter().map(|l| (label(l), if l.class.is_some() { &l.amount } else { &no_class })).collect();
      // And every allowance that stands: in the job cost, and so in the
      // price, as an allowance. It is in no cost type's row and no division: it has a
      // row of its own in the recap, and is counted with what the sixteen leave out.
 -    let carried: Vec<(String, &Derived)> = allowance_on.iter().map(|(path, _, d)| (format!("{path}: its allowance"), d)).collect();
-+    let carried: Vec<Part> = allowance_on.iter().zip(&allowance_by_itself).map(|((path, _, d), s)| (format!("{path}: its allowance"), d, *s)).collect();
++    let carried: Vec<Part> = allowance_on.iter().map(|(path, _, d)| (format!("{path}: its allowance"), d)).collect();
      let allowances = total_of(&carried);
      all.extend(carried.iter().cloned());
      let job_cost = total_of(&all);
-@@ -2034,8 +2073,8 @@ pub fn estimate(job: &mut Job) -> Estimate {
+@@ -2034,7 +2068,7 @@ pub fn estimate(job: &mut Job) -> Estimate {
      // A line given a division and no cost type is out of its division's total as it is
      // out of the job cost, and the division says so by name (J17A-3): a total that
      // leaves something out says what it left out.
 -    let in_division = |d: Option<crate::components::Division>| -> Vec<(String, &Derived)> {
--        on.iter().filter(|l| l.division == d && (l.class.is_some() || d.is_some())).map(|l| (label(l), if l.class.is_some() { &l.amount } else { &no_class })).collect()
 +    let in_division = |d: Option<crate::components::Division>| -> Vec<Part> {
-+        on.iter().filter(|l| l.division == d && (l.class.is_some() || d.is_some())).map(|l| (label(l), if l.class.is_some() { &l.amount } else { &no_class }, l.by_itself)).collect()
+         on.iter().filter(|l| l.division == d && (l.class.is_some() || d.is_some())).map(|l| (label(l), if l.class.is_some() { &l.amount } else { &no_class })).collect()
      };
      let divisions: Vec<DivisionTotal> = crate::components::Division::ALL.iter().map(|&division| DivisionTotal { division, total: total_of(&in_division(Some(division))) }).collect();
-     // What is carried as an allowance is in the job cost and in neither of these: it
-@@ -2076,7 +2115,7 @@ pub fn estimate(job: &mut Job) -> Estimate {
-     }
-     // The suppliers, side by side, over the lines made of a material.
-     let of_material: Vec<&&SheetLine> = on.iter().filter(|l| l.material.is_some()).collect();
--    let at_generic = total_of(&of_material.iter().map(|l| (label(l), &l.amount)).collect::<Vec<_>>());
-+    let at_generic = total_of(&of_material.iter().map(|l| (label(l), &l.amount, l.by_itself)).collect::<Vec<_>>());
-     let at_supplier = suppliers
-         .iter()
-         .map(|s| {
-@@ -2089,7 +2128,7 @@ pub fn estimate(job: &mut Job) -> Estimate {
+@@ -2089,7 +2123,7 @@ pub fn estimate(job: &mut Job) -> Estimate {
                      Some(_) => Derived::refused("$", "", &[], &format!("{s} has not quoted {}", l.material.as_ref().filter(|m| !m.is_empty()).map(|m| format!("{m:?}")).unwrap_or_else(|| "its material".into()))),
                  })
                  .collect();
 -            let parts: Vec<(String, &Derived)> = of_material.iter().zip(&none).map(|(l, none)| (label(l), l.quotes.get(s).unwrap_or(none))).collect();
-+            let parts: Vec<Part> = of_material.iter().zip(&none).map(|(l, none)| (label(l), l.quotes.get(s).unwrap_or(none), l.by_itself)).collect();
++            let parts: Vec<Part> = of_material.iter().zip(&none).map(|(l, none)| (label(l), l.quotes.get(s).unwrap_or(none))).collect();
              (s.clone(), total_of(&parts))
          })
          .collect();
@@ -891,10 +909,10 @@ index 8fb6ad6..89b6a62 100644
  }
 diff --git a/crates/world/tests/call482e.rs b/crates/world/tests/call482e.rs
 new file mode 100644
-index 0000000..69def58
+index 0000000..7c564eb
 --- /dev/null
 +++ b/crates/world/tests/call482e.rs
-@@ -0,0 +1,68 @@
+@@ -0,0 +1,71 @@
 +//! Call 482 points 1 to 4 (contract 482E): a line is no surer than the thing it is on. The figures are worked by hand in
 +//! `demos/linesure.md`. Every name and price is made up.
 +
@@ -914,28 +932,31 @@ index 0000000..69def58
 +    assert!(est.lines.iter().all(|l| l.amount.value.is_some() && l.amount.status == l.sure()));
 +    assert_eq!((est.job_cost.value, est.job_cost.status), (Some(393_981.66), Status::Assumed));
 +    assert_eq!((est.price.value, est.price.status), (Some(468_050.22), Status::Assumed));
-+    // No quantity and no price of it is itself in question: what a total says rests on something assumed is as it was.
-+    assert_eq!(est.job_cost.assumed, 0.0);
++    // What a total says rests on something assumed is a statement of the marks: the 86 lines' dollars, by hand (0.00 before).
++    assert_eq!(est.job_cost.assumed, 20_146.70);
 +    // The divisions that hold them are marked, and no other.
 +    let marked: Vec<Division> = est.divisions.iter().filter(|d| d.total.value.is_some() && d.total.status != Status::Known).map(|d| d.division).collect();
 +    assert_eq!(marked.iter().map(|d| d.number()).collect::<Vec<_>>(), [15, 16]);
 +}
 +
-+/// Every row of a bid request on a thing in the list to verify says what is to verify, and none of them reads Known.
++/// Every row of a bid request on a thing in the list to verify says what is to verify, and has the mark the estimate's line has.
 +#[test]
-+fn a_row_to_verify_is_marked_and_says_what_is_to_verify() {
++fn a_row_to_verify_says_what_is_to_verify_and_keeps_its_lines_mark() {
 +    let mut job = sample::house_priced();
 +    let list = vif::vif(&mut job);
++    let est = view::estimate(&mut job);
 +    for division in ["6", "15", "16"] {
 +        let rows = export::values(&export::lens_out_for(&mut job, Lens::Subcontractor, Some(division), None).unwrap());
 +        let body: Vec<&Vec<String>> = rows.iter().filter(|r| r.len() == 12 && r[0] != "Ref").collect();
 +        let mut listed = 0;
 +        for r in &body {
-+            let (path, _) = export::read_ref(&r[0]).unwrap();
++            let (path, line) = export::read_ref(&r[0]).unwrap();
++            let on_the_estimate = est.lines.iter().find(|l| l.path == path && l.description == line).unwrap().sure();
++            assert_eq!(r[5], format!("{on_the_estimate:?}"), "{r:?}");
 +            match list.to_verify_on(&path) {
 +                Some(said) => {
 +                    listed += 1;
-+                    assert!(r[5] != "Known" && r[6].ends_with(&format!("to verify on site: {said}")), "{r:?}");
++                    assert!(r[6].ends_with(&format!("to verify on site: {said}")), "{r:?}");
 +                }
 +                None => assert!(!r[6].contains("to verify on site"), "{r:?}"),
 +            }
@@ -1074,7 +1095,7 @@ index 9294442..cac5918 100755
  [ "$("$P" show house.json | grep -c '  Lavatory .*\[fixture\]')" = 2 ] || fail "not two lavatories"
  "$P" check house.json || fail "check"
 diff --git a/demos/devices.sh b/demos/devices.sh
-index e73ccba..99316fe 100755
+index e73ccba..3f21ac3 100755
 --- a/demos/devices.sh
 +++ b/demos/devices.sh
 @@ -179,9 +179,10 @@ echo
@@ -1082,8 +1103,8 @@ index e73ccba..99316fe 100755
  "$P" sixteen "$T/house.json" >/dev/null
  is "buildos sixteen (sha256 begins)" "$(sha256sum "$T/house.json" | cut -c1-16)" "945f47204b9a39b0"
 -is "its estimate (sha256 begins)" "$("$P" estimate "$T/house.json" | sha256sum | cut -c1-16)" "f4e624b8646cd803"
-+# The estimate's was f4e624b8646cd803 before contract 482E: the marks of lines on things not Known, and nothing else (linesure.md 2).
-+is "its estimate (sha256 begins)" "$("$P" estimate "$T/house.json" | sha256sum | cut -c1-16)" "acef7d223d66007a"
++# The estimate's was f4e624b8646cd803 before contract 482E: the marks of lines on things not Known and the $20,146.70 they come to, and nothing else (linesure.md 2).
++is "its estimate (sha256 begins)" "$("$P" estimate "$T/house.json" | sha256sum | cut -c1-16)" "86f84087f34a32d9"
  is "its clash list (sha256 begins)" "$("$P" clashes "$T/house.json" | sha256sum | cut -c1-16)" "b5f7aca26cc3bb20"
  # 14bd89dcaf5908e3 before call 462 loop 5: the five confirmed clashes are now under its head; no question of it moved.
 -is "its verify-in-field list (sha256 begins)" "$("$P" vif "$T/house.json" | sha256sum | cut -c1-16)" "f2f9e668a7bb0a34"   # e199695a562ab455 before call 477 point 3: the findings print after the questions, the same lines
@@ -1117,56 +1138,19 @@ index dd2f855..510e63a 100755
  count_is "$J" '[the field says \"24 x 30\"' 1
  "$P" measure "$J" "$U" size same --source "KT on site" >/dev/null
  "$P" vif "$J" > "$T/vif.txt"
-diff --git a/demos/firm.md b/demos/firm.md
-index eada7bf..2cd5674 100644
---- a/demos/firm.md
-+++ b/demos/firm.md
-@@ -21,6 +21,8 @@ on the request and once on his page. No dollar of ours is on either (`demos/bids
- Divisions 15 and 16, row for row: each row of the request reads as the architect's page reads the thing named by
- its Ref (all their quantities are Known, so the thing decides). The judge counted Division 15 from the architect's
- page: **78 Known, 65 Assumed, 5 Unknown** of 148. Of those, **62 rows** are on things in the list to verify.
-+Since contract 482E (point 3) a row on a thing in that list is Assumed at best: 6 of the 78 are on Known pipes with a hole
-+still to place, so the request reads **72 Known, 71 Assumed, 5 Unknown**.
- 
- ## A price with dollars on the list is not firm
- 
 diff --git a/demos/firm.sh b/demos/firm.sh
-index e988686..5d217da 100755
+index e988686..839e168 100755
 --- a/demos/firm.sh
 +++ b/demos/firm.sh
-@@ -68,7 +68,8 @@ ok &= say("f1", sorted(got) == sorted(want), "the small job's rows: %s" % got)
- said = "2 rows are on things still to verify on site"
- ok &= say("f2", sum(r == [said] for r in rows) == 1 and words(read("s.html")).count(said) == 1, "said once on the request and his page: %r" % said)
- ok &= say("f2", "$" not in read("s.csv") and "$" not in words(read("s.html")), "no dollar of ours on either")
--# f3: the samples, row for row against the architect's page
-+# f3: the samples, row for row against the architect's page. Contract 482E point 3: a row on a thing still on the list to verify is
-+# Assumed at best (a Known pipe with a hole still to place): 6 of house h's rows in division 15, so 72, 71 and 5, where they were 78, 65 and 5.
- for h, d in (("h", 15), ("h", 16), ("h2", 15), ("h2", 16)):
-     arch = read(f"{h}-arch.html")
-     thing = {at: sure or "Known" for sure, at in rows_of(arch, "drawn")}
-@@ -76,11 +77,11 @@ for h, d in (("h", 15), ("h", 16), ("h2", 15), ("h2", 16)):
-     rows, body = request(f"{h}-{d}.csv")
-     order = ["Known", "Assumed", "Unknown"]
-     paths = [b["Ref"].split()[0] for b in body]
--    want = [thing[p] for p in paths]
-+    want = ["Assumed" if thing[p] == "Known" and p in listed else thing[p] for p in paths]
-     got = [b["How sure"] for b in body]
-     bad = [(b["Ref"], g, w) for b, g, w in zip(body, got, want) if g != w]
-     c = collections.Counter(got)
--    ok &= say("f3", not bad and (h, d) != ("h", 15) or (not bad and [c[x] for x in order] == [78, 65, 5]), "%s division %d: %d rows, %s; %d differ from the architect's page %s" % (h, d, len(got), dict(c), len(bad), bad[:2]))
-+    ok &= say("f3", not bad and (h, d) != ("h", 15) or (not bad and [c[x] for x in order] == [72, 71, 5]), "%s division %d: %d rows, %s; %d differ from the architect's page and its list to verify %s" % (h, d, len(got), dict(c), len(bad), bad[:2]))
-     page = read(f"{h}-{d}.html")
-     mine = {ref: sure or "Known" for sure, ref in re.findall(r'data-row="scope"(?: data-sure="(\w+)")?[^>]*?data-ref="([^"]*)"', page)}
-     mine = {html.unescape(k): v for k, v in mine.items()}
-@@ -115,7 +116,7 @@ s=open(sys.argv[1]).read()
+@@ -115,7 +115,7 @@ s=open(sys.argv[1]).read()
  m=re.search(r"<div class=\"row [^\"]*\" data-row=\"budget\"( data-sure=\"(\w+)\")?[^>]*><span[^>]*>Allowances</span>",s)
  print("yes" if m and m.group(2)=="Assumed" else "no")' "$T/pm.html")" "his page's Allowances row is marked Assumed"
  
 -# ---- the samples' checksums
-+# ---- the samples' checksums. The estimate's was f4e624b8646cd803 before contract 482E: the marks of lines on things not Known, and nothing else (linesure.md 2).
++# ---- the samples' checksums. The estimate's was f4e624b8646cd803 before contract 482E: the marks of lines on things not Known and the $20,146.70 they come to, and nothing else (linesure.md 2).
  "$P" sixteen "$T/sum.json" >/dev/null
 -check f8 "$([ "$(sha256sum < "$T/sum.json" | cut -c1-16)" = 945f47204b9a39b0 ] && [ "$("$P" estimate "$T/sum.json" | sha256sum | cut -c1-16)" = f4e624b8646cd803 ] && echo yes || echo no)" "sixteen and its estimate unmoved"
-+check f8 "$([ "$(sha256sum < "$T/sum.json" | cut -c1-16)" = 945f47204b9a39b0 ] && [ "$("$P" estimate "$T/sum.json" | sha256sum | cut -c1-16)" = acef7d223d66007a ] && echo yes || echo no)" "sixteen and its estimate unmoved"
++check f8 "$([ "$(sha256sum < "$T/sum.json" | cut -c1-16)" = 945f47204b9a39b0 ] && [ "$("$P" estimate "$T/sum.json" | sha256sum | cut -c1-16)" = 86f84087f34a32d9 ] && echo yes || echo no)" "sixteen and its estimate unmoved"
  [ $FAILS = 0 ] && echo "firm: every point passed" || { echo "firm: FAIL"; exit 1; }
 diff --git a/demos/ifc-runs.sh b/demos/ifc-runs.sh
 index 189b019..1fe31e8 100755
@@ -1202,10 +1186,10 @@ index 189b019..1fe31e8 100755
  echo "== 4. The clashes the two things make =="
 diff --git a/demos/linesure.md b/demos/linesure.md
 new file mode 100644
-index 0000000..78a3cd8
+index 0000000..2a8e1f0
 --- /dev/null
 +++ b/demos/linesure.md
-@@ -0,0 +1,50 @@
+@@ -0,0 +1,55 @@
 +# A line is no surer than the thing it is on, everywhere it is printed (call 482 points 1 to 4, contract 482E)
 +
 +`demos/linesure.sh`. Every name and price is made up. A line's mark is the worst of three: its quantity's, its
@@ -1225,6 +1209,9 @@ index 0000000..78a3cd8
 +estimate, its CSV, its workbook, the project manager's sheet, the yard's list and the bid request of the line's own
 +division marks the first Known and the other two Assumed. The architect's page marks the window Assumed.
 +
++The recap says **$4,812.00** of it rests on something assumed: 4,200 + 612, the marked lines (the lead's ruling: that
++sentence is a statement of the marks, and follows them).
++
 +The heat pump and the window made Known: every line is Known, the job cost has no mark, and it is $4,902.00 still.
 +
 +## 2. The sample house
@@ -1235,15 +1222,17 @@ index 0000000..78a3cd8
 +thing.
 +
 +The estimate as it was printed before this was built, with every `~` and `?` taken out and its spaces made one, is
-+held by its checksum: letter for letter what it is now. So no dollar, no quantity and no count of lines moved.
++held by its checksum: letter for letter what it is now, but for one line the recap of `sixteen` gains under Subcontract,
++"$20,146.70 of it rests on something assumed". By hand from the program as it was: the 86 lines on the things the
++architect's page marks come to $20,146.70. So no price, quantity, total or count of lines moved.
 +
 +## 3. What a head says
 +
 +One wall, 20 ft by 9 ft, Known, two lines of division 9: Skim coat, 2 EA, and Paint, two coats, 3 EA. Nothing is to
 +verify: both rows Known, and the page of division 9 says **All Known**. Then a pipe is run through the wall at a height
-+that is Assumed: a hole to cut, and where is still to verify. Both rows are on the wall: both are marked Assumed, each
-+says in its Note what is to verify and with what, the request says **2 rows are on things still to verify on site**,
-+and neither it nor the page says All Known. The wall is as Known as it was: the estimate leaves its lines unmarked.
++that is Assumed: a hole to cut, and where is still to verify. Both rows are on the wall: each says in
++its Note what is to verify and with what, and stays Known, as the estimate has it (one line has one mark); the request says **2 rows are on things still to verify on site**,
++and the page's head says **2 Known, 2 to verify on site**, not All Known.
 +
 +## 4. Rows of nothing
 +
@@ -1346,10 +1335,10 @@ index 0000000..a75e415
 +python3 -I demos/linesure/check.py "$T"
 diff --git a/demos/linesure/check.py b/demos/linesure/check.py
 new file mode 100644
-index 0000000..fac8b2c
+index 0000000..e0fdbe2
 --- /dev/null
 +++ b/demos/linesure/check.py
-@@ -0,0 +1,126 @@
+@@ -0,0 +1,133 @@
 +"""What was printed, read back against demos/linesure.md. Run by demos/linesure.sh."""
 +import csv, glob, hashlib, html, os, re, sys
 +import openpyxl
@@ -1409,6 +1398,8 @@ index 0000000..fac8b2c
 +    check("1a", got == ["Known", "Assumed", "Assumed"], f"the {said}: {dict(zip(LINES, got))}")
 +def cost(name): return (re.search(r"Job cost +(\S+)", read(f"{name}.txt")) or ["", "none"])[1]
 +check("1b", cost("three") == "~$4,902.00", f"the job cost {cost('three')} (by hand 90 + 4,200 + 612, Assumed)")
++rests = lambda n: sum(round(float(x.replace(",", "")) * 100) for x in re.findall(r"^\s+\$([\d,.]+)   of it rests on something assumed$", read(n), re.M)) / 100
++check("1e", rests("three.txt") == 4812.00 and rests("known.txt") == 0, f"the recap says ${rests('three.txt'):,.2f} rests on something assumed (by hand 4,200 + 612), and all measured ${rests('known.txt'):,.2f}")
 +arch = thing_marks("three-arch.html")
 +check("1c", [v for k, v in arch.items() if k.startswith("window")] == ["Assumed"], f"the architect's page: {arch}")
 +for said, got in marks_of("known"):
@@ -1417,6 +1408,7 @@ index 0000000..fac8b2c
 +
 +# 2
 +WAS = {"h": "96f21a0f2fec9b9f", "h2": "ab795b3cd8f6ec7a"}
++RESTS = {"h": 20146.70, "h2": 345513.13}
 +for h in ("h", "h2"):
 +    things = {k: v for k, v in thing_marks(f"{h}-arch.html").items() if v != "Known"}
 +    lines = estimate(f"{h}.txt")
@@ -1445,7 +1437,11 @@ index 0000000..fac8b2c
 +        met.add(key in yard)
 +        if p in things and yard.get(key) == "Known": bare.add(key)
 +    check("2a", met == {True} and not bare, f"{h}: the yard's list, {len(yard)} rows; {len(bare)} unmarked over a line on such a thing {sorted(bare)[:2]}")
-+    plain = " ".join(re.sub(r"[~?]", " ", read(f"{h}.txt")).split())
++    # What a total says rests on something assumed is a statement of the marks (ruled): it moves with them, so it is held to them.
++    marked = sum(round(float(r["Amount"]) * 100) for r in rows_of(f"{h}.csv", "Element")[0] if r["How sure"] != "Known" and r["Amount"]) / 100
++    check("2c", rests(f"{h}.txt") == marked == RESTS[h], f"{h}: ${rests(f'{h}.txt'):,.2f} rests on something assumed; its marked lines come to ${marked:,.2f}")
++    kept = "\n".join(l for l in read(f"{h}.txt").splitlines() if h != "h" or "of it rests on something assumed" not in l)
++    plain = " ".join(re.sub(r"[~?]", " ", kept).split())
 +    now = hashlib.sha256(plain.encode()).hexdigest()[:16]
 +    check("2b", now == WAS[h], f"{h}: the printed estimate less its marks {now} (it was {WAS[h]})")
 +
@@ -1456,9 +1452,9 @@ index 0000000..fac8b2c
 +check("3a", [r["How sure"] for r in b] == ["Known"] * 2 and not any("still to verify" in u for u in under) and count("head-9.html") == "All Known", f"nothing to verify: {[r['How sure'] for r in b]}; the page's head {count('head-9.html')!r}")
 +b, under = request("hole-sub9.csv")
 +said = "2 rows are on things still to verify on site"
-+check("3b", len(b) == 2 and all(r["How sure"] == "Assumed" for r in b), f"a pipe through the wall: {[r['How sure'] for r in b]}")
++check("3b", len(b) == 2 and all(r["How sure"] == "Known" for r in b), f"a pipe through the wall: {[r['How sure'] for r in b]}")
 +check("3c", len(b) == 2 and all("to verify on site: " in r["Note"] and "a hole to cut" in r["Note"] for r in b), f"what is to verify is on the row: {b[0]['Note'] if b else None!r}")
-+check("3d", said in under and "All Known" not in words(read("hole-9.html")) and count("hole-9.html") == "All Assumed", f"{said in under}; the page's head {count('hole-9.html')!r}")
++check("3d", said in under and "All Known" not in words(read("hole-9.html")) and count("hole-9.html") == "2 Known, 2 to verify on site", f"{said in under}; the page's head {count('hole-9.html')!r}")
 +check("3e", [m for _, _, m in estimate("hole.txt")] == ["Known"] * 2, "the estimate leaves the wall's own lines unmarked: %s" % [m for _, _, m in estimate("hole.txt")])
 +check("3f", "$" not in read("hole-sub9.csv") and "$" not in words(read("hole-9.html")), "no dollar of ours on either")
 +
@@ -1477,19 +1473,18 @@ index 0000000..fac8b2c
 +    check("5", want in t and "its turned" not in t and ", turned" not in t, f"{n}: {(re.search(r'[Cc]heck[^.]{0,90}', t) or ['nothing'])[0]!r}")
 +sys.exit(1 if fails else 0)
 diff --git a/demos/lists.sh b/demos/lists.sh
-index 70e8640..88e2bd5 100755
+index 70e8640..03c6a8c 100755
 --- a/demos/lists.sh
 +++ b/demos/lists.sh
-@@ -103,20 +103,22 @@ rows "$T/sub.csv" > "$T/sub.txt"
+@@ -103,20 +103,21 @@ rows "$T/sub.csv" > "$T/sub.txt"
  says "$T/sub.txt" "Ref|Where|Scope|Quantity|Unit|How sure|Note|Unit price|Amount|Work|Division|System"
  [ "$(grep -c '|new work|6 Wood and Plastics|$' "$T/sub.txt")" = 3 ] || { echo "FAIL: three new walls' lines are not each new work, Division 6"; cat "$T/sub.txt"; exit 1; }
  echo "    the three walls' lines: new work, 6 Wood and Plastics, on no system"
 -says "$T/sub.txt" "Demolish partition, haul off|144|SF|Known||||to demolish|2 Site Construction|"
 -says "$T/sub.txt" "Piping, installed|8|LF|Assumed||||new work|15 Mechanical|Plumbing"
 -says "$T/sub.txt" "Ductwork, installed|8|LF|Assumed||||new work|15 Mechanical|Supply air"
-+# Contract 482E point 3: a row on a thing still to verify is Assumed at best and says what is to verify (the partition's read Known, and
-+# no Note said it, before).
-+says "$T/sub.txt" "Demolish partition, haul off|144|SF|Assumed|to verify on site: Check whether it is bearing and what is in the wall.|||to demolish|2 Site Construction|"
++# Contract 482E point 3: a row on a thing still to verify says what is to verify in its Note (blank before); its mark is the estimate's.
++says "$T/sub.txt" "Demolish partition, haul off|144|SF|Known|to verify on site: Check whether it is bearing and what is in the wall.|||to demolish|2 Site Construction|"
 +says "$T/sub.txt" "Piping, installed|8|LF|Assumed|to verify on site: Measure its height above its level; check its type, its line on the plan and its system.|||new work|15 Mechanical|Plumbing"
 +says "$T/sub.txt" "Ductwork, installed|8|LF|Assumed|to verify on site: Measure its height above its level; check its type, its line on the plan and its system.|||new work|15 Mechanical|Supply air"
  lacks "$T/sub.txt" "other lines"
@@ -1551,7 +1546,7 @@ index 4be8d7a..248f197 100755
  SAID="$("$P" vif "$J")"
  has r4 "$SAID" 'Verify in field: nothing.'
 diff --git a/demos/samplejob.md b/demos/samplejob.md
-index 8acd838..11671b5 100644
+index 8acd838..592e1a3 100644
 --- a/demos/samplejob.md
 +++ b/demos/samplejob.md
 @@ -722,7 +722,8 @@ $2.82, grout $2.11, underlayment $56.17, **$410.23**, Assumed: `Bought whole  ~+
@@ -1559,8 +1554,8 @@ index 8acd838..11671b5 100644
  flooring", includes 5 % waste` (85 lines of the sample: 61 at 10 %, 16 at 5 %, 8 at 12.5 %). The printed estimate of the
  sample moves by those 86 rows and nothing else; the plain `sixteen` house holds no line with waste and nothing to buy
 -whole above what was worked out, and its printed estimate keeps its fingerprint (f4e624b8646cd803).
-+whole above what was worked out, and its printed estimate keeps its fingerprint (f4e624b8646cd803, and acef7d223d66007a since
-+contract 482E, which moved its marks and nothing else).
++whole above what was worked out, and its printed estimate keeps its fingerprint (f4e624b8646cd803, and 86f84087f34a32d9 since
++contract 482E, which moved its marks and says what they come to, and nothing else).
  On the yard's sheet a row every counted line of which holds one waste says it after the work: the slab's "Concrete,
  4 in slab" 15 CY, `includes 5 % waste`.
  **Points moved**: s9 reads the Bought whole row too (by hand 410.23); s13's yard row for the slab's concrete reads
@@ -1596,7 +1591,7 @@ index a6ba6da..1c87ce3 100755
  echo
  echo "== 2. A ground-level outside wall's corner boards: 14 LF, two corners each 10 ft less the 3 ft entered as wainscot =="
 diff --git a/demos/structure-takeoff.sh b/demos/structure-takeoff.sh
-index 784211e..9a64cfe 100755
+index 784211e..b1ebf10 100755
 --- a/demos/structure-takeoff.sh
 +++ b/demos/structure-takeoff.sh
 @@ -215,7 +215,8 @@ if not ok:
@@ -1604,8 +1599,8 @@ index 784211e..9a64cfe 100755
  PY
  "$P" estimate "$T/sixteen.json" > "$T/sixteen.estimate.txt"
 -[ "$(sha "$T/sixteen.estimate.txt")" = f4e624b8646cd803 ] || { echo "FAIL: the sample whole house's estimate is not what it was"; exit 1; }
-+# It was f4e624b8646cd803 before contract 482E: the marks of lines on things not Known, and nothing else (linesure.md 2).
-+[ "$(sha "$T/sixteen.estimate.txt")" = acef7d223d66007a ] || { echo "FAIL: the sample whole house's estimate is not what it was"; exit 1; }
++# It was f4e624b8646cd803 before contract 482E: the marks of lines on things not Known and the $20,146.70 they come to, and nothing else (linesure.md 2).
++[ "$(sha "$T/sixteen.estimate.txt")" = 86f84087f34a32d9 ] || { echo "FAIL: the sample whole house's estimate is not what it was"; exit 1; }
  echo "    the sample whole house's estimate: as it was, to the byte"
  
  echo
@@ -1633,7 +1628,7 @@ index 952d347..c4f61eb 100755
  echo "    Job cost 460.00"
  
 diff --git a/demos/trim-before.sha256 b/demos/trim-before.sha256
-index 09ddb56..2b40ce1 100644
+index 09ddb56..bc1798a 100644
 --- a/demos/trim-before.sha256
 +++ b/demos/trim-before.sha256
 @@ -5,4 +5,4 @@ eb238df5e295339f90f41963654c94ba109602bd649d0d76de5587ac4017ac08  sample.json
@@ -1641,9 +1636,9 @@ index 09ddb56..2b40ce1 100644
  b32dd18d5a19ed551a54c868751abe701da5faf80a388d5588cff90fbb2a39aa  priced.estimate.txt
  69f6cd8c51eb83e27a4c62ca6c737585b80dc739105faefb655f466cfb107c7b  sample.estimate.txt
 -f4e624b8646cd803c2f966677396ddde06aebe29a674af9a79eb128e063c62bf  sixteen.estimate.txt
-+acef7d223d66007aed8730ad35522641426ce1f79c8f89cb7b83c9f3c7366c62  sixteen.estimate.txt
++86f84087f34a32d91277bda9bde6c185328f79c67296853c9ca8e0d2b6838504  sixteen.estimate.txt
 diff --git a/demos/trim.sh b/demos/trim.sh
-index 325c230..3583e86 100755
+index 325c230..b134ddc 100755
 --- a/demos/trim.sh
 +++ b/demos/trim.sh
 @@ -293,9 +293,11 @@ done
@@ -1652,8 +1647,8 @@ index 325c230..3583e86 100755
  # priced.estimate.txt, by call 426: its two copper lines say ", includes 10 % waste" after what they are made of (calls 411
 -# and 424), and nothing else in it moved. The other four are the checksums of before call 185.
 +# and 424), and nothing else in it moved. sixteen.estimate.txt again by contract 482E
-+# (f4e624b8646cd803 before): the marks of 86 lines on things not Known and of the totals over them; less its marks it is the
-+# same to the letter (demos/linesure.md 2). The other four are the checksums of before call 185.
++# (f4e624b8646cd803 before): the marks of 86 lines on things not Known and of the totals over them; less its marks, and the one line that
++# says $20,146.70 rests on them, it is the same to the letter (demos/linesure.md 2). The other four are the checksums of before call 185.
  ( cd "$T" && sha256sum -c --quiet "$OLDPWD/demos/trim-before.sha256" ) || { echo "FAIL: a sample house's file or estimate is not what it was (demos/trim-before.sha256)"; exit 1; }
 -echo "    (the four sample houses' files and estimates: every checksum as it was, but for what calls 194, 196 and 426 moved and say)"
 +echo "    (the four sample houses' files and estimates: every checksum as it was, but for what calls 194, 196, 426 and 482 moved and say)"
@@ -1700,7 +1695,7 @@ index 30ee204..3983873 100755
  
  # ---- u20. The low ones ----
 diff --git a/demos/yard.md b/demos/yard.md
-index 35b57d9..eafb75c 100644
+index 35b57d9..6a75557 100644
 --- a/demos/yard.md
 +++ b/demos/yard.md
 @@ -259,7 +259,10 @@ remain"), so y14's Notes move to the words of y17.
@@ -1720,13 +1715,13 @@ index 35b57d9..eafb75c 100644
  - **y21b, the plain house does not move.** `sixteen` without `--assembled` has no
    material sold whole that is not whole and no line with waste: its printed estimate
 -  is the same bytes (sha256 begins f4e624b8646cd803), with no "Bought whole".
-+  is the same bytes (sha256 begins acef7d223d66007a; f4e624b8646cd803 before contract 482E, which moved its marks and
-+  nothing else), with no "Bought whole".
++  is the same bytes (sha256 begins 86f84087f34a32d9; f4e624b8646cd803 before contract 482E, which moved its marks,
++  says what they come to, and nothing else), with no "Bought whole".
  - **y21c, a row with a line with no price.** y19's job, "Stock" by the roll at 250 SF
    to the roll to the exact amount, two lines of 600 SF and 250 SF: 3.4 roll worked
    out, 4 to buy. With no price on Stock: no "Bought whole" figure can be worked;
 diff --git a/demos/yard.sh b/demos/yard.sh
-index 7acded4..f03e5e5 100755
+index 7acded4..b2e7be8 100755
 --- a/demos/yard.sh
 +++ b/demos/yard.sh
 @@ -78,10 +78,12 @@ echo "== y0"
@@ -1780,13 +1775,13 @@ index 7acded4..f03e5e5 100755
  "$P" sixteen "$T/plain.json" >/dev/null 2>&1
  PLAIN="$("$P" estimate "$T/plain.json" 2>&1)"
 -check y21b "$([ "$(sha256sum <<<"$PLAIN" | cut -c1-16)" = f4e624b8646cd803 ] && [ "$(has "$PLAIN" "Bought whole")" = no ] && echo yes || echo no)" "the plain house's printed estimate (sha256 begins) $(sha256sum <<<"$PLAIN" | cut -c1-16), was f4e624b8646cd803"
-+# It was f4e624b8646cd803 before contract 482E: the marks of lines on things not Known, and nothing else (linesure.md 2).
-+check y21b "$([ "$(sha256sum <<<"$PLAIN" | cut -c1-16)" = acef7d223d66007a ] && [ "$(has "$PLAIN" "Bought whole")" = no ] && echo yes || echo no)" "the plain house's printed estimate (sha256 begins) $(sha256sum <<<"$PLAIN" | cut -c1-16), was acef7d223d66007a"
++# It was f4e624b8646cd803 before contract 482E: the marks of lines on things not Known and the $20,146.70 they come to, and nothing else (linesure.md 2).
++check y21b "$([ "$(sha256sum <<<"$PLAIN" | cut -c1-16)" = 86f84087f34a32d9 ] && [ "$(has "$PLAIN" "Bought whole")" = no ] && echo yes || echo no)" "the plain house's printed estimate (sha256 begins) $(sha256sum <<<"$PLAIN" | cut -c1-16), was 86f84087f34a32d9"
  # y19's Stock, by the roll at 250 SF to it to the exact amount, lines of 600 and 250 SF: `stock21 <job>`.
  stock21() {
    "$P" new "$1" "One made-up material (not a real job)" >/dev/null
 diff --git a/docs/SPEC.md b/docs/SPEC.md
-index 69b56aa..f4b6eed 100644
+index 69b56aa..22fb42d 100644
 --- a/docs/SPEC.md
 +++ b/docs/SPEC.md
 @@ -617,6 +617,14 @@ quantity, the price, the order factor, the waste, and whether the element is the
@@ -1798,7 +1793,7 @@ index 69b56aa..f4b6eed 100644
 +door's, a window's and an opening's size is its type's. The estimate, its CSV and workbook, the lenses and the pages
 +read this one rule. A sheet that shows no price of ours (the supplier's, the bid request) is told the worst of the
 +quantity's and the thing's. A total takes the worst of what is in it, and is Assumed at worst while it has a figure.
-+The dollars said to rest on something assumed are still those of lines whose own quantity or price is. The mark is
++The dollars a total says rest on something assumed are those of its marked lines. The mark is
 +worked out each time and is not in the job file; it moves no dollar and no quantity.
 +
  **An allowance** is a rate on the one figure a thing of its kind is bought by: a roof's
@@ -1814,7 +1809,7 @@ index 69b56aa..f4b6eed 100644
  * **A clash that rests on anything not Known.** One that rests only on what is Known is
    a finding: it asks nothing, and is kept beside the questions (below). A run that passes through a
    wall or a floor (a hole to cut) and rests on anything not Known is a question too:
-@@ -1217,10 +1226,12 @@ lays out one lens on it; `buildos_sheets::xlsx` writes sheets as a workbook and
+@@ -1217,10 +1226,13 @@ lays out one lens on it; `buildos_sheets::xlsx` writes sheets as a workbook and
  * **A lens** leaves out what its reader is not shown and says so at its head.
    Supplier: the Material lines by what is bought (a material's name, or the line's own
    description) and its unit, quantities added to four places; no price, no amount. A
@@ -1824,8 +1819,9 @@ index 69b56aa..f4b6eed 100644
    Subcontractor, the bid request: the lines classed Subcontract, or every line of the
    division or system it is cut to, with quantities, a `Ref` for each line and a Unit
 -  price and an Amount to fill; none of our prices or hours. PM: every
-+  price and an Amount to fill; none of our prices or hours; a row on a thing on the list to
-+  verify is Assumed at best and its Note says what is to verify. PM: every
++  price and an Amount to fill; none of our prices or hours; a row has the mark the estimate's
++  line has but for our price; one on a thing on the list to verify says in its Note what is to verify, and the page's
++  head counts those rows and does not then say "All Known". PM: every
    line with its hours, class and code; the budget by class; the verify-in-field list;
    at cost, no overhead or profit. A line with no class is in no lens but the PM's, and
    each of the other two says so.
