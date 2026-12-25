@@ -32,14 +32,24 @@ The window brings in seven kinds of file and writes out fewer than the command l
 with who changed what. Orders, stock on hand, billing. An installer. Items 9 to 12
 judged fresh.
 
-## What is not right, worst first (calls 452 and 455 have each ruling)
+## What is not right, worst first (calls 452, 455 and 462 have each ruling)
 
-- **Mended, run by the lead, not judged and not yet on a whole check** (checkpoints;
-  their window demonstrations are not run): an allowance now stands until its detail
-  is whole, and no sum counts it twice (W1; calls 456, 458); a slab
+- **The price does not hold yet** (two judges on 1201ff5a, call 462). An allowance
+  ends by itself on the first priced line and comes back on the next unpriced one; a
+  line with no cost type ends it and is in no total; it cannot be taken off; a roof
+  priced whole with allowances on its planes is counted twice in silence; a name that
+  begins with an accented letter stops the program when its allowance ends
+  (contracts 462A and 462R are out). The verify list puts no dollars on a level whose
+  height moves an allowance, and dollars on values that move nothing; a duct across
+  the joists reads "no hole to cut"; two measurements leave a different certainty by
+  the order they are typed in; a tape's length of a wall cannot be entered; a workbook
+  recalculated reads 0 for a supplier with no quote (contracts 462V, 462M, 462K and
+  462W are written; their builders wait for room).
+- **Mended, run by the lead, not accepted** (checkpoints; their window demonstrations
+  are not run): no sum counts an allowance and its lines twice (W1; call 458); a slab
   goes to the outside face of its walls and Face lands on a drawn plan's walls (W2,
-  W3; call 457); a roof priced whole is not asked for again (W5); the PM's budget
-  says "no figure, N lines to price" (W7); 0.10 typed as a markup is answered (W9).
+  W3; call 457); the PM's budget says "no figure, N lines to price" (W7); 0.10 typed
+  as a markup is answered (W9).
 - **The starter prices a roof by the plane with no waste and no accessories**, and
   siding, house wrap and subfloor carry no waste (W4, W10; contract 452B is out).
 - **The first job in the window**: Set scale is hard to find; the Door tool keeps an
