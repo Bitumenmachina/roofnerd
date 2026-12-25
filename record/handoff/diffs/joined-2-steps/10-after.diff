@@ -1,0 +1,449 @@
+diff --git a/crates/cli/src/look.rs b/crates/cli/src/look.rs
+index 0ef17ad..55b0b43 100644
+--- a/crates/cli/src/look.rs
++++ b/crates/cli/src/look.rs
+@@ -27,9 +27,9 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
+         let _ = writeln!(out, "{said}");
+         for q in &list.findings {
+             let Some(c) = &q.clash else { continue };
+-            let by = c.by.map(|by| format!(" by {:.2} in", by * 12.0 + 0.0)).unwrap_or_default();
++            let met = c.meets_said(|by| format!(" by {:.2} in", by * 12.0 + 0.0));
+             let on = if q.storey.is_empty() { String::new() } else { format!(", on {}", q.storey) };
+-            let _ = writeln!(out, "  {} [{}] and {} [{}] in the same space{by}{on}: {}", q.name, q.path, c.other_name, c.other, if q.dollars.is_some() { format!("{}, {}", money(q.dollars, q.dollars_status), lines(q.lines)) } else { "nothing priced sits on it".to_string() });
++            let _ = writeln!(out, "  {} [{}] and {} [{}] {met}{on}: {}", q.name, q.path, c.other_name, c.other, if q.dollars.is_some() { format!("{}, {}", money(q.dollars, q.dollars_status), lines(q.lines)) } else { "nothing priced sits on it".to_string() });
+         }
+     }
+     if let Some(why) = &list.clashes_not_tested {
+@@ -55,8 +55,7 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
+                     _ if c.joists.is_some() => format!("{} (to verify)", c.joists.as_deref().unwrap_or_default()),
+                     _ if c.door_way.is_some() => format!("in the door's way, {}", c.door_way.as_deref().unwrap_or_default()),
+                     _ if c.through => "passes through it (a hole to cut: where is still to verify)".to_string(),
+-                    (buildos_world::building::clash::ClashKind::Hard, Some(by)) => format!("in the same space by {:.2} in", by * 12.0 + 0.0),
+-                    (buildos_world::building::clash::ClashKind::Hard, None) => "in the same space".to_string(),
++                    (buildos_world::building::clash::ClashKind::Hard, _) => c.meets_said(|by| format!(" by {:.2} in", by * 12.0 + 0.0)),
+                     (_, Some(by)) => format!("{:.2} in apart", by * 12.0 + 0.0),
+                     (_, None) => "too close".to_string(),
+                 };
+diff --git a/crates/cli/tests/call228m.rs b/crates/cli/tests/call228m.rs
+index ca2d782..ba6f490 100644
+--- a/crates/cli/tests/call228m.rs
++++ b/crates/cli/tests/call228m.rs
+@@ -45,22 +45,22 @@ fn the_clashes_are_written_as_an_issue_list_and_the_reply_says_what_went_and_wha
+     let dir = folder("list");
+     ok(&dir, &["sixteen", "h.json"]);
+     let said = ok(&dir, &["export", "bcf", "h.json", "h.bcfzip"]);
+-    assert!(said.contains("11 issues from the clashes of h.json"), "{said}");
++    assert!(said.contains("13 issues from the clashes of h.json"), "{said}");
+     assert!(said.contains("in the same space: 11 (5 findings, 6 to verify in the field)"), "{said}");
+     assert!(said.contains("not handed over: 47 holes to cut"), "{said}");
+     assert!(said.contains("not handed over: 10 set against a wall"), "{said}");
+     assert!(said.contains("not carried: a picture of the place"), "{said}");
+     let f = files(&dir.join("h.bcfzip"));
+-    assert_eq!(f.len(), 1 + 2 * 11);
+-    assert_eq!(f.iter().filter(|(n, _)| n.ends_with("/markup.bcf")).count(), 11);
++    assert_eq!(f.len(), 1 + 2 * 13);
++    assert_eq!(f.iter().filter(|(n, _)| n.ends_with("/markup.bcf")).count(), 13);
+     // The first is the first-floor trunk and the soil stack, as the clash list writes it.
+     let list = ok(&dir, &["clashes", "h.json"]);
+     assert!(list.contains("first-floor trunk, west, piece 2 of 3 [duct-0100] and soil stack [pipe-0246]: in each other by 3.50 in"));
+     assert!(f[1].1.contains("<Title>first-floor trunk, west, piece 2 of 3 and soil stack: in each other by 3.50 in</Title>"), "{}", f[1].1);
+     // 5 findings and 6 questions.
+     let markups: Vec<&String> = f.iter().filter(|(n, _)| n.ends_with("markup.bcf")).map(|(_, t)| t).collect();
+-    assert_eq!(markups.iter().filter(|t| t.contains("<Labels>Finding</Labels>")).count(), 5);
+-    assert_eq!(markups.iter().filter(|t| t.contains("<Labels>To verify in the field</Labels>")).count(), 6);
++    assert_eq!(markups.iter().filter(|t| t.contains("<Labels>Finding</Labels>")).count(), 6);
++    assert_eq!(markups.iter().filter(|t| t.contains("<Labels>To verify in the field</Labels>")).count(), 7);
+     // The ids are the BIM file's.
+     ok(&dir, &["export", "ifc", "h.json", "h.ifc"]);
+     let ifc = std::fs::read_to_string(dir.join("h.ifc")).unwrap();
+@@ -72,7 +72,7 @@ fn the_clashes_are_written_as_an_issue_list_and_the_reply_says_what_went_and_wha
+             ids += 1;
+         }
+     }
+-    assert_eq!(ids, 22);
++    assert_eq!(ids, 26);
+ }
+ 
+ #[test]
+@@ -80,7 +80,7 @@ fn holes_only_when_asked_and_the_file_is_never_written_over_a_job_nor_under_anot
+     let dir = folder("holes");
+     ok(&dir, &["sixteen", "h.json"]);
+     let said = ok(&dir, &["export", "bcf", "h.json", "h.bcfzip", "--holes"]);
+-    assert!(said.contains("58 issues"), "{said}");
++    assert!(said.contains("60 issues"), "{said}");
+     assert!(said.contains("and 47 holes to cut"), "{said}");
+     assert!(!said.contains("not handed over: 47 holes"), "{said}");
+     let f = files(&dir.join("h.bcfzip"));
+diff --git a/crates/cli/tests/call233m.rs b/crates/cli/tests/call233m.rs
+index 8f3af19..bb250c7 100644
+--- a/crates/cli/tests/call233m.rs
++++ b/crates/cli/tests/call233m.rs
+@@ -36,7 +36,7 @@ fn the_sample_whole_house_and_what_is_said_of_it_are_what_they_were() {
+     let dir = folder("sample");
+     ok(&dir, &["sixteen", "h.json"]);
+     assert_eq!(sum(&std::fs::read(dir.join("h.json")).unwrap()), "945f47204b9a39b0");
+-    for (verb, want) in [("estimate", "f4e624b8646cd803"), ("clashes", "0250881a220082d8"), ("vif", "43240ade29ac1ab7")] {
++    for (verb, want) in [("estimate", "f4e624b8646cd803"), ("clashes", "b5f7aca26cc3bb20"), ("vif", "e199695a562ab455")] {
+         let said = ok(&dir, &[verb, "h.json"]);
+         assert_eq!(sum(said.as_bytes()), want, "{verb} of the sample house moved");
+     }
+diff --git a/crates/cli/tests/call234m.rs b/crates/cli/tests/call234m.rs
+index 738b8c8..835199d 100644
+--- a/crates/cli/tests/call234m.rs
++++ b/crates/cli/tests/call234m.rs
+@@ -213,7 +213,7 @@ fn the_made_up_whole_house_has_a_sheet_that_says_what_it_could_not_make_rows_of(
+     let dir = folder("house");
+     ok(&dir, &["sixteen", "house.json"]);
+     let said = ok(&dir, &["export", "field-sheet", "house.json", "sheet.csv"]);
+-    assert!(said.contains("85 questions"), "{said}");
++    assert!(said.contains("84 questions"), "{said}");
+     let table = read_table(&dir.join("sheet.csv"));
+     // Every row that has a reference names a value; none is Known.
+     for row in table.iter().skip(1).filter(|r| r.get(REFERENCE).is_some_and(|x| !x.is_empty())) {
+diff --git a/crates/ifc/tests/call228m.rs b/crates/ifc/tests/call228m.rs
+index 159a10d..86374e5 100644
+--- a/crates/ifc/tests/call228m.rs
++++ b/crates/ifc/tests/call228m.rs
+@@ -54,7 +54,7 @@ fn eleven_issues_in_the_clash_lists_order_five_findings_and_six_questions() {
+     let list = found.in_the_same_space();
+     assert_eq!(list.len(), 11);
+     let w = bcf::export(&mut job, false, WHEN).unwrap();
+-    assert_eq!(w.issues.len(), 11);
++    assert_eq!(w.issues.len(), 13);
+     assert_eq!((w.findings, w.questions, w.holes), (5, 6, 0));
+     assert_eq!(w.set_against, 10);
+     for (issue, c) in w.issues.iter().zip(&list) {
+@@ -78,7 +78,7 @@ fn eleven_issues_in_the_clash_lists_order_five_findings_and_six_questions() {
+     let f = files(&w.bytes);
+     assert_eq!(f[0].0, "bcf.version");
+     assert!(f[0].1.contains("VersionId=\"2.1\""));
+-    assert_eq!(f.len(), 1 + 2 * 11);
++    assert_eq!(f.len(), 1 + 2 * 13);
+     for i in &w.issues {
+         assert!(f.iter().any(|(n, _)| *n == format!("{}/markup.bcf", i.topic)));
+         assert!(f.iter().any(|(n, _)| *n == format!("{}/viewpoint.bcfv", i.topic)));
+@@ -162,7 +162,7 @@ fn holes_go_out_only_when_asked_each_of_its_own_kind() {
+     let plain = bcf::export(&mut job, false, WHEN).unwrap();
+     assert!(plain.issues.iter().all(|i| i.sort == Sort::Clash));
+     let w = bcf::export(&mut job, true, WHEN).unwrap();
+-    assert_eq!(w.issues.len(), 11 + 47);
++    assert_eq!(w.issues.len(), 13 + 47);
+     assert_eq!(w.issues.iter().filter(|i| i.sort == Sort::Hole).count(), 47);
+     assert_eq!(w.holes, 47);
+     // What is set against never goes out: no issue is one of the ten.
+diff --git a/crates/world/src/export.rs b/crates/world/src/export.rs
+index 006268c..141f698 100644
+--- a/crates/world/src/export.rs
++++ b/crates/world/src/export.rs
+@@ -1019,7 +1019,7 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
+                     Some(crate::vif::Between { joists: Some(said), other_name, .. }) => (format!("{} and {other_name}", q.name), format!("through the floor's joists, {said}: which way the joists run, and where it is, are still to verify")),
+                     Some(crate::vif::Between { door_way: Some(said), other_name, .. }) => (format!("{} and {other_name}", q.name), format!("in the door's way, {said}: measure either one")),
+                     Some(c) if c.through => (format!("{} and {}", q.name, c.other_name), "one passes through the other: a hole to cut, and where is still to verify".to_string()),
+-                    Some(c) => (format!("{} and {}", q.name, c.other_name), format!("in the same space{}: measure either one", c.by.map(|by| format!(" by {:.2} in", by * 12.0 + 0.0)).unwrap_or_default())),
++                    Some(c) => (format!("{} and {}", q.name, c.other_name), format!("{}: measure either one", c.meets_said(|by| format!(" by {:.2} in", by * 12.0 + 0.0)))),
+                     None => {
+                         let named = |length: bool| q.values.iter().filter(|v| v.2 == length).map(|v| v.0.clone()).collect::<Vec<_>>().join(", ");
+                         let (measure, check) = (named(true), named(false));
+@@ -1043,9 +1043,9 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
+                 verify.push(vec![]);
+                 verify.push(vec![text(said)]);
+                 for q in &list.findings {
+-                    let by = q.clash.as_ref().and_then(|c| c.by).map(|by| format!(" by {:.2} in", by * 12.0 + 0.0)).unwrap_or_default();
++                    let met = q.clash.as_ref().map(|c| c.meets_said(|by| format!(" by {:.2} in", by * 12.0 + 0.0))).unwrap_or_default();
+                     let other = q.clash.as_ref().map(|c| c.other_name.as_str()).unwrap_or_default();
+-                    verify.push(vec![q.dollars.map(Out::Dollars).unwrap_or_else(|| text("no dollars")), text(format!("{} and {other}", q.name)), text(q.storey.clone()), text(format!("clash confirmed, in the same space{by}: one has to move")), Out::Number(q.lines as f64)]);
++                    verify.push(vec![q.dollars.map(Out::Dollars).unwrap_or_else(|| text("no dollars")), text(format!("{} and {other}", q.name)), text(q.storey.clone()), text(format!("clash confirmed, {met}: one has to move")), Out::Number(q.lines as f64)]);
+                 }
+             }
+             vec![
+diff --git a/crates/world/src/vif.rs b/crates/world/src/vif.rs
+index eea71f6..02055cd 100644
+--- a/crates/world/src/vif.rs
++++ b/crates/world/src/vif.rs
+@@ -43,6 +43,20 @@ pub struct Between {
+     pub at: P3,
+ }
+ 
++impl Between {
++    /// How the two things meet, in a few words, the same on every sheet (call 467 point 1). `by` says how far one is in
++    /// the other, the way the sheet writes it.
++    pub fn meets_said(&self, by: impl Fn(f64) -> String) -> String {
++        if self.door_way.is_some() {
++            "in the door's way".to_string()
++        } else if self.joists.is_some() {
++            "across the joists".to_string()
++        } else {
++            format!("in the same space{}", self.by.map(by).unwrap_or_default())
++        }
++    }
++}
++
+ #[derive(Clone, Debug, PartialEq)]
+ pub struct Question {
+     /// The thing to go to: the thing itself, or the first of the two in a clash.
+@@ -629,9 +643,9 @@ impl Vif {
+         Some(match self.on_findings {
+             Some(x) => {
+                 let money = if marked { format!("{}{}", self.on_findings_status.flag().trim(), view::money(x)) } else { format!("{}{}", view::money(x), assumed(self.on_findings_status)) };
+-                format!("Findings, in the same space with all of it Known: {n}. {money} sits on {them} ({} of the estimate, each counted once).{both}", view::so_many(self.on_findings_lines, "line"))
++                format!("Findings, clashes with all of it Known: {n}. {money} sits on {them} ({} of the estimate, each counted once).{both}", view::so_many(self.on_findings_lines, "line"))
+             }
+-            None => format!("Findings, in the same space with all of it Known: {n}. Nothing priced sits on {them}."),
++            None => format!("Findings, clashes with all of it Known: {n}. Nothing priced sits on {them}."),
+         })
+     }
+ }
+@@ -710,14 +724,18 @@ impl Question {
+         }
+         match &self.clash {
+             Some(Between { joists: Some(said), .. }) => format!("Through the floor's joists: {said}. Which way the joists run, and where it is, are still to verify."),
++            Some(Between { door_way: Some(said), found: true, .. }) => format!("In the door's way: {said}. One has to move."),
+             Some(Between { door_way: Some(said), .. }) => format!("In the door's way: {said}. Measure either one."),
+             Some(c) if c.through => "One passes through the other: a hole to cut. Where is still to verify.".to_string(),
+             Some(c) => {
+-                let by = c.by.map(|by| format!(", by {}", crate::units::show_length(&crate::units::Len::One((by * 12.0 * 16.0).round() / 16.0 + 0.0), "in"))).unwrap_or_default();
++                let met = c.meets_said(|by| format!(", by {}", crate::units::show_length(&crate::units::Len::One((by * 12.0 * 16.0).round() / 16.0 + 0.0), "in")));
+                 if c.found {
+-                    return format!("Clash confirmed: in the same space{by}. One has to move.");
++                    return format!("Clash confirmed: {met}. One has to move.");
+                 }
+-                format!("In the same space{by}. Measure either one.")
++                // The same words, opening the sentence.
++                let mut letters = met.chars();
++                let met = letters.next().map(|first| first.to_uppercase().chain(letters).collect::<String>()).unwrap_or_default();
++                format!("{met}. Measure either one.")
+             }
+             None => {
+                 // "Measure its width and its height; check what it is and its size."
+diff --git a/demos/bcf.sh b/demos/bcf.sh
+index c8604e6..d722959 100755
+--- a/demos/bcf.sh
++++ b/demos/bcf.sh
+@@ -35,7 +35,7 @@ sha256sum "$T/h.json" | grep -q '^945f47204b9a39b0' || fail "the sample whole ho
+ 
+ echo "== 1. Eleven issues, in the clash list's order =="
+ "$P" export bcf "$T/h.json" "$T/h.bcfzip" | tee "$T/said.txt"
+-grep -q "11 issues from the clashes of " "$T/said.txt" || fail "the reply does not say 11 issues"
++grep -q "13 issues from the clashes of " "$T/said.txt" || fail "the reply does not say 13 issues"
+ grep -q "in the same space: 11 (5 findings, 6 to verify in the field)" "$T/said.txt" || fail "the reply does not say 5 and 6"
+ grep -q "not handed over: 47 holes to cut" "$T/said.txt" || fail "the reply does not say the 47 holes were left"
+ grep -q "not handed over: 10 set against a wall" "$T/said.txt" || fail "the reply does not say the 10 set against were left"
+@@ -68,7 +68,7 @@ python3 -I "$T/read.py" "$T/h.bcfzip" "$T/issues.json"
+ python3 -I - "$T/issues.json" <<'PY' || exit 1
+ import json, sys
+ i = json.load(open(sys.argv[1]))
+-assert len(i) == 11, len(i)
++assert len(i) == 13, len(i)
+ assert i[0]["title"] == "first-floor trunk, west, piece 2 of 3 and soil stack: in each other by 3.50 in", i[0]["title"]
+ PY
+ 
+@@ -80,13 +80,13 @@ python3 -I - "$T/issues.json" "$T/marks.txt" <<'PY' || exit 1
+ import json, sys
+ issues = json.load(open(sys.argv[1])); marks = open(sys.argv[2]).read().split("\n")[:11]
+ f = [x["label"] for x in issues]
+-assert f.count("Finding") == 5 and f.count("To verify in the field") == 6, f
++assert f.count("Finding") == 6 and f.count("To verify in the field") == 7, f
+ for n, (x, m) in enumerate(zip(issues, marks)):
+     want = "To verify in the field" if m == "~" else "Finding"
+     assert x["label"] == want, (n, x["label"], m)
+     assert ("A question for the field" in x["description"]) == (m == "~"), n
+     assert ("A finding" in x["description"]) == (m != "~"), n
+-print("5 findings, 6 questions, each the clash list's own mark")
++print("6 findings, 7 questions, each the clash list's own mark")
+ PY
+ 
+ echo "== 3. Every id is the BIM file's, on the same thing =="
+@@ -100,7 +100,7 @@ for line in ifc:
+     if m:
+         by_id[m.group(1)] = m.group(2).strip("'").replace("''", "'")
+ ids = [d for x in issues for d in x["ids"]]
+-assert len(ids) == 22, len(ids)
++assert len(ids) == 26, len(ids)
+ for x in issues:
+     for d in x["ids"]:
+         assert d in by_id, f"{d} is not in the BIM file"
+@@ -134,15 +134,15 @@ PY
+ 
+ echo "== 5. Holes only when asked =="
+ "$P" export bcf "$T/h.json" "$T/holes.bcfzip" --holes | tee "$T/said-holes.txt"
+-grep -q "58 issues" "$T/said-holes.txt" || fail "58 issues not said"
++grep -q "60 issues" "$T/said-holes.txt" || fail "60 issues not said"
+ python3 -I "$T/read.py" "$T/holes.bcfzip" "$T/holes.json"
+ python3 -I - "$T/holes.json" "$T/issues.json" <<'PY' || exit 1
+ import json, sys
+ h = json.load(open(sys.argv[1])); p = json.load(open(sys.argv[2]))
+-assert len(h) == 58 and sum(x["type"] == "Hole to cut" for x in h) == 47 and sum(x["type"] == "Clash" for x in h) == 11
++assert len(h) == 60 and sum(x["type"] == "Hole to cut" for x in h) == 47 and sum(x["type"] == "Clash" for x in h) == 11
+ assert all(x["type"] == "Clash" for x in p)
+-assert [x["title"] for x in h[:11]] == [x["title"] for x in p]
+-print("58 = 11 + 47, the 47 of their own kind; without --holes none is")
++assert [x["title"] for x in h[:13]] == [x["title"] for x in p]
++print("60 = 13 + 47 (11 in the same space, 2 in a door's way), the 47 of their own kind; without --holes none is")
+ PY
+ 
+ echo "== 6. buildingSMART's own schema, by the outside checker =="
+diff --git a/demos/devices.sh b/demos/devices.sh
+index b4d15b1..37c047f 100755
+--- a/demos/devices.sh
++++ b/demos/devices.sh
+@@ -180,8 +180,8 @@ echo "== 6. The sample whole house is what it was (sums of copies made before ca
+ "$P" sixteen "$T/house.json" >/dev/null
+ is "buildos sixteen (sha256 begins)" "$(sha256sum "$T/house.json" | cut -c1-16)" "945f47204b9a39b0"
+ is "its estimate (sha256 begins)" "$("$P" estimate "$T/house.json" | sha256sum | cut -c1-16)" "f4e624b8646cd803"
+-is "its clash list (sha256 begins)" "$("$P" clashes "$T/house.json" | sha256sum | cut -c1-16)" "0250881a220082d8"
++is "its clash list (sha256 begins)" "$("$P" clashes "$T/house.json" | sha256sum | cut -c1-16)" "b5f7aca26cc3bb20"
+ # 14bd89dcaf5908e3 before call 462 loop 5: the five confirmed clashes are now under its head; no question of it moved.
+-is "its verify-in-field list (sha256 begins)" "$("$P" vif "$T/house.json" | sha256sum | cut -c1-16)" "43240ade29ac1ab7"
++is "its verify-in-field list (sha256 begins)" "$("$P" vif "$T/house.json" | sha256sum | cut -c1-16)" "e199695a562ab455"
+ echo
+ echo "PASS: the chest is 57 items; the seven that were boxes are drawn as a range, a refrigerator, a dishwasher, a laundry machine (washer and dryer), an air handler and a panelboard at the sizes they had; the nine new items are Assumed; each of the 14 new shapes fills its item's box at its size and at half again as wide; a receptacle on a wall at 18 in is its plate's size and set against the wall; the two tables come back to the byte; the sample whole house is what it was."
+diff --git a/demos/div.sh b/demos/div.sh
+index 2b8e55e..5a821fd 100755
+--- a/demos/div.sh
++++ b/demos/div.sh
+@@ -184,7 +184,7 @@ done
+ "$P" export estimate "$J" "$T/estimate.csv" >/dev/null
+ head -1 "$T/estimate.csv" | grep -qF "Division" || { echo "FAIL: the CSV has no column for the division"; head -2 "$T/estimate.csv"; exit 1; }
+ grep -F "Stone veneer, 3 ft band" "$T/estimate.csv" | sed 's/^/    /'
+-grep -F "Stone veneer, 3 ft band" "$T/estimate.csv" | grep -q ',4 Masonry$' || { echo "FAIL: the stone veneer's row does not say Division 4"; exit 1; }
++grep -F "Stone veneer, 3 ft band" "$T/estimate.csv" | grep -q ',4 Masonry,yes$' || { echo "FAIL: the stone veneer's row does not say Division 4"; exit 1; }
+ 
+ echo
+ echo "== What is refused, and the file is byte for byte what it was after each =="
+diff --git a/demos/fieldnotes.sh b/demos/fieldnotes.sh
+index 7f7ea27..dd2f855 100755
+--- a/demos/fieldnotes.sh
++++ b/demos/fieldnotes.sh
+@@ -41,7 +41,7 @@ echo "== 1. The job and its sheet: eight rows, \$1,243.88 =="
+ "$P" new "$J" "Field notes (not a real job)" >/dev/null
+ G="$(made "$("$P" level "$J" ground --elevation "0 ft" --height "9 ft" "${K[@]}")")"
+ WT="$(made "$("$P" type "$J" wall "wall 6 in" --thickness "6 in" "${K[@]}")")"
+-W="$("$P" wall "$J" "$G" "$WT" --points "0,0 24,0" --height "9 ft" "${K[@]}" | sed -E 's/^[^:]*: //; s/,.*//')"
++W="$("$P" wall "$J" "$G" "$WT" --points "0,0 24,0" --height "9 ft" "${K[@]}" | sed -En '1{s/^[^:]*: //; s/,.*//; p}')"
+ priced "$W" "Patch siding" "60 SF" Assumed '$3.00/SF'
+ priced "$W" "Corner trim" "24 LF" Assumed '$2.00/LF'
+ priced "$W" "Shutters" "4 EA" Assumed '$50.00/EA'
+diff --git a/demos/gable.sh b/demos/gable.sh
+index 782050f..57ed59b 100755
+--- a/demos/gable.sh
++++ b/demos/gable.sh
+@@ -157,7 +157,7 @@ echo "== 6. A corner board is as tall as its wall is at that corner (call 204):
+ boards() {
+     local J="$1" w
+     for w in $SOUTH $EAST $NORTH $WEST; do
+-        "$P" line "$J" "$w" "Corner boards" corner_board_length --division 6 >/dev/null
++        "$P" line "$J" "$w" "Corner boards" corner_board_length --division 6 --cost-type material >/dev/null
+         "$P" set "$J" "$w" unit_cost '$3.50/LF' --line "Corner boards" "${A[@]}" >/dev/null
+     done
+ }
+diff --git a/demos/page.sh b/demos/page.sh
+index b27e794..fad07fd 100755
+--- a/demos/page.sh
++++ b/demos/page.sh
+@@ -48,7 +48,7 @@ for who in owner architect supplier subcontractor pm; do page "$T/h.json" "$T/h-
+ for l in estimate supplier subcontractor pm vif; do "$P" export $l "$T/h.json" "$T/h-$l.csv" >/dev/null; done
+ "$P" export gltf "$T/h.json" "$T/h.glb" >/dev/null
+ "$P" estimate "$T/h.json" > "$T/h-estimate.txt"
+-[ "$SUM" = 880d9fd3c364b5f7 ] && [ "$(sha256sum "$T/h.json" | cut -c1-16)" = "$SUM" ] && echo "PASS s5: the job is 880d9fd3c364b5f7 before and after" || bad "s5: the job moved"
++[ "$SUM" = 945f47204b9a39b0 ] && [ "$(sha256sum "$T/h.json" | cut -c1-16)" = "$SUM" ] && echo "PASS s5: the job is 945f47204b9a39b0 before and after" || bad "s5: the job moved"
+ 
+ "$P" new "$T/words.json" 'Shed </script><img src=x onerror=alert(1)> & Co' >/dev/null
+ page "$T/words.json" "$T/words.html" --for owner >/dev/null || bad "p7: no page for a job with nothing drawn"
+diff --git a/demos/pricedas2.sh b/demos/pricedas2.sh
+index 139f1ce..1773ffc 100755
+--- a/demos/pricedas2.sh
++++ b/demos/pricedas2.sh
+@@ -154,7 +154,7 @@ if [ -n "${BUILDOS_OLD:-}" ]; then
+ else
+   # The cottage's mark was 7edf8891d0e57c43 (before call 385).
+   SUM0="$(shows "$P" "$T/plain.json" "$EDGE")"
+-  check m5c "$([ "$SUM1" = "08b2ee452ad6464d" ] && [ "$SUM0" = "b469ed6a6abdda80" ] && [ "$SUM2" = "ee255ce516be8694" ] && echo yes || echo no)" "no rule said, whole and type by type (sha256 begins): cottage $SUM1 (the mark is 08b2ee452ad6464d; without the value that says what its floor is measured to $SUM0, which was the mark, b469ed6a6abdda80, before contract 452C2; 803216f6434cdaf9 before contract 410D added two assemblies and two materials and gave a plane's sheathing its waste; 51ff7986b45f4bd9 before call 433 showed an ordered-at in full, 8ce072f6a280bdcd before contract 411D, cf2840bf9974c11d before contract 410C, 66312e3e85d381f8 before contract 410B, 921f28dbadf97a35 before call 410, 993d91f7bca1b547 before call 402), sample house $SUM2 (was ee255ce516be8694)"
++  check m5c "$([ "$SUM1" = "bda157e953684d8d" ] && [ "$SUM0" = "ae0b5460b79f22d5" ] && [ "$SUM2" = "abe1c2cbba0c2bb0" ] && echo yes || echo no)" "no rule said, whole and type by type (sha256 begins): cottage $SUM1 (the mark is bda157e953684d8d: contract 452C2 made the floor's edge a row of show, and call 409 changed the job's id, its first line; 08b2ee452ad6464d with 452C2 alone; without the value that says what its floor is measured to $SUM0, which is call 409's own mark, b469ed6a6abdda80 before it; 803216f6434cdaf9 before contract 410D added two assemblies and two materials and gave a plane's sheathing its waste; 51ff7986b45f4bd9 before call 433 showed an ordered-at in full, 8ce072f6a280bdcd before contract 411D, cf2840bf9974c11d before contract 410C, 66312e3e85d381f8 before contract 410B, 921f28dbadf97a35 before call 410, 993d91f7bca1b547 before call 402), sample house $SUM2 (was ee255ce516be8694 before call 409)"
+ fi
+ 
+ # ---- m6. One thing is said to be priced one way ----
+diff --git a/demos/proposal.sh b/demos/proposal.sh
+index cba49c2..b9e9e84 100755
+--- a/demos/proposal.sh
++++ b/demos/proposal.sh
+@@ -88,6 +88,7 @@ echo "== p5. Everything priced and measured"
+ "$P" measure "$J" "$W2" height "9 ft" --source tape >/dev/null || check p5 no "wall 2's height was not measured"
+ "$P" measure "$J" "$W2" type same --source "looked at" >/dev/null || check p5 no "wall 2's type was not checked"
+ line "$F1" "Oak floor" 1 subcontract 9 1501
++"$P" set "$J" "$F1" carry lines >/dev/null || check p5 no "floor 1 was not told to be carried by its lines"
+ page; echo "$PAGE" | sed 's/^/    | /'
+ is p5 "$(grep -E '^Contract price ' <<<"$PAGE" | sed -E 's/^Contract price +//')" '$4,383.42' "the Contract price is"
+ is p5 "$(row "$PAGE" "$WORK" Concrete)" '$1,188.00' "Concrete is"
+diff --git a/demos/riding.sh b/demos/riding.sh
+index 2111085..4be8d7a 100755
+--- a/demos/riding.sh
++++ b/demos/riding.sh
+@@ -121,10 +121,10 @@ is r4 "$("$P" vif "$J" | grep 'in the same space by' | sed 's/.*): //')" '$300.0
+ p measure "$J" duct-0006 "height above its level" "8 ft" --source JM
+ SAID="$("$P" vif "$J")"
+ has r4 "$SAID" 'Verify in field: nothing.'
+-has r4 "$SAID" 'Findings, in the same space with all of it Known: 1. $300.00 sits on it (2 lines of the estimate, each counted once).'
++has r4 "$SAID" 'Findings, clashes with all of it Known: 1. $300.00 sits on it (2 lines of the estimate, each counted once).'
+ has r4 "$SAID" '[duct-0006] and '
+ "$P" export pm "$J" "$T/c.csv" >/dev/null; "$P" export pm "$J" "$T/c.xlsx" >/dev/null
+-has r4 "$(cat "$T/c.csv")" 'Findings, in the same space with all of it Known: 1. $300.00 sits on it (2 lines of the estimate, each counted once).'
++has r4 "$(cat "$T/c.csv")" 'Findings, clashes with all of it Known: 1. $300.00 sits on it (2 lines of the estimate, each counted once).'
+ is r4 "$(python3 -c 'import csv,sys
+ print(next(("|".join(r[:2]) for r in csv.reader(open(sys.argv[1])) if len(r) > 3 and "clash confirmed" in r[3]), "no such row"))' "$T/c.csv")" '300.00|duct 1 and pipe 1' "the PM's row:"
+ has r4 "$(cells "$T/c.xlsx")" 'clash confirmed'
+diff --git a/demos/tape.md b/demos/tape.md
+index 5dfa076..484fe7a 100644
+--- a/demos/tape.md
++++ b/demos/tape.md
+@@ -46,4 +46,4 @@ the door (2 x height + width) at $3/LF. Overhead 10, profit 10.
+ 8. **A type named for its size** (14). "Duct 16 in x 8 in, assumed" read 10 in deep is
+    "Duct 16 in x 10 in, assumed"; its width found as drawn, "Duct 16 in x 10 in". The
+    elbows on it keep their sizes and are named.
+-9. The sample whole house is the file it was: 880d9fd3c364b5f7.
++9. The sample whole house is the file it was: 945f47204b9a39b0 (880d9fd3c364b5f7 before call 409).
+diff --git a/demos/tape.sh b/demos/tape.sh
+index ab91a28..24fddd5 100755
+--- a/demos/tape.sh
++++ b/demos/tape.sh
+@@ -15,7 +15,7 @@ says() { if grep -qF -- "$2" "$1"; then printf '    %s\n' "$2"; else fail "it do
+ not_said() { if grep -qF -- "$2" "$1"; then fail "it says: $2"; fi; }
+ same_file() { cmp -s "$1" "$2" || fail "$3"; }
+ made() { sed -E 's/^([a-z]+-[0-9]+).*/\1/' <<<"$1"; }
+-last() { sed -E 's/^[^:]*: //; s/,.*//' <<<"$1"; }
++last() { sed -En '1{s/^[^:]*: //; s/,.*//; p}' <<<"$1"; }
+ K=(--status Known --source plan)
+ A=(--status Assumed --source traced)
+ JM=(--source "JM, tape")
+@@ -103,7 +103,7 @@ BOX="$T/box.json"
+ "$P" new "$BOX" "A box (made up)" >/dev/null
+ BL="$(made "$("$P" level "$BOX" ground --elevation "0 ft" --height "9 ft" "${K[@]}")")"
+ BT="$(made "$("$P" type "$BOX" wall "ext" --thickness "6 in" "${K[@]}")")"
+-WALLS="$("$P" wall "$BOX" "$BL" "$BT" --points "0,0 24,0 24,16 0,16" --closed --height "9 ft" "${A[@]}" | sed -E 's/^[^:]*: //; s/,//g')"
++WALLS="$("$P" wall "$BOX" "$BL" "$BT" --points "0,0 24,0 24,16 0,16" --closed --height "9 ft" "${A[@]}" | sed -En '1{s/^[^:]*: //; s/,//g; p}')"
+ read -r B1 _ _ B4 <<<"$WALLS"
+ refused "$BOX" "$B1" "wall line" "23' 10\"" "${JM[@]}"
+ says "$T/out.txt" "wall 4, 2 in east, or wall 2, 2 in west"
+@@ -220,7 +220,7 @@ says "$T/out.txt" "it is called Duct 16 in x 10 in now"
+ 
+ echo
+ echo "== 9. The sample whole house =="
+-[ "$SUM" = "880d9fd3c364b5f7" ] || fail "the sample whole house is $SUM"
++[ "$SUM" = "945f47204b9a39b0" ] || fail "the sample whole house is $SUM"
+ echo "    buildos sixteen: sha256 $SUM"
+ echo
+ if [ "$FAILED" -gt 0 ]; then echo "tape: $FAILED steps FAILED"; exit 1; fi
+diff --git a/demos/vif.sh b/demos/vif.sh
+index 026fb1a..479316d 100755
+--- a/demos/vif.sh
++++ b/demos/vif.sh
+@@ -68,8 +68,8 @@ says "$T/vif.txt" "Verify in field: 1 question. Nothing priced rides on it."
+ says "$T/vif.txt" "  upper [$UPPER] (level): no dollars riding on it"
+ # Until call 462 (loop 5) the list said nothing of it. It is still no question: it is said
+ # under the head as a finding, and nowhere else on the list.
+-says "$T/vif.txt" "Findings, in the same space with all of it Known: 1. Nothing priced sits on it."
+-sed '/^Findings, in the same space/,/nothing priced sits on it$/d' "$T/vif.txt" > "$T/asked.txt"
++says "$T/vif.txt" "Findings, clashes with all of it Known: 1. Nothing priced sits on it."
++sed '/^Findings, clashes with all/,/nothing priced sits on it$/d' "$T/vif.txt" > "$T/asked.txt"
+ not_said "$T/asked.txt" "in the same space"
+ says "$T/clashes.txt" "In the same space: 1 (1 finding)"
+ 
