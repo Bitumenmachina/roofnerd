@@ -22031,3 +22031,49 @@ lands.
 judge's list.
 
 The README's test line and its time were mended in 89c648df.
+
+## Call 465: every word on every screen, judged; the list for the one pass of words (2026-12-25)
+
+A cloud judge read every screen it could reach, ran all 76 verbs and
+opened every kind of file written out, on 72105b06
+(`record/research/judgment-words-1225.md`): about 7,000 phrases of 1,539
+words. The deliverable's item 9 does not pass: 33 places speak the
+machine's words, 29 things have two or more names, 12 units are not
+written the trades' way, and Assumed and Unknown are told apart by
+colour alone in the estimate window.
+
+**The decided list is the judge's own, adopted**, each word confirmed by
+it against the surveys of 2026-12-08 and 2026-12-11:
+1. Section 5, one word for one thing: the word after "Keep" on each of
+   its 29 rows (Catalog, Exported, Import, Placed, VIF list, Hard and
+   Overlap, Within tolerance, Penetrations, Embedded, Total and Amount,
+   Line item, Zoom to fit, HVAC for the trade and Mechanical for the
+   division, Elbow, Drywall, Assembly, Estimate window, Walk, Shape,
+   Sample, Cancel, Source, Status, Prior estimate, Room divider, Align,
+   Rotate, Sub, Alternates, Cold water, Dimensions). Water closet stays
+   on a plan and Toilet in a division's own title.
+2. Section 6, a message is one short line: its forty shorter lines are
+   the pattern, and what a long message listed goes to the Activity log,
+   where the count of what was written and what was left out is still
+   said in full (nothing is dropped in silence; it is said one step
+   away).
+3. Section 7, units: a door is 3-0 x 6-8; what is ordered is whole and
+   plural (16 sheets); a factor is a coverage a trade reads (480
+   SF/pail); feet and inches, never decimal feet; a duct 16x8; a cable
+   12-2; 10%.
+4. Section 8, the trade's and this country's word: countertop, wood,
+   wall cabinet, device, drywall, panel, slab door, meters never metres.
+5. Section 9: Known, Assumed and Unknown are a word or a mark of its own
+   shape in both windows, never colour alone; the heading over them is
+   Status; a type's name does not hold "assumed".
+6. Section 4, the machine's words: each of the 33 is mended to the line
+   the judge gives or a shorter one; a thing is named as the screen
+   names it, never by its inside name; the usage text gives a verb its
+   own line.
+
+A control keeps the name scripts click it by, or the scripts are moved
+with it in the same piece. The pass is cut in four (the model window,
+the estimate window, the command line, the files written out) and is
+issued when the pieces now in flight are in: they are in the same
+sentences. The name of before in the BIM file and in `show` is contract
+409N, handed back.

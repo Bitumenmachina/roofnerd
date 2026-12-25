@@ -495,3 +495,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 21840 | Call 458: every sum takes a line by whether it counts (contract 452A2), as built (2026-12-25) |
 | 21867 | Call 462: three judges on the price and the loop, ruled (2026-12-25) |
 | 21978 | Call 464: a first takeoff, cold, in the window: what the estimator found, ruled (2026-12-25) |
+| 22035 | Call 465: every word on every screen, judged; the list for the one pass of words (2026-12-25) |
