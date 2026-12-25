@@ -4,7 +4,7 @@ What is so now. One page, rewritten in place (`record/DECISIONS.md` call 238). H
 came to be so is the calls (`record/DECISIONS-index.md` finds one). What this file held
 until 2026-12-24 is the last section of `record/STATUS-history.md`, whole.
 
-**As of 2026-12-24, the lead. It is not a release candidate and it is not tagged.** The
+**As of 2026-12-25, the lead. It is not a release candidate and it is not tagged.** The
 work runs without gates (Patrick, call 452), the glaring first (call 455). The mark is a real-world demo to a
 homeowner, an architect, a builder, a supplier and a subcontractor (call 395). A
 review by another session on 378cd42e (`record/research/review-378cd42e-1224.md`)
@@ -32,8 +32,31 @@ The window brings in seven kinds of file and writes out fewer than the command l
 with who changed what. Orders, stock on hand, billing. An installer. Items 9 to 12
 judged fresh.
 
-## What is not right, worst first (calls 452, 455 and 462 have each ruling)
+## What is not right, worst first (calls 452, 455, 462 to 466 have each ruling)
 
+- **In as checkpoints from cloud builders, not accepted** (call 463; 27858f6e to
+  e3ff5396): a plan drawn with both faces of its walls gives its walls; the
+  architect's walls come in from IFC; the database workbook comes back changed; a
+  floor laid by its walls follows them; every sheet prints; the field sheet comes
+  back row by row; a page any party opens; the homeowner's page and the proposal.
+  Not right in them, as their builders and a judge say: the two widest sheets cannot
+  be read at one page wide; the two pages are plain and were tried in one browser; a
+  floor laid as a guess reads Known once a wall is measured, a house typed to its
+  outside dimensions grows when its wall is taped, a house in two parts or with a
+  garage at a corner gets the wrong slab (call 466; contract 452C4 is out).
+- **The words fail the deliverable's item 9** (a judge of every screen, verb and
+  file on 72105b06; call 465): 33 places speak the machine's words, 29 things have
+  two names, 12 units are not the trades' way, and Assumed and Unknown differ by
+  colour alone in the estimate window. The pass of words is cut in four and waits
+  for the pieces now out.
+- **A first job, cold, ends in a takeoff and not in a price** (call 464): 540 lines
+  with no road to a price shown, labor entered line by line, a wall's finish measured
+  on its center line (contracts 464P, 464L, 464F and 464X are out).
+- **What the window's pictures show, by seat** (window group 3 of 4 on 72105b06,
+  `record/research/window-group3-1225.md`; the other groups are still to report):
+  nothing is said while the catalog is open; corner boards come through the roof and
+  gutters do not meet; a duct comes out through the finished roof; cabinets read as
+  one plank; an order reads 48.4248 sheets.
 - **The price does not hold yet** (two judges on 1201ff5a, call 462). An allowance
   ends by itself on the first priced line and comes back on the next unpriced one; a
   line with no cost type ends it and is in no total; it cannot be taken off; a roof
@@ -96,6 +119,13 @@ judged fresh.
   crate (151); the build; `allowance`, `roofwhole`, `d4`, `export`, `slabedge`,
   `build`, `lists`, `library`; the plain sample's checksums as they were. No window
   demonstration and no whole check since f6bc88ed: both are owed on one commit.
+- **By cloud runners (2026-12-25):** on 1201ff5a, a fresh copy made by the README's
+  own lines: the build and `cargo test --workspace` (1,913 passed, 0 failed), exit 0
+  as written. On 72105b06: 14 of 15 window demonstrations of group 3 on their first
+  run (the fifteenth wanted IfcOpenShell, which the README names since). On the
+  eight checkpoints joined (the tree of e3ff5396 but for the order of two lines):
+  the build and the tests of eight crates, 1,824 passed, 0 failed; its
+  demonstrations, gates and samples were still running when this was written.
 - Accepted: contract 400A, the move to the root, the rename (call 447); the pieces of
   calls 417, 422, 426 and 439. The bid and the mends of call 452 are checkpoints.
 
