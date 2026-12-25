@@ -23324,3 +23324,37 @@ outside face (call 487), the center line is the one line nobody gave.
 
 **As built.** Nothing yet: a ruling, written before any expectation
 moves.
+
+## Call 489: a rate typed on one plane goes to the planes that had the same (2026-12-25)
+
+**Found** by the lead's own run of `roofw` on 92bd5591, the first tip
+with both the roof piece and labor by crew (464L): FAIL twice, "the
+rate: not said". Call 100 priced a roof once: a rate typed on one
+plane's line went to the same line on the roof's other planes "where
+it has none". 464L gave 56 starter labor rows a production rate, so
+the other planes now have one (the starter's, Assumed, "to be
+confirmed"), and a rate typed on plane 1 stayed on plane 1: an
+estimator's own rate would be typed once a plane again (J24A-8, "four
+planes alike took twenty entries"). Each piece passed alone; the fault
+is the join's.
+
+**Ruled.** A rate typed on a line of one plane goes to the same line
+on the roof's other planes where that line has none, **or still has
+the very rate this line had before the typing** (the same figure, unit
+and where-from) **and nobody entered that one on screen**. A rate a
+person entered on another plane stays, as before: so planes can still
+be made to differ. The words: "had none: they take it too" where they
+had none; "had the same rate: they take it too" (one plane: "had the
+same rate and takes it too") where they had the starter's. A typed
+unit cost is unchanged by this call: a line made of a material follows
+the material (call 392), and one that is not is carried where it has
+none.
+
+**As built.** `crates/app/src/main.rs`: `sister_takes_rate`, with its
+tests, and the two wordings. `demos/roofw.sh`'s expectation of the
+rate's message moves from "had none" to "had the same rate", by this
+call; its hours and its saved job do not move (all four planes at
+0.02 hr/SF, Assumed, entered on screen). Not right: the command line
+has no such carry (a rate is set a plane at a time there); a typed
+unit cost on a line not made of a material is still carried only
+where there is none.

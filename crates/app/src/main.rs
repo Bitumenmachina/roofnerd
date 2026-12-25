@@ -926,6 +926,12 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                         Some(sel) => {
                             // A line made of a material, priced here, becomes the line's own (call 385), and it is said.
                             let followed = if matches!(field, Entry::UnitCost | Entry::Rate) { doc.job.line_made_of(&sel, line.as_deref()) } else { None };
+                            // What this line's rate was before the typing: a sister plane whose line still has that very one takes
+                            // the new one with it (call 489).
+                            let rate_was = match (field, line.as_deref()) {
+                                (Entry::Rate, Some(l)) => buildos_world::view::estimate(&mut doc.job).lines.iter().find(|x| x.path == sel && x.description == l).and_then(|x| x.rate.clone()),
+                                _ => None,
+                            };
                             match doc.job.set_on_line_priced(&sel, what, line.as_deref(), Some(text.trim()), Status::Assumed, PRICED) {
                             // A unit cost typed on a line whose material has no price priced the material (call 392): said as the
                             // price list's road says it, as the command line does. Every line made of it follows, on the roof's other
@@ -963,16 +969,19 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                                 // left as it is. (Four planes alike took twenty entries:
                                 // J24A-8.)
                                 let mut also: Vec<String> = Vec::new();
+                                let mut all_had_none = true;
                                 if let (Some(l), true) = (carried.as_deref(), matches!(field, Entry::UnitCost | Entry::Rate)) {
                                     let est = buildos_world::view::estimate(&mut doc.job);
                                     for sister in doc.job.sister_planes(&sel) {
-                                        let open = est.lines.iter().find(|x| x.path == sister && x.description == l).is_some_and(|x| match field {
+                                        // Some(true): it had none. Some(false): it had the very rate this line had (call 489).
+                                        let open = est.lines.iter().find(|x| x.path == sister && x.description == l).and_then(|x| match field {
                                             // A line made of a material is not carried to: it follows its material's price (call 392 point 5,
                                             // in place of call 387 N5).
-                                            Entry::UnitCost => x.material.is_none() && x.unit_cost.as_ref().is_none_or(|v| v.value.is_none()),
-                                            _ => x.rate.as_ref().is_some_and(|r| r.value.is_none()),
+                                            Entry::UnitCost => (x.material.is_none() && x.unit_cost.as_ref().is_none_or(|v| v.value.is_none())).then_some(true),
+                                            _ => x.rate.as_ref().and_then(|r| sister_takes_rate(r, rate_was.as_ref())),
                                         });
-                                        if open && doc.job.set_on_line(&sister, what, Some(l), Some(text.trim()), Status::Assumed, PRICED).is_ok() {
+                                        if let Some(had_none) = open.filter(|_| doc.job.set_on_line(&sister, what, Some(l), Some(text.trim()), Status::Assumed, PRICED).is_ok()) {
+                                            all_had_none &= had_none;
                                             also.push(doc.job.find(&sister).and_then(|e| doc.job.world.get::<buildos_world::Node>(e)).map(|n| n.name.clone()).unwrap_or(sister));
                                         }
                                     }
@@ -980,10 +989,12 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                                         doc.job.derive();
                                     }
                                 }
-                                let also = match also.len() {
-                                    0 => String::new(),
-                                    1 => format!(" The same line on {} had none and takes it too.", buildos_world::view::listed(&also)),
-                    _ => format!(" The same line on {} had none: they take it too.", buildos_world::view::listed(&also)),
+                                let also = match (also.len(), all_had_none) {
+                                    (0, _) => String::new(),
+                                    (1, true) => format!(" The same line on {} had none and takes it too.", buildos_world::view::listed(&also)),
+                                    (_, true) => format!(" The same line on {} had none: they take it too.", buildos_world::view::listed(&also)),
+                                    (1, false) => format!(" The same line on {} had the same rate and takes it too.", buildos_world::view::listed(&also)),
+                                    (_, false) => format!(" The same line on {} had the same rate: they take it too.", buildos_world::view::listed(&also)),
                                 };
                                 // An allowance on a thing with no cost line is in the budget and
                                 // in no line of the price: said the moment it is typed, with
@@ -1528,6 +1539,17 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
 
 /// What an assembly changed for another did to the lines the two have (call 199, call 200 point 5): each line whose quantity now
 /// reads as the new assembly's, with what it was and what it is, and each left as it was, in the words `buildos apply --change` uses.
+/// Whether the same line on a roof's other plane takes a rate typed on this one (calls 100 and 489): it has none
+/// (`Some(true)`), or it still has the very rate this line had before the typing, and nobody entered that one on
+/// screen (`Some(false)`): the assembly's own, as a starter row brings it. One a person entered stays (`None`).
+fn sister_takes_rate(theirs: &Val<f64>, was: Option<&Val<f64>>) -> Option<bool> {
+    if theirs.value.is_none() {
+        return Some(true);
+    }
+    let was = was?;
+    (theirs.source != PRICED && was.value == theirs.value && was.unit == theirs.unit && was.source == theirs.source).then_some(false)
+}
+
 fn shared_lines_said(rewritten: &[buildos_world::Rewritten], left: &[buildos_world::Left]) -> String {
     let mut out = String::new();
     let lines = |n: usize| if n == 1 { "1 line item".to_string() } else { format!("{n} line items") };
@@ -1548,6 +1570,29 @@ fn shared_lines_said(rewritten: &[buildos_world::Rewritten], left: &[buildos_wor
         }
     }
     out
+}
+
+#[cfg(test)]
+mod a_rate_typed_once {
+    use super::*;
+
+    fn rate(value: Option<f64>, source: &str) -> Val<f64> {
+        Val { value, unit: "SF/hr".into(), status: if value.is_some() { Status::Assumed } else { Status::Unknown }, source: source.into() }
+    }
+
+    // Call 489: 464L gave the starter's labor rows a rate, so "where it has none" no longer reached the other planes.
+    #[test]
+    fn a_plane_with_none_or_with_the_very_rate_this_one_had_takes_it_and_a_typed_one_stays() {
+        let starter = rate(Some(27.0), "starter, to be confirmed");
+        assert_eq!(sister_takes_rate(&rate(None, "none"), None), Some(true));
+        assert_eq!(sister_takes_rate(&rate(None, "none"), Some(&starter)), Some(true));
+        assert_eq!(sister_takes_rate(&starter, Some(&starter)), Some(false), "the same rate, nobody's own: carried");
+        assert_eq!(sister_takes_rate(&rate(Some(30.0), "starter, to be confirmed"), Some(&starter)), None, "another figure stays");
+        assert_eq!(sister_takes_rate(&rate(Some(27.0), "a price list"), Some(&starter)), None, "from somewhere else stays");
+        assert_eq!(sister_takes_rate(&starter, None), None, "this line had none: theirs is their own");
+        let typed = rate(Some(27.0), PRICED);
+        assert_eq!(sister_takes_rate(&typed, Some(&typed)), None, "one a person entered stays, so planes can differ");
+    }
 }
 
 #[cfg(test)]

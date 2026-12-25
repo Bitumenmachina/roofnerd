@@ -10,6 +10,10 @@ As `demos/roofw.sh` says in its first part: a hip roof 40 ft by 26 ft made at th
 assembly given to one plane, a price and a rate typed once. The roof is made by the command line's
 `roof`, which takes the eave line itself, so no figure of this part moves by call 487.
 
+The rate (call 489): the starter's laying row brings 27 SF/hr to every plane, so the 2 hr/SQ typed on
+plane 1 goes to the other three because they "had the same rate", not because they had none; the
+hours are as before, 380.25 SF x 0.02 = 7.6050 hr and 183.0833 x 0.02 = 3.6617 hr.
+
 ## 2. A roof drawn on walls (call 487 point 2, contract 487R)
 
 Written before it is built. The job, made at the command line: one level, 8 ft high; four 6 in walls

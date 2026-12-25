@@ -86,7 +86,7 @@ echo "    the assembly: on the plane clicked, 5 line items; so are the other thr
 # other three planes follow it; the window says the price list's road and names them (calls 392 and 393).
 says "the price" "Asphalt shingles: \$105.00/SQ. The estimator's price for Asphalt shingles prices 4 lines on 4 things." "$LOG"
 says "the other planes" "Also priced: \"Asphalt shingles\" on plane 2; \"Asphalt shingles\" on plane 3; \"Asphalt shingles\" on plane 4." "$LOG"
-says "the rate" "Plane 1: production rate of \"Lay underlayment and shingles\" set to 2 hr/SQ. The same line on plane 2, plane 3 and plane 4 had none: they take it too." "$LOG"
+says "the rate" "Plane 1: production rate of \"Lay underlayment and shingles\" set to 2 hr/SQ. The same line on plane 2, plane 3 and plane 4 had the same rate: they take it too." "$LOG"
 
 echo
 echo "== What the session left in the saved job =="
