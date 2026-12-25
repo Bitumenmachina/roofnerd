@@ -1,0 +1,2505 @@
+diff --git a/crates/cli/src/copyback.rs b/crates/cli/src/copyback.rs
+new file mode 100644
+index 0000000..83e522d
+--- /dev/null
++++ b/crates/cli/src/copyback.rs
+@@ -0,0 +1,199 @@
++//! A copy of the job sent to another party and brought back (contract 379C): `me`, `copy --for`, `compare` of two files
++//! and `take`. What differs and what is done about it is `buildos_world::copyback`'s; here are the words typed.
++//!
++//!   buildos me "<name>" "<trade>"                          who is working on this machine; `me` alone says who, `me none` forgets
++//!   buildos copy <job> <file> --for "<party>"              a copy that says which job it was made from, when and for whom
++//!   buildos compare <job> <copy>                           what the copy has that the job has not, and what each moves in the price
++//!   buildos take <job> <copy> --all | --only "<name>" ... | --but "<name>" ...
++//!
++//! Who is working is kept in `me.txt`, a file of its own beside the window's `settings.txt` (`~/.config/buildos` on
++//! Linux, Application Support on a Mac, AppData on Windows), never in a job. BUILDOS_ME names another file.
++
++use std::io::Write as _;
++use std::path::{Path, PathBuf};
++
++use buildos_world::copyback::{self, Which, Who};
++use buildos_world::{file, job};
++
++use crate::read;
++
++macro_rules! say {
++    ($($arg:tt)*) => {{ let _ = writeln!(std::io::stdout(), $($arg)*); }};
++}
++
++/// Where who is working is kept, given the program's surroundings.
++fn me_path_from(env: &dyn Fn(&str) -> Option<String>) -> Option<PathBuf> {
++    let env = |n: &str| env(n).filter(|v| !v.is_empty()).map(PathBuf::from);
++    if let Some(named) = env("BUILDOS_ME") {
++        return Some(named);
++    }
++    let place = if cfg!(target_os = "windows") {
++        env("APPDATA").map(|a| a.join("BuildOS"))
++    } else if cfg!(target_os = "macos") {
++        env("HOME").map(|h| h.join("Library").join("Application Support").join("BuildOS"))
++    } else {
++        env("XDG_CONFIG_HOME").map(|c| c.join("buildos")).or_else(|| env("HOME").map(|h| h.join(".config").join("buildos")))
++    };
++    place.map(|p| p.join("me.txt"))
++}
++
++fn me_path() -> Option<PathBuf> {
++    me_path_from(&|n| std::env::var(n).ok())
++}
++
++fn who_in(text: &str) -> Option<Who> {
++    let of = |key: &str| text.lines().find_map(|l| l.split_once('=').filter(|(k, _)| k.trim() == key).map(|(_, v)| v.trim().to_string()));
++    Who::new(&of("name")?, &of("trade")?).ok()
++}
++
++/// Who is working on this machine, where it was said.
++pub fn who() -> Option<Who> {
++    who_in(&std::fs::read_to_string(me_path()?).ok()?)
++}
++
++/// What was typed, with who is working said in the source it gives. With no name kept, what was typed.
++pub fn signed(args: Vec<String>) -> Vec<String> {
++    match who() {
++        Some(w) => signed_by(args, &w, &job::now()[..10]),
++        None => args,
++    }
++}
++
++fn signed_by(mut args: Vec<String>, who: &Who, day: &str) -> Vec<String> {
++    let mut given = false;
++    for i in 1..args.len() {
++        if args[i - 1] == "--source" {
++            args[i] = who.signed(&args[i], day);
++            given = true;
++        }
++    }
++    // A copy of a thing needs no source and has one of its own: it is said by whom too.
++    let of_a_thing = matches!(args.first().map(String::as_str), Some("copy" | "repeat")) && !args.iter().any(|a| a == "--for");
++    if of_a_thing && !given && args.len() > 2 {
++        args.extend(["--source".to_string(), who.signed("copied at the command line", day)]);
++    }
++    args
++}
++
++pub fn me(args: &[String]) -> Result<(), String> {
++    let path = me_path().ok_or("this machine gives no place to keep a name")?;
++    match &args[1..] {
++        [] => match who() {
++            Some(w) => say!("{}: said on each change made on this machine", w.said()),
++            None => say!("no name is kept: buildos me \"<name>\" \"<trade>\""),
++        },
++        [none] if none.eq_ignore_ascii_case("none") => {
++            if who().is_some() {
++                std::fs::remove_file(&path).map_err(|e| format!("cannot take the name away: {e}"))?;
++            }
++            say!("no name is kept now");
++        }
++        [name, trade] => {
++            let w = Who::new(name, trade)?;
++            if let Some(dir) = path.parent() {
++                std::fs::create_dir_all(dir).map_err(|e| format!("cannot keep the name: {e}"))?;
++            }
++            std::fs::write(&path, format!("# Who is working on this machine. BuildOS says it on each change made.\nname = {}\ntrade = {}\n", w.name, w.trade)).map_err(|e| format!("cannot keep the name: {e}"))?;
++            say!("{}: said on each change made on this machine from now on", w.said());
++        }
++        _ => return Err("me takes a name and a trade: buildos me \"Ana Ruiz\" \"plumbing\"".into()),
++    }
++    Ok(())
++}
++
++/// Whether `copy` was asked for the whole job, for a party, and not for one thing of it.
++pub fn is_for_a_party(args: &[String]) -> bool {
++    args.iter().any(|a| a == "--for")
++}
++
++pub fn copy(args: &[String]) -> Result<(), String> {
++    let [_, from, to, flag, party] = args else {
++        return Err("a copy of the job is made with: buildos copy <job> <file> --for \"<party>\"".into());
++    };
++    if flag != "--for" {
++        return Err("a copy of the job is made with: buildos copy <job> <file> --for \"<party>\"".into());
++    }
++    if Path::new(to).exists() {
++        return Err(format!("{to} is already there; a copy is not written over a file. Give it a name that is not in use"));
++    }
++    let (mut job, _) = read(from)?;
++    let text = copyback::copy_for(&mut job, party)?;
++    std::fs::write(to, text).map_err(|e| format!("cannot write {to}: {e}"))?;
++    say!("wrote {to}: a copy for {}. When it comes back: buildos compare {from} {to}", party.trim());
++    Ok(())
++}
++
++fn both(job: &str, copy: &str) -> Result<(buildos_world::Job, buildos_world::Job), String> {
++    Ok((read(job)?.0, read(copy)?.0))
++}
++
++pub fn compare(args: &[String]) -> Result<(), String> {
++    let (mut job, mut copy) = both(&args[1], &args[2])?;
++    let list = copyback::compare(&mut job, &mut copy).map_err(|e| format!("{}: {e}", args[2]))?;
++    say!("{}", list.lines().join("\n"));
++    Ok(())
++}
++
++pub fn take(args: &[String]) -> Result<(), String> {
++    const HOW: &str = "say what to take: --all, --only \"<name>\" ... or --but \"<name>\" ...";
++    if args.len() < 4 {
++        return Err(format!("{HOW}: buildos take <job> <copy> --all"));
++    }
++    let names: Vec<String> = args[4..].to_vec();
++    if let Some(flag) = names.iter().find(|n| n.starts_with("--")) {
++        return Err(format!("{flag} would be ignored; {HOW}, one of the three"));
++    }
++    let which = match args[3].as_str() {
++        "--all" if names.is_empty() => Which::All,
++        "--only" => Which::Only(names),
++        "--but" => Which::But(names),
++        _ => return Err(HOW.into()),
++    };
++    let (mut job, mut copy) = both(&args[1], &args[2])?;
++    let done = copyback::take(&mut job, &mut copy, &which).map_err(|e| format!("{}: {e}", args[2]))?;
++    if !done.taken.is_empty() {
++        std::fs::write(&args[1], file::save(&mut job)).map_err(|e| format!("cannot write {}: {e}", args[1]))?;
++    }
++    say!("{}", done.lines().join("\n"));
++    Ok(())
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn typed(s: &[&str]) -> Vec<String> {
++        s.iter().map(|s| s.to_string()).collect()
++    }
++
++    #[test]
++    fn a_source_is_signed_once_and_nothing_else_is_touched() {
++        let w = Who::new("Ana Ruiz", "plumbing").unwrap();
++        let once = signed_by(typed(&["measure", "j", "type-0002", "width", "20 in", "--source", "laser"]), &w, "2026-12-25");
++        assert_eq!(once[6], "laser, Ana Ruiz, plumbing, 2026-12-25");
++        assert_eq!(signed_by(once.clone(), &w, "2026-12-25"), once);
++        let bare = typed(&["remove", "j", "wall-0004"]);
++        assert_eq!(signed_by(bare.clone(), &w, "2026-12-25"), bare);
++    }
++
++    #[test]
++    fn a_thing_copied_says_by_whom_and_a_copy_for_a_party_takes_no_source() {
++        let w = Who::new("Ana Ruiz", "plumbing").unwrap();
++        assert_eq!(signed_by(typed(&["copy", "j", "wall-0004", "--by", "6 ft north"]), &w, "2026-12-25").last().unwrap(), "copied at the command line, Ana Ruiz, plumbing, 2026-12-25");
++        let job = typed(&["copy", "j", "k", "--for", "Reyes Plumbing"]);
++        assert_eq!(signed_by(job.clone(), &w, "2026-12-25"), job);
++    }
++
++    #[test]
++    fn the_name_is_kept_where_the_window_keeps_its_own_settings() {
++        let env = |all: &'static [(&'static str, &'static str)]| move |n: &str| all.iter().find(|(k, _)| *k == n).map(|(_, v)| v.to_string());
++        assert_eq!(me_path_from(&env(&[("BUILDOS_ME", "/t/me"), ("HOME", "/home/x")])), Some(PathBuf::from("/t/me")));
++        assert_eq!(me_path_from(&env(&[])), None);
++        if cfg!(target_os = "linux") {
++            assert_eq!(me_path_from(&env(&[("HOME", "/home/x")])), Some(PathBuf::from("/home/x/.config/buildos/me.txt")));
++            assert_eq!(me_path_from(&env(&[("HOME", "/home/x"), ("XDG_CONFIG_HOME", "/cfg")])), Some(PathBuf::from("/cfg/buildos/me.txt")));
++        }
++        assert_eq!(who_in("# x\nname = Ana Ruiz\ntrade = plumbing\n"), Who::new("Ana Ruiz", "plumbing").ok());
++        assert_eq!(who_in("name = Ana Ruiz\n"), None);
++    }
++}
+diff --git a/crates/cli/src/main.rs b/crates/cli/src/main.rs
+index 78c2994..6cddf8b 100644
+--- a/crates/cli/src/main.rs
++++ b/crates/cli/src/main.rs
+@@ -25,6 +25,7 @@ use std::io::Write as _;
+ use std::process::ExitCode;
+ 
+ mod cad;
++mod copyback;
+ mod feel;
+ mod found;
+ mod marks;
+@@ -69,6 +70,8 @@ fn main() -> ExitCode {
+     if args.first().map(String::as_str) == Some("body-reader") {
+         return ExitCode::from(buildos_bodies::child_main(&args[1..]) as u8);
+     }
++    // Who is working on this machine is said in the source of each change (contract 379C); with no name kept, nothing is.
++    let args = if args.first().is_some_and(|a| a == "me") { args } else { copyback::signed(args) };
+     let before = job_before(&args);
+     match run(&args) {
+         Ok(()) => {
+@@ -102,7 +105,7 @@ fn allowance_dropped((path, before): (String, String)) -> Option<String> {
+ }
+ 
+ fn usage() -> String {
+-    "usage:\n  buildos sample <file>\n  buildos house <file>\n  buildos sixteen <file>   (the sample whole house with a made-up price on everything, in all sixteen divisions)\n  buildos sixteen <file> --assembled   (the same house priced as a job is: the starter's assemblies, and a made-up price list of three made-up yards and the estimator's own)\n  buildos show <file> [<thing>]   (a thing alone, with its rows; a wall also says what stands on it and what it stands on)\n  buildos set <file> <path> <field> <value|unknown> --status <Known|Assumed|Unknown> --source \"<where from>\" [--line \"<cost line>\"] [--with \"name=value\"]\n  buildos set <file> <item or material, by its name> price <$/unit|unknown> [--supplier \"<name>\"] --status <Known|Assumed|Unknown> --source \"<where from>\"   (the estimator's price, or a named supplier's with --supplier (a supplier new to the job is added); unknown: no price, never $0.00; it says the lines the price prices, on how many things, and the job cost before and after; the same price again changes nothing; a material by its path goes by the same road)\n  buildos set <file> <thing> made_of \"<material>\" --line \"<line>\"   (the line is priced from that material of the price list, its own price and \"ordered at\" dropped; a price or an \"ordered at\" set on the line makes them its own again)\n  buildos set <file> <item> priced_as \"<assembly>\"|unknown   (what an item is priced as: an assembly that goes on its kind, which each of it set down takes, those already set down following; unknown: priced as nothing, and what came by it comes off; no --status or --source: it is a name)\n  buildos set <file> \"<wall, floor, door or window type>\" priced_as \"<assembly>\"|unknown   (what each drawn of the type is priced as: those drawn take it, and each drawn after; one given its own is left; unknown: what came by it comes off)\n  buildos set <file> <rooms|roofs|roof planes|eaves|rakes|hips|ridges|valleys|low-slope areas> priced_as \"<assembly>\"|unknown   (the same, for a kind of thing that has no type)\n  buildos check <file>\n  buildos lines <file>\n  buildos takeoff <file>\n  buildos drawings <file>\n  buildos clashes <file> [--clearance \"2 in\"]\n  buildos vif <file>   (what is still to be verified in the field, and the dollars riding on each)\n  buildos trim <file> [--pieces]   (--pieces: where each piece of outside trim lies, one by one, drawn only where a cost line prices it, with each kind's total beside what its lines price; the outside trim's figures, worked from what is drawn and priced by nothing here: each eave's and rake's length and how far it overhangs the wall under it, each wall's outside corners and the corner board they take, each window's and door's casing; a cost line names the figure it is priced by, like \"true_length * overhang\")\n  buildos gable <file>   (each wall that rises to the roof under a rake or the high edge of a shed roof: the gable's area, which a line prices as \"net_area + gable_area\", and the wall's top as points, how far along the wall and how high; a wall under an eave, or with no roof over it, has none and says so; the frame of a gable is not counted)\n  buildos finishes <file>   (what each wall, roof plane, window and door is finished with, read from what is priced on it)\n  buildos price <file> [list]   (list: the price list, a row for each material of the job and each item a line is made of or that has a price; what a line waits on is first, what no line is made of last: its unit, the estimator's price and each supplier's, how sure and where from, the lines it prices, the things they are on and the dollars riding)\n  buildos estimate <file> [by-item]   (every line under the thing it is on; by-item: each item once, with its places, division by division)\n  buildos priced <file>\n  buildos material <file> \"<name>\" <unit it is bought by: lb, sheet, SF>\n  buildos line <file> <path> \"<description>\" <quantity, or a measure like \"60 SF\" with --status and --source> [--cost-type <material|labor|...>] [--division <1 to 16>] [--of-material]\n  buildos remove-line <file> <path> \"<cost line>\"   (takes that one line off the thing)\n  buildos division <file> <path> <1 to 16, or its title> [--line \"<cost line>\"]\n  buildos cost-type <file> <path> <material|labor|fabrication|supervision|subcontract|general> [--line \"<cost line>\"]\n  buildos labor <file> <path> <on|off> [--line \"<cost line>\"]\n  buildos apply <file> <path> <assembly> --source \"<who says>\" [--change]   (--change: in place of the assembly it has; lines the two share keep their prices, and take the new assembly's quantity where nobody changed it by hand; each is named with what it was and what it is)\n  buildos apply <file> <walls|doors|windows|floors|rooms|roof planes|eaves|hips|ridges|...> <assembly> [--source \"<who says>\"]   (once, now, on every one of the kind that has no assembly; one that has one is left; nothing is held for what is drawn after: that is priced_as)\n  buildos export <prices|assemblies> <file> <out.csv|out.xlsx>\n  buildos export estimate <file> <out.xlsx|out.csv>   (.xlsx: a workbook whose amounts, recap and price are formulas; .csv: the lines as values)\n  buildos export ifc <file> <out.ifc>   (the building as an IFC4 model, for another trade or a designer)\n  buildos export gltf <file> <out.glb>   (the house as one file to look at in a browser, on a phone or in any 3D program, in metres, each wall, floor, roof plane and thing a named part coloured by what it is finished in; what it does not carry is said)\n  buildos export bcf <file> <out.bcfzip> [--holes]   (the clashes as an issue list another program opens, each naming its two things as the IFC file does; --holes adds each hole to cut)\n  buildos export <supplier|subcontractor|pm> <file> <out.xlsx|out.csv> [--division <1 to 16>] [--system \"<name>\"]   (--division and --system cut the subcontractor's list to one trade's or one system's scope; one lens on the estimate: what to quote, with an empty Price column for the yard to fill; the bid request, with a Unit price and an Amount to fill, of every line of the division or system it is cut to, or uncut of the lines of cost type Subcontract; the lines, budget and what is to verify)\n  buildos import prices <file> <a price list, or the sheet to quote filled in: CSV or XLSX> [--sheet \"<name>\"] [--supplier \"<whose prices>\"] [--add] [--take-far] [--status <Known|Assumed> --source \"<where from>\"]\n  buildos import assemblies <file> <an assembly library this program wrote: CSV or XLSX> [--sheet \"<name>\"]\n  buildos import assemblies <file> starter   (the starter library the program ships with: whole assemblies for walls, floors, rooms, roofs, openings and runs, a line in every division, each material line made of a material of the price list, no prices)\n  buildos import items <file> <an item library: CSV or XLSX, or the word starter for the one the program ships with> [--sheet \"<name>\"]   (the things that can be placed, by trade: each row an item, its kind, what it is drawn as and its sizes; a row whose item the job has changes it)\n  buildos export items <file> <out.csv>   (the job's items as that table, to open, change and bring back in)\n  buildos export vif <file> <out.xlsx|out.csv>   (what is to verify in the field, as a sheet to print and take to the job: a box to tick, the dollars riding, where, what, what to do, and a blank for what was found)\n  buildos export field-sheet <file> <out.xlsx|out.csv>   (the same list as a sheet to fill on site: a row for each value to measure, the most dollars first, each with a reference of its own and what the job has now; fill As found, Measured by and On)\n  buildos import field-sheet <file> <filled.xlsx|filled.csv> [--anyway]   (each row with something As found sets that value Known, as a typed measurement does; all of it or none of it, a refusal named by its row; --anyway puts a row over a value changed or measured since the sheet went out)\n  buildos export database <file> <my database.xlsx, or a folder>   (every table of the job, items, shapes, where the items connect, assemblies and prices, one tab each, to keep or to take to another program)\n  buildos import database <file> <my database.xlsx, a folder of tables, or starter>   (each tab by its own table, whole or not at all; a tab or a column it does not know is named and left alone)\n  buildos export shapes <file> <out.csv>   (the shapes the job's items are drawn as, one row a block: each figure a formula in width, depth and height, such as min(100 mm, 0.14 * height); across from the middle, back from the back, up from the foot; the rest of the tool chest with the items)\n  buildos export cabinet-rules <file> <out.csv|out.xlsx>   (how the codes of cabinets are read, one row a rule: the letters (B, SB, W), what it is, how its number reads, its width, depth and height, where it stands, what it is drawn as and the widths stocked, each Assumed; to open, change and bring back in)\n  buildos import cabinet-rules <file> <a table of cabinet rules: CSV or XLSX, or the word starter for the one the program ships with> [--sheet \"<name>\"]   (a code the tool chest has not is made by its rule when a run asks for it; boxes already made keep their sizes)\n  buildos import shapes <file> <a shape table: CSV or XLSX> [--sheet \"<name>\"]   (shapes of your own, for items to be drawn as; bring them in before the items that name them; a shape that cannot be worked is not used and says which block and which figure)\n  buildos items <file> [\"<item>\"]   (the job's items, trade by trade, each with how many connections it has and, after them, how many of the starter items have none; with an item's name, its shape's blocks and its connections at its sizes, each between its figures)\n  buildos connection <file> \"<item>\" add \"<name>\" --takes <pipe|duct|conduit|power> [--carries <cold|hot|waste|vent|storm|gas>] [--goes <in|out|both>] --across \"-4 in\" --back \"0\" --up \"height - 12 in\" [--faces <back|front|left|right|up|down>] [--size \"1/2 in\"] --status Assumed --source \"<where from>\"   (a place on the item where a pipe, a duct, a conduit or power meets it: across from the middle, back from the back, up from the foot, each a formula in width, depth and height, and on or inside the item at its own size; every thing set down from the item has it, and it says how many)\n  buildos connection <file> \"<item>\" set \"<name>\" <takes|carries|goes|across|back|up|faces|size> \"<value>\" [--status Assumed --source \"<where from>\", for a size]   (one thing about a connection changed; a size typed with nothing else says it was typed at the command line; the things set down from the item follow, and a run left standing off its connection is counted)\n  buildos connection <file> \"<item>\" take \"<name>\"   (a connection taken away from the item and from what is set down from it)\n  buildos export connections <file> <out.csv>   (where the job's items connect, one row a connection, to open, change and bring back in)\n  buildos import connections <file> <a connections table: CSV or XLSX, or the word starter for the one the program ships with> [--sheet \"<name>\"]   (an item that has connections already keeps them when the starter ones come in; one that is not in the job is not used)\n  buildos shape <file> [\"<shape>\"]   (the job's own shapes; with a name, its blocks, and the items drawn as it)\n  buildos shape <file> keep \"<item>\" \"<new name>\"   (the shape the item is drawn as is copied into the job under a new name, and the item is drawn as the copy)\n  buildos shape <file> add \"<shape>\" [--made timber|worktop|porcelain|fabric|steel|enamel]   (a block the whole size of the item)\n  buildos shape <file> set \"<shape>\" <block> \"<across from|across to|back from|back to|up from|up to|made of|form|there when>\" \"<value>\"   (form: box or round; there when: none for always; a figure is a formula in width, depth and height)\n  buildos shape <file> take \"<shape>\" <block>   (a block taken away; the others are numbered again; a starter shape is never changed: keep it first)\n  buildos import prior <file> <an estimate made before: CSV or XLSX> [--sheet \"<name>\"] [--name \"<what to call it>\"] --status <Known|Assumed> --source \"<where from>\"\n  buildos import bid <file> <the bid request filled in: CSV or XLSX> --from \"<whose bid>\" [--sheet \"<name>\"]   (a subcontractor's bid, by the row or one Total, kept beside the estimate and in none of its figures; a second from the same name on the same scope takes the first's place)\n  buildos bids <file> [--division <1 to 16>]   (the bids on the job, each beside the Estimate for the same lines)\n  buildos import scan <file> <a scan: a PLY, LAS, LAZ or E57 point cloud> --level <level> [--units m|ft] [--up z|y] [--cut \"4 ft\"]   (a scan of the building, cut above its floor into a sheet to trace over: to scale, in the scan's own place, Assumed; taken as meters with z up unless said, or unless a LAS or LAZ file says its own unit, which is then said; a LAZ or E57 that cannot be read is said so and what to save it as)\n  buildos find-walls <file> <a scan: a PLY point cloud> --level <level> [--units m|ft] [--up z|y] [--by-ceiling] [--lay [--outside \"<wall type>\"] [--take <n>] [--anyway]]   (the walls, doors and windows a scan shows, said in full and not laid; --by-ceiling finds them by the points near the ceiling, where furniture does not reach: the dense parts of those points laid on the plan, their outlines made straight, opposite faces paired into walls; --lay lays them with the model's own wall, door and window, all Assumed, sourced to the scan: two faces make a wall and give its thickness, a wall seen from one side is laid as the wall type named with --outside, and not laid without one; what stood short of the ceiling is not a wall, and what is not seen behind something is taken as wall, both said)\n  buildos find-walls <file> <a drawing of the job, scaled> [--plan <n>] [--within \"x,y\" \"x,y\"] [--dimensions] [--scale-by <n> [--anyway]] [--lay [--take <n>] [--doors \"<head>\"] [--windows \"<sill>\" \"<head>\"]]   (the walls, doors and windows a drawn plan shows, said in full and not laid; a sheet of more than one drawing of like size (a plan and a roof plan), or where the wall found outside the largest drawing is half of it or more, says so and lays none until --plan <n> (the drawings are numbered, largest first; it takes that drawing's walls and no others) or --within (two corners, in feet on the plan; it says which walls it cuts) says which is the plan; walls within 8 ft of one another are one drawing, and a gap in a wall wider than 8 ft is an opening only where something is drawn in it, else two walls; a wall drawn with its faces twice is found once, and says how many pairs of lines were joined; lines inside a wall with a room on both sides and its faces running on past them (a shower's glass) are no window, and a tag is no opening; where the page holds its dimensions as words, --dimensions lists each string with where it is and the line it stands by, and the scale most of them give, and says which do not agree, and --scale-by <n> scales the sheet by one (Assumed, its source the string; nothing else is changed, and what was traced or laid at the scale it had is named as not moved; a scale that is Known is not replaced unless you say --anyway; a lone string is said to be alone; a string of no length, inches alone or metric is counted and not used); the drawing is a PDF with lines of its own, and must have its scale; two lines a wall's thickness apart make a wall and give its thickness, a line across ends it, evenly spaced lines (treads, boards) are not walls, a pair that meets nothing is in doubt and laid only with --take; a break in both lines is a door, or a window if lines are drawn across it inside the wall, and a pier between two openings is part of its wall however short; a wall drawn in its layers (several lines a side) is one wall, a line already a wall's face is no second wall, and a house drawn with one line a wall is told so; a wall's lines are solid, so dashed lines (a beam, cabinets above, a property line, a wall to be demolished) are never walls and are said as what they may be; where part of the sheet is a picture, or a clip or the page's edge cuts the lines off, it says so and the walls are not said to close; a scale no drawing is made at is cautioned, with the nearest; a sheet not lined up with the job says where it lays the walls; a plan gives no head or sill, so --doors and --windows say them (each above the floor, a head above its sill) and an opening they do not say is not laid, the walls then standing across it; dimension lines, lettering, the border, the title block and the key are left out and counted, and what could not be told is said with where; --lay lays them with the model's own wall, door and window, all Assumed, sourced to the sheet, and a second laying from the same sheet is refused)\n  buildos import spec <file> <a maker's sheet: PDF> [--page <n>] [--as <equipment|fixture|furnishing>] [--name \"<what it is called>\"]   (an item to place: its name, maker, model, width, depth, height and weight read off the sheet, each Assumed and sourced to its line; what is not there is Unknown)\n  buildos import maker-model <file> <a maker's model: IFC2x3 or IFC4> [--as <equipment|fixture|furnishing>]   (items to place, one for each kind of thing in a maker's own model, which needs no building and no level and sets nothing down: its sizes are the extent of its body, its maker and model are read off the model's manufacturer information, where it connects is read off its connection points; each Assumed and sourced to the file, what the model does not say Unknown; an item is drawn as a box of its sizes, and the body's own shape is not kept; a thing of no stated kind is left out and named unless --as says what such things are; a name the tool chest has is refused for that item and the rest come in)\n  buildos import maker-model <file> <a maker's OBJ, STEP or DWG file> --as <equipment|fixture|furnishing> [--unit <in|ft|mm|cm|m>] [--up y] [--name \"<name>\"]   (one item, sized by the extent of its body; the file does not say what the thing is, so --as does; an OBJ file states no unit and without --unit its sizes are Unknown; --up y is for a file that stands on y; the body is read apart, under a limit of 60 s and 2 GB)\n  buildos import ifc <file> <a model: IFC2x3 or IFC4> --status <Known|Assumed> --source \"<where from>\" [--only runs]   (--only runs: of a model another trade made of the same building, only its runs and what they serve: ducts, pipes, conduit and cable, their fittings, every fixture and piece of equipment, whether a run reaches it or not (an air handler is wanted before its ducts are drawn), their systems and what is connected to what; its walls, floors, roofs, footings, doors, windows and rooms are not asked for and are counted as that; no level is added, a run on a level at a height the job does not have goes on the job's level it stands within; it says how many clashes the things brought in make with what the job has, by kind, and the job's own count of each before and after)\n  buildos plan-set <file> <level> <out.pdf> [--scale \"1/4\"] [--paper \"ARCH A\"] [--date <the day>] [--list]   (the plan of a level as it stands, the demolition plan and the proposed plan, a page each, as line work to print: walls joined, doors and windows, room names and areas, a dimension along each wall (VIF after a length that is not Known), a title box and notes; 1/4 in to the foot unless said (1/8, 3/16, 1/4, 3/8, 1/2); the smallest of ARCH A, B, C and D it fits unless said; a level with no mark on anything gets one page, FLOOR PLAN; --list says what is on each page, wall by wall; the name ends .pdf; a plan set already there is written over and it says so, and a file there that is not a PDF is not; the job is not changed)\n  buildos page <file> [--page <n>] [--lines [--longer-than <points>]] [--png <out.png>]   (what a page of a PDF holds as this program reads it: its size, the straight lines it draws; --png writes the page as a picture)\n  buildos marks <a marked-up PDF> [--page <n>]   (the measured marks on a page, in the page's own order: each length, run of lengths, area and count with its label and the figure the mark itself says, and where it is; a note that measures nothing is a note; where a mark's points, at the scale it carries, work out to another figure, both are said and the mark is flagged; what cannot be read is named and why)\n  buildos import marks <file> <a marked-up PDF> [--page <n>] [--counts]   (each measured mark a line of the estimate under the file's name: its label, its figure in LF, SF or EA, Assumed, naming the mark, the page and the file, not priced, with no division until one is set; symbols of one label are one count, which the file does not state and so comes in as a line only with --counts (the line says how many symbols of which label it counted); brought in again, a mark is known by its name in the file and is not added twice, a figure that changed moves its line, a mark gone from the file is named and its line left; what cannot be read is named and left out)\n  buildos compare <file>\n  buildos options <layout> <layout> [<layout>]   (two or three layouts of a job, each a job file, set side by side: each room's floor area, the walls by what the work does to them, the job cost and each division; the last less the first, and the lines each job cost leaves out; nothing is changed)\n  buildos rename <file> \"<item>\" \"<new name>\"   (an item called something else: each of it set down is called that too, and the price list has it under the new name)\n  buildos remove-cabinet-rule <file> <code>   (a cabinet rule taken away: a rule of the job's own goes; one of the program's own that the job changed goes back to the program's own; one the job does not carry is said to be the program's own and is left; boxes already made by it stay in the tool chest)\n  buildos price-item <file> \"<item>\" '$180' --status <Known|Assumed|Unknown> --source \"<where from>\"   (one price on the line named for the item, on every one of it set in the job; it says how many; one set later takes none)\n\ndrawing (each but new and system takes --status <Known|Assumed> --source \"<where from>\"; points are x,y in feet):\n  buildos new <file> \"<title>\"\n  buildos level <file> \"<name>\" --elevation \"0 ft\" --height \"9 ft\"\n  buildos type <file> wall \"<name>\" --thickness \"6 in\"\n  buildos type <file> floor \"<name>\" --thickness \"4 in\"\n  buildos type <file> <door|window> \"<name>\" --width \"3 ft\" --height \"7 ft\"\n  buildos type <file> <duct|pipe|conduit|cable> \"<name>\" (--round \"6 in\" | --width \"12 in\" --depth \"8 in\")\n  buildos system <file> \"<name>\" \"<Supply Air|Domestic Cold Water|...>\"\n  buildos wall <file> <level> <type> --points \"0,0 20,0 20,10\" [--closed] (--height \"9 ft\" | --top <level>)\n  buildos type <file> footing \"<name>\" --width \"24 in\"\n  buildos type <file> <beam|post|pad> \"<name>\" (--round \"6 in\" | --width \"3 1/2 in\" --depth \"11 7/8 in\") [--weight \"18 lb/ft\"]   (a beam's, a post's or a pad footing's section, typed: nothing here sizes anything; --weight is a beam's, what a foot of it weighs)\n  buildos beam <file> <level> <type> --points \"12,0 12,16\" --top \"9 ft\"   (a beam for each pair of points, its top that high above the level's floor)\n  buildos post <file> <level> <type> --at \"12,0\" [--height \"8 ft\"] [--base \"0 ft\"]   (with no height it stands to its level's height, Assumed)\n  buildos pad <file> <level> <type> --at \"12,0\" --thickness \"18 in\" --top \"-1 ft\"   (a pad footing: a post laid flat; its top above the level's floor, below it a minus height)\n  buildos carries <file> [<level or wall>]   (for each wall, what is drawn standing on it and what it stands on, worked from the levels above and below and the roof; it is what is drawn and no engineer's finding; and how many walls whose bearing is not said have something standing on them)\n  buildos structure <file>   (what carries the building, for the engineer: the walls the work opens, each beam, post and pad footing with its size, how sure that is and where it came from; and how many are to be sized)\n  buildos footing <file> <level> <type> --points \"0,0 40,0 40,28\" [--closed] --depth \"12 in\"   (strip footings under a level's floor; the type gives the width)\n  buildos <door|window> <file> <wall> <type> (--offset \"5 ft\" | --at \"5,0\") --sill \"0 ft\"\n  buildos floor <file> <level> <type> (--walls | --points \"0,0 30,0 30,20 0,20\")   (--walls: the outline the level's walls enclose)\n  buildos room <file> <level> \"<name>\" --at \"6,8\"\n  buildos room-line <file> <level> --points \"24,0 24,16\"   (parts the rooms of a level where no wall stands: one room line for each pair of points that follow one another; it is no wall, and is not priced or counted)\n  buildos low-slope <file> \"<name>\" --points \"0,0 48,0 48,48 0,48\" --pitch 1/4:12 --height \"11 ft\"   (a low-slope roof: its outline, the slope it finishes at, how high its deck is)\n  buildos drains <file> <low-slope area> --at \"24,24\" --at-drain \"1/2 in\"   (its roof drains; the tapered insulation is laid out to them at the area's pitch, NRCA's four-way layout)\n  buildos roof <file> \"<name>\" --points \"0,0 30,0 30,20 0,20\" --pitch 6:12 --eave-height \"8 ft\"   (a hip roof over its footprint: every edge rises at the pitch)\n  buildos run <file> <level> <duct|pipe|conduit|cable> <type> --points \"2,2 14,2\" --height \"8 ft\" [--system <system>]\n  buildos run <file> <level> <duct|pipe|conduit|cable> <type> --points \"6,5\" --height \"2 ft\" --rises-to \"9 ft\" [--system <system>]   (a riser: one upright piece, from one height up to the other; pieces end to end are one riser)\n  buildos place <file> <level> <fixture|equipment|furnishing> \"<what>\" --at \"14,7\" --offset \"0 ft\" [--size \"2,2,6\"] [--system <system>]\n  buildos place <file> <level> <item> --at \"x,y\" [--offset \"0 ft\"] --status <Known|Assumed> --source \"<where from>\"   (one of an item made from a maker's sheet: its size is the item's)\n  buildos cabinets <file> <level> <wall> --in <room> --from \"1 ft\" --boxes \"B18 SB36 B24\" [--countertop] --status <Known|Assumed> --source \"<where from>\"   (a run of cabinet boxes by their codes, side by side along the wall's face on the room's side, backs to the wall, from so far along the wall from its first end; base and tall boxes stand on the floor, wall boxes (W...) hang 54 in up; each box carries one line, 1 EA, Division 12, to be priced; any item of the job goes in by its name, a name with a space or a comma in square brackets (\"B18 [Dishwasher] SB36 [Range, 30 in]\"), standing on the floor like a base box; --countertop sets one over the base boxes and what stands no taller than they do, 25 1/2 in deep; a box that would stand in another thing, or across a window, is refused; it says the run's length and what is left to the corner)\n  buildos drawing <file> <level> \"<name>\" --file <a PDF, PNG, JPEG, TIFF or CAD drawing (DXF) of the plan> [--page 1]   (a TIFF may be of several pages: --page picks one; the measured marks of a marked-up PDF are kept with the sheet; a CAD drawing comes in at true size where it says what it is drawn in, its scale Assumed from that; its layers come with it, the ones its file has off off; what it holds that is not brought in is counted by kind; a DWG, a Revit or a SketchUp file is refused by name, with what to save it as)\n  buildos layers <file> <drawing>   (a CAD drawing's layers, each on or off, with what it holds)\n  buildos layer <file> <drawing> \"<layer>\" <on|off>   (a layer of a CAD drawing switched; what is off is not among the lines to snap to, and the walls finder does not see it)\n  buildos export dxf <file> <out.dxf> --level <level>   (the plan of a level as a CAD drawing, in inches at true size: walls as drawn on plan, doors, windows, room names and areas, things set in place as outlines, runs by their centerlines, each on a layer named the way US practice names them; what is not written is said)\n  buildos calibrate <file> <drawing> --from \"126,90\" --to \"666,90\" --distance \"30 ft\"   (two places on the page and the dimension between them)\n  buildos lineup <file> <drawing> --page-point \"126,126\" --plan-point \"0,0\"\n  tracing: wall, floor, door, window, room, run and place take --on <drawing> in place of --status and --source; their points are then places on the drawing's page\n  buildos mark <file> <path> [<path> ...] <new|existing|demolish|temporary> [--clear|--keep]   (what the work does to a thing; --clear takes the lines for building it off, --keep leaves them priced as work done to it; what is to demolish bounds no room and is in nothing's way; a thing with no mark is new)\n  buildos turn <file> <fixture or equipment> --by <degrees> --status <Known|Assumed> --source \"<where from>\"   (turned that many degrees counter-clockwise from east, and further than it was; 90 is a quarter turn; what is joined to its connections is not moved)\n  buildos move <file> <door or window> (--by \"5 ft east\" | --offset \"6 ft\" [--to <wall>]) --status <Known|Assumed> --source \"<where from>\"   (a door or a window slid along its wall, or put at a distance from the first end of its wall, or put in another wall; its middle is what is measured; refused where it would run past an end of its wall or lie over another opening, saying by how much; each wall's face less openings follows)\n  buildos copy <file> <thing> --by \"6 ft north\" [--source \"<who copies>\"]   (a copy is Assumed whatever it was copied from, and says what it was copied from; a wall is copied with its doors and windows; a fixture, equipment, a furnishing, a run, a footing or a wall)\n  buildos repeat <file> <thing> --times 4 --apart \"3 ft east\" [--source \"<who copies>\"]   (a row of copies, each that far from the last; all of it or none, and a refusal says which copy)\n  buildos try <file> <wall|door|window|run|place|move|turn|copy|repeat> <as that verb takes it>   (what it would make, what it would be in the same space as, what hole it would cut, or why it would be refused; the file is not changed; any other verb that makes or takes away a thing (floor, room, footing, level, remove, ...) is tried on a copy and says what the verb says)\n  buildos find <file> \"<words>\"   (every level, room, thing, type, item, system and line of the estimate with those words in its name: the whole name first, then names that begin with it, then names with every word)\n  buildos move <file> <path> --by \"3,2\" [--alone]   (a wall takes with it the ends of the walls that meet it, and says which followed; --alone moves it and nothing else)\n  buildos measure <file> <path> \"<the value, as it is listed: level height, sill, ...>\" <what was read: 8' 10 1/2\", or same> [--to <bottom|center|top>] [--line \"<cost line>\", for a value entered on it]  --source \"<who measured, or with what>\"\n  buildos remove <file> <path>\n  buildos fitting <file> <level> --at \"10,2\" [--height \"8 ft\"] [--kind <bend|tee|cross|transition|coupling>]\n  buildos fitting <file> --all [--system <system>]\n  buildos connect <file> <fixture or equipment> <run>\n  buildos split <file> <run> --at \"6,2\"\n\nfields: pitch (6, 6:12, 1/4:12), joists_span (\"the short way\" or \"the long way\": which way a floor's joists run), joists_bear_on (the walls and beams of the job a floor's joists bear on between their ends, by name, parted by commas), type (a beam's, a post's or a pad footing's, another type of its kind), height, eave_height, on a roof drawn from its footprint edge:<n> (a pitch, or gable) and move:<n> (how far that edge moves out, like \"6 in\"), stretch_out (2.5 ft, 30 in, 19 1/2\", 25' 6 1/2\"), assembly, wbs, allowance (28, $28.00/SF), material (a material's name)\non the job: overhead (10), profit (8)\non a material: price ($4.10/lb), order (\"1.25 lb/SF\", \"30 SF/sheet\"), quote ($4.25/lb --supplier \"<name>\")\non a cost line (--line): a stretch-out and the quantity that uses it go on together (set <file> <path> quantity \"plan_length * stretch_out\" --line \"<line>\" --with \"stretch_out=19 1/2 in\"); once it is on, stretch_out alone changes it; quantity (\"plan_length * stretch_out\"), waste (10), order (\"30 SF/sheet\", \"1.25 lb/SF\"), unit_cost (4.25, $4.25/SF), or a value the formula names (spacing \"12 in\")".to_string()
++    "usage:\n  buildos sample <file>\n  buildos house <file>\n  buildos sixteen <file>   (the sample whole house with a made-up price on everything, in all sixteen divisions)\n  buildos sixteen <file> --assembled   (the same house priced as a job is: the starter's assemblies, and a made-up price list of three made-up yards and the estimator's own)\n  buildos show <file> [<thing>]   (a thing alone, with its rows; a wall also says what stands on it and what it stands on)\n  buildos set <file> <path> <field> <value|unknown> --status <Known|Assumed|Unknown> --source \"<where from>\" [--line \"<cost line>\"] [--with \"name=value\"]\n  buildos set <file> <item or material, by its name> price <$/unit|unknown> [--supplier \"<name>\"] --status <Known|Assumed|Unknown> --source \"<where from>\"   (the estimator's price, or a named supplier's with --supplier (a supplier new to the job is added); unknown: no price, never $0.00; it says the lines the price prices, on how many things, and the job cost before and after; the same price again changes nothing; a material by its path goes by the same road)\n  buildos set <file> <thing> made_of \"<material>\" --line \"<line>\"   (the line is priced from that material of the price list, its own price and \"ordered at\" dropped; a price or an \"ordered at\" set on the line makes them its own again)\n  buildos set <file> <item> priced_as \"<assembly>\"|unknown   (what an item is priced as: an assembly that goes on its kind, which each of it set down takes, those already set down following; unknown: priced as nothing, and what came by it comes off; no --status or --source: it is a name)\n  buildos set <file> \"<wall, floor, door or window type>\" priced_as \"<assembly>\"|unknown   (what each drawn of the type is priced as: those drawn take it, and each drawn after; one given its own is left; unknown: what came by it comes off)\n  buildos set <file> <rooms|roofs|roof planes|eaves|rakes|hips|ridges|valleys|low-slope areas> priced_as \"<assembly>\"|unknown   (the same, for a kind of thing that has no type)\n  buildos check <file>\n  buildos lines <file>\n  buildos takeoff <file>\n  buildos drawings <file>\n  buildos clashes <file> [--clearance \"2 in\"]\n  buildos vif <file>   (what is still to be verified in the field, and the dollars riding on each)\n  buildos trim <file> [--pieces]   (--pieces: where each piece of outside trim lies, one by one, drawn only where a cost line prices it, with each kind's total beside what its lines price; the outside trim's figures, worked from what is drawn and priced by nothing here: each eave's and rake's length and how far it overhangs the wall under it, each wall's outside corners and the corner board they take, each window's and door's casing; a cost line names the figure it is priced by, like \"true_length * overhang\")\n  buildos gable <file>   (each wall that rises to the roof under a rake or the high edge of a shed roof: the gable's area, which a line prices as \"net_area + gable_area\", and the wall's top as points, how far along the wall and how high; a wall under an eave, or with no roof over it, has none and says so; the frame of a gable is not counted)\n  buildos finishes <file>   (what each wall, roof plane, window and door is finished with, read from what is priced on it)\n  buildos price <file> [list]   (list: the price list, a row for each material of the job and each item a line is made of or that has a price; what a line waits on is first, what no line is made of last: its unit, the estimator's price and each supplier's, how sure and where from, the lines it prices, the things they are on and the dollars riding)\n  buildos estimate <file> [by-item]   (every line under the thing it is on; by-item: each item once, with its places, division by division)\n  buildos priced <file>\n  buildos material <file> \"<name>\" <unit it is bought by: lb, sheet, SF>\n  buildos line <file> <path> \"<description>\" <quantity, or a measure like \"60 SF\" with --status and --source> [--cost-type <material|labor|...>] [--division <1 to 16>] [--of-material]\n  buildos remove-line <file> <path> \"<cost line>\"   (takes that one line off the thing)\n  buildos division <file> <path> <1 to 16, or its title> [--line \"<cost line>\"]\n  buildos cost-type <file> <path> <material|labor|fabrication|supervision|subcontract|general> [--line \"<cost line>\"]\n  buildos labor <file> <path> <on|off> [--line \"<cost line>\"]\n  buildos apply <file> <path> <assembly> --source \"<who says>\" [--change]   (--change: in place of the assembly it has; lines the two share keep their prices, and take the new assembly's quantity where nobody changed it by hand; each is named with what it was and what it is)\n  buildos apply <file> <walls|doors|windows|floors|rooms|roof planes|eaves|hips|ridges|...> <assembly> [--source \"<who says>\"]   (once, now, on every one of the kind that has no assembly; one that has one is left; nothing is held for what is drawn after: that is priced_as)\n  buildos export <prices|assemblies> <file> <out.csv|out.xlsx>\n  buildos export estimate <file> <out.xlsx|out.csv>   (.xlsx: a workbook whose amounts, recap and price are formulas; .csv: the lines as values)\n  buildos export ifc <file> <out.ifc>   (the building as an IFC4 model, for another trade or a designer)\n  buildos export gltf <file> <out.glb>   (the house as one file to look at in a browser, on a phone or in any 3D program, in metres, each wall, floor, roof plane and thing a named part coloured by what it is finished in; what it does not carry is said)\n  buildos export bcf <file> <out.bcfzip> [--holes]   (the clashes as an issue list another program opens, each naming its two things as the IFC file does; --holes adds each hole to cut)\n  buildos export <supplier|subcontractor|pm> <file> <out.xlsx|out.csv> [--division <1 to 16>] [--system \"<name>\"]   (--division and --system cut the subcontractor's list to one trade's or one system's scope; one lens on the estimate: what to quote, with an empty Price column for the yard to fill; the bid request, with a Unit price and an Amount to fill, of every line of the division or system it is cut to, or uncut of the lines of cost type Subcontract; the lines, budget and what is to verify)\n  buildos import prices <file> <a price list, or the sheet to quote filled in: CSV or XLSX> [--sheet \"<name>\"] [--supplier \"<whose prices>\"] [--add] [--take-far] [--status <Known|Assumed> --source \"<where from>\"]\n  buildos import assemblies <file> <an assembly library this program wrote: CSV or XLSX> [--sheet \"<name>\"]\n  buildos import assemblies <file> starter   (the starter library the program ships with: whole assemblies for walls, floors, rooms, roofs, openings and runs, a line in every division, each material line made of a material of the price list, no prices)\n  buildos import items <file> <an item library: CSV or XLSX, or the word starter for the one the program ships with> [--sheet \"<name>\"]   (the things that can be placed, by trade: each row an item, its kind, what it is drawn as and its sizes; a row whose item the job has changes it)\n  buildos export items <file> <out.csv>   (the job's items as that table, to open, change and bring back in)\n  buildos export vif <file> <out.xlsx|out.csv>   (what is to verify in the field, as a sheet to print and take to the job: a box to tick, the dollars riding, where, what, what to do, and a blank for what was found)\n  buildos export field-sheet <file> <out.xlsx|out.csv>   (the same list as a sheet to fill on site: a row for each value to measure, the most dollars first, each with a reference of its own and what the job has now; fill As found, Measured by and On)\n  buildos import field-sheet <file> <filled.xlsx|filled.csv> [--anyway]   (each row with something As found sets that value Known, as a typed measurement does; all of it or none of it, a refusal named by its row; --anyway puts a row over a value changed or measured since the sheet went out)\n  buildos export database <file> <my database.xlsx, or a folder>   (every table of the job, items, shapes, where the items connect, assemblies and prices, one tab each, to keep or to take to another program)\n  buildos import database <file> <my database.xlsx, a folder of tables, or starter>   (each tab by its own table, whole or not at all; a tab or a column it does not know is named and left alone)\n  buildos export shapes <file> <out.csv>   (the shapes the job's items are drawn as, one row a block: each figure a formula in width, depth and height, such as min(100 mm, 0.14 * height); across from the middle, back from the back, up from the foot; the rest of the tool chest with the items)\n  buildos export cabinet-rules <file> <out.csv|out.xlsx>   (how the codes of cabinets are read, one row a rule: the letters (B, SB, W), what it is, how its number reads, its width, depth and height, where it stands, what it is drawn as and the widths stocked, each Assumed; to open, change and bring back in)\n  buildos import cabinet-rules <file> <a table of cabinet rules: CSV or XLSX, or the word starter for the one the program ships with> [--sheet \"<name>\"]   (a code the tool chest has not is made by its rule when a run asks for it; boxes already made keep their sizes)\n  buildos import shapes <file> <a shape table: CSV or XLSX> [--sheet \"<name>\"]   (shapes of your own, for items to be drawn as; bring them in before the items that name them; a shape that cannot be worked is not used and says which block and which figure)\n  buildos items <file> [\"<item>\"]   (the job's items, trade by trade, each with how many connections it has and, after them, how many of the starter items have none; with an item's name, its shape's blocks and its connections at its sizes, each between its figures)\n  buildos connection <file> \"<item>\" add \"<name>\" --takes <pipe|duct|conduit|power> [--carries <cold|hot|waste|vent|storm|gas>] [--goes <in|out|both>] --across \"-4 in\" --back \"0\" --up \"height - 12 in\" [--faces <back|front|left|right|up|down>] [--size \"1/2 in\"] --status Assumed --source \"<where from>\"   (a place on the item where a pipe, a duct, a conduit or power meets it: across from the middle, back from the back, up from the foot, each a formula in width, depth and height, and on or inside the item at its own size; every thing set down from the item has it, and it says how many)\n  buildos connection <file> \"<item>\" set \"<name>\" <takes|carries|goes|across|back|up|faces|size> \"<value>\" [--status Assumed --source \"<where from>\", for a size]   (one thing about a connection changed; a size typed with nothing else says it was typed at the command line; the things set down from the item follow, and a run left standing off its connection is counted)\n  buildos connection <file> \"<item>\" take \"<name>\"   (a connection taken away from the item and from what is set down from it)\n  buildos export connections <file> <out.csv>   (where the job's items connect, one row a connection, to open, change and bring back in)\n  buildos import connections <file> <a connections table: CSV or XLSX, or the word starter for the one the program ships with> [--sheet \"<name>\"]   (an item that has connections already keeps them when the starter ones come in; one that is not in the job is not used)\n  buildos shape <file> [\"<shape>\"]   (the job's own shapes; with a name, its blocks, and the items drawn as it)\n  buildos shape <file> keep \"<item>\" \"<new name>\"   (the shape the item is drawn as is copied into the job under a new name, and the item is drawn as the copy)\n  buildos shape <file> add \"<shape>\" [--made timber|worktop|porcelain|fabric|steel|enamel]   (a block the whole size of the item)\n  buildos shape <file> set \"<shape>\" <block> \"<across from|across to|back from|back to|up from|up to|made of|form|there when>\" \"<value>\"   (form: box or round; there when: none for always; a figure is a formula in width, depth and height)\n  buildos shape <file> take \"<shape>\" <block>   (a block taken away; the others are numbered again; a starter shape is never changed: keep it first)\n  buildos import prior <file> <an estimate made before: CSV or XLSX> [--sheet \"<name>\"] [--name \"<what to call it>\"] --status <Known|Assumed> --source \"<where from>\"\n  buildos import bid <file> <the bid request filled in: CSV or XLSX> --from \"<whose bid>\" [--sheet \"<name>\"]   (a subcontractor's bid, by the row or one Total, kept beside the estimate and in none of its figures; a second from the same name on the same scope takes the first's place)\n  buildos bids <file> [--division <1 to 16>]   (the bids on the job, each beside the Estimate for the same lines)\n  buildos import scan <file> <a scan: a PLY, LAS, LAZ or E57 point cloud> --level <level> [--units m|ft] [--up z|y] [--cut \"4 ft\"]   (a scan of the building, cut above its floor into a sheet to trace over: to scale, in the scan's own place, Assumed; taken as meters with z up unless said, or unless a LAS or LAZ file says its own unit, which is then said; a LAZ or E57 that cannot be read is said so and what to save it as)\n  buildos find-walls <file> <a scan: a PLY point cloud> --level <level> [--units m|ft] [--up z|y] [--by-ceiling] [--lay [--outside \"<wall type>\"] [--take <n>] [--anyway]]   (the walls, doors and windows a scan shows, said in full and not laid; --by-ceiling finds them by the points near the ceiling, where furniture does not reach: the dense parts of those points laid on the plan, their outlines made straight, opposite faces paired into walls; --lay lays them with the model's own wall, door and window, all Assumed, sourced to the scan: two faces make a wall and give its thickness, a wall seen from one side is laid as the wall type named with --outside, and not laid without one; what stood short of the ceiling is not a wall, and what is not seen behind something is taken as wall, both said)\n  buildos find-walls <file> <a drawing of the job, scaled> [--plan <n>] [--within \"x,y\" \"x,y\"] [--dimensions] [--scale-by <n> [--anyway]] [--lay [--take <n>] [--doors \"<head>\"] [--windows \"<sill>\" \"<head>\"]]   (the walls, doors and windows a drawn plan shows, said in full and not laid; a sheet of more than one drawing of like size (a plan and a roof plan), or where the wall found outside the largest drawing is half of it or more, says so and lays none until --plan <n> (the drawings are numbered, largest first; it takes that drawing's walls and no others) or --within (two corners, in feet on the plan; it says which walls it cuts) says which is the plan; walls within 8 ft of one another are one drawing, and a gap in a wall wider than 8 ft is an opening only where something is drawn in it, else two walls; a wall drawn with its faces twice is found once, and says how many pairs of lines were joined; lines inside a wall with a room on both sides and its faces running on past them (a shower's glass) are no window, and a tag is no opening; where the page holds its dimensions as words, --dimensions lists each string with where it is and the line it stands by, and the scale most of them give, and says which do not agree, and --scale-by <n> scales the sheet by one (Assumed, its source the string; nothing else is changed, and what was traced or laid at the scale it had is named as not moved; a scale that is Known is not replaced unless you say --anyway; a lone string is said to be alone; a string of no length, inches alone or metric is counted and not used); the drawing is a PDF with lines of its own, and must have its scale; two lines a wall's thickness apart make a wall and give its thickness, a line across ends it, evenly spaced lines (treads, boards) are not walls, a pair that meets nothing is in doubt and laid only with --take; a break in both lines is a door, or a window if lines are drawn across it inside the wall, and a pier between two openings is part of its wall however short; a wall drawn in its layers (several lines a side) is one wall, a line already a wall's face is no second wall, and a house drawn with one line a wall is told so; a wall's lines are solid, so dashed lines (a beam, cabinets above, a property line, a wall to be demolished) are never walls and are said as what they may be; where part of the sheet is a picture, or a clip or the page's edge cuts the lines off, it says so and the walls are not said to close; a scale no drawing is made at is cautioned, with the nearest; a sheet not lined up with the job says where it lays the walls; a plan gives no head or sill, so --doors and --windows say them (each above the floor, a head above its sill) and an opening they do not say is not laid, the walls then standing across it; dimension lines, lettering, the border, the title block and the key are left out and counted, and what could not be told is said with where; --lay lays them with the model's own wall, door and window, all Assumed, sourced to the sheet, and a second laying from the same sheet is refused)\n  buildos import spec <file> <a maker's sheet: PDF> [--page <n>] [--as <equipment|fixture|furnishing>] [--name \"<what it is called>\"]   (an item to place: its name, maker, model, width, depth, height and weight read off the sheet, each Assumed and sourced to its line; what is not there is Unknown)\n  buildos import maker-model <file> <a maker's model: IFC2x3 or IFC4> [--as <equipment|fixture|furnishing>]   (items to place, one for each kind of thing in a maker's own model, which needs no building and no level and sets nothing down: its sizes are the extent of its body, its maker and model are read off the model's manufacturer information, where it connects is read off its connection points; each Assumed and sourced to the file, what the model does not say Unknown; an item is drawn as a box of its sizes, and the body's own shape is not kept; a thing of no stated kind is left out and named unless --as says what such things are; a name the tool chest has is refused for that item and the rest come in)\n  buildos import maker-model <file> <a maker's OBJ, STEP or DWG file> --as <equipment|fixture|furnishing> [--unit <in|ft|mm|cm|m>] [--up y] [--name \"<name>\"]   (one item, sized by the extent of its body; the file does not say what the thing is, so --as does; an OBJ file states no unit and without --unit its sizes are Unknown; --up y is for a file that stands on y; the body is read apart, under a limit of 60 s and 2 GB)\n  buildos import ifc <file> <a model: IFC2x3 or IFC4> --status <Known|Assumed> --source \"<where from>\" [--only runs]   (--only runs: of a model another trade made of the same building, only its runs and what they serve: ducts, pipes, conduit and cable, their fittings, every fixture and piece of equipment, whether a run reaches it or not (an air handler is wanted before its ducts are drawn), their systems and what is connected to what; its walls, floors, roofs, footings, doors, windows and rooms are not asked for and are counted as that; no level is added, a run on a level at a height the job does not have goes on the job's level it stands within; it says how many clashes the things brought in make with what the job has, by kind, and the job's own count of each before and after)\n  buildos plan-set <file> <level> <out.pdf> [--scale \"1/4\"] [--paper \"ARCH A\"] [--date <the day>] [--list]   (the plan of a level as it stands, the demolition plan and the proposed plan, a page each, as line work to print: walls joined, doors and windows, room names and areas, a dimension along each wall (VIF after a length that is not Known), a title box and notes; 1/4 in to the foot unless said (1/8, 3/16, 1/4, 3/8, 1/2); the smallest of ARCH A, B, C and D it fits unless said; a level with no mark on anything gets one page, FLOOR PLAN; --list says what is on each page, wall by wall; the name ends .pdf; a plan set already there is written over and it says so, and a file there that is not a PDF is not; the job is not changed)\n  buildos page <file> [--page <n>] [--lines [--longer-than <points>]] [--png <out.png>]   (what a page of a PDF holds as this program reads it: its size, the straight lines it draws; --png writes the page as a picture)\n  buildos marks <a marked-up PDF> [--page <n>]   (the measured marks on a page, in the page's own order: each length, run of lengths, area and count with its label and the figure the mark itself says, and where it is; a note that measures nothing is a note; where a mark's points, at the scale it carries, work out to another figure, both are said and the mark is flagged; what cannot be read is named and why)\n  buildos import marks <file> <a marked-up PDF> [--page <n>] [--counts]   (each measured mark a line of the estimate under the file's name: its label, its figure in LF, SF or EA, Assumed, naming the mark, the page and the file, not priced, with no division until one is set; symbols of one label are one count, which the file does not state and so comes in as a line only with --counts (the line says how many symbols of which label it counted); brought in again, a mark is known by its name in the file and is not added twice, a figure that changed moves its line, a mark gone from the file is named and its line left; what cannot be read is named and left out)\n  buildos compare <file>\n  buildos me \"<name>\" \"<trade>\"   (who is working on this machine, said in the source of each change made from then on; me alone says who; me none forgets)\n  buildos copy <job> <file> --for \"<party>\"   (a copy of the job for another party, which says which job it was made from and when)\n  buildos compare <job> <copy>   (a copy that came back: what it added, removed and changed, what both changed, and the job cost with each taken)\n  buildos take <job> <copy> --all | --only \"<name>\" \"<name>\" | --but \"<name>\"   (the copy's changes made in the job, each taken or left; what both changed is left)\n  buildos options <layout> <layout> [<layout>]   (two or three layouts of a job, each a job file, set side by side: each room's floor area, the walls by what the work does to them, the job cost and each division; the last less the first, and the lines each job cost leaves out; nothing is changed)\n  buildos rename <file> \"<item>\" \"<new name>\"   (an item called something else: each of it set down is called that too, and the price list has it under the new name)\n  buildos remove-cabinet-rule <file> <code>   (a cabinet rule taken away: a rule of the job's own goes; one of the program's own that the job changed goes back to the program's own; one the job does not carry is said to be the program's own and is left; boxes already made by it stay in the tool chest)\n  buildos price-item <file> \"<item>\" '$180' --status <Known|Assumed|Unknown> --source \"<where from>\"   (one price on the line named for the item, on every one of it set in the job; it says how many; one set later takes none)\n\ndrawing (each but new and system takes --status <Known|Assumed> --source \"<where from>\"; points are x,y in feet):\n  buildos new <file> \"<title>\"\n  buildos level <file> \"<name>\" --elevation \"0 ft\" --height \"9 ft\"\n  buildos type <file> wall \"<name>\" --thickness \"6 in\"\n  buildos type <file> floor \"<name>\" --thickness \"4 in\"\n  buildos type <file> <door|window> \"<name>\" --width \"3 ft\" --height \"7 ft\"\n  buildos type <file> <duct|pipe|conduit|cable> \"<name>\" (--round \"6 in\" | --width \"12 in\" --depth \"8 in\")\n  buildos system <file> \"<name>\" \"<Supply Air|Domestic Cold Water|...>\"\n  buildos wall <file> <level> <type> --points \"0,0 20,0 20,10\" [--closed] (--height \"9 ft\" | --top <level>)\n  buildos type <file> footing \"<name>\" --width \"24 in\"\n  buildos type <file> <beam|post|pad> \"<name>\" (--round \"6 in\" | --width \"3 1/2 in\" --depth \"11 7/8 in\") [--weight \"18 lb/ft\"]   (a beam's, a post's or a pad footing's section, typed: nothing here sizes anything; --weight is a beam's, what a foot of it weighs)\n  buildos beam <file> <level> <type> --points \"12,0 12,16\" --top \"9 ft\"   (a beam for each pair of points, its top that high above the level's floor)\n  buildos post <file> <level> <type> --at \"12,0\" [--height \"8 ft\"] [--base \"0 ft\"]   (with no height it stands to its level's height, Assumed)\n  buildos pad <file> <level> <type> --at \"12,0\" --thickness \"18 in\" --top \"-1 ft\"   (a pad footing: a post laid flat; its top above the level's floor, below it a minus height)\n  buildos carries <file> [<level or wall>]   (for each wall, what is drawn standing on it and what it stands on, worked from the levels above and below and the roof; it is what is drawn and no engineer's finding; and how many walls whose bearing is not said have something standing on them)\n  buildos structure <file>   (what carries the building, for the engineer: the walls the work opens, each beam, post and pad footing with its size, how sure that is and where it came from; and how many are to be sized)\n  buildos footing <file> <level> <type> --points \"0,0 40,0 40,28\" [--closed] --depth \"12 in\"   (strip footings under a level's floor; the type gives the width)\n  buildos <door|window> <file> <wall> <type> (--offset \"5 ft\" | --at \"5,0\") --sill \"0 ft\"\n  buildos floor <file> <level> <type> (--walls | --points \"0,0 30,0 30,20 0,20\")   (--walls: the outline the level's walls enclose)\n  buildos room <file> <level> \"<name>\" --at \"6,8\"\n  buildos room-line <file> <level> --points \"24,0 24,16\"   (parts the rooms of a level where no wall stands: one room line for each pair of points that follow one another; it is no wall, and is not priced or counted)\n  buildos low-slope <file> \"<name>\" --points \"0,0 48,0 48,48 0,48\" --pitch 1/4:12 --height \"11 ft\"   (a low-slope roof: its outline, the slope it finishes at, how high its deck is)\n  buildos drains <file> <low-slope area> --at \"24,24\" --at-drain \"1/2 in\"   (its roof drains; the tapered insulation is laid out to them at the area's pitch, NRCA's four-way layout)\n  buildos roof <file> \"<name>\" --points \"0,0 30,0 30,20 0,20\" --pitch 6:12 --eave-height \"8 ft\"   (a hip roof over its footprint: every edge rises at the pitch)\n  buildos run <file> <level> <duct|pipe|conduit|cable> <type> --points \"2,2 14,2\" --height \"8 ft\" [--system <system>]\n  buildos run <file> <level> <duct|pipe|conduit|cable> <type> --points \"6,5\" --height \"2 ft\" --rises-to \"9 ft\" [--system <system>]   (a riser: one upright piece, from one height up to the other; pieces end to end are one riser)\n  buildos place <file> <level> <fixture|equipment|furnishing> \"<what>\" --at \"14,7\" --offset \"0 ft\" [--size \"2,2,6\"] [--system <system>]\n  buildos place <file> <level> <item> --at \"x,y\" [--offset \"0 ft\"] --status <Known|Assumed> --source \"<where from>\"   (one of an item made from a maker's sheet: its size is the item's)\n  buildos cabinets <file> <level> <wall> --in <room> --from \"1 ft\" --boxes \"B18 SB36 B24\" [--countertop] --status <Known|Assumed> --source \"<where from>\"   (a run of cabinet boxes by their codes, side by side along the wall's face on the room's side, backs to the wall, from so far along the wall from its first end; base and tall boxes stand on the floor, wall boxes (W...) hang 54 in up; each box carries one line, 1 EA, Division 12, to be priced; any item of the job goes in by its name, a name with a space or a comma in square brackets (\"B18 [Dishwasher] SB36 [Range, 30 in]\"), standing on the floor like a base box; --countertop sets one over the base boxes and what stands no taller than they do, 25 1/2 in deep; a box that would stand in another thing, or across a window, is refused; it says the run's length and what is left to the corner)\n  buildos drawing <file> <level> \"<name>\" --file <a PDF, PNG, JPEG, TIFF or CAD drawing (DXF) of the plan> [--page 1]   (a TIFF may be of several pages: --page picks one; the measured marks of a marked-up PDF are kept with the sheet; a CAD drawing comes in at true size where it says what it is drawn in, its scale Assumed from that; its layers come with it, the ones its file has off off; what it holds that is not brought in is counted by kind; a DWG, a Revit or a SketchUp file is refused by name, with what to save it as)\n  buildos layers <file> <drawing>   (a CAD drawing's layers, each on or off, with what it holds)\n  buildos layer <file> <drawing> \"<layer>\" <on|off>   (a layer of a CAD drawing switched; what is off is not among the lines to snap to, and the walls finder does not see it)\n  buildos export dxf <file> <out.dxf> --level <level>   (the plan of a level as a CAD drawing, in inches at true size: walls as drawn on plan, doors, windows, room names and areas, things set in place as outlines, runs by their centerlines, each on a layer named the way US practice names them; what is not written is said)\n  buildos calibrate <file> <drawing> --from \"126,90\" --to \"666,90\" --distance \"30 ft\"   (two places on the page and the dimension between them)\n  buildos lineup <file> <drawing> --page-point \"126,126\" --plan-point \"0,0\"\n  tracing: wall, floor, door, window, room, run and place take --on <drawing> in place of --status and --source; their points are then places on the drawing's page\n  buildos mark <file> <path> [<path> ...] <new|existing|demolish|temporary> [--clear|--keep]   (what the work does to a thing; --clear takes the lines for building it off, --keep leaves them priced as work done to it; what is to demolish bounds no room and is in nothing's way; a thing with no mark is new)\n  buildos turn <file> <fixture or equipment> --by <degrees> --status <Known|Assumed> --source \"<where from>\"   (turned that many degrees counter-clockwise from east, and further than it was; 90 is a quarter turn; what is joined to its connections is not moved)\n  buildos move <file> <door or window> (--by \"5 ft east\" | --offset \"6 ft\" [--to <wall>]) --status <Known|Assumed> --source \"<where from>\"   (a door or a window slid along its wall, or put at a distance from the first end of its wall, or put in another wall; its middle is what is measured; refused where it would run past an end of its wall or lie over another opening, saying by how much; each wall's face less openings follows)\n  buildos copy <file> <thing> --by \"6 ft north\" [--source \"<who copies>\"]   (a copy is Assumed whatever it was copied from, and says what it was copied from; a wall is copied with its doors and windows; a fixture, equipment, a furnishing, a run, a footing or a wall)\n  buildos repeat <file> <thing> --times 4 --apart \"3 ft east\" [--source \"<who copies>\"]   (a row of copies, each that far from the last; all of it or none, and a refusal says which copy)\n  buildos try <file> <wall|door|window|run|place|move|turn|copy|repeat> <as that verb takes it>   (what it would make, what it would be in the same space as, what hole it would cut, or why it would be refused; the file is not changed; any other verb that makes or takes away a thing (floor, room, footing, level, remove, ...) is tried on a copy and says what the verb says)\n  buildos find <file> \"<words>\"   (every level, room, thing, type, item, system and line of the estimate with those words in its name: the whole name first, then names that begin with it, then names with every word)\n  buildos move <file> <path> --by \"3,2\" [--alone]   (a wall takes with it the ends of the walls that meet it, and says which followed; --alone moves it and nothing else)\n  buildos measure <file> <path> \"<the value, as it is listed: level height, sill, ...>\" <what was read: 8' 10 1/2\", or same> [--to <bottom|center|top>] [--line \"<cost line>\", for a value entered on it]  --source \"<who measured, or with what>\"\n  buildos remove <file> <path>\n  buildos fitting <file> <level> --at \"10,2\" [--height \"8 ft\"] [--kind <bend|tee|cross|transition|coupling>]\n  buildos fitting <file> --all [--system <system>]\n  buildos connect <file> <fixture or equipment> <run>\n  buildos split <file> <run> --at \"6,2\"\n\nfields: pitch (6, 6:12, 1/4:12), joists_span (\"the short way\" or \"the long way\": which way a floor's joists run), joists_bear_on (the walls and beams of the job a floor's joists bear on between their ends, by name, parted by commas), type (a beam's, a post's or a pad footing's, another type of its kind), height, eave_height, on a roof drawn from its footprint edge:<n> (a pitch, or gable) and move:<n> (how far that edge moves out, like \"6 in\"), stretch_out (2.5 ft, 30 in, 19 1/2\", 25' 6 1/2\"), assembly, wbs, allowance (28, $28.00/SF), material (a material's name)\non the job: overhead (10), profit (8)\non a material: price ($4.10/lb), order (\"1.25 lb/SF\", \"30 SF/sheet\"), quote ($4.25/lb --supplier \"<name>\")\non a cost line (--line): a stretch-out and the quantity that uses it go on together (set <file> <path> quantity \"plan_length * stretch_out\" --line \"<line>\" --with \"stretch_out=19 1/2 in\"); once it is on, stretch_out alone changes it; quantity (\"plan_length * stretch_out\"), waste (10), order (\"30 SF/sheet\", \"1.25 lb/SF\"), unit_cost (4.25, $4.25/SF), or a value the formula names (spacing \"12 in\")".to_string()
+ }
+ 
+ fn read(path: &str) -> Result<(buildos_world::Job, file::LoadReport), String> {
+@@ -144,6 +147,14 @@ fn run(args: &[String]) -> Result<(), String> {
+     if cmd == "find-walls" {
+         return found::run(args);
+     }
++    // A copy of the job for another party, and what came back in it (contract 379C).
++    match cmd {
++        "me" => return copyback::me(args),
++        "copy" if copyback::is_for_a_party(args) => return copyback::copy(args),
++        "compare" if args.len() == 3 => return copyback::compare(args),
++        "take" => return copyback::take(args),
++        _ => {}
++    }
+     // How tools feel (call 219): a change tried and taken back, a door or a window moved, a copy, a row of copies, a search by name.
+     if matches!(cmd, "find" | "try" | "copy" | "repeat") || (cmd == "move" && feel::is_opening_move(args)) {
+         return feel::run(args);
+diff --git a/crates/world/src/copyback.rs b/crates/world/src/copyback.rs
+new file mode 100644
+index 0000000..8a06fdd
+--- /dev/null
++++ b/crates/world/src/copyback.rs
+@@ -0,0 +1,1669 @@
++//! A copy of the job goes to another party and comes back (`record/PROPOSALS.md` 51, contract 379C).
++//!
++//! * `copy_for` writes a copy that says which job it was made from, when and for whom, and carries a mark of each value
++//!   as it then was, so that when it comes back what the party changed is told from what the job changed since.
++//! * `compare` lists what the copy has that the job has not: added, removed, changed, and both changed where the job
++//!   changed the same thing since. What each moves in the price is the estimate of a trial copy of the job with that one
++//!   change taken; nothing here adds money up.
++//! * `take` makes the changes chosen in the job, all by one road (`make`), which the trial goes by too. A thing is moved,
++//!   measured, renamed, priced and taken out by the functions of `editing` and `Job` that a person's own change goes
++//!   by; a value that has no such function is written and the whole job read again, so every check a job file goes
++//!   through is run on it. What is not taken is said, and why.
++//!
++//! A thing's path never changes and is never given out twice in one job, so a thing that was in the job when the copy
++//! was made is the same thing in both, whatever either calls it now. A thing added since is another thing, whatever its
++//! number and its name.
++
++use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
++
++use serde_json::{json, Map, Value};
++
++use crate::building::*;
++use crate::components::*;
++use crate::editing::{self as ed, Entered};
++use crate::file;
++use crate::job::{now, Job};
++use crate::units::{self, Len};
++use crate::value::{Status, Val};
++use crate::view;
++
++/// The one value a copy's heading carries that a job's does not. Written only by `copy_for`.
++pub const COPIED_FROM: &str = "copiedFrom";
++/// What `marks` calls a thing's name and what it is in; no component of a job file is called so.
++const NAME: &str = "(name)";
++const IN: &str = "(in)";
++/// Stands before the path of a thing only the copy has, so that it is never read as the job's thing of that number.
++const NEW: char = '\u{1}';
++
++// ---------------------------------------------------------------- who is working
++
++/// Who is working on this machine: a name and a trade, asked once.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Who {
++    pub name: String,
++    pub trade: String,
++}
++
++impl Who {
++    pub fn new(name: &str, trade: &str) -> Result<Who, String> {
++        let tidy = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ");
++        let (name, trade) = (tidy(name), tidy(trade));
++        if name.is_empty() || trade.is_empty() {
++            return Err("who is working is a name and a trade, like \"Ana Ruiz\" \"plumbing\"".into());
++        }
++        if [&name, &trade].iter().any(|s| s.contains([',', ';', '(', ')']) || s.chars().any(char::is_control)) {
++            return Err("a name and a trade are written without a comma, a semicolon or brackets".into());
++        }
++        Ok(Who { name, trade })
++    }
++    pub fn said(&self) -> String {
++        format!("{}, {}", self.name, self.trade)
++    }
++    /// A source with who gave it and the day: "laser, Ana Ruiz, plumbing, 2026-12-25". Said once, however often it is asked. (No
++    /// semicolon: a level stops standing on the one below when its source has one, `editing::measure`.)
++    pub fn signed(&self, source: &str, day: &str) -> String {
++        let by = format!(", {}, {day}", self.said());
++        if source.trim().is_empty() || source.ends_with(&by) { source.to_string() } else { format!("{source}{by}") }
++    }
++}
++
++/// The division a party's words name ("Reyes Plumbing", "electrician"), where they name one.
++pub fn division_of_words(words: &str) -> Option<Division> {
++    if let Ok(d) = Division::parse(words) {
++        return Some(d);
++    }
++    const STEMS: [(&str, Division); 33] = [
++        ("plumb", Division::Mechanical), ("pipefit", Division::Mechanical), ("hvac", Division::Mechanical), ("heating", Division::Mechanical), ("mechanical", Division::Mechanical), ("electric", Division::Electrical),
++        ("excavat", Division::SiteConstruction), ("grading", Division::SiteConstruction), ("sitework", Division::SiteConstruction), ("concrete", Division::Concrete), ("foundation", Division::Concrete),
++        ("mason", Division::Masonry), ("brick", Division::Masonry), ("stone", Division::Masonry), ("steel", Division::Metals), ("iron", Division::Metals),
++        ("fram", Division::WoodAndPlastics), ("carpent", Division::WoodAndPlastics), ("millwork", Division::WoodAndPlastics), ("cabinet", Division::WoodAndPlastics), ("trim", Division::WoodAndPlastics),
++        ("roof", Division::ThermalAndMoistureProtection), ("insulat", Division::ThermalAndMoistureProtection), ("waterproof", Division::ThermalAndMoistureProtection), ("siding", Division::ThermalAndMoistureProtection),
++        ("glaz", Division::DoorsAndWindows), ("window", Division::DoorsAndWindows), ("door", Division::DoorsAndWindows), ("paint", Division::Finishes), ("drywall", Division::Finishes), ("tile", Division::Finishes),
++        ("floor", Division::Finishes), ("elevator", Division::ConveyingSystems),
++    ];
++    let low = words.to_lowercase();
++    low.split(|c: char| !c.is_alphanumeric()).find_map(|w| STEMS.iter().find(|(stem, _)| w.starts_with(stem)).map(|(_, d)| *d))
++}
++
++// ---------------------------------------------------------------- the job as values
++
++/// One thing of a job as the file holds it, less what is worked out: its name, what it is in and its entered values.
++#[derive(Clone, Debug)]
++struct Thing {
++    path: String,
++    name: String,
++    parent: Option<String>,
++    kind: Kind,
++    body: Map<String, Value>,
++}
++
++/// What a job file holds that is worked out from the rest, or is the file's own bookkeeping.
++const WORKED_OUT: [&str; 5] = [K_CLASS, K_MEASURE, K_LINE_QUANTITIES, K_PRICED, K_SOLVE];
++
++struct Things {
++    list: Vec<Thing>,
++    at: HashMap<String, usize>,
++    /// The shapes and the cabinet rules of the job's own, by what each is called.
++    shapes: BTreeMap<String, Value>,
++    rules: BTreeMap<String, Value>,
++}
++
++impl Things {
++    fn get(&self, path: &str) -> Option<&Thing> {
++        self.at.get(path).map(|i| &self.list[*i])
++    }
++}
++
++fn doc_of(job: &mut Job) -> Result<Value, String> {
++    serde_json::from_str(&file::save(job)).map_err(|e| format!("the job could not be read back ({})", file::plainly(&e.to_string())))
++}
++
++fn things_of(job: &mut Job) -> Result<Things, String> {
++    let doc = doc_of(job)?;
++    let empty = Vec::new();
++    let data = doc["data"].as_array().unwrap_or(&empty);
++    let mut held: HashMap<&str, (&str, &str)> = HashMap::new();
++    for d in data {
++        for (name, child) in d["children"].as_object().into_iter().flatten() {
++            held.insert(child.as_str().unwrap_or(""), (d["path"].as_str().unwrap_or(""), name));
++        }
++    }
++    let mut list = Vec::new();
++    for d in data {
++        let path = d["path"].as_str().unwrap_or("").to_string();
++        let (parent, name) = held.get(path.as_str()).map(|(p, n)| (Some(p.to_string()), n.to_string())).unwrap_or((None, path.clone()));
++        let mut body = d["attributes"].as_object().cloned().unwrap_or_default();
++        let kind: Kind = serde_json::from_value(body.get(K_CLASS).cloned().unwrap_or(Value::Null)).map_err(|_| format!("{path} does not say what it is"))?;
++        for k in WORKED_OUT {
++            body.remove(k);
++        }
++        if let Some(Value::Object(info)) = body.get_mut(K_JOB) {
++            info.remove("next_id");
++        }
++        // A plane or a line of a roof solved from its footprint is drawn from the footprint: only what was priced or said on it is its own.
++        if body.contains_key(K_SOLVED) {
++            for k in [K_SOLVED, K_OUTLINE, K_PITCH, K_RUN] {
++                body.remove(k);
++            }
++            body.insert(K_SOLVED.into(), d["attributes"][K_SOLVED]["from"].clone());
++        }
++        if let Some(p) = &parent {
++            body.insert(IN.into(), json!(p));
++            body.insert(NAME.into(), json!(name));
++        }
++        list.push(Thing { path, name, parent, kind, body });
++    }
++    let called = |key: &str, by: &str| -> BTreeMap<String, Value> { doc[key].as_array().into_iter().flatten().filter_map(|s| Some((s[by].as_str()?.to_string(), s.clone()))).collect() };
++    let at = list.iter().enumerate().map(|(i, t)| (t.path.clone(), i)).collect();
++    Ok(Things { at, shapes: called("shapes", "name"), rules: called("cabinetRules", "code"), list })
++}
++
++/// A value with how sure it is and where it came from.
++fn is_val(v: &Value) -> bool {
++    v.get("status").is_some() && v.get("source").is_some()
++}
++
++/// The parts of a value that are compared one by one, each by its key; None where it is one value. Cost lines go by their descriptions.
++fn parts(v: &Value) -> Option<Vec<(String, &Value)>> {
++    match v {
++        Value::Object(m) if !is_val(v) && !m.is_empty() => Some(m.iter().map(|(k, v)| (k.clone(), v)).collect()),
++        Value::Array(a) if !a.is_empty() && a.iter().all(|x| x["description"].is_string()) => {
++            let mut seen: HashMap<&str, usize> = HashMap::new();
++            Some(a.iter().map(|x| {
++                let d = x["description"].as_str().unwrap_or("");
++                let n = seen.entry(d).or_insert(0);
++                *n += 1;
++                (if *n == 1 { format!("[{d}]") } else { format!("[{d}]{n}") }, x)
++            }).collect())
++        }
++        _ => None,
++    }
++}
++
++type Way = Vec<String>;
++
++fn leaves(way: &Way, v: &Value, out: &mut Vec<(Way, String)>) {
++    match parts(v) {
++        Some(parts) => {
++            for (k, x) in parts {
++                let mut w = way.clone();
++                w.push(k);
++                leaves(&w, x, out);
++            }
++        }
++        None => out.push((way.clone(), v.to_string())),
++    }
++}
++
++/// FNV-1a, 64 bits: the same mark on every machine and in every version of the program, which the standard library's own does not promise.
++fn mark(text: &str) -> u64 {
++    text.bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3))
++}
++
++fn way_mark(way: &Way) -> String {
++    format!("{:08x}", mark(&way.join("\u{1f}")) & 0xffff_ffff)
++}
++
++fn value_mark(text: &str) -> String {
++    format!("{:012x}", mark(text) & 0xffff_ffff_ffff)
++}
++
++/// A thing's values as marks, run together: eight letters for which value, twelve for what it was.
++fn marks_of(v: &Value) -> String {
++    let mut all = Vec::new();
++    leaves(&Vec::new(), v, &mut all);
++    all.iter().map(|(w, t)| format!("{}{}", way_mark(w), value_mark(t))).collect()
++}
++
++const SHAPE: &str = "shape ";
++const RULE: &str = "cabinet rule ";
++
++fn as_it_was(t: &Things) -> BTreeMap<String, String> {
++    let mut out: BTreeMap<String, String> = t.list.iter().map(|t| (t.path.clone(), marks_of(&Value::Object(t.body.clone())))).collect();
++    out.extend(t.shapes.iter().map(|(n, v)| (format!("{SHAPE}{n}"), value_mark(&v.to_string()))));
++    out.extend(t.rules.iter().map(|(n, v)| (format!("{RULE}{n}"), value_mark(&v.to_string()))));
++    out
++}
++
++// ---------------------------------------------------------------- the copy
++
++/// What a copy says of where it came from.
++#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
++pub struct CopiedFrom {
++    /// The job's own id and when it was started, which no save changes.
++    pub job: String,
++    pub started: String,
++    pub title: String,
++    /// When the copy was made, and for whom.
++    pub made: String,
++    #[serde(rename = "for")]
++    pub party: String,
++    /// Each thing of the job as it then was, as marks: what tells a change made in the copy from one made in the job since.
++    #[serde(rename = "asItWas")]
++    pub as_it_was: BTreeMap<String, String>,
++}
++
++fn title_of(job: &Job) -> String {
++    job.world.get::<JobInfo>(job.root()).map(|i| i.title.clone()).unwrap_or_default()
++}
++
++/// The text of a copy of the job for a party. The job is not changed.
++pub fn copy_for(job: &mut Job, party: &str) -> Result<String, String> {
++    let party = party.split_whitespace().collect::<Vec<_>>().join(" ");
++    if party.is_empty() {
++        return Err("say who the copy is for, like --for \"Reyes Plumbing\"".into());
++    }
++    let from = CopiedFrom { job: job.header.id.clone(), started: job.header.timestamp.clone(), title: title_of(job), made: now(), party, as_it_was: as_it_was(&things_of(job)?) };
++    let was = job.header.extra.insert(COPIED_FROM.into(), serde_json::to_value(from).map_err(|e| e.to_string())?);
++    let text = file::save(job);
++    match was {
++        Some(w) => job.header.extra.insert(COPIED_FROM.into(), w),
++        None => job.header.extra.remove(COPIED_FROM),
++    };
++    Ok(text)
++}
++
++/// Where a job was copied from, if it is a copy.
++pub fn copied_from(job: &Job) -> Result<Option<CopiedFrom>, String> {
++    match job.header.extra.get(COPIED_FROM) {
++        None => Ok(None),
++        Some(v) => serde_json::from_value(v.clone()).map(Some).map_err(|_| "it says it is a copy, but not of which job in a way this version of the program reads".to_string()),
++    }
++}
++
++// ---------------------------------------------------------------- what differs
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Word {
++    Added,
++    Removed,
++    Changed,
++    BothChanged,
++}
++
++impl Word {
++    pub fn said(self) -> &'static str {
++        match self {
++            Word::Added => "added",
++            Word::Removed => "removed",
++            Word::Changed => "changed",
++            Word::BothChanged => "both changed",
++        }
++    }
++}
++
++#[derive(Clone, Debug)]
++enum Do {
++    Add(String),
++    Remove(String),
++    /// A value of a thing of the job's, and what the copy has there.
++    Set(String, Way, Option<Value>),
++    Shape(String, Option<Value>),
++    Rule(String, Option<Value>),
++    /// The thing it was on is not in the job.
++    Gone,
++}
++
++/// One thing the copy has that the job has not.
++#[derive(Clone, Debug)]
++pub struct Change {
++    pub word: Word,
++    pub name: String,
++    /// The thing's path: the job's where it is in the job, else the copy's. Empty for a shape or a cabinet rule.
++    pub path: String,
++    pub kind: Option<Kind>,
++    pub division: Option<Division>,
++    /// Which value, in the words the screen gives it. Empty where the whole thing is added or removed.
++    pub what: String,
++    /// What the job has and what the copy has, each with where it came from.
++    pub job_has: String,
++    pub copy_has: String,
++    pub job_source: String,
++    pub copy_source: String,
++    pub notes: Vec<String>,
++    /// The job cost with this one change taken. None where it is not to be taken, or cannot be (`cannot` says why).
++    pub job_cost: Option<Money>,
++    pub cannot: Option<String>,
++    how: Do,
++}
++
++/// The job cost as the estimate has it, and how many lines it leaves out.
++pub type Money = (Option<f64>, usize);
++
++/// What a copy that came back has that the job has not.
++#[derive(Clone, Debug)]
++pub struct Comparison {
++    /// None: a job saved without `copy_for`, compared by name and kind.
++    pub from: Option<CopiedFrom>,
++    pub title: String,
++    /// The party's own work first, then division by division.
++    pub changes: Vec<Change>,
++    /// The things in both that the copy changes nothing of.
++    pub unchanged: usize,
++    pub job_cost: Money,
++    pub price: Option<f64>,
++    /// The two with every change taken that can be.
++    pub job_cost_all: Money,
++    pub price_all: Option<f64>,
++    pub notes: Vec<String>,
++}
++
++fn money(job: &mut Job) -> (Money, Option<f64>) {
++    let est = view::estimate(job);
++    ((est.job_cost.value, est.job_cost.left_out.len()), est.price.value)
++}
++
++/// "$2,421.00", and what it leaves out.
++fn money_said(m: Money) -> String {
++    match m {
++        (None, _) => "no figure".into(),
++        (Some(x), 0) => view::money(x),
++        (Some(x), n) => format!("{} ({} left out of it)", view::money(x), view::so_many(n, "line")),
++    }
++}
++
++/// Every path named in a text put through `to`: `wall-0004` alone, in a list, or in a source.
++fn paths_in(text: &str, to: &mut dyn FnMut(&str) -> Option<String>) -> String {
++    let mut out = String::new();
++    let mut rest = text;
++    while !rest.is_empty() {
++        let n = rest.find(|c: char| !(c.is_ascii_alphanumeric() || c == '-' || c == '_')).unwrap_or(rest.len());
++        if n == 0 {
++            let c = rest.chars().next().map(char::len_utf8).unwrap_or(1);
++            out.push_str(&rest[..c]);
++            rest = &rest[c..];
++            continue;
++        }
++        let token = &rest[..n];
++        let is_path = token.rsplit_once('-').is_some_and(|(stem, no)| !stem.is_empty() && no.len() >= 4 && no.bytes().all(|b| b.is_ascii_digit()));
++        out.push_str(&is_path.then(|| to(token)).flatten().unwrap_or_else(|| token.to_string()));
++        rest = &rest[n..];
++    }
++    out
++}
++
++fn each_text(v: &Value, to: &mut dyn FnMut(&str) -> Option<String>) -> Value {
++    match v {
++        Value::String(s) => Value::String(paths_in(s, to)),
++        Value::Array(a) => Value::Array(a.iter().map(|x| each_text(x, to)).collect()),
++        Value::Object(m) => Value::Object(m.iter().map(|(k, x)| (k.clone(), each_text(x, to))).collect()),
++        other => other.clone(),
++    }
++}
++
++/// Two values that say the same, whoever says it.
++fn agree(a: &Value, b: &Value) -> bool {
++    match (a, b) {
++        (Value::Object(x), Value::Object(y)) => x.len() == y.len() && x.iter().all(|(k, v)| (k == "source" && y.contains_key(k)) || y.get(k).is_some_and(|w| agree(v, w))),
++        (Value::Array(x), Value::Array(y)) => x.len() == y.len() && x.iter().zip(y).all(|(v, w)| agree(v, w)),
++        _ => a == b,
++    }
++}
++
++/// Every source in a value.
++fn sources(v: &Value, out: &mut Vec<String>) {
++    match v {
++        Value::Object(m) => {
++            if is_val(v) {
++                out.extend(v["source"].as_str().map(str::to_string));
++            } else {
++                m.values().for_each(|x| sources(x, out));
++            }
++        }
++        Value::Array(a) => a.iter().for_each(|x| sources(x, out)),
++        _ => {}
++    }
++}
++
++fn taken_by(party: &str) -> String {
++    format!(", taken from the copy ({party})")
++}
++
++/// Where a value taken from the copy came from: what the copy says, and whose copy. Four sources are read by the
++/// program to have one thing follow another (a type's or a kind's assembly, a level that stands on the one below, a wall
++/// found on a sheet) and are left as they are: said otherwise, the thing would stop following.
++fn stamped(v: &Value, party: &str) -> Value {
++    match v {
++        Value::Object(m) => {
++            let mut m: Map<String, Value> = m.iter().map(|(k, x)| (k.clone(), stamped(x, party))).collect();
++            if is_val(v) {
++                let s = v["source"].as_str().unwrap_or("");
++                let read = s.is_empty() || s.contains(": priced as ") || s.starts_with("found on sheet ") || s.contains("'s floor and its level height") || v["value"].is_null();
++                if !read {
++                    m.insert("source".into(), json!(if s.ends_with(&taken_by(party)) { s.to_string() } else { format!("{s}{}", taken_by(party)) }));
++                }
++            }
++            Value::Object(m)
++        }
++        Value::Array(a) => Value::Array(a.iter().map(|x| stamped(x, party)).collect()),
++        other => other.clone(),
++    }
++}
++
++/// The marks a copy carries, by thing: which value, and what it was.
++struct Base(HashMap<String, HashMap<String, String>>);
++
++impl Base {
++    fn read(from: &CopiedFrom) -> Result<Base, String> {
++        let mut out = HashMap::new();
++        for (path, run) in &from.as_it_was {
++            if path.starts_with(SHAPE) || path.starts_with(RULE) {
++                out.insert(path.clone(), HashMap::from([(String::new(), run.clone())]));
++                continue;
++            }
++            if !run.is_ascii() || run.len() % 20 != 0 {
++                return Err("what it says of the job it was made from does not read".into());
++            }
++            out.insert(path.clone(), (0..run.len() / 20).map(|i| (run[i * 20..i * 20 + 8].to_string(), run[i * 20 + 8..i * 20 + 20].to_string())).collect());
++        }
++        Ok(Base(out))
++    }
++    fn had(&self, path: &str) -> bool {
++        self.0.contains_key(path)
++    }
++    /// Whether what is at `way` now is not what was there: `v` is what one side has, `other` what the other side has where this side has nothing.
++    fn differs(&self, path: &str, way: &Way, v: Option<&Value>, other: Option<&Value>) -> bool {
++        let Some(was) = self.0.get(path) else { return true };
++        let mut all = Vec::new();
++        match (v, other) {
++            (Some(v), _) => {
++                leaves(way, v, &mut all);
++                all.iter().any(|(w, t)| was.get(&way_mark(w)) != Some(&value_mark(t)))
++            }
++            // Nothing there now: it was taken out if there was something.
++            (None, Some(o)) => {
++                leaves(way, o, &mut all);
++                all.iter().any(|(w, _)| was.contains_key(&way_mark(w)))
++            }
++            (None, None) => false,
++        }
++    }
++}
++
++/// Where two bodies part, value by value.
++fn parted<'a>(way: &Way, a: Option<&'a Value>, b: Option<&'a Value>, out: &mut Vec<(Way, Option<&'a Value>, Option<&'a Value>)>) {
++    if a == b {
++        return;
++    }
++    let bare = |v: Option<&Value>| v.is_none_or(|v| v.as_array().is_some_and(Vec::is_empty) || v.as_object().is_some_and(Map::is_empty));
++    let (pa, pb) = (a.and_then(parts), b.and_then(parts));
++    let line = way.len() == 3 && way[0] == K_COST;
++    // Cost lines are listed line by line even on a thing that had none.
++    let down = match (&pa, &pb) {
++        // How a line is priced, and a formula and the entries it names, go together: half of one is no line.
++        (Some(_), Some(_)) if line => {
++            let (a, b) = (a.unwrap_or(&Value::Null), b.unwrap_or(&Value::Null));
++            let named = |v: &Value| v["inputs"].as_object().map(|m| m.keys().cloned().collect::<Vec<_>>()).unwrap_or_default();
++            a["made_of"] == b["made_of"] && a["of_material"] == b["of_material"] && a["order"]["unit"] == b["order"]["unit"] && (a["quantity"] == b["quantity"] || named(a) == named(b))
++        }
++        (Some(_), Some(_)) => true,
++        (Some(_), None) => bare(b) && way.first().is_some_and(|w| w == K_COST) && way.len() < 3,
++        (None, Some(_)) => bare(a) && way.first().is_some_and(|w| w == K_COST) && way.len() < 3,
++        (None, None) => false,
++    };
++    if !down {
++        out.push((way.clone(), a, b));
++        return;
++    }
++    let (pa, pb) = (pa.unwrap_or_default(), pb.unwrap_or_default());
++    let mut keys: Vec<&String> = pa.iter().map(|(k, _)| k).collect();
++    keys.extend(pb.iter().map(|(k, _)| k).filter(|k| !pa.iter().any(|(q, _)| &q == k)));
++    let at = |p: &[(String, &'a Value)], k: &str| p.iter().find(|(q, _)| q == k).map(|(_, v)| *v);
++    for k in keys {
++        let mut w = way.clone();
++        w.push(k.clone());
++        let (x, y) = (at(&pa, k), at(&pb, k));
++        // A thing with no cost line has no cost code to be blank.
++        if way.len() == 1 && way[0] == K_COST && k == "code" && (x.is_none() || y.is_none()) && [x, y].into_iter().flatten().all(|v| v["value"].is_null()) {
++            continue;
++        }
++        parted(&w, x, y, out);
++    }
++}
++
++/// A job and a copy of it, and which thing of one is which of the other.
++struct Pair {
++    job: Things,
++    copy: Things,
++    /// The copy's things that are in the job, by the copy's path.
++    same: HashMap<String, String>,
++    party: String,
++    copy_text: String,
++}
++
++/// Which division's work a thing is: its first cost line's, its item's, or what a run or a system is.
++fn division_of(things: &Things, t: &Thing) -> Option<Division> {
++    let number = |v: &Value| v.as_u64().and_then(|n| Division::of_number(n as u8));
++    let b = &t.body;
++    let get = |k: &str| b.get(k).unwrap_or(&Value::Null);
++    let of_system = |v: &Value| match v["discipline"].as_str() {
++        Some("Electrical") => Some(Division::Electrical),
++        Some("Mechanical" | "Plumbing") => Some(Division::Mechanical),
++        _ => None,
++    };
++    get(K_COST)["lines"].as_array().into_iter().flatten().find_map(|l| number(&l["division"]))
++        .or_else(|| number(&get(K_ITEM)["division"]))
++        .or_else(|| get(K_PLACED)["item"].as_str().and_then(|i| things.get(i)).and_then(|i| number(&i.body.get(K_ITEM)?["division"])))
++        .or_else(|| of_system(get(K_SYSTEM)))
++        .or_else(|| get(K_IN_SYSTEM)["value"].as_str().and_then(|s| things.get(s)).and_then(|s| of_system(s.body.get(K_SYSTEM)?)))
++        .or(match t.kind {
++            Kind::Duct | Kind::Pipe => Some(Division::Mechanical),
++            Kind::Conduit | Kind::Cable => Some(Division::Electrical),
++            _ => None,
++        })
++}
++
++/// A value in words, where the screen has none for it.
++fn value_said(v: Option<&Value>) -> String {
++    let Some(v) = v else { return "nothing".into() };
++    if is_val(v) {
++        let unit = v["unit"].as_str().unwrap_or("").to_string();
++        if let Ok(len) = serde_json::from_value::<Val<Len>>(v.clone()) {
++            return len.value.as_ref().map(|l| units::show_length(l, &unit)).unwrap_or_else(|| "unknown".into());
++        }
++        let x = value_said(Some(&v["value"]));
++        return if unit.is_empty() || v["value"].is_null() { x } else { format!("{x} {unit}") };
++    }
++    match v {
++        Value::Null => "unknown".into(),
++        Value::Bool(b) => if *b { "yes" } else { "no" }.into(),
++        Value::Number(n) => view::num(n.as_f64().unwrap_or(0.0)),
++        Value::String(s) => s.replace(NEW, ""),
++        Value::Array(a) if a.len() == 2 && a.iter().all(Value::is_array) => a.iter().map(|p| value_said(Some(p))).collect::<Vec<_>>().join(" to "),
++        Value::Array(a) if !a.is_empty() && a.iter().all(Value::is_number) => format!("({})", a.iter().map(|x| value_said(Some(x))).collect::<Vec<_>>().join(", ")),
++        Value::Array(a) => format!("{} of them", a.len()),
++        Value::Object(m) if m.contains_key("quantity") => {
++            let at = value_said(m.get("unit_cost"));
++            format!("{}{}", value_said(m.get("quantity")), if m.contains_key("unit_cost") { format!(" at {}", at.replace(" $/", "/")) } else { String::new() })
++        }
++        Value::Object(_) => "as the copy has it".into(),
++    }
++}
++
++/// Which value, where the screen has no word for it.
++fn way_said(way: &Way) -> String {
++    match way.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
++        [NAME] => "name".into(),
++        [IN] => "what it is in".into(),
++        [k, "lines", line] if *k == K_COST => format!("cost line {}", line.trim_matches(['[', ']'])),
++        [k, "lines", line, rest @ ..] if *k == K_COST => format!("{}: {}", rest.join(" ").replace('_', " "), line.trim_matches(['[', ']'])),
++        all => {
++            let words = |s: &str| s.trim_start_matches("pl::").trim_matches(['[', ']']).replace('_', " ");
++            if all.len() > 1 { all[1..].iter().map(|s| words(s)).collect::<Vec<_>>().join(", ") } else { all.first().map(|s| words(s)).unwrap_or_default() }
++        }
++    }
++}
++
++fn source_of(v: Option<&Value>) -> String {
++    let mut all = Vec::new();
++    if let Some(v) = v {
++        sources(v, &mut all);
++    }
++    all.into_iter().find(|s| !s.is_empty()).unwrap_or_default()
++}
++
++/// Where a whole thing came from: what says where it is, or failing that the first thing said of it.
++fn thing_source(b: &Map<String, Value>) -> String {
++    for (k, v) in [(K_PLACED, "at"), (K_WALL, "line"), (K_SEGMENT, "line"), (K_OPENING, "offset"), (K_ROOM, "point")] {
++        if let Some(s) = b.get(k).and_then(|c| c[v]["source"].as_str()) {
++            return s.to_string();
++        }
++    }
++    b.iter().filter(|(k, _)| *k != K_COST).map(|(_, v)| source_of(Some(v))).find(|s| !s.is_empty()).unwrap_or_default()
++}
++
++/// A name and the name the job gave a second thing of it: "Lavatory", "Lavatory 2".
++fn numbered_from(name: &str, base: &str) -> bool {
++    name.strip_prefix(base).and_then(|r| r.strip_prefix(' ')).is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
++}
++
++/// Read the two, refuse a file that is no copy of this job, and say which thing is which.
++fn pair(job: &mut Job, copy: &mut Job) -> Result<(Pair, Option<(CopiedFrom, Base)>), String> {
++    let title = title_of(copy);
++    let from = copied_from(copy).map_err(|why| format!("{title:?}: {why}"))?;
++    let (id, started) = from.as_ref().map(|f| (f.job.clone(), f.started.clone())).unwrap_or((copy.header.id.clone(), copy.header.timestamp.clone()));
++    if (id, started) != (job.header.id.clone(), job.header.timestamp.clone()) {
++        let of = match &from {
++            Some(f) => format!("it was made from {:?}", f.title),
++            None => format!("it is {title:?}"),
++        };
++        return Err(format!("that is not a copy of this job: {of}, and this is {:?}", title_of(job)));
++    }
++    let base = from.map(|f| Base::read(&f).map(|b| (f, b))).transpose().map_err(|why| format!("{title:?}: {why}"))?;
++    let (jt, ct) = (things_of(job)?, things_of(copy)?);
++    let mut same: HashMap<String, String> = HashMap::new();
++    let mut used: HashSet<String> = HashSet::new();
++    if let Some((from, base)) = &base {
++        for c in &ct.list {
++            if base.had(&c.path) && jt.get(&c.path).is_some_and(|j| j.kind == c.kind) {
++                same.insert(c.path.clone(), c.path.clone());
++                used.insert(c.path.clone());
++            }
++        }
++        // What was added in the copy: brought in before, or put back under the name of a thing it took out, or new.
++        let stamp = taken_by(&from.party);
++        for c in ct.list.iter().filter(|c| !base.had(&c.path)) {
++            let parent = c.parent.as_ref().and_then(|p| same.get(p));
++            let like = |j: &&Thing| j.kind == c.kind && j.parent.as_ref() == parent && !used.contains(&j.path) && (j.name == c.name || numbered_from(&j.name, &c.name));
++            let brought = |j: &&Thing| {
++                let mut s = Vec::new();
++                sources(&Value::Object(j.body.clone()), &mut s);
++                s.iter().any(|s| s.contains(&stamp)) || {
++                    // Nothing in it to say so: the same in everything but its name.
++                    let bare = |b: &Map<String, Value>| Value::Object(b.iter().filter(|(k, _)| *k != NAME).map(|(k, v)| (k.clone(), v.clone())).collect());
++                    let theirs = each_text(&bare(&c.body), &mut |p| ct.get(p).map(|_| same.get(p).cloned().unwrap_or_else(|| format!("{NEW}{p}"))));
++                    agree(&bare(&j.body), &theirs)
++                }
++            };
++            let found = jt.list.iter().filter(|j| !base.had(&j.path)).filter(like).find(brought).or_else(|| jt.list.iter().filter(|j| base.had(&j.path) && ct.get(&j.path).is_none() && j.name == c.name).find(like));
++            if let Some(j) = found {
++                same.insert(c.path.clone(), j.path.clone());
++                used.insert(j.path.clone());
++            }
++        }
++    } else {
++        // By name and kind, from the job down: no two things in one place go by one name.
++        let chains = |t: &Things| -> HashMap<String, String> {
++            t.list.iter().map(|x| {
++                let (mut chain, mut at) = (String::new(), Some(x));
++                while let Some(a) = at {
++                    chain = format!("{}\u{1f}{}\u{1e}{chain}", a.kind.said(), if a.parent.is_some() { a.name.as_str() } else { "" });
++                    at = a.parent.as_ref().and_then(|p| t.get(p));
++                }
++                (chain, x.path.clone())
++            }).collect()
++        };
++        let here = chains(&jt);
++        for (chain, path) in chains(&ct) {
++            if let Some(j) = here.get(&chain) {
++                same.insert(path, j.clone());
++            }
++        }
++    }
++    let party = base.as_ref().map(|(f, _)| f.party.clone()).unwrap_or_else(|| "saved without saying whose".into());
++    Ok((Pair { job: jt, copy: ct, same, party, copy_text: file::save(copy) }, base))
++}
++
++/// The copy's body in the job's paths; a thing only the copy has keeps its own, marked as new.
++fn in_the_jobs_paths(p: &Pair, c: &Thing) -> Map<String, Value> {
++    match each_text(&Value::Object(c.body.clone()), &mut |path| p.copy.get(path).map(|_| p.same.get(path).cloned().unwrap_or_else(|| format!("{NEW}{path}")))) {
++        Value::Object(m) => m,
++        _ => Map::new(),
++    }
++}
++
++fn blank(word: Word, t: &Thing, division: Option<Division>, how: Do) -> Change {
++    Change { word, name: t.name.clone(), path: t.path.clone(), kind: Some(t.kind), division, what: String::new(), job_has: String::new(), copy_has: String::new(), job_source: String::new(), copy_source: String::new(), notes: Vec::new(), job_cost: None, cannot: None, how }
++}
++
++/// What differs, with nothing priced yet, and how many things the copy changes nothing of.
++fn differences(p: &Pair, base: Option<&Base>) -> (Vec<Change>, usize) {
++    let mut out: Vec<Change> = Vec::new();
++    let mut unchanged = 0;
++    let stamp = taken_by(&p.party);
++    let whole = |t: &Thing| Value::Object(t.body.clone());
++    let nothing = Way::new();
++    for c in &p.copy.list {
++        let division = division_of(&p.copy, c);
++        let Some(j) = p.same.get(&c.path).and_then(|j| p.job.get(j)) else {
++            // A roof's planes and lines come with the footprint they are solved from.
++            let solved = c.body.get(K_SOLVED).and_then(Value::as_str);
++            if base.is_some_and(|b| b.had(&c.path)) {
++                // The job took it out since. If the copy left it as it was there is nothing to say.
++                if solved.is_none() && base.is_some_and(|b| b.differs(&c.path, &nothing, Some(&whole(c)), None)) {
++                    let mut ch = blank(Word::BothChanged, c, division, Do::Gone);
++                    let mut ways = Vec::new();
++                    leaves(&nothing, &whole(c), &mut ways);
++                    let was = base.and_then(|b| b.0.get(&c.path));
++                    let moved: BTreeSet<String> = ways.iter().filter(|(w, t)| was.and_then(|b| b.get(&way_mark(w))) != Some(&value_mark(t))).map(|(w, _)| way_said(w)).collect();
++                    ch.job_has = "not in the job now".into();
++                    ch.copy_has = format!("its {} changed", moved.into_iter().collect::<Vec<_>>().join(", "));
++                    ch.copy_source = thing_source(&c.body);
++                    out.push(ch);
++                }
++                continue;
++            }
++            if let Some(roof) = solved {
++                // A plane the copy's footprint makes and the job's does not: it comes when the footprint does, but not what was priced on it.
++                if let (Some(of), true) = (p.same.get(roof), c.body.contains_key(K_COST) || c.body.contains_key(K_CONDITION)) {
++                    let name = p.job.get(of).map(|r| r.name.clone()).unwrap_or_default();
++                    let mut ch = blank(Word::Added, c, division, Do::Gone);
++                    ch.cannot = Some(format!("it is made by {name}'s footprint: take that, and price it in the job"));
++                    out.push(ch);
++                }
++                continue;
++            }
++            let mut ch = blank(Word::Added, c, division, Do::Add(c.path.clone()));
++            ch.copy_source = thing_source(&c.body);
++            out.push(ch);
++            continue;
++        };
++        let theirs = in_the_jobs_paths(p, c);
++        let (a, b) = (whole(j), Value::Object(theirs));
++        let mut ways = Vec::new();
++        parted(&nothing, Some(&a), Some(&b), &mut ways);
++        let mut any = false;
++        for (way, here, there) in ways {
++            let first = way.first().map(String::as_str).unwrap_or("");
++            // What is set down from an item is as big as its item: the item's own size is what is listed.
++            let follows = p.same.iter().find(|(_, v)| Some(v.as_str()) == j.body.get(K_PLACED).and_then(|x| x["item"].as_str())).is_some_and(|(ci, ji)| {
++                let (Some(ci), Some(ji)) = (p.copy.get(ci), p.job.get(ji)) else { return false };
++                let (ci, ji) = (in_the_jobs_paths(p, ci), &ji.body);
++                match way.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
++                    [k, "size"] if *k == K_PLACED => ci.get(K_ITEM) != ji.get(K_ITEM) || ci.get(NAME) != ji.get(NAME),
++                    [k] if *k == K_CONNECTORS => ci.get(K_ITEM_CONNECTIONS) != ji.get(K_ITEM_CONNECTIONS) || ci.get(K_ITEM) != ji.get(K_ITEM),
++                    _ => false,
++                }
++            });
++            if follows || first == K_SOLVED {
++                continue;
++            }
++            let mut word = Word::Changed;
++            if let Some(base) = base {
++                // Each side against what it was, in the numbers it was written in: the copy's own paths, not the job's.
++                let own = at_way(&c.body, &way);
++                if !base.differs(&c.path, &way, own, here) {
++                    continue; // the job's own change
++                }
++                if base.differs(&j.path, &way, here, own) {
++                    if here.zip(there).is_some_and(|(x, y)| agree(x, y)) || (first == NAME && numbered_from(&j.name, &c.name)) {
++                        continue; // both say the same
++                    }
++                    // Not a change of the job's if what it has is what this copy brought before.
++                    let mut s = Vec::new();
++                    here.inspect(|v| sources(v, &mut s));
++                    if s.is_empty() || !s.iter().all(|s| s.ends_with(&stamp)) {
++                        word = Word::BothChanged;
++                    }
++                }
++            }
++            any = true;
++            let mut ch = blank(word, j, division_of(&p.job, j).or(division), Do::Set(j.path.clone(), way.clone(), at_way(&c.body, &way).cloned()));
++            ch.what = way_said(&way);
++            ch.job_has = value_said(here);
++            ch.copy_has = value_said(there);
++            if first == IN {
++                // By name, as every other thing is said.
++                ch.job_has = j.parent.as_ref().and_then(|q| p.job.get(q)).map(|t| t.name.clone()).unwrap_or(ch.job_has);
++                ch.copy_has = c.parent.as_ref().and_then(|q| p.copy.get(q)).map(|t| t.name.clone()).unwrap_or(ch.copy_has);
++            }
++            ch.job_source = source_of(here);
++            ch.copy_source = source_of(there);
++            out.push(ch);
++        }
++        if !any {
++            unchanged += 1;
++        }
++    }
++    let matched: HashSet<&String> = p.same.values().collect();
++    for j in p.job.list.iter().filter(|j| !matched.contains(&j.path)) {
++        if base.is_some_and(|b| !b.had(&j.path)) || p.copy.get(&j.path).is_some_and(|_| base.is_some()) {
++            continue; // the job added it since
++        }
++        if j.body.get(K_SOLVED).and_then(Value::as_str).is_some_and(|r| p.job.get(r).is_some()) {
++            continue; // it goes when its roof's footprint does
++        }
++        let since = base.is_some_and(|b| b.differs(&j.path, &nothing, Some(&whole(j)), None));
++        let mut ch = blank(if since { Word::BothChanged } else { Word::Removed }, j, division_of(&p.job, j), Do::Remove(j.path.clone()));
++        if since {
++            ch.job_has = "changed in the job since".into();
++            ch.copy_has = "removed".into();
++            ch.job_source = thing_source(&j.body);
++        }
++        if base.is_none() {
++            ch.notes.push("the job may have added it since: taken off only when it is named".into());
++        }
++        out.push(ch);
++    }
++    let mut kept = |word_for: &str, here: &BTreeMap<String, Value>, there: &BTreeMap<String, Value>, how: &dyn Fn(String, Option<Value>) -> Do| {
++        for n in here.keys().chain(there.keys().filter(|n| !here.contains_key(*n))) {
++            let (a, b) = (here.get(n), there.get(n));
++            if a == b {
++                continue;
++            }
++            let mut word = match (a, b) {
++                (None, _) => Word::Added,
++                (_, None) => Word::Removed,
++                _ => Word::Changed,
++            };
++            if let Some(base) = base {
++                let key = format!("{word_for}{n}");
++                let was = base.0.get(&key).and_then(|m| m.get("")).cloned();
++                let now = |v: Option<&Value>| v.map(|v| value_mark(&v.to_string()));
++                if now(b) == was {
++                    continue;
++                }
++                if now(a) != was {
++                    word = Word::BothChanged;
++                }
++            }
++            out.push(Change { word, name: format!("{word_for}{n}"), path: String::new(), kind: None, division: None, what: String::new(), job_has: String::new(), copy_has: String::new(), job_source: String::new(), copy_source: String::new(), notes: Vec::new(), job_cost: None, cannot: None, how: how(n.clone(), b.cloned()) });
++        }
++    };
++    kept(SHAPE, &p.job.shapes, &p.copy.shapes, &Do::Shape);
++    kept(RULE, &p.job.rules, &p.copy.rules, &Do::Rule);
++    (out, unchanged)
++}
++
++fn at_way<'a>(body: &'a Map<String, Value>, way: &[String]) -> Option<&'a Value> {
++    let mut v = body.get(way.first()?)?;
++    for k in &way[1..] {
++        v = parts(v)?.into_iter().find(|(q, _)| q == k)?.1;
++    }
++    Some(v)
++}
++
++/// What the copy has that the job has not, each with what it moves in the price. Neither job is changed.
++pub fn compare(job: &mut Job, copy: &mut Job) -> Result<Comparison, String> {
++    let (p, base) = pair(job, copy)?;
++    let (mut changes, unchanged) = differences(&p, base.as_ref().map(|(_, b)| b));
++    let text = file::save(job);
++    let (job_cost, price) = money(job);
++    let before = rows_by_path(job);
++    let plain = base.is_none();
++    for i in 0..changes.len() {
++        if changes[i].cannot.is_some() || matches!(changes[i].how, Do::Gone) {
++            continue;
++        }
++        let mut trial = file::load(&text)?.0;
++        let made = make(&mut trial, &p.job, &p, &changes, &[i], &HashSet::new())?;
++        if let Do::Set(path, ..) = &changes[i].how {
++            let after = rows_by_path(&mut trial);
++            if let Some(shown) = in_the_screens_words(before.get(path), after.get(path)) {
++                let ch = &mut changes[i];
++                (ch.what, ch.job_has, ch.copy_has) = shown;
++            }
++        }
++        let ch = &mut changes[i];
++        match made.not.into_iter().next() {
++            Some((_, why)) => ch.cannot = Some(why),
++            None if ch.word != Word::BothChanged => ch.job_cost = Some(money(&mut trial).0),
++            None => {}
++        }
++        ch.notes.extend(made.said);
++    }
++    let mut trial = file::load(&text)?.0;
++    let all: Vec<usize> = (0..changes.len()).filter(|i| to_take(&changes[*i], plain)).collect();
++    let made = make(&mut trial, &p.job, &p, &changes, &all, &HashSet::new())?;
++    for i in &made.done {
++        if changes[*i].cannot.take().is_some() {
++            changes[*i].notes.push("goes only with the copy's other changes".into());
++        }
++    }
++    let (job_cost_all, price_all) = money(&mut trial);
++    // The party's own work first: the trade its name says, or the trade of whoever signed what it changed.
++    let own = base.as_ref().and_then(|(f, _)| division_of_words(&f.party)).or_else(|| changes.iter().find_map(|c| signer(&c.copy_source).and_then(|w| division_of_words(&w.trade))));
++    changes.sort_by_key(|c| (c.division != own || own.is_none(), c.division.map(|d| d.number()).unwrap_or(99)));
++    let mut notes = Vec::new();
++    if plain {
++        notes.push("it does not say when it was made from this job: compared by name and kind, and what the job changed since cannot be told from what the copy changed".to_string());
++    }
++    if job.extra != copy.extra || job.imports != copy.imports {
++        notes.push("it carries parts of another program's that differ from the job's: they are left".to_string());
++    }
++    Ok(Comparison { from: base.map(|(f, _)| f), title: title_of(copy), changes, unchanged, job_cost, price, job_cost_all, price_all, notes })
++}
++
++/// Who signed a source last, if somebody did: "laser, Ana Ruiz, plumbing, 2026-12-25".
++pub fn signer(source: &str) -> Option<Who> {
++    let is_day = |d: &str| d.len() == 10 && d.bytes().enumerate().all(|(i, b)| if i == 4 || i == 7 { b == b'-' } else { b.is_ascii_digit() });
++    let parts: Vec<&str> = source.split([',', ';']).map(|p| p.trim().trim_end_matches(')')).collect();
++    let day = parts.iter().rposition(|p| is_day(p)).filter(|d| *d >= 2)?;
++    Who::new(parts[day - 2].rsplit('(').next().unwrap_or(""), parts[day - 1]).ok()
++}
++
++fn to_take(c: &Change, plain: bool) -> bool {
++    c.word != Word::BothChanged && !matches!(c.how, Do::Gone) && !(plain && c.word == Word::Removed)
++}
++
++fn rows_by_path(job: &mut Job) -> HashMap<String, Vec<view::Row>> {
++    view::elements(job).into_iter().map(|e| (e.path, e.rows.into_iter().filter(|r| !r.derived).collect())).collect()
++}
++
++/// A change in the words the screen lists the value by: which, what the job shows and what it shows with the change made.
++fn in_the_screens_words(before: Option<&Vec<view::Row>>, after: Option<&Vec<view::Row>>) -> Option<(String, String, String)> {
++    let (before, after) = (before?, after?);
++    let find = |rows: &[view::Row], label: &str| rows.iter().find(|r| r.label == label).cloned();
++    let mut labels: Vec<&String> = before.iter().map(|r| &r.label).collect();
++    labels.extend(after.iter().map(|r| &r.label).filter(|l| !before.iter().any(|r| &r.label == *l)));
++    let differs = |l: &&String, basis: bool| match (find(before, l), find(after, l)) {
++        (Some(a), Some(b)) => a.text != b.text || a.status != b.status || (basis && a.basis != b.basis),
++        _ => true,
++    };
++    let label = labels.iter().find(|l| differs(l, false)).or_else(|| labels.iter().find(|l| differs(l, true)))?.to_string();
++    let (a, b) = (find(before, &label), find(after, &label));
++    let one_sure = a.as_ref().map(|r| r.status) == b.as_ref().map(|r| r.status);
++    let said = |r: Option<view::Row>| match r {
++        None => "nothing".to_string(),
++        Some(r) if r.status == Status::Unknown || (one_sure && r.status == Status::Known) => r.text,
++        Some(r) => format!("{}, {:?}", r.text, r.status),
++    };
++    Some((label.replace("condition", "assembly"), said(a), said(b)))
++}
++
++// ---------------------------------------------------------------- made in the job
++
++#[derive(Default)]
++struct Made {
++    done: Vec<usize>,
++    not: Vec<(usize, String)>,
++    /// What came or went with what was taken, and what the copy's thing is called in the job.
++    said: Vec<String>,
++}
++
++/// What is known while changes are being made: the job's path of each of the copy's things, and the names given anew.
++struct Hand<'a> {
++    p: &'a Pair,
++    map: HashMap<String, String>,
++    names: HashMap<String, String>,
++    /// The copy's things a person said to leave.
++    left: &'a HashSet<String>,
++    adds: HashMap<String, usize>,
++    said: Vec<String>,
++}
++
++impl Hand<'_> {
++    /// A value of the copy's as the job is to hold it: its paths the job's, its names the job's, and whose copy it came from.
++    fn ours(&self, way: &[String], v: &Value) -> Value {
++        let v = each_text(v, &mut |p| self.map.get(p).cloned());
++        stamped(&self.renamed(way.first().map(String::as_str).unwrap_or(""), way.last().map(String::as_str).unwrap_or(""), &v), &self.p.party)
++    }
++    /// Materials and assemblies are named by their names: one that came in under another name is named by that.
++    fn renamed(&self, component: &str, key: &str, v: &Value) -> Value {
++        if self.names.is_empty() {
++            return v.clone();
++        }
++        let new = |s: &str| self.names.get(s).map(|n| json!(n));
++        match v {
++            Value::String(s) if matches!(key, "made_of" | "priced_as") || component == K_PRICED_AS => new(s).unwrap_or_else(|| v.clone()),
++            Value::Object(m) if is_val(v) && matches!(component, K_CONDITION | K_MATERIAL) => {
++                let mut m = m.clone();
++                if let Some(n) = v["value"].as_str().and_then(new) {
++                    m.insert("value".into(), n);
++                }
++                Value::Object(m)
++            }
++            Value::Object(m) => Value::Object(m.iter().map(|(k, x)| (k.clone(), self.renamed(component, k, x))).collect()),
++            Value::Array(a) => Value::Array(a.iter().map(|x| self.renamed(component, key, x)).collect()),
++            other => other.clone(),
++        }
++    }
++    /// The copy's own things a value names that the job has not got yet, each with what it names in turn, the first needed first.
++    fn needs(&self, v: &Value, found: &mut Vec<String>) -> Result<(), String> {
++        let mut named: Vec<String> = Vec::new();
++        each_text(v, &mut |p| {
++            named.push(p.to_string());
++            None
++        });
++        let mut by_name: Vec<String> = Vec::new();
++        texts(v, &mut |s| by_name.push(s.to_string()));
++        named.extend(self.adds.keys().filter(|p| self.p.copy.get(p).is_some_and(|t| matches!(t.kind, Kind::Material | Kind::Condition) && by_name.contains(&t.name))).cloned());
++        for n in named {
++            if self.map.contains_key(&n) || found.contains(&n) {
++                continue;
++            }
++            let Some(t) = self.p.copy.get(&n) else { continue };
++            if !self.adds.contains_key(&n) {
++                return Err(format!("it goes by {}, which is not in the job now", t.name));
++            }
++            if self.left.contains(&n) {
++                return Err(format!("it goes by {}, which is left", t.name));
++            }
++            found.push(n.clone());
++            self.needs(&Value::Object(t.body.clone()), found)?;
++        }
++        Ok(())
++    }
++    /// Things of the copy's put in the job together, each under what it is in, with everything they hold.
++    fn add(&mut self, job: &mut Job, paths: &[String]) -> Result<(), String> {
++        let copy = &self.p.copy;
++        // A roof's planes and lines with it, and a holder before what it holds.
++        let mut all: Vec<&Thing> = copy.list.iter().filter(|t| paths.contains(&t.path) || t.body.get(K_SOLVED).and_then(Value::as_str).is_some_and(|r| paths.iter().any(|p| p == r))).collect();
++        let depth = |t: &Thing| std::iter::successors(t.parent.as_ref(), |p| copy.get(p).and_then(|t| t.parent.as_ref())).count();
++        all.sort_by_key(|t| depth(t));
++        let (kept_map, kept_names, kept_said) = (self.map.clone(), self.names.clone(), self.said.clone());
++        let done = ed::all_or_nothing(job, |job| {
++            for t in &all {
++                let parent = t.parent.as_ref().and_then(|p| self.map.get(p)).cloned().ok_or_else(|| "what it is in is not in the job".to_string())?;
++                let name = free_name(job, copy, t, &parent);
++                let path = job.add(&parent, t.kind, &name)?;
++                self.map.insert(t.path.clone(), path);
++                if name != t.name {
++                    self.said.push(format!("comes in as {name}: the job has another {}", t.name));
++                    if matches!(t.kind, Kind::Material | Kind::Condition) {
++                        self.names.insert(t.name.clone(), name);
++                    }
++                }
++            }
++            let mut doc = doc_of(job)?;
++            for t in &all {
++                let held = entry(&mut doc, &self.map[&t.path])?;
++                let body = held.as_object_mut().ok_or("the job does not read")?.entry("attributes").or_insert_with(|| json!({}));
++                // The planes of a roof keep where they lie as the copy has it; the job solves them again as it reads them.
++                let raw = raw_attributes(self.p, &t.path)?;
++                for (k, v) in raw {
++                    body[&k] = self.ours(std::slice::from_ref(&k), &v);
++                }
++            }
++            read_again(job, &doc)
++        });
++        if done.is_err() {
++            (self.map, self.names, self.said) = (kept_map, kept_names, kept_said);
++        }
++        done
++    }
++    /// One change made, and what it needs of the copy's before it.
++    fn one(&mut self, job: &mut Job, ch: &Change) -> Result<(), String> {
++        let mut need = Vec::new();
++        match &ch.how {
++            Do::Gone => Err("it is not in the job".into()),
++            Do::Add(path) if self.map.contains_key(path) => Ok(()),
++            Do::Add(path) => {
++                need.push(path.clone());
++                self.needs(&Value::Object(self.p.copy.get(path).map(|t| t.body.clone()).unwrap_or_default()), &mut need)?;
++                self.add(job, &need)?;
++                self.came_with(&need[1..]);
++                Ok(())
++            }
++            Do::Remove(path) => {
++                if job.find(path).is_none() {
++                    return Ok(());
++                }
++                ed::remove(job, path).map(|_| ())
++            }
++            Do::Set(path, way, value) => {
++                if let Some(v) = value {
++                    self.needs(v, &mut need)?;
++                }
++                if need.is_empty() {
++                    return set_value(job, path, way, value.as_ref().map(|v| self.ours(way, v)), &self.p.party);
++                }
++                // What it goes by first, and that taken out again if the value cannot be set.
++                let (kept, said) = (file::save(job), self.said.clone());
++                self.add(job, &need)?;
++                self.came_with(&need);
++                let set = set_value(job, path, way, value.as_ref().map(|v| self.ours(way, v)), &self.p.party);
++                if set.is_err() {
++                    *job = file::load(&kept)?.0;
++                    self.said = said;
++                    need.iter().for_each(|n| { self.map.remove(n); });
++                }
++                set
++            }
++            Do::Shape(name, v) => table_row(job, "shapes", "name", name, v.clone()),
++            Do::Rule(code, v) => table_row(job, "cabinetRules", "code", code, v.clone()),
++        }
++    }
++    /// Values set together in one reading of the job: all of them or none. What was set.
++    fn together(&self, job: &mut Job, changes: &[Change], which: &[usize]) -> Vec<usize> {
++        let sets: Vec<(usize, &String, &Way, Option<Value>)> = which.iter().filter_map(|i| match &changes[*i].how {
++            Do::Set(path, way, v) => {
++                let mut need = Vec::new();
++                let ready = v.as_ref().is_none_or(|v| self.needs(v, &mut need).is_ok()) && need.is_empty();
++                ready.then(|| (*i, path, way, v.as_ref().map(|v| self.ours(way, v))))
++            }
++            _ => None,
++        }).collect();
++        let done = ed::all_or_nothing(job, |job| {
++            let mut doc = doc_of(job)?;
++            for (_, path, way, v) in &sets {
++                write_at(&mut doc, path, way, v.clone())?;
++            }
++            read_again(job, &doc)
++        });
++        if done.is_ok() { sets.iter().map(|s| s.0).collect() } else { Vec::new() }
++    }
++    fn came_with(&mut self, need: &[String]) {
++        for n in need {
++            if let Some(t) = self.p.copy.get(n) {
++                self.said.push(format!("comes with {}, {}", t.name, t.kind.said()));
++            }
++        }
++    }
++}
++
++fn texts(v: &Value, to: &mut dyn FnMut(&str)) {
++    match v {
++        Value::String(s) => to(s),
++        Value::Array(a) => a.iter().for_each(|x| texts(x, to)),
++        Value::Object(m) => m.iter().filter(|(k, _)| *k != "source" && *k != "description" && *k != NAME).for_each(|(_, x)| texts(x, to)),
++        _ => {}
++    }
++}
++
++/// What the copy's thing is called in the job: its own name, or the next free one where the job gave that name to another thing on the level.
++fn free_name(job: &mut Job, copy: &Things, t: &Thing, parent: &str) -> String {
++    let taken = ed::names_in_scope(job, parent);
++    // Two things of the copy's own may go by one name in two places on a level, as a model brought in has them.
++    let twice = copy.list.iter().filter(|c| c.name == t.name).count() > 1;
++    if job.name_free(parent, &t.name, None).is_ok() && (twice || !taken.contains(&t.name)) {
++        return t.name.clone();
++    }
++    // "wall 5" is followed by "wall 6", "Lavatory" by "Lavatory 2".
++    let (base, first) = match t.name.rsplit_once(' ').and_then(|(b, n)| Some((b, n.parse::<u32>().ok()?))) {
++        Some((b, n)) if b == t.kind.stem() => (b.to_string(), n.saturating_add(1)),
++        _ => (t.name.clone(), 2),
++    };
++    (first..).map(|n| format!("{base} {n}")).find(|n| !taken.contains(n) && job.name_free(parent, n, None).is_ok()).unwrap_or_else(|| t.name.clone())
++}
++
++fn raw_attributes(p: &Pair, path: &str) -> Result<Map<String, Value>, String> {
++    let t = p.copy.get(path).ok_or("it is not in the copy")?;
++    let mut raw = t.body.clone();
++    raw.remove(NAME);
++    raw.remove(IN);
++    if raw.contains_key(K_SOLVED) {
++        let doc: Value = serde_json::from_str(&p.copy_text).map_err(|_| "the copy does not read")?;
++        let held = doc["data"].as_array().into_iter().flatten().find(|d| d["path"] == path).cloned().unwrap_or_default();
++        for k in [K_SOLVED, K_OUTLINE, K_PITCH, K_RUN] {
++            if let Some(v) = held["attributes"].get(k) {
++                raw.insert(k.into(), v.clone());
++            }
++        }
++    }
++    Ok(raw)
++}
++
++fn entry<'a>(doc: &'a mut Value, path: &str) -> Result<&'a mut Value, String> {
++    doc["data"].as_array_mut().and_then(|d| d.iter_mut().find(|e| e["path"] == path)).ok_or_else(|| "it is not in the job now".to_string())
++}
++
++/// The job read again from what it is to be, through every check a job file goes through.
++fn read_again(job: &mut Job, doc: &Value) -> Result<(), String> {
++    *job = file::load(&doc.to_string()).map_err(|why| why.strip_prefix("not a job file: ").map(str::to_string).unwrap_or(why))?.0;
++    Ok(())
++}
++
++fn table_row(job: &mut Job, table: &str, by: &str, name: &str, v: Option<Value>) -> Result<(), String> {
++    ed::all_or_nothing(job, |job| {
++        let mut doc = doc_of(job)?;
++        let rows = doc.as_object_mut().ok_or("the job does not read")?.entry(table).or_insert_with(|| json!([])).as_array_mut().ok_or("the job does not read")?;
++        let at = rows.iter().position(|r| r[by] == name);
++        match (at, v) {
++            (Some(i), Some(v)) => rows[i] = v,
++            (Some(i), None) => { rows.remove(i); }
++            (None, Some(v)) => rows.push(v),
++            (None, None) => {}
++        }
++        read_again(job, &doc)
++    })
++}
++
++/// How far a line or a point was moved whole, in feet east and north; None where it was not.
++fn moved_whole(was: &Value, is: &Value) -> Option<[f64; 2]> {
++    let unit = was["unit"].as_str()?;
++    if is["unit"].as_str() != Some(unit) {
++        return None;
++    }
++    let d = units::coord_divisor(unit).ok()?;
++    let points = |v: &Value| -> Option<Vec<[f64; 2]>> { serde_json::from_value::<Vec<[f64; 2]>>(v["value"].clone()).ok().or_else(|| serde_json::from_value::<[f64; 2]>(v["value"].clone()).ok().map(|p| vec![p])) };
++    let (a, b) = (points(was)?, points(is)?);
++    let by = [b.first()?[0] - a.first()?[0], b.first()?[1] - a.first()?[1]];
++    (a.len() == b.len() && by != [0.0, 0.0] && a.iter().zip(&b).all(|(p, q)| (q[0] - p[0] - by[0]).abs() < 1.0e-9 && (q[1] - p[1] - by[1]).abs() < 1.0e-9)).then_some([by[0] / d, by[1] / d])
++}
++
++/// Whether the program's own editing of a value has something follow it: a thing moved, a size or a level measured, an item called
++/// something else, a price that is a material's to answer. `set_value` goes by that editing for these.
++fn something_follows(way: &Way, v: Option<&Value>) -> bool {
++    v.is_some() && match way.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
++        [K_ITEM, ..] | [NAME] | [K_COST, "lines", _, "unit_cost"] => true,
++        [K_WALL | K_SEGMENT | K_ROOM_LINE | K_PLACED | K_ROOM | K_LEVEL | K_OPENING, ..] => true,
++        _ => false,
++    }
++}
++
++/// The value at `way` of a thing in a job as its file holds it. What a thing is called and is in are held by what it is in.
++fn held(doc: &Value, path: &str, way: &Way) -> Option<Value> {
++    let data = doc["data"].as_array()?;
++    if way[0] == NAME || way[0] == IN {
++        let (holder, name) = data.iter().find_map(|d| d["children"].as_object()?.iter().find(|(_, p)| p.as_str() == Some(path)).map(|(n, _)| (d["path"].clone(), n.clone())))?;
++        return Some(if way[0] == NAME { json!(name) } else { holder });
++    }
++    at_way(data.iter().find(|d| d["path"] == path)?["attributes"].as_object()?, way).cloned()
++}
++
++/// A value of the job's made the copy's. By the editing a person's own change goes by first, which carries
++/// what follows from it (the walls that meet a wall moved, what is set down from an item measured, the levels above one);
++/// the value is then what the copy has to the last figure, through every check of a job file.
++fn set_value(job: &mut Job, path: &str, way: &Way, v: Option<Value>, party: &str) -> Result<(), String> {
++    ed::all_or_nothing(job, |job| {
++        let mut doc = doc_of(job)?;
++        if let Some(v) = v.as_ref() {
++            let was = held(&doc, path, way);
++            let mut edited = true;
++            let source = v["source"].as_str().filter(|s| !s.is_empty()).map(str::to_string).unwrap_or_else(|| format!("the copy ({party})"));
++            let status = if v["status"] == "Known" { Status::Known } else { Status::Assumed };
++            let how = Entered { status, source: &source };
++            let ways: Vec<&str> = way.iter().map(String::as_str).collect();
++            // A refusal here is not the end of it: the copy's own editing let the value stand, and the checks below rule on it.
++            match ways.as_slice() {
++                [K_WALL | K_SEGMENT | K_ROOM_LINE, "line"] | [K_PLACED, "at"] | [K_ROOM, "point"] => {
++                    if let Some([e, n]) = was.as_ref().and_then(|w| moved_whole(w, v)) {
++                        let _ = ed::move_by(job, path, e, n, how);
++                    } else {
++                        edited = false;
++                    }
++                }
++                [NAME] if job.find(path).is_some_and(|e| job.world.get::<Item>(e).is_some()) => {
++                    ed::rename_item(job, path, v.as_str().unwrap_or(""))?;
++                }
++                [K_COST, "lines", line, "unit_cost"] if v["value"].is_number() && line.ends_with(']') => {
++                    let typed = format!("${}/{}", v["value"], v["unit"].as_str().unwrap_or("").trim_start_matches("$/"));
++                    let _ = job.set_on_line(path, "unit_cost", Some(&line[1..line.len() - 1]), Some(&typed), status, &source);
++                }
++                [K_LEVEL | K_ITEM | K_WALL | K_OPENING | K_SEGMENT, _] if status == Status::Known => {
++                    // Measured: by the name the screen lists the value under, so what follows a measurement follows this one.
++                    if let Ok(len) = serde_json::from_value::<Val<Len>>(v.clone()) {
++                        if let (Some(l), Some(label)) = (len.value.as_ref(), label_of(job, path, way, v)?) {
++                            let _ = ed::measure(job, path, &label, ed::Reading::Length(&units::show_length(l, &len.unit)), None, &source);
++                        }
++                    }
++                }
++                _ => edited = false,
++            }
++            if edited {
++                doc = doc_of(job)?;
++            }
++        }
++        if held(&doc, path, way) == v {
++            return Ok(());
++        }
++        write_at(&mut doc, path, way, v)?;
++        read_again(job, &doc)?;
++        // What is set down from an item is as big as its item, however sure the size is.
++        if way.first().is_some_and(|w| w == K_ITEM) {
++            if let Some((name, item)) = job.find(path).and_then(|e| Some((job.world.get::<Node>(e)?.name.clone(), job.world.get::<Item>(e)?.clone()))) {
++                ed::placed_follow(job, path, &name, &item)?;
++            }
++        }
++        Ok(())
++    })
++}
++
++/// The name the screen lists a value under: the one row that reads otherwise when the value is the copy's.
++fn label_of(job: &mut Job, path: &str, way: &Way, v: &Value) -> Result<Option<String>, String> {
++    let before = rows_by_path(job);
++    let mut doc = doc_of(job)?;
++    write_at(&mut doc, path, way, Some(v.clone()))?;
++    let Ok((mut trial, _)) = file::load(&doc.to_string()) else { return Ok(None) };
++    let after = rows_by_path(&mut trial);
++    let (Some(a), Some(b)) = (before.get(path), after.get(path)) else { return Ok(None) };
++    Ok(a.iter().zip(b).find(|(x, y)| x.label == y.label && (x.text != y.text || x.basis != y.basis || x.status != y.status)).map(|(x, _)| x.label.clone()))
++}
++
++/// Write one value in a job as its file holds it.
++fn write_at(doc: &mut Value, path: &str, way: &Way, v: Option<Value>) -> Result<(), String> {
++    let first = way.first().map(String::as_str).unwrap_or("");
++    if first == NAME || first == IN {
++        // What a thing is called and what it is in are held by what it is in.
++        let data = doc["data"].as_array_mut().ok_or("the job does not read")?;
++        let (mut name, mut parent) = (String::new(), String::new());
++        for d in data.iter_mut() {
++            let holder = d["path"].as_str().unwrap_or("").to_string();
++            if let Some(kids) = d.get_mut("children").and_then(Value::as_object_mut) {
++                if let Some(n) = kids.iter().find(|(_, p)| p.as_str() == Some(path)).map(|(n, _)| n.clone()) {
++                    kids.remove(&n);
++                    (name, parent) = (n, holder);
++                }
++            }
++        }
++        let new = v.as_ref().and_then(Value::as_str).unwrap_or("").to_string();
++        if first == NAME { name = new } else { parent = new }
++        let to = data.iter_mut().find(|d| d["path"] == parent.as_str()).ok_or("what it is in is not in the job now")?;
++        let kids = to.as_object_mut().ok_or("the job does not read")?.entry("children").or_insert_with(|| json!({}));
++        if kids.get(&name).is_some() {
++            return Err(format!("there is already something called {name:?} there"));
++        }
++        kids[&name] = json!(path);
++        return Ok(());
++    }
++    let mut at = entry(doc, path)?.as_object_mut().ok_or("the job does not read")?.entry("attributes").or_insert_with(|| json!({}));
++    if first == K_COST && at.get(K_COST).is_none() {
++        at[K_COST] = json!({ "code": { "value": null, "status": "Unknown", "source": "not coded" }, "lines": [] });
++    }
++    for (i, k) in way.iter().enumerate() {
++        let last = i + 1 == way.len();
++        if at.is_array() {
++            let found = parts(at).and_then(|p| p.iter().position(|(q, _)| q == k));
++            let rows = at.as_array_mut().ok_or("the job does not read")?;
++            match (found, last) {
++                (Some(n), false) => at = &mut rows[n],
++                (Some(n), true) => {
++                    match v {
++                        Some(v) => rows[n] = v,
++                        None => { rows.remove(n); }
++                    }
++                    return Ok(());
++                }
++                (None, true) => {
++                    rows.extend(v);
++                    return Ok(());
++                }
++                (None, false) => return Err("the line it is on is not in the job now".into()),
++            }
++        } else {
++            let m = at.as_object_mut().ok_or("the job does not read")?;
++            if last {
++                match v {
++                    Some(v) => { m.insert(k.clone(), v); }
++                    None => { m.remove(k); }
++                }
++                return Ok(());
++            }
++            at = m.entry(k.clone()).or_insert_with(|| json!({}));
++        }
++    }
++    Ok(())
++}
++
++/// What stands where: the parts of a thing a wall moved can carry along.
++const STANDS: [&str; 8] = [K_LEVEL, K_WALL, K_SEGMENT, K_FOOTPRINT, K_FLOOR, K_ROOM_LINE, K_OPENING, K_PLACED];
++
++/// The changes chosen made in the job, the one road for a trial and for the job itself. What cannot be made is said and the rest stands.
++fn make(job: &mut Job, was: &Things, p: &Pair, changes: &[Change], chosen: &[usize], left: &HashSet<String>) -> Result<Made, String> {
++    let adds = changes.iter().enumerate().filter_map(|(i, c)| match &c.how { Do::Add(path) => Some((path.clone(), i)), _ => None }).collect();
++    let mut hand = Hand { p, map: p.same.clone(), names: HashMap::new(), left, adds, said: Vec::new() };
++    let mut made = Made::default();
++    // Names first, so that a name given up is free; what is taken out last, when nothing goes by it any more.
++    let turn = |c: &Change| match &c.how {
++        Do::Shape(..) | Do::Rule(..) => 0,
++        Do::Set(_, way, _) if way[0] == NAME => 1,
++        Do::Add(_) => 2,
++        Do::Set(..) => 3,
++        _ => 4,
++    };
++    let mut todo: Vec<usize> = chosen.to_vec();
++    todo.sort_by_key(|i| turn(&changes[*i]));
++    // Some can be made only after others: gone over again while any is.
++    loop {
++        let mut still = Vec::new();
++        let mut why = Vec::new();
++        // Values nothing follows from are written in one go, the job read once for all of them; one by one where that is refused.
++        let first = todo.iter().position(|i| turn(&changes[*i]) >= 3).unwrap_or(todo.len());
++        let mut in_one_go: Vec<usize> = Vec::new();
++        for (n, &i) in todo.iter().enumerate() {
++            if n == first {
++                let plain: Vec<usize> = todo[first..].iter().copied().filter(|i| matches!(&changes[*i].how, Do::Set(_, way, v) if !something_follows(way, v.as_ref()))).collect();
++                if plain.len() > 1 {
++                    in_one_go = hand.together(job, changes, &plain);
++                    made.done.extend(&in_one_go);
++                }
++            }
++            if in_one_go.contains(&i) {
++                continue;
++            }
++            match hand.one(job, &changes[i]) {
++                Ok(()) => made.done.push(i),
++                Err(e) => {
++                    still.push(i);
++                    why.push((i, e));
++                }
++            }
++        }
++        if still.is_empty() || still.len() == todo.len() - in_one_go.len() && in_one_go.is_empty() {
++            made.not = why;
++            break;
++        }
++        todo = still;
++    }
++    // And some only together: a line whose material is changed in the same breath.
++    if made.not.len() > 1 {
++        let failed: Vec<usize> = made.not.iter().map(|(i, _)| *i).collect();
++        let done = hand.together(job, changes, &failed);
++        made.not.retain(|(i, _)| !done.contains(i));
++        made.done.extend(done);
++    }
++    // One change that moves nothing draws nothing along.
++    let moves = |i: &usize| match &changes[*i].how {
++        Do::Set(_, way, _) => STANDS.contains(&way[0].as_str()),
++        _ => false,
++    };
++    if made.done.len() > 1 || made.done.iter().any(moves) {
++        settle(job, was, &mut hand, changes, &mut made)?;
++    }
++    made.said = hand.said;
++    made.said.dedup();
++    Ok(made)
++}
++
++/// One change can move what another set, as a wall moved draws the walls that meet it. What was taken is put as the copy has
++/// it; what was drawn along and the copy left where it was is put back; so is
++/// what both changed; anything else that followed is said.
++fn settle(job: &mut Job, was: &Things, hand: &mut Hand, changes: &[Change], made: &mut Made) -> Result<(), String> {
++    let now = things_of(job)?;
++    let mut puts: Vec<(String, Way, Value)> = Vec::new();
++    let mut ours: HashSet<(String, String)> = HashSet::new();
++    for &i in &made.done {
++        match &changes[i].how {
++            Do::Set(path, way, Some(v)) => {
++                ours.insert((path.clone(), way[0].clone()));
++                let v = hand.ours(way, v);
++                let have = now.get(path).and_then(|t| at_way(&t.body, way));
++                if have.is_some_and(|h| *h != v) {
++                    puts.push((path.clone(), way.clone(), v));
++                }
++            }
++            Do::Add(from) => {
++                let (Some(t), Some(path)) = (hand.p.copy.get(from), hand.map.get(from)) else { continue };
++                for k in STANDS {
++                    let Some(v) = t.body.get(k) else { continue };
++                    let (way, have) = (vec![k.to_string()], now.get(path).and_then(|t| t.body.get(k)));
++                    let v = hand.ours(&way, v);
++                    if have.is_some_and(|h| *h != v) {
++                        puts.push((path.clone(), way, v));
++                    }
++                }
++            }
++            _ => {}
++        }
++    }
++    let back: HashMap<&String, &String> = hand.p.same.iter().map(|(c, j)| (j, c)).collect();
++    // What both changed is a person's to settle: nothing taken beside it moves it.
++    let settled_by_hand: HashSet<(&String, &String)> = changes.iter().filter(|c| c.word == Word::BothChanged).filter_map(|c| match &c.how { Do::Set(p, way, _) => Some((p, &way[0])), _ => None }).collect();
++    let mut followed = Vec::new();
++    for t in &now.list {
++        let Some(before) = was.get(&t.path) else { continue };
++        for k in STANDS {
++            // Of a thing set down, where it stands: its size is its item's.
++            let way: Way = if k == K_PLACED { vec![k.into(), "at".into()] } else { vec![k.into()] };
++            let (Some(a), Some(b)) = (at_way(&before.body, &way), at_way(&t.body, &way)) else { continue };
++            if agree(a, b) || ours.contains(&(t.path.clone(), k.to_string())) {
++                continue;
++            }
++            // The copy has it where the job had it: there the wall was moved alone.
++            let theirs = back.get(&t.path).and_then(|c| hand.p.copy.get(c)).map(|c| in_the_jobs_paths(hand.p, c));
++            if settled_by_hand.contains(&(&t.path, &k.to_string())) || theirs.is_some_and(|m| at_way(&m, &way).is_some_and(|c| agree(c, a))) {
++                puts.push((t.path.clone(), way, a.clone()));
++            } else {
++                followed.push(t.name.clone());
++            }
++        }
++    }
++    if !puts.is_empty() {
++        ed::all_or_nothing(job, |job| {
++            let mut doc = doc_of(job)?;
++            for (path, way, v) in puts {
++                write_at(&mut doc, &path, &way, Some(v))?;
++            }
++            read_again(job, &doc)
++        })?;
++    }
++    if !followed.is_empty() {
++        hand.said.push(format!("{} moved with it", followed.join(", ")));
++    }
++    Ok(())
++}
++
++// ---------------------------------------------------------------- taken or left
++
++/// Which changes to take: all, only those named, or all but those named. A thing is named by its name or its path.
++#[derive(Clone, Debug)]
++pub enum Which {
++    All,
++    Only(Vec<String>),
++    But(Vec<String>),
++}
++
++/// What was done with a copy that came back.
++#[derive(Clone, Debug)]
++pub struct Taken {
++    pub list: Comparison,
++    /// Each by its place in the list.
++    pub taken: Vec<usize>,
++    /// Each with why it was left.
++    pub left: Vec<(usize, String)>,
++    pub notes: Vec<String>,
++    pub job_cost: Money,
++}
++
++/// Make the changes chosen in the job. All that can be is, what is left says why, and a name that is nothing in the list is refused.
++pub fn take(job: &mut Job, copy: &mut Job, which: &Which) -> Result<Taken, String> {
++    let list = compare(job, copy)?;
++    let plain = list.from.is_none();
++    let (names, only) = match which {
++        Which::All => (&[][..], false),
++        Which::Only(n) => (n.as_slice(), true),
++        Which::But(n) => (n.as_slice(), false),
++    };
++    if names.is_empty() && !matches!(which, Which::All) {
++        return Err("say which: the names of the things in the list".into());
++    }
++    let mut named: HashSet<usize> = HashSet::new();
++    for n in names {
++        let hits: Vec<usize> = list.changes.iter().enumerate().filter(|(_, c)| !c.path.is_empty() && c.path == *n || c.name.trim().to_lowercase() == n.trim().to_lowercase()).map(|(i, _)| i).collect();
++        let things: BTreeSet<&String> = hits.iter().map(|i| &list.changes[*i].path).collect();
++        if hits.is_empty() {
++            return Err(format!("{n:?} is not in the list: `buildos compare` lists what the copy changed, by name"));
++        }
++        if things.len() > 1 {
++            return Err(format!("{n:?} is {} things in the list: say which by its number, {}", things.len(), things.into_iter().cloned().collect::<Vec<_>>().join(" or ")));
++        }
++        named.extend(hits);
++    }
++    let (mut chosen, mut left) = (Vec::new(), Vec::new());
++    for (i, c) in list.changes.iter().enumerate() {
++        let wanted = named.contains(&i) == only || names.is_empty();
++        if c.word == Word::BothChanged {
++            left.push((i, "both changed: set it by hand if the copy is right".to_string()));
++        } else if !wanted {
++            left.push((i, "as you said".to_string()));
++        } else if plain && c.word == Word::Removed && !(only && named.contains(&i)) {
++            left.push((i, "the job may have added it since: name it with --only to take it off".to_string()));
++        } else if matches!(c.how, Do::Gone) {
++            left.push((i, c.cannot.clone().unwrap_or_default()));
++        } else {
++            chosen.push(i);
++        }
++    }
++    // What a person named to be left is not brought in behind something else; what `--only` did not name comes where it is needed, and is said.
++    let said_left: HashSet<String> = if only { HashSet::new() } else { named.iter().filter_map(|i| match &list.changes[*i].how { Do::Add(p) => Some(p.clone()), _ => None }).collect() };
++    let (p, _) = pair(job, copy)?;
++    let before = file::save(job);
++    let made = match make(job, &p.job, &p, &list.changes, &chosen, &said_left) {
++        Ok(m) => m,
++        Err(why) => {
++            *job = file::load(&before)?.0;
++            return Err(why);
++        }
++    };
++    // What followed from what was taken, and is now as the copy has it, was not left: a level that stands on the one measured.
++    let mut notes = made.said;
++    let now = things_of(job)?;
++    left.retain(|(i, _)| {
++        let c = &list.changes[*i];
++        let Do::Set(path, way, _) = &c.how else { return true };
++        let theirs = p.same.iter().find(|(_, j)| *j == path).and_then(|(c, _)| p.copy.get(c)).map(|t| in_the_jobs_paths(&p, t));
++        let came = c.word != Word::BothChanged && now.get(path).and_then(|t| at_way(&t.body, way)).zip(theirs.as_ref().and_then(|b| at_way(b, way))).is_some_and(|(a, b)| agree(a, b));
++        if came {
++            notes.push(format!("{}: came with it", c.said()));
++        }
++        !came
++    });
++    left.extend(made.not);
++    left.sort_by_key(|(i, _)| *i);
++    let mut taken = made.done;
++    taken.sort_unstable();
++    Ok(Taken { job_cost: money(job).0, list, taken, left, notes })
++}
++
++// ---------------------------------------------------------------- in words
++
++impl Change {
++    /// The thing, and which value of it: "pipe 1 (pipe-0010), line on the plan: (2, 2) to (12, 2) ft; in the copy ...".
++    pub fn said(&self) -> String {
++        let mut s = self.name.clone();
++        if !self.path.is_empty() {
++            s.push_str(&format!(" ({})", self.path));
++        }
++        match self.word {
++            Word::Added | Word::Removed => s.push_str(&self.kind.map(|k| format!(", {}", k.said())).unwrap_or_default()),
++            _ if self.job_has.is_empty() => {}
++            _ => s.push_str(&format!("{}: {}; in the copy {}", if self.what.is_empty() { String::new() } else { format!(", {}", self.what) }, self.job_has, self.copy_has)),
++        }
++        s
++    }
++}
++
++impl Comparison {
++    fn heading(&self) -> String {
++        match &self.from {
++            Some(f) => format!("the copy made for {} on {}, of {:?}", f.party, f.made.split('T').next().unwrap_or(""), f.title),
++            None => format!("a saved copy of {:?}", self.title),
++        }
++    }
++    pub fn count(&self, word: Word) -> usize {
++        self.changes.iter().filter(|c| c.word == word).count()
++    }
++    /// The list as it is read: the party's own work first, division by division, each with what it moves in the price.
++    pub fn lines(&self) -> Vec<String> {
++        let mut out = vec![format!("COMPARED: {}", self.heading())];
++        out.extend(self.notes.iter().map(|n| format!("  ! {n}")));
++        let mut under: Option<Option<Division>> = None;
++        for c in &self.changes {
++            if under != Some(c.division) {
++                under = Some(c.division);
++                out.push(String::new());
++                out.push(format!("  {}", c.division.map(|d| d.said()).unwrap_or_else(|| "In no division".into())));
++            }
++            let pad = "              ";
++            out.push(if c.word == Word::BothChanged { format!("    both changed  {}", c.said()) } else { format!("    {:<8}  {}", c.word.said(), c.said()) });
++            if c.word == Word::BothChanged && !c.job_source.is_empty() {
++                out.push(format!("{pad}in the job: {}", c.job_source));
++            }
++            if !c.copy_source.is_empty() {
++                out.push(format!("{pad}in the copy: {}", c.copy_source));
++            }
++            out.extend(c.notes.iter().map(|n| format!("{pad}{n}")));
++            if let Some(why) = &c.cannot {
++                out.push(format!("{pad}! it cannot be taken: {why}"));
++            } else if c.word == Word::BothChanged {
++                out.push(format!("{pad}left for you to settle"));
++            } else if let Some(m) = c.job_cost {
++                out.push(format!("{pad}job cost with it {}, without {}", money_said(m), money_said(self.job_cost)));
++            }
++        }
++        out.push(String::new());
++        out.push(format!("  {} added, {} removed, {} changed, {} both changed; {} unchanged in the copy", self.count(Word::Added), self.count(Word::Removed), self.count(Word::Changed), self.count(Word::BothChanged), view::so_many(self.unchanged, "thing")));
++        let price = |p: Option<f64>| p.map(view::money).unwrap_or_else(|| "no figure".into());
++        out.push(format!("  job cost {} now, {} with all taken", money_said(self.job_cost), money_said(self.job_cost_all)));
++        out.push(format!("  price {} now, {} with all taken", price(self.price), price(self.price_all)));
++        out
++    }
++}
++
++impl Taken {
++    pub fn lines(&self) -> Vec<String> {
++        let mut out = vec![format!("TAKEN from {}", self.list.heading())];
++        if self.taken.is_empty() {
++            out.push("  nothing to take".into());
++        }
++        out.extend(self.taken.iter().map(|i| format!("  taken     {}, {}", self.list.changes[*i].said(), self.list.changes[*i].word.said()).replace(", added, added", ", added")));
++        out.extend(self.notes.iter().map(|n| format!("            {n}")));
++        for (i, why) in &self.left {
++            let c = &self.list.changes[*i];
++            out.push(if c.word == Word::BothChanged { format!("  both changed  {}: left for you", c.said()) } else { format!("  left      {}, {}: {why}", c.said(), c.word.said()) });
++        }
++        out.push(format!("  {}", crate::pricelist::job_cost_said(self.list.job_cost, self.job_cost)));
++        out
++    }
++}
+diff --git a/crates/world/src/lib.rs b/crates/world/src/lib.rs
+index 994e5cb..67698e5 100644
+--- a/crates/world/src/lib.rs
++++ b/crates/world/src/lib.rs
+@@ -26,6 +26,7 @@ pub mod building;
+ pub mod carries;
+ pub mod check;
+ pub mod components;
++pub mod copyback;
+ pub mod database;
+ pub mod derive;
+ pub mod editing;
+diff --git a/crates/world/tests/call379c.rs b/crates/world/tests/call379c.rs
+new file mode 100644
+index 0000000..df8237a
+--- /dev/null
++++ b/crates/world/tests/call379c.rs
+@@ -0,0 +1,236 @@
++//! Contract 379C: a copy of the job sent to another party and brought back. The figures are worked by hand in
++//! demos/copyback.md; everything here is made up.
++
++use buildos_world::components::Division;
++use buildos_world::copyback::{compare, copied_from, copy_for, division_of_words, signer, take, Which, Who, Word, COPIED_FROM};
++use buildos_world::editing as ed;
++use buildos_world::file::{load, save};
++use buildos_world::value::Status;
++use buildos_world::*;
++use serde_json::Value;
++
++const K: ed::Entered = ed::Entered { status: Status::Known, source: "made-up plan" };
++
++struct House {
++    job: Job,
++    level: String,
++    w6: String,
++    /// The partition: 8 ft long, 8 ft high; face 64 SF at $4 = $256.
++    wall: String,
++    /// The cold water run: 10 ft at $9.50 = $95.
++    run: String,
++}
++
++fn priced(job: &mut Job, path: &str, line: &str, quantity: &str, price: &str) {
++    job.add_line(path, line, quantity, Some(Class::Material), false).unwrap();
++    job.set_on_line(path, "unit_cost", Some(line), Some(price), Status::Known, "made-up price").unwrap();
++}
++
++fn house() -> House {
++    let mut job = Job::new("Copy back (not a real job)", "test", "2026-12-25T00:00:00Z");
++    let level = ed::storey(&mut job, "ground", "0 ft", "8 ft", K).unwrap();
++    let w6 = ed::wall_type(&mut job, "wall 6 in", "6 in", K).unwrap();
++    let wall = ed::walls(&mut job, &level, &w6, &[[0.0, 6.0], [8.0, 6.0]], false, ed::Top::Height("8 ft"), K).unwrap().remove(0);
++    let round = ed::segment_type(&mut job, "pipe 3/4 in", Kind::Pipe, "3/4 in", None, K).unwrap();
++    let run = ed::runs(&mut job, &level, Kind::Pipe, &round, &[[2.0, 2.0], [12.0, 2.0]], "1 ft", None, K).unwrap().remove(0);
++    priced(&mut job, &wall, "Partition framing", "face_area", "4");
++    priced(&mut job, &run, "Copper pipe, installed", "true_length", "9.50");
++    House { job: again(&mut job), level, w6, wall, run }
++}
++
++fn again(job: &mut Job) -> Job {
++    load(&save(job)).unwrap().0
++}
++
++fn sent(job: &mut Job) -> Job {
++    load(&copy_for(job, "Reyes Plumbing").unwrap()).unwrap().0
++}
++
++fn near(a: Option<f64>, b: f64) -> bool {
++    a.is_some_and(|a| (a - b).abs() < 0.005)
++}
++
++#[test]
++fn a_copy_changes_nothing_in_the_job_and_differs_from_it_by_the_one_heading_value() {
++    let mut h = house();
++    let was = save(&mut h.job);
++    assert!(!was.contains(COPIED_FROM), "a job says nothing of copies");
++    let text = copy_for(&mut h.job, "  Reyes   Plumbing ").unwrap();
++    assert_eq!(save(&mut h.job), was);
++    let (job, mut copy): (Value, Value) = (serde_json::from_str(&was).unwrap(), serde_json::from_str(&text).unwrap());
++    assert_eq!(copy["header"][COPIED_FROM]["for"], "Reyes Plumbing");
++    copy["header"].as_object_mut().unwrap().remove(COPIED_FROM);
++    assert_eq!(copy, job);
++    // Opened, worked on and saved, a copy still says what it was made from.
++    let mut c = load(&text).unwrap().0;
++    let mut c = again(&mut c);
++    let from = copied_from(&c).unwrap().unwrap();
++    assert_eq!((from.party.as_str(), from.title.as_str()), ("Reyes Plumbing", "Copy back (not a real job)"));
++    assert_eq!(copied_from(&h.job).unwrap(), None);
++    assert_eq!(compare(&mut h.job, &mut c).unwrap().changes.len(), 0);
++    assert!(copy_for(&mut h.job, " ").is_err());
++}
++
++#[test]
++fn a_change_in_the_copy_is_listed_with_its_money_and_one_in_the_job_is_not() {
++    let mut h = house();
++    // In the copy the pipe's price is raised to $11.40. In the job the wall moves, which the copy knows nothing of.
++    let who = Who::new("Ana Ruiz", "plumbing").unwrap();
++    let source = who.signed("laser", "2026-12-25");
++    let mut c = sent(&mut h.job);
++    c.set_on_line(&h.run, "unit_cost", Some("Copper pipe, installed"), Some("11.40"), Status::Known, &source).unwrap();
++    ed::move_by(&mut h.job, &h.wall, 0.0, 1.0, K).unwrap();
++    let was = save(&mut h.job);
++    let list = compare(&mut h.job, &mut c).unwrap();
++    assert_eq!(save(&mut h.job), was, "comparing changes nothing");
++    assert_eq!(list.changes.len(), 1, "{:?}", list.lines());
++    let x = &list.changes[0];
++    assert_eq!((x.word, x.path.as_str()), (Word::Changed, h.run.as_str()));
++    assert!(x.copy_source.contains("Ana Ruiz, plumbing, 2026-12-25"));
++    // 256 + 95 = 351; 256 + 10 x 11.40 = 370.
++    assert!(near(list.job_cost.0, 351.0) && near(x.job_cost.unwrap().0, 370.0) && near(list.job_cost_all.0, 370.0));
++    let done = take(&mut h.job, &mut c, &Which::All).unwrap();
++    assert!(near(done.job_cost.0, 370.0) && done.left.is_empty());
++    let text = save(&mut h.job);
++    assert!(text.contains("laser, Ana Ruiz, plumbing, 2026-12-25, taken from the copy (Reyes Plumbing)"));
++    assert!(text.replace([' ', '\n'], "").contains("[[0.0,7.0],[8.0,7.0]]"), "the job's own move stands");
++    load(&text).unwrap();
++    // Again: nothing to take, and nothing said twice.
++    let more = take(&mut h.job, &mut c, &Which::All).unwrap();
++    assert!(more.taken.is_empty() && more.left.is_empty());
++    assert_eq!(save(&mut h.job), text);
++}
++
++#[test]
++fn what_both_changed_is_left_with_both_values() {
++    let mut h = house();
++    let mut c = sent(&mut h.job);
++    ed::move_by(&mut c, &h.wall, 0.0, 1.0, K).unwrap();
++    ed::move_by(&mut h.job, &h.wall, 0.0, 2.0, K).unwrap();
++    let was = save(&mut h.job);
++    let done = take(&mut h.job, &mut c, &Which::All).unwrap();
++    assert_eq!((done.list.count(Word::BothChanged), done.taken.len(), done.left.len()), (1, 0, 1));
++    let x = &done.list.changes[0];
++    assert!(x.job_has.contains("(0, 8)") && x.copy_has.contains("(0, 7)"), "{x:?}");
++    assert_eq!(save(&mut h.job), was);
++    // The same change made in both is no difference.
++    let mut h = house();
++    let mut c = sent(&mut h.job);
++    ed::move_by(&mut c, &h.wall, 0.0, 1.0, K).unwrap();
++    ed::move_by(&mut h.job, &h.wall, 0.0, 1.0, K).unwrap();
++    assert!(compare(&mut h.job, &mut c).unwrap().changes.is_empty());
++}
++
++#[test]
++fn a_thing_taken_off_in_one_and_changed_in_the_other_is_never_settled_here() {
++    let mut h = house();
++    let mut c = sent(&mut h.job);
++    ed::remove(&mut c, &h.run).unwrap();
++    ed::move_by(&mut h.job, &h.run, 0.0, 1.0, K).unwrap();
++    let was = save(&mut h.job);
++    let done = take(&mut h.job, &mut c, &Which::All).unwrap();
++    assert_eq!((done.list.count(Word::BothChanged), done.taken.len()), (1, 0), "{:?}", done.lines());
++    assert_eq!(save(&mut h.job), was);
++    // Taken off in the copy alone, it goes: 351 - 95 = 256.
++    let mut h = house();
++    let mut c = sent(&mut h.job);
++    ed::remove(&mut c, &h.run).unwrap();
++    let done = take(&mut h.job, &mut c, &Which::All).unwrap();
++    assert!(near(done.job_cost.0, 256.0) && h.job.find(&h.run).is_none());
++}
++
++#[test]
++fn a_different_thing_under_the_same_name_takes_the_next_free_one() {
++    let mut h = house();
++    let mut c = sent(&mut h.job);
++    let mine = ed::wall_type(&mut h.job, "wall 10 in", "10 in", K).unwrap();
++    ed::wall_type(&mut c, "wall 10 in", "9.5 in", K).unwrap();
++    let done = take(&mut h.job, &mut c, &Which::All).unwrap();
++    assert_eq!(done.taken.len(), 1);
++    assert!(done.lines().join("\n").contains("wall 10 in 2"), "{:?}", done.lines());
++    let e = h.job.find(&mine).unwrap();
++    assert_eq!(h.job.world.get::<Node>(e).unwrap().name, "wall 10 in", "the job's own keeps its name");
++    assert!(take(&mut h.job, &mut c, &Which::All).unwrap().taken.is_empty(), "it does not come in a second time");
++}
++
++#[test]
++fn what_followed_what_was_taken_is_said_to_have_come_with_it() {
++    let mut h = house();
++    ed::storey(&mut h.job, "upper", "8 ft", "8 ft", ed::Entered { status: Status::Assumed, source: "read off the plan" }).unwrap();
++    let mut c = sent(&mut h.job);
++    ed::measure(&mut c, &h.level, "level height", ed::Reading::Length("8' 2\""), None, "laser").unwrap();
++    let list = compare(&mut h.job, &mut c).unwrap();
++    assert_eq!(list.changes.len(), 2, "{:?}", list.lines());
++    let done = take(&mut h.job, &mut c, &Which::Only(vec!["ground".into()])).unwrap();
++    let said = done.lines().join("\n");
++    assert!(said.contains("upper") && said.contains("came with it") && done.left.is_empty(), "{said}");
++    assert!(compare(&mut h.job, &mut c).unwrap().changes.is_empty());
++}
++
++#[test]
++fn only_and_but_name_what_is_taken_and_a_name_not_listed_is_refused() {
++    let mut h = house();
++    let mut c = sent(&mut h.job);
++    ed::move_by(&mut c, &h.wall, 0.0, 1.0, K).unwrap();
++    ed::move_by(&mut c, &h.run, 0.0, 1.0, K).unwrap();
++    let was = save(&mut h.job);
++    for which in [Which::Only(vec!["wall 77".into()]), Which::But(vec!["wall 77".into()]), Which::Only(vec![]), Which::But(vec![])] {
++        assert!(take(&mut h.job, &mut c, &which).is_err());
++        assert_eq!(save(&mut h.job), was);
++    }
++    let mut j = again(&mut h.job);
++    let done = take(&mut j, &mut c, &Which::Only(vec![h.run.clone()])).unwrap();
++    assert_eq!((done.taken.len(), done.left.len()), (1, 1));
++    assert_eq!(done.list.changes[done.taken[0]].path, h.run);
++    let done = take(&mut h.job, &mut c, &Which::But(vec![h.run.clone()])).unwrap();
++    assert_eq!(done.list.changes[done.taken[0]].path, h.wall);
++}
++
++#[test]
++fn a_plain_copy_is_compared_by_name_and_says_so_and_a_thing_it_lacks_is_kept() {
++    let mut h = house();
++    let mut plain = again(&mut h.job);
++    let added = ed::walls(&mut h.job, &h.level, &h.w6, &[[0.0, 9.0], [4.0, 9.0]], false, ed::Top::Height("8 ft"), K).unwrap().remove(0);
++    ed::move_by(&mut plain, &h.run, 0.0, 1.0, K).unwrap();
++    let done = take(&mut h.job, &mut plain, &Which::All).unwrap();
++    assert!(done.list.from.is_none() && done.list.lines().join("\n").contains("compared by name and kind"));
++    assert_eq!((done.taken.len(), done.left.len()), (1, 1));
++    assert!(h.job.find(&added).is_some());
++}
++
++#[test]
++fn what_is_not_a_copy_of_this_job_is_one_line() {
++    let mut h = house();
++    let mut other = Job::new("Another job (not a real one)", "test", "2026-12-24T00:00:00Z");
++    let mut others = sent(&mut other);
++    for c in [&mut other, &mut others] {
++        let why = compare(&mut h.job, c).unwrap_err();
++        assert!(why.contains("is not a copy of this job") && !why.contains('\n'), "{why}");
++        assert!(take(&mut h.job, c, &Which::All).is_err());
++    }
++    // A heading a later version might write: said in one line, and the file still opens and saves as it was.
++    let mut v: Value = serde_json::from_str(&copy_for(&mut h.job, "Reyes Plumbing").unwrap()).unwrap();
++    v["header"][COPIED_FROM] = serde_json::json!({ "job": 7 });
++    let mut odd = load(&v.to_string()).unwrap().0;
++    let why = compare(&mut h.job, &mut odd).unwrap_err();
++    assert!(!why.contains('\n') && !why.is_empty(), "{why}");
++    assert_eq!(serde_json::from_str::<Value>(&save(&mut odd)).unwrap()["header"][COPIED_FROM], v["header"][COPIED_FROM]);
++}
++
++#[test]
++fn who_is_working_is_said_once_and_read_back() {
++    let w = Who::new(" Ana  Ruiz ", "plumbing").unwrap();
++    let s = w.signed("laser", "2026-12-25");
++    assert_eq!(s, "laser, Ana Ruiz, plumbing, 2026-12-25");
++    assert_eq!(w.signed(&s, "2026-12-25"), s);
++    assert_eq!(w.signed("", "2026-12-25"), "", "a source not given is still asked for");
++    assert_eq!(signer(&s), Some(w));
++    assert_eq!(signer("laser"), None);
++    assert_eq!(signer("2026-12-25"), None);
++    for (n, t) in [("", "plumbing"), ("Ana Ruiz", " "), ("Ana, Ruiz", "plumbing"), ("Ana Ruiz", "a;b")] {
++        assert!(Who::new(n, t).is_err());
++    }
++    assert_eq!(division_of_words("Reyes Plumbing"), Some(Division::Mechanical));
++    assert_eq!(division_of_words("electrician"), Some(Division::Electrical));
++    assert_eq!(division_of_words("Ott and Sons"), None);
++}
+diff --git a/demos/README.md b/demos/README.md
+index b66ce48..7f6fa66 100644
+--- a/demos/README.md
++++ b/demos/README.md
+@@ -79,6 +79,7 @@ demos/madeof.sh          # a line says what it is made of, and the price list pr
+ demos/typed.sh           # a price typed on a line prices its material where the material has none (call 392; demos/typed.md): every line made of it follows, typed again it is the line's own, $0 is never the material's, the unit is the material's, a job saved before reads as it was
+ demos/yard.sh            # the yard's sheet out and back (call 389, M5b; demos/yard.md): the sheet to quote has a Price column and comes back by import prices, our own price list under a yard's name gives the yard only what it changed, two rows at two prices are both named, a list's $0.00 is not a price and a typed one stands, the recap counts the lines at $0.00
+ demos/bids.sh            # a bid request out and bids back (call 440, contract 440S1; demos/bids.md): one division's every line with none of our prices or hours, bids by the row and by one Total, rows Not priced, what is refused, a job edited in between, the bids beside the Estimate, and no figure of the estimate moved
++demos/copyback.sh        # a copy of the job sent to another party and brought back (contract 379C; demos/copyback.md): who is working said in each source, what differs with the job cost of each, taken or left, both changed, one name on two things, a plain copy, and what is not a copy of this job
+ demos/samplejob.sh       # the sample whole house made the way a job is made (call 399; demos/samplejob.md): sixteen --assembled prices it from the starter's assemblies and a made-up list of three made-up yards and the estimator's own, every Material line made of a material of the price list, labor in hours, the yard's sheet in bought units, five typed prices back and pricing the job
+ demos/starterrows.sh     # the starter's rows a yard can quote (call 402, contract 402L; demos/starterrows.md): from an empty job, the starter's 43 assemblies; a framed floor with no Floor framing line; Interior partition, 2x6 for a wet wall; paint ordered by the gallon and weather barrier, underlayment and vapor barrier by the roll, whole ones, at a maker's coverage, Assumed and sourced; sixteen unmoved
+ demos/unitprice.sh       # a price on the yard's sheet says per what (call 410, contract 410Y; demos/unitprice.md): the column headed "Unit price"; a row's total typed for its price is taken and said; a price ten times the one it replaces, or a tenth of it, is said; a list headed "Price" lands the same; the profit row says what it is on
+diff --git a/demos/copyback.md b/demos/copyback.md
+new file mode 100644
+index 0000000..5c6e2a3
+--- /dev/null
++++ b/demos/copyback.md
+@@ -0,0 +1,68 @@
++# demos/copyback.sh: a copy of the job comes back (contract 379C)
++
++Everything is made up. The program is driven at the command line from an empty job.
++
++## The house, and its price by hand
++
++One level, 8 ft. Four outside walls, 20 ft by 10 ft, with nothing priced on them. A partition 8 ft long
++("wall 5"). A water heater from the starter items (22 in wide, Assumed). A pipe run of 10 ft, (2, 2) to (12, 2).
++
++| line | how much | at | comes to |
++|---|---|---|---|
++| Partition framing, on wall 5 | 8 ft × 8 ft = 64 SF | $4.00 | $256.00 |
++| Water heater, set | 1 | $1,450.00 | $1,450.00 |
++| Copper pipe, installed | 10 LF | $9.50 | $95.00 |
++| **job cost** | | | **$1,801.00** |
++
++Overhead 10 %, and profit 10 % on cost and overhead: the price is 1.21 times the job cost, **$2,179.21**.
++
++## Part 1: the plumber's copy
++
++`buildos copy house.json plumber.json --for "Reyes Plumbing"`. The house's own file does not change by a byte.
++
++In the copy, by Ana Ruiz, plumbing (`buildos me`):
++
++* a lavatory is set down at (3, 8), with a line of $620.00;
++* the pipe run is moved 1 ft north, to (2, 3) to (12, 3): as long as it was, so its $95.00 stands;
++* the water heater is measured: 20 in wide.
++
++In the job meanwhile: wall 5 is moved 1 ft north, and the same water heater is measured at 24 in.
++
++| | in four words | job cost with it taken | without |
++|---|---|---|---|
++| Lavatory | added | 1,801 + 620 = $2,421.00 | $1,801.00 |
++| the pipe run | changed | $1,801.00 | $1,801.00 |
++| the water heater's width | both changed: 24 in and 20 in | not taken | |
++| wall 5 | the job's own: not listed | | |
++
++1 added, 0 removed, 1 changed, 1 both changed. With all taken: job cost $2,421.00, price
++2,421 × 1.21 = **$2,929.41**. The heater set down follows its item and is not listed a second time. `compare` changes neither file.
++
++`take --but "Water heater, 50 gal"`: the lavatory and the run are in the job, each source says it was taken from
++the copy and by whom it was drawn; the heater is 24 in as the job has it; wall 5 is where the job moved it (0, 7);
++the job cost is $2,421.00 by `estimate`; `check` passes. Taken a second time, nothing is left but the heater.
++
++## Part 2: one name on two things, one removed, one gone
++
++A second copy, of the house as it was. In the copy: a lavatory at (3, 8), $620.00; the pipe run removed. In the job: another
++lavatory at (15, 3), $700.00.
++
++* job cost now: 1,801 + 700 = $2,501.00
++* the copy's lavatory is another thing, and comes in as **Lavatory 2**: $2,501 + 620 = $3,121.00
++* the run removed: 2,501 − 95 = $2,406.00
++* both: 2,501 + 620 − 95 = **$3,026.00**
++
++`--only "Lavatory"` takes the one and says the run is left: $3,121.00. Then `--all`: $3,026.00, and no third lavatory.
++
++A thing the copy changed and the job has since removed is **both changed** and is left.
++
++## Part 3: what is not a copy of this job
++
++* a job saved without `copy` is compared by name and kind, and says so; what it lacks is taken only when it is named;
++* another job is refused in one line, by `compare` and by `take`, and the job is not changed;
++* a name that is nothing in the list is refused, and nothing is taken.
++
++## Part 4: who is working
++
++With no name kept, a source is what was typed. With one kept, `laser` becomes `laser, Ana Ruiz, plumbing, <the day>`.
++The name is in neither file's heading, only on what was changed.
+diff --git a/demos/copyback.sh b/demos/copyback.sh
+new file mode 100755
+index 0000000..9294442
+--- /dev/null
++++ b/demos/copyback.sh
+@@ -0,0 +1,174 @@
++#!/usr/bin/env bash
++# A copy of the job goes out to another party and comes back: who is working, what differs, each change taken or left
++# (contract 379C; the figures are worked by hand in demos/copyback.md). Made up from end to end.
++# Run from the repository root:  demos/copyback.sh
++set -euo pipefail
++cd "$(dirname "$0")/.."
++if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos; fi
++P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"
++T="$(mktemp -d)"
++trap 'rm -rf "$T"' EXIT
++export BUILDOS_ME="$T/me.txt"     # the name kept for this run, not the one of whoever runs it
++cd "$T"
++K=(--status Known --source "made-up plan")
++M=(--status Known --source "made-up price")
++DAY="$(date -u +%F)"
++fail() { echo "FAIL: $*"; exit 1; }
++says() { grep -qF -- "$1" <<<"$2" || { echo "$2"; fail "not said: $1"; }; echo "    $1"; }
++never() { ! grep -qF -- "$1" <<<"$2" || { echo "$2"; fail "said, and should not be: $1"; }; }
++cost() { "$P" estimate "$1" | awk '/^  Job cost/ {print $3}'; }
++is() { [ "$2" = "$3" ] || fail "$1: got $2, wanted $3"; printf '    %-46s %s\n' "$1" "$2"; }
++refused() { local want="$1" out; shift
++  if out="$("$@" 2>&1)"; then fail "accepted: $*"; fi
++  grep -qF -- "$want" <<<"$out" || { echo "$out"; fail "the refusal does not say: $want"; }
++  [ "$(wc -l <<<"$out")" = 1 ] || { echo "$out"; fail "a refusal of more than one line"; }
++  echo "    refused: $out"
++}
++value() { # file, path, part, value: what the saved job holds
++  python3 - "$@" <<'PY'
++import json, sys
++d = next((x for x in json.load(open(sys.argv[1]))["data"] if x["path"] == sys.argv[2]), None)
++print("gone" if d is None else json.dumps(d["attributes"][sys.argv[3]][sys.argv[4]][sys.argv[5]]))
++PY
++}
++
++echo "== The house =="
++"$P" new house.json "Copy back (not a real job)" >/dev/null
++"$P" level house.json ground --elevation "0 ft" --height "8 ft" "${K[@]}" >/dev/null
++"$P" type house.json wall "wall 6 in" --thickness "6 in" "${K[@]}" >/dev/null
++"$P" type house.json pipe "pipe 3/4 in" --round "3/4 in" "${K[@]}" >/dev/null
++"$P" system house.json "cold water" "Domestic Cold Water" >/dev/null
++"$P" wall house.json level-0002 type-0003 --points "0,0 20,0 20,10 0,10" --closed --height "8 ft" "${K[@]}" >/dev/null
++W5="$("$P" wall house.json level-0002 type-0003 --points "0,6 8,6" --height "8 ft" "${K[@]}" | grep -o 'wall-[0-9]*')"
++RUN="$("$P" run house.json level-0002 pipe type-0004 --points "2,2 12,2" --height "1 ft" --system system-0005 "${K[@]}" | grep -o 'pipe-[0-9]*')"
++"$P" import items house.json starter >/dev/null
++LAV="$("$P" items house.json | sed -n 's/.*Lavatory \[\(type-[0-9]*\)\].*/\1/p')"
++WH="$("$P" items house.json | sed -n 's/.*Water heater, 50 gal \[\(type-[0-9]*\)\].*/\1/p')"
++HEATER="$("$P" place house.json level-0002 "$WH" --at "16,6" "${K[@]}" | grep -o '^equipment-[0-9]*')"
++priced() { # file, thing, line, quantity, price, cost type, division
++  "$P" line "$1" "$2" "$3" "$4" --cost-type "$6" --division "$7" >/dev/null
++  "$P" set "$1" "$2" unit_cost "$5" --line "$3" "${M[@]}" >/dev/null
++}
++priced house.json "$W5" "Partition framing" face_area 4 material 6
++priced house.json "$HEATER" "Water heater, set" 1 1450 subcontract 15
++priced house.json "$RUN" "Copper pipe, installed" true_length 9.50 subcontract 15
++"$P" set house.json job-0001 overhead 10 "${K[@]}" >/dev/null
++"$P" set house.json job-0001 profit 10 "${K[@]}" >/dev/null
++is "job cost, by hand 256 + 1,450 + 95" "$(cost house.json)" '$1,801.00'
++cp house.json asitwas.json
++
++echo; echo "== 1. The plumber's copy =="
++OUT="$("$P" copy house.json plumber.json --for "Reyes Plumbing")"
++says "a copy for Reyes Plumbing" "$OUT"
++cmp -s house.json asitwas.json || fail "making a copy changed the job"
++"$P" check plumber.json >/dev/null || fail "the copy does not check"
++refused "is already there" "$P" copy house.json plumber.json --for "Reyes Plumbing"
++is "nothing changed yet: job cost of the copy" "$(cost plumber.json)" '$1,801.00'
++says "0 added, 0 removed, 0 changed, 0 both changed" "$("$P" compare house.json plumber.json)"
++
++"$P" me "Ana Ruiz" "plumbing"
++L1="$("$P" place plumber.json level-0002 "$LAV" --at "3,8" "${K[@]}" | grep -o '^fixture-[0-9]*')"
++priced plumber.json "$L1" "Lavatory, set" 1 620 subcontract 15
++"$P" move plumber.json "$RUN" --by "0,1" "${K[@]}" >/dev/null
++"$P" measure plumber.json "$WH" width "20 in" --source "laser" >/dev/null
++is "the measurement says who" "$(value plumber.json "$WH" pl::item width source)" "\"laser, Ana Ruiz, plumbing, $DAY\""
++"$P" me none >/dev/null
++"$P" move house.json "$W5" --by "0,1" "${K[@]}" >/dev/null
++"$P" measure house.json "$WH" width "24 in" --source "tape" >/dev/null
++is "with no name kept, a source is as typed" "$(value house.json "$WH" pl::item width source)" '"tape"'
++
++cp house.json h.json; cp plumber.json p.json
++OUT="$("$P" compare house.json plumber.json)"; echo "$OUT"
++cmp -s house.json h.json && cmp -s plumber.json p.json || fail "compare changed a file"
++says "Reyes Plumbing" "$OUT"
++says "added     Lavatory ($L1)" "$OUT"
++says 'job cost with it $2,421.00, without $1,801.00' "$OUT"
++says "(2, 2) to (12, 2) ft; in the copy (2, 3) to (12, 3) ft" "$OUT"
++says 'job cost with it $1,801.00, without $1,801.00' "$OUT"
++says "both changed  Water heater, 50 gal ($WH), width" "$OUT"
++says "laser, Ana Ruiz, plumbing, $DAY" "$OUT"
++says "1 added, 0 removed, 1 changed, 1 both changed" "$OUT"
++says 'job cost $1,801.00 now, $2,421.00 with all taken' "$OUT"
++says 'price $2,179.21 now, $2,929.41 with all taken' "$OUT"
++never "wall 5" "$OUT"
++never "$HEATER" "$OUT"
++
++echo "-- taken, but the heater"
++refused "is not in the list" "$P" take house.json plumber.json --but "Water heeter"
++cmp -s house.json h.json || fail "a refused take changed the job"
++OUT="$("$P" take house.json plumber.json --but "Water heater, 50 gal")"; echo "$OUT"
++says "taken     Lavatory" "$OUT"
++says "both changed  Water heater, 50 gal" "$OUT"
++says 'the job cost was $1,801.00 and is now $2,421.00' "$OUT"
++is "job cost by the estimate" "$(cost house.json)" '$2,421.00'
++is "the run" "$(value house.json "$RUN" pl::segment line value)" "[[2.0, 3.0], [12.0, 3.0]]"
++says "taken from the copy (Reyes Plumbing)" "$(value house.json "$RUN" pl::segment line source)"
++says "Ana Ruiz, plumbing, $DAY" "$(value house.json "$RUN" pl::segment line source)"
++is "the heater, as the job has it" "$(value house.json "$WH" pl::item width value)" "24.0"
++is "wall 5, where the job moved it" "$(value house.json "$W5" pl::wall line value)" "[[0.0, 7.0], [8.0, 7.0]]"
++"$P" check house.json || fail "check"
++cmp -s plumber.json p.json || fail "take changed the copy"
++cp house.json h.json
++OUT="$("$P" take house.json plumber.json --all)"
++says "nothing to take" "$OUT"
++cmp -s house.json h.json || fail "a second take changed the job"
++
++echo; echo "== 2. One name on two things, one removed, one gone =="
++cp asitwas.json house.json
++"$P" copy house.json second.json --for "Reyes Plumbing" >/dev/null
++A="$("$P" place second.json level-0002 "$LAV" --at "3,8" "${K[@]}" | grep -o '^fixture-[0-9]*')"
++priced second.json "$A" "Lavatory, set" 1 620 subcontract 15
++"$P" remove second.json "$RUN" >/dev/null
++B="$("$P" place house.json level-0002 "$LAV" --at "15,3" "${K[@]}" | grep -o '^fixture-[0-9]*')"
++priced house.json "$B" "Lavatory, set" 1 700 subcontract 15
++is "job cost, by hand 1,801 + 700" "$(cost house.json)" '$2,501.00'
++OUT="$("$P" compare house.json second.json)"; echo "$OUT"
++says "comes in as Lavatory 2" "$OUT"
++says 'job cost with it $3,121.00, without $2,501.00' "$OUT"
++says "removed   pipe" "$OUT"
++says 'job cost with it $2,406.00, without $2,501.00' "$OUT"
++says 'job cost $2,501.00 now, $3,026.00 with all taken' "$OUT"
++OUT="$("$P" take house.json second.json --only "Lavatory")"; echo "$OUT"
++says "left      " "$OUT"
++is "job cost with the lavatory" "$(cost house.json)" '$3,121.00'
++"$P" take house.json second.json --all >/dev/null
++is "job cost with both" "$(cost house.json)" '$3,026.00'
++is "the job's own lavatory stands where it did" "$(value house.json "$B" pl::placed at value)" "[15.0, 3.0]"
++[ "$("$P" show house.json | grep -c '  Lavatory .*\[fixture\]')" = 2 ] || fail "not two lavatories"
++"$P" check house.json || fail "check"
++cp asitwas.json house.json
++"$P" copy house.json third.json --for "Reyes Plumbing" >/dev/null
++"$P" move third.json "$RUN" --by "0,1" "${K[@]}" >/dev/null
++"$P" remove house.json "$RUN" >/dev/null
++OUT="$("$P" compare house.json third.json)"
++says "both changed  pipe" "$OUT"
++says "not in the job now" "$OUT"
++says "nothing to take" "$("$P" take house.json third.json --all)"
++
++echo; echo "== 3. What is not a copy of this job =="
++cp asitwas.json house.json; cp asitwas.json plain.json
++"$P" move plain.json "$RUN" --by "0,1" "${K[@]}" >/dev/null
++B="$("$P" place house.json level-0002 "$LAV" --at "15,3" "${K[@]}" | grep -o '^fixture-[0-9]*')"
++OUT="$("$P" compare house.json plain.json)"
++says "compared by name and kind" "$OUT"
++says "0 added, 1 removed, 1 changed, 0 both changed" "$OUT"
++OUT="$("$P" take house.json plain.json --all)"
++says "left      Lavatory ($B)" "$OUT"
++[ "$(value house.json "$B" pl::placed at value)" = "[15.0, 3.0]" ] || fail "a thing the job added was taken off"
++"$P" new other.json "Another job (not a real one)" >/dev/null
++"$P" copy other.json othercopy.json --for "Reyes Plumbing" >/dev/null
++cp house.json h.json
++refused "is not a copy of this job" "$P" compare house.json othercopy.json
++refused "is not a copy of this job" "$P" compare house.json other.json
++refused "is not a copy of this job" "$P" take house.json othercopy.json --all
++refused "say what to take" "$P" take house.json plain.json
++cmp -s house.json h.json || fail "a refusal changed the job"
++
++echo; echo "== 4. Who is working =="
++says "no name is kept" "$("$P" me)"
++"$P" me "Ana Ruiz" "plumbing" >/dev/null
++says "Ana Ruiz, plumbing" "$("$P" me)"
++never "Ana Ruiz" "$(cat asitwas.json)"
++refused "a name and a trade" "$P" me "Ana Ruiz"
++
++echo; echo "demos/copyback.sh: all as worked by hand"
+diff --git a/docs/SPEC.md b/docs/SPEC.md
+index dccb520..9a472b2 100644
+--- a/docs/SPEC.md
++++ b/docs/SPEC.md
+@@ -167,6 +167,24 @@ valid IFCX.
+ * **Numbers are 64-bit.** Each entered length is in the unit it carries (section 2.1).
+   Derived lengths and areas are in LF, SF and SQ.
+ 
++### A copy sent to another party
++
++One optional value of the header, `copiedFrom`, is written by `buildos copy <job> <file> --for
++"<party>"` and by nothing else (contract 379C). A job without it reads and saves exactly as before,
++and a program that does not know it keeps it.
++
++```
++"copiedFrom": { "job", "started", "title", "made", "for",
++                "asItWas": { "<path>": "<marks>" } }
++```
++
++`job` and `started` are the job's own `id` and `timestamp`, `made` when the copy was made and `for`
++the party. `asItWas` has each thing of the job as it stood then: a run of marks, 20 characters to a
++value (8 say which value, 12 what it was). They tell a value changed in the copy from one changed in
++the job since. No price or size is written in them, but they are not a lock: a price taken out of a
++copy by hand could be found again by trying prices against its mark. It is about a seventh more file. With `asItWas` a thing is known by its path; a saved job without `copiedFrom` is
++compared by name and kind, and `compare` says so.
++
+ ### Nothing is dropped quietly
+ 
+ | Where an unknown key is | What happens |
+diff --git a/docs/using.md b/docs/using.md
+index 668cabb..95e64bf 100644
+--- a/docs/using.md
++++ b/docs/using.md
+@@ -184,6 +184,26 @@ The IFC model carries every value's status and source with it (what is Assumed h
+ still said to be Assumed there), and the command lists what a building model has no
+ place for. A scan of the building (a PLY point cloud, as a phone's LiDAR scanner writes) comes in with `import scan <job> <scan.ply> --level <level>`: it is cut 4 ft above its floor into a sheet under that level, to scale and in the scan's own place, to trace over as any sheet is; it is taken as metres with z up unless `--units ft` or `--up y` says otherwise, and everything from it is Assumed. An estimate written as CSV reads back in with `import prior`. `estimate <job> by-item` reads the estimate as an estimator writes it: each item once, with how many places it is in, under its division. What is to verify in the field goes out as a sheet to print with `export vif <job> <out.xlsx or out.csv>`, or Field list under Write out in the window.
+ 
++## Send a copy to another party, and take it back
++
++```
++buildos me "Ana Ruiz" "plumbing"                      # who is working on this machine: said in the source of each change from then on; `me` alone says who, `me none` forgets
++buildos copy job.json plumber.json --for "Reyes Plumbing"   # a copy to send: it says which job it was made from, when and for whom
++buildos compare job.json plumber.json                 # what the copy added, removed and changed, and the job cost with each taken
++buildos take job.json plumber.json --all              # or --only "Lavatory" "pipe 1", or --but "Water heater, 50 gal"
++```
++
++The copy is the whole job, prices with it. `compare` changes neither file. It lists the party's
++own division first and then the others, each change with what the job has, what the copy has, who
++made it and when, and the job cost with it and without. **both changed** is a value the job has
++changed too since the copy was made: `take` never picks between the two; set the right one by hand.
++A thing the copy named as the job has since named another comes in under the next free name, and
++the list says so. What is taken says in its source whose copy it came from. Anything left is
++listed with why. Where two things have one name, name the one meant by its number
++(`fixture-0012`). A job saved under another name without `copy` can be compared too, by name and
++kind: what it lacks is then left in the job unless `--only` names it, since the job may have added
++it. The name kept by `me` is on the machine only, never in a job but in the sources it signs.
++
+ ## Assemblies, and pricing
+ 
+ An assembly is everything priced on one thing: a wall's framing, sheathing, siding,
