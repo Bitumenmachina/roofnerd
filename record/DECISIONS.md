@@ -21974,3 +21974,60 @@ Contracts 462A (A1 to A8), 462R (B), 462V (C), 462M (D), 462K (E), 462W
 (F). A9 goes to the builder of 440S1d. The expectations that move with A
 (`demos/allowance.md` and the tests of call 456 that end an allowance by
 pricing its lines) move by this call and no other.
+
+## Call 464: a first takeoff, cold, in the window: what the estimator found, ruled (2026-12-25)
+
+A cloud judge, briefed as a veteran estimator, took a public scanned
+plan from an empty job to files written out, on 72105b06, reading no
+source and no demonstration (`record/research/judgment-firstjob-1225.md`,
+both halves). His answer to the deliverable's item 10: the takeoff, yes,
+in an afternoon; the estimate, no. No crash, no hang; every quantity
+held by hand but one.
+
+**A. A wall's finish is measured on its face** (the one figure that did
+not hold: siding 822.11 SF where the outside face is 836.8; the slab
+goes to the outside of the wall since call 455 and the siding did not).
+A wall has an outside face and an inside face, each with its own length
+and area, the outside running to the outside corner. Cladding,
+sheathing, wrap and veneer are on the outside face; board and paint on
+each inside face; plates and studs stay on the wall's line. The takeoff
+says which face a figure is on. The starter's lines move to it, and the
+samples with them. Contract 464F.
+
+**B. Labor is priced by a crew's rate, once.** He found 129 labor lines
+each wanting a production rate and a dollar rate: about 258 entries. A
+labor line carries its trade and its production rate from its assembly
+(the starter's rates arrive Assumed and say where from); the job holds a
+table of crew rates by trade, the estimator's own, written out and
+brought back with the rest; one rate prices every line of that trade,
+and a rate on a line stands over it. A price list's row by the hour
+that names a trade sets that crew's rate. Contract 464L.
+
+**C. The road to a price is on the screen.** A price typed in By item's
+"Not priced" cell prices that item on every line; the price and "N
+lines not priced" open the list of them; "Price it" is open as soon as
+anything has lines; while lines are not priced the price reads as so
+far, and a division with nothing in it says so beside it; a change that
+adds lines with no price says how many (brick put on a wall made the
+house cheaper, and the message did not say why); the step names the
+yard's road: the supplier's list out, priced, back in. Contract 464P.
+
+**D. What is written out is in the names on the screen.** Wall 1, never
+wall-0117, on every sheet; the field's list gives the size as drawn; a
+supplier's note counts the walls and does not list them; no quote is
+asked on a row of nothing; windows and doors go to the yard by size;
+what is bought whole is on the screen's recap as it is in the workbook.
+Contract 464X.
+
+**E. The tools** (after contract 452E is in): a door is moved along its
+wall; Move says a distance can be typed and never "moved by nothing";
+Measure opens its field in sight and takes a length (with contract
+462M); a roof has its overhang, its gable or hip and its eave from the
+walls; a room's name; the open-room message names Room line; the page
+list shows each sheet; Face on a scan. Contract 464W, written when 452E
+lands.
+
+**F. The words** he listed go to the one pass of words, with the words
+judge's list.
+
+The README's test line and its time were mended in 89c648df.
