@@ -45,7 +45,9 @@ cargo build                         # the first build is about 15 minutes on fou
 cargo run -p buildos-app          # a new job, job.json, in the model window and the sheet window
 ```
 
-The tests are not needed to run the program. `cargo test --workspace` (the model, the
+The window needs a screen (on a machine with none, `xvfb-run -a cargo run -p buildos-app`
+gives it one that is not seen). The first `cargo run` of each program builds a few
+minutes more. The tests are not needed to run the program. `cargo test --workspace` (the model, the
 command line, the window's crate) takes about an hour and a half on four cores and
 prints little while it works.
 

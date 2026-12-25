@@ -23,3 +23,6 @@ demos/captured/
 # crates/plans and demos/plans, which are the program's own, are not caught by /plans/.
 *.local.json
 /plans/
+# the jobs the README's own lines write at the root
+/house.json
+/job.json
