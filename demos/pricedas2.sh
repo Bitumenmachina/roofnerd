@@ -145,7 +145,9 @@ check m5b "$([ "$(all "$OUT" "rooms are priced as" "Room, hardwood floor")" = ye
 shows() { local X="$1" J="$2"; { "$X" show "$J" 2>&1; for t in $(grep -oE 'type-[0-9]{4}' <(cat "$J") | sort -u); do "$X" show "$J" "$t" 2>&1; done; } | sed -E "${3:-}" | sha256sum | cut -c1-16; }
 # A floor laid by its walls says which line of them it is measured to (contract 452C2): the cottage's floor has one value more, center lines,
 # Assumed, so the job counts 199 Assumed and not 198. With that value taken back out, the mark is as it was.
-EDGE='/~ edge +center lines$/d; /floor 1 edge: center lines/d; s/199 ([Aa])ssumed/198 \1ssumed/'
+# The job's own count (call 473, contract 473O) leaves out the 65 starter materials nothing here buys: in the building 12 Known,
+# 199 Assumed, 65 Unknown became 4, 177, 0, and those 8, 22 and 65 are the tables'. Nothing else of the cottage's show moved.
+EDGE='/~ edge +center lines$/d; /floor 1 edge: center lines/d; s/199 ([Aa])ssumed/198 \1ssumed/; s/177 assumed/176 assumed/'
 "$P" sample "$T/sample.json" >/dev/null 2>&1
 SUM1="$(shows "$P" "$T/plain.json")"; SUM2="$(shows "$P" "$T/sample.json")"
 if [ -n "${BUILDOS_OLD:-}" ]; then
@@ -154,7 +156,7 @@ if [ -n "${BUILDOS_OLD:-}" ]; then
 else
   # The cottage's mark was 7edf8891d0e57c43 (before call 385).
   SUM0="$(shows "$P" "$T/plain.json" "$EDGE")"
-  check m5c "$([ "$SUM1" = "bda157e953684d8d" ] && [ "$SUM0" = "ae0b5460b79f22d5" ] && [ "$SUM2" = "abe1c2cbba0c2bb0" ] && echo yes || echo no)" "no rule said, whole and type by type (sha256 begins): cottage $SUM1 (the mark is bda157e953684d8d: contract 452C2 made the floor's edge a row of show, and call 409 changed the job's id, its first line; 08b2ee452ad6464d with 452C2 alone; without the value that says what its floor is measured to $SUM0, which is call 409's own mark, b469ed6a6abdda80 before it; 803216f6434cdaf9 before contract 410D added two assemblies and two materials and gave a plane's sheathing its waste; 51ff7986b45f4bd9 before call 433 showed an ordered-at in full, 8ce072f6a280bdcd before contract 411D, cf2840bf9974c11d before contract 410C, 66312e3e85d381f8 before contract 410B, 921f28dbadf97a35 before call 410, 993d91f7bca1b547 before call 402), sample house $SUM2 (was ee255ce516be8694 before call 409)"
+  check m5c "$([ "$SUM1" = "c8af37f19f47054a" ] && [ "$SUM0" = "2a9ce523fe76398f" ] && [ "$SUM2" = "abe1c2cbba0c2bb0" ] && echo yes || echo no)" "no rule said, whole and type by type (sha256 begins): cottage $SUM1 (the mark is c8af37f19f47054a; bda157e953684d8d before contract 473O counted the job apart from its tables: contract 452C2 made the floor's edge a row of show, and call 409 changed the job's id, its first line; 08b2ee452ad6464d with 452C2 alone; without the value that says what its floor is measured to $SUM0, which was ae0b5460b79f22d5 before contract 473O, call 409's own mark, b469ed6a6abdda80 before it; 803216f6434cdaf9 before contract 410D added two assemblies and two materials and gave a plane's sheathing its waste; 51ff7986b45f4bd9 before call 433 showed an ordered-at in full, 8ce072f6a280bdcd before contract 411D, cf2840bf9974c11d before contract 410C, 66312e3e85d381f8 before contract 410B, 921f28dbadf97a35 before call 410, 993d91f7bca1b547 before call 402), sample house $SUM2 (was ee255ce516be8694 before call 409)"
 fi
 
 # ---- m6. One thing is said to be priced one way ----
