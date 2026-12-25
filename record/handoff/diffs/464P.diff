@@ -1,5 +1,5 @@
 diff --git a/crates/app/src/clusters.rs b/crates/app/src/clusters.rs
-index 800a32c..cbef3b0 100644
+index 800a32c..240f136 100644
 --- a/crates/app/src/clusters.rs
 +++ b/crates/app/src/clusters.rs
 @@ -419,10 +419,24 @@ pub fn price_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sna
@@ -8,10 +8,10 @@ index 800a32c..cbef3b0 100644
          let counts = format!("{} Known, {} Assumed, {} Unknown", view::figure(known as f64, 0), view::figure(assumed as f64, 0), view::figure(unknown as f64, 0));
 +        let built = snap.pricing.as_ref().map(|p| p.not_priced.iter().map(|x| x.1).sum::<usize>()).filter(|n| *n > 0);
 +        let unpriced = snap.estimate.as_ref().map(|e| e.job_cost.left_out.len()).filter(|n| *n > 0);
-+        // The price and what it leaves out are one control: it opens the list of what is not priced (call 464, C). With nothing to price
-+        // they are words, as before. (Its padding is taken back by its margin: the cluster stands as wide as it did.)
++        // The price and what it leaves out are one control: it opens the list of what is not priced (call 464, C). With nothing waiting
++        // for a price they are words, as before: there is no list to open, and the window holds no more to press (VISUAL.md G2). (Its padding is taken back by its margin: the cluster stands as wide as it did.)
 +        let mut whole = bar.spawn(theme::rounded(Node { align_items: AlignItems::Center, column_gap: px(10.0), min_height: px(28.0), padding: UiRect::horizontal(px(6.0)), margin: UiRect::horizontal(px(-6.0)), flex_shrink: 0.0, ..default() }, theme::BUTTON_RADIUS));
-+        if priced || built.is_some() {
++        if unpriced.is_some() || built.is_some() {
 +            whole.insert((BackgroundColor(Color::NONE), theme::Washed, named("Job price")));
 +            on_click(&mut whole, crate::sheet::open_not_priced);
 +        }
