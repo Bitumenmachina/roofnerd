@@ -242,6 +242,9 @@ fn a_clash_that_comes_known_is_said_and_a_wild_row_is_refused_by_the_sheet() {
     let r = ed::runs(&mut job, &g, Kind::Pipe, &t, &[[0.0, 0.0], [10.0, 0.0]], "7 ft", None, TRACED).unwrap().remove(0);
     let table = |job: &mut Job, reference: &str, found: &str| -> (Vec<Vec<String>>, Vec<usize>) {
         let mut rows = fieldsheet::make(job).table();
+        // By the thing's number since call 464 part D.
+        let (thing, value) = reference.split_once(' ').unwrap();
+        let reference = format!("{} {value}", thing.rsplit('-').next().unwrap().parse::<u32>().unwrap());
         let mut hit = 0;
         for row in rows.iter_mut().filter(|row| row[9] == reference) {
             row[6] = found.to_string();
@@ -270,7 +273,11 @@ fn the_sheet_says_what_to_write_and_how_many_a_type_stands_for() {
     assert!(wall.is_none_or(|r| r.to_do.contains("If not, write its length as taped")), "{wall:?}");
     let unknown = sheet.rows.iter().find(|r| r.how_sure == Status::Unknown && r.reference.ends_with(" type")).expect("a run nobody knew the type of");
     assert!(unknown.to_do.contains("Write the name of the type it is") && !unknown.to_do.contains("Write same"), "{}", unknown.to_do);
-    for r in sheet.rows.iter().filter(|r| r.reference.starts_with("type-")) {
+    // Since call 464 part D a reference has the thing's number: which are types is asked of the job.
+    let names = buildos_world::names_out::Names::of(&mut job);
+    let types: Vec<_> = sheet.rows.iter().filter(|r| names.path(r.reference.split(' ').next().unwrap()).starts_with("type-")).collect();
+    assert!(!types.is_empty(), "the sample's types are on the sheet");
+    for r in types {
         assert!(r.to_do.contains("It stands for "), "{}: {}", r.reference, r.to_do);
     }
     // A sheet read again asks nothing it did not: the list is the one it was made from.

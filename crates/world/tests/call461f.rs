@@ -31,7 +31,15 @@ fn bring(job: &mut Job, table: &[Vec<String>]) -> Result<Brought, Vec<String>> {
     fieldsheet::bring(job, table, &(1..=table.len()).collect::<Vec<_>>(), "s.csv", false)
 }
 
+/// A value's reference as the sheet has it since call 464 part D: the thing's number, and never its place in the file.
+fn by_number(reference: &str) -> String {
+    let (thing, rest) = reference.split_once(' ').unwrap();
+    let number: u32 = thing.rsplit('-').next().unwrap().parse().unwrap();
+    format!("{number} {rest}")
+}
+
 fn fill(table: &mut [Vec<String>], reference: &str, found: &str) {
+    let reference = by_number(reference);
     let row = table.iter_mut().find(|r| r[9] == reference).unwrap_or_else(|| panic!("no row {reference}"));
     row[6] = found.to_string();
     row[7] = "JM".to_string();
@@ -163,7 +171,7 @@ fn two_rows_for_one_value_are_both_left_and_the_rest_are_taken() {
     let mut table = fieldsheet::make(&mut m.0).table();
     let height = format!("{} level height", m.1);
     fill(&mut table, &height, "8 ft 10 in");
-    let mut twice = table.iter().find(|r| r[9] == height).unwrap().clone();
+    let mut twice = table.iter().find(|r| r[9] == by_number(&height)).unwrap().clone();
     twice[6] = "8 ft 11 in".to_string();
     table.push(twice);
     fill(&mut table, &format!("{} type", m.4), "same");

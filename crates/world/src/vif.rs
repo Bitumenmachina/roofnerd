@@ -778,21 +778,24 @@ impl Question {
 }
 
 /// The list as a sheet a person takes to the job: one row a question, largest dollars
-/// first, with a box to tick and a blank for what was found. Text only: it is printed,
+/// first, with a box to tick, the size as drawn and a blank for what was found. Text only: it is printed,
 /// written on, and typed back in at the window.
 pub fn field_list(job: &mut Job) -> Vec<Vec<String>> {
-    question_rows(&vif(job))
+    let list = vif(job);
+    question_rows(job, &list)
 }
 
-fn question_rows(list: &Vif) -> Vec<Vec<String>> {
-    let mut rows = vec![vec!["Done".to_string(), "Riding on it".to_string(), "Where".to_string(), "What".to_string(), "What to do".to_string(), "As found".to_string()]];
-    for q in &list.questions {
+fn question_rows(job: &mut Job, list: &Vif) -> Vec<Vec<String>> {
+    let names = crate::names_out::Names::of(job);
+    let mut rows = vec![vec!["Done".to_string(), "Riding on it".to_string(), "Where".to_string(), "What".to_string(), "What to do".to_string(), "As drawn".to_string(), "As found".to_string()]];
+    for (q, drawn) in list.questions.iter().zip(crate::names_out::as_drawn(job, &names, list)) {
         rows.push(vec![
             "[  ]".to_string(),
             q.dollars.map(view::money).unwrap_or_else(|| "no dollars".to_string()),
-            q.where_said(),
-            q.what(),
-            q.to_do(),
+            names.said(&q.where_said()),
+            names.said(&q.what()),
+            names.said(&q.to_do()),
+            drawn,
             String::new(),
         ]);
     }
@@ -804,12 +807,13 @@ fn question_rows(list: &Vif) -> Vec<Vec<String>> {
 /// estimate counted once.
 pub fn verify_sheet(job: &mut Job) -> (Vec<Vec<String>>, usize) {
     let list = vif(job);
-    let mut rows = question_rows(&list);
+    let mut rows = question_rows(job, &list);
+    let names = crate::names_out::Names::of(job);
     // The clashes that are findings stay on the sheet: nothing to measure, and one of the two has to move.
     for q in &list.findings {
-        rows.push(vec!["Finding".to_string(), q.dollars.map(view::money).unwrap_or_else(|| "no dollars".to_string()), q.where_said(), q.what(), q.to_do(), String::new()]);
+        rows.push(vec!["Finding".to_string(), q.dollars.map(view::money).unwrap_or_else(|| "no dollars".to_string()), names.said(&q.where_said()), names.said(&q.what()), names.said(&q.to_do()), String::new(), String::new()]);
     }
-    let foot = |said: String| vec![String::new(), String::new(), String::new(), String::new(), said, String::new()];
+    let foot = |said: String| vec![String::new(), String::new(), String::new(), String::new(), names.said(&said), String::new(), String::new()];
     if !list.questions.is_empty() {
         rows.push(foot(list.once_said()));
     }

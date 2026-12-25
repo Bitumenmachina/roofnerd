@@ -322,3 +322,19 @@ u22's "Unit price" beside "Price/M" sets the same price there, and fails on the 
 `crates/world/tests/call410.rs`) take a far price, which is now held: each is brought in with `--take-far` and holds its
 figures and notes as before, and u21 and u23 show the rest; u12a's last line reads `moved most:`, and the same in
 `crates/cli/tests/call410.rs` u12.
+
+## Since call 464 part D: windows and doors by size
+
+The yard's sheet asks for a window or a door by its size, and leaves out what the job has none of. The sample's 17 window
+units are six sizes (4 + 4 + 4 + 2 + 2 + 1) and its 8 interior doors two (4 + 4), so its sheet has 59 - 2 + 6 + 2 = **65**
+rows where the points above say 59, and these follow:
+
+- **u8a** the doors are two rows of 4 EA; both at $2,500.00 is one price for them, as before.
+- **u11a, u15** the rows with no price: 65 - 2 = **63**; and 65 - 3 = **62** (the doors' two rows and the studs), 3 rows
+  with a figure under "Price".
+- **u19a** the shed has no openings, so its header, sill and corner board come to 0 and are not asked for: 21 - 3 = **18**.
+- **u21, u28** the eighth row of 1 is the one window of its size, $1,080.00 to $1,188.00: set **8**, held 65 - 8 = **57**, the
+  job cost +$3,219.93 + $108.00 = **+$3,327.93**. The three that moved most are the same three.
+- **u23** a row's total is its size's: windows (16 + 16 + 16 + 4 + 4 + 1) x $1,188.00 where it was 17 x 17 x $1,188.00,
+  -$275,616.00; doors (16 + 16) x $341.00 where it was 8 x 8 x $341.00, -$10,912.00: $63,974,925.83 becomes
+  **$63,688,397.83**. Set: 57 + 6 window sizes + the doors once = **64**; far notes 50 + 5 + 1 = **56**.

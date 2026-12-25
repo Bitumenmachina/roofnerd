@@ -22,6 +22,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::building::clash;
+use crate::names_out::Names;
 use crate::editing::{self, measure::AGREE_FT, Reading};
 use crate::value::Status;
 use crate::{file, units, view, vif, Cost, Job, Justify};
@@ -45,8 +46,9 @@ pub struct Row {
     pub how_sure: Status,
     /// What rides on the question the value belongs to; None when nothing priced does.
     pub dollars: Option<f64>,
-    /// Which value of which thing: `wall-0001 level height`, or for a quantity typed on a line
-    /// `wall-0001 "Gypsum board" measured`.
+    /// Which value of which thing, by the thing's number: `1 level height`, or for a quantity typed on a line
+    /// `1 "Gypsum board" measured`. (A sheet written before call 464 has the thing's path in place of its number, and is
+    /// read back the same.)
     pub reference: String,
 }
 
@@ -122,30 +124,32 @@ impl Target {
     }
 }
 
-fn reference_of(t: &Target) -> String {
+fn reference_of(t: &Target, names: &Names) -> String {
+    let path = names.number(t.path());
     match t {
-        Target::Value { path, label } => format!("{path} {label}"),
-        Target::Line { path, line, name } => format!("{path} \"{line}\" {name}"),
+        Target::Value { label, .. } => format!("{path} {label}"),
+        Target::Line { line, name, .. } => format!("{path} \"{line}\" {name}"),
     }
 }
 
-fn parse_reference(text: &str) -> Result<Target, String> {
+fn parse_reference(text: &str, names: &Names) -> Result<Target, String> {
     let text = text.trim();
-    let bad = || format!("{text:?} is not a reference this program wrote (a thing, then the value: wall-0001 level height)");
+    let bad = || format!("{text:?} is not a reference this program wrote (a thing, then the value: 1 level height)");
     let (path, rest) = text.split_once(' ').ok_or_else(bad)?;
     let rest = rest.trim();
     if path.is_empty() || rest.is_empty() {
         return Err(bad());
     }
+    let path = names.path(path);
     if let Some(inner) = rest.strip_prefix('"') {
         let end = inner.rfind("\" ").ok_or_else(bad)?;
         let (line, name) = (&inner[..end], inner[end + 2..].trim());
         if name.is_empty() {
             return Err(bad());
         }
-        return Ok(Target::Line { path: path.to_string(), line: line.to_string(), name: name.to_string() });
+        return Ok(Target::Line { path, line: line.to_string(), name: name.to_string() });
     }
-    Ok(Target::Value { path: path.to_string(), label: rest.to_string() })
+    Ok(Target::Value { path, label: rest.to_string() })
 }
 
 /// What the job holds for one value now.
@@ -242,6 +246,7 @@ pub(crate) fn notes_said(label: &str, source: &str) -> Vec<String> {
 pub fn make(job: &mut Job) -> Sheet {
     let list = vif::vif(job);
     let values = Values::of(job);
+    let names = Names::of(job);
     let mut rows = Vec::new();
     let mut left = Vec::new();
     for q in &list.questions {
@@ -309,7 +314,7 @@ pub fn make(job: &mut Job) -> Sheet {
             };
             // What the field has said of it already goes out with it.
             let to_do = std::iter::once(to_do).chain(notes_said(label, &has.source)).collect::<Vec<_>>().join(" ");
-            rows.push(Row { where_said: where_said.clone(), what: what.clone(), to_do, had: has.text, how_sure: has.status, dollars: q.on_value(label), reference: reference_of(&target) });
+            rows.push(Row { where_said: where_said.clone(), what: what.clone(), to_do: names.said(&to_do), had: names.said(&has.text), how_sure: has.status, dollars: q.on_value(label), reference: reference_of(&target, &names) });
             made += 1;
         }
         if made == 0 {
@@ -728,14 +733,15 @@ pub fn bring(job: &mut Job, table: &[Vec<String>], numbers: &[usize], name: &str
     let (c_by, c_on, c_had, c_how) = (column(heading, "Measured by"), column(heading, "On"), column(heading, "The job has"), column(heading, "How sure"));
     let cell = |row: &Vec<String>, c: Option<usize>| c.and_then(|c| row.get(c)).map(|s| s.trim().to_string()).unwrap_or_default();
 
+    let names = Names::of(job);
     let mut refused: Vec<String> = Vec::new();
     let mut blank = 0;
     let mut filled: Vec<Filled> = Vec::new();
     // Which rows are filled for each value: where two are, neither is taken, for nothing says which is right.
     let mut rows_for: BTreeMap<String, Vec<usize>> = BTreeMap::new();
     for (i, row) in table.iter().enumerate().skip(head + 1).filter(|(_, row)| !cell(row, Some(c_found)).is_empty()) {
-        if let Ok(t) = parse_reference(&cell(row, Some(c_ref))) {
-            rows_for.entry(reference_of(&t)).or_default().push(numbers.get(i).copied().unwrap_or(i + 1));
+        if let Ok(t) = parse_reference(&cell(row, Some(c_ref)), &names) {
+            rows_for.entry(reference_of(&t, &names)).or_default().push(numbers.get(i).copied().unwrap_or(i + 1));
         }
     }
     for (i, row) in table.iter().enumerate().skip(head + 1) {
@@ -751,14 +757,14 @@ pub fn bring(job: &mut Job, table: &[Vec<String>], numbers: &[usize], name: &str
             refused.push(format!("row {number}: not taken: \"{found}\" has no reference: it cannot be told which value it measures"));
             continue;
         }
-        let target = match parse_reference(&reference) {
+        let target = match parse_reference(&reference, &names) {
             Ok(t) => t,
             Err(why) => {
                 refused.push(format!("row {number}: not taken: \"{found}\": {why}"));
                 continue;
             }
         };
-        let key = reference_of(&target);
+        let key = reference_of(&target, &names);
         if let Some(other) = rows_for.get(&key).and_then(|all| all.iter().find(|n| **n != number)) {
             refused.push(format!("row {number} ({key}) not taken: \"{found}\" measures the same value as row {other}; one row for each value"));
             continue;
@@ -797,10 +803,10 @@ pub fn bring(job: &mut Job, table: &[Vec<String>], numbers: &[usize], name: &str
             _ => None,
         };
         let status = status_said(has.status);
-        let unchanged = stamp.as_ref().is_some_and(|(h, k)| h.split_whitespace().collect::<Vec<_>>() == has.text.split_whitespace().collect::<Vec<_>>() && k.eq_ignore_ascii_case(status));
+        let unchanged = stamp.as_ref().is_some_and(|(h, k)| names.said(h).split_whitespace().collect::<Vec<_>>() == names.said(&has.text).split_whitespace().collect::<Vec<_>>() && k.eq_ignore_ascii_case(status));
         let (reading, agrees_now) = match &found {
             // Marked Known since at the very figure the sheet went out with (this sheet brought in before, or another hand): the same again.
-            Found::Same => (None, has.status == Status::Known && f.had.as_ref().is_some_and(|h| h.split_whitespace().eq(has.text.split_whitespace()))),
+            Found::Same => (None, has.status == Status::Known && f.had.as_ref().is_some_and(|h| names.said(h).split_whitespace().eq(names.said(&has.text).split_whitespace()))),
             Found::Note(_) => (None, false),
             Found::Length(text, to) => (Some((text.clone(), *to)), agrees(&has, text)),
         };
@@ -809,7 +815,7 @@ pub fn bring(job: &mut Job, table: &[Vec<String>], numbers: &[usize], name: &str
         if has.status == Status::Known && agrees_now && !matches!(found, Found::Same) {
             reading = None;
         }
-        let how_said = |had: &str| format!("the sheet had {had} and the job has {}, {status} ({})", has.text, has.source);
+        let how_said = |had: &str| format!("the sheet had {had} and the job has {}, {status} ({})", names.said(&has.text), has.source);
         if !(unchanged || agrees_now || anyway) {
             let had = match &stamp {
                 Some((h, k)) => format!("{h}, {k}"),

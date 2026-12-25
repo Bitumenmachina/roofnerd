@@ -255,15 +255,15 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
         // a row of the sheet come back whose quantity is not it is said. Only for the sheet to quote, whose quantities are
         // the job's.
         let job_quantity: std::collections::HashMap<(String, String), (String, String)> = if quote_sheet && quantity_at.is_some() {
-            let ours = crate::export::values(&crate::export::lens_out(job, crate::export::Lens::Supplier));
-            let head = ours.iter().position(|r| r.first().map(String::as_str) == Some("What to quote")).unwrap_or(ours.len());
-            ours.iter().skip(head + 1).take_while(|r| r.iter().any(|c| !c.is_empty())).filter(|r| r.len() > 2).map(|r| ((check::plain_name(&r[0]), list_unit(&r[2]).to_lowercase()), (r[1].clone(), r[2].clone()))).collect()
+            yard_quantities(job)
         } else {
             Default::default()
         };
         // The quantity the job's yard's sheet writes, for the held line's "it reads like the row's total" (contract 410Y4
         // point 1): the same as `job_quantity`, worked for any list, once, where a held row needs it.
         let mut yard_quantity: Option<std::collections::HashMap<(String, String), (String, String)>> = if job_quantity.is_empty() { None } else { Some(job_quantity.clone()) };
+        // A size's row of the sheet to quote is set against its own quantity: the name has a row for each size (call 464 part D).
+        let sized_row = |row: &[String]| quantity_at.filter(|_| quote_sheet).and_then(|at| row.get(at)).filter(|q| list_figure(q).is_ok()).map(|q| (q.clone(), cols.cell(row, "unit").to_string()));
         // A money column not read beside the price read ("Price" beside "Unit price"): a row with no price and a figure
         // there is said, once for all of them (call 416 point 3).
         let other_price: Option<usize> = cols.overruled.get("price").and_then(|v| v.first().copied());
@@ -392,10 +392,16 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
         // supplier's own list says that (call 390, Y4).
         let ours_back = as_ours.contains(&AsOurs::Unchanged) || as_ours.contains(&AsOurs::FilledIn);
         let mut typed_over = 0usize;
+        // Windows and doors priced by their size on the sheet to quote: read apart, and no row below (call 464 part D).
+        let sized = match how.as_ref().filter(|_| quote_sheet) {
+            Some(how) => super::sizes::by_size(job, &super::sizes::Sheet { rows, cols: &cols, numbers, supplier, how, take_far }, &mut out),
+            None => Default::default(),
+        };
+        had_none += sized.had_none;
         let mut two_prices: std::collections::HashMap<(String, Option<String>, String), Vec<(usize, Option<f64>)>> = std::collections::HashMap::new();
         for (i, row) in rows.iter().enumerate().skip(cols.row + 1) {
             let typed = cols.cell(row, "price");
-            if cols.cell(row, "material").is_empty() || (quote_sheet && typed.is_empty()) {
+            if cols.cell(row, "material").is_empty() || (quote_sheet && typed.is_empty()) || sized.rows.contains(&i) {
                 continue;
             }
             if !typed.is_empty() && keyed[i].1.is_none() {
@@ -404,7 +410,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
             two_prices.entry(keyed[i].0.clone()).or_default().push((row_number(numbers, i), keyed[i].1));
         }
         two_prices.retain(|_, priced| priced.iter().any(|(_, p)| *p != priced[0].1));
-        for (i, row) in rows.iter().enumerate().skip(cols.row + 1) {
+        for (i, row) in rows.iter().enumerate().skip(cols.row + 1).filter(|(i, _)| !sized.rows.contains(i)) {
             let number = row_number(numbers, i);
             let mut skip = |why: String| out.not_used.push((number, why));
             let name = cols.cell(row, "material");
@@ -584,7 +590,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
                     if let (Some((c, by)), Some(x)) = (held_at.first().cloned(), price) {
                         let by = if by.is_empty() { unit.clone() } else { by };
                         if let Some(far) = far_from(x, c) {
-                            let q = quantity_for(job, &mut yard_quantity, name, &unit);
+                            let q = quantity_for(job, &mut yard_quantity, name, &unit).or_else(|| sized_row(row));
                             let words = with(held_said(name, x, c, &by, "the job's", far, q.as_ref()), &converted);
                             if !take_far {
                                 out.held.push(words);
@@ -717,7 +723,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
                 _ => None,
             };
             if let (Some(far), Some((c, label)), Some(x), false) = (far_by, compared.as_ref(), price, take_far) {
-                let q = quantity_for(job, &mut yard_quantity, name, &unit);
+                let q = quantity_for(job, &mut yard_quantity, name, &unit).or_else(|| sized_row(row));
                 let whom = whose.as_ref().map(|s| format!("{known} from {s}")).unwrap_or_else(|| known.clone());
                 out.held.push(with(held_said(&whom, x, *c, &by, label, far, q.as_ref()), &converted));
                 continue;
@@ -1173,12 +1179,12 @@ fn with(said: String, converted: &Option<String>) -> String {
 /// Which way a price lies far from the one it is compared with: twice it or more, or half of it or less (contract 410Y2
 /// point 2; the two bounds unchanged by contract 410Y4).
 #[derive(Clone, Copy, PartialEq)]
-enum Far {
+pub(super) enum Far {
     Up,
     Down,
 }
 
-fn far_from(x: f64, c: f64) -> Option<Far> {
+pub(super) fn far_from(x: f64, c: f64) -> Option<Far> {
     if !(c > 0.0 && x > 0.0) {
         return None;
     }
@@ -1192,7 +1198,7 @@ fn far_from(x: f64, c: f64) -> Option<Far> {
 }
 
 /// The note a far price taken carries (call 410 point 4, contract 410Y2 point 2): what it was, and which way.
-fn far_note(name: &str, x: f64, was: f64, by: &str, far: Far) -> String {
+pub(super) fn far_note(name: &str, x: f64, was: f64, by: &str, far: Far) -> String {
     let way = if far == Far::Up { "twice it or more" } else { "half of it or less" };
     format!("{name}: {} was {}: {way}; check the unit", dollars(x, by), dollars(was, by))
 }
@@ -1221,7 +1227,7 @@ fn part_said(r: f64) -> String {
 /// A held row, as it is said (contract 410Y4 point 1): `Stud, 2x6: $6,500.00/EA is 949 times the job's $6.85/EA`, or `1/12
 /// of`, `40% of`; and where the price over the row's quantity on the job's yard's sheet is within a tenth of the price it is
 /// compared with, `; it reads like the row's total (389 x $7.54)`.
-fn held_said(whom: &str, x: f64, c: f64, by: &str, label: &str, far: Far, quantity: Option<&(String, String)>) -> String {
+pub(super) fn held_said(whom: &str, x: f64, c: f64, by: &str, label: &str, far: Far, quantity: Option<&(String, String)>) -> String {
     let how = if far == Far::Up { format!("{} times", times_said(x / c)) } else { part_said(c / x) };
     let mut said = format!("{whom}: {} is {how} {label} {}", dollars(x, by), dollars(c, by));
     if let Some((q, _)) = quantity {
@@ -1236,13 +1242,23 @@ fn held_said(whom: &str, x: f64, c: f64, by: &str, label: &str, far: Far, quanti
     said
 }
 
+/// The quantity the job's yard's sheet writes for each material and unit, and that unit as it writes it. A window or a door
+/// on a row for each size has no one row to be set against, and is not in it (call 464 part D).
+fn yard_quantities(job: &mut Job) -> std::collections::HashMap<(String, String), (String, String)> {
+    let ours = crate::export::values(&crate::export::lens_out(job, crate::export::Lens::Supplier));
+    let head = ours.iter().position(|r| r.first().map(String::as_str) == Some("What to quote")).unwrap_or(ours.len());
+    let mut of = std::collections::HashMap::new();
+    for r in ours.iter().skip(head + 1).take_while(|r| r.iter().any(|c| !c.is_empty())).filter(|r| r.len() > 2) {
+        of.entry((check::plain_name(&r[0]), list_unit(&r[2]).to_lowercase())).and_modify(|q| *q = None).or_insert_with(|| Some((r[1].clone(), r[2].clone())));
+    }
+    of.into_iter().filter_map(|(k, q)| Some((k, q?))).collect()
+}
+
 /// The quantity the job's yard's sheet writes for a material in a unit, and that unit as it writes it: worked once for a
 /// list, where a held row asks (`cache`), from the same sheet `export supplier` writes.
 fn quantity_for(job: &mut Job, cache: &mut Option<std::collections::HashMap<(String, String), (String, String)>>, name: &str, unit: &str) -> Option<(String, String)> {
     if cache.is_none() {
-        let ours = crate::export::values(&crate::export::lens_out(job, crate::export::Lens::Supplier));
-        let head = ours.iter().position(|r| r.first().map(String::as_str) == Some("What to quote")).unwrap_or(ours.len());
-        *cache = Some(ours.iter().skip(head + 1).take_while(|r| r.iter().any(|c| !c.is_empty())).filter(|r| r.len() > 2).map(|r| ((check::plain_name(&r[0]), list_unit(&r[2]).to_lowercase()), (r[1].clone(), r[2].clone()))).collect());
+        *cache = Some(yard_quantities(job));
     }
     cache.as_ref().and_then(|m| m.get(&(check::plain_name(name), list_unit(unit).to_lowercase()))).cloned()
 }

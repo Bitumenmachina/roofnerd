@@ -778,6 +778,14 @@ impl Job {
         cost.lines[at].made_of.clone()
     }
 
+    /// A price put on one cost line as the line's own (call 385), whether or not the material it was made of has one: a window
+    /// of one size, priced on the yard's sheet by its size (call 464 part D).
+    pub(crate) fn set_line_price(&mut self, path: &str, line: &str, price: f64, status: Status, source: &str) -> Result<(), String> {
+        let e = self.find(path).ok_or_else(|| format!("no element {path}"))?;
+        let kind = *self.world.get::<Kind>(e).ok_or_else(|| format!("{path} has no kind"))?;
+        self.set_line_value(e, path, kind, "unit_cost", Some(line), Some(&format!("{price}")), &[], status, source).map(|_| ())
+    }
+
     /// Tie a cost line to a material of the price list (call 385): it is ordered and priced as the material is, and what
     /// it had of its own (a price, an "ordered at") is dropped, each said as it was. A name the price list does not have
     /// is refused.

@@ -20,6 +20,7 @@ use std::fmt::Write as _;
 use crate::building::{forms, placements, Discipline, Placement, Shape};
 
 use crate::export::{lens_out_for, read_ref, things_sure, Lens, Out, OutSheet};
+use crate::names_out::Names;
 use crate::owner::Row;
 use crate::value::Status;
 use crate::vif::{self, Question};
@@ -206,13 +207,15 @@ fn supplier(job: &mut Job, set: &mut Set) -> Result<(), String> {
 fn subcontractor(job: &mut Job, division: Option<Division>, set: &mut Set) -> Result<(), String> {
     let cut = division.map(|d| d.number().to_string());
     let sheets = lens_out_for(job, Lens::Subcontractor, cut.as_deref(), None)?;
+    // A Ref has the thing's number (call 464 part D); the house on the page finds it by its place in the job.
+    let names = Names::of(job);
     let sheet = Read::of(&sheets[0]);
     set.open("Scope", "scope");
     set.count(sheet.rows.iter().map(|r| sheet.sure(r)));
     set.none_yet(sheet.rows.len());
     // One division's page opens on that division's work: the viewer is told which things its rows are on.
     if division.is_some() {
-        set.work = sheet.rows.iter().filter_map(|r| read_ref(&sheet.said(r, "Ref")).map(|(path, _)| path)).collect();
+        set.work = sheet.rows.iter().filter_map(|r| read_ref(&sheet.said(r, "Ref")).map(|(on, _)| names.path(&on))).collect();
     }
     let by_division = grouped(&sheet.rows, |r| sheet.said(r, "Division"));
     for (title, rows) in &by_division {
@@ -231,7 +234,7 @@ fn subcontractor(job: &mut Job, division: Option<Division>, set: &mut Set) -> Re
                     sure: sheet.sure(r),
                     note: sheet.said(r, "Note"),
                     also: [if work == "new work" { String::new() } else { work }, sheet.said(r, "System")].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", "),
-                    at: read_ref(&reference).map(|(path, _)| vec![path]).unwrap_or_default(),
+                    at: read_ref(&reference).map(|(on, _)| vec![names.path(&on)]).unwrap_or_default(),
                     reference,
                     ..Cells::default()
                 };

@@ -258,13 +258,14 @@ fn u11_a_price_that_is_a_formula_with_no_figure_saved_is_named() {
     let b = tables::prices_in_book(&mut job, &rows, Some(&numbers), &[(stud, price_at)], None, false, Some(known())).unwrap();
     assert_eq!(b.done, ["Wall sheathing: $21.40/sheet becomes $22.00/sheet"]);
     assert_eq!(b.not_used, [(9, NO_FIGURE.to_string())]);
-    assert!(b.notes.contains(&"57 rows have no price: nothing is set for them".to_string()), "{:?}", b.notes);
+    // The sheet has 65 rows since call 464 part D (windows and doors by size): 65 less the studs and the sheathing.
+    assert!(b.notes.contains(&"63 rows have no price: nothing is set for them".to_string()), "{:?}", b.notes);
     assert!(near(material(&mut job) - before, 48.44));
     // Where none is said to be a formula with no figure, the same rows go as they always have.
     let mut job = sample::house_assembled();
     let b = tables::prices_in_book(&mut job, &rows, Some(&numbers), &[], None, false, Some(known())).unwrap();
     assert!(b.not_used.is_empty(), "{:?}", b.not_used);
-    assert!(b.notes.contains(&"58 rows have no price: nothing is set for them".to_string()), "{:?}", b.notes);
+    assert!(b.notes.contains(&"64 rows have no price: nothing is set for them".to_string()), "{:?}", b.notes);
 }
 
 // ---------------------------------------------------------------- contract 410Y3: headings by rule, and what a price had
@@ -335,8 +336,9 @@ fn u15_a_figure_under_the_column_not_read_is_said_once() {
     let b = bring(&mut job, &sheet, None, known());
     assert!(b.done.is_empty(), "{:?}", b.done);
     let said: Vec<&String> = b.notes.iter().filter(|n| n.contains("a unit price was wanted")).collect();
-    assert_eq!(said, ["2 rows have a figure under \"Price\" and none under \"Unit price\": not read; a unit price was wanted"]);
-    assert!(b.notes.contains(&"57 rows have no price: nothing is set for them".to_string()), "{:?}", b.notes);
+    assert_eq!(said, ["3 rows have a figure under \"Price\" and none under \"Unit price\": not read; a unit price was wanted"]);
+    // 65 rows since call 464 part D, the interior doors on two of them: 65 - 3.
+    assert!(b.notes.contains(&"62 rows have no price: nothing is set for them".to_string()), "{:?}", b.notes);
 }
 
 #[test]

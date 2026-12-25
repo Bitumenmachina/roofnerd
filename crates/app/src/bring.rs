@@ -374,7 +374,7 @@ pub fn write_out(doc: &mut Doc, what: crate::model::WriteOut) {
             // for what was found (call 117: the list could not leave the window).
             WriteOut::Field => {
                 let (rows, n) = buildos_world::vif::verify_sheet(&mut doc.job);
-                let tab = buildos_sheets::Tab { name: "Field list".into(), rows: rows.iter().map(|r| r.iter().map(|c| if c.is_empty() { buildos_sheets::Cell::Empty } else { buildos_sheets::Cell::Text(c.clone()) }).collect()).collect(), head: 0, widths: vec![6.0, 14.0, 24.0, 44.0, 52.0, 30.0] };
+                let tab = buildos_sheets::Tab { name: "Field list".into(), rows: rows.iter().map(|r| r.iter().map(|c| if c.is_empty() { buildos_sheets::Cell::Empty } else { buildos_sheets::Cell::Text(c.clone()) }).collect()).collect(), head: 0, widths: vec![6.0, 14.0, 24.0, 44.0, 52.0, 28.0, 30.0] };
                 wrote(&buildos_sheets::xlsx_of(&export::title(&doc.job), &[tab])?)?;
                 Ok(if n == 0 && rows.len() > 1 { format!("Wrote {shown}, beside the job: no VIF is left. It has the clashes that are Known.") } else if n == 0 { format!("Wrote {shown}, beside the job: the VIF list is empty, so it has its headings and no rows.") } else { format!("Wrote {shown}, beside the job: {n} VIF, the most dollars first, each with where it is, what to do, a box to tick and a blank for what was found. Print it, take it to the job, and type what was measured back in here.") })
             }

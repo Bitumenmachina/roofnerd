@@ -87,7 +87,8 @@ is r2 "$(row "$J" type-0005)" '~$1,005.00, 2 lines' "on the door's type:"
 is r2 "$(row "$J" wall-0007)" '~$540.00, 1 line' "on wall 2:"
 "$P" export field-sheet "$J" "$T/f.csv" >/dev/null
 rides() { python3 -c 'import csv,sys
-rows=list(csv.reader(open(sys.argv[1]))); print(next(r[5] for r in rows if len(r) > 9 and r[9] == sys.argv[2]))' "$T/f.csv" "$1"; }
+thing, value = sys.argv[2].split(" ", 1); ref = str(int(thing.rsplit("-", 1)[1])) + " " + value  # by its number since call 464
+rows=list(csv.reader(open(sys.argv[1]))); print(next(r[5] for r in rows if len(r) > 9 and r[9] == ref))' "$T/f.csv" "$1"; }
 is r2 "$(rides "door-0008 type")" '$1,005.00' "the field sheet, the door's type:"
 is r2 "$(rides "door-0008 center, along the wall")" 'no dollars' "the field sheet, its center:"
 is r2 "$(rides "door-0008 sill")" 'no dollars' "the field sheet, its sill:"

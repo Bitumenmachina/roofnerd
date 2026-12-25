@@ -27,14 +27,15 @@ barrier; Batt insulation; Lap siding; Corner board; Gypsum board; Paint) and
   still says none of our prices are in it. The same for `quote.xlsx`.
 - **y1, the yard's sheet comes back.** On a copy of `quote.csv` the yard has
   typed: Wall sheathing 19.10, Gypsum board 13.90, Lap siding 4.05, Paint 0,
-  Brick ties and flashing 0.42; seven rows left empty. `import prices <job>
+  Brick ties and flashing 0.42; eight rows left empty. `import prices <job>
   back.csv --supplier "North Yard" --status Assumed --source "made-up quote"`:
   - 3 quotes taken, each North Yard's, Assumed, "made-up quote"; the job had
     no price for the three and takes North Yard's (call 108), and says so;
   - Paint: $0.00 is not a quote: not taken, its row named;
   - Brick ties and flashing: the job has no material of that name: its row
     named, not taken;
-  - 7 rows North Yard did not quote: one line with the count. No quote of
+  - 8 rows North Yard did not quote (13 less those five; Corner board, Header and
+    Sill, at 0 LF, are no rows: call 464 D): one line with the count. No quote of
     "no price" is set for them: `price list` shows no North Yard row on Batt
     insulation, and Paint has no price and no quote.
   - The sheet's "How sure" is the quantity's: the three quotes are Assumed
@@ -259,7 +260,8 @@ remain"), so y14's Notes move to the words of y17.
   the room's floor area: the row reads `no quantity`, Unknown, Note `2 of its
   lines have no quantity: living room, office`.
   A part of nothing is not written (call 419 point 3): in y17 the two walls
-  have no opening, so "Header" is 0 LF and its Note is empty on either mark.
+  have no opening, so "Header" is 0 LF; since call 464 D it is no row, and is named
+  under the list as none on the job.
 - **y19, a counter's units.** A small job of one material, "Stock", bought by
   the unit, ordered at 250 SF to the unit to the exact amount (the price list
   written out, "Whole ones only" typed no, brought back), two lines on the job
@@ -463,12 +465,13 @@ them, the line's formula and waste worked here), every price made up.
   (45 / 44.0226 - 1) = $23.07; underlayment paper $226.88 x (4 / 3.9117 - 1) = $5.12;
   concrete $3,899.68 x (25 / 24.6816 - 1) = $50.31; joint tape $46.94 x (10 / 9.7819 - 1)
   = $1.05: `Bought whole ~+$506.31   14 materials sold whole; not in the price`. The
-  yard's sheet still has 59 rows to quote.
+  yard's sheet still has 59 rows to quote (65 since call 464 D, here and in y12 and y20: the
+  17 window units are six sizes, a row each, and the 8 interior doors two; 59 + 5 + 1).
 - **y22e, a note many lines share is said once.** The rafters' row read the same two
-  sentences four times, a plane each; it reads `plane 1, plane 2, plane 3, plane 4: 1
+  sentences four times, a plane each; it reads `4 roof planes: 1
   piece under 6 in left out; blocking, hangers and doubled members are not in this
-  count`. The anchor bolts' four counts read `wall 1, wall 2, wall 3, wall 4: a count is
-  whole`. The joists' one place reads as it did. Notes that differ are each said. In the
+  count`. The anchor bolts' four counts read `4 walls: a count is
+  whole` (walls and planes were listed until call 464 D). The joists' one place reads as it did. Notes that differ are each said. In the
   workbook the yard's Note column wraps.
 - **Stopped first, then ruled** (call 429): the worker stopped on tape, screws and
   compound because a row holds one "ordered at" figure; the ruling is that figure worked

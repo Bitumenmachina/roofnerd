@@ -26,6 +26,8 @@ priced() { # <thing> <line> <measure> <how sure> <price>
 fill() { python3 -I - "$@" <<'PY'
 import csv, sys
 path, ref, found = sys.argv[1:4]
+thing, value = ref.split(" ", 1)
+ref = f"{int(thing.rsplit('-', 1)[1])} {value}"  # by the thing's number since call 464
 rows = list(csv.reader(open(path, newline="", encoding="utf-8")))
 hit = 0
 for r in rows[1:]:
@@ -70,7 +72,7 @@ fill "$T/visit.csv" "$U what it is" "Different unit, 4 ton"
 fill "$T/visit.csv" "$U size" "24 x 30"
 "$P" import field-sheet "$J" "$T/visit.csv" > "$T/reply.txt"
 says "$T/reply.txt" "\"Shutters\" is 6 EA, measured"
-says "$T/reply.txt" "($W \"Soffit repair\" measured) not taken: \"about 40 SF\""
+says "$T/reply.txt" "($((10#${W##*-})) \"Soffit repair\" measured) not taken: \"about 40 SF\""
 count_is "$T/reply.txt" "not taken: " 1
 says "$T/reply.txt" "noted \"Different unit, 4 ton\""
 says "$T/reply.txt" "noted \"24 x 30\""

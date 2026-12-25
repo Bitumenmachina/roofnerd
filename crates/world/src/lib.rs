@@ -46,6 +46,7 @@ pub mod lines;
 pub mod name;
 pub mod marks;
 pub mod measured;
+pub mod names_out;
 pub mod owner;
 pub mod page;
 pub mod paper;

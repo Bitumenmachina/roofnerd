@@ -110,7 +110,7 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
             flags.only(&[])?;
             let (rows, questions) = buildos_world::vif::verify_sheet(&mut job);
             let bytes = if other.to_lowercase().ends_with(".xlsx") {
-                let tab = buildos_sheets::Tab { name: "Field list".into(), rows: rows.iter().map(|r| r.iter().map(|c| if c.is_empty() { buildos_sheets::Cell::Empty } else { buildos_sheets::Cell::Text(c.clone()) }).collect()).collect(), head: 0, widths: vec![6.0, 14.0, 24.0, 44.0, 52.0, 30.0] };
+                let tab = buildos_sheets::Tab { name: "Field list".into(), rows: rows.iter().map(|r| r.iter().map(|c| if c.is_empty() { buildos_sheets::Cell::Empty } else { buildos_sheets::Cell::Text(c.clone()) }).collect()).collect(), head: 0, widths: vec![6.0, 14.0, 24.0, 44.0, 52.0, 28.0, 30.0] };
                 buildos_sheets::xlsx_of(&title(job), &[tab])?
             } else {
                 buildos_sheets::csv(&rows).into_bytes()

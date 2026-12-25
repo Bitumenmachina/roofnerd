@@ -152,9 +152,10 @@ fn u19_a_row_made_of_no_material_is_set_on_its_lines() {
     ];
     typed_many(&dir, &prices);
     let said = ok(&dir, &[&["import", "prices", "s.json", "typed.csv"][..], &K[..]].concat());
-    assert!(said.contains("  set: 21") && said.contains("  not used: 0"), "{said}");
+    // The shed has no opening: its Header, Sill and Corner board come to 0, and are not asked for (call 464 part D): 21 - 3 = 18.
+    assert!(said.contains("  set: 18") && said.contains("  not used: 0"), "{said}");
     assert!(said.contains("Base and trim: no material of that name; set on its 2 lines"), "{said}");
-    assert!(said.contains("  NOTE: 21 prices had none before them: nothing to check them against"), "{said}");
+    assert!(said.contains("  NOTE: 18 prices had none before them: nothing to check them against"), "{said}");
     // The rows' own sums, by hand in demos/unitprice.md u19: $5,752.91, a cent either way the sheet's four places.
     let cost = second_last(&said);
     let now: f64 = cost.rsplit_once("is now $").and_then(|(_, x)| x.split_whitespace().next()).map(|x| x.replace(',', "")).and_then(|x| x.parse().ok()).unwrap_or_else(|| panic!("{said}"));

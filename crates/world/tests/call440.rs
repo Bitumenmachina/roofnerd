@@ -15,6 +15,12 @@ fn request(job: &mut Job, division: Option<&str>, system: Option<&str>) -> Vec<V
     export::values(&export::lens_out_for(job, Lens::Subcontractor, division, system).unwrap())
 }
 
+/// The thing a row's Ref names: by its number since call 464 part D.
+fn on_of(job: &mut Job, reference: &str) -> String {
+    let on = export::read_ref(reference).unwrap().0;
+    buildos_world::names_out::Names::of(job).path(&on)
+}
+
 fn head(rows: &[Vec<String>]) -> usize {
     rows.iter().position(|r| r.first().is_some_and(|c| c == "Ref")).expect("a Ref column")
 }
@@ -85,7 +91,7 @@ fn a_request_cut_to_a_division_has_every_line_of_it_and_hours_read_as_the_work()
 fn a_ref_finds_its_line_after_another_is_added() {
     let mut job = assembled();
     let was: Vec<String> = body(&request(&mut job, Some("3"), None)).iter().map(|r| r[0].clone()).collect();
-    let on = was[0].split(' ').next().unwrap().to_string();
+    let on = on_of(&mut job, &was[0]);
     job.add_line(&on, "Broom finish", "1", None, false).unwrap();
     job.set_division(&on, Some("Broom finish"), Division::Concrete).unwrap();
     job.derive();
@@ -206,7 +212,8 @@ fn a_sheet_of_another_job_or_scope_is_refused_and_an_empty_request_is_not_writte
     }
     let mut other = rows.clone();
     for r in &mut other[at..at + 4] {
-        r[0] = r[0].replacen('-', "-9", 1);
+        // A thing this job does not have: its number with a 9 before it (its path was, before call 464).
+        r[0] = format!("9{}", r[0]);
     }
     assert!(bring(&mut job, &other, "Ames").unwrap_err().contains("no row of it names a line of this job"));
     let mut wrong = rows.clone();
@@ -365,7 +372,7 @@ fn a_total_of_nothing_alone_is_nothing_filled_in_and_a_whole_bid_saves_back() {
     assert_eq!(file::save(&mut back), text);
     assert!(text.contains("\"whole\": true") && bids::listed(&mut back, None).contains("-$635.00; Submitted"));
     // A line the job gains after the bid came in is not in his Total.
-    let on = export::read_ref(&rows[at][0]).unwrap().0;
+    let on = on_of(&mut back, &rows[at][0]);
     back.add_line(&on, "Wash down", "1", None, false).unwrap();
     back.set_division(&on, Some("Wash down"), Division::Masonry).unwrap();
     back.derive();
@@ -569,7 +576,7 @@ fn a_row_the_job_no_longer_has_marks_the_bid_though_he_left_it_unpriced() {
     let at = head(&rows);
     total(&mut rows, "");
     rows[at + 1][8] = "100".into();
-    let on = export::read_ref(&rows[at + 2][0]).unwrap().0;
+    let on = on_of(&mut job, &rows[at + 2][0]);
     job.remove_line(&on, "Paint, two coats").unwrap();
     job.derive();
     bring(&mut job, &rows, "Bay Interiors").unwrap();
@@ -583,7 +590,7 @@ fn a_bid_is_set_against_every_row_of_ours_that_has_a_figure() {
     let mut job = one_wall();
     let mut rows = wall_total(&mut job);
     let at = head(&rows);
-    let on = export::read_ref(&rows[at + 1][0]).unwrap().0;
+    let on = on_of(&mut job, &rows[at + 1][0]);
     // The board, 180 SF at $0.50, $90.00, is under the allowance; the paint has no price any more.
     job.set(&on, "allowance", Some("24"), Status::Assumed, "made-up").unwrap();
     job.set_on_line(&on, "unit_cost", Some("Paint, two coats"), None, Status::Unknown, "made-up").unwrap();

@@ -21,10 +21,13 @@ refused() { local want="$1"; shift; local out
   printf '    refused: %s\n' "$(head -1 <<<"$out" | cut -c1-200)"
   grep -qF -- "$want" <<<"$out" || { echo "FAIL: the refusal does not say \"$want\": $out"; exit 1; }
 }
+# (A reference is the thing's number and the value: call 464 D. `fill` is given the thing's place in the file, and finds its number.)
 # fill <csv> <reference> <as found> [by] [on]: what a person does with a pencil, or in a workbook, on a row of the sheet
 fill() { python3 -I - "$@" <<'PY'
 import csv, sys
 path, ref, found = sys.argv[1:4]
+thing, value = ref.split(" ", 1)
+ref = f"{int(thing.rsplit('-', 1)[1])} {value}"
 by = sys.argv[4] if len(sys.argv) > 4 else "JM"
 on = sys.argv[5] if len(sys.argv) > 5 else "2026-11-26"
 rows = list(csv.reader(open(path, newline="", encoding="utf-8")))
@@ -130,7 +133,7 @@ fill "$T/bad.csv" "$GROUND level height" "about nine feet"
 cp "$T/bad.csv" "$T/both.csv"
 fill "$T/both.csv" "$GROUND elevation" "same"
 "$P" import field-sheet "$J" "$T/both.csv" > "$T/out.txt"
-says "$T/out.txt" "($GROUND level height) not taken: \"about nine feet\""
+says "$T/out.txt" "($((10#${GROUND##*-})) level height) not taken: \"about nine feet\""
 says "$T/out.txt" "the price is \$615.86, as it was"
 says "$T/out.txt" "1 row taken, 1 not taken."
 fresh "$J"

@@ -70,7 +70,7 @@ async function one(browser, size, who) {
   const page = await blind.newPage(SIZES.phone);
   await page.goto('file://' + path.resolve(from, 'h-supplier.html')).catch(() => {}); await page.waitForTimeout(1800);
   const said = await page.locator('#cannot').isVisible().catch(() => false), rows = await page.locator('[data-row="quote"]').count();
-  check('b5', said && rows === 36, `where nothing can be drawn it is said (${said ? await page.locator('#cannot').textContent() : 'not said'}), and ${rows} rows read`);
+  check('b5', said && rows === 42, `where nothing can be drawn it is said (${said ? await page.locator('#cannot').textContent() : 'not said'}), and ${rows} rows read`);
   await page.screenshot({ path: `${to}/supplier-phone-no-3d.png` }).catch(() => {});
   await blind.close();
   process.exit(fails ? 1 : 0);

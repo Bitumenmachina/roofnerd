@@ -78,10 +78,10 @@ echo "== y0"
 "$P" export supplier "$J" "$T/quote.xlsx" >/dev/null 2>&1
 SHEET="$(rows "$T/quote.csv")"
 HEAD="What to quote|Quantity|Unit|How sure|Note|Unit price"
-BODY="$(awk -v h="$HEAD" 'got && /./ {print} $0 == h {got=1}' <<<"$SHEET")"
+BODY="$(awk -v h="$HEAD" 'got && !/./ {exit} got {print} $0 == h {got=1}' <<<"$SHEET")"
 N="$(grep -c . <<<"$BODY")"
 EMPTY="$(grep -cE '\|$' <<<"$BODY")"
-check y0a "$([ "$(grep -cxF "$HEAD" <<<"$SHEET")" = 1 ] && [ "$N" = 16 ] && [ "$EMPTY" = 16 ] && [ "$(has "$SHEET" "None of our prices are in this list.")" = yes ] && echo yes || echo no)" "quote.csv: headings $(grep -E '^What to quote' <<<"$SHEET"); $N rows, $EMPTY with an empty Price (by hand 16 and 16: 12, and contract 410C's compound, tape, screws and primer)"
+check y0a "$([ "$(grep -cxF "$HEAD" <<<"$SHEET")" = 1 ] && [ "$N" = 13 ] && [ "$EMPTY" = 13 ] && [ "$(has "$SHEET" "None of our prices are in this list.")" = yes ] && echo yes || echo no)" "quote.csv: headings $(grep -E '^What to quote' <<<"$SHEET"); $N rows, $EMPTY with an empty Price (by hand 13 and 13: 12, and contract 410C's compound, tape, screws and primer, less the three at 0 LF, Corner board, Header and Sill, named under it: call 464 D)"
 BOOK="$(book "$T/quote.xlsx" 2>&1)"
 check y0b "$([ "$(grep -cxF "$HEAD" <<<"$BOOK")" = 1 ] && echo yes || echo no)" "quote.xlsx: headings $(grep -E '^What to quote' <<<"$BOOK" | cut -c1-120)"
 if [ $FAILS != 0 ]; then echo; echo "yard: y0 fails, and the rest is not run"; exit 1; fi
@@ -95,7 +95,7 @@ for back in back.csv back.xlsx; do
   OUT="$("$P" import prices "$JB" "$T/$back" --supplier "North Yard" "${Q[@]}" 2>&1)"; RC=$?
   echo "$OUT" > "$T/y1-$back.txt"
   TAKEN="$(grep -cE "^    (Wall sheathing|Gypsum board|Lap siding) from North Yard: .*takes North Yard's" <<<"$OUT")"
-  check "y1a ($back)" "$([ $RC = 0 ] && [ "$TAKEN" = 3 ] && [ "$(all "$OUT" "Paint: \$0.00 is not taken" "the job has no material called \"Brick ties and flashing\"" "11 rows North Yard did not quote: nothing is set for them" 'not read: the column "How sure"')" = yes ] && echo yes || echo no)" "exit $RC; $TAKEN quotes taken (by hand 3); $(grep -F 'Paint:' <<<"$OUT" | tr -s ' ' | cut -c1-110); $(grep -F 'did not quote' <<<"$OUT" | tr -s ' ')"
+  check "y1a ($back)" "$([ $RC = 0 ] && [ "$TAKEN" = 3 ] && [ "$(all "$OUT" "Paint: \$0.00 is not taken" "the job has no material called \"Brick ties and flashing\"" "8 rows North Yard did not quote: nothing is set for them" 'not read: the column "How sure"')" = yes ] && echo yes || echo no)" "exit $RC; $TAKEN quotes taken (by hand 3); $(grep -F 'Paint:' <<<"$OUT" | tr -s ' ' | cut -c1-110); $(grep -F 'did not quote' <<<"$OUT" | tr -s ' ')"
   LIST="$("$P" price "$JB" list 2>&1)"
   BATT="$(entry "$LIST" "Batt insulation")"; PAINT="$(entry "$LIST" "Paint")"; SHEATH="$(entry "$LIST" "Wall sheathing")"
   check "y1b ($back)" "$([ "$(has "$BATT" "North Yard  has not quoted it")" = yes ] && [ "$(all "$PAINT" "estimator   ? no price" "North Yard  has not quoted it")" = yes ] && [ "$(has "$SHEATH" "North Yard  ~ \$19.10/sheet (made-up quote)")" = yes ] && echo yes || echo no)" "the price list: Batt insulation $(grep -F 'North Yard' <<<"$BATT" | tr -s ' '); Paint $(tr '\n' '|' <<<"$PAINT" | tr -s ' ' | cut -c1-120); sheathing $(grep -F 'North Yard' <<<"$SHEATH" | tr -s ' ' | tr '\n' '|')"
@@ -269,9 +269,9 @@ HEAD411="What to quote|Quantity|Unit|How sure|Note|Unit price"
 SECOND411="Quantities only, by what is bought and the unit it is bought by. Quote every row. A quantity marked Assumed can change before the order. None of our prices are in this list."
 SQ="$(rows "$T/sq.csv")"; SB="$(book "$T/sq.xlsx" 2>&1)"
 SQBODY="$(awk -v h="$HEAD411" 'got && /./ {print} $0 == h {got=1}' <<<"$SQ" | grep -vE '^Not in this list|^\|')"
-check y12a "$([ "$(grep -cxF "$HEAD411" <<<"$SQ")" = 1 ] && [ "$(grep -cxF "$HEAD411" <<<"$SB")" = 1 ] && [ "$(sed -n 2p <<<"$SQ")" = "$SECOND411" ] && [ "$(grep -c . <<<"$SQBODY")" = 59 ] && [ "$(grep -cE '\|$' <<<"$SQBODY")" = 59 ] && echo yes || echo no)" "the sample's sheet: headings $(grep -E '^What to quote' <<<"$SQ"); the workbook's $(grep -E '^What to quote' <<<"$SB"); second row \"$(sed -n 2p <<<"$SQ" | cut -c1-150)\"; $(grep -c . <<<"$SQBODY") rows, $(grep -cE '\|$' <<<"$SQBODY") with the last column empty (by hand 59 and 59: contract 410C's nine materials more, the steel ridge beam off)"
-Y0BODY="$(awk -v h="$HEAD411" 'got && /./ {print} $0 == h {got=1}' <<<"$SHEET")"
-check y12b "$([ "$(grep -cxF "$HEAD411" <<<"$SHEET")" = 1 ] && [ "$(grep -c . <<<"$Y0BODY")" = 16 ] && [ "$(grep -cE '\|$' <<<"$Y0BODY")" = 16 ] && echo yes || echo no)" "y0's sheet: $(grep -c . <<<"$Y0BODY") rows under the six headings, $(grep -cE '\|$' <<<"$Y0BODY") with the last column empty (by hand 16 and 16: 12, and contract 410C's compound, tape, screws and primer)"
+check y12a "$([ "$(grep -cxF "$HEAD411" <<<"$SQ")" = 1 ] && [ "$(grep -cxF "$HEAD411" <<<"$SB")" = 1 ] && [ "$(sed -n 2p <<<"$SQ")" = "$SECOND411" ] && [ "$(grep -c . <<<"$SQBODY")" = 65 ] && [ "$(grep -cE '\|$' <<<"$SQBODY")" = 65 ] && echo yes || echo no)" "the sample's sheet: headings $(grep -E '^What to quote' <<<"$SQ"); the workbook's $(grep -E '^What to quote' <<<"$SB"); second row \"$(sed -n 2p <<<"$SQ" | cut -c1-150)\"; $(grep -c . <<<"$SQBODY") rows, $(grep -cE '\|$' <<<"$SQBODY") with the last column empty (by hand 65 and 65: 59, and by size the 17 window units on six rows for one and the 8 interior doors on two, call 464 D)"
+Y0BODY="$(awk -v h="$HEAD411" 'got && !/./ {exit} got {print} $0 == h {got=1}' <<<"$SHEET")"
+check y12b "$([ "$(grep -cxF "$HEAD411" <<<"$SHEET")" = 1 ] && [ "$(grep -c . <<<"$Y0BODY")" = 13 ] && [ "$(grep -cE '\|$' <<<"$Y0BODY")" = 13 ] && echo yes || echo no)" "y0's sheet: $(grep -c . <<<"$Y0BODY") rows under the six headings, $(grep -cE '\|$' <<<"$Y0BODY") with the last column empty (by hand 13 and 13, as y0a)"
 echo "== y13"
 for want in "Weather barrier=3|roll|2.5039 roll worked out" "Underlayment=2|roll|1.4088 roll worked out" "Vapor barrier=1|roll|0.381 roll worked out" "Paint=34|gal|33.0479 gal worked out" "Header=198.36|LF|" "Concrete=25|CY|includes 5 % waste; 24.6816 CY worked out" "Stud, 2x6=389|EA|includes 10 % waste"; do
   name="${want%%=*}"
@@ -320,10 +320,13 @@ done
 JD="$T/demolish.json"; cp "$JX" "$JD"
 "$P" mark "$JD" "$W1" demolish --keep --status Known --source made-up >/dev/null 2>&1
 "$P" export supplier "$JD" "$T/dm.csv" >/dev/null 2>&1
-for want in "Stud, 2x6=36|EA|includes 18 EA on work existing to remain, 18 EA on work to demolish; includes 10 % waste" "Weather barrier=1|roll|includes 0.2 roll on work existing to remain, 0.2 roll on work to demolish; 0.4 roll worked out" "Lap siding=180|SF|all of it on work to demolish" "Brick ties and flashing=180|SF|all of it on work existing to remain" "Header=0|LF|"; do
+for want in "Stud, 2x6=36|EA|includes 18 EA on work existing to remain, 18 EA on work to demolish; includes 10 % waste" "Weather barrier=1|roll|includes 0.2 roll on work existing to remain, 0.2 roll on work to demolish; 0.4 roll worked out" "Lap siding=180|SF|all of it on work to demolish" "Brick ties and flashing=180|SF|all of it on work existing to remain"; do
   name="${want%%=*}"; got="$(qun "$T/dm.csv" "$name")"
   check "y17b ($name)" "$([ "$got" = "${want#*=}" ] && echo yes || echo no)" "wall 1 then to demolish: $name: $got (by hand ${want#*=})"
 done
+# A row of nothing is not asked for: it is named under the list (call 464 D).
+NONE="$(rows "$T/dm.csv" | grep -E '^Not in this list')"
+check "y17b (Header)" "$([ "$(rows "$T/dm.csv" | grep -c "^Header|")" = 0 ] && [ "$(has "$NONE" "none on the job: Header; Sill, 2x6; Corner board")" = yes ] && [ "$(has "$NONE" "Not in this list")" = yes ] && echo yes || echo no)" "Header, 0 LF: no row; under the list: $NONE"
 echo "== y18"
 SM="$T/sample-marked.json"; cp "$SJ" "$SM"
 "$P" mark "$SM" wall-0010 existing --keep --status Known --source made-up >/dev/null 2>&1
@@ -376,7 +379,7 @@ echo "== y20"
 SAID_CSV="$("$P" export supplier "$SJ" "$T/c20.csv" 2>&1)"; SAID_BOOK="$("$P" export supplier "$SJ" "$T/c20.xlsx" 2>&1)"
 NJ="$T/no-cost-type.json"; "$P" sample "$NJ" >/dev/null 2>&1
 SAID_NONE="$("$P" export supplier "$NJ" "$T/n20.csv" 2>&1)"
-check y20a "$([ "$(has "$SAID_CSV" ", 59 rows to quote")" = yes ] && [ "$(has "$SAID_BOOK" "; 59 rows to quote")" = yes ] && [ "$(has "$SAID_NONE" ", 0 rows to quote")" = yes ] && [ "$(has "$SAID_NONE" "under its headings")" = no ] && [ "$(has "$(rows "$T/n20.csv")" "Not in this list")" = yes ] && echo yes || echo no)" "the sample: $(sed "s|$T/||g" <<<"$SAID_CSV" | cut -c1-170); the workbook: $(sed "s|$T/||g" <<<"$SAID_BOOK" | cut -c1-170); a job of lines with no cost type: $(sed "s|$T/||g" <<<"$SAID_NONE" | cut -c1-170) (by hand 59, 59, 0)"
+check y20a "$([ "$(has "$SAID_CSV" ", 65 rows to quote")" = yes ] && [ "$(has "$SAID_BOOK" "; 65 rows to quote")" = yes ] && [ "$(has "$SAID_NONE" ", 0 rows to quote")" = yes ] && [ "$(has "$SAID_NONE" "under its headings")" = no ] && [ "$(has "$(rows "$T/n20.csv")" "Not in this list")" = yes ] && echo yes || echo no)" "the sample: $(sed "s|$T/||g" <<<"$SAID_CSV" | cut -c1-170); the workbook: $(sed "s|$T/||g" <<<"$SAID_BOOK" | cut -c1-170); a job of lines with no cost type: $(sed "s|$T/||g" <<<"$SAID_NONE" | cut -c1-170) (by hand 65, 65, 0)"
 FMT="$(python3 -I - "$T/c20.xlsx" <<'PY4'
 import sys, openpyxl
 ws = openpyxl.load_workbook(sys.argv[1]).worksheets[0]
@@ -475,9 +478,9 @@ done
 TAPE10="$(block "$EST21" "wall-0010" "Joint tape" | sed -n 1p | grep -oE '[0-9.]+ roll')"
 check y22f "$([ "$TAPE10" = "0.4884 roll" ] && echo yes || echo no)" "the south wall's tape on the estimate: $TAPE10 (by hand 329.99 x 0.00148 = 0.4884 roll)"
 R22="$(grep -E '^  (Material|Job cost|Overhead|Profit|PRICE|Bought whole) ' <<<"$EST21")"
-check y22d "$([ "$(all "$R22" '~$125,222.09   475 lines' '~$358,570.88' '~$35,857.09' '~$31,554.24' '~$425,982.21')" = yes ] && [ "$(grep -E '^  Bought whole ' <<<"$EST21")" = "$(recap_row "Bought whole" '~+$582.83' "16 materials sold whole; not in the price")" ] && [ "$(grep -c . <<<"$SQBODY")" = 59 ] && echo yes || echo no)" "the recap: $(tr -s ' ' <<<"$R22" | tr '\n' ';') (by hand Material \$125,222.09, job cost \$358,570.88, overhead \$35,857.09, profit \$31,554.24, PRICE \$425,982.21, Bought whole ~+\$582.83 on 16, contract 410D); $(grep -c . <<<"$SQBODY") rows to quote (59)"
+check y22d "$([ "$(all "$R22" '~$125,222.09   475 lines' '~$358,570.88' '~$35,857.09' '~$31,554.24' '~$425,982.21')" = yes ] && [ "$(grep -E '^  Bought whole ' <<<"$EST21")" = "$(recap_row "Bought whole" '~+$582.83' "16 materials sold whole; not in the price")" ] && [ "$(grep -c . <<<"$SQBODY")" = 65 ] && echo yes || echo no)" "the recap: $(tr -s ' ' <<<"$R22" | tr '\n' ';') (by hand Material \$125,222.09, job cost \$358,570.88, overhead \$35,857.09, profit \$31,554.24, PRICE \$425,982.21, Bought whole ~+\$582.83 on 16, contract 410D); $(grep -c . <<<"$SQBODY") rows to quote (65)"
 RAFTER="$(cell "$T/c20.csv" "Rafter, 2x8" Note)"; BOLT="$(cell "$T/c20.csv" "Anchor bolt, 1/2 in, with nut and washer" Note)"; JOIST="$(cell "$T/c20.csv" "Joist, 2x10" Note)"
-check y22e "$([ "$RAFTER" = "plane 1, plane 2, plane 3, plane 4: 1 piece under 6 in left out; blocking, hangers and doubled members are not in this count" ] && [ "$BOLT" = "wall 1, wall 2, wall 3, wall 4: a count is whole" ] && [ "$JOIST" = "floor: joists usually span the short way: say which way these run; blocking, hangers and doubled members are not in this count" ] && echo yes || echo no)" "Rafter: \"$RAFTER\"; Anchor bolt: \"$BOLT\"; Joist: \"$JOIST\""
+check y22e "$([ "$RAFTER" = "4 roof planes: 1 piece under 6 in left out; blocking, hangers and doubled members are not in this count" ] && [ "$BOLT" = "4 walls: a count is whole" ] && [ "$JOIST" = "floor: joists usually span the short way: say which way these run; blocking, hangers and doubled members are not in this count" ] && echo yes || echo no)" "Rafter: \"$RAFTER\"; Anchor bolt: \"$BOLT\"; Joist: \"$JOIST\""
 WRAP="$(python3 -I -c 'import sys, openpyxl
 ws = openpyxl.load_workbook(sys.argv[1]).worksheets[0]
 head = next(r for r in range(1, ws.max_row + 1) if ws.cell(r, 1).value == "What to quote")

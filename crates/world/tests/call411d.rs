@@ -150,8 +150,8 @@ fn d5_a_note_on_many_lines_is_written_once_with_its_places() {
     let mut job = sample::house_assembled();
     let sheet = export::values(&export::lens_out(&mut job, Lens::Supplier));
     let note = |name: &str| yard_row(&sheet, name).splitn(4, '|').nth(3).unwrap().to_string();
-    assert_eq!(note("Rafter, 2x8"), "plane 1, plane 2, plane 3, plane 4: 1 piece under 6 in left out; blocking, hangers and doubled members are not in this count");
-    assert_eq!(note("Anchor bolt, 1/2 in, with nut and washer"), "wall 1, wall 2, wall 3, wall 4: a count is whole");
+    assert_eq!(note("Rafter, 2x8"), "4 roof planes: 1 piece under 6 in left out; blocking, hangers and doubled members are not in this count");
+    assert_eq!(note("Anchor bolt, 1/2 in, with nut and washer"), "4 walls: a count is whole");
     // One place, as it was.
     assert_eq!(note("Joist, 2x10"), "floor: joists usually span the short way: say which way these run; blocking, hangers and doubled members are not in this count");
 }

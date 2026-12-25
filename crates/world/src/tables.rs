@@ -35,6 +35,7 @@ mod items;
 mod prices;
 mod prior;
 mod shapes;
+mod sizes;
 
 pub use assemblies::*;
 pub use cabinet_rules::*;

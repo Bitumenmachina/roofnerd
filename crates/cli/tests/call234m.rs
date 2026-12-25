@@ -50,9 +50,17 @@ fn read_table(path: &std::path::Path) -> Vec<Vec<String>> {
     buildos_sheets::read(&std::fs::read(path).unwrap(), None).unwrap().rows
 }
 
+/// A value's reference as the sheet has it since call 464 part D: the thing's number, and never its place in the file.
+fn by_number(reference: &str) -> String {
+    let (thing, rest) = reference.split_once(' ').unwrap();
+    let number: u32 = thing.rsplit('-').next().unwrap().parse().unwrap();
+    format!("{number} {rest}")
+}
+
 /// Fill a row in the table of a sheet read back (rows are cut after their last cell, so they are made whole first).
 fn fill(table: &mut [Vec<String>], reference: &str, found: &str) {
-    let row = table.iter_mut().find(|r| r.get(REFERENCE).is_some_and(|x| x == reference)).unwrap_or_else(|| panic!("no row {reference}"));
+    let reference = by_number(reference);
+    let row = table.iter_mut().find(|r| r.get(REFERENCE).is_some_and(|x| *x == reference)).unwrap_or_else(|| panic!("no row {reference}"));
     row[FOUND] = found.to_string();
     row[BY] = "JM".to_string();
     row[ON] = "2026-11-26".to_string();
@@ -94,7 +102,7 @@ fn the_sheet_is_written_as_csv_and_as_a_workbook_and_says_what_is_not_a_row() {
     let table = read_table(&dir.join("sheet.csv"));
     assert_eq!(table[0][FOUND], "As found");
     assert_eq!(table[0][REFERENCE], "Reference");
-    assert!(table.iter().any(|r| r.get(REFERENCE).is_some_and(|x| x == &format!("{} level height", n["GROUND"]))));
+    assert!(table.iter().any(|r| r.get(REFERENCE).is_some_and(|x| x == &by_number(&format!("{} level height", n["GROUND"])))));
     ok(&dir, &["export", "field-sheet", "job.json", "sheet.xlsx"]);
     let book = buildos_sheets::read(&std::fs::read(dir.join("sheet.xlsx")).unwrap(), None).unwrap();
     assert_eq!(book.rows[0][REFERENCE], "Reference");

@@ -1248,6 +1248,16 @@ lays out one lens on it; `buildos_sheets::xlsx` writes sheets as a workbook and
   line with its hours, class and code; the budget by class; the verify-in-field list;
   at cost, no overhead or profit. A line with no class is in no lens but the PM's, and
   each of the other two says so.
+* **Every sheet is in the names on the screen** (`names_out`; call 464 part D): a thing
+  is said by its name, with its level where more than one level has things of its kind,
+  and never by its path. The field sheet's Reference and the bid request's Ref are the
+  thing's number and the value or the line (`117 height`); one that names the path, as
+  they did before, still reads back. On the yard's sheet walls are counted in a Note
+  and not listed; a row that comes to 0 is not asked for and is named under the list, on
+  the bid request too; a window or a door is a row for each size, the size first in its
+  Note. Prices come back by size: one price on every size is the material's or the
+  lines', as before; two go on each size's lines as their own (`tables/sizes.rs`). The
+  field list has a column As drawn, what the job has now for each value to verify.
 * **`buildos_ifc::write::export` writes the building as IFC4**, lengths in feet:
   levels; walls as a rectangle on plan pushed up, each door and window in a hole cut
   for it; each opening with no leaf as its `IfcOpeningElement` with nothing filling it,

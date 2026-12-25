@@ -421,7 +421,7 @@ for op in ops:
             row(w, s)[h.index("Unit price")].value = p
     elif k == "amounts":  # every row's Amount a formula
         for r in ws.iter_rows():
-            if r[0].value and str(r[0].value).startswith("wall-"):
+            if r[0].value and ' "' in str(r[0].value) and str(r[0].value).split(" ")[0].isdigit():  # a Ref: the thing's number since call 464
                 n = r[0].row; r[8].value = f"=ROUND(D{n}*H{n},2)"
     elif k == "money":
         for r in ws.iter_rows():
@@ -629,6 +629,7 @@ def out(name, rs, d=",", nl="\n", mark=""):
     if d != ",": rs = [r + [""] * (12 - len(r)) for r in rs]  # as a spreadsheet saves it: every row to the sheet's width
     b = io.StringIO(); csv.writer(b, delimiter=d, lineterminator=nl).writerows(rs); open(f"{t}/{name}", "w", newline="", encoding="utf-8").write(mark + b.getvalue())
 pad = lambda r: r + [""] * (12 - len(r))
+def is_ref(c): return ' "' in c and c.split(" ")[0].isdigit()  # a Ref: the thing's number since call 464
 body = [pad(r) for r in rows[h:end]]
 def table(f): return rows[:h] + f(body) + rows[end:]
 out("m01.csv", rows, nl="\r\n", mark="\ufeff")
@@ -636,10 +637,10 @@ out("m02.csv", rows, d=";"); out("m03.csv", rows, d="\t")
 out("m04.csv", table(lambda b: [[r[7], r[8]] + r[:7] + r[9:] for r in b]))
 out("m05.csv", [[""] + r if r else r for r in rows])
 out("m06.csv", table(lambda b: [r[:2] + [""] + r[2:] for r in b]))
-out("m07.csv", [(["#"] if r[:1] == ["Ref"] else [str(i + 1)] if r[:1] and r[0].startswith("wall-") else [""]) + r if r else r for i, r in enumerate(rows)])
+out("m07.csv", [(["#"] if r[:1] == ["Ref"] else [str(i + 1)] if r[:1] and is_ref(r[0]) else [""]) + r if r else r for i, r in enumerate(rows)])
 out("m08.csv", table(lambda b: b[:1] + b[:0:-1]))
 out("m09.csv", table(lambda b: [x for r in b for x in (r, [])][:-1]))
-out("m10.csv", rows[:h] + [[c.upper() if not c.startswith("wall-") else c for c in r] for r in rows[h:]])
+out("m10.csv", rows[:h] + [[c.upper() if not is_ref(c) else c for c in r] for r in rows[h:]])
 out("m11.csv", [["Total", "", "", "", "", "", "", "", "1,332.30"] if r[:1] == ["Total"] else r for r in rows])
 out("m12.csv", [["Total", "$1,332.30"] if r[:1] == ["Total"] else r for r in rows])
 out("m13.csv", table(lambda b: [b[0]] + [r[:7] + [r[7] + "/" + r[4] if r[7] else ""] + r[8:] for r in b[1:]]))

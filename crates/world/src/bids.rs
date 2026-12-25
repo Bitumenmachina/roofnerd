@@ -262,13 +262,14 @@ fn laid_out(job: &mut Job, scope: &BidScope) -> (Words, Vec<Asked>) {
         _ => None,
     };
     let Ok(sheets) = export::lens_out_for(job, export::Lens::Subcontractor, division.as_deref(), system) else { return none() };
+    let names = crate::names_out::Names::of(job);
     let head = sheets.first().map_or(0, |s| s.head);
     let rows = export::values(&sheets);
     let end = (head + 1..rows.len()).find(|i| rows[*i].is_empty()).unwrap_or(rows.len());
     let ours = (0..head).chain(end..rows.len()).flat_map(|i| rows[i].iter().filter(|c| !c.is_empty()).map(move |c| (i as i64 - head as i64, c.clone(), false))).collect();
     let asked = rows[head + 1..end]
         .iter()
-        .filter_map(|r| read_ref(r.first()?).map(|(on, line)| Asked { on, line, quantity: r[3].parse().ok(), unit: r[4].clone(), cells: r.clone() }))
+        .filter_map(|r| read_ref(r.first()?).map(|(on, line)| Asked { on: names.path(&on), line, quantity: r[3].parse().ok(), unit: r[4].clone(), cells: r.clone() }))
         .collect();
     (Words { ours, his: Vec::new() }, asked)
 }
@@ -403,6 +404,12 @@ fn named(est: &Estimate, path: &str, line: &str) -> String {
     est.lines.iter().find(|l| l.path == path && l.description == line).map(|l| format!("{}: {}", on(l), l.description)).unwrap_or_else(|| line_ref(path, line))
 }
 
+/// A row of a request written before call 464, which asked for a line of nothing: the job still has that line, and at
+/// nothing, and the request names it under its rows now.
+fn of_nothing(est: &Estimate, r: &BidRow) -> bool {
+    r.quantity == Some(0.0) && est.lines.iter().any(|l| l.path == r.on && l.description == r.line && !l.off && export::of_the_work(l).value.is_some_and(|x| x.abs() < 1e-4))
+}
+
 /// A row he priced; a row at no charge.
 fn is_priced(r: &BidRow) -> bool {
     r.amount.is_some() && !is_free(r)
@@ -479,7 +486,7 @@ fn differing(est: &Estimate, laid: &(Words, Vec<Asked>), b: &Bid) -> (Vec<String
                 if let Some(his) = sheet.get("Scope").filter(|his| !same(&r.line, his)) {
                     unread.push(format!("{name}, Scope: {}", said(his)));
                 }
-                if r.amount.is_none() && !r.excluded && !b.lump && r.out.is_empty() {
+                if r.amount.is_none() && !r.excluded && !b.lump && r.out.is_empty() && !of_nothing(est, r) {
                     unread.push(format!("{name}: a row the job no longer asks for"));
                 }
             }
@@ -535,7 +542,7 @@ fn against(est: &Estimate, laid: &(Words, Vec<Asked>), b: &Bid, most: usize) -> 
     if !changed.is_empty() {
         why.push(format!("{} not at the job's quantity: {}", so_many(changed.len(), "row"), some(&changed, most)));
     }
-    let gone: Vec<String> = b.rows.iter().filter(|r| on_sheet(r) && (r.amount.is_some() || lump) && of(r).is_none()).map(name).collect();
+    let gone: Vec<String> = b.rows.iter().filter(|r| on_sheet(r) && (r.amount.is_some() || lump) && of(r).is_none() && !of_nothing(est, r)).map(name).collect();
     if !gone.is_empty() {
         why.push(format!("{} the job no longer asks for: {}", so_many(gone.len(), "row"), some(&gone, most)));
     }
@@ -733,6 +740,9 @@ pub fn bring_with(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsave
     // The columns that are the request's: the first under each of its headings. Any other is his own (call 454).
     let columns: Vec<Option<usize>> = export::BID_HEADINGS.iter().map(|h| column(&plain(h))).collect();
     let our_columns: Vec<usize> = columns.iter().flatten().copied().collect();
+    let things = crate::names_out::Names::of(job);
+    // A request written before call 464 names each thing by its place in the file.
+    let written_before = rows[head + 1..].iter().filter_map(|r| read_ref(r.get(at_ref)?)).any(|(on, _)| things.path(&on) == on && things.number(&on) != on);
     // What he wrote where the reading has no place for it is kept in his words (call 451 point 2); a column he numbered his
     // rows in is not words.
     let numbered = numbered_columns(rows, numbers, head, at_ref, &our_columns);
@@ -952,7 +962,8 @@ pub fn bring_with(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsave
             }
             continue;
         }
-        let (path, line) = read_ref(&first).ok_or_else(|| format!("row {n}: its Ref, {first:?}, is not one this program wrote"))?;
+        let (thing, line) = read_ref(&first).ok_or_else(|| format!("row {n}: its Ref, {first:?}, is not one this program wrote"))?;
+        let path = things.path(&thing);
         if let Some(j) = bid.rows.iter().position(|b| b.on == path && b.line == line) {
             return Err(format!("rows {} and {n} are the same row, {name}: keep one", at_row[j]));
         }
@@ -968,7 +979,17 @@ pub fn bring_with(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsave
             if matches!(heading, "Ref" | "Quantity" | "Unit" | "Unit price" | "Amount") || held(i, Some(at)) {
                 continue;
             }
-            kept.insert(heading.to_string(), cell(r, Some(at)));
+            let his = cell(r, Some(at));
+            // A sheet written before call 464 names a thing by its place in the file (`wall-0117`): where that is all
+            // that differs from the request, the cell is kept in the names the request has now.
+            let his = match sent {
+                Some(a) if !same(&a.cells[k], &his) => {
+                    let named = if heading == "Note" { things.note(&his) } else { things.said(&his) };
+                    if same(&a.cells[k], &named) { named } else { his }
+                }
+                _ => his,
+            };
+            kept.insert(heading.to_string(), his);
         }
         for i in (0..r.len()).filter(|i| has(r, *i) && !our_columns.contains(i)) {
             let under = cell(&rows[head], Some(i));
@@ -985,7 +1006,8 @@ pub fn bring_with(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsave
         names.push(name);
         at_row.push(n);
     }
-    bid.unread.extend(lines.gone());
+    // A request written before call 464 had a row for what the job has none of, and not the words that stand for it now.
+    bid.unread.extend(lines.gone().into_iter().filter(|w| !(written_before && w.contains(export::NONE_ON_JOB))));
     // A price or a Total held by a formula with no figure saved was refused above; any other such cell is not read.
     bid.unread.extend(unsaved.iter().filter(|(_, at)| !numbered.contains(at)).map(|(row, _)| format!("row {row}: a formula with no figure saved")));
     bid.unread.extend(beside_it.iter().cloned());
@@ -1037,8 +1059,12 @@ pub fn bring_with(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsave
     if set.why.iter().any(|w| w.starts_with("his Total is ")) {
         notes.push(if total > sum { format!("{} of his Total is on no row", money(cents(total - sum))) } else { format!("his rows come to {} more than his Total", money(cents(sum - total))) });
     }
-    for (row, name) in bid.rows.iter().zip(&names).filter(|(r, _)| !asked.iter().any(|a| a.on == r.on && a.line == r.line)) {
-        let gone = if ours_of(row).is_some() { "this line is switched off now" } else { "the job no longer has this line" };
+    for (row, name) in bid.rows.iter().zip(&names).filter(|(r, _)| !of_nothing(&est, r) && !asked.iter().any(|a| a.on == r.on && a.line == r.line)) {
+        let gone = match ours_of(row) {
+            Some(l) if l.off => "this line is switched off now",
+            Some(_) => "the job has none of it now",
+            None => "the job no longer has this line",
+        };
         notes.push(format!("{name}: {gone}{}", row.amount.map(|a| format!("; {} of his bid is on it", money(a))).unwrap_or_default()));
     }
     if !new.is_empty() {

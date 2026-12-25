@@ -115,7 +115,8 @@ fn y12_the_yards_columns_and_its_second_row() {
     assert_eq!(sheet[1], [SECOND]);
     let body: Vec<&Vec<String>> = sheet.iter().skip(h + 1).take_while(|r| !r.is_empty()).collect();
     // 59 with contract 410C: nine materials more, the steel ridge beam off the sample.
-    assert_eq!(body.len(), 59);
+    // Since call 464 part D by size: the windows are 6 rows and the interior doors 2, 59 - 2 + 8 = 65.
+    assert_eq!(body.len(), 65);
     assert!(body.iter().all(|r| r.len() == 6 && r[5].is_empty()), "{body:?}");
     let book = export::lens_out(&mut job, Lens::Supplier);
     assert_eq!(book[0].widths.len(), 6);
@@ -246,7 +247,9 @@ fn y17_work_not_new_is_said_with_its_quantity() {
     assert_eq!(qun(&sheet, "Stud, 2x6"), three("36", "EA", "includes 18 EA on work existing to remain, 18 EA on work to demolish; includes 10 % waste"));
     assert_eq!(qun(&sheet, "Weather barrier"), three("1", "roll", "includes 0.2 roll on work existing to remain, 0.2 roll on work to demolish; 0.4 roll worked out"));
     // A part of nothing is not written (call 419 point 3): neither wall has an opening, so its header is 0 LF.
-    assert_eq!(qun(&sheet, "Header"), three("0", "LF", ""));
+    // And a row of nothing is not asked for: it is named under the list (call 464 part D).
+    assert!(!sheet.iter().any(|r| r.first().is_some_and(|c| c == "Header")), "{sheet:?}");
+    assert!(sheet.iter().any(|r| r.first().is_some_and(|c| c == "Not in this list: none on the job: Header; Sill, 2x6; Corner board")), "{sheet:?}");
     assert_eq!(qun(&sheet, "Lap siding"), three("180", "SF", "all of it on work to demolish"));
     assert_eq!(qun(&sheet, "Brick ties and flashing"), three("180", "SF", "all of it on work existing to remain"));
 }

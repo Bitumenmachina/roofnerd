@@ -228,13 +228,17 @@ pub fn job_cost_then(job: &mut Job) -> CostThen {
 /// point 6: it read `most of it:`, which three of ten equal moves are not). None where no material moved.
 pub fn most_of_it_said(before: &CostThen, after: &CostThen) -> Option<String> {
     let keys: BTreeSet<&String> = before.by.keys().chain(after.by.keys()).collect();
-    let mut moved: Vec<(String, f64)> = keys
-        .into_iter()
-        .map(|k| {
-            let name = after.by.get(k).or(before.by.get(k)).map(|(n, _)| n.clone()).unwrap_or_default();
-            let sum = |c: &CostThen| c.by.get(k).map(|(_, x)| *x).unwrap_or(0.0);
-            (name, crate::lines::cents(sum(after) - sum(before)))
-        })
+    // A material and the lines called as it is are one move: windows priced by their size are no longer of the material
+    // they are called as (call 464 part D), and what they left it by is what they came to.
+    let mut by_name: BTreeMap<String, (String, f64)> = BTreeMap::new();
+    for k in keys {
+        let name = after.by.get(k).or(before.by.get(k)).map(|(n, _)| n.clone()).unwrap_or_default();
+        let sum = |c: &CostThen| c.by.get(k).map(|(_, x)| *x).unwrap_or(0.0);
+        by_name.entry(check::plain_name(&name)).or_insert((name, 0.0)).1 += sum(after) - sum(before);
+    }
+    let mut moved: Vec<(String, f64)> = by_name
+        .into_values()
+        .map(|(name, x)| (name, crate::lines::cents(x)))
         .filter(|(_, x)| x.abs() >= 0.005)
         .collect();
     moved.sort_by(|a, b| b.1.abs().partial_cmp(&a.1.abs()).unwrap_or(std::cmp::Ordering::Equal).then_with(|| a.0.cmp(&b.0)));

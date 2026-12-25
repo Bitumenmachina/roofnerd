@@ -54,7 +54,8 @@ Wall 2 is 10 ft by 9 ft, every value Known, and nothing is priced on it.
 
 ## The sample whole house (`buildos sixteen`)
 
-- **s1** row for row: the yard's 36 rows, the bid request's 190, the PM's 432 lines, his
+- **s1** row for row: the yard's 42 rows (36 before call 464 part D: the 17 windows are 6 sizes
+  and the 8 interior doors 2, 36 - 2 + 8), the bid request's 190, the PM's 432 lines, his
   budget and his list to verify, each against that party's CSV written from the same job.
   The owner's price is the estimate's, $468,050.22.
 - **s2** every unit cost, amount, hour, class and division total, overhead, profit and markup

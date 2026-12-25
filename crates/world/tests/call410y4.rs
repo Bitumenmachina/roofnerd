@@ -106,11 +106,12 @@ fn v1_a_far_price_is_held_said_and_counted() {
     let sheet = totals(&mut job);
     let h = heading_row(&sheet);
     let ones = sheet.iter().skip(h + 1).filter(|r| r.len() > 1 && r[1] == "1").count();
-    assert_eq!(ones, 7, "the rows of quantity 1");
+    // Since call 464 part D a window or a door is a row for each size: the 17 windows are 4, 4, 4, 2, 2 and 1, the 8 doors 4 and 4.
+    assert_eq!(ones, 8, "the rows of quantity 1");
     let b = bring(&mut job, &sheet, false).unwrap();
-    // The seven of quantity 1 are a tenth over: set. The 52 of 2 or more are 2.2 times or more: held.
-    assert_eq!(b.done.len(), 7, "{:?}", b.done);
-    assert_eq!(b.held.len(), 52, "{:?}", b.held);
+    // The eight of quantity 1 are a tenth over: set. The 57 of 2 or more are 2.2 times or more: held.
+    assert_eq!(b.done.len(), 8, "{:?}", b.done);
+    assert_eq!(b.held.len(), 57, "{:?}", b.held);
     assert!(b.not_used.is_empty(), "{:?}", b.not_used);
     assert!(b.held.iter().all(|h| h.contains("; it reads like the row's total (")), "{:?}", b.held);
     for want in [HELD_STUDS, HELD_SHEATHING, HELD_BARRIER] {
@@ -118,9 +119,9 @@ fn v1_a_far_price_is_held_said_and_counted() {
     }
     // No note of a far price: a held one is not taken.
     assert!(!b.notes.iter().any(|n| n.contains("check the unit")), "{:?}", b.notes);
-    // The seven at a tenth more: +$3,219.93.
+    // The seven materials at a tenth more, +$3,219.93, and the one window of its size, $1,080.00 to $1,188.00: +$3,327.93.
     let (after, _) = cost(&mut job);
-    assert!(near(after.unwrap() - before.unwrap(), 3_219.93), "{before:?} {after:?}");
+    assert!(near(after.unwrap() - before.unwrap(), 3_327.93), "{before:?} {after:?}");
     // A price far under, in the lead's words: half of, 1/N of where one over it is whole, else a percent (u29).
     let mut low = sample::house_assembled();
     let sheet = sheet_with(&mut low, "", None, &[("Stud, 2x6", "2.74", ""), ("Wall sheathing", "2.68", ""), ("Underlayment", "9.50", ""), ("Paint", "23.00", "")]);
@@ -257,18 +258,21 @@ fn v7_take_far_takes_them_with_the_note_a_far_price_had() {
     let (before, _) = cost(&mut job);
     let sheet = totals(&mut job);
     let b = bring(&mut job, &sheet, true).unwrap();
-    assert_eq!(b.done.len(), 59);
+    // The 57 others, the windows by their 6 sizes, and the doors once: their two sizes have one price.
+    assert_eq!(b.done.len(), 64);
     assert!(b.held.is_empty(), "{:?}", b.held);
-    // One note a far row, in the words it had before: all 52 "twice it or more". (Before contract 411D one was the joint
+    // One note a far price, in the words it had before: all 56 "twice it or more", 50, the windows' 5 and the doors' 1. (Before contract 411D one was the joint
     // tape's row's total to the cent; the tape is bought by the roll now, and no row is within a dollar of its total.)
-    assert_eq!(b.notes.iter().filter(|n| n.ends_with("twice it or more; check the unit")).count(), 52, "{:?}", b.notes);
+    assert_eq!(b.notes.iter().filter(|n| n.ends_with("twice it or more; check the unit")).count(), 56, "{:?}", b.notes);
     assert!(!b.notes.iter().any(|n| n.contains("it reads like the row's total")), "{:?}", b.notes);
     assert!(b.notes.contains(&"Stud, 2x6: $2,933.06/EA was $6.85/EA: twice it or more; check the unit".to_string()), "{:?}", b.notes);
     // What the program as it was (b4ffbd40) made of the same sheet: $358,552.98 to $64,324,737.63.
     // Contract 410D: the gravel, the slab's concrete and the roof sheathing priced at their rows' totals move it by
     // -94.55, -1,231.43 and +10,067.22 (the lines at 13.8272, 14.5185 and 48.4248 where they were at 14, 15 and 44.0226; the
     // sheathing's row 49 sheets where it was 45): 63,974,925.83.
-    assert!(near(cost(&mut job).0.unwrap() - before.unwrap(), 63_974_925.83), "{:?}", cost(&mut job));
+    // Call 464 part D: a row's total is its size's. Windows 57 x 1,188 where it was 17 x 17 x 1,188, -275,616.00; doors 32 x 341
+    // where it was 64 x 341, -10,912.00: 63,688,397.83.
+    assert!(near(cost(&mut job).0.unwrap() - before.unwrap(), 63_688_397.83), "{:?}", cost(&mut job));
 }
 
 #[test]
@@ -279,7 +283,7 @@ fn v8_the_same_sheet_twice_changes_nothing_and_holds_what_the_first_held() {
     let (after, _) = cost(&mut job);
     let second = bring(&mut job, &sheet, false).unwrap();
     assert!(second.done.is_empty(), "{:?}", second.done);
-    assert_eq!(second.same, 7);
+    assert_eq!(second.same, 8);
     assert_eq!(second.held, first.held);
     assert_eq!(cost(&mut job).0, after);
 }

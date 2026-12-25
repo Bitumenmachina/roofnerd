@@ -20,6 +20,7 @@
 //! would not, the job's figure is written as a figure and the row says so.
 
 use crate::lines::cents;
+use crate::names_out::{in_names, places_said, yard_rows_by_size, Names, Place, YardRow};
 use crate::value::Status;
 use crate::view::{self, SheetLine};
 use crate::{Class, Job, Kind, WorkCode};
@@ -128,9 +129,14 @@ pub fn bought_whole(total: f64, unit: &str) -> (f64, Option<f64>) {
 /// part on every place (`a count is whole`); on one place alone it keeps its figures (`7.3333 rounded up to 8: a count is
 /// whole`). In the order each part is first met.
 pub fn said_once(notes: &[(String, String)]) -> String {
+    said_once_by(notes, |places| places.join(", "))
+}
+
+/// `said_once`, with how the places that share a part are said: the yard's Note counts walls (call 464 part D).
+fn said_once_by<P: Clone + PartialEq>(notes: &[(P, String)], say: impl Fn(&[P]) -> String) -> String {
     const COUNT: &str = ": a count is whole";
     // Each part: what it is said as when shared, the places that hold it, and what each said.
-    let mut parts: Vec<(String, Vec<String>, Vec<String>)> = Vec::new();
+    let mut parts: Vec<(String, Vec<P>, Vec<String>)> = Vec::new();
     for (place, note) in notes {
         for part in note.split("; ").filter(|p| !p.is_empty()) {
             let key = if part.ends_with(COUNT) && part.contains(" rounded up to ") { COUNT[2..].to_string() } else { part.to_string() };
@@ -148,7 +154,7 @@ pub fn said_once(notes: &[(String, String)]) -> String {
         }
     }
     // Parts held by the same places go under them together.
-    let mut groups: Vec<(Vec<String>, Vec<String>)> = Vec::new();
+    let mut groups: Vec<(Vec<P>, Vec<String>)> = Vec::new();
     for (key, places, said) in parts {
         let texts = if places.len() == 1 { said } else { vec![key] };
         match groups.iter_mut().find(|g| g.0 == places) {
@@ -156,7 +162,7 @@ pub fn said_once(notes: &[(String, String)]) -> String {
             None => groups.push((places, texts)),
         }
     }
-    groups.iter().map(|(places, texts)| format!("{}: {}", places.join(", "), texts.join("; "))).collect::<Vec<_>>().join("; ")
+    groups.iter().map(|(places, texts)| format!("{}: {}", say(places), texts.join("; "))).collect::<Vec<_>>().join("; ")
 }
 
 /// The rows of the yard's sheet (call 389, M5b): the estimate's Material lines that are on, by what is bought and the
@@ -193,7 +199,11 @@ pub struct WholeRow {
 impl WholeRow {
     /// The row as the recap lists it under its sum: "Vapor barrier: 1 roll, 0.381 worked out".
     pub fn said(&self) -> String {
-        format!("{}: {} {}, {} worked out", self.what, self.whole + 0.0, self.unit, self.worked + 0.0)
+        format!("{}: {}", self.what, self.bought())
+    }
+    /// What is bought of it, and what was worked out: "1 roll, 0.381 worked out".
+    pub fn bought(&self) -> String {
+        format!("{} {}, {} worked out", self.whole + 0.0, self.unit, self.worked + 0.0)
     }
 }
 
@@ -234,6 +244,16 @@ impl WholeAdds {
             (false, n) => said.push(format!("{n} {} a line with no quantity, not in this", has(n))),
         }
         (!said.is_empty()).then(|| said.join("; "))
+    }
+
+    /// The recap's rows for it, on the sheet written out and on the screen (call 464 part D): the sum with its words, then
+    /// each material it is made of; what each is called, its dollars where they are known, how sure, and what is said beside them.
+    /// None where nothing is bought above what was worked out and nothing is left out.
+    pub fn recap(&self) -> Vec<(String, Option<f64>, Status, String)> {
+        let Some(said) = self.said() else { return Vec::new() };
+        let mut out = vec![("Bought whole".to_string(), self.dollars, self.status, said)];
+        out.extend(self.rows.iter().map(|r| (r.what.clone(), r.adds, r.status, r.bought())));
+        out
     }
 }
 
@@ -513,8 +533,9 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
         rows[HEAD].push(text("In the price"));
     }
     let sheet = OutSheet { name: "Estimate".into(), rows, head: HEAD, widths: vec![22.0, 44.0, 18.0, 12.0, 7.0, 11.0, 13.0, 10.0, 60.0, 34.0], wrap: vec![] };
+    let names = Names::of(job);
     if !formulas {
-        return vec![sheet];
+        return in_names(&names, vec![sheet]);
     }
 
     // The recap: each class over the sheet's amounts, then the job cost and what is taken on it.
@@ -600,14 +621,17 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
     // What buying whole adds (call 411 point 5): a figure and its words, after the price and under no total, as no
     // formula above reaches a row below the price. The estimate stays exact; this is what the yard is asked for above it.
     let whole = whole_adds(&est);
-    if let Some(said) = whole.said() {
-        let how = if whole.status == Status::Known || whole.dollars.is_none() { String::new() } else { format!("; as written: {}", sure(whole.status)) };
-        recap.push(vec![]);
-        recap.push(vec![text("Bought whole"), whole.dollars.map(Out::Dollars).unwrap_or_else(|| text("no figure")), Out::None, Out::None, text(format!("{said}{how}"))]);
+    for (i, (what, dollars, _, said)) in whole.recap().into_iter().enumerate() {
         // Each material it is made of, under it (call 424 point 2).
-        for row in &whole.rows {
-            recap.push(vec![text(format!("  {}", row.what)), row.adds.map(Out::Dollars).unwrap_or_else(|| text("no figure")), Out::None, Out::None, text(format!("{} {}, {} worked out", row.whole + 0.0, row.unit, row.worked + 0.0))]);
+        let (what, how) = match i {
+            0 if whole.status == Status::Known || dollars.is_none() => (what, String::new()),
+            0 => (what, format!("; as written: {}", sure(whole.status))),
+            _ => (format!("  {what}"), String::new()),
+        };
+        if i == 0 {
+            recap.push(vec![]);
         }
+        recap.push(vec![text(what), dollars.map(Out::Dollars).unwrap_or_else(|| text("no figure")), Out::None, Out::None, text(format!("{said}{how}"))]);
     }
     // Each allowance that stands over lines, and each thing its lines carry, by name.
     if !est.allowances_standing.is_empty() || !est.carried_by_lines.is_empty() {
@@ -751,7 +775,7 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
         widths.extend(est.suppliers.iter().map(|_| 16.0));
         out.push(OutSheet { name: "Suppliers".into(), rows, head: 2, widths, wrap: vec![] });
     }
-    out
+    in_names(&names, out)
 }
 
 /// What a line's thing is to the work, said as the Work column says it (call 158): a
@@ -784,8 +808,11 @@ pub const BID_UNDER: [&str; 6] = ["Total", "Includes", "Excludes", "Bid by", "Da
 /// What stands before the scope on the bid request's third row, so that the sheet come back says what it was cut to.
 pub const BID_SCOPE: &str = "Scope: ";
 
-/// The reference of one line of one thing: the thing's path, which it keeps for good, and the line's own words, which no
-/// other line of that thing has. A line added to the thing, or a thing added to the job, moves neither.
+/// What a sheet to price says, under its rows, of what the job has none of (call 464 part D).
+pub(crate) const NONE_ON_JOB: &str = "Not in this list: none on the job: ";
+
+/// The reference of one line of one thing: the thing's number, which it keeps for good (`Names::number`; its path on a
+/// request written before call 464, which still reads back), and the line's own words, which no other line of that thing has. A line added to the thing, or a thing added to the job, moves neither.
 pub fn line_ref(path: &str, line: &str) -> String {
     format!("{path} \"{line}\"")
 }
@@ -878,6 +905,7 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
     };
     let est = view::estimate(job);
     let title = title(job);
+    let names = Names::of(job);
     let live: Vec<&SheetLine> = est.lines.iter().filter(|l| !l.off).collect();
     // What each line's thing is to the work, and for the subcontractor's list the system
     // it is on (call 158).
@@ -896,6 +924,13 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
             Some((l.path.clone(), p.at.status.max(p.size.status).max(p.offset.status).max(p.angle.as_ref().map(|a| a.status).unwrap_or(Status::Known))))
         })
         .collect();
+    // What the job has none of, named on one row under a list (call 464 part D).
+    let none_of = |rows: &mut Vec<Vec<Out>>, what: &[String]| {
+        if !what.is_empty() {
+            rows.push(vec![]);
+            rows.push(vec![text(format!("{NONE_ON_JOB}{}", what.join("; ")))]);
+        }
+    };
     let left_out = |rows: &mut Vec<Vec<Out>>| {
         if !unclassed.is_empty() {
             rows.push(vec![]);
@@ -905,7 +940,7 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
             }
         }
     };
-    Ok(match lens {
+    let sheets = match lens {
         Lens::Supplier => {
             let mut rows: Vec<Vec<Out>> = vec![
                 vec![text(format!("{title}: materials to quote"))],
@@ -917,31 +952,48 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                 ["What to quote", "Quantity", "Unit", "How sure", "Note", "Unit price"].iter().map(|h| text(*h)).collect(),
             ];
             // By what is bought and its unit, in the order the estimate first names each: the one rule `whole_adds` reads.
-            let groups = yard_rows(&est);
-            for (what, unit, lines) in &groups {
+            // A window or a door is a row for each size it comes in, the size first in its Note (call 464 part D).
+            let groups = yard_rows_by_size(job, &est);
+            let mut none_on_the_job: Vec<String> = Vec::new();
+            for YardRow { what, unit, size, lines } in &groups {
                 let counted: Vec<&SheetLine> = lines.iter().copied().filter(|l| l.priced.value.is_some()).collect();
                 let missing: Vec<&SheetLine> = lines.iter().copied().filter(|l| l.priced.value.is_none()).collect();
                 // A row quotes the lines that have a quantity and names the rest (call 418 point 4); a row none of whose
                 // lines has one reads "no quantity". To the four places a quantity is shown to, as the recap's hours are.
                 // A material sold whole is quoted as the whole number to buy, rounded up once on the job's total (call 411
                 // point 2); the Note says what it was rounded from. A whole number is written as one (call 418 point 6).
-                let (quantity, worked) = if counted.is_empty() {
+                // Nothing is asked for on a row of nothing: it is named under the list. Where a line of it has no quantity
+                // the row is asked for as one with none.
+                let comes_to_nothing = !counted.is_empty() && bought_whole(counted.iter().filter_map(|l| l.priced.value).sum::<f64>(), unit).0 == 0.0;
+                if comes_to_nothing && missing.is_empty() {
+                    none_on_the_job.push(what.clone());
+                    continue;
+                }
+                let (quantity, worked) = if counted.is_empty() || comes_to_nothing {
                     (text("no quantity"), None)
                 } else {
                     let (q, worked) = bought_whole(counted.iter().filter_map(|l| l.priced.value).sum::<f64>(), unit);
                     (if q == q.round() { Out::Whole(q) } else { Out::Number(q) }, worked)
                 };
                 // The places left out are parted by ", ": "; " parts the Note's parts and nothing inside one (call 419 point 2).
-                let named = missing.iter().map(|l| if l.priced.note.is_empty() { on(l) } else { format!("{} ({})", on(l), l.priced.note) }).collect::<Vec<_>>().join(", ");
+                // Those with one reason are said together, walls by how many.
+                let mut why: Vec<(&str, Vec<Place>)> = Vec::new();
+                for l in &missing {
+                    match why.iter_mut().find(|w| w.0 == l.priced.note) {
+                        Some(w) => w.1.push(Place::of(l)),
+                        None => why.push((&l.priced.note, vec![Place::of(l)])),
+                    }
+                }
+                let named = why.iter().map(|(note, places)| if note.is_empty() { places_said(places) } else { format!("{} ({})", places_said(places), names.note(note)) }).collect::<Vec<_>>().join(", ");
                 let has = |n: usize| if n == 1 { "has" } else { "have" };
                 let left = match missing.len() {
                     0 => String::new(),
-                    n if counted.is_empty() => format!("{n} of its lines {} no quantity: {named}", has(n)),
+                    n if counted.is_empty() || comes_to_nothing => format!("{n} of its lines {} no quantity: {named}", has(n)),
                     n => format!("{n} of its lines {} no quantity and {} not in this: {named}", has(n), if n == 1 { "is" } else { "are" }),
                 };
                 // What a quantity rests on, said where it is quoted (call 142); a note many lines share once, with its
                 // places (call 419 point 7).
-                let held = said_once(&lines.iter().filter(|l| l.quantity.value.is_some() && !l.quantity.note.is_empty()).map(|l| (on(l), l.quantity.note.clone())).collect::<Vec<_>>());
+                let held = said_once_by(&lines.iter().filter(|l| l.quantity.value.is_some() && !l.quantity.note.is_empty()).map(|l| (Place::of(l), names.note(&l.quantity.note))).collect::<Vec<_>>(), places_said);
                 // The Note's parts, `; ` between them (call 418 point 4): what is not in it, the work that is not new, what a
                 // rounded row was rounded from, then what a quantity rests on. The work and the How sure are the counted
                 // lines'; of a row with none, every line's.
@@ -949,19 +1001,21 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                 // A row that leaves a line out is never Known: its quantity can change before the order (call 419 point 1).
                 let how_sure = basis.iter().map(|l| l.priced.status.max(stands.get(&l.path).copied().unwrap_or(Status::Known))).max().unwrap_or(Status::Known);
                 let how_sure = if !missing.is_empty() && !counted.is_empty() { how_sure.max(Status::Assumed) } else { how_sure };
+                let how_sure = size.as_ref().map_or(how_sure, |s| s.1.max(how_sure));
                 // A waste every counted line holds alike is said after the work, before what it was rounded from (call 421
                 // point 4); lines that hold different wastes, or some none, are not said here: each line says its own.
                 let waste = match basis.split_first() {
                     Some((one, rest)) if !counted.is_empty() && one.waste.is_some() && rest.iter().all(|l| l.waste == one.waste) => one.waste_said().unwrap_or_default(),
                     _ => String::new(),
                 };
-                let note = [left, work_not_new(basis, unit, &work), waste, worked.map(|x| format!("{} {unit} worked out", x + 0.0)).unwrap_or_default(), held]
+                let note = [size.as_ref().map(|s| s.0.clone()).unwrap_or_default(), left, work_not_new(basis, unit, &work), waste, worked.map(|x| format!("{} {unit} worked out", x + 0.0)).unwrap_or_default(), held]
                     .into_iter()
                     .filter(|s| !s.is_empty())
                     .collect::<Vec<_>>()
                     .join("; ");
                 rows.push(vec![text(what.clone()), quantity, text(unit.clone()), text(sure(how_sure)), text(note), Out::None]);
             }
+            none_of(&mut rows, &none_on_the_job);
             left_out(&mut rows);
             vec![OutSheet { name: "To quote".into(), rows, head: 3, widths: vec![40.0, 14.0, 8.0, 10.0, 60.0, 12.0], wrap: vec![4] }]
         }
@@ -980,6 +1034,7 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
             // Cut to a division or a system, every line of that scope: a sub prices a scope, not our cost types.
             let cut = division.is_some() || system.is_some();
             let (mut left_in_none, mut left) = (false, 0usize);
+            let mut none_on_the_job: Vec<String> = Vec::new();
             let mut leave = |l: &SheetLine| {
                 left += 1;
                 left_in_none |= division.is_some_and(|d| l.division != Some(d)) && l.division.is_none();
@@ -996,18 +1051,22 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                     continue;
                 }
                 let q = of_the_work(l);
+                if q.value.is_some_and(|x| (x * 10000.0).round() == 0.0) {
+                    none_on_the_job.push(format!("{}: {}", on(l), l.description));
+                    continue;
+                }
                 on_the_list += usize::from(listed.contains(&l.path));
                 // The waste is in what is priced, not in the work a line of hours is on.
                 let waste = if l.rate.is_some() { None } else { l.waste_said() };
                 rows.push(vec![
-                    text(line_ref(&l.path, &l.description)),
+                    text(line_ref(&names.number(&l.path), &l.description)),
                     text(on(l)),
                     text(l.description.clone()),
                     q.value.map(Out::Number).unwrap_or_else(|| text("no quantity")),
                     text(q.unit.clone()),
                     text(sure(q.status.max(things.get(&l.path).copied().unwrap_or(Status::Known)))),
                     // A quantity that holds waste says how much (call 421 point 4), after what it rests on.
-                    text([if q.value.is_none() { q.note.clone() } else if l.quantity.value.is_some() && !l.quantity.note.is_empty() { format!("its quantity: {}", l.quantity.note) } else { String::new() }, waste.unwrap_or_default()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("; ")),
+                    text([if q.value.is_none() { q.note.clone() } else if l.quantity.value.is_some() && !l.quantity.note.is_empty() { format!("its quantity: {}", names.note(&l.quantity.note)) } else { String::new() }, waste.unwrap_or_default()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("; ")),
                     Out::None,
                     Out::None,
                     text(work[&l.path]),
@@ -1016,6 +1075,9 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                 ]);
             }
             // A request cut to what has no line asks for nothing (call 449 point 6).
+            if cut && rows.len() == 4 && !none_on_the_job.is_empty() {
+                return Err(format!("every line in it comes to nothing ({}): there is nothing to send, and nothing was written", none_on_the_job.join("; ")));
+            }
             if cut && rows.len() == 4 {
                 let of = [division.map(|d| crate::BidScope::Division(d).said()), system.clone().map(|s| crate::BidScope::System(s).said())];
                 return Err(format!("the job has no line in {}: there is nothing to send, and nothing was written", of.into_iter().flatten().collect::<Vec<_>>().join(" on ")));
@@ -1027,6 +1089,7 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
             }
             rows.push(vec![]);
             rows.extend(BID_UNDER.iter().map(|w| vec![text(*w), Out::None]));
+            none_of(&mut rows, &none_on_the_job);
             if !cut {
                 left_out(&mut rows);
             }
@@ -1168,7 +1231,8 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                 OutSheet { name: "Verify in field".into(), rows: verify, head: 2, widths: vec![14.0, 44.0, 14.0, 60.0, 8.0], wrap: vec![] },
             ]
         }
-    })
+    };
+    Ok(in_names(&names, sheets))
 }
 
 /// What is written out as rows of values, for a CSV file: each sheet after the last,

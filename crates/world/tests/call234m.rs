@@ -50,7 +50,15 @@ fn numbers(table: &[Vec<String>]) -> Vec<usize> {
     (1..=table.len()).collect()
 }
 
+/// A value's reference as the sheet has it since call 464 part D: the thing's number, and never its place in the file.
+fn by_number(reference: &str) -> String {
+    let (thing, rest) = reference.split_once(' ').unwrap();
+    let number: u32 = thing.rsplit('-').next().unwrap().parse().unwrap();
+    format!("{number} {rest}")
+}
+
 fn fill(table: &mut [Vec<String>], reference: &str, found: &str) {
+    let reference = by_number(reference);
     let row = table.iter_mut().find(|r| r[REFERENCE] == reference).unwrap_or_else(|| panic!("no row {reference}"));
     row[FOUND] = found.to_string();
     row[BY] = "JM".to_string();
@@ -73,7 +81,7 @@ fn the_sheet_has_a_row_for_each_value_with_a_reference_of_its_own_and_none_for_a
     let sheet = fieldsheet::make(&mut m.job);
     let refs: Vec<&str> = sheet.rows.iter().map(|r| r.reference.as_str()).collect();
     for want in [format!("{} elevation", m.ground), format!("{} level height", m.ground), format!("{} elevation", m.upper), format!("{} line on the plan", m.duct), format!("{} type", m.duct), format!("{} height above its level", m.duct)] {
-        assert!(refs.contains(&want.as_str()), "{want} is not a row: {refs:?}");
+        assert!(refs.contains(&by_number(&want).as_str()), "{want} is not a row: {refs:?}");
     }
     let mut once = refs.clone();
     once.sort();
@@ -92,11 +100,11 @@ fn the_sheet_has_a_row_for_each_value_with_a_reference_of_its_own_and_none_for_a
     // A note's reference is empty: it is never read back as a measurement.
     assert!(table.iter().skip(1 + sheet.rows.len()).all(|r| r[REFERENCE].is_empty() && r[FOUND].is_empty()));
     // What the job had, and how sure, as the screen says it.
-    let level = sheet.rows.iter().find(|r| r.reference == format!("{} level height", m.ground)).unwrap();
+    let level = sheet.rows.iter().find(|r| r.reference == by_number(&format!("{} level height", m.ground))).unwrap();
     assert_eq!((level.had.as_str(), level.how_sure), ("9 ft", Status::Assumed));
     assert!(level.to_do.starts_with("Measure its level height"), "{}", level.to_do);
     // A height of a run says what it is shot to.
-    let height = sheet.rows.iter().find(|r| r.reference == format!("{} height above its level", m.duct)).unwrap();
+    let height = sheet.rows.iter().find(|r| r.reference == by_number(&format!("{} height above its level", m.duct))).unwrap();
     assert!(height.to_do.contains("bottom, center or top"), "{}", height.to_do);
 }
 
@@ -195,7 +203,7 @@ fn one_figure_that_cannot_be_read_stops_everything_and_is_named_by_its_row() {
     let mut table = fieldsheet::make(&mut m.job).table();
     fill(&mut table, &format!("{} elevation", m.ground), "same");
     fill(&mut table, &format!("{} level height", m.ground), "about nine feet");
-    let row = 1 + table[1..].iter().position(|r| r[REFERENCE] == format!("{} level height", m.ground)).unwrap();
+    let row = 1 + table[1..].iter().position(|r| r[REFERENCE] == by_number(&format!("{} level height", m.ground))).unwrap();
     // Call 461 point 4: the row that reads is taken, the one that does not is named and nothing is taken from it. (Before, the good
     // row was refused with it.)
     let brought = fieldsheet::bring(&mut m.job, &table, &numbers(&table), "s.csv", false).unwrap();
@@ -230,7 +238,7 @@ fn what_a_workbook_does_to_a_cell_is_refused_by_name_and_never_guessed() {
     assert_eq!(file::save(&mut m.job), before);
     // The day a workbook kept for the date typed in On is written back as a day.
     fill(&mut table, &format!("{} level height", m.ground), "8'10\"1/2");
-    table.iter_mut().find(|r| r[REFERENCE] == format!("{} level height", m.ground)).unwrap()[ON] = "a date or a time (day 46352)".to_string();
+    table.iter_mut().find(|r| r[REFERENCE] == by_number(&format!("{} level height", m.ground))).unwrap()[ON] = "a date or a time (day 46352)".to_string();
     fieldsheet::bring(&mut m.job, &table, &numbers(&table), "s.xlsx", false).unwrap();
     let (_, _, source) = status_of(&mut m.job, &m.ground, "level height");
     assert!(source.contains("on 2026-11-26"), "{source}");
@@ -309,7 +317,7 @@ fn a_second_sheet_that_measures_a_known_value_differently_is_said_with_both_and_
     assert_eq!(file::save(&mut m.job), after);
     // A blank row of the second sheet does not set a Known value back to Assumed, and the reading that agrees is found the same again.
     let blank = fieldsheet::make(&mut m.job);
-    assert!(blank.rows.iter().all(|r| r.reference != format!("{} level height", m.ground)), "a Known value is not on a new sheet");
+    assert!(blank.rows.iter().all(|r| r.reference != by_number(&format!("{} level height", m.ground))), "a Known value is not on a new sheet");
     let mut agree = second.clone();
     fill(&mut agree, &format!("{} level height", m.ground), "8'10\"1/2");
     // Out of date (the sheet had Assumed), the figure is what the job has: the reading is the same again, and the source keeps who measured it first.
@@ -329,7 +337,7 @@ fn a_value_typed_on_a_cost_line_is_a_row_and_is_measured_as_a_typed_one_is() {
     m.job.derive();
     let sheet = fieldsheet::make(&mut m.job);
     let row = sheet.rows.iter().find(|r| r.reference.contains("\"Patch and match siding\"")).unwrap_or_else(|| panic!("{:#?}", sheet.rows));
-    assert_eq!(row.reference, format!("{wall} \"Patch and match siding\" measured"));
+    assert_eq!(row.reference, by_number(&format!("{wall} \"Patch and match siding\" measured")));
     assert_eq!((row.had.as_str(), row.how_sure), ("60 SF", Status::Assumed));
     let mut table = sheet.table();
     fill(&mut table, &row.reference.clone(), "72 SF");
@@ -369,7 +377,7 @@ fn a_row_whose_stamp_says_known_and_differs_from_the_reading_needs_anyway() {
     let mut table = fieldsheet::make(&mut m.job).table();
     ed::measure(&mut m.job, &m.ground, "level height", Reading::Length("8'11\""), None, "KT with the tape").unwrap();
     let after = file::save(&mut m.job);
-    let row = table.iter_mut().find(|r| r[9] == format!("{} level height", m.ground)).unwrap();
+    let row = table.iter_mut().find(|r| r[9] == by_number(&format!("{} level height", m.ground))).unwrap();
     row[3] = "8' 11\"".to_string();
     row[4] = "Known".to_string();
     fill(&mut table, &format!("{} level height", m.ground), "8'10\"1/2");

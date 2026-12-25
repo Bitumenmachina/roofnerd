@@ -127,11 +127,13 @@ says "$T/out.txt" "Boiler: size is 2' 6\" x 2' 0\" x 4' 0\", measured (it was no
 SUM="$(sha256sum "$T/house.json" | cut -c1-16)"
 "$P" export field-sheet "$T/house.json" "$T/house.csv" >/dev/null
 says "$T/house.csv" "Write the name of the type it is"
-UNK="$(python3 -I - "$T/house.csv" <<'PY'
-import csv, sys
+# A row's reference has the thing's number (call 464): which are pipes is read off the job.
+UNK="$(python3 -I - "$T/house.csv" "$T/house.json" <<'PY'
+import csv, re, sys
+pipes = {str(int(p[5:])): p for p in re.findall(r'"(pipe-[0-9]+)"', open(sys.argv[2], encoding="utf-8").read())}
 for r in csv.reader(open(sys.argv[1], newline="", encoding="utf-8")):
-    if len(r) > 9 and r[4] == "Unknown" and r[9].startswith("pipe-") and r[9].endswith(" type"):
-        print(r[9].split()[0]); break
+    if len(r) > 9 and r[4] == "Unknown" and r[9].split()[0] in pipes and r[9].endswith(" type"):
+        print(pipes[r[9].split()[0]]); break
 PY
 )"
 refused "$T/house.json" "$UNK" type "gold plated" "${JM[@]}"
@@ -143,10 +145,11 @@ PY
 )"
 # On a sheet, words are tried on the value first and kept as the field's note when it does not take them (call 461 point 4).
 cp "$T/house.json" "$T/house2.json"
-python3 -I - "$T/house.csv" "$T/back.csv" "$NAME" <<'PY'
-import csv, sys
+python3 -I - "$T/house.csv" "$T/back.csv" "$NAME" "$T/house.json" <<'PY'
+import csv, re, sys
+numbers = {str(int(p)) for p in re.findall(r'"pipe-([0-9]+)"', open(sys.argv[4], encoding="utf-8").read())}
 rows = list(csv.reader(open(sys.argv[1], newline="", encoding="utf-8")))
-pipes = [r for r in rows if len(r) > 9 and r[4] == "Unknown" and r[9].startswith("pipe-") and r[9].endswith(" type")]
+pipes = [r for r in rows if len(r) > 9 and r[4] == "Unknown" and r[9].split()[0] in numbers and r[9].endswith(" type")]
 assert len(pipes) >= 2, len(pipes)
 pipes[0][6], pipes[1][6] = sys.argv[3], "looks like copper"
 csv.writer(open(sys.argv[2], "w", newline="", encoding="utf-8")).writerows(rows)
@@ -167,7 +170,7 @@ says "$T/out.txt" "the price would go from \$1,917.85 to \$19,559.65"
 refused "$T/wild.json" "$WT" "wall thickness" "2 in" "${JM[@]}"
 says "$T/out.txt" "under half the 6 in the job has"
 "$P" export field-sheet "$T/wild.json" "$T/wild.csv" >/dev/null
-python3 -I - "$T/wild.csv" "$G level height" "90 ft" <<'PY'
+python3 -I - "$T/wild.csv" "$((10#${G##*-})) level height" "90 ft" <<'PY'
 import csv, sys
 rows = list(csv.reader(open(sys.argv[1], newline="", encoding="utf-8")))
 for r in rows:
@@ -179,7 +182,7 @@ says "$T/out.txt" "the price would go from \$1,917.85 to \$19,559.65"
 same_file "$T/wild.json" "$T/a.json" "a wild row changed the job"
 # The wild row is named and the row beside it is taken (call 461 point 4).
 cp "$T/a.json" "$T/wild2.json"
-python3 -I - "$T/wild.csv" "$G elevation" "same" <<'PY'
+python3 -I - "$T/wild.csv" "$((10#${G##*-})) elevation" "same" <<'PY'
 import csv, sys
 rows = list(csv.reader(open(sys.argv[1], newline="", encoding="utf-8")))
 hit = [r for r in rows if len(r) > 9 and r[9] == sys.argv[2]]

@@ -54,6 +54,8 @@ def request(n):
         if not any(r): break
         body.append(dict(zip(rows[head], r)))
     return rows, body
+# A request names a thing by its number (call 464); the pages place it by its path.
+def number(path): return re.sub(r"^[a-z]+-0*", "", path)
 def rows_of(page, which):
     # A finding stands under its own heading (call 474) and is not one of the things to verify.
     return re.findall(r'<div class="row (?!finding)[^"]*" data-row="%s"(?: data-sure="(\w+)")?(?: data-at="([^"]*)")?' % which, page)
@@ -71,8 +73,8 @@ ok &= say("f2", "$" not in read("s.csv") and "$" not in words(read("s.html")), "
 # f3: the samples, row for row against the architect's page
 for h, d in (("h", 15), ("h", 16), ("h2", 15), ("h2", 16)):
     arch = read(f"{h}-arch.html")
-    thing = {at: sure or "Known" for sure, at in rows_of(arch, "drawn")}
-    listed = {p for _, at in rows_of(arch, "verify") for p in at.split()}
+    thing = {number(at): sure or "Known" for sure, at in rows_of(arch, "drawn")}
+    listed = {number(p) for _, at in rows_of(arch, "verify") for p in at.split()}
     rows, body = request(f"{h}-{d}.csv")
     order = ["Known", "Assumed", "Unknown"]
     paths = [b["Ref"].split()[0] for b in body]

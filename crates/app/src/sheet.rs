@@ -1609,6 +1609,10 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                 }
             }
         }
+        // What buying whole adds, in no figure above, as the workbook's recap has it (call 464 part D).
+        for (name, about, dollars, status) in bought_whole_rows(&buildos_world::export::whole_adds(est).recap()) {
+            line(t, name, about, String::new(), dollars, status, false);
+        }
         // What the job cost leaves out: the first three by name, then how many more.
         // Each is marked on its own line below. (Every one was a red sentence here: a
         // wall of them over the estimate, J24B-52.)
@@ -2312,9 +2316,42 @@ fn cost_lines(p: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &Snapshot) {
     });
 }
 
+/// What is bought whole, as the Recap's rows (call 464 part D): the sum and what it is of, then the first three materials
+/// and how many more. Each: what it is, the words beside it, its dollars, how sure.
+fn bought_whole_rows(recap: &[(String, Option<f64>, Status, String)]) -> Vec<(String, String, String, Status)> {
+    let mut rows: Vec<(String, String, String, Status)> = recap
+        .iter()
+        .take(4)
+        .map(|(what, dollars, status, said)| (what.clone(), said.clone(), dollars.map(view::money).unwrap_or_else(|| "Unknown".to_string()), if dollars.is_some() { *status } else { Status::Unknown }))
+        .collect();
+    if let (Some(more @ 1..), Some(last)) = (recap.len().checked_sub(4), rows.last_mut()) {
+        last.1 = format!("{}; and {more} more", last.1);
+    }
+    rows
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Call 464 part D: what is bought whole is on the screen's recap as the workbook has it, the first three materials by name.
+    #[test]
+    fn what_is_bought_whole_is_on_the_recap() {
+        assert!(bought_whole_rows(&[]).is_empty(), "nothing bought whole, no row");
+        let of = |what: &str, dollars: Option<f64>, status: Status, said: &str| (what.to_string(), dollars, status, said.to_string());
+        let recap = [
+            of("Bought whole", Some(61.9), Status::Assumed, "4 materials sold whole; not in the price"),
+            of("Vapor barrier", Some(40.0), Status::Assumed, "1 roll, 0.381 worked out"),
+            of("Paint", Some(12.5), Status::Known, "3 gal, 2.4 worked out"),
+            of("Joint compound", None, Status::Known, "2 box, 1.1 worked out"),
+            of("Nails", Some(9.4), Status::Known, "1 box, 0.5 worked out"),
+        ];
+        let rows = bought_whole_rows(&recap);
+        assert_eq!(rows.len(), 4);
+        assert_eq!(rows[0], ("Bought whole".into(), "4 materials sold whole; not in the price".into(), "$61.90".into(), Status::Assumed));
+        assert_eq!(rows[3], ("Joint compound".into(), "2 box, 1.1 worked out; and 1 more".into(), "Unknown".into(), Status::Unknown));
+        assert_eq!(bought_whole_rows(&recap[..4])[3].1, "2 box, 1.1 worked out");
+    }
 
     /// The sample house's tabs: Estimate 4 digits, Budget, Verify in field, Clashes, Layouts, Building, Roof, Mechanical, Electrical, Plumbing.
     fn sample() -> Vec<(usize, usize)> {
