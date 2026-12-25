@@ -136,28 +136,38 @@ pub fn drawn_shape(job: &mut Job, path: &str) -> Option<DrawnShape> {
 /// bench the same way (by the item's path): the model's `Shape::worked` at each one's size. A starter shape is a `Form`
 /// and is drawn from that.
 pub fn own_blocks(job: &mut Job, drawn: &[Placement], bench: Option<&str>) -> std::collections::HashMap<String, Vec<Block>> {
+    of_own_shapes(job, drawn, bench, |shape, _, size| shape.worked(size).ok())
+}
+
+/// Of those, the ones whose shape was kept from a starter, with everything that starter is drawn with
+/// (`forms::dressed_kept`, contract 472T3): a vanity kept as a new shape keeps its bowl, tap and doors.
+pub fn own_parts(job: &mut Job, drawn: &[Placement], bench: Option<&str>) -> std::collections::HashMap<String, Vec<forms::Part>> {
+    of_own_shapes(job, drawn, bench, forms::dressed_kept)
+}
+
+/// What `work` makes of the job's own shape for each thing set down that is drawn as one, and for the item on the bench.
+fn of_own_shapes<T>(job: &mut Job, drawn: &[Placement], bench: Option<&str>, work: impl Fn(&shape::Shape, &str, [f64; 3]) -> Option<T>) -> std::collections::HashMap<String, T> {
     let mut out = std::collections::HashMap::new();
     if job.shapes.is_empty() {
         return out;
     }
-    let mut take = |job: &mut Job, key: &str, item: &str, size: [f64; 3]| {
+    let mut take = |job: &mut Job, key: &str, item: &str, name: &str, size: [f64; 3]| {
         let Some(said) = job.find(item).and_then(|e| job.world.get::<Item>(e)).and_then(|it| it.form.clone()) else { return };
-        if let Some(found) = job.shapes.iter().find(|s| s.name.eq_ignore_ascii_case(said.trim())) {
-            if let Ok(blocks) = found.worked(size) {
-                out.insert(key.to_string(), blocks);
-            }
+        if let Some(made) = job.shapes.iter().find(|s| s.name.eq_ignore_ascii_case(said.trim())).and_then(|found| work(found, name, size)) {
+            out.insert(key.to_string(), made);
         }
     };
     for p in drawn.iter().filter(|p| p.form.is_none() && !p.kind.is_framing()) {
         let Shape::Box { size, .. } = &p.shape else { continue };
         let item = job.find(&p.path).and_then(|e| job.world.get::<buildos_world::Placed>(e)).and_then(|c| c.item.clone());
         if let Some(item) = item {
-            take(job, &p.path, &item, *size);
+            take(job, &p.path, &item, &p.name, *size);
         }
     }
     if let Some(item) = bench {
-        if let Some(size) = job.find(item).and_then(|e| job.world.get::<Item>(e)).and_then(|it| it.size_ft().ok()).map(|s| s.0) {
-            take(job, item, item, size);
+        let found = job.find(item).and_then(|e| Some((job.world.get::<buildos_world::Node>(e)?.name.clone(), job.world.get::<Item>(e)?.size_ft().ok()?.0)));
+        if let Some((name, size)) = found {
+            take(job, item, item, &name, size);
         }
     }
     out
@@ -748,4 +758,36 @@ mod tests {
         crate::tools::keep_shape(&mut doc, "Vanity with a panel");
         assert!(doc.message.contains("already"), "{}", doc.message);
     }
+
+    /// What the scene draws each vanity set down and the item on the bench with.
+    fn vanity_parts(doc: &mut Doc, vanity: &str) -> Vec<Vec<buildos_world::building::forms::Part>> {
+        let mut snap = Snapshot::default();
+        let drawn = buildos_world::building::placements(&mut doc.job).0;
+        snap.shaped = own_blocks(&mut doc.job, &drawn, Some(vanity));
+        snap.kept = own_parts(&mut doc.job, &drawn, Some(vanity));
+        snap.drawn = drawn.clone();
+        let item = placement(&mut doc.job, vanity, [0.0; 3]).expect("the item");
+        drawn.iter().filter(|p| p.name.starts_with("Vanity")).chain([&item]).map(|p| {
+            let buildos_world::building::Shape::Box { at, size, angle } = &p.shape else { panic!("a box") };
+            crate::scene::parts_of(&snap, p, *at, *size, *angle).expect("drawn with parts")
+        }).collect()
+    }
+
+    #[test]
+    fn a_kept_shape_draws_the_same_parts_as_what_it_was_kept_from() {
+        let (mut doc, vanity, _) = doc_with_items();
+        let before = vanity_parts(&mut doc, &vanity);
+        doc.selected = Some(vanity.clone());
+        crate::tools::keep_shape(&mut doc, "vanity with a panel");
+        assert_eq!(drawn_shape(&mut doc.job, &vanity).map(|s| s.own), Some(true), "{}", doc.message);
+        assert_eq!(vanity_parts(&mut doc, &vanity), before);
+        // A block added is drawn over them, and taken away leaves them as they were.
+        crate::tools::shape_add(&mut doc, "vanity with a panel");
+        for (with, without) in vanity_parts(&mut doc, &vanity).iter().zip(&before) {
+            assert_eq!((with.len(), &with[..without.len()]), (without.len() + 1, &without[..]));
+        }
+        crate::tools::shape_take(&mut doc, "vanity with a panel", 4);
+        assert_eq!(vanity_parts(&mut doc, &vanity), before);
+    }
+
 }

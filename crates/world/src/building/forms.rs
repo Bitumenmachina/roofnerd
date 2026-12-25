@@ -705,6 +705,20 @@ pub fn dressed(form: Option<Form>, name: &str, size: P3) -> Option<Vec<Part>> {
     }
 }
 
+/// What a shape of the job's own is drawn with when it still holds a starter's rows, word for word and first, as "Keep as a
+/// new shape" leaves them (contract 472T3): what that starter is dressed with for a thing of this name, then any block added
+/// after them. None where a starter's row was changed or taken out, or the starter is drawn with nothing: the rows alone.
+pub fn dressed_kept(own: &super::shape::Shape, name: &str, size: P3) -> Option<Vec<Part>> {
+    let (mut parts, rows) = Form::ALL.into_iter().find_map(|form| {
+        let starter = super::shape::starter_named(form.name())?;
+        let parts = own.blocks.starts_with(&starter.blocks).then(|| dressed(Some(form), name, size))??;
+        Some((parts, starter.blocks.len()))
+    })?;
+    let added = (rows..own.blocks.len()).filter_map(|n| own.worked_block(n, size).ok().flatten());
+    parts.extend(added.map(|block| Part { block, paint: Paint::Made(block.made), plan: true }));
+    Some(parts)
+}
+
 /// Whether a thing set down is a countertop, by its name.
 pub fn is_countertop(name: &str) -> bool {
     name.split_whitespace().next().is_some_and(|w| w.eq_ignore_ascii_case("countertop"))

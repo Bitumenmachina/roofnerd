@@ -437,6 +437,17 @@ impl Faces {
     }
 }
 
+/// What a box set down is drawn with: None where it is the box it is.
+pub(crate) fn parts_of(snap: &Snapshot, p: &buildos_world::building::Placement, at: [f64; 3], size: [f64; 3], angle: f64) -> Option<Vec<buildos_world::building::forms::Part>> {
+    use buildos_world::building::forms::{self, Paint, Part};
+    let plain = |b: forms::Block| Part { block: b, paint: Paint::Made(b.made), plan: true };
+    match snap.shaped.get(&p.path) {
+        Some(own) => snap.kept.get(&p.path).cloned().or_else(|| Some(own.iter().copied().map(plain).collect())),
+        None if p.kind == Kind::Furnishing && forms::is_countertop(&p.name) => Some(forms::countertop(size, &sinks_under(&snap.drawn, at, size, angle))),
+        None => forms::dressed(p.form, &p.name, size).or_else(|| p.form.map(|form| forms::blocks(form, size).into_iter().map(plain).collect())),
+    }
+}
+
 /// The openings of the sink bases under a countertop set at `at` (contract 472T), in the countertop's own frame: each
 /// sink base whose top the countertop lies on.
 fn sinks_under(drawn: &[buildos_world::building::Placement], at: [f64; 3], size: [f64; 3], angle: f64) -> Vec<buildos_world::building::forms::Opening> {
@@ -1440,14 +1451,9 @@ pub fn build_house(
                     // (`bench::own_blocks`, call 205); a starter's from its form.
                     // Beside its shape, what a person knows the thing by (contract 472T): doors and drawer fronts, a bowl and a
                     // tap, an oven's window (`forms::dressed`; a countertop is open over the sink bases under it). A shape of
-                    // the job's own is drawn from its rows and nothing else.
+                    // the job's own is drawn from its rows, and with these too where it was kept from a starter (contract 472T3).
                     use buildos_world::building::forms::{self, Made, Paint, Part};
-                    let plain = |b: forms::Block| Part { block: b, paint: Paint::Made(b.made), plan: true };
-                    let parts: Option<Vec<Part>> = match snap.shaped.get(&p.path) {
-                        Some(own) => Some(own.iter().copied().map(plain).collect()),
-                        None if p.kind == Kind::Furnishing && forms::is_countertop(&p.name) => Some(forms::countertop(*size, &sinks_under(&snap.drawn, *at, *size, *angle))),
-                        None => forms::dressed(p.form, &p.name, *size).or_else(|| p.form.map(|form| forms::blocks(form, *size).into_iter().map(plain).collect())),
-                    };
+                    let parts = parts_of(snap, p, *at, *size, *angle);
                     match parts {
                         Some(shaped) => {
                             // A countertop is lined on a plan as the one slab it is.

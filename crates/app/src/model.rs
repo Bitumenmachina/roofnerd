@@ -784,6 +784,8 @@ pub struct Snapshot {
     /// The blocks of each thing set down that is drawn as a shape of the job's own, by its path, and of the item on the bench
     /// by the item's path (`bench::own_blocks`): the scene draws what is here.
     pub shaped: std::collections::HashMap<String, Vec<buildos_world::building::forms::Block>>,
+    /// Of those, the ones whose shape was kept from a starter, with everything that starter is drawn with (`bench::own_parts`).
+    pub kept: std::collections::HashMap<String, Vec<buildos_world::building::forms::Part>>,
     pub title: String,
     pub file: String,
     pub roof_path: String,
@@ -1093,6 +1095,7 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
         }
     }
     s.shaped = crate::bench::own_blocks(&mut doc.job, &drawn, doc.bench.as_ref().map(|b| b.item.as_str()));
+    s.kept = crate::bench::own_parts(&mut doc.job, &drawn, doc.bench.as_ref().map(|b| b.item.as_str()));
     s.drawn = drawn;
     s.not_drawn = not_drawn;
     s.frames = buildos_world::building::frames::frames(&mut doc.job);
