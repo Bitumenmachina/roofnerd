@@ -22912,3 +22912,45 @@ nothing said. Ruled, worst first; contract 480A, by its number there.
 12. **Owed elsewhere:** `walls carry lines` and a total of the
    differences on the recap (464M); a carry control in the window
    (464M); allowances in `docs/using.md` (480A).
+
+## Call 481: a bid comes back, the fifth judgment, ruled (2026-12-25)
+
+`record/research/judgment-bid5-1225.md` (a cloud judge on 58658701, a
+subcontractor's and the estimator's seats). Fifteen of the fourth
+judgment's seventeen are closed. Ruled, worst first; contract 440S1f.
+The rule under all of it is the survey's
+(`record/research/survey-subbid-1220.md`): a bid is leveled by what it
+leaves out, and a sheet a real sub sends is read or he is told what to
+write, in his words.
+
+1. **Another tab's words are all said.** Every row with words on a tab
+   that is not the one read is named in full, as cells beside the
+   request are. A tab or a heading named for exclusions,
+   qualifications, clarifications or notes makes the bid not like for
+   like, and its rows are what it leaves out.
+2. **Anything beside the name in "Bid by" but a company's ending**
+   (Inc, LLC, Co, Corp, Ltd, & Sons) is said and makes the bid not
+   like for like: "no paint", "w/o paint", "less tile", "labor only".
+3. **A unit he changed is never multiplied by our quantity.** Where the
+   two units are one measure by a fixed number (SF, SY, SQ; LF and FT;
+   EA and each) his price is said in both and the row priced; where he
+   gave an Amount, his Amount stands; otherwise the row is not priced
+   and says why. No figure he did not write is shown as his.
+4. **Which tab was read is said** whenever a workbook has more than
+   one with figures, and another tab with prices is named with its
+   total and how to read it (`--tab`). A bid read from one of two is
+   not like for like until the estimator picks.
+5. **What a sub writes in place of a price is read:** "w/ above" and
+   "incl." are in the row above and said; "by GC", "by others", "NIC"
+   and "N/A" leave the row out, said, not like for like; "1.20 SF" and
+   "$33 each" are the price where the unit is the row's; "plus tax"
+   beside a total is taken and said, not like for like.
+6. **A deduct is a row of his total, said; an alternate is not in it.**
+   A row named Add, Deduct or Alternate with a number is listed as an
+   alternate, outside his base bid; a negative amount among his rows
+   is in his total and named.
+7. **"Total Price", "Grand Total", "Bid Total" and "Qty"** are read as
+   Total and Quantity. A CSV with a Macintosh's line ends and letters
+   is read.
+8. **Owed, not in 440S1f:** recording which bid was taken (the award:
+   `record/PROPOSALS.md` 50, with the bidding piece).

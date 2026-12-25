@@ -512,3 +512,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 22786 | Call 478: `movew` compares the screen's word with the screen's word (2026-12-25) |
 | 22800 | Call 479: joined-3 as built, and what its builders left to rule (2026-12-25) |
 | 22857 | Call 480: allowances and the roof judged together, ruled (2026-12-25) |
+| 22916 | Call 481: a bid comes back, the fifth judgment, ruled (2026-12-25) |
