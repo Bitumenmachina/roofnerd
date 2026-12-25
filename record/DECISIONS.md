@@ -23209,3 +23209,73 @@ failed (call 470's); `call472t` 16; `call480a`, `call456`, `call462a`
   follows the marks; one line has one mark on every printing; a line
   of 0 is not "left out for no price"; a bid already in a job is not
   made unlike by the program's own marks).
+
+## Call 487: six window runs read by other eyes; an outside wall is drawn by its outside face (2026-12-25)
+
+`roadw`, `layoutsw`, `thingsw`, `navw`, `firstw` and `quietw` pass on
+the tip (e6a93203 and df5d41c2, the lead's run, first time each). A
+Sonnet judge that built none of it read their pictures from eight seats
+(`record/research/window-read-1225b.md`). Every script passed and a
+first job is still wrong in its first minute. Ruled, worst first.
+
+1. **An outside wall is drawn and typed by its outside face.** In
+   `firstw` the plan's 41' 3" by 23' 11" are clicked at the outside
+   corners with the Wall tool as it opens, on Centerline: the slab reads
+   1,019.40 SF where outside to outside is 986.56 SF (41.25 x 23.9167),
+   6 in too big each way. Published practice
+   (`record/research/survey-wall-line-1225.md`): an exterior wall is
+   dimensioned to the outside face of its studs, a partition to its
+   center; Archicad's wall is on its outside face unless told. So: the
+   Wall tool opens on **Face** on every job, over a plan or not; the
+   face is the outside of the outline being drawn (the side away from
+   the area a closed run encloses; an open run says which side and
+   "Other side" turns it); a wall drawn inside a closed outline opens on
+   Centerline. The choice a person makes is kept for the job. Which
+   line it is on is drawn (the heavy line lies on the face clicked, the
+   wall's thickness to the inside) and said in the tool's own bar.
+   `firstw`'s figures move by this call: slab 986.56 SF, each wall's
+   length the plan's own. This replaces call 190's "Face over a scan's
+   sheet and Centerline anywhere else". Contract 452C5, first.
+2. **A roof drawn in the window has eaves.** The Roof tool takes the
+   wall corners as the eave line and gives no overhang: the walls stand
+   over the shingles like a parapet. The tool offers the overhang the
+   command line's roof takes, at the same starting figure, Assumed and
+   asked; the roof bears on the walls' outside face. Contract 487R.
+3. **A dive at bare ground does not end in an empty window** (navw
+   h/02: grey, no house, the message "The whole job, in view." still
+   standing). The dive stops while some part of the job is still in the
+   window, and a message that names the view goes when the view moves
+   (473M point 1). `navw`'s check that passed on an empty window gains
+   one: something of the job is in the picture. Contract 487N.
+4. **Open items say a reason once, with a count** (firstw 03 to 05:
+   the Takeoff tab under 85 to 148 lines of "Extension: ... is
+   Unknown"; a paragraph of code text twice in layoutsw). Items of one
+   reason fold to one line with its count and open to the list;
+   `docs/VISUAL.md` section G line 12 is the measure. In contract
+   473L2, with point 5.
+5. **Five tabs, one line** (section G line 16; ten tabs on two lines on
+   every whole house; `quietw` lets the line pass as owed). The trades'
+   tabs go under one. Contract 473L2, with the sheet's head at large
+   lettering.
+6. **"Next" names something in view** (firstw 01: "Next: Add a level"
+   with no such control on either window). A step names the control as
+   the screen names it, and a click on the step opens the way to it.
+   Added to 473M.
+7. **A figure is written as it is**: "368.125 SF" and a 3-0 x 6-8 door
+   at "20.01 SF" are the pass of words' for the writing (two places,
+   call 465 point 3). The 20.01 is a number and was looked into: the
+   sample's door type is made 6.67 ft high where a 6-8 door is 6 ft
+   8 in (`show`: "Door 3 ft x 6.67 ft"), so 20.01 SF and a wall of
+   329.99 SF are worked truly from a wrong sample. The sample's doors
+   are made 6 ft 8 in in the samples' one move, where every figure of
+   it moves once; the arithmetic is not touched.
+8. To 472F: the Unit cost list shows a line just added and the field
+   says per what (road 09); a receptacle's tag is its name, never
+   "0.03 SF" (472F point 4 already). To the scripts: `roadw` takes its
+   picture before the save that replaces the message it is of.
+9. "Price $468,050.22" with no mark beside 140 assumed values is call
+   482's, in 482E.
+
+**As built.** Nothing in the program is changed by this call. Contracts
+452C5, 487R, 487N and 473L2 are written; 473M and 472F gain the points
+above.

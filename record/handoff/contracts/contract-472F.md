@@ -42,6 +42,10 @@ say which and stop on that point.
    priced list as on the estimate: "18.00 piece", "22.50 sheet" and
    "0.76 roll" (roadw 02) are the pass of words' (call 465); named
    here so that the panel is not built around them.
+12. **The Unit cost list shows a line just added** and the field says
+   per what the price is ("$ per SF") (added 2026-12-25, call 487
+   point 8; roadw 09: the brick just put on the wall is not in the
+   list, and the field says "Dollars for what the line is priced in").
 
 Checks: a test per point of what the panel or the label holds, red
 first; `tools/window-run.sh` for foundw, shinglew, clashw, turnw,
