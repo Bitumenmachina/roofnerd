@@ -5,10 +5,12 @@
 //! back by the reader that table already has; this module only puts them in the order they
 //! depend on one another and holds them to all of it or none of it. Nothing here reads a
 //! file: the command line and the window read a workbook or a folder into `Given` tabs.
+//! What a person changed in it in a spreadsheet comes back changed (call 461 point 3): a price is their own, an assembly is
+//! changed under its own name, and a row taken out is said (`tables::prices_in_database`, `assemblies_in_database`).
 
 use crate::editing::all_or_nothing;
 use crate::tables::{self, Brought};
-use crate::Job;
+use crate::{check, view, Job};
 
 /// The tabs, in the order they are written in a workbook and listed to a person.
 pub const TABS: [&str; 6] = ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices"];
@@ -100,6 +102,9 @@ pub fn bring_in(job: &mut Job, given: &[Given], starter: bool) -> Result<Whole, 
     let wanted: Vec<&str> = if starter { TABS.iter().copied().filter(|t| !matches!(*t, "Prices" | "Cabinet codes")).collect() } else { TABS.to_vec() };
     let absent: Vec<&'static str> = TABS.iter().enumerate().filter(|(i, t)| found[*i].is_none() && wanted.contains(t)).map(|(_, t)| *t).collect();
 
+    // What the job had before any of it: what a row changed in the workbook is said against.
+    let had: Vec<(&'static str, Vec<Vec<String>>)> = if starter { Vec::new() } else { out(job) };
+    let had_prices: std::collections::HashSet<String> = had.iter().filter(|(n, _)| *n == "Prices").flat_map(|(_, rows)| rows.iter().skip(1)).filter_map(|r| r.first()).map(|n| check::plain_name(n)).collect();
     // One try, the tabs taken in `order`. Each refusal comes with its tab's place in `TABS`: what is said to a person is in the order the tabs are written in.
     let attempt = |job: &mut Job, order: &[&'static str; 6]| {
         let mut refused: Vec<(usize, String)> = Vec::new();
@@ -115,6 +120,7 @@ pub fn bring_in(job: &mut Job, given: &[Given], starter: bool) -> Result<Whole, 
                     tabs.push(TabIn { name, brought, kept: 0, lost: g.lost.clone() });
                     continue;
                 }
+                let mut alone: Vec<usize> = Vec::new();
                 let (brought, kept) = match (*name, starter) {
                     ("Shapes", _) => (tables::shapes_in(job, &g.rows, numbers), 0),
                     ("Items", false) => (tables::items_in(job, &g.rows, numbers), 0),
@@ -128,15 +134,33 @@ pub fn bring_in(job: &mut Job, given: &[Given], starter: bool) -> Result<Whole, 
                         Ok((b, kept)) => (Ok(b), kept.len()),
                         Err(why) => (Err(why), 0),
                     },
-                    ("Assemblies", _) => (tables::assemblies_in(job, &g.rows, numbers), 0),
+                    ("Assemblies", true) => (tables::assemblies_in(job, &g.rows, numbers), 0),
+                    // An assembly the tab writes otherwise is changed, under its own name (call 461 point 3).
+                    ("Assemblies", false) => (tables::assemblies_in_database(job, &g.rows, numbers), 0),
                     // A price may be for a material only the price list knows: it is made, as it was when it was written out.
                     // The workbook of the job's own tables, come back: a far price is taken, with its note, as before (contract 410Y4).
-                    _ => (tables::prices_in_taking(job, &g.rows, numbers, &[], None, true, None, true), 0),
+                    (_, true) => (tables::prices_in_taking(job, &g.rows, numbers, &[], None, true, None, true), 0),
+                    // A price left empty refuses its own row and no other (call 461 point 3).
+                    (_, false) => match tables::prices_in_database(job, &g.rows, numbers, &had_prices) {
+                        Ok((b, rows)) => {
+                            alone = rows;
+                            (Ok(b), 0)
+                        }
+                        Err(why) => (Err(why), 0),
+                    },
                 };
                 match brought {
                     Ok(brought) => {
-                        for (row, why) in &brought.not_used {
-                            refused.push((i, format!("  tab {name}, row {row}: {why}")));
+                        // The rows left out only for the company they keep are counted, not listed.
+                        let (beside, at_fault): (Vec<_>, Vec<_>) = brought.not_used.iter().filter(|(row, _)| !alone.contains(row)).partition(|(_, why)| why.contains("nothing wrong with this row"));
+                        for (n, (row, why)) in at_fault.iter().enumerate() {
+                            let others = match beside.len() {
+                                0 => String::new(),
+                                _ if n + 1 < at_fault.len() => String::new(),
+                                1 => "\n    (1 other row has nothing wrong)".to_string(),
+                                b => format!("\n    ({b} other rows have nothing wrong)"),
+                            };
+                            refused.push((i, format!("  tab {name}, row {row}: {why}{others}")));
                         }
                         tabs.push(TabIn { name, brought, kept, lost: g.lost.clone() });
                     }
@@ -161,7 +185,16 @@ pub fn bring_in(job: &mut Job, given: &[Given], starter: bool) -> Result<Whole, 
         (done, refused) = attempt(job, &TAKEN);
     }
     match done {
-        Ok(tabs) => Ok(Whole { tabs, not_read, absent }),
+        Ok(mut tabs) => {
+            for t in &mut tabs {
+                let (Some(rows), Some(g)) = (had.iter().find(|(n, _)| *n == t.name).map(|(_, r)| r), TABS.iter().position(|n| *n == t.name).and_then(|i| found[i])) else { continue };
+                if !g.rows.is_empty() {
+                    let missing = not_in_the_tab(job, t.name, rows, &g.rows);
+                    t.brought.notes.extend(missing);
+                }
+            }
+            Ok(Whole { tabs, not_read, absent })
+        }
         Err(why) if refused.is_empty() => Err(why),
         Err(_) => {
             refused.sort_by_key(|(i, _)| *i);
@@ -173,6 +206,71 @@ pub fn bring_in(job: &mut Job, given: &[Given], starter: bool) -> Result<Whole, 
             ))
         }
     }
+}
+
+/// How many are named one by one before the rest are counted.
+const NAMED: usize = 6;
+
+/// What the job had a row for (`had`, the table as it was written out before) and the tab has none for: said, and left as it
+/// is (call 461 point 3). A material whose row was renamed is a new one beside the old, and the lines on the old stay there.
+fn not_in_the_tab(job: &mut Job, table: &str, had: &[Vec<String>], tab: &[Vec<String>]) -> Vec<String> {
+    let names = |rows: &[Vec<String>]| -> Vec<(String, String, String)> { tables::rows_named(rows, had.first().and_then(|h| h.first()).map(String::as_str).unwrap_or(""), table == "Prices") };
+    let (was, now) = (names(had), names(tab));
+    let key = |r: &(String, String, String)| (check::plain_name(&r.0), check::plain_name(&r.1));
+    let has: std::collections::HashSet<(String, String)> = now.iter().map(key).collect();
+    let had_keys: std::collections::HashSet<(String, String)> = was.iter().map(key).collect();
+    let mut missing: Vec<&(String, String, String)> = Vec::new();
+    for r in was.iter().filter(|r| !has.contains(&key(r))) {
+        if !missing.iter().any(|m| key(m) == key(r)) {
+            missing.push(r);
+        }
+    }
+    if missing.is_empty() {
+        return Vec::new();
+    }
+    let gone = |name: &str| missing.iter().any(|m| m.1.is_empty() && check::same_name(&m.0, name));
+    // A row renamed stands where the old one stood: after the same row, or before the same row, and bought by the same unit.
+    let owns = |rows: &[(String, String, String)]| -> Vec<(String, String, String)> { rows.iter().filter(|r| r.1.is_empty()).cloned().collect() };
+    let (was_own, now_own) = (owns(&was), owns(&now));
+    let beside = |rows: &[(String, String, String)], i: usize| (i.checked_sub(1).map(|p| check::plain_name(&rows[p].0)), rows.get(i + 1).map(|r| check::plain_name(&r.0)));
+    let mut taken: Vec<usize> = Vec::new();
+    let mut renamed: Vec<(String, String)> = Vec::new();
+    if table == "Prices" {
+        for (i, old) in was_own.iter().enumerate().filter(|(_, r)| gone(&r.0)) {
+            let (before, after) = beside(&was_own, i);
+            let found = now_own.iter().enumerate().find(|(j, new)| {
+                let (b, a) = beside(&now_own, *j);
+                !taken.contains(j) && !had_keys.contains(&key(new)) && new.2.eq_ignore_ascii_case(&old.2) && (b == before || a == after)
+            });
+            if let Some((j, new)) = found {
+                taken.push(j);
+                renamed.push((old.0.clone(), new.0.clone()));
+            }
+        }
+    }
+    let mut out = Vec::new();
+    // Each supplier's row of a material that is itself not in the tab goes unsaid beside it.
+    let said: Vec<&(String, String, String)> = missing.iter().copied().filter(|m| m.1.is_empty() || !gone(&m.0)).collect();
+    let lines = if table == "Prices" { view::estimate(job).lines } else { Vec::new() };
+    let on = |name: &str| lines.iter().filter(|l| l.material.as_deref().is_some_and(|m| check::same_name(m, name))).count();
+    let called = |m: &(String, String, String)| if m.1.is_empty() { m.0.clone() } else { format!("{} from {}", m.0, m.1) };
+    let (is_renamed, only_gone): (Vec<_>, Vec<_>) = said.into_iter().partition(|m| m.1.is_empty() && renamed.iter().any(|(old, _)| *old == m.0));
+    for m in &is_renamed {
+        let new = renamed.iter().find(|(old, _)| *old == m.0).map(|(_, new)| new.as_str()).unwrap_or("");
+        let stay = match on(&m.0) {
+            0 => format!("no line is on {}", m.0),
+            1 => format!("1 line stays on {}", m.0),
+            n => format!("{n} lines stay on {}", m.0),
+        };
+        out.push(format!("{} is in the job and not in the tab: left as it is. {new} is new beside {}: {stay}", m.0, m.0));
+    }
+    if only_gone.len() <= NAMED {
+        out.extend(only_gone.iter().map(|m| format!("{} is in the job and not in the tab: left as it is", called(m))));
+    } else {
+        let first: Vec<String> = only_gone[..NAMED].iter().map(|m| called(m)).collect();
+        out.push(format!("{} are in the job and not in the tab: left as they are: {}; and {} more", only_gone.len(), first.join("; "), only_gone.len() - NAMED));
+    }
+    out
 }
 
 /// How many of these tab names are tables of the program's (`TABS`, by name, capitals not mattering).

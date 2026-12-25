@@ -29,6 +29,7 @@ use crate::value::{Status, Val};
 
 mod assemblies;
 mod cabinet_rules;
+mod changed;
 mod connections;
 mod items;
 mod prices;
@@ -37,6 +38,7 @@ mod shapes;
 
 pub use assemblies::*;
 pub use cabinet_rules::*;
+pub(crate) use changed::rows_named;
 pub use connections::*;
 pub use items::*;
 pub use prices::*;

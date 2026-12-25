@@ -531,7 +531,9 @@ fn database_in(job: &mut buildos_world::Job, other: &str) -> Result<String, Stri
         (given, from)
     };
     let whole = database::bring_in(job, &given, starter).map_err(|why| format!("{other}: {why}"))?;
-    let mut out = format!("{from}: brought in whole\n");
+    // A price left empty refuses its own row (call 461 point 3): the rest came in, and the reply does not say "whole".
+    let refused: usize = whole.tabs.iter().map(|t| t.brought.not_used.len()).sum();
+    let mut out = if refused == 0 { format!("{from}: brought in whole\n") } else { format!("{from}: brought in, less {}\n", count(refused, "row", "rows")) };
     let mut added = 0usize;
     // What a workbook says of every tab alike (how its cells are shown) is said once, after the tabs, and not under each (call 226 point 3).
     let mut said_once: Vec<String> = Vec::new();
@@ -559,6 +561,6 @@ fn database_in(job: &mut buildos_world::Job, other: &str) -> Result<String, Stri
     for name in &whole.absent {
         let _ = writeln!(out, "no tab for {name}: what the job has is left as it is");
     }
-    let _ = writeln!(out, "in all: {} set; no row refused", added);
+    let _ = writeln!(out, "in all: {} set; {}", added, if refused == 0 { "no row refused".to_string() } else { format!("{} refused", count(refused, "row", "rows")) });
     Ok(out)
 }

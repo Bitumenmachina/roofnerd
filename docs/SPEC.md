@@ -898,6 +898,18 @@ window, the left panel's Drawings to trace.
   used (a code that is not letters, a wall box that stands on the floor, a rule that is not Assumed, a width given where the
   number gives it) is named with why and the others still come in. `starter` keeps what the job holds. It is the tab `Cabinet
   codes` of the database workbook, after Items. Written out, brought into a second job and written again it is the same to the byte.
+* **The database workbook changed and brought back** (call 223; call 461 point 3). Unchanged, it comes back to the byte.
+  A price typed over with the old "where from" left beside it is the estimator's own: its source is `the database workbook`,
+  never a supplier's list that says another figure, and it is as sure as the row says, Assumed where the row does not say
+  or still says Unknown. Other words typed beside it are kept. A supplier's own row stays the supplier's. A price left
+  empty refuses that row alone; no price is written Unknown, and a supplier's quote does not take its place. An assembly
+  the tab writes otherwise is changed under its own name: each row changed is said with before and after, each added or
+  taken out by name, the rest counted. What is priced with it follows: a line that still reads as the assembly wrote it
+  (every field, how sure and where from among them) takes what it writes now; what was entered on the thing stays and is
+  named; a line whose unit changes keeps its quantity and its price together; a thing marked existing or to demolish is
+  left. An assembly that would no longer go on what is priced with it is refused, and with it the workbook. A row the job
+  has and the tab does not is said and left; a material's row renamed is a new material beside the old, with how many
+  lines stay on the old. The starter database still writes over nothing (`demos/owndb.md`).
 * **A prior estimate** is read by its headings (Description or Item; Quantity; Unit;
   Unit cost, Unit price or Rate; Amount, Total or Extension; Class; Cost code) into a
   Prior element under the job, as sure as whoever brought it says. A row with no figure
