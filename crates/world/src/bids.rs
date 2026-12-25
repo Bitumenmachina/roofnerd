@@ -129,7 +129,7 @@ impl Words {
     }
     /// The words his sheet no longer has, but for those he wrote his own over.
     fn gone(&self) -> Vec<String> {
-        self.ours.iter().filter(|(at, _, met)| !met && !self.his.contains(at)).map(|(_, w, _)| format!("{GONE}: {w}")).collect()
+        self.ours.iter().filter(|(at, w, met)| !met && !self.his.contains(at) && !export::is_to_verify_said(w)).map(|(_, w, _)| format!("{GONE}: {w}")).collect()
     }
 }
 
@@ -555,6 +555,12 @@ pub fn bring_with(job: &mut Job, rows: &[Vec<String>], numbers: &[usize], unsave
             continue;
         }
         if !(0..r.len()).any(|i| has(r, i)) {
+            continue;
+        }
+        // How many rows are on things still to verify on site is ours, whatever the count the job has now (call 469).
+        if export::is_to_verify_said(&words(r)) {
+            under = true;
+            lines.take(&r[lead]);
             continue;
         }
         // Our own words under the rows: how many lines are not in the list, and the lines it leaves to others, by name.

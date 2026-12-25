@@ -255,13 +255,23 @@ enum Row {
 }
 
 impl Proposal {
+    /// What says the price is not firm, where it is not: it rests on something assumed, or dollars ride on the list to
+    /// verify (call 469 point 2). A price that is not there says so itself.
+    pub fn not_firm(&self) -> Option<&'static str> {
+        self.price?;
+        if self.assumed {
+            return Some("Not firm yet: some figures in it are assumed");
+        }
+        self.riding.is_some_and(|x| x > 0.0).then_some("Not firm yet: part of it is still to be checked on site")
+    }
+
     /// The page, row by row: the one place its words are put together.
     fn rows(&self) -> Vec<Row> {
         let money = |x: Option<f64>| x.map_or_else(|| NO_PRICE.to_string(), view::money);
         let of_these = |n: usize| if n == 1 { "is" } else { "are" };
         let mut rows = vec![Row::Title(self.title.clone()), Row::Small(self.day.clone()), Row::Price(money(self.price))];
-        if self.price.is_some() && self.assumed {
-            rows.push(Row::Small("Not firm yet: some figures in it are assumed".into()));
+        if let Some(said) = self.not_firm() {
+            rows.push(Row::Small(said.into()));
         }
         let n: usize = self.waiting.iter().map(|w| w.1).sum();
         if n > 0 {

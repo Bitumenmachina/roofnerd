@@ -752,6 +752,44 @@ pub(crate) fn of_the_work(l: &SheetLine) -> crate::Derived {
     d
 }
 
+/// What the builder worked out or typed of a thing's size and place, by the words `view::elements` lists it under: what
+/// says how sure it is where nothing surer does. Everything else a thing lists is its price.
+const SIZES: [&str; 9] = ["what it is", "type", "pitch", "plan length", "true length", "height", "plan area", "floor area", "surface area"];
+const PLACED_BY: [&str; 12] = ["type", "center, along the wall", "sill", "a point inside it", "outline", "footprint", "boundary", "eave line", "eave height", "pitch", "line ends", "height"];
+
+/// How sure each thing drawn is, by its path: what the architect's page marks it, and what no row of a bid on it is
+/// surer than (call 469 point 1). As the window colours it: the worst of what its shape is drawn from; a thing with no
+/// shape of its own there (a door, a room, a roof's plane) is as sure as what it was entered by; one with neither is
+/// Unknown. The job, a level, a system and an item have none here: no thing is drawn.
+pub(crate) fn things_sure(job: &mut Job, elements: &[view::ElementRows]) -> std::collections::HashMap<String, Status> {
+    let placed: std::collections::HashMap<String, Status> = crate::building::placements(job).0.into_iter().map(|p| (p.path, p.status)).collect();
+    let building = |k: Kind| !matches!(k, Kind::Job | Kind::Storey | Kind::System | Kind::Type | Kind::Condition | Kind::Material | Kind::Drawing | Kind::Prior | Kind::Bid | Kind::RoomLine);
+    elements
+        .iter()
+        .filter(|e| building(e.kind) && !job.find(&e.path).is_some_and(|at| job.world.get::<crate::Item>(at).is_some()))
+        .map(|e| {
+            let worst = |labels: &[&str]| e.rows.iter().filter(|r| labels.contains(&r.label.as_str())).map(|r| r.status).max();
+            let sure = placed.get(&e.path).copied().or_else(|| worst(&PLACED_BY)).or_else(|| worst(&SIZES)).unwrap_or(Status::Unknown);
+            (e.path.clone(), sure)
+        })
+        .collect()
+}
+
+/// How many rows of a bid request are on things in the list to verify, as it says it under them.
+fn to_verify_said(rows: usize, clashes_looked_for: bool) -> String {
+    let on = if rows == 1 { "1 row is on a thing".to_string() } else { format!("{rows} rows are on things") };
+    format!("{on}{TO_VERIFY}{}", if clashes_looked_for { "" } else { NO_CLASHES })
+}
+const TO_VERIFY: &str = " still to verify on site";
+const NO_CLASHES: &str = "; clashes were not looked for";
+
+/// Whether a line under a returned request's rows is that one of ours.
+pub(crate) fn is_to_verify_said(line: &str) -> bool {
+    let line = line.strip_suffix(NO_CLASHES).unwrap_or(line);
+    let Some((n, on)) = line.strip_suffix(TO_VERIFY).and_then(|l| l.split_once(' ')) else { return false };
+    n.parse::<usize>().is_ok() && (on == "row is on a thing" || on == "rows are on things")
+}
+
 /// One lens on the estimate.
 pub fn lens_out(job: &mut Job, lens: Lens) -> Vec<OutSheet> {
     lens_out_for(job, lens, None, None).expect("a list with no filter is always written")
@@ -890,12 +928,19 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                 left += 1;
                 left_in_none |= division.is_some_and(|d| l.division != Some(d)) && l.division.is_none();
             };
+            // A row is no surer than the thing it is on (call 469 point 1); and how many are on the list to verify.
+            let elements = view::elements(job);
+            let things = things_sure(job, &elements);
+            let list = crate::vif::vif(job);
+            let listed: std::collections::HashSet<&String> = list.questions.iter().flat_map(|q| std::iter::once(&q.path).chain(q.clash.as_ref().map(|c| &c.other))).collect();
+            let mut on_the_list = 0;
             for l in live.iter().filter(|l| cut || l.class == Some(Class::Subcontract)) {
                 if !wanted(l) {
                     leave(l);
                     continue;
                 }
                 let q = of_the_work(l);
+                on_the_list += usize::from(listed.contains(&l.path));
                 // The waste is in what is priced, not in the work a line of hours is on.
                 let waste = if l.rate.is_some() { None } else { l.waste_said() };
                 rows.push(vec![
@@ -904,7 +949,7 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                     text(l.description.clone()),
                     q.value.map(Out::Number).unwrap_or_else(|| text("no quantity")),
                     text(q.unit.clone()),
-                    text(sure(q.status)),
+                    text(sure(q.status.max(things.get(&l.path).copied().unwrap_or(Status::Known)))),
                     // A quantity that holds waste says how much (call 421 point 4), after what it rests on.
                     text([if q.value.is_none() { q.note.clone() } else if l.quantity.value.is_some() && !l.quantity.note.is_empty() { format!("its quantity: {}", l.quantity.note) } else { String::new() }, waste.unwrap_or_default()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("; ")),
                     Out::None,
@@ -938,6 +983,10 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                 };
                 rows.push(vec![]);
                 rows.push(vec![text(format!("{left} other {}, {whose}, {} not in this list", if left == 1 { "line" } else { "lines" }, if left == 1 { "is" } else { "are" }))]);
+            }
+            if on_the_list > 0 {
+                rows.push(vec![]);
+                rows.push(vec![text(to_verify_said(on_the_list, list.clashes_not_tested.is_none()))]);
             }
             vec![OutSheet { name: "Scope".into(), rows, head: 3, widths: vec![24.0, 22.0, 48.0, 14.0, 8.0, 10.0, 60.0, 12.0, 14.0, 20.0, 30.0, 24.0], wrap: vec![] }]
         }
@@ -1009,7 +1058,7 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                 budget.push(vec![text("In no division"), est.no_division.value.map(Out::Dollars).unwrap_or_else(|| text("no figure")), Out::None, Out::Number(est.no_division.members as f64), text(how(&est.no_division))]);
             }
             if !est.allowance_on.is_empty() {
-                budget.push(vec![text("Allowances"), est.allowances.value.map(Out::Dollars).unwrap_or_else(|| text("no figure")), Out::None, Out::Number(est.allowance_on.len() as f64), text("carried in the job cost as allowances")]);
+                budget.push(vec![text("Allowances"), est.allowances.value.map(Out::Dollars).unwrap_or_else(|| text("no figure")), Out::None, Out::Number(est.allowance_on.len() as f64), text(format!("{}; carried in the job cost as allowances", sure(est.allowances.status)))]);
                 budget.extend(est.allowances_standing.iter().map(|said| vec![text(said.clone())]));
             }
             if !est.carried_by_lines.is_empty() {

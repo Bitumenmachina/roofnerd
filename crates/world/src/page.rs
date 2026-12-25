@@ -19,7 +19,7 @@ use std::fmt::Write as _;
 
 use crate::building::{placements, Discipline, Placement};
 
-use crate::export::{lens_out_for, read_ref, Lens, Out, OutSheet};
+use crate::export::{lens_out_for, read_ref, things_sure, Lens, Out, OutSheet};
 use crate::value::Status;
 use crate::vif::{self, Question};
 use crate::{view, Division, Item, Job, Kind, Level, Node};
@@ -130,6 +130,10 @@ fn owner(job: &mut Job, set: &mut Set) {
     };
     set.open("", "price");
     set.row("price", "big", &price);
+    // Whether it is firm is the proposal's own answer, so the page and the paper agree.
+    if let Some(said) = crate::owner::proposal(job, "").not_firm() {
+        set.note(said);
+    }
     let mut left = Vec::new();
     // What is in the price as an allowance or without a figure is counted, never priced here: a line's dollars are the builder's.
     let waiting = est.job_cost.left_out.len();
@@ -214,6 +218,9 @@ fn pm(job: &mut Job, set: &mut Set) -> Result<(), String> {
     let sheets = lens_out_for(job, Lens::Pm, None, None)?;
     let named = |name: &str| sheets.iter().find(|s| s.name == name).ok_or_else(|| format!("the PM's workbook has no sheet {name}"));
     budget(named("Budget")?, set);
+    set.open("", "budget");
+    set.note("Overhead, profit and the price are not on this page.");
+    set.close();
 
     let list = vif::vif(job);
     set.open("To verify in the field", "verify");
@@ -347,11 +354,6 @@ fn asked(q: &Question) -> Cells {
     Cells { what: q.what(), place: q.where_said(), note: q.to_do(), at, ..Cells::default() }
 }
 
-/// What the builder worked out or typed of a thing's size and place, by the words `view::elements` lists it under: what a
-/// reader is shown of it, and what says how sure it is where nothing surer does. Everything else a thing lists is its price.
-const SIZES: [&str; 9] = ["what it is", "type", "pitch", "plan length", "true length", "height", "plan area", "floor area", "surface area"];
-const PLACED_BY: [&str; 12] = ["type", "center, along the wall", "sill", "a point inside it", "outline", "footprint", "boundary", "eave line", "eave height", "pitch", "line ends", "height"];
-
 /// Which of a kind's sizes are said, few and the ones it is known by.
 fn sizes_of(kind: Kind) -> &'static [&'static str] {
     match kind {
@@ -370,7 +372,7 @@ fn sizes_of(kind: Kind) -> &'static [&'static str] {
 /// Everything drawn, by level and by kind: its size and how sure it is.
 fn drawn(job: &mut Job, set: &mut Set) {
     let elements = view::elements(job);
-    let placed: HashMap<String, Status> = placements(job).0.into_iter().map(|p| (p.path, p.status)).collect();
+    let sure_of = things_sure(job, &elements);
     let storeys = crate::building::storeys_of(job);
     let names: HashMap<&str, &str> = elements.iter().map(|e| (e.path.as_str(), e.name.as_str())).collect();
     let building = |k: Kind| !matches!(k, Kind::Job | Kind::Storey | Kind::System | Kind::Type | Kind::Condition | Kind::Material | Kind::Drawing | Kind::Prior | Kind::Bid | Kind::RoomLine);
@@ -385,10 +387,7 @@ fn drawn(job: &mut Job, set: &mut Set) {
         if job.find(&e.path).is_some_and(|at| job.world.get::<Item>(at).is_some()) {
             continue;
         }
-        let worst = |labels: &[&str]| e.rows.iter().filter(|r| labels.contains(&r.label.as_str())).map(|r| r.status).max();
-        // As the window colours it: the worst of what its shape is drawn from. A thing with no shape of its own there (a door,
-        // a room, a roof's plane) is as sure as what it was entered by; one with neither is Unknown, and says so.
-        let sure = placed.get(&e.path).copied().or_else(|| worst(&PLACED_BY)).or_else(|| worst(&SIZES)).unwrap_or(Status::Unknown);
+        let sure = sure_of.get(&e.path).copied().unwrap_or(Status::Unknown);
         let size = e.rows.iter().filter(|r| sizes_of(e.kind).contains(&r.label.as_str())).filter(|r| r.text != "unknown");
         let size = size.map(|r| if r.label == "type" { r.text.rsplit_once(" (").map(|(name, _)| name.to_string()).unwrap_or(r.text.clone()) } else { sized(r) }).collect::<Vec<_>>().join(", ");
         let level = storeys.get(&e.path).and_then(|s| names.get(s.as_str())).map(|s| s.to_string()).unwrap_or_else(|| "roof".to_string());
