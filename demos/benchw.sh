@@ -179,6 +179,8 @@ says "no tool by a key" "this is the bench, where nothing is drawn. Back to the 
 echo
 echo "== 3. A size typed on the panel: the dimension, the words, how many follow, how much bigger it is on screen =="
 says "the new size" "Vanity, 36 in: width is now 48 in (it was 36 in). Assumed: typed in the window; not yet checked against its maker's sheet. 2 things set down from it follow. To check it, type 48 in again on its width: that makes it Known, checked on site. Its name still reads 36 in: Rename item changes it." "$SAID"
+# (Contract 472S: it is read on the screen the person is on, not only in the file of what was said.)
+python3 demos/onscreen.py "$T/map-03.txt" "width is now 48 in"
 python3 - "$T" <<'PY'
 import sys, math
 T = sys.argv[1]

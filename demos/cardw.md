@@ -110,3 +110,12 @@ Wall fails K2 ("Set by" ends at 557, the card at 476), K3 and K4 (221 dots). Wha
 has 304 units and is cut; the red run says.
 
 **Pictures to read as a person:** each of the nine, and the three of K7.
+
+## K8. The card is off the house (call 473 point 3, contract 472S)
+
+On the plan, at every window and with each tool in hand, the card of the tool stands
+on no part of the house: the sample house is 40 ft by 28 ft from the job's zero, so
+with 0.4 ft over for the walls' faces its box is (-0.4, -0.4) to (40.4, 28.4) ft, at
+the dots the map's `plan x0 y0 k` line gives. By hand on the run without the change:
+at 1024 by 768, fourth step, the Wall card was 153 dots (102 units) tall from dot 411
+and the house ran to 458; at 720 by 520 it was 78 tall from 354 and the house to 357.

@@ -234,6 +234,8 @@ echo
 echo "== 5. A figure above the box is refused, in the model's words; the row is as it was; the job is as it was =="
 # (the model's words since call 212: "above the top"; they were "above the box")
 says "$T/said-b-03.txt" "1 in above the top"
+# (Contract 472S: the refusal is read on the screen the person is on.)
+python3 demos/onscreen.py "$T/map-b-03.txt" "above the top"
 python3 -I - "$T/map-b-03.txt" <<'PY'
 import sys
 r = [l.rstrip("\n").split("\t") for l in open(sys.argv[1]) if l.startswith("shape\t")][0]

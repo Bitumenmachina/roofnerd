@@ -227,4 +227,9 @@ red = [n for n, ok in lines if not ok]
 print(f"lines: {len(lines)}, red: {', '.join(red) or 'none'}")
 sys.exit(1 if red else 0)
 PY
+# (Call 473 point 3, contract 472S: the tool's card does not stand on the house on the plan, where the person would draw. The sample house is 40 ft
+# by 28 ft from the job's zero; 0.4 ft over for the walls' faces.)
+for s in f s t w; do
+  for tool in Wall Door Fixture; do python3 demos/onscreen.py "$OUT/$s/m-${s^^}-$tool.txt" --off-plan -0.4 -0.4 40.4 28.4 "Tab to the next"; done
+done
 echo "PASS: the card of the tool in hand is whole at every window (demos/cardw.md, every line)"

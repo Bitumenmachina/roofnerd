@@ -75,6 +75,7 @@ cat > "$T/session.sh" <<SESSION
 #!/bin/bash
 export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
 . "$PWD/demos/window.sh"
+keep() { sleep 3; cp "\$BUILDOS_MAP" "\$T/map-\$1.txt"; }   # what stands on the screen then
 open_window "$J"
 xdotool key t; drawn_for 3 6                  # the plan
 park
@@ -85,6 +86,7 @@ on "Move"                               # Move what is selected
 at 24 8                                 # from a point on it
 len \$(plan_px 31 8) "4 ft" yes         # 03 four feet typed, the pointer east of it
 park
+keep 04
 shot                                    # 04 what went with it is said; the sheet shows the price
 xdotool key F2; drawn_for 3 4; cp "$J" "$T/window.json"
 xdotool key z; drawn_for 3 5                  # one Undo
@@ -121,6 +123,9 @@ if grep -q "panicked" "$T/app.log"; then echo "FAIL: the program panicked"; grep
 for n in 01 02 03 04 05 07 08; do
   [ "$OUT/$n-model.png" -nt "$T/start.json" ] && [ "$OUT/$n-sheet.png" -nt "$T/start.json" ] || { echo "FAIL: no picture $n of both windows from this run"; exit 1; }
 done
+# (Contract 472S: nothing floats on the moved wall, and what was said of the move does not lie on the house.)
+python3 demos/onscreen.py "$T/map-04.txt" --clear
+python3 demos/onscreen.py "$T/map-04.txt" --off-plan -0.25 -0.25 28.25 16.25 "Moved wall 2"
 
 echo
 echo "== What the window said =="

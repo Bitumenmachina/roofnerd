@@ -36,6 +36,7 @@ cat > "$T/session.sh" <<SESSION
 #!/bin/bash
 export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
 . "$PWD/demos/window.sh"
+keep() { park; drawn_for 2 1; cp "\$BUILDOS_MAP" "\$T/map-\$1.txt"; }   # what stands on the screen then
 export MODEL_ORIGIN="0 0"                 # a job with a level and nothing drawn: the view's origin is the job's zero
 field() { xdotool type --delay 250 -- "\$1"; drawn_for 3 1; xdotool key "\${2:-Tab}"; drawn_for 3 2; }
 open_window "$J"
@@ -44,7 +45,7 @@ on_at "New item"; sleep 3
 field "Wall oven, 27 in"; field "equipment"; field "27 in"; field "24 in"
 shot                                     # 01 the form, four fields in: a comma in its name is a comma
 field "29 in" Return; sleep 4
-park
+keep 02
 shot                                     # 02 added, and open on the right: sizes Assumed, no trade said
 on_right "Trade 11"; sleep 5                # Division 11 Equipment
 on_at "Item Wall oven, 27 in" 4; sleep 4 # in hand
@@ -52,16 +53,16 @@ at_model -2.6 12.2 0; sleep 6          # set down on the floor (call 250: on the
 esc; park
 on_at "Change item Wall oven, 27 in" 4; sleep 5
 on_right "Delete item" 4; sleep 5        # refused: one is set down from it
-park
+keep 03
 shot                                     # 03 not deleted from under what stands, and why
 on_right "Rename item" 4; sleep 3
 xdotool type --delay 250 -- "Wall oven, single"; drawn_for 3 1; xdotool key Return; drawn_for 3 5
-park
+keep 04
 shot                                     # 04 renamed, and the one set down with it
 on_at "New item" 4; sleep 3
 field "Range hood"; field "fixture"; field "30 in"; field "20 in"; field "9 in" Return; sleep 4
 on_right "Delete item" 4; sleep 5        # nothing is set down from it: it goes
-park
+keep 05
 shot                                     # 05 taken out, said, and no longer in the list
 xdotool key F2; drawn_for 3 3                  # save
 close_window
@@ -86,6 +87,14 @@ says "not deleted from under it" "Can't delete the item: one is set down from Wa
 says "renamed" "The item is now called \"Wall oven, single\". The one set down is called that too." "$LOG"
 says "another added" "Added the item \"Range hood\"" "$LOG"
 says "and taken out" "Took the item \"Range hood\" out of the job. Undo brings it back." "$LOG"
+
+echo
+echo "== What stood on the screen the person was on (contract 472S): each message, with the tool chest open =="
+on_screen() { python3 demos/onscreen.py "$T/map-$1.txt" "$2"; }
+on_screen 02 "Added the item"
+on_screen 03 "Can't delete the item"
+on_screen 04 "The item is now called"
+on_screen 05 "Took the item"
 
 echo
 echo "== What the session left in the saved job =="

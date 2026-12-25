@@ -19,17 +19,20 @@ use buildos_world::{units, view, Discipline, Job, Kind};
 /// of status at the foot: what scrolls shows between them.
 pub const HEAD_H: f32 = 102.0;
 pub const FOOT_H: f32 = 42.0;
+/// The room each side of a tab's word and count: little enough that the ten tabs of a whole house stand on one line in an 880 window (call 472,
+/// point 3; `docs/VISUAL.md` G16). At larger lettering they still wrap: the fewer tabs G16 asks are the estimate window's own redesign (call 243).
+pub const TAB_PAD: f32 = 4.0;
 
 /// How many lines the estimate's tabs stand on in a window this wide (dots) at a lettering's scale: each tab is its padding, its name and its count
 /// (`tabs` is each one's letters and the digits of its count), and the row wraps where the next would not fit (call 224, point 1). The
 /// lettering scales everything with it, so the room is the window's width over the scale.
 pub fn tab_lines(tabs: &[(usize, usize)], window: f32, scale: f32) -> usize {
-    // A tab is its padding (8 each side), the gap to its count (5), the gap to the next (1), and its words at 12 and its count at 11 in the type the program
+    // A tab is its padding (`TAB_PAD` each side), the gap to its count (5), the gap to the next (1), and its words at 12 and its count at 11 in the type the program
     // uses (about 7.0 and 6.2 dots a letter and a digit).
     let room = (window / scale.max(0.1) - 24.0).max(1.0);
     let (mut lines, mut used) = (0usize, 0.0_f32);
     for (letters, digits) in tabs {
-        let w = 22.0 + *letters as f32 * 7.0 + *digits as f32 * 6.2;
+        let w = 2.0 * TAB_PAD + 6.0 + *letters as f32 * 7.0 + *digits as f32 * 6.2;
         if lines == 0 || used + w > room {
             lines += 1;
             used = 0.0;
@@ -435,7 +438,7 @@ pub fn rebuild(mut commands: Commands, mut doc: ResMut<Doc>, snap: Res<Snapshot>
                 if count == 0 && !on && tab != Tab::Layouts && !unpriced {
                     continue;
                 }
-                tabs.spawn((rounded(Node { padding: UiRect::axes(px(8.0), px(6.0)), column_gap: px(5.0), align_items: AlignItems::Center, flex_shrink: 0.0, ..default() }, 8.0), BackgroundColor(if on { theme::accent_wash() } else { Color::NONE }), theme::named(name.clone())))
+                tabs.spawn((rounded(Node { padding: UiRect::axes(px(TAB_PAD), px(6.0)), column_gap: px(5.0), align_items: AlignItems::Center, flex_shrink: 0.0, ..default() }, 8.0), BackgroundColor(if on { theme::accent_wash() } else { Color::NONE }), theme::named(name.clone())))
                     .with_children(|t| {
                         t.spawn((text(fonts, name, 12.0, Weight::Medium, if on { theme::accent() } else { theme::ink_soft() }), TextLayout::no_wrap()));
                         t.spawn((text(fonts, count.to_string(), 11.0, Weight::Regular, theme::ink_faint()), TextLayout::no_wrap()));
@@ -481,8 +484,14 @@ pub fn foot(root: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
     // The last thing that happened. It cannot push the sheet wider than its window.
     // Written as the model window writes it, with its first letter a capital.
     let first = crate::panels::bar_message(doc, crate::panels::BAR_HOLDS);
-    let (tone_dot, ink) = if first.is_empty() { (theme::ink_faint(), theme::ink_soft()) } else { tone_ink(doc.tone) };
-    root.spawn((rounded(Node { height: px(28.0), flex_shrink: 0.0, margin: UiRect { left: px(theme::GAP), right: px(theme::GAP), top: px(4.0), bottom: px(theme::GAP) }, padding: UiRect::horizontal(px(14.0)), align_items: AlignItems::Center, column_gap: px(9.0), border: UiRect::all(px(1.0)), overflow: Overflow::clip(), ..default() }, theme::BUTTON_RADIUS + 6.0), BackgroundColor(theme::panel()), BorderColor::all(theme::hairline()), theme::card_shadow())).with_children(|bar| {
+    let height = Node { height: px(28.0), flex_shrink: 0.0, margin: UiRect { left: px(theme::GAP), right: px(theme::GAP), top: px(4.0), bottom: px(theme::GAP) }, ..default() };
+    // With nothing to say there is no box and no dot, only the room it takes, so that nothing above it moves when a message comes (call 472).
+    if first.is_empty() {
+        root.spawn(height);
+        return;
+    }
+    let (tone_dot, ink) = tone_ink(doc.tone);
+    root.spawn((rounded(Node { padding: UiRect::horizontal(px(14.0)), align_items: AlignItems::Center, column_gap: px(9.0), border: UiRect::all(px(1.0)), overflow: Overflow::clip(), ..height }, theme::BUTTON_RADIUS + 6.0), BackgroundColor(theme::panel()), BorderColor::all(theme::hairline()), theme::card_shadow())).with_children(|bar| {
         bar.spawn((rounded(Node { width: px(7.0), height: px(7.0), flex_shrink: 0.0, ..default() }, 4.0), BackgroundColor(tone_dot)));
         bar.spawn(Node { flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), overflow: Overflow::clip(), ..default() }).with_children(|m| words(m, fonts, first, 12.0, Weight::Regular, ink));
     });
@@ -2392,9 +2401,11 @@ mod tests {
         assert_eq!(capital_empty("unknown hr".to_string()), "unknown hr", "only the empty value's word alone is changed");
     }
 
+    /// Call 472, point 3 (G16): the ten tabs stand on one line at 880. By hand: each tab is 8 of padding, 6 of gaps, 7 a letter and 6.2 a digit;
+    /// the sample's 83 letters and 20 digits come to 140 + 581 + 124 = 845 against 880 - 24 = 856. (At 8 of padding each side, 925: two lines.)
     #[test]
     fn the_tabs_of_the_sample_house_wrap_onto_a_second_line_at_880_and_stand_on_one_in_a_wide_window() {
-        assert_eq!(tab_lines(&sample(), 880.0, 1.0), 2, "ten tabs do not fit in 880");
+        assert_eq!(tab_lines(&sample(), 880.0, 1.0), 1, "ten tabs fit in 880");
         assert_eq!(tab_lines(&sample(), 2000.0, 1.0), 1);
         assert_eq!(tab_lines(&[], 880.0, 1.0), 0, "no tabs, no line");
         assert_eq!(tab_lines(&[(8, 3)], 880.0, 1.0), 1);
@@ -2405,10 +2416,10 @@ mod tests {
         let mut last = 0;
         for scale in [1.0, 1.15, 1.3, 1.5] {
             let n = tab_lines(&sample(), 880.0, scale);
-            assert!(n >= last && n >= 2, "scale {scale}: {n} lines after {last}");
+            assert!(n >= last && n >= if scale > 1.0 { 2 } else { 1 }, "scale {scale}: {n} lines after {last}");
             last = n;
         }
-        // (Worked by hand: at the largest step the room is 880 / 1.5 - 24 = 562 units; the tabs come to 931, which lay in two lines of 473 and 452.)
+        // (Worked by hand: at the largest step the room is 880 / 1.5 - 24 = 562 units; the tabs come to 845, which lie in two lines.)
         assert_eq!(last, 2, "at the largest lettering the row is still two lines");
         // A window only as wide as the least one still lays every tab on some line: a line is at least one tab.
         assert!(tab_lines(&sample(), 880.0, 1.5) <= sample().len());

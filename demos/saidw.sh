@@ -256,16 +256,19 @@ for S, s, size, step_row in (("W", "w", "1600 960", "0 1.00 0"), ("F", "f", "102
     else:
         line(f"{s}-S4d", "with B standing, the dock and the Getting started line where they were with one line, to within one dot", False, "a map is missing")
 
-# S3: message C, on the bench: the tool chest stands open there and the strip stands aside for an open list (call 268, 296): no strip; Activity
-# log holds C whole, as map.txt.said has it (from "On the bench: Vanity, 36 in" to its last sentence).
+# S3: message C, on the bench: the tool chest stands open there, and what was just said is read all the same (call 472 point 3, contract 472S;
+# before it the strip stood aside for the open list, call 268): the strip holds C by the rule above, whole in the window and over no other glass;
+# Activity log holds C whole, as map.txt.said has it (from "On the bench: Vanity, 36 in" to its last sentence).
 said = open(os.path.join(out, "w", "said.txt")).read().splitlines() if os.path.exists(os.path.join(out, "w", "said.txt")) else []
 c = [l for l in said if l.startswith("On the bench: Vanity, 36 in")]
 mC = load(os.path.join(out, "w", "m-W-C.txt"))
 bC, lC = strip(mC)
 on_bench = mC is not None and "Back to the house" in mC["rect"]
 whole_c = bool(c) and c[-1].endswith("Back to the house, or Esc, goes back to where you were.") and "Nothing of the house is drawn here." in c[-1]
-line("w-S3", "message C on the bench: no strip (the tool chest stands open); Activity log holds C whole", on_bench and bC is None and whole_c,
-     f"on the bench: {on_bench}; strip: {' | '.join(lC) if bC else 'none'}; said: {c[-1] if c else 'not said'}")
+under = [box(f) for f in (mC or {}).get("floats", []) if bC and not same(f, bC, 1.5) and over(f, bC)]
+line("w-S3", "message C on the bench: the strip holds it, whole in the window, over no other glass; Activity log holds C whole",
+     on_bench and whole_c and bC is not None and lC == broken(c[-1]) and inside(mC["win"], bC) and not under,
+     f"on the bench: {on_bench}; strip {box(bC) if bC else 'none'}: {' | '.join(lC)}; glass over it: {'; '.join(under) or 'none'}; said: {c[-1] if c else 'not said'}")
 # S5: a name of 80 letters: the fourth line is where the rest is; Activity log holds the whole message.
 bL, lL = strip(load(os.path.join(out, "w", "m-W-L.txt")))
 seen_lines += lL

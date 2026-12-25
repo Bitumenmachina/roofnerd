@@ -81,6 +81,8 @@ same=no; cmp -s "$T/before.txt" "$T/after.txt" && "$P" check "$J" >/dev/null && 
 line B5 "the saved job's estimate is the estimate of before, and the job checks" "$same" "$(diff "$T/before.txt" "$T/after.txt" | head -4 | tr '\n' '|' | cut -c1-300)"
 p2="$(cat "$T/plan-2.txt")"; p3="$(cat "$T/plan-3.txt")"
 line B6 "the plan lies where it lay before the keys" "$([ -n "$p2" ] && [ "$p2" = "$p3" ] && echo yes || echo no)" "before: ${p2:-not on the map}; after: ${p3:-not on the map}"
+# (Contract 472S: what was said, and the stacked panels at the foot, leave the picked wall in view.)
+for n in 3 4; do python3 demos/onscreen.py "$T/map-$n.txt" --clear || line B7 "nothing floats on the picked wall at step $n" no "see above"; done
 ls "$OUT"/*.png >/dev/null 2>&1 || { echo "FAIL: no pictures from this run"; exit 1; }
 if [ -n "$red" ]; then echo "FAIL: red:$red"; exit 1; fi
 echo "PASS boxesw"

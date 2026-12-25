@@ -12,6 +12,7 @@ use buildos_world::name::NAME;
 use bevy::input::mouse::{AccumulatedMouseScroll, MouseScrollUnit};
 use bevy::picking::pointer::PointerButton;
 use bevy::prelude::*;
+use bevy::ui::{ComputedUiTargetCamera, UiGlobalTransform};
 use bevy::window::PrimaryWindow;
 
 use crate::model::{to_view, Doc, Entry, Snapshot, Tone};
@@ -342,9 +343,15 @@ pub fn job_sheet_open(doc: &Doc) -> bool {
 }
 
 /// What was said stands aside while such a sheet is open (call 264, point 4): not drawn, whole in "What was said", and back when the sheet shuts if
-/// its time has not run out.
+/// its time has not run out. The tool chest is the exception (call 472, point 3): Delete item, Rename item, New item and the bench's figures are
+/// worked with it open, so what they say is said there, past the sheet (`said_inset`).
 pub fn said_aside(doc: &Doc) -> bool {
-    job_sheet_open(doc)
+    job_sheet_open(doc) && crate::clusters::open_menu(doc) != Some(crate::clusters::Menu::Items)
+}
+
+/// How far the card of what was said, and its strip, stand in from the foot's left: past the tool chest while it is open, so neither lies on it.
+pub fn said_inset(doc: &Doc) -> f32 {
+    if crate::clusters::open_menu(doc) == Some(crate::clusters::Menu::Items) { crate::clusters::ITEMS_W + 8.0 } else { 0.0 }
 }
 
 /// What the bar along the foot says: nothing while a card says it in full, and nothing once
@@ -603,7 +610,25 @@ pub fn glass_edges(doc: &Doc) -> (f32, f32, f32, f32) {
     let m = crate::clusters::MARGIN;
     let top = m + crate::clusters::CLUSTER_H + 8.0 + if crate::clusters::next_step_stands(doc) { 40.0 } else { 0.0 };
     let bottom = m + 8.0 + if panels_on(doc)[2] { dock_height(doc) } else { crate::clusters::CLUSTER_H };
-    (m, top, m, bottom)
+    (m, top, m, bottom + card_room_extra(doc))
+}
+
+/// Narrower than this, in the panels' units, the card of a tool's fields goes down onto two and three lines.
+const CARD_WRAPS_BELOW: f32 = 1100.0;
+/// How tall it then stands at its tallest (the Wall card on three lines, 102 by the map), with a little over.
+const CARD_WRAPPED_H: f32 = 104.0;
+
+/// The room a plan leaves for the card of a tool's fields over and above its one line (call 473, point 3; `docs/VISUAL.md` G14): on a narrow
+/// window the card is two and three lines tall, and framed for one line the south of the house lay under it, where a wall would be drawn. It is
+/// the same with or without a tool in hand, so that nothing moves when one is taken (call 250, point 3); and nothing while a sheet of the job's
+/// menu or a list is open, which end above the dock as before.
+fn card_room_extra(doc: &Doc) -> f32 {
+    let narrow = doc.fit.width > 0.0 && doc.fit.width < CARD_WRAPS_BELOW;
+    if narrow && doc.plan && doc.bench.is_none() && panels_on(doc)[2] && crate::clusters::open_menu(doc).is_none() {
+        CARD_WRAPPED_H - (46.0 + 8.0)
+    } else {
+        0.0
+    }
 }
 
 /// Where the top bars end, down from the window's top, in the panels' own units, on the plan.
@@ -633,7 +658,7 @@ pub fn said_clear(doc: &Doc) -> f32 {
     }
     let lines = said_in_lines(&doc.message, 78, 4);
     let longest = lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f32;
-    let reach = crate::clusters::MARGIN + (44.0 + 6.5 * longest).min(560.0);
+    let reach = crate::clusters::MARGIN + said_inset(doc) + (44.0 + 6.5 * longest).min(560.0);
     let panel_left = bar_width(doc) - crate::clusters::MARGIN - if bar_width(doc) < 1440.0 { 300.0 } else { RIGHT_W };
     if reach <= panel_left {
         return 0.0;
@@ -2079,7 +2104,7 @@ fn toast(stack: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
     message_card(stack, fonts, doc);
     // Up to four lines (call 290, point 5); only the first is given its capital (call 293): a second line goes on the sentence as it is.
     let said: Vec<String> = said_in_lines(&doc.message, 78, 4).into_iter().enumerate().map(|(i, l)| if i == 0 { pretty(&l) } else { l }).collect();
-    let mut last = stack.spawn((glass_card(Node { display: if message_card_up(doc) || said_aside(doc) { Display::None } else { Display::Flex }, flex_direction: FlexDirection::Column, justify_content: JustifyContent::Center, min_height: px(28.0), padding: UiRect::axes(px(12.0), px(4.0)), align_items: AlignItems::FlexStart, overflow: Overflow::clip(), flex_shrink: 1.0, min_width: px(0.0), max_width: px(560.0), ..default() }), named("Last message"), theme::Washed, theme::LastMessage));
+    let mut last = stack.spawn((glass_card(Node { display: if message_card_up(doc) || said_aside(doc) { Display::None } else { Display::Flex }, flex_direction: FlexDirection::Column, justify_content: JustifyContent::Center, min_height: px(28.0), padding: UiRect::axes(px(12.0), px(4.0)), align_items: AlignItems::FlexStart, overflow: Overflow::clip(), flex_shrink: 1.0, min_width: px(0.0), max_width: px(560.0), margin: UiRect::left(px(said_inset(doc))), ..default() }), named("Last message"), theme::Washed, theme::LastMessage));
     // The same look as the card: the round mark of its tone, then the words (call 267, point 6).
     let ink = match doc.tone {
         Tone::Refused => theme::red(),
@@ -2985,7 +3010,7 @@ pub(crate) fn message_card(mid: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &
                     None => (MaterialNode(Handle::default()), BackgroundColor(theme::frost())),
                 };
                 mid.spawn((
-                    Node { display: if message_card_up(doc) && !said_aside(doc) { Display::Flex } else { Display::None }, max_width: px(640.0), column_gap: px(10.0), padding: UiRect::axes(px(12.0), px(10.0)), border: UiRect::all(px(1.0)), border_radius: BorderRadius::all(px(theme::PANEL_RADIUS - 4.0)), ..default() },
+                    Node { display: if message_card_up(doc) && !said_aside(doc) { Display::Flex } else { Display::None }, max_width: px(640.0), margin: UiRect::left(px(said_inset(doc))), column_gap: px(10.0), padding: UiRect::axes(px(12.0), px(10.0)), border: UiRect::all(px(1.0)), border_radius: BorderRadius::all(px(theme::PANEL_RADIUS - 4.0)), ..default() },
                     tinted,
                     frosted,
                     BorderColor::all(theme::frost_edge()),
@@ -3045,22 +3070,160 @@ pub fn message_exists(doc: &Doc) -> bool {
     !doc.hint_only && !doc.message.trim().is_empty()
 }
 
-/// Which of the two shows: the card above the tools while it is up, else the status line's control. Set on the nodes in place, with nothing taken
-/// down (call 255, point 1).
-pub fn message_display(doc: Res<Doc>, mut cards: Query<&mut Node, (With<theme::MessageCard>, Without<theme::LastMessage>)>, mut last: Query<&mut Node, (With<theme::LastMessage>, Without<theme::MessageCard>)>) {
-    let up = message_card_up(&doc);
-    let aside = said_aside(&doc);
-    for mut node in &mut cards {
-        let want = if up && !aside { Display::Flex } else { Display::None };
-        if node.display != want {
-            node.display = want;
+/// A box on the model window in the panels' own units: left, top, width, height.
+pub type Spot = [f32; 4];
+
+/// How many square units of `a` lie on `b` (nothing for less than a unit each way).
+fn lies_on(a: Spot, b: Spot) -> f32 {
+    let w = (a[0] + a[2]).min(b[0] + b[2]) - a[0].max(b[0]);
+    let h = (a[1] + a[3]).min(b[1] + b[3]) - a[1].max(b[1]);
+    if w > 1.0 && h > 1.0 { w * h } else { 0.0 }
+}
+
+/// Where what was said stands (call 472, point 3): at the foot, where the layout puts it (`None`), unless that lies on the thing picked; then at
+/// whichever edge lies on it least, then on the least of the other floating things, then on the least of what is drawn. `home` is the card's box at
+/// the foot, `window` the window's size.
+pub fn said_place(home: Spot, window: [f32; 2], picked: Option<Spot>, drawn: Option<Spot>, floats: &[Spot]) -> Option<[f32; 2]> {
+    let (w, h) = (home[2], home[3]);
+    let m = crate::clusters::MARGIN;
+    let under = m + crate::clusters::CLUSTER_H + 8.0;
+    let [ww, wh] = window;
+    let places = [
+        [home[0], home[1]],
+        [(ww - w) / 2.0, under],
+        [(ww - w) / 2.0, m],
+        [home[0], under + 48.0],
+        [ww - m - w, wh - m - crate::clusters::CLUSTER_H - 8.0 - h],
+        [ww - m - w, home[1]],
+    ];
+    // Least on the picked thing first: nothing else is weighed against it; then the other floating things; then what is drawn. A card that lies
+    // on none of the three at the foot stays there, and one that no other place betters stays there too.
+    let weigh = |at: [f32; 2]| {
+        let spot = [at[0], at[1], w, h];
+        (picked.map_or(0.0, |p| lies_on(spot, p)), floats.iter().map(|f| lies_on(spot, *f)).sum::<f32>(), drawn.map_or(0.0, |d| lies_on(spot, d)))
+    };
+    let mut best = (weigh(places[0]), 0);
+    for (i, at) in places.iter().enumerate().skip(1) {
+        let fits = at[0] >= m - 0.5 && at[1] >= m - 0.5 && at[0] + w <= ww - m + 0.5 && at[1] + h <= wh - m + 0.5;
+        if fits && weigh(*at) < best.0 {
+            best = (weigh(*at), i);
         }
     }
-    for mut node in &mut last {
-        let want = if up || aside { Display::None } else { Display::Flex };
+    (best.1 != 0).then(|| places[best.1])
+}
+
+/// The box round some points of the model as the window shows them, in the panels' own units.
+fn on_screen(camera: &Camera, eye: &GlobalTransform, points: &[Vec3], scale: f32) -> Option<Spot> {
+    let mut seen = points.iter().filter_map(|p| camera.world_to_viewport(eye, *p).ok()).map(|q| q / scale);
+    let first = seen.next()?;
+    let (lo, hi) = seen.fold((first, first), |(lo, hi), p| (lo.min(p), hi.max(p)));
+    Some([lo.x, lo.y, hi.x - lo.x, hi.y - lo.y])
+}
+
+/// The corners of what is drawn of the job: its walls, floors and things set down (a run is thin and a roof is over them).
+fn drawn_corners(doc: &Doc, snap: &Snapshot) -> Vec<Vec3> {
+    let mut out = Vec::new();
+    for p in &snap.drawn {
+        match &p.shape {
+            // To a wall's faces, not its centerline: a footing, which is held as a wall is, stands well out past it.
+            Shape::Wall { a, b, base, height, thickness, .. } => {
+                let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+                let long = dx.hypot(dy).max(1e-9);
+                let (nx, ny) = (-dy / long * thickness / 2.0, dx / long * thickness / 2.0);
+                for q in [a, b] {
+                    for side in [-1.0, 1.0] {
+                        out.extend([*base, base + height].map(|z| to_view(doc.origin, [q[0] + nx * side, q[1] + ny * side, z])));
+                    }
+                }
+            }
+            Shape::Floor { boundary, top, .. } => out.extend(boundary.iter().map(|q| to_view(doc.origin, [q[0], q[1], *top]))),
+            Shape::Box { at, size, .. } => out.extend([0.0, size[2]].map(|z| to_view(doc.origin, [at[0], at[1], at[2] + z]))),
+            Shape::Run { .. } => {}
+        }
+    }
+    out
+}
+
+/// Where the card or the strip stands, set on its node in place.
+fn stand(node: &mut Mut<Node>, at: Option<[f32; 2]>, inset: f32, size: [f32; 2], window: [f32; 2]) {
+    let m = crate::clusters::MARGIN;
+    // In the foot's column, which begins a margin in and ends a margin above the window's foot.
+    let (kind, left, bottom, margin) = match at {
+        Some([x, y]) => (PositionType::Absolute, px(x - m), px(window[1] - m - (y + size[1])), px(0.0)),
+        None => (PositionType::Relative, Val::Auto, Val::Auto, px(inset)),
+    };
+    if node.position_type != kind || node.left != left || node.bottom != bottom || node.margin.left != margin {
+        node.position_type = kind;
+        node.left = left;
+        node.bottom = bottom;
+        node.margin.left = margin;
+    }
+}
+
+/// Which of the two shows: the card above the tools while it is up, else the status line's control. Set on the nodes in place, with nothing taken
+/// down (call 255, point 1). Where it stands is set in place too: clear of the thing being worked (call 472, point 3; `said_place`).
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
+pub fn message_display(
+    doc: Res<Doc>,
+    mut cards: Query<(Entity, &mut Node, &ComputedNode, &UiGlobalTransform), (With<theme::MessageCard>, Without<theme::LastMessage>)>,
+    mut last: Query<(Entity, &mut Node, &ComputedNode, &UiGlobalTransform), (With<theme::LastMessage>, Without<theme::MessageCard>)>,
+    floats: Query<(Entity, &ComputedNode, &UiGlobalTransform, &ComputedUiTargetCamera, &InheritedVisibility), With<theme::Floating>>,
+    cameras: Option<Res<Cameras>>,
+    snap: Option<Res<Snapshot>>,
+    scene: Query<(&Camera, &GlobalTransform), With<MainCamera>>,
+    windows: Query<&Window, With<PrimaryWindow>>,
+    ui: Option<Res<UiScale>>,
+    mut home: Local<Vec<(Entity, Spot)>>,
+) {
+    let up = message_card_up(&doc);
+    let aside = said_aside(&doc);
+    let scale = ui.map_or(1.0, |u| u.0).max(0.1);
+    let window = windows.single().map(|w| [w.width() / scale, w.height() / scale]).ok();
+    let shown: Vec<Entity> = cards.iter().map(|c| c.0).chain(last.iter().map(|c| c.0)).collect();
+    home.retain(|(e, _)| shown.contains(e));
+    // What is picked and what is drawn, where the view shows them now, and the other floating things' boxes.
+    let (mut picked, mut drawn) = (None, None);
+    if let (Some(snap), Ok((camera, eye))) = (snap.as_deref(), scene.single()) {
+        if let Some(path) = &doc.selected {
+            picked = on_screen(camera, eye, &crate::scene::corners_of(&doc, snap, path), scale);
+        }
+        drawn = on_screen(camera, eye, &drawn_corners(&doc, snap), scale);
+    }
+    let boxes: Vec<Spot> = floats
+        .iter()
+        .filter(|(e, node, _, target, visible)| !shown.contains(e) && visible.get() && node.size.x > 0.0 && cameras.as_ref().is_some_and(|c| target.get() == Some(c.ui)))
+        .map(|(_, node, place, _, _)| {
+            let (c, size) = (place.translation * node.inverse_scale_factor, node.size * node.inverse_scale_factor);
+            [c.x - size.x / 2.0, c.y - size.y / 2.0, size.x, size.y]
+        })
+        .collect();
+    let inset = said_inset(&doc);
+    let mut set = |entity: Entity, mut node: Mut<Node>, computed: &ComputedNode, place: &UiGlobalTransform, want: Display| {
         if node.display != want {
             node.display = want;
         }
+        let size = computed.size * computed.inverse_scale_factor;
+        if want == Display::None || size.x <= 0.0 {
+            return;
+        }
+        let c = place.translation * computed.inverse_scale_factor;
+        let here = [c.x - size.x / 2.0, c.y - size.y / 2.0, size.x, size.y];
+        // Where the layout put it at the foot is read while it stands there.
+        if node.position_type == PositionType::Relative {
+            match home.iter_mut().find(|(e, _)| *e == entity) {
+                Some(h) => h.1 = here,
+                None => home.push((entity, here)),
+            }
+        }
+        let Some(window) = window else { return };
+        let Some(at_foot) = home.iter().find(|(e, _)| *e == entity).map(|(_, h)| [h[0], h[1], size.x, size.y]) else { return };
+        stand(&mut node, said_place(at_foot, window, picked, drawn, &boxes), inset, [size.x, size.y], window);
+    };
+    for (e, node, computed, place) in &mut cards {
+        set(e, node, computed, place, if up && !aside { Display::Flex } else { Display::None });
+    }
+    for (e, node, computed, place) in &mut last {
+        set(e, node, computed, place, if up || aside { Display::None } else { Display::Flex });
     }
 }
 
@@ -4949,6 +5112,42 @@ mod bar_tests {
 
     /// Call 264, points 4, 8 and 9, figures by hand. The sheet's room: the window's foot less the dock (TOOL_H + 2 x DOCK_PAD_Y + 2) less the margin and 8
     /// is where it ends, with the card of what was said up or not: the same number. A bare chip does not stand without a place; a word is broken
+    /// Call 473, point 3: a narrow plan leaves room for the tool's card at its two and three lines, the same with or without a tool; a wide one,
+    /// a sheet open and the 3D view are as they were. By hand: 104 for the card less the 54 always left is 50 more at the foot.
+    #[test]
+    fn a_narrow_plan_leaves_room_for_the_tools_card_on_three_lines() {
+        let mut doc = crate::build_doc("/nonexistent/narrow.json".to_string(), None).expect("a new job");
+        let fit = |width: f32| crate::screen::Fit { width, folded: crate::screen::folded(width), opened: [false; 2], lettering: 0, window: None };
+        doc.fit = fit(1600.0);
+        doc.plan = true;
+        let wide = glass_edges(&doc).3;
+        doc.fit = fit(720.0);
+        assert_eq!(glass_edges(&doc).3, wide + 50.0, "narrow, on the plan");
+        doc.plan = false;
+        assert_eq!(glass_edges(&doc).3, wide, "the 3D view is as it was");
+        doc.plan = true;
+        doc.glass.menu = Some(crate::clusters::Menu::Job);
+        assert_eq!(glass_edges(&doc).3, wide, "a sheet open ends above the dock as before");
+    }
+
+    /// Call 472, point 3: the card keeps to the foot until it would lie on the thing picked; then it goes where it lies on nothing picked. The
+    /// figures by hand: a window 1600 by 960, a card 540 by 125 at the foot (left 16, top 712, so to 837 down), a wall picked from 640 to 670
+    /// across the card's foot; the first place clear of it is the middle under the top bars, (1600 - 540) / 2 = 530 across, 16 + 40 + 8 = 64 down.
+    #[test]
+    fn what_was_said_keeps_clear_of_the_thing_picked() {
+        let home = [16.0, 712.0, 540.0, 125.0];
+        let window = [1600.0, 960.0];
+        assert_eq!(said_place(home, window, None, None, &[]), None, "nothing picked: it stays at the foot");
+        assert_eq!(said_place(home, window, Some([1117.0, 215.0, 13.0, 490.0]), None, &[]), None, "a wall away to the east: it stays");
+        let south_wall = [273.0, 640.0, 710.0, 105.0];
+        assert_eq!(said_place(home, window, Some(south_wall), None, &[]), Some([530.0, 64.0]), "over the wall: under the top bars");
+        // Where that lies on another floating thing, the very top is tried before anything that lies on the picked wall.
+        let other = [520.0, 72.0, 200.0, 40.0];
+        let at = said_place(home, window, Some(south_wall), None, &[other]).expect("it goes somewhere");
+        let spot = [at[0], at[1], home[2], home[3]];
+        assert_eq!((lies_on(spot, south_wall), lies_on(spot, other)), (0.0, 0.0), "clear of both at {at:?}");
+    }
+
     /// between words, in two lines, never with dots; the tool's card stands only with a tool or a typed value in hand.
     #[test]
     fn what_was_said_stands_aside_for_the_job_sheets_and_a_bare_strip_is_not_drawn() {
@@ -4963,10 +5162,17 @@ mod bar_tests {
         assert_eq!(crate::clusters::sheet_room(&doc), without, "the room is the same with the card up or not: nothing is reserved for it");
         assert_eq!(without.1, glass_edges(&doc).3 + 8.0, "ends 8 above the dock");
         assert!(message_exists(&doc), "it is still there to come back, and in Activity log");
-        for menu in [crate::clusters::Menu::Bring, crate::clusters::Menu::Write, crate::clusters::Menu::Steps, crate::clusters::Menu::Messages, crate::clusters::Menu::Keys, crate::clusters::Menu::Items] {
+        for menu in [crate::clusters::Menu::Bring, crate::clusters::Menu::Write, crate::clusters::Menu::Steps, crate::clusters::Menu::Messages, crate::clusters::Menu::Keys] {
             doc.glass.menu = Some(menu);
             assert!(said_aside(&doc), "{menu:?} shares the place");
         }
+        // (Call 472, point 3: the tool chest is where Delete item, Rename item, New item and the bench are worked, so what they say is said
+        // with it open, past the sheet.)
+        doc.glass.menu = Some(crate::clusters::Menu::Items);
+        assert!(job_sheet_open(&doc) && !said_aside(&doc), "the tool chest open: what is said is seen");
+        assert_eq!(said_inset(&doc), crate::clusters::ITEMS_W + 8.0, "and past the sheet, not on it");
+        doc.glass.menu = Some(crate::clusters::Menu::Job);
+        assert_eq!(said_inset(&doc), 0.0, "no sheet of that kind: the card is at the foot's left");
         doc.glass.menu = Some(crate::clusters::Menu::View);
         assert!(!said_aside(&doc), "the view's sheets are another place");
         doc.glass.menu = None;

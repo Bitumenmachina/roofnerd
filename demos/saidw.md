@@ -162,9 +162,10 @@ script reads both from the map (the tab's rows and the marks' names).
 - **S1** message A stands: the strip's lines are the three above, letter for letter.
 - **S2** message B stands: four lines, as above; the last is "click where one stands."
 - **S3** message C, on the bench: the tool chest stands open there, and the strip
-  stands aside for an open list (call 268), so there is no strip; Activity log
-  holds C whole, as `map.txt.said` has it. (That nothing on the bench shows what
-  was just said is not right: call 296 sends it on.)
+  stands all the same (call 472 point 3, contract 472S), beside the list: it holds
+  C by the rule above, whole in the window and over no other glass; Activity log
+  holds C whole, as `map.txt.said` has it. (Until 472S the line was the reverse,
+  no strip, by call 268.)
 - **S4** in each of the four windows, with B standing: the strip is whole inside
   the window; it overlaps no other glass (the map's edges); the dock and the Next
   chip are where they were with a one-line message standing, to within one dot of
@@ -184,4 +185,5 @@ script reads both from the map (the tab's rows and the marks' names).
   mark is the pair alone, with no comma and no room.
 
 **Red proof**, on the programs of before (`SCRATCH/281WL/bin`): S1 (two lines, the
-third missing), S2, S5, S7 and S8 are red; S3 and S6 are green there too.
+third missing), S2, S5, S7 and S8 are red; S3 (as it then read) and S6 are green
+there too.

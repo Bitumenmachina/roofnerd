@@ -73,6 +73,7 @@ cat > "$T/session.sh" <<SESSION
 #!/bin/bash
 export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
 . "$PWD/demos/window.sh"
+keep() { sleep 3; cp "\$BUILDOS_MAP" "\$T/map-\$1.txt"; }   # what stands on the screen then
 open_window "$J"
 # Where the plan lies on screen, read again once it has come to rest: two readings four seconds apart agree.
 # (Call 197 point 11, ruled 2026-11-25: taking the Cabinets tool in hand eases the plan so that the building stands clear of the
@@ -86,12 +87,14 @@ shot                                     # 01 the plan as opened: no boxes along
 on "Cabinets"; sleep 3; park
 shot                                     # 02 Cabinets in hand, its Countertop switch on
 at 35.75 1; sleep 3                      # the Kitchen's east wall, its face, 1 ft along from the first end
+keep 03
 shot                                     # 03 the run's start taken; the fields are open
 cp "$T/map.txt" "$T/map-fields.txt"
 plan_rest "$T/plan-04.txt"
 typed "B18 [Dishwasher] SB36 B24 DB18 B36" shot       # 04 the boxes typed (picture before Enter), then Enter
 park; sleep 6
 plan_rest "$T/plan-05.txt"
+keep 05
 shot                                     # 05 the run set, in plan, each box carrying its code
 sheet "Estimate"; sleep 5; park
 # The estimate's lines are below its recap: the wheel over the sheet, a step at a time, until
@@ -106,6 +109,7 @@ for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do xdotool mousemove 2000 600; 
 at 35.75 15; sleep 3                     # the same face, 15 ft along
 typed "Q99" shot                         # 07 a code the job's items have not: typed, then Enter
 park; sleep 3
+keep 08
 shot                                     # 08 refused, in words; nothing set
 esc; esc; park
 xdotool key F2; drawn_for 3 4                  # save
@@ -131,6 +135,11 @@ for n in 01 02 03 04 05 06 07 08 09 10 11; do
   [ "$OUT/$n-model.png" -nt "$T/before.json" ] && [ "$OUT/$n-sheet.png" -nt "$T/before.json" ] || { echo "FAIL: no picture $n of both windows from this run"; exit 1; }
 done
 [ -s "$T/undone.json" ] || { echo "FAIL: the session did not run to its end"; exit 1; }
+# (Contract 472S: what was said stands off the house on the plan: the run started (03), set (05) and refused (08).)
+off() { python3 demos/onscreen.py "$T/map-$1.txt" --off-plan -0.25 -0.25 36.25 16.25 "$2"; }
+off 03 "Cabinets: the run starts"
+off 05 "Set 6 boxes"
+off 08 "set the run"
 echo "  22 pictures saved to $OUT (model and sheet, after each of 11 steps)"
 
 echo
