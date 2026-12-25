@@ -148,3 +148,22 @@ fn a_formula_with_no_figure_saved_is_said_and_where_it_is() {
     // A CSV file has no formulas.
     assert!(read(b"Material,Unit,Price\nStud,EA,6.50\n", None).unwrap().unsaved.is_empty());
 }
+
+#[test]
+fn an_older_lists_characters_are_its_own_and_a_kind_not_read_says_what_to_save_it_as() {
+    // Contract 461S points 4 and 5. Windows-1252: 0x96 is a dash, 0x92 an apostrophe, 0xBD a half, 0xA0 a space.
+    let old = read(b"Item,Price\nStud \x96 8\x92 \xBD\xA0in,2\n", None).unwrap();
+    assert_eq!(old.rows[1][0], "Stud \u{2013} 8\u{2019} \u{bd} in");
+    assert!(!format!("{:?}", old.rows[1][0]).contains("u{"));
+    let wide = |w: &str| w.encode_utf16().flat_map(u16::to_le_bytes).collect::<Vec<u8>>();
+    let office = |part: &str| [&[0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1][..], &[0; 504][..], &wide(part)[..]].concat();
+    let ods = b"PK\x03\x04......mimetypeapplication/vnd.oasis.opendocument.spreadsheet".to_vec();
+    for bytes in [office("Workbook"), office("Book"), ods] {
+        assert!(read(&bytes, None).unwrap_err().ends_with("save it as XLSX or CSV"));
+        assert!(buildos_sheets::read_tabs(&bytes).unwrap_err().ends_with("save it as XLSX or CSV"));
+    }
+    // A new workbook locked with a password lies in the same container, and is said for that.
+    assert!(read(&office("EncryptedPackage"), None).unwrap_err().contains("locked with a password"));
+    // A letter's file is no workbook: said as any other file.
+    assert!(read(&office("WordDocument"), None).unwrap_err().contains("not a CSV file or an XLSX workbook"));
+}

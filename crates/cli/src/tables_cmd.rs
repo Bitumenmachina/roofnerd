@@ -1,3 +1,4 @@
+use buildos_world::name::WORD;
 use super::*;
 
 use buildos_files::{bring, write, Flags, Kind, Out};
@@ -79,16 +80,82 @@ pub(super) fn tables(args: &[String]) -> Result<(), String> {
     }
 }
 
+/// `export page <file> <out.html> --for <party> [--division <1 to 16>]` (contract 396P): the job as one page that party opens
+/// in a browser, the house in 3D and what it is given today (`buildos_world::page`). The job is read and is not changed.
+pub(super) fn page_out(args: &[String]) -> Result<(), String> {
+    use buildos_world::page::{page, Party, PARTIES};
+    let (mut plain, mut party, mut division): (Vec<&str>, Option<&str>, Option<&str>) = (Vec::new(), None, None);
+    let mut rest = args[2..].iter();
+    while let Some(a) = rest.next() {
+        let slot = match a.as_str() {
+            "--for" => &mut party,
+            "--division" => &mut division,
+            f if f.starts_with("--") => return Err(format!("export page does not take {f}")),
+            _ => {
+                plain.push(a);
+                continue;
+            }
+        };
+        if slot.is_some() {
+            return Err(format!("{a} is given twice"));
+        }
+        *slot = Some(rest.next().ok_or_else(|| format!("{a} needs a value after it"))?);
+    }
+    let [path, out] = plain.as_slice() else {
+        return Err(format!("export page takes the job's file and the page to write: {WORD} export page <job> <page.html> --for owner"));
+    };
+    let party = Party::parse(party.ok_or_else(|| format!("export page wants who it is for: --for {PARTIES}"))?)?;
+    if !out.to_ascii_lowercase().ends_with(".html") {
+        return Err(format!("{out}: the page is written as a .html file; name the file with that"));
+    }
+    write::refuse_over_a_job(path, out)?;
+    let (mut job, _) = read(path)?;
+    let house = buildos_ifc::gltf::export(&mut job);
+    let written = page(&mut job, party, division, house.as_ref().map(|h| h.bytes.as_slice()).map_err(String::as_str), &buildos_world::job::now())?;
+    std::fs::write(out, &written.html).map_err(|e| format!("cannot write {out}: {e}"))?;
+    say!("wrote {out}: {path} as one page for the {}, {} KB; it opens in any browser with nothing installed", party.said(), written.html.len().div_ceil(1024));
+    match &house {
+        Ok(h) => say!("  the house in 3D: {} parts, a switch for each trade", h.parts),
+        Err(why) => say!("  no house on it: {why}"),
+    }
+    say!("  {}", written.lists.iter().map(|(what, n)| format!("{what}: {n}")).collect::<Vec<_>>().join(", "));
+    Ok(())
+}
+
 /// `import bid <file> <the bid request filled in> --from "<name>" [--sheet "<tab>"]` (call 440): the sheet read by
 /// `buildos_world::bids`, the bid kept on the job, and what it comes to said. A refusal leaves the job as it was.
 fn bid_in(job: &mut buildos_world::Job, path: &str, other: &str, flags: &Flags) -> Result<(), String> {
     flags.only(&["--from", "--sheet"])?;
     let bytes = std::fs::read(other).map_err(|e| format!("cannot read {other}: {e}"))?;
     let sheet = buildos_sheets::read(&bytes, flags.get("--sheet")).map_err(|why| format!("{other}: {why}"))?;
-    let brought = buildos_world::bids::bring(job, &sheet.rows, &sheet.numbers, &sheet.unsaved, flags.get("--from").unwrap_or(""), other).map_err(|why| format!("{other}: {why}"))?;
+    // What a workbook holds beside the sheet that was read marks the bid (call 454): its other tabs, and a cell that holds an
+    // error. Each is said there, and not again under what was not read.
+    let (mut beside, mut lost) = (Vec::new(), sheet.lost.clone());
+    if sheet.sort == buildos_sheets::Sort::Xlsx {
+        let error = |l: &String| l.contains(" an error (like #DIV/0!)");
+        let others = format!("the sheet \"{}\" was read; ", sheet.name);
+        match buildos_sheets::read_tabs(&bytes) {
+            Ok(tabs) => {
+                for tab in tabs.iter().filter(|t| t.name != sheet.name) {
+                    let bare = || tab.lost.iter().find(|l| error(l) || l.contains(" a formula with no figure saved")).map(|l| format!("tab {}: {l}", tab.name));
+                    beside.extend(buildos_world::bids::tab_said(&tab.name, &tab.rows).or_else(bare));
+                }
+                lost.retain(|l| !l.starts_with(&others));
+            }
+            // A tab that is no table (a chart alone) cannot be looked into: that it is there is said.
+            Err(_) => {
+                beside.extend(lost.iter().filter_map(|l| l.strip_prefix(&others)).map(|l| l.replace(" not: ", " not read: ")));
+                lost.retain(|l| !l.starts_with(&others));
+            }
+        }
+        beside.extend(lost.iter().filter(|l| error(l)).cloned());
+        lost.retain(|l| !error(l));
+        lost.push("comments on cells, page footers and a tab's name are not read".into());
+    }
+    let brought = buildos_world::bids::bring_with(job, &sheet.rows, &sheet.numbers, &sheet.unsaved, &beside, flags.get("--from").unwrap_or(""), other).map_err(|why| format!("{other}: {why}"))?;
     std::fs::write(path, file::save(job)).map_err(|e| format!("cannot write {path}: {e}"))?;
     let mut said = brought.said;
-    said.extend(sheet.lost.iter().map(|l| format!("  not read: {l}")));
+    said.extend(lost.iter().map(|l| if l.ends_with(" are not read") { format!("  {l}") } else { format!("  not read: {l}") }));
     say!("{}", said.join("\n"));
     Ok(())
 }
@@ -98,7 +165,7 @@ pub(super) fn bids_verb(args: &[String]) -> Result<(), String> {
     let (path, division) = match args {
         [_, path] => (path, None),
         [_, path, flag, n] if flag == "--division" => (path, Some(buildos_world::Division::parse(n)?)),
-        _ => return Err("bids takes the job's file, and --division <1 to 16> for one division's: buildos bids job.json --division 9".into()),
+        _ => return Err(format!("bids takes the job's file, and --division <1 to 16> for one division's: {WORD} bids job.json --division 9")),
     };
     let (mut job, _) = read(path)?;
     let _ = std::io::stdout().write_all(buildos_world::bids::listed(&mut job, division).as_bytes());
@@ -153,7 +220,7 @@ pub(super) fn options_said(table: &view::Options, files: &[String]) -> String {
 pub(super) fn price_item(args: &[String]) -> Result<(), String> {
     use buildos_world::editing as ed;
     let [_, path, item, price, rest @ ..] = args else {
-        return Err("price-item takes a file, an item's name, a price and then --status and --source: buildos price-item <file> \"B18\" '$180' --status Assumed --source \"supplier quote\"".into());
+        return Err(format!("price-item takes a file, an item's name, a price and then --status and --source: {WORD} price-item <file> \"B18\" '$180' --status Assumed --source \"supplier quote\""));
     };
     let (mut status, mut source) = (None, None);
     let mut it = rest.iter();
@@ -242,7 +309,7 @@ pub(super) fn compared_said(job: &mut buildos_world::Job) -> String {
     let all = tables::compare(job);
     let mut out = String::from("flags:  ~ Assumed    ? Unknown    (no mark) Known\n");
     if all.is_empty() {
-        out.push_str("No prior estimate has been brought into this job: buildos import prior <file> <estimate.csv> --status Assumed --source \"...\"\n");
+        out.push_str(&format!("No prior estimate has been brought into this job: {WORD} import prior <file> <estimate.csv> --status Assumed --source \"...\"\n"));
     }
     for c in all {
         let _ = writeln!(out, "\n{}{} [{}], set against this job  ({})", match c.status { Status::Known => "", Status::Assumed => "~ ", Status::Unknown => "? " }, c.name, c.path, c.source);
@@ -256,7 +323,7 @@ pub(super) fn compared_said(job: &mut buildos_world::Job) -> String {
                 format!("${}", view::figure(x, places as usize))
             };
             let prior_rate = p.unit_cost.map(|x| format!(" at {}", rate(x))).unwrap_or_default();
-            let prior_amount = l.prior_amount.map(|a| format!("{}{}", money(a), if l.worked { " (its quantity times its unit cost)" } else { "" })).unwrap_or_else(|| "no amount".into());
+            let prior_amount = l.prior_amount.map(|a| format!("{}{}", money(a), if l.worked { " (its quantity times its unit cost)" } else { "" })).unwrap_or_else(|| if p.in_price == Some(false) { "not in its price" } else { "no amount" }.into());
             let _ = writeln!(out, "  {}{}", p.description, if l.of > 1 { format!("  ({} lines of the prior estimate go by this name; they are added together)", l.of) } else { String::new() });
             let _ = writeln!(out, "      prior:     {prior_qty}{prior_rate}: {prior_amount}");
             match &l.job {
@@ -277,19 +344,8 @@ pub(super) fn compared_said(job: &mut buildos_world::Job) -> String {
                     let mut differs = Vec::new();
                     if let (Some(pq), Some(jq)) = (p.quantity, j.quantity) {
                         // One unit written two ways is one unit: SQFT is SF, LIN FT is LF.
-                        let plain = |u: &str| {
-                            let u: String = u.to_uppercase().chars().filter(|c| c.is_ascii_alphanumeric()).collect();
-                            match u.as_str() {
-                                "SQFT" | "SQUAREFEET" | "SQUAREFOOT" | "SFT" => "SF".to_string(),
-                                "LNFT" | "LINFT" | "LINEARFEET" | "LINEALFEET" | "LFT" => "LF".to_string(),
-                                "EACH" => "EA".to_string(),
-                                "SQUARE" | "SQUARES" => "SQ".to_string(),
-                                "CUYD" | "CUBICYARD" | "CUBICYARDS" | "YD3" => "CY".to_string(),
-                                "HRS" | "HOUR" | "HOURS" => "HR".to_string(),
-                                _ => u,
-                            }
-                        };
-                        if plain(&p.unit) == plain(&j.unit) {
+                        let one = |a: &str, b: &str| units::same_unit_word(a, b) || (units::counted_by(a) && units::counted_by(b));
+                        if one(&p.unit, &j.unit) {
                             differs.push(format!("quantity {flag}{}{} {}", if jq - pq < 0.0 { "-" } else { "+" }, view::figure((jq - pq).abs(), 2), j.unit));
                         } else {
                             differs.push(format!("the prior line is in {} and this job's in {}: the quantities are not compared", if p.unit.is_empty() { "no unit" } else { &p.unit }, j.unit));
@@ -312,9 +368,12 @@ pub(super) fn compared_said(job: &mut buildos_world::Job) -> String {
         let unmatched: Vec<&tables::ComparedLine> = c.lines.iter().filter(|l| l.job.is_none()).collect();
         let _ = writeln!(out, "  IN THE PRIOR ESTIMATE AND NOT IN THIS JOB: {}", unmatched.len());
         for l in unmatched {
-            let _ = writeln!(out, "    {}: {}", l.prior.description, l.prior_amount.map(money).unwrap_or_else(|| "no amount".into()));
+            let _ = writeln!(out, "    {}: {}", l.prior.description, l.prior_amount.map(money).unwrap_or_else(|| if l.prior.in_price == Some(false) { "not in its price" } else { "no amount" }.into()));
         }
         let _ = writeln!(out, "  the prior estimate's lines add to {}{}", money(c.prior_total), if c.prior_left_out > 0 { format!(", leaving out {} with no amount", count(c.prior_left_out, "line", "lines")) } else { String::new() });
+        if let Some(said) = &c.prior_not_in_price {
+            let _ = writeln!(out, "  {said}");
+        }
         let job_cost = match est.job_cost.value {
             Some(x) => format!("{}{}", match est.job_cost.status { Status::Known => "", Status::Assumed => "~", Status::Unknown => "?" }, money(x)),
             None => "no figure".to_string(),
@@ -328,11 +387,11 @@ pub(super) fn compared_said(job: &mut buildos_world::Job) -> String {
 /// brought in and nothing is changed.
 pub(super) fn kind_verb(args: &[String]) -> Result<(), String> {
     if args.len() < 2 {
-        return Err("kind takes the files to be looked at: buildos kind <file> [<file> ...]".to_string());
+        return Err(format!("kind takes the files to be looked at: {WORD} kind <file> [<file> ...]"));
     }
     for f in &args[1..] {
         if f.starts_with("--") {
-            return Err(format!("kind does not take {f}: buildos kind <file> [<file> ...]"));
+            return Err(format!("kind does not take {f}: {WORD} kind <file> [<file> ...]"));
         }
     }
     let mut out = String::new();

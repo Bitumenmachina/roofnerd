@@ -5,7 +5,8 @@
 //!
 //! * each building storey, with its floor height, and its height up to the next one;
 //! * each wall whose body is a rectangle pushed straight up (how nearly every wall in a
-//!   house is modelled), on its centre line, with its thickness and its height;
+//!   house is modelled), however the file draws the rectangle, on its centre line, with
+//!   its thickness and its height;
 //! * each door and window that fills a hole in such a wall, by its width, its height,
 //!   where its middle is along the wall and how high its sill is;
 //! * each floor slab whose body is an outline pushed straight up or down;
@@ -48,6 +49,16 @@ use buildos_world::{solve, FittingKind, Footprint, Placed, Rise};
 use buildos_world::value::{Status, Val};
 use buildos_world::{Job, Kind};
 use step::{Entity, File, V};
+
+/// This program's own property sets as models already written name them. They are read and never written: a set is written
+/// under the name the program has (`buildos_world::name`), and one of these is read whatever that name becomes (call 409).
+const VALUES_SETS: [&str; 2] = ["BuildOS_Values", "Plumbline_Values"];
+const ROOF_SETS: [&str; 2] = ["BuildOS_Roof", "Plumbline_Roof"];
+
+/// Whether a set in a model is this program's own of that sort: under the name it has, or one it had.
+fn is_our_set(called: &str, sort: &str, written_before: [&str; 2]) -> bool {
+    called == format!("{}_{sort}", buildos_world::name::NAME) || written_before.contains(&called)
+}
 
 /// What bringing a model in did.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -102,6 +113,8 @@ pub struct ClashChange {
     pub after: ClashCounts,
     /// The clashes of the job now that have a thing brought in as one of the two, by kind.
     pub made: ClashCounts,
+    /// What is in a door's way (call 462, E): before, after, and with a thing brought in as one of the two.
+    pub door_ways: [usize; 3],
     /// Each of those, said: what, with what, how, where.
     pub listed: Vec<String>,
 }
@@ -119,10 +132,13 @@ impl Brought {
         let many = |n: usize, one: &str, more: &str| format!("{n} {}", if n == 1 { one } else { more });
         let mut out = Vec::new();
         let made = c.made;
-        if made == ClashCounts::default() {
+        if made == ClashCounts::default() && c.door_ways[2] == 0 {
             out.push("the things brought in clash with nothing the job has".to_string());
         } else {
             let mut each = vec![many(made.holes, "hole to cut", "holes to cut"), format!("{} in the same space", made.same_space), format!("{} set against a wall", made.set_against)];
+            if c.door_ways[2] > 0 {
+                each.push(format!("{} in a door's way", c.door_ways[2]));
+            }
             if made.laid_in > 0 {
                 each.push(format!("{} laid in a floor or a wall", made.laid_in));
             }
@@ -132,6 +148,7 @@ impl Brought {
             ("holes to cut", c.before.holes, c.after.holes, made.holes),
             ("in the same space", c.before.same_space, c.after.same_space, made.same_space),
             ("set against a wall", c.before.set_against, c.after.set_against, made.set_against),
+            ("in a door's way", c.door_ways[0], c.door_ways[1], c.door_ways[2]),
             ("laid in a floor or a wall", c.before.laid_in, c.after.laid_in, made.laid_in),
         ];
         for (what, before, after, mine) in kinds {
@@ -301,6 +318,115 @@ enum Profile {
     Outline(Vec<[f64; 2]>),
 }
 
+/// How far a corner may lie from the rectangle it is drawn as: a sixteenth of an inch, what a model whose corners are
+/// rounded to the millimeter leaves (call 461 point 1).
+const SQUARE_SLACK_FT: f64 = 1.0 / 16.0 / 12.0;
+
+/// The four corners of a rectangle so long (`x`, the way `along` goes) by so wide, about its middle.
+fn rect_corners(x: f64, y: f64, at: [f64; 2], along: [f64; 2]) -> Vec<[f64; 2]> {
+    let across = [-along[1], along[0]];
+    [(-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5)].iter().map(|(u, v)| [at[0] + along[0] * x * u + across[0] * y * v, at[1] + along[1] * x * u + across[1] * y * v]).collect()
+}
+
+/// How far a point is from the stretch of line between two others.
+fn off_side(p: [f64; 2], a: [f64; 2], b: [f64; 2]) -> f64 {
+    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+    let long = dx * dx + dy * dy;
+    let t = if long > 0.0 { (((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / long).clamp(0.0, 1.0) } else { 0.0 };
+    (p[0] - a[0] - dx * t).hypot(p[1] - a[1] - dy * t)
+}
+
+/// The area an outline shuts in.
+fn area_in(points: &[[f64; 2]]) -> f64 {
+    let n = points.len();
+    (0..n).map(|i| (points[i], points[(i + 1) % n])).map(|(a, b)| a[0] * b[1] - b[0] * a[1]).sum::<f64>().abs() / 2.0
+}
+
+/// The corners of an outline: its points less each one that lies on the side between its neighbors, within `slack`.
+fn turns(points: &[[f64; 2]], slack: f64) -> Vec<[f64; 2]> {
+    let mut kept = points.to_vec();
+    while kept.len() > 2 {
+        let n = kept.len();
+        match (0..n).find(|i| off_side(kept[*i], kept[(i + n - 1) % n], kept[(i + 1) % n]) <= slack) {
+            Some(i) => kept.remove(i),
+            None => break,
+        };
+    }
+    kept
+}
+
+/// An outline drawn point by point as the rectangle it is (call 461 point 1): so long and so wide about a middle, its own x the
+/// side that goes most nearly the way the outline's x does, as `IfcRectangleProfileDef` gives it, so that neither the corner it
+/// starts at nor the way round it is drawn turns the thing end for end. What it is where it is no rectangle, said to follow
+/// "its profile". `slack` is `SQUARE_SLACK_FT` in the file's unit.
+fn as_rectangle(points: &[[f64; 2]], slack: f64) -> Result<Profile, String> {
+    let reach = points.iter().flat_map(|p| points.iter().map(move |q| (p[0] - q[0]).hypot(p[1] - q[1]))).fold(0.0, f64::max);
+    // The least it could be across. What is thinner than the slack is held to less of it.
+    let thin = if reach > 0.0 { area_in(points) / reach } else { 0.0 };
+    let slack = slack.min(thin / 50.0);
+    let not_square = || {
+        // Counted with next to no slack: a curve drawn in many short flats has every one of its corners.
+        let n = turns(points, reach * 1.0e-7).len();
+        if n == 4 { "has 4 corners and they are not square".to_string() } else { format!("has {n} corners, not the 4 of a rectangle") }
+    };
+    let corners = turns(points, slack);
+    let &[a, b, c, d] = corners.as_slice() else { return Err(not_square()) };
+    // Its two directions, each the middle of the two sides that go that way.
+    let one = [(b[0] - a[0] + c[0] - d[0]) / 2.0, (b[1] - a[1] + c[1] - d[1]) / 2.0];
+    let two = [(c[0] - b[0] + d[0] - a[0]) / 2.0, (c[1] - b[1] + d[1] - a[1]) / 2.0];
+    let (len_one, len_two) = (one[0].hypot(one[1]), two[0].hypot(two[1]));
+    // The longer side is the surer of the way it goes.
+    let (way, long) = if len_one >= len_two { (one, len_one) } else { (two, len_two) };
+    if long <= 0.0 {
+        return Err(not_square());
+    }
+    let way = [way[0] / long, way[1] / long];
+    let ways = [way, [-way[1], way[0]], [-way[0], -way[1]], [way[1], -way[0]]];
+    let along = ways.into_iter().fold(way, |best, w| if w[0] > best[0] + 1.0e-9 || ((w[0] - best[0]).abs() <= 1.0e-9 && w[1] > best[1]) { w } else { best });
+    let (x, y) = if (along[0] * one[0] + along[1] * one[1]).abs() > (along[0] * two[0] + along[1] * two[1]).abs() { (len_one, len_two) } else { (len_two, len_one) };
+    let at = [(a[0] + b[0] + c[0] + d[0]) / 4.0, (a[1] + b[1] + c[1] + d[1]) / 4.0];
+    // Every point of the outline is on that rectangle, and every corner of the rectangle is a corner of the outline.
+    let square = rect_corners(x, y, at, along);
+    let on_it = |p: &[f64; 2]| (0..4).any(|i| off_side(*p, square[i], square[(i + 1) % 4]) <= slack);
+    let cornered = square.iter().all(|s| corners.iter().any(|p| (p[0] - s[0]).hypot(p[1] - s[1]) <= slack));
+    if points.iter().all(on_it) && cornered { Ok(Profile::Rect { x, y, at, along }) } else { Err(not_square()) }
+}
+
+/// The part of an outline inside an upright rectangle from `lo` to `hi`: cut by each of its four sides in turn.
+fn inside_of(points: &[[f64; 2]], lo: [f64; 2], hi: [f64; 2]) -> Vec<[f64; 2]> {
+    let mut left = points.to_vec();
+    for (axis, limit, sign) in [(0, lo[0], 1.0), (0, hi[0], -1.0), (1, lo[1], 1.0), (1, hi[1], -1.0)] {
+        let in_by = |p: [f64; 2]| (p[axis] - limit) * sign;
+        let mut next = Vec::with_capacity(left.len() + 2);
+        for i in 0..left.len() {
+            let (p, q) = (left[i], left[(i + 1) % left.len()]);
+            if in_by(p) >= 0.0 {
+                next.push(p);
+            }
+            if (in_by(p) >= 0.0) != (in_by(q) >= 0.0) {
+                let t = in_by(p) / (in_by(p) - in_by(q));
+                next.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]);
+            }
+        }
+        left = next;
+    }
+    left
+}
+
+impl Profile {
+    /// An outline drawn point by point as the rectangle it is, and any other profile as it is; what the outline is where it is
+    /// no rectangle, said to follow "its profile". `k` is how many feet the file's unit is.
+    fn squared(self, k: f64) -> Result<Profile, String> {
+        match self {
+            Profile::Outline(points) => as_rectangle(&points, SQUARE_SLACK_FT / k),
+            other => Ok(other),
+        }
+    }
+}
+
+/// Why a body of more than one piece is left out.
+const MANY_PIECES: &str = "its body is made of more than one piece: only a body of one piece is read";
+
 /// A body made by pushing an outline: where it is, which way it is pushed and how far.
 struct Pushed {
     profile: Profile,
@@ -384,47 +510,104 @@ impl<'a> Reader<'a> {
     }
     /// The first pushed body among a product's shapes, in the product's own frame.
     fn pushed(&self, product: &'a Entity) -> Option<Pushed> {
-        let (_, shape) = self.get(self.arg(product, 6))?;
+        self.pushed_or_why(product).ok()
+    }
+    /// The same, and where there is none, what was found in its place (call 461 point 1): one thing that is so of this body.
+    fn pushed_or_why(&self, product: &'a Entity) -> Result<Pushed, String> {
+        const NO_BODY: &str = "the model gives it no body";
+        let not_there = |what: &str, v: &V| match v {
+            V::Ref(id) => format!("its {what} names #{id}, which is not in the file"),
+            _ => format!("its {what} is not given"),
+        };
+        if matches!(self.arg(product, 6), V::Null) {
+            return Err(NO_BODY.to_string());
+        }
+        let (_, shape) = self.get(self.arg(product, 6)).ok_or_else(|| not_there("body", self.arg(product, 6)))?;
+        let mut found: Option<String> = None;
         for rep in Reader::list(self.arg(shape, 2)) {
-            let Some((_, rep)) = self.get(rep) else { continue };
+            let Some((_, rep)) = self.get(rep) else {
+                found.get_or_insert_with(|| not_there("body", rep));
+                continue;
+            };
+            // The line it is drawn on, and its outline on the plan, are not its body.
+            let drawn_only = Reader::text(self.arg(rep, 1)).is_some_and(|id| ["Axis", "FootPrint", "Box", "Annotation"].iter().any(|x| id.eq_ignore_ascii_case(x)));
             for item in Reader::list(self.arg(rep, 3)) {
-                let Some((_, solid)) = self.get(item) else { continue };
+                let Some((_, solid)) = self.get(item) else {
+                    found.get_or_insert_with(|| not_there("body", item));
+                    continue;
+                };
                 if solid.name != "IFCEXTRUDEDAREASOLID" {
+                    if !drawn_only {
+                        found.get_or_insert_with(|| body_said(&solid.name));
+                    }
                     continue;
                 }
-                let (_, area) = self.get(self.arg(solid, 0))?;
+                let (_, area) = self.get(self.arg(solid, 0)).ok_or_else(|| not_there("profile", self.arg(solid, 0)))?;
+                let size = |i: usize| Reader::number(self.arg(area, i)).ok_or("its profile has a size missing");
                 let profile = match area.name.as_str() {
                     "IFCRECTANGLEPROFILEDEF" => {
                         let f = self.axes(self.arg(area, 2));
-                        Profile::Rect { x: Reader::number(self.arg(area, 3))?, y: Reader::number(self.arg(area, 4))?, at: [f.o[0], f.o[1]], along: [f.x[0], f.x[1]] }
+                        Profile::Rect { x: size(3)?, y: size(4)?, at: [f.o[0], f.o[1]], along: [f.x[0], f.x[1]] }
                     }
                     "IFCCIRCLEPROFILEDEF" | "IFCCIRCLEHOLLOWPROFILEDEF" => {
                         let f = self.axes(self.arg(area, 2));
-                        Profile::Circle { radius: Reader::number(self.arg(area, 3))?, at: [f.o[0], f.o[1]] }
+                        Profile::Circle { radius: size(3)?, at: [f.o[0], f.o[1]] }
                     }
                     "IFCARBITRARYCLOSEDPROFILEDEF" => {
-                        let (_, curve) = self.get(self.arg(area, 2))?;
-                        if curve.name != "IFCPOLYLINE" {
-                            return None;
-                        }
-                        let mut points: Vec<[f64; 2]> = Reader::list(self.arg(curve, 0)).iter().filter_map(|p| self.triple(p)).map(|p| [p[0], p[1]]).collect();
+                        let (_, curve) = self.get(self.arg(area, 2)).ok_or_else(|| not_there("profile", self.arg(area, 2)))?;
+                        let mut points = match curve.name.as_str() {
+                            "IFCPOLYLINE" => Reader::list(self.arg(curve, 0)).iter().filter_map(|p| self.triple(p)).map(|p| [p[0], p[1]]).collect(),
+                            "IFCINDEXEDPOLYCURVE" => self.indexed(curve)?,
+                            "IFCCIRCLE" | "IFCELLIPSE" | "IFCTRIMMEDCURVE" | "IFCBSPLINECURVE" | "IFCBSPLINECURVEWITHKNOTS" | "IFCRATIONALBSPLINECURVEWITHKNOTS" => return Err("its profile is drawn as a curve".to_string()),
+                            other => return Err(format!("its profile is drawn as a {}", said(other))),
+                        };
                         if points.len() > 1 && points.first() == points.last() {
                             points.pop();
                         }
                         if points.len() < 3 {
-                            return None;
+                            return Err(format!("its profile has only {} corner{}", points.len(), if points.len() == 1 { "" } else { "s" }));
                         }
                         Profile::Outline(points)
                     }
-                    _ => return None,
+                    other => return Err(profile_said(other)),
                 };
                 let frame = self.axes(self.arg(solid, 1));
-                let way = self.triple(self.arg(solid, 2)).and_then(unit)?;
-                let depth = Reader::number(self.arg(solid, 3))?;
-                return Some(Pushed { profile, frame, way, depth });
+                let way = self.triple(self.arg(solid, 2)).and_then(unit).ok_or("its body does not say which way it is pushed")?;
+                let depth = Reader::number(self.arg(solid, 3)).ok_or("its body does not say how far it is pushed")?;
+                return Ok(Pushed { profile, frame, way, depth });
             }
         }
-        None
+        Err(found.unwrap_or_else(|| NO_BODY.to_string()))
+    }
+    /// The corners of an `IfcIndexedPolyCurve` of straight sides, in order: its list of points, taken by the numbers its sides
+    /// give, or straight through where it gives none. A side that is an arc is not read.
+    fn indexed(&self, curve: &'a Entity) -> Result<Vec<[f64; 2]>, String> {
+        let missing = || "its profile names a corner the file does not give".to_string();
+        let (_, list) = self.get(self.arg(curve, 0)).ok_or_else(missing)?;
+        let points = Reader::list(self.arg(list, 0))
+            .iter()
+            .map(|p| match Reader::list(p) {
+                [x, y, ..] => Some([Reader::number(x)?, Reader::number(y)?]),
+                _ => None,
+            })
+            .collect::<Option<Vec<[f64; 2]>>>()
+            .ok_or_else(missing)?;
+        if matches!(self.arg(curve, 1), V::Null) {
+            return Ok(points);
+        }
+        let mut order: Vec<usize> = Vec::new();
+        for side in Reader::list(self.arg(curve, 1)) {
+            let V::Typed(sort, numbers) = side else { return Err(missing()) };
+            if sort != "IFCLINEINDEX" {
+                return Err("its profile has a curved side".to_string());
+            }
+            let numbers = Reader::list(numbers).iter().map(|n| Reader::number(n).map(|n| n as usize)).collect::<Option<Vec<_>>>().ok_or_else(missing)?;
+            if order.last().is_some_and(|last| numbers.first() != Some(last)) {
+                return Err("its profile's sides do not meet end to end".to_string());
+            }
+            order.extend(numbers.into_iter().skip(usize::from(!order.is_empty())));
+        }
+        order.into_iter().map(|i| points.get(i.wrapping_sub(1)).copied()).collect::<Option<Vec<_>>>().ok_or_else(missing)
     }
     /// The line a wall is drawn on, where the file gives one (the "Axis" of its shape): its two
     /// ends on plan, as the file places them. A body may run past this line at a corner.
@@ -494,6 +677,38 @@ impl<'a> Reader<'a> {
     }
 }
 
+/// What a body that is not a profile pushed straight is, as it is said of a thing left out.
+fn body_said(class: &str) -> String {
+    match class {
+        "IFCBOOLEANCLIPPINGRESULT" | "IFCBOOLEANRESULT" => "its body is cut by another shape".to_string(),
+        "IFCFACETEDBREP" | "IFCFACETEDBREPWITHVOIDS" | "IFCADVANCEDBREP" | "IFCADVANCEDBREPWITHVOIDS" | "IFCPOLYGONALFACESET" | "IFCTRIANGULATEDFACESET" | "IFCTRIANGULATEDIRREGULARNETWORK" | "IFCFACEBASEDSURFACEMODEL" | "IFCSHELLBASEDSURFACEMODEL" => "its body is a mesh".to_string(),
+        "IFCMAPPEDITEM" => "its body is a copy of a shape kept elsewhere in the file, and copies are not read".to_string(),
+        "IFCEXTRUDEDAREASOLIDTAPERED" => "its body tapers".to_string(),
+        "IFCREVOLVEDAREASOLID" | "IFCREVOLVEDAREASOLIDTAPERED" => "its body is turned about a line, not pushed straight".to_string(),
+        "IFCSWEPTDISKSOLID" | "IFCSWEPTDISKSOLIDPOLYGONAL" | "IFCSURFACECURVESWEPTAREASOLID" | "IFCFIXEDREFERENCESWEPTAREASOLID" => "its body follows a path, not a straight push".to_string(),
+        other => format!("its body is a {}", said(other)),
+    }
+}
+
+/// What a profile this does not read is.
+fn profile_said(class: &str) -> String {
+    let shape = match class {
+        "IFCARBITRARYPROFILEDEFWITHVOIDS" => return "its profile has a hole in it".to_string(),
+        "IFCRECTANGLEHOLLOWPROFILEDEF" => "a hollow rectangle",
+        "IFCROUNDEDRECTANGLEPROFILEDEF" => "a rectangle with rounded corners",
+        "IFCISHAPEPROFILEDEF" | "IFCASYMMETRICISHAPEPROFILEDEF" => "an I",
+        "IFCLSHAPEPROFILEDEF" => "an L",
+        "IFCTSHAPEPROFILEDEF" => "a T",
+        "IFCUSHAPEPROFILEDEF" => "a U",
+        "IFCCSHAPEPROFILEDEF" => "a C",
+        "IFCZSHAPEPROFILEDEF" => "a Z",
+        "IFCELLIPSEPROFILEDEF" => "an ellipse",
+        "IFCTRAPEZIUMPROFILEDEF" => "a trapezoid",
+        other => return format!("its profile is a {}, not a plain shape", said(other)),
+    };
+    format!("its profile is {shape}, not a plain shape")
+}
+
 /// A wall's, or a strip footing's, body read as an upright box on its line (call 197: one reading
 /// for both): the line it is drawn on, how long and how thick, where its base is and how tall it
 /// is pushed, all in the file's own unit. Why not, where it is not.
@@ -508,22 +723,25 @@ struct Upright {
 }
 
 impl<'a> Reader<'a> {
-    fn upright(&self, e: &'a Entity) -> Result<Upright, &'static str> {
+    /// `k` is how many feet the file's unit is.
+    fn upright(&self, e: &'a Entity, k: f64) -> Result<Upright, String> {
         let r = self;
         if r.pieces(e) > 1 {
-            return Err("its body is made of more than one piece: only a body of one piece is read");
+            return Err(MANY_PIECES.to_string());
         }
-        let Some(body) = r.pushed(e) else {
-            return Err("its body is not a plain shape pushed straight, as far as this can read it: it may be curved, cut to a roof, a mesh, or name a part that is not in the file");
-        };
-        let Profile::Rect { x, y, at, along } = body.profile else {
-            return Err("its body is not a rectangle on plan");
-        };
+        let body = r.pushed_or_why(e)?;
         let frame = r.placed(r.arg(e, 5)).then(&body.frame);
         let up = frame.turn(body.way);
+        // Drawn on its face and pushed across, or on its end and pushed along: what its profile is on plan is then not the question.
+        if up[2].abs() < 1.0e-3 {
+            return Err("its body is pushed sideways, not straight up".to_string());
+        }
+        let Profile::Rect { x, y, at, along } = body.profile.squared(k).map_err(|what| format!("its profile {what}"))? else {
+            return Err("its profile is round".to_string());
+        };
         // Upright to within an eighth of an inch in eight feet.
         if up[2].abs() < UPRIGHT {
-            return Err("it does not stand upright");
+            return Err("it does not stand upright".to_string());
         }
         // Its length is the longer side of the rectangle, its thickness the shorter.
         // Where the file gives the line the wall is drawn on, the side the line runs along is its length: a
@@ -570,6 +788,16 @@ impl<'a> Reader<'a> {
         let base = if up[2] > 0.0 { middle[2] } else { middle[2] - body.depth };
         Ok(Upright { a, b, length, way, thickness, base, depth: body.depth })
     }
+}
+
+/// What a hole in a wall that came in does to it.
+enum Hole {
+    /// It takes so much out of the wall's face, in the file's unit squared.
+    Takes(f64),
+    /// It does not go through the wall, and the wall's net area is what it is without it.
+    Recess,
+    /// Its shape is not one this reads: what it is.
+    NotRead(String),
 }
 
 /// A beam's body read as a level straight box (call 204, point 5): the middle of its first end, where it runs to on the plan,
@@ -624,29 +852,83 @@ impl<'a> Reader<'a> {
             }
         }
     }
+    /// Why `boxed` reads nothing: what the body is, or that it leans.
+    fn not_boxed(&self, e: &'a Entity) -> String {
+        self.pushed_or_why(e).err().unwrap_or_else(|| "it does not stand upright".to_string())
+    }
+    /// What a hole takes out of the face of the wall it is in, in the file's unit squared (call 461 point 1): the part of it
+    /// between the wall's ends, its base and its top. The wall's face here is its line by its height, as its figures have it.
+    fn hole(&self, e: &'a Entity, wall: &Upright) -> Hole {
+        // The file's own word for one that does not go through (IFC4 its kind, IFC2x3 its object type).
+        if matches!(self.arg(e, 8), V::Enum(kind) if kind == "RECESS") || Reader::text(self.arg(e, 4)).is_some_and(|t| t.eq_ignore_ascii_case("recess")) {
+            return Hole::Recess;
+        }
+        if self.pieces(e) > 1 {
+            return Hole::NotRead("its body is made of more than one piece".to_string());
+        }
+        let body = match self.pushed_or_why(e) {
+            Ok(body) => body,
+            Err(why) => return Hole::NotRead(why),
+        };
+        let frame = self.placed(self.arg(e, 5)).then(&body.frame);
+        // A point as it lies on the wall: along its line from its first end, up from its base, and across it.
+        let on_wall = |p: P3| {
+            let (dx, dy) = (p[0] - wall.a[0], p[1] - wall.a[1]);
+            (dx * wall.way[0] + dy * wall.way[1], p[2] - wall.base, dx * wall.way[1] - dy * wall.way[0])
+        };
+        let far = |p: [f64; 2]| frame.place([p[0] + body.way[0] * body.depth, p[1] + body.way[1] * body.depth, body.way[2] * body.depth]);
+        let push = frame.turn(body.way);
+        let through = (push[0] * wall.way[1] - push[1] * wall.way[0]).abs() > UPRIGHT;
+        let corners = match &body.profile {
+            Profile::Rect { x, y, at, along } => rect_corners(*x, *y, *at, *along),
+            Profile::Outline(points) => points.clone(),
+            Profile::Circle { radius, at } if through => {
+                // Round, and pushed through the wall: read where all of it is in the wall.
+                let (s, z, _) = on_wall(frame.place([at[0], at[1], 0.0]));
+                let whole = s >= *radius && s + radius <= wall.length && z >= *radius && z + radius <= wall.depth;
+                return if whole { Hole::Takes(std::f64::consts::PI * radius * radius) } else { Hole::NotRead("it is round and runs past the wall".to_string()) };
+            }
+            Profile::Circle { .. } => return Hole::NotRead("it is round and is not pushed straight through the wall".to_string()),
+        };
+        let near_face: Vec<(f64, f64, f64)> = corners.iter().map(|p| on_wall(frame.place([p[0], p[1], 0.0]))).collect();
+        let all: Vec<(f64, f64, f64)> = near_face.iter().copied().chain(corners.iter().map(|p| on_wall(far(*p)))).collect();
+        let reach = |of: fn(&(f64, f64, f64)) -> f64| all.iter().map(of).fold((f64::MAX, f64::MIN), |(lo, hi), x| (lo.min(x), hi.max(x)));
+        let ((s0, s1), (z0, z1), (t0, t1)) = (reach(|p| p.0), reach(|p| p.1), reach(|p| p.2));
+        if t1 - t0 < wall.thickness * 0.99 {
+            return Hole::Recess;
+        }
+        let outline: Vec<[f64; 2]> = if through {
+            near_face.iter().map(|p| [p.0, p.1]).collect()
+        } else {
+            // Drawn on plan and pushed up, or on its end and pushed along: its face is a rectangle where its body is a box that
+            // lies square to the wall, which is where its volume is what its three reaches make.
+            let (box_of_it, its_own) = ((s1 - s0) * (z1 - z0) * (t1 - t0), area_in(&corners) * body.depth);
+            if (box_of_it - its_own).abs() > box_of_it * 1.0e-3 {
+                return Hole::NotRead("it is not a box square to the wall".to_string());
+            }
+            vec![[s0, z0], [s1, z0], [s1, z1], [s0, z1]]
+        };
+        Hole::Takes(area_in(&inside_of(&outline, [0.0, 0.0], [wall.length, wall.depth])))
+    }
     /// A beam's body: a rectangle pushed straight along a level line, its sides level and plumb. Why not, where it is not (call 204,
     /// point 5): a beam here is one rectangular section, level, square to its length and not turned about it.
-    fn beam(&self, e: &'a Entity) -> Result<BeamBody, &'static str> {
+    fn beam(&self, e: &'a Entity, k: f64) -> Result<BeamBody, String> {
         if self.pieces(e) > 1 {
-            return Err("its body is made of more than one piece: only a body of one piece is read");
+            return Err(MANY_PIECES.to_string());
         }
-        let Some(body) = self.pushed(e) else {
-            return Err("its body is not a plain shape pushed straight, as far as this can read it: it may be curved, cut to a roof, a mesh, or name a part that is not in the file");
-        };
-        let (x, y, at, along) = match &body.profile {
-            Profile::Rect { x, y, at, along } => (*x, *y, *at, *along),
-            Profile::Circle { .. } => return Err("its section is round, not a rectangle: only a rectangular section is read"),
-            Profile::Outline(_) => return Err("its section is not a rectangle: only a rectangular section is read"),
+        let body = self.pushed_or_why(e)?;
+        let Profile::Rect { x, y, at, along } = body.profile.squared(k).map_err(|what| format!("its section {what}"))? else {
+            return Err("its section is round, not a rectangle: only a rectangular section is read".to_string());
         };
         let frame = self.placed(self.arg(e, 5)).then(&body.frame);
         let d = frame.turn(body.way);
         let (ax, ay) = (frame.turn([along[0], along[1], 0.0]), frame.turn([-along[1], along[0], 0.0]));
         let dot = |p: P3, q: P3| p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
         if dot(ax, d).abs() > 1.0e-4 || dot(ay, d).abs() > 1.0e-4 {
-            return Err("its section is not square to its length");
+            return Err("its section is not square to its length".to_string());
         }
         if d[2].abs() > 0.0015 {
-            return Err("it slopes: a beam here is level");
+            return Err("it slopes: a beam here is level".to_string());
         }
         // One side of the section plumb and the other level: the plumb one is its depth.
         let (depth, width) = if ax[2].abs() > UPRIGHT {
@@ -654,7 +936,7 @@ impl<'a> Reader<'a> {
         } else if ay[2].abs() > UPRIGHT {
             (y, x)
         } else {
-            return Err("its section is turned about its length: a beam here has one side level and one plumb");
+            return Err("its section is turned about its length: a beam here has one side level and one plumb".to_string());
         };
         let start = frame.place([at[0], at[1], 0.0]);
         let end = [start[0] + d[0] * body.depth, start[1] + d[1] * body.depth, start[2] + d[2] * body.depth];
@@ -669,10 +951,7 @@ impl<'a> Reader<'a> {
         };
         let frame = placed.then(&body.frame);
         let points: Vec<[f64; 2]> = match &body.profile {
-            Profile::Rect { x, y, at, along } => {
-                let across = [-along[1], along[0]];
-                [(-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5)].iter().map(|(u, v)| [at[0] + along[0] * x * u + across[0] * y * v, at[1] + along[1] * x * u + across[1] * y * v]).collect()
-            }
+            Profile::Rect { x, y, at, along } => rect_corners(*x, *y, *at, *along),
             Profile::Circle { radius, at } => [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)].iter().map(|(u, v)| [at[0] + radius * u, at[1] + radius * v]).collect(),
             Profile::Outline(points) => points.clone(),
         };

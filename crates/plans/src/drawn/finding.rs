@@ -184,28 +184,40 @@ pub(super) fn find_core(lines: &[[[f64; 2]; 2]], feet_per_unit: Option<f64>, pag
     let rects = rects_of(&faces0, k);
     let page_area = page[0] * k * page[1] * k;
     let centre_of = |r: &Rect| at(r.u, r.n, (r.t.0 + r.t.1) / 2.0, (r.s.0 + r.s.1) / 2.0);
+    // Rings as large as a sheet's border that no wall was seen to meet: taken as walls, and in doubt (call 461 point 2).
+    let mut bare_rings: Vec<&Rect> = Vec::new();
     for r in &rects {
         let (w, h) = (r.t.1 - r.t.0, r.s.1 - r.s.0);
         let is_border = page_area > 0.0 && w * h >= BORDER_SHARE * page_area;
-        if !is_border {
-            if w.min(h) <= THICK_MOST {
+        if !is_border && w.min(h) <= THICK_MOST {
+            continue;
+        }
+        let c = centre_of(r);
+        let ring = rects.iter().any(|q| {
+            let along = dot(q.u, r.u);
+            if along.abs() < 0.999 && along.abs() > 0.0175 {
+                return false;
+            }
+            let (qa, qb) = if along.abs() > 0.5 { (q.t.1 - q.t.0, q.s.1 - q.s.0) } else { (q.s.1 - q.s.0, q.t.1 - q.t.0) };
+            let d = (w - qa) / 2.0;
+            norm(sub(centre_of(q), c)) <= CAP_TOL && (THIN_LEAST - 1e-3..=THICK_MOST + 1e-3).contains(&d) && ((h - qb) / 2.0 - d).abs() <= INCH / 4.0
+        });
+        // Sides with a line beside them (a wall's other face): a room's inner faces have a wall round
+        // them on every side and a ring of walls has one inside; a title block has them at two sides at most.
+        let inner = r.sides.iter().filter(|&&s| near0[s].iter().any(|(b, _, _)| !r.sides.contains(b))).count();
+        if ring || inner >= 3 {
+            if !is_border {
                 continue;
             }
-            let c = centre_of(r);
-            let ring = rects.iter().any(|q| {
-                let along = dot(q.u, r.u);
-                if along.abs() < 0.999 && along.abs() > 0.0175 {
-                    return false;
+            // As large as a border: the two faces of a house that fills its sheet, or a border drawn with two lines.
+            match ring_is(r, &faces0, &near0) {
+                RingIs::Walls => continue,
+                RingIs::Bare if !banded => {
+                    bare_rings.push(r);
+                    continue;
                 }
-                let (qa, qb) = if along.abs() > 0.5 { (q.t.1 - q.t.0, q.s.1 - q.s.0) } else { (q.s.1 - q.s.0, q.t.1 - q.t.0) };
-                let d = (w - qa) / 2.0;
-                norm(sub(centre_of(q), c)) <= CAP_TOL && (THIN_LEAST - 1e-3..=THICK_MOST + 1e-3).contains(&d) && ((h - qb) / 2.0 - d).abs() <= INCH / 4.0
-            });
-            // Sides with a line beside them (a wall's other face): a room's inner faces have a wall round
-            // them on every side and a ring of walls has one inside; a title block has them at two sides at most.
-            let inner = r.sides.iter().filter(|&&s| near0[s].iter().any(|(b, _, _)| !r.sides.contains(b))).count();
-            if ring || inner >= 3 {
-                continue;
+                // A sheet that fills its walls draws none of them with two bare lines (call 358).
+                RingIs::Bare | RingIs::Border => {}
             }
         }
         let slack = TOUCH_PT * k;
@@ -622,6 +634,13 @@ pub(super) fn find_core(lines: &[[[f64; 2]; 2]], feet_per_unit: Option<f64>, pag
             } else {
                 format!("two lines {} apart and {} long that meet no other wall at either end (a counter's edge, a beam shown, a stair's side)", inch_said(cands[i].thick).replace("0' ", ""), inch_said(len))
             });
+        }
+    }
+    for c in cands.iter_mut().filter(|c| c.doubt.is_none() && !c.band) {
+        let f = &faces[c.a];
+        let ends = [at(f.u, f.n, c.t0, c.cc), at(f.u, f.n, c.t1, c.cc)];
+        if bare_rings.iter().any(|r| r.side_within(ends, THICK_MOST)) {
+            c.doubt = Some("a ring of walls that fills the sheet, with no wall meeting it: it may be the sheet's border drawn with two lines".to_string());
         }
     }
     // The drawings of the sheet (call 188 item 6, call 191 items 1, 3 and 4), told from EVERY wall found, in doubt or not, so a plan whose

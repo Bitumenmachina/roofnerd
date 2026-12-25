@@ -74,7 +74,7 @@ $20,490.95.
 - **b10, nothing else moved.** With the bids on the job and without:
   `estimate`, `export estimate` (CSV), `export supplier`, `export pm`, `vif`
   are the same bytes. The plain sample house saves as it did
-  (880d9fd3c364b5f7). `check` passes on the job with bids: it saves back to
+  (945f47204b9a39b0). `check` passes on the job with bids: it saves back to
   the same bytes.
 - **b11, not cut.** The sample's 202 lines classed Subcontract, in today's
   order, each with its `Ref` and two empty cells; the small job's three
@@ -156,3 +156,58 @@ rows, $1,053.00.
 - **n8, saved and opened again.** The job of n3 saves back to the same bytes
   and its bid still stands whole. The tile then goes from 12 to 14: marked,
   the job has 14 EA, his sheet says 12 EA.
+
+## His sheet is the request, cell for cell (call 454, contract 440S1d)
+
+The request is laid out again from the job when his sheet is read, and his
+sheet is set against it. The cells he fills are each row's Unit price and
+Amount, Total, and what stands beside Includes, Excludes, Bid by, Date and
+Good until. Any other cell that is not the request's own is kept in his words
+with where it stands, and marks the bid. Each point starts from the small job
+with no bid; its Division 9 is six rows, $1,053.00, and 7 - 6 = 1 line is not
+in the list. One Total of $1,000.00 is 1,053 - 1,000 = $53.00 under, and no
+marked bid says so.
+
+- **c1, `NOT INCLUDED` over wall 1's Where**, a Total of $1,000.00: marked,
+  `wall 1, Gypsum board, Where: NOT INCLUDED`.
+- **c2, `by others` over How sure** on the tile: marked,
+  `wall 2, Tile border, How sure: by others`.
+- **c3, the count line rewritten**: `7 other lines, painting excluded, are not
+  in this list` for `1 other line, in other divisions, is not in this list`:
+  marked, one thing not read, in his words.
+- **c4, a second Bid by row**: `Dana Cole` is kept; `price is labor only`
+  marks the bid, `Bid by: price is labor only`.
+- **c5, Good until `price subject to material escalation`**: no date, marked.
+  `January 30` is a date and does not mark: it is said under the bid.
+- **c6, Includes `labor only`**: his own words, which the program cannot
+  weigh. The bid stands whole, -$53.00, and `bids` prints `includes: labor
+  only` under it.
+- **c7, a workbook whose second tab says `Excludes painting`**: marked,
+  `tab Exclusions: Excludes painting`, on show or hidden; an empty second tab
+  marks nothing. The reply says once that comments on cells, page footers and
+  a tab's name are not read.
+- **c8, `show` says what `bids` says.** Three marked bids: Cove's of b4 (3 rows
+  Not priced; $70.00 over on three rows); every quantity made 1 (6 rows not at
+  the job's quantity); Bay's rows with `Scaffold` $300.00, a Total of $1,500.00
+  that is neither 1,257 nor 1,557, `trim` excluded and a sales tax row. Every
+  line under each in `bids` is in its `show`.
+- **c9, the guard.** The request written out and brought straight back with
+  only prices filled, as CSV and as the workbook itself: Bay's six rows are
+  $1,257.00, +$204.00; one Total of $1,000.00 is -$53.00 and whole. Nothing is
+  unread, nothing is marked.
+
+## Every row of ours that has a figure (call 462 A9, finding F6)
+
+A bid is set against every line of ours in its scope that has a figure, in
+the price or not: a line under a standing allowance has a real one. A row he
+prices that has nothing of ours beside it is counted and named, and the bid is
+not like for like. Twice the Estimate, or half, is said only of like for like.
+
+- **p1.** The two walls, 180 SF and 90 SF, wall 1 at an allowance of
+  $24.00/SF. Board, Subcontract, Division 9, at $3.00: 540 + 270 = $810.00.
+  Paint on wall 1 has no price. Bay writes 500 and 260 on the board and 900 on
+  the paint: $1,660.00. On what we have priced he is 500 + 260 = $760.00
+  against $810.00, $50.00 under; 1 of his rows has nothing of ours. No "over"
+  for the whole, and nothing said of twice.
+- **p2, one Total of $1,660.00** on the same request: it covers the paint too,
+  so it is marked for that row, and no "over" stands against $810.00.

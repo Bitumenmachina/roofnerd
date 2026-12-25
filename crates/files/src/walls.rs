@@ -4,6 +4,7 @@
 //! (`lay_found_as`). What a person is told is made by the caller from what is given back here; the only words made here are the
 //! refusals that were in the command line's reading, moved as they were. Nothing here sends anything anywhere.
 
+use buildos_world::name::WORD;
 use buildos_plans::drawn::{self, Drawn};
 use buildos_world::job::Job;
 use buildos_world::{file, plans, Status};
@@ -157,7 +158,7 @@ pub enum Looked {
 /// rectangle is that rectangle's walls); a box wholly off the sheet is refused and one that runs off it says so (call 361).
 pub fn find(path: &str, drawing: &str, d: &plans::Drawing, name: &str, ask: &Ask) -> Result<Looked, String> {
     let Some(k) = d.feet_per_unit() else {
-        return Err(format!("{name} has no scale yet: nothing is found on a sheet that is not scaled. Scale it from one dimension first (buildos calibrate <file> {drawing} --from \"x,y\" --to \"x,y\" --distance \"30 ft\"), or from the sheet's own dimension strings where it holds them as words (buildos find-walls <file> {drawing} --dimensions, then --scale-by <n>)"));
+        return Err(format!("{name} has no scale yet: nothing is found on a sheet that is not scaled. Scale it from one dimension first ({WORD} calibrate <file> {drawing} --from \"x,y\" --to \"x,y\" --distance \"30 ft\"), or from the sheet's own dimension strings where it holds them as words ({WORD} find-walls <file> {drawing} --dimensions, then --scale-by <n>)"));
     };
     let (bytes, page) = load_sheet(path, d, name)?;
     let corner = d.to_plan([0.0, 0.0]).unwrap_or([0.0, 0.0]);

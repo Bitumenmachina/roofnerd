@@ -33,6 +33,11 @@ pub struct PriorLine {
     pub sure: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub note: String,
+    /// Whether the line was in its own estimate's price, where that estimate says so of its
+    /// lines, as this program's does (call 462 point 7). None: it does not say, and the line
+    /// is taken to be.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub in_price: Option<bool>,
 }
 
 /// `pl::prior`: on a Prior element under the job, an estimate made before, brought in to
@@ -69,7 +74,7 @@ pub fn check_prior(path: &str, kind: Kind, p: &Prior) -> Result<(), String> {
     Ok(())
 }
 
-pub(super) const PRIOR_COLUMNS: [(&str, &[&str]); 11] = [
+pub(super) const PRIOR_COLUMNS: [(&str, &[&str]); 12] = [
     ("description", &["description", "line item", "scope", "work", "line", "item"]),
     ("quantity", &["quantity", "qty"]),
     ("unit", &["unit", "uom", "u/m", "um"]),
@@ -81,7 +86,21 @@ pub(super) const PRIOR_COLUMNS: [(&str, &[&str]); 11] = [
     ("division", &["division", "div"]),
     ("sure", &["how sure"]),
     ("note", &["note", "notes", "remarks"]),
+    ("in the price", &["in the price"]),
 ];
+
+/// Whether a row says its line was in its estimate's price: by the column for it, or by the
+/// words this program's own workbook and its older sheets of values have beside a line that
+/// is in no total. None where nothing on it says.
+fn in_its_price(said: &str, class: &str, division: &str, note: &str) -> Option<bool> {
+    use crate::export::{IN_NO_TOTAL, NO_TYPE_NOTE, OFF_NOTE};
+    match said.trim().to_ascii_lowercase().as_str() {
+        "yes" => Some(true),
+        "no" => Some(false),
+        _ if class.trim().ends_with(IN_NO_TOTAL) || division.trim().ends_with(IN_NO_TOTAL) || note.contains(OFF_NOTE) || note.contains(NO_TYPE_NOTE) => Some(false),
+        _ => None,
+    }
+}
 
 /// A figure of money or of quantity as an estimate writes it: `1,204.50`, `$450`.
 pub(super) fn money_cell(text: &str) -> Result<Option<f64>, String> {
@@ -147,7 +166,7 @@ pub fn prior_in(job: &mut Job, name: &str, rows: &[Vec<String>], numbers: Option
                             ));
                         }
                     }
-                    lines.push(PriorLine { description: description.to_string(), quantity, unit: cols.cell(row, "unit").to_string(), unit_cost, amount, class: cols.cell(row, "class").to_string(), code: cols.cell(row, "code").to_string(), element: cols.cell(row, "element").to_string(), division: cols.cell(row, "division").to_string(), sure: cols.cell(row, "sure").to_string(), note: cols.cell(row, "note").to_string() });
+                    lines.push(PriorLine { description: description.to_string(), quantity, unit: cols.cell(row, "unit").to_string(), unit_cost, amount, class: cols.cell(row, "class").to_string(), code: cols.cell(row, "code").to_string(), element: cols.cell(row, "element").to_string(), division: cols.cell(row, "division").to_string(), sure: cols.cell(row, "sure").to_string(), note: cols.cell(row, "note").to_string(), in_price: in_its_price(cols.cell(row, "in the price"), cols.cell(row, "class"), cols.cell(row, "division"), cols.cell(row, "note")) });
                 }
             }
         }
@@ -163,6 +182,9 @@ pub fn prior_in(job: &mut Job, name: &str, rows: &[Vec<String>], numbers: Option
                 out.notes.push(format!("row {number}: {what} says ${}, and the {} lines read add to ${}: ${} apart. Neither was changed; the lines are what is set against this job", crate::view::figure(*said, 2), lines.len(), crate::view::figure(add, 2), crate::view::figure((add - said).abs(), 2)));
             }
         }
+        if let Some(said) = not_in_price_said(&lines) {
+            out.notes.push(said);
+        }
         let root = job.world.get::<Node>(job.root()).map(|n| n.path.clone()).ok_or("the job has no root")?;
         let count = lines.len();
         let prior = Prior { lines: Val { value: Some(lines), unit: String::new(), status: how.status, source: how.source.to_string() } };
@@ -175,14 +197,32 @@ pub fn prior_in(job: &mut Job, name: &str, rows: &[Vec<String>], numbers: Option
 }
 
 /// What a line of a prior estimate comes to: its amount as written, or, where none is
-/// written, its quantity times its unit cost (and that it was worked here). The one
-/// place this is worked: what a prior adds to is this, wherever it is said.
+/// written, its quantity times its unit cost (and that it was worked here). Nothing, for a
+/// line its estimate says was not in its price. The one place this is worked: what a prior
+/// adds to is this, wherever it is said.
 pub(super) fn comes_to(l: &PriorLine) -> (Option<f64>, bool) {
+    if l.in_price == Some(false) { (None, false) } else { figure_of(l) }
+}
+
+/// What a line would come to, whether or not it was in its estimate's price.
+fn figure_of(l: &PriorLine) -> (Option<f64>, bool) {
     match (l.amount, l.quantity, l.unit_cost) {
         (Some(a), _, _) => (Some(a), false),
         (None, Some(q), Some(c)) => (Some(crate::lines::cents(q * c)), true),
         _ => (None, false),
     }
+}
+
+/// How many lines have a figure and were not in their estimate's price: they are in nothing
+/// the prior estimate adds to, and are counted apart from those with no figure.
+fn not_in_price(lines: &[PriorLine]) -> usize {
+    lines.iter().filter(|l| l.in_price == Some(false) && figure_of(l).0.is_some()).count()
+}
+
+fn not_in_price_said(lines: &[PriorLine]) -> Option<String> {
+    let n = not_in_price(lines);
+    let figures: f64 = crate::lines::cents(lines.iter().filter(|l| l.in_price == Some(false)).filter_map(|l| figure_of(l).0).sum());
+    (n > 0).then(|| format!("{} not in its price: {} of figures left out of what it adds to", if n == 1 { "1 line was".to_string() } else { format!("{n} lines were") }, crate::view::money(figures)))
 }
 
 /// The rows a flat reading of the job shows for a prior estimate.
@@ -194,8 +234,12 @@ pub fn rows(w: &bevy_ecs::world::World, e: bevy_ecs::entity::Entity, path: &str)
         // as it does where the prior is set against the job (M21-7: the two added to
         // different totals). A line that comes to nothing is said, not dropped.
         let total = crate::lines::cents(l.iter().filter_map(|x| comes_to(x).0).sum());
-        let none = l.iter().filter(|x| comes_to(x).0.is_none()).count();
+        let none = l.iter().filter(|x| figure_of(x).0.is_none()).count();
         let left = if none == 0 { String::new() } else { format!(" ({} with no figure, not in it)", crate::view::so_many(none, "line")) };
+        let left = match not_in_price_said(l) {
+            Some(said) => format!("{left} ({said})"),
+            None => left,
+        };
         format!("{}, adding to ${}{left}", l.len(), crate::view::figure(total, 2))
     })]
 }
@@ -241,6 +285,9 @@ pub struct Compared {
     pub prior_total: f64,
     /// How many prior lines have no amount and are not in that total.
     pub prior_left_out: usize,
+    /// What is said of the lines that have a figure and were not in the prior estimate's own
+    /// price, which are not in that total either.
+    pub prior_not_in_price: Option<String>,
 }
 
 /// Each prior estimate in the job set against the job's own lines, by what each line is
@@ -279,6 +326,9 @@ pub fn compare(job: &mut Job) -> Vec<Compared> {
             let (amount, worked) = comes_to(l);
             match compared.iter_mut().find(|c| check::same_name(&c.prior.description, &l.description)) {
                 None => compared.push(ComparedLine { prior: l.clone(), prior_amount: amount, worked, of: 1, job: side(&l.description) }),
+                // A line that was not in its estimate's price adds nothing to one that was.
+                Some(c) if l.in_price == Some(false) && c.prior.in_price != Some(false) => c.of += 1,
+                Some(c) if l.in_price != Some(false) && c.prior.in_price == Some(false) => *c = ComparedLine { prior: l.clone(), prior_amount: amount, worked, of: c.of + 1, job: c.job.take() },
                 Some(c) => {
                     c.prior.quantity = match (c.prior.quantity, l.quantity) {
                         (Some(a), Some(b)) if c.prior.unit.eq_ignore_ascii_case(&l.unit) => Some(a + b),
@@ -309,7 +359,8 @@ pub fn compare(job: &mut Job) -> Vec<Compared> {
             status: prior.lines.status,
             source: prior.lines.source.clone(),
             prior_total: crate::lines::cents(lines.iter().filter_map(|l| comes_to(l).0).sum()),
-            prior_left_out: lines.iter().filter(|l| comes_to(l).0.is_none()).count(),
+            prior_left_out: lines.iter().filter(|l| figure_of(l).0.is_none()).count(),
+            prior_not_in_price: not_in_price_said(&lines),
             lines: compared,
             only_in_job: only,
         });

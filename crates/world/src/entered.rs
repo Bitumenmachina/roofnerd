@@ -32,9 +32,18 @@ pub struct Took {
     pub entered: Vec<String>,
     /// What it came to as the estimate had it, where it had a figure.
     pub amount: Option<f64>,
+    /// It was in no total, its thing's allowance standing (call 458).
+    pub in_no_total: bool,
 }
 
 impl Took {
+    /// What the line came to, read off the estimate as it stood before: nothing of a line
+    /// that was off, and said to be in no total where its thing's allowance stood.
+    pub fn came_to(&mut self, line: Option<&view::SheetLine>) {
+        self.amount = line.filter(|l| !l.off).and_then(|l| l.amount.value);
+        self.in_no_total = line.is_some_and(|l| l.under_allowance);
+    }
+
     /// How a reply ends the line's name: ", with 7 EA ... entered on it (it came to $7,000.00)".
     pub fn tail(&self) -> String {
         let mut out = String::new();
@@ -42,7 +51,7 @@ impl Took {
             out.push_str(&format!(", with {} entered on it", join(&self.entered)));
         }
         if let Some(a) = self.amount {
-            out.push_str(&format!(" (it came to {})", view::money(a)));
+            out.push_str(&format!(" (it came to {}{})", view::money(a), if self.in_no_total { ", in no total" } else { "" }));
         }
         out
     }

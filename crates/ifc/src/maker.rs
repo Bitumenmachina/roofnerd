@@ -25,6 +25,7 @@
 //! What the standard calls things is read from IfcOpenShell's own copy of the IFC4 and IFC2x3 schemas, run as an outside program and
 //! never linked (PORTMAP.md, call 214).
 
+use buildos_world::name::WORD;
 use std::collections::{HashMap, HashSet};
 
 use buildos_world::building::connections::inches_of;
@@ -112,7 +113,7 @@ impl MakerModel {
                 }
             }
             if !item.has_shape {
-                out.push(format!("  Without all three sizes it has no shape: set down, it is not drawn solid and not tested for clashes. Enter one with: buildos measure {job} {} <width|depth|height> \"34 in\" --source \"<where from>\"", item.path));
+                out.push(format!("  Without all three sizes it has no shape: set down, it is not drawn solid and not tested for clashes. Enter one with: {WORD} measure {job} {} <width|depth|height> \"34 in\" --source \"<where from>\"", item.path));
             }
             if !item.connections.is_empty() {
                 out.push(format!("  where it connects, {} (each Assumed, from the file):", many(item.connections.len(), "connection", "connections")));
@@ -955,7 +956,7 @@ pub fn maker_model(job: &mut Job, bytes: &[u8], name: &str, proxies_as: Option<K
                         (0, _) => "their axis lies along none of the six ways a connection faces (back, front, left, right, up, down)".to_string(),
                         _ => format!("{no_way} give no axis and {odd_way} have one along none of the six ways a connection faces"),
                     };
-                    made.notes.push(format!("{n} connection point{} say{} nothing of which way {} face{} ({why}): written with where {} {}, and no facing; say one with buildos connection <job> <item> set <connection> faces <back|front|left|right|up|down>", if n == 1 { "" } else { "s" }, if n == 1 { "s" } else { "" }, if n == 1 { "it" } else { "they" }, if n == 1 { "s" } else { "" }, if n == 1 { "it" } else { "they" }, if n == 1 { "is" } else { "are" }));
+                    made.notes.push(format!("{n} connection point{} say{} nothing of which way {} face{} ({why}): written with where {} {}, and no facing; say one with {WORD} connection <job> <item> set <connection> faces <back|front|left|right|up|down>", if n == 1 { "" } else { "s" }, if n == 1 { "s" } else { "" }, if n == 1 { "it" } else { "they" }, if n == 1 { "s" } else { "" }, if n == 1 { "it" } else { "they" }, if n == 1 { "is" } else { "are" }));
                 }
                 if let Ok(worked) = ed::item_connections_worked(job, &path) {
                     made.connections = worked.into_iter().map(|w| w.said).collect();

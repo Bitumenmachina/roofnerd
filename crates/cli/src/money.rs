@@ -1,3 +1,4 @@
+use buildos_world::name::WORD;
 use super::*;
 
 pub(super) fn takeoff(job: &mut buildos_world::Job) -> String {
@@ -89,6 +90,10 @@ pub(super) fn takeoff(job: &mut buildos_world::Job) -> String {
         }
         let _ = writeln!(out, "  {} floors {:<11} {}{}", s.floors.status.flag(), s.floors.members, said(&s.floors), stands(&b.floors));
         parts(&mut out, &b.floors, Some(("floor", "floors")));
+        // Each floor laid by its walls: its area, its edge and the line of the walls they are to (call 460 point 3).
+        for (name, figures) in buildos_world::editing::floors_by_walls_said(job, &s.path) {
+            let _ = writeln!(out, "      {name}: {figures}");
+        }
         if s.rooms.members > 0 {
             let _ = writeln!(out, "  {} rooms {:<12} {}  (the floor inside the walls)", s.rooms.status.flag(), s.rooms.members, said(&s.rooms));
         }
@@ -215,8 +220,8 @@ pub(super) fn price(job: &mut buildos_world::Job) -> String {
         if let Some(d) = e.detail.as_ref().filter(|d| d.value.is_none() || !d.note.is_empty()) {
             let _ = writeln!(out, "      {} {}", if d.value.is_none() { "?" } else { "!" }, d.note);
         }
-        // An allowance over lines not all priced is the thing's price until they are.
-        if let Some(said) = e.stands_said() {
+        // Which of the two is the thing's price (call 462).
+        if let Some(said) = e.carry_said() {
             let _ = writeln!(out, "      ! {said}");
         }
         // A detail with a figure and no rate: the rate was refused, and says why.
@@ -323,7 +328,7 @@ pub(super) fn plainly(why: &str, args: &[String]) -> String {
             let named: Vec<String> = view::elements(&mut job).into_iter().filter(|e| e.name.eq_ignore_ascii_case(&typed)).map(|e| e.path).collect();
             let hint = match named.as_slice() {
                 [one] => format!("\n  a thing is given by its path, and {typed:?} is the name of {one}: give {one}"),
-                [] => "\n  a thing is given by its path, like wall-0004; `buildos show <file>` lists everything in the job with its path".to_string(),
+                [] => format!("\n  a thing is given by its path, like wall-0004; `{WORD} show <file>` lists everything in the job with its path"),
                 many => format!("\n  a thing is given by its path, and {} things are called {typed:?}: {}", many.len(), many.join(", ")),
             };
             said.push_str(&hint);
@@ -342,7 +347,7 @@ pub(super) fn estimate_by_item(job: &mut buildos_world::Job) -> String {
     let mut out = String::from("flags:  ~ Assumed    ? Unknown    (no mark) Known\n");
     let items = est.by_item();
     let standing = |out: &mut String| {
-        for said in &est.allowances_standing {
+        for said in est.allowances_standing.iter().chain(&est.carried_by_lines) {
             let _ = writeln!(out, "  ! {said}");
         }
     };
@@ -390,7 +395,7 @@ pub(super) fn estimate_by_item(job: &mut buildos_world::Job) -> String {
         let name: String = if it.description.chars().count() > 46 { format!("{}...", it.description.chars().take(43).collect::<String>()) } else { it.description.clone() };
         let _ = writeln!(out, "  {name:<48}{class:<20}{:>6} {quantity:>16} {at:>14} {:>15}", it.places, total(&it.amount));
     }
-    let _ = writeln!(out, "{:<108}{:>15}", "Job cost, as `buildos estimate` has it (with what is carried as allowances)", total(&est.job_cost));
+    let _ = writeln!(out, "{:<108}{:>15}", format!("Job cost, as `{WORD} estimate` has it (with what is carried as allowances)"), total(&est.job_cost));
     standing(&mut out);
     out
 }
@@ -516,6 +521,9 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
         if c.total.value.is_some() && !c.total.left_out.is_empty() {
             let _ = writeln!(out, "  {:<20}{:>14}   ? leaves out {} of this cost type with no figure yet", "", "", view::so_many(c.total.left_out.len(), "line"));
         }
+        if let Some(said) = est.under_allowance_said(|l| l.class == Some(c.class)) {
+            let _ = writeln!(out, "  {:<20}{:>14}   ! {said}", "", "");
+        }
         if let Some(said) = c.hours_unpriced_said() {
             let _ = writeln!(out, "  {:<20}{:>14}   ? {said}: in neither the dollars nor the hours above", "", "");
         }
@@ -539,14 +547,7 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
     }
     match est.job_cost.value {
         Some(x) => {
-            // An allowance carried in it is not a line, and is counted as what it is.
-            let lines = est.job_cost.members - est.allowances.members;
-            let carried = match est.allowances.members {
-                0 => String::new(),
-                1 => " and 1 allowance".to_string(),
-                n => format!(" and {n} allowances"),
-            };
-            let _ = writeln!(out, "  {:<20}{:>14}   {} line{}{carried}", "Job cost", format!("{}{}", est.job_cost.status.flag().trim_end(), money(x)), lines, if lines == 1 { "" } else { "s" });
+            let _ = writeln!(out, "  {:<20}{:>14}   {}", "Job cost", format!("{}{}", est.job_cost.status.flag().trim_end(), money(x)), est.job_cost_over_said());
         }
         None => {
             let _ = writeln!(out, "  {:<20}{:>14}   no line with a cost type comes to a figure", "Job cost", "none");
@@ -598,7 +599,7 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
     if let Some(said) = pricing.allowances_alone_said() {
         let _ = writeln!(out, "  ! {said}");
     }
-    for said in &est.allowances_standing {
+    for said in est.allowances_standing.iter().chain(&est.carried_by_lines) {
         let _ = writeln!(out, "  ! {said}");
     }
     for (_, said) in buildos_world::hidden::cautions(&mut job.world) {
@@ -633,6 +634,9 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
             let _ = writeln!(out, "  {name:<36}{said:>14}   {}", if d.total.members == 0 { String::new() } else { lines(d.total.members) });
             for (who, why) in &d.total.left_out {
                 let _ = writeln!(out, "      ? left out: {who}: {why}");
+            }
+            if let Some(said) = est.under_allowance_said(|l| l.division == Some(d.division)) {
+                let _ = writeln!(out, "      ! {said}");
             }
         }
         // The sixteen together: no surer than the least sure division, and saying how
@@ -703,4 +707,66 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
         }
     }
     out
+}
+
+/// What is said to the builder, and is not on the homeowner's page: why the page has no price.
+fn no_price_said(job: &mut buildos_world::Job) -> Option<String> {
+    let est = view::estimate(job);
+    est.price.value.is_none().then(|| match view::price_needs(&est) {
+        Some(needs) => format!("the page has no Contract price yet: it {}", needs.said(false)),
+        None => format!("the page has no Contract price yet: {}", est.price.note),
+    })
+}
+
+/// `buildos proposal <job>`: the homeowner's page, printed.
+pub(super) fn proposal(args: &[String]) -> Result<(), String> {
+    let [_, path] = args else {
+        return Err(format!("proposal takes the job's file and nothing else: {WORD} proposal <job>"));
+    };
+    let (mut job, _) = read(path)?;
+    let page = buildos_world::owner::proposal(&mut job, &buildos_world::job::now());
+    let _ = std::io::stdout().write_all(page.text().as_bytes());
+    if let Some(why) = no_price_said(&mut job) {
+        eprintln!("{why}");
+    }
+    Ok(())
+}
+
+/// `buildos export owner <job> <file.pdf>`: the same page as a PDF.
+pub(super) fn export_owner(args: &[String]) -> Result<(), String> {
+    let [_, _, path, out] = args else {
+        return Err(format!("export owner takes the job's file and the PDF to write: {WORD} export owner <job> <file.pdf>"));
+    };
+    if !out.to_ascii_lowercase().ends_with(".pdf") {
+        return Err(format!("{out} does not end in .pdf: the homeowner's page is written as a PDF. Name it {out}.pdf"));
+    }
+    // Never over the job, over another job, or over anything that is not a PDF.
+    if let (Ok(a), Ok(b)) = (std::fs::canonicalize(path), std::fs::canonicalize(out)) {
+        if a == b {
+            return Err(format!("{out} is the job itself: the homeowner's page is not written over it. Give it a name of its own"));
+        }
+    }
+    let over = match std::fs::read(out) {
+        Ok(old) if old.starts_with(b"%PDF") => true,
+        Ok(_) => return Err(format!("{out} is there and is not a PDF: it is not written over. Give the page a name that is not in use")),
+        Err(_) => false,
+    };
+    let (mut job, _) = read(path)?;
+    let page = buildos_world::owner::proposal(&mut job, &buildos_world::job::now());
+    let drawn = page.drawing();
+    std::fs::write(out, page.pdf()).map_err(|e| format!("cannot write {out}: {e}"))?;
+    if over {
+        say!("wrote over the PDF that was there");
+    }
+    say!("wrote {out}: the homeowner's page, {}", page.price.map_or_else(|| "with no Contract price".to_string(), |x| format!("Contract price {}", view::money(x))));
+    if let Some(why) = no_price_said(&mut job) {
+        say!("  {why}");
+    }
+    if !drawn.unlettered.is_empty() {
+        let mut letters: Vec<String> = drawn.unlettered.iter().map(|(c, p)| format!("{c} as {}", p.unwrap_or('?'))).collect();
+        letters.sort();
+        letters.dedup();
+        say!("  not lettered as written: {}", letters.join(", "));
+    }
+    Ok(())
 }

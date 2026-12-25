@@ -481,6 +481,84 @@ pub(super) fn rects_of(faces: &[Face], k: f64) -> Vec<Rect> {
     out
 }
 
+impl Rect {
+    /// A stretch whose two ends both lie within `by` of one side of the rectangle.
+    pub(super) fn side_within(&self, ends: [P2; 2], by: f64) -> bool {
+        let near = |axis: P2, side: f64| ends.iter().all(|p| (dot(axis, *p) - side).abs() <= by);
+        near(self.u, self.t.0) || near(self.u, self.t.1) || near(self.n, self.s.0) || near(self.n, self.s.1)
+    }
+}
+
+/// What a rectangle as large as a sheet's border is, where its sides have a line a wall's thickness beside them.
+pub(super) enum RingIs {
+    /// The faces of a house's outside walls: walls meet it.
+    Walls,
+    /// Nothing tells: no wall meets it, and no plan stands inside it.
+    Bare,
+    /// A border drawn with two lines: more wall stands inside it, clear of it and running both ways, than meets it.
+    Border,
+}
+
+/// Tells a house's outside walls from a border drawn with two lines, by the pairs of lines a wall's thickness apart that stand inside
+/// it (call 461 point 2): a house's partitions reach its outside walls, and a plan stands clear of its border.
+pub(super) fn ring_is(r: &Rect, faces: &[Face], near: &[Vec<(usize, f64, Iv)>]) -> RingIs {
+    let mut ring: Vec<usize> = r.sides.clone();
+    ring.extend(r.sides.iter().flat_map(|&s| near[s].iter().map(|e| e.0)));
+    let within = |p: P2| {
+        let (t, s) = (dot(r.u, p), dot(r.n, p));
+        t >= r.t.0 - THICK_MOST && t <= r.t.1 + THICK_MOST && s >= r.s.0 - THICK_MOST && s <= r.s.1 + THICK_MOST
+    };
+    let ends = |f: usize| faces[f].ends(faces[f].iv[0].0, faces[f].iv[faces[f].iv.len() - 1].1);
+    // Rows of evenly spaced lines (a title block's, treads) are no wall here either, and tell nothing.
+    let middle = |f: usize| near[f].iter().any(|(_, d, _)| near[f].iter().any(|(_, e, _)| d * e < 0.0 && (d + e).abs() <= (EVEN_SHARE * d.abs()).max(EVEN_ABS)));
+    let in_row = |f: usize| middle(f) || near[f].iter().any(|(g, _, _)| middle(*g));
+    let inside: Vec<usize> = (0..faces.len()).filter(|f| !near[*f].is_empty() && !ring.contains(f) && !in_row(*f)).filter(|&f| within(ends(f).0) && within(ends(f).1)).collect();
+    // A line meets another where an end of a stretch of either comes within a wall's thickness of the other's.
+    let gap = |p: P2, f: &Face| {
+        let (t, o) = (dot(f.u, p), dot(f.n, p) - f.c);
+        f.ivb.iter().map(|&(a, b)| (a - t).max(t - b).max(0.0).hypot(o)).fold(f64::INFINITY, f64::min)
+    };
+    let stops = |f: &Face| -> Vec<P2> {
+        f.ivb.iter().flat_map(|&(a, b)| {
+            let (p, q) = f.ends(a, b);
+            [p, q]
+        }).collect()
+    };
+    let meet = |a: usize, b: usize| stops(&faces[a]).iter().any(|p| gap(*p, &faces[b]) <= THICK_MOST) || stops(&faces[b]).iter().any(|p| gap(*p, &faces[a]) <= THICK_MOST);
+    let long = |f: usize| faces[f].iv.iter().map(|(a, b)| b - a).sum::<f64>();
+    // What meets the ring, straight or through other walls, and what stands clear of it.
+    let mut left = inside;
+    let group = |start: Vec<usize>, left: &mut Vec<usize>| -> Vec<usize> {
+        let (mut out, mut at) = (start, 0);
+        while at < out.len() {
+            let f = out[at];
+            let (joined, rest): (Vec<usize>, Vec<usize>) = left.iter().partition(|&&g| meet(f, g));
+            out.extend(joined);
+            *left = rest;
+            at += 1;
+        }
+        out
+    };
+    ring.sort_unstable();
+    ring.dedup();
+    let n_ring = ring.len();
+    let met: f64 = group(ring, &mut left)[n_ring..].iter().map(|&f| long(f)).sum();
+    let mut clear = 0.0;
+    while let Some(f) = left.pop() {
+        let g = group(vec![f], &mut left);
+        if g.iter().any(|&h| cross(faces[h].u, faces[f].u).abs() > ANGLE_CROSSED) {
+            clear += g.iter().map(|&h| long(h)).sum::<f64>();
+        }
+    }
+    if clear > met {
+        RingIs::Border
+    } else if met > 0.0 {
+        RingIs::Walls
+    } else {
+        RingIs::Bare
+    }
+}
+
 // ---- two faces side by side ----
 
 /// Two faces side by side: the stretches where both are drawn, long enough, and making up enough

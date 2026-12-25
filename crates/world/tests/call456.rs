@@ -24,6 +24,11 @@ fn priced(job: &mut Job, path: &str, line: &str, price: &str) {
     job.derive();
 }
 
+fn by_its_lines(job: &mut Job, path: &str) {
+    job.set(path, "carry", Some("lines"), Status::Known, "").unwrap();
+    job.derive();
+}
+
 fn cost(job: &mut Job) -> Option<f64> {
     view::estimate(job).job_cost.value
 }
@@ -47,6 +52,9 @@ fn two_walls() -> (Job, String, String) {
     let one = wall(&[[0.0, 0.0], [20.0, 0.0]], "24");
     let two = wall(&[[0.0, 10.0], [10.0, 10.0]], "20");
     priced(&mut job, &one, "House wrap", "$0.50/SF");
+    // Its lines are the price by the estimator's choice, and not by the last one being priced (call 462).
+    assert_eq!(cost(&mut job), Some(6120.0), "4,320.00 + 1,800.00");
+    by_its_lines(&mut job, &one);
     assert_eq!(cost(&mut job), Some(2970.0), "1,170.00 + 1,800.00");
     (job, one, two)
 }
@@ -76,8 +84,9 @@ fn the_dollars_riding_on_a_price_are_dollars_of_the_job_cost() {
     // Side by side, over the lines made of a material (the wrap is priced on its line), the estimate has the same two figures.
     let est = view::estimate(&mut job);
     assert_eq!((est.at_generic.value, est.at_supplier[0].1.value), (Some(1080.0), Some(900.0)));
-    // Wall 2 priced whole: 270 SF.
+    // Wall 2 priced whole, and carried by its lines: 270 SF.
     priced(&mut job, &two, "House wrap", "$0.50/SF");
+    by_its_lines(&mut job, &two);
     assert_eq!(row(&mut job), (2, 2, 0, 0, Some(1620.0), 2, Some(1350.0)));
 }
 
@@ -91,8 +100,9 @@ fn what_moved_the_job_cost_most_adds_up_to_what_it_moved() {
     // 180 SF at a dollar more; wall 2's 90 SF is at its allowance (it read +$270.00).
     assert_eq!(cost(&mut job), Some(3150.0));
     assert_eq!(most_of_it_said(&before, &after).as_deref(), Some("moved most: Lap siding +$180.00"));
-    // Wall 2 priced whole: 90 x 7.00 + 90 x 0.50 = 675.00 in the place of 1,800.00. 3,150.00 - 1,125.00 = 2,025.00.
+    // Wall 2 priced whole, and carried by its lines: 90 x 7.00 + 90 x 0.50 = 675.00 in the place of 1,800.00. 3,150.00 - 1,125.00 = 2,025.00.
     priced(&mut job, &two, "House wrap", "$0.50/SF");
+    by_its_lines(&mut job, &two);
     let whole = job_cost_then(&mut job);
     assert_eq!(cost(&mut job), Some(2025.0));
     assert_eq!(most_of_it_said(&after, &whole).as_deref(), Some("moved most: wall 2's allowance -$1,800.00; Lap siding +$630.00; House wrap +$45.00"));
@@ -127,16 +137,17 @@ fn a_bid_on_a_system_is_set_against_what_the_job_cost_has_of_it() {
     assert!(!brought.said.iter().any(|s| s.contains("not on his sheet")), "{:?}", brought.said);
     let said = bids::listed(&mut job, None);
     let own = said.lines().find(|l| l.trim_start().starts_with("Estimate")).unwrap();
-    // The duct at 200.00, one line of the three (it read $300.00, 1 line not in it).
-    assert!(own.contains("$200.00") && own.contains("3 lines, 2 not in that figure"), "{said}");
-    // The same three lines by cost type: the same figure, and the same lines said to be out of it (it read "1 line").
+    // Every line that has a figure, in the price or not (call 462 A9, which takes back the bid's part of call 458): the duct
+    // at 200.00 and the one under the allowance at 100.00.
+    assert!(own.contains("$300.00") && own.contains("3 lines, 1 not in that figure"), "{said}");
+    // The same three lines by cost type: the same figure, and the same line said to be out of it.
     let mut all = values(&export::lens_out_for(&mut job, Lens::Subcontractor, None, None).unwrap());
     all.iter_mut().find(|r| r.first().is_some_and(|c| c == "Total")).unwrap()[1] = "250".into();
     let numbers: Vec<usize> = (1..=all.len()).collect();
     bids::bring(&mut job, &all, &numbers, &[], "Made-up Air", "made up/all.csv").unwrap();
     let said = bids::listed(&mut job, None);
     let own: Vec<&str> = said.lines().filter(|l| l.trim_start().starts_with("Estimate")).collect();
-    assert!(own.len() == 2 && own.iter().all(|l| l.contains("$200.00") && l.contains("3 lines, 2 not in that figure")), "{said}");
+    assert!(own.len() == 2 && own.iter().all(|l| l.contains("$300.00") && l.contains("3 lines, 1 not in that figure")), "{said}");
 }
 
 #[test]

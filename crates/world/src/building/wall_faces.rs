@@ -230,7 +230,7 @@ pub(crate) fn plan_wall(tree: &Tree, me: &str, w: &Wall) -> Result<(walls::PlanW
 /// enclose there.
 #[derive(Clone, Debug, PartialEq)]
 pub struct FloorOutline {
-    /// The outer outline of the largest piece the storey's walls make, along their
+    /// The outer outline of a piece the storey's walls make, along their
     /// centre lines, counter-clockwise from its south-west corner, in feet.
     pub boundary: Vec<P2>,
     /// The same outline to the outside face of those walls, their whole thickness, in the same
@@ -241,8 +241,53 @@ pub struct FloorOutline {
     pub courtyards: usize,
     /// Other pieces the storey's walls enclose, apart from this one.
     pub others: usize,
-    /// The worst status among what the walls' lines and thicknesses rest on.
+    /// The worst status among what the lines and thicknesses of the walls it runs along rest on.
     pub status: Status,
+    /// The walls it runs along, by path, in the order they were drawn.
+    pub walls: Vec<String>,
+    /// Every space the walls close inside it, in the order the walls close them.
+    pub spaces: Vec<ClosedSpace>,
+}
+
+/// A space the walls of a storey close all round, as a floor over it sees it (call 460 point 4).
+#[derive(Clone, Debug, PartialEq)]
+pub struct ClosedSpace {
+    /// Round it along the walls' center lines, counter-clockwise, in feet.
+    pub boundary: Vec<P2>,
+    /// Round it at the walls' faces inside it: what is left when the walls are taken off.
+    pub inside: Vec<P2>,
+    /// The walls round it, by path, in the order they were drawn, and how sure they are.
+    pub walls: Vec<String>,
+    pub status: Status,
+    /// No room of the storey is in it.
+    pub roomless: bool,
+    /// One of the walls round it is a wall of the outline.
+    pub on_the_outline: bool,
+    /// Its walls stand free: they meet none of the outline's walls, nor any wall that does.
+    pub free: bool,
+}
+
+impl ClosedSpace {
+    /// The ground inside its walls, in SF.
+    pub fn area(&self) -> f64 {
+        geom::plan_area(&self.inside)
+    }
+    pub fn holds(&self, p: P2) -> bool {
+        in_ring(&self.boundary, p)
+    }
+}
+
+/// Even-odd point in an outline.
+pub(crate) fn in_ring(ring: &[P2], p: P2) -> bool {
+    use crate::skeleton::P2 as V;
+    rooms::contains(&ring.iter().map(|q| V(q[0], q[1])).collect::<Vec<_>>(), V(p[0], p[1]))
+}
+
+/// A place inside an outline, well in from its edges: the middle of the largest triangle it cuts into.
+pub(crate) fn inside_point(ring: &[P2]) -> Option<P2> {
+    let of = |t: &[usize; 3]| [ring[t[0]], ring[t[1]], ring[t[2]]];
+    let largest = geom::triangles(ring).0.iter().map(of).max_by(|a, b| geom::plan_area(a).total_cmp(&geom::plan_area(b)))?;
+    Some([(largest[0][0] + largest[1][0] + largest[2][0]) / 3.0, (largest[0][1] + largest[1][1] + largest[2][1]) / 3.0])
 }
 
 /// The outline `floor` gives a floor on `storey` by default (BIMCraft `floor_outline`,
@@ -251,58 +296,241 @@ pub struct FloorOutline {
 /// None when no walls enclose an area.
 /// A wall of the storey that cannot be placed is why not.
 pub fn floor_outline(job: &mut Job, storey: &str) -> Result<Option<FloorOutline>, String> {
+    Ok(floor_outlines(job, storey)?.into_iter().next())
+}
+
+/// Each outline the walls of a storey make that lies in no other, the largest first: the first is
+/// what `floor_outline` gives, and a floor laid by a point has the one the point is in (call 460 point 5).
+pub fn floor_outlines(job: &mut Job, storey: &str) -> Result<Vec<FloorOutline>, String> {
     use crate::skeleton::P2 as V;
     let tol = crate::check::FIT_TOLERANCE_FT;
     let tree = Tree::of(&mut job.world);
     let mut q = job.world.query::<(&Node, &Kind, Option<&Wall>)>();
     let mut all: Vec<(&Node, Option<&Wall>)> = q.iter(&job.world).filter(|(n, k, _)| **k == Kind::Wall && n.parent.as_deref() == Some(storey)).map(|(n, _, w)| (n, w)).collect();
     all.sort_by_key(|(n, _)| path_number(&n.path));
-    let (mut placed, mut bounding, mut status) = (Vec::new(), Vec::new(), Status::Known);
+    let (mut placed, mut bounding) = (Vec::new(), Vec::new());
     for (n, w) in all {
         let w = w.ok_or_else(|| format!("{} has no wall line entered, so what the walls of this level enclose is not known", tree.called(&n.path)))?;
         let (wall, shape, _, _) = plan_wall(&tree, &n.path, w).map_err(|why| format!("{} cannot be placed ({why}), so what the walls of this level enclose is not known", tree.called(&n.path)))?;
         if w.room_bounding {
-            bounding.push(placed.len());
-            status = status.max(shape);
+            bounding.push((placed.len(), n.path.clone(), shape));
         }
         placed.push(wall);
     }
-    let lines: Vec<(V, V)> = bounding.iter().map(|&i| walls::centre_line(&placed, i, tol)).map(|[a, b]| (a, b)).collect();
-    // Each piece's outline, clockwise, the largest first.
-    let mut pieces: Vec<Vec<V>> = rooms::faces(&lines, tol).into_iter().filter(|f| rooms::area(f) < -tol * tol).collect();
+    let lines: Vec<(V, V)> = bounding.iter().map(|(i, _, _)| walls::centre_line(&placed, *i, tol)).map(|[a, b]| (a, b)).collect();
+    // Each piece's outline, clockwise, the largest first; and the spaces the walls close.
+    let (pieces, spaces): (Vec<Vec<V>>, Vec<Vec<V>>) = rooms::faces(&lines, tol).into_iter().filter(|f| rooms::area(f).abs() > tol * tol).partition(|f| rooms::area(f) < 0.0);
+    // A wall that runs on outside the house (a wing wall, a garden wall) is no part of its outline, and two houses that
+    // one wall joins, or that touch at a corner, are two outlines.
+    let mut pieces: Vec<Vec<V>> = pieces.iter().flat_map(|f| closed_loops(f)).filter(|f| rooms::area(f) < -tol * tol).collect();
     pieces.sort_by(|a, b| rooms::area(a).total_cmp(&rooms::area(b)));
-    let Some((outer, inner)) = pieces.split_first() else { return Ok(None) };
-    // The loops standing free inside the outline: the other pieces, inside it.
-    let loops: Vec<&Vec<V>> = inner.iter().filter(|f| f.iter().all(|q| rooms::contains(outer, *q))).collect();
-    let nested = |a: usize| (0..loops.len()).any(|b| b != a && loops[a].iter().all(|q| rooms::contains(loops[b], *q)));
-    let around = |p: V| (0..loops.len()).filter(|&a| rooms::contains(loops[a], p)).max_by(|&a, &b| rooms::area(loops[a]).total_cmp(&rooms::area(loops[b])));
+    let within = |a: &[V], b: &[V]| a.iter().all(|q| rooms::contains(b, *q));
+    let outer: Vec<usize> = (0..pieces.len()).filter(|&a| !(0..pieces.len()).any(|b| b != a && within(&pieces[a], &pieces[b]))).collect();
     let mut rq = job.world.query::<(&Node, &Room)>();
-    let indoors: Vec<usize> = rq.iter(&job.world).filter(|(n, _)| n.parent.as_deref() == Some(storey)).filter_map(|(_, r)| r.point_ft()).filter_map(|p| around(V(p[0], p[1]))).collect();
-    let courtyards = (0..loops.len()).filter(|&a| !nested(a) && !indoors.contains(&a)).count();
-    let ccw: Vec<V> = outer.iter().rev().copied().collect();
-    // Half the thickness of the wall each side of the outline runs along: the thickest, where
-    // two walls lie one on the other.
-    let half = |a: V, b: V| {
-        let along = |&(_, (c, d)): &(usize, (V, V))| on_line(a, c, d, 2.0 * tol) && on_line(b, c, d, 2.0 * tol);
-        bounding.iter().copied().zip(lines.iter().copied()).filter(along).map(|(i, _)| (placed[i].ext - placed[i].int).abs() / 2.0).fold(0.0, f64::max)
+    let rooms_at: Vec<V> = rq.iter(&job.world).filter(|(n, _)| n.parent.as_deref() == Some(storey)).filter_map(|(_, r)| r.point_ft()).map(|p| V(p[0], p[1])).collect();
+    // The walls that run along one side of an outline.
+    let along = |a: V, b: V| -> Vec<usize> { (0..lines.len()).filter(|&i| on_line(a, lines[i].0, lines[i].1, 2.0 * tol) && on_line(b, lines[i].0, lines[i].1, 2.0 * tol)).collect() };
+    // Half the thickness of the wall each side of an outline runs along: the thickest, where
+    // two walls lie one on the other. And every wall the outline runs along.
+    let sides_of = |ring: &[V]| -> (Vec<(V, f64)>, std::collections::BTreeSet<usize>) {
+        let mut on = std::collections::BTreeSet::new();
+        let sides = (0..ring.len())
+            .map(|i| {
+                let these = along(ring[i], ring[(i + 1) % ring.len()]);
+                on.extend(these.iter().copied());
+                (ring[i], these.iter().map(|&w| &placed[bounding[w].0]).map(|w| (w.ext - w.int).abs() / 2.0).fold(0.0, f64::max))
+            })
+            .collect();
+        (sides, on)
     };
-    // A wall that runs on outside the house (a wing wall, a garden wall) is no part of its outline.
-    let mut house = ccw.clone();
-    while let Some(tip) = (0..house.len()).find(|&i| house.len() > 3 && house[(i + house.len() - 1) % house.len()].dist(house[(i + 1) % house.len()]) <= tol) {
-        // Out to the tip and back to the same place: the tip goes, and one of the two.
-        let back = (tip + 1) % house.len();
+    let paths = |on: &std::collections::BTreeSet<usize>| -> Vec<String> { on.iter().map(|&w| bounding[w].1.clone()).collect() };
+    let status = |on: &std::collections::BTreeSet<usize>| on.iter().map(|&w| bounding[w].2).max().unwrap_or(Status::Known);
+    let mut out = Vec::new();
+    for &me in &outer {
+        let piece = &pieces[me];
+        // The loops standing free inside the outline: the other pieces, inside it.
+        let loops: Vec<&Vec<V>> = (0..pieces.len()).filter(|&b| b != me).map(|b| &pieces[b]).filter(|f| within(f, piece)).collect();
+        let nested = |a: usize| (0..loops.len()).any(|b| b != a && within(loops[a], loops[b]));
+        let around = |p: V| (0..loops.len()).filter(|&a| rooms::contains(loops[a], p)).max_by(|&a, &b| rooms::area(loops[a]).total_cmp(&rooms::area(loops[b])));
+        let indoors: Vec<usize> = rooms_at.iter().filter_map(|p| around(*p)).collect();
+        let courtyards = (0..loops.len()).filter(|&a| !nested(a) && !indoors.contains(&a)).count();
+        let house: Vec<V> = piece.iter().rev().copied().collect();
+        let (sides, on) = sides_of(&house);
+        let spaces = spaces
+            .iter()
+            .filter(|s| within(s, piece) || s.iter().all(|q| rooms::contains(piece, *q) || (0..piece.len()).any(|i| on_line(*q, piece[i], piece[(i + 1) % piece.len()], 2.0 * tol))))
+            .filter_map(|s| {
+                let ring = without_tips(s.clone(), tol);
+                // Round it the other way, its outside is the space itself: the same rule gives its faces.
+                let (_, round) = sides_of(&ring);
+                let back: Vec<V> = ring.iter().rev().copied().collect();
+                let inside: Vec<V> = to_the_outside(&sides_of(&back).0).into_iter().rev().collect();
+                (rooms::area(&inside) > tol * tol).then(|| ClosedSpace {
+                    boundary: kept_ring(&ring),
+                    inside: kept_to(&inside, 1.0e6),
+                    walls: paths(&round),
+                    status: status(&round),
+                    roomless: !rooms_at.iter().any(|p| rooms::contains(s, *p)),
+                    on_the_outline: round.intersection(&on).next().is_some(),
+                    free: loops.iter().any(|l| s.iter().all(|q| l.iter().any(|c| c.dist(*q) <= tol) || rooms::contains(l, *q))),
+                })
+            })
+            .collect();
+        out.push(FloorOutline { boundary: kept_ring(&house), outside: kept_to(&to_the_outside(&sides), 1.0e6), courtyards, others: outer.len() - 1, status: status(&on), walls: paths(&on), spaces });
+    }
+    Ok(out)
+}
+
+/// The loops of an outline that comes back to a corner it has been at: each on its own, and a wall gone out along and back
+/// along in none of them.
+fn closed_loops(ring: &[crate::skeleton::P2]) -> Vec<Vec<crate::skeleton::P2>> {
+    let (mut left, mut out): (Vec<crate::skeleton::P2>, Vec<Vec<crate::skeleton::P2>>) = (Vec::new(), Vec::new());
+    for &p in ring {
+        if let Some(at) = left.iter().position(|q| *q == p) {
+            out.push(left.drain(at..).collect());
+        }
+        left.push(p);
+    }
+    out.push(left);
+    out.retain(|l| l.len() > 2);
+    out
+}
+
+/// An outline without the walls that run out from it and stop: out to the tip and back to the
+/// same place, the tip goes, and one of the two.
+fn without_tips(mut ring: Vec<crate::skeleton::P2>, tol: f64) -> Vec<crate::skeleton::P2> {
+    while let Some(tip) = (0..ring.len()).find(|&i| ring.len() > 3 && ring[(i + ring.len() - 1) % ring.len()].dist(ring[(i + 1) % ring.len()]) <= tol) {
+        let back = (tip + 1) % ring.len();
         for i in [tip.max(back), tip.min(back)] {
-            house.remove(i);
+            ring.remove(i);
         }
     }
-    let sides: Vec<(V, f64)> = (0..house.len()).map(|i| (house[i], half(house[i], house[(i + 1) % house.len()]))).collect();
-    Ok(Some(FloorOutline { boundary: kept_ring(&ccw), outside: kept_ring(&to_the_outside(&sides)), courtyards, others: inner.len() - loops.len(), status }))
+    ring
+}
+
+/// The two walls whose loose ends are nearest closing on a storey, where nothing is enclosed:
+/// what each is called, and how far one's end is from the other. None where no wall has a loose end near another.
+pub fn nearest_gap(job: &mut Job, storey: &str) -> Option<(String, String, f64)> {
+    let tol = crate::check::FIT_TOLERANCE_FT;
+    let bodies: Vec<crate::carries::Body> = crate::carries::bodies(job).into_iter().filter(|b| b.storey == storey).collect();
+    let tree = Tree::of(&mut job.world);
+    let loose = |i: usize, p: P2| !(0..bodies.len()).any(|j| j != i && geom::point_to_segment(p, bodies[j].line[0], bodies[j].line[1]) <= tol);
+    let mut best: Option<(usize, usize, f64)> = None;
+    for i in 0..bodies.len() {
+        for (k, p) in bodies[i].line.into_iter().enumerate().filter(|(_, p)| loose(i, *p)) {
+            for j in (0..bodies.len()).filter(|&j| j != i) {
+                // From a loose end to the other wall wherever it is nearest; not where the two run
+                // on from a corner they share already.
+                let met = geom::point_to_segment(bodies[i].line[1 - k], bodies[j].line[0], bodies[j].line[1]) <= tol || bodies[j].line.iter().any(|q| geom::point_to_segment(*q, bodies[i].line[0], bodies[i].line[1]) <= tol);
+                let apart = geom::point_to_segment(p, bodies[j].line[0], bodies[j].line[1]);
+                if !met && best.is_none_or(|b| apart < b.2 - 1.0e-9) {
+                    best = Some((i, j, apart));
+                }
+            }
+        }
+    }
+    let (i, j, apart) = best?;
+    let (a, b) = if path_number(&bodies[i].path) <= path_number(&bodies[j].path) { (i, j) } else { (j, i) };
+    Some((tree.names.get(&bodies[a].path)?.clone(), tree.names.get(&bodies[b].path)?.clone(), apart))
+}
+
+/// The walls of a storey that run on past an outline by more than their own thickness, each with how
+/// far: from its last crossing with the outline to its end, along the line it was drawn on.
+pub fn walls_past(job: &mut Job, storey: &str, boundary: &[P2]) -> Vec<(String, f64)> {
+    let tol = crate::check::FIT_TOLERANCE_FT;
+    let bodies = crate::carries::bodies(job);
+    let tree = Tree::of(&mut job.world);
+    let mut out = Vec::new();
+    for b in bodies.iter().filter(|b| b.storey == storey) {
+        // Only a wall that meets the outline runs on past it. (It may be drawn on its face: the outline is along its center.)
+        let near = b.thick / 2.0 + tol;
+        let off = |p: P2| if in_ring(boundary, p) { 0.0 } else { geom::point_to_outline(p, boundary) };
+        let past = b
+            .line
+            .iter()
+            .filter(|p| off(**p) > near)
+            .map(|p| {
+                let corners = boundary.iter().filter(|c| geom::point_to_segment(**c, b.line[0], b.line[1]) <= near);
+                corners.chain(b.line.iter().filter(|q| off(**q) <= near)).map(|c| geom::dist(*c, *p)).fold(f64::MAX, f64::min)
+            })
+            .filter(|far| *far < f64::MAX)
+            .fold(0.0, f64::max);
+        if past > b.thick + tol {
+            out.push((tree.names.get(&b.path).cloned().unwrap_or_else(|| b.path.clone()), past));
+        }
+    }
+    out
+}
+
+/// A floor's outline with each hole cut in it, kept as one line round: out along a cut to the hole, round it the
+/// other way and back along the same cut, so that what the line goes round is the floor and nothing else.
+/// None where a hole does not lie clear inside the outline.
+pub fn with_holes(outline: &[P2], holes: &[Vec<P2>]) -> Option<Vec<P2>> {
+    let signed = |r: &[P2]| (0..r.len()).map(|i| r[i][0] * r[(i + 1) % r.len()][1] - r[(i + 1) % r.len()][0] * r[i][1]).sum::<f64>();
+    let mut ring: Vec<P2> = outline.to_vec();
+    if signed(&ring) < 0.0 {
+        ring.reverse();
+    }
+    let holes: Vec<Vec<P2>> = holes.iter().map(|h| if signed(h) > 0.0 { h.iter().rev().copied().collect() } else { h.clone() }).collect();
+    for (n, hole) in holes.iter().enumerate() {
+        let clear = |a: P2, b: P2| {
+            let crossed = |r: &[P2]| (0..r.len()).any(|i| {
+                let (c, d) = (r[i], r[(i + 1) % r.len()]);
+                c != a && c != b && d != a && d != b && geom::segments_meet(a, b, c, d)
+            }) || r_corner_on(r, a, b);
+            !crossed(&ring) && !holes[n..].iter().any(|h| crossed(h))
+        };
+        let (_, i, j) = (0..ring.len()).flat_map(|i| (0..hole.len()).map(move |j| (i, j))).filter(|&(i, j)| ring.iter().filter(|p| **p == ring[i]).count() == 1 && clear(ring[i], hole[j])).map(|(i, j)| (geom::dist(ring[i], hole[j]), i, j)).min_by(|a, b| a.0.total_cmp(&b.0))?;
+        let mut cut: Vec<P2> = ring[..=i].to_vec();
+        cut.extend(hole[j..].iter().chain(&hole[..=j]));
+        cut.extend(&ring[i..]);
+        ring = cut;
+    }
+    floor_rings(&ring).map(|_| ring)
+}
+
+/// A corner of `r`, neither end of a cut, that the cut runs through.
+fn r_corner_on(r: &[P2], a: P2, b: P2) -> bool {
+    r.iter().any(|c| *c != a && *c != b && geom::point_to_segment(*c, a, b) <= 1.0e-6)
+}
+
+/// A floor's outline read back as the line round it and the line round each hole in it (`with_holes`). An outline
+/// with no hole is itself. None for one that is neither: its edges cross, or a hole is not inside it.
+pub fn floor_rings(ring: &[P2]) -> Option<(Vec<P2>, Vec<Vec<P2>>)> {
+    let mut left: Vec<P2> = Vec::new();
+    let (mut holes, mut cuts): (Vec<Vec<P2>>, usize) = (Vec::new(), 0);
+    for &p in ring {
+        if let Some(at) = left.iter().position(|q| *q == p) {
+            // Back where it was: what lies between is a hole, or the cut that goes to one.
+            let round: Vec<P2> = left.drain(at..).collect();
+            match round.len() {
+                2 => cuts += 1,
+                0 | 1 => return None,
+                _ => holes.push(round),
+            }
+        }
+        left.push(p);
+    }
+    let signed = |r: &[P2]| (0..r.len()).map(|i| r[i][0] * r[(i + 1) % r.len()][1] - r[(i + 1) % r.len()][0] * r[i][1]).sum::<f64>();
+    let sound = cuts == holes.len()
+        && geom::outline_fault(&left).is_none()
+        && holes.iter().enumerate().all(|(n, h)| {
+            let clear_of = |r: &[P2]| !(0..h.len()).any(|i| (0..r.len()).any(|k| geom::segments_meet(h[i], h[(i + 1) % h.len()], r[k], r[(k + 1) % r.len()])));
+            geom::outline_fault(h).is_none() && signed(h) * signed(&left) < 0.0 && in_ring(&left, h[0]) && clear_of(&left) && holes.iter().enumerate().all(|(m, o)| m == n || (clear_of(o) && !in_ring(o, h[0])))
+        });
+    sound.then_some((left, holes))
 }
 
 /// An outline as a floor keeps it: its corners only, to a ten-thousandth of a foot, from its
 /// south-west corner.
 fn kept_ring(ccw: &[crate::skeleton::P2]) -> Vec<P2> {
-    let mut ring: Vec<P2> = rooms::corners(ccw).into_iter().map(|p| [(p.0 * 1.0e4).round() / 1.0e4 + 0.0, (p.1 * 1.0e4).round() / 1.0e4 + 0.0]).collect();
+    kept_to(ccw, 1.0e4)
+}
+
+/// The same, to so many parts of a foot: at the walls' faces to a millionth, for half a 10 in wall is 0.416667 ft, and to
+/// a ten-thousandth a house slab came out a cent of a square foot over.
+fn kept_to(ccw: &[crate::skeleton::P2], parts: f64) -> Vec<P2> {
+    let mut ring: Vec<P2> = rooms::corners(ccw).into_iter().map(|p| [(p.0 * parts).round() / parts + 0.0, (p.1 * parts).round() / parts + 0.0]).collect();
     if let Some(first) = ring.iter().enumerate().min_by(|(_, a), (_, b)| (a[1], a[0]).partial_cmp(&(b[1], b[0])).unwrap_or(std::cmp::Ordering::Equal)).map(|(i, _)| i) {
         ring.rotate_left(first);
     }

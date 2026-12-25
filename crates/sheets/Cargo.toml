@@ -16,3 +16,7 @@ csv = "1.4.0"
 calamine = "0.38.0"
 # An XLSX workbook written, with formulas, pure Rust.
 rust_xlsxwriter = { version = "0.102.0", default-features = false }
+
+[dev-dependencies]
+# For the tests only: a workbook (a zip) is opened and its parts compared. The same zip crate, version and features the workbook writer links.
+zip = { version = "9.0", default-features = false, features = ["deflate"] }

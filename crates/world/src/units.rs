@@ -513,19 +513,121 @@ pub fn measure_dimension(unit: &str) -> Option<(i32, f64)> {
     }
 }
 
-/// The unit a measure's last word is, as estimators write it: sf, sq ft, sqft; lf, lin ft;
-/// sq, square, squares; cy, cu yd; ea, each; and, where a length typed on a line is a
-/// length of the line (`ft_is_lf`), ft. In any capitals, with or without stops.
+/// The words a unit is written in by a yard, an estimator or another program, by the unit they mean: the one table of them
+/// (call 461 point 5, contract 461S). Capitals, full stops and spaces are set aside before a word is looked for ("Sq. Ft."
+/// is "sqft"). A word not here is a unit as it is written, and is only itself.
+///
+/// Each word is in a published list, read 2026-12-25:
+/// - National Construction Estimator's list, <https://intercom.help/craftsman/en/articles/9072580-abbreviations-and-symbols>:
+///   SF, LF, Ea, Gal, Sq (100 square feet), SY, CY, Lb(s), Bdle, BF, M (one thousand), C (one hundred), MBF, MLF, MSF, CLF, CSF, Hr(s);
+/// - a materials ordering program's accepted units, <https://intercom.help/structshare/en/articles/9574423-understanding-units-of-measure>:
+///   each, pc, pcs, piece(s), lbs, pound(s), bx, bxs, box(es), gallon(s), linear foot/feet, lft, rl, rls, rol, roll, bg, bag(s), sht, sh, sheet(s), hour(s);
+/// - a takeoff company's, <https://help.hover.to/en/articles/9268755-units-of-measurement>: SQFT, BDL, RL, PC, BX, BG, SH, GAL;
+/// - <https://ww1.namm.org/node/1706>: BND (bundle), SHT; <https://academics.triton.edu/faculty/fheitzman/abbrev.html>: BDL, BG, SHT, SQ, M (brick);
+/// - <https://support.procore.com/references/construction-management/acronyms-and-abbreviations>: SQ. FT, CU. YD, LFT;
+/// - <https://woodbin.com/?p=1701>: lineal foot and feet, lin. ft.;
+/// - <https://doa.la.gov/media/r4roqhpi/unitofmeasurecodes.pdf>: YD3, FT2; and WPI's STARS Units of Measure: SFT, SYD;
+/// - a supplier's listing, <https://www.proconsupplies.com/products/dakota-3-tab-slate-grey-32-3-sf-bndl>: BNDL.
+///
+/// LNFT is in none of them: the comparison with a prior estimate read it before this table was made, and it is kept.
+const UNIT_WORDS: [(&str, &[&str]); 23] = [
+    ("SF", &["sf", "sqft", "squarefeet", "squarefoot", "sft", "ft2"]),
+    ("LF", &["lf", "linft", "linearfeet", "linearfoot", "linealfeet", "linealfoot", "lft", "lnft"]),
+    ("EA", &["ea", "each"]),
+    // A count too (`counted_by`); a thing bought by the piece stays the piece (call 390, Y6).
+    ("piece", &["piece", "pieces", "pc", "pcs"]),
+    ("sheet", &["sheet", "sheets", "sht", "sh"]),
+    ("gal", &["gal", "gallon", "gallons"]),
+    ("roll", &["roll", "rolls", "rl", "rls", "rol"]),
+    ("box", &["box", "boxes", "bx", "bxs"]),
+    ("bundle", &["bundle", "bundles", "bdl", "bdle", "bnd", "bndl"]),
+    ("bag", &["bag", "bags", "bg"]),
+    ("lb", &["lb", "lbs", "pound", "pounds"]),
+    ("SQ", &["sq", "square", "squares"]),
+    ("SY", &["sy", "syd", "squareyard", "squareyards"]),
+    ("CY", &["cy", "cuyd", "yd3", "cubicyard", "cubicyards"]),
+    ("BF", &["bf", "boardfoot", "boardfeet"]),
+    ("M", &["m", "thousand"]),
+    ("C", &["c", "hundred"]),
+    ("MBF", &["mbf"]),
+    ("MSF", &["msf"]),
+    ("MLF", &["mlf"]),
+    ("CSF", &["csf"]),
+    ("CLF", &["clf"]),
+    ("hr", &["hr", "hrs", "hour", "hours"]),
+];
+
+/// The unit a word means, by `UNIT_WORDS`; None for a word it does not have.
+pub fn unit_word(word: &str) -> Option<&'static str> {
+    let key: String = word.to_lowercase().chars().filter(|c| *c != '.' && !c.is_whitespace()).map(|c| match c { '\u{b2}' => '2', '\u{b3}' => '3', c => c }).collect();
+    UNIT_WORDS.iter().find(|(_, words)| words.contains(&key.as_str())).map(|(unit, _)| *unit)
+}
+
+/// A unit as someone else wrote it, by the word this program writes for it: "SHT" is "sheet", "Sq. Ft." is "SF". One
+/// written as the program writes it but for its capitals is left as written, less a full stop after it.
+pub fn unit_meant(word: &str) -> String {
+    let written = word.trim().trim_end_matches('.').trim_end();
+    match unit_word(written) {
+        Some(unit) if !written.eq_ignore_ascii_case(unit) => unit.to_string(),
+        _ => written.to_string(),
+    }
+}
+
+/// Whether two words are one unit.
+pub fn same_unit_word(a: &str, b: &str) -> bool {
+    unit_meant(a).eq_ignore_ascii_case(&unit_meant(b))
+}
+
+/// Whether a unit is a count: the each, or the piece.
+pub fn counted_by(unit: &str) -> bool {
+    matches!(unit_word(unit), Some("EA" | "piece"))
+}
+
+/// "SF/sht" with each side's unit by the program's word for it (`unit_meant`).
+pub fn per_meant(per: &str) -> String {
+    per.trim().split('/').map(unit_meant).collect::<Vec<_>>().join("/")
+}
+
+/// A price by one size of a measure as a price by another size of the same measure: $450.00 by the SQ is $4.50 by the SF.
+/// Only where the sizes are exact and need nothing the row does not say (call 461 point 5): the SF, the SY (9 SF), the
+/// SQ and the CSF (100 SF) and the MSF; the LF, the CLF and the MLF; the BF and the MBF; and the trade's thousand and hundred (M, C) of the
+/// each, the LF or the BF. None for every other pair: a piece against a length, a roll against an area.
+pub fn price_by(price: f64, from: &str, to: &str) -> Option<f64> {
+    let size = |unit: &str| -> Option<(&'static str, f64)> {
+        Some(match unit_word(unit)? {
+            "SF" => ("area", 1.0),
+            "SY" => ("area", 9.0),
+            "SQ" | "CSF" => ("area", 100.0),
+            "MSF" => ("area", 1000.0),
+            "LF" => ("length", 1.0),
+            "CLF" => ("length", 100.0),
+            "MLF" => ("length", 1000.0),
+            "BF" => ("lumber", 1.0),
+            "MBF" => ("lumber", 1000.0),
+            "EA" => ("count", 1.0),
+            "C" => ("of", 100.0),
+            "M" => ("of", 1000.0),
+            _ => return None,
+        })
+    };
+    let ((a, held), (b, wanted)) = (size(from)?, size(to)?);
+    let one = |measure: &str, size: f64| size == 1.0 && matches!(measure, "count" | "length" | "lumber");
+    if !(a == b || (a == "of" && one(b, wanted)) || (b == "of" && one(a, held))) {
+        return None;
+    }
+    // To ten places: 7.33 by the C is 0.0733, and not the last bit beside it.
+    Some((price * wanted / held * 1.0e10).round() / 1.0e10)
+}
+
+/// The unit a measure's last word is, by `UNIT_WORDS`: one of `MEASURE_UNITS`, a piece being a count; and, where a length
+/// typed on a line is a length of the line (`ft_is_lf`), ft. In any capitals, with or without stops.
 fn measure_unit_word(word: &str, ft_is_lf: bool) -> Option<&'static str> {
-    let said: String = word.to_lowercase().replace('.', " ").split_whitespace().collect::<Vec<_>>().join(" ");
-    match said.as_str() {
-        "sf" | "sq ft" | "sqft" => Some("SF"),
-        "lf" | "lin ft" | "linft" => Some("LF"),
-        "ft" if ft_is_lf => Some("LF"),
-        "sq" | "square" | "squares" => Some("SQ"),
-        "cy" | "cu yd" | "cuyd" => Some("CY"),
-        "ea" | "each" => Some("EA"),
-        _ => None,
+    if ft_is_lf && word.trim().trim_end_matches('.').eq_ignore_ascii_case("ft") {
+        return Some("LF");
+    }
+    match unit_word(word)? {
+        "piece" => Some("EA"),
+        unit => MEASURE_UNITS.into_iter().find(|m| *m == unit),
     }
 }
 
@@ -540,7 +642,10 @@ fn not_a_measure(typed: &str) -> String {
 /// that is no thousands mark); `ft_is_lf` reads "ft" as LF, for a length typed on a line.
 pub fn read_measure(text: &str, ft_is_lf: bool) -> Option<Result<(f64, &'static str), String>> {
     let typed = text.trim();
-    let split = typed.rfind(|c: char| c.is_ascii_digit())? + 1;
+    // The figure of "yd3" and "ft2" is the unit's own, and not the measure's.
+    let lower = typed.to_ascii_lowercase();
+    let body = ["yd3", "ft2"].iter().find_map(|w| lower.strip_suffix(w)).map_or(typed.len(), str::len);
+    let split = typed[..body].rfind(|c: char| c.is_ascii_digit())? + 1;
     let (number, unit) = (typed[..split].trim(), typed[split..].trim());
     let unit = measure_unit_word(unit, ft_is_lf)?;
     let plain = if number.contains(',') {
@@ -660,7 +765,7 @@ pub fn parse_price(text: &str, per: &str) -> Result<f64, String> {
     };
     let number = number.trim_end_matches('$').trim().trim_start_matches('$').trim();
     if let Some(unit) = unit {
-        if !unit.eq_ignore_ascii_case(wanted) {
+        if !same_unit_word(unit, wanted) {
             return Err(format!("{text:?} is a price per {unit}, and this is priced per {wanted}; a price does not carry from one unit to another"));
         }
     }

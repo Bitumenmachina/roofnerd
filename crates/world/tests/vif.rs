@@ -463,8 +463,8 @@ fn what_is_carried_as_an_allowance_rides_on_the_thing_it_is_on() {
 #[test]
 fn an_allowance_that_stops_being_carried_is_said_and_an_item_not_set_down_is_not_a_question() {
     // The floor of the test above, 200 SF at $6.50: $1,300.00 carried. Given a cost
-    // line with no price its allowance still stands (call 452, W1). The line priced at
-    // $2.00, $400.00, it is priced by its lines, the $1,300.00 is out of the price, and
+    // line with no price its allowance still stands (call 452, W1), and with the line
+    // priced at $2.00, $400.00. Its line told to carry it (call 462), the $1,300.00 is out of the price, and
     // that is said to the cent (J27A-28, call 126).
     let mut job = Job::new("an allowance let go (not a real job)", "test", "test");
     let level = ed::storey(&mut job, "ground", "0 ft", "9 ft", KNOWN).unwrap();
@@ -480,6 +480,9 @@ fn an_allowance_that_stops_being_carried_is_said_and_an_item_not_set_down_is_not
     assert_eq!(view::allowance_dropped_said(&before, &mut job), None, "its line has no price yet");
     assert_eq!(view::estimate(&mut job).job_cost.value, Some(1300.00));
     job.set_on_line(&floor, "unit_cost", Some("Floor finish"), Some("$2.00/SF"), Status::Known, "made up").unwrap();
+    job.derive();
+    assert_eq!((view::allowance_dropped_said(&before, &mut job), view::estimate(&mut job).job_cost.value), (None, Some(1300.00)), "priced, it still stands");
+    job.set(&floor, "carry", Some("lines"), Status::Known, "").unwrap();
     job.derive();
     let name = before[0].1.clone();
     let name = format!("{}{}", name[..1].to_uppercase(), &name[1..]);

@@ -1,12 +1,13 @@
-# allowance: an allowance stands until its thing's detail is whole (call 452, W1)
+# allowance: an allowance stands until its lines carry it (calls 452, W1, and 462)
 
 Written before it was built. A made-up shed drawn from an empty job at the command line;
 every price is made up.
 
     demos/allowance.sh
 
-An allowance is the price of its thing until every cost line of the thing that is on has
-a figure. Until then the lines are shown with what each comes to and are in no total;
+An allowance is the price of its thing until the estimator says its lines carry it (call
+462; `demos/carry.md` has the choice itself). It was, by call 452, until every cost line of
+the thing that is on had a figure, and points a5 and a8 moved with the ruling. Until then the lines are shown with what each comes to and are in no total;
 the estimate names the thing, the allowance that stands, the lines still to price and
 what is priced so far.
 
@@ -39,16 +40,18 @@ The assembly "Siding wall" has three lines: Lap siding (material, SF), House wra
   line shows its own figure and says it is in no total.
 - **a4** the workbook (worked out again by `tools/workbook.py`), the CSV (its Amount
   column added up) and the PM's budget each come to $4,320.00.
-- **a5** the labor priced: the job cost is $1,440.00 and the price 1,440.00 x 1.21 =
-  $1,742.40. The answer to that price says the allowance of $4,320.00 is no longer
-  carried; `buildos price` says the detail is 4,320.00 - 1,440.00 = $2,880.00 under it
+- **a5** the labor priced: the job cost is still $4,320.00, and the answer says every line
+  is priced, 1,170.00 + 270.00 = $1,440.00, 4,320.00 - 1,440.00 = $2,880.00 under it. Its
+  lines told to carry it: the job cost is $1,440.00 and the price 1,440.00 x 1.21 =
+  $1,742.40, and the answer says what it was and is; `buildos price` says the detail is 4,320.00 - 1,440.00 = $2,880.00 under it
   (66.67 %).
 - **a6** wall 2, its allowance and the assembly, the siding alone priced: the job cost
   is 1,440.00 + 1,800.00 = $3,240.00: Material 1,170.00, Labor 270.00, Allowances
   1,800.00. Wall 2 alone is named: 2 lines still to price, $540.00 priced so far.
 - **a7** the workbook, the CSV and the PM's budget each come to $3,240.00.
 - **a8** wall 2's wrap priced and its labor switched off: every line that is on has a
-  figure, so the detail stands: 1,440.00 + 540.00 + 45.00 = $2,025.00.
+  figure, 540.00 + 45.00 = $585.00, $1,215.00 under its $1,800.00, and the job cost is
+  still $3,240.00. Its lines told to carry it: 1,440.00 + 585.00 = $2,025.00.
 - **a9** (call 456) on a copy of the job as it was at a7, with every figure Assumed, as off
   a plan: what rides on the questions for the field is the job
   cost, 1,440.00 + 1,800.00 = $3,240.00, and on wall 2 its allowance alone, $1,800.00.

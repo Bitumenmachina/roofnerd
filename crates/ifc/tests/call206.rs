@@ -132,7 +132,7 @@ fn point_10_a_connection_left_loose_is_named_with_its_thing_and_where() {
 fn point_8_a_roof_with_no_outline_of_this_programs_says_that() {
     let mut sample = buildos_world::sample::house_priced();
     let text = export(&mut sample, "house.ifc", WHEN).unwrap().text;
-    let other = text.replace("'Plumbline_Roof'", "'Somebody_Elses'");
+    let other = text.replace("'BuildOS_Roof'", "'Somebody_Elses'");
     let mut job = Job::new("Other (not a real job)", "test", "2026-11-25");
     let b = import(&mut job, other.as_bytes(), "house.ifc", HOW).unwrap();
     assert!(b.left_out.iter().any(|(c, n, why)| c == "roof slab" && *n == 4 && why == "a roof with no outline of this program's in the file is not brought in: draw it from its footprint and its pitch"), "{:#?}", b.left_out);

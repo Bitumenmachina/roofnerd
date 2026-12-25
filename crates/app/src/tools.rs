@@ -192,6 +192,10 @@ pub struct Draw {
     pub priced: BTreeMap<&'static str, Option<String>>,
     /// The card's "Priced as" list is open.
     pub pricing_open: bool,
+    /// The person picked the Door card's make-up himself: it is kept for every wall (contract 452E).
+    pub door_picked: bool,
+    /// The wall the Door tool was last over, as the job then stood, and the door of the starter that goes in it.
+    pub door_over: Option<(u64, String, Option<&'static str>)>,
 }
 
 impl Tool {
@@ -203,7 +207,72 @@ impl Tool {
 
 /// What the card reads (call 378 point 2): the pick where one was made, else what the type of these sizes is priced as now
 /// (`editing::wall_type_priced_now` and its two fellows), nothing made. None where the sizes are not yet a size.
+///
+/// The Door card, until a person picks on it, reads the door of the wall it is over (contract 452E).
 pub fn card_reads(doc: &mut Doc, tool: Tool, sizes: &[String]) -> Option<Option<String>> {
+    let read = card_kept(doc, tool, sizes)?;
+    let over = doc.draw.door_over.as_ref().and_then(|o| o.2);
+    Some(if tool == Tool::Door { door_of_the_wall(doc, read, over) } else { read })
+}
+
+/// The starter's two doors: the one for an outside wall, and the one for a partition.
+const ENTRY_DOOR: &str = "Entry door";
+const INTERIOR_DOOR: &str = "Interior door";
+
+/// What a door is priced as in a wall that takes `goes`: that door, where the card would offer the other of the starter's two
+/// and no person picked it. A door of the job's own, and one not priced, are left as they are.
+fn door_of_the_wall(doc: &mut Doc, reads: Option<String>, goes: Option<&'static str>) -> Option<String> {
+    let of_the_two = matches!(reads.as_deref(), Some(ENTRY_DOOR | INTERIOR_DOOR));
+    match goes {
+        Some(door) if of_the_two && !doc.draw.door_picked && has_assembly(&mut doc.job, door) => Some(door.to_string()),
+        _ => reads,
+    }
+}
+
+fn has_assembly(job: &mut buildos_world::Job, name: &str) -> bool {
+    let mut q = job.world.query::<(&buildos_world::Node, &buildos_world::Recipe)>();
+    q.iter(&job.world).any(|(n, _)| n.name == name)
+}
+
+/// The starter's door for a wall: the interior one where both its faces are indoors, the entry one where one is out. Where the
+/// level's walls enclose nothing yet, what the wall is priced as says which; where that says nothing, neither.
+fn door_for(doc: &mut Doc, wall: &str) -> Option<&'static str> {
+    use buildos_world::finish::Outside;
+    let outside = buildos_world::finish::dress(&mut doc.job).walls.get(wall)?.outside;
+    match outside {
+        Outside::Neither => Some(INTERIOR_DOOR),
+        Outside::NotKnown => {
+            let e = doc.job.find(wall)?;
+            let of = doc.job.world.get::<buildos_world::Wall>(e)?.type_name.value.clone()?;
+            let t = doc.job.find(&of)?;
+            let priced = doc.job.world.get::<buildos_world::WallType>(t)?.priced_as.clone()?.to_lowercase();
+            if priced.contains("partition") || priced.contains("interior") {
+                Some(INTERIOR_DOOR)
+            } else if priced.contains("exterior") {
+                Some(ENTRY_DOOR)
+            } else {
+                None
+            }
+        }
+        Outside::Left | Outside::Right | Outside::Both | Outside::Mixed => Some(ENTRY_DOOR),
+    }
+}
+
+/// The Door tool came over a wall: the card is read again when the door that goes there is another.
+fn door_over(doc: &mut Doc, wall: Option<&str>) {
+    let Some(wall) = wall.filter(|w| doc.job.kind(w) == Some(Kind::Wall)) else { return };
+    if doc.draw.door_over.as_ref().is_some_and(|(geometry, of, _)| *geometry == doc.geometry && of == wall) {
+        return;
+    }
+    let goes = door_for(doc, wall);
+    let was = doc.draw.door_over.replace((doc.geometry, wall.to_string(), goes));
+    if was.and_then(|w| w.2) != goes {
+        doc.touch();
+    }
+}
+
+/// What the card holds, whatever wall it is over.
+fn card_kept(doc: &mut Doc, tool: Tool, sizes: &[String]) -> Option<Option<String>> {
     if let Some(pick) = doc.draw.priced.get(tool.name()) {
         return Some(pick.clone());
     }
@@ -222,6 +291,9 @@ pub fn card_reads(doc: &mut Doc, tool: Tool, sizes: &[String]) -> Option<Option<
 /// A pick on the card's list: kept for the tool, and the list put away.
 pub fn card_priced_as(doc: &mut Doc, tool: Tool, pick: Option<String>) {
     doc.draw.priced.insert(tool.name(), pick);
+    if tool == Tool::Door {
+        doc.draw.door_picked = true;
+    }
     doc.draw.pricing_open = false;
     doc.touch();
 }
@@ -467,6 +539,7 @@ fn begin(doc: &mut Doc, tool: Tool, ask: bool) {
     doc.draw.tool = None;
     // The card's pick is kept, as its sizes are (call 380): only its list is put away.
     doc.draw.pricing_open = false;
+    doc.draw.door_over = None;
     doc.letting_go(Some(Entry::Settings(tool)));
     if doc.entry.take().is_some() {
         doc.form.clear();
@@ -908,7 +981,17 @@ pub fn pick(doc: &mut Doc, at: [f64; 2], source: Option<String>) {
         }
         Tool::Door | Tool::Window => {
             let kind = if tool == Tool::Door { Kind::Door } else { Kind::Window };
-            let pick = doc.draw.priced.get(tool.name()).cloned();
+            let mut pick = doc.draw.priced.get(tool.name()).cloned();
+            if let (Tool::Door, Some(wall)) = (tool, source.as_deref()) {
+                // The door the card reads over this wall (contract 452E).
+                let goes = door_for(doc, wall);
+                if let Some(kept) = card_kept(doc, tool, &said) {
+                    let reads = door_of_the_wall(doc, kept.clone(), goes);
+                    if reads != kept {
+                        pick = Some(reads);
+                    }
+                }
+            }
             Some(match source.filter(|p| doc.job.kind(p) == Some(Kind::Wall)) {
                 None => Err(format!("a {} goes in a wall. Click on one.", tool.name().to_lowercase())),
                 Some(wall) => ed::all_or_nothing(&mut doc.job, |job| {
@@ -1895,7 +1978,10 @@ pub fn measured(doc: &mut Doc, text: &str) {
     let same = reading.eq_ignore_ascii_case("same");
     let by = if same { "checked on site" } else { "measured on site" };
     let source = if who.is_empty() { by.to_string() } else { format!("{by}: {who}") };
-    match ed::measure(&mut doc.job, &path, &what, if same { ed::Reading::Same } else { ed::Reading::Length(&reading) }, to, &source) {
+    // The day it was taken is kept with it (call 462).
+    let today: String = buildos_world::job::now().chars().take(10).collect();
+    let reading_of = if same { ed::Reading::Same } else { ed::Reading::Length(&reading) };
+    match buildos_world::measured::on_day(&mut doc.job, &today, |job| ed::measure(job, &path, &what, reading_of, to, &source)) {
         Ok(done) => {
             doc.edit("measured it");
             // What else moved with it has to be seen: it is said in full over the model.
@@ -2285,6 +2371,9 @@ pub fn pointer(mut doc: ResMut<Doc>, snap_shot: Res<Snapshot>, plans: Res<crate:
     };
     doc.pointer = Some([found.at[0], found.at[1], elevation]);
     doc.draw.scale = scale;
+    if tool == Tool::Door {
+        door_over(doc, found.source.as_deref());
+    }
     doc.draw.found = Some(found);
 }
 
@@ -2521,6 +2610,30 @@ mod w378_tests {
         doc
     }
 
+    /// Contract 461W: the window's two workbook writers (the VIF list, and the estimate and its lenses) hand the job's name to the one
+    /// place a workbook is set up to print. Every heading row is read back frozen by `demos/printing.sh` off the same writer.
+    #[test]
+    fn what_the_window_writes_out_has_the_job_at_the_foot_of_its_pages() {
+        use crate::model::WriteOut;
+        let mut doc = doc_with_the_starter();
+        let dir = std::env::temp_dir().join(format!("{}-461w-window-{}", buildos_world::name::WORD, std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        doc.path = dir.join("oak.json");
+        let named = buildos_world::export::title(&doc.job);
+        assert!(!named.is_empty());
+        for what in [WriteOut::Field, WriteOut::Workbook, WriteOut::Supplier, WriteOut::Subcontractor, WriteOut::Pm] {
+            crate::bring::write_out(&mut doc, what);
+            let bytes = std::fs::read(dir.join(format!("oak{}", what.ending()))).expect("written");
+            let mut book = zip::ZipArchive::new(std::io::Cursor::new(bytes)).expect("a workbook");
+            let mut sheet = String::new();
+            std::io::Read::read_to_string(&mut book.by_name("xl/worksheets/sheet1.xml").expect("a sheet"), &mut sheet).expect("text");
+            assert!(sheet.contains(&format!("&amp;L{named}&amp;Rpage &amp;P of &amp;N</oddFooter>")), "{}", what.said());
+            // The VIF list's headings are its first row: that row alone stays in sight (two were bold, the first question among them).
+            assert!(what != WriteOut::Field || sheet.contains("<pane ySplit=\"1\""), "the VIF list");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     fn wall_type_names(doc: &mut Doc) -> Vec<(String, Option<String>)> {
         let mut q = doc.job.world.query::<(&buildos_world::Node, &buildos_world::WallType)>();
         let mut v: Vec<(String, Option<String>)> = q.iter(&doc.job.world).map(|(n, t)| (n.name.clone(), t.priced_as.clone())).collect();
@@ -2732,5 +2845,94 @@ mod w452c_tests {
         set_by(&mut doc, false);
         assert_eq!(lines(&mut doc)[0], [[0.0, 0.0], [40.0, 0.0]], "{}", doc.message);
         assert!(!doc.message.contains("scan"), "{}", doc.message);
+    }
+}
+
+/// Contract 452E: the Door tool offers the door of the wall it is over, until a person picks one.
+#[cfg(test)]
+mod w452e_tests {
+    use super::*;
+
+    /// A new job as the window starts one; a house 24 ft by 16 ft, every wall priced as an exterior wall, a partition at 12 ft.
+    fn a_house_and_a_partition(path: &str) -> (Doc, Vec<String>) {
+        let mut doc = crate::build_doc(path.to_string(), None).expect("a new job");
+        let how = ed::Entered { status: Status::Assumed, source: "made-up plan" };
+        let level = ed::storey(&mut doc.job, "Ground", "0 ft", "9 ft", how).expect("a level");
+        let t = ed::wall_type_priced(&mut doc.job, "6 in", Some("Exterior wall, 2x6, lap siding"), how).expect("a wall type");
+        let mut walls = ed::walls(&mut doc.job, &level, &t, &[[0.0, 0.0], [24.0, 0.0], [24.0, 16.0], [0.0, 16.0]], true, ed::Top::Height("9 ft"), how).expect("four walls");
+        walls.extend(ed::walls(&mut doc.job, &level, &t, &[[12.0, 0.0], [12.0, 16.0]], false, ed::Top::Height("9 ft"), how).expect("a partition"));
+        doc.job.derive();
+        doc.show.storey = Some(level);
+        doc.draw.tool = Some(Tool::Door);
+        doc.draw.settings.insert("Door", vec!["3 ft".to_string(), "6 ft 8 in".to_string(), "0 ft".to_string()]);
+        (doc, walls)
+    }
+
+    #[track_caller]
+    fn a_door_is(doc: &mut Doc, at: [f64; 2], wall: &str, priced: &str) {
+        pick(doc, at, Some(wall.to_string()));
+        assert!(doc.message.contains(&format!("priced as {priced:?}")), "{}", doc.message);
+    }
+
+    #[test]
+    fn a_door_is_the_door_of_its_wall_until_a_person_picks_one() {
+        let (mut doc, w) = a_house_and_a_partition("/nonexistent/w452e-a.json");
+        a_door_is(&mut doc, [12.0, 6.0], &w[4], "Interior door");
+        a_door_is(&mut doc, [5.0, 0.0], &w[0], "Entry door");
+        a_door_is(&mut doc, [12.0, 11.0], &w[4], "Interior door");
+        // His own pick is kept for every wall, the one that is the starter's first pick too.
+        card_priced_as(&mut doc, Tool::Door, Some("Interior door".to_string()));
+        a_door_is(&mut doc, [18.0, 0.0], &w[0], "Interior door");
+        card_priced_as(&mut doc, Tool::Door, Some("Entry door".to_string()));
+        a_door_is(&mut doc, [12.0, 2.5], &w[4], "Entry door");
+    }
+
+    #[test]
+    fn what_the_card_reads_over_a_wall_is_what_a_click_there_places() {
+        let (mut doc, w) = a_house_and_a_partition("/nonexistent/w452e-b.json");
+        let sizes = doc.draw.settings["Door"].clone();
+        assert_eq!(card_reads(&mut doc, Tool::Door, &sizes), Some(Some("Entry door".to_string())));
+        door_over(&mut doc, Some(&w[4]));
+        assert_eq!(card_reads(&mut doc, Tool::Door, &sizes), Some(Some("Interior door".to_string())));
+        door_over(&mut doc, Some(&w[1]));
+        assert_eq!(card_reads(&mut doc, Tool::Door, &sizes), Some(Some("Entry door".to_string())));
+        // No other tool's card is read by the wall.
+        door_over(&mut doc, Some(&w[4]));
+        let window = vec!["4 ft".to_string(), "3 ft".to_string(), "3 ft".to_string()];
+        assert_eq!(card_reads(&mut doc, Tool::Window, &window), Some(Some("Window".to_string())));
+        card_priced_as(&mut doc, Tool::Door, None);
+        assert_eq!(card_reads(&mut doc, Tool::Door, &sizes), Some(None));
+        pick(&mut doc, [12.0, 6.0], Some(w[4].clone()));
+        assert!(doc.message.starts_with("Added ") && !doc.message.contains("Interior door"), "{}", doc.message);
+    }
+
+    /// A job opened from a file with its card left alone: a door of the job's own is not changed for the starter's, and one
+    /// not priced stays not priced.
+    #[test]
+    fn a_door_of_the_jobs_own_is_left_as_it_is() {
+        let (mut doc, w) = a_house_and_a_partition("/nonexistent/w452e-c.json");
+        doc.draw.priced.clear();
+        let sizes = doc.draw.settings["Door"].clone();
+        door_over(&mut doc, Some(&w[4]));
+        assert_eq!(card_reads(&mut doc, Tool::Door, &sizes), Some(None));
+        pick(&mut doc, [12.0, 6.0], Some(w[4].clone()));
+        assert!(doc.message.starts_with("Added ") && !doc.message.contains("Interior door"), "{}", doc.message);
+    }
+
+    /// Before the walls close there is no inside: what the wall is priced as says which door goes in it.
+    #[test]
+    fn a_wall_that_encloses_nothing_yet_is_told_by_what_it_is_priced_as() {
+        let mut doc = crate::build_doc("/nonexistent/w452e-d.json".to_string(), None).expect("a new job");
+        let how = ed::Entered { status: Status::Assumed, source: "made-up plan" };
+        let level = ed::storey(&mut doc.job, "Ground", "0 ft", "9 ft", how).expect("a level");
+        doc.draw.settings.insert("Door", vec!["3 ft".to_string(), "6 ft 8 in".to_string(), "0 ft".to_string()]);
+        doc.draw.tool = Some(Tool::Door);
+        for (y, name, door) in [(0.0, "Interior partition, 2x4", "Interior door"), (9.0, "Exterior wall, 2x6, lap siding", "Entry door")] {
+            let t = ed::wall_type_priced(&mut doc.job, "6 in", Some(name), how).expect("a wall type");
+            let made = ed::walls(&mut doc.job, &level, &t, &[[0.0, y], [20.0, y]], false, ed::Top::Height("9 ft"), how).expect("a wall");
+            doc.job.derive();
+            doc.show.storey = Some(level.clone());
+            a_door_is(&mut doc, [10.0, y], &made[0], door);
+        }
     }
 }

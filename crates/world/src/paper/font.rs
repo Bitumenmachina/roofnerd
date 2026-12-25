@@ -19,6 +19,7 @@
 //!   a mark above it (or below, a cedilla); a letter with no glyph but a plain letter
 //!   (a Polish or Czech letter, a curly quote) is lettered as its plain letter and counted
 //!   (`unlike`), and only what has neither is the question mark.
+//! * The dollar sign (ours, contract 461H): the homeowner's page letters money.
 //! * `width` (`font.rs:231`) is taken as it is.
 //! * `strokes` (`font.rs:237`) puts the baseline at `y` and draws up the page from it
 //!   (y up, as a PDF page is); BIMCraft's runs down a screen (y down).
@@ -218,6 +219,7 @@ fn known(c: char) -> Option<Glyph> {
         '+' => &[&[(4, 2), (4, 10)], &[(0, 6), (8, 6)]],
         '=' => &[&[(1, 4), (7, 4)], &[(1, 8), (7, 8)]],
         '&' => &[&[(8, 0), (2, 7), (1, 9), (1, 10), (3, 12), (5, 12), (7, 10), (7, 9), (0, 3), (0, 1), (2, 0), (5, 0), (8, 4)]],
+        '$' => &[&[(8, 9), (6, 11), (2, 11), (0, 9), (0, 8), (2, 6), (6, 6), (8, 4), (8, 3), (6, 1), (2, 1), (0, 3)], &[(4, 0), (4, 12)]],
         '_' => &[&[(0, -1), (8, -1)]],
         '/' => &[&[(0, 0), (8, 12)]],
         '(' => &[&[(6, 12), (4, 9), (4, 3), (6, 0)]],
@@ -287,6 +289,13 @@ mod tests {
         for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,-+=_/():;'\"#×²°±&".chars() {
             assert!(known(c).is_some(), "{c}");
         }
+    }
+
+    #[test]
+    fn a_price_is_lettered_with_its_dollar_sign() {
+        assert!(unlike("$4,296.70").is_empty());
+        assert_ne!(strokes("$", 0.0, 0.0, 12.0), strokes("?", 0.0, 0.0, 12.0));
+        assert_eq!(width("$", 12.0), width("S", 12.0));
     }
 
     #[test]

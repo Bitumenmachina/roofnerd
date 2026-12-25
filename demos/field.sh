@@ -45,11 +45,12 @@ says "$T/sheet.txt" "PRICE ~\$615.86"
 echo
 echo "== What a laser types is a length =="
 # A fraction after the inch mark, as the display shows it. Each is tried on a copy, on
-# the upper level's height, which nothing else here rests on.
+# the upper level's height, which nothing else here rests on. (--anyway: they are nothing
+# like the 8 ft drawn, and such a reading is asked about first since call 462 part D.)
 cp "$J" "$T/try.json"
 for pair in "2'2\"13/32=2' 2 13/32\"" "26\"13/32=26 13/32 in" "23.46ft=23.46 ft" "0'10\"1/2=0' 10 1/2\""; do
   typed="${pair%%=*}"; want="${pair#*=}"
-  OUT="$("$P" measure "$T/try.json" "$UPPER" "level height" "$typed" --source "tried")"
+  OUT="$("$P" measure "$T/try.json" "$UPPER" "level height" "$typed" --source "tried" --anyway)"
   grep -qF -- "level height is $want, measured" <<<"$OUT" || { echo "FAIL: $typed was not read as $want: $OUT"; exit 1; }
   printf '    %-12s is read as %s\n' "$typed" "$want"
 done
@@ -61,7 +62,8 @@ refused "has no unit" "$P" measure "$J" "$GROUND" "level height" "8.875" --sourc
 refused "has a comma" "$P" measure "$J" "$GROUND" "level height" "8,875 ft" --source "the laser, set to a comma"
 refused "metric" "$P" measure "$J" "$GROUND" "level height" "2.705m" --source "the laser, set to meters"
 refused "one or the other" "$P" measure "$J" "$GROUND" "level height" "8' 10 1/2\" 1/4" --source x
-refused "not one length" "$P" measure "$J" "$WALL" "wall line" "24 ft" --source x
+# (A wall's line takes its length since call 462 part D; where a run lies is not one length.)
+refused "not one length" "$P" measure "$J" "$DUCT" "line on the plan" "24 ft" --source x
 refused "it has: type, wall line, top level" "$P" measure "$J" "$WALL" "length" "24 ft" --source x
 refused "a measurement is Known" "$P" measure "$J" "$GROUND" "level height" "9 ft" --status Assumed --source x
 refused "who measured" "$P" measure "$J" "$GROUND" "level height" "9 ft"

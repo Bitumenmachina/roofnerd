@@ -1,3 +1,4 @@
+use buildos_world::name::WORD;
 use super::*;
 
 pub(super) fn show(job: &mut buildos_world::Job, report: &file::LoadReport) -> String {
@@ -56,6 +57,15 @@ pub(super) fn show(job: &mut buildos_world::Job, report: &file::LoadReport) -> S
             let _ = writeln!(out, "  {} {} {} {}: {} ({})", r.status.flag(), el.path, el.name, view::words(&r.label), r.text, why);
         }
     }
+    // What was taken on site and is Known for it: who, how and the day (call 462).
+    let taken: Vec<(&view::ElementRows, &view::Row)> = elements.iter().flat_map(|e| e.rows.iter().map(move |r| (e, r))).filter(|(_, r)| buildos_world::measured::was_measured(job, r)).collect();
+    if !taken.is_empty() {
+        let _ = writeln!(out);
+        let _ = writeln!(out, "Measured on site:");
+        for (el, r) in taken {
+            let _ = writeln!(out, "  {} {} {}: {} ({})", el.path, el.name, view::words(&r.label), r.text, buildos_world::measured::said(job, r).unwrap_or_default());
+        }
+    }
     if !report.stale.is_empty() {
         let _ = writeln!(out);
         let _ = writeln!(out, "WARNING: the file's figures did not agree with what is drawn for: {}. The figures above are worked out again from what is drawn.", report.stale.join(", "));
@@ -70,6 +80,7 @@ pub(super) fn show_one(job: &mut buildos_world::Job, thing: &str) -> Result<Stri
     // A type is asked for by its name as well as its path (call 367 point 4).
     let named = if elements.iter().any(|e| e.path == thing) { None } else { buildos_world::editing::type_named(job, thing)?.map(|t| t.0) };
     let thing = named.as_deref().unwrap_or(thing);
+    let measurable = buildos_world::editing::takes(job, thing);
     let el = elements.iter().find(|e| e.path == thing).ok_or_else(|| format!("{thing} is not in the job"))?;
     let mut out = String::new();
     let _ = writeln!(out, "{}  {}  [{}]", el.path, el.name, el.kind.said());
@@ -89,7 +100,9 @@ pub(super) fn show_one(job: &mut buildos_world::Job, thing: &str) -> Result<Stri
                 less.push_str(&format!(" ({by})"));
             }
         }
-        let _ = writeln!(out, "    {eq} {} {:<16} {}{less}", r.status.flag(), view::words(&r.label), r.text);
+        // A Known value that can be measured says where it came from: who, how, and the day (call 462).
+        let from = if !measurable.iter().any(|(label, _)| *label == r.label) { String::new() } else { buildos_world::measured::said(job, r).map(|s| format!("  ({s})")).unwrap_or_default() };
+        let _ = writeln!(out, "    {eq} {} {:<16} {}{less}{from}", r.status.flag(), view::words(&r.label), r.text);
     }
     for l in buildos_world::bids::shown(job, thing) {
         let _ = writeln!(out, "      {l}");
@@ -228,7 +241,7 @@ pub(super) fn item_path_of(job: &mut buildos_world::Job, typed: &str) -> Result<
     use buildos_world::{Item, Node};
     let wanted = buildos_world::check::plain_name(typed);
     let mut q = job.world.query::<(&Node, &Item)>();
-    q.iter(&job.world).find(|(n, _)| n.path == typed || buildos_world::check::plain_name(&n.name) == wanted).map(|(n, _)| n.path.clone()).ok_or_else(|| format!("{typed:?} is not an item of the job; `buildos items <file>` lists them"))
+    q.iter(&job.world).find(|(n, _)| n.path == typed || buildos_world::check::plain_name(&n.name) == wanted).map(|(n, _)| n.path.clone()).ok_or_else(|| format!("{typed:?} is not an item of the job; `{WORD} items <file>` lists them"))
 }
 
 /// The job's own shapes, or one of them with its blocks and who is drawn as it.
@@ -249,7 +262,7 @@ pub(super) fn shapes_said(job: &mut buildos_world::Job, name: Option<&str>) -> R
         None => {
             let names: Vec<(String, usize)> = job.shapes.iter().map(|s| (s.name.clone(), s.blocks.len())).collect();
             if names.is_empty() {
-                out.push_str("The job has no shape of its own: every item is drawn as a box or as one of the program's shapes. `buildos shape <file> keep \"<item>\" \"<new name>\"` makes one.\n");
+                out.push_str(&format!("The job has no shape of its own: every item is drawn as a box or as one of the program's shapes. `{WORD} shape <file> keep \"<item>\" \"<new name>\"` makes one.\n"));
             }
             for (n, blocks) in names {
                 let (items, set_down) = drawn_as(job, &n);
@@ -257,7 +270,7 @@ pub(super) fn shapes_said(job: &mut buildos_world::Job, name: Option<&str>) -> R
             }
         }
         Some(name) => {
-            let Some(found) = shape::find(&job.shapes, name) else { return Err(format!("{name:?} is not a shape the job has or the program draws; `buildos shape <file>` lists the job's own")) };
+            let Some(found) = shape::find(&job.shapes, name) else { return Err(format!("{name:?} is not a shape the job has or the program draws; `{WORD} shape <file>` lists the job's own")) };
             let (own, name) = (job.shapes.iter().any(|s| s.name == found.name), found.name.clone());
             let blocks = found.blocks.clone();
             let (items, set_down) = drawn_as(job, &name);
@@ -282,7 +295,7 @@ pub(super) fn item_blocks_said(job: &mut buildos_world::Job, item: &str) -> Resu
             (Some(n), Some(it)) if buildos_world::check::plain_name(&n.name) == wanted || n.path == item => Some((n.name.clone(), it.clone())),
             _ => None,
         });
-        found.ok_or_else(|| format!("{item:?} is not an item of the job; `buildos items <file>` lists them"))?
+        found.ok_or_else(|| format!("{item:?} is not an item of the job; `{WORD} items <file>` lists them"))?
     };
     let mut out = format!("{name}\n");
     let (size, status, source) = match it.size_ft() {
@@ -396,7 +409,7 @@ pub(super) fn items_said(job: &mut buildos_world::Job) -> String {
         }
     }
     if present > 0 {
-        out.push_str(&format!("Where they connect: of the job's {}, {without} have none (`buildos import connections <file> starter` gives each the program holds a published place for)\n", view::so_many(present, "starter item")));
+        out.push_str(&format!("Where they connect: of the job's {}, {without} have none (`{WORD} import connections <file> starter` gives each the program holds a published place for)\n", view::so_many(present, "starter item")));
     }
     out
 }

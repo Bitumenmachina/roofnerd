@@ -22031,3 +22031,662 @@ lands.
 judge's list.
 
 The README's test line and its time were mended in 89c648df.
+
+## Call 465: every word on every screen, judged; the list for the one pass of words (2026-12-25)
+
+A cloud judge read every screen it could reach, ran all 76 verbs and
+opened every kind of file written out, on 72105b06
+(`record/research/judgment-words-1225.md`): about 7,000 phrases of 1,539
+words. The deliverable's item 9 does not pass: 33 places speak the
+machine's words, 29 things have two or more names, 12 units are not
+written the trades' way, and Assumed and Unknown are told apart by
+colour alone in the estimate window.
+
+**The decided list is the judge's own, adopted**, each word confirmed by
+it against the surveys of 2026-12-08 and 2026-12-11:
+1. Section 5, one word for one thing: the word after "Keep" on each of
+   its 29 rows (Catalog, Exported, Import, Placed, VIF list, Hard and
+   Overlap, Within tolerance, Penetrations, Embedded, Total and Amount,
+   Line item, Zoom to fit, HVAC for the trade and Mechanical for the
+   division, Elbow, Drywall, Assembly, Estimate window, Walk, Shape,
+   Sample, Cancel, Source, Status, Prior estimate, Room divider, Align,
+   Rotate, Sub, Alternates, Cold water, Dimensions). Water closet stays
+   on a plan and Toilet in a division's own title.
+2. Section 6, a message is one short line: its forty shorter lines are
+   the pattern, and what a long message listed goes to the Activity log,
+   where the count of what was written and what was left out is still
+   said in full (nothing is dropped in silence; it is said one step
+   away).
+3. Section 7, units: a door is 3-0 x 6-8; what is ordered is whole and
+   plural (16 sheets); a factor is a coverage a trade reads (480
+   SF/pail); feet and inches, never decimal feet; a duct 16x8; a cable
+   12-2; 10%.
+4. Section 8, the trade's and this country's word: countertop, wood,
+   wall cabinet, device, drywall, panel, slab door, meters never metres.
+5. Section 9: Known, Assumed and Unknown are a word or a mark of its own
+   shape in both windows, never colour alone; the heading over them is
+   Status; a type's name does not hold "assumed".
+6. Section 4, the machine's words: each of the 33 is mended to the line
+   the judge gives or a shorter one; a thing is named as the screen
+   names it, never by its inside name; the usage text gives a verb its
+   own line.
+
+A control keeps the name scripts click it by, or the scripts are moved
+with it in the same piece. The pass is cut in four (the model window,
+the estimate window, the command line, the files written out) and is
+issued when the pieces now in flight are in: they are in the same
+sentences. The name of before in the BIM file and in `show` is contract
+409N, handed back.
+
+## Call 466: the floor by its walls and the wall by its face, judged again (2026-12-25)
+
+A cloud judge put hand-backs 452C2 and 452C3 on its own copy and ran the
+first judge's 18 again, then went on
+(`record/research/judgment-452c2-slab-1225.md`). Of the 18: eleven
+mended, two half, five not (four of them listed in call 460 as later
+pieces). It found twelve more. The two hand-backs go in as checkpoints
+as they are: what they mend holds by hand. What follows is ruled and is
+contract 452C4, built on top of both.
+
+1. **A floor that follows is no surer than the worse of its walls and of
+   how it was laid** (new 1). A guess does not become Known because a
+   wall moved; `set <floor> edge` given as Assumed is Assumed. The fixed
+   rule, broken; first.
+2. **A wall typed by a face holds that face** (new 2). When its
+   thickness is measured the face stays where it was typed and the
+   center line moves: the plan's 40 x 28 stays 40 x 28. The face a wall
+   was typed by is a value of the wall in the saved job (an older job
+   reads as typed by its center line); written to `docs/SPEC.md`.
+3. **That a floor follows its walls, and to which line, is a value of
+   the floor in the saved job**, never read from the words of a source
+   (new 11). Nothing saved with the words is in the field yet: no older
+   reading is kept.
+4. **An area that rests on a line guessed from a word is Assumed** (new
+   9), and the verify list asks which line; `set <floor> edge … --status
+   Known` answers it. A floor whose name or pricing says slab is to the
+   outside by Patrick's rule (call 455) and is not a guess.
+5. **The words that say slab are the trade's** (new 8): SOG, S.O.G.,
+   conc., flatwork, monolithic, basement floor, garage floor, garage. A
+   name that says joists, beams, framed, wood floor or "non-slab" is a
+   framed floor whatever else it says. A slab by any of these names is
+   BASESLAB on the lowest level (old 17).
+6. **A slab assembly applied to the floor itself moves it to the
+   outside as one on its type does**, and says so (new 6).
+7. **What is said when a floor is laid is said when it follows** (new 3,
+   7, 12): another outline with no floor; a space with no room taken
+   into the floor (with or without rooms on the level); walls that run
+   on past it. Each is in the reply and in `check`, once.
+8. **Walls that part in two** (new 3): the floor keeps the outline that
+   holds the point it was laid at, the larger where it has none, and
+   says the other has no floor.
+9. **An opening left in a floor is held by its point** (new 5): walls
+   that close around the point again open it again, and it is said.
+10. **Two floors by their walls on one level** (new 4, 10): outlines
+    that share only the corners of their outside faces are not the same
+    ground: both are laid, and the overlap, less than the walls are
+    thick, is said and in neither twice. A floor laid `--at` a point in
+    a space another floor by its walls covers, with a wall between,
+    takes that space: each goes to the center line of the wall they
+    share and to the outside face elsewhere, and the first says what it
+    gave up. Walls of another closed ring are not "a wall is missing".
+11. **Small** (new 12, old 14): `--points` takes feet and inches as
+    every length does; `try … wall` takes `--face` and `--side`;
+    `rename` takes a type and an assembly; a floor's reply says when its
+    figure is Assumed; one move says the floor once; the BIM file read
+    back brings in a slab with an opening.
+12. On 452C3's three questions: `--side` is the side of the typed
+    points the walls lie on (as built; the verb list says it so); Known
+    points on a type whose thickness is Assumed give an Assumed line
+    (right: flag, never fabricate); a run by a face that ends on its
+    first point is closed (right).
+
+Not in 452C4 and still owed, from call 460: brick as a wall of its own
+(old 13), a 6 in slab priced by a 4 in assembly (old 15), rooms (old
+16), and the samples' slabs laid by their walls with the sample saying
+so (old 11): the samples move once, with their checksums, in one piece.
+
+## Call 463: the first eight hand-backs from cloud builders, as built (2026-12-25)
+
+Contracts 461P, 461A, 461D, 452C2, 461W, 461F, 396P and 461H came back
+as a difference and a page of notes each (call 459's route; it works).
+A cloud runner put all eight on one tree and ran the whole check on it;
+the lead joined the same eight by hand and the two trees are the same.
+Each diff was read for what it takes away: no test is removed or
+renamed; each expectation moved is named below with its decision.
+
+**461P, a plan drawn with both faces of its walls.** A house drawn with
+both faces and no border gives its five walls, none in doubt, and the
+same five inside a border and title block. Ruled on its two points: a
+sheet with a two-line border and no wall drawn as two lines now offers
+four walls in doubt, and they are not laid unless taken: that stands
+(in doubt is the right word for them). A house whose inside walls all
+stand clear of its outside walls still reads as a border: it is rare,
+it is said in STATUS, and it is not chased now.
+
+**461A, the architect's walls.** A wall whose body is an indexed
+polycurve comes in (the judge's file: 0 of 8 walls before, 8 with a door
+and two windows now, IFC4 and IFC2x3; net face 2,524.24 SF by hand and
+by the program). Ruled: a fixture, furnishing or piece of equipment with
+such a body is placed and sized by its body, Assumed and sourced to the
+file: more is read, nothing is made surer. A cased opening is said, not
+cut, for now; **the model is to hold an opening with no leaf** (every
+house has them: a cased opening, a pass-through, an arch), counted as
+its own thing, never as a door: contract 461A2, with what the builder
+left: the takeoff and `show` say where a wall's net face is over, a
+window left out for want of a size is said as a door is, a wall's axis
+as an indexed polycurve, `docs/SPEC.md`.
+
+**461D, the database workbook comes back changed.** A price typed in the
+workbook is the estimator's own and says so; an assembly edited there
+comes back changed under its name; a row removed or renamed is said; an
+empty price says to write Unknown. The unchanged round trip is byte for
+byte still. Ruled on its four points: a waste, price or "ordered at"
+still exactly the assembly's own follows the assembly, and what was
+entered on the thing stays and is named; a supplier's price typed over
+stays that supplier's with the workbook as where it came from; no day is
+recorded, the reader having none; a price of the job's own that is
+Unknown is not filled from a supplier's quote on the way back in.
+`import assemblies` alone still leaves a changed assembly as it is
+without saying what to do: with contract 461C.
+
+**452C2, a floor laid by its walls follows its walls.** As its judge
+found (call 466): the first judge's findings mended by hand figures; the
+twelve new ones are contract 452C4. Moved, by call 460: the window's own
+floor type "floor 4 in" says neither slab nor frame and goes to the
+center lines (`tests/build.rs` 796.25 to 768.0; `demos/lists.sh` 4;
+`demos/pricedas2.sh` m5c); `tools/ifc-check.py` counts a base slab with
+the floors. Its four points are ruled in call 466 (points 4, 7, 10).
+
+**461W, every sheet of every workbook prints.** 23 sheets, each fitted
+to a page wide with its headings repeated; the estimate 93 pages to 27;
+no cell changed. Moved: `demos/yard.sh` y4b (the sheet's print setup is
+in its checksum). Not right, and said in STATUS: the assemblies and
+items sheets are too wide to read at one page (2 to 3 pt); a sheet that
+cannot be read at 7 pt is to print across pages with its first columns
+repeated: a later piece.
+
+**461F, the field sheet comes back row by row.** A row filled in is
+taken, a row left blank is left, and each row not taken says why. Moved,
+by call 461 point 4: `world/tests/call234m.rs`, `cli/tests/call234m.rs`,
+`demos/field-sheet.sh` step 5. Ruled: words in a length's place ("about
+nine feet") are refused and said (a measurement is a figure); two filled
+rows for one value take neither and say both; "same" on a Known value
+changes nothing and says so.
+
+**396P, a page any party opens** (`buildos export page … --for`), and
+**461H, the homeowner's page and the proposal** (`buildos proposal`,
+`export owner`). Both are firsts and are with the judge of the five
+seats; the builders' own list of what is not good enough (plain boxes,
+pipes by colour, one browser tried; "Price good until" left blank) is in
+STATUS. Ruled: a proposal with no date given leaves the line out and
+says so in its reply, never a blank on a page a homeowner signs. The
+dollar sign added to the page's own lettering is one glyph and moves no
+figure.
+
+## Call 468: the bid judged a fourth time; what is still through, ruled by kind (2026-12-25)
+
+A cloud judge put hand-back 440S1d on its own copy and brought over 200
+sheets back (`record/research/judgment-440s1d-1225.md`). The third
+judge's five ways are stopped or said, all but one (words in Bid by's
+cell). The figures held by hand on the small job and on three divisions
+of the sample. Honest sheets filled in Excel's and LibreOffice's ways
+come back whole. It found nine ways still or newly through and ten ways
+an honest bid is scolded. 440S1d goes in as a checkpoint as it is.
+Ruled, by kind and not by case, as contract 440S1e:
+
+1. **A bid is set against the job as it is each time it is shown**, not
+   once when it is read (A1). What his sheet said, row by row, is kept
+   with the bid; `bids` and `show` work the comparison again. One job
+   and one sheet give one answer in any order.
+2. **Anything in his file that is not a cell of the request's tab is
+   said by its kind and its tab, and the bid is not like for like**
+   (A2, A3): a text box, a picture, a comment, a chart, a tab with no
+   filled cell.
+3. **How a cell is shown counts where it changes what a man reads**
+   (A4, A5): a row struck through or hidden is named and not counted as
+   priced; a figure whose format shows words, or a currency that is not
+   dollars, stops.
+4. **Words where a name goes** (B1): Bid by holding more than a name
+   (more than five words, or a word of scope: labor, material, only,
+   excludes, includes, by owner, by GC, by others, tax) is shown under
+   his row in `bids` and the bid is not like for like.
+5. **A row priced at next to nothing is said on his row** (B2): under
+   one twentieth of ours for that row, named. "Half the Estimate or
+   less" and "twice" are in `bids` and `show` as in the reply (B3). A
+   dollar figure with three decimals stops (1.100).
+6. **Everything not read is named in `show`**, never "and 1 more" (B4).
+7. **The honest bid is not scolded for what is ours.** The line counting
+   our other divisions is not part of what is compared (H1). Where his
+   sheet and the job differ in a cell he was not asked to fill, the
+   words say both and blame neither: "differs from the job now: …, his
+   sheet Assumed, the job Known" (H2). A lump sum is said once as a lump
+   sum, not as every row "Not priced" (H3, H9).
+8. **The usual words are taken**: Good until "30 days", "60 days", "30
+   days from date", "end of January", a date with a time; Excludes
+   "none", "none noted", "n/a"; a heading with its unit in brackets
+   ("Unit Price ($)"); a price written ".70 per SF" or "0.70/SF" on an
+   SF row; an Amount rounded to the dollar, said (H3, H8). "sq ft" is SF
+   by the units table of contract 461S.
+9. **Our own file is read back** (H4, H5, H6, H10): the headings are
+   found by their row, not by the first line or the word "Ref:"; a name
+   with a semicolon; the request's CSV carries the mark at its head that
+   Excel wants, and a CSV in Windows text is read; the request's tab is
+   found behind a cover tab, and the cover is said; an .ods is refused
+   in words that say to save it as a workbook or CSV.
+
+Left as ruled before: letterhead rows and a tidied sheet mark the bid
+(any difference does; call 454); a Good until long past is printed and
+not set against the clock; who was asked is not kept.
+
+## Call 469: the two pages from five seats (2026-12-25)
+
+A cloud judge opened the page any party opens (396P) and the homeowner's
+page and proposal (461H) from the five seats
+(`record/research/judgment-pages-1225.md`). Held: every figure by hand,
+nothing of the estimate hidden in a party's page, no connection opened,
+the page works with the network off. Not held, ruled:
+
+1. **A subcontractor's row is no surer than the thing it is on** (1).
+   The bid request and his page gave a row the status of its quantity
+   alone: 148 rows "All Known" where 70 are on things Assumed or
+   Unknown. A row carries the worse of its quantity's and its thing's,
+   as the supplier's does; his page and his request say how many of his
+   rows are on the list to verify. The fixed rule, broken; first
+   (contract 469A).
+2. **A price with dollars riding on the list to verify is not firm, and
+   every page says so** (3, 14): the homeowner's page and PDF say "Not
+   firm yet" whenever the verify list has dollars; the PM's page says
+   overhead, profit and the price are not on it; its Allowances row
+   carries its status (469A).
+3. **The homeowner has one story, on the web page and on paper** (2, 8,
+   10): one content, one set of words; allowances on both; "Price", not
+   "Contract price", until a contract is; "the roof", not its slopes and
+   edges; an allowance says what it buys. The list to verify is the
+   builder's: the homeowner sees how many things are still to be checked
+   on site and the dollars on them, and, apart, what is theirs to decide
+   (each allowance, each thing drawn and not priced) (contract 469H).
+4. **Allowances on a proposal are said as published contracts say them**
+   (7): the builder of 469H reads AIA A201's allowances clause from its
+   source and words the line by it; the page promises nothing about
+   overhead and profit that arithmetic on its own figures undoes.
+5. **The homeowner's PDF is lettering a reader can search, copy and
+   have read aloud** (9), in one of the faces every PDF reader carries,
+   with the line that the price is not firm as plain as the price.
+6. **A party's page opens on that party's work** (6, 11, 12, 15, 16):
+   a subcontractor's house opens seen through with his trade on; hot,
+   cold and waste are told apart the way plumbers' drawings do and a
+   cable is not red beside them; a thing on the list with no shape in
+   the 3D is said; one switch has one name; nothing lies over a control
+   at 1000 px; an empty page says "nothing yet"; a long title wraps;
+   with scripts off a line says the 3D needs them (contract 469P).
+7. **A yard quotes from sizes** (4, 5): windows by size, doors by width,
+   studs, plates, joists and rafters by length, sheets by thickness and
+   size; a subcontractor's rows say the pipe's or duct's size, total by
+   size, fold by the section of the division (plumbing apart from HVAC,
+   rough carpentry apart from finish), and say the level. This is the
+   supplier's and the subcontractor's sheets themselves, in
+   `export.rs` after 469A: contract 469Y, written when 469A is back.
+8. Decimals no trade writes (13) are the pass of words (call 465).
+
+## Call 470: a floor that says neither, on the lowest level, is taken as a slab (2026-12-25)
+
+The lead's run of the window crate's tests on the eight checkpoints
+(e3ff5396): 151 passed, 1 failed:
+`walls_traced_by_their_faces_over_a_drawn_plan_are_the_size_it_draws_them`
+(the Floor tool's own "floor 4 in" over a traced plan gave 1,040 SF to
+the outside face before 452C2 and goes to the center lines since). The
+cloud's whole check does not run that crate's tests, and the builder of
+452C2 had left the point to be ruled.
+
+Ruled: where a floor's name and pricing say neither slab nor frame, the
+guess is by where it is. On the job's lowest level it is taken as a slab
+on grade, to the outside face of its walls (Patrick's rule, call 455,
+and what a first tracing of a house draws); on a level with one below
+it, as a framed floor, to the center lines. Either way the line is
+Assumed and asked in the verify list (call 466 point 4). The three
+expectations 452C2 moved for "floor 4 in" (`tests/build.rs`,
+`demos/lists.sh`, `demos/pricedas2.sh` m5c) go back to what they were
+where that floor is on the lowest level. With contract 452C4, as its
+point 12. Until it is in, the tip fails that one test, and STATUS says
+so.
+
+## Call 467: where the second nine hand-backs meet, ruled (2026-12-25)
+
+Nine more hand-backs (452C3, 462M, 462K, 462V, 461S, 379C, 440S1d, 462A,
+409N) go on one tree on top of the eight. A runner joins what only adds
+side by side; where two builders changed the same lines it asked, and
+these are the answers. They bind whoever joins them.
+
+1. **A finding is any clash between Known things but a clearance.** In
+   `fieldsheet.rs` `clash_said` (462M and 462K): the new clashes are
+   those whose kind is not a clearance, with no test of status, said in
+   462M's two wordings by status. In `vif.rs` (462K and 462V): 462V's
+   closure `between` with 462K's fields (`joists`, `door_way`;
+   `set_against` gone), 462K's `!c.set_against` in the questions'
+   filter, and 462V's findings and their dollars take a thing in a
+   door's way in beside a hard clash.
+2. **Both samples gain two clashes in a door's way** with 462K (the
+   water heater, Assumed; the kitchen sink, Known; worked by hand by its
+   builder). That stands: the program is right to say so. Expectations
+   moved by it and by point 1, and only these: a count of clashes or
+   issues, a count of findings or questions, a dollar sum of the verify
+   list (`demos/bcf.sh`, `devices.sh`, `vif.sh`, `riding.sh`; the cli
+   tests call228m, call233m, call234m; the ifc test call228m), each set
+   to what the joined program gives and listed old and new. Any other
+   line that fails stays red and comes to the lead. The window scripts
+   `quietw.sh` and `vocab4w.sh` hold the old counts and are owed.
+3. **A floor laid by its walls in the verify list** (452C2 and 462V):
+   in the line loop, after 462V's `rests_on`, a line whose formula names
+   the floor's area or edge also rests on the walls the floor is laid by
+   and their types; an allowance on such a floor rests on them too (one
+   walk). Because working a figure again does not lay the floor again,
+   two values ride on that floor's lines untried: a wall's own line, and
+   its type's thickness where the floor goes to the outside face. A
+   wall's height, its offsets and a layer's thickness are tried like any
+   other value. A slab's dollars never ride on a wall's height.
+4. **Field notes and the verify list** (461F and 462V): what rides is
+   worked from the program's own list first; 461F's notes are added
+   last; a note moves no dollars.
+5. Plain joins, both kept: `fieldsheet.rs` (461F's chain with 462V's
+   `on_value`); `drawing.rs` (462M's `--anyway` first, then 462V's day
+   round the measuring); both flags in the usage line; `file.rs` (both
+   keys, both conditions); `app/bring.rs` (462V's sheet with 461W's
+   title and head).
+6. **409N goes on last.** Where code that arrived with the others holds
+   the program's name as a literal its gate refuses, it is changed the
+   way 409N changed its neighbours, each line listed. Where 409N and
+   another moved one checksum (the samples' header lines;
+   `demos/pricedas2.sh` m5c with 452C2), the joined program's figure is
+   brought to the lead, who rules it.
+
+## Call 471: the Opus allowance for the week ran out; the work goes on with Sonnet (2026-12-25)
+
+At 05:24 UTC every Opus session stopped: the week's allowance for that
+model was used, to come back at 19:00 UTC. Seventeen hand-backs and six
+judges' reports were already on the branch. Patrick: "Keep going".
+
+Workers, runners and judges are Opus or Sonnet by his rule; from now
+until the allowance is back they are Sonnet (the second joining run, the
+window run of 452E, and the builders of 469A, 469H, 469P, 440S1e, 462W,
+464F and 452C4, each started fresh from the branch). The Opus sessions
+that were well into their work (the first joining run's whole check,
+the clean-clone check, three window groups, four builders) are sent one
+message each when the allowance is back; a piece whose Sonnet twin has
+handed back by then is not started twice. The lead's own machine, free
+of workers now, runs the whole check on the branch's tip.
+
+## Call 472: window group 3's pictures, read by seat, ruled (2026-12-25)
+
+`record/research/window-group3-1225.md`: 15 window demonstrations run
+on a clean machine, their pictures read from the seats of the trades on
+them. All 15 pass; what the seats could not find, read or trust is the
+finding. Ruled by kind; groups 1, 2 and 4 are ruled as they arrive.
+
+1. **The house is drawn as it is built** (contract 472H): corner boards
+   stop under the roof; a head casing runs over its legs; casings go
+   with the Trim switch; gutters meet at a corner; a hip and a ridge
+   are capped where the estimate prices the caps; walls join at a
+   corner on a plan; a duct does not stand out of a finished roof.
+2. **A placed thing looks like the thing** (contract 472T): a run of
+   cabinets has doors, drawer fronts, a toe kick and a top of its own
+   colour; a sink base and a vanity have a bowl and a tap; a wall oven,
+   a dishwasher, a water heater, an air handler and an electrical panel
+   read as what they are. Shapes only: no size and no price moves.
+3. **The window says what it did where the person is looking**
+   (contract 472S): a refusal or a confirmation is seen while the item
+   list is open; the message card does not stand on the thing being
+   worked; the estimate window's foot bar and the job's name; the tabs
+   on one line.
+4. **A picked thing shows its figures** (a footing its width, depth,
+   length and yards; a roof its squares, pitch and edges; a pipe its
+   size and system; a panel its size, not its plan area; a label never
+   covers what it names). Owed as contract 472F, issued when 472S is
+   back: both are in the thing's panel.
+5. **The next step** ("N of 10" counting down; "Add doors and windows"
+   on a foundation; "Import a drawing" with the roof up) is 464P's
+   ground and is ruled with its hand-back.
+6. **Quantities read to two decimals** wherever a person reads them;
+   the job holds them whole. A line's share of a sheet good reads as a
+   share ("48.42 sheets") and the order buys whole ones, as calls 423
+   and 439 have it. Words on the printed sheets move, so it rides with
+   the samples' one move.
+7. **The lead's, to be worked by hand before anything is built** (what
+   a number or a status means): moving one wall turned 99 values
+   Assumed, its own unchanged length among them; a tee put on a run
+   turned two Known clashes to field questions; a gable's face is
+   measured and priced nowhere; the price on the first sheet carries
+   no mark over Assumed and Unknown values; a room's sizes on a plan
+   are center to center beside a clear area.
+8. Words ("Drawn as", "Priced as", "Kind", "cost type", "block", "Form
+   box", "Architectural", "Mechanical" beside "HVAC", "Catalog" beside
+   "Tool chest") go to the pass of words (call 465).
+
+**Point 7, worked by the lead on the command line (same day).**
+- *One wall moved, 99 values Assumed.* Stands. A move on the screen is
+  Assumed (calls 170, 179): the wall's line is one value, and what is
+  measured from it (the walls it meets, the floor, the footing, their
+  lines' dollars) rests on it. A tape on the wall brings it back.
+- *A tee turned two Known clashes to field questions.* Not right: a
+  fitting set on a run changes nothing that is known of the run's line.
+  The pieces keep the run's status and source for their line; only the
+  fitting's place along the run is Assumed. Owed as contract 472K,
+  issued when the nine are joined (462K is on that ground).
+- *A gable measured and priced nowhere.* The demonstration's own line
+  reads the net face only; the starter's assemblies read the net face
+  and the gable. Nothing to mend in the program; 464F is on this.
+- *The plain sample's price carries no mark.* Checked: every figure its
+  lines rest on is Known (made up), so the mark is right and the sample
+  is not believable; the assembled sample says "~$425,982.21" and what
+  of it rests on something assumed. Cured when `sixteen` is the
+  assembled sample (the samples' one move), not before.
+- *A room's sizes on a plan.* A room's label gives its clear sizes,
+  the ones its area is of. With 472F.
+
+## Call 473: window group 4's pictures, read by seat, ruled (2026-12-25)
+
+`record/research/window-group4-1225.md`: 14 window demonstrations on a
+clean machine, all passing; `docs/VISUAL.md` section G read line by
+line: 11 hold, 5 fail (8, 12, 14, 15, 16), and the mark before a
+figure fails on the sheet. Asked whether a person would want to open
+it on its looks, the reader says no, and why: the house is unfinished
+in ways a builder sees at once; the program explains itself in stacked
+and doubled sentences; and it contradicts itself. Ruled by kind.
+
+1. **A check that passed while broken, mended now by the lead.**
+   `demos/waysw.sh` session d never ran its last steps: an apostrophe
+   closed a quote, the steps did not parse, and the session's end mark
+   was written all the same. Every window script that reads a session's
+   steps from a file now tries them first (`bash -n`) and stops with no
+   end mark if they do not parse (17 places, 15 scripts; proven red on
+   a broken file). The quote is mended. All 65 steps blocks parse.
+   No expectation moved. `waysw` is owed a window run.
+2. **The estimate window** (contract 473L): nothing cut at any
+   lettering (G15), and `quietw` asserts it on the sheet as on the
+   model; two red words in a card at most (G12); a reason said once
+   ("has no price", not "has no price (no price entered)"); one mark
+   before a figure and one set of colours in both windows (G8); "left
+   out: None" never beside "2 things not priced".
+3. **Nothing stands on the place being worked** (G14): the tool's own
+   card as well as the message card. Added to 472S.
+4. **The house and its things**: an open fascia corner, a selected
+   thing keeping its colour, a window's sash and casing, a door's leaf
+   and swing on a plan are added to 472H; a receptacle and a kitchen
+   sink to 472T.
+5. **The job's counts are the job's.** "140 assumed, 255 unknown"
+   stands over a price with no mark because the heading and the open
+   items count every row of the item list and the tables, placed or
+   not. The heading, the open items and the next step count what the
+   job's model and price rest on; the tables are counted where the
+   tables are shown. The lead's (what a figure means); owed as contract
+   473O once the nine are on the branch (the printed estimate's head
+   moves: the list of call 426).
+6. **A total is the sum of the figures above it.** Rooms adding to
+   1,057.96 SF under a total of 1,057.95 is right arithmetic and reads
+   as a mistake. With call 472 point 6, in the samples' one move.
+7. **Messages** (one left standing after it stops being true; three
+   cards at once; one cut in mid-sentence; "on the left" with nothing
+   on the left) are owed as contract 473M when 472S is back. **Plan
+   labels** (rooms unnamed and sizes piled at larger lettering; runs
+   drawn white on a light plan) are added to 472F.
+8. **The next step counting backward**, and "Add doors and windows"
+   with doors in, is 464P's. **An item's price typed on its panel**, a
+   page of a plan picked by its picture and title, and the recovery
+   card's words go to the window-tools piece (464W). **`buildos` alone
+   reads as an error** ("usage:", exit 1): with 461C. Words: the pass.
+
+**Point 1, as run (same day).** `tools/window-run.sh waysw` on bf0b9d75:
+PASS on its first run, session d to its end this time ("FLYOUT: Wall
+39.00, 253.00, 84.00 by 78.00"), its third picture taken and read: the
+tools list opened from the dock at the largest lettering on a 1024 by
+768 screen, every tool's word whole.
+
+## Call 474: the second nine hand-backs, as built and as ruled (2026-12-25)
+
+Ten commits, 98647fb5 to 1046c35b, one contract a commit and a last one
+for what the joins moved: 452C3, 462M, 462K, 462V, 461S, 379C, 440S1d,
+462A, 409N. Joined by a Sonnet runner under call 467; the ten come to
+exactly its joined difference (the same patch id). **Checkpoints, not
+accepted.** The joined difference was read by the lead for what it
+takes away: 73 tests added, none removed, none skipped, no file
+deleted; sixty existing checks have lines changed, each listed in the
+runner's notes by the decision that moves it.
+
+**What was run** (the runner, on the joined tree over 0d82dac2): the
+whole check, 1 h 58 min, FAIL: the model 1,100 passed; the gates and
+licences pass; 93 demonstrations pass. After its last step the tests
+of the model, the command line and the window: 1,436 passed, 1 failed.
+Here, on the ten as committed: both programs build; the window
+crate's tests, 163 passed and 1 failed (call 470's). The whole check
+has not been run on the ten as committed.
+
+**Rulings made while joining, beside call 467's six.**
+- How two things meet is said by one function (`Between::meets_said`):
+  "in the same space" and by how much, "in the door's way", "across
+  the joists"; the lists and sheets call it. A found door's-way clash
+  reads "One has to move."; a finding asks for no measurement. The
+  heading is "Findings, clashes with all of it Known".
+- `demos/pricedas2.sh` m5c holds the joined program's sums: with the
+  floor's edge taken out they are 409N's own.
+- The CSV's new last column says whether a row is in the total (462A).
+  A line with no cost type has no Amount there; its note has the
+  figure. `demos/div.sh` reads the row to its new end.
+- Two demonstrations rested on the old allowance rule and keep their
+  figures: `gable.sh` gives its corner-board lines a cost type;
+  `proposal.sh` tells the floor to be carried by its lines.
+- 409N: files written under the earlier name are still read (the BIM
+  reader keeps the old set names; a job's id is only a string). Its two
+  eased comparisons with the older program (the header's id and author
+  set aside) stand: they compare what the rename did not touch. The
+  gate's three let-throughs stand. A rename moves the settings folder,
+  and a window's place starts afresh: said in `docs/using.md` when the
+  rename is next used, not before.
+- The runner made one local commit with the hook off; told, not
+  repeated, never pushed; the gates pass on the joined tree.
+
+**Mended by the lead on top of the ten** (one commit).
+1. `demos/copyback.sh` said one value changed on both sides as three.
+   462V keeps the day a value was measured beside the value; 379C's
+   compare walked that record as two more values. Now the day is the
+   value's own: it is no change of its own in the list, and when a
+   value is taken from the copy its day comes with it (`days_come`,
+   `crates/world/src/copyback.rs`); a value the job kept keeps the
+   job's day. Test first, red: `call379c`
+   `the_day_a_value_was_measured_follows_its_value` (one change, the
+   day said after the take, the job's day kept where both read it
+   differently). Both found it as drawn is no difference, as before.
+2. `demos/bcf.sh` step 5 and three tests of `crates/ifc` call228m held
+   that every issue is a clash between two placed things. A thing in a
+   door's way is an issue of its own kind with a door in it, and a
+   door is an opening of its wall. **Expectations moved:** "every
+   issue is a clash" becomes "none is a hole; eleven in the same space
+   and two in a door's way" (the script and the test); the two tests
+   that look a thing up among the placed things take a door by the
+   job's own name for it, and hold the eye's place to the thing in the
+   door's way. The kind stays "In a door's way" in the issues file:
+   "Clearance" is the coordination programs' word
+   (`record/research/survey-words-clash-1211.md`) and the model
+   already uses it for room kept round a thing.
+
+**Still red, and whose.**
+1. `demos/page.sh` s1: a party's verify rows are 84 against the
+   sheet's 92 (462V's findings and foot). With the page's join (469A,
+   469H, 469P): findings are on the page under their own heading.
+2. The window crate's one test of call 470 (contract 452C4).
+3. `quietw.sh` and `vocab4w.sh` hold the old counts of clashes; not
+   run on the ten yet.
+
+**Open points of the nine, ruled.** 462A's second saved value (a
+prior estimate's line says whether it was in the price) stands. The
+window's Carry switch and the words of a line taken off are owed
+(464W). 462V: the verify list takes 15 to 20 s on the assembled sample
+in an unoptimized build; no demonstration hit a time limit; the
+window works the list at every edit, which is owed a measure before it
+is believed. 461S: "shts", "sq yd" and a bare "M" are read; written
+out they are the trade's forms, in the pass of words. 452C3's five new
+public items go on the port map as ours when it can next be run.
+
+## Call 475: the window run of 452E, and 472H as built, ruled (2026-12-25)
+
+A Sonnet runner ran fourteen window scripts on 0d82dac2 with 452E's
+difference applied and read the pictures from four seats
+(`record/research/window-452e-1225.md`). Eleven pass; `buildw`,
+`tracew` and `facew` fail twice; one name the lead gave it (`d1w`) is
+no script. The window crate's tests: 156 passed, 1 failed (call 470's).
+
+1. **452E goes in as a checkpoint.** Its three points hold in the
+   pictures: the scale is found untold, the Door tool offers the door
+   the wall wants and keeps a hand's pick, the 3D file and the clash
+   list are on Export. None of the three failures is its own.
+2. **`buildw` and `tracew` are call 470** (the Floor tool's own floor
+   goes to the center lines): contract 452C4's point 12, and its
+   builder is told. **`facew` is a fault of the script**: it reads a
+   room's name where the saved job has none, so its room, slab and
+   said-sentence checks have never run. The same builder mends the
+   reading and reports what the checks then say; nothing is set.
+3. **A file written says what, by its name with its ending, and
+   where**, in one line; the rest is under More. The replies for the 3D
+   file and the clash list read as a format's manual and do not say
+   where the file went. With the messages (473M).
+4. **A wall drawn inside the house is a partition.** The Door tool
+   already tells a partition from an outside wall; the Wall tool does
+   not, and an inside wall is taken off as "Exterior wall, 2x6, lap
+   siding" with sheathing, barrier, siding and corner boards. Owed as
+   contract 475W: the Wall tool offers the partition's type for a wall
+   that starts and ends inside the outside walls, says which it drew,
+   and a hand's pick is kept.
+5. **To the picked thing's figures (472F):** a wall's name is on the
+   plan where the sheet names it; a thing bought by the each says its
+   width, depth and height, never the SF it stands on.
+6. **To the messages (473M):** an open item says its reason once; the
+   scale just set is said as a drawing says it (1/4" = 1'-0"); "on the
+   right" is not said with nothing on the right.
+7. **Not ruled against:** a name typed to find a file in the list is
+   finding it in a list, not typing where it lies. The estimator's
+   words a homeowner cannot read (VIF, cost impact, values known) are
+   the estimator's window; the homeowner has a page. Both are read
+   again in the pass of words.
+
+**472H as built** (checkpoint 19dc4f9b). Run by the lead: the build;
+the window crate's tests 163 passed, 1 failed (call 470's); `builtw`,
+`trimw`, `dressw` PASS, each on its first run. Pictures read by the
+lead: brick turns the corner onto the stucco wall; hips and ridge are
+capped; the gutter runs the eave; the plan's four walls are one
+outline with mitred corners. **Behaviour changed:** inside casing now
+goes off with the Trim switch (call 193 A had it stay; call 472 point
+1). The sample's duct that stands 2 3/16 in through its roof is the
+sample's own run and moves in the samples' one move. The four points
+sent late (the fascia's corner, a selected thing keeping its colour, a
+window's sash, a door's swing on a plan) are owed as 472H2.
+
+**Call 475 as built** (452E, checkpoint). Applied by the lead on the
+tip with no meeting; the build; the window crate's tests 168 passed,
+1 failed (call 470's). **Expectation moved:** `demos/vocab1w.sh` and
+its page, item 5: Export's rows gain "3D file" and "Clash list"
+(contract 452E point 3). **472T** (checkpoint, call 472 point 2):
+cabinets, a vanity, a wall oven, a water heater, an air handler and a
+panel read as what they are; shapes only; 13 tests added, none moved;
+its builder ran `cabinetsw`, `benchw`, `itemlibw`, `itemneww`, `turnw`
+and the new `thingsw`, each passing. Not in it: wall cabinets' doors,
+a receptacle, a kitchen sink's own shape, a condenser (owed, 472T2).
+Eight rows of the port map are its builder's word and are not checked
+here.

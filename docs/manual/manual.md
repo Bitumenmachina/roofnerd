@@ -78,10 +78,11 @@ Proven by `demos/navw.sh`. The script reads the path of the view frame by frame.
 
 1. In the job's menu, select **Import**, then **Drawing**. Pick the file from the
    list. Pick the page.
-2. Select **Layers**, then **Set scale** (under **Plans**). Click the two ends of one
-   dimension on the drawing. Type the length that the dimension shows.
-3. To put a second drawing in line with the first, select **Line up** in the same
-   place.
+2. Select **Set scale**, beside the line at the top left. Click the two ends of one
+   dimension on the drawing. Type the length that the dimension shows. After that,
+   **Set scale** is in **Layers**, under **Plans**.
+3. To put a second drawing in line with the first, select **Layers**, then **Line up**
+   (under **Plans**).
 
 The program takes a PDF (drawn or scanned), a PNG, a JPEG and a scan (PLY) from the
 window. Where a PDF has drawn lines, the pointer catches them.

@@ -94,7 +94,7 @@ enum Fall {
     Neither,
 }
 
-fn signed_area(pts: &[P2]) -> f64 {
+pub(crate) fn signed_area(pts: &[P2]) -> f64 {
     let n = pts.len();
     (0..n).map(|i| pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1]).sum::<f64>() / 2.0
 }

@@ -4,6 +4,7 @@
 //! The reader and writer are `buildos_plans::dxf`. This file is what a job needs of them: the sheet's place and scale,
 //! which layers are off, and which of the job's things go on which layer.
 
+use buildos_world::name::WORD;
 use std::fmt::Write as _;
 
 use buildos_plans::dxf::{self, Writer};
@@ -54,7 +55,7 @@ pub fn bring_in(job: &mut Job, kept: &str, storey: &str, name: &str, bytes: &[u8
             let height = cad.size[1] * u.inches / 12.0;
             out.push_str(&format!("\n  at true size, nothing to calibrate: it covers {} by {}; its scale is Assumed, from the file's own unit ({}, {} to the foot)", units::feet_as_ft_in(width, 16), units::feet_as_ft_in(height, 16), u.name, view::num((1.0e6 / done.feet_per_unit).round() / 1.0e6)));
         }
-        None => out.push_str(&format!("\n  no scale yet: {}. Give one dimension: buildos calibrate <job> {made} --from \"x,y\" --to \"x,y\" --distance \"20 ft\"", cad.no_units)),
+        None => out.push_str(&format!("\n  no scale yet: {}. Give one dimension: {WORD} calibrate <job> {made} --from \"x,y\" --to \"x,y\" --distance \"20 ft\"", cad.no_units)),
     }
     for l in cad.layers.iter().filter(|l| l.straight + l.curves + l.texts > 0) {
         out.push_str(&format!("\n  layer {}", cad.layer_said(l)));

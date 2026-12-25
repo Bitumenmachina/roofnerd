@@ -1588,3 +1588,132 @@ fn a_sheet_with_no_fills_is_found_as_before() {
     assert_eq!(a.counts, b.counts);
     assert!(a.walls.iter().all(|w| !w.band));
 }
+
+// ---- call 461 point 2: a plan drawn large on its sheet, both faces of its walls drawn ----
+
+/// A letter sheet on its side at 1/4 in to the foot, in points: rectangles and lines, as a PDF's reader hands them over.
+const LETTER: P = [792.0, 612.0];
+fn boxed_in(l: &mut Vec<[P; 2]>, x0: f64, y0: f64, x1: f64, y1: f64) {
+    l.extend([[[x0, y0], [x1, y0]], [[x1, y0], [x1, y1]], [[x1, y1], [x0, y1]], [[x0, y1], [x0, y0]]]);
+}
+/// 40 ft by 24 ft outside, 6 in walls, both faces unbroken: 0.64 of the sheet.
+fn large_shell() -> Vec<[P; 2]> {
+    let mut l = Vec::new();
+    boxed_in(&mut l, 36.0, 126.0, 756.0, 558.0);
+    boxed_in(&mut l, 45.0, 135.0, 747.0, 549.0);
+    l
+}
+/// The same with a 4 1/2 in partition 24 ft from the west outside face.
+fn large_house() -> Vec<[P; 2]> {
+    let mut l = large_shell();
+    l.extend([[[468.0, 135.0], [468.0, 549.0]], [[474.75, 135.0], [474.75, 549.0]]]);
+    l
+}
+/// Center to center: 40' 0" less 6", 24' 0" less 6", and the partition's 23' 0" with 3" more at each end.
+const LARGE: [f64; 5] = [39.5, 39.5, 23.5, 23.5, 23.5];
+fn found_on_letter(l: &[[P; 2]]) -> Drawn {
+    find(l, Some(Q4), LETTER, [0.0, 0.0])
+}
+
+#[test]
+fn a_house_that_fills_its_sheet_is_walls_and_not_the_sheets_border() {
+    let d = found_on_letter(&large_house());
+    assert_lengths(&d, &LARGE, 1e-6);
+    assert_eq!(d.walls.len(), 5, "{:#?}", d.walls);
+    assert_eq!(d.walls.iter().filter(|w| near(w.thickness, 0.5, 1e-6)).count(), 4);
+    assert_eq!(d.counts.border, 0);
+    assert!(d.open_ends.is_empty(), "{:?}", d.open_ends);
+}
+
+#[test]
+fn that_house_with_its_inside_face_broken_at_the_partition_is_the_same_walls() {
+    // The inside face as two rooms' outlines, 45 to 468 and 474.75 to 747: no second rectangle stands one thickness in from the outside.
+    let mut l = Vec::new();
+    boxed_in(&mut l, 36.0, 126.0, 756.0, 558.0);
+    boxed_in(&mut l, 45.0, 135.0, 468.0, 549.0);
+    boxed_in(&mut l, 474.75, 135.0, 747.0, 549.0);
+    let d = found_on_letter(&l);
+    assert_lengths(&d, &LARGE, 1e-6);
+    assert_eq!((d.walls.len(), d.counts.border), (5, 0), "{:#?}", d.walls);
+}
+
+#[test]
+fn a_border_round_that_house_is_still_the_border() {
+    // 9 pt in from the edge; then 18 pt outside the house (12 in at scale, a thick wall's thickness) at its two ends.
+    for (x0, y0, x1, y1) in [(9.0, 9.0, 783.0, 603.0), (18.0, 9.0, 774.0, 603.0)] {
+        let mut l = large_house();
+        boxed_in(&mut l, x0, y0, x1, y1);
+        boxed_in(&mut l, 500.0, 20.0, 770.0, 95.0);
+        l.push([[500.0, 45.0], [770.0, 45.0]]);
+        let d = found_on_letter(&l);
+        assert_lengths(&d, &LARGE, 1e-6);
+        assert_eq!((d.walls.len(), d.counts.border, d.counts.boxed), (5, 4, 5), "{:#?}", d.walls);
+    }
+}
+
+#[test]
+fn a_border_drawn_with_two_lines_is_still_the_border() {
+    // Two lines 6 pt apart, 4 in at scale; the title block drawn in the border's own corner, with rows a wall's thickness apart.
+    let mut l = large_house();
+    boxed_in(&mut l, 6.0, 6.0, 786.0, 606.0);
+    boxed_in(&mut l, 12.0, 12.0, 780.0, 600.0);
+    l.extend([[[500.0, 12.0], [500.0, 95.0]], [[500.0, 95.0], [780.0, 95.0]]]);
+    l.extend([26.0, 40.0, 54.0, 68.0].map(|y| [[500.0, y], [780.0, y]]));
+    let d = found_on_letter(&l);
+    assert_lengths(&d, &LARGE, 1e-6);
+    assert_eq!((d.walls.len(), d.counts.border), (5, 8), "{:#?}", d.walls);
+    // The same border round a small plan on a large sheet.
+    let mut l = house().page(Q4);
+    boxed_in(&mut l, 20.0, 20.0, 2980.0, 2380.0);
+    boxed_in(&mut l, 30.0, 30.0, 2970.0, 2370.0);
+    let (d, was) = (find(&l, Some(Q4), [3000.0, 2400.0], [0.0, 0.0]), house().found(Q4));
+    assert_eq!((d.counts.border, d.walls), (8, was.walls));
+}
+
+#[test]
+fn a_ring_as_large_as_a_border_that_nothing_meets_is_walls_in_doubt() {
+    let d = found_on_letter(&large_shell());
+    assert_eq!((d.walls.len(), d.counts.border), (4, 0), "{:#?}", d.walls);
+    assert!(d.walls.iter().all(|w| w.doubt.as_deref().is_some_and(|x| x.contains("border drawn with two lines"))), "{:#?}", d.walls);
+}
+
+#[test]
+fn a_title_blocks_rows_do_not_make_a_border_of_two_lines_a_house() {
+    // A house of single lines in a border of two, with a title block's rows meeting the border: no wall is there, and none is called sure.
+    let mut l = Vec::new();
+    boxed_in(&mut l, 6.0, 6.0, 786.0, 606.0);
+    boxed_in(&mut l, 12.0, 12.0, 780.0, 600.0);
+    boxed_in(&mut l, 100.0, 150.0, 600.0, 500.0);
+    l.extend([[[500.0, 12.0], [500.0, 95.0]], [[500.0, 95.0], [780.0, 95.0]]]);
+    l.extend([26.0, 40.0, 54.0, 68.0].map(|y| [[500.0, y], [780.0, y]]));
+    let d = found_on_letter(&l);
+    assert!(d.walls.iter().all(|w| w.doubt.is_some()), "{:#?}", d.walls);
+}
+
+#[test]
+fn a_plan_of_filled_walls_in_a_border_of_two_lines_is_found_as_it_was() {
+    // The bands are the walls and the border's lines are not filled: the border is a border.
+    let (mut fills, mut lines) = (Vec::new(), Vec::new());
+    band(&mut fills, &mut lines, 0.0, 0.0, 20.0, 0.5);
+    band(&mut fills, &mut lines, 0.0, 11.5, 20.0, 12.0);
+    band(&mut fills, &mut lines, 0.0, 0.5, 0.5, 11.5);
+    band(&mut fills, &mut lines, 19.5, 0.5, 20.0, 11.5);
+    let find = |l: &[[P; 2]]| find_in_filled(l, Some(Q4), [3000.0, 2400.0], [0.0, 0.0], &Extra::default(), &Pick::default(), &fills).unwrap();
+    let was = find(&lines).walls;
+    assert_eq!(was.len(), 4);
+    boxed_in(&mut lines, 20.0, 20.0, 2980.0, 2380.0);
+    boxed_in(&mut lines, 30.0, 30.0, 2970.0, 2370.0);
+    let d = find(&lines);
+    assert_eq!((d.counts.border, d.walls), (8, was));
+}
+
+#[test]
+fn a_closet_that_stands_clear_does_not_turn_the_house_into_a_border() {
+    // A 6 ft by 5 ft enclosure of 4 in walls, 6 ft clear of every wall: less wall than the partition that meets the ring.
+    let mut l = large_house();
+    boxed_in(&mut l, 160.0, 300.0, 268.0, 390.0);
+    boxed_in(&mut l, 166.0, 306.0, 262.0, 384.0);
+    let d = found_on_letter(&l);
+    assert_eq!((d.walls.len(), d.counts.border), (9, 0), "{:#?}", d.walls);
+    assert_eq!(d.walls.iter().filter(|w| near(w.thickness, 0.5, 1e-6) && w.doubt.is_none()).count(), 4);
+}

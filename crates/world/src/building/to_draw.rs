@@ -120,7 +120,14 @@ pub fn rows(w: &World, e: Entity, path: &str, names: &HashMap<String, String>) -
     }
     if let Some(c) = w.get::<Floor>(e) {
         rows.push(view::entered(path, "type", &c.type_name, named));
-        rows.push(view::entered(path, "boundary", &c.boundary, |pts| format!("{} points", pts.len())));
+        rows.push(view::entered(path, "boundary", &c.boundary, |pts| match floor_rings(pts) {
+            // The cut out to an opening and back is no corner of the floor's.
+            Some((outline, holes)) if !holes.is_empty() => format!("{} points, {} opening{},", outline.len() + holes.iter().map(Vec::len).sum::<usize>(), holes.len(), if holes.len() == 1 { "" } else { "s" }),
+            _ => format!("{} points", pts.len()),
+        }));
+        if let Some(edge) = c.edge(w.get::<FloorEdge>(e)) {
+            rows.push(view::entered(path, "edge", &edge, |s| s.clone()));
+        }
         if let Some(o) = &c.offset {
             rows.push(view::length(path, "offset", o));
         }

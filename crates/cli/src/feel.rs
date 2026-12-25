@@ -10,6 +10,7 @@
 //! Every one goes by `buildos_world::editing`: `try` is `try_change`, and says what the real verb would, in the words it
 //! would; nothing is written to the file.
 
+use buildos_world::name::WORD;
 use std::io::Write as _;
 
 use buildos_world::components::Node;
@@ -247,7 +248,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
     let (mut job, _) = file::load(&text).map_err(|e| format!("{path}: {e}"))?;
     match cmd {
         "find" => {
-            let [_, _, words] = args else { return Err("find takes a job and the words to find: buildos find <job> \"lav\"".into()) };
+            let [_, _, words] = args else { return Err(format!("find takes a job and the words to find: {WORD} find <job> \"lav\"")) };
             let found = ed::find_in_job(&mut job, words);
             if found.is_empty() {
                 say!("{}", ed::nothing_said(words));
@@ -260,7 +261,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
             Ok(())
         }
         "try" => {
-            let verb = args.get(2).ok_or("try takes a verb and what it takes: buildos try <job> wall <level> <type> --points ...")?;
+            let verb = args.get(2).ok_or_else(|| format!("try takes a verb and what it takes: {WORD} try <job> wall <level> <type> --points ..."))?;
             // Every other verb that makes or takes away a thing is tried on a copy of the job, and says what the verb says; the file is not touched.
             if matches!(verb.as_str(), "level" | "storey" | "type" | "system" | "footing" | "low-slope" | "drains" | "mark" | "floor" | "room" | "room-line" | "beam" | "post" | "pad" | "remove" | "split" | "fitting" | "connect" | "cabinets") {
                 return try_on_a_copy(path, &text, verb, &args[3..]);
@@ -345,7 +346,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
 
 /// A verb tried on a copy of the job: the reply the verb gives, or the refusal it gives, and the file as it was.
 fn try_on_a_copy(path: &str, text: &str, verb: &str, rest: &[String]) -> Result<(), String> {
-    let dir = std::env::temp_dir().join(format!("buildos-try-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("{WORD}-try-{}", std::process::id()));
     std::fs::create_dir_all(&dir).map_err(|e| format!("cannot make room to try it in: {e}"))?;
     let name = std::path::Path::new(path).file_name().map(|n| n.to_owned()).unwrap_or_else(|| "job.json".into());
     let copy = dir.join(name);

@@ -7,31 +7,53 @@ use super::*;
 pub enum FloorBy<'a> {
     /// The outline the storey's walls enclose.
     Walls,
+    /// An outline of the storey's walls, as asked for.
+    WallsAs(ByWalls<'a>),
     /// Its corners, in feet on the plan.
     Points(&'a [P2]),
 }
 
-/// How the source of a slab laid out from its walls begins: what its area and edge are worked to.
-pub const TO_THE_OUTSIDE: &str = "the outside face of the walls on";
+/// What is asked of a floor laid by its walls (call 460 points 2, 4 and 5).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ByWalls<'a> {
+    /// The outline this point is in; the largest where none is given.
+    pub at: Option<P2>,
+    /// A point in each closed space the floor is left open over.
+    pub open: &'a [P2],
+    /// The line of the walls it goes to, as a person said it; its type's words decide where none is.
+    pub edge: Option<&'a str>,
+}
 
-/// The thickest an unnamed floor of the lowest level can be and still be taken as a slab, in feet.
-/// A slab on grade is 4 to 6 in; a floor on joists is thicker than its joists, the least of them 2x6 under a subfloor.
-const SLAB_AT_MOST_FT: f64 = 0.5;
+pub use crate::building::TO_THE_OUTSIDE;
+use crate::building::{floor_rings, in_ring, inside_point, to_the, ClosedSpace, FloorEdge, FloorOutline, CENTER_LINES, NOW_TAKES_IN, NO_LONGER_ENCLOSED, OUTSIDE_FACE, TO_THE_CENTERS};
 
-/// Whether a floor of this type on this storey is a slab on grade. What its type is called, or is priced as, says
-/// so: "framed", "framing", "joist" or "truss" is a framed floor; "slab" or "on grade" is a slab. Where neither is said, a floor of
-/// the lowest level no more than 6 in thick is a slab.
-fn on_grade(job: &mut Job, storey: &str, type_path: &str) -> bool {
-    let Some(e) = job.find(type_path) else { return false };
+/// What a floor type is called and what it is priced as: the words that decide the line of the walls its floors go to.
+fn type_words(job: &mut Job, type_path: &str) -> String {
+    let Some(e) = job.find(type_path) else { return String::new() };
     let called = job.world.get::<Node>(e).map(|n| n.name.clone()).unwrap_or_default();
-    let Some(t) = job.world.get::<crate::FloorType>(e) else { return false };
-    let said = format!("{called} {}", t.priced_as.clone().unwrap_or_default()).to_lowercase();
-    let says = |words: &[&str]| words.iter().any(|w| said.contains(w));
-    if says(&["framed", "framing", "joist", "truss"]) {
-        return false;
-    }
-    let thin = t.thickness.feet().is_some_and(|x| x <= SLAB_AT_MOST_FT + 1.0e-9);
-    says(&["slab", "on grade"]) || (thin && building::planset::levels_from_the_lowest(job).first().is_some_and(|l| l == storey))
+    let priced = job.world.get::<crate::FloorType>(e).and_then(|t| t.priced_as.clone()).unwrap_or_default();
+    format!("{called} / {priced}")
+}
+
+/// The line of its walls a floor goes to by the words of its type (call 460 point 2): a slab, concrete, a mat, anything
+/// on grade or a garage floor to their outside face; anything else to their center lines.
+fn edge_by_words(words: &str) -> &'static str {
+    let low: String = words.to_lowercase().chars().map(|c| if c.is_alphanumeric() { c } else { ' ' }).collect();
+    let words: Vec<&str> = low.split_whitespace().collect();
+    let slab = words.iter().any(|w| matches!(*w, "slab" | "slabs" | "concrete" | "mat" | "mats")) || words.windows(2).any(|w| matches!(w, ["on", "grade"] | ["garage", "floor" | "floors"]));
+    if slab { OUTSIDE_FACE } else { CENTER_LINES }
+}
+
+/// Whether the words of a floor's type, or of what it is priced as, say it lies on the ground wherever its level is.
+pub fn on_grade_by_words(words: &str) -> bool {
+    let low: String = words.to_lowercase().chars().map(|c| if c.is_alphanumeric() { c } else { ' ' }).collect();
+    let words: Vec<&str> = low.split_whitespace().collect();
+    words.iter().any(|w| matches!(*w, "mat" | "mats")) || words.windows(2).any(|w| matches!(w, ["on", "grade"] | ["garage", "floor" | "floors"]))
+}
+
+/// Whether a floor type is a slab's, by the same words that take its floors to the outside of the walls.
+pub fn slab_by_words(words: &str) -> bool {
+    edge_by_words(words) == OUTSIDE_FACE
 }
 
 /// What `floor` made, and what whoever asked for it should know.
@@ -39,52 +61,183 @@ fn on_grade(job: &mut Job, storey: &str, type_path: &str) -> bool {
 pub struct Floored {
     pub path: String,
     pub notes: Vec<String>,
+    /// Its area in SF, its edge in LF, and the line of the walls it goes to: "796.25 SF, 114 LF, to the outside face of the walls".
+    pub said: String,
+    /// A point in each other outline of the walls that has no floor yet.
+    pub others: Vec<P2>,
+}
+
+fn point_said(p: P2) -> String {
+    let tenth = |x: f64| crate::view::num((x * 10.0).round() / 10.0);
+    format!("{},{}", tenth(p[0]), tenth(p[1]))
+}
+
+/// To the hundredth, with no noughts after it: "1,090.25", "114.5", "114".
+fn short(x: f64) -> String {
+    crate::view::figure2(x).trim_end_matches('0').trim_end_matches('.').to_string()
+}
+
+fn sf(x: f64) -> String {
+    format!("{} SF", short(x))
+}
+
+fn lf(x: f64) -> String {
+    format!("{} LF", short(x))
+}
+
+/// Names in a list: "wall 5, wall 6 and wall 7".
+fn list(names: &[String]) -> String {
+    match names {
+        [] => String::new(),
+        [one] => one.clone(),
+        [most @ .., last] => format!("{} and {last}", most.join(", ")),
+    }
+}
+
+fn called(job: &mut Job, path: &str) -> String {
+    job.find(path).and_then(|e| job.world.get::<Node>(e)).map(|n| n.name.clone()).unwrap_or_else(|| path.to_string())
+}
+
+/// The outline of a floor to a line of its walls, less the spaces left open.
+fn laid(found: &FloorOutline, edge: &str, open: &[&ClosedSpace]) -> Option<Vec<P2>> {
+    let outside = edge == OUTSIDE_FACE;
+    let holes: Vec<Vec<P2>> = open.iter().map(|s| if outside { s.inside.clone() } else { s.boundary.clone() }).collect();
+    let outline = if outside { &found.outside } else { &found.boundary };
+    if holes.is_empty() { Some(outline.clone()) } else { building::with_holes(outline, &holes) }
+}
+
+/// The smallest closed space of an outline that a point is in.
+fn space_at(found: &FloorOutline, p: P2) -> Option<&ClosedSpace> {
+    found.spaces.iter().filter(|s| s.holds(p)).min_by(|a, b| a.area().total_cmp(&b.area()))
+}
+
+/// What to say of the walls that run on past a floor (call 460 point 6): "wall 1 and wall 3 run on 12 ft past the floor".
+fn run_on_said(job: &mut Job, storey: &str, boundary: &[P2]) -> Vec<String> {
+    let mut by: Vec<(String, Vec<String>)> = Vec::new();
+    for (name, far) in building::walls_past(job, storey, boundary) {
+        let far = building::ft_in_said(far);
+        match by.iter_mut().find(|(f, _)| *f == far) {
+            Some((_, names)) => names.push(name),
+            None => by.push((far, vec![name])),
+        }
+    }
+    by.into_iter().map(|(far, names)| format!("{} {} on {far} past the floor: if the floor should reach the end of {}, a wall is missing there", list(&names), if names.len() == 1 { "runs" } else { "run" }, if names.len() == 1 { "it" } else { "them" })).collect()
+}
+
+/// What to say of the closed spaces of a floor with no room in them. On a level with no room drawn yet, only of those
+/// that stand clear of its outside walls: every room of a house not named yet is no news.
+fn roomless_said(job: &mut Job, found: &FloorOutline, open: &[&ClosedSpace], rooms: bool) -> Vec<String> {
+    let bare: Vec<&ClosedSpace> = found.spaces.iter().filter(|s| s.roomless && (rooms || !s.on_the_outline) && !open.contains(s)).collect();
+    if bare.len() > 3 {
+        return vec![format!("{} closed spaces in it have no room, {} in all: they are in the floor", bare.len(), sf(bare.iter().map(|s| s.area()).sum()))];
+    }
+    bare.iter()
+        .map(|s| {
+            let names: Vec<String> = s.walls.iter().map(|w| called(job, w)).collect();
+            format!("{} inside {} has no room: it is in the floor", sf(s.area()), list(&names))
+        })
+        .collect()
 }
 
 /// A floor of a type on a storey (BIMCraft `floor`, `commands.rs:7556`): by its corners,
 /// or by the outline the storey's walls enclose. By its walls it is no surer than the
-/// least sure of them, and its source says it is their outline. A slab on grade by its walls
-/// is to their outside face (DECISIONS.md call 455); a framed floor, to their center lines. A
-/// floor on an outline a floor of the storey already has is refused, whichever of the two lines
-/// of the walls each is to: it would be counted twice.
+/// least sure of them, its source says it is their outline, and it is worked again when they
+/// change (`follow_their_walls`). Its type's words decide which line of the walls it goes to
+/// unless a person says (calls 455, 460). A floor on an outline a floor of the storey already has
+/// is refused, whichever of the two lines of the walls each is to: it would be counted twice.
 pub fn floor(job: &mut Job, storey: &str, type_path: &str, by: FloorBy, how: Entered) -> Result<Floored, String> {
     all_or_nothing(job, |job| {
         storey_of(job, storey)?;
-        let called = job.find(storey).and_then(|e| job.world.get::<Node>(e).map(|n| n.name.clone())).unwrap_or_else(|| storey.to_string());
+        let level = called(job, storey);
         if job.find(type_path).and_then(|e| job.world.get::<crate::FloorType>(e)).is_none() {
             return Err(format!("{type_path} is not a floor type"));
         }
-        let mut notes = Vec::new();
-        let boundary = match by {
-            FloorBy::Points(points) => {
+        let (mut notes, mut others, mut edge_set) = (Vec::new(), Vec::new(), None);
+        let asked = match by {
+            FloorBy::Points(_) => None,
+            FloorBy::Walls => Some(ByWalls::default()),
+            FloorBy::WallsAs(asked) => Some(asked),
+        };
+        let boundary = match (asked, by) {
+            (Some(asked), _) => {
+                let all = building::floor_outlines(job, storey)?;
+                let found = match asked.at {
+                    _ if all.is_empty() => {
+                        let gap = building::nearest_gap(job, storey).map(|(a, b, far)| format!(" ({a} and {b} come nearest to closing, {} apart)", building::ft_in_said(far))).unwrap_or_default();
+                        return Err(format!("no walls enclose an area on {level}{gap}: draw the walls round the floor first, or give the floor by its corners"));
+                    }
+                    None => &all[0],
+                    Some(p) => all.iter().find(|o| in_ring(&o.boundary, p) || in_ring(&o.outside, p)).ok_or_else(|| format!("no walls enclose {} on {level}", point_said(p)))?,
+                };
+                let edge = match asked.edge {
+                    Some(word) => {
+                        let edge = FloorEdge::read(word)?;
+                        edge_set = Some(FloorEdge(Val::known(edge.to_string(), "", how.source)));
+                        edge
+                    }
+                    None => edge_by_words(&type_words(job, type_path)),
+                };
+                let mut open: Vec<&ClosedSpace> = Vec::new();
+                for p in asked.open {
+                    let space = space_at(found, *p).ok_or_else(|| format!("no walls close round {} inside this floor", point_said(*p)))?;
+                    if edge == CENTER_LINES && space.on_the_outline {
+                        return Err(format!("the space at {} is along the floor's edge, and a floor to the center lines of the walls cannot be left open there: give the floor by its corners", point_said(*p)));
+                    }
+                    if !open.contains(&space) {
+                        open.push(space);
+                    }
+                }
+                if !open.is_empty() && found.spaces.iter().filter(|s| !s.free).all(|s| open.contains(&s)) {
+                    return Err("that leaves nothing of the floor: the space is all its walls close round".into());
+                }
+                if found.courtyards > open.iter().filter(|s| s.free).count() {
+                    let left: Vec<&ClosedSpace> = found.spaces.iter().filter(|s| s.free && s.roomless && !open.contains(s)).collect();
+                    let which: Vec<String> = left.iter().map(|s| format!("{}{}", sf(s.area()), inside_point(&s.inside).map(|p| format!(" at {}", point_said(p))).unwrap_or_default())).collect();
+                    let one = found.courtyards == 1;
+                    return Err(format!(
+                        "the walls on {level} enclose {} inside the floor's outline, {} with no room in {}: leave {} open, draw a room there, or give the floor by its corners",
+                        if one { "a courtyard".to_string() } else { format!("{} courtyards", found.courtyards) },
+                        list(&which),
+                        if one { "it" } else { "them" },
+                        if one { "it" } else { "them" }
+                    ));
+                }
+                let rooms = {
+                    let mut q = job.world.query::<(&Node, &crate::Room)>();
+                    q.iter(&job.world).any(|(n, _)| n.parent.as_deref() == Some(storey))
+                };
+                notes.extend(roomless_said(job, found, &open, rooms));
+                notes.extend(run_on_said(job, storey, &found.boundary));
+                if asked.at.is_none() {
+                    let floors: Vec<Vec<P2>> = floors_on(job, storey).into_iter().map(|(_, ring, _)| ring).collect();
+                    others = all.iter().skip(1).filter_map(|o| inside_point(&o.boundary)).filter(|p| !floors.iter().any(|f| in_ring(f, *p))).collect();
+                    if !others.is_empty() {
+                        notes.push(format!("the walls on {level} enclose {} apart from this one, and this floor is the largest only: each of the others is a floor of its own", if others.len() == 1 { "another outline".to_string() } else { format!("{} other outlines", others.len()) }));
+                    }
+                }
+                let outline = laid(found, edge, &open).ok_or("the spaces left open meet each other or the floor's edge: give the floor by its corners")?;
+                let sure = open.iter().map(|s| s.status).fold(how.status.max(found.status), Status::max);
+                Val { value: Some(outline), unit: "ft".into(), status: sure, source: format!("{} {level} ({})", if edge == OUTSIDE_FACE { TO_THE_OUTSIDE } else { TO_THE_CENTERS }, how.source) }
+            }
+            (None, FloorBy::Points(points)) => {
                 if points.len() < 3 {
                     return Err("a floor's outline has at least three corners".into());
                 }
+                if let Some(fault) = crate::geom::outline_fault(points) {
+                    return Err(format!("the new floor boundary: {fault}"));
+                }
                 how.val(points.to_vec(), "ft")
             }
-            FloorBy::Walls => {
-                let found = building::floor_outline(job, storey)?.ok_or_else(|| format!("no walls enclose an area on {called}: draw the walls round the floor first, or give the floor by its corners"))?;
-                if found.courtyards > 0 {
-                    return Err(format!(
-                        "the walls on {called} enclose {} inside the floor's outline, and a floor here has no hole yet: give the floor by its corners, round {}",
-                        if found.courtyards == 1 { "a courtyard".to_string() } else { format!("{} courtyards", found.courtyards) },
-                        if found.courtyards == 1 { "it" } else { "them" }
-                    ));
-                }
-                if found.others > 0 {
-                    notes.push(format!("the walls on {called} enclose {} apart from this one, and this floor is the largest only: each of the others is a floor of its own, given by its corners", if found.others == 1 { "another outline".to_string() } else { format!("{} other outlines", found.others) }));
-                }
-                let (outline, to) = if on_grade(job, storey, type_path) { (found.outside, TO_THE_OUTSIDE) } else { (found.boundary, "the outline of the walls on") };
-                Val { value: Some(outline), unit: "ft".into(), status: how.status.max(found.status), source: format!("{to} {called} ({})", how.source) }
-            }
+            (None, _) => return Err("a floor is given by its walls or by its corners".into()),
         };
         // A floor already on this very outline.
         let same = |a: &[P2], b: &[P2]| a.len() == b.len() && (0..a.len()).any(|shift| (0..a.len()).all(|i| (a[i][0] - b[(i + shift) % b.len()][0]).abs() < 1.0e-3 && (a[i][1] - b[(i + shift) % b.len()][1]).abs() < 1.0e-3));
         let mut mine = vec![boundary.value.clone().unwrap_or_default()];
         // One floor of the walls is on their center lines or their outside face: the two are one floor.
-        if let Ok(Some(walls)) = building::floor_outline(job, storey) {
+        for walls in building::floor_outlines(job, storey).unwrap_or_default() {
             if same(&walls.boundary, &mine[0]) || same(&walls.outside, &mine[0]) {
                 mine.extend([walls.boundary, walls.outside]);
+                break;
             }
         }
         let there = {
@@ -92,15 +245,327 @@ pub fn floor(job: &mut Job, storey: &str, type_path: &str, by: FloorBy, how: Ent
             q.iter(&job.world).find(|(n, f)| n.parent.as_deref() == Some(storey) && f.boundary_ft().is_some_and(|b| mine.iter().any(|m| same(&b, m)))).map(|(n, _)| n.name.clone())
         };
         if let Some(there) = there {
-            return Err(format!("{there} is already on this outline on {called}: a second floor there would be counted twice"));
+            return Err(format!("{there} is already on this outline on {level}: a second floor there would be counted twice"));
         }
         let floor = crate::Floor { type_name: how.path(type_path), boundary, offset: None };
         let path = add_numbered(job, storey, Kind::Floor)?;
         building::check_floor(&path, Kind::Floor, &floor)?;
+        let said = figures_said(&floor);
         job.put(&path, floor)?;
+        if let Some(edge) = edge_set {
+            job.put(&path, edge)?;
+        }
         price_as_drawn(job, &path)?;
-        Ok(Floored { path, notes })
+        Ok(Floored { path, notes, said, others })
     })
+}
+
+/// "796.25 SF, 114 LF, to the outside face of the walls".
+fn figures_said(floor: &crate::Floor) -> String {
+    let (area, edge) = floor.area_and_edge().unwrap_or((0.0, 0.0));
+    format!("{}, {}{}", sf(area), lf(edge), floor.edge_said().map(|to| format!(", {to}")).unwrap_or_default())
+}
+
+/// Each floor of a storey laid by its walls, by name, with its figures and the line of the walls they are to.
+pub fn floors_by_walls_said(job: &mut Job, storey: &str) -> Vec<(String, String)> {
+    let mut q = job.world.query::<(&Node, &crate::Floor)>();
+    let mut out: Vec<(String, String, String)> = q.iter(&job.world).filter(|(n, f)| n.parent.as_deref() == Some(storey) && f.follows()).map(|(n, f)| (n.path.clone(), n.name.clone(), figures_said(f))).collect();
+    out.sort();
+    out.into_iter().map(|(_, name, said)| (name, said)).collect()
+}
+
+/// Every floor of a storey with an outline: its path, the outline in feet, and whether it comes down.
+fn floors_on(job: &mut Job, storey: &str) -> Vec<(String, Vec<P2>, bool)> {
+    let gone = crate::components::demolished(&mut job.world);
+    let mut q = job.world.query::<(&Node, &crate::Floor)>();
+    let mut out: Vec<(String, Vec<P2>, bool)> = q.iter(&job.world).filter(|(n, _)| n.parent.as_deref() == Some(storey)).filter_map(|(n, f)| Some((n.path.clone(), f.boundary_ft()?, gone.contains(&n.path)))).collect();
+    out.sort_by(|a, b| a.0.cmp(&b.0));
+    out
+}
+
+/// A floor laid by its walls, as its walls have it at one moment.
+struct Stands {
+    ring: Vec<P2>,
+    status: Status,
+    /// The walls its outline runs along, and those round each space left open in it.
+    walls: Vec<String>,
+    open: Vec<Vec<String>>,
+    /// The spaces that were left open and are closed off no longer: back in the floor.
+    filled: usize,
+    /// The walls' center lines round it.
+    boundary: Vec<P2>,
+}
+
+/// One floor laid by its walls, before an edit.
+pub(super) struct ByItsWalls {
+    path: String,
+    storey: String,
+    floor: crate::Floor,
+    edge: String,
+    words: String,
+    stands: Option<Stands>,
+}
+
+/// The one place a floor laid by its walls is worked from them: the outline that is its own (of those with a wall it had,
+/// `walls`, the one its middle is in, or else the one with most of them), to `edge`, less what it is left open over.
+fn stands_by(job: &mut Job, storey: &str, floor: &crate::Floor, edge: &str, before: Option<&Stands>) -> Option<Stands> {
+    let ring = floor.boundary_ft()?;
+    let (outline, holes) = floor_rings(&ring)?;
+    let middle = inside_point(&outline)?;
+    let all = building::floor_outlines(job, storey).ok()?;
+    let had: &[String] = before.map(|b| b.walls.as_slice()).unwrap_or(&[]);
+    let shared = |o: &FloorOutline| o.walls.iter().filter(|w| had.contains(w)).count();
+    let holds = |o: &FloorOutline| in_ring(&o.boundary, middle);
+    let found = all.iter().filter(|o| if had.is_empty() { holds(o) } else { shared(o) > 0 }).max_by_key(|o| (holds(o), shared(o)))?;
+    let (mut open, mut filled): (Vec<&ClosedSpace>, usize) = (Vec::new(), 0);
+    for (n, hole) in holes.iter().enumerate() {
+        // The walls it had round it before the edit; none yet when the floor is first read.
+        let theirs = before.and_then(|b| b.open.get(n));
+        let of_theirs = |s: &ClosedSpace| theirs.map_or(s.walls.len(), |w| s.walls.iter().filter(|x| w.contains(x)).count());
+        // The space its middle is in, or else the one with its walls; at least half its walls, for with one of them taken
+        // out what is left round the middle is the rest of the house.
+        let still = |s: &&ClosedSpace| of_theirs(s) * 2 >= s.walls.len();
+        let at = inside_point(hole).and_then(|p| space_at(found, p)).filter(still);
+        match at.or_else(|| found.spaces.iter().filter(still).filter(|s| theirs.is_some() && of_theirs(s) > 2).max_by_key(|s| of_theirs(s))) {
+            Some(s) if !open.contains(&s) => open.push(s),
+            _ => filled += 1,
+        }
+    }
+    let status = open.iter().map(|s| s.status).fold(found.status, Status::max);
+    let ring = laid(found, edge, &open)?;
+    if crate::geom::outline_fault(&ring).is_some() && floor_rings(&ring).is_none() {
+        return None;
+    }
+    Some(Stands { ring, status, walls: found.walls.clone(), open: open.iter().map(|s| s.walls.clone()).collect(), filled, boundary: found.boundary.clone() })
+}
+
+/// Every floor laid by its walls, with what its walls make of it now: taken before an edit.
+pub(super) fn by_their_walls(job: &mut Job) -> Vec<ByItsWalls> {
+    let mut floors: Vec<(String, String, crate::Floor, Option<FloorEdge>)> = {
+        let mut q = job.world.query::<(&Node, &crate::Floor, Option<&FloorEdge>)>();
+        q.iter(&job.world).filter(|(_, f, _)| f.follows()).filter_map(|(n, f, e)| Some((n.path.clone(), n.parent.clone()?, f.clone(), e.cloned()))).collect()
+    };
+    floors.sort_by(|a, b| a.0.cmp(&b.0));
+    floors
+        .into_iter()
+        .map(|(path, storey, floor, said)| {
+            let edge = floor.edge(said.as_ref()).and_then(|e| e.value).unwrap_or_else(|| CENTER_LINES.to_string());
+            let words = floor.type_name.value.clone().map(|t| type_words(job, &t)).unwrap_or_default();
+            let stands = stands_by(job, &storey, &floor, &edge, None);
+            ByItsWalls { path, storey, floor, edge, words, stands }
+        })
+        .collect()
+}
+
+/// Each floor its walls close round, with every wall its area and its edge are worked from, and how sure they are: what is
+/// measured on site in place of the floor's own boundary (call 460 point 1).
+pub fn floors_on_their_walls(job: &mut Job) -> std::collections::BTreeMap<String, (Vec<String>, Status)> {
+    by_their_walls(job)
+        .into_iter()
+        .filter(|f| f.floor.enclosed())
+        .filter_map(|f| {
+            let stands = f.stands?;
+            let mut walls = stands.walls;
+            walls.extend(stands.open.into_iter().flatten());
+            Some((f.path, (walls, stands.status)))
+        })
+        .collect()
+}
+
+/// What became of a floor when its walls, or the line of them it goes to, changed.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FloorFollowed {
+    pub path: String,
+    /// "floor 1", with its level where the job has several.
+    pub name: String,
+    /// Its area in SF, its edge in LF, how sure they are and the line of the walls they are to, before and now.
+    pub before: (f64, f64, Status, String),
+    pub now: (f64, f64, Status, String),
+    /// Why it was left on its last outline, where it was.
+    pub left: Option<String>,
+    /// What else to say of it.
+    pub notes: Vec<String>,
+}
+
+impl FloorFollowed {
+    /// What a person is told, a line each.
+    pub fn said(&self) -> Vec<String> {
+        let (b, n) = (&self.before, &self.now);
+        let sure = match n.2 {
+            _ if n.2 == b.2 => "",
+            Status::Known => ", now Known",
+            Status::Assumed => ", now Assumed",
+            Status::Unknown => ", now Unknown",
+        };
+        let moved = (b.0 - n.0).abs() > 0.004 || (b.1 - n.1).abs() > 0.004;
+        let first = match &self.left {
+            Some(why) => format!("{}: {why}; it keeps its last outline, {}, {}{sure}", self.name, sf(n.0), lf(n.1)),
+            None if b.3 != n.3 => format!("{} is now {}: {} and {} before, {} and {} now{sure}", self.name, to_the(&n.3), sf(b.0), lf(b.1), sf(n.0), lf(n.1)),
+            None if moved => format!("{} follows its walls: {} and {} before, {} and {} now, {}{sure}", self.name, sf(b.0), lf(b.1), sf(n.0), lf(n.1), to_the(&n.3)),
+            None => format!("{} follows its walls: {}, {}, {}{sure}", self.name, sf(n.0), lf(n.1), to_the(&n.3)),
+        };
+        std::iter::once(first).chain(self.notes.iter().cloned()).collect()
+    }
+}
+
+/// The floors that followed their walls since this was last asked for, kept beside the job and in no file.
+#[derive(bevy_ecs::prelude::Resource, Default)]
+struct Followed(Vec<FloorFollowed>);
+
+/// Takes what is to be said of the floors that followed their walls since it was last taken.
+pub fn floors_followed(job: &mut Job) -> Vec<FloorFollowed> {
+    job.world.remove_resource::<Followed>().map(|f| f.0).unwrap_or_default()
+}
+
+/// The same as sentences.
+pub fn floors_followed_said(job: &mut Job) -> Vec<String> {
+    floors_followed(job).iter().flat_map(|f| f.said()).collect()
+}
+
+/// After an edit: each floor laid by its walls is worked again where its walls no longer make of it what they made
+/// before, or the line of them it goes to is another (call 460 points 1 and 2). An edit that changes neither leaves it as it
+/// lies. Where its walls no longer close round it, or now close round another floor too, it keeps its last outline,
+/// Assumed, and says why.
+pub(super) fn follow_their_walls(job: &mut Job, before: Vec<ByItsWalls>) -> Result<(), String> {
+    struct Now {
+        was: ByItsWalls,
+        floor: crate::Floor,
+        edge: String,
+        drop_edge: bool,
+        stands: Option<Stands>,
+    }
+    let mut again: Vec<Now> = Vec::new();
+    for was in before {
+        let Some(e) = job.find(&was.path) else { continue };
+        let Some(floor) = job.world.get::<crate::Floor>(e).cloned().filter(|f| f.follows()) else { continue };
+        let said = job.world.get::<FloorEdge>(e).cloned();
+        let mut edge = floor.edge(said.as_ref()).and_then(|e| e.value).unwrap_or_else(|| was.edge.clone());
+        let words = floor.type_name.value.clone().map(|t| type_words(job, &t)).unwrap_or_default();
+        let mut drop_edge = false;
+        if words != was.words && !said.as_ref().is_some_and(|s| s.0.status == Status::Known) && edge_by_words(&words) != edge {
+            edge = edge_by_words(&words).to_string();
+            drop_edge = said.is_some();
+        }
+        let stands = stands_by(job, &was.storey, &floor, &edge, was.stands.as_ref());
+        let same = edge == was.edge
+            && floor.enclosed()
+            && match (&was.stands, &stands) {
+                (None, None) => true,
+                (Some(a), Some(b)) => a.ring == b.ring && a.status == b.status,
+                _ => false,
+            };
+        if !same {
+            again.push(Now { was, floor, edge, drop_edge, stands });
+        }
+    }
+    if again.is_empty() {
+        return Ok(());
+    }
+    let several = job.world.query::<&Level>().iter(&job.world).count() > 1;
+    let rings: Vec<(String, Vec<P2>)> = again.iter().filter_map(|n| Some((n.was.path.clone(), n.stands.as_ref()?.ring.clone()))).collect();
+    for Now { was, floor, edge, drop_edge, stands } in again {
+        let old = floor.boundary_ft().unwrap_or_default();
+        // Another floor of the level it would now lie over, and did not before.
+        let there = floors_on(job, &was.storey);
+        let mine_gone = there.iter().find(|f| f.0 == was.path).is_some_and(|f| f.2);
+        let over = stands.as_ref().and_then(|s| {
+            there.iter().filter(|f| f.0 != was.path && f.2 == mine_gone).find(|f| {
+                let theirs = rings.iter().find(|r| r.0 == f.0).map(|r| &r.1).unwrap_or(&f.1);
+                building::rings_overlap(&s.ring, theirs) && !building::rings_overlap(&old, &f.1)
+            })
+        });
+        let over = over.map(|f| f.0.clone()).map(|p| called(job, &p));
+        let mut source = floor.boundary.source.clone();
+        for mark in [NO_LONGER_ENCLOSED, NOW_TAKES_IN] {
+            if let Some(at) = source.find(mark) {
+                source.truncate(at);
+            }
+        }
+        let mut new = floor.clone();
+        let mut notes = Vec::new();
+        let (left, now_edge) = match (stands, over) {
+            (Some(s), None) => {
+                // The words it begins with say the line it is to.
+                for mark in [TO_THE_OUTSIDE, TO_THE_CENTERS] {
+                    if let Some(rest) = source.strip_prefix(mark) {
+                        source = format!("{}{rest}", if edge == OUTSIDE_FACE { TO_THE_OUTSIDE } else { TO_THE_CENTERS });
+                        break;
+                    }
+                }
+                if s.filled > 0 {
+                    notes.push(format!("the walls no longer close round {} left open in it: {} in the floor again", if s.filled == 1 { "the space" } else { "the spaces" }, if s.filled == 1 { "it is" } else { "they are" }));
+                }
+                let status = s.status;
+                if crate::geom::plan_area(&s.ring) < crate::geom::plan_area(&old) - 0.004 {
+                    notes.extend(run_on_said(job, &was.storey, &s.boundary));
+                }
+                new.boundary = Val { value: Some(s.ring), unit: "ft".into(), status, source };
+                (None, edge.clone())
+            }
+            (stands, over) => {
+                let mark = match &over {
+                    Some(name) if stands.is_some() => format!("{NOW_TAKES_IN}{name}"),
+                    _ => NO_LONGER_ENCLOSED.to_string(),
+                };
+                new.boundary.status = Status::Assumed.max(floor.boundary.status);
+                new.boundary.source = format!("{source}{mark}");
+                (Some(mark.trim_start_matches("; ").to_string()), if floor.boundary.source.starts_with(TO_THE_OUTSIDE) { OUTSIDE_FACE } else { CENTER_LINES }.to_string())
+            }
+        };
+        if new.boundary == floor.boundary {
+            continue;
+        }
+        building::check_floor(&was.path, Kind::Floor, &new)?;
+        let figures = |f: &crate::Floor, edge: &str| {
+            let (area, round) = f.area_and_edge().unwrap_or((0.0, 0.0));
+            (area, round, f.boundary.status, edge.to_string())
+        };
+        let mut name = called(job, &was.path);
+        if several {
+            name = format!("{name} on {}", called(job, &was.storey));
+        }
+        let mut done = FloorFollowed { path: was.path.clone(), name, before: figures(&was.floor, &was.edge), now: figures(&new, &now_edge), left, notes };
+        job.put(&was.path, new)?;
+        if drop_edge {
+            if let Some(e) = job.find(&was.path) {
+                job.world.entity_mut(e).remove::<FloorEdge>();
+            }
+        }
+        let mut all = job.world.remove_resource::<Followed>().unwrap_or_default();
+        if let Some(at) = all.0.iter().position(|f| f.path == done.path) {
+            done.before = all.0.remove(at).before;
+        }
+        all.0.push(done);
+        job.world.insert_resource(all);
+    }
+    Ok(())
+}
+
+/// Which line of its walls a floor is measured to, said by a person: the floor is worked again to it (call 460 point 2).
+/// What to tell them.
+pub fn floor_edge(job: &mut Job, path: &str, word: &str, how: Entered) -> Result<Vec<String>, String> {
+    let edge = FloorEdge::read(word)?;
+    floors_followed(job);
+    let name = called(job, path);
+    all_or_nothing(job, |job| {
+        let e = job.find(path).ok_or_else(|| format!("no element {path}"))?;
+        let floor = job.world.get::<crate::Floor>(e).ok_or_else(|| format!("{name} is not a floor"))?;
+        if !floor.follows() {
+            return Err(format!("{name} is given by its corners, not laid by its walls: it is measured to the corners it has"));
+        }
+        if !floor.enclosed() && floor.edge_said() != Some(to_the(edge)) {
+            return Err(format!("the walls of {name} do not close round it, so it cannot be laid again: draw the wall that is missing first"));
+        }
+        let said = FloorEdge(how.val(edge.to_string(), ""));
+        building::check_floor_edge(path, Kind::Floor, &said)?;
+        job.put(path, said)
+    })?;
+    let said = floors_followed_said(job);
+    if !said.is_empty() {
+        return Ok(said);
+    }
+    let floor = job.find(path).and_then(|e| job.world.get::<crate::Floor>(e)).map(figures_said).unwrap_or_default();
+    Ok(vec![format!("{name}: {floor}, as it was")])
 }
 
 /// A room: a point inside it (in feet). Its boundary is found from the walls round the

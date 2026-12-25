@@ -1,5 +1,4 @@
 use super::*;
-
 pub const ASSEMBLY_HEADINGS: [&str; 28] = [
     "Assembly",
     "Goes on",
@@ -115,7 +114,7 @@ pub(super) fn rate_in(cell: &str, status: Status, source: &str) -> Result<Val<f6
     // Read as every other price is read (J17A-17): a comma is a thousands mark or the
     // figure is refused, never dropped ("$1,23" is not $123), and a price is not below zero.
     let value = if figure.trim() == "?" { None } else { Some(crate::units::parse_price(figure.trim(), unit.trim()).map_err(|why| format!("{why} (dollars for a unit, like $4.25/SF)"))?) };
-    Ok(Val { value, unit: format!("$/{}", unit.trim()), status, source: source.to_string() })
+    Ok(Val { value, unit: format!("$/{}", units::unit_meant(unit)), status, source: source.to_string() })
 }
 
 pub(super) fn yes(b: bool) -> String {
@@ -199,7 +198,9 @@ pub(super) fn line_in(cells: &[String], written: Written) -> Result<(crate::comp
         None
     } else {
         let (status, source) = how(12, "order conversion")?;
-        Some(Order { unit: cell(9).to_string(), factor: figure_in(cell(10), status, &source)?, round_up: is_yes(cell(11)) })
+        let mut factor = figure_in(cell(10), status, &source)?;
+        factor.unit = units::per_meant(&factor.unit);
+        Some(Order { unit: units::unit_meant(cell(9)), factor, round_up: is_yes(cell(11)) })
     };
     let unit_cost = if cell(14).is_empty() && cell(15).is_empty() {
         CostLine::no_price_of_its_own()
@@ -300,8 +301,9 @@ pub fn assemblies_out(job: &mut Job) -> Vec<Vec<String>> {
 
 /// Two rows' word for one material agree: bought by one unit, at one price, ordered the same way.
 fn same_material(a: &Supply, b: &Supply) -> bool {
-    let order = |o: &Option<Order>| o.as_ref().map(|o| (o.unit.clone(), o.factor.value.map(f64::to_bits), o.factor.unit.clone(), o.round_up));
-    a.price.value.map(f64::to_bits) == b.price.value.map(f64::to_bits) && a.price.unit == b.price.unit && order(&a.order) == order(&b.order)
+    let meant = |per: &str| units::per_meant(per).to_lowercase();
+    let order = |o: &Option<Order>| o.as_ref().map(|o| (meant(&o.unit), o.factor.value.map(f64::to_bits), meant(&o.factor.unit), o.round_up));
+    a.price.value.map(f64::to_bits) == b.price.value.map(f64::to_bits) && meant(&a.price.unit) == meant(&b.price.unit) && order(&a.order) == order(&b.order)
 }
 
 /// A row says a material as the job has it: as `same_material`, and as sure and from the same place (call 387, N3).
@@ -348,6 +350,25 @@ fn material_said(s: &Supply, other: &Supply) -> String {
 /// A line made of a material (call 384) finds it by name in the job; where the job has none it is made from the row,
 /// and two rows that say one material is bought or priced two ways are refused, with every assembly that names it.
 pub fn assemblies_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>) -> Result<Brought, String> {
+    assemblies_read(job, rows, numbers, false)
+}
+
+/// `assemblies_in`, for the Assemblies tab of the job's own database come back (call 461 point 3): an assembly the job has
+/// and the tab writes otherwise is changed to what the tab says, under its own name, with each row's before and after said,
+/// and what is priced with it follows (`changed.rs`). A figure typed in the tab is the estimator's own (`owned`).
+pub(crate) fn assemblies_in_database(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>) -> Result<Brought, String> {
+    let Some(written) = rows.first().and_then(|head| assembly_head(head)) else { return assemblies_read(job, rows, numbers, true) };
+    // Where a line's own figures begin: after the last heading the library was written with.
+    let figures_at = match written {
+        Written::Now => 28,
+        Written::BeforeMadeOf => 27,
+        Written::BeforeDivision => 26,
+    };
+    let filled: Vec<Vec<String>> = std::iter::once(rows[0].clone()).chain(rows[1..].iter().map(|r| changed::blanks_filled(r, figures_at))).collect();
+    assemblies_read(job, &filled, numbers, true)
+}
+
+fn assemblies_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>, change: bool) -> Result<Brought, String> {
     use crate::components::{Cost, CostCode, Recipe};
     let head = rows.first().ok_or("the table is empty")?;
     let Some(written) = assembly_head(head) else {
@@ -423,7 +444,7 @@ pub fn assemblies_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usiz
                     }
                     Some((first, name, said)) if !same_material(said, supply) => {
                         let why = format!("{name:?} is {} in row {first} and {} in row {n}: one material is bought and priced one way", material_said(said, supply), material_said(supply, said));
-                        let differs = said.price.value.map(f64::to_bits) != supply.price.value.map(f64::to_bits) || said.price.unit != supply.price.unit;
+                        let differs = said.price.value.map(f64::to_bits) != supply.price.value.map(f64::to_bits) || units::per_meant(&said.price.unit) != units::per_meant(&supply.price.unit);
                         *price_two_ways.entry(key.clone()).or_default() |= differs;
                         let rows = disagree.entry(key.clone()).or_default();
                         for r in [*first, *n] {
@@ -437,7 +458,7 @@ pub fn assemblies_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usiz
             }
         }
         for (name, numbers, made) in read {
-            let (recipe, materials) = match made {
+            let (mut recipe, materials) = match made {
                 Ok(r) => r,
                 // The row at fault is named for what is wrong with it; the rest of the
                 // assembly's rows are said to be left out with it, not blamed for it.
@@ -484,12 +505,16 @@ pub fn assemblies_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usiz
                 let mut q = job.world.query::<(&Node, &Kind, Option<&Recipe>)>();
                 q.iter(&job.world).find(|(n, k, _)| **k == Kind::Condition && check::same_name(&n.name, &name)).map(|(n, _, r)| (n.path.clone(), r.cloned()))
             };
+            if change {
+                changed::owned(&mut recipe, known.as_ref().and_then(|(_, has)| has.as_ref()));
+            }
             match known {
                 Some((_, Some(has))) if has == recipe => out.same += numbers.len() - otherwise,
-                Some((path, _)) => out.not_used.extend(numbers.iter().map(|n| (*n, format!("the job already has an assembly called {name:?} ({path}) and it is not the same: it was left as it is")))),
-                None => {
+                Some((path, _)) if !change => out.not_used.extend(numbers.iter().map(|n| (*n, format!("the job already has an assembly called {name:?} ({path}) and it is not the same: it was left as it is")))),
+                known => {
                     if let Err(why) = check::recipe(&format!("the assembly {name:?}"), Kind::Condition, &recipe) {
-                        out.not_used.extend(numbers.iter().map(|n| (*n, why.clone())));
+                        // (In a database the rest of its rows are counted, not each given the one reason.)
+                        out.not_used.extend(numbers.iter().map(|n| (*n, if change && *n != numbers[0] { format!("{name}: nothing wrong with this row") } else { why.clone() })));
                         continue;
                     }
                     // What its lines are made of, where the job has none of that name: made as the row says it.
@@ -511,12 +536,18 @@ pub fn assemblies_in(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usiz
                         continue;
                     }
                     for (_, m, supply) in made_here {
-                        let path = job.add(&root, Kind::Material, &m)?;
+                        let path = crate::editing::add_named(job, &root, Kind::Material, &m)?;
                         job.put(&path, supply)?;
                         materials_added.push(m);
                     }
+                    if let Some((path, has)) = known {
+                        let done = changed::change(job, &path, has.as_ref(), &recipe).map_err(|why| format!("{name}: {why}"))?;
+                        out.same += done.same.saturating_sub(otherwise);
+                        out.done.push(done.said);
+                        continue;
+                    }
                     let count = recipe.cost.lines.len();
-                    let path = job.add(&root, Kind::Condition, &name)?;
+                    let path = crate::editing::add_named(job, &root, Kind::Condition, &name)?;
                     job.put(&path, recipe)?;
                     out.done.push(format!("{name}: added, with {count} line{}", if count == 1 { "" } else { "s" }));
                 }

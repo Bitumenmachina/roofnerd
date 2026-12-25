@@ -115,9 +115,9 @@ fn point_1_an_item_says_where_it_connects_at_its_own_sizes() {
 #[test]
 fn point_2_rows_are_kept_in_the_job_and_a_job_with_none_is_the_job_it_was() {
     // A job of one item and nothing else, as the program wrote it before this work (made with the program built from 5b8a1af:
-    // `buildos new` then `import items` of the one row below; the file is kept beside this test).
+    // `buildos new` then `import items` of the one row below; the file is kept beside this test; its header's id and author were changed to the name a new job takes: call 409).
     let before = include_str!("call211m_item_before.json");
-    let mut job = Job::new("Baseline (not a real job)", "plumbline", "2026-11-25");
+    let mut job = Job::new("Baseline (not a real job)", "buildos", "2026-11-25");
     let csv = "Item,Trade,Kind,Width,Depth,Height,How sure,Where from\nTest lavatory,15 Mechanical,fixture,24 in,18 in,34 in,Assumed,a made-up size\n";
     let rows = buildos_world::building::shape::csv_rows(csv);
     tables::items_in(&mut job, &rows, None).unwrap();
@@ -140,7 +140,8 @@ fn point_2_rows_are_kept_in_the_job_and_a_job_with_none_is_the_job_it_was() {
 }
 
 /// Step 10: the sample whole house does not move. Its saved job is byte for byte what the program wrote before (the file made by
-/// the program built from 5b8a1af has 1,106,884 bytes; FNV-1a of it is 0x4b693d4593b5857f).
+/// the program built from 5b8a1af has 1,106,884 bytes, FNV-1a 0x4b693d4593b5857f; with the header's
+/// id and author under the name a new job takes, call 409, the same file has 1,106,880 bytes, FNV-1a 0x7ec2d0551a2d0e0f).
 #[test]
 fn point_9_the_sample_house_does_not_move() {
     let mut job = sample::house_priced();
@@ -150,7 +151,7 @@ fn point_9_the_sample_house_does_not_move() {
         h ^= u64::from(b);
         h = h.wrapping_mul(0x0000_0100_0000_01b3);
     }
-    assert_eq!((text.len(), h), (1_106_884, 0x4b69_3d45_93b5_857f), "buildos sixteen is the job it was");
+    assert_eq!((text.len(), h), (1_106_880, 0x7ec2_d055_1a2d_0e0f), "buildos sixteen is the job it was");
     assert!(!text.contains("item_connections"));
 }
 

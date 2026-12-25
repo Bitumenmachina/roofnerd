@@ -51,6 +51,7 @@ export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD" JOB="$J" LAP="$LAP" BRICK="$BRICK
 keep_map() { sleep 3; cp "\$T/map.txt" "\$T/map-\$1.txt"; }
 keep_said() { cp "\$T/map.txt.said" "\$T/said-\$1.txt" 2>/dev/null || : > "\$T/said-\$1.txt"; }
 save_as() { xdotool key F2; drawn_for 3 4; cp "\$JOB" "\$T/\$1.json"; }
+bash -n "$T/steps.sh" || { echo "FAIL: this session's steps do not parse; none of them ran"; exit 3; }
 . "$T/steps.sh"
 WRAP
 chmod +x "$T/session.sh"

@@ -144,11 +144,11 @@ R="$(grep -oE 'roof-[0-9]+' <("$P" roof "$G" "Main roof" --points "-1,-1 25,-1 2
 "$P" set "$G" "$R" "edge:2" gable "${A[@]}" >/dev/null
 "$P" set "$G" "$R" "edge:4" gable "${A[@]}" >/dev/null
 "$P" export ifc "$G" "$T/gable.ifc" > "$T/gable-export.txt"
-grep -qF "'Plumbline_Roof'" "$T/gable.ifc" || { echo "FAIL: the roof carries no list of what makes it again"; exit 1; }
+grep -qF "'BuildOS_Roof'" "$T/gable.ifc" || { echo "FAIL: the roof carries no list of what makes it again"; exit 1; }
 for property in "'Outline'" "'EdgeRise'" "'EaveHeight'" "'Basis'" "IFCLABEL('gable')" "IFCLABEL('6:12')"; do
     grep -qF -- "$property" "$T/gable.ifc" || { echo "FAIL: the roof's list lacks $property"; exit 1; }
 done
-printf '    the roof carries Plumbline_Roof: Outline, EdgeRise (6:12, gable, 6:12, gable), EaveHeight, Basis\n'
+printf '    the roof carries BuildOS_Roof: Outline, EdgeRise (6:12, gable, 6:12, gable), EaveHeight, Basis\n'
 "$P" new "$T/gable2.json" "Second gable (not a real job)" >/dev/null
 "$P" import ifc "$T/gable2.json" "$T/gable.ifc" --status Assumed --source "made-up model" > "$T/gable-in.txt"
 says "$T/gable-in.txt" "1 roof"
@@ -166,7 +166,7 @@ grep -c "gable " "$T/gable1.txt" > "$T/n1"; grep -c "gable " "$T/gable2.txt" > "
 cmp -s "$T/n1" "$T/n2" || { echo "FAIL: the gable ends differ"; cat "$T/gable1.txt" "$T/gable2.txt"; exit 1; }
 printf '    the same gable ends in both\n'
 # A roof slab from a file with no such list is left out and said, as before.
-sed "s/'Plumbline_Roof'/'Somebody_Elses'/" "$T/gable.ifc" > "$T/other.ifc"
+sed "s/'BuildOS_Roof'/'Somebody_Elses'/" "$T/gable.ifc" > "$T/other.ifc"
 "$P" new "$T/other.json" "Other (not a real job)" >/dev/null
 "$P" import ifc "$T/other.json" "$T/other.ifc" --status Assumed --source "made-up model" > "$T/other-in.txt"
 says "$T/other-in.txt" "a roof with no outline of this program's in the file is not brought in"

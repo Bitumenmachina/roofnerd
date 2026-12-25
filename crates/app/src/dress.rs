@@ -255,6 +255,74 @@ fn piece_at(cuts: &[f32], total: f32, x: f32) -> (usize, f32, f32) {
     (i, x - cuts[i], end - cuts[i])
 }
 
+/// Where the joints of each course of stone fall across the repeat, in inches. Each course is
+/// slid along until no joint of it stands within 2 1/2 in of one in the course below or above
+/// (the last course lies under the first of the next repeat).
+fn stone_joints() -> Vec<Vec<f32>> {
+    let near = |a: f32, b: f32| {
+        let d = (a - b).rem_euclid(48.0);
+        d.min(48.0 - d)
+    };
+    let mut out: Vec<Vec<f32>> = Vec::new();
+    for c in 0..8 {
+        let cut = cuts(48.0, 8.0, 22.0, c, 40);
+        let beside: Vec<f32> = out.last().into_iter().chain(out.first().filter(|_| c == 7)).flatten().copied().collect();
+        let clear = |slid: &[f32]| slid.iter().flat_map(|a| beside.iter().map(move |b| near(*a, *b))).fold(48.0_f32, f32::min);
+        // The first slide that is clear, and failing that the one that is nearest to it.
+        let mut best: (f32, Vec<f32>) = (-1.0, Vec::new());
+        for step in 0..192 {
+            let mut slid: Vec<f32> = cut.iter().map(|x| (x + (c as f32 * 5.0 + step as f32 * 0.25)).rem_euclid(48.0)).collect();
+            slid.sort_by(f32::total_cmp);
+            let room = clear(&slid).min(3.0);
+            if room > best.0 {
+                best = (room, slid);
+            }
+        }
+        out.push(best.1);
+    }
+    out
+}
+
+/// The color of the caps on a roof covered as this one is: its own, a shade darker, so
+/// that the cap reads as a piece laid over the courses.
+pub fn cap_colour(roofing: Roofing, tone: Option<[u8; 3]>) -> Color {
+    let t = tone.unwrap_or_else(|| Look::of_roofing(roofing).tone());
+    let shade = |v: u8| (f32::from(v) * 0.72) as u8;
+    Color::srgb_u8(shade(t[0]), shade(t[1]), shade(t[2]))
+}
+
+/// Which of a hip cap and a ridge cap a cost line prices: (ridge, hip).
+pub fn cap_in(kind: buildos_world::Kind, description: &str, quantity: &str) -> (bool, bool) {
+    use buildos_world::Kind as K;
+    let lower = description.to_lowercase();
+    let words: Vec<&str> = lower.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect();
+    let has = |a: &str| words.iter().any(|w| *w == a || (w.strip_suffix('s') == Some(a)));
+    let (ridge, hip) = (has("ridge"), has("hip"));
+    let cap = has("cap") || (has("shingle") && (ridge || hip));
+    if !cap || buildos_world::finish::not_in_the_work(description) {
+        return (false, false);
+    }
+    match kind {
+        K::Ridge => (true, false),
+        K::Hip => (false, true),
+        // A line on the whole roof says which by its words, or by the length it is figured on.
+        K::Roof | K::RoofPlane => (ridge || (!hip && quantity.contains("ridge_length")), hip || (!ridge && quantity.contains("hip_length"))),
+        _ => (false, false),
+    }
+}
+
+/// Whether a cladding is laid in units that turn a corner onto the next wall.
+pub fn turns_the_corner(c: Cladding) -> bool {
+    matches!(c, Cladding::Brick | Cladding::Stone)
+}
+
+/// The face of brick or stone that turns a corner onto the next wall: its four corners.
+/// `x_end` is where this wall's face stops along it, `toward` is -1 at its start and 1 at its end.
+pub fn return_face(f: &Part, x_end: f32, toward: f32, half_t: f32, y: [f32; 2]) -> [Vec3; 4] {
+    let (x, front, back) = (x_end + 0.015 * toward, half_t + 0.015, half_t - 8.0 * IN);
+    [f.at(x, y[0], back), f.at(x, y[0], front), f.at(x, y[1], front), f.at(x, y[1], back)]
+}
+
 const N: usize = 512;
 
 /// The color (a share of the tone, per channel) and the height of the surface at one
@@ -331,7 +399,10 @@ fn at(look: Look, u: f32, v: f32, courses: &[Vec<f32>]) -> ([f32; 3], f32) {
                 c += 1;
             }
             let fy = y - top;
-            let (i, into, wide) = piece_at(&courses[c], 48.0, x);
+            let cut = &courses[c];
+            let i = cut.iter().rposition(|j| *j <= x).unwrap_or(cut.len() - 1);
+            let into = (x - cut[i]).rem_euclid(48.0);
+            let wide = (cut[(i + 1) % cut.len()] - cut[i]).rem_euclid(48.0);
             let joint = into.min(wide - into).min(fy).min(RISE[c] - fy);
             let face = cloud(u, v, 24, 24, 4, 41);
             if joint < 0.22 {
@@ -455,7 +526,7 @@ fn paint(look: Look, tone: [u8; 3]) -> (Image, Image) {
     let courses: Vec<Vec<f32>> = match look {
         Look::Shingle => (0..6).map(|c| cuts(w * 12.0, 3.5, 7.5, c, 20)).collect(),
         Look::Shake => (0..4).map(|c| cuts(w * 12.0, 4.0, 10.0, c, 25)).collect(),
-        Look::Stone => (0..8).map(|c| cuts(48.0, 8.0, 22.0, c, 40)).collect(),
+        Look::Stone => stone_joints(),
         Look::Asphalt => (0..8).map(|c| cuts(w * 12.0, 3.5, 9.0, c, 60)).collect(),
         _ => Vec::new(),
     };
@@ -600,6 +671,21 @@ impl Skin {
         self.quad([p(0, 0, 0), p(1, 0, 0), p(1, 0, 1), p(0, 0, 1)], -f.y, None);
         self.quad([p(0, 1, 0), p(1, 1, 0), p(1, 1, 1), p(0, 1, 1)], f.y, None);
     }
+    /// A run of something hung along an edge (a gutter): `len` along the part's x, `y` down it,
+    /// `z` out from it. Each end runs on by `mitre` for every foot it stands out, so that two
+    /// runs that meet are one; an end nothing meets is closed square.
+    pub fn run(&mut self, f: &Part, len: f32, y: [f32; 2], z: [f32; 2], mitre: [f32; 2]) {
+        let p = |a: usize, b: usize, c: usize| f.at(if a == 0 { -mitre[0] * z[c] } else { len + mitre[1] * z[c] }, y[b], z[c]);
+        self.quad([p(0, 0, 1), p(1, 0, 1), p(1, 1, 1), p(0, 1, 1)], f.z, None);
+        self.quad([p(0, 0, 0), p(1, 0, 0), p(1, 1, 0), p(0, 1, 0)], -f.z, None);
+        self.quad([p(0, 0, 0), p(1, 0, 0), p(1, 0, 1), p(0, 0, 1)], -f.y, None);
+        self.quad([p(0, 1, 0), p(1, 1, 0), p(1, 1, 1), p(0, 1, 1)], f.y, None);
+        for (end, out) in [(0, -f.x), (1, f.x)] {
+            let q = [p(end, 0, 0), p(end, 0, 1), p(end, 1, 1), p(end, 1, 0)];
+            let n = (q[1] - q[0]).cross(q[3] - q[0]).normalize_or(out);
+            self.quad(q, if n.dot(out) < 0.0 { -n } else { n }, None);
+        }
+    }
     pub fn mesh(self) -> Mesh {
         Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::MAIN_WORLD | RenderAssetUsages::RENDER_WORLD)
             .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, self.positions)
@@ -632,6 +718,8 @@ pub struct Unit {
     pub unit: Skin,
     /// A door's frame, and the casing and sill on an inside face.
     pub trim: Skin,
+    /// The casing, stool and apron on an inside face: trim, and off with the Trim switch.
+    pub casing: Skin,
     /// The casing and sill on an outside face (the model draws its own, from what is priced, in their place: call 184).
     pub outer: Skin,
     pub glass: Skin,
@@ -691,12 +779,12 @@ fn casing(u: &mut Unit, f: &Part, w: f32, h: f32, face: f32, out: f32, outside: 
     } else {
         // Inside: casing all round, and under a window a stool and an apron.
         let c = 2.5 * IN;
-        u.trim.block(f, [-c, 0.0], [0.0, h], z(-0.25 * IN, 0.75 * IN));
-        u.trim.block(f, [w, w + c], [0.0, h], z(-0.25 * IN, 0.75 * IN));
-        u.trim.block(f, [-c, w + c], [h, h + c], z(-0.25 * IN, 0.75 * IN));
+        u.casing.block(f, [-c, 0.0], [0.0, h], z(-0.25 * IN, 0.75 * IN));
+        u.casing.block(f, [w, w + c], [0.0, h], z(-0.25 * IN, 0.75 * IN));
+        u.casing.block(f, [-c, w + c], [h, h + c], z(-0.25 * IN, 0.75 * IN));
         if sill {
-            u.trim.block(f, [-c - 0.75 * IN, w + c + 0.75 * IN], [-IN, 0.0], z(-0.25 * IN, 1.75 * IN));
-            u.trim.block(f, [-c, w + c], [-IN - c, -IN], z(-0.25 * IN, 0.75 * IN));
+            u.casing.block(f, [-c - 0.75 * IN, w + c + 0.75 * IN], [-IN, 0.0], z(-0.25 * IN, 1.75 * IN));
+            u.casing.block(f, [-c, w + c], [-IN - c, -IN], z(-0.25 * IN, 0.75 * IN));
         }
     }
 }
@@ -901,6 +989,64 @@ mod tests {
             was = is;
         }
         assert_eq!(beds, 12);
+    }
+
+    #[test]
+    fn casings_are_held_apart_from_a_doors_frame_so_the_trim_switch_takes_them() {
+        let f = Part { o: Vec3::ZERO, x: Vec3::X, y: Vec3::Y, z: Vec3::Z };
+        let w = window(&f, 3.0, 5.0, 0.5, None, [true, false], false);
+        assert!(!w.casing.is_empty() && w.trim.is_empty());
+        // A door keeps its jambs and head (three blocks) with the casing taken off.
+        let d = door(&f, 3.0, 7.0, 0.5, None, [true, false], false);
+        assert_eq!(d.trim.indices.len(), 3 * 36);
+        assert!(!d.casing.is_empty());
+    }
+
+    #[test]
+    fn a_stone_joint_does_not_run_straight_up_from_one_course_into_the_next() {
+        let joints = stone_joints();
+        for c in 0..8 {
+            let over = &joints[(c + 1) % 8];
+            for a in &joints[c] {
+                for b in over {
+                    let gap = (a - b).rem_euclid(48.0);
+                    assert!(gap.min(48.0 - gap) >= 2.5, "courses {c} and {} both joint at {a} and {b}", (c + 1) % 8);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_cap_is_drawn_where_a_line_prices_one() {
+        use buildos_world::Kind as K;
+        assert_eq!(cap_in(K::Ridge, "Ridge cap and vent", "true_length"), (true, false));
+        assert_eq!(cap_in(K::Hip, "Hip cap, metal", "true_length"), (false, true));
+        assert_eq!(cap_in(K::Roof, "Hip and ridge cap", "hip_length + ridge_length"), (true, true));
+        assert_eq!(cap_in(K::RoofPlane, "Hip and ridge shingles", "squares"), (true, true));
+        assert_eq!(cap_in(K::Roof, "Copper ridge cap", "ridge_length"), (true, false));
+        for (kind, said) in [(K::Roof, "Ridge vent"), (K::Ridge, "Ridge board, 2x10"), (K::Hip, "Hip rafter, 2x10"), (K::Eave, "Gutter end caps"), (K::Roof, "Remove hip and ridge cap"), (K::Roof, "Field shingles"), (K::Roof, "Chimney cap")] {
+            assert_eq!(cap_in(kind, said, "true_length"), (false, false), "{said}");
+        }
+    }
+
+    #[test]
+    fn brick_turns_the_corner_eight_inches_onto_the_next_wall() {
+        let f = Part { o: Vec3::ZERO, x: Vec3::X, y: Vec3::Y, z: Vec3::Z };
+        for (x_end, toward) in [(-0.25, -1.0), (10.25, 1.0)] {
+            let q = return_face(&f, x_end, toward, 0.25, [0.0, 9.0]);
+            let (lo, hi) = q.iter().fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(l, h), p| (l.min(*p), h.max(*p)));
+            // Just proud of the next wall's face, from this wall's face back 8 in.
+            assert!((lo.x - hi.x).abs() < 1e-6 && ((lo.x - x_end) * toward - 0.015).abs() < 1e-5, "{q:?}");
+            assert!((hi.z - 0.265).abs() < 1e-5 && (hi.z - lo.z - (8.0 * IN + 0.015)).abs() < 1e-5, "{q:?}");
+        }
+    }
+
+    #[test]
+    fn brick_and_stone_turn_a_corner_and_stucco_does_not() {
+        assert!(turns_the_corner(Cladding::Brick) && turns_the_corner(Cladding::Stone));
+        for c in [Cladding::Stucco, Cladding::LapSiding, Cladding::Shingles, Cladding::BoardAndBatten] {
+            assert!(!turns_the_corner(c), "{c:?}");
+        }
     }
 
     /// The parts of a window stay in its opening and its wall, but for the casing and sill.

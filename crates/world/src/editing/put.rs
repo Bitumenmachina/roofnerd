@@ -23,12 +23,36 @@ pub fn storey(job: &mut Job, name: &str, elevation: &str, height: &str, how: Ent
     })
 }
 
+/// A thing of the job added under a name of its own (`Job::add`). Where the job has something of that name, the refusal
+/// says what has it, so that one of the two can be called something else (call 460 point 8).
+pub(crate) fn add_named(job: &mut Job, parent: &str, kind: Kind, name: &str) -> Result<String, String> {
+    let name = name.trim();
+    let has = {
+        let mut q = job.world.query::<(&Node, &Kind, Option<&WallType>, Option<&crate::FloorType>, Option<&OpeningType>, Option<&SegmentType>, Option<&Item>)>();
+        q.iter(&job.world).find(|(n, ..)| n.parent.as_deref() == Some(parent) && n.name == name).map(|(n, k, wall, floor, opening, run, item)| {
+            let what = match (wall, floor, opening, run, item) {
+                (Some(w), ..) => if w.footing { "footing type".to_string() } else { "wall type".to_string() },
+                (_, Some(_), ..) => "floor type".to_string(),
+                (_, _, Some(o), ..) => format!("{} type", o.category),
+                (_, _, _, Some(s), _) => format!("{} type", s.category),
+                (_, _, _, _, Some(_)) => "item".to_string(),
+                _ => k.said().to_string(),
+            };
+            format!("{:?} is the job's {what} ({}): rename one of them", n.name, n.path)
+        })
+    };
+    job.add(parent, kind, name).map_err(|why| match has {
+        Some(has) => format!("{why}. {has}"),
+        None => why,
+    })
+}
+
 /// A wall type: how thick walls of it are.
 pub fn wall_type(job: &mut Job, name: &str, thickness: &str, how: Entered) -> Result<String, String> {
     all_or_nothing(job, |job| {
         let root = job.world.get::<Node>(job.root()).map(|n| n.path.clone()).ok_or("the job has no root")?;
         let t = WallType { thickness: how.length(thickness)?, layers: Vec::new(), footing: false, priced_as: None };
-        let path = job.add(&root, Kind::Type, name)?;
+        let path = add_named(job, &root, Kind::Type, name)?;
         building::check_wall_type(&path, Kind::Type, &t)?;
         job.put(&path, t)?;
         Ok(path)
@@ -41,7 +65,7 @@ pub fn footing_type(job: &mut Job, name: &str, width: &str, how: Entered) -> Res
     all_or_nothing(job, |job| {
         let root = job.world.get::<Node>(job.root()).map(|n| n.path.clone()).ok_or("the job has no root")?;
         let t = WallType { thickness: how.length(width)?, layers: Vec::new(), footing: true, priced_as: None };
-        let path = job.add(&root, Kind::Type, name)?;
+        let path = add_named(job, &root, Kind::Type, name)?;
         building::check_wall_type(&path, Kind::Type, &t).map_err(|why| why.replace("wall type thickness", "footing type width"))?;
         job.put(&path, t)?;
         Ok(path)
@@ -53,7 +77,7 @@ pub fn floor_type(job: &mut Job, name: &str, thickness: &str, how: Entered) -> R
     all_or_nothing(job, |job| {
         let root = job.world.get::<Node>(job.root()).map(|n| n.path.clone()).ok_or("the job has no root")?;
         let t = crate::FloorType { thickness: how.length(thickness)?, layers: Vec::new(), priced_as: None };
-        let path = job.add(&root, Kind::Type, name)?;
+        let path = add_named(job, &root, Kind::Type, name)?;
         building::check_floor_type(&path, Kind::Type, &t)?;
         job.put(&path, t)?;
         Ok(path)
@@ -65,7 +89,7 @@ pub fn opening_type(job: &mut Job, name: &str, kind: Kind, width: &str, height: 
     all_or_nothing(job, |job| {
         let root = job.world.get::<Node>(job.root()).map(|n| n.path.clone()).ok_or("the job has no root")?;
         let t = OpeningType { category: kind, width: how.length(width)?, height: how.length(height)?, priced_as: None };
-        let path = job.add(&root, Kind::Type, name)?;
+        let path = add_named(job, &root, Kind::Type, name)?;
         building::check_opening_type(&path, Kind::Type, &t)?;
         job.put(&path, t)?;
         Ok(path)
@@ -78,7 +102,7 @@ pub fn segment_type(job: &mut Job, name: &str, kind: Kind, width: &str, depth: O
     all_or_nothing(job, |job| {
         let root = job.world.get::<Node>(job.root()).map(|n| n.path.clone()).ok_or("the job has no root")?;
         let t = SegmentType { category: kind, width: how.length(width)?, depth: depth.map(|d| how.length(d)).transpose()?, round: depth.is_none(), weight_per_foot: None };
-        let path = job.add(&root, Kind::Type, name)?;
+        let path = add_named(job, &root, Kind::Type, name)?;
         building::check_segment_type(&path, Kind::Type, &t)?;
         job.put(&path, t)?;
         Ok(path)
@@ -106,7 +130,7 @@ pub fn framing_type(job: &mut Job, name: &str, kind: Kind, width: &str, depth: O
             }
         };
         let t = SegmentType { category: kind, width: how.length(width)?, depth: depth.map(|d| how.length(d)).transpose()?, round: depth.is_none(), weight_per_foot };
-        let path = job.add(&root, Kind::Type, name)?;
+        let path = add_named(job, &root, Kind::Type, name)?;
         building::check_segment_type(&path, Kind::Type, &t)?;
         job.put(&path, t)?;
         Ok(path)
@@ -205,14 +229,74 @@ pub fn system(job: &mut Job, name: &str, classification: &str) -> Result<String,
 /// `wall` command, `commands.rs:7341`). Unlike there, how tall the walls are is always
 /// said: nothing here is given a height nobody entered.
 pub fn walls(job: &mut Job, storey: &str, type_path: &str, points: &[P2], closed: bool, top: Top, how: Entered) -> Result<Vec<String>, String> {
+    Ok(walls_laid(job, storey, type_path, points, closed, None, top, how)?.into_iter().map(|w| w.path).collect())
+}
+
+/// The face of a wall that points are on: the building's outside, or its inside.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Face {
+    Outside,
+    Inside,
+}
+
+impl Face {
+    pub fn said(self) -> &'static str {
+        match self {
+            Face::Outside => "outside",
+            Face::Inside => "inside",
+        }
+    }
+}
+
+/// The side of the points that walls lie on, walking the points in their order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Side {
+    Left,
+    Right,
+}
+
+/// Points that are on a face of the walls, not on their center lines. The side is said for an open run; a closed run
+/// has its own outside and inside.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct OnFace {
+    pub face: Face,
+    pub side: Option<Side>,
+}
+
+/// A wall as it was laid: its path, its name, how long its center line is in feet and, where its points were on a face,
+/// which face and how long the wall is on it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LaidWall {
+    pub path: String,
+    pub name: String,
+    pub center: f64,
+    pub on_face: Option<(Face, f64)>,
+}
+
+impl LaidWall {
+    /// "wall 1: 40 ft on its outside face, 39 ft 6 in on its center line".
+    pub fn said(&self) -> String {
+        let face = self.on_face.map(|(face, feet)| format!("{} on its {} face, ", units::length_said(feet), face.said())).unwrap_or_default();
+        format!("{}: {face}{} on its center line", self.name, units::length_said(self.center))
+    }
+}
+
+/// The walls of `walls`, their points on their center lines or, with `by`, on a face of them (call 460 point 6): then
+/// each center line is half the type's thickness off the points, as the window's Face lays a wall
+/// (`carry::carried_out`), and is no surer than that thickness. The line's source says which face the points were on.
+#[allow(clippy::too_many_arguments)]
+pub fn walls_laid(job: &mut Job, storey: &str, type_path: &str, points: &[P2], closed: bool, by: Option<OnFace>, top: Top, how: Entered) -> Result<Vec<LaidWall>, String> {
     all_or_nothing(job, |job| {
         storey_of(job, storey)?;
         let mut pts = points.to_vec();
         if pts.len() < 2 {
             return Err("a wall needs at least 2 points".into());
         }
-        if closed {
-            pts.push(pts[0]);
+        // A run by a face that ends where it starts is a closed one, whether or not that was said.
+        let mut closed = closed;
+        if by.is_some() && pts.len() > 2 && crate::geom::dist(pts[0], pts[pts.len() - 1]) <= crate::check::FIT_TOLERANCE_FT {
+            pts.pop();
+            closed = true;
         }
         // A top held to a storey holds the wall up to it: the storey has to be above.
         if let Top::Level(level) = &top {
@@ -224,18 +308,45 @@ pub fn walls(job: &mut Job, storey: &str, type_path: &str, points: &[P2], closed
             }
         }
         type_is_free_for(job, type_path, Kind::Wall)?;
+        // The points as typed, and the center lines they give.
+        let typed = pts.clone();
+        let (mut status, mut source) = (how.status, how.source.to_string());
+        if let Some(OnFace { face, side }) = by {
+            let left = match (closed, side) {
+                (true, Some(_)) => return Err("--side is for an open run: a closed run has its own outside and inside".into()),
+                (true, None) => crate::editing::carry::outside_is_left(&pts)? == (face == Face::Inside),
+                (false, Some(side)) => side == Side::Left,
+                (false, None) => return Err("an open run needs its side: --side left or --side right, the side of the points the walls are on, walking them in order".into()),
+            };
+            let thickness = job.find(type_path).and_then(|e| job.world.get::<WallType>(e)).map(|t| t.thickness.clone()).ok_or_else(|| format!("{type_path} is not a wall's type"))?;
+            let thick = thickness.feet().ok_or_else(|| format!("{type_path} has no thickness: a wall is laid by its face once its type has one"))?;
+            pts = crate::editing::carry::centers_of_face(&pts, thick, left, closed)?.into_iter().map(|p| p.map(crate::editing::stretch::tidy)).collect();
+            source.push_str(&format!("; points on its {} face", face.said()));
+            if thickness.status > status {
+                status = thickness.status;
+                source.push_str(&format!(", its thickness {status:?}"));
+            }
+        }
+        let ends = |p: &[P2]| -> Vec<[P2; 2]> {
+            let mut out: Vec<[P2; 2]> = p.windows(2).map(|w| [w[0], w[1]]).collect();
+            if closed {
+                out.push([p[p.len() - 1], p[0]]);
+            }
+            out
+        };
         let mut made = Vec::new();
-        for pair in pts.windows(2) {
-            let line = how.val([pair[0], pair[1]], "ft");
+        for (line, face) in ends(&pts).into_iter().zip(ends(&typed)) {
+            let center = Entered { status, source: &source }.val(line, "ft");
             let wall = match &top {
-                Top::Height(typed) => Wall::tall(how.path(type_path), line, how.length(typed)?),
-                Top::Level(level) => Wall::up_to(how.path(type_path), line, how.path(level)),
+                Top::Height(typed) => Wall::tall(how.path(type_path), center, how.length(typed)?),
+                Top::Level(level) => Wall::up_to(how.path(type_path), center, how.path(level)),
             };
             let path = add_numbered(job, storey, Kind::Wall)?;
             building::check_wall(&path, Kind::Wall, &wall)?;
             job.put(&path, wall)?;
             price_as_drawn(job, &path)?;
-            made.push(path);
+            let name = job.find(&path).and_then(|e| job.world.get::<Node>(e)).map(|n| n.name.clone()).unwrap_or_else(|| path.clone());
+            made.push(LaidWall { path, name, center: crate::geom::dist(line[0], line[1]), on_face: by.map(|b| (b.face, crate::geom::dist(face[0], face[1]))) });
         }
         Ok(made)
     })

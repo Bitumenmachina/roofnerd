@@ -204,8 +204,9 @@ by its own words (the lead to rule: call 416 names materials only, and point 7 p
   Gal; the job buys Sealer (made up) by the Gal.`). The studs typed `7.00/ea`: read, $7.00/EA (it was already).
   The four of u16 brought in as Cedar Flats': Cedar Flats has quoted 14 materials, 13 of them rows of the sheet (not
   "Sill, 2x4", which no line buys), the studs and the sheathing among them, so 11 rows not quoted hold its earlier price: `11 materials among them have Cedar Flats Lumber (made up)'s
-  earlier price; it stands` (it read `11 of them`; one alone still reads `1 of them has`, as `demos/yard.sh` y8 holds it). `7.00 ea`, with no stroke, stays refused, as `$0.27 SF` of u7
-  is: a figure and a word with a space between is not read as a price.
+  earlier price; it stands` (it read `11 of them`; one alone still reads `1 of them has`, as `demos/yard.sh` y8 holds it). `7.00 ea`, with no stroke, is $7.00/EA since
+  contract 461S point 3 (it was refused until then); `$0.27 SF` of u7, on a row by the gallon, stays refused: the word is
+  not the row's unit, nor another size of its measure.
 
 Expectations that move: u12a's last line (now the "most of it" line; the job-cost line is the one before it), and
 the same in `crates/cli/tests/call410.rs` u12; u11a's count of rows with no price is unmoved (its sheet has no "Price").

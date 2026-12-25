@@ -198,7 +198,7 @@ fn an_allowance_on_a_thing_with_no_cost_line_is_carried_in_the_price_and_noted_a
     let pricing = view::pricing(&mut job);
     assert_eq!(pricing.allowances_alone(), Some((1, Some(6147.19))));
     let said = pricing.allowances_alone_said().unwrap();
-    assert_eq!(said, "1 thing is priced by an allowance and no cost line ($6,147.19): it is carried in the job cost and the price as an allowance, and noted as such, until every line is priced");
+    assert_eq!(said, "1 thing is priced by an allowance and no cost line ($6,147.19): it is carried in the job cost and the price as an allowance, and noted as such, until lines carry it");
     // It is in the job cost, on a row of its own, in no cost type and no division; the
     // sixteen and what they leave out still come to the job cost.
     let est = view::estimate(&mut job);
@@ -216,10 +216,13 @@ fn an_allowance_on_a_thing_with_no_cost_line_is_carried_in_the_price_and_noted_a
     if let (Some(was), Some(is)) = (before.price.value, est.price.value) {
         assert!(is > was + 6147.19 - 0.005, "{was} {is}");
     }
-    // Given a cost line that comes to a figure, the room is priced by its line and the
-    // allowance is no longer carried: 614.7188 SF at a made-up $2.00 is $1,229.44.
+    // Given a cost line that comes to a figure, and told that its line carries it (call
+    // 462), the room is priced by its line and the allowance is no longer carried: 614.7188 SF at a made-up $2.00 is $1,229.44.
     job.add_line(&path, "Flooring", "floor_area", Some(buildos_world::Class::Material), false).unwrap();
     job.set_on_line(&path, "unit_cost", Some("Flooring"), Some("$2.00/SF"), buildos_world::Status::Assumed, "made up").unwrap();
+    job.derive();
+    assert_eq!(view::estimate(&mut job).allowances.value, Some(6147.19), "until then it is carried");
+    job.set(&path, "carry", Some("lines"), buildos_world::Status::Known, "").unwrap();
     job.derive();
     let est = view::estimate(&mut job);
     assert!(est.allowance_on.is_empty() && est.allowances.value.is_none());
@@ -342,8 +345,11 @@ fn an_allowance_stands_until_every_line_of_its_thing_has_a_figure() {
     let amounts: f64 = csv.iter().skip(4).filter_map(|r| r.get(6)).filter_map(|c| c.parse::<f64>().ok()).sum();
     assert_eq!((amounts * 100.0).round() / 100.0, 6147.19);
     assert!(csv.iter().any(|r| r.get(1).is_some_and(|c| c == "Flooring") && r[8].contains("$1,229.44")), "{csv:?}");
-    // The last line priced: the detail takes its place, and the drop is said then.
+    // The last line priced: the allowance still stands, until its lines are told to carry it (call 462), and the drop is said then.
     job.set_on_line(&path, "unit_cost", Some("Painting"), Some("$1.00/SF"), Status::Assumed, "made up").unwrap();
+    job.derive();
+    assert_eq!((view::estimate(&mut job).allowances.value, view::allowance_dropped_said(&carried, &mut job)), (Some(6147.19), None));
+    job.set(&path, "carry", Some("lines"), Status::Known, "").unwrap();
     job.derive();
     let est = view::estimate(&mut job);
     assert!(est.allowance_on.is_empty());

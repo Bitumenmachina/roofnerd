@@ -12,6 +12,7 @@
 
 use crate::building::{bearings_of, joist_run, members, Floor, JoistsSpan, Kind, Tree};
 use crate::components::{Condition, Cost, MadeOf, Node, Outline, Pitch, P2};
+use crate::value::Status;
 use crate::Job;
 
 /// The members of one floor or one roof plane.
@@ -32,6 +33,33 @@ pub struct Frame {
     pub rim: Vec<[P2; 2]>,
     /// False: which way a floor's joists run is not said, and none are laid.
     pub said: bool,
+}
+
+/// A floor's joists laid for the clash test (call 462, E): how deep the lumber is, each joist's two ends on the plan, and
+/// how sure the way they run is. The way not said, the short way, Assumed: the count's own rule.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct FloorJoists {
+    pub(crate) depth: f64,
+    pub(crate) members: Vec<[P2; 2]>,
+    pub(crate) way: Status,
+}
+
+/// The joists of every floor that has them named, by its path, laid as the count and the drawing lay them.
+pub(crate) fn floor_joists(job: &mut Job) -> std::collections::BTreeMap<String, FloorJoists> {
+    let world = &mut job.world;
+    let bearings = bearings_of(world);
+    let mut q = world.query::<(&Node, &Kind, Option<&Cost>, Option<&MadeOf>, Option<&Condition>, &Floor, Option<&JoistsSpan>)>();
+    q.iter(world)
+        .filter(|(_, k, ..)| **k == Kind::Floor)
+        .filter_map(|(node, _, cost, made_of, condition, floor, span)| {
+            let (depth, spacing) = crate::finish::members_named(crate::finish::wall_texts(cost, made_of, condition).iter().map(String::as_str), &["joist"])?;
+            let ring = floor.boundary_ft()?;
+            let (run, _, way) = joist_run(&ring, span)?;
+            let lines = bearings.get(&node.path).map(|b| b.lines.as_slice()).unwrap_or(&[]);
+            let (members, _) = members::members_placed_cut(&ring, run, spacing, lines).ok()?;
+            Some((node.path.clone(), FloorJoists { depth, members, way }))
+        })
+        .collect()
 }
 
 /// Every floor with joists named and every roof plane with rafters named, laid.

@@ -22,6 +22,7 @@ use serde_json::{json, Map, Value};
 use crate::building::{self, *};
 use crate::check;
 use crate::components::*;
+use crate::measured::{MeasuredOn, K_MEASURED_ON};
 use crate::job::{Header, Job};
 
 #[derive(Serialize, Deserialize)]
@@ -57,7 +58,7 @@ struct Entry {
     extra: BTreeMap<String, Value>,
 }
 
-const KNOWN_KEYS: [&str; 48] = [K_BID, K_PRICED_AS, K_HIDDEN, K_ITEM, K_ITEM_CONNECTIONS, crate::tables::K_PRIOR, crate::plans::K_DRAWING, K_MATERIAL, K_SUPPLY, K_MARKUP, K_CLASS, K_JOB, K_FOOTPRINT, K_SOLVE, K_SOLVED, K_OUTLINE, K_PITCH, K_TAPER, K_WORK, K_RUN, K_HEIGHT, K_CONDITION, K_COST, K_SCHEDULE, K_RECIPE, K_MEASURE, K_LINE_QUANTITIES, K_ALLOWANCE, K_PRICED, K_LEVEL, K_WALL, K_WALL_TYPE, K_OPENING, K_OPENING_TYPE, K_FLOOR, K_FLOOR_TYPE, K_SEGMENT, K_SEGMENT_TYPE, K_FITTING, K_CONNECTORS, K_ROOM, K_ROOM_LINE, K_PLACED, K_COLUMN, K_JOISTS_SPAN, K_JOISTS_BEAR, K_SYSTEM, K_IN_SYSTEM];
+const KNOWN_KEYS: [&str; 50] = [K_MEASURED_ON, crate::building::K_FLOOR_EDGE, K_BID, K_PRICED_AS, K_HIDDEN, K_ITEM, K_ITEM_CONNECTIONS, crate::tables::K_PRIOR, crate::plans::K_DRAWING, K_MATERIAL, K_SUPPLY, K_MARKUP, K_CLASS, K_JOB, K_FOOTPRINT, K_SOLVE, K_SOLVED, K_OUTLINE, K_PITCH, K_TAPER, K_WORK, K_RUN, K_HEIGHT, K_CONDITION, K_COST, K_SCHEDULE, K_RECIPE, K_MEASURE, K_LINE_QUANTITIES, K_ALLOWANCE, K_PRICED, K_LEVEL, K_WALL, K_WALL_TYPE, K_OPENING, K_OPENING_TYPE, K_FLOOR, K_FLOOR_TYPE, K_SEGMENT, K_SEGMENT_TYPE, K_FITTING, K_CONNECTORS, K_ROOM, K_ROOM_LINE, K_PLACED, K_COLUMN, K_JOISTS_SPAN, K_JOISTS_BEAR, K_SYSTEM, K_IN_SYSTEM];
 
 /// What loading found that the reader should know about. Not errors: the job loaded.
 #[derive(Debug, Default)]
@@ -65,6 +66,20 @@ pub struct LoadReport {
     /// Elements whose measures or line quantities in the file did not match what the
     /// geometry gives.
     pub stale: Vec<String>,
+    /// The things of a job saved before the estimator chose what carries an allowance
+    /// whose lines were all priced: carried by their lines, as they were priced (call
+    /// 462). Each by its name. Empty once the job has been saved again.
+    pub carried_by_lines: Vec<String>,
+}
+
+impl LoadReport {
+    /// What is said of them, once: "wall 1 is carried by its lines, as this job was priced
+    /// before". None where there is none.
+    pub fn carried_by_lines_said(&self) -> Option<String> {
+        let many = self.carried_by_lines.len() > 1;
+        let names = if self.carried_by_lines.len() > 4 { format!("{} and {} more", self.carried_by_lines[..3].join(", "), self.carried_by_lines.len() - 3) } else { crate::view::listed(&self.carried_by_lines) };
+        (!self.carried_by_lines.is_empty()).then(|| format!("{names} {} lines, as this job was priced before", if many { "are carried by their" } else { "is carried by its" }))
+    }
 }
 
 pub fn save(job: &mut Job) -> String {
@@ -92,6 +107,7 @@ pub fn save(job: &mut Job) -> String {
         put!(Taper, K_TAPER);
         put!(Work, K_WORK);
         put!(Hidden, K_HIDDEN);
+        put!(MeasuredOn, K_MEASURED_ON);
         put!(Run, K_RUN);
         put!(Height, K_HEIGHT);
         put!(Condition, K_CONDITION);
@@ -123,6 +139,7 @@ pub fn save(job: &mut Job) -> String {
         put!(Placed, K_PLACED);
         put!(Stood, K_COLUMN);
         put!(JoistsSpan, K_JOISTS_SPAN);
+        put!(building::FloorEdge, building::K_FLOOR_EDGE);
         put!(JoistsBear, K_JOISTS_BEAR);
         put!(SystemInfo, K_SYSTEM);
         put!(InSystem, K_IN_SYSTEM);
@@ -163,6 +180,8 @@ pub fn save(job: &mut Job) -> String {
     // always did, schema and all.
     let says_column = job.order.iter().any(|e| job.world.get::<Stood>(*e).is_some());
     let says_span = job.order.iter().any(|e| job.world.get::<JoistsSpan>(*e).is_some());
+    // The same for `pl::floor_edge` (call 460): a job where nobody said which line of the walls a floor goes to saves as it always did.
+    let says_edge = job.order.iter().any(|e| job.world.get::<building::FloorEdge>(*e).is_some());
     // The same for `pl::joists_bear` (call 428): a job whose floors name no bearing saves as it always did.
     let says_bear = job.order.iter().any(|e| job.world.get::<JoistsBear>(*e).is_some());
     // The same for `pl::item_connections` (call 211): a job whose items say nowhere they connect saves as it always did.
@@ -171,8 +190,10 @@ pub fn save(job: &mut Job) -> String {
     let says_priced_as = job.order.iter().any(|e| job.world.get::<PricedAs>(*e).is_some());
     // The same for `pl::bid` (call 440): a job with no bid saves as it always did.
     let says_bid = job.order.iter().any(|e| job.world.get::<Bid>(*e).is_some());
+    // The same for `pl::measured_on` (call 462): a job nothing was measured in saves as it always did.
+    let says_measured = job.order.iter().any(|e| job.world.get::<MeasuredOn>(*e).is_some());
     for k in KNOWN_KEYS {
-        if (k == K_BID && !says_bid) || (k == K_PRICED_AS && !says_priced_as) || (k == K_HIDDEN && !says_hidden) || (k == K_COLUMN && !says_column) || (k == K_JOISTS_SPAN && !says_span) || (k == K_JOISTS_BEAR && !says_bear) || (k == K_ITEM_CONNECTIONS && !says_connections) {
+        if (k == K_MEASURED_ON && !says_measured) || (k == K_BID && !says_bid) || (k == K_PRICED_AS && !says_priced_as) || (k == K_HIDDEN && !says_hidden) || (k == K_COLUMN && !says_column) || (k == K_JOISTS_SPAN && !says_span) || (k == building::K_FLOOR_EDGE && !says_edge) || (k == K_JOISTS_BEAR && !says_bear) || (k == K_ITEM_CONNECTIONS && !says_connections) {
             continue;
         }
         schemas.entry(k.to_string()).or_insert_with(|| json!({ "value": { "dataType": if k == K_CLASS { "String" } else { "Object" } } }));
@@ -358,6 +379,8 @@ pub fn load(text: &str) -> Result<(Job, LoadReport), String> {
     let mut file_measures: BTreeMap<String, Measure> = BTreeMap::new();
     let mut file_line_quantities: BTreeMap<String, LineQuantities> = BTreeMap::new();
     let mut file_priced: BTreeMap<String, Priced> = BTreeMap::new();
+    // The things whose allowance does not say what carries it: a job saved before call 462.
+    let mut no_choice: BTreeSet<String> = BTreeSet::new();
     let mut file_solve: BTreeMap<String, SolveState> = BTreeMap::new();
 
     for (i, entry) in root.data.into_iter().enumerate() {
@@ -408,6 +431,11 @@ pub fn load(text: &str) -> Result<(Job, LoadReport), String> {
                 K_WORK => {
                     let c: Work = parse(&path, &k, v)?;
                     check::work(&path, kind, &c)?;
+                    ent.insert(c);
+                }
+                K_MEASURED_ON => {
+                    let c: MeasuredOn = parse(&path, &k, v)?;
+                    crate::measured::check(&path, kind, &c)?;
                     ent.insert(c);
                 }
                 K_HIDDEN => {
@@ -588,6 +616,11 @@ pub fn load(text: &str) -> Result<(Job, LoadReport), String> {
                     building::check_joists_span(&path, kind, &c)?;
                     ent.insert(c);
                 }
+                building::K_FLOOR_EDGE => {
+                    let c: building::FloorEdge = parse(&path, &k, v)?;
+                    building::check_floor_edge(&path, kind, &c)?;
+                    ent.insert(c);
+                }
                 K_JOISTS_BEAR => {
                     let c: JoistsBear = parse(&path, &k, v)?;
                     building::check_joists_bear(&path, kind, &c)?;
@@ -610,6 +643,9 @@ pub fn load(text: &str) -> Result<(Job, LoadReport), String> {
                     file_line_quantities.insert(path.clone(), parse(&path, &k, v)?);
                 }
                 K_ALLOWANCE => {
+                    if v.get("carry").is_none() {
+                        no_choice.insert(path.clone());
+                    }
                     let c: Allowance = parse(&path, &k, v)?;
                     check::allowance(&path, kind, &c)?;
                     ent.insert(c);
@@ -711,6 +747,19 @@ pub fn load(text: &str) -> Result<(Job, LoadReport), String> {
         }
     }
     report.stale.sort();
+    // An allowance saved before the estimator chose what carries it (call 462): where every
+    // line of its thing that is on had a figure the lines carried it, and still do.
+    for &e in &job.order.clone() {
+        let Some(node) = job.world.get::<Node>(e).filter(|n| no_choice.contains(&n.path)) else { continue };
+        let (path, name) = (node.path.clone(), node.name.clone());
+        if job.world.get::<Priced>(e).and_then(|p| p.0.get("detail")).is_some_and(|d| d.value.is_some()) {
+            if let Some(mut a) = job.world.get::<Allowance>(e).cloned() {
+                a.carry = crate::components::Carry::Lines;
+                job.put(&path, a)?;
+                report.carried_by_lines.push(name);
+            }
+        }
+    }
     Ok((job, report))
 }
 

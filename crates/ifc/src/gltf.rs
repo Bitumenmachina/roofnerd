@@ -17,6 +17,7 @@
 //! whole numbers; no normals, which the format gives a flat face) follows BIMCraft's `crates/core/src/gltf.rs` (MIT), written
 //! again here for these parts.
 
+use buildos_world::name::NAME;
 use buildos_world::solids::{self, Body, Finish, Part};
 use buildos_world::{finish::Cladding, finish::Roofing, Job, Kind};
 use serde_json::{json, Value};
@@ -268,7 +269,7 @@ pub fn export(job: &mut Job) -> Result<Glb, String> {
     let document = json!({
         "asset": {
             "version": "2.0",
-            "generator": "BuildOS",
+            "generator": NAME,
             "extras": {"units": "metres", "up": "+Y", "north": "-Z: the plan's north is behind the asset, and its south face is the front (+Z)", "not carried": not_carried},
         },
         "scene": 0,

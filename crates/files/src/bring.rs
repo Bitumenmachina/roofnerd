@@ -2,6 +2,7 @@
 //! that the command line and the window call the one function. A function takes the job, the file, what kind it is and what
 //! the verb's flags say, and gives back what is said and whether the job changed. It writes no job: whoever calls it saves.
 
+use buildos_world::name::WORD;
 use std::fmt::Write as _;
 
 use buildos_world::editing as ed;
@@ -123,7 +124,7 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
             let name = std::path::Path::new(other).file_name().and_then(|n| n.to_str()).unwrap_or(other);
             let brought = buildos_world::fieldsheet::bring(&mut job, &sheet.rows, &sheet.numbers, name, flags.has("--anyway")).map_err(|why| why.join("\n"))?;
             // A sheet with nothing filled changes nothing, and the job is not written again.
-            let changed = !brought.done.is_empty();
+            let changed = !(brought.done.is_empty() && brought.noted.is_empty());
             let mut said = String::new();
             for d in &brought.done {
                 for line in d.lines() {
@@ -131,8 +132,16 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
                     said.push('\n');
                 }
             }
+            for line in brought.noted.iter().map(|n| &n.said).chain(&brought.not_taken) {
+                said.push_str(line);
+                said.push('\n');
+            }
             said.push_str(&brought.closing());
             said.push('\n');
+            if let Some(count) = brought.count_said() {
+                said.push_str(&count);
+                said.push('\n');
+            }
             told.push_str(&said);
             Ok(Done { said: told, changed })
         }
@@ -227,7 +236,7 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
             if !said.is_empty() {
                 let _ = writeln!(out, "  clashes:");
                 for line in said {
-                    let _ = writeln!(out, "    {}", line.replace("they are in the clash list, with the job's own", &format!("they are listed with the job's own by `buildos clashes {path}`")));
+                    let _ = writeln!(out, "    {}", line.replace("they are in the clash list, with the job's own", &format!("they are listed with the job's own by `{WORD} clashes {path}`")));
                 }
             }
             told.push_str(&out);
@@ -406,7 +415,7 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
                     say!(told, "    ? {what}");
                 }
                 if made.missing.iter().any(|m| matches!(*m, "width" | "depth" | "height")) {
-                    say!(told, "  Without all three sizes it has no shape: placed, it is not drawn solid and not tested for clashes. Enter one with: buildos measure {path} {path_made} <width|depth|height> \"34 in\" --source \"<where from>\"");
+                    say!(told, "  Without all three sizes it has no shape: placed, it is not drawn solid and not tested for clashes. Enter one with: {WORD} measure {path} {path_made} <width|depth|height> \"34 in\" --source \"<where from>\"");
                 }
             }
             Ok(Done { said: told, changed: true })
@@ -523,6 +532,9 @@ fn database_in(job: &mut buildos_world::Job, other: &str) -> Result<String, Stri
         (given, from)
     } else {
         let bytes = std::fs::read(other).map_err(|e| format!("cannot read {other}: {e}"))?;
+        if let Some(why) = buildos_sheets::not_read(&bytes) {
+            return Err(format!("{other}: {why}"));
+        }
         if buildos_sheets::sort_of(&bytes) != Some(buildos_sheets::Sort::Xlsx) {
             return Err(format!("{other} is one table: my database is a workbook with a tab for each table, or a folder of tables. For one table, import items, shapes, connections, assemblies or prices"));
         }
@@ -531,7 +543,9 @@ fn database_in(job: &mut buildos_world::Job, other: &str) -> Result<String, Stri
         (given, from)
     };
     let whole = database::bring_in(job, &given, starter).map_err(|why| format!("{other}: {why}"))?;
-    let mut out = format!("{from}: brought in whole\n");
+    // A price left empty refuses its own row (call 461 point 3): the rest came in, and the reply does not say "whole".
+    let refused: usize = whole.tabs.iter().map(|t| t.brought.not_used.len()).sum();
+    let mut out = if refused == 0 { format!("{from}: brought in whole\n") } else { format!("{from}: brought in, less {}\n", count(refused, "row", "rows")) };
     let mut added = 0usize;
     // What a workbook says of every tab alike (how its cells are shown) is said once, after the tabs, and not under each (call 226 point 3).
     let mut said_once: Vec<String> = Vec::new();
@@ -559,6 +573,6 @@ fn database_in(job: &mut buildos_world::Job, other: &str) -> Result<String, Stri
     for name in &whole.absent {
         let _ = writeln!(out, "no tab for {name}: what the job has is left as it is");
     }
-    let _ = writeln!(out, "in all: {} set; no row refused", added);
+    let _ = writeln!(out, "in all: {} set; {}", added, if refused == 0 { "no row refused".to_string() } else { format!("{} refused", count(refused, "row", "rows")) });
     Ok(out)
 }

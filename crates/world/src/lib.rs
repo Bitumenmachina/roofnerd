@@ -6,6 +6,7 @@
 //! * `check`: the rules an entered component has to meet.
 //! * `formula`: the formula on a cost line, with units and statuses carried through it.
 //! * `lines`: a cost line worked out: quantity, waste, order units.
+//! * `name`: the program's name, in the one place every screen and every written file takes it from (calls 409, 455).
 //! * `geom`: plan geometry.
 //! * `derive`: quantities worked out from geometry.
 //! * `roof`: the lines a set of planes implies (ridge, hip, valley, eave, rake).
@@ -19,6 +20,7 @@
 //! * `file`: the saved job.
 //! * `bids`: a subcontractor's bid read back from the bid request, and the bids beside the Estimate (call 440).
 //! * `sample`: a small made-up job for demonstrations and tests.
+//! * `owner`: the homeowner's page: the price, the work by part, the allowances, what is not included (contract 461H).
 //! * `starter`: a new job's start in the window: the starter's assemblies, two rules, the cards' first picks (call 400).
 
 pub mod bids;
@@ -26,6 +28,7 @@ pub mod building;
 pub mod carries;
 pub mod check;
 pub mod components;
+pub mod copyback;
 pub mod database;
 pub mod derive;
 pub mod editing;
@@ -40,7 +43,11 @@ pub mod geom;
 pub mod hidden;
 pub mod job;
 pub mod lines;
+pub mod name;
 pub mod marks;
+pub mod measured;
+pub mod owner;
+pub mod page;
 pub mod paper;
 pub mod pricelist;
 pub mod plan_set;
@@ -48,6 +55,7 @@ pub mod plans;
 pub mod tables;
 pub mod taper;
 pub mod trim;
+mod riding;
 pub mod roof;
 pub mod sample;
 pub mod skeleton;

@@ -250,6 +250,428 @@ pub fn blocks(form: Form, size: P3) -> Vec<Block> {
     super::shape::starter_blocks(form.name(), size).unwrap_or_else(|| panic!("the starter shapes have no rows for {}", form.name()))
 }
 
+// ---- What a thing is drawn with beside its shape (contract 472T, call 472 point 2) ----
+//
+// The shape is what `blocks` works from its rows; these are the parts a person knows the thing by at a glance: a cabinet's
+// doors and drawer fronts, a sink's bowl and tap, an oven's window. They go by the thing's form and its name, which says
+// what the form alone does not (a sink base and a drawer base are one shape). A drawing and nothing else: every part is
+// inside the thing's own sizes, and no size, quantity, price or clash rests on one. Ours; BIMCraft's families have no
+// part for any of them (see PORTMAP.md).
+
+/// What a part is painted: one of a shape's materials, or a paint a shape's table has no word for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Paint {
+    Made(Made),
+    /// A door or drawer front.
+    Front,
+    /// A gap, a toe kick, an opening: in shadow.
+    Shade,
+    /// A pull or a handle.
+    Pull,
+    /// A tap.
+    Tap,
+    /// A window or a control panel.
+    Glass,
+    /// A countertop: a grey stone, its own colour over the boxes.
+    Stone,
+    /// Copper pipe.
+    Copper,
+}
+
+/// A block of a thing's drawing and its paint. `plan` says whether it is lined on a plan (a door front is not).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Part {
+    pub block: Block,
+    pub paint: Paint,
+    pub plan: bool,
+}
+
+/// An opening in a top, in the thing's own frame: its middle across and back, its width and depth.
+pub type Opening = [f64; 4];
+
+const INCH: f64 = 1.0 / 12.0;
+
+/// The parts being made for a thing of `size`, placed across from its middle, from its front face back, and up.
+struct Parts {
+    size: P3,
+    out: Vec<Part>,
+}
+
+impl Parts {
+    fn new(size: P3) -> Self {
+        Parts { size, out: Vec::new() }
+    }
+
+    /// A box: across `x`, from `f` feet behind the front face, up `z`. Nothing is put that has no thickness.
+    fn put(&mut self, paint: Paint, x: [f64; 2], f: [f64; 2], z: [f64; 2], round: bool, plan: bool) {
+        if x[1] - x[0] <= 1e-6 || f[1] - f[0] <= 1e-6 || z[1] - z[0] <= 1e-6 {
+            return;
+        }
+        let front = -self.size[1] / 2.0;
+        let made = match paint {
+            Paint::Made(m) => m,
+            Paint::Front => Made::Timber,
+            Paint::Stone => Made::Worktop,
+            _ => Made::Steel,
+        };
+        let block = Block { lo: [x[0], front + f[0], z[0]], hi: [x[1], front + f[1], z[1]], round, made };
+        self.out.push(Part { block, paint, plan });
+    }
+
+    fn solid(&mut self, paint: Paint, x: [f64; 2], f: [f64; 2], z: [f64; 2]) {
+        self.put(paint, x, f, z, false, true);
+    }
+
+    fn face(&mut self, paint: Paint, x: [f64; 2], f: [f64; 2], z: [f64; 2]) {
+        self.put(paint, x, f, z, false, false);
+    }
+
+    /// The four strips of a box round an opening `[x0, x1, f0, f1]`.
+    fn ring(&mut self, paint: Paint, x: [f64; 2], f: [f64; 2], z: [f64; 2], hole: [f64; 4], plan: bool) {
+        let [hx0, hx1, hf0, hf1] = hole;
+        self.put(paint, [x[0], hx0], f, z, false, plan);
+        self.put(paint, [hx1, x[1]], f, z, false, plan);
+        self.put(paint, [hx0, hx1], [f[0], hf0], z, false, plan);
+        self.put(paint, [hx0, hx1], [hf1, f[1]], z, false, plan);
+    }
+}
+
+/// The letters of a cabinet's code ("SB36" is "SB"): a first word of capitals then figures.
+fn code_of(name: &str) -> Option<&str> {
+    let word = name.split_whitespace().next()?.trim_end_matches(',');
+    let letters = word.find(|c: char| c.is_ascii_digit())?;
+    (letters > 0 && word[..letters].chars().all(|c| c.is_ascii_uppercase()) && word[letters..].chars().all(|c| c.is_ascii_digit())).then(|| &word[..letters])
+}
+
+/// Which box a cabinet's name says it is.
+#[derive(Clone, Copy, PartialEq)]
+enum Cabinet {
+    Base,
+    Drawers,
+    Sink,
+    Vanity,
+    Blind,
+    Susan,
+}
+
+fn cabinet_of(name: &str) -> Option<Cabinet> {
+    let lower = name.to_ascii_lowercase();
+    if lower.contains("vanity") {
+        return Some(Cabinet::Vanity);
+    }
+    if lower.contains("sink base") {
+        return Some(Cabinet::Sink);
+    }
+    match code_of(name) {
+        Some("B") => Some(Cabinet::Base),
+        Some("DB") => Some(Cabinet::Drawers),
+        Some("SB") => Some(Cabinet::Sink),
+        Some("BLB") => Some(Cabinet::Blind),
+        Some("LS") => Some(Cabinet::Susan),
+        _ => lower.contains("cabinet").then_some(Cabinet::Base),
+    }
+}
+
+/// How high a vanity's tap stands above its counter. The vanity's height is its own, so the counter is that much lower.
+fn tap_rise(size: P3) -> f64 {
+    (4.0 * INCH).min(0.12 * size[2])
+}
+
+/// The opening a sink base's bowl takes in the top over it, in the box's own frame. None for any other box.
+pub fn sink_opening(form: Option<Form>, name: &str, size: P3) -> Option<Opening> {
+    if form != Some(Form::BaseCabinet) || cabinet_of(name) != Some(Cabinet::Sink) {
+        return None;
+    }
+    let [w, d, _] = size;
+    let across = (0.75 * w).min(30.0 * INCH);
+    // From 3 in behind the front face to 6 in ahead of the wall, where the tap stands.
+    let (f0, f1) = (0.13 * d, 0.73 * d);
+    Some([0.0, (f0 + f1) / 2.0 - d / 2.0, across, f1 - f0])
+}
+
+/// One door or drawer front in its cell, with its pull: `drawer` pulls across, a door pulls up and down at `side`
+/// (-1 its left, +1 its right).
+fn front(p: &mut Parts, x: [f64; 2], z: [f64; 2], slot: f64, gap: f64, pull: Option<f64>, drawer: bool) {
+    let x = [x[0] + gap / 2.0, x[1] - gap / 2.0];
+    let z = [z[0] + gap / 2.0, z[1] - gap / 2.0];
+    p.face(Paint::Front, x, [slot * 0.3, slot * 0.8], z);
+    let Some(side) = pull else { return };
+    let (mid_x, mid_z) = ((x[0] + x[1]) / 2.0, (z[0] + z[1]) / 2.0);
+    if drawer {
+        let half = (2.5 * INCH).min(0.3 * (x[1] - x[0]));
+        p.face(Paint::Pull, [mid_x - half, mid_x + half], [0.0, slot * 0.3], [mid_z - 0.4 * INCH, mid_z + 0.4 * INCH]);
+    } else {
+        let at = mid_x + side * ((x[1] - x[0]) / 2.0 - 1.6 * INCH);
+        let top = z[1] - 2.0 * INCH;
+        p.face(Paint::Pull, [at - 0.4 * INCH, at + 0.4 * INCH], [0.0, slot * 0.3], [top - (6.0 * INCH).min(0.3 * (z[1] - z[0])), top]);
+    }
+}
+
+/// Doors side by side over `z`: two where the box is 24 in or wider.
+fn doors(p: &mut Parts, x: [f64; 2], z: [f64; 2], slot: f64, gap: f64) {
+    if x[1] - x[0] >= 23.9 * INCH {
+        let mid = (x[0] + x[1]) / 2.0;
+        front(p, [x[0], mid], z, slot, gap, Some(1.0), false);
+        front(p, [mid, x[1]], z, slot, gap, Some(-1.0), false);
+    } else {
+        front(p, x, z, slot, gap, Some(1.0), false);
+    }
+}
+
+fn cabinet(which: Cabinet, size: P3) -> Vec<Part> {
+    let [w, d, h] = size;
+    let mm = |v: f64| v / 304.8;
+    // As the shape's rows have it: the plinth, its setback, the doors' slot ahead of the carcass, the top's thickness.
+    let toe = mm(100.0).min(0.14 * h);
+    let set = mm(60.0).min(0.14 * d);
+    let slot = mm(20.0).min(0.05 * d);
+    let thick = mm(40.0).min(0.06 * h);
+    let counter = if which == Cabinet::Vanity { h - tap_rise(size) } else { h };
+    let top = counter - thick;
+    let gap = (0.75 * INCH).min(0.04 * w);
+    let sheet = (0.1 * INCH).min(0.2 * slot);
+    let across = [-w / 2.0, w / 2.0];
+    let hole: Option<[f64; 4]> = match which {
+        Cabinet::Sink => sink_opening(Some(Form::BaseCabinet), "SB1", size).map(|[x, y, ow, od]| [x - ow / 2.0, x + ow / 2.0, y + d / 2.0 - od / 2.0, y + d / 2.0 + od / 2.0]),
+        Cabinet::Vanity => {
+            let ow = (0.55 * w).min(20.0 * INCH);
+            Some([-ow / 2.0, ow / 2.0, 0.14 * d, 0.68 * d])
+        }
+        _ => None,
+    };
+    let mut p = Parts::new(size);
+    p.solid(Paint::Made(Made::Timber), across, [set, d], [0.0, toe]);
+    p.face(Paint::Shade, across, [set - sheet, set], [0.0, toe]);
+    let floor = top - (6.0 * INCH).min(0.3 * h);
+    match hole {
+        None => {
+            p.solid(Paint::Made(Made::Timber), across, [slot, d], [toe, top]);
+            p.solid(Paint::Made(Made::Worktop), across, [0.0, d], [top, h]);
+        }
+        Some(hole) => {
+            let bowl = if which == Cabinet::Vanity { Made::Porcelain } else { Made::Steel };
+            p.solid(Paint::Made(Made::Timber), across, [slot, d], [toe, floor - 0.5 * INCH]);
+            p.ring(Paint::Made(Made::Timber), across, [slot, d], [floor - 0.5 * INCH, top], hole, false);
+            // The top is lined on a plan by its bowl alone: its strips are one top.
+            p.ring(Paint::Made(Made::Worktop), across, [0.0, d], [top, counter - sheet], hole, false);
+            p.solid(Paint::Made(bowl), [hole[0], hole[1]], [hole[2], hole[3]], [floor - 0.5 * INCH, floor]);
+            let lip = (0.5 * INCH).min(0.1 * (hole[1] - hole[0]));
+            p.ring(Paint::Made(bowl), [hole[0], hole[1]], [hole[2], hole[3]], [floor, counter - sheet], [hole[0] + lip, hole[1] - lip, hole[2] + lip, hole[3] - lip], true);
+        }
+    }
+    // The tap, behind the bowl, its spout out over it.
+    if let Some(hole) = hole {
+        let seat = hole[3] + 0.4 * (d - hole[3]);
+        let r = (1.0 * INCH).min(0.3 * (d - hole[3]));
+        let spout = hole[3] - 0.45 * (hole[3] - hole[2]);
+        if which == Cabinet::Vanity {
+            p.put(Paint::Tap, [-r, r], [seat - r, seat + r], [counter - sheet, h], true, true);
+            p.put(Paint::Tap, [-0.6 * INCH, 0.6 * INCH], [spout, seat], [h - 1.0 * INCH, h], false, true);
+            // A splash along the back.
+            p.solid(Paint::Made(Made::Worktop), across, [d - 0.75 * INCH, d], [counter - sheet, (counter + 3.0 * INCH).min(h)]);
+        } else {
+            p.put(Paint::Tap, [-r, r], [seat - r, seat + r], [counter - sheet, h], true, true);
+            p.put(Paint::Tap, [-0.6 * INCH, 0.6 * INCH], [spout, seat], [counter - sheet, h], false, true);
+        }
+    }
+    // The gap behind the fronts, then the fronts.
+    p.face(Paint::Shade, across, [slot - sheet, slot], [toe, top]);
+    let rail = (6.0 * INCH).min(0.25 * (top - toe));
+    match which {
+        Cabinet::Drawers => {
+            let below = (top - rail - toe) / 2.0;
+            for z in [[toe, toe + below], [toe + below, toe + 2.0 * below], [top - rail, top]] {
+                front(&mut p, across, z, slot, gap, Some(0.0), true);
+            }
+        }
+        Cabinet::Vanity => doors(&mut p, across, [toe, top], slot, gap),
+        Cabinet::Susan => {
+            front(&mut p, [across[0], 0.0], [toe, top], slot, gap, Some(1.0), false);
+            front(&mut p, [0.0, across[1]], [toe, top], slot, gap, None, false);
+        }
+        Cabinet::Blind => {
+            front(&mut p, [across[0], 0.0], [toe, top - rail], slot, gap, Some(1.0), false);
+            front(&mut p, [across[0], 0.0], [top - rail, top], slot, gap, Some(0.0), true);
+            front(&mut p, [0.0, across[1]], [toe, top], slot, gap, None, false);
+        }
+        Cabinet::Base | Cabinet::Sink => {
+            front(&mut p, across, [top - rail, top], slot, gap, (which == Cabinet::Base).then_some(0.0), true);
+            doors(&mut p, across, [toe, top - rail], slot, gap);
+        }
+    }
+    p.out
+}
+
+/// A tall cabinet: a door over a door.
+fn tall(size: P3) -> Vec<Part> {
+    let [w, d, h] = size;
+    let toe = (80.0 / 304.8_f64).min(0.06 * h);
+    let slot = (20.0 / 304.8_f64).min(0.05 * d);
+    let gap = (0.75 * INCH).min(0.04 * w);
+    let mut p = Parts::new(size);
+    let across = [-w / 2.0, w / 2.0];
+    p.solid(Paint::Made(Made::Timber), across, [slot, d], [toe, h]);
+    p.solid(Paint::Made(Made::Timber), [across[0] + 0.1 * w, across[1] - 0.1 * w], [2.0 * slot, d], [0.0, toe]);
+    p.face(Paint::Shade, across, [slot - 0.1 * slot, slot], [toe, h]);
+    let split = toe + 0.6 * (h - toe);
+    doors(&mut p, across, [toe, split], slot, gap);
+    doors(&mut p, across, [split, h], slot, gap);
+    p.out
+}
+
+/// A wall oven: a door with its window and handle, and the controls over it.
+fn oven(size: P3) -> Vec<Part> {
+    let [w, d, h] = size;
+    let face = (1.5 * INCH).min(0.1 * d);
+    let mut p = Parts::new(size);
+    let across = [-w / 2.0, w / 2.0];
+    p.solid(Paint::Made(Made::Enamel), across, [face, d], [0.0, h]);
+    p.face(Paint::Shade, across, [0.9 * face, face], [0.0, h]);
+    p.face(Paint::Made(Made::Steel), [across[0] + 0.01 * w, across[1] - 0.01 * w], [0.5 * face, 0.9 * face], [0.03 * h, 0.74 * h]);
+    p.face(Paint::Glass, [-0.34 * w, 0.34 * w], [0.4 * face, 0.5 * face], [0.14 * h, 0.54 * h]);
+    p.face(Paint::Pull, [-0.4 * w, 0.4 * w], [0.0, 0.5 * face], [0.63 * h, 0.68 * h]);
+    p.face(Paint::Glass, [across[0] + 0.04 * w, across[1] - 0.04 * w], [0.5 * face, 0.9 * face], [0.79 * h, 0.96 * h]);
+    p.out
+}
+
+fn dishwasher(size: P3) -> Vec<Part> {
+    let [w, d, h] = size;
+    let mm = |v: f64| v / 304.8;
+    let mut p = Parts::new(size);
+    // The shape's rows, the handle in a pull's paint.
+    for (n, block) in blocks(Form::Dishwasher, size).into_iter().enumerate() {
+        let paint = if n == 2 { Paint::Pull } else { Paint::Made(block.made) };
+        p.out.push(Part { block, paint, plan: true });
+    }
+    let (face, sheet) = (mm(10.0).min(0.015 * d), mm(1.5).min(0.002 * d));
+    let across = [-0.46 * w, 0.46 * w];
+    p.face(Paint::Glass, across, [face - sheet, face], [h - mm(55.0).min(0.06 * h), h - mm(8.0).min(0.01 * h)]);
+    let kick = mm(80.0).min(0.08 * h);
+    p.face(Paint::Shade, [-w / 2.0, w / 2.0], [mm(20.0).min(0.03 * d) - sheet, mm(20.0).min(0.03 * d)], [0.0, kick]);
+    p.out
+}
+
+/// A water heater: the jacket, its two connections on top, and the relief line down its side. No flue: whether it burns
+/// anything is not said.
+fn water_heater(size: P3) -> Vec<Part> {
+    let [w, d, h] = size;
+    let pipe = (1.5 * INCH).min(0.1 * w.min(d));
+    let mut p = Parts::new(size);
+    let body = 0.9 * h;
+    p.put(Paint::Made(Made::Enamel), [-w / 2.0 + pipe, w / 2.0 - pipe], [pipe, d - pipe], [0.0, body], true, true);
+    for side in [-1.0, 1.0] {
+        let x = side * 0.2 * w;
+        p.put(Paint::Copper, [x - pipe / 2.0, x + pipe / 2.0], [d / 2.0 - pipe / 2.0, d / 2.0 + pipe / 2.0], [body, h], true, true);
+    }
+    // Down the front, to one side, where it is seen; the valve it starts at.
+    let at = 0.22 * w;
+    p.put(Paint::Copper, [at - pipe / 2.0, at + pipe / 2.0], [0.0, pipe], [0.08 * h, 0.82 * h], true, true);
+    p.put(Paint::Tap, [at - pipe, at + pipe], [0.0, 2.0 * pipe], [0.8 * h, 0.85 * h], false, false);
+    p.out
+}
+
+/// An air handler: its cabinet, a supply collar on top and a return opening low on its left side.
+fn air_handler(size: P3) -> Vec<Part> {
+    let [w, d, h] = size;
+    let lip = (1.5 * INCH).min(0.08 * w);
+    let face = (15.0 / 304.8_f64).min(0.02 * d);
+    let top = 0.82 * h;
+    let mut p = Parts::new(size);
+    p.solid(Paint::Made(Made::Enamel), [-w / 2.0 + lip, w / 2.0], [face, d], [0.0, top]);
+    // The door for the filter and the fan, a seam round each.
+    for z in [[0.03 * h, 0.36 * h], [0.38 * h, top - 0.03 * h]] {
+        p.face(Paint::Shade, [-w / 2.0 + lip + 0.04 * w, w / 2.0 - 0.04 * w], [0.6 * face, face], z);
+        p.face(Paint::Made(Made::Steel), [-w / 2.0 + lip + 0.06 * w, w / 2.0 - 0.06 * w], [0.0, 0.6 * face], [z[0] + 0.012 * h, z[1] - 0.012 * h]);
+    }
+    let r = 0.36 * w.min(d);
+    let sheet = (0.3 * INCH).min(0.01 * h);
+    p.put(Paint::Made(Made::Steel), [-r, r], [d / 2.0 - r, d / 2.0 + r], [top, h - sheet], true, true);
+    p.put(Paint::Shade, [-0.82 * r, 0.82 * r], [d / 2.0 - 0.82 * r, d / 2.0 + 0.82 * r], [h - 2.0 * sheet, h], true, true);
+    // The return: a flange and its opening.
+    p.face(Paint::Made(Made::Steel), [-w / 2.0 + 0.3 * lip, -w / 2.0 + lip], [0.12 * d, 0.88 * d], [0.06 * h, 0.34 * h]);
+    p.face(Paint::Shade, [-w / 2.0, -w / 2.0 + 0.3 * lip], [0.18 * d, 0.82 * d], [0.08 * h, 0.32 * h]);
+    p.out
+}
+
+/// A panel: its can, and a door with a gap round it, a latch and its label.
+fn panel(size: P3) -> Vec<Part> {
+    let [w, d, h] = size;
+    let edge = (0.6 * INCH).min(0.05 * w);
+    let inset = (1.4 * INCH).min(0.1 * w);
+    let can = 0.3 * d;
+    let mut p = Parts::new(size);
+    p.solid(Paint::Made(Made::Enamel), [-w / 2.0, w / 2.0], [can, d], [0.0, h]);
+    p.face(Paint::Shade, [-w / 2.0 + edge, w / 2.0 - edge], [0.9 * can, can], [edge, h - edge]);
+    p.face(Paint::Made(Made::Steel), [-w / 2.0 + inset, w / 2.0 - inset], [0.35 * can, 0.9 * can], [inset, h - inset]);
+    p.face(Paint::Made(Made::Porcelain), [-0.24 * w, 0.24 * w], [0.2 * can, 0.35 * can], [0.66 * h, 0.8 * h]);
+    let latch = w / 2.0 - inset;
+    p.face(Paint::Pull, [latch - 1.6 * INCH, latch - 0.5 * INCH], [0.0, 0.35 * can], [0.42 * h, 0.52 * h]);
+    p.out
+}
+
+/// The parts a thing is drawn with, where its form and name say what it is beyond its shape. None: it is drawn as its
+/// shape, or as its box, as it was. `form` is what it is drawn as (None for a box, or for a name that names no form).
+pub fn dressed(form: Option<Form>, name: &str, size: P3) -> Option<Vec<Part>> {
+    let lower = name.to_ascii_lowercase();
+    match form {
+        Some(Form::BaseCabinet) => cabinet_of(name).map(|c| cabinet(c, size)),
+        Some(Form::Wardrobe) => (code_of(name) == Some("T")).then(|| tall(size)),
+        Some(Form::Dishwasher) => Some(dishwasher(size)),
+        Some(Form::Tank) => lower.contains("water heater").then(|| water_heater(size)),
+        Some(Form::AirHandler) => Some(air_handler(size)),
+        Some(Form::Panelboard) => Some(panel(size)),
+        None => lower.contains("wall oven").then(|| oven(size)),
+        _ => None,
+    }
+}
+
+/// Whether a thing set down is a countertop, by its name.
+pub fn is_countertop(name: &str) -> bool {
+    name.split_whitespace().next().is_some_and(|w| w.eq_ignore_ascii_case("countertop"))
+}
+
+/// Where the opening of a sink base under a countertop falls in the countertop's own frame: the top's middle on the plan,
+/// its turn in degrees and its size, then the box's middle and turn and its opening. None where the box is not under this
+/// top, or stands across it.
+pub fn opening_in(top_at: [f64; 2], top_angle: f64, top_size: P3, box_at: [f64; 2], box_angle: f64, open: Opening) -> Option<Opening> {
+    let turned = |v: [f64; 2], degrees: f64| {
+        let (s, c) = degrees.to_radians().sin_cos();
+        [v[0] * c - v[1] * s, v[0] * s + v[1] * c]
+    };
+    if ((box_angle - top_angle + 180.0).rem_euclid(360.0) - 180.0).abs() > 1.0 {
+        return None;
+    }
+    let from = turned([box_at[0] - top_at[0], box_at[1] - top_at[1]], -top_angle);
+    let [x, y, w, d] = [from[0] + open[0], from[1] + open[1], open[2], open[3]];
+    (x.abs() + w / 2.0 <= top_size[0] / 2.0 + 1e-6 && y.abs() + d / 2.0 <= top_size[1] / 2.0 + 1e-6).then_some([x, y, w, d])
+}
+
+/// A countertop's parts: its slab in its own colour, open over each sink, with the tap behind the bowl.
+pub fn countertop(size: P3, openings: &[Opening]) -> Vec<Part> {
+    let [w, d, h] = size;
+    let mut p = Parts::new(size);
+    let stone = Paint::Stone;
+    // A hair under its thickness where there is a tap, so that the tap shows on it.
+    let sheet = if openings.is_empty() { 0.0 } else { (0.12 * INCH).min(0.2 * h) };
+    let mut holes: Vec<[f64; 4]> = openings.iter().map(|&[x, y, ow, od]| [x - ow / 2.0, x + ow / 2.0, y + d / 2.0 - od / 2.0, y + d / 2.0 + od / 2.0]).collect();
+    holes.sort_by(|a, b| a[0].total_cmp(&b[0]));
+    let mut from = -w / 2.0;
+    for hole in &holes {
+        let [x0, x1, f0, f1] = *hole;
+        p.face(stone, [from, x0], [0.0, d], [0.0, h - sheet]);
+        p.face(stone, [x0, x1], [0.0, f0], [0.0, h - sheet]);
+        p.face(stone, [x0, x1], [f1, d], [0.0, h - sheet]);
+        from = x1;
+        let mid = (x0 + x1) / 2.0;
+        let seat = f1 + 0.4 * (d - f1);
+        let r = (1.0 * INCH).min(0.3 * (d - f1));
+        p.put(Paint::Tap, [mid - r, mid + r], [seat - r, seat + r], [h - sheet, h], true, true);
+        p.put(Paint::Tap, [mid - 0.6 * INCH, mid + 0.6 * INCH], [f1 - 0.45 * (f1 - f0), seat], [h - sheet, h], false, true);
+    }
+    p.face(stone, [from, w / 2.0], [0.0, d], [0.0, h - sheet]);
+    p.out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

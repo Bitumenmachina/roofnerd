@@ -17,6 +17,7 @@ A=(--status Assumed --source made-up)
 fill() { python3 -I - "$@" <<'PY'
 import csv, sys
 src, dst, *pairs = sys.argv[1:]
+tabs = []
 rows = list(csv.reader(open(src)))
 head = next(i for i, r in enumerate(rows) if r and r[0] == "Ref")
 h = rows[head]
@@ -30,6 +31,10 @@ for p in pairs:
         w, a = v.split("|"); n = next(i for i, r in enumerate(rows) if i > head and not any(r)); rows.insert(n, ["", "", w, "", "", "", "", "", a, "", "", ""]); continue
     if k == "under":  # a row at the foot: word|figure
         rows.append(v.split("|")); continue
+    if k == "tab":  # another tab of the workbook: name|words, with "hidden" after to hide it
+        tabs.append(v.split("|")); continue
+    if k == "count":  # the line that counts what is not in the list, in his words
+        next(r for r in rows if r and r[0].endswith("not in this list"))[0] = v; continue
     if k == "left":
         rows = [[v] + r if r is h else [str(i + 1)] + r for i, r in enumerate(rows)]; continue  # each row numbered
     done = 0
@@ -39,7 +44,7 @@ for p in pairs:
         if "/" in k:
             where, scope, col = k.split("/")
             if len(r) == len(h) and (where, scope) in ((r[1], r[2]), ("*", "*")):
-                r[h.index({"u": "Unit price", "a": "Amount", "q": "Quantity"}[col])] = v; done += 1
+                r[h.index({"u": "Unit price", "a": "Amount", "q": "Quantity"}.get(col, col))] = v; done += 1
         elif r[0] == k:
             r[1] = v; done += 1
     assert done, "nothing to fill for " + k
@@ -47,6 +52,8 @@ if dst.endswith(".xlsx"):
     import openpyxl
     wb = openpyxl.Workbook(); ws = wb.active; ws.title = "Scope"
     for r in rows: ws.append([float(c) if c.replace(".", "", 1).isdigit() else (c or None) for c in r])
+    for name, words, *hide in tabs:
+        t = wb.create_sheet(name); t["A1"] = words or None; t.sheet_state = "hidden" if hide else "visible"
     wb.save(dst)
 else:
     csv.writer(open(dst, "w", newline=""), lineterminator="\n").writerows(rows)
@@ -209,7 +216,7 @@ same() { # with, without
 A1="$(same "$J" "$T/clean.json")"; A2="$(same "$S" "$T/s0.json")"
 "$P" sixteen "$T/plain.json" >/dev/null; SUM="$(sha256sum < "$T/plain.json" | cut -c1-16)"
 C="$("$P" check "$J" 2>&1)"; RC=$?; "$P" check "$S" >/dev/null 2>&1; RC2=$?
-check b10 "$([ "$A1" = none ] && [ "$A2" = none ] && [ "$SUM" = 880d9fd3c364b5f7 ] && [ $RC = 0 ] && [ $RC2 = 0 ] && ! grep -q 'pl::bid' "$T/plain.json" && grep -q 'pl::bid' "$J" && echo yes || echo no)" "moved: small $A1, sample $A2; the plain house saves as $SUM; check with bids: exit $RC and $RC2, $(short "${C##*/}" 120)"
+check b10 "$([ "$A1" = none ] && [ "$A2" = none ] && [ "$SUM" = 945f47204b9a39b0 ] && [ $RC = 0 ] && [ $RC2 = 0 ] && ! grep -q 'pl::bid' "$T/plain.json" && grep -q 'pl::bid' "$J" && echo yes || echo no)" "moved: small $A1, sample $A2; the plain house saves as $SUM; check with bids: exit $RC and $RC2, $(short "${C##*/}" 120)"
 
 # ---- b11
 echo "== b11: not cut"
@@ -304,5 +311,70 @@ check n3 "$([ $RC = 0 ] && grep -qF -- '-$53.00; Submitted' <<<"$LIST" && [ "$(n
 C="$("$P" check "$M" 2>&1)"; RC=$?; AGAIN="$("$P" bids "$M" 2>&1)"
 "$P" set "$M" $W2 quantity 14 --line "Tile border" "${A[@]}" >/dev/null; LATER="$("$P" bids "$M" 2>&1)"
 check n8 "$([ $RC = 0 ] && grep -qF '"whole": true' "$M" && [ "$AGAIN" = "$LIST" ] && [ "$(all "$C" "saving it back writes the same file")" = yes ] && all "$LATER" "not like for like" "the job has 14 EA; his sheet says 12 EA")" "exit $RC; $(short "$LATER" 400)"
+# ---- his sheet is the request, cell for cell (call 454, contract 440S1d)
+echo "== c1 to c9: every other difference is not read, is said, and marks the bid"
+marked() { # the things not read, as said by both; and no whole set against the Estimate
+  [ "$(both "not like for like" "$1")" = yes ] && [ "$(none "$OUT$LIST" "53.00 under" "-\$53.00")" = yes ] && echo yes || echo no; }
+plain() { # the list's own line, and nothing marked or unread
+  [ $RC = 0 ] && grep -qF -- "$1; Submitted" <<<"$LIST" && [ "$(none "$OUT$LIST$(cat "$M")" "like for like" "on his sheet not read" '"unread"')" = yes ] && echo yes || echo no; }
+fill "$T/r.csv" "$T/c1.csv" "Total=1000" "wall 1/Gypsum board/Where=NOT INCLUDED"; bid "$T/c1.csv" "Where Cell"
+check c1 "$(marked "1 thing on his sheet not read: wall 1, Gypsum board, Where: NOT INCLUDED")" "$(short "$LIST" 400)"
+fill "$T/r.csv" "$T/c2.csv" "Total=1000" "wall 2/Tile border/How sure=by others"; bid "$T/c2.csv" "Sure Cell"
+check c2 "$(marked "1 thing on his sheet not read: wall 2, Tile border, How sure: by others")" "$(short "$LIST" 400)"
+fill "$T/r.csv" "$T/c3.csv" "Total=1000" "count=7 other lines, painting excluded, are not in this list"; bid "$T/c3.csv" "Count Line"
+check c3 "$(marked "1 thing on his sheet not read: 7 other lines, painting excluded, are not in this list")" "$(short "$LIST" 400)"
+fill "$T/r.csv" "$T/c4.csv" "Total=1000" "Bid by=Dana Cole" "under=Bid by|price is labor only"; bid "$T/c4.csv" "Two Names"
+check c4 "$([ "$(marked "1 thing on his sheet not read: Bid by: price is labor only")" = yes ] && grep -qF '"by": "Dana Cole"' "$M" && echo yes || echo no)" "$(short "$LIST" 400)"
+fill "$T/r.csv" "$T/c5.csv" "Total=1000" "Good until=price subject to material escalation"; bid "$T/c5.csv" "No Date"; A1="$(marked "1 thing on his sheet not read: Good until: price subject to material escalation")"; SAID="$(short "$LIST" 400)"
+fill "$T/r.csv" "$T/c5.csv" "Total=1000" "Good until=January 30"; bid "$T/c5.csv" "A Date"
+check c5 "$([ $A1 = yes ] && [ "$(plain "-\$53.00")" = yes ] && all "$LIST" "      good until: January 30")" "$SAID || $(short "$LIST" 300)"
+fill "$T/r.csv" "$T/c6.csv" "Total=1000" "Includes=labor only"; bid "$T/c6.csv" "Labor Words"
+check c6 "$([ "$(plain "-\$53.00")" = yes ] && grep -qF '"whole": true' "$M" && all "$LIST" "      includes: labor only")" "$(short "$LIST" 300)"
+A1=yes; SAID=""
+for how in "" "|hidden"; do fill "$T/r.csv" "$T/c7.xlsx" "Total=1000" "tab=Exclusions|Excludes painting$how"; bid "$T/c7.xlsx" "Two Tabs"; [ "$(marked "1 thing on his sheet not read: tab Exclusions: Excludes painting")" = yes ] || A1=no; SAID="$SAID$(short "$LIST" 300) || "; done
+SAYS="comments on cells, page footers and a tab's name are not read"
+[ "$(grep -cF "$SAYS" <<<"$OUT")" = 1 ] || A1=no
+fill "$T/r.csv" "$T/c7.xlsx" "Total=1000" "tab=Sheet2|"; bid "$T/c7.xlsx" "Bare Tab"
+check c7 "$([ $A1 = yes ] && [ "$(plain "-\$53.00")" = yes ] && all "$OUT" "$SAYS")" "$SAID$(short "$OUT" 600)"
+fill "$T/r.csv" "$T/c8.csv" "${ROWS[@]}" "own=Scaffold|300" "Total=1500" "Excludes=trim" "under=Sales tax|82.50"; A1=yes; SAID=""
+for s in "cove 3 rows Not priced" "m5 6 rows not at the job's quantity" "c8 his Total is"; do
+  bid "$T/${s%% *}.csv" "Shown"; SHOW="$("$P" show "$M" bid-0006 2>&1)"; WHY="$(grep -E '^      ' <<<"$LIST" | sed 's/^ *//')"; N="$(grep -c . <<<"$WHY")"; MISS=0
+  while IFS= read -r l; do grep -qF -- "$l" <<<"$SHOW" || MISS=$((MISS + 1)); done <<<"$WHY"
+  { [ $RC = 0 ] && [ "$N" -ge 2 ] && [ $MISS = 0 ] && [ "$(all "$WHY" "${s#* }" "the Estimate for those same rows")" = yes ] && [ "$(all "$SHOW" "not like for like")" = yes ]; } || A1=no
+  SAID="$SAID${s%% *}: $MISS of $N reasons not in show; "; done
+check c8 "$A1" "$SAID"
+"$P" export subcontractor "$T/clean.json" "$T/r.xlsx" --division 9 >/dev/null
+python3 -I - "$T" <<'PY'
+import openpyxl, sys
+t = sys.argv[1]
+price = {("wall 1", "Gypsum board"): (8, .6), ("wall 1", "Hang board"): (9, 300), ("wall 1", "Paint, two coats"): (8, 1.25), ("wall 2", "Gypsum board"): (8, .6), ("wall 2", "Hang board"): (9, 150), ("wall 2", "Tile border"): (8, 35)}
+for name in ("rows", "total"):
+    wb = openpyxl.load_workbook(f"{t}/r.xlsx"); ws = wb.active; n = 0
+    for r in ws.iter_rows():
+        at = price.get((r[1].value, r[2].value)) if name == "rows" and len(r) > 2 else None
+        if at: ws.cell(r[0].row, at[0], at[1]); n += 1
+        if name == "total" and r[0].value == "Total": ws.cell(r[0].row, 2, 1000); n += 1
+    assert n == (6 if name == "rows" else 1), n
+    wb.save(f"{t}/c9-{name}.xlsx")
+PY
+fill "$T/r.csv" "$T/c9-rows.csv" "${BAY[@]}"; fill "$T/r.csv" "$T/c9-total.csv" "Total=1000"; A1=yes; SAID=""
+for f in c9-rows.csv c9-rows.xlsx c9-total.csv c9-total.xlsx; do bid "$T/$f" "Straight Back"
+  case $f in *rows*) want="+\$204.00";; *) want="-\$53.00"; grep -qF '"whole": true' "$M" || A1=no;; esac
+  [ "$(plain "$want")" = yes ] || A1=no; SAID="$SAID$f: $(sed -n 3p <<<"$LIST" | tr -s ' ') | "; done
+check c9 "$A1" "$SAID"
+# ---- every row of ours that has a figure (call 462 A9)
+echo "== p1 and p2: a line at an allowance is compared, and a row with nothing of ours is said"
+J="$T/clean.json"; rm "$J"; "$P" new "$J" "Two walls at an allowance (not a real job)" >/dev/null
+"$P" level "$J" Main --elevation "0 ft" --height "9 ft" "${A[@]}" >/dev/null; "$P" type "$J" wall "Six" --thickness "6 in" "${A[@]}" >/dev/null
+for at in "0,0 20,0" "0,30 10,30"; do "$P" wall "$J" level-0002 type-0003 --points "$at" --height "9 ft" "${A[@]}" >/dev/null; done
+"$P" set "$J" $W1 allowance 24 "${A[@]}" >/dev/null
+line $W1 "Board" net_area 9 subcontract '$3.00/SF'; line $W2 "Board" net_area 9 subcontract '$3.00/SF'
+"$P" line "$J" $W1 "Paint" net_area --division 9 >/dev/null; "$P" cost-type "$J" $W1 subcontract --line "Paint" >/dev/null
+"$P" export subcontractor "$J" "$T/p.csv" --division 9 >/dev/null
+NOTHING="1 row has nothing of ours to compare with: wall 1: Paint"
+fill "$T/p.csv" "$T/p1.csv" "wall 1/Board/a=500" "wall 1/Paint/a=900" "wall 2/Board/a=260"; bid "$T/p1.csv" "Bay Interiors"
+check p1 "$([ "$(both "\$1,660.00" "\$810.00" "3 lines, 1 not in that figure" "not like for like" "$NOTHING" "\$760.00, the Estimate for those same rows ~\$810.00: \$50.00 under")" = yes ] && none "$OUT$LIST" "twice the Estimate" "850.00" "1,390.00")" "$(short "$OUT" 700)"
+fill "$T/p.csv" "$T/p2.csv" "Total=1660"; bid "$T/p2.csv" "Bay Interiors"
+check p2 "$([ "$(both "\$810.00" "not like for like" "$NOTHING")" = yes ] && none "$OUT$LIST" "twice the Estimate" "850.00")" "$(short "$OUT" 700)"
 echo
 if [ $FAILS = 0 ]; then echo "PASS: a bid request went out with none of our prices or hours, bids came back by the row and by one Total, each stands beside the Estimate, and no figure of the estimate moved"; else echo "bids: $FAILS points FAIL"; exit 1; fi

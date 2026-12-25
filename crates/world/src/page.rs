@@ -1,0 +1,775 @@
+//! The job written out as one page any party opens (contract 396P, `record/PROPOSALS.md` 52): the house in 3D and what that
+//! party is given today, in one file that opens in a browser, on a phone, with nothing installed and nothing asked for.
+//!
+//! **No figure is worked here.** The yard's rows, the subcontractor's and the PM's are the rows `export::lens_out_for` writes
+//! on their own sheets; the list to verify is `vif::vif`; the price is `view::estimate`'s; how sure a thing is drawn is
+//! `building::placements`' own word for it. This file chooses which of them a party is given and sets them as a page.
+//!
+//! **What a party is not given is not in the file**: the page is written from that party's rows alone, so there is nothing to
+//! hide. The estimate is read whole for the owner's one figure, the price, and only that figure is written. What rides on a
+//! thing to verify is the builder's cost of it: the PM is shown it, as on his sheet today; the owner and the architect are
+//! given the same list by place, without it.
+//!
+//! The page's own markup, its style and the viewer that draws the house are files a person can read, beside this one in
+//! `page/`. The viewer is ours and uses no library. The 3D file is `export gltf`'s, carried as it is; its writer is in the
+//! crate of the building files, so the caller hands it in.
+
+use std::collections::{BTreeMap, HashMap};
+use std::fmt::Write as _;
+
+use crate::building::{placements, Discipline, Placement};
+
+use crate::export::{lens_out_for, read_ref, Lens, Out, OutSheet};
+use crate::value::Status;
+use crate::vif::{self, Question};
+use crate::{view, Division, Item, Job, Kind, Level, Node};
+
+const PAGE: &str = include_str!("page/page.html");
+const STYLE: &str = include_str!("page/page.css");
+const VIEWER: &str = include_str!("page/view.js");
+
+/// Whose copy it is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Party {
+    Owner,
+    Architect,
+    Supplier,
+    Subcontractor,
+    Pm,
+}
+
+/// The parties as the command line takes them, for a refusal.
+pub const PARTIES: &str = "owner, architect, supplier, subcontractor or pm";
+
+impl Party {
+    pub fn parse(word: &str) -> Result<Party, String> {
+        Ok(match word {
+            "owner" => Party::Owner,
+            "architect" => Party::Architect,
+            "supplier" => Party::Supplier,
+            "subcontractor" | "sub" => Party::Subcontractor,
+            "pm" => Party::Pm,
+            other => return Err(format!("a page is for the owner, architect, supplier, subcontractor or pm; {other:?} is none of them")),
+        })
+    }
+
+    /// As the page says who it is for.
+    pub fn said(self) -> &'static str {
+        match self {
+            Party::Owner => "homeowner",
+            Party::Architect => "architect",
+            Party::Supplier => "supplier",
+            Party::Subcontractor => "subcontractor",
+            Party::Pm => "project manager",
+        }
+    }
+}
+
+/// The page, and what is said of it when it is written.
+#[derive(Clone, Debug)]
+pub struct Page {
+    pub html: String,
+    /// What is on it beside the house, each list with how many rows.
+    pub lists: Vec<(&'static str, usize)>,
+}
+
+/// The job as one page for `party`. `house` is the 3D file, or why there is none; `day` is written `2026-01-31`.
+pub fn page(job: &mut Job, party: Party, division: Option<&str>, house: Result<&[u8], &str>, day: &str) -> Result<Page, String> {
+    if division.is_some() && party != Party::Subcontractor {
+        return Err("only the subcontractor's page is cut to one division".into());
+    }
+    let division = division.map(Division::parse).transpose()?;
+    let mut set = Set::default();
+    match party {
+        Party::Owner => owner(job, &mut set),
+        Party::Architect => architect(job, &mut set),
+        Party::Supplier => supplier(job, &mut set)?,
+        Party::Subcontractor => subcontractor(job, division, &mut set)?,
+        Party::Pm => pm(job, &mut set)?,
+    }
+    let title = job.world.get::<crate::JobInfo>(job.root()).map(|j| j.title.clone()).unwrap_or_default();
+    let mut whose = format!("For the {}", party.said());
+    if let Some(d) = division {
+        let _ = write!(whose, ", {} {}", d.number(), d.title());
+    }
+    let cannot = match house {
+        Ok(_) => "The house cannot be drawn in 3D here. The rest reads as it is.",
+        Err(_) => "Nothing is drawn yet, so there is no house to show.",
+    };
+    let html = filled(
+        PAGE,
+        &[
+            ("style", STYLE),
+            ("title", &safe(&title)),
+            ("whose", &safe(&whose)),
+            ("day", &day_said(day)),
+            ("cannot", cannot),
+            ("body", &set.html),
+            ("trades", &data(&trades(job))),
+            ("house", &house.map(base64).unwrap_or_default()),
+            ("viewer", VIEWER),
+        ],
+    );
+    Ok(Page { html, lists: set.lists })
+}
+
+// ---- What each party is given ----
+
+/// The homeowner: the price, what it leaves out, and what is still to verify, by place. **The owner's own page (contract
+/// 461H: the parts of the work, the allowances, what is not included) takes the place of this function's first section when
+/// it lands**; nothing else of the page changes for it.
+fn owner(job: &mut Job, set: &mut Set) {
+    let est = view::estimate(job);
+    let mut price = Cells { what: "Price".into(), sure: Some(est.price.status), ..Cells::default() };
+    price.figure = match est.price.value {
+        Some(x) => view::money(x),
+        None => match view::price_needs(&est) {
+            Some(needs) => needs.said(false).to_string(),
+            None => "no figure yet".to_string(),
+        },
+    };
+    set.open("", "price");
+    set.row("price", "big", &price);
+    let mut left = Vec::new();
+    // What is in the price as an allowance or without a figure is counted, never priced here: a line's dollars are the builder's.
+    let waiting = est.job_cost.left_out.len();
+    if waiting > 0 {
+        left.push(format!("Not in the price yet: {} with no figure.", view::so_many(waiting, "line")));
+    }
+    let not_priced = view::pricing(job).not_priced;
+    if !not_priced.is_empty() {
+        left.push(format!("Drawn and not priced: {}.", view::listed(&not_priced.iter().map(|(k, n)| k.so_many(*n)).collect::<Vec<_>>())));
+    }
+    for said in &left {
+        set.note(said);
+    }
+    set.close();
+    set.listed("price", 1);
+    to_verify_by_place(job, set);
+}
+
+/// The architect: what was drawn, level by level, each thing with how sure it is, and the list to verify.
+fn architect(job: &mut Job, set: &mut Set) {
+    drawn(job, set);
+    to_verify_by_place(job, set);
+}
+
+/// The yard: the rows of its sheet.
+fn supplier(job: &mut Job, set: &mut Set) -> Result<(), String> {
+    let sheets = lens_out_for(job, Lens::Supplier, None, None)?;
+    let sheet = Read::of(&sheets[0]);
+    set.open("To quote", "quote");
+    set.count(sheet.rows.iter().map(|r| sheet.sure(r)));
+    for r in &sheet.rows {
+        let cells = Cells { what: sheet.said(r, "What to quote"), figure: sheet.quantity(r, "Quantity", "Unit"), sure: sheet.sure(r), note: sheet.said(r, "Note"), ..Cells::default() };
+        set.row("quote", "", &cells);
+    }
+    sheet.under(set);
+    set.close();
+    set.listed("materials to quote", sheet.rows.len());
+    Ok(())
+}
+
+/// The subcontractor: the rows of the bid request, under each division and each kind of work.
+fn subcontractor(job: &mut Job, division: Option<Division>, set: &mut Set) -> Result<(), String> {
+    let cut = division.map(|d| d.number().to_string());
+    let sheets = lens_out_for(job, Lens::Subcontractor, cut.as_deref(), None)?;
+    let sheet = Read::of(&sheets[0]);
+    set.open("Scope", "scope");
+    set.count(sheet.rows.iter().map(|r| sheet.sure(r)));
+    let by_division = grouped(&sheet.rows, |r| sheet.said(r, "Division"));
+    for (title, rows) in &by_division {
+        if by_division.len() > 1 {
+            set.heading(if title.is_empty() { "No division" } else { title });
+        }
+        for (scope, rows) in grouped(rows, |r| sheet.said(r, "Scope")) {
+            set.fold(&scope, &view::so_many(rows.len(), "place"), sheet.rows.len() <= 12, rows.iter().map(|r| sheet.sure(r)));
+            for r in rows {
+                let reference = sheet.said(r, "Ref");
+                let work = sheet.said(r, "Work");
+                let cells = Cells {
+                    what: scope.clone(),
+                    place: sheet.said(r, "Where"),
+                    figure: sheet.quantity(r, "Quantity", "Unit"),
+                    sure: sheet.sure(r),
+                    note: sheet.said(r, "Note"),
+                    also: [if work == "new work" { String::new() } else { work }, sheet.said(r, "System")].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", "),
+                    at: read_ref(&reference).map(|(path, _)| vec![path]).unwrap_or_default(),
+                    reference,
+                    ..Cells::default()
+                };
+                set.row("scope", "placed", &cells);
+            }
+            set.unfold();
+        }
+    }
+    sheet.under(set);
+    set.close();
+    set.listed("lines of scope", sheet.rows.len());
+    Ok(())
+}
+
+/// The PM: the budget, what is to verify by the dollars riding on it, and every line, as on the three sheets of his workbook.
+fn pm(job: &mut Job, set: &mut Set) -> Result<(), String> {
+    let sheets = lens_out_for(job, Lens::Pm, None, None)?;
+    let named = |name: &str| sheets.iter().find(|s| s.name == name).ok_or_else(|| format!("the PM's workbook has no sheet {name}"));
+    budget(named("Budget")?, set);
+
+    let list = vif::vif(job);
+    set.open("To verify in the field", "verify");
+    if list.questions.is_empty() {
+        set.note("Nothing to verify.");
+    }
+    const FIRST: usize = 8;
+    let of = |q: &Question| Cells { figure: q.dollars.map(view::money).unwrap_or_else(|| "no dollars".into()), ..asked(q) };
+    for q in list.questions.iter().take(FIRST) {
+        set.row("verify", "", &of(q));
+    }
+    if list.questions.len() > FIRST {
+        set.fold(&format!("{} more", list.questions.len() - FIRST), "", false, std::iter::empty());
+        for q in list.questions.iter().skip(FIRST) {
+            set.row("verify", "", &of(q));
+        }
+        set.unfold();
+    }
+    if let Some(why) = &list.clashes_not_tested {
+        set.note(&format!("Clashes were not looked for: {why}"));
+    }
+    set.close();
+    set.listed("things to verify", list.questions.len());
+
+    // Every line, folded under its division: the sheet's own rows, each with the thing it is on (the sheet is written from
+    // the estimate's lines in their order, a row a line).
+    let sheet = Read::of(named("Lines")?);
+    let on: Vec<String> = view::estimate(job).lines.iter().map(|l| l.path.clone()).collect();
+    if on.len() != sheet.rows.len() {
+        return Err(format!("the PM's sheet has {} lines and the estimate {}", sheet.rows.len(), on.len()));
+    }
+    let rows: Vec<(&Vec<Out>, &String)> = sheet.rows.iter().copied().zip(&on).collect();
+    set.open("Every line", "line");
+    for (title, rows) in grouped(&rows, |(r, _)| sheet.said(r, "Division")) {
+        set.fold(if title.is_empty() { "No division" } else { &title }, &view::so_many(rows.len(), "line"), false, rows.iter().map(|(r, _)| sheet.sure(r)));
+        for (r, path) in rows {
+            let work = sheet.said(r, "Work");
+            let cells = Cells {
+                what: sheet.said(r, "Line"),
+                place: sheet.said(r, "Element"),
+                figure: sheet.dollars(r, "Amount"),
+                hours: sheet.hours(r, "Hours"),
+                sure: sheet.sure(r),
+                note: sheet.said(r, "Note"),
+                also: [sheet.said(r, "Cost type"), sheet.said(r, "Code"), if sheet.hours(r, "Hours").is_empty() { sheet.quantity(r, "Quantity", "Unit") } else { String::new() }, if work == "new work" { String::new() } else { work }].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", "),
+                at: vec![path.clone()],
+                ..Cells::default()
+            };
+            set.row("line", "", &cells);
+        }
+        set.unfold();
+    }
+    set.close();
+    set.listed("lines", sheet.rows.len());
+    Ok(())
+}
+
+/// The Budget sheet as it stands: a row for each cost type and the job cost, then one for each division with work in it.
+fn budget(sheet: &OutSheet, set: &mut Set) {
+    set.open("Budget", "budget");
+    let mut rows = 0;
+    let (mut empty, mut seen) = (Vec::new(), false);
+    for r in &sheet.rows[sheet.head + 1..] {
+        let cell = |i: usize| r.get(i).map(Out::said).unwrap_or_default();
+        match r.as_slice() {
+            [] => continue,
+            // The one heading inside the sheet: from here the same money is read by division.
+            [Out::Text(a), Out::Text(b), ..] if a == "Division" && b == "Amount" => {
+                set.close();
+                set.open("Budget by division", "budget");
+                seen = true;
+            }
+            // A sentence under the figures.
+            [Out::Text(said)] => set.note(said),
+            [_, Out::Text(none), ..] if none == "none" => empty.push(cell(0)),
+            _ => {
+                let sure = cell(4);
+                let (status, more) = status_said(&sure);
+                let cells = Cells {
+                    what: cell(0),
+                    figure: match r.get(1) {
+                        Some(Out::Dollars(x)) => view::money(*x),
+                        other => other.map(Out::said).unwrap_or_default(),
+                    },
+                    hours: match r.get(2) {
+                        Some(Out::Number(x)) => shown(*x, crate::components::HOURS),
+                        _ => String::new(),
+                    },
+                    sure: status,
+                    note: more,
+                    ..Cells::default()
+                };
+                set.row("budget", if cells.what == "Job cost" { "total" } else { "" }, &cells);
+                rows += 1;
+            }
+        }
+    }
+    if !empty.is_empty() {
+        set.note(&format!("Nothing in {}: {}.", if seen { "these" } else { "this" }, empty.join(", ")));
+    }
+    set.close();
+    set.listed("rows of budget", rows);
+}
+
+/// What is to verify in the field, by place, with no dollars: for a party who is not shown the builder's costs.
+fn to_verify_by_place(job: &mut Job, set: &mut Set) {
+    let list = vif::vif(job);
+    set.open("Still to verify on site", "verify");
+    if list.questions.is_empty() {
+        set.note("Nothing: everything that can be measured has been.");
+    }
+    let few = list.questions.len() <= 8;
+    let all: Vec<&Question> = list.questions.iter().collect();
+    for (place, questions) in grouped(&all, |q| q.where_said()) {
+        set.fold(if place.is_empty() { "The job" } else { &place }, &questions.len().to_string(), few, std::iter::empty());
+        for q in questions {
+            set.row("verify", "in-place", &asked(q));
+        }
+        set.unfold();
+    }
+    if let Some(why) = &list.clashes_not_tested {
+        set.note(&format!("Clashes were not looked for: {why}"));
+    }
+    set.close();
+    set.listed("things to verify", list.questions.len());
+}
+
+/// A question as every list says it, less its dollars.
+fn asked(q: &Question) -> Cells {
+    let at = std::iter::once(q.path.clone()).chain(q.clash.as_ref().map(|c| c.other.clone())).collect();
+    Cells { what: q.what(), place: q.where_said(), note: q.to_do(), at, ..Cells::default() }
+}
+
+/// What the builder worked out or typed of a thing's size and place, by the words `view::elements` lists it under: what a
+/// reader is shown of it, and what says how sure it is where nothing surer does. Everything else a thing lists is its price.
+const SIZES: [&str; 9] = ["what it is", "type", "pitch", "plan length", "true length", "height", "plan area", "floor area", "surface area"];
+const PLACED_BY: [&str; 12] = ["type", "center, along the wall", "sill", "a point inside it", "outline", "footprint", "boundary", "eave line", "eave height", "pitch", "line ends", "height"];
+
+/// Which of a kind's sizes are said, few and the ones it is known by.
+fn sizes_of(kind: Kind) -> &'static [&'static str] {
+    match kind {
+        Kind::Wall | Kind::Footing => &["type", "plan length", "height"],
+        Kind::Door | Kind::Window => &["type"],
+        Kind::Floor => &["type", "plan area"],
+        Kind::Room => &["floor area"],
+        Kind::Roof => &["surface area"],
+        Kind::RoofPlane => &["pitch", "surface area"],
+        k if k.is_segment() || k.is_framing() => &["type", "true length"],
+        k if k.is_placed() => &["what it is"],
+        _ => &["true length"],
+    }
+}
+
+/// Everything drawn, by level and by kind: its size and how sure it is.
+fn drawn(job: &mut Job, set: &mut Set) {
+    let elements = view::elements(job);
+    let placed: HashMap<String, Status> = placements(job).0.into_iter().map(|p| (p.path, p.status)).collect();
+    let storeys = crate::building::storeys_of(job);
+    let names: HashMap<&str, &str> = elements.iter().map(|e| (e.path.as_str(), e.name.as_str())).collect();
+    let building = |k: Kind| !matches!(k, Kind::Job | Kind::Storey | Kind::System | Kind::Type | Kind::Condition | Kind::Material | Kind::Drawing | Kind::Prior | Kind::Bid | Kind::RoomLine);
+    struct Thing<'a> {
+        level: String,
+        kind: Kind,
+        cells: Cells,
+        name: &'a str,
+    }
+    let mut things = Vec::new();
+    for e in elements.iter().filter(|e| building(e.kind)) {
+        if job.find(&e.path).is_some_and(|at| job.world.get::<Item>(at).is_some()) {
+            continue;
+        }
+        let worst = |labels: &[&str]| e.rows.iter().filter(|r| labels.contains(&r.label.as_str())).map(|r| r.status).max();
+        // As the window colours it: the worst of what its shape is drawn from. A thing with no shape of its own there (a door,
+        // a room, a roof's plane) is as sure as what it was entered by; one with neither is Unknown, and says so.
+        let sure = placed.get(&e.path).copied().or_else(|| worst(&PLACED_BY)).or_else(|| worst(&SIZES)).unwrap_or(Status::Unknown);
+        let size = e.rows.iter().filter(|r| sizes_of(e.kind).contains(&r.label.as_str())).filter(|r| r.text != "unknown");
+        let size = size.map(|r| if r.label == "type" { r.text.rsplit_once(" (").map(|(name, _)| name.to_string()).unwrap_or(r.text.clone()) } else { sized(r) }).collect::<Vec<_>>().join(", ");
+        let level = storeys.get(&e.path).and_then(|s| names.get(s.as_str())).map(|s| s.to_string()).unwrap_or_else(|| "roof".to_string());
+        things.push(Thing { level, kind: e.kind, name: &e.name, cells: Cells { what: e.name.clone(), size, sure: Some(sure), at: vec![e.path.clone()], ..Cells::default() } });
+    }
+    set.open("What was drawn", "drawn");
+    set.count(things.iter().map(|t| t.cells.sure));
+    if things.is_empty() {
+        set.note("Nothing yet.");
+    }
+    let all: Vec<&Thing> = things.iter().collect();
+    for (level, on) in grouped(&all, |t| t.level.clone()) {
+        set.heading(&level);
+        for (_, of) in grouped(&on, |t| t.kind.said().to_string()) {
+            let said = of[0].kind.plural();
+            set.fold(&capital(&said), &of.len().to_string(), things.len() <= 12, of.iter().map(|t| t.cells.sure));
+            for t in of {
+                debug_assert_eq!(t.name, t.cells.what);
+                set.row("drawn", "", &t.cells);
+            }
+            set.unfold();
+        }
+    }
+    set.close();
+    set.listed("things drawn", things.len());
+}
+
+/// A size as it is listed, a worked-out one to the places a quantity is shown to.
+fn sized(r: &view::Row) -> String {
+    match r.number {
+        Some(x) => shown(x, &r.unit),
+        None => r.text.clone(),
+    }
+}
+
+fn capital(s: &str) -> String {
+    let mut c = s.chars();
+    c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
+}
+
+// ---- The switches ----
+
+/// The switches, in the order they are listed, each with whether it is on when the page opens. A room is a space and not a
+/// thing built: it is drawn when it is asked for.
+const TRADES: [(&str, bool); 12] = [
+    ("Roof", true),
+    ("Walls", true),
+    ("Doors and windows", true),
+    ("Floors", true),
+    ("Framing", true),
+    ("Foundation", true),
+    ("Plumbing", true),
+    ("HVAC", true),
+    ("Electrical", true),
+    ("Cabinets and furnishings", true),
+    ("Equipment", true),
+    ("Rooms", false),
+];
+
+/// Which switch a thing is under: the trade of the system it is on, else what it is. A wall on a level below the ground is
+/// the foundation's, as in the window's Show.
+fn trade(kind: Kind, placed: Option<&Placement>, below: bool) -> &'static str {
+    match (kind, placed.map(|p| p.discipline)) {
+        (Kind::RoofPlane, _) => "Roof",
+        (Kind::Footing | Kind::PadFooting, _) => "Foundation",
+        (Kind::Wall, _) => if below { "Foundation" } else { "Walls" },
+        (Kind::Door | Kind::Window, _) => "Doors and windows",
+        (Kind::Floor, _) => "Floors",
+        (Kind::Room, _) => "Rooms",
+        (Kind::Beam | Kind::Post, _) => "Framing",
+        (_, Some(Discipline::Plumbing)) => "Plumbing",
+        (_, Some(Discipline::Mechanical)) => "HVAC",
+        (_, Some(Discipline::Electrical)) => "Electrical",
+        (Kind::Furnishing, _) => "Cabinets and furnishings",
+        _ => "Equipment",
+    }
+}
+
+/// What the viewer is told beside the 3D file: the switches, and which one each thing is under.
+fn trades(job: &mut Job) -> serde_json::Value {
+    let placed: HashMap<String, Placement> = placements(job).0.into_iter().map(|p| (p.path.clone(), p)).collect();
+    let storeys = crate::building::storeys_of(job);
+    let mut q = job.world.query::<(&Node, &Kind, Option<&Level>)>();
+    let below: Vec<String> = q.iter(&job.world).filter(|(_, _, l)| l.and_then(|l| l.elevation.feet()).is_some_and(|e| e < -0.5)).map(|(n, _, _)| n.path.clone()).collect();
+    let of: BTreeMap<String, usize> = q
+        .iter(&job.world)
+        .filter(|(_, k, _)| matches!(k, Kind::Wall | Kind::Footing | Kind::PadFooting | Kind::Door | Kind::Window | Kind::Floor | Kind::Room | Kind::RoofPlane) || k.is_segment() || k.is_placed() || k.is_framing())
+        .map(|(n, k, _)| {
+            let name = trade(*k, placed.get(&n.path), storeys.get(&n.path).is_some_and(|s| below.contains(s)));
+            (n.path.clone(), TRADES.iter().position(|t| t.0 == name).unwrap_or(TRADES.len() - 2))
+        })
+        .collect();
+    serde_json::json!({ "trades": TRADES.iter().map(|(name, on)| serde_json::json!({ "name": name, "on": on })).collect::<Vec<_>>(), "of": of })
+}
+
+// ---- A sheet read by its headings ----
+
+struct Read<'a> {
+    head: Vec<String>,
+    rows: Vec<&'a Vec<Out>>,
+    notes: Vec<String>,
+}
+
+impl<'a> Read<'a> {
+    /// The rows under the headings, and the sentences under those. The blanks a bid is filled in on are not a reader's.
+    fn of(sheet: &'a OutSheet) -> Read<'a> {
+        let head: Vec<String> = sheet.rows[sheet.head].iter().map(Out::said).collect();
+        let under = &sheet.rows[sheet.head + 1..];
+        let rows = under.iter().filter(|r| r.len() == head.len()).collect();
+        let notes = under.iter().filter(|r| r.len() == 1).map(|r| r[0].said()).collect();
+        Read { head, rows, notes }
+    }
+
+    fn cell<'r>(&self, row: &'r [Out], heading: &str) -> Option<&'r Out> {
+        self.head.iter().position(|h| h == heading).and_then(|i| row.get(i))
+    }
+
+    fn said(&self, row: &[Out], heading: &str) -> String {
+        self.cell(row, heading).map(Out::said).unwrap_or_default()
+    }
+
+    fn sure(&self, row: &[Out]) -> Option<Status> {
+        status_said(&self.said(row, "How sure")).0
+    }
+
+    /// A quantity with its unit; a word ("no quantity") where the sheet has a word.
+    fn quantity(&self, row: &[Out], heading: &str, unit: &str) -> String {
+        match self.cell(row, heading) {
+            Some(Out::Number(x) | Out::Whole(x)) => shown(*x, &self.said(row, unit)),
+            other => other.map(Out::said).unwrap_or_default(),
+        }
+    }
+
+    fn dollars(&self, row: &[Out], heading: &str) -> String {
+        match self.cell(row, heading) {
+            Some(Out::Dollars(x)) => view::money(*x),
+            _ => "no figure".into(),
+        }
+    }
+
+    fn hours(&self, row: &[Out], heading: &str) -> String {
+        match self.cell(row, heading) {
+            Some(Out::Number(x)) => shown(*x, crate::components::HOURS),
+            _ => String::new(),
+        }
+    }
+
+    fn under(&self, set: &mut Set) {
+        for n in &self.notes {
+            set.note(n);
+        }
+    }
+}
+
+/// The word of the How sure column, and what the sheet says after it.
+fn status_said(word: &str) -> (Option<Status>, String) {
+    let (first, more) = word.split_once("; ").unwrap_or((word, ""));
+    let status = match first {
+        "Known" => Some(Status::Known),
+        "Assumed" => Some(Status::Assumed),
+        "Unknown" => Some(Status::Unknown),
+        _ => None,
+    };
+    (status, if status.is_some() { more.to_string() } else { word.to_string() })
+}
+
+/// A quantity as the estimate shows it, to the places `view::priced_places` gives it; a whole one with none.
+fn shown(x: f64, unit: &str) -> String {
+    let places = if x == x.round() { 0 } else { view::priced_places(x, unit) };
+    let figure = view::figure_shown(x, places);
+    let figure = if figure.contains('.') { figure.trim_end_matches('0').trim_end_matches('.') } else { &figure };
+    format!("{figure} {unit}").trim().to_string()
+}
+
+/// Rows under what they share, in the order each is first met.
+fn grouped<T: Copy>(rows: &[T], by: impl Fn(T) -> String) -> Vec<(String, Vec<T>)> {
+    let mut out: Vec<(String, Vec<T>)> = Vec::new();
+    for r in rows {
+        let key = by(*r);
+        match out.iter_mut().find(|(k, _)| *k == key) {
+            Some((_, of)) => of.push(*r),
+            None => out.push((key, vec![*r])),
+        }
+    }
+    out
+}
+
+// ---- The markup ----
+
+/// One row as it is read, on a phone and at a desk alike: what it is, its figure, where it is and what is said of it.
+#[derive(Clone, Debug, Default)]
+struct Cells {
+    what: String,
+    place: String,
+    figure: String,
+    hours: String,
+    size: String,
+    also: String,
+    note: String,
+    sure: Option<Status>,
+    /// The things it is on, by path: a tap turns the house to them.
+    at: Vec<String>,
+    reference: String,
+}
+
+/// The lists of the page as they are written.
+#[derive(Default)]
+struct Set {
+    html: String,
+    lists: Vec<(&'static str, usize)>,
+}
+
+fn sure_word(s: Status) -> &'static str {
+    match s {
+        Status::Known => "Known",
+        Status::Assumed => "Assumed",
+        Status::Unknown => "Unknown",
+    }
+}
+
+impl Set {
+    fn open(&mut self, title: &str, class: &str) {
+        let _ = write!(self.html, "\n<section class=\"{class}\">");
+        if !title.is_empty() {
+            let _ = write!(self.html, "<h2>{}</h2>", safe(title));
+        }
+    }
+
+    fn close(&mut self) {
+        self.html.push_str("</section>");
+    }
+
+    fn listed(&mut self, what: &'static str, n: usize) {
+        self.lists.push((what, n));
+    }
+
+    fn heading(&mut self, said: &str) {
+        let _ = write!(self.html, "<h3>{}</h3>", safe(&capital(said)));
+    }
+
+    fn note(&mut self, said: &str) {
+        let _ = write!(self.html, "<p class=\"said\">{}</p>", safe(said));
+    }
+
+    /// How many of a list are Known, Assumed and Unknown, said once over it: a row then marks only what is not Known.
+    fn count(&mut self, all: impl Iterator<Item = Option<Status>>) {
+        let all: Vec<Status> = all.flatten().collect();
+        let of = |s: Status| all.iter().filter(|x| **x == s).count();
+        let said: Vec<String> = [Status::Known, Status::Assumed, Status::Unknown].into_iter().filter(|s| of(*s) > 0).map(|s| if of(s) == all.len() { format!("All {}", sure_word(s)) } else { format!("{} {}", of(s), sure_word(s)) }).collect();
+        if !said.is_empty() {
+            let _ = write!(self.html, "<p class=\"count\">{}</p>", said.join(", "));
+        }
+    }
+
+    /// A group put away under its name, with how many are in it and how many of them are not Known.
+    fn fold(&mut self, title: &str, many: &str, open: bool, all: impl Iterator<Item = Option<Status>>) {
+        let (mut assumed, mut unknown) = (0, 0);
+        for s in all.flatten() {
+            assumed += usize::from(s == Status::Assumed);
+            unknown += usize::from(s == Status::Unknown);
+        }
+        let mark = |n: usize, class: &str, word: &str| if n == 0 { String::new() } else { format!("<i class=\"{class}\">{n} {word}</i>") };
+        let _ = write!(self.html, "<details{}><summary><b>{}</b>{}{}<span>{}</span></summary>", if open { " open" } else { "" }, safe(&capital(title)), mark(assumed, "assumed", "Assumed"), mark(unknown, "unknown", "Unknown"), safe(many));
+    }
+
+    fn unfold(&mut self) {
+        self.html.push_str("</details>");
+    }
+
+    fn row(&mut self, list: &str, class: &str, c: &Cells) {
+        let _ = write!(self.html, "<div class=\"row {class}\" data-row=\"{list}\"");
+        if let Some(s) = c.sure {
+            let _ = write!(self.html, " data-sure=\"{}\"", sure_word(s));
+        }
+        if !c.at.is_empty() {
+            let _ = write!(self.html, " data-at=\"{}\"", safe(&c.at.join(" ")));
+        }
+        if !c.reference.is_empty() {
+            let _ = write!(self.html, " data-ref=\"{}\"", safe(&c.reference));
+        }
+        self.html.push('>');
+        for (name, said) in [("what", &c.what), ("figure", &c.figure), ("where", &c.place), ("hours", &c.hours), ("size", &c.size), ("also", &c.also), ("note", &c.note)] {
+            if !said.is_empty() {
+                let _ = write!(self.html, "<span class=\"{name}\" data-cell=\"{name}\">{}</span>", safe(said));
+            }
+        }
+        match c.sure {
+            Some(Status::Assumed) => self.html.push_str("<i class=\"assumed\">Assumed</i>"),
+            Some(Status::Unknown) => self.html.push_str("<i class=\"unknown\">Unknown</i>"),
+            _ => {}
+        }
+        self.html.push_str("</div>");
+    }
+}
+
+/// Words as words: nothing typed in a job opens a tag or ends a quotation.
+fn safe(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#39;"),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+/// What the viewer reads, as text that cannot end the element it stands in.
+fn data(v: &serde_json::Value) -> String {
+    v.to_string().replace('<', "\\u003c")
+}
+
+/// The page with each `{{name}}` filled, once: what is put in is not read again for another.
+fn filled(page: &str, with: &[(&str, &str)]) -> String {
+    let mut out = String::with_capacity(page.len() + with.iter().map(|w| w.1.len()).sum::<usize>());
+    let mut rest = page;
+    while let Some((before, after)) = rest.split_once("{{") {
+        out.push_str(before);
+        let (name, more) = after.split_once("}}").expect("the page's own markup closes what it opens");
+        out.push_str(with.iter().find(|w| w.0 == name).expect("the page's own markup names what it is given").1);
+        rest = more;
+    }
+    out.push_str(rest);
+    out
+}
+
+/// `2026-01-31` as it is written in the United States: January 31, 2026.
+fn day_said(day: &str) -> String {
+    const MONTHS: [&str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    let parts: Vec<usize> = day.split('T').next().unwrap_or("").split('-').filter_map(|p| p.parse().ok()).collect();
+    match parts.as_slice() {
+        [y, m, d] if (1..=12).contains(m) => format!("{} {d}, {y}", MONTHS[m - 1]),
+        _ => safe(day),
+    }
+}
+
+/// The 3D file as letters a page can carry (RFC 4648).
+fn base64(bytes: &[u8]) -> String {
+    const LETTERS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for three in bytes.chunks(3) {
+        let n = (u32::from(three[0]) << 16) | (u32::from(*three.get(1).unwrap_or(&0)) << 8) | u32::from(*three.get(2).unwrap_or(&0));
+        for k in 0..4 {
+            out.push(if k <= three.len() { char::from(LETTERS[(n >> (18 - 6 * k)) as usize & 63]) } else { '=' });
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn letters_are_the_standards_own() {
+        // The examples RFC 4648 gives, section 10.
+        for (plain, said) in [("", ""), ("f", "Zg=="), ("fo", "Zm8="), ("foo", "Zm9v"), ("foob", "Zm9vYg=="), ("fooba", "Zm9vYmE="), ("foobar", "Zm9vYmFy")] {
+            assert_eq!(base64(plain.as_bytes()), said);
+        }
+    }
+
+    #[test]
+    fn what_is_put_in_is_not_read_again() {
+        assert_eq!(filled("a {{x}} b {{y}}", &[("x", "{{y}}"), ("y", "2")]), "a {{y}} b 2");
+    }
+
+    #[test]
+    fn a_figure_is_shown_as_the_estimate_shows_it() {
+        assert_eq!(shown(2584.0, "SF"), "2,584 SF");
+        assert_eq!(shown(2253.49, "SF"), "2,253.49 SF");
+        assert_eq!(shown(2.0741, "CY"), "2.0741 CY");
+        assert_eq!(shown(4.5, "hr"), "4.5 hr");
+        assert_eq!(shown(0.0004, "CY"), "0.0004 CY");
+    }
+
+    #[test]
+    fn a_day_is_written_out() {
+        assert_eq!(day_said("2026-01-31T09:30:00"), "January 31, 2026");
+    }
+}

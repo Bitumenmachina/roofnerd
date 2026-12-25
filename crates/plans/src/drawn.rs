@@ -55,6 +55,9 @@ const JOINT_MOST: f64 = THICK_MOST;
 const CAP_TOL: f64 = INCH / 2.0;
 /// A line is across another if it is square to it within 3 degrees (radians).
 const CROSS_ANGLE: f64 = 0.05;
+/// Two lines run different ways if their directions differ by over 45 degrees (the sine of it): walls that run both ways are a plan,
+/// and rows of lines that run one way are not (call 461 point 2).
+const ANGLE_CROSSED: f64 = 0.707;
 /// Lines are evenly spaced if their spacings agree within 8 per cent or 1/4 in.
 const EVEN_SHARE: f64 = 0.08;
 const EVEN_ABS: f64 = INCH / 4.0;
@@ -68,7 +71,8 @@ const GLASS_SHARE: f64 = 0.7;
 /// The widest opening taken: 16 ft (a garage door for two cars, a pair of patio doors). A wider break in
 /// both lines is the end of one wall and the start of another, and is said.
 const OPENING_MOST: f64 = 16.0;
-/// A box is the sheet's border, not a title block or a key, if it covers 0.6 of the sheet.
+/// A box is the sheet's border, not a title block or a key, if it covers 0.6 of the sheet and is not a ring of walls: a house drawn
+/// large on its sheet covers as much, and its outside face has its inside face beside it (`ring_is`, call 461 point 2).
 const BORDER_SHARE: f64 = 0.6;
 /// A dimension's tick or arrowhead is under 14 pt long on the paper and ends within 1.5 pt of its line.
 const TICK_MAX_PT: f64 = 14.0;

@@ -163,6 +163,6 @@ echo
 echo "== 7. Nothing of the sample whole house moves =="
 "$P" sixteen "$T/house.json" >/dev/null
 SUM="$(sha256sum "$T/house.json" | cut -c1-16)"
-[ "$SUM" = "880d9fd3c364b5f7" ] || { echo "FAIL: the sample whole house is $SUM, not 880d9fd3c364b5f7"; exit 1; }
+[ "$SUM" = "945f47204b9a39b0" ] || { echo "FAIL: the sample whole house is $SUM, not 945f47204b9a39b0"; exit 1; }
 echo "    buildos sixteen: sha256 $SUM"
 echo "PASS: a scanner's own files (LAS, LAZ, E57) read down the same road as a PLY: the same room, the same sheet, Assumed, units and up said, what cannot be read refused by name"

@@ -258,7 +258,7 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
                 let line = w.line_ft();
                 let length = line.map(|[a, b]| geom::dist(a, b));
                 let unit_fault = w.line.value.is_some() && line.is_none();
-                let plan = if unit_fault { Derived::refused("LF", &f_len, &input, &format!("the wall line {NOT_CONVERTED}")) } else { Derived::new(length, "LF", &[w.line.status], &f_len, &input) };
+                let plan = if unit_fault { Derived::refused("LF", &f_len, &input, &format!("the wall line {NOT_CONVERTED}")) } else { Derived::new(length, "LF", &[w.length_status()], &f_len, &input) };
                 // Its height: entered, or from its storey up to its top level.
                 let heights = wall_heights(&tree, me, w);
                 let tall = match &heights.height {
@@ -269,7 +269,7 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
                 let face = match (&heights.height, unit_fault) {
                     (_, true) => Derived::refused("SF", f_face, &heights.inputs, &format!("the wall line {NOT_CONVERTED}")),
                     (Err(why), _) => Derived::refused("SF", f_face, &heights.inputs, why),
-                    (Ok(h), _) => Derived::new(length.map(|l| l * h), "SF", &[w.line.status, heights.status], f_face, &heights.inputs),
+                    (Ok(h), _) => Derived::new(length.map(|l| l * h), "SF", &[w.length_status(), heights.status], f_face, &heights.inputs),
                 };
                 // Its openings: every one has to have an area, lie within the wall, and
                 // not lie over another, or the wall has no net area.
@@ -339,7 +339,7 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
                             None => {
                                 let cut: f64 = mine.iter().filter_map(|h| h.span).filter(|s| s[2] <= crate::check::FIT_TOLERANCE_FT).map(|s| s[1] - s[0]).sum();
                                 let mut s: Vec<Status> = mine.iter().map(|h| h.status).collect();
-                                s.push(w.line.status);
+                                s.push(w.length_status());
                                 Derived::new(Some(l - cut), "LF", &s, f_nl, &inputs)
                             }
                         },
@@ -379,7 +379,7 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
                                     None => {
                                         let cut: f64 = mine.iter().filter_map(|h| h.span).map(|[from, to, sill, head]| (to - from) * (head.clamp(0.0, h_ft) - sill.clamp(0.0, h_ft))).sum();
                                         let mut st: Vec<Status> = mine.iter().map(|h| h.status).collect();
-                                        st.extend([w.line.status, hv.status]);
+                                        st.extend([w.length_status(), hv.status]);
                                         Derived::new(Some(l_ft * h_ft - cut), "SF", &st, f_below, &inputs)
                                     }
                                 },
@@ -513,7 +513,7 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
                             use framing::Piece::*;
                             let figures = [of(&[Stud, King, Jack, Cripple], true), of(&[BottomPlate, TopPlate], false), of(&[Header], false), of(&[Sill], false)];
                             let mut statuses: Vec<Status> = mine.iter().map(|h| h.status).collect();
-                            statuses.extend([w.line.status, heights.status]);
+                            statuses.extend([w.length_status(), heights.status]);
                             for ((name, unit, f), v) in names.iter().zip(figures) {
                                 // The count rests on a rule as well as on the wall: studs on
                                 // the spacing the line names, the corners left to the
@@ -605,14 +605,14 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
             Kind::Floor => {
                 let input = [format!("{me}#{K_FLOOR}")];
                 // A slab laid out from its walls says what it is measured to (call 455).
-                let to = if floor.is_some_and(|f| f.boundary.source.starts_with(crate::editing::TO_THE_OUTSIDE)) { ", to the outside face of the walls" } else { "" };
+                let to = if floor.is_some_and(|f| f.boundary.source.starts_with(TO_THE_OUTSIDE)) { ", to the outside face of the walls" } else { "" };
                 let f = format!("area of the boundary on the plan{to}{}", floor.filter(|f| f.boundary.unit == units::IN).map(|_| " ÷ 144 (entered in inches)").unwrap_or_default());
                 m.insert(
                     "plan_area".into(),
                     match floor {
                         None => Derived::refused("SF", &f, &input, "no boundary entered"),
                         Some(fl) if fl.boundary.value.is_some() && fl.boundary_ft().is_none() => Derived::refused("SF", &f, &input, &format!("the boundary {NOT_CONVERTED}")),
-                        Some(fl) => Derived::new(fl.boundary_ft().map(|p| geom::plan_area(&p)), "SF", &[fl.boundary.status], &f, &input),
+                        Some(fl) => Derived::new(fl.area_and_edge().map(|f| f.0), "SF", &[fl.boundary.status], &f, &input),
                     },
                 );
                 // The distance round it on the plan: a slab's edge form, its thickened
@@ -623,7 +623,7 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
                     match floor {
                         None => Derived::refused("LF", &f, &input, "no boundary entered"),
                         Some(fl) if fl.boundary.value.is_some() && fl.boundary_ft().is_none() => Derived::refused("LF", &f, &input, &format!("the boundary {NOT_CONVERTED}")),
-                        Some(fl) => Derived::new(fl.boundary_ft().map(|p| geom::perimeter(&p)), "LF", &[fl.boundary.status], &f, &input),
+                        Some(fl) => Derived::new(fl.area_and_edge().map(|f| f.1), "LF", &[fl.boundary.status], &f, &input),
                     },
                 );
                 // How thick it is: its type's thickness, as sure as the type and the

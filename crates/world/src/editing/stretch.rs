@@ -102,6 +102,8 @@ pub struct Moved {
     pub went_with: Vec<String>,
     /// Each floor whose edge lay on it and went with it.
     pub floors: Vec<Resized>,
+    /// Each floor laid by its walls, worked again from them (call 460).
+    pub by_walls: Vec<super::FloorFollowed>,
     /// Each footing that went with it: by how much its length changed.
     pub footings: Vec<Followed>,
     /// Each roof whose edge lay over it and went with it.
@@ -254,6 +256,14 @@ impl Moved {
         for f in &self.floors {
             out.push(format!("{} followed: its edge on {} went with it, {} now {}", self.called(&f.path), self.called(&f.wall), sf(f.before), sf(f.after)));
         }
+        for f in &self.by_walls {
+            // Said as a floor's edge going with a wall always was, and then what a floor by its walls says of itself (call 460).
+            let (b, n) = (&f.before, &f.now);
+            if f.left.is_none() && b.3 == n.3 && (b.0 - n.0).abs() > 0.004 {
+                out.push(format!("{} followed: its edge on {me} went with it, {} now {}", f.name, sf(b.0), sf(n.0)));
+            }
+            out.extend(f.said());
+        }
         for f in &self.footings {
             let how = if f.grew_by.abs() > 1.0e-9 { by_said(f.grew_by) } else { "moved with it, the same length".to_string() };
             out.push(format!("{} followed: {how}", self.called(&f.path)));
@@ -273,7 +283,7 @@ impl Moved {
         }
         // Said when asked for alone; and when nothing met it, so a person is told that
         // the walls round it were looked at.
-        let nothing = self.followed.is_empty() && self.went_with.is_empty() && self.floors.is_empty() && self.footings.is_empty() && self.roofs.is_empty() && self.room_lines.is_empty();
+        let nothing = self.followed.is_empty() && self.went_with.is_empty() && self.floors.is_empty() && self.by_walls.iter().all(|f| f.left.is_some()) && self.footings.is_empty() && self.roofs.is_empty() && self.room_lines.is_empty();
         if nothing && (self.alone || self.held_on.is_empty()) {
             out.push(if self.alone { "moved alone: nothing followed it".to_string() } else { "no wall meets it: nothing followed it".to_string() });
         }
@@ -863,7 +873,12 @@ fn bring_along(job: &mut Job, mo: &Motion, goes: &carries::GoesWith, bodies: &[c
     let me = bodies.iter().find(|b| b.path == mo.path);
     let floors: Vec<(String, crate::Floor)> = {
         let mut q = job.world.query::<(&Node, &Kind, &crate::Floor)>();
-        let mut v: Vec<(String, crate::Floor)> = q.iter(&job.world).filter(|(n, k, _)| **k == Kind::Floor && n.parent == mo.level).map(|(n, _, f)| (n.path.clone(), f.clone())).collect();
+        let mut v: Vec<(String, crate::Floor)> = q.iter(&job.world).filter(|(n, k, _)| **k == Kind::Floor && n.parent == mo.level)
+            // One laid by its walls is worked from them, whichever of them moved (call 460): not carried by an edge, and
+            // only named among what a wall moved alone leaves where it was.
+            .filter(|(_, _, f)| !write || !f.follows())
+            .map(|(n, _, f)| (n.path.clone(), f.clone()))
+            .collect();
         v.sort_by_key(|(p, _)| number_of(p));
         v
     };
@@ -1043,7 +1058,8 @@ fn chain_of(job: &mut Job, path: &str) -> Vec<(String, carries::GoesWith)> {
 /// was. A wall that does not join (its `join` off) follows nobody and is followed by nobody.
 /// What was moved is no surer than `how`.
 pub fn move_wall(job: &mut Job, path: &str, east: f64, north: f64, how: Entered, alone: bool) -> Result<Moved, String> {
-    all_or_nothing(job, |job| {
+    super::floors_followed(job);
+    let mut moved = all_or_nothing(job, |job| {
         let kind = job.kind(path).ok_or_else(|| format!("no element {path}"))?;
         let e = job.find(path).ok_or_else(|| format!("no element {path}"))?;
         let names = names_of(job);
@@ -1125,5 +1141,9 @@ pub fn move_wall(job: &mut Job, path: &str, east: f64, north: f64, how: Entered,
             bring_along(job, mo, goes, &bodies, how, &names, true, &mut report, &mut would)?;
         }
         Ok(report)
-    })
+    })?;
+    moved.by_walls = super::floors_followed(job);
+    let went: Vec<String> = moved.by_walls.iter().filter(|f| f.left.is_none()).map(|f| moved.called(&f.path)).collect();
+    moved.left_where_it_was.retain(|name| !went.contains(name));
+    Ok(moved)
 }

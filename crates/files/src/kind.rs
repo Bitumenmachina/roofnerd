@@ -5,6 +5,7 @@
 //! is a kind when that kind's own reader finds the headings it needs (the tables' own tests; this file keeps no list of
 //! headings); a file with the wrong ending is not read, with the reader's reason, and is never guessed from its inside.
 
+use buildos_world::name::NAME;
 use buildos_world::{database, fieldsheet, file, tables};
 
 /// What a file may be. `MeasuredMarks` is not something a file is said to be: it is the marks of a PDF, brought in as
@@ -124,7 +125,7 @@ pub fn answers(path: &str) -> Result<Answers, String> {
     let ending = ending_of(path);
     // A file is opened only for an ending the program reads; for any other, its first six bytes are read, and no more, to know a DWG by
     // how it begins (call 327, point 1). A file that cannot be opened, or is shorter, is not a kind the program reads.
-    if !matches!(ending.as_str(), "pdf" | "png" | "jpg" | "jpeg" | "tif" | "tiff" | "dxf" | "ply" | "las" | "laz" | "e57" | "ifc" | "obj" | "step" | "stp" | "dwg" | "csv" | "xlsx" | "json") {
+    if !matches!(ending.as_str(), "pdf" | "png" | "jpg" | "jpeg" | "tif" | "tiff" | "dxf" | "ply" | "las" | "laz" | "e57" | "ifc" | "obj" | "step" | "stp" | "dwg" | "csv" | "xlsx" | "xls" | "ods" | "json") {
         use std::io::Read as _;
         let mut head = [0u8; 6];
         let begins = std::fs::File::open(path).and_then(|mut f| f.read_exact(&mut head)).is_ok();
@@ -211,6 +212,8 @@ pub fn answers_of_bytes(path: &str, bytes: &[u8]) -> Result<Answers, String> {
         // A maker's DWG model (call 320): a file that begins as a DWG does.
         "dwg" => Err("the file is not what its ending says: it is not written as a DWG file".to_string()),
         "csv" | "xlsx" => table_answers(bytes, ending == "xlsx"),
+        // Said for what it is and what to save it as (contract 461S); under one of these endings nothing else is read.
+        "xls" | "ods" => Err(buildos_sheets::not_read(bytes).unwrap_or_else(|| "it is not a table of a kind this program reads: save it as XLSX or CSV".to_string())),
         "json" => {
             let text = std::str::from_utf8(bytes).map_err(|_| "it is not text".to_string())?;
             file::load(text).map(|_| Answers::same(vec![said(Kind::Job)])).map_err(|why| why.to_string())
@@ -240,6 +243,9 @@ fn ifc_answers(bytes: &[u8]) -> Result<Answers, String> {
 /// with two or more tabs named as the program's tables is my database. Everything the readers take is in `taken_by`.
 fn table_answers(bytes: &[u8], workbook: bool) -> Result<Answers, String> {
     use buildos_sheets::Sort;
+    if let Some(why) = buildos_sheets::not_read(bytes) {
+        return Err(why);
+    }
     if buildos_sheets::sort_of(bytes) != Some(if workbook { Sort::Xlsx } else { Sort::Csv }) {
         return Err(format!("the file is not what its ending says: it is {}", match buildos_sheets::sort_of(bytes) {
             Some(Sort::Csv) => "a CSV file",
@@ -319,7 +325,7 @@ fn ending_of(path: &str) -> String {
 /// The words for what a file may be: the first, then "or" and the others.
 pub fn said_of(kinds: &[Said]) -> String {
     match kinds {
-        [] => "not a kind BuildOS reads".to_string(),
+        [] => format!("not a kind {NAME} reads"),
         [one] => one.words.clone(),
         [a, b] => format!("{}, or {}", a.words, b.words),
         [init @ .., last] => format!("{}, or {}", init.iter().map(|k| k.words.as_str()).collect::<Vec<_>>().join(", "), last.words),

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<title>{{title}}</title>
+<style>
+{{style}}
+</style>
+</head>
+<body>
+<div id="view">
+  <canvas id="scene" tabindex="0" role="img" aria-label="The house in 3D. Drag to turn, pinch or scroll to zoom, double tap to go back."></canvas>
+  <div id="ring" hidden></div>
+  <p id="cannot">{{cannot}}</p>
+</div>
+<header>
+  <h1>{{title}}</h1>
+  <p>{{whose}}<br>{{day}}</p>
+</header>
+<div id="tools" hidden>
+  <div class="bar glass">
+    <button type="button" id="open-show" aria-expanded="false" aria-controls="show">Show</button>
+    <button type="button" id="through" aria-pressed="false">See through</button>
+    <button type="button" id="whole">Whole house</button>
+  </div>
+</div>
+<div id="show" class="glass" role="group" aria-label="Show" hidden></div>
+<div id="thing" class="glass" role="status" hidden><div><b></b><span></span></div><button type="button" id="in-list">In the list</button><button type="button" id="let-go" aria-label="Close">&#215;</button></div>
+<main>
+{{body}}
+<footer>
+<p>Assumed: not yet measured. Unknown: no figure yet. No mark: Known.</p>
+<p>A copy for reading. Changes go back to the builder.</p>
+</footer>
+</main>
+<script type="application/json" id="trades">{{trades}}</script>
+<script type="text/plain" id="house">{{house}}</script>
+<script>
+{{viewer}}
+</script>
+</body>
+</html>

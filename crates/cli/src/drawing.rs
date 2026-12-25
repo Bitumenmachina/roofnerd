@@ -1,3 +1,4 @@
+use buildos_world::name::WORD;
 use super::*;
 
 /// What a page is measured in until its drawing has a scale.
@@ -100,7 +101,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
         if given.iter().any(|(f, _)| f == flag) {
             return Err(format!("{flag} given twice"));
         }
-        let value = if flag == "--closed" || flag == "--all" || flag == "--walls" || flag == "--countertop" || flag == "--clear" || flag == "--keep" || flag == "--alone" { String::new() } else { it.next().cloned().ok_or_else(|| format!("{flag} needs a value"))? };
+        let value = if flag == "--closed" || flag == "--all" || flag == "--walls" || flag == "--countertop" || flag == "--clear" || flag == "--keep" || flag == "--alone" || (flag == "--anyway" && cmd == "measure") { String::new() } else { it.next().cloned().ok_or_else(|| format!("{flag} needs a value"))? };
         given.push((flag.clone(), value));
     }
     let mut used: Vec<&str> = Vec::new();
@@ -135,7 +136,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             return Err(format!("{path} is already there; a new job is not written over a file"));
         }
         // The day it was started, from the machine's clock.
-        let mut job = buildos_world::Job::new(title, "plumbline", &buildos_world::job::now()[..10]);
+        let mut job = buildos_world::Job::new(title, WORD, &buildos_world::job::now()[..10]);
         std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
         say!("wrote {path}: a new job, {title:?}, with nothing in it");
         return Ok(());
@@ -308,8 +309,26 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
                 (None, Some(level)) => ed::Top::Level(level),
                 _ => return Err("say how tall the walls are: --height \"9 ft\", or --top <the level their top is held to>; one of them".into()),
             };
-            let made = ed::walls(&mut job, storey, type_path, &pts, closed, top, ed::Entered { status, source: &source })?;
-            format!("{} wall{}: {}{}", made.len(), if made.len() == 1 { "" } else { "s" }, made.join(", "), priced_said(&mut job, &made))
+            // Which line of the walls the points are on (call 460 point 6): the center line, unless a face is said.
+            let (face, side) = (flag("--face"), flag("--side"));
+            let side = match side.as_deref() {
+                None => None,
+                Some("left") => Some(ed::Side::Left),
+                Some("right") => Some(ed::Side::Right),
+                Some(other) => return Err(format!("--side is left or right, the side of the points the walls are on, not {other:?}")),
+            };
+            let by = match face.as_deref() {
+                None | Some("center") if side.is_some() => return Err("--side goes with --face outside or --face inside: with neither, the points are the walls' center lines".into()),
+                None | Some("center") => None,
+                Some("outside") => Some(ed::OnFace { face: ed::Face::Outside, side }),
+                Some("inside") => Some(ed::OnFace { face: ed::Face::Inside, side }),
+                Some(other) => return Err(format!("--face is outside, inside or center, the line of the walls the points are on, not {other:?}")),
+            };
+            let laid = ed::walls_laid(&mut job, storey, type_path, &pts, closed, by, top, ed::Entered { status, source: &source })?;
+            let made: Vec<String> = laid.iter().map(|w| w.path.clone()).collect();
+            // After what they are priced as, which stays the line under the walls (call 363).
+            let lengths: String = laid.iter().map(|w| format!("\n  {}", w.said())).collect();
+            format!("{} wall{}: {}{}{lengths}", made.len(), if made.len() == 1 { "" } else { "s" }, made.join(", "), priced_said(&mut job, &made))
         }
         ("mark", [paths @ .., word]) if !paths.is_empty() => {
             let (status, source) = how(&status, &source)?;
@@ -322,7 +341,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             };
             ed::mark(&mut job, paths, what, its, ed::Entered { status, source: &source }).map_err(|why| if why.contains("Say which:") { format!("{why}: --clear takes them off, --keep leaves them priced") } else { why })?.join("\n")
         }
-        ("mark", _) => return Err("mark takes the things to mark and then what the work does to them, before any flag: buildos mark <file> wall-0004 wall-0005 existing --status Known --source \"survey\" (new, existing, demolish or temporary)".into()),
+        ("mark", _) => return Err(format!("mark takes the things to mark and then what the work does to them, before any flag: {WORD} mark <file> wall-0004 wall-0005 existing --status Known --source \"survey\" (new, existing, demolish or temporary)")),
         ("low-slope", [name]) => {
             let (status, source) = how(&status, &source)?;
             let pts = points(&need(flag("--points"), "--points", "\"0,0 48,0 48,48 0,48\" (feet)")?)?;
@@ -411,14 +430,24 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             let made = match (by_walls, flag("--points")) {
                 (true, None) => {
                     let _ = flag("--walls");
-                    ed::floor(&mut job, storey, type_path, ed::FloorBy::Walls, entered)?
+                    let at = match flag("--at").map(|t| points(&t)).transpose()?.as_deref() {
+                        None => None,
+                        Some([p]) => Some(*p),
+                        Some(_) => return Err("--at is one point, x,y in feet".into()),
+                    };
+                    let open = flag("--open").map(|t| points(&t)).transpose()?.unwrap_or_default();
+                    let edge = flag("--edge");
+                    ed::floor(&mut job, storey, type_path, ed::FloorBy::WallsAs(ed::ByWalls { at, open: &open, edge: edge.as_deref() }), entered).map_err(|why| if why.contains("a courtyard inside") || why.contains("courtyards inside") { format!("{why}. To leave one open: --open \"x,y\", a point in it") } else { why })?
                 }
                 (false, Some(text)) => ed::floor(&mut job, storey, type_path, ed::FloorBy::Points(&points(&text)?), entered)?,
                 _ => return Err("a floor is given by --walls (the outline its level's walls enclose) or by --points \"0,0 30,0 30,20 0,20\" (its corners, in feet): one of the two".into()),
             };
-            let mut out = format!("{}: a floor on {storey}{}", made.path, priced_said(&mut job, std::slice::from_ref(&made.path)));
+            let mut out = format!("{}: a floor on {storey}, {}{}", made.path, made.said, priced_said(&mut job, std::slice::from_ref(&made.path)));
             for note in made.notes {
                 out.push_str(&format!("\n  NOTE: {note}"));
+            }
+            for p in made.others {
+                out.push_str(&format!("\n  to lay the one round {0},{1}: --walls --at \"{0},{1}\"", view::num((p[0] * 10.0).round() / 10.0), view::num((p[1] * 10.0).round() / 10.0)));
             }
             out
         }
@@ -566,13 +595,25 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
                 Some(other) => return Err(format!("--to {other:?}: a run's height is measured to its bottom, its center or its top")),
             };
             let reading = if reading.trim().eq_ignore_ascii_case("same") { ed::Reading::Same } else { ed::Reading::Length(reading) };
+            let line = flag("--line");
+            // A reading over twice or under half what the job has is asked about first (call 462 part D).
+            if flag("--anyway").is_none() {
+                let named = if line.is_some() { what.trim().replace(' ', "_") } else { what.trim().to_string() };
+                if let Some(why) = ed::far_off(&mut job, element, &named, line.as_deref(), reading, to, &source) {
+                    return Err(why);
+                }
+            }
+            let before = buildos_world::fieldsheet::Before::of(&mut job);
             // A value entered on a cost line (call 159) is named with the line.
-            let done = match flag("--line") {
-                Some(line) => ed::measure_on_line(&mut job, element, &line, &what.trim().replace(' ', "_"), reading, &source)?,
-                None => ed::measure(&mut job, element, what, reading, to, &source)?,
-            };
+            // The day it was taken: today, or the day said (call 462).
+            let on = flag("--on").unwrap_or_else(|| buildos_world::job::now().chars().take(10).collect());
+            let done = buildos_world::measured::on_day(&mut job, &on, |job| match &line {
+                Some(line) => ed::measure_on_line(job, element, line, &what.trim().replace(' ', "_"), reading, &source),
+                None => ed::measure(job, element, what, reading, to, &source),
+            })?;
             let mut out = done.said;
-            for also in done.also {
+            // What the price and the clashes did, as the field's sheet says it when it is brought in.
+            for also in done.also.into_iter().chain(before.did(&mut job)) {
                 out.push_str(&format!("\n  {also}"));
             }
             out
@@ -587,6 +628,9 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
                 Some(went) => format!("removed {}\n  {went}", gone.join(", ")),
                 None => format!("removed {}", gone.join(", ")),
             };
+            if let Some(moved) = view::went_and_moved_said(&before, &mut job) {
+                said.push_str(&format!("\n  {moved}"));
+            }
             if let Some(against) = against {
                 said.push_str(&format!("\n  {against}"));
             }
@@ -605,7 +649,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
         ("fitting", []) => {
             let (status, source) = how(&status, &source)?;
             if flag("--all").is_none() {
-                return Err("say where: buildos fitting <file> <level> --at \"10,2\", or --all for every joint that has none".into());
+                return Err(format!("say where: {WORD} fitting <file> <level> --at \"10,2\", or --all for every joint that has none"));
             }
             let (made, passed) = ed::fit_all(&mut job, flag("--system").as_deref(), ed::Entered { status, source: &source })?;
             let mut out = format!("{} fitting{}", made.len(), if made.len() == 1 { "" } else { "s" });
@@ -640,6 +684,11 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
         }
         _ => return Err(usage()),
     };
+    // The floors laid by the walls this changed, each worked again from them (call 460).
+    let mut said = said;
+    for line in ed::floors_followed_said(&mut job) {
+        said.push_str(&format!("\n  {line}"));
+    }
     if let Some((unused, _)) = given.iter().find(|(f, _)| !used.contains(&f.as_str())) {
         return Err(format!("{unused} is not something {cmd} takes; it would be ignored\n{}", usage()));
     }

@@ -15,7 +15,7 @@
 #     once by that script and are not kept in the repository). Where the checker cannot be run this says so and stops with 2.
 #  7. Written twice (different seconds), the two files differ only in the time of writing.
 #  8. A job with no clash: the file is written with no issue, and the reply says there was none to hand over.
-#  9. `buildos sixteen` writes the job it wrote, byte for byte (sha256 beginning 880d9fd3c364b5f7); exporting changes neither the
+#  9. `buildos sixteen` writes the job it wrote, byte for byte (sha256 beginning 945f47204b9a39b0); exporting changes neither the
 #     job, the clash list nor the verify-in-field list.
 # Run from the repository root:  demos/bcf.sh
 # Every figure is made up. Every step fails the script if the program does not say what the step expects.
@@ -29,13 +29,13 @@ fail() { echo "FAIL: $*"; exit 1; }
 command -v python3 >/dev/null || { echo "demos/bcf.sh needs python3"; exit 2; }
 
 "$P" sixteen "$T/h.json" >/dev/null
-sha256sum "$T/h.json" | grep -q '^880d9fd3c364b5f7' || fail "the sample whole house moved: $(sha256sum "$T/h.json")"
+sha256sum "$T/h.json" | grep -q '^945f47204b9a39b0' || fail "the sample whole house moved: $(sha256sum "$T/h.json")"
 "$P" clashes "$T/h.json" > "$T/clashes.before"
 "$P" vif "$T/h.json" > "$T/vif.before"
 
 echo "== 1. Eleven issues, in the clash list's order =="
 "$P" export bcf "$T/h.json" "$T/h.bcfzip" | tee "$T/said.txt"
-grep -q "11 issues from the clashes of " "$T/said.txt" || fail "the reply does not say 11 issues"
+grep -q "13 issues from the clashes of " "$T/said.txt" || fail "the reply does not say 13 issues"
 grep -q "in the same space: 11 (5 findings, 6 to verify in the field)" "$T/said.txt" || fail "the reply does not say 5 and 6"
 grep -q "not handed over: 47 holes to cut" "$T/said.txt" || fail "the reply does not say the 47 holes were left"
 grep -q "not handed over: 10 set against a wall" "$T/said.txt" || fail "the reply does not say the 10 set against were left"
@@ -68,7 +68,7 @@ python3 -I "$T/read.py" "$T/h.bcfzip" "$T/issues.json"
 python3 -I - "$T/issues.json" <<'PY' || exit 1
 import json, sys
 i = json.load(open(sys.argv[1]))
-assert len(i) == 11, len(i)
+assert len(i) == 13, len(i)
 assert i[0]["title"] == "first-floor trunk, west, piece 2 of 3 and soil stack: in each other by 3.50 in", i[0]["title"]
 PY
 
@@ -80,13 +80,13 @@ python3 -I - "$T/issues.json" "$T/marks.txt" <<'PY' || exit 1
 import json, sys
 issues = json.load(open(sys.argv[1])); marks = open(sys.argv[2]).read().split("\n")[:11]
 f = [x["label"] for x in issues]
-assert f.count("Finding") == 5 and f.count("To verify in the field") == 6, f
+assert f.count("Finding") == 6 and f.count("To verify in the field") == 7, f
 for n, (x, m) in enumerate(zip(issues, marks)):
     want = "To verify in the field" if m == "~" else "Finding"
     assert x["label"] == want, (n, x["label"], m)
     assert ("A question for the field" in x["description"]) == (m == "~"), n
     assert ("A finding" in x["description"]) == (m != "~"), n
-print("5 findings, 6 questions, each the clash list's own mark")
+print("6 findings, 7 questions, each the clash list's own mark")
 PY
 
 echo "== 3. Every id is the BIM file's, on the same thing =="
@@ -100,7 +100,7 @@ for line in ifc:
     if m:
         by_id[m.group(1)] = m.group(2).strip("'").replace("''", "'")
 ids = [d for x in issues for d in x["ids"]]
-assert len(ids) == 22, len(ids)
+assert len(ids) == 26, len(ids)
 for x in issues:
     for d in x["ids"]:
         assert d in by_id, f"{d} is not in the BIM file"
@@ -134,15 +134,16 @@ PY
 
 echo "== 5. Holes only when asked =="
 "$P" export bcf "$T/h.json" "$T/holes.bcfzip" --holes | tee "$T/said-holes.txt"
-grep -q "58 issues" "$T/said-holes.txt" || fail "58 issues not said"
+grep -q "60 issues" "$T/said-holes.txt" || fail "60 issues not said"
 python3 -I "$T/read.py" "$T/holes.bcfzip" "$T/holes.json"
 python3 -I - "$T/holes.json" "$T/issues.json" <<'PY' || exit 1
 import json, sys
 h = json.load(open(sys.argv[1])); p = json.load(open(sys.argv[2]))
-assert len(h) == 58 and sum(x["type"] == "Hole to cut" for x in h) == 47 and sum(x["type"] == "Clash" for x in h) == 11
-assert all(x["type"] == "Clash" for x in p)
-assert [x["title"] for x in h[:11]] == [x["title"] for x in p]
-print("58 = 11 + 47, the 47 of their own kind; without --holes none is")
+assert len(h) == 60 and sum(x["type"] == "Hole to cut" for x in h) == 47 and sum(x["type"] == "Clash" for x in h) == 11
+# Without --holes none is a hole: eleven in the same space and two in a door's way (calls 467, 474).
+assert sorted(x["type"] for x in p) == ["Clash"] * 11 + ["In a door's way"] * 2
+assert [x["title"] for x in h[:13]] == [x["title"] for x in p]
+print("60 = 13 + 47 (11 in the same space, 2 in a door's way), the 47 of their own kind; without --holes none is")
 PY
 
 echo "== 6. buildingSMART's own schema, by the outside checker =="
@@ -187,8 +188,8 @@ PY
 python3 tools/bcf-check.py "$T/s.bcfzip" | tail -1
 
 echo "== 9. The sample whole house does not move =="
-sha256sum "$T/h.json" | grep -q '^880d9fd3c364b5f7' || fail "exporting changed the job"
+sha256sum "$T/h.json" | grep -q '^945f47204b9a39b0' || fail "exporting changed the job"
 "$P" clashes "$T/h.json" | cmp - "$T/clashes.before" || fail "the clash list changed"
 "$P" vif "$T/h.json" | cmp - "$T/vif.before" || fail "the verify-in-field list changed"
-"$P" sixteen "$T/h2.json" >/dev/null; sha256sum "$T/h2.json" | grep -q '^880d9fd3c364b5f7' || fail "sixteen writes another job"
+"$P" sixteen "$T/h2.json" >/dev/null; sha256sum "$T/h2.json" | grep -q '^945f47204b9a39b0' || fail "sixteen writes another job"
 echo "demos/bcf.sh: all nine steps pass"

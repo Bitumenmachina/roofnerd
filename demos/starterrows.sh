@@ -239,7 +239,7 @@ check r11 "$OK" "the ceiling ($CEILING): $CL; the porch roof ($PORCH): $PL; orde
 echo "== r8"
 "$P" sixteen "$T/s.json" >/dev/null 2>&1
 SUM="$(sha256sum "$T/s.json" | cut -c1-16)"
-check r8 "$([ "$SUM" = 880d9fd3c364b5f7 ] && echo yes || echo no)" "(sha256 begins) sixteen $SUM, was 880d9fd3c364b5f7"
+check r8 "$([ "$SUM" = 945f47204b9a39b0 ] && echo yes || echo no)" "(sha256 begins) sixteen $SUM, was 945f47204b9a39b0"
 
 echo
 if [ $FAILS = 0 ]; then echo "starterrows: every point passes"; else echo "starterrows: $FAILS points fail"; exit 1; fi

@@ -247,7 +247,29 @@ pub struct Wall {
     pub join: bool,
 }
 
+/// What a tape read of one part of a value that is held whole (a wall's length, on its line; a
+/// thing's width, on its size): written after the value's source by `editing::taped`, as
+/// "; wall line measured 19' 10\" (JM)", and read back here, in feet. The value itself is no
+/// surer for it: what was not measured of it was not.
+pub(crate) fn taped(source: &str, what: &str) -> Option<f64> {
+    let note = format!("; {what} measured ");
+    let rest = &source[source.rfind(&note)? + note.len()..];
+    let (len, unit) = units::parse_length(&rest[..rest.find(" (")?]).ok()?;
+    len.feet(unit).ok()
+}
+
 impl Wall {
+    /// How sure its length is. Its line says where it stands and how long it is, and a tape
+    /// run along it settles the second: Known while it is as long as the tape read (to an
+    /// eighth of an inch), and as sure as its line otherwise (call 462 part D).
+    pub fn length_status(&self) -> Status {
+        let as_read = || {
+            let read = taped(&self.line.source, "wall line")?;
+            let [a, b] = self.line_ft()?;
+            Some((crate::geom::dist(a, b) - read).abs() <= crate::editing::measure::AGREE_FT + 1.0e-9)
+        };
+        if self.line.status == Status::Assumed && as_read() == Some(true) { Status::Known } else { self.line.status }
+    }
     /// A wall of a type along a line, `height` tall, standing on its storey's floor, its
     /// line its centre line.
     pub fn tall(type_path: Val<String>, line: Val<[P2; 2]>, height: Val<Len>) -> Wall {
@@ -293,6 +315,88 @@ impl Floor {
     pub fn boundary_ft(&self) -> Option<Vec<P2>> {
         let d = units::coord_divisor(&self.boundary.unit).ok()?;
         self.boundary.value.as_ref().map(|pts| pts.iter().map(|p| [p[0] / d, p[1] / d]).collect())
+    }
+
+    /// Its area in SF, an opening in it taken off, and the length of its edge in LF, round it and round each opening.
+    pub fn area_and_edge(&self) -> Option<(f64, f64)> {
+        let ring = self.boundary_ft()?;
+        let edge = match crate::building::floor_rings(&ring) {
+            Some((outline, holes)) if !holes.is_empty() => crate::geom::perimeter(&outline) + holes.iter().map(|h| crate::geom::perimeter(h)).sum::<f64>(),
+            _ => crate::geom::perimeter(&ring),
+        };
+        Some((crate::geom::plan_area(&ring), edge))
+    }
+
+    /// Whether it is laid by its walls, and so is worked again when they change (call 460 point 1). Its boundary says so
+    /// in its first words; one found as drawn on site since is by its corners.
+    pub fn follows(&self) -> bool {
+        let said = &self.boundary.source;
+        (said.starts_with(TO_THE_OUTSIDE) || said.starts_with(TO_THE_CENTERS)) && !said.contains("; found as drawn (")
+    }
+
+    /// Whether the walls it is by still close round it.
+    pub fn enclosed(&self) -> bool {
+        !self.boundary.source.contains(NO_LONGER_ENCLOSED) && !self.boundary.source.contains(NOW_TAKES_IN)
+    }
+
+    /// Which line of its walls it is measured to: what a person said, or the line it was laid to, Assumed. None for a
+    /// floor by its corners.
+    pub fn edge(&self, said: Option<&FloorEdge>) -> Option<Val<String>> {
+        if !self.follows() {
+            return None;
+        }
+        Some(match said {
+            Some(said) => said.0.clone(),
+            None => Val::assumed(if self.boundary.source.starts_with(TO_THE_OUTSIDE) { OUTSIDE_FACE } else { CENTER_LINES }.to_string(), "", "by what its type is called, as laid"),
+        })
+    }
+
+    /// The same, as it is said beside a figure: "to the outside face of the walls".
+    pub fn edge_said(&self) -> Option<&'static str> {
+        self.follows().then(|| to_the(if self.boundary.source.starts_with(TO_THE_OUTSIDE) { OUTSIDE_FACE } else { CENTER_LINES }))
+    }
+}
+
+/// How the source of a floor laid out from its walls begins: to their outside face, or along their center lines.
+pub const TO_THE_OUTSIDE: &str = "the outside face of the walls on";
+pub const TO_THE_CENTERS: &str = "the outline of the walls on";
+/// What the source of one says after it, where its walls no longer close round it, or now close round another floor too.
+pub const NO_LONGER_ENCLOSED: &str = "; its walls no longer enclose it";
+pub const NOW_TAKES_IN: &str = "; its walls now take in ";
+
+/// `pl::floor_edge` (call 460 point 2): on a Floor laid by its walls, which line of them it is measured to:
+/// `outside face` or `center lines`. Written only where a person said it; not said, it is the line the floor was laid
+/// to, Assumed, which its type's words decided.
+#[derive(Component, Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct FloorEdge(pub Val<String>);
+
+pub const OUTSIDE_FACE: &str = "outside face";
+pub const CENTER_LINES: &str = "center lines";
+
+/// The line of the walls as it is said beside a figure.
+pub fn to_the(edge: &str) -> &'static str {
+    if edge == OUTSIDE_FACE { "to the outside face of the walls" } else { "to the center lines of the walls" }
+}
+
+impl FloorEdge {
+    /// The words typed for it, in any capitals.
+    pub fn read(word: &str) -> Result<&'static str, String> {
+        match word.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase().as_str() {
+            "outside" | "outside face" | "the outside face" => Ok(OUTSIDE_FACE),
+            "center" | "center line" | "center lines" | "the center lines" | "centre" => Ok(CENTER_LINES),
+            _ => Err(format!("{:?} is not a line of the walls: a floor is measured to their outside face or their center lines", word.trim())),
+        }
+    }
+}
+
+pub fn check_floor_edge(path: &str, kind: Kind, e: &FloorEdge) -> Result<(), String> {
+    if kind != Kind::Floor {
+        return Err(format!("{path}: {kind:#} is not a floor; the line of the walls it is measured to is said of a floor"));
+    }
+    e.0.check(&format!("{path} edge"), "")?;
+    match e.0.value.as_deref() {
+        Some(OUTSIDE_FACE | CENTER_LINES) => Ok(()),
+        _ => Err(format!("{path} edge: a floor is measured to the outside face or the center lines of its walls")),
     }
 }
 
@@ -967,7 +1071,8 @@ pub fn check_floor(path: &str, kind: Kind, f: &Floor) -> Result<(), String> {
         }
     }
     if let Some(pts) = f.boundary_ft() {
-        if let Some(fault) = crate::geom::outline_fault(&pts) {
+        // An outline with an opening in it is one line round the two (`with_holes`).
+        if let Some(fault) = crate::geom::outline_fault(&pts).filter(|_| crate::building::floor_rings(&pts).is_none()) {
             return Err(format!("{path} floor boundary: {fault}"));
         }
     }

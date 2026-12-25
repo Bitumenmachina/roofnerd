@@ -190,6 +190,6 @@ refused "packed as old-style JPEG, which is not read" "$P" drawing "$T/job9.json
 
 echo "== 10. The sample whole house is written as it was =="
 "$P" sixteen "$T/h.json" >/dev/null
-is "buildos sixteen, sha256" "$(sha256sum "$T/h.json" | cut -c1-16)" "880d9fd3c364b5f7"
+is "buildos sixteen, sha256" "$(sha256sum "$T/h.json" | cut -c1-16)" "945f47204b9a39b0"
 
 echo "all ten steps passed"

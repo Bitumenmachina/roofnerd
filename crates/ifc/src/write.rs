@@ -8,7 +8,7 @@
 //! equipment as its box; each system with what is on it. Lengths are in feet.
 //!
 //! Every value entered on a thing goes with it, with how sure it is and where it came
-//! from, in a property set called `Plumbline_Values`: what is Assumed here is still said
+//! from, in a property set called `BuildOS_Values`: what is Assumed here is still said
 //! to be Assumed in the model another program reads.
 //!
 //! **What an IFC model has no place for is counted and said, not dropped in silence**:
@@ -18,6 +18,7 @@
 //! Ours. The shapes are the plain ones this crate's own reader reads back (`lib.rs`),
 //! which is how the two are checked against each other.
 
+use buildos_world::name::NAME;
 use buildos_world::building::forms::Form;
 use buildos_world::solids::along;
 use std::collections::{BTreeMap, HashMap};
@@ -104,7 +105,7 @@ fn real(x: f64) -> String {
 
 /// Text as a STEP file writes it: in quotation marks, a quotation mark doubled, a
 /// backslash doubled, and anything outside the plain characters by its number.
-fn text(s: &str) -> String {
+pub(crate) fn text(s: &str) -> String {
     let mut out = String::from("'");
     for c in s.chars() {
         match c {
@@ -250,12 +251,27 @@ impl Out {
         let profile = self.add(format!("IFCCIRCLEPROFILEDEF(.AREA.,$,#{on},{})", real(radius)));
         self.pushed(profile, depth)
     }
-    fn pushed_outline(&mut self, ring: &[[f64; 2]], depth: f64) -> u64 {
+    /// A floor's outline pushed up its thickness, each opening in it left out of the profile.
+    fn pushed_floor(&mut self, ring: &[[f64; 2]], depth: f64) -> u64 {
+        match building::floor_rings(ring) {
+            Some((outline, holes)) if !holes.is_empty() => {
+                let outer = self.closed_line(&outline);
+                let inner: Vec<String> = holes.iter().map(|h| format!("#{}", self.closed_line(h))).collect();
+                let profile = self.add(format!("IFCARBITRARYPROFILEDEFWITHVOIDS(.AREA.,$,#{outer},({}))", inner.join(",")));
+                self.pushed(profile, depth)
+            }
+            _ => self.pushed_outline(ring, depth),
+        }
+    }
+    fn closed_line(&mut self, ring: &[[f64; 2]]) -> u64 {
         let mut points: Vec<String> = Vec::with_capacity(ring.len() + 1);
         for p in ring.iter().chain(ring.first()) {
             points.push(format!("#{}", self.point2(*p)));
         }
-        let line = self.add(format!("IFCPOLYLINE(({}))", points.join(",")));
+        self.add(format!("IFCPOLYLINE(({}))", points.join(",")))
+    }
+    fn pushed_outline(&mut self, ring: &[[f64; 2]], depth: f64) -> u64 {
+        let line = self.closed_line(ring);
         let profile = self.add(format!("IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,#{line})"));
         self.pushed(profile, depth)
     }
@@ -339,6 +355,27 @@ fn domain_word(d: Domain) -> &'static str {
     }
 }
 
+/// The floors that are slabs on grade, by path: IFC4's BASESLAB (call 460 point 7). A slab on the lowest level lies on the
+/// ground; on any other only where its type's words say it does.
+fn slabs_on_grade(job: &mut Job, storeys: &[building::StoreyTotals]) -> std::collections::HashSet<String> {
+    let lowest = storeys.iter().filter(|s| s.elevation.is_some()).min_by(|a, b| a.elevation.unwrap_or(0.0).total_cmp(&b.elevation.unwrap_or(0.0))).map(|s| s.path.clone());
+    let floors: Vec<(String, Option<String>, String)> = {
+        let mut q = job.world.query::<(&Node, &buildos_world::Floor)>();
+        q.iter(&job.world).filter_map(|(n, f)| Some((n.path.clone(), n.parent.clone(), f.type_name.value.clone()?))).collect()
+    };
+    floors
+        .into_iter()
+        .filter(|(_, storey, type_path)| {
+            let Some(e) = job.find(type_path) else { return false };
+            let called = job.world.get::<Node>(e).map(|n| n.name.clone()).unwrap_or_default();
+            let priced = job.world.get::<buildos_world::FloorType>(e).and_then(|t| t.priced_as.clone()).unwrap_or_default();
+            let words = format!("{called} / {priced}");
+            buildos_world::editing::on_grade_by_words(&words) || (*storey == lowest && buildos_world::editing::slab_by_words(&words))
+        })
+        .map(|(path, ..)| path)
+        .collect()
+}
+
 /// The job's building as an IFC4 file. `when` is the moment it is written, as the file's
 /// own heading says it (`2026-01-31T09:30:00`), and `file` what the file is called.
 pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> {
@@ -352,6 +389,8 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
     let (placed, not_drawn) = building::placements(job);
     let outlines = building::room_outlines(job);
     let (planes, planes_out) = roof::solid_planes(job);
+
+    let on_grade = slabs_on_grade(job, &storeys);
 
     let mut o = Out { lines: Vec::new(), next: 0, job: title.clone(), body: 0, axis: 0 };
     let mut made: BTreeMap<String, usize> = BTreeMap::new();
@@ -505,9 +544,9 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
             }
             Shape::Floor { boundary, top, thickness } => {
                 let at = o.placed(Some(within), [0.0, 0.0, top - thickness - floor], up, [1.0, 0.0, 0.0]);
-                let body = o.pushed_outline(boundary, *thickness);
+                let body = o.pushed_floor(boundary, *thickness);
                 count("floors");
-                o.add(format!("IFCSLAB({},$,{name},$,$,#{at},#{body},$,.FLOOR.)", o.id(&p.path)))
+                o.add(format!("IFCSLAB({},$,{name},$,$,#{at},#{body},$,.{}.)", o.id(&p.path), if on_grade.contains(&p.path) { "BASESLAB" } else { "FLOOR" }))
             }
             Shape::Run { a, b, round, rect } => {
                 let Some((way, across, length)) = along(*a, *b) else {
@@ -814,7 +853,7 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
                     let edges = footprint.edges.iter().enumerate().map(|(i, e)| format!("{}: {:?}, {}", i + 1, e.status, e.source)).collect::<Vec<_>>().join("; ");
                     let basis = format!("outline ({:?}; {}); edges ({edges}); eave height ({:?}; {})", footprint.points.status, footprint.points.source, footprint.eave_height.status, footprint.eave_height.source);
                     let basis = o.add(format!("IFCPROPERTYSINGLEVALUE('Basis','how sure each is, and where it came from',IFCTEXT({}),$)", text(&basis)));
-                    let set = o.add(format!("IFCPROPERTYSET({},$,'Plumbline_Roof',$,(#{outline},#{rises},#{eave},#{basis}))", o.id(&format!("{roof} makes it again"))));
+                    let set = o.add(format!("IFCPROPERTYSET({},$,{},$,(#{outline},#{rises},#{eave},#{basis}))", o.id(&format!("{roof} makes it again")), text(&format!("{NAME}_Roof"))));
                     o.add(format!("IFCRELDEFINESBYPROPERTIES({},$,$,$,(#{id}),#{set})", o.id(&format!("{roof} has what makes it again"))));
                 }
             }
@@ -879,7 +918,7 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
         if props.is_empty() {
             continue;
         }
-        let set = o.add(format!("IFCPROPERTYSET({},$,'Plumbline_Values',$,({}))", o.id(&format!("{path} values")), props.join(",")));
+        let set = o.add(format!("IFCPROPERTYSET({},$,{},$,({}))", o.id(&format!("{path} values")), text(&format!("{NAME}_Values")), props.join(",")));
         o.add(format!("IFCRELDEFINESBYPROPERTIES({},$,$,$,(#{id}),#{set})", o.id(&format!("{path} has values"))));
     }
 
@@ -1002,7 +1041,7 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
     let mut out = String::new();
     out.push_str("ISO-10303-21;\nHEADER;\n");
     out.push_str("FILE_DESCRIPTION(('ViewDefinition [ReferenceView_V1.2]'),'2;1');\n");
-    out.push_str(&format!("FILE_NAME({},{},(''),(''),'plumbline','plumbline','');\n", text(file), text(when)));
+    out.push_str(&format!("FILE_NAME({},{},(''),(''),{},{},'');\n", text(file), text(when), text(NAME), text(NAME)));
     out.push_str("FILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n");
     for line in &o.lines {
         out.push_str(line);

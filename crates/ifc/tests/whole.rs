@@ -227,7 +227,7 @@ fn p3_a_pad_footing_comes_in_by_the_change_that_makes_one() {
 #[test]
 fn p4_the_house_roof_comes_back_with_its_planes_and_eaves() {
     let (mut job, text) = written();
-    assert!(text.contains("'Plumbline_Roof'"), "the roof carries what is needed to make it again");
+    assert!(text.contains("'BuildOS_Roof'"), "the roof carries what is needed to make it again");
     let (mut back, b) = brought(&text);
     assert_eq!(b.made.get("roofs"), Some(&1), "{:#?}", b.left_out);
     assert_eq!(b.made.get("roof planes"), Some(&4));
@@ -250,7 +250,7 @@ fn p4_the_house_roof_comes_back_with_its_planes_and_eaves() {
     assert!(fp.points.source.contains("house.ifc"), "{}", fp.points.source);
     assert_eq!(fp.edges.iter().map(|x| x.value).collect::<Vec<_>>(), vec![Some(Rise::Pitch(6.0)); 4]);
     // The set is named for this program, and not a buildingSMART one.
-    let set = text.lines().find(|l| l.contains("'Plumbline_Roof'")).unwrap();
+    let set = text.lines().find(|l| l.contains("'BuildOS_Roof'")).unwrap();
     assert!(!set.contains("'Pset_"));
     for name in ["Outline", "EdgeRise", "EaveHeight", "Basis"] {
         assert!(text.contains(&format!("'{name}'")), "no property {name}");
@@ -298,7 +298,7 @@ fn p4_a_gable_made_on_an_edge_is_a_gable_on_the_way_back_and_its_planes_are_set_
 #[test]
 fn p4_a_roof_without_the_programs_own_set_is_left_out_and_said() {
     let (_, text) = written();
-    let stripped: String = text.replace("'Plumbline_Roof'", "'Somebody_Elses'");
+    let stripped: String = text.replace("'BuildOS_Roof'", "'Somebody_Elses'");
     let (mut back, b) = brought(&stripped);
     assert_eq!(count(&mut back, Kind::Roof), 0);
     assert!(b.left_out.iter().any(|(c, n, why)| c == "roof slab" && *n == 4 && why.contains("a roof with no outline of this program's in the file is not brought in")), "{:#?}", b.left_out);

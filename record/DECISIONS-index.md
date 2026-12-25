@@ -495,3 +495,15 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 21840 | Call 458: every sum takes a line by whether it counts (contract 452A2), as built (2026-12-25) |
 | 21867 | Call 462: three judges on the price and the loop, ruled (2026-12-25) |
 | 21978 | Call 464: a first takeoff, cold, in the window: what the estimator found, ruled (2026-12-25) |
+| 22035 | Call 465: every word on every screen, judged; the list for the one pass of words (2026-12-25) |
+| 22081 | Call 466: the floor by its walls and the wall by its face, judged again (2026-12-25) |
+| 22148 | Call 463: the first eight hand-backs from cloud builders, as built (2026-12-25) |
+| 22226 | Call 468: the bid judged a fourth time; what is still through, ruled by kind (2026-12-25) |
+| 22281 | Call 469: the two pages from five seats (2026-12-25) |
+| 22331 | Call 470: a floor that says neither, on the lowest level, is taken as a slab (2026-12-25) |
+| 22353 | Call 467: where the second nine hand-backs meet, ruled (2026-12-25) |
+| 22402 | Call 471: the Opus allowance for the week ran out; the work goes on with Sonnet (2026-12-25) |
+| 22418 | Call 472: window group 3's pictures, read by seat, ruled (2026-12-25) |
+| 22485 | Call 473: window group 4's pictures, read by seat, ruled (2026-12-25) |
+| 22543 | Call 474: the second nine hand-backs, as built and as ruled (2026-12-25) |
+| 22628 | Call 475: the window run of 452E, and 472H as built, ruled (2026-12-25) |

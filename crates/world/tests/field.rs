@@ -235,7 +235,8 @@ fn what_a_measurement_will_not_do() {
     // Nobody measured it.
     refused(&mut m.job, &ground, "level height", Reading::Length("9 ft"), None, " ", "who measured");
     // A line on the plan is not one length; a value that is not there.
-    refused(&mut m.job, &wall, "wall line", Reading::Length("24 ft"), None, "JM", "not one length");
+    // (A wall's line takes its length since call 462 part D: `call462m.rs`.)
+    refused(&mut m.job, &duct, "line on the plan", Reading::Length("24 ft"), None, "JM", "not one length");
     refused(&mut m.job, &wall, "length", Reading::Length("24 ft"), None, "JM", "it has: type, wall line, top level");
     refused(&mut m.job, "wall-9999", "height", Reading::Length("9 ft"), None, "JM", "no element");
     // Only a run's height is taken to its bottom or its top.
@@ -332,7 +333,8 @@ fn j16_1_a_floor_its_height_and_the_floor_above_agree_whichever_is_measured() {
     ed::measure(&mut m.job, &m.ground, "elevation", Reading::Same, None, "JM").unwrap();
     ed::measure(&mut m.job, &m.upper, "elevation", Reading::Same, None, "the surveyor").unwrap();
     let mut g = level(&mut m.job, &m.ground);
-    assert_eq!((g.height.feet(), g.height.status), (Some(9.0), Status::Assumed), "two Known floors 9 ft apart leave a 9 ft height as it was");
+    // 9 - 0 = 9: as Known as when the upper floor reads an inch off (call 462 part D; it was left Assumed).
+    assert_eq!((g.height.feet(), g.height.status), (Some(9.0), Status::Known), "two Known floors 9 ft apart give a 9 ft height");
     g.height = Val { value: Some(Len::One(8.5)), unit: "ft".into(), status: Status::Assumed, source: "a guess".into() };
     m.job.put(&m.ground, g).unwrap();
     let before = save(&mut m.job);

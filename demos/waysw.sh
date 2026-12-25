@@ -17,6 +17,7 @@ session() {
 export APP="$APP" T="$T" OUT="$OUT/$1" ICD="$ICD" JOB="$J"
 mkdir -p "\$OUT"; rm -f "\$OUT"/*.png
 . "$PWD/demos/window.sh"
+bash -n "$T/steps-$1.sh" || { echo "FAIL: this session's steps do not parse; none of them ran"; exit 3; }
 . "$T/steps-$1.sh"
 touch "$T/end-$1"
 WRAP
@@ -59,6 +60,7 @@ session_at() {   # $1 name, $2 screen WxH; the steps are in $T/steps-$1.sh
 export APP="$APP" T="$T" OUT="$OUT/$1" ICD="$ICD" JOB="$J"
 mkdir -p "\$OUT"; rm -f "\$OUT"/*.png
 . "$PWD/demos/window.sh"
+bash -n "$T/steps-$1.sh" || { echo "FAIL: this session's steps do not parse; none of them ran"; exit 3; }
 . "$T/steps-$1.sh"
 touch "$T/end-$1"
 WRAP
@@ -142,7 +144,7 @@ shot
 echo "D SAID: $(tail -1 "$BUILDOS_MAP.said" 2>/dev/null)"
 esc; esc; park
 on "More tools"; drawn_for 4 4; park
-awk -F'\t' '$1=="rect" && $2=="model" && $3=="Wall" {x=$4; y=$5; w=$6; h=$7} {r[NR]=$0} END {if (x == "") {print "FLYOUT: Wall not in view"; exit} print "FLYOUT: Wall " x ", " y ", " w " by " h; for (i in r) {split(r[i], f, "\t"); if (f[1]=="rect" && f[2]=="model" && f[3]!="Wall" && f[4] < x + w && f[4] + f[6] > x && f[5] < y + h && f[5] + f[7] > y) print "MEETS WALL'S BOX: " f[3] " " f[4] ", " f[5] ", " f[6] " by " f[7]}}' "$BUILDOS_MAP"
+awk -F'\t' '$1=="rect" && $2=="model" && $3=="Wall" {x=$4; y=$5; w=$6; h=$7} {r[NR]=$0} END {if (x == "") {print "FLYOUT: Wall not in view"; exit} print "FLYOUT: Wall " x ", " y ", " w " by " h; for (i in r) {split(r[i], f, "\t"); if (f[1]=="rect" && f[2]=="model" && f[3]!="Wall" && f[4] < x + w && f[4] + f[6] > x && f[5] < y + h && f[5] + f[7] > y) print "MEETS WALL'\''S BOX: " f[3] " " f[4] ", " f[5] ", " f[6] " by " f[7]}}' "$BUILDOS_MAP"
 shot
 close_window
 STEPS

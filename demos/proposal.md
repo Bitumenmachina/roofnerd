@@ -1,0 +1,78 @@
+# proposal: the homeowner's page (contract 461H, call 461 point 8)
+
+Written before it was built. A made-up shed drawn from an empty job at the command line,
+then the sample whole house; every price is made up.
+
+    demos/proposal.sh
+
+One page a homeowner can read: the Contract price, the work by part, the allowances, what
+is not included, what is still to be checked on site, and a blank for how long the price
+is good. It is a fourth reading of the one estimate: it adds nothing to the estimate's
+arithmetic, and shows no cost, quantity, unit cost, overhead or profit.
+
+## By hand
+
+Wall 1 is 20 ft by 9 ft with two windows 4 ft by 3 ft: 180 - 24 = 156 SF. Wall 2 is 10 ft
+by 9 ft, 90 SF, and is drawn Assumed (its line, its height and its type). Floor 1 is 20 ft by 10 ft, 200 SF, at an
+allowance of $7.50/SF: $1,500.00. The windows are drawn and nothing is priced on them.
+
+    Concrete                 1 EA at $1,000.00       1,000.00
+    Framing and carpentry    156 SF at $3.00           468.00
+    Finishes                 90 SF at $2.35            211.50
+    Electrical               1 EA at $437.25           437.25
+    the four parts                                   2,116.75
+    Allowances               200 SF at $7.50         1,500.00
+    job cost                                         3,616.75
+    overhead 8 %                                       289.34
+    profit 10 % on 3,906.09                            390.61
+    Contract price                                   4,296.70
+
+**Overhead and profit go into the parts, in proportion to their cost.** An allowance stays
+at the figure the estimate carries, so that the row, the list of allowances and what the
+homeowner has to spend are one figure (and the two cannot be set against each other to
+read the markup). The parts then come to 4,296.70 - 1,500.00 = 2,796.70, and each is
+2,796.70 x its cost / 2,116.75. Every part is cut to the cent below, and the cents left
+over go one each to the parts with the largest remainders:
+
+    part         worked          cut        left    cent    on the page
+    Concrete     1,321.223574    1,321.22   .3574            1,321.22
+    Framing        618.332633      618.33   .2633              618.33
+    Finishes       279.438786      279.43   .8786    + 1       279.44
+    Electrical     577.705008      577.70   .5008    + 1       577.71
+                                 2,796.68            2       2,796.70
+
+    1,321.22 + 618.33 + 279.44 + 577.71 + 1,500.00 = 4,296.70
+
+**Still to be checked:** wall 2 is the one thing not measured or checked. The verify list has $211.50
+riding on it. That is a cost, so it is given as its share of the price, as the parts are:
+211.50 x 2,796.70 / 2,116.75 = $279.44, the whole Finishes row.
+
+## The points
+
+- **p1** before overhead and profit are entered: the Contract price and each part say "no
+  price yet"; no part's cost and no $0.00 is on the page; the allowance is $1,500.00.
+- **p2** both entered: every figure above, the four parts and the allowances in the
+  sixteen's order, "2 windows are drawn and not priced", 1 thing to check with $279.44
+  resting on it, a blank after "Price good until", and the price said not to be firm.
+- **p3** none of the job's costs, quantities, unit costs, its overhead or its profit is on
+  the page, nor any of those words.
+- **p4** a line in Finishes with no price: the Contract price stays $4,296.70 and says it
+  leaves out 1 item of work with no price yet, in Finishes.
+- **p5** that line taken off, the windows taken out, wall 2 measured, and the floor priced
+  by a line of $1,501.00 in Finishes: 1,000.00 + 540.00 + 1,712.50 + 437.25 = 3,689.75;
+  overhead 295.18, profit 398.49, Contract price $4,383.42. The parts, 4,383.42 x cost /
+  3,689.75: 1,187.999187, 641.519561, 2,034.448608, 519.452645; cut to the cent they are 3
+  cents short, which go to Framing, Concrete and Finishes: 1,188.00 + 641.52 + 2,034.45 +
+  519.45 = 4,383.42. "The price covers everything drawn."
+  No allowances, nothing to check, and the price is firm.
+- **p6** the PDF: one page, letter size, the dollar sign lettered; a name that
+  is not a PDF's, the job itself and a file that is not a PDF are refused.
+- **p7** the sample whole house: the parts add up to its price to the cent, and its PDF is
+  one page.
+- **p8** an allowance on a thing not measured. Two walls 10 ft by 9 ft, both Assumed: wall 1
+  at an allowance of $20.00/SF, 1,800.00; wall 2 with a line of 90 SF at $2.00, 180.00;
+  and 1 EA of concrete at 1,000.00. Job cost 2,980.00, overhead 10 % 298.00, profit 10 %
+  327.80, Contract price $3,605.80. The parts carry 3,605.80 - 1,800.00 = 1,805.80 over
+  1,180.00. The verify list has 1,980.00 riding, in cost; in the price that is the
+  allowance as it stands and wall 2's share, 1,800.00 + 180.00 x 1,805.80 / 1,180.00 =
+  1,800.00 + 275.46 = $2,075.46.

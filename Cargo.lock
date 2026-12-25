@@ -1863,6 +1863,7 @@ dependencies = [
  "buildos-plans",
  "buildos-sheets",
  "buildos-world",
+ "zip",
 ]
 
 [[package]]
@@ -1903,6 +1904,7 @@ dependencies = [
 name = "buildos-plans"
 version = "0.1.0"
 dependencies = [
+ "buildos-world",
  "e57",
  "hayro",
  "hayro-cmap",
@@ -1929,6 +1931,7 @@ dependencies = [
  "calamine",
  "csv",
  "rust_xlsxwriter",
+ "zip",
 ]
 
 [[package]]

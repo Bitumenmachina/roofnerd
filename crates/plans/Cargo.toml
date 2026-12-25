@@ -7,6 +7,8 @@ license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+# The program's name, which a reply here says, is in one place, in the model's crate (call 455).
+buildos-world = { path = "../world" }
 # A PDF page drawn to pixels on the processor, and each path it draws handed to us.
 hayro = "0.9.0"
 # The character a drawn letter stands for (part of hayro; named here because hayro

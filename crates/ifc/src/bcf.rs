@@ -12,6 +12,7 @@
 //! file has them (east, north, up), the field of view 60 degrees. No picture of the place is made (the format's snapshot is
 //! optional); the author is the program's name and the time the time of writing, since the program knows no person.
 
+use buildos_world::name::NAME;
 use std::io::Write;
 
 use buildos_world::building::clash::{self, Clash, Clashes};
@@ -22,7 +23,7 @@ use buildos_world::{units, view, vif, Job, P3};
 use crate::write;
 
 /// Who is named as the author of every issue.
-pub const AUTHOR: &str = "BuildOS";
+pub const AUTHOR: &str = NAME;
 /// The metres in a foot: the format's length is metres, the model's feet.
 const METRE: f64 = 0.3048;
 /// The field of view the views are given, in degrees (the format's own limit is 45 to 60).
@@ -35,6 +36,8 @@ const WINDOW_FT: f64 = 5.0;
 pub enum Sort {
     /// Two things in the same space.
     Clash,
+    /// A thing in a door's way.
+    DoorWay,
     /// A run through a wall or a floor: work to do, not a clash.
     Hole,
 }
@@ -76,6 +79,9 @@ pub struct Written {
     /// Of the clashes in the same space handed over: how many are findings and how many are questions for the field.
     pub findings: usize,
     pub questions: usize,
+    /// How many things in a door's way were handed over, and how many of them are findings.
+    pub door_ways: usize,
+    pub door_way_findings: usize,
     /// How many holes were handed over (0 unless asked for).
     pub holes: usize,
     /// How many things set against a wall (not a clash) were left out, as the clash list counts them.
@@ -163,6 +169,8 @@ fn where_said(level: Option<&str>, room: &str, at: P3) -> String {
 fn markup(issue: &Issue, project: &str, when: &str, index: usize, viewpoint: &str) -> String {
     let (type_, label) = match (&issue.sort, issue.finding) {
         (Sort::Hole, _) => ("Hole to cut", "Hole to cut"),
+        (Sort::DoorWay, true) => ("In a door's way", "Finding"),
+        (Sort::DoorWay, false) => ("In a door's way", "To verify in the field"),
         (Sort::Clash, true) => ("Clash", "Finding"),
         (Sort::Clash, false) => ("Clash", "To verify in the field"),
     };
@@ -225,12 +233,14 @@ pub fn export(job: &mut Job, holes: bool, when: &str) -> Result<Written, String>
         });
     };
 
-    let same: Vec<&Clash> = found.in_the_same_space();
-    let (mut findings, mut questions) = (0, 0);
+    let same: Vec<&Clash> = found.in_the_same_space().into_iter().chain(found.in_a_door_way()).collect();
+    let (mut findings, mut questions, mut door_way_findings) = (0, 0, 0);
     for c in &same {
         let i = found.found.iter().position(|x| std::ptr::eq(x, *c)).unwrap_or(0);
         let finding = c.status == Status::Known;
-        if finding {
+        if c.door_way.is_some() {
+            door_way_findings += usize::from(finding);
+        } else if finding {
             findings += 1;
         } else {
             questions += 1;
@@ -240,7 +250,11 @@ pub fn export(job: &mut Job, holes: bool, when: &str) -> Result<Written, String>
             Some(by) => format!("are in each other by {}", units::length_said(by)),
             None => "are in the same space; by how much could not be worked out".to_string(),
         };
-        let mut text = vec![format!("In the same space: {} and {} {how}.", c.a_name, c.b_name), where_said(level.as_deref(), &rooms[i], c.at)];
+        let first = match &c.door_way {
+            Some(way) => format!("In a door's way: {} is in the way of {}, {}.", c.a_name, c.b_name, way.said()),
+            None => format!("In the same space: {} and {} {how}.", c.a_name, c.b_name),
+        };
+        let mut text = vec![first, where_said(level.as_deref(), &rooms[i], c.at)];
         if let Some(words) = clash::connection_words(job, c) {
             text.push(format!("Its connections: {words}."));
         }
@@ -255,9 +269,12 @@ pub fn export(job: &mut Job, holes: bool, when: &str) -> Result<Written, String>
             }
         }
         finish(
-            Sort::Clash,
+            if c.door_way.is_some() { Sort::DoorWay } else { Sort::Clash },
             finding,
-            format!("{} and {}: {}", c.a_name, c.b_name, c.depth_listed()),
+            match &c.door_way {
+                Some(way) => format!("{} in the way of {}: {}", c.a_name, c.b_name, way.said()),
+                None => format!("{} and {}: {}", c.a_name, c.b_name, c.depth_listed()),
+            },
             text.join("\n"),
             vec![thing(&c.a, &c.a_name), thing(&c.b, &c.b_name)],
             c.at,
@@ -277,11 +294,10 @@ pub fn export(job: &mut Job, holes: bool, when: &str) -> Result<Written, String>
                     if hole.pieces.len() > 3 {
                         names.push(format!("{} more", hole.pieces.len() - 3));
                     }
-                    let size = if hole.size.is_empty() { String::new() } else { format!(", {}", hole.size) };
                     let of = if hole.pieces.len() > 1 { format!(", through {} pieces of the run", hole.pieces.len()) } else { String::new() };
                     let mut things: Vec<Thing> = hole.pieces.iter().map(|(p, n)| thing(p, n)).collect();
                     things.push(thing(&hole.through, &hole.through_name));
-                    (names.join(", "), hole.through_name.clone(), things, hole.at, hole.status, hole.size_said.clone(), hole_rooms[h].clone(), format!("{} and {}: 1 hole{size}{of}", names.join(", "), hole.through_name), format!("hole {h}"))
+                    (names.join(", "), hole.through_name.clone(), things, hole.at, hole.status, hole.size_said.clone(), hole_rooms[h].clone(), format!("{} and {}: {}{of}", names.join(", "), hole.through_name, hole.said()), format!("hole {h}"))
                 }
                 None => (c.a_name.clone(), c.b_name.clone(), vec![thing(&c.a, &c.a_name), thing(&c.b, &c.b_name)], c.at, c.status, String::new(), rooms[i].clone(), format!("{} and {}: a hole", c.a_name, c.b_name), format!("hole {} {} {:?}", c.a, c.b, c.at)),
             };
@@ -289,10 +305,13 @@ pub fn export(job: &mut Job, holes: bool, when: &str) -> Result<Written, String>
             let finding = status == Status::Known;
             let size = if size_said.is_empty() { String::new() } else { format!(", {size_said}") };
             let mut text = vec![format!("A hole to cut: {names} goes through {through}{size}."), where_said(level.as_deref(), &room, at)];
+            if let Some(joists) = c.hole.and_then(|h| found.holes.get(h)).filter(|h| h.joists.is_some()) {
+                text.push(format!("Through the floor's joists: {}.", joists.said()));
+            }
             text.push(if finding { "Where it comes is Known.".to_string() } else { "Where it comes rests on something Assumed: verify it in the field before it is cut.".to_string() });
             text.push("Nothing priced rides on the hole itself.".to_string());
             finish(Sort::Hole, finding, title_text, text.join("\n"), things, at, key, &mut issues);
-            handed += 1;
+            handed += found.holes_at(c);
         }
     }
 
@@ -311,5 +330,5 @@ pub fn export(job: &mut Job, holes: bool, when: &str) -> Result<Written, String>
         put(&format!("{}/viewpoint.bcfv", issue.topic), &viewpoint(issue, &vp))?;
     }
     let bytes = z.finish().map_err(|e| format!("cannot write the file: {e}"))?.into_inner();
-    Ok(Written { bytes, issues, findings, questions, holes: handed, set_against: found.set_against().len(), holes_left: if holes { 0 } else { rows.len() } })
+    Ok(Written { bytes, issues, findings, questions, door_ways: found.in_a_door_way().len(), door_way_findings, holes: handed, set_against: found.set_against().len(), holes_left: if holes { 0 } else { found.holes_to_cut() } })
 }

@@ -261,8 +261,8 @@ echo "    Pset_WallCommon x3, Pset_DoorCommon x1, Pset_RoofCommon x1"
 # LoadBearing true on the wall said bearing and absent on the others.
 [ "$(cnt "'LoadBearing'")" = 1 ] && [ "$(cnt "IFCBOOLEAN(.T.)")" = 1 ] || { echo "FAIL: LoadBearing is not written once, true, on the one wall said bearing"; grep -n "LoadBearing" "$T/seven.ifc"; exit 1; }
 echo "    LoadBearing x1, true (the wall said bearing); the others are left out"
-[ "$(cnt "'Plumbline_Values'")" -ge 3 ] || { echo "FAIL: the program's own property set is gone"; exit 1; }
-echo "    the program's own values stay (Plumbline_Values)"
+[ "$(cnt "'BuildOS_Values'")" -ge 3 ] || { echo "FAIL: the program's own property set is gone"; exit 1; }
+echo "    the program's own values stay (BuildOS_Values)"
 if python3 -I -c "import ifcopenshell" 2>/dev/null; then
   python3 -I tools/ifc-check.py "$T/seven.ifc" | sed 's/^/    outside checker: /' | head -2
   python3 -I tools/ifc-check.py "$T/seven.ifc" > /dev/null || { echo "FAIL: the outside checker does not pass the file"; exit 1; }

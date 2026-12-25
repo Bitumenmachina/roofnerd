@@ -59,7 +59,7 @@ apart (the starter assemblies "Footing" and "Pad footing, formed").
    they are today, to the character).
 2. A level with no pad, post or beam prints none of the four lines: the
    sample whole house's takeoff (`buildos sixteen`, then `takeoff`) is
-   byte for byte what it is today, and its file is 880d9fd3c364b5f7.
+   byte for byte what it is today, and its file is 945f47204b9a39b0.
 3. One pad marked to demolish and one existing to remain: the lines say so
    the way the walls' and the strip footings' do (call 158), and nothing is
    counted twice.

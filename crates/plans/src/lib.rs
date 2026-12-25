@@ -37,6 +37,7 @@ pub mod scan;
 mod scan_e57;
 mod scan_las;
 mod tiffs;
+use buildos_world::name::WORD;
 use hayro::hayro_interpret::font::GlyphRun;
 use hayro::hayro_interpret::util::TransformExt;
 use hayro::hayro_interpret::{interpret_page, BlendMode, ClipPath, Context, Device, DrawMode, DrawProps, ImageDrawProps, InterpreterSettings, SoftMask};
@@ -151,7 +152,7 @@ pub fn sort_of(bytes: &[u8]) -> Option<Sort> {
 /// What to say of a file that is no drawing: a scan is told where it goes, anything else what a drawing is.
 fn not_a_drawing(bytes: &[u8]) -> String {
     match scan::kind_of(bytes) {
-        Some(kind) => format!("it is a {} scan, a cloud of points, not a drawing: bring it in with `buildos import scan`", kind.said()),
+        Some(kind) => format!("it is a {} scan, a cloud of points, not a drawing: bring it in with `{WORD} import scan`", kind.said()),
         None => "it is not a PDF, a PNG, a JPEG, a TIFF or a CAD drawing (DXF)".into(),
     }
 }

@@ -142,7 +142,10 @@ check m5a "$([ $RC = 0 ] && [ "$(all "$OUT" "priced as" "$LAP")" = yes ] && echo
 OUT="$("$P" show "$J5" 2>&1)"
 check m5b "$([ "$(all "$OUT" "rooms are priced as" "Room, hardwood floor")" = yes ] && echo yes || echo no)" "show of the job: $(grep -F 'rooms are priced as' <<<"$OUT" | head -1 | cut -c1-170)"
 # A job that says no rule shows as it did: the plain cottage and the sample house, whole and type by type (sha256, first 16).
-shows() { local X="$1" J="$2"; { "$X" show "$J" 2>&1; for t in $(grep -oE 'type-[0-9]{4}' <(cat "$J") | sort -u); do "$X" show "$J" "$t" 2>&1; done; } | sha256sum | cut -c1-16; }
+shows() { local X="$1" J="$2"; { "$X" show "$J" 2>&1; for t in $(grep -oE 'type-[0-9]{4}' <(cat "$J") | sort -u); do "$X" show "$J" "$t" 2>&1; done; } | sed -E "${3:-}" | sha256sum | cut -c1-16; }
+# A floor laid by its walls says which line of them it is measured to (contract 452C2): the cottage's floor has one value more, center lines,
+# Assumed, so the job counts 199 Assumed and not 198. With that value taken back out, the mark is as it was.
+EDGE='/~ edge +center lines$/d; /floor 1 edge: center lines/d; s/199 ([Aa])ssumed/198 \1ssumed/'
 "$P" sample "$T/sample.json" >/dev/null 2>&1
 SUM1="$(shows "$P" "$T/plain.json")"; SUM2="$(shows "$P" "$T/sample.json")"
 if [ -n "${BUILDOS_OLD:-}" ]; then
@@ -150,7 +153,8 @@ if [ -n "${BUILDOS_OLD:-}" ]; then
   check m5c "$([ "$SUM1" = "$OLD1" ] && [ "$SUM2" = "$OLD2" ] && echo yes || echo no)" "no rule said, whole and type by type, against the program in $BUILDOS_OLD: cottage $SUM1 / $OLD1, sample house $SUM2 / $OLD2"
 else
   # The cottage's mark was 7edf8891d0e57c43 (before call 385).
-  check m5c "$([ "$SUM1" = "b469ed6a6abdda80" ] && [ "$SUM2" = "ee255ce516be8694" ] && echo yes || echo no)" "no rule said, whole and type by type (sha256 begins): cottage $SUM1 (the mark is b469ed6a6abdda80; 803216f6434cdaf9 before contract 410D added two assemblies and two materials and gave a plane's sheathing its waste; 51ff7986b45f4bd9 before call 433 showed an ordered-at in full, 8ce072f6a280bdcd before contract 411D, cf2840bf9974c11d before contract 410C, 66312e3e85d381f8 before contract 410B, 921f28dbadf97a35 before call 410, 993d91f7bca1b547 before call 402), sample house $SUM2 (was ee255ce516be8694)"
+  SUM0="$(shows "$P" "$T/plain.json" "$EDGE")"
+  check m5c "$([ "$SUM1" = "bda157e953684d8d" ] && [ "$SUM0" = "ae0b5460b79f22d5" ] && [ "$SUM2" = "abe1c2cbba0c2bb0" ] && echo yes || echo no)" "no rule said, whole and type by type (sha256 begins): cottage $SUM1 (the mark is bda157e953684d8d: contract 452C2 made the floor's edge a row of show, and call 409 changed the job's id, its first line; 08b2ee452ad6464d with 452C2 alone; without the value that says what its floor is measured to $SUM0, which is call 409's own mark, b469ed6a6abdda80 before it; 803216f6434cdaf9 before contract 410D added two assemblies and two materials and gave a plane's sheathing its waste; 51ff7986b45f4bd9 before call 433 showed an ordered-at in full, 8ce072f6a280bdcd before contract 411D, cf2840bf9974c11d before contract 410C, 66312e3e85d381f8 before contract 410B, 921f28dbadf97a35 before call 410, 993d91f7bca1b547 before call 402), sample house $SUM2 (was ee255ce516be8694 before call 409)"
 fi
 
 # ---- m6. One thing is said to be priced one way ----
@@ -199,16 +203,18 @@ check m8b "$([ -n "$CLOSE2" ] && [ "$(has "$CLOSE2" "with nothing entered and no
 echo "== m9"
 "$P" sixteen "$T/h.json" >/dev/null 2>&1
 SUM="$(sha256sum "$T/h.json" | cut -c1-16)"
-check m9a "$([ "$SUM" = 880d9fd3c364b5f7 ] && echo yes || echo no)" "the sample whole house (sha256 begins) $SUM, was 880d9fd3c364b5f7"
+check m9a "$([ "$SUM" = 945f47204b9a39b0 ] && echo yes || echo no)" "the sample whole house (sha256 begins) $SUM, was 945f47204b9a39b0"
 # The day a new job is stamped with is set aside (call 372): held whole, this line passed only on the day it was written.
+# The header's two words that name the program (its id and its author) are another in the program as it was (call 409): set aside.
+unnamed() { grep -vE '^    "(id|author)": ' "$1"; }
 unstamped() { grep -v '"timestamp"' "$1" | sha256sum | cut -c1-16; }
 SUM="$(unstamped "$T/plain.json")"
 # The drawn cottage's mark was 8e8699997b226bb9 (before call 385: the starter now makes its materials and its lines say what they are made of).
 if [ -n "${BUILDOS_OLD:-}" ]; then
   draw "$BUILDOS_OLD/plumbline" "$T/plain-old.json"
-  check m9b "$([ "$SUM" = 0778679709e74910 ] && cmp -s "$T/plain.json" "$T/plain-old.json" && echo yes || echo no)" "the drawn cottage, from this program and from the one in $BUILDOS_OLD: $SUM, $(unstamped "$T/plain-old.json") (was 8e8699997b226bb9)"
+  check m9b "$([ "$SUM" = 68879864112db741 ] && cmp -s <(unnamed "$T/plain.json") <(unnamed "$T/plain-old.json") && echo yes || echo no)" "the drawn cottage, from this program and from the one in $BUILDOS_OLD: $SUM, $(unstamped "$T/plain-old.json") (was 8e8699997b226bb9)"
 else
-  check m9b "$([ "$SUM" = 0778679709e74910 ] && echo yes || echo no)" "the drawn cottage (sha256 begins) $SUM, the mark is 0778679709e74910; 65cb29a509f5b625 before contract 410D, 9191b919e4e93bfc before contract 411D, 7e9c3b14264943e7 before contract 410C, c29a8de955ba9cff before contract 410B, 0978e34b267bf030 before call 410, 9203972716fbb25a before call 408, 91f256040dff7537 before call 402"
+  check m9b "$([ "$SUM" = 68879864112db741 ] && echo yes || echo no)" "the drawn cottage (sha256 begins) $SUM, the mark is 68879864112db741; 0778679709e74910 before call 409 (the header's id and author), 65cb29a509f5b625 before contract 410D, 9191b919e4e93bfc before contract 411D, 7e9c3b14264943e7 before contract 410C, c29a8de955ba9cff before contract 410B, 0978e34b267bf030 before call 410, 9203972716fbb25a before call 408, 91f256040dff7537 before call 402"
 fi
 
 echo

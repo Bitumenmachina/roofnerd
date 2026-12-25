@@ -30,12 +30,13 @@ fn sum(text: &[u8]) -> String {
 }
 
 /// The sample whole house, its estimate, its clash list and its verify-in-field list: held to the sums of copies made before call 233.
+/// The verify list's was 14bd89dcaf5908e3 before call 462 loop 5: its five findings are now under its head, and no question of it moved.
 #[test]
 fn the_sample_whole_house_and_what_is_said_of_it_are_what_they_were() {
     let dir = folder("sample");
     ok(&dir, &["sixteen", "h.json"]);
-    assert_eq!(sum(&std::fs::read(dir.join("h.json")).unwrap()), "880d9fd3c364b5f7");
-    for (verb, want) in [("estimate", "f4e624b8646cd803"), ("clashes", "0250881a220082d8"), ("vif", "14bd89dcaf5908e3")] {
+    assert_eq!(sum(&std::fs::read(dir.join("h.json")).unwrap()), "945f47204b9a39b0");
+    for (verb, want) in [("estimate", "f4e624b8646cd803"), ("clashes", "b5f7aca26cc3bb20"), ("vif", "e199695a562ab455")] {
         let said = ok(&dir, &[verb, "h.json"]);
         assert_eq!(sum(said.as_bytes()), want, "{verb} of the sample house moved");
     }

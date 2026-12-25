@@ -7,6 +7,7 @@
 //! the person says it (`--unit`) and the sizes are Assumed, their source saying the person said it; without, the three sizes are Unknown.
 //! Which way is up is taken as z and said; `--up y` is for a file that stands on y. The body is read apart, under a limit (call 302).
 
+use buildos_world::name::WORD;
 use std::fmt::Write as _;
 use std::path::Path;
 
@@ -251,7 +252,7 @@ pub fn bring_body_read(job: &mut Job, job_file: &str, file: &str, format: Format
         }
     }
     if !has_shape {
-        let _ = writeln!(told, "  Without all three sizes it has no shape: placed, it is not drawn solid and not tested for clashes. Enter one with: buildos measure {job_file} {path} <width|depth|height> \"34 in\" --source \"<where from>\"");
+        let _ = writeln!(told, "  Without all three sizes it has no shape: placed, it is not drawn solid and not tested for clashes. Enter one with: {WORD} measure {job_file} {path} <width|depth|height> \"34 in\" --source \"<where from>\"");
     }
     match format {
         Format::Obj if body.triangles == 0 && body.unread > 0 => {}

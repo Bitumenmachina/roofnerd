@@ -158,11 +158,12 @@ OUT="$("$P" import database "$J4b" "$T/d1.xlsx" 2>&1)"; RC=$?
 "$P" export database "$J4b" "$T/d2" >/dev/null 2>&1
 # The two workbooks are the same in every part but the one that holds the second each was written in (docProps/core.xml):
 # byte for byte, this point failed whenever the two were written in two seconds (seen one run in five, 2026-12-19).
+# And the job's name at the foot of each page, which is each job's own (contract 461W): every cell is still compared.
 same_book() { python3 - "$1" "$2" <<'PY'
-import sys, zipfile
+import re, sys, zipfile
 def parts(p):
     z = zipfile.ZipFile(p)
-    return {n: z.read(n) for n in z.namelist() if n != "docProps/core.xml"}
+    return {n: re.sub(rb"(<oddFooter>&amp;L).*?(&amp;Rpage )", rb"\1\2", z.read(n)) for n in z.namelist() if n != "docProps/core.xml"}
 a, b = parts(sys.argv[1]), parts(sys.argv[2])
 sys.exit(0 if a and a == b else 1)
 PY
@@ -497,7 +498,7 @@ echo "== y6"
 KIND="$("$P" kind "$T/back.csv" 2>&1)"
 "$P" sixteen "$T/h.json" >/dev/null 2>&1
 SUM="$(sha256sum "$T/h.json" | cut -c1-16)"
-check y6 "$([ "$(has "$KIND" "back.csv: a price list")" = yes ] && [ "$SUM" = 880d9fd3c364b5f7 ] && echo yes || echo no)" "$(one "$KIND" | sed "s|$T/||"); the sample whole house (sha256 begins) $SUM, was 880d9fd3c364b5f7"
+check y6 "$([ "$(has "$KIND" "back.csv: a price list")" = yes ] && [ "$SUM" = 945f47204b9a39b0 ] && echo yes || echo no)" "$(one "$KIND" | sed "s|$T/||"); the sample whole house (sha256 begins) $SUM, was 945f47204b9a39b0"
 
 echo
 if [ $FAILS = 0 ]; then echo "yard: every point passes"; else echo "yard: $FAILS points fail"; exit 1; fi

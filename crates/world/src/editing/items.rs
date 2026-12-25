@@ -1,6 +1,7 @@
 //! Cut from `editing.rs`. PORTED CODE in part, as `editing.rs` says: the rules of the verbs are BIMCraft's,
 //! `crates/core/src/commands.rs` at commit f202abd85d1cf165325e2f7b250da0b5e51f5b71 (MIT); `PORTMAP.md` has each item.
 
+use crate::name::WORD;
 use super::*;
 
 /// An item: a thing that can be placed any number of times, as its maker's sheet
@@ -398,7 +399,7 @@ pub fn item_priced_as(job: &mut Job, item: &str, assembly: Option<&str>) -> Resu
                             // Against the line as the old assembly wrote it; the item line is the assembly's one made of the material.
                             let theirs_line = if l.of_material && check::same_name(&l.description, &name) { item_line_of(r).and_then(|w| r.cost.lines.iter().find(|o| o.description == w)) } else { r.cost.lines.iter().find(|o| o.description == l.description) };
                             let fig = job.line_figure(&thing, l);
-                            gone.push(crate::entered::Took { line: l.description.clone(), entered: crate::entered::entered_on_item(l, theirs_line, fig.as_deref(), it.division), amount: None });
+                            gone.push(crate::entered::Took { line: l.description.clone(), entered: crate::entered::entered_on_item(l, theirs_line, fig.as_deref(), it.division), amount: None, ..Default::default() });
                         }
                         cost.lines.retain(|l| !goes.iter().any(|g| g.description == l.description));
                         let mut ent = job.world.entity_mut(te);
@@ -423,7 +424,7 @@ pub fn item_priced_as(job: &mut Job, item: &str, assembly: Option<&str>) -> Resu
                         // What was on it, by the line as it was before; the item line is called by the item's name.
                         let is_item_line = word.as_deref() == Some(took.line.as_str()) || (name == took.line);
                         let before_name = if is_item_line { name.clone() } else { took.line.clone() };
-                        took.amount = before_estimate.lines.iter().find(|l| l.path == thing && l.description == before_name && !l.off).and_then(|l| l.amount.value);
+                        took.came_to(before_estimate.lines.iter().find(|l| l.path == thing && l.description == before_name));
                         took.line = before_name;
                         out.took.push((thing.clone(), took));
                     }
@@ -692,7 +693,7 @@ impl ItemSizeDone {
     /// What happened, in the words a window and the command line both use.
     pub fn said(&self) -> String {
         let (name, what, now) = (&self.item, &self.what, &self.new);
-        let how_to_know = format!("To make it Known, say how sure and where from: buildos set <file> \"{name}\" {what} \"{now}\" --status Known --source \"<who measured, or with what>\"");
+        let how_to_know = format!("To make it Known, say how sure and where from: {WORD} set <file> \"{name}\" {what} \"{now}\" --status Known --source \"<who measured, or with what>\"");
         let mut said = match (self.how, self.asked) {
             (HowSized::Checked, Asked::Window) => format!("{name}: {what} {now} is checked: Known, checked on site."),
             (HowSized::Checked, Asked::CommandLine) => format!("{name}: {what} {now} is Known: {}.", self.from),
@@ -936,7 +937,7 @@ pub fn price_item(job: &mut Job, item: &str, price: &str, status: Status, source
             // A line made of its item has no price of its own: the item's is in the price list (call 206 point 7).
             let made_of_item = job.find(&thing).and_then(|e| job.world.get::<Cost>(e)).is_some_and(|c| c.lines.iter().any(|l| l.description == name && l.of_material));
             if made_of_item {
-                return Err(format!("{thing} cost line {name:?} is made of the item itself, so its price is the item's and not the line's: give it in a price list (buildos import prices, a row named {name:?}) or in the item table's Unit cost column, and each of it set down takes it"));
+                return Err(format!("{thing} cost line {name:?} is made of the item itself, so its price is the item's and not the line's: give it in a price list ({WORD} import prices, a row named {name:?}) or in the item table's Unit cost column, and each of it set down takes it"));
             }
             if has {
                 let made_of = job.line_made_of(&thing, Some(&name));

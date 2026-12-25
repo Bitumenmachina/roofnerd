@@ -295,7 +295,7 @@ pub fn drawn_faults(job: &mut Job) -> Vec<(String, String)> {
 }
 
 /// Feet as a builder says them aloud: "4 ft", "11 ft 6 in".
-pub(super) fn ft_in_said(feet: f64) -> String {
+pub(crate) fn ft_in_said(feet: f64) -> String {
     if (feet - feet.round()).abs() < 1.0e-6 {
         format!("{} ft", feet.round())
     } else {
@@ -357,16 +357,45 @@ pub fn reach_cautions(job: &mut Job) -> Vec<(String, String)> {
             (Some(n), _) => n.clone(),
             _ => path.to_string(),
         };
-        let things: Vec<(&Node, &Vec<P2>, bool)> = floors.iter().map(|(n, r)| (*n, r, false)).chain(roofs.iter().map(|(n, r)| (*n, r, true))).collect();
+        // A floor laid by its walls that they no longer close round (call 460), and one that lies past every wall of its
+        // level by more than a floor's 2 ft: where, and no wall blamed for it.
+        for (n, e) in nodes.iter().filter(|(n, _)| !gone.contains(&n.path)) {
+            let Some(f) = w.get::<Floor>(*e).filter(|f| f.follows() && !f.enclosed()) else { continue };
+            let why = f.boundary.source.rsplit("; ").next().unwrap_or_default();
+            out.push((format!("{} by its walls", n.path), format!("{} is on its last outline: {why}", n.name)));
+        }
+        let standing: Vec<crate::carries::Body> = bodies.iter().filter(|b| !gone.contains(&b.path)).cloned().collect();
+        for (n, ring) in &floors {
+            let walls: Vec<&crate::carries::Body> = standing.iter().filter(|b| Some(b.storey.as_str()) == n.parent.as_deref()).collect();
+            let mut past: Vec<Option<f64>> = vec![None; ring.len()];
+            for b in &walls {
+                for (i, e) in crate::carries::edges_all(b, ring, &standing, false).into_iter().filter(|(_, e)| e.wall_inside && e.outward) {
+                    past[i] = Some(past[i].map_or(e.across, |x| x.min(e.across)));
+                }
+            }
+            for (i, far) in past.iter().enumerate() {
+                // No farther than the nearest wall of all, whichever way it runs: the back wall is not what an edge along a
+                // slanted front lies past.
+                let (p, q) = (ring[i], ring[(i + 1) % ring.len()]);
+                let near = |p: P2| walls.iter().map(|b| geom::point_to_segment(p, b.line[0], b.line[1])).fold(f64::MAX, f64::min);
+                let nearest = [p, [(p[0] + q[0]) / 2.0, (p[1] + q[1]) / 2.0], q].into_iter().map(near).fold(0.0, f64::max);
+                let Some(far) = far.map(|f| f.min(nearest)).filter(|f| *f > crate::carries::FLOOR_REACH_FT + tol) else { continue };
+                let at = |p: P2| format!("{},{}", view::num(p[0]), view::num(p[1]));
+                out.push((format!("{} past its walls at edge {}", n.path, i + 1), format!("{} reaches {} past its walls from {} to {}", if n.name.is_empty() { &n.path } else { &n.name }, ft_in_said(far), at(p), at(q))));
+            }
+        }
+        // A floor its walls still close round lies to them: a wall that stands past it is at no fault, and none is named for it.
+        let at_its_walls = |path: &str| nodes.iter().any(|(m, e)| m.path == path && w.get::<Floor>(*e).is_some_and(|f| f.follows() && f.enclosed()));
+        let things: Vec<(&Node, &Vec<P2>, bool)> = floors.iter().filter(|(n, _)| !at_its_walls(&n.path)).map(|(n, r)| (*n, r, false)).chain(roofs.iter().map(|(n, r)| (*n, r, true))).collect();
         for (thing, ring, is_roof) in things {
-            let reach = if is_roof { crate::carries::ROOF_REACH_FT } else { crate::carries::FLOOR_REACH_FT };
+            let reach = crate::carries::ROOF_REACH_FT;
             for b in bodies.iter().filter(|b| !gone.contains(&b.path) && (is_roof || Some(b.storey.as_str()) == thing.parent.as_deref())) {
                 let found = crate::carries::edges_all(b, ring, &bodies.iter().filter(|o| !gone.contains(&o.path)).cloned().collect::<Vec<_>>(), is_roof);
-                let Some((_, e)) = found.iter().filter(|(_, e)| (!e.wall_inside && e.across > b.thick + tol) || (e.wall_inside && e.outward && e.across > reach + tol)).min_by(|x, y| x.1.across.total_cmp(&y.1.across)) else { continue };
+                let Some((_, e)) = found.iter().filter(|(_, e)| (!e.wall_inside && e.across > b.thick + tol) || (is_roof && e.wall_inside && e.outward && e.across > reach + tol)).min_by(|x, y| x.1.across.total_cmp(&y.1.across)) else { continue };
                 let name = if thing.name.is_empty() { thing.path.clone() } else { thing.name.clone() };
                 let wall = called(&b.path, &b.storey);
                 out.push((format!("{} off {}", b.path, thing.path), if e.wall_inside {
-                    format!("{name} reaches {} past {wall}: more than {} ft, the most a {} is drawn out from a wall that goes with it", ft_in_said(e.across), reach, if is_roof { "roof's eave" } else { "floor's edge" })
+                    format!("{name} reaches {} past {wall}: more than {} ft, the most a roof's eave is drawn out from a wall that goes with it", ft_in_said(e.across), reach)
                 } else {
                     format!("{wall} stands {} outside {name}: {name} no longer reaches it", ft_in_said(e.across))
                 }));
@@ -423,7 +452,7 @@ pub fn reach_cautions(job: &mut Job) -> Vec<(String, String)> {
 /// Whether two outlines have any area in common: their edges cross, one has a corner strictly
 /// inside the other, or a piece of one (the middle of a triangle of it) is strictly inside the
 /// other. Outlines that only touch along an edge, or at a corner, do not.
-pub(super) fn rings_overlap(a: &[P2], b: &[P2]) -> bool {
+pub(crate) fn rings_overlap(a: &[P2], b: &[P2]) -> bool {
     let tol = crate::check::FIT_TOLERANCE_FT;
     let strictly_in = |p: P2, ring: &[P2]| {
         if geom::point_to_outline(p, ring) <= tol {

@@ -72,8 +72,8 @@ lacks "$T/sixteen.takeoff.txt" "posts "
 lacks "$T/sixteen.takeoff.txt" "beams "
 # The checksums of before call 319, taken with the programs of before: the job file, and its takeoff.
 sha() { sha256sum "$1" | cut -c1-16; }
-[ "$(sha "$T/sixteen.json")" = 880d9fd3c364b5f7 ] || { echo "FAIL: the sample whole house's file is not 880d9fd3c364b5f7"; exit 1; }
-echo "    the file: 880d9fd3c364b5f7, as it was"
+[ "$(sha "$T/sixteen.json")" = 945f47204b9a39b0 ] || { echo "FAIL: the sample whole house's file is not 945f47204b9a39b0"; exit 1; }
+echo "    the file: 945f47204b9a39b0, as it was"
 [ "$(sha "$T/sixteen.takeoff.txt")" = fa0f72e1e866d6c3 ] || { echo "FAIL: the sample whole house's takeoff is not what it was (fa0f72e1e866d6c3)"; exit 1; }
 echo "    its takeoff: fa0f72e1e866d6c3, as it was"
 

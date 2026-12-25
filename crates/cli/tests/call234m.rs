@@ -166,6 +166,13 @@ fn one_row_that_cannot_be_read_brings_nothing_in_and_is_named() {
     whole(&mut table);
     fill(&mut table, &format!("{} elevation", n["GROUND"]), "same");
     fill(&mut table, &format!("{} level height", n["GROUND"]), "about nine feet");
+    // Call 461 point 4: beside a row that reads, the one that does not is named and the good one is taken. (Before, both were refused.)
+    write_csv(&dir.join("both.csv"), &table);
+    std::fs::copy(dir.join("job.json"), dir.join("both.json")).unwrap();
+    let said = ok(&dir, &["import", "field-sheet", "both.json", "both.csv"]);
+    assert!(said.contains("level height) not taken: \"about nine feet\"") && said.contains("1 row taken, 1 not taken."), "{said}");
+    // Alone, it brings nothing in.
+    fill(&mut table, &format!("{} elevation", n["GROUND"]), "");
     write_csv(&dir.join("bad.csv"), &table);
     let why = refused(&dir, &["import", "field-sheet", "job.json", "bad.csv"]);
     assert!(why.contains("row ") && why.contains("level height") && why.contains("nothing was brought in"), "{why}");
@@ -206,7 +213,7 @@ fn the_made_up_whole_house_has_a_sheet_that_says_what_it_could_not_make_rows_of(
     let dir = folder("house");
     ok(&dir, &["sixteen", "house.json"]);
     let said = ok(&dir, &["export", "field-sheet", "house.json", "sheet.csv"]);
-    assert!(said.contains("85 questions"), "{said}");
+    assert!(said.contains("84 questions"), "{said}");
     let table = read_table(&dir.join("sheet.csv"));
     // Every row that has a reference names a value; none is Known.
     for row in table.iter().skip(1).filter(|r| r.get(REFERENCE).is_some_and(|x| !x.is_empty())) {

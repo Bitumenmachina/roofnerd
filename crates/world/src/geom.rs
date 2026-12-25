@@ -68,7 +68,7 @@ fn on_segment(a: P2, b: P2, p: P2) -> bool {
 }
 
 /// Do two segments touch or cross?
-fn segments_meet(a: P2, b: P2, c: P2, d: P2) -> bool {
+pub(crate) fn segments_meet(a: P2, b: P2, c: P2, d: P2) -> bool {
     let (o1, o2, o3, o4) = (orient(a, b, c), orient(a, b, d), orient(c, d, a), orient(c, d, b));
     if ((o1 > 0.0 && o2 < 0.0) || (o1 < 0.0 && o2 > 0.0)) && ((o3 > 0.0 && o4 < 0.0) || (o3 < 0.0 && o4 > 0.0)) {
         return true;

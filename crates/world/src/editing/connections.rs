@@ -17,6 +17,7 @@
 //! Ours. BIMCraft holds the places on its family and never draws a pipe to one (`grep -rn connector` in its `plumbing.rs`,
 //! `runs.rs`, `snap.rs`: nothing); nothing here is ported but the idea, credited in `building::connections`.
 
+use crate::name::WORD;
 use std::collections::BTreeMap;
 
 use super::join::run_info;
@@ -121,7 +122,7 @@ pub fn connections_standing(job: &mut Job, thing: &str) -> Result<Vec<Standing>,
 /// The item named (its number or its name): its path, its name, the item and its rows.
 fn item_of(job: &mut Job, typed: &str) -> Result<(String, String, Item, Vec<ItemConnection>), String> {
     let path = super::item_by_name(job, typed)?;
-    let missing = || format!("{typed:?} is not an item of the job; `buildos items <file>` lists them");
+    let missing = || format!("{typed:?} is not an item of the job; `{WORD} items <file>` lists them");
     let e = job.find(&path).ok_or_else(missing)?;
     let it = job.world.get::<Item>(e).cloned().ok_or_else(missing)?;
     let name = job.world.get::<Node>(e).map(|n| n.name.clone()).unwrap_or_else(|| path.clone());

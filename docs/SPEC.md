@@ -167,6 +167,24 @@ valid IFCX.
 * **Numbers are 64-bit.** Each entered length is in the unit it carries (section 2.1).
   Derived lengths and areas are in LF, SF and SQ.
 
+### A copy sent to another party
+
+One optional value of the header, `copiedFrom`, is written by `buildos copy <job> <file> --for
+"<party>"` and by nothing else (contract 379C). A job without it reads and saves exactly as before,
+and a program that does not know it keeps it.
+
+```
+"copiedFrom": { "job", "started", "title", "made", "for",
+                "asItWas": { "<path>": "<marks>" } }
+```
+
+`job` and `started` are the job's own `id` and `timestamp`, `made` when the copy was made and `for`
+the party. `asItWas` has each thing of the job as it stood then: a run of marks, 20 characters to a
+value (8 say which value, 12 what it was). They tell a value changed in the copy from one changed in
+the job since. No price or size is written in them, but they are not a lock: a price taken out of a
+copy by hand could be found again by trying prices against its mark. It is about a seventh more file. With `asItWas` a thing is known by its path; a saved job without `copiedFrom` is
+compared by name and kind, and `compare` says so.
+
 ### Nothing is dropped quietly
 
 | Where an unknown key is | What happens |
@@ -251,13 +269,14 @@ whose stored figures do not match is reported by `show`, `check` and `set`.
 | `pl::recipe` | a Condition | `applies_to`: the kinds of element the condition goes on. `cost`: the cost code and lines an element gets when it is applied. | as `pl::cost` |
 | `pl::measure` | any with geometry | Derived quantities by name. Never typed. | |
 | `pl::line_quantities` | any with cost lines | What each cost line works out to, by the line's description: `quantity`; `with_waste` and `order` when the line has them; `extension`, what it comes to in dollars; and for a line made of the element's material, `quotes`: what it comes to at each supplier's price. Never typed. | |
-| `pl::allowance` | an element with one figure it is bought by | `rate`: a design-phase price for the whole element (section 5.7). | `$/SF` or `$/LF` |
+| `pl::allowance` | an element with one figure it is bought by | `rate`: a design-phase price for the whole element (section 5.7). `carry`: `allowance` or `lines`, which of the two is the element's price: the estimator's choice (call 462). A job saved before it has none, and is read once as it was priced: `lines` where every line that is on has a figure, `allowance` otherwise. | `$/SF` or `$/LF` |
 | `pl::priced` | any with an allowance or cost lines | What the element comes to both ways, by name: `allowance`, `detail`, `detail_rate`, `difference`, `difference_percent`. Never typed. | |
 | `pl::material` | an element that is built | What it is made of: the name of a Material element of the job. | none |
 | `pl::supply` | a Material, or an item (call 196: an item is its own entry in the price list, holding what a material holds, and no material is made for it) | How it is bought and what it costs. `order`, as a cost line's: the unit it is bought by and the factor (`1.25 lb/SF`, `30 SF/sheet`). `price`: the generic price. `quotes`: the same from suppliers, by the supplier's name. | `$/` + the unit it is bought by |
 | `pl::markup` | the job | `overhead` and `profit`. Neither has a default. | `%` |
 | `pl::level` | a Storey | `elevation`: how high its floor is above the job's datum. `height`: how far up to the next floor. `computation_height`, when it is not the usual 4 ft: how far above its floor its rooms find the walls that bound them. | each `ft`, `in` or `ft-in` |
 | `pl::wall_type` | a Type | `thickness`. `layers`, when it is built up: each a `function` (structure, substrate, thermal, membrane, finish), a `material` and a `thickness`, from the exterior in. They add up to the thickness. `footing: true` where the type was made for strip footings (its thickness is their width, and only footings are drawn on it; call 87); left out for a wall's type. `priced_as`, where it is said (call 363): the name of an assembly of the job that goes on what is drawn of the type; each one drawn takes it, Known, sourced "the type <name>: priced as <assembly>"; left out, nothing is said and nothing drawn of it is priced by it. A job saved before has none. | each `ft`, `in` or `ft-in` |
+| `pl::floor_edge` | a Floor laid by its walls (call 460) | Which line of its walls it is measured to: `outside face` or `center lines`, with how sure that is and where it came from. Written to a file only where a person said it; not said, it is the line the floor was laid to, Assumed, read from the first words of its boundary's source. | |
 | `pl::joists_span` | a Floor (call 165) | Which way its joists run: `the short way` (square to the floor's longest edge) or `the long way`, with how sure that is and where it came from. Written to a file only where one is said; not said, the short way is taken, Assumed, and every joist figure rests on it. Figures, only where a priced line names the joists ("Floor joists, 2x10 at 16 in": a lumber size and a spacing, by `finish::members_named`): `joists` (EA), `joist_length` (LF), `joist_longest` (ft), `rim_length` (LF). A roof plane, where a line of it or of its roof names the rafters ("Rafters, 2x8 at 24 in"), has `rafters` (EA), `rafter_length` (LF, on the slope) and `rafter_longest` (ft), and the roof the sums. The layout is `building::members::members_across`: a member 1 1/2 in thick, an edge member 3/4 in inside each edge that runs with the members, marks at each multiple of the spacing from the first side, a piece under 6 in left out and said; blocking, hangers and doubled members are not counted. |
 | `pl::joists_bear` | a Floor (call 428) | What its joists bear on between their ends: the names of walls and beams of the job, parted by commas, with how sure that is and where it came from. Written to a file only where one is said; not said, each joist is one piece from edge to edge. Each joist is cut where the line of a thing named crosses it (the line taken 6 in past each end; no cut that leaves a piece under 4 ft: that piece joins the shorter of its neighbours, call 431), and each piece is a joist: `joists` counts pieces, `joist_longest` is the longest piece, `joist_length` their sum, to the bearing's line (the lap over a bearing is not in them, and they say so). The count, the sum and the longest are as sure as the least sure of the boundary, the way the joists run, the bearing as said and the line of each thing named; said Unknown, or naming a thing that is not in the job, that no joist crosses, that does not reach the floor (its top over the floor's level, or under it by more than the floor's thickness), that is said not bearing, that comes down or is temporary, they say which and are Assumed at best; they are no surer than the elevations and heights reach rests on (call 434). A thing that does not reach, or is said not bearing, does not cut. The band (`rim_length`) does not turn on the bearing. A thing is named by its path or by what it is called and is held by its path. Refused: a wall of the floor's own level, a thing that does not reach the floor, a wall said not bearing. Nothing is sized. `carries` on a wall a floor names says so (`the joists of floor 1 [floor-…] bear on it, as that floor says`). |
 | `pl::floor_type` | a Type | `thickness`, and `layers` from the top down, as a wall type's. `priced_as`, as a wall type's. | each `ft`, `in` or `ft-in` |
@@ -277,11 +296,12 @@ whose stored figures do not match is reported by `show`, `check` and `set`.
 | `pl::connectors` | Equipment, a Fixture or a Fitting | A list. Each: `name`; `kind` (pipe, duct, conduit, power); for a pipe, `domain` (cold, hot, waste, vent, storm, gas); `flow` (in, out) when it is not both; `at`, in the thing's own axes (x along its angle, y to its left, z up from its base); `size`; `facing` (call 211), only where one is said: back, front, left, right, up or down, in the thing's own axes; `of_item` (call 211), only on a connection a thing set down from an item was given: the name of the item's row it was made from (what the thing follows when the item's rows or sizes change; a connection a run or a model made has none). | `at`: `ft` or `in` |
 | `pl::system` | a System | `discipline` (Mechanical, Electrical, Plumbing) and `classification`: Supply Air, Return Air, Exhaust Air, Refrigerant, Domestic Cold Water, Domestic Hot Water, Sanitary, Vent, Power, Lighting. | |
 | `pl::drawing` | a Drawing, under a Storey | One page of a plan file laid under the tracing (section 5.11). `file`: where the file is, from the folder the job is in. `page`, counted from 1. `bytes` and `checksum`: the file's length and fingerprint when the drawing was made from it. `size`: the page's width and height in its own units (a PDF's points, a picture's dots, a CAD drawing's own unit). `layers_off`, only when some are: the layers of a CAD drawing (DXF) switched off on this sheet, by the file's own names; a job saved before this key was kept reads as it did, and a drawing with every layer on does not write it. `marks`, only when the page of a PDF has marks (call 227): each measured mark as drawn, kept with the sheet, in the page's order: `kind` (length, run of lengths, area, count, note), `label`, `name` (its own name in the file), `points` and `places` on the page (its units, from the lower-left corner), `says` (the figure the mark itself says, in LF, SF or EA: Assumed, never Known, its source naming the mark, the page and the file), `worked` (what its points work out to at the scale it carries) and `unread` (why it is not read); a drawing with none writes as it did. `scale`, when it has one: `from` and `to`, two places on the page, and the `distance` between them. `at`: where the page's lower-left corner is on the plan. | `distance`: `ft`, `in` or `ft-in`; `at`: `ft` or `in` |
-| `pl::prior` | a Prior, under the job | An estimate made before, brought in to be set against this one (section 5.12). `lines`: each a `description` and, as far as the estimate gave them, a `quantity`, a `unit`, a `unit_cost`, an `amount`, a `class` and a `code`, as written. Nothing of it is in the job's price. | none |
-| `pl::bid` | a Bid, under the job | A subcontractor's bid read from the bid request (call 440). `from`; `scope`, one of `{"division": 9}`, `{"system": "<name>"}`, `{"class": "Subcontract"}`; `status` (Submitted, Declined or Awarded; only Submitted is written today); `total`, in dollars, with its status and source; `rows`, one for each row of the request: `on` (the thing) and `line`, the request's `quantity` and `unit`, and what he wrote, `amount`, with `unit_price` beside it where he gave one (a row with neither is one he did not price or his sheet no longer has; an `amount` of 0 is a row at no charge; `excluded`, named only when true, is a row he left out of his bid); `own`, named only when there are any, rows of his own, each his `words` and `amount`; `unread`, named only when there are any, what his sheet has that the reading has no place for, in his words; `whole`, named only when true, is a bid of one Total for the whole request, as the reading saw it; `includes`, `excludes`, `dated`, `good_until`, in his words; `sheet`, the file's name without its folders. One name has one bid on one scope. Nothing of it is in the job's price. A job with no bid does not name the key. | none |
+| `pl::prior` | a Prior, under the job | An estimate made before, brought in to be set against this one (section 5.12). `lines`: each a `description` and, as far as the estimate gave them, a `quantity`, a `unit`, a `unit_cost`, an `amount`, a `class` and a `code`, as written, and `in_price`, whether that estimate says the line was in its price (none where it does not say). Nothing of it is in the job's price. | none |
+| `pl::bid` | a Bid, under the job | A subcontractor's bid read from the bid request (call 440). `from`; `scope`, one of `{"division": 9}`, `{"system": "<name>"}`, `{"class": "Subcontract"}`; `status` (Submitted, Declined or Awarded; only Submitted is written today); `total`, in dollars, with its status and source; `rows`, one for each row of the request: `on` (the thing) and `line`, the request's `quantity` and `unit`, and what he wrote, `amount`, with `unit_price` beside it where he gave one (a row with neither is one he did not price or his sheet no longer has; an `amount` of 0 is a row at no charge; `excluded`, named only when true, is a row he left out of his bid); `own`, named only when there are any, rows of his own, each his `words` and `amount`; `unread`, named only when there are any, every cell of his sheet that is neither the request's own, as the job writes it when the sheet is read, nor one he was asked to fill, in his words with where it stands, and what any other tab of his workbook holds (call 454): a bid that has any is not like for like; `whole`, named only when true, is a bid of one Total for the whole request, as the reading saw it; `includes`, `excludes`, in his words; `by`, who made it out; `dated`, `good_until`, each a date as he wrote it, or not there; `sheet`, the file's name without its folders. One name has one bid on one scope. Nothing of it is in the job's price. A job with no bid does not name the key. | none |
 | `pl::item` | a Type, under the job | A thing that can be placed any number of times. `category`: Equipment, Fixture or Furnishing. `maker`, `model`, `width`, `depth`, `height` and, where it has one, `weight`: each a value with how sure it is and where it came from (read off a maker's sheet it is Assumed and names the sheet's line; from an item library it is as the library says). `sheet`: the maker's sheet it was made from, where it was. `division`, where it is said: which of the sixteen divisions' item it is. `form`, where it is said: what one of it is drawn as, a form by its name or `box`; not said, its name says. `priced_as`, where it is said (call 196): the name of an assembly the job has that goes on the item's kind; each of the item set down takes that assembly, its line made of the element's material being made of the item, priced from the price list under the item's own name (its `pl::supply`); not said, nothing set down from it is priced, and the estimate says so. A job saved before has none. | A form that is not one the program draws; a size of nothing or less; a category that is none of the three; `priced_as` empty or with a space before or after it |
 | `pl::item_connections` | a Type that carries `pl::item` | Where the item connects (call 211): a list, one for each place a pipe, a duct, a conduit or power meets it. Each: `name` (one of its own on the item, whatever the capitals); `kind` (pipe, duct, conduit, power); `carries` (cold, hot, waste, vent, storm, gas), only on a pipe; `flow` (in, out) when it is not both; `across`, `back`, `up`: each a formula in the item's `width`, `depth` and `height` that is a length (`-4 in`, `height - 12 in`; a plain 0 stands without a unit), across from the middle (a plus is to the right looking at the front), back from the back (the side that goes to a wall), up from the foot, the same three a block of a shape is written in and turned into the thing's own axes by the same function; `faces` (back, front, left, right, up, down), left out where nobody says which way it faces (call 214, round 3: a maker's connection point whose placement gives no axis; the key is absent, and a job written before reads and is written back the same; the table's Faces cell is then empty, and a thing set down from the item takes a connection with no `facing`); `place`: Assumed, and `place_from`, where it is from; `size`, where said, a value with how sure it is (Assumed) and where from. Written only on an item that has rows: a job whose items have none is written as it always was, and its schema names no `pl::item_connections`. A thing set down from the item takes each as a connection in `pl::connectors`, Assumed, saying the item and the row. | A row with a name another has, or none; `carries` on anything but a pipe; a place that is Known or Unknown or that does not say where it is from; a figure that is not a length of width, depth and height; a place off the item's box at the item's own sizes; a size of nothing or Known; more than 64 rows; the key on anything but a Type |
 | `pl::in_system` | a run, Equipment, a Fixture or a Fitting | The system it belongs to, by the system's path. It has to be a System in the job. | none |
+| `pl::measured_on` | anything with an entered value | Only on a thing with a value measured on site (call 462). By the value's name as the screen has it: `value`, what it read as shown; `source`, on whose word; `on`, the day, `2026-12-20`. The day is said of the value only while the value is Known and still reads that way on that word: entered again, the old day is not said. | none |
 
 A file saved before the building model was re-based on BIMCraft's shapes (DECISIONS.md
 call 29) does not load: its `pl::route` and `pl::size` are not keys this program knows,
@@ -596,12 +616,17 @@ of a parapet, a roof line or a run. **An element's detail** is its lines' extens
 added up, when every one of them has a figure, and none otherwise; lines switched off
 are not in it. The detail over the same figure is the rate it rolls up to, and the
 difference from the allowance is given in dollars and as a percentage of the allowance.
-An allowance is its element's price until the detail is whole (call 452): while a line
-that is on has no figure the allowance is in the job cost, the element's lines are shown
-with what each comes to and are in no total, and the estimate names the element, the
-allowance, how many lines are still to price and what is priced so far. When the last
-line has a figure the detail takes its place. The rule is
-`view::PricedElement::allowance_stands`, and nothing else decides it.
+An allowance is its element's price until the estimator says its lines carry it (call
+462, which changed call 452): the allowance is in the job cost, the element's lines are
+shown with what each comes to and are in no total, and the estimate names the element,
+the allowance, how many lines are still to price, how many have no cost type, what is
+priced so far and the difference. No line added, priced, switched or removed changes
+which carries. `set <thing> carry lines` is refused while a line that is on would be in
+no total (no figure, or no cost type), and names it; `carry allowance` goes back;
+`allowance off` takes the allowance off. Carried by its lines, the element is named with
+its allowance and the difference, and a line added after with no price is left out of the
+job cost by name, as any line is. The rule is `view::PricedElement::allowance_stands`,
+and nothing else decides it.
 `view::pricing` adds these up for the job: each total says how much of itself rests on
 something assumed and names what it leaves out, and the like-for-like comparison is over
 the elements that have both figures and no others.
@@ -717,6 +742,17 @@ the sheet's Clashes tab. Worked out from the job each time and never stored.
   where that can be worked out, and where.
 * **Through a wall or a floor**: a run or a fitting in a wall or a floor. Listed apart,
   with no depth: a hole to cut.
+* **Across a floor's joists** (call 462, E): a run in a floor whose lines name its joists,
+  crossing them, goes through each: a hole in each, counted. The joists are those the
+  count and the drawing lay (`frames::floor_joists`), hung from the floor's top; the way
+  they run not said, the short way is taken, Assumed. The hole is said against the
+  residential code's limits for a sawn joist (IRC R502.8.1). A run along them is laid in
+  the floor, no hole, and says so where it lies on a joist.
+* **In a door's way** (call 462, E): a fixture, equipment or a furnishing in a door's
+  opening, or in front of it within the door's own width of the wall's face, on either
+  side (no hand is held, call 118), floor to head. Listed apart; as sure as the thing
+  and the door's wall.
+* **Set against** (call 175): not a clash on any sheet, and no question to verify.
 * **Closer than a clearance** (a clearance clash): only when one is asked for, up to
   10 ft. Reported with how far apart.
 * **Never tested:** walls and floors against each other, wall against wall, floor
@@ -898,12 +934,26 @@ window, the left panel's Drawings to trace.
   used (a code that is not letters, a wall box that stands on the floor, a rule that is not Assumed, a width given where the
   number gives it) is named with why and the others still come in. `starter` keeps what the job holds. It is the tab `Cabinet
   codes` of the database workbook, after Items. Written out, brought into a second job and written again it is the same to the byte.
+* **The database workbook changed and brought back** (call 223; call 461 point 3). Unchanged, it comes back to the byte.
+  A price typed over with the old "where from" left beside it is the estimator's own: its source is `the database workbook`,
+  never a supplier's list that says another figure, and it is as sure as the row says, Assumed where the row does not say
+  or still says Unknown. Other words typed beside it are kept. A supplier's own row stays the supplier's. A price left
+  empty refuses that row alone; no price is written Unknown, and a supplier's quote does not take its place. An assembly
+  the tab writes otherwise is changed under its own name: each row changed is said with before and after, each added or
+  taken out by name, the rest counted. What is priced with it follows: a line that still reads as the assembly wrote it
+  (every field, how sure and where from among them) takes what it writes now; what was entered on the thing stays and is
+  named; a line whose unit changes keeps its quantity and its price together; a thing marked existing or to demolish is
+  left. An assembly that would no longer go on what is priced with it is refused, and with it the workbook. A row the job
+  has and the tab does not is said and left; a material's row renamed is a new material beside the old, with how many
+  lines stay on the old. The starter database still writes over nothing (`demos/owndb.md`).
 * **A prior estimate** is read by its headings (Description or Item; Quantity; Unit;
   Unit cost, Unit price or Rate; Amount, Total or Extension; Class; Cost code) into a
   Prior element under the job, as sure as whoever brought it says. A row with no figure
   at all, and a row that is a total of rows above it, are listed as not used. An amount
-  that is not its quantity times its unit cost is kept as written and noted. It is no
-  part of the job's price.
+  that is not its quantity times its unit cost is kept as written and noted. A line its
+  estimate says was not in its price ("In the price", or this program's words for a line
+  in no total) is kept, adds nothing, and is counted with what it came to (call 462). It
+  is no part of the job's price.
 * **`compare`** sets each prior line beside every line of the job called the same (not
   those switched off); prior lines that go by one name are added together first, and
   a difference is flagged as the less sure of its two sides is: the job's quantity where its lines are in one unit, what they
@@ -990,6 +1040,12 @@ value, and the value is Known. DECISIONS.md call 49 has why each rule is as it i
 * **A measurement says who measured.** No source, no measurement. In the window the
   source is "measured on site", or "checked on site" for `same`, and whatever is typed
   after a comma.
+* **And on what day** (call 462). The day is kept beside the value (`pl::measured_on`), for
+  every value the measurement made Known. The command takes `--on 2026-12-20`; without it, and
+  in the window, it is today by Greenwich's calendar. A day that is no day is refused. A
+  Known value is shown with who, how and the day: "JM with the laser, measured
+  2026-12-20". A job saved before days were kept opens and has none, and a value found on
+  site then says "no day kept". A job with no day kept saves the bytes it did before.
 * **All or nothing,** as every verb: a refused measurement leaves the job byte for byte
   as it was.
 * **In the window** an entry is ended by Enter or by Tab, since a laser sends either,
@@ -1003,6 +1059,16 @@ value, and the value is Known. DECISIONS.md call 49 has why each rule is as it i
 
 ### 5.15 A floor, a room and a roof drawn
 
+`editing::walls_laid` lays walls along points that are on their center lines or on a face of
+them, outside or inside (DECISIONS.md call 460 point 6). By a face, each center line is half
+the type's thickness off the points, each corner where two walls' center lines meet
+(`carry::carried_out`, which the window's Face lays by). The outside of a closed run is the
+run's own; an open run says which side of the points its walls are on. The saved wall is what
+any wall is, a center line and a type; the line's source ends "points on its outside face", and
+the line is no surer than the type's thickness. A thickness changed later moves both faces, not
+the line. A run that crosses itself or encloses nothing, a corner under 15 degrees and a stretch
+too short for walls so thick are refused.
+
 `editing::floor` puts a floor of a type on a level, by a boundary that is given or by
 **the outline its walls enclose** (`building::floor_outline`: the outer outline of the
 largest piece they make). Ported from BIMCraft (PORTMAP.md), with every value flagged.
@@ -1012,18 +1078,36 @@ largest piece they make). Ported from BIMCraft (PORTMAP.md), with every value fl
   either and the BIM file's slab are that outline, and its source and its figures say "to
   the outside face of the walls". Where one wall runs on from another of a different
   thickness it steps; at a corner too sharp for the walls to miter it is cut across
-  where they end. A floor is a slab on grade when its type's name, or what the type is
-  priced as, says "slab" or "on grade"; or when it is on the lowest level, is no more
-  than 6 in thick, and neither says "framed", "framing", "joist" or "truss". What says one
-  of those four is a framed floor.
-* A framed floor by its walls is measured to their center lines. A floor by a boundary is
-  as given.
-* A floor by its walls is as sure as the least sure of those walls' lines, and its
-  source says it is the outline of the walls. A floor by a boundary is as sure as
+  where they end.
+* **Which line it is to is a value of the floor**, `outside face` or `center lines` (call
+  460). Its type's name and what the type is priced as decide it, and nothing else: a slab,
+  concrete, a mat, on grade or a garage floor goes to the outside face, anything else to the
+  center lines. That is Assumed; `--edge`, or `set <floor> edge`, makes it a person's, Known
+  (`pl::floor_edge`, the one thing written for it). When an Assumed one would be decided the
+  other way, its type priced or named otherwise, the floor is worked again and both areas
+  are said. A floor laid before there was a value reads as it was laid.
+* **A floor by its walls follows them** (call 460): when a wall of its level is moved, added,
+  taken out or replaced, or a wall type is measured, its outline is worked again by the one
+  arithmetic that laid it, and the reply gives its area and edge before and now
+  (`editing::follow_their_walls`, from the one gate every edit goes through). An edit that
+  leaves the walls' outline as it was leaves the floor as it lies. Where the walls no longer
+  close round it, or close round another floor of the level too, it keeps its last outline,
+  Assumed, and its source and `check` say why. Its boundary found as drawn on site, or given
+  by corners, is by its corners from then on. The verify list asks for its walls, with the
+  floor's dollars on each, and not for its boundary.
+* A floor by its walls is as sure as the least sure of the walls its outline runs along, and
+  its source says it is their outline. A floor by a boundary is as given and as sure as
   whoever gives it says.
-* Where the walls do not close, or close round a courtyard, the verb refuses and says
-  which: this program's floor has no hole yet. Where they make a second piece, the
-  floor is the largest and the result says what was left.
+* Where the walls do not close, the verb refuses and names the two that come nearest to it.
+  `--at` lays the outline a point is in; without it the floor is the largest and the result
+  says what was left. Walls that run on past the floor by more than they are thick are said.
+* **A closed space with no room in it** is said with its area, and `--open` leaves it out: an
+  opening in the floor. The boundary is then one line, out along a cut to the opening, round
+  it and back along the same cut; the area is what it goes round, the edge is round the
+  floor and round each opening, the cut not counted, and the BIM file writes a profile with
+  its openings. On a level with no room drawn yet, only a space clear of the outside walls is
+  said. One whose walls stand free is not laid over: it is left open, given a room, or the
+  floor is given by its corners.
 * A second floor on an outline a floor of that level already has is refused: it would
   be counted twice.
 * A room is a point and a name (`editing::room`). Its floor area is the area inside the
@@ -1046,14 +1130,16 @@ asks of the building (DECISIONS.md call 54):
   (`editing::takes` says which values those are), with each such value named as the
   screen names it.
 * **A clash that rests on anything not Known.** One that rests only on what is Known is
-  a finding, and is on the clash list, not on this one. A run that passes through a
+  a finding: it asks nothing, and is kept beside the questions (below). A run that passes through a
   wall or a floor (a hole to cut) and rests on anything not Known is a question too:
-  where the hole goes is still to verify.
+  where the hole goes is still to verify. A thing in a door's way that is not Known
+  is a question; a thing set against another is not (call 462, E).
 
 **The dollars riding on a thing** are the amounts of the estimate's live lines whose
 quantity is worked from a figure that rests on that thing (each worked-out figure names
 what it rests on), **and whose amount is itself not Known**: a line that has come out
-Known rests on nothing still in question. **And where what the thing is, its type or
+Known rests on nothing still in question. An allowance is a line like any other: it rides on
+all its area or length rests on. **And where what the thing is, its type or
 its size is itself to be checked, everything priced on the thing rides on that check**,
 however sure its quantity (call 59): a price for a 50 gal heater is a price for
 nothing if the heater is not that. **The dollars riding on a clash** are the amounts
@@ -1063,7 +1149,24 @@ dollars ("1 line has no price yet"), on the question and at the head of the list
 "no dollars riding" never covers "what rides has no price". A question nothing rests
 on has no dollars, which is not $0.00. The list is largest first, ties in the job's
 order, those with no dollars last, clashes before things. The total counts each line
-once.
+once, and since one line can ride on many rows, the PM's sheet, the verify sheet and the
+field sheet say their rows are not to be added up, and give that total.
+
+**Dollars are only on a value that can move a priced figure** (call 462, `riding`). Each
+length or place asked is put an inch or so off, the whole job is worked again by `derive`, and a
+line whose quantity comes out otherwise rides on it; where that loses the line its figure, an
+inch the other way. A line worked from a count by layout (studs, joists, rafters,
+receptacles) is asked again with the value 16 to 24 in more and 8 to 12 in less, since an inch
+may not show in whole pieces. A line that has no figure at any of them rides: it is not
+known not to. The job is then put back as it was. A value that moves nothing is still
+listed, with no dollars on it. A question's dollars are those of the lines any of its
+values moves, each once. What a thing is, its type and its size are checks, and carry
+what they did.
+
+**A clash with all of it Known is a finding.** `Vif::findings` has each, with the dollars of
+the lines on its two things, and how much of that rides on a question too. The command, the
+PM's sheet, the verify sheet and the field sheet show them after the questions; they are not
+in the count of what is left to verify.
 
 One list, three places: `buildos vif`; the sheet's Verify in field tab, where a click
 on a row selects the thing in the model window and takes the view to it; and the top
@@ -1085,7 +1188,8 @@ lays out one lens on it; `buildos_sheets::xlsx` writes sheets as a workbook and
   leaves out is named under it.
 * **As values** the estimate is its lines under their headings, so it reads back as an
   estimate made before (`import prior`); set against the job it came from, every line
-  agrees.
+  agrees. Each line says whether it is in the price; the Amount column has only what is,
+  the allowances on rows of their own, and adds up to the job cost.
 * **A lens** leaves out what its reader is not shown and says so at its head.
   Supplier: the Material lines by what is bought (a material's name, or the line's own
   description) and its unit, quantities added to four places; no price, no amount. A
@@ -1102,7 +1206,7 @@ lays out one lens on it; `buildos_sheets::xlsx` writes sheets as a workbook and
   the area of, as high as their level is to the next; the roof's planes as they lie;
   runs as their section pushed along their run; fittings, fixtures and equipment as
   their boxes; systems with what is on them. Every value entered on a thing goes with
-  it in a property set (`Plumbline_Values`), with its status and its source. What the
+  it in a property set (`BuildOS_Values`), with its status and its source. What the
   work does to a wall, door, window, floor, roof or footing that has a mark is written
   as `Status` in the common property set of its kind (`Pset_WallCommon`, `Pset_DoorCommon`,
   `Pset_WindowCommon`, `Pset_SlabCommon`, `Pset_RoofCommon`, `Pset_FootingCommon`) with
@@ -1112,7 +1216,7 @@ lays out one lens on it; `buildos_sheets::xlsx` writes sheets as a workbook and
   wall whose bearing is not said have neither (call 175). Read back, `Status` is the
   thing's mark and `LoadBearing` the wall's bearing, each Assumed and sourced to the file;
   a wall's, door's or window's type comes back by the name the program wrote (its
-  `Plumbline_Values` row `type`). The roof is not read back. A thing's
+  `BuildOS_Values` row `type`). The roof is not read back. A thing's
   identifier is worked from the job and the thing, so a model written twice is the
   same file. What a model has no place for (cost lines, materials, conditions,
   drawings, estimates made before, types) and what has no shape is counted and said.

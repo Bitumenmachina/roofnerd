@@ -81,6 +81,7 @@ keep_map() { sleep 3; cp "\$T/map.txt" "\$T/map-\$NAME-\$1.txt"; }
 keep_said() { cp "\$T/map.txt.said" "\$T/said-\$NAME-\$1.txt"; }
 # The list of groups is open when the group asked for is on the map; if it is not, "Priced as" opens it.
 open_list() { sleep 3; [ -n "\$(where sheet "\$1")" ] || sheet_at "Priced as"; sleep 3; }
+bash -n "$T/steps-$1.sh" || { echo "FAIL: this session's steps do not parse; none of them ran"; exit 3; }
 . "$T/steps-$1.sh"
 WRAP
   chmod +x "$T/session-$1.sh"

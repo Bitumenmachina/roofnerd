@@ -291,6 +291,53 @@ pub fn starter_items(doc: &mut Doc) {
     doc.touch();
 }
 
+/// A file for another party that the command line's own writer makes, reply and all (contract 452E).
+#[derive(Clone, Copy)]
+pub struct Handed {
+    /// The control in the Export list, and what it is in the middle of a sentence.
+    pub name: &'static str,
+    said: &'static str,
+    out: buildos_files::write::Out,
+    /// The word the command line asks for it by.
+    word: &'static str,
+    /// What is added to the job's name to name the file.
+    ending: &'static str,
+}
+
+/// The house as a 3D file, and the clashes as a list another program opens.
+pub const HANDED: [Handed; 2] = [
+    Handed { name: "3D file", said: "3D file", out: buildos_files::write::Out::Gltf, word: "gltf", ending: ".glb" },
+    Handed { name: "Clash list", said: "clash list", out: buildos_files::write::Out::Issues, word: "bcf", ending: " clashes.bcfzip" },
+];
+
+/// Write one of them beside the job, under the job's own name, and say what the command line says, each file by its name.
+pub fn hand_out(doc: &mut Doc, what: Handed) {
+    use buildos_files::write;
+    let stem = doc.path.file_stem().and_then(|s| s.to_str()).unwrap_or("job").to_string();
+    let to = doc.path.with_file_name(format!("{stem}{}", what.ending));
+    let (job, file) = (doc.path.to_string_lossy().into_owned(), to.to_string_lossy().into_owned());
+    let again = to.exists();
+    let quoted = |name: &str| format!("\u{201c}{}\u{201d}", titled(name));
+    // A file is called by its name on the screen, without its ending, as the other files written out are.
+    let shown = quoted(&format!("{stem}{}", what.ending.rsplit_once('.').map_or(what.ending, |(name, _)| name)));
+    let by_name = |text: &str| text.replace(&file, &shown).replace(&job, &quoted(&stem));
+    let done = write::refuse_over_a_job(&job, &file).and_then(|_| write::write(&mut doc.job, &job, &file, what.out, &buildos_files::bring::Flags::new("export", what.word)));
+    match done {
+        Ok(told) => {
+            let mut said = by_name(told.trim_end());
+            if let Some(rest) = said.strip_prefix("wrote ") {
+                said = format!("Wrote {rest}");
+            }
+            if again {
+                said.push_str(&format!("\nIt takes the place of the {shown} that was there."));
+            }
+            doc.say(Tone::Done, said);
+        }
+        Err(why) => crate::tools::cant(doc, &format!("export the {}", what.said), by_name(&why)),
+    }
+    doc.touch();
+}
+
 /// Write something out of the job, from the window: beside the job, under the job's
 /// own name with an ending that says what it is. The same writers the command line
 /// uses. Nothing is written over a job.
@@ -326,11 +373,10 @@ pub fn write_out(doc: &mut Doc, what: crate::model::WriteOut) {
             // dollars riding, where (level and room), what, what to do, and a blank
             // for what was found (call 117: the list could not leave the window).
             WriteOut::Field => {
-                let rows = buildos_world::vif::field_list(&mut doc.job);
-                let n = rows.len() - 1;
-                let tab = buildos_sheets::Tab { name: "Field list".into(), rows: rows.iter().map(|r| r.iter().map(|c| if c.is_empty() { buildos_sheets::Cell::Empty } else { buildos_sheets::Cell::Text(c.clone()) }).collect()).collect(), head: 1, widths: vec![6.0, 14.0, 24.0, 44.0, 52.0, 30.0] };
-                wrote(&buildos_sheets::xlsx(&[tab])?)?;
-                Ok(if n == 0 { format!("Wrote {shown}, beside the job: the VIF list is empty, so it has its headings and no rows.") } else { format!("Wrote {shown}, beside the job: {n} VIF, the most dollars first, each with where it is, what to do, a box to tick and a blank for what was found. Print it, take it to the job, and type what was measured back in here.") })
+                let (rows, n) = buildos_world::vif::verify_sheet(&mut doc.job);
+                let tab = buildos_sheets::Tab { name: "Field list".into(), rows: rows.iter().map(|r| r.iter().map(|c| if c.is_empty() { buildos_sheets::Cell::Empty } else { buildos_sheets::Cell::Text(c.clone()) }).collect()).collect(), head: 0, widths: vec![6.0, 14.0, 24.0, 44.0, 52.0, 30.0] };
+                wrote(&buildos_sheets::xlsx_of(&export::title(&doc.job), &[tab])?)?;
+                Ok(if n == 0 && rows.len() > 1 { format!("Wrote {shown}, beside the job: no VIF is left. It has the clashes that are Known.") } else if n == 0 { format!("Wrote {shown}, beside the job: the VIF list is empty, so it has its headings and no rows.") } else { format!("Wrote {shown}, beside the job: {n} VIF, the most dollars first, each with where it is, what to do, a box to tick and a blank for what was found. Print it, take it to the job, and type what was measured back in here.") })
             }
             WriteOut::Items => {
                 let rows = tables::items_out(&mut doc.job);
@@ -350,7 +396,7 @@ pub fn write_out(doc: &mut Doc, what: crate::model::WriteOut) {
                     WriteOut::Pm => (export::lens_out(&mut doc.job, Lens::Pm), "the lines, the budget and the VIF list, at cost, with no overhead or profit"),
                     _ => (export::estimate_out(&mut doc.job, true), "the estimate, its amounts, recap and price as formulas"),
                 };
-                let (bytes, formulas) = buildos_sheets::workbook(&sheets)?;
+                let (bytes, formulas) = buildos_sheets::workbook(&export::title(&doc.job), &sheets)?;
                 wrote(&bytes)?;
                 Ok(format!("Wrote {shown}, beside the job: {said}. {}: {}{}.", count(sheets.len(), "sheet", "sheets"), sheets.iter().map(|s| s.name.as_str()).collect::<Vec<_>>().join(", "), if formulas > 0 { format!("; {formulas} of its figures are formulas") } else { String::new() }))
             }

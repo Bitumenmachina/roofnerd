@@ -13,6 +13,7 @@
 //! What is traced over a drawing is Assumed, and says which drawing (Patrick's ruling of
 //! 2026-11-11: traced values start as Assumed; a field measurement makes them Known).
 
+use crate::name::WORD;
 use bevy_ecs::prelude::*;
 use serde::{Deserialize, Serialize};
 
@@ -660,7 +661,7 @@ pub fn lay_found_as(job: &mut Job, level: &str, source: &str, opening_source: Op
         let mut q = job.world.query::<(&crate::Node, &crate::Wall)>();
         let already = q.iter(&job.world).filter(|(n, w)| n.parent.as_deref() == Some(level) && w.line.source == source).count();
         if already > 0 {
-            let other = if source.starts_with("found on sheet ") { "; if what is to be laid is another drawing of the sheet, lay it on a level of its own (buildos level), or take these walls away first (buildos remove <file> <wall>, one wall at a time) to lay this one in their place" } else { "" };
+            let other = if source.starts_with("found on sheet ") { format!("; if what is to be laid is another drawing of the sheet, lay it on a level of its own ({WORD} level), or take these walls away first ({WORD} remove <file> <wall>, one wall at a time) to lay this one in their place") } else { String::new() };
             return Err(format!("{level} already has {already} wall{} {source}: laying it again would make two of each. Take those away first if it is to be laid again{other}", if already == 1 { "" } else { "s" }));
         }
         let had: std::collections::BTreeSet<String> = {
@@ -727,7 +728,7 @@ mod found_tests {
     use crate::editing;
 
     fn job_with_a_level() -> (Job, String) {
-        let mut job = Job::new("found walls (made up)", "plumbline", "2026-11-22");
+        let mut job = Job::new("found walls (made up)", WORD, "2026-11-22");
         let how = Entered { status: Status::Assumed, source: "test" };
         let level = editing::storey(&mut job, "ground", "0 ft", "8 ft", how).unwrap();
         (job, level)

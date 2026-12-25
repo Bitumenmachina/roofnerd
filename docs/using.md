@@ -120,6 +120,14 @@ At the command line: `buildos drawing job.json <level> "A-1" --file plans/a-1.pd
 `buildos drawings job.json`, and `--on <drawing>` on `wall`, `door`, `window`, `room`,
 `run` and `place` to give points as places on the page.
 
+`buildos wall` takes its points on the walls' center line unless it is told otherwise. For
+dimensions to the outside of the walls add `--face outside`, for a room measured between its
+walls `--face inside`; a run that does not close also says which side of the points its walls
+are on, `--side left` or `--side right`, walking the points in order:
+`buildos wall job.json <level> <wall type> --points "0,0 40,0 40,28 0,28" --closed --face
+outside --height "9 ft" --status Known --source "A-1"`. It says each wall's length, on that
+face and on its center line.
+
 ## Bring in what you already have
 
 ```
@@ -164,18 +172,21 @@ buildos export supplier job.json to-quote.xlsx        # what to quote, by what i
 buildos export subcontractor job.json scope.csv       # the bid request: the scope classed Subcontract, a Unit price and an Amount to fill; none of our prices or hours
 buildos export subcontractor job.json drywall.xlsx --division 9   # the same for every line of one division
 buildos import bid job.json drywall.xlsx --from "Bay Interiors"   # it comes back: his bid beside the estimate, in none of its figures
-buildos bids job.json                                 # each bid beside the Estimate for the same lines; one that is not like for like says why
+buildos bids job.json                                 # each bid beside the Estimate for the same lines; one that is not like for like says why, and what he includes, excludes and holds his price until is under it
 buildos export pm job.json for-the-pm.xlsx            # every line with its hours, the budget by class, what is to verify; no markup
+buildos proposal job.json                             # the homeowner's page: the Contract price, the work by part, the allowances, what is not included, what is still to be checked
+buildos export owner job.json proposal.pdf            # the same as one PDF page; no cost, quantity, overhead or profit on it
 buildos export ifc job.json building.ifc              # the building as an IFC4 model, lengths in feet
 buildos export gltf job.json house.glb  # the house as one file to look at in a browser, on a phone or in any 3D program, in metres: each wall (its openings cut), floor, room, roof plane, run and thing set down a named part coloured by what it is finished in; what it does not carry is said
+buildos export page job.json for-the-owner.html --for owner   # one page to send: opens in any browser, on a phone, with no connection; the house to turn, a switch for each trade, and what that party is given today. --for architect, supplier, subcontractor (--division 9 for one division) or pm
 buildos export bcf job.json issues.bcfzip [--holes]  # the clashes as an issue list (BCF 2.1) another program opens: each issue names its two things by the ids the IFC file gives them, with a view of the place; --holes adds each hole to cut
 ```
 
 In the window, **Export** in the job's menu holds eight, one click each: "IFC",
 "Estimate (Excel)", "Estimate (CSV)", "Supplier report", "Subcontractor report", "PM
 report", "Catalog (CSV)" and "VIF list". The file is written beside the job
-under the job's own name (`job.ifc`, `job estimate.xlsx`, ...). glTF and the issue
-list (BCF) are written from the command line only.
+under the job's own name (`job.ifc`, `job estimate.xlsx`, ...). glTF, the issue
+list (BCF), the page to send and the homeowner's page are written from the command line only.
 
 In the workbook, change a quantity or a price and the amounts, the recap and the price
 follow: the formulas are the program's own arithmetic, to the cent. Each lens is the one
@@ -183,6 +194,26 @@ estimate with what its reader is not shown left out, and says at its head what t
 The IFC model carries every value's status and source with it (what is Assumed here is
 still said to be Assumed there), and the command lists what a building model has no
 place for. A scan of the building (a PLY point cloud, as a phone's LiDAR scanner writes) comes in with `import scan <job> <scan.ply> --level <level>`: it is cut 4 ft above its floor into a sheet under that level, to scale and in the scan's own place, to trace over as any sheet is; it is taken as metres with z up unless `--units ft` or `--up y` says otherwise, and everything from it is Assumed. An estimate written as CSV reads back in with `import prior`. `estimate <job> by-item` reads the estimate as an estimator writes it: each item once, with how many places it is in, under its division. What is to verify in the field goes out as a sheet to print with `export vif <job> <out.xlsx or out.csv>`, or Field list under Write out in the window.
+
+## Send a copy to another party, and take it back
+
+```
+buildos me "Ana Ruiz" "plumbing"                      # who is working on this machine: said in the source of each change from then on; `me` alone says who, `me none` forgets
+buildos copy job.json plumber.json --for "Reyes Plumbing"   # a copy to send: it says which job it was made from, when and for whom
+buildos compare job.json plumber.json                 # what the copy added, removed and changed, and the job cost with each taken
+buildos take job.json plumber.json --all              # or --only "Lavatory" "pipe 1", or --but "Water heater, 50 gal"
+```
+
+The copy is the whole job, prices with it. `compare` changes neither file. It lists the party's
+own division first and then the others, each change with what the job has, what the copy has, who
+made it and when, and the job cost with it and without. **both changed** is a value the job has
+changed too since the copy was made: `take` never picks between the two; set the right one by hand.
+A thing the copy named as the job has since named another comes in under the next free name, and
+the list says so. What is taken says in its source whose copy it came from. Anything left is
+listed with why. Where two things have one name, name the one meant by its number
+(`fixture-0012`). A job saved under another name without `copy` can be compared too, by name and
+kind: what it lacks is then left in the job unless `--only` names it, since the job may have added
+it. The name kept by `me` is on the machine only, never in a job but in the sources it signs.
 
 ## Assemblies, and pricing
 
@@ -279,10 +310,23 @@ A laser has to send its unit with the reading (Leica calls this its text setting
 feet and inches, with a point for the decimal mark. A figure with no unit, a comma, or
 meters is refused, and the refusal says so.
 
+A wall takes its length (`"wall line" "19 ft 10 in"`): the end nothing meets moves, and
+where both ends are met the reply says which wall to move and how far. A placed thing
+takes its width, depth or height, or all three as its `size` (`"2 ft 6 in x 2 ft x 4
+ft"`). A run nobody knew the type of takes the name of its type. A type measured says how
+many things it changed. At the command line a reading over twice or under half what the
+job has is asked about first, with what the price would become; `--anyway` takes it.
+
 Everything drawn in the window is flagged Assumed and says it was drawn there. At the
 command line the same verbs take a status and a source: `buildos floor job.json
 <level> <floor type> --walls --status Assumed --source "..."`, `buildos room job.json
 <level> "name" --at "6,8" --status Assumed --source "..."`.
+
+A floor laid with `--walls` follows its walls when they are moved, added, taken out or
+measured. A slab goes to their outside face and any other floor to their center lines, by
+the words of its type; `--edge outside` or `--edge center` says it yourself, and `buildos
+set job.json <floor> edge center --status Known --source "..."` after. `--at "60,10"` lays
+the outline that point is in; `--open "20,20"` leaves a closed space out of the floor.
 
 `refs/` is for the owner's reference estimates. Git ignores it. Nothing in it is ever committed.
 
