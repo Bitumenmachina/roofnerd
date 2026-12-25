@@ -23055,3 +23055,39 @@ added, its scripts changed by a helper and not yet read by the lead.
    as its own step; 464F goes back to its builder to be brought to
    that tip (it moves 66 starter rows and both samples, and its base
    is four sample-moves old), and is committed last and alone.
+
+## Call 484: a cut run is recorded, and comes back when its fitting goes (2026-12-25)
+
+472K (in as a checkpoint, call 479) left two things to the lead: a
+piece's own length reads Known though the cut is at a fitting whose
+place is Assumed, and taking the fitting off does not join the run
+again, because the saved job does not say what was cut. Decided, as
+the saved job's form is the lead's:
+
+1. **The form.** `pl::fitting` gains `cut`, a list of pairs of paths
+   `[kept, made]`: the piece that kept the run's path and the piece the
+   cut made, one pair for each run this fitting cut (a tee one, a
+   cross two). It is left out when the fitting cut nothing, so every
+   job saved before reads as it did and is written back byte for
+   byte; a job with a `cut` is refused by an older program by name, as
+   `carry` is.
+2. **A piece's length is no surer than where it was cut.** Its plan
+   length carries the worse of the run's line and the fitting's place,
+   and its source says "cut at <the fitting>". Its line on the
+   estimate follows (call 482 point 1), and the list to verify asks it
+   once, under the fitting, saying that the pieces add to the run's
+   length wherever the cut is. A fitting set at a Known place on a
+   Known run leaves everything Known. Where a run is certain for a
+   clash is its line, as call 472 point 7 has it: not changed.
+3. **Taking the fitting off joins what it cut**, each pair: the kept
+   piece takes the made piece's far end and its length is the run's
+   again, with the run's status and source; the made piece goes. Not
+   joined, and said why in the reply with the pieces left as they
+   are: the two no longer meet end to end in line, are no longer one
+   size, type and system, or carry different cost lines (somebody
+   priced one of them). A name "<name>, cut at <n>" goes with the
+   piece.
+4. **A fitting on a job saved before has no `cut`**: it comes off as
+   it did, the pieces stay, and the reply says they were not joined
+   because the job does not say they were one run.
+Contract 472K2.

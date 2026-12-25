@@ -515,3 +515,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 22916 | Call 481: a bid comes back, the fifth judgment, ruled (2026-12-25) |
 | 22958 | Call 482: the pages judged again from ten seats, ruled (2026-12-25) |
 | 23013 | Call 483: forms are priced once; how 464X, 464L and 464F are joined (2026-12-25) |
+| 23059 | Call 484: a cut run is recorded, and comes back when its fitting goes (2026-12-25) |
