@@ -67,7 +67,8 @@ pub struct Question {
     pub unpriced: usize,
     /// What the program says of a wall the work opens besides the values to check (call
     /// 176): what stands on it, and which opening's header is to be sized. Each is a
-    /// sentence, with what it is worked from.
+    /// sentence, with what it is worked from. And what the field said of a value that is
+    /// not as drawn (call 461 point 4), with who, the day and the sheet.
     pub also: Vec<String>,
 }
 
@@ -401,6 +402,19 @@ pub fn vif(job: &mut Job) -> Vif {
         for label in &asked_hidden {
             let status = el.rows.iter().find(|r| r.label == *label).map(|r| r.status).unwrap_or(Status::Unknown);
             values.push((label.clone(), status, false));
+        }
+        // What the field said of a value that is not as drawn stands beside the question until the value is measured (call
+        // 461 point 4). Added after `identity`: a note moves no dollars.
+        let mut also = also;
+        for (label, _, _) in &values {
+            also.extend(el.rows.iter().filter(|r| !r.derived && r.label == *label).flat_map(|r| crate::fieldsheet::notes_said(label, &r.basis)));
+        }
+        if let Some(cost) = job.find(&el.path).and_then(|e| job.world.get::<Cost>(e)) {
+            for l in &cost.lines {
+                if let Some((name, label, _)) = typed_unsure_named(l) {
+                    also.extend(l.inputs.get(&name).into_iter().flat_map(|v| crate::fieldsheet::notes_said(&label, &v.source)));
+                }
+            }
         }
         // Only a line that is itself still in question has anything riding on a
         // measurement. But where what the thing is (its type, what it is, its size) is

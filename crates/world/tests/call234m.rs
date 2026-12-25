@@ -196,14 +196,21 @@ fn one_figure_that_cannot_be_read_stops_everything_and_is_named_by_its_row() {
     fill(&mut table, &format!("{} elevation", m.ground), "same");
     fill(&mut table, &format!("{} level height", m.ground), "about nine feet");
     let row = 1 + table[1..].iter().position(|r| r[REFERENCE] == format!("{} level height", m.ground)).unwrap();
-    let why = fieldsheet::bring(&mut m.job, &table, &numbers(&table), "s.csv", false).unwrap_err();
+    // Call 461 point 4: the row that reads is taken, the one that does not is named and nothing is taken from it. (Before, the good
+    // row was refused with it.)
+    let brought = fieldsheet::bring(&mut m.job, &table, &numbers(&table), "s.csv", false).unwrap();
+    let why = &brought.not_taken;
     assert!(why.iter().any(|w| w.starts_with(&format!("row {}", row + 1)) && w.contains("level height")), "{why:?}");
-    assert!(why.last().unwrap().contains("nothing was brought in"));
-    assert_eq!(file::save(&mut m.job), before, "the job is as it was");
-    // Two bad rows are both named.
+    assert_eq!((brought.done.len(), why.len()), (1, 1));
+    assert_eq!(status_of(&mut m.job, &m.ground, "elevation").1, Status::Known);
+    assert_eq!(status_of(&mut m.job, &m.ground, "level height"), ("9 ft".to_string(), Status::Assumed, "scaled off a made-up plan".to_string()));
+    // With no row that reads, nothing is brought in: two bad rows are both named.
+    let mut m = made();
+    fill(&mut table, &format!("{} elevation", m.ground), "");
     fill(&mut table, &format!("{} line on the plan", m.duct), "10 ft");
     let why = fieldsheet::bring(&mut m.job, &table, &numbers(&table), "s.csv", false).unwrap_err();
     assert_eq!(why.iter().filter(|w| w.starts_with("row ")).count(), 2, "{why:?}");
+    assert!(why.last().unwrap().contains("nothing was brought in"));
     assert_eq!(file::save(&mut m.job), before);
 }
 

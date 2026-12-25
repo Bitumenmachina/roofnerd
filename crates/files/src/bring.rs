@@ -123,7 +123,7 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
             let name = std::path::Path::new(other).file_name().and_then(|n| n.to_str()).unwrap_or(other);
             let brought = buildos_world::fieldsheet::bring(&mut job, &sheet.rows, &sheet.numbers, name, flags.has("--anyway")).map_err(|why| why.join("\n"))?;
             // A sheet with nothing filled changes nothing, and the job is not written again.
-            let changed = !brought.done.is_empty();
+            let changed = !(brought.done.is_empty() && brought.noted.is_empty());
             let mut said = String::new();
             for d in &brought.done {
                 for line in d.lines() {
@@ -131,8 +131,16 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
                     said.push('\n');
                 }
             }
+            for line in brought.noted.iter().map(|n| &n.said).chain(&brought.not_taken) {
+                said.push_str(line);
+                said.push('\n');
+            }
             said.push_str(&brought.closing());
             said.push('\n');
+            if let Some(count) = brought.count_said() {
+                said.push_str(&count);
+                said.push('\n');
+            }
             told.push_str(&said);
             Ok(Done { said: told, changed })
         }
