@@ -17,8 +17,8 @@ and commits. The week's Opus allowance ran out at 05:24 UTC on 2026-12-25 and is
 at 19:00 UTC; until then every worker is Sonnet. Out now on Sonnet: the second nine
 hand-backs being joined and checked whole (call 467); the window run of 452E; builders
 of 469A, 469H, 469P, 440S1e, 462W, 464F, 452C4, 461A2, 472H, 472T, 472S. Stopped
-mid-work on Opus and to be sent on at 19:03: the first joining run's whole check, the
-clean-clone check, window groups 1, 2 and 4, builders 464X, 464L, 462R, 464P.
+mid-work on Opus and to be sent on at 19:03: the first joining run's whole check,
+window groups 1 and 2, builders 464X, 464L, 462R, 464P. Also out on Sonnet: 473L.
 
 ## What works, what works in part, what does not
 
@@ -70,7 +70,10 @@ judged fresh.
   (472S); a picked thing's figures (472F) and a fitting that turns a finding into a
   question (472K) are owed. The plain sample's price carries no mark because every
   figure under it is made up and Known: it is not believable until `sixteen` is the
-  assembled sample.
+  assembled sample. Group 4 (call 473): five of section G's sixteen lines fail (one
+  set of colours, two red words, nothing over the work, nothing cut, the tabs); the
+  heading counts the item list's rows as the job's; the reader would not open it on
+  its looks. Builder 473L is out; 473O and 473M are owed.
 - **The price does not hold yet** (two judges on 1201ff5a, call 462). An allowance
   ends by itself on the first priced line and comes back on the next unpriced one; a
   line with no cost type ends it and is in no total; it cannot be taken off; a roof
@@ -135,8 +138,14 @@ judged fresh.
   demonstration and no whole check since f6bc88ed: both are owed on one commit.
 - **By cloud runners (2026-12-25):** on 1201ff5a, a fresh copy made by the README's
   own lines: the build and `cargo test --workspace` (1,913 passed, 0 failed), exit 0
-  as written. On 72105b06: 14 of 15 window demonstrations of group 3 on their first
-  run (the fifteenth wanted IfcOpenShell, which the README names since). On the
+  as written; every other line of the README worked (the window wants a screen, which
+  the README says since); the whole check there came to 1,762 tests passed, 87 of 90
+  demonstrations, the four gates and licences passed, and FAIL for the three
+  demonstrations that want IfcOpenShell, which passed once it was installed (the
+  README names it since; the whole check was not run again with it;
+  `record/research/cleanclone-check-1225.md`). On 72105b06: all 29 window
+  demonstrations of groups 3 and 4 pass (one wanted IfcOpenShell; one passed with
+  its last session not run, mended in call 473); groups 1 and 2 have not reported. On the
   eight checkpoints joined (the tree of e3ff5396 but for the order of two lines):
   the build and the tests of eight crates, 1,824 passed, 0 failed; its
   demonstrations, gates and samples were still running when this was written.
@@ -152,7 +161,7 @@ None is complete with evidence on one commit. The review's finding, then the lea
 
 | # | Item | Where it stands |
 |---|---|---|
-| 1 | A clean clone installs from the README | Not tried by the review (its network). A fresh copy built on 2026-12-18. |
+| 1 | A clean clone installs from the README | A cloud runner followed it line by line on 1201ff5a (2026-12-25): each line worked; the machine was not bare (rustup and most packages were there). Not yet a pass of the whole check from a clean clone. |
 | 2 | Every import | So at the command line (the review); seven kinds from the window. An aerial image not tried. |
 | 3 | A real plan traced; the house builds | `firstw` passes on a public-domain plan. The review traced its own plan and met W3. |
 | 4 | Clashes show certainty; VIF by dollars | So (the review). |

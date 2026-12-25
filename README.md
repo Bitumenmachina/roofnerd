@@ -48,8 +48,8 @@ cargo run -p buildos-app          # a new job, job.json, in the model window and
 The window needs a screen (on a machine with none, `xvfb-run -a cargo run -p buildos-app`
 gives it one that is not seen). The first `cargo run` of each program builds a few
 minutes more. The tests are not needed to run the program. `cargo test --workspace` (the model, the
-command line, the window's crate) takes about an hour and a half on four cores and
-prints little while it works.
+command line, the window's crate) takes about an hour and a half on four cores,
+prints little while it works, and leaves about 27 GB in `target/`.
 
 (The program is on the branch named there; the repository's default branch holds an
 earlier roofing program only.)
@@ -71,7 +71,7 @@ cargo run -p buildos -- estimate house.json   # its estimate, by division
 cargo run -p buildos -- vif house.json        # what to verify in the field, by dollars
 cargo run -p buildos -- clashes house.json    # what is in the same space as what
 cargo run -p buildos-app -- house.json        # the model window and the estimate window
-cargo run -p buildos                          # every verb, one line each
+cargo run -p buildos                          # every verb, one line each (it ends "exit 1": no verb was given)
 ```
 
 [docs/using.md](docs/using.md) goes through the window and the command line task by
