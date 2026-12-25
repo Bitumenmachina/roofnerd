@@ -168,14 +168,15 @@ buildos bids job.json                                 # each bid beside the Esti
 buildos export pm job.json for-the-pm.xlsx            # every line with its hours, the budget by class, what is to verify; no markup
 buildos export ifc job.json building.ifc              # the building as an IFC4 model, lengths in feet
 buildos export gltf job.json house.glb  # the house as one file to look at in a browser, on a phone or in any 3D program, in metres: each wall (its openings cut), floor, room, roof plane, run and thing set down a named part coloured by what it is finished in; what it does not carry is said
+buildos export page job.json for-the-owner.html --for owner   # one page to send: opens in any browser, on a phone, with no connection; the house to turn, a switch for each trade, and what that party is given today. --for architect, supplier, subcontractor (--division 9 for one division) or pm
 buildos export bcf job.json issues.bcfzip [--holes]  # the clashes as an issue list (BCF 2.1) another program opens: each issue names its two things by the ids the IFC file gives them, with a view of the place; --holes adds each hole to cut
 ```
 
 In the window, **Export** in the job's menu holds eight, one click each: "IFC",
 "Estimate (Excel)", "Estimate (CSV)", "Supplier report", "Subcontractor report", "PM
 report", "Catalog (CSV)" and "VIF list". The file is written beside the job
-under the job's own name (`job.ifc`, `job estimate.xlsx`, ...). glTF and the issue
-list (BCF) are written from the command line only.
+under the job's own name (`job.ifc`, `job estimate.xlsx`, ...). glTF, the issue
+list (BCF) and the page to send are written from the command line only.
 
 In the workbook, change a quantity or a price and the amounts, the recap and the price
 follow: the formulas are the program's own arithmetic, to the cent. Each lens is the one

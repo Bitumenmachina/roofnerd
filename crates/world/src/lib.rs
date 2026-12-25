@@ -41,6 +41,7 @@ pub mod hidden;
 pub mod job;
 pub mod lines;
 pub mod marks;
+pub mod page;
 pub mod paper;
 pub mod pricelist;
 pub mod plan_set;

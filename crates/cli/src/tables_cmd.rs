@@ -79,6 +79,48 @@ pub(super) fn tables(args: &[String]) -> Result<(), String> {
     }
 }
 
+/// `export page <file> <out.html> --for <party> [--division <1 to 16>]` (contract 396P): the job as one page that party opens
+/// in a browser, the house in 3D and what it is given today (`buildos_world::page`). The job is read and is not changed.
+pub(super) fn page_out(args: &[String]) -> Result<(), String> {
+    use buildos_world::page::{page, Party, PARTIES};
+    let (mut plain, mut party, mut division): (Vec<&str>, Option<&str>, Option<&str>) = (Vec::new(), None, None);
+    let mut rest = args[2..].iter();
+    while let Some(a) = rest.next() {
+        let slot = match a.as_str() {
+            "--for" => &mut party,
+            "--division" => &mut division,
+            f if f.starts_with("--") => return Err(format!("export page does not take {f}")),
+            _ => {
+                plain.push(a);
+                continue;
+            }
+        };
+        if slot.is_some() {
+            return Err(format!("{a} is given twice"));
+        }
+        *slot = Some(rest.next().ok_or_else(|| format!("{a} needs a value after it"))?);
+    }
+    let [path, out] = plain.as_slice() else {
+        return Err("export page takes the job's file and the page to write: buildos export page <job> <page.html> --for owner".into());
+    };
+    let party = Party::parse(party.ok_or_else(|| format!("export page wants who it is for: --for {PARTIES}"))?)?;
+    if !out.to_ascii_lowercase().ends_with(".html") {
+        return Err(format!("{out}: the page is written as a .html file; name the file with that"));
+    }
+    write::refuse_over_a_job(path, out)?;
+    let (mut job, _) = read(path)?;
+    let house = buildos_ifc::gltf::export(&mut job);
+    let written = page(&mut job, party, division, house.as_ref().map(|h| h.bytes.as_slice()).map_err(String::as_str), &buildos_world::job::now())?;
+    std::fs::write(out, &written.html).map_err(|e| format!("cannot write {out}: {e}"))?;
+    say!("wrote {out}: {path} as one page for the {}, {} KB; it opens in any browser with nothing installed", party.said(), written.html.len().div_ceil(1024));
+    match &house {
+        Ok(h) => say!("  the house in 3D: {} parts, a switch for each trade", h.parts),
+        Err(why) => say!("  no house on it: {why}"),
+    }
+    say!("  {}", written.lists.iter().map(|(what, n)| format!("{what}: {n}")).collect::<Vec<_>>().join(", "));
+    Ok(())
+}
+
 /// `import bid <file> <the bid request filled in> --from "<name>" [--sheet "<tab>"]` (call 440): the sheet read by
 /// `buildos_world::bids`, the bid kept on the job, and what it comes to said. A refusal leaves the job as it was.
 fn bid_in(job: &mut buildos_world::Job, path: &str, other: &str, flags: &Flags) -> Result<(), String> {
