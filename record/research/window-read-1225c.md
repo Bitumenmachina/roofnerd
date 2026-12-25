@@ -196,3 +196,108 @@ With a wall's line items open the right panel is busy and cramped.
    nothing points to where a first price is typed.
 5. HOMEOWNER: a wall to be demolished is only a pale ghost; no word or
    key says demolish. `b/01-model`
+
+## Runner C: trimw dressw builtw movew saidw thingsw
+
+All six PASS on the first run. The README's steps worked as written.
+Not read: some sheet pictures were sampled, not all; of saidw's model
+pictures f/01, t/01 and s/02 were not read.
+
+**A check that is blind (trimw, "Trim off is the job with no trim line
+priced: 0 patches differ").** `trimw/03-model.png` (Trim off) has bare
+frames; `trimw/10-model.png` (the job said to have no trim line priced)
+has full wide casing round the door and the window. The check counts
+only differences over 24 of 255, and white casing on light siding is
+mostly under that: 3,337 dots differ at over 16, 1,759 at over 24, and
+none survive the 3 by 3 filter. The runner's inference, the job file
+not opened: that job strips only "Exterior casing", so the casing lines
+by the each remain and draw casing, while the Trim switch hides them.
+Either the comparison job is wrong or the switch hides more than "not
+priced".
+
+### trimw
+1. FINISH CARPENTER: casing in the job said to have no trim priced, and
+   not in Trim off (above). `10-model.png`, `03-model.png`
+2. HOMEOWNER/ROOFER: roof edges are drawn purple, brown and green with
+   no key on screen. `02-model.png`
+3. HOMEOWNER: the line at the foot says "The whole job, in view." over
+   a close-up of one window. `06-model.png`
+4. ESTIMATOR: "Weather barrier 1 roll, 0.8499 worked out" and "there is
+   no job cost: no line with a cost type and no allowance comes to a
+   figure" do not say what to do. `01-sheet.png`
+
+### dressw
+1. ROOFER: two loose marks on the roof, a blue flat bar and a green
+   stub, no boot, flashing or label: read as debris.
+   `priced/03-model.png`
+2. ROOFER: where hips and ridge are not priced, seams run into bare
+   joints with no cap, and nothing on the model says which six things
+   are not priced. `one-each/01-model.png`
+3. MASON: the stone wainscot has no cap or water table; at outside
+   corners a thin end of the next wall's brick or stone shows past the
+   corner.
+4. ESTIMATOR: the picture the script labels "its Finish, in the panel"
+   shows no Finish; only "Where it came from: Brick veneer".
+5. HOMEOWNER: "84 VIF, $17,683.44 cost impact" and "Clear the VIF list"
+   never say what VIF is.
+
+### builtw
+1. ESTIMATOR: "Where it came from: A frame and a plain leaf" is a
+   shape's description; its chevron is clipped past the panel's edge.
+2. FINISH CARPENTER: window and door casing are white on white with
+   almost no edge or shadow. `07-model.png`, `08-model.png`
+3. BUILDER: plan dimensions read 24' 0" / 16' 0" (center line) over
+   walls drawn 24 ft 6 in by 16 ft 6 in outside; nothing says which
+   face. `03-model.png`, `10-model.png`
+4. ROOFER: the hip cap stops blunt short of the corner with an open
+   dark end under it. `04-model.png`
+5. FINISH CARPENTER: at the gable corner a small tab of the rake fascia
+   hangs below the eave fascia; on the plan a stray tick sits under the
+   door. `06-model.png`, `10-model.png`
+
+### movew
+1. BUILDER: right after the move a wide grey band shows inside all four
+   walls (reads as walls about 1 ft thick); not in 01, nor in 08 after
+   the drag. `04-model.png`
+2. ESTIMATOR: the floor follows "384.00 SF now 448.00 SF" (24 by 16, 28
+   by 16: center line); no screen says so. `04-model.png`
+3. ESTIMATOR: "0 of 16 with work; 9 line items in no division" with the
+   nine nowhere on the first screen.
+4. FRAMER: the refusal is two lines of red prose ("Can't move it: wall
+   2 would run into wall 4, a wall it does not meet, if moved 30 ft
+   west: ..."). `07-model.png`
+5. BUILDER: "Where it came from: Bare" is a type's name.
+
+### saidw
+1. FINISH CARPENTER: two cards contradict at once: "Click the wall's
+   face ... then type the boxes, like B18 SB36 B24" and "This job has no
+   cabinet boxes to set. Import the sample catalog first". Taking
+   Cabinets from All levels also lands on the foundation's plan.
+2. HOMEOWNER/BUILDER, small screens: three or four cards stack over the
+   plan; at 1024 by 768 the house is nearly gone behind them.
+3. ESTIMATOR: the long-name message reads as a broken sentence ("pick
+   it under Trade, on the More in Activity log."); the sheet window's
+   strip cuts the message at "on the..." with nothing to open it,
+   against the script's own title.
+4. PLUMBER/HVAC: clash marks float on the outside siding for things
+   inside; "two pipes" / "fixture and pipe" do not say which, where, how
+   much or what money.
+5. ESTIMATOR: the new-item message says "pick it under Trade, on the
+   right" and "It is under Items, on the left": neither is on screen. On
+   the bench the shape reads "timber, worktop" where the tool says
+   "Countertop".
+
+Words: "Activity log", "3 blocks", "Click a block", "timber",
+"worktop", "values known".
+
+### thingsw
+1. HOMEOWNER and the trades: no thing carries a name in the view; water
+   heater, air handler, panel and sink are guessed by shape.
+2. ELECTRICIAN: the receptacle's close-up has nothing to give scale;
+   the panelboard stands on the floor like a small door.
+3. FINISH CARPENTER: "Wall oven, 27 in" stands on the floor as a range
+   would; the kitchen sink's faucet lies flat across the bowl.
+4. HOMEOWNER: "The whole job, in view." stays up over views of part of
+   the job or of one receptacle.
+5. ESTIMATOR: the sheet says "Nothing drawn on this level." above a
+   list of 13 placed things. `01-sheet.png`
