@@ -23134,3 +23134,17 @@ archway. Searched first: `record/research/survey-door-hand-1225.md`.
    through the wall, cased where it is priced cased, with no leaf.
    Contract 485O, issued when 485D and the window pieces now being
    joined are in.
+5. **A door that has no hand says so by how it opens** (added the
+   same day on the builder's question: a pair, a slider, a pocket, a
+   bypass, a bifold and an overhead door would read "hand not said"
+   for good). How a door opens is its type's: `pl::opening_type`
+   gains `operation` for a door's type: `swing` (left out: every type
+   saved before reads and writes back as it did), `pair`, `sliding`,
+   `pocket`, `bypass`, `bifold`, `overhead`. Only a `swing` door has
+   `hinge` and `swing`; on any other they are refused in words, no
+   hand is asked on the list to verify, and its row says how it opens.
+   A pair's active leaf is not kept yet (owed). The BIM file carries
+   the operation both ways as buildingSMART's list has it; one this
+   list does not hold (revolving) is reported. A type saved before
+   whose door is in truth a slider or an overhead door reads "hand
+   not said" until its type is set once: never guessed from a name.

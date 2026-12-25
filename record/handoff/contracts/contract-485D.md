@@ -44,6 +44,15 @@ the survey's two rules, with a sketch in the `.md`:
    your mapping of left and right rests on, with its address.
 7. A job saved before: reads, prices the same, written back byte for
    byte.
+8. (Call 485 point 5, added on the builder's question.) A door type
+   given each `operation`: `swing` is left out of the saved job; a
+   door of any other refuses `--hinge` and `--swing` in words, says
+   how it opens on its row, and is not on the list to verify for a
+   hand; `type ... --operation` and `set <type> operation` change it,
+   and going from `swing` to another with doors already handed is
+   refused until their hands are taken off, or takes them off and
+   says so (choose one, say which). The BIM file carries each out and
+   in; a revolving door from another program is reported.
 
 Then the tests of world, cli, ifc, files and sheets; every
 demonstration that holds a checksum; `demos/page.sh`, `yard.sh`,
