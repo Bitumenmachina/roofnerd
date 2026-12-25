@@ -22690,3 +22690,65 @@ and the new `thingsw`, each passing. Not in it: wall cabinets' doors,
 a receptacle, a kitchen sink's own shape, a condenser (owed, 472T2).
 Eight rows of the port map are its builder's word and are not checked
 here.
+
+## Call 476: a floor's thickness is evidence; the floor hand-back ruled; Opus back (2026-12-25)
+
+**1. Call 470 is amended: thickness is evidence.** The builder of 452C4
+found that call 470 as written makes the drawn cottage's "Floor, 12 in"
+a slab, since it is on the lowest level and its name says neither. A
+12 in floor in a house is a framed one: a 2x12 is 11 1/4 in and its
+subfloor 3/4 in. A house slab on ground is 3 1/2 in at the least (IRC
+R506.1) and seldom over 6 in. Ruled: where a floor's name and pricing
+say neither slab nor frame, on the job's lowest level it is taken as a
+slab on grade, to the outside face of its walls, **where it is 6 in
+thick or less**, and as a framed floor, to the center lines, where it
+is thicker. On a level with one below it, framed, as before. Either way
+the line is Assumed and asked in the verify list. Under this the three
+expectations call 470 named go back for "floor 4 in" and the cottage's
+"Floor, 12 in" does not move: `tests/build.rs` "Floor, 12 in" stays
+768, `pricedas2.sh` m5c goes back, and `slabfollows.sh` and
+`stretch.sh` keep their setups. Sources:
+jaspector.com/codes/irc-2024/ch04-foundations/slab-on-grade-requirements-irc-2024
+(R506.1, 3 1/2 in), dimensions.com/element/wood-floor-joist and
+jlconline.com/how-to/framing/dimensional-lumber-floors (a 2x12 is
+11 1/4 in).
+
+**2. Contract 452C4 as handed back** (the floor holds what it rests
+on; base 0d82dac2 with 452C3): the saved job gains a wall's typed face
+(`Wall.face`) and what a floor follows (`Floor.by_walls`), read in
+place of a source's words. That is a change to the saved job and it
+stands: it is what call 466 point 3 asked. A floor saved by 452C2's
+words reads as typed corners; no job but our own tests was saved so.
+Its other points: the words that read as framed (plywood, OSB,
+subfloor, crawlspace, framing, TJI, a 2x size) stand, with joist,
+I-joist and truss added; a floor the program takes as a slab goes out
+as a slab in the BIM file, its certainty with it; "edge" answered only
+by `set` is owed in the window and the field sheet (473M); a wall
+drawn by a face in the window records its face (475W, added); point 10
+and the rest of 7 and 11 are owed (452C5). `demos/fieldnotes.sh` fails
+on the tip since 452C3 made a wall's reply two lines: the script's
+reading is mended, no expectation moved. The hand-back goes back to its
+builder to be brought to the tip with these, and the cottage's marks
+taken again there. In `vif.rs` it meets 462V: the tip's code stands and
+the floor's "edge" is pushed onto its values before the others are
+worked out.
+
+**3. The bid, where 440S1e meets 469A** (`demos/bids.sh` a1q and h2):
+a row is as sure as the worse of its quantity and its thing (call 469
+point 1), so setting a quantity Known on an Assumed wall no longer
+makes its row Known. What the two checks prove stays. Their step
+changes: after the bid is in, the wall itself is measured as found, so
+the row is Known in the job and "How sure: his sheet Assumed, the job
+Known" is said. c2 and k4 move to "the job Assumed" under the same
+point.
+
+**4. Call 471 ended early.** At 11:52 UTC a builder on Opus handed back
+(464P), so the allowance is back before 19:00. The three stopped
+builders were sent on (462R, 464L, 464X). Runners and judges stay on
+Sonnet where Sonnet has done the work well. 464L has since handed back.
+
+**5. 473L's mark.** The estimate window's "~" and "?" before a figure
+are replaced by the model window's mark (`theme::sure_mark`): none for
+Known, a circle half filled for Assumed, an open circle for Unknown. A
+shape as well as a colour; read in the code. Its pictures are read by
+the runner that joins it with 472H-more and 464P (joined-4).

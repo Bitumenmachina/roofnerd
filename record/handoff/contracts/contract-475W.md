@@ -37,3 +37,13 @@ a wall drawn outside the ring is offered as today. Run `doorpickw`,
 accepting the offer now gets a partition. For each whose figures
 move: old, new, and the lines that left; set it and list it. Nothing
 else moves; neither sample moves (they are not drawn with the tool).
+
+**Added by call 476: a wall drawn by a face records its face.** The
+model keeps the face a wall was typed by (`Wall.face`, contract
+452C4), and holds that face when the wall's thickness changes. The
+command line records it; the window's Wall tool does not. A wall
+drawn in the window by its outside or inside face records that face,
+through the same function the command line calls. Check, in
+`partitionw`: a wall drawn by its outside face, its type then changed
+to a thicker one, keeps its outside face where it was drawn and grows
+inward; the floor that follows it does not move.
