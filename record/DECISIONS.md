@@ -22398,3 +22398,19 @@ these are the answers. They bind whoever joins them.
    another moved one checksum (the samples' header lines;
    `demos/pricedas2.sh` m5c with 452C2), the joined program's figure is
    brought to the lead, who rules it.
+
+## Call 471: the Opus allowance for the week ran out; the work goes on with Sonnet (2026-12-25)
+
+At 05:24 UTC every Opus session stopped: the week's allowance for that
+model was used, to come back at 19:00 UTC. Seventeen hand-backs and six
+judges' reports were already on the branch. Patrick: "Keep going".
+
+Workers, runners and judges are Opus or Sonnet by his rule; from now
+until the allowance is back they are Sonnet (the second joining run, the
+window run of 452E, and the builders of 469A, 469H, 469P, 440S1e, 462W,
+464F and 452C4, each started fresh from the branch). The Opus sessions
+that were well into their work (the first joining run's whole check,
+the clean-clone check, three window groups, four builders) are sent one
+message each when the allowance is back; a piece whose Sonnet twin has
+handed back by then is not started twice. The lead's own machine, free
+of workers now, runs the whole check on the branch's tip.
