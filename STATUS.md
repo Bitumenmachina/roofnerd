@@ -94,7 +94,7 @@ judged fresh.
 - **The code**: 47 functions over 200 lines, files named for a call, no check on a
   push. The record is larger than a session can read.
 - **The repository** is still called roofnerd; five old branches wait for Patrick's
-  hand (call 404). The published manual is behind the repository's page.
+  hand (call 404).
 
 ## What was run, and on which commit
 
