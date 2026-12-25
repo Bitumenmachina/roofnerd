@@ -172,7 +172,7 @@ buildos export supplier job.json to-quote.xlsx        # what to quote, by what i
 buildos export subcontractor job.json scope.csv       # the bid request: the scope classed Subcontract, a Unit price and an Amount to fill; none of our prices or hours
 buildos export subcontractor job.json drywall.xlsx --division 9   # the same for every line of one division
 buildos import bid job.json drywall.xlsx --from "Bay Interiors"   # it comes back: his bid beside the estimate, in none of its figures
-buildos bids job.json                                 # each bid beside the Estimate for the same lines; one that is not like for like says why
+buildos bids job.json                                 # each bid beside the Estimate for the same lines; one that is not like for like says why, and what he includes, excludes and holds his price until is under it
 buildos export pm job.json for-the-pm.xlsx            # every line with its hours, the budget by class, what is to verify; no markup
 buildos proposal job.json                             # the homeowner's page: the Contract price, the work by part, the allowances, what is not included, what is still to be checked
 buildos export owner job.json proposal.pdf            # the same as one PDF page; no cost, quantity, overhead or profit on it

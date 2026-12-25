@@ -127,10 +127,34 @@ fn bid_in(job: &mut buildos_world::Job, path: &str, other: &str, flags: &Flags) 
     flags.only(&["--from", "--sheet"])?;
     let bytes = std::fs::read(other).map_err(|e| format!("cannot read {other}: {e}"))?;
     let sheet = buildos_sheets::read(&bytes, flags.get("--sheet")).map_err(|why| format!("{other}: {why}"))?;
-    let brought = buildos_world::bids::bring(job, &sheet.rows, &sheet.numbers, &sheet.unsaved, flags.get("--from").unwrap_or(""), other).map_err(|why| format!("{other}: {why}"))?;
+    // What a workbook holds beside the sheet that was read marks the bid (call 454): its other tabs, and a cell that holds an
+    // error. Each is said there, and not again under what was not read.
+    let (mut beside, mut lost) = (Vec::new(), sheet.lost.clone());
+    if sheet.sort == buildos_sheets::Sort::Xlsx {
+        let error = |l: &String| l.contains(" an error (like #DIV/0!)");
+        let others = format!("the sheet \"{}\" was read; ", sheet.name);
+        match buildos_sheets::read_tabs(&bytes) {
+            Ok(tabs) => {
+                for tab in tabs.iter().filter(|t| t.name != sheet.name) {
+                    let bare = || tab.lost.iter().find(|l| error(l) || l.contains(" a formula with no figure saved")).map(|l| format!("tab {}: {l}", tab.name));
+                    beside.extend(buildos_world::bids::tab_said(&tab.name, &tab.rows).or_else(bare));
+                }
+                lost.retain(|l| !l.starts_with(&others));
+            }
+            // A tab that is no table (a chart alone) cannot be looked into: that it is there is said.
+            Err(_) => {
+                beside.extend(lost.iter().filter_map(|l| l.strip_prefix(&others)).map(|l| l.replace(" not: ", " not read: ")));
+                lost.retain(|l| !l.starts_with(&others));
+            }
+        }
+        beside.extend(lost.iter().filter(|l| error(l)).cloned());
+        lost.retain(|l| !error(l));
+        lost.push("comments on cells, page footers and a tab's name are not read".into());
+    }
+    let brought = buildos_world::bids::bring_with(job, &sheet.rows, &sheet.numbers, &sheet.unsaved, &beside, flags.get("--from").unwrap_or(""), other).map_err(|why| format!("{other}: {why}"))?;
     std::fs::write(path, file::save(job)).map_err(|e| format!("cannot write {path}: {e}"))?;
     let mut said = brought.said;
-    said.extend(sheet.lost.iter().map(|l| format!("  not read: {l}")));
+    said.extend(lost.iter().map(|l| if l.ends_with(" are not read") { format!("  {l}") } else { format!("  not read: {l}") }));
     say!("{}", said.join("\n"));
     Ok(())
 }

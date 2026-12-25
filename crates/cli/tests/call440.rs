@@ -98,3 +98,35 @@ fn what_is_not_read_is_said_by_the_list_and_a_total_of_nothing_is_refused() {
     assert!(!good && said.contains("nothing is filled in"), "{said}");
     assert_eq!(std::fs::read(dir.join("j.json")).unwrap(), before);
 }
+
+/// Contract 440S1d (call 454): what another tab of his workbook holds is said by `bids` and `show` and marks the bid; the
+/// workbook as it was sent, with a Total on it, stands whole; what is never read is said once.
+#[test]
+fn another_tab_of_his_workbook_marks_the_bid() {
+    use buildos_sheets::{xlsx, Cell, Tab};
+    let dir = sample("tabs");
+    ok(&dir, &["export", "subcontractor", "j.json", "r.xlsx", "--division", "3"]);
+    let sent = buildos_sheets::read(&std::fs::read(dir.join("r.xlsx")).unwrap(), None).unwrap();
+    // Each row at its own place: the empty rows between are put back.
+    let mut rows: Vec<Vec<Cell>> = vec![vec![]; *sent.numbers.last().unwrap()];
+    for (row, n) in sent.rows.iter().zip(&sent.numbers) {
+        rows[n - 1] = row.iter().map(|c| c.parse().map(Cell::Number).unwrap_or_else(|_| Cell::Text(c.clone()))).collect();
+    }
+    let at = rows.iter().position(|r| r.first() == Some(&Cell::Text("Total".into()))).unwrap();
+    rows[at] = vec![Cell::Text("Total".into()), Cell::Number(22000.0)];
+    let tab = |name: &str, rows: Vec<Vec<Cell>>| Tab { name: name.into(), rows, head: 0, widths: vec![] };
+    let says = "comments on cells, page footers and a tab's name are not read";
+    let words = |w: &str| vec![Cell::Text(w.into())];
+    for (more, want) in [(vec![], None), (vec![words("Excludes painting")], Some("tab Notes: Excludes painting")), (vec![words("By owner"), vec![], words("Permits"), words("Pumping")], Some("tab Notes: By owner (and 2 more rows)"))] {
+        std::fs::write(dir.join("back.xlsx"), xlsx(&[tab("Scope", rows.clone()), tab("Notes", more)]).unwrap()).unwrap();
+        let said = ok(&dir, &["import", "bid", "j.json", "back.xlsx", "--from", "Granite Concrete"]);
+        assert_eq!(said.matches(says).count(), 1, "{said}");
+        let list = ok(&dir, &["bids", "j.json"]);
+        let id = &list[list.find("(bid-").unwrap() + 1..];
+        let shown = ok(&dir, &["show", "j.json", &id[..id.find(')').unwrap()]]);
+        match want {
+            Some(want) => assert!([&said, &list, &shown].iter().all(|s| s.contains("not like for like") && s.contains(want)) && !list.contains("$1,509.05"), "{list}\n{shown}"),
+            None => assert!(list.contains("+$1,509.05; Submitted") && !shown.contains("not like for like"), "{list}\n{shown}"),
+        }
+    }
+}

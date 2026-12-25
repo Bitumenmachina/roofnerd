@@ -1109,6 +1109,9 @@ pub struct Bid {
     pub excludes: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub good_until: String,
+    /// Who made it out: the one cell beside Bid by (call 454).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub by: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub dated: String,
     /// The sheet it was read from, without its folders.

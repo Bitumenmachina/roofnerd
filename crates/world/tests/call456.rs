@@ -127,16 +127,17 @@ fn a_bid_on_a_system_is_set_against_what_the_job_cost_has_of_it() {
     assert!(!brought.said.iter().any(|s| s.contains("not on his sheet")), "{:?}", brought.said);
     let said = bids::listed(&mut job, None);
     let own = said.lines().find(|l| l.trim_start().starts_with("Estimate")).unwrap();
-    // The duct at 200.00, one line of the three (it read $300.00, 1 line not in it).
-    assert!(own.contains("$200.00") && own.contains("3 lines, 2 not in that figure"), "{said}");
-    // The same three lines by cost type: the same figure, and the same lines said to be out of it (it read "1 line").
+    // Every line that has a figure, in the price or not (call 462 A9, which takes back the bid's part of call 458): the duct
+    // at 200.00 and the one under the allowance at 100.00.
+    assert!(own.contains("$300.00") && own.contains("3 lines, 1 not in that figure"), "{said}");
+    // The same three lines by cost type: the same figure, and the same line said to be out of it.
     let mut all = values(&export::lens_out_for(&mut job, Lens::Subcontractor, None, None).unwrap());
     all.iter_mut().find(|r| r.first().is_some_and(|c| c == "Total")).unwrap()[1] = "250".into();
     let numbers: Vec<usize> = (1..=all.len()).collect();
     bids::bring(&mut job, &all, &numbers, &[], "Made-up Air", "made up/all.csv").unwrap();
     let said = bids::listed(&mut job, None);
     let own: Vec<&str> = said.lines().filter(|l| l.trim_start().starts_with("Estimate")).collect();
-    assert!(own.len() == 2 && own.iter().all(|l| l.contains("$200.00") && l.contains("3 lines, 2 not in that figure")), "{said}");
+    assert!(own.len() == 2 && own.iter().all(|l| l.contains("$300.00") && l.contains("3 lines, 1 not in that figure")), "{said}");
 }
 
 #[test]
