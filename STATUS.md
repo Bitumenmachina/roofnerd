@@ -32,25 +32,33 @@ The window brings in seven kinds of file and writes out fewer than the command l
 with who changed what. Orders, stock on hand, billing. An installer. Items 9 to 12
 judged fresh.
 
-## What is not right, worst first (call 452 has each ruling)
+## What is not right, worst first (calls 452 and 455 have each ruling)
 
-- **An allowance leaves the price at the first cost line**, before its detail is
-  whole: a job reads cheaper as detail is added (W1; item 6 fails on it).
-- **A slab is measured to the middle of the outside walls** (W2), and **Face does
-  nothing over a drawn plan** (W3): no way of tracing gets rooms and slab both right.
+- **Mended, run by the lead, not judged and not yet on a whole check** (checkpoints;
+  their window demonstrations are not run): an allowance now stands until its detail
+  is whole (W1; call 456; the verify list counts it twice until contract 452A2,
+  built and being run, is in); a slab
+  goes to the outside face of its walls and Face lands on a drawn plan's walls (W2,
+  W3; call 457); a roof priced whole is not asked for again (W5); the PM's budget
+  says "no figure, N lines to price" (W7); 0.10 typed as a markup is answered (W9).
 - **The starter prices a roof by the plane with no waste and no accessories**, and
-  siding, house wrap and subfloor carry no waste (W4, W10).
-- **A roof priced whole is asked for again**, and a hip priced after it buys its cap
-  twice with no word (W5).
+  siding, house wrap and subfloor carry no waste (W4, W10; contract 452B is out).
+- **The first job in the window**: Set scale is hard to find; the Door tool keeps an
+  entry door for a partition; the 3D file and the clash list are not on Export (B1,
+  B3, B5; contract 452E is out). Face over a drawn plan is not yet seen in the
+  window (`facew` is written and not run).
+- **A typed count reads Known on a thing that is Assumed** (W8; contract 452D).
+- **The name is written in more than one place in the code**, and five words of the
+  name of before are still in written files (calls 409, 455; contract 409N).
 - **A bid that is not whole can read as a plain "under"** (W6, call 451): not to be
   shown to a subcontractor or a builder yet. Two of its three holes are mended (call
   453); the rest waits behind the wrong figures (calls 454, 455).
-- **The PM's budget says "none"** over labor lines waiting for a price (W7).
-- **A typed count reads Known on a thing that is Assumed** (W8).
-- **Overhead typed 0.10 is a tenth of a percent, with no word** (W9).
-- **The first job in the window**: Set scale is hard to find; a partition traced over
-  a drawn plan stops short of the wall it meets; the Door tool keeps an entry door
-  for a partition (B1 to B3).
+- **A slab does not follow its walls after it is laid**: a wall measured, replaced or
+  added leaves the slab's figure wrong and Known; a floor is taken as a slab or as
+  framed by a rule that is wrong both ways, and no reply says which; a courtyard
+  reached by a partition is poured over; typed outside dimensions come out 3 in big;
+  the sample house's slab stops at its walls' center lines (the slab judge, call 460;
+  contracts 452C2 and 452C3).
 - **Not judged:** contract 410D's starter rows; 400A's two late mends; the pictures
   of the 58 window demonstrations but `startw` and `firstw`; call 438's four mends.
   410D's three stopped points are not ruled (call 441).
@@ -72,10 +80,15 @@ judged fresh.
   `fieldw`, `startw`, `clashw`, `quietw`, `d5w`), each on its first run.
 - **By the lead, on f6bc88ed (2026-12-21):** the whole check PASS (1,728 tests), the
   commit's check PASS, and each of the 58 window demonstrations has a pass (call 447).
-- **By the lead, on a5f13cc1:** the bid's tests and its demonstration (39 points),
-  `export`, `lists`, the build. The whole check is owed on what follows.
+- **By the lead, on 9c0dd0e5:** the bid's tests and its demonstration (47 points),
+  `export`, `lists`, the build.
+- **By the lead, on 433216cf and 72105b06 (2026-12-24, 25):** the tests of the model
+  (995), the BIM file, the plans, the files and the command line (548) and the window
+  crate (151); the build; `allowance`, `roofwhole`, `d4`, `export`, `slabedge`,
+  `build`, `lists`, `library`; the plain sample's checksums as they were. No window
+  demonstration and no whole check since f6bc88ed: both are owed on one commit.
 - Accepted: contract 400A, the move to the root, the rename (call 447); the pieces of
-  calls 417, 422, 426 and 439. The bid is not accepted. Nothing of call 452 is built.
+  calls 417, 422, 426 and 439. The bid and the mends of call 452 are checkpoints.
 
 ## The release candidate: the thirteen
 

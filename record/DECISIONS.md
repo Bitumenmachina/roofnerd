@@ -21703,3 +21703,90 @@ the plans', the files' and the command line's (548), the window crate's
 the plain sample and its printed estimate as they were; the four gates.
 Not run: `facew` (new), `buildw`, `firstw`, `startw`, `tracew`, `scanw`:
 with the other window demonstrations, on one commit. A checkpoint.
+
+## Call 459: as many agents as the work can take (Patrick, 2026-12-25)
+
+**Patrick:** "Push as many agents as you can we have a Christmas reset
+allotment".
+
+**Read as:** call 187's limit of two agents at a time is lifted while
+this allotment lasts. What limits the count now is the work and the
+machine, not the meter.
+
+**How it is done.** This machine holds two builders and the lead's own
+runs (four cores, one disk). Every other agent is a cloud session of its
+own, on Opus, started from the branch as pushed: it follows the README
+on a clean clone (so each one is also a run of the deliverable's first
+item), does one piece, and sends its report here. A cloud session pushes
+nothing, commits nothing and touches no branch; a piece that changes the
+program comes back as a difference the lead reads, applies and runs
+before it is committed. No real data is in a clone (`refs/` is not in
+the repository), so none reaches a session.
+
+**Sent out first, on 72105b06** (ids in the lead's notes): the 57 window
+demonstrations in four groups, each reading its pictures from named
+seats, the fourth against `docs/VISUAL.md` section G; a judge of the
+slab's edge and tracing (concrete, framer, estimator); a judge of every
+file in and out from the five parties' seats; a veteran estimator's
+first job, cold, from a PDF, by his own hand in the window; a judge of
+every word on every screen. After the next commit: the whole check on a
+clean clone, two judges of the price (estimator, PM), and builders for
+the pieces that do not share files with the two here.
+
+**What it does not change:** one mind does not build and judge the same
+piece; a judge finds and the lead decides; nothing is accepted on a
+report alone; one part is accepted before the next that builds on it.
+What the judges find is sorted by what a person would see wrong (call
+455) before any of it is built.
+
+## Call 460: the slab judge's findings ruled; a floor by its walls stays by its walls (2026-12-25)
+
+`record/research/judgment-452c-slab-1225.md` (a judge in its own cloud
+session, on 72105b06). The outline at the moment a slab is laid held (60
+of 60 houses); what is round it did not. Ruled, by what a person would
+see wrong first:
+
+1. **A floor laid by its walls is its walls' outline for as long as it
+   is by its walls** (findings 1, 2, 8). When a wall of its level is
+   moved, added, removed or replaced, or a wall type's thickness is
+   changed or measured, the floor is worked again, the reply of that
+   change says the floor's old and new area, and the floor is as sure as
+   the least sure of its walls. If the walls no longer enclose it, it
+   keeps its last outline, reads Assumed, and `check` names it and says
+   why. A floor whose outline is itself measured or given by corners is
+   by its corners from then on, and the reply says it no longer follows
+   its walls.
+2. **Which line a floor goes to is a value of the floor, said and
+   settable** (findings 4, 5, 6; replaces call 457's rule): "outside
+   face" (a slab) or "center lines" (a framed floor). The program
+   decides it, Assumed, from the words of the type's name and pricing
+   alone (slab, on grade, concrete, mat, garage floor: outside face;
+   anything else: center lines); thickness and level play no part. The
+   person sets it, Known, when laying or after. Pricing the type later
+   decides an Assumed one again and says so. Every reply and sheet that
+   shows a floor's area says the line in a few words.
+3. **A space closed by walls inside the floor, with no room in it, is
+   said when the floor is laid** (finding 3), with its area, and can be
+   left out as open.
+4. **The outline round a point** (findings 2b, 10): `floor --walls --at`
+   lays the outline that point is in, so a second building or an
+   addition is laid by its walls too; the advice to give corners goes.
+5. Walls that run on past the floor are said (finding 9); "no walls
+   enclose an area" names the two wall ends nearest to closing and the
+   gap (12); `check`'s "reaches past" names the place, not a wall that is
+   not at fault (8); the BIM file's slab on grade is a BASESLAB (17).
+6. **Typed points can be a wall's outside face** (finding 7): the wall
+   verb takes which line its points are on, as Face does in the window,
+   prints each wall's length, and the verb list says which line points
+   are on.
+7. **The sample house's slab is laid by its walls** (finding 11; this
+   reverses call 457's last ruling: the first house anyone opens does
+   not break the owner's rule). It goes with the pieces that move the
+   sample's figures, in their turn.
+8. Listed, not built now: brick drawn as its own wall read as a
+   courtyard (13); the area the walls stand on shown beside rooms (16).
+   The starter's "Slab on grade, 4 in" with no edge form and a fixed
+   depth (15) goes with the starter's rows. A name already in the job
+   shutting the starter out (14): the refusal says to rename it.
+
+Contracts 452C2 (points 1 to 5), 452C3 (points 6 and 8's refusal).
