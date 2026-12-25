@@ -22077,3 +22077,70 @@ the estimate window, the command line, the files written out) and is
 issued when the pieces now in flight are in: they are in the same
 sentences. The name of before in the BIM file and in `show` is contract
 409N, handed back.
+
+## Call 466: the floor by its walls and the wall by its face, judged again (2026-12-25)
+
+A cloud judge put hand-backs 452C2 and 452C3 on its own copy and ran the
+first judge's 18 again, then went on
+(`record/research/judgment-452c2-slab-1225.md`). Of the 18: eleven
+mended, two half, five not (four of them listed in call 460 as later
+pieces). It found twelve more. The two hand-backs go in as checkpoints
+as they are: what they mend holds by hand. What follows is ruled and is
+contract 452C4, built on top of both.
+
+1. **A floor that follows is no surer than the worse of its walls and of
+   how it was laid** (new 1). A guess does not become Known because a
+   wall moved; `set <floor> edge` given as Assumed is Assumed. The fixed
+   rule, broken; first.
+2. **A wall typed by a face holds that face** (new 2). When its
+   thickness is measured the face stays where it was typed and the
+   center line moves: the plan's 40 x 28 stays 40 x 28. The face a wall
+   was typed by is a value of the wall in the saved job (an older job
+   reads as typed by its center line); written to `docs/SPEC.md`.
+3. **That a floor follows its walls, and to which line, is a value of
+   the floor in the saved job**, never read from the words of a source
+   (new 11). Nothing saved with the words is in the field yet: no older
+   reading is kept.
+4. **An area that rests on a line guessed from a word is Assumed** (new
+   9), and the verify list asks which line; `set <floor> edge … --status
+   Known` answers it. A floor whose name or pricing says slab is to the
+   outside by Patrick's rule (call 455) and is not a guess.
+5. **The words that say slab are the trade's** (new 8): SOG, S.O.G.,
+   conc., flatwork, monolithic, basement floor, garage floor, garage. A
+   name that says joists, beams, framed, wood floor or "non-slab" is a
+   framed floor whatever else it says. A slab by any of these names is
+   BASESLAB on the lowest level (old 17).
+6. **A slab assembly applied to the floor itself moves it to the
+   outside as one on its type does**, and says so (new 6).
+7. **What is said when a floor is laid is said when it follows** (new 3,
+   7, 12): another outline with no floor; a space with no room taken
+   into the floor (with or without rooms on the level); walls that run
+   on past it. Each is in the reply and in `check`, once.
+8. **Walls that part in two** (new 3): the floor keeps the outline that
+   holds the point it was laid at, the larger where it has none, and
+   says the other has no floor.
+9. **An opening left in a floor is held by its point** (new 5): walls
+   that close around the point again open it again, and it is said.
+10. **Two floors by their walls on one level** (new 4, 10): outlines
+    that share only the corners of their outside faces are not the same
+    ground: both are laid, and the overlap, less than the walls are
+    thick, is said and in neither twice. A floor laid `--at` a point in
+    a space another floor by its walls covers, with a wall between,
+    takes that space: each goes to the center line of the wall they
+    share and to the outside face elsewhere, and the first says what it
+    gave up. Walls of another closed ring are not "a wall is missing".
+11. **Small** (new 12, old 14): `--points` takes feet and inches as
+    every length does; `try … wall` takes `--face` and `--side`;
+    `rename` takes a type and an assembly; a floor's reply says when its
+    figure is Assumed; one move says the floor once; the BIM file read
+    back brings in a slab with an opening.
+12. On 452C3's three questions: `--side` is the side of the typed
+    points the walls lie on (as built; the verb list says it so); Known
+    points on a type whose thickness is Assumed give an Assumed line
+    (right: flag, never fabricate); a run by a face that ends on its
+    first point is closed (right).
+
+Not in 452C4 and still owed, from call 460: brick as a wall of its own
+(old 13), a 6 in slab priced by a 4 in assembly (old 15), rooms (old
+16), and the samples' slabs laid by their walls with the sample saying
+so (old 11): the samples move once, with their checksums, in one piece.
