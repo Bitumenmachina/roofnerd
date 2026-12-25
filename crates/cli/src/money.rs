@@ -718,23 +718,54 @@ fn no_price_said(job: &mut buildos_world::Job) -> Option<String> {
     })
 }
 
-/// `buildos proposal <job>`: the homeowner's page, printed.
+/// The words of a command less `--good-until <date>`, and the date where one is given (call 463).
+pub(super) fn with_good_until(args: &[String]) -> Result<(Vec<String>, Option<String>), String> {
+    let (mut plain, mut date) = (Vec::new(), None);
+    let mut rest = args.iter();
+    while let Some(a) = rest.next() {
+        if a != "--good-until" {
+            plain.push(a.clone());
+        } else if date.replace(rest.next().ok_or("--good-until needs a date after it: 2027-01-31")?.clone()).is_some() {
+            return Err("--good-until is given twice".into());
+        }
+    }
+    Ok((plain, date))
+}
+
+/// The proposal of a job as it stands today, good until the date where one is given.
+fn proposed(job: &mut buildos_world::Job, date: Option<&str>) -> Result<buildos_world::owner::Proposal, String> {
+    let mut page = buildos_world::owner::proposal(job, &buildos_world::job::now());
+    if let Some(d) = date {
+        page.good_until(d)?;
+    }
+    Ok(page)
+}
+
+/// What is said when no date is given: a homeowner's page carries no blank.
+pub(super) const NO_DATE: &str = "\"Price good until\" is left off: no date given (--good-until 2027-01-31)";
+
+/// `buildos proposal <job> [--good-until <date>]`: the homeowner's page, printed.
 pub(super) fn proposal(args: &[String]) -> Result<(), String> {
-    let [_, path] = args else {
-        return Err(format!("proposal takes the job's file and nothing else: {WORD} proposal <job>"));
+    let (args, date) = with_good_until(args)?;
+    let [_, path] = args.as_slice() else {
+        return Err(format!("proposal takes the job's file, and the date the price is good until: {WORD} proposal <job> [--good-until 2027-01-31]"));
     };
     let (mut job, _) = read(path)?;
-    let page = buildos_world::owner::proposal(&mut job, &buildos_world::job::now());
+    let page = proposed(&mut job, date.as_deref())?;
     let _ = std::io::stdout().write_all(page.text().as_bytes());
     if let Some(why) = no_price_said(&mut job) {
         eprintln!("{why}");
+    }
+    if date.is_none() {
+        eprintln!("{NO_DATE}");
     }
     Ok(())
 }
 
 /// `buildos export owner <job> <file.pdf>`: the same page as a PDF.
 pub(super) fn export_owner(args: &[String]) -> Result<(), String> {
-    let [_, _, path, out] = args else {
+    let (args, date) = with_good_until(args)?;
+    let [_, _, path, out] = args.as_slice() else {
         return Err(format!("export owner takes the job's file and the PDF to write: {WORD} export owner <job> <file.pdf>"));
     };
     if !out.to_ascii_lowercase().ends_with(".pdf") {
@@ -752,15 +783,18 @@ pub(super) fn export_owner(args: &[String]) -> Result<(), String> {
         Err(_) => false,
     };
     let (mut job, _) = read(path)?;
-    let page = buildos_world::owner::proposal(&mut job, &buildos_world::job::now());
+    let page = proposed(&mut job, date.as_deref())?;
     let drawn = page.drawing();
     std::fs::write(out, page.pdf()).map_err(|e| format!("cannot write {out}: {e}"))?;
     if over {
         say!("wrote over the PDF that was there");
     }
-    say!("wrote {out}: the homeowner's page, {}", page.price.map_or_else(|| "with no Contract price".to_string(), |x| format!("Contract price {}", view::money(x))));
+    say!("wrote {out}: the homeowner's page, {}", page.price.map_or_else(|| "with no price".to_string(), |x| format!("Price {}", view::money(x))));
     if let Some(why) = no_price_said(&mut job) {
         say!("  {why}");
+    }
+    if date.is_none() {
+        say!("  {NO_DATE}");
     }
     if !drawn.unlettered.is_empty() {
         let mut letters: Vec<String> = drawn.unlettered.iter().map(|(c, p)| format!("{c} as {}", p.unwrap_or('?'))).collect();

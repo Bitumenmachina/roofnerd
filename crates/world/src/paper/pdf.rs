@@ -90,6 +90,13 @@ pub fn pdf(pages: &[Drawing]) -> Vec<u8> {
 
 /// The same, with its own title and subject in the file's information (none when both are empty).
 pub fn pdf_titled(pages: &[Drawing], title: &str, subject: &str) -> Vec<u8> {
+    let pages: Vec<(f32, f32, String)> = pages.iter().map(|d| (d.width, d.height, contents(d))).collect();
+    document(&pages, &[], title, subject, Some(text_string(NAME)))
+}
+
+/// The file itself: each page's size and content stream, the standard faces its text is set in (`/F1`, `/F2` in the
+/// order given; none for line work), and the information a reader shows.
+pub(crate) fn document(pages: &[(f32, f32, String)], faces: &[&str], title: &str, subject: &str, producer: Option<String>) -> Vec<u8> {
     let mut out: Vec<u8> = b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n".to_vec();
     let mut offsets = vec![0usize; 3];
     let object = |out: &mut Vec<u8>, offsets: &mut Vec<usize>, n: usize, dict: &str, stream: Option<&[u8]>| {
@@ -110,14 +117,22 @@ pub fn pdf_titled(pages: &[Drawing], title: &str, subject: &str) -> Vec<u8> {
     // 1 the catalog, 2 the page tree; then a page and its contents, page by page.
     let mut kids = Vec::new();
     let mut next = 3;
-    for d in pages {
+    // The faces are written after the pages, so their numbers are known from how many pages there are.
+    let first_face = 3 + 2 * pages.len();
+    let fonts: Vec<String> = (0..faces.len()).map(|i| format!("/F{} {} 0 R", i + 1, first_face + i)).collect();
+    let resources = if fonts.is_empty() { String::new() } else { format!(" /Font << {} >>", fonts.join(" ")) };
+    for (width, height, content) in pages {
         let (page, stream) = (next, next + 1);
         next = stream + 1;
         kids.push(format!("{page} 0 R"));
-        let dict = format!("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {:.3} {:.3}] /Resources << >> /Contents {stream} 0 R >>", d.width, d.height);
+        let dict = format!("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {width:.3} {height:.3}] /Resources <<{resources} >> /Contents {stream} 0 R >>");
         object(&mut out, &mut offsets, page, &dict, None);
-        let body = deflate(contents(d).as_bytes());
+        let body = deflate(content.as_bytes());
         object(&mut out, &mut offsets, stream, &format!("<< /Length {} /Filter /FlateDecode >>", body.len()), Some(&body));
+    }
+    for face in faces {
+        object(&mut out, &mut offsets, next, &format!("<< /Type /Font /Subtype /Type1 /BaseFont /{face} /Encoding /WinAnsiEncoding >>"), None);
+        next += 1;
     }
     object(&mut out, &mut offsets, 1, "<< /Type /Catalog /Pages 2 0 R >>", None);
     object(&mut out, &mut offsets, 2, &format!("<< /Type /Pages /Kids [{}] /Count {} >>", kids.join(" "), kids.len()), None);
@@ -126,7 +141,8 @@ pub fn pdf_titled(pages: &[Drawing], title: &str, subject: &str) -> Vec<u8> {
     } else {
         let n = next;
         next += 1;
-        object(&mut out, &mut offsets, n, &format!("<< /Title {} /Subject {} /Producer {} >>", text_string(title), text_string(subject), text_string(NAME)), None);
+        let producer = producer.map_or_else(String::new, |p| format!(" /Producer {p}"));
+        object(&mut out, &mut offsets, n, &format!("<< /Title {} /Subject {}{producer} >>", text_string(title), text_string(subject)), None);
         Some(n)
     };
     let start = out.len();

@@ -45,7 +45,8 @@ async function one(browser, size, who) {
     await page.mouse.dblclick(box.x, box.y); await page.waitForTimeout(150); const back = await counted(page, before, await shot());
     check('b4', turned.differ > 0.05 && back.differ < 0.02, `${who}, ${size}: a drag turns it (${(turned.differ * 100).toFixed(1)} % differs), a double tap brings it back (${(back.differ * 100).toFixed(1)} %)`);
   }
-  if (who !== 'supplier') {
+  // The homeowner's page has no row of a thing: the builder's list to verify is not on it (call 469 point 3).
+  if (who !== 'supplier' && who !== 'owner') {
     const row = page.locator('[data-row][data-at]:not([data-at=""])').filter({ hasText: who === 'subcontractor' ? 'Piping' : who === 'pm' ? 'heat pump' : 'air handler' }).first();
     await row.evaluate((r) => { for (let d = r.closest('details'); d; d = d.parentElement.closest('details')) d.open = true; });
     await row.scrollIntoViewIfNeeded(); await row.click(); await page.waitForTimeout(150); await still(page);

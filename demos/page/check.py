@@ -87,7 +87,8 @@ got = [r for r in rows("architect", "drawn", "what", "sure") if r[0].startswith(
 check("p4", got == [("wall 1", "Assumed"), ("wall 2", "Known")], "the architect's list: %s" % got)
 for who in ("architect", "owner"):
     got = rows(who, "verify", "what", "figure", "where")
-    check("p4" if who == "architect" else "p5", got == [("wall 1", "", "Main")], "to verify, the %s: %s" % (who, got))
+    # Call 469 point 3: the list to verify is the builder's; the homeowner is given how many things and the dollars on them.
+    check("p4" if who == "architect" else "p5", got == ([("wall 1", "", "Main")] if who == "architect" else []), "to verify, the %s: %s" % (who, got))
 got = rows("owner", "price", "what", "figure", "sure")
 check("p5", got == [("Price", "$1,966.02", "Assumed")], "the owner's price: %s" % got)
 check("p5", "1 wall" in page["owner"].text(), "it says nothing is priced on 1 wall")
@@ -135,7 +136,8 @@ verify = table("vif", "Done")
 row_for_row("pm", "verify", verify, lambda r, s: r.get("what") == s["What"] and r.get("where", "") == s["Where"] and r.get("note") == s["What to do"] and r.get("figure") == s["Riding on it"])
 order = [r.get("what") for r in hp["pm"].of("verify")]
 check("s1", order == [s["What"] for s in verify], "the PM's list to verify is in the order of its dollars")
-for who in ("architect", "owner"):
+check("s1", not hp["owner"].of("verify"), "the owner's page has no row of the builder's list to verify")
+for who in ("architect",):
     row_for_row(who, "verify", verify, lambda r, s: r.get("what") == s["What"] and r.get("where", "") == s["Where"] and r.get("note") == s["What to do"] and not r.get("figure"))
 price = re.search(r"^\s*PRICE\s+(\S+)", open(T + "/h-estimate.txt").read(), re.M).group(1)
 got = [r.get("figure") for r in hp["owner"].of("price")]
@@ -158,14 +160,16 @@ for who in ("supplier", "subcontractor", "architect", "owner"):
         own = {float(s["Quantity"]) for s in table(who, "What to quote" if who == "supplier" else "Ref") if re.fullmatch(r"[\d.]+", s["Quantity"])}
     drawn = {float(n.replace(",", "")) for r in hp[who].of("drawn") for n in numbers(r.get("size", ""))}
     listed = {float(n.replace(",", "")) for r in hp[who].of("verify") for n in numbers(r.get("note", "") + " " + r.get("what", ""))}
-    if who == "owner": own.add(float(price[1:].replace(",", "")))
+    # The homeowner's dollars are the proposal's own, and no others: the price, the parts, the allowances, what rests on the checks.
+    proposal = re.findall(r"\$\s?\d[\d,.]*", open(T + "/h-proposal.txt").read())
+    if who == "owner": own |= {float(d[1:].strip().replace(",", "")) for d in proposal}
     look = {x for x in money if x != int(x)}
     both = {x for x in look if any(abs(round(o, 2) - round(x, 2)) < 1e-9 for o in own | drawn | listed)}
     all_of = numbers(everything(house[who]))
     seen = sorted(x for x in look - both if ways(x) & all_of)
     check("s2", bool(house[who]) and len(look - both) > 100 and not seen, "the %s's file: %d of the builder's figures looked for, none found%s (%d more are also a quantity or a size on that sheet: %s)" % (who, len(look - both), ", but %s" % seen[:8] if seen else "", len(both), sorted(both)[:6]))
     dollars = re.findall(r"\$\s?\d[\d,.]*", hp[who].text())
-    check("s2", dollars == ([price] if who == "owner" else []), "dollars read on the %s's page: %s" % (who, dollars))
+    check("s2", dollars == (proposal if who == "owner" else []), "dollars read on the %s's page: %s" % (who, dollars))
 
 real = open(T + "/h.glb", "rb").read()
 for who, text in house.items():

@@ -48,6 +48,7 @@ for who in owner architect supplier subcontractor pm; do page "$T/h.json" "$T/h-
 for l in estimate supplier subcontractor pm vif; do "$P" export $l "$T/h.json" "$T/h-$l.csv" >/dev/null; done
 "$P" export gltf "$T/h.json" "$T/h.glb" >/dev/null
 "$P" estimate "$T/h.json" > "$T/h-estimate.txt"
+"$P" proposal "$T/h.json" > "$T/h-proposal.txt" 2>/dev/null
 [ "$SUM" = 945f47204b9a39b0 ] && [ "$(sha256sum "$T/h.json" | cut -c1-16)" = "$SUM" ] && echo "PASS s5: the job is 945f47204b9a39b0 before and after" || bad "s5: the job moved"
 
 "$P" new "$T/words.json" 'Shed </script><img src=x onerror=alert(1)> & Co' >/dev/null

@@ -98,7 +98,8 @@ fn no_figure_of_the_builders_own_is_on_the_page_or_in_the_pdf() {
             assert!(!on.is_empty() && on.is_subset(&own), "on the page and none of its own: {:?}", on.difference(&own).collect::<Vec<_>>());
             let shown: Vec<&String> = on.intersection(&builders).collect();
             assert!(shown.is_empty(), "the builder's figures on the page: {shown:?}\n{text}");
-            let lower = text.to_lowercase();
+            // The one sentence that names them: how allowances are said, by AIA A201 3.8.2.2 (call 469 point 4).
+            let lower = text.replace("Overhead and profit are in the price, not in the allowances", "").to_lowercase();
             for word in ["overhead", "profit", "markup", "cost", "quantity", "labor", "division", "unknown"] {
                 assert!(!lower.contains(word), "{word:?} is on the page:\n{text}");
             }
@@ -179,5 +180,79 @@ fn a_price_of_allowances_alone_is_one_row_and_what_is_not_priced_is_counted() {
     assert!(!text.contains("covers everything"), "{text}");
     // An eave and a rake are one word to a homeowner, and one count.
     let edges = of(&mut job, Kind::Eave).len() + of(&mut job, Kind::Rake).len();
-    assert!(edges > 1 && text.contains(&format!("{edges} roof edges are drawn and not priced")), "{text}");
+    // The roof is the roof to a homeowner: its slopes and edges are not counted to them (call 469 point 3).
+    assert!(edges > 1 && text.contains("The roof is drawn and not priced") && !text.contains("roof edge") && !text.contains("roof slope"), "{text}");
+}
+
+/// What a page's content streams set as text: each run with its face, from the file as written.
+fn set_in(pdf: &[u8]) -> Vec<(String, String)> {
+    use std::io::Read as _;
+    let mut runs = Vec::new();
+    let mut rest = pdf;
+    let find = |hay: &[u8], needle: &[u8]| hay.windows(needle.len()).position(|w| w == needle);
+    while let Some(at) = find(rest, b"stream\n") {
+        rest = &rest[at + 7..];
+        let end = find(rest, b"\nendstream").unwrap();
+        let mut s = String::new();
+        flate2::read::ZlibDecoder::new(&rest[..end]).read_to_string(&mut s).unwrap();
+        rest = &rest[end + 10..];
+        for line in s.lines().filter(|l| l.starts_with("BT ")) {
+            let hex = &line[line.find('<').unwrap() + 1..line.find('>').unwrap()];
+            let text = (0..hex.len() / 2).map(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).unwrap() as char).collect();
+            runs.push((line.split(' ').nth(1).unwrap().to_string(), text));
+        }
+    }
+    runs
+}
+
+#[test]
+fn the_pdf_is_lettering_a_reader_can_search_in_a_face_every_reader_has() {
+    let mut job = marked_up(sample::house_priced(), "9", "7");
+    let p = proposal(&mut job, DAY);
+    let bytes = p.pdf();
+    let file = String::from_utf8_lossy(&bytes);
+    assert!(file.contains("/BaseFont /Helvetica ") && file.contains("/BaseFont /Helvetica-Bold ") && !file.contains("/FontFile"));
+    let runs = set_in(&bytes);
+    let price = view::money(p.price.unwrap());
+    // Mixed case, as written; the price in the bold face, and that it is not firm set in the bold face too.
+    assert!(runs.iter().any(|(face, t)| face == "/F2" && *t == price), "{runs:?}");
+    assert!(p.text().contains("Not firm yet") == runs.iter().any(|(face, t)| face == "/F2" && t.starts_with("Not firm yet")), "{runs:?}");
+    assert!(runs.iter().any(|(_, t)| t == "The work, by part"), "{runs:?}");
+}
+
+#[test]
+fn the_web_page_says_the_proposals_words_in_their_order() {
+    let mut job = marked_up(sample::house_priced(), "9", "7");
+    let mut p = proposal(&mut job, DAY);
+    p.good_until("2027-01-31").unwrap();
+    let web = page::page_good_until(&mut job, page::Party::Owner, None, Err("none"), DAY, Some("2027-01-31")).unwrap().html;
+    let body = &web[web.find("<main>").unwrap()..web.find("<footer>").unwrap()];
+    let mut said = String::new();
+    let mut in_tag = false;
+    for c in body.chars() {
+        match c {
+            '<' => in_tag = true,
+            '>' => {
+                in_tag = false;
+                said.push(' ');
+            }
+            c if !in_tag => said.push(c),
+            _ => {}
+        }
+    }
+    let words = |t: &str| t.split_whitespace().filter(|w| !w.starts_with("---")).map(str::to_string).collect::<Vec<_>>();
+    // The title and the day are the page's head; the rest is the body, word for word.
+    let printed: Vec<String> = words(&p.text().lines().filter(|l| !l.is_empty()).skip(2).collect::<Vec<_>>().join("\n"));
+    assert_eq!(words(&said), printed);
+}
+
+#[test]
+fn a_date_is_said_only_when_it_is_given_and_is_a_date() {
+    let mut p = proposal(&mut marked_up(sample::house_priced(), "9", "7"), DAY);
+    assert!(!p.text().contains("good until"));
+    for no in ["", "soon", "2027-02-29", "2027-13-01", "2027-04-31", "31/01/2027", "2027-1-0", "+2027-01-31"] {
+        assert!(p.good_until(no).is_err(), "{no:?} was taken");
+    }
+    p.good_until("2028-02-29").unwrap();
+    assert!(p.text().contains("Price good until February 29, 2028"));
 }

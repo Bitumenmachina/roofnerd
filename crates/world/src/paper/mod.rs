@@ -30,6 +30,7 @@ pub mod pdf;
 pub mod pen;
 pub mod size;
 pub mod strings;
+pub mod typed;
 
 /// A colour, 0 to 255 each of red, green and blue.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

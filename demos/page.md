@@ -34,9 +34,10 @@ Wall 2 is 10 ft by 9 ft, every value Known, and nothing is priced on it.
   cost 1,624.95; to verify: wall 1, with 1,624.95 riding on it.
 - **p4 the architect's page**: wall 1 Assumed, wall 2 Known; to verify: wall 1,
   no dollars.
-- **p5 the owner's page**: Price $1,966.02, Assumed; that nothing is priced on 1 wall; to
-  verify: wall 1, by place and with no dollars (what rides on a thing is the builder's
-  cost of it, before overhead and profit).
+- **p5 the owner's page**: what `buildos proposal` says of the job (call 469 point 3,
+  `demos/proposal.md`): Price $1,966.02, Assumed; that nothing is priced on 1 wall; how many
+  things are still to be checked and the dollars of the price on them; no row of the
+  builder's list to verify.
 - **p6 no figure of the builder's**: none of 6.13, 61.10, 1.37, 1,103.40, 274.95, 246.60,
   4.5, 1,624.95, 178.74, 162.33, 1,803.69 is in the yard's, the subcontractor's, the
   architect's or the owner's file, written with or without the comma or its last zeros;

@@ -1,21 +1,28 @@
-//! The homeowner's page: one page with the Contract price, the work by part, the allowances, what is not
-//! included, what is still to be checked on site and how long the price is good (contract 461H; the words and
-//! what published practice puts on such a page: `record/research/survey-homeowner-page-1225.md`).
+//! The homeowner's page: one page with the Price, the work by part, what is theirs to decide (each allowance, each
+//! thing drawn and not priced), what is still to be checked on site and how long the price is good (contract 461H;
+//! `record/research/survey-homeowner-page-1225.md`; calls 463 and 469). **It is one content**: the printed page
+//! (`text`), the PDF (`pdf`) and the web page (`page::page`) are all made from `rows` and say the same, word for word.
 //!
 //! It is a reading of the one estimate, as the three lenses of `export` are, and works out nothing of the
 //! estimate again: the price, the divisions, the allowances and what is left out are `view::estimate`'s, what
 //! nothing is priced on is `view::pricing`'s, and what is to check is `vif::vif`'s. The one thing worked here is
 //! how the overhead and the profit are folded into the parts (`share_out`). No cost, quantity, unit cost,
-//! overhead or profit is on the page.
+//! overhead or profit figure is on the page.
 
 use crate::components::{Allowance, Division, Markup};
-use crate::paper::{font, letters, pdf, Drawing, FAINT, INK};
+use crate::paper::{typed, Drawing, FAINT, INK};
 use crate::value::Status;
 use crate::{file, view, vif, Job, JobInfo, Kind};
 
 /// What stands where the estimate can give no figure. Never $0.00.
 const NO_PRICE: &str = "no price yet";
-const CONTRACT_PRICE: &str = "Contract price";
+/// Not "Contract price": there is no contract yet (call 469 point 3).
+const PRICE: &str = "Price";
+const NOT_FIRM: &str = "Not firm yet: some figures in it are assumed";
+/// AIA A201-2017, section 3.8.2.2: unless the contract documents say otherwise, the contractor's overhead and profit
+/// are in the Contract Sum and not in the allowances. The labor an allowance holds is the builder's to say, so the page
+/// says nothing of it. It is true of this arithmetic: no share of either is folded into an allowance (`share_out`).
+const ALLOWANCE_TERMS: &str = "Overhead and profit are in the price, not in the allowances";
 
 /// One part of the work. No amount: none of it is priced, or the job has no price yet.
 #[derive(Clone, Debug, PartialEq)]
@@ -24,7 +31,7 @@ pub struct Part {
     pub amount: Option<f64>,
 }
 
-/// The page, as figures and counts. `text` and `drawing` are the same rows, printed and lettered.
+/// The page, as figures and counts. `text`, `drawing` and the web page are the same rows.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Proposal {
     pub title: String,
@@ -37,8 +44,10 @@ pub struct Proposal {
     pub waiting: Vec<(&'static str, usize)>,
     /// The parts, in the sixteen's order, then what is in none of them, then the allowances. They add up to the price.
     pub parts: Vec<Part>,
-    /// Each allowance that stands, by its thing's name, at the figure the estimate carries.
+    /// Each allowance that stands, by what it buys, at the figure the estimate carries.
     pub allowances: Vec<(String, Option<f64>)>,
+    /// The thing each of those is on, by path, in the same order.
+    pub allowance_at: Vec<String>,
     /// What is drawn and has nothing priced on it, and what is drawn with every line of it switched off, in words.
     pub not_priced: Vec<String>,
     pub switched_off: Vec<String>,
@@ -47,6 +56,8 @@ pub struct Proposal {
     pub riding: Option<f64>,
     /// Whether it could be worked out that what is drawn fits together.
     pub fit_checked: bool,
+    /// How long the price is good, as it is read, when a date was given (`good_until`). No date, no line.
+    pub good_until: Option<String>,
 }
 
 /// A division as a homeowner reads it.
@@ -96,17 +107,52 @@ fn so_many_drawn(kind: Kind, n: usize) -> String {
     format!("{n} {}", if n == 1 { one } else { many })
 }
 
-/// Counts by kind, in words; two kinds a homeowner calls by one name are one count.
-fn drawn_said(counts: &[(Kind, usize)]) -> Vec<String> {
+/// What a homeowner calls the roof: its planes and edges are not counted to them (call 469 point 3).
+fn of_the_roof(kind: Kind) -> bool {
+    matches!(kind, Kind::Roof | Kind::RoofPlane | Kind::LowSlopeArea | Kind::Eave | Kind::Rake | Kind::Hip | Kind::Ridge | Kind::PitchBreak | Kind::Valley | Kind::Headwall)
+}
+
+/// Counts by kind, in words; two kinds a homeowner calls by one name are one count, and the roof is the roof, or
+/// part of it where some of it is priced.
+fn drawn_said(counts: &[(Kind, usize)], part_of_roof: bool) -> Vec<String> {
     let mut by_word: Vec<(String, Kind, usize)> = Vec::new();
     for &(kind, n) in counts {
-        let word = so_many_drawn(kind, 1);
+        let word = if of_the_roof(kind) { "roof".to_string() } else { so_many_drawn(kind, 1) };
         match by_word.iter_mut().find(|w| w.0 == word) {
             Some(w) => w.2 += n,
             None => by_word.push((word, kind, n)),
         }
     }
-    by_word.into_iter().map(|(_, kind, n)| so_many_drawn(kind, n)).collect()
+    let roof = if part_of_roof { "Part of the roof" } else { "The roof" };
+    by_word.into_iter().map(|(_, kind, n)| if of_the_roof(kind) { roof.to_string() } else { so_many_drawn(kind, n) }).collect()
+}
+
+/// What each allowance buys, in words: its thing's type where the type's name says what it is ("Wood floor"), with
+/// the kind before it where it does not ("Floor, Tile"); a thing with no type, by the name it was given, or its kind.
+/// Two that read alike are told apart by their things' names.
+fn what_each_buys(job: &mut Job, on: &[(String, String)]) -> Vec<String> {
+    let elements = view::elements(job);
+    let mut said: Vec<String> = on
+        .iter()
+        .map(|(path, name)| {
+            let Some(e) = elements.iter().find(|e| &e.path == path) else { return capital(name) };
+            let kind = e.kind.said();
+            let of_type = e.rows.iter().find(|r| r.label == "type" && r.text != "unknown").map(|r| r.text.rsplit_once(" (").map_or(r.text.clone(), |(t, _)| t.to_string()));
+            match of_type {
+                Some(t) if t.to_lowercase().contains(kind) => capital(&t),
+                Some(t) => format!("{}, {t}", capital(kind)),
+                None if name.strip_prefix(kind).is_some_and(|n| n.trim().parse::<usize>().is_ok()) => capital(kind),
+                None => capital(name),
+            }
+        })
+        .collect();
+    let twice: Vec<bool> = said.iter().map(|s| said.iter().filter(|x| *x == s).count() > 1).collect();
+    for ((s, twice), (_, name)) in said.iter_mut().zip(twice).zip(on) {
+        if twice {
+            *s = format!("{s} ({name})");
+        }
+    }
+    said
 }
 
 /// `total` shared out in proportion to `costs`, to the cent: each share is `total` x its cost / the costs together,
@@ -200,6 +246,13 @@ pub fn proposal(job: &mut Job, day: &str) -> Proposal {
     let markup_assumed = est.markup.as_ref().is_some_and(|m: &Markup| m.overhead.status != Status::Known || m.profit.status != Status::Known);
     let assumed = est.price.status != Status::Known && (est.job_cost.left_out.is_empty() || est.job_cost.assumed != 0.0 || markup_assumed);
 
+    // Some of the roof is priced where a thing of it carries an allowance or a line that is on, or where some of it
+    // is unpriced and some switched off: then neither is "the roof" whole.
+    let roof_in = |list: &[(Kind, usize)]| list.iter().any(|k| of_the_roof(k.0));
+    let part_of_roof = pricing.elements.iter().any(|e| of_the_roof(e.kind) && (e.allowance.is_some() || !e.all_off)) || (roof_in(&pricing.not_priced) && roof_in(&off));
+    let on: Vec<(String, String)> = est.allowance_on.iter().map(|(path, name, _)| (path.clone(), name.clone())).collect();
+    let buys = what_each_buys(job, &on);
+
     // No more of the price can rest on the checks than there is of it.
     let riding = match (price, carried, checks.riding) {
         (Some(p), Some(c), Some(r)) => Some(riding_in_the_price(job, r, &est, c, priced.iter().sum()).min(p)),
@@ -212,12 +265,14 @@ pub fn proposal(job: &mut Job, day: &str) -> Proposal {
         assumed,
         waiting,
         parts,
-        allowances: est.allowance_on.iter().map(|(_, name, d)| (capital(name), d.value)).collect(),
-        not_priced: drawn_said(&pricing.not_priced),
-        switched_off: drawn_said(&off),
+        allowances: buys.into_iter().zip(&est.allowance_on).map(|(what, (_, _, d))| (what, d.value)).collect(),
+        allowance_at: on.into_iter().map(|(path, _)| path).collect(),
+        not_priced: drawn_said(&pricing.not_priced, part_of_roof),
+        switched_off: drawn_said(&off, part_of_roof),
         to_check: checks.questions.len(),
         riding,
         fit_checked: checks.clashes_not_tested.is_none(),
+        good_until: None,
     }
 }
 
@@ -237,21 +292,41 @@ fn day_said(day: &str) -> String {
     }
 }
 
+/// A day given as 2027-01-31 that is one: the month has that many days.
+fn a_day(date: &str) -> bool {
+    let n: Vec<&str> = date.split('-').collect();
+    let [y, m, d] = n.as_slice() else { return false };
+    if y.len() != 4 || m.len() > 2 || d.len() > 2 || !n.iter().all(|p| p.bytes().all(|b| b.is_ascii_digit())) {
+        return false;
+    }
+    let (Ok(y), Ok(m), Ok(d)) = (y.parse::<u32>(), m.parse::<u32>(), d.parse::<u32>()) else { return false };
+    let leap = y % 4 == 0 && (y % 100 != 0 || y % 400 == 0);
+    let days = match m {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 => 28 + u32::from(leap),
+        _ => 0,
+    };
+    d >= 1 && d <= days
+}
+
 /// One row of the page.
-enum Row {
+pub(crate) enum Row {
     Title(String),
-    /// Under the title or a figure: small.
-    Small(String),
-    /// The Contract price at the head of the page.
+    /// The day it is made.
+    Day(String),
+    /// The Price at the head of the page.
     Price(String),
+    /// That the price is not firm: set as plainly as the price.
+    NotFirm(&'static str),
     Heading(&'static str),
-    /// A name with its amount at the right.
-    Amount(String, String),
+    /// A name with its amount at the right, and the thing it is on where it is on one.
+    Amount(String, String, Option<String>),
     /// The last of a list of amounts, under a rule.
     Total(&'static str, String),
     Line(String),
-    /// A name with a blank to write in.
-    Blank(&'static str),
+    /// How long the price is good, apart from what stands above it.
+    GoodUntil(String),
 }
 
 impl Proposal {
@@ -260,18 +335,26 @@ impl Proposal {
     pub fn not_firm(&self) -> Option<&'static str> {
         self.price?;
         if self.assumed {
-            return Some("Not firm yet: some figures in it are assumed");
+            return Some(NOT_FIRM);
         }
         self.riding.is_some_and(|x| x > 0.0).then_some("Not firm yet: part of it is still to be checked on site")
     }
 
+    /// Say how long the price is good: a day written 2027-01-31.
+    pub fn good_until(&mut self, date: &str) -> Result<(), String> {
+        if !a_day(date) {
+            return Err(format!("{date:?} is no date: write it as 2027-01-31"));
+        }
+        self.good_until = Some(day_said(date));
+        Ok(())
+    }
+
     /// The page, row by row: the one place its words are put together.
-    fn rows(&self) -> Vec<Row> {
+    pub(crate) fn rows(&self) -> Vec<Row> {
         let money = |x: Option<f64>| x.map_or_else(|| NO_PRICE.to_string(), view::money);
-        let of_these = |n: usize| if n == 1 { "is" } else { "are" };
-        let mut rows = vec![Row::Title(self.title.clone()), Row::Small(self.day.clone()), Row::Price(money(self.price))];
+        let mut rows = vec![Row::Title(self.title.clone()), Row::Day(self.day.clone()), Row::Price(money(self.price))];
         if let Some(said) = self.not_firm() {
-            rows.push(Row::Small(said.into()));
+            rows.push(Row::NotFirm(said));
         }
         let n: usize = self.waiting.iter().map(|w| w.1).sum();
         if n > 0 {
@@ -279,32 +362,34 @@ impl Proposal {
                 [(name, _)] => name.to_string(),
                 many => many.iter().map(|(name, n)| format!("{name} {n}")).collect::<Vec<_>>().join("; "),
             };
-            rows.push(Row::Small(match self.price {
+            rows.push(Row::Line(match self.price {
                 Some(_) => format!("It leaves out {} of work with no price yet: {whose}", if n == 1 { "1 item".to_string() } else { format!("{n} items") }),
                 None => format!("{} of work {} no price yet: {whose}", if n == 1 { "1 item".to_string() } else { format!("{n} items") }, if n == 1 { "has" } else { "have" }),
             }));
         }
         if !self.parts.is_empty() {
             rows.push(Row::Heading("The work, by part"));
-            rows.extend(self.parts.iter().map(|p| Row::Amount(p.name.to_string(), money(p.amount))));
-            rows.push(Row::Total(CONTRACT_PRICE, money(self.price)));
+            rows.extend(self.parts.iter().map(|p| Row::Amount(p.name.to_string(), money(p.amount), None)));
+            rows.push(Row::Total(PRICE, money(self.price)));
         }
-        if !self.allowances.is_empty() {
-            rows.push(Row::Heading("Allowances in this price"));
-            rows.extend(self.allowances.iter().map(|(name, x)| Row::Amount(name.clone(), money(*x))));
-        }
-        let mut left: Vec<String> = Vec::new();
-        for (list, why) in [(&self.not_priced, "drawn and not priced"), (&self.switched_off, "drawn and left out of this price")] {
-            left.extend(list.iter().map(|said| format!("{said} {} {why}", of_these(if said.starts_with("1 ") { 1 } else { 2 }))));
+        let said = |list: &[String], why: &str| -> Vec<Row> { list.iter().map(|s| Row::Line(format!("{s} {} {why}", if s.starts_with("1 ") || s.ends_with("the roof") || s == "The roof" { "is" } else { "are" }))).collect() };
+        if !self.allowances.is_empty() || !self.not_priced.is_empty() {
+            rows.push(Row::Heading("Yours to decide"));
+            let at = self.allowance_at.iter().map(Some).chain(std::iter::repeat(None));
+            rows.extend(self.allowances.iter().zip(at).map(|((what, x), at)| Row::Amount(format!("Allowance: {what}"), money(*x), at.cloned())));
+            if !self.allowances.is_empty() && self.price.is_some() {
+                rows.push(Row::Line(ALLOWANCE_TERMS.into()));
+            }
+            rows.extend(said(&self.not_priced, "drawn and not priced"));
         }
         // That it covers everything is said only of a price that is there and leaves nothing out.
-        if left.is_empty() && n == 0 && self.price.is_some() {
+        if self.not_priced.is_empty() && self.switched_off.is_empty() && n == 0 && self.price.is_some() {
             rows.push(Row::Heading("Included"));
             rows.push(Row::Line("The price covers everything drawn".into()));
         }
-        if !left.is_empty() {
+        if !self.switched_off.is_empty() {
             rows.push(Row::Heading("Not included"));
-            rows.extend(left.into_iter().map(Row::Line));
+            rows.extend(said(&self.switched_off, "drawn and left out of this price"));
         }
         if self.to_check > 0 || !self.fit_checked {
             rows.push(Row::Heading("Still to be checked on site"));
@@ -318,7 +403,9 @@ impl Proposal {
                 rows.push(Row::Line("Whether everything drawn fits together".into()));
             }
         }
-        rows.push(Row::Blank("Price good until"));
+        if let Some(day) = &self.good_until {
+            rows.push(Row::GoodUntil(format!("Price good until {day}")));
+        }
         rows
     }
 
@@ -330,12 +417,13 @@ impl Proposal {
         for row in self.rows() {
             let line = match row {
                 Row::Title(t) => t,
-                Row::Small(t) | Row::Line(t) => format!("  {t}"),
-                Row::Price(x) => format!("\n{}", beside(CONTRACT_PRICE, &x)),
+                Row::Day(t) | Row::Line(t) => format!("  {t}"),
+                Row::NotFirm(t) => format!("  {t}"),
+                Row::GoodUntil(t) => format!("\n{t}"),
+                Row::Price(x) => format!("\n{}", beside(PRICE, &x)),
                 Row::Heading(t) => format!("\n{t}"),
-                Row::Amount(name, x) => beside(&format!("  {name}"), &x),
+                Row::Amount(name, x, _) => beside(&format!("  {name}"), &x),
                 Row::Total(name, x) => format!("  {}\n{}", "-".repeat(WIDE - 2), beside(&format!("  {name}"), &x)),
-                Row::Blank(name) => format!("\n{name}  {}", "_".repeat(24)),
             };
             out.push_str(line.trim_end());
             out.push('\n');
@@ -343,72 +431,74 @@ impl Proposal {
         out
     }
 
-    /// The page lettered: a letter sheet, its lettering as tall as lets everything on it; where the least that reads on
+    /// The page lettered: a letter sheet, its lettering as large as lets everything on it; where the least that reads on
     /// a phone is still too tall, the sheet is made longer, so that it is one page and nothing is dropped.
-    pub fn drawing(&self) -> Drawing {
+    fn lettered(&self) -> typed::Typed {
         const SHEET: f32 = 792.0;
-        const SMALLEST: f32 = 9.0;
+        const SMALLEST: f32 = 12.6;
         let rows = self.rows();
-        let mut height = 12.0;
-        while height > SMALLEST && laid(&rows, height, SHEET).1 > SHEET {
-            height -= 0.5;
+        let mut size = 14.0;
+        while size > SMALLEST && laid(&rows, size, SHEET).1 > SHEET {
+            size = (size - 0.35_f32).max(SMALLEST);
         }
-        let needs = laid(&rows, height, SHEET).1;
-        laid(&rows, height, needs.max(SHEET)).0
+        let needs = laid(&rows, size, SHEET).1;
+        laid(&rows, size, needs.max(SHEET)).0
     }
 
-    /// The page as a PDF file.
+    /// The page's rules, and the box of each run of its lettering.
+    pub fn drawing(&self) -> Drawing {
+        self.lettered().drawing
+    }
+
+    /// The page as a PDF file, its lettering text in Helvetica.
     pub fn pdf(&self) -> Vec<u8> {
-        pdf::pdf_titled(&[self.drawing()], &self.title, &format!("Proposal, {}", self.day))
+        self.lettered().pdf(&self.title, &format!("Proposal, {}", self.day))
     }
 }
 
-/// The rows lettered `h` points tall from the top of a sheet `sheet` points long, and how long a sheet they need.
-fn laid(rows: &[Row], h: f32, sheet: f32) -> (Drawing, f32) {
+/// The rows lettered `h` points from the top of a sheet `sheet` points long, and how long a sheet they need.
+fn laid(rows: &[Row], h: f32, sheet: f32) -> (typed::Typed, f32) {
     const WIDTH: f32 = 612.0;
     const MARGIN: f32 = 45.0;
     let (left, right) = (MARGIN, WIDTH - MARGIN);
-    let mut d = Drawing::new(WIDTH, sheet);
-    // Where the feet of the last line of lettering are, from the top of the sheet.
+    let mut d = typed::Typed::new(WIDTH, sheet);
+    // Where the baseline of the last line of lettering is, from the top of the sheet.
     let mut down = MARGIN;
-    // Lettering down the page from `x`, broken at words to `wide`: each line `tall`, with `over` above the first.
-    let write = |d: &mut Drawing, down: &mut f32, text: &str, x: f32, tall: f32, wide: f32, over: f32, faint: bool| {
-        for (i, line) in letters::lines_of(text, tall, wide, usize::MAX).iter().enumerate() {
-            *down += tall + if i == 0 { over } else { tall * 0.6 };
-            d.text_left(line, (x, sheet - *down), tall, if faint { FAINT } else { INK });
+    // Lettering down the page from `x`, broken at words to `wide`: each line `size`, with `over` above the first.
+    let write = |d: &mut typed::Typed, down: &mut f32, text: &str, x: f32, size: f32, bold: bool, wide: f32, over: f32, faint: bool| {
+        for (i, line) in typed::lines_of(text, size, bold, wide).iter().enumerate() {
+            *down += if i == 0 { over + size } else { size * 1.25 };
+            d.text(line, (x, sheet - *down), size, bold, if faint { FAINT } else { INK });
         }
     };
-    let at_right = |d: &mut Drawing, down: f32, text: &str, tall: f32| d.text_left(text, (right - font::width(text, tall), sheet - down), tall, INK);
-    let rule = |d: &mut Drawing, y: f32, from: f32, width: f32| d.line(vec![(from, sheet - y), (right, sheet - y)], width, INK, None, false);
+    let at_right = |d: &mut typed::Typed, down: f32, text: &str, size: f32, bold: bool| d.text(text, (right - typed::width(text, size, bold), sheet - down), size, bold, INK);
+    let rule = |d: &mut typed::Typed, y: f32, width: f32| d.drawing.line(vec![(left, sheet - y), (right, sheet - y)], width, INK, None, false);
     for row in rows {
         match row {
-            Row::Title(t) => write(&mut d, &mut down, t, left, h * 1.3, right - left, 0.0, false),
-            Row::Small(t) => write(&mut d, &mut down, t, left, h.min(9.5), right - left, h * 0.7, true),
+            Row::Title(t) => write(&mut d, &mut down, t, left, h * 1.3, true, right - left, 0.0, false),
+            Row::Day(t) => write(&mut d, &mut down, t, left, h, false, right - left, h * 0.4, true),
             Row::Price(x) => {
-                write(&mut d, &mut down, CONTRACT_PRICE, left, h * 1.5, right - left, h * 2.0, false);
-                at_right(&mut d, down, x, h * 1.5);
+                write(&mut d, &mut down, PRICE, left, h * 1.6, true, right - left, h * 1.2, false);
+                at_right(&mut d, down, x, h * 1.6, true);
             }
+            Row::NotFirm(t) => write(&mut d, &mut down, t, left, h * 1.15, true, right - left, h * 0.6, false),
             Row::Heading(t) => {
-                write(&mut d, &mut down, t, left, h, right - left, h * 2.0, false);
-                down += h * 0.5;
-                rule(&mut d, down, left, 1.0);
+                write(&mut d, &mut down, t, left, h, true, right - left, h * 1.2, false);
+                down += h * 0.45;
+                rule(&mut d, down, 1.0);
             }
-            Row::Amount(name, x) => {
-                write(&mut d, &mut down, name, left, h, right - left - font::width(x, h) - 2.0 * h, h * 0.7, false);
-                at_right(&mut d, down, x, h);
+            Row::Amount(name, x, _) => {
+                write(&mut d, &mut down, name, left, h, false, right - left - typed::width(x, h, false) - 2.0 * h, h * 0.4, false);
+                at_right(&mut d, down, x, h, false);
             }
             Row::Total(name, x) => {
-                down += h * 0.6;
-                rule(&mut d, down, left, 0.5);
-                write(&mut d, &mut down, name, left, h, right - left, h * 0.6, false);
-                at_right(&mut d, down, x, h);
+                down += h * 0.5;
+                rule(&mut d, down, 0.5);
+                write(&mut d, &mut down, name, left, h, true, right - left, h * 0.4, false);
+                at_right(&mut d, down, x, h, true);
             }
-            Row::Line(t) => write(&mut d, &mut down, t, left, h, right - left, h * 0.7, false),
-            Row::Blank(name) => {
-                write(&mut d, &mut down, name, left, h, right - left, h * 2.4, false);
-                let from = left + font::width(name, h) + h;
-                d.line(vec![(from, sheet - down), (from + 200.0, sheet - down)], 0.75, INK, None, false);
-            }
+            Row::Line(t) => write(&mut d, &mut down, t, left, h, false, right - left, h * 0.45, false),
+            Row::GoodUntil(t) => write(&mut d, &mut down, t, left, h, true, right - left, h * 2.0, false),
         }
     }
     (d, down + MARGIN)

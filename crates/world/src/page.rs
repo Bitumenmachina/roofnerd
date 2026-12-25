@@ -20,6 +20,7 @@ use std::fmt::Write as _;
 use crate::building::{placements, Discipline, Placement};
 
 use crate::export::{lens_out_for, read_ref, things_sure, Lens, Out, OutSheet};
+use crate::owner::Row;
 use crate::value::Status;
 use crate::vif::{self, Question};
 use crate::{view, Division, Item, Job, Kind, Level, Node};
@@ -75,13 +76,21 @@ pub struct Page {
 
 /// The job as one page for `party`. `house` is the 3D file, or why there is none; `day` is written `2026-01-31`.
 pub fn page(job: &mut Job, party: Party, division: Option<&str>, house: Result<&[u8], &str>, day: &str) -> Result<Page, String> {
+    page_good_until(job, party, division, house, day, None)
+}
+
+/// The same, the homeowner's price said good until a day (`2027-01-31`). No other party's page says it.
+pub fn page_good_until(job: &mut Job, party: Party, division: Option<&str>, house: Result<&[u8], &str>, day: &str, good_until: Option<&str>) -> Result<Page, String> {
+    if good_until.is_some() && party != Party::Owner {
+        return Err("only the homeowner's page says how long the price is good".into());
+    }
     if division.is_some() && party != Party::Subcontractor {
         return Err("only the subcontractor's page is cut to one division".into());
     }
     let division = division.map(Division::parse).transpose()?;
     let mut set = Set::default();
     match party {
-        Party::Owner => owner(job, &mut set),
+        Party::Owner => owner(job, day, good_until, &mut set)?,
         Party::Architect => architect(job, &mut set),
         Party::Supplier => supplier(job, &mut set)?,
         Party::Subcontractor => subcontractor(job, division, &mut set)?,
@@ -105,6 +114,8 @@ pub fn page(job: &mut Job, party: Party, division: Option<&str>, house: Result<&
             ("day", &day_said(day)),
             ("cannot", cannot),
             ("body", &set.html),
+            // The homeowner's rows carry no marks: the price says for itself that it is not firm.
+            ("legend", if party == Party::Owner { "" } else { "<p>Assumed: not yet measured. Unknown: no figure yet. No mark: Known.</p>\n" }),
             ("trades", &data(&trades(job))),
             ("house", &house.map(base64).unwrap_or_default()),
             ("viewer", VIEWER),
@@ -115,41 +126,40 @@ pub fn page(job: &mut Job, party: Party, division: Option<&str>, house: Result<&
 
 // ---- What each party is given ----
 
-/// The homeowner: the price, what it leaves out, and what is still to verify, by place. **The owner's own page (contract
-/// 461H: the parts of the work, the allowances, what is not included) takes the place of this function's first section when
-/// it lands**; nothing else of the page changes for it.
-fn owner(job: &mut Job, set: &mut Set) {
-    let est = view::estimate(job);
-    let mut price = Cells { what: "Price".into(), sure: Some(est.price.status), ..Cells::default() };
-    price.figure = match est.price.value {
-        Some(x) => view::money(x),
-        None => match view::price_needs(&est) {
-            Some(needs) => needs.said(false).to_string(),
-            None => "no figure yet".to_string(),
-        },
-    };
+/// The homeowner: the proposal itself (`owner::proposal`), row for row, word for word as the printed page and the PDF
+/// say it (contract 469H). The list to verify is the builder's and is not here.
+fn owner(job: &mut Job, day: &str, good_until: Option<&str>, set: &mut Set) -> Result<(), String> {
+    let mut proposal = crate::owner::proposal(job, day);
+    if let Some(date) = good_until {
+        proposal.good_until(date)?;
+    }
     set.open("", "price");
-    set.row("price", "big", &price);
-    // Whether it is firm is the proposal's own answer, so the page and the paper agree.
-    if let Some(said) = crate::owner::proposal(job, "").not_firm() {
-        set.note(said);
-    }
-    let mut left = Vec::new();
-    // What is in the price as an allowance or without a figure is counted, never priced here: a line's dollars are the builder's.
-    let waiting = est.job_cost.left_out.len();
-    if waiting > 0 {
-        left.push(format!("Not in the price yet: {} with no figure.", view::so_many(waiting, "line")));
-    }
-    let not_priced = view::pricing(job).not_priced;
-    if !not_priced.is_empty() {
-        left.push(format!("Drawn and not priced: {}.", view::listed(&not_priced.iter().map(|(k, n)| k.so_many(*n)).collect::<Vec<_>>())));
-    }
-    for said in &left {
-        set.note(said);
+    for row in proposal.rows() {
+        match row {
+            // The page's head carries these.
+            Row::Title(_) | Row::Day(_) => {}
+            Row::Price(figure) => {
+                let sure = if proposal.assumed { Status::Assumed } else { Status::Known };
+                set.row("price", "big", &Cells { what: "Price".into(), figure, sure: proposal.price.map(|_| sure), unmarked: true, ..Cells::default() });
+            }
+            Row::NotFirm(said) => set.firm(said),
+            Row::Heading(title) => {
+                set.close();
+                set.open(title, "price");
+            }
+            Row::Amount(what, figure, at) => set.row("part", "", &Cells { what, figure, at: at.into_iter().collect(), ..Cells::default() }),
+            Row::Total(what, figure) => set.row("part", "total", &Cells { what: what.into(), figure, ..Cells::default() }),
+            Row::Line(said) => set.note(&said),
+            Row::GoodUntil(said) => {
+                set.close();
+                set.open("", "price");
+                set.note(&said);
+            }
+        }
     }
     set.close();
     set.listed("price", 1);
-    to_verify_by_place(job, set);
+    Ok(())
 }
 
 /// The architect: what was drawn, level by level, each thing with how sure it is, and the list to verify.
@@ -591,6 +601,8 @@ struct Cells {
     /// The things it is on, by path: a tap turns the house to them.
     at: Vec<String>,
     reference: String,
+    /// How sure it is, kept on the row and not set as a mark beside it: a sentence under it says so.
+    unmarked: bool,
 }
 
 /// The lists of the page as they are written.
@@ -630,6 +642,11 @@ impl Set {
 
     fn note(&mut self, said: &str) {
         let _ = write!(self.html, "<p class=\"said\">{}</p>", safe(said));
+    }
+
+    /// That the price is not firm, as plainly as the price.
+    fn firm(&mut self, said: &str) {
+        let _ = write!(self.html, "<p class=\"said firm\">{}</p>", safe(said));
     }
 
     /// How many of a list are Known, Assumed and Unknown, said once over it: a row then marks only what is not Known.
@@ -674,7 +691,7 @@ impl Set {
                 let _ = write!(self.html, "<span class=\"{name}\" data-cell=\"{name}\">{}</span>", safe(said));
             }
         }
-        match c.sure {
+        match c.sure.filter(|_| !c.unmarked) {
             Some(Status::Assumed) => self.html.push_str("<i class=\"assumed\">Assumed</i>"),
             Some(Status::Unknown) => self.html.push_str("<i class=\"unknown\">Unknown</i>"),
             _ => {}
