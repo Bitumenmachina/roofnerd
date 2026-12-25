@@ -23009,3 +23009,49 @@ of the builder's is in any party's page. Ruled, worst first.
    is back: the same rows); decimals no trade writes (the pass of
    words); a casement drawn as double-hung, studs and joists in a
    party's 3D, devices larger, the roofer's own work plain (the look).
+
+## Call 483: forms are priced once; how 464X, 464L and 464F are joined (2026-12-25)
+
+Three hand-backs from the first-job-to-a-price work (call 464) wait:
+464X (starter rows by size), 464L (labor by crew rate) and 464F (a
+wall's finish measured on its face). Read for what they take away:
+464X 12 tests added, none removed, 30 asserts moved with hand figures;
+464L 7 added, 3 moved (56 of 61 labor rows go from an Unknown
+production rate to an Assumed one, which is the contract); 464F 2
+added, its scripts changed by a helper and not yet read by the lead.
+
+1. **Forms are priced once** (464L's point 7). The starter's poured
+   foundation wall, basement wall and pad carry forms as a subcontract
+   line by the SF of form ("forms in place": material, erecting and
+   stripping, as published unit-cost books carry formwork apart from
+   placing) and again inside a labor row "Form and place the wall" /
+   "Form, place and strip". With 464L's rates the forms would be in
+   twice. The labor rows become "Place the wall concrete" and "Place
+   the pad concrete", by the CY, as the strip footing's already is; the
+   forms stay the one subcontract line. Names of three starter rows
+   and one quantity (2 * face_area to volume) move; the assembled
+   sample's marks move with them, listed old and new in the join.
+2. **464L's other points:** a crew's rate is one worker's hour, said
+   on the row; a line follows its trade's crew (`follow_line`); the
+   weather barrier's laying is the siding crew's and goes with the
+   starter's three points still to rule (call 441); crew rates in the
+   window are 464W. The saved job gains the crew-rate table as
+   `docs/SPEC.md` in the hand-back says; a job saved before reads
+   with none.
+3. **464X as handed back stands** (its point 8 as ruled in the
+   message to its builder: said in the reply).
+4. **464F's five points:** (1) the wall's new measures are kept in the
+   saved job as its other figures are, and a job saved before gets
+   them worked out on reading: stands, `docs/SPEC.md` says so; (2) a
+   wall that encloses nothing takes its outside from the side it was
+   drawn by where that is recorded (call 476), else from the direction
+   drawn, and that side is Assumed and said; (3) a gable's area
+   follows the outside face as the wall under it does: to be done in
+   464F, not owed; (4) a job saved before keeps its formulas: stands,
+   a saved job's figures are a promise; (5) the sheet's "net area"
+   stays the center line's until the pass of words gives the two
+   faces their names on the panel.
+5. **Order.** A runner joins 464X then 464L on the tip, then point 1
+   as its own step; 464F goes back to its builder to be brought to
+   that tip (it moves 66 starter rows and both samples, and its base
+   is four sample-moves old), and is committed last and alone.
