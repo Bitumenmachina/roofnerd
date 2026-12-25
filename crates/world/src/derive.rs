@@ -442,7 +442,7 @@ pub fn derive(world: &mut World) -> Vec<String> {
 }
 
 /// The lines a roof's lengths are added up from, and the figure each kind adds up to.
-const ROOF_LINES: [(Kind, &str); 6] = [(Kind::Eave, "eave_length"), (Kind::Rake, "rake_length"), (Kind::Hip, "hip_length"), (Kind::Ridge, "ridge_length"), (Kind::Valley, "valley_length"), (Kind::Headwall, "headwall_length")];
+pub(crate) const ROOF_LINES: [(Kind, &str); 6] = [(Kind::Eave, "eave_length"), (Kind::Rake, "rake_length"), (Kind::Hip, "hip_length"), (Kind::Ridge, "ridge_length"), (Kind::Valley, "valley_length"), (Kind::Headwall, "headwall_length")];
 
 /// A roof's figures from its planes' surfaces and its lines' lengths (call 134). A sum
 /// with a member that has no figure has no figure, and says which; a roof with no

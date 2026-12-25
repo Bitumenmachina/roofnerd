@@ -138,7 +138,8 @@ PY
 echo
 echo "== What is refused =="
 refused "a price does not carry from one unit to another" "$P" set "$J" plane-0003 allowance '$28/LF' --status Known --source "x"
-refused "cannot carry an allowance" "$P" set "$J" roof-0002 allowance 5 --status Known --source "x"
+# A roof takes one by its surface since call 462 (demos/rooftwice.sh); the job has no figure for a rate to be on.
+refused "cannot carry an allowance" "$P" set "$J" job-0001 allowance 5 --status Known --source "x"
 refused "a price does not carry from one unit to another" "$P" set "$J" headwall-0021 unit_cost '$18.25/LF' --status Known --source "x"
 refused "is below zero" "$P" set "$J" plane-0003 unit_cost -3 --status Known --source "x"
 

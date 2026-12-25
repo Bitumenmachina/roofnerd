@@ -37,8 +37,8 @@ line "$ROOF" "Shingles" squares 150
 line "$ROOF" "Hip and ridge cap" "hip_length + ridge_length" 5
 est
 has r3 "$EST" "350.00"
-hasnt r3 "$EST" "nothing is priced on"
-hasnt r3 "$("$P" price "$J")" "not priced at all"
+has r3 "$EST" "nothing is priced on 4 things that could be (4 eaves)"
+has r3 "$("$P" price "$J")" "not priced at all: 4 things that could be (4 eaves)"
 hasnt r3 "$EST" "counted twice"
 
 echo "== r4. A hip cap on a hip"
@@ -56,7 +56,7 @@ hasnt r5 "$EST" "counted twice"
 echo "== r6. Shingles on a plane"
 line "$PLANE" "Shingles" squares 150
 est
-has r6 "$EST" "counted twice: Main roof is priced whole, and plane 1 is priced on its own as well: what both carry (its sheathing, its shingles) is in the price twice; take one of the two off"
+has r6 "$EST" "counted twice: Main roof is priced whole, and plane 1 is priced on its own as well: what both carry (Shingles) is in the price twice; take one of the two off"
 
 echo
 if [ "$FAILS" -gt 0 ]; then echo "FAIL: $FAILS of the checks above"; exit 1; fi

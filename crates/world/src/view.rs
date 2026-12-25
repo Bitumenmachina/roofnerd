@@ -8,6 +8,9 @@ use crate::job::Job;
 use crate::units::{self, Len};
 use crate::value::{Derived, Status, Val};
 
+mod twice;
+pub use twice::{twice_said, RoofTwice};
+
 #[derive(Clone, Debug)]
 pub struct Row {
     pub path: String,
@@ -812,18 +815,6 @@ impl MoneyTotal {
     }
 }
 
-/// A roof priced whole, with what is on it that is priced on its own as well.
-#[derive(Clone, Debug, PartialEq)]
-pub struct RoofTwice {
-    pub roof: String,
-    /// Its planes and its edges that carry lines of their own, by name.
-    pub on: Vec<String>,
-    /// Whether a plane is among them, and the lines of its edges that buy what the roof
-    /// buys, each once.
-    pub plane: bool,
-    pub buys: Vec<String>,
-}
-
 /// What the job comes to both ways, and the two set against each other.
 #[derive(Clone, Debug)]
 pub struct Pricing {
@@ -848,6 +839,12 @@ pub struct Pricing {
     /// same shingles differently ("Field shingles", "Asphalt shingles"), so it is the
     /// pricing both ways that is said, not a line's name (call 136).
     pub twice: Vec<RoofTwice>,
+    /// An allowance and what else is in the price for the same thing: a roof's over its
+    /// planes', a room's over its floor's (call 462, B2), each in its sentence.
+    pub twice_allowances: Vec<String>,
+    /// Lines worked from one length or one area under different words, each in its sentence:
+    /// twice only if they are the same work, which the estimator knows (call 462, B2).
+    pub same_measure: Vec<String>,
     /// Rooms whose walls' board is priced by the room's wall area, each with the walls
     /// round it that carry board of their own (call 146).
     pub board_twice: Vec<(String, Vec<String>)>,
@@ -1106,22 +1103,6 @@ fn gone_said(before: &Estimate, job: &mut Job, came_off: bool) -> Option<String>
 /// What is built and has nothing priced on it, in the one sentence every view says it
 /// with: "nothing is priced on 3 things that could be (2 doors, 1 window): they are in
 /// no line and no total above". None when everything that could be priced is.
-/// A roof priced whole and plane by plane, in one sentence: "Main roof is priced whole,
-/// and plane 1 and plane 2 are priced on their own as well: what both carry (its sheathing,
-/// its shingles) is in the price twice; take one of the two off". An edge of it that buys
-/// what the roof buys is said the same way, with what that is. None when no roof is.
-pub fn twice_said(twice: &[RoofTwice]) -> Option<String> {
-    let RoofTwice { roof, on: planes, plane, buys } = twice.first()?;
-    let both = plane.then(|| "its sheathing, its shingles".to_string()).into_iter().chain(buys.iter().cloned()).collect::<Vec<_>>().join(", ");
-    let named = match planes.len() {
-        1 => format!("{} is", planes[0]),
-        n if n <= 3 => format!("{} and {} are", planes[..n - 1].join(", "), planes[n - 1]),
-        n => format!("{}, {} and {} more are", planes[0], planes[1], n - 2),
-    };
-    let more = if twice.len() > 1 { format!(" ({} more roofs the same)", twice.len() - 1) } else { String::new() };
-    Some(format!("counted twice: {roof} is priced whole, and {named} priced on {} own as well: what both carry ({both}) is in the price twice; take one of the two off{more}", if planes.len() == 1 { "its" } else { "their" }))
-}
-
 pub fn not_priced_said(not_priced: &[(Kind, usize)]) -> Option<String> {
     if not_priced.is_empty() {
         return None;
@@ -1221,8 +1202,9 @@ pub fn nothing_priced_on(w: &bevy_ecs::world::World, e: bevy_ecs::entity::Entity
 }
 
 /// Whether a thing of this kind could carry a price: it has a figure to be bought by, or is bought by the each.
+/// A roof is counted by its planes and its edges, not as one more thing beside them.
 fn could_be_priced(kind: Kind) -> bool {
-    kind.priced_by().is_some() || matches!(kind, Kind::Door | Kind::Window | Kind::Opening | Kind::Fitting | Kind::Fixture | Kind::Furnishing | Kind::Equipment)
+    (kind != Kind::Roof && kind.priced_by().is_some()) || matches!(kind, Kind::Door | Kind::Window | Kind::Opening | Kind::Fitting | Kind::Fixture | Kind::Furnishing | Kind::Equipment)
 }
 
 /// The word a thing is shown by. An opening with no leaf is a "cased opening" where casing is priced on it (a line that is on,
@@ -1254,24 +1236,23 @@ fn names_any(line: &CostLine, figures: &[&str]) -> bool {
 
 /// Every thing of the job that could be priced and has nothing priced on it, in the job's
 /// order. The one list `pricing` counts, `not_priced_groups` groups and `not_priced_paths`
-/// names. A plane, eave, rake, hip, valley or ridge of a roof priced whole is not among
-/// them: the roof's own lines buy it (call 452, W5). A roof is priced whole when a line of
-/// it that is on is priced by its area; its edges and flashing alone are not the roof.
+/// names. What a roof's own lines buy is not among them (call 452, W5): its planes where a line
+/// of it that is on is worked from its area, and its eaves, rakes, hips, valleys, ridges or
+/// headwalls where one is worked from their length (call 462, B3). A roof carried at an
+/// allowance is priced whole by it, edges and all.
 fn not_priced_things(job: &Job) -> Vec<(bevy_ecs::entity::Entity, Kind)> {
     let w = &job.world;
-    let whole: std::collections::HashSet<&str> = job
-        .order
-        .iter()
-        .filter(|&&e| w.get::<Kind>(e) == Some(&Kind::Roof) && w.get::<Cost>(e).is_some_and(|c| c.lines.iter().any(|l| !l.off && names_any(l, &["surface_area", "squares"]))))
-        .filter_map(|&e| w.get::<Node>(e).map(|n| n.path.as_str()))
-        .collect();
-    let of_the_roof = |kind: Kind| matches!(kind, Kind::RoofPlane | Kind::Eave | Kind::Rake | Kind::Hip | Kind::Valley | Kind::Ridge);
+    let carried: std::collections::HashSet<String> = priced_elements(job).into_iter().filter(|el| el.kind == Kind::Roof && el.allowance_stands()).map(|el| el.path).collect();
+    let lines: std::collections::HashMap<&str, &[CostLine]> = job.order.iter().filter(|&&e| w.get::<Kind>(e) == Some(&Kind::Roof)).filter_map(|&e| Some((w.get::<Node>(e)?.path.as_str(), w.get::<Cost>(e)?.lines.as_slice()))).collect();
+    let bought = |kind: Kind, roof: &str| {
+        let on_a_roof = kind.is_area() || twice::length_on_the_roof(kind).is_some();
+        on_a_roof && (carried.contains(roof) || lines.get(roof).is_some_and(|c| c.iter().any(|l| !l.off && twice::covers(l, kind))))
+    };
     job.order
         .iter()
         .filter_map(|&e| {
             let (node, kind) = (w.get::<Node>(e)?, w.get::<Kind>(e).copied()?);
-            let bought = of_the_roof(kind) && node.parent.as_deref().is_some_and(|p| whole.contains(p));
-            (nothing_priced_on(w, e) && could_be_priced(kind) && !bought).then_some((e, kind))
+            (nothing_priced_on(w, e) && could_be_priced(kind) && !node.parent.as_deref().is_some_and(|p| bought(kind, p))).then_some((e, kind))
         })
         .collect()
 }
@@ -1337,22 +1318,12 @@ pub fn not_priced_paths(job: &mut Job) -> Vec<String> {
     not_priced_things(job).into_iter().filter_map(|(e, _)| job.world.get::<Node>(e).map(|n| n.path.clone())).collect()
 }
 
-/// The job priced from its allowances and from its cost lines, and the two reconciled.
-/// Nothing here is arithmetic of its own beyond adding up: each element's figures are
-/// its `pl::priced`, worked out in `derive`.
-pub fn pricing(job: &mut Job) -> Pricing {
-    let twice = on_the_roof_and_a_plane(job);
-    let order = job.order.clone();
+/// Every element that has an allowance or a cost line, in the job's order, with what it
+/// comes to each way: `pricing`'s list, and what tells which of the two it is carried at.
+fn priced_elements(job: &Job) -> Vec<PricedElement> {
     let w = &job.world;
     let mut elements = Vec::new();
-    let mut bare: Vec<(Kind, usize)> = Vec::new();
-    for (_, kind) in not_priced_things(job) {
-        match bare.iter_mut().find(|b| b.0 == kind) {
-            Some(b) => b.1 += 1,
-            None => bare.push((kind, 1)),
-        }
-    }
-    for &e in &order {
+    for &e in &job.order {
         let (Some(node), Some(kind)) = (w.get::<Node>(e), w.get::<Kind>(e).copied()) else { continue };
         let priced = w.get::<Priced>(e);
         let has_lines = w.get::<Cost>(e).is_some_and(|c| !c.lines.is_empty());
@@ -1379,6 +1350,21 @@ pub fn pricing(job: &mut Job) -> Pricing {
         let so_far = (to_price < figures.len()).then(|| crate::lines::cents(figures.iter().flatten().sum()));
         elements.push(PricedElement { path: node.path.clone(), name: node.name.clone(), kind, figure, rate, allowance: get("allowance"), detail: get("detail"), detail_rate: get("detail_rate"), difference: get("difference"), difference_percent: get("difference_percent"), all_off, to_price, so_far, live: lines.len(), no_type, typed, carry });
     }
+    elements
+}
+
+/// The job priced from its allowances and from its cost lines, and the two reconciled.
+/// Nothing here is arithmetic of its own beyond adding up: each element's figures are
+/// its `pl::priced`, worked out in `derive`.
+pub fn pricing(job: &mut Job) -> Pricing {
+    let elements = priced_elements(job);
+    let mut bare: Vec<(Kind, usize)> = Vec::new();
+    for (_, kind) in not_priced_things(job) {
+        match bare.iter_mut().find(|b| b.0 == kind) {
+            Some(b) => b.1 += 1,
+            None => bare.push((kind, 1)),
+        }
+    }
     let allowances: Vec<(&PricedElement, &Derived)> = elements.iter().filter_map(|e| e.allowance.as_ref().map(|d| (e, d))).collect();
     let details: Vec<(&PricedElement, &Derived)> = elements.iter().filter_map(|e| e.detail.as_ref().map(|d| (e, d))).collect();
     let cents = crate::lines::cents;
@@ -1386,9 +1372,11 @@ pub fn pricing(job: &mut Job) -> Pricing {
     let worst = |side: &dyn Fn(&((f64, Status), (f64, Status))) -> Status| pairs.iter().map(side).max().unwrap_or(Status::Unknown);
     let (sa, sd) = (worst(&|p| p.0 .1), worst(&|p| p.1 .1));
     let both = if pairs.is_empty() { None } else { Some(((cents(pairs.iter().map(|p| p.0 .0).sum()), sa), (cents(pairs.iter().map(|p| p.1 .0).sum()), sd), sa.max(sd), pairs.len())) };
+    let twice::OnRoofs { twice, allowances: mut twice_allowances, same_measure } = twice::on_the_roofs(job, &elements);
+    twice_allowances.extend(twice::rooms_over_floors(job, &elements));
     let board_twice = board_on_the_room_and_a_wall(job);
     let lumps = lump_lines(job);
-    Pricing { allowance: money_total(&allowances), detail: money_total(&details), both, not_priced: bare, elements, twice, board_twice, lumps }
+    Pricing { allowance: money_total(&allowances), detail: money_total(&details), both, not_priced: bare, elements, twice, twice_allowances, same_measure, board_twice, lumps }
 }
 
 /// A line on a room whose quantity is a plain number, in a division where things set in
@@ -1463,87 +1451,6 @@ pub fn lump_lines(job: &mut Job) -> Vec<LumpLine> {
             if things > 0 {
                 out.push(LumpLine { room: node.path.clone(), room_name: node.name.clone(), line: line.description.clone(), quantity, division, things });
             }
-        }
-    }
-    out
-}
-
-/// What a material line buys, as names are compared: the material it is made of, or its
-/// own words where it names none.
-fn what_it_buys(w: &bevy_ecs::world::World, e: bevy_ecs::entity::Entity, line: &CostLine) -> String {
-    let of_the_thing = || w.get::<MadeOf>(e).filter(|_| line.of_material).and_then(|m| m.0.value.clone());
-    crate::check::plain_name(&line.made_of.clone().or_else(of_the_thing).unwrap_or_else(|| line.description.clone()))
-}
-
-/// Whether a line on an edge of a roof buys what a line of the whole roof buys: the same
-/// material, or the same product along that edge under another name. The assemblies name one
-/// cap "Hip cap" on a hip and "Hip and ridge cap" on the roof: a roof line priced by the
-/// length of its hips whose words, the edges' own and any size aside, hold the hip line's or
-/// are held by them (call 452, W5).
-fn buys_the_same(w: &bevy_ecs::world::World, roof: (bevy_ecs::entity::Entity, &CostLine), edge: (bevy_ecs::entity::Entity, &CostLine), length: &str) -> bool {
-    let bought = |line: &CostLine| !line.off && line.class == Some(Class::Material);
-    if !bought(roof.1) || !bought(edge.1) {
-        return false;
-    }
-    if what_it_buys(w, roof.0, roof.1) == what_it_buys(w, edge.0, edge.1) {
-        return true;
-    }
-    let words = |text: &str| -> std::collections::BTreeSet<String> {
-        let text = text.to_lowercase();
-        let singular = text.split(|c: char| !c.is_alphanumeric()).map(|t| t.trim_end_matches('s'));
-        singular.filter(|t| !t.is_empty() && !t.contains(|c: char| c.is_ascii_digit()) && !["hip", "ridge", "valley", "eave", "rake", "and", "at", "the", "in", "of"].contains(t)).map(str::to_string).collect()
-    };
-    let (a, b) = (words(&roof.1.description), words(&edge.1.description));
-    names_any(roof.1, &[length]) && !a.is_empty() && !b.is_empty() && (a.is_subset(&b) || b.is_subset(&a))
-}
-
-/// Each roof priced whole whose planes are priced on their own too, or an edge of which
-/// buys what the roof buys, in the job's order.
-fn on_the_roof_and_a_plane(job: &mut Job) -> Vec<RoofTwice> {
-    let children = job.children();
-    let w = &job.world;
-    // Each element's name and kind, and whether it carries a line that is switched on.
-    let mut by_path: std::collections::HashMap<String, (String, Kind, bool, bevy_ecs::entity::Entity)> = std::collections::HashMap::new();
-    for &e in &job.order {
-        let (Some(node), Some(kind)) = (w.get::<Node>(e), w.get::<Kind>(e)) else { continue };
-        let priced = w.get::<Cost>(e).is_some_and(|c| c.lines.iter().any(|l| !l.off));
-        by_path.insert(node.path.clone(), (node.name.clone(), *kind, priced, e));
-    }
-    let mut out = Vec::new();
-    for &e in &job.order {
-        let (Some(node), Some(Kind::Roof)) = (w.get::<Node>(e), w.get::<Kind>(e)) else { continue };
-        let Some((roof, _, true, _)) = by_path.get(&node.path) else { continue };
-        let mut planes: Vec<&String> = children.get(&node.path).map(|c| c.values().collect()).unwrap_or_default();
-        planes.sort();
-        let mut twice = RoofTwice { roof: roof.clone(), on: Vec::new(), plane: false, buys: Vec::new() };
-        for path in planes {
-            let Some(&(ref name, kind, true, edge)) = by_path.get(path) else { continue };
-            if kind.is_area() {
-                twice.plane = true;
-                twice.on.push(name.clone());
-                continue;
-            }
-            let length = match kind {
-                Kind::Eave => "eave_length",
-                Kind::Rake => "rake_length",
-                Kind::Hip => "hip_length",
-                Kind::Valley => "valley_length",
-                Kind::Ridge => "ridge_length",
-                _ => continue,
-            };
-            let lines = |e: bevy_ecs::entity::Entity| w.get::<Cost>(e).map(|c| c.lines.as_slice()).unwrap_or_default();
-            let same: Vec<String> = lines(edge).iter().filter(|l| lines(e).iter().any(|r| buys_the_same(w, (e, r), (edge, l), length))).map(|l| l.description.clone()).collect();
-            if !same.is_empty() {
-                twice.on.push(name.clone());
-            }
-            for line in same {
-                if !twice.buys.contains(&line) {
-                    twice.buys.push(line);
-                }
-            }
-        }
-        if !twice.on.is_empty() {
-            out.push(twice);
         }
     }
     out

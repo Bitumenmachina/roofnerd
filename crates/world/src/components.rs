@@ -253,7 +253,8 @@ impl Kind {
     /// kind that has no such figure.
     pub fn priced_by(self) -> Option<(&'static str, &'static str)> {
         match self {
-            Kind::RoofPlane | Kind::LowSlopeArea => Some(("surface_area", "SF")),
+            // A roof by its whole surface, so that a budget goes on it before its planes are priced (call 462, B1).
+            Kind::Roof | Kind::RoofPlane | Kind::LowSlopeArea => Some(("surface_area", "SF")),
             Kind::Parapet => Some(("plan_length", "LF")),
             k if k.is_run() => Some(("true_length", "LF")),
             Kind::Wall => Some(("net_area", "SF")),

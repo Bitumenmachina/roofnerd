@@ -84,11 +84,11 @@ says "$T/est.txt" "Roof sheathing ~48.4248 sheet \$24.00/sheet ~\$1,162.20"
 says "$T/est.txt" "Bought whole ~+\$13.80 1 material sold whole; not in the price"
 says "$T/est.txt" "~+\$13.80 Roof sheathing: 49 sheet, 48.4248 worked out"
 echo
-echo "== A plane given the plane-by-plane assembly as well: counted twice, and said (call 136) =="
+echo "== A plane given the plane-by-plane assembly as well: counted twice, and said by the lines that are there (calls 136 and 462) =="
 cp "$J" "$T/twice.json"
 PLANE="$("$P" show "$T/twice.json" | grep -oE 'plane-[0-9]+' | head -1)"
 "$P" apply "$T/twice.json" "$PLANE" "Asphalt shingle roof" --source "made-up: by mistake" >/dev/null
 "$P" estimate "$T/twice.json" > "$T/twice.txt"
-says "$T/twice.txt" "! counted twice: Main roof is priced whole, and plane 1 is priced on its own as well: what both carry (its sheathing, its shingles) is in the price twice; take one of the two off"
+says "$T/twice.txt" "! counted twice: Main roof is priced whole, and plane 1 is priced on its own as well: what both carry (Roof sheathing, Underlayment, Asphalt shingles where the roof has Field shingles, Sheathe the roof) is in the price twice; take one of the two off"
 echo
 echo "  PASS: a hip roof was priced whole from the starter library, its sheathing, underlayment, ice barrier, shingles, starter, cap and drip edge in whole packs to the figures worked by hand, its boots waiting for a count, and a roof priced both whole and by the plane said to be counted twice"

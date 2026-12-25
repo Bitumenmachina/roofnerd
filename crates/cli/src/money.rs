@@ -314,6 +314,9 @@ pub(super) fn price(job: &mut buildos_world::Job) -> String {
         let kinds: Vec<String> = p.not_priced.iter().map(|(k, n)| k.so_many(*n)).collect();
         let _ = writeln!(out, "  not priced at all: {n} thing{} that could be ({})", if n == 1 { "" } else { "s" }, kinds.join(", "));
     }
+    for said in p.counted_twice_said() {
+        let _ = writeln!(out, "  ! {said}");
+    }
     out
 }
 
@@ -605,10 +608,7 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
     if let Some(said) = view::not_priced_said(&pricing.not_priced) {
         let _ = writeln!(out, "  ! {said}");
     }
-    if let Some(said) = view::twice_said(&pricing.twice) {
-        let _ = writeln!(out, "  ! {said}");
-    }
-    if let Some(said) = view::board_twice_said(&pricing.board_twice) {
+    for said in pricing.counted_twice_said() {
         let _ = writeln!(out, "  ! {said}");
     }
     if let Some(said) = pricing.allowances_alone_said() {

@@ -18,10 +18,13 @@ The whole roof carries two lines: Shingles by its area, and Hip and ridge cap,
 - **r1** nothing priced: the 13 are counted.
 - **r2** the roof carries its pipe boots alone, which cover none of it: it is not
   priced whole, and the 13 are still counted.
-- **r3** the roof priced whole: none of the 13 is counted, on the estimate or on the
-  price; nothing is said to be counted twice.
+- **r3** the roof priced whole: its planes are bought by its area, its hips and its ridge
+  by their length, and none of them is counted, on the estimate or on the price. No line is
+  worked from its eaves, so the 4 eaves are still counted (call 462, B3; none of the 13 was,
+  before it). Nothing is said to be counted twice.
 - **r4** Hip cap put on one hip (hip 1-2), 15 LF at $5.00: the cap on that hip is bought twice,
   and is said, naming the roof, the hip and what both buy.
 - **r5** that line taken off and a Hip rafter put on the hip: the roof buys none, and
   nothing is said.
-- **r6** Shingles put on a plane: said as it was before, word for word.
+- **r6** Shingles put on a plane: said, naming what is there, Shingles (call 462, B2; it said
+  "its sheathing, its shingles" of a roof with no sheathing).

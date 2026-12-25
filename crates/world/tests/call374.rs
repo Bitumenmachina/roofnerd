@@ -141,11 +141,17 @@ fn what_is_on_a_roof_priced_whole_is_not_asked_for_again() {
     let count = |job: &mut Job| view::pricing(job).not_priced.iter().map(|x| x.1).sum::<usize>();
     assert_eq!(count(&mut job), 26);
     let roof = job.order.clone().into_iter().find_map(|e| job.world.get::<Node>(e).filter(|_| job.world.get::<Kind>(e) == Some(&Kind::Roof)).map(|n| n.path.clone())).unwrap();
-    // Its edges alone cover none of it.
+    // Its edges alone cover none of its planes. Its drip edge is worked from the length of its eaves, and buys the 4 of
+    // them: 22 (26 before call 462, B3: a line buys what it is worked from).
     job.apply(&roof, "Roof edges and flashing", "made-up").unwrap();
     job.derive();
-    assert_eq!(count(&mut job), 26);
+    assert_eq!(count(&mut job), 22);
+    // The area buys the 4 planes, and no hip and no ridge: 18 (13 before).
     job.add_line(&roof, "Shingles, whole roof", "squares", Some(Class::Material), false).unwrap();
+    job.derive();
+    assert_eq!(count(&mut job), 18);
+    // The cap, by their length, buys the 4 hips and the ridge.
+    job.add_line(&roof, "Hip and ridge cap", "hip_length + ridge_length", Some(Class::Material), false).unwrap();
     job.derive();
     assert_eq!(count(&mut job), 13);
     // The three ways it is asked agree.

@@ -351,8 +351,8 @@ fn a_price_is_entered_for_the_unit_the_thing_is_priced_in_and_nothing_else() {
     // A plane is priced by the SF and a headwall by the LF: the other is refused.
     assert!(job.set("plane-0003", "allowance", Some("$28/LF"), Status::Known, "test").is_err());
     assert!(job.set("headwall-0021", "allowance", Some("$40/SF"), Status::Known, "test").is_err());
-    // A roof, a job and a condition have nothing a rate could be on.
-    let err = job.set("roof-0002", "allowance", Some("5"), Status::Known, "test").unwrap_err();
+    // A job and a condition have nothing a rate could be on. A roof has its surface (call 462, B1).
+    let err = job.set("job-0001", "allowance", Some("5"), Status::Known, "test").unwrap_err();
     assert!(err.contains("cannot carry an allowance"), "{err}");
     // A value needs a source, as everywhere.
     assert!(job.set("plane-0003", "allowance", Some("28"), Status::Known, "").is_err());

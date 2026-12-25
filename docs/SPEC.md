@@ -617,8 +617,8 @@ quantity, the price, the order factor, the waste, and whether the element is the
 condition its lines came from (an Assumed condition makes assumed money; a condition
 that is not known leaves no figure).
 
-**An allowance** is a rate on the one figure a thing of its kind is bought by: a roof
-plane's surface area, a wall's net area, a floor's area, a room's floor area, the length
+**An allowance** is a rate on the one figure a thing of its kind is bought by: a roof's
+or a roof plane's surface area, a wall's net area, a floor's area, a room's floor area, the length
 of a parapet, a roof line or a run. **An element's detail** is its lines' extensions
 added up, when every one of them has a figure, and none otherwise; lines switched off
 are not in it. The detail over the same figure is the rate it rolls up to, and the
@@ -634,6 +634,12 @@ no total (no figure, or no cost type), and names it; `carry allowance` goes back
 its allowance and the difference, and a line added after with no price is left out of the
 job cost by name, as any line is. The rule is `view::PricedElement::allowance_stands`,
 and nothing else decides it.
+A roof's allowance stands for the whole roof, its edges with it; a roof's line buys the
+planes where it is worked from the roof's area, and the edges of a kind where it is worked
+from their length, and what neither buys is still said to be unpriced (call 462). What is
+in the price twice is said and nothing is taken off: a roof and what is on it, a room at an
+allowance over a floor at one. Lines worked from the same length or area in different words
+are named and left to the estimator (`Pricing::counted_twice_said`, `view/twice.rs`).
 `view::pricing` adds these up for the job: each total says how much of itself rests on
 something assumed and names what it leaves out, and the like-for-like comparison is over
 the elements that have both figures and no others.
