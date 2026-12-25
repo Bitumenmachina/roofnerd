@@ -23358,3 +23358,102 @@ call; its hours and its saved job do not move (all four planes at
 has no such carry (a rate is set a plane at a time there); a typed
 unit cost on a line not made of a material is still carried only
 where there is none.
+
+## Call 490: the three runners' reading of the window, ruled (2026-12-25)
+
+`record/research/window-read-1225c.md`: sixteen window demonstrations
+on 92bd5591 by three Sonnet runners on clean clones, fifteen passing,
+their pictures read from the trades', the builder's, the estimator's
+and the homeowner's seats. The README installed as written on all
+three. Ruled by what a person would see wrong first.
+
+**Faults, mended before anything else.**
+1. **pricedcardw fails twice** (the "Priced as" list opens at the foot
+   of the estimate window, half of it below the edge). A list a button
+   opens is brought into view when it opens. The lead's, after its own
+   run of the script.
+2. **trimw's fifth check is blind**: it passes on two pictures that
+   differ (white casing on light siding is under its measure), and the
+   job it compares with still draws casing. The check is made to see
+   it, red first, and then whichever is wrong (the job, or what the
+   Trim switch hides) is mended. Contract 490T. No measure is loosened.
+3. **A grey band inside all four walls right after a move** (movew 04)
+   and **risers standing in the air with one level in**: with 490D.
+
+**The estimate window says figures a reader can trust** (contract
+490E, after the five tabs are in):
+4. The price bar's "15 VIF, $21,232.65 cost impact" on a job where
+   everything is still Assumed is the whole job cost. Where the dollars
+   riding on the list are the job's whole cost, the bar says "15 VIF,
+   the whole price"; otherwise as now.
+5. The VIF list shows a roof's dollars on the roof and again on its
+   plane. A question whose dollars are already another row's says
+   "with Main roof" in the dollars' place; the total is unchanged.
+6. "128 prices read, 130 set on the job": the count is said in one
+   unit, with its reason where they differ ("128 prices read; 130
+   materials priced: 2 prices each price two").
+7. "Bought whole ... Wall sheathing 31 sheet, 30.375 worked out
+   $13.37": the dollars are the cost of buying whole, and are headed
+   so ("Rounding up"); a count over one is plural ("31 sheets").
+8. A footing's cubic yards do not stand under a wall's heading on
+   Takeoff: each kind has its own heading row.
+9. "7 things not priced 5 lines not priced" says what each is: "7
+   drawn, no line" and "5 lines, no price".
+10. After a price list is brought in, the estimate window is on
+    Estimate with the lines it priced in view, and the model window's
+    price bar is up whenever the job has a line.
+11. "Nothing drawn on this level." is not said above a list of placed
+    things; the recap does not repeat the By division table in a
+    paragraph; a labor line of a starter assembly has its division
+    (the starter's rows: with 452B2's check, a row with no division is
+    a red test).
+
+**Clashes are seen where they are** (contract 490C). Coordination
+programs show a clash by isolating it: the rest of the building is
+dimmed and the view goes to it (the makers' pages surveyed for call 63
+and the words surveys say the same). So: with Clashes on, the house is
+drawn see-through, so a mark stands at its place inside and not on the
+siding; marks that fall on one another are one mark with a count that
+opens; a mark and its row on the list say level and room first ("first
+floor, Bath"), and a thing in a wall or a chase is said by the room it
+serves, never "outside any room"; the list's place reads "12 ft E, 8
+ft N of the SW corner, 3 ft up", after the room.
+
+**What is drawn reads as what it is** (contract 490D, two pieces).
+Things: a name on the thing under the pointer and on the picked thing
+(every trade guessed by shape); a wall oven in its cabinet, not on the
+floor; the faucet upright; the panelboard on the wall at its height.
+The house: the hip cap to the corner; no tab of rake under the eave;
+casing with an edge where it is white on white; a cap on the stone
+wainscot; no end of the next wall's masonry past a corner; a roof
+penetration drawn as a boot or a vent; a wall to demolish said by a
+word on its tag.
+
+**Messages** (contract 490S, after 464M and 473M are in): the two
+cabinet cards never stand together (the tool's card gives way to what
+is missing); at 1024 by 768 one card at a time; a refusal is one line
+with its reason behind "More"; the estimate window's strip never cuts
+a message without a way to open it; "enter it again" says what.
+
+**Sent to pieces already out or written.** To 473M (out): the count
+of steps never goes down when work is added, and a job with only a
+foundation is not told to add doors. To 464W1: a picked window or door
+shows width, height and sill. To 465W (the words): "Where it came
+from" over a type's name becomes "Type" and the heading is kept for a
+value's source; one word for the list of items (surveyed first);
+"HVAC" or "Mechanical", "Sanitary" or "waste", one each; "values",
+"Architectural", "Activity log", "Orbit", "Pan", "blocks", "timber",
+"worktop", "factor", "solved again", "All in", "Bare"; VIF said whole
+the first time a homeowner meets it. To 487R2 (to write): the
+command line's roof takes an overhang; a roof whose eave is above or
+below its walls' tops says so on the roof and on the VIF list (moneyw:
+the roof lifts off the walls with nothing said). To 488F: a floor
+that follows its walls, and a plan's dimensions, say which face.
+
+**Not taken now.** The electrician's and the framer's views (no
+panel, no circuits, a mass of studs) are the sample house trade by
+trade, which is its own piece of work. Quantities to four places are
+472F's point 11. The job's name cut at larger lettering is 473L2's.
+
+**As built.** Contracts 490T, 490C, 490D, 490E and 490S written with
+this call. Nothing built yet.

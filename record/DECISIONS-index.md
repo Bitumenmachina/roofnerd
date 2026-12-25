@@ -521,3 +521,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 23213 | Call 487: six window runs read by other eyes; an outside wall is drawn by its outside face (2026-12-25) |
 | 23300 | Call 488: a floor by its walls goes to their outside face, framed or slab (2026-12-25) |
 | 23328 | Call 489: a rate typed on one plane goes to the planes that had the same (2026-12-25) |
+| 23362 | Call 490: the three runners' reading of the window, ruled (2026-12-25) |
