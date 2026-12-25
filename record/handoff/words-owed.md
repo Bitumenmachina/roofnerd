@@ -238,3 +238,5 @@ Not V4f's, and owed to the piece named:
 - "Opened." stands over the foot of the sheet long after the job opened.
 - Overlap is inked by its status and marked by it: one fact, two signs.
 
+
+- **The model says "center lines", the screen "centerline"** (call 478). The model's sentence (`building/model.rs`, "to the center lines of the walls"), the saved value and the printed sheets move to the screen's word in the words pass; an older job's value still reads; every checksum that holds the sentence is retaken (call 426's list).

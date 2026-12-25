@@ -22782,3 +22782,17 @@ read against `buildos vif` on a fresh sample.
    The print's checksum moves with the order, e199695a562ab455 to
    f2f9e668a7bb0a34, in `crates/cli/tests/call233m.rs` and
    `demos/devices.sh`; the two prints sorted line by line are the same.
+
+## Call 478: `movew` compares the screen's word with the screen's word (2026-12-25)
+
+`demos/movew.sh` read a sentence from the command line ("to the center
+lines of the walls") and looked for it in what the window said. The
+window says "centerlines": every message passes through the one wording
+function (`theme::spoken`), and "centerline" is the screen's word. The
+script failed on the tip on that line. Ruled: the script says the
+command line's sentence as the screen says it before comparing; like is
+compared with like and nothing is eased. No program code and no word
+changed (contract 472S-more; its builder ran `movew` whole: pass). The
+model's own sentence and a saved job's value still say "center lines";
+moving them to the screen's word is the words pass's, with the
+checksums that hold them (`record/handoff/words-owed.md`).

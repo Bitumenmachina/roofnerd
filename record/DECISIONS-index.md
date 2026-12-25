@@ -509,3 +509,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 22628 | Call 475: the window run of 452E, and 472H as built, ruled (2026-12-25) |
 | 22694 | Call 476: a floor's thickness is evidence; the floor hand-back ruled; Opus back (2026-12-25) |
 | 22756 | Call 477: the verify list after the nine: 84 questions, and findings print after them (2026-12-25) |
+| 22786 | Call 478: `movew` compares the screen's word with the screen's word (2026-12-25) |
