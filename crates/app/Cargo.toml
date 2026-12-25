@@ -32,3 +32,7 @@ bevy = { version = "=0.20.1", default-features = false, features = [
   # texture its filtering uses (a placeholder without it). (Soft shadows and contact shadows were tried and left off: call 184 report.)
   "dfg_lut", "bluenoise_texture",
 ] }
+
+[dev-dependencies]
+# For the tests only: a workbook written out (a zip) is opened and read back. The same zip crate, version and features the workbook writer links.
+zip = { version = "9.0", default-features = false, features = ["deflate"] }

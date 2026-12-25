@@ -59,11 +59,12 @@ pub fn brought_body(b: &buildos_world::tables::Brought, lost: &[String]) -> Stri
 
 /// A table as it is written to a file: a workbook where the name ends .xlsx, CSV where it does not. (A workbook is a workbook: it was CSV text under
 /// a name ending .xlsx, which no spreadsheet opens, and the importing side called it CSV; call 213 point 10.)
-pub fn table_bytes(out: &str, name: &str, rows: &[Vec<String>]) -> Result<Vec<u8>, String> {
+/// `job` is the job's name, at the foot of a workbook's pages.
+pub fn table_bytes(job: &str, out: &str, name: &str, rows: &[Vec<String>]) -> Result<Vec<u8>, String> {
     if out.to_lowercase().ends_with(".xlsx") {
         let widths = rows.first().map(|h| h.iter().map(|c| (c.chars().count() as f64 + 6.0).clamp(10.0, 40.0)).collect()).unwrap_or_default();
         let tab = buildos_sheets::Tab { name: name.into(), rows: rows.iter().map(|r| r.iter().map(|c| if c.is_empty() { buildos_sheets::Cell::Empty } else { buildos_sheets::Cell::Text(c.clone()) }).collect()).collect(), head: 0, widths };
-        buildos_sheets::xlsx(&[tab])
+        buildos_sheets::xlsx_of(job, &[tab])
     } else {
         Ok(buildos_sheets::csv(rows).into_bytes())
     }

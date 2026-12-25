@@ -1863,6 +1863,7 @@ dependencies = [
  "buildos-plans",
  "buildos-sheets",
  "buildos-world",
+ "zip",
 ]
 
 [[package]]
@@ -1929,6 +1930,7 @@ dependencies = [
  "calamine",
  "csv",
  "rust_xlsxwriter",
+ "zip",
 ]
 
 [[package]]

@@ -9,6 +9,7 @@ use buildos_world::Job;
 
 use crate::bring::Flags;
 use crate::said::{count, table_bytes};
+use buildos_world::export::title;
 
 /// What is written out. A new kind is a row here and an arm in `write`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -99,7 +100,7 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
         Out::Assemblies => {
             flags.only(&[])?;
             let rows = tables::assemblies_out(&mut job);
-            std::fs::write(other, table_bytes(other, "Assemblies", &rows)?).map_err(|e| format!("cannot write {other}: {e}"))?;
+            std::fs::write(other, table_bytes(&title(job), other, "Assemblies", &rows)?).map_err(|e| format!("cannot write {other}: {e}"))?;
             say!(told, "wrote {other}: the assemblies of {path}, {} under its headings", count(rows.len() - 1, "row", "rows"));
             Ok(told)
         }
@@ -108,8 +109,8 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
             flags.only(&[])?;
             let rows = buildos_world::vif::field_list(&mut job);
             let bytes = if other.to_lowercase().ends_with(".xlsx") {
-                let tab = buildos_sheets::Tab { name: "Field list".into(), rows: rows.iter().map(|r| r.iter().map(|c| if c.is_empty() { buildos_sheets::Cell::Empty } else { buildos_sheets::Cell::Text(c.clone()) }).collect()).collect(), head: 1, widths: vec![6.0, 14.0, 24.0, 44.0, 52.0, 30.0] };
-                buildos_sheets::xlsx(&[tab])?
+                let tab = buildos_sheets::Tab { name: "Field list".into(), rows: rows.iter().map(|r| r.iter().map(|c| if c.is_empty() { buildos_sheets::Cell::Empty } else { buildos_sheets::Cell::Text(c.clone()) }).collect()).collect(), head: 0, widths: vec![6.0, 14.0, 24.0, 44.0, 52.0, 30.0] };
+                buildos_sheets::xlsx_of(&title(job), &[tab])?
             } else {
                 buildos_sheets::csv(&rows).into_bytes()
             };
@@ -139,7 +140,7 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
                     })
                     .collect();
                 let tab = buildos_sheets::Tab { name: "Field sheet".into(), rows: cells, head: 0, widths: vec![24.0, 34.0, 60.0, 18.0, 10.0, 14.0, 20.0, 16.0, 12.0, 40.0] };
-                buildos_sheets::xlsx(&[tab])?
+                buildos_sheets::xlsx_of(&title(job), &[tab])?
             } else {
                 buildos_sheets::csv(&rows).into_bytes()
             };
@@ -158,7 +159,7 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
         Out::Items => {
             flags.only(&[])?;
             let rows = tables::items_out(&mut job);
-            std::fs::write(other, table_bytes(other, "Items", &rows)?).map_err(|e| format!("cannot write {other}: {e}"))?;
+            std::fs::write(other, table_bytes(&title(job), other, "Items", &rows)?).map_err(|e| format!("cannot write {other}: {e}"))?;
             say!(told, "wrote {other}: the items of {path}, {} under its headings", count(rows.len() - 1, "row", "rows"));
             Ok(told)
         }
@@ -166,7 +167,7 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
         Out::Connections => {
             flags.only(&[])?;
             let rows = tables::connections_out(&mut job);
-            std::fs::write(other, table_bytes(other, "Connections", &rows)?).map_err(|e| format!("cannot write {other}: {e}"))?;
+            std::fs::write(other, table_bytes(&title(job), other, "Connections", &rows)?).map_err(|e| format!("cannot write {other}: {e}"))?;
             say!(told, "wrote {other}: where the items of {path} connect, {} under its headings", count(rows.len() - 1, "row", "rows"));
             Ok(told)
         }
@@ -174,14 +175,14 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
         Out::CabinetRules => {
             flags.only(&[])?;
             let rows = tables::cabinet_rules_out(&mut job);
-            std::fs::write(other, table_bytes(other, "Cabinet codes", &rows)?).map_err(|e| format!("cannot write {other}: {e}"))?;
+            std::fs::write(other, table_bytes(&title(job), other, "Cabinet codes", &rows)?).map_err(|e| format!("cannot write {other}: {e}"))?;
             say!(told, "wrote {other}: how the codes of cabinets are read in {path}, {} under its headings", count(rows.len() - 1, "rule", "rules"));
             Ok(told)
         }
         Out::Shapes => {
             flags.only(&[])?;
             let (rows, unused) = tables::shapes_out_counted(&mut job);
-            std::fs::write(other, table_bytes(other, "Shapes", &rows)?).map_err(|e| format!("cannot write {other}: {e}"))?;
+            std::fs::write(other, table_bytes(&title(job), other, "Shapes", &rows)?).map_err(|e| format!("cannot write {other}: {e}"))?;
             // The job's own shapes that no item is drawn as are written with the rest (call 213 point 13).
             let tail = if unused.is_empty() { String::new() } else { format!("; no item is drawn as {} of them: {}", unused.len(), unused.join(", ")) };
             say!(told, "wrote {other}: the shapes the items of {path} are drawn as and the job's own, {} under its headings{tail}", count(rows.len() - 1, "row", "rows"));
@@ -190,7 +191,7 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
         Out::Prices => {
             flags.only(&[])?;
             let rows = tables::prices_out(&mut job);
-            std::fs::write(other, table_bytes(other, "Prices", &rows)?).map_err(|e| format!("cannot write {other}: {e}"))?;
+            std::fs::write(other, table_bytes(&title(job), other, "Prices", &rows)?).map_err(|e| format!("cannot write {other}: {e}"))?;
             say!(told, "wrote {other}: the price list of {path}, {} under its headings", count(rows.len() - 1, "row", "rows"));
             Ok(told)
         }
@@ -291,7 +292,7 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
             // The yard's sheet counts the rows to quote, not what is under "Not in this list" (call 418 point 6).
             let to_quote = (what == "supplier").then(|| count(sheets.first().map(export::rows_to_quote).unwrap_or(0), "row to quote", "rows to quote"));
             if workbook {
-                let (bytes, formulas) = buildos_sheets::workbook(&sheets)?;
+                let (bytes, formulas) = buildos_sheets::workbook(&title(job), &sheets)?;
                 std::fs::write(other, bytes).map_err(|e| format!("cannot write {other}: {e}"))?;
                 say!(told, "wrote {other}: {said} of {path}; {}: {}; {}{}", count(sheets.len(), "sheet", "sheets"), sheets.iter().map(|s| s.name.as_str()).collect::<Vec<_>>().join(", "), if formulas == 0 { "figures, no formulas".to_string() } else { count(formulas, "figure that is a formula", "figures that are formulas") }, to_quote.as_ref().map(|n| format!("; {n}")).unwrap_or_default());
             } else {
@@ -323,7 +324,7 @@ fn database_out(job: &mut buildos_world::Job, path: &str, other: &str) -> Result
                 buildos_sheets::Tab { name: name.to_string(), rows: rows.iter().map(|r| r.iter().map(|c| if c.is_empty() { buildos_sheets::Cell::Empty } else { buildos_sheets::Cell::Text(c.clone()) }).collect()).collect(), head: 0, widths }
             })
             .collect();
-        std::fs::write(other, buildos_sheets::xlsx(&tabs)?).map_err(|e| format!("cannot write {other}: {e}"))?;
+        std::fs::write(other, buildos_sheets::xlsx_of(&title(job), &tabs)?).map_err(|e| format!("cannot write {other}: {e}"))?;
         say!(told, "wrote {other}: my database from {path}, a tab for each table: {}", said.join(", "));
     } else {
         if std::path::Path::new(other).is_file() {

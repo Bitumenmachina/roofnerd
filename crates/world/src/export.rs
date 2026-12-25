@@ -314,7 +314,8 @@ fn sure(s: Status) -> &'static str {
     }
 }
 
-fn title(job: &Job) -> String {
+/// The job's name, as what is written out of it is headed and as the foot of each page printed says it.
+pub fn title(job: &Job) -> String {
     job.world.get::<crate::JobInfo>(job.root()).map(|j| j.title.clone()).unwrap_or_default()
 }
 

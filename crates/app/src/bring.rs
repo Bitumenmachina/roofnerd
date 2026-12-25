@@ -328,8 +328,8 @@ pub fn write_out(doc: &mut Doc, what: crate::model::WriteOut) {
             WriteOut::Field => {
                 let rows = buildos_world::vif::field_list(&mut doc.job);
                 let n = rows.len() - 1;
-                let tab = buildos_sheets::Tab { name: "Field list".into(), rows: rows.iter().map(|r| r.iter().map(|c| if c.is_empty() { buildos_sheets::Cell::Empty } else { buildos_sheets::Cell::Text(c.clone()) }).collect()).collect(), head: 1, widths: vec![6.0, 14.0, 24.0, 44.0, 52.0, 30.0] };
-                wrote(&buildos_sheets::xlsx(&[tab])?)?;
+                let tab = buildos_sheets::Tab { name: "Field list".into(), rows: rows.iter().map(|r| r.iter().map(|c| if c.is_empty() { buildos_sheets::Cell::Empty } else { buildos_sheets::Cell::Text(c.clone()) }).collect()).collect(), head: 0, widths: vec![6.0, 14.0, 24.0, 44.0, 52.0, 30.0] };
+                wrote(&buildos_sheets::xlsx_of(&export::title(&doc.job), &[tab])?)?;
                 Ok(if n == 0 { format!("Wrote {shown}, beside the job: the VIF list is empty, so it has its headings and no rows.") } else { format!("Wrote {shown}, beside the job: {n} VIF, the most dollars first, each with where it is, what to do, a box to tick and a blank for what was found. Print it, take it to the job, and type what was measured back in here.") })
             }
             WriteOut::Items => {
@@ -350,7 +350,7 @@ pub fn write_out(doc: &mut Doc, what: crate::model::WriteOut) {
                     WriteOut::Pm => (export::lens_out(&mut doc.job, Lens::Pm), "the lines, the budget and the VIF list, at cost, with no overhead or profit"),
                     _ => (export::estimate_out(&mut doc.job, true), "the estimate, its amounts, recap and price as formulas"),
                 };
-                let (bytes, formulas) = buildos_sheets::workbook(&sheets)?;
+                let (bytes, formulas) = buildos_sheets::workbook(&export::title(&doc.job), &sheets)?;
                 wrote(&bytes)?;
                 Ok(format!("Wrote {shown}, beside the job: {said}. {}: {}{}.", count(sheets.len(), "sheet", "sheets"), sheets.iter().map(|s| s.name.as_str()).collect::<Vec<_>>().join(", "), if formulas > 0 { format!("; {formulas} of its figures are formulas") } else { String::new() }))
             }

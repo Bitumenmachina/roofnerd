@@ -2521,6 +2521,30 @@ mod w378_tests {
         doc
     }
 
+    /// Contract 461W: the window's two workbook writers (the VIF list, and the estimate and its lenses) hand the job's name to the one
+    /// place a workbook is set up to print. Every heading row is read back frozen by `demos/printing.sh` off the same writer.
+    #[test]
+    fn what_the_window_writes_out_has_the_job_at_the_foot_of_its_pages() {
+        use crate::model::WriteOut;
+        let mut doc = doc_with_the_starter();
+        let dir = std::env::temp_dir().join(format!("buildos-461w-window-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        doc.path = dir.join("oak.json");
+        let named = buildos_world::export::title(&doc.job);
+        assert!(!named.is_empty());
+        for what in [WriteOut::Field, WriteOut::Workbook, WriteOut::Supplier, WriteOut::Subcontractor, WriteOut::Pm] {
+            crate::bring::write_out(&mut doc, what);
+            let bytes = std::fs::read(dir.join(format!("oak{}", what.ending()))).expect("written");
+            let mut book = zip::ZipArchive::new(std::io::Cursor::new(bytes)).expect("a workbook");
+            let mut sheet = String::new();
+            std::io::Read::read_to_string(&mut book.by_name("xl/worksheets/sheet1.xml").expect("a sheet"), &mut sheet).expect("text");
+            assert!(sheet.contains(&format!("&amp;L{named}&amp;Rpage &amp;P of &amp;N</oddFooter>")), "{}", what.said());
+            // The VIF list's headings are its first row: that row alone stays in sight (two were bold, the first question among them).
+            assert!(what != WriteOut::Field || sheet.contains("<pane ySplit=\"1\""), "the VIF list");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     fn wall_type_names(doc: &mut Doc) -> Vec<(String, Option<String>)> {
         let mut q = doc.job.world.query::<(&buildos_world::Node, &buildos_world::WallType)>();
         let mut v: Vec<(String, Option<String>)> = q.iter(&doc.job.world).map(|(n, t)| (n.name.clone(), t.priced_as.clone())).collect();

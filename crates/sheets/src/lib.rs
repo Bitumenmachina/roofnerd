@@ -393,14 +393,113 @@ pub struct Tab {
 }
 
 /// A workbook written as XLSX: each tab a sheet, its headings and its first row in
-/// bold, dollars as dollars, and every formula live.
+/// bold, dollars as dollars, and every formula live. It is set up to print, with no job's name on it: what is written out
+/// of a job goes by `xlsx_of`.
 pub fn xlsx(tabs: &[Tab]) -> Result<Vec<u8>, String> {
-    written(tabs, &[])
+    xlsx_of("", tabs)
+}
+
+/// `xlsx`, with the job's name at the foot of every page printed (call 461 point 6).
+pub fn xlsx_of(job: &str, tabs: &[Tab]) -> Result<Vec<u8>, String> {
+    written(tabs, &[], Some(job))
+}
+
+/// How wide an upright page is between its margins, in the pixels a column is measured in: 7 1/2 in of a letter sheet, 96 to
+/// the inch.
+const UPRIGHT: u32 = 720;
+
+/// The widest a column can be, in the same pixels (255 characters).
+const WIDEST: u32 = 1790;
+
+/// How wide a cell has to be to show all of what is in it, where that is a figure: a number, an amount, or words that
+/// begin as a figure does and are no more than 40 characters ("24 × 30 in", "$7,800.00"). None for other words: the
+/// writer says how wide those are shown.
+fn figure_width(cell: &Cell) -> Option<u32> {
+    use buildos_world::view::{figure, money};
+    use rust_xlsxwriter::utility::cell_autofit_width as wide;
+    // Room for one more digit than is written, for a figure that grows when a price is typed.
+    let grows = |s: String| Some(wide(&format!("{s}0")));
+    match cell {
+        Cell::Number(x) => grows(figure(*x, 4)),
+        Cell::Whole(x) => grows(figure(*x, 0)),
+        Cell::Dollars(x) | Cell::Formula { value: Some(x), .. } => grows(money(*x)),
+        Cell::FormulaCount { value, .. } => grows(value.to_string()),
+        Cell::Text(s) | Cell::FormulaText { shown: s, .. } => {
+            let begins = s.trim_start_matches(['$', '-', '+', '~']).starts_with(|c: char| c.is_ascii_digit());
+            (begins && s.chars().count() <= 40).then(|| wide(s))
+        }
+        Cell::Empty | Cell::Formula { value: None, .. } => None,
+    }
+}
+
+/// How wide each column of a tab is, in pixels: as wide as its writer has it, and wider where its heading or a figure in it
+/// would be cut.
+fn column_widths(tab: &Tab) -> Vec<u32> {
+    // A column so many characters wide is that many digits and a margin.
+    let mut widths: Vec<u32> = tab.widths.iter().map(|w| (w * 7.0 + 5.0).round() as u32).collect();
+    let mut fits = |c: usize, needs: u32| {
+        while widths.len() <= c {
+            widths.push(64); // a column nobody has set
+        }
+        widths[c] = widths[c].max(needs.min(WIDEST));
+    };
+    for (r, row) in tab.rows.iter().enumerate().skip(tab.head) {
+        for (c, cell) in row.iter().enumerate() {
+            match cell {
+                // A heading is in bold, a tenth wider at the most.
+                Cell::Text(s) if r == tab.head => fits(c, rust_xlsxwriter::utility::cell_autofit_width(s) * 11 / 10 + 1),
+                _ => figure_width(cell).into_iter().for_each(|w| fits(c, w)),
+            }
+        }
+    }
+    widths
+}
+
+/// The job's name as the foot of a page takes it: its "&" doubled, on one line, and cut where the foot has no more room (255
+/// characters in all), the cut shown.
+fn foot(job: &str) -> String {
+    let mut name = String::new();
+    for c in job.chars() {
+        let c = if c.is_control() { ' ' } else { c };
+        if name.encode_utf16().count() > 200 {
+            name.push('\u{2026}');
+            break;
+        }
+        name.push(c);
+        if c == '&' {
+            name.push('&');
+        }
+    }
+    format!("&L{name}&Rpage &P of &N")
+}
+
+/// A sheet set up to be read on the screen and printed (call 461 point 6), in this one place for every workbook written: its
+/// rows down to its headings stay in sight and are on every page; its columns show each heading and figure whole; it is one
+/// page wide, on its side where it is wider than an upright page, with the job's name and the page at its foot. Nothing in a
+/// cell is touched.
+fn prints(sheet: &mut rust_xlsxwriter::Worksheet, tab: &Tab, job: &str) -> Result<(), rust_xlsxwriter::XlsxError> {
+    let widths = column_widths(tab);
+    for (c, width) in widths.iter().enumerate() {
+        sheet.set_column_width_pixels(c as u16, *width)?;
+    }
+    let head = tab.head as u32;
+    sheet.set_freeze_panes(head + 1, 0)?;
+    sheet.set_repeat_rows(0, head)?;
+    if widths.iter().sum::<u32>() > UPRIGHT {
+        sheet.set_landscape();
+    } else {
+        sheet.set_portrait();
+    }
+    // Letter; one page wide and as many long as it takes; margins of 1/2 in, 3/4 in at the foot.
+    sheet.set_paper_size(1).set_print_fit_to_pages(1, 0).set_margins(0.5, 0.5, 0.5, 0.75, 0.3, 0.3).set_footer(foot(job));
+    Ok(())
 }
 
 /// `xlsx`, with the columns of each tab whose words wrap (`wrap[t]`, by the tab's place): each text cell below the headings
 /// in such a column is written to wrap, and so is the column, for what is typed in it later (call 419 point 7).
-fn written(tabs: &[Tab], wrap: &[Vec<usize>]) -> Result<Vec<u8>, String> {
+/// `job` is the name at the foot of its pages; with none it is the cells alone, not set up to print, which only the test
+/// that the cells are the same either way asks for.
+fn written(tabs: &[Tab], wrap: &[Vec<usize>], job: Option<&str>) -> Result<Vec<u8>, String> {
     use rust_xlsxwriter::{Format, Formula, Workbook};
     let fault = |e: rust_xlsxwriter::XlsxError| format!("the workbook could not be written: {e}");
     let mut book = Workbook::new();
@@ -418,8 +517,8 @@ fn written(tabs: &[Tab], wrap: &[Vec<usize>]) -> Result<Vec<u8>, String> {
         // A formula that comes to nothing is written with nothing, not with 0 (J17C-5).
         sheet.set_formula_result_default("");
         sheet.set_name(&tab.name).map_err(fault)?;
-        for (c, width) in tab.widths.iter().enumerate() {
-            sheet.set_column_width(c as u16, *width).map_err(fault)?;
+        if let Some(job) = job {
+            prints(sheet, tab, job).map_err(fault)?;
         }
         for c in wrap.get(t).into_iter().flatten() {
             sheet.set_column_format(*c as u16, &wrapped).map_err(fault)?;
@@ -471,8 +570,9 @@ fn written(tabs: &[Tab], wrap: &[Vec<usize>]) -> Result<Vec<u8>, String> {
 
 /// The estimate, or a lens on it, as a workbook: each sheet the model laid out, its
 /// figures written as the formulas they are. Returns the file and how many of its
-/// cells are formulas. One way of writing it, for the command line and the window.
-pub fn workbook(sheets: &[buildos_world::export::OutSheet]) -> Result<(Vec<u8>, usize), String> {
+/// cells are formulas. One way of writing it, for the command line and the window. `job` is the job's name, at the foot of
+/// every page.
+pub fn workbook(job: &str, sheets: &[buildos_world::export::OutSheet]) -> Result<(Vec<u8>, usize), String> {
     use buildos_world::export::Out;
     let tabs: Vec<Tab> = sheets
         .iter()
@@ -502,7 +602,7 @@ pub fn workbook(sheets: &[buildos_world::export::OutSheet]) -> Result<(Vec<u8>, 
         .collect();
     let formulas = sheets.iter().flat_map(|s| s.rows.iter().flatten()).filter(|c| matches!(c, Out::Formula { .. } | Out::FormulaCount { .. } | Out::FormulaText { .. })).count();
     let wrap: Vec<Vec<usize>> = sheets.iter().map(|s| s.wrap.clone()).collect();
-    Ok((written(&tabs, &wrap)?, formulas))
+    Ok((written(&tabs, &wrap, Some(job))?, formulas))
 }
 
 #[cfg(test)]
@@ -528,5 +628,81 @@ mod tabs_tests {
         assert!(read.iter().all(|s| s.lost.iter().all(|l| !l.contains("other sheet"))), "{:?}", read.iter().map(|s| &s.lost).collect::<Vec<_>>());
         // A CSV file is one table and has no tabs.
         assert!(read_tabs(b"a,b\n1,2\n").is_err());
+    }
+
+    /// The parts of a workbook, by name.
+    fn parts(bytes: &[u8]) -> std::collections::BTreeMap<String, String> {
+        use std::io::Read;
+        let mut z = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+        (0..z.len())
+            .map(|i| {
+                let mut f = z.by_index(i).unwrap();
+                let mut s = String::new();
+                f.read_to_string(&mut s).unwrap();
+                (f.name().unwrap().to_string(), s)
+            })
+            .collect()
+    }
+
+    /// Contract 461W: a sheet set up to print holds, byte for byte, the cells it holds without it: every kind of cell, a column
+    /// that wraps, and two sheets whose words are held once for both.
+    #[test]
+    fn setting_a_sheet_up_to_print_changes_no_cell() {
+        let t = |s: &str| Cell::Text(s.into());
+        let rows = vec![
+            vec![t("A made-up job: the estimate")],
+            vec![t("Line"), t("Quantity"), t("Unit cost"), t("Amount"), t("Note")],
+            vec![t("Studs"), Cell::Number(419.2627), Cell::Dollars(6.5), Cell::Formula { text: "ROUND(B3*C3,2)".into(), value: Some(2725.21) }, t("a note that wraps")],
+            vec![t("Plates"), Cell::Whole(34.0), Cell::Empty, Cell::Formula { text: "ROUND(B4*C4,2)".into(), value: None }, t("")],
+            vec![t("Lines"), Cell::FormulaCount { text: "COUNT(D3:D4)".into(), value: 1 }, Cell::FormulaText { text: "IF(COUNT(C4)=0,\"none\",C4)".into(), shown: "none".into() }],
+        ];
+        let tabs = [Tab { name: "One".into(), rows: rows.clone(), head: 1, widths: vec![20.0, 3.0] }, Tab { name: "Two".into(), rows, head: 1, widths: vec![] }];
+        let wrap = [vec![4], vec![]];
+        let (plain, set) = (parts(&written(&tabs, &wrap, None).unwrap()), parts(&written(&tabs, &wrap, Some("A job")).unwrap()));
+        for sheet in ["xl/worksheets/sheet1.xml", "xl/worksheets/sheet2.xml"] {
+            let cells = |p: &std::collections::BTreeMap<String, String>| p[sheet].split_once("<sheetData>").unwrap().1.split_once("</sheetData>").unwrap().0.to_string();
+            assert_eq!(cells(&plain), cells(&set), "{sheet}");
+            assert!(!plain[sheet].contains("<pane") && set[sheet].contains("<pane"), "{sheet}: only the second is set up");
+        }
+        for part in ["xl/sharedStrings.xml", "xl/styles.xml"] {
+            assert_eq!(plain[part], set[part], "{part}");
+        }
+    }
+
+    /// Contract 461W, the widths worked by hand (demos/printing.md, "Widths"): seven pixels to a digit.
+    #[test]
+    fn a_column_shows_its_heading_and_its_figures_whole() {
+        let t = |s: &str| Cell::Text(s.into());
+        let tab = Tab {
+            name: "Recap".into(),
+            // The first row is a title, which runs on over the empty cells beside it: it widens nothing.
+            rows: vec![
+                vec![t("A made-up job with a long name: the recap of its estimate")],
+                vec![t("Cost"), t("Hours, as written"), t("Amount"), t("Size"), t("Note")],
+                vec![t("Labor"), Cell::Number(12.0), Cell::Dollars(1234567.89), t("36 \u{d7} 36 \u{d7} 36 in"), t("a note longer than its column, which its writer says the width of")],
+            ],
+            head: 1,
+            widths: vec![10.0, 5.0, 5.0, 5.0, 20.0],
+        };
+        // Cost: as given, 10 x 7 + 5. Hours: 105 and 7 is 112, a tenth more and 1 is 124. Amount: "$1,234,567.89" and a digit more is
+        // eleven sevens and three fours, 89 and 7. Size: six digits 42, two signs of 8, five spaces 15, "in" 12: 85 and 7. Note: as given.
+        assert_eq!(column_widths(&tab), [75, 124, 96, 92, 145]);
+        // Nothing narrower than its writer has it, and a column nobody set is as a workbook has it until something in it needs more.
+        let bare = Tab { name: "x".into(), rows: vec![vec![t("a"), t("Riding on its question")]], head: 0, widths: vec![] };
+        assert_eq!(column_widths(&bare)[0], 64);
+        assert!(column_widths(&bare)[1] > 130);
+    }
+
+    /// The foot of a page: "&" is an instruction there unless it is doubled, and the whole of it holds 255 characters.
+    #[test]
+    fn a_job_s_name_is_at_the_foot_as_it_is_written() {
+        assert_eq!(foot("Oak & Elm, lot 4"), "&LOak && Elm, lot 4&Rpage &P of &N");
+        assert_eq!(foot(""), "&L&Rpage &P of &N");
+        assert_eq!(foot("two\nlines"), "&Ltwo lines&Rpage &P of &N");
+        let long = foot(&"&\u{1d400}".repeat(300));
+        assert!(long.encode_utf16().count() <= 255 && long.contains('\u{2026}'), "{long}");
+        // A sheet with a name that long is written with its foot, not without it.
+        let tab = Tab { name: "x".into(), rows: text(&[&["Item"]]), head: 0, widths: vec![] };
+        assert!(parts(&xlsx_of(&"A long name ".repeat(40), &[tab]).unwrap())["xl/worksheets/sheet1.xml"].contains("<oddFooter>"));
     }
 }
