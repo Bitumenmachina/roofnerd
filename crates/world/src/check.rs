@@ -341,11 +341,14 @@ pub fn work_code(path: &str, w: &WorkCode) -> Result<(), String> {
 /// An allowance is a rate, in dollars per SF or per LF, on the one figure a thing of its
 /// kind is bought by.
 pub fn allowance(path: &str, kind: Kind, a: &Allowance) -> Result<(), String> {
-    let Some((figure, unit)) = kind.priced_by() else {
+    let Some((figure, unit)) = kind.allowance_by() else {
         return Err(format!("{path}: {kind:#} cannot carry an allowance; it has no area or length a rate could be on"));
     };
     let what = format!("{path} allowance");
-    a.rate.check(&what, &format!("$/{unit}")).map_err(|why| format!("{why} (a {} is priced by its {}, in {unit})", kind.said(), crate::view::words(figure)))?;
+    a.rate.check(&what, &format!("$/{unit}")).map_err(|why| match figure {
+        Some(figure) => format!("{why} (a {} is priced by its {}, in {unit})", kind.said(), crate::view::words(figure)),
+        None => format!("{why} (an allowance on a {} is dollars each, in {unit})", kind.said()),
+    })?;
     if a.rate.value.is_some_and(|x| !x.is_finite() || x < 0.0) {
         return Err(format!("{what}: must be zero or more"));
     }
@@ -498,7 +501,7 @@ pub fn cost(path: &str, kind: Kind, c: &Cost) -> Result<(), String> {
         // hours, by a production rate; nothing else is.
         if let Some(class) = line.class {
             match (class.in_hours(), line.in_hours()) {
-                (true, false) => return Err(format!("{what}: is {}, which is in-house work, and is not in hours; give it a production rate as its order factor (\"40 SF/{HOURS}\" or \"0.025 {HOURS}/SF\") and dollars an hour as its unit cost", class.title())),
+                (true, false) => return Err(format!("{what}: is {}, which is in-house work, and is not in hours; add the line with no cost type, give it a production rate (set <thing> order \"40 SF/{HOURS}\" --line \"<line>\"), then its cost type, and dollars an hour as its unit cost", class.title())),
                 (false, true) if class == Class::Subcontract => return Err(format!("{what}: is Subcontract and carries a production rate; a subcontractor's work is a quantity and a price, and in-house work is Labor, Fabrication or Supervision")),
                 (false, true) => return Err(format!("{what}: is {} and is in hours; a line in hours is Labor, Fabrication or Supervision", class.title())),
                 _ => {}

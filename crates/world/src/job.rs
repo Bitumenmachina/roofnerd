@@ -535,8 +535,8 @@ impl Job {
                 self.world.entity_mut(e).insert(new);
             }
             "allowance" => {
-                // A rate on the one figure a thing of this kind is bought by.
-                let Some((_, unit)) = kind.priced_by() else {
+                // A rate on the one figure a thing of this kind is bought by, or dollars for each of a thing set down.
+                let Some((_, unit)) = kind.allowance_by() else {
                     return Err(format!("{path}: {kind:#} cannot carry an allowance; it has no area or length a rate could be on"));
                 };
                 // Taken off (call 462 point 3): the thing has no allowance, which is not one of $0.00.

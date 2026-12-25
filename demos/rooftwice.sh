@@ -77,7 +77,7 @@ cost t5 "$B" '$86,287.50'
 hasnt t5 "$(est "$B")" "counted twice"
 allow "$B" "$F" 150 t5
 cost t5 "$B" '$180,075.00'
-SAID='allowance ($93,787.50) and Kitchen'"'"'s ($86,287.50) are over the same floor: both are in the price; take one of the two off'
+SAID='allowance ($93,787.50) and Kitchen'"'"'s ($86,287.50) are over the same floor: both are in the price; if they are the same work, take one of the two off'
 has t5 "$(est "$B")" "$SAID"
 has t5 "$("$P" price "$B")" "$SAID"
 

@@ -270,6 +270,15 @@ impl Kind {
             _ => None,
         }
     }
+    /// What an allowance on a thing of this kind is a rate on, and the unit: the one figure it is bought by, or, for a
+    /// thing set down (a light or plumbing fixture, an appliance, a cabinet), each of it, which is no figure of it (call
+    /// 480 point 10; AIA A201-2017 3.8). None for a kind that takes no allowance.
+    pub fn allowance_by(self) -> Option<(Option<&'static str>, &'static str)> {
+        match self {
+            Kind::Fixture | Kind::Furnishing | Kind::Equipment => Some((None, "EA")),
+            k => k.priced_by().map(|(figure, unit)| (Some(figure), unit)),
+        }
+    }
     /// The quantities worked out for an element of this kind, each with its unit.
     pub fn measures(self) -> &'static [(&'static str, &'static str)] {
         if self == Kind::LowSlopeArea {

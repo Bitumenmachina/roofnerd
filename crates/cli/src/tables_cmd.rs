@@ -119,8 +119,13 @@ pub(super) fn page_out(args: &[String]) -> Result<(), String> {
         Ok(h) => say!("  the house in 3D: {} parts, a switch for each trade", h.parts),
         Err(why) => say!("  no house on it: {why}"),
     }
-    if party == Party::Owner && date.is_none() {
-        say!("  {}", crate::money::NO_DATE);
+    if party == Party::Owner {
+        for said in crate::money::twice_said(&mut job) {
+            say!("  {said}");
+        }
+        if date.is_none() {
+            say!("  {}", crate::money::NO_DATE);
+        }
     }
     say!("  {}", written.lists.iter().map(|(what, n)| format!("{what}: {n}")).collect::<Vec<_>>().join(", "));
     Ok(())
@@ -342,7 +347,12 @@ pub(super) fn compared_said(job: &mut buildos_world::Job) -> String {
             };
             let prior_rate = p.unit_cost.map(|x| format!(" at {}", rate(x))).unwrap_or_default();
             let prior_amount = l.prior_amount.map(|a| format!("{}{}", money(a), if l.worked { " (its quantity times its unit cost)" } else { "" })).unwrap_or_else(|| if p.in_price == Some(false) { "not in its price" } else { "no amount" }.into());
-            let _ = writeln!(out, "  {}{}", p.description, if l.of > 1 { format!("  ({} lines of the prior estimate go by this name; they are added together)", l.of) } else { String::new() });
+            let _ = writeln!(out, "  {}{}", p.description, match (l.of, l.not_added) {
+                (0 | 1, _) => String::new(),
+                (n, 0) => format!("  ({n} lines of the prior estimate go by this name; they are added together)"),
+                (n, 1) => format!("  ({n} lines of the prior estimate go by this name; 1 was not in its price and is not added)"),
+                (n, not) => format!("  ({n} lines of the prior estimate go by this name; {not} were not in its price and are not added)"),
+            });
             let _ = writeln!(out, "      prior:     {prior_qty}{prior_rate}: {prior_amount}");
             match &l.job {
                 None => {

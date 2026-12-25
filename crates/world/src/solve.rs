@@ -350,9 +350,29 @@ fn restore(job: &mut Job, before: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// The roof of the job, other than the one at `path`, that is drawn on this very outline at this eave height, by its name:
+/// from whatever corner it was begun, whichever way round and in whatever unit. Two that only overlap are two roofs (call
+/// 480 point 3).
+fn already_there(job: &mut Job, path: &str, new: &Footprint) -> Option<String> {
+    let outline = |f: &Footprint| f.points_ft().zip(f.eave_height.value.as_ref().and_then(|h| h.feet(&f.eave_height.unit).ok()));
+    let (mine, eave) = outline(new)?;
+    let n = mine.len();
+    let near = |a: P2, b: P2| (a[0] - b[0]).abs() < 1.0e-3 && (a[1] - b[1]).abs() < 1.0e-3;
+    let same = |its: &[P2]| its.len() == n && (0..n).any(|s| (0..n).all(|i| near(mine[i], its[(s + i) % n])) || (0..n).all(|i| near(mine[i], its[(s + n - i) % n])));
+    let mut q = job.world.query::<(&Node, &Footprint)>();
+    q.iter(&job.world).find(|(node, f)| node.path != path && outline(f).is_some_and(|(its, h)| (h - eave).abs() < 1.0e-3 && same(&its))).map(|(node, _)| node.name.clone())
+}
+
+fn twice_there(there: &str) -> String {
+    format!("{there} is already on this outline at this eave height: a second roof there would be counted twice")
+}
+
 /// Make a new roof under the job from a footprint and solve it. If it cannot be solved
 /// the job is left exactly as it was.
 pub fn new_roof(job: &mut Job, name: &str, footprint: Footprint) -> Result<(String, Report), String> {
+    if let Some(there) = already_there(job, "", &footprint) {
+        return Err(twice_there(&there));
+    }
     let before = file::save(job);
     let made = (|| {
         let path = job.add("job-0001", Kind::Roof, name)?;
@@ -453,6 +473,10 @@ pub fn edit(job: &mut Job, roof_path: &str, change: Change) -> Result<Report, St
         }
     }
     check::footprint(roof_path, kind, &new)?;
+    // Moved or raised onto another. Two that were there already, in a job saved before this was refused, stay changeable.
+    if let Some(there) = already_there(job, roof_path, &new).filter(|_| already_there(job, roof_path, &old).is_none()) {
+        return Err(twice_there(&there));
+    }
     let before = file::save(job);
     job.put(roof_path, new)?;
     match solve(job, roof_path).and_then(|report| price_new(job, report.added.iter()).map(|()| report)) {

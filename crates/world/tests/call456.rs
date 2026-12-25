@@ -164,6 +164,14 @@ fn the_estimate_as_a_csv_has_a_row_for_every_allowance_in_the_job_cost() {
     let had = rows(&mut job);
     assert_eq!(had.len(), 1, "{had:?}");
     assert_eq!((had[0][0].as_str(), had[0][6].as_str(), had[0][8].as_str()), ("wall 1", "4320.00", "carried in the job cost as an allowance"));
-    // In the workbook the recap carries it, and no row of the sheet does.
-    assert!(!values(&estimate_out(&mut job, true)[..1]).iter().any(|r| r.get(1).is_some_and(|c| c == "Allowance")));
+    // In the workbook too, since call 480 point 7 (a prior estimate made from it brings its allowances back): one row, its
+    // quantity at its rate, which the recap adds up and does not add again.
+    let book = estimate_out(&mut job, true);
+    let on_sheet: Vec<Vec<String>> = values(&book[..1]).into_iter().filter(|r| r.get(1).is_some_and(|c| c == "Allowance")).collect();
+    assert_eq!(on_sheet.len(), 1, "{on_sheet:?}");
+    assert_eq!([3, 4, 5, 6].map(|i| on_sheet[0][i].as_str()), ["180", "SF", "24", "4320.00"]);
+    let recap = values(&book[1..2]);
+    for row in ["Allowances", "Job cost"] {
+        assert_eq!(recap.iter().find(|r| r.first().is_some_and(|c| c == row)).map(|r| r[1].as_str()), Some("4320.00"), "{row}");
+    }
 }

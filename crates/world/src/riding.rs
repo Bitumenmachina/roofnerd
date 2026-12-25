@@ -207,6 +207,7 @@ fn figure(job: &mut Job, on: &str, of: &Figure) -> Option<(f64, String)> {
     let e = job.find(on)?;
     match of {
         Figure::Line(line) => job.world.get::<LineQuantities>(e)?.0.get(line).and_then(|f| f.quantity.worked().map(|x| (x, f.quantity.note.clone()))),
+        Figure::Allowance("") => Some((1.0, String::new())),
         Figure::Allowance(name) => job.world.get::<Measure>(e)?.0.get(*name).and_then(|d| d.worked().map(|x| (x, String::new()))),
     }
 }

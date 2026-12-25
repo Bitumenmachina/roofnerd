@@ -79,19 +79,35 @@ fn bought_again(w: &World, roof: (Entity, &CostLine), on: (Entity, &CostLine), k
     (kind.is_area() && same_measure(roof.1, on.1, kind) && roofing(roof.1) && roofing(on.1)).then(|| format!("{own} where the roof has {}", roof.1.description))
 }
 
-/// What a thing is in the price at: its allowance where that is what is carried, and otherwise its lines that are on, have
-/// a figure and have a cost type. None where nothing of it is in the price.
-fn in_the_price(w: &World, e: Entity, el: &PricedElement) -> Option<f64> {
-    if el.allowance_stands() {
-        return el.allowance.as_ref().and_then(|d| d.value);
-    }
-    let figures: Vec<f64> = w.get::<Cost>(e)?.lines.iter().filter_map(|l| line_in_the_price(w, e, l)).collect();
-    (!figures.is_empty()).then(|| crate::lines::cents(figures.iter().sum()))
+/// Dollars, and how sure they are.
+type Sum = (f64, Status);
+
+/// What some of them come to, as sure as the least sure. None where they come to nothing: nothing is not there twice (call
+/// 480 point 11).
+fn summed(figures: impl Iterator<Item = Sum>) -> Option<Sum> {
+    let all: Vec<Sum> = figures.collect();
+    let sum = crate::lines::cents(all.iter().map(|x| x.0).sum());
+    all.iter().map(|x| x.1).max().filter(|_| sum > 0.0).map(|status| (sum, status))
 }
 
-fn line_in_the_price(w: &World, e: Entity, line: &CostLine) -> Option<f64> {
+fn said(x: Sum) -> String {
+    marked(x.0, x.1)
+}
+
+/// What a thing is in the price at: its allowance where that is what is carried, and otherwise its lines that are on, have
+/// a figure and have a cost type. None where nothing of it is in the price.
+fn in_the_price(w: &World, e: Entity, el: &PricedElement) -> Option<Sum> {
+    if el.allowance_stands() {
+        return summed(el.allowance.iter().filter(|_| el.allowance_in_the_price()).filter_map(|d| d.value.map(|x| (x, d.status))));
+    }
+    summed(w.get::<Cost>(e)?.lines.iter().filter_map(|l| line_in_the_price(w, e, l)))
+}
+
+/// What a line is in the price at. None where it is not, or is there at nothing.
+fn line_in_the_price(w: &World, e: Entity, line: &CostLine) -> Option<Sum> {
     line.class.filter(|_| !line.off)?;
-    w.get::<LineQuantities>(e)?.0.get(&line.description)?.extension.as_ref()?.value
+    let d = w.get::<LineQuantities>(e)?.0.get(&line.description)?.extension.as_ref()?;
+    d.value.filter(|x| *x > 0.0).map(|x| (x, d.status))
 }
 
 /// Names as these sentences list them: all of three, and past that two and how many more.
@@ -100,6 +116,8 @@ fn named(names: &[String]) -> String {
 }
 
 const BOTH: &str = "both are in the price; take one of the two off";
+/// Where only the estimator knows whether the two are one work: framing under a finish is two (call 480 point 1).
+const IF_THE_SAME: &str = "both are in the price; if they are the same work, take one of the two off";
 
 /// What is found on the roofs of a job, in the job's order.
 #[derive(Default)]
@@ -128,20 +146,20 @@ pub(super) fn on_the_roofs(job: &Job, elements: &[PricedElement]) -> OnRoofs {
             .collect();
         on.sort_by(|a, b| a.1.path.cmp(&b.1.path));
         // The sentence's two halves from what is on it: who, and what they come to together.
-        let who = |list: &[(&PricedElement, f64)]| (named(&list.iter().map(|x| x.0.name.clone()).collect::<Vec<_>>()), money(crate::lines::cents(list.iter().map(|x| x.1).sum())), list.len() == 1);
+        let who = |list: &[(&PricedElement, Sum)]| (named(&list.iter().map(|x| x.0.name.clone()).collect::<Vec<_>>()), summed(list.iter().map(|x| x.1)).map(said).unwrap_or_default(), list.len() == 1);
         // The roof at its allowance: it stands for the whole roof, its planes and its edges.
         if roof.allowance_stands() {
-            let priced: Vec<(&PricedElement, f64)> = on.iter().filter_map(|&(c, el)| in_the_price(w, c, el).map(|x| (el, x))).collect();
+            let priced: Vec<(&PricedElement, Sum)> = on.iter().filter_map(|&(c, el)| in_the_price(w, c, el).map(|x| (el, x))).collect();
             if let (Some(whole), false) = (in_the_price(w, e, roof), priced.is_empty()) {
                 let (names, sum, one) = who(&priced);
-                out.allowances.push(format!("counted twice: {} is at an allowance ({}), and {names} {} priced on {} own as well ({sum}): {BOTH}", roof.name, money(whole), if one { "is" } else { "are" }, if one { "its" } else { "their" }));
+                out.allowances.push(format!("counted twice: {} is at an allowance ({}), and {names} {} priced on {} own as well ({sum}): {BOTH}", roof.name, said(whole), if one { "is" } else { "are" }, if one { "its" } else { "their" }));
             }
             continue;
         }
         let lines = |e: Entity| w.get::<Cost>(e).map(|c| c.lines.as_slice()).unwrap_or_default().iter().filter(|l| !l.off);
         // Its lines, over a plane or an edge at an allowance.
         let mut by: Vec<String> = Vec::new();
-        let mut at_allowance: Vec<(&PricedElement, f64)> = Vec::new();
+        let mut at_allowance: Vec<(&PricedElement, Sum)> = Vec::new();
         for &(c, el) in on.iter().filter(|(_, el)| el.allowance_stands()) {
             let over: Vec<&CostLine> = lines(e).filter(|l| covers(l, el.kind) && line_in_the_price(w, e, l).is_some()).collect();
             let Some(x) = in_the_price(w, c, el).filter(|_| !over.is_empty()) else { continue };
@@ -156,6 +174,15 @@ pub(super) fn on_the_roofs(job: &Job, elements: &[PricedElement]) -> OnRoofs {
             let (names, sum, one) = who(&at_allowance);
             let are = if one { "is at an allowance of its own" } else { "are at allowances of their own" };
             out.allowances.push(format!("counted twice: {} has lines for the whole roof ({}), and {names} {are} ({sum}): {BOTH}", roof.name, named(&by)));
+        }
+        // Any other line of it, whatever it is measured by, beside a plane at an allowance (call 480 point 5: a roofer's
+        // line by the square, typed as a number).
+        let others: Vec<(&CostLine, Sum)> = lines(e).filter(|l| !covers(l, Kind::RoofPlane)).filter_map(|l| line_in_the_price(w, e, l).map(|x| (l, x))).collect();
+        let planes: Vec<(&PricedElement, Sum)> = on.iter().filter(|(_, el)| el.kind.is_area() && el.allowance_stands()).filter_map(|&(c, el)| in_the_price(w, c, el).map(|x| (el, x))).collect();
+        if let (Some(theirs), false) = (summed(others.iter().map(|x| x.1)), planes.is_empty()) {
+            let (names, sum, one) = who(&planes);
+            let at = if one { format!("{names}'s allowance") } else { format!("the allowances of {names}") };
+            out.allowances.push(format!("may be counted twice: {}'s {} ({}) and {at} ({sum}) are on the same roof: {IF_THE_SAME}", roof.name, named(&others.iter().map(|x| x.0.description.clone()).collect::<Vec<_>>()), said(theirs)));
         }
         // Its lines, over the lines of a plane or an edge.
         let mut twice = RoofTwice { roof: roof.name.clone(), on: Vec::new(), buys: Vec::new() };
@@ -188,26 +215,96 @@ pub(super) fn on_the_roofs(job: &Job, elements: &[PricedElement]) -> OnRoofs {
     out
 }
 
-/// A floor and the rooms over it, each at an allowance: the same floor bought twice (call 462, B2). One sentence a floor.
-pub(super) fn rooms_over_floors(job: &mut Job, elements: &[PricedElement]) -> Vec<String> {
-    let at = |kind: Kind| -> Vec<(&PricedElement, f64)> { elements.iter().filter(|el| el.kind == kind && el.allowance_stands()).filter_map(|el| el.allowance.as_ref().and_then(|d| d.value).map(|x| (el, x))).collect() };
-    let (floors, rooms) = (at(Kind::Floor), at(Kind::Room));
+/// Whether a line on a floor and a line on a room over it are both of the ground they share, so that one of them could be
+/// the other: neither is worked from something of the room that is no floor of it (its walls).
+fn of_the_floor(on_floor: &CostLine, on_room: &CostLine) -> bool {
+    could_be_the_same(on_floor, on_room) && !names_any(on_room, &["wall_area", "wall_run", "base_run", "receptacles"])
+}
+
+/// What is found of a floor and the rooms over it, each in its sentence.
+#[derive(Default)]
+pub(super) struct OnFloors {
+    pub twice: Vec<String>,
+    /// Lines worked from the same area under other words, as `OnRoofs::same_measure`.
+    pub same_measure: Vec<String>,
+}
+
+/// A floor and the rooms over it, both in the price (calls 462, B2, and 480 point 1): the same work on both by their
+/// lines; an allowance on either beside whatever the other is priced at. Nothing is taken off: framing under a finish is
+/// two things, and only the estimator knows.
+pub(super) fn rooms_over_floors(job: &mut Job, elements: &[PricedElement]) -> OnFloors {
+    let mut out = OnFloors::default();
+    let of = |kind: Kind| -> Vec<&PricedElement> { elements.iter().filter(|el| el.kind == kind).collect() };
+    let (floors, rooms) = (of(Kind::Floor), of(Kind::Room));
     if floors.is_empty() || rooms.is_empty() {
-        return Vec::new();
+        return out;
     }
     let outlines = crate::building::room_outlines(job);
     let w = &job.world;
     let nodes: std::collections::HashMap<&str, (Entity, Option<&str>)> = job.order.iter().filter_map(|&e| w.get::<Node>(e).map(|n| (n.path.as_str(), (e, n.parent.as_deref())))).collect();
-    let level = |path: &str| nodes.get(path).and_then(|n| n.1);
-    let mut out = Vec::new();
-    for (floor, x) in floors {
-        let Some(ring) = nodes.get(floor.path.as_str()).and_then(|n| w.get::<crate::Floor>(n.0)).and_then(|f| f.boundary_ft()) else { continue };
-        let over: Vec<&(&PricedElement, f64)> = rooms.iter().filter(|(room, _)| level(&room.path) == level(&floor.path) && outlines.get(&room.path).is_some_and(|its| crate::building::rings_overlap(&ring, its))).collect();
-        if over.is_empty() {
+    let at = |el: &PricedElement| nodes.get(el.path.as_str()).copied();
+    let lines = |e: Entity| w.get::<Cost>(e).map(|c| c.lines.as_slice()).unwrap_or_default().iter().filter_map(move |l| line_in_the_price(w, e, l).map(|x| (l, x)));
+    for floor in floors {
+        let Some((fe, level)) = at(floor) else { continue };
+        let (Some(ring), Some(x)) = (w.get::<crate::Floor>(fe).and_then(|f| f.boundary_ft()), in_the_price(w, fe, floor)) else { continue };
+        let over: Vec<(&PricedElement, Entity, Sum)> = rooms
+            .iter()
+            .filter_map(|&room| at(room).filter(|r| r.1 == level).and_then(|r| in_the_price(w, r.0, room).map(|x| (room, r.0, x))))
+            .filter(|(room, _, _)| outlines.get(&room.path).is_some_and(|its| crate::building::rings_overlap(&ring, its)))
+            .collect();
+        let (at_theirs, by_lines): (Vec<_>, Vec<_>) = over.into_iter().partition(|r| r.0.allowance_stands());
+        let whose = |list: &[(&PricedElement, Entity, Sum)], what: &str, one: &str| match list {
+            [only] => format!("{}'s{one}", only.0.name),
+            many => format!("the {what} of {}", named(&many.iter().map(|r| r.0.name.clone()).collect::<Vec<_>>())),
+        };
+        let sum = |list: &[(&PricedElement, Entity, Sum)]| summed(list.iter().map(|r| r.2)).map(said).unwrap_or_default();
+        let its = if floor.allowance_stands() { "allowance" } else { "lines" };
+        if !at_theirs.is_empty() {
+            let theirs = whose(&at_theirs, "allowances", if floor.allowance_stands() { "" } else { " allowance" });
+            out.twice.push(format!("may be counted twice: {}'s {its} ({}) and {theirs} ({}) are over the same floor: {IF_THE_SAME}", floor.name, said(x), sum(&at_theirs)));
+        }
+        if by_lines.is_empty() {
             continue;
         }
-        let theirs = if let [one] = over[..] { format!("{}'s", one.0.name) } else { format!("the allowances of {}", named(&over.iter().map(|r| r.0.name.clone()).collect::<Vec<_>>())) };
-        out.push(format!("counted twice: {}'s allowance ({}) and {theirs} ({}) are over the same floor: {BOTH}", floor.name, money(x), money(crate::lines::cents(over.iter().map(|r| r.1).sum()))));
+        if floor.allowance_stands() {
+            out.twice.push(format!("may be counted twice: {}'s {its} ({}) and {} ({}) are over the same floor: {IF_THE_SAME}", floor.name, said(x), whose(&by_lines, "lines", " lines"), sum(&by_lines)));
+            continue;
+        }
+        // Both by their lines: the same material or words, and then the same area under other words.
+        let mut same: (Vec<(&CostLine, Sum)>, Vec<(&PricedElement, &CostLine, Sum)>) = Default::default();
+        let mut alike: Vec<String> = Vec::new();
+        for (room, re, _) in &by_lines {
+            for (l, lx) in lines(*re) {
+                for (f, fx) in lines(fe).filter(|(f, _)| of_the_floor(f, l)) {
+                    if what_it_buys(w, fe, f) == what_it_buys(w, *re, l) || same_words(f, l) {
+                        if !same.0.iter().any(|x| std::ptr::eq(x.0, f)) {
+                            same.0.push((f, fx));
+                        }
+                        if !same.1.iter().any(|x| std::ptr::eq(x.1, l)) {
+                            same.1.push((*room, l, lx));
+                        }
+                    } else if f.division.is_some() && f.division == l.division && f.class == l.class && names_any(f, &["plan_area"]) && names_any(l, &["floor_area", "gross_area"]) {
+                        alike.push(format!("priced from the same area: {} on {} ({}), and {} on {} ({}); if they are the same work, take one of the two off", l.description, room.name, said(lx), f.description, floor.name, said(fx)));
+                    }
+                }
+            }
+        }
+        if let (Some(on_floor), Some(on_rooms)) = (summed(same.0.iter().map(|x| x.1)), summed(same.1.iter().map(|x| x.2))) {
+            let each = |names: Vec<String>| {
+                let mut once: Vec<String> = Vec::new();
+                for n in names {
+                    if !once.contains(&n) {
+                        once.push(n);
+                    }
+                }
+                named(&once)
+            };
+            let (what, where_) = (each(same.1.iter().map(|x| x.1.description.clone()).collect()), each(same.1.iter().map(|x| x.0.name.clone()).collect()));
+            out.twice.push(format!("counted twice: {} on {} ({}) and {what} on {where_} ({}) are over the same floor: {BOTH}", each(same.0.iter().map(|x| x.0.description.clone()).collect()), floor.name, said(on_floor), said(on_rooms)));
+        }
+        if let Some(first) = alike.first() {
+            out.same_measure.push(if alike.len() > 1 { format!("{first} ({} more the same)", alike.len() - 1) } else { first.clone() });
+        }
     }
     out
 }
@@ -228,4 +325,29 @@ impl Pricing {
     pub fn counted_twice_said(&self) -> Vec<String> {
         twice_said(&self.twice).into_iter().chain(self.twice_allowances.iter().cloned()).chain(board_twice_said(&self.board_twice)).chain(self.same_measure.iter().cloned()).collect()
     }
+
+    /// The same, for the builder when a page goes out with the price on it: the page does not say it (call 480 point 6).
+    pub fn twice_in_the_price_said(&self) -> Vec<String> {
+        self.counted_twice_said().into_iter().map(|said| match said.strip_prefix("counted twice: ") {
+            Some(what) => format!("the price counts something twice: {what}"),
+            None => format!("the price may count something twice: {}", said.strip_prefix("may be counted twice: ").unwrap_or(&said)),
+        }).collect()
+    }
+}
+
+/// Of what is counted twice now, each that was not before: told apart by what it names and not by its dollars, which any
+/// step may move. What the reply of the step that made it says (call 480 point 6).
+pub fn newly_twice(before: &[String], now: &[String]) -> Vec<String> {
+    let bare = |said: &String| {
+        let (mut out, mut inside) = (String::new(), false);
+        for c in said.chars() {
+            inside = (inside || c == '(') && c != ')';
+            if !inside {
+                out.push(c);
+            }
+        }
+        out
+    };
+    let had: Vec<String> = before.iter().map(bare).collect();
+    now.iter().filter(|said| !had.contains(&bare(said))).cloned().collect()
 }

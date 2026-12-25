@@ -278,7 +278,11 @@ pub(super) fn price(job: &mut buildos_world::Job) -> String {
         s
     };
     out.push_str("\nThe job\n");
-    out.push_str(&total("allowances", &p.allowance, "an allowance that comes to a figure"));
+    out.push_str(&total("allowances", &p.allowance, if p.allowance_not_carried.is_empty() { "an allowance that comes to a figure" } else { "an allowance in the price" }));
+    // The estimate's own total of them, and what is not in it by name (call 480 point 9).
+    for (name, sum, why) in &p.allowance_not_carried {
+        let _ = writeln!(out, "             ! not carried: {} on {name} ({why})", sum.as_deref().unwrap_or("no figure"));
+    }
     // What each total does not cover at all, by name: a total says what it leaves out.
     let named = |list: Vec<&view::PricedElement>| list.iter().map(|e| e.path.clone()).collect::<Vec<_>>().join(", ");
     let no_allowance: Vec<&view::PricedElement> = p.elements.iter().filter(|e| e.rate.is_none()).collect();
@@ -364,7 +368,7 @@ pub(super) fn estimate_by_item(job: &mut buildos_world::Job) -> String {
     let mut out = String::from("flags:  ~ Assumed    ? Unknown    (no mark) Known\n");
     let items = est.by_item();
     let standing = |out: &mut String| {
-        for said in est.allowances_standing.iter().chain(&est.carried_by_lines) {
+        for said in est.allowances_standing.iter().chain(&est.carried_by_lines).chain(est.allowances_out.iter().map(|out| &out.2)) {
             let _ = writeln!(out, "  ! {said}");
         }
     };
@@ -427,7 +431,12 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
     };
     let mut out = String::from("flags:  ~ Assumed    ? Unknown    (no mark) Known\n");
     if est.lines.is_empty() && est.allowance_on.is_empty() {
-        out.push_str("\nNothing in this job has a cost line.\n");
+        // An allowance that is not in the price is said where nothing else is either (call 480 points 2 and 11).
+        let not_in = est.carried_by_lines.iter().chain(est.allowances_out.iter().map(|out| &out.2)).collect::<Vec<_>>();
+        out.push_str(if not_in.is_empty() { "\nNothing in this job has a cost line.\n" } else { "\nNothing in this job is in the price.\n" });
+        for said in not_in {
+            let _ = writeln!(out, "  ! {said}");
+        }
         // What is set down and has nothing priced on it is in no total, and is said so (call 196).
         if let Some(said) = view::not_priced_said(&view::pricing(job).not_priced) {
             let _ = writeln!(out, "  ! {said}");
@@ -623,6 +632,14 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
     for lump in &pricing.lumps {
         let _ = writeln!(out, "  ! {}", lump.said());
     }
+    if !est.allowances_out.is_empty() {
+        let mut heading = est.allowances_out_said();
+        heading.replace_range(..1, "l");
+        let _ = writeln!(out, "  {heading}");
+        for (_, _, said) in &est.allowances_out {
+            let _ = writeln!(out, "    ! {said}");
+        }
+    }
     if !est.job_cost.left_out.is_empty() {
         let _ = writeln!(out, "  left out of the job cost, and of everything taken on it: {} line{}", est.job_cost.left_out.len(), if est.job_cost.left_out.len() == 1 { "" } else { "s" });
         for (who, why) in &est.job_cost.left_out {
@@ -686,9 +703,15 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
         }
     }
 
-    let made: Vec<&view::SheetLine> = est.lines.iter().filter(|l| l.material.is_some() && l.counts()).collect();
-    if !made.is_empty() {
-        let _ = writeln!(out, "\nSUPPLIERS, SIDE BY SIDE (the lines made of a material)");
+    // The lines made of a material, those in the totals and, under a heading that says so, those under an allowance (call
+    // 480 point 8).
+    let tables = [(false, "SUPPLIERS, SIDE BY SIDE (the lines made of a material)", &est.at_generic, &est.at_supplier), (true, "SUPPLIERS, SIDE BY SIDE: NOT IN THE PRICE (the lines under an allowance)", &est.under_generic, &est.under_supplier)];
+    for (under, heading, at_generic, at_supplier) in tables {
+        let made: Vec<&view::SheetLine> = est.lines.iter().filter(|l| l.material.is_some() && if under { l.under_allowance } else { l.counts() }).collect();
+        if made.is_empty() {
+            continue;
+        }
+        let _ = writeln!(out, "\n{heading}");
         let mut head = format!("  {:<42}{:>14}", "", "generic");
         for s in &est.suppliers {
             let _ = write!(head, " {:>14}", s);
@@ -701,18 +724,18 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
             }
             let _ = writeln!(out, "{row}");
         }
-        let mut row = format!("  {:<42}{:>14}", "total", shown(Some(&est.at_generic)));
-        for (_, t) in &est.at_supplier {
+        let mut row = format!("  {:<42}{:>14}", "total", shown(Some(at_generic)));
+        for (_, t) in at_supplier {
             let _ = write!(row, " {:>14}", shown(Some(t)));
         }
         let _ = writeln!(out, "{row}");
         // How many of the lines each total is over: a total over fewer is not the same job.
-        let mut row = format!("  {:<42}{:>14}", "lines in the total", format!("{} of {}", est.at_generic.members, made.len()));
-        for (_, t) in &est.at_supplier {
+        let mut row = format!("  {:<42}{:>14}", "lines in the total", format!("{} of {}", at_generic.members, made.len()));
+        for (_, t) in at_supplier {
             let _ = write!(row, " {:>14}", format!("{} of {}", t.members, made.len()));
         }
         let _ = writeln!(out, "{row}");
-        for (s, t) in std::iter::once((&"generic".to_string(), &est.at_generic)).chain(est.at_supplier.iter().map(|(s, t)| (s, t))) {
+        for (s, t) in std::iter::once((&"generic".to_string(), at_generic)).chain(at_supplier.iter().map(|(s, t)| (s, t))) {
             for (who, why) in &t.left_out {
                 let _ = writeln!(out, "    ? {s} leaves out {who}: {why}");
             }
@@ -722,6 +745,11 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
         }
     }
     out
+}
+
+/// What is said to the builder and is not on the homeowner's page: what the price counts twice, or may (call 480 point 6).
+pub(super) fn twice_said(job: &mut buildos_world::Job) -> Vec<String> {
+    view::pricing(job).twice_in_the_price_said()
 }
 
 /// What is said to the builder, and is not on the homeowner's page: why the page has no price.
@@ -771,6 +799,9 @@ pub(super) fn proposal(args: &[String]) -> Result<(), String> {
     if let Some(why) = no_price_said(&mut job) {
         eprintln!("{why}");
     }
+    for said in twice_said(&mut job) {
+        eprintln!("{said}");
+    }
     if date.is_none() {
         eprintln!("{NO_DATE}");
     }
@@ -807,6 +838,9 @@ pub(super) fn export_owner(args: &[String]) -> Result<(), String> {
     say!("wrote {out}: the homeowner's page, {}", page.price.map_or_else(|| "with no price".to_string(), |x| format!("Price {}", view::money(x))));
     if let Some(why) = no_price_said(&mut job) {
         say!("  {why}");
+    }
+    for said in twice_said(&mut job) {
+        say!("  {said}");
     }
     if date.is_none() {
         say!("  {NO_DATE}");

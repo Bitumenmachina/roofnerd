@@ -76,7 +76,7 @@ fn main() -> ExitCode {
     let before = job_before(&args);
     match run(&args) {
         Ok(()) => {
-            for said in before.map(carried_said).unwrap_or_default() {
+            for said in before.map(|(path, was)| replied(&path, &was, args.first().map(String::as_str))).unwrap_or_default() {
                 say!("  {said}");
             }
             ExitCode::SUCCESS
@@ -97,20 +97,44 @@ fn job_before(args: &[String]) -> Option<(String, String)> {
     })
 }
 
+/// What a command that changed the job is to say after its own reply: what carries each thing with an allowance that it
+/// touched (`carried_said`), and what it put in the price twice, or may have (call 480 point 6).
+fn replied(path: &str, before: &str, verb: Option<&str>) -> Vec<String> {
+    let holds = |text: &str| text.contains(buildos_world::components::K_ALLOWANCE);
+    let Some(now) = std::fs::read_to_string(path).ok().filter(|now| *now != before) else { return Vec::new() };
+    let priced = |text: &str| holds(text) || text.contains(buildos_world::components::K_COST);
+    if !priced(&now) && !priced(before) {
+        return Vec::new();
+    }
+    let Ok((mut is, _)) = file::load(&now) else { return Vec::new() };
+    let twice = view::pricing(&mut is).counted_twice_said();
+    let allowances = holds(&now) || holds(before);
+    if twice.is_empty() && !allowances {
+        return Vec::new();
+    }
+    let Ok((mut was, report)) = file::load(before) else { return Vec::new() };
+    let mut out = if allowances { carried_said(path, &mut was, &report, &mut is, verb) } else { Vec::new() };
+    if !twice.is_empty() {
+        out.extend(view::newly_twice(&view::pricing(&mut was).counted_twice_said(), &twice));
+    }
+    out
+}
+
 /// What a command that changed the job is to say of each thing with an allowance that it
 /// touched: what carries it, what its lines come to, how many are to price and the
 /// difference (call 462 point 1), and where every line is priced or the allowance is of
 /// nothing, what is typed next. A job saved before the choice was kept says once which of
 /// its things are carried by their lines (point 5).
-fn carried_said((path, before): (String, String)) -> Vec<String> {
-    let holds = |text: &str| text.contains(buildos_world::components::K_ALLOWANCE);
-    let Some(now) = std::fs::read_to_string(&path).ok().filter(|now| *now != before && (holds(now) || holds(&before))) else { return Vec::new() };
-    let (Ok((mut was, report)), Ok((mut is, _))) = (file::load(&before), file::load(&now)) else { return Vec::new() };
+fn carried_said(path: &str, was: &mut buildos_world::Job, report: &file::LoadReport, is: &mut buildos_world::Job, verb: Option<&str>) -> Vec<String> {
     let mut out: Vec<String> = report.carried_by_lines_said().into_iter().collect();
-    let changed = view::carry_changed(&view::carry_states(&mut was), view::carry_states(&mut is));
+    let before = view::carry_states(was);
+    let changed = view::carry_changed(&before, view::carry_states(is));
     const MOST: usize = 3;
     for e in changed.iter().take(MOST) {
         out.extend(e.carry_said());
+        if e.not_new.is_some() {
+            continue;
+        }
         if e.allowance.as_ref().and_then(|d| d.value).is_none_or(|x| x == 0.0) {
             out.push(format!("  to take it off: {WORD} set {path} {} allowance off", e.path));
         } else if e.allowance_stands() && e.live > 0 && e.to_price == 0 && e.no_type == 0 {
@@ -119,6 +143,10 @@ fn carried_said((path, before): (String, String)) -> Vec<String> {
     }
     if changed.len() > MOST {
         out.push(format!("and {} more with an allowance: {WORD} price {path}", changed.len() - MOST));
+    }
+    // An allowance that a mark took out of the price, or put back in it: what the job cost was and is (call 480 point 2).
+    if verb == Some("mark") && changed.iter().any(|e| before.iter().any(|b| b.0.path == e.path && b.0.allowance_in_the_price() != e.allowance_in_the_price())) {
+        out.push(buildos_world::pricelist::job_cost_said(buildos_world::pricelist::job_cost_now(was), buildos_world::pricelist::job_cost_now(is)));
     }
     out
 }
@@ -814,6 +842,9 @@ fn run(args: &[String]) -> Result<(), String> {
             let buildos_world::Changed { added, taken, took, rewritten, left } = changed;
             job.derive();
             let came_off = view::came_off_said(&priced_before, &mut job);
+            // What came in with the new one, and what the two did together (call 480 point 11): said where money moved.
+            let came_in = if change { view::came_in_said(&priced_before, &mut job, element) } else { None };
+            let cost = view::estimate(&mut job).job_cost;
             std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
             say!("{element} is now {:?} and has gained {} cost {}:", job.shown(element, "condition", None).unwrap_or_default(), added.len(), if added.len() == 1 { "line" } else { "lines" });
             // On a thing that is existing or coming down these are not lines for building
@@ -852,6 +883,14 @@ fn run(args: &[String]) -> Result<(), String> {
                 }
                 if let Some(said) = came_off {
                     say!("  {said}");
+                }
+            }
+            if priced_before.job_cost.value != cost.value {
+                if let Some(said) = came_in {
+                    say!("  {said}");
+                }
+                if change {
+                    say!("  {}", buildos_world::pricelist::job_cost_said((priced_before.job_cost.value, priced_before.job_cost.left_out.len()), (cost.value, cost.left_out.len())));
                 }
             }
             Ok(())
@@ -987,8 +1026,8 @@ fn run(args: &[String]) -> Result<(), String> {
                 let name = was.as_ref().map(|e| e.name.clone()).unwrap_or_else(|| element.clone());
                 if off {
                     let of = was.as_ref().and_then(|e| e.allowance.as_ref()).and_then(|d| d.value).map(|x| format!(" of {}", view::money(x))).unwrap_or_default();
-                    let left = was.map_or(0, |e| e.live);
-                    say!("{name}'s allowance{of} is off: {}", if left > 0 { "its lines carry it" } else { "nothing prices it now" });
+                    let now = if was.map_or(0, |e| e.live) > 0 { "its lines carry it".to_string() } else { view::priced_by_its_roof(&mut job, element).unwrap_or_else(|| "nothing prices it now".into()) };
+                    say!("{name}'s allowance{of} is off: {now}");
                 } else {
                     say!("{name}: carried by its {}", value.trim().to_ascii_lowercase());
                 }
@@ -1060,13 +1099,10 @@ fn run(args: &[String]) -> Result<(), String> {
                 std::fs::write(path, &after).map_err(|e| format!("cannot write {path}: {e}"))?;
                 say!("set {element} {said} = {typed} ({status:?}) and solved the roof again");
                 say_solve(&solved);
-                // A plane that is gone took what was priced on it: said to the cent (J23-3).
-                if let Some(went) = view::went_with_said(&priced_before, &mut job) {
-                    say!("  {went}");
-                    // And what the planes that stay did to it (call 103).
-                    if let Some(whole) = view::job_cost_was_and_is_said(&priced_before, &mut job) {
-                        say!("  {whole}");
-                    }
+                // A plane that is gone took what was priced on it: said to the cent (J23-3), by its name, with a new one that
+                // nothing is priced on (call 480 point 4).
+                for did in view::roof_changed_said(&priced_before, &solved.added, &mut job) {
+                    say!("  {did}");
                 }
                 if before == after {
                     say!("nothing changed");

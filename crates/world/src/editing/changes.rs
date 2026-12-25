@@ -347,6 +347,8 @@ pub fn mark(job: &mut Job, paths: &[String], status: WorkStatus, lines: ItsLines
                                 line.push_str(&format!(". They had {}", named.join("; ")));
                             }
                         }
+                        // Under an allowance that stands its lines are in no total, and nor is the allowance (call 480 point 2).
+                        ItsLines::Keep if job.world.get::<crate::components::Allowance>(e).is_some_and(|a| a.carry == crate::components::Carry::Allowance) => line.push_str(&format!("; its {} kept, in no total", crate::view::so_many(carried, "cost line"))),
                         ItsLines::Keep => line.push_str(&format!("; its {} kept and priced, as work done to it", crate::view::so_many(carried, "cost line"))),
                     }
                 }

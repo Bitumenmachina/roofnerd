@@ -9,7 +9,7 @@ use crate::units::{self, Len};
 use crate::value::{Derived, Status, Val};
 
 mod twice;
-pub use twice::{twice_said, RoofTwice};
+pub use twice::{newly_twice, twice_said, RoofTwice};
 
 #[derive(Clone, Debug)]
 pub struct Row {
@@ -82,6 +82,7 @@ fn derived(path: &str, label: &str, d: &Derived) -> Row {
 /// Every element in tree order (each one, then what is under it), each with all of its
 /// values.
 pub fn elements(job: &mut Job) -> Vec<ElementRows> {
+    let carried: std::collections::HashMap<String, (String, Status)> = priced_elements(job).into_iter().filter_map(|e| e.in_the_price_at().map(|at| (e.path, at))).collect();
     let mut out = Vec::new();
     // Tree order: each element, then everything under it, with brothers in the order they
     // were added. A door is listed under its own wall, whenever it was added.
@@ -321,6 +322,10 @@ pub fn elements(job: &mut Job) -> Vec<ElementRows> {
                     rows.push(derived(p, &format!("comes to, {}", name.replace('_', " ")), d));
                 }
             }
+        }
+        // Which of the two it is in the price at, where it has an allowance (call 480 point 9).
+        if let Some((text, status)) = carried.get(p) {
+            rows.push(Row { path: p.clone(), label: "in the price at".into(), text: text.clone(), status: *status, basis: String::new(), note: String::new(), derived: true, number: None, unit: String::new() });
         }
         // A condition's recipe is read, not counted: its blanks are not this job's unknowns.
         let mut notes = Vec::new();
@@ -731,6 +736,13 @@ pub struct PricedElement {
     pub typed: Option<f64>,
     /// What the estimator says carries it, where it has an allowance.
     pub carry: Option<Carry>,
+    /// How sure what its priced lines come to is: as the least sure of them.
+    pub lines_status: Status,
+    /// How many of its cost lines are switched off.
+    pub off: usize,
+    /// Where it is no new work, what it is: existing to remain, or to demolish. Its allowance is then in no total (call
+    /// 480 point 2). A roof's planes and edges are what their roof is.
+    pub not_new: Option<WorkStatus>,
 }
 
 impl PricedElement {
@@ -741,6 +753,50 @@ impl PricedElement {
         self.allowance.is_some() && self.carry == Some(Carry::Allowance)
     }
 
+    /// Whether its allowance is in the price: it stands, and the thing is new work.
+    pub fn allowance_in_the_price(&self) -> bool {
+        self.allowance_stands() && self.not_new.is_none()
+    }
+
+    /// An allowance that stands on what is existing to remain or to demolish, and so is in no total (call 480 point 2):
+    /// "wall 1's allowance of $4,320.00 is in no total: wall 1 is to demolish, and an allowance is for new work". None
+    /// for any other.
+    pub fn not_new_said(&self) -> Option<String> {
+        let what = self.not_new.filter(|_| self.allowance_stands())?;
+        let of = self.allowance_said().map(|x| format!(" of {x}")).unwrap_or_default();
+        let lines = if self.live > 0 { format!("; its {} {} in no total until {} it", so_many(self.live, "line"), if self.live == 1 { "is" } else { "are" }, if self.live == 1 { "it carries" } else { "they carry" }) } else { String::new() };
+        Some(format!("{name}'s allowance{of} is in no total: {name} is {}, and an allowance is for new work{lines}", what.said(), name = self.name))
+    }
+
+    /// What it is in the price at, and how sure: "its allowance, $4,320.00", "its lines, ~$1,440.00". None for a thing
+    /// with no allowance, which its lines carry.
+    pub fn in_the_price_at(&self) -> Option<(String, Status)> {
+        let status = self.allowance.as_ref().map_or(Status::Unknown, |d| d.status);
+        if let Some(what) = self.not_new.filter(|_| self.allowance_stands()) {
+            return Some((format!("nothing: its allowance is in no total, as it is {}", what.said()), Status::Known));
+        }
+        match self.carry? {
+            Carry::Allowance => Some((format!("its allowance, {}", self.allowance_said().unwrap_or_else(|| "no figure".into())), status)),
+            Carry::Lines => Some((format!("its lines, {}", self.typed.map(|x| marked(x, self.carried_status())).unwrap_or_else(|| "nothing of it yet".into())), self.carried_status())),
+        }
+    }
+
+    /// What its allowance comes to, with the mark of how sure it is. None where it has no figure.
+    pub fn allowance_said(&self) -> Option<String> {
+        self.allowance.as_ref().and_then(|d| d.value.map(|x| marked(x, d.status)))
+    }
+
+    /// How sure what its lines come to is where they carry it: as the estimate's own total of them, which is no surer than
+    /// Assumed where it leaves one out (`finish_total`; call 480 point 11).
+    fn carried_status(&self) -> Status {
+        if self.to_price + self.no_type > 0 { self.lines_status.max(Status::Assumed) } else { self.lines_status }
+    }
+
+    /// What its lines come to, with the mark of how sure they are.
+    fn lines_said(&self, x: f64) -> String {
+        marked(x, self.lines_status)
+    }
+
     /// What of its lines keeps them from carrying it whole, as a list says it: "1 line still
     /// to price", "1 line with no cost type".
     fn not_whole(&self) -> Vec<String> {
@@ -749,9 +805,10 @@ impl PricedElement {
     }
 
     /// How far what its lines come to is from its allowance: "$2,880.00 under".
-    fn apart(&self, lines: f64) -> Option<String> {
-        let d = crate::lines::cents(lines - self.allowance.as_ref()?.value?);
-        Some(if d == 0.0 { "the same as".to_string() } else { format!("{} {}", money(d.abs()), if d > 0.0 { "over" } else { "under" }) })
+    fn apart(&self, lines: f64, sure: Status) -> Option<String> {
+        let allowance = self.allowance.as_ref()?;
+        let d = crate::lines::cents(lines - allowance.value?);
+        Some(if d == 0.0 { "the same as".to_string() } else { format!("{} {}", marked(d.abs(), sure.max(allowance.status)), if d > 0.0 { "over" } else { "under" }) })
     }
 
     /// An allowance that stands over cost lines, in the one sentence every view says it
@@ -759,23 +816,23 @@ impl PricedElement {
     /// priced so far, $3,150.00 under it; its lines are in no total until they carry it".
     /// None where it does not stand, or stands with no cost line that is on under it.
     pub fn stands_said(&self) -> Option<String> {
-        if !self.allowance_stands() || self.live == 0 {
+        if !self.allowance_in_the_price() || self.live == 0 {
             return None;
         }
         let mut parts = self.not_whole();
         if parts.is_empty() {
             parts.push("every line priced".into());
-            parts.extend(self.so_far.map(money));
+            parts.extend(self.so_far.map(|x| self.lines_said(x)));
         } else {
-            parts.push(self.so_far.map(|x| format!("{} priced so far", money(x))).unwrap_or_else(|| "none priced so far".to_string()));
+            parts.push(self.so_far.map(|x| format!("{} priced so far", self.lines_said(x))).unwrap_or_else(|| "none priced so far".to_string()));
         }
-        parts.extend(self.so_far.and_then(|x| self.apart(x)).map(|d| format!("{d} it")));
+        parts.extend(self.so_far.and_then(|x| self.apart(x, self.lines_status)).map(|d| format!("{d} it")));
         Some(format!("{}: {}; its lines are in no total until they carry it", self.stands_words(), parts.join(", ")))
     }
 
     fn stands_words(&self) -> String {
-        match self.allowance.as_ref().and_then(|d| d.value) {
-            Some(x) => format!("{}'s allowance of {} stands", self.name, money(x)),
+        match self.allowance_said() {
+            Some(x) => format!("{}'s allowance of {x} stands", self.name),
             None => format!("{}'s allowance stands, with no figure", self.name),
         }
     }
@@ -788,8 +845,8 @@ impl PricedElement {
         if self.carry != Some(Carry::Lines) {
             return None;
         }
-        let allowance = self.allowance.as_ref().and_then(|d| d.value).map(|x| format!("allowance of {}", money(x)));
-        let apart = match (allowance, self.typed.and_then(|x| self.apart(x))) {
+        let allowance = self.allowance_said().map(|x| format!("allowance of {x}"));
+        let apart = match (allowance, self.typed.and_then(|x| self.apart(x, self.carried_status()))) {
             (Some(of), Some(d)) => format!(": {d} its {of}"),
             (Some(of), None) => format!(": nothing of it is in the price; its {of} is not carried"),
             (None, _) => String::new(),
@@ -800,8 +857,8 @@ impl PricedElement {
         }
         let left = self.not_whole();
         let lines = match (self.typed, left.is_empty()) {
-            (Some(x), true) => money(x),
-            (Some(x), false) => format!("{} so far, {}", money(x), left.join(", ")),
+            (Some(x), true) => marked(x, self.carried_status()),
+            (Some(x), false) => format!("{} so far, {}", marked(x, self.carried_status()), left.join(", ")),
             (None, _) => left.join(", "),
         };
         Some(format!("{name} is carried by its lines, {lines}{apart}"))
@@ -809,8 +866,18 @@ impl PricedElement {
 
     /// What carries it, whichever does. None for a thing with no allowance.
     pub fn carry_said(&self) -> Option<String> {
-        self.stands_said().or_else(|| self.by_lines_said()).or_else(|| self.allowance_stands().then(|| format!("{}, with no line under it", self.stands_words())))
+        let bare = || match self.off {
+            0 => format!("{}, with no line under it", self.stands_words()),
+            1 => format!("{}; its 1 line is switched off", self.stands_words()),
+            n => format!("{}; its {n} lines are switched off", self.stands_words()),
+        };
+        self.not_new_said().or_else(|| self.stands_said()).or_else(|| self.by_lines_said()).or_else(|| self.allowance_stands().then(bare))
     }
+}
+
+/// Money with the mark of how sure it is: "~$1,440.00".
+pub fn marked(x: f64, status: Status) -> String {
+    format!("{}{}", status.flag().trim_end(), money(x))
 }
 
 /// A total of money that says what it rests on and what it leaves out.
@@ -853,9 +920,11 @@ impl MoneyTotal {
 pub struct Pricing {
     /// Every element that has an allowance or a cost line, in the job's order.
     pub elements: Vec<PricedElement>,
-    /// Over the elements that have an allowance. Left out: those whose allowance has no
-    /// figure.
+    /// Over the elements whose allowance is in the price: the estimate's own total of them (call 480 point 9). Left out:
+    /// those whose allowance has no figure.
     pub allowance: MoneyTotal,
+    /// The allowances that are not in the price, each by its thing's name, what it comes to and why.
+    pub allowance_not_carried: Vec<(String, Option<String>, &'static str)>,
     /// Over the elements whose detail is whole. Left out: those whose detail is not.
     pub detail: MoneyTotal,
     /// The allowance and the detail of the elements that have both figures, and only
@@ -1018,11 +1087,15 @@ pub fn carry_changed(before: &[(PricedElement, Vec<(String, bool)>)], after: Vec
 /// choice: call 462). A price that falls by an allowance says so (J27A-28, call
 /// 126). `before` is what was carried: each thing's path, name and what it came to.
 pub fn allowance_dropped_said(before: &[(String, String, Option<f64>)], job: &mut Job) -> Option<String> {
-    let now: Vec<String> = estimate(job).allowance_on.into_iter().map(|(path, _, _)| path).collect();
+    let est = estimate(job);
+    let now: Vec<String> = est.allowance_on.into_iter().map(|(path, _, _)| path).collect();
     let said: Vec<String> = before
         .iter()
         .filter(|(path, _, _)| !now.contains(path) && job.find(path).is_some())
-        .map(|(_, name, value)| {
+        .map(|(path, name, value)| {
+            if let Some((_, _, said)) = est.allowances_out.iter().find(|out| out.0 == *path) {
+                return format!("{}.", first_capital(said));
+            }
             let name = first_capital(name);
             match value {
                 Some(x) => format!("{name}'s allowance of {} is no longer carried in the price: it is priced by its cost lines now.", money(*x)),
@@ -1054,6 +1127,71 @@ pub fn job_cost_was_and_is_said(before: &Estimate, job: &mut Job) -> Option<Stri
 pub fn job_cost_moved_said(before: &Estimate, job: &mut Job) -> Option<String> {
     let (was, is) = (before.job_cost.value?, estimate(job).job_cost.value?);
     ((was - is).abs() >= 0.005).then(|| format!("What is priced on the roof changed with it: the job cost was {} and is {}.", money(was), money(is)))
+}
+
+/// What a change to a solved roof did to what is priced on it, a sentence each (call 480 point 4): the allowance or the
+/// lines that went with a plane, by its name, with the dollars; what the job cost was and is; and each plane the change
+/// made (`added`) that nothing prices while the roof's others are priced. Nothing where none of it moved.
+pub fn roof_changed_said(before: &Estimate, added: &[String], job: &mut Job) -> Vec<String> {
+    let mut out = Vec::new();
+    let gone: Vec<String> = before.allowance_on.iter().filter(|(path, _, _)| job.find(path).is_none()).map(|(_, name, _)| name.clone()).collect();
+    match went_with_said(before, job) {
+        Some(went) => {
+            out.push(match gone.as_slice() {
+                [] => went,
+                [one] => went.replacen("its allowance went", &format!("{one}'s allowance went"), 1).replacen("an allowance", &format!("{one}'s allowance"), 1),
+                many => went.replacen(&format!("{} went with it", so_many(many.len(), "allowance")), &format!("the allowances of {} went with them", listed(many)), 1),
+            });
+            // And what the planes that stay did to it (call 103).
+            out.extend(job_cost_was_and_is_said(before, job));
+        }
+        None => out.extend(job_cost_moved_said(before, job)),
+    }
+    let bare = not_priced_paths(job);
+    let priced: Vec<String> = before.allowance_on.iter().map(|a| a.0.clone()).chain(before.lines.iter().map(|l| l.path.clone())).collect();
+    for path in added.iter().filter(|p| bare.contains(p)) {
+        let Some(node) = job.find(path).filter(|e| job.world.get::<Kind>(*e) == Some(&Kind::RoofPlane)).and_then(|e| job.world.get::<Node>(e)).cloned() else { continue };
+        // Said where a plane of the roof is priced, or one that went was: a roof nothing is priced on has nothing to miss.
+        let others = priced.iter().any(|p| match job.find(p) {
+            Some(e) => job.world.get::<Kind>(e).is_some_and(|k| k.is_area()) && job.world.get::<Node>(e).is_some_and(|n| n.parent == node.parent),
+            None => true,
+        });
+        if others {
+            out.push(format!("{} is new, and nothing is priced on it.", node.name));
+        }
+    }
+    out
+}
+
+/// The lines an assembly changed for another brought in, and what those came to in the job cost: "1 cost line came in:
+/// $1,800.00 is in the job cost." (call 480 point 11). None when none came.
+pub fn came_in_said(before: &Estimate, job: &mut Job, path: &str) -> Option<String> {
+    let after = estimate(job);
+    let came: Vec<&SheetLine> = after.lines.iter().filter(|l| l.path == path && !before.lines.iter().any(|b| b.path == l.path && b.description == l.description)).collect();
+    if came.is_empty() {
+        return None;
+    }
+    let priced: Vec<(f64, Status)> = came.iter().filter(|l| l.in_the_price()).filter_map(|l| l.amount.value.map(|x| (x, l.amount.status))).collect();
+    let what = format!("{} came in", so_many(came.len(), "cost line"));
+    if priced.is_empty() {
+        return Some(if came.iter().all(|l| l.under_allowance) { format!("{what}, in no total: its allowance stands.") } else { format!("{what}, and nothing of {} is in the job cost yet.", if came.len() == 1 { "it" } else { "them" }) });
+    }
+    let sum = marked(crate::lines::cents(priced.iter().map(|p| p.0).sum()), priced.iter().map(|p| p.1).max().unwrap_or(Status::Known));
+    let waits = came.iter().filter(|l| l.counts()).count() - priced.len();
+    Some(format!("{what}: {sum} is in the job cost{}.", if waits > 0 { format!(" ({waits} still to price)") } else { String::new() }))
+}
+
+/// What prices a thing whose allowance is taken off and that no line of its own prices: its roof, where the roof is at an
+/// allowance or a line of it buys it (call 480 point 11). None where nothing does.
+pub fn priced_by_its_roof(job: &mut Job, path: &str) -> Option<String> {
+    let e = job.find(path)?;
+    let kind = *job.world.get::<Kind>(e)?;
+    let roof = job.world.get::<Node>(e)?.parent.clone().and_then(|p| job.find(&p)).filter(|r| job.world.get::<Kind>(*r) == Some(&Kind::Roof))?;
+    if !could_be_priced(kind) || !nothing_priced_on(&job.world, e) || not_priced_things(job).iter().any(|x| x.0 == e) {
+        return None;
+    }
+    let name = job.world.get::<Node>(roof).map(|n| n.name.clone())?;
+    Some(if job.world.get::<Allowance>(roof).is_some_and(|a| a.carry == Carry::Allowance) { format!("{name}'s allowance prices it") } else { format!("{name}'s lines price it") })
 }
 
 /// After a thing is removed: what the job cost was and is, where that is not what
@@ -1180,7 +1318,7 @@ impl Pricing {
     /// their allowances that have a figure come to, to the cent. Each is carried in the
     /// job cost and the price as an allowance (call 114).
     pub fn allowances_alone(&self) -> Option<(usize, Option<f64>)> {
-        let alone: Vec<&PricedElement> = self.elements.iter().filter(|e| e.allowance_stands() && e.live == 0).collect();
+        let alone: Vec<&PricedElement> = self.elements.iter().filter(|e| e.allowance_in_the_price() && e.live == 0).collect();
         if alone.is_empty() {
             return None;
         }
@@ -1351,6 +1489,22 @@ pub fn not_priced_paths(job: &mut Job) -> Vec<String> {
     not_priced_things(job).into_iter().filter_map(|(e, _)| job.world.get::<Node>(e).map(|n| n.path.clone())).collect()
 }
 
+/// What a thing is where it is no new work: existing to remain, or to demolish. A roof is marked whole, so its planes and
+/// its edges are what it is.
+fn not_new(job: &Job, e: bevy_ecs::entity::Entity) -> Option<WorkStatus> {
+    let w = &job.world;
+    let its = |e: bevy_ecs::entity::Entity| w.get::<Work>(e).and_then(|x| x.status.value);
+    let of_its_roof = || {
+        let parent = w.get::<Node>(e)?.parent.as_deref()?;
+        let kind = w.get::<Kind>(e)?;
+        if !kind.is_area() && twice::length_on_the_roof(*kind).is_none() {
+            return None;
+        }
+        job.order.iter().copied().find(|&r| w.get::<Kind>(r) == Some(&Kind::Roof) && w.get::<Node>(r).is_some_and(|n| n.path == parent)).and_then(its)
+    };
+    its(e).or_else(of_its_roof).filter(|s| matches!(s, WorkStatus::Existing | WorkStatus::Demolish))
+}
+
 /// Every element that has an allowance or a cost line, in the job's order, with what it
 /// comes to each way: `pricing`'s list, and what tells which of the two it is carried at.
 fn priced_elements(job: &Job) -> Vec<PricedElement> {
@@ -1381,7 +1535,9 @@ fn priced_elements(job: &Job) -> Vec<PricedElement> {
         let typed = (!of_a_type.is_empty()).then(|| crate::lines::cents(of_a_type.iter().sum()));
         let to_price = figures.iter().filter(|f| f.is_none()).count();
         let so_far = (to_price < figures.len()).then(|| crate::lines::cents(figures.iter().flatten().sum()));
-        elements.push(PricedElement { path: node.path.clone(), name: node.name.clone(), kind, figure, rate, allowance: get("allowance"), detail: get("detail"), detail_rate: get("detail_rate"), difference: get("difference"), difference_percent: get("difference_percent"), all_off, to_price, so_far, live: lines.len(), no_type, typed, carry });
+        let lines_status = w.get::<Cost>(e).map(|c| c.lines.iter().filter(|l| !l.off).filter_map(|l| w.get::<LineQuantities>(e)?.0.get(&l.description)?.extension.as_ref()).filter(|d| d.value.is_some()).map(|d| d.status).max().unwrap_or(Status::Known)).unwrap_or(Status::Known);
+        let off = w.get::<Cost>(e).map_or(0, |c| c.lines.len()) - lines.len();
+        elements.push(PricedElement { path: node.path.clone(), name: node.name.clone(), kind, figure, rate, allowance: get("allowance"), detail: get("detail"), detail_rate: get("detail_rate"), difference: get("difference"), difference_percent: get("difference_percent"), all_off, to_price, so_far, live: lines.len(), no_type, typed, carry, lines_status, off, not_new: not_new(job, e) });
     }
     elements
 }
@@ -1398,18 +1554,29 @@ pub fn pricing(job: &mut Job) -> Pricing {
             None => bare.push((kind, 1)),
         }
     }
-    let allowances: Vec<(&PricedElement, &Derived)> = elements.iter().filter_map(|e| e.allowance.as_ref().map(|d| (e, d))).collect();
+    let allowances: Vec<(&PricedElement, &Derived)> = elements.iter().filter(|e| e.allowance_in_the_price()).filter_map(|e| e.allowance.as_ref().map(|d| (e, d))).collect();
+    let allowance_not_carried = elements
+        .iter()
+        .filter(|e| e.carry.is_some() && !e.allowance_in_the_price())
+        .map(|e| (e.name.clone(), e.allowance_said(), match e.not_new.filter(|_| e.allowance_stands()) {
+            Some(WorkStatus::Existing) => "existing to remain",
+            Some(_) => "to demolish",
+            None => "its lines carry it",
+        }))
+        .collect();
     let details: Vec<(&PricedElement, &Derived)> = elements.iter().filter_map(|e| e.detail.as_ref().map(|d| (e, d))).collect();
     let cents = crate::lines::cents;
     let pairs: Vec<((f64, Status), (f64, Status))> = elements.iter().filter_map(|e| e.allowance.as_ref().zip(e.detail.as_ref())).filter_map(|(a, d)| a.value.zip(d.value).map(|(x, y)| ((x, a.status), (y, d.status)))).collect();
     let worst = |side: &dyn Fn(&((f64, Status), (f64, Status))) -> Status| pairs.iter().map(side).max().unwrap_or(Status::Unknown);
     let (sa, sd) = (worst(&|p| p.0 .1), worst(&|p| p.1 .1));
     let both = if pairs.is_empty() { None } else { Some(((cents(pairs.iter().map(|p| p.0 .0).sum()), sa), (cents(pairs.iter().map(|p| p.1 .0).sum()), sd), sa.max(sd), pairs.len())) };
-    let twice::OnRoofs { twice, allowances: mut twice_allowances, same_measure } = twice::on_the_roofs(job, &elements);
-    twice_allowances.extend(twice::rooms_over_floors(job, &elements));
+    let twice::OnRoofs { twice, allowances: mut twice_allowances, mut same_measure } = twice::on_the_roofs(job, &elements);
+    let on_floors = twice::rooms_over_floors(job, &elements);
+    twice_allowances.extend(on_floors.twice);
+    same_measure.extend(on_floors.same_measure);
     let board_twice = board_on_the_room_and_a_wall(job);
     let lumps = lump_lines(job);
-    Pricing { allowance: money_total(&allowances), detail: money_total(&details), both, not_priced: bare, elements, twice, twice_allowances, same_measure, board_twice, lumps }
+    Pricing { allowance: money_total(&allowances), allowance_not_carried, detail: money_total(&details), both, not_priced: bare, elements, twice, twice_allowances, same_measure, board_twice, lumps }
 }
 
 /// A line on a room whose quantity is a plain number, in a division where things set in
@@ -1668,6 +1835,9 @@ pub struct Estimate {
     /// The things with an allowance that their lines carry, each in its sentence, with the
     /// allowance and the difference.
     pub carried_by_lines: Vec<String>,
+    /// The allowances on what is existing to remain or to demolish, in no total (call 480 point 2): each thing by its path
+    /// and name, with its sentence.
+    pub allowances_out: Vec<(String, String, String)>,
     /// The sum of the classes and the allowances. Left out: every classed line with no
     /// figure, every line with no class, and every allowance with no figure.
     pub job_cost: MoneyTotal,
@@ -1686,6 +1856,10 @@ pub struct Estimate {
     /// Over the lines made of a material: at the generic price, then at each supplier's.
     pub at_generic: MoneyTotal,
     pub at_supplier: Vec<(String, MoneyTotal)>,
+    /// The same over the lines made of a material that are under an allowance: what each yard would come to, in no total
+    /// of the job (call 480 point 8).
+    pub under_generic: MoneyTotal,
+    pub under_supplier: Vec<(String, MoneyTotal)>,
     /// How many lines that are on come to $0.00 at a price of $0.00 as entered (call 389 point 6): counted here, once,
     /// for the recap to say.
     pub at_nothing: usize,
@@ -1750,6 +1924,11 @@ impl Estimate {
     pub fn allowances_over_said(&self) -> String {
         let things = so_many(self.allowance_on.len(), "thing");
         if self.allowances_standing.is_empty() { format!("{things} priced by an allowance and no cost line") } else { format!("{things} carried at an allowance") }
+    }
+
+    /// The heading over the allowances in no total: "Left out of the job cost, and of everything taken on it: 1 allowance".
+    pub fn allowances_out_said(&self) -> String {
+        format!("Left out of the job cost, and of everything taken on it: {}", so_many(self.allowances_out.len(), "allowance"))
     }
 
     /// What the job cost is over, as it is counted: "3 lines and 1 allowance", since an
@@ -1913,7 +2092,8 @@ pub fn estimate(job: &mut Job) -> Estimate {
     let carried_by_lines = pricing.carried_by_lines_said();
     let standing: Vec<PricedElement> = pricing.elements.into_iter().filter(PricedElement::allowance_stands).collect();
     let under: std::collections::HashSet<String> = standing.iter().map(|e| e.path.clone()).collect();
-    let allowance_on: Vec<(String, String, Derived)> = standing.into_iter().filter_map(|e| e.allowance.map(|a| (e.path, e.name, a))).collect();
+    let allowances_out: Vec<(String, String, String)> = standing.iter().filter_map(|e| Some((e.path.clone(), e.name.clone(), e.not_new_said()?))).collect();
+    let allowance_on: Vec<(String, String, Derived)> = standing.into_iter().filter(PricedElement::allowance_in_the_price).filter_map(|e| e.allowance.map(|a| (e.path, e.name, a))).collect();
     let order = job.order.clone();
     let root = job.root();
     let w = &job.world;
@@ -2074,27 +2254,32 @@ pub fn estimate(job: &mut Job) -> Estimate {
     if let (Some(_), n @ 1..) = (price.value, job_cost.left_out.len()) {
         price.note = format!("it leaves out {n} line{}, named below: it is the price of the lines in the job cost, not of the job", if n == 1 { "" } else { "s" });
     }
-    // The suppliers, side by side, over the lines made of a material.
-    let of_material: Vec<&&SheetLine> = on.iter().filter(|l| l.material.is_some()).collect();
-    let at_generic = total_of(&of_material.iter().map(|l| (label(l), &l.amount)).collect::<Vec<_>>());
-    let at_supplier = suppliers
-        .iter()
-        .map(|s| {
-            // Why a line has no figure at this supplier: the line has none at all (and says
-            // why itself), or this supplier has not quoted what it is made of.
-            let none: Vec<Derived> = of_material
-                .iter()
-                .map(|l| match l.amount.value {
-                    None => Derived::refused("$", "", &[], &format!("the line has no figure at any price: {}", l.amount.note)),
-                    Some(_) => Derived::refused("$", "", &[], &format!("{s} has not quoted {}", l.material.as_ref().filter(|m| !m.is_empty()).map(|m| format!("{m:?}")).unwrap_or_else(|| "its material".into()))),
-                })
-                .collect();
-            let parts: Vec<(String, &Derived)> = of_material.iter().zip(&none).map(|(l, none)| (label(l), l.quotes.get(s).unwrap_or(none))).collect();
-            (s.clone(), total_of(&parts))
-        })
-        .collect();
+    // The suppliers, side by side, over the lines made of a material: those in the totals, and those under an allowance.
+    type AtEach = (MoneyTotal, Vec<(String, MoneyTotal)>);
+    let side_by_side = |of_material: Vec<&SheetLine>| -> AtEach {
+        let at_generic = total_of(&of_material.iter().map(|l| (label(l), &l.amount)).collect::<Vec<_>>());
+        let at_supplier = suppliers
+            .iter()
+            .map(|s| {
+                // Why a line has no figure at this supplier: the line has none at all (and says
+                // why itself), or this supplier has not quoted what it is made of.
+                let none: Vec<Derived> = of_material
+                    .iter()
+                    .map(|l| match l.amount.value {
+                        None => Derived::refused("$", "", &[], &format!("the line has no figure at any price: {}", l.amount.note)),
+                        Some(_) => Derived::refused("$", "", &[], &format!("{s} has not quoted {}", l.material.as_ref().filter(|m| !m.is_empty()).map(|m| format!("{m:?}")).unwrap_or_else(|| "its material".into()))),
+                    })
+                    .collect();
+                let parts: Vec<(String, &Derived)> = of_material.iter().zip(&none).map(|(l, none)| (label(l), l.quotes.get(s).unwrap_or(none))).collect();
+                (s.clone(), total_of(&parts))
+            })
+            .collect();
+        (at_generic, at_supplier)
+    };
+    let (at_generic, at_supplier) = side_by_side(on.iter().copied().filter(|l| l.material.is_some()).collect());
+    let (under_generic, under_supplier) = side_by_side(lines.iter().filter(|l| l.under_allowance && l.material.is_some()).collect());
     let at_nothing = on.iter().filter(|l| l.amount.value.is_some() && l.amount.note == crate::lines::ZERO_PRICE).count();
-    Estimate { lines, columns, classes, not_classed, allowances, allowance_on, allowances_standing, carried_by_lines, job_cost, divisions, no_division, markup, overhead, profit, price, suppliers, at_generic, at_supplier, at_nothing }
+    Estimate { lines, columns, classes, not_classed, allowances, allowance_on, allowances_standing, carried_by_lines, allowances_out, job_cost, divisions, no_division, markup, overhead, profit, price, suppliers, at_generic, at_supplier, under_generic, under_supplier, at_nothing }
 }
 
 // ---------------------------------------------------------------------------------------

@@ -269,7 +269,7 @@ whose stored figures do not match is reported by `show`, `check` and `set`.
 | `pl::recipe` | a Condition | `applies_to`: the kinds of element the condition goes on. `cost`: the cost code and lines an element gets when it is applied. | as `pl::cost` |
 | `pl::measure` | any with geometry | Derived quantities by name. Never typed. | |
 | `pl::line_quantities` | any with cost lines | What each cost line works out to, by the line's description: `quantity`; `with_waste` and `order` when the line has them; `extension`, what it comes to in dollars; and for a line made of the element's material, `quotes`: what it comes to at each supplier's price. Never typed. | |
-| `pl::allowance` | an element with one figure it is bought by | `rate`: a design-phase price for the whole element (section 5.7). `carry`: `allowance` or `lines`, which of the two is the element's price: the estimator's choice (call 462). A job saved before it has none, and is read once as it was priced: `lines` where every line that is on has a figure, `allowance` otherwise. | `$/SF` or `$/LF` |
+| `pl::allowance` | an element with one figure it is bought by, or a thing set down | `rate`: a design-phase price for the whole element (section 5.7). `carry`: `allowance` or `lines`, which of the two is the element's price: the estimator's choice (call 462). A job saved before it has none, and is read once as it was priced: `lines` where every line that is on has a figure, `allowance` otherwise. | `$/SF`, `$/LF`, `$/CY`, or `$/EA` on a thing set down |
 | `pl::priced` | any with an allowance or cost lines | What the element comes to both ways, by name: `allowance`, `detail`, `detail_rate`, `difference`, `difference_percent`. Never typed. | |
 | `pl::material` | an element that is built | What it is made of: the name of a Material element of the job. | none |
 | `pl::supply` | a Material, or an item (call 196: an item is its own entry in the price list, holding what a material holds, and no material is made for it) | How it is bought and what it costs. `order`, as a cost line's: the unit it is bought by and the factor (`1.25 lb/SF`, `30 SF/sheet`). `price`: the generic price. `quotes`: the same from suppliers, by the supplier's name. | `$/` + the unit it is bought by |
@@ -619,7 +619,8 @@ that is not known leaves no figure).
 
 **An allowance** is a rate on the one figure a thing of its kind is bought by: a roof's
 or a roof plane's surface area, a wall's net area, a floor's area, a room's floor area, the length
-of a parapet, a roof line or a run. **An element's detail** is its lines' extensions
+of a parapet, a roof line or a run; on a thing set down (a fixture, a furnishing, a piece
+of equipment) it is dollars each, `$/EA` (call 480). **An element's detail** is its lines' extensions
 added up, when every one of them has a figure, and none otherwise; lines switched off
 are not in it. The detail over the same figure is the rate it rolls up to, and the
 difference from the allowance is given in dollars and as a percentage of the allowance.
@@ -633,13 +634,22 @@ no total (no figure, or no cost type), and names it; `carry allowance` goes back
 `allowance off` takes the allowance off. Carried by its lines, the element is named with
 its allowance and the difference, and a line added after with no price is left out of the
 job cost by name, as any line is. The rule is `view::PricedElement::allowance_stands`,
-and nothing else decides it.
+and nothing else decides it. An allowance is for new work: on an element existing to
+remain or to demolish (a roof's planes and edges are what their roof is) one that stands is
+in no total, nor are the lines under it, and it is named with its dollars among what is
+left out (`allowance_in_the_price`, `Estimate::allowances_out`; call 480).
 A roof's allowance stands for the whole roof, its edges with it; a roof's line buys the
 planes where it is worked from the roof's area, and the edges of a kind where it is worked
 from their length, and what neither buys is still said to be unpriced (call 462). What is
 in the price twice is said and nothing is taken off: a roof and what is on it, a room at an
 allowance over a floor at one. Lines worked from the same length or area in different words
-are named and left to the estimator (`Pricing::counted_twice_said`, `view/twice.rs`).
+are named and left to the estimator (`Pricing::counted_twice_said`, `view/twice.rs`). So
+are the same work on a floor and on a room over it, an allowance on either beside whatever
+the other is priced at, and a plane's allowance beside any other line of its roof, each "if
+they are the same work" (call 480). It is said in the reply of the step that makes it, on
+the estimate, the price, the CSV, the workbook and the project manager's sheet, and to the
+builder, not on the page, when an owner's page is written. A second roof on one outline at
+one eave height is refused; two that were in a job already are read as they are.
 `view::pricing` adds these up for the job: each total says how much of itself rests on
 something assumed and names what it leaves out, and the like-for-like comparison is over
 the elements that have both figures and no others.
@@ -1213,7 +1223,9 @@ lays out one lens on it; `buildos_sheets::xlsx` writes sheets as a workbook and
 * **As values** the estimate is its lines under their headings, so it reads back as an
   estimate made before (`import prior`); set against the job it came from, every line
   agrees. Each line says whether it is in the price; the Amount column has only what is,
-  the allowances on rows of their own, and adds up to the job cost.
+  the allowances on rows of their own, and adds up to the job cost. The workbook has the same
+  rows, each its quantity at its rate, and reads back the same; an allowance is set against
+  the allowance of the thing by that name (call 480).
 * **A lens** leaves out what its reader is not shown and says so at its head.
   Supplier: the Material lines by what is bought (a material's name, or the line's own
   description) and its unit, quantities added to four places; no price, no amount. A

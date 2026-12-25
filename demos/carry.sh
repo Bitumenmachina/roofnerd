@@ -69,7 +69,7 @@ S="$("$P" set "$J" "$W1" carry lines 2>&1)"; costs c2 '$1,440.00' "carried by it
 has c2 "$S" "the job cost was \$4,320.00 and is now \$1,440.00"
 has c2 "$EST" "wall 1 is carried by its lines, \$1,440.00: \$2,880.00 under its allowance of \$4,320.00"
 S="$(line "$W1" Paint material)"; costs c2 '~$1,440.00' "a line added with no price"
-has c2 "$S" "wall 1 is carried by its lines, \$1,440.00 so far, 1 line still to price"
+has c2 "$S" "wall 1 is carried by its lines, ~\$1,440.00 so far, 1 line still to price"
 S="$("$P" set "$J" "$W1" carry allowance 2>&1)"; costs c2 '$4,320.00' "back at its allowance"
 has c2 "$S" "the job cost was \$1,440.00"
 cp "$J" "$T/c2.was"

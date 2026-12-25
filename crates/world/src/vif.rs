@@ -317,8 +317,10 @@ pub fn vif(job: &mut Job) -> Vif {
     // largest number in a job was in no dollar figure of this list).
     for (path, _, d) in &estimate.allowance_on {
         // The figure it is a rate on: what a tape can make surer. The rate is not a thing to tape.
+        // An allowance for each of a thing set down is a count of it, as a line of 1 EA on it is.
         let name = job.kind(path).and_then(Kind::priced_by).map_or("", |(name, _)| name);
-        let (mut rests, quantity) = rests_on(job, path, &[name.to_string()], &on_walls);
+        let names: Vec<String> = if name.is_empty() { Vec::new() } else { vec![name.to_string()] };
+        let (mut rests, quantity) = rests_on(job, path, &names, &on_walls);
         rests.insert(path.clone());
         for roof in rests.iter().filter_map(|p| solved_from.get(p)).cloned().collect::<Vec<_>>() {
             rests.insert(roof);
@@ -326,7 +328,7 @@ pub fn vif(job: &mut Job) -> Vif {
         for drawing in rests.iter().filter_map(|p| traced_over.get(p)).cloned().collect::<Vec<_>>() {
             rests.insert(drawing);
         }
-        lines.push(Line { key: (path.clone(), "its allowance".to_string()), on: path.clone(), amount: d.value, status: d.status, quantity, rests, typed: false, figure: Figure::Allowance(name), by_count: false });
+        lines.push(Line { key: (path.clone(), "its allowance".to_string()), on: path.clone(), amount: d.value, status: d.status, quantity, rests, typed: false, figure: Figure::Allowance(name), by_count: name.is_empty() && by_count(job, path, &names) });
     }
     let cents = crate::lines::cents;
     let sum = |picked: &[&Line]| -> (Option<f64>, Status, usize, usize) {

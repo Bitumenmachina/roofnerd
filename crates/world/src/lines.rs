@@ -509,6 +509,11 @@ pub fn priced(me: &str, kind: Kind, measure: &Measure, allowance: Option<&Allowa
     if let Some(a) = allowance {
         let inputs = [in_measure.clone(), format!("{me}#{K_ALLOWANCE}")];
         let d = match &basis {
+            // A thing set down: so much each, and it is one (call 480 point 10).
+            None if kind.allowance_by().is_some() => match a.rate.value {
+                Some(rate) => dollars(Some(rate), &[a.rate.status], "1 EA × allowance rate", &inputs[1..]),
+                None => Derived::refused("$", "1 EA × allowance rate", &inputs[1..], &format!("the allowance has no rate ({})", a.rate.source)),
+            },
             None => Derived::refused("$", "", &inputs, &format!("a {kind:?} has no figure an allowance is a rate on")),
             Some((name, _, figure)) => {
                 let f = format!("{name} × allowance rate");

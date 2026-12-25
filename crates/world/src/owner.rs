@@ -11,7 +11,7 @@
 
 use crate::components::{Allowance, Division, Markup};
 use crate::paper::{typed, Drawing, FAINT, INK};
-use crate::value::Status;
+use crate::value::{Derived, Status};
 use crate::{file, view, vif, Job, JobInfo, Kind};
 
 /// What stands where the estimate can give no figure. Never $0.00.
@@ -129,12 +129,14 @@ fn drawn_said(counts: &[(Kind, usize)], part_of_roof: bool) -> Vec<String> {
 
 /// What each allowance buys, in words: its thing's type where the type's name says what it is ("Wood floor"), with
 /// the kind before it where it does not ("Floor, Tile"); a thing with no type, by the name it was given, or its kind.
-/// Two that read alike are told apart by their things' names.
-fn what_each_buys(job: &mut Job, on: &[(String, String)]) -> Vec<String> {
+/// Things set down that read alike are one allowance with how many of them it is for (call 480 point 10: "Pendant light
+/// (3)"); two others that read alike are told apart by their things' names. Each with what it comes to and the first
+/// thing it is on, by path.
+fn what_each_buys(job: &mut Job, on: &[(String, String, Derived)]) -> Vec<(String, Option<f64>, String)> {
     let elements = view::elements(job);
-    let mut said: Vec<String> = on
+    let said: Vec<String> = on
         .iter()
-        .map(|(path, name)| {
+        .map(|(path, name, _)| {
             let Some(e) = elements.iter().find(|e| &e.path == path) else { return capital(name) };
             let kind = e.kind.said();
             let of_type = e.rows.iter().find(|r| r.label == "type" && r.text != "unknown").map(|r| r.text.rsplit_once(" (").map_or(r.text.clone(), |(t, _)| t.to_string()));
@@ -146,13 +148,36 @@ fn what_each_buys(job: &mut Job, on: &[(String, String)]) -> Vec<String> {
             }
         })
         .collect();
-    let twice: Vec<bool> = said.iter().map(|s| said.iter().filter(|x| *x == s).count() > 1).collect();
-    for ((s, twice), (_, name)) in said.iter_mut().zip(twice).zip(on) {
-        if twice {
-            *s = format!("{s} ({name})");
+    let set_down = |e: &view::ElementRows| e.kind.allowance_by().is_some_and(|(figure, _)| figure.is_none());
+    // The second of one thing set down goes by the first's name and a number: "Pendant light 2".
+    let without_number = |what: String| -> String {
+        let Some((first, n)) = what.rsplit_once(' ').and_then(|(first, n)| Some((first.to_string(), n.parse::<usize>().ok()?))) else { return what };
+        let named = |name: &str| name.eq_ignore_ascii_case(&first);
+        let of_it = elements.iter().filter(|e| set_down(e) && (named(&e.name) || e.name.rsplit_once(' ').is_some_and(|(f, n)| named(f) && n.parse::<usize>().is_ok()))).count();
+        if (2..=of_it).contains(&n) && elements.iter().any(|e| set_down(e) && named(&e.name)) { first } else { what }
+    };
+    // Each with how many it is for: 1, and for things set down those that read alike and have a figure.
+    let mut each: Vec<(String, Option<f64>, String, String, usize, bool)> = Vec::new();
+    for (what, (path, name, d)) in said.into_iter().zip(on) {
+        let set_down = elements.iter().any(|e| &e.path == path && set_down(e));
+        let what = if set_down { without_number(what) } else { what };
+        match each.iter_mut().find(|x| set_down && x.5 && x.0 == what && x.1.is_some() == d.value.is_some()) {
+            Some(x) => {
+                x.1 = x.1.zip(d.value).map(|(a, b)| crate::lines::cents(a + b));
+                x.4 += 1;
+            }
+            None => each.push((what, d.value, path.clone(), name.clone(), 1, set_down)),
         }
     }
-    said
+    let alike: Vec<bool> = each.iter().map(|x| each.iter().filter(|y| y.0 == x.0).count() > 1).collect();
+    each.into_iter()
+        .zip(alike)
+        .map(|((what, sum, path, name, n, _), alike)| match (n, alike) {
+            (1, false) => (what, sum, path),
+            (1, true) => (format!("{what} ({name})"), sum, path),
+            (n, _) => (format!("{what} ({n})"), sum, path),
+        })
+        .collect()
 }
 
 /// `total` shared out in proportion to `costs`, to the cent: each share is `total` x its cost / the costs together,
@@ -250,8 +275,7 @@ pub fn proposal(job: &mut Job, day: &str) -> Proposal {
     // is unpriced and some switched off: then neither is "the roof" whole.
     let roof_in = |list: &[(Kind, usize)]| list.iter().any(|k| of_the_roof(k.0));
     let part_of_roof = pricing.elements.iter().any(|e| of_the_roof(e.kind) && (e.allowance.is_some() || !e.all_off)) || (roof_in(&pricing.not_priced) && roof_in(&off));
-    let on: Vec<(String, String)> = est.allowance_on.iter().map(|(path, name, _)| (path.clone(), name.clone())).collect();
-    let buys = what_each_buys(job, &on);
+    let buys = what_each_buys(job, &est.allowance_on);
 
     // No more of the price can rest on the checks than there is of it.
     let riding = match (price, carried, checks.riding) {
@@ -265,8 +289,8 @@ pub fn proposal(job: &mut Job, day: &str) -> Proposal {
         assumed,
         waiting,
         parts,
-        allowances: buys.into_iter().zip(&est.allowance_on).map(|(what, (_, _, d))| (what, d.value)).collect(),
-        allowance_at: on.into_iter().map(|(path, _)| path).collect(),
+        allowance_at: buys.iter().map(|b| b.2.clone()).collect(),
+        allowances: buys.into_iter().map(|(what, sum, _)| (what, sum)).collect(),
         not_priced: drawn_said(&pricing.not_priced, part_of_roof),
         switched_off: drawn_said(&off, part_of_roof),
         to_check: checks.questions.len(),

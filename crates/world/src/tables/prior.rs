@@ -268,6 +268,8 @@ pub struct ComparedLine {
     /// How many lines of the prior estimate go by this name and are added together
     /// here: one, unless the prior estimate names a line more than once.
     pub of: usize,
+    /// How many of those were not in its price beside one that was, and are not added.
+    pub not_added: usize,
     pub job: Option<JobSide>,
 }
 
@@ -300,9 +302,13 @@ pub fn compare(job: &mut Job) -> Vec<Compared> {
         let (Some(node), Some(prior)) = (job.world.get::<Node>(e), job.world.get::<Prior>(e)) else { continue };
         let lines = prior.lines.value.clone().unwrap_or_default();
         let side = |description: &str| -> Option<JobSide> {
-            let its: Vec<&&crate::view::SheetLine> = live.iter().filter(|l| check::same_name(&l.description, description)).collect();
+            let mut its: Vec<&&crate::view::SheetLine> = live.iter().filter(|l| check::same_name(&l.description, description)).collect();
             if its.is_empty() {
                 return None;
+            }
+            // Those in the price, where any is, as the prior estimate's are taken: one in no total is not added to them.
+            if its.iter().any(|l| l.in_the_price()) {
+                its.retain(|l| l.in_the_price() || (l.counts() && l.amount.value.is_none()));
             }
             let unit = its[0].priced.unit.clone();
             let one_unit = its.iter().all(|l| l.priced.unit == unit);
@@ -318,17 +324,38 @@ pub fn compare(job: &mut Job) -> Vec<Compared> {
                 status: its.iter().map(|l| l.amount.status.max(l.priced.status)).max().unwrap_or(Status::Unknown),
             })
         };
+        // An allowance is set against the allowance of the thing by that name, each on its own (call 480 point 7).
+        let allowances = |of: &str| -> Option<JobSide> {
+            let its: Vec<&(String, String, crate::value::Derived)> = est.allowance_on.iter().filter(|a| check::same_name(&a.1, of)).collect();
+            let missing: Vec<String> = its.iter().filter(|a| a.2.value.is_none()).map(|a| format!("{} has no figure ({})", a.1, a.2.note)).collect();
+            (!its.is_empty()).then(|| JobSide {
+                on: its.iter().map(|a| a.1.clone()).collect(),
+                quantity: None,
+                unit: String::new(),
+                amount: missing.is_empty().then(|| crate::lines::cents(its.iter().filter_map(|a| a.2.value).sum())),
+                why: missing.join("; "),
+                status: its.iter().map(|a| a.2.status).max().unwrap_or(Status::Unknown),
+            })
+        };
+        let of_allowance = |l: &PriorLine| check::same_name(&l.description, crate::export::ALLOWANCE) && l.class.trim().is_empty() && !l.element.trim().is_empty();
+        let named = |name: &str| format!("{}, {name}", crate::export::ALLOWANCE);
         // Lines of the prior estimate that go by one name are one line here, added
         // together: the job's lines of that name are set against all of them at once,
         // not against each in turn.
         let mut compared: Vec<ComparedLine> = Vec::new();
         for l in &lines {
             let (amount, worked) = comes_to(l);
-            match compared.iter_mut().find(|c| check::same_name(&c.prior.description, &l.description)) {
-                None => compared.push(ComparedLine { prior: l.clone(), prior_amount: amount, worked, of: 1, job: side(&l.description) }),
+            let allowance = of_allowance(l);
+            let called = if allowance { named(&l.element) } else { l.description.clone() };
+            let l = &PriorLine { description: called.clone(), ..l.clone() };
+            match compared.iter_mut().find(|c| check::same_name(&c.prior.description, &called)) {
+                None => compared.push(ComparedLine { prior: l.clone(), prior_amount: amount, worked, of: 1, not_added: 0, job: if allowance { allowances(&l.element) } else { side(&called) } }),
                 // A line that was not in its estimate's price adds nothing to one that was.
-                Some(c) if l.in_price == Some(false) && c.prior.in_price != Some(false) => c.of += 1,
-                Some(c) if l.in_price != Some(false) && c.prior.in_price == Some(false) => *c = ComparedLine { prior: l.clone(), prior_amount: amount, worked, of: c.of + 1, job: c.job.take() },
+                Some(c) if l.in_price == Some(false) && c.prior.in_price != Some(false) => {
+                    c.of += 1;
+                    c.not_added += 1;
+                }
+                Some(c) if l.in_price != Some(false) && c.prior.in_price == Some(false) => *c = ComparedLine { prior: l.clone(), prior_amount: amount, worked, of: c.of + 1, not_added: c.of, job: c.job.take() },
                 Some(c) => {
                     c.prior.quantity = match (c.prior.quantity, l.quantity) {
                         (Some(a), Some(b)) if c.prior.unit.eq_ignore_ascii_case(&l.unit) => Some(a + b),
@@ -351,6 +378,15 @@ pub fn compare(job: &mut Job) -> Vec<Compared> {
             }
             if let Some(s) = side(&l.description) {
                 only.push((l.description.clone(), s.on, s.amount, s.status));
+            }
+        }
+        for (_, name, _) in &est.allowance_on {
+            let called = named(name);
+            if compared.iter().any(|c| check::same_name(&c.prior.description, &called)) || only.iter().any(|(d, ..)| check::same_name(d, &called)) {
+                continue;
+            }
+            if let Some(s) = allowances(name) {
+                only.push((called, s.on, s.amount, s.status));
             }
         }
         out.push(Compared {
