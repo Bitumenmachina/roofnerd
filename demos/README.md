@@ -118,6 +118,7 @@ demos/pricew.sh            # the same in the window: Sample assemblies, an assem
 demos/dress.sh             # what the house is dressed in, read from what is priced on it: each wall, the roof, a window and a door, with the line that says so
 demos/dressw.sh            # the same in the window: one cladding to a wall, the priced sample house, and the same house bare; pictures in demos/captured/dress
 demos/vif.sh               # the verify-in-field list: each question, what to measure, and the dollars riding on it, before and after measuring
+demos/riding.sh            # what rides on a question: an allowance on all its area rests on, no dollars on a value that moves none, the sheets that share lines say so, a confirmed clash stays with its dollars, and who measured a value on what day
 demos/export.sh            # the estimate as a workbook of formulas (worked again by a second hand), as CSV, three lenses, and the building as IFC4 checked by IfcOpenShell
 demos/imports.sh           # a price list and an assembly library out as CSV and back; a supplier's list from CSV and from a workbook; a prior estimate set against the job
 demos/model.sh             # another trade's model (IFC) brought in: what comes in, what is listed instead, and the clash it hid

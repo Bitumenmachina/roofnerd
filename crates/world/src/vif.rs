@@ -7,16 +7,18 @@
 //! * a clash that rests on anything not Known (one that rests only on what is Known is
 //!   a finding, and is not on this list).
 //!
-//! The dollars riding on a thing are what the estimate's lines come to whose quantity
-//! is worked from a figure that rests on that thing's values, and whose amount is
-//! itself not Known. The dollars riding on a clash are what the lines on the two things
-//! in it come to. A question nothing priced rests on has no dollars, which is not
-//! $0.00. Nothing here is kept beside the job: it is read from the figures the job
+//! The dollars riding on a thing are what the estimate's lines come to that its values
+//! can move (call 462): each value asked is put off and the figures worked again
+//! (`riding`), and an allowance is a line like any other. The dollars riding on a clash are
+//! what the lines on the two things in it come to. A question nothing priced rests on has
+//! no dollars, which is not $0.00. A clash that rests only on what is Known is a finding:
+//! it asks nothing, and is kept beside the list with what sits on it. Nothing here is kept beside the job: it is read from the figures the job
 //! already works out and from what each says it rests on.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::building::clash::{self, ClashKind};
+use crate::riding::{self, Figure, Priced, Try};
 use crate::value::Status;
 use crate::{formula, view, Cost, Job, Kind, Measure, P3};
 
@@ -35,6 +37,8 @@ pub struct Between {
     pub door_way: Option<String>,
     /// How far one is into the other, or apart, in feet, when that is worked out.
     pub by: Option<f64>,
+    /// Everything it rests on is Known: a finding, not a question.
+    pub found: bool,
     /// Where, in feet: east, north, height above the datum.
     pub at: P3,
 }
@@ -58,6 +62,9 @@ pub struct Question {
     /// names it, with how sure it is now. Empty for a clash, whose two things each
     /// have a row of their own when they have such a value.
     pub values: Vec<(String, Status, bool)>,
+    /// What rides on each of `values`, in their order: the lines that value can move. None
+    /// where it can move none (a door's sill, an upper level nothing stands on).
+    pub on_values: Vec<Option<f64>>,
     /// What rides on it, to the cent. None when nothing priced rests on it.
     pub dollars: Option<f64>,
     pub dollars_status: Status,
@@ -84,6 +91,15 @@ pub struct Vif {
     pub riding_lines: usize,
     /// Lines that ride on some question and have no figure yet, each counted once.
     pub riding_unpriced: usize,
+    /// The clashes that are findings: two things in the same space with everything they rest
+    /// on Known. Largest first. Nothing is left to verify in them; one of the two has to move.
+    pub findings: Vec<Question>,
+    /// What sits on the findings, each line counted once; how many lines; and how much of it
+    /// rides on a question too.
+    pub on_findings: Option<f64>,
+    pub on_findings_status: Status,
+    pub on_findings_lines: usize,
+    pub on_both: Option<f64>,
     /// Why the clashes could not be worked out, when they could not: the list is then
     /// of things only, and says so.
     pub clashes_not_tested: Option<String>,
@@ -91,7 +107,7 @@ pub struct Vif {
 
 impl Default for Vif {
     fn default() -> Vif {
-        Vif { questions: Vec::new(), riding: None, riding_status: Status::Known, riding_lines: 0, riding_unpriced: 0, clashes_not_tested: None }
+        Vif { questions: Vec::new(), riding: None, riding_status: Status::Known, riding_lines: 0, riding_unpriced: 0, findings: Vec::new(), on_findings: None, on_findings_status: Status::Known, on_findings_lines: 0, on_both: None, clashes_not_tested: None }
     }
 }
 
@@ -110,6 +126,62 @@ struct Line {
     /// Its quantity is worked from a measure typed on the line that is not Known: a tape
     /// on the building settles it (call 167).
     typed: bool,
+    /// The figure it is worked from, to see whether a value moves it.
+    figure: Figure,
+    /// It is worked from a count by layout: studs, joists, rafters.
+    by_count: bool,
+}
+
+/// Whether a figure named of a thing is a count the program lays out.
+fn by_count(job: &mut Job, path: &str, names: &[String]) -> bool {
+    job.find(path).and_then(|e| job.world.get::<Measure>(e)).is_some_and(|m| names.iter().filter_map(|n| m.0.get(n)).any(|d| d.unit == "EA"))
+}
+
+/// What the figures named of a thing rest on (the thing itself, and each thing they say they
+/// are worked from), and how sure the least sure of them is. One walk, for a cost line's
+/// quantity and for an allowance's alike.
+fn rests_on(job: &mut Job, path: &str, names: &[String], on_walls: &BTreeMap<String, Vec<String>>) -> (BTreeSet<String>, Status) {
+    let (mut rests, mut sure) = (BTreeSet::new(), Status::Known);
+    if let Some(measure) = job.find(path).and_then(|e| job.world.get::<Measure>(e)) {
+        for (name, d) in names.iter().filter_map(|n| measure.0.get(n).map(|d| (n, d))) {
+            sure = sure.max(d.status);
+            rests.insert(path.to_string());
+            // The area or the edge of a floor laid by its walls rests on them and their types (calls 460, 467).
+            if name == "plan_area" || name == "perimeter" {
+                rests.extend(on_walls.get(path).into_iter().flatten().cloned());
+            }
+            rests.extend(d.inputs.iter().map(|i| i.split('#').next().unwrap_or("").to_string()));
+        }
+    }
+    (rests, sure)
+}
+
+/// What an answer to one value can move.
+enum Moves {
+    /// What the thing is: everything priced on it, and every line worked from it (call 59).
+    All,
+    /// The same, and what is priced on the openings in it: whether a wall stays or goes.
+    AllAndOpenings,
+    /// Every line in question that is worked from the thing.
+    Worked,
+    /// Nothing: no figure is worked from it.
+    Nothing,
+    /// The value is put off and the figures worked again.
+    Try,
+}
+
+/// How what a value can move is found. A type, a size, what a thing is: call 59. A line on the
+/// plan, a boundary, a slope is a shape other lines are worked from. A length or a place is tried.
+fn how_it_moves(job: &mut Job, path: &str, label: &str, length: bool) -> Moves {
+    match label {
+        "work" => Moves::AllAndOpenings,
+        l if l == crate::hidden::BEARING || l == crate::hidden::IN_THE_WALL => Moves::AllAndOpenings,
+        "type" | "what it is" | "size" => Moves::All,
+        "system" | "number" => Moves::Nothing,
+        l if !length && l.starts_with("connection ") => Moves::Nothing,
+        l if (length || l == "position" || l == "turned") && riding::can_try(job, path, l) => Moves::Try,
+        _ => Moves::Worked,
+    }
 }
 
 /// A measure typed on a cost line (a value entered in LF, SF, SQ, CY or EA, and named by
@@ -189,6 +261,15 @@ pub fn vif(job: &mut Job) -> Vif {
         })
         .collect();
 
+    // Of those, the floors measured to the outside face.
+    let mut to_outside: BTreeSet<String> = BTreeSet::new();
+    for path in by_walls.keys() {
+        let edge = job.find(path).and_then(|e| job.world.get::<crate::Floor>(e)?.edge(job.world.get::<crate::building::FloorEdge>(e)));
+        if edge.and_then(|v| v.value).as_deref() == Some(crate::building::OUTSIDE_FACE) {
+            to_outside.insert(path.clone());
+        }
+    }
+
     // Every line that is in the totals, with what its quantity is worked from: the things
     // the measures its formula names say they rest on. A line under a standing allowance is
     // not: the allowance rides, below, and the line is not beside it (call 456).
@@ -196,24 +277,13 @@ pub fn vif(job: &mut Job) -> Vif {
     for sheet in estimate.lines.iter().filter(|l| l.counts()) {
         let amount = sheet.amount.value;
         let Some(e) = job.find(&sheet.path) else { continue };
-        let mut rests = BTreeSet::new();
+        let line = job.world.get::<Cost>(e).and_then(|c| c.lines.iter().find(|l| l.description == sheet.description));
+        let typed = line.is_some_and(|l| typed_unsure(l).is_some());
+        let names = line.and_then(|l| formula::parse(&l.quantity).ok()).map(|expr| formula::names(&expr)).unwrap_or_default();
+        let (mut rests, _) = rests_on(job, &sheet.path, &names, &on_walls);
+        let by_count = by_count(job, &sheet.path, &names);
         if laid_openings.contains(&sheet.path) {
             rests.insert(sheet.path.clone());
-        }
-        let formula = job.world.get::<Cost>(e).and_then(|c| c.lines.iter().find(|l| l.description == sheet.description)).map(|l| l.quantity.clone());
-        let typed = job.world.get::<Cost>(e).and_then(|c| c.lines.iter().find(|l| l.description == sheet.description)).is_some_and(|l| typed_unsure(l).is_some());
-        if let (Some(Ok(expr)), Some(measure)) = (formula.map(|f| formula::parse(&f)), job.world.get::<Measure>(e)) {
-            for name in formula::names(&expr) {
-                if let Some(d) = measure.0.get(&name) {
-                    rests.insert(sheet.path.clone());
-                    if name == "plan_area" || name == "perimeter" {
-                        rests.extend(on_walls.get(&sheet.path).into_iter().flatten().cloned());
-                    }
-                    for input in &d.inputs {
-                        rests.insert(input.split('#').next().unwrap_or("").to_string());
-                    }
-                }
-            }
         }
         // What rests on a plane solved from a roof's footprint rests on that roof: the
         // footprint and the pitches are the roof's, and it is at the roof that they
@@ -225,35 +295,24 @@ pub fn vif(job: &mut Job) -> Vif {
         for drawing in rests.iter().filter_map(|p| traced_over.get(p)).cloned().collect::<Vec<_>>() {
             rests.insert(drawing);
         }
-        lines.push(Line { key: (sheet.path.clone(), sheet.description.clone()), on: sheet.path.clone(), amount, status: if amount.is_some() { sheet.amount.status } else { sheet.priced.status }, quantity: sheet.quantity.status, rests, typed });
+        lines.push(Line { key: (sheet.path.clone(), sheet.description.clone()), on: sheet.path.clone(), amount, status: if amount.is_some() { sheet.amount.status } else { sheet.priced.status }, quantity: sheet.quantity.status, rests, typed, figure: Figure::Line(sheet.description.clone()), by_count });
     }
     // What is carried as an allowance (a thing priced by an allowance until its every
     // line is priced) rides as a line does: it is an area or a length times a rate, and where
     // the thing it is on is not Known a tape can move it (call 123; J27A-11: the
     // largest number in a job was in no dollar figure of this list).
     for (path, _, d) in &estimate.allowance_on {
-        let Some(e) = job.find(path) else { continue };
-        let mut rests: BTreeSet<String> = BTreeSet::from([path.clone()]);
-        let mut quantity = Status::Known;
-        for input in &d.inputs {
-            let (of, name) = input.split_once('#').unwrap_or((input.as_str(), ""));
-            rests.insert(of.to_string());
-            // How sure what it is measured by is: the rate is not a thing to tape.
-            if let Some(m) = job.find(of).and_then(|x| job.world.get::<Measure>(x)).and_then(|m| m.0.get(name)) {
-                quantity = quantity.max(m.status);
-                rests.extend(m.inputs.iter().map(|i| i.split('#').next().unwrap_or("").to_string()));
-            }
-        }
-        if d.inputs.is_empty() {
-            quantity = job.world.get::<Measure>(e).map(|m| m.0.values().map(|x| x.status).max().unwrap_or(Status::Known)).unwrap_or(d.status);
-        }
+        // The figure it is a rate on: what a tape can make surer. The rate is not a thing to tape.
+        let name = job.kind(path).and_then(Kind::priced_by).map_or("", |(name, _)| name);
+        let (mut rests, quantity) = rests_on(job, path, &[name.to_string()], &on_walls);
+        rests.insert(path.clone());
         for roof in rests.iter().filter_map(|p| solved_from.get(p)).cloned().collect::<Vec<_>>() {
             rests.insert(roof);
         }
         for drawing in rests.iter().filter_map(|p| traced_over.get(p)).cloned().collect::<Vec<_>>() {
             rests.insert(drawing);
         }
-        lines.push(Line { key: (path.clone(), "its allowance".to_string()), on: path.clone(), amount: d.value, status: d.status, quantity, rests, typed: false });
+        lines.push(Line { key: (path.clone(), "its allowance".to_string()), on: path.clone(), amount: d.value, status: d.status, quantity, rests, typed: false, figure: Figure::Allowance(name), by_count: false });
     }
     let cents = crate::lines::cents;
     let sum = |picked: &[&Line]| -> (Option<f64>, Status, usize, usize) {
@@ -290,9 +349,31 @@ pub fn vif(job: &mut Job) -> Vif {
     // The clashes that are questions. What rides on one is what is priced on the two
     // things in it: what may have to move.
     let mut clashes_not_tested = None;
+    let mut findings: Vec<Question> = Vec::new();
+    let mut on_found: BTreeSet<(String, String)> = BTreeSet::new();
     match clash::clashes(job, None) {
         Err(why) => clashes_not_tested = Some(why),
         Ok(found) => {
+            let between = |c: &clash::Clash| -> Question {
+                let picked: Vec<&Line> = if c.through { Vec::new() } else { lines.iter().filter(|l| l.on == c.a || l.on == c.b).collect() };
+                let (dollars, dollars_status, n, unpriced) = sum(&picked);
+                Question {
+                    path: c.a.clone(),
+                    name: c.a_name.clone(),
+                    kind: c.a_kind,
+                    storey: storey_name(&c.a, c.a_kind),
+                    room: None,
+                    clash: Some(Between { other: c.b.clone(), other_name: c.b_name.clone(), how: c.how, through: c.through, joists: c.hole.and_then(|h| found.holes.get(h)).filter(|h| h.joists.is_some()).map(clash::Hole::said), door_way: c.door_way.as_ref().map(clash::DoorWay::said), by: c.by, at: c.at, found: c.status == Status::Known }),
+                    in_the_way: None,
+                    values: Vec::new(),
+                    on_values: Vec::new(),
+                    dollars,
+                    dollars_status,
+                    lines: n,
+                    unpriced,
+                    also: Vec::new(),
+                }
+            };
             // A hole to cut that is still in question is a question too (J17C-2): it is
             // on the clash list as one to verify, and so it is here. Nothing rides on
             // it in dollars: neither thing has to move, a hole has to be cut.
@@ -306,33 +387,38 @@ pub fn vif(job: &mut Job) -> Vif {
                         continue;
                     }
                 }
-                let picked: Vec<&Line> = if c.through { Vec::new() } else { lines.iter().filter(|l| l.on == c.a || l.on == c.b).collect() };
-                counted.extend(picked.iter().map(|l| l.key.clone()));
-                let (dollars, dollars_status, n, unpriced) = sum(&picked);
-                place(
-                    Question {
-                        path: c.a.clone(),
-                        name: c.a_name.clone(),
-                        kind: c.a_kind,
-                        storey: storey_name(&c.a, c.a_kind),
-                        room: None,
-                        clash: Some(Between { other: c.b.clone(), other_name: c.b_name.clone(), how: c.how, through: c.through, joists: c.hole.and_then(|h| found.holes.get(h)).filter(|h| h.joists.is_some()).map(clash::Hole::said), door_way: c.door_way.as_ref().map(clash::DoorWay::said), by: c.by, at: c.at }),
-                        in_the_way: None,
-                        values: Vec::new(),
-                        dollars,
-                        dollars_status,
-                        lines: n,
-                        unpriced,
-                        also: Vec::new(),
-                    },
-                    &mut with,
-                    &mut without,
-                );
+                let q = between(c);
+                if !c.through {
+                    counted.extend(lines.iter().filter(|l| l.on == c.a || l.on == c.b).map(|l| l.key.clone()));
+                }
+                place(q, &mut with, &mut without);
+            }
+            // Two things in the same space, or one in a door's way, with everything they rest on Known: a finding (calls 462, 467).
+            // It asks nothing, and it is not settled: what is priced on the two sits on it. (A hole
+            // to cut and a thing set against another are in nobody's way.)
+            for c in found.found.iter().filter(|c| c.status == Status::Known && c.how != ClashKind::Clearance && !c.laid_in && !c.through && !c.set_against) {
+                on_found.extend(lines.iter().filter(|l| l.on == c.a || l.on == c.b).map(|l| l.key.clone()));
+                findings.push(between(c));
             }
         }
     }
 
     // The things with a value that can be measured or checked and is not Known.
+    struct Asked<'a> {
+        el: &'a view::ElementRows,
+        values: Vec<(String, Status, bool)>,
+        /// The lines each value can move, by their place in `lines`.
+        picks: Vec<BTreeSet<usize>>,
+        /// What rides on the question whatever its values.
+        whole: BTreeSet<usize>,
+        /// The lines in question that are worked from the thing.
+        worked: BTreeSet<usize>,
+        others: Vec<(String, Status)>,
+        also: Vec<String>,
+    }
+    let mut asked: Vec<Asked> = Vec::new();
+    let mut tries: Vec<Try> = Vec::new();
+    let mut tried_for: Vec<(usize, usize)> = Vec::new();
     for el in &elements {
         // An item is a thing that can be placed, not a thing in the building: it is
         // on this list only through what is set down from it (J27A-27: a carpenter
@@ -362,49 +448,85 @@ pub fn vif(job: &mut Job) -> Vif {
         if labels.is_empty() && asked_hidden.is_empty() && typed.is_empty() && also.is_empty() {
             continue;
         }
-        let values: Vec<(String, Status, bool)> = crate::editing::takes_among(job, &el.path, &labels)
-            .into_iter()
-            .map(|(label, length)| {
-                let status = el.rows.iter().find(|r| r.label == label).map(|r| r.status).unwrap_or(Status::Unknown);
-                (label, status, length)
-            })
-            .collect();
-        // What the thing is, where that is itself to be checked (see below). Worked out
-        // before the next step adds values that are not of that kind.
-        let identity = values.iter().any(|v| !v.2) || !asked_hidden.is_empty() || !also.is_empty();
-        let mut values = values;
-        if values.is_empty() && asked_hidden.is_empty() && typed.is_empty() && also.is_empty() {
-            // Nothing on it is a value `measure` takes, but priced lines whose quantity
-            // is in question rest on it. It is a question all the same, to be checked,
-            // and their dollars ride on it: left off, an estimator sorting his field
-            // questions by dollars is never sent to it (J22A-18 was a roof drawn in the
-            // window, which `measure` now reaches; this is for whatever it does not).
-            // A plane solved from a roof's footprint is not one of those: what is left
-            // in question on it is the roof's, and the roof is on the list with it. Nor
-            // is a drawing whose scale has been checked: where the sheet sits on the
-            // plan is not a thing to find on site.
-            if solved_from.contains_key(&el.path) || el.kind == Kind::Drawing || !lines.iter().any(|l| l.quantity != Status::Known && l.rests.contains(&el.path)) {
-                continue;
-            }
-            // What says what it is priced as, or where it is filed, is not checked on site.
-            let not_on_site = |label: &str| {
-                let l = label.to_lowercase().replace('_', " ");
-                ["cost code", "assembly", "condition", "wbs", "material", "allowance"].iter().any(|w| l.contains(w))
-            };
-            values = labels.iter().filter(|l| !not_on_site(l)).map(|label| (label.clone(), el.rows.iter().find(|r| r.label == *label).map(|r| r.status).unwrap_or(Status::Unknown), false)).collect();
-            if values.is_empty() {
-                continue;
-            }
-        }
+        let taken = crate::editing::takes_among(job, &el.path, &labels);
+        let sure = |label: &str| el.rows.iter().find(|r| r.label == label).map(|r| r.status).unwrap_or(Status::Unknown);
+        let mut values: Vec<(String, Status, bool)> = taken.into_iter().map(|(label, length)| (label.clone(), sure(&label), length)).collect();
+        // What `measure` does not take on it and is not Known. It is asked, as a thing to check,
+        // where priced lines in question rest on the thing and nothing else asked moves them: left
+        // off, an estimator sorting his field questions by dollars is never sent to it (J22A-18
+        // was a roof drawn in the window, which `measure` now reaches; this is for whatever it
+        // does not). A plane solved from a roof's footprint is not one of those: what is left in
+        // question on it is the roof's, and the roof is on the list with it. Nor is a drawing
+        // whose scale has been checked: where the sheet sits on the plan is not a thing to find
+        // on site. What says what it is priced as, or where it is filed, is not checked on site.
+        let not_on_site = |label: &str| {
+            let l = label.to_lowercase().replace('_', " ");
+            ["cost code", "assembly", "condition", "wbs", "material", "allowance"].iter().any(|w| l.contains(w))
+        };
+        let others: Vec<(String, Status)> = if solved_from.contains_key(&el.path) || el.kind == Kind::Drawing { Vec::new() } else { labels.iter().filter(|l| !values.iter().any(|v| v.0 == **l) && !not_on_site(l)).map(|l| (l.clone(), sure(l))).collect() };
         // What was typed on a line to measure: that line's dollars ride on it.
-        for (label, status) in &typed {
-            values.push((label.clone(), *status, true));
-        }
+        let measured_on = values.len();
+        values.extend(typed.iter().map(|(label, status)| (label.clone(), *status, true)));
+        let hidden_from = values.len();
         // Everything priced on the wall rides on what it is, as on what any thing is.
-        for label in &asked_hidden {
-            let status = el.rows.iter().find(|r| r.label == *label).map(|r| r.status).unwrap_or(Status::Unknown);
-            values.push((label.clone(), status, false));
+        values.extend(asked_hidden.iter().map(|label| (label.clone(), sure(label), false)));
+
+        // What each can move. What rides on a measurement is a line whose quantity is itself in
+        // question: a line of a Known length at an Assumed price is not made surer by a tape, and
+        // its dollars do not send anyone to measure (call 83, M21-2). But where what the thing is
+        // (its type, what it is, its size) is itself to be checked, everything priced on it rides
+        // on that check, however sure its quantity (call 59, J17A-14): a price for a 50 gal heater
+        // is a price for nothing if the heater is not that.
+        let on_it: BTreeSet<usize> = (0..lines.len()).filter(|&i| lines[i].on == el.path).collect();
+        let worked: BTreeSet<usize> = (0..lines.len()).filter(|&i| lines[i].rests.contains(&el.path) && (lines[i].quantity != Status::Known || (el.kind == Kind::Drawing && laid_openings.contains(&lines[i].on)))).collect();
+        let on_openings: BTreeSet<usize> = (0..lines.len()).filter(|&i| el.kind == Kind::Wall && openings_of.get(&el.path).is_some_and(|o| o.contains(&lines[i].on))).collect();
+        let all: BTreeSet<usize> = on_it.union(&worked).copied().collect();
+        let and_openings: BTreeSet<usize> = all.union(&on_openings).copied().collect();
+        let mut picks: Vec<BTreeSet<usize>> = Vec::new();
+        for (i, (label, _, length)) in values.iter().enumerate() {
+            picks.push(if (measured_on..hidden_from).contains(&i) {
+                on_it.iter().copied().filter(|&l| lines[l].typed && label.starts_with(&format!("\"{}\" (", lines[l].key.1))).collect()
+            } else {
+                match how_it_moves(job, &el.path, label, *length) {
+                    Moves::All => all.clone(),
+                    Moves::AllAndOpenings => and_openings.clone(),
+                    // A slab's dollars never ride on a wall's height (call 467).
+                    Moves::Worked if el.kind == Kind::Wall && label == "height" => worked.iter().copied().filter(|&l| !by_walls.contains_key(&lines[l].on)).collect(),
+                    Moves::Worked => worked.clone(),
+                    Moves::Nothing => BTreeSet::new(),
+                    Moves::Try => {
+                        tries.push(Try { path: el.path.clone(), label: label.clone(), lines: worked.clone() });
+                        tried_for.push((asked.len(), i));
+                        // Working a figure again does not lay a floor again: the thickness of the type rides on
+                        // the lines of a floor that goes to the outside face of its walls, untried (call 467).
+                        worked.iter().copied().filter(|&l| label == "wall thickness" && to_outside.contains(&lines[l].on)).collect()
+                    }
+                }
+            });
         }
+        // What the program says of a wall the work opens is said of what the wall is.
+        let whole = if also.is_empty() { BTreeSet::new() } else { and_openings };
+        asked.push(Asked { el, values, picks, whole, worked, others, also });
+    }
+    let figures: Vec<Priced> = lines.iter().map(|l| Priced { on: l.on.clone(), figure: l.figure.clone(), by_count: l.by_count }).collect();
+    for ((of, value), moved) in tried_for.into_iter().zip(riding::moves(job, &tries, &figures)) {
+        asked[of].picks[value].extend(moved);
+    }
+    for Asked { el, mut values, mut picks, whole, worked, others, also } in asked {
+        let mut riding = picks.iter().fold(whole, |all, p| &all | p);
+        if !others.is_empty() && !worked.is_subset(&riding) {
+            riding.extend(&worked);
+            for (label, status) in others {
+                values.push((label, status, false));
+                picks.push(worked.clone());
+            }
+        }
+        if values.is_empty() && also.is_empty() {
+            continue;
+        }
+        let of = |set: &BTreeSet<usize>| -> Vec<&Line> { set.iter().map(|&i| &lines[i]).collect() };
+        let on_values = picks.iter().map(|p| sum(&of(p)).0).collect();
+        let picked = of(&riding);
         // What the field said of a value that is not as drawn stands beside the question until the value is measured (call
         // 461 point 4). Added after `identity`: a note moves no dollars.
         let mut also = also;
@@ -418,18 +540,9 @@ pub fn vif(job: &mut Job) -> Vif {
                 }
             }
         }
-        // Only a line that is itself still in question has anything riding on a
-        // measurement. But where what the thing is (its type, what it is, its size) is
-        // itself to be checked, everything priced on it rides on that check, however
-        // sure its quantity (call 59, J17A-14): a price for a 50 gal heater is a price
-        // for nothing if the heater is not that.
-        // What rides on a measurement is a line whose quantity is itself in question:
-        // a line of a Known length at an Assumed price is not made surer by a tape,
-        // and its dollars do not send anyone to measure (call 83, M21-2).
-        let picked: Vec<&Line> = lines.iter().filter(|l| (l.quantity != Status::Known && l.rests.contains(&el.path)) || (el.kind == Kind::Drawing && laid_openings.contains(&l.on) && l.rests.contains(&el.path)) || (identity && l.on == el.path) || (identity && el.kind == Kind::Wall && openings_of.get(&el.path).is_some_and(|o| o.contains(&l.on))) || (l.typed && l.on == el.path)).collect();
         counted.extend(picked.iter().map(|l| l.key.clone()));
         let (dollars, dollars_status, n, unpriced) = sum(&picked);
-        place(Question { path: el.path.clone(), name: el.name.clone(), kind: el.kind, storey: storey_name(&el.path, el.kind), room: None, clash: None, in_the_way: None, values, dollars, dollars_status, lines: n, unpriced, also }, &mut with, &mut without);
+        place(Question { path: el.path.clone(), name: el.name.clone(), kind: el.kind, storey: storey_name(&el.path, el.kind), room: None, clash: None, in_the_way: None, values, on_values, dollars, dollars_status, lines: n, unpriced, also }, &mut with, &mut without);
     }
 
     // What is in the way of a wall that comes down: cap it, reroute it or take it out.
@@ -442,7 +555,7 @@ pub fn vif(job: &mut Job) -> Vif {
                 counted.extend(picked.iter().map(|l| l.key.clone()));
                 let (dollars, dollars_status, n, unpriced) = sum(&picked);
                 place(
-                    Question { path: w.thing.clone(), name: w.thing_name.clone(), kind: w.thing_kind, storey: storey_name(&w.thing, w.thing_kind), room: None, clash: None, in_the_way: Some(w), values: Vec::new(), dollars, dollars_status, lines: n, unpriced, also: Vec::new() },
+                    Question { path: w.thing.clone(), name: w.thing_name.clone(), kind: w.thing_kind, storey: storey_name(&w.thing, w.thing_kind), room: None, clash: None, in_the_way: Some(w), values: Vec::new(), on_values: Vec::new(), dollars, dollars_status, lines: n, unpriced, also: Vec::new() },
                     &mut with,
                     &mut without,
                 );
@@ -454,6 +567,9 @@ pub fn vif(job: &mut Job) -> Vif {
     with.sort_by(|a, b| b.dollars.unwrap_or(0.0).total_cmp(&a.dollars.unwrap_or(0.0)));
     let all: Vec<&Line> = lines.iter().filter(|l| counted.contains(&l.key)).collect();
     let (riding, riding_status, riding_lines, riding_unpriced) = sum(&all);
+    findings.sort_by(|a, b| b.dollars.unwrap_or(-1.0).total_cmp(&a.dollars.unwrap_or(-1.0)));
+    let (on_findings, on_findings_status, on_findings_lines, _) = sum(&lines.iter().filter(|l| on_found.contains(&l.key)).collect::<Vec<_>>());
+    let on_both = sum(&lines.iter().filter(|l| on_found.contains(&l.key) && counted.contains(&l.key)).collect::<Vec<_>>()).0;
     with.extend(without);
     // Where each is, to the room: a list a person walks with says "first floor, Bath",
     // not "first floor" (call 117). A clash is where the two meet; a thing is where it
@@ -467,7 +583,7 @@ pub fn vif(job: &mut Job) -> Vif {
         })
         .collect();
     let placed = crate::building::placements(job).0;
-    for q in with.iter_mut() {
+    for q in with.iter_mut().chain(findings.iter_mut()) {
         let Some(p) = placed.iter().find(|p| p.path == q.path) else { continue };
         let Some(storey) = &p.storey else { continue };
         let at = match (&q.clash, &p.shape) {
@@ -478,7 +594,51 @@ pub fn vif(job: &mut Job) -> Vif {
         };
         q.room = rooms.iter().find(|(of, _, outline)| of == storey && inside(outline, at)).map(|r| r.1.clone());
     }
-    Vif { questions: with, riding, riding_status, riding_lines, riding_unpriced, clashes_not_tested }
+    Vif { questions: with, riding, riding_status, riding_lines, riding_unpriced, findings, on_findings, on_findings_status, on_findings_lines, on_both, clashes_not_tested }
+}
+
+impl Vif {
+    /// What a sheet says of its rows, so that nobody adds its column up: they share lines, and
+    /// what rides on them with each line counted once.
+    pub fn once_said(&self) -> String {
+        let more = match self.riding_unpriced {
+            0 => String::new(),
+            1 => "; 1 more line has no price yet".to_string(),
+            n => format!("; {n} more lines have no price yet"),
+        };
+        match self.riding {
+            Some(x) => format!("Rows share lines of the estimate: do not add them up. Each line counted once, {}{} rides on them ({}){more}.", view::money(x), assumed(self.riding_status), view::so_many(self.riding_lines, "line")),
+            None => format!("Nothing priced rides on these rows{more}."),
+        }
+    }
+
+    /// What sits on the clashes that are findings, each line counted once; None where there is
+    /// no finding. `marked`: dollars that are not Known carry the ~ a screen marks them with,
+    /// where a sheet says it in a word.
+    pub fn findings_said(&self, marked: bool) -> Option<String> {
+        let n = self.findings.len();
+        let them = match n {
+            0 => return None,
+            1 => "it",
+            _ => "them",
+        };
+        let both = match self.on_both {
+            Some(x) => format!(" {} of that rides on a question too.", view::money(x)),
+            None => String::new(),
+        };
+        Some(match self.on_findings {
+            Some(x) => {
+                let money = if marked { format!("{}{}", self.on_findings_status.flag().trim(), view::money(x)) } else { format!("{}{}", view::money(x), assumed(self.on_findings_status)) };
+                format!("Findings, in the same space with all of it Known: {n}. {money} sits on {them} ({} of the estimate, each counted once).{both}", view::so_many(self.on_findings_lines, "line"))
+            }
+            None => format!("Findings, in the same space with all of it Known: {n}. Nothing priced sits on {them}."),
+        })
+    }
+}
+
+/// Beside dollars on a printed sheet that rest on something not Known.
+fn assumed(status: Status) -> &'static str {
+    if status == Status::Known { "" } else { " (Assumed)" }
 }
 
 /// Whether a place lies inside an outline on plan.
@@ -509,6 +669,11 @@ pub(crate) fn to_do_word(name: &str) -> String {
 }
 
 impl Question {
+    /// What rides on one of its values, by the name the list has it under.
+    pub fn on_value(&self, label: &str) -> Option<f64> {
+        self.values.iter().position(|v| v.0 == label).and_then(|i| self.on_values.get(i).copied()).flatten()
+    }
+
     /// What it is, as the list names it: the thing, or the two things of a clash.
     pub fn what(&self) -> String {
         // A run is drawn piece by piece and each piece is named "..., piece 2 of 3":
@@ -549,6 +714,9 @@ impl Question {
             Some(c) if c.through => "One passes through the other: a hole to cut. Where is still to verify.".to_string(),
             Some(c) => {
                 let by = c.by.map(|by| format!(", by {}", crate::units::show_length(&crate::units::Len::One((by * 12.0 * 16.0).round() / 16.0 + 0.0), "in"))).unwrap_or_default();
+                if c.found {
+                    return format!("Clash confirmed: in the same space{by}. One has to move.");
+                }
                 format!("In the same space{by}. Measure either one.")
             }
             None => {
@@ -588,7 +756,10 @@ impl Question {
 /// first, with a box to tick and a blank for what was found. Text only: it is printed,
 /// written on, and typed back in at the window.
 pub fn field_list(job: &mut Job) -> Vec<Vec<String>> {
-    let list = vif(job);
+    question_rows(&vif(job))
+}
+
+fn question_rows(list: &Vif) -> Vec<Vec<String>> {
     let mut rows = vec![vec!["Done".to_string(), "Riding on it".to_string(), "Where".to_string(), "What".to_string(), "What to do".to_string(), "As found".to_string()]];
     for q in &list.questions {
         rows.push(vec![
@@ -601,4 +772,22 @@ pub fn field_list(job: &mut Job) -> Vec<Vec<String>> {
         ]);
     }
     rows
+}
+
+/// The verify sheet as it is written out, and how many of its rows are questions: the list;
+/// then each clash that is a finding, and what rides on the rows with each line of the
+/// estimate counted once.
+pub fn verify_sheet(job: &mut Job) -> (Vec<Vec<String>>, usize) {
+    let list = vif(job);
+    let mut rows = question_rows(&list);
+    // The clashes that are findings stay on the sheet: nothing to measure, and one of the two has to move.
+    for q in &list.findings {
+        rows.push(vec!["Finding".to_string(), q.dollars.map(view::money).unwrap_or_else(|| "no dollars".to_string()), q.where_said(), q.what(), q.to_do(), String::new()]);
+    }
+    let foot = |said: String| vec![String::new(), String::new(), String::new(), String::new(), said, String::new()];
+    if !list.questions.is_empty() {
+        rows.push(foot(list.once_said()));
+    }
+    rows.extend(list.findings_said(false).map(foot));
+    (rows, list.questions.len())
 }

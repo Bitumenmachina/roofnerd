@@ -107,7 +107,7 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
         // What is to verify in the field, as a sheet to print and take to the job.
         Out::VerifyList => {
             flags.only(&[])?;
-            let rows = buildos_world::vif::field_list(&mut job);
+            let (rows, questions) = buildos_world::vif::verify_sheet(&mut job);
             let bytes = if other.to_lowercase().ends_with(".xlsx") {
                 let tab = buildos_sheets::Tab { name: "Field list".into(), rows: rows.iter().map(|r| r.iter().map(|c| if c.is_empty() { buildos_sheets::Cell::Empty } else { buildos_sheets::Cell::Text(c.clone()) }).collect()).collect(), head: 0, widths: vec![6.0, 14.0, 24.0, 44.0, 52.0, 30.0] };
                 buildos_sheets::xlsx_of(&title(job), &[tab])?
@@ -115,14 +115,20 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
                 buildos_sheets::csv(&rows).into_bytes()
             };
             std::fs::write(other, bytes).map_err(|e| format!("cannot write {other}: {e}"))?;
-            say!(told, "wrote {other}: what is to verify in the field in {path}, {} under its headings, the most dollars first", count(rows.len() - 1, "row", "rows"));
+            say!(told, "wrote {other}: what is to verify in the field in {path}, {} under its headings, the most dollars first", count(questions, "row", "rows"));
             Ok(told)
         }
         // The list to verify as a sheet to fill on site, a row for each value to measure (call 234); and what was found, brought back.
         Out::FieldSheet => {
             flags.only(&[])?;
             let sheet = buildos_world::fieldsheet::make(&mut job);
-            let rows = sheet.table();
+            let mut rows = sheet.table();
+            // Its last row says its rows share lines. It has no reference, so it is never read back as a measurement.
+            if !sheet.rows.is_empty() {
+                let mut foot = vec![String::new(); rows[0].len()];
+                foot[2] = buildos_world::vif::vif(job).once_said();
+                rows.push(foot);
+            }
             let bytes = if other.to_lowercase().ends_with(".xlsx") {
                 use buildos_sheets::Cell;
                 let cells: Vec<Vec<Cell>> = rows

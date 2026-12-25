@@ -283,6 +283,7 @@ whose stored figures do not match is reported by `show`, `check` and `set`.
 | `pl::item` | a Type, under the job | A thing that can be placed any number of times. `category`: Equipment, Fixture or Furnishing. `maker`, `model`, `width`, `depth`, `height` and, where it has one, `weight`: each a value with how sure it is and where it came from (read off a maker's sheet it is Assumed and names the sheet's line; from an item library it is as the library says). `sheet`: the maker's sheet it was made from, where it was. `division`, where it is said: which of the sixteen divisions' item it is. `form`, where it is said: what one of it is drawn as, a form by its name or `box`; not said, its name says. `priced_as`, where it is said (call 196): the name of an assembly the job has that goes on the item's kind; each of the item set down takes that assembly, its line made of the element's material being made of the item, priced from the price list under the item's own name (its `pl::supply`); not said, nothing set down from it is priced, and the estimate says so. A job saved before has none. | A form that is not one the program draws; a size of nothing or less; a category that is none of the three; `priced_as` empty or with a space before or after it |
 | `pl::item_connections` | a Type that carries `pl::item` | Where the item connects (call 211): a list, one for each place a pipe, a duct, a conduit or power meets it. Each: `name` (one of its own on the item, whatever the capitals); `kind` (pipe, duct, conduit, power); `carries` (cold, hot, waste, vent, storm, gas), only on a pipe; `flow` (in, out) when it is not both; `across`, `back`, `up`: each a formula in the item's `width`, `depth` and `height` that is a length (`-4 in`, `height - 12 in`; a plain 0 stands without a unit), across from the middle (a plus is to the right looking at the front), back from the back (the side that goes to a wall), up from the foot, the same three a block of a shape is written in and turned into the thing's own axes by the same function; `faces` (back, front, left, right, up, down), left out where nobody says which way it faces (call 214, round 3: a maker's connection point whose placement gives no axis; the key is absent, and a job written before reads and is written back the same; the table's Faces cell is then empty, and a thing set down from the item takes a connection with no `facing`); `place`: Assumed, and `place_from`, where it is from; `size`, where said, a value with how sure it is (Assumed) and where from. Written only on an item that has rows: a job whose items have none is written as it always was, and its schema names no `pl::item_connections`. A thing set down from the item takes each as a connection in `pl::connectors`, Assumed, saying the item and the row. | A row with a name another has, or none; `carries` on anything but a pipe; a place that is Known or Unknown or that does not say where it is from; a figure that is not a length of width, depth and height; a place off the item's box at the item's own sizes; a size of nothing or Known; more than 64 rows; the key on anything but a Type |
 | `pl::in_system` | a run, Equipment, a Fixture or a Fitting | The system it belongs to, by the system's path. It has to be a System in the job. | none |
+| `pl::measured_on` | anything with an entered value | Only on a thing with a value measured on site (call 462). By the value's name as the screen has it: `value`, what it read as shown; `source`, on whose word; `on`, the day, `2026-12-20`. The day is said of the value only while the value is Known and still reads that way on that word: entered again, the old day is not said. | none |
 
 A file saved before the building model was re-based on BIMCraft's shapes (DECISIONS.md
 call 29) does not load: its `pl::route` and `pl::size` are not keys this program knows,
@@ -1014,6 +1015,12 @@ value, and the value is Known. DECISIONS.md call 49 has why each rule is as it i
 * **A measurement says who measured.** No source, no measurement. In the window the
   source is "measured on site", or "checked on site" for `same`, and whatever is typed
   after a comma.
+* **And on what day** (call 462). The day is kept beside the value (`pl::measured_on`), for
+  every value the measurement made Known. The command takes `--on 2026-12-20`; without it, and
+  in the window, it is today by Greenwich's calendar. A day that is no day is refused. A
+  Known value is shown with who, how and the day: "JM with the laser, measured
+  2026-12-20". A job saved before days were kept opens and has none, and a value found on
+  site then says "no day kept". A job with no day kept saves the bytes it did before.
 * **All or nothing,** as every verb: a refused measurement leaves the job byte for byte
   as it was.
 * **In the window** an entry is ended by Enter or by Tab, since a laser sends either,
@@ -1098,7 +1105,7 @@ asks of the building (DECISIONS.md call 54):
   (`editing::takes` says which values those are), with each such value named as the
   screen names it.
 * **A clash that rests on anything not Known.** One that rests only on what is Known is
-  a finding, and is on the clash list, not on this one. A run that passes through a
+  a finding: it asks nothing, and is kept beside the questions (below). A run that passes through a
   wall or a floor (a hole to cut) and rests on anything not Known is a question too:
   where the hole goes is still to verify. A thing in a door's way that is not Known
   is a question; a thing set against another is not (call 462, E).
@@ -1106,7 +1113,8 @@ asks of the building (DECISIONS.md call 54):
 **The dollars riding on a thing** are the amounts of the estimate's live lines whose
 quantity is worked from a figure that rests on that thing (each worked-out figure names
 what it rests on), **and whose amount is itself not Known**: a line that has come out
-Known rests on nothing still in question. **And where what the thing is, its type or
+Known rests on nothing still in question. An allowance is a line like any other: it rides on
+all its area or length rests on. **And where what the thing is, its type or
 its size is itself to be checked, everything priced on the thing rides on that check**,
 however sure its quantity (call 59): a price for a 50 gal heater is a price for
 nothing if the heater is not that. **The dollars riding on a clash** are the amounts
@@ -1116,7 +1124,24 @@ dollars ("1 line has no price yet"), on the question and at the head of the list
 "no dollars riding" never covers "what rides has no price". A question nothing rests
 on has no dollars, which is not $0.00. The list is largest first, ties in the job's
 order, those with no dollars last, clashes before things. The total counts each line
-once.
+once, and since one line can ride on many rows, the PM's sheet, the verify sheet and the
+field sheet say their rows are not to be added up, and give that total.
+
+**Dollars are only on a value that can move a priced figure** (call 462, `riding`). Each
+length or place asked is put an inch or so off, the whole job is worked again by `derive`, and a
+line whose quantity comes out otherwise rides on it; where that loses the line its figure, an
+inch the other way. A line worked from a count by layout (studs, joists, rafters,
+receptacles) is asked again with the value 16 to 24 in more and 8 to 12 in less, since an inch
+may not show in whole pieces. A line that has no figure at any of them rides: it is not
+known not to. The job is then put back as it was. A value that moves nothing is still
+listed, with no dollars on it. A question's dollars are those of the lines any of its
+values moves, each once. What a thing is, its type and its size are checks, and carry
+what they did.
+
+**A clash with all of it Known is a finding.** `Vif::findings` has each, with the dollars of
+the lines on its two things, and how much of that rides on a question too. The command, the
+PM's sheet, the verify sheet and the field sheet show them after the questions; they are not
+in the count of what is left to verify.
 
 One list, three places: `buildos vif`; the sheet's Verify in field tab, where a click
 on a row selects the thing in the model window and takes the view to it; and the top

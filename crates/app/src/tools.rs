@@ -1895,7 +1895,10 @@ pub fn measured(doc: &mut Doc, text: &str) {
     let same = reading.eq_ignore_ascii_case("same");
     let by = if same { "checked on site" } else { "measured on site" };
     let source = if who.is_empty() { by.to_string() } else { format!("{by}: {who}") };
-    match ed::measure(&mut doc.job, &path, &what, if same { ed::Reading::Same } else { ed::Reading::Length(&reading) }, to, &source) {
+    // The day it was taken is kept with it (call 462).
+    let today: String = buildos_world::job::now().chars().take(10).collect();
+    let reading_of = if same { ed::Reading::Same } else { ed::Reading::Length(&reading) };
+    match buildos_world::measured::on_day(&mut doc.job, &today, |job| ed::measure(job, &path, &what, reading_of, to, &source)) {
         Ok(done) => {
             doc.edit("measured it");
             // What else moved with it has to be seen: it is said in full over the model.

@@ -56,6 +56,15 @@ pub(super) fn show(job: &mut buildos_world::Job, report: &file::LoadReport) -> S
             let _ = writeln!(out, "  {} {} {} {}: {} ({})", r.status.flag(), el.path, el.name, view::words(&r.label), r.text, why);
         }
     }
+    // What was taken on site and is Known for it: who, how and the day (call 462).
+    let taken: Vec<(&view::ElementRows, &view::Row)> = elements.iter().flat_map(|e| e.rows.iter().map(move |r| (e, r))).filter(|(_, r)| buildos_world::measured::was_measured(job, r)).collect();
+    if !taken.is_empty() {
+        let _ = writeln!(out);
+        let _ = writeln!(out, "Measured on site:");
+        for (el, r) in taken {
+            let _ = writeln!(out, "  {} {} {}: {} ({})", el.path, el.name, view::words(&r.label), r.text, buildos_world::measured::said(job, r).unwrap_or_default());
+        }
+    }
     if !report.stale.is_empty() {
         let _ = writeln!(out);
         let _ = writeln!(out, "WARNING: the file's figures did not agree with what is drawn for: {}. The figures above are worked out again from what is drawn.", report.stale.join(", "));
@@ -70,6 +79,7 @@ pub(super) fn show_one(job: &mut buildos_world::Job, thing: &str) -> Result<Stri
     // A type is asked for by its name as well as its path (call 367 point 4).
     let named = if elements.iter().any(|e| e.path == thing) { None } else { buildos_world::editing::type_named(job, thing)?.map(|t| t.0) };
     let thing = named.as_deref().unwrap_or(thing);
+    let measurable = buildos_world::editing::takes(job, thing);
     let el = elements.iter().find(|e| e.path == thing).ok_or_else(|| format!("{thing} is not in the job"))?;
     let mut out = String::new();
     let _ = writeln!(out, "{}  {}  [{}]", el.path, el.name, el.kind.said());
@@ -89,7 +99,9 @@ pub(super) fn show_one(job: &mut buildos_world::Job, thing: &str) -> Result<Stri
                 less.push_str(&format!(" ({by})"));
             }
         }
-        let _ = writeln!(out, "    {eq} {} {:<16} {}{less}", r.status.flag(), view::words(&r.label), r.text);
+        // A Known value that can be measured says where it came from: who, how, and the day (call 462).
+        let from = if !measurable.iter().any(|(label, _)| *label == r.label) { String::new() } else { buildos_world::measured::said(job, r).map(|s| format!("  ({s})")).unwrap_or_default() };
+        let _ = writeln!(out, "    {eq} {} {:<16} {}{less}{from}", r.status.flag(), view::words(&r.label), r.text);
     }
     for l in buildos_world::bids::shown(job, thing) {
         let _ = writeln!(out, "      {l}");

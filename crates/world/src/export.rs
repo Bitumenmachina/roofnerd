@@ -961,6 +961,9 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
             // What is to verify in the field, by the dollars riding on each.
             let list = crate::vif::vif(job);
             let mut verify: Vec<Vec<Out>> = vec![vec![text(format!("{title}: to verify in the field"))], vec![], ["Riding on it", "What", "Level", "To do", "Lines"].iter().map(|h| text(*h)).collect()];
+            if !list.questions.is_empty() {
+                verify[1] = vec![text(list.once_said())];
+            }
             for q in &list.questions {
                 let (what, to_do) = match &q.clash {
                     Some(crate::vif::Between { joists: Some(said), other_name, .. }) => (format!("{} and {other_name}", q.name), format!("through the floor's joists, {said}: which way the joists run, and where it is, are still to verify")),
@@ -984,6 +987,16 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
             }
             if list.questions.is_empty() {
                 verify.push(vec![text("Nothing: every value that can be measured is Known, and no clash is a question.")]);
+            }
+            // The clashes that are findings stay in front of him, with what sits on them (call 462).
+            if let Some(said) = list.findings_said(false) {
+                verify.push(vec![]);
+                verify.push(vec![text(said)]);
+                for q in &list.findings {
+                    let by = q.clash.as_ref().and_then(|c| c.by).map(|by| format!(" by {:.2} in", by * 12.0 + 0.0)).unwrap_or_default();
+                    let other = q.clash.as_ref().map(|c| c.other_name.as_str()).unwrap_or_default();
+                    verify.push(vec![q.dollars.map(Out::Dollars).unwrap_or_else(|| text("no dollars")), text(format!("{} and {other}", q.name)), text(q.storey.clone()), text(format!("clash confirmed, in the same space{by}: one has to move")), Out::Number(q.lines as f64)]);
+                }
             }
             vec![
                 OutSheet { name: "Lines".into(), rows: lines, head: 3, widths: vec![22.0, 44.0, 18.0, 12.0, 12.0, 7.0, 10.0, 13.0, 10.0, 60.0, 30.0, 20.0], wrap: vec![] },

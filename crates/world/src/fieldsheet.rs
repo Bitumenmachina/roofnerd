@@ -309,7 +309,7 @@ pub fn make(job: &mut Job) -> Sheet {
             };
             // What the field has said of it already goes out with it.
             let to_do = std::iter::once(to_do).chain(notes_said(label, &has.source)).collect::<Vec<_>>().join(" ");
-            rows.push(Row { where_said: where_said.clone(), what: what.clone(), to_do, had: has.text, how_sure: has.status, dollars: q.dollars, reference: reference_of(&target) });
+            rows.push(Row { where_said: where_said.clone(), what: what.clone(), to_do, had: has.text, how_sure: has.status, dollars: q.on_value(label), reference: reference_of(&target) });
             made += 1;
         }
         if made == 0 {

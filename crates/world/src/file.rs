@@ -22,6 +22,7 @@ use serde_json::{json, Map, Value};
 use crate::building::{self, *};
 use crate::check;
 use crate::components::*;
+use crate::measured::{MeasuredOn, K_MEASURED_ON};
 use crate::job::{Header, Job};
 
 #[derive(Serialize, Deserialize)]
@@ -57,7 +58,7 @@ struct Entry {
     extra: BTreeMap<String, Value>,
 }
 
-const KNOWN_KEYS: [&str; 49] = [crate::building::K_FLOOR_EDGE, K_BID, K_PRICED_AS, K_HIDDEN, K_ITEM, K_ITEM_CONNECTIONS, crate::tables::K_PRIOR, crate::plans::K_DRAWING, K_MATERIAL, K_SUPPLY, K_MARKUP, K_CLASS, K_JOB, K_FOOTPRINT, K_SOLVE, K_SOLVED, K_OUTLINE, K_PITCH, K_TAPER, K_WORK, K_RUN, K_HEIGHT, K_CONDITION, K_COST, K_SCHEDULE, K_RECIPE, K_MEASURE, K_LINE_QUANTITIES, K_ALLOWANCE, K_PRICED, K_LEVEL, K_WALL, K_WALL_TYPE, K_OPENING, K_OPENING_TYPE, K_FLOOR, K_FLOOR_TYPE, K_SEGMENT, K_SEGMENT_TYPE, K_FITTING, K_CONNECTORS, K_ROOM, K_ROOM_LINE, K_PLACED, K_COLUMN, K_JOISTS_SPAN, K_JOISTS_BEAR, K_SYSTEM, K_IN_SYSTEM];
+const KNOWN_KEYS: [&str; 50] = [K_MEASURED_ON, crate::building::K_FLOOR_EDGE, K_BID, K_PRICED_AS, K_HIDDEN, K_ITEM, K_ITEM_CONNECTIONS, crate::tables::K_PRIOR, crate::plans::K_DRAWING, K_MATERIAL, K_SUPPLY, K_MARKUP, K_CLASS, K_JOB, K_FOOTPRINT, K_SOLVE, K_SOLVED, K_OUTLINE, K_PITCH, K_TAPER, K_WORK, K_RUN, K_HEIGHT, K_CONDITION, K_COST, K_SCHEDULE, K_RECIPE, K_MEASURE, K_LINE_QUANTITIES, K_ALLOWANCE, K_PRICED, K_LEVEL, K_WALL, K_WALL_TYPE, K_OPENING, K_OPENING_TYPE, K_FLOOR, K_FLOOR_TYPE, K_SEGMENT, K_SEGMENT_TYPE, K_FITTING, K_CONNECTORS, K_ROOM, K_ROOM_LINE, K_PLACED, K_COLUMN, K_JOISTS_SPAN, K_JOISTS_BEAR, K_SYSTEM, K_IN_SYSTEM];
 
 /// What loading found that the reader should know about. Not errors: the job loaded.
 #[derive(Debug, Default)]
@@ -92,6 +93,7 @@ pub fn save(job: &mut Job) -> String {
         put!(Taper, K_TAPER);
         put!(Work, K_WORK);
         put!(Hidden, K_HIDDEN);
+        put!(MeasuredOn, K_MEASURED_ON);
         put!(Run, K_RUN);
         put!(Height, K_HEIGHT);
         put!(Condition, K_CONDITION);
@@ -174,8 +176,10 @@ pub fn save(job: &mut Job) -> String {
     let says_priced_as = job.order.iter().any(|e| job.world.get::<PricedAs>(*e).is_some());
     // The same for `pl::bid` (call 440): a job with no bid saves as it always did.
     let says_bid = job.order.iter().any(|e| job.world.get::<Bid>(*e).is_some());
+    // The same for `pl::measured_on` (call 462): a job nothing was measured in saves as it always did.
+    let says_measured = job.order.iter().any(|e| job.world.get::<MeasuredOn>(*e).is_some());
     for k in KNOWN_KEYS {
-        if (k == K_BID && !says_bid) || (k == K_PRICED_AS && !says_priced_as) || (k == K_HIDDEN && !says_hidden) || (k == K_COLUMN && !says_column) || (k == K_JOISTS_SPAN && !says_span) || (k == building::K_FLOOR_EDGE && !says_edge) || (k == K_JOISTS_BEAR && !says_bear) || (k == K_ITEM_CONNECTIONS && !says_connections) {
+        if (k == K_MEASURED_ON && !says_measured) || (k == K_BID && !says_bid) || (k == K_PRICED_AS && !says_priced_as) || (k == K_HIDDEN && !says_hidden) || (k == K_COLUMN && !says_column) || (k == K_JOISTS_SPAN && !says_span) || (k == building::K_FLOOR_EDGE && !says_edge) || (k == K_JOISTS_BEAR && !says_bear) || (k == K_ITEM_CONNECTIONS && !says_connections) {
             continue;
         }
         schemas.entry(k.to_string()).or_insert_with(|| json!({ "value": { "dataType": if k == K_CLASS { "String" } else { "Object" } } }));
@@ -411,6 +415,11 @@ pub fn load(text: &str) -> Result<(Job, LoadReport), String> {
                 K_WORK => {
                     let c: Work = parse(&path, &k, v)?;
                     check::work(&path, kind, &c)?;
+                    ent.insert(c);
+                }
+                K_MEASURED_ON => {
+                    let c: MeasuredOn = parse(&path, &k, v)?;
+                    crate::measured::check(&path, kind, &c)?;
                     ent.insert(c);
                 }
                 K_HIDDEN => {

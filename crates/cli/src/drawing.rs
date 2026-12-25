@@ -604,10 +604,12 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             }
             let before = buildos_world::fieldsheet::Before::of(&mut job);
             // A value entered on a cost line (call 159) is named with the line.
-            let done = match line {
-                Some(line) => ed::measure_on_line(&mut job, element, &line, &what.trim().replace(' ', "_"), reading, &source)?,
-                None => ed::measure(&mut job, element, what, reading, to, &source)?,
-            };
+            // The day it was taken: today, or the day said (call 462).
+            let on = flag("--on").unwrap_or_else(|| buildos_world::job::now().chars().take(10).collect());
+            let done = buildos_world::measured::on_day(&mut job, &on, |job| match &line {
+                Some(line) => ed::measure_on_line(job, element, line, &what.trim().replace(' ', "_"), reading, &source),
+                None => ed::measure(job, element, what, reading, to, &source),
+            })?;
             let mut out = done.said;
             // What the price and the clashes did, as the field's sheet says it when it is brought in.
             for also in done.also.into_iter().chain(before.did(&mut job)) {
