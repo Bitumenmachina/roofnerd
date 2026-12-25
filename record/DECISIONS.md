@@ -22796,3 +22796,60 @@ changed (contract 472S-more; its builder ran `movew` whole: pass). The
 model's own sentence and a saved job's value still say "center lines";
 moving them to the screen's word is the words pass's, with the
 checksums that hold them (`record/handoff/words-owed.md`).
+
+## Call 479: joined-3 as built, and what its builders left to rule (2026-12-25)
+
+Eight pieces joined by a runner on f6e6a5ba and committed here one a
+commit on the tip (89c3f4a5 to bb16d04a; the nine steps give the tree
+the whole difference gives, 604280c8): 462W, 469A, 469H, 469P, 440S1e,
+461A2, the page's findings, 462R. Sixteen tests added, none removed or
+renamed; fifteen expectations moved, each listed in the runner's notes
+against its ruling (calls 467, 468, 469, 474, 476). The runner's whole
+check on its tree: every crate passed (the model 1,127), 105
+demonstrations, `page.sh` s1 red. Here, on bb16d04a: both programs
+build; the window crate 168 passed, 1 failed (call 470's); `proposal`,
+`firm`, `recalc`, `bids`, `rooftwice`, `vif`, `devices` pass. No window
+demonstration, no judge, no picture yet.
+
+**`page.sh` s1, mended here.** A party's page is compared row for row
+with the field sheet. The sheet's foot is two sentences (what rides on
+the questions; what sits on the findings), and the check took them for
+rows. It now compares rows with rows, checks that the foot is those two
+sentences, and that the PM's page says the findings' sentence as the
+sheet does. `demos/page/check.py`; `page.sh` passes whole (109 points
+and the two new ones).
+
+**Ruled, as built stands:**
+- 462W: a line switched off reads "Labor (in no total)" under Cost type
+  on the workbook's Estimate sheet.
+- 469P: a party's own work is a heavier glass in its own colour, not
+  solid (solid walls hid the framer's partitions); a division's
+  switches with nothing of it start off; pipes are drawn 3 1/2 in
+  across at least and cable 2 in, so they can be seen at the size of a
+  house; "Not in 3D" and its foot line.
+- 440S1e: an empty second tab marks nothing; a count line taken out is
+  not said; the three-decimal stop is on Total and Amount.
+- 461A2: "cased opening" for an opening that is trimmed (homewyse's
+  definition; neither survey has the term), read from a priced line
+  that names casing.
+- 462R: its four points, as call 476's message to the runner had them.
+- The field sheet's "to verify" line stands before the count of other
+  lines (the runner's choice in `export.rs`; 440's tests as written).
+- A fault on the tip mended by the runner: the PM's page would not
+  write for a job with an allowance (`page.rs`).
+
+**Not right, and owed** (each to a contract; STATUS has them):
+- The window draws a door, leaf and frame, for an opening with no leaf
+  (461A2). Before anything else of the window's openings.
+- A party's page: one electrical fitting priced in Division 15 keeps
+  all the wiring on the plumber's and HVAC man's pages; pipe sizes are
+  not said (469Y); no studs or joists in the 3D for the framer; the
+  roofer's roof reads as glass; receptacles and lights are very small
+  at the size of a house.
+- An empty job still says "Nothing: everything that can be measured
+  has been", and the price carries no "Not firm" (469H's words, left).
+- A bid: hidden columns, white text and part-struck cells are not
+  read; "216 SF" typed under Quantity and "w/ above" are refused; an
+  older bid gets none of the new notes.
+- 461A2: no starter assembly for an opening; outside trim does not
+  list its casing.

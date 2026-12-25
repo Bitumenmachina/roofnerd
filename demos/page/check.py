@@ -1,5 +1,5 @@
 """The written pages read back against each party's own sheet (demos/page.md, p1 to p7 and s1 to s4). Run by demos/page.sh."""
-import base64, csv, json, re, struct, sys
+import base64, csv, html, json, re, struct, sys
 from html.parser import HTMLParser
 
 T = sys.argv[1]
@@ -132,7 +132,14 @@ row_for_row("subcontractor", "scope", table("subcontractor", "Ref"), lambda r, s
 row_for_row("pm", "line", table("pm", "Element"), lambda r, s: r.get("where") == s["Element"] and r.get("what") == s["Line"] and same(r.get("figure", ""), s["Amount"]) and (not s["Hours"] or same(r.get("hours", ""), s["Hours"], "hr")) and r["sure"] == s["How sure"])
 budget = [dict(zip(("n", "a"), (x[0], x[1]))) for x in csv.reader(open(T + "/h-pm.csv", newline="")) if len(x) == 5 and re.match(r"^\d+\.\d\d$", x[1] or "") and x[4] in ("Known", "Assumed")]
 row_for_row("pm", "budget", budget, lambda r, s: r.get("what") == s["n"] and same(r.get("figure", ""), s["a"]))
-verify = table("vif", "Done")
+# The sheet's foot is two sentences, not rows of something to check (call 479): what rides on the questions, counted once, and
+# what sits on the findings. They are told from rows by having no What; the PM's page says the findings' sentence as a note,
+# and the architect's page, which shows no dollars (s2), says neither.
+whole = table("vif", "Done")
+verify = [s for s in whole if s["What"]]
+foot = [s["What to do"] for s in whole if not s["What"]]
+check("s1", len(foot) == 2 and foot[0].startswith("Rows share lines of the estimate") and foot[1].startswith("Findings, clashes with all of it Known"), "the sheet's foot is its two sentences: %s" % [f[:40] for f in foot])
+check("s1", len(foot) == 2 and foot[1] in html.unescape(hp["pm"].text()), "the PM's page says the findings' sentence as the sheet does")
 row_for_row("pm", "verify", verify, lambda r, s: r.get("what") == s["What"] and r.get("where", "") == s["Where"] and r.get("note") == s["What to do"] and r.get("figure") == s["Riding on it"])
 order = [r.get("what") for r in hp["pm"].of("verify")]
 check("s1", order == [s["What"] for s in verify], "the PM's list to verify is in the order of its dollars")

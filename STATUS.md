@@ -11,16 +11,22 @@ review by another session on 378cd42e (`record/research/review-378cd42e-1224.md`
 found the arithmetic sound and ten things that put a wrong figure in front of a
 reader; call 452 rules each, and they are mended before anything new.
 
-**Who is working** (calls 459, 471). Builders, runners and judges are cloud sessions
+**Who is working** (calls 459, 471, 476). Builders, runners and judges are cloud sessions
 that hand a difference back to the branch (`record/handoff/diffs/`); the lead reads
-it for what it takes away, rules and commits. The week's Opus allowance ran out at
-05:24 UTC on 2026-12-25 and is back at 19:00 UTC; until then every worker is Sonnet.
-- **Being joined** (one Sonnet runner): 462W, 469A, 469H, 469P, 440S1e, 461A2.
-- **Out on Sonnet:** 452C4, 464F, 472T, 472S, 473L, 472K, 473O, 472H2.
-- **Stopped on Opus, sent on at 19:03:** 464X, 464L, 462R, 464P, 452A and 452B, window
-  groups 1 and 2, the first joining run's whole check.
+it for what it takes away, rules and commits. The Opus allowance was back by 11:52
+UTC on 2026-12-25; runners and judges stay on Sonnet.
+- **In since this morning, as checkpoints** (calls 477 to 479): 462W, 469A, 469H,
+  469P, 440S1e, 461A2, 462R, the page's findings; the verify list's print.
+- **Being joined** (one Sonnet runner, the two windows): 472H-more, 473L, 464P,
+  472H2, 472S.
+- **Handed back, to join next, in this order:** 472K, 473O, 452C4 (back with its
+  builder to be brought to the tip, call 476), 464X, 464L, and 464F last.
+- **Out:** 472T's second round (receptacle, sink, condenser).
+- **Not sent on yet:** the allowance judge (462R is now in), window groups 1 and 2,
+  452A and 452B.
 - **Written, not issued:** 475W, 472F, 452D, 461C. **To write:** 473M, 469Y, 464W,
-  464M, a door's hand, the four pieces of the pass of words, the samples' one move.
+  464M, 472K2 (a cut run is recorded), 452C5, a door's hand, the window drawing an
+  opening as an opening, the four pieces of the pass of words, the samples' one move.
 
 ## What works, what works in part, what does not
 
@@ -45,14 +51,19 @@ changed is left for a hand (a checkpoint, call 474).
 **Not yet.** A way for any party but the estimator to open a job in the window. Orders, stock on hand, billing. An installer. Items 9 to 12
 judged fresh.
 
-## What is not right, worst first (calls 452 to 475 have each ruling)
+## What is not right, worst first (calls 452 to 479 have each ruling)
 
 - **Nothing since f6bc88ed is accepted.** Everything since is in as a checkpoint
-  (calls 452 to 475). The whole check has not been run on the tip; the commit's
+  (calls 452 to 479). The whole check has not been run on the tip; the commit's
   check fails on one window-crate test (the Floor tool's own floor goes to the
-  center lines: call 470, contract 452C4), and `buildw` and `tracew` fail for the
-  same reason. `facew` stops on a fault of its own script before its last checks.
-  `demos/page.sh` s1 is red (a party's verify rows 84, the sheet's 92).
+  center lines: calls 470 and 476, contract 452C4), and `buildw` and `tracew` fail
+  for the same reason. `facew` stops on a fault of its own script before its last
+  checks. All three are mended in 452C4, which is not in yet.
+- **The window draws a door for an opening that has none** (461A2 made an opening
+  its own kind in the model and the BIM file; the window has not followed).
+- **A cut run is not recorded** (472K, waiting): each piece's own length reads Known
+  though the cut is at a tee whose place is Assumed, and taking the tee off does not
+  join the run again.
 - **A first job, cold, ends in a takeoff and not in a price** (call 464): 540 lines
   with no road to a price, labor entered line by line (464P, 464L, 464F, 464X).
 - **The window, by seat** (groups 3 and 4 and the run of 452E;
@@ -116,6 +127,15 @@ judged fresh.
   tests 11 of 11, the BIM file's issue tests 8 of 8; `copyback` and `bcf` exit 0.
   On 19dc4f9b: `builtw`, `trimw`, `dressw` PASS on the first run, pictures read.
   On bf0b9d75: `waysw` PASS with its last session whole (call 473).
+- **The lead, on 474fa064 (call 477):** the command line's tests 185 passed, 0
+  failed; `thingsw`, `quietw`, `vocab4w` PASS on the first run; `thingsw`'s pictures
+  read (placed things read as the thing).
+- **A cloud runner, on joined-3 over f6e6a5ba:** the whole check: every crate passed
+  (the model 1,127), 105 demonstrations; red: `page.sh` s1 (since mended, call 479).
+- **The lead, on bb16d04a and the mend (joined-3 as committed):** both programs
+  build; the window crate 168 passed, 1 failed (call 470's); `page` (whole),
+  `proposal`, `firm`, `recalc`, `bids`, `rooftwice`, `vif`, `devices` pass. No whole
+  check, window demonstration or judge on it yet.
 
 ## The release candidate: the thirteen
 
