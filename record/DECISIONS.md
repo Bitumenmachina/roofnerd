@@ -21790,3 +21790,49 @@ see wrong first:
    shutting the starter out (14): the refusal says to rename it.
 
 Contracts 452C2 (points 1 to 5), 452C3 (points 6 and 8's refusal).
+
+## Call 461: the files judge's findings ruled (2026-12-25)
+
+`record/research/judgment-files-1225.md` (a judge in its own cloud
+session, on 72105b06). What held: no import put in a silent zero or
+priced a unit mismatch; the workbook, the CSV, the BIM file and the
+database's round trip are right to the cent and the byte. Ruled, by
+what each of the five parties would see wrong first:
+
+1. **The architect's model comes in** (A1, A2): a wall whose profile is
+   a closed polyline or indexed polycurve of four square corners is the
+   rectangle it is; a refusal says the true reason; an opening with no
+   door or window in it comes off its wall's net area or the takeoff
+   says by how much the wall is over. Contract 461A.
+2. **A plan drawn with both faces of its walls and no border is found**
+   (A3): its outside lines are walls, not "the sheet's border". 461P.
+3. **The builder owns the database** (B1, B2, B5, B6): a price typed in
+   the workbook is the estimator's, sourced to the workbook; an assembly
+   changed there comes back changed, with what changed said; a row taken
+   out or renamed is said; an empty price says to write Unknown. 461D.
+4. **The field's sheet takes what the field writes** (P1): one row that
+   cannot be read does not refuse the others; "not as drawn" and words
+   in As found are kept as the field's note, the value stays as it was,
+   and the row is said. 461F.
+5. **The yard's units** (S1, S3, S5, and XLS, ODS): the unit words a
+   yard writes are one table (SHT, sht, sheets, SQFT, Sq. Ft., s.f.,
+   gallon, lin ft, pcs and their like); a price by the SQ on a line by
+   the SF, or by the M or the C, is converted and said; "per sheet"
+   reads; a file of a kind not read says what to save it as. 461S.
+6. **A workbook prints** (B7): headings stay on every page and the page
+   is set up on each sheet written out. 461W.
+7. **The command line says what is missing** (the README section): a
+   verb given too little says what it wants in one line, and the whole
+   list of verbs is printed only when asked. 461C.
+8. **Something for the homeowner** (H1): a price by part of the house
+   on one page, with no cost or markup on it. The demo's five seats
+   (call 395) put it in; its shape is searched from published practice
+   first, then 461H.
+9. To the bid's own table (calls 451, 454): the request does not tell
+   material from labor, shows the builder's waste, and gives sheets in
+   ten-thousandths (P2 to P4).
+10. Listed, not built now: an assembly library in another program's
+    headings (B3); a prior estimate's other tabs named and "Overhead"
+    not a line (B4); decimal commas (S2); a maker's name on line 1 (A4);
+    200,000 rows (S4); the plan set's lettering and "SHEET 1 OF 2" (H3);
+    `kind` against `import` (B8).
