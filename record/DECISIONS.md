@@ -23279,3 +23279,20 @@ first job is still wrong in its first minute. Ruled, worst first.
 **As built.** Nothing in the program is changed by this call. Contracts
 452C5, 487R, 487N and 473L2 are written; 473M and 472F gain the points
 above.
+
+**Call 487, added the same day (the builders' questions, ruled).**
+- Point 3, the dive: `navw` session h's two standing lines (the eye
+  under 0.7 ft from the wall's face and from bare ground at the end of
+  a dive) are replaced by the new stop: a dive ends with part of the
+  job in the window. They move by this call, each old > new in 487N's
+  hand-back. A dive at a small thing stops with the thing no more than
+  half the window's height whether See through is on or off (call
+  218's 8 in gives a block nine tenths of the window, hanging in grey:
+  navw a/11); sessions a, b and c move by this call where they end on
+  such a thing, each old > new.
+- Point 2, the roof: the tool's Overhang opens on 1 ft out from the
+  walls' outside face, level, Assumed and asked unless typed. The
+  command line's `roof` takes no overhang today: owed, one way for
+  both. `buildw`'s roof figures move by this call.
+- Point 5, the tabs: the fifth reads "More", with the open page's name
+  after it; on a job with no priced line it reads "More: Takeoff".
