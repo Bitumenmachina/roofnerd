@@ -50,7 +50,7 @@ echo "== Walls: 24 ft by 16 ft outside, closed, 9 ft tall; and a partition down 
 OUT="$("$P" wall "$J" "$S" "$WT" --points "0,0 24,0 24,16 0,16" --closed --height "9 ft" "${K[@]}")"; echo "    $OUT"
 read -r SOUTH EAST NORTH WEST <<<"$(sed -E 's/^[^:]*: //; s/,//g' <<<"$OUT")"
 OUT="$("$P" wall "$J" "$S" "$WT" --points "12,0 12,16" --height "9 ft" "${K[@]}")"; echo "    $OUT"
-MID="$(sed -E 's/^[^:]*: //' <<<"$OUT")"
+MID="$(sed -nE '1{s/^[^:]*: //; p}' <<<"$OUT")"
 # South wall: 24 LF by 9 ft is 216 SF. East: 16 LF, 144 SF.
 is "south wall, length" "$(figure "$SOUTH" plan_length)" "24.0 Known"
 is "south wall, face" "$(figure "$SOUTH" face_area)" "216.0 Known"

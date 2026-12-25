@@ -533,7 +533,7 @@ fn assemblies_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]
                         continue;
                     }
                     for (_, m, supply) in made_here {
-                        let path = job.add(&root, Kind::Material, &m)?;
+                        let path = crate::editing::add_named(job, &root, Kind::Material, &m)?;
                         job.put(&path, supply)?;
                         materials_added.push(m);
                     }
@@ -544,7 +544,7 @@ fn assemblies_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]
                         continue;
                     }
                     let count = recipe.cost.lines.len();
-                    let path = job.add(&root, Kind::Condition, &name)?;
+                    let path = crate::editing::add_named(job, &root, Kind::Condition, &name)?;
                     job.put(&path, recipe)?;
                     out.done.push(format!("{name}: added, with {count} line{}", if count == 1 { "" } else { "s" }));
                 }

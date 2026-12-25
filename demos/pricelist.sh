@@ -121,7 +121,7 @@ echo
 echo "== 7. A material a line of a wall is made of, by the same change: 20 LF x 9 ft = 180 SF, 6 sheets of 32 SF whole, at \$18.50 = \$111.00 =="
 echo "   (the starter library makes no material, so the script makes one: 3,700.00 + 111.00 = \$3,811.00; at \$19.00, 6 x 19.00 = \$114.00, \$3,814.00)"
 WT="$("$P" type "$J" wall w6 --thickness "6 in" "${K[@]}" | sed 's/^\(type-[0-9]*\):.*/\1/')"
-WALL="$("$P" wall "$J" level-0002 "$WT" --points "0,0 20,0" --height "9 ft" "${K[@]}" | sed 's/^1 wall: //')"
+WALL="$("$P" wall "$J" level-0002 "$WT" --points "0,0 20,0" --height "9 ft" "${K[@]}" | sed -n '1s/^1 wall: //p')"
 MAT="$("$P" material "$J" "$SHEATH" sheet | sed 's/.*as \(material-[0-9]*\).*/\1/')"
 "$P" set "$J" "$WALL" material "$SHEATH" "${A[@]}" >/dev/null
 "$P" line "$J" "$WALL" "Sheathe the wall (sheets)" face_area --of-material >/dev/null
@@ -185,7 +185,7 @@ J2="$T/second.json"
 build "$J2"
 "$P" rename "$J2" "Water heater, 50 gal" "$HEATER" >/dev/null
 WT2="$("$P" type "$J2" wall w6 --thickness "6 in" "${K[@]}" | sed 's/^\(type-[0-9]*\):.*/\1/')"
-WALL2="$("$P" wall "$J2" level-0002 "$WT2" --points "0,0 20,0" --height "9 ft" "${K[@]}" | sed 's/^1 wall: //')"
+WALL2="$("$P" wall "$J2" level-0002 "$WT2" --points "0,0 20,0" --height "9 ft" "${K[@]}" | sed -n '1s/^1 wall: //p')"
 "$P" material "$J2" "$SHEATH" sheet >/dev/null
 "$P" set "$J2" "$WALL2" material "$SHEATH" "${A[@]}" >/dev/null
 "$P" line "$J2" "$WALL2" "Sheathe the wall (sheets)" face_area --of-material >/dev/null

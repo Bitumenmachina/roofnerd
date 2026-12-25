@@ -84,6 +84,61 @@ pub fn carried_out(points: &[[f64; 2]], by: f64, left: bool, closed: bool) -> Ve
     out
 }
 
+/// The center lines of walls `thickness` thick whose faces are `points`: carried out half a wall to the left of the way
+/// they run, or to the right, each corner where two walls' center lines meet (`carried_out`, which the window's Face
+/// lays by). One center for each point. Refused where the points cannot be such a face: a point typed twice, a corner
+/// too sharp to miter, or a stretch that walls so thick leave nothing of.
+pub(crate) fn centers_of_face(points: &[[f64; 2]], thickness: f64, left: bool, closed: bool) -> Result<Vec<[f64; 2]>, String> {
+    let n = points.len();
+    let at = |p: [f64; 2]| format!("({}, {})", crate::view::num(p[0]), crate::view::num(p[1]));
+    let stretches: Vec<([f64; 2], [f64; 2])> = (0..if closed { n } else { n.saturating_sub(1) }).map(|i| (points[i], points[(i + 1) % n])).collect();
+    if let Some((a, _)) = stretches.iter().find(|(a, b)| crate::geom::dist(*a, *b) <= crate::check::FIT_TOLERANCE_FT) {
+        return Err(format!("the point {} is typed twice, one after the other", at(*a)));
+    }
+    for i in if closed { 0..n } else { 1..n.saturating_sub(1) } {
+        let (a, b) = (unit(points[(i + n - 1) % n], points[i]), unit(points[i], points[(i + 1) % n]));
+        if (-(a[0] * b[0] + a[1] * b[1])).clamp(-1.0, 1.0).acos().to_degrees() < SHARPEST_CORNER_DEG {
+            return Err(format!("the corner at {} is too sharp to lay by a face: type those walls one at a time", at(points[i])));
+        }
+    }
+    let centers = carried_out(points, thickness / 2.0, left, closed);
+    if centers.len() != n {
+        return Err("those points cannot be laid by a face: type the walls one at a time".into());
+    }
+    for (i, (a, b)) in stretches.iter().enumerate() {
+        let (c, d) = (centers[i], centers[(i + 1) % n]);
+        // What is left of the wall runs the way its face does, or there is nothing left of it.
+        let along = (d[0] - c[0]) * (b[0] - a[0]) + (d[1] - c[1]) * (b[1] - a[1]);
+        if along / crate::geom::dist(*a, *b) <= crate::check::FIT_TOLERANCE_FT {
+            return Err(format!("from {} to {} is {}, too short for a wall {} thick", at(*a), at(*b), crate::units::length_said(crate::geom::dist(*a, *b)), crate::units::inches_said(thickness)));
+        }
+    }
+    Ok(centers)
+}
+
+/// Whether the outside of a closed run is to the left of the way it was typed (it is, where it runs clockwise). Refused
+/// where the run has no outside: fewer than three corners, one that crosses itself, or one that encloses nothing.
+pub(crate) fn outside_is_left(ring: &[[f64; 2]]) -> Result<bool, String> {
+    let n = ring.len();
+    if n < 3 {
+        return Err("a closed run has at least 3 corners".into());
+    }
+    let turn = |a: [f64; 2], b: [f64; 2], c: [f64; 2]| (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    for i in 0..n {
+        for j in i + 1..n {
+            let (a, b, c, d) = (ring[i], ring[(i + 1) % n], ring[j], ring[(j + 1) % n]);
+            if turn(a, b, c) * turn(a, b, d) < 0.0 && turn(c, d, a) * turn(c, d, b) < 0.0 {
+                return Err("the run crosses itself, so it has no outside: check the order of its points".into());
+            }
+        }
+    }
+    let area = crate::roof::signed_area(ring);
+    if area.abs() < 1.0e-6 {
+        return Err("the run encloses nothing, so it has no outside".into());
+    }
+    Ok(area < 0.0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

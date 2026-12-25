@@ -1016,6 +1016,16 @@ value, and the value is Known. DECISIONS.md call 49 has why each rule is as it i
 
 ### 5.15 A floor, a room and a roof drawn
 
+`editing::walls_laid` lays walls along points that are on their center lines or on a face of
+them, outside or inside (DECISIONS.md call 460 point 6). By a face, each center line is half
+the type's thickness off the points, each corner where two walls' center lines meet
+(`carry::carried_out`, which the window's Face lays by). The outside of a closed run is the
+run's own; an open run says which side of the points its walls are on. The saved wall is what
+any wall is, a center line and a type; the line's source ends "points on its outside face", and
+the line is no surer than the type's thickness. A thickness changed later moves both faces, not
+the line. A run that crosses itself or encloses nothing, a corner under 15 degrees and a stretch
+too short for walls so thick are refused.
+
 `editing::floor` puts a floor of a type on a level, by a boundary that is given or by
 **the outline its walls enclose** (`building::floor_outline`: the outer outline of the
 largest piece they make). Ported from BIMCraft (PORTMAP.md), with every value flagged.

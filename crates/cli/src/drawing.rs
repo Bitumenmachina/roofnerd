@@ -308,8 +308,26 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
                 (None, Some(level)) => ed::Top::Level(level),
                 _ => return Err("say how tall the walls are: --height \"9 ft\", or --top <the level their top is held to>; one of them".into()),
             };
-            let made = ed::walls(&mut job, storey, type_path, &pts, closed, top, ed::Entered { status, source: &source })?;
-            format!("{} wall{}: {}{}", made.len(), if made.len() == 1 { "" } else { "s" }, made.join(", "), priced_said(&mut job, &made))
+            // Which line of the walls the points are on (call 460 point 6): the center line, unless a face is said.
+            let (face, side) = (flag("--face"), flag("--side"));
+            let side = match side.as_deref() {
+                None => None,
+                Some("left") => Some(ed::Side::Left),
+                Some("right") => Some(ed::Side::Right),
+                Some(other) => return Err(format!("--side is left or right, the side of the points the walls are on, not {other:?}")),
+            };
+            let by = match face.as_deref() {
+                None | Some("center") if side.is_some() => return Err("--side goes with --face outside or --face inside: with neither, the points are the walls' center lines".into()),
+                None | Some("center") => None,
+                Some("outside") => Some(ed::OnFace { face: ed::Face::Outside, side }),
+                Some("inside") => Some(ed::OnFace { face: ed::Face::Inside, side }),
+                Some(other) => return Err(format!("--face is outside, inside or center, the line of the walls the points are on, not {other:?}")),
+            };
+            let laid = ed::walls_laid(&mut job, storey, type_path, &pts, closed, by, top, ed::Entered { status, source: &source })?;
+            let made: Vec<String> = laid.iter().map(|w| w.path.clone()).collect();
+            // After what they are priced as, which stays the line under the walls (call 363).
+            let lengths: String = laid.iter().map(|w| format!("\n  {}", w.said())).collect();
+            format!("{} wall{}: {}{}{lengths}", made.len(), if made.len() == 1 { "" } else { "s" }, made.join(", "), priced_said(&mut job, &made))
         }
         ("mark", [paths @ .., word]) if !paths.is_empty() => {
             let (status, source) = how(&status, &source)?;

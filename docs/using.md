@@ -120,6 +120,14 @@ At the command line: `buildos drawing job.json <level> "A-1" --file plans/a-1.pd
 `buildos drawings job.json`, and `--on <drawing>` on `wall`, `door`, `window`, `room`,
 `run` and `place` to give points as places on the page.
 
+`buildos wall` takes its points on the walls' center line unless it is told otherwise. For
+dimensions to the outside of the walls add `--face outside`, for a room measured between its
+walls `--face inside`; a run that does not close also says which side of the points its walls
+are on, `--side left` or `--side right`, walking the points in order:
+`buildos wall job.json <level> <wall type> --points "0,0 40,0 40,28 0,28" --closed --face
+outside --height "9 ft" --status Known --source "A-1"`. It says each wall's length, on that
+face and on its center line.
+
 ## Bring in what you already have
 
 ```

@@ -18,7 +18,7 @@ J="$T/job.json"
 K=(--status Known --source "made-up plan")
 
 made() { sed -E 's/^([a-z]+-[0-9]+).*/\1/' <<<"$1"; }   # the path a verb reports first
-last() { sed -E 's/^[^:]*: //' <<<"$1"; }                # the path of a one-piece run
+last() { sed -nE '1{s/^[^:]*: //; p}' <<<"$1"; }                # the path of a one-piece run
 clashes() { "$P" clashes "$J" "$@" > "$T/clashes.txt"; }
 says() { grep -qF -- "$2" "$T/clashes.txt" || { echo "FAIL: $1: the report does not say: $2"; cat "$T/clashes.txt"; exit 1; }; printf '    %s\n' "$2"; }
 refused() { local want="$1"; shift; local out
