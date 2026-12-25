@@ -3223,7 +3223,8 @@ pub fn message_display(
         set(e, node, computed, place, if up && !aside { Display::Flex } else { Display::None });
     }
     for (e, node, computed, place) in &mut last {
-        set(e, node, computed, place, if up || aside { Display::None } else { Display::Flex });
+        // A message that is gone (one that named a view the view has left: call 487 point 3) leaves no empty line at the foot.
+        set(e, node, computed, place, if up || aside || !message_exists(&doc) { Display::None } else { Display::Flex });
     }
 }
 
@@ -3244,7 +3245,14 @@ fn plain(doc: &Doc) -> bool {
 
 /// A message is up for a few seconds and then goes by itself, kept in the status line (call 240, point 7). One with a button on it (a scan
 /// lying on its side) or opened to its last lines stays until it is answered or put away.
-pub fn message_goes(mut doc: ResMut<Doc>, buttons: Res<ButtonInput<MouseButton>>, mut seen: Local<(String, Option<std::time::Instant>, (u64, Option<String>, bool))>) {
+pub fn message_goes(mut doc: ResMut<Doc>, mut orbit: ResMut<crate::scene::Orbit>, buttons: Res<ButtonInput<MouseButton>>, mut seen: Local<(String, Option<std::time::Instant>, (u64, Option<String>, bool))>) {
+    // A message that names the view is gone when the view moves off (call 487, point 3): it is no longer so, and is not kept in the status line.
+    if orbit.left_the_named() {
+        orbit.named = None;
+        if doc.message.ends_with(" in view.") {
+            doc.bypass_change_detection().message.clear();
+        }
+    }
     if doc.card_away || doc.message.trim().is_empty() || doc.hint_only {
         seen.1 = None;
         return;

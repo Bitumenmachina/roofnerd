@@ -122,7 +122,7 @@ WRAP
 # aimed at the receptacle itself (a thing of 5 in is under a pointer only where it is a few dots across) and in to the end.
 cat > "$T/dive.sh" <<'DIVE'
 dive() {   # $1 the session's name, $2 clicks of the wheel to a rest in the first part, $3 in the second
-  local i d px py
+  local i d was px py
   tail -1 "$V" > "$T/cur-$NAME.txt"
   read -r px py <<<"$(py recept "$T/cur-$NAME.txt")"
   xdotool mousemove "$px" "$py"; drawn_for 2 2
@@ -148,11 +148,12 @@ dive() {   # $1 the session's name, $2 clicks of the wheel to a rest in the firs
   echo "$px $py" > "$T/pt2-$NAME.txt"
   rec p0; mark p0
   for i in $(seq 1 45); do
+    was=$(field 5)
     if [ "$3" = 1 ]; then xdotool click 4; else xdotool click --repeat "$3" --delay 150 4; fi
     rest; rec "p$i"
     if [ "${STRIP:-}" = 1 ] && [ $((i % 2)) = 0 ] && [ $i -le 18 ]; then shot; fi
     d=$(field 5)
-    if awk "BEGIN{exit !($d<=0.68)}"; then break; fi
+    if [ "$d" = "$was" ] || awk "BEGIN{exit !($d<=0.68)}"; then break; fi      # it has stopped (call 487, point 3), or is 8 in off
   done
   echo "$i" > "$T/clicks-$NAME.txt"
   mark end
@@ -332,11 +333,15 @@ indive() {   # $1 name, $2 $3 $4 where the pointer is: a place of the model, fee
   local i d
   tap Escape; tap f; rest
   model_to $2 $3 $4; drawn_for 2 2
+  rec "$1-0"; mark "$1-0"
   for i in $(seq 1 14); do
     d=$(field 5)
     if awk "BEGIN{exit !($d<=0.68)}"; then break; fi
     xdotool click --repeat 3 --delay 150 4; rest
+    [ "$i" != 1 ] || rec "$1-1"          # the first step of the dive: what the window says now (call 487, point 3)
+    [ "$d" != "$(field 5)" ] || break      # it has stopped: the last turn of the wheel moved nothing
   done
+  mark "$1-end"
   rec "$1"; shot
 }
 indive wall 9.1 0 11.3          # the south wall's face, 9.1 ft east, 11.3 ft up
@@ -421,10 +426,11 @@ for s in ("a", "b"):
         sel = mapline(s, f"p{rows[-1][0]}", "selected")
         if sel:
             h = float(sel[0][5]); wd = float(sel[0][4])
-            check(f"2  at the end the receptacle fills, dots of 960", f"{wd:.0f} wide, {h:.0f} high", h >= 320, "a third or more (320)")
+            check(f"2  at the end the receptacle fills, dots of 960", f"{wd:.0f} wide, {h:.0f} high", 320 <= h <= 480, "a third or more (320), and no more than half (480: call 487, point 3)")
         else:
             check("2  the selected thing is on the map at the end", "no line", False, "a line")
-        check("2  the eye at the end, ft from what it looks at", round(end["d"], 3), abs(end["d"] - 8.0 / 12.0) < 0.01, "0.667 (8 in)")
+        want = 1.1 if s == "a" else 0.8      # by hand in demos/navw.md: leaned over it is 0.41 ft of the view high, from 60 degrees 0.29 ft
+        check("2  the eye at the end, ft from what it looks at", round(end["d"], 3), abs(end["d"] - want) <= 0.2, f"about {want} (call 487, point 3; it was 0.667)")
     if s == "a":
         # 3 detail
         far = open(f"{td}/m-a-out.txt").read(); near = open(f"{td}/m-a-p%d.txt" % rows[-1][0]).read()
@@ -584,8 +590,37 @@ if "f" in only:
 if "h" in only:
     print("  session h")
     wl, gr = vf("h", "wall"), vf("h", "ground")
-    check("1  in on the front wall's face: how near the eye is to what it looks at, and which side of the wall it stays on (the wall's face lies at 14.25 ft south)", f"{wl['d']:.3f} ft; eye {wl['eye'][2]:.2f} ft south, {wl['eye'][1]:.2f} up", wl["d"] < 0.7 and wl["eye"][2] > 14.2 and wl["eye"][1] > 0.1, "outside the wall, over the ground, 8 in from the place")
-    check("1  in on bare ground: how near, and how high the eye stays over it", f"{gr['d']:.3f} ft; eye {gr['eye'][1]:.2f} up", gr["d"] < 0.7 and gr["eye"][1] > 0.1, "over the ground")
+    check("1  in on the front wall's face: how near the eye is to what it looks at, and which side of the wall it stays on (the wall's face lies at 14.25 ft south)", f"{wl['d']:.3f} ft; eye {wl['eye'][2]:.2f} ft south, {wl['eye'][1]:.2f} up", 2.0 <= wl["d"] and wl["eye"][2] > 14.2 and wl["eye"][1] > 0.1, "outside the wall, over the ground, stopped 2 ft off or more, not 8 in (call 487, point 3)")
+    check("1  in on bare ground: how near, and how high the eye stays over it", f"{gr['d']:.3f} ft; eye {gr['eye'][1]:.2f} up", 2.0 <= gr["d"] and gr["eye"][1] > 0.1, "over the ground, stopped 2 ft off or more, not 8 in (call 487, point 3)")
+    # A dive never ends in an empty window (call 487, point 3; demos/navw.md): read at every frame of each dive, by rays through 80 by 48 squares of the window.
+    log = nav.views(f"{td}/log-h.view"); m = marks("h")
+    SQUARES = [((i + 0.5) * nav.W / 80, (j + 0.5) * nav.H / 48) for i in range(80) for j in range(48)]
+    a, b = nav.view_of(0.0, 0.0, 0.0), nav.view_of(40.0, 28.0, 19.0)      # the outside walls' lines, 40 ft by 28 ft, their tops at 19 ft
+    LO, HI = tuple(map(min, a, b)), tuple(map(max, a, b))
+    def share(x): return sum(nav.ray_box(*nav.ray(x, *q), LO, HI) is not None for q in SQUARES) / len(SQUARES)
+    def within(x, p):
+        q = nav.project(x, p); return q is not None and 0 <= q[0] <= nav.W and 0 <= q[1] <= nav.H
+    CORNERS = [nav.view_of(e, n, u) for e in (0.0, 40.0) for n in (0.0, 28.0) for u in (0.0, 19.0)]
+    # The south wall's face: its ends, its foot and its top, and the sides of its six openings (from east, to east, from up, to up), a point each inch and a half or so.
+    SIDES = [(-0.25, 40.25, 0.0, 19.0), (18.5, 21.5, 0.0, 6.67), (5.0, 10.0, 2.5, 7.5), (30.0, 35.0, 2.5, 7.5), (17.5, 22.5, 12.5, 17.0), (5.0, 10.0, 12.5, 17.5), (30.0, 35.0, 12.5, 17.5)]
+    EDGES = [nav.view_of(e, -0.25, u) for (w, x, y, z) in SIDES for k in range(301) for (e, u) in ((w + (x - w) * k / 300, y), (w + (x - w) * k / 300, z), (w, y + (z - y) * k / 300), (x, y + (z - y) * k / 300))]
+    for name in ("ground", "wall"):
+        seg = log[m[f"{name}-0"]:m[f"{name}-end"]]
+        last_ = vf("h", name)
+        jump = max((1 - q["d"] / p["d"] for p, q in zip(seg, seg[1:])), default=1.0)
+        check(f"h  {name}: the most of what is left that one frame closes, and frames that went back out", f"{jump:.3f}; {sum(q['d'] > p['d'] + 1e-3 for p, q in zip(seg, seg[1:]))} of {len(seg)}", len(seg) > 5 and jump <= 0.272 and all(q["d"] <= p["d"] + 1e-3 for p, q in zip(seg, seg[1:])), "no more than three notches close (0.271); none")
+        if name == "ground":
+            shares = [share(x) for x in seg] or [0.0]
+            check("h  ground: the least of the window the house covers at any frame, and at the end", f"{min(shares):.3f}, {shares[-1]:.3f} ({last_['d']:.1f} ft)", min(shares) >= 0.1, "a tenth or more")
+            corner = min(CORNERS, key=lambda c: dist(c, nav.view_of(-11.2, 22.6, 0.0)))
+            lost = [x["d"] for x in seg if not within(x, corner)]
+            check("h  ground: frames in which the corner of the house nearest the place dived at is out of the window", len(lost), bool(seg) and not lost, "none")
+        else:
+            flat = [x["d"] for x in seg if not any(within(x, p) for p in EDGES)]
+            check("h  wall: frames in which one flat face fills the window (no edge of the wall and no opening in it)", f"{len(flat)} of {len(seg)}" + (f", from {flat[0]:.2f} ft" if flat else ""), bool(seg) and not flat, "none")
+        said = [l.split("\t")[2] for l in open(f"{td}/m-h-{name}-0.txt") if l.startswith("text\tmodel\t") and "in view" in l.split("\t")[2]]
+        still = [l.split("\t")[2] for l in open(f"{td}/m-h-{name}-1.txt") if l.startswith("text\tmodel\t") and "in view" in l.split("\t")[2]]
+        check(f"h  {name}: what the window says of the view before the first step, and after it", f"{said}; {still}", bool(said) and not still, "The whole job, in view.; nothing")
 
 print()
 if fails:

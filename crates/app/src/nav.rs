@@ -4,7 +4,9 @@
 //! arithmetic with no window in it, so that each figure is tested without a screen; `scene.rs`
 //! and `panels.rs` only apply it.
 
+use crate::scene::Orbit;
 use bevy::prelude::*;
+use buildos_world::building::{Placement, Shape};
 
 /// A notch of the wheel closes this much of what is left (call 63).
 pub const NOTCH: f32 = 0.9;
@@ -214,6 +216,284 @@ pub fn stop_short(step: f32, hit: Option<f32>) -> f32 {
         None => 1.0,
         Some(h) => ((h - 0.1).clamp(0.0, step)) / step.max(1e-6),
     }
+}
+
+/// The least of the window the job keeps while the wheel comes in (call 487, point 3): a sixth, a strip a person sees is a house; a sliver at the
+/// edge is an empty window. (Or, where the job is seen small from far off, half of its corners.)
+pub const JOB_LEAST: f32 = 1.0 / 6.0;
+/// The least of the window that is something other than the flat face the wheel comes in on: a twentieth is a strip 80 dots wide of 1,600.
+pub const FACE_ROOM: f32 = 0.05;
+/// A small thing is no more than this across, in feet (a receptacle, a switch, a register): it ends no more than `THING_MOST` of the window high.
+pub const SMALL: f64 = 2.0;
+pub const THING_MOST: f32 = 0.5;
+
+/// An upright block of the job on plan, by one end of its middle line, the way it runs, how long, half how thick, and from what height to what.
+#[derive(Clone, Debug)]
+struct Block {
+    from: [f64; 2],
+    way: [f64; 2],
+    long: f64,
+    half: f64,
+    foot: f64,
+    top: f64,
+}
+
+/// The flat face the pointer is on: a wall's, with every wall that carries on in the same plane, or a door's or a window's own.
+#[derive(Clone, Debug)]
+struct Face {
+    /// A place on it, the way it runs on plan, and the way it looks.
+    at: [f64; 2],
+    way: [f64; 2],
+    out: [f64; 2],
+    /// What is flat, and the openings in it: along it from and to, and up from and to, in feet.
+    flat: Vec<[f64; 4]>,
+    holes: Vec<[f64; 4]>,
+    /// What may stand between the eye and it: the job's other walls, and its floors.
+    before: Vec<Block>,
+}
+
+/// What a dive may not lose from the window (call 487, point 3).
+#[derive(Clone, Debug, Default)]
+pub struct Held {
+    origin: [f64; 3],
+    job: Option<(Vec3, Vec3)>,
+    face: Option<Face>,
+    thing: Vec<Vec3>,
+}
+
+/// What the wheel turned in at `place` has to keep in the window, from an eye standing at `eye` (both in the view's own feet): some of the job
+/// (`built`, its reach); at a small thing, the thing no more than half the window; at a wall, an edge of its face or an opening in it.
+pub fn held_at(drawn: &[Placement], built: Option<([f64; 2], [f64; 2], f64)>, origin: [f64; 3], place: Vec3, eye: Vec3, see_through: bool) -> Held {
+    let view = |p: [f64; 3]| crate::model::to_view(origin, p);
+    let job = built.map(|(lo, hi, top)| (view([lo[0], lo[1], origin[2]]), view([hi[0], hi[1], top]))).map(|(p, q)| (p.min(q), p.max(q)));
+    let thing = small_thing(drawn, origin, on_plan(origin, place));
+    // Seen through, a wall is no face: the wheel goes through it (call 218, point 1).
+    let face = if thing.is_empty() && !see_through { face_at(drawn, on_plan(origin, place), on_plan(origin, eye)) } else { None };
+    Held { origin, job, face, thing }
+}
+
+/// A place in the view's own feet as the job has it: east, north, up.
+fn on_plan(origin: [f64; 3], p: Vec3) -> [f64; 3] {
+    [origin[0] + f64::from(p.x), origin[1] - f64::from(p.z), origin[2] + f64::from(p.y)]
+}
+
+/// The corners of the smallest small thing this place is on; none where it is on none.
+fn small_thing(drawn: &[Placement], origin: [f64; 3], p: [f64; 3]) -> Vec<Vec3> {
+    let on = drawn.iter().filter_map(|t| match &t.shape {
+        Shape::Box { at, size, angle } if size.iter().all(|s| *s <= SMALL) => {
+            let (sin, cos) = angle.to_radians().sin_cos();
+            let (dx, dy, up) = (p[0] - at[0], p[1] - at[1], p[2] - at[2]);
+            let (u, v) = (dx * cos + dy * sin, dy * cos - dx * sin);
+            // A plate stands a little proud of the box its sizes make.
+            (u.abs() <= size[0] / 2.0 + 0.1 && v.abs() <= size[1] / 2.0 + 0.1 && up >= -0.1 && up <= size[2] + 0.1).then_some((at, size, sin, cos))
+        }
+        _ => None,
+    });
+    let Some((at, size, sin, cos)) = on.min_by(|a, b| a.1.iter().product::<f64>().total_cmp(&b.1.iter().product::<f64>())) else { return Vec::new() };
+    let mut out = Vec::with_capacity(8);
+    for (u, v) in [(-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5)] {
+        let (x, y) = (u * size[0], v * size[1]);
+        for z in [0.0, size[2]] {
+            out.push(crate::model::to_view(origin, [at[0] + x * cos - y * sin, at[1] + x * sin + y * cos, at[2] + z]));
+        }
+    }
+    out
+}
+
+/// The face of a wall, or of a door or a window in it, that this place is on, seen from `eye`; none where it is on none.
+fn face_at(drawn: &[Placement], p: [f64; 3], eye: [f64; 3]) -> Option<Face> {
+    let block = |s: &Shape| match s {
+        Shape::Wall { a, b, base, height, thickness, .. } => {
+            let long = (b[0] - a[0]).hypot(b[1] - a[1]);
+            (long > 1e-6).then(|| Block { from: *a, way: [(b[0] - a[0]) / long, (b[1] - a[1]) / long], long, half: thickness / 2.0, foot: *base, top: base + height })
+        }
+        Shape::Floor { boundary, top, thickness } => {
+            let reach = |i: usize| boundary.iter().fold((f64::MAX, f64::MIN), |(lo, hi), q| (lo.min(q[i]), hi.max(q[i])));
+            let ((w, e), (s, n)) = (reach(0), reach(1));
+            (w < e).then(|| Block { from: [w, (s + n) / 2.0], way: [1.0, 0.0], long: e - w, half: (n - s) / 2.0, foot: top - thickness, top: *top })
+        }
+        _ => None,
+    };
+    let along = |w: &Block, q: [f64; 2]| (q[0] - w.from[0]) * w.way[0] + (q[1] - w.from[1]) * w.way[1];
+    let across = |w: &Block, q: [f64; 2]| (q[1] - w.from[1]) * w.way[0] - (q[0] - w.from[0]) * w.way[1];
+    let walls: Vec<(Block, &Vec<_>)> = drawn.iter().filter_map(|d| if let Shape::Wall { holes, .. } = &d.shape { Some((block(&d.shape)?, holes)) } else { None }).collect();
+    // The wall the place is on, on the side the eye is: at its face, or up to 5 in out from it (a veneer, a casing), or in an opening of it.
+    let mut found: Option<(f64, &Block, f64, Option<[f64; 4]>)> = None;
+    for (w, holes) in &walls {
+        let (u, v, side) = (along(w, [p[0], p[1]]), across(w, [p[0], p[1]]), across(w, [eye[0], eye[1]]));
+        if side.abs() <= w.half || u < -0.4 || u > w.long + 0.4 || p[2] < w.foot - 0.1 || p[2] > w.top + 0.1 {
+            continue;
+        }
+        let out = v * side.signum() - w.half;
+        let hole = holes.iter().map(|h| h.2).find(|[from, to, sill, head]| u >= *from && u <= *to && p[2] - w.foot >= *sill && p[2] - w.foot <= *head);
+        let least = if hole.is_some() { -2.0 * w.half - 0.1 } else { -0.15 };
+        if out >= least && out <= 0.42 && found.as_ref().is_none_or(|f| out.abs() < f.0) {
+            found = Some((out.abs(), w, side.signum(), hole));
+        }
+    }
+    let (_, wall, side, hole) = found?;
+    let out = [-wall.way[1] * side, wall.way[0] * side];
+    let at = [wall.from[0] + out[0] * wall.half, wall.from[1] + out[1] * wall.half];
+    let on = |q: [f64; 2]| (q[0] - at[0]) * wall.way[0] + (q[1] - at[1]) * wall.way[1];
+    let mut face = Face { at, way: wall.way, out, flat: Vec::new(), holes: Vec::new(), before: drawn.iter().filter(|d| matches!(d.shape, Shape::Floor { .. })).filter_map(|d| block(&d.shape)).collect() };
+    for (w, holes) in &walls {
+        let turned = w.way[0] * wall.way[1] - w.way[1] * wall.way[0];
+        let off = (w.from[0] - at[0]) * out[0] + (w.from[1] - at[1]) * out[1] + w.half;
+        if turned.abs() > 0.01 || off.abs() > 0.2 {
+            face.before.push(w.clone());
+            continue;
+        }
+        // The same plane: the face runs on over it (an upper storey's wall on a lower one's, siding over both).
+        let place = |s: f64| on([w.from[0] + w.way[0] * s, w.from[1] + w.way[1] * s]);
+        let span = |s: f64, t: f64| (place(s).min(place(t)), place(s).max(place(t)));
+        let (l, r) = span(0.0, w.long);
+        // (A wall drawn to its corners' middles stands out to the other wall's face.)
+        face.flat.push([l - w.half, r + w.half, w.foot, w.top]);
+        for (_, _, [from, to, sill, head]) in holes.iter() {
+            let (l, r) = span(*from, *to);
+            face.holes.push([l, r, w.foot + sill, w.foot + head]);
+        }
+    }
+    if let Some([from, to, sill, head]) = hole {
+        // On a door or a window: that is the flat face, and the wall round it is what tells it.
+        let ends = [from, to].map(|s| on([wall.from[0] + wall.way[0] * s, wall.from[1] + wall.way[1] * s]));
+        (face.flat, face.holes) = (vec![[ends[0].min(ends[1]), ends[0].max(ends[1]), wall.foot + sill, wall.foot + head]], Vec::new());
+    }
+    Some(face)
+}
+
+/// Where the eye stands and which way it looks, for reading what is in the window.
+struct Sight {
+    eye: Vec3,
+    ahead: Vec3,
+    right: Vec3,
+    up: Vec3,
+}
+
+/// The window read as squares, across and down.
+const SQUARES: (u32, u32) = (32, 20);
+
+impl Sight {
+    fn of(orbit: &Orbit) -> Sight {
+        let eye = crate::scene::eye_of(orbit);
+        let (sy, cy) = orbit.yaw.sin_cos();
+        let (ahead, right) = ((orbit.target - eye).normalize_or_zero(), Vec3::new(cy, 0.0, -sy));
+        Sight { eye, ahead, right, up: right.cross(ahead) }
+    }
+    /// The part of the window for which `is` holds of the way a sight line goes: one line through the middle of each square.
+    fn part(&self, aspect: f32, is: impl Fn(Vec3) -> bool) -> f32 {
+        let half = (crate::scene::LENS / 2.0).tan();
+        let (w, h) = SQUARES;
+        let on = (0..w * h).filter(|i| {
+            let (x, y) = (((i % w) as f32 + 0.5) / w as f32 * 2.0 - 1.0, 1.0 - ((i / w) as f32 + 0.5) / h as f32 * 2.0);
+            is(self.ahead + self.right * (x * half * aspect) + self.up * (y * half))
+        });
+        on.count() as f32 / (w * h) as f32
+    }
+    /// Where a place is in the window, in half heights from its middle (right and up); None behind the eye.
+    fn place(&self, p: Vec3) -> Option<Vec2> {
+        let v = p - self.eye;
+        let deep = v.dot(self.ahead) * (crate::scene::LENS / 2.0).tan();
+        (deep > 1e-6).then(|| Vec2::new(v.dot(self.right), v.dot(self.up)) / deep)
+    }
+}
+
+/// How far along `way` from `eye` a box is met, and None where it is not.
+fn met(eye: Vec3, way: Vec3, lo: Vec3, hi: Vec3) -> Option<f32> {
+    let (mut near, mut far) = (0.0_f32, f32::MAX);
+    for i in 0..3 {
+        if way[i].abs() < 1e-9 {
+            if eye[i] < lo[i] || eye[i] > hi[i] {
+                return None;
+            }
+        } else {
+            let (a, b) = ((lo[i] - eye[i]) / way[i], (hi[i] - eye[i]) / way[i]);
+            (near, far) = (near.max(a.min(b)), far.min(a.max(b)));
+        }
+    }
+    (near <= far).then_some(near)
+}
+
+impl Held {
+    /// How much of the window the job covers, and how many of the corners of its reach are in it.
+    fn job_seen(&self, s: &Sight, aspect: f32, (lo, hi): (Vec3, Vec3)) -> (f32, usize) {
+        let corners = (0..8).map(|i| Vec3::new(if i & 1 == 0 { lo.x } else { hi.x }, if i & 2 == 0 { lo.y } else { hi.y }, if i & 4 == 0 { lo.z } else { hi.z }));
+        let inside = corners.filter(|c| s.place(*c).is_some_and(|p| p.x.abs() <= aspect && p.y.abs() <= 1.0)).count();
+        (s.part(aspect, |way| met(s.eye, way, lo, hi).is_some()), inside)
+    }
+    /// Whether the window still shows what it has to after a move from `now` to `next`.
+    fn keeps(&self, now: &Orbit, next: &Orbit, aspect: f32) -> bool {
+        let s = Sight::of(next);
+        if let Some(job) = self.job {
+            let enough = |(part, corners): (f32, usize)| part >= JOB_LEAST || corners >= 4;
+            let after = self.job_seen(&s, aspect, job);
+            if !enough(after) {
+                // A view a hand has slid off the job: with none of it in the window the wheel is free, with a little it may not lose more.
+                let before = self.job_seen(&Sight::of(now), aspect, job);
+                if enough(before) || (before != (0.0, 0) && (after.0 < before.0 || after.1 < before.1)) {
+                    return false;
+                }
+            }
+        }
+        if !self.thing.is_empty() {
+            let (lo, hi) = self.thing.iter().map(|c| s.place(*c).map_or(f32::INFINITY, |p| p.y)).fold((f32::MAX, f32::MIN), |(lo, hi), y| (lo.min(y), hi.max(y)));
+            if !((hi - lo) / 2.0 <= THING_MOST) {
+                return false;
+            }
+        }
+        self.face.as_ref().is_none_or(|f| 1.0 - s.part(aspect, |way| f.fills(self.origin, s.eye, way)) >= FACE_ROOM)
+    }
+}
+
+impl Face {
+    /// Whether a sight line ends on the flat of this face, with nothing of the house before it.
+    fn fills(&self, origin: [f64; 3], eye: Vec3, way: Vec3) -> bool {
+        let (e, w) = (on_plan(origin, eye), [f64::from(way.x), -f64::from(way.z), f64::from(way.y)]);
+        let toward = w[0] * self.out[0] + w[1] * self.out[1];
+        if toward >= -1e-6 {
+            return false;
+        }
+        let t = ((self.at[0] - e[0]) * self.out[0] + (self.at[1] - e[1]) * self.out[1]) / toward;
+        let p = [e[0] + w[0] * t, e[1] + w[1] * t, e[2] + w[2] * t];
+        let u = (p[0] - self.at[0]) * self.way[0] + (p[1] - self.at[1]) * self.way[1];
+        let on = |r: &[f64; 4]| u >= r[0] && u <= r[1] && p[2] >= r[2] && p[2] <= r[3];
+        // What is under the ground is not seen.
+        t > 0.0 && p[2] >= origin[2] && self.flat.iter().any(on) && !self.holes.iter().any(on) && !self.before.iter().any(|b| b.before(e, w, t))
+    }
+}
+
+impl Block {
+    /// Whether a sight line meets this block before it has gone `t`.
+    fn before(&self, eye: [f64; 3], w: [f64; 3], t: f64) -> bool {
+        let turned = |x: f64, y: f64| (x * self.way[0] + y * self.way[1], y * self.way[0] - x * self.way[1]);
+        let ((u, v), (du, dv)) = (turned(eye[0] - self.from[0], eye[1] - self.from[1]), turned(w[0], w[1]));
+        let (lo, hi) = (Vec3::new(0.0, -self.half as f32, self.foot as f32), Vec3::new(self.long as f32, self.half as f32, self.top as f32));
+        met(Vec3::new(u as f32, v as f32, eye[2] as f32), Vec3::new(du as f32, dv as f32, w[2] as f32), lo, hi).is_some_and(|at| at > 0.0 && f64::from(at) < t * 0.999)
+    }
+}
+
+/// How much of a turn of the wheel (`notches`, in or out) the view may take and still show what it has to: all of it, or the part that comes as near
+/// as it may. Going out is never held.
+pub fn held_notch(orbit: &Orbit, held: &Held, place: Vec3, notches: f32, tilt: bool, aspect: f32) -> f32 {
+    if notches <= 0.0 {
+        return notches;
+    }
+    let keeps = |part: f32| {
+        let mut next = Orbit::new();
+        (next.target, next.yaw, next.pitch, next.distance, next.home, next.wish) = (orbit.target, orbit.yaw, orbit.pitch, orbit.distance, orbit.home, orbit.wish);
+        crate::scene::notch(&mut next, place, part, tilt);
+        held.keeps(orbit, &next, aspect)
+    };
+    if keeps(notches) {
+        return notches;
+    }
+    let (mut may, mut may_not) = (0.0, notches);
+    for _ in 0..10 {
+        let half = (may + may_not) / 2.0;
+        if keeps(half) { may = half } else { may_not = half }
+    }
+    // The last sliver of a notch is no move.
+    if may < 0.01 { 0.0 } else { may }
 }
 
 /// How many notches it takes to go from one distance to another.
@@ -595,5 +875,216 @@ mod again_tests {
         assert!(!again(10.0, 10.6, 0.1), "slow hand on a fast frame");
         assert!(!again(-10.0, 54.2, 0.9), "the first press ever");
         assert!(!again(54.2, 221.9, 0.9));
+    }
+}
+
+#[cfg(test)]
+mod dive_tests {
+    //! Call 487, point 3: a dive never ends in an empty window. The job is the made-up whole house (`buildos sixteen`), 40 ft by 28 ft; the window
+    //! 1,600 by 960. Every measure here is the test's own (rays and corners worked from the pose), not the rule's.
+    use super::*;
+    use crate::model::to_view;
+    use crate::scene::{built_pose, eye_of, notch};
+    use buildos_world::building::Shape;
+
+    const ORIGIN: [f64; 3] = [20.0, 14.0, 0.0];
+    const ASPECT: f32 = 1600.0 / 960.0;
+    type Built = ([f64; 2], [f64; 2], f64);
+
+    fn house() -> (Vec<Placement>, Built) {
+        let mut job = buildos_world::sample::house_priced();
+        let (drawn, _) = buildos_world::building::placements(&mut job);
+        // The house as it is built: its outside walls are 40 ft by 28 ft, and its ridge is over 20 ft up.
+        (drawn, ([0.0, 0.0], [40.0, 28.0], 20.0))
+    }
+    fn at(e: f64, n: f64, u: f64) -> Vec3 {
+        to_view(ORIGIN, [e, n, u])
+    }
+    /// The eye and its three ways.
+    fn frame(o: &Orbit) -> (Vec3, Vec3, Vec3, Vec3) {
+        let eye = eye_of(o);
+        let ahead = (o.target - eye).normalize();
+        let right = ahead.cross(Vec3::Y).normalize();
+        (eye, ahead, right, right.cross(ahead))
+    }
+    /// Where a place lies in the window: 0 to 1 across and down, or None behind the eye.
+    fn seen(o: &Orbit, p: Vec3) -> Option<Vec2> {
+        let (eye, ahead, right, up) = frame(o);
+        let (v, half) = (p - eye, (crate::scene::LENS / 2.0).tan());
+        let z = v.dot(ahead);
+        (z > 0.0).then(|| Vec2::new(0.5 + v.dot(right) / (z * half * ASPECT) / 2.0, 0.5 - v.dot(up) / (z * half) / 2.0))
+    }
+    fn in_window(o: &Orbit, p: Vec3) -> bool {
+        seen(o, p).is_some_and(|q| (0.0..=1.0).contains(&q.x) && (0.0..=1.0).contains(&q.y))
+    }
+    /// The part of the window the job's box covers, by a ray through each of 80 by 48 squares of it.
+    fn covered(o: &Orbit, built: Built) -> f32 {
+        let (eye, ahead, right, up) = frame(o);
+        let half = (crate::scene::LENS / 2.0).tan();
+        let (p, q) = (at(built.0[0], built.0[1], 0.0), at(built.1[0], built.1[1], built.2));
+        let (lo, hi) = (p.min(q), p.max(q));
+        let mut n = 0;
+        for i in 0..80 {
+            for j in 0..48 {
+                let (x, y) = ((i as f32 + 0.5) / 40.0 - 1.0, 1.0 - (j as f32 + 0.5) / 24.0);
+                let way = ahead + right * (x * half * ASPECT) + up * (y * half);
+                let (a, b) = ((lo - eye) / way, (hi - eye) / way);
+                let (near, far) = (a.min(b).max_element().max(0.0), a.max(b).min_element());
+                n += usize::from(near <= far);
+            }
+        }
+        n as f32 / (80.0 * 48.0)
+    }
+    /// The whole house in view, as F frames it.
+    fn home(built: Built) -> Orbit {
+        let p = built_pose(built, ORIGIN);
+        let mut o = Orbit::new();
+        (o.target, o.yaw, o.pitch, o.distance, o.wish, o.home) = (p.target, p.yaw, p.pitch, p.distance, p.pitch, (p.target, p.distance));
+        o
+    }
+    /// The wheel turned in a notch at a time, 80 of them, at a place: the view after each.
+    fn dive(o: &mut Orbit, house: &(Vec<Placement>, Built), place: Vec3, through: bool) -> Vec<Orbit> {
+        let start = seen(o, place).expect("the place is before the eye");
+        let mut path = Vec::new();
+        for i in 0..80 {
+            let (eye, was) = (eye_of(o), o.distance);
+            let held = held_at(&house.0, Some(house.1), ORIGIN, place, eye, through);
+            let part = held_notch(o, &held, place, 1.0, true, ASPECT);
+            assert!((0.0..=1.0).contains(&part), "{part} of a notch");
+            if part > 0.0 {
+                notch(o, place, part, true);
+            }
+            // No view jumps: a notch closes no more than a tenth, never goes back, and the place stays under the pointer (3 dots of 1,600).
+            assert!(o.distance <= was + 1e-4 && o.distance >= was * NOTCH - 1e-3, "notch {i}: {was} ft to {} ft", o.distance);
+            let now = seen(o, place).expect("the place is before the eye");
+            assert!((now - start).length() * 1600.0 < 3.0, "notch {i}: the place is {} dots from the pointer", (now - start).length() * 1600.0);
+            let mut p = Orbit::new();
+            (p.target, p.yaw, p.pitch, p.distance) = (o.target, o.yaw, o.pitch, o.distance);
+            path.push(p);
+        }
+        path
+    }
+    fn stopped(path: &[Orbit]) -> bool {
+        let (a, b) = (&path[path.len() - 10], &path[path.len() - 1]);
+        eye_of(a).distance(eye_of(b)) < 0.02
+    }
+
+    #[test]
+    fn a_dive_at_bare_ground_beside_the_house_stops_with_the_house_still_in_the_window() {
+        let house = house();
+        let mut o = home(house.1);
+        // 11.2 ft west of the house and 22.6 ft north of its south wall: the place navw's session h dives at.
+        let place = at(-11.2, 22.6, 0.0);
+        let path = dive(&mut o, &house, place, false);
+        for (i, o) in path.iter().enumerate() {
+            let eye = eye_of(o);
+            let nearest = [0.0, 40.0].iter().flat_map(|e| [0.0, 28.0].map(|n| (*e, n))).flat_map(|(e, n)| [0.0, 20.0].map(|u| at(e, n, u))).min_by(|a, b| a.distance(place).total_cmp(&b.distance(place))).unwrap();
+            println!("notch {}: {:.2} ft, tilt {:.1}, eye {:.2} up, covered {:.3}", i + 1, o.distance, o.pitch.to_degrees(), eye.y, covered(o, house.1));
+            assert!(eye.y > 0.1, "notch {i}: the eye is {} ft over the ground", eye.y);
+            assert!(in_window(o, nearest), "notch {i}: the corner of the house nearest the place is out of the window at {:.1} ft", o.distance);
+        }
+        // A sliver at the edge is an empty window: a tenth of it is house, at every step.
+        let least = path.iter().map(|o| covered(o, house.1)).fold(1.0, f32::min);
+        assert!(least >= 0.1, "the house is {:.1} percent of the window", least * 100.0);
+        assert!(stopped(&path), "the dive goes on");
+    }
+
+    /// The openings and the ends of the south wall's face (both storeys of it are one face), as lines of points half an inch or so apart.
+    fn edges_of_the_south_face(drawn: &[Placement]) -> Vec<Vec3> {
+        let mut out = Vec::new();
+        let mut side = |p: [f64; 2], q: [f64; 2]| out.extend((0..=200).map(|i| i as f64 / 200.0).map(|k| at(p[0] + (q[0] - p[0]) * k, -0.25, p[1] + (q[1] - p[1]) * k)));
+        for p in drawn {
+            if let Shape::Wall { a, b, base, holes, .. } = &p.shape {
+                if a[1].abs() < 0.3 && b[1].abs() < 0.3 && *base >= -0.1 {
+                    let way = if b[0] > a[0] { 1.0 } else { -1.0 };
+                    for (_, _, [from, to, sill, head]) in holes {
+                        let (l, r, s, h) = (a[0] + way * from, a[0] + way * to, base + sill, base + head);
+                        side([l, s], [r, s]);
+                        side([l, h], [r, h]);
+                        side([l, s], [l, h]);
+                        side([r, s], [r, h]);
+                    }
+                }
+            }
+        }
+        side([0.0, 0.0], [0.0, 19.0]);
+        side([40.0, 0.0], [40.0, 19.0]);
+        side([0.0, 0.0], [40.0, 0.0]);
+        out
+    }
+
+    #[test]
+    fn a_dive_at_a_walls_face_stops_with_its_edge_or_an_opening_still_in_the_window() {
+        let house = house();
+        let edges = edges_of_the_south_face(&house.0);
+        // 9.1 ft east, 11.3 ft up on the south wall (navw's session h), and two more places of the same face.
+        for (e, u) in [(9.1, 11.3), (30.0, 12.0), (1.0, 8.0)] {
+            let mut o = home(house.1);
+            let path = dive(&mut o, &house, at(e, -0.25, u), false);
+            for (i, o) in path.iter().enumerate() {
+                let n = edges.iter().filter(|p| in_window(o, **p)).count();
+                assert!(n > 0, "({e}, {u}) notch {i}: one flat face fills the window at {:.2} ft", o.distance);
+                assert!(eye_of(o).z > 14.25, "the eye is outside the wall");
+            }
+            println!("({e}, {u}): stops at {:.2} ft, {:.2} ft off the face", o.distance, eye_of(&o).z - 14.25);
+            assert!(stopped(&path), "the dive goes on");
+        }
+    }
+
+    #[test]
+    fn a_dive_at_a_receptacle_stops_with_it_half_the_window_high_and_its_wall_behind_it() {
+        let house = house();
+        // The kitchen receptacle, 3 in by 5 in, 3.4 ft up on the inside of the north wall, looked at from the kitchen, 8 ft off.
+        let place = at(8.0, 27.6, 3.6);
+        for through in [false, true] {
+        let mut o = Orbit::new();
+        (o.target, o.yaw, o.pitch, o.distance, o.wish, o.home) = (at(8.5, 27.6, 3.9), 0.0, 0.2, 8.0, 0.2, (Vec3::ZERO, 92.8));
+        let path = dive(&mut o, &house, place, through);
+        let high = |o: &Orbit| (seen(o, at(8.0, 27.6, 3.4)).unwrap().y - seen(o, at(8.0, 27.6, 3.8)).unwrap().y).abs();
+        println!("ends at {:.2} ft, the receptacle {:.3} of the window", o.distance, high(&o));
+        assert!(path.iter().all(|o| high(o) <= 0.5), "the receptacle is {:.2} of the window's height", high(&o));
+        assert!(high(&o) >= 1.0 / 3.0, "and still close enough to read: {:.2} of the window's height", high(&o));
+        // Its wall is behind it on both sides: places on the wall's face 5 in either way are in the window.
+        assert!(in_window(&o, at(8.0 - 5.0 / 12.0, 27.7, 3.6)) && in_window(&o, at(8.0 + 5.0 / 12.0, 27.7, 3.6)), "the wall it is on is in the window");
+        assert!(stopped(&path), "the dive goes on");
+        }
+    }
+
+    #[test]
+    fn with_see_through_on_the_wheel_still_goes_through_a_walls_face_to_eight_inches() {
+        let house = house();
+        let mut o = home(house.1);
+        dive(&mut o, &house, at(9.1, -0.25, 11.3), true);
+        assert_eq!(o.distance, MIN_DISTANCE);
+    }
+
+    #[test]
+    fn a_view_with_nothing_of_the_job_in_it_or_an_empty_job_is_not_held() {
+        let house = house();
+        let place = at(400.0, 400.0, 0.0);
+        let mut o = Orbit::new();
+        (o.target, o.yaw, o.pitch, o.distance) = (place, 0.0, 0.5, 60.0);
+        let empty = held_at(&[], None, ORIGIN, place, eye_of(&o), false);
+        assert_eq!(held_notch(&o, &empty, place, 1.0, true, ASPECT), 1.0);
+        // Turned away from the house by hand: the wheel is not dead.
+        o.yaw = std::f32::consts::PI * 1.25;
+        assert_eq!(covered(&o, house.1), 0.0);
+        let held = held_at(&house.0, Some(house.1), ORIGIN, place, eye_of(&o), false);
+        assert_eq!(held_notch(&o, &held, place, 1.0, true, ASPECT), 1.0);
+    }
+
+    #[test]
+    fn going_back_out_is_never_held_and_the_first_notch_of_a_dive_is_whole() {
+        let house = house();
+        let mut o = home(house.1);
+        for place in [at(-11.2, 22.6, 0.0), at(9.1, -0.25, 11.3), at(20.0, -30.0, 0.0)] {
+            let held = held_at(&house.0, Some(house.1), ORIGIN, place, eye_of(&o), false);
+            assert_eq!(held_notch(&o, &held, place, 1.0, true, ASPECT), 1.0);
+            assert_eq!(held_notch(&o, &held, place, -1.0, true, ASPECT), -1.0);
+        }
+        let place = at(-11.2, 22.6, 0.0);
+        dive(&mut o, &house, place, false);
+        let held = held_at(&house.0, Some(house.1), ORIGIN, place, eye_of(&o), false);
+        assert_eq!(held_notch(&o, &held, place, -3.0, true, ASPECT), -3.0);
     }
 }
