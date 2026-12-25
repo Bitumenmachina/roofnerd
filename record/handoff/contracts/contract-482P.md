@@ -31,8 +31,10 @@ assembled sample and a small job the script makes:
 8. The homeowner's page and the printed proposal: the count of things
    the price rests on is of things with dollars, and those with no
    dollars yet are counted apart; a thing drawn and not priced with
-   nothing to choose is not under "Yours to decide"; the firm's name
-   is on it where the job has one.
+   nothing to choose is not under "Yours to decide". (The firm's name
+   is left out: the job holds none; owed with the job's parties.
+   Amended 2026-12-25 on the builder's question; `owner.rs` may be
+   touched for this point.)
 9. An empty job's PM page says "Nothing yet".
 
 Open the pages in the installed Chromium at 1440 and 390 wide and read

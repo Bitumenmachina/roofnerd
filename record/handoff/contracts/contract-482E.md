@@ -19,7 +19,10 @@ price's and its thing's; a thing is the worst of where it is and what
 size it is. Every printing reads it: `estimate`, the CSV, the workbook,
 the three lenses, the bid request, the pages. No printing works a mark
 out for itself; where one does today, it is brought to the function.
-No dollar moves anywhere: if one does, stop and tell the lead.
+No price, amount, quantity or total moves anywhere: if one does, stop
+and tell the lead. (The dollars a total says rest on something
+assumed are a statement of the marks and follow them: ruled on the
+builder's question, listed old and new.)
 
 **Checks first, red first**, `demos/linesure.md` and `.sh`, figures by
 hand, from an empty job on the command line:
@@ -31,8 +34,11 @@ hand, from an empty job on the command line:
    is unmarked on a thing the architect's page marks Assumed or
    Unknown (count them: 0), and every dollar total is what it was.
 3. A head: a sub's request with every row Known says so; with one row
-   on a thing to verify it does not say "All Known", that row is
-   marked, and what to verify is on it.
+   on a thing with something still to verify it does not say "All
+   Known": that row carries what is to verify in its Note, in the
+   list to verify's own words, and its mark is the rule's (a Known
+   quantity on a Known thing stays Known, on the request as on the
+   estimate). Amended 2026-12-25 on the builder's question.
 4. A line of 0 LF is not on the yard's list or a sub's request and is
    counted under it.
 5. The list to verify says "which way it faces".
