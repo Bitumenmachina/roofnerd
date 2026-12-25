@@ -372,6 +372,9 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
             fills.insert(*filling, *hole);
         }
     }
+    // The holes a door or a window came in for, and where each stands on its wall, in feet: along, then up.
+    let mut filled: HashSet<u64> = HashSet::new();
+    let mut taken: HashMap<u64, Vec<[f64; 4]>> = HashMap::new();
     for (id, e) in of(&["IFCDOOR", "IFCDOORSTANDARDCASE", "IFCWINDOW", "IFCWINDOWSTANDARDCASE"]) {
         let kind = if e.name.starts_with("IFCDOOR") { Kind::Door } else { Kind::Window };
         if only_runs {
@@ -401,7 +404,14 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
         match done {
             Ok(path) => {
                 keep_name(job, &path, &r.name(e), id);
-                made(if kind == Kind::Door { "doors" } else { "windows" })
+                made(if kind == Kind::Door { "doors" } else { "windows" });
+                if let Some(hole) = fills.get(&id) {
+                    filled.insert(*hole);
+                    if let Some(wall) = hole_in.get(hole) {
+                        let (mid, half) = (along * k, width * k / 2.0);
+                        taken.entry(*wall).or_default().push([mid - half, mid + half, sill * k, (sill + height) * k]);
+                    }
+                }
             }
             Err(why) => leave(&e.name, &why),
         }
@@ -411,47 +421,88 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
             out.notes.push(format!("a mark on {path} was not put on it: {why}"));
         }
     }
-    // A hole with nothing in it (a cased opening; call 461 point 1). The program holds an opening in a wall as a door or a window
-    // and as nothing else, and a door that is not there would be counted and priced, so it is not cut: what the wall's net area is
-    // over by is worked and said, in the reply and on the wall itself.
-    let mut open_holes: BTreeMap<u64, Vec<(&str, Hole)>> = BTreeMap::new();
+    // A hole with nothing in it is an opening with no leaf (call 463, contract 461A2): a rectangle square to its wall comes in
+    // as one, Assumed and sourced to the file. One that is not (round, a shape not read, past an end or over the top of its
+    // wall, over another opening) is not cut, and the wall says by how much its net area is over. So is a hole whose door or
+    // window did not come in, the door or window being said left out already.
+    let mut uncut: BTreeMap<u64, Vec<(&str, Hole, bool)>> = BTreeMap::new();
     for (id, e) in of(&["IFCOPENINGELEMENT", "IFCOPENINGSTANDARDCASE"]) {
-        if !fills.values().any(|hole| *hole == id) {
-            if only_runs {
+        if filled.contains(&id) {
+            continue;
+        }
+        let empty = !fills.values().any(|hole| *hole == id);
+        if only_runs {
+            if empty {
                 *na.entry("holes in walls").or_insert(0) += 1;
-                continue;
             }
-            match hole_in.get(&id).and_then(|wall| wall_bodies.get(wall).map(|body| (*wall, body))) {
-                Some((wall, body)) => open_holes.entry(wall).or_default().push((&e.name, r.hole(e, body))),
-                None => leave(&e.name, "a hole with no door or window in it: this program cuts a wall only for one of those, and a floor for nothing yet"),
+            continue;
+        }
+        let Some((wall, body)) = hole_in.get(&id).and_then(|wall| wall_bodies.get(wall).map(|body| (*wall, body))) else {
+            if empty {
+                leave(&e.name, "a hole with no door or window in it, in nothing this program cuts: a floor, a roof, or a wall that did not come in");
+            }
+            continue;
+        };
+        let hole = r.hole(e, body);
+        let fits = |[s0, s1, z0, z1]: [f64; 4]| {
+            let near = buildos_world::check::FIT_TOLERANCE_FT / k;
+            let rect = [s0 * k, s1 * k, z0.max(0.0) * k, z1 * k];
+            let lies_over = taken.get(&wall).is_some_and(|others| others.iter().any(|o| rect[0] < o[1] - 0.001 && o[0] + 0.001 < rect[1] && rect[2] < o[3] - 0.001 && o[2] + 0.001 < rect[3]));
+            (s0 >= -near && s1 <= body.length + near && z1 <= body.depth + near && z1 > z0.max(0.0) && s1 > s0 && !lies_over).then_some(rect)
+        };
+        let rect = match &hole {
+            Hole::Takes(_, Some(rect)) if empty => fits(*rect),
+            _ => None,
+        };
+        if let Some([from_at, to_at, foot, head]) = rect {
+            let source = from(e, id);
+            let entered = Entered { status: how.status, source: &source };
+            let size = |x: f64| format!("{} in", tidy(x * 12.0));
+            let done = ed::opening_type_for(job, Kind::Opening, &size(to_at - from_at), &size(head - foot), entered)
+                .and_then(|t| ed::opening(job, &wall_of[&wall].0, Kind::Opening, &t, ed::OnWall::Offset(&feet((from_at + to_at) / 2.0)), &feet(foot), entered))
+                .and_then(|path| marks(job, &path, id, &source, Kind::Opening).map(|()| path));
+            match done {
+                Ok(path) => {
+                    keep_name(job, &path, &r.name(e), id);
+                    made("openings");
+                    taken.entry(wall).or_default().push([from_at, to_at, foot, head]);
+                    continue;
+                }
+                Err(why) => leave(&e.name, &why),
             }
         }
+        uncut.entry(wall).or_default().push((&e.name, hole, empty));
     }
     let mut walls_over = 0usize;
-    for (wall, holes) in open_holes {
+    for (wall, holes) in uncut {
         let path = &wall_of[&wall].0;
         let w = job.find(path).ok_or("the new wall is not there")?;
         let called = job.world.get::<buildos_world::Node>(w).map(|n| n.name.clone()).unwrap_or_default();
-        let open = holes.iter().filter(|(_, hole)| !matches!(hole, Hole::Recess)).count();
+        let open = holes.iter().filter(|(_, hole, _)| !matches!(hole, Hole::Recess)).count();
         // One hole whose shape is not read, and the whole of what the wall is over by is not known.
-        let not_read = holes.iter().find_map(|(_, hole)| if let Hole::NotRead(why) = hole { Some(why.clone()) } else { None });
-        let area: f64 = holes.iter().map(|(_, hole)| if let Hole::Takes(area) = hole { area * k * k } else { 0.0 }).sum();
+        let not_read = holes.iter().find_map(|(_, hole, _)| if let Hole::NotRead(why) = hole { Some(why.clone()) } else { None });
+        let area: f64 = holes.iter().map(|(_, hole, _)| if let Hole::Takes(area, _) = hole { area * k * k } else { 0.0 }).sum();
         let over = if not_read.is_some() { "an area not known".to_string() } else { format!("{area:.2} SF") };
-        for (class, hole) in &holes {
+        for (class, hole, empty) in &holes {
+            if !empty {
+                continue;
+            }
             match hole {
                 Hole::Recess => leave(class, &format!("a recess in \"{called}\", not through it: the wall's net area is not changed by it")),
                 _ => leave(class, &format!("no door or window in it, and it is not cut here: the net area of \"{called}\" is over by {over}{}{}", not_read.as_ref().map(|why| format!(" ({why})")).unwrap_or_default(), if open > 1 { ", all such openings in it together" } else { "" })),
             }
         }
         if open > 0 {
-            walls_over += 1;
+            if holes.iter().any(|(_, hole, empty)| *empty && !matches!(hole, Hole::Recess)) {
+                walls_over += 1;
+            }
             let mut wall = job.world.get::<Wall>(w).cloned().ok_or("the new wall has no line")?;
-            wall.line.source = format!("{}; {} in it in the model {} not cut here: its net area is over by {over}", wall.line.source, if open == 1 { "an opening".to_string() } else { format!("{open} openings") }, if open == 1 { "is" } else { "are" });
+            wall.line.source = format!("{}; {} in it in the model {}{}{over}", wall.line.source, if open == 1 { "an opening".to_string() } else { format!("{open} openings") }, if open == 1 { "is" } else { "are" }, buildos_world::components::NOT_CUT_SAID);
             job.put(path, wall)?;
         }
     }
     if walls_over > 0 {
-        out.notes.push(format!("{walls_over} wall{} an opening in the model with no door or window in it (a cased opening): it is not cut here, so {} net area is over by it. Each says by how much", if walls_over == 1 { " has" } else { "s have" }, if walls_over == 1 { "its" } else { "each one's" }));
+        out.notes.push(format!("{walls_over} wall{} an opening in the model with no door or window in it that is not cut here, so {} net area is over by it. Each says by how much", if walls_over == 1 { " has" } else { "s have" }, if walls_over == 1 { "its" } else { "each one's" }));
     }
     // ---- The program's own roof (call 197, point 4). A roof this program wrote carries a list of
     // what is needed to make it again, `BuildOS_Roof`: its outline round the eaves, what each edge

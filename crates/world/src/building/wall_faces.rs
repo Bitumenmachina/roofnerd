@@ -103,8 +103,9 @@ pub fn wall_face(job: &mut Job, storey: &str, wall: &str, room: &str) -> Result<
     let mut q = job.world.query::<(&Node, &Kind, &Opening)>();
     let mut mine: Vec<(String, f64, f64, u64)> = Vec::new();
     for (node, kind, o) in q.iter(&job.world) {
-        if *kind == Kind::Door && node.parent.as_deref() == Some(wall) && !gone.contains(&node.path) {
-            if let Some([from, to, _, _]) = hole_of(&tree, &node.path, o).0.span {
+        // A door, and an opening that goes to the floor, leave no face to set a thing against.
+        if matches!(*kind, Kind::Door | Kind::Opening) && node.parent.as_deref() == Some(wall) && !gone.contains(&node.path) {
+            if let Some([from, to, _, _]) = hole_of(&tree, &node.path, o).0.span.filter(|s| *kind == Kind::Door || s[2] <= tol) {
                 mine.push((node.path.clone(), from, to, path_number(&node.path)));
             }
         }
@@ -114,8 +115,8 @@ pub fn wall_face(job: &mut Job, storey: &str, wall: &str, room: &str) -> Result<
     let mut windows: Vec<(String, String, f64, f64, f64, f64, u64)> = Vec::new();
     let mut q = job.world.query::<(&Node, &Kind, &Opening)>();
     for (node, kind, o) in q.iter(&job.world) {
-        if *kind == Kind::Window && node.parent.as_deref() == Some(wall) && !gone.contains(&node.path) {
-            if let Some([from, to, sill, head]) = hole_of(&tree, &node.path, o).0.span {
+        if matches!(*kind, Kind::Window | Kind::Opening) && node.parent.as_deref() == Some(wall) && !gone.contains(&node.path) {
+            if let Some([from, to, sill, head]) = hole_of(&tree, &node.path, o).0.span.filter(|s| *kind == Kind::Window || s[2] > tol) {
                 windows.push((node.path.clone(), tree.called(&node.path), from, to, sill, head, path_number(&node.path)));
             }
         }

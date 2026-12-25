@@ -214,8 +214,8 @@ pub(super) fn with_a_way_on(why: String, bring: Bring, alone: Option<String>) ->
 }
 
 /// What not asked for is called, as a builder says it, for one and for more: ("walls", "wall").
-pub(super) const NOT_ASKED_WORDS: [(&str, &str); 11] = [
-    ("walls", "wall"), ("floors", "floor"), ("roofs", "roof"), ("footings", "footing"), ("doors", "door"), ("windows", "window"), ("rooms", "room"),
+pub(super) const NOT_ASKED_WORDS: [(&str, &str); 12] = [
+    ("walls", "wall"), ("floors", "floor"), ("roofs", "roof"), ("footings", "footing"), ("doors", "door"), ("windows", "window"), ("openings", "opening"), ("rooms", "room"),
     ("beams", "beam"), ("posts", "post"), ("furnishings", "furnishing"), ("holes in walls", "hole in a wall"),
 ];
 

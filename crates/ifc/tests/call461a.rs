@@ -372,17 +372,18 @@ fn an_opening_with_nothing_in_it_is_said_by_what_its_wall_is_over() {
     let (mut job, b) = brought(t);
     let said = b.left_out_said();
     let has = |line: &str| assert!(said.iter().any(|l| l == line), "not said: {line}\n{said:#?}");
-    has("1 opening: no door or window in it, and it is not cut here: the net area of \"W1\" is over by 22.60 SF");
-    has("2 openings: no door or window in it, and it is not cut here: the net area of \"W4\" is over by 45.21 SF, all such openings in it together");
+    assert_eq!(b.made.get("openings"), Some(&3), "{:?}", b.made);
+    assert!(!said.iter().any(|l| l.contains("\"W1\"") || l.contains("\"W4\"")), "{said:#?}");
     has("1 opening: a recess in \"W5\", not through it: the wall's net area is not changed by it");
     has("1 opening: no door or window in it, and it is not cut here: the net area of \"W8\" is over by 32.29 SF");
     assert_eq!(b.made.get("doors"), Some(&1), "a cased opening is no door");
-    assert!(b.notes.iter().any(|n| n.starts_with("3 walls have an opening in the model with no door or window in it")), "{:?}", b.notes);
-    // The takeoff carries it too: the wall says so where its line came from. The net area by hand is 302.573 less 22.604, 279.969.
+    assert!(b.notes.iter().any(|n| n.starts_with("1 wall has an opening in the model with no door or window in it")), "{:?}", b.notes);
+    // Net by hand: wall 1, 302.573 less the opening's 22.604; wall 4, 322.917 less two, 45.208. Wall 8's is still over.
     let walls = walls_of(&mut job);
-    assert!(near(walls[0].2[3], 302.573, 0.01), "{:?}", walls[0]);
-    assert!(walls[0].3.ends_with("; an opening in it in the model is not cut here: its net area is over by 22.60 SF"), "{}", walls[0].3);
-    assert!(!walls[1].3.contains("not cut here") && !walls[4].3.contains("not cut here"), "{walls:?}");
+    assert!(near(walls[0].2[3], 279.969, 0.01), "{:?}", walls[0]);
+    assert!(near(walls[3].2[3], 277.709, 0.01), "{:?}", walls[3]);
+    assert!(walls[7].3.ends_with("; an opening in it in the model is not cut here: its net area is over by 32.29 SF"), "{}", walls[7].3);
+    assert!([0, 1, 3, 4].iter().all(|i| !walls[*i].3.contains("not cut here")), "{walls:?}");
 }
 
 #[test]
@@ -398,4 +399,66 @@ fn an_opening_whose_shape_is_not_read_says_so_and_guesses_no_area() {
     assert!(said.iter().any(|l| l == "1 opening: no door or window in it, and it is not cut here: the net area of \"W4\" is over by an area not known (its body is a mesh)"), "{said:#?}");
     let walls = walls_of(&mut job);
     assert!(walls[3].3.ends_with("; an opening in it in the model is not cut here: its net area is over by an area not known"), "{}", walls[3].3);
+}
+
+/// The net figure of a wall by name: its value, its status and what is said of it.
+fn net_of(job: &mut Job, name: &str) -> (f64, Status, String) {
+    let mut q = job.world.query::<(&Node, &building::Wall, &Measure)>();
+    let d = q.iter(&job.world).find(|(n, ..)| n.name == name).map(|(_, _, m)| m.0["net_area"].clone()).unwrap();
+    (d.value.unwrap(), d.status, d.note)
+}
+
+#[test]
+fn a_hole_left_uncut_is_said_on_the_walls_own_figures() {
+    // Wall 2 has a 1 x 4 m hole from the floor, over the 3 m wall: not cut. Wall 6 a window with no size given: not brought in.
+    let (mut t, walls) = eight(Drawn::Rectangle);
+    t.hole(walls[1], 1000.0, 0.0, 1000.0, 4000.0, "OPENING");
+    let (hole, place) = t.hole(walls[5], 4000.0, 900.0, 1200.0, 1500.0, "OPENING");
+    let at = t.place(Some(place), [0.0; 3], 0.0);
+    let n = t.add(&format!("IFCWINDOW('n9',$,'N9',$,$,#{at},$,$,$,$,$,$,$)"));
+    t.add(&format!("IFCRELFILLSELEMENT('f9',$,$,$,#{hole},#{n})"));
+    let (mut job, b) = brought(t);
+    let said = b.left_out_said();
+    assert!(said.iter().any(|l| l == "1 window: the model does not give its width and its height"), "{said:#?}");
+    let (net, status, note) = net_of(&mut job, "W6");
+    assert!(near(net, 322.917, 0.01), "{net}");
+    assert_eq!((status, note.as_str()), (Status::Assumed, "an opening in it in the model is not cut here: its net area is over by 19.38 SF"));
+    let (_, status, note) = net_of(&mut job, "W2");
+    assert_eq!((status, note.as_str()), (Status::Assumed, "an opening in it in the model is not cut here: its net area is over by 32.29 SF"));
+}
+
+#[test]
+fn an_opening_goes_out_with_nothing_in_it_and_comes_back() {
+    let (mut t, walls) = eight(Drawn::Rectangle);
+    t.hole(walls[3], 2000.0, 0.0, 1000.0, 2100.0, "OPENING");
+    t.hole(walls[3], 6000.0, 0.0, 1000.0, 2100.0, "OPENING");
+    let (mut job, b) = brought(t);
+    assert_eq!((b.made.get("openings"), b.made.get("doors"), b.made.get("windows")), (Some(&2), Some(&1), Some(&2)), "{:?}", b.left_out);
+    let out = buildos_ifc::write::export(&mut job, "out.ifc", "2000-01-01T00:00:00").unwrap();
+    let text = out.text.clone();
+    let count = |class: &str| text.lines().filter(|l| l.contains(&format!("={class}("))).count();
+    assert_eq!((count("IFCOPENINGELEMENT"), count("IFCRELFILLSELEMENT"), count("IFCDOOR"), count("IFCWINDOW")), (5, 3, 1, 2));
+    let mut back = Job::new("back (not a real job)", "test", "test");
+    let b = import(&mut back, out.text.as_bytes(), "out.ifc", HOW).unwrap();
+    back.derive();
+    assert_eq!((b.made.get("openings"), b.made.get("doors"), b.made.get("windows")), (Some(&2), Some(&1), Some(&2)), "{:?}", b.left_out);
+    assert!(near(net_of(&mut back, "W4").0, 277.709, 0.01));
+}
+
+#[test]
+fn a_walls_axis_drawn_as_an_indexed_polycurve_is_read_as_a_polyline_is() {
+    // A body 10 m long whose axis is 9 m, its middle half a meter in from each end: the axis is the wall, 29.528 ft.
+    for indexed in [false, true] {
+        let (mut t, at) = started();
+        let profile = t.profile(Drawn::Rectangle, 10000.0, 200.0);
+        let body = t.body(profile, 3000.0, [0.0; 3], "(0.,0.,1.)", "(1.,0.,0.)");
+        let line = if indexed { t.indexed(&[[500.0, 0.0], [9500.0, 0.0]], "$") } else { t.polyline(&[[500.0, 0.0], [9500.0, 0.0]]) };
+        let axis = t.add(&format!("IFCSHAPEREPRESENTATION($,'Axis','Curve2D',(#{line}))"));
+        // `shape` adds the body's representation and then the shape that holds it: the representation is the one before.
+        let shape = t.add(&format!("IFCPRODUCTDEFINITIONSHAPE($,$,(#{axis},#{}))", body - 1));
+        t.wall(at, "W", [0.0, 0.0], 0.0, shape);
+        let (mut job, b) = brought(t);
+        assert_eq!(b.made.get("walls"), Some(&1), "{:?}", b.left_out);
+        assert!(near(walls_of(&mut job)[0].2[0], 9.0 / 0.3048, 0.001), "indexed {indexed}: {:?}", walls_of(&mut job)[0]);
+    }
 }

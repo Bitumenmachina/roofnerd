@@ -994,7 +994,7 @@ pub fn check_opening_type(path: &str, kind: Kind, t: &OpeningType) -> Result<(),
         return Err(format!("{path}: {kind:#} cannot carry an opening type; only a type can"));
     }
     if !t.category.is_opening() {
-        return Err(format!("{path} opening type: is for a {:?}; an opening type is for a Door or a Window", t.category));
+        return Err(format!("{path} opening type: is for a {:?}; an opening type is for a Door, a Window or an Opening", t.category));
     }
     check_priced_as(&format!("{path} opening type"), &t.priced_as)?;
     positive(&format!("{path} opening width"), &t.width, false)?;
@@ -1051,7 +1051,7 @@ pub fn check_wall(path: &str, kind: Kind, w: &Wall) -> Result<(), String> {
 
 pub fn check_opening(path: &str, kind: Kind, o: &Opening) -> Result<(), String> {
     if !kind.is_opening() {
-        return Err(format!("{path}: {kind:#} cannot carry an opening; only a door or a window can"));
+        return Err(format!("{path}: {kind:#} cannot carry an opening; only a door, a window or an opening can"));
     }
     type_ref(&format!("{path} opening type"), &o.type_name)?;
     positive(&format!("{path} offset along the wall"), &o.offset, true)?;

@@ -867,7 +867,7 @@ pub fn dress(job: &mut Job) -> Dress {
                                 building::Shape::Wall { a, b, thickness, holes, .. } => {
                                     let l = (b[0] - a[0]).hypot(b[1] - a[1]).max(1e-9);
                                     let u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
-                                    holes.iter().filter(|h| h.1 == Kind::Door).map(|h| ([a[0] + u[0] * h.2[0], a[1] + u[1] * h.2[0]], [a[0] + u[0] * h.2[1], a[1] + u[1] * h.2[1]], thickness / 2.0 + 0.1)).collect::<Vec<_>>()
+                                    holes.iter().filter(|h| h.1 == Kind::Door || (h.1 == Kind::Opening && h.2[2] <= 0.01)).map(|h| ([a[0] + u[0] * h.2[0], a[1] + u[1] * h.2[0]], [a[0] + u[0] * h.2[1], a[1] + u[1] * h.2[1]], thickness / 2.0 + 0.1)).collect::<Vec<_>>()
                                 }
                                 _ => Vec::new(),
                             })

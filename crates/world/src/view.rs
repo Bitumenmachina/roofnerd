@@ -1222,7 +1222,29 @@ pub fn nothing_priced_on(w: &bevy_ecs::world::World, e: bevy_ecs::entity::Entity
 
 /// Whether a thing of this kind could carry a price: it has a figure to be bought by, or is bought by the each.
 fn could_be_priced(kind: Kind) -> bool {
-    kind.priced_by().is_some() || matches!(kind, Kind::Door | Kind::Window | Kind::Fitting | Kind::Fixture | Kind::Furnishing | Kind::Equipment)
+    kind.priced_by().is_some() || matches!(kind, Kind::Door | Kind::Window | Kind::Opening | Kind::Fitting | Kind::Fixture | Kind::Furnishing | Kind::Equipment)
+}
+
+/// The word a thing is shown by. An opening with no leaf is a "cased opening" where casing is priced on it (a line that is on,
+/// in the work, and names `casing_length` or says casing) and an "opening" where it is not; anything else is its kind's word.
+pub fn kind_word(w: &bevy_ecs::world::World, e: bevy_ecs::entity::Entity, kind: Kind) -> &'static str {
+    if kind != Kind::Opening {
+        return kind.said();
+    }
+    let cased = w.get::<Cost>(e).is_some_and(|c| {
+        c.lines.iter().any(|l| !l.off && !crate::finish::not_in_the_work(&l.description) && (names_any(l, &[crate::trim::CASING_LENGTH]) || l.description.to_lowercase().split(|c: char| !c.is_alphanumeric()).any(|w| w == "casing" || w == "cased")))
+    });
+    if cased {
+        "cased opening"
+    } else {
+        "opening"
+    }
+}
+
+/// The word the thing at `path` is shown by (`kind_word`). None where the job has no such thing.
+pub fn called(job: &mut Job, path: &str) -> Option<&'static str> {
+    let e = job.find(path)?;
+    Some(kind_word(&job.world, e, *job.world.get::<Kind>(e)?))
 }
 
 /// Whether a cost line names one of these figures of its thing.
@@ -1278,7 +1300,7 @@ pub fn not_priced_groups(job: &mut Job) -> Vec<NotPricedGroup> {
     let mut out: Vec<NotPricedGroup> = Vec::new();
     for (e, kind) in things {
         let w = &job.world;
-        let typed = matches!(kind, Kind::Wall | Kind::Footing | Kind::Door | Kind::Window | Kind::Floor);
+        let typed = matches!(kind, Kind::Wall | Kind::Footing | Kind::Door | Kind::Window | Kind::Opening | Kind::Floor);
         let named: Option<Option<String>> = if typed {
             Some(w.get::<crate::Wall>(e).map(|x| x.type_name.value.clone()).or_else(|| w.get::<crate::Opening>(e).map(|x| x.type_name.value.clone())).or_else(|| w.get::<crate::Floor>(e).map(|x| x.type_name.value.clone())).flatten())
         } else {

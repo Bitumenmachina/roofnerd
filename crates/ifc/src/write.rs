@@ -89,6 +89,7 @@ fn base_quantities(kind: Kind) -> Option<(&'static str, &'static [(&'static str,
         Kind::RoofPlane => ("Qto_SlabBaseQuantities", &[("GrossArea", "surface_area", Q::Area)]),
         Kind::Door => ("Qto_DoorBaseQuantities", &[("Width", "width", Q::Length), ("Height", "height", Q::Length), ("Area", "opening_area", Q::Area)]),
         Kind::Window => ("Qto_WindowBaseQuantities", &[("Width", "width", Q::Length), ("Height", "height", Q::Length), ("Area", "opening_area", Q::Area)]),
+        Kind::Opening => ("Qto_OpeningElementBaseQuantities", &[("Width", "width", Q::Length), ("Height", "height", Q::Length), ("Area", "opening_area", Q::Area)]),
         Kind::Room => ("Qto_SpaceBaseQuantities", &[("NetFloorArea", "floor_area", Q::Area), ("GrossFloorArea", "gross_area", Q::Area), ("NetPerimeter", "perimeter", Q::Length)]),
         _ => return None,
     })
@@ -518,8 +519,18 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
                     }
                     let hole_at = o.placed(Some(at), [*from, 0.0, *sill], up, [1.0, 0.0, 0.0]);
                     let hole_body = o.pushed_rect([wide / 2.0, 0.0], wide, *thickness, high);
-                    let hole = o.add(format!("IFCOPENINGELEMENT({},$,$,$,$,#{hole_at},#{hole_body},$,.OPENING.)", o.id(&format!("{path} hole"))));
+                    // An opening with no leaf is the thing itself, under its own name, and nothing fills it (contract 461A2).
+                    let (guid, hole_name) = match kind {
+                        Kind::Opening => (o.id(path), name_or_none(names.get(path).map(String::as_str).unwrap_or(""))),
+                        _ => (o.id(&format!("{path} hole")), "$".to_string()),
+                    };
+                    let hole = o.add(format!("IFCOPENINGELEMENT({guid},$,{hole_name},$,$,#{hole_at},#{hole_body},$,.OPENING.)"));
                     o.add(format!("IFCRELVOIDSELEMENT({},$,$,$,#{wall},#{hole})", o.id(&format!("{path} cuts"))));
+                    if *kind == Kind::Opening {
+                        count("openings");
+                        written.push((path.clone(), hole));
+                        continue;
+                    }
                     let in_at = o.placed(Some(at), [*from, 0.0, *sill], up, [1.0, 0.0, 0.0]);
                     let in_body = o.pushed_rect([wide / 2.0, 0.0], wide, *thickness, high);
                     let called = name_or_none(names.get(path).map(String::as_str).unwrap_or(""));

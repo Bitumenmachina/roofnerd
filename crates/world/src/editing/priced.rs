@@ -10,8 +10,8 @@ use super::*;
 use crate::components::{priced_by_kind, PricedAs};
 
 /// Every kind of thing, for reading a kind a person types ("roof planes", "eaves").
-const KINDS: [Kind; 38] = [
-    Kind::Job, Kind::Roof, Kind::RoofPlane, Kind::LowSlopeArea, Kind::Eave, Kind::Rake, Kind::Ridge, Kind::Hip, Kind::Valley, Kind::Headwall, Kind::PitchBreak, Kind::Parapet, Kind::Condition, Kind::Storey, Kind::Wall, Kind::Door, Kind::Window, Kind::Floor, Kind::Footing, Kind::Beam, Kind::Post, Kind::PadFooting, Kind::System, Kind::Duct, Kind::Pipe, Kind::Conduit, Kind::Cable, Kind::Equipment, Kind::Fixture, Kind::Furnishing, Kind::Type,
+const KINDS: [Kind; 39] = [
+    Kind::Job, Kind::Roof, Kind::RoofPlane, Kind::LowSlopeArea, Kind::Eave, Kind::Rake, Kind::Ridge, Kind::Hip, Kind::Valley, Kind::Headwall, Kind::PitchBreak, Kind::Parapet, Kind::Condition, Kind::Storey, Kind::Wall, Kind::Door, Kind::Window, Kind::Opening, Kind::Floor, Kind::Footing, Kind::Beam, Kind::Post, Kind::PadFooting, Kind::System, Kind::Duct, Kind::Pipe, Kind::Conduit, Kind::Cable, Kind::Equipment, Kind::Fixture, Kind::Furnishing, Kind::Type,
     Kind::Fitting, Kind::Room, Kind::RoomLine, Kind::Material, Kind::Drawing, Kind::Prior, Kind::Bid,
 ];
 
@@ -313,7 +313,7 @@ fn rule_for(job: &mut Job, thing: &str) -> Option<(PricedBy, String, String)> {
     let kind = *job.world.get::<Kind>(e)?;
     let typed = job.world.get::<Wall>(e).map(|w| w.type_name.value.clone()).or_else(|| job.world.get::<Opening>(e).map(|o| o.type_name.value.clone())).or_else(|| job.world.get::<crate::Floor>(e).map(|f| f.type_name.value.clone()));
     match typed {
-        Some(Some(t)) if matches!(kind, Kind::Wall | Kind::Footing | Kind::Door | Kind::Window | Kind::Floor) => {
+        Some(Some(t)) if matches!(kind, Kind::Wall | Kind::Footing | Kind::Door | Kind::Window | Kind::Opening | Kind::Floor) => {
             let (said, name) = type_rule(job, &t)?;
             Some((PricedBy::Type(t), name, said?))
         }
@@ -406,7 +406,7 @@ pub fn kind_priced_as(job: &mut Job, kind: Kind, assembly: Option<&str>) -> Resu
 
 /// Why a kind cannot be priced by kind, naming its types where it has them.
 fn not_by_kind(job: &mut Job, kind: Kind) -> String {
-    let typed = matches!(kind, Kind::Wall | Kind::Footing | Kind::Floor | Kind::Door | Kind::Window);
+    let typed = matches!(kind, Kind::Wall | Kind::Footing | Kind::Floor | Kind::Door | Kind::Window | Kind::Opening);
     if typed {
         let mut types: Vec<String> = {
             let mut q = job.world.query::<(&Node, Option<&WallType>, Option<&crate::FloorType>, Option<&OpeningType>)>();

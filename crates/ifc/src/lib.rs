@@ -621,10 +621,11 @@ impl<'a> Reader<'a> {
             }
             for item in Reader::list(self.arg(rep, 3)) {
                 let Some((_, line)) = self.get(item) else { continue };
-                if line.name != "IFCPOLYLINE" {
-                    continue;
-                }
-                let points: Vec<P3> = Reader::list(self.arg(line, 0)).iter().filter_map(|p| self.triple(p)).collect();
+                let points: Vec<P3> = match line.name.as_str() {
+                    "IFCPOLYLINE" => Reader::list(self.arg(line, 0)).iter().filter_map(|p| self.triple(p)).collect(),
+                    "IFCINDEXEDPOLYCURVE" => self.indexed(line).unwrap_or_default().iter().map(|p| [p[0], p[1], 0.0]).collect(),
+                    _ => continue,
+                };
                 if let [p, q] = points.as_slice() {
                     let (p, q) = (frame.place([p[0], p[1], 0.0]), frame.place([q[0], q[1], 0.0]));
                     return Some([[p[0], p[1]], [q[0], q[1]]]);
@@ -792,8 +793,9 @@ impl<'a> Reader<'a> {
 
 /// What a hole in a wall that came in does to it.
 enum Hole {
-    /// It takes so much out of the wall's face, in the file's unit squared.
-    Takes(f64),
+    /// It takes so much out of the wall's face, in the file's unit squared; and where it is a rectangle square to the wall,
+    /// its two ends along the wall and its foot and head above the wall's base, in the file's unit.
+    Takes(f64, Option<[f64; 4]>),
     /// It does not go through the wall, and the wall's net area is what it is without it.
     Recess,
     /// Its shape is not one this reads: what it is.
@@ -886,7 +888,7 @@ impl<'a> Reader<'a> {
                 // Round, and pushed through the wall: read where all of it is in the wall.
                 let (s, z, _) = on_wall(frame.place([at[0], at[1], 0.0]));
                 let whole = s >= *radius && s + radius <= wall.length && z >= *radius && z + radius <= wall.depth;
-                return if whole { Hole::Takes(std::f64::consts::PI * radius * radius) } else { Hole::NotRead("it is round and runs past the wall".to_string()) };
+                return if whole { Hole::Takes(std::f64::consts::PI * radius * radius, None) } else { Hole::NotRead("it is round and runs past the wall".to_string()) };
             }
             Profile::Circle { .. } => return Hole::NotRead("it is round and is not pushed straight through the wall".to_string()),
         };
@@ -908,7 +910,10 @@ impl<'a> Reader<'a> {
             }
             vec![[s0, z0], [s1, z0], [s1, z1], [s0, z1]]
         };
-        Hole::Takes(area_in(&inside_of(&outline, [0.0, 0.0], [wall.length, wall.depth])))
+        // A rectangle is one the program can cut: its area is what its reaches along and up make.
+        let ((a, b), (c, d)) = (outline.iter().fold((f64::MAX, f64::MIN), |(lo, hi), p| (lo.min(p[0]), hi.max(p[0]))), outline.iter().fold((f64::MAX, f64::MIN), |(lo, hi), p| (lo.min(p[1]), hi.max(p[1]))));
+        let square = ((b - a) * (d - c) - area_in(&outline)).abs() <= (b - a) * (d - c) * 1.0e-3;
+        Hole::Takes(area_in(&inside_of(&outline, [0.0, 0.0], [wall.length, wall.depth])), square.then_some([a, b, c, d]))
     }
     /// A beam's body: a rectangle pushed straight along a level line, its sides level and plumb. Why not, where it is not (call 204,
     /// point 5): a beam here is one rectangular section, level, square to its length and not turned about it.

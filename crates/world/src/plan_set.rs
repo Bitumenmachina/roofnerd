@@ -124,6 +124,8 @@ pub struct DrawnWall {
 pub struct DrawnOpening {
     pub path: String,
     pub door: bool,
+    /// Neither a door nor a window: an opening with no leaf.
+    pub open: bool,
     pub wall: String,
     /// The gap in the wall, feet.
     pub gap: f64,
@@ -491,7 +493,7 @@ struct Layer {
     walls: Vec<(usize, Weight, Vec<V>, PlanWall)>,
     /// Openings: the wall (a place in `walls` above), its span, whether a door, its weight, and
     /// whether its place is Known.
-    openings: Vec<(usize, [f64; 2], bool, Weight, bool)>,
+    openings: Vec<(usize, [f64; 2], Option<bool>, Weight, bool)>,
     /// Which side of each wall is outward: a unit vector.
     outward: Vec<V>,
     /// Whether each wall is on the outside of the plan (one side of it indoors).
@@ -565,8 +567,8 @@ fn page_data(plan: &LevelPlan, show: Show, tol: f64, number: usize) -> (PlanPage
         // An opening is drawn in the weight its own mark gives it on this sheet.
         let weight = show.weight(o.place).unwrap_or(Weight::Heavy);
         places_drawn.push(o.place);
-        layer.openings.push((k, o.span, o.door, weight, o.status == Status::Known));
-        openings.push(DrawnOpening { path: o.path.clone(), door: o.door, wall: plan.walls[o.wall].path.clone(), gap: o.span[1] - o.span[0], weight });
+        layer.openings.push((k, o.span, (!o.open).then_some(o.door), weight, o.status == Status::Known));
+        openings.push(DrawnOpening { path: o.path.clone(), door: o.door, open: o.open, wall: plan.walls[o.wall].path.clone(), gap: o.span[1] - o.span[0], weight });
     }
     // Things set in place, drawn on the proposed plan (and a level with no mark) as outlines.
     let mut things = Vec::new();
@@ -617,12 +619,16 @@ fn page_data(plan: &LevelPlan, show: Show, tol: f64, number: usize) -> (PlanPage
             parts.push(format!("{} COME{} DOWN, {length}", count(gone.len(), "WALL", "WALLS"), if gone.len() == 1 { "S" } else { "" }));
         }
         let doors = plan.openings.iter().filter(|o| o.place == 2 && o.door).count();
-        let windows = plan.openings.iter().filter(|o| o.place == 2 && !o.door).count();
+        let windows = plan.openings.iter().filter(|o| o.place == 2 && !o.door && !o.open).count();
+        let open = plan.openings.iter().filter(|o| o.place == 2 && o.open).count();
         if doors > 0 {
             parts.push(format!("{} COME{} DOWN", count(doors, "DOOR", "DOORS"), if doors == 1 { "S" } else { "" }));
         }
         if windows > 0 {
             parts.push(format!("{} COME{} DOWN", count(windows, "WINDOW", "WINDOWS"), if windows == 1 { "S" } else { "" }));
+        }
+        if open > 0 {
+            parts.push(format!("{} {} FILLED IN", count(open, "OPENING", "OPENINGS"), if open == 1 { "IS" } else { "ARE" }));
         }
         if parts.is_empty() {
             "NOTHING COMES DOWN".to_string()
@@ -741,7 +747,7 @@ fn notes_of(plan: &LevelPlan, page: &PlanPage, art: &Art) -> Vec<String> {
         notes.push(format!("{} NOT DRAWN: {}.", count(plan.walls_left_off.len(), "WALL IS", "WALLS ARE"), plan.walls_left_off.iter().map(|(p, why)| format!("{p}, {why}")).collect::<Vec<_>>().join("; ")));
     }
     if !plan.openings_left_off.is_empty() {
-        notes.push(format!("{} NOT DRAWN: {}.", count(plan.openings_left_off.len(), "DOOR OR WINDOW IS", "DOORS AND WINDOWS ARE"), plan.openings_left_off.iter().map(|(p, why)| format!("{p}, {why}")).collect::<Vec<_>>().join("; ")));
+        notes.push(format!("{} NOT DRAWN: {}.", if plan.openings_left_off.iter().any(|(p, _)| p.starts_with("opening-")) { count(plan.openings_left_off.len(), "DOOR, WINDOW OR OPENING IS", "DOORS, WINDOWS AND OPENINGS ARE") } else { count(plan.openings_left_off.len(), "DOOR OR WINDOW IS", "DOORS AND WINDOWS ARE") }, plan.openings_left_off.iter().map(|(p, why)| format!("{p}, {why}")).collect::<Vec<_>>().join("; ")));
     }
     notes
 }
@@ -1348,12 +1354,13 @@ fn plan_prims(_page: &PlanPage, layer: &Layer, k: f64, n: f64) -> Art {
             out.push(Prim::Line { pts, width: jamb_w, color, dash: None, closed: false, round: false });
         }
         let mid = (w.ext + w.int) / 2.0;
-        let lines: Vec<f64> = if *door { vec![mid] } else { vec![w.int, mid, w.ext] };
+        // A door's leaf, a window's glass, and of an opening with neither, its head over it, dashed.
+        let lines: Vec<f64> = if *door == Some(false) { vec![w.int, mid, w.ext] } else { vec![mid] };
         for off in lines {
             let pts = vec![p(at(*s0, off), k), p(at(*s1, off), k)];
             ctx.line(&pts, false);
-            let dash = if dashed { dash_for(run_len(&pts, false), false) } else { None };
-            out.push(Prim::Line { pts, width: fine(pen::model_mm(if *door { leaf } else { glass }, n)), color, dash, closed: false, round: false });
+            let dash = if dashed || door.is_none() { dash_for(run_len(&pts, false), false) } else { None };
+            out.push(Prim::Line { pts, width: fine(pen::model_mm(if *door == Some(false) { glass } else { leaf }, n)), color, dash, closed: false, round: false });
         }
     }
     // Room lines: where no wall stands and a room ends, a thin line of long dashes.
@@ -1855,7 +1862,7 @@ impl PlanSet {
             }
             let _ = writeln!(s, "  openings: {}", page.openings.len());
             for o in &page.openings {
-                let _ = writeln!(s, "    {} in {}: {}, gap {}, {}{}", o.path, o.wall, if o.door { "door" } else { "window" }, lf(o.gap), o.weight.said(), if o.door { ", no swing" } else { "" });
+                let _ = writeln!(s, "    {} in {}: {}, gap {}, {}{}", o.path, o.wall, if o.open { "opening" } else if o.door { "door" } else { "window" }, lf(o.gap), o.weight.said(), if o.door { ", no swing" } else { "" });
             }
             let _ = writeln!(s, "  things set in place: {}", page.things.len());
             for t in &page.things {

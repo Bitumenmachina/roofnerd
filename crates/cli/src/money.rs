@@ -97,12 +97,25 @@ pub(super) fn takeoff(job: &mut buildos_world::Job) -> String {
         if s.rooms.members > 0 {
             let _ = writeln!(out, "  {} rooms {:<12} {}  (the floor inside the walls)", s.rooms.status.flag(), s.rooms.members, said(&s.rooms));
         }
-        let _ = writeln!(out, "    doors {}, windows {}{}", s.doors, s.windows, if b.doors.is_some() || b.windows.is_some() { " as they stand" } else { "" });
+        let mut open = String::new();
+        for (n, word) in [(s.cased_openings, "cased openings"), (s.openings, "openings")] {
+            if n > 0 {
+                let _ = write!(open, ", {word} {n}");
+            }
+        }
+        let _ = writeln!(out, "    doors {}, windows {}{open}{}", s.doors, s.windows, if b.doors.is_some() || b.windows.is_some() || b.openings.is_some() { " as they stand" } else { "" });
         if let Some(d) = &b.doors {
             let _ = writeln!(out, "      doors: {}", counted(d, "EA"));
         }
         if let Some(d) = &b.windows {
             let _ = writeln!(out, "      windows: {}", counted(d, "EA"));
+        }
+        if let Some(d) = &b.openings {
+            let _ = writeln!(out, "      openings: {}", counted(d, "EA"));
+        }
+        // A wall whose face is over, a hole the BIM file gave in it not having been cut (contract 461A2).
+        for (name, said) in over_said(job, &s.path) {
+            let _ = writeln!(out, "    ~ {name}: {said}");
         }
         // What is set down on the level, counted by the model (call 197 point 10), in the words the sheet window uses.
         let _ = writeln!(out, "  Set down on this level:");
@@ -206,7 +219,8 @@ pub(super) fn price(job: &mut buildos_world::Job) -> String {
         out.push_str("\nNothing in this job has an allowance or a cost line.\n");
     }
     for e in &p.elements {
-        let _ = writeln!(out, "\n{}  [{}]  ({})", e.name, e.kind.said(), e.path);
+        let word = view::called(job, &e.path).unwrap_or(e.kind.said());
+        let _ = writeln!(out, "\n{}  [{word}]  ({})", e.name, e.path);
         if let Some((name, unit, d)) = &e.figure {
             let _ = writeln!(out, "    priced by its {}: {}", view::words(name), d.value.map(|x| format!("{}{} {unit}", d.status.flag().trim_end(), view::figure(x, 2))).unwrap_or_else(|| format!("no figure ({})", if d.note.is_empty() { "a value it is worked out from is not known" } else { d.note.as_str() })));
         }
@@ -429,7 +443,8 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
     for l in &est.lines {
         if l.path != last {
             // The job itself is "the job", as the workbook has it, not its place in the file.
-            let _ = writeln!(out, "{}  [{}]  ({})", if l.kind == buildos_world::Kind::Job { "the job" } else { l.element.as_str() }, l.kind.said(), l.path);
+            let word = view::called(job, &l.path).unwrap_or(l.kind.said());
+            let _ = writeln!(out, "{}  [{word}]  ({})", if l.kind == buildos_world::Kind::Job { "the job" } else { l.element.as_str() }, l.path);
             last = l.path.clone();
             last_marks = None;
         }
@@ -803,4 +818,16 @@ pub(super) fn export_owner(args: &[String]) -> Result<(), String> {
         say!("  not lettered as written: {}", letters.join(", "));
     }
     Ok(())
+}
+
+/// Each wall of a level whose net face is over by a hole that was not cut, with what its own line says of it.
+fn over_said(job: &mut buildos_world::Job, level: &str) -> Vec<(String, String)> {
+    let mut q = job.world.query::<(&buildos_world::Node, &buildos_world::Kind, &buildos_world::Wall)>();
+    let mut found: Vec<(String, String)> = q
+        .iter(&job.world)
+        .filter(|(n, k, _)| **k == buildos_world::Kind::Wall && n.parent.as_deref() == Some(level))
+        .filter_map(|(n, _, w)| w.line.source.split("; ").find(|s| s.contains(buildos_world::components::NOT_CUT_SAID)).map(|s| (n.name.clone(), s.to_string())))
+        .collect();
+    found.sort();
+    found
 }

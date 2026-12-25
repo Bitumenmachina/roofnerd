@@ -55,6 +55,7 @@ fn made_word(kind: Kind) -> &'static str {
         Kind::PadFooting => "pad footings",
         Kind::Door => "doors",
         Kind::Window => "windows",
+        Kind::Opening => "openings",
         Kind::Floor => "floors",
         Kind::Room => "rooms",
         Kind::RoofPlane => "roof planes",

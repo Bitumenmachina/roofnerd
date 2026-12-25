@@ -87,6 +87,7 @@ fn kind_of(word: &str) -> Result<Kind, String> {
     match word {
         "door" => Ok(Kind::Door),
         "window" => Ok(Kind::Window),
+        "opening" => Ok(Kind::Opening),
         "duct" => Ok(Kind::Duct),
         "pipe" => Ok(Kind::Pipe),
         "conduit" => Ok(Kind::Conduit),
@@ -163,7 +164,7 @@ fn change_of(job: &mut Job, cmd: &str, t: &mut Typed) -> Result<(Change, Entered
             };
             (Change::Walls { storey: storey.clone(), type_path: type_path.clone(), points: pts, closed, tall }, status, source)
         }
-        ("door" | "window", [wall, type_path]) => {
+        ("door" | "window" | "opening", [wall, type_path]) => {
             let (status, source) = how_of(t)?;
             let (offset, at) = (t.flag("--offset"), t.flag("--at"));
             let at = match (offset, at) {

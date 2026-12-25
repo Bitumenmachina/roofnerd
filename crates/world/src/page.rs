@@ -392,7 +392,7 @@ fn asked(q: &Question) -> Cells {
 fn sizes_of(kind: Kind) -> &'static [&'static str] {
     match kind {
         Kind::Wall | Kind::Footing => &["type", "plan length", "height"],
-        Kind::Door | Kind::Window => &["type"],
+        Kind::Door | Kind::Window | Kind::Opening => &["type"],
         Kind::Floor => &["type", "plan area"],
         Kind::Room => &["floor area"],
         Kind::Roof => &["surface area"],
@@ -508,6 +508,7 @@ fn trade(kind: Kind, placed: Option<&Placement>, below: bool) -> &'static str {
         (Kind::Footing | Kind::PadFooting, _) => "Foundation",
         (Kind::Wall, _) => if below { "Foundation" } else { "Walls" },
         (Kind::Door | Kind::Window, _) => "Doors and windows",
+        (Kind::Opening, _) => "Walls",
         (Kind::Floor, _) => "Floors",
         (Kind::Room, _) => "Rooms",
         (Kind::Beam | Kind::Post, _) => "Framing",

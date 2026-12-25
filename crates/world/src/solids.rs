@@ -319,7 +319,7 @@ pub fn solids(job: &mut Job) -> Result<Solids, String> {
                 push(&p.path, &p.name, p.kind, Body::Solid(join(pieces)), finish, tone);
                 // Each door and window: the space it takes up in the wall.
                 for (path, kind, [from, to, sill, head]) in holes {
-                    if to - from <= 0.0 || head - sill <= 0.0 {
+                    if to - from <= 0.0 || head - sill <= 0.0 || *kind == Kind::Opening {
                         continue;
                     }
                     let Some(m) = block(&frame, *from, *to, -thickness / 2.0, thickness / 2.0, *sill, *head) else { continue };

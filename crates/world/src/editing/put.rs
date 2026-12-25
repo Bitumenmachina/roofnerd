@@ -425,7 +425,7 @@ pub fn footings(job: &mut Job, storey: &str, type_path: &str, points: &[P2], clo
 pub fn opening(job: &mut Job, wall: &str, kind: Kind, type_path: &str, at: OnWall, sill: &str, how: Entered) -> Result<String, String> {
     all_or_nothing(job, |job| {
         if !kind.is_opening() {
-            return Err(format!("{kind:#} is not a door or a window"));
+            return Err(format!("{kind:#} is not a door, a window or an opening"));
         }
         let host = job.find(wall).and_then(|e| job.world.get::<Wall>(e).cloned()).ok_or_else(|| format!("{wall} is not a wall with a line"))?;
         // A wall that is coming down takes no new door or window (judged 2026-11-21).

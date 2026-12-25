@@ -198,7 +198,7 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
         };
         // Its casing, where a line of it names it (call 185).
         if crate::trim::names(cost, crate::trim::CASING_LENGTH) {
-            let casing = crate::trim::casing(*kind, m.get("width"), m.get("height"), &hole.inputs);
+            let casing = crate::trim::casing(*kind, opening.and_then(|o| o.sill.feet()), m.get("width"), m.get("height"), &hole.inputs);
             m.insert(crate::trim::CASING_LENGTH.into(), casing);
         }
         out.entry(me.clone()).or_default().extend(m);
@@ -444,6 +444,17 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
                 m.insert("plan_length".into(), plan);
                 m.insert("height".into(), tall);
                 m.insert("face_area".into(), face);
+                // A hole the BIM file gave and this program did not cut (contract 461A2): the wall's own line says by how much
+                // its face is over, and so do the two figures, which are then no surer than Assumed.
+                let (mut open, mut net) = (open, net);
+                if let Some(said) = w.line.source.split("; ").find(|s| s.contains(crate::components::NOT_CUT_SAID)) {
+                    for d in [&mut open, &mut net] {
+                        if d.value.is_some() {
+                            d.status = d.status.max(Status::Assumed);
+                            d.note = said.to_string();
+                        }
+                    }
+                }
                 m.insert("opening_area".into(), open);
                 m.insert("net_area".into(), net);
                 if let Some(nl) = net_length {

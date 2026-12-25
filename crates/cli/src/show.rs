@@ -9,7 +9,8 @@ pub(super) fn show(job: &mut buildos_world::Job, report: &file::LoadReport) -> S
     let _ = writeln!(out);
     for el in &elements {
         let pad = "  ".repeat(el.depth);
-        let _ = writeln!(out, "{pad}{}  {}  [{}]", el.path, el.name, el.kind.said());
+        let word = view::called(job, &el.path).unwrap_or(el.kind.said());
+        let _ = writeln!(out, "{pad}{}  {}  [{word}]", el.path, el.name);
         for n in &el.notes {
             let _ = writeln!(out, "{pad}      {n}");
         }
@@ -83,7 +84,7 @@ pub(super) fn show_one(job: &mut buildos_world::Job, thing: &str) -> Result<Stri
     let measurable = buildos_world::editing::takes(job, thing);
     let el = elements.iter().find(|e| e.path == thing).ok_or_else(|| format!("{thing} is not in the job"))?;
     let mut out = String::new();
-    let _ = writeln!(out, "{}  {}  [{}]", el.path, el.name, el.kind.said());
+    let _ = writeln!(out, "{}  {}  [{}]", el.path, el.name, view::called(job, &el.path).unwrap_or(el.kind.said()));
     for n in &el.notes {
         let _ = writeln!(out, "      {n}");
     }

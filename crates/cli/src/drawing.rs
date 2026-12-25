@@ -121,6 +121,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
     let kind_of = |word: &str| match word {
         "door" => Ok(Kind::Door),
         "window" => Ok(Kind::Window),
+        "opening" => Ok(Kind::Opening),
         "duct" => Ok(Kind::Duct),
         "pipe" => Ok(Kind::Pipe),
         "conduit" => Ok(Kind::Conduit),
@@ -161,7 +162,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
     // What is traced over a drawing is Assumed and says which drawing. `--on <drawing>`
     // stands in place of --status and --source, and the points given are then places on
     // the drawing's page, turned into places on the plan by its scale.
-    let on = if matches!(cmd, "wall" | "door" | "window" | "room" | "run" | "place" | "floor") { flag("--on") } else { None };
+    let on = if matches!(cmd, "wall" | "door" | "window" | "opening" | "room" | "run" | "place" | "floor") { flag("--on") } else { None };
     let traced = match &on {
         None => None,
         Some(d) => {
@@ -173,7 +174,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             // A drawing is a plan of one storey: what is traced over it is on that storey.
             let its = plans::storey_of(&mut job, d)?;
             let onto = match (cmd, plain.first()) {
-                ("door" | "window", Some(wall)) => job.find(wall).and_then(|e| job.world.get::<buildos_world::Node>(e).and_then(|n| n.parent.clone())),
+                ("door" | "window" | "opening", Some(wall)) => job.find(wall).and_then(|e| job.world.get::<buildos_world::Node>(e).and_then(|n| n.parent.clone())),
                 (_, Some(storey)) => Some(storey.to_string()),
                 _ => None,
             };
@@ -270,7 +271,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
                 // (Held as a wall type is; what is wrong with it is said as a footing's.)
                 "footing" => ed::footing_type(&mut job, name, &need(flag("--width"), "--width", "\"24 in\"")?, how)?,
                 "floor" => ed::floor_type(&mut job, name, &need(flag("--thickness"), "--thickness", "\"4 in\"")?, how)?,
-                "door" | "window" => ed::opening_type(&mut job, name, kind_of(what)?, &need(flag("--width"), "--width", "\"3 ft\"")?, &need(flag("--height"), "--height", "\"7 ft\"")?, how)?,
+                "door" | "window" | "opening" => ed::opening_type(&mut job, name, kind_of(what)?, &need(flag("--width"), "--width", "\"3 ft\"")?, &need(flag("--height"), "--height", "\"7 ft\"")?, how)?,
                 "duct" | "pipe" | "conduit" | "cable" => {
                     let (round, width, depth) = (flag("--round"), flag("--width"), flag("--depth"));
                     match (round, width, depth) {
@@ -411,7 +412,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             let made = ed::pad(&mut job, storey, type_path, *at, &thickness, &top, ed::Entered { status, source: &source })?;
             format!("{made}: a pad footing")
         }
-        ("door" | "window", [wall, type_path]) => {
+        ("door" | "window" | "opening", [wall, type_path]) => {
             let (status, source) = how(&status, &source)?;
             let (offset, at) = (flag("--offset"), flag("--at"));
             let point = at.as_deref().map(points).transpose()?;
@@ -421,7 +422,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
                 _ => return Err("say where along the wall its center is: --offset \"5 ft\" from the wall's first end, or --at \"5,0\" a point on the plan; one of them".into()),
             };
             let made = ed::opening(&mut job, wall, kind_of(cmd)?, type_path, place, &need(flag("--sill"), "--sill", "\"0 ft\" for a door, \"3 ft\" for a window")?, ed::Entered { status, source: &source })?;
-            format!("{made}: a {cmd} in {wall}{}", priced_said(&mut job, std::slice::from_ref(&made)))
+            format!("{made}: {} {cmd} in {wall}{}", if cmd == "opening" { "an" } else { "a" }, priced_said(&mut job, std::slice::from_ref(&made)))
         }
         ("floor", [storey, type_path]) => {
             let (status, source) = how(&status, &source)?;

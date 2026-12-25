@@ -331,6 +331,9 @@ pub struct StoreyTotals {
     /// Its rooms: the floor inside their walls, added up.
     pub rooms: Sum,
     pub doors: usize,
+    /// Openings with no door or window in them (contract 461A2), never counted as either: those cased, and those not.
+    pub cased_openings: usize,
+    pub openings: usize,
     pub windows: usize,
     /// Its walls again, by the type of wall, in the order each type first appears: a
     /// 6 in outside wall and a 4 in partition are not one number to an estimator.
@@ -430,6 +433,8 @@ pub struct StoreyByWork {
     pub posts: Option<[usize; 3]>,
     /// Doors, and windows: how many to build, existing to remain, to demolish.
     pub doors: Option<[usize; 3]>,
+    /// The openings with no leaf, cased or not, by the same split.
+    pub openings: Option<[usize; 3]>,
     pub windows: Option<[usize; 3]>,
 }
 
@@ -475,6 +480,7 @@ pub fn storey_totals(job: &mut Job) -> Vec<StoreyTotals> {
         let (mut doors, mut windows, mut posts) = (0, 0, 0);
         let mut places: [Vec<usize>; 9] = Default::default();
         let (mut door_places, mut window_places) = ([0usize; 3], [0usize; 3]);
+        let (mut cased_openings, mut openings, mut opening_places) = (0, 0, [0usize; 3]);
         let (mut pad_places, mut post_places) = ([0usize; 3], [0usize; 3]);
         // Each wall type met, in order: its path, and its walls' three figures.
         #[allow(clippy::type_complexity)]
@@ -538,6 +544,14 @@ pub fn storey_totals(job: &mut Job) -> Vec<StoreyTotals> {
                     windows += 1;
                     window_places[place] += 1;
                 }
+                Kind::Opening => {
+                    if view::kind_word(w, e, Kind::Opening) == "opening" {
+                        openings += 1;
+                    } else {
+                        cased_openings += 1;
+                    }
+                    opening_places[place] += 1;
+                }
                 _ => {}
             }
         }
@@ -574,6 +588,8 @@ pub fn storey_totals(job: &mut Job) -> Vec<StoreyTotals> {
             floors: view::sum_of_what_is_there("SF", &figures[3]),
             rooms: view::sum_of_what_is_there("SF", &figures[4]),
             doors,
+            cased_openings,
+            openings,
             windows,
             footings: view::sum_of_what_is_there("LF", &figures[5]),
             footing_volume: view::sum_of_what_is_there("CY", &figures[6]),
@@ -594,6 +610,7 @@ pub fn storey_totals(job: &mut Job) -> Vec<StoreyTotals> {
                 posts: (post_places[1] + post_places[2] > 0).then_some(post_places),
                 doors: (door_places[1] + door_places[2] > 0).then_some(door_places),
                 windows: (window_places[1] + window_places[2] > 0).then_some(window_places),
+                openings: (opening_places[1] + opening_places[2] > 0).then_some(opening_places),
             },
             walls_by_type: of_type
                 .into_iter()

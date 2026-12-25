@@ -228,7 +228,7 @@ impl Kind {
         matches!(self, Kind::Duct | Kind::Pipe | Kind::Conduit | Kind::Cable)
     }
     pub fn is_opening(self) -> bool {
-        matches!(self, Kind::Door | Kind::Window)
+        matches!(self, Kind::Door | Kind::Window | Kind::Opening)
     }
     /// A beam, a post or a pad footing (call 164): what carries the building. Framing bears
     /// on framing, and none of it is a run of anything that flows.

@@ -212,7 +212,9 @@ pub(super) fn room_runs(outline: &[crate::skeleton::P2], islands: &[Vec<crate::s
                     let w = &walls[k];
                     let (s1, s2) = (w.project(p).0, w.project(q).0);
                     for hole in holes.get(&placed[k].path).map(Vec::as_slice).unwrap_or(&[]) {
-                        if kinds.get(&hole.path) != Some(&Kind::Door) {
+                        // A door, and an opening that goes to the floor: a pass-through over a counter cuts no floor line.
+                        let opening = kinds.get(&hole.path) == Some(&Kind::Opening);
+                        if kinds.get(&hole.path) != Some(&Kind::Door) && !(opening && hole.span.is_none_or(|s| s[2] <= tol)) {
                             continue;
                         }
                         let Some([from, to, _, _]) = hole.span else {

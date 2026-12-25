@@ -45,6 +45,8 @@ pub struct LevelOpening {
     pub path: String,
     pub name: String,
     pub door: bool,
+    /// An opening with no door or window in it (contract 461A2): neither of the two.
+    pub open: bool,
     /// Its wall, by its place in `LevelPlan::walls`.
     pub wall: usize,
     /// Where it starts and ends along its wall from the wall's first end, feet.
@@ -231,7 +233,7 @@ pub fn level_plan(job: &mut Job, storey: &str) -> Result<LevelPlan, String> {
         // An opening is on the sheets its own mark puts it on, and one with no mark is new
         // (call 179 D1): a new door in an existing wall is not on the existing plan.
         let place = crate::view::work_place(&job.world, e);
-        openings.push(LevelOpening { path, name, door: kind == Kind::Door, wall: wi, span: [s0, s1], sill, head, place, status: hole.status });
+        openings.push(LevelOpening { path, name, door: kind == Kind::Door, open: kind == Kind::Opening, wall: wi, span: [s0, s1], sill, head, place, status: hole.status });
     }
 
     // The rooms the work leaves: the model's figures.

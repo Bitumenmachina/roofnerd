@@ -49,6 +49,10 @@ impl Node {
     }
 }
 
+/// The words on a wall's line that say a hole the BIM file gave in it is not cut (the BIM import writes them; the wall's
+/// opening and net figures read them).
+pub const NOT_CUT_SAID: &str = " not cut here: its net area is over by ";
+
 /// `pl::class`: what kind of element this is.
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Kind {
@@ -78,6 +82,10 @@ pub enum Kind {
     Wall,
     Door,
     Window,
+    /// An opening in a wall with no door or window in it (call 463, contract 461A2): a cased opening, a pass-through, an
+    /// archway. It is held in its wall as a door is (`pl::opening`), is cut and framed as one, and is never counted or
+    /// priced as a door or a window.
+    Opening,
     /// The floor itself: IFC's slab.
     Floor,
     /// A strip footing: concrete in a trench under a wall, so wide and so deep, along a
@@ -199,6 +207,7 @@ impl Kind {
             Kind::Wall => "wall",
             Kind::Door => "door",
             Kind::Window => "window",
+            Kind::Opening => "opening",
             Kind::Floor => "floor",
             Kind::Footing => "footing",
             Kind::Beam => "beam",
@@ -280,7 +289,7 @@ impl Kind {
         } else if self == Kind::Wall {
             // The four after the thickness only where what is priced on it names its framing (call 137); the last four only where a line names them (calls 175, 185, 192).
             &[("plan_length", "LF"), ("height", "ft"), ("face_area", "SF"), ("opening_area", "SF"), ("net_area", "SF"), ("thickness", "ft"), ("studs", "EA"), ("plate_length", "LF"), ("header_length", "LF"), ("sill_length", "LF"), ("net_length", "LF"), ("outside_corners", "EA"), ("corner_board_length", "LF"), ("gable_area", "SF")]
-        } else if matches!(self, Kind::Door | Kind::Window) {
+        } else if matches!(self, Kind::Door | Kind::Window | Kind::Opening) {
             // Its casing only where a line of it names it (call 185).
             &[("width", "ft"), ("height", "ft"), ("opening_area", "SF"), ("casing_length", "LF")]
         } else if self == Kind::Roof {
@@ -878,7 +887,7 @@ pub fn check_priced_as(path: &str, kind: Kind, p: &PricedAs) -> Result<(), Strin
     for (key, assembly) in &p.0 {
         let Some(k) = PricedAs::kind_of(key) else { return Err(format!("{path} priced as: {key:?} is not a kind of thing")) };
         if !priced_by_kind(k) {
-            let by = if matches!(k, Kind::Wall | Kind::Footing | Kind::Floor | Kind::Door | Kind::Window) { "are priced by their type" } else { "are not priced by kind" };
+            let by = if matches!(k, Kind::Wall | Kind::Footing | Kind::Floor | Kind::Door | Kind::Window | Kind::Opening) { "are priced by their type" } else { "are not priced by kind" };
             return Err(format!("{path} priced as: {} {by}", k.plural()));
         }
         if assembly.trim().is_empty() || assembly.trim() != assembly {

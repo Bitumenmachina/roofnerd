@@ -625,11 +625,20 @@ pub(crate) fn corners(world: &mut World, wanted: Option<&HashSet<String>>) -> Ha
 // ------------------------------------------------------------------------------------------ casing
 
 /// An opening's casing length from its width and height (as figured by `building::measures`).
-pub(crate) fn casing(kind: Kind, width: Option<&Derived>, height: Option<&Derived>, inputs: &[String]) -> Derived {
-    let f = if kind == Kind::Window { "2 × (width + height): the head, the two legs and the sill's apron" } else { "width + 2 × height: the head and the two legs" };
+pub(crate) fn casing(kind: Kind, sill: Option<f64>, width: Option<&Derived>, height: Option<&Derived>, inputs: &[String]) -> Derived {
+    // A window is cased all round, a door to the floor. An opening with no leaf goes by where its sill is (contract 461A2).
+    let all_round = match kind {
+        Kind::Window => true,
+        Kind::Opening => match sill {
+            Some(s) => s > crate::check::FIT_TOLERANCE_FT,
+            None => return Derived::refused("LF", "by where its sill is", inputs, "where its sill is is not known"),
+        },
+        _ => false,
+    };
+    let f = if all_round { "2 × (width + height): the head, the two legs and the sill's apron" } else { "width + 2 × height: the head and the two legs" };
     let (Some(w), Some(h)) = (width, height) else { return Derived::refused("LF", f, inputs, "it has no size") };
     match (w.worked(), h.worked()) {
-        (Some(w_ft), Some(h_ft)) => Derived::new(Some(if kind == Kind::Window { 2.0 * (w_ft + h_ft) } else { w_ft + 2.0 * h_ft }), "LF", &[w.status, h.status], f, inputs),
+        (Some(w_ft), Some(h_ft)) => Derived::new(Some(if all_round { 2.0 * (w_ft + h_ft) } else { w_ft + 2.0 * h_ft }), "LF", &[w.status, h.status], f, inputs),
         _ => Derived::refused("LF", f, inputs, if !w.note.is_empty() { &w.note } else if !h.note.is_empty() { &h.note } else { "its width or its height is not known" }),
     }
 }
@@ -661,7 +670,7 @@ pub fn figures(job: &mut Job) -> Vec<Figure> {
             Kind::Window | Kind::Door => {
                 let m = measure.unwrap_or_default();
                 let inputs = vec![format!("{path}#{}", building::K_OPENING)];
-                out.push(Figure { path, name: CASING_LENGTH, figure: casing(kind, m.0.get("width"), m.0.get("height"), &inputs) });
+                out.push(Figure { path, name: CASING_LENGTH, figure: casing(kind, None, m.0.get("width"), m.0.get("height"), &inputs) });
             }
             _ => {}
         }
