@@ -43,6 +43,20 @@ pub struct Between {
     pub at: P3,
 }
 
+impl Between {
+    /// How the two things meet, in a few words, the same on every sheet (call 467 point 1). `by` says how far one is in
+    /// the other, the way the sheet writes it.
+    pub fn meets_said(&self, by: impl Fn(f64) -> String) -> String {
+        if self.door_way.is_some() {
+            "in the door's way".to_string()
+        } else if self.joists.is_some() {
+            "across the joists".to_string()
+        } else {
+            format!("in the same space{}", self.by.map(by).unwrap_or_default())
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Question {
     /// The thing to go to: the thing itself, or the first of the two in a clash.
@@ -629,9 +643,9 @@ impl Vif {
         Some(match self.on_findings {
             Some(x) => {
                 let money = if marked { format!("{}{}", self.on_findings_status.flag().trim(), view::money(x)) } else { format!("{}{}", view::money(x), assumed(self.on_findings_status)) };
-                format!("Findings, in the same space with all of it Known: {n}. {money} sits on {them} ({} of the estimate, each counted once).{both}", view::so_many(self.on_findings_lines, "line"))
+                format!("Findings, clashes with all of it Known: {n}. {money} sits on {them} ({} of the estimate, each counted once).{both}", view::so_many(self.on_findings_lines, "line"))
             }
-            None => format!("Findings, in the same space with all of it Known: {n}. Nothing priced sits on {them}."),
+            None => format!("Findings, clashes with all of it Known: {n}. Nothing priced sits on {them}."),
         })
     }
 }
@@ -710,14 +724,18 @@ impl Question {
         }
         match &self.clash {
             Some(Between { joists: Some(said), .. }) => format!("Through the floor's joists: {said}. Which way the joists run, and where it is, are still to verify."),
+            Some(Between { door_way: Some(said), found: true, .. }) => format!("In the door's way: {said}. One has to move."),
             Some(Between { door_way: Some(said), .. }) => format!("In the door's way: {said}. Measure either one."),
             Some(c) if c.through => "One passes through the other: a hole to cut. Where is still to verify.".to_string(),
             Some(c) => {
-                let by = c.by.map(|by| format!(", by {}", crate::units::show_length(&crate::units::Len::One((by * 12.0 * 16.0).round() / 16.0 + 0.0), "in"))).unwrap_or_default();
+                let met = c.meets_said(|by| format!(", by {}", crate::units::show_length(&crate::units::Len::One((by * 12.0 * 16.0).round() / 16.0 + 0.0), "in")));
                 if c.found {
-                    return format!("Clash confirmed: in the same space{by}. One has to move.");
+                    return format!("Clash confirmed: {met}. One has to move.");
                 }
-                format!("In the same space{by}. Measure either one.")
+                // The same words, opening the sentence.
+                let mut letters = met.chars();
+                let met = letters.next().map(|first| first.to_uppercase().chain(letters).collect::<String>()).unwrap_or_default();
+                format!("{met}. Measure either one.")
             }
             None => {
                 // "Measure its width and its height; check what it is and its size."

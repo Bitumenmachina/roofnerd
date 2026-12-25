@@ -184,7 +184,7 @@ done
 "$P" export estimate "$J" "$T/estimate.csv" >/dev/null
 head -1 "$T/estimate.csv" | grep -qF "Division" || { echo "FAIL: the CSV has no column for the division"; head -2 "$T/estimate.csv"; exit 1; }
 grep -F "Stone veneer, 3 ft band" "$T/estimate.csv" | sed 's/^/    /'
-grep -F "Stone veneer, 3 ft band" "$T/estimate.csv" | grep -q ',4 Masonry$' || { echo "FAIL: the stone veneer's row does not say Division 4"; exit 1; }
+grep -F "Stone veneer, 3 ft band" "$T/estimate.csv" | grep -q ',4 Masonry,yes$' || { echo "FAIL: the stone veneer's row does not say Division 4"; exit 1; }
 
 echo
 echo "== What is refused, and the file is byte for byte what it was after each =="

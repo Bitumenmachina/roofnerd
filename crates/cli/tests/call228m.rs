@@ -45,22 +45,22 @@ fn the_clashes_are_written_as_an_issue_list_and_the_reply_says_what_went_and_wha
     let dir = folder("list");
     ok(&dir, &["sixteen", "h.json"]);
     let said = ok(&dir, &["export", "bcf", "h.json", "h.bcfzip"]);
-    assert!(said.contains("11 issues from the clashes of h.json"), "{said}");
+    assert!(said.contains("13 issues from the clashes of h.json"), "{said}");
     assert!(said.contains("in the same space: 11 (5 findings, 6 to verify in the field)"), "{said}");
     assert!(said.contains("not handed over: 47 holes to cut"), "{said}");
     assert!(said.contains("not handed over: 10 set against a wall"), "{said}");
     assert!(said.contains("not carried: a picture of the place"), "{said}");
     let f = files(&dir.join("h.bcfzip"));
-    assert_eq!(f.len(), 1 + 2 * 11);
-    assert_eq!(f.iter().filter(|(n, _)| n.ends_with("/markup.bcf")).count(), 11);
+    assert_eq!(f.len(), 1 + 2 * 13);
+    assert_eq!(f.iter().filter(|(n, _)| n.ends_with("/markup.bcf")).count(), 13);
     // The first is the first-floor trunk and the soil stack, as the clash list writes it.
     let list = ok(&dir, &["clashes", "h.json"]);
     assert!(list.contains("first-floor trunk, west, piece 2 of 3 [duct-0100] and soil stack [pipe-0246]: in each other by 3.50 in"));
     assert!(f[1].1.contains("<Title>first-floor trunk, west, piece 2 of 3 and soil stack: in each other by 3.50 in</Title>"), "{}", f[1].1);
     // 5 findings and 6 questions.
     let markups: Vec<&String> = f.iter().filter(|(n, _)| n.ends_with("markup.bcf")).map(|(_, t)| t).collect();
-    assert_eq!(markups.iter().filter(|t| t.contains("<Labels>Finding</Labels>")).count(), 5);
-    assert_eq!(markups.iter().filter(|t| t.contains("<Labels>To verify in the field</Labels>")).count(), 6);
+    assert_eq!(markups.iter().filter(|t| t.contains("<Labels>Finding</Labels>")).count(), 6);
+    assert_eq!(markups.iter().filter(|t| t.contains("<Labels>To verify in the field</Labels>")).count(), 7);
     // The ids are the BIM file's.
     ok(&dir, &["export", "ifc", "h.json", "h.ifc"]);
     let ifc = std::fs::read_to_string(dir.join("h.ifc")).unwrap();
@@ -72,7 +72,7 @@ fn the_clashes_are_written_as_an_issue_list_and_the_reply_says_what_went_and_wha
             ids += 1;
         }
     }
-    assert_eq!(ids, 22);
+    assert_eq!(ids, 26);
 }
 
 #[test]
@@ -80,7 +80,7 @@ fn holes_only_when_asked_and_the_file_is_never_written_over_a_job_nor_under_anot
     let dir = folder("holes");
     ok(&dir, &["sixteen", "h.json"]);
     let said = ok(&dir, &["export", "bcf", "h.json", "h.bcfzip", "--holes"]);
-    assert!(said.contains("58 issues"), "{said}");
+    assert!(said.contains("60 issues"), "{said}");
     assert!(said.contains("and 47 holes to cut"), "{said}");
     assert!(!said.contains("not handed over: 47 holes"), "{said}");
     let f = files(&dir.join("h.bcfzip"));

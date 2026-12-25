@@ -15,7 +15,7 @@ says() { if grep -qF -- "$2" "$1"; then printf '    %s\n' "$2"; else fail "it do
 not_said() { if grep -qF -- "$2" "$1"; then fail "it says: $2"; fi; }
 same_file() { cmp -s "$1" "$2" || fail "$3"; }
 made() { sed -E 's/^([a-z]+-[0-9]+).*/\1/' <<<"$1"; }
-last() { sed -E 's/^[^:]*: //; s/,.*//' <<<"$1"; }
+last() { sed -En '1{s/^[^:]*: //; s/,.*//; p}' <<<"$1"; }
 K=(--status Known --source plan)
 A=(--status Assumed --source traced)
 JM=(--source "JM, tape")
@@ -103,7 +103,7 @@ BOX="$T/box.json"
 "$P" new "$BOX" "A box (made up)" >/dev/null
 BL="$(made "$("$P" level "$BOX" ground --elevation "0 ft" --height "9 ft" "${K[@]}")")"
 BT="$(made "$("$P" type "$BOX" wall "ext" --thickness "6 in" "${K[@]}")")"
-WALLS="$("$P" wall "$BOX" "$BL" "$BT" --points "0,0 24,0 24,16 0,16" --closed --height "9 ft" "${A[@]}" | sed -E 's/^[^:]*: //; s/,//g')"
+WALLS="$("$P" wall "$BOX" "$BL" "$BT" --points "0,0 24,0 24,16 0,16" --closed --height "9 ft" "${A[@]}" | sed -En '1{s/^[^:]*: //; s/,//g; p}')"
 read -r B1 _ _ B4 <<<"$WALLS"
 refused "$BOX" "$B1" "wall line" "23' 10\"" "${JM[@]}"
 says "$T/out.txt" "wall 4, 2 in east, or wall 2, 2 in west"
@@ -220,7 +220,7 @@ says "$T/out.txt" "it is called Duct 16 in x 10 in now"
 
 echo
 echo "== 9. The sample whole house =="
-[ "$SUM" = "880d9fd3c364b5f7" ] || fail "the sample whole house is $SUM"
+[ "$SUM" = "945f47204b9a39b0" ] || fail "the sample whole house is $SUM"
 echo "    buildos sixteen: sha256 $SUM"
 echo
 if [ "$FAILED" -gt 0 ]; then echo "tape: $FAILED steps FAILED"; exit 1; fi

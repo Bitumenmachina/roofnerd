@@ -121,10 +121,10 @@ is r4 "$("$P" vif "$J" | grep 'in the same space by' | sed 's/.*): //')" '$300.0
 p measure "$J" duct-0006 "height above its level" "8 ft" --source JM
 SAID="$("$P" vif "$J")"
 has r4 "$SAID" 'Verify in field: nothing.'
-has r4 "$SAID" 'Findings, in the same space with all of it Known: 1. $300.00 sits on it (2 lines of the estimate, each counted once).'
+has r4 "$SAID" 'Findings, clashes with all of it Known: 1. $300.00 sits on it (2 lines of the estimate, each counted once).'
 has r4 "$SAID" '[duct-0006] and '
 "$P" export pm "$J" "$T/c.csv" >/dev/null; "$P" export pm "$J" "$T/c.xlsx" >/dev/null
-has r4 "$(cat "$T/c.csv")" 'Findings, in the same space with all of it Known: 1. $300.00 sits on it (2 lines of the estimate, each counted once).'
+has r4 "$(cat "$T/c.csv")" 'Findings, clashes with all of it Known: 1. $300.00 sits on it (2 lines of the estimate, each counted once).'
 is r4 "$(python3 -c 'import csv,sys
 print(next(("|".join(r[:2]) for r in csv.reader(open(sys.argv[1])) if len(r) > 3 and "clash confirmed" in r[3]), "no such row"))' "$T/c.csv")" '300.00|duct 1 and pipe 1' "the PM's row:"
 has r4 "$(cells "$T/c.xlsx")" 'clash confirmed'

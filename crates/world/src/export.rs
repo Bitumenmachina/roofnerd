@@ -1019,7 +1019,7 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                     Some(crate::vif::Between { joists: Some(said), other_name, .. }) => (format!("{} and {other_name}", q.name), format!("through the floor's joists, {said}: which way the joists run, and where it is, are still to verify")),
                     Some(crate::vif::Between { door_way: Some(said), other_name, .. }) => (format!("{} and {other_name}", q.name), format!("in the door's way, {said}: measure either one")),
                     Some(c) if c.through => (format!("{} and {}", q.name, c.other_name), "one passes through the other: a hole to cut, and where is still to verify".to_string()),
-                    Some(c) => (format!("{} and {}", q.name, c.other_name), format!("in the same space{}: measure either one", c.by.map(|by| format!(" by {:.2} in", by * 12.0 + 0.0)).unwrap_or_default())),
+                    Some(c) => (format!("{} and {}", q.name, c.other_name), format!("{}: measure either one", c.meets_said(|by| format!(" by {:.2} in", by * 12.0 + 0.0)))),
                     None => {
                         let named = |length: bool| q.values.iter().filter(|v| v.2 == length).map(|v| v.0.clone()).collect::<Vec<_>>().join(", ");
                         let (measure, check) = (named(true), named(false));
@@ -1043,9 +1043,9 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
                 verify.push(vec![]);
                 verify.push(vec![text(said)]);
                 for q in &list.findings {
-                    let by = q.clash.as_ref().and_then(|c| c.by).map(|by| format!(" by {:.2} in", by * 12.0 + 0.0)).unwrap_or_default();
+                    let met = q.clash.as_ref().map(|c| c.meets_said(|by| format!(" by {:.2} in", by * 12.0 + 0.0))).unwrap_or_default();
                     let other = q.clash.as_ref().map(|c| c.other_name.as_str()).unwrap_or_default();
-                    verify.push(vec![q.dollars.map(Out::Dollars).unwrap_or_else(|| text("no dollars")), text(format!("{} and {other}", q.name)), text(q.storey.clone()), text(format!("clash confirmed, in the same space{by}: one has to move")), Out::Number(q.lines as f64)]);
+                    verify.push(vec![q.dollars.map(Out::Dollars).unwrap_or_else(|| text("no dollars")), text(format!("{} and {other}", q.name)), text(q.storey.clone()), text(format!("clash confirmed, {met}: one has to move")), Out::Number(q.lines as f64)]);
                 }
             }
             vec![

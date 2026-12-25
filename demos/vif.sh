@@ -68,8 +68,8 @@ says "$T/vif.txt" "Verify in field: 1 question. Nothing priced rides on it."
 says "$T/vif.txt" "  upper [$UPPER] (level): no dollars riding on it"
 # Until call 462 (loop 5) the list said nothing of it. It is still no question: it is said
 # under the head as a finding, and nowhere else on the list.
-says "$T/vif.txt" "Findings, in the same space with all of it Known: 1. Nothing priced sits on it."
-sed '/^Findings, in the same space/,/nothing priced sits on it$/d' "$T/vif.txt" > "$T/asked.txt"
+says "$T/vif.txt" "Findings, clashes with all of it Known: 1. Nothing priced sits on it."
+sed '/^Findings, clashes with all/,/nothing priced sits on it$/d' "$T/vif.txt" > "$T/asked.txt"
 not_said "$T/asked.txt" "in the same space"
 says "$T/clashes.txt" "In the same space: 1 (1 finding)"
 

@@ -54,7 +54,7 @@ fn eleven_issues_in_the_clash_lists_order_five_findings_and_six_questions() {
     let list = found.in_the_same_space();
     assert_eq!(list.len(), 11);
     let w = bcf::export(&mut job, false, WHEN).unwrap();
-    assert_eq!(w.issues.len(), 11);
+    assert_eq!(w.issues.len(), 13);
     assert_eq!((w.findings, w.questions, w.holes), (5, 6, 0));
     assert_eq!(w.set_against, 10);
     for (issue, c) in w.issues.iter().zip(&list) {
@@ -78,7 +78,7 @@ fn eleven_issues_in_the_clash_lists_order_five_findings_and_six_questions() {
     let f = files(&w.bytes);
     assert_eq!(f[0].0, "bcf.version");
     assert!(f[0].1.contains("VersionId=\"2.1\""));
-    assert_eq!(f.len(), 1 + 2 * 11);
+    assert_eq!(f.len(), 1 + 2 * 13);
     for i in &w.issues {
         assert!(f.iter().any(|(n, _)| *n == format!("{}/markup.bcf", i.topic)));
         assert!(f.iter().any(|(n, _)| *n == format!("{}/viewpoint.bcfv", i.topic)));
@@ -162,7 +162,7 @@ fn holes_go_out_only_when_asked_each_of_its_own_kind() {
     let plain = bcf::export(&mut job, false, WHEN).unwrap();
     assert!(plain.issues.iter().all(|i| i.sort == Sort::Clash));
     let w = bcf::export(&mut job, true, WHEN).unwrap();
-    assert_eq!(w.issues.len(), 11 + 47);
+    assert_eq!(w.issues.len(), 13 + 47);
     assert_eq!(w.issues.iter().filter(|i| i.sort == Sort::Hole).count(), 47);
     assert_eq!(w.holes, 47);
     // What is set against never goes out: no issue is one of the ten.

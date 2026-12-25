@@ -157,7 +157,7 @@ echo "== 6. A corner board is as tall as its wall is at that corner (call 204): 
 boards() {
     local J="$1" w
     for w in $SOUTH $EAST $NORTH $WEST; do
-        "$P" line "$J" "$w" "Corner boards" corner_board_length --division 6 >/dev/null
+        "$P" line "$J" "$w" "Corner boards" corner_board_length --division 6 --cost-type material >/dev/null
         "$P" set "$J" "$w" unit_cost '$3.50/LF' --line "Corner boards" "${A[@]}" >/dev/null
     done
 }

@@ -88,6 +88,7 @@ echo "== p5. Everything priced and measured"
 "$P" measure "$J" "$W2" height "9 ft" --source tape >/dev/null || check p5 no "wall 2's height was not measured"
 "$P" measure "$J" "$W2" type same --source "looked at" >/dev/null || check p5 no "wall 2's type was not checked"
 line "$F1" "Oak floor" 1 subcontract 9 1501
+"$P" set "$J" "$F1" carry lines >/dev/null || check p5 no "floor 1 was not told to be carried by its lines"
 page; echo "$PAGE" | sed 's/^/    | /'
 is p5 "$(grep -E '^Contract price ' <<<"$PAGE" | sed -E 's/^Contract price +//')" '$4,383.42' "the Contract price is"
 is p5 "$(row "$PAGE" "$WORK" Concrete)" '$1,188.00' "Concrete is"

@@ -27,9 +27,9 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
         let _ = writeln!(out, "{said}");
         for q in &list.findings {
             let Some(c) = &q.clash else { continue };
-            let by = c.by.map(|by| format!(" by {:.2} in", by * 12.0 + 0.0)).unwrap_or_default();
+            let met = c.meets_said(|by| format!(" by {:.2} in", by * 12.0 + 0.0));
             let on = if q.storey.is_empty() { String::new() } else { format!(", on {}", q.storey) };
-            let _ = writeln!(out, "  {} [{}] and {} [{}] in the same space{by}{on}: {}", q.name, q.path, c.other_name, c.other, if q.dollars.is_some() { format!("{}, {}", money(q.dollars, q.dollars_status), lines(q.lines)) } else { "nothing priced sits on it".to_string() });
+            let _ = writeln!(out, "  {} [{}] and {} [{}] {met}{on}: {}", q.name, q.path, c.other_name, c.other, if q.dollars.is_some() { format!("{}, {}", money(q.dollars, q.dollars_status), lines(q.lines)) } else { "nothing priced sits on it".to_string() });
         }
     }
     if let Some(why) = &list.clashes_not_tested {
@@ -55,8 +55,7 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
                     _ if c.joists.is_some() => format!("{} (to verify)", c.joists.as_deref().unwrap_or_default()),
                     _ if c.door_way.is_some() => format!("in the door's way, {}", c.door_way.as_deref().unwrap_or_default()),
                     _ if c.through => "passes through it (a hole to cut: where is still to verify)".to_string(),
-                    (buildos_world::building::clash::ClashKind::Hard, Some(by)) => format!("in the same space by {:.2} in", by * 12.0 + 0.0),
-                    (buildos_world::building::clash::ClashKind::Hard, None) => "in the same space".to_string(),
+                    (buildos_world::building::clash::ClashKind::Hard, _) => c.meets_said(|by| format!(" by {:.2} in", by * 12.0 + 0.0)),
                     (_, Some(by)) => format!("{:.2} in apart", by * 12.0 + 0.0),
                     (_, None) => "too close".to_string(),
                 };

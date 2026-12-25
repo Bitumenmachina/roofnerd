@@ -41,7 +41,7 @@ echo "== 1. The job and its sheet: eight rows, \$1,243.88 =="
 "$P" new "$J" "Field notes (not a real job)" >/dev/null
 G="$(made "$("$P" level "$J" ground --elevation "0 ft" --height "9 ft" "${K[@]}")")"
 WT="$(made "$("$P" type "$J" wall "wall 6 in" --thickness "6 in" "${K[@]}")")"
-W="$("$P" wall "$J" "$G" "$WT" --points "0,0 24,0" --height "9 ft" "${K[@]}" | sed -E 's/^[^:]*: //; s/,.*//')"
+W="$("$P" wall "$J" "$G" "$WT" --points "0,0 24,0" --height "9 ft" "${K[@]}" | sed -En '1{s/^[^:]*: //; s/,.*//; p}')"
 priced "$W" "Patch siding" "60 SF" Assumed '$3.00/SF'
 priced "$W" "Corner trim" "24 LF" Assumed '$2.00/LF'
 priced "$W" "Shutters" "4 EA" Assumed '$50.00/EA'
