@@ -53,54 +53,10 @@ index a239419..1f09ae6 100644
 +    }
  }
 diff --git a/crates/app/src/scene.rs b/crates/app/src/scene.rs
-index a229708..c5c1b1a 100644
+index b7333c6..ea56e86 100644
 --- a/crates/app/src/scene.rs
 +++ b/crates/app/src/scene.rs
-@@ -1067,6 +1067,17 @@ pub fn build_house(
-                     if x1 - x0 < 0.005 || y1 - y0 < 0.005 {
-                         continue;
-                     }
-+                    // On a plan the wall stops at each jamb of a door. A clear body stands in the opening, so that
-+                    // a click there picks the door.
-+                    if let Some(door) = holes.iter().find(|hole| on_plan_view && hole.1 == Kind::Door && hole.2[0] <= f64::from(x0) + 1e-4 && hole.2[1] >= f64::from(x1) - 1e-4) {
-+                        let middle = va + along * ((x0 + x1) / 2.0) + Vec3::Y * ((y0 + y1) / 2.0);
-+                        let (work, wash) = (build.work.take(), build.wash.take());
-+                        build.piece(&door.0, None, solids.cube.clone(), Transform { translation: middle, rotation: turn, scale: Vec3::new(x1 - x0, y1 - y0, t) }, Color::NONE, 0.9, 0.0, false);
-+                        (build.work, build.wash) = (work, wash);
-+                        // Not tinted: the leaf and the jambs are what is seen, and outlined when it is picked.
-+                        build.drawing.surfaces.pop();
-+                        continue;
-+                    }
-                     let (x0, x1) = (if x0 <= 1e-4 { -past[0] } else { x0 }, if x1 >= length - 1e-4 { length + past[1] } else { x1 });
-                     // Four skins: the plain inside and edges, a bare outside face, the
-                     // cladding, and the wainscot under it.
-@@ -1215,10 +1226,11 @@ pub fn build_house(
-                     let (from, to, sill, head) = (*from as f32, *to as f32, *sill as f32, *head as f32);
-                     // What fills the opening: a window or a door, built of its parts.
-                     let od = snap.dress.openings.get(hole_path);
-+                    let flat_door = on_plan_view && *kind == Kind::Door;
-                     // With the finish off, the flashing round an opening that has it
-                     // priced: a strip at the head, down each side and under the sill, on
-                     // the wall's outside face, as it goes on before the siding.
--                    if !show.finishes && has_out && od.is_some_and(|d| d.flashed) {
-+                    if !flat_door && !show.finishes && has_out && od.is_some_and(|d| d.flashed) {
-                         let w = 4.0 / 12.0;
-                         let mut strips = vec![(from - w, to + w, head, head + w), (from - w, from, sill, head), (to, to + w, sill, head)];
-                         if sill > 0.1 {
-@@ -1231,7 +1243,11 @@ pub fn build_house(
-                     }
-                     let stood = dress::Part { o: va + along * from + Vec3::Y * sill, x: along, y: Vec3::Y, z: out };
-                     let sides = [has_out || both, both];
--                    let unit = if *kind == Kind::Window { dress::window(&stood, to - from, head - sill, t, od, sides, masonry) } else { dress::door(&stood, to - from, head - sill, t, od, sides, masonry) };
-+                    let unit = match *kind {
-+                        Kind::Window => dress::window(&stood, to - from, head - sill, t, od, sides, masonry),
-+                        _ if flat_door => dress::Unit::default(),
-+                        _ => dress::door(&stood, to - from, head - sill, t, od, sides, masonry),
-+                    };
-                     let named = od.and_then(|d| d.tone).map(|t| Color::srgb_u8(t.rgb[0], t.rgb[1], t.rgb[2]));
-                     // A window is the color named for it, or trim white; an entry door
-                     // nobody has named a color for is wood, and an inside door is painted.
-@@ -1673,8 +1689,9 @@ pub fn build_house(
+@@ -1710,8 +1710,9 @@ pub fn build_house(
      // rest of the house does. The roof's trim goes with the roof, the wall's with the wall's level and the finishes.
      if trim_on {
          let boards = trim_boards(&snap.trim.pieces);
@@ -111,18 +67,7 @@ index a229708..c5c1b1a 100644
              let Some(b) = board else { continue };
              if matches!(piece.kind, PieceKind::Fascia | PieceKind::RakeFascia | PieceKind::Soffit | PieceKind::RakeSoffit) {
                  if !(show.roof && roof_in_3d) {
-@@ -1686,6 +1703,10 @@ pub fn build_house(
-                     continue;
-                 }
-             }
-+            // On a plan a door is its opening: no casing board lies across it.
-+            if on_plan_view && snap.drawn.iter().any(|p| matches!(&p.shape, Shape::Wall { holes, .. } if holes.iter().any(|h| h.1 == Kind::Door && h.0 == piece.of))) {
-+                continue;
-+            }
-             build.work = snap.work.get(&piece.of).copied();
-             if build.work == Some(buildos_world::WorkStatus::Demolish) && !show.demolition {
-                 continue;
-@@ -1696,7 +1717,7 @@ pub fn build_house(
+@@ -1733,7 +1734,7 @@ pub fn build_house(
              // A corner board stops under the roof: the model takes it to the wall's top at the
              // wall's center line, and its face stands out past that, where the roof is lower.
              let under: Vec<buildos_world::roof::SolidPlane> = if show.roof && roof_in_3d && piece.kind == PieceKind::CornerBoard { snap.planes.iter().filter_map(|p| p.solid.clone()).collect() } else { Vec::new() };
@@ -131,86 +76,7 @@ index a229708..c5c1b1a 100644
                  let at = cut.map(|c| to_view(origin, c));
                  build.piece(&piece.of, None, meshes.add(board_skin(&at).mesh()), Transform::IDENTITY, theme::trim_paint(), 0.55, 0.0, true);
                  continue;
-@@ -1725,7 +1746,8 @@ pub fn build_house(
-             build.drawing.frames.push((info.path.clone(), (0..at.len()).map(|i| (at[i], at[(i + 1) % at.len()])).collect()));
-         }
-     }
--    build.drawing.wall_ink = joined(&build.drawing.walls);
-+    let doors: Vec<[Vec3; 4]> = build.drawing.openings.iter().filter(|o| o.1 == Kind::Door).map(|o| o.2).collect();
-+    build.drawing.wall_ink = stopped_at_doors(&joined(&build.drawing.walls), &doors);
- }
- 
- /// The wall that corners with this one at this end of it, on the plan.
-@@ -1815,15 +1837,12 @@ pub fn tint(doc: Res<Doc>, snap: Res<Snapshot>, drawing: Res<Drawing>, mut mater
-         let chosen = doc.bench.is_none() && doc.is_selected(surface.path.as_str());
-         let on_system = a_system && surface.system.as_ref() == doc.selected.as_ref();
-         let pointed = doc.hover.as_deref() == Some(surface.path.as_str());
--        // What is selected keeps the colour of what it is made of, a little lighter: the
--        // outline drawn round it says it is selected, and copper stays copper.
--        // (A surface with a pattern on it takes no glow: on brick the blue of it read
--        // as a violet wall, which is not what the wall is made of.)
--        let dressed = surface.colour == theme::dressed();
-+        // What is selected keeps the colour of what it is made of (call 473): the outline drawn round
-+        // it says it is selected, and copper stays copper.
-         let (colour, glow) = if chosen && clashing.is_some() {
-             (mix(surface.colour, theme::clash(), 0.72), LinearRgba::from(theme::clash()) * 0.10)
-         } else if chosen {
--            (mix(surface.colour, Color::WHITE, 0.16).with_alpha(surface.colour.alpha().max(0.55)), if dressed { LinearRgba::BLACK } else { LinearRgba::from(theme::accent()) * 0.08 })
-+            picked(surface.colour)
-         } else if on_system {
-             (surface.colour, LinearRgba::from(surface.colour) * 0.3)
-         } else if pointed {
-@@ -3184,6 +3203,21 @@ pub fn draw_view<R: GizmoConfigGroup, N: GizmoConfigGroup, B: GizmoConfigGroup,
-             lines.line(*a, *b, theme::ink());
-         }
-         for (path, kind, c) in &drawing.openings {
-+            // A door is its opening: a jamb each side and its leaf on the wall's line, with no swing.
-+            if *kind == Kind::Door {
-+                let (jambs, leaf) = plan_door(c);
-+                if doc.is_selected(path) {
-+                    for (a, b) in jambs.into_iter().chain([leaf]) {
-+                        highlight.line(a, b, theme::accent());
-+                    }
-+                } else {
-+                    for (a, b) in jambs {
-+                        lines.line(a, b, theme::ink());
-+                    }
-+                    highlight.line(leaf.0, leaf.1, theme::plan_door());
-+                }
-+                continue;
-+            }
-             // The selected one is drawn over in the accent, as anything selected is.
-             if doc.is_selected(path) {
-                 for i in 0..4 {
-@@ -3226,17 +3260,23 @@ pub fn draw_view<R: GizmoConfigGroup, N: GizmoConfigGroup, B: GizmoConfigGroup,
-             }
-         }
-     }
-+    // A picked door or window is one outline (on a plan the door's leaf is what is marked).
-+    let marked = |path: &str, frame: &[(Vec3, Vec3)]| match drawing.openings.iter().find(|o| o.0 == path) {
-+        Some(o) if view.plan && o.1 == Kind::Door => Vec::new(),
-+        Some(_) if !view.plan => pick_outline(frame),
-+        _ => frame.to_vec(),
-+    };
-     for with in &doc.together {
--        for (_, frame) in drawing.frames.iter().filter(|(p, _)| p == with) {
--            for (a, b) in frame {
-+        for (path, frame) in drawing.frames.iter().filter(|(p, _)| p == with) {
-+            for (a, b) in &marked(path, frame) {
-                 highlight.line(*a, *b, theme::accent());
-             }
-         }
-     }
-     // (On the bench the item is drawn as it is set down, and not outlined as a thing picked.)
-     if let Some(selected) = doc.selected.as_ref().filter(|_| !(view.bench && doc.bench.is_some())) {
--        for (_, frame) in drawing.frames.iter().filter(|(p, _)| p == selected) {
--            for (a, b) in frame {
-+        for (path, frame) in drawing.frames.iter().filter(|(p, _)| p == selected) {
-+            for (a, b) in &marked(path, frame) {
-                 highlight.line(*a, *b, theme::accent());
-             }
-         }
-@@ -3399,6 +3439,123 @@ pub fn joined(walls: &[[Vec3; 4]]) -> Vec<(Vec3, Vec3)> {
+@@ -3434,6 +3435,63 @@ pub fn joined(walls: &[[Vec3; 4]]) -> Vec<(Vec3, Vec3)> {
      out
  }
  
@@ -271,74 +137,13 @@ index a229708..c5c1b1a 100644
 +    })
 +}
 +
-+/// What a picked thing's surface is drawn in: its own color and no light of its own. The outline says it is picked.
-+pub fn picked(colour: Color) -> (Color, LinearRgba) {
-+    (colour, LinearRgba::BLACK)
-+}
-+
-+/// The lines that mark a picked door or window, from the box it stands in (`box_edges`, the side toward its
-+/// wall's outside last of each four).
-+pub fn pick_outline(frame: &[(Vec3, Vec3)]) -> Vec<(Vec3, Vec3)> {
-+    // `box_edges` gives for each corner: along the foot, along the top, and up. The outside face is corners 2 and 3.
-+    [6, 7, 8, 11].iter().filter_map(|i| frame.get(*i).copied()).collect()
-+}
-+
-+/// The ink of a plan's walls with each door's opening left out of it: the wall stops at each jamb. A door is
-+/// given as its four corners over the wall (as `Drawing::openings` holds them).
-+pub fn stopped_at_doors(ink: &[(Vec3, Vec3)], doors: &[[Vec3; 4]]) -> Vec<(Vec3, Vec3)> {
-+    let flat = |v: Vec3| Vec2::new(v.x, v.z);
-+    let mut out = ink.to_vec();
-+    for c in doors {
-+        // The opening as a box: along the wall from one jamb to the other, and across its thickness.
-+        let (o, u, v) = (flat(c[0]), flat(c[1]) - flat(c[0]), flat(c[3]) - flat(c[0]));
-+        let (long, wide) = (u.length(), v.length());
-+        if long < 1e-4 || wide < 1e-4 {
-+            continue;
-+        }
-+        let (u, v) = (u / long, v / wide);
-+        let mut left = Vec::new();
-+        for (a, b) in out {
-+            let (p, q) = (flat(a) - o, flat(b) - o);
-+            let across = [p.dot(v), q.dot(v)];
-+            let along = [p.dot(u), q.dot(u)];
-+            let on_it = (a.y - c[0].y).abs() < 0.5 && across.iter().all(|x| (-0.01..=wide + 0.01).contains(x));
-+            let run = along[1] - along[0];
-+            if !on_it || run.abs() < 1e-5 {
-+                left.push((a, b));
-+                continue;
-+            }
-+            // The stretch of the line that lies between the jambs, as parts of the line.
-+            let (s, t) = (-along[0] / run, (long - along[0]) / run);
-+            let (from, to) = (s.min(t).clamp(0.0, 1.0), s.max(t).clamp(0.0, 1.0));
-+            if to <= from {
-+                left.push((a, b));
-+                continue;
-+            }
-+            if from * run.abs() > 0.005 {
-+                left.push((a, a.lerp(b, from)));
-+            }
-+            if (1.0 - to) * run.abs() > 0.005 {
-+                left.push((a.lerp(b, to), b));
-+            }
-+        }
-+        out = left;
-+    }
-+    out
-+}
-+
-+/// What a plan draws of a door: its two jambs across the wall, and its leaf, one line on the wall's line.
-+pub fn plan_door(c: &[Vec3; 4]) -> ([(Vec3, Vec3); 2], (Vec3, Vec3)) {
-+    ([(c[0], c[3]), (c[1], c[2])], ((c[0] + c[3]) / 2.0, (c[1] + c[2]) / 2.0))
-+}
-+
  /// The strip of a cap lying on one plane beside a hip or a ridge: job feet.
  pub fn cap_strip(a: V3, b: V3, plane: &buildos_world::roof::SolidPlane) -> [V3; 4] {
      let along = v_unit([b[0] - a[0], b[1] - a[1], 0.0]);
-@@ -3552,6 +3709,91 @@ mod built_shape_tests {
-             assert!((q[2] - p.height_at([q[0], q[1]]) - 0.07).abs() < 1e-9, "{q:?}");
-         }
+@@ -3524,6 +3582,49 @@ mod built_shape_tests {
+         assert_eq!(inward, vec![[0.0, -1.0], [-1.0, 0.0]]);
      }
-+
+ 
 +    fn close(a: V3, b: V3) -> bool {
 +        (0..3).all(|k| (a[k] - b[k]).abs() < 1.0 / 192.0)
 +    }
@@ -382,50 +187,9 @@ index a229708..c5c1b1a 100644
 +        assert!(lo <= 8.5 - 2.75 / 12.0 + 1.0 / 192.0 && hi >= 8.5 + 2.75 / 12.0 - 1.0 / 192.0, "{lo} to {hi}");
 +    }
 +
-+    #[test]
-+    fn a_picked_thing_keeps_what_it_is_finished_in() {
-+        for colour in [Color::srgb(0.45, 0.28, 0.15), Color::WHITE, theme::glass()] {
-+            assert_eq!(picked(colour), (colour, LinearRgba::BLACK));
-+        }
-+    }
-+
-+    #[test]
-+    fn a_picked_door_or_window_is_outlined_once() {
-+        let (c0, c1, z) = (Vec3::ZERO, Vec3::new(3.0, 0.0, 0.0), Vec3::new(0.0, 0.0, 0.25));
-+        let up = Vec3::Y * 6.0;
-+        let out = pick_outline(&box_edges([c0 - z, c1 - z, c1 + z, c0 + z, c0 - z + up, c1 - z + up, c1 + z + up, c0 + z + up]));
-+        assert_eq!(out.len(), 4);
-+        // All on the face toward the wall's outside.
-+        assert!(out.iter().all(|(a, b)| (a.z - 0.25).abs() < 1.0 / 192.0 && (b.z - 0.25).abs() < 1.0 / 192.0), "{out:?}");
-+        // Across the sill and the head, and up each side.
-+        assert_eq!(out.iter().filter(|(a, b)| (a.y - b.y).abs() < 1e-4).count(), 2);
-+    }
-+
-+    #[test]
-+    fn a_wall_on_a_plan_stops_at_each_jamb_and_the_leaf_is_one_line_on_its_line() {
-+        // A 10 ft wall 6 in thick with a 3 ft door from 3 ft to 6 ft.
-+        let walls = [quad([0.0, 0.0], [10.0, 0.0], 0.5)];
-+        let door = [Vec3::new(3.0, 9.0, 0.25), Vec3::new(6.0, 9.0, 0.25), Vec3::new(6.0, 9.0, -0.25), Vec3::new(3.0, 9.0, -0.25)];
-+        let ink = stopped_at_doors(&joined(&walls), &[door]);
-+        for (a, b) in &ink {
-+            let (lo, hi) = (a.x.min(b.x), a.x.max(b.x));
-+            assert!(hi <= 3.0 + 1.0 / 192.0 || lo >= 6.0 - 1.0 / 192.0, "ink across the opening: {a} {b}");
-+        }
-+        // Each face stops at each jamb: four ends at 3 ft and 6 ft, on the two faces.
-+        for x in [3.0, 6.0] {
-+            for z in [0.25, -0.25] {
-+                assert!(has_end(&ink, x, z), "no face ends at ({x}, {z}): {ink:?}");
-+            }
-+        }
-+        let (jambs, leaf) = plan_door(&door);
-+        for ((a, b), x) in jambs.iter().zip([3.0, 6.0]) {
-+            assert!((a.x - x).abs() < 1e-3 && (b.x - x).abs() < 1e-3 && ((a.z - b.z).abs() - 0.5).abs() < 1.0 / 192.0, "{a} {b}");
-+        }
-+        assert!(leaf.0.z.abs() < 1.0 / 192.0 && leaf.1.z.abs() < 1.0 / 192.0 && (leaf.0.x - 3.0).abs() < 1e-3 && (leaf.1.x - 6.0).abs() < 1e-3, "{leaf:?}");
-+    }
- }
- 
- /// One piece of outside trim as a board: the middle of it, the three directions of its edges (along its length, across its face,
+     fn quad(a: [f32; 2], b: [f32; 2], t: f32) -> [Vec3; 4] {
+         let (va, vb) = (Vec3::new(a[0], 9.0, a[1]), Vec3::new(b[0], 9.0, b[1]));
+         let half = (vb - va).normalize().cross(Vec3::Y) * (t / 2.0);
 diff --git a/demos/builtw.md b/demos/builtw.md
 index 8f57319..51fc956 100644
 --- a/demos/builtw.md
