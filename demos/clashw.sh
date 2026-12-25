@@ -71,6 +71,7 @@ shot                                    # 03 an elbow
 at 6 2                           # where the branch meets the duct's side, (6, 2)
 park
 shot                                    # 04 a tee, and the duct cut there
+xdotool key F2; drawn_for 3 3; cp "$J" "\$T/tee.json"   # the job with the tee on, the duct not yet joined
 esc
 on "Connect"                            # Connect a run to what it ends at
 at 2 2                           # the duct's end in the air handler, (2, 2)
@@ -109,9 +110,14 @@ says "the tee" "Tee 6 in round tee: 1 EA" "$T/takeoff.txt"
 # Joined to the air handler, the supply air is open at the corner piece's far end and at
 # the branch's far end, and nowhere does a run meet another with no fitting.
 says "what is joined" "joined: 1 network; 2 open ends; 0 places" "$T/takeoff.txt"
-# One clash left: the pipe through the duct, 3 in + 1/2 in. It rests on the duct, whose
-# line was cut in the window, so it is flagged.
-says "one clash left" "In the same space: 1 (1 to verify in the field)" "$T/after.txt"
+# A fitting set on a run changes nothing known of its line (call 472 point 7,
+# demos/fittingkeeps.md): with the tee on, both clashes are findings still.
+[ -s "$T/tee.json" ] || { echo "FAIL: the job was not saved with the tee on"; exit 1; }
+"$P" clashes "$T/tee.json" > "$T/tee.txt"
+says "with the tee on" "In the same space: 2 (2 findings)" "$T/tee.txt"
+# One clash left: the pipe through the duct, 3 in + 1/2 in. Both are from the plan, and
+# the duct's line was not moved by the cut, so it is a finding.
+says "one clash left" "In the same space: 1 (1 finding)" "$T/after.txt"
 says "which" "in each other by 3.50 in, at (4, 2, 8)" "$T/after.txt"
 python3 - "$J" <<'PY'
 import sys, json

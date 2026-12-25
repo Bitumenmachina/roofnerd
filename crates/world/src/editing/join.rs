@@ -97,10 +97,13 @@ pub(super) fn run_info(job: &mut Job, path: &str) -> Result<RunInfo, String> {
 /// be counted on both pieces, and which piece it belongs to is not something this can
 /// tell. A quantity that is a formula is worked out again for each piece.
 pub fn split(job: &mut Job, run: &str, at: P2, how: Entered) -> Result<String, String> {
-    all_or_nothing(job, |job| split_at(job, run, at, how))
+    all_or_nothing(job, |job| split_at(job, run, at, Some(how)))
 }
 
-fn split_at(job: &mut Job, run: &str, at: P2, how: Entered) -> Result<String, String> {
+/// `by`: who cut it, for a cut of its own. None for the cut a fitting makes: a fitting cuts
+/// a run and does not move it, so each piece keeps for its line the status and the source
+/// the run had (call 472 point 7); what rests on how it was put there is the fitting.
+fn split_at(job: &mut Job, run: &str, at: P2, by: Option<Entered>) -> Result<String, String> {
     let info = run_info(job, run)?;
     let e = job.find(run).ok_or_else(|| format!("no element {run}"))?;
     let [a, b] = info.segment.line_ft().ok_or_else(|| format!("{run}'s line is not known, so it cannot be cut"))?;
@@ -132,10 +135,13 @@ fn split_at(job: &mut Job, run: &str, at: P2, how: Entered) -> Result<String, St
     let divisor = units::coord_divisor(&info.segment.line.unit)?;
     let raw = info.segment.line.value.ok_or_else(|| format!("{run}'s line is not known"))?;
     let cut = [tidy(on[0] * divisor), tidy(on[1] * divisor)];
-    // The cut is no surer than whoever asked for it.
+    // A cut of its own is no surer than whoever asked for it.
     let line = |ends: [P2; 2]| {
         let l = &info.segment.line;
-        let (status, source) = (l.status.max(how.status), super::after(&l.source, "cut", how.source));
+        let (status, source) = match by {
+            Some(how) => (l.status.max(how.status), super::after(&l.source, "cut", how.source)),
+            None => (l.status, l.source.clone()),
+        };
         Val { value: Some(ends), unit: l.unit.clone(), status, source }
     };
     let (mut first, mut second) = (info.segment.clone(), info.segment.clone());
@@ -144,8 +150,12 @@ fn split_at(job: &mut Job, run: &str, at: P2, how: Entered) -> Result<String, St
     // A run that climbs is as high at the cut as its line is there.
     let (z0, z1) = info.segment.offsets_ft().ok_or_else(|| format!("{run}'s height above its level is not known, so it cannot be cut"))?;
     if let (Some(end), true) = (&info.segment.end_offset, (z1 - z0).abs() > 1.0e-9) {
-        let status = written(info.segment.offset.status.max(end.status).max(info.segment.line.status).max(how.status));
-        let at_cut = Val { value: Some(Len::One(tidy(z0 + (z1 - z0) * t))), unit: units::FT.into(), status, source: format!("worked out where {run} was cut ({})", how.source) };
+        let as_drawn = info.segment.offset.status.max(end.status).max(info.segment.line.status);
+        let (status, source) = match by {
+            Some(how) => (as_drawn.max(how.status), format!("worked out where {run} was cut ({})", how.source)),
+            None => (as_drawn, format!("worked out where {run} was cut, from its two heights ({}; {})", info.segment.offset.source, end.source)),
+        };
+        let at_cut = Val { value: Some(Len::One(tidy(z0 + (z1 - z0) * t))), unit: units::FT.into(), status: written(status), source };
         first.end_offset = Some(at_cut.clone());
         second.offset = at_cut;
     }
@@ -251,7 +261,7 @@ fn fit_at(job: &mut Job, storey: &str, at: P2, z: Option<f64>, kind: Option<Fitt
                 if cut.len() >= MOST_SPLITS {
                     return Err(format!("more than {MOST_SPLITS} runs pass through {place}: that is not one fitting"));
                 }
-                let new = split_at(job, &run, [node.at[0], node.at[1]], how)?;
+                let new = split_at(job, &run, [node.at[0], node.at[1]], None)?;
                 cut.push((run, new));
             }
         }
