@@ -2185,6 +2185,36 @@ index 2c6a484..0227598 100755
      reportM("M4", "the top bar beside the price on the sample house", said, any(t[6] == want for t in top) and any(t[6].strip().lower() == "price" for t in top), f"(the word Price, then the price, then \"{want}\")")
      nm = [t for t in m["types"] if t[3] - m["win"][1] < 60 and t[2] - m["win"][0] < 400 and t[0] == 15.0]
      name = nm[0][6] if nm else ""
+diff --git a/demos/riding.md b/demos/riding.md
+index af0c546..77d7777 100644
+--- a/demos/riding.md
++++ b/demos/riding.md
+@@ -46,7 +46,8 @@ The ground level's elevation and height are measured as drawn. Then:
+ * **entry**, the door's type: width and height each move both, $1,005.00.
+ * On the field sheet each row has the dollars of its own value: the type's row
+   $1,005.00, the center's and the sill's "no dollars".
+-* The door's type found as drawn: door 1 is still on the list, with no dollars on it.
++* The door's type found as drawn: door 1 is still on the list. Its hand is not said (call 485), so its $1,005.00 rides on that; with its
++  hinge and swing said, no dollars are on it.
+ 
+ ## r3. The sheets say their rows share lines (finding 12)
+ 
+diff --git a/demos/riding.sh b/demos/riding.sh
+index 4be8d7a..88a3692 100755
+--- a/demos/riding.sh
++++ b/demos/riding.sh
+@@ -98,7 +98,10 @@ p measure "$T/a2.json" door-0008 "center, along the wall" "9 ft" --source JM
+ p measure "$T/a2.json" door-0008 sill "1 in" --source JM
+ is r2 "$(cost "$T/a2.json")" '~$1,585.00' "the upper level 10 ft, the center 4 ft over and the sill 1 in up, the job cost is"
+ cp "$J" "$T/a3.json"; p measure "$T/a3.json" door-0008 type same --source JM
+-is r2 "$(row "$T/a3.json" door-0008)" 'no dollars riding on it' "its type found as drawn, on door 1:"
++# "no dollars" at once before call 485: its hand is a question of its own now, and the same two lines ride on that until it is said.
++is r2 "$(row "$T/a3.json" door-0008)" '~$1,005.00, 2 lines' "its type found as drawn and its hand not said, on door 1:"
++p set "$T/a3.json" door-0008 hinge first --status Known --source JM; p set "$T/a3.json" door-0008 swing left --status Known --source JM
++is r2 "$(row "$T/a3.json" door-0008)" 'no dollars riding on it' "its type found as drawn and its hand said, on door 1:"
+ 
+ echo "== r3. The sheets say their rows share lines"
+ ONCE='Rows share lines of the estimate: do not add them up. Each line counted once, $1,585.00 (Assumed) rides on them (4 lines).'
 diff --git a/demos/vocab4w.md b/demos/vocab4w.md
 index 3ca6074..c854340 100644
 --- a/demos/vocab4w.md
