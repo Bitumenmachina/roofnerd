@@ -19,13 +19,9 @@ RECORDS = [
     (r'record/', "the record (decisions, its index, the history, research, contracts, briefs), as written"),
     (r'demos/[^/]+-before\.txt$', "what the program said before a mend, kept as it said it"),
 ]
-# Places inside a file: the words of the file format (call 246 points 2 and 5, a later call), and the few others.
+# Places inside a file. No file the program writes is among them (call 409): the name is in crates/world/src/name.rs.
 PLACES = [
-    (r'.', r'Plumbline_Values|Plumbline_Roof', "a BIM file's property sets: models already written must keep reading"),
-    (r'crates/ifc/src/write\.rs$', r"'" + W + r"','" + W + r"'", "the BIM file's FILE_NAME words"),
-    (r'crates/world/src/paper/pdf\.rs$', r'text_string\("' + W + r'"\)', "a written PDF's Producer"),
-    (r'crates/world/src/job\.rs$', r'format!\("' + W + r'/\{\}"', "a job's id, " + W + "/<name>"),
-    (r'crates/.*\.rs$', r'Job::new\(\s*(?:"(?:[^"\\]|\\.)*"|[^,"()]+)\s*,\s*"' + W + r'(?: sample)?"', "a job's author: the sample house is 880d9fd3c364b5f7 byte for byte"),
+    (r'crates/ifc/(src/lib|tests/call409)\.rs$', r'"\'?Plumbline_(?:Values|Roof)\'?"', "the BIM reader's two property sets of before, and its test: read in models already written, never written (call 409)"),
     (r'(crates/[^/]+/tests|demos)/.*\.json$', r'"(?:id|author)": "' + W, "a job saved before, kept as a test's input: its header as written"),
     (r'demos/[^/]+\.sh$', r'\$\{?[A-Z][A-Z0-9]*_OLD\}?/' + W + r'"', "the program as it was, a build of an older commit, is called by its name of then (call 396)"),
     (r'demos/[^/]+\.sh$', r'a folder holding `' + W + r'`', "the same program of then, said"),
@@ -51,8 +47,19 @@ if sys.argv[1:] == ["--self-test"]:
         (False, "README.md", "cargo run -p " + W + " -- sixteen h.json"),
         (False, "tools/check.sh", "export " + W.upper() + "_BIN=x"),
         (False, "crates/world/src/lib.rs", "use " + W + "_world::Job;"),
-        (True, "crates/ifc/src/write.rs", "IFCPROPERTYSET({},$,'Plumbline_Values',$,({}))"),
-        (True, "crates/world/src/sample.rs", 'let mut job = Job::new("Sample whole house (not a real job)", "' + W + ' sample", "sample");'),
+        (True, "crates/ifc/src/lib.rs", 'const ROOF_SETS: [&str; 2] = ["BuildOS_Roof", "Plumbline_Roof"];'),
+        (True, "crates/ifc/tests/call409.rs", """let old = now.replace(&roof, "'Plumbline_Roof'");"""),
+        (False, "crates/ifc/src/lib.rs", 'const ROOF_SETS: [&str; 2] = ["BuildOS_Roof", "Plumbline_Roof"]; // ' + W),
+        # The places call 409 took off the list: each fails if the word comes back.
+        (False, "crates/ifc/src/write.rs", "IFCPROPERTYSET({},$,'Plumbline_Values',$,({}))"),
+        (False, "crates/ifc/src/write.rs", "IFCPROPERTYSET({},$,'Plumbline_Roof',$,(#{outline}))"),
+        (False, "docs/SPEC.md", "it in a property set (`Plumbline_Values`), with its status"),
+        (False, "demos/ifc-whole.sh", """grep -qF "'Plumbline_Roof'" "$T/gable.ifc\""""),
+        (False, "crates/ifc/src/write.rs", "FILE_NAME({},{},(''),(''),'" + W + "','" + W + "','');"),
+        (False, "crates/world/src/paper/pdf.rs", 'text_string("' + W + '")'),
+        (False, "crates/world/src/job.rs", 'id: format!("' + W + '/{}", slug(title)),'),
+        (False, "crates/world/src/sample.rs", 'let mut job = Job::new("Sample whole house (not a real job)", "' + W + ' sample", "sample");'),
+        (False, "crates/cli/src/drawing.rs", 'let mut job = Job::new(title, "' + W + '", "2026-12-24");'),
         (False, "crates/world/src/sample.rs", 'let mut job = Job::new("x", "' + W + ' sample", "sample"); // ' + W),
         (True, "record/research/judgment-x.md", W + " everywhere"),
         (True, "demos/pricedas-before.txt", "SKIP p0b: (" + W.upper() + "_OLD not given)"),

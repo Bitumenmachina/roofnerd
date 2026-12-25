@@ -5,6 +5,7 @@
 //! what the model window's pointer catches (`tools::level_scene`, `tools::catch_at`). What the second window shows is the program's setting
 //! (`screen::Settings`), never the job's: looking at plans changes nothing in the job.
 
+use buildos_world::name::NAME;
 use bevy::camera::visibility::RenderLayers;
 use bevy::camera::{ClearColorConfig, RenderTarget, ScalingMode, Viewport};
 use bevy::core_pipeline::tonemapping::Tonemapping;
@@ -632,10 +633,10 @@ fn inner(doc: &mut Doc, second: &mut Second, snap: &Snapshot, plans: &crate::pla
     // The window's title says what it shows.
     let on = second.mode.halves();
     let title = match second.mode {
-        Mode::Estimate => "BuildOS: sheet".to_string(),
+        Mode::Estimate => format!("{NAME}: sheet"),
         Mode::Plan | Mode::Two => {
             let names: Vec<String> = (0..on).map(|n| second.halves[n].look.as_ref().map(|l| name_of(snap, l)).filter(|s| !s.is_empty()).unwrap_or_default()).collect();
-            format!("BuildOS: sheet, {} {}", if on == 1 { "plan" } else { "plans" }, names.join(" and "))
+            format!("{NAME}: sheet, {} {}", if on == 1 { "plan" } else { "plans" }, names.join(" and "))
         }
     };
     if window.title != title {

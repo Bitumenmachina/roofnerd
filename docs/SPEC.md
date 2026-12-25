@@ -1206,7 +1206,7 @@ lays out one lens on it; `buildos_sheets::xlsx` writes sheets as a workbook and
   the area of, as high as their level is to the next; the roof's planes as they lie;
   runs as their section pushed along their run; fittings, fixtures and equipment as
   their boxes; systems with what is on them. Every value entered on a thing goes with
-  it in a property set (`Plumbline_Values`), with its status and its source. What the
+  it in a property set (`BuildOS_Values`), with its status and its source. What the
   work does to a wall, door, window, floor, roof or footing that has a mark is written
   as `Status` in the common property set of its kind (`Pset_WallCommon`, `Pset_DoorCommon`,
   `Pset_WindowCommon`, `Pset_SlabCommon`, `Pset_RoofCommon`, `Pset_FootingCommon`) with
@@ -1216,7 +1216,7 @@ lays out one lens on it; `buildos_sheets::xlsx` writes sheets as a workbook and
   wall whose bearing is not said have neither (call 175). Read back, `Status` is the
   thing's mark and `LoadBearing` the wall's bearing, each Assumed and sourced to the file;
   a wall's, door's or window's type comes back by the name the program wrote (its
-  `Plumbline_Values` row `type`). The roof is not read back. A thing's
+  `BuildOS_Values` row `type`). The roof is not read back. A thing's
   identifier is worked from the job and the thing, so a model written twice is the
   same file. What a model has no place for (cost lines, materials, conditions,
   drawings, estimates made before, types) and what has no shape is counted and said.

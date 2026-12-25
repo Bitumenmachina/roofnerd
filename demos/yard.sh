@@ -498,7 +498,7 @@ echo "== y6"
 KIND="$("$P" kind "$T/back.csv" 2>&1)"
 "$P" sixteen "$T/h.json" >/dev/null 2>&1
 SUM="$(sha256sum "$T/h.json" | cut -c1-16)"
-check y6 "$([ "$(has "$KIND" "back.csv: a price list")" = yes ] && [ "$SUM" = 880d9fd3c364b5f7 ] && echo yes || echo no)" "$(one "$KIND" | sed "s|$T/||"); the sample whole house (sha256 begins) $SUM, was 880d9fd3c364b5f7"
+check y6 "$([ "$(has "$KIND" "back.csv: a price list")" = yes ] && [ "$SUM" = 945f47204b9a39b0 ] && echo yes || echo no)" "$(one "$KIND" | sed "s|$T/||"); the sample whole house (sha256 begins) $SUM, was 945f47204b9a39b0"
 
 echo
 if [ $FAILS = 0 ]; then echo "yard: every point passes"; else echo "yard: $FAILS points fail"; exit 1; fi

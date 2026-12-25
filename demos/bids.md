@@ -74,7 +74,7 @@ $20,490.95.
 - **b10, nothing else moved.** With the bids on the job and without:
   `estimate`, `export estimate` (CSV), `export supplier`, `export pm`, `vif`
   are the same bytes. The plain sample house saves as it did
-  (880d9fd3c364b5f7). `check` passes on the job with bids: it saves back to
+  (945f47204b9a39b0). `check` passes on the job with bids: it saves back to
   the same bytes.
 - **b11, not cut.** The sample's 202 lines classed Subcontract, in today's
   order, each with its `Ref` and two empty cells; the small job's three

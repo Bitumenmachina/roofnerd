@@ -207,8 +207,8 @@ says "$T/check.txt" "saving it back writes the same file"
 echo "== 19. The sample whole house is what it was =="
 "$P" sixteen "$T/house.json" > /dev/null
 H="$(sha256sum "$T/house.json" | cut -c1-16)"
-[ "$H" = 880d9fd3c364b5f7 ] || { echo "FAIL: the sample whole house is $H, not 880d9fd3c364b5f7"; exit 1; }
-printf '    the sample whole house is 880d9fd3c364b5f7\n'
+[ "$H" = 945f47204b9a39b0 ] || { echo "FAIL: the sample whole house is $H, not 945f47204b9a39b0"; exit 1; }
+printf '    the sample whole house is 945f47204b9a39b0\n'
 
 echo "== 20. box-with-notes.dwg: the faces alone, 24 x 18 x 34.5 in; what was left out said by count =="
 J="$T/j20.json"; newjob "$J"

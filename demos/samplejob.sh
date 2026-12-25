@@ -273,7 +273,7 @@ echo "== s8"
 "$P" sample "$T/m.json" >/dev/null 2>&1
 SUM="$(sha256sum "$T/s.json" | cut -c1-16)"; HSUM="$(sha256sum "$T/h.json" | cut -c1-16)"; MSUM="$(sha256sum "$T/m.json" | cut -c1-16)"
 # house and sample as the program wrote them before call 399 (read off the program at 001509e0).
-check s8 "$([ "$SUM" = 880d9fd3c364b5f7 ] && [ "$HSUM" = 142cf01e4b86939d ] && [ "$MSUM" = 6b0eb1955d4381e6 ] && echo yes || echo no)" "(sha256 begins) sixteen with no flag $SUM, was 880d9fd3c364b5f7; house $HSUM, was 142cf01e4b86939d; sample $MSUM, was 6b0eb1955d4381e6"
+check s8 "$([ "$SUM" = 945f47204b9a39b0 ] && [ "$HSUM" = 78d8364bd5bdeb5e ] && [ "$MSUM" = eb238df5e295339f ] && echo yes || echo no)" "(sha256 begins) sixteen with no flag $SUM, was 945f47204b9a39b0; house $HSUM, was 78d8364bd5bdeb5e; sample $MSUM, was eb238df5e295339f"
 
 echo
 if [ $FAILS = 0 ]; then echo "samplejob: every point passes"; else echo "samplejob: $FAILS points fail"; exit 1; fi

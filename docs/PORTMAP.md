@@ -323,7 +323,7 @@ from BIMCraft at the same commit is listed here by hand, and is checked by its o
   ends meet. A footing whose sort is not strip (or footing beam) is read there as an isolated footing (`import.rs:2424`):
   here a strip and a pad are read by their sorts and every other sort is left out and said; the rule is written fresh. A roof
   there is made again from its slabs' faces (`import.rs:2003`); here from a list this program writes on its own roof
-  (`Plumbline_Roof`), by the Roof tool's change, because the faces do not say a pitch or a gable. No code is taken.
+  (`BuildOS_Roof`), by the Roof tool's change, because the faces do not say a pitch or a gable. No code is taken.
 - `crates/ifc/src/write.rs` (ports) and `crates/ifc/src/lib.rs` (reading them), and `crates/world/src/editing/join.rs`
   (`connect_port`), call 200 (contract 200P), are ours, and `tools/portmap.sh` does not read them. Searched all of BIMCraft
   (`/home/user/ipedrax/bimcraft`): `grep -rlwi "ports\?\|connectors\?\|RelConnects[A-Za-z]*\|RelNests\|IfcDistributionPort" crates apps

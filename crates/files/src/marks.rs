@@ -3,6 +3,7 @@
 //! (`buildos_world::marks`); this says them in a builder's words. Moved from the command line (call 242), less the verb
 //! `marks` itself, which stays there and calls `listing`.
 
+use buildos_world::name::WORD;
 use std::fmt::Write as _;
 
 use buildos_plans::marks::{self as read_marks, Kind, Mark, Marks};
@@ -178,7 +179,7 @@ pub fn kept_said(got: &Marks) -> String {
         if unread > 0 {
             let _ = write!(out, ", {unread} not read");
         }
-        let _ = write!(out, "); `buildos marks` lists them and `buildos import marks` brings the measured ones into the estimate");
+        let _ = write!(out, "); `{WORD} marks` lists them and `{WORD} import marks` brings the measured ones into the estimate");
     }
     for l in &got.left {
         let _ = write!(out, "\n  not kept: {l}");
@@ -233,7 +234,7 @@ pub fn import(job: &mut buildos_world::Job, pdf: &str, page: usize, counts: bool
         for (d, q, u) in &done.added {
             let _ = writeln!(out, "    {d}: {} {u}", fig(*q));
         }
-        let _ = writeln!(out, "  {} not priced (a price goes on each line) and with no division (set with `buildos division`); the job's price is what it was", count(done.added.len(), "line is", "lines are"));
+        let _ = writeln!(out, "  {} not priced (a price goes on each line) and with no division (set with `{WORD} division`); the job's price is what it was", count(done.added.len(), "line is", "lines are"));
     }
     if !done.same.is_empty() {
         let _ = writeln!(out, "  {} the same as the job already has", count(done.same.len(), "is", "are"));

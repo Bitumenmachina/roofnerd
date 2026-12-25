@@ -2530,7 +2530,7 @@ mod w378_tests {
     fn what_the_window_writes_out_has_the_job_at_the_foot_of_its_pages() {
         use crate::model::WriteOut;
         let mut doc = doc_with_the_starter();
-        let dir = std::env::temp_dir().join(format!("buildos-461w-window-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("{}-461w-window-{}", buildos_world::name::WORD, std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         doc.path = dir.join("oak.json");
         let named = buildos_world::export::title(&doc.job);

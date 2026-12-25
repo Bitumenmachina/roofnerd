@@ -203,16 +203,18 @@ check m8b "$([ -n "$CLOSE2" ] && [ "$(has "$CLOSE2" "with nothing entered and no
 echo "== m9"
 "$P" sixteen "$T/h.json" >/dev/null 2>&1
 SUM="$(sha256sum "$T/h.json" | cut -c1-16)"
-check m9a "$([ "$SUM" = 880d9fd3c364b5f7 ] && echo yes || echo no)" "the sample whole house (sha256 begins) $SUM, was 880d9fd3c364b5f7"
+check m9a "$([ "$SUM" = 945f47204b9a39b0 ] && echo yes || echo no)" "the sample whole house (sha256 begins) $SUM, was 945f47204b9a39b0"
 # The day a new job is stamped with is set aside (call 372): held whole, this line passed only on the day it was written.
+# The header's two words that name the program (its id and its author) are another in the program as it was (call 409): set aside.
+unnamed() { grep -vE '^    "(id|author)": ' "$1"; }
 unstamped() { grep -v '"timestamp"' "$1" | sha256sum | cut -c1-16; }
 SUM="$(unstamped "$T/plain.json")"
 # The drawn cottage's mark was 8e8699997b226bb9 (before call 385: the starter now makes its materials and its lines say what they are made of).
 if [ -n "${BUILDOS_OLD:-}" ]; then
   draw "$BUILDOS_OLD/plumbline" "$T/plain-old.json"
-  check m9b "$([ "$SUM" = 0778679709e74910 ] && cmp -s "$T/plain.json" "$T/plain-old.json" && echo yes || echo no)" "the drawn cottage, from this program and from the one in $BUILDOS_OLD: $SUM, $(unstamped "$T/plain-old.json") (was 8e8699997b226bb9)"
+  check m9b "$([ "$SUM" = 68879864112db741 ] && cmp -s <(unnamed "$T/plain.json") <(unnamed "$T/plain-old.json") && echo yes || echo no)" "the drawn cottage, from this program and from the one in $BUILDOS_OLD: $SUM, $(unstamped "$T/plain-old.json") (was 8e8699997b226bb9)"
 else
-  check m9b "$([ "$SUM" = 0778679709e74910 ] && echo yes || echo no)" "the drawn cottage (sha256 begins) $SUM, the mark is 0778679709e74910; 65cb29a509f5b625 before contract 410D, 9191b919e4e93bfc before contract 411D, 7e9c3b14264943e7 before contract 410C, c29a8de955ba9cff before contract 410B, 0978e34b267bf030 before call 410, 9203972716fbb25a before call 408, 91f256040dff7537 before call 402"
+  check m9b "$([ "$SUM" = 68879864112db741 ] && echo yes || echo no)" "the drawn cottage (sha256 begins) $SUM, the mark is 68879864112db741; 0778679709e74910 before call 409 (the header's id and author), 65cb29a509f5b625 before contract 410D, 9191b919e4e93bfc before contract 411D, 7e9c3b14264943e7 before contract 410C, c29a8de955ba9cff before contract 410B, 0978e34b267bf030 before call 410, 9203972716fbb25a before call 408, 91f256040dff7537 before call 402"
 fi
 
 echo

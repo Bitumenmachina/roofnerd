@@ -62,6 +62,7 @@ mod theme;
 mod trades;
 mod tools;
 
+use buildos_world::name::{NAME, WORD};
 use std::path::PathBuf;
 
 use bevy::camera::visibility::RenderLayers;
@@ -84,7 +85,7 @@ fn main() {
     let doc = match build_doc(path.clone(), roof_arg) {
         Ok(doc) => doc,
         Err(why) => {
-            eprintln!("buildos-app: {why}");
+            eprintln!("{WORD}-app: {why}");
             std::process::exit(1);
         }
     };
@@ -98,7 +99,7 @@ fn main() {
 
     App::new()
         .add_plugins(DefaultPlugins.set(WindowPlugin {
-            primary_window: Some(Window { title: "BuildOS: model".into(), resolution: model_size.into(), position: WindowPosition::At(IVec2::new(0, 0)), resize_constraints, visible: screen::may_be_seen(kept.old_ways, false), ..default() }),
+            primary_window: Some(Window { title: format!("{NAME}: model"), resolution: model_size.into(), position: WindowPosition::At(IVec2::new(0, 0)), resize_constraints, visible: screen::may_be_seen(kept.old_ways, false), ..default() }),
             // Closing is ours to answer: work not saved is never dropped without a word.
             close_when_requested: false,
             ..default()
@@ -175,7 +176,7 @@ pub fn build_doc_with(path: String, roof_arg: Option<String>, taken: Option<Stri
     let fresh = taken.is_none() && !std::path::Path::new(&path).exists();
     let (mut job, report) = if fresh {
         let title = std::path::Path::new(&path).file_stem().and_then(|s| s.to_str()).unwrap_or("job").replace(['-', '_'], " ");
-        (buildos_world::Job::new(&title, "plumbline", &buildos_world::job::now()[..10]), file::LoadReport::default())
+        (buildos_world::Job::new(&title, WORD, &buildos_world::job::now()[..10]), file::LoadReport::default())
     } else {
         let text = match (&taken, std::fs::read_to_string(&path)) {
             (Some(t), _) => t.clone(),
@@ -313,7 +314,7 @@ fn setup(mut commands: Commands, mut fonts: ResMut<Assets<Font>>, camera: Query<
     let (_, sheet_size) = screen::opening(&kept);
     let least = screen::SHEET_LEAST;
     let resize_constraints = bevy::window::WindowResizeConstraints { min_width: least.0 as f32, min_height: least.1 as f32, ..default() };
-    let window = commands.spawn((Window { title: "BuildOS: sheet".into(), resolution: sheet_size.into(), position: WindowPosition::At(IVec2::new(1610, 0)), resize_constraints, visible: screen::may_be_seen(kept.old_ways, false), ..default() }, sheet::SheetWindow)).id();
+    let window = commands.spawn((Window { title: format!("{NAME}: sheet"), resolution: sheet_size.into(), position: WindowPosition::At(IVec2::new(1610, 0)), resize_constraints, visible: screen::may_be_seen(kept.old_ways, false), ..default() }, sheet::SheetWindow)).id();
     // The controls' camera is drawn last, over the plans a half may show (call 222, part C): order 5, clearing nothing while a plan is under it.
     let sheet = commands.spawn((Camera2d, Camera { order: 5, ..default() }, Msaa::Off, RenderLayers::layer(1), RenderTarget::Window(WindowRef::Entity(window)), second::UiCamera)).id();
     second::spawn_cameras(&mut commands, window);

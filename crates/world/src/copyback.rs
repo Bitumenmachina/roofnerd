@@ -14,6 +14,7 @@
 //! was made is the same thing in both, whatever either calls it now. A thing added since is another thing, whatever its
 //! number and its name.
 
+use crate::name::WORD;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use serde_json::{json, Map, Value};
@@ -1533,7 +1534,7 @@ pub fn take(job: &mut Job, copy: &mut Job, which: &Which) -> Result<Taken, Strin
         let hits: Vec<usize> = list.changes.iter().enumerate().filter(|(_, c)| !c.path.is_empty() && c.path == *n || c.name.trim().to_lowercase() == n.trim().to_lowercase()).map(|(i, _)| i).collect();
         let things: BTreeSet<&String> = hits.iter().map(|i| &list.changes[*i].path).collect();
         if hits.is_empty() {
-            return Err(format!("{n:?} is not in the list: `buildos compare` lists what the copy changed, by name"));
+            return Err(format!("{n:?} is not in the list: `{WORD} compare` lists what the copy changed, by name"));
         }
         if things.len() > 1 {
             return Err(format!("{n:?} is {} things in the list: say which by its number, {}", things.len(), things.into_iter().cloned().collect::<Vec<_>>().join(" or ")));

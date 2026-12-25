@@ -15,7 +15,7 @@
 #     once by that script and are not kept in the repository). Where the checker cannot be run this says so and stops with 2.
 #  7. Written twice (different seconds), the two files differ only in the time of writing.
 #  8. A job with no clash: the file is written with no issue, and the reply says there was none to hand over.
-#  9. `buildos sixteen` writes the job it wrote, byte for byte (sha256 beginning 880d9fd3c364b5f7); exporting changes neither the
+#  9. `buildos sixteen` writes the job it wrote, byte for byte (sha256 beginning 945f47204b9a39b0); exporting changes neither the
 #     job, the clash list nor the verify-in-field list.
 # Run from the repository root:  demos/bcf.sh
 # Every figure is made up. Every step fails the script if the program does not say what the step expects.
@@ -29,7 +29,7 @@ fail() { echo "FAIL: $*"; exit 1; }
 command -v python3 >/dev/null || { echo "demos/bcf.sh needs python3"; exit 2; }
 
 "$P" sixteen "$T/h.json" >/dev/null
-sha256sum "$T/h.json" | grep -q '^880d9fd3c364b5f7' || fail "the sample whole house moved: $(sha256sum "$T/h.json")"
+sha256sum "$T/h.json" | grep -q '^945f47204b9a39b0' || fail "the sample whole house moved: $(sha256sum "$T/h.json")"
 "$P" clashes "$T/h.json" > "$T/clashes.before"
 "$P" vif "$T/h.json" > "$T/vif.before"
 
@@ -187,8 +187,8 @@ PY
 python3 tools/bcf-check.py "$T/s.bcfzip" | tail -1
 
 echo "== 9. The sample whole house does not move =="
-sha256sum "$T/h.json" | grep -q '^880d9fd3c364b5f7' || fail "exporting changed the job"
+sha256sum "$T/h.json" | grep -q '^945f47204b9a39b0' || fail "exporting changed the job"
 "$P" clashes "$T/h.json" | cmp - "$T/clashes.before" || fail "the clash list changed"
 "$P" vif "$T/h.json" | cmp - "$T/vif.before" || fail "the verify-in-field list changed"
-"$P" sixteen "$T/h2.json" >/dev/null; sha256sum "$T/h2.json" | grep -q '^880d9fd3c364b5f7' || fail "sixteen writes another job"
+"$P" sixteen "$T/h2.json" >/dev/null; sha256sum "$T/h2.json" | grep -q '^945f47204b9a39b0' || fail "sixteen writes another job"
 echo "demos/bcf.sh: all nine steps pass"

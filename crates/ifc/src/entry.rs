@@ -1,3 +1,4 @@
+use buildos_world::name::NAME;
 use super::*;
 
 /// A thing brought in is called what the file calls it where nothing else in its place goes by
@@ -311,11 +312,11 @@ pub(super) fn import_whole(job: &mut Job, bytes: &[u8], name: &str, how: Entered
     let (unit_name, k) = length_unit(&r);
     let twice = numbers_used_twice(bytes, file.entities.len());
     // A model this program wrote says, value by value, how sure each is (in property
-    // sets called Plumbline_Values). Which mark belonged to which value is not read
+    // sets called BuildOS_Values). Which mark belonged to which value is not read
     // back, so where any is Assumed or Unknown nothing from the model comes in as
     // Known, whatever is said of it as a whole, and the report says so (J17B-16).
     let text = String::from_utf8_lossy(bytes);
-    let (assumed, unknown) = if text.contains("'Plumbline_Values'") { (text.matches("(Assumed;").count(), text.matches("(Unknown;").count()) } else { (0, 0) };
+    let (assumed, unknown) = if VALUES_SETS.iter().map(|n| n.to_string()).chain([format!("{NAME}_Values")]).any(|n| text.contains(&crate::write::text(&n))) { (text.matches("(Assumed;").count(), text.matches("(Unknown;").count()) } else { (0, 0) };
     let said_known = how.status == Status::Known;
     // Everything read from a model is Assumed (call 180, C3): a model is what its maker drew, not what
     // was measured here, so a model is never Known on the strength of being said to be.
@@ -348,7 +349,7 @@ pub(super) fn import_whole(job: &mut Job, bytes: &[u8], name: &str, how: Entered
         }
         if assumed + unknown > 0 {
             out.notes.push(format!(
-                "this model was written by BuildOS and marks {assumed} of its values Assumed and {unknown} Unknown: which value each mark was on is not read back, so {}",
+                "this model was written by {NAME} and marks {assumed} of its values Assumed and {unknown} Unknown: which value each mark was on is not read back, so {}",
                 if said_known { "everything from it was brought in Assumed, not Known as was said of it" } else { "nothing from it is surer than was said of it as a whole" }
             ));
         }

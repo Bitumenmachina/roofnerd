@@ -17,6 +17,7 @@
 //! is a family read and sent again under another name); "Keep as a new shape" is that, with the one place that says
 //! which names are taken.
 
+use crate::name::WORD;
 use crate::building::forms::{Block, Made, BOX};
 use crate::building::shape::{self, Piece, Shape, CHECK_SIZES, FIGURES, MOST_SHAPES};
 use crate::building::P3;
@@ -193,7 +194,7 @@ pub fn shapes_under_starter_names(job: &mut Job) -> Vec<(String, String)> {
         .shapes
         .iter()
         .filter(|s| shape::starter_named(&s.name).is_some())
-        .map(|s| (s.name.clone(), format!("{:?} is a starter shape's name, and this job holds a shape of its own under it, which is drawn ahead of the starter's: keep it under another name (buildos shape <file> keep \"<an item drawn as it>\" \"<new name>\"), so that the name is the starter's again", s.name)))
+        .map(|s| (s.name.clone(), format!("{:?} is a starter shape's name, and this job holds a shape of its own under it, which is drawn ahead of the starter's: keep it under another name ({WORD} shape <file> keep \"<an item drawn as it>\" \"<new name>\"), so that the name is the starter's again", s.name)))
         .collect();
     out.sort();
     out

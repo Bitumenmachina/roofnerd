@@ -20,6 +20,7 @@
 //! order given, in the words on the screen: a demonstration checks what a person was
 //! told, and not only what the saved job holds.
 
+use buildos_world::name::WORD;
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use bevy::ui::{ComputedUiTargetCamera, UiGlobalTransform};
@@ -497,7 +498,7 @@ mod frame_count_tests {
     /// A script waits on frames drawn, not on the clock: each frame the count beside the map goes up by one, and only when the map is asked for.
     #[test]
     fn the_count_of_frames_is_written_beside_the_map_once_a_frame_and_only_when_asked() {
-        let dir = std::env::temp_dir().join(format!("buildos-frames-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("{WORD}-frames-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let map = dir.join("map.txt").to_string_lossy().to_string();
         let mut n = 0u64;

@@ -190,7 +190,7 @@ says "$T/said.txt" "Wine cooler"
 echo
 echo "== 8. A roof with no outline of this program's in the file is left out for that reason =="
 "$P" export ifc "$H" "$T/h2.ifc" >/dev/null
-sed "s/'Plumbline_Roof'/'Somebody_Elses'/" "$T/h2.ifc" > "$T/other.ifc"
+sed "s/'BuildOS_Roof'/'Somebody_Elses'/" "$T/h2.ifc" > "$T/other.ifc"
 "$P" new "$T/o.json" "Other (not a real job)" >/dev/null
 "$P" import ifc "$T/o.json" "$T/other.ifc" --status Assumed --source "made-up model" > "$T/said.txt"
 says "$T/said.txt" "a roof with no outline of this program's in the file is not brought in: draw it from its footprint and its pitch"

@@ -1,3 +1,4 @@
+use buildos_world::name::WORD;
 use super::*;
 
 use buildos_files::{bring, write, Flags, Kind, Out};
@@ -101,7 +102,7 @@ pub(super) fn page_out(args: &[String]) -> Result<(), String> {
         *slot = Some(rest.next().ok_or_else(|| format!("{a} needs a value after it"))?);
     }
     let [path, out] = plain.as_slice() else {
-        return Err("export page takes the job's file and the page to write: buildos export page <job> <page.html> --for owner".into());
+        return Err(format!("export page takes the job's file and the page to write: {WORD} export page <job> <page.html> --for owner"));
     };
     let party = Party::parse(party.ok_or_else(|| format!("export page wants who it is for: --for {PARTIES}"))?)?;
     if !out.to_ascii_lowercase().ends_with(".html") {
@@ -164,7 +165,7 @@ pub(super) fn bids_verb(args: &[String]) -> Result<(), String> {
     let (path, division) = match args {
         [_, path] => (path, None),
         [_, path, flag, n] if flag == "--division" => (path, Some(buildos_world::Division::parse(n)?)),
-        _ => return Err("bids takes the job's file, and --division <1 to 16> for one division's: buildos bids job.json --division 9".into()),
+        _ => return Err(format!("bids takes the job's file, and --division <1 to 16> for one division's: {WORD} bids job.json --division 9")),
     };
     let (mut job, _) = read(path)?;
     let _ = std::io::stdout().write_all(buildos_world::bids::listed(&mut job, division).as_bytes());
@@ -219,7 +220,7 @@ pub(super) fn options_said(table: &view::Options, files: &[String]) -> String {
 pub(super) fn price_item(args: &[String]) -> Result<(), String> {
     use buildos_world::editing as ed;
     let [_, path, item, price, rest @ ..] = args else {
-        return Err("price-item takes a file, an item's name, a price and then --status and --source: buildos price-item <file> \"B18\" '$180' --status Assumed --source \"supplier quote\"".into());
+        return Err(format!("price-item takes a file, an item's name, a price and then --status and --source: {WORD} price-item <file> \"B18\" '$180' --status Assumed --source \"supplier quote\""));
     };
     let (mut status, mut source) = (None, None);
     let mut it = rest.iter();
@@ -308,7 +309,7 @@ pub(super) fn compared_said(job: &mut buildos_world::Job) -> String {
     let all = tables::compare(job);
     let mut out = String::from("flags:  ~ Assumed    ? Unknown    (no mark) Known\n");
     if all.is_empty() {
-        out.push_str("No prior estimate has been brought into this job: buildos import prior <file> <estimate.csv> --status Assumed --source \"...\"\n");
+        out.push_str(&format!("No prior estimate has been brought into this job: {WORD} import prior <file> <estimate.csv> --status Assumed --source \"...\"\n"));
     }
     for c in all {
         let _ = writeln!(out, "\n{}{} [{}], set against this job  ({})", match c.status { Status::Known => "", Status::Assumed => "~ ", Status::Unknown => "? " }, c.name, c.path, c.source);
@@ -386,11 +387,11 @@ pub(super) fn compared_said(job: &mut buildos_world::Job) -> String {
 /// brought in and nothing is changed.
 pub(super) fn kind_verb(args: &[String]) -> Result<(), String> {
     if args.len() < 2 {
-        return Err("kind takes the files to be looked at: buildos kind <file> [<file> ...]".to_string());
+        return Err(format!("kind takes the files to be looked at: {WORD} kind <file> [<file> ...]"));
     }
     for f in &args[1..] {
         if f.starts_with("--") {
-            return Err(format!("kind does not take {f}: buildos kind <file> [<file> ...]"));
+            return Err(format!("kind does not take {f}: {WORD} kind <file> [<file> ...]"));
         }
     }
     let mut out = String::new();

@@ -2,6 +2,7 @@
 //! that the command line and the window call the one function. A function takes the job, the file, what kind it is and what
 //! the verb's flags say, and gives back what is said and whether the job changed. It writes no job: whoever calls it saves.
 
+use buildos_world::name::WORD;
 use std::fmt::Write as _;
 
 use buildos_world::editing as ed;
@@ -235,7 +236,7 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
             if !said.is_empty() {
                 let _ = writeln!(out, "  clashes:");
                 for line in said {
-                    let _ = writeln!(out, "    {}", line.replace("they are in the clash list, with the job's own", &format!("they are listed with the job's own by `buildos clashes {path}`")));
+                    let _ = writeln!(out, "    {}", line.replace("they are in the clash list, with the job's own", &format!("they are listed with the job's own by `{WORD} clashes {path}`")));
                 }
             }
             told.push_str(&out);
@@ -414,7 +415,7 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
                     say!(told, "    ? {what}");
                 }
                 if made.missing.iter().any(|m| matches!(*m, "width" | "depth" | "height")) {
-                    say!(told, "  Without all three sizes it has no shape: placed, it is not drawn solid and not tested for clashes. Enter one with: buildos measure {path} {path_made} <width|depth|height> \"34 in\" --source \"<where from>\"");
+                    say!(told, "  Without all three sizes it has no shape: placed, it is not drawn solid and not tested for clashes. Enter one with: {WORD} measure {path} {path_made} <width|depth|height> \"34 in\" --source \"<where from>\"");
                 }
             }
             Ok(Done { said: told, changed: true })

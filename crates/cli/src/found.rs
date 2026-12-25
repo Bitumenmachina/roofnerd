@@ -8,6 +8,7 @@
 //! laid with the wall, door and window the model already has, all Assumed, each with the
 //! source "found in scan <name>".
 
+use buildos_world::name::WORD;
 use std::fmt::Write as _;
 use std::io::Write as _;
 
@@ -232,12 +233,12 @@ pub fn run(args: &[String]) -> Result<(), String> {
                 let mut q = job.world.query::<(&buildos_world::Node, &Kind)>();
                 let mut names: Vec<(String, String)> = q.iter(&job.world).filter(|(_, k)| **k == Kind::Drawing).map(|(n, _)| (n.path.clone(), n.name.clone())).collect();
                 names.sort();
-                let listed = if names.is_empty() { "the job has no drawing yet: bring a sheet in with buildos drawing".to_string() } else { format!("the job's drawings are: {}", names.iter().map(|(p, n)| format!("{n:?} ({p})")).collect::<Vec<_>>().join(", ")) };
+                let listed = if names.is_empty() { format!("the job has no drawing yet: bring a sheet in with {WORD} drawing") } else { format!("the job's drawings are: {}", names.iter().map(|(p, n)| format!("{n:?} ({p})")).collect::<Vec<_>>().join(", ")) };
                 return Err(format!("{second:?} is no drawing of this job and no scan is on hand by that name; {listed}"));
             }
         }
     }
-    let usage = "find-walls takes the job's file, a scan (a PLY, LAS, LAZ or E57 point cloud) and --level <level>: buildos find-walls <file> <scan.ply> --level <level> [--units m|ft] [--up z|y] [--by-ceiling] [--lay [--outside \"<wall type>\"] [--take <n>] [--anyway]]";
+    let usage = format!("find-walls takes the job's file, a scan (a PLY, LAS, LAZ or E57 point cloud) and --level <level>: {WORD} find-walls <file> <scan.ply> --level <level> [--units m|ft] [--up z|y] [--by-ceiling] [--lay [--outside \"<wall type>\"] [--take <n>] [--anyway]]");
     let (mut plain, mut flags): (Vec<&str>, Vec<(&str, Option<&str>)>) = (Vec::new(), Vec::new());
     let mut i = 1;
     while i < args.len() {
@@ -454,7 +455,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
 use buildos_plans::drawn::{self, Drawn};
 
 fn sheet_usage() -> String {
-    "find-walls on a drawing: buildos find-walls <file> <drawing> [--plan <n>] [--within \"x,y\" \"x,y\"] [--dimensions] [--scale-by <n>] [--lay [--take <n>] [--doors \"<head>\"] [--windows \"<sill>\" \"<head>\"]]".to_string()
+    format!("find-walls on a drawing: {WORD} find-walls <file> <drawing> [--plan <n>] [--within \"x,y\" \"x,y\"] [--dimensions] [--scale-by <n>] [--lay [--take <n>] [--doors \"<head>\"] [--windows \"<sill>\" \"<head>\"]]")
 }
 
 fn feet_of(text: &str, what: &str) -> Result<f64, String> {
@@ -698,7 +699,7 @@ fn dimensions_said(dims: &drawn::Dimensions, order: &[usize], words: usize, scal
     let scale_of = |k: f64| scale_in_words(d, k);
     let at_said = |p: [f64; 2]| format!("{:.0} across and {:.0} up the sheet, in points from its lower left corner", p[0], p[1]);
     if order.is_empty() {
-        let _ = writeln!(out, "no dimension string on this sheet: it holds {} as words and none is a dimension written in feet and inches with a dimension line beside it, so its dimensions may be drawn as shapes and not words: a dimension is then typed by whoever reads it (buildos calibrate)", count_said(words, "string", "strings"));
+        let _ = writeln!(out, "no dimension string on this sheet: it holds {} as words and none is a dimension written in feet and inches with a dimension line beside it, so its dimensions may be drawn as shapes and not words: a dimension is then typed by whoever reads it ({WORD} calibrate)", count_said(words, "string", "strings"));
     } else {
         let _ = writeln!(out, "the sheet's own dimension strings, {} read from its words (the longest first; each is the figure written by a dimension line, taken between that line's ticks):", order.len());
         for (n, &i) in order.iter().enumerate() {
@@ -924,7 +925,7 @@ fn sheet_run(path: &str, mut job: buildos_world::job::Job, drawing: &str, rest: 
     if let Some(caution) = d.scale_caution() {
         out = out.replacen('\n', &format!("\n  caution: {caution}\n"), 1);
     }
-    let not_lined_up = if lined_up { None } else { Some(format!("the sheet has not been lined up with the job: its lower left corner is taken as {}, {}, so these places are measured from that corner of the page and not from the job's own origin (line it up first with buildos lineup, or they are not where the job's walls are)", inch(corner[0]).replace("0' 0\"", "0"), inch(corner[1]).replace("0' 0\"", "0"))) };
+    let not_lined_up = if lined_up { None } else { Some(format!("the sheet has not been lined up with the job: its lower left corner is taken as {}, {}, so these places are measured from that corner of the page and not from the job's own origin (line it up first with {WORD} lineup, or they are not where the job's walls are)", inch(corner[0]).replace("0' 0\"", "0"), inch(corner[1]).replace("0' 0\"", "0"))) };
     if let Some(why) = &not_lined_up {
         out = out.replacen('\n', &format!("\n  {why}\n"), 1);
     }

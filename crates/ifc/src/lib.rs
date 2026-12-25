@@ -50,6 +50,16 @@ use buildos_world::value::{Status, Val};
 use buildos_world::{Job, Kind};
 use step::{Entity, File, V};
 
+/// This program's own property sets as models already written name them. They are read and never written: a set is written
+/// under the name the program has (`buildos_world::name`), and one of these is read whatever that name becomes (call 409).
+const VALUES_SETS: [&str; 2] = ["BuildOS_Values", "Plumbline_Values"];
+const ROOF_SETS: [&str; 2] = ["BuildOS_Roof", "Plumbline_Roof"];
+
+/// Whether a set in a model is this program's own of that sort: under the name it has, or one it had.
+fn is_our_set(called: &str, sort: &str, written_before: [&str; 2]) -> bool {
+    called == format!("{}_{sort}", buildos_world::name::NAME) || written_before.contains(&called)
+}
+
 /// What bringing a model in did.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Brought {

@@ -12,6 +12,7 @@
 //! file has them (east, north, up), the field of view 60 degrees. No picture of the place is made (the format's snapshot is
 //! optional); the author is the program's name and the time the time of writing, since the program knows no person.
 
+use buildos_world::name::NAME;
 use std::io::Write;
 
 use buildos_world::building::clash::{self, Clash, Clashes};
@@ -22,7 +23,7 @@ use buildos_world::{units, view, vif, Job, P3};
 use crate::write;
 
 /// Who is named as the author of every issue.
-pub const AUTHOR: &str = "BuildOS";
+pub const AUTHOR: &str = NAME;
 /// The metres in a foot: the format's length is metres, the model's feet.
 const METRE: f64 = 0.3048;
 /// The field of view the views are given, in degrees (the format's own limit is 45 to 60).

@@ -158,7 +158,7 @@ fi
 echo "== m9"
 "$P" sixteen "$T/h.json" >/dev/null 2>&1
 SUM="$(sha256sum "$T/h.json" | cut -c1-16)"
-check m9 "$([ "$SUM" = 880d9fd3c364b5f7 ] && echo yes || echo no)" "the sample whole house (sha256 begins) $SUM, was 880d9fd3c364b5f7"
+check m9 "$([ "$SUM" = 945f47204b9a39b0 ] && echo yes || echo no)" "the sample whole house (sha256 begins) $SUM, was 945f47204b9a39b0"
 
 echo
 if [ $FAILS = 0 ]; then echo "madeof: every point passes"; else echo "madeof: $FAILS points fail"; exit 1; fi

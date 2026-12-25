@@ -6,6 +6,7 @@
 //! * `check`: the rules an entered component has to meet.
 //! * `formula`: the formula on a cost line, with units and statuses carried through it.
 //! * `lines`: a cost line worked out: quantity, waste, order units.
+//! * `name`: the program's name, in the one place every screen and every written file takes it from (calls 409, 455).
 //! * `geom`: plan geometry.
 //! * `derive`: quantities worked out from geometry.
 //! * `roof`: the lines a set of planes implies (ridge, hip, valley, eave, rake).
@@ -42,6 +43,7 @@ pub mod geom;
 pub mod hidden;
 pub mod job;
 pub mod lines;
+pub mod name;
 pub mod marks;
 pub mod measured;
 pub mod owner;

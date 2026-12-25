@@ -60,8 +60,8 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
                         };
                     }
                 }
-                "what it is" if set_name == "Plumbline_Values" => it.what = Reader::text(value).and_then(said_less_its_mark),
-                "type" if set_name == "Plumbline_Values" => it.type_name = Reader::text(value).and_then(|t| t.find(" (type-").map(|at| t[..at].to_string())).filter(|n| !n.is_empty()),
+                "what it is" if is_our_set(set_name, "Values", VALUES_SETS) => it.what = Reader::text(value).and_then(said_less_its_mark),
+                "type" if is_our_set(set_name, "Values", VALUES_SETS) => it.type_name = Reader::text(value).and_then(|t| t.find(" (type-").map(|at| t[..at].to_string())).filter(|n| !n.is_empty()),
                 _ => {}
             }
         }
@@ -454,7 +454,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
         out.notes.push(format!("{walls_over} wall{} an opening in the model with no door or window in it (a cased opening): it is not cut here, so {} net area is over by it. Each says by how much", if walls_over == 1 { " has" } else { "s have" }, if walls_over == 1 { "its" } else { "each one's" }));
     }
     // ---- The program's own roof (call 197, point 4). A roof this program wrote carries a list of
-    // what is needed to make it again, `Plumbline_Roof`: its outline round the eaves, what each edge
+    // what is needed to make it again, `BuildOS_Roof`: its outline round the eaves, what each edge
     // does (a pitch, or a gable) and how high the eaves are. It is made by the change the Roof tool
     // makes (`solve::new_roof`), from that, Assumed and sourced to the file. A roof with no such list
     // is a roof from another program, and is left out as it was.
@@ -507,7 +507,7 @@ pub(super) fn bring(job: &mut Job, r: &Reader, name: &str, how: Entered, unit_na
         let mut sets: HashMap<u64, &Entity> = HashMap::new();
         for (_, rel) in of(&["IFCRELDEFINESBYPROPERTIES"]) {
             let Some((_, set)) = r.get(r.arg(rel, 5)) else { continue };
-            if set.name == "IFCPROPERTYSET" && Reader::text(r.arg(set, 2)) == Some("Plumbline_Roof") {
+            if set.name == "IFCPROPERTYSET" && Reader::text(r.arg(set, 2)).is_some_and(|n| is_our_set(n, "Roof", ROOF_SETS)) {
                 for obj in Reader::list(r.arg(rel, 4)) {
                     if let V::Ref(id) = obj {
                         sets.insert(*id, set);

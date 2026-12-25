@@ -13,6 +13,7 @@ use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
 use buildos_world::copyback::{self, Which, Who};
+use buildos_world::name::{NAME, WORD};
 use buildos_world::{file, job};
 
 use crate::read;
@@ -28,11 +29,11 @@ fn me_path_from(env: &dyn Fn(&str) -> Option<String>) -> Option<PathBuf> {
         return Some(named);
     }
     let place = if cfg!(target_os = "windows") {
-        env("APPDATA").map(|a| a.join("BuildOS"))
+        env("APPDATA").map(|a| a.join(NAME))
     } else if cfg!(target_os = "macos") {
-        env("HOME").map(|h| h.join("Library").join("Application Support").join("BuildOS"))
+        env("HOME").map(|h| h.join("Library").join("Application Support").join(NAME))
     } else {
-        env("XDG_CONFIG_HOME").map(|c| c.join("buildos")).or_else(|| env("HOME").map(|h| h.join(".config").join("buildos")))
+        env("XDG_CONFIG_HOME").map(|c| c.join(WORD)).or_else(|| env("HOME").map(|h| h.join(".config").join(WORD)))
     };
     place.map(|p| p.join("me.txt"))
 }
@@ -80,7 +81,7 @@ pub fn me(args: &[String]) -> Result<(), String> {
     match &args[1..] {
         [] => match who() {
             Some(w) => say!("{}: said on each change made on this machine", w.said()),
-            None => say!("no name is kept: buildos me \"<name>\" \"<trade>\""),
+            None => say!("no name is kept: {WORD} me \"<name>\" \"<trade>\""),
         },
         [none] if none.eq_ignore_ascii_case("none") => {
             if who().is_some() {
@@ -93,10 +94,10 @@ pub fn me(args: &[String]) -> Result<(), String> {
             if let Some(dir) = path.parent() {
                 std::fs::create_dir_all(dir).map_err(|e| format!("cannot keep the name: {e}"))?;
             }
-            std::fs::write(&path, format!("# Who is working on this machine. BuildOS says it on each change made.\nname = {}\ntrade = {}\n", w.name, w.trade)).map_err(|e| format!("cannot keep the name: {e}"))?;
+            std::fs::write(&path, format!("# Who is working on this machine. {NAME} says it on each change made.\nname = {}\ntrade = {}\n", w.name, w.trade)).map_err(|e| format!("cannot keep the name: {e}"))?;
             say!("{}: said on each change made on this machine from now on", w.said());
         }
-        _ => return Err("me takes a name and a trade: buildos me \"Ana Ruiz\" \"plumbing\"".into()),
+        _ => return Err(format!("me takes a name and a trade: {WORD} me \"Ana Ruiz\" \"plumbing\"")),
     }
     Ok(())
 }
@@ -108,10 +109,10 @@ pub fn is_for_a_party(args: &[String]) -> bool {
 
 pub fn copy(args: &[String]) -> Result<(), String> {
     let [_, from, to, flag, party] = args else {
-        return Err("a copy of the job is made with: buildos copy <job> <file> --for \"<party>\"".into());
+        return Err(format!("a copy of the job is made with: {WORD} copy <job> <file> --for \"<party>\""));
     };
     if flag != "--for" {
-        return Err("a copy of the job is made with: buildos copy <job> <file> --for \"<party>\"".into());
+        return Err(format!("a copy of the job is made with: {WORD} copy <job> <file> --for \"<party>\""));
     }
     if Path::new(to).exists() {
         return Err(format!("{to} is already there; a copy is not written over a file. Give it a name that is not in use"));
@@ -119,7 +120,7 @@ pub fn copy(args: &[String]) -> Result<(), String> {
     let (mut job, _) = read(from)?;
     let text = copyback::copy_for(&mut job, party)?;
     std::fs::write(to, text).map_err(|e| format!("cannot write {to}: {e}"))?;
-    say!("wrote {to}: a copy for {}. When it comes back: buildos compare {from} {to}", party.trim());
+    say!("wrote {to}: a copy for {}. When it comes back: {WORD} compare {from} {to}", party.trim());
     Ok(())
 }
 
@@ -137,7 +138,7 @@ pub fn compare(args: &[String]) -> Result<(), String> {
 pub fn take(args: &[String]) -> Result<(), String> {
     const HOW: &str = "say what to take: --all, --only \"<name>\" ... or --but \"<name>\" ...";
     if args.len() < 4 {
-        return Err(format!("{HOW}: buildos take <job> <copy> --all"));
+        return Err(format!("{HOW}: {WORD} take <job> <copy> --all"));
     }
     let names: Vec<String> = args[4..].to_vec();
     if let Some(flag) = names.iter().find(|n| n.starts_with("--")) {
@@ -190,8 +191,8 @@ mod tests {
         assert_eq!(me_path_from(&env(&[("BUILDOS_ME", "/t/me"), ("HOME", "/home/x")])), Some(PathBuf::from("/t/me")));
         assert_eq!(me_path_from(&env(&[])), None);
         if cfg!(target_os = "linux") {
-            assert_eq!(me_path_from(&env(&[("HOME", "/home/x")])), Some(PathBuf::from("/home/x/.config/buildos/me.txt")));
-            assert_eq!(me_path_from(&env(&[("HOME", "/home/x"), ("XDG_CONFIG_HOME", "/cfg")])), Some(PathBuf::from("/cfg/buildos/me.txt")));
+            assert_eq!(me_path_from(&env(&[("HOME", "/home/x")])), Some(PathBuf::from(format!("/home/x/.config/{WORD}/me.txt"))));
+            assert_eq!(me_path_from(&env(&[("HOME", "/home/x"), ("XDG_CONFIG_HOME", "/cfg")])), Some(PathBuf::from(format!("/cfg/{WORD}/me.txt"))));
         }
         assert_eq!(who_in("# x\nname = Ana Ruiz\ntrade = plumbing\n"), Who::new("Ana Ruiz", "plumbing").ok());
         assert_eq!(who_in("name = Ana Ruiz\n"), None);

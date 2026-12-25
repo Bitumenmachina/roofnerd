@@ -12,6 +12,7 @@
 //! read and written (`Settings`), and the recovery copy (`Keeper`, `find_recovery`).
 //! The systems that carry them to the windows are below.
 
+use buildos_world::name::{NAME, WORD};
 use std::path::{Path, PathBuf};
 
 use bevy::prelude::*;
@@ -201,7 +202,7 @@ const PANEL_WORDS: [&str; 3] = ["Job", "Details", "Tools"];
 impl Settings {
     /// The file as it is written.
     pub fn text(&self) -> String {
-        let mut out = String::from("# BuildOS, as set on this computer. The program keeps this file; it may be changed by hand.\n");
+        let mut out = format!("# {NAME}, as set on this computer. The program keeps this file; it may be changed by hand.\n");
         let put = |out: &mut String, name: &str, r: &Option<Rect>| {
             if let Some(r) = r {
                 out.push_str(&format!("{name} = {} {} {} {}\n", r.x, r.y, r.w, r.h));
@@ -257,11 +258,11 @@ pub fn settings_path_from(env: &dyn Fn(&str) -> Option<String>) -> Option<PathBu
     }
     let home = env("HOME").filter(|h| !h.is_empty()).map(PathBuf::from);
     let place = if cfg!(target_os = "windows") {
-        env("APPDATA").filter(|h| !h.is_empty()).map(|a| PathBuf::from(a).join("BuildOS"))
+        env("APPDATA").filter(|h| !h.is_empty()).map(|a| PathBuf::from(a).join(NAME))
     } else if cfg!(target_os = "macos") {
-        home.map(|h| h.join("Library").join("Application Support").join("BuildOS"))
+        home.map(|h| h.join("Library").join("Application Support").join(NAME))
     } else {
-        env("XDG_CONFIG_HOME").filter(|h| !h.is_empty()).map(|c| PathBuf::from(c).join("buildos")).or_else(|| home.map(|h| h.join(".config").join("buildos")))
+        env("XDG_CONFIG_HOME").filter(|h| !h.is_empty()).map(|c| PathBuf::from(c).join(WORD)).or_else(|| home.map(|h| h.join(".config").join(WORD)))
     };
     place.map(|p| p.join("settings.txt"))
 }
@@ -773,7 +774,7 @@ mod tests {
     }
 
     fn folder(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("buildos-screen-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("{WORD}-screen-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("a folder");
         dir
@@ -979,8 +980,8 @@ mod tests {
         assert!(!old_ways_from(&with(&[])));
         #[cfg(target_os = "linux")]
         {
-            assert_eq!(settings_path_from(&with(&[("HOME", "/home/x")])), Some(PathBuf::from("/home/x/.config/buildos/settings.txt")));
-            assert_eq!(settings_path_from(&with(&[("HOME", "/home/x"), ("XDG_CONFIG_HOME", "/cfg")])), Some(PathBuf::from("/cfg/buildos/settings.txt")));
+            assert_eq!(settings_path_from(&with(&[("HOME", "/home/x")])), Some(PathBuf::from(format!("/home/x/.config/{WORD}/settings.txt"))));
+            assert_eq!(settings_path_from(&with(&[("HOME", "/home/x"), ("XDG_CONFIG_HOME", "/cfg")])), Some(PathBuf::from(format!("/cfg/{WORD}/settings.txt"))));
             assert_eq!(settings_path_from(&with(&[])), None, "no home, no place to keep it: nothing is kept");
         }
     }

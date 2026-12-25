@@ -21,6 +21,7 @@
 //!   strings) is added by `pdf_titled` (ours, call 182): a plan set's file carries the job's
 //!   title, so a reader's window and a file list name it.
 
+use crate::name::NAME;
 use std::fmt::Write as _;
 use std::io::Write as _;
 
@@ -125,7 +126,7 @@ pub fn pdf_titled(pages: &[Drawing], title: &str, subject: &str) -> Vec<u8> {
     } else {
         let n = next;
         next += 1;
-        object(&mut out, &mut offsets, n, &format!("<< /Title {} /Subject {} /Producer {} >>", text_string(title), text_string(subject), text_string("plumbline")), None);
+        object(&mut out, &mut offsets, n, &format!("<< /Title {} /Subject {} /Producer {} >>", text_string(title), text_string(subject), text_string(NAME)), None);
         Some(n)
     };
     let start = out.len();

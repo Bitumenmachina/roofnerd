@@ -8,7 +8,7 @@
 //! equipment as its box; each system with what is on it. Lengths are in feet.
 //!
 //! Every value entered on a thing goes with it, with how sure it is and where it came
-//! from, in a property set called `Plumbline_Values`: what is Assumed here is still said
+//! from, in a property set called `BuildOS_Values`: what is Assumed here is still said
 //! to be Assumed in the model another program reads.
 //!
 //! **What an IFC model has no place for is counted and said, not dropped in silence**:
@@ -18,6 +18,7 @@
 //! Ours. The shapes are the plain ones this crate's own reader reads back (`lib.rs`),
 //! which is how the two are checked against each other.
 
+use buildos_world::name::NAME;
 use buildos_world::building::forms::Form;
 use buildos_world::solids::along;
 use std::collections::{BTreeMap, HashMap};
@@ -104,7 +105,7 @@ fn real(x: f64) -> String {
 
 /// Text as a STEP file writes it: in quotation marks, a quotation mark doubled, a
 /// backslash doubled, and anything outside the plain characters by its number.
-fn text(s: &str) -> String {
+pub(crate) fn text(s: &str) -> String {
     let mut out = String::from("'");
     for c in s.chars() {
         match c {
@@ -852,7 +853,7 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
                     let edges = footprint.edges.iter().enumerate().map(|(i, e)| format!("{}: {:?}, {}", i + 1, e.status, e.source)).collect::<Vec<_>>().join("; ");
                     let basis = format!("outline ({:?}; {}); edges ({edges}); eave height ({:?}; {})", footprint.points.status, footprint.points.source, footprint.eave_height.status, footprint.eave_height.source);
                     let basis = o.add(format!("IFCPROPERTYSINGLEVALUE('Basis','how sure each is, and where it came from',IFCTEXT({}),$)", text(&basis)));
-                    let set = o.add(format!("IFCPROPERTYSET({},$,'Plumbline_Roof',$,(#{outline},#{rises},#{eave},#{basis}))", o.id(&format!("{roof} makes it again"))));
+                    let set = o.add(format!("IFCPROPERTYSET({},$,{},$,(#{outline},#{rises},#{eave},#{basis}))", o.id(&format!("{roof} makes it again")), text(&format!("{NAME}_Roof"))));
                     o.add(format!("IFCRELDEFINESBYPROPERTIES({},$,$,$,(#{id}),#{set})", o.id(&format!("{roof} has what makes it again"))));
                 }
             }
@@ -917,7 +918,7 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
         if props.is_empty() {
             continue;
         }
-        let set = o.add(format!("IFCPROPERTYSET({},$,'Plumbline_Values',$,({}))", o.id(&format!("{path} values")), props.join(",")));
+        let set = o.add(format!("IFCPROPERTYSET({},$,{},$,({}))", o.id(&format!("{path} values")), text(&format!("{NAME}_Values")), props.join(",")));
         o.add(format!("IFCRELDEFINESBYPROPERTIES({},$,$,$,(#{id}),#{set})", o.id(&format!("{path} has values"))));
     }
 
@@ -1040,7 +1041,7 @@ pub fn export(job: &mut Job, file: &str, when: &str) -> Result<Written, String> 
     let mut out = String::new();
     out.push_str("ISO-10303-21;\nHEADER;\n");
     out.push_str("FILE_DESCRIPTION(('ViewDefinition [ReferenceView_V1.2]'),'2;1');\n");
-    out.push_str(&format!("FILE_NAME({},{},(''),(''),'plumbline','plumbline','');\n", text(file), text(when)));
+    out.push_str(&format!("FILE_NAME({},{},(''),(''),{},{},'');\n", text(file), text(when), text(NAME), text(NAME)));
     out.push_str("FILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n");
     for line in &o.lines {
         out.push_str(line);

@@ -54,7 +54,7 @@ echo "== 2. What a try costs, on the sample whole house: a partition tried five 
 H="$T/house.json"
 "$P" sixteen "$H" >/dev/null
 SUM="$(sha256sum "$H" | cut -d' ' -f1)"
-is "the sample whole house is what it was (sha256 begins)" "${SUM:0:16}" "880d9fd3c364b5f7"
+is "the sample whole house is what it was (sha256 begins)" "${SUM:0:16}" "945f47204b9a39b0"
 PART="$(word "$("$P" show "$H" | grep -E '^ +type-[0-9]+ +Partition' | head -1)" type)"
 [ -n "$PART" ] || { echo "FAIL: the sample has no partition type"; exit 1; }
 LVL="$(word "$("$P" show "$H" | grep -E '^ +level-[0-9]+ +first floor' | head -1)" level)"
@@ -163,5 +163,5 @@ is "the table's last heading" "$(head -1 "$T/r3.csv" | awk -F, '{print $NF}')" "
 
 echo "== 6. The sample whole house is what it was =="
 "$P" sixteen "$T/again.json" >/dev/null
-is "buildos sixteen (sha256 begins)" "$(sha256sum "$T/again.json" | cut -c1-16)" "880d9fd3c364b5f7"
+is "buildos sixteen (sha256 begins)" "$(sha256sum "$T/again.json" | cut -c1-16)" "945f47204b9a39b0"
 echo "ok"

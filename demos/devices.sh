@@ -178,7 +178,7 @@ grep -qF '"shapes"' "$J3" && { echo "FAIL: the job carries a starter shape of it
 echo
 echo "== 6. The sample whole house is what it was (sums of copies made before call 233) =="
 "$P" sixteen "$T/house.json" >/dev/null
-is "buildos sixteen (sha256 begins)" "$(sha256sum "$T/house.json" | cut -c1-16)" "880d9fd3c364b5f7"
+is "buildos sixteen (sha256 begins)" "$(sha256sum "$T/house.json" | cut -c1-16)" "945f47204b9a39b0"
 is "its estimate (sha256 begins)" "$("$P" estimate "$T/house.json" | sha256sum | cut -c1-16)" "f4e624b8646cd803"
 is "its clash list (sha256 begins)" "$("$P" clashes "$T/house.json" | sha256sum | cut -c1-16)" "0250881a220082d8"
 # 14bd89dcaf5908e3 before call 462 loop 5: the five confirmed clashes are now under its head; no question of it moved.

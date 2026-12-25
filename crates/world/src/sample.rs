@@ -12,6 +12,7 @@
 //!
 //! No prices are entered. Every unit cost is Unknown, because nobody has given one.
 
+use crate::name::WORD;
 use crate::components::*;
 use crate::job::Job;
 use crate::units::Len;
@@ -26,7 +27,7 @@ const PLAN: &str = "sample plan A-201";
 const OK: &str = "the sample job is well formed";
 
 pub fn sample() -> Job {
-    let mut job = Job::new("Sample house (not a real job)", "plumbline sample", "sample");
+    let mut job = Job::new("Sample house (not a real job)", &format!("{WORD} sample"), "sample");
     let root = "job-0001".to_string();
 
     // ---- Main roof: hip roof, 40 x 30, ridge running east-west ----
@@ -234,7 +235,7 @@ pub fn house() -> Job {
     const P: &str = "sample plan P-101";
     const E: &str = "sample plan E-101";
     const RULE: &str = "sized by rule of thumb; no load calculation has been done";
-    let mut job = Job::new("Sample whole house (not a real job)", "plumbline sample", "sample");
+    let mut job = Job::new("Sample whole house (not a real job)", &format!("{WORD} sample"), "sample");
     let root = "job-0001".to_string();
     let ft = |x: f64, src: &str| Val::known(Len::One(x), "ft", src);
     let inch = |x: f64, src: &str| Val::known(Len::One(x), "in", src);

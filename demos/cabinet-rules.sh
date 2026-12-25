@@ -172,7 +172,8 @@ grep -q "cabinetRules" "$T/base.json" && fail "a job that never touched the rule
 SUM="$(sed 's/"timestamp": ".*"/"timestamp": "-"/' "$T/base.json" | sha256sum | cut -c1-64)"
 # call 233: the starter chest grew (the job carries the chest). Call 235: six of its sizes say "an assumption: no published
 # size was found"; with those six put back to the typical text the job is 66e6a894...17cd, the figure call 233's worker took.
-BASELINE="2a869247608b0104239f05784a5083a2677bab439e3c27c4dbd376839e7c36a6"
+# Call 409: the header's id and author took the program's name; before it the figure was 2a869247...36a6.
+BASELINE="0f1126218f35fdf3a16866e6e99ce0ecac211a404a288fe0d638be0e96d0bf33"
 [ "$SUM" = "$BASELINE" ] || fail "the saved job is not the one the program wrote before: $SUM, not $BASELINE"
 echo "    sha256 $SUM, the job the program wrote before"
 

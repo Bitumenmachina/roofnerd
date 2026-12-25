@@ -8,6 +8,7 @@
 //! unit, the area as a traced field, the drains as a count) and reads back the figures a
 //! line can price.
 
+use crate::name::WORD;
 use std::collections::BTreeMap;
 
 use buildos_roofing::model::{Facet, TaperField};
@@ -251,5 +252,5 @@ pub const FIGURES: [&str; 6] = ["drains", "thinnest", "thickest", "average_thick
 /// has no drains and so no such figure.
 pub fn none_without_drains(kind: crate::components::Kind, name: &str, measure: Option<&crate::components::Measure>) -> Option<String> {
     (kind == crate::components::Kind::LowSlopeArea && FIGURES.contains(&name) && measure.is_some_and(|m| !m.0.contains_key(name)))
-        .then(|| format!("uses {}, and no drains are placed on this low-slope area: its tapered insulation is laid out to its drains (place them with `buildos drains`)", crate::view::words(name)))
+        .then(|| format!("uses {}, and no drains are placed on this low-slope area: its tapered insulation is laid out to its drains (place them with `{WORD} drains`)", crate::view::words(name)))
 }

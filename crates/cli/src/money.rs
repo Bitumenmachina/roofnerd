@@ -1,3 +1,4 @@
+use buildos_world::name::WORD;
 use super::*;
 
 pub(super) fn takeoff(job: &mut buildos_world::Job) -> String {
@@ -327,7 +328,7 @@ pub(super) fn plainly(why: &str, args: &[String]) -> String {
             let named: Vec<String> = view::elements(&mut job).into_iter().filter(|e| e.name.eq_ignore_ascii_case(&typed)).map(|e| e.path).collect();
             let hint = match named.as_slice() {
                 [one] => format!("\n  a thing is given by its path, and {typed:?} is the name of {one}: give {one}"),
-                [] => "\n  a thing is given by its path, like wall-0004; `buildos show <file>` lists everything in the job with its path".to_string(),
+                [] => format!("\n  a thing is given by its path, like wall-0004; `{WORD} show <file>` lists everything in the job with its path"),
                 many => format!("\n  a thing is given by its path, and {} things are called {typed:?}: {}", many.len(), many.join(", ")),
             };
             said.push_str(&hint);
@@ -394,7 +395,7 @@ pub(super) fn estimate_by_item(job: &mut buildos_world::Job) -> String {
         let name: String = if it.description.chars().count() > 46 { format!("{}...", it.description.chars().take(43).collect::<String>()) } else { it.description.clone() };
         let _ = writeln!(out, "  {name:<48}{class:<20}{:>6} {quantity:>16} {at:>14} {:>15}", it.places, total(&it.amount));
     }
-    let _ = writeln!(out, "{:<108}{:>15}", "Job cost, as `buildos estimate` has it (with what is carried as allowances)", total(&est.job_cost));
+    let _ = writeln!(out, "{:<108}{:>15}", format!("Job cost, as `{WORD} estimate` has it (with what is carried as allowances)"), total(&est.job_cost));
     standing(&mut out);
     out
 }
@@ -720,7 +721,7 @@ fn no_price_said(job: &mut buildos_world::Job) -> Option<String> {
 /// `buildos proposal <job>`: the homeowner's page, printed.
 pub(super) fn proposal(args: &[String]) -> Result<(), String> {
     let [_, path] = args else {
-        return Err("proposal takes the job's file and nothing else: buildos proposal <job>".into());
+        return Err(format!("proposal takes the job's file and nothing else: {WORD} proposal <job>"));
     };
     let (mut job, _) = read(path)?;
     let page = buildos_world::owner::proposal(&mut job, &buildos_world::job::now());
@@ -734,7 +735,7 @@ pub(super) fn proposal(args: &[String]) -> Result<(), String> {
 /// `buildos export owner <job> <file.pdf>`: the same page as a PDF.
 pub(super) fn export_owner(args: &[String]) -> Result<(), String> {
     let [_, _, path, out] = args else {
-        return Err("export owner takes the job's file and the PDF to write: buildos export owner <job> <file.pdf>".into());
+        return Err(format!("export owner takes the job's file and the PDF to write: {WORD} export owner <job> <file.pdf>"));
     };
     if !out.to_ascii_lowercase().ends_with(".pdf") {
         return Err(format!("{out} does not end in .pdf: the homeowner's page is written as a PDF. Name it {out}.pdf"));

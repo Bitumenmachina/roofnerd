@@ -9,6 +9,7 @@
 //! The reader and writer are `buildos_plans::dxf`; bringing a drawing in and writing a plan out are `buildos_files::cad`
 //! (call 242). This file is what a view of a placed drawing's layers needs.
 
+use buildos_world::name::WORD;
 use std::io::Write as _;
 
 use buildos_plans::dxf::{self, Cad};
@@ -49,7 +50,7 @@ pub fn layers(args: &[String]) -> Result<(), String> {
     let cmd = args[0].as_str();
     let (path, drawing) = match (args.get(1), args.get(2)) {
         (Some(p), Some(d)) => (p, d),
-        _ => return Err(if cmd == "layers" { "layers takes the job's file and the drawing: buildos layers <job> <drawing>".into() } else { "layer takes the job's file, the drawing, the layer and on or off: buildos layer <job> <drawing> \"WALLS\" off".into() }),
+        _ => return Err(if cmd == "layers" { format!("layers takes the job's file and the drawing: {WORD} layers <job> <drawing>") } else { format!("layer takes the job's file, the drawing, the layer and on or off: {WORD} layer <job> <drawing> \"WALLS\" off") }),
     };
     let (mut job, d, cad) = load(path, drawing)?;
     if cmd == "layers" {
@@ -66,7 +67,7 @@ pub fn layers(args: &[String]) -> Result<(), String> {
         return Ok(());
     }
     let [_, _, _, name, how] = args else {
-        return Err("layer takes the job's file, the drawing, the layer and on or off: buildos layer <job> <drawing> \"WALLS\" off".into());
+        return Err(format!("layer takes the job's file, the drawing, the layer and on or off: {WORD} layer <job> <drawing> \"WALLS\" off"));
     };
     let on = match how.as_str() {
         "on" => true,
@@ -111,7 +112,7 @@ pub fn export(args: &[String]) -> Result<(), String> {
     }
     let (path, out) = match plain.as_slice() {
         [p, o] => (p.as_str(), o.as_str()),
-        _ => return Err("export dxf takes the job's file and the DXF to write: buildos export dxf <job> <out.dxf> --level <level>".into()),
+        _ => return Err(format!("export dxf takes the job's file and the DXF to write: {WORD} export dxf <job> <out.dxf> --level <level>")),
     };
     let level = level.ok_or("export dxf wants the level whose plan is written: --level \"First Floor\"")?;
     buildos_files::cad::refuse(path, out)?;

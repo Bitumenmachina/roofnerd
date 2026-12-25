@@ -1,3 +1,4 @@
+use buildos_world::name::WORD;
 use super::*;
 
 pub(super) fn show(job: &mut buildos_world::Job, report: &file::LoadReport) -> String {
@@ -240,7 +241,7 @@ pub(super) fn item_path_of(job: &mut buildos_world::Job, typed: &str) -> Result<
     use buildos_world::{Item, Node};
     let wanted = buildos_world::check::plain_name(typed);
     let mut q = job.world.query::<(&Node, &Item)>();
-    q.iter(&job.world).find(|(n, _)| n.path == typed || buildos_world::check::plain_name(&n.name) == wanted).map(|(n, _)| n.path.clone()).ok_or_else(|| format!("{typed:?} is not an item of the job; `buildos items <file>` lists them"))
+    q.iter(&job.world).find(|(n, _)| n.path == typed || buildos_world::check::plain_name(&n.name) == wanted).map(|(n, _)| n.path.clone()).ok_or_else(|| format!("{typed:?} is not an item of the job; `{WORD} items <file>` lists them"))
 }
 
 /// The job's own shapes, or one of them with its blocks and who is drawn as it.
@@ -261,7 +262,7 @@ pub(super) fn shapes_said(job: &mut buildos_world::Job, name: Option<&str>) -> R
         None => {
             let names: Vec<(String, usize)> = job.shapes.iter().map(|s| (s.name.clone(), s.blocks.len())).collect();
             if names.is_empty() {
-                out.push_str("The job has no shape of its own: every item is drawn as a box or as one of the program's shapes. `buildos shape <file> keep \"<item>\" \"<new name>\"` makes one.\n");
+                out.push_str(&format!("The job has no shape of its own: every item is drawn as a box or as one of the program's shapes. `{WORD} shape <file> keep \"<item>\" \"<new name>\"` makes one.\n"));
             }
             for (n, blocks) in names {
                 let (items, set_down) = drawn_as(job, &n);
@@ -269,7 +270,7 @@ pub(super) fn shapes_said(job: &mut buildos_world::Job, name: Option<&str>) -> R
             }
         }
         Some(name) => {
-            let Some(found) = shape::find(&job.shapes, name) else { return Err(format!("{name:?} is not a shape the job has or the program draws; `buildos shape <file>` lists the job's own")) };
+            let Some(found) = shape::find(&job.shapes, name) else { return Err(format!("{name:?} is not a shape the job has or the program draws; `{WORD} shape <file>` lists the job's own")) };
             let (own, name) = (job.shapes.iter().any(|s| s.name == found.name), found.name.clone());
             let blocks = found.blocks.clone();
             let (items, set_down) = drawn_as(job, &name);
@@ -294,7 +295,7 @@ pub(super) fn item_blocks_said(job: &mut buildos_world::Job, item: &str) -> Resu
             (Some(n), Some(it)) if buildos_world::check::plain_name(&n.name) == wanted || n.path == item => Some((n.name.clone(), it.clone())),
             _ => None,
         });
-        found.ok_or_else(|| format!("{item:?} is not an item of the job; `buildos items <file>` lists them"))?
+        found.ok_or_else(|| format!("{item:?} is not an item of the job; `{WORD} items <file>` lists them"))?
     };
     let mut out = format!("{name}\n");
     let (size, status, source) = match it.size_ft() {
@@ -408,7 +409,7 @@ pub(super) fn items_said(job: &mut buildos_world::Job) -> String {
         }
     }
     if present > 0 {
-        out.push_str(&format!("Where they connect: of the job's {}, {without} have none (`buildos import connections <file> starter` gives each the program holds a published place for)\n", view::so_many(present, "starter item")));
+        out.push_str(&format!("Where they connect: of the job's {}, {without} have none (`{WORD} import connections <file> starter` gives each the program holds a published place for)\n", view::so_many(present, "starter item")));
     }
     out
 }

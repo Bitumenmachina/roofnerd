@@ -8,6 +8,7 @@
 //! Everything here is drawn from the snapshot. A panel shows what the world holds and how
 //! sure it is; it works nothing out.
 
+use buildos_world::name::NAME;
 use bevy::input::mouse::{AccumulatedMouseScroll, MouseScrollUnit};
 use bevy::picking::pointer::PointerButton;
 use bevy::prelude::*;
@@ -115,7 +116,7 @@ pub fn wordmark(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
             bob.spawn((Node { width: px(2.0), height: px(13.0), ..default() }, BackgroundColor(theme::accent())));
             bob.spawn((Node { width: px(8.0), height: px(8.0), border_radius: BorderRadius::all(px(4.0)), ..default() }, BackgroundColor(theme::accent())));
         });
-        m.spawn((text(fonts, "BuildOS", 15.0, Weight::Semibold, theme::ink()), TextLayout::no_wrap()));
+        m.spawn((text(fonts, NAME, 15.0, Weight::Semibold, theme::ink()), TextLayout::no_wrap()));
     });
 }
 

@@ -1,6 +1,7 @@
 //! The marks on a marked-up PDF at the command line (call 227): `marks` lists them. Bringing them in and what is said of them
 //! are `buildos_files::marks` (call 242).
 
+use buildos_world::name::WORD;
 use buildos_files::marks::{file_name, listing, page_of};
 use buildos_plans::marks as read_marks;
 
@@ -16,13 +17,13 @@ pub fn list(args: &[String]) -> Result<(), String> {
                 page = Some(args.get(i + 1).ok_or("--page needs a page number after it")?.as_str());
                 i += 1;
             }
-            f if f.starts_with("--") => return Err(format!("marks does not take {f}: buildos marks <a marked-up PDF> [--page <n>]")),
+            f if f.starts_with("--") => return Err(format!("marks does not take {f}: {WORD} marks <a marked-up PDF> [--page <n>]")),
             a => plain.push(a),
         }
         i += 1;
     }
     let [pdf] = plain.as_slice() else {
-        return Err("marks takes one PDF and nothing else: buildos marks <a marked-up PDF> [--page <n>]".into());
+        return Err(format!("marks takes one PDF and nothing else: {WORD} marks <a marked-up PDF> [--page <n>]"));
     };
     let page = page_of(page)?;
     let bytes = std::fs::read(pdf).map_err(|e| format!("cannot read {pdf}: {e}"))?;

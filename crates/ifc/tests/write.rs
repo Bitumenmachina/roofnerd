@@ -35,7 +35,7 @@ fn the_house_is_written_whole_and_what_has_no_place_in_a_model_is_counted() {
     // against itself.
     assert_eq!(export(&mut sample::house(), "house.ifc", WHEN).unwrap().text, written.text);
     // How sure a value is goes with it.
-    assert!(written.text.contains("Plumbline_Values"));
+    assert!(written.text.contains("BuildOS_Values"));
     assert!(written.text.contains("(Assumed; "), "an Assumed value is not said to be");
 }
 

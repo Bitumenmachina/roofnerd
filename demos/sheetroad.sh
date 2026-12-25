@@ -26,8 +26,9 @@ fi
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 echo 0 > "$T/count"
 sum() { sha256sum | cut -c1-16; }
-# A job file with the day it was stamped set aside.
-job_sum() { grep -v '"timestamp"' "$1" | sum; }
+# A job file with the day it was stamped set aside, and the program as it was, where its header names it (its id and its author),
+# read with the name the program has now, as a reply is (calls 405, 409).
+job_sum() { grep -v '"timestamp"' "$1" | sed -E "s/^(    \"(id|author)\": \")$(basename "$OLD")\b/\1$(basename "$NEW")/" | sum; }
 A=(--status Assumed --source "made-up sheet")
 made() { grep -oE '[a-z]+-[0-9]+' <<<"$1" | head -1; }
 FAILS=0
@@ -91,7 +92,8 @@ read -r ADDS ADDE ADDN <<<"$("$OLD" wall "$JA" "$SA" "$WT" --points "24,0 36,0 3
 "$OLD" window "$JA" "$SOUTH" "$NT" --offset "10.5 ft" --sill "3 ft" "${K[@]}" >/dev/null
 "$OLD" room "$JA" "$SA" "Living" --at "6,8" "${K[@]}" >/dev/null
 "$OLD" room "$JA" "$SA" "Kitchen" --at "30,8" "${K[@]}" >/dev/null
-"$OLD" plan-set "$JA" "$SA" "$T/c.pdf" --date 2026-11-22 >/dev/null || { echo "FAIL: sheet C was not drawn"; exit 1; }
+# The sheet is written by the program as it is: a PDF names the program that wrote it, and a job keeps its sheet's sum (call 409).
+"$NEW" plan-set "$JA" "$SA" "$T/c.pdf" --date 2026-11-22 >/dev/null || { echo "FAIL: sheet C was not drawn"; exit 1; }
 overall=$("$OLD" page "$T/c.pdf" --page 3 --lines | python3 -c '
 import re, sys
 L = [tuple(map(float, re.findall(r"-?\d+\.\d+", l)[:4])) for l in sys.stdin if l.startswith("line ")]

@@ -174,8 +174,8 @@ echo "    and each faces the way it did (faces back)"
 echo
 echo "== 10. The sample whole house is as it was: buildos sixteen byte for byte, and its price and open ends =="
 "$P" sixteen "$T/sixteen.json" >/dev/null
-echo "880d9fd3c364b5f77ad2abc666dde290955efd6a971f748f65fab8e00292b82a  $T/sixteen.json" | sha256sum -c --quiet || { echo "FAIL: the sample whole house is not the job it was (written before this work)"; exit 1; }
-echo "    buildos sixteen: the same job, byte for byte (sha256 880d9fd3...)"
+echo "945f47204b9a39b0d3bd336aa673fcacb263631f3c5cb678d11e8e4379193629  $T/sixteen.json" | sha256sum -c --quiet || { echo "FAIL: the sample whole house is not the job it was (written before this work)"; exit 1; }
+echo "    buildos sixteen: the same job, byte for byte (sha256 945f4720...)"
 "$P" takeoff "$T/sixteen.json" > "$T/sixteen-take.txt"
 "$P" estimate "$T/sixteen.json" > "$T/sixteen-est.txt"
 says "$T/sixteen-est.txt" "468,050.22"

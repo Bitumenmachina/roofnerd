@@ -1,3 +1,4 @@
+use buildos_world::name::WORD;
 use super::*;
 
 /// What a page is measured in until its drawing has a scale.
@@ -135,7 +136,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             return Err(format!("{path} is already there; a new job is not written over a file"));
         }
         // The day it was started, from the machine's clock.
-        let mut job = buildos_world::Job::new(title, "plumbline", &buildos_world::job::now()[..10]);
+        let mut job = buildos_world::Job::new(title, WORD, &buildos_world::job::now()[..10]);
         std::fs::write(path, file::save(&mut job)).map_err(|e| format!("cannot write {path}: {e}"))?;
         say!("wrote {path}: a new job, {title:?}, with nothing in it");
         return Ok(());
@@ -340,7 +341,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
             };
             ed::mark(&mut job, paths, what, its, ed::Entered { status, source: &source }).map_err(|why| if why.contains("Say which:") { format!("{why}: --clear takes them off, --keep leaves them priced") } else { why })?.join("\n")
         }
-        ("mark", _) => return Err("mark takes the things to mark and then what the work does to them, before any flag: buildos mark <file> wall-0004 wall-0005 existing --status Known --source \"survey\" (new, existing, demolish or temporary)".into()),
+        ("mark", _) => return Err(format!("mark takes the things to mark and then what the work does to them, before any flag: {WORD} mark <file> wall-0004 wall-0005 existing --status Known --source \"survey\" (new, existing, demolish or temporary)")),
         ("low-slope", [name]) => {
             let (status, source) = how(&status, &source)?;
             let pts = points(&need(flag("--points"), "--points", "\"0,0 48,0 48,48 0,48\" (feet)")?)?;
@@ -648,7 +649,7 @@ pub(super) fn draw(args: &[String]) -> Result<(), String> {
         ("fitting", []) => {
             let (status, source) = how(&status, &source)?;
             if flag("--all").is_none() {
-                return Err("say where: buildos fitting <file> <level> --at \"10,2\", or --all for every joint that has none".into());
+                return Err(format!("say where: {WORD} fitting <file> <level> --at \"10,2\", or --all for every joint that has none"));
             }
             let (made, passed) = ed::fit_all(&mut job, flag("--system").as_deref(), ed::Entered { status, source: &source })?;
             let mut out = format!("{} fitting{}", made.len(), if made.len() == 1 { "" } else { "s" });

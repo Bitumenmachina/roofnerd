@@ -5,6 +5,7 @@
 //! is a kind when that kind's own reader finds the headings it needs (the tables' own tests; this file keeps no list of
 //! headings); a file with the wrong ending is not read, with the reader's reason, and is never guessed from its inside.
 
+use buildos_world::name::NAME;
 use buildos_world::{database, fieldsheet, file, tables};
 
 /// What a file may be. `MeasuredMarks` is not something a file is said to be: it is the marks of a PDF, brought in as
@@ -324,7 +325,7 @@ fn ending_of(path: &str) -> String {
 /// The words for what a file may be: the first, then "or" and the others.
 pub fn said_of(kinds: &[Said]) -> String {
     match kinds {
-        [] => "not a kind BuildOS reads".to_string(),
+        [] => format!("not a kind {NAME} reads"),
         [one] => one.words.clone(),
         [a, b] => format!("{}, or {}", a.words, b.words),
         [init @ .., last] => format!("{}, or {}", init.iter().map(|k| k.words.as_str()).collect::<Vec<_>>().join(", "), last.words),

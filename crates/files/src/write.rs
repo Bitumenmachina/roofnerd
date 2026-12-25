@@ -2,6 +2,7 @@
 //! so that the command line and the window call the one function. It writes the file asked for and says what it holds; the job
 //! is read and is not changed.
 
+use buildos_world::name::WORD;
 use std::fmt::Write as _;
 
 use buildos_world::file;
@@ -221,7 +222,7 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
                 // added to its line (call 209 point 3). The window adds where it is: Estimate workbook, under Write out.
                 for ((what, ..), line) in written.not_written.iter().zip(written.not_written_said()) {
                     if what == "cost line" {
-                        say!(told, "    {line} (buildos export estimate <job> <out.xlsx>)");
+                        say!(told, "    {line} ({WORD} export estimate <job> <out.xlsx>)");
                     } else {
                         say!(told, "    {line}");
                     }

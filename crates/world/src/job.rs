@@ -2,6 +2,7 @@
 //! Everything else in the program (the saved file, the sheet, the 3D view) is a way of
 //! looking at this.
 
+use crate::name::WORD;
 use std::collections::{BTreeMap, HashMap};
 
 use bevy_ecs::prelude::*;
@@ -119,7 +120,7 @@ impl Job {
     pub fn new(title: &str, author: &str, started: &str) -> Job {
         let mut job = Job {
             header: Header {
-                id: format!("plumbline/{}", slug(title)),
+                id: format!("{WORD}/{}", slug(title)),
                 ifcx_version: "ifcx_alpha".into(),
                 data_version: "1.0.0".into(),
                 author: author.into(),
