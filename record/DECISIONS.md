@@ -22460,3 +22460,24 @@ finding. Ruled by kind; groups 1, 2 and 4 are ruled as they arrive.
 8. Words ("Drawn as", "Priced as", "Kind", "cost type", "block", "Form
    box", "Architectural", "Mechanical" beside "HVAC", "Catalog" beside
    "Tool chest") go to the pass of words (call 465).
+
+**Point 7, worked by the lead on the command line (same day).**
+- *One wall moved, 99 values Assumed.* Stands. A move on the screen is
+  Assumed (calls 170, 179): the wall's line is one value, and what is
+  measured from it (the walls it meets, the floor, the footing, their
+  lines' dollars) rests on it. A tape on the wall brings it back.
+- *A tee turned two Known clashes to field questions.* Not right: a
+  fitting set on a run changes nothing that is known of the run's line.
+  The pieces keep the run's status and source for their line; only the
+  fitting's place along the run is Assumed. Owed as contract 472K,
+  issued when the nine are joined (462K is on that ground).
+- *A gable measured and priced nowhere.* The demonstration's own line
+  reads the net face only; the starter's assemblies read the net face
+  and the gable. Nothing to mend in the program; 464F is on this.
+- *The plain sample's price carries no mark.* Checked: every figure its
+  lines rest on is Known (made up), so the mark is right and the sample
+  is not believable; the assembled sample says "~$425,982.21" and what
+  of it rests on something assumed. Cured when `sixteen` is the
+  assembled sample (the samples' one move), not before.
+- *A room's sizes on a plan.* A room's label gives its clear sizes,
+  the ones its area is of. With 472F.
