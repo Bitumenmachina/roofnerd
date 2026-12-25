@@ -22533,3 +22533,9 @@ and doubled sentences; and it contradicts itself. Ruled by kind.
    page of a plan picked by its picture and title, and the recovery
    card's words go to the window-tools piece (464W). **`buildos` alone
    reads as an error** ("usage:", exit 1): with 461C. Words: the pass.
+
+**Point 1, as run (same day).** `tools/window-run.sh waysw` on bf0b9d75:
+PASS on its first run, session d to its end this time ("FLYOUT: Wall
+39.00, 253.00, 84.00 by 78.00"), its third picture taken and read: the
+tools list opened from the dock at the largest lettering on a 1024 by
+768 screen, every tool's word whole.
