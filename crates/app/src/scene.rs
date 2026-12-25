@@ -1280,7 +1280,7 @@ pub fn build_house(
                     let half = turn * Vec3::Z * (t / 2.0);
                     let (c0, c1) = (va + along * from + Vec3::Y * sill, va + along * to + Vec3::Y * sill);
                     let up = Vec3::Y * (head - sill);
-                    build.drawing.frames.push((hole_path.clone(), box_edges([c0 - half, c1 - half, c1 + half, c0 + half, c0 - half + up, c1 - half + up, c1 + half + up, c0 + half + up])));
+                    build.drawing.frames.push((hole_path.clone(), opening_outline(c0, c1, up, out * (t / 2.0), has_out)));
                     let over = Vec3::Y * (h + 0.06);
                     let (j0, j1) = (va + along * from + over, va + along * to + over);
                     build.drawing.openings.push((hole_path.clone(), *kind, [j0 - half, j1 - half, j1 + half, j0 + half]));
@@ -1762,7 +1762,8 @@ pub fn build_house(
             build.drawing.frames.push((info.path.clone(), (0..at.len()).map(|i| (at[i], at[(i + 1) % at.len()])).collect()));
         }
     }
-    build.drawing.wall_ink = joined(&build.drawing.walls);
+    let doors: Vec<[Vec3; 4]> = build.drawing.openings.iter().filter(|o| o.1 == Kind::Door).map(|o| o.2).collect();
+    build.drawing.wall_ink = opened(joined(&build.drawing.walls), &doors);
 }
 
 /// The wall that corners with this one at this end of it, on the plan.
@@ -1852,15 +1853,11 @@ pub fn tint(doc: Res<Doc>, snap: Res<Snapshot>, drawing: Res<Drawing>, mut mater
         let chosen = doc.bench.is_none() && doc.is_selected(surface.path.as_str());
         let on_system = a_system && surface.system.as_ref() == doc.selected.as_ref();
         let pointed = doc.hover.as_deref() == Some(surface.path.as_str());
-        // What is selected keeps the colour of what it is made of, a little lighter: the
-        // outline drawn round it says it is selected, and copper stays copper.
-        // (A surface with a pattern on it takes no glow: on brick the blue of it read
-        // as a violet wall, which is not what the wall is made of.)
-        let dressed = surface.colour == theme::dressed();
         let (colour, glow) = if chosen && clashing.is_some() {
-            (mix(surface.colour, theme::clash(), 0.72), LinearRgba::from(theme::clash()) * 0.10)
+            chosen_look(surface.colour, true)
         } else if chosen {
-            (mix(surface.colour, Color::WHITE, 0.16).with_alpha(surface.colour.alpha().max(0.55)), if dressed { LinearRgba::BLACK } else { LinearRgba::from(theme::accent()) * 0.08 })
+            let (colour, glow) = chosen_look(surface.colour, false);
+            (colour.with_alpha(colour.alpha().max(0.55)), glow)
         } else if on_system {
             (surface.colour, LinearRgba::from(surface.colour) * 0.3)
         } else if pointed {
@@ -3213,27 +3210,28 @@ pub fn draw_view<R: GizmoConfigGroup, N: GizmoConfigGroup, B: GizmoConfigGroup, 
             grid.line(*a, *b, Color::srgba(0.12, 0.16, 0.22, 0.34));
         }
     }
-    // On plan a door or a window is its span through the wall: looking straight down,
-    // the wall over it hides it. A window has its glass down the middle. Which way a door
-    // swings is not in the model, so no swing is drawn.
+    // On plan a window is its span through the wall (looking straight down, the wall
+    // over it hides it) with its glass down the middle, and a door is its jambs and leaf.
     if view.plan {
         for (a, b) in &drawing.wall_ink {
             lines.line(*a, *b, theme::ink());
         }
         for (path, kind, c) in &drawing.openings {
+            let shape: Vec<(Vec3, Vec3)> = if *kind == Kind::Window {
+                (0..4).map(|i| (c[i], c[(i + 1) % 4])).chain([((c[0] + c[3]) / 2.0, (c[1] + c[2]) / 2.0)]).collect()
+            } else {
+                door_on_plan(*c)
+            };
             // The selected one is drawn over in the accent, as anything selected is.
             if doc.is_selected(path) {
-                for i in 0..4 {
-                    highlight.line(c[i], c[(i + 1) % 4], theme::accent());
+                for (a, b) in shape {
+                    highlight.line(a, b, theme::accent());
                 }
                 continue;
             }
             let colour = if *kind == Kind::Window { theme::plan_window() } else { theme::plan_door() };
-            for i in 0..4 {
-                lines.line(c[i], c[(i + 1) % 4], colour);
-            }
-            if *kind == Kind::Window {
-                lines.line((c[0] + c[3]) / 2.0, (c[1] + c[2]) / 2.0, colour);
+            for (a, b) in shape {
+                lines.line(a, b, colour);
             }
         }
     }
@@ -3690,6 +3688,130 @@ pub fn trim_boards(pieces: &[Piece]) -> Vec<Option<Board>> {
             Some(Board { centre, along, across, out, size: [length, width[i], p.thickness] })
         })
         .collect()
+}
+
+/// What a selected surface is drawn in: its own colour (the outline drawn round it says
+/// it is selected, and a brown door stays brown). Red where it stands in something.
+pub fn chosen_look(colour: Color, clashing: bool) -> (Color, LinearRgba) {
+    if clashing {
+        (mix(colour, theme::clash(), 0.72), LinearRgba::from(theme::clash()) * 0.10)
+    } else {
+        (colour, LinearRgba::BLACK)
+    }
+}
+
+/// A selected door or window is marked by one rectangle: on the outside face of an
+/// outside wall (`half` reaches toward it), in the middle of any other. A box through
+/// the wall read as two wires, one inside the other.
+pub fn opening_outline(c0: Vec3, c1: Vec3, up: Vec3, half: Vec3, has_out: bool) -> Vec<(Vec3, Vec3)> {
+    let off = if has_out { half } else { Vec3::ZERO };
+    let q = [c0 + off, c1 + off, c1 + off + up, c0 + off + up];
+    (0..4).map(|i| (q[i], q[(i + 1) % 4])).collect()
+}
+
+/// A door on a plan is its opening: a line across the wall at each jamb, and the leaf
+/// one line across the opening on the wall's line. No swing is drawn: the job does not
+/// hold a door's hand (call 118). `c`: its span through the wall.
+pub fn door_on_plan(c: [Vec3; 4]) -> Vec<(Vec3, Vec3)> {
+    vec![(c[0], c[3]), (c[1], c[2]), ((c[0] + c[3]) / 2.0, (c[1] + c[2]) / 2.0)]
+}
+
+/// The walls' outlines on a plan, open where a door is: what runs along a face of the
+/// wall between a door's jambs is left out.
+pub fn opened(ink: Vec<(Vec3, Vec3)>, doors: &[[Vec3; 4]]) -> Vec<(Vec3, Vec3)> {
+    let flat = |v: Vec3| Vec2::new(v.x, v.z);
+    let mut left = ink;
+    for c in doors {
+        for (from, to) in [(c[0], c[1]), (c[3], c[2])] {
+            let (o, way) = (flat(from), flat(to - from));
+            let len = way.length();
+            if len < 1e-4 {
+                continue;
+            }
+            let way = way / len;
+            left = left
+                .into_iter()
+                .flat_map(|(a, b)| {
+                    let (pa, pb) = (flat(a) - o, flat(b) - o);
+                    if pa.perp_dot(way).abs() > 0.02 || pb.perp_dot(way).abs() > 0.02 {
+                        return vec![(a, b)];
+                    }
+                    let (sa, sb) = (pa.dot(way), pb.dot(way));
+                    if sa.max(sb) <= 1e-3 || sa.min(sb) >= len - 1e-3 {
+                        return vec![(a, b)];
+                    }
+                    let at = |s: f32| a.lerp(b, (s - sa) / (sb - sa));
+                    let mut keep = Vec::new();
+                    if sa.min(sb) < -1e-3 {
+                        keep.push((at(sa.min(sb)), at(0.0)));
+                    }
+                    if sa.max(sb) > len + 1e-3 {
+                        keep.push((at(len), at(sa.max(sb))));
+                    }
+                    keep
+                })
+                .collect();
+        }
+    }
+    left
+}
+
+#[cfg(test)]
+mod marked_tests {
+    use super::*;
+
+    #[test]
+    fn a_selected_thing_keeps_its_own_colour() {
+        let brown = Color::srgb(0.48, 0.35, 0.24);
+        assert_eq!(chosen_look(brown, false), (brown, LinearRgba::BLACK));
+        assert_ne!(chosen_look(brown, true).0, brown);
+    }
+
+    #[test]
+    fn a_selected_door_has_one_outline_on_its_outside_face() {
+        // A door 3 ft by 7 ft in a 6 in wall along x, outside toward +z.
+        let (c0, c1) = (Vec3::new(2.0, 0.0, 0.0), Vec3::new(5.0, 0.0, 0.0));
+        let lines = opening_outline(c0, c1, Vec3::Y * 7.0, Vec3::Z * 0.25, true);
+        assert_eq!(lines.len(), 4);
+        assert!(lines.iter().all(|(a, b)| (a.z - 0.25).abs() < 0.01 && (b.z - 0.25).abs() < 0.01), "{lines:?}");
+        let inner = opening_outline(c0, c1, Vec3::Y * 7.0, Vec3::Z * 0.25, false);
+        assert!(inner.iter().all(|(a, b)| a.z.abs() < 0.01 && b.z.abs() < 0.01), "{inner:?}");
+    }
+
+    /// A 3 ft door at x 2 to 5 in a 6 in wall, inside face at z -0.25.
+    fn door() -> [Vec3; 4] {
+        [Vec3::new(2.0, 0.0, -0.25), Vec3::new(5.0, 0.0, -0.25), Vec3::new(5.0, 0.0, 0.25), Vec3::new(2.0, 0.0, 0.25)]
+    }
+
+    #[test]
+    fn a_door_on_a_plan_is_its_jambs_and_its_leaf_and_no_swing() {
+        let lines = door_on_plan(door());
+        assert_eq!(lines.len(), 3);
+        let has = |a: Vec3, b: Vec3| lines.iter().any(|(p, q)| p.distance(a) < 0.005 && q.distance(b) < 0.005);
+        assert!(has(door()[0], door()[3]) && has(door()[1], door()[2]), "a line across the wall at each jamb");
+        assert!(has(Vec3::new(2.0, 0.0, 0.0), Vec3::new(5.0, 0.0, 0.0)), "the leaf on the wall's line");
+    }
+
+    #[test]
+    fn a_walls_outline_is_open_across_a_door() {
+        let ink = vec![(Vec3::new(0.0, 0.0, 0.25), Vec3::new(10.0, 0.0, 0.25)), (Vec3::new(0.0, 0.0, -0.25), Vec3::new(10.0, 0.0, -0.25)), (Vec3::new(0.0, 0.0, -0.25), Vec3::new(0.0, 0.0, 0.25))];
+        let cut = opened(ink, &[door()]);
+        assert_eq!(cut.len(), 5);
+        for (a, b) in &cut {
+            let mid = (*a + *b) / 2.0;
+            assert!(!(mid.x > 2.0 && mid.x < 5.0), "{a} {b}");
+        }
+    }
+
+    #[test]
+    fn two_eave_fascias_cover_the_corner_square_between_them() {
+        // South eave along east, east eave along north, meeting at (10, 0), 3/4 in thick.
+        let t = 0.75 / 12.0;
+        let board = |from: V3, to: V3, face: V3| Piece { kind: PieceKind::Fascia, of: "e".into(), line: "l".into(), from, to, face, width: 5.5 / 12.0, thickness: t, sized_from: String::new(), status: buildos_world::value::Status::Assumed };
+        let boards = trim_boards(&[board([0.0, 0.0, 9.0], [10.0, 0.0, 9.0], [0.0, -1.0, 0.0]), board([10.0, 0.0, 9.0], [10.0, 8.0, 9.0], [1.0, 0.0, 0.0])]);
+        let south = boards[0].as_ref().expect("a board");
+        assert!((south.centre[0] + south.size[0] / 2.0 - (10.0 + t)).abs() < 1e-6, "{south:?}");
+    }
 }
 
 #[cfg(test)]
