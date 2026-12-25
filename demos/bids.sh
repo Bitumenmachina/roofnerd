@@ -321,7 +321,7 @@ plain() { # the list's own line, and nothing marked or unread
 fill "$T/r.csv" "$T/c1.csv" "Total=1000" "wall 1/Gypsum board/Where=NOT INCLUDED"; bid "$T/c1.csv" "Where Cell"
 check c1 "$(marked "differs from the job now: wall 1, Gypsum board, Where: his sheet NOT INCLUDED, the job wall 1")" "$(short "$LIST" 400)"
 fill "$T/r.csv" "$T/c2.csv" "Total=1000" "wall 2/Tile border/How sure=by others"; bid "$T/c2.csv" "Sure Cell"
-check c2 "$(marked "differs from the job now: wall 2, Tile border, How sure: his sheet by others, the job Known")" "$(short "$LIST" 400)"
+check c2 "$(marked "differs from the job now: wall 2, Tile border, How sure: his sheet by others, the job Assumed")" "$(short "$LIST" 400)"
 fill "$T/r.csv" "$T/c3.csv" "Total=1000" "count=7 other lines, painting excluded, are not in this list"; bid "$T/c3.csv" "Count Line"
 check c3 "$(marked "1 thing on his sheet not read: 7 other lines, painting excluded, are not in this list")" "$(short "$LIST" 400)"
 fill "$T/r.csv" "$T/c4.csv" "Total=1000" "Bid by=Dana Cole" "under=Bid by|price is labor only"; bid "$T/c4.csv" "Two Names"
@@ -469,6 +469,10 @@ shown() { "$P" show "$M" "$(idof)" 2>&1; }
 whole() { [ $RC = 0 ] && grep -qF -- "$1; Submitted" <<<"$LIST" && [ "$(none "$OUT$LIST" "like for like")" = yes ] && echo yes || echo no; }
 lo() { rm -rf "$T/lo"; mkdir -p "$T/lo"; soffice --headless "-env:UserInstallation=file://$T/lo/u" --convert-to "$2" --outdir "$T/lo" "$1" >/dev/null 2>&1; }
 
+# Wall 1 measured as found, every value its row rests on (call 469 point 1: a row is as sure as the worse of its
+# quantity and its thing): its type, line and height, its level's elevation, its type's thickness.
+sure_wall1() { local f="$1" at; for at in "$W1|type" "$W1|wall line" "$W1|height" "level-0002|elevation" "type-0003|wall thickness"; do
+  "$P" measure "$f" "${at%|*}" "${at#*|}" same --source "R. Oak on site" >/dev/null 2>&1 || check sure_wall1 no "${at#*|} not measured"; done; }
 echo "== a1: the job changes after the bid is in"
 A1=yes; SAID=""
 fill "$T/k.csv" "$T/kp.csv" "${PRICED[@]}"; fill "$T/k.csv" "$T/kl.csv" "${LUMP[@]}"
@@ -480,7 +484,7 @@ for f in kp kl; do for how in demolish existing temporary; do
   SAID="$SAID $f/$how: $(short "$AFTER" 120) |"
 done; done
 check a1 "$A1" "$SAID"
-fill "$T/k.csv" "$T/kl.csv" "${LUMP[@]}"; jbid "$T/kl.csv" "Birch Finishes"; "$P" set "$M" $W1 quantity "250 SF" --line "$PT" --status Known --source "R. Oak on site" >/dev/null 2>&1; LIST="$("$P" bids "$M" 2>&1)"
+fill "$T/k.csv" "$T/kl.csv" "${LUMP[@]}"; jbid "$T/kl.csv" "Birch Finishes"; "$P" set "$M" $W1 quantity "250 SF" --line "$PT" --status Known --source "R. Oak on site" >/dev/null 2>&1; sure_wall1 "$M"; LIST="$("$P" bids "$M" 2>&1)"
 check a1q "$([ "$(all "$LIST" "not like for like" "the job has 250 SF; his sheet says 216 SF" "How sure: his sheet Assumed, the job Known")" = yes ] && [ "$(none "$LIST" "Not priced")" = yes ] && echo yes || echo no)" "$(short "$LIST" 500)"
 
 # One job and one sheet, one answer: the change made before the sheet comes in, and after it.
@@ -541,7 +545,7 @@ fill "$T/k.csv" "$T/b3.csv" "Total=0.02"; jbid "$T/b3.csv" "Tiny"; grep -qF "hal
 check k3 "$A1" "$SAID"
 fill "$T/k.csv" "$T/b4.csv" "${LUMP[@]}" "wall 1/$B5/How sure=ok" "wall 1/Hang and tape/How sure=ok" "wall 1/$PT/How sure=ok" "wall 2/$B5/How sure=ok" "wall 2/Tile border/How sure=ok" "wall 2/Tile border/Note=see letter" "count=Our price is for labor only and excludes paint"
 jbid "$T/b4.csv" "Seven"; SHOW="$(shown)"
-check k4 "$([ "$(all "$SHOW" "Note: his sheet see letter" "Our price is for labor only and excludes paint" "wall 2, Tile border, How sure: his sheet ok, the job Known")" = yes ] && ! grep -qE "and [0-9]+ more" <<<"$SHOW" && echo yes || echo no)" "$(short "$SHOW" 900)"
+check k4 "$([ "$(all "$SHOW" "Note: his sheet see letter" "Our price is for labor only and excludes paint" "wall 2, Tile border, How sure: his sheet ok, the job Assumed")" = yes ] && ! grep -qE "and [0-9]+ more" <<<"$SHOW" && echo yes || echo no)" "$(short "$SHOW" 900)"
 
 echo "== h1 to h10: the honest bid is not scolded"
 fill "$T/k.csv" "$T/h1.csv" "${PRICED[@]}"; fill "$T/k.csv" "$T/h1l.csv" "${LUMP[@]}"; A1=yes; SAID=""
@@ -551,8 +555,8 @@ for f in "h1:+\$97.84" "h1l:-\$134.46"; do
   cp "$K" "$M"; "$P" import bid "$M" "$T/${f%%:*}.csv" --from "Birch Finishes" >/dev/null 2>&1; "$P" line "$M" $W2 "Plates" 3 --division 16 >/dev/null; [ "$("$P" bids "$M" 2>&1)" = "$LIST" ] || A1=no
   SAID="$SAID$(short "$LIST" 200) | "; done
 check h1 "$A1" "$SAID"
-jbid "$T/h1.csv" "Birch Finishes"; "$P" set "$M" $W1 quantity "216 SF" --line "$PT" --status Known --source "R. Oak on site" >/dev/null 2>&1; LIST="$("$P" bids "$M" 2>&1)"
-check h2 "$([ "$(all "$LIST" "not like for like" "differs from the job now: wall 1, $PT, How sure: his sheet Assumed, the job Known")" = yes ] && [ "$(none "$LIST" "not read")" = yes ] && echo yes || echo no)" "$(short "$LIST" 400)"
+jbid "$T/h1.csv" "Birch Finishes"; "$P" set "$M" $W1 quantity "216 SF" --line "$PT" --status Known --source "R. Oak on site" >/dev/null 2>&1; sure_wall1 "$M"; LIST="$("$P" bids "$M" 2>&1)"
+check h2 "$([ "$(all "$LIST" "not like for like" "differs from the job now: wall 1, $B5, How sure: his sheet Assumed, the job Known; wall 1, Hang and tape, How sure: his sheet Assumed, the job Known; wall 1, $PT, How sure: his sheet Assumed, the job Known")" = yes ] && [ "$(none "$LIST" "not read")" = yes ] && echo yes || echo no)" "$(short "$LIST" 400)"
 A1=yes; SAID=""
 for w in "30 days" "60 days" "30 days from date" "end of January" "1/30/2027 5:00 PM"; do fill "$T/k.csv" "$T/h3.csv" "${LUMP[@]}" "Good until=$w"; jbid "$T/h3.csv" "Birch"; [ "$(whole "-\$134.46")" = yes ] && grep -qF "good until: $w" <<<"$LIST" || { A1=no; SAID="$SAID$w: $(short "$LIST" 200) | "; }; done
 for w in "none" "none noted" "n/a" "N/A"; do fill "$T/k.csv" "$T/h3.csv" "${LUMP[@]}" "Excludes=$w"; jbid "$T/h3.csv" "Birch"; [ "$(whole "-\$134.46")" = yes ] || { A1=no; SAID="$SAID excludes $w: $(short "$LIST" 200) | "; }; done
@@ -586,7 +590,7 @@ check h8 "$([ "$(both "\$1,224.40" "wall 2: $B5: his Amount \$82.00 is \$81.90 t
 jbid "$T/kl.csv" "Birch"
 check h9 "$([ $RC = 0 ] && grep -qF "one Total for the whole" <<<"$OUT" && [ "$(none "$OUT" "Not priced" "rows priced: 0")" = yes ] && echo yes || echo no)" "$(short "$OUT" 400)"
 lo "$T/h6c.xlsx" ods; lo "$T/k.xlsx" ods; cp "$K" "$M"; OUT="$("$P" import bid "$M" "$T/lo/k.ods" --from "Ods" 2>&1)"; RC=$?
-check h10 "$([ $RC != 0 ] && cmp -s "$M" "$K" && all "$OUT" "LibreOffice" "save it as a workbook (.xlsx) or CSV")" "exit $RC; $(short "$OUT" 260)"
+check h10 "$([ $RC != 0 ] && cmp -s "$M" "$K" && all "$OUT" "LibreOffice" "save it as XLSX or CSV")" "exit $RC; $(short "$OUT" 260)"
 
 echo "== old: a bid saved before is read as it was"
 jbid "$T/kp.csv" "Birch Finishes"

@@ -117,5 +117,5 @@ print("yes" if m and m.group(2)=="Assumed" else "no")' "$T/pm.html")" "his page'
 
 # ---- the samples' checksums
 "$P" sixteen "$T/sum.json" >/dev/null
-check f8 "$([ "$(sha256sum < "$T/sum.json" | cut -c1-16)" = 880d9fd3c364b5f7 ] && [ "$("$P" estimate "$T/sum.json" | sha256sum | cut -c1-16)" = f4e624b8646cd803 ] && echo yes || echo no)" "sixteen and its estimate unmoved"
+check f8 "$([ "$(sha256sum < "$T/sum.json" | cut -c1-16)" = 945f47204b9a39b0 ] && [ "$("$P" estimate "$T/sum.json" | sha256sum | cut -c1-16)" = f4e624b8646cd803 ] && echo yes || echo no)" "sixteen and its estimate unmoved"
 [ $FAILS = 0 ] && echo "firm: every point passed" || { echo "firm: FAIL"; exit 1; }

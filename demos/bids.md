@@ -247,7 +247,13 @@ with openpyxl; a text box is written into its drawing part.
   is under half of 1,234.46 and $2,500.00 over twice it, said in `bids` and
   `show`; `1.100` stops. **k4**: `show` names all of seven things.
 - **h1.** A Division 16 line added: the honest sheets stand. **h2.** The paint
-  measured after: `How sure: his sheet Assumed, the job Known`. **h3.** `30
+  and wall 1 measured after: `How sure: his sheet Assumed, the job Known`, on
+  each of wall 1's three rows (gypsum board, hang and tape, paint), for a row is
+  as sure as the worse of its quantity and its thing (call 469 point 1); wall 1
+  is measured by its type, line and height, its level's elevation and its
+  type's thickness. Before that rule the paint's row alone was said. **a1q** is
+  measured the same way, and says the same three rows beside the quantity.
+  **h3.** `30
   days`, `end of January`, a date with a time; `none noted`. **h4.** A job named
   with a semicolon. **h5.** The request begins with the UTF-8 mark; Windows text
   is read. **h6.** A letterhead row `Ref:`; a cover tab. **h8.** `.70 per SF`,

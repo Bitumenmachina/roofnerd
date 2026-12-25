@@ -287,7 +287,8 @@ fn pm(job: &mut Job, set: &mut Set) -> Result<(), String> {
     // Every line, folded under its division: the sheet's own rows, each with the thing it is on (the sheet is written from
     // the estimate's lines in their order, a row a line).
     let sheet = Read::of(named("Lines")?);
-    let on: Vec<String> = view::estimate(job).lines.iter().map(|l| l.path.clone()).collect();
+    let est = view::estimate(job);
+    let on: Vec<String> = est.lines.iter().map(|l| l.path.clone()).chain(est.allowance_on.iter().map(|(path, _, _)| path.clone())).collect();
     if on.len() != sheet.rows.len() {
         return Err(format!("the PM's sheet has {} lines and the estimate {}", sheet.rows.len(), on.len()));
     }
