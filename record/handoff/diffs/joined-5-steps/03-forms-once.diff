@@ -1,0 +1,651 @@
+diff --git a/crates/cli/tests/call410.rs b/crates/cli/tests/call410.rs
+index b82539a..86f9587 100644
+--- a/crates/cli/tests/call410.rs
++++ b/crates/cli/tests/call410.rs
+@@ -66,17 +66,17 @@ fn u12_the_reply_of_import_prices_ends_with_the_job_cost() {
+     // 80.75 sheets x $0.60, each line to the cent, = $48.44 on $358,570.88 (contract 411D; the job cost since contract 410D).
+     let said = ok(&dir, &[&["import", "prices", "j.json", "typed.csv"][..], &K[..]].concat());
+     // Contract 410Y3 point 3: under the job-cost line, where the job cost moved, what moved it (it was the last line).
+-    assert_eq!(second_last(&said), "  the job cost was $358,570.88 and is now $358,619.32", "{said}");
++    assert_eq!(second_last(&said), "  the job cost was $354,031.94 and is now $354,080.38", "{said}");
+     assert_eq!(last_line(&said), "  moved most: Wall sheathing +$48.44", "{said}");
+     // The same price set by its name says the same figures, in the same words.
+     let dir2 = sample("set");
+     let set = ok(&dir2, &[&["set", "j.json", "Wall sheathing", "price", "22.00"][..], &K[..]].concat());
+-    assert!(set.lines().any(|l| l == "the job cost was $358,570.88 and is now $358,619.32"), "{set}");
++    assert!(set.lines().any(|l| l == "the job cost was $354,031.94 and is now $354,080.38"), "{set}");
+     // Brought in as a yard's: the job's own price stands, and the job cost is as it was.
+     let dir3 = sample("yard");
+     typed(&dir3, "Wall sheathing", "22.00");
+     let said = ok(&dir3, &[&["import", "prices", "j.json", "typed.csv", "--supplier", "Cedar Flats Lumber (made up)"][..], &K[..]].concat());
+-    assert_eq!(last_line(&said), "  the job cost is as it was: $358,570.88", "{said}");
++    assert_eq!(last_line(&said), "  the job cost is as it was: $354,031.94", "{said}");
+     // Nothing set: no line of the job cost.
+     let said = ok(&dir, &[&["import", "prices", "j.json", "quote.csv"][..], &K[..]].concat());
+     assert!(said.contains("  set: 0") && !said.contains("the job cost"), "{said}");
+@@ -93,13 +93,13 @@ fn u16_the_reply_names_the_three_materials_that_moved_the_job_cost_most() {
+     typed_many(&dir, &[("Interior door, prehung", "312"), ("Stud, 2x6", "6.50"), ("Wall sheathing", "22.00"), ("Underlayment", "100.00")]);
+     // +16.00, -136.15, +48.44 and +7.04: the three largest by their size, the fourth not named.
+     let said = ok(&dir, &[&["import", "prices", "j.json", "typed.csv"][..], &K[..]].concat());
+-    assert_eq!(second_last(&said), "  the job cost was $358,570.88 and is now $358,506.21", "{said}");
++    assert_eq!(second_last(&said), "  the job cost was $354,031.94 and is now $353,967.27", "{said}");
+     assert_eq!(last_line(&said), "  moved most: Stud, 2x6 -$136.15; Wall sheathing +$48.44; Interior door, prehung +$16.00", "{said}");
+     // As a yard's, the job cost is as it was and nothing is named.
+     let dir2 = sample("most-yard");
+     typed_many(&dir2, &[("Interior door, prehung", "312"), ("Stud, 2x6", "6.50")]);
+     let said = ok(&dir2, &[&["import", "prices", "j.json", "typed.csv", "--supplier", "Cedar Flats Lumber (made up)"][..], &K[..]].concat());
+-    assert_eq!(last_line(&said), "  the job cost is as it was: $358,570.88", "{said}");
++    assert_eq!(last_line(&said), "  the job cost is as it was: $354,031.94", "{said}");
+     assert!(!said.contains("moved most"), "{said}");
+     // A price set by its name says what it always said.
+     let set = ok(&dir2, &[&["set", "j.json", "Wall sheathing", "price", "22.00"][..], &K[..]].concat());
+@@ -117,7 +117,7 @@ fn u17_a_price_with_none_before_it_is_said_and_named_in_what_moved() {
+     let said = ok(&dir, &[&["import", "prices", "j.json", "typed.csv"][..], &K[..]].concat());
+     assert!(said.contains("  NOTE: 1 price had none before it: nothing to check it against"), "{said}");
+     // $358,570.88 - 8 x $310.00 = $356,090.88; + 8 x $312.00 = $358,586.88 (contract 410D: the job cost was $358,552.98).
+-    assert_eq!(second_last(&said), "  the job cost was $356,090.88 (8 lines left out of it) and is now $358,586.88", "{said}");
++    assert_eq!(second_last(&said), "  the job cost was $351,551.94 (8 lines left out of it) and is now $354,047.94", "{said}");
+     assert_eq!(last_line(&said), "  moved most: Interior door, prehung +$2,496.00", "{said}");
+     let _ = std::fs::remove_dir_all(dir);
+ }
+@@ -192,16 +192,16 @@ fn y4_a_far_price_is_held_and_said_and_taken_only_with_take_far() {
+     assert_eq!(lines[at + 2], "    a held price is not taken: if it is right, set it, or bring the list again with --take-far", "{said}");
+     assert!(!said.contains("twice it or more"), "{said}");
+     // The job cost moved by the sheathing alone: its 8 lines, 80.75 sheets, $1,728.06 to $1,776.50 (contract 411D).
+-    assert_eq!(second_last(&said), "  the job cost was $358,570.88 and is now $358,619.32", "{said}");
++    assert_eq!(second_last(&said), "  the job cost was $354,031.94 and is now $354,080.38", "{said}");
+     assert_eq!(last_line(&said), "  moved most: Wall sheathing +$48.44", "{said}");
+     // The same sheet again: the studs are held again, and the job cost line is written though nothing was set.
+     let said = ok(&dir, &[&["import", "prices", "j.json", "typed.csv"][..], &K[..]].concat());
+     assert!(said.contains("  set: 0") && said.contains("  held: 1"), "{said}");
+-    assert_eq!(last_line(&said), "  the job cost is as it was: $358,619.32", "{said}");
++    assert_eq!(last_line(&said), "  the job cost is as it was: $354,080.38", "{said}");
+     // With --take-far the studs are taken, with the note a far price had: 389 x ($2,933.06 - $6.85) = +$1,138,295.69.
+     let said = ok(&dir, &[&["import", "prices", "j.json", "typed.csv", "--take-far"][..], &K[..]].concat());
+     assert!(said.contains("  set: 1") && !said.contains("  held: "), "{said}");
+     assert!(said.contains("  NOTE: Stud, 2x6: $2,933.06/EA was $6.85/EA: twice it or more; check the unit"), "{said}");
+-    assert_eq!(second_last(&said), "  the job cost was $358,619.32 and is now $1,496,915.01", "{said}");
++    assert_eq!(second_last(&said), "  the job cost was $354,080.38 and is now $1,492,376.07", "{said}");
+     let _ = std::fs::remove_dir_all(dir);
+ }
+diff --git a/crates/cli/tests/call433.rs b/crates/cli/tests/call433.rs
+index c7f13e3..fc9b6b5 100644
+--- a/crates/cli/tests/call433.rs
++++ b/crates/cli/tests/call433.rs
+@@ -38,13 +38,13 @@ fn d1_an_order_changed_says_the_job_cost_before_and_after() {
+     let said = ok(&dir, &args);
+     let lines: Vec<&str> = said.lines().collect();
+     assert_eq!(lines[0], "set Gypsum board order = 48 SF/sheet (Known)", "{said}");
+-    assert_eq!(lines[1], "  the job cost was $358,570.88 and is now $357,495.44", "{said}");
++    assert_eq!(lines[1], "  the job cost was $354,031.94 and is now $352,956.50", "{said}");
+     assert_eq!(lines[2], "  its price is as it was: check it is the price of what is now bought", "{said}");
+ 
+     // Said again, nothing moves, and the price is not spoken of.
+     let again = ok(&dir, &args);
+     let lines: Vec<&str> = again.lines().collect();
+-    assert_eq!(lines[1], "  the job cost is as it was: $357,495.44", "{again}");
++    assert_eq!(lines[1], "  the job cost is as it was: $352,956.50", "{again}");
+     assert!(!again.contains("its price is as it was"), "{again}");
+     let _ = std::fs::remove_dir_all(&dir);
+ }
+diff --git a/crates/cli/tests/call440.rs b/crates/cli/tests/call440.rs
+index 392f86c..2679c27 100644
+--- a/crates/cli/tests/call440.rs
++++ b/crates/cli/tests/call440.rs
+@@ -40,9 +40,9 @@ fn a_bid_goes_out_comes_back_and_stands_beside_the_estimate() {
+     // $22,000.00 less $20,490.95.
+     let said = ok(&dir, &["import", "bid", "j.json", "back.csv", "--from", "Granite Concrete"]);
+     // Call 468 point 7: a lump sum is said once, not as every row Not priced.
+-    assert!(said.contains("$22,000.00, his Total") && said.contains("$1,509.05 over") && said.contains("one Total for the whole") && !said.contains("Not priced"), "{said}");
++    assert!(said.contains("$22,000.00, his Total") && said.contains("$6,047.99 over") && said.contains("one Total for the whole") && !said.contains("Not priced"), "{said}");
+     let list = ok(&dir, &["bids", "j.json", "--division", "3"]);
+-    assert!(list.contains("Division 3, Concrete") && list.contains("$20,490.95") && list.contains("+$1,509.05"), "{list}");
++    assert!(list.contains("Division 3, Concrete") && list.contains("$15,952.01") && list.contains("+$6,047.99"), "{list}");
+     assert!(ok(&dir, &["bids", "j.json", "--division", "4"]).contains("no bids on Division 4, Masonry"));
+     assert_eq!(ok(&dir, &["estimate", "j.json"]), before);
+     ok(&dir, &["check", "j.json"]);
+@@ -76,7 +76,7 @@ fn an_empty_request_writes_no_file_and_a_lump_sum_is_his_total() {
+     let said = ok(&dir, &["import", "bid", "j.json", "lump.csv", "--from", "Granite Concrete"]);
+     assert!(said.contains("$22,000.00, his Total") && said.contains("one Total for the whole") && !said.contains("Not priced"), "{said}");
+     let list = ok(&dir, &["bids", "j.json"]);
+-    assert!(!list.contains("not like for like") && list.contains("+$1,509.05"), "{list}");
++    assert!(!list.contains("not like for like") && list.contains("+$6,047.99"), "{list}");
+ }
+ 
+ /// Contract 440S1c (call 451): what the reading has no place for is said by `bids` and `show`; a Total of nothing alone is refused.
+@@ -89,7 +89,7 @@ fn what_is_not_read_is_said_by_the_list_and_a_total_of_nothing_is_refused() {
+     ok(&dir, &["import", "bid", "j.json", "back.csv", "--from", "Granite Concrete"]);
+     let list = ok(&dir, &["bids", "j.json"]);
+     let want = "1 thing on his sheet not read: Grand Total $23,500.00";
+-    assert!(list.contains("not like for like") && list.contains("$22,000.00") && list.contains(want) && !list.contains("$1,509.05"), "{list}");
++    assert!(list.contains("not like for like") && list.contains("$22,000.00") && list.contains(want) && !list.contains("$6,047.99"), "{list}");
+     let at = list.find("(bid-").unwrap() + 1;
+     let id = list[at..].split(')').next().unwrap();
+     assert!(ok(&dir, &["show", "j.json", id]).contains(want));
+@@ -127,8 +127,8 @@ fn another_tab_of_his_workbook_marks_the_bid() {
+         let id = &list[list.find("(bid-").unwrap() + 1..];
+         let shown = ok(&dir, &["show", "j.json", &id[..id.find(')').unwrap()]]);
+         match want {
+-            Some(want) => assert!([&said, &list, &shown].iter().all(|s| s.contains("not like for like") && s.contains(want)) && !list.contains("$1,509.05"), "{list}\n{shown}"),
+-            None => assert!(list.contains("+$1,509.05; Submitted") && !shown.contains("not like for like"), "{list}\n{shown}"),
++            Some(want) => assert!([&said, &list, &shown].iter().all(|s| s.contains("not like for like") && s.contains(want)) && !list.contains("$6,047.99"), "{list}\n{shown}"),
++            None => assert!(list.contains("+$6,047.99; Submitted") && !shown.contains("not like for like"), "{list}\n{shown}"),
+         }
+     }
+ }
+diff --git a/crates/cli/tests/call464l.rs b/crates/cli/tests/call464l.rs
+index bac64b2..0c18779 100644
+--- a/crates/cli/tests/call464l.rs
++++ b/crates/cli/tests/call464l.rs
+@@ -88,7 +88,7 @@ fn a1_the_starters_labor_rows_carry_a_production_rate_each_from_a_page_of_a_guid
+         ("Hang the siding", "21 SF/hr"), ("Insulate the wall", "83 SF/hr"), ("Blow the attic", "62 SF/hr"), ("Hang and finish the board", "21 SF/hr"), ("Hang and finish the ceiling", "16 SF/hr"),
+         ("Install base and trim", "14 LF/hr"), ("Paint the inside face", "67 SF/hr"), ("Paint both sides", "67 SF/hr"), ("Paint the ceiling", "67 SF/hr"),
+         ("Lay underlayment and shingles", "27 SF/hr"), ("Lay the roof", "0.27 SQ/hr"), ("Set the window", "2.5 hr/EA"), ("Set the post", "1 EA/hr"),
+-        ("Place the footing concrete", "2.5 CY/hr"), ("Form and place the wall", "9 SF/hr"), ("Form, place and strip", "0.45 CY/hr"),
++        ("Place the footing concrete", "2.5 CY/hr"), ("Place the wall concrete", "2.5 CY/hr"), ("Place the pad concrete", "2.5 CY/hr"),
+     ];
+     for (name, at) in hand {
+         let its: Vec<_> = rated.iter().filter(|r| r["Line"] == name).collect();
+diff --git a/crates/world/src/sample/assembled.rs b/crates/world/src/sample/assembled.rs
+index 6922aa1..c6d31c2 100644
+--- a/crates/world/src/sample/assembled.rs
++++ b/crates/world/src/sample/assembled.rs
+@@ -116,7 +116,7 @@ pub const LABOR: [(&str, &str, &str); 18] = [
+     ("Set the window", "2.5 hr/EA", "$56/hr"),
+     ("Hang the door", "1.5 hr/EA", "$56/hr"),
+     ("Place the footing concrete", "1.5 CY/hr", "$50/hr"),
+-    ("Form and place the wall", "12 SF/hr", "$55/hr"),
++    ("Place the wall concrete", "1.5 CY/hr", "$50/hr"),
+     // The finish trades (call 410 point 5 (b), contract 410B).
+     ("Insulate the wall", "150 SF/hr", "$48/hr"),
+     ("Hang and finish the board", "30 SF/hr", "$56/hr"),
+diff --git a/crates/world/tests/call399.rs b/crates/world/tests/call399.rs
+index f2281f9..5f00825 100644
+--- a/crates/world/tests/call399.rs
++++ b/crates/world/tests/call399.rs
+@@ -180,9 +180,9 @@ fn the_roof_is_framed_and_the_floor_is_not_framed_twice() {
+     assert_eq!(row(Class::Material), Some(125_222.09));
+     // Round 3: the four planes' labor is rounded plane by plane and added as shown, one cent over round 2. Round 7: the
+     // finish trades' labor, 71 lines.
+-    assert_eq!(row(Class::Labor), Some(46_734.56));
+-    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(358_570.88));
+-    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(425_982.21));
++    assert_eq!(row(Class::Labor), Some(42_195.62));
++    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(354_031.94));
++    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(420_589.94));
+ }
+ 
+ #[test]
+diff --git a/crates/world/tests/call410b.rs b/crates/world/tests/call410b.rs
+index e94cec6..334c4dd 100644
+--- a/crates/world/tests/call410b.rs
++++ b/crates/world/tests/call410b.rs
+@@ -165,9 +165,9 @@ fn the_sample_house_puts_the_finish_trades_to_work_and_prices_its_ceilings_as_wo
+     let row = |c: Class| est.classes.iter().find(|x| x.class == c).and_then(|x| x.total.value).map(|x| (x * 100.0).round() / 100.0);
+     // Contract 410C (round 8): +2,200.01. Contract 411D: -332.24. Contract 410D (round 9): +17.90.
+     assert_eq!(row(Class::Material), Some(125_222.09));
+-    assert_eq!(row(Class::Labor), Some(46_734.56));
++    assert_eq!(row(Class::Labor), Some(42_195.62));
+     let hours = est.classes.iter().find(|x| x.class == Class::Labor).and_then(|x| x.hours).map(|(h, _)| (h * 1.0e4).round() / 1.0e4);
+-    assert_eq!(hours, Some(841.4611));
+-    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(358_570.88));
+-    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(425_982.21));
++    assert_eq!(hours, Some(759.7489));
++    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(354_031.94));
++    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(420_589.94));
+ }
+diff --git a/crates/world/tests/call410c.rs b/crates/world/tests/call410c.rs
+index 93ce977..cffd091 100644
+--- a/crates/world/tests/call410c.rs
++++ b/crates/world/tests/call410c.rs
+@@ -201,9 +201,9 @@ fn the_sample_house_prices_the_new_rows_as_worked_by_hand() {
+     let row = |c: Class| est.classes.iter().find(|x| x.class == c).and_then(|x| x.total.value).map(|x| (x * 100.0).round() / 100.0);
+     // Contract 411D: -332.24 (demos/yard.md y22). Contract 410D: +17.90 (demos/samplejob.md round 9).
+     assert_eq!(row(Class::Material), Some(125_222.09));
+-    assert_eq!(row(Class::Labor), Some(46_734.56));
+-    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(358_570.88));
+-    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(425_982.21));
++    assert_eq!(row(Class::Labor), Some(42_195.62));
++    assert_eq!(est.job_cost.value.map(|x| (x * 100.0).round() / 100.0), Some(354_031.94));
++    assert_eq!(est.price.value.map(|x| (x * 100.0).round() / 100.0), Some(420_589.94));
+     // 354 Material lines and 121 more (104 beside the board, 6 beside the tile, 7 of paper, 4 hip rafters; the ridge's one for one).
+     assert_eq!(est.classes.iter().find(|x| x.class == Class::Material).map(|x| x.total.members), Some(475));
+ }
+diff --git a/crates/world/tests/call410d.rs b/crates/world/tests/call410d.rs
+index 03d0530..7b8e2d3 100644
+--- a/crates/world/tests/call410d.rs
++++ b/crates/world/tests/call410d.rs
+@@ -160,6 +160,6 @@ fn d6_the_sample_house_prices_the_slab_and_the_sheathing_as_worked_by_hand() {
+         assert_eq!(line(&est, plane, "Roof sheathing"), (Some(sheets), Some(dollars), a), "{plane}");
+     }
+     // The job cost: 358,552.98 - 6.57 - 79.45 + 103.92; the price 358,570.88 + 35,857.09 + 31,554.24.
+-    assert_eq!(est.job_cost.value, Some(358570.88));
+-    assert_eq!(est.price.value.map(|v| (v * 100.0).round() / 100.0), Some(425982.21));
++    assert_eq!(est.job_cost.value, Some(354031.94));
++    assert_eq!(est.price.value.map(|v| (v * 100.0).round() / 100.0), Some(420589.94));
+ }
+diff --git a/crates/world/tests/call411b.rs b/crates/world/tests/call411b.rs
+index cdce7f2..766fca4 100644
+--- a/crates/world/tests/call411b.rs
++++ b/crates/world/tests/call411b.rs
+@@ -75,8 +75,8 @@ fn y21a_the_sample_says_what_buying_whole_adds_material_by_material() {
+     assert_eq!(adds.said().as_deref(), Some("16 materials sold whole; not in the price"));
+     // Nothing is added to the price: the estimate stays exact (call 411 point 1). Contract 411D: -332.24. Contract 410D: +17.90.
+     assert!(near(class(&mut job, Class::Material), 125_222.09));
+-    assert!(near(est.job_cost.value.unwrap(), 358_570.88));
+-    assert!(near(est.price.value.unwrap(), 425_982.21));
++    assert!(near(est.job_cost.value.unwrap(), 354_031.94));
++    assert!(near(est.price.value.unwrap(), 420_589.94));
+ }
+ 
+ #[test]
+diff --git a/crates/world/tests/call411d.rs b/crates/world/tests/call411d.rs
+index 1e40a02..664d1b8 100644
+--- a/crates/world/tests/call411d.rs
++++ b/crates/world/tests/call411d.rs
+@@ -76,8 +76,8 @@ fn d2_the_sheet_rows_and_the_recap_against_the_hand_figures() {
+     let row = |c: Class| est.classes.iter().find(|x| x.class == c).and_then(|x| x.total.value).unwrap();
+     // Contract 410D: +17.90 (demos/samplejob.md round 9).
+     assert!(near(row(Class::Material), 125_222.09), "{}", row(Class::Material));
+-    assert!(near(est.job_cost.value.unwrap(), 358_570.88));
+-    assert!(near(est.price.value.unwrap(), 425_982.21));
++    assert!(near(est.job_cost.value.unwrap(), 354_031.94));
++    assert!(near(est.price.value.unwrap(), 420_589.94));
+ }
+ 
+ #[test]
+diff --git a/crates/world/tests/call440.rs b/crates/world/tests/call440.rs
+index d2f6fb9..0f0526d 100644
+--- a/crates/world/tests/call440.rs
++++ b/crates/world/tests/call440.rs
+@@ -80,8 +80,8 @@ fn a_request_cut_to_a_division_has_every_line_of_it_and_hours_read_as_the_work()
+     let rows = request(&mut job, Some("3"), None);
+     // 27 Material, 9 Subcontract, 8 Labor.
+     assert_eq!(body(&rows).len(), 44);
+-    let wall = body(&rows).iter().find(|r| r[1] == "wall 1" && r[2] == "Form and place the wall").unwrap();
+-    assert_eq!((wall[3].as_str(), wall[4].as_str()), ("320", "SF"));
++    let wall = body(&rows).iter().find(|r| r[1] == "wall 1" && r[2] == "Place the wall concrete").unwrap();
++    assert_eq!((wall[3].as_str(), wall[4].as_str()), ("3.9506", "CY"));
+     assert!(body(&rows).iter().all(|r| r[4] != "hr" && r[7].is_empty() && r[8].is_empty()));
+     let under = head(&rows) + 46;
+     assert_eq!(rows[under..under + 6].iter().map(|r| r[0].as_str()).collect::<Vec<_>>(), ["Total", "Includes", "Excludes", "Bid by", "Date", "Good until"]);
+diff --git a/demos/bids.md b/demos/bids.md
+index f39ace0..e924013 100644
+--- a/demos/bids.md
++++ b/demos/bids.md
+@@ -21,13 +21,13 @@ Division 9 is six lines: 90 + 240 + 198 + 45 + 120 + 360 = $1,053.00.
+ Division 16 is one line, $255.00. The job cost is $1,308.00.
+ 
+ **The assembled sample** (`sixteen --assembled`): 830 lines, job cost
+-$358,570.88. Division 3 has 44 of them: 27 Material, 9 Subcontract, 8 Labor,
+-$20,490.95.
++$354,031.94 ($358,570.88 before call 483 point 1). Division 3 has 44 of them: 27 Material, 9 Subcontract, 8 Labor,
++$15,952.01.
+ 
+ - **b1, the request.** `export subcontractor <sample> r.csv --division 3`:
+-  44 rows, whatever the cost type. The labor line "Form and place the wall"
+-  of basement wall 1 is 40 ft x 8 ft = 320 SF and reads 320 SF, not its
+-  26.6667 hours; no row's Unit is `hr`. No cell but a quantity is a unit cost
++  44 rows, whatever the cost type. The labor line "Place the wall concrete"
++  of basement wall 1 is 3.9506 CY (160 SF x 8 in) and reads 3.9506 CY, not its
++  2.6337 hours; no row's Unit is `hr`. No cell but a quantity is a unit cost
+   of ours in that division, no quantity is its own line's unit cost, and
+   there is no dollar sign. Every Unit price and Amount is empty. Under the
+   rows: `Total`, `Includes`, `Excludes`, `Bid by`, `Date`, `Good until`,
+@@ -40,8 +40,8 @@ $20,490.95.
+   and $150.00 as amounts; paint 180 SF at $1.25 = $225.00; tile 12 EA at 35 =
+   $420.00. 108 + 300 + 225 + 54 + 150 + 420 = $1,257.00, which is
+   1,257 - 1,053 = $204.00 over the Estimate. On the sample: $500.00 on 43
+-  rows and 4.50 a SF on wall 1's 320 SF ($1,440.00): 43 x 500 + 1,440 =
+-  $22,940.00, which is $2,449.05 over $20,490.95.
++  rows and 4.50 a CY on wall 1's 3.9506 CY ($17.78): 43 x 500 + 17.78 =
++  $21,517.78, which is $5,565.77 over $15,952.01.
+ - **b3, one Total.** North Drywall writes `$1,000.00` and prices no row: his
+   Total. No row is priced by itself: six Not priced, so it is not like for
+   like and is not set against the Estimate (call 449).
+diff --git a/demos/bids.sh b/demos/bids.sh
+index 2360291..39b2305 100755
+--- a/demos/bids.sh
++++ b/demos/bids.sh
+@@ -86,7 +86,7 @@ check b0 "$(all "$EST" "\$1,308.00   7 lines" "\$1,053.00   6 lines" "\$255.00
+ cp "$J" "$T/clean.json"
+ S="$T/sample.json"; "$P" sixteen "$S" --assembled >/dev/null
+ EST="$("$P" estimate "$S" 2>&1)"
+-check b0s "$(all "$EST" "\$358,570.88   830 lines" "\$20,490.95   44 lines")" "the sample: $(short "$(grep -E 'Job cost|3 Concrete' <<<"$EST")")"
++check b0s "$(all "$EST" "\$354,031.94   830 lines" "\$15,952.01   44 lines")" "the sample: $(short "$(grep -E 'Job cost|3 Concrete' <<<"$EST")")"
+ 
+ # ---- b1
+ echo "== b1: the request"
+@@ -110,8 +110,8 @@ for r in rows[head + 1:]:
+ est = [e for e in csv.DictReader(open(f"{t}/est.csv")) if e["Division"] == "3 Concrete"]
+ assert len(body) == len(est) == 44, (len(body), len(est))
+ assert [(b["Where"], b["Scope"]) for b in body] == [(e["Element"], e["Line"]) for e in est]
+-w = next(b for b in body if b["Where"] == "wall 1" and b["Scope"] == "Form and place the wall")
+-assert (w["Quantity"], w["Unit"]) == ("320", "SF"), w
++w = next(b for b in body if b["Where"] == "wall 1" and b["Scope"] == "Place the wall concrete")
++assert (w["Quantity"], w["Unit"]) == ("3.9506", "CY"), w
+ assert all(b["Unit"] != "hr" and "hr" not in b["Note"].split() for b in body)
+ assert all(b["Unit price"] == b["Amount"] == "" for b in body)
+ ours = {e["Unit cost"] for e in est}
+@@ -128,7 +128,7 @@ book = [["" if c is None else (f"{c:g}" if isinstance(c, float) and len(f"{c:g}"
+ trim = lambda r: r[:max((i + 1 for i, c in enumerate(r) if c), default=0)]
+ assert [trim(r) for r in book] == [trim(r) for r in rows], [x for x in zip(book, rows) if trim(x[0]) != trim(x[1])][:2]
+ assert not ws.protection.sheet and not any(isinstance(c, str) and c.startswith("=") for r in ws.iter_rows(values_only=True) for c in r)
+-print("44 rows, wall 1's labor 320 SF, no price or hour of ours, the six rows under them, 786 left; the workbook the same cells")
++print("44 rows, wall 1's labor 3.9506 CY, no price or hour of ours, the six rows under them, 786 left; the workbook the same cells")
+ PY
+ )"; RC=$?
+ check b1 "$([ $RC = 0 ] && echo yes || echo no)" "$(tail -n 1 <<<"$OUT" | cut -c1-420)"
+@@ -148,9 +148,9 @@ BAY=("wall 1/Gypsum board/u=0.60" "wall 1/Hang board/a=300" "wall 1/Paint, two c
+ fill "$T/r.csv" "$T/bay.csv" "${BAY[@]}" "Excludes=scaffolding" "Good until=January 30" "Bid by=Dana Cole"
+ OUT="$("$P" import bid "$J" "$T/bay.csv" --from "Bay Interiors" 2>&1)"; RC=$?
+ check b2 "$([ $RC = 0 ] && all "$OUT" "Bay Interiors" "Division 9, Finishes" "\$1,257.00, the sum of 6 rows" "rows priced: 6" "Not priced: 0" "\$1,053.00" "\$204.00 over" "Assumed" "Bay Interiors, typed on our bid request (bay.csv)")" "exit $RC; $(short "$OUT")"
+-fill "$T/r3.csv" "$T/c.csv" "*/*/a=500" "wall 1/Form and place the wall/a=" "wall 1/Form and place the wall/u=4.50"
++fill "$T/r3.csv" "$T/c.csv" "*/*/a=500" "wall 1/Place the wall concrete/a=" "wall 1/Place the wall concrete/u=4.50"
+ OUT="$("$P" import bid "$S" "$T/c.csv" --from "Granite Concrete" 2>&1)"; RC=$?
+-check b2s "$([ $RC = 0 ] && all "$OUT" "\$22,940.00, the sum of 44 rows" "\$20,490.95" "\$2,449.05 over")" "exit $RC; $(short "$OUT")"
++check b2s "$([ $RC = 0 ] && all "$OUT" "\$21,517.78, the sum of 44 rows" "\$15,952.01" "\$5,565.77 over")" "exit $RC; $(short "$OUT")"
+ fill "$T/r.csv" "$T/north.xlsx" "Total=\$1,000.00"
+ OUT="$("$P" import bid "$J" "$T/north.xlsx" --from "North Drywall" 2>&1)"; RC=$?
+ check b3 "$([ $RC = 0 ] && all "$OUT" "\$1,000.00, his Total" "one Total for the whole" "\$53.00 under")" "exit $RC; $(short "$OUT")"
+diff --git a/demos/crew.md b/demos/crew.md
+index 597225c..445df0e 100644
+--- a/demos/crew.md
++++ b/demos/crew.md
+@@ -39,8 +39,8 @@ man-hours to so many; the row gives what one worker does in an hour, to a round
+ | Hang the door, entry; interior | USDA p. 38: exterior 5.5 each, interior 4 each, with frame, trim and hardware | | 5.5 hr/EA; 4 hr/EA |
+ | Set the post | USDA p. 39: a plain porch post 1 each | | 1 EA/hr |
+ | Place the footing concrete | FM table 8-1, p. 8-3: placed direct into forms 0.40 to the CY | 2.5 | 2.5 CY/hr |
+-| Form and place the wall (both faces) | FM table 8-5, p. 8-5: wall forms 4 to 8 ft 10.5 to 100 SF; table 8-1, p. 8-3 | an 8 in wall: 0.105 + 0.0123 CY x 0.40 = 0.110, 9.1 | 9 SF/hr |
+-| Form, place and strip (a pad) | FM table 8-2, p. 8-3: a 5 ft x 5 ft x 18 in footing's forms 8.5 to 100 SF; table 8-1, p. 8-3 | 30 SF and 1.389 CY: (2.55 + 0.556) / 1.389 = 2.236 hr/CY, 0.447 | 0.45 CY/hr |
++| Place the wall concrete (call 483: the wall's forms are the one subcontract line) | FM table 8-1, p. 8-3: placed direct into the forms 0.40 man-hour to the CY | the strip footing's | 2.5 CY/hr |
++| Place the pad concrete (call 483: the pad's forms are the one subcontract line) | FM table 8-1, p. 8-3: placed direct into the forms 0.40 man-hour to the CY | the strip footing's | 2.5 CY/hr |
+ 
+ **Not found, and left Unknown** ("no production rate entered"): Shore the floor above; Set the cabinets and tops (the
+ guide goes by the cabinet, the row is a whole kitchen); Set the beam (the guide goes by the board foot, and the row does
+diff --git a/demos/pricedas.sh b/demos/pricedas.sh
+index 585a11e..21a1b53 100755
+--- a/demos/pricedas.sh
++++ b/demos/pricedas.sh
+@@ -200,7 +200,7 @@ echo "== p10"
+ SUM="$(sha256sum "$T/h.json" | cut -c1-16)"
+ check p10a "$([ "$SUM" = 945f47204b9a39b0 ] && echo yes || echo no)" "the sample whole house (sha256 begins) $SUM, was 945f47204b9a39b0"
+ # The drawn cottage before p1: the same file from the program as it was (sha256 of what it wrote, first 16) and from this one.
+-DRAWN=70e8bccb63bd5c2f   # 68879864112db741 (before contract 464L gave 56 of the starter's labor rows a production rate, Assumed, which is all that moved it); 0778679709e74910 before call 409 (the header's id and author, nothing else); 65cb29a509f5b625 (before contract 410D: no "Ceiling under a roof" and no "Roof edges and flashing", their two materials "Joist, 2x8" and "Attic insulation, blown", the 4 in slab's gravel and concrete whole on the line, no waste on a plane's sheathing; drawn by both programs the cottage differs in those two materials' round_up, the two planes' assemblies' sheathing waste, the four things added and the job's next id, and nothing drawn: the worker's notes of contract 410D); 9191b919e4e93bfc (before contract 411D: the starter's sheet rows whole on the line, paper, tape and compound by the SF, LF and gal, no waste on the pad's concrete; the drawn cottage differs from it in those rows of its materials and assemblies and nothing else); 7e9c3b14264943e7 (before contract 410C: the ridge board and framed hip, waste on the floors and the slab, what a finisher buys beside the board); c29a8de955ba9cff (before contract 410B: the finish trades' labor rows, the board named for the inside face, a room's ceiling as four rows); 0978e34b267bf030 (before call 410: paint at 200 SF a gallon, the outside walls' line named for the inside face); 9203972716fbb25a (before call 408: whole rolls and gallons on each line); 91f256040dff7537 (before call 402: the starter's 2x6 partition, a framed floor framed once, paint by the gallon and three rolls); 8e8699997b226bb9 (before call 385: the starter now makes its materials and its lines say what they are made of)
++DRAWN=969dd1b5383eea10   # 70e8bccb63bd5c2f (before call 483 point 1 named the three poured rows "Place ..." and gave them by the CY); 68879864112db741 (before contract 464L gave 56 of the starter's labor rows a production rate, Assumed, which is all that moved it); 0778679709e74910 before call 409 (the header's id and author, nothing else); 65cb29a509f5b625 (before contract 410D: no "Ceiling under a roof" and no "Roof edges and flashing", their two materials "Joist, 2x8" and "Attic insulation, blown", the 4 in slab's gravel and concrete whole on the line, no waste on a plane's sheathing; drawn by both programs the cottage differs in those two materials' round_up, the two planes' assemblies' sheathing waste, the four things added and the job's next id, and nothing drawn: the worker's notes of contract 410D); 9191b919e4e93bfc (before contract 411D: the starter's sheet rows whole on the line, paper, tape and compound by the SF, LF and gal, no waste on the pad's concrete; the drawn cottage differs from it in those rows of its materials and assemblies and nothing else); 7e9c3b14264943e7 (before contract 410C: the ridge board and framed hip, waste on the floors and the slab, what a finisher buys beside the board); c29a8de955ba9cff (before contract 410B: the finish trades' labor rows, the board named for the inside face, a room's ceiling as four rows); 0978e34b267bf030 (before call 410: paint at 200 SF a gallon, the outside walls' line named for the inside face); 9203972716fbb25a (before call 408: whole rolls and gallons on each line); 91f256040dff7537 (before call 402: the starter's 2x6 partition, a framed floor framed once, paint by the gallon and three rolls); 8e8699997b226bb9 (before call 385: the starter now makes its materials and its lines say what they are made of)
+ # The day a new job is stamped with is set aside (call 372): held whole, this line passed only on the day it was written.
+ # The header's two words that name the program (its id and its author) are another in the program as it was (call 409): set aside.
+ unnamed() { grep -vE '^    "(id|author)": ' "$1"; }
+diff --git a/demos/pricedas2.sh b/demos/pricedas2.sh
+index ffd371b..577312d 100755
+--- a/demos/pricedas2.sh
++++ b/demos/pricedas2.sh
+@@ -156,7 +156,7 @@ if [ -n "${BUILDOS_OLD:-}" ]; then
+ else
+   # The cottage's mark was 7edf8891d0e57c43 (before call 385).
+   SUM0="$(shows "$P" "$T/plain.json" "$EDGE")"
+-  check m5c "$([ "$SUM1" = "23527ebac607d5cd" ] && [ "$SUM0" = "aa9c688a0131bf7b" ] && [ "$SUM2" = "abe1c2cbba0c2bb0" ] && echo yes || echo no)" "no rule said, whole and type by type (sha256 begins): cottage $SUM1 (the mark is 23527ebac607d5cd; c8af37f19f47054a, and 2a9ce523fe76398f without the floor's edge value, before contract 464L gave the starter's labor rows a rate; bda157e953684d8d before contract 473O counted the job apart from its tables: contract 452C2 made the floor's edge a row of show, and call 409 changed the job's id, its first line; 08b2ee452ad6464d with 452C2 alone; without the value that says what its floor is measured to $SUM0, which was ae0b5460b79f22d5 before contract 473O, call 409's own mark, b469ed6a6abdda80 before it; 803216f6434cdaf9 before contract 410D added two assemblies and two materials and gave a plane's sheathing its waste; 51ff7986b45f4bd9 before call 433 showed an ordered-at in full, 8ce072f6a280bdcd before contract 411D, cf2840bf9974c11d before contract 410C, 66312e3e85d381f8 before contract 410B, 921f28dbadf97a35 before call 410, 993d91f7bca1b547 before call 402), sample house $SUM2 (was ee255ce516be8694 before call 409)"
++  check m5c "$([ "$SUM1" = "f15f8929d7f70fbb" ] && [ "$SUM0" = "c5ab61aa651ebf27" ] && [ "$SUM2" = "abe1c2cbba0c2bb0" ] && echo yes || echo no)" "no rule said, whole and type by type (sha256 begins): cottage $SUM1 (the mark is f15f8929d7f70fbb; 23527ebac607d5cd, and aa9c688a0131bf7b without the floor's edge value, before call 483 point 1; c8af37f19f47054a, and 2a9ce523fe76398f without the floor's edge value, before contract 464L gave the starter's labor rows a rate; bda157e953684d8d before contract 473O counted the job apart from its tables: contract 452C2 made the floor's edge a row of show, and call 409 changed the job's id, its first line; 08b2ee452ad6464d with 452C2 alone; without the value that says what its floor is measured to $SUM0, which was ae0b5460b79f22d5 before contract 473O, call 409's own mark, b469ed6a6abdda80 before it; 803216f6434cdaf9 before contract 410D added two assemblies and two materials and gave a plane's sheathing its waste; 51ff7986b45f4bd9 before call 433 showed an ordered-at in full, 8ce072f6a280bdcd before contract 411D, cf2840bf9974c11d before contract 410C, 66312e3e85d381f8 before contract 410B, 921f28dbadf97a35 before call 410, 993d91f7bca1b547 before call 402), sample house $SUM2 (was ee255ce516be8694 before call 409)"
+ fi
+ 
+ # ---- m6. One thing is said to be priced one way ----
+@@ -214,9 +214,9 @@ SUM="$(unstamped "$T/plain.json")"
+ # The drawn cottage's mark was 8e8699997b226bb9 (before call 385: the starter now makes its materials and its lines say what they are made of).
+ if [ -n "${BUILDOS_OLD:-}" ]; then
+   draw "$BUILDOS_OLD/plumbline" "$T/plain-old.json"
+-  check m9b "$([ "$SUM" = 70e8bccb63bd5c2f ] && cmp -s <(unnamed "$T/plain.json") <(unnamed "$T/plain-old.json") && echo yes || echo no)" "the drawn cottage, from this program and from the one in $BUILDOS_OLD: $SUM, $(unstamped "$T/plain-old.json") (was 8e8699997b226bb9)"
++  check m9b "$([ "$SUM" = 969dd1b5383eea10 ] && cmp -s <(unnamed "$T/plain.json") <(unnamed "$T/plain-old.json") && echo yes || echo no)" "the drawn cottage, from this program and from the one in $BUILDOS_OLD: $SUM, $(unstamped "$T/plain-old.json") (was 8e8699997b226bb9)"
+ else
+-  check m9b "$([ "$SUM" = 70e8bccb63bd5c2f ] && echo yes || echo no)" "the drawn cottage (sha256 begins) $SUM, the mark is 70e8bccb63bd5c2f; 68879864112db741 before contract 464L; 0778679709e74910 before call 409 (the header's id and author), 65cb29a509f5b625 before contract 410D, 9191b919e4e93bfc before contract 411D, 7e9c3b14264943e7 before contract 410C, c29a8de955ba9cff before contract 410B, 0978e34b267bf030 before call 410, 9203972716fbb25a before call 408, 91f256040dff7537 before call 402"
++  check m9b "$([ "$SUM" = 969dd1b5383eea10 ] && echo yes || echo no)" "the drawn cottage (sha256 begins) $SUM, the mark is 969dd1b5383eea10; 70e8bccb63bd5c2f before call 483 point 1; 68879864112db741 before contract 464L; 0778679709e74910 before call 409 (the header's id and author), 65cb29a509f5b625 before contract 410D, 9191b919e4e93bfc before contract 411D, 7e9c3b14264943e7 before contract 410C, c29a8de955ba9cff before contract 410B, 0978e34b267bf030 before call 410, 9203972716fbb25a before call 408, 91f256040dff7537 before call 402"
+ fi
+ 
+ echo
+diff --git a/demos/samplejob.md b/demos/samplejob.md
+index 8acd838..e01fe97 100644
+--- a/demos/samplejob.md
++++ b/demos/samplejob.md
+@@ -852,3 +852,7 @@ insulation, blown"), 63 to **65** ("Drip edge", "Ice barrier" and "Pipe boot" we
+ **Points moved**: s9 (the recap and Bought whole, by the table above); s13 (the slab's concrete 14.5185 CY, $2,395.55).
+ **Added**: s14, the slab's two lines, the four planes' sheathing with their waste, and the three rows of the yard's
+ sheet. Red first: on the program as it is, s9, s13 and s14 fail.
++
++## Retaken for call 483 point 1 (forms are priced once)
++
++The assembled sample's four poured walls are no longer formed twice: their labor places the concrete by the CY (`net_area * thickness`, 1.5 CY/hr, $50/hr, made up) where it was "Form and place the wall" by both faces at 12 SF/hr, $55/hr. Two walls 26.6667 hr $1,466.67 > 2.6337 hr $131.69; two 18.6667 hr $1,026.67 > 1.8436 hr $92.18; together -$4,538.94. Labor $46,734.56 > $42,195.62, hours 841.4611 > 759.7489, Division 3 $20,490.95 > $15,952.01, job cost $358,570.88 > $354,031.94, overhead $35,857.09 > $35,403.19, profit $31,554.24 > $31,154.81, price $425,982.21 > $420,589.94. Every other figure above that is built on these moves by the same $4,538.94; the figures above are as they were first worked.
+diff --git a/demos/samplejob.sh b/demos/samplejob.sh
+index d180105..a211261 100755
+--- a/demos/samplejob.sh
++++ b/demos/samplejob.sh
+@@ -153,9 +153,9 @@ FR="$(awk '/\[roof plane\]/ {on=1; next} /^[^ ]/ {on=0} on && /^  Frame the roof
+ ONROOF="$(awk '/\[roof\]/ {on=1; next} /^[^ ]/ {on=0} on && /^  [^ ]/' <<<"$EST" | grep -c .)"
+ TWICE="$(grep -c 'counted twice' <<<"$EST")"
+ FF="$(grep -cE '^  Floor framing ' <<<"$EST")"
+-RW=""; for r in "Material=125,222.09" "Bought whole=582.83" "Labor=46,734.56" "Job cost=358,570.88" "Overhead at 10.00 %=35,857.09" "Profit at 8.00 %=31,554.24" "PRICE=425,982.21"; do RW="$RW $(dollars "$(recap "$EST" "${r%%=*}")")/$(tr -d , <<<"${r#*=}")"; done
++RW=""; for r in "Material=125,222.09" "Bought whole=582.83" "Labor=42,195.62" "Job cost=354,031.94" "Overhead at 10.00 %=35,403.19" "Profit at 8.00 %=31,154.81" "PRICE=420,589.94"; do RW="$RW $(dollars "$(recap "$EST" "${r%%=*}")")/$(tr -d , <<<"${r#*=}")"; done
+ RWOK="$(awk '{for (i = 1; i <= NF; i++) {split($i, x, "/"); if (x[1] != x[2]) {print "no"; exit}} print "yes"}' <<<"$RW")"
+-check s9 "$([ "$RAF" = "14.00 \$257.60;14.00 \$257.60;20.00 \$368.00;20.00 \$368.00;" ] && [ "$FR" = '12.9373 hr $750.36;12.9373 hr $750.36;7.1874 hr $416.87;7.1874 hr $416.87' ] && [ "$ONROOF" = 0 ] && [ "$TWICE" = 0 ] && [ "$FF" = 0 ] && grep -q '841.4611 hr' <<<"$(recap "$EST" "Labor")" && [ "$RWOK" = yes ] && echo yes || echo no)" "the planes' rafters \"$RAF\" (by hand 14, 14, 20, 20 EA; \$257.60, \$257.60, \$368.00, \$368.00); Frame the roof \"$FR\" (by hand 12.9373 hr \$750.36 twice, 7.1874 hr \$416.87 twice); lines on the roof itself $ONROOF, \"counted twice\" $TWICE times (by hand 0 and 0); Floor framing lines $FF (by hand 0); the recap, program/by hand:$RW; Labor $(recap "$EST" "Labor" | grep -oE '[0-9.]+ hr') (by hand 841.4611 hr: 413.0586 + 428.4025, round 7)"
++check s9 "$([ "$RAF" = "14.00 \$257.60;14.00 \$257.60;20.00 \$368.00;20.00 \$368.00;" ] && [ "$FR" = '12.9373 hr $750.36;12.9373 hr $750.36;7.1874 hr $416.87;7.1874 hr $416.87' ] && [ "$ONROOF" = 0 ] && [ "$TWICE" = 0 ] && [ "$FF" = 0 ] && grep -q '759.7489 hr' <<<"$(recap "$EST" "Labor")" && [ "$RWOK" = yes ] && echo yes || echo no)" "the planes' rafters \"$RAF\" (by hand 14, 14, 20, 20 EA; \$257.60, \$257.60, \$368.00, \$368.00); Frame the roof \"$FR\" (by hand 12.9373 hr \$750.36 twice, 7.1874 hr \$416.87 twice); lines on the roof itself $ONROOF, \"counted twice\" $TWICE times (by hand 0 and 0); Floor framing lines $FF (by hand 0); the recap, program/by hand:$RW; Labor $(recap "$EST" "Labor" | grep -oE '[0-9.]+ hr') (by hand 759.7489 hr: 413.0586 + 428.4025, round 7)"
+ 
+ # ---- s10. The kept lines are there, as sixteen has them, and Assumed (call 402) ----
+ echo "== s10"
+@@ -263,8 +263,8 @@ BW="$(awk '/^  Bought whole /{on=1; print; next} on && / worked out$/ {print; ne
+ BWS="$(grep -E 'Gravel base, 4 in:|Concrete, 4 in slab:|Roof sheathing:' <<<"$BW" | tr -s ' ' | sed 's/^ //' | paste -sd';')"
+ [ "$BWS" = '~+$6.57 Gravel base, 4 in: 14 CY, 13.8272 worked out;~+$79.45 Concrete, 4 in slab: 15 CY, 14.5185 worked out;~+$13.57 Roof sheathing: 49 sheet, 48.4248 worked out' ] && [ "$(has "$(sed -n 1p <<<"$BW")" "16 materials sold whole")" = yes ] || OK=no
+ DV="$(for d in "2 Site Construction" "3 Concrete" "6 Wood and Plastics"; do grep -E "^ +$d " <<<"$EST" | grep -oE '\$[0-9,]+\.[0-9]{2}' | sed -n 1p; done | paste -sd';')"
+-[ "$DV" = '$19,781.43;$20,490.95;$29,969.53' ] || OK=no
+-check s14 "$OK" "the slab (floor-0009):$S_S $SQ (by hand 1,120 / 81 = 13.8272 CY x \$38 = \$525.43; 1,176 / 81 = 14.5185 CY x \$165 = \$2,395.55); the planes' sheathing:$S_P (by hand x 1.10 / 32: 15.5651 sheet \$367.34, 8.6473 sheet \$204.08, Assumed, includes 10 % waste); the yard's sheet: $YS (by hand $YW); bought whole: $BWS (by hand \$6.57, \$79.45, \$13.57; 16 materials); divisions 2, 3, 6: $DV (by hand \$19,781.43, \$20,490.95, \$29,969.53)"
++[ "$DV" = '$19,781.43;$15,952.01;$29,969.53' ] || OK=no
++check s14 "$OK" "the slab (floor-0009):$S_S $SQ (by hand 1,120 / 81 = 13.8272 CY x \$38 = \$525.43; 1,176 / 81 = 14.5185 CY x \$165 = \$2,395.55); the planes' sheathing:$S_P (by hand x 1.10 / 32: 15.5651 sheet \$367.34, 8.6473 sheet \$204.08, Assumed, includes 10 % waste); the yard's sheet: $YS (by hand $YW); bought whole: $BWS (by hand \$6.57, \$79.45, \$13.57; 16 materials); divisions 2, 3, 6: $DV (by hand \$19,781.43, \$15,952.01, \$29,969.53)"
+ 
+ # ---- s8. Nothing else moved ----
+ echo "== s8"
+diff --git a/demos/structure.sh b/demos/structure.sh
+index 952d347..2a7c0b1 100755
+--- a/demos/structure.sh
++++ b/demos/structure.sh
+@@ -242,7 +242,7 @@ says "$T/post.txt" "quantity: Set the post 1 EA"
+ sed -n "/^ *$D1 /,/^ *[a-z]*-[0-9]* /p" "$T/show.txt" > "$T/pad.txt"
+ says "$T/pad.txt" "quantity: Pad concrete 0.5 CY"
+ says "$T/pad.txt" "quantity: Pad forms 18 SF"
+-says "$T/pad.txt" "quantity: Form, place and strip 0.5 CY"
++says "$T/pad.txt" "quantity: Place the pad concrete 0.5 CY"
+ 
+ echo
+ echo "== 11. Saved and opened again: show, estimate, clashes and structure print what they printed =="
+diff --git a/demos/unitprice.md b/demos/unitprice.md
+index c39e4d3..acd4835 100644
+--- a/demos/unitprice.md
++++ b/demos/unitprice.md
+@@ -338,3 +338,7 @@ rows where the points above say 59, and these follow:
+ - **u23** a row's total is its size's: windows (16 + 16 + 16 + 4 + 4 + 1) x $1,188.00 where it was 17 x 17 x $1,188.00,
+   -$275,616.00; doors (16 + 16) x $341.00 where it was 8 x 8 x $341.00, -$10,912.00: $63,974,925.83 becomes
+   **$63,688,397.83**. Set: 57 + 6 window sizes + the doors once = **64**; far notes 50 + 5 + 1 = **56**.
++
++## Retaken for call 483 point 1 (forms are priced once)
++
++The assembled sample's four poured walls are no longer formed twice: their labor places the concrete by the CY (`net_area * thickness`, 1.5 CY/hr, $50/hr, made up) where it was "Form and place the wall" by both faces at 12 SF/hr, $55/hr. Two walls 26.6667 hr $1,466.67 > 2.6337 hr $131.69; two 18.6667 hr $1,026.67 > 1.8436 hr $92.18; together -$4,538.94. Labor $46,734.56 > $42,195.62, hours 841.4611 > 759.7489, Division 3 $20,490.95 > $15,952.01, job cost $358,570.88 > $354,031.94, overhead $35,857.09 > $35,403.19, profit $31,554.24 > $31,154.81, price $425,982.21 > $420,589.94. Every other figure above that is built on these moves by the same $4,538.94; the figures above are as they were first worked.
+diff --git a/demos/unitprice.sh b/demos/unitprice.sh
+index 7184a1b..60bc25d 100755
+--- a/demos/unitprice.sh
++++ b/demos/unitprice.sh
+@@ -127,7 +127,7 @@ bring bad "$T/bad.csv" "${K[@]}"
+ check u7a "$([ $RC = 0 ] && [ "$(has "$OUT" "Paint: its price, \"\$0.27 SF\", is not a figure; write a price as dollars, like \$4.25/gal")" = yes ] && [ "$(has "$OUT" "4.25/SF")" = no ] && cmp -s "$T/bad.json" "$T/fresh.json" && echo yes || echo no)" "exit $RC; $(grep -F 'Paint:' <<<"$OUT" | tr -s ' '); the job $(cmp -s "$T/bad.json" "$T/fresh.json" && echo "as it was" || echo "changed")"
+ EST="$("$P" estimate "$J" 2>&1)"
+ PROFIT="$(recap "$EST" "Profit")"
+-check u7b "$([ "$(has "$(tr -s ' ' <<<"$PROFIT")" "Profit at 8.00 % ~\$31,554.24 on cost and overhead")" = yes ] && [ "$(dollars "$PROFIT")" = 31554.24 ] && echo yes || echo no)" "the recap: $(tr -s ' ' <<<"$PROFIT") (by hand (358,570.88 + 35,857.09) x 8 % = 31,554.24)"
++check u7b "$([ "$(has "$(tr -s ' ' <<<"$PROFIT")" "Profit at 8.00 % ~\$31,154.81 on cost and overhead")" = yes ] && [ "$(dollars "$PROFIT")" = 31154.81 ] && echo yes || echo no)" "the recap: $(tr -s ' ' <<<"$PROFIT") (by hand (354,031.94 + 35,403.19) x 8 % = 31,154.81)"
+ 
+ # ---- Contract 410Y2: u8 to u12 (demos/unitprice.md, "Contract 410Y2") ----
+ # The notes of a reply but the count of the rows left empty.
+@@ -210,9 +210,9 @@ check u11b "$([ $RC = 0 ] && [ "$(all "$OUT" "Stud, 2x6: \$6.85/EA becomes \$6.5
+ echo "== u12"
+ # Contract 410Y3 point 3: the reply now ends with the line under the job-cost line (it ended with the job-cost line).
+ LAST="$(grep . "$T/true.txt" | tail -n 2 | tr '\n' '#')"
+-check u12a "$([ "$LAST" = "  the job cost was \$358,570.88 and is now \$358,619.32#  moved most: Wall sheathing +\$48.44#" ] && echo yes || echo no)" "u4's reply ends: $LAST (by hand 358,570.88 + 48.44 = 358,619.32, all of it the sheathing's)"
++check u12a "$([ "$LAST" = "  the job cost was \$354,031.94 and is now \$354,080.38#  moved most: Wall sheathing +\$48.44#" ] && echo yes || echo no)" "u4's reply ends: $LAST (by hand 354,031.94 + 48.44 = 354,080.38, all of it the sheathing's)"
+ LAST="$(grep . "$T/yard.txt" | tail -n 1)"
+-check u12b "$([ "$LAST" = "  the job cost is as it was: \$358,570.88" ] && echo yes || echo no)" "as Cedar Flats' (u2): it ends: $LAST"
++check u12b "$([ "$LAST" = "  the job cost is as it was: \$354,031.94" ] && echo yes || echo no)" "as Cedar Flats' (u2): it ends: $LAST"
+ bring none "$T/quote.csv" "${K[@]}"
+ check u12c "$([ $RC = 0 ] && [ "$(has "$OUT" "  set: 0")" = yes ] && [ "$(has "$OUT" "the job cost")" = no ] && echo yes || echo no)" "every row empty: exit $RC; $(grep -F 'set: ' <<<"$OUT" | tr -s ' '); a line of the job cost: $(has "$OUT" "the job cost") (by hand no)"
+ 
+@@ -252,7 +252,7 @@ costline() { grep -E '^  the job cost ' <<<"$1"; }
+ echo "== u13"
+ made "$T/m1.csv" 'last=Unit price ($)' add=Price "Interior door, prehung=312|2496"
+ bring m1 "$T/m1.csv" "${K[@]}"
+-check u13 "$([ $RC = 0 ] && [ "$(all "$OUT" "Interior door, prehung: \$310.00/EA becomes \$312.00/EA" "  set: 1" "  not read: the column \"Price\"")" = yes ] && [ -z "$(notes "$OUT")" ] && [ "$(costline "$OUT")" = "  the job cost was \$358,570.88 and is now \$358,586.88" ] && [ "$(most "$OUT")" = "  moved most: Interior door, prehung +\$16.00" ] && echo yes || echo no)" "exit $RC; $(grep -F 'Interior door, prehung:' <<<"$OUT" | tr -s ' '); $(grep -F 'the column' <<<"$OUT" | tr -s ' ' | tr '\n' ';') notes \"$(notes "$OUT")\"; $(costline "$OUT"); $(most "$OUT") (by hand 8 x 2.00 = +16.00, to 358,586.88)"
++check u13 "$([ $RC = 0 ] && [ "$(all "$OUT" "Interior door, prehung: \$310.00/EA becomes \$312.00/EA" "  set: 1" "  not read: the column \"Price\"")" = yes ] && [ -z "$(notes "$OUT")" ] && [ "$(costline "$OUT")" = "  the job cost was \$354,031.94 and is now \$354,047.94" ] && [ "$(most "$OUT")" = "  moved most: Interior door, prehung +\$16.00" ] && echo yes || echo no)" "exit $RC; $(grep -F 'Interior door, prehung:' <<<"$OUT" | tr -s ' '); $(grep -F 'the column' <<<"$OUT" | tr -s ' ' | tr '\n' ';') notes \"$(notes "$OUT")\"; $(costline "$OUT"); $(most "$OUT") (by hand 8 x 2.00 = +16.00, to 354,047.94)"
+ 
+ # ---- u14. A per-one heading alone ----
+ echo "== u14"
+@@ -275,9 +275,9 @@ echo "== u16"
+ FOURM=("Interior door, prehung=312" "Stud, 2x6=6.50" "Wall sheathing=22.00" "Underlayment=100.00")
+ made "$T/four.csv" "${FOURM[@]}"
+ bring four "$T/four.csv" "${K[@]}"; M="$(material "$T/four.json")"
+-check u16a "$([ $RC = 0 ] && [ "$(has "$OUT" "  set: 4")" = yes ] && [ "$(costline "$OUT")" = "  the job cost was \$358,570.88 and is now \$358,506.21" ] && [ "$(most "$OUT")" = "  moved most: Stud, 2x6 -\$136.15; Wall sheathing +\$48.44; Interior door, prehung +\$16.00" ] && [ "$(grep . <<<"$OUT" | tail -n 1)" = "$(most "$OUT")" ] && [ "$M" = 125157.42 ] && echo yes || echo no)" "exit $RC; $(costline "$OUT"); $(most "$OUT"); the last line: $(grep . <<<"$OUT" | tail -n 1); Material \$$M (by hand -136.15 + 48.44 + 16.00 + 7.04 = -64.67: 358,506.21 and 125,157.42)"
++check u16a "$([ $RC = 0 ] && [ "$(has "$OUT" "  set: 4")" = yes ] && [ "$(costline "$OUT")" = "  the job cost was \$354,031.94 and is now \$353,967.27" ] && [ "$(most "$OUT")" = "  moved most: Stud, 2x6 -\$136.15; Wall sheathing +\$48.44; Interior door, prehung +\$16.00" ] && [ "$(grep . <<<"$OUT" | tail -n 1)" = "$(most "$OUT")" ] && [ "$M" = 125157.42 ] && echo yes || echo no)" "exit $RC; $(costline "$OUT"); $(most "$OUT"); the last line: $(grep . <<<"$OUT" | tail -n 1); Material \$$M (by hand -136.15 + 48.44 + 16.00 + 7.04 = -64.67: 353,967.27 and 125,157.42)"
+ bring fouryard "$T/four.csv" --supplier "Cedar Flats Lumber (made up)" --status Assumed --source "made-up quote"
+-check u16b "$([ $RC = 0 ] && [ "$(costline "$OUT")" = "  the job cost is as it was: \$358,570.88" ] && [ -z "$(most "$OUT")" ] && echo yes || echo no)" "as Cedar Flats': $(costline "$OUT"); a line \"most of it\": $(most "$OUT" | grep -c .) (by hand none)"
++check u16b "$([ $RC = 0 ] && [ "$(costline "$OUT")" = "  the job cost is as it was: \$354,031.94" ] && [ -z "$(most "$OUT")" ] && echo yes || echo no)" "as Cedar Flats': $(costline "$OUT"); a line \"most of it\": $(most "$OUT" | grep -c .) (by hand none)"
+ 
+ # ---- u17. A price with none before it ----
+ echo "== u17"
+@@ -285,7 +285,7 @@ cp "$T/fresh.json" "$T/np.json"
+ "$P" set "$T/np.json" "Interior door, prehung" price unknown --status Unknown --source "made up: to be quoted" >/dev/null 2>&1
+ made "$T/np.csv" "Interior door, prehung=312"
+ OUT="$("$P" import prices "$T/np.json" "$T/np.csv" "${K[@]}" 2>&1)"; RC=$?
+-check u17 "$([ $RC = 0 ] && [ "$(has "$OUT" "Interior door, prehung: \$312.00/EA")" = yes ] && [ "$(grep -cxF "  NOTE: 1 price had none before it: nothing to check it against" <<<"$OUT")" = 1 ] && [ "$(costline "$OUT")" = "  the job cost was \$356,090.88 (8 lines left out of it) and is now \$358,586.88" ] && [ "$(most "$OUT")" = "  moved most: Interior door, prehung +\$2,496.00" ] && echo yes || echo no)" "exit $RC; $(grep -F 'Interior door, prehung:' <<<"$OUT" | tr -s ' '); $(notes "$OUT" | tr -s ' ' | tr '\n' ';') $(costline "$OUT"); $(most "$OUT") (by hand 356,090.88 + 8 x 312.00 = 358,586.88)"
++check u17 "$([ $RC = 0 ] && [ "$(has "$OUT" "Interior door, prehung: \$312.00/EA")" = yes ] && [ "$(grep -cxF "  NOTE: 1 price had none before it: nothing to check it against" <<<"$OUT")" = 1 ] && [ "$(costline "$OUT")" = "  the job cost was \$351,551.94 (8 lines left out of it) and is now \$354,047.94" ] && [ "$(most "$OUT")" = "  moved most: Interior door, prehung +\$2,496.00" ] && echo yes || echo no)" "exit $RC; $(grep -F 'Interior door, prehung:' <<<"$OUT" | tr -s ' '); $(notes "$OUT" | tr -s ' ' | tr '\n' ';') $(costline "$OUT"); $(most "$OUT") (by hand 351,551.94 + 8 x 312.00 = 354,047.94)"
+ 
+ # ---- u18. The quantity the yard changed ----
+ echo "== u18"
+@@ -294,7 +294,7 @@ made "$T/qty.csv" "Stud, 2x6=7.00||400"
+ bring qty "$T/qty.csv" "${K[@]}"
+ "$P" export supplier "$T/qty.json" "$T/qty-again.csv" >/dev/null 2>&1
+ AGAIN="$(rows "$T/qty-again.csv" | grep -E '^Stud, 2x6\|' | cut -d'|' -f1-3)"
+-check u18a "$([ $RC = 0 ] && [ "$(grep -cxF "  NOTE: $QNOTE" <<<"$OUT")" = 1 ] && [ "$(has "$OUT" "Stud, 2x6: \$6.85/EA becomes \$7.00/EA")" = yes ] && [ "$(costline "$OUT")" = "  the job cost was \$358,570.88 and is now \$358,629.23" ] && [ "$AGAIN" = "Stud, 2x6|389|EA" ] && echo yes || echo no)" "exit $RC; $(notes "$OUT" | tr -s ' ' | tr '\n' ';') $(costline "$OUT"); the sheet again: $AGAIN (by hand 389 x 0.15 = 58.35, to 358,629.23; 389 EA)"
++check u18a "$([ $RC = 0 ] && [ "$(grep -cxF "  NOTE: $QNOTE" <<<"$OUT")" = 1 ] && [ "$(has "$OUT" "Stud, 2x6: \$6.85/EA becomes \$7.00/EA")" = yes ] && [ "$(costline "$OUT")" = "  the job cost was \$354,031.94 and is now \$354,090.29" ] && [ "$AGAIN" = "Stud, 2x6|389|EA" ] && echo yes || echo no)" "exit $RC; $(notes "$OUT" | tr -s ' ' | tr '\n' ';') $(costline "$OUT"); the sheet again: $AGAIN (by hand 389 x 0.15 = 58.35, to 354,090.29; 389 EA)"
+ check u18b "$([ "$(grep -c 'the sheet says' "$T/true.txt" "$T/four.txt" | grep -vc ':0$')" = 0 ] && echo yes || echo no)" "the sheets as the program wrote them, typed only in their price: no quantity note (u4, u16)"
+ 
+ # ---- u19. A row made of no material ----
+@@ -380,7 +380,7 @@ WBHELD="Weather barrier: \$577.50/roll is 3.3 times the job's \$175.00/roll; it
+ AFTER21="$(dollars "$(costline "$OUT" | sed 's/.*is now//')")"
+ check u21a "$([ $RC = 0 ] && [ "$ONES" = 8 ] && [ "$(all "$OUT" "  set: 8" "  held: 57" "  not used: 0" "    a held price is not taken: if it is right, set it, or bring the list again with --take-far")" = yes ] && [ "$(grep -c . <<<"$H")" = 57 ] && [ "$(grep -c "it reads like the row's total" <<<"$H")" = 57 ] && echo yes || echo no)" "exit $RC; $(grep -E '^  (set|held|not used): ' <<<"$OUT" | tr -s ' ' | tr '\n' ';') rows of quantity 1: $ONES (by hand set 8, the rows of 1; held 57, each reads like its total)"
+ check u21b "$([ "$(grep -cxF "    $STUDHELD" <<<"$OUT")" = 1 ] && [ "$(grep -cxF "    $SHEATHHELD" <<<"$OUT")" = 1 ] && [ "$(grep -cxF "    $WBHELD" <<<"$OUT")" = 1 ] && echo yes || echo no)" "$(grep -E '^    (Stud, 2x6|Wall sheathing|Weather barrier):' <<<"$OUT" | tr -s ' ' | tr '\n' ';') (by hand: $STUDHELD; $SHEATHHELD; $WBHELD)"
+-check u21c "$([ "$(moved "$JOB0" "$AFTER21")" = 3327.93 ] && [ "$(costline "$OUT" | grep -c "^  the job cost was \$358,570.88 and is now ")" = 1 ] && [ "$(moved2 "$OUT")" = "  moved most: Cabinets +\$1,480.00; Kitchen appliances +\$820.00; Countertops +\$460.00" ] && [ "$(COST "$T/totals.json" | tr -d '$,')" = "$AFTER21" ] && echo yes || echo no)" "$(costline "$OUT"), moved $(moved "$JOB0" "$AFTER21") (by hand +3,327.93: the seven materials bought by 1 at a tenth more, 3,219.93, and the one window of its size, 108.00); $(moved2 "$OUT")"
++check u21c "$([ "$(moved "$JOB0" "$AFTER21")" = 3327.93 ] && [ "$(costline "$OUT" | grep -c "^  the job cost was \$354,031.94 and is now ")" = 1 ] && [ "$(moved2 "$OUT")" = "  moved most: Cabinets +\$1,480.00; Kitchen appliances +\$820.00; Countertops +\$460.00" ] && [ "$(COST "$T/totals.json" | tr -d '$,')" = "$AFTER21" ] && echo yes || echo no)" "$(costline "$OUT"), moved $(moved "$JOB0" "$AFTER21") (by hand +3,327.93: the seven materials bought by 1 at a tenth more, 3,219.93, and the one window of its size, 108.00); $(moved2 "$OUT")"
+ 
+ # ---- u22. A heading that prices by more than one ----
+ echo "== u22"
+@@ -451,7 +451,7 @@ echo "== u27"
+ check u27a "$([ "$(moved2 "$(cat "$T/four.txt")")" = "  moved most: Stud, 2x6 -\$136.15; Wall sheathing +\$48.44; Interior door, prehung +\$16.00" ] && [ "$(grep -c 'most of it' "$T/four.txt")" = 0 ] && echo yes || echo no)" "u16's: $(moved2 "$(cat "$T/four.txt")")"
+ made "$T/even.csv" "Entry door, prehung=2134" "Interior door, prehung=312"
+ bring even "$T/even.csv" "${K[@]}"
+-check u27b "$([ $RC = 0 ] && [ "$(costline "$OUT")" = "  the job cost is as it was: \$358,570.88" ] && [ "$(moved2 "$OUT")" = "  moved most: Entry door, prehung -\$16.00; Interior door, prehung +\$16.00" ] && echo yes || echo no)" "exit $RC; $(costline "$OUT"); $(moved2 "$OUT")"
++check u27b "$([ $RC = 0 ] && [ "$(costline "$OUT")" = "  the job cost is as it was: \$354,031.94" ] && [ "$(moved2 "$OUT")" = "  moved most: Entry door, prehung -\$16.00; Interior door, prehung +\$16.00" ] && echo yes || echo no)" "exit $RC; $(costline "$OUT"); $(moved2 "$OUT")"
+ 
+ # ---- u28. The same sheet twice ----
+ echo "== u28"
+@@ -464,7 +464,7 @@ made "$T/low.csv" "Stud, 2x6=2.74" "Wall sheathing=2.68" "Underlayment=9.50" "Pa
+ bring low "$T/low.csv" "${K[@]}"
+ LOWS=("Stud, 2x6: \$2.74/EA is 40% of the job's \$6.85/EA" "Wall sheathing: \$2.68/sheet is 1/8 of the job's \$21.40/sheet" "Underlayment: \$9.50/roll is 1/10 of the job's \$95.00/roll" "Paint: \$23.00/gal is half of the job's \$46.00/gal")
+ LOWOK=yes; for w in "${LOWS[@]}"; do [ "$(grep -cxF "    $w" <<<"$OUT")" = 1 ] || LOWOK=no; done
+-check u29 "$([ $RC = 0 ] && [ $LOWOK = yes ] && [ "$(all "$OUT" "  set: 0" "  held: 4" "  the job cost is as it was: \$358,570.88")" = yes ] && echo yes || echo no)" "exit $RC; $(held "$OUT" | tr -s ' ' | tr '\n' ';') $(costline "$OUT")"
++check u29 "$([ $RC = 0 ] && [ $LOWOK = yes ] && [ "$(all "$OUT" "  set: 0" "  held: 4" "  the job cost is as it was: \$354,031.94")" = yes ] && echo yes || echo no)" "exit $RC; $(held "$OUT" | tr -s ' ' | tr '\n' ';') $(costline "$OUT")"
+ 
+ echo
+ if [ $FAILS = 0 ]; then echo "unitprice: every point passes"; else echo "unitprice: $FAILS points fail"; exit 1; fi
+diff --git a/demos/yard.md b/demos/yard.md
+index e0ace6d..eb3884a 100644
+--- a/demos/yard.md
++++ b/demos/yard.md
+@@ -515,3 +515,7 @@ $125,222.09, job cost $358,570.88, PRICE $425,982.21; the workbook 582.83); y22a
+ waste; 48.4248 sheet worked out`); y22c (Gravel base, 4 in 14, `13.8272 CY worked out`; Concrete, 4 in slab 15,
+ `includes 5 % waste; 14.5185 CY worked out`); y22d (the recap above, 16 materials). **Added**: y23, the slab's two
+ lines and a plane's sheathing on the estimate. Red first: on the program as it is, y23 fails.
++
++## Retaken for call 483 point 1 (forms are priced once)
++
++The assembled sample's four poured walls are no longer formed twice: their labor places the concrete by the CY (`net_area * thickness`, 1.5 CY/hr, $50/hr, made up) where it was "Form and place the wall" by both faces at 12 SF/hr, $55/hr. Two walls 26.6667 hr $1,466.67 > 2.6337 hr $131.69; two 18.6667 hr $1,026.67 > 1.8436 hr $92.18; together -$4,538.94. Labor $46,734.56 > $42,195.62, hours 841.4611 > 759.7489, Division 3 $20,490.95 > $15,952.01, job cost $358,570.88 > $354,031.94, overhead $35,857.09 > $35,403.19, profit $31,554.24 > $31,154.81, price $425,982.21 > $420,589.94. Every other figure above that is built on these moves by the same $4,538.94; the figures above are as they were first worked.
+diff --git a/demos/yard.sh b/demos/yard.sh
+index e953c71..12231c5 100755
+--- a/demos/yard.sh
++++ b/demos/yard.sh
+@@ -404,7 +404,7 @@ BW="$(grep -E '^  Bought whole ' <<<"$REC21")"
+ # The recap's columns: the name in 20, the figure in 14 (money.rs).
+ recap_row() { printf '  %-20s%14s   %s' "$1" "$2" "$3"; }
+ WANT21="$(recap_row "Bought whole" '~+$582.83' "16 materials sold whole; not in the price")"
+-check y21a "$([ "$BW" = "$WANT21" ] && [ "$UNDER21" = "under the price" ] && [ "$(grep -c . <<<"$MADE21")" = 16 ] && [ "$(sed -n 1p <<<"$MADE21")" = "$(recap_row "" '~+$6.57' "  Gravel base, 4 in: 14 CY, 13.8272 worked out")" ] && [ "$(sed -n 2p <<<"$MADE21")" = "$(recap_row "" '~+$210.46' "  Vapor barrier: 1 roll, 0.381 worked out")" ] && [ "$(sed -n 15p <<<"$MADE21")" = "$(recap_row "" '~+$56.17' "  Underlayment: 2 roll, 1.4088 worked out")" ] && [ "$(job_cost "$EST21")" = '$358,570.88' ] && [ "$(has "$(grep -E '^  Material ' <<<"$EST21")" '$125,222.09')" = yes ] && [ "$(has "$(grep -E '^  PRICE ' <<<"$EST21")" '$425,982.21')" = yes ] && echo yes || echo no)" "\"$BW\" (by hand \"$WANT21\": 210.46 + 86.82 + 4.21 + 3.70 + 43.80 + 2.82 + 2.11 + 56.17 and, since contract 411D, 5.35 + 11.32 + 1.05 + 5.12 + 50.31, the roof sheathing 13.57 since contract 410D (it was 23.07), and the gravel 6.57 and the slab's concrete 79.45), $UNDER21, $(grep -c . <<<"$MADE21") materials under it (by hand 16, the gravel first at 6.57, the vapor barrier second at 210.46, the underlayment fifteenth at 56.17); job cost $(job_cost "$EST21") (by hand \$358,570.88: contract 410D)"
++check y21a "$([ "$BW" = "$WANT21" ] && [ "$UNDER21" = "under the price" ] && [ "$(grep -c . <<<"$MADE21")" = 16 ] && [ "$(sed -n 1p <<<"$MADE21")" = "$(recap_row "" '~+$6.57' "  Gravel base, 4 in: 14 CY, 13.8272 worked out")" ] && [ "$(sed -n 2p <<<"$MADE21")" = "$(recap_row "" '~+$210.46' "  Vapor barrier: 1 roll, 0.381 worked out")" ] && [ "$(sed -n 15p <<<"$MADE21")" = "$(recap_row "" '~+$56.17' "  Underlayment: 2 roll, 1.4088 worked out")" ] && [ "$(job_cost "$EST21")" = '$354,031.94' ] && [ "$(has "$(grep -E '^  Material ' <<<"$EST21")" '$125,222.09')" = yes ] && [ "$(has "$(grep -E '^  PRICE ' <<<"$EST21")" '$420,589.94')" = yes ] && echo yes || echo no)" "\"$BW\" (by hand \"$WANT21\": 210.46 + 86.82 + 4.21 + 3.70 + 43.80 + 2.82 + 2.11 + 56.17 and, since contract 411D, 5.35 + 11.32 + 1.05 + 5.12 + 50.31, the roof sheathing 13.57 since contract 410D (it was 23.07), and the gravel 6.57 and the slab's concrete 79.45), $UNDER21, $(grep -c . <<<"$MADE21") materials under it (by hand 16, the gravel first at 6.57, the vapor barrier second at 210.46, the underlayment fifteenth at 56.17); job cost $(job_cost "$EST21") (by hand \$354,031.94: contract 410D)"
+ "$P" export estimate "$SJ" "$T/e21.xlsx" >/dev/null 2>&1
+ "$P" export estimate "$SJ" "$T/e21.csv" >/dev/null 2>&1
+ BOOK21="$(python3 -I - "$T/e21.xlsx" <<'PY5'
+@@ -478,7 +478,7 @@ done
+ TAPE10="$(block "$EST21" "wall-0010" "Joint tape" | sed -n 1p | grep -oE '[0-9.]+ roll')"
+ check y22f "$([ "$TAPE10" = "0.4884 roll" ] && echo yes || echo no)" "the south wall's tape on the estimate: $TAPE10 (by hand 329.99 x 0.00148 = 0.4884 roll)"
+ R22="$(grep -E '^  (Material|Job cost|Overhead|Profit|PRICE|Bought whole) ' <<<"$EST21")"
+-check y22d "$([ "$(all "$R22" '~$125,222.09   475 lines' '~$358,570.88' '~$35,857.09' '~$31,554.24' '~$425,982.21')" = yes ] && [ "$(grep -E '^  Bought whole ' <<<"$EST21")" = "$(recap_row "Bought whole" '~+$582.83' "16 materials sold whole; not in the price")" ] && [ "$(grep -c . <<<"$SQBODY")" = 65 ] && echo yes || echo no)" "the recap: $(tr -s ' ' <<<"$R22" | tr '\n' ';') (by hand Material \$125,222.09, job cost \$358,570.88, overhead \$35,857.09, profit \$31,554.24, PRICE \$425,982.21, Bought whole ~+\$582.83 on 16, contract 410D); $(grep -c . <<<"$SQBODY") rows to quote (65)"
++check y22d "$([ "$(all "$R22" '~$125,222.09   475 lines' '~$354,031.94' '~$35,403.19' '~$31,154.81' '~$420,589.94')" = yes ] && [ "$(grep -E '^  Bought whole ' <<<"$EST21")" = "$(recap_row "Bought whole" '~+$582.83' "16 materials sold whole; not in the price")" ] && [ "$(grep -c . <<<"$SQBODY")" = 65 ] && echo yes || echo no)" "the recap: $(tr -s ' ' <<<"$R22" | tr '\n' ';') (by hand Material \$125,222.09, job cost \$354,031.94, overhead \$35,403.19, profit \$31,154.81, PRICE \$420,589.94, Bought whole ~+\$582.83 on 16, contract 410D); $(grep -c . <<<"$SQBODY") rows to quote (65)"
+ RAFTER="$(cell "$T/c20.csv" "Rafter, 2x8" Note)"; BOLT="$(cell "$T/c20.csv" "Anchor bolt, 1/2 in, with nut and washer" Note)"; JOIST="$(cell "$T/c20.csv" "Joist, 2x10" Note)"
+ check y22e "$([ "$RAFTER" = "4 roof planes: 1 piece under 6 in left out; blocking, hangers and doubled members are not in this count" ] && [ "$BOLT" = "4 walls: a count is whole" ] && [ "$JOIST" = "floor: joists usually span the short way: say which way these run; blocking, hangers and doubled members are not in this count" ] && echo yes || echo no)" "Rafter: \"$RAFTER\"; Anchor bolt: \"$BOLT\"; Joist: \"$JOIST\""
+ WRAP="$(python3 -I -c 'import sys, openpyxl
+diff --git a/docs/divisions/README.md b/docs/divisions/README.md
+index fbd85fc..37c35a9 100644
+--- a/docs/divisions/README.md
++++ b/docs/divisions/README.md
+@@ -100,20 +100,20 @@ take one division out of a job and put it back: that is PROPOSALS.md 21, not bui
+ - "Horizontal bars, #4", in the assembly "Foundation wall, poured concrete" (goes on a wall): material, by `rows * plan_length`, 12.5 % waste, ordered by the lb at 0.668 lb/LF (a share, Known), made of "Bar, #4" (rows = 2, Assumed)
+ - "Vertical bars, #4", in the assembly "Foundation wall, poured concrete" (goes on a wall): material, by `(plan_length / spacing + 1) * height`, ordered by the lb at 0.668 lb/LF (a share, Known), made of "Bar, #4" (spacing = 48 in, Assumed)
+ - "Anchor bolts, 1/2 in, with nut and washer", in the assembly "Foundation wall, poured concrete" (goes on a wall): material, by `(plan_length - 2 * end) / spacing + 1`, made of "Anchor bolt, 1/2 in, with nut and washer" (end = 12 in, Assumed; spacing = 6 ft, Assumed)
+-- "Form and place the wall", in the assembly "Foundation wall, poured concrete" (goes on a wall): labor, by `2 * face_area`, in hours, at 9 SF/hr, Assumed
++- "Place the wall concrete", in the assembly "Foundation wall, poured concrete" (goes on a wall): labor, by `net_area * thickness`, in hours, at 2.5 CY/hr, Assumed
+ - "Wall forms, both faces", in the assembly "Basement wall, poured concrete, with a drain" (goes on a wall): subcontract, by `2 * face_area`
+ - "Wall concrete", in the assembly "Basement wall, poured concrete, with a drain" (goes on a wall): material, by `net_area * thickness`, 5 % waste, made of "Concrete"
+ - "Horizontal bars, #4", in the assembly "Basement wall, poured concrete, with a drain" (goes on a wall): material, by `rows * plan_length`, 12.5 % waste, ordered by the lb at 0.668 lb/LF (a share, Known), made of "Bar, #4" (rows = 2, Assumed)
+ - "Vertical bars, #4", in the assembly "Basement wall, poured concrete, with a drain" (goes on a wall): material, by `(plan_length / spacing + 1) * height`, ordered by the lb at 0.668 lb/LF (a share, Known), made of "Bar, #4" (spacing = 48 in, Assumed)
+ - "Anchor bolts, 1/2 in, with nut and washer", in the assembly "Basement wall, poured concrete, with a drain" (goes on a wall): material, by `(plan_length - 2 * end) / spacing + 1`, made of "Anchor bolt, 1/2 in, with nut and washer" (end = 12 in, Assumed; spacing = 6 ft, Assumed)
+-- "Form and place the wall", in the assembly "Basement wall, poured concrete, with a drain" (goes on a wall): labor, by `2 * face_area`, in hours, at 9 SF/hr, Assumed
++- "Place the wall concrete", in the assembly "Basement wall, poured concrete, with a drain" (goes on a wall): labor, by `net_area * thickness`, in hours, at 2.5 CY/hr, Assumed
+ - "Welded wire reinforcing", in the assembly "Slab on grade, by its thickness" (goes on a floor): material, by `plan_area`, made of "Welded wire reinforcing"
+ - "Slab edge forms", in the assembly "Slab on grade, by its thickness" (goes on a floor): subcontract, by `perimeter * thickness`
+ - "Slab concrete", in the assembly "Slab on grade, by its thickness" (goes on a floor): material, by `plan_area * thickness`, 5 % waste, made of "Concrete"
+ - "Place and finish the slab", in the assembly "Slab on grade, by its thickness" (goes on a floor): subcontract, by `plan_area`
+ - "Pad concrete", in the assembly "Pad footing, formed" (goes on a pad footing): material, by `volume`, made of "Concrete" (call 164)
+ - "Pad forms", in the assembly "Pad footing, formed" (goes on a pad footing): subcontract, by `form_area`
+-- "Form, place and strip", in the assembly "Pad footing, formed" (goes on a pad footing): labor, by `volume`, in hours, at 0.45 CY/hr, Assumed
++- "Place the pad concrete", in the assembly "Pad footing, formed" (goes on a pad footing): labor, by `volume`, in hours, at 2.5 CY/hr, Assumed
+ 
+ ## Division 4. Masonry
+ 
+diff --git a/library/sixteen-divisions.csv b/library/sixteen-divisions.csv
+index efda5d4..cf4a583 100644
+--- a/library/sixteen-divisions.csv
++++ b/library/sixteen-divisions.csv
+@@ -236,7 +236,7 @@ Electrical equipment,Equipment,,,,Unknown,not coded,"Electrical equipment, set a
+ "Foundation wall, poured concrete",Wall,,,,Unknown,not coded,"Vertical bars, #4",Material,(plan_length / spacing + 1) * height,,,,,,,lb,0.668 lb/LF,no,Known,"#4 bar, 0.668 lb/ft (ASTM A615)",$?/lb,Unknown,no price entered,,,3,"Bar, #4",spacing = 48 in,Assumed,"the most IRC Tables R404.1.2(2) to (8) allow; the wall's height, backfill and soil decide"
+ "Foundation wall, poured concrete",Wall,,,,Unknown,not coded,"Anchor bolts, 1/2 in, with nut and washer",Material,(plan_length - 2 * end) / spacing + 1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,3,"Anchor bolt, 1/2 in, with nut and washer",end = 12 in,Assumed,IRC 2021 R403.1.6: one within 12 in of each end of each plate piece,spacing = 6 ft,Assumed,IRC 2021 R403.1.6: not more than 6 ft apart
+ "Foundation wall, poured concrete",Wall,,,,Unknown,not coded,"Dampproofing, outside face",Subcontract,plan_length * below_grade,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,7,,below_grade = unknown ft,Unknown,from the top of the footing to finished grade (IRC R406.1); not on the plan
+-"Foundation wall, poured concrete",Wall,,,,Unknown,not coded,Form and place the wall,Labor,2 * face_area,,,,,,,hr,9 SF/hr,no,Assumed,"starter, to be confirmed: US Army FM 5-412, Project Management (1994), table 8-5, p. 8-5: wall forms 4 to 8 ft 10.5 man-hours to 100 SF; table 8-1, p. 8-3: placed 0.40 to the CY, in an 8 in wall",$?/hr,Unknown,no price entered,,,3,
++"Foundation wall, poured concrete",Wall,,,,Unknown,not coded,Place the wall concrete,Labor,net_area * thickness,,,,,,,hr,2.5 CY/hr,no,Assumed,"starter, to be confirmed: US Army FM 5-412, Project Management (1994), table 8-1, p. 8-3: placed direct into the forms 0.40 man-hour to the CY",$?/hr,Unknown,no price entered,,,3,
+ "Basement wall, poured concrete, with a drain",Wall,,,,Unknown,not coded,"Wall forms, both faces",Subcontract,2 * face_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,3,
+ "Basement wall, poured concrete, with a drain",Wall,,,,Unknown,not coded,Wall concrete,Material,net_area * thickness,,,,5,Assumed,NRMCA CIP 31: order 4% to 10% over the plan quantity,,,,,,$?/CY,Unknown,no price entered,,,3,Concrete
+ "Basement wall, poured concrete, with a drain",Wall,,,,Unknown,not coded,"Horizontal bars, #4",Material,rows * plan_length,,,,12.5,Assumed,"laps: 30 in on each 20 ft #4 Grade 60 bar, IRC Table R608.5.4(1)",lb,0.668 lb/LF,no,Known,"#4 bar, 0.668 lb/ft (ASTM A615)",$?/lb,Unknown,no price entered,,,3,"Bar, #4",rows = 2,Assumed,"IRC Table R404.1.2(1): a wall 8 ft or less, one #4 within 12 in of the top and one near mid-height"
+@@ -244,7 +244,7 @@ Electrical equipment,Equipment,,,,Unknown,not coded,"Electrical equipment, set a
+ "Basement wall, poured concrete, with a drain",Wall,,,,Unknown,not coded,"Anchor bolts, 1/2 in, with nut and washer",Material,(plan_length - 2 * end) / spacing + 1,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,3,"Anchor bolt, 1/2 in, with nut and washer",end = 12 in,Assumed,IRC 2021 R403.1.6: one within 12 in of each end of each plate piece,spacing = 6 ft,Assumed,IRC 2021 R403.1.6: not more than 6 ft apart
+ "Basement wall, poured concrete, with a drain",Wall,,,,Unknown,not coded,"Dampproofing, outside face",Subcontract,plan_length * below_grade,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,7,,below_grade = unknown ft,Unknown,from the top of the footing to finished grade (IRC R406.1); not on the plan
+ "Basement wall, poured concrete, with a drain",Wall,,,,Unknown,not coded,"Foundation drain, perforated pipe in gravel",Subcontract,plan_length,,,,,,,,,,,,$?/LF,Unknown,no price entered,,,2,
+-"Basement wall, poured concrete, with a drain",Wall,,,,Unknown,not coded,Form and place the wall,Labor,2 * face_area,,,,,,,hr,9 SF/hr,no,Assumed,"starter, to be confirmed: US Army FM 5-412, Project Management (1994), table 8-5, p. 8-5: wall forms 4 to 8 ft 10.5 man-hours to 100 SF; table 8-1, p. 8-3: placed 0.40 to the CY, in an 8 in wall",$?/hr,Unknown,no price entered,,,3,
++"Basement wall, poured concrete, with a drain",Wall,,,,Unknown,not coded,Place the wall concrete,Labor,net_area * thickness,,,,,,,hr,2.5 CY/hr,no,Assumed,"starter, to be confirmed: US Army FM 5-412, Project Management (1994), table 8-1, p. 8-3: placed direct into the forms 0.40 man-hour to the CY",$?/hr,Unknown,no price entered,,,3,
+ "Asphalt shingle roof, whole roof",Roof,,,,Unknown,not coded,Roof sheathing,Material,surface_area,,,,10,Assumed,cuts at the hips and valleys: the estimator's allowance; no standard sets it,sheet,32 SF/sheet,no,Known,a 4 ft by 8 ft sheet,$?/sheet,Unknown,no price entered,,,6,Roof sheathing
+ "Asphalt shingle roof, whole roof",Roof,,,,Unknown,not coded,"Underlayment, synthetic",Material,squares,,,,10,Assumed,"its 2 in side and 4 in end laps (IRC 2021 R905.1.1, one layer at 4:12 and steeper)",roll,10 SQ/roll,yes,Assumed,a 10 SQ synthetic roll; the product bought decides,$?/roll,Unknown,no price entered,,,7,"Underlayment, synthetic"
+ "Asphalt shingle roof, whole roof",Roof,,,,Unknown,not coded,"Ice barrier, eaves and valleys",Material,eave_length * eave_width + valley_length * valley_width,,,,,,,roll,200 SF/roll,yes,Assumed,a 36 in by 66.7 ft roll; the product bought decides,$?/roll,Unknown,no price entered,,,7,Ice barrier,eave_width = 3 ft,Assumed,one 36 in course; IRC 2021 R905.1.2 asks at least 24 in inside the exterior wall line where ice damming is known: check it against the overhang,valley_width = 3 ft,Assumed,"a 36 in strip down each valley: the trade's practice, not a code figure"
+@@ -287,7 +287,7 @@ Post,Post,,,,Unknown,not coded,Post cap and base,Material,hardware,,,,,,,,,,,,$?
+ Post,Post,,,,Unknown,not coded,Set the post,Labor,1,,,,,,,hr,1 EA/hr,no,Assumed,"starter, to be confirmed: Farmers Home Administration, Guide for Estimating Construction Costs (1955), p. 39: a plain porch post 1 man-hour each",$?/hr,Unknown,no price entered,,,6,
+ "Pad footing, formed",PadFooting,,,,Unknown,not coded,Pad concrete,Material,volume,,,,5,Assumed,NRMCA CIP 31: order 4% to 10% over the plan quantity,,,,,,$?/CY,Unknown,no price entered,,,3,Concrete
+ "Pad footing, formed",PadFooting,,,,Unknown,not coded,Pad forms,Subcontract,form_area,,,,,,,,,,,,$?/SF,Unknown,no price entered,,,3,
+-"Pad footing, formed",PadFooting,,,,Unknown,not coded,"Form, place and strip",Labor,volume,,,,,,,hr,0.45 CY/hr,no,Assumed,"starter, to be confirmed: US Army FM 5-412, Project Management (1994), table 8-2, p. 8-3: forms for a 5 ft x 5 ft x 18 in footing 8.5 man-hours to 100 SF; table 8-1, p. 8-3: placed 0.40 to the CY",$?/hr,Unknown,no price entered,,,3,
++"Pad footing, formed",PadFooting,,,,Unknown,not coded,Place the pad concrete,Labor,volume,,,,,,,hr,2.5 CY/hr,no,Assumed,"starter, to be confirmed: US Army FM 5-412, Project Management (1994), table 8-1, p. 8-3: placed direct into the forms 0.40 man-hour to the CY",$?/hr,Unknown,no price entered,,,3,
+ Bought and set,"Equipment, Fixture, Furnishing",,,,Unknown,not coded,The item itself,Material,1,,,,,,,,,,,,,,,yes,,,
+ Bought and set,"Equipment, Fixture, Furnishing",,,,Unknown,not coded,Set in place,Labor,1,,,,,,,hr,unknown hr/EA,no,Unknown,no production rate entered,$?/hr,Unknown,no price entered,,,11,
+ Ceiling under a roof,Floor,,,,Unknown,not coded,"Ceiling joists, 2x8 at 16 in",Material,joists,,,,,,,,,,,,$?/EA,Unknown,no price entered,,,6,"Joist, 2x8"
