@@ -1,0 +1,1005 @@
+diff --git a/crates/app/src/clusters.rs b/crates/app/src/clusters.rs
+index 800a32c..cbef3b0 100644
+--- a/crates/app/src/clusters.rs
++++ b/crates/app/src/clusters.rs
+@@ -419,10 +419,24 @@ pub fn price_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sna
+         };
+         let (known, assumed, unknown) = snap.tally;
+         let counts = format!("{} Known, {} Assumed, {} Unknown", view::figure(known as f64, 0), view::figure(assumed as f64, 0), view::figure(unknown as f64, 0));
++        let built = snap.pricing.as_ref().map(|p| p.not_priced.iter().map(|x| x.1).sum::<usize>()).filter(|n| *n > 0);
++        let unpriced = snap.estimate.as_ref().map(|e| e.job_cost.left_out.len()).filter(|n| *n > 0);
++        // The price and what it leaves out are one control: it opens the list of what is not priced (call 464, C). With nothing to price
++        // they are words, as before. (Its padding is taken back by its margin: the cluster stands as wide as it did.)
++        let mut whole = bar.spawn(theme::rounded(Node { align_items: AlignItems::Center, column_gap: px(10.0), min_height: px(28.0), padding: UiRect::horizontal(px(6.0)), margin: UiRect::horizontal(px(-6.0)), flex_shrink: 0.0, ..default() }, theme::BUTTON_RADIUS));
++        if priced || built.is_some() {
++            whole.insert((BackgroundColor(Color::NONE), theme::Washed, named("Job price")));
++            on_click(&mut whole, crate::sheet::open_not_priced);
++        }
++        whole.with_children(|bar| {
+         bar.spawn((Node { align_items: AlignItems::Center, column_gap: px(7.0), flex_shrink: 0.0, ..default() }, theme::Keyed(counts))).with_children(|b| {
+-            // A dollar figure without its name is not a builder's figure: job cost and price are two (call 248, point 1).
++            // A dollar figure without its name is not a builder's figure: job cost and price are two (call 248, point 1). Over lines not
++            // priced it is the price so far (call 464, C), said in a narrow window too, where the name is left out.
++            let label = snap.estimate.as_ref().map_or("Price", |e| crate::sheet::price_label(e, snap));
+             if crate::panels::bar_width(doc) >= 900.0 {
+-                b.spawn((text(fonts, "Price", 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
++                b.spawn((text(fonts, label, 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
++            } else if label != "Price" {
++                b.spawn((text(fonts, "So far", 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
+             }
+             if priced {
+                 theme::sure_mark(b, status);
+@@ -431,19 +445,18 @@ pub fn price_cluster(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sna
+         });
+         // What the price leaves out, said once: how many things are built and in no line of it (J19-48), and how many lines it leaves out for want
+         // of a figure (J22A-9). One open red circle, and the words in ink.
+-        let built = snap.pricing.as_ref().map(|p| p.not_priced.iter().map(|x| x.1).sum::<usize>()).filter(|n| *n > 0);
+-        let unpriced = snap.estimate.as_ref().map(|e| e.job_cost.left_out.len()).filter(|n| *n > 0);
+         if built.is_some() || unpriced.is_some() {
+-            bar.spawn(Node { align_items: AlignItems::Center, column_gap: px(6.0), flex_shrink: 0.0, ..default() }).with_children(|b| {
++            bar.spawn((Node { align_items: AlignItems::Center, column_gap: px(6.0), flex_shrink: 0.0, ..default() }, Pickable::IGNORE)).with_children(|b| {
+                 theme::sure_mark(b, Status::Unknown);
+                 if let Some(n) = built {
+-                    b.spawn((text(fonts, not_priced_said(n, "thing"), 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap()));
++                    b.spawn((text(fonts, not_priced_said(n, "thing"), 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
+                 }
+                 if let Some(n) = unpriced {
+-                    b.spawn((text(fonts, not_priced_said(n, "line"), 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap()));
++                    b.spawn((text(fonts, not_priced_said(n, "line"), 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
+                 }
+             });
+         }
++        });
+         };
+         let second = |bar: &mut ChildSpawnerCommands| {
+         let questions = snap.verify.questions.len();
+@@ -718,13 +731,16 @@ const KEYS: &[(&str, &str)] = &[
+ fn steps_rows(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
+     let all = crate::panels::steps_of(doc, snap);
+     let next = all.iter().position(|s| !s.done);
++    // How a thing is priced is there to read as soon as a line waits for a price, not only once the ducts are run (call 464, C).
++    let to_price = snap.estimate.as_ref().is_some_and(|e| !e.job_cost.left_out.is_empty());
+     for (i, step) in all.iter().enumerate() {
+         let now = next == Some(i);
++        let open = now || (to_price && step.what == crate::panels::PRICE_IT);
+         c.spawn((Node { column_gap: px(7.0), padding: UiRect::axes(px(6.0), px(3.0)), align_items: AlignItems::FlexStart, flex_shrink: 0.0, border_radius: BorderRadius::all(px(6.0)), ..default() }, BackgroundColor(if now { theme::accent_wash() } else { Color::NONE }), Pickable::IGNORE)).with_children(|r| {
+             r.spawn(Node { margin: UiRect::top(px(3.0)), ..default() }).with_children(|m| crate::panels::step_mark(m, step.done, if step.done { theme::ink_soft() } else if now { theme::accent() } else { theme::ink_faint() }));
+             r.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(2.0), flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), ..default() }).with_children(|col| {
+                 col.spawn((text(fonts, step.what, 13.0, if now { Weight::Semibold } else { Weight::Regular }, if step.done { theme::ink_faint() } else { theme::ink() }), Pickable::IGNORE));
+-                if now {
++                if open {
+                     col.spawn((text(fonts, step.how.clone(), 13.0, Weight::Regular, theme::ink_soft()), Pickable::IGNORE));
+                 }
+             });
+diff --git a/crates/app/src/main.rs b/crates/app/src/main.rs
+index 67eddea..d9f6361 100644
+--- a/crates/app/src/main.rs
++++ b/crates/app/src/main.rs
+@@ -258,6 +258,8 @@ pub fn build_doc_with(path: String, roof_arg: Option<String>, taken: Option<Stri
+         pricing_item: None,
+         pricing_groups: false,
+         pricing_group: None,
++        not_priced_list: false,
++        item_typed: None,
+         give: None,
+         placing: None,
+         lost: None,
+@@ -1006,6 +1008,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
+                     }
+                     doc.redraw();
+                 }
++                Entry::ItemCost => sheet::item_cost_entered(doc, &text),
+                 Entry::Settings(tool) => tools::settings_entered(doc, tool, &values),
+                 Entry::Length => tools::typed_length(doc, &text),
+                 Entry::Storey => tools::new_storey(doc, &values),
+@@ -1504,7 +1507,13 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
+                         (true, false) => format!(" {} of the same roof had lines of its own and is as it was.", buildos_world::view::listed(&left)),
+                     };
+                     let shared = shared_lines_said(&rewritten, &kept);
+-                    doc.say(if money.is_empty() && kept.is_empty() { Tone::Done } else { Tone::Warned }, format!("{called} is now {name:?}: {} added.{off}{money}{roof}{shared}", lines(added.len())));
++                    // How many of the lines it brought, on this and on the roof's other planes, have no price: the job cost fell when
++                    // brick took the siding's place, and nothing said the brick was not in it (call 464, C).
++                    let bare = match sheet::added_bare(&priced_before, &mut doc.job) {
++                        0 => String::new(),
++                        n => format!(" {n} not priced."),
++                    };
++                    doc.say(if money.is_empty() && kept.is_empty() { Tone::Done } else { Tone::Warned }, format!("{called} is now {name:?}: {} added.{roof}{bare}{off}{money}{shared}", lines(added.len())));
+                 }
+                 Err(why) => tools::cant(doc, "give that assembly", why),
+             }
+diff --git a/crates/app/src/model.rs b/crates/app/src/model.rs
+index 1219c33..6d61715 100644
+--- a/crates/app/src/model.rs
++++ b/crates/app/src/model.rs
+@@ -146,6 +146,8 @@ pub enum Entry {
+     Allowance,
+     /// The price of the selected element's cost line.
+     UnitCost,
++    /// The price of an item of the estimate, typed once for every line of it (call 464, C).
++    ItemCost,
+     /// What a cost line is priced by: its quantity, as a figure of the thing or a
+     /// formula on them (call 125).
+     Quantity,
+@@ -400,6 +402,10 @@ pub struct Doc {
+     /// its kind and its type's path.
+     pub pricing_groups: bool,
+     pub pricing_group: Option<(Kind, Option<String>)>,
++    /// The Estimate tab shows what is not priced alone, as the price opens it (call 464, C).
++    pub not_priced_list: bool,
++    /// When an item's unit cost is being typed: which item.
++    pub item_typed: Option<crate::sheet::ItemKey>,
+     /// The assembly picked from that list, until it has been put on.
+     pub give: Option<String>,
+     /// An item in hand, by path: the next click on the model sets one down there.
+diff --git a/crates/app/src/panels.rs b/crates/app/src/panels.rs
+index cb4c5b5..c3c98d5 100644
+--- a/crates/app/src/panels.rs
++++ b/crates/app/src/panels.rs
+@@ -351,7 +351,10 @@ pub fn said_aside(doc: &Doc) -> bool {
+ pub fn bar_message(doc: &Doc, most: usize) -> String {
+     // While the card says it, the bar does not say it again; once the card has gone the bar keeps the last message in one line, so that it
+     // can be read again (call 240, point 7).
+-    if message_card_up(doc) || doc.hint_only {
++    // An item's price is typed on the sheet itself: why it was refused is said there too, beside the field still open, as well as on the
++    // card in the other window (call 464, C).
++    let refused_here = doc.tone == Tone::Refused && matches!(doc.entry, Some((Entry::ItemCost, _)));
++    if doc.hint_only || (message_card_up(doc) && !refused_here) {
+         return String::new();
+     }
+     pretty(&one_line(&doc.message, most))
+@@ -1215,6 +1218,9 @@ pub(crate) struct Step {
+     pub how: String,
+ }
+ 
++/// The step that is open whenever a line is not priced, whatever is still to be drawn (call 464, C).
++pub(crate) const PRICE_IT: &str = "Price it";
++
+ pub(crate) fn steps_of(doc: &Doc, snap: &Snapshot) -> Vec<Step> {
+     let walls = snap.fabric.iter().any(|(_, el)| el.kind == Kind::Wall);
+     let floors = snap.fabric.iter().any(|(_, el)| el.kind == Kind::Floor);
+@@ -1256,7 +1262,7 @@ pub(crate) fn steps_of(doc: &Doc, snap: &Snapshot) -> Vec<Step> {
+         Step { done: floors && rooms, what: "Add the floor and name the rooms", how: if floors { "Click Room, click inside a room, and type its name.".into() } else { "Click Floor, then anywhere on the level. Then Room, for each room.".into() } },
+         Step { done: !snap.planes.is_empty(), what: "Add the roof", how: "Click Roof. Type its pitch and eave height, then click each corner of its outline and the first again.".into() },
+         Step { done: services, what: "Run the ducts, pipes and wiring", how: "Click Duct, Pipe, Conduit or Cable, then click along its run. Equipment and Fixture stand where you click.".into() },
+-        Step { done: priced, what: "Price it", how: if lined { "Line items are on, with no price yet. On the sheet's Estimate tab click a line's unit cost and type it; or click the thing here and press U. Import, Price list brings a supplier's prices.".into() } else { "In the job's menu, under Import, Sample assemblies gives the job a set to price with. Then click a wall or a roof plane, Assembly, and pick one; or Allowance for a price per SF. The sheet window shows the estimate.".into() } },
++        Step { done: priced, what: PRICE_IT, how: if lined { "Click the price at the top right: it lists what is not priced. Type a unit cost there and it goes on every line of the item. Or send the yard its list: Export, Supplier report. When it comes back priced: Import, Price list.".into() } else { "In the job's menu, under Import, Sample assemblies gives the job a set to price with. Then click a wall or a roof plane, Assembly, and pick one; or Allowance for a price per SF. The sheet window shows the estimate.".into() } },
+         Step { done: priced && unsure == 0, what: "Clear the VIF list", how: format!("{unsure} VIF. Open the VIF list in the Estimate window: sorted by cost impact. Click one, click a value marked Measure, and type what the tape or laser reads.") },
+         Step { done: !doc.edited && walls, what: "Save", how: format!("Click Save, or press {}.", crate::screen::command_key('s')) },
+     ]
+@@ -1633,16 +1639,19 @@ fn bring_button(b: &mut ChildSpawnerCommands, fonts: &Fonts, what: crate::model:
+         // A table dropped on the window and waiting to be told what it is.
+         match doc.dropped.take() {
+             Some(file) if !matches!(what, crate::model::Bring::Model | crate::model::Bring::Sheet | crate::model::Bring::Scan) => crate::bring::bring(doc, what, &file),
+-            _ => {
+-                doc.browse = None;
+-                doc.open(Entry::BringIn(what), "");
+-                doc.say(Tone::Done, format!("{}: click the file in the list to bring it in, or drop it on this window.", what.name()));
+-                set_goal(2, 0.0);
+-            }
++            _ => ask_file(doc, what),
+         }
+     });
+ }
+ 
++/// The files of a kind listed, to click one: from Import, and from the list of what is not priced.
++pub(crate) fn ask_file(doc: &mut Doc, what: crate::model::Bring) {
++    doc.browse = None;
++    doc.open(Entry::BringIn(what), "");
++    doc.say(Tone::Done, format!("{}: click the file in the list to bring it in, or drop it on this window.", what.name()));
++    set_goal(2, 0.0);
++}
++
+ /// The bring rows, as the Job panel held them and as the sheet that holds them now draws them.
+ pub(crate) fn bring_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc) {
+     use crate::tools::{self, Tool};
+@@ -3264,6 +3273,27 @@ pub(crate) fn actions(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
+     if matches!(doc.entry, Some((Entry::Pitch | Entry::Move | Entry::Allowance | Entry::UnitCost | Entry::Quantity | Entry::StretchOut | Entry::Rate | Entry::Division | Entry::Material, _))) {
+         entry_box(p, fonts, doc, snap);
+     }
++    // The thing's lines with no price, to pick the one the price is for: the field opens on the first of them, and brick just put on
++    // a wall was behind its studs (call 464, C). What is typed so far goes with the pick.
++    if matches!(doc.entry, Some((Entry::UnitCost, _))) {
++        let bare: Vec<&view::SheetLine> = snap.estimate.iter().flat_map(|e| &e.lines).filter(|l| l.path == el.path && !l.off && crate::sheet::takes_a_price(l)).collect();
++        if bare.len() > 1 {
++            heading(p, fonts, "Not priced");
++            for l in bare {
++                let line = l.description.clone();
++                row(p, doc.entry_line.as_deref() == Some(line.as_str()), format!("Price {line}"), move |doc| {
++                    let typed = match &doc.entry {
++                        Some((Entry::UnitCost, typed)) => typed.clone(),
++                        _ => String::new(),
++                    };
++                    doc.open(Entry::UnitCost, typed);
++                    doc.entry_line = Some(line.clone());
++                }, |r| {
++                    r.spawn(Node { flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), ..default() }).with_child(text(fonts, l.description.clone(), 12.0, Weight::Regular, theme::ink()));
++                });
++            }
++        }
++    }
+     // A cost line being added to this thing: three fields, and under them the thing's
+     // own takeoff figures to price it by, each a click.
+     if matches!(doc.entry, Some((Entry::Line, _))) {
+@@ -3482,13 +3512,15 @@ pub(crate) fn item_bench(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
+             let mine = pick.is_some() && pick == priced;
+             let path = el.path.clone();
+             row(p, mine, format!("Priced as {shown}"), move |doc| {
++                let before = view::estimate(&mut doc.job);
+                 match buildos_world::editing::item_priced_as(&mut doc.job, &path, pick.as_deref()) {
+                     Ok(done) => {
+                         doc.job.derive();
++                        let bare = crate::sheet::added_bare_said(&before, &mut doc.job);
+                         doc.edit("priced an item");
+                         doc.pricing_item = None;
+                         let tone = if done.left.is_empty() && done.took.is_empty() { Tone::Done } else { Tone::Warned };
+-                        doc.say(tone, done.said().join("\n"));
++                        doc.say(tone, done.said().into_iter().chain(bare).collect::<Vec<_>>().join("\n"));
+                     }
+                     Err(why) => crate::tools::cant(doc, "price it as that", why),
+                 }
+@@ -3860,7 +3892,7 @@ pub(crate) fn summary(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
+     if let Some(est) = snap.estimate.as_ref().filter(|e| !e.lines.is_empty() || !e.allowance_on.is_empty()) {
+         let (price, status) = crate::sheet::price_said(est, false);
+         p.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(1.0), margin: UiRect::top(px(10.0)), flex_shrink: 0.0, ..default() }).with_children(|s| {
+-            s.spawn(text(fonts, "Price", 11.0, Weight::Medium, theme::ink_soft()));
++            s.spawn(text(fonts, crate::sheet::price_label(est, snap), 11.0, Weight::Medium, theme::ink_soft()));
+             s.spawn(Node { align_items: AlignItems::Center, column_gap: px(8.0), ..default() }).with_children(|v| {
+                 theme::sure_mark(v, status);
+                 v.spawn((text(fonts, price, 20.0, Weight::Semibold, theme::figure_ink(status)), TextLayout::no_wrap()));
+@@ -4658,7 +4690,7 @@ static GOALS: std::sync::Mutex<[f32; 3]> = std::sync::Mutex::new([0.0; 3]);
+ fn goal(which: usize) -> f32 {
+     GOALS.lock().map(|g| g[which]).unwrap_or(0.0)
+ }
+-fn set_goal(which: usize, to: f32) {
++pub(crate) fn set_goal(which: usize, to: f32) {
+     if let Ok(mut g) = GOALS.lock() {
+         g[which] = to;
+     }
+diff --git a/crates/app/src/second.rs b/crates/app/src/second.rs
+index 0defaa4..c85f99a 100644
+--- a/crates/app/src/second.rs
++++ b/crates/app/src/second.rs
+@@ -894,7 +894,7 @@ pub fn title_card(root: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sna
+             let priced = snap.estimate.as_ref().is_some_and(|e| !e.lines.is_empty() || !e.allowance_on.is_empty());
+             if let (Some(e), true) = (&snap.estimate, priced) {
+                 let (price, status) = crate::sheet::price_said(e, false);
+-                bar.spawn((text(fonts, "PRICE", 11.0, Weight::Semibold, theme::ink_faint()), TextLayout::no_wrap()));
++                bar.spawn((text(fonts, crate::sheet::price_label(e, snap).to_uppercase(), 11.0, Weight::Semibold, theme::ink_faint()), TextLayout::no_wrap()));
+                 bar.spawn((theme::name(fonts, price, 14.0, Weight::Semibold, theme::status_ink(status)), TextLayout::no_wrap()));
+             }
+         }
+diff --git a/crates/app/src/sheet.rs b/crates/app/src/sheet.rs
+index 1f81964..db1839e 100644
+--- a/crates/app/src/sheet.rs
++++ b/crates/app/src/sheet.rs
+@@ -9,11 +9,11 @@
+ use bevy::picking::pointer::PointerButton;
+ use bevy::prelude::*;
+ 
+-use crate::model::{Doc, Entry, Snapshot, Tab, Tone};
++use crate::model::{Doc, Entry, Snapshot, Tab, Tone, PRICED};
+ use crate::panels::{pretty, row as pick_row, tone_ink, total, Cameras, Scrolls};
+ use crate::theme::{self, rounded, status_chip, swatch, text, Fonts, Weight};
+ use buildos_world::value::Status;
+-use buildos_world::{units, view, Discipline, Kind};
++use buildos_world::{units, view, Discipline, Job, Kind};
+ 
+ /// How much of the sheet window its heading and its tabs take at the top, and its line
+ /// of status at the foot: what scrolls shows between them.
+@@ -204,7 +204,8 @@ fn row(p: &mut ChildSpawnerCommands, selected: bool, select: Option<String>, bui
+ /// False where the model says nothing is unpriced.
+ fn unpriced_line(t: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) -> bool {
+     let Some(said) = snap.pricing.as_ref().and_then(|p| view::not_priced_said(&p.not_priced)) else { return false };
+-    let mut said = said;
++    // The list of what is not priced has no total over it: "in no line and no total" (call 464, C).
++    let mut said = if doc.not_priced_list { said.replace("no total above", "no total") } else { said };
+     if let Some(first) = said.get_mut(0..1) {
+         first.make_ascii_uppercase();
+     }
+@@ -272,6 +273,7 @@ fn priced_as_groups(t: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap
+                 let lines = snap.assemblies.iter().find(|a| a.0 == assembly).map(|a| a.2);
+                 c.spawn(Node { flex_direction: FlexDirection::Column, padding: UiRect { left: px(20.0), ..default() }, ..default() }).with_children(|i| {
+                     pick_row(i, false, format!("Priced as {assembly}"), move |doc| {
++                        let before = view::estimate(&mut doc.job);
+                         let done = match &path {
+                             Some(p) => buildos_world::editing::type_priced_as(&mut doc.job, p, Some(&pick)),
+                             None => buildos_world::editing::kind_priced_as(&mut doc.job, kind, Some(&pick)),
+@@ -279,13 +281,14 @@ fn priced_as_groups(t: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap
+                         match done {
+                             Ok(done) => {
+                                 doc.job.derive();
++                                let bare = added_bare_said(&before, &mut doc.job);
+                                 doc.edit("priced by a rule");
+                                 doc.pricing_group = None;
+                                 if view::not_priced_groups(&mut doc.job).is_empty() {
+                                     doc.pricing_groups = false;
+                                 }
+                                 let tone = if done.left.is_empty() && done.took.is_empty() { Tone::Done } else { Tone::Warned };
+-                                doc.say(tone, done.said().join("\n"));
++                                doc.say(tone, done.said().into_iter().chain(bare).collect::<Vec<_>>().join("\n"));
+                             }
+                             Err(why) => crate::tools::cant(doc, "price it as that", why),
+                         }
+@@ -399,8 +402,10 @@ pub fn rebuild(mut commands: Commands, doc: Res<Doc>, snap: Res<Snapshot>, fonts
+                         t.spawn((text(fonts, count.to_string(), 11.0, Weight::Regular, theme::ink_faint()), TextLayout::no_wrap()));
+                     })
+                     .observe(move |press: On<PointerClick>, mut doc: ResMut<Doc>| {
+-                        if press.button == PointerButton::Primary && doc.tab != tab {
++                        if press.button == PointerButton::Primary && (doc.tab != tab || doc.not_priced_list) {
+                             doc.tab = tab;
++                            // A tab shows all of its page: the list of what is not priced is put away.
++                            doc.not_priced_list = false;
+                             doc.touch();
+                         }
+                     });
+@@ -1143,6 +1148,187 @@ fn set_down_said(snap: &Snapshot) -> Option<String> {
+     Some(format!("{} placed, not priced.", kinds.join(", ")))
+ }
+ 
++/// What the price is called: over a job cost that leaves lines or things out for want of a price it is the price so far (call 464, C).
++pub fn price_label(est: &view::Estimate, snap: &Snapshot) -> &'static str {
++    let waits = !est.job_cost.left_out.is_empty() || snap.pricing.as_ref().is_some_and(|p| p.not_priced.iter().any(|(_, n)| *n > 0));
++    if est.price.value.is_some() && waits { "Price so far" } else { "Price" }
++}
++
++/// The divisions with no line item in them, under a price: "No line items in Mechanical, Electrical." None where each has one. (A
++/// house with no plumbing, heat or wiring in its price said so nowhere by the price.)
++fn empty_divisions_said(est: &view::Estimate) -> Option<String> {
++    let none: Vec<&str> = est.divisions.iter().filter(|d| d.total.members == 0 && d.total.left_out.is_empty()).map(|d| d.division.title()).collect();
++    (!none.is_empty()).then(|| format!("No line items in {}.", none.join(", ")))
++}
++
++/// An item of the estimate, by what its lines have in common (`Estimate::by_item`).
++#[derive(Clone, Debug, PartialEq)]
++pub struct ItemKey {
++    division: Option<buildos_world::Division>,
++    description: String,
++    unit: String,
++    class: Option<buildos_world::Class>,
++}
++
++impl ItemKey {
++    fn of(it: &view::ItemTotal) -> Self {
++        ItemKey { division: it.division, description: it.description.clone(), unit: it.unit.clone(), class: it.class }
++    }
++    /// Whether a line is one of the item's: switched off it is not.
++    fn holds(&self, l: &view::SheetLine) -> bool {
++        !l.off && l.division == self.division && l.class == self.class && l.priced.unit == self.unit && l.description == self.description
++    }
++}
++
++/// Whether a line waits for a unit cost that can be typed: one made of its thing's material, with no material entered, has none to price.
++pub fn takes_a_price(l: &view::SheetLine) -> bool {
++    l.unit_cost.as_ref().is_none_or(|v| v.value.is_none()) && l.material.as_deref() != Some("")
++}
++
++/// What a unit cost typed on an item did.
++#[derive(Clone, Debug, PartialEq)]
++pub struct ItemCosted {
++    /// The price as the sheet writes it: "$4.00/SF".
++    pub at: String,
++    /// How many of the item's lines took it.
++    pub took: usize,
++    /// How many had a price of their own, and keep it.
++    pub kept: usize,
++    /// How many lines of other items took it with them, being made of the same material.
++    pub others: usize,
++    /// How many of the item's lines are in hours with no production rate yet, so with no figure.
++    pub no_rate: usize,
++}
++
++impl ItemCosted {
++    fn said(&self, item: &str) -> String {
++        let mut said = format!("{item}: {} on {}.", self.at, view::so_many(self.took, "line"));
++        if self.kept > 0 {
++            said.push_str(&format!(" {} had a price and {} it.", self.kept, if self.kept == 1 { "keeps" } else { "keep" }));
++        }
++        if self.others > 0 {
++            said.push_str(&format!(" {} of the same material {} it too.", view::so_many(self.others, "other line"), if self.others == 1 { "takes" } else { "take" }));
++        }
++        if self.no_rate > 0 {
++            said.push_str(&format!(" {} still {} a production rate.", self.no_rate, if self.no_rate == 1 { "needs" } else { "need" }));
++        }
++        said
++    }
++}
++
++/// A unit cost put on every line of an item that has none (call 464, C), by the one road a line's own field takes
++/// (`Job::set_on_line_priced`): a line made of a material prices the material, once. All of them or none.
++pub fn price_item(job: &mut Job, item: &ItemKey, typed: &str) -> Result<ItemCosted, String> {
++    use buildos_world::check::same_name;
++    buildos_world::editing::all_or_nothing(job, |job| {
++        let before = view::estimate(job);
++        let bare: Vec<&view::SheetLine> = before.lines.iter().filter(|l| item.holds(l) && takes_a_price(l)).collect();
++        if bare.is_empty() {
++            return Err(format!("no line of {} waits for a price", item.description));
++        }
++        let mut priced: Vec<&str> = Vec::new();
++        for l in &bare {
++            match (&l.material, &l.made_of) {
++                (Some(m), _) if priced.iter().any(|p| same_name(p, m)) => {}
++                // Made of its thing's material: the price is the material's.
++                (Some(m), None) => {
++                    buildos_world::pricelist::set_price(job, m, None, Some(typed), buildos_world::editing::Entered { status: Status::Assumed, source: PRICED })?;
++                    priced.push(m);
++                }
++                _ => {
++                    if job.set_on_line_priced(&l.path, "unit_cost", Some(&l.description), Some(typed), Status::Assumed, PRICED)?.is_some() {
++                        priced.extend(l.material.as_deref());
++                    }
++                }
++            }
++        }
++        job.derive();
++        let after = view::estimate(job);
++        let cost = |l: &view::SheetLine| l.unit_cost.as_ref().and_then(|v| v.value.map(|x| format!("${}/{}", view::rate(x), v.unit.trim_start_matches("$/"))));
++        // The lines stand in the same order before and after: a price adds none and takes none off.
++        let newly: Vec<&view::SheetLine> = before.lines.iter().zip(&after.lines).filter(|(b, a)| !a.off && cost(b).is_none() && cost(a).is_some()).map(|(_, a)| a).collect();
++        let (its, others): (Vec<&view::SheetLine>, Vec<&view::SheetLine>) = newly.into_iter().partition(|l| item.holds(l));
++        Ok(ItemCosted {
++            at: its.first().and_then(|l| cost(l)).unwrap_or_default(),
++            took: its.len(),
++            kept: before.lines.iter().filter(|l| item.holds(l) && cost(l).is_some()).count(),
++            others: others.len(),
++            no_rate: its.iter().filter(|l| l.rate.as_ref().is_some_and(|r| r.value.is_none())).count(),
++        })
++    })
++}
++
++/// Enter on an item's unit cost. Refused, the field stays open with what was typed, as a line's own does.
++pub fn item_cost_entered(doc: &mut Doc, typed: &str) {
++    if let Some(item) = doc.item_typed.take() {
++        match price_item(&mut doc.job, &item, typed.trim()) {
++            Ok(done) => {
++                doc.job.derive();
++                doc.edit("Unit cost");
++                doc.say(Tone::Done, done.said(&item.description));
++            }
++            Err(why) => {
++                crate::tools::cant(doc, "set that price", why);
++                doc.open(Entry::ItemCost, typed.trim());
++                doc.fresh = true;
++                doc.item_typed = Some(item);
++            }
++        }
++    }
++    doc.redraw();
++}
++
++/// How many lines a change put on with no figure: on the estimate now, and not before it.
++pub fn added_bare(before: &view::Estimate, job: &mut Job) -> usize {
++    let had: std::collections::HashSet<(&str, &str)> = before.lines.iter().map(|l| (l.path.as_str(), l.description.as_str())).collect();
++    view::estimate(job).lines.iter().filter(|l| !l.off && l.amount.value.is_none() && !had.contains(&(l.path.as_str(), l.description.as_str()))).count()
++}
++
++/// The same as a line of what is said. None where every line it brought is priced.
++pub fn added_bare_said(before: &view::Estimate, job: &mut Job) -> Option<String> {
++    let n = added_bare(before, job);
++    (n > 0).then(|| format!("{} added, not priced.", view::so_many(n, "line item")))
++}
++
++/// The price pressed: the estimate window turns to what is not priced (call 464, C).
++pub fn open_not_priced(doc: &mut Doc) {
++    crate::second::set_mode(doc, crate::second::Mode::Estimate);
++    doc.tab = Tab::Estimate;
++    doc.not_priced_list = true;
++    crate::panels::set_goal(1, 0.0);
++    doc.redraw();
++}
++
++/// What is not priced, alone: each item with a line that has no figure, its unit cost a field, where it is, and the yard's road to
++/// the same prices. The count is the one the price gives (`job_cost.left_out`).
++fn not_priced(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot, est: &view::Estimate) {
++    let items: Vec<view::ItemTotal> = est.by_item().into_iter().filter(|it| {
++        let key = ItemKey::of(it);
++        est.lines.iter().any(|l| key.holds(l) && l.counts() && (l.amount.value.is_none() || l.class.is_none()))
++    }).collect();
++    table(p, fonts, "Not priced", format!("{} in {}", view::so_many(est.job_cost.left_out.len(), "line"), view::so_many(items.len(), "item")), |t| {
++        t.spawn(Node { padding: UiRect { left: px(16.0), right: px(16.0), top: px(0.0), bottom: px(10.0) }, column_gap: px(6.0), row_gap: px(6.0), align_items: AlignItems::Center, flex_wrap: FlexWrap::Wrap, ..default() }).with_children(|r| {
++            words(r, fonts, "Type a unit cost, or send the yard its list and bring it back priced:", 12.0, Weight::Regular, theme::ink_soft());
++            crate::panels::on_click(&mut theme::button(r, fonts, "Supplier report", "", false), |doc| {
++                crate::bring::write_out(doc, crate::model::WriteOut::Supplier);
++                doc.touch();
++            });
++            crate::panels::on_click(&mut theme::button(r, fonts, "Price list", "", false), |doc| {
++                doc.glass.menu = Some(crate::clusters::Menu::Bring);
++                crate::panels::ask_file(doc, crate::model::Bring::Prices);
++            });
++            r.spawn(Node { flex_grow: 1.0, ..default() });
++            crate::panels::on_click(&mut theme::button(r, fonts, "Whole estimate", "", false), |doc| {
++                doc.not_priced_list = false;
++                crate::panels::set_goal(1, 0.0);
++                doc.touch();
++            });
++        });
++        unpriced_line(t, fonts, doc, snap);
++        item_rows(t, fonts, doc, est, &items, true);
++    });
++}
++
+ /// The estimate sheet: every cost line under its element with its amount in one of three
+ /// columns, the recap, and the suppliers side by side. Every figure is the world's
+ /// (`view::estimate`); nothing is added up here.
+@@ -1163,6 +1349,9 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
+         }
+         return;
+     }
++    if doc.not_priced_list && (!est.job_cost.left_out.is_empty() || !snap.not_priced_groups.is_empty()) {
++        return not_priced(p, fonts, doc, snap, est);
++    }
+     let money = |d: &buildos_world::Derived| dollars(Some(d));
+     // The recap first: what the job comes to and how the price is built is what the
+     // sheet is opened for. Then the same cost by division, then every line.
+@@ -1236,7 +1425,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
+                 _ => None,
+             };
+             match field {
+-                None => line(t, name.to_string(), at, String::new(), said, status, strong),
++                None => line(t, if name == "Price" { price_label(est, snap) } else { name }.to_string(), at, String::new(), said, status, strong),
+                 // Overhead and profit are each a percentage, changed here.
+                 Some((field, key)) => row(t, false, None, |r| {
+                     cell(r, 7.0, false, |c| dot(c, status));
+@@ -1266,6 +1455,9 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
+             // the price is read (J19-48: two doors and a window were drawn, the price
+             // went DOWN by the wall they cut out, and only the command line said why).
+             if name == "Price" {
++                if let Some(said) = empty_divisions_said(est).filter(|_| d.value.is_some()) {
++                    t.spawn(Node { padding: UiRect { left: px(35.0), right: px(16.0), top: px(0.0), bottom: px(8.0) }, ..default() }).with_child(text(fonts, said, 11.5, Weight::Medium, theme::ink_soft()));
++                }
+                 // A roof priced whole and plane by plane is in the price twice (call 136).
+                 // And a room priced by its wall area whose walls carry board (call 146).
+                 for said in snap.pricing.as_ref().map(|p| [view::twice_said(&p.twice), view::board_twice_said(&p.board_twice)]).into_iter().flatten().flatten() {
+@@ -1340,7 +1532,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
+                 cell(r, 7.0, false, |c| dot(c, if d.total.members > 0 { d.total.status } else if waits > 0 { Status::Unknown } else { Status::Known }));
+                 cell(r, 24.0, true, |c| words(c, fonts, d.division.number().to_string(), 12.5, Weight::Medium, theme::ink_soft()));
+                 cell(r, 0.0, false, |c| words(c, fonts, d.division.title(), 12.5, if has_work { Weight::Medium } else { Weight::Regular }, if has_work { theme::ink() } else { theme::ink_faint() }));
+-                cell(r, 118.0, true, |c| words(c, fonts, counted(d.total.members, waits), 11.5, Weight::Regular, theme::ink_faint()));
++                cell(r, 118.0, true, |c| words(c, fonts, if has_work { counted(d.total.members, waits) } else { "No line items".to_string() }, 11.5, Weight::Regular, theme::ink_faint()));
+                 cell(r, 130.0, true, |c| match d.total.value {
+                     Some(x) => words(c, fonts, view::money(x), 12.5, Weight::Semibold, theme::status_ink(d.total.status)),
+                     None if waits > 0 => words(c, fonts, "Unknown", 12.5, Weight::Medium, theme::status_ink(Status::Unknown)),
+@@ -1376,49 +1568,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
+     let items = est.by_item();
+     if !items.is_empty() {
+         table(p, fonts, "By item", format!("{} from {}", view::so_many(items.len(), "item"), view::so_many(est.lines.iter().filter(|l| l.counts()).count(), "line item")), |t| {
+-            let mut division: Option<Option<u8>> = None;
+-            for it in &items {
+-                let d = it.division.map(|d| d.number());
+-                if division != Some(d) {
+-                    division = Some(d);
+-                    let heading = it.division.map(|d| format!("Division {}  {}", d.number(), d.title())).unwrap_or_else(|| "No division".to_string());
+-                    t.spawn((Node { align_items: AlignItems::Center, column_gap: px(12.0), padding: UiRect::axes(px(16.0), px(6.0)), border: UiRect::bottom(px(1.0)), ..default() }, BackgroundColor(theme::panel_alt()), BorderColor::all(theme::hairline()))).with_children(|r| {
+-                        cell(r, 7.0, false, |_| {});
+-                        cell(r, 0.0, false, |c| words(c, fonts, heading.to_uppercase(), 11.0, Weight::Semibold, theme::ink()));
+-                        // What the division comes to, as By division above has it.
+-                        let total = match it.division {
+-                            Some(d) => est.divisions.iter().find(|x| x.division == d).map(|x| &x.total),
+-                            None => Some(&est.no_division),
+-                        };
+-                        if let Some((x, status)) = total.and_then(|t| t.value.map(|x| (x, t.status))) {
+-                            cell(r, 130.0, true, |c| words(c, fonts, view::money(x), 12.5, Weight::Semibold, theme::status_ink(status)));
+-                        }
+-                    });
+-                    // The name of each column, under every division, as Line items has them (call 332, point 4: "$0.50", "2 places" and
+-                    // "180.00 SF" stood unnamed).
+-                    header_row(t, fonts, &[("", 7.0, false), ("Item", 0.0, false), ("Places", 62.0, true), ("Quantity", 104.0, true), ("Unit cost", 92.0, true), ("Total", 112.0, true)]);
+-                }
+-                row(t, false, None, |r| {
+-                    cell(r, 7.0, false, |c| dot(c, if it.amount.value.is_some() { it.amount.status } else { Status::Unknown }));
+-                    cell(r, 0.0, false, |c| words(c, fonts, it.description.clone(), 12.5, Weight::Medium, theme::ink()));
+-                    cell(r, 62.0, true, |c| words(c, fonts, if it.places == 1 { String::new() } else { format!("{} places", it.places) }, 11.0, Weight::Regular, theme::ink_faint()));
+-                    cell(r, 104.0, true, |c| match it.quantity_said() {
+-                        // A count of whole things is written whole: 9 EA, not 9.00 EA;
+-                        // the rest to the places it needs (`ItemTotal::quantity_said`).
+-                        Some(q) => words(c, fonts, format!("{q} {}", it.unit), 12.5, Weight::Regular, theme::status_ink(it.quantity_status)),
+-                        None => words(c, fonts, "Unknown", 11.5, Weight::Regular, theme::status_ink(Status::Unknown)),
+-                    });
+-                    cell(r, 92.0, true, |c| match it.unit_cost {
+-                        Some(x) => words(c, fonts, format!("${}", view::rate(x)), 12.5, Weight::Regular, theme::ink_soft()),
+-                        // No place of it priced: the line item's own words, "Not priced" (call 345: the model's "no price" stood here).
+-                        None => words(c, fonts, if it.priced_places == 0 { "Not priced".to_string() } else { it.no_one_price_said() }, 11.0, Weight::Regular, if it.priced_places == 0 { theme::status_ink(Status::Unknown) } else { theme::ink_faint() }),
+-                    });
+-                    cell(r, 112.0, true, |c| match it.amount.value {
+-                        Some(x) => words(c, fonts, view::money(x), 12.5, Weight::Semibold, theme::status_ink(it.amount.status)),
+-                        None => words(c, fonts, "Unknown", 12.5, Weight::Medium, theme::status_ink(Status::Unknown)),
+-                    });
+-                });
+-            }
++            item_rows(t, fonts, doc, est, &items, false);
+         });
+     }
+     table(p, fonts, "Line items", view::so_many(est.lines.len(), "line item"), |t| {
+@@ -1706,6 +1856,109 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
+     }
+ }
+ 
++/// Where an item with no figure is, and what it waits for besides a unit cost: "wall 1, wall 2, wall 3 and 1 more. Production rate not entered."
++fn waits_said(est: &view::Estimate, item: &ItemKey) -> String {
++    let its: Vec<&view::SheetLine> = est.lines.iter().filter(|l| item.holds(l) && l.counts() && (l.amount.value.is_none() || l.class.is_none())).collect();
++    let mut on: Vec<&str> = Vec::new();
++    for l in &its {
++        if !on.contains(&l.element.as_str()) {
++            on.push(&l.element);
++        }
++    }
++    let more = on.len().saturating_sub(3);
++    let mut said = on.iter().take(3).copied().collect::<Vec<_>>().join(", ");
++    if more > 0 {
++        said.push_str(&format!(" and {more} more"));
++    }
++    for (what, waits) in [
++        ("Production rate not entered", its.iter().any(|l| l.rate.as_ref().is_some_and(|r| r.value.is_none()))),
++        ("Cost type not entered", its.iter().any(|l| l.class.is_none())),
++        ("Material not entered", its.iter().any(|l| l.material.as_deref() == Some(""))),
++    ] {
++        if waits {
++            said.push_str(&format!(". {what}"));
++        }
++    }
++    said
++}
++
++/// The rows of By item, division by division; `waiting`: of the list of what is not priced, where each says where it is.
++fn item_rows(t: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, est: &view::Estimate, items: &[view::ItemTotal], waiting: bool) {
++    let mut division: Option<Option<u8>> = None;
++    for it in items {
++        let d = it.division.map(|d| d.number());
++        if division != Some(d) {
++            division = Some(d);
++            let heading = it.division.map(|d| format!("Division {}  {}", d.number(), d.title())).unwrap_or_else(|| "No division".to_string());
++            t.spawn((Node { align_items: AlignItems::Center, column_gap: px(12.0), padding: UiRect::axes(px(16.0), px(6.0)), border: UiRect::bottom(px(1.0)), ..default() }, BackgroundColor(theme::panel_alt()), BorderColor::all(theme::hairline()))).with_children(|r| {
++                cell(r, 7.0, false, |_| {});
++                cell(r, 0.0, false, |c| words(c, fonts, heading.to_uppercase(), 11.0, Weight::Semibold, theme::ink()));
++                // What the division comes to, as By division above has it.
++                let total = match it.division {
++                    Some(d) => est.divisions.iter().find(|x| x.division == d).map(|x| &x.total),
++                    None => Some(&est.no_division),
++                };
++                if let Some((x, status)) = total.and_then(|t| t.value.map(|x| (x, t.status))) {
++                    cell(r, 130.0, true, |c| words(c, fonts, view::money(x), 12.5, Weight::Semibold, theme::status_ink(status)));
++                }
++            });
++            // The name of each column, under every division, as Line items has them (call 332, point 4: "$0.50", "2 places" and
++            // "180.00 SF" stood unnamed).
++            header_row(t, fonts, &[("", 7.0, false), ("Item", 0.0, false), ("Places", 62.0, true), ("Quantity", 104.0, true), ("Unit cost", 108.0, true), ("Total", 112.0, true)]);
++        }
++        let key = ItemKey::of(it);
++        row(t, false, None, |r| {
++            cell(r, 7.0, false, |c| dot(c, if it.amount.value.is_some() { it.amount.status } else { Status::Unknown }));
++            if waiting {
++                // Where it is, and what else it waits for: the lines themselves are on the whole estimate.
++                r.spawn(Node { flex_grow: 1.0, flex_basis: px(0.0), min_width: px(0.0), flex_direction: FlexDirection::Column, padding: UiRect::vertical(px(5.0)), row_gap: px(1.0), overflow: Overflow::clip(), ..default() }).with_children(|c| {
++                    c.spawn(text(fonts, it.description.clone(), 12.5, Weight::Medium, theme::ink()));
++                    c.spawn(text(fonts, waits_said(est, &key), 11.0, Weight::Regular, theme::ink_faint()));
++                });
++            } else {
++                cell(r, 0.0, false, |c| words(c, fonts, it.description.clone(), 12.5, Weight::Medium, theme::ink()));
++            }
++            cell(r, 62.0, true, |c| words(c, fonts, if it.places == 1 { String::new() } else { format!("{} places", it.places) }, 11.0, Weight::Regular, theme::ink_faint()));
++            cell(r, 104.0, true, |c| match it.quantity_said() {
++                // A count of whole things is written whole: 9 EA, not 9.00 EA;
++                // the rest to the places it needs (`ItemTotal::quantity_said`).
++                Some(q) => words(c, fonts, format!("{q} {}", it.unit), 12.5, Weight::Regular, theme::status_ink(it.quantity_status)),
++                None => words(c, fonts, "Unknown", 11.5, Weight::Regular, theme::status_ink(Status::Unknown)),
++            });
++            cell(r, 108.0, true, |c| {
++                let none = it.priced_places == 0;
++                // No place of it priced: the line item's own words, "Not priced" (call 345: the model's "no price" stood here).
++                let said = if none { "Not priced".to_string() } else { it.no_one_price_said() };
++                let ink = if none { theme::status_ink(Status::Unknown) } else { theme::ink_faint() };
++                if let Some(x) = it.unit_cost {
++                    words(c, fonts, format!("${}", view::rate(x)), 12.5, Weight::Regular, theme::ink_soft());
++                } else if est.lines.iter().any(|l| key.holds(l) && takes_a_price(l)) {
++                    // Typed here, it is the price of the item on every line that has none (call 464, C).
++                    let typed = match &doc.entry {
++                        Some((Entry::ItemCost, typed)) if doc.item_typed.as_ref() == Some(&key) => Some(typed.as_str()),
++                        _ => None,
++                    };
++                    let key = key.clone();
++                    editable(c, fonts, format!("Unit cost of {} on every line", it.description), said, ink, typed, move |doc| {
++                        // Another item's price half typed is said to be let go.
++                        if doc.item_typed.as_ref() != Some(&key) {
++                            doc.letting_go(None);
++                        }
++                        doc.open(Entry::ItemCost, "");
++                        doc.item_typed = Some(key.clone());
++                    });
++                } else {
++                    words(c, fonts, said, 11.0, Weight::Regular, ink);
++                }
++            });
++            cell(r, 112.0, true, |c| match it.amount.value {
++                Some(x) => words(c, fonts, view::money(x), 12.5, Weight::Semibold, theme::status_ink(it.amount.status)),
++                None => words(c, fonts, "Unknown", 12.5, Weight::Medium, theme::status_ink(Status::Unknown)),
++            });
++        });
++    }
++}
++
+ /// The job priced both ways. Every figure is the world's (`view::pricing`); nothing is
+ /// added up here.
+ fn money(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
+@@ -1925,6 +2178,73 @@ mod tests {
+     }
+ 
+     /// Call 332, points 1, 2 and 5: one count of line items on every table of the Estimate tab, and an empty value's word with a capital.
++    /// The dampproofing of the assembled sample's foundation walls marked with no price, but on the first of them.
++    fn dampproofing_priced_once() -> (Job, ItemKey, usize) {
++        let mut job = buildos_world::sample::house_assembled();
++        job.derive();
++        let lines: Vec<(String, bool)> = view::estimate(&mut job).lines.iter().filter(|l| l.description == "Dampproofing, outside face" && !l.off).map(|l| (l.path.clone(), l.material.is_some())).collect();
++        assert!(lines.len() > 2 && lines.iter().all(|l| !l.1), "the sample's dampproofing is on several walls, each priced on its own line: {lines:?}");
++        for (path, _) in &lines[1..] {
++            job.set_on_line(path, "unit_cost", Some("Dampproofing, outside face"), None, Status::Unknown, "a test").unwrap();
++        }
++        job.set_on_line(&lines[0].0, "unit_cost", Some("Dampproofing, outside face"), Some("9.99"), Status::Known, "a test").unwrap();
++        job.derive();
++        let it = view::estimate(&mut job).by_item().into_iter().find(|i| i.description == "Dampproofing, outside face").unwrap();
++        (job, ItemKey::of(&it), lines.len())
++    }
++
++    #[test]
++    fn a_price_typed_on_an_item_goes_on_every_line_with_none_and_leaves_one_that_has_its_own() {
++        let (mut job, item, n) = dampproofing_priced_once();
++        let done = price_item(&mut job, &item, "4").unwrap();
++        assert_eq!((done.took, done.kept, done.others, done.no_rate, done.at.as_str()), (n - 1, 1, 0, 0, "$4.00/SF"));
++        assert_eq!(done.said("Dampproofing, outside face"), format!("Dampproofing, outside face: $4.00/SF on {}. 1 had a price and keeps it.", view::so_many(n - 1, "line")));
++        let costs: Vec<(f64, Status)> = view::estimate(&mut job).lines.iter().filter(|l| l.description == "Dampproofing, outside face").filter_map(|l| l.unit_cost.as_ref()).filter_map(|v| v.value.map(|x| (x, v.status))).collect();
++        assert_eq!(costs.iter().filter(|c| **c == (4.0, Status::Assumed)).count(), n - 1, "typed, so Assumed: {costs:?}");
++        assert_eq!(costs.iter().filter(|c| **c == (9.99, Status::Known)).count(), 1);
++        // Nothing waits any more: said, and nothing is changed.
++        assert!(price_item(&mut job, &item, "5").is_err());
++    }
++
++    /// Lines made of a material that has no price: the price is the material's, set once, and every line made of it takes it.
++    #[test]
++    fn a_price_typed_on_an_item_made_of_a_material_prices_the_material() {
++        let mut job = buildos_world::sample::house_assembled();
++        let siding = |job: &mut Job| view::estimate(job).lines.into_iter().filter(|l| l.description == "Lap siding" && !l.off).collect::<Vec<_>>();
++        let material = siding(&mut job)[0].material.clone().unwrap();
++        buildos_world::pricelist::set_price(&mut job, &material, None, None, buildos_world::editing::Entered { status: Status::Unknown, source: "a test" }).unwrap();
++        job.derive();
++        let bare = siding(&mut job);
++        assert!(bare.len() > 2 && bare.iter().all(|l| takes_a_price(l) && l.material.as_deref() == Some(material.as_str())));
++        let it = view::estimate(&mut job).by_item().into_iter().find(|i| i.description == "Lap siding").unwrap();
++        let done = price_item(&mut job, &ItemKey::of(&it), "4").unwrap();
++        assert_eq!((done.took, done.kept, done.at.as_str()), (bare.len(), 0, "$4.00/SF"));
++        let now = siding(&mut job);
++        assert!(now.iter().all(|l| l.unit_cost.as_ref().and_then(|v| v.value) == Some(4.0) && l.material == bare[0].material), "each follows the material still");
++    }
++
++    #[test]
++    fn a_price_that_cannot_be_read_changes_no_line() {
++        let (mut job, item, _) = dampproofing_priced_once();
++        let was = buildos_world::file::save(&mut job);
++        for typed in ["four", "", "4/LF"] {
++            assert!(price_item(&mut job, &item, typed).is_err(), "{typed:?}");
++        }
++        assert!(buildos_world::file::save(&mut job) == was, "the job is as it was");
++    }
++
++    #[test]
++    fn a_price_is_so_far_only_with_a_figure_and_something_left_out_and_lines_put_on_bare_are_counted() {
++        let (mut job, _, n) = dampproofing_priced_once();
++        let est = view::estimate(&mut job);
++        assert_eq!(est.job_cost.left_out.iter().filter(|l| l.0.contains("Dampproofing, outside face")).count(), n - 1);
++        assert_eq!(price_label(&est, &Snapshot::default()), if est.price.value.is_some() { "Price so far" } else { "Price" });
++        // No line is new: none is counted as put on, though some have no price.
++        assert_eq!(added_bare_said(&est, &mut job), None);
++        let bare = view::estimate(&mut Job::new("empty", "a test", "2026-12-25"));
++        assert_eq!(added_bare(&bare, &mut job), est.lines.iter().filter(|l| !l.off && l.amount.value.is_none()).count());
++    }
++
+     #[test]
+     fn a_count_of_line_items_reads_one_way_and_an_empty_value_starts_with_a_capital() {
+         assert_eq!(counted(3, 0), "3 line items");
+diff --git a/demos/README.md b/demos/README.md
+index b66ce48..75e4ce5 100644
+--- a/demos/README.md
++++ b/demos/README.md
+@@ -108,6 +108,7 @@ demos/carryw.sh            # a vanity picked up in the model and carried clear o
+ demos/itemsw.sh            # in the window: a maker's sheet made into an item, one set down with a click, and the BIM model, workbook, CSV and lenses written out; pictures in demos/captured/items
+ demos/toolsw.sh            # a tool shows the sizes it will place and typing is never thrown away; pictures in demos/captured/tools
+ demos/pricew.sh            # the same in the window: Sample assemblies, an assembly picked from the list and changed, a price typed on the sheet
++demos/roadw.sh             # the road to a price (call 464, C; demos/roadw.md): the price opens the list of what is not priced, a unit cost typed there goes on every line of the item, brick put on bare says so, and the yard's list goes out and comes back priced; pictures in demos/captured/road
+ demos/dress.sh             # what the house is dressed in, read from what is priced on it: each wall, the roof, a window and a door, with the line that says so
+ demos/dressw.sh            # the same in the window: one cladding to a wall, the priced sample house, and the same house bare; pictures in demos/captured/dress
+ demos/vif.sh               # the verify-in-field list: each question, what to measure, and the dollars riding on it, before and after measuring
+diff --git a/demos/roadw.md b/demos/roadw.md
+new file mode 100644
+index 0000000..a13fab4
+--- /dev/null
++++ b/demos/roadw.md
+@@ -0,0 +1,56 @@
++# The road to a price is on the screen (call 464 part C, contract 464P): written before it is built
++
++An estimator took a first job to 540 line items and could not find where a price goes:
++the cells that said "Not priced" were dead, the price could not be clicked, "Price it"
++stood shut behind the ducts, and brick put on a wall made the house cheaper and did not
++say why (`record/research/judgment-firstjob-1225.md`, part 2, sections 2c, 2e and 3).
++
++The script is `demos/roadw.sh`: the real program, a real pointer and keyboard, on a
++virtual display. Every name and every figure is made up. A control is pressed only where
++the map says it can be seen, and is brought in sight with the wheel.
++
++## The house
++
++Four walls 9 ft high round 24 ft by 16 ft, a door 3 ft by 7 ft and a window 3 ft by 5 ft
++in wall 1, each wall "Exterior wall, 2x6, lap siding" of the starter's assemblies,
++nothing priced, no roof and no ducts. Overhead 10 %, profit 8 %.
++
++- Walls 1 and 3: 24 x 9 = 216 SF each. Walls 2 and 4: 16 x 9 = 144 SF each. Together 720 SF.
++- Lap siding, less the door (21 SF) and the window (15 SF): 720 - 36 = **684 SF**.
++- Wall sheathing, by the 32 SF sheet: 720 / 32 = **22.5 sheets**.
++- Weather barrier, by the 900 SF roll, less the openings as the assembly has it (`net_area`): 684 / 900 =
++  **0.76 roll**. (Written first as 0.8, off the whole face: the hand figure was wrong, not the program's.)
++
++## The session, and what each step has to show
++
++- **r1, the price can be pressed.** The house opened: the price's own words ("N lines not
++  priced") are a control. Pressed, the estimate window shows the list "Not priced", its
++  count the same N, and an item's unit cost there is a field.
++- **r2, a price typed on an item prices it on every line.** 4 typed for Lap siding: each
++  of the four walls holds $4.00 a SF. 684 x 4 = **$2,736.00**. Overhead 273.60, profit
++  8 % of 3,009.60 = 240.77: the price **$3,250.37**. The window says how many lines took it.
++  Four lines fewer are not priced, and the siding is off the list.
++- **r3, a price with lines left out reads as so far**: "Price so far" beside the
++  $3,250.37 in the model window and in the Recap. Under it the divisions with no line
++  item are named (Mechanical and Electrical among them), and By division says "No line
++  items" on their rows.
++- **r4, By item's own cell.** "Whole estimate" pressed: the Recap, By division, By item
++  and Line items stand as before. 20 typed in By item for Wall sheathing: 22.5 x 20 =
++  **$450.00** over the four walls.
++- **r5, "Price it" is open** in Getting started, with the roof and the ducts not drawn,
++  and names both roads: the unit costs, and the yard's (Supplier report out, Price list
++  back in).
++- **r6, a change that adds lines with no price says how many.** Wall 1 changed to brick
++  veneer: "2 line items added. 2 not priced." (the brick and its ties), and what came off
++  is said as it was: its siding, 216 - 36 = 180 SF at $4.00, **$720.00** out of the job cost.
++- **r7, Unit cost on the wall's panel lets the brick be picked**: under the field, the
++  wall's lines not priced; Brick veneer pressed and 24 typed: 180 x 24 = **$4,320.00**.
++- **r8, the yard's road.** Supplier report pressed on the list; the yard (the script)
++  types 180 in Unit price for Weather barrier and saves; Price list pressed, the file
++  picked: 0.76 x 180 = **$136.80**.
++- **r9, a price the program cannot read is refused**, in the window it was typed in, and the field stays open with what
++  was typed; nothing is changed.
++
++At the end: siding 684 - 180 = 504 SF x 4 = 2,016.00; with sheathing 450.00, brick
++4,320.00 and wrap 136.80 the job cost is **$6,922.80**; overhead 692.28; profit 8 % of
++7,615.08 = 609.21; the price **$8,224.29**.
+diff --git a/demos/roadw.sh b/demos/roadw.sh
+new file mode 100755
+index 0000000..4e21926
+--- /dev/null
++++ b/demos/roadw.sh
+@@ -0,0 +1,130 @@
++#!/usr/bin/env bash
++# The road to a price, by the cells and the buttons a stranger sees (call 464 part C, contract 464P; demos/roadw.md, which has the
++# figures worked by hand): the price pressed, the list of what is not priced, a unit cost typed once for every line of an item, a
++# price that reads as so far, "Price it" open, a change of assembly that says how many lines it left with no price, and the
++# supplier's list out, priced and back in.
++# Run from the root through tools/window-run.sh:  [BUILDOS_BIN=<folder>] demos/roadw.sh [pictures]
++set -euo pipefail
++cd "$(dirname "$0")/.."
++ICD="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
++if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet; fi
++P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"; APP="${BUILDOS_BIN:-$PWD/target/debug}/buildos-app"
++OUT="${1:-$PWD/demos/captured/road}"; mkdir -p "$OUT"
++T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
++mkdir -p "$T/job"; J="$T/job/house.json"
++FAILS=0
++check() { if [ "$2" = yes ]; then echo "PASS $1: $3"; else echo "FAIL $1: $3"; FAILS=$((FAILS + 1)); fi; }
++K=(--status Known --source "made-up plan")
++made() { sed -E 's/^([a-z]+-[0-9]+).*/\1/' <<<"$1" | head -1; }
++
++echo "== The house: four walls in lap siding, a door and a window, nothing priced =="
++"$P" new "$J" "The road to a price (not a real job)" >/dev/null
++"$P" import assemblies "$J" library/sixteen-divisions.csv >/dev/null
++S="$(made "$("$P" level "$J" ground --elevation "0 ft" --height "9 ft" "${K[@]}")")"
++WT="$(made "$("$P" type "$J" wall "wall 6 in" --thickness "6 in" "${K[@]}")")"
++DT="$(made "$("$P" type "$J" door "door 3 ft" --width "3 ft" --height "7 ft" "${K[@]}")")"
++NT="$(made "$("$P" type "$J" window "window 3 ft" --width "3 ft" --height "5 ft" "${K[@]}")")"
++WALLS="$("$P" wall "$J" "$S" "$WT" --points "0,0 24,0 24,16 0,16" --closed --height "9 ft" "${K[@]}" | grep -oE 'wall-[0-9]+' | sort -u)"
++SOUTH="$(head -1 <<<"$WALLS")"
++"$P" door "$J" "$SOUTH" "$DT" --offset "6 ft" --sill "0 ft" "${K[@]}" >/dev/null
++"$P" window "$J" "$SOUTH" "$NT" --offset "18 ft" --sill "2.5 ft" "${K[@]}" >/dev/null
++for w in $WALLS; do "$P" apply "$J" "$w" "Exterior wall, 2x6, lap siding" --source "made-up plan" >/dev/null; done
++"$P" set "$J" job-0001 overhead 10 "${K[@]}" >/dev/null
++"$P" set "$J" job-0001 profit 8 "${K[@]}" >/dev/null
++"$P" check "$J"
++cp "$J" "$T/s0.json"
++
++cat > "$T/session.sh" <<WRAP
++#!/bin/bash
++export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD" JOB="$J"
++. "$PWD/demos/window.sh"
++export MODEL_ORIGIN="12 8"
++keep_map() { sleep 3; cp "\$T/map.txt" "\$T/map-\$1.txt"; }
++keep_said() { cp "\$T/map.txt.said" "\$T/said-\$1.txt" 2>/dev/null || : > "\$T/said-\$1.txt"; }
++save_as() { xdotool key F2; drawn_for 3 4; cp "\$JOB" "\$T/\$1.json"; }
++. "$T/steps.sh"
++WRAP
++cat > "$T/steps.sh" <<'STEPS'
++open_window "$JOB"
++park; keep_map open; shot                  # 01 as opened: lines, and no price
++on "Job price"; park                       # r1: the price itself is pressed
++keep_map list; shot                        # 02 the list of what is not priced
++sheet_at "Unit cost of Lap siding on every line"
++keep_map field
++typed "four"; keep_said r9; keep_map r9; shot   # 03 r9: not a price: refused, the field open
++typed "4"; park                            # r2
++keep_said r2; save_as r2; keep_map r2; shot     # 04 the siding priced on every wall
++sheet_at "Whole estimate" 4; park
++keep_map whole; shot                       # 05 r3: the Recap and By division
++sheet_at "Unit cost of Wall sheathing on every line"; typed "20"; park   # r4: By item's own cell
++keep_said r4; save_as r4; keep_map r4; shot     # 06
++on "Getting started"; sleep 2; keep_map steps; shot   # 07 r5
++esc; park
++at_model 11.4 -0.25 3.5                    # r6: wall 1, between its door and its window
++on "Assembly"
++on "Assembly Exterior wall, 2x6, brick veneer"; park
++keep_said r6; save_as r6; keep_map r6; shot     # 08 changed to brick
++on "Unit cost"; sleep 2; keep_map pick; shot    # 09 r7: the wall's lines not priced, under the field
++on "Price Brick veneer"; typed "24"; park
++keep_said r7; save_as r7; shot                  # 10
++on "Job price"; park; keep_map list2
++sheet "Supplier report"; park; keep_said r8out  # r8: the yard's list out
++python3 -I "$T/yard.py" "$T/job" "$T/yard.txt"
++sheet "Price list"; sleep 3; park; keep_map files; shot   # 11 the files to pick from
++on "File $(cat "$T/yard.txt")"; sleep 5; park
++keep_said r8; save_as r8; keep_map end; shot    # 12 the yard's price in
++close_window
++STEPS
++# The yard: Weather barrier's Unit price typed in the workbook written out, and saved.
++cat > "$T/yard.py" <<'PY'
++import glob, os, sys
++import openpyxl
++files = glob.glob(os.path.join(sys.argv[1], "*supplier report*.xlsx"))
++book = openpyxl.load_workbook(files[0]); done = 0
++for sheet in book:
++    col = None
++    for row in sheet.iter_rows():
++        names = {str(c.value): c.column for c in row if c.value is not None}
++        if "Unit price" in names: col = names["Unit price"]; continue
++        if col and any(str(c.value or "").startswith("Weather barrier") for c in row):
++            sheet.cell(row[0].row, col).value = 180; done += 1
++book.save(files[0]); open(sys.argv[2], "w").write(os.path.basename(files[0]))
++print("the yard priced", done, "row")
++PY
++chmod +x "$T/session.sh"
++timeout 5400 xvfb-run -a -s "-screen 0 2500x980x24" "$T/session.sh" || true
++if [ -s "$T/missing.txt" ]; then check session no "the session stopped: $(head -1 "$T/missing.txt")"; cp "$T/missing.txt" "$OUT/"; fi
++if grep -q panicked "$T/app.log"; then echo "FAIL: the program panicked"; grep -A3 panicked "$T/app.log" | head; exit 1; fi
++cp "$T"/map-*.txt "$T"/said-*.txt "$OUT/" 2>/dev/null || true
++
++words() { awk -F'\t' -v w="$2" '$1=="text" && $2==w {print $3}' "$T/map-$1.txt" 2>/dev/null || true; }
++unpriced() { words "$1" model | grep -oE '[0-9]+ lines? not priced' | head -1 | grep -oE '^[0-9]+' || true; }
++has() { grep -qF -- "$2" <<<"$1"; }
++last() { tail -1 "$T/said-$1.txt" 2>/dev/null || true; }
++# What a saved job's estimate says: the lines of one description (its cost type after it, or its quantity), and the recap's row of a name.
++line_of() { "$P" estimate "$T/$1.json" 2>/dev/null | tr -s ' ' | sed 's, $,,' | grep -E "^ $2 (\[|~?[0-9])" || true; }
++sum_of() { line_of "$1" "$2" | { grep -oE '\$[0-9,]+\.[0-9]{2}$' || true; } | tr -d '$,' | awk '{s+=$1} END {printf "%.2f", s}'; }
++recap() { "$P" estimate "$T/$1.json" 2>/dev/null | sed -n '/^THE RECAP/,/^BY DIVISION/p' | tr -s ' ' | grep -E "^ $2 " | head -1 | grep -oE '\$[0-9,]+\.[0-9]{2}' | head -1 || true; }
++
++echo
++echo "== What the window showed and what the saved jobs hold, against demos/roadw.md =="
++N0="$(unpriced open)"; TITLE="$(awk -F'\t' '$1=="sheet" && $2 ~ /^Count of Not priced: / {print $2}' "$T/map-list.txt" 2>/dev/null | head -1 || true)"
++FIELD="$(awk -F'\t' '$1=="sheet" && $2=="Unit cost of Lap siding on every line"' "$T/map-field.txt" 2>/dev/null || true)"
++check r1 "$([ -n "$N0" ] && has "$TITLE" "Not priced: $N0 lines" && [ -n "$FIELD" ] && echo yes || echo no)" "$N0 lines not priced; the list says \"$TITLE\""
++check r9 "$([ -s "$T/said-r9.txt" ] && has "$(last r9)" "Can't set that price" && [ "$(words r9 sheet | grep -cx four)" = 1 ] && has "$(words r9 sheet)" "is not a price" && echo yes || echo no)" "said, in the sheet window too: $(last r9)"
++N2="$(unpriced r2)"; FOUR="$(line_of r2 "Lap siding" | grep -cF '$4.00/SF' || true)"
++check r2a "$([ "$FOUR" = 4 ] && [ "$(sum_of r2 "Lap siding")" = 2736.00 ] && [ "$(recap r2 PRICE)" = '$3,250.37' ] && echo yes || echo no)" "$FOUR walls at \$4.00 (4); $(sum_of r2 "Lap siding") (2736.00); price $(recap r2 PRICE) (\$3,250.37)"
++check r2b "$([ -n "$N2" ] && [ $((N0 - N2)) = 4 ] && ! has "$(words r2 sheet)" "Lap siding" && has "$(grep -v '^Saved' "$T/said-r2.txt" | tail -1)" "4 lines" && echo yes || echo no)" "$N0 then $N2 not priced (4 fewer); said: $(last r2)"
++W="$(words whole sheet)"; NONE="$(grep -F 'No line items in' <<<"$W" || true)"
++check r3 "$([ "$(words whole model | grep -cx 'Price so far')" = 1 ] && has "$(words whole model)" '$3,250.37' && grep -qx 'Price so far' <<<"$W" && has "$NONE" Mechanical && has "$NONE" Electrical && ! has "$NONE" "Wood" && grep -qx 'No line items' <<<"$W" && echo yes || echo no)" "model: $(words whole model | grep -m1 '^Price' || true); under the price: $NONE"
++check r4 "$([ "$(sum_of r4 "Wall sheathing")" = 450.00 ] && [ "$(line_of r4 "Wall sheathing" | grep -cF '$20.00/' || true)" = 4 ] && echo yes || echo no)" "sheathing $(sum_of r4 "Wall sheathing") (450.00); said: $(last r4)"
++HOW="$(words steps model)"
++check r5 "$(has "$HOW" "Supplier report" && has "$HOW" "Price list" && has "$HOW" "Next: Add the floor" && echo yes || echo no)" "$(grep -F 'Supplier report' <<<"$HOW" | head -1 || true)"
++check r6 "$(has "$(last r6)" "2 line items added. 2 not priced." && has "$(last r6)" '$720.00 is out of the job cost' && echo yes || echo no)" "said: $(last r6 | cut -c1-300)"
++check r7 "$([ "$(sum_of r7 "Brick veneer")" = 4320.00 ] && [ "$(line_of r7 "Studs, 2x6 at 16 in" | grep -cE '\$[0-9]' || true)" = 0 ] && echo yes || echo no)" "brick $(sum_of r7 "Brick veneer") (4320.00); no stud priced"
++check r8 "$([ "$(sum_of r8 "Weather barrier")" = 136.80 ] && [ "$(recap r8 "Job cost")" = '$6,922.80' ] && [ "$(recap r8 PRICE)" = '$8,224.29' ] && has "$(words end model)" '$8,224.29' && echo yes || echo no)" "wrap $(sum_of r8 "Weather barrier") (136.80); job cost $(recap r8 "Job cost") (\$6,922.80); price $(recap r8 PRICE) (\$8,224.29)"
++CUT="$(for m in open list r2 whole r6 pick end; do awk -F'\t' '$1=="cut" {print $2 ": " $3}' "$T/map-$m.txt" 2>/dev/null || true; done | sort | uniq -c | head -5)"
++check cut "$([ -s "$T/map-end.txt" ] && [ -z "$CUT" ] && echo yes || echo no)" "words cut at a side: ${CUT:-none}"
++echo "  pictures in $OUT"
++[ "$FAILS" = 0 ] || { echo "$FAILS failed"; exit 1; }
++echo "all passed"
