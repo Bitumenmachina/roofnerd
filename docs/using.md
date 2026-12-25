@@ -195,6 +195,26 @@ The IFC model carries every value's status and source with it (what is Assumed h
 still said to be Assumed there), and the command lists what a building model has no
 place for. A scan of the building (a PLY point cloud, as a phone's LiDAR scanner writes) comes in with `import scan <job> <scan.ply> --level <level>`: it is cut 4 ft above its floor into a sheet under that level, to scale and in the scan's own place, to trace over as any sheet is; it is taken as metres with z up unless `--units ft` or `--up y` says otherwise, and everything from it is Assumed. An estimate written as CSV reads back in with `import prior`. `estimate <job> by-item` reads the estimate as an estimator writes it: each item once, with how many places it is in, under its division. What is to verify in the field goes out as a sheet to print with `export vif <job> <out.xlsx or out.csv>`, or Field list under Write out in the window.
 
+## Send a copy to another party, and take it back
+
+```
+buildos me "Ana Ruiz" "plumbing"                      # who is working on this machine: said in the source of each change from then on; `me` alone says who, `me none` forgets
+buildos copy job.json plumber.json --for "Reyes Plumbing"   # a copy to send: it says which job it was made from, when and for whom
+buildos compare job.json plumber.json                 # what the copy added, removed and changed, and the job cost with each taken
+buildos take job.json plumber.json --all              # or --only "Lavatory" "pipe 1", or --but "Water heater, 50 gal"
+```
+
+The copy is the whole job, prices with it. `compare` changes neither file. It lists the party's
+own division first and then the others, each change with what the job has, what the copy has, who
+made it and when, and the job cost with it and without. **both changed** is a value the job has
+changed too since the copy was made: `take` never picks between the two; set the right one by hand.
+A thing the copy named as the job has since named another comes in under the next free name, and
+the list says so. What is taken says in its source whose copy it came from. Anything left is
+listed with why. Where two things have one name, name the one meant by its number
+(`fixture-0012`). A job saved under another name without `copy` can be compared too, by name and
+kind: what it lacks is then left in the job unless `--only` names it, since the job may have added
+it. The name kept by `me` is on the machine only, never in a job but in the sources it signs.
+
 ## Assemblies, and pricing
 
 An assembly is everything priced on one thing: a wall's framing, sheathing, siding,

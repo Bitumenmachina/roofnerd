@@ -167,6 +167,24 @@ valid IFCX.
 * **Numbers are 64-bit.** Each entered length is in the unit it carries (section 2.1).
   Derived lengths and areas are in LF, SF and SQ.
 
+### A copy sent to another party
+
+One optional value of the header, `copiedFrom`, is written by `buildos copy <job> <file> --for
+"<party>"` and by nothing else (contract 379C). A job without it reads and saves exactly as before,
+and a program that does not know it keeps it.
+
+```
+"copiedFrom": { "job", "started", "title", "made", "for",
+                "asItWas": { "<path>": "<marks>" } }
+```
+
+`job` and `started` are the job's own `id` and `timestamp`, `made` when the copy was made and `for`
+the party. `asItWas` has each thing of the job as it stood then: a run of marks, 20 characters to a
+value (8 say which value, 12 what it was). They tell a value changed in the copy from one changed in
+the job since. No price or size is written in them, but they are not a lock: a price taken out of a
+copy by hand could be found again by trying prices against its mark. It is about a seventh more file. With `asItWas` a thing is known by its path; a saved job without `copiedFrom` is
+compared by name and kind, and `compare` says so.
+
 ### Nothing is dropped quietly
 
 | Where an unknown key is | What happens |
