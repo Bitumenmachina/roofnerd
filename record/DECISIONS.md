@@ -22954,3 +22954,58 @@ write, in his words.
    is read.
 8. **Owed, not in 440S1f:** recording which bid was taken (the award:
    `record/PROPOSALS.md` 50, with the bidding piece).
+
+## Call 482: the pages judged again from ten seats, ruled (2026-12-25)
+
+`record/research/judgment-pages2-1225.md` (a cloud judge on 58658701;
+the homeowner, the architect, the builder, the yard and six trades).
+Of the first judgment's sixteen, eleven are mended; no cost or markup
+of the builder's is in any party's page. Ruled, worst first.
+
+1. **A line is no surer than the thing it is on, everywhere it is
+   printed** (2, 5). Call 469 point 1 ruled it for a subcontractor's
+   row; the estimate, its CSV and workbook, the PM's sheet and page and
+   the yard's list gave a line its quantity's status alone: 86 lines of
+   the sample read Known on things Assumed or Unknown, a heat pump at
+   $7,800.00 among them that the list to verify says the same dollars
+   ride on. One rule, in the model, read by every printing: a line
+   carries the worst of its quantity's, its price's and its thing's;
+   and a thing is as sure as the worst of where it is and what size it
+   is (a window set Known with its width Assumed is Assumed). This is
+   what a mark on a line means, so it is the lead's, written here
+   before any expectation moves: the sample's printed estimate and its
+   sheets change their marks and not one dollar; each checksum that
+   moves is listed old and new by its builder (contract 482E).
+2. **A head says what its rows say** (7): "All Known" is not said over
+   rows on things still to verify; the rows that are, are marked; what
+   is to be verified is said on the row or under it (482E).
+3. **A row that comes to nothing is not sent to be quoted** (6): a 0
+   quantity is left off a yard's and a sub's list and counted under it
+   ("2 rows of 0 left off") (482E).
+4. **"Its turned"** (9): the list to verify says "check where it is,
+   which way it faces and its size" (482E, with the checksum).
+5. **An architect's page gives each thing its size** (1): a wall its
+   length and height, a floor and a room their area, a roof plane its
+   area and pitch, a pipe, duct, cable and beam their length and size,
+   an opening its width and height, each with its mark (contract 482P).
+6. **No party reads the program's tags or the builder's working
+   notes** (3). A page or sheet that leaves the builder's hands names a
+   thing as people do ("wall 5, Main level"), never `wall-0017`. The
+   yard and a sub see the item, the quantity, the unit, waste and the
+   mark; why a quantity is Assumed, and what the builder has yet to
+   enter, are the builder's, on the PM's page under a fold with a count
+   (482P).
+7. **What is drawn in a trade and not priced is said on that trade's
+   page** (4): "Drawn, not in this list:" and the things, as the
+   homeowner's page counts them (482P).
+8. **The homeowner's count is of things with dollars** (8): "rests on
+   17 things to check on site"; those with no dollars yet are counted
+   apart. A thing drawn and not priced with nothing to decide is not
+   under "Yours to decide". The page says who the price is from where
+   the job has the firm's name (482P).
+9. **An empty PM's page says "Nothing yet"** as the others do (482P).
+10. **Owed elsewhere:** sizes on the yard's and a sub's rows, totals by
+   size, plumbing apart from HVAC, the level (469Y, written when 482E
+   is back: the same rows); decimals no trade writes (the pass of
+   words); a casement drawn as double-hung, studs and joists in a
+   party's 3D, devices larger, the roofer's own work plain (the look).

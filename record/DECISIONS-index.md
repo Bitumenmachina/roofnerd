@@ -513,3 +513,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 22800 | Call 479: joined-3 as built, and what its builders left to rule (2026-12-25) |
 | 22857 | Call 480: allowances and the roof judged together, ruled (2026-12-25) |
 | 22916 | Call 481: a bid comes back, the fifth judgment, ruled (2026-12-25) |
+| 22958 | Call 482: the pages judged again from ten seats, ruled (2026-12-25) |
