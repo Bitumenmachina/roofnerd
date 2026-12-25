@@ -15,11 +15,18 @@ use crate::{check, view, Job};
 /// The tabs, in the order they are written in a workbook and listed to a person.
 pub const TABS: [&str; 6] = ["Shapes", "Items", "Cabinet codes", "Connections", "Assemblies", "Prices"];
 
+/// The tab of the job's crew rates (call 464 part B): written after the others, by a job that has any or whose lines name a
+/// trade. A job that says nothing of crews writes the six it always did.
+pub const CREWS_TAB: &str = "Crew rates";
+
+/// Every tab this program reads: the six, and the crew rates.
+const READ: [&str; 7] = [TABS[0], TABS[1], TABS[2], TABS[3], TABS[4], TABS[5], CREWS_TAB];
+
 /// The order of need (call 361): each tab after every tab it names things from. An item is drawn as a
 /// shape and may be priced as an assembly, where things connect is a row of an item, a price is of an
 /// item or a material. No tab names things round a ring, so one order serves. It is the second try of
 /// `bring_in`: a workbook that comes in as it is written is taken as it is written.
-const TAKEN: [&str; 6] = ["Shapes", "Cabinet codes", "Assemblies", "Items", "Connections", "Prices"];
+const TAKEN: [&str; 7] = ["Shapes", "Cabinet codes", "Assemblies", "Items", "Connections", "Prices", CREWS_TAB];
 
 /// One tab of a workbook, or one file of a folder, as it was read.
 #[derive(Clone, Debug, Default)]
@@ -57,14 +64,18 @@ pub struct Whole {
 /// Every table written out: its tab's name and its rows, headings first. The tables are
 /// written by their own functions, called, not copied.
 pub fn out(job: &mut Job) -> Vec<(&'static str, Vec<Vec<String>>)> {
-    vec![
+    let mut tabs = vec![
         ("Shapes", tables::shapes_out(job)),
         ("Items", tables::items_out(job)),
         ("Cabinet codes", tables::cabinet_rules_out(job)),
         ("Connections", tables::connections_out(job)),
         ("Assemblies", tables::assemblies_out(job)),
         ("Prices", tables::prices_out(job)),
-    ]
+    ];
+    if tables::says_crews(job) {
+        tabs.push((CREWS_TAB, tables::crew_rates_out(job)));
+    }
+    tabs
 }
 
 /// The tables the program comes with, each as the text of its file: the starter database.
@@ -85,33 +96,35 @@ fn plural(n: usize, one: &str, many: &str) -> String {
 /// nothing the job has.
 pub fn bring_in(job: &mut Job, given: &[Given], starter: bool) -> Result<Whole, String> {
     // Which of the tables each tab is.
-    let mut found: Vec<Option<&Given>> = vec![None; TABS.len()];
+    let mut found: Vec<Option<&Given>> = vec![None; READ.len()];
     let mut not_read = Vec::new();
     for g in given {
-        match TABS.iter().position(|t| t.eq_ignore_ascii_case(g.name.trim())) {
-            Some(i) if found[i].is_some() => return Err(format!("the tab \"{}\" is in it twice, and there is no telling which is meant: nothing was brought in", TABS[i])),
+        match READ.iter().position(|t| t.eq_ignore_ascii_case(g.name.trim())) {
+            Some(i) if found[i].is_some() => return Err(format!("the tab \"{}\" is in it twice, and there is no telling which is meant: nothing was brought in", READ[i])),
             Some(i) => found[i] = Some(g),
             None => not_read.push(g.name.clone()),
         }
     }
     if found.iter().all(Option::is_none) {
         let has = if given.is_empty() { "it has no tabs".to_string() } else { format!("it has: {}", given.iter().map(|g| format!("\"{}\"", g.name)).collect::<Vec<_>>().join(", ")) };
-        return Err(format!("this is not a database this program can read: it has none of the tabs of one ({}); {has}. Nothing was brought in", TABS.join(", ")));
+        return Err(format!("this is not a database this program can read: it has none of the tabs of one ({}); {has}. Nothing was brought in", READ.join(", ")));
     }
     // There is no starter price list, and the program's own cabinet rules are always in force: the starter database has neither tab.
+    // A workbook with no tab of crew rates lacks it only where the job has rates to be left as they are.
+    let has_rates = !job.crew_rates().0.is_empty();
     let wanted: Vec<&str> = if starter { TABS.iter().copied().filter(|t| !matches!(*t, "Prices" | "Cabinet codes")).collect() } else { TABS.to_vec() };
-    let absent: Vec<&'static str> = TABS.iter().enumerate().filter(|(i, t)| found[*i].is_none() && wanted.contains(t)).map(|(_, t)| *t).collect();
+    let absent: Vec<&'static str> = READ.iter().enumerate().filter(|(i, t)| found[*i].is_none() && (wanted.contains(t) || (**t == CREWS_TAB && has_rates && !starter))).map(|(_, t)| *t).collect();
 
     // What the job had before any of it: what a row changed in the workbook is said against.
     let had: Vec<(&'static str, Vec<Vec<String>>)> = if starter { Vec::new() } else { out(job) };
     let had_prices: std::collections::HashSet<String> = had.iter().filter(|(n, _)| *n == "Prices").flat_map(|(_, rows)| rows.iter().skip(1)).filter_map(|r| r.first()).map(|n| check::plain_name(n)).collect();
-    // One try, the tabs taken in `order`. Each refusal comes with its tab's place in `TABS`: what is said to a person is in the order the tabs are written in.
-    let attempt = |job: &mut Job, order: &[&'static str; 6]| {
+    // One try, the tabs taken in `order`. Each refusal comes with its tab's place in `READ`: what is said to a person is in the order the tabs are written in.
+    let attempt = |job: &mut Job, order: &[&'static str; 7]| {
         let mut refused: Vec<(usize, String)> = Vec::new();
         let done = all_or_nothing(job, |job| {
             let mut tabs = Vec::new();
             for name in order.iter() {
-                let i = TABS.iter().position(|t| t == name).unwrap_or(0);
+                let i = READ.iter().position(|t| t == name).unwrap_or(0);
                 let Some(g) = found[i] else { continue };
                 let numbers = Some(g.numbers.as_slice());
                 if g.rows.is_empty() {
@@ -134,6 +147,7 @@ pub fn bring_in(job: &mut Job, given: &[Given], starter: bool) -> Result<Whole, 
                         Ok((b, kept)) => (Ok(b), kept.len()),
                         Err(why) => (Err(why), 0),
                     },
+                    (CREWS_TAB, _) => (tables::crew_rates_in(job, &g.rows, numbers), 0),
                     ("Assemblies", true) => (tables::assemblies_in(job, &g.rows, numbers), 0),
                     // An assembly the tab writes otherwise is changed, under its own name (call 461 point 3).
                     ("Assemblies", false) => (tables::assemblies_in_database(job, &g.rows, numbers), 0),
@@ -168,7 +182,7 @@ pub fn bring_in(job: &mut Job, given: &[Given], starter: bool) -> Result<Whole, 
                 }
             }
             if refused.is_empty() {
-                tabs.sort_by_key(|t: &TabIn| TABS.iter().position(|n| *n == t.name).unwrap_or(0));
+                tabs.sort_by_key(|t: &TabIn| READ.iter().position(|n| *n == t.name).unwrap_or(0));
                 Ok(tabs)
             } else {
                 Err(String::new())
@@ -180,7 +194,7 @@ pub fn bring_in(job: &mut Job, given: &[Given], starter: bool) -> Result<Whole, 
     // same numbering of what is made). A workbook whose rows name what is in a tab taken later (an item priced as an
     // assembly the workbook also holds) is refused by that try and taken again in the order of need, each tab after every
     // tab it names things from (call 361). The job is as it was between the two (`all_or_nothing`).
-    let (mut done, mut refused) = attempt(job, &TABS);
+    let (mut done, mut refused) = attempt(job, &READ);
     if done.is_err() && !refused.is_empty() {
         (done, refused) = attempt(job, &TAKEN);
     }
@@ -273,9 +287,9 @@ fn not_in_the_tab(job: &mut Job, table: &str, had: &[Vec<String>], tab: &[Vec<St
     out
 }
 
-/// How many of these tab names are tables of the program's (`TABS`, by name, capitals not mattering).
+/// How many of these tab names are tables of the program's (`READ`, by name, capitals not mattering).
 pub fn tabs_named(names: &[String]) -> usize {
-    names.iter().filter(|n| TABS.iter().any(|t| t.eq_ignore_ascii_case(n.trim()))).count()
+    names.iter().filter(|n| READ.iter().any(|t| t.eq_ignore_ascii_case(n.trim()))).count()
 }
 
 /// Whether tabs of these names are a database's: two or more are named as the tables of the program, whatever other tabs there are

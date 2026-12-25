@@ -510,6 +510,10 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
         } else if let Some(w) = &waste {
             let _ = writeln!(out, "      {w}");
         }
+        // Whose crew does it, where the line names another trade than its division's (call 464 part B).
+        if let (true, Some(trade)) = (l.names_trade, &l.trade) {
+            let _ = writeln!(out, "      {trade} crew");
+        }
         if l.amount.value.is_none() {
             let _ = writeln!(out, "      ? {}", l.amount.note);
         } else if !l.amount.note.is_empty() {

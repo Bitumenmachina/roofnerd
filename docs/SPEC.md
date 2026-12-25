@@ -274,6 +274,7 @@ whose stored figures do not match is reported by `show`, `check` and `set`.
 | `pl::material` | an element that is built | What it is made of: the name of a Material element of the job. | none |
 | `pl::supply` | a Material, or an item (call 196: an item is its own entry in the price list, holding what a material holds, and no material is made for it) | How it is bought and what it costs. `order`, as a cost line's: the unit it is bought by and the factor (`1.25 lb/SF`, `30 SF/sheet`). `price`: the generic price. `quotes`: the same from suppliers, by the supplier's name. | `$/` + the unit it is bought by |
 | `pl::markup` | the job | `overhead` and `profit`. Neither has a default. | `%` |
+| `pl::crew_rates` | the job | Call 464. Each trade's rate by the trade's name: what one hour of one of its workers costs, a value with how sure it is and where it came from, Unknown with no figure where none is known. A division's own trade is named as the division is ("6 Wood and Plastics"), any other as the estimator names it ("Painter"); one trade is there once, however it is typed. Absent on a job with no rate entered, and on every job saved before: such a job is priced as it was. | `$/hr` |
 | `pl::level` | a Storey | `elevation`: how high its floor is above the job's datum. `height`: how far up to the next floor. `computation_height`, when it is not the usual 4 ft: how far above its floor its rooms find the walls that bound them. | each `ft`, `in` or `ft-in` |
 | `pl::wall_type` | a Type | `thickness`. `layers`, when it is built up: each a `function` (structure, substrate, thermal, membrane, finish), a `material` and a `thickness`, from the exterior in. They add up to the thickness. `footing: true` where the type was made for strip footings (its thickness is their width, and only footings are drawn on it; call 87); left out for a wall's type. `priced_as`, where it is said (call 363): the name of an assembly of the job that goes on what is drawn of the type; each one drawn takes it, Known, sourced "the type <name>: priced as <assembly>"; left out, nothing is said and nothing drawn of it is priced by it. A job saved before has none. | each `ft`, `in` or `ft-in` |
 | `pl::floor_edge` | a Floor laid by its walls (call 460) | Which line of its walls it is measured to: `outside face` or `center lines`, with how sure that is and where it came from. Written to a file only where a person said it; not said, it is `pl::floor`'s `by_walls` line. | |
@@ -332,6 +333,7 @@ order units.
 | `off` | Optional, on a Labor line: switched off. It stays on the sheet and is out of every total. | |
 | `of_material` | Optional. The line is made of the element's material: it is ordered and priced as that material is, and carries no `order` or `unit_cost` of its own. Its class is Material. | |
 | `made_of` | Optional (call 384). The name of the job's material the line is made of: it is ordered and priced as that material is, as a line made of the element's material is, and carries no `order` or `unit_cost` of its own; its waste, quantity and stretch-out are its own. Its class is Material. Never with `of_material`. A price or an `order` set on the line makes them the line's own (it first takes the material's) and clears `made_of`; `made_of` set again drops them (call 385). Absent on a job saved before. | |
+| `crew` | Optional (call 464). The trade whose crew does the line, where that is not its division's own. Only on a Labor line in hours. Absent on a job saved before. | |
 
 **The formula.** Names, numbers, `+ - * /` (or `×`, `÷`) and brackets; `min(a, b)` and `max(a, b)`,
 the lesser and the greater of two or more figures of one kind (call 198); and a fixed size written
@@ -661,6 +663,17 @@ dollars an hour. No other line is in hours, and a Subcontract line is refused a
 production rate. The estimate sheet has three money columns: Material; Labor (with
 Fabrication and Supervision); General (Subcontract and General conditions). General
 conditions are cost lines on the job element itself.
+
+**A crew's rate** (call 464) prices the Labor lines of its trade. A line's trade is the one it names (`crew`), else its
+division's; Fabrication and Supervision are not a crew's. A Labor line with no price of its own is worked at its crew's
+rate, as Assumed or Known as that rate is, and says whose it is; a price on the line stands over it, and says so; where
+neither has a figure the line has none. The production rates the starter brings are by one worker's hour (the guides'
+man-hours turned over), so a crew's rate is an hour of one worker, not of the crew. `import prices` takes a row by the hour
+that names a trade as that crew's rate; one that names no trade is refused, as a material is not bought by the hour. The
+table is written out and brought back by itself (`export crew-rates`, `import crew-rates`: Trade, Rate, How sure, Where
+from, a row for each of the sixteen divisions' trades and for every other the job holds) and as the tab `Crew rates` of the
+database workbook, after Prices, where the job has a rate or a line that names a trade. In a table of assemblies a line's
+trade is said beside its cost type: `Labor, Painter`.
 
 **A material** is an element. A line made of its element's material takes the material's
 order factor and price, and is extended again at each supplier's quote. Naming another

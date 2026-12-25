@@ -20,6 +20,7 @@ pub enum Out {
     Items,
     Connections,
     CabinetRules,
+    CrewRates,
     Shapes,
     Prices,
     /// What is to verify in the field, as a list.
@@ -45,6 +46,7 @@ impl Out {
             "items" => Out::Items,
             "connections" => Out::Connections,
             "cabinet-rules" => Out::CabinetRules,
+            "crew-rates" => Out::CrewRates,
             "shapes" => Out::Shapes,
             "prices" => Out::Prices,
             "vif" => Out::VerifyList,
@@ -184,6 +186,14 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
             let rows = tables::cabinet_rules_out(&mut job);
             std::fs::write(other, table_bytes(&title(job), other, "Cabinet codes", &rows)?).map_err(|e| format!("cannot write {other}: {e}"))?;
             say!(told, "wrote {other}: how the codes of cabinets are read in {path}, {} under its headings", count(rows.len() - 1, "rule", "rules"));
+            Ok(told)
+        }
+        // What an hour of each trade costs (call 464 part B): a row a trade, empty where no rate is entered.
+        Out::CrewRates => {
+            flags.only(&[])?;
+            let rows = tables::crew_rates_out(&mut job);
+            std::fs::write(other, table_bytes(&title(job), other, buildos_world::database::CREWS_TAB, &rows)?).map_err(|e| format!("cannot write {other}: {e}"))?;
+            say!(told, "wrote {other}: the crew rates of {path}, {} under its headings", count(rows.len() - 1, "trade", "trades"));
             Ok(told)
         }
         Out::Shapes => {

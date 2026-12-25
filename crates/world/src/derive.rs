@@ -124,6 +124,10 @@ pub fn derive(world: &mut World) -> Vec<String> {
         );
     }
 
+    // The job's crew rates, and the job's path, to say what a labor line's dollars rest on.
+    let mut q_crews = world.query::<(&Node, &crate::crews::CrewRates)>();
+    let (root, crews) = q_crews.iter(world).next().map(|(n, c)| (n.path.clone(), c.clone())).unwrap_or_default();
+
     let mut q_ids = world.query::<(Entity, &Node)>();
     let ids: HashMap<String, Entity> = q_ids.iter(world).map(|(e, n)| (n.path.clone(), e)).collect();
 
@@ -350,7 +354,10 @@ pub fn derive(world: &mut World) -> Vec<String> {
                     }
                 },
             };
-            for line in &cost.lines {
+            for written in &cost.lines {
+                // A labor line with no rate of its own is worked at its crew's (call 464 part B).
+                let at_crews = crews.price_for(written).map(|unit_cost| CostLine { unit_cost, ..written.clone() });
+                let line = at_crews.as_ref().unwrap_or(written);
                 // A line made of a material it names (call 384) is priced by that material, found by its name as the
                 // element's is; the element's own stays for the lines made of it.
                 let named = line.made_of.as_ref().map(|name| {
@@ -361,7 +368,18 @@ pub fn derive(world: &mut World) -> Vec<String> {
                         many => lines::Stock::Missing(format!("the line is made of {name:?}, and the job has {} materials of that name ({})", many.len(), many.iter().map(|f| f.1.clone()).collect::<Vec<_>>().join(", "))),
                     }
                 });
-                lq.insert(line.description.clone(), lines::figures(me, &on, line, named.as_ref().unwrap_or(&stock), condition.map(|c| &c.0)));
+                let mut worked = lines::figures(me, &on, line, named.as_ref().unwrap_or(&stock), condition.map(|c| &c.0));
+                if let Some(amount) = &mut worked.extension {
+                    let stands = crews.stands_over(written);
+                    if at_crews.is_some() || stands.is_some() {
+                        amount.inputs.push(format!("{root}#{}", crate::crews::K_CREW_RATES));
+                    }
+                    // A rate on the line stands over its crew's, and is said to, where it prices the line.
+                    if let (Some(said), true) = (stands, amount.value.is_some()) {
+                        amount.note = if amount.note.is_empty() { said } else { format!("{}; {said}", amount.note) };
+                    }
+                }
+                lq.insert(line.description.clone(), worked);
             }
         }
         let new_lq = LineQuantities(lq);

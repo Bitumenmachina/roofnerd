@@ -387,6 +387,14 @@ fn note_of(l: &SheetLine) -> String {
     if let Some(m) = &l.material {
         said.push(format!("made of {m:?}"));
     }
+    // Whose crew does it, where the line names another trade than its division's, and that a rate on the line stands over its
+    // crew's (call 464 part B).
+    if let (true, Some(trade)) = (l.names_trade, &l.trade) {
+        said.push(format!("{trade} crew"));
+    }
+    if l.own_rate && l.amount.value.is_some() && !l.amount.note.is_empty() && l.amount.note != crate::lines::ZERO_PRICE && l.amount.note != crate::lines::ZERO_QUANTITY {
+        said.push(l.amount.note.clone());
+    }
     // A quantity that holds waste says how much (call 421 point 4).
     if let Some(waste) = l.waste_said() {
         said.push(waste);

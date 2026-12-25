@@ -117,6 +117,8 @@ fn full() -> CostLine {
     l.of_material = true;
     // Call 385 point 3: what a line is made of (only its name in the file is read here).
     l.made_of = Some("Test board".into());
+    // Contract 464L: the trade whose crew does it (the same).
+    l.crew = Some("Painter".into());
     l
 }
 
@@ -155,6 +157,11 @@ fn point_1_every_field_of_a_cost_line_is_covered_and_a_field_added_later_fails_t
             "made_of" => {
                 l.made_of = Some("Test board".into());
                 theirs.made_of = Some("Other board".into());
+            }
+            // Contract 464L: the trade a labor line names.
+            "crew" => {
+                l.crew = Some("Painter".into());
+                theirs.crew = Some("Tile setter".into());
             }
             other => panic!("a field of a cost line, {other:?}, has no change in this test: add it here and to `entered_on`"),
         }

@@ -43,7 +43,14 @@ fn the_2x6_partition_is_the_2x4_one_in_2x6_and_follows_it() {
     let six = rows_of(&rows, "Interior partition, 2x6");
     assert_eq!(six.len(), four.len());
     for (a, b) in four.iter().zip(&six) {
-        let want: Vec<String> = a.iter().map(|c| if c == "Interior partition, 2x4" { "Interior partition, 2x6".to_string() } else { c.replace("2x4", "2x6") }).collect();
+        let mut want: Vec<String> = a.iter().map(|c| if c == "Interior partition, 2x4" { "Interior partition, 2x6".to_string() } else { c.replace("2x4", "2x6") }).collect();
+        // Contract 464L: its framing has 1.125 bd ft/SF where the 2x4's has 0.75, so at one guide's 45 man-hours to 1,000 bd ft it
+        // goes slower: 1,000 / (45 x 1.125) = 19.75, 20 SF/hr, where the 2x4's is 1,000 / (45 x 0.75) = 29.63, 30.
+        if a[7] == "Frame the partition" {
+            assert_eq!(a[17], "30 SF/hr");
+            want[17] = "20 SF/hr".into();
+            want[20] = want[20].replace("0.75 bd ft/SF", "1.125 bd ft/SF");
+        }
         assert_eq!(b.as_slice(), want.as_slice());
     }
     // Placed after it: the row after the 2x4's last is the 2x6's first.

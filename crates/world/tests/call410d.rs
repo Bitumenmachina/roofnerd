@@ -55,8 +55,8 @@ fn d1_the_ceiling_under_a_roof_is_joists_insulation_and_two_labor_rows() {
     assert_eq!(cells(i, &ROW), ["Floor", "Material", "plan_area", "bag", "39.9 SF/bag", "no", "Assumed", "$?/bag", "7", "Attic insulation, blown", ""]);
     let from = &i["Ordered at: where from"];
     assert!(from.starts_with("Owens Corning, AttiCat PINK") && from.contains("R-49") && from.contains("17 in settled") && from.contains("39.9 SF"), "{from}");
-    for (l, div) in [("Frame the ceiling", "6"), ("Blow the attic", "7")] {
-        assert_eq!(cells(one(&c, l), &ROW), ["Floor", "Labor", "plan_area", "hr", "unknown SF/hr", "no", "Unknown", "$?/hr", div, "", ""], "{l}");
+    for (l, per, div) in [("Frame the ceiling", "40 SF/hr", "6"), ("Blow the attic", "62 SF/hr", "7")] {
+        assert_eq!(cells(one(&c, l), &ROW), ["Floor", "Labor", "plan_area", "hr", per, "no", "Assumed", "$?/hr", div, "", ""], "{l}");
     }
     assert!(c.iter().all(|r| !r["Line"].contains("Subfloor") && !r["Line"].contains("Rim")), "no subfloor, no rim");
 }
@@ -120,10 +120,11 @@ fn d5_a_ceiling_and_a_porch_roof_order_as_worked_by_hand() {
     job.apply(&ceiling, "Ceiling under a roof", "made up").unwrap();
     job.derive();
     let est = view::estimate(&mut job);
-    // 24 / (16 / 12) = 18 spaces: 19 joists of 16 ft; 384 SF / 39.9 = 9.6241 bag; no rate, no hours.
+    // 24 / (16 / 12) = 18 spaces: 19 joists of 16 ft; 384 SF / 39.9 = 9.6241 bag; at the starter's 40 SF/hr
+    // 384 / 40 = 9.6 hr, and no crew's rate, no dollars (contract 464L; until then no rate and no hours).
     assert_eq!(line(&est, &ceiling, "Ceiling joists, 2x8 at 16 in").0, Some(19.0));
     assert_eq!(line(&est, &ceiling, "Attic insulation, blown, R-49").0, Some(9.6241));
-    assert_eq!(line(&est, &ceiling, "Frame the ceiling").0, None);
+    assert_eq!(line(&est, &ceiling, "Frame the ceiling"), (Some(9.6), None, Status::Unknown));
     let e = job.find(&ceiling).unwrap();
     let m = job.world.get::<Measure>(e).unwrap();
     assert_eq!((m.0["joist_longest"].value, m.0["joist_length"].value, m.0["plan_area"].value), (Some(16.0), Some(304.0), Some(384.0)));

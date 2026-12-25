@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The starter library of assemblies (library/sixteen-divisions.csv): 47 assemblies (call 196: Bought and set; call 402: the 2x6 partition; contract 410C: a ridge board, framed hips; contract 410D: the ceiling under a roof, the roof's edges) with a
 # line in every one of the sixteen divisions, labor lines among them, and no price and
-# no production rate in it. It is brought into an
+# no wage in it; fifty-six of its labor lines carry a production rate, Assumed, from a published guide (contract 464L). It is brought into an
 # empty job, its assemblies are applied to a small made-up house, the takeoff comes out
 # by division with no price on anything, and three prices are typed.
 # Run from the repository root:  demos/library.sh
@@ -36,8 +36,9 @@ assert all(not r[cost] and not r[division] for r in lines if r[made]), "a line m
 assert not any(re.search(r"\$\s*\d", cell) for r in lines for cell in r), "a dollar figure in the library"
 assert all(r[ctype] for r in lines) and all(r[division] for r in own), "a line with no cost type or no division"
 labor = [r for r in lines if r[ctype] == "Labor"]
-assert len(labor) == 61 and all(r[head.index("Ordered by")] == "hr" and r[head.index("Ordered at")].startswith("unknown ") for r in labor), "a labor line with a production rate in it"
-print("    %d labor lines, each in hours with no production rate and no wage: how fast a crew goes is the estimator's own" % len(labor))
+assert len(labor) == 61 and all(r[head.index("Ordered by")] == "hr" and ((r[head.index("Ordered at: how sure")], r[head.index("Ordered at: where from")]) == ("Unknown", "no production rate entered") if r[head.index("Ordered at")].startswith("unknown ") else r[head.index("Ordered at: how sure")] == "Assumed" and r[head.index("Ordered at: where from")].startswith("starter, to be confirmed: ")) for r in labor), "a labor line not in hours, or with a production rate that does not say where it came from"
+assert sum(r[head.index("Ordered at")].startswith("unknown ") for r in labor) == 5, "not five labor lines with no production rate"
+print("    %d labor lines, each in hours with no wage: 56 at a published guide's production rate, Assumed, and 5 with none" % len(labor))
 print("    %d assemblies, %d lines, a line in each of divisions %s; every unit cost is $?, and no dollar figure is in the file"
       % (len({r[0] for r in lines}), len(lines), ", ".join(str(d) for d in sorted({int(r[division]) for r in own}))))
 assert sorted({int(r[division]) for r in own}) == list(range(1, 17)) and len({r[0] for r in lines}) == 47 and len(lines) == 298
@@ -135,7 +136,11 @@ says "Division 7" " 7 Thermal and Moisture Protection ~\$5,814.00 4 lines"
 says "the job cost" "Job cost ~\$7,878.65 6 lines"
 
 echo
-echo "== Labor: the partition's framing has no hours until its production rate is typed =="
+echo "== Labor: the partition's framing at the starter's production rate, then as typed =="
+# 144 SF of face at the starter's 30 SF/hr is 4.8 hr, and no price (contract 464L; until then no hours either).
+says "its hours at the starter's rate, no price" "Frame the partition ~4.8000 hr no price"
+"$P" set "$J" "$PART" order unknown --line "Frame the partition" --status Unknown --source "not timed yet" >/dev/null
+OUT="$("$P" estimate "$J" | tr -s ' ')"
 says "no rate, no hours, no price" "Frame the partition no figure no price"
 "$P" set "$J" "$PART" order "30 SF/hr" --line "Frame the partition" --status Assumed --source "made-up crew" >/dev/null
 "$P" set "$J" "$PART" unit_cost '$60/hr' --line "Frame the partition" --status Assumed --source "made-up wage" >/dev/null

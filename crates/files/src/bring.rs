@@ -177,6 +177,14 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
             }
             Ok(Done { said: told, changed: true })
         }
+        // What an hour of each trade costs (call 464 part B).
+        Kind::CrewRates => {
+            flags.only(&["--sheet"])?;
+            let sheet = table(flags.get("--sheet"))?;
+            let brought = tables::crew_rates_in(&mut job, &sheet.rows, Some(&sheet.numbers)).map_err(|why| format!("{other}: {why}"))?;
+            told.push_str(&brought_said(other, &sheet, &brought));
+            Ok(Done { said: told, changed: !brought.done.is_empty() })
+        }
         Kind::Shapes => {
             flags.only(&["--sheet"])?;
             let sheet = table(flags.get("--sheet"))?;

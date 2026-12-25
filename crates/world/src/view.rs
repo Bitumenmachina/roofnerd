@@ -126,6 +126,7 @@ pub fn elements(job: &mut Job) -> Vec<ElementRows> {
         let mut q = job.world.query::<(&Node, &Kind, &Supply)>();
         q.iter(&job.world).filter(|(_, k, _)| **k == Kind::Material).map(|(n, _, s)| (n.name.clone(), n.path.clone(), s.clone())).collect()
     };
+    let crews = job.crew_rates();
     let w = &job.world;
     // How deep each element sits. The tree was checked on load; the step limit is only
     // so that a world built wrongly in code cannot hang a view.
@@ -250,12 +251,21 @@ pub fn elements(job: &mut Job) -> Vec<ElementRows> {
                     // Its price is the material's, in the price list (call 384).
                     rows.push(Row { path: p.clone(), label: format!("made of: {}", line.description), text: m.clone(), status: Status::Known, basis: "its price is the material's, in the price list".into(), note: String::new(), derived: false, number: None, unit: String::new() });
                 } else if !line.of_material {
-                    rows.push(entered(p, &format!("unit cost: {}", line.description), &line.unit_cost, |x| rate(*x)));
+                    if let Some(trade) = &line.crew {
+                        rows.push(Row { path: p.clone(), label: format!("trade: {}", line.description), text: trade.clone(), status: Status::Known, basis: "its rate is that crew's, unless the line has its own".into(), note: String::new(), derived: false, number: None, unit: String::new() });
+                    }
+                    // A labor line with no rate of its own is at its crew's (call 464 part B).
+                    rows.push(entered(p, &format!("unit cost: {}", line.description), crews.price_for(line).as_ref().unwrap_or(&line.unit_cost), |x| rate(*x)));
                 }
             }
         }
         if let Some(m) = w.get::<MadeOf>(e) {
             rows.push(entered(p, "material", &m.0, |s| s.clone()));
+        }
+        if let Some(rates) = w.get::<crate::crews::CrewRates>(e) {
+            for (trade, v) in &rates.0 {
+                rows.push(entered(p, &format!("crew rate: {trade}"), v, |x| rate(*x)));
+            }
         }
         if let Some(supply) = w.get::<Supply>(e) {
             if let Some(o) = &supply.order {
@@ -354,6 +364,9 @@ pub fn elements(job: &mut Job) -> Vec<ElementRows> {
                     // production rate: "ordered by the hr" is how a sheet is bought.
                     let what = if o.unit == HOURS { "production rate".to_string() } else { format!("ordered by the {}", o.unit) };
                     extra.push(format!("{what}: {}", stated(o.factor.status, o.factor.value.map(|x| format!("{} {}", factor(x), o.factor.unit)).unwrap_or_default())));
+                }
+                if let Some(trade) = &line.crew {
+                    extra.push(format!("trade: {trade}"));
                 }
                 extra.push(format!("price: {}", stated(line.unit_cost.status, line.unit_cost.value.map(|x| format!("{} {}", num(x), line.unit_cost.unit)).unwrap_or_default())));
                 notes.push(format!("line: {} = {}   ({})", line.description, words(&line.quantity), extra.join("; ")));
@@ -1730,6 +1743,12 @@ pub struct SheetLine {
     /// The price it is extended at: its own, or its material's. None when its material
     /// cannot be found.
     pub unit_cost: Option<Val<f64>>,
+    /// The trade whose crew does it, for a labor line in hours: the one it names, else its division's (call 464 part B).
+    pub trade: Option<String>,
+    /// The line names that trade itself: it is another than its division's.
+    pub names_trade: bool,
+    /// A labor line at a rate of its own, and not its crew's.
+    pub own_rate: bool,
     /// What it comes to.
     pub amount: Derived,
     /// What it comes to at each supplier's price, when it is made of a material.
@@ -1988,7 +2007,7 @@ impl Estimate {
     }
 }
 
-fn total_of(parts: &[(String, &Derived)]) -> MoneyTotal {
+pub(crate) fn total_of(parts: &[(String, &Derived)]) -> MoneyTotal {
     let included: Vec<&Derived> = parts.iter().map(|(_, d)| *d).filter(|d| d.value.is_some()).collect();
     let cents = crate::lines::cents;
     finish_total(MoneyTotal {
@@ -2096,6 +2115,7 @@ pub fn estimate(job: &mut Job) -> Estimate {
     let allowance_on: Vec<(String, String, Derived)> = standing.into_iter().filter(PricedElement::allowance_in_the_price).filter_map(|e| e.allowance.map(|a| (e.path, e.name, a))).collect();
     let order = job.order.clone();
     let root = job.root();
+    let crews = job.crew_rates();
     let w = &job.world;
     // The job's materials, to show the price a line made of one is extended at.
     let mut materials: Vec<(String, String, Supply)> = Vec::new();
@@ -2163,8 +2183,11 @@ pub fn estimate(job: &mut Job) -> Estimate {
                 unit_cost: match &named {
                     Some((_, found)) => found.as_ref().map(|s| s.price.clone()),
                     None if line.of_material => supply.as_ref().map(|s| s.price.clone()),
-                    None => Some(line.unit_cost.clone()),
+                    None => Some(crews.price_for(line).unwrap_or_else(|| line.unit_cost.clone())),
                 },
+                trade: crate::crews::trade_of(line),
+                names_trade: line.crew.is_some(),
+                own_rate: crate::crews::is_crews(line) && line.unit_cost.value.is_some(),
                 amount,
                 quotes: f.quotes.clone(),
                 stretch_out: line.stretch_out.clone(),

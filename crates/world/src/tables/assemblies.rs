@@ -130,7 +130,11 @@ pub(super) fn is_yes(cell: &str) -> bool {
 /// that the table alone brings the material back.
 pub(super) fn line_out(l: &crate::components::CostLine, material: Option<&Supply>) -> Vec<String> {
     let said = |s: Status| status_said(s).to_string();
-    let mut row = vec![l.description.clone(), l.class.map(|c| c.title().to_string()).unwrap_or_default(), l.quantity.clone()];
+    let mut row = vec![l.description.clone(), l.class.map(|c| match &l.crew {
+        // A line that names a trade other than its division's says it beside its cost type: "Labor, Painter" (call 464 part B).
+        Some(trade) => format!("{}, {trade}", c.title()),
+        None => c.title().to_string(),
+    }).unwrap_or_default(), l.quantity.clone()];
     match &l.stretch_out {
         Some(v) => row.extend([length_out(v), said(v.status), v.source.clone()]),
         None => row.extend([String::new(), String::new(), String::new()]),
@@ -177,9 +181,19 @@ pub(super) fn line_in(cells: &[String], written: Written) -> Result<(crate::comp
         Ok((status, cell(i + 1).to_string()))
     };
     let description = cell(0).to_string();
-    let class = match cell(1) {
+    // "Labor, Painter": the cost type, and the trade whose crew does it (call 464 part B).
+    let (class_cell, crew) = match cell(1).split_once(',') {
+        Some((class, trade)) => (class.trim(), Some(trade.trim())),
+        None => (cell(1), None),
+    };
+    let class = match class_cell {
         "" => None,
         text => Some(Class::ALL.into_iter().find(|c| c.title().eq_ignore_ascii_case(text)).map(Ok).unwrap_or_else(|| Class::parse(text))?),
+    };
+    let crew = match crew {
+        Some(_) if class != Some(Class::Labor) => return Err(format!("its cost type is {:?}: a trade goes beside Labor, and nothing else has a crew", cell(1))),
+        Some(trade) => Some(crate::crews::trade_name(trade)?),
+        None => None,
     };
     let stretch_out = if cell(3).is_empty() && cell(4).is_empty() {
         None
@@ -234,7 +248,7 @@ pub(super) fn line_in(cells: &[String], written: Written) -> Result<(crate::comp
     }
     let of_material = is_yes(cell(17));
     let Some(name) = made_of else {
-        return Ok((CostLine { description, quantity: cell(2).to_string(), stretch_out, inputs, waste, order, unit_cost, class, division, off: is_yes(cell(18)), of_material, made_of: None }, None));
+        return Ok((CostLine { description, quantity: cell(2).to_string(), stretch_out, inputs, waste, order, unit_cost, class, division, off: is_yes(cell(18)), of_material, made_of: None, crew }, None));
     };
     if of_material {
         return Err(format!("it is made of {name:?} and also of the element's material; a line is made of one or the other"));
@@ -243,7 +257,7 @@ pub(super) fn line_in(cells: &[String], written: Written) -> Result<(crate::comp
         return Err(format!("it is made of {name:?}, and does not say what {name:?} is bought by: give its unit cost, like $?/sheet where there is no price yet"));
     }
     let supply = Supply { order, price: unit_cost, quotes: BTreeMap::new() };
-    let line = CostLine { description, quantity: cell(2).to_string(), stretch_out, inputs, waste, order: None, unit_cost: CostLine::no_price_of_its_own(), class, division, off: is_yes(cell(18)), of_material, made_of: Some(name.clone()) };
+    let line = CostLine { description, quantity: cell(2).to_string(), stretch_out, inputs, waste, order: None, unit_cost: CostLine::no_price_of_its_own(), class, division, off: is_yes(cell(18)), of_material, made_of: Some(name.clone()), crew };
     Ok((line, Some((name, supply))))
 }
 

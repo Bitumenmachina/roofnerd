@@ -296,6 +296,14 @@ fn follow_line(kind: Kind, t: &mut CostLine, old: &CostLine, new: &CostLine) -> 
             kept.push(format!("division, {}", t.division.map(|d| d.title()).unwrap_or("none")));
         }
     }
+    // Whose crew does a labor line (call 464 part B) follows as its division does.
+    if old.crew != new.crew && t.crew != new.crew {
+        if t.crew == old.crew {
+            t.crew = new.crew.clone();
+        } else {
+            kept.push(format!("trade, {}", t.crew.as_deref().unwrap_or("its division's")));
+        }
+    }
     // (Of two ways, on or off: what the assembly turned and the thing does not have so is as the assembly had it.)
     if old.off != new.off {
         t.off = new.off;

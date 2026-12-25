@@ -577,12 +577,16 @@ pub struct CostLine {
     /// stay the line's. Never with `of_material`. Saved only where it is said, so a job saved before reads as it was.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub made_of: Option<String>,
+    /// The trade whose crew does it, where that is not its division's own (call 464 part B): a Labor line with no rate of
+    /// its own is priced at that trade's rate (`crews`). Only a Labor line in hours names one. Saved only where it is said.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub crew: Option<String>,
 }
 
 impl CostLine {
     /// A line priced by one measure and nothing else.
     pub fn of(description: &str, quantity: &str, unit_cost: Val<f64>) -> CostLine {
-        CostLine { description: description.into(), quantity: quantity.into(), stretch_out: None, inputs: BTreeMap::new(), waste: None, order: None, unit_cost, class: None, division: None, off: false, of_material: false, made_of: None }
+        CostLine { description: description.into(), quantity: quantity.into(), stretch_out: None, inputs: BTreeMap::new(), waste: None, order: None, unit_cost, class: None, division: None, off: false, of_material: false, made_of: None, crew: None }
     }
     /// A line made of the element's material: ordered and priced as the material is.
     pub fn of_material(description: &str, quantity: &str) -> CostLine {

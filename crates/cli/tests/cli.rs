@@ -249,9 +249,11 @@ fn an_assembly_is_changed_for_another_and_what_they_share_keeps_its_price() {
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
-/// Call 92: a starter assembly's labor comes with no production rate and no wage, says
+/// Call 92: a starter assembly's labor with no production rate and no wage says
 /// so, and has hours and dollars once both are typed. A 20 ft wall 9 ft tall has 180 SF
-/// of face: at 30 SF/hr, 6 hr; at $60.00, $360.00.
+/// of face: at 30 SF/hr, 6 hr; at $60.00, $360.00. Since contract 464L the starter's own
+/// comes at 30 SF/hr, Assumed, so its hours are there from the start and only its price
+/// is not; the rest is held on the line with that rate taken off.
 #[test]
 fn a_starter_assemblys_labor_has_no_hours_until_its_production_rate_is_typed() {
     let dir = folder("labor");
@@ -265,6 +267,9 @@ fn a_starter_assemblys_labor_has_no_hours_until_its_production_rate_is_typed() {
     // (call 410 point 5 (b), contract 410B): nine; the finisher's compound, tape and screws and the primer (contract 410C):
     // thirteen.
     assert!(ok && said.contains("has gained 13 cost lines") && said.contains("Frame the partition"), "{said}");
+    let said = run(&dir, &["estimate", "j.json"]).1;
+    assert!(said.contains("~6.0000 hr") && said.contains("\"Frame the partition\": the line has no price (no price entered)"), "{said}");
+    assert!(run(&dir, &["set", "j.json", "wall-0004", "order", "unknown", "--line", "Frame the partition", "--status", "Unknown", "--source", "no production rate entered"]).0);
     let said = run(&dir, &["estimate", "j.json"]).1;
     assert!(said.contains("\"Frame the partition\": the line has no production rate (no production rate entered) and no price (no price entered)"), "{said}");
     let assumed = ["--status", "Assumed", "--source", "made-up crew"];

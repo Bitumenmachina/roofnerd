@@ -21,12 +21,16 @@ fn find<'a>(rows: &'a [std::collections::BTreeMap<String, String>], line: &str) 
     rows.iter().filter(|r| r["Line"] == line).collect()
 }
 
-/// A labor row of the starter: by the hour, no production rate, no wage.
+/// A labor row of the starter: by the hour and no wage; its production rate Assumed, from a page of a published guide
+/// (contract 464L), or, where no guide gave one, none, and said.
 fn is_labor_row(r: &std::collections::BTreeMap<String, String>, quantity: &str, per: &str, division: &str) {
     let cells = |k: &str| r[k].as_str();
+    let from = cells("Ordered at: where from");
+    let (sure, from_as) = if per.starts_with("unknown") { ("Unknown", "no production rate entered") } else { ("Assumed", from) };
+    assert!(per.starts_with("unknown") || (from.starts_with("starter, to be confirmed: ") && from.contains(", p. ")), "{:?}: {from}", r["Line"]);
     assert_eq!(
         (cells("Cost type"), cells("Quantity"), cells("Ordered by"), cells("Ordered at"), cells("Whole ones only"), cells("Ordered at: how sure"), cells("Ordered at: where from"), cells("Unit cost"), cells("Unit cost: how sure"), cells("Division"), cells("Made of")),
-        ("Labor", quantity, "hr", per, "no", "Unknown", "no production rate entered", "$?/hr", "Unknown", division, ""),
+        ("Labor", quantity, "hr", per, "no", sure, from_as, "$?/hr", "Unknown", division, ""),
         "{:?}",
         r["Line"]
     );
@@ -45,18 +49,18 @@ fn the_outside_walls_name_the_board_by_its_face_and_carry_three_labor_rows() {
         assert_eq!(board.len(), 1, "{a}");
         let b = board[0];
         assert_eq!((b["Cost type"].as_str(), b["Quantity"].as_str(), b["Waste %"].as_str(), b["Ordered by"].as_str(), b["Ordered at"].as_str(), b["Whole ones only"].as_str(), b["Made of"].as_str(), b["Division"].as_str()), ("Material", "net_area", "10", "sheet", "32 SF/sheet", "no", "Gypsum board", "9"), "{a}");
-        for (line, division) in [("Insulate the wall", "7"), ("Hang and finish the board", "9"), ("Paint the inside face", "9")] {
+        for (line, per, division) in [("Insulate the wall", "83 SF/hr", "7"), ("Hang and finish the board", "21 SF/hr", "9"), ("Paint the inside face", "67 SF/hr", "9")] {
             let l = find(&r, line);
             assert_eq!(l.len(), 1, "{a}: {line}");
-            is_labor_row(l[0], "net_area", "unknown SF/hr", division);
+            is_labor_row(l[0], "net_area", per, division);
         }
     }
     for a in ["Interior partition, 2x4", "Interior partition, 2x6"] {
         let r = rows_of(&rows, a);
-        for line in ["Hang and finish the board", "Paint both sides"] {
+        for (line, per) in [("Hang and finish the board", "21 SF/hr"), ("Paint both sides", "67 SF/hr")] {
             let l = find(&r, line);
             assert_eq!(l.len(), 1, "{a}: {line}");
-            is_labor_row(l[0], "2 * net_area", "unknown SF/hr", "9");
+            is_labor_row(l[0], "2 * net_area", per, "9");
         }
     }
 }
@@ -86,16 +90,16 @@ fn a_rooms_ceiling_is_board_and_paint_and_the_work_of_each_and_its_floor_is_laid
         for k in ["Ordered by", "Ordered at", "Whole ones only", "Ordered at: how sure", "Ordered at: where from", "Waste %"] {
             assert_eq!(p[k], w[k], "{a}: {k}");
         }
-        for line in ["Hang and finish the ceiling", "Paint the ceiling"] {
+        for (line, per) in [("Hang and finish the ceiling", "16 SF/hr"), ("Paint the ceiling", "67 SF/hr")] {
             let l = find(&r, line);
             assert_eq!(l.len(), 1, "{a}: {line}");
-            is_labor_row(l[0], "floor_area", "unknown SF/hr", "9");
+            is_labor_row(l[0], "floor_area", per, "9");
         }
         let flooring: Vec<_> = r.iter().filter(|x| x["Cost type"] == "Material" && x["Line"].ends_with(" flooring")).collect();
         assert_eq!(flooring.len(), 1, "{a}");
         let lay = find(&r, "Lay the flooring");
         assert_eq!(lay.len(), 1, "{a}");
-        is_labor_row(lay[0], "floor_area", "unknown SF/hr", &flooring[0]["Division"]);
+        is_labor_row(lay[0], "floor_area", if matches!(a, "Room, hardwood floor" | "Kitchen") { "31 SF/hr" } else { "6 SF/hr" }, &flooring[0]["Division"]);
     }
     let kitchen = rows_of(&rows, "Kitchen");
     let set = find(&kitchen, "Set the cabinets and tops");

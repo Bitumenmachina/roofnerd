@@ -112,7 +112,7 @@ sum "$T/est1.csv" "Wall sheathing" "25.00" none
 YARD="$(grep "^Wall sheathing," "$T/yard1.csv" || true)"
 [ "$YARD" = "Wall sheathing,25,sheet,Assumed,," ] || { echo "FAIL: the yard's sheet says of the wall sheathing: $YARD"; exit 1; }
 echo "    the yard's sheet: $YARD"
-echo "  the hanging of the siding is hours, with no production rate yet, so its quantity is read on the west wall itself (144 + 40 = 184 SF):"
+echo "  the hanging of the siding is in hours on the sheet, so its quantity is read on the west wall itself (144 + 40 = 184 SF):"
 "$P" show "$J" "$WEST" > "$T/show-west2.txt"
 HANG="$(grep -E "quantity: Hang the siding +184 SF" "$T/show-west2.txt" || true)"
 [ -n "$HANG" ] || { echo "FAIL: the west wall's hanging of the siding is not 184 SF"; grep "Hang the siding" "$T/show-west2.txt"; exit 1; }

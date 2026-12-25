@@ -117,18 +117,19 @@ of() { awk -F'|' -v a="$1" '$1 == a {print $8 "|" $9 "|" $10 "|" $14 "|" $17 "|"
 NROWS="$(( $(grep -c . <<<"$LIB") - 1 ))"
 # 241 at contract 410B; 291 with contract 410C's fifty (demos/starterrows.md, round 3); 298 with contract 410D's seven (round 4).
 [ "$NROWS" = 298 ] || OK=no
-LABOR_SF="Labor|net_area||hr|unknown SF/hr|no|Unknown|no production rate entered|\$?/hr"
+# One labor row of the rows given: line, quantity, production rate, division. Its rate is Assumed, from a page of a guide it
+# names (contract 464L; until then "unknown SF/hr", Unknown, "no production rate entered").
+labor_row() { [ "$(awk -F'|' -v l="$2" -v q="$3" -v at="$4" -v d="$5" '$1 == l && $2 == "Labor" && $3 == q && $4 == "" && $5 == "hr" && $6 == at && $7 == "no" && $8 == "Assumed" && index($9, "starter, to be confirmed: ") == 1 && index($9, ", p. ") && $10 == "$?/hr" && $11 == d && $12 == ""' <<<"$1" | grep -c .)" = 1 ]; }
 for a in "Exterior wall, 2x6, lap siding" "Exterior wall, 2x6, lap siding over a stone wainscot" "Exterior wall, 2x6, brick veneer" "Exterior wall, 2x6, stucco"; do
   R="$(of "$a")"
   [ "$(grep -c '^Gypsum board, inside face|Material|net_area|10|sheet|32 SF/sheet|no|Known|' <<<"$R")" = 1 ] || OK=no
   [ "$(grep -c '^Gypsum board, hung and finished|' <<<"$R")" = 0 ] || OK=no
-  for l in "Insulate the wall|$LABOR_SF|7|" "Hang and finish the board|$LABOR_SF|9|" "Paint the inside face|$LABOR_SF|9|"; do [ "$(grep -cxF "$l" <<<"$R")" = 1 ] || OK=no; done
+  labor_row "$R" "Insulate the wall" net_area "83 SF/hr" 7 && labor_row "$R" "Hang and finish the board" net_area "21 SF/hr" 9 && labor_row "$R" "Paint the inside face" net_area "67 SF/hr" 9 || OK=no
 done
 for a in "Interior partition, 2x4" "Interior partition, 2x6"; do
   R="$(of "$a")"
-  for l in "Hang and finish the board|${LABOR_SF/net_area/2 * net_area}|9|" "Paint both sides|${LABOR_SF/net_area/2 * net_area}|9|"; do [ "$(grep -cxF "$l" <<<"$R")" = 1 ] || OK=no; done
+  labor_row "$R" "Hang and finish the board" "2 * net_area" "21 SF/hr" 9 && labor_row "$R" "Paint both sides" "2 * net_area" "67 SF/hr" 9 || OK=no
 done
-LABOR_FL="Labor|floor_area||hr|unknown SF/hr|no|Unknown|no production rate entered|\$?/hr"
 CEIL=0
 for a in "Room, hardwood floor" "Bath, tile floor" "Kitchen" "Laundry or utility room"; do
   R="$(of "$a")"
@@ -138,9 +139,10 @@ for a in "Room, hardwood floor" "Bath, tile floor" "Kitchen" "Laundry or utility
   [ "$(cut -d'|' -f1-8 <<<"$PN")|$(cut -d'|' -f10- <<<"$PN")" = 'Ceiling paint, two coats|Material|floor_area||gal|200 SF/gal|no|Assumed|$?/gal|9|Paint' ] || OK=no
   # The ceiling's paint is ordered at the walls' coverage, from the same sheet (r7 holds one order for Paint).
   [ "$(has "$(cut -d'|' -f9 <<<"$PN")" "Benjamin Moore")" = yes ] || OK=no
-  for l in "Hang and finish the ceiling|$LABOR_FL|9|" "Paint the ceiling|$LABOR_FL|9|"; do [ "$(grep -cxF "$l" <<<"$R")" = 1 ] || OK=no; done
+  labor_row "$R" "Hang and finish the ceiling" floor_area "16 SF/hr" 9 && labor_row "$R" "Paint the ceiling" floor_area "67 SF/hr" 9 || OK=no
   FD="$(grep -E '^(Hardwood|Tile) flooring\|Material\|' <<<"$R" | cut -d'|' -f11)"
-  [ -n "$FD" ] && [ "$(grep -cxF "Lay the flooring|$LABOR_FL|$FD|" <<<"$R")" = 1 ] || OK=no
+  case "$a" in "Room, hardwood floor"|Kitchen) LAY="31 SF/hr" ;; *) LAY="6 SF/hr" ;; esac
+  [ -n "$FD" ] && labor_row "$R" "Lay the flooring" floor_area "$LAY" "$FD" || OK=no
   CEIL=$((CEIL + $(grep -c '^Ceiling board|' <<<"$R")))
   SAID="$SAID $a: $(cut -d'|' -f1 <<<"$R" | paste -sd',');"
 done
@@ -196,8 +198,8 @@ OK=yes
 CU="$(of "Ceiling under a roof")"; RE="$(of "Roof edges and flashing")"
 CUW='Ceiling joists, 2x8 at 16 in|Material|joists|||||||$?/EA|6|Joist, 2x8
 Attic insulation, blown, R-49|Material|plan_area||bag|39.9 SF/bag|no|Assumed|Owens Corning, AttiCat PINK Blown-In Insulation product page, its coverage chart at R-49: 25 bags to 1,000 SF, 17 in settled, 39.9 SF the most one bag covers; the product bought decides|$?/bag|7|Attic insulation, blown
-Frame the ceiling|Labor|plan_area||hr|unknown SF/hr|no|Unknown|no production rate entered|$?/hr|6|
-Blow the attic|Labor|plan_area||hr|unknown SF/hr|no|Unknown|no production rate entered|$?/hr|7|'
+Frame the ceiling|Labor|plan_area||hr|40 SF/hr|no|Assumed|starter, to be confirmed: US Army FM 5-412, Project Management (1994), table 9-1, p. 9-3: ceiling joists 25 man-hours to 1,000 bd ft, a 2x8 at 16 in being 1 bd ft/SF|$?/hr|6|
+Blow the attic|Labor|plan_area||hr|62 SF/hr|no|Assumed|starter, to be confirmed: US Army FM 5-412, Project Management (1994), table 9-3, p. 9-4: loose rock wool 16 man-hours to 1,000 SF|$?/hr|7|'
 [ "$CU" = "$CUW" ] || OK=no
 # The drip edge and the ice barrier as the whole shingle roof has them, cell for cell after the assembly's own cells.
 cells() { awk -F'|' -v a="$1" -v l="$2" '$1 == a && $8 == l {for (i = 8; i <= NF; i++) printf "%s|", $i; print ""}' <<<"$LIB"; }

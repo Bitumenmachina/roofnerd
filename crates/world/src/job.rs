@@ -75,6 +75,8 @@ pub struct Changed {
     pub took: Vec<crate::entered::Took>,
     pub rewritten: Vec<Rewritten>,
     pub left: Vec<Left>,
+    /// Each shared line whose crew is now another trade's, by the new assembly: said, since its rate is that crew's (call 464 part B).
+    pub trades: Vec<String>,
 }
 
 pub struct Job {
@@ -710,7 +712,7 @@ impl Job {
         self.edit_line(path, line, "switch", |l| l.off = off)
     }
 
-    fn edit_line(&mut self, path: &str, line: Option<&str>, what: &str, edit: impl FnOnce(&mut CostLine)) -> Result<(), String> {
+    pub(crate) fn edit_line(&mut self, path: &str, line: Option<&str>, what: &str, edit: impl FnOnce(&mut CostLine)) -> Result<(), String> {
         let e = self.find(path).ok_or_else(|| format!("no element {path}"))?;
         let kind = *self.world.get::<Kind>(e).ok_or_else(|| format!("{path} has no kind"))?;
         let mut new = self.world.get::<Cost>(e).cloned().ok_or_else(|| format!("{path} has no cost line to set a {what} on"))?;
@@ -1219,8 +1221,15 @@ impl Job {
         };
         let (mut rewritten, mut left) = (Vec::new(), Vec::new());
         let mut probes: Vec<(bool, usize, CostLine)> = Vec::new();
+        let mut trades = Vec::new();
         for line in cost.lines.iter_mut() {
             let Some(nl) = new.2.cost.lines.iter().find(|n| n.description == line.description) else { continue };
+            // Its trade is the new assembly's where it is still as the old one wrote it; one a person named stays.
+            let was_theirs = old.and_then(|r| r.2.cost.lines.iter().find(|o| o.description == line.description)).is_some_and(|o| o.crew == line.crew);
+            if was_theirs && nl.crew != line.crew && crate::crews::is_crews(line) {
+                line.crew = nl.crew.clone();
+                trades.push(format!("{}: now the {} crew's", line.description, crate::crews::trade_of(line).unwrap_or_else(|| "division's own".into())));
+            }
             let reads_the_same = |a: &CostLine, b: &CostLine| a.quantity == b.quantity && same_entries(&a.inputs, &b.inputs) && same_stretch(&a.stretch_out, &b.stretch_out);
             // Nothing to say where the new assembly writes it as the line is.
             let would_change = line.quantity != nl.quantity || nl.inputs.iter().any(|(k, v)| !line.inputs.get(k).is_some_and(|h| h.value == v.value && h.unit == v.unit)) || !same_stretch(&line.stretch_out, &nl.stretch_out);
@@ -1298,7 +1307,7 @@ impl Job {
         }
         self.world.entity_mut(e).insert((cost, assigned));
         self.derive();
-        Ok(Changed { added, taken, took, rewritten, left })
+        Ok(Changed { added, taken, took, rewritten, left, trades })
     }
 
     /// A line that is on, or has just come off, a thing: what a person entered on it, against the line as the thing's assembly

@@ -223,10 +223,16 @@ starter set, 47 assemblies and 298 lines for a house's footings, walls, floors, 
 roofs, doors, windows, beams and posts, runs and what is set down, with a line in
 every one of the sixteen divisions and **no prices**: those are yours. Sixty-one of
 its lines are labor (framing a wall, hanging siding, insulating, hanging and finishing
-board, painting, laying a floor, setting a window), each with
-**no production rate and no wage**: on the sheet such a line reads
-"Rate not entered"; click that and type how fast your crew does it (`40 SF/hr`, or
-`0.5 hr/EA`), then its price by the hour.
+board, painting, laying a floor, setting a window), each with **no wage**. Fifty-six
+carry how fast the work goes, by one worker's hour, Assumed, from a page of a published
+guide that the line names: a place to start, to be put right by your own. Five have no
+rate a guide gave, and on the sheet such a line reads "Rate not entered"; click that and
+type how fast your crew does it (`40 SF/hr`, or `0.5 hr/EA`).
+
+What an hour costs is entered once a trade, not once a line: `buildos crew` with the
+trade and its rate prices every labor line of that trade, and `buildos crew job.json`
+lists the trades with their hours and dollars. A price typed on a line stands over its
+crew's. A price list with a row by the hour ("Carpenter, hr, $55.00") sets the crew's rate.
 
 In the window: under **Import**, click **Sample assemblies**. Click a wall, then
 **Assembly**, and pick one from the list. Its lines are on the sheet's Estimate tab,
@@ -244,6 +250,9 @@ The line has no price until you type one on the sheet.
     cargo run -p buildos -- import assemblies job.json starter     # the starter set
     cargo run -p buildos -- apply job.json wall-0004 "Exterior wall, 2x6, lap siding" --source "the plans"
     cargo run -p buildos -- apply job.json wall-0004 "Exterior wall, 2x6, brick veneer" --source "the plans" --change
+    cargo run -p buildos -- crew job.json 6 '$55/hr' --status Assumed --source "my shop"    # what a carpenter's hour costs
+    cargo run -p buildos -- trade job.json wall-0004 "Painter" --line "Paint the inside face" # a line that is another trade's than its division's
+    cargo run -p buildos -- export crew-rates job.json rates.csv   # every trade's rate, to fill in and bring back
     cargo run -p buildos -- estimate job.json                      # the sheet, the recap, and the cost by division
 
 ### Allowances

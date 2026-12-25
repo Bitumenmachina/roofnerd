@@ -29,6 +29,7 @@ pub mod carries;
 pub mod check;
 pub mod components;
 pub mod copyback;
+pub mod crews;
 pub mod database;
 pub mod derive;
 pub mod editing;

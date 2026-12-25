@@ -24,6 +24,7 @@ pub enum Kind {
     Shapes,
     Connections,
     CabinetRules,
+    CrewRates,
     PriceList,
     PriorEstimate,
     /// A job of this program: opened, not brought in.
@@ -47,6 +48,7 @@ impl Kind {
             Kind::Shapes => "shapes",
             Kind::Connections => "connections",
             Kind::CabinetRules => "cabinet rules",
+            Kind::CrewRates => "crew rates",
             Kind::PriceList => "a price list",
             Kind::PriorEstimate => "a prior estimate",
             Kind::Job => "a job",
@@ -68,6 +70,7 @@ impl Kind {
             Kind::Shapes => "shapes",
             Kind::Connections => "connections",
             Kind::CabinetRules => "cabinet-rules",
+            Kind::CrewRates => "crew-rates",
             Kind::PriceList => "prices",
             Kind::PriorEstimate => "prior",
             Kind::MeasuredMarks => "marks",
@@ -77,7 +80,7 @@ impl Kind {
 
     /// The kind an `import` word names.
     pub fn from_import_word(word: &str) -> Option<Kind> {
-        [Kind::MakerSheet, Kind::Scan, Kind::DesignersModel, Kind::MakersModel, Kind::FieldSheet, Kind::MyDatabase, Kind::Assemblies, Kind::Items, Kind::Shapes, Kind::Connections, Kind::CabinetRules, Kind::PriceList, Kind::PriorEstimate, Kind::MeasuredMarks]
+        [Kind::MakerSheet, Kind::Scan, Kind::DesignersModel, Kind::MakersModel, Kind::FieldSheet, Kind::MyDatabase, Kind::Assemblies, Kind::Items, Kind::Shapes, Kind::Connections, Kind::CabinetRules, Kind::CrewRates, Kind::PriceList, Kind::PriorEstimate, Kind::MeasuredMarks]
             .into_iter()
             .find(|k| k.import_word() == Some(word))
     }
@@ -238,7 +241,7 @@ fn ifc_answers(bytes: &[u8]) -> Result<Answers, String> {
 }
 
 /// The answers for a table, by each table's own reader. A particular table whose reader finds every heading it needs is said alone, the
-/// first of them in this order: a field sheet, assemblies, items, shapes, connections, cabinet rules. A price list and a prior estimate
+/// first of them in this order: a field sheet, assemblies, items, shapes, connections, cabinet rules, crew rates. A price list and a prior estimate
 /// are said only where there is no particular table (a prior estimate first where there is a quantity or an amount column). A workbook
 /// with two or more tabs named as the program's tables is my database. Everything the readers take is in `taken_by`.
 fn table_answers(bytes: &[u8], workbook: bool) -> Result<Answers, String> {
@@ -274,6 +277,7 @@ fn table_answers(bytes: &[u8], workbook: bool) -> Result<Answers, String> {
         (tables::shapes_headings(rows), Kind::Shapes),
         (tables::connections_headings(rows), Kind::Connections),
         (tables::cabinet_rules_headings(rows), Kind::CabinetRules),
+        (tables::crew_rates_headings(rows), Kind::CrewRates),
     ]
     .into_iter()
     .filter(|(yes, _)| *yes)

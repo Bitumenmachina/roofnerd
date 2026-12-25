@@ -507,6 +507,12 @@ pub fn cost(path: &str, kind: Kind, c: &Cost) -> Result<(), String> {
                 _ => {}
             }
         }
+        if let Some(trade) = &line.crew {
+            if !crate::crews::is_crews(line) {
+                return Err(format!("{what}: names a trade ({trade}), and only a Labor line in hours has a crew"));
+            }
+            crate::crews::trade_name(trade).map_err(|why| format!("{what}: {why}"))?;
+        }
         if line.off && line.class != Some(Class::Labor) {
             return Err(format!("{what}: is switched off, and only a Labor line can be"));
         }

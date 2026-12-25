@@ -120,7 +120,9 @@ Written before the rows. The sample house's figures for these rows are worked by
   board, inside face", nothing else of it moved; three Labor rows by the hour at `unknown
   SF/hr`, Unknown, "no production rate entered", `$?/hr`: "Insulate the wall" (Division
   7), "Hang and finish the board" and "Paint the inside face" (Division 9), on
-  `net_area`. 4 x 3 = 12 rows.
+  `net_area`. 4 x 3 = 12 rows. (Since contract 464L a labor row carries a production rate, Assumed, from a page of a
+  guide it names, here and below: 83, 21 and 67 SF/hr; the board and paint of a partition the same; a ceiling 16 and
+  67; hardwood laid 31, tile 6. `demos/crew.md` has the table.)
 - Each of the two partitions: "Hang and finish the board" and "Paint both sides", the same
   way, on `2 * net_area`, Division 9. 2 x 2 = 4 rows.
 - The four rooms that had "Ceiling, gypsum board and paint" ("Room, hardwood floor", "Bath,
@@ -201,7 +203,8 @@ this job.
 - "Ceiling under a roof" (goes on a floor), 4 rows: "Ceiling joists, 2x8 at 16 in", Material, `joists`, `$?/EA`,
   Division 6, made of "Joist, 2x8"; "Attic insulation, blown, R-49", Material, `plan_area`, by the bag at 39.9 SF/bag, not
   whole, Assumed (Owens Corning's AttiCat PINK page, its coverage chart at R-49), Division 7, made of "Attic insulation,
-  blown"; "Frame the ceiling" (Division 6) and "Blow the attic" (Division 7), Labor, `plan_area`, hr, `unknown SF/hr`.
+  blown"; "Frame the ceiling" (Division 6) and "Blow the attic" (Division 7), Labor, `plan_area`, hr, `unknown SF/hr`
+  (40 and 62 SF/hr since contract 464L).
   No subfloor, no rim.
 - "Roof edges and flashing" (goes on a whole roof), 3 rows: "Drip edge" and "Ice barrier, eaves and valleys" cell for
   cell as "Asphalt shingle roof, whole roof" has them (one material is bought one way: the drip edge by the 9.8333 LF

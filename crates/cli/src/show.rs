@@ -28,7 +28,7 @@ pub(super) fn show(job: &mut buildos_world::Job, report: &file::LoadReport) -> S
         for r in &el.rows {
             let eq = if r.derived { "=" } else { " " };
             // An assembly less a line reads so: "Kitchen without its line "Cabinets"" (call 167).
-            let mut less = if r.label == "condition" && !r.derived && !r.note.is_empty() { format!(" {}", r.note) } else { String::new() };
+            let mut less = if r.label == "condition" && !r.derived && !r.note.is_empty() { format!(" {}", r.note) } else { crews_said(r) };
             // An assembly that came by its type or its kind says so (call 363 point 6).
             if r.label == "condition" {
                 if let Some(by) = buildos_world::editing::priced_by_rule(job, &el.path) {
@@ -74,6 +74,11 @@ pub(super) fn show(job: &mut buildos_world::Job, report: &file::LoadReport) -> S
     out
 }
 
+/// A price that is not the line's own but its crew's rate says whose, and where it came from (call 464 part B).
+fn crews_said(r: &view::Row) -> String {
+    if r.label.starts_with("unit cost: ") && r.basis.contains(buildos_world::crews::CREWS_RATE) { format!("  ({})", r.basis) } else { String::new() }
+}
+
 /// One thing as `show` lists it, with its rows; a wall also says what stands on it and what
 /// it stands on (call 176).
 pub(super) fn show_one(job: &mut buildos_world::Job, thing: &str) -> Result<String, String> {
@@ -95,7 +100,7 @@ pub(super) fn show_one(job: &mut buildos_world::Job, thing: &str) -> Result<Stri
     }
     for r in &el.rows {
         let eq = if r.derived { "=" } else { " " };
-        let mut less = if r.label == "condition" && !r.derived && !r.note.is_empty() { format!(" {}", r.note) } else { String::new() };
+        let mut less = if r.label == "condition" && !r.derived && !r.note.is_empty() { format!(" {}", r.note) } else { crews_said(r) };
         if r.label == "condition" {
             if let Some(by) = buildos_world::editing::priced_by_rule(job, thing) {
                 less.push_str(&format!(" ({by})"));

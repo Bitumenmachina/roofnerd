@@ -22,6 +22,7 @@ pub const FIELDS: &[(&str, &str)] = &[
     ("off", "named where it is not as the assembly has it"),
     ("of_material", "named where it is not as the assembly has it"),
     ("made_of", "named where it is made of another material than the assembly's line"),
+    ("crew", "named where it is another trade than the assembly's line names"),
 ];
 
 /// A line taken off a thing: which, what was entered on it, and the figure and the amount it carried.
@@ -78,7 +79,7 @@ fn same_len(a: &Option<crate::value::Val<crate::units::Len>>, b: &Option<crate::
 /// the line holds is named. `figure` is the line's quantity as a figure with its unit ("7 EA"), where there is one.
 pub fn entered_on(line: &CostLine, assembly: Option<&CostLine>, figure: Option<&str>) -> Vec<String> {
     // Every field is named here, and none is left to a `..`: a field added to the line does not compile until it is.
-    let CostLine { description: _, quantity, stretch_out, inputs, waste, order, unit_cost, class, division, off, of_material, made_of } = line;
+    let CostLine { description: _, quantity, stretch_out, inputs, waste, order, unit_cost, class, division, off, of_material, made_of, crew } = line;
     let mut parts = Vec::new();
     let reads_so = match assembly {
         Some(a) => *quantity == a.quantity && same_len_map(inputs, &a.inputs) && same_len(stretch_out, &a.stretch_out),
@@ -137,6 +138,12 @@ pub fn entered_on(line: &CostLine, assembly: Option<&CostLine>, figure: Option<&
         }
     } else if assembly.is_some_and(|a| a.division.is_some()) {
         parts.push("its division taken away".to_string());
+    }
+    // The trade it names, where the assembly's line names another or none (call 464 part B).
+    match (crew, assembly.and_then(|a| a.crew.as_ref())) {
+        (Some(t), theirs) if theirs.is_none_or(|o| !crate::check::same_name(o, t)) => parts.push(format!("its trade, {t}")),
+        (None, Some(theirs)) => parts.push(format!("its trade, {theirs}, taken away")),
+        _ => {}
     }
     match assembly {
         Some(a) if a.off != *off => parts.push(if *off { "switched off".to_string() } else { "switched on".to_string() }),

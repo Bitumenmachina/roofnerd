@@ -409,6 +409,25 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
             }
             two_prices.entry(keyed[i].0.clone()).or_default().push((row_number(numbers, i), keyed[i].1));
         }
+        // The rows by the hour that name a trade are that crew's rate and no material (call 464 part B): each by its trade,
+        // and the rates its rows give, so that two that differ set neither.
+        let trades: Vec<String> = crate::crews::names(job);
+        let crew_of = |row: &[String]| -> Option<String> {
+            let mut unit = cols.cell(row, "unit").to_string();
+            if unit.is_empty() {
+                unit = price_cell(cols.cell(row, "price")).ok().and_then(|(_, u)| u).or_else(|| head_unit.clone()).unwrap_or_default();
+            }
+            let name = cols.cell(row, "material");
+            (crate::crews::by_the_hour(&unit) && !by_plain.contains_key(&check::plain_name(name))).then(|| crate::crews::read_trade(&trades, name)).flatten()
+        };
+        let mut crew_rows: std::collections::HashMap<String, Vec<(usize, Option<f64>)>> = std::collections::HashMap::new();
+        for (i, row) in rows.iter().enumerate().skip(cols.row + 1) {
+            if let Some(trade) = crew_of(row) {
+                let price = price_cell(cols.cell(row, "price")).ok().map(|(x, _)| x);
+                crew_rows.entry(trade).or_default().push((row_number(numbers, i), price));
+            }
+        }
+        let by_row: std::collections::HashMap<usize, String> = rows.iter().enumerate().skip(cols.row + 1).filter_map(|(i, row)| crew_of(row).map(|t| (i, t))).collect();
         two_prices.retain(|_, priced| priced.iter().any(|(_, p)| *p != priced[0].1));
         for (i, row) in rows.iter().enumerate().skip(cols.row + 1).filter(|(i, _)| !sized.rows.contains(i)) {
             let number = row_number(numbers, i);
@@ -506,7 +525,7 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
                     skip(format!("{name}: it does not say what it is bought by"));
                     continue;
                 }
-                (u, Some(other)) if !u.eq_ignore_ascii_case(&other) && list_unit(u) != list_unit(&other) => {
+                (u, Some(other)) if !u.eq_ignore_ascii_case(&other) && list_unit(u) != list_unit(&other) && !(crate::crews::by_the_hour(u) && crate::crews::by_the_hour(&other)) => {
                     // A count by the piece is the each here: $45/M on a row of pcs.
                     if units::price_by(1.0, &other, &list_unit(u)).is_none() {
                         skip(format!("{name}: it is bought by the {u} and priced by the {other}"));
@@ -543,6 +562,43 @@ fn prices_in_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]>
             let whose = whose.map(|w| suppliers.iter().find(|known| check::same_name(known, &w)).cloned().unwrap_or(w));
             // The material, by its name however it is typed.
             let plain = check::plain_name(name);
+            // A row by the hour is no material's: it is the rate of the crew it names (call 464 part B), and one that names
+            // no trade is refused.
+            if let Some(trade) = by_row.get(&i) {
+                if whose.is_some() {
+                    skip(format!("{name}: a crew's rate is the job's own, not a supplier's quote: bring it in without a supplier's name"));
+                    continue;
+                }
+                let all = &crew_rows[trade];
+                if all.iter().any(|(_, p)| *p != all[0].1) {
+                    let numbers: Vec<String> = all.iter().map(|(n, _)| n.to_string()).collect();
+                    let mut at: Vec<String> = Vec::new();
+                    for (_, p) in all {
+                        let said = p.map(|x| dollars(x, "hr")).unwrap_or_else(|| "no rate".into());
+                        if !at.contains(&said) {
+                            at.push(said);
+                        }
+                    }
+                    let many = match at.len() { 2 => "two".to_string(), 3 => "three".to_string(), n => n.to_string() };
+                    skip(format!("{name}: rows {} of this list give the {trade} crew {many} rates, {}; {} was used", numbers.join(" and "), at.join(" and "), if all.len() == 2 { "neither" } else { "none" }));
+                    continue;
+                }
+                match crew_priced(job, CrewRow { trade, price, status, source: &source, take_far: take_far || by_hand }) {
+                    Ok(CrewSet::Same) => out.same += 1,
+                    Ok(CrewSet::Held(why)) => out.held.push(why),
+                    Ok(CrewSet::Set { done, note, had_none: none }) => {
+                        out.done.push(done);
+                        out.notes.extend(note);
+                        had_none += usize::from(none);
+                    }
+                    Err(why) => skip(format!("{name}: {why}")),
+                }
+                continue;
+            }
+            if crate::crews::by_the_hour(&unit) && !by_plain.contains_key(&plain) {
+                skip(format!("{name}: a material is not bought by the hour, and it names no trade: a crew's rate is a row by its trade (Carpenter, or 9 Finishes)"));
+                continue;
+            }
             // A row that names no material and is the lines the yard's sheet quoted by their own words: its price is set
             // on each of them as the line's own (call 419, N3), where the list is the job's own prices. A yard's list
             // brought in under its name has nowhere to hold a quote of a line, and such a row is refused, as before (call
