@@ -718,6 +718,17 @@ the sheet's Clashes tab. Worked out from the job each time and never stored.
   where that can be worked out, and where.
 * **Through a wall or a floor**: a run or a fitting in a wall or a floor. Listed apart,
   with no depth: a hole to cut.
+* **Across a floor's joists** (call 462, E): a run in a floor whose lines name its joists,
+  crossing them, goes through each: a hole in each, counted. The joists are those the
+  count and the drawing lay (`frames::floor_joists`), hung from the floor's top; the way
+  they run not said, the short way is taken, Assumed. The hole is said against the
+  residential code's limits for a sawn joist (IRC R502.8.1). A run along them is laid in
+  the floor, no hole, and says so where it lies on a joist.
+* **In a door's way** (call 462, E): a fixture, equipment or a furnishing in a door's
+  opening, or in front of it within the door's own width of the wall's face, on either
+  side (no hand is held, call 118), floor to head. Listed apart; as sure as the thing
+  and the door's wall.
+* **Set against** (call 175): not a clash on any sheet, and no question to verify.
 * **Closer than a clearance** (a clearance clash): only when one is asked for, up to
   10 ft. Reported with how far apart.
 * **Never tested:** walls and floors against each other, wall against wall, floor
@@ -1089,7 +1100,8 @@ asks of the building (DECISIONS.md call 54):
 * **A clash that rests on anything not Known.** One that rests only on what is Known is
   a finding, and is on the clash list, not on this one. A run that passes through a
   wall or a floor (a hole to cut) and rests on anything not Known is a question too:
-  where the hole goes is still to verify.
+  where the hole goes is still to verify. A thing in a door's way that is not Known
+  is a question; a thing set against another is not (call 462, E).
 
 **The dollars riding on a thing** are the amounts of the estimate's live lines whose
 quantity is worked from a figure that rests on that thing (each worked-out figure names

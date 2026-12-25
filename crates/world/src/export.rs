@@ -963,8 +963,9 @@ pub fn lens_out_for(job: &mut Job, lens: Lens, division: Option<&str>, system: O
             let mut verify: Vec<Vec<Out>> = vec![vec![text(format!("{title}: to verify in the field"))], vec![], ["Riding on it", "What", "Level", "To do", "Lines"].iter().map(|h| text(*h)).collect()];
             for q in &list.questions {
                 let (what, to_do) = match &q.clash {
+                    Some(crate::vif::Between { joists: Some(said), other_name, .. }) => (format!("{} and {other_name}", q.name), format!("through the floor's joists, {said}: which way the joists run, and where it is, are still to verify")),
+                    Some(crate::vif::Between { door_way: Some(said), other_name, .. }) => (format!("{} and {other_name}", q.name), format!("in the door's way, {said}: measure either one")),
                     Some(c) if c.through => (format!("{} and {}", q.name, c.other_name), "one passes through the other: a hole to cut, and where is still to verify".to_string()),
-                    Some(c) if c.set_against => (format!("{} and {}", q.name, c.other_name), "set against the other, not in its way: where it stands is still to verify".to_string()),
                     Some(c) => (format!("{} and {}", q.name, c.other_name), format!("in the same space{}: measure either one", c.by.map(|by| format!(" by {:.2} in", by * 12.0 + 0.0)).unwrap_or_default())),
                     None => {
                         let named = |length: bool| q.values.iter().filter(|v| v.2 == length).map(|v| v.0.clone()).collect::<Vec<_>>().join(", ");

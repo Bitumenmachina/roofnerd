@@ -808,21 +808,46 @@ fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
     // A run laid in a floor or a wall along its length is no hole and no clash, and is said
     // apart (call 179, C5; the command line's "Laid in a floor or a wall").
     let laid = found.laid_in();
-    if hard.is_empty() && holes.is_empty() {
+    // What is in a door's way, listed apart (call 462, E).
+    let ways = found.in_a_door_way();
+    if hard.is_empty() && holes.is_empty() && ways.is_empty() {
         nothing(p, fonts, &format!("No hard clashes or penetrations: {} things tested.", found.tested));
     }
     if !hard.is_empty() {
         list(p, "Hard clashes", hard, Some("Overlap"), true);
     }
+    if !ways.is_empty() {
+        let field = ways.iter().filter(|c| c.status != Status::Known).count();
+        let mut parts = vec![ways.len().to_string()];
+        if ways.len() > field {
+            parts.push(format!("{} Known", ways.len() - field));
+        }
+        if field > 0 {
+            parts.push(format!("{field} VIF"));
+        }
+        table(p, fonts, "In a door's way", parts.join("  ·  "), |t| {
+            header_row(t, fonts, &[("", 7.0, false), ("Items", 0.0, false), ("Location (E, N, up)", 240.0, true)]);
+            for c in ways {
+                let selected = doc.selected.as_deref() == Some(c.a.as_str());
+                row(t, selected, Some(c.a.clone()), |r| {
+                    cell(r, 7.0, false, |x| if c.status == Status::Known { mark(x, theme::red()) } else { dot(x, c.status) });
+                    cell(r, 0.0, false, |x| named(x, fonts, format!("{} and {}", c.a_name, c.b_name), theme::ink(), c.door_way.as_ref().map(|w| w.said()).unwrap_or_default(), theme::ink_faint()));
+                    cell(r, 240.0, true, |x| located(x, &room_of(c), c.at));
+                });
+            }
+        });
+    }
     if !against.is_empty() {
         list(p, "Within tolerance, not clashes", against, Some("Overlap"), false);
     }
     if !holes.is_empty() {
-        let field = holes.iter().filter(|c| c.status != Status::Known).count();
+        // A run across a floor's joists is a hole in each (call 462, E).
+        let all = found.holes_to_cut();
+        let field: usize = holes.iter().filter(|c| c.status != Status::Known).map(|c| found.holes_at(c)).sum();
         // Said as the other tables say it: the count, how many are Known, how many are VIF (call 350).
-        let mut parts = vec![holes.len().to_string()];
-        if holes.len() > field {
-            parts.push(format!("{} Known", holes.len() - field));
+        let mut parts = vec![all.to_string()];
+        if all > field {
+            parts.push(format!("{} Known", all - field));
         }
         if field > 0 {
             parts.push(format!("{field} VIF"));
@@ -845,7 +870,8 @@ fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
                             }
                             let size = if h.size.is_empty() { String::new() } else { format!("{}, ", h.size) };
                             let of = if h.pieces.len() > 1 { format!(", through {} pieces of the run", h.pieces.len()) } else { String::new() };
-                            named(x, fonts, format!("{} and {}", names.join(", "), h.through_name), theme::ink(), format!("1 hole, {size}{}{of}", theme::kind_name(h.through_kind).to_lowercase()), theme::ink_faint())
+                            let under = if h.joists.is_some() { format!("{}{of}", h.said()) } else { format!("1 hole, {size}{}{of}", theme::kind_name(h.through_kind).to_lowercase()) };
+                            named(x, fonts, format!("{} and {}", names.join(", "), h.through_name), theme::ink(), under, theme::ink_faint())
                         }
                         None => named(x, fonts, format!("{} and {}", c.a_name, c.b_name), theme::ink(), "a hole to cut".to_string(), theme::ink_faint()),
                     });

@@ -57,6 +57,10 @@
 //! of the ways out that clear every piece, among them straight out through the wall's
 //! face or the floor's top or bottom.
 //!
+//! A run that lies in a floor whose joists are priced, and crosses them, goes through each: a
+//! hole in each, not laid in. A thing set in a door's opening, or in front of it, is in the
+//! door's way, and is listed apart (both `in_the_way_of`, call 462 part E).
+//!
 //! A clash is as sure as the two shapes: Assumed when either is. A shape is no surer
 //! than the floor height of its storey, and a wall with an opening that could not be
 //! cut is not sure.
@@ -68,6 +72,8 @@ use parry3d_f64::math::{Pose, Rotation, Vector};
 use parry3d_f64::query;
 use parry3d_f64::shape::{ConvexPolyhedron, Cuboid, Cylinder, Shape as Solid};
 
+use super::in_the_way_of::{in_door_ways, joists_met, JoistsOf};
+pub use super::in_the_way_of::{Bored, DoorWay, Joists};
 use super::{network, placements, Placed, Placement, Shape, P2, P3};
 use crate::check::FIT_TOLERANCE_FT;
 use crate::components::{Kind, Node};
@@ -89,17 +95,20 @@ const JOINT_REACH_FT: f64 = 0.25;
 pub const MAX_CLEARANCE_FT: f64 = 10.0;
 
 /// What is never tested against what, for a report to say.
-pub const NEVER_TESTED: [&str; 4] = [
+pub const NEVER_TESTED: [&str; 5] = [
     "walls and floors are not tested against each other, nor wall against wall, nor floor against floor; a footing is tested against neither, nor against another footing",
     "a joint is not a clash: each run is left out a little way either side of where it is joined",
     "a door or a window is a hole in its wall: nothing is tested against what fills it",
     "the roof's planes are not tested",
+    "a door's swing is not tested, as its hand is not held: its way is its own width out from the wall, on both sides",
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum ClashKind {
     /// Two things in the same space.
     Hard,
+    /// A thing in a door's way (call 462, E): `a` is the thing and `b` the door. In nothing, and listed apart.
+    DoorWay,
     /// Two things closer than the clearance asked for.
     Clearance,
 }
@@ -121,6 +130,12 @@ pub struct Clash {
     /// in the thickness of a wall): it never comes out, so it is no hole to cut. It is a
     /// `through` clash that has no hole, listed and counted apart (call 179, C5).
     pub laid_in: bool,
+    /// A run laid along a floor's joists that lies on one of them: how far to the side clears it, in feet (call 462, E).
+    pub on_a_joist: Option<f64>,
+    /// The joists a run goes through, for one in a floor that has them (call 462, E): a hole in each. Such a run is not `laid_in`.
+    pub joists: Option<Joists>,
+    /// How a thing is in a door's way, for a `DoorWay`.
+    pub door_way: Option<DoorWay>,
     /// A thing standing against a wall, or a run at its joint, in each other by no more than
     /// `SET_AGAINST_FT` (call 175): counted and listed apart, and not in the same space.
     pub set_against: bool,
@@ -152,12 +167,44 @@ pub struct Hole {
     /// The same size as a builder says it in a sentence ("14 in by 8 in", "4 in round"; call 226 point 2). `size` is the writing of the lists and
     /// does not change.
     pub size_said: String,
+    /// The joists the run goes through in the floor: a hole in each (call 462, E).
+    pub joists: Option<Joists>,
+    /// Whether the run comes out of the wall or the floor: false for one that only goes from joist to joist inside it.
+    pub comes_out: bool,
     /// Where, in feet: east, north, height above the datum.
     pub at: P3,
     pub status: Status,
 }
 
+impl Hole {
+    /// How many holes it is: one in the wall or the floor, and one in each joist the run goes through.
+    pub fn count(&self) -> usize {
+        usize::from(self.comes_out) + self.joists.as_ref().map_or(0, Joists::count)
+    }
+    /// The holes said, the size as it is: "1 hole, 6 in round"; "across 15 joists, a hole in each, 3 in round; ...".
+    pub fn said(&self) -> String {
+        let size = if self.size.is_empty() { String::new() } else { format!(", {}", self.size) };
+        match (&self.joists, self.comes_out) {
+            (None, _) => format!("1 hole{size}"),
+            (Some(j), false) => j.said(&self.size_said),
+            (Some(j), true) => format!("1 hole{size}, and {}", j.said("")),
+        }
+    }
+}
+
 impl Clashes {
+    /// What is in a door's way: listed apart from what is in the same space (call 462, E).
+    pub fn in_a_door_way(&self) -> Vec<&Clash> {
+        self.found.iter().filter(|c| c.how == ClashKind::DoorWay).collect()
+    }
+    /// How many holes a row of `hole_rows` is.
+    pub fn holes_at(&self, c: &Clash) -> usize {
+        c.hole.and_then(|h| self.holes.get(h)).map_or(1, Hole::count)
+    }
+    /// How many holes there are to cut: one for each row, and one for each joist a run goes through.
+    pub fn holes_to_cut(&self) -> usize {
+        self.hole_rows().into_iter().map(|c| self.holes_at(c)).sum()
+    }
     /// What is in the same space as what: two things in each other by more than they could be
     /// set to, and not a run through a wall or a floor (a hole) nor a thing set against one.
     /// The count a window shows is this one's (call 177).
@@ -1094,7 +1141,10 @@ fn find(job: &mut Job, clearance: Option<f64>, with_walls_coming_down: bool) -> 
     for (i, j) in failed {
         left_out.push((drawn[i].path.clone(), format!("could not be tested against {}", drawn[j].path)));
     }
+    let joists_of: JoistsOf = super::frames::floor_joists(job);
     let mut found: Vec<Clash> = Vec::new();
+    // Whether a run lies inside its wall or floor and never comes out, by the two paths.
+    let mut inside: BTreeMap<(String, String), bool> = BTreeMap::new();
     for ((i, j), met) in pairs {
         let (x, y) = (&drawn[i], &drawn[j]);
         let through = through(x, y);
@@ -1114,7 +1164,14 @@ fn find(job: &mut Job, clearance: Option<f64>, with_walls_coming_down: bool) -> 
         } else {
             met.at
         };
-        let laid_in = through && met.hard && {
+        let mut status = x.status.max(y.status);
+        // Through the floor's joists, where it has them: the run's own piece, between its own ends.
+        let (run, floor) = if matches!(x.kind, Kind::Floor) { (y, x) } else { (x, y) };
+        let meets = match (&floor.shape, joists_of.get(&floor.path)) {
+            (Shape::Floor { top, .. }, Some(laid)) if through && met.hard && run.kind.is_segment() => joists_met(&run.shape, *top, laid),
+            _ => Default::default(),
+        };
+        let lies_inside = through && met.hard && {
             let (run, wall, run_at) = if matches!(x.kind, Kind::Wall | Kind::Floor) { (y, x, j) } else { (x, y, i) };
             match &run.shape {
                 Shape::Run { a, b, .. } => {
@@ -1124,7 +1181,24 @@ fn find(job: &mut Job, clearance: Option<f64>, with_walls_coming_down: bool) -> 
                 _ => false,
             }
         };
-        found.push(Clash { a: x.path.clone(), b: y.path.clone(), a_name: said(x, &what), b_name: said(y, &what), a_kind: x.kind, b_kind: y.kind, how, through, laid_in, set_against: false, hole: None, by, at, status: x.status.max(y.status) });
+        let laid_in = lies_inside && meets.across.is_none();
+        // Across the joists or along them is no surer than which way they run. (A riser turns on neither.)
+        let level = matches!(&run.shape, Shape::Run { a, b, .. } if (a[0] - b[0]).hypot(a[1] - b[1]) > FIT_TOLERANCE_FT);
+        if let Some(laid) = joists_of.get(&floor.path).filter(|_| level && (lies_inside || meets.across.is_some())) {
+            status = status.max(laid.way);
+        }
+        let at = if lies_inside { meets.across.as_ref().and_then(Joists::middle).unwrap_or(at) } else { at };
+        let on_a_joist = meets.on_a_joist.filter(|_| laid_in);
+        inside.insert((x.path.clone(), y.path.clone()), lies_inside);
+        found.push(Clash { a: x.path.clone(), b: y.path.clone(), a_name: said(x, &what), b_name: said(y, &what), a_kind: x.kind, b_kind: y.kind, how, through, laid_in, on_a_joist, joists: meets.across, door_way: None, set_against: false, hole: None, by, at, status });
+    }
+    // What is in a door's way (call 462, E). What comes down is in no one's way, nor is a door that does.
+    if !with_walls_coming_down {
+        for d in in_door_ways(&drawn, |i, path| !gone.contains(path) && !gone.contains(&drawn[i].path)) {
+            let (thing, wall) = (&drawn[d.thing], &drawn[d.wall]);
+            let door_name = job.find(&d.door).and_then(|e| job.world.get::<Node>(e)).map(|n| n.name.clone()).unwrap_or_else(|| d.door.clone());
+            found.push(Clash { a: thing.path.clone(), b: d.door, a_name: said(thing, &what), b_name: door_name, a_kind: thing.kind, b_kind: Kind::Door, how: ClashKind::DoorWay, through: false, laid_in: false, on_a_joist: None, joists: None, door_way: Some(d.way), set_against: false, hole: None, by: None, at: d.at, status: thing.status.max(wall.status) });
+        }
     }
     // Set against (call 175). A placed thing and a wall in each other by no more than two
     // inches: a thing that stands against a wall, or hangs on it, or is set in it (the
@@ -1186,6 +1260,8 @@ fn find(job: &mut Job, clearance: Option<f64>, with_walls_coming_down: bool) -> 
             }).unwrap_or(0.0);
             let (px, py) = (found[cut[x]].at, found[cut[y]].at);
             let near = (px[0] - py[0]).hypot(px[1] - py[1]) <= (across(&run_x) + across(&run_y)) / 2.0 + 0.25;
+            // Pieces that go from joist to joist inside one floor are one run wherever they are joined.
+            let near = near || (found[cut[x]].joists.is_some() && found[cut[y]].joists.is_some());
             if whole_x == whole_y && near && (run_x == run_y || joined.contains_key(&pair(&run_x, &run_y))) {
                 let (rx, ry) = (top(&mut root, x), top(&mut root, y));
                 root[rx.max(ry)] = rx.min(ry);
@@ -1200,7 +1276,7 @@ fn find(job: &mut Job, clearance: Option<f64>, with_walls_coming_down: bool) -> 
             Some(&h) => h,
             None => {
                 let on_b = found[i].b == whole;
-                holes.push(Hole { through: whole, through_name: if on_b { found[i].b_name.clone() } else { found[i].a_name.clone() }, through_kind: if on_b { found[i].b_kind } else { found[i].a_kind }, pieces: Vec::new(), size: String::new(), size_said: String::new(), at: found[i].at, status: found[i].status });
+                holes.push(Hole { through: whole, through_name: if on_b { found[i].b_name.clone() } else { found[i].a_name.clone() }, through_kind: if on_b { found[i].b_kind } else { found[i].a_kind }, pieces: Vec::new(), size: String::new(), size_said: String::new(), joists: None, comes_out: false, at: found[i].at, status: found[i].status });
                 hole_at_root.insert(top(&mut root, x), holes.len() - 1);
                 holes.len() - 1
             }
@@ -1208,6 +1284,13 @@ fn find(job: &mut Job, clearance: Option<f64>, with_walls_coming_down: bool) -> 
         hole_of[i] = Some(at);
         let name = if found[i].a == run { found[i].a_name.clone() } else { found[i].b_name.clone() };
         holes[at].pieces.push((run, name));
+        holes[at].comes_out |= !inside.get(&(found[i].a.clone(), found[i].b.clone())).copied().unwrap_or(false);
+        if let Some(j) = &found[i].joists {
+            match &mut holes[at].joists {
+                Some(all) => all.take_in(j),
+                none => *none = Some(j.clone()),
+            }
+        }
         holes[at].status = holes[at].status.max(found[i].status);
     }
     for (c, h) in found.iter_mut().zip(&hole_of) {

@@ -254,31 +254,41 @@ pub(super) struct ClashRow {
     pub(super) a: String,
     pub(super) b: String,
     pub(super) said: String,
+    /// How many it counts as: a run across a floor's joists is a hole in each.
+    pub(super) n: usize,
 }
+
+/// The kind a row is of where a thing is in a door's way.
+const IN_A_DOOR_WAY: &str = "in a door's way";
 
 pub(super) fn clash_state(job: &mut Job) -> Result<(ClashCounts, Vec<ClashRow>), String> {
     use buildos_world::building::clash;
     let found = clash::clashes(job, None)?;
     let inches = |feet: f64| format!("{:.2} in", feet * 12.0 + 0.0);
     let place = |at: [f64; 3]| format!("({}, {}, {})", tidy(at[0]), tidy(at[1]), tidy(at[2]));
-    let counts = ClashCounts { same_space: found.in_the_same_space().len(), set_against: found.set_against().len(), holes: found.hole_rows().len(), laid_in: found.laid_in().len() };
+    let counts = ClashCounts { same_space: found.in_the_same_space().len(), set_against: found.set_against().len(), holes: found.holes_to_cut(), laid_in: found.laid_in().len() };
     let mut rows = Vec::new();
     for c in found.in_the_same_space() {
         let by = c.by.map(|b| format!("in each other by {}", inches(b))).unwrap_or_else(|| "in each other".to_string());
-        rows.push(ClashRow { kind: "in the same space", a: c.a.clone(), b: c.b.clone(), said: format!("{} and {}, {by}, at {}", c.a_name, c.b_name, place(c.at)) });
+        rows.push(ClashRow { kind: "in the same space", a: c.a.clone(), b: c.b.clone(), said: format!("{} and {}, {by}, at {}", c.a_name, c.b_name, place(c.at)), n: 1 });
+    }
+    for c in found.in_a_door_way() {
+        let way = c.door_way.as_ref().map(clash::DoorWay::said).unwrap_or_default();
+        rows.push(ClashRow { kind: IN_A_DOOR_WAY, a: c.a.clone(), b: c.b.clone(), said: format!("{} and {}, {way}, at {}", c.a_name, c.b_name, place(c.at)), n: 1 });
     }
     for c in found.set_against() {
-        rows.push(ClashRow { kind: "set against a wall", a: c.a.clone(), b: c.b.clone(), said: format!("{} and {}, set {} into it, at {}", c.a_name, c.b_name, inches(c.by.unwrap_or(0.0)), place(c.at)) });
+        rows.push(ClashRow { kind: "set against a wall", a: c.a.clone(), b: c.b.clone(), said: format!("{} and {}, set {} into it, at {}", c.a_name, c.b_name, inches(c.by.unwrap_or(0.0)), place(c.at)), n: 1 });
     }
     for c in found.hole_rows() {
         let said = match c.hole.and_then(|h| found.holes.get(h)) {
+            Some(h) if h.joists.is_some() => format!("{} and {}, {}, at {}", h.pieces.first().map(|(_, n)| n.as_str()).unwrap_or(&c.a_name), h.through_name, h.said(), place(c.at)),
             Some(h) => format!("{} and {}{}, at {}", h.pieces.first().map(|(_, n)| n.as_str()).unwrap_or(&c.a_name), h.through_name, if h.size.is_empty() { String::new() } else { format!(", {}", h.size) }, place(c.at)),
             None => format!("{} and {}, at {}", c.a_name, c.b_name, place(c.at)),
         };
-        rows.push(ClashRow { kind: "a hole to cut", a: c.a.clone(), b: c.b.clone(), said });
+        rows.push(ClashRow { kind: "a hole to cut", a: c.a.clone(), b: c.b.clone(), said, n: found.holes_at(c) });
     }
     for c in found.laid_in() {
-        rows.push(ClashRow { kind: "laid in a floor or a wall", a: c.a.clone(), b: c.b.clone(), said: format!("{} and {}, at {}", c.a_name, c.b_name, place(c.at)) });
+        rows.push(ClashRow { kind: "laid in a floor or a wall", a: c.a.clone(), b: c.b.clone(), said: format!("{} and {}, at {}", c.a_name, c.b_name, place(c.at)), n: 1 });
     }
     Ok((counts, rows))
 }
@@ -360,13 +370,16 @@ pub(super) fn import_whole(job: &mut Job, bytes: &[u8], name: &str, how: Entered
         // clash list, worked before and after, and the ones that have a thing brought in as one of the two.
         if let Some((had, state_before)) = before {
             match (state_before, clash_state(job)) {
-                (Ok((counts_before, _)), Ok((counts_after, rows))) => {
+                (Ok((counts_before, rows_before)), Ok((counts_after, rows))) => {
+                    let ways = |rows: &[ClashRow]| rows.iter().filter(|c| c.kind == IN_A_DOOR_WAY).count();
+                    let (ways_before, ways_after) = (ways(&rows_before), ways(&rows));
                     let mine: Vec<&ClashRow> = rows.iter().filter(|c| !had.contains(&c.a) || !had.contains(&c.b)).collect();
-                    let by = |kind: &str| mine.iter().filter(|c| c.kind == kind).count();
+                    let by = |kind: &str| mine.iter().filter(|c| c.kind == kind).map(|c| c.n).sum::<usize>();
                     out.clashes = Some(ClashChange {
                         before: counts_before,
                         after: counts_after,
                         made: ClashCounts { same_space: by("in the same space"), set_against: by("set against a wall"), holes: by("a hole to cut"), laid_in: by("laid in a floor or a wall") },
+                        door_ways: [ways_before, ways_after, by(IN_A_DOOR_WAY)],
                         listed: mine.iter().map(|c| format!("{}: {}", c.kind, c.said)).collect(),
                     });
                 }

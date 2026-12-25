@@ -169,3 +169,136 @@ lacks "$T/house-show.txt" "rafter"
 lacks "$T/house-show.txt" "joists"
 echo
 echo "demos/joists.sh: every step passed"
+
+# ---- Call 462 part E: a run across the joists goes through them, a hole in each; a thing in a
+# door's opening or in front of it is in the door's way; "set against" is no clash on any sheet.
+# The figures are worked by hand in demos/joists.md. Here every check is run, and the script
+# fails at the end if any did.
+echo
+A=(--status Assumed --source traced)
+BAD=0
+K=(--status Known --source "made-up plan")
+made() { sed -E 's/^([a-z]+-[0-9]+).*/\1/' <<<"$1" | head -1; }
+last() { sed -E 's/^[^:]*: //' <<<"$1" | head -1; }
+says() { if grep -qF -- "$2" "$1"; then printf '    %s\n' "$2"; else echo "FAIL: it does not say: $2"; sed 's/^/      | /' "$1" | head -${SHOW:-14}; BAD=$((BAD+1)); fi; }
+not_said() { if grep -qF -- "$2" "$1"; then echo "FAIL: it says: $2"; BAD=$((BAD+1)); else printf '    not said: %s\n' "$2"; fi; }
+
+floor_job() {   # a job of the floor: $1 its file, $2 the way its joists span ("" for not said)
+  J="$1"; rm -f "$J"
+  "$P" new "$J" "Joists (not a real job)" >/dev/null
+  G="$(made "$("$P" level "$J" ground --elevation "0 ft" --height "9 ft" "${K[@]}")")"
+  U="$(made "$("$P" level "$J" upper --elevation "9 ft" --height "8 ft" "${K[@]}")")"
+  local ft; ft="$(made "$("$P" type "$J" floor "framed 10 in" --thickness "10 in" "${K[@]}")")"
+  DT="$(made "$("$P" type "$J" duct 12x8 --width "12 in" --depth "8 in" "${K[@]}")")"
+  PT="$(made "$("$P" type "$J" pipe "3 in" --round "3 in" "${K[@]}")")"
+  F="$(made "$("$P" floor "$J" "$U" "$ft" --points "0,0 24,0 24,16 0,16" "${K[@]}")")"
+  "$P" import assemblies "$J" starter >/dev/null
+  if [ "${3:-framed}" = framed ]; then "$P" apply "$J" "$F" "Framed floor" --source plan >/dev/null; fi
+  if [ -n "$2" ]; then "$P" set "$J" "$F" joists_span "$2" "${K[@]}" >/dev/null; fi
+}
+run() { "$P" run "$J" "$G" "$1" "$2" --points "$3" --height "$4" "${K[@]}" >/dev/null; "$P" clashes "$J" > "$T/c.txt"; "$P" vif "$J" > "$T/v.txt"; }
+
+echo "== A duct across the joists: 15 of them, a hole in each =="
+floor_job "$T/a.json" "the short way"
+run duct "$DT" "2,12 22,12" "8 ft 7 in"
+says "$T/c.txt" "Through a wall or a floor (a hole to cut): 15 (15 findings)"
+says "$T/c.txt" "across 15 joists, a hole in each, 12 in by 8 in; over the code's limit, 3 1/16 in in a 9 1/4 in joist, at (12.0625, 12, 8.5833)"
+says "$T/c.txt" "along its length: no hole to cut): 0"
+"$P" export bcf "$J" "$T/a.bcf" --holes > "$T/b.txt"
+says "$T/b.txt" "1 issue from the clashes"
+says "$T/b.txt" "15 holes to cut"
+
+echo; echo "== The duct along them, in the bay: laid in, no hole =="
+floor_job "$T/b.json" "the short way"
+run duct "$DT" "12.73,2 12.73,14" "8 ft 7 in"
+says "$T/c.txt" "Through a wall or a floor (a hole to cut): 0"
+says "$T/c.txt" "along its length: no hole to cut): 1 (1 finding)"
+not_said "$T/c.txt" "it lies on a joist"
+
+echo; echo "== The joists the long way: the same two ducts the other way about =="
+floor_job "$T/c.json" "the long way"
+run duct "$DT" "12,2 12,14" "8 ft 7 in"
+says "$T/c.txt" "across 9 joists, a hole in each, 12 in by 8 in"
+floor_job "$T/d.json" "the long way"
+run duct "$DT" "2,12 22,12" "8 ft 7 in"
+says "$T/c.txt" "Through a wall or a floor (a hole to cut): 0"
+says "$T/c.txt" "it lies on a joist, 6 in to clear it"
+
+echo; echo "== A 3 in pipe: across, along, in two pieces, low, and at the joist's bottom =="
+floor_job "$T/e.json" "the short way"
+run pipe "$PT" "2,12 22,12" "8 ft 7 in"
+says "$T/c.txt" "across 15 joists, a hole in each, 3 in round; within the code's limit, 3 1/16 in in a 9 1/4 in joist"
+floor_job "$T/f.json" "the short way"
+run pipe "$PT" "12.73,2 12.73,14" "8 ft 7 in"
+says "$T/c.txt" "along its length: no hole to cut): 1 (1 finding)"
+floor_job "$T/g.json" "the short way"
+run pipe "$PT" "2,12 10,12 22,12" "8 ft 7 in"
+says "$T/c.txt" "Through a wall or a floor (a hole to cut): 15 (15 findings)"
+says "$T/c.txt" "across 15 joists, a hole in each, 3 in round"
+floor_job "$T/h.json" "the short way"
+run pipe "$PT" "2,12 22,12" "8 ft 4 1/2 in"
+says "$T/c.txt" "under 2 in from the joist's edge, and the code wants 2 in"
+floor_job "$T/i.json" "the short way"
+run pipe "$PT" "2,12 22,12" "8 ft 3 1/2 in"
+says "$T/c.txt" "across 15 joists, a notch in each, 3 in round; 2 1/4 in deep, and the code allows 1 1/2 in in a 9 1/4 in joist"
+
+echo; echo "== Which way they run not said: to verify, and on the verify list =="
+floor_job "$T/j.json" ""
+run duct "$DT" "2,12 22,12" "8 ft 7 in"
+says "$T/c.txt" "Through a wall or a floor (a hole to cut): 15 (15 to verify in the field)"
+says "$T/v.txt" "across 15 joists, a hole in each"
+"$P" export pm "$J" "$T/pm.csv" >/dev/null
+says "$T/pm.csv" "across 15 joists"
+
+echo; echo "== A floor with no joists priced: as it was =="
+floor_job "$T/k.json" "" slab
+run pipe "$PT" "2,12 22,12" "8 ft 7 in"
+says "$T/c.txt" "along its length: no hole to cut): 1 (1 finding)"
+
+door_job() {   # $1 the vanity's place, $2 its height above the floor, the rest how sure
+  J="$T/door.json"; rm -f "$J"; local at="$1" up="$2"; shift 2
+  "$P" new "$J" "Door (not a real job)" >/dev/null
+  G="$(made "$("$P" level "$J" ground --elevation "0 ft" --height "9 ft" "${K[@]}")")"
+  local w d; w="$(made "$("$P" type "$J" wall "wall 6 in" --thickness "6 in" "${K[@]}")")"
+  d="$(made "$("$P" type "$J" door "3 by 7" --width "3 ft" --height "7 ft" "${K[@]}")")"
+  W="$(last "$("$P" wall "$J" "$G" "$w" --points "0,0 20,0" --height "9 ft" "${K[@]}")")"
+  D="$(made "$("$P" door "$J" "$W" "$d" --offset "5 ft" --sill "0 ft" "${K[@]}")")"
+  V="$(made "$("$P" place "$J" "$G" furnishing Vanity --at "$at" --offset "$up" --size "3,1.75,2.8" "$@")")"
+  "$P" clashes "$J" > "$T/c.txt"; "$P" vif "$J" > "$T/v.txt"
+}
+WAY="In a door's way (in its opening, or in front of it within its own width, either side):"
+echo; echo "== A vanity square in front of the door, either side, and in the opening =="
+door_job "5,1.2" "0 ft" "${K[@]}"
+says "$T/c.txt" "$WAY 1 (1 finding)"
+says "$T/c.txt" "in front of it, 0.9 in off the wall, across 3 ft of its 3 ft width"
+says "$T/c.txt" "In the same space: 0"
+door_job "5,-1.2" "0 ft" "${K[@]}"
+says "$T/c.txt" "$WAY 1 (1 finding)"
+door_job "5,0" "0 ft" "${K[@]}"
+says "$T/c.txt" "in its opening, across 3 ft of its 3 ft width"
+echo; echo "== Half past it, beside it, clear of it, over it =="
+door_job "7.5,1.2" "0 ft" "${K[@]}"
+says "$T/c.txt" "across 6 in of its 3 ft width"
+for at in "8.1,1.2" "5,4.2"; do door_job "$at" "0 ft" "${K[@]}"; says "$T/c.txt" "$WAY 0"; done
+door_job "5,1.2" "7 ft" "${K[@]}"
+says "$T/c.txt" "$WAY 0"
+echo; echo "== The vanity Assumed: a question, on every sheet =="
+door_job "5,1.2" "0 ft" "${A[@]}"
+says "$T/c.txt" "$WAY 1 (1 to verify in the field)"
+says "$T/v.txt" "in the door's way"
+"$P" export pm "$J" "$T/pm.csv" >/dev/null
+says "$T/pm.csv" "in the door's way"
+
+echo; echo "== Set against the wall: no clash on any sheet =="
+door_job "12,1.1" "0 ft" "${A[@]}"
+says "$T/c.txt" "Set against (stands against it, or is joined to it, by no more than 2.00 in: not a clash): 1 (1 to verify in the field)"
+not_said "$T/v.txt" "in the same space"
+says "$T/v.txt" "Vanity [$V] (furnishing)"
+"$P" export pm "$J" "$T/pm.csv" >/dev/null
+not_said "$T/pm.csv" "set against"
+"$P" export field-sheet "$J" "$T/fs.csv" > "$T/fs.txt"
+not_said "$T/fs.txt" "set against"
+
+echo
+[ "$BAD" = 0 ] || { echo "FAIL: $BAD checks"; exit 1; }
+echo "demos/joists.sh: across the joists and in a door's way, every check passed"

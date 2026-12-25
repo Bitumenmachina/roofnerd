@@ -247,10 +247,12 @@ pub fn make(job: &mut Job) -> Sheet {
     for q in &list.questions {
         let (where_said, what) = (q.where_said(), q.what());
         if let Some(c) = &q.clash {
-            let why = if c.through {
+            let why = if c.joists.is_some() {
+                "a run through a floor's joists is a hole in each: which way the joists run is looked at, and there is no length to type for it"
+            } else if c.through {
                 "a run through a wall or a floor is a hole to cut, and where it is is looked at: there is no length to type for it"
-            } else if c.set_against {
-                "a thing set against another is looked at: there is no length to type for it"
+            } else if c.door_way.is_some() {
+                "a thing in a door's way is settled by measuring where either one is: each has a row of its own where it has a value to measure"
             } else {
                 "two things in the same space are settled by measuring either one: each has a row of its own where it has a value to measure"
             };
@@ -695,18 +697,19 @@ fn clash_said(before: &Option<Vec<clash::Clash>>, after: &Option<Vec<clash::Clas
     let now: BTreeMap<_, _> = after.iter().map(|c| (key(c), c)).collect();
     let was: BTreeSet<_> = before.iter().map(key).collect();
     let by = |c: &clash::Clash| match (c.how, c.by) {
+        _ if c.door_way.is_some() => ", in the door's way".to_string(),
         (clash::ClashKind::Hard, Some(by)) if !c.through => format!(", in each other by {}", units::length_said(by)),
         _ => String::new(),
     };
     let mut out = Vec::new();
-    for c in before.iter().filter(|c| c.status != Status::Known) {
+    for c in before.iter().filter(|c| c.status != Status::Known && !c.set_against) {
         match now.get(&key(c)) {
             None => out.push(format!("clash cleared: {} and {} are no longer in each other's way", c.a_name, c.b_name)),
             Some(n) if n.status == Status::Known => out.push(format!("clash confirmed, now a finding: {} and {}{}; everything it rests on is Known", n.a_name, n.b_name, by(n))),
             Some(_) => {}
         }
     }
-    for c in after.iter().filter(|c| !was.contains(&key(c)) && c.how == clash::ClashKind::Hard && !c.through && !c.set_against) {
+    for c in after.iter().filter(|c| !was.contains(&key(c)) && c.how != clash::ClashKind::Clearance && !c.through && !c.set_against) {
         let what = if c.status == Status::Known { "a new clash, a finding" } else { "a new clash to verify in the field" };
         out.push(format!("{what}: {} and {}{}", c.a_name, c.b_name, by(c)));
     }

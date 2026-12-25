@@ -103,6 +103,8 @@ pub struct ClashChange {
     pub after: ClashCounts,
     /// The clashes of the job now that have a thing brought in as one of the two, by kind.
     pub made: ClashCounts,
+    /// What is in a door's way (call 462, E): before, after, and with a thing brought in as one of the two.
+    pub door_ways: [usize; 3],
     /// Each of those, said: what, with what, how, where.
     pub listed: Vec<String>,
 }
@@ -120,10 +122,13 @@ impl Brought {
         let many = |n: usize, one: &str, more: &str| format!("{n} {}", if n == 1 { one } else { more });
         let mut out = Vec::new();
         let made = c.made;
-        if made == ClashCounts::default() {
+        if made == ClashCounts::default() && c.door_ways[2] == 0 {
             out.push("the things brought in clash with nothing the job has".to_string());
         } else {
             let mut each = vec![many(made.holes, "hole to cut", "holes to cut"), format!("{} in the same space", made.same_space), format!("{} set against a wall", made.set_against)];
+            if c.door_ways[2] > 0 {
+                each.push(format!("{} in a door's way", c.door_ways[2]));
+            }
             if made.laid_in > 0 {
                 each.push(format!("{} laid in a floor or a wall", made.laid_in));
             }
@@ -133,6 +138,7 @@ impl Brought {
             ("holes to cut", c.before.holes, c.after.holes, made.holes),
             ("in the same space", c.before.same_space, c.after.same_space, made.same_space),
             ("set against a wall", c.before.set_against, c.after.set_against, made.set_against),
+            ("in a door's way", c.door_ways[0], c.door_ways[1], c.door_ways[2]),
             ("laid in a floor or a wall", c.before.laid_in, c.after.laid_in, made.laid_in),
         ];
         for (what, before, after, mine) in kinds {

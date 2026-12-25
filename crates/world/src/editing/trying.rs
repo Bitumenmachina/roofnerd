@@ -187,10 +187,14 @@ pub struct Tried {
     pub notes: Vec<String>,
     /// In each other: two things in the same space.
     pub same_space: Vec<Trouble>,
+    /// In a door's way: in its opening, or in front of it.
+    pub door_way: Vec<Trouble>,
     /// Standing against a wall, or a run at its joint, by no more than two inches: not a clash.
     pub set_against: Vec<Trouble>,
     /// A hole to cut, each once.
     pub holes: Vec<Trouble>,
+    /// How many holes those are: a run across a floor's joists is a hole in each.
+    pub holes_to_cut: usize,
     /// Lying inside a floor or a wall along its length: no hole.
     pub laid_in: Vec<Trouble>,
     /// Each wall whose face less openings would change.
@@ -198,9 +202,9 @@ pub struct Tried {
 }
 
 impl Tried {
-    /// Whether the change would be made and would be in the same space as nothing.
+    /// Whether the change would be made and would be in the same space as nothing, and in no door's way.
     pub fn fits(&self) -> bool {
-        self.refused.is_none() && self.same_space.is_empty()
+        self.refused.is_none() && self.same_space.is_empty() && self.door_way.is_empty()
     }
 
     /// What a person is told, a line each, in a builder's words.
@@ -224,12 +228,16 @@ impl Tried {
             _ => " (Assumed: a question for the field)",
         };
         if !self.holes.is_empty() {
-            out.push(format!("{} to cut", crate::view::so_many(self.holes.len(), "hole")));
+            out.push(format!("{} to cut", crate::view::so_many(self.holes_to_cut, "hole")));
             out.extend(self.holes.iter().map(|t| format!("  {}{}", t.said, flag(t))));
         }
         if !self.same_space.is_empty() {
             out.push(format!("in the same space as {}", crate::view::so_many(self.same_space.len(), "thing")));
             out.extend(self.same_space.iter().map(|t| format!("  {}{}", t.said, flag(t))));
+        }
+        if !self.door_way.is_empty() {
+            out.push(format!("in the way of {}", crate::view::so_many(self.door_way.len(), "door")));
+            out.extend(self.door_way.iter().map(|t| format!("  {}{}", t.said, flag(t))));
         }
         if !self.set_against.is_empty() {
             out.push(format!("set against: {}", self.set_against.iter().map(|t| t.said.clone()).collect::<Vec<_>>().join("; ")));
@@ -237,7 +245,7 @@ impl Tried {
         if !self.laid_in.is_empty() {
             out.push(format!("lies inside: {}", self.laid_in.iter().map(|t| t.said.clone()).collect::<Vec<_>>().join("; ")));
         }
-        if self.holes.is_empty() && self.same_space.is_empty() {
+        if self.holes.is_empty() && self.same_space.is_empty() && self.door_way.is_empty() {
             out.push("it fits: in the same space as nothing, and no hole to cut".to_string());
         }
         out
@@ -321,6 +329,10 @@ pub fn try_change(job: &mut Job, change: &Change, how: Entered) -> Tried {
                         // Said of the thing the change made or moved: it would be in the same space as what was there.
                         let (a, b) = if touched.contains(&c.a) { (nm(&c.a, &c.a_name), nm(&c.b, &c.b_name)) } else { (nm(&c.b, &c.b_name), nm(&c.a, &c.a_name)) };
                         let paths: Vec<String> = [&c.a, &c.b].into_iter().filter(|p| touched.contains(*p)).cloned().collect();
+                        if let Some(way) = &c.door_way {
+                            // The thing is said first, whichever of the two the change moved.
+                            tried.door_way.push(Trouble { said: format!("{} would be in the way of {}: {}", nm(&c.a, &c.a_name), nm(&c.b, &c.b_name), way.said()), status: c.status, paths: paths.clone() });
+                        }
                         if c.how != clash::ClashKind::Hard {
                             continue;
                         }
@@ -347,6 +359,8 @@ pub fn try_change(job: &mut Job, change: &Change, how: Entered) -> Tried {
                         let Some(hole) = found.holes.get(h) else { continue };
                         let pieces: Vec<String> = hole.pieces.iter().map(|(p, n)| nm(p, n)).collect();
                         let size = if hole.size_said.is_empty() { String::new() } else { format!(", {}", hole.size_said) };
+                        let size = if hole.joists.is_some() { format!(", {}", hole.said()) } else { size };
+                        tried.holes_to_cut += hole.count();
                         let paths: Vec<String> = hole.pieces.iter().map(|(p, _)| p.clone()).filter(|p| touched.contains(p)).collect();
                         tried.holes.push(Trouble { said: format!("{} passes through {}{size}", pieces.join(", "), nm(&hole.through, &hole.through_name)), status: hole.status, paths });
                     }

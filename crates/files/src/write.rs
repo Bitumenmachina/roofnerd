@@ -257,8 +257,9 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
             } else {
                 let clashes = written.findings + written.questions;
                 let what = if written.holes > 0 { format!("{} to cut", buildos_world::view::so_many(written.holes, "hole")) } else { String::new() };
+                let ways = if written.door_ways > 0 { format!("; in a door's way: {} ({} finding{}, {} to verify in the field)", written.door_ways, written.door_way_findings, if written.door_way_findings == 1 { "" } else { "s" }, written.door_ways - written.door_way_findings) } else { String::new() };
                 say!(told, "wrote {other}: {} from the clashes of {path}, as an issue list (BCF 2.1)", issues(written.issues.len()));
-                say!(told, "  in the same space: {clashes} ({} finding{}, {} to verify in the field){}", written.findings, if written.findings == 1 { "" } else { "s" }, written.questions, if what.is_empty() { String::new() } else { format!("; and {what}") });
+                say!(told, "  in the same space: {clashes} ({} finding{}, {} to verify in the field){ways}{}", written.findings, if written.findings == 1 { "" } else { "s" }, written.questions, if what.is_empty() { String::new() } else { format!("; and {what}") });
                 say!(told, "  each names its two things by the identifiers the IFC file written from the same job gives them, and has a view: where to stand and what to look at");
             }
             if written.holes_left > 0 {
