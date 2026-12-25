@@ -114,7 +114,7 @@ pub(super) fn rate_in(cell: &str, status: Status, source: &str) -> Result<Val<f6
     // Read as every other price is read (J17A-17): a comma is a thousands mark or the
     // figure is refused, never dropped ("$1,23" is not $123), and a price is not below zero.
     let value = if figure.trim() == "?" { None } else { Some(crate::units::parse_price(figure.trim(), unit.trim()).map_err(|why| format!("{why} (dollars for a unit, like $4.25/SF)"))?) };
-    Ok(Val { value, unit: format!("$/{}", unit.trim()), status, source: source.to_string() })
+    Ok(Val { value, unit: format!("$/{}", units::unit_meant(unit)), status, source: source.to_string() })
 }
 
 pub(super) fn yes(b: bool) -> String {
@@ -198,7 +198,9 @@ pub(super) fn line_in(cells: &[String], written: Written) -> Result<(crate::comp
         None
     } else {
         let (status, source) = how(12, "order conversion")?;
-        Some(Order { unit: cell(9).to_string(), factor: figure_in(cell(10), status, &source)?, round_up: is_yes(cell(11)) })
+        let mut factor = figure_in(cell(10), status, &source)?;
+        factor.unit = units::per_meant(&factor.unit);
+        Some(Order { unit: units::unit_meant(cell(9)), factor, round_up: is_yes(cell(11)) })
     };
     let unit_cost = if cell(14).is_empty() && cell(15).is_empty() {
         CostLine::no_price_of_its_own()
@@ -299,8 +301,9 @@ pub fn assemblies_out(job: &mut Job) -> Vec<Vec<String>> {
 
 /// Two rows' word for one material agree: bought by one unit, at one price, ordered the same way.
 fn same_material(a: &Supply, b: &Supply) -> bool {
-    let order = |o: &Option<Order>| o.as_ref().map(|o| (o.unit.clone(), o.factor.value.map(f64::to_bits), o.factor.unit.clone(), o.round_up));
-    a.price.value.map(f64::to_bits) == b.price.value.map(f64::to_bits) && a.price.unit == b.price.unit && order(&a.order) == order(&b.order)
+    let meant = |per: &str| units::per_meant(per).to_lowercase();
+    let order = |o: &Option<Order>| o.as_ref().map(|o| (meant(&o.unit), o.factor.value.map(f64::to_bits), meant(&o.factor.unit), o.round_up));
+    a.price.value.map(f64::to_bits) == b.price.value.map(f64::to_bits) && meant(&a.price.unit) == meant(&b.price.unit) && order(&a.order) == order(&b.order)
 }
 
 /// A row says a material as the job has it: as `same_material`, and as sure and from the same place (call 387, N3).
@@ -441,7 +444,7 @@ fn assemblies_read(job: &mut Job, rows: &[Vec<String>], numbers: Option<&[usize]
                     }
                     Some((first, name, said)) if !same_material(said, supply) => {
                         let why = format!("{name:?} is {} in row {first} and {} in row {n}: one material is bought and priced one way", material_said(said, supply), material_said(supply, said));
-                        let differs = said.price.value.map(f64::to_bits) != supply.price.value.map(f64::to_bits) || said.price.unit != supply.price.unit;
+                        let differs = said.price.value.map(f64::to_bits) != supply.price.value.map(f64::to_bits) || units::per_meant(&said.price.unit) != units::per_meant(&supply.price.unit);
                         *price_two_ways.entry(key.clone()).or_default() |= differs;
                         let rows = disagree.entry(key.clone()).or_default();
                         for r in [*first, *n] {

@@ -124,7 +124,7 @@ pub fn answers(path: &str) -> Result<Answers, String> {
     let ending = ending_of(path);
     // A file is opened only for an ending the program reads; for any other, its first six bytes are read, and no more, to know a DWG by
     // how it begins (call 327, point 1). A file that cannot be opened, or is shorter, is not a kind the program reads.
-    if !matches!(ending.as_str(), "pdf" | "png" | "jpg" | "jpeg" | "tif" | "tiff" | "dxf" | "ply" | "las" | "laz" | "e57" | "ifc" | "obj" | "step" | "stp" | "dwg" | "csv" | "xlsx" | "json") {
+    if !matches!(ending.as_str(), "pdf" | "png" | "jpg" | "jpeg" | "tif" | "tiff" | "dxf" | "ply" | "las" | "laz" | "e57" | "ifc" | "obj" | "step" | "stp" | "dwg" | "csv" | "xlsx" | "xls" | "ods" | "json") {
         use std::io::Read as _;
         let mut head = [0u8; 6];
         let begins = std::fs::File::open(path).and_then(|mut f| f.read_exact(&mut head)).is_ok();
@@ -211,6 +211,8 @@ pub fn answers_of_bytes(path: &str, bytes: &[u8]) -> Result<Answers, String> {
         // A maker's DWG model (call 320): a file that begins as a DWG does.
         "dwg" => Err("the file is not what its ending says: it is not written as a DWG file".to_string()),
         "csv" | "xlsx" => table_answers(bytes, ending == "xlsx"),
+        // Said for what it is and what to save it as (contract 461S); under one of these endings nothing else is read.
+        "xls" | "ods" => Err(buildos_sheets::not_read(bytes).unwrap_or_else(|| "it is not a table of a kind this program reads: save it as XLSX or CSV".to_string())),
         "json" => {
             let text = std::str::from_utf8(bytes).map_err(|_| "it is not text".to_string())?;
             file::load(text).map(|_| Answers::same(vec![said(Kind::Job)])).map_err(|why| why.to_string())
@@ -240,6 +242,9 @@ fn ifc_answers(bytes: &[u8]) -> Result<Answers, String> {
 /// with two or more tabs named as the program's tables is my database. Everything the readers take is in `taken_by`.
 fn table_answers(bytes: &[u8], workbook: bool) -> Result<Answers, String> {
     use buildos_sheets::Sort;
+    if let Some(why) = buildos_sheets::not_read(bytes) {
+        return Err(why);
+    }
     if buildos_sheets::sort_of(bytes) != Some(if workbook { Sort::Xlsx } else { Sort::Csv }) {
         return Err(format!("the file is not what its ending says: it is {}", match buildos_sheets::sort_of(bytes) {
             Some(Sort::Csv) => "a CSV file",

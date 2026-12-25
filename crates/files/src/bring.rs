@@ -531,6 +531,9 @@ fn database_in(job: &mut buildos_world::Job, other: &str) -> Result<String, Stri
         (given, from)
     } else {
         let bytes = std::fs::read(other).map_err(|e| format!("cannot read {other}: {e}"))?;
+        if let Some(why) = buildos_sheets::not_read(&bytes) {
+            return Err(format!("{other}: {why}"));
+        }
         if buildos_sheets::sort_of(&bytes) != Some(buildos_sheets::Sort::Xlsx) {
             return Err(format!("{other} is one table: my database is a workbook with a tab for each table, or a folder of tables. For one table, import items, shapes, connections, assemblies or prices"));
         }

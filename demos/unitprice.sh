@@ -339,8 +339,9 @@ check u20a "$([ $RC = 0 ] && [ "$(has "$OUT" "priced by the Gal")" = no ] && [ "
 one_in ea "Stud, 2x6=7.00/ea"
 check u20b "$([ $RC = 0 ] && [ "$(has "$OUT" "Stud, 2x6: \$6.85/EA becomes \$7.00/EA")" = yes ] && echo yes || echo no)" "7.00/ea: $(grep -F 'Stud, 2x6' <<<"$OUT" | tr -s ' ')"
 check u20c "$([ "$(grep -cxF "  NOTE: 11 materials among them have Cedar Flats Lumber (made up)'s earlier price; it stands" "$T/fouryard.txt")" = 1 ] && echo yes || echo no)" "as Cedar Flats' (by hand 13 of its 14 quotes rows of the sheet, less the studs and the sheathing quoted: 11): $(grep -F 'earlier price' "$T/fouryard.txt" | tr -s ' ')"
+# Refused until contract 461S point 3 (call 461): "13.90 ea" is read as "$13.90/EA" is, where the word is the row's own unit.
 one_in space "Stud, 2x6=7.00 ea"
-check u20d "$([ $RC = 0 ] && [ "$(has "$OUT" "Stud, 2x6: its price, \"7.00 ea\", is not a figure")" = yes ] && echo yes || echo no)" "7.00 ea: $(grep -F 'Stud, 2x6' <<<"$OUT" | tr -s ' ')"
+check u20d "$([ $RC = 0 ] && [ "$(has "$OUT" "Stud, 2x6: \$6.85/EA becomes \$7.00/EA")" = yes ] && echo yes || echo no)" "7.00 ea: $(grep -F 'Stud, 2x6' <<<"$OUT" | tr -s ' ')"
 
 # ---- Contract 410Y4: u21 to u29 (demos/unitprice.md, "Contract 410Y4") ----
 held() { awk '/^  held: / {on=1; next} on && /^    / {print; next} {on=0}' <<<"$1" | grep -v '^    a held price is not taken'; }

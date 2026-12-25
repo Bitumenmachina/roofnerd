@@ -69,6 +69,46 @@ pub fn sort_of(bytes: &[u8]) -> Option<Sort> {
     text.then_some(Sort::Csv)
 }
 
+/// What a table of a kind not read is, and what to save it as (call 461 point 5): an old Excel workbook, or a LibreOffice
+/// sheet, by what is in the file and not by its name. None for any other file.
+pub fn not_read(bytes: &[u8]) -> Option<String> {
+    let holds = |words: &str| {
+        let wide: Vec<u8> = words.encode_utf16().flat_map(u16::to_le_bytes).collect();
+        bytes.windows(wide.len()).any(|w| w == wide)
+    };
+    let save = |what: &str| Some(format!("it is {what}, which is not read: save it as XLSX or CSV"));
+    // The old Office files are one container: a workbook has a part named Workbook (or Book, before 1997), and a new workbook
+    // locked with a password is put in the same container.
+    if bytes.starts_with(&[0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1]) {
+        if holds("EncryptedPackage") {
+            return Some("the workbook is locked with a password: save it without one, as XLSX or CSV".into());
+        }
+        return if holds("Workbook") || holds("Book") { save("an old Excel workbook (XLS)") } else { None };
+    }
+    // An OpenDocument file is a zip whose first entry says what it is.
+    let head = &bytes[..bytes.len().min(200)];
+    let ods = b"application/vnd.oasis.opendocument.spreadsheet";
+    if bytes.starts_with(b"PK\x03\x04") && head.windows(ods.len()).any(|w| w == ods) {
+        return save("a LibreOffice sheet (ODS)");
+    }
+    None
+}
+
+/// The letter a byte of Windows-1252 is: an older spreadsheet's text on a US machine. Its five empty places are a letter not
+/// read; a space that does not break is a space, and a hyphen that may is a hyphen.
+fn letter_1252(b: u8) -> char {
+    const HIGH: [char; 32] = [
+        '€', '\u{fffd}', '‚', 'ƒ', '„', '…', '†', '‡', 'ˆ', '‰', 'Š', '‹', 'Œ', '\u{fffd}', 'Ž', '\u{fffd}', //
+        '\u{fffd}', '‘', '’', '“', '”', '•', '–', '—', '˜', '™', 'š', '›', 'œ', '\u{fffd}', 'ž', 'Ÿ',
+    ];
+    match b {
+        0x80..=0x9F => HIGH[(b - 0x80) as usize],
+        0xA0 => ' ',
+        0xAD => '-',
+        _ => char::from(b),
+    }
+}
+
 /// Rows with nothing in them dropped, and each row cut after its last cell with anything
 /// in it. Cells keep their place across: an empty cell between two full ones stays. Each
 /// row keeps the number it has in its file.
@@ -102,6 +142,9 @@ pub fn read(bytes: &[u8], sheet: Option<&str>) -> Result<Sheet, String> {
     if bytes.starts_with(&[0xFF, 0xFE]) || bytes.starts_with(&[0xFE, 0xFF]) {
         return Err("it is text saved as UTF-16 (\"Unicode text\"), which this does not read: save it as CSV, or as CSV UTF-8".into());
     }
+    if let Some(why) = not_read(bytes) {
+        return Err(why);
+    }
     match sort_of(bytes) {
         None => Err("it is not a CSV file or an XLSX workbook".into()),
         Some(Sort::Csv) => {
@@ -122,8 +165,8 @@ fn read_csv(bytes: &[u8]) -> Result<Sheet, String> {
     let text = match std::str::from_utf8(bytes) {
         Ok(text) => text.to_string(),
         Err(_) => {
-            lost.push("the file is not UTF-8 text: it was read as Western European (Latin-1), and an accented letter or a symbol may be wrong".to_string());
-            bytes.iter().map(|b| char::from(*b)).collect()
+            lost.push("the file is not UTF-8 text: it was read as Western European (Windows-1252), and an accented letter or a symbol may be wrong".to_string());
+            bytes.iter().map(|b| letter_1252(*b)).collect()
         }
     };
     // What parts its cells: a comma, unless its first line has none and has semicolons
@@ -195,6 +238,9 @@ fn number(x: f64) -> String {
 /// lie in the workbook. The note that other sheets were not read is left off each: they are
 /// all read. A CSV file is one table and has no tabs.
 pub fn read_tabs(bytes: &[u8]) -> Result<Vec<Sheet>, String> {
+    if let Some(why) = not_read(bytes) {
+        return Err(why);
+    }
     if sort_of(bytes) != Some(Sort::Xlsx) {
         return Err("it is not a workbook (an .xlsx file): a CSV file is one table and has no tabs".into());
     }

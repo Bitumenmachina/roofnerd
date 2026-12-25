@@ -197,7 +197,14 @@ pub(crate) fn heading_unit(text: &str) -> Option<String> {
     let t = text.replace(['(', ')', '[', ']'], " ");
     let lower = t.to_ascii_lowercase();
     let at = [lower.rfind("per ").map(|i| i + 4), lower.rfind('/').map(|i| i + 1)].into_iter().flatten().max()?;
-    let unit = t.get(at..)?.split_whitespace().next()?.trim_end_matches('.').to_string();
+    let words: Vec<&str> = t.get(at..)?.split_whitespace().collect();
+    let first = words.first()?.trim_end_matches('.');
+    // "Price/Sq. Ft." is by the SF: a unit of two words is read whole, and "Sq" with a word after it that makes no unit with
+    // it is not the square (contract 461S).
+    let unit = match words.get(..2).map(|two| two.join(" ")) {
+        Some(two) if units::unit_word(&two).is_some() || first.eq_ignore_ascii_case("sq") => two,
+        _ => first.to_string(),
+    };
     (!["unit", "one", "item", "1"].contains(&unit.to_ascii_lowercase().as_str())).then_some(unit)
 }
 
