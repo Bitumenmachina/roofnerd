@@ -23091,3 +23091,46 @@ the saved job's form is the lead's:
    it did, the pieces stay, and the reply says they were not joined
    because the job does not say they were one run.
 Contract 472K2.
+
+## Call 485: a door has a hand, and an opening with no door is drawn as one (2026-12-25)
+
+A plan here draws a door as a gap with no swing, because the model
+does not hold which way a door opens (`scene.rs`: "is not in the
+model, so no swing is drawn"), and the window draws a leaf and frame
+for an opening that has no door (call 479). An architect reads a plan
+by its swings, a finish carpenter and a yard cannot order a prehung
+door without its hand, and a homeowner sees a door where there is an
+archway. Searched first: `record/research/survey-door-hand-1225.md`.
+
+1. **The model keeps two facts of a door, never a word.** `pl::opening`
+   gains, for a door, `hinge` (`first` or `second`: the jamb nearer the
+   wall line's first or second end) and `swing` (`left` or `right` of
+   the wall's line, first to second; left is the wall's exterior side
+   as `pl::wall` has it). Each is a value with its status and source.
+   Both are left out where not said, so a job saved before reads and
+   writes back as it did; such a door's hand is Unknown and is said so
+   ("hand not said"), on its row, on the yard's list and on the list
+   to verify with the door's dollars. An opening and a window have
+   neither.
+2. **The hand is worked out, once, in the model, both ways the trade
+   says it** (the survey): hardware's, from the outside (LH, RH, LHR,
+   RHR), and the yard's, back to the hinges (left hand, right hand).
+   The outside of a door in an outside wall is outdoors; of any other
+   door, the side it does not open into. Wherever a hand is printed
+   the two facts are printed with it ("RH, hinges right from outside,
+   swings in"), so that nobody orders from a bare word.
+3. **Where it goes:** `buildos door ... --hinge first|second --swing
+   left|right` and `set`; `show`; the yard's and the finish
+   carpenter's rows (a prehung unit by size and hand); the architect's
+   page; the BIM file out and in as buildingSMART defines a door's
+   operation (read from its page, not from memory; what cannot be
+   carried is reported, never silent). Contract 485D.
+4. **The window** draws a door on a plan as drawings do, its leaf open
+   and the arc of its swing, and in 3D with its pull on the side away
+   from the hinges; a door with no hand said is drawn with no swing
+   and marked; a door being set is flipped before it is placed and
+   after (two controls, hinge and swing, in the trade's words from the
+   surveys of words); an opening with no door is drawn as a hole
+   through the wall, cased where it is priced cased, with no leaf.
+   Contract 485O, issued when 485D and the window pieces now being
+   joined are in.
