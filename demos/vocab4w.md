@@ -3,9 +3,12 @@
 The estimate window takes `VOCABULARY.md`'s words a piece at a time; each piece
 adds its section here and its lines to the script. The job in every section is
 the sample whole house (`buildos sixteen`), made up, as `demos/vocab1w.sh`
-opens it in its session `h`: its price is $468,050.22, and 85 questions for
-the field carry $17,060.62 (the figures the lead's run of 2026-12-09 read off
-the window; they come from the model and no piece here moves them).
+opens it in its session `h`: its price is $468,050.22, and 84 questions for
+the field carry $17,683.44 (`buildos vif` on that house; 85 and $17,060.62
+before call 477: two rows of a cable set into its own receptacle left the
+list, $322.18, and the water heater in a door's way came on it, $945.00 of
+lines not already riding; they come from the model and no piece here moves
+them).
 
 ## Piece a: VIF and cost impact (contract 299V4a)
 
@@ -16,13 +19,13 @@ dollars that turn on one are its cost impact. Before this piece the window said
 What a person sees, 1600x960, the text at its first size, the house opened:
 
 - **a1** The caption under the price, in the model window, reads
-  "85 VIF, $17,060.62 cost impact".
+  "84 VIF, $17,683.44 cost impact".
 - **a2** The line under the job's name reads "Next: Clear the VIF list · 9 of
   10".
-- **a3** The estimate window has a tab named "VIF list", with 85 beside it. He
+- **a3** The estimate window has a tab named "VIF list", with 84 beside it. He
   clicks it (the price's caption opens it too).
-- **a4** The table's title reads "VIF list", and its count line begins "85  ·
-  $17,060.62 cost impact". Its second column is headed "Cost impact".
+- **a4** The table's title reads "VIF list", and its count line begins "84  ·
+  $17,683.44 cost impact". Its second column is headed "Cost impact".
 - **a5** Getting started's ninth step reads "Clear the VIF list".
 - **a6** With the VIF list open and with Getting started open, none of these is
   on either window's map, in any letter case: "Verify in field", "to verify",
@@ -104,8 +107,8 @@ none of these.
 
 What a person sees on the Clashes tab, 1600x960, the text at its first size:
 
-- **e1** The tables are titled, top to bottom: "Hard clashes", "Within
-  tolerance, not clashes", "Penetrations", "Embedded, no hole", "Not tested".
+- **e1** The tables are titled, top to bottom: "Hard clashes", "In a door's
+  way" (contract 462K, call 477), "Within tolerance, not clashes", "Penetrations", "Embedded, no hole", "Not tested".
 - **e2** Beside "Hard clashes": 11, "5 Known" and "6 VIF".
 - **e3** Beside "Penetrations": 47, "27 Known" and "20 VIF" (call 350: it
   said 47 and "20 VIF", and the counts did not add on the screen).

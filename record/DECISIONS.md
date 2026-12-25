@@ -22752,3 +22752,33 @@ are replaced by the model window's mark (`theme::sure_mark`): none for
 Known, a circle half filled for Assumed, an open circle for Unknown. A
 shape as well as a colour; read in the code. Its pictures are read by
 the runner that joins it with 472H-more and 464P (joined-4).
+
+## Call 477: the verify list after the nine: 84 questions, and findings print after them (2026-12-25)
+
+The lead's window run on the tip (bafdd4ed): `quietw` failed twice on
+one line (M4) and `vocab4w` on five (a1, a3, a4, a7b, e1). Each was
+read against `buildos vif` on a fresh sample.
+
+1. **The figure moved as ruled.** The sample's verify list was 85
+   questions, $17,060.62; it is 84, $17,683.44. Row by row against the
+   list of 2026-12-22: two rows left, a cable set into its own
+   receptacle (kitchen $158.50, living $163.68: call 467 point 1, a
+   thing set against what it serves is on the clash list and is not a
+   field question); one came on, the water heater in a door's way,
+   Assumed (call 467 point 2), whose door's lines, $945.00, were not
+   riding before. 85 - 2 + 1 = 84; 945.00 - 322.18 = 622.82, the
+   difference. `quietw` M4, `vocab4w` a1, a3 and a4 and their pages
+   move to 84 and $17,683.44.
+2. **`vocab4w` e1.** The Clashes tab has a table "In a door's way"
+   after "Hard clashes" (462K). The expectation gains it.
+3. **Findings print after the questions.** `buildos vif` printed its
+   head ("84 questions"), then the findings' count and their six rows,
+   then the questions, with nothing between: a reader, and `vocab4w`
+   a7b, took the first finding for the first question. The findings and
+   their rows now print last, so each count is followed by its own
+   rows. No word and no figure changed; the lines are the same lines.
+   `crates/cli/src/look.rs`. The field sheet and the workbook already
+   put them at the foot.
+   The print's checksum moves with the order, e199695a562ab455 to
+   f2f9e668a7bb0a34, in `crates/cli/tests/call233m.rs` and
+   `demos/devices.sh`; the two prints sorted line by line are the same.
