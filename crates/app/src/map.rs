@@ -20,7 +20,6 @@
 //! order given, in the words on the screen: a demonstration checks what a person was
 //! told, and not only what the saved job holds.
 
-use buildos_world::name::WORD;
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use bevy::ui::{ComputedUiTargetCamera, UiGlobalTransform};
@@ -494,6 +493,7 @@ pub fn write(
 #[cfg(test)]
 mod frame_count_tests {
     use super::*;
+    use buildos_world::name::WORD;
 
     /// A script waits on frames drawn, not on the clock: each frame the count beside the map goes up by one, and only when the map is asked for.
     #[test]
