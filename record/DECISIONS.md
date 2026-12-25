@@ -22222,3 +22222,58 @@ STATUS. Ruled: a proposal with no date given leaves the line out and
 says so in its reply, never a blank on a page a homeowner signs. The
 dollar sign added to the page's own lettering is one glyph and moves no
 figure.
+
+## Call 468: the bid judged a fourth time; what is still through, ruled by kind (2026-12-25)
+
+A cloud judge put hand-back 440S1d on its own copy and brought over 200
+sheets back (`record/research/judgment-440s1d-1225.md`). The third
+judge's five ways are stopped or said, all but one (words in Bid by's
+cell). The figures held by hand on the small job and on three divisions
+of the sample. Honest sheets filled in Excel's and LibreOffice's ways
+come back whole. It found nine ways still or newly through and ten ways
+an honest bid is scolded. 440S1d goes in as a checkpoint as it is.
+Ruled, by kind and not by case, as contract 440S1e:
+
+1. **A bid is set against the job as it is each time it is shown**, not
+   once when it is read (A1). What his sheet said, row by row, is kept
+   with the bid; `bids` and `show` work the comparison again. One job
+   and one sheet give one answer in any order.
+2. **Anything in his file that is not a cell of the request's tab is
+   said by its kind and its tab, and the bid is not like for like**
+   (A2, A3): a text box, a picture, a comment, a chart, a tab with no
+   filled cell.
+3. **How a cell is shown counts where it changes what a man reads**
+   (A4, A5): a row struck through or hidden is named and not counted as
+   priced; a figure whose format shows words, or a currency that is not
+   dollars, stops.
+4. **Words where a name goes** (B1): Bid by holding more than a name
+   (more than five words, or a word of scope: labor, material, only,
+   excludes, includes, by owner, by GC, by others, tax) is shown under
+   his row in `bids` and the bid is not like for like.
+5. **A row priced at next to nothing is said on his row** (B2): under
+   one twentieth of ours for that row, named. "Half the Estimate or
+   less" and "twice" are in `bids` and `show` as in the reply (B3). A
+   dollar figure with three decimals stops (1.100).
+6. **Everything not read is named in `show`**, never "and 1 more" (B4).
+7. **The honest bid is not scolded for what is ours.** The line counting
+   our other divisions is not part of what is compared (H1). Where his
+   sheet and the job differ in a cell he was not asked to fill, the
+   words say both and blame neither: "differs from the job now: …, his
+   sheet Assumed, the job Known" (H2). A lump sum is said once as a lump
+   sum, not as every row "Not priced" (H3, H9).
+8. **The usual words are taken**: Good until "30 days", "60 days", "30
+   days from date", "end of January", a date with a time; Excludes
+   "none", "none noted", "n/a"; a heading with its unit in brackets
+   ("Unit Price ($)"); a price written ".70 per SF" or "0.70/SF" on an
+   SF row; an Amount rounded to the dollar, said (H3, H8). "sq ft" is SF
+   by the units table of contract 461S.
+9. **Our own file is read back** (H4, H5, H6, H10): the headings are
+   found by their row, not by the first line or the word "Ref:"; a name
+   with a semicolon; the request's CSV carries the mark at its head that
+   Excel wants, and a CSV in Windows text is read; the request's tab is
+   found behind a cover tab, and the cover is said; an .ods is refused
+   in words that say to save it as a workbook or CSV.
+
+Left as ruled before: letterhead rows and a tidied sheet mark the bid
+(any difference does; call 454); a Good until long past is printed and
+not set against the clock; who was asked is not kept.
