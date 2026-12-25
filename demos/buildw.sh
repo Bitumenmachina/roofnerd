@@ -103,8 +103,8 @@ echo "== What the session left in the saved job =="
 # Walls: 30 + 20 + 30 + 20 round the house and the 20 ft partition, 120 LF. The floor, a
 # slab to the walls' outside faces (contract 452C), 30.5 by 20.5: 625.25 SF. The rooms inside the walls' faces: 11.5 by 19.5 is
 # 224.25 SF and 17.5 by 19.5 is 341.25 SF. The roof, 6:12 on every side of 30 by 20 with
-# its eaves 8 ft up: a 10 LF ridge, four 15 LF hips, 100 LF of eaves, and 600 SF on plan
-# times the square root of 1.25: 670.82 SF. All of it traced, so all of it Assumed.
+# its eaves 8 ft up and 1 ft out from the walls' outside faces (call 487: 32.5 by 22.5 on plan): a 10 LF ridge, four 16.875 LF
+# hips, 110 LF of eaves, and 731.25 SF on plan times the square root of 1.25: 817.56 SF (670.82, 60 and 100 before the overhang). All of it traced, so all of it Assumed.
 python3 - "$J" <<'PY'
 import sys, json
 data = json.load(open(sys.argv[1]))["data"]
@@ -128,10 +128,10 @@ want = {
     "walls": (5, 120.0),
     "floor": (1, 625.25),
     "rooms": {"West room": 224.25, "East room": 341.25},
-    "roof planes": (4, 670.82),
+    "roof planes": (4, 817.56),
     "ridge": 10.0,
-    "hips": (4, 60.0),
-    "eaves": 100.0,
+    "hips": (4, 67.5),
+    "eaves": 110.0,
 }
 for k in want:
     print("    %-12s %s" % (k, got[k]))

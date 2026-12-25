@@ -90,8 +90,8 @@ from_corner 20 12; sleep 2; typed "House"
 esc
 park
 shot                                    # 04 a door, two windows, the floor and the room
-tool "Roof" "6:12, 8 ft"
-from_corner 0 0                         # the four corners in turn
+tool "Roof" "6:12, 8 ft"                # the overhang left as the tool offers it, 1 ft
+from_corner 0 0                         # the walls' four corners in turn
 from_corner 41.25 0
 from_corner 41.25 23.9167
 from_corner 0 23.9167
@@ -147,17 +147,19 @@ got = {
     "eaves": total("Eave", "true_length"),
 }
 # 2 x (41.25 + 23.9167); 1,042.6672 less 21 + 12 + 12; 41.75 x 24.4167 (the slab, to the walls' outside faces: contract 452C); 40.75 x 23.4167;
-# 986.5639 x the square root of 1.25; 41.25 - 23.9167; 4 x 11.9584 x 1.5; the walls again.
+# The roof (call 487 point 2) goes 1 ft past the walls' outside faces, 41.75 by 24.4167, on every side: 43.75 by 26.4167. 1,155.73 x
+# the square root of 1.25; 43.75 - 26.4167; 4 x 13.2083 x 1.5; 2 x (43.75 + 26.4167). (Where the walls are laid with their outside
+# faces 41.25 by 23.9167, contract 452C5, it is 43.25 by 25.9167: 1,253.20; 17.33; 77.75; 138.33.)
 want = {
     "walls": (4, 130.3334),
     "wall face, net": 997.67,
     "doors, windows": (1, 2),
     "floor": (1, 1019.4),
     "rooms": {"House": 954.23},
-    "roof planes": (4, 1103.01),
+    "roof planes": (4, 1292.14),
     "ridge": 17.33,
-    "hips": (4, 71.75),
-    "eaves": 130.33,
+    "hips": (4, 79.25),
+    "eaves": 140.33,
 }
 for k in want:
     print("    %-16s %s" % (k, got[k]))

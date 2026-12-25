@@ -120,3 +120,67 @@ print("    in the file: 4 planes, 5 lines each; shingles $105.00 Assumed, entere
 sys.exit(0 if ok else 1)
 PY
 echo "  PASS: an assembly given to one plane went on the whole roof and said so, a price typed once priced the shingles of all four planes, a rate said in squares gave each plane its hours, and the saved job says the same"
+
+echo
+echo "== A roof drawn on walls has eaves (call 487; the figures by hand in demos/roofw.md, part 2) =="
+E="$T/eaves.json"; EAVES_OUT="$OUT/eaves"; mkdir -p "$EAVES_OUT"
+A=(--status Assumed --source "made-up plan")
+made() { grep -oE '[a-z]+-[0-9]+' <<<"$1" | head -1; }
+"$P" new "$E" "A roof with eaves (not a real job)" >/dev/null
+S="$(made "$("$P" level "$E" ground --elevation "0 ft" --height "8 ft" "${A[@]}")")"
+WT="$(made "$("$P" type "$E" wall "wall 6 in" --thickness "6 in" "${A[@]}")")"
+"$P" wall "$E" "$S" "$WT" --points "0,0 40,0 40,26 0,26" --closed --height "8 ft" "${A[@]}" >/dev/null
+cp "$E" "$T/by-hand.json"
+"$P" roof "$T/by-hand.json" "roof" --points "-1.25,-1.25 41.25,-1.25 41.25,27.25 -1.25,27.25" --pitch 6:12 --eave-height "8 ft" "${A[@]}" >/dev/null
+rm -f "$T/map.txt.said" "$T/missing.txt"
+cat > "$T/eaves.sh" <<SESSION
+#!/bin/bash
+export APP="$APP" T="$T" OUT="$EAVES_OUT" ICD="$ICD"
+. "$PWD/demos/window.sh"
+open_window "$E"
+sleep 8
+on "Plan"; sleep 4
+tool "Roof" "6:12, 8 ft"                 # the overhang is left as the tool offers it
+found model "Overhang field" > "$T/overhang-field.txt"
+shot                                     # 01 the tool's bar: pitch, eave height, overhang
+at 0 0; at 40 0; at 40 26; at 0 26       # the walls' corners in turn
+at 0 0                                   # and the first again
+sleep 4; park
+shot                                     # 02 the roof on the plan, past the walls
+on "3D"; sleep 8
+shot                                     # 03 the house: no wall top above the roofing
+xdotool key F2; drawn_for 3 3            # save
+close_window
+SESSION
+chmod +x "$T/eaves.sh"
+timeout 1500 xvfb-run -a -s "-screen 0 2500x980x24" "$T/eaves.sh" || true
+if [ -s "$T/missing.txt" ]; then echo "FAIL: the session stopped: a button it was to click was not on screen"; cat "$T/missing.txt"; exit 1; fi
+if grep -q "panicked" "$T/app.log"; then echo "FAIL: the program panicked"; grep -A3 panicked "$T/app.log" | head; exit 1; fi
+for n in 01 02 03; do
+  [ "$EAVES_OUT/$n-model.png" -nt "$T/by-hand.json" ] || { echo "FAIL: no picture $n of the roof with eaves from this run"; exit 1; }
+done
+[ -s "$T/overhang-field.txt" ] || { echo "FAIL: the Roof tool's bar has no Overhang field"; exit 1; }
+says "the message" "overhang 1 ft" "$(cat "$T/map.txt.said")"
+"$P" check "$E"
+python3 - "$E" "$T/by-hand.json" <<'PY'
+import json, sys
+def roof(path):
+    data = json.load(open(path))["data"]
+    of = lambda k: [e["attributes"]["pl::measure"] for e in data if e["attributes"].get("pl::class") == k]
+    total = lambda k, name: (len(of(k)), round(sum(m[name]["value"] for m in of(k)), 2))
+    return {"planes": total("RoofPlane", "surface_area"), "eaves": total("Eave", "true_length"), "ridge": total("Ridge", "true_length"), "hips": total("Hip", "true_length")}
+want = {"planes": (4, 1354.22), "eaves": (4, 142.0), "ridge": (1, 14.0), "hips": (4, 85.5)}
+drawn, verb = roof(sys.argv[1]), roof(sys.argv[2])
+for k in want:
+    print("    %-8s by hand %-14s drawn %-14s the command line's roof %s" % (k, want[k], drawn[k], verb[k]))
+if not (drawn == want == verb):
+    print("FAIL: the roof drawn is not the one worked by hand"); sys.exit(1)
+points = [e["attributes"]["pl::footprint"]["points"] for e in json.load(open(sys.argv[1]))["data"] if "pl::footprint" in e["attributes"]][0]
+if points["status"] != "Assumed" or not points["source"].endswith("overhang 1 ft from the walls' outside face, the tool's starting figure"):
+    print("FAIL: the outline does not say its overhang:", points["status"], points["source"]); sys.exit(1)
+print("    the outline is Assumed and says: " + points["source"])
+PY
+TRIM="$("$P" trim "$E")"
+[ "$(grep -cE 'eave [1-4] .*overhang ~1 ft' <<<"$TRIM")" = 4 ] || { echo "FAIL: not 1 ft of overhang on each of the four eaves"; echo "$TRIM" | head -20; exit 1; }
+echo "    trim: 1 ft of overhang on each of the four eaves"
+echo "  PASS: a roof drawn on the walls went out past their outside faces by the overhang the tool offers, and is the roof the command line makes there"

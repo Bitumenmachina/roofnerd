@@ -64,7 +64,7 @@ demos/shingle.sh           # a shingle roof priced whole: the roof's own figures
 demos/framing.sh           # a wall's frame counted as a framer counts it: studs by the piece, plates in 16 ft pieces, headers in two plies, rough sills, each against a figure worked by hand
 demos/tradesw.sh           # the layers in the window, a click each: finish off to the weather barrier, walls as frames, the ground off the foundation, one floor looked into
 demos/moneyw.sh            # what the window says when money is at stake: a roof measured off the verify-in-field list, a labor line added, a priced wall deleted, a markup typed ten times too large
-demos/roofw.sh             # a roof priced once in the window: an assembly given to one plane goes on all four, a price typed once prices every plane, a rate said in squares
+demos/roofw.sh             # a roof priced once in the window: an assembly given to one plane goes on all four, a price typed once prices every plane, a rate said in squares; a roof drawn on walls goes past them by its overhang (call 487; demos/roofw.md)
 demos/pagew.sh             # a plan and its page picked from a list in the window, with two clicks and nothing typed
 demos/gablew.sh            # priced work taken off in the window: a wall's assembly changed, a hip made a gable; what went, and the job cost before and after
 demos/itemlibw.sh          # the item library in the window: sample items by trade, one set down, an item opened and changed, the library written out and read back
