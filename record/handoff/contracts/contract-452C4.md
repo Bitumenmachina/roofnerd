@@ -31,3 +31,8 @@ their first line.
 - Not yours: the samples' own slabs, brick as its own wall, rooms, the
   window (`crates/app`), the verify list's dollars (contract 462V is in
   `vif.rs`: add only the question of point 4, beside what is there).
+
+- Point 12 (call 470, added after issue): a floor that says neither slab nor frame is taken as a slab
+  to the outside face on the job's lowest level and as framed to the center lines above it, its line
+  Assumed either way. `cargo test -p buildos-app w452c` must pass (it fails on your base); the three
+  expectations 452C2 moved for "floor 4 in" go back where that floor is on the lowest level: name each.

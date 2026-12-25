@@ -22277,3 +22277,75 @@ Ruled, by kind and not by case, as contract 440S1e:
 Left as ruled before: letterhead rows and a tidied sheet mark the bid
 (any difference does; call 454); a Good until long past is printed and
 not set against the clock; who was asked is not kept.
+
+## Call 469: the two pages from five seats (2026-12-25)
+
+A cloud judge opened the page any party opens (396P) and the homeowner's
+page and proposal (461H) from the five seats
+(`record/research/judgment-pages-1225.md`). Held: every figure by hand,
+nothing of the estimate hidden in a party's page, no connection opened,
+the page works with the network off. Not held, ruled:
+
+1. **A subcontractor's row is no surer than the thing it is on** (1).
+   The bid request and his page gave a row the status of its quantity
+   alone: 148 rows "All Known" where 70 are on things Assumed or
+   Unknown. A row carries the worse of its quantity's and its thing's,
+   as the supplier's does; his page and his request say how many of his
+   rows are on the list to verify. The fixed rule, broken; first
+   (contract 469A).
+2. **A price with dollars riding on the list to verify is not firm, and
+   every page says so** (3, 14): the homeowner's page and PDF say "Not
+   firm yet" whenever the verify list has dollars; the PM's page says
+   overhead, profit and the price are not on it; its Allowances row
+   carries its status (469A).
+3. **The homeowner has one story, on the web page and on paper** (2, 8,
+   10): one content, one set of words; allowances on both; "Price", not
+   "Contract price", until a contract is; "the roof", not its slopes and
+   edges; an allowance says what it buys. The list to verify is the
+   builder's: the homeowner sees how many things are still to be checked
+   on site and the dollars on them, and, apart, what is theirs to decide
+   (each allowance, each thing drawn and not priced) (contract 469H).
+4. **Allowances on a proposal are said as published contracts say them**
+   (7): the builder of 469H reads AIA A201's allowances clause from its
+   source and words the line by it; the page promises nothing about
+   overhead and profit that arithmetic on its own figures undoes.
+5. **The homeowner's PDF is lettering a reader can search, copy and
+   have read aloud** (9), in one of the faces every PDF reader carries,
+   with the line that the price is not firm as plain as the price.
+6. **A party's page opens on that party's work** (6, 11, 12, 15, 16):
+   a subcontractor's house opens seen through with his trade on; hot,
+   cold and waste are told apart the way plumbers' drawings do and a
+   cable is not red beside them; a thing on the list with no shape in
+   the 3D is said; one switch has one name; nothing lies over a control
+   at 1000 px; an empty page says "nothing yet"; a long title wraps;
+   with scripts off a line says the 3D needs them (contract 469P).
+7. **A yard quotes from sizes** (4, 5): windows by size, doors by width,
+   studs, plates, joists and rafters by length, sheets by thickness and
+   size; a subcontractor's rows say the pipe's or duct's size, total by
+   size, fold by the section of the division (plumbing apart from HVAC,
+   rough carpentry apart from finish), and say the level. This is the
+   supplier's and the subcontractor's sheets themselves, in
+   `export.rs` after 469A: contract 469Y, written when 469A is back.
+8. Decimals no trade writes (13) are the pass of words (call 465).
+
+## Call 470: a floor that says neither, on the lowest level, is taken as a slab (2026-12-25)
+
+The lead's run of the window crate's tests on the eight checkpoints
+(e3ff5396): 151 passed, 1 failed:
+`walls_traced_by_their_faces_over_a_drawn_plan_are_the_size_it_draws_them`
+(the Floor tool's own "floor 4 in" over a traced plan gave 1,040 SF to
+the outside face before 452C2 and goes to the center lines since). The
+cloud's whole check does not run that crate's tests, and the builder of
+452C2 had left the point to be ruled.
+
+Ruled: where a floor's name and pricing say neither slab nor frame, the
+guess is by where it is. On the job's lowest level it is taken as a slab
+on grade, to the outside face of its walls (Patrick's rule, call 455,
+and what a first tracing of a house draws); on a level with one below
+it, as a framed floor, to the center lines. Either way the line is
+Assumed and asked in the verify list (call 466 point 4). The three
+expectations 452C2 moved for "floor 4 in" (`tests/build.rs`,
+`demos/lists.sh`, `demos/pricedas2.sh` m5c) go back to what they were
+where that floor is on the lowest level. With contract 452C4, as its
+point 12. Until it is in, the tip fails that one test, and STATUS says
+so.

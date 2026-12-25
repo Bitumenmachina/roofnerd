@@ -499,3 +499,5 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 22081 | Call 466: the floor by its walls and the wall by its face, judged again (2026-12-25) |
 | 22148 | Call 463: the first eight hand-backs from cloud builders, as built (2026-12-25) |
 | 22226 | Call 468: the bid judged a fourth time; what is still through, ruled by kind (2026-12-25) |
+| 22281 | Call 469: the two pages from five seats (2026-12-25) |
+| 22331 | Call 470: a floor that says neither, on the lowest level, is taken as a slab (2026-12-25) |

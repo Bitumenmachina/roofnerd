@@ -126,6 +126,9 @@ judged fresh.
   eight checkpoints joined (the tree of e3ff5396 but for the order of two lines):
   the build and the tests of eight crates, 1,824 passed, 0 failed; its
   demonstrations, gates and samples were still running when this was written.
+- **By the lead, on e3ff5396:** the window crate's own tests, 151 passed, **1 failed**
+  (the Floor tool's own floor over a traced plan goes to the center lines since
+  452C2; ruled in call 470, with contract 452C4).
 - Accepted: contract 400A, the move to the root, the rename (call 447); the pieces of
   calls 417, 422, 426 and 439. The bid and the mends of call 452 are checkpoints.
 
