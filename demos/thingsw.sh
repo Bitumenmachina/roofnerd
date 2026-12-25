@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# A placed thing looks like the thing (contract 472T, call 472 point 2): a cabinet run with its
-# countertop, a vanity, a wall oven, a water heater, an air handler and a panel, set down by the
+# A placed thing looks like the thing (contract 472T, calls 472 point 2 and 473 point 4): a cabinet run with its
+# countertop, a vanity, a wall oven, a water heater, an air handler, a panel, a sink, a condenser and a receptacle, set down by the
 # command line and looked at in the window. demos/thingsw.md has the sizes and what is checked.
 # Run from the repository root:  demos/thingsw.sh [folder for the pictures]
 # The job is made up (no real job data).
@@ -30,6 +30,8 @@ set_item B36 "1.5,8"; set_item DB18 "3.75,8"; set_item SB36 "6,8"; set_item Dish
 set_item "Vanity, 36 in" "12,8"
 "$P" place "$J" "$S" equipment "Wall oven, 27 in" --at "15,8" --offset "0 ft" --size "2.25,2,2.4167" "${K[@]}" >/dev/null
 set_item "Water heater, 50 gal" "19,8"; set_item "Air handler" "22,8"; set_item "Panelboard, 200 A" "25,8"
+set_item "Kitchen sink, double bowl" "29,8"; set_item "Heat pump, outdoor unit" "33.5,8"
+"$P" place "$J" "$S" fixture "receptacle" --at "37,8" --offset "1 ft" --size "0.25,0.1,0.4" "${K[@]}" >/dev/null
 "$P" check "$J"
 cp "$J" "$T/before.json"
 
@@ -54,13 +56,17 @@ look 13.5 7.0 1.6 9
 shot                                     # 03 the vanity and the oven
 look 22.0 7.0 2.0 8
 shot                                     # 04 the heater, the air handler, the panel
+look 31.0 7.2 0.8 9
+shot                                     # 05 the sink and the condenser
+look 37.0 7.95 1.2 22
+shot                                     # 06 the receptacle
 close_window
 SESSION
 chmod +x "$T/session.sh"
 timeout 1500 xvfb-run -a -s "-screen 0 2500x980x24" "$T/session.sh" || true
 if [ -s "$T/missing.txt" ]; then echo "FAIL: the session stopped"; cat "$T/missing.txt"; exit 1; fi
 if grep -q "panicked" "$T/app.log"; then echo "FAIL: the program panicked"; grep -A3 panicked "$T/app.log" | head; exit 1; fi
-for n in 01 02 03 04; do
+for n in 01 02 03 04 05 06; do
   [ "$OUT/$n-model.png" -nt "$T/before.json" ] || { echo "FAIL: no picture $n from this run"; exit 1; }
 done
 cmp "$J" "$T/before.json" || { echo "FAIL: looking changed the saved job"; exit 1; }

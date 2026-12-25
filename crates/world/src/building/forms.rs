@@ -609,6 +609,82 @@ fn panel(size: P3) -> Vec<Part> {
     p.out
 }
 
+/// A receptacle: its plate with the two outlets, on both faces, for which of them is against the wall is not said.
+fn receptacle(size: P3) -> Vec<Part> {
+    let [w, d, h] = size;
+    // As good as flush: the wheel dives at what is drawn, and a plate set back in its box would slide from under the pointer.
+    let proud = 0.004 * d;
+    let mut p = Parts::new(size);
+    p.solid(Paint::Made(Made::Porcelain), [-w / 2.0, w / 2.0], [proud, d - proud], [0.0, h]);
+    for f in [[0.0, proud], [d - proud, d]] {
+        for foot in [0.1 * h, 0.55 * h] {
+            let up = |a: f64, b: f64| [foot + a * h, foot + b * h];
+            for x in [[-0.24 * w, -0.12 * w], [0.12 * w, 0.24 * w]] {
+                p.face(Paint::Glass, x, f, up(0.16, 0.3));
+            }
+            p.face(Paint::Glass, [-0.08 * w, 0.08 * w], f, up(0.05, 0.11));
+        }
+    }
+    p.out
+}
+
+/// A sink: the bowl (two where it is 30 in wide or more), the rim round it and the tap at the back. The tap stands inside
+/// the sink's own height, so the rim is that much lower.
+fn sink(size: P3) -> Vec<Part> {
+    let [w, d, h] = size;
+    let top = h - (3.5 * INCH).min(0.4 * h);
+    let lip = (1.25 * INCH).min(0.08 * w.min(d));
+    let wall = 0.4 * lip;
+    let thick = (0.6 * INCH).min(0.15 * top);
+    let steel = Paint::Made(Made::Steel);
+    // The deck behind the bowl, where the tap stands.
+    let deck = (3.5 * INCH).min(0.2 * d);
+    let mut p = Parts::new(size);
+    let across = [-w / 2.0, w / 2.0];
+    let hole = [-w / 2.0 + lip, w / 2.0 - lip, lip, d - deck];
+    p.ring(steel, across, [0.0, d], [top - thick, top], hole, true);
+    let bowl = [hole[0] - wall, hole[1] + wall];
+    p.solid(steel, bowl, [hole[2] - wall, hole[3] + wall], [0.0, thick]);
+    p.ring(steel, bowl, [hole[2] - wall, hole[3] + wall], [thick, top - thick], hole, false);
+    if w >= 30.0 * INCH {
+        p.solid(steel, [-wall, wall], [hole[2], hole[3]], [thick, top - thick]);
+    }
+    let seat = d - deck / 2.0;
+    let r = (1.0 * INCH).min(deck / 3.0);
+    p.put(Paint::Tap, [-r, r], [seat - r, seat + r], [top, h], true, true);
+    p.put(Paint::Tap, [-0.6 * INCH, 0.6 * INCH], [0.45 * d, seat], [h - (1.0 * INCH).min(0.2 * h), h], false, true);
+    p.out
+}
+
+/// A condenser or a heat pump's unit outdoors: the cabinet with its louvres, and the fan's grille on top.
+fn outdoor(size: P3) -> Vec<Part> {
+    let [w, d, h] = size;
+    let cap = (2.5 * INCH).min(0.1 * h);
+    let skin = (0.3 * INCH).min(0.02 * w.min(d));
+    let steel = Paint::Made(Made::Steel);
+    let mut p = Parts::new(size);
+    p.solid(Paint::Made(Made::Enamel), [-w / 2.0 + skin, w / 2.0 - skin], [skin, d - skin], [0.0, h - cap]);
+    // Louvres on the front and both sides.
+    for n in 0..6 {
+        let z = [(0.12 + 0.12 * n as f64) * h, (0.17 + 0.12 * n as f64) * h];
+        p.face(Paint::Shade, [-0.4 * w, 0.4 * w], [0.0, skin], z);
+        for x in [[-w / 2.0, -w / 2.0 + skin], [w / 2.0 - skin, w / 2.0]] {
+            p.face(Paint::Shade, x, [0.1 * d, 0.9 * d], z);
+        }
+    }
+    let r = 0.42 * w.min(d);
+    let mid = d / 2.0;
+    p.put(Paint::Made(Made::Enamel), [-w / 2.0 + skin, w / 2.0 - skin], [skin, d - skin], [h - cap, h - 0.6 * cap], false, true);
+    p.put(Paint::Shade, [-r, r], [mid - r, mid + r], [h - 0.6 * cap, h - 0.3 * cap], true, true);
+    let bar = 0.025 * r;
+    for at in [-0.5 * r, 0.0, 0.5 * r] {
+        p.face(steel, [-0.84 * r, 0.84 * r], [mid + at - bar, mid + at + bar], [h - 0.3 * cap, h - 0.15 * cap]);
+        p.face(steel, [at - bar, at + bar], [mid - 0.84 * r, mid + 0.84 * r], [h - 0.3 * cap, h - 0.15 * cap]);
+    }
+    p.put(steel, [-0.2 * r, 0.2 * r], [mid - 0.2 * r, mid + 0.2 * r], [h - 0.3 * cap, h], true, true);
+    p.out
+}
+
 /// The parts a thing is drawn with, where its form and name say what it is beyond its shape. None: it is drawn as its
 /// shape, or as its box, as it was. `form` is what it is drawn as (None for a box, or for a name that names no form).
 pub fn dressed(form: Option<Form>, name: &str, size: P3) -> Option<Vec<Part>> {
@@ -620,6 +696,10 @@ pub fn dressed(form: Option<Form>, name: &str, size: P3) -> Option<Vec<Part>> {
         Some(Form::Tank) => lower.contains("water heater").then(|| water_heater(size)),
         Some(Form::AirHandler) => Some(air_handler(size)),
         Some(Form::Panelboard) => Some(panel(size)),
+        Some(Form::Sink) => Some(sink(size)),
+        Some(Form::OutdoorUnit) => Some(outdoor(size)),
+        Some(Form::Receptacle) => Some(receptacle(size)),
+        None if lower.contains("receptacle") => Some(receptacle(size)),
         None => lower.contains("wall oven").then(|| oven(size)),
         _ => None,
     }

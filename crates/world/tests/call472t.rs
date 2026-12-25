@@ -206,11 +206,52 @@ fn a_countertop_is_cut_over_a_sink_base_and_has_the_tap() {
 /// At the small, the typical and the large size a shape is tried at, every part stays inside the thing.
 #[test]
 fn every_part_stays_inside_at_small_and_large_sizes() {
-    let named = [("B36", Some(Form::BaseCabinet)), ("B12", Some(Form::BaseCabinet)), ("DB24", Some(Form::BaseCabinet)), ("SB36", Some(Form::BaseCabinet)), ("BLB36", Some(Form::BaseCabinet)), ("LS36", Some(Form::BaseCabinet)), ("Vanity", Some(Form::BaseCabinet)), ("T2484", Some(Form::Wardrobe)), ("Dishwasher", Some(Form::Dishwasher)), ("Water heater", Some(Form::Tank)), ("Air handler", Some(Form::AirHandler)), ("Panelboard", Some(Form::Panelboard)), ("Wall oven", None)];
+    let named = [("B36", Some(Form::BaseCabinet)), ("B12", Some(Form::BaseCabinet)), ("DB24", Some(Form::BaseCabinet)), ("SB36", Some(Form::BaseCabinet)), ("BLB36", Some(Form::BaseCabinet)), ("LS36", Some(Form::BaseCabinet)), ("Vanity", Some(Form::BaseCabinet)), ("T2484", Some(Form::Wardrobe)), ("Dishwasher", Some(Form::Dishwasher)), ("Water heater", Some(Form::Tank)), ("Air handler", Some(Form::AirHandler)), ("Panelboard", Some(Form::Panelboard)), ("Wall oven", None), ("receptacle", None), ("Sink", Some(Form::Sink)), ("Heat pump", Some(Form::OutdoorUnit))];
     for (name, form) in named {
         for (_, size) in buildos_world::building::shape::CHECK_SIZES {
             let parts = dressed(form, name, size).expect(name);
             inside(&parts, size, name);
         }
     }
+}
+
+#[test]
+fn a_receptacle_is_a_plate_with_two_outlets_on_either_face() {
+    // The sample house's receptacle (its name names no form) and the starter item's.
+    for (name, form, size) in [("receptacle, kitchen", None, [0.25, 0.1, 0.4]), ("Duplex receptacle", Some(Form::Receptacle), feet(2.75, 0.5, 4.5))] {
+        let parts = dressed(form, name, size).expect(name);
+        inside(&parts, size, name);
+        let plate = parts.iter().find(|p| p.block.hi[0] - p.block.lo[0] > 0.99 * size[0] && p.block.hi[2] - p.block.lo[2] > 0.99 * size[2]).expect("a plate the size of it");
+        for face in [-size[1] / 2.0, size[1] / 2.0] {
+            let slots: Vec<&Part> = of(&parts, Paint::Glass).into_iter().filter(|p| (p.block.lo[1] - face).abs() < 1e-9 || (p.block.hi[1] - face).abs() < 1e-9).collect();
+            assert_eq!(slots.iter().filter(|p| p.block.lo[2] > size[2] / 2.0).count(), 3, "{name}: the upper outlet's two slots and ground");
+            assert_eq!(slots.iter().filter(|p| p.block.hi[2] < size[2] / 2.0).count(), 3, "{name}: the lower outlet's");
+            assert!(slots.iter().all(|p| p.block.lo[1] < plate.block.lo[1] - 1e-9 || p.block.hi[1] > plate.block.hi[1] + 1e-9), "{name}: the slots show on the plate's face");
+        }
+    }
+}
+
+#[test]
+fn a_sink_has_a_bowl_a_rim_and_a_tap() {
+    let size = feet(33.0, 22.0, 8.0);
+    let parts = dressed(Some(Form::Sink), "Kitchen sink, double bowl", size).expect("a sink");
+    inside(&parts, size, "sink");
+    let steel = of(&parts, Paint::Made(Made::Steel));
+    let rim = steel.iter().map(|p| p.block.hi[2]).fold(0.0, f64::max);
+    assert!(rim < size[2] - 2.0 * IN, "the rim is below the tap's top");
+    // The bowl is open: nothing lies across the middle of either half at the rim.
+    for x in [-size[0] / 4.0, size[0] / 4.0] {
+        assert!(!parts.iter().any(|p| p.paint != Paint::Tap && p.block.lo[0] < x && p.block.hi[0] > x && p.block.lo[1] < -2.0 * IN && p.block.hi[1] > 0.0 && p.block.hi[2] > 1.5 * IN), "the bowl is covered");
+    }
+    assert!((of(&parts, Paint::Tap).iter().map(|p| p.block.hi[2]).fold(0.0, f64::max) - size[2]).abs() < 1e-9, "a tap that stands above the rim");
+}
+
+#[test]
+fn a_condenser_has_a_fan_grille_on_top_and_louvres() {
+    let size = feet(36.0, 36.0, 36.0);
+    let parts = dressed(Some(Form::OutdoorUnit), "Heat pump, outdoor unit", size).expect("a condenser");
+    inside(&parts, size, "condenser");
+    assert!(of(&parts, Paint::Shade).iter().any(|p| p.block.round && p.block.lo[2] > 0.8 * size[2]), "no fan opening");
+    assert!(of(&parts, Paint::Made(Made::Steel)).iter().filter(|p| !p.block.round && p.block.lo[2] > 0.95 * size[2]).count() >= 3, "no bars across it");
+    assert!(of(&parts, Paint::Shade).iter().filter(|p| !p.block.round && p.block.hi[2] < 0.9 * size[2]).count() >= 6, "no louvres");
 }
