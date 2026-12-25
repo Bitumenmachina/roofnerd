@@ -1,0 +1,340 @@
+diff --git a/crates/app/src/dress.rs b/crates/app/src/dress.rs
+index a239419..1f09ae6 100644
+--- a/crates/app/src/dress.rs
++++ b/crates/app/src/dress.rs
+@@ -810,7 +810,7 @@ pub fn window(f: &Part, w: f32, h: f32, t: f32, d: Option<&OpeningDress>, outsid
+     // The lites of a sash: so many across and up. A count a line gives ("6 over 1") is
+     // laid out as near square as it goes; with none given a light is about 11 in wide
+     // and 15 in tall, worked out once so that every sash of the window matches.
+-    let pair = matches!(d.and_then(|d| d.sash.as_ref()).map(|s| s.what), Some(Sash::Casement | Sash::Slider)) && w > 3.5;
++    let pair = matches!(d.and_then(|d| d.sash.as_ref()).map(|s| s.what), Some(Sash::Slider)) && w > 3.5;
+     let sash_h = if hung { (y[1] - y[0]) / 2.0 } else { y[1] - y[0] } - 2.0 * stile;
+     let sash_w = if pair { (x[1] - x[0]) / 2.0 } else { x[1] - x[0] } - 2.0 * stile;
+     let by_size = (((sash_w / (11.0 * IN)).round() as u32).clamp(2, 8), ((sash_h / (15.0 * IN)).round() as u32).clamp(1, 8));
+@@ -839,13 +839,6 @@ pub fn window(f: &Part, w: f32, h: f32, t: f32, d: Option<&OpeningDress>, outsid
+             sash(&mut u, f, x, [mid - 0.6 * IN, y[1]], zc + step, stile, 1.6 * IN, divided);
+             sash(&mut u, f, x, [y[0], mid + 0.6 * IN], zc - step, stile, 3.0 * IN, lower);
+         }
+-        Some(Sash::Casement) if w > 3.5 => {
+-            // A pair, with a post between them.
+-            let mid = w / 2.0;
+-            u.unit.block(f, [mid - 1.0 * IN, mid + 1.0 * IN], y, [-half, half]);
+-            sash(&mut u, f, [x[0], mid - 1.0 * IN], y, zc, stile, 2.5 * IN, divided);
+-            sash(&mut u, f, [mid + 1.0 * IN, x[1]], y, zc, stile, 2.5 * IN, divided);
+-        }
+         Some(Sash::Slider) => {
+             let mid = w / 2.0;
+             let step = if zc >= 0.0 { 0.8 * IN } else { -0.8 * IN };
+@@ -1063,4 +1056,26 @@ mod tests {
+         // and one more sash of four pieces.
+         assert_eq!(hung.unit.indices.len() - plain.unit.indices.len(), (4 + 2 * 3) * 36);
+     }
++
++    #[test]
++    fn a_window_has_its_frame_all_round_and_its_sashes_inside_it() {
++        let f = Part { o: Vec3::ZERO, x: Vec3::X, y: Vec3::Y, z: Vec3::Z };
++        let said = |what| Some(OpeningDress { sash: Some(buildos_world::finish::Said { what, tone: None, by: String::new(), also: Vec::new() }), leaf: None, divided: None, tone: None, flashed: false });
++        // 4 ft wide by 5 ft high: wider than a casement pair was once split at.
++        for (name, d, sashes) in [("unnamed", None, 1), ("fixed", said(Sash::Fixed), 1), ("casement", said(Sash::Casement), 1), ("awning", said(Sash::Awning), 1), ("double-hung", said(Sash::DoubleHung), 2)] {
++            let u = window(&f, 4.0, 5.0, 0.5, d.as_ref(), [true, false], false);
++            assert_eq!(u.glass.indices.len(), sashes * 36, "{name}: glass in each sash");
++            // The frame's four pieces and four to a sash, and nothing else.
++            assert_eq!(u.unit.indices.len(), (4 + 4 * sashes) * 36, "{name}");
++            // All round: the unit reaches all four sides of the opening.
++            let (lo, hi) = u.unit.positions.iter().fold(([f32::MAX; 3], [f32::MIN; 3]), |(l, h), p| (std::array::from_fn(|k| l[k].min(p[k])), std::array::from_fn(|k| h[k].max(p[k]))));
++            assert!(lo[0].abs() < IN / 16.0 && lo[1].abs() < IN / 16.0 && (hi[0] - 4.0).abs() < IN / 16.0 && (hi[1] - 5.0).abs() < IN / 16.0, "{name}: {lo:?} {hi:?}");
++        }
++        // The two sashes of a double-hung meet at mid-height.
++        let u = window(&f, 4.0, 5.0, 0.5, said(Sash::DoubleHung).as_ref(), [true, false], false);
++        let (a, b) = u.glass.positions.split_at(u.glass.positions.len() / 2);
++        let span = |s: &[[f32; 3]]| s.iter().fold((f32::MAX, f32::MIN), |(l, h), p| (l.min(p[1]), h.max(p[1])));
++        let (upper, lower) = (span(a), span(b));
++        assert!(lower.1 < 2.5 && upper.0 > 2.5 && upper.0 - lower.1 < 4.0 * IN, "{lower:?} {upper:?}");
++    }
+ }
+diff --git a/crates/app/src/scene.rs b/crates/app/src/scene.rs
+index b7333c6..ea56e86 100644
+--- a/crates/app/src/scene.rs
++++ b/crates/app/src/scene.rs
+@@ -1710,8 +1710,9 @@ pub fn build_house(
+     // rest of the house does. The roof's trim goes with the roof, the wall's with the wall's level and the finishes.
+     if trim_on {
+         let boards = trim_boards(&snap.trim.pieces);
++        let fascia = fascia_ends(&snap.trim.pieces, &boards);
+         let to_dir = |v: [f64; 3]| Vec3::new(v[0] as f32, v[2] as f32, -v[1] as f32);
+-        for (piece, board) in snap.trim.pieces.iter().zip(&boards) {
++        for ((piece, board), ends) in snap.trim.pieces.iter().zip(&boards).zip(&fascia) {
+             let Some(b) = board else { continue };
+             if matches!(piece.kind, PieceKind::Fascia | PieceKind::RakeFascia | PieceKind::Soffit | PieceKind::RakeSoffit) {
+                 if !(show.roof && roof_in_3d) {
+@@ -1733,7 +1734,7 @@ pub fn build_house(
+             // A corner board stops under the roof: the model takes it to the wall's top at the
+             // wall's center line, and its face stands out past that, where the roof is lower.
+             let under: Vec<buildos_world::roof::SolidPlane> = if show.roof && roof_in_3d && piece.kind == PieceKind::CornerBoard { snap.planes.iter().filter_map(|p| p.solid.clone()).collect() } else { Vec::new() };
+-            if let Some(cut) = cut_under(b, &under) {
++            if let Some(cut) = ends.or_else(|| cut_under(b, &under)) {
+                 let at = cut.map(|c| to_view(origin, c));
+                 build.piece(&piece.of, None, meshes.add(board_skin(&at).mesh()), Transform::IDENTITY, theme::trim_paint(), 0.55, 0.0, true);
+                 continue;
+@@ -3434,6 +3435,63 @@ pub fn joined(walls: &[[Vec3; 4]]) -> Vec<(Vec3, Vec3)> {
+     out
+ }
+ 
++/// The eight corners of each fascia board as it is drawn (bit 0 along, bit 1 across, bit 2 out, each the far end when set):
++/// `None` for any other piece. Two eaves' boards meet in a mitre; at a gable the eave's board ends at the roof's corner and
++/// the rake is cut plumb past it by that board's thickness, over its end. Only the ends are dressed: no quantity changes.
++pub fn fascia_ends(pieces: &[Piece], boards: &[Option<Board>]) -> Vec<Option<[V3; 8]>> {
++    let fascia = |p: &Piece| matches!(p.kind, PieceKind::Fascia | PieceKind::RakeFascia);
++    pieces
++        .iter()
++        .zip(boards)
++        .enumerate()
++        .map(|(i, (p, b))| {
++            let b = b.as_ref().filter(|_| fascia(p))?;
++            // The board between the model's own two ends.
++            let raw = Board { centre: v_add(v_mul(v_add(p.from, p.to), 0.5), v_mul(b.out, p.thickness / 2.0)), size: [v_len(v_sub(p.to, p.from)), p.width, p.thickness], ..b.clone() };
++            let mut c = corners_of_board(&raw);
++            for (end, here) in [(0, p.from), (1, p.to)] {
++                let past = v_mul(raw.along, if end == 1 { 1.0 } else { -1.0 });
++                for (j, q) in pieces.iter().enumerate() {
++                    if i == j || !fascia(q) || ![q.from, q.to].iter().any(|there| plan_gap(here, *there) < 0.05 && (here[2] - there[2]).abs() < 0.5) {
++                        continue;
++                    }
++                    let Some(other) = boards[j].as_ref() else { continue };
++                    let turn = v_dot(b.out, other.out);
++                    if p.kind == PieceKind::Fascia && q.kind == PieceKind::Fascia && turn.abs() < 0.99 {
++                        let run = v_dot(other.out, past) / (1.0 + turn) * p.thickness;
++                        for (k, corner) in c.iter_mut().enumerate() {
++                            if k & 1 == end && k & 4 != 0 {
++                                *corner = v_add(*corner, v_mul(past, run));
++                            }
++                        }
++                    } else if p.kind == PieceKind::RakeFascia && q.kind == PieceKind::Fascia {
++                        let level = v_unit([past[0], past[1], 0.0]);
++                        let rate = v_dot(past, level);
++                        if rate < 1e-6 {
++                            continue;
++                        }
++                        for (k, corner) in c.iter_mut().enumerate() {
++                            if k & 1 == end {
++                                let short = q.thickness - v_dot(v_sub(*corner, here), level);
++                                *corner = v_add(*corner, v_mul(past, short / rate));
++                            }
++                        }
++                    }
++                }
++            }
++            Some(c)
++        })
++        .collect()
++}
++
++/// A board's eight corners, in the order `cut_under` gives them.
++fn corners_of_board(board: &Board) -> [V3; 8] {
++    std::array::from_fn(|i| {
++        let end = |bit: usize, size: f64| if i & bit != 0 { size / 2.0 } else { -size / 2.0 };
++        v_add(v_add(v_add(board.centre, v_mul(board.along, end(1, board.size[0]))), v_mul(board.across, end(2, board.size[1]))), v_mul(board.out, end(4, board.size[2])))
++    })
++}
++
+ /// The strip of a cap lying on one plane beside a hip or a ridge: job feet.
+ pub fn cap_strip(a: V3, b: V3, plane: &buildos_world::roof::SolidPlane) -> [V3; 4] {
+     let along = v_unit([b[0] - a[0], b[1] - a[1], 0.0]);
+@@ -3524,6 +3582,49 @@ mod built_shape_tests {
+         assert_eq!(inward, vec![[0.0, -1.0], [-1.0, 0.0]]);
+     }
+ 
++    fn close(a: V3, b: V3) -> bool {
++        (0..3).all(|k| (a[k] - b[k]).abs() < 1.0 / 192.0)
++    }
++
++    fn fascia(kind: PieceKind, from: V3, to: V3, face: V3) -> Piece {
++        Piece { kind, of: "x".into(), line: "x".into(), from, to, face, width: 5.5 / 12.0, thickness: 0.75 / 12.0, sized_from: String::new(), status: Status::Known }
++    }
++
++    #[test]
++    fn two_fascia_boards_at_a_hip_corner_meet_in_a_mitre() {
++        // The south and east eaves of a roof whose outline corners at (25, -1): 3/4 in boards, 5 1/2 in deep.
++        let pieces = [fascia(PieceKind::Fascia, [-1.0, -1.0, 8.5], [25.0, -1.0, 8.5], [0.0, -1.0, 0.0]), fascia(PieceKind::Fascia, [25.0, -1.0, 8.5], [25.0, 17.0, 8.5], [1.0, 0.0, 0.0])];
++        let ends = fascia_ends(&pieces, &trim_boards(&pieces));
++        let (s, e) = (ends[0].unwrap(), ends[1].unwrap());
++        // The outside faces meet at one point, 3/4 in out both ways, and the inside faces at the roof's corner, at the top and at the bottom.
++        let t = 0.75 / 12.0;
++        for want in [[25.0 + t, -1.0 - t, 8.5 - 2.75 / 12.0], [25.0 + t, -1.0 - t, 8.5 + 2.75 / 12.0], [25.0, -1.0, 8.5 - 2.75 / 12.0], [25.0, -1.0, 8.5 + 2.75 / 12.0]] {
++            assert!(s.iter().any(|c| close(*c, want)), "south has no corner at {want:?}: {s:?}");
++            assert!(e.iter().any(|c| close(*c, want)), "east has no corner at {want:?}: {e:?}");
++        }
++    }
++
++    #[test]
++    fn at_a_gable_the_fascia_runs_to_the_rake_board_and_the_rake_covers_its_end() {
++        // The south eave and the west rake, 6:12, meeting at (-1, -1).
++        let pieces = [fascia(PieceKind::Fascia, [-1.0, -1.0, 8.5], [25.0, -1.0, 8.5], [0.0, -1.0, 0.0]), fascia(PieceKind::RakeFascia, [-1.0, -1.0, 8.5], [-1.0, 8.0, 13.0], [-1.0, 0.0, 0.0])];
++        let ends = fascia_ends(&pieces, &trim_boards(&pieces));
++        let (eave, rake) = (ends[0].unwrap(), ends[1].unwrap());
++        let t = 0.75 / 12.0;
++        // The eave stops at the rake board's inside face.
++        let west = eave.iter().map(|c| c[0]).fold(f64::MAX, f64::min);
++        assert!((west + 1.0).abs() < 1.0 / 192.0, "the eave ends at {west}");
++        // The rake is cut plumb, level with the eave board's outside face.
++        let low: Vec<&V3> = rake.iter().enumerate().filter(|(i, _)| i & 1 == 0).map(|(_, c)| c).collect();
++        assert_eq!(low.len(), 4);
++        for c in &low {
++            assert!((c[1] - (-1.0 - t)).abs() < 1.0 / 192.0, "the rake ends at {c:?}");
++        }
++        // And it is over the whole of the eave board's end, top and bottom.
++        let (lo, hi) = low.iter().fold((f64::MAX, f64::MIN), |(l, h), c| (l.min(c[2]), h.max(c[2])));
++        assert!(lo <= 8.5 - 2.75 / 12.0 + 1.0 / 192.0 && hi >= 8.5 + 2.75 / 12.0 - 1.0 / 192.0, "{lo} to {hi}");
++    }
++
+     fn quad(a: [f32; 2], b: [f32; 2], t: f32) -> [Vec3; 4] {
+         let (va, vb) = (Vec3::new(a[0], 9.0, a[1]), Vec3::new(b[0], 9.0, b[1]));
+         let half = (vb - va).normalize().cross(Vec3::Y) * (t / 2.0);
+diff --git a/demos/builtw.md b/demos/builtw.md
+index 8f57319..51fc956 100644
+--- a/demos/builtw.md
++++ b/demos/builtw.md
+@@ -20,3 +20,25 @@ Worked by hand:
+ 
+ Read by eye: 01 the caps and the gutters; 02 the corner, where the brick turns 8 in
+ onto the stucco; 03 the plan.
++
++## The four left (call 473, point 4; contract 472H2)
++
++A gable house (24 by 16 ft, gables east and west, fascia priced on eaves and rakes) with a
++3 ft door centered 6 ft along the south wall and a 3 by 5 ft double-hung window centered
++18 ft along it; and the hip house with fascia in place of gutters.
++
++Worked by hand:
++
++- A 3/4 in fascia meets another at a hip corner in a mitre: the outside faces meet 3/4 in
++  out both ways from the roof's corner.
++- At a gable the eave's fascia ends at the roof's corner, and the rake is cut plumb 3/4 in
++  past it, over the eave board's end.
++- The leaf is 1 3/4 in thick, 2 1/2 in back from the face: its face is 0.115 ft north of
++  the wall's outline (y = -0.115 ft), and a dot on it 2 ft up is the same colour
++  picked and not.
++- On the plan the 6 in wall's inside face is at y = 0.25 ft: inked 12 ft along, not inked
++  across the door (6.8 ft along), and the leaf is one line at y = 0 there.
++
++Read by eye: 04 the hip mitre; 05, 06 the gable corner; 07 the window's frame all round,
++two sashes; 08, 09 the door not picked and picked, one thin outline; 10, 11 the plan, the
++door an opening with its leaf and no swing, the window a box with a line.
+diff --git a/demos/builtw.sh b/demos/builtw.sh
+index ad15757..67f9361 100755
+--- a/demos/builtw.sh
++++ b/demos/builtw.sh
+@@ -39,6 +39,73 @@ for e in $(grep -oE 'eave-[0-9]+' "$T/show.txt" | sort -u); do line "$e" "Gutter
+ for h in $(grep -oE '\bhip-[0-9]+' "$T/show.txt" | sort -u); do line "$h" "Hip cap, metal" true_length 7; done
+ for r in $(grep -oE 'ridge-[0-9]+' "$T/show.txt" | sort -u); do line "$r" "Ridge cap and vent" true_length 7; done
+ 
++# The four left (call 473, point 4). A gable house with a door and a double-hung window, and its fascia priced by
++# the length; and the hip house again with fascia in place of gutters.
++G="$T/gable.json"
++"$P" new "$G" "Gable end (not a real job)" >/dev/null
++GS="$(made "$("$P" level "$G" ground --elevation "0 ft" --height "9 ft" "${K[@]}")")"
++GW="$(made "$("$P" type "$G" wall "wall 6 in" --thickness "6 in" "${K[@]}")")"
++NT="$(made "$("$P" type "$G" window "window 3 ft" --width "3 ft" --height "5 ft" "${K[@]}")")"
++DT="$(made "$("$P" type "$G" door "door 3 ft" --width "3 ft" --height "6 ft 8 in" "${K[@]}")")"
++read -r GSOUTH _ <<<"$("$P" wall "$G" "$GS" "$GW" --points "0,0 24,0 24,16 0,16" --closed --height "9 ft" "${K[@]}" | grep -oE 'wall-[0-9]+' | tr '\n' ' ')"
++WIN="$(made "$("$P" window "$G" "$GSOUTH" "$NT" --offset "18 ft" --sill "2.5 ft" "${K[@]}")")"
++"$P" door "$G" "$GSOUTH" "$DT" --offset "6 ft" --sill "0 ft" "${K[@]}" >/dev/null
++GR="$(made "$("$P" roof "$G" "Main roof" --points "-1,-1 25,-1 25,17 -1,17" --pitch 6:12 --eave-height "9 ft" "${K[@]}")")"
++"$P" set "$G" "$GR" edge:2 gable "${K[@]}" >/dev/null
++"$P" set "$G" "$GR" edge:4 gable "${K[@]}" >/dev/null
++"$P" line "$G" "$WIN" "Double hung window" 1 --cost-type material --division 8 >/dev/null
++"$P" show "$G" > "$T/gshow.txt"
++for e in $(grep -oE '\b(eave|rake)-[0-9]+' "$T/gshow.txt" | sort -u); do "$P" line "$G" "$e" "Fascia, 1x8" true_length --cost-type material --division 6 >/dev/null; done
++H="$T/hip.json"; cp "$J" "$H"
++for e in $(grep -oE 'eave-[0-9]+' "$T/show.txt" | sort -u); do
++  "$P" remove-line "$H" "$e" "Gutter, white" >/dev/null
++  "$P" line "$H" "$e" "Fascia, 1x8" true_length --cost-type material --division 6 >/dev/null
++done
++
++cat > "$T/four.sh" <<SESSION
++#!/bin/bash
++export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
++. "$PWD/demos/window.sh"
++export MODEL_ORIGIN="12 8"
++wheel_at() { model_to \$1 \$2 \$3; drawn_for 2 1; for i in \$(seq 1 \$4); do xdotool click 4; drawn_for 2 0.6; done; sleep 6; }
++aside() { xdotool mousemove 1000 60; drawn_for 2 1; }
++# Each program counts its pictures from 01: each writes to its own folder, and they are named as the page has them.
++mkdir -p "\$T/h" "\$T/g"
++export BUILDOS_SHOTS="\$T/h"
++open_window "$H"
++sleep 5; wheel_at -1 -1 8.5 8; park
++shot                                     # 04 the hip corner of the fascia
++close_window
++for w in model sheet; do cp "\$T/h/01-\$w.png" "\$OUT/04-\$w.png"; done
++export BUILDOS_SHOTS="\$T/g"
++open_window "$G"
++sleep 5; park
++shot                                     # 05 the gable house as it opens
++wheel_at -1 -1 8.5 8; park
++shot                                     # 06 the gable corner: the rake over the fascia's end
++on "Whole job"; sleep 10
++wheel_at 18 -0.25 5 7; aside
++shot                                     # 07 the double-hung window
++on "Whole job"; sleep 10
++wheel_at 6 -0.25 3.5 6; aside
++shot                                     # 08 the door, not picked
++place_xy 5.6 -0.115 2; echo "\$PX \$PY" > "\$T/door-before"
++at_model 5.6 -0.115 2; sleep 8; aside; view_rest; sleep 4
++shot                                     # 09 the door picked
++place_xy 5.6 -0.115 2; echo "\$PX \$PY" > "\$T/door-after"
++strike Escape
++on "Whole job"; sleep 10; aside
++on "Plan"; sleep 10; aside
++shot                                     # 10 the door and the window on the plan
++# The inside face across the door's opening, the leaf on the wall's line, and the inside face of the wall beside it.
++for q in "6.8 0.25" "6.8 0" "12 0.25" "12 3"; do plan_px \$q >> "\$T/plan-dots"; done
++at 5.4 0; sleep 6; aside
++shot                                     # 11 the door picked on the plan
++close_window
++n=4; for k in 01 02 03 04 05 06 07; do n=\$((n + 1)); for w in model sheet; do cp "\$T/g/\$k-\$w.png" "\$OUT/\$(printf %02d \$n)-\$w.png"; done; done
++SESSION
++chmod +x "$T/four.sh"
++
+ cat > "$T/session.sh" <<SESSION
+ #!/bin/bash
+ export APP="$APP" T="$T" OUT="$OUT" ICD="$ICD"
+@@ -60,10 +127,11 @@ SESSION
+ chmod +x "$T/session.sh"
+ touch "$T/before"
+ timeout 1200 xvfb-run -a -s "-screen 0 2500x980x24" "$T/session.sh" || true
++timeout 2400 xvfb-run -a -s "-screen 0 2500x980x24" "$T/four.sh" || true
+ if [ -s "$T/missing.txt" ]; then echo "FAIL: the session stopped: a button it was to click was not on screen"; cat "$T/missing.txt"; exit 1; fi
+ if grep -q "panicked" "$T/app.log"; then echo "FAIL: the program panicked"; grep -A3 panicked "$T/app.log" | head; exit 1; fi
+-for n in 01 02 03; do [ "$OUT/$n-model.png" -nt "$T/before" ] || { echo "FAIL: no picture $n from this run"; exit 1; }; done
+-python3 -I - "$OUT" "$T/dots" <<'PY'
++for n in 01 02 03 04 05 06 07 08 09 10 11; do [ "$OUT/$n-model.png" -nt "$T/before" ] || { echo "FAIL: no picture $n from this run"; exit 1; }; done
++python3 -I - "$OUT" "$T/dots" "$T" <<'PY'
+ import sys
+ from PIL import Image
+ im = Image.open(f"{sys.argv[1]}/02-model.png").convert("RGB")
+@@ -74,6 +142,24 @@ for n, at in enumerate(open(sys.argv[2])):
+     good = r - g > 25
+     ok = ok and good
+     print("    brick face at dot %d: (%d, %d, %d) %s" % (n + 1, r, g, b, "as wanted (brick to the corner)" if good else "FAIL: not brick"))
++def patch(n, at, pick):
++    im = Image.open(f"{sys.argv[1]}/{n}-model.png").convert("RGB")
++    x, y = map(int, at)
++    dots = [im.getpixel((x + i, y + j)) for i in range(-2, 3) for j in range(-2, 3)]
++    return pick(dots)
++mean = lambda d: tuple(round(sum(c) / len(d)) for c in zip(*d))
++darkest = lambda d: min(sum(c) / 3 for c in d)
++def say(good, words):
++    global ok
++    ok = ok and good
++    print("    " + words + (" as wanted" if good else " FAIL"))
++before = patch("08", open(sys.argv[3] + "/door-before").read().split(), mean)
++after = patch("09", open(sys.argv[3] + "/door-after").read().split(), mean)
++say(max(abs(a - b) for a, b in zip(before, after)) <= 10, f"the door's leaf is {before} and, picked, {after}: its own colour")
++face, leaf, wall, floor = [patch("10", l.split(), darkest) for l in open(sys.argv[3] + "/plan-dots")]
++say(wall < floor - 60, f"plan: the wall's inside face is inked ({wall:.0f} against {floor:.0f})")
++say(face > floor - 40, f"plan: no face line across the door's opening ({face:.0f} against {floor:.0f})")
++say(leaf < floor - 60, f"plan: the leaf is a line on the wall's line ({leaf:.0f} against {floor:.0f})")
+ sys.exit(0 if ok else 1)
+ PY
+-echo "  PASS: pictures in $OUT; the brick runs to the corner"
++echo "  PASS: pictures in $OUT"
