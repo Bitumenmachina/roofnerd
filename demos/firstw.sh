@@ -146,13 +146,13 @@ got = {
     "hips": (len(of("Hip")), total("Hip", "true_length")),
     "eaves": total("Eave", "true_length"),
 }
-# 2 x (41.25 + 23.9167); 1,042.6672 less 21 + 12 + 12; 41.25 x 23.9167; 40.75 x 23.4167;
+# 2 x (41.25 + 23.9167); 1,042.6672 less 21 + 12 + 12; 41.75 x 24.4167 (the slab, to the walls' outside faces: contract 452C); 40.75 x 23.4167;
 # 986.5639 x the square root of 1.25; 41.25 - 23.9167; 4 x 11.9584 x 1.5; the walls again.
 want = {
     "walls": (4, 130.3334),
     "wall face, net": 997.67,
     "doors, windows": (1, 2),
-    "floor": (1, 986.56),
+    "floor": (1, 1019.4),
     "rooms": {"House": 954.23},
     "roof planes": (4, 1103.01),
     "ridge": 17.33,

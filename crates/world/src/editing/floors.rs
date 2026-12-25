@@ -11,6 +11,29 @@ pub enum FloorBy<'a> {
     Points(&'a [P2]),
 }
 
+/// How the source of a slab laid out from its walls begins: what its area and edge are worked to.
+pub const TO_THE_OUTSIDE: &str = "the outside face of the walls on";
+
+/// The thickest an unnamed floor of the lowest level can be and still be taken as a slab, in feet.
+/// A slab on grade is 4 to 6 in; a floor on joists is thicker than its joists, the least of them 2x6 under a subfloor.
+const SLAB_AT_MOST_FT: f64 = 0.5;
+
+/// Whether a floor of this type on this storey is a slab on grade. What its type is called, or is priced as, says
+/// so: "framed", "framing", "joist" or "truss" is a framed floor; "slab" or "on grade" is a slab. Where neither is said, a floor of
+/// the lowest level no more than 6 in thick is a slab.
+fn on_grade(job: &mut Job, storey: &str, type_path: &str) -> bool {
+    let Some(e) = job.find(type_path) else { return false };
+    let called = job.world.get::<Node>(e).map(|n| n.name.clone()).unwrap_or_default();
+    let Some(t) = job.world.get::<crate::FloorType>(e) else { return false };
+    let said = format!("{called} {}", t.priced_as.clone().unwrap_or_default()).to_lowercase();
+    let says = |words: &[&str]| words.iter().any(|w| said.contains(w));
+    if says(&["framed", "framing", "joist", "truss"]) {
+        return false;
+    }
+    let thin = t.thickness.feet().is_some_and(|x| x <= SLAB_AT_MOST_FT + 1.0e-9);
+    says(&["slab", "on grade"]) || (thin && building::planset::levels_from_the_lowest(job).first().is_some_and(|l| l == storey))
+}
+
 /// What `floor` made, and what whoever asked for it should know.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Floored {
@@ -20,8 +43,10 @@ pub struct Floored {
 
 /// A floor of a type on a storey (BIMCraft `floor`, `commands.rs:7556`): by its corners,
 /// or by the outline the storey's walls enclose. By its walls it is no surer than the
-/// least sure of them, and its source says it is their outline. A floor on an outline a
-/// floor of the storey already has is refused: it would be counted twice.
+/// least sure of them, and its source says it is their outline. A slab on grade by its walls
+/// is to their outside face (DECISIONS.md call 455); a framed floor, to their center lines. A
+/// floor on an outline a floor of the storey already has is refused, whichever of the two lines
+/// of the walls each is to: it would be counted twice.
 pub fn floor(job: &mut Job, storey: &str, type_path: &str, by: FloorBy, how: Entered) -> Result<Floored, String> {
     all_or_nothing(job, |job| {
         storey_of(job, storey)?;
@@ -49,15 +74,22 @@ pub fn floor(job: &mut Job, storey: &str, type_path: &str, by: FloorBy, how: Ent
                 if found.others > 0 {
                     notes.push(format!("the walls on {called} enclose {} apart from this one, and this floor is the largest only: each of the others is a floor of its own, given by its corners", if found.others == 1 { "another outline".to_string() } else { format!("{} other outlines", found.others) }));
                 }
-                Val { value: Some(found.boundary), unit: "ft".into(), status: how.status.max(found.status), source: format!("the outline of the walls on {called} ({})", how.source) }
+                let (outline, to) = if on_grade(job, storey, type_path) { (found.outside, TO_THE_OUTSIDE) } else { (found.boundary, "the outline of the walls on") };
+                Val { value: Some(outline), unit: "ft".into(), status: how.status.max(found.status), source: format!("{to} {called} ({})", how.source) }
             }
         };
         // A floor already on this very outline.
         let same = |a: &[P2], b: &[P2]| a.len() == b.len() && (0..a.len()).any(|shift| (0..a.len()).all(|i| (a[i][0] - b[(i + shift) % b.len()][0]).abs() < 1.0e-3 && (a[i][1] - b[(i + shift) % b.len()][1]).abs() < 1.0e-3));
-        let mine = boundary.value.clone().unwrap_or_default();
+        let mut mine = vec![boundary.value.clone().unwrap_or_default()];
+        // One floor of the walls is on their center lines or their outside face: the two are one floor.
+        if let Ok(Some(walls)) = building::floor_outline(job, storey) {
+            if same(&walls.boundary, &mine[0]) || same(&walls.outside, &mine[0]) {
+                mine.extend([walls.boundary, walls.outside]);
+            }
+        }
         let there = {
             let mut q = job.world.query::<(&Node, &crate::Floor)>();
-            q.iter(&job.world).find(|(n, f)| n.parent.as_deref() == Some(storey) && f.boundary_ft().is_some_and(|b| same(&b, &mine))).map(|(n, _)| n.name.clone())
+            q.iter(&job.world).find(|(n, f)| n.parent.as_deref() == Some(storey) && f.boundary_ft().is_some_and(|b| mine.iter().any(|m| same(&b, m)))).map(|(n, _)| n.name.clone())
         };
         if let Some(there) = there {
             return Err(format!("{there} is already on this outline on {called}: a second floor there would be counted twice"));

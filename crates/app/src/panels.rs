@@ -791,10 +791,18 @@ fn north_disc(p: &mut ChildSpawnerCommands, in_list: bool) {
 }
 
 /// What the Job panel says under a level's Floor where its figure is not the rooms': the floor was laid out to the
-/// walls' center lines and the rooms are measured inside them (call 193, F).
+/// walls' center lines, or a slab to their outside face (call 455), and the rooms are measured inside them (call 193, F).
 pub fn floor_note(snap: &Snapshot, storey: &buildos_world::building::StoreyTotals) -> Option<&'static str> {
     let differs = matches!((storey.floors.value, storey.rooms.value), (Some(f), Some(r)) if (f - r).abs() > 0.05);
-    (storey.floors.members > 0 && storey.rooms.members > 0 && differs && snap.floors_to_centres.contains(&storey.path)).then_some("out to the walls' center lines")
+    if !(storey.floors.members > 0 && storey.rooms.members > 0 && differs) {
+        return None;
+    }
+    // A slab goes to the outside face of its walls (call 455); a framed floor to their center lines.
+    if snap.floors_to_outside.contains(&storey.path) {
+        Some("to the outside face of the walls")
+    } else {
+        snap.floors_to_centres.contains(&storey.path).then_some("out to the walls' center lines")
+    }
 }
 
 /// The sun's hour stepped a whole hour earlier or later, between six in the morning and six at night; or why it
@@ -2150,7 +2158,7 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
                         // The walls last laid by a scan's face can still be turned to the other side with the tool put
                         // down, while they stand as they were laid (call 193, D).
                         if doc.draw.faced.as_ref().is_some_and(|run| !run.centre && run.seen.iter().any(|s| matches!(s, crate::plans::Seen::Face { .. })) && crate::tools::run_stands_any(snap, run)) {
-                            strip.spawn((text(fonts, "The walls just laid by the scan's face", 12.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap()));
+                            strip.spawn((text(fonts, "The walls just laid by Face", 12.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap()));
                             on_click(&mut button(strip, fonts, "Other side", "", false), |doc| crate::tools::other_side(doc));
                         }
                         return;

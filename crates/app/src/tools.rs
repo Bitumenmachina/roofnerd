@@ -235,13 +235,17 @@ fn wall_type_of(job: &mut buildos_world::Job, pick: Option<&Option<String>>, thi
     }
 }
 
-/// A run of walls laid by the faces of a scan's sheet (call 190): the clicks, the walls they made, and
+/// A run of walls laid by the faces of a scan's sheet (call 190) or of a drawn plan's walls (contract 452C): the clicks, the walls they made, and
 /// the lines those were laid on, so that the next click carries on from them and "Other side" can lay
 /// them again.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Faced {
     pub storey: String,
-    /// The scan's drawing: its path and its name.
+    /// The drawing is a plan drawn in lines, its walls found on it (contract 452C), and not a scan.
+    pub plan: bool,
+    /// The walls that stood when the run was begun over a plan, each its line and thickness: its free ends run on to them.
+    pub meets: Vec<([[f64; 2]; 2], f64)>,
+    /// The drawing, a scan's or a plan's: its path and its name.
     pub drawing: String,
     pub name: String,
     pub clicks: Vec<[f64; 2]>,
@@ -845,6 +849,13 @@ pub fn pick(doc: &mut Doc, at: [f64; 2], source: Option<String>) {
                         doc.touch();
                         return;
                     }
+                    ByFace::Off(why) => {
+                        // Nothing is laid on a center line under a choice that says Face (contract 452C).
+                        doc.draw.face_choice = Some(false);
+                        doc.say(Tone::Ask, format!("Face is off: {why}. Click again to lay the wall by its center line."));
+                        doc.touch();
+                        return;
+                    }
                     ByFace::Laid(result) => {
                         match result {
                             Ok(what) => {
@@ -885,17 +896,12 @@ pub fn pick(doc: &mut Doc, at: [f64; 2], source: Option<String>) {
             if result.is_ok() {
                 doc.job.derive();
             }
-            // "Face" chosen where no scan lies under the point: said, and laid on its center line.
-            let no_scan = tool == Tool::Wall && doc.draw.face_choice == Some(true);
             Some(result.map(|made| {
                 let long = made.last().and_then(|path| doc.job.find(path)).and_then(|e| doc.job.world.get::<buildos_world::Measure>(e)).and_then(|m| m.0.get("plan_length").and_then(|d| d.value));
                 let mut said = match long {
                     Some(feet) => format!("Added {}, {} long.", made.join(", "), units::feet_as_ft_in(feet, 16)),
                     None => format!("Added {}.", made.join(", ")),
                 };
-                if no_scan {
-                    said.push_str(" Face is chosen, and no scan lies under this point: the wall is laid on its center line.");
-                }
                 said.push_str(&priced_said(doc, &made));
                 said
             }))
@@ -933,7 +939,8 @@ pub fn pick(doc: &mut Doc, at: [f64; 2], source: Option<String>) {
                 ed::floor(job, &storey, &t, ed::FloorBy::Walls, how(traced))
             })
             .map(|made| {
-                let mut said = format!("Added {}, the floor inside this level's walls.", made.path);
+                let slab = doc.job.find(&made.path).and_then(|e| doc.job.world.get::<buildos_world::Floor>(e)).is_some_and(|f| f.boundary.source.starts_with(ed::TO_THE_OUTSIDE));
+                let mut said = if slab { format!("Added {}, the slab to the outside face of this level's walls.", made.path) } else { format!("Added {}, the floor inside this level's walls.", made.path) };
                 for note in &made.notes {
                     warned = true;
                     said.push_str(&format!("\n{note}"));
@@ -1109,10 +1116,12 @@ pub fn pick(doc: &mut Doc, at: [f64; 2], source: Option<String>) {
     doc.redraw();
 }
 
-/// What a Wall pick came to over a scan.
+/// What a Wall pick came to over a scan, or over a drawn plan with Face chosen.
 enum ByFace {
-    /// Not over a scan with Face on: the wall is laid as it always was.
+    /// Neither of the two: the wall is laid as it always was.
     NotByFace,
+    /// Face is chosen and there is no wall here to lay by: why. Nothing is laid.
+    Off(&'static str),
     /// The first point of a wall: what to say.
     From(String),
     /// A wall laid by the scan's face, or why not.
@@ -1157,12 +1166,26 @@ fn laid_lines(laying: &crate::plans::ByFace) -> Vec<[[f64; 2]; 2]> {
     laying.lines.iter().map(tidy_line).collect()
 }
 
+/// A run laid by the faces of its sheet: by the face, its bodies one side or `flipped`, or with `centre` on the center line.
+fn laying_of(run: &Faced, faces: &[crate::plans::SheetFace], centre: bool, flipped: bool) -> crate::plans::ByFace {
+    let mut laying = crate::plans::by_face(&run.clicks, run.closed, faces, if centre { 0.0 } else { run.thickness }, flipped);
+    if run.plan && !run.closed {
+        crate::plans::run_on_to_the_walls(&mut laying.lines, &run.meets);
+    }
+    laying
+}
+
+/// The sheet a run was laid by, as it is spoken of.
+fn sheet_said(plan: bool) -> &'static str {
+    if plan { "plan" } else { "scan" }
+}
+
 /// The three ways a run can lie: laid by the face with the bodies one side, with them the other, and on the
 /// center line. The lines of each, in that order.
 fn run_states(run: &Faced, faces: &[crate::plans::SheetFace]) -> Vec<Vec<[[f64; 2]; 2]>> {
     [(false, false), (false, true), (true, false)]
         .into_iter()
-        .map(|(centre, flipped)| laid_lines(&crate::plans::by_face(&run.clicks, run.closed, faces, if centre { 0.0 } else { run.thickness }, flipped)))
+        .map(|(centre, flipped)| laid_lines(&laying_of(run, faces, centre, flipped)))
         .collect()
 }
 
@@ -1194,7 +1217,7 @@ fn resync(doc: &mut Doc) {
             if (centre, flipped) == (run.centre, run.flipped) {
                 continue;
             }
-            let laying = crate::plans::by_face(&run.clicks, run.closed, &faces, if centre { 0.0 } else { run.thickness }, flipped);
+            let laying = laying_of(&run, &faces, centre, flipped);
             let lines = laid_lines(&laying);
             if walls_stand_on(&mut doc.job, &run.walls, &lines) {
                 run.centre = centre;
@@ -1250,7 +1273,7 @@ fn relay(job: &mut buildos_world::Job, run: &Faced, laying: &crate::plans::ByFac
         let source = match seen {
             Seen::Nothing => w.line.source.clone(),
             _ if !by_face => run.traced.clone(),
-            _ => format!("traced by its face over the scan {}", run.name),
+            _ => format!("traced by its face over the {} {}", sheet_said(run.plan), run.name),
         };
         w.line = buildos_world::Val { value: Some(line), unit: w.line.unit.clone(), status: w.line.status.max(Status::Assumed), source };
         buildos_world::building::check_wall(path, Kind::Wall, &w)?;
@@ -1269,6 +1292,9 @@ fn side_said(run: &Faced) -> String {
             return if left != (area > 0.0) { "outside the line clicked".to_string() } else { "inside the line clicked".to_string() };
         }
     }
+    if run.plan {
+        return if run.flipped { "outside the wall's two lines".to_string() } else { "between the wall's two lines".to_string() };
+    }
     if run.flipped { "on the room's side of the line clicked".to_string() } else { "on the side away from the room".to_string() }
 }
 
@@ -1276,7 +1302,7 @@ fn side_said(run: &Faced) -> String {
 fn face_said(run: &Faced, seen: &crate::plans::Seen) -> String {
     use crate::plans::Seen;
     match seen {
-        Seen::Face { room: Some(_) } => format!("Laid by the scan's face: the wall's body is {}, so its center is {} off the line clicked (half the type's {}). If that is the wrong side, press Other side.", side_said(run), inches(run.thickness / 2.0), inches(run.thickness)),
+        Seen::Face { room: Some(_) } => format!("Laid by the {}'s face: the wall's body is {}, so its center is {} off the line clicked (half the type's {}). If that is the wrong side, press Other side.", sheet_said(run.plan), side_said(run), inches(run.thickness / 2.0), inches(run.thickness)),
         Seen::Face { room: None } => "The scan cannot tell which side the room is on: the wall's body is laid to the right of the way you clicked. If that is the wrong side, press Other side.".to_string(),
         Seen::Both { gap } => format!("The scan shows both faces of this wall: {} between the faces, and the type is {}. The center line is laid between the faces.", inches(*gap), inches(run.thickness)),
         Seen::Nothing => "The scan shows no face here: the wall is laid on the line clicked.".to_string(),
@@ -1305,9 +1331,23 @@ fn wall_on_a_face(doc: &Doc, faces: &[crate::plans::SheetFace], at: [f64; 2]) ->
 fn wall_by_face(doc: &mut Doc, storey: &str, at: [f64; 2], s: &[&str], traced: &str) -> ByFace {
     // Over a scan's sheet the clicks land on its faces; with Face (to begin with) the wall is laid by the
     // face, with Centerline its center is on the line the click and the face give.
-    let Some(scan) = crate::plans::scan_under(doc, storey, at) else { return ByFace::NotByFace };
+    // Over a drawn plan it is laid by the face of the wall found there, where Face is chosen (contract 452C).
+    let (sheet, plan) = match crate::plans::under(doc, storey, at) {
+        Some(l) if crate::plans::is_scan(&l) => (l, false),
+        _ if doc.draw.face_choice != Some(true) => return ByFace::NotByFace,
+        Some(l) => (l, true),
+        None => return ByFace::Off("no plan lies under this point"),
+    };
     let centre = doc.draw.face_choice == Some(false);
-    let faces: Vec<crate::plans::SheetFace> = doc.draw.sheets.iter().find(|f| f.path == scan.path).map(|f| f.faces.clone()).unwrap_or_default();
+    let known = doc.draw.sheets.iter().find(|f| f.path == sheet.path).map(|f| f.faces.clone());
+    if plan {
+        match &known {
+            None => return ByFace::From("Wall: the plan's walls are still being found. Click again in a moment.".to_string()),
+            Some(faces) if !crate::plans::on_a_face(faces, at) => return ByFace::Off("no wall of the plan lies under this point"),
+            Some(_) => {}
+        }
+    }
+    let faces: Vec<crate::plans::SheetFace> = known.unwrap_or_default();
     let thick = units::parse_length(s[0]).and_then(|(len, unit)| len.feet(unit)).unwrap_or(0.0);
     doc.draw.picked.push(at);
     let picked = doc.draw.picked.clone();
@@ -1315,7 +1355,9 @@ fn wall_by_face(doc: &mut Doc, storey: &str, at: [f64; 2], s: &[&str], traced: &
         if centre {
             return ByFace::From("Wall: from here. Click the next point, or type a length.".to_string());
         }
-        let said = if crate::plans::on_a_face(&faces, at) {
+        let said = if plan {
+            "Wall: from here, on the plan's wall. Click the next point, or type a length.".to_string()
+        } else if crate::plans::on_a_face(&faces, at) {
             "Wall: from here, on the scan's face. Click the next point, or type a length.".to_string()
         } else if let Some(wall) = wall_on_a_face(doc, &faces, at) {
             // A wall laid on a face stands off it by half its thickness: that is the face the point is by.
@@ -1328,15 +1370,23 @@ fn wall_by_face(doc: &mut Doc, storey: &str, at: [f64; 2], s: &[&str], traced: &
     let (a, b) = (*a, *b);
     resync(doc);
     let typed = doc.draw.typed.take();
+    let before = doc.draw.faced.clone();
     let mut run = match doc.draw.faced.take() {
-        Some(run) if run.storey == storey && run.drawing == scan.path && run.centre == centre && !run.closed && run.clicks.last().is_some_and(|l| near(*l, a, 1e-6)) && (run.thickness - thick).abs() < 1e-9 && run_stands(&mut doc.job, &run) => run,
-        _ => Faced { storey: storey.to_string(), drawing: scan.path.clone(), name: scan.name.clone(), clicks: vec![a], closed: false, walls: Vec::new(), lines: Vec::new(), thickness: thick, flipped: false, centre, seen: Vec::new(), body_left: Vec::new(), traced: traced.to_string(), said: Vec::new(), states: Vec::new() },
+        Some(run) if run.storey == storey && run.drawing == sheet.path && run.centre == centre && !run.closed && run.clicks.last().is_some_and(|l| near(*l, a, 1e-6)) && (run.thickness - thick).abs() < 1e-9 && run_stands(&mut doc.job, &run) => run,
+        _ => Faced { storey: storey.to_string(), plan, meets: if plan { snap::scene(&mut doc.job, storey, None).walls.into_iter().map(|(a, b, thick, _)| ([a, b], thick)).collect() } else { Vec::new() }, drawing: sheet.path.clone(), name: sheet.name.clone(), clicks: vec![a], closed: false, walls: Vec::new(), lines: Vec::new(), thickness: thick, flipped: false, centre, seen: Vec::new(), body_left: Vec::new(), traced: traced.to_string(), said: Vec::new(), states: Vec::new() },
     };
     let closes = run.clicks.len() >= 3 && near(b, run.clicks[0], CLOSES_FT);
     if !closes {
         run.clicks.push(b);
     }
-    let laying = crate::plans::by_face(&run.clicks, closes, &faces, if centre { 0.0 } else { thick }, run.flipped);
+    run.closed = closes;
+    let laying = laying_of(&run, &faces, centre, run.flipped);
+    if plan && matches!(laying.seen.last(), Some(crate::plans::Seen::Nothing)) {
+        // Both points are on walls of the plan, and not on one wall.
+        doc.draw.faced = before;
+        doc.draw.picked = vec![a];
+        return ByFace::Off("no wall of the plan runs between those two points");
+    }
     let pick = doc.draw.priced.get(Tool::Wall.name()).cloned();
     let result = ed::all_or_nothing(&mut doc.job, |job| {
         let t = wall_type_of(job, pick.as_ref(), s[0])?;
@@ -1347,7 +1397,6 @@ fn wall_by_face(doc: &mut Doc, storey: &str, at: [f64; 2], s: &[&str], traced: &
     });
     match result {
         Ok(()) => {
-            run.closed = closes;
             run.lines = laid_lines(&laying);
             run.seen = laying.seen.clone();
             run.body_left = laying.body_left.clone();
@@ -1368,13 +1417,15 @@ fn wall_by_face(doc: &mut Doc, storey: &str, at: [f64; 2], s: &[&str], traced: &
             // A length typed along the face is that; the wall runs on to its corner (call 193, C).
             if let (Some(typed), Some(feet)) = (typed, long) {
                 if (typed - feet).abs() > 1.0 / 32.0 {
-                    said.push_str(&format!(" {} was typed along the scan's face; the wall is {} to its corner.", units::feet_as_ft_in(typed, 16), units::feet_as_ft_in(feet, 16)));
+                    said.push_str(&format!(" {} was typed along the {}'s face; the wall is {} to its corner.", units::feet_as_ft_in(typed, 16), sheet_said(plan), units::feet_as_ft_in(feet, 16)));
                 }
             }
             // Where the stretch has a face for only part of its length (call 193, F).
             if matches!(run.seen.last(), Some(crate::plans::Seen::Face { .. } | crate::plans::Seen::Both { .. })) {
                 let bare = crate::plans::bare_length(&faces, a, b);
-                if bare >= 0.25 {
+                if bare >= 0.25 && plan {
+                    said.push_str(&format!(" The plan draws no wall along {} of it.", units::feet_as_ft_in(bare, 16)));
+                } else if bare >= 0.25 {
                     said.push_str(&format!(" The scan shows no face along {} of it: a doorway, or what the scanner did not see.", units::feet_as_ft_in(bare, 16)));
                 }
             }
@@ -1430,8 +1481,7 @@ pub fn other_side(doc: &mut Doc) {
         return;
     }
     run.flipped = !run.flipped;
-    let ring: &[[f64; 2]] = &run.clicks;
-    let laying = crate::plans::by_face(ring, run.closed, &faces, run.thickness, run.flipped);
+    let laying = laying_of(&run, &faces, false, run.flipped);
     let result = ed::all_or_nothing(&mut doc.job, |job| relay(job, &run, &laying));
     match result {
         Ok(()) => {
@@ -1455,6 +1505,14 @@ pub fn other_side(doc: &mut Doc) {
 /// again the one way, as "Other side" lays it again, so that its corners still meet; and what moved is said
 /// (call 193, B).
 pub fn set_by(doc: &mut Doc, face: bool) {
+    // Face with nothing to take a face from is not a choice (contract 452C).
+    let storey = doc.show.storey.clone();
+    if face && !crate::plans::laid(&mut doc.job).iter().any(|l| Some(&l.storey) == storey.as_ref()) {
+        doc.draw.face_choice = Some(false);
+        doc.say(Tone::Ask, "Face is off: no plan lies under this level.");
+        doc.touch();
+        return;
+    }
     doc.draw.face_choice = Some(face);
     resync(doc);
     let Some(mut run) = doc.draw.faced.clone() else {
@@ -1468,7 +1526,8 @@ pub fn set_by(doc: &mut Doc, face: bool) {
     }
     let faces = faces_of(doc, &run);
     run.centre = !face;
-    let laying = crate::plans::by_face(&run.clicks, run.closed, &faces, if run.centre { 0.0 } else { run.thickness }, run.flipped);
+    let run_is_over_a_plan = run.plan;
+    let laying = laying_of(&run, &faces, run.centre, run.flipped);
     let result = ed::all_or_nothing(&mut doc.job, |job| relay(job, &run, &laying));
     match result {
         Ok(()) => {
@@ -1480,7 +1539,7 @@ pub fn set_by(doc: &mut Doc, face: bool) {
             doc.job.derive();
             run.said = run_lengths(&mut doc.job, &run);
             doc.draw.faced = Some(run);
-            let way = if face { "by the scan's face" } else { "on the center line" };
+            let way = if !face { "on the center line" } else if run_is_over_a_plan { "by the plan's face" } else { "by the scan's face" };
             let said = if count == 0 {
                 format!("Laid again {way}: no wall of this run moved.")
             } else {
@@ -2155,6 +2214,10 @@ pub fn level_scene(job: &mut buildos_world::Job, snap_shot: &Snapshot, plans: &c
                 sheets.push(faces);
             }
         }
+        // A drawn plan's lines are among the places to pick already; its walls' faces are what Face lays by.
+        if let Some(faces) = plans.walls_of(l) {
+            sheets.push(faces);
+        }
     }
     (scene, sheets)
 }
@@ -2199,7 +2262,7 @@ pub fn pointer(mut doc: ResMut<Doc>, snap_shot: Res<Snapshot>, plans: Res<crate:
     // The plan's scene, made again when what is drawn has changed. What is being moved
     // is left out of it: it does not snap to where it was.
     let skip = if tool == Tool::Move { doc.selected.clone() } else { None };
-    let pages = plans.read.len();
+    let pages = plans.come_in();
     if !doc.draw.scene.as_ref().is_some_and(|(geometry, of, without, read, _)| *geometry == doc.geometry && *of == storey && *without == skip && *read == pages) {
         let (scene, sheets) = level_scene(&mut doc.job, &snap_shot, &plans, &storey, skip.as_deref());
         doc.draw.sheets = sheets;
@@ -2323,9 +2386,11 @@ pub fn preview(doc: Res<Doc>, snap_shot: Res<Snapshot>, mut lines: Gizmos<Highli
     let o = doc.origin;
     let place = |p: [f64; 2]| Vec3::new((p[0] - o[0]) as f32, (elevation - o[2]) as f32 + 0.3, -(p[1] - o[1]) as f32);
     let ink = theme::accent();
-    // With the Wall tool up over a scan, the faces a click will land on are drawn as fine lines (call 193, G).
+    // With the Wall tool up over a scan, or over a drawn plan with Face chosen, the faces a click will land on are drawn as
+    // fine lines (call 193, G; contract 452C).
     if doc.draw.tool == Some(Tool::Wall) {
-        for sheet in &doc.draw.sheets {
+        let shown = |path: &str| doc.draw.face_choice == Some(true) || snap_shot.drawings.iter().any(|l| l.path == path && crate::plans::is_scan(l));
+        for sheet in doc.draw.sheets.iter().filter(|s| shown(&s.path)) {
             for f in &sheet.faces {
                 fine.line(place(f.line[0]), place(f.line[1]), ink.with_alpha(0.8));
             }
@@ -2518,5 +2583,154 @@ mod w378_tests {
         assert!(!doc.draw.priced.contains_key("Wall"));
         assert_eq!(card_reads(&mut doc, Tool::Wall, &sizes()), Some(Some(LAP.to_string())));
         assert_eq!(card_reads(&mut doc, Tool::Wall, &["4 in".to_string(), "9 ft".to_string()]), Some(None));
+    }
+}
+
+/// Contract 452C: Face over a drawn plan. The plan is 40 ft by 26 ft outside with 6 in walls and a partition whose two
+/// lines are 15.5 and 16 ft east; its found walls' faces are written here by hand, each with the way its body does not lie.
+#[cfg(test)]
+mod w452c_tests {
+    use super::*;
+    use crate::plans::{SheetFace, SheetFaces};
+    use buildos_world::plans as wp;
+
+    const HOW: ed::Entered = ed::Entered { status: Status::Known, source: "made-up plan" };
+
+    fn traced_over_a_plan(thickness: &str) -> Doc {
+        let mut doc = crate::build_doc("/nonexistent/w452c-test.json".to_string(), None).expect("a new job");
+        doc.draw.priced.clear();
+        let level = ed::storey(&mut doc.job, "Ground", "0 ft", "9 ft", HOW).expect("a level");
+        let read = wp::Read { file: "plan.pdf", page: 1, bytes: 1, checksum: "0123456789abcdef", size: [1224.0, 792.0] };
+        let sheet = wp::add(&mut doc.job, &level, "plan", read, HOW).expect("a drawing");
+        wp::calibrate(&mut doc.job, &sheet, [180.0, 180.0], [900.0, 180.0], "40 ft", HOW).expect("its scale");
+        wp::line_up(&mut doc.job, &sheet, [180.0, 180.0], [0.0, 0.0], HOW).expect("lined up");
+        // The face from a to b, its wall's body to the right of the way it runs.
+        let face = |a: [f64; 2], b: [f64; 2]| SheetFace { line: [a, b], room: Some(true), pair: None };
+        let out = [[0.0, 0.0], [0.0, 26.0], [40.0, 26.0], [40.0, 0.0]];
+        let inside = [[0.5, 0.5], [39.5, 0.5], [39.5, 25.5], [0.5, 25.5]];
+        let mut faces: Vec<SheetFace> = (0..4).map(|i| face(out[i], out[(i + 1) % 4])).collect();
+        faces.extend((0..4).map(|i| face(inside[i], inside[(i + 1) % 4])));
+        faces.extend([face([15.5, 0.5], [15.5, 25.5]), face([16.0, 25.5], [16.0, 0.5])]);
+        doc.draw.sheets = vec![SheetFaces { path: sheet, name: "plan".to_string(), faces }];
+        doc.job.derive();
+        doc.show.storey = Some(level);
+        doc.draw.tool = Some(Tool::Wall);
+        doc.draw.settings.insert("Wall", vec![thickness.to_string(), "9 ft".to_string()]);
+        doc
+    }
+
+    fn lines(doc: &mut Doc) -> Vec<[[f64; 2]; 2]> {
+        let mut q = doc.job.world.query::<(&buildos_world::Node, &buildos_world::Wall)>();
+        let mut v: Vec<(String, [[f64; 2]; 2])> = q.iter(&doc.job.world).map(|(n, w)| (n.path.clone(), w.line_ft().expect("a line"))).collect();
+        v.sort_by(|a, b| a.0.cmp(&b.0));
+        v.into_iter().map(|w| w.1).collect()
+    }
+
+    fn figure(doc: &mut Doc, path: &str, name: &str) -> f64 {
+        doc.job.derive();
+        let e = doc.job.find(path).expect("it is there");
+        let d = doc.job.world.get::<buildos_world::Measure>(e).expect("its figures").0[name].value.expect("a figure");
+        (d * 100.0).round() / 100.0
+    }
+
+    fn outside(doc: &mut Doc) {
+        for at in [[0.0, 0.0], [40.0, 0.0], [40.0, 26.0], [0.0, 26.0], [0.0, 0.0]] {
+            pick(doc, at, None);
+            assert!(!doc.message.starts_with("Can't"), "{}", doc.message);
+        }
+        doc.draw.picked.clear();
+    }
+
+    /// The corners clicked are the outside: the center lines are 3 in inside them, 39.5 by 25.5. The partition, up its
+    /// west line from wall to wall, is on 15.75. The rooms are 15 by 25, 375 SF, and 23.5 by 25, 587.5 SF; the slab is
+    /// 40 by 26, 1,040 SF.
+    #[test]
+    fn walls_traced_by_their_faces_over_a_drawn_plan_are_the_size_it_draws_them() {
+        let mut doc = traced_over_a_plan("6 in");
+        set_by(&mut doc, true);
+        outside(&mut doc);
+        assert_eq!(lines(&mut doc), vec![[[0.25, 0.25], [39.75, 0.25]], [[39.75, 0.25], [39.75, 25.75]], [[39.75, 25.75], [0.25, 25.75]], [[0.25, 25.75], [0.25, 0.25]]]);
+        pick(&mut doc, [15.5, 0.5], None);
+        pick(&mut doc, [15.5, 25.5], None);
+        assert_eq!(lines(&mut doc)[4], [[15.75, 0.5], [15.75, 25.5]], "{}", doc.message);
+        let level = doc.show.storey.clone().expect("the level");
+        let west = ed::room(&mut doc.job, &level, "West", [8.0, 13.0], HOW).expect("a room");
+        let east = ed::room(&mut doc.job, &level, "East", [28.0, 13.0], HOW).expect("a room");
+        assert_eq!((figure(&mut doc, &west, "floor_area"), figure(&mut doc, &east, "floor_area")), (375.0, 587.5));
+        doc.draw.tool = Some(Tool::Floor);
+        doc.draw.settings.insert("Floor", vec!["4 in".to_string()]);
+        pick(&mut doc, [8.0, 13.0], None);
+        assert!(doc.message.contains("to the outside face of this level's walls"), "{}", doc.message);
+        let slab = doc.job.order.iter().filter_map(|e| doc.job.world.get::<buildos_world::Node>(*e)).find(|n| n.path.starts_with("floor-")).map(|n| n.path.clone()).expect("the slab");
+        assert_eq!((figure(&mut doc, &slab, "plan_area"), figure(&mut doc, &slab, "perimeter")), (1040.0, 132.0));
+    }
+
+    /// A type thinner than the plan draws the walls (4 in for 6): the faces clicked are still on their lines, and the
+    /// partition, clicked to the inside lines drawn, runs on the 2 in to the walls that stand and closes both rooms:
+    /// 15.5 - 4 in = 15.1667 by 26 - 8 in = 25.3333, 384.22 SF.
+    #[test]
+    fn a_partition_runs_on_to_a_wall_thinner_than_the_plan_draws_it() {
+        let mut doc = traced_over_a_plan("4 in");
+        set_by(&mut doc, true);
+        outside(&mut doc);
+        pick(&mut doc, [15.5, 0.5], None);
+        pick(&mut doc, [15.5, 25.5], None);
+        let level = doc.show.storey.clone().expect("the level");
+        let west = ed::room(&mut doc.job, &level, "West", [8.0, 13.0], HOW).expect("a room");
+        assert_eq!(figure(&mut doc, &west, "floor_area"), 384.22, "{:?}", lines(&mut doc));
+    }
+
+    /// No wall of the plan under the point: Face goes off, says why, and nothing is laid; the next click is by the center
+    /// line, as the card then reads. The same where the second point is on another wall's line.
+    #[test]
+    fn face_goes_off_where_the_plan_has_no_wall_and_no_wall_is_laid() {
+        let mut doc = traced_over_a_plan("6 in");
+        set_by(&mut doc, true);
+        pick(&mut doc, [28.0, 13.0], None);
+        assert_eq!(doc.draw.face_choice, Some(false));
+        assert!(doc.message.starts_with("Face is off: no wall of the plan lies under this point."), "{}", doc.message);
+        assert!(lines(&mut doc).is_empty() && doc.draw.picked.is_empty());
+        set_by(&mut doc, true);
+        pick(&mut doc, [0.0, 0.0], None);
+        pick(&mut doc, [40.0, 26.0], None);
+        assert_eq!(doc.draw.face_choice, Some(false));
+        assert!(doc.message.starts_with("Face is off: no wall of the plan runs between those two points."), "{}", doc.message);
+        assert!(lines(&mut doc).is_empty());
+        // Off the sheet, and on a level with no sheet, the same.
+        set_by(&mut doc, true);
+        doc.draw.picked.clear();
+        pick(&mut doc, [500.0, 500.0], None);
+        assert_eq!((doc.draw.face_choice, lines(&mut doc).len()), (Some(false), 0), "{}", doc.message);
+        let upper = ed::storey(&mut doc.job, "Upper", "9 ft", "9 ft", HOW).expect("a level");
+        doc.show.storey = Some(upper);
+        set_by(&mut doc, true);
+        assert_eq!(doc.draw.face_choice, Some(false));
+        assert!(doc.message.starts_with("Face is off: no plan lies under this level."), "{}", doc.message);
+    }
+
+    /// Centerline over a drawn plan is as it was: each wall's center on the line clicked; so is a choice not made.
+    #[test]
+    fn centerline_over_a_drawn_plan_is_as_it_was() {
+        for choice in [None, Some(false)] {
+            let mut doc = traced_over_a_plan("6 in");
+            doc.draw.face_choice = choice;
+            pick(&mut doc, [0.0, 0.0], None);
+            pick(&mut doc, [40.0, 0.0], None);
+            assert_eq!(lines(&mut doc), vec![[[0.0, 0.0], [40.0, 0.0]]]);
+            assert!(!doc.message.contains("Face"), "{}", doc.message);
+        }
+    }
+
+    /// "Other side" and Centerline lay the run again, as over a scan: 3 in outside the lines clicked, then on them.
+    #[test]
+    fn a_run_by_the_plans_faces_is_laid_again_the_other_ways() {
+        let mut doc = traced_over_a_plan("6 in");
+        set_by(&mut doc, true);
+        outside(&mut doc);
+        other_side(&mut doc);
+        assert_eq!(lines(&mut doc)[0], [[-0.25, -0.25], [40.25, -0.25]], "{}", doc.message);
+        set_by(&mut doc, false);
+        assert_eq!(lines(&mut doc)[0], [[0.0, 0.0], [40.0, 0.0]], "{}", doc.message);
+        assert!(!doc.message.contains("scan"), "{}", doc.message);
     }
 }

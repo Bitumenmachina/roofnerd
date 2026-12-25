@@ -604,7 +604,9 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
             }
             Kind::Floor => {
                 let input = [format!("{me}#{K_FLOOR}")];
-                let f = format!("area of the boundary on the plan{}", floor.filter(|f| f.boundary.unit == units::IN).map(|_| " ÷ 144 (entered in inches)").unwrap_or_default());
+                // A slab laid out from its walls says what it is measured to (call 455).
+                let to = if floor.is_some_and(|f| f.boundary.source.starts_with(crate::editing::TO_THE_OUTSIDE)) { ", to the outside face of the walls" } else { "" };
+                let f = format!("area of the boundary on the plan{to}{}", floor.filter(|f| f.boundary.unit == units::IN).map(|_| " ÷ 144 (entered in inches)").unwrap_or_default());
                 m.insert(
                     "plan_area".into(),
                     match floor {
@@ -615,7 +617,7 @@ pub fn measures(world: &mut World) -> HashMap<String, BTreeMap<String, Derived>>
                 );
                 // The distance round it on the plan: a slab's edge form, its thickened
                 // edge, the sill seal on it (call 130).
-                let f = format!("the distance round the boundary on the plan{}", floor.filter(|f| f.boundary.unit == units::IN).map(|_| " ÷ 12 (entered in inches)").unwrap_or_default());
+                let f = format!("the distance round the boundary on the plan{to}{}", floor.filter(|f| f.boundary.unit == units::IN).map(|_| " ÷ 12 (entered in inches)").unwrap_or_default());
                 m.insert(
                     "perimeter".into(),
                     match floor {

@@ -225,8 +225,8 @@ says "$SAID" "The scan shows both faces of this wall: 4 1/2 in between the faces
 says "$SAID" "The scan shows both faces of this wall: 4 1/2 in between the faces, and the type is 4 1/2 in. The centerline is laid between the faces." "the partition"
 says "$SAID" "Wall: from here. The scan shows no face here: this point stays where you clicked." "a click away from every line"
 says "$SAID" "The scan shows no face here: the wall is laid on the line clicked." "a wall away from every line"
-grep -q $'^note\tFloor\tout to the walls\' center lines' "$T/map-final.txt" || { echo "FAIL: the Job panel's Floor line does not say which line the floor goes to"; grep -P '^note' "$T/map-final.txt" || echo "no note"; exit 1; }
-echo "    the Job panel's Floor line says: out to the walls' center lines (beside Rooms, measured inside their walls)"
+grep -q $'^note\tFloor\tto the outside face of the walls' "$T/map-final.txt" || { echo "FAIL: the Job panel's Floor line does not say which line the floor goes to"; grep -P '^note' "$T/map-final.txt" || echo "no note"; exit 1; }
+echo "    the Job panel's Floor line says: to the outside face of the walls (beside Rooms, measured inside their walls)"
 
 echo
 echo "== The saved jobs =="

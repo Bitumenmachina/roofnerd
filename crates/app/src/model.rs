@@ -854,6 +854,8 @@ pub struct Snapshot {
     /// The levels whose floors were laid out to the walls' center lines (the Floor tool's way): their
     /// floor area is not the rooms' (call 193, F).
     pub floors_to_centres: std::collections::HashSet<String>,
+    /// Levels whose floor is a slab laid to the outside face of its walls (call 455).
+    pub floors_to_outside: std::collections::HashSet<String>,
     /// The windows and doors a line prices casing on by the each (the starter's "Casing and trim at the window"): the
     /// window draws its own standard casing on these, a drawing and in no quantity (call 193, A).
     pub cased: std::collections::HashSet<String>,
@@ -1073,6 +1075,12 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
         if by_walls {
             if let Some(storey) = on.get(&el.path) {
                 s.floors_to_centres.insert(storey.clone());
+            }
+        }
+        let to_outside = doc.job.find(&el.path).and_then(|e| doc.job.world.get::<buildos_world::Floor>(e)).is_some_and(|f| f.boundary.source.starts_with(buildos_world::editing::TO_THE_OUTSIDE));
+        if to_outside {
+            if let Some(storey) = on.get(&el.path) {
+                s.floors_to_outside.insert(storey.clone());
             }
         }
     }

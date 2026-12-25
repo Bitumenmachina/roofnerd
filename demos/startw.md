@@ -82,10 +82,11 @@ Wall 1's net area: 216 - 20 (door) - 12 (window) = **184 SF**; its lap siding 18
 
 ### s5: the floor and a room
 
-The floor is the outline of the walls' centre lines: 24 x 30 = **720 SF**, priced as
-"Slab on grade, 4 in": Excavation and grading 720 SF; Gravel base 720 / 81 = **8.89 CY**;
-Vapor barrier 720 / 2,940 = **0.24 roll**; Welded wire 720 SF; Concrete 720 x 1.05 / 81 =
-**9.33 CY**; Place and finish 720 SF.
+The slab goes to the walls' outside faces (contract 452C; it was 24 x 30 = 720 SF, to their
+center lines): 24.5 x 30.5 = **747.25 SF**, priced as "Slab on grade, 4 in": Excavation and
+grading 747.25 SF; Gravel base 747.25 / 81 = **9.23 CY**; Vapor barrier 747.25 / 2,940 =
+**0.25 roll**; Welded wire 747.25 SF; Concrete 747.25 x 1.05 / 81 = **9.69 CY**; Place and
+finish 747.25 SF.
 
 The room "Great room", priced as "Room, hardwood floor" by the rule for rooms, 13 lines.
 Its floor is inside the walls' faces: 23.5 x 29.5 = **693.25 SF** (the program's figure is
@@ -142,8 +143,8 @@ list's prices (the estimator's own column of the list; the script prints the row
 
 - wall 2, Plates, 2x6: 7 pieces x $13.60 = **$95.20**;
 - wall 2, Lap siding: 270 SF x $4.35 = **$1,174.50**;
-- floor 1, Concrete, 4 in slab: 9.3333 CY x $165.00 = **$1,539.99** (from the exact 9 1/3 CY
-  it would be $1,540.00: the line holds its quantity to four places and is priced from that).
+- floor 1, Concrete, 4 in slab: 784.6125 / 81 = 9.6866 CY x $165.00 = **$1,598.29** (the
+  line holds its quantity to four places and is priced from that; $1,539.99 before 452C).
 
 What stays owed is said, not guessed: the labor lines have no rate and no price, the two
 subcontract lines no price, and a new job has no overhead or profit entered, so the PRICE

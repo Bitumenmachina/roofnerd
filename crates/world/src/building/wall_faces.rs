@@ -233,6 +233,9 @@ pub struct FloorOutline {
     /// The outer outline of the largest piece the storey's walls make, along their
     /// centre lines, counter-clockwise from its south-west corner, in feet.
     pub boundary: Vec<P2>,
+    /// The same outline to the outside face of those walls, their whole thickness, in the same
+    /// order: what a slab on grade is measured to (DECISIONS.md call 455).
+    pub outside: Vec<P2>,
     /// Loops of walls standing free inside it, joined to none of the outer walls and
     /// with no room in them: courtyards, which a floor would be cut round.
     pub courtyards: usize,
@@ -244,7 +247,8 @@ pub struct FloorOutline {
 
 /// The outline `floor` gives a floor on `storey` by default (BIMCraft `floor_outline`,
 /// `commands.rs:2467`): along the centre lines of the walls that bound its rooms, the
-/// outer outline of the largest piece they make. None when no walls enclose an area.
+/// outer outline of the largest piece they make, and the same to the walls' outside faces.
+/// None when no walls enclose an area.
 /// A wall of the storey that cannot be placed is why not.
 pub fn floor_outline(job: &mut Job, storey: &str) -> Result<Option<FloorOutline>, String> {
     use crate::skeleton::P2 as V;
@@ -275,14 +279,59 @@ pub fn floor_outline(job: &mut Job, storey: &str) -> Result<Option<FloorOutline>
     let mut rq = job.world.query::<(&Node, &Room)>();
     let indoors: Vec<usize> = rq.iter(&job.world).filter(|(n, _)| n.parent.as_deref() == Some(storey)).filter_map(|(_, r)| r.point_ft()).filter_map(|p| around(V(p[0], p[1]))).collect();
     let courtyards = (0..loops.len()).filter(|&a| !nested(a) && !indoors.contains(&a)).count();
-    // Counter-clockwise, its corners only, kept to a ten-thousandth of a foot, from its
-    // south-west corner.
     let ccw: Vec<V> = outer.iter().rev().copied().collect();
-    let mut ring: Vec<P2> = rooms::corners(&ccw).into_iter().map(|p| [(p.0 * 1.0e4).round() / 1.0e4 + 0.0, (p.1 * 1.0e4).round() / 1.0e4 + 0.0]).collect();
+    // Half the thickness of the wall each side of the outline runs along: the thickest, where
+    // two walls lie one on the other.
+    let half = |a: V, b: V| {
+        let along = |&(_, (c, d)): &(usize, (V, V))| on_line(a, c, d, 2.0 * tol) && on_line(b, c, d, 2.0 * tol);
+        bounding.iter().copied().zip(lines.iter().copied()).filter(along).map(|(i, _)| (placed[i].ext - placed[i].int).abs() / 2.0).fold(0.0, f64::max)
+    };
+    // A wall that runs on outside the house (a wing wall, a garden wall) is no part of its outline.
+    let mut house = ccw.clone();
+    while let Some(tip) = (0..house.len()).find(|&i| house.len() > 3 && house[(i + house.len() - 1) % house.len()].dist(house[(i + 1) % house.len()]) <= tol) {
+        // Out to the tip and back to the same place: the tip goes, and one of the two.
+        let back = (tip + 1) % house.len();
+        for i in [tip.max(back), tip.min(back)] {
+            house.remove(i);
+        }
+    }
+    let sides: Vec<(V, f64)> = (0..house.len()).map(|i| (house[i], half(house[i], house[(i + 1) % house.len()]))).collect();
+    Ok(Some(FloorOutline { boundary: kept_ring(&ccw), outside: kept_ring(&to_the_outside(&sides)), courtyards, others: inner.len() - loops.len(), status }))
+}
+
+/// An outline as a floor keeps it: its corners only, to a ten-thousandth of a foot, from its
+/// south-west corner.
+fn kept_ring(ccw: &[crate::skeleton::P2]) -> Vec<P2> {
+    let mut ring: Vec<P2> = rooms::corners(ccw).into_iter().map(|p| [(p.0 * 1.0e4).round() / 1.0e4 + 0.0, (p.1 * 1.0e4).round() / 1.0e4 + 0.0]).collect();
     if let Some(first) = ring.iter().enumerate().min_by(|(_, a), (_, b)| (a[1], a[0]).partial_cmp(&(b[1], b[0])).unwrap_or(std::cmp::Ordering::Equal)).map(|(i, _)| i) {
         ring.rotate_left(first);
     }
-    Ok(Some(FloorOutline { boundary: ring, courtyards, others: inner.len() - loops.len(), status }))
+    ring
+}
+
+/// The outline moved out to the walls' outside faces: `sides` is each corner of the outline,
+/// counter-clockwise, with how far the side that leaves it moves out. Two sides meet where their
+/// faces cross. Where one wall runs on from another of a different thickness the outline steps at
+/// the joint. At an outside corner so sharp that the faces cross farther from it than the wall is
+/// thick, the walls end square (`walls::cap`), and the outline is cut straight across.
+fn to_the_outside(sides: &[(crate::skeleton::P2, f64)]) -> Vec<crate::skeleton::P2> {
+    let n = sides.len();
+    let way = |i: usize| (sides[(i + 1) % n].0 - sides[i].0).unit();
+    let mut out = Vec::new();
+    for i in 0..n {
+        let ((corner, off), before) = (sides[i], sides[(i + n - 1) % n].1);
+        let (u, v) = (way((i + n - 1) % n), way(i));
+        // The outside is to the right of a counter-clockwise side.
+        let (p, q) = (corner + u.perp() * -before, corner + v.perp() * -off);
+        let turn = u.cross(v);
+        let crossing = (turn.abs() > 1.0e-9).then(|| p + u * ((q - p).cross(v) / turn));
+        match crossing {
+            Some(c) if turn < -1.0e-3 => out.push(c),
+            Some(c) if (c - corner).dot(u).abs() <= 2.0 * before.max(off) => out.push(c),
+            _ => out.extend([p, q]),
+        }
+    }
+    out
 }
 
 /// What a level's walls enclose, for telling an outside face from an inside one: the

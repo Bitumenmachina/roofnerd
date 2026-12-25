@@ -38,14 +38,16 @@ fn a_floor_is_the_outline_its_walls_enclose_and_no_surer_than_they_are() {
     ed::walls(&mut job, &s, &wt, &[[12.0, 0.0], [12.0, 20.0]], false, Top::Height("8 ft"), TRACED).unwrap();
     let outline = building::floor_outline(&mut job, &s).unwrap().unwrap();
     assert_eq!(outline.boundary, [[0.0, 0.0], [30.0, 0.0], [30.0, 20.0], [0.0, 20.0]], "its corners only, from the south-west, the partition's ends not among them");
+    assert_eq!(outline.outside, [[-0.25, -0.25], [30.25, -0.25], [30.25, 20.25], [-0.25, 20.25]], "the same to the walls' outside faces");
     assert_eq!((outline.courtyards, outline.others, outline.status), (0, 0, Status::Assumed));
-    // The floor: 30 by 20, 600 SF. Said to be Known by whoever asks; the walls are traced,
+    // The slab: to the walls' outside faces, 30.5 by 20.5, 625.25 SF (600 to their center lines,
+    // before contract 452C). Said to be Known by whoever asks; the walls are traced,
     // so it is Assumed, and its source says it is their outline.
     let made = ed::floor(&mut job, &s, &ft, FloorBy::Walls, KNOWN).unwrap();
     assert!(made.notes.is_empty(), "{:?}", made.notes);
-    assert_eq!(measure(&mut job, &made.path, "plan_area"), (Some(600.0), Status::Assumed));
+    assert_eq!(measure(&mut job, &made.path, "plan_area"), (Some(625.25), Status::Assumed));
     let f = job.find(&made.path).and_then(|e| job.world.get::<Floor>(e).cloned()).unwrap();
-    assert_eq!((f.boundary.status, f.boundary.source.as_str()), (Status::Assumed, "the outline of the walls on ground (made-up plan)"));
+    assert_eq!((f.boundary.status, f.boundary.source.as_str()), (Status::Assumed, "the outside face of the walls on ground (made-up plan)"));
     let name = job.find(&made.path).and_then(|e| job.world.get::<Node>(e).map(|n| n.name.clone())).unwrap();
     assert_eq!(name, "floor 1");
     // A second floor on that outline, by its walls or by the same corners in another
@@ -99,14 +101,14 @@ fn walls_that_do_not_close_a_courtyard_and_a_second_house() {
     // A room in that loop makes it a room, not a courtyard: the floor runs under it.
     ed::room(&mut job, &s, "Core", [15.0, 10.0], KNOWN).unwrap();
     let made = ed::floor(&mut job, &s, &ft, FloorBy::Walls, KNOWN).unwrap();
-    assert_eq!(measure(&mut job, &made.path, "plan_area"), (Some(600.0), Status::Known));
+    assert_eq!(measure(&mut job, &made.path, "plan_area"), (Some(625.25), Status::Known));
     // A second house on the same storey, 10 ft square, 20 ft east of the first: the floor
     // by the walls is the larger, and the other is said.
     let (mut job, s, wt, ft) = start();
     ed::walls(&mut job, &s, &wt, &[[0.0, 0.0], [30.0, 0.0], [30.0, 20.0], [0.0, 20.0]], true, Top::Height("8 ft"), KNOWN).unwrap();
     ed::walls(&mut job, &s, &wt, &[[50.0, 0.0], [60.0, 0.0], [60.0, 10.0], [50.0, 10.0]], true, Top::Height("8 ft"), KNOWN).unwrap();
     let made = ed::floor(&mut job, &s, &ft, FloorBy::Walls, KNOWN).unwrap();
-    assert_eq!(measure(&mut job, &made.path, "plan_area"), (Some(600.0), Status::Known));
+    assert_eq!(measure(&mut job, &made.path, "plan_area"), (Some(625.25), Status::Known));
     assert_eq!(made.notes.len(), 1);
     assert!(made.notes[0].contains("enclose another outline apart from this one"), "{:?}", made.notes);
 }
@@ -288,4 +290,107 @@ fn an_item_is_renamed_with_what_stands_and_is_not_deleted_from_under_it() {
     assert_eq!(q.iter(&job.world).count(), 0);
     let text = buildos_world::file::save(&mut job);
     assert_eq!(buildos_world::file::save(&mut buildos_world::file::load(&text).unwrap().0), text);
+}
+
+/// A house on center lines of `ring` with its slab laid out from its walls: the area and the
+/// distance round it, to the hundredth (contract 452C).
+fn slab_of(ring: &[P2], close: bool) -> (Job, String, String, String, String) {
+    let (mut job, s, wt, ft) = start();
+    ed::walls(&mut job, &s, &wt, ring, close, Top::Height("8 ft"), KNOWN).unwrap();
+    let made = ed::floor(&mut job, &s, &ft, FloorBy::Walls, KNOWN).unwrap();
+    (job, s, wt, ft, made.path)
+}
+
+/// 6 in walls on center lines 32 ft by 24 ft: the slab is 32.5 by 24.5, 796.25 SF, 114 LF round.
+/// The L is 36.5 by 16.5 and 20.5 by 12 over it, 848.25 SF, 2 x (36.5 + 28.5) = 130 LF round.
+/// Drawn the other way round it is the same slab.
+#[test]
+fn a_slab_from_its_walls_is_to_their_outside_face() {
+    let (mut job, _, _, _, slab) = slab_of(&[[0.0, 0.0], [32.0, 0.0], [32.0, 24.0], [0.0, 24.0]], true);
+    assert_eq!(measure(&mut job, &slab, "plan_area"), (Some(796.25), Status::Known));
+    assert_eq!(measure(&mut job, &slab, "perimeter"), (Some(114.0), Status::Known));
+    let e = job.find(&slab).unwrap();
+    assert!(job.world.get::<Measure>(e).unwrap().0["plan_area"].formula.contains("to the outside face of the walls"));
+    assert_eq!(job.world.get::<Floor>(e).unwrap().boundary.value.clone().unwrap(), [[-0.25, -0.25], [32.25, -0.25], [32.25, 24.25], [-0.25, 24.25]]);
+    for ring in [[[0.0, 0.0], [36.0, 0.0], [36.0, 16.0], [20.0, 16.0], [20.0, 28.0], [0.0, 28.0]], [[0.0, 28.0], [20.0, 28.0], [20.0, 16.0], [36.0, 16.0], [36.0, 0.0], [0.0, 0.0]]] {
+        let (mut job, _, _, _, slab) = slab_of(&ring, true);
+        assert_eq!(measure(&mut job, &slab, "plan_area").0, Some(848.25));
+        assert_eq!(measure(&mut job, &slab, "perimeter").0, Some(130.0));
+    }
+}
+
+/// The south wall 10 in, the others 6 in: 32.5 by 24 + 5/12 + 3/12 = 24.6667, 801.67 SF. One
+/// side of two walls end to end, 6 in for 12 ft and 10 in for 20 ft: 796.25 and 2 in more
+/// along 20.25 ft, 3.375: 799.63 SF. A wall running on 8 ft past the corner adds nothing.
+#[test]
+fn a_slab_steps_where_its_walls_change_thickness() {
+    let (mut job, s, wt, ft) = start();
+    let thick = ed::wall_type(&mut job, "wall 10 in", "10 in", KNOWN).unwrap();
+    ed::walls(&mut job, &s, &thick, &[[0.0, 0.0], [32.0, 0.0]], false, Top::Height("8 ft"), KNOWN).unwrap();
+    ed::walls(&mut job, &s, &wt, &[[32.0, 0.0], [32.0, 24.0], [0.0, 24.0], [0.0, 0.0]], false, Top::Height("8 ft"), KNOWN).unwrap();
+    let slab = ed::floor(&mut job, &s, &ft, FloorBy::Walls, KNOWN).unwrap().path;
+    assert_eq!(measure(&mut job, &slab, "plan_area").0, Some(801.67));
+
+    let (mut job, s, wt, ft) = start();
+    let thick = ed::wall_type(&mut job, "wall 10 in", "10 in", KNOWN).unwrap();
+    ed::walls(&mut job, &s, &wt, &[[0.0, 0.0], [12.0, 0.0]], false, Top::Height("8 ft"), KNOWN).unwrap();
+    ed::walls(&mut job, &s, &thick, &[[12.0, 0.0], [32.0, 0.0]], false, Top::Height("8 ft"), KNOWN).unwrap();
+    ed::walls(&mut job, &s, &wt, &[[32.0, 0.0], [32.0, 24.0], [0.0, 24.0], [0.0, 0.0]], false, Top::Height("8 ft"), KNOWN).unwrap();
+    let slab = ed::floor(&mut job, &s, &ft, FloorBy::Walls, KNOWN).unwrap().path;
+    assert_eq!(measure(&mut job, &slab, "plan_area").0, Some(799.63));
+
+    let (mut job, s, wt, ft) = start();
+    ed::walls(&mut job, &s, &wt, &[[0.0, 0.0], [40.0, 0.0]], false, Top::Height("8 ft"), KNOWN).unwrap();
+    ed::walls(&mut job, &s, &wt, &[[32.0, 0.0], [32.0, 24.0], [0.0, 24.0], [0.0, 0.0]], false, Top::Height("8 ft"), KNOWN).unwrap();
+    let slab = ed::floor(&mut job, &s, &ft, FloorBy::Walls, KNOWN).unwrap().path;
+    assert_eq!(measure(&mut job, &slab, "plan_area").0, Some(796.25));
+}
+
+/// A three-cornered house, legs 45 and 24, 51 across: 540 SF. Moved out 3 in on its 120 LF, 30 SF
+/// more, and at the corners 0.25 x 0.25 x (1 + 4 + 1.6667) = 0.4167: 570.4167 SF. At the sharp
+/// corner (28 degrees) the faces cross 1 ft along, past the walls' 6 in, so the walls end square
+/// and the slab is cut across there: 1 x 0.25 = 0.25 less the triangle on the two ends, 1/2 x
+/// 0.25 x 0.25 x 24/51 = 0.0147: 0.2353 off. 570.18 SF.
+#[test]
+fn a_sharp_corner_of_a_slab_is_cut_where_its_walls_end() {
+    let (mut job, _, _, _, slab) = slab_of(&[[0.0, 0.0], [45.0, 0.0], [0.0, 24.0]], true);
+    assert_eq!(measure(&mut job, &slab, "plan_area").0, Some(570.18));
+}
+
+/// A framed floor from its walls is to their center lines, as it was: by its name on the lowest
+/// level, or on a level above; and so is an unnamed floor thicker than 6 in. A slab is a slab on
+/// any level.
+#[test]
+fn a_framed_floor_from_its_walls_is_as_it_was() {
+    let ring = [[0.0, 0.0], [32.0, 0.0], [32.0, 24.0], [0.0, 24.0]];
+    for (name, thick, above, want) in [
+        ("Framed floor, 4 in", "4 in", false, 768.0),
+        ("Floor, 12 in", "12 in", false, 768.0),
+        ("floor 4 in", "4 in", false, 796.25),
+        ("floor 4 in", "4 in", true, 768.0),
+        ("Garage slab, 8 in", "8 in", true, 796.25),
+    ] {
+        let (mut job, s, wt, _) = start();
+        let upper = ed::storey(&mut job, "second", "9 ft", "8 ft", KNOWN).unwrap();
+        let on = if above { upper } else { s };
+        ed::walls(&mut job, &on, &wt, &ring, true, Top::Height("8 ft"), KNOWN).unwrap();
+        let ft = ed::floor_type(&mut job, name, thick, KNOWN).unwrap();
+        let made = ed::floor(&mut job, &on, &ft, FloorBy::Walls, KNOWN).unwrap();
+        assert_eq!(measure(&mut job, &made.path, "plan_area").0, Some(want), "{name}, above: {above}");
+        let source = job.find(&made.path).and_then(|e| job.world.get::<Floor>(e)).unwrap().boundary.source.clone();
+        assert_eq!(source.starts_with("the outline of the walls on"), want == 768.0, "{source}");
+    }
+}
+
+/// A wall moved out 4 ft after its slab was laid takes the slab's edge with it, 3 in outside it
+/// still: 36.5 by 24.5 = 894.25 SF, and its line still says what it is to.
+#[test]
+fn a_slab_goes_with_its_wall_and_stays_at_its_face() {
+    let (mut job, s, _, _, slab) = slab_of(&[[0.0, 0.0], [32.0, 0.0], [32.0, 24.0], [0.0, 24.0]], true);
+    let walls: Vec<String> = { let mut q = job.world.query::<(&Node, &Wall)>(); q.iter(&job.world).filter(|(n, _)| n.parent.as_deref() == Some(s.as_str())).map(|(n, _)| n.path.clone()).collect() };
+    let east = walls.into_iter().find(|w| job.find(w).and_then(|e| job.world.get::<Wall>(e)).unwrap().line_ft().unwrap().iter().all(|p| p[0] == 32.0)).unwrap();
+    ed::move_wall(&mut job, &east, 4.0, 0.0, KNOWN, false).unwrap();
+    assert_eq!(measure(&mut job, &slab, "plan_area").0, Some(894.25));
+    let e = job.find(&slab).unwrap();
+    assert!(job.world.get::<Measure>(e).unwrap().0["plan_area"].formula.contains("to the outside face of the walls"));
 }

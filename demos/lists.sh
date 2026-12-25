@@ -172,7 +172,8 @@ POWER="$(made "$("$P" system "$H" "Power" "Power")")"
 DUCT="$("$P" run "$H" "$S" duct "$UT" --points "2,2 10,2" --height "8 ft" --system "$AIR" "${KH[@]}" | grep -oE 'duct-[0-9]+' | head -1)"
 CABLE="$("$P" run "$H" "$S" cable "$CT" --points "14,2 22,2" --height "8.5 ft" --system "$POWER" "${KH[@]}" | grep -oE 'cable-[0-9]+' | head -1)"
 "$P" takeoff "$H" > "$T/house-takeoff.txt"
-# The text the program before this call gave for this house, to the byte.
+# The text the program before this call gave for this house, to the byte, but for the slab: since contract 452C it
+# goes to the walls' outside faces, 24.5 by 16.5 = 404.25 SF (it was 24 by 16 = 384.00 SF).
 cat > "$T/house-before.txt" <<'TAKEOFF'
 flags:  ~ Assumed    ? Unknown    (no mark) Known
 
@@ -180,7 +181,7 @@ ground  (level-0002)
     walls 5            96.00 LF
     wall face, gross   864.00 SF
     wall face, net     828.00 SF
-    floors 1           384.00 SF
+    floors 1           404.25 SF
     rooms 2            356.50 SF  (the floor inside the walls)
     doors 1, windows 1
   Set down on this level:

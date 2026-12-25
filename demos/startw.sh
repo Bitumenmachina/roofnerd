@@ -148,7 +148,7 @@ check s3b "$([[ "$F3" == *"wall 1 Studs, 2x6 at 16 in=21.00 EA;"* && "$F3" == *"
 # s4
 check s4 "$([ "$(figure_of "$T/s4.json" "door 1" door "Exterior casing")" = "16.33 LF" ] && [ "$(figure_of "$T/s4.json" "window 1" window "Exterior casing")" = "14.00 LF" ] && [ "$(figure_of "$T/s4.json" "wall 1" wall "Lap siding")" = "184.00 SF" ] && echo yes || echo no)" "door casing $(figure_of "$T/s4.json" "door 1" door "Exterior casing") (16.33), window casing $(figure_of "$T/s4.json" "window 1" window "Exterior casing") (14.00), wall 1 siding $(figure_of "$T/s4.json" "wall 1" wall "Lap siding") (184); door lines $(lines_of "$T/s4.json" "door 1" door | wc -l) (5), window lines $(lines_of "$T/s4.json" "window 1" window | wc -l) (6)"
 # s5
-check s5 "$([ "$(figure_of "$T/s5.json" "floor 1" floor "Excavation and grading")" = "720.00 SF" ] && [ "$(figure_of "$T/s5.json" "floor 1" floor "Concrete, 4 in slab")" = "9.33 CY" ] && [ "$(said_has "$T/said-s5.txt" "Room, hardwood floor")" = yes ] && echo yes || echo no)" "floor: excavation $(figure_of "$T/s5.json" "floor 1" floor "Excavation and grading") (720), gravel $(figure_of "$T/s5.json" "floor 1" floor "Gravel base, 4 in") (8.89 CY), concrete $(figure_of "$T/s5.json" "floor 1" floor "Concrete, 4 in slab") (9.33 CY); room hardwood $(figure_of "$T/s5.json" "Great room" room "Hardwood flooring") (727.91 by hand); said: $(grep -F 'Room, hardwood' "$T/said-s5.txt" 2>/dev/null | tail -1 | cut -c1-140)"
+check s5 "$([ "$(figure_of "$T/s5.json" "floor 1" floor "Excavation and grading")" = "747.25 SF" ] && [ "$(figure_of "$T/s5.json" "floor 1" floor "Concrete, 4 in slab")" = "9.69 CY" ] && [ "$(said_has "$T/said-s5.txt" "Room, hardwood floor")" = yes ] && echo yes || echo no)" "floor: excavation $(figure_of "$T/s5.json" "floor 1" floor "Excavation and grading") (747.25), gravel $(figure_of "$T/s5.json" "floor 1" floor "Gravel base, 4 in") (9.23 CY), concrete $(figure_of "$T/s5.json" "floor 1" floor "Concrete, 4 in slab") (9.69 CY); room hardwood $(figure_of "$T/s5.json" "Great room" room "Hardwood flooring") (727.91 by hand); said: $(grep -F 'Room, hardwood' "$T/said-s5.txt" 2>/dev/null | tail -1 | cut -c1-140)"
 # s6
 "$P" estimate "$T/s5.json" > "$T/est5.txt" 2>&1 || true
 DOLLARS="$(grep -cE '\$[0-9]' "$T/est5.txt" || true)"
@@ -172,7 +172,7 @@ amount() { lines_of "$T/s10.json" "$1" "$2" | awk -v l="  $3 " 'index($0, l)==1'
 A1="$(amount "wall 2" wall "Plates, 2x6")"; A2="$(amount "wall 2" wall "Lap siding")"; A3="$(amount "floor 1" floor "Concrete, 4 in slab")"
 REC="$(sed -n '/^THE RECAP/,/^BY DIVISION/p' "$T/est10.txt" | grep -E '^  (Material|Labor|Job cost|PRICE) ' | tr -s ' ' | tr '\n' '|')"
 check s10a "$([ "$(said_has "$T/said-s10.txt" "Imported the price list “prices”")" = yes ] && [ "$(grep -cE '\$[0-9]' "$T/est10.txt" || true)" -gt 0 ] && echo yes || echo no)" "said: $(grep -m1 -F "Imported the price list" "$T/said-s10.txt" | cut -c1-200)"
-check s10b "$([ "$A1" = '$95.20' ] && [ "$A2" = '$1,174.50' ] && [ "$A3" = '$1,539.99' ] && echo yes || echo no)" "by hand \$95.20, \$1,174.50, \$1,539.99; the program: $A1, $A2, $A3"
+check s10b "$([ "$A1" = '$95.20' ] && [ "$A2" = '$1,174.50' ] && [ "$A3" = '$1,598.29' ] && echo yes || echo no)" "by hand \$95.20, \$1,174.50, \$1,598.29; the program: $A1, $A2, $A3"
 check s10c "$([[ "$REC" == *"PRICE no figure"* ]] && [[ "$REC" == *"Job cost ~\$"* ]] && echo yes || echo no)" "the recap: $REC"
 cp "$T"/said-*.txt "$T"/est*.txt "$OUT/" 2>/dev/null || true
 echo

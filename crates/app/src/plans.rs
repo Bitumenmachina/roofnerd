@@ -135,11 +135,59 @@ pub struct Plans {
     /// Why a drawing's page could not be read, by the drawing's path.
     pub faults: HashMap<String, ((String, usize), String)>,
     reading: HashMap<String, ((String, usize), Mutex<Receiver<Arrived>>)>,
+    /// The faces of the walls found on each drawn plan, by its path, with the drawing as it was when they were looked for
+    /// (its scale and where it lies are in it): what Face lays a wall by over a plan (contract 452C).
+    walls: HashMap<String, (Drawing, Vec<SheetFace>)>,
+    looking: HashMap<String, (Drawing, Mutex<Receiver<Vec<SheetFace>>>)>,
+    /// How many times a plan's walls have come in.
+    looked: usize,
 }
 
 impl Plans {
     pub fn is_reading(&self, drawing: &str) -> bool {
         self.reading.contains_key(drawing)
+    }
+    /// Counts what has come in, so that what is made from it is made again when more has.
+    pub fn come_in(&self) -> usize {
+        self.read.len() + self.looked
+    }
+    /// A drawn plan's walls by their faces, once they have been looked for on the drawing as it now is.
+    pub fn walls_of(&self, l: &Laid) -> Option<SheetFaces> {
+        self.walls.get(&l.path).filter(|(d, _)| *d == l.drawing).map(|(_, faces)| SheetFaces { path: l.path.clone(), name: l.name.clone(), faces: faces.clone() })
+    }
+    /// Take in the walls that have been found, and look for those of each drawn plan of the job that has a scale and has not
+    /// been looked at as it now is. The looking is done on a thread, by the finder `buildos find-walls` uses.
+    fn look_for_walls(&mut self, job: &Path, all: &[Laid]) {
+        use std::sync::mpsc::TryRecvError;
+        let mut came = Vec::new();
+        for (path, (drawing, waiting)) in &self.looking {
+            match waiting.lock().map(|r| r.try_recv()) {
+                Ok(Ok(faces)) => came.push((path.clone(), drawing.clone(), faces)),
+                Ok(Err(TryRecvError::Empty)) => {}
+                // A finder that stopped part way found nothing to lay by.
+                Ok(Err(TryRecvError::Disconnected)) | Err(_) => came.push((path.clone(), drawing.clone(), Vec::new())),
+            }
+        }
+        for (path, drawing, faces) in came {
+            self.looking.remove(&path);
+            self.walls.insert(path, (drawing, faces));
+            self.looked += 1;
+        }
+        for l in all.iter().filter(|l| !is_scan(l) && l.drawing.feet_per_unit().is_some()) {
+            if self.looking.contains_key(&l.path) || self.walls.get(&l.path).is_some_and(|(d, _)| *d == l.drawing) {
+                continue;
+            }
+            let (send, receive) = channel();
+            let (job, path, name, drawing) = (job.to_string_lossy().into_owned(), l.path.clone(), l.name.clone(), l.drawing.clone());
+            std::thread::spawn(move || {
+                let found = buildos_files::walls::find(&job, &path, &drawing, &name, &buildos_files::walls::Ask::default());
+                let _ = send.send(match found {
+                    Ok(buildos_files::walls::Looked::Seen(seen)) => drawn_faces(&seen.found.walls),
+                    _ => Vec::new(),
+                });
+            });
+            self.looking.insert(l.path.clone(), (l.drawing.clone(), Mutex::new(receive)));
+        }
     }
 }
 
@@ -181,6 +229,12 @@ pub fn folder_of(job: &Path) -> PathBuf {
 /// Start reading the page of each drawing that has not been read, and take in each page
 /// that has arrived.
 pub fn read(mut doc: ResMut<Doc>, mut plans: ResMut<Plans>, mut images: ResMut<Assets<Image>>, mut seen: Local<u64>) {
+    // A drawn plan's walls are looked for once Face is chosen, and not before (contract 452C).
+    if doc.draw.face_choice == Some(true) && doc.draw.tool == Some(crate::tools::Tool::Wall) || !plans.looking.is_empty() {
+        let doc = doc.bypass_change_detection();
+        let all = laid(&mut doc.job);
+        plans.bypass_change_detection().look_for_walls(&doc.path, &all);
+    }
     // Pages that have arrived.
     let mut arrived: Vec<(String, (String, usize), Arrived)> = Vec::new();
     for (path, (key, waiting)) in &plans.reading {
@@ -480,14 +534,50 @@ pub fn sheet_faces(l: &Laid, read: &Read) -> Option<SheetFaces> {
     Some(SheetFaces { path: l.path.clone(), name: l.name.clone(), faces })
 }
 
+/// How near a wall's center line the end of another comes, past half that wall, and still meets it, in feet. The finder
+/// runs a wall's center line to the center line of the wall it meets. Assumed.
+const MEETS_FT: f64 = 0.05;
+
+/// The faces of the walls found on a drawn plan, on the plan in feet: two to a wall, each as long as it is drawn. At a
+/// corner the outside face runs on to the outside of the wall it meets and the inside one stops at its inside; where a wall
+/// ends on another, both stop at that wall. A face's `room` is the side its wall's body is not on.
+pub fn drawn_faces(walls: &[buildos_plans::drawn::Wall]) -> Vec<SheetFace> {
+    let mut out = Vec::new();
+    for (i, w) in walls.iter().enumerate() {
+        let u = unit(w.from, w.to);
+        let left = [-u[1], u[0]];
+        for side in [1.0, -1.0] {
+            let half = w.thickness / 2.0;
+            let mut line = [w.from, w.to].map(|p| [p[0] + left[0] * half * side, p[1] + left[1] * half * side]);
+            for (end, node, way) in [(0, w.from, -1.0), (1, w.to, 1.0)] {
+                let met = walls.iter().enumerate().filter(|(j, _)| *j != i).map(|(_, o)| o).find(|o| {
+                    let (v, long) = (unit(o.from, o.to), o.length());
+                    let (along, across) = (dot(sub(node, o.from), v), cross(v, sub(node, o.from)).abs());
+                    cross(u, v).abs() >= NOT_PARALLEL && across <= o.thickness / 2.0 + MEETS_FT && along >= -half - MEETS_FT && along <= long + half + MEETS_FT
+                });
+                let Some(o) = met else { continue };
+                // The wall met goes on past this one on this face's side: the face stops at it. It does not: this is the outside
+                // of a corner, and the face runs on to the far side of it.
+                let goes_on = [o.from, o.to].iter().any(|p| dot(sub(*p, node), left) * side > half + MEETS_FT);
+                let v = unit(o.from, o.to);
+                let (n, off) = ([-v[1], v[0]], o.thickness / 2.0 * if goes_on { -1.0 } else { 1.0 });
+                // Which of the wall's two faces is the far one, going the way this wall runs out at this end.
+                let far = if dot(n, u) * way >= 0.0 { off } else { -off };
+                let theirs = [o.from, o.to].map(|p| [p[0] + n[0] * far, p[1] + n[1] * far]);
+                if let Some(x) = meet(line, theirs) {
+                    line[end] = x;
+                }
+            }
+            // The body is to the right of the left-hand face, and to the left of the other.
+            out.push(SheetFace { line, room: Some(side > 0.0), pair: None });
+        }
+    }
+    out
+}
+
 /// Whether a drawing is a scan's sheet.
 pub fn is_scan(l: &Laid) -> bool {
     l.drawing.file.source.starts_with("scan ")
-}
-
-/// The scan under a place on a storey: the last one laid whose page holds it.
-pub fn scan_under(doc: &mut Doc, storey: &str, at: P2) -> Option<Laid> {
-    under(doc, storey, at).filter(is_scan)
 }
 
 fn sub(a: P2, b: P2) -> P2 {
@@ -538,6 +628,34 @@ impl SheetFace {
         let t = self.along(p).clamp(0.0, self.length());
         let d = self.dir();
         len(sub(p, [self.line[0][0] + d[0] * t, self.line[0][1] + d[1] * t]))
+    }
+}
+
+/// The free ends of a line of walls laid over a drawn plan carried on to the walls that stand (`walls`: each its line and
+/// its thickness): where a wall was laid thinner than the plan draws it, a partition clicked to the line drawn stops short
+/// of it, and is run on to its face. No farther than `TEE_REACH_FT`.
+pub fn run_on_to_the_walls(lines: &mut [[P2; 2]], walls: &[([P2; 2], f64)]) {
+    let last = lines.len().saturating_sub(1);
+    for (i, end) in [(0, 0), (last, 1)] {
+        let Some(line) = lines.get(i).copied() else { return };
+        let (e, d) = (line[end], unit(line[1 - end], line[end]));
+        let gap = walls
+            .iter()
+            .filter_map(|(o, thick)| {
+                let v = unit(o[0], o[1]);
+                let s = cross(d, v);
+                if s.abs() < NOT_PARALLEL {
+                    return None;
+                }
+                let on = cross(sub(o[0], e), v) / s;
+                let along = dot(sub([e[0] + d[0] * on, e[1] + d[1] * on], o[0]), v);
+                let short = on - thick / 2.0 / s.abs();
+                (short > 1.0e-6 && short <= TEE_REACH_FT && along >= -thick / 2.0 && along <= len(sub(o[1], o[0])) + thick / 2.0).then_some(short)
+            })
+            .min_by(f64::total_cmp);
+        if let Some(short) = gap {
+            lines[i][end] = [e[0] + d[0] * short, e[1] + d[1] * short];
+        }
     }
 }
 
@@ -826,6 +944,41 @@ pub fn by_face(clicks: &[P2], closed: bool, faces: &[SheetFace], thickness: f64,
 #[cfg(test)]
 mod by_face_tests {
     use super::*;
+
+    /// A plan 40 ft by 26 ft outside, 6 in walls, a partition whose lines are 15.5 and 16 ft east, as its twelve lines at 18
+    /// points to the foot: the finder's five walls have ten faces, and they are the lines drawn. The outside ones run corner
+    /// to corner, and the two walls the partition ends on have one inside face each, 0.5 to 39.5, across its end.
+    #[test]
+    fn the_walls_found_on_a_drawn_plan_have_the_faces_it_draws() {
+        let l = [[0.0, 0.0, 40.0, 0.0], [40.0, 0.0, 40.0, 26.0], [40.0, 26.0, 0.0, 26.0], [0.0, 26.0, 0.0, 0.0], [0.5, 0.5, 15.5, 0.5], [15.5, 0.5, 15.5, 25.5], [15.5, 25.5, 0.5, 25.5], [0.5, 25.5, 0.5, 0.5], [16.0, 0.5, 39.5, 0.5], [39.5, 0.5, 39.5, 25.5], [39.5, 25.5, 16.0, 25.5], [16.0, 25.5, 16.0, 0.5]];
+        let page: Vec<[P2; 2]> = l.iter().map(|v| [[180.0 + 18.0 * v[0], 180.0 + 18.0 * v[1]], [180.0 + 18.0 * v[2], 180.0 + 18.0 * v[3]]]).collect();
+        let found = buildos_plans::drawn::find(&page, Some(1.0 / 18.0), [1224.0, 792.0], [-10.0, -10.0]);
+        let mut got: Vec<[i64; 4]> = drawn_faces(&found.walls)
+            .iter()
+            .map(|f| {
+                let mut ends = f.line.map(|p| [(p[0] * 100.0).round() as i64, (p[1] * 100.0).round() as i64]);
+                ends.sort();
+                [ends[0][0], ends[0][1], ends[1][0], ends[1][1]]
+            })
+            .collect();
+        got.sort();
+        let mut want = vec![[0, 0, 4000, 0], [0, 2600, 4000, 2600], [0, 0, 0, 2600], [4000, 0, 4000, 2600], [50, 50, 3950, 50], [50, 2550, 3950, 2550], [50, 50, 50, 2550], [3950, 50, 3950, 2550], [1550, 50, 1550, 2550], [1600, 50, 1600, 2550]];
+        want.sort();
+        assert_eq!(got, want);
+        // The side away from each wall's body: the outside of the south wall is south of its line.
+        let south = drawn_faces(&found.walls).into_iter().find(|f| f.line.iter().all(|p| p[1].abs() < 0.01)).expect("the south wall's outside");
+        let south_is_left = south.dir()[0] < 0.0;
+        assert_eq!(south.room, Some(south_is_left));
+    }
+
+    /// A partition's ends 2 in short of the walls that stand are run on to their faces; one 1 ft short is left.
+    #[test]
+    fn a_free_end_runs_on_to_a_wall_a_little_past_it() {
+        let walls = [([[0.0, 0.0], [40.0, 0.0]], 1.0 / 3.0), ([[0.0, 27.0], [40.0, 27.0]], 1.0 / 3.0)];
+        let mut lines = vec![[[15.0, 1.0 / 3.0], [15.0, 25.5]]];
+        run_on_to_the_walls(&mut lines, &walls);
+        assert!((lines[0][0][1] - 1.0 / 6.0).abs() < 1e-9 && (lines[0][1][1] - 25.5).abs() < 1e-9, "{lines:?}");
+    }
 
     fn face(a: P2, b: P2, room: Option<bool>) -> SheetFace {
         SheetFace { line: [a, b], room, pair: None }

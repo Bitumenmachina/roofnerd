@@ -79,7 +79,8 @@ elevation of its floor, and floor-to-floor, like `Ground`, `0 ft`, `9 ft`). Then
   one point placed, type a length (`24 ft`) and Enter: it goes that far toward the
   pointer. Esc ends the chain; Esc again puts the tool down.
 * A door or a window is one click on a wall. A fixture or equipment is one click.
-* **Floor** is one click on the level: the floor fills the outline its walls enclose.
+* **Floor** is one click on the level: the floor fills the outline its walls enclose;
+  a slab goes to the outside face of those walls.
   **Room** is a click inside the room, then its name. **Roof** is each corner of its
   outline, then the first again; every side has the pitch typed, and a plane is made a
   gable afterwards with its Gable button.

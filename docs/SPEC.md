@@ -1004,10 +1004,20 @@ value, and the value is Known. DECISIONS.md call 49 has why each rule is as it i
 ### 5.15 A floor, a room and a roof drawn
 
 `editing::floor` puts a floor of a type on a level, by a boundary that is given or by
-**the outline its walls enclose** (`building::floor_outline`: along the center lines of
-the walls, the outer outline of the largest piece they make). Ported from BIMCraft
-(PORTMAP.md), with every value flagged.
+**the outline its walls enclose** (`building::floor_outline`: the outer outline of the
+largest piece they make). Ported from BIMCraft (PORTMAP.md), with every value flagged.
 
+* **A slab on grade by its walls is measured to their outside face**, the walls' whole
+  thickness as drawn (DECISIONS.md call 455): its area, its edge, everything bought by
+  either and the BIM file's slab are that outline, and its source and its figures say "to
+  the outside face of the walls". Where one wall runs on from another of a different
+  thickness it steps; at a corner too sharp for the walls to miter it is cut across
+  where they end. A floor is a slab on grade when its type's name, or what the type is
+  priced as, says "slab" or "on grade"; or when it is on the lowest level, is no more
+  than 6 in thick, and neither says "framed", "framing", "joist" or "truss". What says one
+  of those four is a framed floor.
+* A framed floor by its walls is measured to their center lines. A floor by a boundary is
+  as given.
 * A floor by its walls is as sure as the least sure of those walls' lines, and its
   source says it is the outline of the walls. A floor by a boundary is as sure as
   whoever gives it says.

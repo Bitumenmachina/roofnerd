@@ -488,3 +488,4 @@ In the calls, `plumbline/` is the folder the program stood in until call 395: it
 | 21529 | Call 454: the bid's third judge; one rule in place of a list (2026-12-24) |
 | 21574 | Call 455: Patrick: a slab is always to the outside of the wall; the name is not asked again; the glaring first (2026-12-24) |
 | 21612 | Call 456: the four price mends as built (contract 452A); what follows them (2026-12-24) |
+| 21661 | Call 457: the slab to the outside of the walls and Face over a drawn plan, as built (contract 452C) (2026-12-25) |

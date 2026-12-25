@@ -99,11 +99,12 @@ says "the south wall's siding" "Lap siding 180.00 SF no price"
 # Its sheathing over the whole face: 216 at 32 SF to the sheet is 6.75, worked exact on the line (contract 411D); the
 # yard's sheet buys 7, once, on the job's total.
 says "its sheathing, its share of the sheets" "Wall sheathing 6.75 sheet no price"
-# The slab: 24 by 16 along the walls' center lines is 384 SF; at 81 SF to the cubic yard
-# (27 CF at 4 in), 4.74. With its 5 % (NRMCA CIP 31, Assumed: contract 410C) 403.2 SF, 4.9778, marked Assumed (~): it
+# The slab: 24.5 by 16.5 to the walls' outside faces is 404.25 SF (contract 452C; 384 to their center lines before it);
+# at 81 SF to the cubic yard (27 CF at 4 in), 4.99. With its 5 % (NRMCA CIP 31, Assumed: contract 410C) 424.4625 SF,
+# 5.2403 (4.9778 before), marked Assumed (~): it
 # rests on the waste. Exact on the line since contract 410D (the yard's sheet buys 5, once); a job with no price prints
 # it at two places.
-says "the slab's concrete, its share of the yards" "Concrete, 4 in slab ~4.98 CY no price"
+says "the slab's concrete, its share of the yards" "Concrete, 4 in slab ~5.24 CY no price"
 says "nothing comes to a figure" "Job cost none"
 # Lines in every division but 13 and 14, which this house has nothing for.
 for d in "1 General Requirements" "2 Site Construction" "3 Concrete" "4 Masonry" "5 Metals" "6 Wood and Plastics" "7 Thermal and Moisture Protection" "8 Doors and Windows" "9 Finishes" "10 Specialties" "11 Equipment" "12 Furnishings" "15 Mechanical" "16 Electrical"; do
@@ -118,20 +119,20 @@ echo "== Three prices typed: the estimate reads by division =="
 "$P" set "$J" "$FLOOR" unit_cost '$165/CY' --line "Concrete, 4 in slab" --status Known --source "made-up price" >/dev/null
 "$P" set "$J" "$(grep -oE 'job-[0-9]+' <<<"$ALL" | head -1)" unit_cost '$1,200' --line "Building permit" --status Known --source "made-up price" >/dev/null
 OUT="$("$P" estimate "$J" | tr -s ' ')"
-# 180 SF at $9.50 is $1,710.00; 4.9778 CY at $165 is $821.34 (821.337; it was 5 CY, $825.00, before contract 410D); the
+# 180 SF at $9.50 is $1,710.00; 5.2403 CY at $165 is $864.65 (4.9778 CY, $821.34, before contract 452C); the
 # permit is $1,200.00.
 says "the siding" "Lap siding 180.00 SF \$9.50/SF \$1,710.00"
-says "the concrete" "Concrete, 4 in slab ~4.9778 CY \$165.00/CY ~\$821.34"
+says "the concrete" "Concrete, 4 in slab ~5.2403 CY \$165.00/CY ~\$864.65"
 # Each division has its figure and is flagged (~): it still leaves lines out, and names them.
 says "Division 1" " 1 General Requirements ~\$1,200.00 1 line"
 says "what Division 1 leaves out" "? left out: job-0001: \"Dumpsters\": the line has no price (no price entered)"
-says "Division 3" " 3 Concrete ~\$821.34 1 line"
+says "Division 3" " 3 Concrete ~\$864.65 1 line"
 # The siding's price typed on the south wall is the material's (call 392), so the other three walls' siding follows:
 # east and west 16 by 9 = 144 SF each; north 24 by 9 = 216 less the 3 ft wainscot, 72: 144 SF. 144 x 9.50 = $1,368.00.
 # Division 7: 1,710.00 + 3 x 1,368.00 = 5,814.00, 4 lines.
 says "Division 7" " 7 Thermal and Moisture Protection ~\$5,814.00 4 lines"
-# 1,200.00 + 821.34 + 5,814.00 = 7,835.34.
-says "the job cost" "Job cost ~\$7,835.34 6 lines"
+# 1,200.00 + 864.65 + 5,814.00 = 7,878.65.
+says "the job cost" "Job cost ~\$7,878.65 6 lines"
 
 echo
 echo "== Labor: the partition's framing has no hours until its production rate is typed =="
@@ -141,8 +142,8 @@ says "no rate, no hours, no price" "Frame the partition no figure no price"
 OUT="$("$P" estimate "$J" | tr -s ' ')"
 # The partition is 16 ft by 9 ft: 144 SF of face. At 30 SF/hr, 4.8 hr; at $60.00, $288.00.
 says "its hours and what they come to" "Frame the partition ~4.8000 hr ~\$60.00/hr ~\$288.00"
-# 7,835.34 + 288.00 = 8,123.34 (call 392: the siding on four walls).
-says "the job cost with it" "Job cost ~\$8,123.34 7 lines"
+# 7,878.65 + 288.00 = 8,166.65 (call 392: the siding on four walls).
+says "the job cost with it" "Job cost ~\$8,166.65 7 lines"
 
 echo
 echo "== The house is dressed from the same lines =="

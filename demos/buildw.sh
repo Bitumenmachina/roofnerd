@@ -100,8 +100,8 @@ echo "  12 pictures saved to $OUT (model and sheet, after each of 6 steps)"
 echo
 echo "== What the session left in the saved job =="
 "$P" check "$J"
-# Walls: 30 + 20 + 30 + 20 round the house and the 20 ft partition, 120 LF. The floor, the
-# walls' outline, 30 by 20: 600 SF. The rooms inside the walls' faces: 11.5 by 19.5 is
+# Walls: 30 + 20 + 30 + 20 round the house and the 20 ft partition, 120 LF. The floor, a
+# slab to the walls' outside faces (contract 452C), 30.5 by 20.5: 625.25 SF. The rooms inside the walls' faces: 11.5 by 19.5 is
 # 224.25 SF and 17.5 by 19.5 is 341.25 SF. The roof, 6:12 on every side of 30 by 20 with
 # its eaves 8 ft up: a 10 LF ridge, four 15 LF hips, 100 LF of eaves, and 600 SF on plan
 # times the square root of 1.25: 670.82 SF. All of it traced, so all of it Assumed.
@@ -126,7 +126,7 @@ got = {
 }
 want = {
     "walls": (5, 120.0),
-    "floor": (1, 600.0),
+    "floor": (1, 625.25),
     "rooms": {"West room": 224.25, "East room": 341.25},
     "roof planes": (4, 670.82),
     "ridge": 10.0,
@@ -142,8 +142,8 @@ for e in of("Wall") + of("Floor") + of("Room"):
         if d["value"] is not None and d["status"] == "Known" and name in ("plan_length", "plan_area", "floor_area", "face_area"):
             print("FAIL: traced, and Known:", e["path"], name); sys.exit(1)
 floor = of("Floor")[0]["attributes"]["pl::floor"]["boundary"]
-if "the outline of the walls on Ground" not in floor["source"]:
-    print("FAIL: the floor does not say it is the outline of its walls:", floor["source"]); sys.exit(1)
-print("    everything traced is Assumed; the floor says it is the outline of the walls on Ground")
+if "the outside face of the walls on Ground" not in floor["source"]:
+    print("FAIL: the floor does not say it goes to the outside face of its walls:", floor["source"]); sys.exit(1)
+print("    everything traced is Assumed; the floor says it goes to the outside face of the walls on Ground")
 PY
 echo "  PASS: a floor, two rooms and a roof were drawn in the window on walls traced from a plan, and the saved job gives the figures worked by hand"

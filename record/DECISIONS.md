@@ -21657,3 +21657,49 @@ window crate's (144); the build; `allowance`, `roofwhole`, `d4`,
 run: `moneyw` (a point added), `d4w`, `pricedw`, `pricedcardw`,
 `vocab4w`: with the other window demonstrations, on one commit. A
 checkpoint: its judge is the price's judge of step 7.
+
+## Call 457: the slab to the outside of the walls and Face over a drawn plan, as built (contract 452C) (2026-12-25)
+
+Contract 452C came back once. Its diff takes away no test; one helper of
+the window (`scan_under`) gave way to one that reads a scan and a drawn
+plan alike.
+
+**As built:** a slab laid by its walls goes to their outside face,
+stepping where their thickness changes; its source and its figure say
+"to the outside face of the walls"; the BIM file follows. A framed floor
+stays on the outline it had. Rooms stay face to face. With Face chosen
+over a drawn plan, the plan's found walls are what a click lands on;
+where no wall lies under the click, Face goes off, says "Face is off: no
+wall of the plan lies under this point." and lays nothing.
+
+**Ruled on what the worker asked:**
+- A slab on grade is: a floor type whose name or pricing says slab or on
+  grade; or a floor on the lowest level, 6 in thick or less, that is not
+  called framed, framing, joist or truss. Decided when the floor is
+  laid; a saved job is not laid again. Kept.
+- A click off the scan with Face chosen turns Face off and lays nothing,
+  where it laid a wall on its centerline before. Kept: W3's rule.
+- The Job panel's note under Floor is the lead's mend: a slab reads "to
+  the outside face of the walls", a framed floor "out to the walls'
+  center lines" as before; `tracew`'s expectation moves to the first.
+  The strip over walls just laid says "The walls just laid by Face".
+- **The sample house's slab stays as it is.** It is given by its corners
+  as its made-up drawing gives them, 40 ft by 28 ft, Known, and is not
+  laid from walls, so the rule does not reach it; moving it would move
+  every figure quoted from the sample for 3 in. Said in STATUS.md.
+
+**Expectations moved, each by the slab alone:** `tests/build.rs` and
+`build.sh` 600 to 625.25 SF; `lists.sh` floors 384 to 404.25; in
+`library.sh` the line "Concrete, 4 in slab" 4.98 to 5.24 CY and $821.34
+to $864.65, with its two job costs; by hand and not yet run, `buildw`,
+`firstw`, `startw`; `tracew`'s note. No checksum moved.
+
+The port map has `TO_THE_OUTSIDE` and the outline's outside face, not
+checked by `tools/portmap.sh`: BIMCraft's source is not here.
+
+Run by the lead on this tree: the model's tests (995), the BIM file's,
+the plans', the files' and the command line's (548), the window crate's
+(151); the build; `slabedge`, `build`, `lists`, `library`, `allowance`;
+the plain sample and its printed estimate as they were; the four gates.
+Not run: `facew` (new), `buildw`, `firstw`, `startw`, `tracew`, `scanw`:
+with the other window demonstrations, on one commit. A checkpoint.

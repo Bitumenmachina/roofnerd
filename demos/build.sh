@@ -61,8 +61,9 @@ echo
 echo "== The floor: the outline its walls enclose =="
 OUT="$("$P" floor "$J" "$S" "$FT" --walls --status Assumed --source "the walls as traced")"; echo "    $OUT"
 F="$(made "$OUT")"
-# The walls' center lines: 30 ft by 20 ft. Traced walls, so Assumed.
-is "the floor, 30 ft by 20 ft" "$(figure "$F" plan_area)" "600.0 Assumed"
+# A slab goes to the walls' outside faces (contract 452C): 30.5 ft by 20.5 ft, 625.25 SF (600 to
+# their center lines, before it). Traced walls, so Assumed.
+is "the floor, 30 ft 6 in by 20 ft 6 in" "$(figure "$F" plan_area)" "625.25 Assumed"
 refused "already" "$P" floor "$J" "$S" "$FT" --walls --status Assumed --source "again"
 
 echo
