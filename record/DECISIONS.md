@@ -22349,3 +22349,52 @@ expectations 452C2 moved for "floor 4 in" (`tests/build.rs`,
 where that floor is on the lowest level. With contract 452C4, as its
 point 12. Until it is in, the tip fails that one test, and STATUS says
 so.
+
+## Call 467: where the second nine hand-backs meet, ruled (2026-12-25)
+
+Nine more hand-backs (452C3, 462M, 462K, 462V, 461S, 379C, 440S1d, 462A,
+409N) go on one tree on top of the eight. A runner joins what only adds
+side by side; where two builders changed the same lines it asked, and
+these are the answers. They bind whoever joins them.
+
+1. **A finding is any clash between Known things but a clearance.** In
+   `fieldsheet.rs` `clash_said` (462M and 462K): the new clashes are
+   those whose kind is not a clearance, with no test of status, said in
+   462M's two wordings by status. In `vif.rs` (462K and 462V): 462V's
+   closure `between` with 462K's fields (`joists`, `door_way`;
+   `set_against` gone), 462K's `!c.set_against` in the questions'
+   filter, and 462V's findings and their dollars take a thing in a
+   door's way in beside a hard clash.
+2. **Both samples gain two clashes in a door's way** with 462K (the
+   water heater, Assumed; the kitchen sink, Known; worked by hand by its
+   builder). That stands: the program is right to say so. Expectations
+   moved by it and by point 1, and only these: a count of clashes or
+   issues, a count of findings or questions, a dollar sum of the verify
+   list (`demos/bcf.sh`, `devices.sh`, `vif.sh`, `riding.sh`; the cli
+   tests call228m, call233m, call234m; the ifc test call228m), each set
+   to what the joined program gives and listed old and new. Any other
+   line that fails stays red and comes to the lead. The window scripts
+   `quietw.sh` and `vocab4w.sh` hold the old counts and are owed.
+3. **A floor laid by its walls in the verify list** (452C2 and 462V):
+   in the line loop, after 462V's `rests_on`, a line whose formula names
+   the floor's area or edge also rests on the walls the floor is laid by
+   and their types; an allowance on such a floor rests on them too (one
+   walk). Because working a figure again does not lay the floor again,
+   two values ride on that floor's lines untried: a wall's own line, and
+   its type's thickness where the floor goes to the outside face. A
+   wall's height, its offsets and a layer's thickness are tried like any
+   other value. A slab's dollars never ride on a wall's height.
+4. **Field notes and the verify list** (461F and 462V): what rides is
+   worked from the program's own list first; 461F's notes are added
+   last; a note moves no dollars.
+5. Plain joins, both kept: `fieldsheet.rs` (461F's chain with 462V's
+   `on_value`); `drawing.rs` (462M's `--anyway` first, then 462V's day
+   round the measuring); both flags in the usage line; `file.rs` (both
+   keys, both conditions); `app/bring.rs` (462V's sheet with 461W's
+   title and head).
+6. **409N goes on last.** Where code that arrived with the others holds
+   the program's name as a literal its gate refuses, it is changed the
+   way 409N changed its neighbours, each line listed. Where 409N and
+   another moved one checksum (the samples' header lines;
+   `demos/pricedas2.sh` m5c with 452C2), the joined program's figure is
+   brought to the lead, who rules it.
