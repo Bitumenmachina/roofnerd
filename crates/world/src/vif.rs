@@ -177,10 +177,11 @@ pub fn vif(job: &mut Job) -> Vif {
         over
     };
 
-    // Every live line that comes to something, with what its quantity is worked from:
-    // the things the measures its formula names say they rest on.
+    // Every line that is in the totals, with what its quantity is worked from: the things
+    // the measures its formula names say they rest on. A line under a standing allowance is
+    // not: the allowance rides, below, and the line is not beside it (call 456).
     let mut lines: Vec<Line> = Vec::new();
-    for sheet in estimate.lines.iter().filter(|l| !l.off) {
+    for sheet in estimate.lines.iter().filter(|l| l.counts()) {
         let amount = sheet.amount.value;
         let Some(e) = job.find(&sheet.path) else { continue };
         let mut rests = BTreeSet::new();
@@ -211,8 +212,8 @@ pub fn vif(job: &mut Job) -> Vif {
         }
         lines.push(Line { key: (sheet.path.clone(), sheet.description.clone()), on: sheet.path.clone(), amount, status: if amount.is_some() { sheet.amount.status } else { sheet.priced.status }, quantity: sheet.quantity.status, rests, typed });
     }
-    // What is carried as an allowance (a thing priced by an allowance and by no cost
-    // line) rides as a line does: it is an area or a length times a rate, and where
+    // What is carried as an allowance (a thing priced by an allowance until its every
+    // line is priced) rides as a line does: it is an area or a length times a rate, and where
     // the thing it is on is not Known a tape can move it (call 123; J27A-11: the
     // largest number in a job was in no dollar figure of this list).
     for (path, _, d) in &estimate.allowance_on {

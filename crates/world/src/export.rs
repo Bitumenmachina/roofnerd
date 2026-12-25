@@ -449,10 +449,9 @@ pub fn estimate_out(job: &mut Job, formulas: bool) -> Vec<OutSheet> {
             }),
         ]);
     }
-    // As rows of values there is no recap to carry the allowances: where one stands over
-    // lines that are in no total they are rows of their own, so that the Amount column
-    // comes to the job cost.
-    if !formulas && !est.allowances_standing.is_empty() {
+    // As rows of values there is no recap to carry the allowances: they are rows of their
+    // own, so that the Amount column comes to the job cost (call 456).
+    if !formulas {
         for (_, name, d) in &est.allowance_on {
             let note = if d.value.is_none() { d.note.clone() } else { "carried in the job cost as an allowance".to_string() };
             rows.push(vec![text(name.clone()), text("Allowance"), Out::None, Out::None, Out::None, Out::None, d.value.map(Out::Dollars).unwrap_or(Out::None), text(sure(d.status)), text(note), Out::None]);

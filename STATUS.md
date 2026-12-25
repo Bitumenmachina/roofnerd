@@ -36,8 +36,7 @@ judged fresh.
 
 - **Mended, run by the lead, not judged and not yet on a whole check** (checkpoints;
   their window demonstrations are not run): an allowance now stands until its detail
-  is whole (W1; call 456; the verify list counts it twice until contract 452A2,
-  built and being run, is in); a slab
+  is whole, and no sum counts it twice (W1; calls 456, 458); a slab
   goes to the outside face of its walls and Face lands on a drawn plan's walls (W2,
   W3; call 457); a roof priced whole is not asked for again (W5); the PM's budget
   says "no figure, N lines to price" (W7); 0.10 typed as a markup is answered (W9).

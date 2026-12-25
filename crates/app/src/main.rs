@@ -987,7 +987,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                                 // what to do, and not only as a figure on the top bar (J24A-9;
                                 // whether it belongs in the price is QUESTIONS.md Q26).
                                 let bare = field == Entry::Allowance && doc.job.find(&sel).is_some_and(|e| doc.job.world.get::<buildos_world::Cost>(e).is_none_or(|c| c.lines.is_empty()));
-                                let also = if bare { format!("{also} It is carried in the price as an allowance, and noted as one, until this is given line items (Assembly, or Add line item).") } else { also };
+                                let also = if bare { format!("{also} It is carried in the price as an allowance, and noted as one, until every line is priced (Assembly, or Add line item).") } else { also };
                                 let left = followed.map(|m| format!(" {}.", crate::theme::capital(&buildos_world::view::left_material_said(&m)))).unwrap_or_default();
                                 doc.say(Tone::Done, format!("{sel}: {}{of} set to {said}.{also}{left}", if field == Entry::Rate { "production rate".to_string() } else { what.replace('_', " ") }));
                             }

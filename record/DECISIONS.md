@@ -21836,3 +21836,30 @@ what each of the five parties would see wrong first:
     not a line (B4); decimal commas (S2); a maker's name on line 1 (A4);
     200,000 rows (S4); the plan set's lettering and "SHEET 1 OF 2" (H3);
     `kind` against `import` (B8).
+
+## Call 458: every sum takes a line by whether it counts (contract 452A2), as built (2026-12-25)
+
+Contract 452A2 came back once. Its diff takes away no test. One
+expectation moved (`divisions.rs`: "until it is given cost lines" is now
+"until every line is priced").
+
+**As built:** the list to verify in the field does not add a standing
+allowance and the lines under it (the demonstration's list is the job
+cost, $3,240.00, where it was $3,780.00); what moved most on a price
+change, the dollars riding on a price, and a bid's Estimate for a system
+take a line only when it counts, and say how many lines are not in the
+figure; an allowance that ends is named among what moved; a job on
+allowances alone carries them in its CSV; the two sentences say "until
+every line is priced". Left, because they list lines as lines: the bid
+request and its row checks, a prior estimate's comparison, the amounts
+said when a thing is changed.
+
+**Ruled on what the worker asked:** "(it came to $X)" for a line taken
+off under a standing allowance is said everywhere it is said for any
+line, with "in no total" after it; the command line and the window
+agree. It goes with the next piece in those files.
+
+Run by the lead on this tree (with the slab work under it): the model's
+tests (1,000), the command line's (173), the window crate's (151); the
+build; `allowance`, `bids`, `export`, `unitprice`, `lists`, `d4`; the
+plain sample's checksums as they were; the four gates. A checkpoint.

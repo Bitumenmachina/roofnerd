@@ -22,7 +22,8 @@ pub struct Brought {
 struct Ours {
     value: Option<f64>,
     status: Status,
-    /// The lines of the scope that are on, and how many of them have no figure in it.
+    /// The lines of the scope that are on, and how many of them are not in the figure: with no amount or no cost type, or
+    /// on a thing whose allowance stands (call 456).
     lines: usize,
     left_out: usize,
 }
@@ -51,19 +52,19 @@ fn scope_lines<'a>(job: &mut Job, est: &'a Estimate, scope: &BidScope) -> Vec<&'
 }
 
 /// The Estimate for a scope. A division's and a cost type's are the estimate's own totals, as its recap prints them; the
-/// estimate has no total by system, so a system's is its lines' amounts added the same way: a line with no cost type is in
-/// no total, and is counted with those left out.
+/// estimate has no total by system, so a system's is its lines' amounts added the same way: a line with no cost type, or
+/// under a standing allowance, is in no total, and is counted with those left out.
 fn ours(job: &mut Job, est: &Estimate, scope: &BidScope) -> Ours {
     let total = match scope {
         BidScope::Division(d) => est.divisions.iter().find(|t| t.division == *d).map(|t| &t.total),
         BidScope::Class(c) => est.classes.iter().find(|t| t.class == *c).map(|t| &t.total),
         BidScope::System(_) => None,
     };
-    if let Some(t) = total {
-        return Ours { value: t.value, status: t.status, lines: t.members + t.left_out.len(), left_out: t.left_out.len() };
-    }
     let lines = scope_lines(job, est, scope);
-    let priced: Vec<&&SheetLine> = lines.iter().filter(|l| l.class.is_some() && l.amount.value.is_some()).collect();
+    if let Some(t) = total {
+        return Ours { value: t.value, status: t.status, lines: lines.len(), left_out: lines.len() - t.members };
+    }
+    let priced: Vec<&&SheetLine> = lines.iter().filter(|l| l.counts() && l.class.is_some() && l.amount.value.is_some()).collect();
     Ours {
         value: (!priced.is_empty()).then(|| cents(priced.iter().filter_map(|l| l.amount.value).sum())),
         status: priced.iter().map(|l| l.amount.status).max().unwrap_or(Status::Unknown),

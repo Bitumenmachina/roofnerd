@@ -39,12 +39,13 @@ pub struct PriceCell {
     pub source: String,
     /// A price of $0.00, which is a price, entered and marked, and not no price.
     pub at_nothing: bool,
-    /// What the lines made of this entry come to at this price, to the cent: the sum of those
-    /// that have a figure. None when none has.
+    /// What the lines made of this entry come to in the job cost at this price, to the cent: the
+    /// sum of those that have a figure and are not under a standing allowance (call 456). None
+    /// when none is.
     pub riding: Option<f64>,
     /// The least sure of the figures summed in `riding`.
     pub riding_status: Status,
-    /// How many of the row's lines have a figure at this price (of `PriceRow::lines`).
+    /// How many of the row's lines are in `riding` (of `PriceRow::lines`).
     pub lines_at_it: usize,
 }
 
@@ -197,7 +198,7 @@ pub fn job_cost_now(job: &mut Job) -> (Option<f64>, usize) {
 pub struct CostThen {
     pub cost: (Option<f64>, usize),
     /// By the material's name as names are compared: its name as the job writes it, and its lines' sum. A line made of
-    /// no material is counted by its own words.
+    /// no material is counted by its own words, and an allowance the job cost carries by its thing's (call 456).
     by: BTreeMap<String, (String, f64)>,
 }
 
@@ -205,13 +206,18 @@ pub struct CostThen {
 pub fn job_cost_then(job: &mut Job) -> CostThen {
     let est = view::estimate(job);
     let mut by: BTreeMap<String, (String, f64)> = BTreeMap::new();
-    for l in est.lines.iter().filter(|l| l.class.is_some() && !l.off) {
+    for l in est.lines.iter().filter(|l| l.class.is_some() && l.counts()) {
         let Some(x) = l.amount.value else { continue };
         let (key, name) = match l.material.as_deref().filter(|m| !m.is_empty()) {
             Some(m) => (check::plain_name(m), m.to_string()),
             None => (format!("\u{1f}{}", check::plain_name(&l.description)), l.description.clone()),
         };
         by.entry(key).or_insert((name, 0.0)).1 += x;
+    }
+    // An allowance goes out of the job cost when its thing is priced whole, and its lines come in: both moved it.
+    for (path, name, d) in &est.allowance_on {
+        let Some(x) = d.value else { continue };
+        by.entry(format!("\u{1e}{path}")).or_insert((format!("{name}'s allowance"), 0.0)).1 += x;
     }
     CostThen { cost: (est.job_cost.value, est.job_cost.left_out.len()), by }
 }
@@ -345,14 +351,14 @@ pub fn price_list(job: &mut Job) -> PriceList {
         }
         let unit = e.supply.as_ref().map(|s| s.price.unit.trim_start_matches("$/").to_string()).unwrap_or_else(|| "EA".to_string());
         let mut price = e.supply.as_ref().map(|s| cell(&s.price)).unwrap_or(PriceCell { value: None, status: Status::Unknown, source: "no price entered".into(), at_nothing: false, riding: None, riding_status: Status::Known, lines_at_it: 0 });
-        let (riding, n, status) = sum(lines.iter().filter_map(|l| l.amount.value.map(|x| (x, l.amount.status))));
+        let (riding, n, status) = sum(lines.iter().filter(|l| l.counts()).filter_map(|l| l.amount.value.map(|x| (x, l.amount.status))));
         (price.riding, price.lines_at_it, price.riding_status) = (riding, n, status);
         let at: Vec<Option<PriceCell>> = suppliers
             .iter()
             .map(|s| {
                 let quote = e.supply.as_ref().and_then(|sup| sup.quotes.get(s))?;
                 let mut c = cell(quote);
-                let (riding, n, status) = sum(lines.iter().filter_map(|l| l.quotes.get(s).and_then(|d| d.value.map(|x| (x, d.status)))));
+                let (riding, n, status) = sum(lines.iter().filter(|l| l.counts()).filter_map(|l| l.quotes.get(s).and_then(|d| d.value.map(|x| (x, d.status)))));
                 (c.riding, c.lines_at_it, c.riding_status) = (riding, n, status);
                 Some(c)
             })

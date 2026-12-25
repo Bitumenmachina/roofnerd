@@ -61,6 +61,8 @@ echo "== a1. An allowance alone"
 est
 is a1 "$(row "$EST" "Job cost")" '$4,320.00' "the job cost is"
 is a1 "$(row "$EST" "PRICE")" '$5,227.20' "the price is"
+files a1 4320.00
+is a1 "$(grep -c 'carried in the job cost as an allowance' "$T/e.csv")" 1 "rows of the CSV that are an allowance:"
 
 echo "== a2. Given its assembly, with no prices"
 SAID="$("$P" apply "$J" "$W1" "Siding wall" --source made-up 2>&1)"
@@ -110,6 +112,7 @@ hasnt a6 "$EST" "wall 1's allowance"
 
 echo "== a7. Written out"
 files a7 3240.00
+cp "$J" "$T/a7.json"
 
 echo "== a8. The rest priced, the labor switched off"
 price_line "$W2" "House wrap" 0.50 >/dev/null
@@ -117,6 +120,25 @@ SAID="$("$P" labor "$J" "$W2" off --line "Hang siding" 2>&1)"
 est
 is a8 "$(row "$EST" "Job cost")" '$2,025.00' "the job cost is"
 has a8 "$SAID" "Wall 2's allowance of \$1,800.00 is no longer carried in the price"
+
+echo "== a9. What rides on the questions for the field"
+# The two walls as they were at a7, everything typed on them scaled off a plan.
+J2="$T/field.json"; python3 - "$T/a7.json" "$J2" <<'PY'
+import json, sys
+job = json.load(open(sys.argv[1]))
+def assume(v):
+    if isinstance(v, dict):
+        if v.get("status") == "Known" and v.get("source") == "made-up": v["status"] = "Assumed"
+        for x in v.values(): assume(x)
+    elif isinstance(v, list):
+        for x in v: assume(x)
+assume(job); json.dump(job, open(sys.argv[2], "w"))
+PY
+VIF="$("$P" vif "$J2" 2>&1)"
+has a9 "$VIF" '$3,240.00'
+has a9 "$VIF" '$1,800.00'
+hasnt a9 "$VIF" '$3,780.00'
+hasnt a9 "$VIF" '$2,340.00'
 
 echo
 if [ "$FAILS" -gt 0 ]; then echo "FAIL: $FAILS of the checks above"; exit 1; fi

@@ -198,7 +198,7 @@ fn an_allowance_on_a_thing_with_no_cost_line_is_carried_in_the_price_and_noted_a
     let pricing = view::pricing(&mut job);
     assert_eq!(pricing.allowances_alone(), Some((1, Some(6147.19))));
     let said = pricing.allowances_alone_said().unwrap();
-    assert_eq!(said, "1 thing is priced by an allowance and no cost line ($6,147.19): it is carried in the job cost and the price as an allowance, and noted as such, until it is given cost lines");
+    assert_eq!(said, "1 thing is priced by an allowance and no cost line ($6,147.19): it is carried in the job cost and the price as an allowance, and noted as such, until every line is priced");
     // It is in the job cost, on a row of its own, in no cost type and no division; the
     // sixteen and what they leave out still come to the job cost.
     let est = view::estimate(&mut job);
