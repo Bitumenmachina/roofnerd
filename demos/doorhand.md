@@ -82,6 +82,11 @@ A hand is printed with its two facts: `RHR (hardware), left hand (yard), hinges 
    another with doors already handed is **refused**, naming them; `set <door> hinge none` takes a fact off, and then it goes.
    The BIM file carries all six out and in, as below; a revolving door from another program is reported by its name.
 
+9. A door nobody buys is not asked its hand (the lead's ruling on 485D; contract 485D2). Three doors in one wall, none handed, each
+   with one line on it: one new ($100.00), one existing to remain ($200.00), one to demolish ($300.00), all Known. On paper the list
+   has one question, the new door's, and $100.00 rides on it. All three rows still say "hand not said". One fact Assumed on the
+   existing door asks nothing either; marked new again, it is asked.
+
 ## Left and right in a BIM file
 
 buildingSMART, IFC4 ADD2 TC1, `IfcDoorTypeOperationEnum`:

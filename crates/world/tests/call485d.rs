@@ -175,6 +175,22 @@ fn a_door_with_no_hand_is_on_the_list_with_its_dollars() {
     assert!(!text.contains(&said), "{text}");
 }
 
+/// A door there already, or to come down, is bought by nobody: it says "hand not said" and is asked nothing (485D2).
+#[test]
+fn a_door_nobody_buys_is_not_asked_its_hand() {
+    use buildos_world::WorkStatus::{Demolish, Existing, New, Temporary};
+    let mut m = made(&CLOCKWISE);
+    let north = m.outside[1].clone();
+    let path = a_door(&mut m, &north, "10 ft", None);
+    m.job.set(&path, "hinge", Some("first"), Status::Assumed, "made-up sketch").unwrap();
+    for (status, asked) in [(New, true), (Existing, false), (Demolish, false), (Temporary, true), (New, true)] {
+        ed::mark(&mut m.job, &[path.clone()], status, ed::ItsLines::Keep, KNOWN).unwrap();
+        let text = format!("{:?}", vif::vif(&mut m.job));
+        assert_eq!((text.contains("\"hand\""), text.contains("\"hinge\"")), (asked, asked), "{status:?}: {text}");
+        assert!(matches!(&hands(&mut m.job)[&path], Opens::NotSaid(_)), "{status:?}");
+    }
+}
+
 /// On site a fact that is drawn right is found as drawn; one that is not is set, and typing it as a reading says so.
 #[test]
 fn a_hinge_is_found_as_drawn_or_set() {

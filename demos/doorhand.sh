@@ -243,6 +243,27 @@ sed -E "0,/\.ROLLINGUP\./s//.REVOLVING./" "$T/eight.ifc" > "$T/revolving.ifc"
 R="$("$P" import ifc "$T/rev.json" "$T/revolving.ifc" --status Assumed --source "made-up model" 2>&1 | grep -i revolving)"
 check "8 revolving" "$([ "$(has "$R" "a revolving door")" = yes ] && echo yes || echo no)" "$R"
 
+echo "== 9. A door nobody buys is not asked its hand"
+"$P" new "$T/nine.json" "Three made-up doors (not a real job)" >/dev/null; J9="$T/nine.json"
+L9="$(first "$("$P" level "$J9" "Main" --elevation "0 ft" --height "9 ft" "${K[@]}")")"
+T9="$(first "$("$P" type "$J9" wall "Wall, 6 in" --thickness "6 in" "${K[@]}")")"; D9T="$(first "$("$P" type "$J9" door "Door, 3-0 x 7-0" --width "3 ft" --height "7 ft" "${K[@]}")")"
+W9="$(first "$("$P" wall "$J9" "$L9" "$T9" --points "0,0 0,20 30,20 30,0" --closed --height "9 ft" "${K[@]}")")"
+NINE=()
+for i in 0 1 2; do
+  d="$(first "$("$P" door "$J9" "$W9" "$D9T" --offset "$((3 + 6 * i)) ft" --sill "0 ft" "${K[@]}")")"; NINE+=("$d")
+  "$P" line "$J9" "$d" "Work on the door" 1 --cost-type material --division 8 >/dev/null
+  "$P" set "$J9" "$d" unit_cost "\$$((i + 1))00.00/EA" --line "Work on the door" --status Known --source "made-up quote" >/dev/null
+done
+"$P" mark "$J9" "${NINE[1]}" existing --keep --status Known --source made-up >/dev/null; "$P" mark "$J9" "${NINE[2]}" demolish --keep --status Known --source made-up >/dev/null
+"$P" vif "$J9" > "$T/vif9.txt"
+R="$(sed -n 1p "$T/vif9.txt")"; check "9 one question" "$([ "$(has "$R" "1 question.")" = yes ] && [ "$(has "$R" '$100.00 rides on')" = yes ] && echo yes || echo no)" "$R"
+R="$(asked "$T/vif9.txt" "${NINE[0]}")"; check "9 the new door" "$(grep -qE '\$100\.00.*check: \?hand$' <<<"$R" && echo yes || echo no)" "$R"
+for i in 1 2; do R="$(row "$J9" "${NINE[$i]}" hand)"; check "9 its row" "$(same "$R" "? hand hand not said")" "the $([ $i = 1 ] && echo existing || echo "to demolish") one: $R"; done
+"$P" set "$J9" "${NINE[1]}" hinge first --status Assumed --source made-up >/dev/null; "$P" vif "$J9" > "$T/vif9b.txt"
+R="$(sed -n 1p "$T/vif9b.txt")"; check "9 nor half of it" "$([ "$(has "$R" "1 question.")" = yes ] && [ "$(has "$R" '$100.00 rides on')" = yes ] && echo yes || echo no)" "one fact Assumed on the existing one: $R"
+"$P" mark "$J9" "${NINE[1]}" new --status Known --source made-up >/dev/null; "$P" vif "$J9" > "$T/vif9c.txt"
+R="$(asked "$T/vif9c.txt" "${NINE[1]}")"; check "9 new again" "$(has "$R" "hand")" "$R"
+
 echo "== 7. A job saved before"
 "$P" house "$T/house.json" >/dev/null
 check "7 says nothing" "$([ "$(grep -c '"hinge"\|"swing"' "$T/house.json")" = 0 ] && echo yes || echo no)" "the sample house's file has no word of a hinge or a swing"

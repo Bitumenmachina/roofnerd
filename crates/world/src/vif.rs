@@ -455,6 +455,11 @@ pub fn vif(job: &mut Job) -> Vif {
             let at_its_walls = by_walls.get(&el.path).is_some_and(|(_, sure)| *sure != Status::Known);
             labels.retain(|l| !(at_its_walls && l == "boundary"));
         }
+        // A door there already, or to come down, is bought by nobody: its row says its hand and it is asked nothing of it
+        // (call 485, the lead's ruling on 485D).
+        if job.find(&el.path).is_some_and(|e| view::work_place(&job.world, e) != 0) {
+            labels.retain(|l| !matches!(l.as_str(), HAND | "hinge" | "swing"));
+        }
         // A measure typed on a line that is not Known is a measurement of the building,
         // and a field question under its thing, by the line and what was typed (call 167).
         let typed: Vec<(String, Status)> = match job.find(&el.path) {

@@ -126,6 +126,7 @@ afterwards. The hinge is `first` or `second`: the end of the wall, as it was dra
 `left` or `right` of the wall, looking from its first end to its second. `buildos show job.json <door>` then gives the hand
 both ways, hardware's and the yard's, with where the hinges are and which way it opens, so nobody orders from a bare word.
 A door with either one not said reads "hand not said" and is on the list to verify; `none` takes one off.
+A door marked existing or to demolish is not asked its hand: nobody buys it.
 
 A pair, a slider, a pocket, a bypass, a bifold or an overhead door has no hand. Say so once, on its type:
 `buildos type job.json door "Closet, 5-0" --width "5 ft" --height "7 ft" --operation bypass`, or
