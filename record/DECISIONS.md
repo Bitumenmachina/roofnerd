@@ -24567,3 +24567,77 @@ commit's check. A checkpoint, not accepted.
 **Seen by its builder, not from this piece:** `navw` failed once and
 passed once (the eye at a dive's end, 1.147 ft for 0.8); it depends
 on the angle the dive begins at. Owed a look when the runners report.
+
+## Call 505: the samples' one move, and what the saved job gains for it (2026-12-26)
+
+Seventeen points of calls 460 to 504 wait on "the samples' one move".
+It is decided here, whole, so that it is built once. What a number
+means and the saved job are the lead's; the building is a builder's,
+in three pieces, one at a time, each joined before the next is
+issued, and none while another piece that moves a checksum is out.
+
+**The saved job gains, each absent in an old job and written only
+when held:**
+
+1. A roof's outline holds its **overhang** as a value of its own,
+   with its status and source, where it was held in the words of the
+   outline's source. An old job whose source says an overhang is read
+   as it was; where both are there the field is the figure.
+   `building::eave_reach` reads the field.
+2. A roof's outline holds its **height above plate** (call 499:
+   plumb from the top outside edge of the plate to the rafter's top
+   edge). None said is 0 ft, Assumed, sourced to this call. A roof
+   meets its walls where its plane, at the walls' outside face,
+   stands at the walls' top plus that height, within the tape's
+   quarter inch. The eave's edge is lower than that by the overhang
+   times the pitch of its side. The outline's `eave_height` stays
+   what it is, the height of the eave's edge, and is what a framer
+   types as the fascia's height. This replaces call 496's
+   comparison of the eave's edge with the walls' top.
+3. The job's header holds the **builder**: the name a price is
+   given under. Nothing prints an empty place for it. The
+   homeowner's page, the proposal, a bid request and the PM's lens
+   say it where they say whose price or whose request it is. It is
+   set at the command line and from the job's menu.
+
+No other change to the file. **A roof and a level of one name** (call
+501) is not a change of the file: a name its parent already holds is
+refused where it is typed, in a line that says what has the name.
+
+**Figures the model gives that it did not:** a room's clear width
+and depth where the room is a rectangle to the tape's quarter inch
+(any other room has none and says so); they are Assumed with the
+walls they are taken from. An item's sizes and its placed thing's
+size are one row of the open items, not two (call 503).
+
+**The two houses, by name.** `sixteen` writes the house priced from
+the starter's assemblies: it is what a person is shown (the window's
+sample, the README, the manual, every page a party is sent).
+`sixteen --plain` writes the same house with one made-up price on
+each thing, every figure Known: it is for arithmetic worked by hand
+and says so in its first line. `sixteen --assembled` goes on working
+and means `sixteen`. A demonstration whose figures are worked on the
+plain house names `--plain` and none of its figures moves for that;
+one that shows what a person sees moves to the assembled house, once.
+
+**The sample's own mistakes, mended in the house both are made
+from:** doors 6 ft 8 in, not 6.67 ft (call 487); the service
+entrance's conduit elbow under division 16 (call 501); the duct that
+stands through the roof (call 475); the slabs laid to their walls'
+outside face (calls 455 and 488) and a 6 in slab priced by a 6 in
+assembly (call 466); the roof set by rule 2 so that it meets its walls; rooms
+that add to their total as written, by the rule of call 473 point 6
+(the total is the sum of the figures shown); a kitchen sink at its
+counter and not on the floor (call 495).
+**The starter's rows say what a yard needs to quote them** (call
+499): a sheet good its thickness, a header its section, lumber its
+species and grade, insulation its R value, concrete its strength,
+trim its section; the rows that went Unknown for want of a size
+(call 499) come back Assumed with one.
+
+**How it is run.** Every expectation that moves is listed before
+and after in the hand-back's notes, by the five standing lists
+(`record/handoff/README.md`); a checksum is replaced only after the
+figures under it are read. Contract 488F, three pieces: the file
+and the model; the sample's mistakes and the starter's rows; the two
+names. Issued when contracts 499Y and 501F are in.
