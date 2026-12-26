@@ -1,0 +1,1799 @@
+diff --git a/crates/cli/src/copyback.rs b/crates/cli/src/copyback.rs
+index fac4fbb..5479a55 100644
+--- a/crates/cli/src/copyback.rs
++++ b/crates/cli/src/copyback.rs
+@@ -2,7 +2,9 @@
+ //! and `take`. What differs and what is done about it is `buildos_world::copyback`'s; here are the words typed.
+ //!
+ //!   buildos me "<name>" "<trade>"                          who is working on this machine; `me` alone says who, `me none` forgets
+-//!   buildos copy <job> <file> --for "<party>"              a copy that says which job it was made from, when and for whom
++//!   buildos copy <job> <file> --for "<party>" [--with costs|price]
++//!                                                          a copy that says which job it was made from, when and for whom: the
++//!                                                          takeoff and the party's own prices, and the builder's only when said (499Y)
+ //!   buildos compare <job> <copy>                           what the copy has that the job has not, and what each moves in the price
+ //!   buildos take <job> <copy> --all | --only "<name>" ... | --but "<name>" ...
+ //!   buildos take <job> <copy> --use-copy "<row>"           the copy's side of one row that both changed (contract 499C)
+@@ -13,7 +15,7 @@
+ use std::io::Write as _;
+ use std::path::{Path, PathBuf};
+ 
+-use buildos_world::copyback::{self, Which, Who};
++use buildos_world::copyback::{self, Sent, Which, Who};
+ use buildos_world::name::{NAME, WORD};
+ use buildos_world::{file, job};
+ 
+@@ -117,19 +119,30 @@ pub fn copy(args: &[String]) -> Result<(), String> {
+     if let (true, [_, from, to, ..]) = (party_forgotten(args), args) {
+         return Err(format!("say who the copy is for with --for: {WORD} copy {from} {to} --for \"<party>\""));
+     }
+-    let [_, from, to, flag, party] = args else {
+-        return Err(format!("a copy of the job is made with: {WORD} copy <job> <file> --for \"<party>\""));
+-    };
+-    if flag != "--for" {
+-        return Err(format!("a copy of the job is made with: {WORD} copy <job> <file> --for \"<party>\""));
++    let how = || format!("a copy of the job is made with: {WORD} copy <job> <file> --for \"<party>\" [--with costs | --with price]");
++    let (Some(from), Some(to)) = (args.get(1), args.get(2)) else { return Err(how()) };
++    let (mut party, mut with) = (None, None);
++    for pair in args[3..].chunks(2) {
++        match pair {
++            [flag, said] if flag == "--for" && party.is_none() => party = Some(said),
++            [flag, said] if flag == "--with" && with.is_none() => {
++                with = Some(match said.as_str() {
++                    "costs" => Sent::Costs,
++                    "price" => Sent::Price,
++                    _ => return Err(format!("--with {said} is not one: --with costs sends your unit costs and labor rates, --with price those, overhead, profit and the price; another party's prices are never sent")),
++                });
++            }
++            _ => return Err(how()),
++        }
+     }
++    let Some(party) = party else { return Err(how()) };
+     if Path::new(to).exists() {
+         return Err(format!("{to} is already there; a copy is not written over a file. Give it a name that is not in use"));
+     }
+     let (mut job, _) = read(from)?;
+-    let text = copyback::copy_for(&mut job, party)?;
+-    std::fs::write(to, text).map_err(|e| format!("cannot write {to}: {e}"))?;
+-    say!("wrote {to}: a copy for {}. When it comes back: {WORD} compare {from} {to}", party.trim());
++    let copy = copyback::copy_sent(&mut job, party, with.unwrap_or(Sent::Unpriced))?;
++    std::fs::write(to, copy.text).map_err(|e| format!("cannot write {to}: {e}"))?;
++    say!("wrote {to}: a copy for {}. When it comes back: {WORD} compare {from} {to}\n{}", party.trim(), copy.said.join("\n"));
+     Ok(())
+ }
+ 
+diff --git a/crates/cli/src/main.rs b/crates/cli/src/main.rs
+index 2f88f11..aafc581 100644
+--- a/crates/cli/src/main.rs
++++ b/crates/cli/src/main.rs
+@@ -186,7 +186,7 @@ fn markup_said(est: &view::Estimate, field: &str) -> String {
+ }
+ 
+ fn usage() -> String {
+-    format!("usage:\n  {WORD} sample <file>\n  {WORD} house <file>\n  {WORD} sixteen <file>   (the sample whole house with a made-up price on everything, in all sixteen divisions)\n  {WORD} sixteen <file> --assembled   (the same house priced as a job is: the starter's assemblies, and a made-up price list of three made-up yards and the estimator's own)\n  {WORD} show <file> [<thing>]   (a thing alone, with its rows; a wall also says what stands on it and what it stands on)\n  {WORD} set <file> <path> <field> <value|unknown> --status <Known|Assumed|Unknown> --source \"<where from>\" [--line \"<cost line>\"] [--with \"name=value\"]\n  {WORD} set <file> <item or material, by its name> price <$/unit|unknown> [--supplier \"<name>\"] --status <Known|Assumed|Unknown> --source \"<where from>\"   (the estimator's price, or a named supplier's with --supplier (a supplier new to the job is added); unknown: no price, never $0.00; it says the lines the price prices, on how many things, and the job cost before and after; the same price again changes nothing; a material by its path goes by the same road)\n  {WORD} set <file> <thing> made_of \"<material>\" --line \"<line>\"   (the line is priced from that material of the price list, its own price and \"ordered at\" dropped; a price or an \"ordered at\" set on the line makes them its own again)\n  {WORD} set <file> <item> priced_as \"<assembly>\"|unknown   (what an item is priced as: an assembly that goes on its kind, which each of it set down takes, those already set down following; unknown: priced as nothing, and what came by it comes off; no --status or --source: it is a name)\n  {WORD} set <file> \"<wall, floor, door or window type>\" priced_as \"<assembly>\"|unknown   (what each drawn of the type is priced as: those drawn take it, and each drawn after; one given its own is left; unknown: what came by it comes off)\n  {WORD} set <file> <rooms|roofs|roof planes|eaves|rakes|hips|ridges|valleys|low-slope areas> priced_as \"<assembly>\"|unknown   (the same, for a kind of thing that has no type)\n  {WORD} check <file>\n  {WORD} lines <file>\n  {WORD} takeoff <file>\n  {WORD} drawings <file>\n  {WORD} clashes <file> [--clearance \"2 in\"]\n  {WORD} vif <file>   (what is still to be verified in the field, and the dollars riding on each)\n  {WORD} trim <file> [--pieces]   (--pieces: where each piece of outside trim lies, one by one, drawn only where a cost line prices it, with each kind's total beside what its lines price; the outside trim's figures, worked from what is drawn and priced by nothing here: each eave's and rake's length and how far it overhangs the wall under it, each wall's outside corners and the corner board they take, each window's and door's casing; a cost line names the figure it is priced by, like \"true_length * overhang\")\n  {WORD} gable <file>   (each wall that rises to the roof under a rake or the high edge of a shed roof: the gable's area, which a line prices as \"outside_net_area + gable_area\", and the wall's top as points, how far along the wall and how high; a wall under an eave, or with no roof over it, has none and says so; the frame of a gable is not counted)\n  {WORD} finishes <file>   (what each wall, roof plane, window and door is finished with, read from what is priced on it)\n  {WORD} price <file> [list]   (list: the price list, a row for each material of the job and each item a line is made of or that has a price; what a line waits on is first, what no line is made of last: its unit, the estimator's price and each supplier's, how sure and where from, the lines it prices, the things they are on and the dollars riding)\n  {WORD} estimate <file> [by-item]   (every line under the thing it is on; by-item: each item once, with its places, division by division)\n  {WORD} priced <file>\n  {WORD} material <file> \"<name>\" <unit it is bought by: lb, sheet, SF>\n  {WORD} proposal <file> [--good-until <2027-01-31>]   (the homeowner's page, as export owner writes it)\n  {WORD} line <file> <path> \"<description>\" <quantity, or a measure like \"60 SF\" with --status and --source> [--cost-type <material|labor|...>] [--division <1 to 16>] [--of-material]\n  {WORD} remove-line <file> <path> \"<cost line>\"   (takes that one line off the thing)\n  {WORD} division <file> <path> <1 to 16, or its title> [--line \"<cost line>\"]\n  {WORD} trade <file> <path> <1 to 16, its title, or a trade of your own like Painter> [--line \"<cost line>\"]   (whose crew does a labor line, where it is not its division's)\n  {WORD} crew <file>   (each trade: its labor lines, their hours, its rate an hour and what they come to)\n  {WORD} crew <file> <trade> <$/hr|unknown> --status <Known|Assumed> --source \"<where from>\"   (what an hour of that trade costs: it prices every labor line of the trade; a rate on a line stands over it)\n  {WORD} export crew-rates <file> <out.csv|out.xlsx>   (the crew rates, a row a trade, to fill in and bring back)\n  {WORD} import crew-rates <file> <a table of crew rates: CSV or XLSX> [--sheet \"<name>\"]\n  {WORD} cost-type <file> <path> <material|labor|fabrication|supervision|subcontract|general> [--line \"<cost line>\"]\n  {WORD} labor <file> <path> <on|off> [--line \"<cost line>\"]\n  {WORD} apply <file> <path> <assembly> --source \"<who says>\" [--change]   (--change: in place of the assembly it has; lines the two share keep their prices, and take the new assembly's quantity where nobody changed it by hand; each is named with what it was and what it is)\n  {WORD} apply <file> <walls|doors|windows|floors|rooms|roof planes|eaves|hips|ridges|...> <assembly> [--source \"<who says>\"]   (once, now, on every one of the kind that has no assembly; one that has one is left; nothing is held for what is drawn after: that is priced_as)\n  {WORD} export <prices|assemblies> <file> <out.csv|out.xlsx>\n  {WORD} export estimate <file> <out.xlsx|out.csv>   (.xlsx: a workbook whose amounts, recap and price are formulas; .csv: the lines as values)\n  {WORD} export ifc <file> <out.ifc>   (the building as an IFC4 model, for another trade or a designer)\n  {WORD} export gltf <file> <out.glb>   (the house as one file to look at in a browser, on a phone or in any 3D program, in metres, each wall, floor, roof plane and thing a named part coloured by what it is finished in; what it does not carry is said)\n  {WORD} export page <file> <out.html> --for <owner|architect|supplier|subcontractor|pm> [--division <1 to 16>] [--system <name, or Plumbing or HVAC>] [--good-until <2027-01-31>]   (the job as one page that party opens in a browser, on a phone, with nothing installed: the house in 3D with a switch for each trade, and what that party is given; none of our prices where its sheet has none)\n  {WORD} export bcf <file> <out.bcfzip> [--holes]   (the clashes as an issue list another program opens, each naming its two things as the IFC file does; --holes adds each hole to cut)\n  {WORD} export <supplier|subcontractor|pm> <file> <out.xlsx|out.csv> [--division <1 to 16>] [--system \"<name>\"]   (--division and --system cut the subcontractor's list to one trade's or one system's scope; one lens on the estimate: what to quote, with an empty Price column for the yard to fill; the bid request, with a Unit price and an Amount to fill, of every line of the division or system it is cut to, or uncut of the lines of cost type Subcontract; the lines, budget and what is to verify)\n  {WORD} import prices <file> <a price list, or the sheet to quote filled in: CSV or XLSX> [--sheet \"<name>\"] [--supplier \"<whose prices>\"] [--add] [--take-far] [--status <Known|Assumed> --source \"<where from>\"]\n  {WORD} import assemblies <file> <an assembly library this program wrote: CSV or XLSX> [--sheet \"<name>\"]\n  {WORD} import assemblies <file> starter   (the starter library the program ships with: whole assemblies for walls, floors, rooms, roofs, openings and runs, a line in every division, each material line made of a material of the price list, no prices)\n  {WORD} import items <file> <an item library: CSV or XLSX, or the word starter for the one the program ships with> [--sheet \"<name>\"]   (the things that can be placed, by trade: each row an item, its kind, what it is drawn as and its sizes; a row whose item the job has changes it)\n  {WORD} export owner <file> <out.pdf> [--good-until <2027-01-31>]   (the homeowner's page: the Price, the work by part, the allowances, what is not included and what is still to be checked; no cost, quantity, overhead or profit on it)\n  {WORD} export items <file> <out.csv>   (the job's items as that table, to open, change and bring back in)\n  {WORD} export vif <file> <out.xlsx|out.csv>   (what is to verify in the field, as a sheet to print and take to the job: a box to tick, the dollars riding, where, what, what to do, and a blank for what was found)\n  {WORD} export field-sheet <file> <out.xlsx|out.csv>   (the same list as a sheet to fill on site: a row for each value to measure, the most dollars first, each with a reference of its own and what the job has now; fill As found, Measured by and On)\n  {WORD} import field-sheet <file> <filled.xlsx|filled.csv> [--anyway]   (each row with something As found sets that value Known, as a typed measurement does; all of it or none of it, a refusal named by its row; --anyway puts a row over a value changed or measured since the sheet went out)\n  {WORD} export database <file> <my database.xlsx, or a folder>   (every table of the job, items, shapes, where the items connect, assemblies and prices, one tab each, to keep or to take to another program)\n  {WORD} import database <file> <my database.xlsx, a folder of tables, or starter>   (each tab by its own table, whole or not at all; a tab or a column it does not know is named and left alone)\n  {WORD} export shapes <file> <out.csv>   (the shapes the job's items are drawn as, one row a block: each figure a formula in width, depth and height, such as min(100 mm, 0.14 * height); across from the middle, back from the back, up from the foot; the rest of the tool chest with the items)\n  {WORD} export cabinet-rules <file> <out.csv|out.xlsx>   (how the codes of cabinets are read, one row a rule: the letters (B, SB, W), what it is, how its number reads, its width, depth and height, where it stands, what it is drawn as and the widths stocked, each Assumed; to open, change and bring back in)\n  {WORD} import cabinet-rules <file> <a table of cabinet rules: CSV or XLSX, or the word starter for the one the program ships with> [--sheet \"<name>\"]   (a code the tool chest has not is made by its rule when a run asks for it; boxes already made keep their sizes)\n  {WORD} import shapes <file> <a shape table: CSV or XLSX> [--sheet \"<name>\"]   (shapes of your own, for items to be drawn as; bring them in before the items that name them; a shape that cannot be worked is not used and says which block and which figure)\n  {WORD} items <file> [\"<item>\"]   (the job's items, trade by trade, each with how many connections it has and, after them, how many of the starter items have none; with an item's name, its shape's blocks and its connections at its sizes, each between its figures)\n  {WORD} connection <file> \"<item>\" add \"<name>\" --takes <pipe|duct|conduit|power> [--carries <cold|hot|waste|vent|storm|gas>] [--goes <in|out|both>] --across \"-4 in\" --back \"0\" --up \"height - 12 in\" [--faces <back|front|left|right|up|down>] [--size \"1/2 in\"] --status Assumed --source \"<where from>\"   (a place on the item where a pipe, a duct, a conduit or power meets it: across from the middle, back from the back, up from the foot, each a formula in width, depth and height, and on or inside the item at its own size; every thing set down from the item has it, and it says how many)\n  {WORD} connection <file> \"<item>\" set \"<name>\" <takes|carries|goes|across|back|up|faces|size> \"<value>\" [--status Assumed --source \"<where from>\", for a size]   (one thing about a connection changed; a size typed with nothing else says it was typed at the command line; the things set down from the item follow, and a run left standing off its connection is counted)\n  {WORD} connection <file> \"<item>\" take \"<name>\"   (a connection taken away from the item and from what is set down from it)\n  {WORD} export connections <file> <out.csv>   (where the job's items connect, one row a connection, to open, change and bring back in)\n  {WORD} import connections <file> <a connections table: CSV or XLSX, or the word starter for the one the program ships with> [--sheet \"<name>\"]   (an item that has connections already keeps them when the starter ones come in; one that is not in the job is not used)\n  {WORD} shape <file> [\"<shape>\"]   (the job's own shapes; with a name, its blocks, and the items drawn as it)\n  {WORD} shape <file> keep \"<item>\" \"<new name>\"   (the shape the item is drawn as is copied into the job under a new name, and the item is drawn as the copy)\n  {WORD} shape <file> add \"<shape>\" [--made timber|worktop|porcelain|fabric|steel|enamel]   (a block the whole size of the item)\n  {WORD} shape <file> set \"<shape>\" <block> \"<across from|across to|back from|back to|up from|up to|made of|form|there when>\" \"<value>\"   (form: box or round; there when: none for always; a figure is a formula in width, depth and height)\n  {WORD} shape <file> take \"<shape>\" <block>   (a block taken away; the others are numbered again; a starter shape is never changed: keep it first)\n  {WORD} import prior <file> <an estimate made before: CSV or XLSX> [--sheet \"<name>\"] [--name \"<what to call it>\"] --status <Known|Assumed> --source \"<where from>\"\n  {WORD} import bid <file> <the bid request filled in: CSV or XLSX> --from \"<whose bid>\" [--tab \"<name>\"]   (a subcontractor's bid, by the row or one Total, kept beside the estimate and in none of its figures; a second from the same name on the same scope takes the first's place)\n  {WORD} bids <file> [--division <1 to 16>]   (the bids on the job, each beside the Estimate for the same lines)\n  {WORD} award <file> <bid> --status <Known|Assumed> --source \"<where from>\"   (the bid taken, marked so in bids; it moves no figure of the estimate)\n  {WORD} decline <file> <bid> --status <Known|Assumed> --source \"<where from>\"   (the bid not taken)\n  {WORD} import scan <file> <a scan: a PLY, LAS, LAZ or E57 point cloud> --level <level> [--units m|ft] [--up z|y] [--cut \"4 ft\"]   (a scan of the building, cut above its floor into a sheet to trace over: to scale, in the scan's own place, Assumed; taken as meters with z up unless said, or unless a LAS or LAZ file says its own unit, which is then said; a LAZ or E57 that cannot be read is said so and what to save it as)\n  {WORD} find-walls <file> <a scan: a PLY point cloud> --level <level> [--units m|ft] [--up z|y] [--by-ceiling] [--lay [--outside \"<wall type>\"] [--take <n>] [--anyway]]   (the walls, doors and windows a scan shows, said in full and not laid; --by-ceiling finds them by the points near the ceiling, where furniture does not reach: the dense parts of those points laid on the plan, their outlines made straight, opposite faces paired into walls; --lay lays them with the model's own wall, door and window, all Assumed, sourced to the scan: two faces make a wall and give its thickness, a wall seen from one side is laid as the wall type named with --outside, and not laid without one; what stood short of the ceiling is not a wall, and what is not seen behind something is taken as wall, both said)\n  {WORD} find-walls <file> <a drawing of the job, scaled> [--plan <n>] [--within \"x,y\" \"x,y\"] [--dimensions] [--scale-by <n> [--anyway]] [--lay [--take <n>] [--doors \"<head>\"] [--windows \"<sill>\" \"<head>\"]]   (the walls, doors and windows a drawn plan shows, said in full and not laid; a sheet of more than one drawing of like size (a plan and a roof plan), or where the wall found outside the largest drawing is half of it or more, says so and lays none until --plan <n> (the drawings are numbered, largest first; it takes that drawing's walls and no others) or --within (two corners, in feet on the plan; it says which walls it cuts) says which is the plan; walls within 8 ft of one another are one drawing, and a gap in a wall wider than 8 ft is an opening only where something is drawn in it, else two walls; a wall drawn with its faces twice is found once, and says how many pairs of lines were joined; lines inside a wall with a room on both sides and its faces running on past them (a shower's glass) are no window, and a tag is no opening; where the page holds its dimensions as words, --dimensions lists each string with where it is and the line it stands by, and the scale most of them give, and says which do not agree, and --scale-by <n> scales the sheet by one (Assumed, its source the string; nothing else is changed, and what was traced or laid at the scale it had is named as not moved; a scale that is Known is not replaced unless you say --anyway; a lone string is said to be alone; a string of no length, inches alone or metric is counted and not used); the drawing is a PDF with lines of its own, and must have its scale; two lines a wall's thickness apart make a wall and give its thickness, a line across ends it, evenly spaced lines (treads, boards) are not walls, a pair that meets nothing is in doubt and laid only with --take; a break in both lines is a door, or a window if lines are drawn across it inside the wall, and a pier between two openings is part of its wall however short; a wall drawn in its layers (several lines a side) is one wall, a line already a wall's face is no second wall, and a house drawn with one line a wall is told so; a wall's lines are solid, so dashed lines (a beam, cabinets above, a property line, a wall to be demolished) are never walls and are said as what they may be; where part of the sheet is a picture, or a clip or the page's edge cuts the lines off, it says so and the walls are not said to close; a scale no drawing is made at is cautioned, with the nearest; a sheet not lined up with the job says where it lays the walls; a plan gives no head or sill, so --doors and --windows say them (each above the floor, a head above its sill) and an opening they do not say is not laid, the walls then standing across it; dimension lines, lettering, the border, the title block and the key are left out and counted, and what could not be told is said with where; --lay lays them with the model's own wall, door and window, all Assumed, sourced to the sheet, and a second laying from the same sheet is refused)\n  {WORD} import spec <file> <a maker's sheet: PDF> [--page <n>] [--as <equipment|fixture|furnishing>] [--name \"<what it is called>\"]   (an item to place: its name, maker, model, width, depth, height and weight read off the sheet, each Assumed and sourced to its line; what is not there is Unknown)\n  {WORD} import maker-model <file> <a maker's model: IFC2x3 or IFC4> [--as <equipment|fixture|furnishing>]   (items to place, one for each kind of thing in a maker's own model, which needs no building and no level and sets nothing down: its sizes are the extent of its body, its maker and model are read off the model's manufacturer information, where it connects is read off its connection points; each Assumed and sourced to the file, what the model does not say Unknown; an item is drawn as a box of its sizes, and the body's own shape is not kept; a thing of no stated kind is left out and named unless --as says what such things are; a name the tool chest has is refused for that item and the rest come in)\n  {WORD} import maker-model <file> <a maker's OBJ, STEP or DWG file> --as <equipment|fixture|furnishing> [--unit <in|ft|mm|cm|m>] [--up y] [--name \"<name>\"]   (one item, sized by the extent of its body; the file does not say what the thing is, so --as does; an OBJ file states no unit and without --unit its sizes are Unknown; --up y is for a file that stands on y; the body is read apart, under a limit of 60 s and 2 GB)\n  {WORD} import ifc <file> <a model: IFC2x3 or IFC4> --status <Known|Assumed> --source \"<where from>\" [--only runs]   (--only runs: of a model another trade made of the same building, only its runs and what they serve: ducts, pipes, conduit and cable, their fittings, every fixture and piece of equipment, whether a run reaches it or not (an air handler is wanted before its ducts are drawn), their systems and what is connected to what; its walls, floors, roofs, footings, doors, windows and rooms are not asked for and are counted as that; no level is added, a run on a level at a height the job does not have goes on the job's level it stands within; it says how many clashes the things brought in make with what the job has, by kind, and the job's own count of each before and after)\n  {WORD} plan-set <file> <level> <out.pdf> [--scale \"1/4\"] [--paper \"ARCH A\"] [--date <the day>] [--list]   (the plan of a level as it stands, the demolition plan and the proposed plan, a page each, as line work to print: walls joined, doors and windows, room names and areas, a dimension along each wall (VIF after a length that is not Known), a title box and notes; 1/4 in to the foot unless said (1/8, 3/16, 1/4, 3/8, 1/2); the smallest of ARCH A, B, C and D it fits unless said; a level with no mark on anything gets one page, FLOOR PLAN; --list says what is on each page, wall by wall; the name ends .pdf; a plan set already there is written over and it says so, and a file there that is not a PDF is not; the job is not changed)\n  {WORD} page <file> [--page <n>] [--lines [--longer-than <points>]] [--png <out.png>]   (what a page of a PDF holds as this program reads it: its size, the straight lines it draws; --png writes the page as a picture)\n  {WORD} marks <a marked-up PDF> [--page <n>]   (the measured marks on a page, in the page's own order: each length, run of lengths, area and count with its label and the figure the mark itself says, and where it is; a note that measures nothing is a note; where a mark's points, at the scale it carries, work out to another figure, both are said and the mark is flagged; what cannot be read is named and why)\n  {WORD} import marks <file> <a marked-up PDF> [--page <n>] [--counts]   (each measured mark a line of the estimate under the file's name: its label, its figure in LF, SF or EA, Assumed, naming the mark, the page and the file, not priced, with no division until one is set; symbols of one label are one count, which the file does not state and so comes in as a line only with --counts (the line says how many symbols of which label it counted); brought in again, a mark is known by its name in the file and is not added twice, a figure that changed moves its line, a mark gone from the file is named and its line left; what cannot be read is named and left out)\n  {WORD} compare <file>\n  {WORD} me \"<name>\" \"<trade>\"   (who is working on this machine, said in the source of each change made from then on; me alone says who; me none forgets)\n  {WORD} copy <job> <file> --for \"<party>\"   (a copy of the job for another party, which says which job it was made from and when)\n  {WORD} compare <job> <copy>   (a copy that came back: what it added, removed and changed, what both changed, and the job cost with each taken)\n  {WORD} take <job> <copy> --all | --only \"<name>\" \"<name>\" | --but \"<name>\" | --use-copy \"<row>\"   (the copy's changes made in the job, each taken or left; what both changed is left, or the copy's side of one row of it taken with --use-copy)\n  {WORD} options <layout> <layout> [<layout>]   (two or three layouts of a job, each a job file, set side by side: each room's floor area, the walls by what the work does to them, the job cost and each division; the last less the first, and the lines each job cost leaves out; nothing is changed)\n  {WORD} rename <file> \"<item>\" \"<new name>\"   (an item called something else: each of it set down is called that too, and the price list has it under the new name)\n  {WORD} remove-cabinet-rule <file> <code>   (a cabinet rule taken away: a rule of the job's own goes; one of the program's own that the job changed goes back to the program's own; one the job does not carry is said to be the program's own and is left; boxes already made by it stay in the tool chest)\n  {WORD} price-item <file> \"<item>\" '$180' --status <Known|Assumed|Unknown> --source \"<where from>\"   (one price on the line named for the item, on every one of it set in the job; it says how many; one set later takes none)\n\ndrawing (each but new and system takes --status <Known|Assumed> --source \"<where from>\"; points are x,y in feet):\n  {WORD} new <file> \"<title>\"\n  {WORD} level <file> \"<name>\" --elevation \"0 ft\" --height \"9 ft\"\n  {WORD} type <file> wall \"<name>\" --thickness \"6 in\"\n  {WORD} type <file> floor \"<name>\" --thickness \"4 in\"\n  {WORD} type <file> <door|window|opening> \"<name>\" --width \"3 ft\" --height \"7 ft\" [--operation <swing|pair|sliding|pocket|bypass|bifold|overhead>]   (--operation: how a door of it opens, a door's alone; only one that swings has a hinge, a swing and a hand)\n  {WORD} type <file> <duct|pipe|conduit|cable> \"<name>\" (--round \"6 in\" | --width \"12 in\" --depth \"8 in\")\n  {WORD} system <file> \"<name>\" \"<Supply Air|Domestic Cold Water|...>\"\n  {WORD} wall <file> <level> <type> --points \"0,0 20,0 20,10\" [--closed] [--face outside|inside|center] [--side left|right] (--height \"9 ft\" | --top <level>)   (the points are on the walls' center line unless --face is given: outside or inside, the face the dimensions are to; a run that does not close says which side of the points its walls are on, --side left or right, walking the points in order; it says each wall's length)\n  {WORD} type <file> footing \"<name>\" --width \"24 in\"\n  {WORD} type <file> <beam|post|pad> \"<name>\" (--round \"6 in\" | --width \"3 1/2 in\" --depth \"11 7/8 in\") [--weight \"18 lb/ft\"]   (a beam's, a post's or a pad footing's section, typed: nothing here sizes anything; --weight is a beam's, what a foot of it weighs)\n  {WORD} beam <file> <level> <type> --points \"12,0 12,16\" --top \"9 ft\"   (a beam for each pair of points, its top that high above the level's floor)\n  {WORD} post <file> <level> <type> --at \"12,0\" [--height \"8 ft\"] [--base \"0 ft\"]   (with no height it stands to its level's height, Assumed)\n  {WORD} pad <file> <level> <type> --at \"12,0\" --thickness \"18 in\" --top \"-1 ft\"   (a pad footing: a post laid flat; its top above the level's floor, below it a minus height)\n  {WORD} carries <file> [<level or wall>]   (for each wall, what is drawn standing on it and what it stands on, worked from the levels above and below and the roof; it is what is drawn and no engineer's finding; and how many walls whose bearing is not said have something standing on them)\n  {WORD} structure <file>   (what carries the building, for the engineer: the walls the work opens, each beam, post and pad footing with its size, how sure that is and where it came from; and how many are to be sized)\n  {WORD} footing <file> <level> <type> --points \"0,0 40,0 40,28\" [--closed] --depth \"12 in\"   (strip footings under a level's floor; the type gives the width)\n  {WORD} <door|window|opening> <file> <wall> <type> (--offset \"5 ft\" | --at \"5,0\") --sill \"0 ft\" [--hinge <first|second>] [--swing <left|right>]   (opening: a cased opening, a pass-through or an arch, with no door or window in it; a door's --hinge: the end of the wall's line its hinges are nearer; --swing: the side of that line, first end to second, it opens to; its hand is worked out from the two, and set changes either)\n  {WORD} floor <file> <level> <type> (--walls [--at \"60,10\"] [--open \"20,20\"] [--edge <outside|center>] | --points \"0,0 30,0 30,20 0,20\")   (--walls: the outline the level's walls enclose, followed when they change; --at: the outline that point is in, the largest without it; --open: a closed space left out of the floor, by a point in it; --edge: to the outside face or the center lines of the walls, by its type's words without it)\n  {WORD} room <file> <level> \"<name>\" --at \"6,8\"\n  {WORD} room-line <file> <level> --points \"24,0 24,16\"   (parts the rooms of a level where no wall stands: one room line for each pair of points that follow one another; it is no wall, and is not priced or counted)\n  {WORD} low-slope <file> \"<name>\" --points \"0,0 48,0 48,48 0,48\" --pitch 1/4:12 --height \"11 ft\"   (a low-slope roof: its outline, the slope it finishes at, how high its deck is)\n  {WORD} drains <file> <low-slope area> --at \"24,24\" --at-drain \"1/2 in\"   (its roof drains; the tapered insulation is laid out to them at the area's pitch, NRCA's four-way layout)\n  {WORD} roof <file> \"<name>\" --points \"0,0 30,0 30,20 0,20\" --pitch 6:12 --eave-height \"8 ft\" [--overhang \"1 ft\"]   (a hip roof over its footprint: every edge rises at the pitch; the points are the eave line, or, with an overhang, the walls' corners, and the eaves go out from the walls' outside face)\n  {WORD} run <file> <level> <duct|pipe|conduit|cable> <type> --points \"2,2 14,2\" --height \"8 ft\" [--system <system>]\n  {WORD} run <file> <level> <duct|pipe|conduit|cable> <type> --points \"6,5\" --height \"2 ft\" --rises-to \"9 ft\" [--system <system>]   (a riser: one upright piece, from one height up to the other; pieces end to end are one riser)\n  {WORD} place <file> <level> <fixture|equipment|furnishing> \"<what>\" --at \"14,7\" --offset \"0 ft\" [--size \"2,2,6\"] [--system <system>]\n  {WORD} place <file> <level> <item> --at \"x,y\" [--offset \"0 ft\"] --status <Known|Assumed> --source \"<where from>\"   (one of an item made from a maker's sheet: its size is the item's)\n  {WORD} cabinets <file> <level> <wall> --in <room> --from \"1 ft\" --boxes \"B18 SB36 B24\" [--countertop] --status <Known|Assumed> --source \"<where from>\"   (a run of cabinet boxes by their codes, side by side along the wall's face on the room's side, backs to the wall, from so far along the wall from its first end; base and tall boxes stand on the floor, wall boxes (W...) hang 54 in up; each box carries one line, 1 EA, Division 12, to be priced; any item of the job goes in by its name, a name with a space or a comma in square brackets (\"B18 [Dishwasher] SB36 [Range, 30 in]\"), standing on the floor like a base box; --countertop sets one over the base boxes and what stands no taller than they do, 25 1/2 in deep; a box that would stand in another thing, or across a window, is refused; it says the run's length and what is left to the corner)\n  {WORD} drawing <file> <level> \"<name>\" --file <a PDF, PNG, JPEG, TIFF or CAD drawing (DXF) of the plan> [--page 1]   (a TIFF may be of several pages: --page picks one; the measured marks of a marked-up PDF are kept with the sheet; a CAD drawing comes in at true size where it says what it is drawn in, its scale Assumed from that; its layers come with it, the ones its file has off off; what it holds that is not brought in is counted by kind; a DWG, a Revit or a SketchUp file is refused by name, with what to save it as)\n  {WORD} layers <file> <drawing>   (a CAD drawing's layers, each on or off, with what it holds)\n  {WORD} layer <file> <drawing> \"<layer>\" <on|off>   (a layer of a CAD drawing switched; what is off is not among the lines to snap to, and the walls finder does not see it)\n  {WORD} export dxf <file> <out.dxf> --level <level>   (the plan of a level as a CAD drawing, in inches at true size: walls as drawn on plan, doors, windows, room names and areas, things set in place as outlines, runs by their centerlines, each on a layer named the way US practice names them; what is not written is said)\n  {WORD} calibrate <file> <drawing> --from \"126,90\" --to \"666,90\" --distance \"30 ft\"   (two places on the page and the dimension between them)\n  {WORD} lineup <file> <drawing> --page-point \"126,126\" --plan-point \"0,0\"\n  tracing: wall, floor, door, window, room, run and place take --on <drawing> in place of --status and --source; their points are then places on the drawing's page\n  {WORD} mark <file> <path> [<path> ...] <new|existing|demolish|temporary> [--clear|--keep]   (what the work does to a thing; --clear takes the lines for building it off, --keep leaves them priced as work done to it; what is to demolish bounds no room and is in nothing's way; a thing with no mark is new)\n  {WORD} turn <file> <fixture or equipment> --by <degrees> --status <Known|Assumed> --source \"<where from>\"   (turned that many degrees counter-clockwise from east, and further than it was; 90 is a quarter turn; what is joined to its connections is not moved)\n  {WORD} move <file> <door or window> (--by \"5 ft east\" | --offset \"6 ft\" [--to <wall>]) --status <Known|Assumed> --source \"<where from>\"   (a door or a window slid along its wall, or put at a distance from the first end of its wall, or put in another wall; its middle is what is measured; refused where it would run past an end of its wall or lie over another opening, saying by how much; each wall's face less openings follows)\n  {WORD} copy <file> <thing> --by \"6 ft north\" [--source \"<who copies>\"]   (a copy is Assumed whatever it was copied from, and says what it was copied from; a wall is copied with its doors and windows; a fixture, equipment, a furnishing, a run, a footing or a wall)\n  {WORD} repeat <file> <thing> --times 4 --apart \"3 ft east\" [--source \"<who copies>\"]   (a row of copies, each that far from the last; all of it or none, and a refusal says which copy)\n  {WORD} try <file> <wall|door|window|run|place|move|turn|copy|repeat> <as that verb takes it>   (what it would make, what it would be in the same space as, what hole it would cut, or why it would be refused; the file is not changed; any other verb that makes or takes away a thing (floor, room, footing, level, remove, ...) is tried on a copy and says what the verb says)\n  {WORD} find <file> \"<words>\"   (every level, room, thing, type, item, system and line of the estimate with those words in its name: the whole name first, then names that begin with it, then names with every word)\n  {WORD} move <file> <path> --by \"3,2\" [--alone]   (a wall takes with it the ends of the walls that meet it, and says which followed; --alone moves it and nothing else)\n  {WORD} measure <file> <path> \"<the value, as it is listed: level height, sill, ...>\" <what was read: 8' 10 1/2\", or same> [--anyway: take a reading over twice or under half what was drawn] [--to <bottom|center|top>] [--line \"<cost line>\", for a value entered on it]  --source \"<who measured, or with what>\" [--on <the day, 2026-12-20; today where none is given>]\n  {WORD} remove <file> <path>\n  {WORD} fitting <file> <level> --at \"10,2\" [--height \"8 ft\"] [--kind <bend|tee|cross|transition|coupling>]\n  {WORD} fitting <file> --all [--system <system>]\n  {WORD} connect <file> <fixture or equipment> <run>\n  {WORD} size <file> <duct, pipe or conduit> \"<8 in round, 16 x 8 in, or 3/4 in>\"   (another size for a run)\n  {WORD} split <file> <run> --at \"6,2\"\n\nfields: pitch (6, 6:12, 1/4:12), joists_span (\"the short way\" or \"the long way\": which way a floor's joists run), edge (outside or center: which line of its walls a floor laid by them is measured to), joists_bear_on (the walls and beams of the job a floor's joists bear on between their ends, by name, parted by commas), type (a beam's, a post's or a pad footing's, another type of its kind), height, eave_height, on a roof drawn from its footprint edge:<n> (a pitch, or gable) and move:<n> (how far that edge moves out, like \"6 in\"), stretch_out (2.5 ft, 30 in, 19 1/2\", 25' 6 1/2\"), assembly, wbs, allowance (28, $28.00/SF; or off), carry (allowance or lines: which of the two is the price of a thing with an allowance, or of every one of a kind: walls, floors, roofs, rooms; carry and off take no --status and no --source), material (a material's name)\non the job: overhead (10), profit (8)\non a material: price ($4.10/lb), order (\"1.25 lb/SF\", \"30 SF/sheet\"), quote ($4.25/lb --supplier \"<name>\")\non a cost line (--line): a stretch-out and the quantity that uses it go on together (set <file> <path> quantity \"plan_length * stretch_out\" --line \"<line>\" --with \"stretch_out=19 1/2 in\"); once it is on, stretch_out alone changes it; quantity (\"plan_length * stretch_out\"), waste (10), order (\"30 SF/sheet\", \"1.25 lb/SF\"), unit_cost (4.25, $4.25/SF), or a value the formula names (spacing \"12 in\")")
++    format!("usage:\n  {WORD} sample <file>\n  {WORD} house <file>\n  {WORD} sixteen <file>   (the sample whole house with a made-up price on everything, in all sixteen divisions)\n  {WORD} sixteen <file> --assembled   (the same house priced as a job is: the starter's assemblies, and a made-up price list of three made-up yards and the estimator's own)\n  {WORD} show <file> [<thing>]   (a thing alone, with its rows; a wall also says what stands on it and what it stands on)\n  {WORD} set <file> <path> <field> <value|unknown> --status <Known|Assumed|Unknown> --source \"<where from>\" [--line \"<cost line>\"] [--with \"name=value\"]\n  {WORD} set <file> <item or material, by its name> price <$/unit|unknown> [--supplier \"<name>\"] --status <Known|Assumed|Unknown> --source \"<where from>\"   (the estimator's price, or a named supplier's with --supplier (a supplier new to the job is added); unknown: no price, never $0.00; it says the lines the price prices, on how many things, and the job cost before and after; the same price again changes nothing; a material by its path goes by the same road)\n  {WORD} set <file> <thing> made_of \"<material>\" --line \"<line>\"   (the line is priced from that material of the price list, its own price and \"ordered at\" dropped; a price or an \"ordered at\" set on the line makes them its own again)\n  {WORD} set <file> <item> priced_as \"<assembly>\"|unknown   (what an item is priced as: an assembly that goes on its kind, which each of it set down takes, those already set down following; unknown: priced as nothing, and what came by it comes off; no --status or --source: it is a name)\n  {WORD} set <file> \"<wall, floor, door or window type>\" priced_as \"<assembly>\"|unknown   (what each drawn of the type is priced as: those drawn take it, and each drawn after; one given its own is left; unknown: what came by it comes off)\n  {WORD} set <file> <rooms|roofs|roof planes|eaves|rakes|hips|ridges|valleys|low-slope areas> priced_as \"<assembly>\"|unknown   (the same, for a kind of thing that has no type)\n  {WORD} check <file>\n  {WORD} lines <file>\n  {WORD} takeoff <file>\n  {WORD} drawings <file>\n  {WORD} clashes <file> [--clearance \"2 in\"]\n  {WORD} vif <file>   (what is still to be verified in the field, and the dollars riding on each)\n  {WORD} trim <file> [--pieces]   (--pieces: where each piece of outside trim lies, one by one, drawn only where a cost line prices it, with each kind's total beside what its lines price; the outside trim's figures, worked from what is drawn and priced by nothing here: each eave's and rake's length and how far it overhangs the wall under it, each wall's outside corners and the corner board they take, each window's and door's casing; a cost line names the figure it is priced by, like \"true_length * overhang\")\n  {WORD} gable <file>   (each wall that rises to the roof under a rake or the high edge of a shed roof: the gable's area, which a line prices as \"outside_net_area + gable_area\", and the wall's top as points, how far along the wall and how high; a wall under an eave, or with no roof over it, has none and says so; the frame of a gable is not counted)\n  {WORD} finishes <file>   (what each wall, roof plane, window and door is finished with, read from what is priced on it)\n  {WORD} price <file> [list]   (list: the price list, a row for each material of the job and each item a line is made of or that has a price; what a line waits on is first, what no line is made of last: its unit, the estimator's price and each supplier's, how sure and where from, the lines it prices, the things they are on and the dollars riding)\n  {WORD} estimate <file> [by-item]   (every line under the thing it is on; by-item: each item once, with its places, division by division)\n  {WORD} priced <file>\n  {WORD} material <file> \"<name>\" <unit it is bought by: lb, sheet, SF>\n  {WORD} proposal <file> [--good-until <2027-01-31>]   (the homeowner's page, as export owner writes it)\n  {WORD} line <file> <path> \"<description>\" <quantity, or a measure like \"60 SF\" with --status and --source> [--cost-type <material|labor|...>] [--division <1 to 16>] [--of-material]\n  {WORD} remove-line <file> <path> \"<cost line>\"   (takes that one line off the thing)\n  {WORD} division <file> <path> <1 to 16, or its title> [--line \"<cost line>\"]\n  {WORD} trade <file> <path> <1 to 16, its title, or a trade of your own like Painter> [--line \"<cost line>\"]   (whose crew does a labor line, where it is not its division's)\n  {WORD} crew <file>   (each trade: its labor lines, their hours, its rate an hour and what they come to)\n  {WORD} crew <file> <trade> <$/hr|unknown> --status <Known|Assumed> --source \"<where from>\"   (what an hour of that trade costs: it prices every labor line of the trade; a rate on a line stands over it)\n  {WORD} export crew-rates <file> <out.csv|out.xlsx>   (the crew rates, a row a trade, to fill in and bring back)\n  {WORD} import crew-rates <file> <a table of crew rates: CSV or XLSX> [--sheet \"<name>\"]\n  {WORD} cost-type <file> <path> <material|labor|fabrication|supervision|subcontract|general> [--line \"<cost line>\"]\n  {WORD} labor <file> <path> <on|off> [--line \"<cost line>\"]\n  {WORD} apply <file> <path> <assembly> --source \"<who says>\" [--change]   (--change: in place of the assembly it has; lines the two share keep their prices, and take the new assembly's quantity where nobody changed it by hand; each is named with what it was and what it is)\n  {WORD} apply <file> <walls|doors|windows|floors|rooms|roof planes|eaves|hips|ridges|...> <assembly> [--source \"<who says>\"]   (once, now, on every one of the kind that has no assembly; one that has one is left; nothing is held for what is drawn after: that is priced_as)\n  {WORD} export <prices|assemblies> <file> <out.csv|out.xlsx>\n  {WORD} export estimate <file> <out.xlsx|out.csv>   (.xlsx: a workbook whose amounts, recap and price are formulas; .csv: the lines as values)\n  {WORD} export ifc <file> <out.ifc>   (the building as an IFC4 model, for another trade or a designer)\n  {WORD} export gltf <file> <out.glb>   (the house as one file to look at in a browser, on a phone or in any 3D program, in metres, each wall, floor, roof plane and thing a named part coloured by what it is finished in; what it does not carry is said)\n  {WORD} export page <file> <out.html> --for <owner|architect|supplier|subcontractor|pm> [--division <1 to 16>] [--system <name, or Plumbing or HVAC>] [--good-until <2027-01-31>]   (the job as one page that party opens in a browser, on a phone, with nothing installed: the house in 3D with a switch for each trade, and what that party is given; none of our prices where its sheet has none)\n  {WORD} export bcf <file> <out.bcfzip> [--holes]   (the clashes as an issue list another program opens, each naming its two things as the IFC file does; --holes adds each hole to cut)\n  {WORD} export <supplier|subcontractor|pm> <file> <out.xlsx|out.csv> [--division <1 to 16>] [--system \"<name>\"]   (--division and --system cut the subcontractor's list to one trade's or one system's scope; one lens on the estimate: what to quote, with an empty Price column for the yard to fill; the bid request, with a Unit price and an Amount to fill, of every line of the division or system it is cut to, or uncut of the lines of cost type Subcontract; the lines, budget and what is to verify)\n  {WORD} import prices <file> <a price list, or the sheet to quote filled in: CSV or XLSX> [--sheet \"<name>\"] [--supplier \"<whose prices>\"] [--add] [--take-far] [--status <Known|Assumed> --source \"<where from>\"]\n  {WORD} import assemblies <file> <an assembly library this program wrote: CSV or XLSX> [--sheet \"<name>\"]\n  {WORD} import assemblies <file> starter   (the starter library the program ships with: whole assemblies for walls, floors, rooms, roofs, openings and runs, a line in every division, each material line made of a material of the price list, no prices)\n  {WORD} import items <file> <an item library: CSV or XLSX, or the word starter for the one the program ships with> [--sheet \"<name>\"]   (the things that can be placed, by trade: each row an item, its kind, what it is drawn as and its sizes; a row whose item the job has changes it)\n  {WORD} export owner <file> <out.pdf> [--good-until <2027-01-31>]   (the homeowner's page: the Price, the work by part, the allowances, what is not included and what is still to be checked; no cost, quantity, overhead or profit on it)\n  {WORD} export items <file> <out.csv>   (the job's items as that table, to open, change and bring back in)\n  {WORD} export vif <file> <out.xlsx|out.csv>   (what is to verify in the field, as a sheet to print and take to the job: a box to tick, the dollars riding, where, what, what to do, and a blank for what was found)\n  {WORD} export field-sheet <file> <out.xlsx|out.csv>   (the same list as a sheet to fill on site: a row for each value to measure, the most dollars first, each with a reference of its own and what the job has now; fill As found, Measured by and On)\n  {WORD} import field-sheet <file> <filled.xlsx|filled.csv> [--anyway]   (each row with something As found sets that value Known, as a typed measurement does; all of it or none of it, a refusal named by its row; --anyway puts a row over a value changed or measured since the sheet went out)\n  {WORD} export database <file> <my database.xlsx, or a folder>   (every table of the job, items, shapes, where the items connect, assemblies and prices, one tab each, to keep or to take to another program)\n  {WORD} import database <file> <my database.xlsx, a folder of tables, or starter>   (each tab by its own table, whole or not at all; a tab or a column it does not know is named and left alone)\n  {WORD} export shapes <file> <out.csv>   (the shapes the job's items are drawn as, one row a block: each figure a formula in width, depth and height, such as min(100 mm, 0.14 * height); across from the middle, back from the back, up from the foot; the rest of the tool chest with the items)\n  {WORD} export cabinet-rules <file> <out.csv|out.xlsx>   (how the codes of cabinets are read, one row a rule: the letters (B, SB, W), what it is, how its number reads, its width, depth and height, where it stands, what it is drawn as and the widths stocked, each Assumed; to open, change and bring back in)\n  {WORD} import cabinet-rules <file> <a table of cabinet rules: CSV or XLSX, or the word starter for the one the program ships with> [--sheet \"<name>\"]   (a code the tool chest has not is made by its rule when a run asks for it; boxes already made keep their sizes)\n  {WORD} import shapes <file> <a shape table: CSV or XLSX> [--sheet \"<name>\"]   (shapes of your own, for items to be drawn as; bring them in before the items that name them; a shape that cannot be worked is not used and says which block and which figure)\n  {WORD} items <file> [\"<item>\"]   (the job's items, trade by trade, each with how many connections it has and, after them, how many of the starter items have none; with an item's name, its shape's blocks and its connections at its sizes, each between its figures)\n  {WORD} connection <file> \"<item>\" add \"<name>\" --takes <pipe|duct|conduit|power> [--carries <cold|hot|waste|vent|storm|gas>] [--goes <in|out|both>] --across \"-4 in\" --back \"0\" --up \"height - 12 in\" [--faces <back|front|left|right|up|down>] [--size \"1/2 in\"] --status Assumed --source \"<where from>\"   (a place on the item where a pipe, a duct, a conduit or power meets it: across from the middle, back from the back, up from the foot, each a formula in width, depth and height, and on or inside the item at its own size; every thing set down from the item has it, and it says how many)\n  {WORD} connection <file> \"<item>\" set \"<name>\" <takes|carries|goes|across|back|up|faces|size> \"<value>\" [--status Assumed --source \"<where from>\", for a size]   (one thing about a connection changed; a size typed with nothing else says it was typed at the command line; the things set down from the item follow, and a run left standing off its connection is counted)\n  {WORD} connection <file> \"<item>\" take \"<name>\"   (a connection taken away from the item and from what is set down from it)\n  {WORD} export connections <file> <out.csv>   (where the job's items connect, one row a connection, to open, change and bring back in)\n  {WORD} import connections <file> <a connections table: CSV or XLSX, or the word starter for the one the program ships with> [--sheet \"<name>\"]   (an item that has connections already keeps them when the starter ones come in; one that is not in the job is not used)\n  {WORD} shape <file> [\"<shape>\"]   (the job's own shapes; with a name, its blocks, and the items drawn as it)\n  {WORD} shape <file> keep \"<item>\" \"<new name>\"   (the shape the item is drawn as is copied into the job under a new name, and the item is drawn as the copy)\n  {WORD} shape <file> add \"<shape>\" [--made timber|worktop|porcelain|fabric|steel|enamel]   (a block the whole size of the item)\n  {WORD} shape <file> set \"<shape>\" <block> \"<across from|across to|back from|back to|up from|up to|made of|form|there when>\" \"<value>\"   (form: box or round; there when: none for always; a figure is a formula in width, depth and height)\n  {WORD} shape <file> take \"<shape>\" <block>   (a block taken away; the others are numbered again; a starter shape is never changed: keep it first)\n  {WORD} import prior <file> <an estimate made before: CSV or XLSX> [--sheet \"<name>\"] [--name \"<what to call it>\"] --status <Known|Assumed> --source \"<where from>\"\n  {WORD} import bid <file> <the bid request filled in: CSV or XLSX> --from \"<whose bid>\" [--tab \"<name>\"]   (a subcontractor's bid, by the row or one Total, kept beside the estimate and in none of its figures; a second from the same name on the same scope takes the first's place)\n  {WORD} bids <file> [--division <1 to 16>]   (the bids on the job, each beside the Estimate for the same lines)\n  {WORD} award <file> <bid> --status <Known|Assumed> --source \"<where from>\"   (the bid taken, marked so in bids; it moves no figure of the estimate)\n  {WORD} decline <file> <bid> --status <Known|Assumed> --source \"<where from>\"   (the bid not taken)\n  {WORD} import scan <file> <a scan: a PLY, LAS, LAZ or E57 point cloud> --level <level> [--units m|ft] [--up z|y] [--cut \"4 ft\"]   (a scan of the building, cut above its floor into a sheet to trace over: to scale, in the scan's own place, Assumed; taken as meters with z up unless said, or unless a LAS or LAZ file says its own unit, which is then said; a LAZ or E57 that cannot be read is said so and what to save it as)\n  {WORD} find-walls <file> <a scan: a PLY point cloud> --level <level> [--units m|ft] [--up z|y] [--by-ceiling] [--lay [--outside \"<wall type>\"] [--take <n>] [--anyway]]   (the walls, doors and windows a scan shows, said in full and not laid; --by-ceiling finds them by the points near the ceiling, where furniture does not reach: the dense parts of those points laid on the plan, their outlines made straight, opposite faces paired into walls; --lay lays them with the model's own wall, door and window, all Assumed, sourced to the scan: two faces make a wall and give its thickness, a wall seen from one side is laid as the wall type named with --outside, and not laid without one; what stood short of the ceiling is not a wall, and what is not seen behind something is taken as wall, both said)\n  {WORD} find-walls <file> <a drawing of the job, scaled> [--plan <n>] [--within \"x,y\" \"x,y\"] [--dimensions] [--scale-by <n> [--anyway]] [--lay [--take <n>] [--doors \"<head>\"] [--windows \"<sill>\" \"<head>\"]]   (the walls, doors and windows a drawn plan shows, said in full and not laid; a sheet of more than one drawing of like size (a plan and a roof plan), or where the wall found outside the largest drawing is half of it or more, says so and lays none until --plan <n> (the drawings are numbered, largest first; it takes that drawing's walls and no others) or --within (two corners, in feet on the plan; it says which walls it cuts) says which is the plan; walls within 8 ft of one another are one drawing, and a gap in a wall wider than 8 ft is an opening only where something is drawn in it, else two walls; a wall drawn with its faces twice is found once, and says how many pairs of lines were joined; lines inside a wall with a room on both sides and its faces running on past them (a shower's glass) are no window, and a tag is no opening; where the page holds its dimensions as words, --dimensions lists each string with where it is and the line it stands by, and the scale most of them give, and says which do not agree, and --scale-by <n> scales the sheet by one (Assumed, its source the string; nothing else is changed, and what was traced or laid at the scale it had is named as not moved; a scale that is Known is not replaced unless you say --anyway; a lone string is said to be alone; a string of no length, inches alone or metric is counted and not used); the drawing is a PDF with lines of its own, and must have its scale; two lines a wall's thickness apart make a wall and give its thickness, a line across ends it, evenly spaced lines (treads, boards) are not walls, a pair that meets nothing is in doubt and laid only with --take; a break in both lines is a door, or a window if lines are drawn across it inside the wall, and a pier between two openings is part of its wall however short; a wall drawn in its layers (several lines a side) is one wall, a line already a wall's face is no second wall, and a house drawn with one line a wall is told so; a wall's lines are solid, so dashed lines (a beam, cabinets above, a property line, a wall to be demolished) are never walls and are said as what they may be; where part of the sheet is a picture, or a clip or the page's edge cuts the lines off, it says so and the walls are not said to close; a scale no drawing is made at is cautioned, with the nearest; a sheet not lined up with the job says where it lays the walls; a plan gives no head or sill, so --doors and --windows say them (each above the floor, a head above its sill) and an opening they do not say is not laid, the walls then standing across it; dimension lines, lettering, the border, the title block and the key are left out and counted, and what could not be told is said with where; --lay lays them with the model's own wall, door and window, all Assumed, sourced to the sheet, and a second laying from the same sheet is refused)\n  {WORD} import spec <file> <a maker's sheet: PDF> [--page <n>] [--as <equipment|fixture|furnishing>] [--name \"<what it is called>\"]   (an item to place: its name, maker, model, width, depth, height and weight read off the sheet, each Assumed and sourced to its line; what is not there is Unknown)\n  {WORD} import maker-model <file> <a maker's model: IFC2x3 or IFC4> [--as <equipment|fixture|furnishing>]   (items to place, one for each kind of thing in a maker's own model, which needs no building and no level and sets nothing down: its sizes are the extent of its body, its maker and model are read off the model's manufacturer information, where it connects is read off its connection points; each Assumed and sourced to the file, what the model does not say Unknown; an item is drawn as a box of its sizes, and the body's own shape is not kept; a thing of no stated kind is left out and named unless --as says what such things are; a name the tool chest has is refused for that item and the rest come in)\n  {WORD} import maker-model <file> <a maker's OBJ, STEP or DWG file> --as <equipment|fixture|furnishing> [--unit <in|ft|mm|cm|m>] [--up y] [--name \"<name>\"]   (one item, sized by the extent of its body; the file does not say what the thing is, so --as does; an OBJ file states no unit and without --unit its sizes are Unknown; --up y is for a file that stands on y; the body is read apart, under a limit of 60 s and 2 GB)\n  {WORD} import ifc <file> <a model: IFC2x3 or IFC4> --status <Known|Assumed> --source \"<where from>\" [--only runs]   (--only runs: of a model another trade made of the same building, only its runs and what they serve: ducts, pipes, conduit and cable, their fittings, every fixture and piece of equipment, whether a run reaches it or not (an air handler is wanted before its ducts are drawn), their systems and what is connected to what; its walls, floors, roofs, footings, doors, windows and rooms are not asked for and are counted as that; no level is added, a run on a level at a height the job does not have goes on the job's level it stands within; it says how many clashes the things brought in make with what the job has, by kind, and the job's own count of each before and after)\n  {WORD} plan-set <file> <level> <out.pdf> [--scale \"1/4\"] [--paper \"ARCH A\"] [--date <the day>] [--list]   (the plan of a level as it stands, the demolition plan and the proposed plan, a page each, as line work to print: walls joined, doors and windows, room names and areas, a dimension along each wall (VIF after a length that is not Known), a title box and notes; 1/4 in to the foot unless said (1/8, 3/16, 1/4, 3/8, 1/2); the smallest of ARCH A, B, C and D it fits unless said; a level with no mark on anything gets one page, FLOOR PLAN; --list says what is on each page, wall by wall; the name ends .pdf; a plan set already there is written over and it says so, and a file there that is not a PDF is not; the job is not changed)\n  {WORD} page <file> [--page <n>] [--lines [--longer-than <points>]] [--png <out.png>]   (what a page of a PDF holds as this program reads it: its size, the straight lines it draws; --png writes the page as a picture)\n  {WORD} marks <a marked-up PDF> [--page <n>]   (the measured marks on a page, in the page's own order: each length, run of lengths, area and count with its label and the figure the mark itself says, and where it is; a note that measures nothing is a note; where a mark's points, at the scale it carries, work out to another figure, both are said and the mark is flagged; what cannot be read is named and why)\n  {WORD} import marks <file> <a marked-up PDF> [--page <n>] [--counts]   (each measured mark a line of the estimate under the file's name: its label, its figure in LF, SF or EA, Assumed, naming the mark, the page and the file, not priced, with no division until one is set; symbols of one label are one count, which the file does not state and so comes in as a line only with --counts (the line says how many symbols of which label it counted); brought in again, a mark is known by its name in the file and is not added twice, a figure that changed moves its line, a mark gone from the file is named and its line left; what cannot be read is named and left out)\n  {WORD} compare <file>\n  {WORD} me \"<name>\" \"<trade>\"   (who is working on this machine, said in the source of each change made from then on; me alone says who; me none forgets)\n  {WORD} copy <job> <file> --for \"<party>\" [--with <costs|price>]   (a copy of the job for another party, which says which job it was made from and when: every thing, line and quantity, and that party's own prices; no costs, no markup and no other party's prices; --with costs: your unit costs and labor rates too; --with price: those, overhead, profit and the price)\n  {WORD} compare <job> <copy>   (a copy that came back: what it added, removed and changed, what both changed, and the job cost with each taken)\n  {WORD} take <job> <copy> --all | --only \"<name>\" \"<name>\" | --but \"<name>\" | --use-copy \"<row>\"   (the copy's changes made in the job, each taken or left; what both changed is left, or the copy's side of one row of it taken with --use-copy)\n  {WORD} options <layout> <layout> [<layout>]   (two or three layouts of a job, each a job file, set side by side: each room's floor area, the walls by what the work does to them, the job cost and each division; the last less the first, and the lines each job cost leaves out; nothing is changed)\n  {WORD} rename <file> \"<item>\" \"<new name>\"   (an item called something else: each of it set down is called that too, and the price list has it under the new name)\n  {WORD} remove-cabinet-rule <file> <code>   (a cabinet rule taken away: a rule of the job's own goes; one of the program's own that the job changed goes back to the program's own; one the job does not carry is said to be the program's own and is left; boxes already made by it stay in the tool chest)\n  {WORD} price-item <file> \"<item>\" '$180' --status <Known|Assumed|Unknown> --source \"<where from>\"   (one price on the line named for the item, on every one of it set in the job; it says how many; one set later takes none)\n\ndrawing (each but new and system takes --status <Known|Assumed> --source \"<where from>\"; points are x,y in feet):\n  {WORD} new <file> \"<title>\"\n  {WORD} level <file> \"<name>\" --elevation \"0 ft\" --height \"9 ft\"\n  {WORD} type <file> wall \"<name>\" --thickness \"6 in\"\n  {WORD} type <file> floor \"<name>\" --thickness \"4 in\"\n  {WORD} type <file> <door|window|opening> \"<name>\" --width \"3 ft\" --height \"7 ft\" [--operation <swing|pair|sliding|pocket|bypass|bifold|overhead>]   (--operation: how a door of it opens, a door's alone; only one that swings has a hinge, a swing and a hand)\n  {WORD} type <file> <duct|pipe|conduit|cable> \"<name>\" (--round \"6 in\" | --width \"12 in\" --depth \"8 in\")\n  {WORD} system <file> \"<name>\" \"<Supply Air|Domestic Cold Water|...>\"\n  {WORD} wall <file> <level> <type> --points \"0,0 20,0 20,10\" [--closed] [--face outside|inside|center] [--side left|right] (--height \"9 ft\" | --top <level>)   (the points are on the walls' center line unless --face is given: outside or inside, the face the dimensions are to; a run that does not close says which side of the points its walls are on, --side left or right, walking the points in order; it says each wall's length)\n  {WORD} type <file> footing \"<name>\" --width \"24 in\"\n  {WORD} type <file> <beam|post|pad> \"<name>\" (--round \"6 in\" | --width \"3 1/2 in\" --depth \"11 7/8 in\") [--weight \"18 lb/ft\"]   (a beam's, a post's or a pad footing's section, typed: nothing here sizes anything; --weight is a beam's, what a foot of it weighs)\n  {WORD} beam <file> <level> <type> --points \"12,0 12,16\" --top \"9 ft\"   (a beam for each pair of points, its top that high above the level's floor)\n  {WORD} post <file> <level> <type> --at \"12,0\" [--height \"8 ft\"] [--base \"0 ft\"]   (with no height it stands to its level's height, Assumed)\n  {WORD} pad <file> <level> <type> --at \"12,0\" --thickness \"18 in\" --top \"-1 ft\"   (a pad footing: a post laid flat; its top above the level's floor, below it a minus height)\n  {WORD} carries <file> [<level or wall>]   (for each wall, what is drawn standing on it and what it stands on, worked from the levels above and below and the roof; it is what is drawn and no engineer's finding; and how many walls whose bearing is not said have something standing on them)\n  {WORD} structure <file>   (what carries the building, for the engineer: the walls the work opens, each beam, post and pad footing with its size, how sure that is and where it came from; and how many are to be sized)\n  {WORD} footing <file> <level> <type> --points \"0,0 40,0 40,28\" [--closed] --depth \"12 in\"   (strip footings under a level's floor; the type gives the width)\n  {WORD} <door|window|opening> <file> <wall> <type> (--offset \"5 ft\" | --at \"5,0\") --sill \"0 ft\" [--hinge <first|second>] [--swing <left|right>]   (opening: a cased opening, a pass-through or an arch, with no door or window in it; a door's --hinge: the end of the wall's line its hinges are nearer; --swing: the side of that line, first end to second, it opens to; its hand is worked out from the two, and set changes either)\n  {WORD} floor <file> <level> <type> (--walls [--at \"60,10\"] [--open \"20,20\"] [--edge <outside|center>] | --points \"0,0 30,0 30,20 0,20\")   (--walls: the outline the level's walls enclose, followed when they change; --at: the outline that point is in, the largest without it; --open: a closed space left out of the floor, by a point in it; --edge: to the outside face or the center lines of the walls, by its type's words without it)\n  {WORD} room <file> <level> \"<name>\" --at \"6,8\"\n  {WORD} room-line <file> <level> --points \"24,0 24,16\"   (parts the rooms of a level where no wall stands: one room line for each pair of points that follow one another; it is no wall, and is not priced or counted)\n  {WORD} low-slope <file> \"<name>\" --points \"0,0 48,0 48,48 0,48\" --pitch 1/4:12 --height \"11 ft\"   (a low-slope roof: its outline, the slope it finishes at, how high its deck is)\n  {WORD} drains <file> <low-slope area> --at \"24,24\" --at-drain \"1/2 in\"   (its roof drains; the tapered insulation is laid out to them at the area's pitch, NRCA's four-way layout)\n  {WORD} roof <file> \"<name>\" --points \"0,0 30,0 30,20 0,20\" --pitch 6:12 --eave-height \"8 ft\" [--overhang \"1 ft\"]   (a hip roof over its footprint: every edge rises at the pitch; the points are the eave line, or, with an overhang, the walls' corners, and the eaves go out from the walls' outside face)\n  {WORD} run <file> <level> <duct|pipe|conduit|cable> <type> --points \"2,2 14,2\" --height \"8 ft\" [--system <system>]\n  {WORD} run <file> <level> <duct|pipe|conduit|cable> <type> --points \"6,5\" --height \"2 ft\" --rises-to \"9 ft\" [--system <system>]   (a riser: one upright piece, from one height up to the other; pieces end to end are one riser)\n  {WORD} place <file> <level> <fixture|equipment|furnishing> \"<what>\" --at \"14,7\" --offset \"0 ft\" [--size \"2,2,6\"] [--system <system>]\n  {WORD} place <file> <level> <item> --at \"x,y\" [--offset \"0 ft\"] --status <Known|Assumed> --source \"<where from>\"   (one of an item made from a maker's sheet: its size is the item's)\n  {WORD} cabinets <file> <level> <wall> --in <room> --from \"1 ft\" --boxes \"B18 SB36 B24\" [--countertop] --status <Known|Assumed> --source \"<where from>\"   (a run of cabinet boxes by their codes, side by side along the wall's face on the room's side, backs to the wall, from so far along the wall from its first end; base and tall boxes stand on the floor, wall boxes (W...) hang 54 in up; each box carries one line, 1 EA, Division 12, to be priced; any item of the job goes in by its name, a name with a space or a comma in square brackets (\"B18 [Dishwasher] SB36 [Range, 30 in]\"), standing on the floor like a base box; --countertop sets one over the base boxes and what stands no taller than they do, 25 1/2 in deep; a box that would stand in another thing, or across a window, is refused; it says the run's length and what is left to the corner)\n  {WORD} drawing <file> <level> \"<name>\" --file <a PDF, PNG, JPEG, TIFF or CAD drawing (DXF) of the plan> [--page 1]   (a TIFF may be of several pages: --page picks one; the measured marks of a marked-up PDF are kept with the sheet; a CAD drawing comes in at true size where it says what it is drawn in, its scale Assumed from that; its layers come with it, the ones its file has off off; what it holds that is not brought in is counted by kind; a DWG, a Revit or a SketchUp file is refused by name, with what to save it as)\n  {WORD} layers <file> <drawing>   (a CAD drawing's layers, each on or off, with what it holds)\n  {WORD} layer <file> <drawing> \"<layer>\" <on|off>   (a layer of a CAD drawing switched; what is off is not among the lines to snap to, and the walls finder does not see it)\n  {WORD} export dxf <file> <out.dxf> --level <level>   (the plan of a level as a CAD drawing, in inches at true size: walls as drawn on plan, doors, windows, room names and areas, things set in place as outlines, runs by their centerlines, each on a layer named the way US practice names them; what is not written is said)\n  {WORD} calibrate <file> <drawing> --from \"126,90\" --to \"666,90\" --distance \"30 ft\"   (two places on the page and the dimension between them)\n  {WORD} lineup <file> <drawing> --page-point \"126,126\" --plan-point \"0,0\"\n  tracing: wall, floor, door, window, room, run and place take --on <drawing> in place of --status and --source; their points are then places on the drawing's page\n  {WORD} mark <file> <path> [<path> ...] <new|existing|demolish|temporary> [--clear|--keep]   (what the work does to a thing; --clear takes the lines for building it off, --keep leaves them priced as work done to it; what is to demolish bounds no room and is in nothing's way; a thing with no mark is new)\n  {WORD} turn <file> <fixture or equipment> --by <degrees> --status <Known|Assumed> --source \"<where from>\"   (turned that many degrees counter-clockwise from east, and further than it was; 90 is a quarter turn; what is joined to its connections is not moved)\n  {WORD} move <file> <door or window> (--by \"5 ft east\" | --offset \"6 ft\" [--to <wall>]) --status <Known|Assumed> --source \"<where from>\"   (a door or a window slid along its wall, or put at a distance from the first end of its wall, or put in another wall; its middle is what is measured; refused where it would run past an end of its wall or lie over another opening, saying by how much; each wall's face less openings follows)\n  {WORD} copy <file> <thing> --by \"6 ft north\" [--source \"<who copies>\"]   (a copy is Assumed whatever it was copied from, and says what it was copied from; a wall is copied with its doors and windows; a fixture, equipment, a furnishing, a run, a footing or a wall)\n  {WORD} repeat <file> <thing> --times 4 --apart \"3 ft east\" [--source \"<who copies>\"]   (a row of copies, each that far from the last; all of it or none, and a refusal says which copy)\n  {WORD} try <file> <wall|door|window|run|place|move|turn|copy|repeat> <as that verb takes it>   (what it would make, what it would be in the same space as, what hole it would cut, or why it would be refused; the file is not changed; any other verb that makes or takes away a thing (floor, room, footing, level, remove, ...) is tried on a copy and says what the verb says)\n  {WORD} find <file> \"<words>\"   (every level, room, thing, type, item, system and line of the estimate with those words in its name: the whole name first, then names that begin with it, then names with every word)\n  {WORD} move <file> <path> --by \"3,2\" [--alone]   (a wall takes with it the ends of the walls that meet it, and says which followed; --alone moves it and nothing else)\n  {WORD} measure <file> <path> \"<the value, as it is listed: level height, sill, ...>\" <what was read: 8' 10 1/2\", or same> [--anyway: take a reading over twice or under half what was drawn] [--to <bottom|center|top>] [--line \"<cost line>\", for a value entered on it]  --source \"<who measured, or with what>\" [--on <the day, 2026-12-20; today where none is given>]\n  {WORD} remove <file> <path>\n  {WORD} fitting <file> <level> --at \"10,2\" [--height \"8 ft\"] [--kind <bend|tee|cross|transition|coupling>]\n  {WORD} fitting <file> --all [--system <system>]\n  {WORD} connect <file> <fixture or equipment> <run>\n  {WORD} size <file> <duct, pipe or conduit> \"<8 in round, 16 x 8 in, or 3/4 in>\"   (another size for a run)\n  {WORD} split <file> <run> --at \"6,2\"\n\nfields: pitch (6, 6:12, 1/4:12), joists_span (\"the short way\" or \"the long way\": which way a floor's joists run), edge (outside or center: which line of its walls a floor laid by them is measured to), joists_bear_on (the walls and beams of the job a floor's joists bear on between their ends, by name, parted by commas), type (a beam's, a post's or a pad footing's, another type of its kind), height, eave_height, on a roof drawn from its footprint edge:<n> (a pitch, or gable) and move:<n> (how far that edge moves out, like \"6 in\"), stretch_out (2.5 ft, 30 in, 19 1/2\", 25' 6 1/2\"), assembly, wbs, allowance (28, $28.00/SF; or off), carry (allowance or lines: which of the two is the price of a thing with an allowance, or of every one of a kind: walls, floors, roofs, rooms; carry and off take no --status and no --source), material (a material's name)\non the job: overhead (10), profit (8)\non a material: price ($4.10/lb), order (\"1.25 lb/SF\", \"30 SF/sheet\"), quote ($4.25/lb --supplier \"<name>\")\non a cost line (--line): a stretch-out and the quantity that uses it go on together (set <file> <path> quantity \"plan_length * stretch_out\" --line \"<line>\" --with \"stretch_out=19 1/2 in\"); once it is on, stretch_out alone changes it; quantity (\"plan_length * stretch_out\"), waste (10), order (\"30 SF/sheet\", \"1.25 lb/SF\"), unit_cost (4.25, $4.25/SF), or a value the formula names (spacing \"12 in\")")
+ }
+ 
+ fn read(path: &str) -> Result<(buildos_world::Job, file::LoadReport), String> {
+diff --git a/crates/cli/tests/call499c.rs b/crates/cli/tests/call499c.rs
+index e5cfcbb..7830e38 100644
+--- a/crates/cli/tests/call499c.rs
++++ b/crates/cli/tests/call499c.rs
+@@ -81,7 +81,7 @@ fn a_copy_with_no_party_asks_for_the_party() {
+ #[test]
+ fn the_copys_side_of_one_row_both_changed_is_taken_by_its_word_and_signed() {
+     let (d, wall) = house("side");
+-    does(&d, &["copy", "j.json", "sub.json", "--for", "Reyes Siding"]);
++    does(&d, &["copy", "j.json", "sub.json", "--for", "Reyes Siding", "--with", "price"]);
+     known(&d, &["set", "sub.json", &wall, "waste", "15", "--line", LINE]);
+     known(&d, &["set", "sub.json", "job-0001", "profit", "12"]);
+     known(&d, &["set", "j.json", &wall, "waste", "20", "--line", LINE]);
+diff --git a/crates/cli/tests/call499y.rs b/crates/cli/tests/call499y.rs
+new file mode 100644
+index 0000000..73e88ab
+--- /dev/null
++++ b/crates/cli/tests/call499y.rs
+@@ -0,0 +1,95 @@
++//! Contract 499Y at the command line: what `copy` sends, what it says of it, and what comes back. The figures are worked by
++//! hand in demos/copycarries.md; every name and dollar is made up.
++
++use std::path::{Path, PathBuf};
++use std::process::Command;
++
++const K: [&str; 4] = ["--status", "Known", "--source", "the builder's book"];
++
++fn run(dir: &Path, args: &[&str]) -> (bool, String) {
++    let out = Command::new(env!("CARGO_BIN_EXE_buildos")).current_dir(dir).env("BUILDOS_ME", dir.join("me.txt")).args(args).output().unwrap();
++    (out.status.success(), format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)))
++}
++
++#[track_caller]
++fn does(dir: &Path, args: &[&str]) -> String {
++    let (ok, said) = run(dir, args);
++    assert!(ok, "{args:?}: {said}");
++    said
++}
++
++/// One wall, 10 ft by 8 ft, sided at $4.17 with nothing for waste: 80 SF, $333.60. Overhead 11 %, profit 13 %.
++fn house(name: &str) -> PathBuf {
++    let dir = std::env::temp_dir().join(format!("call499y-{name}-{}", std::process::id()));
++    let _ = std::fs::remove_dir_all(&dir);
++    std::fs::create_dir_all(&dir).unwrap();
++    let d = dir.as_path();
++    let known = |args: &[&str]| does(d, &[args, &K[..]].concat());
++    does(d, &["new", "j.json", "Copy carries (not a real job)"]);
++    known(&["level", "j.json", "ground", "--elevation", "0 ft", "--height", "8 ft"]);
++    known(&["type", "j.json", "wall", "wall 6 in", "--thickness", "6 in"]);
++    known(&["wall", "j.json", "level-0002", "type-0003", "--points", "0,0 10,0", "--height", "8 ft"]);
++    does(d, &["line", "j.json", "wall-0004", "Lap siding", "face_area", "--cost-type", "material", "--division", "7"]);
++    known(&["set", "j.json", "wall-0004", "unit_cost", "4.17"]);
++    known(&["set", "j.json", "job-0001", "overhead", "11"]);
++    known(&["set", "j.json", "job-0001", "profit", "13"]);
++    dir
++}
++
++fn text(d: &Path, name: &str) -> String {
++    std::fs::read_to_string(d.join(name)).unwrap()
++}
++
++#[test]
++fn copy_sends_no_price_unless_it_is_told_to_and_says_so() {
++    let d = house("said");
++    let said = does(&d, &["copy", "j.json", "yard.json", "--for", "Cedar Yard"]);
++    assert!(said.contains("wrote yard.json: a copy for Cedar Yard") && said.contains("1 thing and 1 line") && said.contains("no costs, no markup, no other party's prices"), "{said}");
++    assert!((3..=4).contains(&said.trim().lines().count()), "{said}");
++    assert!(!text(&d, "yard.json").contains("4.17") && !text(&d, "yard.json").contains("the builder's book, by"));
++    assert!(does(&d, &["estimate", "yard.json"]).contains("kept by the builder"));
++    // The words stand on either side of the party, and each says what it sent.
++    let said = does(&d, &["copy", "j.json", "costs.json", "--for", "Pat Owner", "--with", "costs"]);
++    assert!(said.contains("no markup, no other party's prices") && !said.contains("no costs"), "{said}");
++    assert!(text(&d, "costs.json").contains("4.17"));
++    let said = does(&d, &["copy", "j.json", "price.json", "--with", "price", "--for", "Pat Owner"]);
++    assert!(said.contains("overhead, profit and the price") && !said.contains("no markup"), "{said}");
++    // 333.60 and 11 % of it, 36.70, are 370.30; 13 % of that is 48.14: 418.44.
++    assert!(does(&d, &["estimate", "price.json"]).contains("$418.44"));
++}
++
++#[test]
++fn what_is_not_offered_is_refused_in_one_line_and_nothing_is_written() {
++    let d = house("refused");
++    for args in [&["--for", "Cedar Yard", "--with", "quotes"][..], &["--for", "Cedar Yard", "--with"], &["--for", "Cedar Yard", "--with", "costs", "--with", "price"], &["--with", "costs", "--for"], &["--for", "Cedar Yard", "--costs"]] {
++        let (ok, said) = run(&d, &[&["copy", "j.json", "x.json"][..], args].concat());
++        assert!(!ok && said.trim().lines().count() == 1 && said.contains("--with"), "{args:?}: {said}");
++        assert!(!d.join("x.json").exists());
++    }
++}
++
++#[test]
++fn an_untouched_copy_leaves_the_jobs_bytes() {
++    let d = house("bytes");
++    let was = text(&d, "j.json");
++    does(&d, &["copy", "j.json", "yard.json", "--for", "Cedar Yard"]);
++    let said = does(&d, &["compare", "j.json", "yard.json"]);
++    assert!(said.contains("things: 0 added, 0 removed, 0 changed, 0 both changed") && said.contains("lines: 0 added, 0 removed, 0 changed, 0 both changed") && !said.contains("price removed"), "{said}");
++    assert!(does(&d, &["take", "j.json", "yard.json", "--all"]).contains("nothing to take"));
++    assert_eq!(text(&d, "j.json"), was);
++}
++
++#[test]
++fn a_price_typed_on_the_copy_is_listed_by_the_party_and_waits_for_the_builders_word() {
++    let d = house("priced");
++    does(&d, &["copy", "j.json", "yard.json", "--for", "Cedar Yard"]);
++    does(&d, &["set", "yard.json", "wall-0004", "unit_cost", "3.95", "--status", "Known", "--source", "our list"]);
++    let said = does(&d, &["compare", "j.json", "yard.json"]);
++    assert!(said.contains("priced    wall 1 (wall-0004), line Lap siding, unit cost: $4.17/SF; in the copy $3.95/SF") && said.contains("by Cedar Yard: our list") && said.contains("1 priced"), "{said}");
++    let was = text(&d, "j.json");
++    let said = does(&d, &["take", "j.json", "yard.json", "--all"]);
++    assert!(said.contains("the job's own price stands") && said.contains("--use-copy \"wall-0004: Lap siding, unit cost\""), "{said}");
++    assert_eq!(text(&d, "j.json"), was);
++    // 80 x 3.95 = 316.00.
++    assert!(does(&d, &["take", "j.json", "yard.json", "--use-copy", "wall-0004: Lap siding, unit cost"]).contains("the job cost was $333.60 and is now $316.00"));
++}
+diff --git a/crates/world/src/copyback.rs b/crates/world/src/copyback.rs
+index 872157a..f491c36 100644
+--- a/crates/world/src/copyback.rs
++++ b/crates/world/src/copyback.rs
+@@ -15,7 +15,10 @@
+ //! number and its name.
+ 
+ mod said;
++mod sent;
+ pub use said::{ClashMove, Differs};
++pub use sent::{copy_sent, Copied, Sent, KEPT};
++use sent::{figure_on_line, is_own_price, job_stands, own_price, top_of, Kept};
+ use said::{line_differs, line_named, line_since, met, on_two_levels, Reading};
+ 
+ use crate::name::WORD;
+@@ -254,13 +257,26 @@ fn title_of(job: &Job) -> String {
+     job.world.get::<JobInfo>(job.root()).map(|i| i.title.clone()).unwrap_or_default()
+ }
+ 
+-/// The text of a copy of the job for a party. The job is not changed.
+-pub fn copy_for(job: &mut Job, party: &str) -> Result<String, String> {
++/// A party's name as a copy has it; refused where there is none.
++fn the_party(party: &str) -> Result<String, String> {
+     let party = party.split_whitespace().collect::<Vec<_>>().join(" ");
+     if party.is_empty() {
+         return Err("say who the copy is for, like --for \"Reyes Plumbing\"".into());
+     }
+-    let from = CopiedFrom { job: job.header.id.clone(), started: job.header.timestamp.clone(), title: title_of(job), made: now(), party, as_it_was: as_it_was(&things_of(job)?) };
++    Ok(party)
++}
++
++/// Where a copy of a job came from, and what each thing in the copy was as it went.
++fn where_from(job: &Job, party: String, copy: &mut Job) -> Result<CopiedFrom, String> {
++    Ok(CopiedFrom { job: job.header.id.clone(), started: job.header.timestamp.clone(), title: title_of(job), made: now(), party, as_it_was: as_it_was(&things_of(copy)?) })
++}
++
++/// The text of a copy with everything in it, every price and every bid, as each copy was before call 499: what an old copy
++/// is. A copy to send is `copy_sent`'s. The job is not changed.
++pub fn copy_for(job: &mut Job, party: &str) -> Result<String, String> {
++    let party = the_party(party)?;
++    let as_it_was = as_it_was(&things_of(job)?);
++    let from = CopiedFrom { job: job.header.id.clone(), started: job.header.timestamp.clone(), title: title_of(job), made: now(), party, as_it_was };
+     let was = job.header.extra.insert(COPIED_FROM.into(), serde_json::to_value(from).map_err(|e| e.to_string())?);
+     let text = file::save(job);
+     match was {
+@@ -286,6 +302,8 @@ pub enum Word {
+     Removed,
+     Changed,
+     BothChanged,
++    /// A price of the party's own, on what the builder's was kept back from (contract 499Y).
++    Priced,
+ }
+ 
+ impl Word {
+@@ -295,6 +313,7 @@ impl Word {
+             Word::Removed => "removed",
+             Word::Changed => "changed",
+             Word::BothChanged => "both changed",
++            Word::Priced => "priced",
+         }
+     }
+ }
+@@ -311,6 +330,8 @@ enum Do {
+     Back(String),
+     Shape(String, Option<Value>),
+     Rule(String, Option<Value>),
++    /// A party's price for a material: its quote on the price list, as `set ... price --supplier` puts one.
++    Quote(String, Value),
+     /// The thing it was on is not in the job.
+     Gone,
+ }
+@@ -356,6 +377,8 @@ pub struct Change {
+     pub job_cost: Option<Money>,
+     pub price: Option<f64>,
+     pub cannot: Option<String>,
++    /// The party's price would stand in place of one of the job's own: left until the builder says so.
++    pub over: bool,
+     how: Do,
+ }
+ 
+@@ -560,6 +583,9 @@ fn parted<'a>(way: &Way, a: Option<&'a Value>, b: Option<&'a Value>, out: &mut V
+ /// A job and a copy of it, and which thing of one is which of the other.
+ struct Pair {
+     job: Things,
++    /// The job as this copy was given it: without what was kept back. The job itself for a copy with everything in it.
++    given: Option<Things>,
++    sent: Option<Sent>,
+     copy: Things,
+     /// The copy's things that are in the job, by the copy's path.
+     same: HashMap<String, String>,
+@@ -567,6 +593,13 @@ struct Pair {
+     copy_text: String,
+ }
+ 
++impl Pair {
++    /// A thing of the job as the copy was given it, to tell what the job changed since.
++    fn as_given<'a>(&'a self, j: &'a Thing) -> &'a Thing {
++        self.given.as_ref().and_then(|g| g.get(&j.path)).unwrap_or(j)
++    }
++}
++
+ /// Which division's work a thing is: its first cost line's, its item's, or what a run or a system is.
+ fn division_of(things: &Things, t: &Thing) -> Option<Division> {
+     let number = |v: &Value| v.as_u64().and_then(|n| Division::of_number(n as u8));
+@@ -719,7 +752,10 @@ fn pair(job: &mut Job, copy: &mut Job) -> Result<(Pair, Option<(CopiedFrom, Base
+         }
+     }
+     let party = base.as_ref().map(|(f, _)| f.party.clone()).unwrap_or_else(|| "saved without saying whose".into());
+-    Ok((Pair { job: jt, copy: ct, same, party, copy_text: file::save(copy) }, base))
++    let root = top_of(&jt).unwrap_or_default();
++    let sent = base.as_ref().and_then(|(_, b)| b.sent(&root));
++    let given = sent.map(|s| Kept::from(&jt, &party, s).things(&jt));
++    Ok((Pair { job: jt, given, sent, copy: ct, same, party, copy_text: file::save(copy) }, base))
+ }
+ 
+ /// The copy's body in the job's paths; a thing only the copy has keeps its own, marked as new.
+@@ -732,7 +768,7 @@ fn in_the_jobs_paths(p: &Pair, c: &Thing) -> Map<String, Value> {
+ 
+ fn blank(word: Word, t: &Thing, division: Option<Division>, how: Do) -> Change {
+     let name = if t.kind == Kind::Job { THE_JOB.to_string() } else { t.name.clone() };
+-    Change { word, name, level: None, line: None, path: t.path.clone(), kind: Some(t.kind), division, what: String::new(), job_has: String::new(), copy_has: String::new(), job_source: String::new(), copy_source: String::new(), also: Vec::new(), is: String::new(), notes: Vec::new(), job_cost: None, price: None, cannot: None, how }
++    Change { word, name, level: None, line: None, path: t.path.clone(), kind: Some(t.kind), division, what: String::new(), job_has: String::new(), copy_has: String::new(), job_source: String::new(), copy_source: String::new(), also: Vec::new(), is: String::new(), notes: Vec::new(), job_cost: None, price: None, cannot: None, over: false, how }
+ }
+ 
+ /// What the job itself is called in a row: its overhead, its profit and its tables are the job's.
+@@ -762,9 +798,10 @@ fn line_of(way: &Way) -> Option<&String> {
+ 
+ /// The rows of one cost line that parted: one for what the copy alone changed, whatever there is of it, and one for each value
+ /// that both changed. `subs`: where the two part and who changed it.
+-fn line_rows(base: Option<&Base>, j: &Thing, c: &Thing, theirs: &Map<String, Value>, key: &str, subs: &[(Way, Word)], division: Option<Division>) -> Vec<Change> {
++fn line_rows(p: &Pair, base: Option<&Base>, j: &Thing, c: &Thing, theirs: &Map<String, Value>, key: &str, subs: &[(Way, Word)], division: Option<Division>) -> Vec<Change> {
+     let at: Way = vec![K_COST.into(), "lines".into(), key.into()];
+     let (mine, copys, own) = (at_way(&j.body, &at), at_way(theirs, &at), at_way(&c.body, &at));
++    let given = at_way(&p.as_given(j).body, &at).or(mine);
+     let (name, nth) = line_named(key);
+     let called = if nth == 0 { name.to_string() } else { format!("{name}, line {} of that name", nth + 1) };
+     let row = |word: Word, ways: Vec<Way>| {
+@@ -785,7 +822,7 @@ fn line_rows(base: Option<&Base>, j: &Thing, c: &Thing, theirs: &Map<String, Val
+         let mut ch = row(if both { Word::BothChanged } else if mine.is_some() { Word::Removed } else { Word::Added }, vec![at.clone()]);
+         match (both, mine, own) {
+             (true, Some(mine), _) => {
+-                let (said, source) = line_since(base, &j.path, &at, mine);
++                let (said, source) = line_since(base, &j.path, &at, given.unwrap_or(mine));
+                 (ch.job_has, ch.copy_has, ch.job_source) = (format!("in the job {said}"), "taken off".into(), source);
+             }
+             (true, None, Some(own)) => {
+@@ -813,12 +850,25 @@ fn line_rows(base: Option<&Base>, j: &Thing, c: &Thing, theirs: &Map<String, Val
+         let ch = row(Word::BothChanged, vec![way.clone()]);
+         // The whole of a line, how it is priced changed by one side: what each side did of it.
+         if way.len() == 3 {
+-            let ((ours, source), (said, copys)) = (line_since(base, &j.path, &at, mine), line_since(base, &c.path, &at, own.unwrap_or(copys)));
++            let ((ours, source), (said, copys)) = (line_since(base, &j.path, &at, given.unwrap_or(mine)), line_since(base, &c.path, &at, own.unwrap_or(copys)));
+             out.push(Change { job_has: format!("in the job {ours}"), copy_has: said, job_source: source, copy_source: copys, ..ch });
+         } else {
+             out.push(filled(ch, line_differs(mine, copys, &[rest(way)])));
+         }
+     }
++    // The party's own price, on a line the builder's was kept back from: a row of its own, over the job's where the job has one.
++    for (way, _) in subs.iter().filter(|(_, w)| *w == Word::Priced) {
++        let only = if way.len() == 3 { Vec::new() } else { vec![rest(way)] };
++        let mut ch = filled(row(Word::Priced, vec![way.clone()]), line_differs(mine, copys, &only));
++        if let Some(figure) = figure_on_line(&p.job, j, mine) {
++            ch.over = true;
++            // A crew's rate is not on the line, and is what the price would stand in place of.
++            if ch.what == "unit cost" && mine["unit_cost"]["value"].is_null() {
++                (ch.job_has, ch.job_source) = (figure, String::new());
++            }
++        }
++        out.push(ch);
++    }
+     out
+ }
+ 
+@@ -860,13 +910,30 @@ fn differences(p: &Pair, base: Option<&Base>) -> (Vec<Change>, usize) {
+             out.push(ch);
+             continue;
+         };
+-        let theirs = in_the_jobs_paths(p, c);
++        let given = p.as_given(j);
++        // What was kept back and not touched is the job's own, and is not listed.
++        let theirs = match (p.sent, in_the_jobs_paths(p, c)) {
++            (Some(_), m) => match job_stands(&Value::Object(m), &whole(c), Some(&whole(given)), Some(&whole(j))) { Value::Object(m) => m, _ => Map::new() },
++            (None, m) => m,
++        };
+         let (a, b) = (whole(j), Value::Object(theirs.clone()));
+         let mut ways = Vec::new();
+         parted(&nothing, Some(&a), Some(&b), &mut ways);
+         let mut any = false;
+         let mut values: Vec<Change> = Vec::new();
+         let mut lines: Vec<(String, Vec<(Way, Word)>)> = Vec::new();
++        let unpriced = p.sent == Some(Sent::Unpriced);
++        if let Some(own) = base.filter(|_| p.sent.is_some()).and_then(|b| own_price(b, c, j, &given.body, &p.party, unpriced)) {
++            let said = |v: &Value| value_said(Some(v)).replace(" $/", "/");
++            let marked = |v: &Value, other: Option<&Value>| if v["status"] == "Known" && other.is_none_or(|o| o["status"] == "Known") { format!("${}", said(v)) } else { format!("${}, {}", said(v), v["status"].as_str().unwrap_or("")) };
++            let mut ch = blank(if own.both { Word::BothChanged } else { Word::Priced }, j, division_of(&p.job, j).or(division), Do::Quote(j.path.clone(), own.price.clone()));
++            ch.what = format!("{}'s price", p.party);
++            ch.job_has = own.had.as_ref().map(|h| marked(h, Some(&own.price))).unwrap_or_else(|| "none".into());
++            ch.copy_has = marked(&own.price, own.had.as_ref());
++            (ch.job_source, ch.copy_source) = (source_of(own.had.as_ref()), source_of(Some(&own.price)));
++            values.push(ch);
++            any = true;
++        }
+         for (way, here, there) in ways {
+             let first = way.first().map(String::as_str).unwrap_or("");
+             // What is set down from an item is as big as its item: the item's own size is what is listed.
+@@ -880,7 +947,7 @@ fn differences(p: &Pair, base: Option<&Base>) -> (Vec<Change>, usize) {
+                 }
+             });
+             // The day a value was measured is the value's own and comes with it (`days_come`): it is no change of its own.
+-            if follows || first == K_SOLVED || first == K_MEASURED_ON {
++            if follows || first == K_SOLVED || first == K_MEASURED_ON || p.sent.is_some() && is_own_price(&way, &c.body, &p.party, unpriced) {
+                 continue;
+             }
+             let mut word = Word::Changed;
+@@ -890,7 +957,22 @@ fn differences(p: &Pair, base: Option<&Base>) -> (Vec<Change>, usize) {
+                 if !base.differs(&c.path, &way, own, here) {
+                     continue; // the job's own change
+                 }
+-                if base.differs(&j.path, &way, here, own) {
++                let was_given = at_way(&given.body, &way);
++                // A price of its own where the builder's was kept back; and one of a third party's the job has and did not send.
++                let priced = own.filter(|_| p.sent.is_some()).is_some_and(|v| match line_of(&way).filter(|_| way.len() == 3) {
++                    None if v["value"].is_null() => false,
++                    // Kept back; or never entered in the job, and the party's the first.
++                    None => base.kept_back(&c.path, &way, v) || unpriced && v["unit"].as_str().is_some_and(|u| u.starts_with('$')) && here.is_some_and(|h| h["value"].is_null()),
++                    Some(_) => v["unit_cost"]["value"].is_number() && here.is_some_and(|h| h["unit_cost"]["value"] != v["unit_cost"]["value"]) && !base.differs(&j.path, &way, was_given, own) && here.is_some_and(|h| figure_on_line(&p.job, j, h).is_some()),
++                });
++                if priced {
++                    if here.zip(there).is_some_and(|(x, y)| agree(x, y)) {
++                        continue; // taken before
++                    }
++                    word = Word::Priced;
++                } else if here.is_some() && was_given.is_none() && p.sent.is_some() {
++                    word = Word::BothChanged;
++                } else if base.differs(&j.path, &way, was_given, own) {
+                     if here.zip(there).is_some_and(|(x, y)| agree(x, y)) || (first == NAME && numbered_from(&j.name, &c.name)) {
+                         continue; // both say the same
+                     }
+@@ -910,7 +992,9 @@ fn differences(p: &Pair, base: Option<&Base>) -> (Vec<Change>, usize) {
+                 }
+                 continue;
+             }
++            let over = word == Word::Priced && here.is_some_and(|v| !v["value"].is_null());
+             let mut ch = blank(word, j, division_of(&p.job, j).or(division), Do::Set(j.path.clone(), way.clone(), at_way(&c.body, &way).cloned()));
++            ch.over = over;
+             ch.what = way_said(&way);
+             ch.job_has = value_said(here);
+             ch.copy_has = value_said(there);
+@@ -927,7 +1011,7 @@ fn differences(p: &Pair, base: Option<&Base>) -> (Vec<Change>, usize) {
+         values.sort_by_key(|c| c.word == Word::BothChanged);
+         out.extend(values);
+         let of = division_of(&p.job, j).or(division);
+-        out.extend(lines.iter().flat_map(|(key, subs)| line_rows(base, j, c, &theirs, key, subs, of)));
++        out.extend(lines.iter().flat_map(|(key, subs)| line_rows(p, base, j, c, &theirs, key, subs, of)));
+         if !any {
+             unchanged += 1;
+         }
+@@ -940,10 +1024,11 @@ fn differences(p: &Pair, base: Option<&Base>) -> (Vec<Change>, usize) {
+         if j.body.get(K_SOLVED).and_then(Value::as_str).is_some_and(|r| p.job.get(r).is_some()) {
+             continue; // it goes when its roof's footprint does
+         }
+-        let since = base.is_some_and(|b| b.differs(&j.path, &nothing, Some(&whole(j)), None));
++        let given = p.as_given(j);
++        let since = base.is_some_and(|b| b.differs(&j.path, &nothing, Some(&whole(given)), None));
+         let mut ch = blank(if since { Word::BothChanged } else { Word::Removed }, j, division_of(&p.job, j), Do::Remove(j.path.clone()));
+         if since {
+-            ch.job_has = format!("changed in the job since: {}", thing_since(base, j));
++            ch.job_has = format!("changed in the job since: {}", thing_since(base, given));
+             ch.copy_has = "removed".into();
+             ch.job_source = thing_source(&j.body);
+         }
+@@ -974,7 +1059,7 @@ fn differences(p: &Pair, base: Option<&Base>) -> (Vec<Change>, usize) {
+                     word = Word::BothChanged;
+                 }
+             }
+-            out.push(Change { word, name: format!("{word_for}{n}"), level: None, line: None, path: String::new(), kind: None, division: None, what: String::new(), job_has: String::new(), copy_has: String::new(), job_source: String::new(), copy_source: String::new(), also: Vec::new(), is: String::new(), notes: Vec::new(), job_cost: None, price: None, cannot: None, how: how(n.clone(), b.cloned()) });
++            out.push(Change { word, name: format!("{word_for}{n}"), level: None, line: None, path: String::new(), kind: None, division: None, what: String::new(), job_has: String::new(), copy_has: String::new(), job_source: String::new(), copy_source: String::new(), also: Vec::new(), is: String::new(), notes: Vec::new(), job_cost: None, price: None, cannot: None, over: false, how: how(n.clone(), b.cloned()) });
+         }
+     };
+     kept(SHAPE, &p.job.shapes, &p.copy.shapes, &Do::Shape);
+@@ -1025,7 +1110,7 @@ fn compared(job: &mut Job, copy: &mut Job, clashes: bool) -> Result<Comparison,
+         let ch = &mut changes[i];
+         match made.not.into_iter().next() {
+             Some((_, why)) => ch.cannot = Some(why),
+-            None => priced_with(ch, &mut trial, &made.paths),
++            None => priced_with(ch, &mut trial, &made.paths, &p),
+         }
+         ch.notes.extend(made.said);
+     }
+@@ -1045,7 +1130,7 @@ fn compared(job: &mut Job, copy: &mut Job, clashes: bool) -> Result<Comparison,
+             let mut trial = file::load(&text)?.0;
+             let two = make(&mut trial, &p.job, &p, &changes, &[j, *i], &nobody)?;
+             if two.done.contains(i) {
+-                priced_with(&mut changes[*i], &mut trial, &two.paths);
++                priced_with(&mut changes[*i], &mut trial, &two.paths, &p);
+                 said = Some(format!("goes only with {}", changes[j].as_needed()));
+                 break;
+             }
+@@ -1091,8 +1176,14 @@ fn said_whole(ch: &mut Change, p: &Pair, here: &Reading, there: &Reading, twice:
+ }
+ 
+ /// What the job comes to with a change taken; and an added line as it comes out in the job.
+-fn priced_with(ch: &mut Change, trial: &mut Job, paths: &HashMap<String, String>) {
++fn priced_with(ch: &mut Change, trial: &mut Job, paths: &HashMap<String, String>, p: &Pair) {
+     let now = Reading::of_money(trial);
++    // A thing added in a copy with no prices is priced by the job's: its lines are said as they come out here.
++    if let (Do::Add(path), Some(_)) = (&ch.how, p.sent) {
++        if let Some(t) = p.copy.get(path) {
++            ch.notes = now.thing(t, paths.get(path).unwrap_or(path)).1;
++        }
++    }
+     if let (Do::Line(path, all), Word::Added) = (&ch.how, ch.word) {
+         ch.is = all.first().map(|(w, _)| now.line(paths.get(path).unwrap_or(path), &w[2])).unwrap_or_default();
+     }
+@@ -1147,7 +1238,7 @@ pub fn signer(source: &str) -> Option<Who> {
+ }
+ 
+ fn to_take(c: &Change, plain: bool) -> bool {
+-    c.word != Word::BothChanged && !matches!(c.how, Do::Gone) && !(plain && c.word == Word::Removed)
++    !c.waits() && !matches!(c.how, Do::Gone) && !(plain && c.word == Word::Removed)
+ }
+ 
+ fn rows_by_path(job: &mut Job) -> HashMap<String, Vec<view::Row>> {
+@@ -1215,6 +1306,15 @@ impl Hand<'_> {
+         let v = each_text(v, &mut |p| self.map.get(p).cloned());
+         stamped(&self.renamed(way.first().map(String::as_str).unwrap_or(""), way.last().map(String::as_str).unwrap_or(""), &v), &self.p.party)
+     }
++    /// The same for a value of a thing the job has: what the copy was not given, and what it left as it was given it, is the job's own.
++    fn ours_on(&self, path: &str, way: &[String], v: &Value) -> Value {
++        let out = self.ours(way, v);
++        if self.p.sent.is_none() {
++            return out;
++        }
++        let j = self.p.job.get(path);
++        job_stands(&out, v, j.and_then(|j| at_way(&self.p.as_given(j).body, way)), j.and_then(|j| at_way(&j.body, way)))
++    }
+     /// Materials and assemblies are named by their names: one that came in under another name is named by that.
+     fn renamed(&self, component: &str, key: &str, v: &Value) -> Value {
+         if self.names.is_empty() {
+@@ -1289,7 +1389,7 @@ impl Hand<'_> {
+                 // The planes of a roof keep where they lie as the copy has it; the job solves them again as it reads them.
+                 let raw = raw_attributes(self.p, &t.path)?;
+                 for (k, v) in raw {
+-                    body[&k] = self.ours(std::slice::from_ref(&k), &v);
++                    body[&k] = self.ours_on("", std::slice::from_ref(&k), &v);
+                 }
+             }
+             read_again(job, &doc)
+@@ -1350,6 +1450,14 @@ impl Hand<'_> {
+                 }
+                 set
+             }
++            Do::Quote(path, v) => {
++                let unit = v["unit"].as_str().unwrap_or("").trim_start_matches("$/");
++                let source = format!("{}{}", v["source"].as_str().unwrap_or(""), taken_by(&self.p.party));
++                let how = Entered { status: if v["status"] == "Known" { Status::Known } else { Status::Assumed }, source: &source };
++                let set = crate::pricelist::set_price(job, path, Some(&self.p.party), Some(&format!("{}/{unit}", v["value"])), how)?;
++                self.said.extend(set.done.iter().filter(|d| d.contains("the job had no price for it")).cloned());
++                Ok(())
++            }
+             Do::Shape(name, v) => table_row(job, "shapes", "name", name, v.clone()),
+             Do::Rule(code, v) => table_row(job, "cabinetRules", "code", code, v.clone()),
+         }
+@@ -1357,7 +1465,7 @@ impl Hand<'_> {
+     /// The values of one change set, all of them or none: each by the editing it goes by, and where one is refused before the next is
+     /// there (a price on a line that is still made of a material), all in one reading.
+     fn set(&self, job: &mut Job, how: &Do) -> Result<(), String> {
+-        let sets: Vec<(&String, &Way, Option<Value>)> = how.sets().into_iter().map(|(path, way, v)| (path, way, v.as_ref().map(|v| self.ours(way, v)))).collect();
++        let sets: Vec<(&String, &Way, Option<Value>)> = how.sets().into_iter().map(|(path, way, v)| (path, way, v.as_ref().map(|v| self.ours_on(path, way, v)))).collect();
+         if let [(path, way, v)] = sets.as_slice() {
+             return set_value(job, path, way, v.clone(), &self.p.party);
+         }
+@@ -1383,7 +1491,7 @@ impl Hand<'_> {
+                 v.as_ref().is_none_or(|v| self.needs(v, &mut need).is_ok()) && need.is_empty()
+             });
+             let all = if ready { all } else { Vec::new() };
+-            all.into_iter().map(|(path, way, v)| (*i, path, way, v.as_ref().map(|v| self.ours(way, v)))).collect::<Vec<_>>()
++            all.into_iter().map(|(path, way, v)| (*i, path, way, v.as_ref().map(|v| self.ours_on(path, way, v)))).collect::<Vec<_>>()
+         }).collect();
+         let done = ed::all_or_nothing(job, |job| {
+             let mut doc = doc_of(job)?;
+@@ -1726,7 +1834,7 @@ fn settle(job: &mut Job, was: &Things, hand: &mut Hand, changes: &[Change], made
+         for (path, way, v) in changes[i].how.sets() {
+             let Some(v) = v else { continue };
+             ours.insert((path.clone(), way[0].clone()));
+-            let v = hand.ours(way, v);
++            let v = hand.ours_on(path, way, v);
+             let have = now.get(path).and_then(|t| at_way(&t.body, way));
+             if have.is_some_and(|h| *h != v) {
+                 puts.push((path.clone(), way.clone(), v));
+@@ -1840,7 +1948,7 @@ pub fn take(job: &mut Job, copy: &mut Job, which: &Which) -> Result<Taken, Strin
+         named.extend(hits);
+     }
+     if let Which::TheCopys(n) = which {
+-        let both: Vec<usize> = named.iter().copied().filter(|i| list.changes[*i].word == Word::BothChanged).collect();
++        let both: Vec<usize> = named.iter().copied().filter(|i| list.changes[*i].waits()).collect();
+         match both.as_slice() {
+             [] => return Err(format!("{n:?} was changed in the copy alone: take it with --only")),
+             [_] => named = both.into_iter().collect(),
+@@ -1853,9 +1961,9 @@ pub fn take(job: &mut Job, copy: &mut Job, which: &Which) -> Result<Taken, Strin
+     let (mut chosen, mut left) = (Vec::new(), Vec::new());
+     for (i, c) in list.changes.iter().enumerate() {
+         let wanted = named.contains(&i) == only || names.is_empty();
+-        if c.word == Word::BothChanged && matches!(which, Which::TheCopys(_)) && wanted {
++        if c.waits() && matches!(which, Which::TheCopys(_)) && wanted {
+             chosen.push(i);
+-        } else if c.word == Word::BothChanged {
++        } else if c.waits() {
+             left.push((i, String::new()));
+         } else if !wanted {
+             left.push((i, "as you said".to_string()));
+@@ -1886,7 +1994,7 @@ pub fn take(job: &mut Job, copy: &mut Job, which: &Which) -> Result<Taken, Strin
+     left.retain(|(i, _)| {
+         let c = &list.changes[*i];
+         let sets = c.how.sets();
+-        let came = c.word != Word::BothChanged && !sets.is_empty() && sets.iter().all(|(path, way, _)| {
++        let came = !c.waits() && !sets.is_empty() && sets.iter().all(|(path, way, _)| {
+             let theirs = p.same.iter().find(|(_, j)| j == path).and_then(|(c, _)| p.copy.get(c)).map(|t| in_the_jobs_paths(&p, t));
+             now.get(path).and_then(|t| at_way(&t.body, way)).zip(theirs.as_ref().and_then(|b| at_way(b, way))).is_some_and(|(a, b)| agree(a, b))
+         });
+@@ -1941,6 +2049,14 @@ impl Change {
+         let level = self.level.as_ref().map(|l| format!(", {l}")).unwrap_or_default();
+         if self.path.is_empty() { format!("{}{level}", self.name) } else { format!("{}{level} ({})", self.name, self.path) }
+     }
++    /// Whether it is left for the builder: both changed it, or the party's price would stand in place of the job's.
++    fn waits(&self) -> bool {
++        self.word == Word::BothChanged || self.over
++    }
++    /// What is said where the party priced what the job has a price for.
++    fn stands(&self) -> &'static str {
++        if self.of_the_job() { "left for you: the job's own figure stands" } else { "left for you: the job's own price stands" }
++    }
+     fn of_the_job(&self) -> bool {
+         self.kind == Some(Kind::Job) && self.line.is_none()
+     }
+@@ -1951,7 +2067,7 @@ impl Change {
+     /// What the row itself is called, to take it alone: "wall-0010: Lap siding", "wall-0010: height", "profit", "switch".
+     pub fn key(&self) -> String {
+         let value = match (&self.line, self.what.as_str()) {
+-            (Some(line), what) if self.word == Word::BothChanged && !what.is_empty() => format!("{line}, {what}"),
++            (Some(line), what) if matches!(self.word, Word::BothChanged | Word::Priced) && !what.is_empty() => format!("{line}, {what}"),
+             (Some(line), _) => line.clone(),
+             (None, what) => what.trim_start_matches(MOUNTING_HEIGHT).to_string(),
+         };
+@@ -2051,7 +2167,11 @@ impl Comparison {
+             let all = self.changes.iter().filter(|c| c.word == word && c.line.is_some() == lines);
+             if lines { all.count() } else { all.map(Change::counted).map(|(_, p, w)| (p, w)).collect::<HashSet<_>>().len() }
+         };
+-        [Word::Added, Word::Removed, Word::Changed, Word::BothChanged].map(|w| format!("{} {}", n(w), w.said())).join(", ")
++        let mut out = [Word::Added, Word::Removed, Word::Changed, Word::BothChanged].map(|w| format!("{} {}", n(w), w.said())).join(", ");
++        if n(Word::Priced) > 0 {
++            out.push_str(&format!(", {} priced", n(Word::Priced)));
++        }
++        out
+     }
+     /// The list as it is read: the party's own work first, division by division, each with what it moves in the price.
+     pub fn lines(&self) -> Vec<String> {
+@@ -2091,8 +2211,8 @@ impl Comparison {
+                     format!("{pad}{lead}job cost with it {}, without {}", money_said(m), money_said(self.job_cost))
+                 }
+             };
+-            if c.word == Word::BothChanged {
+-                out.push(format!("{pad}left for you to settle"));
++            if c.waits() {
++                out.push(format!("{pad}{}", if c.over { c.stands() } else { "left for you to settle" }));
+                 out.extend(c.cannot.iter().map(|why| format!("{pad}! the copy's cannot be taken: {why}")));
+                 out.extend(c.job_cost.map(|m| without("the copy's: ", m)));
+             } else if let Some(why) = &c.cannot {
+@@ -2122,6 +2242,7 @@ impl Taken {
+             let word = match c.word {
+                 Word::Removed if c.line.is_some() => "",
+                 Word::BothChanged => ", the copy's side of what both changed",
++                Word::Priced if c.over => ", in place of the job's own",
+                 w => &format!(", {}", w.said()),
+             };
+             out.push(format!("  taken     {}{word}", c.said()));
+@@ -2130,11 +2251,11 @@ impl Taken {
+         out.extend(self.notes.iter().map(|n| format!("            {n}")));
+         for (i, why) in &self.left {
+             let c = &self.list.changes[*i];
+-            if c.word != Word::BothChanged {
++            if !c.waits() {
+                 out.push(format!("  left      {}, {}: {why}", c.said(), c.word.said()));
+                 continue;
+             }
+-            out.push(format!("  both changed  {}: left for you", c.said()));
++            out.push(if c.over { format!("  priced    {}: {}", c.said(), c.stands()) } else { format!("  both changed  {}: left for you", c.said()) });
+             out.push(if why.is_empty() { format!("                to take the copy's: --use-copy {:?}; or set it by hand", c.key()) } else { format!("                ! the copy's cannot be taken: {why}") });
+         }
+         out.push(format!("  {}", crate::pricelist::job_cost_said(self.list.job_cost, self.job_cost)));
+diff --git a/crates/world/src/copyback/said.rs b/crates/world/src/copyback/said.rs
+index e1df76b..b5cf3c6 100644
+--- a/crates/world/src/copyback/said.rs
++++ b/crates/world/src/copyback/said.rs
+@@ -190,6 +190,11 @@ pub(super) fn line_since(base: Option<&Base>, path: &str, at: &Way, line: &Value
+ 
+ // ---------------------------------------------------------------- a thing, said so a person knows it
+ 
++/// Whether a thing of this kind is drawn or set down to be bought, and is not what others go by.
++pub(super) fn is_bought(kind: Kind) -> bool {
++    !matches!(kind, Kind::Job | Kind::Type | Kind::System | Kind::Material | Kind::Condition | Kind::Storey | Kind::Drawing | Kind::RoomLine | Kind::Prior | Kind::Bid | Kind::Roof)
++}
++
+ /// One cost line of the estimate as a row says it: how much of it is bought and what it comes to.
+ #[derive(Clone, Debug)]
+ pub(super) struct Priced {
+@@ -234,7 +239,7 @@ impl Reading {
+     pub(super) fn thing(&self, t: &Thing, path: &str) -> (String, Vec<String>) {
+         let mut said: Vec<String> = self.is.get(path).filter(|s| !s.is_empty()).cloned().into_iter().collect();
+         let lines: &[Priced] = self.lines.get(path).map(Vec::as_slice).unwrap_or_default();
+-        let bought = !matches!(t.kind, Kind::Job | Kind::Type | Kind::System | Kind::Material | Kind::Condition | Kind::Storey | Kind::Drawing | Kind::RoomLine | Kind::Prior | Kind::Bid | Kind::Roof);
++        let bought = is_bought(t.kind);
+         if self.allowed.contains(path) {
+             said.push("priced by its allowance".into());
+         } else if lines.is_empty() && bought {
+diff --git a/crates/world/src/copyback/sent.rs b/crates/world/src/copyback/sent.rs
+new file mode 100644
+index 0000000..5b071f9
+--- /dev/null
++++ b/crates/world/src/copyback/sent.rs
+@@ -0,0 +1,386 @@
++//! What a copy carries (contract 499Y, call 499): the takeoff, and none of the builder's costs, overhead, profit or price
++//! unless the builder says so, and never another party's prices or bids. What is kept back is Unknown in the copy, its
++//! source saying the builder kept it. `Kept::from` is the one place that says what stays: the copy is made by it, and when
++//! the copy comes back the job is read through it again, so that what was kept back is no change on either side.
++
++use super::*;
++use crate::check::{plain_name, same_name};
++use crate::crews::{CrewRates, K_CREW_RATES};
++use crate::tables::K_PRIOR;
++
++/// What of the builder's money goes with a copy. No choice sends another party's.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
++pub enum Sent {
++    /// The takeoff, with no costs and no markup.
++    Unpriced,
++    /// The builder's unit costs, labor rates and allowances too.
++    Costs,
++    /// Those, and overhead, profit and so the price.
++    Price,
++}
++
++impl Sent {
++    const ALL: [Sent; 3] = [Sent::Unpriced, Sent::Costs, Sent::Price];
++    fn mark(self) -> &'static str {
++        match self {
++            Sent::Unpriced => "unpriced",
++            Sent::Costs => "costs",
++            Sent::Price => "price",
++        }
++    }
++}
++
++/// Where a figure is from in a copy that does not carry it.
++pub const KEPT: &str = "kept by the builder";
++/// Where a figure is from that the job never had: what a kept one is on a thing the copy added, once in the job.
++const NO_PRICE: &str = "no price entered";
++/// What stands in a source for the name of another party.
++const ANOTHER: &str = "another party";
++/// Which value of the job's the mark is that says what the copy was sent with: one mark more on the job itself.
++const SENT_WITH: &str = "(sent with)";
++
++/// A copy made for a party, and what is said of what went with it.
++#[derive(Clone, Debug)]
++pub struct Copied {
++    pub text: String,
++    pub said: Vec<String>,
++}
++
++/// What a copy for one party leaves out.
++pub(super) struct Kept {
++    party: String,
++    sent: Sent,
++    /// Every other supplier with a price in the job and every other bidder, the longest name first.
++    others: Vec<String>,
++    rates: CrewRates,
++}
++
++/// A figure as a copy that does not carry it has it.
++fn kept(v: &Value) -> Value {
++    let mut v = v.clone();
++    (v["value"], v["status"], v["source"]) = (Value::Null, json!("Unknown"), json!(KEPT));
++    v
++}
++
++fn is_kept(v: &Value) -> bool {
++    is_val(v) && v["value"].is_null() && v["source"] == KEPT
++}
++
++impl Kept {
++    pub(super) fn from(things: &Things, party: &str, sent: Sent) -> Kept {
++        let mut others: BTreeSet<String> = BTreeSet::new();
++        let mut rates = CrewRates::default();
++        for t in &things.list {
++            others.extend(t.body.get(K_SUPPLY).and_then(|s| s["quotes"].as_object()).into_iter().flatten().map(|(k, _)| k.clone()));
++            others.extend(t.body.get(K_BID).and_then(|b| b["from"].as_str()).map(str::to_string));
++            if let Some(r) = t.body.get(K_CREW_RATES).and_then(|r| serde_json::from_value(r.clone()).ok()) {
++                rates = r;
++            }
++        }
++        let mut others: Vec<String> = others.into_iter().filter(|o| !same_name(o, party) && !o.trim().is_empty()).collect();
++        others.sort_by_key(|o| std::cmp::Reverse(o.len()));
++        Kept { party: party.to_string(), sent, others, rates }
++    }
++    /// Whether a thing of the job stays whole: another party's bid, and an estimate made before, whoever made it.
++    pub(super) fn stays(&self, body: &Map<String, Value>) -> bool {
++        body.contains_key(K_PRIOR) || body.get(K_BID).is_some_and(|b| !same_name(b["from"].as_str().unwrap_or(""), &self.party))
++    }
++    /// Where another party's name stands in a text, as a word of its own in any capitals.
++    fn named(&self, text: &str) -> Option<(usize, usize)> {
++        let low = text.to_ascii_lowercase();
++        let edge = |c: Option<char>| c.is_none_or(|c| !c.is_alphanumeric());
++        let of = |name: &str| -> Vec<(usize, usize)> { low.match_indices(&name.to_ascii_lowercase()).map(|(at, s)| (at, at + s.len())).filter(|(a, b)| edge(text[..*a].chars().next_back()) && edge(text[*b..].chars().next())).collect() };
++        // A name that is part of the party's own ("Cedar" in "Cedar Yard") is the party's where it stands in it.
++        let own = of(&self.party);
++        self.others.iter().flat_map(|o| of(o)).filter(|(a, b)| !own.iter().any(|(x, y)| x <= a && b <= y)).min()
++    }
++    fn cost(&self, v: &mut Value) {
++        // A price the builder took from another yard's list is that yard's (call 108), and is sent by no word.
++        let anothers = v["source"].as_str().is_some_and(|s| self.named(s).is_some());
++        if !v["value"].is_null() && (self.sent < Sent::Costs || anothers) {
++            *v = kept(v);
++        }
++    }
++    fn lines(&self, cost: &mut Value) {
++        for line in cost["lines"].as_array_mut().into_iter().flatten() {
++            // A labor line its crew's rate prices has a price, and it is the builder's.
++            let by_crew = line["unit_cost"]["value"].is_null() && self.sent < Sent::Costs && serde_json::from_value::<CostLine>(line.clone()).is_ok_and(|l| self.rates.price_for(&l).is_some());
++            if let Some(v) = line.get_mut("unit_cost") {
++                if by_crew { *v = kept(v) } else { self.cost(v) }
++            }
++        }
++    }
++    /// A thing's values as the copy has them.
++    pub(super) fn from_body(&self, body: &mut Map<String, Value>) {
++        if let Some(c) = body.get_mut(K_COST) {
++            self.lines(c);
++        }
++        if let Some(c) = body.get_mut(K_RECIPE).and_then(|r| r.get_mut("cost")) {
++            self.lines(c);
++        }
++        if let Some(v) = body.get_mut(K_ALLOWANCE).and_then(|a| a.get_mut("rate")) {
++            self.cost(v);
++        }
++        for (_, v) in body.get_mut(K_CREW_RATES).and_then(Value::as_object_mut).into_iter().flatten() {
++            self.cost(v);
++        }
++        if let Some(supply) = body.get_mut(K_SUPPLY).and_then(Value::as_object_mut) {
++            if let Some(v) = supply.get_mut("price") {
++                self.cost(v);
++            }
++            if let Some(quotes) = supply.get_mut("quotes").and_then(Value::as_object_mut) {
++                let theirs: Vec<String> = quotes.keys().filter(|k| !same_name(k, &self.party)).cloned().collect();
++                theirs.iter().for_each(|k| { quotes.remove(k); });
++                if quotes.is_empty() {
++                    supply.remove("quotes");
++                }
++            }
++        }
++        if self.sent < Sent::Price {
++            for (_, v) in body.get_mut(K_MARKUP).and_then(Value::as_object_mut).into_iter().flatten() {
++                if !v["value"].is_null() {
++                    *v = kept(v);
++                }
++            }
++        }
++        // A day a figure was checked is kept with what it read.
++        if let Some(days) = body.get_mut(K_MEASURED_ON).and_then(Value::as_object_mut) {
++            let dollars: Vec<String> = days.iter().filter(|(name, t)| self.sent < Sent::Costs && t["value"].as_str().is_some_and(|v| v.contains('$')) || self.sent < Sent::Price && matches!(name.as_str(), "overhead" | "profit")).map(|(name, _)| name.clone()).collect();
++            dollars.iter().for_each(|k| { days.remove(k); });
++            if days.is_empty() {
++                body.remove(K_MEASURED_ON);
++            }
++        }
++        if !self.others.is_empty() {
++            body.values_mut().for_each(|v| self.unnamed(v));
++        }
++    }
++    /// Another party's name taken out of every source.
++    fn unnamed(&self, v: &mut Value) {
++        match v {
++            Value::Object(m) => {
++                for (k, x) in m.iter_mut() {
++                    match x {
++                        Value::String(s) if k == "source" => {
++                            let (mut out, mut rest) = (String::new(), s.as_str());
++                            while let Some((a, b)) = self.named(rest) {
++                                out.push_str(&rest[..a]);
++                                out.push_str(ANOTHER);
++                                rest = &rest[b..];
++                            }
++                            if !out.is_empty() {
++                                out.push_str(rest);
++                                *s = out;
++                            }
++                        }
++                        x => self.unnamed(x),
++                    }
++                }
++            }
++            Value::Array(a) => a.iter_mut().for_each(|x| self.unnamed(x)),
++            _ => {}
++        }
++    }
++    /// The job's things as this copy was given them.
++    pub(super) fn things(&self, job: &Things) -> Things {
++        let list: Vec<Thing> = job.list.iter().filter(|t| !self.stays(&t.body)).map(|t| {
++            let mut t = t.clone();
++            self.from_body(&mut t.body);
++            t
++        }).collect();
++        Things { at: list.iter().enumerate().map(|(i, t)| (t.path.clone(), i)).collect(), list, shapes: job.shapes.clone(), rules: job.rules.clone() }
++    }
++}
++
++/// The text of a copy of the job for a party, with what of the builder's money goes with it, and what is said of it. The
++/// job is not changed.
++pub fn copy_sent(job: &mut Job, party: &str, sent: Sent) -> Result<Copied, String> {
++    let party = the_party(party)?;
++    let things = things_of(job)?;
++    let what_stays = Kept::from(&things, &party, sent);
++    let mut doc = doc_of(job)?;
++    let gone: HashSet<&str> = things.list.iter().filter(|t| what_stays.stays(&t.body)).map(|t| t.path.as_str()).collect();
++    if let Some(data) = doc["data"].as_array_mut() {
++        data.retain(|d| !gone.contains(d["path"].as_str().unwrap_or("")));
++        for d in data {
++            if let Some(kids) = d.get_mut("children").and_then(Value::as_object_mut) {
++                let left: Map<String, Value> = kids.iter().filter(|(_, p)| !gone.contains(p.as_str().unwrap_or(""))).map(|(n, p)| (n.clone(), p.clone())).collect();
++                *kids = left;
++            }
++            if let Some(body) = d.get_mut("attributes").and_then(Value::as_object_mut) {
++                what_stays.from_body(body);
++            }
++        }
++    }
++    // Read as any job file is, so that every figure worked out from a price is worked out again without it.
++    let mut copy = file::load(&doc.to_string())?.0;
++    let mut from = where_from(job, party.clone(), &mut copy)?;
++    let root = top_of(&things).ok_or("the job does not read")?;
++    from.as_it_was.entry(root).or_default().push_str(&format!("{}{}", way_mark(&vec![SENT_WITH.to_string()]), value_mark(sent.mark())));
++    copy.header.extra.insert(COPIED_FROM.into(), serde_json::to_value(from).map_err(|e| e.to_string())?);
++    let text = file::save(&mut copy);
++    Ok(Copied { text, said: said_of(&things, &party, sent) })
++}
++
++/// The job itself, among its things.
++pub(super) fn top_of(things: &Things) -> Option<String> {
++    things.list.iter().find(|t| t.kind == Kind::Job).map(|t| t.path.clone())
++}
++
++/// What went and what did not, in the lines `copy` gives.
++fn said_of(things: &Things, party: &str, sent: Sent) -> Vec<String> {
++    let so_many = view::so_many;
++    let drawn = things.list.iter().filter(|t| said::is_bought(t.kind)).count();
++    let lines: usize = things.list.iter().filter_map(|t| t.body.get(K_COST)?["lines"].as_array().map(Vec::len)).sum();
++    let own = |key: &str| things.list.iter().filter(|t| match t.body.get(key) {
++        Some(v) if key == K_BID => same_name(v["from"].as_str().unwrap_or(""), party),
++        Some(v) => v["quotes"].as_object().is_some_and(|q| q.iter().any(|(k, v)| same_name(k, party) && !v["value"].is_null())),
++        None => false,
++    }).count();
++    let mut went = vec![format!("{} and {}, with sizes and quantities", so_many(drawn, "thing"), so_many(lines, "line"))];
++    match sent {
++        Sent::Unpriced => {}
++        Sent::Costs => went.push("unit costs and labor rates".into()),
++        Sent::Price => went.push("unit costs and labor rates; overhead, profit and the price".into()),
++    }
++    let theirs: Vec<String> = [(own(K_SUPPLY), "price"), (own(K_BID), "bid")].into_iter().filter(|(n, _)| *n > 0).map(|(n, what)| so_many(n, what)).collect();
++    if !theirs.is_empty() {
++        went.push(format!("{} of {party}'s", theirs.join(" and ")));
++    }
++    let mut not = match sent {
++        Sent::Unpriced => "no costs, no markup, no other party's prices",
++        Sent::Costs => "no markup, no other party's prices",
++        Sent::Price => "no other party's prices",
++    }.to_string();
++    if things.list.iter().any(|t| t.body.contains_key(K_PRIOR)) {
++        not.push_str(", no earlier estimate");
++    }
++    // A cost that is another yard's price stays though costs were asked for, and the copy's sums are short by it.
++    if sent >= Sent::Costs {
++        let what_stays = Kept::from(things, party, sent);
++        let short: usize = things.list.iter().map(|t| {
++            let mut b = t.body.clone();
++            b.remove(K_MARKUP);
++            what_stays.from_body(&mut b);
++            how_many_kept(&Value::Object(b))
++        }).sum();
++        if short > 0 {
++            not.push_str(&format!("; {} of yours {} another yard's price: not sent, and its sums leave {} out", so_many(short, "cost"), if short == 1 { "is" } else { "are" }, if short == 1 { "it" } else { "them" }));
++        }
++    }
++    let mut out = vec![format!("  it has {}", went.join("; ")), format!("  it has {not}")];
++    if sent == Sent::Unpriced {
++        out.push("  to send more: --with costs, or --with price".into());
++    }
++    out
++}
++
++fn how_many_kept(v: &Value) -> usize {
++    match v {
++        v if is_kept(v) => 1,
++        Value::Object(m) => m.values().map(how_many_kept).sum(),
++        Value::Array(a) => a.iter().map(how_many_kept).sum(),
++        _ => 0,
++    }
++}
++
++// ---------------------------------------------------------------- when it comes back
++
++impl Base {
++    /// What the copy was sent with; None for one made before a copy said, which has everything in it.
++    pub(super) fn sent(&self, root: &str) -> Option<Sent> {
++        let mark = self.0.get(root)?.get(&way_mark(&vec![SENT_WITH.to_string()]))?;
++        Sent::ALL.into_iter().find(|s| value_mark(s.mark()) == *mark)
++    }
++    /// Whether the figure at this place was kept back when the copy was made: `v` is what either side has there now.
++    pub(super) fn kept_back(&self, path: &str, way: &Way, v: &Value) -> bool {
++        is_val(v) && self.0.get(path).and_then(|m| m.get(&way_mark(way))) == Some(&value_mark(&kept(v).to_string()))
++    }
++}
++
++/// A value of the copy's as the job is to take it: wherever in it the copy still has just what it was sent (`copy` the
++/// same as `sent`), the job's own (`job`) stands, a price kept back and a source that named another party alike.
++pub(super) fn job_stands(out: &Value, copy: &Value, sent: Option<&Value>, job: Option<&Value>) -> Value {
++    let (Some(sent), Some(job)) = (sent, job) else { return never_kept(out) };
++    if sent == job {
++        return never_kept(out);
++    }
++    if copy == sent {
++        return job.clone();
++    }
++    let at = |v: &Value, k: &str| parts(v).and_then(|p| p.into_iter().find(|(q, _)| q == k).map(|(_, x)| x.clone()));
++    match (out, parts(out)) {
++        (Value::Object(m), Some(_)) => Value::Object(m.iter().map(|(k, x)| {
++            let theirs = at(copy, k).unwrap_or(Value::Null);
++            (k.clone(), job_stands(x, &theirs, at(sent, k).as_ref(), at(job, k).as_ref()))
++        }).collect()),
++        (Value::Array(_), Some(lines)) => Value::Array(lines.into_iter().map(|(k, x)| job_stands(x, &at(copy, &k).unwrap_or(Value::Null), at(sent, &k).as_ref(), at(job, &k).as_ref())).collect()),
++        _ => never_kept(out),
++    }
++}
++
++/// A figure kept back on what the job has no such figure for is one never entered.
++fn never_kept(v: &Value) -> Value {
++    match v {
++        v if is_kept(v) => {
++            let mut v = v.clone();
++            v["source"] = json!(NO_PRICE);
++            v
++        }
++        Value::Object(m) => Value::Object(m.iter().map(|(k, x)| (k.clone(), never_kept(x))).collect()),
++        Value::Array(a) => Value::Array(a.iter().map(never_kept).collect()),
++        other => other.clone(),
++    }
++}
++
++/// What the job itself prices a cost line at, in words: its own unit cost, its crew's rate or its material's price. None
++/// where it has none. `on`: the thing the line is on.
++pub(super) fn figure_on_line(job: &Things, on: &Thing, line: &Value) -> Option<String> {
++    let line: CostLine = serde_json::from_value(line.clone()).ok()?;
++    let said = |v: &Val<f64>| v.value.map(|x| format!("${}{}", view::rate(x), v.unit.trim_start_matches('$')));
++    let made_of = if line.of_material { on.body.get(K_MATERIAL).and_then(|m| m["value"].as_str()).map(str::to_string) } else { line.made_of.clone() };
++    if let Some(name) = &made_of {
++        let supply = job.list.iter().find(|t| t.body.contains_key(K_SUPPLY) && plain_name(&t.name) == plain_name(name))?.body.get(K_SUPPLY)?;
++        return said(&serde_json::from_value(supply["price"].clone()).ok()?).map(|p| format!("its material's {p}"));
++    }
++    said(&line.unit_cost).or_else(|| {
++        let rates: CrewRates = job.list.iter().find_map(|t| serde_json::from_value(t.body.get(K_CREW_RATES)?.clone()).ok())?;
++        said(&rates.price_for(&line)?).map(|p| format!("the crew's {p}"))
++    })
++}
++
++/// A party's own price for a material, as a copy has it: the quote under its name, or the price it typed where the
++/// builder's was kept back. None where it gave none, and None too where the job has it already.
++pub(super) struct OwnPrice {
++    pub(super) price: Value,
++    /// The job's quote of that party's, if it has one, and whether the job was given it since by somebody else than this copy.
++    pub(super) had: Option<Value>,
++    pub(super) both: bool,
++}
++
++/// Whether a value of a material's is what `own_price` speaks for.
++pub(super) fn is_own_price(way: &Way, copy: &Map<String, Value>, party: &str, unpriced: bool) -> bool {
++    let quoted = |k: &String| same_name(k, party);
++    match way.as_slice() {
++        [s, p] if s == K_SUPPLY && p == "price" => unpriced,
++        [s, q, k] if s == K_SUPPLY && q == "quotes" => quoted(k) && at_way(copy, way).is_some(),
++        [s, q] if s == K_SUPPLY && q == "quotes" => at_way(copy, way).and_then(Value::as_object).is_some_and(|m| m.keys().all(quoted)),
++        _ => false,
++    }
++}
++
++pub(super) fn own_price(base: &Base, copy: &Thing, job: &Thing, sent: &Map<String, Value>, party: &str, unpriced: bool) -> Option<OwnPrice> {
++    let quote_in = |b: &Map<String, Value>| b.get(K_SUPPLY).and_then(|s| s["quotes"].as_object()?.iter().find(|(k, _)| same_name(k, party)).map(|(k, v)| (k.clone(), v.clone())));
++    let way = |k: &str| -> Way { vec![K_SUPPLY.into(), "quotes".into(), k.into()] };
++    let (quote, had) = (quote_in(&copy.body), quote_in(&job.body));
++    let new_quote = quote.as_ref().filter(|(k, v)| !v["value"].is_null() && base.differs(&copy.path, &way(k), Some(v), None)).map(|(_, v)| v.clone());
++    let price: Way = vec![K_SUPPLY.into(), "price".into()];
++    let typed = at_way(&copy.body, &price).filter(|v| unpriced && !v["value"].is_null() && base.differs(&copy.path, &price, Some(v), None) && quote.is_none_or(|(_, q)| q["value"] != v["value"]));
++    let own = new_quote.or_else(|| typed.cloned())?;
++    let had = had.map(|(k, v)| (base.differs(&job.path, &way(&k), quote_in(sent).as_ref().map(|q| &q.1), Some(&v)), v));
++    if had.as_ref().is_some_and(|(_, h)| agree(h, &own)) {
++        return None;
++    }
++    let from_here = |v: &Value| v["source"].as_str().is_some_and(|s| s.ends_with(&taken_by(party)));
++    Some(OwnPrice { price: own, both: had.as_ref().is_some_and(|(since, h)| *since && !from_here(h)), had: had.map(|(_, h)| h) })
++}
+diff --git a/crates/world/tests/call499y.rs b/crates/world/tests/call499y.rs
+new file mode 100644
+index 0000000..7c14552
+--- /dev/null
++++ b/crates/world/tests/call499y.rs
+@@ -0,0 +1,433 @@
++//! Contract 499Y: what a copy carries. A copy made for a party has everything drawn and counted, and none of the builder's
++//! costs, overhead, profit or price, and no other party's prices or bids, unless the builder says so. The figures are
++//! worked by hand in demos/copycarries.md; every name and dollar is made up.
++
++use buildos_world::copyback::{compare, copied_from, copy_for, copy_sent, take, Sent, Which};
++use buildos_world::editing as ed;
++use buildos_world::file::{load, save};
++use buildos_world::pricelist::set_price;
++use buildos_world::value::Status;
++use buildos_world::*;
++
++const K: ed::Entered = ed::Entered { status: Status::Known, source: "made-up plan" };
++const BOARD: &str = "Gypsum board";
++const SIDING: &str = "Lap siding";
++const HANG: &str = "Hang board";
++const WRAP: &str = "House wrap";
++const ME: &str = "Cedar Yard";
++
++struct House {
++    job: Job,
++    /// 10 ft by 8 ft, 80 SF. Board made of "Board 1/2 in" at $1.37: $109.60. Siding with 10 % waste, 88 SF at $4.17: $366.96.
++    /// Hanging it, 80 SF at 40 SF/hr, 2 hr at the crew's $61.50: $123.00. House wrap, not priced.
++    wall: String,
++    /// 5 ft by 8 ft, 40 SF under an allowance of $27.50/SF: $1,100.00.
++    other: String,
++    board: String,
++}
++
++/// Job cost 109.60 + 366.96 + 123.00 + 1,100.00 = $1,699.56.
++const COST: f64 = 1699.56;
++
++fn set(job: &mut Job, path: &str, field: &str, on: Option<&str>, value: &str, source: &str) {
++    job.set_on_line(path, field, on, Some(value), Status::Known, source).unwrap();
++    job.derive();
++}
++
++fn quote(job: &mut Job, whose: &str, price: &str) {
++    set_price(job, "Board 1/2 in", Some(whose), Some(price), ed::Entered { status: Status::Known, source: &format!("{whose}, by phone") }).unwrap();
++}
++
++fn bid(job: &mut Job, from: &str, total: f64) -> String {
++    let root = "job-0001".to_string();
++    let path = job.add(&root, Kind::Bid, &format!("{from}, Division 9")).unwrap();
++    let text = format!(r#"{{"from":"{from}","scope":{{"division":9}},"status":"Submitted","total":{{"value":{total},"unit":"$","status":"Known","source":"{from}, their bid"}},"sheet":"bid.csv"}}"#);
++    job.put(&path, serde_json::from_str::<Bid>(&text).unwrap()).unwrap();
++    path
++}
++
++fn house_at(board: &str, siding: &str, crew: &str, allowance: &str, overhead: &str, profit: &str) -> House {
++    let mut job = Job::new("Copy carries (not a real job)", "test", "2026-12-26T00:00:00Z");
++    let ground = ed::storey(&mut job, "ground", "0 ft", "8 ft", K).unwrap();
++    let w6 = ed::wall_type(&mut job, "wall 6 in", "6 in", K).unwrap();
++    let wall = ed::walls(&mut job, &ground, &w6, &[[0.0, 0.0], [10.0, 0.0]], false, ed::Top::Height("8 ft"), K).unwrap().remove(0);
++    let other = ed::walls(&mut job, &ground, &w6, &[[0.0, 20.0], [5.0, 20.0]], false, ed::Top::Height("8 ft"), K).unwrap().remove(0);
++    let stock = job.add_material("Board 1/2 in", "SF").unwrap();
++    set(&mut job, &stock, "price", None, board, "the builder's book");
++    for (what, class) in [(BOARD, Some(Class::Material)), (SIDING, Some(Class::Material)), (HANG, None), (WRAP, Some(Class::Material))] {
++        job.add_line(&wall, what, "face_area", class, false).unwrap();
++        job.set_division(&wall, Some(what), Division::Finishes).unwrap();
++    }
++    job.set_made_of(&wall, Some(BOARD), "Board 1/2 in").unwrap();
++    set(&mut job, &wall, "unit_cost", Some(SIDING), siding, "the builder's book");
++    set(&mut job, &wall, "waste", Some(SIDING), "10", "the crew");
++    set(&mut job, &wall, "order", Some(HANG), "40 SF/hr", "the crew");
++    job.set_class(&wall, Some(HANG), Class::Labor).unwrap();
++    job.set_crew_rate("9", Some(crew), Status::Known, "the builder's payroll").unwrap();
++    set(&mut job, &other, "allowance", None, allowance, "the builder's book");
++    let root = "job-0001".to_string();
++    set(&mut job, &root, "overhead", None, overhead, "the builder's book");
++    set(&mut job, &root, "profit", None, profit, "the builder's book");
++    House { job: again(&mut job), wall, other, board: stock }
++}
++
++fn house() -> House {
++    let mut h = house_at("1.37", "4.17", "61.5", "27.5", "11", "13");
++    quote(&mut h.job, "Ridgeback Supply", "1.29");
++    quote(&mut h.job, ME, "1.43");
++    bid(&mut h.job, "Bay Interiors", 913.25);
++    h.job = again(&mut h.job);
++    near(cost(&mut h.job), COST);
++    h
++}
++
++fn again(job: &mut Job) -> Job {
++    load(&save(job)).unwrap().0
++}
++
++fn sent(job: &mut Job, what: Sent) -> (String, Job) {
++    let c = copy_sent(job, ME, what).unwrap();
++    let copy = load(&c.text).unwrap().0;
++    (c.text, copy)
++}
++
++fn cost(job: &mut Job) -> Option<f64> {
++    view::estimate(job).job_cost.value
++}
++
++#[track_caller]
++fn near(a: Option<f64>, b: f64) {
++    assert!(a.is_some_and(|a| (a - b).abs() < 0.005), "{a:?}, wanted {b}");
++}
++
++#[track_caller]
++fn has(text: &str, all: &[&str]) {
++    for w in all {
++        assert!(text.contains(w), "not said: {w}\n{text}");
++    }
++}
++
++#[track_caller]
++fn never(text: &str, all: &[&str]) {
++    for w in all {
++        assert!(!text.contains(w), "there, and should not be: {w}");
++    }
++}
++
++fn attr(text: &str, path: &str, key: &str) -> serde_json::Value {
++    let doc: serde_json::Value = serde_json::from_str(text).unwrap();
++    doc["data"].as_array().unwrap().iter().find(|d| d["path"] == path).map(|d| d["attributes"][key].clone()).unwrap_or_default()
++}
++
++const OTHERS: [&str; 4] = ["Ridgeback", "Bay Interiors", "1.29", "913.25"];
++const COSTS: [&str; 5] = ["1.37", "4.17", "61.5", "27.5", "the builder's payroll"];
++
++#[test]
++fn an_unpriced_copy_has_the_takeoff_and_the_partys_own_prices_and_no_other_dollar() {
++    let mut h = house();
++    let was = save(&mut h.job);
++    let (text, mut copy) = sent(&mut h.job, Sent::Unpriced);
++    assert_eq!(save(&mut h.job), was, "making a copy changes nothing");
++    never(&text, &OTHERS);
++    never(&text, &COSTS);
++    never(&text, &["the builder's book"]);
++    has(&text, &["1.43", "Cedar Yard, by phone", "face_area", SIDING, HANG, WRAP, "Board 1/2 in", "40"]);
++    let root = "job-0001".to_string();
++    let marks = attr(&text, &root, "pl::markup");
++    for k in ["overhead", "profit"] {
++        assert_eq!((&marks[k]["value"], &marks[k]["status"], &marks[k]["source"]), (&serde_json::Value::Null, &"Unknown".into(), &"kept by the builder".into()), "{k}");
++    }
++    // A takeoff: every line there with its quantity, none with a figure; and it opens and saves as any job does.
++    let est = view::estimate(&mut copy);
++    assert_eq!((est.lines.len(), est.job_cost.value, est.price.value), (4, None, None));
++    let siding = est.lines.iter().find(|l| l.description == SIDING).unwrap();
++    near(siding.priced.value, 88.0);
++    has(&siding.amount.note, &["kept by the builder"]);
++    // What had no price in the job is not said to be kept.
++    assert!(est.lines.iter().find(|l| l.description == WRAP).unwrap().amount.note.contains("no price entered"));
++    // Hours are there and what an hour costs is not, and the line says who has it.
++    has(&est.lines.iter().find(|l| l.description == HANG).unwrap().amount.note, &["kept by the builder"]);
++    assert_eq!(save(&mut again(&mut copy)), text);
++}
++
++#[test]
++fn costs_and_price_go_only_when_said_and_another_partys_never() {
++    let mut h = house();
++    let (text, mut copy) = sent(&mut h.job, Sent::Costs);
++    never(&text, &OTHERS);
++    has(&text, &COSTS);
++    near(cost(&mut copy), COST);
++    let root = "job-0001".to_string();
++    assert_eq!(attr(&text, &root, "pl::markup")["overhead"]["value"], serde_json::Value::Null);
++    assert_eq!(view::estimate(&mut copy).price.value, None);
++    let (text, mut copy) = sent(&mut h.job, Sent::Price);
++    never(&text, &OTHERS);
++    has(&text, &COSTS);
++    // 1,699.56 x 1.11 x 1.13 = 2,131.76.
++    assert_eq!(attr(&text, &root, "pl::markup")["overhead"]["value"], 11.0);
++    near(view::estimate(&mut copy).price.value, 2131.76);
++}
++
++#[test]
++fn a_price_the_builder_took_from_another_yard_is_that_yards_and_stays_whatever_is_sent() {
++    let mut h = house();
++    // Call 108: the job had no price and takes Ridgeback's, so the builder's cost is Ridgeback's price.
++    let was = h.job.add_material("Trim board", "LF").unwrap();
++    set_price(&mut h.job, "Trim board", Some("Ridgeback Supply"), Some("3.19"), K).unwrap();
++    for what in [Sent::Unpriced, Sent::Costs, Sent::Price] {
++        let (text, _) = sent(&mut h.job, what);
++        never(&text, &["3.19", "Ridgeback"]);
++        assert_eq!(attr(&text, &was, "pl::supply")["price"]["source"], "kept by the builder");
++    }
++}
++
++#[test]
++fn the_partys_own_bid_goes_and_an_earlier_estimate_does_not() {
++    let mut h = house();
++    let mine = bid(&mut h.job, "cedar yard", 455.75);
++    let rows: Vec<Vec<String>> = [["Description", "Amount"], ["Old framing", "8117.33"]].iter().map(|r| r.iter().map(|c| c.to_string()).collect()).collect();
++    tables::prior_in(&mut h.job, "the 2024 estimate", &rows, None, K).unwrap();
++    for what in [Sent::Unpriced, Sent::Price] {
++        let (text, mut copy) = sent(&mut h.job, what);
++        never(&text, &["8117.33", "Old framing", "the 2024 estimate", "913.25"]);
++        has(&text, &["455.75"]);
++        assert!(copy.find(&mine).is_some());
++        assert!(compare(&mut h.job, &mut copy).unwrap().changes.is_empty());
++    }
++}
++
++#[test]
++fn the_marks_say_nothing_of_a_price_kept() {
++    // Two jobs alike but for their dollars and another yard's: what a copy says of how the job was is the same for both.
++    let marks = |h: &mut House| copied_from(&sent(&mut h.job, Sent::Unpriced).1).unwrap().unwrap().as_it_was;
++    let (mut a, mut b) = (house_at("1.37", "4.17", "61.5", "27.5", "11", "13"), house_at("2.5", "6", "48", "30", "8", "9"));
++    quote(&mut a.job, "Ridgeback Supply", "1.29");
++    bid(&mut a.job, "Bay Interiors", 913.25);
++    assert_eq!(marks(&mut a), marks(&mut b));
++}
++
++#[test]
++fn what_is_said_of_what_went() {
++    let mut h = house();
++    let said = |h: &mut House, what| copy_sent(&mut h.job, ME, what).unwrap().said.join("\n");
++    // Two walls, four lines.
++    let text = said(&mut h, Sent::Unpriced);
++    has(&text, &["2 things and 4 lines", "1 price of Cedar Yard's", "no costs, no markup, no other party's prices", "--with costs"]);
++    assert!(text.lines().count() <= 3, "{text}");
++    let text = said(&mut h, Sent::Costs);
++    has(&text, &["unit costs and labor rates", "no markup, no other party's prices"]);
++    never(&text, &["no costs"]);
++    let text = said(&mut h, Sent::Price);
++    has(&text, &["overhead, profit and the price", "no other party's prices"]);
++    never(&text, &["no costs", "no markup"]);
++    never(&text, &["Ridgeback", "Bay"]);
++}
++
++#[test]
++fn an_untouched_copy_changes_nothing_whatever_it_carried() {
++    let mut h = house();
++    let was = save(&mut h.job);
++    for what in [Sent::Unpriced, Sent::Costs, Sent::Price] {
++        let (_, mut copy) = sent(&mut h.job, what);
++        let list = compare(&mut h.job, &mut copy).unwrap();
++        assert!(list.changes.is_empty(), "{:?}", list.lines());
++        near(list.job_cost_all.0, COST);
++        assert!(take(&mut h.job, &mut copy, &Which::All).unwrap().taken.is_empty());
++        assert_eq!(save(&mut h.job), was);
++    }
++}
++
++#[test]
++fn what_the_party_changed_comes_back_and_every_kept_figure_stands() {
++    let mut h = house();
++    let (_, mut copy) = sent(&mut h.job, Sent::Unpriced);
++    set(&mut copy, &h.wall, "waste", Some(SIDING), "15", "the yard");
++    set(&mut copy, &h.wall, "order", Some(HANG), "50 SF/hr", "the yard");
++    let done = take(&mut h.job, &mut copy, &Which::All).unwrap();
++    assert!(done.left.is_empty(), "{:?}", done.lines());
++    let text = save(&mut h.job);
++    has(&text, &["1.37", "4.17", "61.5", "27.5", "1.29", "1.43", "913.25", "Ridgeback Supply, by phone"]);
++    never(&text, &["kept by the builder", "another party"]);
++    let siding = attr(&text, &h.wall, "pl::cost")["lines"].as_array().unwrap().iter().find(|l| l["description"] == SIDING).unwrap().clone();
++    assert_eq!((&siding["unit_cost"]["value"], &siding["unit_cost"]["source"], &siding["waste"]["value"]), (&4.17.into(), &"the builder's book".into(), &15.0.into()));
++}
++
++#[test]
++fn a_whole_line_come_back_keeps_the_builders_price_on_it() {
++    let mut h = house();
++    let (_, mut copy) = sent(&mut h.job, Sent::Unpriced);
++    // Another formula with a value it did not have: the line is taken whole.
++    copy.set_formula(&h.wall, Some(SIDING), "face_area * sides", &[("sides".into(), "2".into())], Status::Known, "the yard").unwrap();
++    let list = compare(&mut h.job, &mut copy).unwrap().lines().join("\n");
++    never(&list, &["unit cost", "kept by the builder"]);
++    has(&list, &["lines: 0 added, 0 removed, 1 changed, 0 both changed"]);
++    assert!(take(&mut h.job, &mut copy, &Which::All).unwrap().left.is_empty());
++    // 80 x 2 x 1.1 = 176 SF at $4.17 = $733.92, where it was $366.96.
++    near(cost(&mut h.job), COST - 366.96 + 733.92);
++    let text = save(&mut h.job);
++    never(&text, &["kept by the builder", "the builder's book, taken from"]);
++}
++
++#[test]
++fn a_price_typed_on_a_material_is_the_yards_quote_and_the_builders_stands() {
++    let mut h = house();
++    let (_, mut copy) = sent(&mut h.job, Sent::Unpriced);
++    set_price(&mut copy, "Board 1/2 in", None, Some("1.55"), ed::Entered { status: Status::Known, source: "our list" }).unwrap();
++    let list = compare(&mut h.job, &mut copy).unwrap();
++    let text = list.lines().join("\n");
++    assert_eq!(list.changes.len(), 1, "{text}");
++    has(&text, &["priced    Board 1/2 in", "Cedar Yard's price: $1.43/SF; in the copy $1.55/SF", "by Cedar Yard: our list", "0 changed, 0 both changed, 1 priced"]);
++    let done = take(&mut h.job, &mut copy, &Which::All).unwrap();
++    assert_eq!((done.taken.len(), done.left.len()), (1, 0), "{:?}", done.lines());
++    let supply = attr(&save(&mut h.job), &h.board, "pl::supply");
++    assert_eq!((&supply["price"]["value"], &supply["price"]["source"], &supply["quotes"][ME]["value"], &supply["quotes"]["Ridgeback Supply"]["value"]), (&1.37.into(), &"the builder's book".into(), &1.55.into(), &1.29.into()));
++    assert_eq!(supply["quotes"][ME]["source"], "our list, taken from the copy (Cedar Yard)");
++    near(cost(&mut h.job), COST);
++    assert!(compare(&mut h.job, &mut copy).unwrap().changes.is_empty(), "taken once");
++    // Priced again in the same copy, under its own name this time: the copy's quote takes the place of its earlier one.
++    set_price(&mut copy, "Board 1/2 in", Some(ME), Some("1.51"), K).unwrap();
++    assert!(take(&mut h.job, &mut copy, &Which::All).unwrap().left.is_empty());
++    assert_eq!(attr(&save(&mut h.job), &h.board, "pl::supply")["quotes"][ME]["value"], 1.51);
++}
++
++#[test]
++fn where_the_job_changed_the_yards_quote_since_neither_is_picked() {
++    let mut h = house();
++    let (_, mut copy) = sent(&mut h.job, Sent::Unpriced);
++    quote(&mut copy, ME, "1.55");
++    quote(&mut h.job, ME, "1.49");
++    let done = take(&mut h.job, &mut copy, &Which::All).unwrap();
++    assert_eq!((done.taken.len(), done.left.len()), (0, 1), "{:?}", done.lines());
++    has(&done.lines().join("\n"), &["both changed", "--use-copy"]);
++}
++
++#[test]
++fn a_material_with_no_price_in_the_job_takes_the_yards() {
++    let mut h = house();
++    h.job.add_material("Wrap roll", "SF").unwrap();
++    h.job.set_made_of(&h.wall, Some(WRAP), "Wrap roll").unwrap();
++    let (_, mut copy) = sent(&mut h.job, Sent::Unpriced);
++    set_price(&mut copy, "Wrap roll", None, Some("0.25"), ed::Entered { status: Status::Known, source: "our list" }).unwrap();
++    has(&compare(&mut h.job, &mut copy).unwrap().lines().join("\n"), &["priced    Wrap roll", "Cedar Yard's price: none; in the copy $0.25/SF"]);
++    let text = take(&mut h.job, &mut copy, &Which::All).unwrap().lines().join("\n");
++    has(&text, &["the job had no price for it and takes Cedar Yard's"]);
++    // 80 SF at $0.25 = $20.
++    near(cost(&mut h.job), COST + 20.0);
++}
++
++#[test]
++fn a_price_typed_on_a_line_never_goes_over_the_builders_without_his_word() {
++    let mut h = house();
++    let (_, mut copy) = sent(&mut h.job, Sent::Unpriced);
++    set(&mut copy, &h.wall, "unit_cost", Some(SIDING), "5.25", "our list");
++    set(&mut copy, &h.wall, "waste", Some(SIDING), "15", "the yard");
++    set(&mut copy, &h.wall, "unit_cost", Some(WRAP), "0.25", "our list");
++    set(&mut copy, &h.wall, "unit_cost", Some(HANG), "70", "our list");
++    let list = compare(&mut h.job, &mut copy).unwrap();
++    let text = list.lines().join("\n");
++    has(&text, &[
++        "line Lap siding, unit cost: $4.17/SF; in the copy $5.25/SF",
++        "line Lap siding, waste: 10 %; in the copy 15 %",
++        "line House wrap, unit cost: not priced; in the copy $0.25/SF",
++        "line Hang board, unit cost: the crew's $61.50/hr; in the copy $70.00/hr",
++        "the job's own price stands",
++        "by Cedar Yard: our list",
++        "3 priced",
++    ]);
++    // Taken: the waste, 80 x 1.15 = 92 SF at $4.17 = $383.64; and the wrap the job had no price for, $20.00.
++    let done = take(&mut h.job, &mut copy, &Which::All).unwrap();
++    let after = COST - 366.96 + 383.64 + 20.0;
++    near(cost(&mut h.job), after);
++    near(list.job_cost_all.0, after);
++    assert_eq!((done.taken.len(), done.left.len()), (2, 2), "{:?}", done.lines());
++    let row = format!("{}: {SIDING}, unit cost", h.wall);
++    has(&done.lines().join("\n"), &["the job's own price stands", &format!("--use-copy \"{row}\"")]);
++    // Named, it is still left; by the builder's word it is taken: 92 SF at $5.25 = $483.00.
++    assert!(take(&mut h.job, &mut copy, &Which::Only(vec![row.clone()])).unwrap().taken.is_empty());
++    take(&mut h.job, &mut copy, &Which::TheCopys(row)).unwrap();
++    near(cost(&mut h.job), after - 383.64 + 483.0);
++    assert_eq!(compare(&mut h.job, &mut copy).unwrap().changes.len(), 1, "only the hours are left to settle");
++}
++
++#[test]
++fn a_markup_or_an_allowance_typed_over_a_kept_one_is_left() {
++    let mut h = house();
++    let was = save(&mut h.job);
++    let (_, mut copy) = sent(&mut h.job, Sent::Unpriced);
++    let root = "job-0001".to_string();
++    set(&mut copy, &root, "overhead", None, "20", "a guess");
++    set(&mut copy, &h.other, "allowance", None, "35", "a guess");
++    let text = take(&mut h.job, &mut copy, &Which::All).unwrap().lines().join("\n");
++    has(&text, &["11 %; in the copy 20 %", "the job's own figure stands", "the job's own price stands"]);
++    assert_eq!(save(&mut h.job), was);
++}
++
++#[test]
++fn a_thing_added_in_an_unpriced_copy_comes_in_not_priced_and_is_not_said_to_be_kept() {
++    let mut h = house();
++    let (_, mut copy) = sent(&mut h.job, Sent::Unpriced);
++    ed::copy_by(&mut copy, &h.wall, 0.0, 5.0, K).unwrap();
++    let list = compare(&mut h.job, &mut copy).unwrap();
++    let text = list.lines().join("\n");
++    // Its board is the job's material and is priced by it, 80 SF at $1.37; its siding has no price of its own.
++    has(&text, &["Gypsum board: 80 SF, $109.60", "Lap siding: 88 SF, not priced", "1 added"]);
++    take(&mut h.job, &mut copy, &Which::All).unwrap();
++    let text = save(&mut h.job);
++    never(&text, &["kept by the builder"]);
++    // Its board $109.60, and its hours at the crew's rate $123.00.
++    near(cost(&mut h.job), COST + 109.60 + 123.0);
++}
++
++#[test]
++fn a_material_removed_in_the_copy_is_removed_and_not_said_to_be_changed_in_the_job() {
++    let mut h = house();
++    let loose = h.job.add_material("Old stock", "SF").unwrap();
++    set_price(&mut h.job, "Old stock", None, Some("9.99"), K).unwrap();
++    set_price(&mut h.job, "Old stock", Some("Ridgeback Supply"), Some("8.88"), K).unwrap();
++    for what in [Sent::Unpriced, Sent::Costs] {
++        let (_, mut copy) = sent(&mut h.job, what);
++        ed::remove(&mut copy, &loose).unwrap();
++        let text = compare(&mut h.job, &mut copy).unwrap().lines().join("\n");
++        has(&text, &["removed   Old stock", "0 added, 1 removed, 0 changed, 0 both changed"]);
++    }
++}
++
++#[test]
++fn another_yards_price_typed_in_the_copy_does_not_go_over_the_one_the_job_holds() {
++    let mut h = house();
++    let (_, mut copy) = sent(&mut h.job, Sent::Unpriced);
++    quote(&mut copy, "Ridgeback Supply", "0.99");
++    take(&mut h.job, &mut copy, &Which::All).unwrap();
++    assert_eq!(attr(&save(&mut h.job), &h.board, "pl::supply")["quotes"]["Ridgeback Supply"]["value"], 1.29);
++}
++
++#[test]
++fn a_source_that_names_another_party_goes_without_the_name_and_comes_back_with_it() {
++    let mut h = house();
++    set(&mut h.job, &h.wall, "waste", Some(SIDING), "12", "Ridgeback Supply says so");
++    let (text, mut copy) = sent(&mut h.job, Sent::Price);
++    never(&text, &["Ridgeback"]);
++    copy.set_formula(&h.wall, Some(SIDING), "face_area * sides", &[("sides".into(), "2".into())], Status::Known, "the yard").unwrap();
++    take(&mut h.job, &mut copy, &Which::All).unwrap();
++    has(&save(&mut h.job), &["\"Ridgeback Supply says so\""]);
++}
++
++#[test]
++fn an_old_copy_with_everything_in_it_is_compared_and_taken_as_it_was() {
++    let mut h = house();
++    let mut copy = load(&copy_for(&mut h.job, ME).unwrap()).unwrap().0;
++    near(cost(&mut copy), COST);
++    set(&mut copy, &h.wall, "unit_cost", Some(SIDING), "5", "our list");
++    set_price(&mut copy, "Board 1/2 in", None, Some("1.55"), K).unwrap();
++    let list = compare(&mut h.job, &mut copy).unwrap();
++    assert_eq!((list.changes.len(), list.count(copyback::Word::Changed)), (2, 2), "{:?}", list.lines());
++    assert!(take(&mut h.job, &mut copy, &Which::All).unwrap().left.is_empty());
++    // 88 x 5 = 440.00 and 80 x 1.55 = 124.00.
++    near(cost(&mut h.job), COST - 366.96 + 440.0 - 109.60 + 124.0);
++}
++
++#[test]
++fn a_copy_for_nobody_is_refused() {
++    let mut h = house();
++    assert!(copy_sent(&mut h.job, "  ", Sent::Unpriced).is_err());
++}
+diff --git a/demos/README.md b/demos/README.md
+index 127e30f..fe25c3a 100644
+--- a/demos/README.md
++++ b/demos/README.md
+@@ -99,6 +99,7 @@ demos/firm.sh              # a row is no surer than the thing it is on (call 469
+ demos/linesure.sh        # a line is no surer than the thing it is on, everywhere it is printed (call 482, contract 482E; demos/linesure.md): three lines marked alike on the estimate, its CSV and workbook, the PM's sheet, the yard's list and the bid request; the sample house's estimate the same but for its marks; a request says All Known or what to verify; rows of 0 left off and named under the list; "which way it faces"
+ demos/printing.sh        # every workbook written out prints (call 461 point 6, contract 461W; demos/printing.md): thirteen workbooks, each sheet's headings frozen and on every page, one page wide, the job's name and the page at the foot; printed by LibreOffice where it is on the machine, and every page read
+ demos/copyback.sh        # a copy of the job sent to another party and brought back (contract 379C; demos/copyback.md): who is working said in each source, what differs with the job cost of each, taken or left, both changed, one name on two things, a plain copy, what is not a copy of this job, and what it changed said line by line, by whom, with its clashes, and the copy's side of what both changed taken by its row (contract 499C)
++demos/copycarries.sh     # what a copy carries (contract 499Y; demos/copycarries.md): sent with no prices unless asked, what went and what did not said when it is made, costs and the price sent by --with, a kept price no change when it comes back, and a price the other party typed listed as theirs and never put over the job's own without a word
+ demos/samplejob.sh       # the sample whole house made the way a job is made (call 399; demos/samplejob.md): sixteen --assembled prices it from the starter's assemblies and a made-up list of three made-up yards and the estimator's own, every Material line made of a material of the price list, labor in hours, the yard's sheet in bought units, five typed prices back and pricing the job
+ demos/starterrows.sh     # the starter's rows a yard can quote (call 402, contract 402L; demos/starterrows.md): from an empty job, the starter's 43 assemblies; a framed floor with no Floor framing line; Interior partition, 2x6 for a wet wall; paint ordered by the gallon and weather barrier, underlayment and vapor barrier by the roll, whole ones, at a maker's coverage, Assumed and sourced; sixteen unmoved
+ demos/unitprice.sh       # a price on the yard's sheet says per what (call 410, contract 410Y; demos/unitprice.md): the column headed "Unit price"; a row's total typed for its price is taken and said; a price ten times the one it replaces, or a tenth of it, is said; a list headed "Price" lands the same; the profit row says what it is on
+diff --git a/demos/copyback.sh b/demos/copyback.sh
+index 50752eb..853bd53 100755
+--- a/demos/copyback.sh
++++ b/demos/copyback.sh
+@@ -59,7 +59,7 @@ is "job cost, by hand 256 + 1,450 + 95" "$(cost house.json)" '~$1,801.00'
+ cp house.json asitwas.json
+ 
+ echo; echo "== 1. The plumber's copy =="
+-OUT="$("$P" copy house.json plumber.json --for "Reyes Plumbing")"
++OUT="$("$P" copy house.json plumber.json --for "Reyes Plumbing" --with price)"
+ says "a copy for Reyes Plumbing" "$OUT"
+ cmp -s house.json asitwas.json || fail "making a copy changed the job"
+ "$P" check plumber.json >/dev/null || fail "the copy does not check"
+@@ -179,7 +179,7 @@ echo "-- a line taken off, one added, a run added, overhead"
+ cp asitwas.json house.json
+ refused '--for "<party>"' "$P" copy house.json forgot.json
+ [ ! -e forgot.json ] || fail "a copy for nobody was written"
+-"$P" copy house.json sub.json --for "Reyes Plumbing" >/dev/null
++"$P" copy house.json sub.json --for "Reyes Plumbing" --with price >/dev/null
+ "$P" remove-line sub.json "$W5" "Partition framing" >/dev/null
+ "$P" line sub.json "$W5" "Blocking" face_area --cost-type material --division 6 >/dev/null
+ NEW="$("$P" run sub.json level-0002 pipe type-0004 --points "2,4 12,4" --height "1 ft" --system system-0005 "${K[@]}" | grep -o 'pipe-[0-9]*')"
+@@ -249,7 +249,7 @@ BOARD="Gypsum board, both sides"
+ "$P" material sample.json "Tile flooring" SF >/dev/null
+ "$P" set sample.json "Tile flooring" price 9 "${M[@]}" >/dev/null
+ "$P" set sample.json wall-0017 made_of "Gypsum board 1/2 in" --line "$BOARD" >/dev/null
+-"$P" copy sample.json owner.json --for "Pat Owner" >/dev/null
++"$P" copy sample.json owner.json --for "Pat Owner" --with price >/dev/null
+ "$P" copy sample.json reyes.json --for "Reyes Plumbing" >/dev/null
+ "$P" set owner.json wall-0017 made_of "Tile flooring" --line "$BOARD" >/dev/null
+ "$P" move reyes.json pipe-0246 --by "0,0.5" "${K[@]}" >/dev/null
+diff --git a/demos/copycarries.md b/demos/copycarries.md
+new file mode 100644
+index 0000000..3802bdc
+--- /dev/null
++++ b/demos/copycarries.md
+@@ -0,0 +1,63 @@
++# demos/copycarries.sh: what a copy carries (contract 499Y)
++
++Everything is made up. The program is driven at the command line from an empty job.
++
++## The job, and its price by hand
++
++One wall, 10 ft by 8 ft: 80 SF. The builder's crew hangs board at 40 SF an hour.
++
++| line | how much | the builder's price | comes to |
++|---|---|---|---|
++| Board, made of Board 1/2 in | 80 SF | $1.37 | $109.60 |
++| Sheathing, made of OSB 7/16 in | 80 SF | $0.87 | $69.60 |
++| Lap siding, 10 % waste | 88 SF | $4.17, on the line | $366.96 |
++| Hang board | 80 / 40 = 2 hr | $61.50, the crew's | $123.00 |
++| **job cost** | | | **$669.16** |
++
++Overhead 11 %: $73.61, and with it $742.77; profit 13 % of that: $96.56. The price is **$839.33**.
++
++Board 1/2 in is quoted by two yards: Ridgeback Supply $1.29, Cedar Yard $1.43. Bay Interiors bid $913.25 on Division 9.
++
++## 1. The copy for Cedar Yard
++
++`buildos copy job.json yard.json --for "Cedar Yard"` says what went and what did not. Searched as plain text, `yard.json` has:
++
++| in it | not in it |
++|---|---|
++| 1.43, Cedar Yard's own price | Ridgeback, 1.29 |
++| the four lines, their formulas, 40 SF/hr, 10 % waste | Bay Interiors, 913.25 |
++| | 1.37, 0.87, 4.17, 61.5, and where they are from |
++| | an overhead or a profit: both Unknown, kept by the builder |
++
++The job's own file is as it was, to the byte. The copy reads as a takeoff: 80, 80 and 88 SF and 2 hr, no job cost and no price.
++
++**Untouched and brought back:** 0 of everything, and after `take --all` the job's bytes are as they were.
++
++## 2. Cedar Yard works on it
++
++* the sheathing goes on both sides: `face_area * 2`, 160 SF;
++* the board line is priced at $1.55, "our list". The line is made of Board 1/2 in, so it is that material's price.
++
++`compare` lists those two and nothing else. `take --all`:
++
++| | |
++|---|---|
++| Sheathing, 160 SF at the builder's $0.87 | $139.20, where it was $69.60 |
++| Board, still at the builder's $1.37 | $109.60 |
++| **job cost** | 669.16 + 69.60 = **$738.76** |
++| Cedar Yard's quote on the list | $1.55, where it was $1.43 |
++| Ridgeback's quote, the bid, the overhead and the profit | as they were |
++
++The price: overhead $81.26, and with it $820.02; profit $106.60: $926.62.
++
++**A price on a line that has the builder's own** (the siding at $3.95) is listed as Cedar Yard's and is left: the job's own price
++stands until `--use-copy` says otherwise. Then 88 × 3.95 = $347.60, and the job cost is 738.76 − 366.96 + 347.60 = $719.40.
++
++## 3. When the builder sends more
++
++| | in it | not in it |
++|---|---|---|
++| `--with costs` | 1.37, 0.87, 4.17, 61.5; job cost $669.16 | overhead, profit, price; Ridgeback, 1.29, Bay Interiors, 913.25 |
++| `--with price` | those, 11 %, 13 %; the price $839.33 | Ridgeback, 1.29, Bay Interiors, 913.25 |
++
++`--with quotes` is refused: no word sends another party's prices.
+diff --git a/demos/copycarries.sh b/demos/copycarries.sh
+new file mode 100755
+index 0000000..f4a4ebe
+--- /dev/null
++++ b/demos/copycarries.sh
+@@ -0,0 +1,145 @@
++#!/usr/bin/env bash
++# What a copy of the job carries when it is sent (contract 499Y; the figures are worked by hand in demos/copycarries.md):
++# the takeoff and the party's own prices, and no costs, markup or other party's prices unless the builder says so.
++# Made up from end to end. Run from the repository root:  demos/copycarries.sh
++set -euo pipefail
++cd "$(dirname "$0")/.."
++if [ -n "${BUILDOS_BIN:-}" ]; then echo "using the program in $BUILDOS_BIN, not building"; else cargo build --quiet -p buildos; fi
++P="${BUILDOS_BIN:-$PWD/target/debug}/buildos"
++T="$(mktemp -d)"
++trap 'rm -rf "$T"' EXIT
++export BUILDOS_ME="$T/me.txt"     # the name kept for this run, not the one of whoever runs it
++cd "$T"
++B=(--status Known --source "the builder's book")
++fail() { echo "FAIL: $*"; exit 1; }
++says() { grep -qF -- "$1" <<<"$2" || { echo "$2"; fail "not said: $1"; }; echo "    $1"; }
++never() { ! grep -qF -- "$1" <<<"$2" || { echo "$2"; fail "said, and should not be: $1"; }; }
++is() { [ "$2" = "$3" ] || fail "$1: got $2, wanted $3"; printf '    %-46s %s\n' "$1" "$2"; }
++cost() { "$P" estimate "$1" | awk '/^  Job cost/ {print $3}'; }
++in_it() { local f="$1" w; shift; for w in "$@"; do grep -qF -- "$w" "$f" || fail "$f does not hold: $w"; echo "    in $f: $w"; done; }
++not_in_it() { local f="$1" w; shift; for w in "$@"; do ! grep -qF -- "$w" "$f" || fail "$f holds: $w"; echo "    not in $f: $w"; done; }
++markup() { # file: overhead and profit, as the saved job holds them
++  python3 - "$1" <<'PY'
++import json, sys
++m = json.load(open(sys.argv[1]))["data"][0]["attributes"]["pl::markup"]
++print("; ".join(f'{k} {m[k]["value"]} {m[k]["status"]}, {m[k]["source"]}' for k in ("overhead", "profit")))
++PY
++}
++
++echo "== The job =="
++"$P" new job.json "Copy carries (not a real job)" >/dev/null
++"$P" level job.json ground --elevation "0 ft" --height "8 ft" "${B[@]}" >/dev/null
++"$P" type job.json wall "wall 6 in" --thickness "6 in" "${B[@]}" >/dev/null
++W="$("$P" wall job.json level-0002 type-0003 --points "0,0 10,0" --height "8 ft" "${B[@]}" | grep -o 'wall-[0-9]*' | head -1)"
++"$P" material job.json "Board 1/2 in" SF >/dev/null
++"$P" material job.json "OSB 7/16 in" SF >/dev/null
++"$P" set job.json "Board 1/2 in" price 1.37 "${B[@]}" >/dev/null
++"$P" set job.json "OSB 7/16 in" price 0.87 "${B[@]}" >/dev/null
++"$P" set job.json "Board 1/2 in" price 1.29 --supplier "Ridgeback Supply" --status Known --source "Ridgeback Supply, by phone" >/dev/null
++"$P" set job.json "Board 1/2 in" price 1.43 --supplier "Cedar Yard" --status Known --source "Cedar Yard, by phone" >/dev/null
++for L in "Board:9" "Sheathing:6" "Lap siding:7"; do
++  "$P" line job.json "$W" "${L%:*}" face_area --cost-type material --division "${L#*:}" >/dev/null
++done
++"$P" set job.json "$W" made_of "Board 1/2 in" --line "Board" >/dev/null
++"$P" set job.json "$W" made_of "OSB 7/16 in" --line "Sheathing" >/dev/null
++"$P" set job.json "$W" unit_cost 4.17 --line "Lap siding" "${B[@]}" >/dev/null
++"$P" set job.json "$W" waste 10 --line "Lap siding" --status Known --source "the crew" >/dev/null
++"$P" line job.json "$W" "Hang board" face_area --division 9 >/dev/null
++"$P" set job.json "$W" order "40 SF/hr" --line "Hang board" --status Known --source "the crew" >/dev/null
++"$P" cost-type job.json "$W" labor --line "Hang board" >/dev/null
++"$P" crew job.json 9 61.50 --status Known --source "the builder's payroll" >/dev/null
++"$P" set job.json job-0001 overhead 11 "${B[@]}" >/dev/null
++"$P" set job.json job-0001 profit 13 "${B[@]}" >/dev/null
++"$P" export subcontractor job.json bid.csv --division 9 >/dev/null
++python3 - <<'PY'
++import csv
++rows = list(csv.reader(open("bid.csv", encoding="utf-8-sig")))
++head = next(r for r in rows if "Amount" in r)
++for r in rows:
++    if r and r[0] == "Total":
++        r += [""] * (len(head) - len(r)); r[head.index("Amount")] = "913.25"
++csv.writer(open("bay.csv", "w", newline="")).writerows(rows)
++PY
++"$P" import bid job.json bay.csv --from "Bay Interiors" >/dev/null
++is "job cost, by hand" "$(cost job.json)" '$669.16'
++says '$839.33' "$("$P" estimate job.json)"
++in_it job.json Ridgeback 1.29 1.43 "Bay Interiors" 913.25 1.37 0.87 4.17 61.5
++cp job.json asitwas.json
++
++echo; echo "== 1. The copy for Cedar Yard =="
++OUT="$("$P" copy job.json yard.json --for "Cedar Yard")"; echo "$OUT"
++says "a copy for Cedar Yard" "$OUT"
++says "1 thing and 4 lines" "$OUT"
++says "1 price of Cedar Yard's" "$OUT"
++says "no costs, no markup, no other party's prices" "$OUT"
++[ "$(wc -l <<<"$OUT")" -le 4 ] || fail "more than four lines"
++cmp -s job.json asitwas.json || fail "making a copy changed the job"
++in_it yard.json 1.43 "Lap siding" "Hang board" "SF/hr" face_area
++not_in_it yard.json Ridgeback 1.29 "Bay Interiors" 913.25 1.37 0.87 4.17 61.5 "the builder's payroll"
++is "overhead and profit" "$(markup yard.json)" "overhead None Unknown, kept by the builder; profit None Unknown, kept by the builder"
++"$P" check yard.json >/dev/null || fail "the copy does not open as a job"
++OUT="$("$P" estimate yard.json)"
++says "kept by the builder" "$OUT"
++says "88.00 SF" "$OUT"
++OUT="$("$P" compare job.json yard.json)"
++says "things: 0 added, 0 removed, 0 changed, 0 both changed" "$OUT"
++says "lines: 0 added, 0 removed, 0 changed, 0 both changed" "$OUT"
++says "nothing to take" "$("$P" take job.json yard.json --all)"
++cmp -s job.json asitwas.json || fail "an untouched copy changed the job"
++echo "    the job's bytes are as they were"
++
++echo; echo "== 2. Cedar Yard changes one quantity and prices one line =="
++"$P" set yard.json "$W" quantity "face_area * 2" --line "Sheathing" --status Known --source "both sides" >/dev/null
++"$P" set yard.json "$W" unit_cost 1.55 --line "Board" --status Known --source "our list" >/dev/null
++OUT="$("$P" compare job.json yard.json)"; echo "$OUT"
++says "line Sheathing, quantity" "$OUT"
++says 'job cost with it $738.76, without $669.16' "$OUT"
++says "priced    Board 1/2 in" "$OUT"
++says "Cedar Yard's price: \$1.43/SF; in the copy \$1.55/SF" "$OUT"
++says "by Cedar Yard: our list" "$OUT"
++says "things: 0 added, 0 removed, 0 changed, 0 both changed, 1 priced" "$OUT"
++says "lines: 0 added, 0 removed, 1 changed, 0 both changed" "$OUT"
++OUT="$("$P" take job.json yard.json --all)"; echo "$OUT"
++says 'the job cost was $669.16 and is now $738.76' "$OUT"
++is "job cost by the estimate, by hand" "$(cost job.json)" '$738.76'
++says '$926.62' "$("$P" estimate job.json)"
++in_it job.json 1.55 1.29 1.37 0.87 4.17 61.5 "Bay Interiors" 913.25
++is "overhead and profit" "$(markup job.json)" "overhead 11.0 Known, the builder's book; profit 13.0 Known, the builder's book"
++not_in_it job.json "kept by the builder"
++OUT="$("$P" compare job.json yard.json)"
++never "priced  " "$OUT"
++echo "-- a price on a line that has the builder's own waits for the builder's word"
++"$P" set yard.json "$W" unit_cost 3.95 --line "Lap siding" --status Known --source "our list" >/dev/null
++OUT="$("$P" take job.json yard.json --all)"; echo "$OUT"
++says "the job's own price stands" "$OUT"
++says "--use-copy \"$W: Lap siding, unit cost\"" "$OUT"
++is "job cost, not moved" "$(cost job.json)" '$738.76'
++"$P" take job.json yard.json --use-copy "$W: Lap siding, unit cost" >/dev/null
++is "job cost at Cedar Yard's siding" "$(cost job.json)" '$719.40'
++"$P" check job.json >/dev/null || fail "check"
++
++echo; echo "== 3. When the builder sends more =="
++cp asitwas.json job.json
++OUT="$("$P" copy job.json costs.json --for "Cedar Yard" --with costs)"; echo "$OUT"
++says "unit costs and labor rates" "$OUT"
++says "no markup, no other party's prices" "$OUT"
++in_it costs.json 1.43 1.37 0.87 4.17 61.5
++not_in_it costs.json Ridgeback 1.29 "Bay Interiors" 913.25
++is "overhead and profit" "$(markup costs.json)" "overhead None Unknown, kept by the builder; profit None Unknown, kept by the builder"
++is "the copy's job cost" "$(cost costs.json)" '$669.16'
++OUT="$("$P" copy job.json price.json --for "Cedar Yard" --with price)"; echo "$OUT"
++says "overhead, profit and the price" "$OUT"
++says "no other party's prices" "$OUT"
++in_it price.json 1.43 1.37 0.87 4.17 61.5
++not_in_it price.json Ridgeback 1.29 "Bay Interiors" 913.25
++is "overhead and profit" "$(markup price.json)" "overhead 11.0 Known, the builder's book; profit 13.0 Known, the builder's book"
++says '$839.33' "$("$P" estimate price.json)"
++for F in costs price; do
++  says "nothing to take" "$("$P" take job.json "$F.json" --all)"
++  cmp -s job.json asitwas.json || fail "an untouched copy changed the job"
++done
++if OUT="$("$P" copy job.json no.json --for "Cedar Yard" --with quotes 2>&1)"; then fail "--with quotes was taken"; fi
++says "--with" "$OUT"
++[ ! -e no.json ] || fail "a refused copy was written"
++
++echo; echo "demos/copycarries.sh: all as worked by hand"
