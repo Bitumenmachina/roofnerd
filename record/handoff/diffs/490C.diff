@@ -1,9 +1,9 @@
 diff --git a/crates/app/src/clashmarks.rs b/crates/app/src/clashmarks.rs
 new file mode 100644
-index 0000000..3dfec62
+index 0000000..42ab0f9
 --- /dev/null
 +++ b/crates/app/src/clashmarks.rs
-@@ -0,0 +1,366 @@
+@@ -0,0 +1,374 @@
 +//! The clashes' marks on the model (call 490, contract 490C): each says its level and room, the two things by what they are and their size, how sure
 +//! it is and the dollars riding on it. Marks that would fall on one another are one mark with a count, which a press opens to its rows and a
 +//! double-click flies to. The words are the model's (`clash::places_of`, `clash::pairs_said`), the dollars the verify-in-field list's.
@@ -59,9 +59,14 @@ index 0000000..3dfec62
 +    }
 +}
 +
++/// The sheet is on a tab that marks the clashes: the Clashes tab and the VIF list.
++pub fn by_tab(doc: &Doc) -> bool {
++    matches!(doc.tab, Tab::Clashes | Tab::Verify)
++}
++
 +/// The clashes are marked on the model: the switch, or the sheet on a tab that lists them.
 +pub fn stand(doc: &Doc) -> bool {
-+    doc.bench.is_none() && (matches!(doc.tab, Tab::Clashes | Tab::Verify) || doc.show.clashes)
++    doc.bench.is_none() && (by_tab(doc) || doc.show.clashes)
 +}
 +
 +/// Which marks are one, where some would fall on one another. `places` is where each stands and half its size; `count` is half the size of a mark
@@ -280,15 +285,18 @@ index 0000000..3dfec62
 +    doc.show.clashes = !doc.show.clashes;
 +    if doc.show.clashes {
 +        glass_on(doc);
-+    } else if doc.tab != Tab::Clashes {
++    } else if !by_tab(doc) {
 +        glass_off(doc);
 +    }
 +    doc.redraw();
 +}
 +
-+/// The sheet's Clashes tab is the switch on as well: going to it and leaving it see through the house and put it back.
-+pub fn with_the_tab(mut doc: ResMut<Doc>) {
-+    let (on, held) = (doc.tab == Tab::Clashes, doc.show.clash_glass.is_some());
++/// The sheet's Clashes tab and its VIF list are the switch on as well: going to one and leaving it see through the house and put it back. The
++/// VIF list holds more than clashes: with none in the job it marks nothing, and the house stays as it is.
++pub fn with_the_tab(mut doc: ResMut<Doc>, snap: Res<Snapshot>) {
++    let marked = || matches!(&snap.clashes, Some(Ok(found)) if !found.in_the_same_space().is_empty());
++    let held = doc.show.clash_glass.is_some();
++    let on = doc.tab == Tab::Clashes || (doc.tab == Tab::Verify && (held || marked()));
 +    if on && !held {
 +        glass_on(&mut doc);
 +    } else if !on && held && !doc.show.clashes {
@@ -371,7 +379,7 @@ index 0000000..3dfec62
 +    }
 +}
 diff --git a/crates/app/src/main.rs b/crates/app/src/main.rs
-index 0b0e891..4d09bd1 100644
+index 34c2b16..bae06da 100644
 --- a/crates/app/src/main.rs
 +++ b/crates/app/src/main.rs
 @@ -45,6 +45,7 @@
@@ -390,9 +398,9 @@ index 0b0e891..4d09bd1 100644
 +        .init_resource::<clashmarks::Marks>()
 +        .add_systems(Update, (clashmarks::with_the_tab.after(tools::clicks).before(model::refresh), clashmarks::draw.after(scene::place_camera).after(panels::rebuild).before(panels::place_labels)))
          .add_systems(Update, panels::let_go_of_the_undrawn.after(scene::rebuild))
-         .add_systems(Update, (panels::hover_wash, panels::key_tip, panels::message_goes, panels::message_display, clusters::measure_view_cluster).after(panels::rebuild))
-         .add_systems(Update, (clusters::close_on_outside_click.after(scene::orbit_input), clusters::grow.after(model::refresh)).before(panels::rebuild))
-@@ -283,7 +287,7 @@ pub fn build_doc_with(path: String, roof_arg: Option<String>, taken: Option<Stri
+         // A list a button opens on the sheet is brought into view (call 490, point 1), before the panels ease to where they are going.
+         .add_systems(Update, sheet::opened_list_in_view.before(panels::scroll_panels))
+@@ -285,7 +289,7 @@ pub fn build_doc_with(path: String, roof_arg: Option<String>, taken: Option<Stri
          walk: false,
          sun: model::SunStudy::default(),
          tilt_dive: true,
@@ -442,7 +450,7 @@ index 83151b5..c6f208a 100644
      s.verify = buildos_world::vif::vif(&mut doc.job);
      s.dress = buildos_world::finish::dress(&mut doc.job);
 diff --git a/crates/app/src/panels.rs b/crates/app/src/panels.rs
-index 4db87f3..cb1fd18 100644
+index da4a629..b195018 100644
 --- a/crates/app/src/panels.rs
 +++ b/crates/app/src/panels.rs
 @@ -1446,6 +1446,10 @@ pub(crate) fn show_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
@@ -456,16 +464,22 @@ index 4db87f3..cb1fd18 100644
              // The tags of the work inside a house wait for it to be seen through.
              if name == "Sizes" && !on && !see_in(doc) {
                  said.push_str(" The work inside is tagged when the house is seen through (X) or its frame is shown.");
-@@ -1594,8 +1598,7 @@ pub(crate) fn show_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
+@@ -1593,12 +1597,11 @@ pub(crate) fn show_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
+         }
          let found = snap.clashes.as_ref().and_then(|c| c.as_ref().ok()).map(|c| c.in_the_same_space().len()).unwrap_or(0);
          if found > 0 {
-             layer(c, "Clashes", "", Color::NONE, doc.show.clashes || doc.tab == crate::model::Tab::Clashes, Some(found), Box::new(|doc| {
+-            layer(c, "Clashes", "", Color::NONE, doc.show.clashes || doc.tab == crate::model::Tab::Clashes, Some(found), Box::new(|doc| {
 -                doc.show.clashes = !doc.show.clashes;
 -                doc.redraw();
++            layer(c, "Clashes", "", Color::NONE, doc.show.clashes || crate::clashmarks::by_tab(doc), Some(found), Box::new(|doc| {
 +                crate::clashmarks::switch(doc);
              }));
              // What the two colours of mark mean, where the marks are switched on (J19-20).
-             if doc.show.clashes || doc.tab == crate::model::Tab::Clashes {
+-            if doc.show.clashes || doc.tab == crate::model::Tab::Clashes {
++            if doc.show.clashes || crate::clashmarks::by_tab(doc) {
+                 let sure = snap.clashes.as_ref().and_then(|c| c.as_ref().ok()).map(|c| c.in_the_same_space().iter().filter(|x| x.status == buildos_world::value::Status::Known).count()).unwrap_or(0);
+                 // Each on a line of its own: side by side, the second mark was left at
+                 // the end of the first line with its words below it.
 @@ -2917,28 +2920,7 @@ pub(crate) fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
          if house {
              size_tags(o, fonts, doc, snap);
@@ -497,10 +511,10 @@ index 4db87f3..cb1fd18 100644
          // drawn, and says why (call 177).
          if house && doc.show.framing && doc.show.architecture && !doc.plan && !doc.walk {
 diff --git a/crates/app/src/scene.rs b/crates/app/src/scene.rs
-index e49d763..8d51423 100644
+index d461fb2..86d0337 100644
 --- a/crates/app/src/scene.rs
 +++ b/crates/app/src/scene.rs
-@@ -2796,7 +2796,7 @@ pub fn carry(mut carry: ResMut<Carry>, mut doc: ResMut<Doc>, snap: Res<Snapshot>
+@@ -2804,7 +2804,7 @@ pub fn carry(mut carry: ResMut<Carry>, mut doc: ResMut<Doc>, snap: Res<Snapshot>
  /// carries on and eases to a stop. A double-click flies to the place clicked. On foot
  /// the same keys walk and the right button looks round.
  #[allow(clippy::too_many_arguments)]
@@ -509,7 +523,7 @@ index e49d763..8d51423 100644
      use std::sync::atomic::Ordering::Relaxed;
      // How many times the left button went down since the last frame: on a slow machine
      // both presses of a double-click can land in one frame.
-@@ -2804,7 +2804,8 @@ pub fn orbit_input(mut orbit: ResMut<Orbit>, mut feel: ResMut<Feel>, buttons: Re
+@@ -2812,7 +2812,8 @@ pub fn orbit_input(mut orbit: ResMut<Orbit>, mut feel: ResMut<Feel>, buttons: Re
      let Ok(window) = window.single() else { return };
      // What the pointer is over: a panel, or a place on the model.
      let hits = hover.get(&bevy::picking::pointer::PointerId::Mouse);
@@ -520,10 +534,10 @@ index e49d763..8d51423 100644
      let cursor = window.cursor_position();
      // How far the pointer went since the last frame, from where it is: a pointer that
 diff --git a/crates/app/src/sheet.rs b/crates/app/src/sheet.rs
-index e5008ba..a102968 100644
+index 486f269..67ebb6d 100644
 --- a/crates/app/src/sheet.rs
 +++ b/crates/app/src/sheet.rs
-@@ -803,19 +803,21 @@ fn set_down(t: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &Snapshot, level:
+@@ -850,19 +850,21 @@ fn set_down(t: &mut ChildSpawnerCommands, fonts: &Fonts, snap: &Snapshot, level:
  /// what was not tested. A row selects the second of its two elements, which is the run or
  /// the thing rather than the wall, so the model shows where.
  fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
@@ -552,7 +566,7 @@ index e5008ba..a102968 100644
          });
      };
      // `finding`: the table of clashes themselves, where a row between Known things is marked red. In a table of what is not a clash a Known row has no mark (call 350).
-@@ -837,7 +839,7 @@ fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
+@@ -884,7 +886,7 @@ fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
              if let Some(by) = depth {
                  columns.push((by, 120.0, true));
              }
@@ -561,7 +575,7 @@ index e5008ba..a102968 100644
              header_row(t, fonts, &columns);
              for c in rows {
                  let selected = doc.selected.as_deref() == Some(c.b.as_str()) || doc.selected.as_deref() == Some(c.a.as_str());
-@@ -850,7 +852,7 @@ fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
+@@ -897,7 +899,7 @@ fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
                          let by = c.by.map(|by| format!("{:.2} in", by * 12.0 + 0.0)).unwrap_or("Unknown".into());
                          cell(r, 120.0, true, |x| words(x, fonts, by, 12.5, Weight::Medium, theme::ink()));
                      }
@@ -570,7 +584,7 @@ index e5008ba..a102968 100644
                  });
              }
          });
-@@ -881,13 +883,13 @@ fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
+@@ -928,13 +930,13 @@ fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
              parts.push(format!("{field} VIF"));
          }
          table(p, fonts, "In a door's way", parts.join("  ·  "), |t| {
@@ -586,7 +600,7 @@ index e5008ba..a102968 100644
                  });
              }
          });
-@@ -909,7 +911,7 @@ fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
+@@ -956,7 +958,7 @@ fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
          }
          let count = parts.join("  ·  ");
          table(p, fonts, "Penetrations", count, |t| {
@@ -595,7 +609,7 @@ index e5008ba..a102968 100644
              for c in holes {
                  let hole = c.hole.and_then(|h| found.holes.get(h).map(|hole| (h, hole)));
                  let go = hole.and_then(|(_, h)| h.pieces.first().map(|p| p.0.clone())).unwrap_or_else(|| c.b.clone());
-@@ -930,8 +932,8 @@ fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
+@@ -977,8 +979,8 @@ fn clashes(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapsh
                          }
                          None => named(x, fonts, format!("{} and {}", c.a_name, c.b_name), theme::ink(), "a hole to cut".to_string(), theme::ink_faint()),
                      });
@@ -699,20 +713,129 @@ index cb599ce..80d34f8 100644
          }
      }
 diff --git a/crates/cli/tests/call233m.rs b/crates/cli/tests/call233m.rs
-index d4741e5..107a368 100644
+index 2a547f0..72a5433 100644
 --- a/crates/cli/tests/call233m.rs
 +++ b/crates/cli/tests/call233m.rs
 @@ -37,7 +37,9 @@ fn the_sample_whole_house_and_what_is_said_of_it_are_what_they_were() {
      ok(&dir, &["sixteen", "h.json"]);
-     assert_eq!(sum(&std::fs::read(dir.join("h.json")).unwrap()), "945f47204b9a39b0");
+     assert_eq!(sum(&std::fs::read(dir.join("h.json")).unwrap()), "4ef18e97639121c1");
      // The verify list: e199695a562ab455 before call 477 point 3 (the findings print after the questions; the same lines, in another order).
--    for (verb, want) in [("estimate", "f4e624b8646cd803"), ("clashes", "b5f7aca26cc3bb20"), ("vif", "f2f9e668a7bb0a34")] {
+-    for (verb, want) in [("estimate", "a725434ae45676b0"), ("clashes", "b5f7aca26cc3bb20"), ("vif", "f2f9e668a7bb0a34")] {
 +    // Call 490 (contract 490C): the clash list was b5f7aca26cc3bb20 and each of its lines gained where it is, nothing else; the verify list was
 +    // f2f9e668a7bb0a34 and one line moved, the riser and the vent at 20 ft up, from "on first floor" to "on second floor".
-+    for (verb, want) in [("estimate", "f4e624b8646cd803"), ("clashes", "1f538a7c93fc60cd"), ("vif", "872f982d8639a9dc")] {
++    for (verb, want) in [("estimate", "a725434ae45676b0"), ("clashes", "1f538a7c93fc60cd"), ("vif", "872f982d8639a9dc")] {
          let said = ok(&dir, &[verb, "h.json"]);
          assert_eq!(sum(said.as_bytes()), want, "{verb} of the sample house moved");
      }
+diff --git a/crates/ifc/src/bcf.rs b/crates/ifc/src/bcf.rs
+index d3e2913..44aa0a2 100644
+--- a/crates/ifc/src/bcf.rs
++++ b/crates/ifc/src/bcf.rs
+@@ -156,14 +156,10 @@ fn dollars_said(q: Option<&vif::Question>) -> String {
+     }
+ }
+ 
+-/// Where the place is, in a builder's words: the level, the room and the place in feet and inches.
+-fn where_said(level: Option<&str>, room: &str, at: P3) -> String {
+-    let mut parts: Vec<String> = Vec::new();
+-    if let Some(level) = level {
+-        parts.push(level.to_string());
+-    }
+-    parts.push(if room == "outside any room" { room.to_string() } else { format!("in {room}") });
+-    format!("Where: {}, {} east, {} north and {} above the datum.", parts.join(", "), units::length_said(at[0]), units::length_said(at[1]), units::length_said(at[2]))
++/// Where the place is: the clash list's own sentence (`clash::places_of`, call 490), then the same place from the job's zero, which is what
++/// another program's model is laid out from.
++fn where_said(place: &clash::Whereabouts, at: P3) -> String {
++    format!("Where: {}. From the job's zero: {} east, {} north and {} above the datum.", place.said(), units::length_said(at[0]), units::length_said(at[1]), units::length_said(at[2]))
+ }
+ 
+ fn markup(issue: &Issue, project: &str, when: &str, index: usize, viewpoint: &str) -> String {
+@@ -207,10 +203,8 @@ fn viewpoint(issue: &Issue, id: &str) -> String {
+ pub fn export(job: &mut Job, holes: bool, when: &str) -> Result<Written, String> {
+     let found: Clashes = clash::clashes(job, None)?;
+     let title = write::job_title(job);
+-    let elements = view::elements(job);
+-    let level_name = |path: &str| elements.iter().find(|e| e.path == path).map(|e| e.name.clone());
+     let (placed, _) = building::placements(job);
+-    let (rooms, hole_rooms) = clash::rooms_of(job, &found);
++    let (places, hole_places) = clash::places_of(job, &found);
+     let asked = vif::vif(job);
+     let thing = |path: &str, name: &str| Thing { path: path.to_string(), name: name.to_string(), id: write::guid(&title, path) };
+     let boxes = |things: &[Thing]| -> Vec<(P3, P3)> { things.iter().filter_map(|t| placed.iter().find(|p| p.path == t.path)).filter_map(|p: &Placement| clash::extent(p)).collect() };
+@@ -245,7 +239,6 @@ pub fn export(job: &mut Job, holes: bool, when: &str) -> Result<Written, String>
+         } else {
+             questions += 1;
+         }
+-        let level = clash::storey_of_pair(&placed, &c.a, &c.b).and_then(|s| level_name(&s));
+         let how = match c.by {
+             Some(by) => format!("are in each other by {}", units::length_said(by)),
+             None => "are in the same space; by how much could not be worked out".to_string(),
+@@ -254,7 +247,7 @@ pub fn export(job: &mut Job, holes: bool, when: &str) -> Result<Written, String>
+             Some(way) => format!("In a door's way: {} is in the way of {}, {}.", c.a_name, c.b_name, way.said()),
+             None => format!("In the same space: {} and {} {how}.", c.a_name, c.b_name),
+         };
+-        let mut text = vec![first, where_said(level.as_deref(), &rooms[i], c.at)];
++        let mut text = vec![first, where_said(&places[i], c.at)];
+         if let Some(words) = clash::connection_words(job, c) {
+             text.push(format!("Its connections: {words}."));
+         }
+@@ -288,7 +281,7 @@ pub fn export(job: &mut Job, holes: bool, when: &str) -> Result<Written, String>
+     if holes {
+         for c in &rows {
+             let i = found.found.iter().position(|x| std::ptr::eq(x, *c)).unwrap_or(0);
+-            let (names, through, things, at, status, size_said, room, title_text, key) = match c.hole.and_then(|h| found.holes.get(h).map(|x| (h, x))) {
++            let (names, through, things, at, status, size_said, place, title_text, key) = match c.hole.and_then(|h| found.holes.get(h).map(|x| (h, x))) {
+                 Some((h, hole)) => {
+                     let mut names: Vec<String> = hole.pieces.iter().take(3).map(|(_, n)| n.clone()).collect();
+                     if hole.pieces.len() > 3 {
+@@ -297,14 +290,13 @@ pub fn export(job: &mut Job, holes: bool, when: &str) -> Result<Written, String>
+                     let of = if hole.pieces.len() > 1 { format!(", through {} pieces of the run", hole.pieces.len()) } else { String::new() };
+                     let mut things: Vec<Thing> = hole.pieces.iter().map(|(p, n)| thing(p, n)).collect();
+                     things.push(thing(&hole.through, &hole.through_name));
+-                    (names.join(", "), hole.through_name.clone(), things, hole.at, hole.status, hole.size_said.clone(), hole_rooms[h].clone(), format!("{} and {}: {}{of}", names.join(", "), hole.through_name, hole.said()), format!("hole {h}"))
++                    (names.join(", "), hole.through_name.clone(), things, hole.at, hole.status, hole.size_said.clone(), &hole_places[h], format!("{} and {}: {}{of}", names.join(", "), hole.through_name, hole.said()), format!("hole {h}"))
+                 }
+-                None => (c.a_name.clone(), c.b_name.clone(), vec![thing(&c.a, &c.a_name), thing(&c.b, &c.b_name)], c.at, c.status, String::new(), rooms[i].clone(), format!("{} and {}: a hole", c.a_name, c.b_name), format!("hole {} {} {:?}", c.a, c.b, c.at)),
++                None => (c.a_name.clone(), c.b_name.clone(), vec![thing(&c.a, &c.a_name), thing(&c.b, &c.b_name)], c.at, c.status, String::new(), &places[i], format!("{} and {}: a hole", c.a_name, c.b_name), format!("hole {} {} {:?}", c.a, c.b, c.at)),
+             };
+-            let level = clash::storey_of_pair(&placed, &things[0].path, &things[things.len() - 1].path).and_then(|s| level_name(&s));
+             let finding = status == Status::Known;
+             let size = if size_said.is_empty() { String::new() } else { format!(", {size_said}") };
+-            let mut text = vec![format!("A hole to cut: {names} goes through {through}{size}."), where_said(level.as_deref(), &room, at)];
++            let mut text = vec![format!("A hole to cut: {names} goes through {through}{size}."), where_said(place, at)];
+             if let Some(joists) = c.hole.and_then(|h| found.holes.get(h)).filter(|h| h.joists.is_some()) {
+                 text.push(format!("Through the floor's joists: {}.", joists.said()));
+             }
+diff --git a/crates/ifc/tests/call490c.rs b/crates/ifc/tests/call490c.rs
+new file mode 100644
+index 0000000..a3ef355
+--- /dev/null
++++ b/crates/ifc/tests/call490c.rs
+@@ -0,0 +1,24 @@
++//! Call 490 (contract 490C): an issue of the BCF file says where its clash is in the clash list's own sentence, and the program never writes
++//! "outside any room". What another program tells an issue by (its id) rests on the two things and the place, not on these words.
++
++use buildos_ifc::bcf;
++use buildos_world::building::clash;
++use buildos_world::sample;
++
++#[test]
++fn an_issue_says_where_as_the_clash_list_does() {
++    let mut job = sample::house_priced();
++    let found = clash::clashes(&mut job, None).unwrap();
++    let (at, _) = clash::places_of(&mut job, &found);
++    let w = bcf::export(&mut job, true, "2026-12-26T09:30:00").unwrap();
++    let same = found.in_the_same_space();
++    assert_eq!(same.len(), 11);
++    for (c, issue) in same.iter().zip(&w.issues) {
++        let i = found.found.iter().position(|x| std::ptr::eq(x, *c)).unwrap();
++        assert!(issue.description.contains(&format!("Where: {}.", at[i].said())), "{}", issue.description);
++    }
++    // By hand, the first: the trunk and the stack at (18.5, 22, 8.4), the bath's inside corner at (14.1875, 16.1875).
++    assert!(w.issues[0].description.contains("Where: first floor, in the wall of bath, 4' 4\" E, 5' 10\" N of the SW corner, 8' 5\" up."), "{}", w.issues[0].description);
++    // The holes as well: every issue has the one kind of sentence.
++    assert!(w.issues.iter().all(|i| i.description.contains("SW corner, ") && !i.description.contains("outside any room")));
++}
 diff --git a/crates/world/src/building/clash.rs b/crates/world/src/building/clash.rs
 index 6bb494e..bb12b61 100644
 --- a/crates/world/src/building/clash.rs
@@ -1093,10 +1216,10 @@ index 0000000..d673fdf
 +    assert_eq!(of(&mut job).0, "ground, shop, 3' 9\" E, 7' 9\" N of the SW corner, 8' 0\" up");
 +}
 diff --git a/demos/README.md b/demos/README.md
-index b7de99a..0a704f6 100644
+index ed394c4..4872886 100644
 --- a/demos/README.md
 +++ b/demos/README.md
-@@ -27,7 +27,7 @@ demos/draww.sh             # the same house drawn in the window's plan view with
+@@ -28,7 +28,7 @@ demos/draww.sh             # the same house drawn in the window's plan view with
  demos/fit.sh               # fittings worked out from the runs that meet, runs joined to what they serve, and what the takeoff says is still open
  demos/fittingkeeps.sh      # a fitting set on a run changes nothing known of its line (call 472 point 7; demos/fittingkeeps.md): the pieces keep the run's status and source, a finding stays a finding, the fitting and a branch drawn Assumed are questions
  demos/clash.sh             # what is in the same space as what, what passes through a wall, and what is only close
@@ -1107,10 +1230,10 @@ index b7de99a..0a704f6 100644
  demos/dxf.sh               # a CAD drawing (DXF) in and out: a made-up room in inches at true size with its layers switched, the walls finder on it, DWG, Revit and SketchUp refused by name, the plan of a level written out and read back, what cannot be carried counted
 diff --git a/demos/clashw.md b/demos/clashw.md
 new file mode 100644
-index 0000000..5c91048
+index 0000000..f9400bb
 --- /dev/null
 +++ b/demos/clashw.md
-@@ -0,0 +1,57 @@
+@@ -0,0 +1,61 @@
 +# Clashes in the window (`demos/clashw.sh`)
 +
 +The script has two parts. The first (fittings, a joint made with one click, the
@@ -1154,8 +1277,9 @@ index 0000000..5c91048
 +  and off again when it is switched off.
 +- **h2** The sheet's Clashes tab does the same: on there, off when it is left.
 +- **h3** With the house seen through (X) before Clashes, it stays so after.
-+- **h4** It is said once each time it is switched (the switch, the tab: two),
-+  and not where the house was seen through already.
++- **h4** It is said each time it is switched, and not where the house was seen
++  through already. Two lines are kept: the switch's and the Clashes tab's. The VIF
++  list says the same words straight after, and the same line twice is kept once.
 +- **h5** The marks stand for all eleven: the marks of one and the counts of the
 +  others add to 11, so none is hidden under another and none is in two; at least
 +  one is a mark with a count.
@@ -1168,8 +1292,11 @@ index 0000000..5c91048
 +  place off the SW corner.
 +- **h11** "outside any room" is on neither window.
 +- **h12** No word on the list is cut at a side.
++- **h13** The VIF list marks them as well: the house is seen through there, the
++  marks stand for all eleven, and it is off when the list is left. (A job with no
++  clash is not seen through for its VIF list: nothing is marked.)
 diff --git a/demos/clashw.sh b/demos/clashw.sh
-index c2c4e56..0e93e3e 100755
+index c2c4e56..0f20a7f 100755
 --- a/demos/clashw.sh
 +++ b/demos/clashw.sh
 @@ -6,6 +6,7 @@
@@ -1180,7 +1307,7 @@ index c2c4e56..0e93e3e 100755
  # Run from the repository root:  demos/clashw.sh [folder for the pictures]
  #
  # It drives the real program with a real pointer and keyboard and has the program save a
-@@ -134,4 +135,93 @@ if len(c) != 1 or c[0]["at"]["value"] != [0.0, 0.0, 24.0] or c[0]["at"]["status"
+@@ -134,4 +135,98 @@ if len(c) != 1 or c[0]["at"]["value"] != [0.0, 0.0, 24.0] or c[0]["at"]["status"
      print("FAIL: the air handler's connector is not where the duct ends, flagged:", c); sys.exit(1)
  print("    2 fittings, each Assumed and saying which runs it joins; the air handler's connector at (0, 0, 24) in, Assumed")
  PY
@@ -1220,6 +1347,9 @@ index c2c4e56..0e93e3e 100755
 +sheet "Clashes"; sleep 3; park; keep tab
 +shot                                    # 05 the sheet's tab: the house seen through again, and the rows
 +sheet "Estimate"; sleep 3; park; keep left
++sheet "VIF list"; sleep 3; park; keep vif
++shot                                    # 06 the VIF list: its marks seen through the house as well
++sheet "Estimate"; sleep 3; park; keep vif-left
 +strike x 3; keep glass
 +on "Show Clashes"; park; keep glass-on
 +on "Show Clashes"; park; keep glass-off
@@ -1247,6 +1377,8 @@ index c2c4e56..0e93e3e 100755
 +line("h1", "See through is off as the job opens, on with Clashes, and off again after", (glass("before"), glass("on"), glass("off")) == ("off", "on", "off"), (glass("before"), glass("on"), glass("off")))
 +line("h2", "the sheet's Clashes tab is the same: on there, off when it is left", (glass("tab"), glass("left")) == ("on", "off"), (glass("tab"), glass("left")))
 +line("h3", "seen through before Clashes, the house stays so after", (glass("glass"), glass("glass-on"), glass("glass-off")) == ("on", "on", "on"), (glass("glass"), glass("glass-on"), glass("glass-off")))
++vm, vn = marks("vif")
++line("h13", "the VIF list marks them as well: seen through there, all eleven stood for, and off when it is left", (glass("vif"), vn, glass("vif-left")) == ("on", 11, "off"), (glass("vif"), vn, glass("vif-left")))
 +said = [l for l in open(f"{T}/h-said.txt").read().splitlines() if "See through is on until Clashes is off." in l]
 +line("h4", "said once each time it is switched, and not where the house was seen through already; and it is the line on the window", len(said) == 2 and any("See through is on until" in t for t in texts("on", "model")), (len(said), [t for t in texts("on", "model") if t.startswith("Clashes:")]))
 +m, n = marks("on")
@@ -1275,6 +1407,108 @@ index c2c4e56..0e93e3e 100755
 +sys.exit(1 if red else 0)
 +PY
 +echo "  PASS: fittings and a connection were made in the window with one click each, the sheet listed the clashes and the model marked them, the saved job says the same, and with Clashes on the house is seen through, its marks say where and what, and those that fall on one another are one"
+diff --git a/demos/devices.sh b/demos/devices.sh
+index 63fca47..2b6cbe5 100755
+--- a/demos/devices.sh
++++ b/demos/devices.sh
+@@ -181,8 +181,10 @@ echo "== 6. The sample whole house is what it was (sums of copies made before ca
+ # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 and its estimate f4e624b8646cd803 before.
+ is "buildos sixteen (sha256 begins)" "$(sha256sum "$T/house.json" | cut -c1-16)" "4ef18e97639121c1"
+ is "its estimate (sha256 begins)" "$("$P" estimate "$T/house.json" | sha256sum | cut -c1-16)" "a725434ae45676b0"
+-is "its clash list (sha256 begins)" "$("$P" clashes "$T/house.json" | sha256sum | cut -c1-16)" "b5f7aca26cc3bb20"
++# Since call 490 (contract 490C) each line of a clash ends with where it is, level, room and place; nothing else in it moved: it was b5f7aca26cc3bb20.
++is "its clash list (sha256 begins)" "$("$P" clashes "$T/house.json" | sha256sum | cut -c1-16)" "1f538a7c93fc60cd"
+ # 14bd89dcaf5908e3 before call 462 loop 5: the five confirmed clashes are now under its head; no question of it moved.
+-is "its verify-in-field list (sha256 begins)" "$("$P" vif "$T/house.json" | sha256sum | cut -c1-16)" "f2f9e668a7bb0a34"   # e199695a562ab455 before call 477 point 3: the findings print after the questions, the same lines
++# Since call 490 one line reads "on second floor", not "on first floor": the riser and the vent, 20 ft up, over the second floor (10 ft, 9 high): it was f2f9e668a7bb0a34.
++is "its verify-in-field list (sha256 begins)" "$("$P" vif "$T/house.json" | sha256sum | cut -c1-16)" "872f982d8639a9dc"   # e199695a562ab455 before call 477 point 3: the findings print after the questions, the same lines
+ echo
+ echo "PASS: the chest is 57 items; the seven that were boxes are drawn as a range, a refrigerator, a dishwasher, a laundry machine (washer and dryer), an air handler and a panelboard at the sizes they had; the nine new items are Assumed; each of the 14 new shapes fills its item's box at its size and at half again as wide; a receptacle on a wall at 18 in is its plate's size and set against the wall; the two tables come back to the byte; the sample whole house is what it was."
+diff --git a/demos/saidw.md b/demos/saidw.md
+index bb37460..ec6c78f 100644
+--- a/demos/saidw.md
++++ b/demos/saidw.md
+@@ -28,6 +28,8 @@ After the change:
+    ("duct and pipe"); two of a kind are "two pipes". The room is not on the mark
+    (call 296): the mark stands at the place, and the room is in the Clashes tab's
+    column Where. The dot's colour stays.
++   Call 490 took the room's part back: the mark now says its level and room, both
++   things with their size and the dollars; the pair is its name on the map still.
+ 
+ ## The figures, by hand
+ 
+@@ -152,10 +154,18 @@ writes each pair:
+ 
+ So, whatever the rooms: 2 "duct and pipe", 3 "fixture and pipe", 3 "equipment and
+ pipe", 2 "two pipes", 1 "pipe and cable": eleven clashes. Each has its cross on
+-the house. A mark is drawn only where it has room (marks are never drawn over
+-one another: the rule is of before this piece), so fewer than eleven marks
+-stand at once; each that stands reads its row's pair and nothing else. The
+-script reads both from the map (the tab's rows and the marks' names).
++the house. Marks that would fall on one another are one mark with a count (call
++490; before it a mark was drawn only where it had room, and fewer than eleven
++stood). A mark of one reads its row's pair by name and nothing else. The script
++reads both from the map (the tab's rows and the marks' names).
++
++How many marks stand, by hand, off the two pictures. A mark of one is some 190 to
++240 dots wide and 48 high, a count 77 by 20.
++
++| | the marks | clashes they stand for |
++|---|---|---|
++| far: the house whole | the riser and the vent, alone over the roof line; the three round the second floor's bath (its water closet and the stack, the tub's waste and the lights, the trunk and the stack under it), within 70 dots of each other; the seven on the first floor, within 150 dots | 1 + 3 + 7 = 11: **3 marks** |
++| near: dived at the utility room | the water heater and its cold at 2 ft 10 in, now clear of the six under it (0 ft 8 in to 1 ft 6 in up); the six; the same three over them; the riser's mark has gone off the top of the window | 1 + 6 + 3 = 10: **3 marks** |
+ 
+ ## The lines the script checks
+ 
+@@ -176,10 +186,10 @@ script reads both from the map (the tab's rows and the marks' names).
+   log."; Activity log (the job's menu) holds the whole message.
+ - **S6** nothing said ends in "..." or "…" on the strip, in any of the above.
+ - **S7** the whole house, Clashes on: the Clashes tab has eleven rows, by pair 2,
+-  3, 3, 2, 1 as the table; every mark that stands on the house reads the pair of
+-  its row and nothing else (no comma, no room); at least five stand from far and
+-  seven from near (what stood with the longer words of this piece's first round;
+-  shorter words take no more room).
++  3, 3, 2, 1 as the table; every mark of one clash is named the pair of its row
++  and nothing else (no comma, no room); the marks stand for at least five clashes
++  from far and seven from near, and there are three of them from each (the table
++  above). Until call 490 it was at least five marks and seven.
+ - **S8** the made-up roof sample with a run laid over the roof where no room is
+   (the script lays two crossing runs above the ridge with `buildos run`): the
+   mark is the pair alone, with no comma and no room.
+diff --git a/demos/saidw.sh b/demos/saidw.sh
+index 57396aa..c4fd37a 100755
+--- a/demos/saidw.sh
++++ b/demos/saidw.sh
+@@ -284,7 +284,8 @@ dots = [l for l in seen_lines if l.endswith("...") or l.endswith("…")]
+ line("S6", "no line of the strip ends in dots", not dots, f"{len(seen_lines)} lines read; " + ("; ".join(dots) or "none in dots"))
+ 
+ # S7 (call 296): the whole house, Clashes on: the Clashes tab has eleven rows, by pair 2, 3, 3, 2, 1; every mark that stands reads the pair of
+-# its row and nothing else (no comma, no room); at least five stand from far and seven from near.
++# its row and nothing else (no comma, no room). Since call 490 marks that fall on one another are one mark with a count, so what is counted is
++# what a person is shown: the marks stand for at least five clashes from far and seven from near, and are three marks from each (demos/saidw.md).
+ KINDS = ["duct", "pipe", "conduit", "cable", "equipment", "fixture", "furnishing", "wall", "floor", "door", "window", "footing", "beam", "post", "pad footing", "roof plane", "fitting"]
+ PLURAL = ["ducts", "pipes", "conduits", "cables", "pieces of equipment", "fixtures", "furnishings", "walls", "floors", "doors", "windows", "footings", "beams", "posts", "pad footings", "roof planes", "fittings"]
+ pair_re = re.compile(r"^(two (" + "|".join(PLURAL) + r")|(" + "|".join(KINDS) + r") and (" + "|".join(KINDS) + r"))$")
+@@ -301,12 +302,15 @@ top = min((t[2] for t in ts if t[0] == "Hard clashes"), default=None)
+ end = min((t[2] for t in ts if t[0].startswith("Within tolerance") and top is not None and t[2] > top), default=1e9)
+ rows = Counter(t[0] for t in ts if top is not None and top < t[2] < end and pair_re.match(t[0]))
+ line("w-S7", "the Clashes tab has eleven rows, by pair 2, 3, 3, 2, 1 as the table", rows == WANT, f"{sum(rows.values())} rows: " + "; ".join(f"{k} {v}" for k, v in sorted(rows.items())))
+-for tag, least, where in (("K", 5, "far"), ("Kn", 7, "near")):
+-    ms = marks(load(os.path.join(out, "w", f"m-W-{tag}.txt")))
++def counts(m): return [int(c.group(1)) for c in (re.match(r"^Tag clashes (\d+)( #\d+)?$", n) for n in (m or {}).get("names", [])) if c]
++for tag, least, stand, where in (("K", 5, 3, "far"), ("Kn", 7, 3, "near")):
++    m = load(os.path.join(out, "w", f"m-W-{tag}.txt"))
++    ms, many = marks(m), counts(m)
++    shown = len(ms) + sum(many)
+     bad = [w for w in ms if not pair_re.match(w) or w not in rows]
+     over = [w for w, n in Counter(ms).items() if n > rows.get(w, 0)]
+-    line(f"w-S7{where}", f"from {where}: at least {least} marks stand, each its row's pair and nothing else", len(ms) >= least and not bad and not over,
+-         f"{len(ms)} marks: {'; '.join(ms) or 'none'}; not a row's pair: {'; '.join(bad) or 'none'}; more than the rows: {'; '.join(over) or 'none'}")
++    line(f"w-S7{where}", f"from {where}: {stand} marks stand, for at least {least} clashes, each mark of one its row's pair and nothing else", shown >= least and len(ms) + len(many) == stand and not bad and not over,
++         f"{len(ms) + len(many)} marks for {shown} clashes: {'; '.join(ms + [str(n) + ' clashes' for n in many]) or 'none'}; not a row's pair: {'; '.join(bad) or 'none'}; more than the rows: {'; '.join(over) or 'none'}")
+ # S8: the roof sample, two runs crossing above the ridge where no room is: the mark is the pair alone.
+ mR = load(os.path.join(out, "r", "m-R.txt"))
+ ms = marks(mR)
 diff --git a/demos/tradesw.sh b/demos/tradesw.sh
 index 90dc751..844fa00 100755
 --- a/demos/tradesw.sh
