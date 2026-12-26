@@ -16,6 +16,8 @@ so, and `../../README.md` says what the program does.
 - `contracts/`: 52 contracts, each a piece of work handed out, kept as patterns and as
   the record of what was asked.
 - `judge-brief-command-line.md`, `judge-brief-window.md`: how a judge is briefed.
+- `cloud-judge.md`: the whole brief of a judge that is a cloud session, at the
+  command line; it hands back one file of notes (calls 459, 476).
 - `design-review-prompt.md`: the prompt Patrick gives an outside designer (call 239).
 - `briefs/`: the three briefs of 2026-11-11 the first work was done from (the re-base
   on BIMCraft, drawing in the window, fittings and clashes), kept as they were written.
