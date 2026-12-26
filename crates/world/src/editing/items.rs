@@ -147,9 +147,10 @@ pub fn place_item(job: &mut Job, storey: &str, item: &str, at: P2, offset: &str,
 pub fn place_item_said(job: &mut Job, storey: &str, item: &str, at: P2, offset: &str, how: Entered) -> Result<(String, Vec<String>), String> {
     all_or_nothing(job, |job| {
         let item = item_by_name(job, item)?;
-        let offset = if offset.trim().is_empty() { height_not_said(job, &item, how)? } else { how.length(offset)? };
+        let (offset, height) = if offset.trim().is_empty() { height_not_said(job, storey, &item, how)? } else { (how.length(offset)?, None) };
         let (path, connections) = place_item_in(job, storey, &item, at, offset, how)?;
         let mut notes: Vec<String> = price_as_its_item(job, &path, &item)?.into_iter().collect();
+        notes.extend(height);
         // Where the item says where it connects, the thing has its connections from now (call 211); where its sizes are not all
         // known it has none, and this says so.
         notes.extend(connections);
@@ -159,11 +160,23 @@ pub fn place_item_said(job: &mut Job, storey: &str, item: &str, at: P2, offset: 
 
 /// How high one of an item is set where nobody said (contract 490D1b): what hangs on a wall at its mounting height
 /// (the job's own table, then `library/mounting-heights.csv`), as sure as its row and saying where from; any other on the floor.
-fn height_not_said(job: &mut Job, item: &str, how: Entered) -> Result<Val<Len>, String> {
+/// A height nobody gave is never Known (contract 499M). With it, what a person is told of the row: that the thing is too tall for
+/// it and stands on the floor, or that it is higher than the level.
+fn height_not_said(job: &mut Job, storey: &str, item: &str, how: Entered) -> Result<(Val<Len>, Option<String>), String> {
+    use crate::tables::Hung;
     let e = job.find(item);
     let heights = job.mounting_heights();
-    let hung = e.and_then(|e| Some((job.world.get::<Node>(e)?, job.world.get::<Item>(e)?))).and_then(|(n, it)| crate::tables::hung(&heights, &n.name, it));
-    hung.map_or_else(|| how.length("0 ft"), Ok)
+    let hung = e.and_then(|e| Some((job.world.get::<Node>(e)?, job.world.get::<Item>(e)?))).map_or(Hung::NoRow, |(n, it)| crate::tables::hung(&heights, &job.shapes, &n.name, it));
+    let floor = |status: Status, source: &str| Entered { status, source }.length("0 ft");
+    Ok(match hung {
+        Hung::At { foot, row, up } => {
+            let level = job.find(storey).and_then(|e| Some((job.world.get::<Node>(e)?.name.clone(), job.world.get::<crate::Level>(e)?.height.feet())));
+            (foot, level.and_then(|(name, high)| crate::tables::above_level(&row, up, &name, high)))
+        }
+        Hung::Floor(why) => (floor(Status::Assumed, &format!("set on the floor: {why}"))?, Some(format!("set on the floor, its height Assumed: {why}"))),
+        Hung::NoRow if how.status == Status::Known => (floor(Status::Assumed, &format!("no height given, set on the floor; {}", how.source))?, None),
+        Hung::NoRow => (how.length("0 ft")?, None),
+    })
 }
 
 /// What an item is called in the price list (call 196): its own name. An item that is priced as something is its own entry
@@ -563,6 +576,7 @@ pub(super) fn rename_item_inner(job: &mut Job, path: &str, name: &str) -> Result
         if let Some(mut node) = job.world.get_mut::<Node>(e) {
             node.name = name.to_string();
         }
+        job.mounting_follows_item(&was, Some(name))?;
         let placed: Vec<(String, Kind, Placed)> = {
             let mut q = job.world.query::<(&Node, &Kind, &Placed)>();
             q.iter(&job.world).filter(|(_, _, p)| p.item.as_deref() == Some(path)).map(|(n, k, p)| (n.path.clone(), *k, p.clone())).collect()

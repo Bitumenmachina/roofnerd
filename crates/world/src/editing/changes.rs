@@ -225,6 +225,8 @@ pub fn remove_said(job: &mut Job, path: &str) -> Result<(Vec<String>, Vec<String
             if !by.is_empty() {
                 return Err(format!("{} set down from {path}: take {} out of the job first", if by.len() == 1 { "one is".to_string() } else { format!("{} are", by.len()) }, if by.len() == 1 { "it" } else { "them" }));
             }
+            // Its own row of the mounting heights goes with it (contract 499M).
+            job.mounting_follows_item(&name, None)?;
         }
         if kind == Kind::Material {
             let mut q = job.world.query::<(&Node, &MadeOf)>();
