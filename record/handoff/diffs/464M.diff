@@ -12,10 +12,10 @@ index 013334f..c87c9b3 100644
      }
      let mut lines: Vec<&str> = Vec::new();
 diff --git a/crates/app/src/main.rs b/crates/app/src/main.rs
-index 64679b3..855a277 100644
+index 34c2b16..218fe0e 100644
 --- a/crates/app/src/main.rs
 +++ b/crates/app/src/main.rs
-@@ -280,6 +280,7 @@ pub fn build_doc_with(path: String, roof_arg: Option<String>, taken: Option<Stri
+@@ -282,6 +282,7 @@ pub fn build_doc_with(path: String, roof_arg: Option<String>, taken: Option<Stri
          trade: None,
          before_trade: None,
          also: None,
@@ -23,7 +23,7 @@ index 64679b3..855a277 100644
          walk: false,
          sun: model::SunStudy::default(),
          tilt_dive: true,
-@@ -474,21 +475,14 @@ fn change(doc: &mut Doc, what: &str, change: impl FnOnce(&mut Doc, &str, usize)
+@@ -476,21 +477,14 @@ fn change(doc: &mut Doc, what: &str, change: impl FnOnce(&mut Doc, &str, usize)
              }
              if !lost.is_empty() {
                  more.push_str(&format!("\nLost with them: the assembly or line items on {}", lost.join(", ")));
@@ -53,7 +53,7 @@ index 64679b3..855a277 100644
              }
              for moved in &report.renumbered {
                  more.push_str(&format!("\n{moved}"));
-@@ -497,7 +491,7 @@ fn change(doc: &mut Doc, what: &str, change: impl FnOnce(&mut Doc, &str, usize)
+@@ -499,7 +493,7 @@ fn change(doc: &mut Doc, what: &str, change: impl FnOnce(&mut Doc, &str, usize)
              doc.pointer = None;
              doc.hover = None;
              doc.edit(what);
@@ -62,7 +62,7 @@ index 64679b3..855a277 100644
              // "9 lines" called a roof's eaves and hips what the estimate calls a cost line
              // (J22A-16, call 91).
              doc.say(tone, format!("{what} on edge {edge} of {roof_path}. The roof is now {}; its eaves, hips, valleys and ridges follow{more}", buildos_world::view::so_many(report.planes, "plane")));
-@@ -941,13 +935,6 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
+@@ -949,13 +943,6 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                              }
                              Ok(None) => {
                                  doc.job.derive();
@@ -76,7 +76,7 @@ index 64679b3..855a277 100644
                                  let carried = line.clone();
                                  let of = line.map(|l| format!(" of {l:?}")).unwrap_or_default();
                                  // A price typed as a bare figure is said back as money: "24"
-@@ -957,6 +944,9 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
+@@ -965,6 +952,9 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                                      Ok(x) if !matches!(field, Entry::StretchOut | Entry::Rate | Entry::Quantity) => buildos_world::view::money(x),
                                      _ => typed.to_string(),
                                  };
@@ -86,7 +86,7 @@ index 64679b3..855a277 100644
                                  // A roof is priced once: the same line on the roof's other
                                  // planes, where it has no price (or no rate) yet, takes what
                                  // was typed here, and it is said. One that has its own is
-@@ -980,6 +970,14 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
+@@ -991,6 +981,14 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                                          doc.job.derive();
                                      }
                                  }
@@ -98,10 +98,10 @@ index 64679b3..855a277 100644
 +                                    Entry::Rate => "Production rate",
 +                                    _ => "Stretch-out",
 +                                });
-                                 let also = match also.len() {
-                                     0 => String::new(),
-                                     1 => format!(" The same line on {} had none and takes it too.", buildos_world::view::listed(&also)),
-@@ -989,8 +987,16 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
+                                 let also = match (also.len(), all_had_none) {
+                                     (0, _) => String::new(),
+                                     (1, true) => format!(" The same line on {} had none and takes it too.", buildos_world::view::listed(&also)),
+@@ -1002,8 +1000,16 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                                  // in no line of the price: said the moment it is typed, with
                                  // what to do, and not only as a figure on the top bar (J24A-9;
                                  // whether it belongs in the price is QUESTIONS.md Q26).
@@ -119,7 +119,7 @@ index 64679b3..855a277 100644
                                  let left = followed.map(|m| format!(" {}.", crate::theme::capital(&buildos_world::view::left_material_said(&m)))).unwrap_or_default();
                                  doc.say(Tone::Done, format!("{sel}: {}{of} set to {said}.{also}{left}", if field == Entry::Rate { "production rate".to_string() } else { what.replace('_', " ") }));
                              }
-@@ -1241,7 +1247,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
+@@ -1254,7 +1260,7 @@ fn keys(mut seen_alone: Local<Option<String>>, mut under_ground: Local<f32>, mut
                  Some(sel) => {
                      let kind = doc.job.kind(&sel);
                      let lines: Vec<(String, bool)> = doc.job.find(&sel).and_then(|e| doc.job.world.get::<buildos_world::Cost>(e)).map(|c| c.lines.iter().map(|l| (l.description.clone(), l.unit_cost.value.is_some())).collect()).unwrap_or_default();
@@ -129,7 +129,7 @@ index 64679b3..855a277 100644
                          (Entry::Allowance, Some(_)) => Ok(None),
                          _ if lines.is_empty() => Err(format!("{sel} has no line item to price. Give it an assembly first.")),
 diff --git a/crates/app/src/model.rs b/crates/app/src/model.rs
-index e2068b7..1a9b336 100644
+index 83151b5..a1d76d0 100644
 --- a/crates/app/src/model.rs
 +++ b/crates/app/src/model.rs
 @@ -440,6 +440,8 @@ pub struct Doc {
@@ -178,7 +178,7 @@ index e2068b7..1a9b336 100644
      }
      /// The job has changed under the window (a thing deleted, a step taken back): let
      /// go of whatever the window was holding that is no longer in the job. What is
-@@ -909,7 +941,9 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
+@@ -911,7 +943,9 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
      // What each thing is called, for everything written on screen (`theme::spoken`).
      // The job itself has no name but its path in the file: it is "the job".
      crate::theme::name_these(elements.iter().map(|e| (e.path.clone(), if e.name == e.path && e.kind == Kind::Job { "the job".to_string() } else { e.name.clone() })).collect());
@@ -190,7 +190,7 @@ index e2068b7..1a9b336 100644
      s.not_priced_paths = view::not_priced_paths(&mut doc.job);
      s.estimate = Some(view::estimate(&mut doc.job));
 diff --git a/crates/app/src/panels.rs b/crates/app/src/panels.rs
-index 4db87f3..e091926 100644
+index da4a629..1862575 100644
 --- a/crates/app/src/panels.rs
 +++ b/crates/app/src/panels.rs
 @@ -2474,6 +2474,7 @@ fn entry_words(doc: &Doc, snap: &Snapshot, field: Entry) -> (String, &'static st
@@ -201,7 +201,7 @@ index 4db87f3..e091926 100644
          Entry::Allowance => "Dollars per SF or LF, like 28 or $28.00",
          Entry::UnitCost => "Dollars for what the line is priced in, like 31.50",
          Entry::Quantity => "A figure of the thing, a number, or the two worked together, like face area x 1.10",
-@@ -3435,7 +3436,7 @@ pub(crate) fn actions(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
+@@ -3443,7 +3444,7 @@ pub(crate) fn actions(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
              press(r, "Assembly", "C", KeyCode::KeyC);
          }
          // Only what can carry an allowance is offered one, in the unit it is priced by.
@@ -210,7 +210,7 @@ index 4db87f3..e091926 100644
              press(r, &format!("Allowance, $/{unit}"), "B", KeyCode::KeyB);
          }
          if built {
-@@ -4332,13 +4333,16 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
+@@ -4345,13 +4346,16 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
      // What it costs, where the eye already is (call 117: a wall's panel led with its
      // area and length, and its cost was under "more below"). Its cost lines added up,
      // with what that is for each SF or LF of it; or its allowance, named as one,
@@ -230,7 +230,7 @@ index 4db87f3..e091926 100644
                      None => stat(r, fonts, label, "Unknown".into(), "", Status::Unknown),
                  }
                  if let Some((x, rate)) = rate.and_then(|rate| rate.value.map(|x| (x, rate))) {
-@@ -4346,6 +4350,22 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
+@@ -4359,6 +4363,22 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
                  }
              });
          }
@@ -254,10 +254,10 @@ index 4db87f3..e091926 100644
      // The main button, one at most, chosen by the thing's state (contract 240B1): Measure while its key figure is Assumed or Unknown, Price it when
      // nothing prices it; none when it is Known and priced.
 diff --git a/crates/app/src/sheet.rs b/crates/app/src/sheet.rs
-index e5008ba..5638577 100644
+index 486f269..ae65b11 100644
 --- a/crates/app/src/sheet.rs
 +++ b/crates/app/src/sheet.rs
-@@ -195,6 +195,24 @@ fn flagged_line(t: &mut ChildSpawnerCommands, fonts: &Fonts, status: Status, sai
+@@ -242,6 +242,24 @@ fn flagged_line(t: &mut ChildSpawnerCommands, fonts: &Fonts, status: Status, sai
      });
  }
  
@@ -282,7 +282,7 @@ index e5008ba..5638577 100644
  /// The mark column of a row whose figures each carry their own mark: it keeps the columns in line and says nothing twice.
  fn no_mark(p: &mut ChildSpawnerCommands) {
      p.spawn(Node { width: px(MARK_W), flex_shrink: 0.0, ..default() });
-@@ -1436,6 +1454,8 @@ fn not_priced(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Sna
+@@ -1483,6 +1501,8 @@ fn not_priced(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Sna
                  doc.touch();
              });
          });
@@ -291,7 +291,7 @@ index e5008ba..5638577 100644
          unpriced_line(t, fonts, doc, snap);
          item_rows(t, fonts, doc, est, &items, true);
      });
-@@ -1448,7 +1468,12 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
+@@ -1495,7 +1515,12 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
      use buildos_world::{Class, Column};
      let Some(est) = &snap.estimate else { return };
      if est.lines.is_empty() && est.allowance_on.is_empty() {
@@ -305,7 +305,7 @@ index e5008ba..5638577 100644
          // What is set down and not priced is said here too (call 197, point 10): it is in no line and no total.
          // Where the model names things a rule can price (walls, roofs, rooms), its sentence stands here with "Priced as" (call 374);
          // else what is set down is said as it was.
-@@ -1580,13 +1605,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
+@@ -1627,13 +1652,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                  // A roof priced whole and plane by plane is in the price twice (call 136).
                  // And a room priced by its wall area whose walls carry board (call 146), and an
                  // allowance over another or over lines (call 462).
@@ -320,7 +320,7 @@ index e5008ba..5638577 100644
                  // What is placed and not priced is named once (call 332, point 7). Two lines named it: the window's own ("2 furnishings
                  // placed, not priced.", `set_down_said`) and the model's ("Nothing is priced on 2 things that could be (2 furnishings) ...",
                  // `view::not_priced_said`). Where the model's line stands it names them, and the window's is not shown above it.
-@@ -1629,6 +1648,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
+@@ -1676,6 +1695,7 @@ fn estimate(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snaps
                  long(u, fonts, format!("and {} more, each marked below", left.len() - 3), 11.5, Weight::Medium, theme::ink_soft());
              });
          }
@@ -329,10 +329,10 @@ index e5008ba..5638577 100644
          // the price says of itself and not in the middle of it (call 376, P23).
          unpriced_line(t, fonts, doc, snap);
 diff --git a/demos/README.md b/demos/README.md
-index b7de99a..a241f59 100644
+index c58284d..d251523 100644
 --- a/demos/README.md
 +++ b/demos/README.md
-@@ -122,6 +122,7 @@ demos/vocab1w.sh           # the job's menu in the trade's words (call 299, piec
+@@ -123,6 +123,7 @@ demos/vocab1w.sh           # the job's menu in the trade's words (call 299, piec
  demos/vocab4w.sh           # the estimate window in the trade's words, piece a (call 299, contract 299V4a; demos/vocab4w.md): the VIF list tab and table, Cost impact, the price's caption "84 VIF, $17,683.44 cost impact", Getting started's step Clear the VIF list, none of Verify in field, to verify or riding; the figures unmoved; pictures in demos/captured/vocab4
  demos/boxesw.sh            # cabinet boxes typed by hand before a run is started (call 305; demos/boxesw.md): S, B, 3, 6 and Enter, a key at a time, with a wall selected: the cabinet line is said once, no allowance is opened or set, the view does not walk, and the saved job's estimate is the estimate of before
  demos/twoplansw.sh         # a plan in the second window (call 222, part C; call 224): Estimate and Plan, one plan or two, each with its own wheel, drag, level and layers; what is selected in one marked in the other; looking, never drawing; kept between runs; the estimate's tabs on two lines; six sessions (ONLY="a b c g d e"); pictures in demos/captured/twoplansw
