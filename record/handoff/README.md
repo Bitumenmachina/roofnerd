@@ -74,13 +74,17 @@ so, and `../../README.md` says what the program does.
   lead's were caught in one week by a worker or a judge who was told not to bend the
   program to them. Keep telling them that.
 
-- **Three lists a change is run against before the whole check**, and a worker's
+- **Four lists a change is run against before the whole check**, and a worker's
   hand-back names each demonstration on them and what it showed. A change that
   moves words on the printed estimate: every demonstration that holds a checksum,
   `grep -l sha256 demos/*.sh` (call 426). A starter row or assembly added or
   removed: every one that counts them, `grep -ln "line items\|assemblies =="
   demos/*.sh` (call 430). A change to how a row is bought: every one that reads an
-  order off a line, `grep -l "to order" demos/*.sh` (call 439). Each rule was
+  order off a line, `grep -l "to order" demos/*.sh` (call 439). A change that
+  moves a figure or a message: the old figure and the old words themselves,
+  searched over `demos/*.sh`, `demos/*.md`, `demos/*/*.py` and `crates/*/tests`,
+  each hit moved in that commit or said in it (call 495: four window scripts
+  held figures of before call 464F, and eight runners met them). Each rule was
   paid for by a whole check that failed on a demonstration nobody had run.
 - **The whole check and the commit's check are run with nothing building on the
   machine**, a worker's build included, and not beside the window demonstrations

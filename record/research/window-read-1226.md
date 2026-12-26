@@ -521,8 +521,6 @@ Sent 10:18 UTC:
 
 ## Group 7: thingsw toolsw tracew tradesw turnw vocab1w vocab4w waysw wholejobw
 
-The last report had not come. What was sent so far:
-
 Sent 08:13 UTC:
 
     Window runner, group 7. Build done on dd192515. README followed on Ubuntu: steps 1-3 and "Try it" worked as written; no build failure. First build 10 min 22 s on 4 cores (README says about 15). Notes: the README's clone line (claude/nifty-tesla-qmn44n) gave dd192515 when tried into a scratch folder; this container already had rustup, so its installer updated stable first and then fetched 1.97.1 itself. The checks' apt line and tools/fetch-plans.sh worked. Not run: pip install ifcopenshell, cargo test, tools/check.sh. Starting the demonstrations now.
@@ -534,6 +532,84 @@ Sent 08:59 UTC:
 Sent 09:30 UTC:
 
     Group 7, second three on dd192515: tradesw PASS, turnw PASS, vocab1w PASS (all run 1, 08:59-09:29 UTC). 6 of 9 passed, none failed. vocab4w, waysw, wholejobw running; findings in the final report.
+
+Sent 10:28 UTC:
+
+    Group 7 on dd192515: all nine PASS on run 1 (thingsw, toolsw, tracew, tradesw, turnw, vocab1w, vocab4w, waysw, wholejobw), 08:13-10:28 UTC, no reruns. Full report with seat findings follows after the last pictures are read.
+
+Sent 10:30 UTC:
+
+    GROUP 7 FINAL REPORT. Commit dd192515 (claude/hopeful-cannon-kng8eo). Nothing committed, pushed or changed; working copy clean.
+
+    README (clean clone, Ubuntu)
+    - Steps 1-3 and "Try it" (sixteen, estimate, vif, clashes, bare verb list, which exits 1) worked as written. Nothing had to be done differently.
+    - App: xvfb-run -a cargo run -p buildos-app started and ran until my 420 s timeout; only XSETTINGS and software-renderer warnings.
+    - First build 10 min 22 s on 4 cores (README says about 15). One future-incompat warning (proc-macro-error2 v2.0.1).
+    - The container already had rustup, so the installer updated stable first, then fetched 1.97.1 itself.
+    - The README's clone line (claude/nifty-tesla-qmn44n), run into scratch, gave dd192515. The checks' apt line and tools/fetch-plans.sh worked.
+    - NOT run: pip install ifcopenshell, cargo test, tools/check.sh.
+
+    SCRIPTS: all PASS on run 1 ("9 passed and 0 failed twice"). No failures to detail.
+    thingsw PASS | toolsw PASS | tracew PASS | tradesw PASS | turnw PASS | vocab1w PASS | vocab4w PASS | waysw PASS | wholejobw PASS
+
+    PICTURES: all 206 seen; byte-identical copies read once, some late ones on tiled sheets at reduced size. Paths are under demos/captured/. Picture folders differ from script names for toolsw (tools/), tradesw (layers/), vocab1w (vocab1/), vocab4w (vocab4/), waysw (ways/).
+
+    thingsw (3D views quiet; bench, 09-model, busy)
+    1. Plumber: the picked water heater is tagged "3.36 SF", not EA (thingsw/08-model).
+    2. Plumber/homeowner: kitchen sink sits on the floor, no warning (01, 04, 06-model).
+    3. Roofer: unexplained blue box on the standing-seam roof by the vent (roof/02-04-model, also layers/15-model).
+    4. Homeowner/builder: a dashed dark line on the siding and a blue vertical line in a window, unexplained (roof/01-model).
+    5. Electrician: bench is a wall of words and 1/2 in, 2 3/4 in marks float off the receptacle (09-model).
+    Words: "bench", "starter shape: 3 blocks", "103 values known".
+
+    toolsw (quiet, room)
+    1. Builder: step counter reads 4 of 10 before any door, 3 of 10 after adding one unsaved, 4 of 10 after Save (tools/01, 02, 06-model).
+    2. Finish carpenter/architect: a door in plan is a plain line, no swing or hand (02, 05-model).
+    3. Finish carpenter: takeoff gives only Openings 41.11 SF; no door list, the 2' 8" door is nowhere by size (tools/05-sheet, 06-sheet).
+    4. Estimator: "Door 1, hand: hand not said / its hinge is not said, and its swing is not said" says it three times (02-sheet).
+
+    tracew (mostly quiet; wall tool + message + dock + coordinate strip stacks the lower left)
+    1. Builder/framer: garbled message "...press Other side. Wall 1 is More in Activity log." (06-model, again/01-model, more/01-model).
+    2. Framer: typed 10 ft, wall labelled 10' 3"; a first wall of 15' 11 15/16" shows as 16' 2 15/16" (more/07-model, 09-model).
+    3. Builder: refusal prints raw coordinates "(4' 11 5/8", 0' 0 1/16")" (more/08-model); Open items do the same: "wall line: W 0' 3 3/8", S 0' 2 15/16" to E..." (04-sheet).
+    4. Builder: US job is told "measured in meters" (02-model, and every Open items list).
+    5. Estimator: walls are just "wall 1..4" on every level, so Ground/Upper/Loft repeat names (more/09-sheet).
+    Words: "198,325 points", coordinate strip "E 30' 5" S 6' 2" H 0' 0"".
+
+    tradesw (quiet with Layers shut; busy with it open: right fifth, "more below")
+    1. Electrician: every wire is labelled "size not known", labels pile with no leaders, no receptacles/switches/panel readable see-through (layers/09-model).
+    2. Plumber: pipes and fixtures very faint in the glass house, about 13 labels piled (07-model); plumbing view is tiny in mid-screen (14-model).
+    3. Plumber/builder: clash tags on solid exterior walls ("two pipes", "duct and beam") don't say which or where (16, 17-model).
+    4. Plumber: clash sheet puts both water closets and soil stack "outside any room" (17-sheet).
+    5. HVAC/framer: shadow of ducts/frame on the ground outside the glass house reads as ducts in the yard (08, 10-model).
+
+    turnw (quiet, room)
+    1. Electrician: panelboard tagged "0.42 SF" then "0.56 SF" (turnw/02-04-model).
+    2. Electrician: Open items list size and width twice, and "turned: 90 deg / turned (turned by hand in the model)" (03-sheet, 04-sheet).
+    3. Estimator: "1 piece of equipment" then "1 piece of equipment placed, not priced" under it (03-sheet).
+
+    vocab1w (quiet)
+    1. Builder: Import says "No drawing here. Look in a folder, or go back." with no folders listed, and offers "Or type its name" against the pick-from-a-list rule (vocab1/w/07-model).
+    2. Roofer: in the small window Roof is not in the dock, it is under More tools (s/01-model).
+    3. Homeowner: Activity log fills with "Text size: 2 of 4." lines (w/04-model).
+    Words: "3D file", "3D scan", "PM report".
+
+    vocab4w (house views quiet; item panel tall but the plan has room)
+    1. Plumber: lavatory tagged "3.00 SF" while its lines are 1 EA (vocab4/h/07-model, q/01-model, u/06-model).
+    2. Estimator: item panel and sheet talk program: "quantity × factor", "order × unit cost", "the element does not say what it is made of", "The item itself" (u/06-model, u/06-sheet, u/08-sheet).
+    3. Estimator: wordy lines under the recap, "it leaves out 3 lines, named below: it is the price of the lines in the job cost, not of the job" (layers/06-sheet, same pattern u/02-sheet "no line with a cost type...").
+    4. Builder: under "Where it came from" the only word is "Bare" (u/02-05-model).
+    5. Builder: clash tags float over exterior siding with nothing to show what is behind (h/02-04-model). Roof job with walls and roof says "Next: Add a level · 1 of 10" (r/01-model).
+
+    waysw (quiet, including narrow and large-text; menus open cover part of the house)
+    1. HVAC/homeowner: on foot, a bare blue duct hangs below the ceiling of a finished room (ways/c/03-model).
+    2. Builder: on foot the drawing dock (Wall, Door, Move, Delete) stays up, with a two-line key message (c/03-model).
+    3. Estimator: at large text the second window shows only the recap down to Overhead; the Price is off the first screen (c/01-sheet, d/01-sheet).
+    4. Homeowner: the narrow window drops the word "Price", leaving a bare dollar figure (d/01-model).
+
+    wholejobw (quiet, room)
+    1. Estimator: four walls are "Not priced" on the sheet but the model window shows no price or not-priced flag at all (wholejobw/02-model, 02-sheet).
+    2. Builder: the traced plan is too pale and small to read in the opening 3D view; "30'-0"" and the title are illegible (01-model).
 
 ## Group 8: pricedcardw gableendw trimw pricew startw fixes197w twoplansw
 

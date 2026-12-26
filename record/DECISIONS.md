@@ -23744,3 +23744,135 @@ these four pieces.
 marks above a cut level still show. Carrying a thing marks clashes
 without seeing through the house. On the Clashes tab the switch says
 "switched off" while the marks stay.
+
+## Call 495: the window read by eight runners on clean clones; what is decided (2026-12-26)
+
+**What was done.** Eight sessions on Sonnet, each on a clean clone at
+dd192515 (the stack of thirteen, before the second wave), followed the
+README as written and ran the 66 window demonstrations between them,
+one at a time, reading every picture from the seats call 286 names.
+Their reports are `record/research/window-read-1226.md`, as sent.
+
+**The README.** Followed on eight clean machines with no step failing;
+the first build took 11 to 15 minutes on four cores. One stumble, the
+same for several: a screenless machine's screen (`xvfb`) was installed
+only under the checks. The install section says it now (0ab5bc7a).
+
+**The demonstrations.** Of the 66, 60 passed on their first run, one
+(`roomlinew`) on its second, and five failed twice.
+
+Every failure was the script's, none the program's:
+- `jobcountsw` held 21 assumed where call 464F made it 28 (moved,
+  7bf1b6a8, call 494).
+- `gableendw` stopped on the lead's own slip, a bare percent sign in a
+  formatted line (555b308e).
+- `quantityw` held the fourteen figures a wall had before 464F gave it
+  eight more (ec5ba9fc).
+- `roadw` held the brick at $4,320.00 where its own page, since
+  contract 452B2, works it at 184.50 x 24 = $4,428.00 (ac0e636a).
+- `fixes209w` takes the place "where the card stood" from a card that
+  now stands top centre, and compares that place with the Layers panel
+  open over it. Owed: the lead's, with a window run here.
+- `roomlinew` failed once and passed on its second run: read, not yet
+  explained.
+
+**Ruling 1: a figure a call moves is searched for by its old value.**
+Four of the five were one fault: 464F moved figures and the scripts
+that held the old ones were not all found. The three standing lists
+(calls 426, 430, 439) are lists of scripts by what they read; they do
+not find a figure. From here, before a commit that moves a figure, the
+old figure and the old words are searched over `demos/*.sh`,
+`demos/*.md`, `demos/*/*.py` and `crates/*/tests`, and every hit is
+moved in that commit or said in it. `record/handoff/README.md` has it
+as the fourth list.
+
+**Ruling 2: what was read before the second wave is read again.** The
+clashes' marks ("duct and pipe", no size, no place), the house's eave
+boards, hip caps and corners, and a wall's panel saying "Net face
+180.00 SF" beside brick priced on 184.50 were all changed after
+dd192515 (490C, 490D2 and the panel's lead figures, call 494). They
+are not ruled on from these pictures.
+
+**Ruling 3: what a person would see wrong, and whose it is.** By how
+many seats met it:
+
+| What was seen | Where it goes |
+|---|---|
+| The next step is wrong or counts backward ("Add a level, 1 of 10" on a built house; 5 of 10 becomes 4 of 10 after work), met by every group | 473M, with its builder |
+| A black bubble with a key's letter over the Work buttons and "Labor on or off" | 472F, point 10, with its builder |
+| A thing tagged by its plan area ("5.25 SF" on a vanity, "0.03 SF" on a receptacle); a footing's panel with no width or depth | 472F, points 1 and 4 |
+| The estimate's Quantity and Unit cost boxes cut the left of a figure: "3.1187 bundle" is 13.1187; the Assumed mark cut to a D; "Rooms, total" cut | 490E, points 11 and 12, sent to its builder |
+| Messages cut in the middle, long, or untrue (an undo that says "clear of everything" over a thing in a clash; "5 prices read, 6 set") | 490S, points 7 to 15; held for 473M |
+| A wall typed 41' 3" by its face wears 40' 9", and one typed 10 ft wears 10' 3"; sizes sit on the wall lines and inside rooms | 495L, new; held for 472F |
+| Colours with no key (runs, a roof's edges, work to demolish); marks with no word | 495K, new; held for 472F and 473M |
+| Two counts of lines not priced on one job (51 and 35 + 5); a price that does not say what it leaves out; "Cost: Unknown" over priced lines | 495N, new; held for 490E and 473M |
+| Open items no one can read ("order factor: 0.002088889 pail/SF", "its outline counts on wall 1, wall 2..."); "sheet" for sheets, four decimals on an order | 465W (the pass of words), and 472F point 11 |
+| A partition drawn with the Wall tool priced as an outside wall | 475W, with its builder |
+| A door on plan is a line with no swing; a window a navy bar | 485O, with its builder |
+| "Labor none" on a whole house of $468,084.30 | Ruling 5 |
+| A kitchen sink set down on the floor | 493H (mounting heights), with its builder |
+| Import, with no drawing in the folder, offers "Or type its name", against the fixed rule that a file is picked from a list | a contract after 464W's second piece is in (the same files) |
+| At 720 and 1024 wide the house is small in a corner and tools fall into "More tools" | written down here; a contract after the layout's builders are in |
+| Shingles read as a mosaic; copper drawn grey on one job; the door at grade through the stone base; a receptacle hanging in air close up | a drawn-details contract, to write after 485O and 493F are in (they are in the same files) |
+
+**Ruling 4: "N values known" stands, and is explained by the legend's
+work.** A job drawn from typed sizes counts them Known because the
+person typed them (rule: a typed or lasered measurement makes a value
+Known). The count is right; what it counts is not said. 495K's point 5
+gives the mark its word; the heading's words are 465W's.
+
+**Ruling 5: the sample house is switched to the assembled one, last.**
+`buildos sixteen` prices each thing by one made-up price, so its recap
+reads Material $203,226.62, Labor none. `sixteen --assembled`, the
+same house from the starter's assemblies, reads Material ~$126,291.27,
+Labor ~$41,881.53 over 754 hours, Subcontract ~$136,171.03, job cost
+~$354,993.83 (run by the lead on 4d33da53). Four seats said they would
+not trust the first. The window's sample becomes the assembled one
+(task of call 399, long owed) in the samples' one move, after the
+builders now out have landed: it moves every checksum once.
+
+**Ruling 6: a floor's edge.** "Floor 1, edge: centerlines / by what its
+type is called, as laid" was read as against call 455. It is not: a
+slab goes to the outside face with no guess; a framed floor to the
+center lines, Assumed, and listed to be confirmed (calls 466, 470,
+476). The words are unreadable and are 465W's.
+
+**Ruling 7: 469Y's hand-back (the yard's sheet by sizes).** Read
+before it is joined: no test removed or renamed. Three things in it
+are the lead's to rule.
+- Rows of sheet goods and of headers went from Assumed and Known to
+  Unknown, with "thickness not said" and "size not said" in the note.
+  Stands: a yard's row is something to buy, and it is as sure as the
+  least sure thing it rests on; the model does not hold the thickness
+  or the section. The starter is to say them (with the samples' one
+  move), and the rows come back to Assumed with a size.
+- The bid request gains two last columns, Level and Size. A request
+  sent before them and priced after was read as "taken out: the Level
+  column". One line of `bids.rs`, the lead's: the absence of those two
+  is not a column taken out, since nothing priced is read from them.
+- The check of a quantity a yard changed was moved from the studs to
+  wall sheathing, because a material of several rows is found by its
+  name alone, and a yard that prices two lengths differently gets
+  "neither was used". That is a supplier's first hour. Contract 469Y2:
+  the job keeps one price a material; prices by size come in as their
+  average by the job's own quantities, with each size's price in the
+  source; a changed quantity is said by name and size; the studs'
+  check comes back.
+
+**Ruling 8: 464M2's hand-back (an allowance for a kind at once).** No
+test or assert removed. A thing with a line still to price is "not
+worked" in the line in all and is said so beside it: stands. The
+window's list of what lines carry lacks that line: 495N, point 7.
+
+**What 484W found and left** (a tee taken off in the window): the
+command line still says an allowance "went with it" when a run is
+joined back and nothing went; a tee as wide as its run cannot be
+clicked on the model; no verb gives a drawn duct another size. A
+contract when 464M2 is on (the first is in its files).
+
+**Not right, as this is written.** `fixes209w` is not mended.
+`roomlinew`'s first-run failure is not explained. Nothing in the table
+is built yet beyond what its builders have in hand; nine builders are
+out and three hand-backs (469Y, 484W, 464M2) are being built and
+tested together before they go on the branch. The whole check on
+5ccf93c8 is still running.
