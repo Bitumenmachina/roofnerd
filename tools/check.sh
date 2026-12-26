@@ -23,11 +23,16 @@ LOCK="${BUILDOS_LOCK:-/tmp/buildos-window.lock}"; . tools/window-lock.inc; trap 
   echo "on $(git rev-parse --short HEAD)$(git diff --quiet HEAD -- . || echo ' with changes not committed'), $(date -u +%F' '%H:%M) UTC"
   for c in $crates; do
     d=$(cargo metadata --no-deps --format-version 1 2>/dev/null | python3 -c "import sys,json,os; print([os.path.dirname(p['manifest_path']) for p in json.load(sys.stdin)['packages'] if p['name']=='$c'][0])")
-    { tools/quiet.sh cargo test -p "$c" -j"${JOBS:-2}" --lib --bins 2>&1; clean
+    # A crate's own tests are in its library, its programs, or both. Asked for a library it does not have, cargo stops and runs nothing:
+    # the command line's and the window's own tests were never run here until call 499 (the commit's check ran them). Ask for what is there.
+    own=$(cargo metadata --no-deps --format-version 1 2>/dev/null | python3 -c "import sys,json; k={x for p in json.load(sys.stdin)['packages'] if p['name']=='$c' for t in p['targets'] for x in t['kind']}; print(' '.join(f for f,w in (('--lib',{'lib','rlib','cdylib','proc-macro'}),('--bins',{'bin'})) if k & w))")
+    [ -n "$own" ] || { echo "$c: neither a library nor a program is found in it"; bad=1; continue; }
+    # shellcheck disable=SC2086
+    { tools/quiet.sh cargo test -p "$c" -j"${JOBS:-2}" $own 2>&1; clean
       for t in "$d"/tests/*.rs; do [ -e "$t" ] || continue
         tools/quiet.sh cargo test -p "$c" -j"${JOBS:-2}" --test "$(basename "$t" .rs)" 2>&1; clean
       done
-    } | grep -E '^test result|FAILED|panicked|^error' | grep -v 'no library targets found' \
+    } | grep -E '^test result|FAILED|panicked|^error' \
       | awk -v c="$c" '/test result/ {p+=$4; f+=$6; i+=$8; next} {print c": "$0; e=1} END {print c, p+0, "passed", f+0, "failed", i+0, "ignored"; exit (f>0 || e || p==0)}' || bad=1
   done
   tools/quiet.sh cargo build -p buildos -j"${JOBS:-2}" >/dev/null 2>&1 || { echo "the command line does not build"; bad=1; }
