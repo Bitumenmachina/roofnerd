@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The outside trim drawn, each piece casting its shadow (call 184, step 1, the window's half). The demonstration is
-# written in STATUS.md, "The outside trim drawn: a demonstration, written before it is built", with its figures worked by hand.
+# demos/trimw.md, with its figures worked by hand.
 # The house of demos/trim.sh (24 by 16 ft, 9 ft walls, a gable roof 1 ft out all round, a window and a door in the south wall)
 # is made at the command line with its trim lines given, and opened in the window. Every figure is the model's: the window
 # draws the pieces `buildos trim --pieces` lists, and works nothing out. Where a piece lies on screen is read from the
@@ -83,6 +83,17 @@ for e in $EAVES; do "$P" remove-line "$J0" "$e" "Fascia" >/dev/null; "$P" remove
 for r in $RAKES; do "$P" remove-line "$J0" "$r" "Rake fascia" >/dev/null; "$P" remove-line "$J0" "$r" "Rake soffit" >/dev/null; done
 for w in $SOUTH $EAST $NORTH $WEST; do "$P" remove-line "$J0" "$w" "Corner boards" >/dev/null; done
 for o in $WIN $DOOR; do "$P" remove-line "$J0" "$o" "Exterior casing" >/dev/null; done
+# (call 490, point 2) The starter prices casing by the each as well, and casing by the each is drawn (call 193, A): those lines too.
+"$P" remove-line "$J0" "$WIN" "Casing and trim at the window" >/dev/null
+"$P" remove-line "$J0" "$DOOR" "Casing and trim at the door" >/dev/null
+# The cost lines on the things of a job that are about trim (what an assembly holds is not on a thing): 20 in the house, none in this one.
+trim_lines() { python3 -I -c 'import json, re, sys
+for e in json.load(open(sys.argv[1]))["data"]:
+    for l in e["attributes"].get("pl::cost", {}).get("lines", []):
+        if re.search("fascia|soffit|corner board|casing|trim", l["description"].lower()): print("    " + l["description"])' "$1"; }
+WITH="$(trim_lines "$J" | wc -l)"; WITHOUT="$(trim_lines "$J0" | wc -l)"
+echo "    lines of trim: $WITH in the house, $WITHOUT with its trim lines taken off"
+[ "$WITH" = 20 ] && [ "$WITHOUT" = 0 ] || { echo "FAIL: 20 lines of trim are wanted in the house and none in the job with no trim line priced, which has:"; trim_lines "$J0"; exit 1; }
 [ -z "$("$P" trim "$J0" --pieces | grep -E '^ *(fascia|soffit|corner boards|casing)' || true)" ] || echo "    (note: pieces remain in the job with its trim lines taken off)"
 # And with the north eave's fascia line taken off alone.
 J1="$T/job-north-bare.json"; cp "$J" "$J1"
@@ -141,6 +152,17 @@ trim_switch; [ "\$(st Trim)" = off ] || fail "Trim does not read off after the s
 [ -n "\$(where model 'Show Trim')" ] && { on "Layers"; sleep 3; }   # (call 271) the list and the glass put away, as picture 02 was taken
 strike Tab; park; sleep 6
 shot                                    # 03 the same, Trim off
+# (call 490, point 2) Where casing would lie round the door and the window, asked of the program: demos/trimw.md has the places by hand.
+export MODEL_ORIGIN="12 8"
+place_box door-west 4.2083 -0.33 0.2 4.5 -0.33 6.5
+place_box door-east 7.5 -0.33 0.2 7.7917 -0.33 6.5
+place_box door-head-west 4.7 -0.33 6.6667 5.3 -0.33 7.0
+place_box door-head-east 6.7 -0.33 6.6667 7.3 -0.33 7.0
+place_box window-west 16.2083 -0.33 2.6 16.5 -0.33 7.4
+place_box window-east 19.5 -0.33 2.6 19.7917 -0.33 7.4
+place_box window-head-west 16.7 -0.33 7.5 17.3 -0.33 7.8333
+place_box window-head-east 18.7 -0.33 7.5 19.3 -0.33 7.8333
+grep '^view' "\$BUILDOS_MAP.view" | tail -1 > "\$T/view-03.txt"
 strike Tab                              # the glass back before the next control is pressed
 trim_switch; [ "\$(st Trim)" = on ] || fail "Trim does not read on after the switch again"
 # 03: the eave and the nearest corner, close: the foot of the nearest corner board lowest on screen, its top where the eave meets it
@@ -206,6 +228,7 @@ open_window "$J0"
 strike Tab                              # (call 266) one press of Tab puts all the glass away
 park; sleep 6
 shot                                    # the street view, no trim priced (picture 10 of this demonstration)
+grep '^view' "\$BUILDOS_MAP.view" | tail -1 > "\$T/view-10.txt"
 close_window
 SESSION
 chmod +x "$T/session0.sh"
@@ -342,6 +365,21 @@ for dy in (-1, 0, 1):
     for dx in (-1, 0, 1):
         core &= m[1 + dy:m.shape[0] - 1 + dy, 1 + dx:m.shape[1] - 1 + dx]
 check("Trim off is the job with no trim line priced: no patch of the house differs", core.sum() == 0, f"{int(core.sum())} patches of 3 by 3 dots differ ({int(m.sum())} single dots, on the edges)")
+# 6. And as a person sees it (call 490, point 2): white casing on light siding is mostly under 24 levels a dot, and no patch of it
+# passes the count above. So the places where casing would lie round the door and the window (the program's own, by `place_box`) are
+# read whole: the mean difference over each. The same reading of 02 against 03 is the proof that it sees casing.
+SEEN = 3.0
+pose = lambda n: [float(v) for f in open(f"{T}/view-{n}.txt").read().rstrip("\n").split("\t")[2:7] for v in f.split()]
+v3, v10 = pose("03"), pose("10")
+far = max(abs(p - q) for p, q in zip(v3, v10))
+check("03 and 10 are taken from one place", far <= 0.01, f"the view differs by {far:.4f} at most (feet, degrees)")
+for where in ("door-west", "door-east", "door-head-west", "door-head-east", "window-west", "window-east", "window-head-west", "window-head-east"):
+    x0, y0, x1, y1 = map(int, open(f"{T}/box-{where}").read().split())
+    part = (slice(y0, y1 + 1), slice(x0, x1 + 1))
+    apart = lambda p, q: float(np.abs(p[part] - q[part]).max(axis=2).mean())
+    cased, bare = apart(a, b), apart(b, n)
+    check(f"casing at the {where} is seen, 02 against 03", cased > SEEN, f"mean difference {cased:.2f} of 255 over {x1 - x0 + 1} by {y1 - y0 + 1} dots (over {SEEN} wanted)")
+    check(f"no casing at the {where}, 03 against 10", bare <= SEEN, f"mean difference {bare:.2f} of 255 ({SEEN} at most)")
 sys.exit(0 if ok else 1)
 PY
 
@@ -389,6 +427,7 @@ strike Tab                              # (call 266) one press of Tab puts all t
 park; sleep 6
 cp "\$BUILDOS_MAP" "$T/map-h$n.txt"
 shot                                    # the street view
+grep '^view' "\$BUILDOS_MAP.view" | tail -1 > "$T/view-1$n.txt"
 close_window
 SESSION
   chmod +x "$T/session-h$n.sh"
@@ -445,6 +484,19 @@ for dy in (-1, 0, 1):
         core &= m[1 + dy:m.shape[0] - 1 + dy, 1 + dx:m.shape[1] - 1 + dx]
 outside = core & ~mw[110:][1:-1, 1:-1]
 check("(1) and (2) are one house but for the window's casing", outside.sum() == 0, f"{int(outside.sum())} patches of 3 by 3 dots differ away from the window's casing")
+# And as a person sees it (call 490, point 2): the places casing would lie, read whole as 03 and 10 are above, at the same limit.
+SEEN = 3.0
+pose = lambda n: [float(v) for f in open(f"{T}/view-{n}.txt").read().rstrip("\n").split("\t")[2:7] for v in f.split()]
+far = max(abs(p - q) for n in ("11", "12", "13") for p, q in zip(pose("03"), pose(n)))
+check("the three houses are seen from the place of 03", far <= 0.01, f"the view differs by {far:.4f} at most (feet, degrees)")
+for of in ("door", "window"):
+    for side in ("west", "east", "head-west", "head-east"):
+        x0, y0, x1, y1 = map(int, open(f"{T}/box-{of}-{side}").read().split())
+        apart = lambda p, q: float(np.abs(p[y0:y1 + 1, x0:x1 + 1] - q[y0:y1 + 1, x0:x1 + 1]).max(axis=2).mean())
+        each, length = apart(p1, p2), apart(p1, p3)
+        if of == "door": check(f"(2) no casing at the {of}-{side}", each <= SEEN, f"mean difference {each:.2f} of 255 ({SEEN} at most)")
+        else: check(f"(2) casing at the {of}-{side}", each > SEEN, f"mean difference {each:.2f} of 255 (over {SEEN} wanted)")
+        check(f"(3) casing at the {of}-{side}", length > SEEN, f"mean difference {length:.2f} of 255 (over {SEEN} wanted)")
 sys.exit(0 if ok else 1)
 PY
 echo
