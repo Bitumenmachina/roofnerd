@@ -100,7 +100,7 @@ fn four_walls(job: &mut Job) -> (String, Vec<String>) {
 
 #[test]
 fn a_footing_is_drawn_under_the_floor_on_it_and_never_through_it() {
-    let mut job = Job::new("Drawn", "buildos", "test");
+    let mut job = Job::new("Drawn", "made-up", "test");
     let (level, _) = four_walls(&mut job);
     let ft = ed::footing_type(&mut job, "footing 24 in", "24 in", how()).expect("a type");
     let footings = ed::footings(&mut job, &level, &ft, &[[0.0, 0.0], [24.0, 0.0], [24.0, 16.0], [0.0, 16.0]], true, "12 in", how()).expect("footings");
@@ -153,7 +153,7 @@ fn light(c: Color) -> f32 {
 
 #[test]
 fn a_hip_cap_runs_over_the_fascias_corner_and_its_end_is_closed() {
-    let mut job = Job::new("Drawn", "buildos", "test");
+    let mut job = Job::new("Drawn", "made-up", "test");
     four_walls(&mut job);
     roof_over(&mut job, false);
     priced(&mut job, &[Kind::Eave], "Fascia, 1x8", "true_length");
@@ -176,7 +176,7 @@ fn a_hip_cap_runs_over_the_fascias_corner_and_its_end_is_closed() {
 
 #[test]
 fn no_end_of_a_rakes_fascia_hangs_under_the_eaves() {
-    let mut job = Job::new("Drawn", "buildos", "test");
+    let mut job = Job::new("Drawn", "made-up", "test");
     four_walls(&mut job);
     roof_over(&mut job, true);
     priced(&mut job, &[Kind::Eave, Kind::Rake], "Fascia, 1x8", "true_length");
@@ -189,7 +189,7 @@ fn no_end_of_a_rakes_fascia_hangs_under_the_eaves() {
 }
 
 fn with_openings(cased: Option<&str>) -> (Seen, String, String) {
-    let mut job = Job::new("Drawn", "buildos", "test");
+    let mut job = Job::new("Drawn", "made-up", "test");
     let (_, walls) = four_walls(&mut job);
     let window = ed::opening_type(&mut job, "window 3 ft", Kind::Window, "3 ft", "5 ft", how()).expect("a type");
     let door = ed::opening_type(&mut job, "door 3 ft", Kind::Door, "3 ft", "7 ft", how()).expect("a type");
@@ -226,7 +226,7 @@ fn trim_on_a_white_wall_has_a_shadow_line_round_it() {
 /// The house of `dressw`: a stone wainscot 3 ft high under shingles on the north wall, brick on the south, stucco and siding
 /// on the other two.
 fn dressed() -> (Seen, Vec<String>) {
-    let mut job = Job::new("Drawn", "buildos", "test");
+    let mut job = Job::new("Drawn", "made-up", "test");
     let (_, walls) = four_walls(&mut job);
     for (wall, words) in [(0, "Brick veneer, red"), (1, "Fiber cement lap siding, white"), (2, "Stone veneer wainscot, 3 ft"), (2, "Cedar shingle siding"), (3, "Stucco, three coat")] {
         job.add_line(&walls[wall], words, "1", None, false).expect("a line");
