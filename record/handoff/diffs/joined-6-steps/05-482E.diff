@@ -2323,16 +2323,3 @@ index b024e18..af32585 100644
    line with its hours, class and code; the budget by class; the verify-in-field list;
    at cost, no overhead or profit. A line with no class is in no lens but the PM's, and
    each of the other two says so.
-diff --git a/record/handoff/cloud-builder.md b/record/handoff/cloud-builder.md
-index 249d461..d49205e 100644
---- a/record/handoff/cloud-builder.md
-+++ b/record/handoff/cloud-builder.md
-@@ -39,7 +39,7 @@ your contract runs a window demonstration). Before you change anything:
-    get a pass. An existing expectation moves only as your contract's
-    "Does not move" allows: list each before and after with the hand
-    figure. The sample houses' checksums (880d9fd3c364b5f7 for `buildos
--   sixteen <file>`; f4e624b8646cd803 for its printed estimate) do not
-+   sixteen <file>`; 86f84087f34a32d9 for its printed estimate) do not
-    move unless your contract says they do: if one does, stop on that.
- 5. Builds and tests go through `tools/quiet.sh`. Anything over 90
-    seconds runs in the background and is waited for. Never create,

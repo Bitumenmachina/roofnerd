@@ -7,7 +7,7 @@ Base: the tip c5325c6 (code the same through 85df81e), then 452B2.diff, then 473
 - 02 485D2: clean.
 - 03 440S1f: `cli/main.rs` usage (both; the pick of a tab is its `--tab`). A defect of the join, mended: `bids.rs` looked a row's unit up by path where the Ref is now a number, so a price per SY or SQ was read as per SF (`bids.sh` r3). Now `things.path()`.
 - 04 472K2: clean.
-- 05 482E, as ruled: marks, `sure.rs`, to-verify Notes, head counts joined; 464D's named line kept. `laid_out_for(.., with_nothing)` stays, so an older request's row of 0 is matched. `view.rs` `total_of` stays `pub(crate)` for crews; the unused `stands` map is gone.
+- 05 482E, as ruled: marks, `sure.rs`, to-verify Notes, head counts joined; 464D's named line kept. `laid_out_for(.., with_nothing)` stays, so an older request's row of 0 is matched. `view.rs` `total_of` stays `pub(crate)` for crews; the unused `stands` map is gone. Its one line in `record/handoff/cloud-builder.md` (the estimate's checksum) is left out: the tip's brief no longer names one.
 - 06 440S1g: clean.
 
 ## 482E's expectations dropped (never on the branch)
