@@ -23457,3 +23457,64 @@ trade, which is its own piece of work. Quantities to four places are
 
 **As built.** Contracts 490T, 490C, 490D, 490E and 490S written with
 this call. Nothing built yet.
+
+## Call 491: eleven checkpoints as built, and four rulings on work in hand (2026-12-26)
+
+**As built since call 486, each a checkpoint, none accepted.** In the
+order they went in; each commit's message has what it moved.
+
+- **452C4b** (a4f6f87c): a floor by its walls. The window crate's one
+  red test is green; `buildw`, `tracew`, `facew` pass here.
+- **472H2** (12943837) and **472S** (a6322796): fascia mitred, a sash, a
+  door on plan; a message stands clear and goes, ten tabs on one line.
+  Ruled when joined: the `trim_boards` test stands, and a board's priced
+  length is to its long point.
+- **487R** (e12c8d1c): a roof drawn in the window has eaves. `buildw`'s
+  roof figures moved by it (670.82 SF to 817.56, hips 60 LF to 67.5,
+  eaves 100 to 110).
+- **464X**, **464L**, **forms priced once** (daa6f6e1, 8e865166,
+  537e4828): starter rows by size; labor by crew in the job's database;
+  forms carried once. The assembled sample's job cost $358,570.88 to
+  $354,031.94.
+- **Call 489** (9a3ec90a): the join of 487R and 464L, ruled there.
+- **472T3** (3a89e0f3): a kept shape is drawn as what it was.
+  `shapebenchw`, `benchw`, `itemneww` pass here.
+- **487N** (27ef0aaa): a dive stops while the house is in view.
+- **464F** (01c2ba09): a wall's finish is measured on its face (calls
+  464 and 483). The plain sample's price $468,050.22 to $468,084.30
+  (job file 4ef18e97639121c1, printed estimate a725434ae45676b0); the
+  assembled sample's $420,589.94 to $420,504.25. `gableendw`'s two
+  gable figures moved with it (40 SF to 40.2188; 204 to 208.25).
+- **Call 490's point 1** (0e6820e6): a list just opened on the estimate
+  window is brought into view.
+
+**Ruled on work in hand.**
+
+1. **A list that leaves rows out names them** (joined-6: 482E against
+   464 part D). "Not in this list: none on the job: Header; Sill, 2x6"
+   stands; 482E's "3 rows of 0 left off" and the expectations written
+   for it are dropped before they reach the branch. The head counts
+   what is on the list.
+2. **A price on a row bought by the bundle is taken in the bundle or
+   any unit of area** (452B2). A roofer is quoted shingles by the
+   square; the program took $/SQ, $/SF, $/SY and $/MSF before the row
+   was bought by the bundle, and a thing taken yesterday is not refused
+   today. The price is worked to the bundle through the row's bundles to
+   the square and its source says the unit typed ("typed as $105.00/SQ,
+   3 bundle/SQ"). A unit that is neither is refused, naming what it
+   takes.
+3. **Whole bundles are bought once for a roof** (452B2), not rounded up
+   on each plane: the same roof bought 16 bundles drawn as a hip and 17
+   as a gable. Each plane's line carries its worked figure; the
+   rounding is on the roof, as roof sheathing is bought.
+4. **464F goes in before 452B2** (they move the same starter rows); the
+   later is worked again over the earlier by its builder.
+
+**Not right.** No whole check and no commit's check has run on a tip
+with any of these. `pricedcardw` failed twice on 92bd5591 and on
+c1d6ad4b and has not yet passed with its mend. `navw` and `saidw` have
+not run here since 487N; `twoplansw`, `vocab4w`, `estimatew` not since
+464F. The sheet's and the headline's "net area" are still center line
+beside finishes measured on the face. The command line carries no rate
+from one plane to its sisters (call 489). A shape does not record what
+it was kept from. No judge has read any of the eleven.
