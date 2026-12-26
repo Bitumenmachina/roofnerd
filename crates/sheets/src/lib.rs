@@ -115,6 +115,9 @@ fn letter_1252(b: u8) -> char {
 /// Rows with nothing in them dropped, and each row cut after its last cell with anything
 /// in it. Cells keep their place across: an empty cell between two full ones stays. Each
 /// row keeps the number it has in its file.
+/// The upper half of Mac Roman, as an older spreadsheet on a Macintosh writes text.
+const MAC_ROMAN: &str = "ÄÅÇÉÑÖÜáàâäãåçéèêëíìîïñóòôöõúùûü†°¢£§•¶ß®©™´¨≠ÆØ∞±≤≥¥µ∂∑∏π∫ªºΩæø¿¡¬√ƒ≈∆«»…\u{a0}ÀÃÕŒœ–—“”‘’÷◊ÿŸ⁄€‹›ﬁﬂ‡·‚„‰ÂÊÁËÈÍÎÏÌÓÔ\u{f8ff}ÒÚÛÙıˆ˜¯˘˙˚¸˝˛\u{2c7}";
+
 fn tidy(rows: Vec<(usize, Vec<String>)>) -> (Vec<Vec<String>>, Vec<usize>) {
     let mut kept = Vec::new();
     let mut numbers = Vec::new();
@@ -163,15 +166,23 @@ pub fn read(bytes: &[u8], sheet: Option<&str>) -> Result<Sheet, String> {
 fn read_csv(bytes: &[u8]) -> Result<Sheet, String> {
     let mut lost = Vec::new();
     let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes);
+    // Lines that end with a carriage return alone are a Macintosh's (call 481).
+    let mac = bytes.contains(&b'\r') && !bytes.contains(&b'\n');
     // Text as UTF-8; if it is not, as the Western European of older spreadsheets, which
     // is said, because a letter may have been read wrong.
     let text = match std::str::from_utf8(bytes) {
         Ok(text) => text.to_string(),
+        Err(_) if mac => {
+            lost.push("the file is not UTF-8 text and its lines end as a Macintosh's do: it was read as Macintosh text, and an accented letter or a symbol may be wrong".to_string());
+            let upper: Vec<char> = MAC_ROMAN.chars().collect();
+            bytes.iter().map(|b| if b.is_ascii() { char::from(*b) } else { upper[usize::from(*b) - 128] }).collect()
+        }
         Err(_) => {
             lost.push("the file is not UTF-8 text: it was read as Western European (Windows-1252), and an accented letter or a symbol may be wrong".to_string());
             bytes.iter().map(|b| letter_1252(*b)).collect()
         }
     };
+    let text = if mac { text.replace('\r', "\n") } else { text };
     // What parts its cells: a comma, unless its first line has none and has semicolons
     // or tabs, as a spreadsheet set for another country writes it.
     let first = text.lines().find(|l| !l.trim().is_empty()).unwrap_or("");

@@ -278,11 +278,11 @@ fn price_cells_read_as_subs_write_them() {
         let row = one(&mut job, "", word).unwrap();
         assert_eq!((row.amount, row.excluded), (Some(0.0), false), "{word}");
     }
-    for word in ["NIC", "n.i.c.", "Not included", "excluded", "By Others"] {
+    for word in ["NIC", "n.i.c.", "Not included", "excluded", "By Others", "N/A", "na"] {
         let row = one(&mut job, word, "").unwrap();
         assert_eq!((row.amount, row.excluded), (None, true), "{word}");
     }
-    for word in ["N/A", "na", "-", "$-", "$ -"] {
+    for word in ["-", "$-", "$ -"] {
         let row = one(&mut job, word, word).unwrap();
         assert_eq!((row.amount, row.excluded), (None, false), "{word}");
     }

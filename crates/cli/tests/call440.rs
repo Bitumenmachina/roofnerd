@@ -119,7 +119,7 @@ fn another_tab_of_his_workbook_marks_the_bid() {
     // Call 468 point 2: a comment on a cell is read now, and said.
     let says = "page footers and a tab's name are not read";
     let words = |w: &str| vec![Cell::Text(w.into())];
-    for (more, want) in [(vec![], None), (vec![words("Excludes painting")], Some("tab Notes: Excludes painting")), (vec![words("By owner"), vec![], words("Permits"), words("Pumping")], Some("tab Notes: By owner (and 2 more rows)"))] {
+    for (more, want) in [(vec![], None), (vec![words("Excludes painting")], Some("tab Notes: Excludes painting")), (vec![words("By owner"), vec![], words("Permits"), words("Pumping")], Some("excludes: tab Notes: By owner; tab Notes: Permits; tab Notes: Pumping"))] {
         std::fs::write(dir.join("back.xlsx"), xlsx(&[tab("Scope", rows.clone()), tab("Notes", more)]).unwrap()).unwrap();
         let said = ok(&dir, &["import", "bid", "j.json", "back.xlsx", "--from", "Granite Concrete"]);
         assert_eq!(said.matches(says).count(), 1, "{said}");

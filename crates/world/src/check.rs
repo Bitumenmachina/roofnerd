@@ -753,7 +753,8 @@ pub fn bid(path: &str, kind: Kind, b: &Bid) -> Result<(), String> {
         if o.words.trim().is_empty() {
             return Err(format!("{path}: a row of his own does not say what it is"));
         }
-        usable(&format!("the figure on {:?}", o.words), o.amount)?;
+        // A deduct, or an alternate that takes off, is under zero (call 481).
+        usable(&format!("the figure on {:?}", o.words), o.amount.abs())?;
     }
     if b.unread.iter().any(|w| w.trim().is_empty()) {
         return Err(format!("{path}: a thing on his sheet that was not read has no words"));

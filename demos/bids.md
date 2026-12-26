@@ -270,3 +270,32 @@ Points that read differently since: b1's CSV carries the mark at its head; b3's
 reply says one Total for the whole; n1 counts the three rows not on his sheet;
 c1 and c2 say what his sheet and the job each have; c7's limit line no longer
 names comments, which are read.
+
+## A real sub's sheet is read, or he is told what to write (call 481, contract 440S1f)
+
+The judge's job: wall 1 24 ft, wall 2 13 ft, 9 ft high. Division 9 is 216 SF board ($133.92), 216 SF hang and tape
+($345.60), 216 SF paint ($248.40), 117 SF board ($72.54), 14 EA tile border ($434.00): $1,234.46. His honest unit
+prices 0.70, 1.75, 1.20, 0.70, 33 come to 151.20 + 378.00 + 259.20 + 81.90 + 462.00 = $1,332.30, $97.84 over.
+
+- r1: a tab "Exclusions" with EXCLUSIONS, Painting and primer, Tile border, Permit fees: every row is named, and the
+  bid of one Total $1,100 is not like for like and says they are left out.
+- r2: "Lee Dogwood, no paint", "... - w/o paint", "..., less tile", "Lee, board not ours": each marked. "Dana Birch
+  LLC", "Birch Drywall Co, Inc", "Dana Birch & Sons": each whole ($890.00, $344.46 under).
+- r3: paint at Unit SY, $9.00: 216 SF is 24 SY, $9.00 a SY is $1.00 a SF, the row is $216.00 and the bid
+  1,332.30 - 259.20 + 216.00 = $1,289.10. At $10.80 a SY: $1.20 a SF, $1,332.30. SQ $100 on board: $1.00 a SF,
+  $216.00. LF on the paint row: not priced and said: 1,332.30 - 259.20 = $1,073.10. LF with an Amount of 250:
+  his Amount stands, 1,073.10 + 250 = $1,323.10.
+- r4: the request filled, its tab copied to "Revised" at 0.50 1.50 1.00 0.50 30: 108.00 + 324.00 + 216.00 + 58.50 +
+  420.00 = $1,126.50. Brought in with no tab named: $1,332.30, not like for like, "Revised" and $1,126.50 and
+  `--tab` said. With `--tab Revised`: $1,126.50, like for like. With `--tab Scope`: $1,332.30, like for like.
+- r5: each form. "w/ above" under Unit price, Quantity, Amount, "incl w/ above", "w/ hang": the board row no charge.
+  "by GC", "by others", "NIC", "N/A": the tile border left out, 1,332.30 - 462.00 = $870.30. "1.20 SF", "$1.20 SF",
+  "1.20 sq. ft.", "1.20 psf", "@ 1.20" on paint and "33 each", "33 ea." on the border: $1,332.30, whole. "Total,
+  1100, plus tax" and "labor only": $1,100.00, marked, the words said.
+- r6: a row "Alternate 1: delete tile border, deduct", -434: outside his bid, $1,332.30, listed. A row "Discount",
+  -50: in his total, 1,332.30 - 50 = $1,282.30, named.
+- r7: "Total Price", "Grand Total", "Bid Total" with 1100: $1,100.00. "Qty" for Quantity: $1,332.30 whole. Our CSV
+  as a Macintosh saves it (lines end with CR, Mac Roman letters): $1,332.30 whole.
+
+Words that move, old to new: another tab was "tab X: first words (and N more rows)" and is a line a row (point 1);
+rows of a tab named for exclusions were "not read" and are "excludes:" (point 1).
