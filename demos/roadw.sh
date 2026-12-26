@@ -121,7 +121,7 @@ check r4 "$([ "$(sum_of r4 "Wall sheathing")" = 484.30 ] && [ "$(line_of r4 "Wal
 HOW="$(words steps model)"
 check r5 "$(has "$HOW" "Supplier report" && has "$HOW" "Price list" && has "$HOW" "Next: Add the floor" && echo yes || echo no)" "$(grep -F 'Supplier report' <<<"$HOW" | head -1 || true)"
 check r6 "$(has "$(last r6)" "2 line items added. 2 not priced." && has "$(last r6)" '$811.80 is out of the job cost' && echo yes || echo no)" "said: $(last r6 | cut -c1-300)"
-check r7 "$([ "$(sum_of r7 "Brick veneer")" = 4320.00 ] && [ "$(line_of r7 "Studs, 2x6 at 16 in" | grep -cE '\$[0-9]' || true)" = 0 ] && echo yes || echo no)" "brick $(sum_of r7 "Brick veneer") (4320.00); no stud priced"
+check r7 "$([ "$(sum_of r7 "Brick veneer")" = 4428.00 ] && [ "$(line_of r7 "Studs, 2x6 at 16 in" | grep -cE '\$[0-9]' || true)" = 0 ] && echo yes || echo no)" "brick $(sum_of r7 "Brick veneer") (4428.00); no stud priced"
 check r8 "$([ "$(sum_of r8 "Weather barrier")" = 154.44 ] && [ "$(recap r8 "Job cost")" = '$7,343.74' ] && [ "$(recap r8 PRICE)" = '$8,724.36' ] && has "$(words end model)" '$8,724.36' && echo yes || echo no)" "wrap $(sum_of r8 "Weather barrier") (154.44); job cost $(recap r8 "Job cost") (\$7,343.74); price $(recap r8 PRICE) (\$8,724.36)"
 CUT="$(for m in open list r2 whole r6 pick end; do awk -F'\t' '$1=="cut" {print $2 ": " $3}' "$T/map-$m.txt" 2>/dev/null || true; done | sort | uniq -c | head -5)"
 check cut "$([ -s "$T/map-end.txt" ] && [ -z "$CUT" ] && echo yes || echo no)" "words cut at a side: ${CUT:-none}"

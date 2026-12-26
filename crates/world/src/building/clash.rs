@@ -327,6 +327,201 @@ pub fn rooms_of(job: &mut Job, found: &Clashes) -> (Vec<String>, Vec<String>) {
     (clashes, holes)
 }
 
+/// Where a clash or a hole to cut is, in a builder's words (call 490): the level and the room first, then the place in the room off a corner a
+/// tape can be hooked on. Worked here, once: both windows and the command line's `clashes` show it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Whereabouts {
+    /// The level, by name; none for a thing on no level.
+    pub level: Option<String>,
+    /// The room as a person says it: "bath", "in the wall of bath", "under bath", "above bath", "by bath", "outside, by bath". Empty where the
+    /// level has no room drawn.
+    pub room: String,
+    /// The place, to the inch as a plan writes it: `5' 3" E, 6' 0" N of the SW corner, 0' 8" up`. The corner is the room's (of whichever room is
+    /// said), and up is from the level's floor; with no room it is the building's.
+    pub place: String,
+}
+
+impl Whereabouts {
+    /// "first floor, bath".
+    pub fn level_and_room(&self) -> String {
+        self.level.iter().map(String::as_str).chain((!self.room.is_empty()).then_some(self.room.as_str())).collect::<Vec<_>>().join(", ")
+    }
+    /// The whole of it: `first floor, bath, 5' 3" E, 6' 0" N of the SW corner, 0' 8" up`.
+    pub fn said(&self) -> String {
+        [self.level_and_room(), self.place.clone()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", ")
+    }
+}
+
+/// Where each clash and each hole of `found` is (call 490): one for each of `found.found`, then one for each of `found.holes`.
+///
+/// The level is `storey_of_pair`'s while the place is on it: in its height, or in the depth of its own floor. A riser drawn from the first floor meets
+/// a vent over the second: that is said by the level it is at, the highest whose floor is under the place. The room is the one whose outline on that level holds the place on plan; below the level's floor it is "under"
+/// that room, over the level's height "above" it. A place in no room's outline is in a wall, a chase or outside, and is said by the room it serves:
+/// the room the fixture or the equipment of the clash stands in, else the room nearest on plan (of two as near, the first in the job).
+pub fn places_of(job: &mut Job, found: &Clashes) -> (Vec<Whereabouts>, Vec<Whereabouts>) {
+    let mut outlines = super::room_outlines(job);
+    let nodes: Vec<(String, String, Option<String>)> = job.order.iter().filter_map(|e| job.world.get::<Node>(*e)).map(|n| (n.path.clone(), n.name.clone(), n.parent.clone())).collect();
+    // In the job's own order, so that of two rooms as near the first is said every time.
+    let rooms: Vec<RoomOn> = nodes.iter().filter_map(|(path, name, on)| Some(RoomOn { storey: on.clone()?, name: name.clone(), outline: outlines.remove(path)? })).collect();
+    let levels: BTreeMap<String, (String, Option<f64>, Option<f64>)> = nodes
+        .iter()
+        .filter_map(|(path, name, _)| {
+            let level = job.find(path).and_then(|e| job.world.get::<crate::Level>(e))?;
+            Some((path.clone(), (name.clone(), level.elevation.feet(), level.height.feet())))
+        })
+        .collect();
+    let placed = placements(job).0;
+    let building = placed
+        .iter()
+        .filter(|p| matches!(p.kind, Kind::Wall | Kind::Floor))
+        .filter_map(extent)
+        .map(|(lo, _)| [lo[0], lo[1]])
+        .reduce(|a, b| [a[0].min(b[0]), a[1].min(b[1])]);
+    // The level a place is at, where that is not the one its thing is drawn on.
+    let at_level = |own: &str, at: P3| -> Option<String> {
+        let (_, floor, height) = levels.get(own)?;
+        let floor = (*floor)?;
+        let depth = placed.iter().filter(|p| p.storey.as_deref() == Some(own)).filter_map(|p| if let Shape::Floor { top, thickness, .. } = &p.shape { Some(floor - top + thickness) } else { None }).fold(1.0, f64::max);
+        if at[2] >= floor - depth - FIT_TOLERANCE_FT && height.is_none_or(|h| at[2] <= floor + h + FIT_TOLERANCE_FT) {
+            return None;
+        }
+        let holds = |path: &str| placed.iter().any(|p| p.kind == Kind::Floor && p.storey.as_deref() == Some(path) && on_plan(&p.shape, [at[0], at[1]]));
+        // Of the levels under the place, one with a floor there before one without (a wing of another height), and the highest.
+        levels.iter().filter_map(|(path, (_, e, _))| Some((path, (*e)?))).filter(|(_, e)| *e <= at[2] + FIT_TOLERANCE_FT).max_by(|a, b| holds(a.0).cmp(&holds(b.0)).then(a.1.total_cmp(&b.1))).map(|(path, _)| path.clone())
+    };
+    let place = |storey: Option<String>, things: &[&str], at: P3| -> Whereabouts {
+        let on = [at[0], at[1]];
+        let storey = storey.map(|own| at_level(&own, at).unwrap_or(own));
+        let level = storey.as_ref().and_then(|s| levels.get(s));
+        let floor = level.and_then(|l| l.1).unwrap_or(0.0);
+        let here: Vec<&RoomOn> = rooms.iter().filter(|r| Some(&r.storey) == storey.as_ref()).collect();
+        let holds = |on: P2| here.iter().copied().find(|r| crate::vif::inside(&r.outline, on));
+        // The room a thing of the clash stands in: what is in the wall behind it serves that room.
+        let served = || {
+            things.iter().find_map(|t| placed.iter().find(|p| p.path == **t)).and_then(|p| match &p.shape {
+                Shape::Box { at, .. } => holds([at[0], at[1]]),
+                _ => None,
+            })
+        };
+        let nearest = || {
+            let mut best: Option<(f64, &RoomOn)> = None;
+            for r in &here {
+                let far = away_from(&r.outline, on);
+                if best.is_none_or(|(least, _)| far < least - FIT_TOLERANCE_FT) {
+                    best = Some((far, r));
+                }
+            }
+            best.map(|b| b.1)
+        };
+        let inside = holds(on);
+        let room = inside.or_else(served).or_else(nearest);
+        let under = at[2] < floor - FIT_TOLERANCE_FT;
+        let above = level.and_then(|l| l.2).is_some_and(|h| at[2] > floor + h + FIT_TOLERANCE_FT);
+        let stands_in = |p: &&Placement| Some(&p.storey) == Some(&storey) && on_plan(&p.shape, on);
+        let said = room.map(|r| {
+            let name = &r.name;
+            let floors: Vec<&Placement> = placed.iter().filter(|p| p.kind == Kind::Floor && p.storey == storey).collect();
+            let in_a_wall = inside.is_none() && placed.iter().filter(|p| p.kind == Kind::Wall).any(|p| stands_in(&p));
+            if inside.is_none() && !in_a_wall && !floors.is_empty() && !floors.iter().any(stands_in) {
+                format!("outside, by {name}")
+            } else if under {
+                format!("under {name}")
+            } else if above {
+                format!("above {name}")
+            } else if inside.is_some() {
+                name.clone()
+            } else if in_a_wall {
+                format!("in the wall of {name}")
+            } else {
+                format!("by {name}")
+            }
+        });
+        // The corner measured from: the room's furthest to the south and west.
+        let (corner, whose) = match room.and_then(|r| r.outline.iter().copied().min_by(|a, b| (a[0] + a[1]).total_cmp(&(b[0] + b[1])))) {
+            Some(c) => (c, "the SW corner"),
+            None => match building {
+                Some(c) => (c, "the building's SW corner"),
+                None => ([0.0, 0.0], "the job's zero"),
+            },
+        };
+        let off = |by: f64, on: &str, back: &str| {
+            let inches = (by * 12.0).round();
+            format!("{} {}", units::feet_as_ft_in(inches.abs() / 12.0, 1), if inches < 0.0 { back } else { on })
+        };
+        Whereabouts {
+            level: level.map(|l| l.0.clone()),
+            room: said.unwrap_or_default(),
+            place: format!("{}, {} of {whose}, {}", off(at[0] - corner[0], "E", "W"), off(at[1] - corner[1], "N", "S"), off(at[2] - floor, "up", "down")),
+        }
+    };
+    let clashes = found.found.iter().map(|c| place(storey_of_pair(&placed, &c.a, &c.b), &[&c.a, &c.b], c.at)).collect();
+    let storey_of = |path: &str| placed.iter().find(|p| p.path == path).and_then(|p| p.storey.clone());
+    let holes = found
+        .holes
+        .iter()
+        .map(|h| {
+            let run = h.pieces.first().map(|p| p.0.as_str());
+            // A hole in a floor is in that floor, whatever level the run is drawn from: it is under the room on it.
+            let own = if h.through_kind == Kind::Floor { storey_of(&h.through) } else { None };
+            place(own.or_else(|| run.and_then(storey_of)).or_else(|| storey_of(&h.through)), &[], h.at)
+        })
+        .collect();
+    (clashes, holes)
+}
+
+/// A room's outline and the level it is on, as `places_of` reads them.
+struct RoomOn {
+    storey: String,
+    name: String,
+    outline: Vec<P2>,
+}
+
+/// How far a place on plan is from an outline, in feet.
+fn away_from(outline: &[P2], on: P2) -> f64 {
+    (0..outline.len()).map(|i| off_line(outline[i], outline[(i + 1) % outline.len()], on)).fold(f64::INFINITY, f64::min)
+}
+
+/// How far a place on plan is from the line from `a` to `b`, in feet.
+fn off_line(a: P2, b: P2, on: P2) -> f64 {
+    let d = [b[0] - a[0], b[1] - a[1]];
+    let long = d[0] * d[0] + d[1] * d[1];
+    let t = if long < 1.0e-12 { 0.0 } else { (((on[0] - a[0]) * d[0] + (on[1] - a[1]) * d[1]) / long).clamp(0.0, 1.0) };
+    (on[0] - a[0] - t * d[0]).hypot(on[1] - a[1] - t * d[1])
+}
+
+/// Whether a wall or a floor holds a place on plan: within the wall's thickness, or in the floor's boundary.
+fn on_plan(shape: &Shape, on: P2) -> bool {
+    match shape {
+        Shape::Wall { a, b, thickness, .. } => off_line(*a, *b, on) <= thickness / 2.0 + FIT_TOLERANCE_FT,
+        Shape::Floor { boundary, .. } => crate::vif::inside(boundary, on),
+        _ => false,
+    }
+}
+
+/// The two things of each clash as a trade says them, by what they are and their size where it is known (call 490): "1 in cold water and 3 in
+/// waste", "16 x 8 supply duct and 3 in waste stack", "Water heater, 50 gal and 3/4 in cold water". One for each of `found.found`.
+pub fn pairs_said(job: &mut Job, found: &Clashes) -> Vec<String> {
+    let placed = placements(job).0;
+    let what = what_of(job);
+    let one = |path: &str, name: &str| -> String {
+        if let Some(what) = what.get(path) {
+            return what.clone();
+        }
+        let Some((tag, p)) = placed.iter().find(|p| p.path == path).and_then(|p| Some((p.tag.as_deref()?, p))) else { return name.to_string() };
+        // A drain is said by what it carries ("3 in waste"); a duct, and a pipe on no system, are said to be one.
+        let (size, unknown) = tag.strip_suffix(", size not known").map_or((tag, ""), |t| (t, ", size not known"));
+        let carries = |words: &[&str]| words.iter().any(|w| size.contains(w));
+        let kind = match p.kind {
+            Kind::Duct if !carries(&["duct"]) => " duct",
+            Kind::Cable if !carries(&["cable"]) => " cable",
+            Kind::Pipe if !carries(&["pipe", "cold water", "hot water", "waste", "vent", "refrigerant"]) => " pipe",
+            _ => "",
+        };
+        format!("{size}{kind}{unknown}")
+    };
+    found.found.iter().map(|c| format!("{} and {}", one(&c.a, &c.a_name), one(&c.b, &c.b_name))).collect()
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Clashes {
     /// Clashes between things, then runs through walls and floors, then clearances.

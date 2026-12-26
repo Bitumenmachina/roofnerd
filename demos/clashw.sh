@@ -6,6 +6,7 @@
 # on the corner and on the branch with one click each; the duct is joined to the air
 # handler with one click, which takes that clash off the list; a clash picked on the sheet
 # selects the run on the model. Then the saved job is read back.
+# Then, call 490 (demos/clashw.md): the made-up whole house with Clashes on, its marks and its list.
 # Run from the repository root:  demos/clashw.sh [folder for the pictures]
 #
 # It drives the real program with a real pointer and keyboard and has the program save a
@@ -134,4 +135,98 @@ if len(c) != 1 or c[0]["at"]["value"] != [0.0, 0.0, 24.0] or c[0]["at"]["status"
     print("FAIL: the air handler's connector is not where the duct ends, flagged:", c); sys.exit(1)
 print("    2 fittings, each Assumed and saying which runs it joins; the air handler's connector at (0, 0, 24) in, Assumed")
 PY
-echo "  PASS: fittings and a connection were made in the window with one click each, the sheet listed the clashes and the model marked them, and the saved job says the same"
+
+echo
+echo "== A clash is seen where it is (call 490; demos/clashw.md): the made-up whole house, Clashes on =="
+H="$T/house.json"
+"$P" sixteen "$H" >/dev/null
+"$P" clashes "$H" > "$T/house-clashes.txt"
+says "the count stands" "In the same space: 11 (5 findings, 6 to verify in the field)" "$T/house-clashes.txt"
+rm -f "$T/map.txt" "$T/map.txt.said" "$T/missing.txt"
+OUT2="$OUT/house"; rm -rf "$OUT2"; mkdir -p "$OUT2"
+cat > "$T/session-h.sh" <<SESSION
+#!/bin/bash
+export APP="$APP" T="$T" OUT="$OUT2" ICD="$ICD" LOG="$T/app-h.log"
+. "$PWD/demos/window.sh"
+keep() { view_rest; drawn_for 4 4; cp "\$BUILDOS_MAP" "\$T/h-\$1.txt"; }
+clash_box() { awk -F'\t' '\$1=="model" && \$2 ~ /^Tag clashes [0-9]+/ {print \$2; exit}' "\$BUILDOS_MAP"; }
+open_window "$H"
+park; keep before
+on "Show Clashes"; park; keep on
+shot                                    # 01 the house seen through, each mark at its place
+COUNT="\$(clash_box)"
+[ -n "\$COUNT" ] || { echo "no mark with a count stands" >> "\$T/missing.txt"; close_window; exit 1; }
+echo "\$COUNT" > "\$T/h-count.txt"
+on "\$COUNT"; park; keep open
+shot                                    # 02 the count opened to its rows
+# Shut, then flown to: a press on the count itself shuts it, and a double-click goes to its clashes.
+at="\$(awk -F'\t' '\$1=="rect" && \$2=="model" && \$3 ~ /^Tag clashes [0-9]+/ && \$7 > 40 {printf "%d %d", \$4 + 20, \$5 + 9; exit}' "\$BUILDOS_MAP")"
+click \$at; park; keep shut
+double_click \$(found model "\$COUNT"); park; keep flown
+shot                                    # 03 flown to them
+strike f 4; view_rest
+on "Show Clashes"; park; keep off
+shot                                    # 04 Clashes off: the house as it was
+sheet "Clashes"; sleep 3; park; keep tab
+shot                                    # 05 the sheet's tab: the house seen through again, and the rows
+sheet "Estimate"; sleep 3; park; keep left
+sheet "VIF list"; sleep 3; park; keep vif
+shot                                    # 06 the VIF list: its marks seen through the house as well
+sheet "Estimate"; sleep 3; park; keep vif-left
+strike x 3; keep glass
+on "Show Clashes"; park; keep glass-on
+on "Show Clashes"; park; keep glass-off
+cp "\$BUILDOS_MAP.said" "\$T/h-said.txt"
+close_window
+SESSION
+chmod +x "$T/session-h.sh"
+timeout 1500 xvfb-run -a -s "-screen 0 2500x980x24" "$T/session-h.sh" || true
+if [ -s "$T/missing.txt" ]; then echo "FAIL: the session stopped"; cat "$T/missing.txt"; exit 1; fi
+if grep -q "panicked" "$T/app-h.log"; then echo "FAIL: the program panicked"; grep -A3 panicked "$T/app-h.log" | head; exit 1; fi
+python3 - "$T" <<'PY'
+import re, sys
+from collections import Counter
+T = sys.argv[1]
+def rows(name): return [l.rstrip("\n").split("\t") for l in open(f"{T}/h-{name}.txt")]
+def glass(name): return next(r[2] for r in rows(name) if r[0] == "state" and r[1] == "See through")
+def texts(name, window): return [r[2] for r in rows(name) if r[0] == "text" and r[1] == window]
+def marks(name):
+    out = [re.sub(r" #\d+$", "", r[1]) for r in rows(name) if r[0] == "model" and r[1].startswith("Tag clash")]
+    return out, sum(int(m.split()[2]) if m.startswith("Tag clashes ") else 1 for m in out)
+red = []
+def line(n, what, ok, got):
+    print(f"    {'ok ' if ok else 'RED'} {n} {what}: {got}")
+    if not ok: red.append(n)
+line("h1", "See through is off as the job opens, on with Clashes, and off again after", (glass("before"), glass("on"), glass("off")) == ("off", "on", "off"), (glass("before"), glass("on"), glass("off")))
+line("h2", "the sheet's Clashes tab is the same: on there, off when it is left", (glass("tab"), glass("left")) == ("on", "off"), (glass("tab"), glass("left")))
+line("h3", "seen through before Clashes, the house stays so after", (glass("glass"), glass("glass-on"), glass("glass-off")) == ("on", "on", "on"), (glass("glass"), glass("glass-on"), glass("glass-off")))
+vm, vn = marks("vif")
+line("h13", "the VIF list marks them as well: seen through there, all eleven stood for, and off when it is left", (glass("vif"), vn, glass("vif-left")) == ("on", 11, "off"), (glass("vif"), vn, glass("vif-left")))
+said = [l for l in open(f"{T}/h-said.txt").read().splitlines() if "See through is on until Clashes is off." in l]
+line("h4", "said once each time it is switched, and not where the house was seen through already; and it is the line on the window", len(said) == 2 and any("See through is on until" in t for t in texts("on", "model")), (len(said), [t for t in texts("on", "model") if t.startswith("Clashes:")]))
+m, n = marks("on")
+line("h5", "the marks stand for all eleven, none twice and none hidden, and some are one mark with a count", n == 11 and any(x.startswith("Tag clashes") for x in m), f"{n}: {m}")
+WHERE = ["First floor, in the wall of bath", "Second floor, above bath", "First floor, utility", "Second floor, in the wall of bath", "First floor, kitchen", "Second floor, under bath"]
+low = [w.lower() for w in WHERE]
+on = [t for t in texts("on", "model") if t.lower() in low]
+line("h6", "each mark of one clash says its level and room", len(on) == sum(not x.startswith("Tag clashes") for x in m), on)
+k = int(open(f"{T}/h-count.txt").read().split()[2])
+opened = [r[1] for r in rows("open") if r[0] == "model" and r[1].startswith("Clash row ")]
+line("h7", f"the count of {k} opens to its {k} rows, and shuts", len(opened) == k and not [r for r in rows("shut") if r[1].startswith("Clash row ")], opened)
+here = texts("open", "model")
+line("h8", "a row says both things with their size, and the dollars riding on it", any(re.search(r"\d in .* and |gal and ", t) for t in here) and any(re.fullmatch(r"\$[\d,]+\.\d\d", t) for t in here), [t for t in here if re.search(r" and .*(water|waste|vent)", t)][:3])
+views = {}
+v0, v1 = marks("on")[0], marks("flown")[0]
+line("h9", "flown to, the count is fewer marks in one or comes apart", v1 != v0, v1)
+sheet = texts("tab", "sheet")
+place = re.compile(r"^\d+' \d+\" [EW], \d+' \d+\" [NS] of the (building's )?SW corner, \d+' \d+\" (up|down)$")
+places = [t for t in sheet if place.match(t)]
+rooms = Counter(t.lower() for t in sheet if t.lower() in low)
+line("h10", "the list's rows say level and room, and under it the place off the room's corner", len(places) >= 11 and sum(rooms.values()) >= 11, f"{len(places)} places; {places[:1]}")
+line("h11", "\"outside any room\" is on neither window", not [t for t in sheet + texts("on", "model") if "outside any room" in t], "none")
+cut = [r[2] for r in rows("tab") if r[0] == "cut" and r[1] == "sheet"]
+line("h12", "nothing on the list is cut at a side", not cut, cut[:3])
+print(f"    red: {', '.join(red) or 'none'}")
+sys.exit(1 if red else 0)
+PY
+echo "  PASS: fittings and a connection were made in the window with one click each, the sheet listed the clashes and the model marked them, the saved job says the same, and with Clashes on the house is seen through, its marks say where and what, and those that fall on one another are one"

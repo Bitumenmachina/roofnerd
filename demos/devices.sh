@@ -182,8 +182,10 @@ echo "== 6. The sample whole house is what it was (sums of copies made before ca
 # Since call 464 (a wall's finish is measured on its face) the job gains its walls' face figures and the starter's rows name them: it was 945f47204b9a39b0 and its estimate f4e624b8646cd803 before.
 is "buildos sixteen (sha256 begins)" "$(sha256sum "$T/house.json" | cut -c1-16)" "4ef18e97639121c1"
 is "its estimate (sha256 begins)" "$("$P" estimate "$T/house.json" | sha256sum | cut -c1-16)" "9cad1d90dcab7a82"
-is "its clash list (sha256 begins)" "$("$P" clashes "$T/house.json" | sha256sum | cut -c1-16)" "b5f7aca26cc3bb20"
+# Since call 490 (contract 490C) each line of a clash ends with where it is, level, room and place; nothing else in it moved: it was b5f7aca26cc3bb20.
+is "its clash list (sha256 begins)" "$("$P" clashes "$T/house.json" | sha256sum | cut -c1-16)" "1f538a7c93fc60cd"
 # 14bd89dcaf5908e3 before call 462 loop 5: the five confirmed clashes are now under its head; no question of it moved.
-is "its verify-in-field list (sha256 begins)" "$("$P" vif "$T/house.json" | sha256sum | cut -c1-16)" "3f7245a43711f4d0"   # joined: call 485 (nine doors asked their hand, 24a2db0e530cee92 alone) and contract 482E (dollars marked, 30db99b6e6222556 alone); f2f9e668a7bb0a34 before contract 482E: its dollars marked, no word or figure moved; e199695a562ab455 before call 477 point 3: the findings print after the questions, the same lines
+# Since call 490 one line reads "on second floor", not "on first floor": the riser and the vent, 20 ft up, over the second floor (10 ft, 9 high): it was 3f7245a43711f4d0.
+is "its verify-in-field list (sha256 begins)" "$("$P" vif "$T/house.json" | sha256sum | cut -c1-16)" "c4ae422e48e9670a"   # joined: call 485 (nine doors asked their hand, 24a2db0e530cee92 alone) and contract 482E (dollars marked, 30db99b6e6222556 alone); f2f9e668a7bb0a34 before contract 482E: its dollars marked, no word or figure moved; e199695a562ab455 before call 477 point 3: the findings print after the questions, the same lines
 echo
 echo "PASS: the chest is 57 items; the seven that were boxes are drawn as a range, a refrigerator, a dishwasher, a laundry machine (washer and dryer), an air handler and a panelboard at the sizes they had; the nine new items are Assumed; each of the 14 new shapes fills its item's box at its size and at half again as wide; a receptacle on a wall at 18 in is its plate's size and set against the wall; the two tables come back to the byte; the sample whole house is what it was."

@@ -889,6 +889,10 @@ pub fn glass() -> Color { Color::srgba(0.40, 0.52, 0.62, 0.55) }
 pub fn door_leaf() -> Color { hex(0x7A5A3C) }
 /// Casing, sills, corner boards and a window nobody has named a color for: trim white.
 pub fn trim() -> Color { hex(0xF0EEE8) }
+/// The line of shadow between a piece of trim and the wall it is on (contract 490D): white on white reads by it.
+pub fn trim_edge() -> Color { hex(0x8F8A80) }
+/// The cap on a stone or brick wainscot: a pale cut stone, a little darker than a worktop.
+pub fn stone_cap() -> Color { hex(0xC9C5BB) }
 /// Painted outside trim (fascia, soffit, corner boards, casing): a warm white, a little whiter than the wall it stands on (call 184).
 pub fn trim_paint() -> Color { hex(0xF8F5EE) }
 /// The spot beside the Trim switch: the paint a shade darker, to read on a light panel.

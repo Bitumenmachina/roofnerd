@@ -16,7 +16,7 @@ use bevy::ui::{ComputedUiTargetCamera, UiGlobalTransform};
 use bevy::window::PrimaryWindow;
 
 use crate::model::{to_view, Doc, Entry, Snapshot, Tone};
-use crate::scene::{facing, MainCamera, LEFT_W, RIGHT_W, STATUS_H, TOP_H};
+use crate::scene::{facing, left_of, Left, MainCamera, LEFT_W, RIGHT_W, STATUS_H, TOP_H};
 use crate::sheet::SheetScroll;
 use crate::theme::{self, button, heading, keycap, named, swatch, text, Fonts, Named, Weight};
 use buildos_world::building::{Shape, SystemTakeoff};
@@ -1457,6 +1457,10 @@ pub(crate) fn show_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
             // A switch says what it did (VISUAL.md A9; J22B-7: twelve switches pressed and
             // the line along the bottom read "Opened." through all of them).
             let mut said = format!("{name}: switched {}.", if on { "off" } else { "on" });
+            // The house is seen through with Clashes (call 490): that is the line said.
+            if name == "Clashes" && !on && !doc.show.ghost {
+                said = crate::clashmarks::SEEN_THROUGH.to_string();
+            }
             // The tags of the work inside a house wait for it to be seen through.
             if name == "Sizes" && !on && !see_in(doc) {
                 said.push_str(" The work inside is tagged when the house is seen through (X) or its frame is shown.");
@@ -1604,12 +1608,11 @@ pub(crate) fn show_block(c: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc,
         }
         let found = snap.clashes.as_ref().and_then(|c| c.as_ref().ok()).map(|c| c.in_the_same_space().len()).unwrap_or(0);
         if found > 0 {
-            layer(c, "Clashes", "", Color::NONE, doc.show.clashes || doc.tab == crate::model::Tab::Clashes, Some(found), Box::new(|doc| {
-                doc.show.clashes = !doc.show.clashes;
-                doc.redraw();
+            layer(c, "Clashes", "", Color::NONE, doc.show.clashes || crate::clashmarks::by_tab(doc), Some(found), Box::new(|doc| {
+                crate::clashmarks::switch(doc);
             }));
             // What the two colours of mark mean, where the marks are switched on (J19-20).
-            if doc.show.clashes || doc.tab == crate::model::Tab::Clashes {
+            if doc.show.clashes || crate::clashmarks::by_tab(doc) {
                 let sure = snap.clashes.as_ref().and_then(|c| c.as_ref().ok()).map(|c| c.in_the_same_space().iter().filter(|x| x.status == buildos_world::value::Status::Known).count()).unwrap_or(0);
                 // Each on a line of its own: side by side, the second mark was left at
                 // the end of the first line with its words below it.
@@ -2614,6 +2617,15 @@ fn see_in(doc: &Doc) -> bool {
     doc.show.ghost || doc.show.framing || !doc.show.ground
 }
 
+/// A thing's shape as it is drawn: a run that rises through the top of the last level on show is cut there (contract 490D,
+/// point 8), and its tag stands on what is left of it.
+fn as_left(doc: &Doc, snap: &Snapshot, p: &buildos_world::building::Placement) -> Shape {
+    match left_of(snap, &doc.show, p) {
+        Left::Cut(shape, _) if !doc.plan => shape,
+        _ => p.shape.clone(),
+    }
+}
+
 /// The work wears its size (call 177). Each run of a trade that is shown, each footing,
 /// foundation wall, beam, post and pad footing, and each fixture and piece of equipment
 /// wears a small tag at its middle: its size and what it carries, in the words the model
@@ -2627,14 +2639,14 @@ fn size_tags(o: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
     if doc.plan || doc.walk || !see_in(doc) {
         return;
     }
-    let shown: Vec<&Placement> = snap.drawn.iter().filter(|p| on_show(doc, p)).filter(|p| !(snap.work.get(&p.path) == Some(&buildos_world::WorkStatus::Demolish) && !doc.show.demolition)).collect();
+    let shown: Vec<&Placement> = snap.drawn.iter().filter(|p| on_show(doc, p)).filter(|p| !(snap.work.get(&p.path) == Some(&buildos_world::WorkStatus::Demolish) && !doc.show.demolition)).filter(|p| !matches!(left_of(snap, &doc.show, p), Left::Nothing)).collect();
     // The pieces of a run, end to end: one tag for them, on the longest. Two pieces are
     // end to end where an end of one is within a foot of an end of the other, they run the
     // same way, and carry the same size of the same system.
     let runs: Vec<(usize, &Placement, [Vec3; 2])> = shown
         .iter()
         .enumerate()
-        .filter_map(|(i, p)| match &p.shape {
+        .filter_map(|(i, p)| match &as_left(doc, snap, p) {
             Shape::Run { a, b, .. } if p.kind.is_segment() && p.tag.is_some() => Some((i, *p, [to_view(doc.origin, *a), to_view(doc.origin, *b)])),
             _ => None,
         })
@@ -2933,28 +2945,7 @@ pub(crate) fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
         if house {
             size_tags(o, fonts, doc, snap);
         }
-        // Each clash's mark says what meets what, by kind, and nothing else (call 296): it stands at the place, and the room is in the Clashes
-        // tab's column Where.
-        if house && (matches!(doc.tab, crate::model::Tab::Clashes | crate::model::Tab::Verify) || doc.show.clashes) {
-            if let Some(Ok(found)) = &snap.clashes {
-                for c in found.in_the_same_space() {
-                    let words = theme::clash_pair(c.a_kind, c.b_kind);
-                    let colour = if c.status == Status::Known { theme::clash() } else { theme::clash_to_verify() };
-                    o.spawn((
-                        Node { position_type: PositionType::Absolute, left: px(-2000.0), top: px(-2000.0), padding: UiRect::axes(px(6.0), px(1.0)), column_gap: px(4.0), align_items: AlignItems::Center, border_radius: BorderRadius::all(px(8.0)), ..default() },
-                        UiTransform { translation: Val2::percent(-50.0, -50.0), ..default() },
-                        BackgroundColor(theme::panel().with_alpha(0.88)),
-                        Pickable::IGNORE,
-                        Label { at: to_view(doc.origin, c.at) + Vec3::Y * 1.1, facing: None, rank: 3 },
-                        Named { name: format!("Tag clash {words}"), scrolls: false },
-                    ))
-                    .with_children(|l| {
-                        l.spawn((Node { width: px(6.0), height: px(6.0), border_radius: BorderRadius::all(px(3.0)), flex_shrink: 0.0, ..default() }, BackgroundColor(colour), Pickable::IGNORE));
-                        quiet(l, fonts, theme::spoken(&words), 11.0, Weight::Medium, theme::ink());
-                    });
-                }
-            }
-        }
+        // (Each clash's mark is `clashmarks::draw`'s, call 490: which marks are one changes as the view moves.)
         // A floor whose joists are named and whose joists' direction is not said has none
         // drawn, and says why (call 177).
         if house && doc.show.framing && doc.show.architecture && !doc.plan && !doc.walk {
@@ -2979,7 +2970,7 @@ pub(crate) fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
         }
         // The selected element of the rest of the building: its name on it.
         if let Some(placed) = doc.selected.as_ref().and_then(|s| snap.drawn.iter().find(|p| p.path == *s)) {
-            let at = match &placed.shape {
+            let at = match &as_left(doc, snap, placed) {
                 Shape::Wall { a, b, base, height, .. } => to_view(doc.origin, [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0, base + height]),
                 Shape::Floor { boundary, top, .. } => {
                     let c = centroid(boundary);
@@ -2989,8 +2980,13 @@ pub(crate) fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
                 Shape::Box { at, size, .. } => to_view(doc.origin, [at[0], at[1], at[2] + size[2]]),
             };
             let figure = snap.selected.as_ref().and_then(|el| el.rows.iter().find(|r| r.label == "true_length" || r.label == "net_area" || r.label == "plan_area")).map(|r| (shown(r), r.status));
+            // What comes down says so on its tag (contract 490D, point 7).
+            let down = crate::pointed::coming_down(snap, &placed.path);
             let id = pill(o, Label { at: at + Vec3::Y * 0.6, facing: None, rank: 0 }, true, |l| {
                 quiet(l, fonts, placed.name.clone(), 12.0, Weight::Semibold, Color::WHITE);
+                if let Some(down) = down {
+                    quiet(l, fonts, down, 12.0, Weight::Semibold, Color::WHITE);
+                }
                 if let Some((figure, status)) = figure {
                     // The same mark as in the panels, before the figure it is of (call 257, point 7).
                     theme::sure_mark(l, status);
@@ -2998,8 +2994,9 @@ pub(crate) fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
                 }
             });
             // A thing set down that is picked is on the map by its name, as the one pointed at is (contract 490D).
-            if placed.kind.is_placed() {
-                o.commands().entity(id).insert(Named { name: format!("Tag {}", pretty(&placed.name)), scrolls: false });
+            if placed.kind.is_placed() || down.is_some() {
+                let words = down.map_or_else(|| placed.name.clone(), |d| format!("{} · {d}", placed.name));
+                o.commands().entity(id).insert(Named { name: format!("Tag {}", pretty(&words)), scrolls: false });
             }
         }
 
@@ -3314,6 +3311,17 @@ pub(crate) fn edge_said(line: &str) -> &str {
         "centerline"
     } else {
         line
+    }
+}
+
+/// The two figures a wall's panel leads with (call 493, point 4). An outside wall leads with the face that is priced, its
+/// outside, and that face's length: siding and sheathing are priced on it, and the panel once led with the smaller figure
+/// on the wall's line while the sheet priced this one. A wall with no outside (a partition) leads with its face on its line.
+pub(crate) fn wall_lead(outside_net_area: Option<f64>) -> &'static [(&'static str, &'static str)] {
+    if outside_net_area.is_some_and(|x| x > 0.0) {
+        &[("outside_net_area", "Outside face"), ("outside_length", "Length")]
+    } else {
+        &[("net_area", "Face"), ("plan_length", "Length")]
     }
 }
 
@@ -4335,7 +4343,7 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
         k if k.is_area() => &[("surface_area", "Surface")],
         Kind::Parapet => &[("plan_length", "Length"), ("face_area", "Face")],
         k if k.is_run() => &[("true_length", "Length")],
-        Kind::Wall => &[("net_area", "Net face"), ("plan_length", "Length")],
+        Kind::Wall => wall_lead(find("outside_net_area").and_then(|r| r.number)),
         Kind::Door | Kind::Window => &[("opening_area", "Opening")],
         Kind::Floor => &[("plan_area", "Area")],
         Kind::Room => &[("floor_area", "Floor area"), ("perimeter", "Perimeter")],
@@ -5435,5 +5443,31 @@ mod trim_switch_tests {
         snap.trim.pieces.push(casing("door-0001"));
         assert!(offered(&doc, &snap), "and with a door cased by its length");
         assert_eq!(trim_shown(&snap), 1, "the model's one piece, as before");
+    }
+}
+
+#[cfg(test)]
+mod wall_lead_tests {
+    use super::*;
+
+    /// Call 493, point 4: the figure a wall's panel leads with is the one its finish is priced on.
+    #[test]
+    fn an_outside_wall_leads_with_its_outside_face_and_a_partition_with_its_face() {
+        // A made-up outside wall, 40 ft on its line and 6 in thick: 40.5 ft outside, and the sheet prices that face.
+        assert_eq!(wall_lead(Some(334.99)), &[("outside_net_area", "Outside face"), ("outside_length", "Length")]);
+        // A partition has no outside: the model gives it 0 SF there, or no figure at all.
+        assert_eq!(wall_lead(Some(0.0)), &[("net_area", "Face"), ("plan_length", "Length")]);
+        assert_eq!(wall_lead(None), &[("net_area", "Face"), ("plan_length", "Length")]);
+    }
+
+    /// The figures named are ones the model gives a wall: a name it does not have would lead the panel with "unknown".
+    #[test]
+    fn every_figure_the_lead_names_is_one_the_model_works_out_for_a_wall() {
+        let source = include_str!("../../world/src/building/figures.rs");
+        for lead in [wall_lead(Some(1.0)), wall_lead(None)] {
+            for (measure, _) in lead {
+                assert!(source.contains(&format!("\"{measure}\"")), "{measure} is not a figure of the model's");
+            }
+        }
     }
 }

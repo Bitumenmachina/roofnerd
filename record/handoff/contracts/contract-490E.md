@@ -31,6 +31,25 @@ line; no window works a figure out. No quantity and no price moves.
     paragraph: it says the count ("12 divisions with no line") and the
     table says which.
 
+**Added 2026-12-26, sent to its builder** (runners on dd192515, call
+495):
+
+11. **A box on a line never cuts a figure.** On `gablew`'s sheet
+    pictures the Quantity and Unit cost boxes cut off the left of what
+    they hold: ".9374 bundle" for 4.9374 bundle, "33.3333/bundle" with
+    the $ and the first digits gone. The four places stay
+    (`crates/world/src/view.rs` says why). The box holds its figure, or
+    the figure is laid so its first characters show and the unit gives
+    way. No figure is rounded to fit.
+12. **A total's label and figure are never clipped.** On `roomlinew`
+    06 "Rooms, total" reads "tal, 1 of 3 missing" and its figure is
+    gone.
+
+    Checks for both: a test, red first, of each box's and row's
+    laid-out width against its text's for the longest figure the
+    starter gives; `gablew` and `roomlinew` run and their sheet
+    pictures read.
+
 **Checks, first:** a test for each sentence, by hand, on the sample and
 on a first job of four walls; the demonstrations that hold the old words
 are found by `grep -l` of each old phrase over `demos/*.sh` and each is

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The job's counts are the job's, in the window (call 473 point 5, contract 473O; the figures are worked in demos/jobcounts.md,
 # steps 1 to 5). The real program and a real pointer on a virtual display. The job is made at the command line: the starter in,
-# a level, one wall 20 LF and one refrigerator set down. Job (5, 21, 2); tables (176, 190, 177). Every figure is made up.
+# a level, one wall 20 LF and one refrigerator set down. Job (5, 28, 2); tables (175, 191, 177): demos/jobcounts.md, step 5. Every figure is made up.
 #
 # Run from the repository root:  [BUILDOS_BIN=<folder>] demos/jobcountsw.sh [folder for the pictures]
 set -euo pipefail
@@ -56,7 +56,9 @@ if grep -q "panicked" "$T/app.log"; then echo "FAIL: the program panicked"; grep
 echo "  pictures in $OUT"
 for f in open items bench; do [ -f "$T/map-$f.txt" ] && cp "$T/map-$f.txt" "$OUT/" || : > "$T/map-$f.txt"; done
 chips="$(awk -F'\t' '$1=="text" && $2=="sheet" && $3 ~ /^[0-9,]+ (values? known|assumed|unknown)$/ {print $3}' "$T/map-open.txt" | tr '\n' ';')"
-check w1 "$([ "$(words_in "$T/map-open.txt" sheet "5 values known")$(words_in "$T/map-open.txt" sheet "21 assumed")$(words_in "$T/map-open.txt" sheet "2 unknown")" = yesyesyes ] && echo yes || echo no)" "the heading says 5 values known, 21 assumed, 2 unknown (worked by hand): $chips"
+# 28 assumed since call 464 (contract 464F): a wall has seven face figures more, each Assumed with the wall (demos/jobcounts.md, step 4);
+# it was 21, and 464F moved the command line's demonstration and left this one behind.
+check w1 "$([ "$(words_in "$T/map-open.txt" sheet "5 values known")$(words_in "$T/map-open.txt" sheet "28 assumed")$(words_in "$T/map-open.txt" sheet "2 unknown")" = yesyesyes ] && echo yes || echo no)" "the heading says 5 values known, 28 assumed, 2 unknown (worked by hand): $chips"
 RANGE="$(awk -F'\t' '$1=="text" && $2=="sheet" && $3 ~ /Range, 30 in|Dishwasher|Gravel base/' "$T/map-open.txt" | wc -l)"
 FRIDGE="$(awk -F'\t' '$1=="text" && $2=="sheet" && $3 ~ /Refrigerator, maker/' "$T/map-open.txt" | wc -l)"
 check w2 "$([ "$RANGE" = 0 ] && [ "$FRIDGE" -ge 1 ] && echo yes || echo no)" "Open items names the refrigerator set down ($FRIDGE) and no row nothing uses ($RANGE)"

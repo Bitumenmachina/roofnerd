@@ -28,7 +28,7 @@ demos/draww.sh             # the same house drawn in the window's plan view with
 demos/fit.sh               # fittings worked out from the runs that meet, runs joined to what they serve, and what the takeoff says is still open
 demos/fittingkeeps.sh      # a fitting set on a run changes nothing known of its line (call 472 point 7; demos/fittingkeeps.md): the pieces keep the run's status and source, a finding stays a finding, the fitting and a branch drawn Assumed are questions; what it cut is recorded and comes back one run when it goes (call 484)
 demos/clash.sh             # what is in the same space as what, what passes through a wall, and what is only close
-demos/clashw.sh            # fittings, a connection and the clashes in the window; pictures in demos/captured/clash
+demos/clashw.sh            # fittings, a connection and the clashes in the window, and each clash seen where it is (call 490; demos/clashw.md): the house seen through, marks that say level and room, marks on one another one with a count; pictures in demos/captured/clash
 demos/fixes197w.sh         # the six window points of call 197 and what came with them (set down listed, the Cabinets card, a refused corner, a mark left, the swing, an assembly changed, Priced as), a session at a time (ONLY="a b c d d2 e"); pictures in demos/captured/fixes197w
 demos/casedopening.sh       # an opening with no door or window in it (contract 461A2): cut and framed as the door wall beside it, counted apart from doors, "cased opening" where its casing is priced, out to IFC and back
 demos/dxf.sh               # a CAD drawing (DXF) in and out: a made-up room in inches at true size with its layers switched, the walls finder on it, DWG, Revit and SketchUp refused by name, the plan of a level written out and read back, what cannot be carried counted
@@ -131,7 +131,7 @@ demos/toolsw.sh            # a tool shows the sizes it will place and typing is 
 demos/pricew.sh            # the same in the window: Sample assemblies, an assembly picked from the list and changed, a price typed on the sheet
 demos/roadw.sh             # the road to a price (call 464, C; demos/roadw.md): the price opens the list of what is not priced, a unit cost typed there goes on every line of the item, brick put on bare says so, and the yard's list goes out and comes back priced; pictures in demos/captured/road
 demos/dress.sh             # what the house is dressed in, read from what is priced on it: each wall, the roof, a window and a door, with the line that says so
-demos/dressw.sh            # the same in the window: one cladding to a wall, the priced sample house, and the same house bare; pictures in demos/captured/dress
+demos/dressw.sh            # the same in the window: one cladding to a wall, the priced sample house, the same house bare, and a close look at the trim (dressw.md); pictures in demos/captured/dress
 demos/vif.sh               # the verify-in-field list: each question, what to measure, and the dollars riding on it, before and after measuring
 demos/riding.sh            # what rides on a question: an allowance on all its area rests on, no dollars on a value that moves none, the sheets that share lines say so, a confirmed clash stays with its dollars, and who measured a value on what day
 demos/recalc.sh            # the estimate workbook worked again by LibreOffice (call 462 part F; demos/recalc.md): a yard that quoted nothing reads "no quote" and never 0, a switched-off line is in no row of the recap; needs soffice

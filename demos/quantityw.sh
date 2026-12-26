@@ -75,7 +75,7 @@ echo "== What the program said as it went =="
 LOG="$(cat "$T/map.txt.said")"
 says "set" "Wall 1: quantity of \"Lap siding\" set to face area x 1.10." "$LOG"
 # The list is the wall's figures as calls 185 (outside corners, corner board length) and 192 (gable area) made it: call 241.
-says "refused, with the figures a wall has" "Can't price it by that: wall 1 cost line \"Lap siding\": its quantity \"roof area\" uses \"roof area\", which is not a figure of this thing (a wall has plan length, height, face area, opening area, net area, thickness, studs, plate length, header length, sill length, net length, outside corners, corner board length, gable area)" "$LOG"
+says "refused, with the figures a wall has" "Can't price it by that: wall 1 cost line \"Lap siding\": its quantity \"roof area\" uses \"roof area\", which is not a figure of this thing (a wall has plan length, height, face area, opening area, net area, thickness, studs, plate length, header length, sill length, net length, outside corners, corner board length, gable area, outside length, outside area, outside net area, outside net length, inside length, inside area, inside net area, both faces net area)" "$LOG"
 
 echo
 echo "== What the session left in the saved job =="

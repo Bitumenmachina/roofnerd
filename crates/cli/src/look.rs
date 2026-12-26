@@ -90,6 +90,10 @@ pub(super) fn vif(job: &mut buildos_world::Job) -> String {
 pub(super) fn clashes(job: &mut buildos_world::Job, clearance: Option<f64>) -> Result<String, String> {
     use buildos_world::building::clash::{self, ClashKind};
     let found = clash::clashes(job, clearance)?;
+    // Where each is, as both windows say it (call 490); the figures in brackets are the model's own, in feet, for whoever draws it.
+    let (at, holes_at) = clash::places_of(job, &found);
+    let nth = |c: &clash::Clash| found.found.iter().position(|x| std::ptr::eq(x, c));
+    let sited = |c: &clash::Clash| nth(c).and_then(|i| at.get(i)).map(|w| format!("; {}", w.said())).unwrap_or_default();
     let inches = |feet: f64| format!("{:.2} in", feet * 12.0 + 0.0);
     let place = |c: &clash::Clash| format!("({}, {}, {})", view::num(c.at[0]), view::num(c.at[1]), view::num(c.at[2]));
     let pairs = |c: &clash::Clash| format!("{} {} [{}] and {} [{}]", c.status.flag(), c.a_name, c.a, c.b_name, c.b);
@@ -129,19 +133,19 @@ pub(super) fn clashes(job: &mut buildos_world::Job, clearance: Option<f64>) -> R
         let by = c.depth_listed();
         // Where a run ends inside a thing that says where it connects: which connection is open and how far away (call 211).
         let connection = clash::connection_words(job, c).map(|words| format!("; {words}")).unwrap_or_default();
-        let _ = writeln!(out, "  {}: {by}, at {}{connection}", pairs(c), place(c));
+        let _ = writeln!(out, "  {}: {by}, at {}{connection}{}", pairs(c), place(c), sited(c));
     }
     // A thing standing against a wall, hung on it or set in it, and a run at its joint, by no
     // more than two inches: not two things in one place, and counted apart (call 175).
     let _ = writeln!(out, "Set against (stands against it, or is joined to it, by no more than {}: not a clash): {}{}", inches(clash::SET_AGAINST_FT), against.len(), assumed(&against));
     for c in &against {
-        let _ = writeln!(out, "  {}: set {} into it, at {}", pairs(c), inches(c.by.unwrap_or(0.0)), place(c));
+        let _ = writeln!(out, "  {}: set {} into it, at {}{}", pairs(c), inches(c.by.unwrap_or(0.0)), place(c), sited(c));
     }
     // In no one's space, and in a door's way: listed apart (call 462, E).
     let ways = found.in_a_door_way();
     let _ = writeln!(out, "In a door's way (in its opening, or in front of it within its own width, either side): {}{}", ways.len(), assumed(&ways));
     for c in &ways {
-        let _ = writeln!(out, "  {}: {}, at {}", pairs(c), c.door_way.as_ref().map(clash::DoorWay::said).unwrap_or_default(), place(c));
+        let _ = writeln!(out, "  {}: {}, at {}{}", pairs(c), c.door_way.as_ref().map(clash::DoorWay::said).unwrap_or_default(), place(c), sited(c));
     }
     // A run across a floor's joists is a hole in each, and each is counted.
     let each: Vec<&clash::Clash> = through.iter().flat_map(|c| std::iter::repeat_n(*c, found.holes_at(c))).collect();
@@ -154,10 +158,10 @@ pub(super) fn clashes(job: &mut buildos_world::Job, clearance: Option<f64>) -> R
                     names.push(format!("{} more", h.pieces.len() - 3));
                 }
                 let of = if h.pieces.len() > 1 { format!(", through {} pieces of the run", h.pieces.len()) } else { String::new() };
-                let _ = writeln!(out, "  {} {} and {} [{}]: {}{of}, at {}", h.status.flag(), names.join(", "), h.through_name, h.through, h.said(), place(c));
+                let _ = writeln!(out, "  {} {} and {} [{}]: {}{of}, at {}{}", h.status.flag(), names.join(", "), h.through_name, h.through, h.said(), place(c), c.hole.and_then(|h| holes_at.get(h)).map(|w| format!("; {}", w.said())).unwrap_or_default());
             }
             None => {
-                let _ = writeln!(out, "  {}, at {}", pairs(c), place(c));
+                let _ = writeln!(out, "  {}, at {}{}", pairs(c), place(c), sited(c));
             }
         }
     }
@@ -166,7 +170,7 @@ pub(super) fn clashes(job: &mut buildos_world::Job, clearance: Option<f64>) -> R
     let _ = writeln!(out, "Laid in a floor or a wall (it runs inside it, along its length: no hole to cut): {}{}", laid.len(), assumed(&laid));
     for c in &laid {
         let joist = c.on_a_joist.map(|by| format!("; it lies on a joist, {} to clear it", buildos_world::units::inches_said(by))).unwrap_or_default();
-        let _ = writeln!(out, "  {}, at {}{joist}", pairs(c), place(c));
+        let _ = writeln!(out, "  {}, at {}{joist}{}", pairs(c), place(c), sited(c));
     }
     // What is in the way of a wall that comes down is not a clash (it is gone when the work
     // is done); it is counted apart, and only where a wall is to demolish (call 160).
@@ -184,7 +188,7 @@ pub(super) fn clashes(job: &mut buildos_world::Job, clearance: Option<f64>) -> R
         Some(asked) => {
             let _ = writeln!(out, "Closer than {}: {}{}", inches(asked), close.len(), assumed(&close));
             for c in &close {
-                let _ = writeln!(out, "  {}: {} apart, at {}", pairs(c), inches(c.by.unwrap_or(0.0)), place(c));
+                let _ = writeln!(out, "  {}: {} apart, at {}{}", pairs(c), inches(c.by.unwrap_or(0.0)), place(c), sited(c));
             }
         }
     }

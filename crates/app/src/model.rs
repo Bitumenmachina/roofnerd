@@ -273,6 +273,8 @@ pub struct Show {
     pub certainty: bool,
     /// Each clash marked on the model, whatever tab the sheet is on.
     pub clashes: bool,
+    /// Whether the house was seen through before Clashes was switched on, while it is on (call 490): what See through goes back to.
+    pub clash_glass: Option<bool>,
     /// The ground the building stands on. Off, what is under it (the footings, the
     /// foundation walls) is seen.
     pub ground: bool,
@@ -842,9 +844,10 @@ pub struct Snapshot {
     pub drawings: Vec<crate::plans::Laid>,
     /// What clashes (`building::clash::clashes`), or why that could not be worked out.
     pub clashes: Option<Result<buildos_world::building::clash::Clashes, String>>,
-    /// The room each of `clashes.found` is in, then the room each of its holes is in, or
-    /// "outside any room" (`clash::rooms_of`, call 177).
-    pub clash_rooms: (Vec<String>, Vec<String>),
+    /// Where each of `clashes.found` is, then each of its holes: the level, the room and the place (`clash::places_of`, call 490).
+    pub clash_at: (Vec<buildos_world::building::clash::Whereabouts>, Vec<buildos_world::building::clash::Whereabouts>),
+    /// The two things of each of `clashes.found` by what they are and their size (`clash::pairs_said`, call 490).
+    pub clash_pairs: Vec<String>,
     /// What is still to be verified in the field (`vif::vif`).
     pub verify: buildos_world::vif::Vif,
     /// What each wall, roof plane, window and door is finished with, read from what is
@@ -960,9 +963,10 @@ pub fn refresh(mut doc: ResMut<Doc>, mut snap: ResMut<Snapshot>) {
     s.tally = apart.building;
     s.tables_tally = apart.chest;
     s.clashes = Some(buildos_world::building::clash::clashes(&mut doc.job, None));
-    // Where each clash and each hole is, to the room (call 177): the model's own.
+    // Where each clash and each hole is, to the room (calls 177 and 490): the model's own.
     if let Some(Ok(found)) = &s.clashes {
-        s.clash_rooms = buildos_world::building::clash::rooms_of(&mut doc.job, found);
+        s.clash_at = buildos_world::building::clash::places_of(&mut doc.job, found);
+        s.clash_pairs = buildos_world::building::clash::pairs_said(&mut doc.job, found);
     }
     s.verify = buildos_world::vif::vif(&mut doc.job);
     s.dress = buildos_world::finish::dress(&mut doc.job);

@@ -156,14 +156,10 @@ fn dollars_said(q: Option<&vif::Question>) -> String {
     }
 }
 
-/// Where the place is, in a builder's words: the level, the room and the place in feet and inches.
-fn where_said(level: Option<&str>, room: &str, at: P3) -> String {
-    let mut parts: Vec<String> = Vec::new();
-    if let Some(level) = level {
-        parts.push(level.to_string());
-    }
-    parts.push(if room == "outside any room" { room.to_string() } else { format!("in {room}") });
-    format!("Where: {}, {} east, {} north and {} above the datum.", parts.join(", "), units::length_said(at[0]), units::length_said(at[1]), units::length_said(at[2]))
+/// Where the place is: the clash list's own sentence (`clash::places_of`, call 490), then the same place from the job's zero, which is what
+/// another program's model is laid out from.
+fn where_said(place: &clash::Whereabouts, at: P3) -> String {
+    format!("Where: {}. From the job's zero: {} east, {} north and {} above the datum.", place.said(), units::length_said(at[0]), units::length_said(at[1]), units::length_said(at[2]))
 }
 
 fn markup(issue: &Issue, project: &str, when: &str, index: usize, viewpoint: &str) -> String {
@@ -207,10 +203,8 @@ fn viewpoint(issue: &Issue, id: &str) -> String {
 pub fn export(job: &mut Job, holes: bool, when: &str) -> Result<Written, String> {
     let found: Clashes = clash::clashes(job, None)?;
     let title = write::job_title(job);
-    let elements = view::elements(job);
-    let level_name = |path: &str| elements.iter().find(|e| e.path == path).map(|e| e.name.clone());
     let (placed, _) = building::placements(job);
-    let (rooms, hole_rooms) = clash::rooms_of(job, &found);
+    let (places, hole_places) = clash::places_of(job, &found);
     let asked = vif::vif(job);
     let thing = |path: &str, name: &str| Thing { path: path.to_string(), name: name.to_string(), id: write::guid(&title, path) };
     let boxes = |things: &[Thing]| -> Vec<(P3, P3)> { things.iter().filter_map(|t| placed.iter().find(|p| p.path == t.path)).filter_map(|p: &Placement| clash::extent(p)).collect() };
@@ -245,7 +239,6 @@ pub fn export(job: &mut Job, holes: bool, when: &str) -> Result<Written, String>
         } else {
             questions += 1;
         }
-        let level = clash::storey_of_pair(&placed, &c.a, &c.b).and_then(|s| level_name(&s));
         let how = match c.by {
             Some(by) => format!("are in each other by {}", units::length_said(by)),
             None => "are in the same space; by how much could not be worked out".to_string(),
@@ -254,7 +247,7 @@ pub fn export(job: &mut Job, holes: bool, when: &str) -> Result<Written, String>
             Some(way) => format!("In a door's way: {} is in the way of {}, {}.", c.a_name, c.b_name, way.said()),
             None => format!("In the same space: {} and {} {how}.", c.a_name, c.b_name),
         };
-        let mut text = vec![first, where_said(level.as_deref(), &rooms[i], c.at)];
+        let mut text = vec![first, where_said(&places[i], c.at)];
         if let Some(words) = clash::connection_words(job, c) {
             text.push(format!("Its connections: {words}."));
         }
@@ -288,7 +281,7 @@ pub fn export(job: &mut Job, holes: bool, when: &str) -> Result<Written, String>
     if holes {
         for c in &rows {
             let i = found.found.iter().position(|x| std::ptr::eq(x, *c)).unwrap_or(0);
-            let (names, through, things, at, status, size_said, room, title_text, key) = match c.hole.and_then(|h| found.holes.get(h).map(|x| (h, x))) {
+            let (names, through, things, at, status, size_said, place, title_text, key) = match c.hole.and_then(|h| found.holes.get(h).map(|x| (h, x))) {
                 Some((h, hole)) => {
                     let mut names: Vec<String> = hole.pieces.iter().take(3).map(|(_, n)| n.clone()).collect();
                     if hole.pieces.len() > 3 {
@@ -297,14 +290,13 @@ pub fn export(job: &mut Job, holes: bool, when: &str) -> Result<Written, String>
                     let of = if hole.pieces.len() > 1 { format!(", through {} pieces of the run", hole.pieces.len()) } else { String::new() };
                     let mut things: Vec<Thing> = hole.pieces.iter().map(|(p, n)| thing(p, n)).collect();
                     things.push(thing(&hole.through, &hole.through_name));
-                    (names.join(", "), hole.through_name.clone(), things, hole.at, hole.status, hole.size_said.clone(), hole_rooms[h].clone(), format!("{} and {}: {}{of}", names.join(", "), hole.through_name, hole.said()), format!("hole {h}"))
+                    (names.join(", "), hole.through_name.clone(), things, hole.at, hole.status, hole.size_said.clone(), &hole_places[h], format!("{} and {}: {}{of}", names.join(", "), hole.through_name, hole.said()), format!("hole {h}"))
                 }
-                None => (c.a_name.clone(), c.b_name.clone(), vec![thing(&c.a, &c.a_name), thing(&c.b, &c.b_name)], c.at, c.status, String::new(), rooms[i].clone(), format!("{} and {}: a hole", c.a_name, c.b_name), format!("hole {} {} {:?}", c.a, c.b, c.at)),
+                None => (c.a_name.clone(), c.b_name.clone(), vec![thing(&c.a, &c.a_name), thing(&c.b, &c.b_name)], c.at, c.status, String::new(), &places[i], format!("{} and {}: a hole", c.a_name, c.b_name), format!("hole {} {} {:?}", c.a, c.b, c.at)),
             };
-            let level = clash::storey_of_pair(&placed, &things[0].path, &things[things.len() - 1].path).and_then(|s| level_name(&s));
             let finding = status == Status::Known;
             let size = if size_said.is_empty() { String::new() } else { format!(", {size_said}") };
-            let mut text = vec![format!("A hole to cut: {names} goes through {through}{size}."), where_said(level.as_deref(), &room, at)];
+            let mut text = vec![format!("A hole to cut: {names} goes through {through}{size}."), where_said(place, at)];
             if let Some(joists) = c.hole.and_then(|h| found.holes.get(h)).filter(|h| h.joists.is_some()) {
                 text.push(format!("Through the floor's joists: {}.", joists.said()));
             }
