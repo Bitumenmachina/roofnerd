@@ -1,0 +1,116 @@
+diff --git a/crates/world/src/vif.rs b/crates/world/src/vif.rs
+index 93c3120..02518d9 100644
+--- a/crates/world/src/vif.rs
++++ b/crates/world/src/vif.rs
+@@ -455,6 +455,11 @@ pub fn vif(job: &mut Job) -> Vif {
+             let at_its_walls = by_walls.get(&el.path).is_some_and(|(_, sure)| *sure != Status::Known);
+             labels.retain(|l| !(at_its_walls && l == "boundary"));
+         }
++        // A door there already, or to come down, is bought by nobody: its row says its hand and it is asked nothing of it
++        // (call 485, the lead's ruling on 485D).
++        if job.find(&el.path).is_some_and(|e| view::work_place(&job.world, e) != 0) {
++            labels.retain(|l| !matches!(l.as_str(), HAND | "hinge" | "swing"));
++        }
+         // A measure typed on a line that is not Known is a measurement of the building,
+         // and a field question under its thing, by the line and what was typed (call 167).
+         let typed: Vec<(String, Status)> = match job.find(&el.path) {
+diff --git a/crates/world/tests/call485d.rs b/crates/world/tests/call485d.rs
+index 08a3219..9ebe4c8 100644
+--- a/crates/world/tests/call485d.rs
++++ b/crates/world/tests/call485d.rs
+@@ -175,6 +175,22 @@ fn a_door_with_no_hand_is_on_the_list_with_its_dollars() {
+     assert!(!text.contains(&said), "{text}");
+ }
+ 
++/// A door there already, or to come down, is bought by nobody: it says "hand not said" and is asked nothing (485D2).
++#[test]
++fn a_door_nobody_buys_is_not_asked_its_hand() {
++    use buildos_world::WorkStatus::{Demolish, Existing, New, Temporary};
++    let mut m = made(&CLOCKWISE);
++    let north = m.outside[1].clone();
++    let path = a_door(&mut m, &north, "10 ft", None);
++    m.job.set(&path, "hinge", Some("first"), Status::Assumed, "made-up sketch").unwrap();
++    for (status, asked) in [(New, true), (Existing, false), (Demolish, false), (Temporary, true), (New, true)] {
++        ed::mark(&mut m.job, &[path.clone()], status, ed::ItsLines::Keep, KNOWN).unwrap();
++        let text = format!("{:?}", vif::vif(&mut m.job));
++        assert_eq!((text.contains("\"hand\""), text.contains("\"hinge\"")), (asked, asked), "{status:?}: {text}");
++        assert!(matches!(&hands(&mut m.job)[&path], Opens::NotSaid(_)), "{status:?}");
++    }
++}
++
+ /// On site a fact that is drawn right is found as drawn; one that is not is set, and typing it as a reading says so.
+ #[test]
+ fn a_hinge_is_found_as_drawn_or_set() {
+diff --git a/demos/doorhand.md b/demos/doorhand.md
+index 0709aa5..6dfe1c9 100644
+--- a/demos/doorhand.md
++++ b/demos/doorhand.md
+@@ -82,6 +82,11 @@ A hand is printed with its two facts: `RHR (hardware), left hand (yard), hinges
+    another with doors already handed is **refused**, naming them; `set <door> hinge none` takes a fact off, and then it goes.
+    The BIM file carries all six out and in, as below; a revolving door from another program is reported by its name.
+ 
++9. A door nobody buys is not asked its hand (the lead's ruling on 485D; contract 485D2). Three doors in one wall, none handed, each
++   with one line on it: one new ($100.00), one existing to remain ($200.00), one to demolish ($300.00), all Known. On paper the list
++   has one question, the new door's, and $100.00 rides on it. All three rows still say "hand not said". One fact Assumed on the
++   existing door asks nothing either; marked new again, it is asked.
++
+ ## Left and right in a BIM file
+ 
+ buildingSMART, IFC4 ADD2 TC1, `IfcDoorTypeOperationEnum`:
+diff --git a/demos/doorhand.sh b/demos/doorhand.sh
+index 8c881bf..68b4b6e 100755
+--- a/demos/doorhand.sh
++++ b/demos/doorhand.sh
+@@ -243,6 +243,27 @@ sed -E "0,/\.ROLLINGUP\./s//.REVOLVING./" "$T/eight.ifc" > "$T/revolving.ifc"
+ R="$("$P" import ifc "$T/rev.json" "$T/revolving.ifc" --status Assumed --source "made-up model" 2>&1 | grep -i revolving)"
+ check "8 revolving" "$([ "$(has "$R" "a revolving door")" = yes ] && echo yes || echo no)" "$R"
+ 
++echo "== 9. A door nobody buys is not asked its hand"
++"$P" new "$T/nine.json" "Three made-up doors (not a real job)" >/dev/null; J9="$T/nine.json"
++L9="$(first "$("$P" level "$J9" "Main" --elevation "0 ft" --height "9 ft" "${K[@]}")")"
++T9="$(first "$("$P" type "$J9" wall "Wall, 6 in" --thickness "6 in" "${K[@]}")")"; D9T="$(first "$("$P" type "$J9" door "Door, 3-0 x 7-0" --width "3 ft" --height "7 ft" "${K[@]}")")"
++W9="$(first "$("$P" wall "$J9" "$L9" "$T9" --points "0,0 0,20 30,20 30,0" --closed --height "9 ft" "${K[@]}")")"
++NINE=()
++for i in 0 1 2; do
++  d="$(first "$("$P" door "$J9" "$W9" "$D9T" --offset "$((3 + 6 * i)) ft" --sill "0 ft" "${K[@]}")")"; NINE+=("$d")
++  "$P" line "$J9" "$d" "Work on the door" 1 --cost-type material --division 8 >/dev/null
++  "$P" set "$J9" "$d" unit_cost "\$$((i + 1))00.00/EA" --line "Work on the door" --status Known --source "made-up quote" >/dev/null
++done
++"$P" mark "$J9" "${NINE[1]}" existing --keep --status Known --source made-up >/dev/null; "$P" mark "$J9" "${NINE[2]}" demolish --keep --status Known --source made-up >/dev/null
++"$P" vif "$J9" > "$T/vif9.txt"
++R="$(sed -n 1p "$T/vif9.txt")"; check "9 one question" "$([ "$(has "$R" "1 question.")" = yes ] && [ "$(has "$R" '$100.00 rides on')" = yes ] && echo yes || echo no)" "$R"
++R="$(asked "$T/vif9.txt" "${NINE[0]}")"; check "9 the new door" "$(grep -qE '\$100\.00.*check: \?hand$' <<<"$R" && echo yes || echo no)" "$R"
++for i in 1 2; do R="$(row "$J9" "${NINE[$i]}" hand)"; check "9 its row" "$(same "$R" "? hand hand not said")" "the $([ $i = 1 ] && echo existing || echo "to demolish") one: $R"; done
++"$P" set "$J9" "${NINE[1]}" hinge first --status Assumed --source made-up >/dev/null; "$P" vif "$J9" > "$T/vif9b.txt"
++R="$(sed -n 1p "$T/vif9b.txt")"; check "9 nor half of it" "$([ "$(has "$R" "1 question.")" = yes ] && [ "$(has "$R" '$100.00 rides on')" = yes ] && echo yes || echo no)" "one fact Assumed on the existing one: $R"
++"$P" mark "$J9" "${NINE[1]}" new --status Known --source made-up >/dev/null; "$P" vif "$J9" > "$T/vif9c.txt"
++R="$(asked "$T/vif9c.txt" "${NINE[1]}")"; check "9 new again" "$(has "$R" "hand")" "$R"
++
+ echo "== 7. A job saved before"
+ "$P" house "$T/house.json" >/dev/null
+ check "7 says nothing" "$([ "$(grep -c '"hinge"\|"swing"' "$T/house.json")" = 0 ] && echo yes || echo no)" "the sample house's file has no word of a hinge or a swing"
+diff --git a/docs/SPEC.md b/docs/SPEC.md
+index 7d4763e..b726304 100644
+--- a/docs/SPEC.md
++++ b/docs/SPEC.md
+@@ -286,7 +286,7 @@ whose stored figures do not match is reported by `show`, `check` and `set`.
+ | `pl::segment_type` | a Type | `category`: Duct, Pipe, Conduit, Cable, or (call 164) Beam, Post or PadFooting. `round` and `width` (the diameter), or `width` and `depth`. `weight_per_foot`, a beam type's only and left out where there is none: what a foot of it weighs, typed (`18 lb/ft`), with how sure it is and where it came from; nothing sizes a beam. | each `ft`, `in` or `ft-in` |
+ | `pl::wall` | a Wall, under a Storey | `type`: the path of a Type with a `pl::wall_type`. `line`: its location line on the plan, first end to second; its exterior side is to the left of that. `location`, when the line is not its center line: `core-center`, `exterior-finish`, `interior-finish`, `exterior-core`, `interior-core`. `top_level` (the path of the Storey its top is held to) with `top_offset` if any, or `height`: one or the other. `base_offset`, when it does not stand on its level's floor. `room_bounding: false` and `join: false` when it does not bound rooms or join its neighbours. `face`, only where its ends were typed on a face (call 466 point 2): `face` (a value: `outside face` or `inside face`, with how sure and its source) and `side` (`left` or `right`, the side of the center line that face lies on, walking from the first end). When its thickness changes the center line moves and the face stays; a wall without it was typed by its center line. | `line`: `ft` or `in`. The others: `ft`, `in` or `ft-in` |
+ | `pl::opening` | a Door, Window or Opening, under its Wall | `type`: the path of a Type with a `pl::opening_type` of its kind. `offset`: how far its **center** is along the wall's line from the line's first end. `sill`: how high its bottom is above the wall's base. A Door's alone (call 485): `hinge`, `first` or `second`, the end of the wall's line the jamb its hinges are on is nearer; `swing`, `left` or `right`, the side of that line it opens to, going first end to second. Each is a value with its status and source, written to a file only where one is said; on a Window or an Opening, or on a door whose type's `operation` is not `swing`, either is refused. | `offset`, `sill`: `ft`, `in` or `ft-in`. `hinge`, `swing`: none |
+-| (not saved) a door's hand (call 485) | a Door | One row, `hand`, worked from `hinge` and `swing` each time it is asked for (`building::hand`) and **never written to the file**: hardware's hand (LH, RH, LHR, RHR, said from outdoors for a door in an outside wall and from the side it does not open into for any other), the yard's hand (back to the hinges), and the two facts in words. An outside wall is one with outdoors on one side of it where the door is, by the outline its level's walls close. No surer than the less sure of the two; Assumed, with a note, where which side is outdoors is not told. With either fact not said it reads "hand not said", Unknown, and is a question on the verify list with what is priced on the door riding on it. A door whose type does not swing has no hand and is not asked one: its row is `opens` ("a pocket door"), as sure as its type's `operation`. | none |
++| (not saved) a door's hand (call 485) | a Door | One row, `hand`, worked from `hinge` and `swing` each time it is asked for (`building::hand`) and **never written to the file**: hardware's hand (LH, RH, LHR, RHR, said from outdoors for a door in an outside wall and from the side it does not open into for any other), the yard's hand (back to the hinges), and the two facts in words. An outside wall is one with outdoors on one side of it where the door is, by the outline its level's walls close. No surer than the less sure of the two; Assumed, with a note, where which side is outdoors is not told. With either fact not said it reads "hand not said", Unknown, and is a question on the verify list with what is priced on the door riding on it, but on a door marked `Existing` or `Demolish` (`pl::work`), which nobody buys: that one's row says it and nothing is asked (485D2). A door whose type does not swing has no hand and is not asked one: its row is `opens` ("a pocket door"), as sure as its type's `operation`. | none |
+ 
+ **An opening with no leaf** (contract 461A2): `pl::class` `Opening`, an opening in a wall with no door or window in it (a
+ cased opening, a pass-through, an archway). It is held as a door is held, by `pl::opening` under its wall and a type with
+diff --git a/docs/using.md b/docs/using.md
+index 671b46f..668ea94 100644
+--- a/docs/using.md
++++ b/docs/using.md
+@@ -126,6 +126,7 @@ afterwards. The hinge is `first` or `second`: the end of the wall, as it was dra
+ `left` or `right` of the wall, looking from its first end to its second. `buildos show job.json <door>` then gives the hand
+ both ways, hardware's and the yard's, with where the hinges are and which way it opens, so nobody orders from a bare word.
+ A door with either one not said reads "hand not said" and is on the list to verify; `none` takes one off.
++A door marked existing or to demolish is not asked its hand: nobody buys it.
+ 
+ A pair, a slider, a pocket, a bypass, a bifold or an overhead door has no hand. Say so once, on its type:
+ `buildos type job.json door "Closet, 5-0" --width "5 ft" --height "7 ft" --operation bypass`, or
