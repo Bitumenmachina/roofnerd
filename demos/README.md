@@ -185,7 +185,7 @@ demos/options.sh           # two or three alternates of one house side by side: 
 demos/layoutsw.sh          # alternates saved and compared in the window, each one's price among the rows (calls 156, 161, 318)
 demos/cabinets.sh          # a kitchen from the tool chest: a run of cabinet boxes by their codes, and a countertop (call 155)
 demos/cabinetsw.sh         # a run of cabinet boxes set in the window (call 156)
-demos/thingsw.sh           # placed things read as what they are (call 472, contract 472T; demos/thingsw.md): cabinet fronts, a sink base's bowl, a wall oven, a water heater's connections, a panel's door
+demos/thingsw.sh           # placed things read as what they are (call 472, contract 472T; demos/thingsw.md): cabinet fronts, a sink base's bowl, a wall oven, a water heater's connections, a panel's door; the thing under the pointer named, an oven in its cabinet, a boot and a hood on the roof (contract 490D)
 demos/lists.sh             # lists by what is built, kept and taken down, and by trade (call 158)
 demos/planset.sh           # a plan set on paper: the sheets of a job written out as a PDF (call 168)
 demos/bringw.sh            # what people already have, brought in from the window: another trade's model, a supplier's price list, an estimate made before

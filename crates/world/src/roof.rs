@@ -45,7 +45,7 @@ impl SolidPlane {
     }
 
     /// The unit vector on the plan that points straight up the slope.
-    fn uphill(&self) -> P2 {
+    pub fn uphill(&self) -> P2 {
         let [a, b] = self.eave;
         let len = geom::dist(a, b);
         let left = [-(b[1] - a[1]) / len, (b[0] - a[0]) / len];

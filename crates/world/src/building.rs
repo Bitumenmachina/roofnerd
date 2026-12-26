@@ -67,6 +67,7 @@ pub mod connections;
 mod footings;
 pub mod forms;
 pub mod shape;
+pub mod through_roof;
 pub mod framing;
 pub mod hand;
 pub mod frames;

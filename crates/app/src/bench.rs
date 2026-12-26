@@ -81,6 +81,8 @@ pub struct Layout {
     /// Half the floor's width (east-west) and depth (north-south), in whole feet.
     pub half: [f32; 2],
     pub dims: Vec<Dim>,
+    /// The wall's face behind an item that hangs on one: how high it is, in whole feet, as wide as the floor (contract 490D).
+    pub wall: Option<f32>,
     /// What the view looks at, and how far off it stands to frame the item with room round it.
     pub target: Vec3,
     pub distance: f32,
@@ -216,7 +218,9 @@ pub fn layout(job: &mut Job, path: &str) -> Result<Layout, String> {
     let distance = (across / (crate::scene::LENS / 2.0).tan() * 1.8).max(6.0);
     // The eye looks a little above the middle, so that the item stands low in the window, clear of the message that is
     // said over the top of the model when the bench opens.
-    Ok(Layout { size, half, dims, target: Vec3::new(0.0, h / 2.0 + 0.2 * across, g / 2.0), distance })
+    let hung = placement(job, path, [0.0; 3]).is_ok_and(|p| forms::hangs_on_wall(p.form, &p.name));
+    let wall = hung.then(|| (h + 1.0).ceil().max(3.0));
+    Ok(Layout { size, half, dims, wall, target: Vec3::new(0.0, h / 2.0 + 0.2 * across, g / 2.0), distance })
 }
 
 /// The three sizes in the words the panel uses, each with how sure it is: "36 in wide
@@ -358,6 +362,26 @@ mod tests {
         }
         doc.job.derive();
         (doc, vanity, heater)
+    }
+
+    /// What hangs on a wall is looked at alone against one (contract 490D): a receptacle 4 1/2 in high has a face 3 ft high behind
+    /// it, a panelboard 30 in high one of 4 ft (its height and a foot more, in whole feet). What stands on the floor has none.
+    #[test]
+    fn what_hangs_on_a_wall_has_the_walls_face_behind_it() {
+        let (mut doc, vanity, heater) = doc_with_items();
+        let e = doc.job.find(&vanity).expect("the vanity");
+        let like = doc.job.world.get::<Item>(e).cloned().expect("an item");
+        let mut hung = |name: &str, high: &str| {
+            let (len, unit) = units::parse_length(high).expect("a length");
+            let height = Val { value: Some(len), unit: unit.to_string(), ..like.height.clone() };
+            ed::item(&mut doc.job, name, Item { category: buildos_world::Kind::Fixture, form: None, height, ..like.clone() }).expect(name)
+        };
+        let (outlet, panel) = (hung("Duplex receptacle", "4 1/2 in"), hung("Panelboard, 200 A", "30 in"));
+        assert_eq!(layout(&mut doc.job, &outlet).expect("laid out").wall, Some(3.0));
+        assert_eq!(layout(&mut doc.job, &panel).expect("laid out").wall, Some(4.0));
+        for path in [&vanity, &heater] {
+            assert_eq!(layout(&mut doc.job, path).expect("laid out").wall, None);
+        }
     }
 
     /// Where a point of the bench is on a window `aspect` wide to high, from the eye the

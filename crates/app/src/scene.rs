@@ -449,27 +449,110 @@ pub(crate) fn parts_of(snap: &Snapshot, p: &buildos_world::building::Placement, 
     use buildos_world::building::forms::{self, Paint, Part};
     let plain = |b: forms::Block| Part { block: b, paint: Paint::Made(b.made), plan: true };
     match snap.shaped.get(&p.path) {
-        Some(own) => snap.kept.get(&p.path).cloned().or_else(|| Some(own.iter().copied().map(plain).collect())),
-        None if p.kind == Kind::Furnishing && forms::is_countertop(&p.name) => Some(forms::countertop(size, &sinks_under(&snap.drawn, at, size, angle))),
+        Some(own) => match snap.kept.get(&p.path) {
+            Some(kept) => Some(kept.iter().copied().chain(own_faucet(snap, p, at, size, angle)).collect()),
+            None => Some(own.iter().copied().map(plain).collect()),
+        },
+        None if p.kind == Kind::Furnishing && forms::is_countertop(&p.name) => {
+            let sinks = sinks_under(snap, at, size, angle);
+            let over = sinks.iter().filter(|open| !sink_set_in(snap, at, size, angle, **open)).flat_map(|open| forms::faucet(size, *open));
+            Some(forms::countertop(size, &sinks).into_iter().chain(over).collect())
+        }
+        None if forms::is_tall_cabinet(p.form, &p.name) => {
+            let ovens = snap.drawn.iter().filter(|o| forms::is_wall_oven(&o.name)).filter_map(|o| match &o.shape {
+                Shape::Box { at: its, size: of, angle: turned } => forms::niche_in((at, angle, size), (*its, *turned, *of)),
+                _ => None,
+            });
+            Some(forms::tall_cabinet(size, &ovens.collect::<Vec<_>>()))
+        }
+        None if p.form == Some(forms::Form::BaseCabinet) && forms::sink_opening(p.form, &p.name, size).is_some() => {
+            forms::dressed(p.form, &p.name, size).map(|parts| parts.into_iter().chain(own_faucet(snap, p, at, size, angle)).collect())
+        }
         None => forms::dressed(p.form, &p.name, size).or_else(|| p.form.map(|form| forms::blocks(form, size).into_iter().map(plain).collect())),
     }
 }
 
 /// The openings of the sink bases under a countertop set at `at` (contract 472T), in the countertop's own frame: each
 /// sink base whose top the countertop lies on.
-fn sinks_under(drawn: &[buildos_world::building::Placement], at: [f64; 3], size: [f64; 3], angle: f64) -> Vec<buildos_world::building::forms::Opening> {
+fn sinks_under(snap: &Snapshot, at: [f64; 3], size: [f64; 3], angle: f64) -> Vec<buildos_world::building::forms::Opening> {
     use buildos_world::building::forms;
-    drawn
+    snap.drawn
         .iter()
         .filter_map(|p| {
             let Shape::Box { at: under, size: of, angle: turned } = &p.shape else { return None };
             if (under[2] + of[2] - at[2]).abs() > 0.02 {
                 return None;
             }
-            let open = forms::sink_opening(p.form, &p.name, *of)?;
+            // A sink base whose shape was kept from the starter's is a sink base still (contract 472T3).
+            let form = p.form.or_else(|| snap.kept.contains_key(&p.path).then_some(forms::Form::BaseCabinet));
+            let open = forms::sink_opening(form, &p.name, *of)?;
             forms::opening_in([at[0], at[1]], angle, size, [under[0], under[1]], *turned, open)
         })
         .collect()
+}
+
+/// Whether a sink of its own is set in an opening of a top at `at`: it has its own faucet.
+fn sink_set_in(snap: &Snapshot, at: [f64; 3], size: [f64; 3], angle: f64, open: buildos_world::building::forms::Opening) -> bool {
+    use buildos_world::building::forms;
+    snap.drawn.iter().filter(|p| p.form == Some(forms::Form::Sink)).any(|p| {
+        let Shape::Box { at: its, size: of, angle: turned } = &p.shape else { return false };
+        its[2] < at[2] + size[2] + 0.5
+            && its[2] + of[2] > at[2]
+            && forms::opening_in([at[0], at[1]], angle, size, [its[0], its[1]], *turned, [0.0; 4]).is_some_and(|m| (m[0] - open[0]).abs() <= open[2] / 2.0 && (m[1] - open[1]).abs() <= open[3] / 2.0)
+    })
+}
+
+/// The faucet over a sink base's own top (contract 490D): none where a countertop lies over it, which has the faucet then.
+fn own_faucet(snap: &Snapshot, p: &buildos_world::building::Placement, at: [f64; 3], size: [f64; 3], angle: f64) -> Vec<buildos_world::building::forms::Part> {
+    use buildos_world::building::forms;
+    let Some(open) = forms::sink_opening(Some(forms::Form::BaseCabinet), &p.name, size) else { return Vec::new() };
+    let covered = snap.drawn.iter().filter(|c| c.kind == Kind::Furnishing && forms::is_countertop(&c.name)).any(|c| match &c.shape {
+        Shape::Box { at: over, size: of, angle: turned } => (at[2] + size[2] - over[2]).abs() <= 0.02 && forms::opening_in([over[0], over[1]], *turned, *of, [at[0], at[1]], angle, open).is_some(),
+        _ => false,
+    });
+    if covered || sink_set_in(snap, at, size, angle, open) {
+        return Vec::new();
+    }
+    forms::faucet(size, open)
+}
+
+/// The roof's planes as they are seen from outside: none on a plan, on the bench, with the roof off or the house seen through.
+fn roof_seen(view: &View, snap: &Snapshot, on_bench: bool) -> Vec<buildos_world::roof::SolidPlane> {
+    let show = &view.show;
+    if !show.roof || show.ghost || view.plan || on_bench {
+        return Vec::new();
+    }
+    let top = snap.storeys.iter().filter(|s| s.elevation.is_some()).max_by(|a, b| a.elevation.unwrap_or(0.0).total_cmp(&b.elevation.unwrap_or(0.0))).map(|s| s.path.clone());
+    if show.storey.is_some() && show.storey != top {
+        return Vec::new();
+    }
+    snap.planes.iter().filter_map(|p| p.solid.clone()).collect()
+}
+
+/// A pipe's boot and a duct's hood where a run comes out of the roof (contract 490D): drawings, picked as the run they are on.
+fn draw_through_roof(build: &mut Builder, solids: &Solids, origin: [f64; 3], p: &buildos_world::building::Placement, planes: &[buildos_world::roof::SolidPlane]) {
+    use buildos_world::building::through_roof::{closed_round, through_roof, Closes};
+    let Some(out) = through_roof(planes, &p.shape) else { return };
+    for piece in closed_round(p.kind, &p.shape, &out) {
+        let [wide, deep, thick] = piece.size.map(|v| v as f32);
+        let (ink, rough, metal) = match (piece.what, p.kind) {
+            (Closes::Collar, _) => (mix(theme::ink(), theme::steel(), 0.25), 0.85, 0.0),
+            // A pipe over the roof is the pipe itself, white; a duct is sheet metal.
+            (Closes::Stub, Kind::Pipe) => (theme::porcelain(), 0.5, 0.0),
+            _ => (theme::steel(), 0.45, 0.5),
+        };
+        let at = to_view(origin, piece.at);
+        let transform = if piece.on_slope {
+            let up = Vec3::new(out.uphill[0] as f32, out.slope as f32, -out.uphill[1] as f32).normalize();
+            let across = Vec3::Y.cross(up).normalize_or(Vec3::X);
+            let off = up.cross(across);
+            Transform { translation: at + off * (thick / 2.0), rotation: Quat::from_mat3(&Mat3::from_cols(across, off, up)), scale: Vec3::new(wide, thick, deep) }
+        } else {
+            Transform { translation: at, rotation: Quat::IDENTITY, scale: Vec3::new(wide, thick, deep) }
+        };
+        let solid = if piece.round { solids.cylinder.clone() } else { solids.cube.clone() };
+        build.piece(&p.path, p.system.as_ref(), solid, transform, ink, rough, metal, false);
+    }
 }
 
 fn mix(a: Color, b: Color, t: f32) -> Color {
@@ -900,6 +983,13 @@ pub fn build_house(
     if let Some([hx, hz]) = bench_floor {
         let floor = materials.add(StandardMaterial { base_color: theme::bench_floor(), perceptual_roughness: 0.92, reflectance: 0.12, ..default() });
         view.tag(commands.spawn((Mesh3d(meshes.add(Plane3d::default().mesh().size(hx * 2.0, hz * 2.0))), MeshMaterial3d(floor), Transform::from_xyz(0.0, -0.03, 0.0), Pickable::IGNORE)));
+        // What hangs on a wall is shown against the wall's face, lined every foot as the floor is: its size is read by it (contract 490D).
+        if let Some((l, high)) = snap.bench.as_ref().and_then(|l| Some((l, l.wall?))) {
+            let face = materials.add(StandardMaterial { base_color: theme::wall_inside(), perceptual_roughness: 0.9, reflectance: 0.12, ..default() });
+            let thick = 0.375;
+            let place = Transform::from_xyz(0.0, high / 2.0, -l.size[1] as f32 / 2.0 - thick / 2.0 - 0.004);
+            view.tag(commands.spawn((Mesh3d(meshes.add(Cuboid::new(hx * 2.0, high, thick))), MeshMaterial3d(face), place, Pickable::IGNORE)));
+        }
     }
     drawing.lines.clear();
     drawing.roof_lines.clear();
@@ -993,6 +1083,7 @@ pub fn build_house(
     let under_solid = show.ghost && !show.ground;
     let marked = snap.work.values().any(|w| matches!(w, buildos_world::WorkStatus::Existing | buildos_world::WorkStatus::Demolish));
     let on_show_list: &[buildos_world::building::Placement] = if on_bench { &bench_drawn } else { &snap.drawn };
+    let roof_out = roof_seen(view, snap, on_bench);
     for p in on_show_list {
         // Its trade's switch, the level on show, its level's own switch, its system's. (On the bench the item
         // stands alone and none of them is its own.)
@@ -1426,6 +1517,7 @@ pub fn build_house(
                     // Sizes on it wears the model's words, "hot water, size not known" (`panels::size_tags`), and the sheet lists it so.
                     (None, None) => build.drawing.runs.extend(frame.iter().map(|(a, b)| (*a, *b, if show.certainty { theme::drawn_red() } else { theme::ink_soft() }, true))),
                 }
+                draw_through_roof(&mut build, solids, origin, p, &roof_out);
                 build.drawing.frames.push((p.path.clone(), frame));
             }
             Shape::Box { at, size, angle } => {
@@ -3192,6 +3284,15 @@ pub fn draw_view<R: GizmoConfigGroup, N: GizmoConfigGroup, B: GizmoConfigGroup, 
         for j in -steps_z..=steps_z {
             let z = j as f32;
             grid.line(Vec3::new(-hx, 0.0, z), Vec3::new(hx, 0.0, z), if j == 0 || j.abs() == steps_z { theme::grid_major() } else { theme::grid_minor() });
+        }
+        if let Some(high) = l.wall {
+            let z = -l.size[1] as f32 / 2.0;
+            for i in -steps_x..=steps_x {
+                grid.line(Vec3::new(i as f32, 0.0, z), Vec3::new(i as f32, high, z), theme::grid_minor());
+            }
+            for j in 0..=high as i32 {
+                grid.line(Vec3::new(-hx, j as f32, z), Vec3::new(hx, j as f32, z), theme::grid_minor());
+            }
         }
         for dim in &l.dims {
             let colour = theme::status_ink(dim.status);

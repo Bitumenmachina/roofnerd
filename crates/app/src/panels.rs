@@ -43,6 +43,10 @@ pub struct Label {
     pub rank: u8,
 }
 
+/// What is written over the model hangs from this, so that a name can be added to it (`pointed`).
+#[derive(Component)]
+pub struct OverModel;
+
 /// A thing's own size in feet, on the label that names it: the name is written over the thing only while the thing is big enough
 /// on the screen to be what is looked at, and not so big that the window is inside it (call 218, point 2).
 #[derive(Component)]
@@ -2399,13 +2403,13 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
 
 /// A label's tag: flat, hairline edge, and nothing in it takes the pointer, so a click
 /// on a label still lands on the model under it.
-fn pill(p: &mut ChildSpawnerCommands, label: Label, selected: bool, build: impl FnOnce(&mut ChildSpawnerCommands)) {
+pub(crate) fn pill(p: &mut ChildSpawnerCommands, label: Label, selected: bool, build: impl FnOnce(&mut ChildSpawnerCommands)) -> Entity {
     pill_sized(p, label, 0.0, selected, build)
 }
 
 /// A pill whose thing is `feet` across: it is written over the thing only while the thing is a fit size on the screen
 /// (`Detail`). 0: no rule, as before.
-fn pill_sized(p: &mut ChildSpawnerCommands, label: Label, feet: f32, selected: bool, build: impl FnOnce(&mut ChildSpawnerCommands)) {
+fn pill_sized(p: &mut ChildSpawnerCommands, label: Label, feet: f32, selected: bool, build: impl FnOnce(&mut ChildSpawnerCommands)) -> Entity {
     let mut e = p.spawn((
         // A tag on the model: round, with a little shadow, as everything that floats
         // over it is (it was a square white box with a grey line round it: J22B-19).
@@ -2421,9 +2425,10 @@ fn pill_sized(p: &mut ChildSpawnerCommands, label: Label, feet: f32, selected: b
         e.insert(Detail { feet, keep_in_view: false, layer: true, drop: 0.0, tag: false, section: 0.0, alts: Vec::new() });
     }
     e.with_children(build);
+    e.id()
 }
 
-fn quiet(p: &mut ChildSpawnerCommands, fonts: &Fonts, s: impl Into<String>, size: f32, weight: Weight, colour: Color) {
+pub(crate) fn quiet(p: &mut ChildSpawnerCommands, fonts: &Fonts, s: impl Into<String>, size: f32, weight: Weight, colour: Color) {
     p.spawn((text(fonts, s, size, weight, colour), TextLayout::no_wrap(), Pickable::IGNORE));
 }
 
@@ -2737,7 +2742,7 @@ fn size_tags(o: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
 }
 
 pub(crate) fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot) {
-    p.spawn((Node { position_type: PositionType::Absolute, top: px(0.0), left: px(0.0), right: px(0.0), bottom: px(0.0), overflow: Overflow::clip(), ..default() }, Pickable::IGNORE)).with_children(|o| {
+    p.spawn((Node { position_type: PositionType::Absolute, top: px(0.0), left: px(0.0), right: px(0.0), bottom: px(0.0), overflow: Overflow::clip(), ..default() }, Pickable::IGNORE, OverModel)).with_children(|o| {
         // On the bench (call 195) the house is not drawn, and nothing written over it is: only the item's dimensions.
         let house = doc.bench.is_none();
         if let (Some(_), Some(l)) = (&doc.bench, &snap.bench) {
@@ -2974,7 +2979,7 @@ pub(crate) fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
                 Shape::Box { at, size, .. } => to_view(doc.origin, [at[0], at[1], at[2] + size[2]]),
             };
             let figure = snap.selected.as_ref().and_then(|el| el.rows.iter().find(|r| r.label == "true_length" || r.label == "net_area" || r.label == "plan_area")).map(|r| (shown(r), r.status));
-            pill(o, Label { at: at + Vec3::Y * 0.6, facing: None, rank: 0 }, true, |l| {
+            let id = pill(o, Label { at: at + Vec3::Y * 0.6, facing: None, rank: 0 }, true, |l| {
                 quiet(l, fonts, placed.name.clone(), 12.0, Weight::Semibold, Color::WHITE);
                 if let Some((figure, status)) = figure {
                     // The same mark as in the panels, before the figure it is of (call 257, point 7).
@@ -2982,6 +2987,10 @@ pub(crate) fn overlay(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
                     quiet(l, fonts, figure, 12.0, Weight::Medium, Color::WHITE.with_alpha(0.9));
                 }
             });
+            // A thing set down that is picked is on the map by its name, as the one pointed at is (contract 490D).
+            if placed.kind.is_placed() {
+                o.commands().entity(id).insert(Named { name: format!("Tag {}", pretty(&placed.name)), scrolls: false });
+            }
         }
 
         // Anything the last action needs said in full: over the model, where it is seen.
