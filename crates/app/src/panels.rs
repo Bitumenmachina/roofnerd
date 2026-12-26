@@ -2269,6 +2269,17 @@ pub(crate) fn build_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
                             });
                         });
                     }
+                    // The door in hand is turned here before it is set (contract 485O); it is seen turned where it stands at the pointer.
+                    if tool == Tool::Door {
+                        strip.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(2.0), flex_shrink: 0.0, ..default() }).with_children(|c| {
+                            c.spawn((text(fonts, theme::HAND, 11.0, Weight::Medium, theme::ink_soft()), TextLayout::no_wrap(), Pickable::IGNORE));
+                            c.spawn(Node { column_gap: px(4.0), ..default() }).with_children(|b| {
+                                for (which, word) in [theme::FLIP_HINGE, theme::FLIP_SWING].into_iter().enumerate() {
+                                    on_click(&mut button(b, fonts, word, "", doc.draw.door_flips[which]), move |doc| crate::tools::flip_ahead(doc, which));
+                                }
+                            });
+                        });
+                    }
                     // What it draws is priced as (call 378), a field as the others are (call 381, the judge's C1): its
                     // name above, and under it what the card reads, an assembly's name or "Not priced", in a box that
                     // opens the list over the card. A long name is cut at the box's edge; the list has it whole.
@@ -3606,6 +3617,40 @@ pub(crate) fn actions(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, sn
     }
 }
 
+/// A door's hand on its panel (contract 485O): both ways the trade says it, then the two facts it is worked from as `show`
+/// has them, each turned or marked Known here. A door that does not swing says how it opens, and has neither.
+fn door_hand(p: &mut ChildSpawnerCommands, fonts: &Fonts, el: &view::ElementRows) {
+    use buildos_world::building::hand::{HAND, OPENS};
+    let find = |label: &str| el.rows.iter().find(|r| r.label == label);
+    if let Some(row) = find(OPENS) {
+        property(p, fonts, "Opens", row.text.clone(), row.status, &row.basis, "", "");
+        return;
+    }
+    let Some(hand) = find(HAND) else { return };
+    property(p, fonts, theme::HAND, hand.text.clone(), hand.status, &hand.basis, "", "");
+    for (what, word, flip, set, named_flip, named_known) in [
+        ("hinge", "Hinge", theme::FLIP_HINGE, "Set hinge", "Flip its hinge", "Mark hinge Known"),
+        ("swing", "Swing", theme::FLIP_SWING, "Set swing", "Flip its swing", "Mark swing Known"),
+    ] {
+        let fact = find(what);
+        // A swing left unsaid can only be told of the wall's line; the row says what is not said and the button sets it.
+        let (said, status) = fact.map_or(("not said".to_string(), Status::Unknown), |r| (r.text.clone(), r.status));
+        property(p, fonts, word, said, status, fact.map_or("", |r| r.basis.as_str()), "", "");
+        p.spawn(Node { margin: UiRect::vertical(px(4.0)), column_gap: px(4.0), row_gap: px(4.0), flex_wrap: FlexWrap::Wrap, flex_shrink: 0.0, ..default() }).with_children(|r| {
+            let of = el.path.clone();
+            let mut turn = button(r, fonts, if status == Status::Unknown { set } else { flip }, "", false);
+            turn.insert(Named { name: named_flip.into(), scrolls: true });
+            on_click(&mut turn, move |doc| crate::tools::flip_door(doc, &of, what));
+            if status == Status::Assumed {
+                let of = el.path.clone();
+                let mut known = button(r, fonts, "Mark Known", "", false);
+                known.insert(Named { name: named_known.into(), scrolls: true });
+                on_click(&mut known, move |doc| crate::tools::door_fact_known(doc, &of, what));
+            }
+        });
+    }
+}
+
 /// Down the right: what is selected, as fields and buttons; with nothing selected, the job.
 pub(crate) fn right(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snapshot, plans: &crate::plans::Plans, scrolled: f32) {
     // The panel for a thing begins under the price's cluster and ends above the tools, as tall as its content and no taller (call 240): the outer
@@ -4419,6 +4464,9 @@ pub(crate) fn selection(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, 
                 });
             }
         }
+    }
+    if el.kind == Kind::Door {
+        door_hand(p, fonts, el);
     }
     // The main button, one at most, chosen by the thing's state (contract 240B1): Measure while its key figure is Assumed or Unknown, Price it when
     // nothing prices it; none when it is Known and priced.
