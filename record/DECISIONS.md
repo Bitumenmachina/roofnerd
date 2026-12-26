@@ -24369,3 +24369,64 @@ Contract 501F (the bid request a subcontractor is sent: a fixture
 priced on one request, no working notes, quantities as a trade writes
 them, a Ref that survives a spreadsheet, a roof row's pitch) is
 written and issued when 499B is in.
+
+## Call 502: a bid back and a copy back joined; the six of call 499 are all in (2026-12-26)
+
+Contracts 499B (a bid comes back, the sixth judgment's nine mends) and
+499C (a copy comes back and says what it changed) were handed back and
+are joined on 4e41c9b8. Each was read for what it takes away: neither
+removes a test or an assertion.
+
+**The join needed one mend, the lead's.** 499B's new reading of what a
+request was cut to (`scope_by_rows`) asked a line's one system by
+`system_said`; 499P, in since call 501, has a fixture on every system
+it is piped to and took that reading out of `bids.rs`. Joined so that
+each system the first row's thing is on is tried
+(`Systems::all_on`, new, in `export/on_systems.rs`): a sink on a
+request for Sanitary is found there and not only under Cold water. The
+command line's usage line, changed by four pieces today, was joined
+by its parts against the base each piece was cut from.
+
+**Ruled.**
+
+- *499B, the saved job.* A bid gains two keys, `decided` (who awarded
+  or declined it, with status and source) and `sums` (a subtotal the
+  subcontractor wrote, his figure and the rows' sum). Each is absent
+  when there is nothing to say, so a job that has neither is written
+  byte for byte as before and an old job reads as it did; the samples'
+  sums did not move. Accepted, and `docs/SPEC.md` has them.
+- *499B, "Awarded".* The word is the trade's for a bid taken
+  (`record/research/survey-subbid-1220.md`), and "Declined" its
+  other. A decided bid is changed only by a new sheet from him, and
+  that a new sheet replaces a decided bid is said.
+- *499B, a figure in parentheses.* In a CSV `(1.20)` is read as his
+  deduct and the row is Not priced. A workbook stores what was typed
+  as -1.2, and a negative price stops the sheet with the row named,
+  as `-5` always has. Kept: the program cannot tell his deduct from a
+  slip once the parentheses are gone, and it says which row.
+- *499B, left.* "A line at 0 reads as English" is the request's
+  words and is point 6 of contract 501F.
+- *499C.* No expectation of an existing test or demonstration moved.
+  Its words are the survey's (added, removed, changed) and "taken
+  off" for a line. `take --use-copy "<row>"` takes the copy's side of
+  one row both changed.
+
+**Owed, found by the builders:** two things of one name on one floor
+still share a name on a bid's rows; a thing moved in a copy does not
+bring what is joined to it, and `compare` says the clashes that
+makes but not the pipe left behind; the clash list is worked for all
+that is taken, not row by row; a thing changed in several values
+prints a row for each; the copy's demonstration uses the plain
+sample, the assembled one being too slow to make in a debug build.
+
+**Issued with this call:** contract 499Y (what a copy carries: no
+costs, no markup, no other party's prices unless asked) and contract
+501F (the bid request a subcontractor is sent).
+
+**Run on the two joined** (the side copy, 4e41c9b8 and the two, with
+the lead's mend): the build; the port map (622 public items); every
+test of the model, of the command line (`call409` among them), of
+the files and the window's own, all passing; the same twenty-seven
+command-line demonstrations as call 501, all passing. **Not run on
+it:** the whole check, the commit's check, any window demonstration.
+They are checkpoints, not accepted.
