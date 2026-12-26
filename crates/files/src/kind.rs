@@ -25,8 +25,11 @@ pub enum Kind {
     Connections,
     CabinetRules,
     CrewRates,
+    MountingHeights,
     PriceList,
     PriorEstimate,
+    /// A bid request filled in and come back.
+    Bid,
     /// A job of this program: opened, not brought in.
     Job,
     MeasuredMarks,
@@ -49,8 +52,10 @@ impl Kind {
             Kind::Connections => "connections",
             Kind::CabinetRules => "cabinet rules",
             Kind::CrewRates => "crew rates",
+            Kind::MountingHeights => "mounting heights",
             Kind::PriceList => "a price list",
             Kind::PriorEstimate => "a prior estimate",
+            Kind::Bid => "a bid",
             Kind::Job => "a job",
             Kind::MeasuredMarks => "measured marks",
         }
@@ -71,8 +76,10 @@ impl Kind {
             Kind::Connections => "connections",
             Kind::CabinetRules => "cabinet-rules",
             Kind::CrewRates => "crew-rates",
+            Kind::MountingHeights => "mounting-heights",
             Kind::PriceList => "prices",
             Kind::PriorEstimate => "prior",
+            Kind::Bid => "bid",
             Kind::MeasuredMarks => "marks",
             Kind::Plan | Kind::Job => return None,
         })
@@ -80,7 +87,7 @@ impl Kind {
 
     /// The kind an `import` word names.
     pub fn from_import_word(word: &str) -> Option<Kind> {
-        [Kind::MakerSheet, Kind::Scan, Kind::DesignersModel, Kind::MakersModel, Kind::FieldSheet, Kind::MyDatabase, Kind::Assemblies, Kind::Items, Kind::Shapes, Kind::Connections, Kind::CabinetRules, Kind::CrewRates, Kind::PriceList, Kind::PriorEstimate, Kind::MeasuredMarks]
+        [Kind::MakerSheet, Kind::Scan, Kind::DesignersModel, Kind::MakersModel, Kind::FieldSheet, Kind::MyDatabase, Kind::Assemblies, Kind::Items, Kind::Shapes, Kind::Connections, Kind::CabinetRules, Kind::CrewRates, Kind::MountingHeights, Kind::PriceList, Kind::PriorEstimate, Kind::Bid, Kind::MeasuredMarks]
             .into_iter()
             .find(|k| k.import_word() == Some(word))
     }
@@ -241,7 +248,7 @@ fn ifc_answers(bytes: &[u8]) -> Result<Answers, String> {
 }
 
 /// The answers for a table, by each table's own reader. A particular table whose reader finds every heading it needs is said alone, the
-/// first of them in this order: a field sheet, assemblies, items, shapes, connections, cabinet rules, crew rates. A price list and a prior estimate
+/// first of them in this order: a field sheet, assemblies, items, shapes, connections, cabinet rules, crew rates, mounting heights. A price list and a prior estimate
 /// are said only where there is no particular table (a prior estimate first where there is a quantity or an amount column). A workbook
 /// with two or more tabs named as the program's tables is my database. Everything the readers take is in `taken_by`.
 fn table_answers(bytes: &[u8], workbook: bool) -> Result<Answers, String> {
@@ -278,6 +285,7 @@ fn table_answers(bytes: &[u8], workbook: bool) -> Result<Answers, String> {
         (tables::connections_headings(rows), Kind::Connections),
         (tables::cabinet_rules_headings(rows), Kind::CabinetRules),
         (tables::crew_rates_headings(rows), Kind::CrewRates),
+        (tables::mounting_heights_in(&mut buildos_world::Job::new("", "", ""), rows, None).is_ok(), Kind::MountingHeights),
     ]
     .into_iter()
     .filter(|(yes, _)| *yes)
@@ -299,6 +307,8 @@ fn table_answers(bytes: &[u8], workbook: bool) -> Result<Answers, String> {
     let said_kinds: Vec<Kind> = match particular.first() {
         Some(first) => vec![*first],
         None if quote_sheet => vec![Kind::PriceList],
+        // A bid request come back is said before the estimate its columns also make it (contract 498X): the window asks which.
+        None if bid_headings(rows) => [Kind::Bid].into_iter().chain(general.iter().copied()).collect(),
         None => general.clone(),
     };
     // What the readers take: what is said first, then the rest, then my database for a workbook with one tab named as a table.
@@ -312,6 +322,13 @@ fn table_answers(bytes: &[u8], workbook: bool) -> Result<Answers, String> {
         taken.push(Kind::MyDatabase);
     }
     Ok(Answers { said: said_kinds.into_iter().map(said).collect(), taken_by: taken.into_iter().map(said).collect() })
+}
+
+/// Whether a row has the bid request's own headings: its Ref, its Scope and its Unit price. (`bids::has_headings` finds the row to read once
+/// a sheet is known to be a bid, and takes any row with a Ref: too little to tell a bid from another table by.)
+fn bid_headings(rows: &[Vec<String>]) -> bool {
+    let has = |r: &[String], h: &str| r.iter().any(|c| c.trim().eq_ignore_ascii_case(h));
+    rows.iter().take(40).any(|r| ["Ref", "Scope", "Unit price"].iter().all(|h| has(r, h)))
 }
 
 /// A level, and a wall or a floor slab, anywhere in the file: the test for a designer's model. How the file

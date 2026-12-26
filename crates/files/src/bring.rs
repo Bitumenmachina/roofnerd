@@ -85,6 +85,9 @@ macro_rules! say {
 /// file brought in (`starter` where a kind has one the program ships with), `kind` what it is.
 pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &Flags) -> Result<Done, String> {
     use buildos_world::tables;
+    if kind == Kind::Bid {
+        return crate::bid::bring(job, file, flags);
+    }
     let (path, other) = (job_file, file);
     let what = flags.what.as_str();
     let mut told = String::new();
@@ -176,6 +179,14 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
                 say!(told, "  the program's own rules are in force already, and are left as the job has them: {}", kept.len());
             }
             Ok(Done { said: told, changed: true })
+        }
+        // How high a panel, a receptacle, a switch and a thermostat hang (call 493H), the table alone (contract 498X).
+        Kind::MountingHeights => {
+            flags.only(&["--sheet"])?;
+            let sheet = table(flags.get("--sheet"))?;
+            let brought = tables::mounting_heights_in(&mut job, &sheet.rows, Some(&sheet.numbers)).map_err(|why| format!("{other}: {why}"))?;
+            told.push_str(&brought_said(other, &sheet, &brought));
+            Ok(Done { said: told, changed: !brought.done.is_empty() })
         }
         // What an hour of each trade costs (call 464 part B).
         Kind::CrewRates => {
@@ -467,7 +478,7 @@ pub fn bring(mut job: &mut Job, job_file: &str, file: &str, kind: Kind, flags: &
             }
             Ok(Done { said: told, changed: true })
         }
-        Kind::Plan | Kind::Job => Err(format!("{} {} is not brought in by this", flags.cmd, flags.what)),
+        Kind::Plan | Kind::Job | Kind::Bid => Err(format!("{} {} is not brought in by this", flags.cmd, flags.what)),
     }
 }
 

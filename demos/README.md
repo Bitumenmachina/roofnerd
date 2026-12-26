@@ -197,6 +197,7 @@ demos/thingsw.sh           # placed things read as what they are (call 472, cont
 demos/lists.sh             # lists by what is built, kept and taken down, and by trade (call 158)
 demos/planset.sh           # a plan set on paper: the sheets of a job written out as a PDF (call 168)
 demos/bringw.sh            # what people already have, brought in from the window: another trade's model, a supplier's price list, an estimate made before
+demos/outinw.sh           # out of the window and into it: every kind the command line writes and brings in, each held against the command line's own file (contract 498X)
 demos/firstw.sh            # the first job, on a real plan in the public domain: scaled from one dimension and traced in the window
 demos/foundw.sh            # foundation work in the window: footings and poured walls given their assemblies, the ground taken away
 demos/scanw.sh             # a scan of a house as it stands, brought in from the window and traced over (call 128)

@@ -1,3 +1,4 @@
+use buildos_files::party;
 use buildos_world::name::WORD;
 use super::*;
 
@@ -768,20 +769,6 @@ pub(super) fn estimate(job: &mut buildos_world::Job) -> String {
     out
 }
 
-/// What is said to the builder and is not on the homeowner's page: what the price counts twice, or may (call 480 point 6).
-pub(super) fn twice_said(job: &mut buildos_world::Job) -> Vec<String> {
-    view::pricing(job).twice_in_the_price_said()
-}
-
-/// What is said to the builder, and is not on the homeowner's page: why the page has no price.
-fn no_price_said(job: &mut buildos_world::Job) -> Option<String> {
-    let est = view::estimate(job);
-    est.price.value.is_none().then(|| match view::price_needs(&est) {
-        Some(needs) => format!("the page has no Contract price yet: it {}", needs.said(false)),
-        None => format!("the page has no Contract price yet: {}", est.price.note),
-    })
-}
-
 /// The words of a command less `--good-until <date>`, and the date where one is given (call 463).
 pub(super) fn with_good_until(args: &[String]) -> Result<(Vec<String>, Option<String>), String> {
     let (mut plain, mut date) = (Vec::new(), None);
@@ -796,18 +783,6 @@ pub(super) fn with_good_until(args: &[String]) -> Result<(Vec<String>, Option<St
     Ok((plain, date))
 }
 
-/// The proposal of a job as it stands today, good until the date where one is given.
-fn proposed(job: &mut buildos_world::Job, date: Option<&str>) -> Result<buildos_world::owner::Proposal, String> {
-    let mut page = buildos_world::owner::proposal(job, &buildos_world::job::now());
-    if let Some(d) = date {
-        page.good_until(d)?;
-    }
-    Ok(page)
-}
-
-/// What is said when no date is given: a homeowner's page carries no blank.
-pub(super) const NO_DATE: &str = "\"Price good until\" is left off: no date given (--good-until 2027-01-31)";
-
 /// `buildos proposal <job> [--good-until <date>]`: the homeowner's page, printed.
 pub(super) fn proposal(args: &[String]) -> Result<(), String> {
     let (args, date) = with_good_until(args)?;
@@ -815,16 +790,16 @@ pub(super) fn proposal(args: &[String]) -> Result<(), String> {
         return Err(format!("proposal takes the job's file, and the date the price is good until: {WORD} proposal <job> [--good-until 2027-01-31]"));
     };
     let (mut job, _) = read(path)?;
-    let page = proposed(&mut job, date.as_deref())?;
+    let page = party::proposed(&mut job, date.as_deref())?;
     let _ = std::io::stdout().write_all(page.text().as_bytes());
-    if let Some(why) = no_price_said(&mut job) {
+    if let Some(why) = party::no_price_said(&mut job) {
         eprintln!("{why}");
     }
-    for said in twice_said(&mut job) {
+    for said in party::twice_said(&mut job) {
         eprintln!("{said}");
     }
     if date.is_none() {
-        eprintln!("{NO_DATE}");
+        eprintln!("{}", party::NO_DATE);
     }
     Ok(())
 }
@@ -835,43 +810,10 @@ pub(super) fn export_owner(args: &[String]) -> Result<(), String> {
     let [_, _, path, out] = args.as_slice() else {
         return Err(format!("export owner takes the job's file and the PDF to write: {WORD} export owner <job> <file.pdf>"));
     };
-    if !out.to_ascii_lowercase().ends_with(".pdf") {
-        return Err(format!("{out} does not end in .pdf: the homeowner's page is written as a PDF. Name it {out}.pdf"));
-    }
-    // Never over the job, over another job, or over anything that is not a PDF.
-    if let (Ok(a), Ok(b)) = (std::fs::canonicalize(path), std::fs::canonicalize(out)) {
-        if a == b {
-            return Err(format!("{out} is the job itself: the homeowner's page is not written over it. Give it a name of its own"));
-        }
-    }
-    let over = match std::fs::read(out) {
-        Ok(old) if old.starts_with(b"%PDF") => true,
-        Ok(_) => return Err(format!("{out} is there and is not a PDF: it is not written over. Give the page a name that is not in use")),
-        Err(_) => false,
-    };
+    let over = party::owner_refuse(path, out)?;
     let (mut job, _) = read(path)?;
-    let page = proposed(&mut job, date.as_deref())?;
-    let drawn = page.drawing();
-    std::fs::write(out, page.pdf()).map_err(|e| format!("cannot write {out}: {e}"))?;
-    if over {
-        say!("wrote over the PDF that was there");
-    }
-    say!("wrote {out}: the homeowner's page, {}", page.price.map_or_else(|| "with no price".to_string(), |x| format!("Price {}", view::money(x))));
-    if let Some(why) = no_price_said(&mut job) {
-        say!("  {why}");
-    }
-    for said in twice_said(&mut job) {
-        say!("  {said}");
-    }
-    if date.is_none() {
-        say!("  {NO_DATE}");
-    }
-    if !drawn.unlettered.is_empty() {
-        let mut letters: Vec<String> = drawn.unlettered.iter().map(|(c, p)| format!("{c} as {}", p.unwrap_or('?'))).collect();
-        letters.sort();
-        letters.dedup();
-        say!("  not lettered as written: {}", letters.join(", "));
-    }
+    let said = party::owner(&mut job, out, date.as_deref(), over)?;
+    let _ = std::io::stdout().write_all(said.as_bytes());
     Ok(())
 }
 

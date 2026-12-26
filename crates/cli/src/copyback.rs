@@ -11,9 +11,10 @@
 //! Linux, Application Support on a Mac, AppData on Windows), never in a job. BUILDOS_ME names another file.
 
 use std::io::Write as _;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
-use buildos_world::copyback::{self, Which, Who};
+use buildos_files::party;
+use buildos_world::copyback::{Which, Who};
 use buildos_world::name::{NAME, WORD};
 use buildos_world::{file, job};
 
@@ -117,19 +118,16 @@ pub fn copy(args: &[String]) -> Result<(), String> {
     if let (true, [_, from, to, ..]) = (party_forgotten(args), args) {
         return Err(format!("say who the copy is for with --for: {WORD} copy {from} {to} --for \"<party>\""));
     }
-    let [_, from, to, flag, party] = args else {
+    let [_, from, to, flag, whom] = args else {
         return Err(format!("a copy of the job is made with: {WORD} copy <job> <file> --for \"<party>\""));
     };
     if flag != "--for" {
         return Err(format!("a copy of the job is made with: {WORD} copy <job> <file> --for \"<party>\""));
     }
-    if Path::new(to).exists() {
-        return Err(format!("{to} is already there; a copy is not written over a file. Give it a name that is not in use"));
-    }
+    party::copy_refuse(to)?;
     let (mut job, _) = read(from)?;
-    let text = copyback::copy_for(&mut job, party)?;
-    std::fs::write(to, text).map_err(|e| format!("cannot write {to}: {e}"))?;
-    say!("wrote {to}: a copy for {}. When it comes back: {WORD} compare {from} {to}", party.trim());
+    let said = party::copy(&mut job, from, to, whom)?;
+    let _ = std::io::stdout().write_all(said.as_bytes());
     Ok(())
 }
 
@@ -139,7 +137,7 @@ fn both(job: &str, copy: &str) -> Result<(buildos_world::Job, buildos_world::Job
 
 pub fn compare(args: &[String]) -> Result<(), String> {
     let (mut job, mut copy) = both(&args[1], &args[2])?;
-    let list = copyback::compare(&mut job, &mut copy).map_err(|e| format!("{}: {e}", args[2]))?;
+    let list = party::compare(&mut job, &mut copy, &args[2])?;
     say!("{}", list.lines().join("\n"));
     Ok(())
 }
@@ -164,11 +162,11 @@ pub fn take(args: &[String]) -> Result<(), String> {
         _ => return Err(HOW.into()),
     };
     let (mut job, mut copy) = both(&args[1], &args[2])?;
-    let done = copyback::take(&mut job, &mut copy, &which).map_err(|e| format!("{}: {e}", args[2]))?;
-    if !done.taken.is_empty() {
+    let done = party::take(&mut job, &mut copy, &args[2], &which)?;
+    if done.changed {
         std::fs::write(&args[1], file::save(&mut job)).map_err(|e| format!("cannot write {}: {e}", args[1]))?;
     }
-    say!("{}", done.lines().join("\n"));
+    let _ = std::io::stdout().write_all(done.said.as_bytes());
     Ok(())
 }
 

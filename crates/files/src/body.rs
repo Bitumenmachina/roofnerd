@@ -48,10 +48,23 @@ fn many(n: usize, one: &str, more: &str) -> String {
     format!("{n} {}", if n == 1 { one } else { more })
 }
 
+/// The program that reads a body apart. The command line answers the reader's hidden verb and the window's program does not (it would open
+/// another window), so the window has the command line's program beside it read; with none there it is said, and nothing is started.
+fn reader() -> Result<Program, String> {
+    let mut program = Program::this_one()?;
+    if program.exe.file_stem().and_then(|s| s.to_str()) == Some(&format!("{WORD}-app")) {
+        program.exe.set_file_name(format!("{WORD}{}", std::env::consts::EXE_SUFFIX));
+        if !program.exe.is_file() {
+            return Err("the part of the program that reads a model is not beside it: the file was not read".to_string());
+        }
+    }
+    Ok(program)
+}
+
 /// Bring the file in as an item. `job_file` is the job's file as it is said, for the line that enters a size; `file` is the file.
 pub fn bring_body(job: &mut Job, job_file: &str, file: &str, format: Format, flags: &Flags) -> Result<Done, String> {
     bring_body_read(job, job_file, file, format, flags, |said_unit| {
-        let program = Program::this_one()?;
+        let program = reader()?;
         read_apart_said(&program, Path::new(file), format, Limits::default(), said_unit).map_err(|why| format!("{file}: {why}"))
     })
 }

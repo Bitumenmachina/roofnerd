@@ -126,6 +126,10 @@ pub struct Glass {
     /// How wide the view's cluster stood when it last stood in full, measured as `view_real` is (0: not yet): whether it folds is worked from this
     /// alone (call 278), so that folding cannot change it.
     pub view_full: f32,
+    /// The head of Import or Export that is open (one at a time; shut again with the sheet).
+    pub head: Option<crate::bring::sheets::Head>,
+    /// What a row of Import or Export asks, by a list to pick from in the sheet's place.
+    pub ask: Option<crate::bring::sheets::Ask>,
 }
 
 impl Glass {
@@ -159,17 +163,11 @@ pub fn names_in(menu: Menu, doc: &Doc, snap: &Snapshot) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     match menu {
         Menu::Job => out.extend(["Import", "Export", "Save", "Save as", "Activity log", "Shortcuts", "Getting started", "Smaller text", "Larger text"].map(String::from)),
-        Menu::Bring => {
-            use crate::model::Bring;
-            out.push("Drawing".into());
-            out.extend([Bring::Scan, Bring::Model, Bring::Sheet, Bring::Prices, Bring::Prior, Bring::Assemblies].map(|what| what.name().to_string()));
-            out.push("Sample assemblies".into());
-            out.push(Bring::Items.name().into());
-            out.push("Sample catalog".into());
-        }
-        Menu::Write => {
-            out.extend(crate::model::WriteOut::ALL.map(|what| what.name().to_string()));
-            out.extend(crate::bring::HANDED.map(|what| what.name.to_string()));
+        // The rows a sheet opens on and its heads; what is under a head has a way of its own (`bring::sheets::ways`).
+        Menu::Bring | Menu::Write => {
+            let (first, under) = crate::bring::sheets::rows_of(menu);
+            out.extend(first.into_iter().map(String::from));
+            out.extend(under.into_iter().map(|(head, _)| head.named(menu)));
         }
         Menu::Steps => out.extend(crate::panels::steps_of(snap).iter().map(|s| format!("Step: {}", s.what))),
         Menu::Messages | Menu::Keys => {}
@@ -276,6 +274,8 @@ pub fn ways(doc: &Doc, snap: &Snapshot) -> Vec<(String, String)> {
             Menu::Cabinets | Menu::Systems => !stand,
             Menu::More => stand,
             Menu::Layers => open == Some(Menu::Layers) || doc.glass.pinned,
+            // Their own ways, below.
+            Menu::Bring | Menu::Write => true,
             _ => open == Some(menu),
         };
         if there {
@@ -288,6 +288,7 @@ pub fn ways(doc: &Doc, snap: &Snapshot) -> Vec<(String, String)> {
             out.push((name, opener.to_string()));
         }
     }
+    out.extend(crate::bring::sheets::ways(doc, open));
     out.extend(selection_ways(doc, snap));
     out.extend(crate::sheet::ways(doc, snap));
     out
@@ -345,10 +346,16 @@ pub fn toggle(doc: &mut Doc, menu: Menu) {
 pub fn grow(mut doc: ResMut<Doc>, snap: Res<Snapshot>, mut was: Local<(bool, bool, bool)>) {
     // A sheet that was opened to ask for something goes when the asking is done: a file picked or given up, a level added, an item taken in hand.
     let asking = (matches!(doc.entry, Some((Entry::BringIn(_) | Entry::Drawing, _))), matches!(doc.entry, Some((Entry::Storey, _))), doc.placing.is_some());
-    let done = (was.0 && !asking.0 && doc.glass.menu == Some(Menu::Bring)) || (was.1 && !asking.1 && doc.glass.menu == Some(Menu::Levels)) || (!was.2 && asking.2 && doc.glass.menu == Some(Menu::Items));
+    let done = (was.0 && !asking.0 && doc.glass.menu == Some(Menu::Bring) && doc.glass.ask.is_none()) || (was.1 && !asking.1 && doc.glass.menu == Some(Menu::Levels)) || (!was.2 && asking.2 && doc.glass.menu == Some(Menu::Items));
     *was = asking;
     if done {
         doc.glass.menu = None;
+        doc.touch();
+    }
+    // Import and Export open on their first rows each time: a head or a question goes with the sheet it was in.
+    if (doc.glass.head.is_some() || doc.glass.ask.is_some()) && !matches!(open_menu(&doc), Some(Menu::Bring | Menu::Write)) {
+        doc.glass.head = None;
+        doc.glass.ask = None;
         doc.touch();
     }
     let bare = unscaled(&doc, &snap);
@@ -758,14 +765,8 @@ pub fn menus(p: &mut ChildSpawnerCommands, fonts: &Fonts, doc: &Doc, snap: &Snap
                 }
             });
         }),
-        Menu::Bring => sheet_at_job(p, fonts, "Import sheet", "Import", (top, bottom), SHEET_W, scrolled, |c| {
-            if doc.entry.as_ref().is_some_and(|e| matches!(e.0, Entry::BringIn(_) | Entry::Drawing)) {
-                crate::panels::picker(c, fonts, doc);
-            } else {
-                crate::panels::bring_block(c, fonts, doc);
-            }
-        }),
-        Menu::Write => sheet_at_job(p, fonts, "Export sheet", "Export", (top, bottom), SHEET_W, scrolled, |c| crate::panels::write_block(c, fonts)),
+        Menu::Bring => sheet_at_job(p, fonts, "Import sheet", "Import", (top, bottom), SHEET_W, scrolled, |c| crate::bring::sheets::import_sheet(c, fonts, doc)),
+        Menu::Write => sheet_at_job(p, fonts, "Export sheet", "Export", (top, bottom), SHEET_W, scrolled, |c| crate::bring::sheets::export_sheet(c, fonts, doc)),
         Menu::Steps => sheet_at_job(p, fonts, "Getting started sheet", "Getting started", (top, bottom), SHEET_W + 40.0, scrolled, |c| steps_rows(c, fonts, doc, snap)),
         Menu::Messages => sheet_at_job(p, fonts, "Activity log sheet", ACTIVITY_LOG, (top, bottom), SHEET_W + 40.0, scrolled, |c| {
             if doc.glass.said.is_empty() {

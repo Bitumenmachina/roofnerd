@@ -36,6 +36,27 @@ pub enum Bring {
     Items,
     /// A scan of the house as it stands (a point cloud): laid as a sheet to trace over.
     Scan,
+    /// Any file: what it is is said by `buildos_files::kind`.
+    Any,
+    /// The measured markups of a drawing.
+    Markups,
+    /// The ducts, pipes, conduit and cable of a model, and none of its building.
+    Systems,
+    /// A maker's model of one thing.
+    Product,
+    /// A copy of this job, sent out and come back.
+    Copy,
+    /// The field sheet, filled in on site.
+    FieldSheet,
+    /// A bid request, priced and come back.
+    Bid,
+    /// The whole database, a tab a table.
+    Database,
+    Shapes,
+    Connections,
+    CabinetCodes,
+    CrewRates,
+    MountingHeights,
 }
 
 /// What is written out of the job, from the window.
@@ -110,9 +131,22 @@ impl Bring {
             Bring::Sheet => "spec sheet",
             Bring::Items => "catalog",
             Bring::Scan => "scan",
+            Bring::Any => "file",
+            Bring::Markups => "marked-up drawing",
+            Bring::Systems => "model",
+            Bring::Product => "product model",
+            Bring::Copy => "job copy",
+            Bring::FieldSheet => "field sheet",
+            Bring::Bid => "bid",
+            Bring::Database => "database",
+            Bring::Shapes => "shapes",
+            Bring::Connections => "connections",
+            Bring::CabinetCodes => "cabinet codes",
+            Bring::CrewRates => "crew rates",
+            Bring::MountingHeights => "mounting heights",
         }
     }
-    pub const ALL: [Bring; 7] = [Bring::Prices, Bring::Assemblies, Bring::Prior, Bring::Model, Bring::Sheet, Bring::Items, Bring::Scan];
+    pub const ALL: [Bring; 20] = [Bring::Prices, Bring::Assemblies, Bring::Prior, Bring::Model, Bring::Sheet, Bring::Items, Bring::Scan, Bring::Any, Bring::Markups, Bring::Systems, Bring::Product, Bring::Copy, Bring::FieldSheet, Bring::Bid, Bring::Database, Bring::Shapes, Bring::Connections, Bring::CabinetCodes, Bring::CrewRates, Bring::MountingHeights];
     pub fn name(self) -> &'static str {
         match self {
             Bring::Prices => "Price list",
@@ -122,6 +156,19 @@ impl Bring {
             Bring::Sheet => "Spec sheet",
             Bring::Items => "Catalog",
             Bring::Scan => "3D scan",
+            Bring::Any => "Any file",
+            Bring::Markups => "Markups",
+            Bring::Systems => "IFC model, MEP only",
+            Bring::Product => "Product model",
+            Bring::Copy => "Job copy back",
+            Bring::FieldSheet => "Field sheet",
+            Bring::Bid => "Bid",
+            Bring::Database => "Database",
+            Bring::Shapes => "Shapes",
+            Bring::Connections => "Connections",
+            Bring::CabinetCodes => "Cabinet codes",
+            Bring::CrewRates => "Crew rates",
+            Bring::MountingHeights => "Mounting heights",
         }
     }
     /// What it is called in the middle of a sentence.
@@ -134,6 +181,19 @@ impl Bring {
             Bring::Sheet => "spec sheet",
             Bring::Items => "catalog",
             Bring::Scan => "scan",
+            Bring::Any => "file",
+            Bring::Markups => "markups",
+            Bring::Systems => "IFC model, MEP only",
+            Bring::Product => "product model",
+            Bring::Copy => "job copy",
+            Bring::FieldSheet => "field sheet",
+            Bring::Bid => "bid",
+            Bring::Database => "database",
+            Bring::Shapes => "shapes",
+            Bring::Connections => "connections",
+            Bring::CabinetCodes => "cabinet codes",
+            Bring::CrewRates => "crew rates",
+            Bring::MountingHeights => "mounting heights",
         }
     }
 }

@@ -59,6 +59,9 @@ shut "Job menu sheet"
 # 02 Import, 03 Export, 04 Activity log, 05 Keyboard shortcuts.
 sheet_of "Import" "Import sheet" import
 sheet_of "Export" "Export sheet" export
+# Each head opened, for the rows under it (call 498): one is open at a time.
+for h in Estimate Model Field Bids Database; do press "Import: $h"; drawn_for 4 3; park; keep_map "import-$h"; done; shut "Import sheet"
+for h in Estimate Reports Model Field Bids Database; do press "Export: $h"; drawn_for 4 3; park; keep_map "export-$h"; done; shut "Export sheet"
 sheet_of "Activity log" "Activity log sheet" log
 sheet_of "Shortcuts" "Shortcuts sheet" keys
 # 06 Getting started, from its row of the job's menu (the next-step line above the menu has the same name and stands first on the map).
@@ -207,9 +210,28 @@ def title_and_rows(name, sheet):
     mm = mapped("w", name)
     if not mm or sheet not in mm["rect"]: return None, None
     return texts_in(mm, mm["rect"][sheet])[:1], controls_in(mm, sheet)
-t, rows = title_and_rows("import", "Import sheet")
-IMPORT = ["Drawing", "3D scan", "IFC model", "Spec sheet", "Price list", "Estimate", "Assemblies", "Sample assemblies", "Catalog", "Sample catalog"]
+# (Call 498, contract 498X: the rows the command line had and the window had not, and the heads the rest stand under. Every row of before
+# is here by the name it had. A sheet opens on its first rows and its heads; a head's rows are read with it open, and are in its place.)
+def whole_sheet(kind):   # the sheet as it opens, each head followed by the rows it opens
+    sheet = f"{kind.capitalize()} sheet"
+    t, rows = title_and_rows(kind, sheet)
+    if rows is None: return t, rows, rows
+    all_rows = []
+    for r in rows:
+        all_rows.append(r)
+        if r.startswith(f"{kind.capitalize()}: "):
+            _, opened = title_and_rows(f"{kind}-{r.split(': ', 1)[1]}", sheet)
+            all_rows += [x for x in opened or [] if x not in rows]
+    return t, rows, all_rows
+t, shut_rows, rows = whole_sheet("import")
+IMPORT = ["Any file", "Drawing", "Price list", "Sample assemblies", "Sample catalog",
+          "Import: Estimate", "Estimate", "Markups",
+          "Import: Model", "3D scan", "IFC model", "IFC model, MEP only", "Product model", "Spec sheet", "Job copy back",
+          "Import: Field", "Field sheet",
+          "Import: Bids", "Bid",
+          "Import: Database", "Database", "Catalog", "Assemblies", "Shapes", "Connections", "Cabinet codes", "Crew rates", "Mounting heights", "Sample database"]
 line("v4", "Import: titled Import; its rows " + ", ".join(IMPORT), t == ["Import"] and rows == IMPORT, f"title {t}; rows {rows}")
+line("v4f", "Import opens on five rows and its heads, all shut", shut_rows is not None and shut_rows == [r for i, r in enumerate(IMPORT) if i < 5 or r.startswith("Import: ")], shut_rows)
 mi = mapped("w", "import")
 seen_i = (set(plain(n) for n in mi["names"]) | set(plain(n) for n in mi["rect"]) | set(w for w, _ in mi["ways"]) | set(t[3] for t in mi["types"])) if mi else set()
 oldi = sorted(w for w in seen_i if w in ("Add drawing", "Add a drawing", "Starter assemblies", "Starter tool chest"))
@@ -223,9 +245,16 @@ line("v4d", "the list reads \"Pick a drawing (PDF or image), or drop it here.\",
      md is not None and all(w in words_d for w in ("Pick a drawing (PDF or image), or drop it here.", "No drawing here. Look in a folder, or go back.", "Enter imports. Esc cancels.")), words_d)
 old_d = sorted(w for w in words_d if any(o in w for o in ("brings it in", "picture", "Pick the plan", "No plan here")))
 line("v4e", "nothing on the map with the list open holds brings it in, picture, Pick the plan or No plan here", md is not None and not old_d, old_d or "none")
-EXPORT = ["IFC", "Estimate (Excel)", "Estimate (CSV)", "Supplier report", "Subcontractor report", "PM report", "Catalog (CSV)", "VIF list", "3D file", "Clash list"]
-t, rows = title_and_rows("export", "Export sheet")
+EXPORT = ["Estimate (Excel)", "Supplier report", "Subcontractor report", "IFC",
+          "Export: Estimate", "Estimate (CSV)", "Proposal (PDF)",
+          "Export: Reports", "PM report", "Job page",
+          "Export: Model", "Plan set (PDF)", "CAD drawing (DXF)", "3D file", "Clash list", "Job copy",
+          "Export: Field", "VIF list", "Field sheet (Excel)",
+          "Export: Bids", "Bid request",
+          "Export: Database", "Database (Excel)", "Catalog (CSV)", "Assemblies (CSV)", "Price list (CSV)", "Shapes (CSV)", "Connections (CSV)", "Cabinet codes (CSV)", "Crew rates (CSV)", "Mounting heights (CSV)"]
+t, shut_rows, rows = whole_sheet("export")
 line("v5", "Export: titled Export; its rows " + ", ".join(EXPORT), t == ["Export"] and rows == EXPORT, f"title {t}; rows {rows}")
+line("v5b", "Export opens on four rows and its heads, all shut", shut_rows is not None and shut_rows == [r for i, r in enumerate(EXPORT) if i < 4 or r.startswith("Export: ")], shut_rows)
 # 6. Activity log: newest first, "Text size: 1 of 4, the smallest."; on a job just opened, the one line said at opening.
 mm = mapped("w", "log")
 said = texts_in(mm, mm["rect"]["Activity log sheet"]) if mm and "Activity log sheet" in mm["rect"] else None

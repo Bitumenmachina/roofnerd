@@ -8,6 +8,8 @@
 //! in here is Assumed, and its source says the file it came from, unless the file says
 //! for itself how sure each row is (this program's own price list does).
 
+pub mod sheets;
+
 use std::path::Path;
 
 use buildos_world::editing::Entered;
@@ -43,6 +45,11 @@ pub fn titled(file: &str) -> String {
         Some((stem, end)) if !stem.is_empty() && end.len() <= 5 && end.chars().all(|c| c.is_ascii_alphanumeric()) => stem.to_string(),
         _ => name.to_string(),
     }
+}
+
+/// Where what is brought in on screen came from: the file's own name.
+fn source_of(file: &str) -> String {
+    format!("{}, brought in on screen", Path::new(file).file_name().and_then(|f| f.to_str()).unwrap_or(file))
 }
 
 /// What a table brought in did, said in full. Counted in what it holds (prices, items),
@@ -124,6 +131,9 @@ pub fn bring(doc: &mut Doc, what: Bring, typed: &str) {
         scan(doc, typed);
         return;
     }
+    if sheets::is_here(what) {
+        return sheets::bring_here(doc, what, typed);
+    }
     if name.is_empty() {
         crate::tools::cant(doc, "bring it in", "no file was named. Type the file's name, or drop the file on this window.");
         doc.touch();
@@ -131,7 +141,7 @@ pub fn bring(doc: &mut Doc, what: Bring, typed: &str) {
     }
     let path = found(doc, name);
     let file = path.file_name().and_then(|f| f.to_str()).unwrap_or(name).to_string();
-    let source = format!("{file}, brought in on screen");
+    let source = source_of(&file);
     let how = Entered { status: Status::Assumed, source: &source };
     let done: Result<(String, bool), String> = (|| {
         let bytes = std::fs::read(&path).map_err(|e| format!("{file} {}", crate::plans::why_not_opened(&e)))?;
@@ -327,30 +337,38 @@ pub const HANDED: [Handed; 2] = [
 /// Write one of them beside the job, under the job's own name, and say what the command line says, each file by its name.
 pub fn hand_out(doc: &mut Doc, what: Handed) {
     use buildos_files::write;
+    handed(doc, what.said, what.ending, |job, path, out| {
+        write::refuse_over_a_job(path, out)?;
+        write::write(job, path, out, what.out, &buildos_files::bring::Flags::new("export", what.word))
+    });
+}
+
+/// The same for whatever the command line's own function `make` writes, given the job, its file and the file to write. The job is not
+/// changed by it.
+fn handed(doc: &mut Doc, said: &str, ending: &str, make: impl FnOnce(&mut buildos_world::Job, &str, &str) -> Result<String, String>) {
     let stem = doc.path.file_stem().and_then(|s| s.to_str()).unwrap_or("job").to_string();
-    let to = doc.path.with_file_name(format!("{stem}{}", what.ending));
+    let to = doc.path.with_file_name(format!("{stem}{ending}"));
     let (job, file) = (doc.path.to_string_lossy().into_owned(), to.to_string_lossy().into_owned());
     let again = to.exists();
     let quoted = |name: &str| format!("\u{201c}{}\u{201d}", titled(name));
     // A file is called by its name on the screen, without its ending, as the other files written out are.
-    let shown = quoted(&format!("{stem}{}", what.ending.rsplit_once('.').map_or(what.ending, |(name, _)| name)));
-    let by_name = |text: &str| text.replace(&file, &shown).replace(&job, &quoted(&stem));
-    let done = write::refuse_over_a_job(&job, &file).and_then(|_| write::write(&mut doc.job, &job, &file, what.out, &buildos_files::bring::Flags::new("export", what.word)));
-    match done {
+    let shown = quoted(&format!("{stem}{}", ending.rsplit_once('.').map_or(ending, |(name, _)| name)));
+    let by_name = |text: &str| sheets::for_the_screen(&text.replace(&file, &shown).replace(&job, &quoted(&stem)));
+    match make(&mut doc.job, &job, &file) {
         Ok(told) => {
             // What the command line says of it, after its "wrote <file>:", goes under the one line every file written says (contract 473M point 5).
             let told = by_name(told.trim_end());
             let rest = told.strip_prefix("wrote ").and_then(|r| r.strip_prefix(shown.as_str())).map(|r| r.trim_start_matches([':', ',', '.', ' '])).unwrap_or(&told);
-            let mut said = written(&to);
+            let mut line = written(&to);
             if !rest.is_empty() {
-                said.push_str(&format!("\n{}", crate::panels::pretty(rest)));
+                line.push_str(&format!("\n{}", crate::panels::pretty(rest)));
             }
             if again {
-                said.push_str(&format!("\nIt takes the place of the {shown} that was there."));
+                line.push_str(&format!("\nIt takes the place of the {shown} that was there."));
             }
-            doc.say(Tone::Done, said);
+            doc.say(Tone::Done, line);
         }
-        Err(why) => crate::tools::cant(doc, &format!("export the {}", what.said), by_name(&why)),
+        Err(why) => crate::tools::cant(doc, &format!("export the {said}"), by_name(&why)),
     }
     doc.touch();
 }

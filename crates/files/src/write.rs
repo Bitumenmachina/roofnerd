@@ -21,6 +21,7 @@ pub enum Out {
     Connections,
     CabinetRules,
     CrewRates,
+    MountingHeights,
     Shapes,
     Prices,
     /// What is to verify in the field, as a list.
@@ -47,6 +48,7 @@ impl Out {
             "connections" => Out::Connections,
             "cabinet-rules" => Out::CabinetRules,
             "crew-rates" => Out::CrewRates,
+            "mounting-heights" => Out::MountingHeights,
             "shapes" => Out::Shapes,
             "prices" => Out::Prices,
             "vif" => Out::VerifyList,
@@ -194,6 +196,14 @@ pub fn write(mut job: &mut Job, job_file: &str, out: &str, kind: Out, flags: &Fl
             let rows = tables::crew_rates_out(&mut job);
             std::fs::write(other, table_bytes(&title(job), other, buildos_world::database::CREWS_TAB, &rows)?).map_err(|e| format!("cannot write {other}: {e}"))?;
             say!(told, "wrote {other}: the crew rates of {path}, {} under its headings", count(rows.len() - 1, "trade", "trades"));
+            Ok(told)
+        }
+        // How high the things on a wall hang (call 493H), the table alone (contract 498X).
+        Out::MountingHeights => {
+            flags.only(&[])?;
+            let rows = tables::mounting_heights_out(&mut job);
+            std::fs::write(other, table_bytes(&title(job), other, buildos_world::database::MOUNTING_TAB, &rows)?).map_err(|e| format!("cannot write {other}: {e}"))?;
+            say!(told, "wrote {other}: the mounting heights of {path}, {} under its headings", count(rows.len() - 1, "row", "rows"));
             Ok(told)
         }
         Out::Shapes => {
